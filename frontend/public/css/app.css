@@ -197,6 +197,8 @@ label { font-weight: 600; }
 .toast.error { background: var(--danger); color: var(--on-primary); display: flex; gap: .8rem; align-items: flex-start; }
 .toast-close { font: inherit; font-size: 1.2rem; line-height: 1; background: none; border: 0; color: inherit; cursor: pointer; padding: 0 .1rem; }
 .toast-close:focus-visible { outline-color: currentColor; }
+.toast-action { font: inherit; font-weight: 600; margin-left: .8rem; background: none; border: 1px solid currentColor; border-radius: 4px; color: inherit; cursor: pointer; padding: .1rem .5rem; }
+.toast-action:focus-visible { outline-color: currentColor; }
 
 /* Tables */
 table.data { border-collapse: collapse; width: 100%; font-size: .92rem; background: var(--surface); }
