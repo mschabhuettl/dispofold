@@ -1,7 +1,10 @@
 package app.dispofold.solver;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import app.dispofold.planning.SolveOptions;
 
@@ -26,6 +29,11 @@ public final class SolverSetup {
     }
 
     public static SolverConfig config(SolveOptions options, EnvironmentMode mode) {
+        return config(options, mode, true);
+    }
+
+    /** @param swaps with the same-day swap; see {@link #swapsFindPartners} */
+    public static SolverConfig config(SolveOptions options, EnvironmentMode mode, boolean swaps) {
         List<TerminationConfig> limits = new ArrayList<>();
         if (options.timeLimitSeconds() > 0) {
             limits.add(new TerminationConfig().withSecondsSpentLimit((long) options.timeLimitSeconds()));
@@ -42,7 +50,7 @@ public final class SolverSetup {
                 : new TerminationConfig().withTerminationConfigList(limits);
 
         LocalSearchPhaseConfig localSearch = new LocalSearchPhaseConfig()
-                .withMoveSelectorConfig(options.gapsOnly() ? gapMoves() : moves())
+                .withMoveSelectorConfig(options.gapsOnly() || !swaps ? gapMoves() : moves())
                 .withAcceptorConfig(new LocalSearchAcceptorConfig().withLateAcceptanceSize(400))
                 .withForagerConfig(new LocalSearchForagerConfig().withAcceptedCountLimit(1));
 
@@ -73,7 +81,8 @@ public final class SolverSetup {
 
     /**
      * Change and merges, no swap: while gaps are filled almost every cell is pinned, and Timefold's swap selector
-     * then searched without end for a partner a cell can swap with (the solve never reached its limit).
+     * then searched without end for a partner a cell can swap with (the solve never reached its limit); also when
+     * the swap finds too few partners otherwise ({@link #swapsFindPartners}).
      */
     static UnionMoveSelectorConfig gapMoves() {
         return new UnionMoveSelectorConfig().withMoveSelectors(
@@ -82,12 +91,55 @@ public final class SolverSetup {
                         .withFixedProbabilityWeight(MERGE_WEIGHT));
     }
 
+    /**
+     * Expected cells the swap selector looks at per swap that {@link SameDaySwap} accepts, above which the swap is left
+     * out (see {@link #swapsFindPartners}).
+     */
+    static final long MAX_SWAP_SEARCH = 100_000;
+
+    /**
+     * Whether the same-day swap finds partners often enough in this roster (after {@link InitialRoster#fill}).
+     * Timefold's swap selector takes a random movable cell and a random partner among all cells, skipping pinned ones
+     * (about cells / movable cells tries each), and only then does {@link SameDaySwap} reject the pair; a rejected swap
+     * counts as no move, so a move limit is not reached while it searches, and it gives up only after ten times cells
+     * squared tries, every step anew. With accepted ordered pairs a among m movable cells of n cells, one accepted swap
+     * takes about m * m / a pairs of 2 * n / m cells each: when that exceeds {@link #MAX_SWAP_SEARCH} (no pair at all
+     * when, for example, every day has a single movable cell or the movable cells are all free days) only change and
+     * merges remain.
+     */
+    static boolean swapsFindPartners(Roster roster) {
+        Map<LocalDate, List<DutyCell>> movable = new HashMap<>();
+        for (DutyCell c : roster.getCells()) {
+            if (!c.isPinned()) {
+                movable.computeIfAbsent(c.getDate(), d -> new ArrayList<>()).add(c);
+            }
+        }
+        long m = movable.values().stream().mapToLong(List::size).sum();
+        long needed = 2 * roster.getCells().size() * m / MAX_SWAP_SEARCH;
+        long accepted = 0;
+        for (List<DutyCell> day : movable.values()) {
+            for (int i = 0; i < day.size(); i++) {
+                for (int j = i + 1; j < day.size(); j++) {
+                    if (SameDaySwap.swappable(day.get(i), day.get(j))) {
+                        accepted += 2;
+                        if (accepted > needed) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     /** Swaps only make sense between two people on the same day. */
     public static class SameDaySwap implements SelectionFilter<Roster, SelectorBasedSwapMove<Roster>> {
         @Override
         public boolean accept(ScoreDirector<Roster> scoreDirector, SelectorBasedSwapMove<Roster> move) {
-            DutyCell a = (DutyCell) move.getLeftEntity();
-            DutyCell b = (DutyCell) move.getRightEntity();
+            return swappable((DutyCell) move.getLeftEntity(), (DutyCell) move.getRightEntity());
+        }
+
+        static boolean swappable(DutyCell a, DutyCell b) {
             return a.getDate().equals(b.getDate()) && a.getShift() != b.getShift()
                     && (a.getShift() == null || b.getOptions().contains(a.getShift()))
                     && (b.getShift() == null || a.getOptions().contains(b.getShift()));
