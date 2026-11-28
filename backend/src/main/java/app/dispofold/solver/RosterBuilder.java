@@ -250,19 +250,23 @@ public final class RosterBuilder {
     /**
      * The shifts of the person's areas that are unusual for the person (rules personShifts and personLengths): not
      * worked in the history (only shifts with a share in the history, see ShiftType#usage), or in a length class the
-     * person never worked. Only with a telling history and a weight
-     * above 0, so without them nothing changes for the solver.
+     * person never worked. A history with duties but too few to tell (below DutyHistory#MIN_DUTIES, for example after
+     * an entry) gives only the lengths in a class above the longest the person worked: nobody gets a longer duty than
+     * ever before unless needed. Only with a weight above 0, so without a history or a weight nothing changes for the
+     * solver.
      */
     void unusual(Staff s, Person p) {
         DutyHistory h = p.dutyHistory();
-        if (h == null || !h.telling()) {
+        if (h == null || h.duties() == 0) {
             return;
         }
+        boolean telling = h.telling();
         boolean byShift = ConstraintCatalog.weight(ConstraintCatalog.get(ConstraintCatalog.PERSON_SHIFTS),
                 rules.weights()) > 0;
         boolean byLength = ConstraintCatalog.weight(ConstraintCatalog.get(ConstraintCatalog.PERSON_LENGTHS),
                 rules.weights()) > 0;
         Set<Integer> classes = h.lengthClasses();
+        int longest = classes.stream().mapToInt(Integer::intValue).max().orElse(-1);
         // a shift without a share in the history (made by hand after the import) is new to everybody: not unusual
         Set<String> usage = new HashSet<>();
         for (ShiftType t : list(dataset.shifts())) {
@@ -274,10 +278,12 @@ public final class RosterBuilder {
         Set<String> lengths = new HashSet<>();
         for (ShiftOption o : options.values()) {
             if (list(p.areaIds()).contains(o.getAreaId())) {
-                if (byShift && h.shiftsOrEmpty().getOrDefault(o.getId(), 0) == 0 && usage.contains(o.getId())) {
+                if (byShift && telling && h.shiftsOrEmpty().getOrDefault(o.getId(), 0) == 0
+                        && usage.contains(o.getId())) {
                     shifts.add(o.getId());
                 }
-                if (byLength && !classes.contains(DutyHistory.lengthClass(o.getDurationMinutes()))) {
+                int length = DutyHistory.lengthClass(o.getDurationMinutes());
+                if (byLength && (telling ? !classes.contains(length) : length > longest)) {
                     lengths.add(o.getId());
                 }
             }

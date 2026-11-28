@@ -78,8 +78,8 @@ Darunter die Ziele, jedes mit seinen Werten und einer **Wichtigkeit**:
   Schicht und je Länge (auf der Seite der Person unter **Gewohnte Schichten der Person**). Ein Dienst auf einer
   Schicht, die die Person nicht hatte, kostet (Regel **Ungewohnte Schicht**, Gewicht 30000), ein Dienst in einer
   Längenklasse, die sie nie hatte, mehr (Regel **Ungewohnte Dienstlänge**, Gewicht 100000). So bekommt etwa, wer nur
-  10 Stunden gearbeitet hat, keine 12-Stunden-Dienste. Personen ohne diese Zahlen oder mit weniger als 10 Diensten
-  in der Historie betrifft das nicht. Von Hand ist jede Schicht möglich. **Wann ändern:** „mehr“, wenn Personen noch
+  10 Stunden gearbeitet hat, keine 12-Stunden-Dienste. Personen ohne diese Zahlen betrifft das nicht; mit weniger als 10
+  Diensten in der Historie kostet nur ein Dienst, der länger ist als alle bisherigen. Von Hand ist jede Schicht möglich. **Wann ändern:** „mehr“, wenn Personen noch
   oft Schichten oder Längen bekommen, die sie nicht kennen; „weniger“, wenn Blöcke oder Stunden wichtiger sind.
 - **Ausgleich des Stundenkontos:** Standard ist **bis Ende des Kalenderhalbjahrs**. Am Ende jedes Halbjahrs soll
   das Stundenkonto bei 0 stehen, denn über das Halbjahr sind die vereinbarten Stunden geschuldet, bei Teilzeit

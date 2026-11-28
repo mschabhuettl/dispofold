@@ -750,9 +750,12 @@ bevorzugt, hat daran auf dem synthetischen Monat etwas geändert.
   von Hand dazukam, ist für niemanden ungewohnt.
 - **Regel** `personLengths` (Ungewohnte Dienstlänge, Gewicht 100000): je Dienst in einer Längenklasse, die die Person
   nie hatte. Klassen: unter 8 Stunden, 8 bis unter 10, 10 bis unter 12, 12 und mehr.
-- Beide gelten nur für Personen mit mindestens 10 Diensten in der Historie; mit weniger (etwa nach einem Eintritt)
-  wäre alles ungewohnt. Ohne Dienste der Historie, oder mit Gewicht 0, ändert sich an der Planung nichts, auch nicht
-  am Startplan. Von Hand ist jede Schicht möglich; ein solcher Dienst erscheint unter Prüfen als Treffer mit Person
+- Beide gelten ganz nur für Personen mit mindestens 10 Diensten in der Historie; mit weniger (etwa nach einem
+  Eintritt) wäre alles ungewohnt. Ab 0.33.0 zählt `personLengths` bei einer solchen kurzen Historie die Längen
+  über der längsten Klasse, die die Person hatte: Wer nur einige Dienste von 10 Stunden hatte, bekommt keinen von
+  12 Stunden, solange es anders geht; `personShifts` gilt dann nicht. Bis 0.32.0 zählte bei weniger als 10
+  Diensten nichts, auch nicht ein Dienst von 12 Stunden für jemanden, der nie einen hatte. Ohne Dienste der
+  Historie, oder mit Gewicht 0, ändert sich an der Planung nichts, auch nicht am Startplan. Von Hand ist jede Schicht möglich; ein solcher Dienst erscheint unter Prüfen als Treffer mit Person
   und Tag.
 - **Startplan und Zusammenlegen:** Der Startplan zählt eine für die Person ungewohnte Schicht wie eine, die etwas
   weniger deckt (eine ungewohnte Länge doppelt so viel). Das Zusammenlegen verlängert einen Dienst nicht in eine

@@ -3,6 +3,14 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.33.0 (unreleased)
+
+- **Ungewohnte Dienstlänge bei kurzer Historie:** Hat eine Person weniger als 10 Dienste in der Historie (etwa nach
+  einem Eintritt), kostet jetzt ein Dienst, der länger ist als alle bisherigen (in einer höheren Längenklasse), etwa
+  12 Stunden für jemanden mit wenigen Diensten von 10 Stunden. Bisher galt für solche Personen jede Länge als gewohnt
+  und die Regel zählte keinen Treffer. Ungewohnte Schichten zählen bei kurzer Historie weiter nicht. Die Seite der
+  Person nennt die Längenklassen, die dann ungewohnt sind.
+
 ## 0.32.0 (2026-11-28)
 
 - **Krankmeldung in der Planzelle:** Das Menü einer Zelle im Dienstplan hat **Abwesenheit eintragen …**, mit Person

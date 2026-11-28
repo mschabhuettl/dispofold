@@ -42,8 +42,9 @@ nächste Einlesen schreibt sie neu.
 - Beim Planen kostet ein Dienst auf einer Schicht, die nicht in der Tabelle steht, etwas (Regel **Ungewohnte
   Schicht**), ein Dienst in einer nie gearbeiteten Längenklasse mehr (Regel **Ungewohnte Dienstlänge**). Siehe
   [Gewohnte Schichten je Person](begriffe.md#gewohnte-schichten-je-person).
-- Mit weniger als 10 Diensten in der Historie, etwa nach einem Eintritt, gilt für die Person alles als gewohnt; der
-  Abschnitt sagt es dann.
+- Mit weniger als 10 Diensten in der Historie, etwa nach einem Eintritt, gilt für die Person jede Schicht als
+  gewohnt, aber kein Dienst, der länger ist als alle bisherigen; der Abschnitt sagt es dann und nennt diese
+  Längenklassen.
 - Von Hand ist jede Schicht möglich: Ein solcher Dienst erscheint unter **Prüfen** nur als Treffer der Regel, mit
   Person und Tag.
 

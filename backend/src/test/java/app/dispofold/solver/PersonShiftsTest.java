@@ -92,6 +92,19 @@ class PersonShiftsTest {
     }
 
     @Test
+    void aPersonWithAFewTenHourDutiesGetsTheTenHourShiftToo() throws Exception {
+        // three duties of 10 hours in the history, fewer than the minimum: the 12-hour shift is still longer than
+        // every duty the person had
+        Map<String, Long> without = duties(input(false));
+        Map<String, Long> thin = duties(thin(input(true), 10));
+        long longWithout = without.getOrDefault("AN-T", 0L);
+        long longThin = thin.getOrDefault("AN-T", 0L);
+        assertThat(longThin).as("12 h duties of 10 h people with short histories %s, without %s", thin, without)
+                .isLessThanOrEqualTo(6);
+        assertThat(2 * longThin).isLessThan(longWithout);
+    }
+
+    @Test
     void withHistoriesTheSameSeedGivesTheSamePlanWithoutScoreCorruption() throws Exception {
         PlanningInput input = input(true);
         SolveOptions options = new SolveOptions(7, 600, 0, 3_000);
@@ -132,15 +145,55 @@ class PersonShiftsTest {
                 .build().getStaff().stream().filter(s -> s.getId().equals("P0001")).findFirst().orElseThrow();
         assertThat(handTen.getUnusualShifts()).isEmpty();
         assertThat(handTen.getUnusualLengths()).contains("AN-T");
-        // fewer than the minimum of duties: no history
+        // fewer than the minimum of duties: no unusual shifts, only the lengths above the longest worked
+        Staff thinTen = new RosterBuilder(thin(input, 10), true).build().getStaff().stream()
+                .filter(s -> s.getId().equals("P0001")).findFirst().orElseThrow();
+        assertThat(thinTen.getUnusualShifts()).isEmpty();
+        assertThat(thinTen.getUnusualLengths()).containsExactly("AN-T");
+        Staff thinTwelve = new RosterBuilder(thin(input, 12), true).build().getStaff().stream()
+                .filter(s -> s.getId().equals("P0001")).findFirst().orElseThrow();
+        assertThat(thinTwelve.getUnusualShifts()).isEmpty();
+        assertThat(thinTwelve.getUnusualLengths()).isEmpty();
+    }
+
+    /**
+     * The input with three duties of this length on AN-Z in the histories of the people who worked 10 hours: fewer
+     * than the minimum. The others keep their 30 duties of 12 hours.
+     */
+    static PlanningInput thin(PlanningInput input, int hours) {
         Dataset d = input.dataset();
         Dataset thinData = new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), d.demand(),
-                d.holidays(), d.absenceTypes(), d.people().stream().map(p -> p.dutyHistory() == null ? p
-                        : p.withDutyHistory(new DutyHistory(Map.of("AN-Z", 3), Map.of("10", 3)))).toList(),
+                d.holidays(), d.absenceTypes(), d.people().stream().map(p -> p.dutyHistory() == null
+                        || !TEN.contains(p.id()) ? p
+                        : p.withDutyHistory(new DutyHistory(Map.of("AN-Z", 3), Map.of(String.valueOf(hours), 3))))
+                        .toList(),
                 d.restrictions(), d.history(), d.periods());
-        PlanningInput thin = new PlanningInput(thinData, input.period(), input.rules(), List.of());
-        Staff thinTen = new RosterBuilder(thin, true).build().getStaff().stream()
-                .filter(s -> s.getId().equals("P0001")).findFirst().orElseThrow();
-        assertThat(thinTen.getUnusualLengths()).isEmpty();
+        return new PlanningInput(thinData, input.period(), input.rules(), List.of());
+    }
+
+    @Test
+    void aTwelveHourDutyOfAPersonWithAShortHistoryOfTenHourDutiesIsAHit() {
+        // a person with three 10-hour duties in the history (below the minimum of 10) on the 12-hour AN-T, the
+        // shift that covers the day alone: one hit of personLengths, none of personShifts
+        PlanningInput thin = thin(input(true), 10);
+        TimefoldPlanningFacade facade = new TimefoldPlanningFacade();
+        var day = thin.period().month().atDay(5);
+        PlanAnalysis analysis = facade.analyze(TimefoldPlanningFacadeTest.withAssignments(thin,
+                List.of(new app.dispofold.model.PlanAssignment("P0001", day, "AN-T", false, true))));
+        assertThat(analysis.constraints()).anySatisfy(c -> {
+            assertThat(c.id()).isEqualTo(ConstraintCatalog.PERSON_LENGTHS);
+            assertThat(c.matches()).isEqualTo(1);
+        });
+        assertThat(analysis.constraints()).anySatisfy(c -> {
+            assertThat(c.id()).isEqualTo(ConstraintCatalog.PERSON_SHIFTS);
+            assertThat(c.matches()).isZero();
+        });
+        // the 10-hour AN-Z is no hit
+        PlanAnalysis usual = facade.analyze(TimefoldPlanningFacadeTest.withAssignments(thin,
+                List.of(new app.dispofold.model.PlanAssignment("P0001", day, "AN-Z", false, true))));
+        assertThat(usual.constraints()).anySatisfy(c -> {
+            assertThat(c.id()).isEqualTo(ConstraintCatalog.PERSON_LENGTHS);
+            assertThat(c.matches()).isZero();
+        });
     }
 }
