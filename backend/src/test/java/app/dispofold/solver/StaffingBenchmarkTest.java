@@ -20,7 +20,11 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
  * (by the duty history, people with a telling one), the hits of personLengths and overMinimum and the uncovered
  * hours. Slow, so it only runs with {@code -Dsolver.staffing=true}; {@code -Dsolver.staffing.fixtures} the fixtures
  * (comma separated, a name with {@code +N} gets the maximum minimum + N on every demand rule with a minimum),
- * {@code -Dsolver.staffing.dump} a folder for the assignments of each solved month,
+ * a name ending in {@code ~thin} gives every third person with a duty history one of only five duties,
+ * {@code -Dsolver.staffing.dump} a folder for the assignments of each solved month, {@code -Dsolver.staffing.load}
+ * a folder with them to analyse instead of solving, {@code -Dsolver.staffing.drivers=true} what holds the duties
+ * above the demand, {@code -Dsolver.staffing.weights=overMinimum:8000,...} weights,
+ * {@code -Dsolver.staffing.targetTolerance} the tolerance around the target in hours,
  * {@code -Dsolver.staffing.moves} the move limit (default 1000000, the thoroughness NORMAL) and
  * {@code -Dsolver.staffing.seed} the seed (default 1).
  */
@@ -36,11 +40,26 @@ class StaffingBenchmarkTest {
         long moves = Long.getLong("solver.staffing.moves", 1_000_000L);
         long seed = Long.getLong("solver.staffing.seed", 1L);
         for (String name : fixtures.split(",")) {
-            String[] parts = name.trim().split("\\+");
+            String[] parts = name.trim().split("~")[0].split("\\+");
             PlanningInput input = Fixtures.input(parts[0]);
             if (parts.length > 1) {
                 input = withMaxPlus(input, Integer.parseInt(parts[1]));
             }
+            if (name.trim().endsWith("~thin")) {
+                input = withThinHistories(input);
+            }
+            java.util.Map<String, Long> weights = new java.util.HashMap<>();
+            for (String pair : System.getProperty("solver.staffing.weights", "").split(",")) {
+                if (!pair.isBlank()) {
+                    weights.put(pair.split(":")[0].trim(), Long.parseLong(pair.split(":")[1].trim()));
+                }
+            }
+            Integer tolerance = Integer.getInteger("solver.staffing.targetTolerance");
+            app.dispofold.model.Rules rules = input.rules().withWeights(weights);
+            if (tolerance != null) {
+                rules = rules.withTargetToleranceHours(tolerance);
+            }
+            input = new PlanningInput(input.dataset(), input.period(), rules, input.assignments());
             TimefoldPlanningFacade facade = new TimefoldPlanningFacade();
             com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper()
                     .registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
@@ -69,8 +88,9 @@ class StaffingBenchmarkTest {
             if (Boolean.getBoolean("solver.staffing.drivers")) {
                 LOG.infof("DRIVERS %s: %s", name.trim(), drivers(solved));
             }
-            LOG.infof("STAFFING %s moves %d seed %d: %s, wall %d s", name.trim(), moves, seed,
-                    line(solved, facade.analyze(solved)), result.elapsedMillis() / 1000);
+            LOG.infof("STAFFING %s moves %d seed %d weights %s tolerance %s: %s; %s, wall %d s", name.trim(), moves,
+                    seed, weights, tolerance, line(solved, facade.analyze(solved)),
+                    PlanMetrics.of(input, result.assignments()), result.elapsedMillis() / 1000);
         }
     }
 
@@ -88,6 +108,7 @@ class StaffingBenchmarkTest {
         int removable = 0;
         long minutes = 0;
         long net = 0;
+        long uncovered = -base.score().mediumScore() / ConstraintCatalog.DEMAND_WEIGHT;
         for (DutyCell c : roster.getCells()) {
             if (!c.isInMonth() || !c.isWork() || c.isPinned()) {
                 continue;
@@ -95,10 +116,13 @@ class StaffingBenchmarkTest {
             ShiftOption shift = c.getShift();
             int length = c.getDurationMinutes();
             c.setShift(null);
-            ScoreExplainer.Explanation without = explainer.explain(roster);
+            // the score alone first: only a duty whose removal opens no gap and breaks no rule is explained
+            ai.timefold.solver.core.api.score.HardMediumSoftScore score = explainer.score(roster);
+            ScoreExplainer.Explanation without = score.hardScore() < base.score().hardScore()
+                    || -score.mediumScore() / ConstraintCatalog.DEMAND_WEIGHT > uncovered ? null
+                    : explainer.explain(roster);
             c.setShift(shift);
-            if (without.score().hardScore() < base.score().hardScore() || without.total(ConstraintCatalog.DEMAND)
-                    .score().mediumScore() < base.total(ConstraintCatalog.DEMAND).score().mediumScore()) {
+            if (without == null) {
                 continue;
             }
             removable++;
@@ -121,6 +145,40 @@ class StaffingBenchmarkTest {
                 .forEach(e -> b.append(String.format(Locale.ROOT, " %s %+d (holds %d)", e.getKey(), e.getValue(),
                         holding.getOrDefault(e.getKey(), 0))));
         return b.toString();
+    }
+
+    /**
+     * Every third person with a duty history keeps only five duties of it, on the shift with the most duties and its
+     * length: a history below the minimum of 10, as after an entry.
+     */
+    static PlanningInput withThinHistories(PlanningInput input) {
+        app.dispofold.model.Dataset d = input.dataset();
+        java.util.Map<String, Integer> minutes = new java.util.HashMap<>();
+        for (app.dispofold.model.ShiftType t : d.shifts()) {
+            int from = t.start().toSecondOfDay() / 60;
+            int to = t.end().toSecondOfDay() / 60;
+            minutes.put(t.id(), to > from ? to - from : to + 24 * 60 - from);
+        }
+        java.util.concurrent.atomic.AtomicInteger index = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.List<app.dispofold.model.Person> people = d.people().stream().map(p -> {
+            DutyHistory h = p.dutyHistory();
+            if (h == null || index.getAndIncrement() % 3 != 0) {
+                return p;
+            }
+            String top = h.shiftsOrEmpty().entrySet().stream().filter(e -> minutes.containsKey(e.getKey()))
+                    .max(java.util.Map.Entry.<String, Integer>comparingByValue()
+                            .thenComparing(java.util.Map.Entry.comparingByKey()))
+                    .map(java.util.Map.Entry::getKey).orElse(null);
+            if (top == null) {
+                return p;
+            }
+            String hours = new java.math.BigDecimal(minutes.get(top)).divide(new java.math.BigDecimal(60), 2,
+                    java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
+            return p.withDutyHistory(new DutyHistory(java.util.Map.of(top, 5), java.util.Map.of(hours, 5)));
+        }).toList();
+        return new PlanningInput(new app.dispofold.model.Dataset(d.format(), d.version(), d.source(), d.areas(),
+                d.shifts(), d.demand(), d.holidays(), d.absenceTypes(), people, d.restrictions(), d.history(),
+                d.periods()), input.period(), input.rules(), input.assignments());
     }
 
     /** Every demand rule with a minimum gets the maximum minimum + n. */
