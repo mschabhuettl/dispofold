@@ -208,10 +208,12 @@ Wichtigkeit von 0.30 standen, bekommen sie einmal (siehe [regeln.md](regeln.md))
 Ein `PUT` muss die gelesene Revision mitschicken (Header `If-Match: <n>` oder Feld `revision` im Body). Fehlt
 sie, antwortet das Backend mit `428` `period.revisionMissing`; hat inzwischen jemand anderer gespeichert, mit
 `409` `period.conflict`. Ungültige Einträge lehnen das ganze Speichern ab (`400` `period.invalid` mit `errors`).
-Die Antwort ist der gespeicherte Planungsmonat (mit `replacedHours` der neuen Abwesenheiten) und `replacedCells`: die
-Zellen des Plans mit ihrer Fixierung, die neue oder geänderte Vorgaben ersetzt haben. Wer die Änderung rückgängig
-macht, schickt sie im Feld `restoreCells` mit; eine Zelle, deren Vorgabe dabei wegfällt und die sie noch fixiert
-zeigt, wird dann wieder zu dieser Zelle statt nur gelöst. Ungültige `restoreCells` geben `400`
+Die Antwort ist der gespeicherte Planungsmonat (mit `replacedHours` der neuen Abwesenheiten), `replacedCells`: die
+Zellen des Plans mit ihrer Fixierung, die neue oder geänderte Vorgaben ersetzt haben, und `planHash`, ein
+Fingerabdruck der Zellen des Plans danach. Wer die Änderung rückgängig macht, schickt beide in den Feldern
+`restoreCells` und `restoreHash` mit; eine Zelle, deren Vorgabe dabei wegfällt und die sie noch fixiert zeigt, wird
+dann wieder zu dieser Zelle statt nur gelöst, solange der Plan noch so ist, wie die Änderung ihn hinterlassen hat
+(sonst, etwa nach einer Planung, wird sie nur gelöst). Ungültige `restoreCells` geben `400`
 (`request.periodFormat`, `cell.unknownPerson`, `cell.outsideMonth`, `cell.unknownShift`, `cell.compRestWithShift`).
 Gespeichert werden Planungsmonat und Plan nur zusammen: scheitert die Bewertung des Plans, bleibt beides, wie es war.
 

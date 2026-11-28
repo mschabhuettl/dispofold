@@ -33,7 +33,7 @@ export async function render(root, ctx) {
   let scrollToMarked = false;
   // one change at a time: a click while one is being saved is ignored, so each change starts from the version shown
   let busy = false;
-  let replacedCells = []; // what the last PUT replaced in the plan
+  let replacedCells = { cells: [], planHash: null }; // what the last PUT replaced in the plan, and the plan after it
   let left = false; // the page was left: no undo any more
   // one level of undo; after a refused one (409) the newer version is loaded
   const undo = createUndo({ reload });
@@ -196,14 +196,15 @@ export async function render(root, ctx) {
       busy = false;
     }
     if (!result || left) return;
-    const replaced = replacedCells; // the plan cells the change replaced: its undo brings them back
+    // the plan cells the change replaced: its undo brings them back while the plan is as the change left it
+    const { cells: replaced, planHash } = replacedCells;
     marked = { list: c.list, keys: new Set(c.after.map((e) => `${e.personId}|${e.date}`)) };
     scrollToMarked = true;
     draw();
     const revision = period.revision; // the revision this change left: a newer one makes the undo a 409
     undo.keep(result === 'reapplied' ? t('inputs.conflict.reapplied') : message, () => {
       marked = { list: null, keys: new Set() };
-      return put({ ...applyChange(period, inverse(c)), revision, ...(replaced.length ? { restoreCells: replaced } : {}) });
+      return put({ ...applyChange(period, inverse(c)), revision, ...(replaced.length ? { restoreCells: replaced, restoreHash: planHash } : {}) });
     });
   }
 
@@ -233,11 +234,11 @@ export async function render(root, ctx) {
 
   /**
    * PUT of the whole month with the revision it was read with; the answer is the stored month with the next revision
-   * and the plan cells that added or changed Vorgaben replaced (kept in replacedCells).
+   * and the plan cells that added or changed Vorgaben replaced (kept in replacedCells with the plan's planHash).
    */
   async function put(next) {
-    const { replacedCells: cells = [], restoreCells: _, ...stored } = (await api.savePeriod(month, next)) ?? next;
-    replacedCells = cells;
+    const { replacedCells: cells = [], planHash = null, restoreCells: _, restoreHash: __, ...stored } = (await api.savePeriod(month, next)) ?? next;
+    replacedCells = { cells, planHash };
     problems.replaceChildren();
     period = { ...emptyPeriod(), ...stored }; // the server drops entries with unknown ids
     draw();

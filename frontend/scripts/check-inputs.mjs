@@ -223,10 +223,31 @@ try {
   }));
   check('the new rows are marked and in view', added.length === 2 && added.every((a) => a.inView), JSON.stringify(added));
 
+  // The answer names the plan cell a Vorgabe replaced: its undo sends it back with the plan's fingerprint.
+  const replacedCell = { personId: person.id, date: day(9), shiftId: areaShifts[0].id, compRest: false, pinned: false };
+  const periodUrl = `**/api/periods/${month}`;
+  await page.route(periodUrl, async (route) => {
+    if (route.request().method() !== 'PUT') return route.continue();
+    const res = await route.fetch();
+    return route.fulfill({ response: res, json: { ...(await res.json()), replacedCells: [replacedCell], planHash: 'h1' } });
+  });
+  await act(async () => {
+    await page.fill('#fix-date', day(9));
+    await page.fill('#fix-to', '');
+    await page.locator('section[aria-labelledby="h-fixed"]').getByRole('button', { name: 'Hinzufügen' }).click();
+  });
+  await page.unroute(periodUrl);
+  r = await undo();
+  const undone = r.sent[0];
+  check('the undo of a Vorgabe sends back the cell it replaced', JSON.stringify(undone?.restoreCells) === JSON.stringify([replacedCell])
+    && undone.restoreHash === 'h1' && !('replacedCells' in undone) && !('planHash' in undone)
+    && !undone.fixed.some((f) => f.personId === person.id && f.date === day(9)), JSON.stringify(undone));
+
   // Someone else saved other days meanwhile: their change is loaded and this one made again on it.
   await foreign('absences', { personId: other.id, date: day(3), typeCode: 'K' });
   r = await enter(day(18), day(19), 'U');
   const last = r.sent.at(-1);
+  check('an ordinary save sends nothing to restore', r.sent.every((p) => !('restoreCells' in p || 'restoreHash' in p || 'replacedCells' in p || 'planHash' in p)));
   check('after a conflict the change is made again', r.sent.length === 2 && r.toast.startsWith('Gespeichert. Jemand anderes')
     && last.absences.some((a) => a.personId === other.id && a.date === day(3) && a.typeCode === 'K')
     && last.absences.filter((a) => a.personId === person.id).length === 2, r.toast);

@@ -321,10 +321,13 @@ public class PlanService {
                 : hash(List.of(relevant, period, rules, boundary));
     }
 
-    /** The entries by person, date and then the rest, so that their order does not change a fingerprint. */
+    /**
+     * The entries by person and date, so that their order does not change a fingerprint; entries of one person and
+     * day keep their order (the first one counts).
+     */
     private static <T> List<T> canonical(List<T> entries, Function<T, String> person, Function<T, LocalDate> date) {
-        return entries == null ? List.of() : entries.stream().sorted(Comparator.comparing(person)
-                .thenComparing(date).thenComparing(Object::toString)).toList();
+        return entries == null ? List.of()
+                : entries.stream().sorted(Comparator.comparing(person).thenComparing(date)).toList();
     }
 
     String previousHash(YearMonth month) {
@@ -475,10 +478,12 @@ public class PlanService {
     /**
      * What saving a period did.
      *
+     * @param period the period as stored
      * @param replacedCells the plan cells, with their pins, that fixed duties added or changed by this save
      *        replaced; the undo of the save sends them back as {@code restore}
+     * @param planHash fingerprint of the plan's cells after the save; the undo sends it back as {@code restoreHash}
      */
-    public record PeriodSaved(long revision, List<PlanAssignment> replacedCells) {
+    public record PeriodSaved(long revision, Period period, List<PlanAssignment> replacedCells, String planHash) {
     }
 
     /**
@@ -490,15 +495,19 @@ public class PlanService {
      * @return the new revision
      */
     public long savePeriod(Period period, Long expectedRevision) {
-        return savePeriod(period, expectedRevision, List.of()).revision();
+        synchronized (lock(period.month())) {
+            return savePeriod(period, expectedRevision, List.of(), Map.of()).revision();
+        }
     }
 
     /**
      * {@link #savePeriod(Period, Long)}; a cell whose fixed duty this save removes and that still shows it, pinned,
      * becomes the cell of {@code restore} for that person and day instead of being unpinned (the undo of an added
-     * fixed duty brings back the cell it replaced).
+     * fixed duty brings back the cell it replaced). That happens only while the plan's cells are as the save to undo
+     * left them ({@code restoreHash}); after a solve or another change of a cell the cells are only unpinned.
      */
-    public PeriodSaved savePeriod(Period period, Long expectedRevision, List<PlanAssignment> restore) {
+    public PeriodSaved savePeriod(Period period, Long expectedRevision, List<PlanAssignment> restore,
+            String restoreHash) {
         synchronized (lock(period.month())) {
             if (!restore.isEmpty()) {
                 Dataset d = dataset();
@@ -511,7 +520,8 @@ public class PlanService {
                     }
                 }
             }
-            return savePeriod(period, expectedRevision, restore, Map.of());
+            boolean current = restoreHash != null && restoreHash.equals(planHash(period.month()));
+            return savePeriod(period, expectedRevision, current ? restore : List.of(), Map.of());
         }
     }
 
@@ -574,7 +584,7 @@ public class PlanService {
         if (scored != null) {
             store.savePlan(scored, hardViolations, store.plan(month).map(StoredPlan::elapsedMillis).orElse(0L));
         }
-        return new PeriodSaved(revision, replaced);
+        return new PeriodSaved(revision, period, replaced, planHash(month));
     }
 
     private static boolean showsFixed(PlanAssignment a, FixedAssignment f) {
@@ -658,10 +668,9 @@ public class PlanService {
             List<Absence> back = list(u.absences());
             List<FixedAssignment> fixedBack = list(u.fixed());
             requireCells(month, d, cells, "absence.undoInvalid");
-            Set<String> seen = new HashSet<>();
+            // two entries of a person on one day are accepted with a warning: they may come back as they were
             for (Absence a : back) {
-                if (a == null || a.personId() == null || a.date() == null || a.typeCode() == null
-                        || !seen.add(a.personId() + "/" + a.date())) {
+                if (a == null || a.personId() == null || a.date() == null || a.typeCode() == null) {
                     throw invalidUndo();
                 }
                 if (a.replacedHours() != null && !(a.replacedHours() >= 0 && a.replacedHours() <= 24)) {
@@ -670,9 +679,8 @@ public class PlanService {
                             "Ungültige Stunden des ersetzten Dienstes");
                 }
             }
-            seen.clear();
             for (FixedAssignment f : fixedBack) {
-                if (f == null || f.personId() == null || f.date() == null || !seen.add(f.personId() + "/" + f.date())) {
+                if (f == null || f.personId() == null || f.date() == null) {
                     throw invalidUndo();
                 }
             }

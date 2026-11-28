@@ -846,7 +846,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
       if (method === 'PUT') {
         if (plans.get(b)?.status === 'CLOSED') return err(409, 'Monat abgeschlossen', 'plan.closed', { month: b });
         if ((body?.revision ?? -1) !== revision) return err(409, 'Eingaben wurden geändert', 'period.conflict', { revision });
-        const { revision: _, ...rest } = body;
+        const { revision: _, restoreCells: __, restoreHash: ___, ...rest } = body;
         periods.set(b, { ...rest, month: b });
         revisions.set(b, revision + 1);
         if (plans.get(b)?.assignments.length) stale.add(b);

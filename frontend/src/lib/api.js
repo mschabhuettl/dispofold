@@ -170,8 +170,8 @@ export function createApi({ fetchImpl = (...a) => globalThis.fetch(...a), onUnau
     months: () => request('GET', '/api/months'),
     period: (month) => request('GET', `/api/periods/${m(month)}`),
     /**
-     * The stored period with its revision and replacedCells (the plan cells added or changed fixed duties replaced);
-     * an undo sends them back as period.restoreCells.
+     * The stored period with its revision, replacedCells (the plan cells added or changed fixed duties replaced) and
+     * planHash; an undo sends them back as period.restoreCells and period.restoreHash.
      */
     savePeriod: (month, period) => request('PUT', `/api/periods/${m(month)}`, period),
     planState: (month) => request('GET', `/api/plans/${m(month)}`),

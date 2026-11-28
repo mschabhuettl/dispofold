@@ -104,6 +104,14 @@ class PlanAbsenceTest {
                 .put("/api/periods/" + MONTH).then().statusCode(200).extract().jsonPath();
     }
 
+    /** The period of a PUT answer, as the page keeps it (without the plan cells it replaced and the plan's hash). */
+    Map<String, Object> periodOf(JsonPath answer) {
+        Map<String, Object> period = new java.util.HashMap<>(answer.getMap("$"));
+        period.remove("replacedCells");
+        period.remove("planHash");
+        return period;
+    }
+
     Map<String, Object> storedPeriod() {
         return new java.util.HashMap<>(given().get("/api/periods/" + MONTH).then().statusCode(200).extract()
                 .jsonPath().getMap("$"));
@@ -292,6 +300,24 @@ class PlanAbsenceTest {
     }
 
     @Test
+    void twoAbsencesOfADayAcceptedBeforeComeBackWithTheUndo() throws Exception {
+        LocalDate day = MONTH.atDay(25);
+        Map<String, Object> period = storedPeriod();
+        List<Object> absences = new java.util.ArrayList<>((List<?>) period.get("absences"));
+        absences.add(Map.of("personId", "P0004", "date", day.toString(), "typeCode", "U"));
+        absences.add(Map.of("personId", "P0004", "date", day.toString(), "typeCode", "ER"));
+        period.put("absences", absences);
+        putPeriod(period);
+        JsonPath change = given().contentType(ContentType.JSON).body(absence("P0004", day, day, revision(), false))
+                .post("/api/plans/" + MONTH + "/absence").then().statusCode(200).extract().jsonPath();
+        assertThat(change.getList("absences")).hasSize(2);
+        given().contentType(ContentType.JSON).body(undo("P0004", day, day, change))
+                .post("/api/plans/" + MONTH + "/absence/undo").then().statusCode(200);
+        assertThat(given().get("/api/periods/" + MONTH).then().extract().jsonPath()
+                .getList("absences.findAll { it.personId == 'P0004' }.typeCode")).containsExactly("U", "ER");
+    }
+
+    @Test
     void theAnswerToAPeriodSaveIsTheStoredPeriod() throws Exception {
         LocalDate day = MONTH.atDay(15);
         Map<String, Object> period = storedPeriod();
@@ -319,13 +345,34 @@ class PlanAbsenceTest {
         assertThat(mapper.convertValue(saved.getList("replacedCells"), PlanAssignment[].class))
                 .containsExactly(before);
 
-        // the undo, as the Eingaben page sends it: the period without the Vorgabe and the replaced cells
-        Map<String, Object> undone = new java.util.HashMap<>(saved.getMap("$"));
-        undone.remove("replacedCells");
+        // the undo, as the Eingaben page sends it: the period without the Vorgabe, the replaced cells and the hash
+        Map<String, Object> undone = periodOf(saved);
         undone.put("fixed", ((List<?>) period.get("fixed")).subList(0, fixed.size() - 1));
         undone.put("restoreCells", saved.getList("replacedCells"));
+        undone.put("restoreHash", saved.getString("planHash"));
         putPeriod(undone);
         assertThat(cell("P0002", day)).isEqualTo(before);
+    }
+
+    @Test
+    void theUndoOfAnAddedFixedDutyAfterThePlanChangedOnlyUnpins() throws Exception {
+        LocalDate day = MONTH.atDay(22);
+        Map<String, Object> period = storedPeriod();
+        List<Object> fixed = new java.util.ArrayList<>((List<?>) period.get("fixed"));
+        fixed.add(Map.of("personId", "P0002", "date", day.toString(), "shiftId", "DR-N"));
+        period.put("fixed", fixed);
+        JsonPath saved = putPeriod(period);
+        // the plan changed since (here another cell; a solve as well): the cell it replaced may no longer fit
+        given().contentType(ContentType.JSON)
+                .body(mapper.writeValueAsString(new PlanAssignment("P0006", day, null, false, true)))
+                .put("/api/plans/" + MONTH + "/cells").then().statusCode(200);
+        Map<String, Object> undone = periodOf(saved);
+        undone.put("revision", revision());
+        undone.put("fixed", fixed.subList(0, fixed.size() - 1));
+        undone.put("restoreCells", saved.getList("replacedCells"));
+        undone.put("restoreHash", saved.getString("planHash"));
+        putPeriod(undone);
+        assertThat(cell("P0002", day)).isEqualTo(new PlanAssignment("P0002", day, "DR-N", false, false));
     }
 
     @Test
@@ -341,14 +388,12 @@ class PlanAbsenceTest {
         assertThat(stale()).isFalse();
 
         // remove the first wish, then put it back as the undo does: at the end
-        Map<String, Object> removed = new java.util.HashMap<>(saved.getMap("$"));
-        removed.remove("replacedCells");
+        Map<String, Object> removed = periodOf(saved);
         List<?> stored = saved.getList("wishes");
         removed.put("wishes", stored.subList(1, stored.size()));
         JsonPath afterRemove = putPeriod(removed);
         assertThat(stale()).isTrue();
-        Map<String, Object> back = new java.util.HashMap<>(afterRemove.getMap("$"));
-        back.remove("replacedCells");
+        Map<String, Object> back = periodOf(afterRemove);
         List<Object> reordered = new java.util.ArrayList<>(stored.subList(1, stored.size()));
         reordered.add(stored.get(0));
         back.put("wishes", reordered);

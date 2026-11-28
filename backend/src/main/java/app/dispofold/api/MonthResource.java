@@ -94,8 +94,9 @@ public class MonthResource {
     /**
      * Stores the period if it is based on the stored revision (header {@code If-Match} or body field
      * {@code revision}); entries with unknown ids or dates outside the month are rejected. The answer is the stored
-     * period (with the replaced duties' hours) and {@code replacedCells}, the plan cells that added or changed fixed
-     * duties replaced; their undo sends them back as {@code restoreCells} (see {@link PlanService#savePeriod}).
+     * period (with the replaced duties' hours), {@code replacedCells}, the plan cells that added or changed fixed
+     * duties replaced, and {@code planHash}; their undo sends them back as {@code restoreCells} and
+     * {@code restoreHash} (see {@link PlanService#savePeriod}).
      */
     @PUT
     @Path("periods/{month}")
@@ -108,6 +109,7 @@ public class MonthResource {
         }
         Long revision = revision(ifMatch, body.remove("revision"));
         JsonNode restoreNode = body.remove("restoreCells");
+        JsonNode restoreHash = body.remove("restoreHash");
         Period period;
         List<PlanAssignment> restore;
         try {
@@ -126,10 +128,12 @@ public class MonthResource {
                             "Der Planungsmonat enthält Fehler und wurde nicht gespeichert", result.errors()))
                     .build());
         }
-        PlanService.PeriodSaved saved = plans.savePeriod(withMonth, revision, restore);
-        ObjectNode node = mapper.valueToTree(plans.period(ym));
+        PlanService.PeriodSaved saved = plans.savePeriod(withMonth, revision, restore,
+                restoreHash == null || restoreHash.isNull() ? null : restoreHash.asText());
+        ObjectNode node = mapper.valueToTree(saved.period());
         node.put("revision", saved.revision());
         node.set("replacedCells", mapper.valueToTree(saved.replacedCells()));
+        node.put("planHash", saved.planHash());
         return node;
     }
 
