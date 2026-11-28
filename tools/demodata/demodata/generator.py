@@ -120,6 +120,8 @@ AREA_GROUPS = [
 ]
 
 # code, name, reducesTarget, chargesAccount, compensatoryRest, colour
+# The type of a sick note ("Abwesenheit eintragen" in the plan offers it first).
+SICK = "K"
 ABSENCE_TYPES = [
     ("U", "Urlaub", True, False, False, "#A3C585"),
     ("ER", "Ersatzruhe", True, False, True, "#8FD3C7"),
@@ -801,7 +803,8 @@ def generate_with_mixes(month: str, seed: int = 1, people: int = 150, areas: lis
         "demand": demand,
         "holidays": holidays,
         "absenceTypes": [{"code": c, "name": n, "reducesTarget": t, "chargesAccount": a, "compensatoryRest": r,
-                          "color": col} for c, n, t, a, r, col in ABSENCE_TYPES],
+                          "color": col, **({"sick": True} if c == SICK else {})}
+                         for c, n, t, a, r, col in ABSENCE_TYPES],
         "people": staff,
         "restrictions": restrictions,
         "history": history,
