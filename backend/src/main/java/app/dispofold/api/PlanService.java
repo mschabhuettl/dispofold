@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -36,6 +37,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import app.dispofold.model.Absence;
 import app.dispofold.model.AbsenceType;
+import app.dispofold.model.ConstraintInfo;
 import app.dispofold.model.Dataset;
 import app.dispofold.model.FixedAssignment;
 import app.dispofold.model.HistoryEntry;
@@ -75,9 +77,12 @@ public class PlanService {
      *        import)
      * @param improvedMillis while solving: the time into the solve of the last better plan (0: none yet)
      * @param issued when the plan was last printed or exported (null: never); "Planen" then offers to fill gaps only
+     * @param timeLimitReached the last solve ended at its time limit before its move limit: the plan depends on the
+     *        speed of the machine
      */
     public record PlanState(Plan plan, boolean solving, long elapsedMillis, int hardViolations, boolean stale,
-            boolean previousMonthChanged, boolean previousFromPlan, long improvedMillis, Instant issued) {
+            boolean previousMonthChanged, boolean previousFromPlan, long improvedMillis, Instant issued,
+            boolean timeLimitReached) {
     }
 
     /**
@@ -232,10 +237,11 @@ public class PlanService {
         Instant issued = stored == null ? null : stored.issued();
         if (run != null) {
             return new PlanState(plan, true, Math.max(run.elapsedMillis, (System.nanoTime() - run.started) / 1_000_000),
-                    run.hardViolations, stale, previousChanged, fromPlan, run.elapsedMillis, issued);
+                    run.hardViolations, stale, previousChanged, fromPlan, run.elapsedMillis, issued, false);
         }
         return new PlanState(plan, isSolving(month), stored == null ? 0 : stored.elapsedMillis(),
-                stored == null ? 0 : stored.hardViolations(), stale, previousChanged, fromPlan, 0, issued);
+                stored == null ? 0 : stored.hardViolations(), stale, previousChanged, fromPlan, 0, issued,
+                stored != null && stored.timeLimitReached());
     }
 
     /** Notes that the plan was printed or exported; neither the plan nor whether it is up to date changes. */
@@ -316,9 +322,25 @@ public class PlanService {
                 canonical(p.fixed(), FixedAssignment::personId, FixedAssignment::date),
                 canonical(p.previousDuties(), PreviousDuty::personId, PreviousDuty::date));
         // The thoroughness only says how long to search, not what a good plan is: a plan stays current when it changes.
-        Rules rules = in.rules().withThoroughness(null);
-        return boundary.isEmpty() ? hash(List.of(relevant, period, rules))
-                : hash(List.of(relevant, period, rules, boundary));
+        // The weights that apply, defaults included (a changed default changes plans too), in the order of their ids,
+        // and the version of how the rules count.
+        Rules rules = in.rules().withThoroughness(null).withWeights(effectiveWeights(in.rules().weights()));
+        int version = facades.isResolvable() ? facades.get().rulesVersion() : 0;
+        return boundary.isEmpty() ? hash(List.of(relevant, period, rules, version))
+                : hash(List.of(relevant, period, rules, boundary, version));
+    }
+
+    /** Every weight of the catalogue as the solver takes it: the stored one where it is tunable, else the default. */
+    private Map<String, Long> effectiveWeights(Map<String, Long> stored) {
+        if (!facades.isResolvable()) {
+            return stored;
+        }
+        Map<String, Long> weights = new TreeMap<>();
+        for (ConstraintInfo c : facades.get().constraintCatalog()) {
+            Long own = stored == null ? null : stored.get(c.id());
+            weights.put(c.id(), c.tunable() && own != null ? own : c.defaultWeight());
+        }
+        return weights;
     }
 
     /**
@@ -371,6 +393,7 @@ public class PlanService {
             store.savePlan(new Plan(Plan.FORMAT, 1, month, PlanStatus.SOLVING, current.score(), seed, Instant.now(),
                     current.assignments()), before == null ? 0 : before.hardViolations(), 0);
             store.savePlanInputs(month, inputHash(month), previousHash(month));
+            store.markTimeLimitReached(month, false);
             Run run = new Run(seed, gapsOnly);
             runs.put(month, run);
             try {
@@ -419,6 +442,7 @@ public class PlanService {
             store.savePlan(new Plan(Plan.FORMAT, 1, month, status, progress.score(), run.seed, Instant.now(),
                     sorted(progress.assignments())), progress.hardViolations(), progress.elapsedMillis());
             if (progress.finished()) {
+                store.markTimeLimitReached(month, progress.timeLimitReached());
                 run.finished = true;
                 runs.remove(month, run);
             }

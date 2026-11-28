@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { areasWithoutDemand, chipCount, closeChecklist, defaultSolveMode, openDuties, planHeadline, problemConstraints, scoreWords } from '../src/lib/plan-status.js';
+import { areasWithoutDemand, chipCount, closeChecklist, defaultSolveMode, finishedMessage, openDuties, planHeadline, problemConstraints, scoreWords } from '../src/lib/plan-status.js';
 
 test('headline: one verdict with one number, rule violations first', () => {
   assert.deepEqual(planHeadline({ hard: 0, open: 0, uncoveredHours: 0 }), { level: 'good', text: 'Plan verwendbar' });
@@ -95,4 +95,10 @@ test('a quality rule of no person gets no chip, whose list shows people', () => 
   const list = problemConstraints([{ id: 'overMinimum', level: 'SOFT', score: -900000, matches: 30 },
     { id: 'blockLength', level: 'SOFT', score: -100000, matches: 5 }]);
   assert.deepEqual(list.map((c) => c.id), ['blockLength']);
+});
+
+test('the message at the end of a planning says when the time limit ended it before its moves', () => {
+  assert.equal(finishedMessage({ timeLimitReached: false }), 'Planung beendet');
+  assert.equal(finishedMessage({}), 'Planung beendet');
+  assert.equal(finishedMessage({ timeLimitReached: true }), 'Planung beendet: Zeitgrenze erreicht, Plan hängt vom Rechner ab');
 });

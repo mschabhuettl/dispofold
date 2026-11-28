@@ -33,6 +33,7 @@ import ai.timefold.solver.core.api.score.HardMediumSoftScore;
 import ai.timefold.solver.core.api.solver.Solver;
 import ai.timefold.solver.core.api.solver.SolverFactory;
 import ai.timefold.solver.core.config.solver.EnvironmentMode;
+import ai.timefold.solver.core.impl.solver.DefaultSolver;
 
 /** Solves and evaluates rosters with Timefold. One solve per month at a time, each on its own thread. */
 @ApplicationScoped
@@ -75,6 +76,11 @@ public class TimefoldPlanningFacade implements PlanningFacade {
         return ConstraintCatalog.ALL;
     }
 
+    @Override
+    public int rulesVersion() {
+        return ConstraintCatalog.RULES_VERSION;
+    }
+
     /** Test hook: the solver thread waits here before it builds the model. */
     static volatile CountDownLatch beforeModel;
 
@@ -109,6 +115,7 @@ public class TimefoldPlanningFacade implements PlanningFacade {
                         roster.getStaff().size(), roster.getSegments().size(), options.seed(),
                         System.currentTimeMillis() - started);
                 Roster best = roster;
+                boolean timeLimitReached = false;
                 if (!job.stopRequested) {
                     Solver<Roster> solver = SolverFactory
                             .<Roster>create(SolverSetup.config(options, environmentMode,
@@ -124,6 +131,8 @@ public class TimefoldPlanningFacade implements PlanningFacade {
                     job.solver = solver;
                     if (!job.stopRequested) {
                         best = solver.solve(roster);
+                        timeLimitReached = !job.stopRequested
+                                && timeLimitReached(options, (DefaultSolver<Roster>) solver);
                     }
                 }
                 if (options.gapsOnly()) {
@@ -135,7 +144,9 @@ public class TimefoldPlanningFacade implements PlanningFacade {
                 long elapsed = System.currentTimeMillis() - started;
                 LOG.infof("Solved %s in %d ms: %s", month, elapsed, best.getScore());
                 running.remove(month);
-                onProgress.accept(progress(best, elapsed, true));
+                SolveProgress last = progress(best, elapsed, true);
+                onProgress.accept(new SolveProgress(last.score(), last.hardViolations(), last.elapsedMillis(), true,
+                        last.assignments(), timeLimitReached));
             } catch (Throwable e) {
                 running.remove(month);
                 // Messages may contain data, so only the exception class is logged.
@@ -143,6 +154,16 @@ public class TimefoldPlanningFacade implements PlanningFacade {
                 onError.accept(e);
             }
         });
+    }
+
+    /**
+     * The time limit, not the move limit, ended the search: fewer moves than the limit and the time used up. Without a
+     * move limit the time limit is the planned end, not a sign that the plan depends on the machine.
+     */
+    static boolean timeLimitReached(SolveOptions options, DefaultSolver<Roster> solver) {
+        return options.moveLimit() > 0 && options.timeLimitSeconds() > 0
+                && solver.getMoveEvaluationCount() < options.moveLimit()
+                && solver.getTimeMillisSpent() >= options.timeLimitSeconds() * 1000L;
     }
 
     private SolveProgress progress(Roster roster, long elapsed, boolean finished) {

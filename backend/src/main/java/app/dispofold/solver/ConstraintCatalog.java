@@ -103,6 +103,12 @@ public final class ConstraintCatalog {
             DAY_NIGHT_SWITCH, 10000L, DAY_NIGHT_SWITCHES, 30000L, NIGHT_BLOCK, 6000L);
     /** Default weights before version 0.33 that have changed since (see {@link #DEFAULTS_BEFORE_0_28}). */
     static final Map<String, Long> DEFAULTS_BEFORE_0_33 = Map.of(OVER_MINIMUM, 2000L);
+    /**
+     * The version of how the rules count with the same weights (PlanningFacade#rulesVersion): raise it when a rule
+     * counts differently or the default of a rule parameter changes (those are stored as null), so that planned months
+     * show stale. 1: 0.34, after the short-history length rule of 0.33.
+     */
+    public static final int RULES_VERSION = 1;
     /** The version of the stored weights that the current defaults belong to. */
     public static final int WEIGHTS_VERSION = 6;
     /** The planning goals with a Wichtigkeit (frontend lib/rule-groups.js) whose weights changed in a version. */

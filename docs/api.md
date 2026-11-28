@@ -171,7 +171,7 @@ Tage nach Nächten, 0 bis 4, Standard 2), `Rules.dayToNightDays` (vor der ersten
 `Rules.nightBlockMin` und `Rules.nightBlockMax` (Nachtblöcke, Standard 2 und 4; der längste mindestens 1 und nicht
 kürzer als der kürzeste, sonst `400` mit `rules.nightBlock`), `Rules.nightMixMonths` (Monate des gewohnten
 Nachtanteils, 1 bis 12, Standard 3) und `Rules.thoroughness` (`"FAST"`, `"NORMAL"`, Standard, `"THOROUGH"` oder
-`"VERY_THOROUGH"`: 250 000, 1 000 000, 3 000 000 oder 10 000 000 Züge und 1800, 3600, 10800 oder 3600 Sekunden als
+`"VERY_THOROUGH"`: 250 000, 1 000 000, 3 000 000 oder 10 000 000 Züge und 1800, 3600, 10800 oder 7200 Sekunden als
 Zeitlimit, wenn weder der Body von
 `solve` noch `SOLVER_MOVE_LIMIT` und `SOLVER_TIME_LIMIT_SECONDS` andere setzen). Die Gründlichkeit zählt nicht zum
 Stand, nach dem ein Plan veraltet. Neue Regel-Ids: `dayNightSwitch`, `dayNightSwitches`, `nightBlock`.
@@ -226,7 +226,7 @@ Gespeichert werden Planungsmonat und Plan nur zusammen: scheitert die Bewertung 
 
 | Methode | Pfad | Antwort |
 |---|---|---|
-| `GET` | `/api/plans/{month}` | `PlanState`: `{ "plan", "solving", "elapsedMillis", "hardViolations", "stale", "previousMonthChanged", "previousFromPlan", "improvedMillis", "issued" }`; `improvedMillis`: während der Planung die Zeit in der Planung, zu der zuletzt ein besserer Plan gefunden wurde (0: noch keiner, ebenso wenn nicht geplant wird); `issued`: wann der Plan zuletzt gedruckt oder exportiert wurde (ISO-Zeitpunkt, `null`: nie) |
+| `GET` | `/api/plans/{month}` | `PlanState`: `{ "plan", "solving", "elapsedMillis", "hardViolations", "stale", "previousMonthChanged", "previousFromPlan", "improvedMillis", "issued", "timeLimitReached" }`; `improvedMillis`: während der Planung die Zeit in der Planung, zu der zuletzt ein besserer Plan gefunden wurde (0: noch keiner, ebenso wenn nicht geplant wird); `issued`: wann der Plan zuletzt gedruckt oder exportiert wurde (ISO-Zeitpunkt, `null`: nie); `timeLimitReached`: die letzte Planung endete an ihrem Zeitlimit, bevor sie ihre Schrittzahl erreichte (der Plan hängt dann vom Rechner ab; ohne Schrittzahl immer `false`) |
 | `POST` | `/api/plans/{month}/solve` | startet die Planung im Hintergrund, Antwort sofort `202` mit `PlanState`. Body optional: `{ "seed", "timeLimitSeconds", "moveLimit", "coldStart", "gapsOnly" }` |
 | `POST` | `/api/plans/{month}/stop` | beendet die Planung, der beste Stand bleibt |
 | `PUT` | `/api/plans/{month}/cells` | ändert eine Zelle, Body `PlanAssignment`; eine von Hand gesetzte Zelle ist normalerweise `pinned: true`. Antwort `Plan` |

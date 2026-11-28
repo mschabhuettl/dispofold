@@ -16,7 +16,9 @@ verwendbar ist, und **Prüfen** listet alles auf, was nicht stimmt. Wie man einz
    **Gründlichkeit** unter [Regeln, Erweitert](einstellungen.md#erweitert) fest: normal (Standard) 1 000 000
    Schritte, Zeitlimit 3600 Sekunden. Mit den Demodaten dauert das auf einem üblichen Rechner einige Minuten,
    mit „schnell“ ein bis zwei. **Stopp** beendet sie früher; der beste Stand bis dahin bleibt erhalten. Am Ende meldet das Programm
-   „Planung beendet“.
+   „Planung beendet“. Hat das Zeitlimit die Planung beendet, bevor sie ihre Schrittzahl erreichte, meldet es
+   „Planung beendet: Zeitgrenze erreicht, Plan hängt vom Rechner ab“, und neben dem Status steht bis zur nächsten
+   Planung **Zeitgrenze erreicht**: Derselbe Startwert ergibt dann auf einem anderen Rechner einen anderen Plan.
 
 ### Wie soll geplant werden?
 
@@ -140,7 +142,9 @@ Regeln im Einzelnen (alle mit **i** auf der Seite **Regeln**, ausführlich in [r
 Neben dem Status kann der Hinweis **Plan veraltet: neu planen** stehen. Er bedeutet: Der Plan passt nicht mehr
 ganz zu den Daten, bitte neu planen. Der Grund steht im Tooltip (Maus auf den Hinweis):
 
-- „Eingaben, Stammdaten, Regeln, Gewichte oder die Historie der Vormonate wurden nach dieser Planung geändert.“
+- „Eingaben, Stammdaten, Regeln, Gewichte oder die Historie der Vormonate wurden nach dieser Planung geändert, oder
+  eine neue Version bewertet Pläne anders (andere Standardgewichte oder Regeln).“ Nach einem Update auf eine solche
+  Version zeigen geplante Monate den Hinweis deshalb einmal.
 - „Der Plan des Vormonats wurde nach dieser Planung geändert (Ruhezeiten am Monatsanfang).“ Die Ruhezeiten am
   Monatsanfang hängen von den letzten Diensten des Vormonats ab, deshalb nimmt der Solver sie aus dem
   gespeicherten Plan des Vormonats.

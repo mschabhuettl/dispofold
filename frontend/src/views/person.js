@@ -12,7 +12,7 @@ import { CATEGORIES, conflictDecision, fromForm, inUseQuestion, itemLabel, restr
 import { exceptionLines } from '../lib/area-states.js';
 import { accountRestShort, nightStatus } from '../lib/fairness.js';
 import { info } from '../lib/info.js';
-import { effectiveMix, MIX_CATEGORIES, mixFromForm, mixNightNote, mixRows, mixText, nightNote, sharePercent } from '../lib/shift-mix.js';
+import { effectiveMix, habitNotes, MIX_CATEGORIES, mixFromForm, mixNightNote, mixRows, mixText, nightNote, sharePercent } from '../lib/shift-mix.js';
 import { neverNightShifts } from '../lib/data-checks.js';
 import { t } from '../lib/texts.js';
 import { control, de, employmentText, problemAlert, readForm } from './masterdata.js';
@@ -72,15 +72,6 @@ export async function render(root, ctx, [personId]) {
   return undefined;
 }
 
-/** Lengths of fewer hours than these bounds: the classes of the rule personLengths (backend DutyHistory). */
-const LENGTH_BOUNDS = [8, 10, 12];
-const lengthClass = (hours) => LENGTH_BOUNDS.filter((b) => hours >= b).length;
-/**
- * Fewer duties in the history give no usual shifts and lengths, only the lengths above the longest worked are unusual
- * (backend DutyHistory.MIN_DUTIES).
- */
-const MIN_HISTORY_DUTIES = 10;
-
 /**
  * The duties of the history months per shift and per length, as an import wrote them: what the rules "Gewohnte
  * Schichten je Person" count as usual for the person, and the length classes that count as never worked.
@@ -89,20 +80,15 @@ function habitSection(dataset, person) {
   const shifts = new Map(dataset.shifts.map((s) => [s.id, s]));
   const byShift = Object.entries(person.dutyHistory.shifts ?? {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
   const byHours = Object.entries(person.dutyHistory.hours ?? {}).filter(([, n]) => n > 0).sort((a, b) => Number(a[0]) - Number(b[0]));
-  const total = byHours.reduce((sum, [, n]) => sum + n, 0);
-  const worked = new Set(byHours.map(([hours]) => lengthClass(Number(hours))));
-  const longest = Math.max(-1, ...worked);
-  const unusual = (i) => (total < MIN_HISTORY_DUTIES ? i > longest : !worked.has(i));
-  const classes = [t('people.habit.class0'), t('people.habit.class1'), t('people.habit.class2'), t('people.habit.class3')];
+  const notes = habitNotes(person.dutyHistory);
   const shiftName = (id) => (shifts.has(id) ? `${shifts.get(id).code} ${shifts.get(id).name}` : t('people.habit.goneShift', { id }));
   return h('section.section', { 'aria-labelledby': 'h-habit' }, h('h2', { id: 'h-habit' }, t('people.section.habit'),
     info(t('help.people.habit'), t('people.section.habit'))),
-  h('p.muted', {}, total < MIN_HISTORY_DUTIES ? t('people.habit.tooFew', { duties: total, min: MIN_HISTORY_DUTIES })
-    : t('people.habit.intro', { duties: total })),
+  h('p.muted', {}, notes.intro),
   h('table.data', { id: 'person-habit' }, h('thead', {}, h('tr', {}, h('th', {}, t('people.habit.shift')), h('th.num', {}, t('people.habit.duties')))),
     h('tbody', {}, byShift.map(([id, n]) => h('tr', {}, h('td', {}, shiftName(id)), h('td.num', {}, String(n)))))),
-  h('p', { id: 'person-habit-lengths' }, t('people.habit.lengths', { lengths: byHours.map(([hours, n]) => t('people.habit.length', { hours: hours.replace('.', ','), duties: n })).join(', ') })),
-  total > 0 && h('p.muted', {}, (total < MIN_HISTORY_DUTIES ? (p) => t('people.habit.longer', p) : (p) => t('people.habit.unusual', p))({ classes: classes.filter((_, i) => unusual(i)).join(', ') || t('people.habit.none') })));
+  byHours.length > 0 && h('p', { id: 'person-habit-lengths' }, t('people.habit.lengths', { lengths: byHours.map(([hours, n]) => t('people.habit.length', { hours: hours.replace('.', ','), duties: n })).join(', ') })),
+  notes.unusual && h('p.muted', {}, notes.unusual));
 }
 
 /**
