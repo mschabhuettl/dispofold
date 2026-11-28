@@ -153,16 +153,25 @@ class OnRequestTest {
         TimefoldPlanningFacade facade = new TimefoldPlanningFacade();
 
         // 4 January: P0020 absent, P0017 short of rest, P0018 not employed yet (entry on the 16th).
-        assertThat(facade.candidates(input, "AN", MONDAY.atTime(7, 0), MONDAY.atTime(14, 30))).isEmpty();
+        assertThat(onRequest(facade.candidates(input, "AN", MONDAY.atTime(7, 0), MONDAY.atTime(14, 30)))).isEmpty();
 
         LocalDate later = MONDAY.plusDays(14);
         List<Candidate> found = facade.candidates(input, "AN", later.atTime(7, 0), later.atTime(14, 30));
-        assertThat(found).extracting(Candidate::personId).containsExactlyInAnyOrder("P0017", "P0018", "P0020");
-        assertThat(found).allSatisfy(c -> {
+        assertThat(onRequest(found)).extracting(Candidate::personId)
+                .containsExactlyInAnyOrder("P0017", "P0018", "P0020");
+        assertThat(onRequest(found)).allSatisfy(c -> {
             assertThat(c.shiftId()).isEqualTo("AN-T");
             assertThat(c.date()).isEqualTo(later);
         });
-        assertThat(found).isSortedAccordingTo(Comparator.comparingDouble(c -> c.plannedHours() - c.targetHours()));
+        // The others of the area who are free that day are listed too (also with other shifts of those on
+        // request), before those on request.
+        List<Candidate> regular = found.stream().filter(c -> !c.onRequest()).toList();
+        assertThat(regular).isNotEmpty().allSatisfy(c -> assertThat(c.date()).isEqualTo(later))
+                .noneMatch(c -> c.shiftId().equals("AN-T")
+                        && Set.of("P0017", "P0018", "P0020").contains(c.personId()));
+        assertThat(regular).extracting(Candidate::personId).contains("P0001", "P0003");
+        assertThat(found).isSortedAccordingTo(Comparator.comparing(Candidate::onRequest)
+                .thenComparingDouble(c -> c.plannedHours() - c.targetHours()));
         Candidate p17 = found.stream().filter(c -> c.personId().equals("P0017")).findFirst().orElseThrow();
         assertThat(p17.plannedHours()).isEqualTo(17.0);
 
@@ -170,8 +179,12 @@ class OnRequestTest {
         LocalDate busy = MONDAY.plusDays(15);
         assertThat(facade.candidates(input, "AN", busy.atTime(7, 0), busy.atTime(14, 30)))
                 .extracting(Candidate::personId).doesNotContain("P0017").contains("P0018");
-        assertThat(facade.candidates(input, "AN", later.atTime(19, 30), later.atTime(21, 0))).isEmpty();
-        assertThat(facade.candidates(input, "DR", later.atTime(7, 0), later.atTime(14, 30))).isEmpty();
+        assertThat(onRequest(facade.candidates(input, "AN", later.atTime(19, 30), later.atTime(21, 0)))).isEmpty();
+        assertThat(onRequest(facade.candidates(input, "DR", later.atTime(7, 0), later.atTime(14, 30)))).isEmpty();
+    }
+
+    private static List<Candidate> onRequest(List<Candidate> candidates) {
+        return candidates.stream().filter(Candidate::onRequest).toList();
     }
 
     @Test
@@ -184,9 +197,9 @@ class OnRequestTest {
         PlanningInput input = new PlanningInput(d, base.period(), Rules.defaults(),
                 List.of(new PlanAssignment("P0002", change.minusDays(1), "AN-S", false, true)));
         TimefoldPlanningFacade facade = new TimefoldPlanningFacade();
-        assertThat(facade.candidates(input, "DR", change.atTime(9, 0), change.atTime(17, 0)))
+        assertThat(onRequest(facade.candidates(input, "DR", change.atTime(9, 0), change.atTime(17, 0))))
                 .extracting(Candidate::personId).doesNotContain("P0002");
-        assertThat(facade.candidates(input, "DR", change.plusDays(1).atTime(9, 0), change.plusDays(1).atTime(17, 0)))
-                .extracting(Candidate::personId).contains("P0002");
+        assertThat(onRequest(facade.candidates(input, "DR", change.plusDays(1).atTime(9, 0),
+                change.plusDays(1).atTime(17, 0)))).extracting(Candidate::personId).contains("P0002");
     }
 }

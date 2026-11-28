@@ -406,7 +406,10 @@ public class ImportResource {
                 raw.holidays(), raw.absenceTypes(), people, restrictions, history, raw.periods());
     }
 
-    /** The credit of an absence type is set in Dispofold: a type of the import without one keeps it. */
+    /**
+     * The credit of an absence type and the sick note's type are set in Dispofold: a type of the import without a
+     * credit keeps it, and an import that marks no type as the sick note's keeps the stored mark.
+     */
     private Dataset withCredits(Dataset raw) {
         Dataset current = store.dataset().orElse(null);
         if (current == null || raw.absenceTypes() == null) {
@@ -415,9 +418,17 @@ public class ImportResource {
         Map<String, AbsenceCredit> credits = new HashMap<>();
         list(current.absenceTypes()).stream().filter(t -> t.credit() != null)
                 .forEach(t -> credits.put(t.code(), t.credit()));
-        List<AbsenceType> types = raw.absenceTypes().stream().map(t -> t.credit() != null
-                || !credits.containsKey(t.code()) ? t : new AbsenceType(t.code(), t.name(), t.reducesTarget(),
-                        t.chargesAccount(), t.compensatoryRest(), t.color(), credits.get(t.code()))).toList();
+        String sick = raw.absenceTypes().stream().anyMatch(AbsenceType::sick) ? null
+                : list(current.absenceTypes()).stream().filter(AbsenceType::sick).map(AbsenceType::code).findFirst()
+                        .orElse(null);
+        List<AbsenceType> types = raw.absenceTypes().stream().map(t -> {
+            boolean keepSick = sick != null && sick.equals(t.code());
+            if ((t.credit() != null || !credits.containsKey(t.code())) && !keepSick) {
+                return t;
+            }
+            return new AbsenceType(t.code(), t.name(), t.reducesTarget(), t.chargesAccount(), t.compensatoryRest(),
+                    t.color(), t.credit() != null ? t.credit() : credits.get(t.code()), t.sick() || keepSick);
+        }).toList();
         return new Dataset(raw.format(), raw.version(), raw.source(), raw.areas(), raw.shifts(), raw.demand(),
                 raw.holidays(), types, raw.people(), raw.restrictions(), raw.history(), raw.periods());
     }

@@ -103,7 +103,7 @@ public class TimefoldPlanningFacade implements PlanningFacade {
                 if (gate != null) {
                     gate.await();
                 }
-                Roster roster = new RosterBuilder(input).build();
+                Roster roster = new RosterBuilder(input, false, options.gapsOnly()).build();
                 InitialRoster.fill(roster);
                 LOG.infof("Solving %s: %d people, %d segments, seed %d, model built in %d ms", month,
                         roster.getStaff().size(), roster.getSegments().size(), options.seed(),
@@ -125,7 +125,10 @@ public class TimefoldPlanningFacade implements PlanningFacade {
                         best = solver.solve(roster);
                     }
                 }
-                if (best.getScore() == null) {
+                if (options.gapsOnly()) {
+                    GapFill.trim(best);
+                }
+                if (best.getScore() == null || options.gapsOnly()) {
                     best.setScore(explainer().explain(best).score());
                 }
                 long elapsed = System.currentTimeMillis() - started;

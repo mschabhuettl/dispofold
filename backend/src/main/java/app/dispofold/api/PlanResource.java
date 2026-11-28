@@ -95,6 +95,28 @@ public class PlanResource {
         return plans.setCell(ApiErrors.month(month), cell);
     }
 
+    /** An absence from a plan cell; see {@link PlanService#enterAbsence}. */
+    @POST
+    @Path("absence")
+    @RolesAllowed("planner")
+    public PlanService.AbsenceChange enterAbsence(@PathParam("month") String month, PlanService.AbsenceRequest body) {
+        if (body == null) {
+            throw ApiErrors.error(Status.BAD_REQUEST, "request.noCell", "Zelle fehlt");
+        }
+        return plans.enterAbsence(ApiErrors.month(month), body);
+    }
+
+    /** Undoes an absence from a plan cell; see {@link PlanService#undoAbsence}. */
+    @POST
+    @Path("absence/undo")
+    @RolesAllowed("planner")
+    public PlanService.AbsenceChange undoAbsence(@PathParam("month") String month, PlanService.AbsenceUndo body) {
+        if (body == null) {
+            throw ApiErrors.error(Status.BAD_REQUEST, "request.noCell", "Zelle fehlt");
+        }
+        return plans.undoAbsence(ApiErrors.month(month), body);
+    }
+
     @POST
     @Path("pin")
     @RolesAllowed("planner")
@@ -218,7 +240,7 @@ public class PlanResource {
     }
 
     /**
-     * Planners only: who could be asked to take a duty on request in a gap of the area (the list shows
+     * Planners only: who could take a duty in a gap of the area, also on request (the list shows
      * restrictions). {@code from} and {@code to} are local date-times as in the gaps of the analysis.
      */
     @GET
@@ -245,6 +267,18 @@ public class PlanResource {
         return plans.facade().candidates(input, areaId, start, end);
     }
 
+    /**
+     * Notes that the plan was printed (the print view calls it); the export notes it itself. See
+     * {@link PlanService#markIssued}.
+     */
+    @POST
+    @Path("issued")
+    @RolesAllowed("planner")
+    public Response issued(@PathParam("month") String month) {
+        plans.markIssued(ApiErrors.month(month));
+        return Response.noContent().build();
+    }
+
     /** Closes the month (balances into the history, read-only); see {@link PlanService#closeMonth}. */
     @POST
     @Path("finalize")
@@ -262,7 +296,7 @@ public class PlanResource {
 
     /**
      * Planners only (the export contains absences and names). Not while the month is being planned; a plan with
-     * hard violations is marked in the file and its name.
+     * hard violations is marked in the file and its name. Notes that the plan was exported (see {@link #issued}).
      */
     @GET
     @Path("export")
@@ -274,7 +308,7 @@ public class PlanResource {
         Plan plan = plans.plan(ym);
         int violations = plans.state(ym).hardViolations();
         String base = "dienstplan-" + ym + (violations > 0 ? "-mit-verstoessen" : "");
-        return switch (format == null ? "json" : format) {
+        Response file = switch (format == null ? "json" : format) {
             case "json" -> download(exporter.json(plan), MediaType.APPLICATION_JSON, base + ".json");
             case "csv" -> download(exporter.csv(plans.dataset(), plans.period(ym), plan, violations),
                     "text/csv; charset=UTF-8", base + ".csv");
@@ -285,6 +319,8 @@ public class PlanResource {
             }
             default -> throw ApiErrors.error(Status.BAD_REQUEST, "export.format", "Format xlsx, csv oder json erwartet");
         };
+        plans.markIssued(ym);
+        return file;
     }
 
     @POST

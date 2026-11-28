@@ -96,7 +96,7 @@ public final class Anonymizer {
                 d.demand(),
                 list(d.holidays()).stream().map(h -> new Holiday(h.date(), HOLIDAY)).toList(),
                 list(d.absenceTypes()).stream().map(t -> new AbsenceType(t.code(), t.code(), t.reducesTarget(),
-                        t.chargesAccount(), t.compensatoryRest(), t.color(), t.credit())).toList(),
+                        t.chargesAccount(), t.compensatoryRest(), t.color(), t.credit(), t.sick())).toList(),
                 persons,
                 list(d.restrictions()).stream().map(r -> new Restriction(map.apply(r.personId()), r.shiftId(),
                         r.category(), r.weekday(), r.kind(), r.validFrom(), r.validTo())).toList(),

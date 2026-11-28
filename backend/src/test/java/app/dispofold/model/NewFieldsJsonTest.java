@@ -46,4 +46,18 @@ class NewFieldsJsonTest {
                 0, 0, 30.0);
         assertThat(MAPPER.treeToValue(MAPPER.valueToTree(with), HistoryEntry.class)).isEqualTo(with);
     }
+
+    @Test
+    void absenceTypeWithoutTheSickMarkHasNoSuchField() throws Exception {
+        AbsenceType vacation = new AbsenceType("U", "Urlaub", true, false, false, "#A3C585");
+        assertThat(MAPPER.valueToTree(vacation).has("sick")).isFalse();
+        ObjectNode json = MAPPER.valueToTree(vacation);
+        json.put("sick", false);
+        assertThat(MAPPER.writeValueAsString(MAPPER.treeToValue(json, AbsenceType.class)))
+                .isEqualTo(MAPPER.writeValueAsString(vacation));
+        json.put("sick", true);
+        AbsenceType sick = MAPPER.treeToValue(json, AbsenceType.class);
+        assertThat(sick.sick()).isTrue();
+        assertThat(MAPPER.valueToTree(sick).get("sick").asBoolean()).isTrue();
+    }
 }

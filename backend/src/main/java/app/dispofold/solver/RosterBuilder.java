@@ -46,6 +46,7 @@ public final class RosterBuilder {
 
     private final PlanningInput input;
     private final boolean exact;
+    private final boolean gapsOnly;
     private final Dataset dataset;
     private final Period period;
     private final Rules rules;
@@ -65,8 +66,17 @@ public final class RosterBuilder {
      *        shows exactly the roster the planners see
      */
     public RosterBuilder(PlanningInput input, boolean exact) {
+        this(input, exact, false);
+    }
+
+    /**
+     * @param gapsOnly a roster to fill gaps only: every given duty and compensatory rest day is pinned for this
+     *        roster (not as fixed by planners), the free cells cannot take compensatory rest
+     */
+    public RosterBuilder(PlanningInput input, boolean exact, boolean gapsOnly) {
         this.input = input;
         this.exact = exact;
+        this.gapsOnly = gapsOnly;
         this.dataset = input.dataset();
         this.period = input.period();
         this.rules = input.rules() != null ? input.rules() : Rules.defaults();
@@ -591,10 +601,15 @@ public final class RosterBuilder {
                     range.add(given);
                 }
                 c.setShift(given);
+            } else if (gapsOnly && given != null) {
+                pin(c, given);
             } else if (absence != null || !p.employedOn(d) || c.isInsideAbsence()) {
                 pin(c, null);
             } else if (given != null && range.contains(given)) {
                 c.setShift(given);
+            }
+            if (gapsOnly && !c.isPinned()) {
+                range.remove(compRest);
             }
             result.add(c);
         }

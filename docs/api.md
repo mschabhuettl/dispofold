@@ -213,27 +213,40 @@ sie, antwortet das Backend mit `428` `period.revisionMissing`; hat inzwischen je
 
 | Methode | Pfad | Antwort |
 |---|---|---|
-| `GET` | `/api/plans/{month}` | `PlanState`: `{ "plan", "solving", "elapsedMillis", "hardViolations", "stale", "previousMonthChanged", "previousFromPlan", "improvedMillis" }`; `improvedMillis`: während der Planung die Zeit in der Planung, zu der zuletzt ein besserer Plan gefunden wurde (0: noch keiner, ebenso wenn nicht geplant wird) |
-| `POST` | `/api/plans/{month}/solve` | startet die Planung im Hintergrund, Antwort sofort `202` mit `PlanState`. Body optional: `{ "seed", "timeLimitSeconds", "moveLimit", "coldStart" }` |
+| `GET` | `/api/plans/{month}` | `PlanState`: `{ "plan", "solving", "elapsedMillis", "hardViolations", "stale", "previousMonthChanged", "previousFromPlan", "improvedMillis", "issued" }`; `improvedMillis`: während der Planung die Zeit in der Planung, zu der zuletzt ein besserer Plan gefunden wurde (0: noch keiner, ebenso wenn nicht geplant wird); `issued`: wann der Plan zuletzt gedruckt oder exportiert wurde (ISO-Zeitpunkt, `null`: nie) |
+| `POST` | `/api/plans/{month}/solve` | startet die Planung im Hintergrund, Antwort sofort `202` mit `PlanState`. Body optional: `{ "seed", "timeLimitSeconds", "moveLimit", "coldStart", "gapsOnly" }` |
 | `POST` | `/api/plans/{month}/stop` | beendet die Planung, der beste Stand bleibt |
 | `PUT` | `/api/plans/{month}/cells` | ändert eine Zelle, Body `PlanAssignment`; eine von Hand gesetzte Zelle ist normalerweise `pinned: true`. Antwort `Plan` |
 | `POST` | `/api/plans/{month}/pin` | fixiert alle Zellen mit Dienst oder Ersatzruhe („Plan fixieren“); freie Tage bleiben offen. Antwort `Plan` |
 | `POST` | `/api/plans/{month}/unpin` | löst alle Fixierungen, die nicht aus `Period.fixed` kommen |
+| `POST` | `/api/plans/{month}/absence` | trägt eine Abwesenheit aus einer Zelle ein (Krankmeldung), nur für `planner`; siehe unten |
+| `POST` | `/api/plans/{month}/absence/undo` | macht sie rückgängig, nur für `planner`; siehe unten |
+| `POST` | `/api/plans/{month}/issued` | merkt, dass der Plan gedruckt wurde (die Druckansicht ruft es auf), nur für `planner`. Antwort `204`; ohne gespeicherten Plan merkt es nichts |
 | `GET` | `/api/plans/{month}/analysis` | `PlanAnalysis` (Score, Summen je Regel, Bedarfslücken, Kennzahlen je Person, `uncoveredHours` und `overstaffedHours`: ungedeckter Bedarf und Überbesetzung in Personenstunden, zusammen die mittlere Stufe) |
 | `GET` | `/api/plans/{month}/people/{personId}` | `PersonExplanation` (Kennzahlen und alle Regel-Treffer der Person) |
 | `GET` | `/api/plans/{month}/hits?constraint={id}` | Regel-Treffer aller Personen je Regel aus einer Analyse; siehe unten |
 | `GET` | `/api/plans/{month}/problems` | alle Abzüge des Plans aus einer Analyse für die Problemliste, nur für `planner`; siehe unten |
 | `GET` | `/api/plans/{month}/coverage/{areaId}` | Liste von `CoverageSegment` für den ganzen Monat |
-| `GET` | `/api/plans/{month}/candidates?areaId=&from=&to=` | wer für eine Bedarfslücke gefragt werden kann, nur für `planner`; siehe unten |
+| `GET` | `/api/plans/{month}/candidates?areaId=&from=&to=` | wer eine Bedarfslücke übernehmen kann, nur für `planner`; siehe unten |
 | `POST` | `/api/plans/{month}/finalize` | schließt den Monat ab (Status `CLOSED`), Antwort Liste von `HistoryEntry` mit `source: "plan"` |
 | `POST` | `/api/plans/{month}/reopen` | öffnet einen abgeschlossenen Monat wieder |
-| `GET` | `/api/plans/{month}/export?format=xlsx\|csv\|json` | Datei-Download, nur für `planner` |
+| `GET` | `/api/plans/{month}/export?format=xlsx\|csv\|json` | Datei-Download, nur für `planner`; merkt wie `issued`, dass der Plan exportiert wurde |
 | `POST` | `/api/plans/{month}/import` | ersetzt den Plan durch ein `Plan`-JSON (Body) |
 
 Planung:
 
 - Ohne Angaben ist eine Planung reproduzierbar: gleicher Startwert, gleiche Daten und das voreingestellte
-  Zuglimit ergeben denselben Plan. `coldStart: true` verwirft den gespeicherten Plan bis auf die Fixierungen.
+  Zuglimit ergeben denselben Plan, ebenso in jeder Art zu planen. `coldStart: true` („Ganz neu planen“) verwirft den
+  gespeicherten Plan bis auf die Fixierungen. `gapsOnly: true` („Nur Lücken füllen“, nicht zusammen mit
+  `coldStart`, sonst `400` `request.solveOptions`) lässt jeden Dienst, jeden freien Tag und jeden Ersatzruhetag des
+  gespeicherten Plans, wie er ist: die Zellen mit Dienst oder Ersatzruhe sind nur für diese Planung fixiert (die
+  Fixierungen des Plans ändern sich nicht), freie Tage können einen Dienst bekommen, aber keine Ersatzruhe. Am Ende
+  wird jeder neue Dienst wieder entfernt, ohne den eine Lücke entstünde (nach Tag und Person der Reihe nach); es kommt
+  also nur dazu, was Lücken schließt, keine Dienste für Stunden. Ohne Angabe beginnt die Planung beim gespeicherten
+  Plan („Verbessern“).
+- `issued` setzen nur `POST .../issued` und der Export. Es gehört nicht zum Plan (`plan.updated` bleibt) und nicht
+  zu den Eingaben: ein gedruckter Plan wird dadurch nicht veraltet. Die Oberfläche schlägt bei „Planen“ „Nur Lücken
+  füllen“ vor, sobald `issued` gesetzt ist oder der Monat begonnen hat.
 - `stale: true` heißt, dass sich die Eingaben nach der Planung geändert haben. `previousMonthChanged: true`
   heißt, dass der Vormonat nach dieser Planung geändert wurde. Die Dienste der Vorwoche kommen aus dem
   gespeicherten Plan des Vormonats (`previousFromPlan: true`), sonst aus den importierten Vordiensten.
@@ -242,13 +255,34 @@ Planung:
   Stand wird höchstens alle zwei Sekunden gespeichert. Nach `stop` ist der Status `STOPPED`, nach Ablauf
   `SOLVED`, nach einem Fehler `FAILED`.
 
-Wer gefragt werden kann: `from` und `to` sind lokale Zeitpunkte wie in den Bedarfslücken der Analyse (z. B.
-`2027-01-04T07:00`). Die Antwort `[{ "personId", "date", "shiftId", "plannedHours", "targetHours" }]` nennt
-alle Personen, für die eine Schicht des Bereichs, die die Lücke überschneidet, an diesem Tag nur von Hand
-geht, deren Tag frei ist (kein Dienst, keine Abwesenheit, beschäftigt, nicht fixiert) und für die der Dienst
-keinen neuen harten Verstoß bringt. `plannedHours` sind die Stunden, die bisher zum Soll zählen (Dienste und
-gutgeschriebene Tage). Sortiert nach `plannedHours - targetHours`, die mit den wenigsten Stunden zuerst. Fehler:
-`400` `candidates.span`, `404` `area.unknown`.
+Wer eine Lücke übernehmen kann: `from` und `to` sind lokale Zeitpunkte wie in den Bedarfslücken der Analyse (z. B.
+`2027-01-04T07:00`). Die Antwort `[{ "personId", "date", "shiftId", "plannedHours", "targetHours", "onRequest" }]`
+nennt je Schicht des Bereichs, die die Lücke überschneidet, alle Personen des Bereichs, für die die Schicht an diesem
+Tag erlaubt ist oder nur von Hand geht (`onRequest: true`), deren Tag frei ist (kein Dienst, keine Abwesenheit,
+beschäftigt, nicht fixiert) und für die der Dienst keinen neuen harten Verstoß bringt. `plannedHours` sind die
+Stunden, die bisher zum Soll zählen (Dienste und gutgeschriebene Tage). Sortiert: zuerst die ohne `onRequest`, dann
+die nur von Hand; darin nach `plannedHours - targetHours`, die mit den wenigsten Stunden zuerst. Fehler: `400`
+`candidates.span`, `404` `area.unknown`.
+
+Abwesenheit aus einer Zelle (`POST .../absence`), Body
+`{ "personId", "from", "to", "typeCode", "revision", "confirm" }` mit `from` und `to` im Monat (`to` nicht vor
+`from`) und der Revision des Planungsmonats: in einem Schritt kommt für jeden Tag eine Abwesenheit in den
+Planungsmonat (eine Abwesenheit, die an einem dieser Tage schon da war, wird ersetzt), die Dienste und
+Ersatzruhetage der Person an diesen Tagen verlassen den Plan (sie werden zu Lücken), und Vorgaben mit Dienst an
+diesen Tagen verlassen den Planungsmonat. `replacedHours` wird wie bei einer unter Eingaben eingetragenen Abwesenheit
+aus dem Dienst des Plans an diesem Tag gesetzt. Fixierte Dienste oder Vorgaben im Zeitraum brauchen
+`confirm: true`, sonst `409` `absence.confirm` mit `count` (Zahl der Tage). Die Antwort
+`{ "revision", "period", "plan", "absences", "fixed", "cells" }` hat die neue Revision, den Planungsmonat, den Plan
+und, was ersetzt wurde: die Abwesenheiten vorher, die entfernten Vorgaben und die Zellen vorher mit ihrer
+Fixierung. Nicht in einem abgeschlossenen Monat (`409` `plan.closed`) und nicht während einer Planung (`409`
+`plan.solving`); eine andere Revision gibt `409` `period.conflict`. Weitere Fehler: `400` `cell.unknownPerson`,
+`cell.outsideMonth`, `absence.range`, `import.unknownAbsenceType`, `period.revisionMissing`.
+
+Rückgängig (`POST .../absence/undo`), Body `{ "personId", "from", "to", "revision", "absences", "fixed", "cells" }`
+mit der Revision und den Listen aus der Antwort: die Abwesenheiten der Person im Zeitraum gehen, `absences` und
+`fixed` kommen zurück, die Zellen werden wieder `cells`. Hat sich eine dieser Zellen inzwischen geändert (Dienst,
+Ersatzruhe oder Fixierung), antwortet es `409` `absence.undoGone`; hat sich der Planungsmonat geändert, `409`
+`period.conflict`. In beiden Fällen ändert es nichts. Die Antwort hat dieselbe Form (die Listen leer).
 
 Nachtausgleich in den Kennzahlen je Person (`PersonStats` in Analyse und Personenansicht):
 
@@ -424,6 +458,9 @@ Planungsmonate und Pläne:
 | `cell.outsideMonth` | 400 | `date`, `month` |
 | `cell.unknownShift` | 400 | `shiftId` |
 | `cell.compRestWithShift` | 400 | |
+| `absence.range` | 400 | |
+| `absence.confirm` | 409 | `count` |
+| `absence.undoGone` | 409 | `month` |
 | `planImport.format` | 400 | `format`, `version` |
 | `planImport.month` | 400 | `month` |
 | `planImport.duplicate` | 400 | |
