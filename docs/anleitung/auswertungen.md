@@ -11,17 +11,19 @@ Dienst?“. Beide gelten für den gewählten Monat und rechnen die Vormonate aus
 Die Fairness-Übersicht zeigt, wie gleichmäßig Nächte, Wochenenden, Feiertage und fair verteilte Dienste verteilt
 sind, je Person und mit den Vormonaten.
 
-- **Fällt auf:** oben höchstens fünf Personen, deren Wert weit vom Mittel aller liegt (mehr als zwei
-  Standardabweichungen), die auffälligsten zuerst, etwa „Belastung Nächte 4,10, deutlich über dem Mittel 1,52“. Ein
-  Klick auf den Namen öffnet die Seite der Person. Liegt niemand weit vom Mittel, steht dort „Niemand liegt weit vom
-  Mittel entfernt.“
-- **Streuung je Kennzahl:** Jeder Punkt ist eine Person, der Strich der Mittelwert, der Rahmen reicht vom Minimum
-  bis zum Maximum. Über jedem Streifen stehen Minimum, Mittel und Maximum. Ein Punkt weit rechts ist eine Person,
-  die deutlich mehr hat als die anderen.
-- **Kennzahlen je Person:** eine Tabelle, nach jeder Spalte sortierbar (Klick auf die Überschrift). Die Spalten:
-  geplante Stunden, Stundenkonto danach, Nächte, Wochenenden im Dienst, freie Wochenenden, Feiertage, fair verteilte
-  Dienste, Einzeldienste, Wunscherfüllung, Ersatzruhe offen, dazu die Zahlen der Historie. Ein **i** an jeder
-  Spalte erklärt sie.
+- **Fällt auf:** oben in ganzen Sätzen, wer in diesem Monat deutlich mehr Nächte, Wochenenden im Dienst, Feiertage
+  oder fair verteilte Dienste hat als der Schnitt aller: mindestens doppelt so viele und mindestens drei mehr, etwa
+  „hat 9 Nächte, der Schnitt sind 3.“ Höchstens fünf, die auffälligsten zuerst; ein Klick auf den Namen öffnet die
+  Seite der Person. Fällt niemand auf, steht dort „Niemand hat deutlich mehr Nächte, Wochenenden, Feiertage oder
+  fair verteilte Dienste als der Schnitt.“ Planung und Ansicht sehen dieselbe Regel.
+- **Die wichtigsten Kennzahlen:** je ein Streifen für Nächte, Wochenenden, Feiertage und **Stunden gegen Ziel**
+  (geplante und angerechnete Stunden minus Ziel; nur für die Planung). Jeder Punkt ist eine Person, der Strich der
+  Schnitt, der Rahmen reicht vom Minimum bis zum Maximum.
+- **Alle Kennzahlen:** zugeklappt; eine Tabelle, nach jeder Spalte sortierbar (Klick auf die Überschrift), die in
+  ihrem eigenen Kasten seitlich scrollt, Kopfzeile und Namen bleiben stehen. Die Spalten: geplante Stunden,
+  Stunden gegen Ziel, Stundenkonto danach, Nächte, Wochenenden im Dienst, freie Wochenenden, Feiertage, fair
+  verteilte Dienste, Einzeldienste, Wunscherfüllung, Ersatzruhe offen, die Belastungen der Fairness-Regeln, dazu die
+  Zahlen der Historie. Ein **i** an jeder Spalte erklärt sie.
 - In beiden steht für die Planung vorne die **Belastung** bei Nächten, Wochenenden, Feiertagen und fair verteilten
   Diensten, so wie die Fairness-Regeln vergleichen: Dienste dieses Monats und der Vormonate je 30 verfügbare Tage
   bei 40 Wochenstunden. Damit sind Teilzeitkräfte und Personen mit langer Abwesenheit vergleichbar. Bei der

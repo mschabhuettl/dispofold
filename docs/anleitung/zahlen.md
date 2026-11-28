@@ -64,9 +64,10 @@ nicht in den Monat**; auch das ist kein Regelverstoß. Wie man die Einträge aba
 
 ![Die Fairness-Übersicht](../screenshots/fairness.png)
 
-Unter **Prüfen**, **Fairness**. Oben **Fällt auf**: höchstens fünf Personen, deren Wert weit vom Mittel aller
-liegt, mit dem Namen vorn, etwa „Belastung Nächte 4,10, deutlich über dem Mittel 1,52“. Steht dort „Niemand liegt weit vom Mittel entfernt.“, ist die
-Verteilung ausgeglichen. Darunter zeigen Streifen jede Person als Punkt, und die Tabelle hat alle Zahlen.
+Unter **Prüfen**, **Fairness**. Oben **Fällt auf**: in ganzen Sätzen, wer deutlich mehr Nächte, Wochenenden,
+Feiertage oder fair verteilte Dienste hat als der Schnitt, etwa „hat 9 Nächte, der Schnitt sind 3.“ Fällt niemand
+auf, ist die Verteilung ausgeglichen. Darunter zeigen **Die wichtigsten Kennzahlen** jede Person als Punkt, und
+**Alle Kennzahlen** hat die ganze Tabelle.
 
 Die wichtigste Zahl ist die [Belastung](begriffe.md#belastung): Nächte, Wochenenden, Feiertage und fair verteilte
 Dienste mit den Vormonaten, umgerechnet auf gleiche Arbeitszeit. Wer diesen Monat mehr Nächte hat, kann in den
