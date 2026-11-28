@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -36,6 +37,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import app.dispofold.model.Absence;
 import app.dispofold.model.AbsenceType;
+import app.dispofold.model.ConstraintInfo;
 import app.dispofold.model.Dataset;
 import app.dispofold.model.FixedAssignment;
 import app.dispofold.model.HistoryEntry;
@@ -320,9 +322,25 @@ public class PlanService {
                 canonical(p.fixed(), FixedAssignment::personId, FixedAssignment::date),
                 canonical(p.previousDuties(), PreviousDuty::personId, PreviousDuty::date));
         // The thoroughness only says how long to search, not what a good plan is: a plan stays current when it changes.
-        Rules rules = in.rules().withThoroughness(null);
-        return boundary.isEmpty() ? hash(List.of(relevant, period, rules))
-                : hash(List.of(relevant, period, rules, boundary));
+        // The weights that apply, defaults included (a changed default changes plans too), in the order of their ids,
+        // and the version of how the rules count.
+        Rules rules = in.rules().withThoroughness(null).withWeights(effectiveWeights(in.rules().weights()));
+        int version = facades.isResolvable() ? facades.get().rulesVersion() : 0;
+        return boundary.isEmpty() ? hash(List.of(relevant, period, rules, version))
+                : hash(List.of(relevant, period, rules, boundary, version));
+    }
+
+    /** Every weight of the catalogue as the solver takes it: the stored one where it is tunable, else the default. */
+    private Map<String, Long> effectiveWeights(Map<String, Long> stored) {
+        if (!facades.isResolvable()) {
+            return stored;
+        }
+        Map<String, Long> weights = new TreeMap<>();
+        for (ConstraintInfo c : facades.get().constraintCatalog()) {
+            Long own = stored == null ? null : stored.get(c.id());
+            weights.put(c.id(), c.tunable() && own != null ? own : c.defaultWeight());
+        }
+        return weights;
     }
 
     /**

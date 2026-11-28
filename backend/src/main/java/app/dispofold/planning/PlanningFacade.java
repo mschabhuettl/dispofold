@@ -24,6 +24,12 @@ public interface PlanningFacade {
     List<ConstraintInfo> constraintCatalog();
 
     /**
+     * The version of how the rules judge a plan with the same weights; it changes when a rule counts differently, so
+     * that plans made before are no longer current.
+     */
+    int rulesVersion();
+
+    /**
      * Starts solving in the background. {@code onProgress} gets every new best solution and finally one with
      * {@code finished = true}; {@code onError} gets a failure instead.
      */

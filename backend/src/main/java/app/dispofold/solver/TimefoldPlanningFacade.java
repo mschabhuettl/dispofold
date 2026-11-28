@@ -76,6 +76,11 @@ public class TimefoldPlanningFacade implements PlanningFacade {
         return ConstraintCatalog.ALL;
     }
 
+    @Override
+    public int rulesVersion() {
+        return ConstraintCatalog.RULES_VERSION;
+    }
+
     /** Test hook: the solver thread waits here before it builds the model. */
     static volatile CountDownLatch beforeModel;
 
