@@ -217,8 +217,8 @@ def test_owner_script_finds_identical_and_anonymous_differences(source, tmp_path
     named = {"newAreaMonths": 1, "newAreas": new}
     only = compare(_bundle(tmp_path / "neu-genannt.zip", out, args, extra={**named, "newAreaDemand": False}))
     assert only.returncode == 0 and "ERGEBNIS: alles identisch" in only.stdout, only.stdout + only.stderr
-    assert (f"Neue Bereiche (Mindestbedarf nur in den letzten 1 Monaten): {len(new)} Bereiche; ihr Bedarf kommt wie "
-            "bei sp5_export.py aus der ganzen Historie") in only.stdout
+    assert (f"Neue Bereiche (Mindestbedarf nur im letzten Monat): {len(new)} Bereiche; ihr Bedarf kommt wie bei "
+            "sp5_export.py aus der ganzen Historie") in only.stdout
     # with the option: their demand is that of the last month (the demand comes area by area, in their order)
     taken = dict(full)
     taken["demand"] = [r for a in areas for r in (recent if a in new else full)["demand"] if r["areaId"] == a]
@@ -230,7 +230,7 @@ def test_owner_script_finds_identical_and_anonymous_differences(source, tmp_path
     assert taken_out.read_bytes() != out.read_bytes()
     took = compare(_bundle(tmp_path / "neu.zip", taken_out, args, extra={**named, "newAreaDemand": True}))
     assert took.returncode == 0 and "ERGEBNIS: alles identisch" in took.stdout, took.stdout + took.stderr
-    assert (f"Bedarf neuer Bereiche aus den letzten 1 Monaten: {len(new)} Bereiche; für den Vergleich ist im Ergebnis "
+    assert (f"Bedarf neuer Bereiche aus dem letzten Monat: {len(new)} Bereiche; für den Vergleich ist im Ergebnis "
             "von sp5_export.py ihr Bedarf aus einem Lauf mit --history-months 1 genommen") in took.stdout
     assert compare(_bundle(tmp_path / "neu-ohne.zip", taken_out, args, extra={**named, "newAreaDemand": False})
                    ).returncode == 1

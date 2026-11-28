@@ -259,6 +259,11 @@ def main(argv: list[str] | None = None) -> int:
             py = work / "python"
             recent_ok = True
             new_areas, months = request.get("newAreas") or [], request.get("newAreaMonths")
+
+            def last(one: str, many: str, plural: str = "Monaten") -> str:
+                # "im letzten Monat", "in den letzten 3 Monaten"
+                return f"{one} letzten Monat" if months == 1 else f"{many} letzten {months} {plural}"
+
             if new_areas and request.get("newAreaDemand"):
                 # since 0.32.0 (Dispofold only): an area for which only the last months of the history give a minimum
                 # demand takes the demand of those months; the same on the Python result: those areas' rules from a
@@ -278,15 +283,15 @@ def main(argv: list[str] | None = None) -> int:
                                              + [r for r in rules[at:] if r["areaId"] != area])
                     (py / "dataset.json").write_text(json.dumps(dataset, ensure_ascii=False, indent=1) + "\n",
                                                      encoding="utf-8")
-                    lines.append(f"Bedarf neuer Bereiche aus den letzten {months} Monaten: {len(new_areas)} "
+                    lines.append(f"Bedarf neuer Bereiche aus {last('dem', 'den')}: {len(new_areas)} "
                                  f"{'Bereich' if len(new_areas) == 1 else 'Bereiche'}; für den Vergleich ist im "
                                  "Ergebnis von sp5_export.py ihr Bedarf aus einem Lauf mit --history-months "
                                  f"{months} genommen")
                 else:
-                    lines.append(f"sp5_export.py über die letzten {months} Monate endete mit Fehler (Code "
+                    lines.append(f"sp5_export.py über {last('den', 'die', 'Monate')} endete mit Fehler (Code "
                                  f"{recent_code}); kein Vergleich des Bedarfs neuer Bereiche möglich")
             elif new_areas:
-                lines.append(f"Neue Bereiche (Mindestbedarf nur in den letzten {months} Monaten): {len(new_areas)} "
+                lines.append(f"Neue Bereiche (Mindestbedarf nur {last('im', 'in den')}): {len(new_areas)} "
                              f"{'Bereich' if len(new_areas) == 1 else 'Bereiche'}; ihr Bedarf kommt wie bei "
                              "sp5_export.py aus der ganzen Historie")
             demand = request["args"][request["args"].index("--demand") + 1] if "--demand" in request["args"] else "history"
