@@ -39,6 +39,8 @@ public class FakePlanningFacade implements PlanningFacade {
     /** Hard violations of the final solution. */
     public static volatile int finalHardViolations = 0;
     public static volatile boolean fail;
+    /** The analysis throws, as when scoring fails. */
+    public static volatile boolean failAnalysis;
 
     private final Map<YearMonth, Boolean> stopFlags = new ConcurrentHashMap<>();
     private volatile SolveOptions lastOptions;
@@ -121,6 +123,9 @@ public class FakePlanningFacade implements PlanningFacade {
 
     @Override
     public PlanAnalysis analyze(PlanningInput input) {
+        if (failAnalysis) {
+            throw new IllegalStateException("synthetic analysis failure");
+        }
         List<PersonStats> people = input.dataset().people().stream().map(p -> stats(input, p.id())).toList();
         return new PlanAnalysis("0hard/0medium/-" + input.assignments().size() + "soft", 0, List.of(), List.of(),
                 people, 0, 0, 0, 0);

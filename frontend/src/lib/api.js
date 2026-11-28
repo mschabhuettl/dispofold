@@ -169,6 +169,10 @@ export function createApi({ fetchImpl = (...a) => globalThis.fetch(...a), onUnau
     constraints: () => request('GET', '/api/constraints'),
     months: () => request('GET', '/api/months'),
     period: (month) => request('GET', `/api/periods/${m(month)}`),
+    /**
+     * The stored period with its revision and replacedCells (the plan cells added or changed fixed duties replaced);
+     * an undo sends them back as period.restoreCells.
+     */
     savePeriod: (month, period) => request('PUT', `/api/periods/${m(month)}`, period),
     planState: (month) => request('GET', `/api/plans/${m(month)}`),
     solve: (month, options) => request('POST', `/api/plans/${m(month)}/solve`, options),
@@ -176,10 +180,11 @@ export function createApi({ fetchImpl = (...a) => globalThis.fetch(...a), onUnau
     setCell: (month, assignment) => request('PUT', `/api/plans/${m(month)}/cells`, assignment),
     /**
      * An absence from a plan cell { personId, from, to, typeCode, revision, confirm }: { revision, period, plan,
-     * absences, fixed, cells } with what it replaced (for the undo); 409 absence.confirm without confirm for fixed duties.
+     * absences, fixed, cells, planHash } with what it replaced (for the undo); 409 absence.confirm without confirm for
+     * fixed duties.
      */
     enterAbsence: (month, absence) => request('POST', `/api/plans/${m(month)}/absence`, absence),
-    /** Its undo { personId, from, to, revision, absences, fixed, cells }; 409 when changed meanwhile. */
+    /** Its undo { personId, from, to, revision, absences, fixed, cells, planHash }; 409 when changed meanwhile. */
     undoAbsence: (month, undo) => request('POST', `/api/plans/${m(month)}/absence/undo`, undo),
     /** Notes that the plan was printed (the export notes it itself). */
     markIssued: (month) => request('POST', `/api/plans/${m(month)}/issued`),

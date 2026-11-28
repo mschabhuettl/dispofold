@@ -203,11 +203,17 @@ Wichtigkeit von 0.30 standen, bekommen sie einmal (siehe [regeln.md](regeln.md))
 |---|---|---|
 | `GET` | `/api/months` | `[{ "month": "YYYY-MM", "hasPeriod": bool, "status": "EMPTY"..., "score": "..." }]` |
 | `GET` | `/api/periods/{month}` | `{ ...Period, "revision": n }` (leer, wenn es noch keinen gibt) |
-| `PUT` | `/api/periods/{month}` | speichert Abwesenheiten, Wünsche, fixe Dienste (Body `Period`), Antwort wie `GET` |
+| `PUT` | `/api/periods/{month}` | speichert Abwesenheiten, Wünsche, fixe Dienste (Body `Period`), Antwort der gespeicherte Planungsmonat wie bei `GET` und `replacedCells`; siehe unten |
 
 Ein `PUT` muss die gelesene Revision mitschicken (Header `If-Match: <n>` oder Feld `revision` im Body). Fehlt
 sie, antwortet das Backend mit `428` `period.revisionMissing`; hat inzwischen jemand anderer gespeichert, mit
 `409` `period.conflict`. Ungültige Einträge lehnen das ganze Speichern ab (`400` `period.invalid` mit `errors`).
+Die Antwort ist der gespeicherte Planungsmonat (mit `replacedHours` der neuen Abwesenheiten) und `replacedCells`: die
+Zellen des Plans mit ihrer Fixierung, die neue oder geänderte Vorgaben ersetzt haben. Wer die Änderung rückgängig
+macht, schickt sie im Feld `restoreCells` mit; eine Zelle, deren Vorgabe dabei wegfällt und die sie noch fixiert
+zeigt, wird dann wieder zu dieser Zelle statt nur gelöst. Ungültige `restoreCells` geben `400`
+(`request.periodFormat`, `cell.unknownPerson`, `cell.outsideMonth`, `cell.unknownShift`, `cell.compRestWithShift`).
+Gespeichert werden Planungsmonat und Plan nur zusammen: scheitert die Bewertung des Plans, bleibt beides, wie es war.
 
 ## Pläne
 
@@ -240,19 +246,23 @@ Planung:
   gespeicherten Plan bis auf die Fixierungen. `gapsOnly: true` („Nur Lücken füllen“, nicht zusammen mit
   `coldStart`, sonst `400` `request.solveOptions`) lässt jeden Dienst, jeden freien Tag und jeden Ersatzruhetag des
   gespeicherten Plans, wie er ist: die Zellen mit Dienst oder Ersatzruhe sind nur für diese Planung fixiert (die
-  Fixierungen des Plans ändern sich nicht), freie Tage können einen Dienst bekommen, aber keine Ersatzruhe. Am Ende
+  Fixierungen des Plans ändern sich nicht), freie Tage können einen Dienst bekommen, aber keine Ersatzruhe. Nur an
+  Tagen mit einer Abwesenheit, außerhalb der Beschäftigung oder frei innerhalb einer Abwesenheit wird die Zelle frei
+  (etwa nach einer unter Eingaben eingetragenen Abwesenheit), und ihr Bedarf ist eine Lücke, die gefüllt wird. Am Ende
   wird jeder neue Dienst wieder entfernt, ohne den eine Lücke entstünde (nach Tag und Person der Reihe nach); es kommt
   also nur dazu, was Lücken schließt, keine Dienste für Stunden. Ohne Angabe beginnt die Planung beim gespeicherten
   Plan („Verbessern“).
 - `issued` setzen nur `POST .../issued` und der Export. Es gehört nicht zum Plan (`plan.updated` bleibt) und nicht
   zu den Eingaben: ein gedruckter Plan wird dadurch nicht veraltet. Die Oberfläche schlägt bei „Planen“ „Nur Lücken
   füllen“ vor, sobald `issued` gesetzt ist oder der Monat begonnen hat.
-- `stale: true` heißt, dass sich die Eingaben nach der Planung geändert haben. `previousMonthChanged: true`
+- `stale: true` heißt, dass sich die Eingaben nach der Planung geändert haben. Die Reihenfolge der Einträge zählt dabei nicht,
+  ebenso wenig, welche Abwesenheitsart als Krankmeldung markiert ist (`sick`). `previousMonthChanged: true`
   heißt, dass der Vormonat nach dieser Planung geändert wurde. Die Dienste der Vorwoche kommen aus dem
   gespeicherten Plan des Vormonats (`previousFromPlan: true`), sonst aus den importierten Vordiensten.
 - Während einer laufenden Planung fragt die Oberfläche `GET /api/plans/{month}` etwa alle zwei Sekunden ab.
   Zellen, `pin`, `unpin`, `finalize`, `import`, Exporte und ein zweites `solve` sind dann gesperrt (`409`). Der beste
-  Stand wird höchstens alle zwei Sekunden gespeichert. Nach `stop` ist der Status `STOPPED`, nach Ablauf
+  Stand wird höchstens alle zwei Sekunden gespeichert, bei `gapsOnly` erst am Ende (nach einem Fehler oder Neustart
+  bleibt so der Plan vom Start). Nach `stop` ist der Status `STOPPED`, nach Ablauf
   `SOLVED`, nach einem Fehler `FAILED`.
 
 Wer eine Lücke übernehmen kann: `from` und `to` sind lokale Zeitpunkte wie in den Bedarfslücken der Analyse (z. B.
@@ -276,13 +286,19 @@ aus dem Dienst des Plans an diesem Tag gesetzt. Fixierte Dienste oder Vorgaben i
 und, was ersetzt wurde: die Abwesenheiten vorher, die entfernten Vorgaben und die Zellen vorher mit ihrer
 Fixierung. Nicht in einem abgeschlossenen Monat (`409` `plan.closed`) und nicht während einer Planung (`409`
 `plan.solving`); eine andere Revision gibt `409` `period.conflict`. Weitere Fehler: `400` `cell.unknownPerson`,
-`cell.outsideMonth`, `absence.range`, `import.unknownAbsenceType`, `period.revisionMissing`.
+`cell.outsideMonth`, `absence.range`, `import.unknownAbsenceType`, `period.revisionMissing`. Planungsmonat und Plan
+werden nur zusammen gespeichert. `planHash` in der Antwort ist ein Fingerabdruck der Zellen des Plans danach.
 
-Rückgängig (`POST .../absence/undo`), Body `{ "personId", "from", "to", "revision", "absences", "fixed", "cells" }`
-mit der Revision und den Listen aus der Antwort: die Abwesenheiten der Person im Zeitraum gehen, `absences` und
-`fixed` kommen zurück, die Zellen werden wieder `cells`. Hat sich eine dieser Zellen inzwischen geändert (Dienst,
-Ersatzruhe oder Fixierung), antwortet es `409` `absence.undoGone`; hat sich der Planungsmonat geändert, `409`
-`period.conflict`. In beiden Fällen ändert es nichts. Die Antwort hat dieselbe Form (die Listen leer).
+Rückgängig (`POST .../absence/undo`), Body
+`{ "personId", "from", "to", "revision", "absences", "fixed", "cells", "planHash" }` mit der Revision, den Listen und
+`planHash` aus der Antwort: die Abwesenheiten der Person im Zeitraum gehen, `absences` und `fixed` kommen zurück, die
+Zellen werden wieder `cells`. Hat sich der Plan inzwischen in irgendeiner Zelle geändert (von Hand, durch eine
+Planung, Fixieren oder Lösen; jemand könnte einen frei gewordenen Dienst übernommen haben) oder gibt es eine
+Abwesenheitsart oder Schicht nicht mehr, antwortet es `409` `absence.undoGone`; hat sich der Planungsmonat geändert,
+`409` `period.conflict`. In beiden Fällen ändert es nichts. Fehlerhafte Listen (leere Einträge, ein Tag einer Person
+doppelt, fehlender `planHash`) geben `400` `absence.undoInvalid`, ebenso `cell.compRestWithShift`,
+`cell.unknownPerson`, `cell.outsideMonth` und `import.badReplacedHours`. Die Antwort hat dieselbe Form (die Listen
+leer).
 
 Nachtausgleich in den Kennzahlen je Person (`PersonStats` in Analyse und Personenansicht):
 
@@ -461,6 +477,7 @@ Planungsmonate und Pläne:
 | `absence.range` | 400 | |
 | `absence.confirm` | 409 | `count` |
 | `absence.undoGone` | 409 | `month` |
+| `absence.undoInvalid` | 400 | |
 | `planImport.format` | 400 | `format`, `version` |
 | `planImport.month` | 400 | `month` |
 | `planImport.duplicate` | 400 | |

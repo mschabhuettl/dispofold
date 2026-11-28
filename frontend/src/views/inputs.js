@@ -33,6 +33,7 @@ export async function render(root, ctx) {
   let scrollToMarked = false;
   // one change at a time: a click while one is being saved is ignored, so each change starts from the version shown
   let busy = false;
+  let replacedCells = []; // what the last PUT replaced in the plan
   let left = false; // the page was left: no undo any more
   // one level of undo; after a refused one (409) the newer version is loaded
   const undo = createUndo({ reload });
@@ -49,12 +50,18 @@ export async function render(root, ctx) {
   };
   const fillShifts = () => {
     const person = byId.get(shownPerson);
+    const own = dataset.shifts.filter((s) => person?.areaIds.includes(s.areaId));
     for (const select of shiftSelects) {
       select.replaceChildren();
-      append(select, dataset.shifts.filter((s) => person?.areaIds.includes(s.areaId)).map((s) => h('option', { value: s.id }, `${s.code} ${s.name}`)));
+      append(select, own.map((s) => h('option', { value: s.id }, `${s.code} ${s.name}`)));
     }
+    // without a shift in the person's areas there is no Vorgabe with a duty ("Hinzufügen" would save a free day)
+    const none = Boolean(person) && !own.length;
+    noShifts.hidden = !none;
+    for (const el of root.querySelector('#fix-shift')?.closest('.inputs-form').querySelectorAll('input, select, button') ?? []) el.disabled = none;
   };
   const problems = h('div', { 'aria-live': 'polite' });
+  const noShifts = h('p.muted', { hidden: true }, t('inputs.noShifts'));
 
   const sections = {
     absences: h('div', {}),
@@ -120,7 +127,7 @@ export async function render(root, ctx) {
       const days = daysEntered('fix-date', 'fix-to');
       const shiftId = val('fix-shift') || null;
       if (days) add('fixed', days, (date) => ({ personId: shownPerson, date, shiftId }));
-    })),
+    }), canEdit && noShifts),
   );
   if (canEdit) {
     wishShiftNeeded();
@@ -189,13 +196,14 @@ export async function render(root, ctx) {
       busy = false;
     }
     if (!result || left) return;
+    const replaced = replacedCells; // the plan cells the change replaced: its undo brings them back
     marked = { list: c.list, keys: new Set(c.after.map((e) => `${e.personId}|${e.date}`)) };
     scrollToMarked = true;
     draw();
     const revision = period.revision; // the revision this change left: a newer one makes the undo a 409
     undo.keep(result === 'reapplied' ? t('inputs.conflict.reapplied') : message, () => {
       marked = { list: null, keys: new Set() };
-      return put({ ...applyChange(period, inverse(c)), revision });
+      return put({ ...applyChange(period, inverse(c)), revision, ...(replaced.length ? { restoreCells: replaced } : {}) });
     });
   }
 
@@ -223,11 +231,15 @@ export async function render(root, ctx) {
     return 'reapplied';
   }
 
-  /** PUT of the whole month with the revision it was read with; the answer carries the next revision. */
+  /**
+   * PUT of the whole month with the revision it was read with; the answer is the stored month with the next revision
+   * and the plan cells that added or changed Vorgaben replaced (kept in replacedCells).
+   */
   async function put(next) {
-    const res = await api.savePeriod(month, next);
+    const { replacedCells: cells = [], restoreCells: _, ...stored } = (await api.savePeriod(month, next)) ?? next;
+    replacedCells = cells;
     problems.replaceChildren();
-    period = { ...emptyPeriod(), ...(res ?? next) }; // the server drops entries with unknown ids
+    period = { ...emptyPeriod(), ...stored }; // the server drops entries with unknown ids
     draw();
   }
 

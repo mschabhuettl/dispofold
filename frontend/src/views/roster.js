@@ -308,15 +308,16 @@ export async function render(root, ctx) {
     try {
       res = await api.enterAbsence(month, request);
     } catch (e) {
+      // the server stores all of it or nothing; the page shows what it has
       toast(e.message || String(e), true);
-      if (e.status === 409) await reload();
+      await reload();
       return;
     }
     await applyChange(res, `${row.person.id}|${from}`);
     const type = dataset.absenceTypes.find((x) => x.code === choice.typeCode);
     undo.keep(t('absence.saved', { name: row.name, type: type?.name ?? choice.typeCode, count: monthDates(month).filter((d) => d >= from && d <= to).length }),
       async () => applyChange(await api.undoAbsence(month, { personId: row.person.id, from, to, revision: res.revision,
-        absences: res.absences, fixed: res.fixed, cells: res.cells }), `${row.person.id}|${from}`));
+        absences: res.absences, fixed: res.fixed, cells: res.cells, planHash: res.planHash }), `${row.person.id}|${from}`));
   }
 
   /** After an absence or its undo: the new period, plan, state (the plan may be out of date now) and analysis. */

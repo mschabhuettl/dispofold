@@ -282,6 +282,26 @@ try {
   await page.locator('#toast .toast-action').click();
   await page.waitForTimeout(500);
   check('no undo after leaving the page', puts.length === before && (await serverPeriod()).absences.some((a) => a.personId === person.id && a.date === day(30)));
+
+  // A person whose areas have no shift: the Vorgabe form says so and cannot save (it would save a free day).
+  const noShift = { ...other, areaIds: ['NONE'] };
+  await page.route('**/api/dataset', async (route) => {
+    const res = await route.fetch();
+    const data = await res.json();
+    await route.fulfill({ response: res, json: { ...data, people: data.people.map((p) => (p.id === other.id ? noShift : p)) } });
+  });
+  await page.reload();
+  await page.goto(`${base}/#/eingaben`);
+  await page.locator('#inputs-filter').waitFor();
+  await page.selectOption('#inputs-filter', other.id);
+  const fixForm = page.locator('#fix-shift').locator('xpath=ancestor::div[contains(@class, "inputs-form")]');
+  const hint = page.getByText('In den Bereichen dieser Person gibt es keine Schicht, daher keine Vorgabe mit Dienst.');
+  check('no shift in the areas: hint and a disabled Vorgabe form', await hint.isVisible()
+    && await fixForm.getByRole('button', { name: 'Hinzufügen' }).isDisabled() && await page.locator('#fix-shift').isDisabled());
+  await page.selectOption('#inputs-filter', person.id);
+  check('with shifts the Vorgabe form works again', !(await hint.isVisible())
+    && await fixForm.getByRole('button', { name: 'Hinzufügen' }).isEnabled());
+  await page.unroute('**/api/dataset');
 } finally {
   await browser.close();
   server.kill();

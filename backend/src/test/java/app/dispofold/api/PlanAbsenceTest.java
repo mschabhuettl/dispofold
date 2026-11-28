@@ -48,6 +48,7 @@ class PlanAbsenceTest {
     void planned() throws Exception {
         FakePlanningFacade.solveMillis = 100;
         FakePlanningFacade.fail = false;
+        FakePlanningFacade.failAnalysis = false;
         FakePlanningFacade.finalHardViolations = 0;
         given().contentType(ContentType.JSON).body(mapper.writeValueAsString(TestData.dataset(MONTH)))
                 .post("/api/import/dataset?replace=true").then().statusCode(200);
@@ -58,6 +59,7 @@ class PlanAbsenceTest {
 
     @AfterEach
     void waitForSolver() {
+        FakePlanningFacade.failAnalysis = false;
         await().atMost(Duration.ofSeconds(10)).until(() -> !facade.isSolving(MONTH) && !solving());
     }
 
@@ -88,7 +90,23 @@ class PlanAbsenceTest {
     String undo(String personId, LocalDate from, LocalDate to, JsonPath change) throws Exception {
         return mapper.writeValueAsString(Map.of("personId", personId, "from", from.toString(), "to", to.toString(),
                 "revision", change.getLong("revision"), "absences", change.getList("absences"),
-                "fixed", change.getList("fixed"), "cells", change.getList("cells")));
+                "fixed", change.getList("fixed"), "cells", change.getList("cells"), "planHash",
+                change.getString("planHash")));
+    }
+
+    boolean stale() {
+        return given().get("/api/plans/" + MONTH).then().extract().<Boolean> path("stale");
+    }
+
+    /** Saves the period as given (a page's PUT) and returns the answer. */
+    JsonPath putPeriod(Map<String, Object> period) throws Exception {
+        return given().contentType(ContentType.JSON).body(mapper.writeValueAsString(period))
+                .put("/api/periods/" + MONTH).then().statusCode(200).extract().jsonPath();
+    }
+
+    Map<String, Object> storedPeriod() {
+        return new java.util.HashMap<>(given().get("/api/periods/" + MONTH).then().statusCode(200).extract()
+                .jsonPath().getMap("$"));
     }
 
     @Test
@@ -177,11 +195,195 @@ class PlanAbsenceTest {
         String gone = mapper.writeValueAsString(Map.of("personId", "P0002", "from", day.toString(), "to",
                 day.toString(), "revision", change.getLong("revision"),
                 "absences", List.of(Map.of("personId", "P0002", "date", day.toString(), "typeCode", "Q")),
-                "fixed", List.of(), "cells", change.getList("cells")));
+                "fixed", List.of(), "cells", change.getList("cells"), "planHash", change.getString("planHash")));
         given().contentType(ContentType.JSON).body(gone).post("/api/plans/" + MONTH + "/absence/undo").then()
                 .statusCode(409).body("code", equalTo("absence.undoGone"));
         assertThat(plan().assignments()).isEqualTo(after.assignments());
         assertThat(revision()).isEqualTo(change.getLong("revision"));
+    }
+
+    @Test
+    void anUndoAfterSomebodyElseTookTheGapIsRefused() throws Exception {
+        LocalDate day = MONTH.atDay(13);
+        JsonPath change = given().contentType(ContentType.JSON).body(absence("P0002", day, day, revision(), false))
+                .post("/api/plans/" + MONTH + "/absence").then().statusCode(200).extract().jsonPath();
+        // another person is set on the day of the freed duty: the undo would staff it twice
+        given().contentType(ContentType.JSON)
+                .body(mapper.writeValueAsString(new PlanAssignment("P0006", day, "AN-T", false, true)))
+                .put("/api/plans/" + MONTH + "/cells").then().statusCode(200);
+        Plan now = plan();
+        given().contentType(ContentType.JSON).body(undo("P0002", day, day, change))
+                .post("/api/plans/" + MONTH + "/absence/undo").then().statusCode(409)
+                .body("code", equalTo("absence.undoGone"));
+        assertThat(plan().assignments()).isEqualTo(now.assignments());
+        assertThat(revision()).isEqualTo(change.getLong("revision"));
+    }
+
+    @Test
+    void aSickNoteOrItsUndoWhoseAnalysisFailsStoresNothing() throws Exception {
+        LocalDate day = MONTH.atDay(15);
+        long rev = revision();
+        Plan before = plan();
+        FakePlanningFacade.failAnalysis = true;
+        given().contentType(ContentType.JSON).body(absence("P0002", day, day, rev, false))
+                .post("/api/plans/" + MONTH + "/absence").then().statusCode(500);
+        FakePlanningFacade.failAnalysis = false;
+        assertThat(revision()).isEqualTo(rev);
+        assertThat(given().get("/api/periods/" + MONTH).then().extract().jsonPath()
+                .getList("absences.findAll { it.personId == 'P0002' }")).isEmpty();
+        assertThat(plan().assignments()).isEqualTo(before.assignments());
+
+        JsonPath change = given().contentType(ContentType.JSON).body(absence("P0002", day, day, rev, false))
+                .post("/api/plans/" + MONTH + "/absence").then().statusCode(200).extract().jsonPath();
+        Plan after = plan();
+        FakePlanningFacade.failAnalysis = true;
+        given().contentType(ContentType.JSON).body(undo("P0002", day, day, change))
+                .post("/api/plans/" + MONTH + "/absence/undo").then().statusCode(500);
+        FakePlanningFacade.failAnalysis = false;
+        assertThat(revision()).isEqualTo(change.getLong("revision"));
+        assertThat(plan().assignments()).isEqualTo(after.assignments());
+        // nothing was half done: the undo still works
+        given().contentType(ContentType.JSON).body(undo("P0002", day, day, change))
+                .post("/api/plans/" + MONTH + "/absence/undo").then().statusCode(200);
+        assertThat(plan().assignments()).isEqualTo(before.assignments());
+    }
+
+    @Test
+    void malformedUndoListsAreRefused() throws Exception {
+        LocalDate day = MONTH.atDay(17);
+        JsonPath change = given().contentType(ContentType.JSON).body(absence("P0002", day, day, revision(), false))
+                .post("/api/plans/" + MONTH + "/absence").then().statusCode(200).extract().jsonPath();
+        Plan after = plan();
+        Map<String, Object> cell = Map.of("personId", "P0002", "date", day.toString(), "shiftId", "AN-T",
+                "compRest", false, "pinned", false);
+        Map<String, Object> restWithDuty = Map.of("personId", "P0002", "date", day.toString(), "shiftId", "AN-T",
+                "compRest", true, "pinned", false);
+        Map<String, Object> noPerson = Map.of("date", day.toString());
+        Map<String, List<Object>> refused = Map.of(
+                "cell.compRestWithShift", List.<Object>of("cells", List.of(restWithDuty)),
+                "absence.undoInvalid", List.<Object>of("cells", List.of(cell, cell)),
+                "import.badReplacedHours", List.<Object>of("absences",
+                        List.of(Map.of("personId", "P0002", "date", day.toString(), "typeCode", "U",
+                                "replacedHours", 30))));
+        for (Map.Entry<String, List<Object>> e : refused.entrySet()) {
+            Map<String, Object> body = new java.util.HashMap<>(mapper.readValue(undo("P0002", day, day, change),
+                    Map.class));
+            body.put((String) e.getValue().get(0), e.getValue().get(1));
+            given().contentType(ContentType.JSON).body(mapper.writeValueAsString(body))
+                    .post("/api/plans/" + MONTH + "/absence/undo").then().statusCode(400)
+                    .body("code", equalTo(e.getKey()));
+        }
+        for (String list : List.of("cells", "absences", "fixed")) {
+            Map<String, Object> body = new java.util.HashMap<>(mapper.readValue(undo("P0002", day, day, change),
+                    Map.class));
+            body.put(list, List.of(noPerson));
+            given().contentType(ContentType.JSON).body(mapper.writeValueAsString(body))
+                    .post("/api/plans/" + MONTH + "/absence/undo").then().statusCode(400)
+                    .body("code", equalTo("absence.undoInvalid"));
+        }
+        Map<String, Object> noHash = new java.util.HashMap<>(mapper.readValue(undo("P0002", day, day, change),
+                Map.class));
+        noHash.remove("planHash");
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(noHash))
+                .post("/api/plans/" + MONTH + "/absence/undo").then().statusCode(400)
+                .body("code", equalTo("absence.undoInvalid"));
+        assertThat(plan().assignments()).isEqualTo(after.assignments());
+        assertThat(revision()).isEqualTo(change.getLong("revision"));
+    }
+
+    @Test
+    void theAnswerToAPeriodSaveIsTheStoredPeriod() throws Exception {
+        LocalDate day = MONTH.atDay(15);
+        Map<String, Object> period = storedPeriod();
+        List<Object> absences = new java.util.ArrayList<>((List<?>) period.get("absences"));
+        absences.add(Map.of("personId", "P0002", "date", day.toString(), "typeCode", "U"));
+        period.put("absences", absences);
+        JsonPath saved = putPeriod(period);
+        // the hours of the duty the absence replaced, as stored
+        assertThat(saved.getDouble("absences.find { it.personId == 'P0002' && it.date == '" + day
+                + "' }.replacedHours")).isEqualTo(12.0);
+        assertThat(saved.getLong("revision")).isEqualTo(revision());
+    }
+
+    @Test
+    void theUndoOfAnAddedFixedDutyBringsBackTheCellItReplaced() throws Exception {
+        LocalDate day = MONTH.atDay(20);
+        PlanAssignment before = cell("P0002", day);
+        assertThat(before).isEqualTo(new PlanAssignment("P0002", day, "AN-T", false, false));
+        Map<String, Object> period = storedPeriod();
+        List<Object> fixed = new java.util.ArrayList<>((List<?>) period.get("fixed"));
+        fixed.add(Map.of("personId", "P0002", "date", day.toString(), "shiftId", "DR-N"));
+        period.put("fixed", fixed);
+        JsonPath saved = putPeriod(period);
+        assertThat(cell("P0002", day)).isEqualTo(new PlanAssignment("P0002", day, "DR-N", false, true));
+        assertThat(mapper.convertValue(saved.getList("replacedCells"), PlanAssignment[].class))
+                .containsExactly(before);
+
+        // the undo, as the Eingaben page sends it: the period without the Vorgabe and the replaced cells
+        Map<String, Object> undone = new java.util.HashMap<>(saved.getMap("$"));
+        undone.remove("replacedCells");
+        undone.put("fixed", ((List<?>) period.get("fixed")).subList(0, fixed.size() - 1));
+        undone.put("restoreCells", saved.getList("replacedCells"));
+        putPeriod(undone);
+        assertThat(cell("P0002", day)).isEqualTo(before);
+    }
+
+    @Test
+    void entriesPutBackAtTheEndAndASickMarkLeaveThePlanCurrent() throws Exception {
+        Map<String, Object> period = storedPeriod();
+        List<Object> wishes = new java.util.ArrayList<>((List<?>) period.get("wishes"));
+        wishes.add(Map.of("personId", "P0004", "date", MONTH.atDay(10).toString(), "kind", "OFF"));
+        period.put("wishes", wishes);
+        JsonPath saved = putPeriod(period);
+        given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
+                .statusCode(202);
+        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        assertThat(stale()).isFalse();
+
+        // remove the first wish, then put it back as the undo does: at the end
+        Map<String, Object> removed = new java.util.HashMap<>(saved.getMap("$"));
+        removed.remove("replacedCells");
+        List<?> stored = saved.getList("wishes");
+        removed.put("wishes", stored.subList(1, stored.size()));
+        JsonPath afterRemove = putPeriod(removed);
+        assertThat(stale()).isTrue();
+        Map<String, Object> back = new java.util.HashMap<>(afterRemove.getMap("$"));
+        back.remove("replacedCells");
+        List<Object> reordered = new java.util.ArrayList<>(stored.subList(1, stored.size()));
+        reordered.add(stored.get(0));
+        back.put("wishes", reordered);
+        putPeriod(back);
+        assertThat(stale()).isFalse();
+
+        // which type a sick note offers first changes no plan
+        long revision = given().get("/api/dataset").then().extract().jsonPath().getLong("revision");
+        String vacation = "{\"code\":\"U\",\"name\":\"Urlaub\",\"reducesTarget\":true,\"chargesAccount\":false,"
+                + "\"compensatoryRest\":false,\"color\":\"#A3C585\",\"sick\":true}";
+        given().contentType(ContentType.JSON).header("If-Match", revision).body(vacation)
+                .put("/api/dataset/absenceTypes/U").then().statusCode(200);
+        given().get("/api/dataset").then().body("absenceTypes.find { it.code == 'U' }.sick", equalTo(true));
+        assertThat(stale()).isFalse();
+        given().contentType(ContentType.JSON)
+                .header("If-Match", given().get("/api/dataset").then().extract().jsonPath().getLong("revision"))
+                .body(vacation.replace("true}", "false}")).put("/api/dataset/absenceTypes/U").then().statusCode(200);
+    }
+
+    @Test
+    void aFailedGapFillKeepsTheStartCells() throws Exception {
+        // a free cell the fake solver would fill
+        LocalDate day = MONTH.atDay(21);
+        given().contentType(ContentType.JSON)
+                .body(mapper.writeValueAsString(new PlanAssignment("P0002", day, null, false, false)))
+                .put("/api/plans/" + MONTH + "/cells").then().statusCode(200);
+        List<PlanAssignment> start = plan().assignments();
+        // long enough for an unfinished plan to be saved (every two seconds), then it fails
+        FakePlanningFacade.solveMillis = 2_600;
+        FakePlanningFacade.fail = true;
+        given().contentType(ContentType.JSON).body("{\"gapsOnly\": true}").post("/api/plans/" + MONTH + "/solve")
+                .then().statusCode(202);
+        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        assertThat(plan().status()).isEqualTo(app.dispofold.model.PlanStatus.FAILED);
+        assertThat(plan().assignments()).isEqualTo(start);
     }
 
     @Test

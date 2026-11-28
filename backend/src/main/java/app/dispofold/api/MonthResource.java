@@ -1,6 +1,7 @@
 package app.dispofold.api;
 
 import java.time.YearMonth;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -28,6 +29,7 @@ import app.dispofold.importclient.DatasetValidator;
 import app.dispofold.importclient.Issue;
 import app.dispofold.model.Absence;
 import app.dispofold.model.Period;
+import app.dispofold.model.PlanAssignment;
 import app.dispofold.model.PlanStatus;
 import app.dispofold.store.Store;
 import app.dispofold.store.Store.StoredPlan;
@@ -91,7 +93,9 @@ public class MonthResource {
 
     /**
      * Stores the period if it is based on the stored revision (header {@code If-Match} or body field
-     * {@code revision}); entries with unknown ids or dates outside the month are rejected.
+     * {@code revision}); entries with unknown ids or dates outside the month are rejected. The answer is the stored
+     * period (with the replaced duties' hours) and {@code replacedCells}, the plan cells that added or changed fixed
+     * duties replaced; their undo sends them back as {@code restoreCells} (see {@link PlanService#savePeriod}).
      */
     @PUT
     @Path("periods/{month}")
@@ -103,9 +107,13 @@ public class MonthResource {
             throw ApiErrors.error(Status.BAD_REQUEST, "request.periodMissing", "Planungsmonat fehlt");
         }
         Long revision = revision(ifMatch, body.remove("revision"));
+        JsonNode restoreNode = body.remove("restoreCells");
         Period period;
+        List<PlanAssignment> restore;
         try {
             period = mapper.treeToValue(body, Period.class);
+            restore = restoreNode == null || restoreNode.isNull() ? List.of()
+                    : Arrays.asList(mapper.treeToValue(restoreNode, PlanAssignment[].class));
         } catch (JsonProcessingException | IllegalArgumentException e) {
             throw ApiErrors.error(Status.BAD_REQUEST, "request.periodFormat", "Planungsmonat im falschen Format");
         }
@@ -118,9 +126,10 @@ public class MonthResource {
                             "Der Planungsmonat enthält Fehler und wurde nicht gespeichert", result.errors()))
                     .build());
         }
-        long saved = plans.savePeriod(withMonth, revision);
-        ObjectNode node = mapper.valueToTree(withMonth);
-        node.put("revision", saved);
+        PlanService.PeriodSaved saved = plans.savePeriod(withMonth, revision, restore);
+        ObjectNode node = mapper.valueToTree(plans.period(ym));
+        node.put("revision", saved.revision());
+        node.set("replacedCells", mapper.valueToTree(saved.replacedCells()));
         return node;
     }
 
