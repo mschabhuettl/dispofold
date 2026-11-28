@@ -75,7 +75,10 @@ export async function render(root, ctx, [personId]) {
 /** Lengths of fewer hours than these bounds: the classes of the rule personLengths (backend DutyHistory). */
 const LENGTH_BOUNDS = [8, 10, 12];
 const lengthClass = (hours) => LENGTH_BOUNDS.filter((b) => hours >= b).length;
-/** Fewer duties in the history give no usual shifts and lengths (backend DutyHistory.MIN_DUTIES). */
+/**
+ * Fewer duties in the history give no usual shifts and lengths, only the lengths above the longest worked are unusual
+ * (backend DutyHistory.MIN_DUTIES).
+ */
 const MIN_HISTORY_DUTIES = 10;
 
 /**
@@ -88,6 +91,8 @@ function habitSection(dataset, person) {
   const byHours = Object.entries(person.dutyHistory.hours ?? {}).filter(([, n]) => n > 0).sort((a, b) => Number(a[0]) - Number(b[0]));
   const total = byHours.reduce((sum, [, n]) => sum + n, 0);
   const worked = new Set(byHours.map(([hours]) => lengthClass(Number(hours))));
+  const longest = Math.max(-1, ...worked);
+  const unusual = (i) => (total < MIN_HISTORY_DUTIES ? i > longest : !worked.has(i));
   const classes = [t('people.habit.class0'), t('people.habit.class1'), t('people.habit.class2'), t('people.habit.class3')];
   const shiftName = (id) => (shifts.has(id) ? `${shifts.get(id).code} ${shifts.get(id).name}` : t('people.habit.goneShift', { id }));
   return h('section.section', { 'aria-labelledby': 'h-habit' }, h('h2', { id: 'h-habit' }, t('people.section.habit'),
@@ -97,7 +102,7 @@ function habitSection(dataset, person) {
   h('table.data', { id: 'person-habit' }, h('thead', {}, h('tr', {}, h('th', {}, t('people.habit.shift')), h('th.num', {}, t('people.habit.duties')))),
     h('tbody', {}, byShift.map(([id, n]) => h('tr', {}, h('td', {}, shiftName(id)), h('td.num', {}, String(n)))))),
   h('p', { id: 'person-habit-lengths' }, t('people.habit.lengths', { lengths: byHours.map(([hours, n]) => t('people.habit.length', { hours: hours.replace('.', ','), duties: n })).join(', ') })),
-  total >= MIN_HISTORY_DUTIES && h('p.muted', {}, t('people.habit.unusual', { classes: classes.filter((_, i) => !worked.has(i)).join(', ') || t('people.habit.none') })));
+  total > 0 && h('p.muted', {}, (total < MIN_HISTORY_DUTIES ? (p) => t('people.habit.longer', p) : (p) => t('people.habit.unusual', p))({ classes: classes.filter((_, i) => unusual(i)).join(', ') || t('people.habit.none') })));
 }
 
 /**

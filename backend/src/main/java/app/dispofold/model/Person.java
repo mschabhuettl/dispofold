@@ -27,7 +27,8 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  *        automatically, a planner may set a duty) or NEVER ("nie"), for every shift of the area on every day; or null.
  *        Only in what the pages read and send: stored as restrictions ({@link AreaStates})
  * @param dutyHistory the person's duties per shift and length in the history months, as an import counts them, or
- *        null; with at least {@link DutyHistory#MIN_DUTIES} duties the rules personShifts and personLengths use it;
+ *        null; with at least {@link DutyHistory#MIN_DUTIES} duties the rules personShifts and personLengths use it
+ *        (with fewer personLengths only for lengths above the longest worked);
  *        written only when set
  */
 public record Person(String id, String firstName, String lastName, String shortName, double weeklyHours,

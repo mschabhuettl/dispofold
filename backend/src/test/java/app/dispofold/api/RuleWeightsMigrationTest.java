@@ -218,4 +218,25 @@ class RuleWeightsMigrationTest {
         assertThat(ConstraintCatalog.get(ConstraintCatalog.PERSON_SHIFTS).defaultWeight()).isEqualTo(30000);
         assertThat(ConstraintCatalog.get(ConstraintCatalog.PERSON_LENGTHS).defaultWeight()).isEqualTo(100000);
     }
+
+    @Test
+    void theStaffingWeightOf032TakesTheNewDefaultOnce() throws Exception {
+        // saved by 0.32 (version 5) at "normal", at "weniger" and set by hand
+        Map<String, Long> normal = weights028(2, 25);
+        normal.put("overMinimum", 2000L);
+        storeOld(withWeights(normal), 5);
+        given().get("/api/rules").then().statusCode(200).body("weights.overMinimum", equalTo(8000))
+                .body("weights.blockLength", equalTo(18000));
+        normal.put("overMinimum", 1000L);
+        storeOld(withWeights(normal), 5);
+        given().get("/api/rules").then().body("weights.overMinimum", equalTo(4000));
+        normal.put("overMinimum", 3000L);
+        storeOld(withWeights(normal), 5);
+        given().get("/api/rules").then().body("weights.overMinimum", equalTo(3000));
+        // saved by this version: 2000 set by hand stays
+        normal.put("overMinimum", 2000L);
+        storeOld(withWeights(normal), ConstraintCatalog.WEIGHTS_VERSION);
+        given().get("/api/rules").then().body("weights.overMinimum", equalTo(2000));
+        assertThat(ConstraintCatalog.get(ConstraintCatalog.OVER_MINIMUM).defaultWeight()).isEqualTo(8000);
+    }
 }

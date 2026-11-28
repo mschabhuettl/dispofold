@@ -17,7 +17,10 @@ import java.util.Set;
 public record DutyHistory(@JsonInclude(JsonInclude.Include.NON_NULL) Map<String, Integer> shifts,
         @JsonInclude(JsonInclude.Include.NON_NULL) Map<String, Integer> hours) {
 
-    /** Fewer duties than this in the history give no usual shifts and lengths: everything would be unusual. */
+    /**
+     * Fewer duties than this in the history give no usual shifts and lengths (everything would be unusual), only the
+     * lengths above the longest worked count as unusual.
+     */
     public static final int MIN_DUTIES = 10;
 
     public Map<String, Integer> shiftsOrEmpty() {

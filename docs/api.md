@@ -198,6 +198,10 @@ ein Import setzt es. Neue Standardgewichte: `blockLength` 36000, `isolatedDayOff
 `dayNightSwitches` 60000, `nightBlock` 12000; gespeicherte Regeln, deren Gewichte dieser zwei Ziele noch auf einer
 Wichtigkeit von 0.30 standen, bekommen sie einmal (siehe [regeln.md](regeln.md)).
 
+Ab 0.33.0: neues Standardgewicht `overMinimum` 8000; gespeicherte Regeln, deren Gewicht noch auf einer Wichtigkeit
+von 0.32 stand (1000, 2000 oder 4000), bekommen es einmal auf derselben Wichtigkeit. `personLengths` zählt bei einer
+Person mit weniger als 10 Diensten in `dutyHistory` die Dienste in einer Längenklasse über der längsten der Historie.
+
 ## Planungsmonate
 
 | Methode | Pfad | Antwort |
