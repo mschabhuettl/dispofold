@@ -185,7 +185,7 @@ Zugeklappt. Darin:
 | schnell | 250 000 | etwa 2 Minuten | zum Ausprobieren; so plante Dispofold bis Version 0.27 |
 | normal (Standard) | 1 000 000 | etwa 7 Minuten | für den Monatsplan |
 | gründlich | 3 000 000 | etwa 20 Minuten | wenn der Plan noch besser werden soll, etwa über Nacht |
-| sehr gründlich | 10 000 000 | etwa 35 bis 60 Minuten | für den endgültigen Plan eines Monats |
+| sehr gründlich | 10 000 000 | etwa 35 bis 80 Minuten | für den endgültigen Plan eines Monats |
 
 Die Dauer hängt vom Rechner und von der Größe des Monats ab, mit weniger Personen ist sie kürzer. Die Zahl der
 Schritte hängt nicht davon ab: Gleiche Daten, gleicher Startwert und gleiche Gründlichkeit ergeben denselben

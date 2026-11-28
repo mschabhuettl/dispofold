@@ -13,7 +13,7 @@ public enum Thoroughness {
     /** About three times as long as NORMAL. */
     THOROUGH,
     /**
-     * For the final plan of a month: ten times the moves of NORMAL, about 35 to 60 minutes, at most two hours (see
+     * For the final plan of a month: ten times the moves of NORMAL, about 35 to 80 minutes depending on the machine, at most two hours (see
      * SolveBudget).
      */
     VERY_THOROUGH

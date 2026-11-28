@@ -10,7 +10,7 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   Zellen wegnimmt), gibt der Tausch nach einer festen Zahl erfolgloser Versuche in Folge für den Rest der Planung auf,
   statt bis zur Zeitgrenze nach einem Partner zu suchen. Pläne mit genug Tauschpaaren bleiben gleich.
 - **Sehr gründlich:** Die 10 000 000 Schritte entscheiden, das Zeitlimit ist jetzt 2 Stunden statt 1 und nur ein
-  Sicherheitsnetz; die Dauer ist etwa 35 bis 60 Minuten.
+  Sicherheitsnetz; die Dauer ist etwa 35 bis 80 Minuten.
 - **Zeitgrenze erreicht:** Endet eine Planung an ihrem Zeitlimit, bevor sie ihre Schrittzahl erreicht hat, meldet das
   der Dienstplan nach der Planung („Planung beendet: Zeitgrenze erreicht, Plan hängt vom Rechner ab“) und in der
   Statuszeile, bis zur nächsten Planung. Gilt für jede Gründlichkeit.
