@@ -96,7 +96,8 @@ public class MonthResource {
      * {@code revision}); entries with unknown ids or dates outside the month are rejected. The answer is the stored
      * period (with the replaced duties' hours), {@code replacedCells}, the plan cells that added or changed fixed
      * duties replaced, and {@code planHash}; their undo sends them back as {@code restoreCells} and
-     * {@code restoreHash} (see {@link PlanService#savePeriod}).
+     * {@code restoreHash} (see {@link PlanService#savePeriod}), and {@code "undo": true}, so that absences come back
+     * as they were.
      */
     @PUT
     @Path("periods/{month}")
@@ -110,6 +111,7 @@ public class MonthResource {
         Long revision = revision(ifMatch, body.remove("revision"));
         JsonNode restoreNode = body.remove("restoreCells");
         JsonNode restoreHash = body.remove("restoreHash");
+        JsonNode undo = body.remove("undo");
         Period period;
         List<PlanAssignment> restore;
         try {
@@ -129,7 +131,8 @@ public class MonthResource {
                     .build());
         }
         PlanService.PeriodSaved saved = plans.savePeriod(withMonth, revision, restore,
-                restoreHash == null || restoreHash.isNull() ? null : restoreHash.asText());
+                restoreHash == null || restoreHash.isNull() ? null : restoreHash.asText(),
+                undo != null && undo.asBoolean());
         ObjectNode node = mapper.valueToTree(saved.period());
         node.put("revision", saved.revision());
         node.set("replacedCells", mapper.valueToTree(saved.replacedCells()));

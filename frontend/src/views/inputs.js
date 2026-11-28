@@ -204,7 +204,7 @@ export async function render(root, ctx) {
     const revision = period.revision; // the revision this change left: a newer one makes the undo a 409
     undo.keep(result === 'reapplied' ? t('inputs.conflict.reapplied') : message, () => {
       marked = { list: null, keys: new Set() };
-      return put({ ...applyChange(period, inverse(c)), revision, ...(replaced.length ? { restoreCells: replaced, restoreHash: planHash } : {}) });
+      return put({ ...applyChange(period, inverse(c)), revision, undo: true, ...(replaced.length ? { restoreCells: replaced, restoreHash: planHash } : {}) });
     });
   }
 
@@ -237,7 +237,7 @@ export async function render(root, ctx) {
    * and the plan cells that added or changed Vorgaben replaced (kept in replacedCells with the plan's planHash).
    */
   async function put(next) {
-    const { replacedCells: cells = [], planHash = null, restoreCells: _, restoreHash: __, ...stored } = (await api.savePeriod(month, next)) ?? next;
+    const { replacedCells: cells = [], planHash = null, restoreCells: _, restoreHash: __, undo: ___, ...stored } = (await api.savePeriod(month, next)) ?? next;
     replacedCells = { cells, planHash };
     problems.replaceChildren();
     period = { ...emptyPeriod(), ...stored }; // the server drops entries with unknown ids

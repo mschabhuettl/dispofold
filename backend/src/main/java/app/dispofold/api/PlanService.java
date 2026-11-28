@@ -496,7 +496,7 @@ public class PlanService {
      */
     public long savePeriod(Period period, Long expectedRevision) {
         synchronized (lock(period.month())) {
-            return savePeriod(period, expectedRevision, List.of(), Map.of()).revision();
+            return savePeriod(period, expectedRevision, List.of(), Map.of(), expectedRevision != null).revision();
         }
     }
 
@@ -504,10 +504,12 @@ public class PlanService {
      * {@link #savePeriod(Period, Long)}; a cell whose fixed duty this save removes and that still shows it, pinned,
      * becomes the cell of {@code restore} for that person and day instead of being unpinned (the undo of an added
      * fixed duty brings back the cell it replaced). That happens only while the plan's cells are as the save to undo
-     * left them ({@code restoreHash}); after a solve or another change of a cell the cells are only unpinned.
+     * left them ({@code restoreHash}); after a solve or another change of a cell the cells are only unpinned. An undo
+     * ({@code undo}) brings absences back as they were sent, as an import does: an absence known before the planning
+     * keeps no replaced duty instead of getting 0.
      */
     public PeriodSaved savePeriod(Period period, Long expectedRevision, List<PlanAssignment> restore,
-            String restoreHash) {
+            String restoreHash, boolean undo) {
         synchronized (lock(period.month())) {
             if (!restore.isEmpty()) {
                 Dataset d = dataset();
@@ -521,7 +523,8 @@ public class PlanService {
                 }
             }
             boolean current = restoreHash != null && restoreHash.equals(planHash(period.month()));
-            return savePeriod(period, expectedRevision, current ? restore : List.of(), Map.of());
+            return savePeriod(period, expectedRevision, current ? restore : List.of(), Map.of(),
+                    expectedRevision != null && !undo);
         }
     }
 
@@ -531,7 +534,7 @@ public class PlanService {
      * month's lock.
      */
     private PeriodSaved savePeriod(Period period, Long expectedRevision, List<PlanAssignment> restore,
-            Map<String, PlanAssignment> cells) {
+            Map<String, PlanAssignment> cells, boolean entered) {
         YearMonth month = period.month();
         requireOpen(month);
         Map<String, FixedAssignment> before = fixedByCell(period(month));
@@ -539,7 +542,7 @@ public class PlanService {
         if (!before.equals(after)) {
             requireNotSolving(month);
         }
-        period = withReplacedDuties(period, expectedRevision != null);
+        period = withReplacedDuties(period, entered);
         List<PlanAssignment> replaced = new ArrayList<>();
         Plan scored = null;
         int hardViolations = 0;
@@ -643,7 +646,7 @@ public class PlanService {
                     new PlanAssignment(a.personId(), a.date(), null, false, false)));
             // the duties are still in the stored plan while the period is prepared, so that the absence credits the
             // duty it replaces
-            long revision = savePeriod(changed, r.revision(), List.of(), free).revision();
+            long revision = savePeriod(changed, r.revision(), List.of(), free, true).revision();
             return new AbsenceChange(revision, period(month), plan(month), replaced, fixed, cells, planHash(month));
         }
     }
@@ -711,7 +714,7 @@ public class PlanService {
             Map<String, PlanAssignment> restored = new HashMap<>();
             cells.forEach(c -> restored.put(c.personId() + "/" + c.date(), c));
             long revision = savePeriod(new Period(month, absences, p.wishes(), fixed, p.previousDuties()),
-                    u.revision(), List.of(), restored).revision();
+                    u.revision(), List.of(), restored, false).revision();
             return new AbsenceChange(revision, period(month), plan(month), List.of(), List.of(), List.of(),
                     planHash(month));
         }

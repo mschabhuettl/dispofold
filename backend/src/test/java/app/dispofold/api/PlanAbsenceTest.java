@@ -376,6 +376,41 @@ class PlanAbsenceTest {
     }
 
     @Test
+    void anAbsenceKnownBeforeThePlanningComesBackWithTheUndoAsItWas() throws Exception {
+        Map<String, Object> period = storedPeriod();
+        List<?> absences = (List<?>) period.get("absences");
+        Map<?, ?> first = (Map<?, ?>) absences.stream().filter(a -> ((Map<?, ?>) a).get("replacedHours") == null)
+                .findFirst().orElseThrow(() -> new AssertionError("the test data needs an absence from the import"));
+        Map<String, Object> removed = new java.util.HashMap<>(period);
+        removed.put("absences", absences.stream().filter(a -> a != first).toList());
+        JsonPath afterRemove = putPeriod(removed);
+        // the undo puts it back as it was sent: no replaced duty, not 0
+        Map<String, Object> back = periodOf(afterRemove);
+        List<Object> again = new java.util.ArrayList<>((List<?>) back.get("absences"));
+        again.add(first);
+        back.put("absences", again);
+        back.put("undo", true);
+        putPeriod(back);
+        assertThat(((List<?>) storedPeriod().get("absences")).stream().map(a -> (Map<?, ?>) a)
+                .filter(a -> a.get("personId").equals(first.get("personId")) && a.get("date").equals(first.get("date")))
+                .findFirst().orElseThrow().get("replacedHours")).isNull();
+        assertThat(stale()).isFalse();
+        // without the mark the same absence counts as entered now
+        Map<String, Object> current = storedPeriod();
+        current.put("absences", ((List<?>) current.get("absences")).stream().map(x -> (Map<?, ?>) x)
+                .filter(x -> !(x.get("personId").equals(first.get("personId")) && x.get("date").equals(first.get("date"))))
+                .toList());
+        Map<String, Object> entered = periodOf(putPeriod(current));
+        List<Object> withIt = new java.util.ArrayList<>((List<?>) entered.get("absences"));
+        withIt.add(first);
+        entered.put("absences", withIt);
+        putPeriod(entered);
+        assertThat(((List<?>) storedPeriod().get("absences")).stream().map(a -> (Map<?, ?>) a)
+                .filter(a -> a.get("personId").equals(first.get("personId")) && a.get("date").equals(first.get("date")))
+                .findFirst().orElseThrow().get("replacedHours")).isNotNull();
+    }
+
+    @Test
     void entriesPutBackAtTheEndAndASickMarkLeaveThePlanCurrent() throws Exception {
         Map<String, Object> period = storedPeriod();
         List<Object> wishes = new java.util.ArrayList<>((List<?>) period.get("wishes"));
