@@ -3,7 +3,7 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
-## 0.33.0 (unreleased)
+## 0.33.0 (2026-11-28)
 
 - **Gründlichkeit „sehr gründlich“:** Unter Regeln, Erweitert eine vierte Stufe für den endgültigen Plan eines
   Monats: 10 000 000 Schritte, höchstens 60 Minuten. Mit den Demodaten (150 Personen) etwa 35 Minuten auf einem
