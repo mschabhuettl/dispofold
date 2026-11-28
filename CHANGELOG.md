@@ -3,6 +3,13 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.34.0 (unreleased)
+
+- **Planung, die ihre Tauschpaare unterwegs verliert:** Verschwinden während der Planung die Paare beweglicher
+  Zellen am selben Tag, die ihre Dienste tauschen können (etwa wenn die Planung die Dienste der wenigen beweglichen
+  Zellen wegnimmt), gibt der Tausch nach einer festen Zahl erfolgloser Versuche in Folge für den Rest der Planung auf,
+  statt bis zur Zeitgrenze nach einem Partner zu suchen. Pläne mit genug Tauschpaaren bleiben gleich.
+
 ## 0.33.0 (2026-11-28)
 
 - **Gründlichkeit „sehr gründlich“:** Unter Regeln, Erweitert eine vierte Stufe für den endgültigen Plan eines
