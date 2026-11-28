@@ -458,7 +458,7 @@ export const TEXTS = {
   'help.param.nightMixFloor': 'Ein: auch zu wenige Nächte über den Monaten zählen. Wer in den Vormonaten weniger Nächte hatte als gewohnt, bekommt sie in diesem Monat nachgeholt. Aus (Vorgabe): der gewohnte Anteil ist nur eine Obergrenze, ein Monat ohne Nacht ist in Ordnung. Gilt nur über mehr als einen Monat.',
   'help.param.targetToleranceHours': 'So viele Stunden über oder unter dem Ziel zählen bei „Stunden treffen“ nicht. Mehr: die Planung jagt dem Ziel weniger nach, Blöcke und der Mindestbedarf gehen vor. Weniger: Stunden näher am Ziel. 0: jede Viertelstunde zählt.',
   'help.param.usualShiftPercent': 'Eine Schicht mit weniger als diesem Anteil an den Diensten ihres Bereichs in der Historie gilt als selten. Mehr: mehr Schichten gelten als selten, die Planung hält sich an wenige. Weniger: nur Schichten, die fast nie vorkamen. 0 schaltet die Regel aus.',
-  'help.param.thoroughness': 'Dauer bei etwa 150 Personen: schnell etwa 2 Minuten (wie bis Version 0.27), normal etwa 7 Minuten mit deutlich weniger Einzeldiensten und Wechseln zwischen Tag und Nacht, gründlich etwa 20 Minuten und nochmals etwas besser. Länger rechnen gibt meist einen besseren Plan. Mit weniger Personen geht es schneller. Die Zahl der Schritte hängt nicht vom Rechner ab: derselbe Startwert ergibt denselben Plan.',
+  'help.param.thoroughness': 'Dauer bei etwa 150 Personen: schnell etwa 2 Minuten (wie bis Version 0.27), normal etwa 7, gründlich etwa 20, sehr gründlich etwa 35 Minuten (höchstens 60), gedacht für den endgültigen Plan eines Monats. Länger rechnen gibt meist einen besseren Plan. Derselbe Startwert ergibt denselben Plan, außer ein langsamer Rechner erreicht bei sehr gründlich die 60 Minuten: Dann hängt der Plan vom Rechner ab.',
   'help.param.nightDistribution': '„Wie bisher“: Wer eine gewohnte Verteilung mit Anteilen je Schichtart hat, bekommt Nächte nach seinem Nachtanteil; nur die anderen werden in der Fairness der Nächte verglichen. „Gleichmäßig“: Nachtanteile zählen nicht, alle, die Nächte machen können, werden verglichen.',
   'help.rules.importance': 'Wie stark die Regeln dieses Ziels gegen die anderen zählen. „Mehr“ verdoppelt ihre Standardgewichte, „weniger“ halbiert sie. Die Wahl überschreibt Gewichte, die unter „Erweitert“ von Hand gesetzt wurden; „angepasst“ heißt, dass solche Gewichte gelten.',
   'help.rules.importance.fairness': 'Wie stark die Regeln dieses Ziels gegen die anderen zählen. Bei der fairen Verteilung wirkt die Wahl stärker: „Mehr“ vervierfacht ihre Standardgewichte, „weniger“ viertelt sie. Die Wahl überschreibt Gewichte, die unter „Erweitert“ von Hand gesetzt wurden; „angepasst“ heißt, dass solche Gewichte gelten.',
@@ -1095,6 +1095,7 @@ export const TEXTS = {
   'rules.param.thoroughness.fast': 'schnell',
   'rules.param.thoroughness.normal': 'normal',
   'rules.param.thoroughness.thorough': 'gründlich',
+  'rules.param.thoroughness.veryThorough': 'sehr gründlich',
 
   // inputs view
   'inputs.title': 'Eingaben {month}',

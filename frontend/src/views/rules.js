@@ -48,7 +48,8 @@ const PARAMS = [
   ['targetToleranceHours', t('rules.param.targetToleranceHours.label'), '', 'number', 1],
   ['usualShiftPercent', t('rules.param.usualShiftPercent.label'), '', 'number', 1],
   ['thoroughness', t('rules.param.thoroughness.label'), t('rules.param.thoroughness.help'), 'choice',
-    [['FAST', t('rules.param.thoroughness.fast')], ['NORMAL', t('rules.param.thoroughness.normal')], ['THOROUGH', t('rules.param.thoroughness.thorough')]]],
+    [['FAST', t('rules.param.thoroughness.fast')], ['NORMAL', t('rules.param.thoroughness.normal')], ['THOROUGH', t('rules.param.thoroughness.thorough')],
+      ['VERY_THOROUGH', t('rules.param.thoroughness.veryThorough')]]],
 ];
 /** Bounds of number fields other than "at least 0". */
 const BOUNDS = { nightRestDays: [0, 4], dayToNightDays: [0, 4], nightBlockMax: [1, null], nightMixMonths: [1, 12], nightMixTolerance: [0, 10],

@@ -269,6 +269,8 @@ try {
   check('Gründlichkeit normal by default', await page.inputValue('#param-thoroughness') === 'NORMAL');
   const thoroughHelp = await page.locator('.field:has(#param-thoroughness) .info, .field:has(#param-thoroughness) button').count();
   check('Gründlichkeit has a help', thoroughHelp > 0);
+  const thoroughLevels = await page.locator('#param-thoroughness option').evaluateAll((os) => os.map((o) => `${o.value}=${o.textContent}`));
+  check('Gründlichkeit has four levels, sehr gründlich last', thoroughLevels.join() === 'FAST=schnell,NORMAL=normal,THOROUGH=gründlich,VERY_THOROUGH=sehr gründlich', thoroughLevels.join());
   await page.selectOption('#param-thoroughness', 'THOROUGH');
   await page.fill('#param-nightRestDays', '3');
   await page.fill('#param-nightMixMonths', '1');

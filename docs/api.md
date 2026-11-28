@@ -170,8 +170,9 @@ Ab 0.28.0, ebenso optional (fehlt ein Feld oder ist es `null`, gilt der Standard
 Tage nach Nächten, 0 bis 4, Standard 2), `Rules.dayToNightDays` (vor der ersten Nacht, 0 bis 4, Standard 0),
 `Rules.nightBlockMin` und `Rules.nightBlockMax` (Nachtblöcke, Standard 2 und 4; der längste mindestens 1 und nicht
 kürzer als der kürzeste, sonst `400` mit `rules.nightBlock`), `Rules.nightMixMonths` (Monate des gewohnten
-Nachtanteils, 1 bis 12, Standard 3) und `Rules.thoroughness` (`"FAST"`, `"NORMAL"`, Standard, oder `"THOROUGH"`:
-250 000, 1 000 000 oder 3 000 000 Züge und 1800, 3600 oder 10800 Sekunden als Zeitlimit, wenn weder der Body von
+Nachtanteils, 1 bis 12, Standard 3) und `Rules.thoroughness` (`"FAST"`, `"NORMAL"`, Standard, `"THOROUGH"` oder
+`"VERY_THOROUGH"`: 250 000, 1 000 000, 3 000 000 oder 10 000 000 Züge und 1800, 3600, 10800 oder 3600 Sekunden als
+Zeitlimit, wenn weder der Body von
 `solve` noch `SOLVER_MOVE_LIMIT` und `SOLVER_TIME_LIMIT_SECONDS` andere setzen). Die Gründlichkeit zählt nicht zum
 Stand, nach dem ein Plan veraltet. Neue Regel-Ids: `dayNightSwitch`, `dayNightSwitches`, `nightBlock`.
 

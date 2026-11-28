@@ -52,7 +52,7 @@ die Regeln der Gruppe Regelverstoß und der Bedarf haben kein einstellbares Gewi
 - Ändern sich nach einer Planung die Eingaben (Stammdaten, Planungsmonat, Regeln, Vormonat), gilt der Plan
   als veraltet, bis er neu geplant wird. Die Planung ist ohne Angabe reproduzierbar: Sie endet nach einer
   festen Zahl von Zügen, die die Gründlichkeit unter Regeln, Erweitert festlegt (schnell 250 000, normal
-  1 000 000, gründlich 3 000 000; `SOLVER_MOVE_LIMIT` überschreibt sie). Gleicher Stand, gleicher Startwert und
+  1 000 000, gründlich 3 000 000, sehr gründlich 10 000 000; `SOLVER_MOVE_LIMIT` überschreibt sie). Gleicher Stand, gleicher Startwert und
   gleiche Gründlichkeit geben denselben Plan, sofern die Planung vor ihrem Zeitlimit endet.
   Ein Kaltstart beginnt ohne den bisherigen Plan (nur fixierte Zellen bleiben).
 - Der Solver startet mit einem einfachen Startplan: Tag für Tag deckt er den offenen Bedarf jedes Bereichs mit
