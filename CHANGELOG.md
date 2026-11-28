@@ -3,6 +3,37 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.32.0 (2026-11-28)
+
+- **Krankmeldung in der Planzelle:** Das Menü einer Zelle im Dienstplan hat **Abwesenheit eintragen …**, mit Person
+  und Tag vorbelegt, einem Ende bis höchstens Monatsende und der Art; vorgeschlagen ist die Abwesenheitsart, die unter
+  Stammdaten als **Krankmeldung** markiert ist (neue Spalte, höchstens eine), sonst die erste ohne Ersatzruhe. Die
+  Dienste der Person an diesen Tagen verschwinden sofort und sind offene Dienste, kein Regelverstoß mehr; fixierte
+  Dienste und Vorgaben nennt vorher eine Rückfrage. **Rückgängig** bringt alles zurück, solange der Plan unverändert
+  ist. Die Abwesenheit steht danach unter Eingaben.
+- **Wer kann einspringen?** (bisher „Von Hand einsetzbar“): Die Liste an einer Lücke nennt jetzt alle, die an dem Tag
+  frei sind und den Dienst ohne Regelverstoß übernehmen können; wer den Dienst nur von Hand machen darf, steht markiert
+  am Ende. Ein Klick setzt den Dienst.
+- **Planen bei einem Plan mit Diensten** fragt: **Nur Lücken füllen** (alle Dienste, freien Tage und Ersatzruhetage
+  bleiben, nur wo Besetzung fehlt, kommen Dienste dazu), **Verbessern** (wie bisher) oder **Ganz neu planen** (wie
+  bisher „Neu beginnen“). Vorgewählt ist „Nur Lücken füllen“, sobald der Plan gedruckt oder exportiert wurde oder der
+  Monat begonnen hat. **Plan fixieren** und **Fixierungen lösen** stehen jetzt unter Erweitert.
+- **Statuszeile:** über dem Plan ein Urteil mit einer Zahl, etwa „Plan verwendbar“, „2 Dienste offen (17 Stunden
+  unbesetzt)“, „Kein Bereich hat Bedarf: niemand eingeteilt“. Bewertung, Überbesetzung und die Qualitätsregeln stehen
+  unter Prüfen, **Kennzahlen des Plans (keine Fehler)**.
+- **Fairness:** „Fällt auf“ in ganzen Sätzen, in Diensten gezählt („hat 9 Nächte, der Schnitt sind 3.“), gleich für
+  Planung und Ansicht; die wichtigsten Kennzahlen (Nächte, Wochenenden, Feiertage, Stunden gegen Ziel) als
+  Diagramme; die ganze Tabelle unter **Alle Kennzahlen**, in ihrem eigenen Kasten scrollbar.
+- **Eingaben:** ein Personenfeld oben für alle Formulare; **Hinzufügen** und **Entfernen** speichern sofort, mit
+  **Rückgängig**; ein eigener Abschnitt **Frei** mit „gewünscht“ (Wunsch) oder „sicher“ (Vorgabe); Wünsche
+  „arbeiten“, „Schicht …“, „nicht Schicht …“; Datumsfelder mit Kalender und **bis (optional)**.
+- **Import aus dem alten Planungsprogramm:** Ein Bereich, den erst die letzten Monate der Historie besetzen (über die
+  ganze Historie gerechnet ohne Mindestbedarf), steht oben im Ergebnis und im Bericht unter **Neue Bereiche**. Die
+  Option **Bedarf neuer Bereiche aus den letzten Monaten** (Standard aus) nimmt für solche Bereiche den Bedarf dieser
+  Monate. Der Vergleich mit dem Python-Programm nennt beides.
+- Nach dem Update kann ein schon geplanter Monat einmal „Plan veraltet“ zeigen: Der Fingerabdruck der Eingaben
+  zählt jetzt nicht mehr die Reihenfolge der Einträge und nicht die Markierung der Krankmeldung.
+
 ## 0.31.0 (2026-11-28)
 
 - **Gewohnte Schichten je Person:** Ein neues Planungsziel mit zwei Regeln. **Ungewohnte Schicht** (Gewicht 30000)
