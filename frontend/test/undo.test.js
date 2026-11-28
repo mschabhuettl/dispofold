@@ -82,6 +82,16 @@ test('undo: while the month is being planned the undo stays, with the server\'s 
   assert.equal(calls, 2);
   assert.equal(shown.at(-1).message, 'Rückgängig gemacht');
   assert.equal(undo.pending(), false);
+
+  // the page was left (clear) while the undo was on its way: it does not come back
+  let refuse;
+  undo.keep('y', () => new Promise((_, reject) => { refuse = reject; }));
+  const running = undo.run();
+  undo.clear();
+  refuse(new ApiError(409, 'Für diesen Monat läuft gerade eine Planung', 'plan.solving'));
+  assert.equal(await running, false);
+  assert.equal(undo.pending(), false);
+  assert.deepEqual(shown.at(-1), { message: 'Für diesen Monat läuft gerade eine Planung', error: true });
 });
 
 test('a toast with an action stays longer than a plain one', () => {

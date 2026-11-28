@@ -27,18 +27,21 @@ const GONE = new Set(['period.conflict', 'absence.undoGone']);
  */
 export function createUndo({ reload = () => {}, notify = (message, opts = {}) => toast(message, opts.error, opts.action) } = {}) {
   let kept = null;
+  let generation = 0; // counts keep() and clear(): a revert forgotten while it ran does not come back
   const action = () => ({ label: t('undo.action'), onclick: () => run() });
 
   async function run() {
     const revert = kept;
+    const started = generation;
     kept = null;
     if (!revert) return false;
     try {
       await revert();
     } catch (e) {
       if (e?.code === 'plan.solving') {
-        kept = revert;
-        notify(e.message, { error: true, action: action() });
+        const still = started === generation;
+        if (still) kept = revert;
+        notify(e.message, still ? { error: true, action: action() } : { error: true });
         return false;
       }
       await reload();
@@ -51,11 +54,15 @@ export function createUndo({ reload = () => {}, notify = (message, opts = {}) =>
 
   return {
     keep(message, revert) {
+      generation++;
       kept = revert;
       notify(message, { action: action() });
     },
     run,
-    clear() { kept = null; },
+    clear() {
+      generation++;
+      kept = null;
+    },
     pending: () => kept != null,
   };
 }
