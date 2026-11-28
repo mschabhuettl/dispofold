@@ -40,8 +40,8 @@ import app.dispofold.store.Store;
 /**
  * An area started within the history (the folder of {@link Sp5NewAreaTest}: Disposition only from the 9th of 12
  * months): the run's report names it, anfrage.json lists it, and the files are those of the command line; with the
- * option, the area's demand is that of the last 3 months. With a checkout of the export program in
- * {@code EXPORT_CHECKOUT} (and {@code EXPORT_PYTHON}), sp5-vergleich.py finds both results identical.
+ * option, the area's demand is that of the last 3 months. Both results through sp5-vergleich.py, against the export
+ * program: {@link LoadedCorrectionsCompareTest#newAreasThroughTheComparisonScript}.
  */
 @QuarkusTest
 @TestProfile(Sp5Profile.class)
@@ -51,6 +51,10 @@ class Sp5NewAreaRunTest {
     static final String RUN = "{\"month\":\"2027-01\",\"to\":null}";
     static final String TAKEN = "{\"month\":\"2027-01\",\"to\":null,\"options\":{\"newAreaDemand\":true}}";
     static final Path FOLDER = Sp5Profile.ROOT.resolve("neuer-bereich");
+    static final String NAMED = "Neue Bereiche (Mindestbedarf nur in den letzten 3 Monaten): 1 Bereich; ihr Bedarf "
+            + "kommt wie bei sp5_export.py aus der ganzen Historie";
+    static final String TAKEN_LINE = "Bedarf neuer Bereiche aus den letzten 3 Monaten: 1 Bereich; für den Vergleich "
+            + "ist im Ergebnis von sp5_export.py ihr Bedarf aus einem Lauf mit --history-months 3 genommen";
 
     @Inject
     Store store;
@@ -69,7 +73,11 @@ class Sp5NewAreaRunTest {
 
     @BeforeEach
     void on() throws Exception {
-        // no dataset: no corrections file
+        prepare(dataSource, store, mapper);
+    }
+
+    /** No dataset (so no corrections file), the plugin on with the folder and its mapping. */
+    static void prepare(DataSource dataSource, Store store, ObjectMapper mapper) throws Exception {
         try (Connection c = dataSource.getConnection(); Statement s = c.createStatement()) {
             for (String sql : List.of("delete from period", "delete from plan", "delete from history",
                     "delete from dataset", "delete from loaded_corrections")) {
@@ -97,7 +105,7 @@ class Sp5NewAreaRunTest {
                 .asString());
     }
 
-    Map<String, byte[]> result(String body) throws Exception {
+    static Map<String, byte[]> result(String body) throws Exception {
         return Sp5PluginTest.unzip(given().contentType(ContentType.JSON).body(body).post("/api/plugins/sp5/ergebnis")
                 .then().statusCode(200).extract().asByteArray());
     }
@@ -149,8 +157,6 @@ class Sp5NewAreaRunTest {
                 .isEqualTo(files.get(0));
         assertThat(new String(zip.get("report.csv"), StandardCharsets.UTF_8)).isEqualTo(files.get(1));
         assertThat(new String(zip.get("warnings.txt"), StandardCharsets.UTF_8)).isEqualTo(files.get(2));
-        compare(zip, dir.resolve("aus"), "Neue Bereiche (Mindestbedarf nur in den letzten 3 Monaten): 1 Bereich; "
-                + "ihr Bedarf kommt wie bei sp5_export.py aus der ganzen Historie");
     }
 
     @Test
@@ -176,18 +182,11 @@ class Sp5NewAreaRunTest {
         // report and warnings stay those of the whole history
         assertThat(new String(zip.get("report.csv"), StandardCharsets.UTF_8)).isEqualTo(files.get(1));
         assertThat(new String(zip.get("warnings.txt"), StandardCharsets.UTF_8)).isEqualTo(files.get(2));
-        compare(zip, dir.resolve("an"), "Bedarf neuer Bereiche aus den letzten 3 Monaten: 1 Bereich; für den "
-                + "Vergleich ist im Ergebnis von sp5_export.py ihr Bedarf aus einem Lauf mit --history-months 3 "
-                + "genommen");
     }
 
-    /** sp5-vergleich.py on the ZIP, with the export program if there is a checkout: identical, with the line. */
-    void compare(Map<String, byte[]> zip, Path dir, String line) throws Exception {
-        String checkout = System.getenv("EXPORT_CHECKOUT");
-        if (checkout == null || checkout.isBlank()) {
-            return;
-        }
-        String python = System.getenv().getOrDefault("EXPORT_PYTHON", "python3");
+    /** sp5-vergleich.py on the ZIP with the export program of the checkout: identical, with the line. */
+    static void compare(Map<String, byte[]> zip, Path dir, String line, Path checkout, String python)
+            throws Exception {
         Files.createDirectories(dir);
         Path file = dir.resolve("ergebnis.zip");
         try (java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(Files.newOutputStream(file))) {
@@ -201,7 +200,7 @@ class Sp5NewAreaRunTest {
         Path text = dir.resolve("vergleich.txt");
         Path output = dir.resolve("ausgabe.txt");
         Process p = new ProcessBuilder(python, "-X", "utf8", script.toString(), "--ergebnis", file.toString(),
-                "--daten", FOLDER.toString(), "--sp5-export", Path.of(checkout).toAbsolutePath().toString(),
+                "--daten", FOLDER.toString(), "--sp5-export", checkout.toString(),
                 "--ausgabe", text.toString()).directory(dir.toFile()).redirectErrorStream(true)
                 .redirectOutput(output.toFile()).start();
         int code = p.waitFor();

@@ -84,7 +84,8 @@ class LoadedCorrectionsCompareTest {
         settings.put("path", "korrekturen-laden");
         settings.set("mapping", mapper.readTree(program.resolve("mapping.example.json").toFile()));
         // the export program marks night shifts without a value in the mapping; the plugin does that only when chosen
-        settings.putObject("options").put("historyMonths", 3).put("nightsFair", true);
+        // new areas are looked for over the last month (fewer than the history): named only, the files stay
+        settings.putObject("options").put("historyMonths", 3).put("nightsFair", true).put("newAreaMonths", 1);
         store.savePluginSettings(Sp5Plugin.ID, 1, mapper.writeValueAsString(settings));
 
         // the ids of the folder, from a run without corrections (there are none yet)
@@ -135,6 +136,11 @@ class LoadedCorrectionsCompareTest {
         // each shift's share in the history is the plugin's own (as the comparison script does: set aside)
         assertThat(request.path("shiftUsage").asBoolean()).isTrue();
         assertThat(request.path("dutyHistory").asBoolean()).isTrue();
+        assertThat(request.path("newAreaMonths").asInt()).isEqualTo(1);
+        assertThat(request.path("newAreaDemand").asBoolean()).isFalse();
+        // the area whose demand the file replaces is never named
+        assertThat(request.path("newAreas").isArray()).isTrue();
+        assertThat(request.path("newAreas").toString()).doesNotContain("\"" + area + "\"");
         String own = new String(zip.get("dataset.json"), StandardCharsets.UTF_8);
         assertThat(own).contains("\"usage\": ");
         assertThat(app.dispofold.plugins.sp5.port.Sp5ExportTest.withoutOwnFields(own))
@@ -171,6 +177,26 @@ class LoadedCorrectionsCompareTest {
         assertThat(period).isEqualTo(expected.periods().get(0));
         assertThat(store.loadedCorrections()).isEmpty();
         assertThat(store.appliedCorrections().orElseThrow().path("people").has(people.get(0))).isTrue();
+    }
+
+    /**
+     * An area started within the history (the folder of {@link Sp5NewAreaRunTest}): the owner's comparison script
+     * finds the result identical with the program's, named only and with the area's demand from the last 3 months.
+     */
+    @Test
+    void newAreasThroughTheComparisonScript() throws Exception {
+        String checkout = System.getenv("EXPORT_CHECKOUT");
+        assumeTrue(checkout != null && !checkout.isBlank(), "EXPORT_CHECKOUT: checkout of the export program");
+        Path program = Path.of(checkout).toAbsolutePath();
+        String python = System.getenv().getOrDefault("EXPORT_PYTHON", "python3");
+        Path work = Path.of("target/sp5-new-areas").toAbsolutePath();
+        delete(work);
+        Sp5NewAreaRunTest.folder();
+        Sp5NewAreaRunTest.prepare(dataSource, store, mapper);
+        Sp5NewAreaRunTest.compare(Sp5NewAreaRunTest.result(Sp5NewAreaRunTest.RUN), work.resolve("aus"),
+                Sp5NewAreaRunTest.NAMED, program, python);
+        Sp5NewAreaRunTest.compare(Sp5NewAreaRunTest.result(Sp5NewAreaRunTest.TAKEN), work.resolve("an"),
+                Sp5NewAreaRunTest.TAKEN_LINE, program, python);
     }
 
     Map<String, byte[]> result() throws IOException {
