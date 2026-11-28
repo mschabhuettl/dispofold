@@ -10,6 +10,10 @@ import app.dispofold.planning.PlanningInput;
 import app.dispofold.planning.SolveOptions;
 import app.dispofold.planning.SolveProgress;
 
+import ai.timefold.solver.core.api.score.HardMediumSoftScore;
+import ai.timefold.solver.core.preview.api.move.Move;
+import ai.timefold.solver.core.preview.api.move.builtin.Moves;
+
 import org.jboss.logging.Logger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
@@ -23,7 +27,8 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
  * a name ending in {@code ~thin} gives every third person with a duty history one of only five duties,
  * {@code -Dsolver.staffing.dump} a folder for the assignments of each solved month, {@code -Dsolver.staffing.load}
  * a folder with them to analyse instead of solving, {@code -Dsolver.staffing.drivers=true} what holds the duties
- * above the demand, {@code -Dsolver.staffing.weights=overMinimum:8000,...} weights,
+ * above the demand, {@code -Dsolver.staffing.twelve=true} what holds the duties of 12 hours and more,
+ * {@code -Dsolver.staffing.weights=overMinimum:8000,...} weights,
  * {@code -Dsolver.staffing.targetTolerance} the tolerance around the target in hours,
  * {@code -Dsolver.staffing.moves} the move limit (default 1000000, the thoroughness NORMAL) and
  * {@code -Dsolver.staffing.seed} the seed (default 1).
@@ -84,6 +89,9 @@ class StaffingBenchmarkTest {
             String dump = System.getProperty("solver.staffing.dump");
             if (dump != null) {
                 mapper.writeValue(java.nio.file.Path.of(dump, name.trim() + ".json").toFile(), result.assignments());
+            }
+            if (Boolean.getBoolean("solver.staffing.twelve")) {
+                LOG.infof("TWELVE %s: %s", name.trim(), twelve(solved));
             }
             if (Boolean.getBoolean("solver.staffing.drivers")) {
                 LOG.infof("DRIVERS %s: %s", name.trim(), drivers(solved));
@@ -181,6 +189,145 @@ class StaffingBenchmarkTest {
                 d.periods()), input.period(), input.rules(), input.assignments());
     }
 
+    /**
+     * What holds the duties of 12 hours and more (in the month, not pinned): for each, the best way without it at
+     * the same hard and medium score (no new gap, no more overstaffing): a shorter shift of the area on the same cell
+     * (replace), or a shorter one there from the duty's start and a second shorter one to its end for one of the five
+     * people free that day who take it best (split). Per soft rule the sum of what the best ways cost (positive: the rule holds the 12-hour
+     * duties) and at how many duties it costs; how many have no such way at all, and how many a better one than the
+     * plan (the search missed it).
+     */
+    static String twelve(PlanningInput solved) {
+        Roster roster = new RosterBuilder(solved, true).build();
+        ai.timefold.solver.core.impl.score.director.ScoreDirectorFactory<Roster, HardMediumSoftScore> factory =
+                ((ai.timefold.solver.core.impl.solver.DefaultSolverFactory<Roster>) ai.timefold.solver.core.api.solver
+                        .SolverFactory.<Roster>create(SolverSetup.config(new SolveOptions(0, 1, 0, 0),
+                                ai.timefold.solver.core.config.solver.EnvironmentMode.PHASE_ASSERT)))
+                        .getScoreDirectorFactory();
+        java.util.Map<String, Long> cost = new java.util.TreeMap<>();
+        java.util.Map<String, Integer> holding = new java.util.TreeMap<>();
+        int duties = 0;
+        int none = 0;
+        int better = 0;
+        int replaced = 0;
+        long net = 0;
+        try (ai.timefold.solver.core.impl.score.director.AbstractScoreDirector<Roster, HardMediumSoftScore, ?> director
+                = factory.createScoreDirectorBuilder()
+                .withConstraintMatchPolicy(ai.timefold.solver.core.impl.score.constraint.ConstraintMatchPolicy
+                        .ENABLED_WITHOUT_INDICTMENTS).build()) {
+            director.setWorkingSolution(roster);
+            HardMediumSoftScore base = director.calculateScore().raw();
+            java.util.Map<String, Long> baseTotals = totals(director);
+            java.util.Map<java.time.LocalDate, java.util.List<DutyCell>> free = new java.util.HashMap<>();
+            for (DutyCell f : roster.getCells()) {
+                if (f.isInMonth() && !f.isPinned() && f.getShift() == null) {
+                    free.computeIfAbsent(f.getDate(), k -> new java.util.ArrayList<>()).add(f);
+                }
+            }
+            for (DutyCell c : roster.getCells()) {
+                if (!c.isInMonth() || c.isPinned() || !c.isWork() || c.getShift().getDurationMinutes() < 720) {
+                    continue;
+                }
+                duties++;
+                ShiftOption now = c.getShift();
+                long from = c.startOf(now);
+                long until = c.endOf(now);
+                java.util.List<ShiftOption> shorter = c.getOptions().stream().filter(o -> !o.isCompRest()
+                        && o.getAreaId().equals(now.getAreaId()) && o.getDurationMinutes() < 720
+                        && c.endOf(o) > from && c.startOf(o) < until).toList();
+                Move<Roster> best = null;
+                HardMediumSoftScore bestScore = null;
+                boolean bestReplace = false;
+                java.util.Map<ShiftOption, java.util.List<DutyCell>> takers = new java.util.HashMap<>();
+                for (ShiftOption a : shorter) {
+                    Move<Roster> change = Moves.change(MergeMoves.SHIFT, c, a);
+                    HardMediumSoftScore score = director.executeTemporaryMove(change, false).raw();
+                    if (keeps(score, base) && (bestScore == null || score.compareTo(bestScore) > 0)) {
+                        best = change;
+                        bestScore = score;
+                        bestReplace = true;
+                    }
+                    // the first part starts with the duty, the second ends with it, without a hole between them
+                    if (c.startOf(a) != from) {
+                        continue;
+                    }
+                    for (ShiftOption b : shorter) {
+                        if (b == a || c.endOf(b) != until || c.startOf(b) > c.endOf(a)) {
+                            continue;
+                        }
+                        for (DutyCell f : takers.computeIfAbsent(b, x -> takers(director, free.getOrDefault(
+                                c.getDate(), java.util.List.of()), x))) {
+                            Move<Roster> split = Moves.compose(change, Moves.change(MergeMoves.SHIFT, f, b));
+                            HardMediumSoftScore both = director.executeTemporaryMove(split, false).raw();
+                            if (keeps(both, base) && (bestScore == null || both.compareTo(bestScore) > 0)) {
+                                best = split;
+                                bestScore = both;
+                                bestReplace = false;
+                            }
+                        }
+                    }
+                }
+                if (best == null) {
+                    none++;
+                    continue;
+                }
+                replaced += bestReplace ? 1 : 0;
+                long delta = base.softScore() - bestScore.softScore();
+                net += delta;
+                better += delta < 0 ? 1 : 0;
+                java.util.Map<String, Long> after = new java.util.HashMap<>();
+                director.executeTemporaryMove(best, view -> after.putAll(totals(director)), false);
+                java.util.Set<String> ids = new java.util.HashSet<>(baseTotals.keySet());
+                ids.addAll(after.keySet());
+                for (String id : ids) {
+                    long d = baseTotals.getOrDefault(id, 0L) - after.getOrDefault(id, 0L);
+                    if (d != 0) {
+                        cost.merge(id, d, Long::sum);
+                        if (d > 0) {
+                            holding.merge(id, 1, Integer::sum);
+                        }
+                    }
+                }
+            }
+        }
+        StringBuilder b = new StringBuilder(String.format(Locale.ROOT, "%d duties of 12 h and more, %d without a way"
+                + " at the same hard and medium score, %d at best replaced by a shorter one and %d split, %d of them"
+                + " better than the plan; what the best ways cost summed %d (soft); by rule:", duties, none, replaced,
+                duties - none - replaced, better, net));
+        cost.entrySet().stream().sorted(java.util.Map.Entry.comparingByValue(java.util.Comparator.reverseOrder()))
+                .forEach(e -> b.append(String.format(Locale.ROOT, " %s %+d (holds %d)", e.getKey(), e.getValue(),
+                        holding.getOrDefault(e.getKey(), 0))));
+        return b.toString();
+    }
+
+    /** The five free cells of the day that take this shift best on their own (by the score), for the split. */
+    private static java.util.List<DutyCell> takers(
+            ai.timefold.solver.core.impl.score.director.AbstractScoreDirector<Roster, HardMediumSoftScore, ?> director,
+            java.util.List<DutyCell> free, ShiftOption shift) {
+        java.util.Map<DutyCell, HardMediumSoftScore> scores = new java.util.HashMap<>();
+        for (DutyCell f : free) {
+            if (f.getOptions().contains(shift)) {
+                scores.put(f, director.executeTemporaryMove(Moves.change(MergeMoves.SHIFT, f, shift), false).raw());
+            }
+        }
+        return free.stream().filter(scores::containsKey).sorted(java.util.Comparator.comparing(scores::get,
+                java.util.Comparator.reverseOrder())).limit(5).toList();
+    }
+
+    /** Neither a broken rule nor a gap nor more overstaffing than before. */
+    private static boolean keeps(HardMediumSoftScore score, HardMediumSoftScore base) {
+        return score.hardScore() >= base.hardScore() && score.mediumScore() >= base.mediumScore();
+    }
+
+    /** The soft score of each rule. */
+    private static java.util.Map<String, Long> totals(
+            ai.timefold.solver.core.impl.score.director.InnerScoreDirector<Roster, HardMediumSoftScore> director) {
+        java.util.Map<String, Long> totals = new java.util.HashMap<>();
+        director.getConstraintMatchTotalMap().forEach((ref, total) -> totals.put(ref.id(),
+                total.getScore().softScore()));
+        return totals;
+    }
+
     /** Every demand rule with a minimum gets the maximum minimum + n. */
     static PlanningInput withMaxPlus(PlanningInput input, int n) {
         app.dispofold.model.Dataset d = input.dataset();
@@ -213,6 +360,9 @@ class StaffingBenchmarkTest {
         int withHistory = 0;
         int newLengthThin = 0;
         int longerThin = 0;
+        int twelveTelling = 0;
+        double twelveByHistory = 0;
+        int twelveRare = 0;
         java.util.Map<String, DutyHistory> histories = new java.util.HashMap<>();
         solved.dataset().people().forEach(p -> {
             if (p.dutyHistory() != null) {
@@ -235,6 +385,11 @@ class StaffingBenchmarkTest {
                 DutyHistory h = histories.get(c.getStaff().getId());
                 if (h != null && h.telling()) {
                     withHistory++;
+                    double share = twelveShare(h);
+                    boolean long12 = c.getShift().getDurationMinutes() >= 720;
+                    twelveTelling += long12 ? 1 : 0;
+                    twelveByHistory += share;
+                    twelveRare += long12 && share < 0.25 ? 1 : 0;
                     // as the rule (the shift's length) and as PlanMetrics (the real minutes of the day)
                     newLength += h.lengthClasses().contains(DutyHistory.lengthClass(c.getShift().getDurationMinutes()))
                             ? 0 : 1;
@@ -251,13 +406,25 @@ class StaffingBenchmarkTest {
         return String.format(Locale.ROOT, "duty hours over minimum %+.1f %% (between minimum and maximum %+.1f %%,"
                 + " above maximum %+.1f %%, outside demand %+.1f %%; minimum %.0f h), duties %d, 12 h and more %d,"
                 + " new length class %d of %d (by real minutes %d), with a history below the minimum %d (longer than ever %d),"
-                + " personLengths hits %d, overMinimum %d h, uncovered %.1f h, gaps %d, hard %d, score %s",
+                + " 12 h of people with a telling history %d (by their history shares %.0f, of people with under a"
+                + " quarter of 12 h in it %d), personLengths hits %d, overMinimum %d h, uncovered %.1f h, gaps %d,"
+                + " hard %d, score %s",
                 100.0 * (planned - required) / required, 100.0 * between / required, 100.0 * overUpper / required,
                 100.0 * outside / required, required / 60.0, duties, twelve, newLength, withHistory, newLengthReal,
-                newLengthThin, longerThin, matches(analysis, ConstraintCatalog.PERSON_LENGTHS),
+                newLengthThin, longerThin, twelveTelling, twelveByHistory, twelveRare,
+                matches(analysis, ConstraintCatalog.PERSON_LENGTHS),
                 -score(analysis, ConstraintCatalog.OVER_MINIMUM) / Math.max(1, ConstraintCatalog.weight(
                         ConstraintCatalog.get(ConstraintCatalog.OVER_MINIMUM), solved.rules().weights())),
                 analysis.uncoveredHours(), analysis.gaps().size(), analysis.hardViolations(), analysis.score());
+    }
+
+    /** The share of the duties of 12 hours and more in a duty history. */
+    static double twelveShare(DutyHistory h) {
+        int twelve = 0;
+        for (java.util.Map.Entry<String, Integer> e : h.hoursOrEmpty().entrySet()) {
+            twelve += Double.parseDouble(e.getKey()) >= 12 ? e.getValue() : 0;
+        }
+        return h.duties() == 0 ? 0 : (double) twelve / h.duties();
     }
 
     private static int matches(PlanAnalysis analysis, String id) {
