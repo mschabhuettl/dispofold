@@ -2,12 +2,16 @@ package app.dispofold.solver;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import app.dispofold.model.Absence;
+import app.dispofold.model.Period;
 import app.dispofold.model.PlanAssignment;
+import app.dispofold.model.ShiftType;
 import app.dispofold.planning.PlanningInput;
 import app.dispofold.planning.SolveOptions;
 import app.dispofold.planning.SolveProgress;
@@ -19,6 +23,7 @@ import org.junit.jupiter.api.Test;
 class GapFillTest {
 
     private static PlanningInput withGaps;
+    private static PlanningInput solvedInput;
 
     /** A solved plan of the small dataset with three duties taken out (as after sick notes). */
     @BeforeAll
@@ -37,6 +42,7 @@ class GapFillTest {
         }
         assertThat(removed).isEqualTo(3);
         withGaps = TimefoldPlanningFacadeTest.withAssignments(input, cells);
+        solvedInput = TimefoldPlanningFacadeTest.withAssignments(input, solved.assignments());
     }
 
     @Test
@@ -78,6 +84,70 @@ class GapFillTest {
             assertThat(facade.analyze(TimefoldPlanningFacadeTest.withAssignments(withGaps, without)).uncoveredHours())
                     .as("without %s", a).isGreaterThan(after);
         }
+    }
+
+    /**
+     * An absence entered under Eingaben on a day with a duty (the plan still has the duty): filling gaps frees that
+     * cell, and somebody else takes the duty's gap; every other duty and compensatory rest stays.
+     */
+    @Test
+    void aDutyOnADayThatGotAnAbsenceLeavesAndItsGapIsFilled() throws Exception {
+        TimefoldPlanningFacade facade = new TimefoldPlanningFacade();
+        Period p = solvedInput.period();
+        PlanAssignment found = null;
+        PlanningInput sick = null;
+        for (PlanAssignment a : solvedInput.assignments()) {
+            if (a.shiftId() == null || a.pinned() || a.date().getDayOfMonth() < 12) {
+                continue;
+            }
+            List<Absence> absences = new ArrayList<>(p.absences());
+            absences.add(new Absence(a.personId(), a.date(), "K", 12.0));
+            Period withAbsence = new Period(p.month(), absences, p.wishes(), p.fixed(), p.previousDuties());
+            PlanningInput candidate = new PlanningInput(solvedInput.dataset(), withAbsence, solvedInput.rules(),
+                    solvedInput.assignments());
+            // somebody can take the duty once the cell is free
+            List<PlanAssignment> freed = solvedInput.assignments().stream()
+                    .map(x -> x == a ? new PlanAssignment(a.personId(), a.date(), null, false, false) : x).toList();
+            ShiftType shift = solvedInput.dataset().shifts().stream().filter(s -> s.id().equals(a.shiftId()))
+                    .findFirst().orElseThrow();
+            LocalDateTime from = a.date().atTime(shift.start());
+            LocalDateTime to = shift.end().isAfter(shift.start()) ? a.date().atTime(shift.end())
+                    : a.date().plusDays(1).atTime(shift.end());
+            if (!facade.candidates(TimefoldPlanningFacadeTest.withAssignments(candidate, freed), shift.areaId(), from,
+                    to).isEmpty()) {
+                found = a;
+                sick = candidate;
+                break;
+            }
+        }
+        assertThat(found).isNotNull();
+        PlanAssignment duty = found;
+
+        SolveProgress result = TimefoldPlanningFacadeTest.solve(facade, sick, new SolveOptions(7, 600, 0, 5_000, true));
+
+        String areaId = areaOf(duty.shiftId());
+        List<PlanAssignment> added = new ArrayList<>();
+        Map<String, PlanAssignment> given = new HashMap<>();
+        sick.assignments().forEach(a -> given.put(a.personId() + "/" + a.date(), a));
+        for (PlanAssignment a : result.assignments()) {
+            PlanAssignment g = given.get(a.personId() + "/" + a.date());
+            if (a.personId().equals(duty.personId()) && a.date().equals(duty.date())) {
+                assertThat(a).isEqualTo(new PlanAssignment(duty.personId(), duty.date(), null, false, false));
+            } else if (g.shiftId() != null || g.compRest()) {
+                assertThat(a).isEqualTo(g);
+            } else if (a.shiftId() != null) {
+                added.add(a);
+            }
+        }
+        assertThat(added).anySatisfy(a -> {
+            assertThat(a.date()).isEqualTo(duty.date());
+            assertThat(areaOf(a.shiftId())).isEqualTo(areaId);
+        });
+    }
+
+    private static String areaOf(String shiftId) {
+        return solvedInput.dataset().shifts().stream().filter(s -> s.id().equals(shiftId)).findFirst().orElseThrow()
+                .areaId();
     }
 
     @Test
