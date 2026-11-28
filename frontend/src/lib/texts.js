@@ -878,7 +878,7 @@ export const TEXTS = {
   'people.habit.class1': '8 bis unter 10 h',
   'people.habit.class2': '10 bis unter 12 h',
   'people.habit.class3': '12 h und mehr',
-  'help.people.habit': 'Die Dienste der Person in den Monaten vor dem Planungsmonat, je Schicht und je Länge; der Import schreibt sie, von Hand lassen sie sich nicht ändern. Eine Schicht ohne Dienst ist für die Person ungewohnt, eine Dienstlänge aus einer nie gearbeiteten Klasse (unter 8, 8 bis unter 10, 10 bis unter 12, ab 12 Stunden) noch mehr. Von Hand ist jede Schicht möglich.',
+  'help.people.habit': 'Die Dienste der Person in den Monaten vor dem Planungsmonat, je Schicht und je Länge; der Import schreibt sie, von Hand lassen sie sich nicht ändern. Eine Schicht ohne Dienst ist für die Person ungewohnt, eine Dienstlänge aus einer nie gearbeiteten Klasse (unter 8, 8 bis unter 10, 10 bis unter 12, ab 12 Stunden) noch mehr. Unter 10 Diensten zählt nur eine Länge über der längsten. Von Hand ist jede Schicht möglich.',
   'person.mix.group': 'Gruppe',
   'person.mix.planned': 'Geplant',
   'person.mix.usual': 'Gewohnte Verteilung',

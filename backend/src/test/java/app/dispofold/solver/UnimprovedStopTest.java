@@ -35,6 +35,16 @@ class UnimprovedStopTest {
         assertThat(solveWithPause(false).getMoveEvaluationCount()).isLessThan(1000);
     }
 
+    @Test
+    void theUnimprovedStopAloneGetsNoHourLimit() {
+        // the hour is the safety net without any limit; with only the unimproved stop a search that still improves
+        // goes on (as before it moved to the phase)
+        assertThat(SolverSetup.config(new SolveOptions(1, 0, 7200, 0), EnvironmentMode.NO_ASSERT)
+                .getTerminationConfig().getHoursSpentLimit()).isNull();
+        assertThat(SolverSetup.config(new SolveOptions(1, 0, 0, 0), EnvironmentMode.NO_ASSERT)
+                .getTerminationConfig().getHoursSpentLimit()).isEqualTo(1L);
+    }
+
     /** A solve with a 1 s unimproved stop, no move limit, and a pause of 2.5 s before or after the first step. */
     private static DefaultSolver<Roster> solveWithPause(boolean beforeFirstStep) {
         Roster roster = new RosterBuilder(Fixtures.input(Fixtures.SMALL), false, false).build();

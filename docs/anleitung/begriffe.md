@@ -192,7 +192,8 @@ Die Schichten und Dienstlängen, die eine Person in den Monaten der [Historie](#
 Import-Erweiterung zählt sie je Person (zu sehen auf der Seite der Person unter **Gewohnte Schichten der Person**).
 Die Regel **Ungewohnte Schicht** kostet je Dienst auf einer Schicht, die die Person nicht hatte, die Regel
 **Ungewohnte Dienstlänge** mehr je Dienst in einer Längenklasse, die sie nie hatte (etwa 12 Stunden für jemanden,
-der nur 10 Stunden gearbeitet hat). Siehe [Einstellungen](einstellungen.md).
+der nur 10 Stunden gearbeitet hat). Hat die Person weniger als 10 Dienste in der Historie, zählt keine Schicht als
+ungewohnt und nur eine Dienstlänge über ihrer längsten bisherigen. Siehe [Einstellungen](einstellungen.md).
 
 ## Gewohnte Verteilung
 

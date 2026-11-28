@@ -93,7 +93,8 @@ Dienst bekommt keine Schicht einen Anteil; sie gelten dann alle als gewohnt.
 **Dienste je Person in der Historie** (ab 0.31.0, ohne Option): Aus denselben Diensten schreibt die Erweiterung
 jeder Person mit Diensten in den Monaten der Historie, wie viele sie je Schicht und je Dienstlänge hatte
 (`dutyHistory`, auf der Seite der Person unter **Gewohnte Schichten der Person**). Die Regeln **Ungewohnte Schicht**
-und **Ungewohnte Dienstlänge** halten jede Person damit bei ihren Schichten und Längen. Ohne Historie bekommt
+und **Ungewohnte Dienstlänge** halten jede Person damit bei ihren Schichten und Längen (mit weniger als 10 Diensten
+in der Historie nur bei Längen bis zur längsten bisherigen). Ohne Historie bekommt
 niemand solche Zahlen. Das Programm kennt je Person nur Schichtsperren je Wochentag (die übernommenen
 Einschränkungen), keine Höchstlänge eines Dienstes und keine Qualifikation; die Kategorie einer Schicht ist dort ein
 Recht der Benutzer, keine Eigenschaft der Mitarbeiter.

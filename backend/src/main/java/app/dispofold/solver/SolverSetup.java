@@ -41,9 +41,11 @@ public final class SolverSetup {
         if (options.moveLimit() > 0) {
             limits.add(new TerminationConfig().withMoveCountLimit(options.moveLimit()));
         }
-        // Without any limit local search would run forever; one hour is the safety net.
-        TerminationConfig termination = limits.isEmpty()
+        // Without any limit local search would run forever; one hour is the safety net (the unimproved stop alone,
+        // on the phase below, is a limit as well).
+        TerminationConfig termination = limits.isEmpty() && options.unimprovedSeconds() <= 0
                 ? new TerminationConfig().withHoursSpentLimit(1L)
+                : limits.isEmpty() ? new TerminationConfig()
                 : new TerminationConfig().withTerminationConfigList(limits);
 
         LocalSearchPhaseConfig localSearch = new LocalSearchPhaseConfig()
