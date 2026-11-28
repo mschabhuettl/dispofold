@@ -4,7 +4,8 @@
 // evaluated here roughly as the plugin does (fnmatch, "re:" from the start); the front end never evaluates them.
 
 const OPTIONS = { historyMonths: 12, areasFromHistory: null, shiftsFromHistory: null, demand: 'history', mixMinDuties: 10,
-  shiftMix: true, hiddenShiftsMonths: 3, recentMonths: 3, areaSource: 'reserve', historyAreaDuties: 3, demandMax: 'p90' };
+  shiftMix: true, hiddenShiftsMonths: 3, recentMonths: 3, areaSource: 'reserve', historyAreaDuties: 3, demandMax: 'p90',
+  newAreaMonths: 3, newAreaDemand: false };
 
 export const MAPPING = {
   areas: [{ id: 'AN', name: 'Annahme', color: '#D7E8F5' }, { id: 'DR', name: 'Disposition', color: '#F5E1C8' }],
@@ -304,7 +305,8 @@ function options(saved, given) {
       ?? (!['history', 'sp5'].includes(o.demand) ? 'demand' : !integer(o.mixMinDuties, 1) ? 'mixMinDuties'
         : ['hiddenShiftsMonths', 'recentMonths'].find((k) => !integer(o[k], 0)) ?? (typeof o.shiftMix !== 'boolean' ? 'shiftMix'
           : !['groups', 'history', 'reserve'].includes(o.areaSource) ? 'areaSource' : !integer(o.historyAreaDuties, 1) ? 'historyAreaDuties'
-            : !['p90', 'min'].includes(o.demandMax) ? 'demandMax' : null));
+            : !['p90', 'min'].includes(o.demandMax) ? 'demandMax' : !integer(o.newAreaMonths, 0) || o.newAreaMonths > 24 ? 'newAreaMonths'
+              : typeof o.newAreaDemand !== 'boolean' ? 'newAreaDemand' : null));
   return bad ? { refused: invalid(bad) } : { options: o };
 }
 
@@ -314,6 +316,7 @@ export function mock() {
   let settings = { root: '/srv/dispofold/quellen', path: '2027', mapping: structuredClone(MAPPING), options: { ...OPTIONS },
     proposals: structuredClone(PROPOSAL_SETTINGS) };
   let run = null;
+  let newAreas = [];
   let imported = false;
 
   /** What the export of a request needs: an error answer, or the request with its options. */
@@ -378,11 +381,16 @@ export function mock() {
           // invented: demand from SP5 leaves both areas without minimum demand, one month of history one of them
           areasWithoutDemand: x.request.options.demand === 'sp5' ? 2 : x.request.options.historyMonths === 1 ? 1 : 0 },
         corrections: true };
+      // invented: with 18 months of history, Disposition is new in the last months (no minimum before)
+      const o = x.request.options;
+      newAreas = o.demand === 'history' && o.historyMonths === 18 && o.newAreaMonths > 0
+        ? [{ areaId: 'DR', name: 'Disposition', days: ['MON', 'TUE', 'WED', 'THU', 'FRI'], months: o.newAreaMonths, taken: o.newAreaDemand }] : [];
+      if (newAreas.length && !o.newAreaDemand) Object.assign(run.counts, { areasWithoutDemand: 1, newAreasWithoutDemand: 1 });
       return ok(run);
     }
     const noRun = () => error(404, 'plugin.sp5.noRun', {}, 'Noch kein Lauf seit dem Start des Servers');
     if (is('GET', 'lauf')) return run ? ok(run) : noRun();
-    if (is('GET', 'lauf/bericht')) return run ? ok({ columns: COLUMNS, rows: ROWS, warnings: WARNINGS }) : noRun();
+    if (is('GET', 'lauf/bericht')) return run ? ok({ columns: COLUMNS, rows: ROWS, warnings: WARNINGS, newAreas }) : noRun();
     if (is('GET', 'lauf/bericht.csv')) {
       if (!run) return noRun();
       const csv = [COLUMNS, ...ROWS.map((r) => COLUMNS.map((c) => r[c] ?? ''))].map((r) => r.join(';')).join('\r\n');

@@ -237,6 +237,25 @@ export default async function run({ base, browser, check, shots }) {
       : !verdict?.includes('Mindestbedarf') && await page.locator('#sp5-report-verdict.alert-warn').count() === 0, verdict);
     if (shots && options.demand) await page.locator('#sp5-run-summary').screenshot({ path: join(shots, 'sp5-mindestbedarf.png') });
   }
+  // a new area (a minimum only in the last months): named on top, once, and in the report; with the option, taken
+  for (const [options, expected, named, warn] of [
+    [{ historyMonths: 18 }, '1 neuer Bereich in den letzten 3 Monaten der Historie: Disposition (Mo, Di, Mi, Do, Fr)', 'Monate Historie: 18;', 1],
+    [{ historyMonths: 18, newAreaDemand: true }, 'Bedarf aus den letzten 3 Monaten der Historie für 1 neuen Bereich: Disposition', 'Bedarf neuer Bereiche aus den letzten Monaten: ja', 0]]) {
+    await api(page, 'PUT', '/api/plugins/sp5/einstellungen', { ...stored0, options: { ...stored0.options, ...options } });
+    await open(page, T, '#sp5-run');
+    if (options.newAreaDemand) check('the option of new areas as a checkbox, stored', await page.isChecked('#sp5-newAreaDemand'));
+    await page.click('#sp5-run');
+    await page.waitForFunction((o) => document.querySelector('#sp5-run-options')?.textContent.includes(o), named);
+    await page.waitForSelector('#sp5-report-verdict');
+    const verdict = await text(page, '#sp5-report-verdict');
+    check(`a new area on top of the result: ${JSON.stringify(options)}`, verdict?.includes(expected) && !verdict.includes('keinen Mindestbedarf')
+      && await page.locator('#sp5-report-verdict.alert-warn').count() === warn, verdict);
+    await page.click('#sp5-details-report summary');
+    await page.waitForSelector('#sp5-new-areas li[data-area="DR"]');
+    check(`the new area in the report: ${JSON.stringify(options)}`, (await text(page, '#sp5-new-areas li[data-area="DR"]'))
+      ?.includes(options.newAreaDemand ? 'Bedarf aus den letzten 3 Monaten' : 'der Bedarf kommt aus der ganzen Historie'));
+  }
+  await api(page, 'PUT', '/api/plugins/sp5/einstellungen', stored0);
 
   // ---- Bericht, in the result ----
   await open(page, T, '#sp5-run-summary');

@@ -6,20 +6,30 @@ import { NOTICE_STATUSES, cellText, columnLabel, isNumberColumn, reportGroups, r
   names, warningKind } from './model.js';
 import { ID, noRun, orNoRun } from './shared.js';
 
+/** The new areas of a run in words: "Disposition (Mo, Di, Mi, Do, Fr)". */
+export const newAreasText = (areas) => areas.map((a) => `${a.name} (${a.days.map((d) => cellText('tagestyp', d)).join(', ')})`).join('; ');
+
 /**
  * In plain words, for the top of a run's result: whether the run looks fine and what to look at first, from the run's
- * own rows and warnings; areas without minimum demand (nobody would be planned there) are never "in Ordnung".
+ * own rows and warnings; areas without minimum demand (nobody would be planned there) are never "in Ordnung", nor are
+ * new areas (a minimum only in the last months of the history) that keep the demand of the whole history.
  */
 export function verdict(report, run) {
   const groups = reportGroups(report.columns ?? [], report.rows ?? []);
   const unmapped = groups.find((g) => g.type === 'nicht_zugeordnet')?.rows.length ?? 0;
   const notices = (report.rows ?? []).filter((r) => NOTICE_STATUSES.has(r.status)).length;
   const warned = (report.warnings ?? []).length;
-  const noDemand = run?.counts?.areasWithoutDemand ?? 0;
+  const newAreas = report.newAreas ?? [];
+  const open = newAreas.filter((a) => !a.taken);
+  const taken = newAreas.filter((a) => a.taken);
+  // a new area without any minimum is named as new, not twice
+  const noDemand = (run?.counts?.areasWithoutDemand ?? 0) - (run?.counts?.newAreasWithoutDemand ?? 0);
   const allAreas = run?.counts?.areas ?? 0;
   const first = [noDemand && (noDemand >= allAreas ? t('plugin.sp5.report.first.noDemandAll') : t('plugin.sp5.report.first.noDemand', { count: noDemand })),
+    open.length && t('plugin.sp5.report.first.newAreas', { count: open.length, areas: newAreasText(open), months: open[0].months }),
+    taken.length && t('plugin.sp5.report.first.newAreasTaken', { count: taken.length, areas: newAreasText(taken), months: taken[0].months }),
     unmapped && t('plugin.sp5.report.first.unmapped', { count: unmapped }), notices && t('plugin.sp5.report.first.notices', { count: notices })].filter(Boolean);
-  return h(noDemand ? 'p.alert.alert-warn' : 'p.alert', { id: 'sp5-report-verdict', role: 'note' }, first.length
+  return h(noDemand || open.length ? 'p.alert.alert-warn' : 'p.alert', { id: 'sp5-report-verdict', role: 'note' }, first.length
     ? t('plugin.sp5.report.first', { what: first.join('; '), warnings: warned })
     : t('plugin.sp5.report.fine', { warnings: warned }));
 }
@@ -101,7 +111,14 @@ export async function render(root, ctx) {
     if (!list.length) warningList.append(h('li.muted', {}, warnings.length ? t('plugin.sp5.report.noMatch') : t('plugin.sp5.report.noWarnings')));
   }
 
+  // not in the file: the areas for which only the last months of the history give a minimum demand
+  const newAreas = report.newAreas ?? [];
   root.append(
+    newAreas.length ? h('section.section', { id: 'sp5-new-areas', 'aria-labelledby': 'h-sp5-new-areas' },
+      h('h4', { id: 'h-sp5-new-areas' }, t('plugin.sp5.report.newAreas'), ' ', h('span.muted', {}, `(${newAreas.length})`)),
+      h('p.muted', {}, t('plugin.sp5.report.newAreas.help')),
+      h('ul', {}, newAreas.map((a) => h('li', { 'data-area': a.areaId }, t(a.taken ? 'plugin.sp5.report.newArea.taken' : 'plugin.sp5.report.newArea.open',
+        { area: newAreasText([a]), months: a.months }))))) : '',
     h('div.toolbar', {},
       h('div.field', {}, h('label', { for: 'sp5-report-search' }, t('plugin.sp5.report.search')), search),
       info(t('plugin.sp5.report.search.help'), t('plugin.sp5.report.search')),
