@@ -803,6 +803,23 @@ bevorzugt, hat daran auf dem synthetischen Monat etwas geändert.
   Schichten, aus denen der Bedarf entsteht), mit und ohne Zusammenlegen (439) und Startplan; eine Ursache für zu
   viele lange Dienste fand sich dort nicht. Dienste von 12 Stunden für Personen, die nie 12 Stunden hatten,
   verhindert jetzt `personLengths`.
+- **Was die Dienste von 12 Stunden hält** (0.33.0, Monat mit Anteilen und Historie, Höchstbesetzung Minimum + 1,
+  `StaffingBenchmarkTest` mit `-Dsolver.staffing.twelve=true`): Für jeden Dienst ab 12 Stunden der beste Ersatz
+  durch eine kürzere Schicht oder zwei kürzere (die zweite für jemanden, der an dem Tag frei ist), ohne Lücke und
+  ohne mehr Überbesetzung. Mit „normal“ hatten von 417 solchen Diensten 274 keinen solchen Ersatz (der Bedarf
+  braucht die lange Schicht, jede Teilung überbesetzt); bei den übrigen kostete der Ersatz vor allem **Ungewohnte
+  Schicht** (bei 122), **Gewohnte Schichten** (118; die kürzeren Varianten sind in der Historie selten),
+  **Besetzung über dem Mindestbedarf** (79, die Überlappung zweier Teile) und **Ungewohnte Dienstlänge** (50);
+  Blöcke und Stunden hielten sie kaum. Ohne Höchstbesetzung über dem Minimum hatten 419 von 425 keinen Ersatz.
+  Personen mit Historie bekamen 418 Dienste ab 12 Stunden, nach den Anteilen ihrer Historie wären es 351.
+- **Versuche, sie zu senken** (gleicher Monat, „schnell“, Startwert 1; ohne Änderung 434 Dienste ab 12 Stunden,
+  +3,1 % über dem Minimum, 171 Einzeldienste, 55 Wechsel zwischen Tag und Nacht, keine Lücke): ohne Zusammenlegen
+  425, +4,0 %; eine Regel für Dienste ab 12 Stunden bei Personen mit weniger als einem Viertel davon in der
+  Historie, je nach Seltenheit, 428 (Gewicht 1000, Wechsel 77) und 433 (3000, Einzeldienste 186), mit der Hälfte als
+  Schwelle 422 (Einzeldienste 181, Wechsel 75); dieselbe Regel für jede seltene Länge 428 bis 453 (sie verlagert
+  Dienste auch zu 12 Stunden); **Gewohnte Schichten** 3000 statt 300 443, 30 431, dazu **Ungewohnte Schicht** 3000
+  425 bei +5,2 %. Keiner senkt sie deutlich; die Regel nach Anteilen verteilt sie nur um (Dienste ab 12 Stunden bei
+  Personen mit weniger als einem Viertel davon 48 → 8 bis 27). Die Standards bleiben.
 - **Synthetische Daten:** Das Profil `usage` des Generators gibt jeder Person, die vor dem Monat eingetreten ist,
   Dienste in drei Monaten Historie: ein Viertel arbeitet alle Schichten ihrer Bereiche, wie sie vorkommen, die
   anderen bleiben bei einer Länge (oder zwei) und zwei bis drei gewohnten Schichten davon, ab und zu eine seltene.
