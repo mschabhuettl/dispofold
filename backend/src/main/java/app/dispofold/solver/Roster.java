@@ -29,6 +29,9 @@ public class Roster {
     private ConstraintWeightOverrides<HardMediumSoftScore> constraintWeightOverrides;
     @PlanningScore
     private HardMediumSoftScore score;
+    /** Same-day swaps rejected in a row in this solve, and after how many the swap gives up (see SolverSetup). */
+    private long swapRejections;
+    private long swapRejectionLimit;
 
     public Roster() {
     }
@@ -88,5 +91,21 @@ public class Roster {
 
     public void setScore(HardMediumSoftScore score) {
         this.score = score;
+    }
+
+    long getSwapRejections() {
+        return swapRejections;
+    }
+
+    void setSwapRejections(long swapRejections) {
+        this.swapRejections = swapRejections;
+    }
+
+    long getSwapRejectionLimit() {
+        return swapRejectionLimit;
+    }
+
+    void setSwapRejectionLimit(long swapRejectionLimit) {
+        this.swapRejectionLimit = swapRejectionLimit;
     }
 }

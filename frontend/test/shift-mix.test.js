@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { effectiveMix, mixFromForm, mixNightNote, mixRows, mixText, mixToForm, nightNote, nightShareIgnored, sharePercent } from '../src/lib/shift-mix.js';
+import { effectiveMix, habitNotes, mixFromForm, mixNightNote, mixRows, mixText, mixToForm, nightNote, nightShareIgnored, sharePercent } from '../src/lib/shift-mix.js';
 import { fromForm, toForm } from '../src/lib/masterdata-edit.js';
 
 const empty = { categories: {}, areas: {} };
@@ -102,4 +102,18 @@ test('the shares that apply: without the night share, scaled to 100 %, in EVEN a
   // a night share of 0 is left out too; only nights leaves no category shares
   assert.deepEqual(effectiveMix({ categories: { DAY: 1, NIGHT: 0 }, areas: {} }, 'EVEN', false).categories, { DAY: 1 });
   assert.deepEqual(effectiveMix({ categories: { NIGHT: 1 }, areas: {} }, 'HABIT', true).categories, {});
+});
+
+test('habit: without a duty in the history nothing is unusual, under 10 only longer lengths, else what was never worked', () => {
+  for (const history of [{ hours: {} }, { hours: { '10.0': 0 } }, {}]) {
+    const notes = habitNotes(history);
+    assert.equal(notes.intro, 'Keine Dienste in den Monaten der Historie: Die Planung zählt für diese Person keine Schicht und keine Dienstlänge als ungewohnt.');
+    assert.equal(notes.unusual, null);
+  }
+  const few = habitNotes({ hours: { '10.0': 4 } });
+  assert.match(few.intro, /^Nur 4 Dienste .* weniger als 10:/);
+  assert.equal(few.unusual, 'Länger als alle bisherigen Dienste und damit ungewohnt: 12 h und mehr.');
+  const many = habitNotes({ hours: { '8.0': 6, '12.0': 6 } });
+  assert.match(many.intro, /^12 Dienste/);
+  assert.equal(many.unusual, 'Nie gearbeitet und damit ungewohnt: unter 8 h, 10 bis unter 12 h.');
 });

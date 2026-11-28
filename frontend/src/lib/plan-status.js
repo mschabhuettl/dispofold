@@ -31,6 +31,9 @@ export function planHeadline({ solving = false, seconds = 0, improvedSeconds = n
   return open === 0 ? { level: 'good', text: t('roster.headline.good') } : { level: 'none', text: t('roster.headline.unknown') };
 }
 
+/** The message when a planning ends: whether its time limit ended it before its moves (the plan then depends on the machine). */
+export const finishedMessage = ({ timeLimitReached = false }) => (timeLimitReached ? t('roster.finishedTimeLimit') : t('roster.finished'));
+
 /** Minutes of a shift { start, end } ("HH:mm"): over midnight into the next day, equal times 24 hours. */
 const shiftMinutes = (s) => {
   const m = (((parseTime(s.end) - parseTime(s.start)) % 1440) + 1440) % 1440;

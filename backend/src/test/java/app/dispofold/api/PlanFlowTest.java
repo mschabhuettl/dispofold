@@ -29,6 +29,7 @@ import app.dispofold.model.Plan;
 import app.dispofold.model.PlanAssignment;
 import app.dispofold.model.PlanStatus;
 import app.dispofold.model.PreviousDuty;
+import app.dispofold.model.Rules;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.TestProfile;
 import io.quarkus.test.security.TestSecurity;
@@ -56,6 +57,9 @@ class PlanFlowTest {
         FakePlanningFacade.solveMillis = 100;
         FakePlanningFacade.fail = false;
         FakePlanningFacade.finalHardViolations = 0;
+        FakePlanningFacade.timeLimitReached = false;
+        FakePlanningFacade.wishesDefault = 10;
+        FakePlanningFacade.rulesVersion = 1;
         given().contentType(ContentType.JSON).body(mapper.writeValueAsString(TestData.dataset(MONTH)))
                 .post("/api/import/dataset?replace=true").then().statusCode(200)
                 .body("people", equalTo(6)).body("months", equalTo(List.of(MONTH.toString())));
@@ -385,14 +389,14 @@ class PlanFlowTest {
     }
 
     @Test
-    void veryThoroughSearchesTenMillionMovesOrAnHour() {
+    void veryThoroughSearchesTenMillionMovesOrTwoHours() {
         String rules = given().get("/api/rules").then().extract().asString();
         given().contentType(ContentType.JSON).body(rules.replaceFirst("\\}$", ",\"thoroughness\":\"VERY_THOROUGH\"}"))
                 .put("/api/rules").then().statusCode(200).body("thoroughness", equalTo("VERY_THOROUGH"));
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
                 .statusCode(202);
         assertThat(facade.lastOptions().moveLimit()).isEqualTo(10_000_000);
-        assertThat(facade.lastOptions().timeLimitSeconds()).isEqualTo(3600);
+        assertThat(facade.lastOptions().timeLimitSeconds()).isEqualTo(7200);
         // still a move budget: no stop on missing improvement, so a run that ends by its moves is reproducible
         assertThat(facade.lastOptions().unimprovedSeconds()).isZero();
         await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
@@ -400,6 +404,50 @@ class PlanFlowTest {
         // an unknown level is refused
         given().contentType(ContentType.JSON).body(rules.replaceFirst("\\}$", ",\"thoroughness\":\"ENDLESS\"}"))
                 .put("/api/rules").then().statusCode(400);
+    }
+
+    @Test
+    void aRunEndedByItsTimeLimitSaysSoUntilTheNextRun() {
+        FakePlanningFacade.timeLimitReached = true;
+        given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
+                .statusCode(202).body("timeLimitReached", equalTo(false));
+        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        given().get("/api/plans/" + MONTH).then().body("timeLimitReached", equalTo(true));
+
+        FakePlanningFacade.timeLimitReached = false;
+        given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
+                .statusCode(202).body("timeLimitReached", equalTo(false));
+        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        given().get("/api/plans/" + MONTH).then().body("timeLimitReached", equalTo(false));
+    }
+
+    @Test
+    void aChangedDefaultWeightOrRulesVersionMakesThePlanStale() throws Exception {
+        given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
+                .statusCode(202);
+        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        given().get("/api/plans/" + MONTH).then().body("stale", equalTo(false));
+
+        // a new version with another default weight, the stored rules unchanged
+        FakePlanningFacade.wishesDefault = 20;
+        given().get("/api/plans/" + MONTH).then().body("stale", equalTo(true));
+        FakePlanningFacade.wishesDefault = 10;
+        given().get("/api/plans/" + MONTH).then().body("stale", equalTo(false));
+
+        // a rule that counts differently with the same weights
+        FakePlanningFacade.rulesVersion = 2;
+        given().get("/api/plans/" + MONTH).then().body("stale", equalTo(true));
+        FakePlanningFacade.rulesVersion = 1;
+
+        // a weight set by hand: its default no longer counts, and storing the default itself changes nothing
+        String rules = given().get("/api/rules").then().extract().asString();
+        Rules own = mapper.readValue(rules, Rules.class);
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(own.withWeights(Map.of("wishes", 10L))))
+                .put("/api/rules").then().statusCode(200);
+        given().get("/api/plans/" + MONTH).then().body("stale", equalTo(false));
+        FakePlanningFacade.wishesDefault = 20;
+        given().get("/api/plans/" + MONTH).then().body("stale", equalTo(false));
+        given().contentType(ContentType.JSON).body(rules).put("/api/rules").then().statusCode(200);
     }
 
     @Test

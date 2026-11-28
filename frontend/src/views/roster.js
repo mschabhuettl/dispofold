@@ -5,7 +5,7 @@ import { dayLabel, monthDates, monthLabel } from '../lib/dates.js';
 import { append, fmt, guarded, h, toast } from '../lib/dom.js';
 import { NAME_MODES, personLabel, printParts } from '../lib/functions-model.js';
 import { NEUTRAL_ABSENCE, buildGrid, cellRequest, cellsEditable } from '../lib/grid-model.js';
-import { areasWithoutDemand, defaultSolveMode, openDuties, planHeadline } from '../lib/plan-status.js';
+import { areasWithoutDemand, defaultSolveMode, finishedMessage, openDuties, planHeadline } from '../lib/plan-status.js';
 import { info } from '../lib/info.js';
 import { printHeader, printStatus } from '../lib/print.js';
 import { needsRulesForCategories, onRequestTest } from '../lib/restrictions.js';
@@ -126,6 +126,7 @@ export async function render(root, ctx) {
         h('span', {}, t('roster.statusLabel'), ' ', h('strong', {}, plan.assignments.length || state.solving || closed() ? printStatus(plan.status) : t('roster.status.noPlan')),
           help('help.plan.status', t('roster.statusLabel'))),
         plan.status === 'FAILED' && h('span.badge.badge-hard', {}, t('roster.failed')),
+        !state.solving && state.timeLimitReached && h('span.badge.badge-warn', { title: t('roster.timeLimitHelp') }, t('roster.timeLimitReached')),
         canEdit && !state.solving && analysis && h('a', { href: '#/pruefen' }, t('roster.toCheck')),
         canEdit && state.solving && h('span', {}, t('roster.lockedWhileSolving')),
         closed() && h('span', {}, canEdit ? t('roster.closedHint') : t('common.closedReadonly')),
@@ -395,7 +396,7 @@ export async function render(root, ctx) {
     state = next;
     if (finished) {
       analysis = await api.analysis(month).catch(() => null);
-      toast(t('roster.finished'));
+      toast(finishedMessage(state));
     }
     drawStatus();
     if (changed || finished) drawTable();

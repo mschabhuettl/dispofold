@@ -5,9 +5,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import java.time.Duration;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 
+import app.dispofold.model.Dataset;
+import app.dispofold.model.Person;
 import app.dispofold.model.PlanAssignment;
 import app.dispofold.planning.PlanningInput;
 import app.dispofold.planning.SolveOptions;
@@ -55,6 +59,36 @@ class MostlyPinnedTest {
         solvesWithinItsLimit(a -> !a.personId().equals(free) && a != other, false);
     }
 
+    /**
+     * Two more people, of the areas of a planned one, in a plan pinned everywhere else: at the start one of them has
+     * the duty of the day and the other is free, a pair that can swap on every day, so the swap stays. Their duties
+     * only overstaff the pinned plan, the solve takes them away, and with them every pair; the swap then gives up
+     * instead of searching for a pair until the time limit.
+     */
+    @Test
+    void aSolveThatLosesItsSwapPairsEndsWithinItsLimit() {
+        Person model = input.dataset().people().get(1);
+        String shift = planned.stream().filter(a -> a.personId().equals(model.id()) && a.shiftId() != null)
+                .findFirst().orElseThrow().shiftId();
+        List<Person> people = new ArrayList<>(input.dataset().people());
+        List<PlanAssignment> cells = new ArrayList<>(planned.stream().map(a -> new PlanAssignment(a.personId(),
+                a.date(), a.shiftId(), a.compRest(), true)).toList());
+        for (int k = 0; k < 2; k++) {
+            String id = "X000" + k;
+            people.add(new Person(id, model.firstName(), model.lastName(), id, model.weeklyHours(), model.areaIds(),
+                    0, 0, List.of(), null, null, null, null));
+            for (LocalDate d : input.period().month().atDay(1).datesUntil(input.period().month().plusMonths(1)
+                    .atDay(1)).toList()) {
+                cells.add(new PlanAssignment(id, d, d.getDayOfMonth() % 2 == k ? shift : null, false, false));
+            }
+        }
+        Dataset ds = input.dataset();
+        Dataset withPeople = new Dataset(ds.format(), ds.version(), ds.source(), ds.areas(), ds.shifts(), ds.demand(),
+                ds.holidays(), ds.absenceTypes(), people, ds.restrictions(), ds.history(), ds.periods());
+        PlanningInput in = new PlanningInput(withPeople, input.period(), input.rules(), cells);
+        solvesWithinItsLimit(in, true);
+    }
+
     /** Plans without pins, and the demo month with every twentieth cell movable, keep the swap (and their plans). */
     @Test
     void normalPlansKeepTheSwap() {
@@ -82,7 +116,10 @@ class MostlyPinnedTest {
     private static void solvesWithinItsLimit(Predicate<PlanAssignment> pinned, boolean swaps) {
         List<PlanAssignment> cells = planned.stream().map(a -> new PlanAssignment(a.personId(), a.date(), a.shiftId(),
                 a.compRest(), pinned.test(a))).toList();
-        PlanningInput in = TimefoldPlanningFacadeTest.withAssignments(input, cells);
+        solvesWithinItsLimit(TimefoldPlanningFacadeTest.withAssignments(input, cells), swaps);
+    }
+
+    private static void solvesWithinItsLimit(PlanningInput in, boolean swaps) {
         assertThat(swaps(in)).isEqualTo(swaps);
         assertTimeoutPreemptively(Duration.ofSeconds(30), () -> {
             SolveProgress solved = TimefoldPlanningFacadeTest.solve(new TimefoldPlanningFacade(), in,

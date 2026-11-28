@@ -38,6 +38,11 @@ public class FakePlanningFacade implements PlanningFacade {
     public static volatile long solveMillis = 100;
     /** Hard violations of the final solution. */
     public static volatile int finalHardViolations = 0;
+    /** The default weight of "wishes" and the version of the rules (a new version of the program changes them). */
+    public static volatile long wishesDefault = 10;
+    public static volatile int rulesVersion = 1;
+    /** The final solution says that the time limit ended the search before its move limit. */
+    public static volatile boolean timeLimitReached = false;
     public static volatile boolean fail;
     /** The analysis throws, as when scoring fails. */
     public static volatile boolean failAnalysis;
@@ -58,7 +63,13 @@ public class FakePlanningFacade implements PlanningFacade {
 
     @Override
     public List<ConstraintInfo> constraintCatalog() {
-        return List.of(new ConstraintInfo("rest", "HARD", 1, false), new ConstraintInfo("wishes", "SOFT", 10, true));
+        return List.of(new ConstraintInfo("rest", "HARD", 1, false),
+                new ConstraintInfo("wishes", "SOFT", wishesDefault, true));
+    }
+
+    @Override
+    public int rulesVersion() {
+        return rulesVersion;
     }
 
     @Override
@@ -84,7 +95,7 @@ public class FakePlanningFacade implements PlanningFacade {
             stopFlags.remove(month);
             onProgress.accept(new SolveProgress(finalHardViolations == 0 ? "0hard/0medium/-5soft"
                     : -finalHardViolations + "hard/0medium/-5soft", finalHardViolations,
-                    System.currentTimeMillis() - start, true, cells));
+                    System.currentTimeMillis() - start, true, cells, timeLimitReached));
         });
     }
 
