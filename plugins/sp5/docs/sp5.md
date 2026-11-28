@@ -32,11 +32,13 @@ sie nur; in Schichtplaner 5 ändert sich nichts. Den Weg Schritt für Schritt be
 | Bereich aus der Historie ab … Diensten | 3 |
 | Bedarf | aus der Historie |
 | Höchstbesetzung aus der Historie | übliche Spitze (9 von 10 Tagen) |
+| Bedarf neuer Bereiche aus den letzten Monaten | aus |
 | Erweitert: Bei Gruppen: Bereiche aus der Historie ab … Diensten dazu | leer (aus) |
 | Erweitert: Schichten seltener als … Dienste nur von Hand | leer (aus) |
 | Erweitert: Gewohnte Verteilung übernehmen, ab … Diensten | an, 10 |
 | Erweitert: Ausgeblendete Schichten mit Diensten in den … Monaten davor | 3 |
 | Erweitert: Bereiche ohne Dienst in den letzten … Monaten nur von Hand | 3 |
+| Erweitert: Neue Bereiche: Vergleich mit den letzten … Monaten | 3 |
 | Erweitert: Nachtschichten automatisch fair verteilen | aus |
 
 **Bereiche einer Person aus** sagt, in welchen Bereichen eine Person geplant werden kann:
@@ -65,6 +67,21 @@ Median). Die Höchstbesetzung ist bei **übliche Spitze** (Standard, wie `sp5_ex
 Mindestbedarf“ hält sie klein. Bei **wie Minimum** ist jede Person über dem Minimum eine Überbesetzung, auch zu
 Zeiten mit Minimum 0; das gilt auch für Bedarf, den eine Korrekturdatei ersetzt hat. Gemessen am großen synthetischen Monat plant „wie Minimum“ nicht weniger, sondern mehr
 Stunden (24 % statt 21 % über dem Minimum, „schnell“), alles darüber als Überbesetzung. Einstellungen aus einer Version davor behalten „übliche Spitze“.
+
+**Neue Bereiche** (ab 0.32.0): Ein Bereich, den es erst seit einigen Monaten gibt, hat über die ganze Historie
+gerechnet keinen Mindestbedarf. Beispiel: Die Disposition hat erst ab dem 9. von 12 Monaten Dienste, an den
+Werktagen zu zweit; an mehr als der Hälfte der gleichen Tage der Historie hatte dort niemand Dienst, der Median ist
+0, und der Plan ließe sie leer. Die Erweiterung rechnet deshalb den Bedarf aus der Historie ein zweites Mal, nur über
+die letzten Monate (**Neue Bereiche: Vergleich mit den letzten … Monaten**, unter **Erweitert**, Standard 3, 0 heißt
+aus; wirkt nur mit weniger Monaten als die Historie). Gibt das für einen Bereich an einem Wochentag einen
+Mindestbedarf, die ganze Historie aber keinen, nennt ihn der Satz oben im Ergebnis
+(„1 neuer Bereich in den letzten 3 Monaten der Historie: Disposition (Mo, Di, Mi, Do, Fr); …“) und der Bericht im
+Abschnitt **Neue Bereiche**. Mit **Bedarf neuer Bereiche aus den letzten Monaten** (Standard aus) bekommt jeder
+solche Bereich den Bedarf dieser Monate, so wie ihn ein Einlesen mit so vielen Monaten Historie ergäbe; die
+anderen Bereiche behalten den Bedarf der ganzen Historie. Bedarf, den eine Korrekturdatei ersetzt hat, bleibt, und
+solche Bereiche nennt der Bericht nicht. Mit der Höchstbesetzung „wie Minimum“ ist auch beim übernommenen Bedarf
+das Maximum das Minimum. Ohne die Option bleibt der Bedarf, wie er war. Datensatz, Bericht als CSV und Warnungen nennen neue Bereiche nicht;
+der Abschnitt im Bericht und der Satz oben stehen nur auf der Seite.
 
 **Anteil jeder Schicht in der Historie** (ab 0.30.0, ohne Option): Die Erweiterung zählt die Dienste der
 Personen in den Monaten der Historie je Schicht (wie für die Bereiche aus der Historie, auch derer ohne Gruppe mit

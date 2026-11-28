@@ -48,7 +48,12 @@ jeder Schicht in der Historie (`usage`, ab 0.30.0) schreibt nur Dispofold; `anfr
 `shiftUsage`, und `sp5-vergleich.py` nimmt das Feld vor dem Vergleich aus dem Ergebnis von Dispofold und nennt die
 Zahl der Schichten mit Anteil. Ebenso die Dienste jeder Person in der Historie (`dutyHistory`, ab 0.31.0, das letzte Feld
 einer Person): `anfrage.json` sagt es mit `dutyHistory`, `sp5-vergleich.py` nimmt das Feld heraus und nennt die Zahl
-der Personen damit.
+der Personen damit. Die neuen Bereiche (ab 0.32.0) stehen in `anfrage.json` als `newAreas` (die Ids), mit
+`newAreaMonths` und `newAreaDemand`; ohne die Option ist das Ergebnis Byte für Byte das von `sp5_export.py`, und
+`sp5-vergleich.py` nennt nur ihre Zahl. Mit der Option ruft `sp5-vergleich.py` `sp5_export.py` ein zweites Mal mit
+`--history-months` gleich `newAreaMonths` auf und setzt im Ergebnis von `sp5_export.py` die Regeln jedes neuen
+Bereichs aus diesem Lauf an die Stelle seiner ersten Regel (ohne Regel ans Ende), vor dem Schritt für „wie Minimum“;
+die Erweiterung macht es ebenso.
 
 | Option in Dispofold | Kommandozeile von `sp5_export.py` |
 |---|---|
@@ -59,6 +64,7 @@ der Personen damit.
 | Schichten seltener als … Dienste nur von Hand | `--shifts-from-history` |
 | Bedarf | `--demand` |
 | Höchstbesetzung aus der Historie | keine; `sp5_export.py` rechnet immer mit der üblichen Spitze, „wie Minimum“ setzt nach den Korrekturen jedes Maximum auf das Minimum; `sp5-vergleich.py` macht dasselbe mit dem Ergebnis von `sp5_export.py` |
+| Bedarf neuer Bereiche aus den letzten Monaten, Neue Bereiche: Vergleich mit den letzten … Monaten | keine; mit der Option nach den Korrekturen der Bedarf jedes neuen Bereichs aus einem Lauf mit `--history-months` gleich diesen Monaten; `sp5-vergleich.py` macht dasselbe mit dem Ergebnis von `sp5_export.py` |
 | Gewohnte Verteilung übernehmen, ab … Diensten | `--no-shift-mix`, `--mix-min-duties` |
 | Ausgeblendete Schichten mit Diensten in den … Monaten davor | `--hidden-shifts-months` |
 | Bereiche ohne Dienst in den letzten … Monaten nur von Hand | `--recent-months` |
