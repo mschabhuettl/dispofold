@@ -383,7 +383,7 @@ Ziels setzt die Gewichte seiner Regeln auf ein Vielfaches ihres Standards, gerun
   zählen damit als frei. Wer im Monat ein- oder austritt oder an den meisten Sonntagen abwesend ist, erfüllt
   die Regel so ohne Sonderfall.
 - Von Hand gesetzte Dienste und Vorgaben dürfen die Regel verletzen; sie erscheint dann als Regelverstoß. Die
-  Liste „Von Hand einsetzbar“ nennt niemanden, dem der Dienst einen freien Sonntag zu wenig ließe.
+  Liste „Wer kann einspringen?“ nennt niemanden, dem der Dienst einen freien Sonntag zu wenig ließe.
 
 ### Gewohnte Verteilung
 

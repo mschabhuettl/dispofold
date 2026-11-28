@@ -424,6 +424,7 @@ async function serverPhase() {
   const opened = await headline.innerText();
   console.log('after the sick note:', opened);
   if (!/^2 Dienste offen /.test(opened)) mismatches.push(`after the sick note the headline is "${opened}", the guide names 2 open duties`);
+  if (!(await page.locator('.statusbar .badge-warn').count())) mismatches.push('after the sick note the plan is not out of date, the guide says so');
   const gap = (d) => page.locator(`button.gap-btn[data-cell="gaps|${d}"]`);
   await mark(page, [['.statusbar .plan-headline', 1], [cell(sick.from), 2, 'top', true], ['#toast .toast-action', 3, 'bottom']]);
   await shot(page, 'schnellstart-09-krankmeldung', false, true);
