@@ -105,7 +105,8 @@ public final class ConstraintCatalog {
     static final Map<String, Long> DEFAULTS_BEFORE_0_33 = Map.of(OVER_MINIMUM, 2000L);
     /**
      * The version of how the rules count with the same weights (PlanningFacade#rulesVersion): raise it when a rule
-     * counts differently, so that planned months show stale. 1: 0.34, after the short-history length rule of 0.33.
+     * counts differently or the default of a rule parameter changes (those are stored as null), so that planned months
+     * show stale. 1: 0.34, after the short-history length rule of 0.33.
      */
     public static final int RULES_VERSION = 1;
     /** The version of the stored weights that the current defaults belong to. */

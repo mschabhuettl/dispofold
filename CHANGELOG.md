@@ -12,8 +12,8 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   Statuszeile, bis zur nächsten Planung. Gilt für jede Gründlichkeit.
 - **Veraltet nach neuen Standardgewichten:** Ein Plan gilt auch dann als veraltet, wenn eine neue Version ein
   Standardgewicht oder die Zählweise einer Regel ändert, auch ohne gespeicherte Regeln (bisher zählten nur gespeicherte
-  Gewichte). **Nach dem Update zeigen geplante Monate einmal „veraltet“**; neu planen ist nur nötig, wenn der Plan
-  besser werden soll.
+  Gewichte). **Nach dem Update zeigen geplante Monate einmal „veraltet“**; neu planen oder einen
+  Monat mit **Trotzdem abschließen** abschließen.
 - **Seite der Person:** Ohne Dienste in der Historie sagt sie, dass nichts als ungewohnt zählt, statt die Regel für
   eine kurze Historie zu nennen.
 
