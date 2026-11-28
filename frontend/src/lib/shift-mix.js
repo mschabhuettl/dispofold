@@ -91,3 +91,31 @@ export function effectiveMix(usual, nightDistribution, never) {
   const sum = rest.reduce((a, [, v]) => a + v, 0);
   return { categories: sum > 0 ? Object.fromEntries(rest.map(([k, v]) => [k, v / sum])) : {}, areas: usual.areas ?? {} };
 }
+
+/** Lengths of fewer hours than these bounds: the classes of the rule personLengths (backend DutyHistory). */
+const LENGTH_BOUNDS = [8, 10, 12];
+const lengthClass = (hours) => LENGTH_BOUNDS.filter((b) => hours >= b).length;
+/**
+ * Fewer duties in the history give no usual shifts and lengths, only the lengths above the longest worked are unusual
+ * (backend DutyHistory.MIN_DUTIES); without any duty nothing is unusual (RosterBuilder#unusual).
+ */
+const MIN_HISTORY_DUTIES = 10;
+
+/**
+ * What the rules of usual shifts and lengths make of a person's duty history { hours: { "10.0": n } }: intro, the
+ * sentence above the table, and unusual, the length classes that cost (null without any duty).
+ */
+export function habitNotes(dutyHistory) {
+  const byHours = Object.entries(dutyHistory?.hours ?? {}).filter(([, n]) => n > 0);
+  const total = byHours.reduce((sum, [, n]) => sum + n, 0);
+  if (total === 0) return { intro: t('people.habit.noDuties'), unusual: null };
+  const worked = new Set(byHours.map(([hours]) => lengthClass(Number(hours))));
+  const longest = Math.max(-1, ...worked);
+  const short = total < MIN_HISTORY_DUTIES;
+  const classes = [t('people.habit.class0'), t('people.habit.class1'), t('people.habit.class2'), t('people.habit.class3')]
+    .filter((_, i) => (short ? i > longest : !worked.has(i))).join(', ') || t('people.habit.none');
+  return {
+    intro: short ? t('people.habit.tooFew', { duties: total, min: MIN_HISTORY_DUTIES }) : t('people.habit.intro', { duties: total }),
+    unusual: short ? t('people.habit.longer', { classes }) : t('people.habit.unusual', { classes }),
+  };
+}

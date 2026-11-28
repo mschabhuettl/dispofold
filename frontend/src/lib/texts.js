@@ -869,6 +869,7 @@ export const TEXTS = {
   'people.section.habit': 'Gewohnte Schichten der Person',
   'people.habit.intro': '{duties} Dienste in den Monaten der Historie, wie der Import sie gezählt hat. Gewohnt sind die Schichten der Tabelle und die Längenklassen der Dienstlängen; andere kosten bei der Planung (Regeln „Ungewohnte Schicht“ und „Ungewohnte Dienstlänge“).',
   'people.habit.tooFew': 'Nur {duties} Dienste in den Monaten der Historie, weniger als {min}: Die Planung zählt für diese Person keine Schicht als ungewohnt, nur Dienste, die länger sind als alle bisherigen.',
+  'people.habit.noDuties': 'Keine Dienste in den Monaten der Historie: Die Planung zählt für diese Person keine Schicht und keine Dienstlänge als ungewohnt.',
   'people.habit.shift': 'Schicht',
   'people.habit.duties': 'Dienste',
   'people.habit.goneShift': '{id} (nicht mehr in den Stammdaten)',
