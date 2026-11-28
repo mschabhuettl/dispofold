@@ -374,6 +374,8 @@ public class PlanService {
             Run run = new Run(seed, gapsOnly);
             runs.put(month, run);
             try {
+                // No stop on missing improvement with a move limit: it is time-based, so the plan would depend on the
+                // speed of the machine. It only applies with a move limit of 0 (the time limit only).
                 facade.solve(input,
                         new SolveOptions(seed, limit, moveLimit > 0 ? 0 : unimprovedSeconds, moveLimit, gapsOnly),
                         progress -> onProgress(month, run, progress), error -> onError(month, run, error));

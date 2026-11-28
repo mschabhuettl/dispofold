@@ -30,9 +30,6 @@ public final class SolverSetup {
         if (options.timeLimitSeconds() > 0) {
             limits.add(new TerminationConfig().withSecondsSpentLimit((long) options.timeLimitSeconds()));
         }
-        if (options.unimprovedSeconds() > 0) {
-            limits.add(new TerminationConfig().withUnimprovedSecondsSpentLimit((long) options.unimprovedSeconds()));
-        }
         if (options.moveLimit() > 0) {
             limits.add(new TerminationConfig().withMoveCountLimit(options.moveLimit()));
         }
@@ -45,6 +42,12 @@ public final class SolverSetup {
                 .withMoveSelectorConfig(options.gapsOnly() ? gapMoves() : moves())
                 .withAcceptorConfig(new LocalSearchAcceptorConfig().withLateAcceptanceSize(400))
                 .withForagerConfig(new LocalSearchForagerConfig().withAcceptedCountLimit(1));
+        // On the phase, not the solver: there it counts from the first move. On the solver it counts from the start
+        // of the solve until the first move, so a slow start alone could end the search before its first move.
+        if (options.unimprovedSeconds() > 0) {
+            localSearch.withTerminationConfig(
+                    new TerminationConfig().withUnimprovedSecondsSpentLimit((long) options.unimprovedSeconds()));
+        }
 
         return new SolverConfig()
                 .withSolutionClass(Roster.class)
