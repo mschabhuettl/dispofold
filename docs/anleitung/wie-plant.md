@@ -50,8 +50,8 @@ streng nacheinander zählen:
 Ein Plan mit weniger Regelverstößen ist immer besser, egal wie es um Bedarf und Qualität steht; bei gleich vielen
 Regelverstößen entscheidet der Bedarf, erst dann die Qualität. Reicht das Personal nicht, bleibt deshalb eine
 Lücke sichtbar, statt dass ein Regelverstoß entsteht. Und wer unter seinem Soll liegt, bleibt darunter, statt dass
-Stellen doppelt besetzt werden. Die drei Zahlen zusammen heißen [Bewertung](begriffe.md#bewertung); im Dienstplan
-stehen sie unter **Erweitert**.
+Stellen doppelt besetzt werden. Die drei Zahlen zusammen heißen [Bewertung](begriffe.md#bewertung); sie stehen
+unter **Prüfen** bei den Kennzahlen des Plans.
 
 ## Soll und Ziel
 
@@ -66,8 +66,11 @@ Bedarf hinaus sammeln. Die Seite einer Person sagt, warum Ziel und Soll sich unt
 - **[Vorgaben](begriffe.md#vorgabe)** (unter **Eingaben**) sind Dienste oder freie Tage, die fest gelten. Der
   Solver ändert sie nicht.
 - **[Fixiert](begriffe.md#fixiert)** ist eine Zelle im Plan, die die nächste Planung beibehält. Jede von Hand
-  gesetzte Zelle ist fixiert; **Plan fixieren** fixiert alle Dienste des Monats auf einmal. Fixierungen lassen
-  sich lösen, Vorgaben nicht (sie werden nur unter **Eingaben** entfernt).
+  gesetzte Zelle ist fixiert; **Plan fixieren** (unter **Erweitert**) fixiert alle Dienste des Monats auf einmal.
+  Fixierungen lassen sich lösen, Vorgaben nicht (sie werden nur unter **Eingaben** entfernt).
+- **Nur Lücken füllen:** Bei dieser Art zu planen bleiben alle Dienste, freien Tage und Ersatzruhetage des
+  gespeicherten Plans; der Solver setzt nur dort Dienste, wo Besetzung fehlt (siehe
+  [Wie soll geplant werden?](planen.md#wie-soll-geplant-werden)).
 - **Abwesenheiten** sind ebenfalls fest: An diesen Tagen gibt es keinen Dienst.
 - **[Wünsche](begriffe.md#wunsch)** erfüllt der Solver, so gut es geht, und verteilt die Erfüllung gleichmäßig auf
   alle.

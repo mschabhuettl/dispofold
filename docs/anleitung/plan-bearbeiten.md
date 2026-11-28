@@ -2,8 +2,8 @@
 
 Der **Dienstplan** zeigt den Plan des gewählten Monats auf drei Reitern: **Personen** (eine Zeile je Person, eine
 Spalte je Tag), **Funktionen** (derselbe Plan je Schicht, siehe [Plan nach Funktion](#plan-nach-funktion)) und
-**Zeitachse** (siehe [Bereichs-Zeitachse](#bereichs-zeitachse)). Hier ändert man einzelne Zellen, füllt Lücken
-mit Diensten nur von Hand und druckt den Plan. Planen und das Ergebnis lesen: [Planen und Prüfen](planen.md).
+**Zeitachse** (siehe [Bereichs-Zeitachse](#bereichs-zeitachse)). Hier ändert man einzelne Zellen, trägt
+Krankmeldungen ein, besetzt offene Dienste und druckt den Plan. Planen und das Ergebnis lesen: [Planen und Prüfen](planen.md).
 
 ## Dienstplan
 
@@ -16,10 +16,11 @@ mit Diensten nur von Hand und druckt den Plan. Planen und das Ergebnis lesen: [P
 4. **Ausgabe:** **Drucken**, der Export als XLSX, CSV und JSON und **Monat abschließen**.
 5. **Legende:** zugeklappt; ein Klick öffnet sie, der Browser merkt sich die Wahl.
 6. **Bedarfslücken:** die Zahl der Lücken je Tag. Die Zeile bleibt beim Scrollen unter den Tagen stehen; ein Klick
-   auf eine Zahl listet die Lücken des Tages mit **Von Hand einsetzbar**.
+   auf eine Zahl listet die Lücken des Tages, jede mit der Liste
+   [Wer kann einspringen?](#wer-kann-einspringen).
 
-Darüber stehen **Planen**, **Stopp**, **Plan fixieren**, **Fixierungen lösen** und **Erweitert** und die Zeile mit
-dem Ergebnis; beides beschreibt [Planen und Prüfen](planen.md). Hat der Plan einen Konflikt oder eine Lücke, führt
+Darüber stehen **Planen**, **Stopp** und **Erweitert** (mit **Plan fixieren** und **Fixierungen lösen**) und die
+Zeile mit dem Ergebnis; beides beschreibt [Planen und Prüfen](planen.md). Hat der Plan einen Konflikt oder eine Lücke, führt
 **Zum ersten Konflikt springen** (oder **Zur ersten Lücke springen**) unter dieser Zeile zur ersten solchen Zelle,
 auch wenn der Plan dafür seitlich scrollen muss. Sonst erreicht man die Tage am Monatsende, indem man den Plan
 seitlich scrollt (Wischen, Umschalt und Mausrad oder die Bildlaufleiste unten).
@@ -46,43 +47,76 @@ der Zeile (mit Strg an den Anfang oder das Ende des Plans), **Bild auf** und **B
 ![Die Auswahl einer Zelle](../screenshots/zelle.png)
 
 Eine Zelle anklicken (oder mit den Pfeiltasten hingehen und Enter drücken). Es öffnet sich eine Auswahl mit den
-Schichten der Bereiche der Person, **frei** und **Ersatzruhe**; die jetzige Wahl ist fett.
+Schichten der Bereiche der Person, **frei** und **Ersatzruhe**; die jetzige Wahl ist fett. Darunter stehen
+**Fixieren** (oder **Fixierung lösen**) und **Abwesenheit eintragen …**.
 
 - Einen Dienst, **frei** oder **Ersatzruhe** wählen. Eine von Hand gesetzte Zelle ist danach **fixiert**: Die
   nächste Planung behält sie bei.
 - **Fixieren** oder **Fixierung lösen** schaltet die Fixierung einer Zelle um, ohne den Dienst zu ändern.
 - Eine Vorgabe aus den **Eingaben** bleibt auch beim Lösen der Fixierungen bestehen und wird nur dort entfernt; die
   Auswahl sagt das.
-- Abwesenheiten werden nicht im Plan geändert, sondern unter **Eingaben**. Die Auswahl einer Abwesenheit sagt nur,
-  welche es ist.
-- Bei einem **Konflikt** (Dienst trotz Abwesenheit) bietet die Auswahl nur **Dienst entfernen (frei)** an.
+- **Abwesenheit eintragen …** (nur im Reiter **Personen**) trägt ab diesem Tag eine Abwesenheit ein, etwa eine
+  Krankmeldung, siehe [unten](#abwesenheit-im-plan-eintragen). Geändert oder entfernt werden Abwesenheiten unter
+  **Eingaben**; die Auswahl einer Abwesenheit sagt nur, welche es ist.
+- Bei einem **Konflikt** (Dienst trotz Abwesenheit, etwa nach einer Abwesenheit, die unter **Eingaben** auf einen
+  geplanten Dienst eingetragen wurde) bietet die Auswahl nur **Dienst entfernen (frei)** an.
 - Escape schließt die Auswahl ohne Änderung.
 
 Ein von Hand gesetzter Dienst kann eine Regel verletzen, etwa die Ruhezeit. Dann steigen die **Regelverstöße**; die
 Überschrift wird rot. Deshalb nach Änderungen von Hand die Zeile über dem Plan ansehen und vor dem Abschluss prüfen.
 Während einer Planung und in einem abgeschlossenen Monat lassen sich Zellen nicht ändern.
 
-## Dienste nur von Hand
+## Abwesenheit im Plan eintragen
 
-![Von Hand einsetzbar bei einer Lücke](../screenshots/anfrage.png)
+![Das Fenster Abwesenheit eintragen](../screenshots/beispiel-abwesenheit.png)
+
+Für eine Krankmeldung nach dem Planen: die Zelle der Person am ersten Tag anklicken und **Abwesenheit eintragen …**
+wählen. Das Fenster „Abwesenheit eintragen: …“ nennt den ersten Tag („Ab …“) und fragt:
+
+- **Bis:** der letzte Tag, höchstens das Monatsende. Für einen einzelnen Tag bleibt der erste Tag stehen.
+- **Art:** vorgewählt ist die Abwesenheitsart, die unter [Abwesenheitsarten](stammdaten.md#abwesenheitsarten) als
+  **Krankmeldung** markiert ist; ohne markierte Art die erste, die keine Ersatzruhe ist.
+
+**Eintragen** speichert die Abwesenheit unter **Eingaben** und entfernt zugleich die Dienste der Person an diesen
+Tagen: Sie stehen sofort als offene Dienste im Plan, die Überschrift wird gelb, etwa „2 Dienste offen (17 Stunden
+unbesetzt)“, und ein Konflikt entsteht nicht. Andere Dienste ändern sich nicht. Sind an diesen Tagen Dienste
+[fixiert](begriffe.md#fixiert), nennt das Programm sie vorher („Fixierte Dienste werden entfernt: … Trotzdem
+eintragen?“). Die Meldung unten, etwa „Krankenstand für … eingetragen (2 Tage)“, bietet **Rückgängig** an: Das holt
+Abwesenheit und Dienste zurück, solange die Meldung steht und im Plan nichts anderes geändert wurde. Danach besetzt
+man die offenen Dienste über [Wer kann einspringen?](#wer-kann-einspringen) oder plant mit **Nur Lücken füllen**
+neu (siehe [Planen](planen.md#wie-soll-geplant-werden)). Ein Beispiel mit Bildern:
+[Eine Krankmeldung nach dem Planen](beispiel.md#8-eine-krankmeldung-nach-dem-planen).
+
+## Wer kann einspringen?
+
+![Wer kann einspringen? bei einer Lücke](../screenshots/anfrage.png)
+
+Diese Liste steht bei jeder Lücke: im **Dienstplan** nach einem Klick auf die Zahl in der Zeile **Bedarfslücken**,
+unter **Funktionen** nach einem Klick auf eine Zelle der Zeile „offen“, in der Lückenliste der **Zeitachse** und
+unter **Prüfen**, **Offener Bedarf**. Sie nennt alle Personen des Bereichs, die an dem Tag frei sind (kein Dienst,
+keine Abwesenheit, nicht fixiert) und eine Schicht des Bereichs in dieser Lücke übernehmen können, ohne dass ein
+Regelverstoß entsteht (auch nicht bei den Höchststunden im Monat).
+
+- Je Person stehen Schicht, Datum und Stunden, etwa „geplant 96,0 h von Ziel 114,0 h“ (das Ziel aus Soll und
+  Stundenkonto, noch ohne Verkleinerung durch den Bedarf; auf der Seite der Person kann es deshalb kleiner sein).
+  Wer am weitesten unter seinem Ziel liegt, steht oben.
+- Personen, für die der Dienst [nur von Hand](#dienste-nur-von-hand) geht, sind mit **nur von Hand** markiert und
+  stehen am Ende.
+- Darüber steht „Klick auf einen Namen setzt den Dienst und fixiert ihn.“ Ein Klick auf einen Namen setzt den
+  Dienst für diese Person und fixiert ihn; die nächste Planung behält ihn bei.
+- Passt niemand, sagt die Liste: „Niemand passt. Infrage kommt, wer an dem Tag frei ist und den Dienst ohne
+  Regelverstoß übernehmen kann.“ Dann jemanden von Hand einteilen (die leere Zelle der Person anklicken und die
+  Schicht wählen; die Zeile über dem Plan zeigt, ob das eine Regel verletzt), neu planen oder die Lücke bewusst
+  offen lassen.
+
+## Dienste nur von Hand
 
 Eine Einschränkung „Nur von Hand“ (auf der Seite der Person, siehe
 [Einschränkungen](personen.md#einschränkungen)) heißt: Das Programm plant diese Schicht für diese Person nie von
 selbst ein. Fehlt dadurch Personal, bleibt die Lücke im Plan stehen. Die Planung fragt die Person und setzt den
-Dienst dann von Hand.
+Dienst dann von Hand, am einfachsten über die Liste [Wer kann einspringen?](#wer-kann-einspringen), in der die
+Person mit **nur von Hand** markiert ist.
 
-- **Von Hand einsetzbar:** Diese Liste steht bei jeder Lücke: im **Dienstplan** nach einem Klick auf die Zahl
-  in der Zeile **Bedarfslücken**, unter **Funktionen** nach einem Klick auf eine Zelle der Zeile „offen“, in der
-  Lückenliste der **Zeitachse** und unter **Prüfen**, **Offener Bedarf**. Sie nennt die Personen, für die eine
-  Schicht des Bereichs in dieser Lücke an diesem Tag nur von Hand geht, die an dem Tag frei sind (kein Dienst,
-  keine Abwesenheit, nicht fixiert) und für die der Dienst keinen Regelverstoß ergibt (auch nicht die
-  Höchststunden im Monat). Je Person stehen Schicht, Datum und Stunden, etwa „geplant 96,0 h von Ziel 114,0 h“
-  (das Ziel aus Soll und Stundenkonto, noch ohne Verkleinerung durch den Bedarf; auf der Seite der Person kann es
-  deshalb kleiner sein); wer am wenigsten Stunden hat, steht oben. Darüber steht „Klick auf einen Namen setzt den Dienst und fixiert
-  ihn.“ Passt niemand, sagt die Liste das: „Niemand passt.“ Dann jemanden von Hand einteilen, der den Dienst
-  normal machen darf (die leere Zelle der Person anklicken und die Schicht wählen), oder neu planen.
-- **Ein Klick auf einen Namen** setzt den Dienst für diese Person und fixiert ihn. Die nächste Planung behält
-  ihn bei.
 - Im Plan ist ein solcher Dienst unten links mit einer kleinen Ecke markiert (**nur von Hand**). Er zählt
   nicht als Regelverstoß.
 
@@ -107,8 +141,8 @@ Ansicht beantwortet die Frage „Wer macht am 12. die Frühschicht in der Notruf
   der fehlenden Personen und der Uhrzeit, zum Beispiel „1 · 07:00-19:00“. Hat ein Tag mehr als drei Lücken,
   zeigt die Zelle die ersten zwei und „+N weitere“; alle stehen im Hinweis der Zelle und im Ausdruck.
 - **Ein Klick auf einen Namen** öffnet dieselbe Auswahl wie im Dienstplan (Dienst ändern, frei, fixieren).
-  **Ein Klick auf eine Zelle der Zeile „offen“** öffnet die Liste **Von Hand einsetzbar** für die Lücken
-  dieses Tages.
+  **Ein Klick auf eine Zelle der Zeile „offen“** öffnet die Liste [Wer kann einspringen?](#wer-kann-einspringen)
+  für die Lücken dieses Tages.
 - Mit den Pfeiltasten bewegt man sich wie im Dienstplan durch die Zellen, Enter öffnet die Auswahl.
 - Das Menü **Ausgabe** hat hier **Drucken** und den Export.
 - Bereich und Suche gibt es hier nicht; der Reiter zeigt immer alle Bereiche.
@@ -128,7 +162,8 @@ auf einer Zeitachse. Sie beantwortet die Frage „Wann genau fehlt jemand, und w
 4. **Besetzung gegen Bedarf:** die Mindestbesetzung (gestrichelt), die Höchstbesetzung und die geplante Besetzung
    als Fläche. Wo die Fläche unter der Mindestbesetzung liegt, ist die Lücke rot schraffiert.
 5. **Lücken im Zeitraum:** jede Lücke mit Von, Bis, der größten Zahl fehlender Personen und den Personenstunden.
-   **Von Hand einsetzbar** in einer Zeile klappt darunter die Personen auf, die man für diese Lücke fragen kann.
+   **Wer kann einspringen?** in einer Zeile (Spalte **Anfrage**) klappt darunter die Personen auf, die diese Lücke
+   übernehmen können.
 
 Die Links **Zeitachse** unter **Prüfen** öffnen diesen Reiter gleich auf Bereich und Tag des Eintrags.
 

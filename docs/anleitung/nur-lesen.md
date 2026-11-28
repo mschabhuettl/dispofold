@@ -22,9 +22,9 @@ Rechner gibt es diese Rolle nicht.
 - Die Tabelle **Personen → Bereiche**: je Person und Bereich planbar, nur von Hand, nie oder nicht dabei, ohne
   Ändern und ohne Ausnahmen und Herkunft.
 - Die Fairness-Übersicht: wie Nächte, Wochenenden, Feiertage und fair verteilte Dienste verteilt sind.
-- Die Zeile über dem Plan: ob der Plan Lücken hat und ob er **Entwurf** oder **abgeschlossen** ist, ohne die
-  Knöpfe der einzelnen Regeln, die die Planung dort sieht. Ein Entwurf
-  kann sich noch ändern; verbindlich ist ein abgeschlossener Monat oder was die Planung sagt.
+- Die Zeile über dem Plan: ob der Plan verwendbar ist oder wie viele Dienste offen sind und ob er **Entwurf** oder
+  **abgeschlossen** ist. Ein Entwurf kann sich noch ändern; verbindlich ist ein abgeschlossener Monat oder was die
+  Planung sagt.
 
 Sie kann nichts ändern, nicht planen, nicht abschließen und nicht exportieren. Die Zellen und die Zahlen der
 Bedarfslücken lassen sich nicht anklicken, und Seiten der Planung (Prüfen, Eingaben, Daten, Einstellungen) gibt es
@@ -36,7 +36,7 @@ Aus Datenschutzgründen sieht sie nicht:
 
 - Wünsche und die Quote erfüllter Wünsche,
 - Einschränkungen und Familienregeln von Personen (auch nicht die Markierung „nur von Hand“ und nicht die
-  Liste **Von Hand einsetzbar**),
+  Liste **Wer kann einspringen?**),
 - die gewohnte Verteilung, das Formular **Person bearbeiten** und die externe Id,
 - den Grund einer Abwesenheit (sie erscheint nur als „abwesend“, im Plan und in der Legende als „ABW“),
 - das Stundenkonto, das Ziel und die Ersatzruhe-Guthaben,

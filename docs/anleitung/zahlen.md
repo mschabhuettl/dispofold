@@ -2,42 +2,34 @@
 
 Dispofold zeigt an vier Stellen Zahlen zum Plan: in der Zeile über dem Dienstplan, unter **Prüfen**, in der
 Fairness-Übersicht und auf der Seite einer Person. Diese Seite sagt für jede Stelle, welche Zahl ein Problem ist
-und welche nur ein Hinweis. Die Kurzfassung: **Nur Regelverstöße und Lücken sind Fehler.** Alles andere sagt, wie
-gut ein Plan ist, und darf stehen bleiben.
+und welche nur ein Hinweis. Die Kurzfassung: **Nur Regelverstöße und offene Dienste sind Fehler.** Alles andere
+sagt, wie gut ein Plan ist, und darf stehen bleiben.
 
 ## Die Zeile über dem Plan
 
 ![Die Zeile über dem Plan, nummeriert](../screenshots/statuszeile.png)
 
+Die Zeile sagt ein Urteil mit einer Zahl, mehr nicht:
+
 1. **Die Überschrift.** Nur ihre Farbe zählt:
-   - grün, „Plan verwendbar: keine Regelverstöße, keine Lücken“: alles in Ordnung;
-   - gelb, etwa „2 Lücken (17 Personenstunden)“: An manchen Tagen fehlt jemand, siehe [Lücke](begriffe.md#lücke);
+   - grün, „Plan verwendbar“: keine Regelverstöße, kein offener Dienst;
+   - gelb, etwa „2 Dienste offen (17 Stunden unbesetzt)“: An manchen Tagen fehlt jemand, siehe
+     [Offene Dienste](begriffe.md#offene-dienste);
    - rot, etwa „2 Regelverstöße“: Der Plan verletzt eine Regel und darf so nicht verwendet werden, siehe
-     [Regelverstoß](begriffe.md#regelverstoß);
+     [Regelverstoß](begriffe.md#regelverstoß). Offene Dienste nennt die Überschrift erst, wenn die Regelverstöße
+     behoben sind;
+   - gelb, „Kein Bereich hat Bedarf: niemand eingeteilt“: Ohne Bedarf plant das Programm niemanden ein;
    - ohne Farbe, „Für diesen Monat gibt es noch keinen Plan.“: Es wurde noch nicht geplant.
-2. **Die Knöpfe darunter** ([Regeln mit Treffern](begriffe.md#regeln-mit-treffern)): rot je Regel mit
-   Regelverstößen; nach „Qualität, kein Fehler:“ die Qualitätsregeln, die am meisten zur Bewertung beitragen,
-   etwa **Dienstblöcke** oder **Einzelne freie Tage**. Ein Klick zeigt Person und Tag. Diese Knöpfe sind keine
-   Fehler; ein guter Plan hat sie auch.
-3. **Status und weitere Zahlen:**
-   - **Status:** „noch kein Plan“, „Entwurf“ (kann geändert werden) oder „abgeschlossen“ (nur lesen).
-   - **Überbesetzung**, mit dem Vermerk „(kein Fehler)“, siehe [unten](#überbesetzung).
-   - **Einzelne freie Tage** und **Tage außerhalb der Blocklänge**, mit dem Vermerk „(Qualität, kein Fehler)“,
-     wenn sie oben keinen eigenen Knopf haben.
-   - **Plan veraltet: neu planen:** Seit der Planung hat sich etwas geändert, siehe
-     [Plan veraltet](begriffe.md#plan-veraltet).
+2. **Status:** „noch kein Plan“, „Entwurf“ (kann geändert werden) oder „abgeschlossen“ (nur lesen). Daneben
+   **Plan veraltet: neu planen**, wenn sich seit der Planung etwas geändert hat, siehe
+   [Plan veraltet](begriffe.md#plan-veraltet).
+3. **Kennzahlen und Hinweise unter „Prüfen“:** Die Zahlen, die sagen, wie gut der Plan ist, stehen nicht hier,
+   sondern unter **Prüfen**, siehe [unten](#prüfen).
 
-Unter **Erweitert** neben **Planen** steht die [Bewertung](begriffe.md#bewertung) in Worten, etwa
-„Regelverstöße 0, fehlende Besetzung 0 Personenstunden, Überbesetzung 90 Personenstunden, Qualität: Abzüge
-5 952 198“. Für den Alltag braucht man sie nicht.
+![Die Zeile über dem Plan mit offenen Diensten](../screenshots/statuszeile-offen.png)
 
-### Überbesetzung
-
-„Überbesetzung: 90 Personenstunden (kein Fehler)“ heißt: Über den ganzen Monat zusammengezählt waren 90 Stunden
-lang eine Person mehr da, als der Bedarf verlangt; bei 150 Personen und 31 Tagen sind das im Schnitt keine drei
-Stunden am Tag. Das entsteht vor allem, wo eine Schicht über mehrere Abschnitte des Bedarfs reicht: Braucht der
-nächste Abschnitt weniger Personen, ist dort jemand mehr da. Zu tun ist nichts. Ist die Zahl auffällig groß, lohnt
-ein Blick auf den [Bedarf](stammdaten.md#bedarf) und die Schichten des Bereichs.
+Gelb mit offenen Diensten (1): **Zur ersten Lücke springen** (2) führt zur ersten Lücke, die Zeile **Bedarfslücken**
+im Plan zeigt sie je Tag, und ein Klick darauf nennt, [wer einspringen kann](plan-bearbeiten.md#wer-kann-einspringen).
 
 ## Prüfen
 
@@ -46,19 +38,35 @@ ein Blick auf den [Bedarf](stammdaten.md#bedarf) und die Schichten des Bereichs.
 Die Seite **Prüfen** steht in der Reihenfolge, in der man arbeitet. Alle Gruppen sind zugeklappt; ein Klick auf die
 Überschrift einer Gruppe öffnet sie.
 
-1. **Das Urteil** oben: „Nichts zu tun: 0 Regelverstöße, 0 Lücken“ (grün), sonst „Zuerst: …“ mit dem, was zuerst
-   zu tun ist, etwa „Zuerst: 2 Regelverstöße beheben, dann 2 Lücken schließen (17 Personenstunden)“.
+1. **Das Urteil** oben: „Nichts zu tun: 0 Regelverstöße, 0 offene Dienste“ (grün), sonst „Zuerst: …“ mit dem, was
+   zuerst zu tun ist, etwa „Zuerst: 2 Regelverstöße beheben, dann 2 offene Dienste besetzen (17 Stunden
+   unbesetzt)“.
 2. **Regelverstöße:** jeder Verstoß gegen eine Regel, die der Plan einhalten muss. Diese zuerst beheben.
-3. **Offener Bedarf:** die Lücken nach Tagen, mit **Von Hand einsetzbar**.
-4. **Hinweise zur Qualität (keine Fehler):** Überbesetzung, Dienste ohne Bedarf und die Qualitätsregeln mit großem
+3. **Offener Bedarf:** die Lücken nach Tagen, mit **Wer kann einspringen?**.
+4. **Kennzahlen des Plans (keine Fehler):** die [Bewertung](begriffe.md#bewertung) in Worten, etwa
+   „Regelverstöße 0, fehlende Besetzung 0 Personenstunden, Überbesetzung 90 Personenstunden, Qualität: Abzüge
+   5 952 198“, die [Überbesetzung](#überbesetzung) mit dem Vermerk „(kein Fehler)“, **Einzelne freie Tage** und
+   **Tage außerhalb der Blocklänge** mit „(Qualität, kein Fehler)“ und die Knöpfe der
+   [Regeln mit Treffern](begriffe.md#regeln-mit-treffern): rot je Regel mit Regelverstößen, nach „Qualität, kein
+   Fehler:“ die Qualitätsregeln, die am meisten zur Bewertung beitragen, etwa **Dienstblöcke**. Ein Klick zeigt
+   Person und Tag. Ein guter Plan hat diese Knöpfe auch.
+5. **Hinweise zur Qualität (keine Fehler):** Überbesetzung, Dienste ohne Bedarf und die Qualitätsregeln mit großem
    Anteil an den Abzügen der Planqualität. Zugeklappt hinter „… Hinweise anzeigen“. Hier stehen oft Hunderte
    Einträge, auch bei einem grünen Plan: Jede Abweichung von einer Qualitätsregel ist ein Eintrag. Man liest sie
    nur, wenn eine Person auffällt.
-5. **Stammdaten:** was in den Stammdaten fehlt oder nicht zusammenpasst, unabhängig vom Plan.
+6. **Stammdaten:** was in den Stammdaten fehlt oder nicht zusammenpasst, unabhängig vom Plan.
 
 Bleibt eine Person mit dem Plusstunden-Ausgleich hängen, steht vor den Stammdaten noch **Stundenkonto: Rest passt
 nicht in den Monat**; auch das ist kein Regelverstoß. Wie man die Einträge abarbeitet:
 [Planen und Prüfen](planen.md#probleme).
+
+### Überbesetzung
+
+„Überbesetzung: 90 Personenstunden (kein Fehler)“ heißt: Über den ganzen Monat zusammengezählt waren 90 Stunden
+lang eine Person mehr da, als der Bedarf verlangt; bei 150 Personen und 31 Tagen sind das im Schnitt keine drei
+Stunden am Tag. Das entsteht vor allem, wo eine Schicht über mehrere Abschnitte des Bedarfs reicht: Braucht der
+nächste Abschnitt weniger Personen, ist dort jemand mehr da. Zu tun ist nichts. Ist die Zahl auffällig groß, lohnt
+ein Blick auf den [Bedarf](stammdaten.md#bedarf) und die Schichten des Bereichs.
 
 ## Fairness
 

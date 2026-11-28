@@ -2,7 +2,8 @@
 
 Unter **Eingaben** steht, was für den gewählten Monat feststeht oder gewünscht ist: wer abwesend ist, was sich
 Personen wünschen und welche Dienste fest gelten. Die Eingaben kommen meist mit dem Datensatz aus dem Quellsystem;
-hier ergänzt und ändert man sie, zum Beispiel bei einer Krankmeldung nach dem Planen.
+hier ergänzt und ändert man sie, zum Beispiel bei einem Urlaub, der erst später bekannt wird. Eine Krankmeldung
+nach dem Planen trägt man besser im Dienstplan ein (siehe [unten](#abwesenheiten)).
 
 ![Die Seite Eingaben, nummeriert](../screenshots/eingaben.png)
 
@@ -34,12 +35,17 @@ Felder: **Von**, **Bis** (der letzte Tag zählt mit; für einen einzelnen Tag da
 (eine Abwesenheitsart aus den Stammdaten, zum Beispiel „U Urlaub“ oder „K Krankenstand“). Eine Abwesenheit über
 mehrere Tage steht als ein Eintrag mit Zeitraum und Zahl der Tage in der Liste.
 
-- An diesen Tagen plant das Programm keinen Dienst. Ein Dienst trotz Abwesenheit ist ein Regelverstoß; er ist im
-  Plan rot.
+- An diesen Tagen plant das Programm keinen Dienst. Ein Dienst trotz Abwesenheit ist ein Regelverstoß
+  (Konflikt); er ist im Plan rot.
 - Ob die Tage wie gearbeitet zählen (das Soll senken) oder vom Stundenkonto gehen, legt die Abwesenheitsart fest
   (siehe [Abwesenheitsarten](stammdaten.md#abwesenheitsarten)).
-- **Wann ändern:** sobald eine Abwesenheit bekannt wird. Kommt eine Krankmeldung nach dem Planen, zeigt der
-  Dienstplan danach einen Regelverstoß an diesem Tag; wie man ihn behebt, zeigt
+- **Wann ändern:** sobald eine Abwesenheit bekannt wird. Hat der Monat schon einen Plan, speichert **Hinzufügen**
+  hier nur die Abwesenheit: Geplante Dienste an diesen Tagen bleiben stehen und sind Konflikte, bis man sie in der
+  Zelle mit **Dienst entfernen (frei)** entfernt oder neu plant (siehe [Planen](planen.md#wie-soll-geplant-werden)).
+- **Krankmeldung nach dem Planen:** im **Dienstplan** die Zelle der Person am ersten Tag anklicken und
+  **Abwesenheit eintragen …** wählen. Dann werden die Dienste der Person an diesen Tagen sofort zu offenen
+  Diensten, ohne Konflikt; die Abwesenheit steht danach auch hier. Siehe
+  [Abwesenheit im Plan eintragen](plan-bearbeiten.md#abwesenheit-im-plan-eintragen) und
   [Ein Monat Schritt für Schritt](beispiel.md#8-eine-krankmeldung-nach-dem-planen).
 
 ## Frei

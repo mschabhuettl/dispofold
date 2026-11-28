@@ -11,7 +11,8 @@ ersetzen alle Stammdaten: also nur in einer Installation zum Ausprobieren laden,
 
 Wer die Schritte genau so nachspielt, bekommt mit den Standardwerten denselben oder einen sehr ähnlichen Plan wie
 in den Bildern. Hat die Person der Krankmeldung in Schritt 8 an den beiden Tagen keinen Dienst, eine andere Person
-nehmen, die an zwei Werktagen hintereinander Dienst hat. Wo ein Ausschnitt mit Nummern folgt, zeigt das Bild davor
+nehmen, die an zwei Werktagen hintereinander Dienst hat. Wer in der Liste **Wer kann einspringen?** steht, hängt
+vom Plan ab. Wo ein Ausschnitt mit Nummern folgt, zeigt das Bild davor
 die ganze Seite.
 
 ## 1. Demodaten laden
@@ -80,18 +81,19 @@ Die Demodaten bringen schon viele Abwesenheiten und Wünsche mit. Drei kommen da
 25. bis 29. Jänner Urlaub, Jakob Steinmayr wünscht sich den 15. frei, und am 22., den er sich schon frei
 gewünscht hat, soll er sicher frei haben.
 
-1. **Eingaben**, oben bei **Person** „Ahornbichler Anna“ wählen. Die Seite zeigt dann nur ihre Einträge, und die
-   Formulare darunter haben sie schon gewählt.
-2. In der Zeile über der Liste **Abwesenheiten** (3) **Von** 25.01., **Bis** 29.01. und **Art** „U Urlaub“ wählen,
-   **Hinzufügen**. Die neue Zeile ist markiert: „Hinzugefügt, noch nicht gespeichert“.
-3. Oben bei **Person** „Steinmayr Jakob“ wählen. Unter **Wünsche** **Datum** 15.01. und **Art** „frei“ wählen,
-   **Hinzufügen**; unter **Vorgaben** **Datum** 22.01. und **Dienst** „frei (freier Tag)“, **Hinzufügen**. Die
-   Links **Abwesenheiten**, **Wünsche** und **Vorgaben** unter dem Titel springen zu den Abschnitten.
-4. In der Leiste unten steht neben **Speichern** (1) **Ungespeicherte Änderungen** (2). **Speichern** klicken.
+1. **Eingaben**, oben bei **Person** (1) „Ahornbichler Anna“ wählen. Die Seite zeigt dann nur ihre Einträge, und
+   alles, was man darunter einträgt, gilt für sie.
+2. In der Zeile über der Liste **Abwesenheiten** (2) **Von** 25.01., **Bis** 29.01. und **Art** „U Urlaub“
+   eingeben, **Hinzufügen**. Der Eintrag ist sofort gespeichert, die neue Zeile (3) ist markiert, und unten steht
+   „Hinzugefügt und gespeichert.“ mit **Rückgängig**.
+3. Oben bei **Person** „Steinmayr Jakob“ wählen. Unter **Frei** **Datum** 15.01. und **Art** „gewünscht“,
+   **Hinzufügen**; dann **Datum** 22.01. und **Art** „sicher“, **Hinzufügen**. Der 15. steht danach unter
+   **Wünsche** („frei gewünscht“), der 22. unter **Vorgaben** („frei sicher“). Die Links **Abwesenheiten**,
+   **Wünsche** und **Vorgaben** unter dem Titel springen zu den Listen.
 
-![Eingaben mit dem neuen Urlaub, noch nicht gespeichert](../screenshots/schnellstart-06-urlaub.png)
+![Eingaben mit dem neuen Urlaub](../screenshots/schnellstart-06-urlaub.png)
 
-![Der Abschnitt Abwesenheiten und die Leiste zum Speichern](../screenshots/beispiel-eingaben.png)
+![Die Person und der Abschnitt Abwesenheiten mit der neuen Zeile](../screenshots/beispiel-eingaben.png)
 
 ![Eingaben mit dem neuen Wunsch und der neuen Vorgabe](../screenshots/schnellstart-07-wunsch-vorgabe.png)
 
@@ -113,12 +115,12 @@ Ist die Planung fertig, meldet das Programm „Planung beendet“, und die Zeile
 
 ![Das Ergebnis über dem Plan](../screenshots/beispiel-plan.png)
 
-1. Grün: „Plan verwendbar: keine Regelverstöße, keine Lücken“. Gelb stünde hier die Zahl der Lücken, rot die der
-   Regelverstöße. Nur diese Farbe entscheidet, ob der Plan verwendbar ist.
-2. Nach „Qualität, kein Fehler:“ die Qualitätsregeln mit den meisten Treffern, etwa **Dienstblöcke**,
-   **Wechsel zwischen Tag und Nacht** und **Wünsche**. Sie sind keine Fehler, sondern ein Maß für die Güte; ein Klick listet Person und Tag.
-3. **Status:** **Entwurf** und die [Überbesetzung](begriffe.md#überbesetzung) in
-   [Personenstunden](begriffe.md#personenstunden), mit dem Vermerk „(kein Fehler)“.
+1. Grün: „Plan verwendbar“. Gelb stünde hier die Zahl der offenen Dienste, rot die der Regelverstöße. Nur diese
+   Farbe entscheidet, ob der Plan verwendbar ist.
+2. **Status:** **Entwurf**.
+3. **Kennzahlen und Hinweise unter „Prüfen“** führt zu den Zahlen, die sagen, wie gut der Plan ist: die
+   Bewertung, die [Überbesetzung](begriffe.md#überbesetzung) und die Qualitätsregeln mit den meisten Treffern.
+   Sie sind keine Fehler (Schritt 7).
 
 Der Plan ist breiter als der Bildschirm: Die Tage nach etwa dem 20. erreicht man, indem man den Plan seitlich
 scrollt (Wischen, Umschalt und Mausrad oder die Bildlaufleiste unten).
@@ -129,14 +131,18 @@ scrollt (Wischen, Umschalt und Mausrad oder die Bildlaufleiste unten).
 
 ![Prüfen nach dem Planen](../screenshots/beispiel-pruefen.png)
 
-1. **Das Urteil:** „Nichts zu tun: 0 Regelverstöße, 0 Lücken“. Darunter steht, dass die Hinweise zur Qualität und
-   die Stammdaten keine Fehler im Plan sind.
+1. **Das Urteil:** „Nichts zu tun: 0 Regelverstöße, 0 offene Dienste“. Darunter steht, dass die Hinweise zur
+   Qualität und die Stammdaten keine Fehler im Plan sind.
 2. **Regelverstöße:** „Keine Regelverstöße.“
 3. **Offener Bedarf:** „Kein offener Bedarf.“
-4. **Hinweise zur Qualität (keine Fehler):** zugeklappt hinter „… Hinweise anzeigen“. Hier stehen viele Einträge,
+4. **Kennzahlen des Plans (keine Fehler):** die [Bewertung](begriffe.md#bewertung) in Worten, die
+   [Überbesetzung](begriffe.md#überbesetzung) in [Personenstunden](begriffe.md#personenstunden) und nach
+   „Qualität, kein Fehler:“ die Qualitätsregeln mit den meisten Treffern, etwa **Dienstblöcke**, **Wechsel
+   zwischen Tag und Nacht** und **Wünsche**. Sie sind ein Maß für die Güte; ein Klick listet Person und Tag.
+5. **Hinweise zur Qualität (keine Fehler):** zugeklappt hinter „… Hinweise anzeigen“. Hier stehen viele Einträge,
    auch bei diesem grünen Plan, etwa **Überbesetzung · Bedarf**: Zeiten, in denen mehr Personen da sind als
    vorgesehen. Das entsteht, wo eine Schicht über mehrere Abschnitte des Bedarfs reicht. Kein Fehler.
-5. **Stammdaten:** keine Auffälligkeiten.
+6. **Stammdaten:** keine Auffälligkeiten.
 
 Der Plan ist verwendbar. Typischerweise würde man jetzt einzelne Personen ansehen (auf den Namen klicken, dann
 **Warum dieser Dienst?**, siehe [Auswertungen](auswertungen.md#warum-dieser-dienst)) und den Plan ausdrucken. Was
@@ -145,76 +151,77 @@ die Zahlen im Einzelnen bedeuten: [Was die Zahlen bedeuten](zahlen.md).
 ## 8. Eine Krankmeldung nach dem Planen
 
 Nach dem Planen meldet sich Gabriele Rehgruber aus Technik und Systeme für Montag, 18., und Dienstag, 19. Jänner
-krank. Gabriele Rehgruber hat an beiden Tagen Dienst „S1“. Das ergibt zwei typische Befunde nacheinander: einen Regelverstoß und
-danach eine Lücke.
+krank. Gabriele Rehgruber hat an beiden Tagen Dienst „S1“. Die Krankmeldung trägt man dort ein, wo die Dienste
+stehen: im Dienstplan.
 
-**Erster Befund: Regelverstoß „Abwesenheit“.**
+1. **Dienstplan**, Reiter **Personen**, unter **Bereich** „Technik und Systeme“ wählen.
+2. Ihre Zelle am 18. anklicken und **Abwesenheit eintragen …** (1) wählen.
 
-1. **Eingaben**: bei **Person** „Rehgruber Gabriele“ wählen, **Von** 18.01., **Bis** 19.01., **Art** „K Krankenstand“,
-   **Hinzufügen**, **Speichern**.
-2. **Dienstplan**, unter **Bereich** „Technik und Systeme“ wählen, dann **Zum ersten Konflikt springen** (3)
-   klicken: Der Plan scrollt zur ersten roten Zelle.
+![Die Auswahl einer Zelle mit Abwesenheit eintragen](../screenshots/beispiel-zelle.png)
 
-![Der Dienstplan nach der Krankmeldung](../screenshots/beispiel-konflikt.png)
+3. Das Fenster „Abwesenheit eintragen: Rehgruber Gabriele“ nennt den ersten Tag („Ab Mo 18.01.“). Bei **Bis** den
+   19.01. eingeben. **Art** ist schon „K · Krankenstand“: die Art, die unter
+   [Abwesenheitsarten](stammdaten.md#abwesenheitsarten) als **Krankmeldung** markiert ist. **Eintragen** klicken.
 
-1. Die Überschrift ist rot: „2 Regelverstöße“. Der Knopf **Abwesenheit 2** darunter listet sie.
-2. **Plan veraltet: neu planen**: Die Eingaben haben sich nach der Planung geändert.
-3. **Zum ersten Konflikt springen** führt zur ersten roten Zelle, auch wenn sie seitlich außerhalb des Bildschirms
-   liegt.
-4. Die beiden Zellen sind rot und tragen beide Codes, „K/S1“: Dienst trotz Abwesenheit.
+![Das Fenster Abwesenheit eintragen](../screenshots/beispiel-abwesenheit.png)
 
-Behoben wird der Regelverstoß in der Zelle:
+Die Dienste der Person an diesen Tagen werden sofort entfernt und als offene Dienste gezeigt; ein Konflikt
+(Dienst trotz Abwesenheit) entsteht so nicht. Unten steht „Krankenstand für Rehgruber Gabriele eingetragen
+(2 Tage)“ mit **Rückgängig**: Das holt Abwesenheit und Dienste zurück, solange die Meldung steht und nichts anderes
+im Plan geändert wurde. Die Abwesenheit steht danach auch unter **Eingaben**. Wäre an einem der Tage ein fixierter
+Dienst, fragt das Programm vorher, ob er entfernt werden soll.
 
-1. Die rote Zelle anklicken. Die Auswahl sagt „Konflikt: Krankenstand, aber Dienst … geplant. Das ist ein
-   Regelverstoß.“
-2. **Dienst entfernen (frei)** (1) klicken. Dasselbe für den zweiten Tag.
+![Die offenen Dienste nach der Krankmeldung](../screenshots/beispiel-luecke.png)
 
-![Die Auswahl einer Zelle mit Konflikt](../screenshots/beispiel-zelle.png)
+1. Die Überschrift ist jetzt gelb, etwa „2 Dienste offen (17 Stunden unbesetzt)“. Daneben steht
+   **Plan veraltet: neu planen**: Die Eingaben haben sich nach der Planung geändert.
+2. Die Zeile **Bedarfslücken** zeigt an beiden Tagen eine 1. Ein Klick darauf öffnet die Lücken des Tages, jede
+   mit der Liste **Wer kann einspringen?**.
 
-**Zweiter Befund: Lücke.** Ohne die beiden Dienste fehlt in Technik und Systeme an diesen Tagen jemand:
+![Wer für den offenen Dienst einspringen kann](../screenshots/beispiel-anfrage.png)
 
-![Die Lücken nach dem Entfernen der Dienste](../screenshots/beispiel-luecke.png)
+Über der Liste steht „Klick auf einen Namen setzt den Dienst und fixiert ihn.“ Die Liste nennt alle, die an dem Tag
+frei sind und den Dienst ohne Regelverstoß übernehmen können, je Person mit Schicht, Tag und Stunden, etwa
+„geplant 104,0 h von Ziel 114,0 h“. Wer am weitesten unter seinem Ziel liegt, steht oben. Personen, für die der
+Dienst nur von Hand geht, sind mit **nur von Hand** markiert und stehen am Ende. Man fragt die Person und klickt
+bei Zusage auf ihren Namen: Der Dienst ist gesetzt und [fixiert](begriffe.md#fixiert).
 
-1. Die Überschrift ist jetzt gelb, etwa „2 Lücken (17 Personenstunden)“, keine Regelverstöße mehr.
-2. Die Zeile **Bedarfslücken** zeigt an beiden Tagen eine 1. Ein Klick darauf öffnet die Lücken des Tages.
+**Wenn niemand passt.** Dann sagt die Liste „Niemand passt. Infrage kommt, wer an dem Tag frei ist und den Dienst ohne
+Regelverstoß übernehmen kann.“ Dann gibt es zwei Wege:
 
-![Wer für die Lücke gefragt werden kann](../screenshots/beispiel-anfrage.png)
-
-Über der Liste **Von Hand einsetzbar** steht „Klick auf einen Namen setzt den Dienst und fixiert ihn.“ Die Liste
-nennt Personen, für die diese Schicht nur von Hand geht und an dem Tag frei sind, mit ihren Stunden, etwa
-„geplant 104,0 h von Ziel 114,0 h“. In Technik und Systeme ist das Waltraud Erlenhuber, wenn sie an dem Tag frei
-ist, im Bild am 18. Man fragt die Person und klickt bei Zusage auf ihren Namen: Der Dienst ist gesetzt und
-[fixiert](begriffe.md#fixiert), im Plan mit einer kleinen Ecke unten links.
-
-**Wenn niemand passt.** Am 19. hat Waltraud Erlenhuber Ersatzruhe; dort sagt die Liste:
-
-![Die Lücke eines Tages, an dem niemand von Hand einsetzbar ist](../screenshots/niemand-passt.png)
-
-„Niemand passt. Gefragt werden können nur Personen, für die der Dienst nur von Hand geht und an dem Tag frei
-sind.“ Dann gibt es zwei Wege:
-
-- **Von Hand einteilen:** jemanden fragen, der den Dienst normal machen darf, die leere Zelle dieser Person am Tag
-  der Lücke anklicken und die Schicht wählen (in Technik und Systeme „S1“). Danach in der Zeile über dem Plan
-  prüfen, dass kein Regelverstoß entstanden ist; sonst den Dienst wieder entfernen und jemand anderen nehmen.
-- **Neu planen** (Schritt 9): Der Solver sucht unter allen Personen, ohne die von Hand gesetzten Zellen zu ändern.
+- **Von Hand einteilen:** jemanden fragen, die leere Zelle dieser Person am Tag der Lücke anklicken und die Schicht
+  wählen (in Technik und Systeme „S1“). Danach in der Zeile über dem Plan prüfen, ob ein Regelverstoß entstanden
+  ist; sonst den Dienst wieder entfernen und jemand anderen nehmen.
+- **Neu planen** (Schritt 9): Das Programm sucht unter allen Personen, ohne die von Hand gesetzten Zellen zu
+  ändern.
 
 ## 9. Neu planen
 
-**Planen** klicken und warten. Die Planung behält die von Hand gesetzten Zellen und füllt die Lücken, wenn jemand
-frei ist und den Dienst machen darf:
+Im Beispiel ist an einem der beiden Tage noch ein Dienst offen. Angenommen, der Plan ist schon ausgehängt: Dann
+soll das Programm diesen Dienst besetzen, ohne den übrigen Plan zu ändern.
+
+1. **Planen** klicken. Weil der Plan schon Dienste hat, fragt das Programm „Wie soll geplant werden?“.
+2. **Nur Lücken füllen** wählen. Wurde der Plan schon gedruckt oder exportiert oder hat der Monat begonnen, ist es
+   vorgewählt („Vorgewählt, weil der Plan schon gedruckt oder exportiert wurde oder der Monat begonnen hat.“), wie
+   im Bild.
+3. **Planen** im Fenster klicken und warten.
+
+![Die Frage, wie geplant werden soll](../screenshots/planen-frage.png)
+
+Die drei Möglichkeiten stehen unter [Planen](planen.md#planen). **Nur Lücken füllen** behält alle Dienste, freien
+Tage und Ersatzruhetage und setzt Dienste nur dort, wo Besetzung fehlt:
 
 ![Der Dienstplan nach dem neuen Planen](../screenshots/beispiel-neu-geplant-ganz.png)
 
 ![Nach dem neuen Planen](../screenshots/beispiel-neu-geplant.png)
 
-1. Wieder grün: „Plan verwendbar: keine Regelverstöße, keine Lücken“. Der Hinweis „Plan veraltet“ ist weg.
-2. An den Krankentagen steht „K“; die Dienste haben andere übernommen, von Hand gesetzte Dienste mit der
-   kleinen Ecke.
+1. Wieder grün: „Plan verwendbar“. Der Hinweis „Plan veraltet“ ist weg.
+2. An den Krankentagen steht „K“; die Dienste haben andere übernommen, der über die Liste gesetzte ist eingerahmt
+   (fixiert).
 
-**Achtung bei einem ausgehängten Plan:** Neu planen darf alle Zellen ändern, die nicht fixiert sind, auch die
-Dienste anderer Personen. Ist der Plan schon ausgehängt, vorher **Plan fixieren** klicken: Das fixiert alle
-Dienste und Ersatzruhetage des Monats, und neu planen setzt Dienste nur noch an freien Tagen (vor allem in Lücken; wo ein Bedarf ein **Höchstens** über dem **Mindestens** hat, auch zusätzliche Dienste, um Stunden zu treffen). Einzelne Zellen
-fixiert man in ihrer Auswahl mit **Fixieren**.
+Vor dem Aushang, solange noch nichts gedruckt oder exportiert ist und der Monat nicht begonnen hat, ist
+**Verbessern** vorgewählt: Das darf alle Dienste ändern, die nicht [fixiert](begriffe.md#fixiert) sind, auch die
+anderer Personen.
 
 ## 10. Den Monat abschließen
 

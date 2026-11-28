@@ -20,16 +20,18 @@ Bildern.
    (Schichten, Bedarf, Feiertage), pflegt man unter **Einstellungen**, **Stammdaten**, die Personen unter
    **Personen**. Siehe [Daten](daten.md#übernehmen).
 2. **Eingaben erfassen:** unter **Eingaben** die Abwesenheiten (Urlaub, Krankenstand), die Wünsche und die
-   Vorgaben des Monats eintragen und **Speichern**. Siehe [Eingaben](eingaben.md).
+   Vorgaben des Monats eintragen; jeder Eintrag ist sofort gespeichert. Siehe [Eingaben](eingaben.md).
 3. **Planen:** im **Dienstplan** auf **Planen** klicken. Der Solver rechnet im Hintergrund, mit den Demodaten etwa
    sieben Minuten. Siehe [Planen](planen.md#planen).
 4. **Prüfen:** Die Überschrift über dem Plan sagt in Farbe, ob er verwendbar ist. **Prüfen** sagt oben, was zuerst
-   zu tun ist, und listet darunter die Regelverstöße, den offenen Bedarf mit den Personen, die man fragen kann,
-   die Hinweise zur Qualität und Auffälligkeiten in den Stammdaten. Siehe [Prüfen](planen.md#probleme) und
+   zu tun ist, und listet darunter die Regelverstöße, den offenen Bedarf mit den Personen, die einspringen können,
+   die Kennzahlen des Plans, die Hinweise zur Qualität und Auffälligkeiten in den Stammdaten. Siehe [Prüfen](planen.md#probleme) und
    [Was die Zahlen bedeuten](zahlen.md).
-5. **Von Hand nachbessern:** Zellen im Dienstplan ändern, Lücken mit Diensten nur von Hand füllen, bei Bedarf
-   noch einmal **Planen** (die von Hand gesetzten Zellen bleiben dabei fixiert). Ist der Plan schon ausgehängt,
-   vorher **Plan fixieren**. Siehe [Von Hand ändern und fixieren](plan-bearbeiten.md#von-hand-ändern-und-fixieren).
+5. **Von Hand nachbessern:** Zellen im Dienstplan ändern, eine Krankmeldung in der Zelle mit **Abwesenheit
+   eintragen …** erfassen, offene Dienste über **Wer kann einspringen?** besetzen, bei Bedarf noch einmal
+   **Planen** (die von Hand gesetzten Zellen bleiben dabei fixiert). Ist der Plan schon ausgehängt, bei der Frage
+   „Wie soll geplant werden?“ **Nur Lücken füllen** wählen. Siehe
+   [Von Hand ändern und fixieren](plan-bearbeiten.md#von-hand-ändern-und-fixieren).
 6. **Drucken und exportieren:** im **Dienstplan** das Menü **Ausgabe**: **Drucken** oder Export als XLSX, CSV
    oder JSON. Siehe [Drucken](plan-bearbeiten.md#drucken) und [Exportieren](daten.md#exportieren).
 7. **Monat abschließen:** im Menü **Ausgabe** oder unter **Daten**, **Monate**. Die Zahlen des Monats
@@ -65,8 +67,9 @@ Bildern.
 
 ![Eine geöffnete Erklärung über dem Dienstplan](../screenshots/hilfe.png)
 
-Meldungen erscheinen unten rechts: Erfolgsmeldungen („Eingaben gespeichert“) verschwinden nach einigen Sekunden,
-Fehlermeldungen bleiben, bis man sie schließt. Was eine Meldung bedeutet, steht unter
+Meldungen erscheinen unten rechts: Erfolgsmeldungen („Planung beendet“) verschwinden nach einigen Sekunden, eine
+mit **Rückgängig** (etwa „Hinzugefügt und gespeichert.“) nach zehn Sekunden, Fehlermeldungen bleiben, bis man sie
+schließt. Was eine Meldung bedeutet, steht unter
 [Häufige Fragen und Fehlerbehebung](fragen.md).
 
 Der Menüpunkt **Anleitung** und die Links „Mehr dazu in der Anleitung“ führen zu dieser Anleitung, und zwar zur

@@ -73,27 +73,29 @@ So sieht es aus, wenn es geklappt hat: Oben steht „Noch kein Plan für diesen 
 **Stammdaten** (3) „Keine Auffälligkeiten in den Stammdaten.“ Mit echten Daten steht hier, was fehlt oder nicht
 zusammenpasst, jeweils mit dem nächsten Schritt.
 
-## 6. Einen Urlaub eintragen und speichern
+## 6. Einen Urlaub eintragen
 
 Im Menü **Eingaben** oben bei **Person** „Ahornbichler Anna“ wählen. Unter **Abwesenheiten** (1) **Von** 25.01.,
-**Bis** 29.01. und **Art** „U Urlaub“ wählen, **Hinzufügen** klicken, dann unten **Speichern** (3).
+**Bis** 29.01. und **Art** „U Urlaub“ eingeben und **Hinzufügen** klicken.
 
 ![Eingaben mit dem neuen Urlaub](../screenshots/schnellstart-06-urlaub.png)
 
-So sieht es aus, wenn es geklappt hat: Vor dem Speichern ist die neue Zeile markiert: „Hinzugefügt, noch nicht
-gespeichert“ (2). Nach **Speichern** ist die Markierung weg, und unten erscheint kurz „Eingaben gespeichert“.
+So sieht es aus, wenn es geklappt hat: Die neue Zeile (2) ist markiert und schon gespeichert; ein eigenes Speichern
+gibt es nicht. Unten steht kurz „Hinzugefügt und gespeichert.“ mit **Rückgängig** (3), das den Eintrag wieder
+herausnimmt.
 
 ## 7. Einen Wunsch und eine Vorgabe eintragen
 
 Ein [Wunsch](begriffe.md#wunsch) heißt: vielleicht. Eine [Vorgabe](begriffe.md#vorgabe) heißt: sicher. Bei
-**Person** „Steinmayr Jakob“ wählen. Unter **Wünsche** (1) **Datum** 15.01. und **Art** „frei“ wählen,
-**Hinzufügen**. Für den 22. hat er sich schon frei gewünscht; das soll sicher gelten: Unter **Vorgaben** (2)
-**Datum** 22.01. und **Dienst** „frei (freier Tag)“ wählen, **Hinzufügen**. Dann **Speichern** (3).
+**Person** „Steinmayr Jakob“ wählen. Unter **Frei** (1) **Datum** 15.01. und **Art** „gewünscht“ eingeben,
+**Hinzufügen**. Für den 22. hat er sich schon frei gewünscht; das soll sicher gelten: **Datum** 22.01. und **Art**
+„sicher“, **Hinzufügen**.
 
 ![Eingaben mit dem neuen Wunsch und der neuen Vorgabe](../screenshots/schnellstart-07-wunsch-vorgabe.png)
 
-So sieht es aus, wenn es geklappt hat: Beide neuen Zeilen sind markiert, bis man speichert; danach erscheint kurz
-„Eingaben gespeichert“. Am 15. bekommt Jakob Steinmayr frei, wenn es geht; am 22. bekommt er sicher frei.
+So sieht es aus, wenn es geklappt hat: Unter **Wünsche** steht der 15. als „frei gewünscht“, unter **Vorgaben** der
+22. als „frei sicher“ (2); markiert ist die Zeile des letzten Eintrags. Unten steht wieder **Rückgängig** (3). Am
+15. bekommt Jakob Steinmayr frei, wenn es geht; am 22. bekommt er sicher frei.
 
 ## 8. Planen
 
@@ -101,29 +103,29 @@ Im Menü **Dienstplan**, dann **Planen** (1) klicken und warten. Das dauert mit 
 
 ![Der Dienstplan nach dem Planen](../screenshots/schnellstart-08-planen.png)
 
-So sieht es aus, wenn es geklappt hat: Die Überschrift über dem Plan (2) ist grün: „Plan verwendbar: keine
-Regelverstöße, keine Lücken“. Nur die Farbe dieser Überschrift zählt: grün ist gut, gelb heißt
-[Lücken](begriffe.md#lücke), rot heißt [Regelverstöße](begriffe.md#regelverstoß). Die Knöpfe nach „Qualität, kein
-Fehler:“ (3) sind Hinweise, wie gut der Plan ist, keine Fehler.
+So sieht es aus, wenn es geklappt hat: Die Überschrift über dem Plan (2) ist grün: „Plan verwendbar“. Nur die Farbe
+dieser Überschrift zählt: grün ist gut, gelb heißt [offene Dienste](begriffe.md#offene-dienste), rot heißt
+[Regelverstöße](begriffe.md#regelverstoß). Wie gut der Plan sonst ist, steht unter **Prüfen**; dorthin führt der
+Link **Kennzahlen und Hinweise unter „Prüfen“** (3). Das sind Hinweise, keine Fehler.
 
 ## 9. Eine Krankmeldung einarbeiten
 
-Eine Person, die schon Dienste hat, meldet sich für zwei Tage krank. Unter **Eingaben** die Abwesenheit mit **Art**
-„K Krankenstand“ eintragen und speichern, dann im **Dienstplan** **Zum ersten Konflikt springen** (2) klicken, die
-rote Zelle (3) anklicken und **Dienst entfernen (frei)** wählen; dasselbe für den zweiten Tag. Im Bild ist es eine
-Person aus Technik und Systeme.
+Eine Person, die schon Dienste hat, meldet sich für zwei Tage krank. Im **Dienstplan** ihre Zelle am ersten Tag
+anklicken und **Abwesenheit eintragen …** wählen. Im Fenster bei **Bis** den zweiten Tag eingeben; **Art** ist
+schon „K · Krankenstand“. **Eintragen** klicken. Im Bild ist es eine Person aus Technik und Systeme.
 
 ![Der Dienstplan nach der Krankmeldung](../screenshots/schnellstart-09-krankmeldung.png)
 
-So sieht es aus, wenn es geklappt hat: Zuerst ist die Überschrift (1) rot, „2 Regelverstöße“. Nach dem Entfernen
-der Dienste ist sie gelb: An den beiden Tagen fehlt jemand. Ein Klick auf die Zahl in der Zeile **Bedarfslücken**
-zeigt, wer gefragt werden kann ([Von Hand einsetzbar](begriffe.md#von-hand-einsetzbar)); ein Klick auf einen
-Namen setzt den Dienst. Steht dort „Niemand passt.“, jemanden von Hand einteilen: die leere Zelle der Person
-anklicken und die Schicht wählen. Ist die Überschrift wieder grün, ist alles erledigt.
+So sieht es aus, wenn es geklappt hat: An beiden Tagen steht „K“ (2), die Dienste der Person sind weg. Die
+Überschrift (1) ist gelb, etwa „2 Dienste offen (17 Stunden unbesetzt)“: An den beiden Tagen fehlt jemand. Unten
+bietet **Rückgängig** (3) an, alles zurückzunehmen. Ein Klick auf die Zahl in der Zeile **Bedarfslücken** zeigt
+[Wer kann einspringen?](begriffe.md#wer-kann-einspringen): alle, die an dem Tag frei sind und den Dienst ohne
+Regelverstoß übernehmen können. Ein Klick auf einen Namen setzt den Dienst. Ist die Überschrift wieder grün, ist
+alles erledigt.
 
-Ist der Plan schon ausgehängt, nicht einfach **Planen** klicken: Neu planen darf alle Dienste ändern, die nicht
-[fixiert](begriffe.md#fixiert) sind, auch die anderer Personen. Vorher **Plan fixieren** klicken. Alle Schritte
-mit Bildern: [Eine Krankmeldung nach dem Planen](beispiel.md#8-eine-krankmeldung-nach-dem-planen).
+Ist der Plan schon ausgehängt und soll das Programm den Rest füllen: **Planen** fragt dann „Wie soll geplant
+werden?“; **Nur Lücken füllen** lässt alle anderen Dienste, wie sie sind. Alle Schritte mit Bildern:
+[Eine Krankmeldung nach dem Planen](beispiel.md#8-eine-krankmeldung-nach-dem-planen).
 
 ## 10. Drucken und den Monat abschließen
 

@@ -139,9 +139,9 @@ Betrieb.
 |---|---|
 | ![Stammdaten](docs/screenshots/stammdaten.png) | ![Plan nach Funktion](docs/screenshots/funktionen.png) |
 
-| Von Hand einsetzbar |
+| Wer kann einspringen? |
 |---|
-| ![Von Hand einsetzbar](docs/screenshots/anfrage.png) |
+| ![Wer kann einspringen?](docs/screenshots/anfrage.png) |
 
 | Dienstplan, dunkel | Bereichs-Zeitachse, dunkel |
 |---|---|

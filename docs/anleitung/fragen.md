@@ -27,10 +27,10 @@ Ins Netz gehen kann Dispofold nur für zwei Dinge:
 **Warum ist eine Lücke geblieben, obwohl noch Leute frei sind?** Frei heißt nicht, dass jemand den Dienst machen
 darf. Meist verhindert es eine Regel: die tägliche Ruhezeit nach einem Dienst am Vortag, die Höchststunden im
 Monat, der Wochenschnitt (die eigene Grenze der Person), die freien Sonntage, ein freier Tag mitten in einer
-Abwesenheit, eine Einschränkung „Nie“ oder ein anderer Bereich. Für wen die Schicht nur von Hand
-geht, steht in der Liste **Von Hand einsetzbar** an der Lücke. Ist die Liste leer, kann man jemanden von Hand
-einteilen und in der Zeile über dem Plan sehen, ob das eine Regel verletzt. Siehe
-[Offener Bedarf](planen.md#offener-bedarf).
+Abwesenheit, eine Einschränkung „Nie“ oder ein anderer Bereich. Wer einspringen kann, ohne dass eine Regel
+verletzt wird, steht in der Liste **Wer kann einspringen?** an der Lücke; Personen, für die die Schicht nur von Hand
+geht, sind dort markiert. Ist die Liste leer, kann man jemanden von Hand einteilen und in der Zeile über dem Plan
+sehen, ob das eine Regel verletzt. Siehe [Offener Bedarf](planen.md#offener-bedarf).
 
 **Warum hat jemand mehr oder weniger Stunden als das Soll?** Die Planung zielt auf das [Ziel](begriffe.md#ziel),
 nicht auf das Soll: Ein Plus auf dem Stundenkonto senkt das Ziel, ein Minus erhöht es. Braucht der Bedarf weniger
@@ -44,18 +44,19 @@ trägt man als [Vorgabe](eingaben.md#vorgaben) ein.
 **Wie bekommt jemand an einem Tag sicher frei?** Unter **Eingaben**, **Frei** den Tag mit der Art **sicher**
 eintragen, oder eine Abwesenheit, wenn es eine ist. **gewünscht** ist nur ein Wunsch.
 
-**Neu planen hat Dienste anderer Personen verschoben.** Eine Planung verbessert den gespeicherten Plan und darf
-dabei alles ändern, was nicht [fixiert](begriffe.md#fixiert) ist, auch Dienste, die mit der Änderung nichts zu tun
-haben. Ist der Plan schon ausgehängt, vor dem neuen Planen **Plan fixieren** klicken: Das fixiert alle Dienste und
-Ersatzruhetage des Monats, und die Planung setzt Dienste nur noch an freien Tagen: in Lücken und, wo ein Bedarf ein **Höchstens** über dem **Mindestens** hat, auch zusätzlich, um Stunden zu treffen. Einzelne Zellen fixiert man in
-ihrer Auswahl mit **Fixieren**. Ist es schon passiert, die verschobenen Dienste von Hand zurücksetzen oder einen
-vorher exportierten Plan mit **Plan importieren** zurückholen (siehe [Daten](daten.md#plan-importieren)). Siehe
-[Planen](planen.md#planen).
+**Neu planen hat Dienste anderer Personen verschoben.** Mit **Verbessern** oder **Ganz neu planen** darf die
+Planung alles ändern, was nicht [fixiert](begriffe.md#fixiert) ist, auch Dienste, die mit der Änderung nichts zu tun
+haben. Ist der Plan schon ausgehängt, bei der Frage „Wie soll geplant werden?“ **Nur Lücken füllen** wählen: Alle
+Dienste, freien Tage und Ersatzruhetage bleiben, nur wo Besetzung fehlt, kommen Dienste dazu. Nach dem Drucken oder
+Exportieren und ab dem ersten Tag des Monats ist es vorgewählt. Einzelne Zellen fixiert man in ihrer Auswahl mit
+**Fixieren**. Ist es schon passiert, die verschobenen Dienste von Hand zurücksetzen oder einen vorher exportierten
+Plan mit **Plan importieren** zurückholen (siehe [Daten](daten.md#plan-importieren)). Siehe
+[Wie soll geplant werden?](planen.md#wie-soll-geplant-werden).
 
 **Prüfen zeigt Hunderte Einträge, obwohl der Plan grün ist.** Das sind die **Hinweise zur Qualität (keine
 Fehler)**: jede Überbesetzung und jede Abweichung von einer Qualitätsregel, etwa ein Dienstblock, der kürzer ist als
 eingestellt. Auch ein sehr guter Plan hat davon viele. Zählt nur das Urteil oben: „Nichts zu tun: 0 Regelverstöße,
-0 Lücken“ heißt, der Plan ist verwendbar. Die Hinweise liest man nur, wenn eine Person auffällt. Siehe
+0 offene Dienste“ heißt, der Plan ist verwendbar. Die Hinweise liest man nur, wenn eine Person auffällt. Siehe
 [Was die Zahlen bedeuten](zahlen.md#prüfen).
 
 **Was heißt „Überbesetzung: 90 Personenstunden“?** Über den ganzen Monat zusammengezählt waren 90 Stunden lang eine
@@ -63,11 +64,12 @@ Person mehr eingeteilt, als der Bedarf verlangt, verteilt auf viele Tage und Ber
 entsteht vor allem, wo eine Schicht über mehrere Abschnitte des Bedarfs reicht und der nächste Abschnitt weniger
 Personen braucht. Siehe [Überbesetzung](zahlen.md#überbesetzung).
 
-**Was tun bei einer Krankmeldung nach dem Planen?** Die Abwesenheit unter **Eingaben** eintragen, im Dienstplan
-**Zum ersten Konflikt springen**, die rote Zelle anklicken und **Dienst entfernen (frei)**, dann die Lücke füllen
-(**Von Hand einsetzbar** oder von Hand). Neu planen nur nach **Plan fixieren**, wenn der Plan schon ausgehängt
-ist. Schritt für Schritt
-mit Bildern: [Ein Monat Schritt für Schritt](beispiel.md#8-eine-krankmeldung-nach-dem-planen).
+**Was tun bei einer Krankmeldung nach dem Planen?** Im Dienstplan die Zelle der Person am ersten Tag anklicken,
+**Abwesenheit eintragen …** wählen, den letzten Tag eingeben und **Eintragen**: Ihre Dienste an diesen Tagen sind
+sofort offene Dienste. Dann in der Zeile **Bedarfslücken** auf die Zahl klicken und in **Wer kann einspringen?**
+einen Namen wählen, oder neu planen mit **Nur Lücken füllen**, wenn der Plan schon ausgehängt ist. Unter
+**Eingaben** eingetragen, bleiben die Dienste stehen und sind ein Konflikt, bis man sie in der Zelle entfernt.
+Schritt für Schritt mit Bildern: [Ein Monat Schritt für Schritt](beispiel.md#8-eine-krankmeldung-nach-dem-planen).
 
 **Ich habe in Dispofold etwas geändert. Was passiert beim nächsten Import?** Mit dem Häkchen **Änderungen aus
 Dispofold behalten** bleiben Änderungen an Personen, Einschränkungen und Bedarf erhalten. Damit sie dauerhaft
@@ -134,7 +136,9 @@ Ein abgelehnter Import nennt alle Fehler auf einmal, nur mit Ids, ohne Namen. Ni
 
 | Meldung | Ursache | Was tun |
 |---|---|---|
-| Die Eingaben wurden inzwischen von jemand anderem gespeichert. OK: … Abbrechen: … | jemand anderer hat die Eingaben desselben Monats gespeichert | **OK** übernimmt die eigenen Änderungen in die neue Fassung, danach prüfen und speichern; **Abbrechen** verwirft sie |
+| Gespeichert. Jemand anderes hatte inzwischen andere Einträge gespeichert; sie sind jetzt auch geladen. | jemand anderer hat die Eingaben desselben Monats gespeichert, andere Tage | nichts; die eigene Änderung ist gespeichert, die Seite zeigt beide |
+| Nicht gespeichert: jemand anderes hat diese Tage inzwischen geändert. Die neue Fassung ist geladen, bitte prüfen. | jemand anderer hat dieselben Tage geändert | die neue Fassung prüfen und die Änderung, wenn nötig, noch einmal eintragen |
+| Rückgängig ist nicht mehr möglich: inzwischen wurde etwas geändert. Die Seite zeigt jetzt den aktuellen Stand. | nach einem Eintrag unter **Eingaben** oder **Abwesenheit eintragen …** im Dienstplan wurden dieselben Daten geändert | den aktuellen Stand prüfen und von Hand ändern |
 | Die Stammdaten wurden inzwischen von jemand anderem geändert. OK: … Abbrechen: … | jemand anderer hat Stammdaten gespeichert | wie oben; wurde derselbe Eintrag geändert, stehen die eigenen Angaben wieder im Formular |
 | Die Änderung wurde nicht gespeichert: … Fehler. | das Formular enthält einen Fehler, die Liste nennt ihn | den Fehler im Formular beheben und speichern |
 | … wird noch …-mal verwendet (in …). Mit allen Verweisen entfernen? | der Eintrag steht noch in offenen Monaten oder anderen Stammdaten | **OK** entfernt ihn mit allen Verweisen, sonst abbrechen |
@@ -145,17 +149,19 @@ Ein abgelehnter Import nennt alle Fehler auf einmal, nur mit Ids, ohne Namen. Ni
 
 ## Planen
 
-![Ein Regelverstoß in der Auswahl einer Zelle](../screenshots/beispiel-zelle.png)
+![Die Zeile über dem Plan mit offenen Diensten](../screenshots/statuszeile-offen.png)
 
 | Meldung | Ursache | Was tun |
 |---|---|---|
-| … Regelverstöße (*rot über dem Plan*) | ein Dienst verletzt eine Regel, meist von Hand gesetzt, durch eine Vorgabe oder eine nachträgliche Abwesenheit | die Knöpfe darunter oder **Prüfen** nennen Person und Tag; ändern oder neu planen. Siehe [Probleme](planen.md#probleme) |
-| … Lücken (… Personenstunden) (*gelb*) | der Bedarf ist nicht gedeckt; es war niemand mehr frei, der den Dienst machen darf | **Von Hand einsetzbar** an der Lücke, von Hand einteilen oder den Bedarf prüfen |
+| … Regelverstöße (*rot über dem Plan*) | ein Dienst verletzt eine Regel, meist von Hand gesetzt, durch eine Vorgabe oder eine Abwesenheit, die unter **Eingaben** nachträglich eingetragen wurde | **Prüfen** nennt Person und Tag; ändern oder neu planen. Siehe [Probleme](planen.md#probleme) |
+| … Dienste offen (… Stunden unbesetzt) (*gelb*) | der Bedarf ist nicht gedeckt, etwa nach einer Krankmeldung; es war niemand mehr frei, der den Dienst machen darf | **Wer kann einspringen?** an der Lücke, von Hand einteilen, mit **Nur Lücken füllen** neu planen oder den Bedarf prüfen |
+| Kein Bereich hat Bedarf: niemand eingeteilt (*gelb*) | in den Stammdaten hat kein Bereich Bedarf | den Bedarf unter **Einstellungen**, **Stammdaten** anlegen. Siehe [Bedarf](stammdaten.md#bedarf) |
 | Plan veraltet: neu planen | Eingaben, Stammdaten, Regeln, die Historie oder der Vormonat haben sich nach der Planung geändert | neu planen. Siehe [Plan veraltet](planen.md#hinweis-plan-veraltet-neu-planen) |
-| Konflikt: …, aber Dienst … geplant. Das ist ein Regelverstoß. | ein Dienst an einem Tag mit Abwesenheit | **Dienst entfernen (frei)** in der Auswahl der Zelle |
-| Niemand passt. Gefragt werden können nur Personen, für die der Dienst nur von Hand geht und an dem Tag frei sind. | an der Lücke gibt es niemanden, der von Hand einsetzbar ist | jemanden von Hand einteilen oder die Lücke bewusst offen lassen |
+| Konflikt: …, aber Dienst … geplant. Das ist ein Regelverstoß. | ein Dienst an einem Tag mit Abwesenheit, die unter **Eingaben** nachträglich eingetragen wurde | **Dienst entfernen (frei)** in der Auswahl der Zelle |
+| Niemand passt. Infrage kommt, wer an dem Tag frei ist und den Dienst ohne Regelverstoß übernehmen kann. | an der Lücke gibt es niemanden, der einspringen kann | jemanden von Hand einteilen, neu planen oder die Lücke bewusst offen lassen |
+| Fixierte Dienste werden entfernt: … Trotzdem eintragen? | beim **Abwesenheit eintragen …** sind an diesen Tagen Dienste fixiert | **OK** entfernt sie mit, **Abbrechen** trägt nichts ein |
 | Während der Planung ist das nicht möglich. / Während der Planung ist der Plan gesperrt. | eine Planung läuft | warten oder **Stopp** |
-| Letzte Planung fehlgeschlagen | der letzte Lauf ist mit einem Fehler abgebrochen | noch einmal planen, bei Wiederholung mit **Neu beginnen**; hilft das nicht, die IT fragen |
+| Letzte Planung fehlgeschlagen | der letzte Lauf ist mit einem Fehler abgebrochen | noch einmal planen, bei Wiederholung mit **Ganz neu planen**; hilft das nicht, die IT fragen |
 | Die Planung ist gerade nicht verfügbar. Bitte später noch einmal versuchen. / Die Planung konnte nicht gestartet werden. | der Server ist überlastet oder hat einen Fehler | später noch einmal; sonst die IT fragen |
 | Status nicht abrufbar: … | die Abfrage des Planungsstands scheitert wiederholt, etwa weil das Netz weg ist | Verbindung prüfen; die Planung läuft am Server weiter |
 | Der Monat … ist abgeschlossen und kann nicht geändert werden. | Planen, Zellen oder Eingaben in einem abgeschlossenen Monat | den Monat wieder öffnen, wenn er wirklich geändert werden soll |
@@ -167,7 +173,7 @@ Ein abgelehnter Import nennt alle Fehler auf einmal, nur mit Ids, ohne Namen. Ni
 | … kann erst abgeschlossen werden, wenn … abgeschlossen ist. Monate werden der Reihe nach abgeschlossen. | der Vormonat hat einen Plan und ist offen | zuerst den Vormonat abschließen |
 | … kann erst wieder geöffnet werden, wenn … wieder offen ist. Monate werden von hinten her geöffnet. | der Folgemonat ist abgeschlossen | zuerst den Folgemonat öffnen |
 | Für … gibt es noch keinen Plan. | es gibt nichts abzuschließen | zuerst planen |
-| Es gibt offene Punkte. … | Regelverstöße, Lücken oder ein veralteter Plan | beheben, oder bewusst **Trotzdem abschließen** |
+| Es gibt offene Punkte. … | Regelverstöße, offene Dienste oder ein veralteter Plan | beheben, oder bewusst **Trotzdem abschließen** |
 
 ## Daten weitergeben
 

@@ -71,7 +71,7 @@ Je Bereich wählt man einen Zustand:
 
 - **planbar:** Die Planung darf die Person in jeder Schicht des Bereichs einplanen.
 - **nur von Hand:** Die Planung plant die Person dort nie selbst; die Planung kann einen Dienst aber von Hand
-  setzen, er steht dann in der Liste **Von Hand einsetzbar** (siehe
+  setzen. In der Liste **Wer kann einspringen?** ist die Person dafür mit **nur von Hand** markiert (siehe
   [Dienste nur von Hand](plan-bearbeiten.md#dienste-nur-von-hand)).
 - **nie:** Ein Dienst in dem Bereich ist ein Regelverstoß.
 - **nicht dabei:** Der Bereich gehört nicht zur Person.
@@ -119,7 +119,7 @@ stehen unter **Für alle Bereiche oder Schichten anderer Bereiche**.
 
 - **nie:** Die Person bekommt diesen Dienst nie. Ein Dienst dagegen, etwa von Hand gesetzt, ist ein Regelverstoß.
 - **nur von Hand:** Die Planung plant den Dienst nie von selbst. Er darf aber nach Rückfrage von Hand gesetzt
-  werden und steht dann in der Liste **Von Hand einsetzbar**.
+  werden; in der Liste **Wer kann einspringen?** ist die Person dafür mit **nur von Hand** markiert.
 - Für einen ganzen Bereich wählt man oben den Zustand, nicht eine Ausnahme je Schicht.
 - **Wann verwenden:** für dauerhafte Grenzen (keine Nachtdienste aus gesundheitlichen Gründen, ein Bereich nur
   zur Aushilfe). Für einen einzelnen Tag ist ein Wunsch oder eine Vorgabe richtig.

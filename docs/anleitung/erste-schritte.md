@@ -40,8 +40,8 @@ In beiden Formen ist diese Anleitung eingebaut und geht ohne Internet: im Menü 
 - **Zu viele Versuche:** Nach zehn Anmeldeversuchen in einer Minute von derselben Adresse lehnt der Server weitere
   für kurze Zeit ab (der Browser zeigt den Fehler 429). Eine Minute warten.
 - **Abmelden** oben rechts beendet die Sitzung. Nach zwei Stunden ohne Aktivität endet sie von selbst; die nächste
-  Aktion führt dann zur Anmeldeseite. Was noch nicht gespeichert war, ist danach verloren, deshalb Eingaben und
-  Regeln immer speichern, bevor man die Arbeit unterbricht.
+  Aktion führt dann zur Anmeldeseite. Was noch nicht gespeichert war, ist danach verloren, deshalb Regeln und
+  Formulare immer speichern, bevor man die Arbeit unterbricht (Eingaben sind mit jedem **Hinzufügen** gespeichert).
 
 ## Programm am eigenen Rechner starten
 

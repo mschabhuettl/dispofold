@@ -42,12 +42,6 @@ Stunden, die zählen, als wäre gearbeitet worden: Abwesenheitstage, die das Sol
 Arbeitstag Wochenstunden durch 5 oder, je nach Abwesenheitsart, die Stunden des Dienstes, den die Abwesenheit
 ersetzt hat. Die Planung vergleicht geplante plus angerechnete Stunden mit dem [Ziel](#ziel).
 
-## Von Hand einsetzbar
-
-Die Liste der Personen, die man für eine [Lücke](#lücke) fragen kann: Die Schicht geht für sie nur von Hand, sie sind
-an dem Tag frei, und der Dienst ergibt keinen Regelverstoß. Siehe
-[Dienste nur von Hand](plan-bearbeiten.md#dienste-nur-von-hand).
-
 ## Bedarf
 
 Wie viele Personen ein [Bereich](#bereich) zu welcher Uhrzeit braucht: eine **Mindestbesetzung** (Spalte
@@ -72,7 +66,7 @@ Ein Arbeitsplatz oder Aufgabengebiet mit eigenen Schichten und eigenem Bedarf, i
 ## Bewertung
 
 Wie gut ein Plan ist, in den drei Gruppen [Regelverstoß](#regelverstoß), Bedarf und [Qualität](#qualität), die
-streng nacheinander zählen. Sie steht im Dienstplan unter **Erweitert** neben **Planen** in Worten, etwa
+streng nacheinander zählen. Sie steht unter **Prüfen**, **Kennzahlen des Plans (keine Fehler)** in Worten, etwa
 „Regelverstöße 0, fehlende Besetzung 0 Personenstunden, Überbesetzung 90 Personenstunden, Qualität: Abzüge
 5 952 198“. Je kleiner jede Zahl, desto besser; nur Regelverstöße und fehlende Besetzung sind Fehler. Die Rohzahl
 (technisch der Score, etwa `0hard/-5400medium/-5952198soft`) steht im Tooltip. Für den Alltag reicht die Farbe der
@@ -125,7 +119,7 @@ die Planung kann den Dienst aber nach Rückfrage setzen. Bis Version 0.25 hieß 
 ## Einzelne freie Tage
 
 Ein freier Tag zwischen zwei Diensten, ohne Abwesenheit und ohne Ersatzruhe an diesem Tag. Er erholt wenig und
-kostet deshalb in der Qualität. Die Zahl steht über dem Dienstplan; sie ist kein Fehler, sondern ein Maß für die
+kostet deshalb in der Qualität. Die Zahl steht unter **Prüfen** bei den Kennzahlen des Plans; sie ist kein Fehler, sondern ein Maß für die
 Güte des Plans.
 
 ## Entwurf
@@ -141,7 +135,7 @@ erwirbt einen Ersatzruhetag; offene Ersatzruhetage plant das Programm in den Fol
 ## Erweitert
 
 Ein zugeklappter Abschnitt mit Einstellungen, die man für den Anfang nicht braucht. Es gibt ihn dreimal: im
-**Dienstplan** neben **Planen** (Startwert, Zeitlimit, Schrittzahl, **Neu beginnen** und die [Bewertung](#bewertung)), unter
+**Dienstplan** neben **Planen** (Startwert, Zeitlimit, Schrittzahl, **Plan fixieren** und **Fixierungen lösen**), unter
 **Regeln** (Nachtzeit, die [Gewichte](#gewicht) und alle Regeln mit Beschreibung) und unter **Daten**,
 **Übernehmen** (die Demodaten).
 
@@ -170,8 +164,9 @@ frühestens oder keine Nacht. Die Planung hält sie ein, wenn es geht. Siehe
 ## Fixiert
 
 Eine Zelle im Plan, die die nächste Planung beibehält. Jede von Hand gesetzte Zelle ist fixiert; im Plan ist sie
-eingerahmt. **Plan fixieren** fixiert alle Dienste und Ersatzruhetage des Monats (freie Tage bleiben offen), **Fixierungen
-lösen** gibt alle frei. Anders als eine [Vorgabe](#vorgabe) gehört eine Fixierung zum
+eingerahmt. Unter **Erweitert** fixiert **Plan fixieren** alle Dienste und Ersatzruhetage des Monats (freie Tage
+bleiben offen), **Fixierungen lösen** gibt alle frei. Für einen ausgehängten Plan reicht meist
+[Nur Lücken füllen](#planen-nur-lücken-füllen-verbessern-ganz-neu-planen). Anders als eine [Vorgabe](#vorgabe) gehört eine Fixierung zum
 Plan, nicht zu den Eingaben. Siehe [Plan bearbeiten](plan-bearbeiten.md#von-hand-ändern-und-fixieren).
 
 ## Funktion
@@ -231,9 +226,11 @@ Das Namenskürzel einer Person, zum Beispiel „WER“. Der Dienstplan kann stat
 
 ## Lücke
 
-Eine Zeit, in der weniger Personen eingeplant sind, als der Bedarf verlangt, auch **Bedarfslücke**. Die Größe steht
-in Personenstunden: fehlende Personen mal Stunden. Eine Lücke ist kein Fehler des Programms, sondern heißt: Es war
-niemand mehr frei, der den Dienst machen darf. Siehe [Planen und Prüfen](planen.md#offener-bedarf).
+Eine Zeit, in der weniger Personen eingeplant sind, als der Bedarf verlangt, auch **Bedarfslücke**. Die Zeile
+**Bedarfslücken** im Dienstplan zählt sie je Tag; die Überschrift über dem Plan zählt stattdessen die
+[offenen Dienste](#offene-dienste). Eine Lücke ist kein Fehler des Programms, sondern heißt: Es war niemand mehr
+frei, der den Dienst machen darf. Wer einspringen kann, nennt die Liste
+[Wer kann einspringen?](#wer-kann-einspringen). Siehe [Planen und Prüfen](planen.md#offener-bedarf).
 
 ## Nachtausgleich
 
@@ -253,9 +250,18 @@ Eine Person, die keine Nachtdienste macht, in einem dieser drei Fälle:
 
 Siehe [regeln.md](../regeln.md#nachtverteilung).
 
+## Offene Dienste
+
+Wie viele Dienste der Plan noch braucht, damit der Bedarf gedeckt ist, etwa „2 Dienste offen (17 Stunden
+unbesetzt)“ in der Überschrift über dem Plan. Gezählt wird aus den [Lücken](#lücke): Lücken eines Bereichs, die
+direkt aneinander anschließen, sind ein Dienst, soweit sie in die längste Schicht des Bereichs passen; fehlen zwei
+Personen zugleich, sind es zwei. Die Stunden in Klammern sind fehlende Personen mal Stunden. Nach einer
+Krankmeldung aus dem Dienstplan sind die Dienste der Person offene Dienste. Siehe
+[Das Ergebnis lesen](planen.md#das-ergebnis-lesen).
+
 ## Personenstunden
 
-Fehlende oder überzählige Personen mal Stunden. „Lücke (8,5 Personenstunden)“ heißt zum Beispiel: Eine Person
+Fehlende oder überzählige Personen mal Stunden. „8,5 Stunden unbesetzt“ heißt zum Beispiel: Eine Person
 fehlt 8,5 Stunden lang, oder zwei Personen fehlen je 4 Stunden und 15 Minuten. „Überbesetzung 90 Personenstunden“
 im ganzen Monat heißt: Zusammengezählt waren 90 Stunden lang eine Person mehr da als nötig, verteilt auf viele
 Tage. Siehe [Lücke](#lücke) und [Überbesetzung](#überbesetzung).
@@ -265,6 +271,14 @@ Tage. Siehe [Lücke](#lücke) und [Überbesetzung](#überbesetzung).
 Hinweis über dem Dienstplan: Seit der letzten Planung haben sich Eingaben, Stammdaten, Regeln, die Historie oder
 der Plan des Vormonats geändert. Abhilfe: neu planen. Siehe
 [Hinweis „Plan veraltet: neu planen“](planen.md#hinweis-plan-veraltet-neu-planen).
+
+## Planen: Nur Lücken füllen, Verbessern, Ganz neu planen
+
+Die drei Arten, einen Plan zu planen, der schon Dienste hat; **Planen** fragt danach („Wie soll geplant werden?“).
+**Nur Lücken füllen** lässt alle Dienste, freien Tage und Ersatzruhetage und setzt Dienste nur, wo Besetzung fehlt;
+vorgewählt, sobald der Plan gedruckt oder exportiert wurde oder der Monat begonnen hat. **Verbessern** beginnt beim
+jetzigen Plan und darf alles ändern, was nicht [fixiert](#fixiert) ist. **Ganz neu planen** beginnt von vorne;
+nur fixierte Dienste und [Vorgaben](#vorgabe) bleiben. Siehe [Wie soll geplant werden?](planen.md#wie-soll-geplant-werden).
 
 ## Planungsmonat
 
@@ -279,7 +293,7 @@ Siehe [Pseudonymisieren](daten.md#pseudonymisieren).
 ## Qualität
 
 Die dritte Gruppe der [Bewertung](#bewertung) eines Plans: wie gut der Plan ist, wenn er keine Regel verletzt und
-den Bedarf deckt. Die Qualitätsregeln heißen im Programm so, auch auf den Knöpfen über dem Dienstplan
+den Bedarf deckt. Die Qualitätsregeln heißen im Programm so, auch auf den Knöpfen unter **Prüfen**
 ([Regeln mit Treffern](#regeln-mit-treffern)): **Stunden treffen**, **Fairness Nachtdienste**, **Fairness
 Wochenenden**, **Fairness Feiertage**, **Fairness fair verteilte Dienste**, **Wünsche**, **Dienstblöcke**,
 **Einzelne freie Tage**, **Vorwärtsrotation**, **Abstand zwischen Tag und Nacht**, **Wechsel zwischen Tag und
@@ -296,9 +310,9 @@ die Daten als [Datensatz](#datensatz) über das [Exportprogramm](#exportprogramm
 
 ## Regeln mit Treffern
 
-Die Knöpfe über dem Dienstplan: je Regel mit Regelverstößen und je Qualitätsregel mit großem Anteil an der
-Bewertung einer, mit der Zahl der Treffer. Ein Klick listet Person und Tag. Dieselben Regeln stehen auf der Seite
-**Prüfen**. Siehe [Das Ergebnis lesen](planen.md#das-ergebnis-lesen).
+Die Knöpfe unter **Prüfen**, **Kennzahlen des Plans (keine Fehler)**: je Regel mit Regelverstößen und je
+Qualitätsregel mit großem Anteil an der Bewertung einer, mit der Zahl der Treffer. Ein Klick listet Person und
+Tag. Siehe [Kennzahlen des Plans](planen.md#kennzahlen-des-plans).
 
 ## Regelverstoß
 
@@ -368,6 +382,13 @@ Siehe [Übernehmen](daten.md#übernehmen).
 
 Ein Dienst oder freier Tag, der für einen Tag fest gilt, eingetragen unter **Eingaben**. Die Planung ändert ihn
 nie, auch nicht beim Lösen der Fixierungen. Siehe [Abwesenheiten, Wünsche und Vorgaben](eingaben.md#vorgaben).
+
+## Wer kann einspringen?
+
+Die Liste der Personen, die einen [offenen Dienst](#offene-dienste) übernehmen können: Sie sind an dem Tag frei,
+und der Dienst ergibt für sie keinen Regelverstoß. Personen, für die der Dienst nur von Hand geht, sind markiert und
+stehen am Ende. Ein Klick auf einen Namen setzt den Dienst und fixiert ihn. Bis Version 0.31 hieß die Liste „Von
+Hand einsetzbar“ und nannte nur diese Personen. Siehe [Wer kann einspringen?](plan-bearbeiten.md#wer-kann-einspringen).
 
 ## Wichtigkeit
 

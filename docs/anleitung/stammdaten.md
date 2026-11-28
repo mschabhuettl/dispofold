@@ -41,6 +41,7 @@ Ein Bereich lässt sich erst entfernen, wenn seine Schichten entfernt sind.
 | Senkt das Soll | An Arbeitstagen zählt der Tag mit Wochenstunden durch 5 wie gearbeitet. Ein für Urlaub und Krankenstand, aus für unbezahlte Abwesenheit. |
 | Belastet das Stundenkonto | Die angerechneten Stunden gehen vom Stundenkonto ab, etwa bei Zeitausgleich. |
 | Ersatzruhe | Die Abwesenheit ist Ersatzruhe: Sie verringert die offenen Ersatzruhetage der Person. |
+| Krankmeldung | Die Art für Krankmeldungen: **Abwesenheit eintragen …** im Dienstplan schlägt sie vor (siehe [Abwesenheit im Plan eintragen](plan-bearbeiten.md#abwesenheit-im-plan-eintragen)). Höchstens eine Art kann es sein; ohne markierte Art wird die erste vorgeschlagen, die keine Ersatzruhe ist. In den Demodaten ist es „K Krankenstand“. |
 | Gutschrift | Womit ein Tag angerechnet wird, wenn die Art das Soll senkt. **Wochenstunden / 5 an Werktagen** (Standard), oder **Stunden des geplanten Dienstes**: der Dienst, den die Abwesenheit ersetzt hat, an jedem Wochentag, ohne Dienst nichts. Wie in vielen Zeitaufzeichnungen bei Krankenstand oder Urlaub an einem Diensttag. |
 | Farbe | Farbe im Plan; leer heißt ohne Farbe |
 
