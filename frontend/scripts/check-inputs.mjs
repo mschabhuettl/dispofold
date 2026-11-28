@@ -1,9 +1,12 @@
-// Playwright check of the Eingaben page: absences are shown as date ranges (one row per range of consecutive days of
-// a person and type) and entered as a range, which is saved as one record per day; a range inside another one splits
-// it; removing a row removes all its days; the person filter shows only that person in absences, wishes and Vorgaben.
-// For beginners: links to the three sections, the save button in a bar at the bottom of the window, a new row marked
-// "Hinzugefügt, noch nicht gespeichert" and scrolled to until saved, the wish count with the real limit in its
-// heading, the shift of a wish only for the kinds that need one. Demo data of the dev server (mock API), month 2027-01.
+// Playwright check of the Eingaben page: one person field at the top for the forms (without a person the forms ask to
+// choose one; the lists show everybody or that person). Every "Hinzufügen" and "Entfernen" is saved at once (one PUT,
+// no save bar, nothing to ask when leaving), the toast offers "Rückgängig", which sends the inverse. Dates are typed
+// (native date fields) with an optional end: absences are shown as ranges (one row per range of consecutive days of a
+// person and type) and stored per day, a range inside another one splits it; wishes and Vorgaben get one entry per day.
+// "Frei" is one form with "gewünscht" (wish OFF) and "sicher" (Vorgabe without a shift). After someone else saved: the
+// change is made again on the newer version if its days are as they were, otherwise it is dropped with a message; an
+// undo then is no longer possible. Links to the sections, the wish count with the real limit, the shift of a wish only
+// for the kinds that need one. Demo data of the dev server (mock API), month 2027-01.
 //   npm run build && node scripts/check-inputs.mjs     (Chromium via `npx playwright install chromium`)
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
@@ -38,6 +41,7 @@ function ranges(absences) {
   }
   return out;
 }
+const day = (n) => `${month}-${String(n).padStart(2, '0')}`;
 
 const browser = await launchBrowser();
 try {
@@ -45,7 +49,10 @@ try {
   await context.addInitScript((m) => sessionStorage.setItem('month', m), month);
   const page = await context.newPage();
   page.on('pageerror', (e) => check('no page error', false, e.message));
-  page.on('dialog', (d) => d.accept());
+  const dialogs = [];
+  page.on('dialog', (d) => { dialogs.push(d.message()); d.accept(); });
+  const puts = [];
+  page.on('request', (r) => { if (r.method() === 'PUT' && r.url().endsWith(`/api/periods/${month}`)) puts.push(r.postDataJSON()); });
   await page.goto(`${base}/login.html`);
   await page.fill('#j_username', 'planung');
   await page.fill('#j_password', 'x');
@@ -58,6 +65,31 @@ try {
   const name = (p) => `${p.lastName} ${p.firstName}`;
   // a person with wishes and without absences this month
   const person = dataset.people.find((p) => period.wishes.some((w) => w.personId === p.id) && !period.absences.some((a) => a.personId === p.id));
+  const other = dataset.people.find((p) => p.id !== person.id);
+  const serverPeriod = () => page.evaluate(async (m) => (await fetch(`/api/periods/${m}`)).json(), month);
+  /** Someone else saves an entry (replacing that person's entry on that day in the list). */
+  const foreign = (list, entry) => page.evaluate(async ([m, list, entry]) => {
+    const p = await (await fetch(`/api/periods/${m}`)).json();
+    p[list] = [...p[list].filter((e) => !(e.personId === entry.personId && e.date === entry.date)), entry];
+    await fetch(`/api/periods/${m}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) });
+  }, [month, list, entry]);
+  /** Runs an action of the page; returns the PUTs it sent and the toast it ended with. */
+  const act = async (action) => {
+    const n = puts.length;
+    await page.evaluate(() => { document.getElementById('toast').hidden = true; });
+    await action();
+    await page.waitForFunction(() => !document.getElementById('toast').hidden);
+    await page.waitForTimeout(50);
+    return { sent: puts.slice(n), toast: await page.locator('#toast span').textContent() };
+  };
+  const undo = async () => {
+    const n = puts.length;
+    await page.locator('#toast .toast-action').click();
+    // the toast closes on the click and opens again with the answer, without an action
+    await page.waitForFunction(() => !document.getElementById('toast').hidden && !document.querySelector('#toast .toast-action'));
+    await page.waitForTimeout(50);
+    return { sent: puts.slice(n), toast: await page.locator('#toast span').textContent() };
+  };
 
   await page.goto(`${base}/#/eingaben`);
   await page.locator('#inputs-filter').waitFor();
@@ -67,62 +99,161 @@ try {
   check('one row per range, not per day', await absenceRows.count() === expected.length && expected.length < period.absences.length,
     `${await absenceRows.count()} rows, ${expected.length} ranges, ${period.absences.length} days`);
 
-  // Enter a range: shown as one row, saved as one record per day.
+  // Without a person: the forms ask to choose one; there is no person field in the forms and no save bar.
+  const visible = (selector) => page.locator(selector).evaluateAll((els) => els.filter((e) => e.checkVisibility()).length);
+  check('without a person the forms ask for one', await visible('.inputs-form') === 0 && await visible('.inputs-choose') === 4
+    && (await page.locator('.inputs-choose').first().textContent()) === 'Zuerst oben eine Person wählen, dann hier eingeben.');
+  check('no person field in the forms', await page.locator('#abs-person, #wish-person, #fix-person').count() === 0);
+  check('no save bar and no Speichern', await page.locator('.save-bar').count() === 0
+    && await page.getByRole('button', { name: 'Speichern' }).count() === 0);
+  await page.selectOption('#inputs-filter', person.id);
+  check('with a person the forms are there', await visible('.inputs-form') === 4 && await visible('.inputs-choose') === 0);
+  check('the date fields are limited to the month', await page.getAttribute('#abs-from', 'min') === day(1) && await page.getAttribute('#fix-to', 'max') === day(31)
+    && await page.getAttribute('#wish-date', 'type') === 'date');
+
+  // Enter a range: saved at once as one record per day, shown as one row.
   const absences = page.locator('section[aria-labelledby="h-absences"]');
-  const enter = async (from, to, type) => {
-    await page.selectOption('#abs-person', person.id);
-    await page.selectOption('#abs-from', from);
-    await page.selectOption('#abs-to', to);
+  const enter = (from, to, type) => act(async () => {
+    await page.fill('#abs-from', from);
+    await page.fill('#abs-to', to);
     await page.selectOption('#abs-type', type);
     await absences.getByRole('button', { name: 'Hinzufügen' }).click();
-  };
-  await enter(`${month}-10`, `${month}-14`, 'U');
-  const own = async () => (await cells(absenceRows)).filter((r) => r[1] === name(person));
+  });
+  let r = await enter(day(10), day(14), 'U');
+  check('Hinzufügen saves at once', r.sent.length === 1 && r.toast === 'Hinzugefügt und gespeichert.'
+    && await page.locator('#toast .toast-action').textContent() === 'Rückgängig', JSON.stringify(r.toast));
+  let mine = r.sent[0].absences.filter((a) => a.personId === person.id);
+  check('saved as one record per day', mine.length === 5 && mine.every((a, i) => a.date === day(10 + i) && a.typeCode === 'U'
+    && Object.keys(a).sort().join() === 'date,personId,typeCode'), JSON.stringify(mine));
+  check('other absences unchanged', r.sent[0].absences.length === period.absences.length + 5);
+  const own = async () => (await cells(absenceRows)).filter((row) => row[1] === name(person));
   let rows = await own();
   check('range entered as one row', rows.length === 1 && rows[0][0] === 'So 10.01. bis Do 14.01.' && rows[0][3] === '5', JSON.stringify(rows));
-  const save = async () => (await Promise.all([
-    page.waitForRequest((r) => r.method() === 'PUT' && r.url().endsWith(`/api/periods/${month}`)),
-    page.getByRole('button', { name: 'Speichern' }).click(),
-  ]))[0].postDataJSON();
-  let sent = await save();
-  let mine = sent.absences.filter((a) => a.personId === person.id);
-  check('saved as one record per day', mine.length === 5 && mine.every((a, i) => a.date === `${month}-${String(10 + i).padStart(2, '0')}` && a.typeCode === 'U'
-    && Object.keys(a).sort().join() === 'date,personId,typeCode'), JSON.stringify(mine));
-  check('other absences unchanged', sent.absences.length === period.absences.length + 5);
 
-  // An end before the start is refused.
-  await enter(`${month}-14`, `${month}-10`, 'K');
-  check('end before start refused', (await page.locator('#toast span').textContent()) === 'Das Ende liegt vor dem Beginn.' && (await own()).length === 1);
+  // Wrong dates are refused and nothing is sent.
+  r = await enter(day(14), day(10), 'K');
+  check('end before start refused', r.toast === 'Das Ende liegt vor dem Beginn.' && r.sent.length === 0 && (await own()).length === 1, r.toast);
+  r = await enter('', '', 'K');
+  check('no date refused', r.toast === 'Bitte ein Datum eingeben.' && r.sent.length === 0, r.toast);
+  r = await enter(day(30), '2027-02-02', 'K');
+  check('days outside the month refused', r.toast === 'Bitte nur Tage im Jänner 2027 eingeben.' && r.sent.length === 0, r.toast);
 
-  // A range inside another one splits it.
-  await enter(`${month}-12`, `${month}-12`, 'K');
+  // A single day (no end) inside the range splits it; Rückgängig sends the range back.
+  r = await enter(day(12), '', 'K');
   rows = await own();
-  check('a range inside another splits it', JSON.stringify(rows.map((r) => [r[0], r[2].split(' ')[0], r[3]]))
+  check('a range inside another splits it', JSON.stringify(rows.map((row) => [row[0], row[2].split(' ')[0], row[3]]))
     === JSON.stringify([['So 10.01. bis Mo 11.01.', 'U', '2'], ['Di 12.01.', 'K', '1'], ['Mi 13.01. bis Do 14.01.', 'U', '2']]), JSON.stringify(rows));
+  r = await undo();
+  mine = r.sent[0]?.absences.filter((a) => a.personId === person.id) ?? [];
+  check('Rückgängig sends the inverse', r.sent.length === 1 && r.toast === 'Rückgängig gemacht' && mine.length === 5 && mine.every((a) => a.typeCode === 'U'),
+    `${r.toast} ${JSON.stringify(mine)}`);
+  check('after Rückgängig one row again', (await own()).length === 1);
 
-  // The person filter: absences, wishes and Vorgaben of that person only.
-  await page.selectOption('#inputs-filter', person.id);
-  const personColumn = async (section) => (await cells(page.locator(`section[aria-labelledby="h-${section}"] table tbody tr`))).map((r) => r[1]);
+  // The person: absences, wishes and Vorgaben of that person only.
+  const personColumn = async (section) => (await cells(page.locator(`section[aria-labelledby="h-${section}"] table tbody tr`))).map((row) => row[1]);
   const shownAbsences = await personColumn('absences');
   const shownWishes = await personColumn('wishes');
-  const shownFixed = await personColumn('fixed');
-  check('filter: absences of the person only', shownAbsences.length === 3 && shownAbsences.every((n) => n === name(person)), shownAbsences.join(' | '));
-  check('filter: wishes of the person only', shownWishes.length === period.wishes.filter((w) => w.personId === person.id).length
+  check('absences of the person only', shownAbsences.length === 1 && shownAbsences.every((n) => n === name(person)), shownAbsences.join(' | '));
+  check('wishes of the person only', shownWishes.length === period.wishes.filter((w) => w.personId === person.id).length
     && shownWishes.every((n) => n === name(person)), shownWishes.join(' | '));
-  check('filter: Vorgaben of the person only', shownFixed.every((n) => n === name(person)), shownFixed.join(' | '));
-  check('filter: new entries are for the person', await page.inputValue('#abs-person') === person.id && await page.inputValue('#fix-person') === person.id);
+  check('Vorgaben of the person only', (await personColumn('fixed')).every((n) => n === name(person)));
 
-  // Removing a row removes all its days; the filter does not change what is saved.
-  await absences.getByRole('button', { name: `Abwesenheit So 10.01. bis Mo 11.01. ${name(person)} entfernen` }).click();
-  sent = await save();
-  mine = sent.absences.filter((a) => a.personId === person.id);
-  check('removing a row removes its days', JSON.stringify(mine.map((a) => a.date).sort()) === JSON.stringify([`${month}-12`, `${month}-13`, `${month}-14`]),
-    JSON.stringify(mine.map((a) => a.date)));
-  check('filter does not change what is saved', sent.absences.length === period.absences.length + 3 && sent.wishes.length === period.wishes.length);
+  // Removing a row removes all its days at once.
+  r = await act(() => absences.getByRole('button', { name: `Abwesenheit So 10.01. bis Do 14.01. ${name(person)} entfernen` }).click());
+  check('Entfernen saves at once', r.sent.length === 1 && r.toast === 'Entfernt und gespeichert.'
+    && !r.sent[0].absences.some((a) => a.personId === person.id) && r.sent[0].absences.length === period.absences.length, r.toast);
+  check('removing keeps the other lists', r.sent[0].wishes.length === period.wishes.length && r.sent[0].fixed.length === period.fixed.length);
+
+  // Frei: "gewünscht" is a wish OFF per day, "sicher" a Vorgabe without a shift.
+  const freeForm = page.locator('section[aria-labelledby="h-free"]');
+  const free = (from, to, kind) => act(async () => {
+    await page.fill('#free-from', from);
+    await page.fill('#free-to', to);
+    await page.selectOption('#free-kind', kind);
+    await freeForm.getByRole('button', { name: 'Hinzufügen' }).click();
+  });
+  check('Frei offers gewünscht and sicher', (await page.locator('#free-kind option').allTextContents()).join() === 'gewünscht,sicher');
+  r = await free(day(20), day(22), 'wish');
+  const offWishes = r.sent[0]?.wishes.filter((w) => w.personId === person.id && w.date >= day(20) && w.date <= day(22)) ?? [];
+  check('frei gewünscht: one wish OFF per day', offWishes.length === 3 && offWishes.every((w) => w.kind === 'OFF' && w.shiftId === null), JSON.stringify(offWishes));
+  const wishRows = async () => (await cells(page.locator('section[aria-labelledby="h-wishes"] tbody tr'))).filter((row) => row[1] === name(person));
+  check('frei gewünscht in the list of wishes', (await wishRows()).filter((row) => row[2] === 'frei gewünscht').length >= 3);
+  r = await free(day(25), '', 'fixed');
+  const offFixed = r.sent[0]?.fixed.filter((f) => f.personId === person.id && f.date === day(25)) ?? [];
+  check('frei sicher: a Vorgabe without a shift', offFixed.length === 1 && offFixed[0].shiftId === null, JSON.stringify(offFixed));
+  const fixedRows = async () => (await cells(page.locator('section[aria-labelledby="h-fixed"] tbody tr'))).filter((row) => row[1] === name(person));
+  check('frei sicher in the list of Vorgaben', (await fixedRows()).some((row) => row[0] === 'Mo 25.01.' && row[2] === 'frei sicher'), JSON.stringify(await fixedRows()));
+
+  // Wishes: kinds arbeiten / Schicht ... / nicht Schicht ... (no frei here), the shift only for the kinds that need one.
+  check('wish kinds', (await page.locator('#wish-kind option').allTextContents()).join() === 'arbeiten,Schicht …,nicht Schicht …',
+    (await page.locator('#wish-kind option').allTextContents()).join());
+  for (const [kind, needed] of [['DUTY', false], ['SHIFT', true], ['NOT_SHIFT', true]]) {
+    await page.selectOption('#wish-kind', kind);
+    check(`wish ${kind}: shift ${needed ? 'to choose' : 'disabled'}`, await page.locator('#wish-shift').isEnabled() === needed);
+  }
+  const areaShifts = dataset.shifts.filter((s) => person.areaIds.includes(s.areaId));
+  check('the shifts are those of the person', (await page.locator('#wish-shift option').count()) === areaShifts.length);
+  const wishForm = page.locator('section[aria-labelledby="h-wishes"]');
+  r = await act(async () => {
+    await page.selectOption('#wish-kind', 'SHIFT');
+    await page.selectOption('#wish-shift', areaShifts[0].id);
+    await page.fill('#wish-date', day(5));
+    await page.fill('#wish-to', day(6));
+    await wishForm.getByRole('button', { name: 'Hinzufügen' }).click();
+  });
+  const shiftWishes = r.sent[0]?.wishes.filter((w) => w.personId === person.id && (w.date === day(5) || w.date === day(6))) ?? [];
+  check('a wish for a range: one per day', shiftWishes.length === 2 && shiftWishes.every((w) => w.kind === 'SHIFT' && w.shiftId === areaShifts[0].id), JSON.stringify(shiftWishes));
+  check('the wish is shown with its shift', (await wishRows()).some((row) => row[0] === 'Di 05.01.' && row[2] === `Schicht ${areaShifts[0].code} ${areaShifts[0].name}`));
+  const heading = await page.locator('section[aria-labelledby="h-wishes"] thead th').nth(3).textContent();
+  check('wish count heading with the limit', heading === `Wünsche dieser Person (max. ${rules.maxWishesPerPerson})`, heading);
+
+  // Vorgaben for a range: one per day, only shifts to choose (frei is under Frei).
+  check('Vorgabe: shifts only', (await page.locator('#fix-shift option').allTextContents()).every((o) => !o.startsWith('frei')));
+  r = await act(async () => {
+    await page.selectOption('#fix-shift', areaShifts[0].id);
+    await page.fill('#fix-date', day(7));
+    await page.fill('#fix-to', day(8));
+    await page.locator('section[aria-labelledby="h-fixed"]').getByRole('button', { name: 'Hinzufügen' }).click();
+  });
+  const fixedDays = r.sent[0]?.fixed.filter((f) => f.personId === person.id && (f.date === day(7) || f.date === day(8))) ?? [];
+  check('a Vorgabe for a range: one per day', fixedDays.length === 2 && fixedDays.every((f) => f.shiftId === areaShifts[0].id), JSON.stringify(fixedDays));
+  const added = await page.locator('tr.row-added').evaluateAll((trs) => trs.map((tr) => {
+    const b = tr.getBoundingClientRect();
+    return { text: tr.textContent, inView: b.top >= 0 && b.bottom <= window.innerHeight };
+  }));
+  check('the new rows are marked and in view', added.length === 2 && added.every((a) => a.inView), JSON.stringify(added));
+
+  // Someone else saved other days meanwhile: their change is loaded and this one made again on it.
+  await foreign('absences', { personId: other.id, date: day(3), typeCode: 'K' });
+  r = await enter(day(18), day(19), 'U');
+  const last = r.sent.at(-1);
+  check('after a conflict the change is made again', r.sent.length === 2 && r.toast.startsWith('Gespeichert. Jemand anderes')
+    && last.absences.some((a) => a.personId === other.id && a.date === day(3) && a.typeCode === 'K')
+    && last.absences.filter((a) => a.personId === person.id).length === 2, r.toast);
+  let now = await serverPeriod();
+  check('both changes are on the server', now.absences.some((a) => a.personId === other.id && a.date === day(3))
+    && now.absences.filter((a) => a.personId === person.id).length === 2);
   await page.selectOption('#inputs-filter', '');
-  check('filter off: every range again', await absenceRows.count() === expected.length + 2, String(await absenceRows.count()));
+  check('the other change is shown', (await cells(absenceRows)).some((row) => row[1] === name(other) && row[0].startsWith('So 03.01.')));
+  await page.selectOption('#inputs-filter', person.id);
 
-  // Links to the three sections: each brings its heading to the top of the window
+  // Someone else changed the same day meanwhile: nothing is overwritten, the newer version is loaded.
+  await foreign('wishes', { personId: person.id, date: day(27), kind: 'DUTY', shiftId: null });
+  r = await free(day(27), '', 'wish');
+  now = await serverPeriod();
+  check('a change of the same day is not made', r.sent.length === 1 && r.toast.startsWith('Nicht gespeichert: jemand anderes hat diese Tage')
+    && now.wishes.some((w) => w.personId === person.id && w.date === day(27) && w.kind === 'DUTY'), r.toast);
+  check('the newer version is shown', (await wishRows()).some((row) => row[0] === 'Mi 27.01.' && row[2] === 'arbeiten'));
+
+  // Rückgängig after someone else saved: refused, the newer version loaded.
+  r = await free(day(29), '', 'fixed');
+  await foreign('fixed', { personId: other.id, date: day(2), shiftId: null });
+  r = await undo();
+  now = await serverPeriod();
+  check('Rückgängig after another save is refused', r.toast.startsWith('Rückgängig ist nicht mehr möglich')
+    && now.fixed.some((f) => f.personId === person.id && f.date === day(29)) && now.fixed.some((f) => f.personId === other.id && f.date === day(2)), r.toast);
+
+  // Links to the three sections with a list: each brings its heading to the top of the window
   await page.evaluate(() => window.scrollTo(0, 0));
   const jumps = await page.locator('nav.jump-links button').allTextContents();
   check('links to the sections', jumps.join() === 'Abwesenheiten,Wünsche,Vorgaben', jumps.join());
@@ -135,54 +266,22 @@ try {
       `${top} ${end} ${page.url()}`);
   }
 
-  // The save bar stays at the bottom of the window, at the top of the page and at the wishes
-  const bar = page.locator('.save-bar');
-  const barBottom = () => bar.evaluate((b) => Math.round(b.getBoundingClientRect().bottom));
-  await page.evaluate(() => window.scrollTo(0, 0));
-  check('save bar with Speichern at the bottom of the window', await bar.getByRole('button', { name: 'Speichern' }).isVisible()
-    && Math.abs(await barBottom() - 900) <= 1, String(await barBottom()));
-  await page.locator('#h-wishes').scrollIntoViewIfNeeded();
-  check('save bar still at the bottom further down', Math.abs(await barBottom() - 900) <= 1, String(await barBottom()));
+  // A second click while a change is being saved is ignored: one change, one PUT.
+  await page.fill('#abs-from', day(30));
+  await page.fill('#abs-to', '');
+  const putsBefore = puts.length;
+  await act(() => absences.getByRole('button', { name: 'Hinzufügen' }).evaluate((b) => { b.click(); b.click(); }));
+  await page.waitForTimeout(300);
+  check('a double click saves once', puts.length - putsBefore === 1, String(puts.length - putsBefore));
 
-  // A new row: marked and scrolled to, the note gone after saving
-  const added = page.locator('tr.row-added');
-  check('no row marked at first', await added.count() === 0);
-  await page.evaluate(() => window.scrollTo(0, 0));
-  const other = dataset.people.find((p) => p.id !== person.id && !period.absences.some((a) => a.personId === p.id && a.date === `${month}-28`));
-  await page.selectOption('#abs-person', other.id);
-  await page.selectOption('#abs-from', `${month}-28`);
-  await page.selectOption('#abs-to', `${month}-28`);
-  await absences.getByRole('button', { name: 'Hinzufügen' }).click();
-  const shown = await added.evaluateAll((trs) => trs.map((tr) => {
-    const r = tr.getBoundingClientRect();
-    return { text: tr.textContent, inView: r.top >= 0 && r.bottom <= window.innerHeight };
-  }));
-  check('the new row is marked and in view', shown.length === 1 && shown[0].inView && shown[0].text.includes(name(other))
-    && shown[0].text.includes('Hinzugefügt, noch nicht gespeichert'), JSON.stringify(shown));
-  check('unsaved note next to the button', await page.locator('.save-bar #dirty-note').textContent() === 'Ungespeicherte Änderungen');
-  await save();
-  await page.waitForFunction(() => document.querySelector('#dirty-note').textContent === '');
-  check('after saving no row is marked', await added.count() === 0 && await page.locator('#dirty-note').textContent() === '');
-
-  // Wishes: the count with the real limit in its heading; the shift only for the kinds that need one
-  const heading = await page.locator('section[aria-labelledby="h-wishes"] thead th').nth(3).textContent();
-  check('wish count heading with the limit', heading === `Wünsche dieser Person (max. ${rules.maxWishesPerPerson})`, heading);
-  const shiftField = page.locator('#wish-shift');
-  for (const [kind, needed] of [['OFF', false], ['DUTY', false], ['SHIFT', true], ['NOT_SHIFT', true]]) {
-    await page.selectOption('#wish-kind', kind);
-    check(`wish ${kind}: shift ${needed ? 'to choose' : 'disabled'}`, await shiftField.isEnabled() === needed);
-  }
-  await page.selectOption('#wish-kind', 'OFF');
-  await page.selectOption('#wish-person', other.id);
-  await page.selectOption('#wish-date', `${month}-20`);
-  await page.locator('section[aria-labelledby="h-wishes"]').getByRole('button', { name: 'Hinzufügen' }).click();
-  const wish = await added.evaluateAll((trs) => trs.map((tr) => {
-    const r = tr.getBoundingClientRect();
-    return { text: tr.textContent, inView: r.top >= 0 && r.bottom <= window.innerHeight };
-  }));
-  check('a new wish is marked and in view', wish.length === 1 && wish[0].inView && wish[0].text.startsWith('Mi 20.01.'), JSON.stringify(wish));
-  sent = await save();
-  check('the wish without a shift is saved', sent.wishes.some((w) => w.personId === other.id && w.date === `${month}-20` && w.kind === 'OFF' && w.shiftId === null));
+  // Leaving after changes asks nothing (everything is saved), and the undo of this page ends with it.
+  await page.click('#nav a[data-group="people"]');
+  await page.waitForURL((u) => u.hash !== '#/eingaben');
+  check('leaving asks nothing', dialogs.length === 0, dialogs.join(' | '));
+  const before = puts.length;
+  await page.locator('#toast .toast-action').click();
+  await page.waitForTimeout(500);
+  check('no undo after leaving the page', puts.length === before && (await serverPeriod()).absences.some((a) => a.personId === person.id && a.date === day(30)));
 } finally {
   await browser.close();
   server.kill();

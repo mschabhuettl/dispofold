@@ -163,7 +163,7 @@ test('every field of the person form, the Stammdaten forms and the Eingaben has 
   }
   const inputs = source('views/inputs.js');
   const sections = calls(inputs, 'section(').filter((a) => a.startsWith("t('inputs.section."));
-  assert.equal(sections.length, 3);
+  assert.equal(sections.length, 4);
   assert.deepEqual(sections.filter((a) => !/^t\('inputs\.section\.\w+'\), '\w+', t\('help\.field\.inputs\.\w+'\)/.test(a)), []);
 });
 
@@ -180,7 +180,7 @@ const items = (text) => args(text.trim().replace(/^\[|\]$/g, ''));
 
 test('every field of the Eingaben forms has its own help', () => {
   const forms = calls(source('views/inputs.js'), 'addForm(').filter((a) => a.startsWith("'"));
-  assert.equal(forms.length, 3);
+  assert.equal(forms.length, 4);
   const helps = forms.flatMap((f) => items(args(f)[1]).map((field) => items(field)[2] ?? `none: ${items(field)[0]}`));
   assert.ok(helps.length >= 10, `fields: ${helps.length}`);
   assert.deepEqual(helps.filter((x) => !/^t\('help\.field\.inputs\.\w+'\)$/.test(x)), []);

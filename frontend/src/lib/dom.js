@@ -33,15 +33,20 @@ export function svg(tag, attrs, ...children) {
 }
 
 let toastTimer;
-/** How long a toast stays: success messages fade after 4 s, errors stay until the user closes them. */
-export const toastDuration = (error) => (error ? null : 4000);
+/**
+ * How long a toast stays: success messages fade after 4 s, one with an action (such as "Rückgängig") after 10 s,
+ * errors stay until the user closes them.
+ */
+export const toastDuration = (error, action = null) => (error ? null : action ? 10000 : 4000);
 
-export function toast(message, error = false) {
+/** A message at the bottom; action { label, onclick } adds a button that closes the message and runs onclick. */
+export function toast(message, error = false, action = null) {
   const el = document.getElementById('toast');
   if (!el) return; // the page was replaced (desktop end or restart page)
   const close = () => { el.hidden = true; };
   el.replaceChildren();
   append(el, [h('span', {}, message),
+    action && h('button.toast-action', { type: 'button', onclick: () => { close(); action.onclick(); } }, action.label),
     error && h('button.toast-close', { type: 'button', 'aria-label': t('common.closeMessage'), title: t('common.closeMessage'), onclick: close }, '×')]);
   el.className = error ? 'toast error' : 'toast';
   el.hidden = false;
@@ -49,7 +54,7 @@ export function toast(message, error = false) {
   const live = document.getElementById('live');
   if (live) live.textContent = message;
   clearTimeout(toastTimer);
-  const ms = toastDuration(error);
+  const ms = toastDuration(error, action);
   if (ms) toastTimer = setTimeout(close, ms);
 }
 
