@@ -3,6 +3,20 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.34.0 (unreleased)
+
+- **Sehr gründlich:** Die 10 000 000 Schritte entscheiden, das Zeitlimit ist jetzt 2 Stunden statt 1 und nur ein
+  Sicherheitsnetz; die Dauer ist etwa 35 bis 60 Minuten.
+- **Zeitgrenze erreicht:** Endet eine Planung an ihrem Zeitlimit, bevor sie ihre Schrittzahl erreicht hat, meldet das
+  der Dienstplan nach der Planung („Planung beendet: Zeitgrenze erreicht, Plan hängt vom Rechner ab“) und in der
+  Statuszeile, bis zur nächsten Planung. Gilt für jede Gründlichkeit.
+- **Veraltet nach neuen Standardgewichten:** Ein Plan gilt auch dann als veraltet, wenn eine neue Version ein
+  Standardgewicht oder die Zählweise einer Regel ändert, auch ohne gespeicherte Regeln (bisher zählten nur gespeicherte
+  Gewichte). **Nach dem Update zeigen geplante Monate einmal „veraltet“**; neu planen ist nur nötig, wenn der Plan
+  besser werden soll.
+- **Seite der Person:** Ohne Dienste in der Historie sagt sie, dass nichts als ungewohnt zählt, statt die Regel für
+  eine kurze Historie zu nennen.
+
 ## 0.33.0 (2026-11-28)
 
 - **Gründlichkeit „sehr gründlich“:** Unter Regeln, Erweitert eine vierte Stufe für den endgültigen Plan eines
