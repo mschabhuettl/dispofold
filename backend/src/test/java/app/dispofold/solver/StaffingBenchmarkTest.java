@@ -42,23 +42,85 @@ class StaffingBenchmarkTest {
                 input = withMaxPlus(input, Integer.parseInt(parts[1]));
             }
             TimefoldPlanningFacade facade = new TimefoldPlanningFacade();
-            java.util.concurrent.CompletableFuture<SolveProgress> done = new java.util.concurrent.CompletableFuture<>();
-            facade.solve(input, new SolveOptions(seed, 3600, 0, moves), p -> {
-                if (p.finished()) {
-                    done.complete(p);
-                }
-            }, done::completeExceptionally);
-            SolveProgress result = done.get(4000, java.util.concurrent.TimeUnit.SECONDS);
+            com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper()
+                    .registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
+            String load = System.getProperty("solver.staffing.load");
+            SolveProgress result;
+            if (load != null) {
+                // a month solved before: its assignments only, no solve
+                java.util.List<app.dispofold.model.PlanAssignment> assignments = java.util.List.of(mapper.readValue(
+                        java.nio.file.Path.of(load, name.trim() + ".json").toFile(),
+                        app.dispofold.model.PlanAssignment[].class));
+                result = new SolveProgress(null, 0, 0, true, assignments);
+            } else {
+                java.util.concurrent.CompletableFuture<SolveProgress> done = new java.util.concurrent.CompletableFuture<>();
+                facade.solve(input, new SolveOptions(seed, 3600, 0, moves), p -> {
+                    if (p.finished()) {
+                        done.complete(p);
+                    }
+                }, done::completeExceptionally);
+                result = done.get(4000, java.util.concurrent.TimeUnit.SECONDS);
+            }
             PlanningInput solved = TimefoldPlanningFacadeTest.withAssignments(input, result.assignments());
             String dump = System.getProperty("solver.staffing.dump");
             if (dump != null) {
-                new com.fasterxml.jackson.databind.ObjectMapper().registerModule(
-                        new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule()).writeValue(
-                        java.nio.file.Path.of(dump, name.trim() + ".json").toFile(), result.assignments());
+                mapper.writeValue(java.nio.file.Path.of(dump, name.trim() + ".json").toFile(), result.assignments());
+            }
+            if (Boolean.getBoolean("solver.staffing.drivers")) {
+                LOG.infof("DRIVERS %s: %s", name.trim(), drivers(solved));
             }
             LOG.infof("STAFFING %s moves %d seed %d: %s, wall %d s", name.trim(), moves, seed,
                     line(solved, facade.analyze(solved)), result.elapsedMillis() / 1000);
         }
+    }
+
+    /**
+     * What keeps the duties above the minimum in the plan: every duty of the month (not pinned) whose removal opens no
+     * gap, removed alone, and per soft rule the sum of what removing them costs (positive: the rule holds such duties
+     * in the plan) and how many of them it holds.
+     */
+    static String drivers(PlanningInput solved) {
+        Roster roster = new RosterBuilder(solved, true).build();
+        ScoreExplainer explainer = new ScoreExplainer();
+        ScoreExplainer.Explanation base = explainer.explain(roster);
+        java.util.Map<String, Long> cost = new java.util.TreeMap<>();
+        java.util.Map<String, Integer> holding = new java.util.TreeMap<>();
+        int removable = 0;
+        long minutes = 0;
+        long net = 0;
+        for (DutyCell c : roster.getCells()) {
+            if (!c.isInMonth() || !c.isWork() || c.isPinned()) {
+                continue;
+            }
+            ShiftOption shift = c.getShift();
+            int length = c.getDurationMinutes();
+            c.setShift(null);
+            ScoreExplainer.Explanation without = explainer.explain(roster);
+            c.setShift(shift);
+            if (without.score().hardScore() < base.score().hardScore() || without.total(ConstraintCatalog.DEMAND)
+                    .score().mediumScore() < base.total(ConstraintCatalog.DEMAND).score().mediumScore()) {
+                continue;
+            }
+            removable++;
+            minutes += length;
+            net += base.score().softScore() - without.score().softScore();
+            for (app.dispofold.model.ConstraintInfo info : ConstraintCatalog.ALL) {
+                long delta = base.total(info.id()).score().softScore() - without.total(info.id()).score().softScore();
+                if (delta != 0) {
+                    cost.merge(info.id(), delta, Long::sum);
+                    if (delta > 0) {
+                        holding.merge(info.id(), 1, Integer::sum);
+                    }
+                }
+            }
+        }
+        StringBuilder b = new StringBuilder(String.format(Locale.ROOT,
+                "%d duties (%.0f h) removable without a gap, what removing each alone costs summed %d (soft); by rule:",
+                removable, minutes / 60.0, net));
+        cost.entrySet().stream().sorted(java.util.Map.Entry.comparingByValue(java.util.Comparator.reverseOrder()))
+                .forEach(e -> b.append(String.format(Locale.ROOT, " %s %+d (holds %d)", e.getKey(), e.getValue(),
+                        holding.getOrDefault(e.getKey(), 0))));
+        return b.toString();
     }
 
     /** Every demand rule with a minimum gets the maximum minimum + n. */
