@@ -12,6 +12,7 @@ export const METRICS = [
   { id: 'holidayLoad', label: t('fairness.metric.holidayLoad'), digits: 2, personal: true },
   { id: 'unpopularLoad', label: t('fairness.metric.unpopularLoad'), digits: 2, personal: true },
   { id: 'plannedHours', label: t('fairness.metric.plannedHours'), digits: 1 },
+  { id: 'hoursVsGoal', label: t('fairness.metric.hoursVsGoal'), digits: 1, personal: true },
   { id: 'accountAfter', label: t('fairness.metric.accountAfter'), digits: 1, personal: true },
   { id: 'periodBalance', label: t('fairness.metric.periodBalance'), digits: 1, personal: true },
   { id: 'nights', label: t('fairness.metric.nights') },
@@ -28,6 +29,12 @@ export const METRICS = [
   { id: 'historyUnpopular', label: t('fairness.metric.historyUnpopular') },
   { id: 'historyWishRate', label: t('fairness.metric.historyWishRate'), percent: true, personal: true },
 ];
+
+/**
+ * The key figures shown as charts above the table. Stunden gegen Ziel is planners only (viewers get neither credited
+ * hours nor the goal), so viewers see three charts.
+ */
+export const KEY_METRICS = ['nights', 'weekendsWorked', 'holidays', 'hoursVsGoal'];
 
 /**
  * Metrics a role may see: wishes, hours account, compensatory rest and the loads (the night load would tell the usual
@@ -66,6 +73,11 @@ export function wishRate(made, met) {
 export function metricValue(stats, id) {
   if (id === 'wishRate') return wishRate(stats.wishes, stats.wishesMet);
   if (id === 'historyWishRate') return wishRate(stats.historyWishes, stats.historyWishesMet);
+  if (id === 'hoursVsGoal') {
+    // planned plus credited hours against the goal, as on the person page; null without a goal (viewers)
+    const goal = stats.scaledGoalHours ?? stats.goalHours;
+    return goal == null ? null : stats.plannedHours + (stats.creditedHours ?? 0) - goal;
+  }
   return stats[id] ?? null;
 }
 
@@ -99,38 +111,29 @@ export function metricSpreads(rows) {
   return Object.fromEntries(METRICS.map((m) => [m.id, spread(rows.map((r) => r.values[m.id]))]));
 }
 
-/**
- * The figures "Fällt auf" looks at, with the direction that stands out: for planners the loads the fairness rules
- * compare, single duties, the account after the month and the share of met wishes; for viewers the counts they see.
- */
-const STANDOUT = {
-  planner: [['nightLoad', 'high'], ['weekendLoad', 'high'], ['holidayLoad', 'high'], ['unpopularLoad', 'high'], ['singleDays', 'high'],
-    ['accountAfter', 'both'], ['wishRate', 'low']],
-  viewer: [['nights', 'high'], ['weekendsWorked', 'high'], ['holidays', 'high'], ['unpopular', 'high'], ['singleDays', 'high']],
-};
-
-/** A value stands out at this many standard deviations from the mean. */
-export const STANDOUT_SD = 2;
+/** The duty counts "Fällt auf" looks at; both roles get them. */
+export const STANDOUT_METRICS = ['nights', 'weekendsWorked', 'holidays', 'unpopular'];
 
 /**
- * "Fällt auf": the people whose value of a figure lies far from the mean of everybody (STANDOUT_SD), the farthest
- * first, at most limit. Each { person, metric, value, mean, high, distance (in standard deviations) }.
+ * "Fällt auf": the people with at least STANDOUT_FACTOR times the mean of everybody and at least STANDOUT_MORE duties
+ * more, the farthest above the mean (by ratio) first, at most limit. Each { person, metric, value, mean }.
  */
-export function standouts(rows, canEdit, limit = 5) {
+export const STANDOUT_FACTOR = 2;
+export const STANDOUT_MORE = 3;
+
+export function standouts(rows, limit = 5) {
   const metrics = new Map(METRICS.map((m) => [m.id, m]));
   const out = [];
-  for (const [id, direction] of STANDOUT[canEdit ? 'planner' : 'viewer']) {
-    const s = spread(rows.map((r) => r.values[id]));
-    if (!s.count || !s.sd) continue;
+  for (const id of STANDOUT_METRICS) {
+    const { mean, count } = spread(rows.map((r) => r.values[id]));
+    if (!count) continue;
     for (const r of rows) {
       const v = r.values[id];
-      if (v == null) continue;
-      const z = (v - s.mean) / s.sd;
-      if (Math.abs(z) < STANDOUT_SD || (direction === 'high' && z < 0) || (direction === 'low' && z > 0)) continue;
-      out.push({ person: r.person, metric: metrics.get(id), value: v, mean: s.mean, high: z > 0, distance: Math.abs(z) });
+      if (v == null || v < STANDOUT_FACTOR * mean || v - mean < STANDOUT_MORE) continue;
+      out.push({ person: r.person, metric: metrics.get(id), value: v, mean });
     }
   }
-  return out.sort((a, b) => b.distance - a.distance).slice(0, limit);
+  return out.sort((a, b) => b.value / b.mean - a.value / a.mean).slice(0, limit);
 }
 
 /** Sorts rows by a metric id or 'name'; null values always last. */

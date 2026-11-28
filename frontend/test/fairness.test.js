@@ -90,19 +90,40 @@ test('the rest of an account correction as text', async () => {
   assert.equal(accountRestShort({ accountRest: -32, accountCap: 184.8 }), '32,0 h Plus bleiben');
 });
 
-test('"Fällt auf": far from the mean in the direction that matters, farthest first, viewers only their figures', () => {
-  const many = Array.from({ length: 20 }, (_, i) => ({ id: `Q${i}`, firstName: 'X', lastName: `N${i}`, weeklyHours: 40 }));
-  const stats = many.map((p, i) => ({ personId: p.id, nightLoad: i === 0 ? 9 : 4, weekendLoad: i === 1 ? 0 : 3, accountAfter: i === 2 ? -40 : 0,
-    wishes: 4, wishesMet: i === 3 ? 0 : 4, nights: i === 4 ? 12 : 2 }));
+test('"Fällt auf": duty counts at least twice the mean and three above it, the same for both roles', () => {
+  const many = Array.from({ length: 10 }, (_, i) => ({ id: `Q${i}`, firstName: 'X', lastName: `N${i}`, weeklyHours: 40 }));
+  // nights: mean 2; weekends: mean 1.3, Q2 has twice that but not three more
+  const nights = [11, 5, 1, 0, 1, 0, 1, 0, 1, 0];
+  const weekends = [1, 1, 4, 1, 1, 1, 1, 1, 1, 1];
+  const stats = many.map((p, i) => ({ personId: p.id, nights: nights[i], weekendsWorked: weekends[i], holidays: 0, unpopular: 0,
+    nightLoad: i === 3 ? 99 : 1, accountAfter: i === 4 ? -400 : 0, wishes: 4, wishesMet: i === 5 ? 0 : 4 }));
   const rows = fairnessRows(stats, many);
-  const found = standouts(rows, true);
-  // a low weekend load is not a burden: left out; the very low wishes and account stand out
-  assert.deepEqual(found.map((x) => [x.person.id, x.metric.id, x.high]).sort(),
-    [['Q0', 'nightLoad', true], ['Q2', 'accountAfter', false], ['Q3', 'wishRate', false]].sort());
-  assert.ok(found.every((x, i) => i === 0 || found[i - 1].distance >= x.distance));
-  assert.equal(standouts(rows, true, 1).length, 1);
-  // viewers: counts only, no loads, account or wishes
-  assert.deepEqual(standouts(rows, false).map((x) => [x.person.id, x.metric.id]), [['Q4', 'nights']]);
+  const found = standouts(rows);
+  // Q1: 5 nights is 2.5 times the mean 2 but only 3 above it: still in; Q2: 4 weekends, mean 1.3, 2.7 above: out
+  assert.deepEqual(found.map((x) => [x.person.id, x.metric.id, x.value, x.mean]), [['Q0', 'nights', 11, 2], ['Q1', 'nights', 5, 2]]);
+  // loads, account and wishes never stand out: counts only
+  assert.ok(found.every((x) => ['nights', 'weekendsWorked', 'holidays', 'unpopular'].includes(x.metric.id)));
+  assert.equal(standouts(rows, 1).length, 1);
+  // at most five by default
+  const crowd = Array.from({ length: 40 }, (_, i) => ({ id: `C${i}`, firstName: 'X', lastName: `C${i}`, weeklyHours: 40 }));
+  const crowdRows = fairnessRows(crowd.map((p, i) => ({ personId: p.id, nights: i < 8 ? 10 : 0 })), crowd);
+  assert.equal(standouts(crowdRows).length, 5);
   // everybody alike: nothing stands out
-  assert.deepEqual(standouts(fairnessRows(many.map((p) => ({ personId: p.id, nightLoad: 3 })), many), true), []);
+  assert.deepEqual(standouts(fairnessRows(many.map((p) => ({ personId: p.id, nights: 3 })), many)), []);
+});
+
+test('hours against the goal: planned plus credited minus the scaled goal, null without a goal (viewers)', async () => {
+  const { metricValue, metricsFor, KEY_METRICS } = await import('../src/lib/fairness.js');
+  assert.equal(metricValue({ plannedHours: 150, creditedHours: 8, goalHours: 160, scaledGoalHours: 150 }, 'hoursVsGoal'), 8);
+  assert.equal(metricValue({ plannedHours: 150, creditedHours: 8, goalHours: 160, scaledGoalHours: null }, 'hoursVsGoal'), -2);
+  assert.equal(metricValue({ plannedHours: 150, creditedHours: null, goalHours: null, scaledGoalHours: null }, 'hoursVsGoal'), null);
+  // the key figures: four for planners, viewers without the hours chart
+  assert.deepEqual(metricsFor(true).filter((m) => KEY_METRICS.includes(m.id)).map((m) => m.id).sort(), [...KEY_METRICS].sort());
+  assert.deepEqual(metricsFor(false).filter((m) => KEY_METRICS.includes(m.id)).map((m) => m.id).sort(), ['holidays', 'nights', 'weekendsWorked']);
+});
+
+test('the sentences of "Fällt auf"', async () => {
+  const { t } = await import('../src/lib/texts.js');
+  assert.equal(t('fairness.standout.nights', { value: '11', mean: '4' }), 'hat 11 Nächte, der Schnitt sind 4.');
+  assert.equal(t('fairness.standout.weekendsWorked', { value: '5', mean: '1,3' }), 'hat 5 Wochenenden im Dienst, der Schnitt sind 1,3.');
 });

@@ -1,8 +1,9 @@
-// Fairness-Übersicht: sortable table of per-person metrics plus dot strips showing the spread per metric. Planners see
-// the loads the fairness rules compare first; the mean line of a load is the mean the rule compares against.
+// Fairness-Übersicht: "Fällt auf" in plain sentences, dot strips of the key figures, and the sortable table of all
+// metrics behind a disclosure. Planners and viewers get the same sections; viewers lack the personal figures (the
+// loads, hours against the goal, account, wishes).
 import { monthLabel } from '../lib/dates.js';
 import { fmt, h, svg } from '../lib/dom.js';
-import { fairnessRows, metricSpreads, metricsFor, nightOutside, nightReasonText, sortRows, standouts } from '../lib/fairness.js';
+import { fairnessRows, KEY_METRICS, metricSpreads, metricsFor, nightOutside, nightReasonText, sortRows, standouts } from '../lib/fairness.js';
 import { personName } from '../lib/grid-model.js';
 import { info } from '../lib/info.js';
 import { nightShareIgnored } from '../lib/shift-mix.js';
@@ -19,25 +20,26 @@ export async function render(root, ctx) {
   }
   let sortKey = 'name';
   let ascending = true;
-  const charts = h('div', {});
-  const tableHost = h('div', { style: { overflowX: 'auto' } });
+  const rows = fairnessRows(analysis.people, dataset.people);
+  const spreads = metricSpreads(rows);
+  // the key figures a role may see: viewers get no goal, so no hours chart
+  const keyMetrics = KEY_METRICS.map((id) => metrics.find((m) => m.id === id)).filter(Boolean);
+  // the table scrolls in its own box, its header row and first column stay
+  const tableHost = h('div.fairness-table-wrap', {});
 
   root.append(
-    ctx.canEdit ? h('p.fairness-measure', {}, t('fairness.measure')) : '',
-    standoutSection(fairnessRows(analysis.people, dataset.people), ctx.canEdit),
+    standoutSection(rows),
     h('h2', {}, t('fairness.spreadHeading')),
     h('p.muted', {}, t('fairness.spreadHelp')),
-    charts,
-    h('h2', { style: { marginTop: '1.5rem' } }, t('fairness.tableHeading')),
-    analysis.people.some(nightOutside) ? h('p.muted', {}, t('fairness.nightHelp'),
-      fairnessRows(analysis.people, dataset.people).some((r) => nightShareIgnored(r.stats, r.person.shiftMix)) ? [' ', t('mix.never.help')] : '') : '',
-    tableHost,
+    h('div.grid-2', {}, keyMetrics.map((m) => spreadStrip(m, rows, spreads[m.id]))),
+    h('details.fairness-all', { id: 'fairness-table' }, h('summary', {}, h('h2', {}, t('fairness.tableHeading'))),
+      ctx.canEdit ? h('p.fairness-measure', {}, t('fairness.measure')) : '',
+      analysis.people.some(nightOutside) ? h('p.muted', {}, t('fairness.nightHelp'),
+        rows.some((r) => nightShareIgnored(r.stats, r.person.shiftMix)) ? [' ', t('mix.never.help')] : '') : '',
+      tableHost),
   );
 
   function draw() {
-    const rows = fairnessRows(analysis.people, dataset.people);
-    const spreads = metricSpreads(rows);
-    charts.replaceChildren(h('div.grid-2', {}, metrics.map((m) => spreadStrip(m, rows, spreads[m.id]))));
     const sorted = sortRows(rows, sortKey, ascending);
     const th = (key, label, num, help) => h('th', { class: num ? 'num' : '', scope: 'col', 'aria-sort': sortKey === key ? (ascending ? 'ascending' : 'descending') : 'none' },
       h('button', { type: 'button', onclick: () => { ascending = sortKey === key ? !ascending : true; sortKey = key; draw(); } },
@@ -51,16 +53,23 @@ export async function render(root, ctx) {
   draw();
 }
 
-/** "Fällt auf": the few people far from the mean of a figure, above the charts; or that nobody is. */
-function standoutSection(rows, canEdit) {
-  const list = standouts(rows, canEdit);
+/** "Fällt auf": one sentence per person far above the mean of a duty count, above the charts; or that nobody is. */
+function standoutSection(rows) {
+  const list = standouts(rows);
   return h('section.section', { id: 'fairness-standouts', 'aria-labelledby': 'h-standouts' },
     h('h2', { id: 'h-standouts' }, t('fairness.standout.title'), info(t('help.fairness.standout'), t('fairness.standout.title'))),
-    list.length ? h('ul', {}, list.map((x) => {
-      const values = { metric: x.metric.label, value: format(x.metric, x.value), mean: format(x.metric, x.mean) };
-      return h('li', {}, h('a', { href: `#/person/${encodeURIComponent(x.person.id)}` }, personName(x.person)), ': ',
-        x.high ? t('fairness.standout.high', values) : t('fairness.standout.low', values));
-    })) : h('p', {}, t('fairness.standout.none')));
+    list.length ? h('ul', {}, list.map((x) => h('li', {},
+      h('a', { href: `#/person/${encodeURIComponent(x.person.id)}` }, personName(x.person)), ' ',
+      standoutText(x.metric.id, { value: format(x.metric, x.value), mean: format(x.metric, Math.round(x.mean * 10) / 10) }))))
+      : h('p', {}, t('fairness.standout.none')));
+}
+
+/** The sentence of a standout after the name, per duty count. */
+function standoutText(id, values) {
+  if (id === 'nights') return t('fairness.standout.nights', values);
+  if (id === 'weekendsWorked') return t('fairness.standout.weekendsWorked', values);
+  if (id === 'holidays') return t('fairness.standout.holidays', values);
+  return t('fairness.standout.unpopular', values);
 }
 
 /** Marks a person outside the night comparison, with the reason (planners only: viewers get no reason). usual: the stored mix. */
