@@ -266,10 +266,22 @@ try {
       `${top} ${end} ${page.url()}`);
   }
 
-  // Leaving after changes asks nothing: everything is saved.
+  // A second click while a change is being saved is ignored: one change, one PUT.
+  await page.fill('#abs-from', day(30));
+  await page.fill('#abs-to', '');
+  const putsBefore = puts.length;
+  await act(() => absences.getByRole('button', { name: 'Hinzufügen' }).evaluate((b) => { b.click(); b.click(); }));
+  await page.waitForTimeout(300);
+  check('a double click saves once', puts.length - putsBefore === 1, String(puts.length - putsBefore));
+
+  // Leaving after changes asks nothing (everything is saved), and the undo of this page ends with it.
   await page.click('#nav a[data-group="people"]');
   await page.waitForURL((u) => u.hash !== '#/eingaben');
   check('leaving asks nothing', dialogs.length === 0, dialogs.join(' | '));
+  const before = puts.length;
+  await page.locator('#toast .toast-action').click();
+  await page.waitForTimeout(500);
+  check('no undo after leaving the page', puts.length === before && (await serverPeriod()).absences.some((a) => a.personId === person.id && a.date === day(30)));
 } finally {
   await browser.close();
   server.kill();

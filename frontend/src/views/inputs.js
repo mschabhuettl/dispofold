@@ -31,9 +31,9 @@ export async function render(root, ctx) {
   // the days of the last change, marked and scrolled to once
   let marked = { list: null, keys: new Set() };
   let scrollToMarked = false;
-  // changes are saved one after the other, each on the version the one before it left
-  let queue = Promise.resolve();
-  const serial = (fn) => (queue = queue.then(fn, fn));
+  // one change at a time: a click while one is being saved is ignored, so each change starts from the version shown
+  let busy = false;
+  let left = false; // the page was left: no undo any more
   // one level of undo; after a refused one (409) the newer version is loaded
   const undo = createUndo({ reload });
 
@@ -171,28 +171,31 @@ export async function render(root, ctx) {
 
   /** One entry per day for the chosen person, replacing what the person has on these days in that list. */
   function add(list, days, entry) {
-    const personId = shownPerson;
-    save((p) => change(p, list, personId, days, days.map(entry)), t('inputs.addedSaved'));
+    save(change(period, list, shownPerson, days, days.map(entry)), t('inputs.addedSaved'));
   }
 
   function remove(list, personId, days) {
-    save((p) => change(p, list, personId, days, []), t('inputs.removedSaved'));
+    save(change(period, list, personId, days, []), t('inputs.removedSaved'));
   }
 
-  /** Saves one change at once; the toast offers to undo it. make(period) gives the change on the current version. */
-  function save(make, message) {
-    serial(async () => {
-      const c = make(period);
-      const result = await saveChange(c);
-      if (!result) return;
-      marked = { list: c.list, keys: new Set(c.after.map((e) => `${e.personId}|${e.date}`)) };
-      scrollToMarked = true;
-      draw();
-      const revision = period.revision; // the revision this change left: a newer one makes the undo a 409
-      undo.keep(result === 'reapplied' ? t('inputs.conflict.reapplied') : message, () => serial(() => {
-        marked = { list: null, keys: new Set() };
-        return put({ ...applyChange(period, inverse(c)), revision });
-      }));
+  /** Saves one change at once; the toast offers to undo it. */
+  async function save(c, message) {
+    if (busy) return;
+    busy = true;
+    let result;
+    try {
+      result = await saveChange(c);
+    } finally {
+      busy = false;
+    }
+    if (!result || left) return;
+    marked = { list: c.list, keys: new Set(c.after.map((e) => `${e.personId}|${e.date}`)) };
+    scrollToMarked = true;
+    draw();
+    const revision = period.revision; // the revision this change left: a newer one makes the undo a 409
+    undo.keep(result === 'reapplied' ? t('inputs.conflict.reapplied') : message, () => {
+      marked = { list: null, keys: new Set() };
+      return put({ ...applyChange(period, inverse(c)), revision });
     });
   }
 
@@ -302,4 +305,8 @@ export async function render(root, ctx) {
     scrollToMarked = false;
   }
   draw();
+  return () => {
+    left = true;
+    undo.clear();
+  };
 }
