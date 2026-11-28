@@ -93,9 +93,12 @@ public final class SolverSetup {
 
     /**
      * Expected cells the swap selector looks at per swap that {@link SameDaySwap} accepts, above which the swap is left
-     * out (see {@link #swapsFindPartners}).
+     * out (see {@link #swapsFindPartners}). Measured on the synthetic months: 250 to 350 without pins, about 8,000 for
+     * the demo month with every twentieth cell movable; a single pair on the small month (22,000) solved its moves
+     * twice as slowly, two pairs on the demo month (86,000) five times as slowly (almost half the time limit of a
+     * {@link app.dispofold.planning.SolveBudget}, so a slower machine would stop at the time instead of the moves).
      */
-    static final long MAX_SWAP_SEARCH = 100_000;
+    static final long MAX_SWAP_SEARCH = 20_000;
 
     /**
      * Whether the same-day swap finds partners often enough in this roster (after {@link InitialRoster#fill}).

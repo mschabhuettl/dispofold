@@ -42,7 +42,7 @@ class MostlyPinnedTest {
 
     /**
      * All but one person pinned and the free day of a colleague of the same area on a day the person has a duty: a
-     * single pair of cells that can swap; the swap stays and the solve still ends at its move limit.
+     * single pair of cells that can swap, too few to search for: the swap is left out.
      */
     @Test
     void aSinglePairThatCanSwapEndsWithinItsLimit() {
@@ -52,7 +52,7 @@ class MostlyPinnedTest {
                 && !a.compRest() && planned.stream().anyMatch(d -> d.personId().equals(free)
                         && d.date().equals(a.date()) && d.shiftId() != null))
                 .findFirst().orElseThrow();
-        solvesWithinItsLimit(a -> !a.personId().equals(free) && a != other, true);
+        solvesWithinItsLimit(a -> !a.personId().equals(free) && a != other, false);
     }
 
     /** Plans without pins, and the demo month with every twentieth cell movable, keep the swap (and their plans). */
