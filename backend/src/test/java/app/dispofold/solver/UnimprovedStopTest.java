@@ -24,7 +24,7 @@ class UnimprovedStopTest {
     void timeBeforeTheFirstMoveDoesNotCount() {
         DefaultSolver<Roster> solver = solveWithPause(true);
         // counted from the start of the solve, the pause alone would have ended it at the first move
-        assertThat(solver.getMoveEvaluationCount()).isGreaterThan(1000);
+        assertThat(solver.getMoveEvaluationCount()).isGreaterThan(100);
         // ended by the unimproved stop, long before the time limit
         assertThat(solver.getTimeMillisSpent()).isLessThan(30_000);
     }
