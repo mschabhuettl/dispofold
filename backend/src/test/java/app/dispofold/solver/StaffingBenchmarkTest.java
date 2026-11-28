@@ -212,6 +212,7 @@ class StaffingBenchmarkTest {
         int newLengthReal = 0;
         int withHistory = 0;
         int newLengthThin = 0;
+        int longerThin = 0;
         java.util.Map<String, DutyHistory> histories = new java.util.HashMap<>();
         solved.dataset().people().forEach(p -> {
             if (p.dutyHistory() != null) {
@@ -240,18 +241,20 @@ class StaffingBenchmarkTest {
                     newLengthReal += h.lengthClasses().contains(DutyHistory.lengthClass(c.getDurationMinutes()))
                             ? 0 : 1;
                 } else if (h != null && h.duties() > 0) {
-                    newLengthThin += h.lengthClasses().contains(DutyHistory.lengthClass(
-                            c.getShift().getDurationMinutes())) ? 0 : 1;
+                    int length = DutyHistory.lengthClass(c.getShift().getDurationMinutes());
+                    newLengthThin += h.lengthClasses().contains(length) ? 0 : 1;
+                    longerThin += length > h.lengthClasses().stream().mapToInt(Integer::intValue).max().orElse(-1)
+                            ? 1 : 0;
                 }
             }
         }
         return String.format(Locale.ROOT, "duty hours over minimum %+.1f %% (between minimum and maximum %+.1f %%,"
                 + " above maximum %+.1f %%, outside demand %+.1f %%; minimum %.0f h), duties %d, 12 h and more %d,"
-                + " new length class %d of %d (by real minutes %d), with a history below the minimum %d,"
+                + " new length class %d of %d (by real minutes %d), with a history below the minimum %d (longer than ever %d),"
                 + " personLengths hits %d, overMinimum %d h, uncovered %.1f h, gaps %d, hard %d, score %s",
                 100.0 * (planned - required) / required, 100.0 * between / required, 100.0 * overUpper / required,
                 100.0 * outside / required, required / 60.0, duties, twelve, newLength, withHistory, newLengthReal,
-                newLengthThin, matches(analysis, ConstraintCatalog.PERSON_LENGTHS),
+                newLengthThin, longerThin, matches(analysis, ConstraintCatalog.PERSON_LENGTHS),
                 -score(analysis, ConstraintCatalog.OVER_MINIMUM) / Math.max(1, ConstraintCatalog.weight(
                         ConstraintCatalog.get(ConstraintCatalog.OVER_MINIMUM), solved.rules().weights())),
                 analysis.uncoveredHours(), analysis.gaps().size(), analysis.hardViolations(), analysis.score());
