@@ -3,7 +3,7 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
-## 0.34.0 (unreleased)
+## 0.34.0 (2026-11-28)
 
 - **Planung, die ihre Tauschpaare unterwegs verliert:** Verschwinden während der Planung die Paare beweglicher
   Zellen am selben Tag, die ihre Dienste tauschen können (etwa wenn die Planung die Dienste der wenigen beweglichen
