@@ -246,7 +246,8 @@ Beispiele, was jede Regel verhindert (Personen und Schichten erfunden, Standardw
   | 30000 | +1,2 % | 214 | 74 | 0 |
   | 100000 | +0,8 % | 282 | 82 | 0 |
 
-  Toleranz 0 beim Ziel statt 8 senkte die Stunden über dem Minimum nicht (+6,5 %). 8000 bringt den Monat unter 5 %
+  Mit „normal“ (Startwert 1): 2000 +6,0 %, 118 Einzeldienste, 48 Wechsel; 8000 +3,1 %, 133 Einzeldienste, 40
+  Wechsel; je ohne Lücke. Toleranz 0 beim Ziel statt 8 senkte die Stunden über dem Minimum nicht (+6,5 %). 8000 bringt den Monat unter 5 %
   über dem Minimum, ohne Lücke, mit etwas mehr Einzeldiensten; wem Blöcke wichtiger sind, stellt die Wichtigkeit
   auf „weniger“ (4000). Monate ohne Höchstbesetzung über dem Minimum ändern sich nicht: Dort ist jede Person über
   dem Minimum Überbesetzung. Gespeicherte Regeln mit 2000 (oder 1000 und 4000 als Wichtigkeit) bekommen den neuen
