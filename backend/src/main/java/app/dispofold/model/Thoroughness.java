@@ -10,5 +10,10 @@ public enum Thoroughness {
     /** The default. */
     NORMAL,
     /** About three times as long as NORMAL. */
-    THOROUGH
+    THOROUGH,
+    /**
+     * For the final plan of a month: about ten times as long as NORMAL; on a slow machine its time limit can end the
+     * search before the moves (see SolveBudget).
+     */
+    VERY_THOROUGH
 }

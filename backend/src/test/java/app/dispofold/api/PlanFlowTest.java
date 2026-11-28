@@ -385,6 +385,24 @@ class PlanFlowTest {
     }
 
     @Test
+    void veryThoroughSearchesTenMillionMovesOrAnHour() {
+        String rules = given().get("/api/rules").then().extract().asString();
+        given().contentType(ContentType.JSON).body(rules.replaceFirst("\\}$", ",\"thoroughness\":\"VERY_THOROUGH\"}"))
+                .put("/api/rules").then().statusCode(200).body("thoroughness", equalTo("VERY_THOROUGH"));
+        given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
+                .statusCode(202);
+        assertThat(facade.lastOptions().moveLimit()).isEqualTo(10_000_000);
+        assertThat(facade.lastOptions().timeLimitSeconds()).isEqualTo(3600);
+        // still a move budget: no stop on missing improvement, so a run that ends by its moves is reproducible
+        assertThat(facade.lastOptions().unimprovedSeconds()).isZero();
+        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        given().contentType(ContentType.JSON).body(rules).put("/api/rules").then().statusCode(200);
+        // an unknown level is refused
+        given().contentType(ContentType.JSON).body(rules.replaceFirst("\\}$", ",\"thoroughness\":\"ENDLESS\"}"))
+                .put("/api/rules").then().statusCode(400);
+    }
+
+    @Test
     void changedFixedDutiesReachThePlan() throws Exception {
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
                 .statusCode(202);
