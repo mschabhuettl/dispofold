@@ -25,6 +25,13 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   12 Stunden für jemanden mit wenigen Diensten von 10 Stunden. Bisher galt für solche Personen jede Länge als gewohnt
   und die Regel zählte keinen Treffer. Ungewohnte Schichten zählen bei kurzer Historie weiter nicht. Die Seite der
   Person nennt die Längenklassen, die dann ungewohnt sind.
+- **Planung mit fast nur fixierten Zellen:** Gibt es kaum Paare beweglicher Zellen am selben Tag, die ihre Dienste
+  tauschen können, plant die Planung ohne Tausch statt bis zur Zeitgrenze nach einem Partner zu suchen. Pläne mit
+  genug Tauschpaaren bleiben gleich.
+- **Wunsch bei einer Person ohne Schicht:** Statt einer leeren Schichtauswahl sagt das Formular, warum es keine gibt
+  und wo man das ändert.
+- **Speichern in einem Schritt:** Eingaben, die Dienste im Plan ersetzen (Krankmeldung, Vorgaben, Rückgängig),
+  speichern Eingaben und Plan zusammen; ein Fehler dazwischen lässt nichts halb gespeichert.
 
 ## 0.32.0 (2026-11-28)
 
