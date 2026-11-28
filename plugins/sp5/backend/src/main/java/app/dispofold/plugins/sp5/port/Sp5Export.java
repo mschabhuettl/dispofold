@@ -63,11 +63,25 @@ public final class Sp5Export {
      *        {@link #withUsage}); sp5_export.py writes none
      * @param dutyHistory each person's duties per shift and per length in the history months (Dispofold only, see
      *        {@link #withDutyHistory}); sp5_export.py writes none
+     * @param newAreaMonths the last months of the history that find new areas (Dispofold only, 0: none; see
+     *        {@link #newAreas}); sp5_export.py knows no such check
+     * @param newAreaDemand a new area takes its demand from those months (Dispofold only, see {@link #newAreas})
      */
     public record Request(Path folder, String month, String to, int historyMonths, Integer areasFromHistory,
             Integer shiftsFromHistory, String demand, Integer mixMinDuties, int hiddenShiftsMonths, int recentMonths,
             Map<String, Object> mapping, Map<String, Object> corrections, boolean nightsFair, String areaSource,
-            int historyAreaDuties, String demandMax, boolean shiftUsage, boolean dutyHistory) {
+            int historyAreaDuties, String demandMax, boolean shiftUsage, boolean dutyHistory, int newAreaMonths,
+            boolean newAreaDemand) {
+
+        /** Without the check for new areas, as sp5_export.py. */
+        public Request(Path folder, String month, String to, int historyMonths, Integer areasFromHistory,
+                Integer shiftsFromHistory, String demand, Integer mixMinDuties, int hiddenShiftsMonths,
+                int recentMonths, Map<String, Object> mapping, Map<String, Object> corrections, boolean nightsFair,
+                String areaSource, int historyAreaDuties, String demandMax, boolean shiftUsage, boolean dutyHistory) {
+            this(folder, month, to, historyMonths, areasFromHistory, shiftsFromHistory, demand, mixMinDuties,
+                    hiddenShiftsMonths, recentMonths, mapping, corrections, nightsFair, areaSource, historyAreaDuties,
+                    demandMax, shiftUsage, dutyHistory, 0, false);
+        }
 
         /** Without the duty histories of the people, as sp5_export.py. */
         public Request(Path folder, String month, String to, int historyMonths, Integer areasFromHistory,
@@ -110,15 +124,22 @@ public final class Sp5Export {
 
     /**
      * The dataset (with appliedCorrections), the report rows (29 columns each, sorted) and the warnings; besides, for
-     * Dispofold only and not in the files: where each person's areas come from (person id -> area -> text) and the
-     * counts of the areas by their source.
+     * Dispofold only and not in the files: where each person's areas come from (person id -> area -> text), the
+     * counts of the areas by their source and the new areas (see {@link #newAreas}).
      */
     public record Result(Map<String, Object> dataset, List<List<Object>> reportRows, List<String> warnings,
-            Map<String, Map<String, String>> areaSources, Map<String, Integer> areaCounts) {
+            Map<String, Map<String, String>> areaSources, Map<String, Integer> areaCounts, List<NewArea> newAreas) {
 
         public Result(Map<String, Object> dataset, List<List<Object>> reportRows, List<String> warnings) {
-            this(dataset, reportRows, warnings, Map.of(), Map.of());
+            this(dataset, reportRows, warnings, Map.of(), Map.of(), List.of());
         }
+    }
+
+    /**
+     * An area for which only the last {@code months} of the history give a minimum demand on the day types
+     * {@code days} (MON..SUN), the whole history none; {@code taken}: its demand is that of those months.
+     */
+    public record NewArea(String areaId, List<String> days, int months, boolean taken) {
     }
 
     private Sp5Export() {
@@ -340,6 +361,9 @@ public final class Sp5Export {
         if (q.recentMonths() < 0) {
             throw new Sp5Error("Bereiche nicht mehr gearbeitet: Monate müssen 0 oder mehr sein");
         }
+        if (q.newAreaMonths() < 0) {
+            throw new Sp5Error("Neue Bereiche: Monate müssen 0 oder mehr sein");
+        }
         if (q.mixMinDuties() != null && q.mixMinDuties() < 1) {
             throw new Sp5Error("Schichtmix: Mindestzahl der Dienste muss mindestens 1 sein");
         }
@@ -359,6 +383,7 @@ public final class Sp5Export {
                 q.nightsFair());
         job.areaSource = q.areaSource();
         job.historyAreaDuties = q.historyAreaDuties();
+        job.newAreaMonths = q.newAreaMonths();
         Map<String, Object> dataset = job.run();
         List<List<Object>> rows = new ArrayList<>();
         if (q.corrections() != null) {
@@ -389,6 +414,8 @@ public final class Sp5Export {
             }
         }
         dataset.put("appliedCorrections", Corrections.section(q.corrections(), rows));
+        // after the corrections (which compare with the demand as sp5_export.py computes it), before the maxima
+        List<NewArea> newAreas = newAreas(dataset, job.recentDemand, q.newAreaMonths(), q.newAreaDemand());
         // after the corrections, which compare with the demand as sp5_export.py computes it: corrected demand too
         if (q.demand().equals("history") && DEMAND_MAX_MIN.equals(q.demandMax())) {
             withMaxAtMinimum(dataset);
@@ -418,7 +445,67 @@ public final class Sp5Export {
                 .thenComparing(person::get)
                 .thenComparing(r -> (String) r.get(2), Py::compareStr)
                 .thenComparing(r -> (String) r.get(3), Py::compareStr));
-        return new Result(dataset, report, job.warnings, job.areaSources, job.areaCounts);
+        return new Result(dataset, report, job.warnings, job.areaSources, job.areaCounts, newAreas);
+    }
+
+    /**
+     * The areas for which the demand of the last months of the history ({@code recent}, null if not computed) has a
+     * minimum on a day type MON..SUN where the demand of the whole history has none: an area started within the
+     * history, whose median over all its months is 0. Areas whose demand a correction replaced are left out. With
+     * {@code take}, each such area's rules are those of the last months, in the place of its first rule (at the end
+     * if it had none), as plugins/sp5/tools/sp5-vergleich.py does with a run of sp5_export.py over those months.
+     */
+    @SuppressWarnings("unchecked")
+    static List<NewArea> newAreas(Map<String, Object> dataset, List<Map<String, Object>> recent, int months,
+            boolean take) {
+        if (recent == null) {
+            return List.of();
+        }
+        Set<String> corrected = ((Map<String, Object>) ((Map<String, Object>) dataset.get("appliedCorrections"))
+                .get("demand")).keySet();
+        List<NewArea> found = new ArrayList<>();
+        for (Map<String, Object> a : (List<Map<String, Object>>) dataset.get("areas")) {
+            String area = (String) a.get("id");
+            List<Map<String, Object>> all = (List<Map<String, Object>>) dataset.get("demand");
+            List<String> days = new ArrayList<>();
+            for (String code : TimeUtil.WEEKDAY_CODES) {
+                if (!hasMinimum(all, area, code) && hasMinimum(recent, area, code)) {
+                    days.add(code);
+                }
+            }
+            if (days.isEmpty() || corrected.contains(area)) {
+                continue;
+            }
+            found.add(new NewArea(area, days, months, take));
+            if (take) {
+                int at = all.size();
+                for (int i = 0; i < all.size(); i++) {
+                    if (area.equals(all.get(i).get("areaId"))) {
+                        at = i;
+                        break;
+                    }
+                }
+                List<Map<String, Object>> result = new ArrayList<>(all.subList(0, at));
+                for (Map<String, Object> r : recent) {
+                    if (area.equals(r.get("areaId"))) {
+                        result.add(r);
+                    }
+                }
+                for (Map<String, Object> r : all.subList(at, all.size())) {
+                    if (!area.equals(r.get("areaId"))) {
+                        result.add(r);
+                    }
+                }
+                dataset.put("demand", result);
+            }
+        }
+        return found;
+    }
+
+    /** A rule of the area for the day type (not for a date) with a minimum above 0. */
+    private static boolean hasMinimum(List<Map<String, Object>> rules, String area, String code) {
+        return rules.stream().anyMatch(r -> area.equals(r.get("areaId")) && !Py.truthy(r.get("date"))
+                && ((List<?>) r.get("days")).contains(code) && Py.pyInt(r.get("min")) > 0);
     }
 
     /**

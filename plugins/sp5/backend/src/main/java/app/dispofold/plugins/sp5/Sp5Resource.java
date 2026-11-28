@@ -82,7 +82,8 @@ public class Sp5Resource {
             JsonNode stored = plugin.settings().get("options");
             ObjectNode options = body.has("options") ? (ObjectNode) body.get("options")
                     : ((ObjectNode) body).putObject("options");
-            for (String k : new String[] { "areaSource", "historyAreaDuties", "demandMax" }) {
+            for (String k : new String[] { "areaSource", "historyAreaDuties", "demandMax", "newAreaMonths",
+                    "newAreaDemand" }) {
                 if (!options.has(k)) {
                     options.set(k, stored.get(k));
                 }
@@ -135,6 +136,12 @@ public class Sp5Resource {
         // nor this: each person's duties per shift and length in the history months (a field of the people that the
         // comparison sets aside)
         question.put("dutyHistory", request.dutyHistory());
+        // nor this: the areas for which only the last months of the history give a minimum demand, and whether they
+        // took the demand of those months (the comparison then takes theirs from a run of sp5_export.py over them)
+        question.put("newAreaMonths", request.newAreaMonths());
+        question.put("newAreaDemand", request.newAreaDemand());
+        question.set("newAreas", mapper.valueToTree(result.newAreas().stream().map(Sp5Export.NewArea::areaId)
+                .toList()));
         question.set("areaCounts", mapper.valueToTree(result.areaCounts()));
         // the restrictions as rows (as the export writes them) and as the pages show them: the states of whole areas
         // and the exceptions (numbers only)

@@ -25,7 +25,9 @@ import app.dispofold.plugin.api.PluginErrors;
  * areas below that left out or kept on request; areasFromHistory then has no effect). New settings start with
  * "reserve"; stored settings from before the option keep "groups", so that they compute as before. {@code demandMax}
  * (Dispofold only) is the maximum of the demand from the history: "p90" (as sp5_export.py) or "min" (the minimum);
- * stored settings from before the option keep "p90". {@code "proposals":
+ * stored settings from before the option keep "p90". {@code newAreaMonths} (Dispofold only, 0 to the history's
+ * maximum, 0 off) are the last months of the history that find areas started within it, {@code newAreaDemand}
+ * (default off, as before the option) gives such an area the demand of those months. {@code "proposals":
  * {share, minDuties, months, restWords, discarded, familyShare, familyMinDuties, familyRatio, ignoreUntimed}} are the settings of the mapping proposals ({@link Sp5Proposals});
  * the discarded keys change only through their own routes, a save keeps the stored ones.
  */
@@ -58,6 +60,8 @@ final class Sp5Settings {
         o.put("areaSource", "reserve");
         o.put("historyAreaDuties", 3);
         o.put("demandMax", NEW_DEMAND_MAX);
+        o.put("newAreaMonths", 3);
+        o.put("newAreaDemand", false);
         ObjectNode p = s.putObject("proposals");
         p.put("share", 80);
         p.put("minDuties", 3);
@@ -150,6 +154,12 @@ final class Sp5Settings {
         if (!o.get("demandMax").isTextual() || !DEMAND_MAXIMA.contains(o.get("demandMax").asText())) {
             throw invalid("demandMax");
         }
+        if (!intIn(o.get("newAreaMonths"), 0, MAX_HISTORY_MONTHS)) {
+            throw invalid("newAreaMonths");
+        }
+        if (!o.get("newAreaDemand").isBoolean()) {
+            throw invalid("newAreaDemand");
+        }
         JsonNode p = s.get("proposals");
         if (!intIn(p.get("share"), 1, 100)) {
             throw invalid("proposals.share");
@@ -218,6 +228,9 @@ final class Sp5Settings {
             Map.entry("areaSource", "Bereiche einer Person aus"),
             Map.entry("historyAreaDuties", "Bereich aus der Historie ab … Diensten (ab 1)"),
             Map.entry("demandMax", "Höchstbesetzung aus der Historie"),
+            Map.entry("newAreaMonths", "Neue Bereiche: Vergleich mit den letzten … Monaten (0 bis "
+                    + MAX_HISTORY_MONTHS + ")"),
+            Map.entry("newAreaDemand", "Bedarf neuer Bereiche aus den letzten Monaten"),
             Map.entry("shiftMix", "Gewohnte Verteilung übernehmen"),
             Map.entry("nightsFair", "Nachtschichten automatisch fair verteilen"),
             Map.entry("proposals.share", "Anteil für eine Schicht (1 bis 100 %)"),

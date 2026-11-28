@@ -50,11 +50,12 @@ BASIS = {"groups": "Gruppen", "families": "Schichtnamen"}
 AREA_SOURCE = {"groups": "Gruppen", "history": "Historie", "reserve": "Historie, Gruppen als Reserve"}
 
 
-def run_python(checkout: Path, data: Path, work: Path, request: dict) -> tuple[int, str]:
-    out = work / "python"
+def run_python(checkout: Path, data: Path, work: Path, request: dict, name: str = "python",
+               args: list | None = None) -> tuple[int, str]:
+    out = work / name
     out.mkdir()
-    cmd = [sys.executable, "-X", "utf8", str(checkout / "sp5_export.py"), "--data", str(data), *request["args"],
-           "--mapping", str(work / "mapping.json"), "--out", str(out / "dataset.json"),
+    cmd = [sys.executable, "-X", "utf8", str(checkout / "sp5_export.py"), "--data", str(data),
+           *(args or request["args"]), "--mapping", str(work / "mapping.json"), "--out", str(out / "dataset.json"),
            "--report", str(out / "report.csv")]
     if request.get("corrections"):
         cmd += ["--corrections", str(work / request["corrections"])]
@@ -256,6 +257,43 @@ def main(argv: list[str] | None = None) -> int:
             same = False
         else:
             py = work / "python"
+            recent_ok = True
+            new_areas, months = request.get("newAreas") or [], request.get("newAreaMonths")
+
+            def last(one: str, many: str, plural: str = "Monaten") -> str:
+                # "im letzten Monat", "in den letzten 3 Monaten"
+                return f"{one} letzten Monat" if months == 1 else f"{many} letzten {months} {plural}"
+
+            if new_areas and request.get("newAreaDemand"):
+                # since 0.32.0 (Dispofold only): an area for which only the last months of the history give a minimum
+                # demand takes the demand of those months; the same on the Python result: those areas' rules from a
+                # run of sp5_export.py over those months, each in the place of its first rule (at the end if none)
+                recent_args = list(request["args"])
+                recent_args[recent_args.index("--history-months") + 1] = str(months)
+                recent_code, _ = run_python(checkout, Path(args.daten).resolve(), work, request, "python-recent",
+                                            recent_args)
+                recent_ok = recent_code == 0
+                if recent_ok:
+                    dataset = json.loads((py / "dataset.json").read_text(encoding="utf-8"))
+                    recent = json.loads((work / "python-recent" / "dataset.json").read_text(encoding="utf-8"))
+                    for area in new_areas:
+                        rules = dataset["demand"]
+                        at = next((i for i, r in enumerate(rules) if r["areaId"] == area), len(rules))
+                        dataset["demand"] = (rules[:at] + [r for r in recent["demand"] if r["areaId"] == area]
+                                             + [r for r in rules[at:] if r["areaId"] != area])
+                    (py / "dataset.json").write_text(json.dumps(dataset, ensure_ascii=False, indent=1) + "\n",
+                                                     encoding="utf-8")
+                    lines.append(f"Bedarf neuer Bereiche aus {last('dem', 'den')}: {len(new_areas)} "
+                                 f"{'Bereich' if len(new_areas) == 1 else 'Bereiche'}; für den Vergleich ist im "
+                                 "Ergebnis von sp5_export.py ihr Bedarf aus einem Lauf mit --history-months "
+                                 f"{months} genommen")
+                else:
+                    lines.append(f"sp5_export.py über {last('den', 'die', 'Monate')} endete mit Fehler (Code "
+                                 f"{recent_code}); kein Vergleich des Bedarfs neuer Bereiche möglich")
+            elif new_areas:
+                lines.append(f"Neue Bereiche (Mindestbedarf nur {last('im', 'in den')}): {len(new_areas)} "
+                             f"{'Bereich' if len(new_areas) == 1 else 'Bereiche'}; ihr Bedarf kommt wie bei "
+                             "sp5_export.py aus der ganzen Historie")
             demand = request["args"][request["args"].index("--demand") + 1] if "--demand" in request["args"] else "history"
             if request.get("demandMax", "p90") == "min" and demand == "history":
                 # since 0.29.0 (Dispofold only): every maximum of the demand from the history at its minimum; the same
@@ -289,6 +327,7 @@ def main(argv: list[str] | None = None) -> int:
                 compare_dataset((work / "dataset.json").read_bytes(), (py / "dataset.json").read_bytes(), lines),
                 compare_report((work / "report.csv").read_bytes(), (py / "report.csv").read_bytes(), lines),
                 compare_warnings((work / "warnings.txt").read_bytes(), (py / "warnings.txt").read_bytes(), lines)])
+            same = same and recent_ok
     lines.append("ERGEBNIS: alles identisch" if same else "ERGEBNIS: Unterschiede gefunden")
     text = "\n".join(lines) + "\n"
     print(text, end="")

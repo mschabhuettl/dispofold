@@ -107,6 +107,13 @@ final class Sp5Import {
      */
     String areaSource = "groups";
     int historyAreaDuties = 3;
+    /**
+     * Dispofold only: the last months of the history whose demand is computed besides (0: none). Set after
+     * construction; with the demand from the history and fewer months than the history, {@link #recentDemand} holds
+     * the demand of those months alone (see Sp5Export#newAreas).
+     */
+    int newAreaMonths;
+    List<Map<String, Object>> recentDemand;
     /** Per person (E…) and area: where it comes from, as the person page shows it ("Gruppe …; Historie: 14 Dienste"). */
     final Map<String, Map<String, String>> areaSources = new LinkedHashMap<>();
     /** Counts of the areas for the result file: from groups, from history, reserve, people without history. */
@@ -940,8 +947,17 @@ final class Sp5Import {
 
     /** {holidays of the dataset, all SP5 holiday dates}. */
     Object[] holidays() throws Sp5Error {
+        return holidays(historyStart, true);
+    }
+
+    /**
+     * The holidays as a history from {@code start} gives them; with {@code own} false (Dispofold only, for the demand
+     * of the last months, as a run with that history would see them) without warnings.
+     */
+    Object[] holidays(LocalDate start, boolean own) throws Sp5Error {
+        Consumer<String> w = own ? this::warn : x -> { };
         LocalDate dayBefore = Py.at(FILE, 601, () -> TimeUtil.plusDays(first, -1));
-        int fromYear = (historyStart.isBefore(dayBefore) ? historyStart : dayBefore).getYear();
+        int fromYear = (start.isBefore(dayBefore) ? start : dayBefore).getYear();
         int toYear = last.getYear();
         Map<String, String> full = new HashMap<>();
         Set<String> sp5Dates = new HashSet<>();
@@ -956,7 +972,7 @@ final class Sp5Import {
             }
         }
         if (sp5Dates.isEmpty()) {
-            warn("Keine Feiertage in SP5 (5HOLID); verwendet werden die österreichischen Feiertage");
+            w.accept("Keine Feiertage in SP5 (5HOLID); verwendet werden die österreichischen Feiertage");
             List<Map<String, Object>> result = new ArrayList<>();
             for (int y = fromYear; y <= toYear; y++) {
                 result.addAll(Holidays.austrianHolidays(y));
@@ -969,7 +985,7 @@ final class Sp5Import {
         }
         int half = sp5Dates.size() - full.size();
         if (half != 0) {
-            warn(half + " halbe Feiertage (5HOLID INTERVAL) nicht als Feiertag übernommen");
+            w.accept(half + " halbe Feiertage (5HOLID INTERVAL) nicht als Feiertag übernommen");
         }
         List<String> dates = new ArrayList<>(full.keySet());
         dates.sort(Py::compareStr);
@@ -1248,6 +1264,16 @@ final class Sp5Import {
 
     List<Map<String, Object>> demandFromHistory(Set<String> holidayDates, List<Map<String, Object>> sp5Rules)
             throws Sp5Error {
+        return demandFromHistory(holidayDates, sp5Rules, historyStart, true);
+    }
+
+    /**
+     * The demand from the duties from {@code start} to the day before the first month. With {@code own} false
+     * (Dispofold only, the demand of the last months, see {@link #recentDemand}): no report rows, no warnings, and the
+     * rejected and left out duties stay those of the whole history.
+     */
+    List<Map<String, Object>> demandFromHistory(Set<String> holidayDates, List<Map<String, Object>> sp5Rules,
+            LocalDate start, boolean own) throws Sp5Error {
         LocalDate end = Py.at(FILE, 729, () -> TimeUtil.plusDays(first, -1));
         Map<Object, Map<String, Object>> everyone = new LinkedHashMap<>();
         for (Map<String, Object> e : table("5EMPL", true, false)) {
@@ -1263,19 +1289,23 @@ final class Sp5Import {
         Counter counted = new Counter();
         Counter leftOut = new Counter();
         Counter outside = new Counter();
-        rejected = new ArrayList<>();
-        leftOutShifts = new Counter();
+        List<Object[]> rejectedHere = new ArrayList<>();
+        Counter leftOutHere = new Counter();
+        if (own) {
+            rejected = rejectedHere;
+            leftOutShifts = leftOutHere;
+        }
         List<LocalDate> days = new ArrayList<>();
-        for (LocalDate d = historyStart; !d.isAfter(end); d = d.plusDays(1)) {
+        for (LocalDate d = start; !d.isAfter(end); d = d.plusDays(1)) {
             days.add(d);
         }
         java.util.function.Function<LocalDate, String> dayType = d -> holidayDates.contains(d.toString()) ? "HOL"
                 : TimeUtil.WEEKDAY_CODES.get(TimeUtil.weekday(d));
-        for (Duty duty : duties(historyStart, end, everyone, true, null, rejected)) {
+        for (Duty duty : duties(start, end, everyone, true, null, rejectedHere)) {
             Map<String, Object> s = duty.s();
             Object area = s.get("areaId");
             if (!exported.contains(duty.pid())) {
-                leftOutShifts.add(s.get("id"), 1);
+                leftOutHere.add(s.get("id"), 1);
                 if (excludedPeople.contains(duty.pid())) {
                     leftOut.add(t(area, dayType.apply(duty.d())), 1);
                     continue;
@@ -1348,6 +1378,9 @@ final class Sp5Import {
                 rules.addAll(rulesOf(area, List.of("HOL"), null, List.of(window(points[0],
                         Math.min(points[points.length - 1], points[0] + TimeUtil.DAY), 0, null))));
             }
+            if (!own) {
+                continue;
+            }
             List<String> peaks = new ArrayList<>();
             for (int i = 0; i < codes.size(); i++) {
                 String code = codes.get(i);
@@ -1380,6 +1413,9 @@ final class Sp5Import {
                     + "; " + done + " Dienste in den " + historyMonths + " Monaten davor gezählt, davon " + others
                     + " von Mitarbeitern, die nicht übernommen werden; " + skippedDuties
                     + " nicht gezählt (ausgeschlossene Gruppe)");
+        }
+        if (!own) {
+            return rules;
         }
         if (demandSource.equals("history")) {
             warn("Bedarf aus der Historie: Median je Bereich und Tagestyp über die " + historyMonths
@@ -2218,6 +2254,16 @@ final class Sp5Import {
             List<Map<String, Object>> fromHistory = demandFromHistory(holidayDates, demand);
             if (demandSource.equals("history")) {
                 demand = fromHistory;
+                if (newAreaMonths > 0 && newAreaMonths < historyMonths) {
+                    // the days and holidays as a run with that history: without holidays in its years, the
+                    // fallback to the Austrian ones
+                    LocalDate start = TimeUtil.fromIso(TimeUtil.addMonths(month, -newAreaMonths) + "-01");
+                    Set<String> recentHolidays = new HashSet<>();
+                    for (Map<String, Object> h : (List<Map<String, Object>>) holidays(start, false)[0]) {
+                        recentHolidays.add((String) h.get("date"));
+                    }
+                    recentDemand = demandFromHistory(recentHolidays, List.of(), start, false);
+                }
             }
             unmappedReport();
             droppedReport();

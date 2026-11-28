@@ -198,6 +198,42 @@ def test_owner_script_finds_identical_and_anonymous_differences(source, tmp_path
     assert history.returncode == 0 and "ERGEBNIS: alles identisch" in history.stdout, history.stdout + history.stderr
     assert "Dienste der Personen in der Historie: 2 Personen mit Diensten je Schicht und Länge" in history.stdout
     assert compare(_bundle(tmp_path / "historie-ohne.zip", history_out, args)).returncode == 1
+    # since 0.32.0: areas for which only the last months of the history give a minimum demand (Dispofold only). The
+    # folder holds one month of history and the run reads 12. Without the option they are only named
+    full = json.loads(out.read_text(encoding="utf-8"))
+    recent_out = tmp_path / "letzte" / "dataset.json"
+    recent_out.parent.mkdir()
+    recent_args = list(args)
+    recent_args[recent_args.index("--history-months") + 1] = "1"
+    run = subprocess.run(cmp.JAVA + ["--data", str(folder), *recent_args, "--mapping", str(MAPPING), "--out",
+                                     str(recent_out), "--report", str(recent_out.with_suffix(".csv"))],
+                         capture_output=True, text=True, encoding="utf-8")
+    assert run.returncode == 0, run.stderr
+    recent = json.loads(recent_out.read_text(encoding="utf-8"))
+    areas = [a["id"] for a in full["areas"]]
+    new = [a for a in areas if any(r["areaId"] == a for r in full["demand"])
+           and any(r["areaId"] == a for r in recent["demand"])][:2]
+    assert new and all(any(r["areaId"] == a and r["min"] > 0 for r in recent["demand"]) for a in new)
+    named = {"newAreaMonths": 1, "newAreas": new}
+    only = compare(_bundle(tmp_path / "neu-genannt.zip", out, args, extra={**named, "newAreaDemand": False}))
+    assert only.returncode == 0 and "ERGEBNIS: alles identisch" in only.stdout, only.stdout + only.stderr
+    assert (f"Neue Bereiche (Mindestbedarf nur im letzten Monat): {len(new)} Bereiche; ihr Bedarf kommt wie bei "
+            "sp5_export.py aus der ganzen Historie") in only.stdout
+    # with the option: their demand is that of the last month (the demand comes area by area, in their order)
+    taken = dict(full)
+    taken["demand"] = [r for a in areas for r in (recent if a in new else full)["demand"] if r["areaId"] == a]
+    taken_out = tmp_path / "neu" / "dataset.json"
+    taken_out.parent.mkdir()
+    taken_out.write_text(json.dumps(taken, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    for suffix in (".csv", ".warnings"):
+        taken_out.with_suffix(suffix).write_bytes(out.with_suffix(suffix).read_bytes())
+    assert taken_out.read_bytes() != out.read_bytes()
+    took = compare(_bundle(tmp_path / "neu.zip", taken_out, args, extra={**named, "newAreaDemand": True}))
+    assert took.returncode == 0 and "ERGEBNIS: alles identisch" in took.stdout, took.stdout + took.stderr
+    assert (f"Bedarf neuer Bereiche aus dem letzten Monat: {len(new)} Bereiche; für den Vergleich ist im Ergebnis "
+            "von sp5_export.py ihr Bedarf aus einem Lauf mit --history-months 1 genommen") in took.stdout
+    assert compare(_bundle(tmp_path / "neu-ohne.zip", taken_out, args, extra={**named, "newAreaDemand": False})
+                   ).returncode == 1
     # the same result compared as if nights were marked automatically: the difference shows
     assert compare(_bundle(tmp_path / "mit-nacht.zip", plain_out, args, nights_fair=True)).returncode == 1
     # a changed person name and a changed number: found, and nothing of the data in the result

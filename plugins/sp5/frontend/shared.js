@@ -11,15 +11,15 @@ export const pageHref = (path) => `#/plugin/${ID}/${path}`;
 export const TAKE_OVER = `#/uebernehmen/${ID}`;
 
 /**
- * The options of an export: [key, kind] (number, optional number, a choice of values); shiftMix and nightsFair are
- * checkboxes. The first ones are what a beginner looks at; the others, which most sites leave as they are, stand under
+ * The options of an export: [key, kind] (number, optional number, a choice of values); newAreaDemand, shiftMix and
+ * nightsFair are checkboxes. The first ones are what a beginner looks at; the others, which most sites leave as they are, stand under
  * "Erweitert".
  */
 const CHOICES = { demand: ['history', 'sp5'], areaSource: ['reserve', 'history', 'groups'], demandMax: ['p90', 'min'] };
 const OPTIONS = [['historyMonths', 'number'], ['areaSource', 'choice'], ['historyAreaDuties', 'number'], ['demand', 'choice'],
   ['demandMax', 'choice']];
 const ADVANCED = [['areasFromHistory', 'optional'], ['shiftsFromHistory', 'optional'], ['mixMinDuties', 'number'],
-  ['hiddenShiftsMonths', 'number'], ['recentMonths', 'number']];
+  ['hiddenShiftsMonths', 'number'], ['recentMonths', 'number'], ['newAreaMonths', 'number']];
 
 /**
  * First and last month as choices with the month names of the program (Jänner 2027); value() gives { month, to } or
@@ -53,7 +53,8 @@ export function optionsText(options = {}) {
     return v == null || v === '' ? t('plugin.sp5.options.off') : String(v);
   };
   return [...OPTIONS, ...ADVANCED].map(([key, kind]) => `${t(`plugin.sp5.option.${key}`)}: ${value(key, kind)}`)
-    .concat(`${t('plugin.sp5.option.shiftMix')}: ${options.shiftMix === false ? t('plugin.sp5.options.no') : t('plugin.sp5.options.yes')}`,
+    .concat(`${t('plugin.sp5.option.newAreaDemand')}: ${options.newAreaDemand === true ? t('plugin.sp5.options.yes') : t('plugin.sp5.options.no')}`,
+      `${t('plugin.sp5.option.shiftMix')}: ${options.shiftMix === false ? t('plugin.sp5.options.no') : t('plugin.sp5.options.yes')}`,
       `${t('plugin.sp5.option.nightsFair')}: ${options.nightsFair === true ? t('plugin.sp5.options.yes') : t('plugin.sp5.options.no')}`)
     .join('; ');
 }
@@ -72,18 +73,22 @@ export function optionFields(prefix, options = {}) {
     inputs[key] = control;
     return field(key, control);
   };
+  // off unless chosen: a new area keeps the demand of the whole history
+  const newAreaDemand = h('input', { id: `${prefix}-newAreaDemand`, type: 'checkbox', checked: options.newAreaDemand === true });
   const shiftMix = h('input', { id: `${prefix}-shiftMix`, type: 'checkbox', checked: options.shiftMix !== false });
   // off unless chosen: a shift rule without "Fair verteilen" leaves night shifts unmarked
   const nightsFair = h('input', { id: `${prefix}-nightsFair`, type: 'checkbox', checked: options.nightsFair === true });
   const number = (v) => (v === '' ? null : Number(v));
   return {
     elements: [...OPTIONS.map(row),
+      h('label.check', {}, newAreaDemand, t('plugin.sp5.option.newAreaDemand'), info(t('plugin.sp5.option.newAreaDemand.help'), t('plugin.sp5.option.newAreaDemand'))),
       h('details.advanced', { id: `${prefix}-advanced` }, h('summary', {}, t('plugin.sp5.options.advanced')),
         h('p.muted', {}, t('plugin.sp5.options.advanced.intro')), ...ADVANCED.map(row),
         h('label.check', {}, shiftMix, t('plugin.sp5.option.shiftMix'), info(t('plugin.sp5.option.shiftMix.help'), t('plugin.sp5.option.shiftMix'))),
         h('label.check', {}, nightsFair, t('plugin.sp5.option.nightsFair'), info(t('plugin.sp5.option.nightsFair.help'), t('plugin.sp5.option.nightsFair'))))],
     value() {
       const out = Object.fromEntries([...OPTIONS, ...ADVANCED].map(([key, kind]) => [key, kind === 'choice' ? inputs[key].value : number(inputs[key].value)]));
+      out.newAreaDemand = newAreaDemand.checked;
       out.shiftMix = shiftMix.checked;
       out.nightsFair = nightsFair.checked;
       return out;
