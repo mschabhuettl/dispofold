@@ -75,9 +75,12 @@ public class PlanService {
      *        import)
      * @param improvedMillis while solving: the time into the solve of the last better plan (0: none yet)
      * @param issued when the plan was last printed or exported (null: never); "Planen" then offers to fill gaps only
+     * @param timeLimitReached the last solve ended at its time limit before its move limit: the plan depends on the
+     *        speed of the machine
      */
     public record PlanState(Plan plan, boolean solving, long elapsedMillis, int hardViolations, boolean stale,
-            boolean previousMonthChanged, boolean previousFromPlan, long improvedMillis, Instant issued) {
+            boolean previousMonthChanged, boolean previousFromPlan, long improvedMillis, Instant issued,
+            boolean timeLimitReached) {
     }
 
     /**
@@ -232,10 +235,11 @@ public class PlanService {
         Instant issued = stored == null ? null : stored.issued();
         if (run != null) {
             return new PlanState(plan, true, Math.max(run.elapsedMillis, (System.nanoTime() - run.started) / 1_000_000),
-                    run.hardViolations, stale, previousChanged, fromPlan, run.elapsedMillis, issued);
+                    run.hardViolations, stale, previousChanged, fromPlan, run.elapsedMillis, issued, false);
         }
         return new PlanState(plan, isSolving(month), stored == null ? 0 : stored.elapsedMillis(),
-                stored == null ? 0 : stored.hardViolations(), stale, previousChanged, fromPlan, 0, issued);
+                stored == null ? 0 : stored.hardViolations(), stale, previousChanged, fromPlan, 0, issued,
+                stored != null && stored.timeLimitReached());
     }
 
     /** Notes that the plan was printed or exported; neither the plan nor whether it is up to date changes. */
@@ -371,6 +375,7 @@ public class PlanService {
             store.savePlan(new Plan(Plan.FORMAT, 1, month, PlanStatus.SOLVING, current.score(), seed, Instant.now(),
                     current.assignments()), before == null ? 0 : before.hardViolations(), 0);
             store.savePlanInputs(month, inputHash(month), previousHash(month));
+            store.markTimeLimitReached(month, false);
             Run run = new Run(seed, gapsOnly);
             runs.put(month, run);
             try {
@@ -419,6 +424,7 @@ public class PlanService {
             store.savePlan(new Plan(Plan.FORMAT, 1, month, status, progress.score(), run.seed, Instant.now(),
                     sorted(progress.assignments())), progress.hardViolations(), progress.elapsedMillis());
             if (progress.finished()) {
+                store.markTimeLimitReached(month, progress.timeLimitReached());
                 run.finished = true;
                 runs.remove(month, run);
             }

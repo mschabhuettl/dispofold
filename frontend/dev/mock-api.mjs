@@ -418,7 +418,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
         return { plan, solving: true, elapsedMillis: elapsed, hardViolations: Math.max(0, 3 - Math.floor(elapsed / 1000)) };
       }
     }
-    return { plan, solving: false, elapsedMillis: 0, hardViolations: 0, stale: stale.has(m), issued: issued.get(m) ?? null };
+    return { plan, solving: false, elapsedMillis: 0, hardViolations: 0, stale: stale.has(m), issued: issued.get(m) ?? null, timeLimitReached: false };
   }
 
   function toCsv(m) {
