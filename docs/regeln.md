@@ -247,7 +247,12 @@ Beispiele, was jede Regel verhindert (Personen und Schichten erfunden, Standardw
   | 100000 | +0,8 % | 282 | 82 | 0 |
 
   Mit „normal“ (Startwert 1): 2000 +6,0 %, 118 Einzeldienste, 48 Wechsel; 8000 +3,1 %, 133 Einzeldienste, 40
-  Wechsel; je ohne Lücke. Toleranz 0 beim Ziel statt 8 senkte die Stunden über dem Minimum nicht (+6,5 %). 8000 bringt den Monat unter 5 %
+  Wechsel; je ohne Lücke. Toleranz 0 beim Ziel statt 8 senkte die Stunden über dem Minimum nicht (+6,5 %).
+  Im großen synthetischen Monat (250 Schichtvarianten, ohne Anteile, „schnell“) reicht das Gewicht nicht unter 5 %:
+  Mit der Höchstbesetzung des Datensatzes bleibt er bei +11,4 %, fast alles davon über der Höchstbesetzung
+  (Überbesetzung, auf die keine Qualitätsregel wirkt); mit Minimum + 1 sinkt er von +15,3 % auf +12,9 %, davon
+  +4,0 % über der Höchstbesetzung. Dort liegt der größere Teil an den Schichten, die nicht zum Bedarf passen, und
+  an der Rechenzeit, wie oben gemessen. 8000 bringt den Monat unter 5 %
   über dem Minimum, ohne Lücke, mit etwas mehr Einzeldiensten; wem Blöcke wichtiger sind, stellt die Wichtigkeit
   auf „weniger“ (4000). Monate ohne Höchstbesetzung über dem Minimum ändern sich nicht: Dort ist jede Person über
   dem Minimum Überbesetzung. Gespeicherte Regeln mit 2000 (oder 1000 und 4000 als Wichtigkeit) bekommen den neuen
@@ -777,9 +782,12 @@ bevorzugt, hat daran auf dem synthetischen Monat etwas geändert.
   Eintritt) wäre alles ungewohnt. Ab 0.33.0 zählt `personLengths` bei einer solchen kurzen Historie die Längen
   über der längsten Klasse, die die Person hatte: Wer nur einige Dienste von 10 Stunden hatte, bekommt keinen von
   12 Stunden, solange es anders geht; `personShifts` gilt dann nicht. Bis 0.32.0 zählte bei weniger als 10
-  Diensten nichts, auch nicht ein Dienst von 12 Stunden für jemanden, der nie einen hatte. Ohne Dienste der
-  Historie, oder mit Gewicht 0, ändert sich an der Planung nichts, auch nicht am Startplan. Von Hand ist jede Schicht möglich; ein solcher Dienst erscheint unter Prüfen als Treffer mit Person
-  und Tag.
+  Diensten nichts, auch nicht ein Dienst von 12 Stunden für jemanden, der nie einen hatte. Gemessen am
+  synthetischen Monat mit Anteilen und Diensten der Historie, Höchstbesetzung Minimum + 1, jede dritte Person mit nur
+  5 Diensten Historie, „schnell“, Startwert 1, Gewicht `overMinimum` 2000: Dienste dieser Personen, die länger sind
+  als alle bisherigen, 72 → 4; Dienste ab 12 Stunden im ganzen Plan 445 → 421; Einzeldienste 161 → 127; Lücken 0.
+  Ohne Dienste der Historie, oder mit Gewicht 0, ändert sich an der Planung nichts, auch nicht am Startplan. Von
+  Hand ist jede Schicht möglich; ein solcher Dienst erscheint unter Prüfen als Treffer mit Person und Tag.
 - **Startplan und Zusammenlegen:** Der Startplan zählt eine für die Person ungewohnte Schicht wie eine, die etwas
   weniger deckt (eine ungewohnte Länge doppelt so viel). Das Zusammenlegen verlängert einen Dienst nicht in eine
   Länge, die die Person nie hatte.
