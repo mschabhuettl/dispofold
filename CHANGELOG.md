@@ -3,6 +3,16 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.33.0 (unreleased)
+
+- **Gründlichkeit „sehr gründlich“:** Unter Regeln, Erweitert eine vierte Stufe für den endgültigen Plan eines
+  Monats: 10 000 000 Schritte, höchstens 60 Minuten. Mit den Demodaten (150 Personen) etwa 35 Minuten. Erreicht ein
+  langsamer Rechner die Schritte nicht in der Stunde, endet die Planung am Zeitlimit, und der Plan hängt dann vom
+  Rechner ab.
+- **Stopp ohne Verbesserung** (`SOLVER_UNIMPROVED_SECONDS`) zählt ab dem ersten Schritt der Suche; bisher zählte
+  auch die Zeit davor, und ein langsamer Start konnte die Planung ohne einen Schritt beenden. Er wirkt weiter nur mit
+  `SOLVER_MOVE_LIMIT=0`: Mit einer Schrittzahl, auch der aus der Gründlichkeit, ist er aus.
+
 ## 0.32.0 (2026-11-28)
 
 - **Krankmeldung in der Planzelle:** Das Menü einer Zelle im Dienstplan hat **Abwesenheit eintragen …**, mit Person
