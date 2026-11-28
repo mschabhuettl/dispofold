@@ -6,29 +6,31 @@ hier ergänzt und ändert man sie, zum Beispiel bei einer Krankmeldung nach dem 
 
 ![Die Seite Eingaben, nummeriert](../screenshots/eingaben.png)
 
-1. **Person:** zeigt nur die Einträge einer Person (Standard: **Alle Personen**). Neue Einträge sind dann für
-   diese Person vorbelegt. Gespeichert wird trotzdem immer der ganze Monat.
+1. **Person:** Hier wählt man zuerst, für wen man etwas einträgt; alle Formulare darunter gelten für diese
+   Person. Die Listen zeigen dann nur ihre Einträge, mit **Alle Personen** die aller (Formulare sagen dann, dass
+   zuerst eine Person zu wählen ist).
 2. [Abwesenheiten](#abwesenheiten)
-3. [Wünsche](#wünsche)
-4. [Vorgaben](#vorgaben) (im Bild der Link unter dem Titel; die Liste steht unter den Wünschen)
-5. **Speichern** übernimmt alle Änderungen der Seite auf einmal. Der Knopf steht in einer Leiste, die beim
-   Scrollen unten im Fenster bleibt.
+3. [Frei](#frei)
+4. [Wünsche](#wünsche)
+5. [Vorgaben](#vorgaben)
 
 Die Links **Abwesenheiten**, **Wünsche** und **Vorgaben** unter dem Titel springen zur jeweiligen Liste.
 
-So trägt man etwas ein: in der Zeile über einer Liste die Felder wählen, **Hinzufügen**, dann **Speichern**. Die
-neue Zeile ist hervorgehoben, das Programm scrollt zu ihr, und sie trägt bis zum Speichern den Hinweis
-„Hinzugefügt, noch nicht gespeichert“. **Entfernen** am Ende einer Zeile nimmt einen Eintrag heraus. Solange etwas
-nicht gespeichert ist, steht **Ungespeicherte Änderungen** neben dem Knopf; wer die Seite oder den Monat dann
-wechselt oder den Browser schließt, wird gefragt, ob die Änderungen verloren gehen sollen.
+So trägt man etwas ein: Person wählen, in der Zeile über einer Liste die Felder ausfüllen, **Hinzufügen**. Der
+Eintrag ist sofort gespeichert; unten erscheint „Hinzugefügt und gespeichert.“ mit **Rückgängig**, das ihn wieder
+herausnimmt. **Entfernen** am Ende einer Zeile nimmt einen Eintrag ebenso sofort heraus („Entfernt und
+gespeichert.“, auch mit **Rückgängig**). Ein eigenes Speichern gibt es nicht.
 
-Nach dem Speichern zeigt ein schon geplanter Monat „Plan veraltet: neu planen“: Der Plan kennt die neuen Eingaben
+Datum: ein Datumsfeld des Browsers (mit kleinem Kalender, oder eintippen), nur Tage des Monats. **bis (optional)**
+macht aus einem Tag einen Zeitraum: Bei Frei, Wünschen und Vorgaben entsteht ein Eintrag für jeden Tag.
+
+Nach einer Änderung zeigt ein schon geplanter Monat „Plan veraltet: neu planen“: Der Plan kennt die neuen Eingaben
 noch nicht. In einem abgeschlossenen Monat sind die Eingaben nur lesbar; zum Ändern den Monat zuerst unter **Daten**,
 **Monate** wieder öffnen (siehe [Monat abschließen](monatsabschluss.md#monat-wieder-öffnen)).
 
 ## Abwesenheiten
 
-Felder: **Person**, **Von**, **Bis** (der letzte Tag zählt mit; für einen einzelnen Tag dasselbe Datum) und **Art**
+Felder: **Von**, **Bis** (der letzte Tag zählt mit; für einen einzelnen Tag dasselbe Datum) und **Art**
 (eine Abwesenheitsart aus den Stammdaten, zum Beispiel „U Urlaub“ oder „K Krankenstand“). Eine Abwesenheit über
 mehrere Tage steht als ein Eintrag mit Zeitraum und Zahl der Tage in der Liste.
 
@@ -40,17 +42,26 @@ mehrere Tage steht als ein Eintrag mit Zeitraum und Zahl der Tage in der Liste.
   Dienstplan danach einen Regelverstoß an diesem Tag; wie man ihn behebt, zeigt
   [Ein Monat Schritt für Schritt](beispiel.md#8-eine-krankmeldung-nach-dem-planen).
 
+## Frei
+
+Felder: **Datum**, **bis (optional)** und **Art**:
+
+- **gewünscht:** ein Wunsch, an diesem Tag frei zu haben (in der Liste der Wünsche „frei gewünscht“). Die Planung
+  erfüllt ihn, wenn es geht.
+- **sicher:** ein fest zugesagter freier Tag, eine Vorgabe (in der Liste der Vorgaben „frei sicher“). Die Planung
+  plant an diesem Tag nie einen Dienst.
+
 ## Wünsche
 
-Felder: **Person**, **Datum**, **Art** und **Schicht (bei Schichtwunsch)**; die Schicht lässt sich nur bei
-„diese Schicht“ und „diese Schicht nicht“ wählen. Die Arten:
+Felder: **Datum**, **bis (optional)**, **Art** und **Schicht (bei Schichtwunsch)**. Die Arten:
 
 | Art | Bedeutung |
 |---|---|
-| frei | kein Dienst an diesem Tag |
-| Dienst | irgendein Dienst |
-| diese Schicht | genau die gewählte Schicht |
-| diese Schicht nicht | jede andere Schicht oder frei |
+| arbeiten | irgendein Dienst |
+| Schicht … | genau die gewählte Schicht |
+| nicht Schicht … | jede andere Schicht oder frei |
+
+Einen freien Tag wünscht man unter [Frei](#frei).
 
 - Je Person und Tag gibt es einen Wunsch; ein neuer ersetzt den alten.
 - Die Planung erfüllt Wünsche, so gut es geht, und verteilt die Erfüllung gleichmäßig: Wem in den Vormonaten
@@ -63,8 +74,8 @@ Felder: **Person**, **Datum**, **Art** und **Schicht (bei Schichtwunsch)**; die 
 
 ## Vorgaben
 
-Felder: **Person**, **Datum** und **Dienst**: eine Schicht aus den Bereichen der Person oder **frei (freier Tag)**
-(Standard).
+Felder: **Datum**, **bis (optional)** und **Dienst**: eine Schicht aus den Bereichen der Person. Einen fest
+zugesagten freien Tag trägt man unter [Frei](#frei) als **sicher** ein.
 
 - Eine Vorgabe gilt fest. Die Planung ändert sie nie, auch nicht beim **Fixierungen lösen**. Entfernen lässt sie
   sich nur hier.
@@ -78,9 +89,9 @@ Felder: **Person**, **Datum** und **Dienst**: eine Schicht aus den Bereichen der
 ## Wenn jemand anderer inzwischen gespeichert hat
 
 Im Serverbetrieb können mehrere Personen zugleich planen. Hat jemand anderer die Eingaben desselben Monats
-gespeichert, seit man die Seite geöffnet hat, fragt das Programm beim **Speichern** in einem Fenster des Browsers:
-
-- **OK:** Die eigenen Änderungen werden in die neue Fassung übernommen. Hat die andere Person denselben Eintrag
-  (gleiche Person, gleicher Tag) anders geändert, gilt die eigene Änderung. Die Meldung nennt, wie viele Einträge
-  das betrifft. Danach die Eingaben prüfen und noch einmal **Speichern**.
-- **Abbrechen:** Die eigenen Änderungen werden verworfen, die neue Fassung wird geladen.
+gespeichert, seit man die Seite geöffnet hat, lädt das Programm beim **Hinzufügen** oder **Entfernen** die neue
+Fassung und wendet die eigene Änderung darauf an, wenn ihre Tage unverändert sind („Gespeichert. Jemand anderes
+hatte inzwischen andere Einträge gespeichert; sie sind jetzt auch geladen.“). Hat die andere Person dieselben Tage
+geändert, wird nichts gespeichert, und die Seite zeigt die neue Fassung („Nicht gespeichert: jemand anderes hat
+diese Tage inzwischen geändert. Die neue Fassung ist geladen, bitte prüfen.“). Ebenso geht **Rückgängig** dann nicht
+mehr.

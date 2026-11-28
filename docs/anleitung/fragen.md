@@ -41,8 +41,8 @@ der Seite der Person nennt beide Zahlen, **Warum dieser Dienst?** den Grund.
 Erfüllung wird gleichmäßig verteilt. Je Person zählen höchstens 6 Wünsche (einstellbar). Was sicher gelten muss,
 trägt man als [Vorgabe](eingaben.md#vorgaben) ein.
 
-**Wie bekommt jemand an einem Tag sicher frei?** Unter **Eingaben** eine Vorgabe **frei (freier Tag)** für den
-Tag eintragen, oder eine Abwesenheit, wenn es eine ist. Ein Wunsch „frei“ ist nur ein Wunsch.
+**Wie bekommt jemand an einem Tag sicher frei?** Unter **Eingaben**, **Frei** den Tag mit der Art **sicher**
+eintragen, oder eine Abwesenheit, wenn es eine ist. **gewünscht** ist nur ein Wunsch.
 
 **Neu planen hat Dienste anderer Personen verschoben.** Eine Planung verbessert den gespeicherten Plan und darf
 dabei alles ändern, was nicht [fixiert](begriffe.md#fixiert) ist, auch Dienste, die mit der Änderung nichts zu tun
