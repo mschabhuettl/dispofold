@@ -1,36 +1,38 @@
-// Merging the Eingaben of a month after a 409 period.conflict, and absences as date ranges. Pure, no DOM.
-// Entries are keyed by person and date (one absence, wish and fixed duty per person and day).
+// Changes of the Eingaben of a month (saved one at a time, undone, checked after a 409 period.conflict), and absences
+// as date ranges. Pure, no DOM. Entries are keyed by person and date (one absence, wish and fixed duty per person and day).
 import { addDays } from './dates.js';
 
-const LISTS = ['absences', 'wishes', 'fixed'];
-const key = (e) => `${e.personId}|${e.date}`;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
+/** The days from..to, both included (none when to is before from). */
+export function daysOf(from, to) {
+  const days = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
+  return days;
+}
+
 /**
- * Applies the local changes (base -> local) onto the server's newer version.
- * Returns the merged period (with the server's revision) and the keys where both sides changed the same entry
- * differently; there the local change wins and the caller shows them for checking.
+ * A change of one list ('absences', 'wishes' or 'fixed'): the entries of one person on the given days replaced by
+ * `after` (empty: removed). It keeps what it replaces (`before`), so it can be undone (inverse) or checked against a
+ * newer version of the month (stillApplies).
  */
-export function mergePeriod(base, local, server) {
-  const merged = { ...server };
-  const conflicts = [];
-  for (const list of LISTS) {
-    const b = new Map((base[list] ?? []).map((e) => [key(e), e]));
-    const l = new Map((local[list] ?? []).map((e) => [key(e), e]));
-    const s = new Map((server[list] ?? []).map((e) => [key(e), e]));
-    const out = new Map(s);
-    for (const k of new Set([...b.keys(), ...l.keys()])) {
-      const before = b.get(k);
-      const mine = l.get(k);
-      if (same(before, mine)) continue; // not changed locally: the server's version stays
-      const theirs = s.get(k);
-      if (!same(before, theirs) && !same(mine, theirs)) conflicts.push({ list, key: k });
-      if (mine) out.set(k, mine);
-      else out.delete(k);
-    }
-    merged[list] = [...out.values()];
-  }
-  return { period: merged, conflicts };
+export function change(period, list, personId, dates, after) {
+  const days = new Set(dates);
+  return { list, personId, dates, before: (period[list] ?? []).filter((e) => e.personId === personId && days.has(e.date)), after };
+}
+
+export const inverse = (c) => ({ ...c, before: c.after, after: c.before });
+
+/** The period with the change applied; a range inside another one splits it. */
+export function applyChange(period, c) {
+  const days = new Set(c.dates);
+  return { ...period, [c.list]: [...(period[c.list] ?? []).filter((e) => !(e.personId === c.personId && days.has(e.date))), ...c.after] };
+}
+
+/** True when nobody changed the days of the change meanwhile: the newer version still has what the change replaces. */
+export function stillApplies(period, c) {
+  const sorted = (list) => [...list].sort((a, b) => a.date.localeCompare(b.date));
+  return same(sorted(change(period, c.list, c.personId, c.dates, []).before), sorted(c.before));
 }
 
 /**
@@ -48,15 +50,4 @@ export function absenceRanges(absences) {
     } else ranges.push({ personId: a.personId, typeCode: a.typeCode, from: a.date, to: a.date, entries: [a] });
   }
   return ranges;
-}
-
-/**
- * The absences with a range entered: one record { personId, date, typeCode } per day from..to (both included), as the
- * backend stores them; the person's absences on these days are replaced, so a range inside another one splits it.
- */
-export function addAbsenceRange(absences, { personId, from, to, typeCode }) {
-  const days = [];
-  for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
-  const covered = new Set(days);
-  return [...(absences ?? []).filter((a) => !(a.personId === personId && covered.has(a.date))), ...days.map((date) => ({ personId, date, typeCode }))];
 }
