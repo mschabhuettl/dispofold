@@ -239,8 +239,8 @@ export default async function run({ base, browser, check, shots }) {
   }
   // a new area (a minimum only in the last months): named on top, once, and in the report; with the option, taken
   for (const [options, expected, named, warn] of [
-    [{ historyMonths: 18 }, '1 neuer Bereich in den letzten 3 Monaten der Historie: Disposition (Mo, Di, Mi, Do, Fr)', 'Monate Historie: 18;', 1],
-    [{ historyMonths: 18, newAreaDemand: true }, 'Bedarf aus den letzten 3 Monaten der Historie für 1 neuen Bereich: Disposition', 'Bedarf neuer Bereiche aus den letzten Monaten: ja', 0]]) {
+    [{ historyMonths: 18 }, '1 neuer Bereich mit Diensten erst seit 3 Monaten der Historie: Disposition (Mo, Di, Mi, Do, Fr)', 'Monate Historie: 18;', 1],
+    [{ historyMonths: 18, newAreaDemand: true }, 'Bedarf aus den Diensten seit 3 Monaten für 1 neuen Bereich: Disposition', 'Bedarf neuer Bereiche aus den letzten Monaten: ja', 0]]) {
     await api(page, 'PUT', '/api/plugins/sp5/einstellungen', { ...stored0, options: { ...stored0.options, ...options } });
     await open(page, T, '#sp5-run');
     if (options.newAreaDemand) check('the option of new areas as a checkbox, stored', await page.isChecked('#sp5-newAreaDemand'));
@@ -253,7 +253,7 @@ export default async function run({ base, browser, check, shots }) {
     await page.click('#sp5-details-report summary');
     await page.waitForSelector('#sp5-new-areas li[data-area="DR"]');
     check(`the new area in the report: ${JSON.stringify(options)}`, (await text(page, '#sp5-new-areas li[data-area="DR"]'))
-      ?.includes(options.newAreaDemand ? 'Bedarf aus den letzten 3 Monaten' : 'der Bedarf kommt aus der ganzen Historie'));
+      ?.includes(options.newAreaDemand ? 'Bedarf aus den Diensten seit 3 Monaten' : 'der Bedarf kommt aus der ganzen Historie'));
   }
   await api(page, 'PUT', '/api/plugins/sp5/einstellungen', stored0);
 

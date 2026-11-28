@@ -75,7 +75,7 @@ Werktagen zu zweit; an mehr als der Hälfte der gleichen Tage der Historie hatte
 die letzten Monate (**Neue Bereiche: Vergleich mit den letzten … Monaten**, unter **Erweitert**, Standard 3, 0 heißt
 aus; wirkt nur mit weniger Monaten als die Historie). Gibt das für einen Bereich an einem Wochentag einen
 Mindestbedarf, die ganze Historie aber keinen, nennt ihn der Satz oben im Ergebnis
-(„1 neuer Bereich in den letzten 3 Monaten der Historie: Disposition (Mo, Di, Mi, Do, Fr); …“) und der Bericht im
+(„1 neuer Bereich mit Diensten erst seit 3 Monaten der Historie: Disposition (Mo, Di, Mi, Do, Fr); …“) und der Bericht im
 Abschnitt **Neue Bereiche**. Mit **Bedarf neuer Bereiche aus den letzten Monaten** (Standard aus) bekommt jeder
 solche Bereich den Bedarf dieser Monate, so wie ihn ein Einlesen mit so vielen Monaten Historie ergäbe; die
 anderen Bereiche behalten den Bedarf der ganzen Historie. Bedarf, den eine Korrekturdatei ersetzt hat, bleibt, und
