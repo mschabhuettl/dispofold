@@ -100,7 +100,8 @@
         "chargesAccount": { "type": "boolean" },
         "compensatoryRest": { "type": "boolean" },
         "color": { "$ref": "#/$defs/stringOrNull" },
-        "credit": { "enum": ["WEEKLY_HOURS", "PLANNED_DUTY", null] }
+        "credit": { "enum": ["WEEKLY_HOURS", "PLANNED_DUTY", null] },
+        "sick": { "type": "boolean" }
       }
     },
     "familyRule": {

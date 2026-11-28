@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -69,17 +70,57 @@ public class PlanService {
      * @param previousFromPlan the previous duties come from the stored plan of the previous month (else from the
      *        import)
      * @param improvedMillis while solving: the time into the solve of the last better plan (0: none yet)
+     * @param issued when the plan was last printed or exported (null: never); "Planen" then offers to fill gaps only
      */
     public record PlanState(Plan plan, boolean solving, long elapsedMillis, int hardViolations, boolean stale,
-            boolean previousMonthChanged, boolean previousFromPlan, long improvedMillis) {
+            boolean previousMonthChanged, boolean previousFromPlan, long improvedMillis, Instant issued) {
     }
 
     /**
      * @param moveLimit stop after this many evaluated moves; with the same seed and data the plan is then
      *        reproducible (the time limit stays as a safety net, the early stop on no improvement is off)
-     * @param coldStart start from an empty plan (pinned cells stay) instead of the stored plan
+     * @param coldStart start from an empty plan (pinned cells stay) instead of the stored plan ("Ganz neu planen")
+     * @param gapsOnly "Nur Lücken füllen": every duty, free day and compensatory rest day of the stored plan stays,
+     *        only free days get the duties that close gaps (see {@link SolveOptions#gapsOnly()}); not with coldStart
      */
-    public record SolveRequest(Long seed, Integer timeLimitSeconds, Long moveLimit, Boolean coldStart) {
+    public record SolveRequest(Long seed, Integer timeLimitSeconds, Long moveLimit, Boolean coldStart,
+            Boolean gapsOnly) {
+
+        /** A warm or cold start. */
+        public SolveRequest(Long seed, Integer timeLimitSeconds, Long moveLimit, Boolean coldStart) {
+            this(seed, timeLimitSeconds, moveLimit, coldStart, null);
+        }
+    }
+
+    /**
+     * An absence entered from a plan cell ("Abwesenheit eintragen"), from {@code from} to {@code to} (both in the
+     * month).
+     *
+     * @param revision the period revision the change is based on
+     * @param confirm the planner confirmed that fixed duties and fixed entries in the range are removed
+     */
+    public record AbsenceRequest(String personId, LocalDate from, LocalDate to, String typeCode, Long revision,
+            Boolean confirm) {
+    }
+
+    /**
+     * What an absence from a plan cell left and what it replaced, enough to undo it.
+     *
+     * @param revision the new period revision
+     * @param absences the absences of the person on those days before (now replaced)
+     * @param fixed the fixed entries with a duty that were removed
+     * @param cells the plan cells as they were before, with their pins, that are now free
+     */
+    public record AbsenceChange(long revision, Period period, Plan plan, List<Absence> absences,
+            List<FixedAssignment> fixed, List<PlanAssignment> cells) {
+    }
+
+    /**
+     * The undo of an {@link AbsenceRequest}: the absences of the person in the range go, {@code absences} and
+     * {@code fixed} come back, the plan cells become {@code cells} again.
+     */
+    public record AbsenceUndo(String personId, LocalDate from, LocalDate to, Long revision, List<Absence> absences,
+            List<FixedAssignment> fixed, List<PlanAssignment> cells) {
     }
 
     /** A running solve. Callbacks of the solver thread synchronise on it. */
@@ -177,12 +218,18 @@ public class PlanService {
         boolean previousChanged = planned && stored.previousHash() != null
                 && !stored.previousHash().equals(previousHash(month));
         boolean fromPlan = previousPlan(month) != null;
+        Instant issued = stored == null ? null : stored.issued();
         if (run != null) {
             return new PlanState(plan, true, Math.max(run.elapsedMillis, (System.nanoTime() - run.started) / 1_000_000),
-                    run.hardViolations, stale, previousChanged, fromPlan, run.elapsedMillis);
+                    run.hardViolations, stale, previousChanged, fromPlan, run.elapsedMillis, issued);
         }
         return new PlanState(plan, isSolving(month), stored == null ? 0 : stored.elapsedMillis(),
-                stored == null ? 0 : stored.hardViolations(), stale, previousChanged, fromPlan, 0);
+                stored == null ? 0 : stored.hardViolations(), stale, previousChanged, fromPlan, 0, issued);
+    }
+
+    /** Notes that the plan was printed or exported; neither the plan nor whether it is up to date changes. */
+    public void markIssued(YearMonth month) {
+        store.markIssued(month);
     }
 
     // Planning input
@@ -270,6 +317,10 @@ public class PlanService {
             PlanningFacade facade = facade();
             Plan current = plan(month);
             boolean cold = request != null && Boolean.TRUE.equals(request.coldStart());
+            boolean gapsOnly = request != null && Boolean.TRUE.equals(request.gapsOnly());
+            if (cold && gapsOnly) {
+                throw ApiErrors.error(Status.BAD_REQUEST, "request.solveOptions", "Ungültige Planungsoptionen");
+            }
             List<PlanAssignment> start = cold
                     ? current.assignments().stream().filter(PlanAssignment::pinned).toList()
                     : current.assignments();
@@ -288,7 +339,7 @@ public class PlanService {
             runs.put(month, run);
             try {
                 facade.solve(input,
-                        new SolveOptions(seed, limit, moveLimit > 0 ? 0 : unimprovedSeconds, moveLimit),
+                        new SolveOptions(seed, limit, moveLimit > 0 ? 0 : unimprovedSeconds, moveLimit, gapsOnly),
                         progress -> onProgress(month, run, progress), error -> onError(month, run, error));
             } catch (RuntimeException e) {
                 onError(month, run, e);
@@ -446,6 +497,141 @@ public class PlanService {
     private static Map<String, FixedAssignment> fixedByCell(Period period) {
         return period.fixed().stream().collect(Collectors.toMap(f -> f.personId() + "/" + f.date(), f -> f,
                 (a, b) -> b));
+    }
+
+    /**
+     * Enters an absence from the plan (a sick note) in one step: the absence goes into the period (the duties it
+     * replaces credited as for an absence entered under Eingaben), the person's duties and compensatory rest days
+     * on those days leave the plan (they become gaps), and fixed entries with a duty there leave the period. Fixed
+     * duties and fixed entries in the range need {@code confirm}. Not in a closed month or while solving; the
+     * period revision must be the stored one.
+     */
+    public AbsenceChange enterAbsence(YearMonth month, AbsenceRequest r) {
+        synchronized (lock(month)) {
+            requireOpen(month);
+            requireNotSolving(month);
+            Dataset d = dataset();
+            requireRange(month, d, r.personId(), r.from(), r.to());
+            if (r.typeCode() == null || d.absenceTypes().stream().noneMatch(t -> t.code().equals(r.typeCode()))) {
+                throw ApiErrors.error(Status.BAD_REQUEST, "import.unknownAbsenceType",
+                        params("personId", r.personId(), "typeCode", r.typeCode(), "date", r.from().toString()),
+                        "Unbekannte Abwesenheitsart");
+            }
+            if (r.revision() == null) {
+                throw ApiErrors.error(Status.BAD_REQUEST, "period.revisionMissing",
+                        "Revision des Planungsmonats fehlt");
+            }
+            Period p = period(month);
+            List<Absence> replaced = p.absences().stream().filter(a -> inRange(a.personId(), a.date(), r)).toList();
+            List<FixedAssignment> fixed = p.fixed().stream()
+                    .filter(f -> f.shiftId() != null && inRange(f.personId(), f.date(), r)).toList();
+            List<PlanAssignment> cells = plan(month).assignments().stream()
+                    .filter(a -> (a.shiftId() != null || a.compRest()) && inRange(a.personId(), a.date(), r))
+                    .toList();
+            Set<LocalDate> pinned = new HashSet<>();
+            fixed.forEach(f -> pinned.add(f.date()));
+            cells.stream().filter(PlanAssignment::pinned).forEach(a -> pinned.add(a.date()));
+            if (!Boolean.TRUE.equals(r.confirm()) && !pinned.isEmpty()) {
+                throw ApiErrors.error(Status.CONFLICT, "absence.confirm", params("count", pinned.size()),
+                        "Fixierte Dienste werden entfernt, bitte bestätigen");
+            }
+            List<Absence> absences = new ArrayList<>(p.absences().stream().filter(a -> !replaced.contains(a)).toList());
+            for (LocalDate day = r.from(); !day.isAfter(r.to()); day = day.plusDays(1)) {
+                absences.add(new Absence(r.personId(), day, r.typeCode()));
+            }
+            Period changed = new Period(month, absences, p.wishes(),
+                    p.fixed().stream().filter(f -> !fixed.contains(f)).toList(), p.previousDuties());
+            // the duties are still in the plan here, so that the absence credits the duty it replaces
+            long revision = savePeriod(changed, r.revision());
+            Plan plan = plan(month);
+            if (!cells.isEmpty()) {
+                Set<String> free = cells.stream().map(a -> a.personId() + "/" + a.date()).collect(Collectors.toSet());
+                plan = saveRescored(month, with(plan, plan.status(), plan.score(), plan.assignments().stream()
+                        .map(a -> free.contains(a.personId() + "/" + a.date())
+                                ? new PlanAssignment(a.personId(), a.date(), null, false, false) : a)
+                        .toList()));
+            }
+            return new AbsenceChange(revision, period(month), plan, replaced, fixed, cells);
+        }
+    }
+
+    /**
+     * Undoes {@link #enterAbsence}: refused (409 {@code absence.undoGone}) when one of the cells it freed was
+     * changed since or an absence type or shift to restore no longer exists, and (409 {@code period.conflict})
+     * when the period was changed.
+     */
+    public AbsenceChange undoAbsence(YearMonth month, AbsenceUndo u) {
+        synchronized (lock(month)) {
+            requireOpen(month);
+            requireNotSolving(month);
+            Dataset d = dataset();
+            requireRange(month, d, u.personId(), u.from(), u.to());
+            if (u.revision() == null) {
+                throw ApiErrors.error(Status.BAD_REQUEST, "period.revisionMissing",
+                        "Revision des Planungsmonats fehlt");
+            }
+            List<PlanAssignment> cells = u.cells() == null ? List.of() : u.cells();
+            // what comes back belongs to the range and must still exist: an absence type or shift removed since
+            // makes the undo impossible
+            AbsenceRequest range = new AbsenceRequest(u.personId(), u.from(), u.to(), null, null, null);
+            Set<String> types = d.absenceTypes().stream().map(t -> t.code()).collect(Collectors.toSet());
+            Set<String> shifts = d.shifts().stream().map(ShiftType::id).collect(Collectors.toSet());
+            boolean gone = u.absences() != null && u.absences().stream()
+                    .anyMatch(a -> !types.contains(a.typeCode()) || !inRange(a.personId(), a.date(), range))
+                    || u.fixed() != null && u.fixed().stream()
+                            .anyMatch(f -> !shifts.contains(f.shiftId()) || !inRange(f.personId(), f.date(), range))
+                    || cells.stream().anyMatch(c -> c.shiftId() != null && !shifts.contains(c.shiftId()));
+            Map<String, PlanAssignment> now = new HashMap<>();
+            plan(month).assignments().forEach(a -> now.put(a.personId() + "/" + a.date(), a));
+            for (PlanAssignment c : cells) {
+                PlanAssignment a = now.get(c.personId() + "/" + c.date());
+                if (!c.personId().equals(u.personId()) || c.date().isBefore(u.from()) || c.date().isAfter(u.to())
+                        || a != null && (a.shiftId() != null || a.compRest() || a.pinned())) {
+                    throw ApiErrors.error(Status.CONFLICT, "absence.undoGone", params("month", month.toString()),
+                            "Inzwischen geändert, Rückgängig ist nicht mehr möglich");
+                }
+            }
+            if (gone) {
+                throw ApiErrors.error(Status.CONFLICT, "absence.undoGone", params("month", month.toString()),
+                        "Inzwischen geändert, Rückgängig ist nicht mehr möglich");
+            }
+            Period p = period(month);
+            List<Absence> absences = new ArrayList<>(p.absences().stream()
+                    .filter(a -> !inRange(a.personId(), a.date(), range)).toList());
+            absences.addAll(u.absences() == null ? List.of() : u.absences());
+            List<FixedAssignment> fixed = new ArrayList<>(p.fixed());
+            fixed.addAll(u.fixed() == null ? List.of() : u.fixed());
+            long revision = savePeriod(new Period(month, absences, p.wishes(), fixed, p.previousDuties()),
+                    u.revision());
+            Plan plan = plan(month);
+            if (!cells.isEmpty()) {
+                Map<String, PlanAssignment> back = new LinkedHashMap<>();
+                plan.assignments().forEach(a -> back.put(a.personId() + "/" + a.date(), a));
+                cells.forEach(c -> back.put(c.personId() + "/" + c.date(), c));
+                plan = saveRescored(month, with(plan, plan.status(), plan.score(), List.copyOf(back.values())));
+            }
+            return new AbsenceChange(revision, period(month), plan, List.of(), List.of(), List.of());
+        }
+    }
+
+    private void requireRange(YearMonth month, Dataset d, String personId, LocalDate from, LocalDate to) {
+        if (personId == null || d.people().stream().noneMatch(p -> p.id().equals(personId))) {
+            throw ApiErrors.error(Status.BAD_REQUEST, "cell.unknownPerson", params("personId", personId),
+                    "Unbekannte Person");
+        }
+        for (LocalDate date : new LocalDate[] { from, to }) {
+            if (date == null || !YearMonth.from(date).equals(month)) {
+                throw ApiErrors.error(Status.BAD_REQUEST, "cell.outsideMonth",
+                        params("date", String.valueOf(date), "month", month.toString()), "Datum liegt nicht im Monat");
+            }
+        }
+        if (to.isBefore(from)) {
+            throw ApiErrors.error(Status.BAD_REQUEST, "absence.range", "Das Ende liegt vor dem Beginn");
+        }
+    }
+
+    private static boolean inRange(String personId, LocalDate date, AbsenceRequest r) {
+        return r.personId().equals(personId) && !date.isBefore(r.from()) && !date.isAfter(r.to());
     }
 
     /**

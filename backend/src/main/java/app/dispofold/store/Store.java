@@ -36,9 +36,10 @@ public class Store {
      *
      * @param inputHash fingerprint of the planning input when the plan was last solved or changed, may be null
      * @param previousHash fingerprint of the previous month's plan at that time, may be null
+     * @param issued when the plan was last printed or exported, null: never
      */
     public record StoredPlan(Plan plan, int hardViolations, long elapsedMillis, String inputHash,
-            String previousHash) {
+            String previousHash, java.time.Instant issued) {
     }
 
     /** A planning month with its revision; every save increments the revision. */
@@ -253,21 +254,33 @@ public class Store {
 
     public Optional<StoredPlan> plan(YearMonth month) {
         List<StoredPlan> plans = new ArrayList<>();
-        query("select doc, hard_violations, elapsed_millis, input_hash, previous_hash from plan where ym = ?",
+        query("select doc, hard_violations, elapsed_millis, input_hash, previous_hash, issued from plan where ym = ?",
                 rs -> plans.add(storedPlan(rs)), month.toString());
         return plans.stream().findFirst();
     }
 
     public List<StoredPlan> plans() {
         List<StoredPlan> plans = new ArrayList<>();
-        query("select doc, hard_violations, elapsed_millis, input_hash, previous_hash from plan order by ym",
+        query("select doc, hard_violations, elapsed_millis, input_hash, previous_hash, issued from plan order by ym",
                 rs -> plans.add(storedPlan(rs)));
         return plans;
     }
 
     private StoredPlan storedPlan(ResultSet rs) throws SQLException {
+        java.sql.Timestamp issued = rs.getTimestamp(6);
         return new StoredPlan(read(rs.getString(1), Plan.class), rs.getInt(2), rs.getLong(3), rs.getString(4),
-                rs.getString(5));
+                rs.getString(5), issued == null ? null : issued.toInstant());
+    }
+
+    /** Notes that the stored plan of the month was printed or exported now; without a stored plan nothing. */
+    public void markIssued(YearMonth month) {
+        try (Connection c = dataSource.getConnection();
+                PreparedStatement ps = c.prepareStatement("update plan set issued = ? where ym = ?")) {
+            bind(ps, java.sql.Timestamp.from(java.time.Instant.now()), month.toString());
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new IllegalStateException("saving the print mark failed", e);
+        }
     }
 
     /** Records the fingerprints of the inputs the plan is based on. */

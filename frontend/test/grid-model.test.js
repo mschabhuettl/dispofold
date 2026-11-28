@@ -82,13 +82,14 @@ test('grid cells are read-only for viewers, while solving and in a closed month'
   assert.equal(cellsEditable({ canEdit: true, closed: true }), false);
 });
 
-test('solve options: defaults, seed, move limit and cold start', async () => {
+test('solve options: defaults, seed, move limit and the three modes', async () => {
   const { solveOptions } = await import('../src/views/roster.js');
-  // a default solve sends nothing, so the server's reproducible defaults (seed, move limit, time cap) apply
+  // a default solve ("Verbessern") sends nothing, so the server's reproducible defaults (seed, move limit, time cap) apply
   assert.deepEqual(solveOptions({}), {});
-  assert.deepEqual(solveOptions({ seed: '', timeLimit: '', moveLimit: '', coldStart: false }), {});
-  assert.deepEqual(solveOptions({ seed: '7', timeLimit: '60', moveLimit: '50000', coldStart: true }),
+  assert.deepEqual(solveOptions({ seed: '', timeLimit: '', moveLimit: '', mode: 'improve' }), {});
+  assert.deepEqual(solveOptions({ seed: '7', timeLimit: '60', moveLimit: '50000', mode: 'fresh' }),
     { timeLimitSeconds: 60, seed: 7, moveLimit: 50000, coldStart: true });
+  assert.deepEqual(solveOptions({ mode: 'gaps' }), { gapsOnly: true });
   assert.deepEqual(solveOptions({ seed: '0' }), { seed: 0 });
   assert.deepEqual(solveOptions({ moveLimit: '0', timeLimit: '0' }), {});
 });

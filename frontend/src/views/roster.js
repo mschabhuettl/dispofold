@@ -1,16 +1,16 @@
-// Dienstplan: people x days of the month, cell editing, solving with progress polling.
+// Dienstplan: people x days of the month, cell editing, absences from a cell, solving with progress polling.
 import { demandFigures, scoreFigures } from '../lib/api.js';
-import { constraintLabel, hitText } from '../lib/codes.js';
 import { tintStyle } from '../lib/colors.js';
-import { dayLabel, monthLabel } from '../lib/dates.js';
+import { dayLabel, monthDates, monthLabel } from '../lib/dates.js';
 import { append, fmt, guarded, h, toast } from '../lib/dom.js';
 import { NAME_MODES, personLabel, printParts } from '../lib/functions-model.js';
-import { NEUTRAL_ABSENCE, buildGrid, cellRequest, cellsEditable, personName } from '../lib/grid-model.js';
-import { areasWithoutDemand, chipCount, planHeadline, problemConstraints, scoreWords } from '../lib/plan-status.js';
+import { NEUTRAL_ABSENCE, buildGrid, cellRequest, cellsEditable } from '../lib/grid-model.js';
+import { areasWithoutDemand, defaultSolveMode, openDuties, planHeadline } from '../lib/plan-status.js';
 import { info } from '../lib/info.js';
 import { printHeader, printStatus } from '../lib/print.js';
 import { needsRulesForCategories, onRequestTest } from '../lib/restrictions.js';
 import { t } from '../lib/texts.js';
+import { createUndo } from '../lib/undo.js';
 import { gapsWithCandidates } from './candidate-list.js';
 import { cellChoice, createPopover, dayClass, dayHeader, legendBox, lightThemeWhilePrinting, rovingGrid, stickyHeights } from './grid-shared.js';
 import { closeMonth, exportItems, outputMenu, printItem } from './plan-output.js';
@@ -21,7 +21,8 @@ const NAME_LABELS = { short: t('functions.names.short'), full: t('functions.name
 
 export async function render(root, ctx) {
   const { api, month, canEdit } = ctx;
-  const [dataset, period, initialState] = await Promise.all([ctx.dataset(), api.period(month), api.planState(month)]);
+  const [dataset, initialPeriod, initialState] = await Promise.all([ctx.dataset(), api.period(month), api.planState(month)]);
+  let period = initialPeriod;
   let state = initialState;
   let analysis = state.plan.assignments.length && !state.solving ? await api.analysis(month).catch(() => null) : null;
   const storedArea = sessionStorage.getItem('roster-area');
@@ -52,20 +53,19 @@ export async function render(root, ctx) {
   const seedInput = h('input', { id: 'seed', type: 'number', min: 0, placeholder: t('roster.serverDefault') });
   const limitInput = h('input', { id: 'limit', type: 'number', min: 5, placeholder: t('roster.serverDefault') });
   const moveLimitInput = h('input', { id: 'move-limit', type: 'number', min: 1, placeholder: t('roster.serverDefault') });
-  const coldStartInput = h('input', { id: 'cold-start', type: 'checkbox' });
   const btnSolve = h('button.btn.btn-primary', { type: 'button', onclick: solve }, t('roster.solve'));
   const btnStop = h('button.btn.btn-secondary', { type: 'button', onclick: stop }, t('roster.stop'));
   const btnUnpin = h('button.btn.btn-secondary', { type: 'button', onclick: unpin }, t('roster.unpinAll'));
   const btnPin = h('button.btn.btn-secondary', { type: 'button', onclick: pinAll }, t('roster.pinAll'));
   // a link to the first conflict cell, else the first gap of the shown rows: the grid may have to scroll sideways
   const jump = h('div.jump-first', {});
-  const scoreText = h('span', {});
   const sticky = stickyHeights();
   // help buttons of the status line, made once: it is drawn again every few seconds while solving, an open help
   // and the focus on its button stay
   const helps = {};
   const help = (key, label) => (helps[key] ??= info(t(key), label));
-  let ruleHits = null; // { analysis, lists: rule id -> promise } of the lists behind the chips, loaded on the first click
+  // one level of undo for an absence entered in a cell; any other change of the plan forgets it
+  const undo = createUndo({ reload });
 
   root.classList.add('roster-view', 'print-view');
   append(root, [
@@ -88,15 +88,14 @@ export async function render(root, ctx) {
         // planners close the month here as well as under Daten → Monate
         canEdit && !closed() && h('button', { type: 'button', disabled: state.solving, onclick: () => closeMonth(ctx) }, t('import.finalize'))])),
     canEdit && h('div.toolbar.plan-actions', {},
-      h('div.btn-row', {}, btnSolve, btnStop, btnPin, btnUnpin, info(t('help.plan.pinAll'), t('roster.pinAll'))),
-      // solver options and the score in words: rarely needed, collapsed
+      h('div.btn-row', {}, btnSolve, btnStop),
+      // solver options and fixing the whole plan: rarely needed, collapsed
       h('details.advanced', {}, h('summary', {}, t('roster.advanced')),
         h('div.advanced-body', {},
           h('div.field', {}, h('div.with-info', {}, h('label', { for: 'seed' }, t('roster.seed')), info(t('help.solve.seed'), t('roster.seed'))), seedInput),
           h('div.field', {}, h('div.with-info', {}, h('label', { for: 'limit' }, t('roster.timeLimit')), info(t('help.solve.timeLimit'), t('roster.timeLimit'))), limitInput),
           h('div.field', {}, h('div.with-info', {}, h('label', { for: 'move-limit' }, t('roster.moveLimit')), info(t('help.solve.moveLimit'), t('roster.moveLimit'))), moveLimitInput),
-          h('div.check-inline', {}, h('label.check-inline', {}, coldStartInput, ' ', t('roster.coldStart')), info(t('help.solve.coldStart'), t('roster.coldStart'))),
-          h('span.score', {}, t('roster.score'), ' ', scoreText, info(t('help.solve.score'), t('roster.score')))))),
+          h('div.btn-row', {}, btnPin, btnUnpin, info(t('help.plan.pinAll'), t('roster.pinAll')))))),
     // without data: what to do first (planners), and no empty grid
     !dataset.people.length && (canEdit ? emptyStart(ctx) : h('p.alert', {}, t('common.noMasterdataReadonly'))),
     status,
@@ -111,36 +110,23 @@ export async function render(root, ctx) {
     const hard = state.solving ? state.hardViolations : (analysis?.hardViolations ?? state.hardViolations);
     const headline = planHeadline({ solving: state.solving, seconds: Math.round(state.elapsedMillis / 1000),
       improvedSeconds: state.improvedMillis ? Math.round(state.improvedMillis / 1000) : null,
-      planned: plan.assignments.length > 0, hard, gaps: state.solving ? null : (analysis?.gaps?.length ?? null),
+      planned: plan.assignments.length > 0, hard, open: state.solving || !analysis?.gaps ? null : openDuties(analysis.gaps, dataset.shifts),
       uncoveredHours: figures?.uncovered ?? null, duties: plan.assignments.filter((a) => a.shiftId).length,
       areas: dataset.areas.length, areasWithoutDemand: areasWithoutDemand(dataset) });
-    // the score in words under "Erweitert", the raw score as its tooltip
-    scoreText.textContent = scoreWords({ score: plan.score, hard, uncovered: figures?.uncovered, overstaffed: figures?.overstaffed });
-    scoreText.title = plan.score ?? '';
     const staleReasons = [state.stale && t('roster.staleHelp'),
       (state.previousMonthChanged || analysis?.previousMonthChanged) && t('roster.previousChangedHelp')].filter(Boolean);
     status.className = `statusbar status-${headline.level}`;
-    // "Einzelne freie Tage" and the block days once: their chips (with who and when) replace the figures
-    const chipFor = (id) => canEdit && !state.solving && problemConstraints(analysis?.constraints).some((c) => c.id === id);
-    const singleDaysChip = chipFor('isolatedDayOff');
-    const blockDaysChip = chipFor('blockLength');
     const focused = status.contains(document.activeElement) ? document.activeElement : null;
     status.replaceChildren();
     append(status, [
       h('div.with-info', {}, h('p.plan-headline', { class: `headline-${headline.level}` }, headline.text),
         help('help.plan.headline', t('help.plan.headlineLabel'))),
-      !state.solving && chips(),
+      // the figures of the plan's quality (no errors) are on the Prüfen page
       h('div.status-details', {},
         h('span', {}, t('roster.statusLabel'), ' ', h('strong', {}, plan.assignments.length || state.solving || closed() ? printStatus(plan.status) : t('roster.status.noPlan')),
           help('help.plan.status', t('roster.statusLabel'))),
         plan.status === 'FAILED' && h('span.badge.badge-hard', {}, t('roster.failed')),
-        // these figures are no errors: said next to each
-        figures?.overstaffed > 0 && h('span', {}, t('roster.overstaffed'), ' ', t('roster.personHours', { hours: fmt.num(figures.overstaffed, 1) }),
-          ' ', h('span.muted', {}, t('roster.noError')), help('help.plan.overstaffed', t('roster.overstaffed'))),
-        analysis?.singleDaysOff != null && !singleDaysChip && h('span', {}, t('roster.singleDaysOff', { count: analysis.singleDaysOff }),
-          ' ', h('span.muted', {}, t('roster.qualityNoError')), info(t('help.plan.singleDaysOff'), t('roster.singleDaysOff', { count: analysis.singleDaysOff }))),
-        analysis?.blockDays != null && !blockDaysChip && h('span', {}, t('roster.blockDays', { count: analysis.blockDays }), ' ', h('span.muted', {}, t('roster.qualityNoError')),
-          info(t('help.plan.blockDays'), t('roster.blockDays', { count: analysis.blockDays }))),
+        canEdit && !state.solving && analysis && h('a', { href: '#/pruefen' }, t('roster.toCheck')),
         canEdit && state.solving && h('span', {}, t('roster.lockedWhileSolving')),
         closed() && h('span', {}, canEdit ? t('roster.closedHint') : t('common.closedReadonly')),
         // the plan no longer matches its inputs or the previous month: plan again (the reasons as tooltip)
@@ -154,66 +140,6 @@ export async function render(root, ctx) {
       btnPin.disabled = btnUnpin.disabled;
     }
     print.querySelector('.print-header')?.replaceChildren(printHeader(title, plan.status));
-  }
-
-  /** Chips of the rules to look at (hard rules with matches, soft rules with a high share); a click lists who and when. */
-  function chips() {
-    // viewers get no list behind a chip, so no chips
-    if (!canEdit) return null;
-    const list = problemConstraints(analysis?.constraints);
-    if (!list.length) return null;
-    // the quality chips are no errors: a label before the first one says so
-    const firstSoft = list.find((c) => c.level !== 'HARD');
-    return h('div.chips', { role: 'group', 'aria-label': t('roster.problems') }, list.map((c) => {
-      const label = constraintLabel(c);
-      const count = chipCount(c);
-      const info = { label, count };
-      const name = count == null ? t('roster.chipCompare', info) : c.level === 'HARD' ? t('roster.chipHard', info) : t('roster.chipSoft', info);
-      return [c === firstSoft && h('span.chips-label.muted', {}, t('roster.chipsQuality')),
-        h('button.chip', { type: 'button', class: c.level === 'HARD' ? 'chip-hard' : null, 'aria-haspopup': 'dialog',
-          'aria-label': name, onclick: (e) => openHits(e.currentTarget, c, label) },
-        label, count != null && [' ', h('span.chip-count', {}, String(count))])];
-    }), info(t('help.plan.chips'), t('roster.problems')));
-  }
-
-  /**
-   * Who and when for one rule: the penalties of that rule among the hits of the plan (the analysis has only totals
-   * per rule). Loaded once per rule and analysis; viewers get only the hits the server shows them.
-   */
-  function openHits(anchor, c, label) {
-    const box = h('div.hit-list', {}, h('p.muted', {}, t('common.loading')));
-    const el = popover.open(anchor, label, box);
-    // the list loads later: focus the dialog so that Escape works meanwhile
-    el.tabIndex = -1;
-    el.focus();
-    if (ruleHits?.analysis !== analysis) ruleHits = { analysis, lists: new Map() };
-    const { lists } = ruleHits;
-    if (!lists.has(c.id)) lists.set(c.id, loadHits(c.id));
-    const loading = lists.get(c.id);
-    loading.then((rows) => {
-      // a failed request is tried again at the next click
-      if (!rows && lists.get(c.id) === loading) lists.delete(c.id);
-      if (!box.isConnected) return;
-      box.replaceChildren();
-      append(box, [
-        !rows ? h('p.alert.alert-error', {}, t('roster.chipFailed'))
-        : rows.length
-          ? h('ul', {}, rows.map(({ person, hit }) => h('li', {},
-            h('button', { type: 'button', onclick: () => ctx.navigate(`person/${encodeURIComponent(person.id)}`) },
-              h('span.candidate-name', {}, personName(person)), h('span', {}, hit.date ? dayLabel(hit.date) : t('roster.chipMonth')),
-              h('span.hit-text.muted', {}, hitText(hit, areaName))))))
-          : h('p.muted', {}, t('roster.chipNone'))]);
-    });
-  }
-
-  /** The penalties of one rule with their person, sorted by name; null when the request failed. */
-  async function loadHits(id) {
-    const groups = await api.hits(month, id).catch(() => null);
-    if (!groups) return null;
-    const people = new Map(dataset.people.map((p) => [p.id, p]));
-    return (groups[id] ?? []).filter((hit) => hit.score < 0 && people.has(hit.personId))
-      .map((hit) => ({ person: people.get(hit.personId), hit }))
-      .sort((a, b) => personName(a.person).localeCompare(personName(b.person), 'de'));
   }
 
   function drawTable() {
@@ -353,7 +279,68 @@ export async function render(root, ctx) {
       if (res) await afterSet(res, `${row.person.id}|${day.date}`);
     };
     const title = t('roster.cellDialog', { name: row.name, day: dayLabel(day.date) });
-    popover.open(anchor, title, cellChoice({ cell, person: row.person, shifts: dataset.shifts, pick }));
+    popover.open(anchor, title, cellChoice({ cell, person: row.person, shifts: dataset.shifts, pick,
+      onAbsence: (dataset.absenceTypes ?? []).length > 0 && (() => enterAbsence(anchor, row, day.date)) }));
+  }
+
+  /**
+   * "Abwesenheit eintragen": the person and the first day from the cell, the last day (up to the month end) and the
+   * type asked in a dialog. Fixed duties and fixed entries in the range are named and confirmed first. The
+   * absence goes into the period and the person's duties on those days become gaps, in one request; the toast
+   * offers to undo it.
+   */
+  async function enterAbsence(anchor, row, from) {
+    closePopover();
+    const choice = await askAbsence(row.name, from, monthDates(month).at(-1), dataset.absenceTypes);
+    if (!choice || !editable()) return anchor.focus();
+    const to = choice.to < from ? from : choice.to;
+    const inRange = (x) => x.personId === row.person.id && x.date >= from && x.date <= to;
+    const code = (shiftId) => dataset.shifts.find((s) => s.id === shiftId)?.code ?? shiftId;
+    const pinned = new Map();
+    for (const f of period.fixed ?? []) if (f.shiftId && inRange(f)) pinned.set(f.date, code(f.shiftId));
+    for (const a of state.plan.assignments) {
+      if (a.pinned && (a.shiftId || a.compRest) && inRange(a)) pinned.set(a.date, a.compRest ? t('grid.compRestCode') : code(a.shiftId));
+    }
+    const list = [...pinned].sort().map(([date, c]) => `${dayLabel(date)} ${c}`).join(', ');
+    if (pinned.size && !confirm(t('absence.confirmFixed', { list }))) return anchor.focus();
+    const request = { personId: row.person.id, from, to, typeCode: choice.typeCode, revision: period.revision, confirm: pinned.size > 0 };
+    let res;
+    try {
+      res = await api.enterAbsence(month, request);
+    } catch (e) {
+      toast(e.message || String(e), true);
+      if (e.status === 409) await reload();
+      return;
+    }
+    await applyChange(res, `${row.person.id}|${from}`);
+    const type = dataset.absenceTypes.find((x) => x.code === choice.typeCode);
+    undo.keep(t('absence.saved', { name: row.name, type: type?.name ?? choice.typeCode, count: monthDates(month).filter((d) => d >= from && d <= to).length }),
+      async () => applyChange(await api.undoAbsence(month, { personId: row.person.id, from, to, revision: res.revision,
+        absences: res.absences, fixed: res.fixed, cells: res.cells }), `${row.person.id}|${from}`));
+  }
+
+  /** After an absence or its undo: the new period, plan, state (the plan may be out of date now) and analysis. */
+  async function applyChange(res, key) {
+    if (disposed) return;
+    period = { ...res.period, revision: res.revision };
+    const [now, fresh] = await Promise.all([api.planState(month).catch(() => null), api.analysis(month).catch(() => analysis)]);
+    if (disposed) return;
+    state = now ?? { ...state, plan: res.plan };
+    analysis = fresh;
+    focusKey = key;
+    drawStatus();
+    drawTable();
+  }
+
+  /** Everything again from the server, after a refused change. */
+  async function reload() {
+    const [p, s] = await Promise.all([api.period(month), api.planState(month)]).catch(() => [period, state]);
+    if (disposed) return;
+    period = p;
+    state = s;
+    analysis = state.plan.assignments.length && !state.solving ? await api.analysis(month).catch(() => null) : null;
+    drawStatus();
+    drawTable();
   }
 
   /** The gaps of a day (in the chosen area), each with the list of who could be asked. */
@@ -369,6 +356,7 @@ export async function render(root, ctx) {
   /** A cell was set: new plan and analysis, keyboard focus on that cell. */
   async function afterSet(plan, key) {
     if (disposed) return;
+    undo.clear();
     state = { ...state, plan };
     analysis = await api.analysis(month).catch(() => analysis);
     focusKey = key;
@@ -413,11 +401,25 @@ export async function render(root, ctx) {
     if (state.solving) timer = setTimeout(poll, POLL_INTERVAL_MS);
   }
 
+  /**
+   * "Planen": with duties in the plan, first the question how (default: only the gaps once the plan was printed or
+   * exported or the month has begun); without, it plans as it is.
+   */
   async function solve() {
-    const body = solveOptions({ seed: seedInput.value, timeLimit: limitInput.value, moveLimit: moveLimitInput.value,
-      coldStart: coldStartInput.checked });
+    let mode = 'improve';
+    if (state.plan.assignments.some((a) => a.shiftId)) {
+      // the printed or exported mark as stored now
+      const now = await guarded(() => api.planState(month));
+      if (!now) return;
+      const d = new Date();
+      const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      mode = await askSolveMode(defaultSolveMode({ issued: now.issued, month, today }));
+      if (!mode) return btnSolve.focus();
+    }
+    const body = solveOptions({ seed: seedInput.value, timeLimit: limitInput.value, moveLimit: moveLimitInput.value, mode: mode });
     const res = await guarded(() => api.solve(month, body), t('roster.started'));
     if (res) {
+      undo.clear();
       state = res;
       analysis = null;
       drawStatus();
@@ -436,6 +438,7 @@ export async function render(root, ctx) {
   async function pinAll() {
     const plan = await guarded(() => api.pin(month), t('roster.pinnedAll'));
     if (plan) {
+      undo.clear();
       state = { ...state, plan };
       drawTable();
     }
@@ -444,18 +447,23 @@ export async function render(root, ctx) {
   async function unpin() {
     const plan = await guarded(() => api.unpin(month), t('roster.unpinned'));
     if (plan) {
+      undo.clear();
       state = { ...state, plan };
       drawTable();
     }
   }
 
-  const stopPrintTheme = lightThemeWhilePrinting(() => print.querySelector('.print-header')
-    ?.replaceChildren(printHeader(title, state.plan.status)));
+  const stopPrintTheme = lightThemeWhilePrinting(() => {
+    print.querySelector('.print-header')?.replaceChildren(printHeader(title, state.plan.status));
+    // a printed plan is out: "Planen" then suggests to fill gaps only
+    if (canEdit && state.plan.assignments.length) api.markIssued(month).catch(() => {});
+  });
   drawTable();
   drawStatus();
   if (state.solving) timer = setTimeout(poll, POLL_INTERVAL_MS);
   return () => {
     disposed = true;
+    undo.clear();
     stopPrintTheme();
     sticky.stop();
     clearTimeout(timer);
@@ -464,14 +472,65 @@ export async function render(root, ctx) {
   };
 }
 
-/** Request body for POST .../solve from the form values; empty fields are left to the server's defaults. */
-export function solveOptions({ seed = '', timeLimit = '', moveLimit = '', coldStart = false }) {
+/**
+ * Request body for POST .../solve from the form values and the mode ('improve': from the stored plan, 'gaps': only
+ * fill the gaps, 'fresh': start again with the pins only); empty fields are left to the server's defaults.
+ */
+export function solveOptions({ seed = '', timeLimit = '', moveLimit = '', mode = 'improve' }) {
   const body = {};
   if (timeLimit !== '' && Number(timeLimit) > 0) body.timeLimitSeconds = Number(timeLimit);
   if (seed !== '') body.seed = Number(seed);
   if (moveLimit !== '' && Number(moveLimit) > 0) body.moveLimit = Number(moveLimit);
-  if (coldStart) body.coldStart = true;
+  if (mode === 'fresh') body.coldStart = true;
+  if (mode === 'gaps') body.gapsOnly = true;
   return body;
+}
+
+/** A modal dialog; resolves with the button's value or null when it was closed otherwise. */
+function modal(title, content, confirmLabel, value) {
+  const go = h('button.btn.btn-primary', { type: 'button' }, confirmLabel);
+  const dialog = h('dialog.dialog', { 'aria-labelledby': 'modal-title' }, h('h2', { id: 'modal-title' }, title), content,
+    h('div.toolbar', {}, go, h('button.btn.btn-secondary', { type: 'button', onclick: () => dialog.close() }, t('common.cancel'))));
+  return new Promise((resolve) => {
+    let result = null;
+    go.addEventListener('click', () => { result = value(dialog); dialog.close(); });
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      resolve(result);
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+}
+
+/** The question of "Planen" for a plan with duties: 'gaps', 'improve' or 'fresh', null when cancelled. */
+function askSolveMode(preset) {
+  const modes = [['gaps', t('roster.mode.gaps'), t('roster.mode.gapsHint')], ['improve', t('roster.mode.improve'), t('roster.mode.improveHint')],
+    ['fresh', t('roster.mode.fresh'), t('roster.mode.freshHint')]];
+  return modal(t('roster.mode.title'), [
+    h('div.with-info', {}, h('span.muted', {}, t('roster.mode.question')), info(t('help.solve.mode'), t('roster.mode.title'))),
+    h('fieldset.solve-modes', {}, h('legend.visually-hidden', {}, t('roster.mode.title')),
+      modes.map(([value, label, hint]) => h('label.solve-mode', {},
+        h('input', { type: 'radio', name: 'solve-mode', value, checked: value === preset }),
+        h('span', {}, h('strong', {}, label), h('br', {}), h('span.muted', {}, hint))))),
+    preset === 'gaps' && h('p.muted', {}, t('roster.mode.gapsWhy'))],
+  t('roster.solve'), (dialog) => dialog.querySelector('input[name="solve-mode"]:checked')?.value ?? null);
+}
+
+/**
+ * The dialog of "Abwesenheit eintragen": the last day (from the first to the month end) and the type, by default
+ * the type marked as sick note, else the first that is no compensatory rest. Resolves { to, typeCode } or null.
+ */
+function askAbsence(name, from, monthEnd, types) {
+  const preset = types.find((x) => x.sick) ?? types.find((x) => !x.compensatoryRest) ?? types[0];
+  const to = h('input', { id: 'absence-to', type: 'date', min: from, max: monthEnd, value: from, required: true });
+  const type = h('select', { id: 'absence-type' }, types.map((x) => h('option', { value: x.code, selected: x === preset }, `${x.code} · ${x.name ?? x.code}`)));
+  return modal(t('absence.title', { name }), [
+    h('p', {}, t('absence.from', { day: dayLabel(from) })),
+    h('div.field', {}, h('label', { for: 'absence-to' }, t('absence.to')), to),
+    h('div.field', {}, h('label', { for: 'absence-type' }, t('absence.type')), type),
+    h('p.muted', {}, t('absence.hint'))],
+  t('absence.save'), () => ({ to: !to.value ? from : to.value > monthEnd ? monthEnd : to.value, typeCode: type.value }));
 }
 
 function legend(dataset, canEdit) {

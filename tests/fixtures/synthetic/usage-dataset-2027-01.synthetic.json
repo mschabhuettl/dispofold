@@ -3949,7 +3949,8 @@
    "reducesTarget": true,
    "chargesAccount": false,
    "compensatoryRest": false,
-   "color": "#E39B8F"
+   "color": "#E39B8F",
+   "sick": true
   },
   {
    "code": "ZA",

@@ -115,13 +115,13 @@ try {
   const status = await page.locator('.status-details strong').first().innerText();
   check('plan status reads Entwurf', status === 'Entwurf', status);
 
-  // a gap list (Von Hand einsetzbar) in Plan nach Funktion
+  // a gap list (Wer kann einspringen?) in Plan nach Funktion
   await open(page, 'funktionen');
   const marker = page.locator('table.functions tr.gap-row .gap-marker').first();
   if (await marker.count()) {
     await marker.click();
     await page.locator('.popover .candidates[data-loaded]').first().waitFor({ timeout: 30000 });
-    check('gap list titled Von Hand einsetzbar', (await page.locator('.popover').innerText()).includes('Von Hand einsetzbar'));
+    check('gap list titled Wer kann einspringen?', (await page.locator('.popover').innerText()).includes('Wer kann einspringen?'));
     await scan(page, 'gap list');
     await page.keyboard.press('Escape');
   }

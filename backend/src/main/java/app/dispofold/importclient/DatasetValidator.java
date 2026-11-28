@@ -120,6 +120,9 @@ public final class DatasetValidator {
         Set<String> areaIds = unique(d.areas(), Area::id, "area", "id");
         shiftIds = unique(d.shifts(), ShiftType::id, "shift", "id");
         typeCodes = unique(d.absenceTypes(), AbsenceType::code, "absenceType", "code");
+        if (list(d.absenceTypes()).stream().filter(t -> t != null && t.sick()).count() > 1) {
+            error("import.sickTwice");
+        }
         personIds = unique(d.people(), Person::id, "person", "id");
 
         long maxMinutes = Math.round(rules.maxDutyHours() * 60);

@@ -10,14 +10,23 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  * @param compensatoryRest this type is compensatory rest ("Ersatzruhe") and reduces the balance
  * @param credit what a day of a type that lowers the target is credited with; null means
  *        {@link AbsenceCredit#WEEKLY_HOURS}
+ * @param sick the type of a sick note: "Abwesenheit eintragen" in a plan cell offers it first; at most one type
+ *        is marked. Not written when false, so that documents without it keep their shape
  */
 public record AbsenceType(String code, String name, boolean reducesTarget, boolean chargesAccount,
-        boolean compensatoryRest, String color, @JsonInclude(JsonInclude.Include.NON_NULL) AbsenceCredit credit) {
+        boolean compensatoryRest, String color, @JsonInclude(JsonInclude.Include.NON_NULL) AbsenceCredit credit,
+        @JsonInclude(JsonInclude.Include.NON_DEFAULT) boolean sick) {
+
+    /** A type that is not the sick note's. */
+    public AbsenceType(String code, String name, boolean reducesTarget, boolean chargesAccount,
+            boolean compensatoryRest, String color, AbsenceCredit credit) {
+        this(code, name, reducesTarget, chargesAccount, compensatoryRest, color, credit, false);
+    }
 
     /** A type with the default credit. */
     public AbsenceType(String code, String name, boolean reducesTarget, boolean chargesAccount,
             boolean compensatoryRest, String color) {
-        this(code, name, reducesTarget, chargesAccount, compensatoryRest, color, null);
+        this(code, name, reducesTarget, chargesAccount, compensatoryRest, color, null, false);
     }
 
     /** {@link #credit()} with the default. */

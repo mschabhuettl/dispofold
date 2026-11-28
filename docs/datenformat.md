@@ -110,6 +110,7 @@ leer sein. Felder, die im Beispiel `null` sind, dürfen fehlen.
 | absenceType | `chargesAccount` | „belastet das Stundenkonto": die Stunden, um die das Soll sinkt, gehen vom Stundenkonto ab |
 | absenceType | `compensatoryRest` | die Art ist Ersatzruhe und senkt die offenen Ersatzruhetage |
 | absenceType | `credit` | optional: womit ein Tag angerechnet wird, wenn die Art das Soll senkt. `WEEKLY_HOURS` (Standard, auch wenn es fehlt): Wochenstunden / 5 an Werktagen. `PLANNED_DUTY`: die Stunden des Dienstes, den die Abwesenheit ersetzt hat (`replacedHours`), an jedem Wochentag; ohne diese Angabe Wochenstunden / 5. Ein Import ohne `credit` lässt die in Dispofold gewählte Gutschrift stehen |
+| absenceType | `sick` | optional: die Art für Krankmeldungen. „Abwesenheit eintragen“ im Dienstplan schlägt sie vor; ohne markierte Art die erste Art, die keine Ersatzruhe ist. Höchstens eine Art darf markiert sein. Fehlt es, ist die Art keine Krankmeldung. Ein Import, der keine Art markiert, lässt die in Dispofold gewählte Markierung stehen |
 | person | `weeklyHours` | Wochenstunden laut Vertrag, größer als 0 |
 | person | `areaIds` | Bereiche, in denen die Person eingesetzt werden darf |
 | person | `hoursAccount` | Stundenkonto aus Vormonaten (positiv: Plusstunden) |
@@ -277,6 +278,7 @@ der Monat des Eintrags.
 | `import.unknownPerson` | `kind`, `personId`, `date`, `month` | Einschränkung, Historie, Abwesenheit, Wunsch, Vorgabe oder Vormonatsdienst verweist auf eine unbekannte Person |
 | `import.unknownShift` | `kind`, `personId`, `shiftId`, `date` | Einschränkung, Wunsch, Vorgabe oder Vormonatsdienst verweist auf eine unbekannte Schicht |
 | `import.unknownAbsenceType` | `personId`, `typeCode`, `date` | unbekannte Abwesenheitsart |
+| `import.sickTwice` | | mehr als eine Abwesenheitsart ist als Krankenstand markiert (`sick`) |
 | `import.badMonth` | `personId`, `month` | Monat eines Historieneintrags ist nicht `YYYY-MM` |
 | `import.badHistorySource` | `personId`, `month` | `source` eines Historieneintrags ist weder `import` noch `plan` |
 | `import.badWeeklyHours` | `personId`, `weeklyHours` | Wochenstunden einer Person oder eines Historieneintrags kleiner oder gleich 0 |

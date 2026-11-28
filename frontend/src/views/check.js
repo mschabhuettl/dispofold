@@ -1,19 +1,22 @@
 // Prüfen: what is wrong with the plan of the month and with the master data, in the order to work on it: a verdict,
-// the rule violations, the open demand, then the notes on quality and overstaffing (no errors, collapsed), the hours
-// accounts and the master data. Every group of a list starts collapsed. Planners only.
+// the rule violations, the open demand, the figures of the plan (score, overstaffing, quality, the rules to look at
+// as chips), then the notes on quality and overstaffing (no errors, collapsed), the hours accounts and the master
+// data. Every group of a list starts collapsed. Planners only.
+import { demandFigures, scoreFigures } from '../lib/api.js';
 import { gapLabel } from '../lib/candidates.js';
 import { constraintLabel, hitText } from '../lib/codes.js';
 import { dataChecks } from '../lib/data-checks.js';
 import { accountRestText } from '../lib/fairness.js';
 import { dayLabel, monthLabel, parseLocalDateTime } from '../lib/dates.js';
-import { append, h } from '../lib/dom.js';
+import { append, fmt, h } from '../lib/dom.js';
 import { windowOverlapsShift } from '../lib/functions-model.js';
 import { cellsEditable, personName } from '../lib/grid-model.js';
 import { info } from '../lib/info.js';
-import { planHeadline } from '../lib/plan-status.js';
+import { chipCount, openDuties, planHeadline, problemConstraints, scoreWords } from '../lib/plan-status.js';
 import { filterProblems, groupKey, groupProblems, problemEntries } from '../lib/problems.js';
 import { t } from '../lib/texts.js';
 import { candidateList } from './candidate-list.js';
+import { createPopover } from './grid-shared.js';
 
 const LEVEL = { HARD: t('person.level.hard'), MEDIUM: t('person.level.medium'), SOFT: t('person.level.soft') };
 const BY = { rule: t('check.by.rule'), person: t('check.by.person'), day: t('check.by.day') };
@@ -27,16 +30,98 @@ export async function render(root, ctx) {
   const [analysis, problems] = planned
     ? await Promise.all([api.analysis(month).catch(() => null), api.problems(month).catch(() => null)])
     : [null, null];
+  const popover = createPopover('.chip');
   root.append(h('h1', {}, t('check.title', { month: monthLabel(month) })));
   if (!planned) root.append(h('p.alert', {}, t('check.noPlan')));
   else {
     const entries = problems && analysis ? problemEntries(problems, analysis.constraints, dataset.people) : null;
     // who could be asked: only where a duty can be set
     const ask = cellsEditable({ canEdit: ctx.canEdit, solving: state.solving, closed: state.plan.status === 'CLOSED' });
-    append(root, [verdict(state, analysis), problemSection(dataset, entries), gapSection(ctx, dataset, analysis, ask),
-      qualitySection(dataset, entries), accountSection(dataset, analysis)]);
+    append(root, [verdict(state, analysis, dataset.shifts), problemSection(dataset, entries), gapSection(ctx, dataset, analysis, ask),
+      figuresSection(ctx, dataset, state, analysis, popover), qualitySection(dataset, entries), accountSection(dataset, analysis)]);
   }
   root.append(dataSection(dataset, month, rules, period?.absences ?? []));
+  return () => popover.close();
+}
+
+/**
+ * The figures of the plan (none of them an error): the score in words (the raw score as its tooltip), overstaffing,
+ * single days off and days outside the block length, and the rules to look at as chips; a chip lists who and when.
+ * "Einzelne freie Tage" and the block days once: their chips replace the figures. Nothing without an analysis.
+ */
+function figuresSection(ctx, dataset, state, analysis, popover) {
+  if (!analysis) return null;
+  const figures = demandFigures(analysis) ?? scoreFigures(state.plan.score);
+  const hard = analysis.hardViolations ?? 0;
+  const list = problemConstraints(analysis.constraints);
+  const chipFor = (id) => list.some((c) => c.id === id);
+  const score = h('span', { title: state.plan.score ?? '' },
+    scoreWords({ score: state.plan.score, hard, uncovered: figures?.uncovered, overstaffed: figures?.overstaffed }));
+  return h('section.check-section', { id: 'check-figures' }, h('h2', {}, t('check.figures.title'), info(t('help.check.figures'), t('check.figures.title'))),
+    h('div.check-figures', {},
+      h('span.score', {}, t('roster.score'), ' ', score, info(t('help.solve.score'), t('roster.score'))),
+      figures?.overstaffed > 0 && h('span', {}, t('roster.overstaffed'), ' ', t('roster.personHours', { hours: fmt.num(figures.overstaffed, 1) }),
+        ' ', h('span.muted', {}, t('roster.noError')), info(t('help.plan.overstaffed'), t('roster.overstaffed'))),
+      analysis.singleDaysOff != null && !chipFor('isolatedDayOff') && h('span', {}, t('roster.singleDaysOff', { count: analysis.singleDaysOff }),
+        ' ', h('span.muted', {}, t('roster.qualityNoError')), info(t('help.plan.singleDaysOff'), t('roster.singleDaysOff', { count: analysis.singleDaysOff }))),
+      analysis.blockDays != null && !chipFor('blockLength') && h('span', {}, t('roster.blockDays', { count: analysis.blockDays }), ' ', h('span.muted', {}, t('roster.qualityNoError')),
+        info(t('help.plan.blockDays'), t('roster.blockDays', { count: analysis.blockDays })))),
+    chips(ctx, dataset, list, popover));
+}
+
+/** Chips of the rules to look at (hard rules with matches, soft rules with a high share); a click lists who and when. */
+function chips(ctx, dataset, list, popover) {
+  if (!list.length) return null;
+  const areaName = new Map(dataset.areas.map((a) => [a.id, a.name]));
+  const lists = new Map(); // rule id -> promise of its list, loaded on the first click
+  // the quality chips are no errors: a label before the first one says so
+  const firstSoft = list.find((c) => c.level !== 'HARD');
+  return h('div.chips', { role: 'group', 'aria-label': t('roster.problems') }, list.map((c) => {
+    const label = constraintLabel(c);
+    const count = chipCount(c);
+    const name = count == null ? t('roster.chipCompare', { label, count }) : c.level === 'HARD' ? t('roster.chipHard', { label, count }) : t('roster.chipSoft', { label, count });
+    return [c === firstSoft && h('span.chips-label.muted', {}, t('roster.chipsQuality')),
+      h('button.chip', { type: 'button', class: c.level === 'HARD' ? 'chip-hard' : null, 'aria-haspopup': 'dialog',
+        'aria-label': name, onclick: (e) => openHits(e.currentTarget, c, label) },
+      label, count != null && [' ', h('span.chip-count', {}, String(count))])];
+  }), info(t('help.plan.chips'), t('roster.problems')));
+
+  /**
+   * Who and when for one rule: the penalties of that rule among the hits of the plan (the analysis has only totals
+   * per rule). Loaded once per rule; a failed request is tried again at the next click.
+   */
+  function openHits(anchor, c, label) {
+    const box = h('div.hit-list', {}, h('p.muted', {}, t('common.loading')));
+    const el = popover.open(anchor, label, box);
+    // the list loads later: focus the dialog so that Escape works meanwhile
+    el.tabIndex = -1;
+    el.focus();
+    if (!lists.has(c.id)) lists.set(c.id, loadHits(c.id));
+    const loading = lists.get(c.id);
+    loading.then((rows) => {
+      if (!rows && lists.get(c.id) === loading) lists.delete(c.id);
+      if (!box.isConnected) return;
+      box.replaceChildren();
+      append(box, [
+        !rows ? h('p.alert.alert-error', {}, t('roster.chipFailed'))
+        : rows.length
+          ? h('ul', {}, rows.map(({ person, hit }) => h('li', {},
+            h('button', { type: 'button', onclick: () => ctx.navigate(`person/${encodeURIComponent(person.id)}`) },
+              h('span.candidate-name', {}, personName(person)), h('span', {}, hit.date ? dayLabel(hit.date) : t('roster.chipMonth')),
+              h('span.hit-text.muted', {}, hitText(hit, areaName))))))
+          : h('p.muted', {}, t('roster.chipNone'))]);
+    });
+  }
+
+  /** The penalties of one rule with their person, sorted by name; null when the request failed. */
+  async function loadHits(id) {
+    const groups = await ctx.api.hits(ctx.month, id).catch(() => null);
+    if (!groups) return null;
+    const people = new Map(dataset.people.map((p) => [p.id, p]));
+    return (groups[id] ?? []).filter((hit) => hit.score < 0 && people.has(hit.personId))
+      .map((hit) => ({ person: people.get(hit.personId), hit }))
+      .sort((a, b) => personName(a.person).localeCompare(personName(b.person), 'de'));
+  }
 }
 
 /**
@@ -57,10 +142,10 @@ function accountSection(dataset, analysis) {
  * What to do first, from the same figures as the headline of the Dienstplan: plan again when the plan is out of date,
  * the rule violations, then the gaps; or nothing to do. Nothing without an analysis.
  */
-function verdict(state, analysis) {
+function verdict(state, analysis, shifts) {
   if (!analysis) return null;
   const hard = analysis.hardViolations ?? 0;
-  const gaps = analysis.gaps?.length ?? 0;
+  const gaps = openDuties(analysis.gaps ?? [], shifts);
   const stale = Boolean(state.stale || state.previousMonthChanged || analysis.previousMonthChanged);
   const todo = [stale && t('check.verdict.stale'), hard > 0 && t('check.verdict.hard', { count: hard }),
     gaps > 0 && t('check.verdict.gaps', { count: gaps, hours: Number(analysis.uncoveredHours ?? 0).toLocaleString('de-AT', { maximumFractionDigits: 1 }) })].filter(Boolean);
@@ -146,7 +231,7 @@ function gapSection(ctx, dataset, analysis, ask) {
   const gaps = analysis.gaps ?? [];
   if (!gaps.length) return append(section, [h('p', {}, t('check.gaps.none'))]);
   // the same words as the headline of the Dienstplan
-  section.append(h('p.check-headline', {}, planHeadline({ gaps: gaps.length, uncoveredHours: analysis.uncoveredHours }).text));
+  section.append(h('p.check-headline', {}, planHeadline({ open: openDuties(gaps, dataset.shifts), uncoveredHours: analysis.uncoveredHours }).text));
   const areaName = new Map(dataset.areas.map((a) => [a.id, a.name]));
   const days = new Map();
   for (const g of [...gaps].sort((a, b) => a.from.localeCompare(b.from) || a.areaId.localeCompare(b.areaId))) {

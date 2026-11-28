@@ -174,6 +174,15 @@ export function createApi({ fetchImpl = (...a) => globalThis.fetch(...a), onUnau
     solve: (month, options) => request('POST', `/api/plans/${m(month)}/solve`, options),
     stop: (month) => request('POST', `/api/plans/${m(month)}/stop`),
     setCell: (month, assignment) => request('PUT', `/api/plans/${m(month)}/cells`, assignment),
+    /**
+     * An absence from a plan cell { personId, from, to, typeCode, revision, confirm }: { revision, period, plan,
+     * absences, fixed, cells } with what it replaced (for the undo); 409 absence.confirm without confirm for fixed duties.
+     */
+    enterAbsence: (month, absence) => request('POST', `/api/plans/${m(month)}/absence`, absence),
+    /** Its undo { personId, from, to, revision, absences, fixed, cells }; 409 when changed meanwhile. */
+    undoAbsence: (month, undo) => request('POST', `/api/plans/${m(month)}/absence/undo`, undo),
+    /** Notes that the plan was printed (the export notes it itself). */
+    markIssued: (month) => request('POST', `/api/plans/${m(month)}/issued`),
     pin: (month) => request('POST', `/api/plans/${m(month)}/pin`),
     unpin: (month) => request('POST', `/api/plans/${m(month)}/unpin`),
     analysis: (month) => request('GET', `/api/plans/${m(month)}/analysis`),

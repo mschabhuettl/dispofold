@@ -1,36 +1,82 @@
-// The state of a plan in words: the headline of the Dienstplan, the rules shown as chips below it and the checklist
-// before closing a month. Pure, no DOM.
+// The state of a plan in words: the headline of the Dienstplan, the rules shown as chips on the Prüfen page, the
+// checklist before closing a month and the mode "Planen" suggests. Pure, no DOM.
+import { parseLocalDateTime, parseTime } from './dates.js';
 import { t } from './texts.js';
 
 /** Person hours with at most one decimal: "16", "7,5". */
 const hours = (v) => (v == null ? '–' : Number(v).toLocaleString('de-AT', { maximumFractionDigits: 1 }));
 
 /**
- * Headline of the status line: { level, text } with level 'good', 'warn' (gaps), 'bad' (rule violations),
- * 'solving' or 'none' (no plan yet, or no analysis to judge it). gaps is the number of gaps of the analysis, null
- * without one (while solving only the uncovered person hours of the score are known).
+ * Headline of the status line, one verdict with one number: { level, text } with level 'good', 'warn' (open
+ * duties, no demand), 'bad' (rule violations, said first), 'solving' (the running time and when the last better plan
+ * came) or 'none' (no plan yet, or no analysis to judge it). open is the number of open duties (openDuties), null
+ * without an analysis (then only the uncovered person hours of the score may be known).
  */
-export function planHeadline({ solving = false, seconds = 0, improvedSeconds = null, planned = true, hard = 0, gaps = null, uncoveredHours = null,
+export function planHeadline({ solving = false, seconds = 0, improvedSeconds = null, planned = true, hard = 0, open = null, uncoveredHours = null,
   duties = null, areas = 0, areasWithoutDemand = 0 }) {
-  const parts = [];
-  if (hard > 0) parts.push(t('roster.headline.hard', { count: hard }));
-  if (gaps > 0) parts.push(t('roster.headline.gaps', { count: gaps, hours: hours(uncoveredHours) }));
-  else if (gaps == null && uncoveredHours > 0) parts.push(t('roster.headline.uncovered', { hours: hours(uncoveredHours) }));
   if (solving) {
-    const running = improvedSeconds > 0 ? t('roster.headline.improving', { seconds, ago: Math.max(0, seconds - improvedSeconds) })
-      : t('roster.headline.solving', { seconds });
-    return { level: 'solving', text: [running, ...parts].join(', ') };
+    return { level: 'solving', text: improvedSeconds > 0
+      ? t('roster.headline.improving', { seconds, ago: Math.max(0, seconds - improvedSeconds) }) : t('roster.headline.solving', { seconds }) };
   }
   if (!planned) return { level: 'none', text: t('common.noPlan') };
+  if (hard > 0) return { level: 'bad', text: t('roster.headline.hard', { count: hard }) };
+  const warn = (text) => ({ level: 'warn', text });
   // no gap is no reassurance where no area asks for anyone: an empty plan or areas without minimum demand
-  if (areas > 0 && areasWithoutDemand >= areas) {
-    parts.push(duties === 0 ? t('roster.headline.noDemandEmpty') : t('roster.headline.noDemand'));
-  } else if (areasWithoutDemand > 0) parts.push(t('roster.headline.someWithoutDemand', { count: areasWithoutDemand }));
-  else if (duties === 0) parts.push(t('roster.headline.empty'));
-  if (parts.length) return { level: hard > 0 ? 'bad' : 'warn', text: parts.join(', ') };
+  if (areas > 0 && areasWithoutDemand >= areas) return warn(duties === 0 ? t('roster.headline.noDemandEmpty') : t('roster.headline.noDemand'));
+  if (open > 0) return warn(t('roster.headline.gaps', { count: open, hours: hours(uncoveredHours) }));
+  if (open == null && uncoveredHours > 0) return warn(t('roster.headline.uncovered', { hours: hours(uncoveredHours) }));
+  if (areasWithoutDemand > 0) return warn(t('roster.headline.someWithoutDemand', { count: areasWithoutDemand }));
+  if (duties === 0) return warn(t('roster.headline.empty'));
   // usable only when the analysis says so
-  return gaps === 0 ? { level: 'good', text: t('roster.headline.good') } : { level: 'none', text: t('roster.headline.unknown') };
+  return open === 0 ? { level: 'good', text: t('roster.headline.good') } : { level: 'none', text: t('roster.headline.unknown') };
 }
+
+/** Minutes of a shift { start, end } ("HH:mm"): over midnight into the next day, equal times 24 hours. */
+const shiftMinutes = (s) => {
+  const m = (((parseTime(s.end) - parseTime(s.start)) % 1440) + 1440) % 1440;
+  return m === 0 ? 1440 : m;
+};
+
+/**
+ * The open duties of a plan, counted from the gaps of its analysis (person hours stay the measure of how much is
+ * missing): per area, gaps that follow each other without a break form one stretch, cut from its start into pieces
+ * as long as the area's longest shift (12 hours without shifts); each piece counts the most people missing at any
+ * time in it. So one duty taken out of a covered plan counts 1, also where its time falls into several gaps with
+ * different demand, two people missing at once count 2, and a whole day without anybody counts as many duties as
+ * the longest shift needs to cover it.
+ * @param {object[]} gaps [{ areaId, from, to, required, planned }] with local date-times as in the analysis
+ * @param {object[]} shifts the shifts of the dataset [{ areaId, start, end }]
+ */
+export function openDuties(gaps = [], shifts = []) {
+  const byArea = new Map();
+  for (const g of gaps) {
+    if (!byArea.has(g.areaId)) byArea.set(g.areaId, []);
+    byArea.get(g.areaId).push({ from: parseLocalDateTime(g.from), to: parseLocalDateTime(g.to), missing: g.required - g.planned });
+  }
+  let count = 0;
+  for (const [areaId, list] of byArea) {
+    const longest = Math.max(0, ...shifts.filter((s) => s.areaId === areaId).map(shiftMinutes)) || 720;
+    list.sort((a, b) => a.from - b.from);
+    for (let i = 0; i < list.length;) {
+      // one stretch: gaps without a break between them
+      let j = i + 1;
+      while (j < list.length && list[j].from <= list[j - 1].to) j++;
+      const stretch = list.slice(i, j);
+      for (let p = stretch[0].from; p < stretch.at(-1).to; p += longest) {
+        count += Math.max(0, ...stretch.filter((g) => g.from < p + longest && g.to > p).map((g) => g.missing));
+      }
+      i = j;
+    }
+  }
+  return count;
+}
+
+/**
+ * The mode "Planen" suggests for a plan that has duties: 'gaps' ("Nur Lücken füllen") once the plan was printed or
+ * exported (issued) or the month has begun (today, 'YYYY-MM-DD', on or after its first day), else 'improve'
+ * ("Verbessern"); "Ganz neu planen" is 'fresh'.
+ */
+export const defaultSolveMode = ({ issued = null, month, today }) => (issued || today >= `${month}-01` ? 'gaps' : 'improve');
 
 /**
  * The score in words for "Erweitert": rule violations (their count, not the hard score), missing and surplus staff
@@ -74,12 +120,12 @@ const COMPARISONS = new Set(['fairNights', 'fairWeekends', 'fairHolidays', 'fair
 export const chipCount = (c) => (COMPARISONS.has(c.id) ? null : c.matches);
 
 /**
- * Checklist before closing a month: rule violations, open gaps, plan out of date; each { ok, text }. Without an
- * analysis the gaps are unknown and count as open.
+ * Checklist before closing a month: rule violations, open duties (openDuties with the dataset's shifts), plan out of
+ * date; each { ok, text }. Without an analysis the gaps are unknown and count as open.
  */
-export function closeChecklist(state, analysis) {
+export function closeChecklist(state, analysis, shifts = []) {
   const hard = analysis?.hardViolations ?? state.hardViolations ?? 0;
-  const gaps = analysis?.gaps?.length ?? null;
+  const gaps = analysis?.gaps ? openDuties(analysis.gaps, shifts) : null;
   const stale = Boolean(state.stale || state.previousMonthChanged || analysis?.previousMonthChanged);
   return [
     { ok: hard === 0, text: hard ? t('roster.headline.hard', { count: hard }) : t('closeMonth.hardNone') },

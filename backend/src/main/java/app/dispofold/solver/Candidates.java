@@ -12,9 +12,11 @@ import app.dispofold.model.Candidate;
 import ai.timefold.solver.core.api.score.HardMediumSoftScore;
 
 /**
- * People who could be asked to take an uncovered duty. The solver never assigns a duty that is only on request,
- * so these are the people for whom an overlapping shift of the area is on request that day, whose day is free
- * (no duty, no absence, employed, not fixed by planners) and for whom the duty adds no hard violation.
+ * People who could take an uncovered duty: everybody of the area for whom an overlapping shift of the area is
+ * allowed that day (in the cell's value range, or only on request, which the solver never assigns), whose day is
+ * free (no duty, no absence, employed, not fixed by planners) and for whom the duty adds no hard violation. People
+ * for whom the shift is not on request come first, then those to be asked on request; each fewest counted hours
+ * against the target first.
  */
 final class Candidates {
 
@@ -48,18 +50,21 @@ final class Candidates {
                         .filter(o -> !o.isCompRest() && areaId.equals(o.getAreaId())
                                 && c.getOnRequest().contains(o.getId()))
                         .toList();
-                if (requested.isEmpty()) {
+                List<ShiftOption> allowed = new ArrayList<>(c.getOptions().stream()
+                        .filter(o -> !o.isCompRest() && areaId.equals(o.getAreaId())).toList());
+                if (requested.isEmpty() && allowed.isEmpty()) {
                     continue;
                 }
-                // These shifts are not in the cell's value range (the solver must not choose them): add them for
-                // the check, with their real times on days with a change of the clock.
+                allowed.addAll(requested);
+                // The shifts on request are not in the cell's value range (the solver must not choose them): add
+                // them for the check, with their real times on days with a change of the clock.
                 List<ShiftOption> range = c.getOptions();
                 List<ShiftOption> widened = new ArrayList<>(range);
                 widened.addAll(requested);
                 c.setOptions(widened);
                 c.setTimes(timeLine);
                 try {
-                    for (ShiftOption o : requested) {
+                    for (ShiftOption o : allowed) {
                         if (c.startOf(o) >= end || c.endOf(o) <= start) {
                             continue;
                         }
@@ -78,7 +83,7 @@ final class Candidates {
                         }
                         if (after.hardScore() >= hardBefore) {
                             result.add(new Candidate(staff.getId(), c.getDate(), o.getId(), hours(counted(own)),
-                                    hours(staff.getTargetMinutes())));
+                                    hours(staff.getTargetMinutes()), requested.contains(o)));
                         }
                     }
                 } finally {
@@ -87,7 +92,8 @@ final class Candidates {
                 }
             }
         }
-        result.sort(Comparator.comparingDouble((Candidate k) -> k.plannedHours() - k.targetHours())
+        result.sort(Comparator.comparing(Candidate::onRequest)
+                .thenComparingDouble((Candidate k) -> k.plannedHours() - k.targetHours())
                 .thenComparing(Candidate::personId).thenComparing(Candidate::shiftId));
         return result;
     }

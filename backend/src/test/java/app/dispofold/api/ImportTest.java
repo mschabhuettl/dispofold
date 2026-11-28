@@ -20,6 +20,9 @@ import io.restassured.http.ContentType;
 @TestSecurity(user = "planer", roles = "planner")
 class ImportTest {
 
+    @jakarta.inject.Inject
+    com.fasterxml.jackson.databind.ObjectMapper mapper;
+
     @Test
     void demoDataIsTheBundledSyntheticMonth() {
         given().post("/api/import/demo?replace=true").then().statusCode(200).body("source", equalTo("synthetic"))
@@ -41,6 +44,29 @@ class ImportTest {
         given().post("/api/import/demo?replace=true").then().statusCode(200);
         given().get("/api/dataset").then().body("absenceTypes.find { it.code == 'K' }.credit", equalTo("PLANNED_DUTY"))
                 .body("absenceTypes.find { it.code == 'U' }.credit", equalTo(null));
+    }
+
+    @Test
+    void theSickTypeMarkedInDispofoldSurvivesAnImportWithoutOneAndIsUnique() throws Exception {
+        String dataset = mapper.writeValueAsString(TestData.dataset(java.time.YearMonth.of(2033, 9)));
+        given().contentType(ContentType.JSON).body(dataset).post("/api/import/dataset?replace=true").then()
+                .statusCode(200);
+        long revision = given().get("/api/dataset").then().extract().jsonPath().getLong("revision");
+        String vacation = "{\"code\":\"U\",\"name\":\"Urlaub\",\"reducesTarget\":true,\"chargesAccount\":false,"
+                + "\"compensatoryRest\":false,\"color\":\"#A3C585\",\"sick\":true}";
+        given().contentType(ContentType.JSON).header("If-Match", revision).body(vacation)
+                .put("/api/dataset/absenceTypes/U").then().statusCode(200);
+        given().contentType(ContentType.JSON).body(dataset).post("/api/import/dataset?replace=true").then()
+                .statusCode(200);
+        given().get("/api/dataset").then().body("absenceTypes.find { it.code == 'U' }.sick", equalTo(true))
+                .body("absenceTypes.find { it.code == 'ER' }.sick", equalTo(null));
+        // a second sick type is refused
+        revision = given().get("/api/dataset").then().extract().jsonPath().getLong("revision");
+        String rest = "{\"code\":\"ER\",\"name\":\"Ersatzruhe\",\"reducesTarget\":true,\"chargesAccount\":false,"
+                + "\"compensatoryRest\":true,\"color\":\"#8FD3C7\",\"sick\":true}";
+        given().contentType(ContentType.JSON).header("If-Match", revision).body(rest)
+                .put("/api/dataset/absenceTypes/ER").then().statusCode(400)
+                .body("errors.code", hasItem("import.sickTwice"));
     }
 
     @Test

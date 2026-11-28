@@ -54,8 +54,8 @@ public interface PlanningFacade {
     List<CoverageSegment> coverage(PlanningInput input, String areaId);
 
     /**
-     * People who could take a duty on request that overlaps the given local time span of an area, fewest counted
-     * hours against the target first.
+     * People who could take a duty that overlaps the given local time span of an area (also on request), those
+     * without the shift on request first, each fewest counted hours against the target first.
      */
     List<Candidate> candidates(PlanningInput input, String areaId, LocalDateTime from, LocalDateTime to);
 }
