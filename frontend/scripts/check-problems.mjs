@@ -3,9 +3,10 @@
 // violations, the open demand right after them, then the notes on quality and overstaffing (no errors, collapsed,
 // grouped and filtered), every group collapsed; the open demand by day with who could be asked, links to the Zeitachse on the area and day of an entry, and the master data checks
 // with what to do and a link (demand nobody can be planned for to its marked row in Stammdaten); viewers have no
-// Prüfen (its address shows the Dienstplan) and no problem list from the API. The fairness page shows planners the
-// loads the fairness rules compare, with the measure in one sentence and without the old 40 h toggle; viewers get no
-// loads, and "Fällt auf" above the charts.
+// Prüfen (its address shows the Dienstplan) and no problem list from the API. The fairness page: "Fällt auf" in plain
+// sentences counted in duties (the same for both roles), the key figures as charts (four for planners, three for viewers:
+// no hours against the goal), then all metrics behind a disclosure, with the loads the fairness rules compare and the
+// measure in one sentence for planners; the table scrolls in its own box at 1440 px with the name column fixed.
 // Demo data of the dev server (mock API).
 //   npm run build && node scripts/check-problems.mjs     (Chromium via `npx playwright install chromium`)
 import { spawn } from 'node:child_process';
@@ -242,7 +243,15 @@ try {
 
   // Fairness in the rules' own measure
   await page.goto(`${base}/#/fairness`);
-  await page.locator('table.data tbody tr').first().waitFor();
+  await page.locator('table.data tbody tr').first().waitFor({ state: 'attached' });
+  // the same sections in the same order for both roles
+  const sections = (p) => p.locator('#main h2').allTextContents();
+  const plannerSections = await sections(page);
+  check('fairness sections', plannerSections.join('|') === 'Fällt auf|Die wichtigsten Kennzahlen|Alle Kennzahlen', plannerSections.join('|'));
+  const charts = async (p) => (await p.locator('#main .spread > div:first-child').allTextContents()).map((x) => x.split(' ')[0]);
+  const plannerCharts = await charts(page);
+  check('fairness: four key figures as charts', plannerCharts.join('|') === 'Nächte|Wochenenden|Feiertage|Stunden', plannerCharts.join('|'));
+  check('all metrics behind a closed disclosure', await page.locator('details#fairness-table').evaluate((d) => !d.open && d.contains(document.querySelector('table.data'))));
   const measure = (await page.locator('.fairness-measure').textContent()) ?? '';
   check('fairness explains the measure', measure.includes('je 30 verfügbare Tage bei 40 Wochenstunden'), measure);
   const heads = await page.locator('table.data thead th').allTextContents();
@@ -250,11 +259,26 @@ try {
     .every((x) => heads.some((hd) => hd.startsWith(x))), heads.slice(0, 6).join('|'));
   const standout = page.locator('#fairness-standouts');
   const standoutText = (await standout.innerText()) ?? '';
-  check('"Fällt auf" above the charts', await standout.evaluate((el) => {
-    const spread = [...document.querySelectorAll('#main h2')].find((x) => x.textContent === 'Streuung je Kennzahl');
-    return Boolean(spread && el.compareDocumentPosition(spread) & Node.DOCUMENT_POSITION_FOLLOWING);
-  }) && standoutText.startsWith('Fällt auf') && (await standout.locator('li a[href^="#/person/"]').count() > 0
-    || standoutText.includes('Niemand liegt weit vom Mittel entfernt.')), standoutText.replace(/\n/g, ' | '));
+  const sentence = /^.+ hat \d+ (Nächte|Wochenenden im Dienst|Dienste an Feiertagen|fair verteilte Dienste), der Schnitt sind \d+(,\d)?\.$/;
+  const standoutItems = await standout.locator('li').allInnerTexts();
+  check('"Fällt auf" in plain sentences counted in duties', standoutText.startsWith('Fällt auf') && standoutItems.length <= 5
+    && (standoutItems.length > 0 ? standoutItems.every((x) => sentence.test(x)) && await standout.locator('li a[href^="#/person/"]').count() === standoutItems.length
+      : standoutText.includes('Niemand hat deutlich mehr')), standoutText.replace(/\n/g, ' | '));
+  // at 1440 px the wide table scrolls in its own box and the name column stays
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.locator('details#fairness-table summary').click();
+  const fit = await page.evaluate(() => {
+    const wrap = document.querySelector('.fairness-table-wrap');
+    const name = wrap.querySelector('tbody th');
+    const left = name.getBoundingClientRect().left;
+    wrap.scrollLeft = 400;
+    const r = { page: document.documentElement.scrollWidth <= innerWidth, wrapRight: wrap.getBoundingClientRect().right <= innerWidth,
+      scrolls: wrap.scrollLeft > 0, nameStays: Math.abs(name.getBoundingClientRect().left - left) < 1 };
+    wrap.scrollLeft = 0;
+    return r;
+  });
+  check('fairness table not cut off at 1440 px', Object.values(fit).every(Boolean), JSON.stringify(fit));
+  await page.setViewportSize({ width: 1400, height: 1000 });
   check('the 40 h toggle is gone', (await page.locator('main input[type=checkbox]').count()) === 0
     && !((await page.locator('main').textContent()) ?? '').includes('normiert'));
 
@@ -268,11 +292,14 @@ try {
   const status = await viewer.evaluate(async (m) => (await fetch(`/api/plans/${m}/problems`)).status, month);
   check('viewer: the problem list is planners only', status === 403, String(status));
   await viewer.goto(`${base}/#/fairness`);
-  await viewer.locator('table.data tbody tr').first().waitFor();
+  await viewer.locator('table.data tbody tr').first().waitFor({ state: 'attached' });
   const viewerHeads = (await viewer.locator('table.data thead').textContent()) ?? '';
   check('viewer: fairness without loads and without the measure', !viewerHeads.includes('Belastung')
     && (await viewer.locator('.fairness-measure').count()) === 0);
   check('viewer: "Fällt auf" without loads, account or wishes', !/Belastung|Stundenkonto|Wunsch/.test(await viewer.locator('#fairness-standouts').innerText()));
+  check('viewer: "Fällt auf" the same as for planners', await viewer.locator('#fairness-standouts').innerText() === standoutText);
+  check('viewer: the same sections', (await sections(viewer)).join('|') === plannerSections.join('|'), (await sections(viewer)).join('|'));
+  check('viewer: the key figures without hours against the goal', (await charts(viewer)).join('|') === 'Nächte|Wochenenden|Feiertage', (await charts(viewer)).join('|'));
 } finally {
   await browser.close();
   server.kill();

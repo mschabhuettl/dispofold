@@ -526,6 +526,15 @@ details.rules-advanced section { margin-top: 1.2rem; }
 .check-quality > summary { font-weight: 600; cursor: pointer; }
 .check-verdict p { margin: 0; }
 .fairness-measure { max-width: 60rem; }
+details.fairness-all { margin-top: 1.5rem; }
+details.fairness-all > summary { cursor: pointer; width: max-content; }
+details.fairness-all > summary h2 { display: inline; margin: 0; }
+/* the table of all metrics scrolls in its own box; the header row and the name column stick inside it */
+.fairness-table-wrap { margin-top: .6rem; overflow: auto; max-height: calc(100vh - 120px); border: 1px solid var(--border); background: var(--surface); }
+.fairness-table-wrap table.data { display: table; border-collapse: separate; border-spacing: 0; }
+.fairness-table-wrap thead th { position: sticky; top: 0; z-index: 2; }
+.fairness-table-wrap tbody th { position: sticky; left: 0; z-index: 1; }
+.fairness-table-wrap thead th:first-child { left: 0; z-index: 3; }
 /* Personen: the search field of the list */
 #person-search { min-width: 18rem; }
 /* Help: the "i" button next to a label or number, its text laid over the page, the intro under a page title */

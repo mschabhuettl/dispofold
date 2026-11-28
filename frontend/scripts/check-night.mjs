@@ -82,7 +82,7 @@ try {
   };
   const marks = async (p) => {
     await p.goto(`${base}/#/fairness`);
-    await p.locator('table.data tbody tr').first().waitFor();
+    await p.locator('table.data tbody tr').first().waitFor({ state: 'attached' });
     return p.evaluate(() => Object.fromEntries([...document.querySelectorAll('table.data tbody tr')]
       .map((tr) => [decodeURIComponent(tr.querySelector('a').getAttribute('href').split('/').pop()), tr.querySelector('.night-outside')?.dataset.reason ?? null])));
   };
