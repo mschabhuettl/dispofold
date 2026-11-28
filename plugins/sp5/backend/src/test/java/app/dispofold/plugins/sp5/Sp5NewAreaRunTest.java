@@ -1,0 +1,212 @@
+package app.dispofold.plugins.sp5;
+
+import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import javax.sql.DataSource;
+
+import jakarta.inject.Inject;
+
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.TestProfile;
+import io.quarkus.test.security.TestSecurity;
+import io.restassured.http.ContentType;
+
+import app.dispofold.plugins.sp5.port.Sp5ExportTest;
+import app.dispofold.plugins.sp5.port.Sp5NewAreaTest;
+import app.dispofold.store.Store;
+
+/**
+ * An area started within the history (the folder of {@link Sp5NewAreaTest}: Disposition only from the 9th of 12
+ * months): the run's report names it, anfrage.json lists it, and the files are those of the command line; with the
+ * option, the area's demand is that of the last 3 months. With a checkout of the export program in
+ * {@code EXPORT_CHECKOUT} (and {@code EXPORT_PYTHON}), sp5-vergleich.py finds both results identical.
+ */
+@QuarkusTest
+@TestProfile(Sp5Profile.class)
+@TestSecurity(user = "planer", roles = "planner")
+class Sp5NewAreaRunTest {
+
+    static final String RUN = "{\"month\":\"2027-01\",\"to\":null}";
+    static final String TAKEN = "{\"month\":\"2027-01\",\"to\":null,\"options\":{\"newAreaDemand\":true}}";
+    static final Path FOLDER = Sp5Profile.ROOT.resolve("neuer-bereich");
+
+    @Inject
+    Store store;
+
+    @Inject
+    ObjectMapper mapper;
+
+    @Inject
+    DataSource dataSource;
+
+    @BeforeAll
+    static void folder() throws Exception {
+        Files.createDirectories(FOLDER);
+        Sp5NewAreaTest.folder(FOLDER);
+    }
+
+    @BeforeEach
+    void on() throws Exception {
+        // no dataset: no corrections file
+        try (Connection c = dataSource.getConnection(); Statement s = c.createStatement()) {
+            for (String sql : List.of("delete from period", "delete from plan", "delete from history",
+                    "delete from dataset", "delete from loaded_corrections")) {
+                s.executeUpdate(sql);
+            }
+        }
+        store.setPluginEnabled(Sp5Plugin.ID, true);
+        ObjectNode s = mapper.createObjectNode();
+        s.put("root", Sp5Profile.ROOT.toString());
+        s.put("path", "neuer-bereich");
+        s.set("mapping", mapper.readTree(Sp5NewAreaTest.MAPPING));
+        // the defaults (12 months, new areas over the last 3, their demand from the whole history), groups and night
+        // shifts as the export program
+        s.putObject("options").put("areaSource", "groups").put("nightsFair", true);
+        store.savePluginSettings(Sp5Plugin.ID, 1, mapper.writeValueAsString(s));
+    }
+
+    JsonNode post(String path, String body) throws Exception {
+        return mapper.readTree(given().contentType(ContentType.JSON).body(body).post("/api/plugins/sp5/" + path)
+                .then().statusCode(200).extract().asString());
+    }
+
+    JsonNode report() throws Exception {
+        return mapper.readTree(given().get("/api/plugins/sp5/lauf/bericht").then().statusCode(200).extract()
+                .asString());
+    }
+
+    Map<String, byte[]> result(String body) throws Exception {
+        return Sp5PluginTest.unzip(given().contentType(ContentType.JSON).body(body).post("/api/plugins/sp5/ergebnis")
+                .then().statusCode(200).extract().asByteArray());
+    }
+
+    /** The command line on the folder with the ZIP's options (and history months): dataset, report, warnings. */
+    List<String> commandLine(Map<String, byte[]> zip, Path dir, String historyMonths) throws Exception {
+        List<String> args = new ArrayList<>();
+        mapper.readTree(zip.get("anfrage.json")).path("args").forEach(a -> args.add(a.asText()));
+        args.set(args.indexOf("--history-months") + 1, historyMonths);
+        Files.write(dir.resolve("mapping.json"), zip.get("mapping.json"));
+        args.addAll(List.of("--data", FOLDER.toString(), "--mapping", dir.resolve("mapping.json").toString(), "--out",
+                dir.resolve("d.json").toString(), "--report", dir.resolve("r.csv").toString()));
+        ByteArrayOutputStream err = new ByteArrayOutputStream();
+        assertThat(Sp5ExportTest.commandLine(args.toArray(String[]::new), new PrintStream(err, true,
+                StandardCharsets.UTF_8))).isZero();
+        String warnings = err.toString(StandardCharsets.UTF_8).lines().filter(l -> l.startsWith("Warnung: "))
+                .map(l -> l.substring("Warnung: ".length()) + "\n").collect(Collectors.joining());
+        return List.of(Files.readString(dir.resolve("d.json")), Files.readString(dir.resolve("r.csv")), warnings);
+    }
+
+    List<JsonNode> demand(String dataset, String area) throws Exception {
+        List<JsonNode> rules = new ArrayList<>();
+        mapper.readTree(dataset).path("demand").forEach(r -> {
+            if (r.path("areaId").asText().equals(area)) {
+                rules.add(r);
+            }
+        });
+        return rules;
+    }
+
+    @Test
+    void theReportNamesTheNewAreaAndTheFilesAreThoseOfTheCommandLine(@TempDir Path dir) throws Exception {
+        JsonNode summary = post("lauf", RUN);
+        // Disposition has no minimum: an area without demand, and new (the verdict names it once, as new)
+        assertThat(summary.path("counts").path("areasWithoutDemand").asInt()).isEqualTo(1);
+        assertThat(summary.path("counts").path("newAreasWithoutDemand").asInt()).isEqualTo(1);
+        assertThat(report().path("newAreas")).isEqualTo(mapper.readTree("""
+                [{"areaId": "DR", "name": "Disposition", "days": ["MON", "TUE", "WED", "THU", "FRI"], "months": 3,
+                  "taken": false}]"""));
+        Map<String, byte[]> zip = result(RUN);
+        JsonNode question = mapper.readTree(zip.get("anfrage.json"));
+        assertThat(question.path("newAreaMonths").asInt()).isEqualTo(3);
+        assertThat(question.path("newAreaDemand").asBoolean()).isFalse();
+        assertThat(question.path("newAreas")).isEqualTo(mapper.readTree("[\"DR\"]"));
+        assertThat(zip).doesNotContainKey(Sp5Plugin.CORRECTIONS_FILE);
+        // the option off: byte for byte the command line (without the plugin's own fields)
+        List<String> files = commandLine(zip, dir, "12");
+        assertThat(Sp5ExportTest.withoutOwnFields(new String(zip.get("dataset.json"), StandardCharsets.UTF_8)))
+                .isEqualTo(files.get(0));
+        assertThat(new String(zip.get("report.csv"), StandardCharsets.UTF_8)).isEqualTo(files.get(1));
+        assertThat(new String(zip.get("warnings.txt"), StandardCharsets.UTF_8)).isEqualTo(files.get(2));
+        compare(zip, dir.resolve("aus"), "Neue Bereiche (Mindestbedarf nur in den letzten 3 Monaten): 1 Bereich; "
+                + "ihr Bedarf kommt wie bei sp5_export.py aus der ganzen Historie");
+    }
+
+    @Test
+    void withTheOptionTheNewAreaHasTheDemandOfTheLastMonths(@TempDir Path dir) throws Exception {
+        JsonNode summary = post("lauf", TAKEN);
+        assertThat(summary.path("counts").path("areasWithoutDemand").asInt()).isZero();
+        assertThat(report().path("newAreas").get(0).path("taken").asBoolean()).isTrue();
+        Map<String, byte[]> zip = result(TAKEN);
+        JsonNode question = mapper.readTree(zip.get("anfrage.json"));
+        assertThat(question.path("newAreaDemand").asBoolean()).isTrue();
+        assertThat(question.path("newAreas")).isEqualTo(mapper.readTree("[\"DR\"]"));
+        String own = Sp5ExportTest.withoutOwnFields(new String(zip.get("dataset.json"), StandardCharsets.UTF_8));
+        Path whole = Files.createDirectories(dir.resolve("ganz"));
+        Path recent = Files.createDirectories(dir.resolve("letzte"));
+        List<String> files = commandLine(zip, whole, "12");
+        // Disposition as the command line over the last 3 months, Annahme as over the whole history
+        assertThat(demand(own, "DR")).isEqualTo(demand(commandLine(zip, recent, "3").get(0), "DR"))
+                .isNotEqualTo(demand(files.get(0), "DR"));
+        assertThat(demand(own, "AN")).isEqualTo(demand(files.get(0), "AN"));
+        ObjectNode rest = (ObjectNode) mapper.readTree(own);
+        rest.set("demand", mapper.readTree(files.get(0)).path("demand"));
+        assertThat(rest).isEqualTo(mapper.readTree(files.get(0)));
+        // report and warnings stay those of the whole history
+        assertThat(new String(zip.get("report.csv"), StandardCharsets.UTF_8)).isEqualTo(files.get(1));
+        assertThat(new String(zip.get("warnings.txt"), StandardCharsets.UTF_8)).isEqualTo(files.get(2));
+        compare(zip, dir.resolve("an"), "Bedarf neuer Bereiche aus den letzten 3 Monaten: 1 Bereich; für den "
+                + "Vergleich ist im Ergebnis von sp5_export.py ihr Bedarf aus einem Lauf mit --history-months 3 "
+                + "genommen");
+    }
+
+    /** sp5-vergleich.py on the ZIP, with the export program if there is a checkout: identical, with the line. */
+    void compare(Map<String, byte[]> zip, Path dir, String line) throws Exception {
+        String checkout = System.getenv("EXPORT_CHECKOUT");
+        if (checkout == null || checkout.isBlank()) {
+            return;
+        }
+        String python = System.getenv().getOrDefault("EXPORT_PYTHON", "python3");
+        Files.createDirectories(dir);
+        Path file = dir.resolve("ergebnis.zip");
+        try (java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(Files.newOutputStream(file))) {
+            for (Map.Entry<String, byte[]> e : zip.entrySet()) {
+                out.putNextEntry(new java.util.zip.ZipEntry(e.getKey()));
+                out.write(e.getValue());
+                out.closeEntry();
+            }
+        }
+        Path script = Path.of("../plugins/sp5/tools/sp5-vergleich.py").toAbsolutePath().normalize();
+        Path text = dir.resolve("vergleich.txt");
+        Path output = dir.resolve("ausgabe.txt");
+        Process p = new ProcessBuilder(python, "-X", "utf8", script.toString(), "--ergebnis", file.toString(),
+                "--daten", FOLDER.toString(), "--sp5-export", Path.of(checkout).toAbsolutePath().toString(),
+                "--ausgabe", text.toString()).directory(dir.toFile()).redirectErrorStream(true)
+                .redirectOutput(output.toFile()).start();
+        int code = p.waitFor();
+        String printed = Files.readString(output, StandardCharsets.UTF_8);
+        assertThat(printed).contains(line).contains("dataset.json: identisch").contains("ERGEBNIS: alles identisch");
+        assertThat(code).as(printed).isZero();
+    }
+}

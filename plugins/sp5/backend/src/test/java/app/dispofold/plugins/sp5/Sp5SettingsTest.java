@@ -54,4 +54,26 @@ class Sp5SettingsTest {
             assertThatThrownBy(() -> Sp5Settings.checked(m, body)).as(bad).isNotNull();
         }
     }
+
+    @Test
+    void newAreasAreFoundOverThreeMonthsAndTakeTheirDemandOnlyWhenChosen() throws Exception {
+        for (JsonNode stored : new JsonNode[] { null, m.readTree("{\"options\": {\"historyMonths\": 12}}") }) {
+            JsonNode o = Sp5Settings.withDefaults(m, stored).get("options");
+            assertThat(o.get("newAreaMonths").asInt()).isEqualTo(3);
+            assertThat(o.get("newAreaDemand").asBoolean()).isFalse();
+        }
+        JsonNode chosen = m.readTree("{\"options\": {\"newAreaMonths\": 4, \"newAreaDemand\": true}}");
+        assertThat(Sp5Settings.checked(m, chosen).get("options").get("newAreaMonths").asInt()).isEqualTo(4);
+        assertThat(Sp5Settings.checked(m, chosen).get("options").get("newAreaDemand").asBoolean()).isTrue();
+        assertThat(Sp5Settings.checked(m, m.readTree("{\"options\": {\"newAreaMonths\": 0}}")).get("options")
+                .get("newAreaMonths").asInt()).isZero();
+        for (String bad : List.of("{\"newAreaMonths\": -1}", "{\"newAreaMonths\": 25}", "{\"newAreaMonths\": 1.5}",
+                "{\"newAreaDemand\": \"ja\"}", "{\"newAreaDemand\": null}")) {
+            JsonNode body = m.readTree("{\"options\": " + bad + "}");
+            assertThatThrownBy(() -> Sp5Settings.checked(m, body)).as(bad).isInstanceOfSatisfying(
+                    jakarta.ws.rs.WebApplicationException.class, e -> assertThat(m.valueToTree(e.getResponse()
+                            .getEntity()).path("params").path("field").asText()).isEqualTo(bad.substring(2,
+                                    bad.indexOf('"', 2))));
+        }
+    }
 }

@@ -90,7 +90,7 @@ public class Sp5Runs {
                                 r.historyMonths(), r.areasFromHistory(), r.shiftsFromHistory(), r.demand(),
                                 r.mixMinDuties(), r.hiddenShiftsMonths(), r.recentMonths(), r.mapping(), null,
                                 r.nightsFair(), r.areaSource(), r.historyAreaDuties(), r.demandMax(),
-                                r.shiftUsage(), r.dutyHistory())))
+                                r.shiftUsage(), r.dutyHistory(), r.newAreaMonths(), r.newAreaDemand())))
                                 .dataset();
             }
             return withoutCorrections;
@@ -105,6 +105,9 @@ public class Sp5Runs {
             // areas no demand rule asks anyone for: nobody would be planned there
             counts.put("areasWithoutDemand", (int) dataset.areas().stream().filter(a -> dataset.demand().stream()
                     .noneMatch(d -> a.id().equals(d.areaId()) && d.min() > 0)).count());
+            // of those, the new areas that keep the demand of the whole history (the report names them as new)
+            counts.put("newAreasWithoutDemand", (int) result.newAreas().stream().filter(a -> !a.taken()
+                    && dataset.demand().stream().noneMatch(d -> a.areaId().equals(d.areaId()) && d.min() > 0)).count());
             counts.put("duties", dataset.periods().stream().mapToInt(p -> size(p.fixed())).sum());
             counts.put("previousDuties", dataset.periods().stream().mapToInt(p -> size(p.previousDuties())).sum());
             counts.put("absences", dataset.periods().stream().mapToInt(p -> size(p.absences())).sum());
@@ -138,6 +141,17 @@ public class Sp5Runs {
             report.put("columns", Sp5Export.REPORT_HEADER);
             report.put("rows", rows);
             report.put("warnings", result.warnings());
+            // not in the files: the areas for which only the last months of the history give a minimum demand
+            report.put("newAreas", result.newAreas().stream().map(a -> {
+                Map<String, Object> area = new LinkedHashMap<>();
+                area.put("areaId", a.areaId());
+                area.put("name", dataset.areas().stream().filter(x -> x.id().equals(a.areaId()))
+                        .map(x -> x.name()).findFirst().orElse(a.areaId()));
+                area.put("days", a.days());
+                area.put("months", a.months());
+                area.put("taken", a.taken());
+                return area;
+            }).toList());
             return report;
         }
     }
