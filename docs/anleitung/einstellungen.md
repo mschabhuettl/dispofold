@@ -185,13 +185,13 @@ Zugeklappt. Darin:
 | schnell | 250 000 | etwa 2 Minuten | zum Ausprobieren; so plante Dispofold bis Version 0.27 |
 | normal (Standard) | 1 000 000 | etwa 7 Minuten | für den Monatsplan |
 | gründlich | 3 000 000 | etwa 20 Minuten | wenn der Plan noch besser werden soll, etwa über Nacht |
-| sehr gründlich | 10 000 000 | etwa 35 Minuten, höchstens 60 | für den endgültigen Plan eines Monats |
+| sehr gründlich | 10 000 000 | 35 bis 60 Minuten | für den endgültigen Plan eines Monats |
 
 Die Dauer hängt vom Rechner und von der Größe des Monats ab, mit weniger Personen ist sie kürzer. Die Zahl der
 Schritte hängt nicht davon ab: Gleiche Daten, gleicher Startwert und gleiche Gründlichkeit ergeben denselben
-Plan. Bei „sehr gründlich“ endet die Planung spätestens nach 60 Minuten: Erreicht ein langsamer Rechner die
-10 000 000 Schritte nicht in dieser Zeit, endet sie dort, und der Plan hängt dann vom Rechner ab. Gemessen mit den
-Demodaten (150 Personen): 10 000 000 Schritte in etwa 35 Minuten. Während die Planung läuft, zeigt die Zeile über dem Plan, wie lange sie schon rechnet und vor wie vielen
+Plan. Bei „sehr gründlich“ endet die Planung spätestens nach 60 Minuten. Ein schneller Rechner schafft die
+10 000 000 Schritte in etwa 35 Minuten (gemessen mit den Demodaten, 150 Personen; „normal“ dauerte dort 3 Minuten).
+Auf einem langsameren endet die Planung nach 60 Minuten vor ihren Schritten, und der Plan hängt dann vom Rechner ab. Während die Planung läuft, zeigt die Zeile über dem Plan, wie lange sie schon rechnet und vor wie vielen
 Sekunden sie zuletzt einen besseren Plan gefunden hat.
 
 **Nachtzeit:** wann ein Dienst als Nacht zählt.

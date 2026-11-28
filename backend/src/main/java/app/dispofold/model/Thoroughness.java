@@ -12,8 +12,8 @@ public enum Thoroughness {
     /** About three times as long as NORMAL. */
     THOROUGH,
     /**
-     * For the final plan of a month: about ten times as long as NORMAL; on a slow machine its time limit can end the
-     * search before the moves (see SolveBudget).
+     * For the final plan of a month: ten times the moves of NORMAL, at most an hour; on a machine that is not fast
+     * the hour ends the search before the moves (see SolveBudget).
      */
     VERY_THOROUGH
 }

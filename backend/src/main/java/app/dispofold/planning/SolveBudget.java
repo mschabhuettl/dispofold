@@ -7,8 +7,8 @@ import app.dispofold.model.Thoroughness;
  * give the same plan on any machine, and a time limit as a safety net well above the time the moves take: about eight
  * to ten times the time measured with 150 people (about 2, 7 and 21 minutes), so that a much slower machine still
  * ends at the move limit. VERY_THOROUGH, for the final plan of a month, is the exception: its 10 000 000 moves took
- * about 35 minutes on the demo month (150 people), so its hour is only a narrow margin; a machine that is about half
- * as fast ends at the time limit, and its plan then depends on the machine.
+ * about 35 minutes on the demo month (150 people) on a machine where NORMAL takes 3 minutes, not 7; on a machine as
+ * fast as the one of the figures above it ends at its hour, and its plan then depends on the machine.
  *
  * @param moves evaluated moves
  * @param seconds time limit
