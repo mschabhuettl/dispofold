@@ -7,7 +7,8 @@
 //    quick start (schnellstart-*.png, full window, at most three marks) and the worked example of the guide
 //    (beispiel-*.png, the full window first, then the detail) done through the interface as a planner would (login,
 //    the empty start, demo data from there and again from Daten, a person, demand, inputs, planning, a sick note after
-//    planning, the fixes, planning again, closing the month, the corrections file and the summary of one to load),
+//    planning from a cell, who can take the open duty, planning again with "Nur Lücken füllen", closing the month, the
+//    corrections file and the summary of one to load),
 //    then the month is opened again and the screens and dialogs of every page are taken, a few with numbered marks
 //    (the guide refers to the numbers). A release notice is answered in the browser (GET /api/release), the instance
 //    checks nothing. The person and days of the sick note are SICK below if that person has duties on both days, else
@@ -119,19 +120,20 @@ async function file(name) {
   return path;
 }
 
-/** The window as it is. */
-/** No toast, no hover and no focus ring in the picture (unless an explanation is open, which needs its button). */
-async function quiet(page) {
+/** No toast (unless toast), no hover and no focus ring in the picture (unless an explanation is open, which needs its
+ * button). */
+async function quiet(page, toast = false) {
   await page.mouse.move(0, 0);
-  await page.evaluate(() => {
-    document.getElementById('toast')?.setAttribute('hidden', '');
+  await page.evaluate((keep) => {
+    if (!keep) document.getElementById('toast')?.setAttribute('hidden', '');
     if (!document.querySelector('.info-text')) document.activeElement?.blur();
-  });
+  }, toast);
 }
 
-async function shot(page, name, fullPage = false) {
+/** The window as it is; toast: with the toast (it stands fixed in the window, so only in a picture of the window). */
+async function shot(page, name, fullPage = false, toast = false) {
   await page.waitForTimeout(400);
-  await quiet(page);
+  await quiet(page, toast);
   await page.screenshot({ path: await file(name), fullPage });
   await unmark(page);
 }
@@ -303,43 +305,49 @@ async function serverPhase() {
   await form.getByRole('button', { name: 'Speichern', exact: true }).click();
   await page.waitForTimeout(1500);
 
-  // 5. inputs: a holiday (Schnellstart 6), then a wish and a Vorgabe "frei" for another person (Schnellstart 7), each
-  // through the person filter, which also chooses the person in the forms
+  // 5. inputs: a holiday (Schnellstart 6), then a day off wished and one for sure for another person (Schnellstart 7),
+  // each for the person chosen at the top; every "Hinzufügen" saves at once, the toast offers "Rückgängig"
   const holidayPerson = dataset.people.find((p) => p.areaIds.includes(small) && p.id !== parttime.id) ?? dataset.people[1];
   const wishPerson = dataset.people.find((p) => p.areaIds.length === 1 && p.id !== holidayPerson.id) ?? dataset.people[2];
   console.log('inputs of step 5:', holidayPerson.firstName, holidayPerson.lastName, '/', wishPerson.firstName, wishPerson.lastName);
   if (holidayPerson.lastName !== 'Ahornbichler' || wishPerson.lastName !== 'Steinmayr') {
     mismatches.push(`step 5 is ${holidayPerson.lastName} / ${wishPerson.lastName}, the guide names Ahornbichler / Steinmayr`);
   }
-  const saveInputs = page.locator('.save-bar').getByRole('button', { name: 'Speichern', exact: true });
+  const inputForm = (section) => page.locator(`section[aria-labelledby="${section}"] .inputs-form`);
+  // a click while the last change is being saved is ignored: wait for its answer
+  const addInput = async (section) => {
+    await Promise.all([page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().includes(`/api/periods/${month}`)),
+      inputForm(section).getByRole('button', { name: 'Hinzufügen', exact: true }).click()]);
+    await page.locator('#toast .toast-action').waitFor();
+    await page.waitForTimeout(400);
+  };
+  const undoButton = page.locator('#toast .toast-action');
   await open(page, base, 'eingaben', '#inputs-filter');
   await select(page, '#inputs-filter', holidayPerson.id);
-  await select(page, '#abs-from', `${month}-25`);
-  await select(page, '#abs-to', `${month}-29`);
+  await page.fill('#abs-from', `${month}-25`);
+  await page.fill('#abs-to', `${month}-29`);
   await select(page, '#abs-type', dataset.absenceTypes.find((a) => /urlaub/i.test(a.name))?.code ?? dataset.absenceTypes[0].code);
-  await page.locator('section[aria-labelledby="h-absences"] .toolbar button', { hasText: 'Hinzufügen' }).click();
+  await addInput('h-absences');
   await page.evaluate(() => scrollTo(0, 0));
-  await mark(page, [['section[aria-labelledby="h-absences"] .toolbar', 1], ['section[aria-labelledby="h-absences"] .added-note', 2, 'left'], [saveInputs, 3]]);
-  await shot(page, 'schnellstart-06-urlaub');
-  await mark(page, [[saveInputs, 1], ['#dirty-note', 2, 'right'], ['section[aria-labelledby="h-absences"] .toolbar', 3]]);
-  await clip(page, 'beispiel-eingaben', ['#h-absences', 'section[aria-labelledby="h-absences"] .toolbar', 'section[aria-labelledby="h-absences"] tr.row-added', '.save-bar']);
-  await saveInputs.click();
-  await page.waitForTimeout(1500);
+  const added = (section) => page.locator(`section[aria-labelledby="${section}"] tr.row-added`);
+  await mark(page, [[inputForm('h-absences'), 1], [added('h-absences'), 2], [undoButton, 3, 'bottom']]);
+  await shot(page, 'schnellstart-06-urlaub', false, true);
+  await mark(page, [['#inputs-filter', 1, 'right'], [inputForm('h-absences'), 2], [added('h-absences'), 3]]);
+  await clip(page, 'beispiel-eingaben', ['#inputs-filter', '#h-absences', inputForm('h-absences'), added('h-absences')]);
   await select(page, '#inputs-filter', wishPerson.id);
-  await select(page, '#wish-date', `${month}-15`);
-  await select(page, '#wish-kind', 'OFF');
-  await page.locator('section[aria-labelledby="h-wishes"] .toolbar button', { hasText: 'Hinzufügen' }).click();
-  await select(page, '#fix-date', `${month}-22`);
-  // the duty of a Vorgabe: its first choice is "frei (freier Tag)"
-  await page.locator('section[aria-labelledby="h-fixed"] .toolbar button', { hasText: 'Hinzufügen' }).click();
-  await page.locator('#h-wishes').evaluate((e) => { e.scrollIntoView(); scrollBy(0, -20); });
-  await mark(page, [['section[aria-labelledby="h-wishes"] tr.row-added', 1], ['section[aria-labelledby="h-fixed"] tr.row-added', 2], [saveInputs, 3]]);
-  await shot(page, 'schnellstart-07-wunsch-vorgabe');
-  await saveInputs.click();
-  await page.waitForTimeout(1500);
+  await page.fill('#free-from', `${month}-15`);
+  await select(page, '#free-kind', 'wish');
+  await addInput('h-free');
+  await page.fill('#free-from', `${month}-22`);
+  await select(page, '#free-kind', 'fixed');
+  await addInput('h-free');
+  await page.locator('#h-free').evaluate((e) => { e.scrollIntoView(); scrollBy(0, -20); });
+  await mark(page, [[inputForm('h-free'), 1], [added('h-fixed'), 2], [undoButton, 3, 'bottom']]);
+  await shot(page, 'schnellstart-07-wunsch-vorgabe', false, true);
 
-  // 6. plan (Schnellstart 8: the whole window afterwards)
+  // 6. plan (Schnellstart 8: the whole window afterwards); the status line before (no plan yet) and after (usable)
   await open(page, base, 'plan', 'table.roster, #main .btn-primary');
+  await clip(page, 'statuszeile-leer', ['.statusbar']);
   await solveButton(page).click();
   await page.locator('.statusbar', { hasText: 'Planung läuft' }).waitFor({ timeout: 30000 });
   await page.waitForTimeout(3000);
@@ -348,14 +356,21 @@ async function serverPhase() {
   const planned = await solved(page);
   console.log('planned in', Math.round(planned.elapsedMillis / 1000), 's');
   await open(page, base, 'plan', 'table.roster');
-  await mark(page, [[solveButton(page), 1, 'top'], ['.statusbar .plan-headline', 2], ['.statusbar .chips', 3]]);
+  const toCheck = page.locator('.statusbar .status-details a[href="#/pruefen"]');
+  const statusMarks = [['.statusbar .plan-headline', 1], ['.statusbar .status-details strong', 2, 'right'], [toCheck, 3, 'right']];
+  await mark(page, [[solveButton(page), 1, 'top'], ['.statusbar .plan-headline', 2], [toCheck, 3, 'right']]);
   await shot(page, 'schnellstart-08-planen');
-  await mark(page, [['.statusbar .plan-headline', 1], ['.statusbar .chips', 2], ['.statusbar .status-details', 3]]);
+  await mark(page, statusMarks);
   await clip(page, 'beispiel-plan', ['.plan-actions', '.statusbar', 'details.legend-box']);
+  await mark(page, statusMarks);
+  await clip(page, 'statuszeile', ['.statusbar']);
+  const usable = await page.locator('.statusbar .plan-headline').innerText();
+  if (usable !== 'Plan verwendbar') mismatches.push(`after planning the headline is "${usable}", the guide shows "Plan verwendbar"`);
 
   // 7. Prüfen
   await open(page, base, 'pruefen', '#check-problems');
-  await mark(page, [['#check-verdict', 1], ['#check-problems h2', 2], ['#check-gaps h2', 3], ['#check-quality h2', 4], ['#check-data h2', 5]]);
+  await mark(page, [['#check-verdict', 1], ['#check-problems h2', 2], ['#check-gaps h2', 3], ['#check-figures h2', 4], ['#check-quality h2', 5],
+    ['#check-data h2', 6]]);
   // the whole page: the Stammdaten may end below the window
   await shot(page, 'beispiel-pruefen', true);
 
@@ -384,73 +399,79 @@ async function serverPhase() {
     mismatches.push(`sick note is ${sick.person.firstName} ${sick.person.lastName} ${sick.from} to ${sick.to}, the guide names `
       + `${SICK.firstName} ${SICK.lastName} ${SICK.from} to ${SICK.to}: change beispiel.md step 8 and SICK`);
   }
-  await open(page, base, 'eingaben', '#inputs-filter');
-  await select(page, '#inputs-filter', sick.person.id);
-  await select(page, '#abs-from', sick.from);
-  await select(page, '#abs-to', sick.to);
-  await select(page, '#abs-type', dataset.absenceTypes.find((a) => /krank/i.test(a.name))?.code ?? dataset.absenceTypes[0].code);
-  await page.locator('section[aria-labelledby="h-absences"] .toolbar button', { hasText: 'Hinzufügen' }).click();
-  await saveInputs.click();
-  await page.waitForTimeout(1500);
-
+  // from the cell: its menu, the form (the type preset to the sick note's), then the duties are open at once
   await page.evaluate((a) => sessionStorage.setItem('roster-area', a), small);
   await open(page, base, 'plan', 'table.roster');
   const cell = (d) => page.locator(`button.cell-btn[data-cell="${sick.person.id}|${d}"]`);
-  const jump = page.locator('.jump-first button');
-  await jump.click();
-  await page.waitForTimeout(600);
-  await mark(page, [['.statusbar .plan-headline', 1], ['.statusbar .badge-warn', 2, 'right'], [jump, 3, 'right'], [cell(sick.from), 4, 'top', true],
-    [cell(sick.to), 4, 'right', true]]);
-  await shot(page, 'beispiel-konflikt');
-  await mark(page, [['.statusbar .plan-headline', 1], [jump, 2, 'right'], [cell(sick.from), 3, 'top', true]]);
-  await shot(page, 'schnellstart-09-krankmeldung');
+  const headline = page.locator('.statusbar .plan-headline');
+  await cell(sick.from).scrollIntoViewIfNeeded();
   await cell(sick.from).click();
-  await page.locator('.popover').waitFor();
-  await mark(page, [[page.locator('.popover .btn-primary'), 1]]);
+  const enter = page.locator('.popover').getByRole('button', { name: 'Abwesenheit eintragen …', exact: true });
+  // the popover may scroll: its last button into view
+  await enter.scrollIntoViewIfNeeded();
+  await mark(page, [[enter, 1, 'right']]);
   await clip(page, 'beispiel-zelle', ['.popover', cell(sick.from)]);
-  await page.locator('.popover .btn-primary').click();
-  await page.waitForTimeout(1200);
-  await cell(sick.to).click();
-  await page.locator('.popover .btn-primary').click();
-  await page.waitForTimeout(1500);
-  await open(page, base, 'plan', 'table.roster');
+  await enter.click();
+  const absenceForm = page.locator('dialog.dialog[open]');
+  await absenceForm.waitFor();
+  await page.fill('#absence-to', sick.to);
+  const preset = await page.locator('#absence-type').inputValue();
+  if (preset !== 'K') mismatches.push(`the absence form presets "${preset}", the guide names K Krankenstand`);
+  await clip(page, 'beispiel-abwesenheit', ['dialog.dialog[open]']);
+  await absenceForm.getByRole('button', { name: 'Eintragen', exact: true }).click();
+  await page.locator('#toast .toast-action').waitFor({ timeout: 30000 });
+  await headline.filter({ hasText: 'offen' }).waitFor({ timeout: 30000 }).catch(() => {});
+  const opened = await headline.innerText();
+  console.log('after the sick note:', opened);
+  if (!/^2 Dienste offen /.test(opened)) mismatches.push(`after the sick note the headline is "${opened}", the guide names 2 open duties`);
   const gap = (d) => page.locator(`button.gap-btn[data-cell="gaps|${d}"]`);
+  await mark(page, [['.statusbar .plan-headline', 1], [cell(sick.from), 2, 'top', true], ['#toast .toast-action', 3, 'bottom']]);
+  await shot(page, 'schnellstart-09-krankmeldung', false, true);
   await gap(sick.to).scrollIntoViewIfNeeded();
   await mark(page, [['.statusbar .plan-headline', 1], [gap(sick.to), 2, 'top', true]]);
   await clip(page, 'beispiel-luecke', ['.statusbar', 'tr.sticky-gaps', gap(sick.to)]);
-  // who could be asked on each day: an empty list ("Niemand passt.") and one with names, as the days give them
-  let nobody = false;
+  // who can take it, on the first of the two days with a name in the list: one click sets the duty
   let asked = false;
   for (const d of [sick.from, sick.to]) {
     await gap(d).click();
     await page.locator('.popover .candidates[data-loaded]').first().waitFor({ timeout: 30000 });
     const candidate = page.locator('.popover .candidates li button').first();
-    if (await candidate.count()) {
-      if (asked) { await page.keyboard.press('Escape'); continue; }
-      await clip(page, 'beispiel-anfrage', ['.popover', gap(d)]);
-      await candidate.click();
-      await page.waitForTimeout(1500);
-      asked = true;
-    } else {
-      if (!nobody) await clip(page, 'niemand-passt', ['.popover', gap(d)]);
-      nobody = true;
+    if (!(await candidate.count())) {
       await page.keyboard.press('Escape');
+      continue;
     }
+    await clip(page, 'beispiel-anfrage', ['.popover', gap(d)]);
+    await candidate.click();
+    await page.waitForTimeout(1500);
+    asked = true;
+    break;
   }
   if (!asked) {
-    // nobody on either day: the empty list stands for both pictures
+    // nobody on either day: the empty list ("Niemand passt.")
+    mismatches.push('nobody can take the open duties of the sick note: the guide shows a list with names');
     await gap(sick.to).click();
     await page.locator('.popover .candidates[data-loaded]').first().waitFor({ timeout: 30000 });
     await clip(page, 'beispiel-anfrage', ['.popover', gap(sick.to)]);
     await page.keyboard.press('Escape');
   }
 
-  // 9. plan again: the cells set by hand stay
+  // 9. plan again once the plan is out (printed here): "Planen" asks how, "Nur Lücken füllen" is preset
+  await api(page, 'POST', `/api/plans/${month}/issued`);
   await open(page, base, 'plan', 'table.roster');
   await solveButton(page).click();
+  const question = page.locator('dialog.dialog[open]');
+  await question.waitFor();
+  if (!(await question.locator('input[value="gaps"]').isChecked())) {
+    mismatches.push('"Nur Lücken füllen" is not preset after printing');
+    await question.locator('input[value="gaps"]').check();
+  }
+  await clip(page, 'planen-frage', ['dialog.dialog[open]']);
+  await question.getByRole('button', { name: 'Planen', exact: true }).click();
   await page.locator('.statusbar', { hasText: 'Planung läuft' }).waitFor({ timeout: 30000 });
   await solved(page);
   await open(page, base, 'plan', 'table.roster');
+  const again = await headline.innerText();
+  if (again !== 'Plan verwendbar') mismatches.push(`after planning again the headline is "${again}", the guide shows "Plan verwendbar"`);
   await cell(sick.to).scrollIntoViewIfNeeded();
   await both(page, 'beispiel-neu-geplant-ganz', 'beispiel-neu-geplant', [['.statusbar .plan-headline', 1], [cell(sick.from), 2, 'top', true]],
     ['.statusbar', cell(sick.from), cell(sick.to)]);
@@ -493,24 +514,6 @@ async function serverPhase() {
   await clip(page, 'monat-oeffnen', ['#months-table']);
   await page.locator('#months-table [data-reopen]').first().click();
   await page.locator('#months-table [data-close]').first().waitFor({ timeout: 30000 });
-
-  // "Niemand passt." if the sick note did not show it: the duty of the small area on the 19th freed (where the only
-  // person of the demo data who does it on request has compensatory rest), then put back
-  state = await solved(page);
-  if (!nobody) {
-    const day = `${month}-19`;
-    const held = state.plan.assignments.find((a) => a.date === day && shiftArea.get(a.shiftId) === small);
-    if (held) await api(page, 'PUT', `/api/plans/${month}/cells`, { ...held, shiftId: null, compRest: false, pinned: true });
-    await page.evaluate((a) => sessionStorage.setItem('roster-area', a), small);
-    await open(page, base, 'plan', 'table.roster');
-    await gap(day).scrollIntoViewIfNeeded();
-    await gap(day).click();
-    await page.locator('.popover .candidates[data-loaded]').first().waitFor({ timeout: 30000 });
-    if (await page.locator('.popover .candidates li button').count()) throw new Error(`someone fits the gap of ${day}: no picture of "Niemand passt."`);
-    await clip(page, 'niemand-passt', ['.popover', gap(day)]);
-    await page.keyboard.press('Escape');
-    if (held) await api(page, 'PUT', `/api/plans/${month}/cells`, held);
-  }
 
   // ---- the screens of every page ----
   // a few gaps on the 12th (duties pinned free) for the views of open demand
@@ -560,15 +563,15 @@ async function serverPhase() {
   await page.locator('dialog.dialog').getByRole('button', { name: 'Abbrechen', exact: true }).click();
   await open(page, base, 'plan', 'table.roster');
   await page.locator('.plan-actions details.advanced summary, details.advanced summary').first().click();
-  await mark(page, [['#seed', 1, 'end'], ['#limit', 2, 'end'], ['#move-limit', 3, 'end'], ['#cold-start', 4, 'top']]);
+  const advanced = page.locator('.plan-actions details.advanced');
+  await mark(page, [['#seed', 1, 'end'], ['#limit', 2, 'end'], ['#move-limit', 3, 'end'],
+    [advanced.getByRole('button', { name: 'Plan fixieren', exact: true }), 4, 'top'],
+    [advanced.getByRole('button', { name: 'Fixierungen lösen', exact: true }), 5, 'top']]);
   await clip(page, 'planen-erweitert', ['.plan-actions', 'details.advanced']);
+  // the status line with the open duties of the 12th
   await open(page, base, 'plan', 'table.roster');
-  await mark(page, [['.statusbar .plan-headline', 1], ['.statusbar .chips', 2], ['.statusbar .status-details', 3]]);
-  await clip(page, 'statuszeile', ['.statusbar']);
-  await page.locator('.statusbar button.chip').first().click();
-  await page.locator('.popover .hit-list').waitFor({ timeout: 30000 });
-  await clip(page, 'treffer', ['.popover', '.statusbar button.chip']);
-  await page.keyboard.press('Escape');
+  await mark(page, [['.statusbar .plan-headline', 1], ['.jump-first button', 2, 'right']]);
+  await clip(page, 'statuszeile-offen', ['.statusbar', '.jump-first']);
 
   // Funktionen with the list of who could be asked at the first gap
   await open(page, base, 'funktionen', 'table.functions');
@@ -600,7 +603,15 @@ async function serverPhase() {
   }
   await page.emulateMedia({ colorScheme: 'light' });
 
-  // Prüfen: the notes on quality opened, with their grouping and filters
+  // Prüfen: the figures of the plan with the list behind a chip, the notes on quality opened with their grouping and
+  // filters
+  await open(page, base, 'pruefen', '#check-data');
+  await page.locator('#check-figures').evaluate((e) => { e.scrollIntoView(); scrollBy(0, -20); });
+  await page.locator('#check-figures button.chip').first().click();
+  // the list loads after the click
+  await page.locator('.popover .hit-list').filter({ hasNotText: 'Lädt' }).waitFor({ timeout: 30000 });
+  await clip(page, 'treffer', ['#check-figures', '.popover']);
+  // the picture took the focus from the list: Escape would not close it
   await open(page, base, 'pruefen', '#check-data');
   await page.locator('#check-quality details.check-quality > summary').click();
   await page.locator('#check-quality').evaluate((e) => { e.scrollIntoView(); scrollBy(0, -20); });
@@ -640,8 +651,9 @@ async function serverPhase() {
   const filled = dataset.people.find((p) => has('absences', p.id) && has('wishes', p.id) && has('fixed', p.id))
     ?? dataset.people.find((p) => has('fixed', p.id)) ?? dataset.people[0];
   await select(page, '#inputs-filter', filled.id);
-  await mark(page, [['#inputs-filter', 1], ['#h-absences', 2], ['#h-wishes', 3], ['nav.jump-links button:last-child', 4, 'right'], [page.getByRole('button', { name: 'Speichern', exact: true }), 5]]);
-  await shot(page, 'eingaben');
+  await mark(page, [['#inputs-filter', 1], ['#h-absences', 2], ['#h-free', 3], ['#h-wishes', 4], ['#h-fixed', 5]]);
+  // the whole page: the Vorgaben may end below the window
+  await shot(page, 'eingaben', true);
 
   // Personen: the person page, its parts and the form
   await open(page, base, `person/${encodeURIComponent(someone)}`, '.hits-day, .alert');
