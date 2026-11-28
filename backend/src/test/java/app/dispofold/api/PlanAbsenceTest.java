@@ -168,6 +168,23 @@ class PlanAbsenceTest {
     }
 
     @Test
+    void anUndoBringsBackNothingThatNoLongerExists() throws Exception {
+        LocalDate day = MONTH.atDay(16);
+        JsonPath change = given().contentType(ContentType.JSON).body(absence("P0002", day, day, revision(), false))
+                .post("/api/plans/" + MONTH + "/absence").then().statusCode(200).extract().jsonPath();
+        Plan after = plan();
+        // as if the replaced absence's type had been removed from the master data since
+        String gone = mapper.writeValueAsString(Map.of("personId", "P0002", "from", day.toString(), "to",
+                day.toString(), "revision", change.getLong("revision"),
+                "absences", List.of(Map.of("personId", "P0002", "date", day.toString(), "typeCode", "Q")),
+                "fixed", List.of(), "cells", change.getList("cells")));
+        given().contentType(ContentType.JSON).body(gone).post("/api/plans/" + MONTH + "/absence/undo").then()
+                .statusCode(409).body("code", equalTo("absence.undoGone"));
+        assertThat(plan().assignments()).isEqualTo(after.assignments());
+        assertThat(revision()).isEqualTo(change.getLong("revision"));
+    }
+
+    @Test
     void aFixedEntryInTheRangeLeavesThePeriodAndComesBack() throws Exception {
         LocalDate first = MONTH.atDay(1);
         PlanAssignment before = cell("P0003", first);

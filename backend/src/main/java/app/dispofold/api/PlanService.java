@@ -557,18 +557,30 @@ public class PlanService {
 
     /**
      * Undoes {@link #enterAbsence}: refused (409 {@code absence.undoGone}) when one of the cells it freed was
-     * changed since, and (409 {@code period.conflict}) when the period was.
+     * changed since or an absence type or shift to restore no longer exists, and (409 {@code period.conflict})
+     * when the period was changed.
      */
     public AbsenceChange undoAbsence(YearMonth month, AbsenceUndo u) {
         synchronized (lock(month)) {
             requireOpen(month);
             requireNotSolving(month);
-            requireRange(month, dataset(), u.personId(), u.from(), u.to());
+            Dataset d = dataset();
+            requireRange(month, d, u.personId(), u.from(), u.to());
             if (u.revision() == null) {
                 throw ApiErrors.error(Status.BAD_REQUEST, "period.revisionMissing",
                         "Revision des Planungsmonats fehlt");
             }
             List<PlanAssignment> cells = u.cells() == null ? List.of() : u.cells();
+            // what comes back belongs to the range and must still exist: an absence type or shift removed since
+            // makes the undo impossible
+            AbsenceRequest range = new AbsenceRequest(u.personId(), u.from(), u.to(), null, null, null);
+            Set<String> types = d.absenceTypes().stream().map(t -> t.code()).collect(Collectors.toSet());
+            Set<String> shifts = d.shifts().stream().map(ShiftType::id).collect(Collectors.toSet());
+            boolean gone = u.absences() != null && u.absences().stream()
+                    .anyMatch(a -> !types.contains(a.typeCode()) || !inRange(a.personId(), a.date(), range))
+                    || u.fixed() != null && u.fixed().stream()
+                            .anyMatch(f -> !shifts.contains(f.shiftId()) || !inRange(f.personId(), f.date(), range))
+                    || cells.stream().anyMatch(c -> c.shiftId() != null && !shifts.contains(c.shiftId()));
             Map<String, PlanAssignment> now = new HashMap<>();
             plan(month).assignments().forEach(a -> now.put(a.personId() + "/" + a.date(), a));
             for (PlanAssignment c : cells) {
@@ -579,8 +591,11 @@ public class PlanService {
                             "Inzwischen geändert, Rückgängig ist nicht mehr möglich");
                 }
             }
+            if (gone) {
+                throw ApiErrors.error(Status.CONFLICT, "absence.undoGone", params("month", month.toString()),
+                        "Inzwischen geändert, Rückgängig ist nicht mehr möglich");
+            }
             Period p = period(month);
-            AbsenceRequest range = new AbsenceRequest(u.personId(), u.from(), u.to(), null, null, null);
             List<Absence> absences = new ArrayList<>(p.absences().stream()
                     .filter(a -> !inRange(a.personId(), a.date(), range)).toList());
             absences.addAll(u.absences() == null ? List.of() : u.absences());

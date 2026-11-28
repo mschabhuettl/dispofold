@@ -319,12 +319,14 @@ export async function render(root, ctx) {
         absences: res.absences, fixed: res.fixed, cells: res.cells }), `${row.person.id}|${from}`));
   }
 
-  /** After an absence or its undo: the new period, plan and analysis. */
+  /** After an absence or its undo: the new period, plan, state (the plan may be out of date now) and analysis. */
   async function applyChange(res, key) {
     if (disposed) return;
     period = { ...res.period, revision: res.revision };
-    state = { ...state, plan: res.plan };
-    analysis = await api.analysis(month).catch(() => analysis);
+    const [now, fresh] = await Promise.all([api.planState(month).catch(() => null), api.analysis(month).catch(() => analysis)]);
+    if (disposed) return;
+    state = now ?? { ...state, plan: res.plan };
+    analysis = fresh;
     focusKey = key;
     drawStatus();
     drawTable();
