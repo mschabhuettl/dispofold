@@ -7,8 +7,9 @@ package app.dispofold.planning;
  * @param moveLimit stop after this many evaluated moves (0: off); use it for reproducible runs, since a
  *        time limit depends on the speed of the machine
  * @param gapsOnly "Nur Lücken füllen": every cell of the given assignments that holds a duty or compensatory rest
- *        stays as it is (pinned for this solve only), free cells may get a duty but no compensatory rest, and in
- *        the end every new duty whose removal opens no gap is removed again
+ *        stays as it is (pinned for this solve only), except on a day with an absence, outside the employment or
+ *        free inside an absence (the cell becomes free and its demand a gap to fill); free cells may get a duty but
+ *        no compensatory rest, and in the end every new duty whose removal opens no gap is removed again
  */
 public record SolveOptions(long seed, int timeLimitSeconds, int unimprovedSeconds, long moveLimit, boolean gapsOnly) {
 

@@ -601,10 +601,11 @@ public final class RosterBuilder {
                     range.add(given);
                 }
                 c.setShift(given);
+            } else if (absence != null || !p.employedOn(d) || c.isInsideAbsence()) {
+                // also when filling gaps: a duty on a day that got an absence since leaves, its demand is a gap
+                pin(c, null);
             } else if (gapsOnly && given != null) {
                 pin(c, given);
-            } else if (absence != null || !p.employedOn(d) || c.isInsideAbsence()) {
-                pin(c, null);
             } else if (given != null && range.contains(given)) {
                 c.setShift(given);
             }

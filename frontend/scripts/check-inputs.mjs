@@ -223,10 +223,31 @@ try {
   }));
   check('the new rows are marked and in view', added.length === 2 && added.every((a) => a.inView), JSON.stringify(added));
 
+  // The answer names the plan cell a Vorgabe replaced: its undo sends it back with the plan's fingerprint.
+  const replacedCell = { personId: person.id, date: day(9), shiftId: areaShifts[0].id, compRest: false, pinned: false };
+  const periodUrl = `**/api/periods/${month}`;
+  await page.route(periodUrl, async (route) => {
+    if (route.request().method() !== 'PUT') return route.continue();
+    const res = await route.fetch();
+    return route.fulfill({ response: res, json: { ...(await res.json()), replacedCells: [replacedCell], planHash: 'h1' } });
+  });
+  await act(async () => {
+    await page.fill('#fix-date', day(9));
+    await page.fill('#fix-to', '');
+    await page.locator('section[aria-labelledby="h-fixed"]').getByRole('button', { name: 'Hinzufügen' }).click();
+  });
+  await page.unroute(periodUrl);
+  r = await undo();
+  const undone = r.sent[0];
+  check('the undo of a Vorgabe sends back the cell it replaced', JSON.stringify(undone?.restoreCells) === JSON.stringify([replacedCell])
+    && undone.restoreHash === 'h1' && !('replacedCells' in undone) && !('planHash' in undone)
+    && !undone.fixed.some((f) => f.personId === person.id && f.date === day(9)), JSON.stringify(undone));
+
   // Someone else saved other days meanwhile: their change is loaded and this one made again on it.
   await foreign('absences', { personId: other.id, date: day(3), typeCode: 'K' });
   r = await enter(day(18), day(19), 'U');
   const last = r.sent.at(-1);
+  check('an ordinary save sends nothing to restore', r.sent.every((p) => !('restoreCells' in p || 'restoreHash' in p || 'replacedCells' in p || 'planHash' in p)));
   check('after a conflict the change is made again', r.sent.length === 2 && r.toast.startsWith('Gespeichert. Jemand anderes')
     && last.absences.some((a) => a.personId === other.id && a.date === day(3) && a.typeCode === 'K')
     && last.absences.filter((a) => a.personId === person.id).length === 2, r.toast);
@@ -282,6 +303,26 @@ try {
   await page.locator('#toast .toast-action').click();
   await page.waitForTimeout(500);
   check('no undo after leaving the page', puts.length === before && (await serverPeriod()).absences.some((a) => a.personId === person.id && a.date === day(30)));
+
+  // A person whose areas have no shift: the Vorgabe form says so and cannot save (it would save a free day).
+  const noShift = { ...other, areaIds: ['NONE'] };
+  await page.route('**/api/dataset', async (route) => {
+    const res = await route.fetch();
+    const data = await res.json();
+    await route.fulfill({ response: res, json: { ...data, people: data.people.map((p) => (p.id === other.id ? noShift : p)) } });
+  });
+  await page.reload();
+  await page.goto(`${base}/#/eingaben`);
+  await page.locator('#inputs-filter').waitFor();
+  await page.selectOption('#inputs-filter', other.id);
+  const fixForm = page.locator('#fix-shift').locator('xpath=ancestor::div[contains(@class, "inputs-form")]');
+  const hint = page.getByText('In den Bereichen dieser Person gibt es keine Schicht, daher keine Vorgabe mit Dienst.');
+  check('no shift in the areas: hint and a disabled Vorgabe form', await hint.isVisible()
+    && await fixForm.getByRole('button', { name: 'Hinzufügen' }).isDisabled() && await page.locator('#fix-shift').isDisabled());
+  await page.selectOption('#inputs-filter', person.id);
+  check('with shifts the Vorgabe form works again', !(await hint.isVisible())
+    && await fixForm.getByRole('button', { name: 'Hinzufügen' }).isEnabled());
+  await page.unroute('**/api/dataset');
 } finally {
   await browser.close();
   server.kill();
