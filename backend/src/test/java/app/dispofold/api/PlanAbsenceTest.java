@@ -44,11 +44,15 @@ class PlanAbsenceTest {
     @Inject
     FakePlanningFacade facade;
 
+    @Inject
+    javax.sql.DataSource dataSource;
+
     @BeforeEach
     void planned() throws Exception {
         FakePlanningFacade.solveMillis = 100;
         FakePlanningFacade.fail = false;
         FakePlanningFacade.failAnalysis = false;
+        FakePlanningFacade.analysisHardViolations = 0;
         FakePlanningFacade.finalHardViolations = 0;
         given().contentType(ContentType.JSON).body(mapper.writeValueAsString(TestData.dataset(MONTH)))
                 .post("/api/import/dataset?replace=true").then().statusCode(200);
@@ -254,6 +258,48 @@ class PlanAbsenceTest {
         given().contentType(ContentType.JSON).body(undo("P0002", day, day, change))
                 .post("/api/plans/" + MONTH + "/absence/undo").then().statusCode(200);
         assertThat(plan().assignments()).isEqualTo(before.assignments());
+    }
+
+    /**
+     * A database error on the plan write, after the period was written: period and plan are one transaction, so a
+     * sick note or a period PUT stores neither (no half save).
+     */
+    @Test
+    void aPlanWriteThatFailsStoresNoPeriodEither() throws Exception {
+        LocalDate day = MONTH.atDay(15);
+        long rev = revision();
+        Map<String, Object> period = storedPeriod();
+        Plan before = plan();
+        Map<String, Object> withFixed = new java.util.HashMap<>(period);
+        List<Object> fixed = new java.util.ArrayList<>((List<?>) period.get("fixed"));
+        fixed.add(Map.of("personId", "P0002", "date", day.toString(), "shiftId", "DR-N"));
+        withFixed.put("fixed", fixed);
+        // the plan write (and only it) fails: the analysis reports hard violations the table does not accept
+        FakePlanningFacade.analysisHardViolations = 4242;
+        sql("alter table plan add constraint plan_write_fails check (hard_violations <> 4242)");
+        try {
+            given().contentType(ContentType.JSON).body(absence("P0002", day, day, rev, false))
+                    .post("/api/plans/" + MONTH + "/absence").then().statusCode(500);
+            given().contentType(ContentType.JSON).body(mapper.writeValueAsString(withFixed))
+                    .put("/api/periods/" + MONTH).then().statusCode(500);
+        } finally {
+            FakePlanningFacade.analysisHardViolations = 0;
+            sql("alter table plan drop constraint plan_write_fails");
+        }
+        assertThat(revision()).isEqualTo(rev);
+        assertThat(storedPeriod()).isEqualTo(period);
+        assertThat(plan().assignments()).isEqualTo(before.assignments());
+        // nothing was half done: the same change saves now
+        given().contentType(ContentType.JSON).body(absence("P0002", day, day, rev, false))
+                .post("/api/plans/" + MONTH + "/absence").then().statusCode(200);
+        assertThat(cell("P0002", day)).isNotEqualTo(before.assignments().stream()
+                .filter(a -> a.personId().equals("P0002") && a.date().equals(day)).findFirst().orElseThrow());
+    }
+
+    private void sql(String statement) throws Exception {
+        try (java.sql.Connection c = dataSource.getConnection(); java.sql.Statement s = c.createStatement()) {
+            s.execute(statement);
+        }
     }
 
     @Test

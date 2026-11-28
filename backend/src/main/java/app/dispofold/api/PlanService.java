@@ -578,16 +578,15 @@ public class PlanService {
             hardViolations = analysis.hardViolations();
         }
         long revision;
+        long elapsed = scored == null ? 0 : store.plan(month).map(StoredPlan::elapsedMillis).orElse(0L);
         try {
-            revision = store.savePeriod(period, expectedRevision);
+            // one transaction: a failing plan write leaves the period as it was
+            revision = store.savePeriod(period, expectedRevision, scored, hardViolations, elapsed);
         } catch (Store.ConflictException e) {
             throw ApiErrors.error(Status.CONFLICT, "period.conflict",
                     params("month", month.toString(),
                             "revision", store.storedPeriod(month).map(Store.StoredPeriod::revision).orElse(0L)),
                     "Der Planungsmonat wurde inzwischen geändert, bitte neu laden");
-        }
-        if (scored != null) {
-            store.savePlan(scored, hardViolations, store.plan(month).map(StoredPlan::elapsedMillis).orElse(0L));
         }
         return new PeriodSaved(revision, period, replaced, planHash(month));
     }

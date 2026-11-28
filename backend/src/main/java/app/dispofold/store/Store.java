@@ -208,9 +208,19 @@ public class Store {
      * @return the new revision
      * @throws ConflictException if the stored revision differs
      */
-    public synchronized long savePeriod(Period period, Long expectedRevision) {
+    public long savePeriod(Period period, Long expectedRevision) {
+        return savePeriod(period, expectedRevision, null, 0, 0);
+    }
+
+    /**
+     * {@link #savePeriod(Period, Long)} and, unless {@code plan} is null, {@link #savePlan} in the same transaction:
+     * when one of them fails, neither is stored.
+     */
+    public synchronized long savePeriod(Period period, Long expectedRevision, Plan plan, int hardViolations,
+            long elapsedMillis) {
         String month = period.month().toString();
         String doc = json(period);
+        Object[][] planParams = plan == null ? null : planParams(plan, hardViolations, elapsedMillis);
         try (Connection c = dataSource.getConnection()) {
             c.setAutoCommit(false);
             try {
@@ -234,6 +244,9 @@ public class Store {
                     long next = Math.max(0, current) + 1;
                     bind(ps, doc, next, month);
                     ps.executeUpdate();
+                    if (planParams != null) {
+                        upsert(c, PLAN_UPDATE, planParams[0], PLAN_INSERT, planParams[1]);
+                    }
                     c.commit();
                     return next;
                 }
@@ -296,12 +309,21 @@ public class Store {
     }
 
     public void savePlan(Plan plan, int hardViolations, long elapsedMillis) {
+        Object[][] params = planParams(plan, hardViolations, elapsedMillis);
+        upsert2(PLAN_UPDATE, params[0], PLAN_INSERT, params[1]);
+    }
+
+    private static final String PLAN_UPDATE = "update plan set doc = ?, hard_violations = ?, elapsed_millis = ?"
+            + " where ym = ?";
+    private static final String PLAN_INSERT = "insert into plan (ym, doc, hard_violations, elapsed_millis)"
+            + " values (?, ?, ?, ?)";
+
+    /** The parameters of {@link #PLAN_UPDATE} and {@link #PLAN_INSERT}. */
+    private Object[][] planParams(Plan plan, int hardViolations, long elapsedMillis) {
         String month = plan.month().toString();
         String doc = json(plan);
-        upsert2("update plan set doc = ?, hard_violations = ?, elapsed_millis = ? where ym = ?",
-                new Object[] { doc, hardViolations, elapsedMillis, month },
-                "insert into plan (ym, doc, hard_violations, elapsed_millis) values (?, ?, ?, ?)",
-                new Object[] { month, doc, hardViolations, elapsedMillis });
+        return new Object[][] { { doc, hardViolations, elapsedMillis, month },
+                { month, doc, hardViolations, elapsedMillis } };
     }
 
     /** Finalized history entries of all months. */
@@ -465,14 +487,8 @@ public class Store {
             Object[] insertParams) {
         try (Connection c = dataSource.getConnection()) {
             c.setAutoCommit(false);
-            try (PreparedStatement update = c.prepareStatement(updateSql)) {
-                bind(update, updateParams);
-                if (update.executeUpdate() == 0) {
-                    try (PreparedStatement insert = c.prepareStatement(insertSql)) {
-                        bind(insert, insertParams);
-                        insert.executeUpdate();
-                    }
-                }
+            try {
+                upsert(c, updateSql, updateParams, insertSql, insertParams);
                 c.commit();
             } catch (SQLException e) {
                 c.rollback();
@@ -480,6 +496,20 @@ public class Store {
             }
         } catch (SQLException e) {
             throw new IllegalStateException("update failed", e);
+        }
+    }
+
+    /** Update, and insert when nothing was updated, in the caller's transaction. */
+    private static void upsert(Connection c, String updateSql, Object[] updateParams, String insertSql,
+            Object[] insertParams) throws SQLException {
+        try (PreparedStatement update = c.prepareStatement(updateSql)) {
+            bind(update, updateParams);
+            if (update.executeUpdate() == 0) {
+                try (PreparedStatement insert = c.prepareStatement(insertSql)) {
+                    bind(insert, insertParams);
+                    insert.executeUpdate();
+                }
+            }
         }
     }
 

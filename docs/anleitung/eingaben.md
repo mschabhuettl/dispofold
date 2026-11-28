@@ -67,7 +67,8 @@ Felder: **Datum**, **bis (optional)**, **Art** und **Schicht (bei Schichtwunsch)
 | Schicht … | genau die gewählte Schicht |
 | nicht Schicht … | jede andere Schicht oder frei |
 
-Einen freien Tag wünscht man unter [Frei](#frei).
+Einen freien Tag wünscht man unter [Frei](#frei). Gibt es in den Bereichen der Person keine Schicht, bietet das
+Formular nur **arbeiten** an und sagt statt der Schichtauswahl, wo man das unter Stammdaten ändert.
 
 - Je Person und Tag gibt es einen Wunsch; ein neuer ersetzt den alten.
 - Die Planung erfüllt Wünsche, so gut es geht, und verteilt die Erfüllung gleichmäßig: Wem in den Vormonaten
