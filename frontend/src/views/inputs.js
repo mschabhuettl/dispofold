@@ -12,6 +12,16 @@ import { createUndo } from '../lib/undo.js';
 
 const WISH_KINDS = { DUTY: t('inputs.wish.duty'), SHIFT: t('inputs.wish.shift'), NOT_SHIFT: t('inputs.wish.notShift') };
 
+/**
+ * The shifts of the person's areas for the forms; without one (and a person chosen) the wish form offers only
+ * "arbeiten" and says why instead of an empty shift choice.
+ */
+export function shiftChoices(dataset, person) {
+  const shifts = dataset.shifts.filter((s) => person?.areaIds.includes(s.areaId));
+  const none = Boolean(person) && !shifts.length;
+  return { shifts, none, wishKinds: none ? ['DUTY'] : Object.keys(WISH_KINDS), wishNote: none ? t('inputs.wishNoShifts') : null };
+}
+
 export async function render(root, ctx) {
   const { api, month } = ctx;
   const [dataset, loaded, rules, state] = await Promise.all([ctx.dataset(), api.period(month), api.rules(),
@@ -49,19 +59,28 @@ export async function render(root, ctx) {
     return select;
   };
   const fillShifts = () => {
-    const person = byId.get(shownPerson);
-    const own = dataset.shifts.filter((s) => person?.areaIds.includes(s.areaId));
+    const { shifts: own, none, wishKinds, wishNote } = shiftChoices(dataset, byId.get(shownPerson));
     for (const select of shiftSelects) {
       select.replaceChildren();
       append(select, own.map((s) => h('option', { value: s.id }, `${s.code} ${s.name}`)));
     }
     // without a shift in the person's areas there is no Vorgabe with a duty ("Hinzufügen" would save a free day)
-    const none = Boolean(person) && !own.length;
     noShifts.hidden = !none;
     for (const el of root.querySelector('#fix-shift')?.closest('.inputs-form').querySelectorAll('input, select, button') ?? []) el.disabled = none;
+    // and no wish for a shift: the text says why instead of an empty shift choice
+    const kind = root.querySelector('#wish-kind');
+    if (kind) {
+      for (const option of kind.options) option.disabled = !wishKinds.includes(option.value);
+      if (!wishKinds.includes(kind.value)) kind.value = 'DUTY';
+      root.querySelector('#wish-shift').closest('.field').hidden = none;
+      wishNoShifts.textContent = wishNote ?? '';
+      wishNoShifts.hidden = !none;
+      wishShiftNeeded();
+    }
   };
   const problems = h('div', { 'aria-live': 'polite' });
   const noShifts = h('p.muted', { hidden: true }, t('inputs.noShifts'));
+  const wishNoShifts = h('p.muted', { hidden: true });
 
   const sections = {
     absences: h('div', {}),
@@ -119,7 +138,7 @@ export async function render(root, ctx) {
       const kind = val('wish-kind');
       const shiftId = kind === 'DUTY' ? null : val('wish-shift') || null;
       if (days) add('wishes', days, (date) => ({ personId: shownPerson, date, kind, shiftId }));
-    }), h('p.muted', {}, t('inputs.wishLimit', { limit }))),
+    }), [h('p.muted', {}, t('inputs.wishLimit', { limit })), canEdit && wishNoShifts]),
     section(t('inputs.section.fixed'), 'fixed', t('help.field.inputs.fixed'), canEdit && addForm('fix', [
       [t('inputs.date'), dateInput('fix-date'), t('help.field.inputs.fixedDate')], [t('inputs.until'), dateInput('fix-to'), t('help.field.inputs.fixedTo')],
       [t('inputs.duty'), shiftSelect('fix-shift'), t('help.field.inputs.fixedShift')],

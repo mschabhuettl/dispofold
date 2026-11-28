@@ -1121,6 +1121,7 @@ export const TEXTS = {
   'inputs.until': 'bis (optional)',
   'inputs.choosePerson': 'Zuerst oben eine Person wählen, dann hier eingeben.',
   'inputs.noShifts': 'In den Bereichen dieser Person gibt es keine Schicht, daher keine Vorgabe mit Dienst.',
+  'inputs.wishNoShifts': 'In den Bereichen dieser Person gibt es keine Schicht, daher kein Wunsch nach einer Schicht. Unter Stammdaten für den Bereich Schichten anlegen oder der Person einen anderen Bereich zuordnen.',
   'inputs.dateMissing': 'Bitte ein Datum eingeben.',
   'inputs.dateOutside': 'Bitte nur Tage im {month} eingeben.',
   'inputs.addedSaved': 'Hinzugefügt und gespeichert.',

@@ -319,9 +319,17 @@ try {
   const hint = page.getByText('In den Bereichen dieser Person gibt es keine Schicht, daher keine Vorgabe mit Dienst.');
   check('no shift in the areas: hint and a disabled Vorgabe form', await hint.isVisible()
     && await fixForm.getByRole('button', { name: 'Hinzufügen' }).isDisabled() && await page.locator('#fix-shift').isDisabled());
+  // the wish form says why instead of an empty shift choice, and offers only "arbeiten"
+  const wishHint = page.getByText('In den Bereichen dieser Person gibt es keine Schicht, daher kein Wunsch nach einer Schicht.');
+  const shiftKindDisabled = () => page.locator('#wish-kind option[value="SHIFT"]').evaluate((o) => o.disabled);
+  check('no shift in the areas: the wish form says why instead of an empty shift choice', await wishHint.isVisible()
+    && !(await page.locator('#wish-shift').isVisible()) && await page.locator('#wish-kind').inputValue() === 'DUTY'
+    && await shiftKindDisabled());
   await page.selectOption('#inputs-filter', person.id);
   check('with shifts the Vorgabe form works again', !(await hint.isVisible())
     && await fixForm.getByRole('button', { name: 'Hinzufügen' }).isEnabled());
+  check('with shifts the wish form offers them again', !(await wishHint.isVisible())
+    && await page.locator('#wish-shift').isVisible() && !(await shiftKindDisabled()));
   await page.unroute('**/api/dataset');
 } finally {
   await browser.close();
