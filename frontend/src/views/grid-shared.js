@@ -68,9 +68,10 @@ export function createPopover(keepOpen) {
 
 /**
  * Content of the cell popover: a conflict offers to remove the duty, an absence only explains, otherwise the shifts of
- * the person's areas, free and compensatory rest, and fixing or unfixing. pick(option, pinned) returns the click handler.
+ * the person's areas, free and compensatory rest, fixing or unfixing and, with onAbsence (the Dienstplan), "Abwesenheit
+ * eintragen …". pick(option, pinned) returns the click handler.
  */
-export function cellChoice({ cell, person, shifts, pick }) {
+export function cellChoice({ cell, person, shifts, pick, onAbsence = null }) {
   const current = { shiftId: cell.shiftId, compRest: cell.kind === 'compRest' };
   return cell.conflict
     ? [h('p.alert.alert-error', {}, t('roster.conflict', { label: cell.label })),
@@ -88,6 +89,7 @@ export function cellChoice({ cell, person, shifts, pick }) {
       cell.fixedInPeriod
         ? h('p.muted', {}, t('roster.fixedFromInputs'))
         : h('button.btn.btn-secondary.btn-small', { type: 'button', onclick: pick(current, !cell.pinned) }, cell.pinned ? t('roster.unpinCell') : t('roster.pinCell')),
+      onAbsence && h('button.btn.btn-secondary.btn-small', { type: 'button', onclick: onAbsence }, t('absence.open')),
     ];
 }
 

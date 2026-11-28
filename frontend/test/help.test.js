@@ -126,17 +126,18 @@ test('every tile of the person page has a help', () => {
   assert.deepEqual(own.filter((a) => !a.includes('info(')), []);
 });
 
-test('every figure of the Dienstplan status line has a help', () => {
+test('the headline of the Dienstplan and every figure of the plan on the Prüfen page have a help', () => {
   const roster = source('views/roster.js');
-  const details = calls(roster, "h('div.status-details'");
+  const check = source('views/check.js');
+  const details = calls(check, "h('div.check-figures'");
   assert.equal(details.length, 1);
   // a figure: a text with a number placeholder or a label ending in ":"
   const figure = (a) => [...a.matchAll(/t\('(roster\.\w+)'/g)].some((m) => /\{\w|:$/.test(TEXTS[m[1]]));
   const parts = args(details[0]).filter(figure);
   assert.ok(parts.length >= 4, `figures: ${parts.length}`);
   assert.deepEqual(parts.filter((a) => !a.includes('info(') && !a.includes("help('help.")), []);
-  for (const cls of ['p.plan-headline', 'span.score']) {
-    const around = roster.slice(roster.indexOf(cls) - 40, roster.indexOf(cls) + 400);
+  for (const [file, cls] of [[roster, 'p.plan-headline'], [check, 'span.score']]) {
+    const around = file.slice(file.indexOf(cls) - 40, file.indexOf(cls) + 400);
     assert.match(around, /info\(t\('help\.|help\('help\./, cls);
   }
 });

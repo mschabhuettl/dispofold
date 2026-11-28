@@ -219,8 +219,11 @@ export async function render(root, ctx) {
         }))))));
   }
 
-  const stopPrintTheme = lightThemeWhilePrinting(() => print.querySelector('.print-header')
-    ?.replaceChildren(printHeader(title, state.plan.status)));
+  const stopPrintTheme = lightThemeWhilePrinting(() => {
+    print.querySelector('.print-header')?.replaceChildren(printHeader(title, state.plan.status));
+    // a printed plan is out: "Planen" then suggests to fill gaps only
+    if (canEdit && state.plan.assignments.length) api.markIssued(month).catch(() => {});
+  });
   draw();
   return () => {
     disposed = true;

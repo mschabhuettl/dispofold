@@ -249,7 +249,10 @@ table.data th button { font: inherit; font-weight: 600; background: none; border
 .btn-row { display: flex; gap: .5rem; white-space: nowrap; }
 details.advanced > summary, details.legend-box > summary { cursor: pointer; font-weight: 600; padding: .35rem 0; width: max-content; }
 .advanced-body { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; margin-top: .3rem; }
-.advanced-body .score { font-size: .85rem; color: var(--text-muted); padding-bottom: .35rem; overflow-wrap: anywhere; }
+/* "Planen" asks how for a plan with duties */
+.solve-modes { border: 0; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.solve-mode { display: flex; gap: .5rem; align-items: flex-start; cursor: pointer; }
+.solve-mode input { margin-top: .25rem; }
 .menu { position: relative; }
 .menu-list {
   position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; list-style: none; margin: 0; padding: .3rem; min-width: 13rem;
@@ -525,6 +528,8 @@ details.rules-advanced section { margin-top: 1.2rem; }
 .check-list .hit-text { flex-basis: 100%; color: var(--text-muted); }
 .check-list .candidates { flex-basis: 100%; }
 .check-headline { font-weight: 600; }
+.check-figures { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; align-items: center; margin-bottom: .6rem; }
+.check-figures .score { overflow-wrap: anywhere; }
 .check-quality > summary { font-weight: 600; cursor: pointer; }
 .check-verdict p { margin: 0; }
 .fairness-measure { max-width: 60rem; }

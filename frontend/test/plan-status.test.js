@@ -1,24 +1,46 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { areasWithoutDemand, chipCount, closeChecklist, planHeadline, problemConstraints, scoreWords } from '../src/lib/plan-status.js';
+import { areasWithoutDemand, chipCount, closeChecklist, defaultSolveMode, openDuties, planHeadline, problemConstraints, scoreWords } from '../src/lib/plan-status.js';
 
-test('headline: usable plan, gaps, rule violations, both', () => {
-  assert.deepEqual(planHeadline({ hard: 0, gaps: 0, uncoveredHours: 0 }),
-    { level: 'good', text: 'Plan verwendbar: keine Regelverstöße, keine Lücken' });
-  assert.deepEqual(planHeadline({ hard: 0, gaps: 3, uncoveredHours: 16 }), { level: 'warn', text: '3 Lücken (16 Personenstunden)' });
-  // while solving: how long ago the last better plan was found
-  assert.equal(planHeadline({ solving: true, seconds: 90, improvedSeconds: 85 }).text, 'Planung läuft (90 s), findet noch bessere Pläne (zuletzt vor 5 s)');
+test('headline: one verdict with one number, rule violations first', () => {
+  assert.deepEqual(planHeadline({ hard: 0, open: 0, uncoveredHours: 0 }), { level: 'good', text: 'Plan verwendbar' });
+  assert.deepEqual(planHeadline({ hard: 0, open: 3, uncoveredHours: 16 }), { level: 'warn', text: '3 Dienste offen (16 Stunden unbesetzt)' });
+  assert.deepEqual(planHeadline({ hard: 0, open: 1, uncoveredHours: 7.5 }), { level: 'warn', text: '1 Dienst offen (7,5 Stunden unbesetzt)' });
+  // while solving: the running time and how long ago the last better plan was found
+  assert.equal(planHeadline({ solving: true, seconds: 90, improvedSeconds: 85 }).text, 'Planung läuft (90 s), zuletzt besser vor 5 s');
   assert.equal(planHeadline({ solving: true, seconds: 3 }).text, 'Planung läuft (3 s)');
-  assert.deepEqual(planHeadline({ hard: 2, gaps: 0, uncoveredHours: 0 }), { level: 'bad', text: '2 Regelverstöße' });
-  assert.deepEqual(planHeadline({ hard: 1, gaps: 1, uncoveredHours: 7.5 }), { level: 'bad', text: '1 Regelverstoß, 1 Lücke (7,5 Personenstunden)' });
+  assert.deepEqual(planHeadline({ hard: 2, open: 0, uncoveredHours: 0 }), { level: 'bad', text: '2 Regelverstöße' });
+  assert.deepEqual(planHeadline({ hard: 1, open: 1, uncoveredHours: 7.5 }), { level: 'bad', text: '1 Regelverstoß' });
 });
 
 test('headline: never "usable" without a plan, while solving or without an analysis', () => {
-  assert.equal(planHeadline({ planned: false, gaps: null }).level, 'none');
-  assert.equal(planHeadline({ gaps: null }).level, 'none');
-  assert.deepEqual(planHeadline({ solving: true, seconds: 12, hard: 3, uncoveredHours: 4 }),
-    { level: 'solving', text: 'Planung läuft (12 s), 3 Regelverstöße, 4 Personenstunden ungedeckt' });
-  assert.deepEqual(planHeadline({ gaps: null, uncoveredHours: 2 }), { level: 'warn', text: '2 Personenstunden ungedeckt' });
+  assert.equal(planHeadline({ planned: false, open: null }).level, 'none');
+  assert.equal(planHeadline({ open: null }).level, 'none');
+  assert.deepEqual(planHeadline({ solving: true, seconds: 12, hard: 3, uncoveredHours: 4 }), { level: 'solving', text: 'Planung läuft (12 s)' });
+  assert.deepEqual(planHeadline({ open: null, uncoveredHours: 2 }), { level: 'warn', text: '2 Stunden unbesetzt' });
+});
+
+test('open duties: one per missing person and stretch of at most the longest shift', () => {
+  const shifts = [{ areaId: 'AN', start: '07:00', end: '19:00' }, { areaId: 'AN', start: '19:00', end: '07:00' },
+    { areaId: 'DR', start: '06:00', end: '14:00' }];
+  const gap = (areaId, from, to, required, planned) => ({ areaId, from: `2027-01-${from}:00`, to: `2027-01-${to}:00`, required, planned });
+  // one duty taken out: its time falls into gaps with different demand, still one duty
+  assert.equal(openDuties([gap('AN', '05T07:00', '05T09:00', 3, 2), gap('AN', '05T09:00', '05T17:00', 4, 3), gap('AN', '05T17:00', '05T19:00', 3, 2)], shifts), 1);
+  // two people missing at once
+  assert.equal(openDuties([gap('AN', '05T07:00', '05T19:00', 3, 1)], shifts), 2);
+  // a day and the night after it: two stretches of the longest shift
+  assert.equal(openDuties([gap('AN', '05T07:00', '06T07:00', 2, 1)], shifts), 2);
+  // gaps with a break between them, and other areas, count on their own; 8-hour shifts cut a 16-hour gap in two
+  assert.equal(openDuties([gap('AN', '05T07:00', '05T09:00', 1, 0), gap('AN', '05T10:00', '05T12:00', 1, 0),
+    gap('DR', '05T06:00', '05T22:00', 1, 0)], shifts), 4);
+  assert.equal(openDuties([], shifts), 0);
+});
+
+test('Planen suggests filling gaps only once the plan is out or the month has begun', () => {
+  assert.equal(defaultSolveMode({ issued: null, month: '2027-01', today: '2026-12-20' }), 'improve');
+  assert.equal(defaultSolveMode({ issued: '2026-12-18T10:00:00Z', month: '2027-01', today: '2026-12-20' }), 'gaps');
+  assert.equal(defaultSolveMode({ issued: null, month: '2027-01', today: '2027-01-01' }), 'gaps');
+  assert.equal(defaultSolveMode({ issued: null, month: '2027-01', today: '2027-02-03' }), 'gaps');
 });
 
 test('chips: violated hard rules, then soft rules with a high share of the soft penalty', () => {
@@ -41,9 +63,10 @@ test('close checklist: violations, gaps, plan out of date; no analysis counts as
   const ok = closeChecklist({ hardViolations: 0 }, { hardViolations: 0, gaps: [], uncoveredHours: 0 });
   assert.deepEqual(ok.map((i) => i.ok), [true, true, true]);
   assert.deepEqual(ok.map((i) => i.text), ['Keine Regelverstöße', 'Keine offenen Lücken', 'Plan aktuell']);
-  const open = closeChecklist({ hardViolations: 0, stale: true }, { hardViolations: 2, gaps: [{}, {}, {}], uncoveredHours: 16 });
+  const gaps = ['05', '07', '09'].map((d) => ({ areaId: 'AN', from: `2027-01-${d}T07:00:00`, to: `2027-01-${d}T19:00:00`, required: 1, planned: 0 }));
+  const open = closeChecklist({ hardViolations: 0, stale: true }, { hardViolations: 2, gaps, uncoveredHours: 36 }, [{ areaId: 'AN', start: '07:00', end: '19:00' }]);
   assert.deepEqual(open.map((i) => i.ok), [false, false, false]);
-  assert.deepEqual(open.map((i) => i.text), ['2 Regelverstöße', '3 Lücken (16 Personenstunden)', 'Plan veraltet: neu planen']);
+  assert.deepEqual(open.map((i) => i.text), ['2 Regelverstöße', '3 Dienste offen (36 Stunden unbesetzt)', 'Plan veraltet: neu planen']);
   assert.deepEqual(closeChecklist({ hardViolations: 0, previousMonthChanged: true }, null).map((i) => i.ok), [true, false, false]);
 });
 
@@ -57,14 +80,14 @@ test('score in words: violations counted, staff in person hours, the quality ded
 
 test('headline: never green for an empty plan or where no area asks for anyone', () => {
   // no minimum demand in any area: nobody was planned
-  assert.deepEqual(planHeadline({ hard: 0, gaps: 0, uncoveredHours: 0, duties: 0, areas: 4, areasWithoutDemand: 4 }),
-    { level: 'warn', text: 'Kein Bereich hat Mindestbedarf: es wurde niemand eingeteilt.' });
+  assert.deepEqual(planHeadline({ hard: 0, open: 0, uncoveredHours: 0, duties: 0, areas: 4, areasWithoutDemand: 4 }),
+    { level: 'warn', text: 'Kein Bereich hat Bedarf: niemand eingeteilt' });
   // some areas without demand: named, not green
-  assert.deepEqual(planHeadline({ hard: 0, gaps: 0, uncoveredHours: 0, duties: 120, areas: 4, areasWithoutDemand: 1 }),
-    { level: 'warn', text: '1 Bereich ohne Mindestbedarf: dort wird niemand eingeteilt' });
-  assert.equal(planHeadline({ hard: 0, gaps: 0, duties: 0, areas: 4, areasWithoutDemand: 0 }).level, 'warn');
+  assert.deepEqual(planHeadline({ hard: 0, open: 0, uncoveredHours: 0, duties: 120, areas: 4, areasWithoutDemand: 1 }),
+    { level: 'warn', text: '1 Bereich ohne Bedarf: dort niemand eingeteilt' });
+  assert.equal(planHeadline({ hard: 0, open: 0, duties: 0, areas: 4, areasWithoutDemand: 0 }).level, 'warn');
   // normal: green
-  assert.equal(planHeadline({ hard: 0, gaps: 0, uncoveredHours: 0, duties: 120, areas: 4, areasWithoutDemand: 0 }).level, 'good');
+  assert.equal(planHeadline({ hard: 0, open: 0, uncoveredHours: 0, duties: 120, areas: 4, areasWithoutDemand: 0 }).level, 'good');
   assert.equal(areasWithoutDemand({ areas: [{ id: 'A' }, { id: 'B' }], demand: [{ areaId: 'A', min: 1 }, { areaId: 'B', min: 0 }] }), 1);
 });
 

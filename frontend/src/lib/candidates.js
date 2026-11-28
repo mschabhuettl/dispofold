@@ -1,12 +1,12 @@
-// "Wer kann gefragt werden?": people for whom a shift in a gap is only on request. Pure, no DOM.
+// "Wer kann einspringen?": people who could take a duty in a gap, also those to be asked on request. Pure, no DOM.
 import { dayLabel, formatTime, parseLocalDateTime } from './dates.js';
 import { fmt } from './dom.js';
 import { personName } from './grid-model.js';
 import { t } from './texts.js';
 
 /**
- * Rows of the list from GET .../candidates (already sorted by the server, kept in that order).
- * @param {object[]} candidates [{personId, date, shiftId, plannedHours, targetHours}]
+ * Rows of the list from GET .../candidates (already sorted by the server, best first, kept in that order).
+ * @param {object[]} candidates [{personId, date, shiftId, plannedHours, targetHours, onRequest}]
  * @param {Map} people id -> person
  * @param {Map} shifts id -> shift
  */
@@ -18,8 +18,10 @@ export function candidateRows(candidates, people, shifts) {
     const code = s?.code ?? c.shiftId;
     const day = dayLabel(c.date);
     const hours = t('candidates.hours', { planned: fmt.num(c.plannedHours, 1), target: fmt.num(c.targetHours, 1) });
-    return { key: `${c.personId}|${c.date}|${c.shiftId}`, name, code, color: s?.color ?? null, day, hours,
-      label: t('candidates.item', { name, code, day, hours }), request: candidateRequest(c) };
+    const onRequest = c.onRequest === true;
+    const label = t('candidates.item', { name, code, day, hours });
+    return { key: `${c.personId}|${c.date}|${c.shiftId}`, name, code, color: s?.color ?? null, day, hours, onRequest,
+      label: onRequest ? `${label} (${t('candidates.onRequest')})` : label, request: candidateRequest(c) };
   });
 }
 

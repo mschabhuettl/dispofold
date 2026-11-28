@@ -157,7 +157,11 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
     return segments.map((sg) => ({ ...sg, from: formatLocalDateTime(sg.from) + ':00', to: formatLocalDateTime(sg.to) + ':00' }));
   }
 
-  /** Who could be asked in a gap: a shift of the area overlapping the span is on request for the person, the day is free. */
+  /**
+   * Who could take a duty in a gap: everybody of the area whose day is free, with each shift of the area overlapping
+   * the span that is not restricted for the person (onRequest: only on request); regular people first, each fewest
+   * hours against the target first. The mock checks no rest rules.
+   */
   function candidates(m, areaId, fromText, toText) {
     let from;
     let to;
@@ -167,20 +171,49 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
     const busy = new Set((plans.get(m)?.assignments ?? []).filter((x) => x.shiftId || x.pinned || x.compRest).map((x) => `${x.personId}|${x.date}`));
     for (const x of periods.get(m)?.absences ?? []) busy.add(`${x.personId}|${x.date}`);
     const out = [];
-    for (const r of dataset.restrictions.filter((x) => x.kind === 'ON_REQUEST' && x.shiftId)) {
-      const shift = shiftsById().get(r.shiftId);
-      const p = dataset.people.find((x) => x.id === r.personId);
-      if (!shift || !p || shift.areaId !== areaId || !p.areaIds.includes(areaId)) continue;
-      for (const date of monthDates(m)) {
-        if (r.weekday && r.weekday !== weekday(date)) continue;
-        const iv = shiftInterval(date, shift);
-        if (iv.start >= to || iv.end <= from || busy.has(`${p.id}|${date}`)) continue;
-        const s = personStats(m, p);
-        out.push({ personId: p.id, date, shiftId: shift.id, plannedHours: Math.round(s.plannedHours * 10) / 10,
-          targetHours: Math.round(s.targetHours * 10) / 10 });
+    for (const p of dataset.people.filter((x) => x.areaIds.includes(areaId))) {
+      const own = dataset.restrictions.filter((r) => r.personId === p.id && r.shiftId);
+      let stats = null;
+      for (const shift of dataset.shifts.filter((s) => s.areaId === areaId)) {
+        for (const date of monthDates(m)) {
+          const rule = own.find((r) => r.shiftId === shift.id && (!r.weekday || r.weekday === weekday(date)));
+          if (rule?.kind === 'NEVER') continue;
+          const iv = shiftInterval(date, shift);
+          if (iv.start >= to || iv.end <= from || busy.has(`${p.id}|${date}`)) continue;
+          stats ??= personStats(m, p);
+          out.push({ personId: p.id, date, shiftId: shift.id, plannedHours: Math.round(stats.plannedHours * 10) / 10,
+            targetHours: Math.round(stats.targetHours * 10) / 10, onRequest: rule?.kind === 'ON_REQUEST' });
+        }
       }
     }
-    return json(out.sort((x, y) => (x.plannedHours - x.targetHours) - (y.plannedHours - y.targetHours) || x.personId.localeCompare(y.personId)));
+    return json(out.sort((x, y) => Number(x.onRequest) - Number(y.onRequest) || (x.plannedHours - x.targetHours) - (y.plannedHours - y.targetHours)
+      || x.personId.localeCompare(y.personId) || x.shiftId.localeCompare(y.shiftId)));
+  }
+
+  /**
+   * "Nur Lücken füllen" in the mock: every cell stays, a missing person of a gap gets the first free person of the
+   * area (no absence, no duty that day, the shift not restricted) on the first shift of the area that overlaps it.
+   */
+  function fillGaps(m) {
+    const plan = plans.get(m);
+    const absent = new Set((periods.get(m)?.absences ?? []).map((x) => `${x.personId}|${x.date}`));
+    const byKey = new Map(plan.assignments.map((x) => [`${x.personId}|${x.date}`, x]));
+    for (const g of analysis(m).gaps) {
+      const date = g.from.slice(0, 10);
+      const from = parseLocalDateTime(g.from);
+      const to = parseLocalDateTime(g.to);
+      const shift = dataset.shifts.find((s) => s.areaId === g.areaId && shiftInterval(date, s).start < to && shiftInterval(date, s).end > from);
+      if (!shift) continue;
+      for (let i = g.planned; i < g.required; i++) {
+        const p = dataset.people.find((x) => x.areaIds.includes(g.areaId) && !absent.has(`${x.id}|${date}`)
+          && !(byKey.get(`${x.id}|${date}`)?.shiftId || byKey.get(`${x.id}|${date}`)?.compRest || byKey.get(`${x.id}|${date}`)?.pinned)
+          && !dataset.restrictions.some((r) => r.personId === x.id && r.shiftId === shift.id));
+        if (!p) break;
+        const cell = { personId: p.id, date, shiftId: shift.id, compRest: false, pinned: false };
+        plan.assignments = plan.assignments.filter((x) => !(x.personId === p.id && x.date === date)).concat(cell);
+        byKey.set(`${p.id}|${date}`, cell);
+      }
+    }
   }
 
   function personStats(m, p) {
@@ -385,7 +418,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
         return { plan, solving: true, elapsedMillis: elapsed, hardViolations: Math.max(0, 3 - Math.floor(elapsed / 1000)) };
       }
     }
-    return { plan, solving: false, elapsedMillis: 0, hardViolations: 0, stale: stale.has(m) };
+    return { plan, solving: false, elapsedMillis: 0, hardViolations: 0, stale: stale.has(m), issued: issued.get(m) ?? null };
   }
 
   function toCsv(m) {
@@ -436,6 +469,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
   };
   let newPeople = 0; // ids PN1, PN2, ... of people created here
   const stale = new Set(); // months whose inputs changed after planning
+  const issued = new Map(); // month -> when its plan was last printed or exported
 
   /** Viewers get no wishes, restrictions or family rules; absences only as the neutral "ABW". */
   const forViewer = (period) => ({ ...period, wishes: [],
@@ -825,7 +859,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
       const busy = solving.has(m) && planState(m).solving;
       if (!c) return json(planState(m));
       const closed = plans.get(m)?.status === 'CLOSED';
-      const writes = ['solve', 'cells', 'pin', 'unpin', 'import', 'finalize'];
+      const writes = ['solve', 'cells', 'pin', 'unpin', 'import', 'finalize', 'absence'];
       if (closed && writes.includes(c)) return err(409, 'Monat abgeschlossen', 'plan.closed', { month: m });
       if (c === 'reopen') {
         if (closed) plans.get(m).status = 'SOLVED';
@@ -833,10 +867,16 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
       }
       if (c === 'solve') {
         if (busy) return err(409, 'Planung läuft bereits', 'plan.solving');
+        if (body?.gapsOnly && body?.coldStart) return err(400, 'Ungültige Planungsoptionen', 'request.solveOptions');
         stale.delete(m);
         const seed = body?.seed ?? 1;
-        const plan = { ...emptyPlan(m), status: 'SOLVING', seed, assignments: greedyPlan(m, seed), updated: new Date().toISOString() };
-        plans.set(m, plan);
+        if (body?.gapsOnly && plans.get(m)) {
+          fillGaps(m);
+          plans.set(m, { ...plans.get(m), status: 'SOLVING', seed, updated: new Date().toISOString() });
+        } else {
+          const plan = { ...emptyPlan(m), status: 'SOLVING', seed, assignments: greedyPlan(m, seed), updated: new Date().toISOString() };
+          plans.set(m, plan);
+        }
         solving.set(m, { started: Date.now(), limitMs: Math.min(8, body?.timeLimitSeconds ?? 8) * 1000 });
         return json(planState(m), 202);
       }
@@ -852,6 +892,52 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
         plan.assignments.push(body);
         plan.score = scoreFor(m);
         return json(plan);
+      }
+      if (c === 'absence') {
+        if (busy) return err(409, 'Planung läuft', 'plan.solving');
+        const period = periods.get(m) ?? emptyPeriod(m);
+        if ((body?.revision ?? -1) !== (revisions.get(m) ?? 0)) return err(409, 'Eingaben wurden geändert', 'period.conflict', { revision: revisions.get(m) ?? 0 });
+        const { personId, from, to } = body;
+        if (!dataset.people.some((p) => p.id === personId)) return err(400, 'Unbekannte Person', 'cell.unknownPerson', { personId });
+        if (!from?.startsWith(m) || !to?.startsWith(m)) return err(400, 'Datum liegt nicht im Monat', 'cell.outsideMonth', { date: from, month: m });
+        if (to < from) return err(400, 'Das Ende liegt vor dem Beginn', 'absence.range');
+        const plan = plans.get(m) ?? emptyPlan(m);
+        const inRange = (x) => x.personId === personId && x.date >= from && x.date <= to;
+        if (d === 'undo') {
+          const now = new Map(plan.assignments.map((x) => [`${x.personId}|${x.date}`, x]));
+          if ((body.cells ?? []).some((x) => { const n = now.get(`${x.personId}|${x.date}`); return n && (n.shiftId || n.compRest || n.pinned); })) {
+            return err(409, 'Inzwischen geändert, Rückgängig ist nicht mehr möglich', 'absence.undoGone', { month: m });
+          }
+          periods.set(m, { ...period, absences: [...period.absences.filter((x) => !inRange(x)), ...(body.absences ?? [])], fixed: [...period.fixed, ...(body.fixed ?? [])] });
+          revisions.set(m, (revisions.get(m) ?? 0) + 1);
+          const back = new Map((body.cells ?? []).map((x) => [`${x.personId}|${x.date}`, x]));
+          plan.assignments = plan.assignments.map((x) => back.get(`${x.personId}|${x.date}`) ?? x);
+          plan.score = scoreFor(m);
+          return json({ revision: revisions.get(m), period: periods.get(m), plan, absences: [], fixed: [], cells: [] });
+        }
+        if (!dataset.absenceTypes.some((x) => x.code === body.typeCode)) {
+          return err(400, 'Unbekannte Abwesenheitsart', 'import.unknownAbsenceType', { personId, typeCode: body.typeCode, date: from });
+        }
+        const absences = period.absences.filter(inRange);
+        const fixed = period.fixed.filter((x) => x.shiftId && inRange(x));
+        const cells = plan.assignments.filter((x) => (x.shiftId || x.compRest) && inRange(x));
+        const pinned = new Set([...fixed, ...cells.filter((x) => x.pinned)].map((x) => x.date));
+        if (pinned.size && !body.confirm) return err(409, 'Fixierte Dienste werden entfernt, bitte bestätigen', 'absence.confirm', { count: pinned.size });
+        const shifts = shiftsById();
+        const added = monthDates(m).filter((x) => x >= from && x <= to).map((date) => {
+          const duty = cells.find((x) => x.date === date && x.shiftId);
+          return { personId, date, typeCode: body.typeCode, replacedHours: plan.assignments.length ? (duty ? shiftHours(shifts.get(duty.shiftId)) : 0) : undefined };
+        });
+        periods.set(m, { ...period, absences: [...period.absences.filter((x) => !inRange(x)), ...added], fixed: period.fixed.filter((x) => !fixed.includes(x)) });
+        revisions.set(m, (revisions.get(m) ?? 0) + 1);
+        plan.assignments = plan.assignments.map((x) => (cells.includes(x) ? { ...x, shiftId: null, compRest: false, pinned: false } : x));
+        plan.score = scoreFor(m);
+        return json({ revision: revisions.get(m), period: periods.get(m), plan, absences, fixed, cells });
+      }
+      if (c === 'issued') {
+        if (role !== 'planner') return err(403, 'Nur für Planung', 'auth.forbidden');
+        if (plans.has(m)) issued.set(m, new Date().toISOString());
+        return json(null, 204);
       }
       if (c === 'pin') {
         if (busy) return err(409, 'Planung läuft', 'plan.solving');
@@ -914,6 +1000,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
         if (role !== 'planner') return err(403, 'Nur für Planung', 'auth.forbidden');
         if (busy) return err(409, 'Planung läuft', 'plan.solving');
         const format = query.get('format');
+        if (plans.has(m)) issued.set(m, new Date().toISOString());
         if (format === 'json') return { status: 200, body: plans.get(m) ?? emptyPlan(m), download: `dienstplan-${m}.json` };
         if (format === 'csv') return { status: 200, raw: toCsv(m), type: 'text/csv; charset=utf-8', download: `dienstplan-${m}.csv` };
         // stand-in bytes: the dev server has no Excel writer, the file only exercises the download path

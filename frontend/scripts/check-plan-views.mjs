@@ -1,17 +1,20 @@
 // Playwright check of the header and status line of "Dienstplan" (#/plan) and "Plan nach Funktion" (#/funktionen):
-// solver options under a collapsed "Erweitert", Planen, Stopp, Plan fixieren and Fixierungen lösen in one row, the
-// "Ausgabe" menu (Drucken, exports, Monat abschließen), the legend collapsed and remembered, the coloured headline
-// without the raw score (the score in words only under "Erweitert"), the figures that are no errors said so, the rule
-// chips with their list, the sticky gap rows, the checklist before closing the month with its second confirm and what
-// follows, and what viewers see (no chips). For the sick note: "Plan fixieren" pins every duty and compensatory rest day
-// but no free day, the link to the first conflict or gap scrolls the grid to it, and the list of who could be asked
-// says what a click does and the hours with their meaning. Demo data of the dev server (mock API).
+// Planen and Stopp in one row, solver options, Plan fixieren and Fixierungen lösen under a collapsed "Erweitert", the
+// "Ausgabe" menu (Drucken, exports, Monat abschließen), the legend collapsed and remembered, the coloured headline with
+// one verdict and one number and without the raw score; on the Prüfen page the score in words, the figures that are no
+// errors said so and the rule chips with their list; the sticky gap rows, the checklist before closing the month with
+// its second confirm and what follows, and what viewers see (no chips). "Planen" with duties asks how (gaps only once
+// the plan was exported). For the sick note: "Abwesenheit eintragen" in a cell removes the duty, the gap lists who can
+// take it, the toast undoes it, a fixed duty is named before; "Plan fixieren" pins every duty and compensatory rest
+// day but no free day, the link to the first conflict or gap scrolls the grid to it, and the list of who could take a
+// gap says what a click does and the hours with their meaning. Demo data of the dev server (mock API).
 //   npm run build && node scripts/check-plan-views.mjs     (Chromium via `npx playwright install chromium`)
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './browser.mjs';
+import { openDuties } from '../src/lib/plan-status.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const month = '2027-01';
@@ -82,14 +85,16 @@ try {
   await page.waitForTimeout(1500);
   await open(page, 'plan');
 
-  // header: solver options under "Erweitert", collapsed; the three plan buttons in one row
+  // header: Planen and Stopp in one row; solver options and fixing the whole plan under "Erweitert", collapsed
   const advanced = page.locator('details.advanced');
   check('Erweitert collapsed', !(await advanced.evaluate((d) => d.open)));
-  check('Erweitert holds the solver options', await advanced.locator('#seed, #limit, #move-limit, #cold-start').count() === 4);
+  check('Erweitert holds the solver options, no "Neu beginnen"', await advanced.locator('#seed, #limit, #move-limit').count() === 3
+    && await page.locator('#cold-start').count() === 0);
+  check('Erweitert holds Plan fixieren and Fixierungen lösen', await advanced.getByRole('button', { name: 'Plan fixieren', exact: true, includeHidden: true }).count() === 1
+    && await advanced.getByRole('button', { name: 'Fixierungen lösen', exact: true, includeHidden: true }).count() === 1);
   check('solver options hidden', await page.locator('#seed').isHidden());
-  const tops = await Promise.all(['Planen', 'Stopp', 'Plan fixieren', 'Fixierungen lösen']
-    .map(async (name) => (await page.getByRole('button', { name, exact: true }).boundingBox()).y));
-  check('Planen, Stopp, Plan fixieren, Fixierungen lösen in one row', tops.every((y) => y === tops[0]), tops.join(', '));
+  const tops = await Promise.all(['Planen', 'Stopp'].map(async (name) => (await page.getByRole('button', { name, exact: true }).boundingBox()).y));
+  check('Planen and Stopp in one row', tops[0] === tops[1], tops.join(', '));
 
   // the "Ausgabe" menu: aria-expanded, items, arrow keys, Escape back to the button
   const toggle = page.getByRole('button', { name: 'Ausgabe' });
@@ -122,38 +127,48 @@ try {
   await page.locator('.roster-wrap table').waitFor();
   check('legend closed after reload', !(await legendOpen(page)));
 
-  // headline: coloured, no score in the visible status line (only under "Erweitert", in words, the raw score as its tooltip)
+  // headline: one verdict with one number, coloured; no score, no chips and no quality figures on the plan page
   const analysis = await api(page, `/api/plans/${month}/analysis`);
   const state = await api(page, `/api/plans/${month}`);
+  const shifts = (await api(page, '/api/dataset')).shifts;
   const headline = page.locator('.plan-headline');
   const text = await headline.textContent();
   const cls = await headline.getAttribute('class');
-  const gaps = analysis.gaps.length;
-  if (analysis.hardViolations === 0 && gaps === 0) {
-    check('headline usable', text === 'Plan verwendbar: keine Regelverstöße, keine Lücken' && cls.includes('headline-good'), `${text} (${cls})`);
+  if (analysis.hardViolations === 0 && analysis.gaps.length === 0) {
+    check('headline usable', text === 'Plan verwendbar' && cls.includes('headline-good'), `${text} (${cls})`);
   } else {
-    check('headline with gaps', analysis.hardViolations === 0 && new RegExp(`^${gaps} Lücken? \\([\\d,\\u202f\\u00a0]+ Personenstunden\\)$`).test(text)
+    const open = openDuties(analysis.gaps, shifts);
+    check('headline with open duties', analysis.hardViolations === 0 && new RegExp(`^${open} Dienste? offen \\([\\d,\\u202f\\u00a0]+ Stunden unbesetzt\\)$`).test(text)
       && cls.includes('headline-warn'), `${text} (${cls})`);
   }
   const visible = await page.locator('.statusbar').innerText();
   check('no raw score in the status line', !visible.includes(state.plan.score) && !/\d+hard\//.test(visible), visible.replace(/\n/g, ' | '));
   check('no score tooltip on the headline', await headline.getAttribute('title') === null);
-  const words = (await advanced.locator('.score').textContent()) ?? '';
-  check('score under Erweitert in words', words.startsWith(`Bewertung: Regelverstöße ${analysis.hardViolations}, fehlende Besetzung `)
+  check('no chips, score or quality figures on the plan page', await page.locator('.chips, .chip, .score').count() === 0
+    && !/Bewertung|Überbesetzung|Einzelne freie Tage|kein Fehler/.test(visible), visible.replace(/\n/g, ' | '));
+  check('the status line points to the figures under Prüfen', await page.locator('.status-details a[href="#/pruefen"]').count() === 1);
+
+  // Prüfen: the score in words (the raw score as its tooltip), the figures that are no errors, the rule chips
+  const figures = page.locator('#check-figures');
+  const openCheck = async () => {
+    await page.goto(`${base}/#/pruefen`);
+    await page.reload();
+    await figures.waitFor();
+  };
+  await openCheck();
+  const words = (await figures.locator('.score').textContent()) ?? '';
+  check('score on Prüfen in words', words.startsWith(`Bewertung: Regelverstöße ${analysis.hardViolations}, fehlende Besetzung `)
     && words.includes('Qualität: Abzüge ') && !words.includes(state.plan.score), words);
-  check('the raw score as tooltip under Erweitert', await advanced.locator('.score span[title]').getAttribute('title') === state.plan.score);
-  // figures that are no errors say so: overstaffing and the quality chips
-  check('quality chips labelled as no errors', await page.locator('.chips .chip:not(.chip-hard)').count() > 0
-    && (await page.locator('.chips .chips-label').innerText()) === 'Qualität, kein Fehler:');
-  check('gaps shown once', (visible.match(/Lücke/g) ?? []).length <= 1, visible.replace(/\n/g, ' | '));
+  check('the raw score as tooltip', await figures.locator('.score span[title]').getAttribute('title') === state.plan.score);
+  check('quality chips labelled as no errors', await figures.locator('.chips .chip:not(.chip-hard)').count() > 0
+    && (await figures.locator('.chips .chips-label').innerText()) === 'Qualität, kein Fehler:');
   // overstaffing (injected into the analysis) is no error: said next to it
   await page.route(`**/api/plans/${month}/analysis`, async (route) => {
     const a = await (await route.fetch()).json();
     await route.fulfill({ json: { ...a, overstaffedHours: 12.5 } });
   });
-  await page.reload();
-  await page.locator('.roster-wrap table').waitFor();
-  const overText = await page.locator('.status-details').innerText();
+  await openCheck();
+  const overText = await figures.locator('.check-figures').innerText();
   check('overstaffing "(kein Fehler)"', /Überbesetzung: 12,5 Personenstunden \(kein Fehler\)/.test(overText), overText);
   await page.unroute(`**/api/plans/${month}/analysis`);
   // "Einzelne freie Tage" and the block days once: as chip when the rule has one (it lists who and when), else as figure
@@ -167,12 +182,11 @@ try {
       a.blockDays = 9;
       await route.fulfill({ json: a });
     });
-    await page.reload();
-    await page.locator('.roster-wrap table').waitFor();
+    await openCheck();
     await page.unroute(`**/api/plans/${month}/analysis`);
-    const line = await page.locator('.statusbar').innerText();
-    return { count: (line.match(/Einzelne freie Tage/g) ?? []).length, chip: await page.locator('.chips .chip').filter({ hasText: 'Einzelne freie Tage' }).count(),
-      blockFigure: (line.match(/Tage außerhalb der Blocklänge/g) ?? []).length, blockChip: await page.locator('.chips .chip').filter({ hasText: 'Dienstblöcke' }).count() };
+    const line = await figures.innerText();
+    return { count: (line.match(/Einzelne freie Tage/g) ?? []).length, chip: await figures.locator('.chips .chip').filter({ hasText: 'Einzelne freie Tage' }).count(),
+      blockFigure: (line.match(/Tage außerhalb der Blocklänge/g) ?? []).length, blockChip: await figures.locator('.chips .chip').filter({ hasText: 'Dienstblöcke' }).count() };
   };
   const withChip = await singleDays(true);
   check('"Einzelne freie Tage" once with its chip', withChip.count === 1 && withChip.chip === 1, JSON.stringify(withChip));
@@ -180,11 +194,10 @@ try {
   const withoutChip = await singleDays(false);
   check('"Einzelne freie Tage" once without a chip', withoutChip.count === 1 && withoutChip.chip === 0, JSON.stringify(withoutChip));
   check('block days once without a chip', withoutChip.blockFigure === 1 && withoutChip.blockChip === 0, JSON.stringify(withoutChip));
-  await page.reload();
-  await page.locator('.roster-wrap table').waitFor();
+  await openCheck();
 
   // chips: a click lists person and day
-  const chips = page.locator('.chips .chip');
+  const chips = figures.locator('.chips .chip');
   check('rule chips', await chips.count() > 0, String(await chips.count()));
   const listRequests = [];
   const countRequest = (r) => {
@@ -201,26 +214,25 @@ try {
   await page.keyboard.press('Escape');
   check('chip list closes', await page.locator('.popover').count() === 0);
   // a fairness rule is one comparison of everybody: its chip has no count
-  const fairness = page.locator('.chip').filter({ hasText: 'Fairness' });
+  const fairness = figures.locator('.chip').filter({ hasText: 'Fairness' });
   check('fairness chip without count', await fairness.count() === 0 || await fairness.first().locator('.chip-count').count() === 0);
 
-  // a rule violation (injected into the analysis): red headline, hard chip
+  // a rule violation (injected into the analysis): red headline with the count only, hard chip on Prüfen
   await page.route(`**/api/plans/${month}/analysis`, async (route) => {
     const a = await (await route.fetch()).json();
     a.hardViolations = 2;
     a.constraints = [{ id: 'dailyRest', level: 'HARD', weight: 1, score: -2, matches: 2 }, ...a.constraints];
     await route.fulfill({ json: a });
   });
-  await page.reload();
-  await page.locator('.roster-wrap table').waitFor();
+  await open(page, 'plan');
   const bad = await headline.textContent();
-  check('headline with violations', /^2 Regelverstöße(, \d+ Lücken? \([\d,  ]+ Personenstunden\))?$/.test(bad)
-    && (await headline.getAttribute('class')).includes('headline-bad'), bad);
-  check('hard chip', (await page.locator('.chip.chip-hard').textContent()).replace(/\s+/g, ' ') === 'Tägliche Ruhezeit 2');
+  check('headline with violations', bad === '2 Regelverstöße' && (await headline.getAttribute('class')).includes('headline-bad'), bad);
+  await openCheck();
+  check('hard chip', (await figures.locator('.chip.chip-hard').textContent()).replace(/\s+/g, ' ') === 'Tägliche Ruhezeit 2');
   // the hits fail: a note, and the next click loads them again
   const hitsUrl = (url) => url.pathname === hitsPath;
   await page.route(hitsUrl, (route) => route.fulfill({ status: 500, body: '' }));
-  const softChip = page.locator('.chips .chip:not(.chip-hard)').first();
+  const softChip = figures.locator('.chips .chip:not(.chip-hard)').first();
   await softChip.click();
   await page.locator('.popover .alert-error').waitFor({ timeout: 10000 }).catch(() => {});
   check('failed list: note', await page.locator('.popover .alert-error').count() === 1);
@@ -237,9 +249,8 @@ try {
     const a = await (await route.fetch()).json();
     await route.fulfill({ json: { ...a, hardViolations: 0, gaps: [], uncoveredHours: 0 } });
   });
-  await page.reload();
-  await page.locator('.roster-wrap table').waitFor();
-  check('headline usable', await headline.textContent() === 'Plan verwendbar: keine Regelverstöße, keine Lücken'
+  await open(page, 'plan');
+  check('headline usable', await headline.textContent() === 'Plan verwendbar'
     && (await headline.getAttribute('class')).includes('headline-good'), await headline.textContent());
   await page.unroute(`**/api/plans/${month}/analysis`);
   await page.reload();
@@ -247,6 +258,7 @@ try {
 
   // "Plan fixieren": every duty and compensatory rest day pinned, free days stay open; "Fixierungen lösen" undoes it
   const fixed = new Set((await api(page, `/api/periods/${month}`)).fixed.map((f) => `${f.personId}|${f.date}`));
+  await page.locator('details.advanced > summary').click();
   await page.getByRole('button', { name: 'Plan fixieren', exact: true }).click();
   await page.locator('#toast').filter({ hasText: 'fixiert' }).waitFor({ timeout: 10000 }).catch(() => {});
   let cellsNow = (await api(page, `/api/plans/${month}`)).plan.assignments;
@@ -372,12 +384,119 @@ try {
       JSON.stringify(offen));
   }
 
+  // the real candidates again (the list above was a fixed answer)
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+  await open(page, 'plan');
+  // a sick note from a cell: the duty leaves the plan at once, the day shows a gap whose list is not empty, the toast
+  // undoes it; the type is the sick note's (else the first that is no compensatory rest)
+  const ds0 = await api(page, '/api/dataset');
+  const sickType = ds0.absenceTypes.find((x) => x.sick) ?? ds0.absenceTypes.find((x) => !x.compensatoryRest);
+  const planBefore = (await api(page, `/api/plans/${month}`)).plan.assignments;
+  const cellsOf = (list) => new Set(list.map((x) => JSON.stringify(x)));
+  const beforeCells = cellsOf(planBefore);
+  const periodBefore = await api(page, `/api/periods/${month}`);
+  const absentDays = new Set(periodBefore.absences.map((x) => `${x.personId}|${x.date}`));
+  const sick = planBefore.find((x) => x.shiftId && !x.pinned && x.date >= `${month}-10` && x.date <= `${month}-20` && !absentDays.has(`${x.personId}|${x.date}`));
+  const sickCell = page.locator(`[data-cell="${sick.personId}|${sick.date}"]`);
+  await sickCell.click();
+  await page.locator('.popover').getByRole('button', { name: 'Abwesenheit eintragen …' }).click();
+  await page.locator('dialog.dialog[open]').waitFor();
+  check('sick note: the type preset', await page.locator('#absence-type').inputValue() === sickType.code, await page.locator('#absence-type').inputValue());
+  const range = await page.locator('#absence-to').evaluate((x) => [x.value, x.min, x.max]);
+  check('sick note: from the day, to the month end at most', range[0] === sick.date && range[1] === sick.date && range[2] === `${month}-31`, range.join(' '));
+  await page.locator('dialog').getByRole('button', { name: 'Eintragen' }).click();
+  await page.locator('#toast .toast-action').waitFor({ timeout: 10000 });
+  const toastText = await page.locator('#toast').innerText();
+  check('sick note: toast with "Rückgängig"', toastText.includes(`${sickType.name} für `) && toastText.includes('(1 Tag)')
+    && await page.locator('#toast .toast-action').textContent() === 'Rückgängig', toastText);
+  const planSick = (await api(page, `/api/plans/${month}`)).plan.assignments;
+  const sickNow = planSick.find((x) => x.personId === sick.personId && x.date === sick.date);
+  check('sick note: the duty left the plan, nothing else changed', !sickNow.shiftId && !sickNow.pinned
+    && planSick.filter((x) => x !== sickNow).every((x) => beforeCells.has(JSON.stringify(x))));
+  check('sick note: the absence is period data', (await api(page, `/api/periods/${month}`)).absences
+    .some((x) => x.personId === sick.personId && x.date === sick.date && x.typeCode === sickType.code));
+  check('sick note: the cell shows the absence, no conflict', await sickCell.locator('.cell-code').textContent() === sickType.code
+    && !(await sickCell.getAttribute('class')).includes('cell-hard'));
+  // the toast stays 10 s: undo first, the gap and its list come with the second sick note
+  await page.locator('#toast .toast-action').click();
+  await page.locator('#toast').filter({ hasText: 'Rückgängig gemacht' }).waitFor({ timeout: 10000 });
+  const planUndone = (await api(page, `/api/plans/${month}`)).plan.assignments;
+  check('undo: the duty is back', cellsOf(planUndone).has(JSON.stringify(sick)));
+  check('undo: the absence is gone', !(await api(page, `/api/periods/${month}`)).absences.some((x) => x.personId === sick.personId && x.date === sick.date));
+  // again, and one click on a name in the list fills the gap
+  await sickCell.click();
+  await page.locator('.popover').getByRole('button', { name: 'Abwesenheit eintragen …' }).click();
+  await page.locator('dialog').getByRole('button', { name: 'Eintragen' }).click();
+  await page.locator('#toast .toast-action').waitFor({ timeout: 10000 });
+  const sickShift = ds0.shifts.find((x) => x.id === sick.shiftId);
+  const gapsNow = (await api(page, `/api/plans/${month}/analysis`)).gaps.filter((g) => g.from.slice(0, 10) === sick.date && g.areaId === sickShift.areaId);
+  check('sick note: a gap opened that day', gapsNow.length > 0, JSON.stringify(gapsNow));
+  const gapCell = page.locator(`[data-cell="gaps|${sick.date}"]`);
+  await gapCell.click();
+  await page.locator('.popover .candidates[data-loaded]').first().waitFor({ timeout: 10000 });
+  const offered = await page.locator('.popover .candidates li').count();
+  check('sick note: the gap lists who can take it', offered > 0, String(offered));
+  const taker = await page.locator('.popover .candidates li button').first().getAttribute('aria-label');
+  await page.locator('.popover .candidates li button').first().click();
+  await page.locator('#toast').filter({ hasText: 'gesetzt und fixiert' }).waitFor({ timeout: 30000 });
+  const gapsFilled = (await api(page, `/api/plans/${month}/analysis`)).gaps.filter((g) => g.from.slice(0, 10) === sick.date && g.areaId === sickShift.areaId);
+  check('a click in the list fills the gap', gapsFilled.length < gapsNow.length
+    || gapsFilled.reduce((n, g) => n + g.required - g.planned, 0) < gapsNow.reduce((n, g) => n + g.required - g.planned, 0), taker);
+  // a fixed duty in the range is named before it is removed
+  const pinnedDuty = planUndone.find((x) => x.shiftId && x.date > `${month}-20` && x.date <= `${month}-25` && !absentDays.has(`${x.personId}|${x.date}`));
+  await api(page, `/api/plans/${month}/cells`, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...pinnedDuty, pinned: true }) });
+  await page.reload();
+  await page.locator('.roster-wrap table').waitFor();
+  let named = null;
+  page.once('dialog', (d) => { named = d.message(); d.accept(); });
+  await page.locator(`[data-cell="${pinnedDuty.personId}|${pinnedDuty.date}"]`).click();
+  await page.locator('.popover').getByRole('button', { name: 'Abwesenheit eintragen …' }).click();
+  await page.locator('dialog').getByRole('button', { name: 'Eintragen' }).click();
+  await page.locator('#toast .toast-action').waitFor({ timeout: 10000 });
+  const pinnedCode = ds0.shifts.find((x) => x.id === pinnedDuty.shiftId).code;
+  check('a fixed duty is named before it is removed', named?.startsWith('Fixierte Dienste werden entfernt: ') && named.includes(pinnedCode), named);
+  check('the fixed duty left the plan', !(await api(page, `/api/plans/${month}`)).plan.assignments
+    .find((x) => x.personId === pinnedDuty.personId && x.date === pinnedDuty.date).shiftId);
+  await page.locator('#toast .toast-action').click();
+  await page.locator('#toast').filter({ hasText: 'Rückgängig gemacht' }).waitFor({ timeout: 10000 });
+  check('undo: the fixed duty is back with its pin', cellsOf((await api(page, `/api/plans/${month}`)).plan.assignments)
+    .has(JSON.stringify({ ...pinnedDuty, pinned: true })));
+
+  // "Planen" with duties asks how: "Verbessern" before the plan is out, "Nur Lücken füllen" once it was exported
+  const solveDialog = async () => {
+    await page.getByRole('button', { name: 'Planen', exact: true }).click();
+    await page.locator('dialog.dialog[open]').waitFor();
+  };
+  await solveDialog();
+  const modes = await page.locator('dialog .solve-mode strong').allTextContents();
+  check('Planen asks how', modes.join('|') === 'Nur Lücken füllen|Verbessern|Ganz neu planen', modes.join('|'));
+  check('before print or export: Verbessern preset', await page.locator('dialog input[value="improve"]').isChecked());
+  await page.keyboard.press('Escape');
+  check('cancel plans nothing', !(await api(page, `/api/plans/${month}`)).solving);
+  await api(page, `/api/plans/${month}/export?format=json`);
+  await solveDialog();
+  check('after an export: Nur Lücken füllen preset, with the reason', await page.locator('dialog input[value="gaps"]').isChecked()
+    && (await page.locator('dialog').innerText()).includes('schon gedruckt oder exportiert'));
+  const kept = (await api(page, `/api/plans/${month}`)).plan.assignments;
+  const solveBody = page.waitForRequest((r) => r.url().endsWith(`/api/plans/${month}/solve`));
+  await page.locator('dialog').getByRole('button', { name: 'Planen', exact: true }).click();
+  check('Nur Lücken füllen sends gapsOnly', JSON.parse((await solveBody).postData() ?? '{}').gapsOnly === true);
+  await page.getByRole('button', { name: 'Stopp', exact: true }).click();
+  await page.locator('#toast').filter({ hasText: 'Planung beendet' }).waitFor({ timeout: 20000 }).catch(() => {});
+  const filled = (await api(page, `/api/plans/${month}`)).plan.assignments;
+  const keptCells = cellsOf(kept);
+  const filledCells = cellsOf(filled);
+  check('Nur Lücken füllen keeps every duty, free day and compensatory rest day', kept.every((x) => !(x.shiftId || x.compRest)
+    || filledCells.has(JSON.stringify(x))) && filled.every((y) => !y.compRest || keptCells.has(JSON.stringify(y))));
+
   // viewers: no solver options, no exports, no closing; the legend without planner-only items
   const viewer = await login('ansicht');
   await open(viewer, 'plan');
   check('viewer: no Erweitert, no Planen', await viewer.locator('details.advanced').count() === 0
     && await viewer.getByRole('button', { name: 'Planen', exact: true }).count() === 0);
-  check('viewer: no rule chips (there is no list behind them)', await viewer.locator('.statusbar .chips, .statusbar .chip').count() === 0);
+  check('viewer: no rule chips and no cell menu', await viewer.locator('.chips, .chip').count() === 0
+    && await viewer.locator('.roster-wrap .cell-btn[aria-haspopup]').count() === 0);
   const viewerItems = await menuItems(viewer);
   check('viewer: menu only Drucken', viewerItems.length === 1 && viewerItems[0] === 'Drucken', viewerItems.join(', '));
   await viewer.locator('details.legend-box > summary').click();

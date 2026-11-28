@@ -1,7 +1,7 @@
 // Playwright check of the Prüfen page and the fairness measure. On the demo data with some duties freed, one duty
 // too many and some master data changed, planners see a verdict first (what to do first, or nothing to do), the rule
-// violations, the open demand right after them, then the notes on quality and overstaffing (no errors, collapsed,
-// grouped and filtered), every group collapsed; the open demand by day with who could be asked, links to the Zeitachse on the area and day of an entry, and the master data checks
+// violations, the open demand right after them, the figures of the plan, then the notes on quality and overstaffing (no
+// errors, collapsed, grouped and filtered), every group collapsed; the open demand by day with who could take it, links to the Zeitachse on the area and day of an entry, and the master data checks
 // with what to do and a link (demand nobody can be planned for to its marked row in Stammdaten); viewers have no
 // Prüfen (its address shows the Dienstplan) and no problem list from the API. The fairness page shows planners the
 // loads the fairness rules compare, with the measure in one sentence and without the old 40 h toggle; viewers get no
@@ -13,6 +13,7 @@ import { createServer } from 'node:net';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './browser.mjs';
+import { openDuties } from '../src/lib/plan-status.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const month = '2027-01';
@@ -84,14 +85,16 @@ try {
   // Verdict and order: the rule violations, the open demand right after them, the notes on quality collapsed
   const sums = await page.evaluate(async (m) => {
     const a = await (await fetch(`/api/plans/${m}/analysis`)).json();
-    return { hard: a.hardViolations, gaps: a.gaps.length };
+    return { hard: a.hardViolations, gaps: a.gaps, shifts: (await (await fetch('/api/dataset')).json()).shifts };
   }, month);
+  const open = openDuties(sums.gaps, sums.shifts);
   const verdict = await page.locator('#check-verdict .plan-headline').innerText();
-  check('the verdict says what to do first', sums.hard === 0 && sums.gaps === 0 ? verdict === 'Nichts zu tun: 0 Regelverstöße, 0 Lücken'
-    : verdict.startsWith('Zuerst: ') && verdict.includes(`${sums.gaps} Lücke`) && (sums.hard === 0 || verdict.includes('Regelverstö')), verdict);
+  check('the verdict says what to do first', sums.hard === 0 && open === 0 ? verdict === 'Nichts zu tun: 0 Regelverstöße, 0 offene Dienste'
+    : verdict.startsWith('Zuerst: ') && verdict.includes(`${open} offene`) && (sums.hard === 0 || verdict.includes('Regelverstö')), verdict);
   const order = await page.locator('#main section.check-section, #main #check-verdict').evaluateAll((els) => els.map((e) => e.id));
-  check('order: verdict, rule violations, open demand, quality notes, ..., master data', order[0] === 'check-verdict'
-    && order.indexOf('check-problems') === 1 && order.indexOf('check-gaps') === 2 && order.indexOf('check-quality') === 3 && order.at(-1) === 'check-data',
+  check('order: verdict, rule violations, open demand, figures, quality notes, ..., master data', order[0] === 'check-verdict'
+    && order.indexOf('check-problems') === 1 && order.indexOf('check-gaps') === 2 && order.indexOf('check-figures') === 3
+    && order.indexOf('check-quality') === 4 && order.at(-1) === 'check-data',
   order.join());
   check('every group collapsed', await page.locator('#main details[open]').count() === 0 && await page.locator('#main details.check-group').count() > 0);
   check('the notes on quality are no errors', (await page.locator('#check-quality h2').innerText()).startsWith('Hinweise zur Qualität (keine Fehler)'));
@@ -122,18 +125,18 @@ try {
   // Open demand
   const gaps = page.locator('#check-gaps');
   const headline = (await gaps.locator('.check-headline').textContent()) ?? '';
-  check('open demand has the headline of the Dienstplan', /^\d+ Lücken? \([\d,  ]+ Personenstunden\)$/.test(headline), headline);
+  check('open demand has the headline of the Dienstplan', /^\d+ Dienste? offen \([\d,  ]+ Stunden unbesetzt\)$/.test(headline), headline);
   check('gaps are listed by day', (await gaps.locator('.check-group > summary').count()) > 0 && (await gaps.locator('li.gap-item').count()) > 0);
   await gaps.locator('.check-group > summary').first().click();
   check('a gap names the functions of the area', ((await gaps.locator('li.gap-item').first().textContent()) ?? '').includes('Funktionen:'));
-  await gaps.locator('li.gap-item button', { hasText: 'Von Hand einsetzbar' }).first().click();
+  await gaps.locator('li.gap-item button', { hasText: 'Wer kann einspringen?' }).first().click();
   await gaps.locator('.candidates[data-loaded]').first().waitFor();
   check('who could be asked loads on demand', (await gaps.locator('.candidates[data-loaded]').count()) === 1);
   // a closed month: nobody can be asked, a duty cannot be set
   await page.evaluate((m) => fetch(`/api/plans/${m}/finalize`, { method: 'POST' }), month);
   await page.reload();
   await page.locator('#check-gaps li.gap-item').first().waitFor({ state: 'attached' });
-  check('closed month: no "Von Hand einsetzbar"', (await page.locator('#check-gaps li.gap-item button').count()) === 0);
+  check('closed month: no "Wer kann einspringen?"', (await page.locator('#check-gaps li.gap-item button').count()) === 0);
   await page.evaluate((m) => fetch(`/api/plans/${m}/reopen`, { method: 'POST' }), month);
 
   // Zeitachse links: an overstaffing and a gap open the Zeitachse on their area and day
@@ -202,7 +205,7 @@ try {
   await page.goto(`${base}/#/pruefen`);
   await page.locator('#check-data').waitFor();
   const good = await page.locator('#check-verdict .plan-headline').innerText();
-  check('verdict without violations and gaps', good === 'Nichts zu tun: 0 Regelverstöße, 0 Lücken'
+  check('verdict without violations and gaps', good === 'Nichts zu tun: 0 Regelverstöße, 0 offene Dienste'
     && (await page.locator('#check-verdict').getAttribute('class')).includes('status-good'), good);
   // out of date (injected into the plan state): plan again first
   const stateUrl = (url) => url.pathname === `/api/plans/${month}`;
@@ -228,7 +231,7 @@ try {
   await page.reload();
   await page.locator('#check-data').waitFor();
   const bad = await page.locator('#check-verdict .plan-headline').innerText();
-  check('verdict with violations: those first, then the gaps', /^Zuerst: 2 Regelverstöße beheben, dann \d+ Lücken? schließen \(/.test(bad)
+  check('verdict with violations: those first, then the gaps', /^Zuerst: 2 Regelverstöße beheben, dann \d+ (offenen Dienst|offene Dienste) besetzen \(/.test(bad)
     && (await page.locator('#check-verdict').getAttribute('class')).includes('status-bad'), bad);
   const hardGroups = await page.locator('#check-problems details.check-group > summary').allInnerTexts();
   check('the rule violations listed by rule, collapsed', hardGroups.length === 1 && hardGroups[0].startsWith('Tägliche Ruhezeit · Regelverstoß (2)')

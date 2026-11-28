@@ -80,7 +80,8 @@ export async function closeMonth(ctx) {
   const state = await guarded(() => api.planState(month));
   if (!state) return;
   const analysis = state.plan.assignments.length ? await api.analysis(month).catch(() => null) : null;
-  if (!(await confirmClose(month, closeChecklist(state, analysis)))) return;
+  const dataset = await ctx.dataset();
+  if (!(await confirmClose(month, closeChecklist(state, analysis, dataset.shifts)))) return;
   const ok = await guarded(() => api.finalize(month));
   if (ok === undefined) return;
   toast(t('import.finalize.done', { month: monthLabel(month) }));

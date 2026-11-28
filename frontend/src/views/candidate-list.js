@@ -1,4 +1,4 @@
-// "Wer kann gefragt werden?" for gaps (planners only): loads the candidates, a click on a name sets the duty fixed.
+// "Wer kann einspringen?" for gaps (planners only): loads the candidates, a click on a name sets the duty fixed.
 import { candidateRows, gapLabel } from '../lib/candidates.js';
 import { tintStyle } from '../lib/colors.js';
 import { guarded, h } from '../lib/dom.js';
@@ -25,7 +25,8 @@ export function candidateList({ api, month, gap, dataset, onSet }) {
       content = rows.length
         ? [h('p.muted.candidates-hint', {}, t('candidates.hint')), h('ul', {}, rows.map((r) => h('li', {}, h('button', { type: 'button', 'aria-label': r.label, onclick: () => pick(r) },
           h('span.cell-code', r.color ? { class: 'tinted', style: tintStyle(r.color) } : { class: 'outlined' }, r.code),
-          h('span.candidate-name', {}, r.name), h('span.muted', {}, r.day), h('span.muted', {}, r.hours)))))]
+          h('span.candidate-name', {}, r.name), h('span.muted', {}, r.day), h('span.muted', {}, r.hours),
+          r.onRequest && h('span.badge.badge-warn', {}, t('candidates.onRequest'))))))]
         : h('p.muted', {}, t('candidates.none'));
     } catch (e) {
       content = h('p.alert.alert-error', {}, e.message || String(e));
@@ -37,7 +38,7 @@ export function candidateList({ api, month, gap, dataset, onSet }) {
   return box;
 }
 
-/** Gaps of the analysis, each with its area, time and missing count, and the list of who could be asked. */
+/** Gaps of the analysis, each with its area, time and missing count, and the list of who could take it. */
 export function gapsWithCandidates({ api, month, gaps, dataset, onSet }) {
   const areaName = new Map(dataset.areas.map((a) => [a.id, a.name]));
   return gaps.map((g) => h('div.gap-item', {},
