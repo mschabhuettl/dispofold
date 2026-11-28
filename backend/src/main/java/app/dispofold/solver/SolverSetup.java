@@ -8,6 +8,7 @@ import java.util.Map;
 
 import app.dispofold.planning.SolveOptions;
 
+import ai.timefold.solver.core.config.heuristic.selector.entity.EntitySelectorConfig;
 import ai.timefold.solver.core.config.heuristic.selector.move.composite.UnionMoveSelectorConfig;
 import ai.timefold.solver.core.config.heuristic.selector.move.factory.MoveIteratorFactoryConfig;
 import ai.timefold.solver.core.config.heuristic.selector.move.generic.ChangeMoveSelectorConfig;
@@ -19,6 +20,11 @@ import ai.timefold.solver.core.config.solver.EnvironmentMode;
 import ai.timefold.solver.core.config.solver.SolverConfig;
 import ai.timefold.solver.core.config.solver.termination.TerminationConfig;
 import ai.timefold.solver.core.impl.heuristic.selector.common.decorator.SelectionFilter;
+import ai.timefold.solver.core.impl.heuristic.selector.common.decorator.SelectionProbabilityWeightFactory;
+import ai.timefold.solver.core.impl.heuristic.selector.move.MoveSelector;
+import ai.timefold.solver.core.impl.heuristic.selector.move.decorator.FilteringMoveSelector;
+import ai.timefold.solver.core.impl.heuristic.selector.move.factory.MoveIteratorFactoryToMoveSelectorBridge;
+import ai.timefold.solver.core.impl.heuristic.selector.move.generic.SwapMoveSelector;
 import ai.timefold.solver.core.impl.heuristic.selector.move.generic.SelectorBasedSwapMove;
 import ai.timefold.solver.core.impl.score.director.ScoreDirector;
 
@@ -75,13 +81,16 @@ public final class SolverSetup {
      */
     static final double MERGE_WEIGHT = 0.2;
 
-    /** Change, same-day swap and the merges of two duties into a longer one. */
+    /**
+     * Change, same-day swap and the merges of two duties into a longer one, weighted by {@link MoveWeights}; the swap
+     * starts only from cells {@link SwapGoesOn} accepts.
+     */
     static UnionMoveSelectorConfig moves() {
-        return new UnionMoveSelectorConfig().withMoveSelectors(
-                new ChangeMoveSelectorConfig().withFixedProbabilityWeight(1.0),
-                new SwapMoveSelectorConfig().withFilterClass(SameDaySwap.class).withFixedProbabilityWeight(1.0),
-                new MoveIteratorFactoryConfig().withMoveIteratorFactoryClass(MergeMoves.class)
-                        .withFixedProbabilityWeight(MERGE_WEIGHT));
+        return new UnionMoveSelectorConfig().withSelectorProbabilityWeightFactoryClass(MoveWeights.class)
+                .withMoveSelectors(new ChangeMoveSelectorConfig(),
+                        new SwapMoveSelectorConfig().withFilterClass(SameDaySwap.class)
+                                .withEntitySelectorConfig(new EntitySelectorConfig().withFilterClass(SwapGoesOn.class)),
+                        new MoveIteratorFactoryConfig().withMoveIteratorFactoryClass(MergeMoves.class));
     }
 
     /**
@@ -140,17 +149,74 @@ public final class SolverSetup {
         return false;
     }
 
-    /** Swaps only make sense between two people on the same day. */
+    /**
+     * Rejected same-day swaps in a row after which the swap gives up for the rest of the solve: as many as cost about
+     * 100 times {@link #MAX_SWAP_SEARCH} cells (see {@link #swapsFindPartners}). A solve whose swaps are accepted at
+     * least as often as a roster needs to keep the swap meets that many in a row with a chance below e^-100, but the
+     * solve can lose its pairs on the way (the duties of the movable cells leave or become the same) and Timefold's
+     * swap selector would then search for one until the time limit again, every step anew.
+     */
+    static long swapRejectionLimit(Roster roster) {
+        long movable = roster.getCells().stream().filter(c -> !c.isPinned()).count();
+        return Math.max(1, 100 * MAX_SWAP_SEARCH * movable / (2 * roster.getCells().size()));
+    }
+
+    static boolean swapsGaveUp(Roster roster) {
+        return roster.getSwapRejectionLimit() > 0 && roster.getSwapRejections() >= roster.getSwapRejectionLimit();
+    }
+
+    /**
+     * Swaps only make sense between two people on the same day. Counts the rejections in a row for {@link
+     * #swapRejectionLimit}.
+     */
     public static class SameDaySwap implements SelectionFilter<Roster, SelectorBasedSwapMove<Roster>> {
         @Override
         public boolean accept(ScoreDirector<Roster> scoreDirector, SelectorBasedSwapMove<Roster> move) {
-            return swappable((DutyCell) move.getLeftEntity(), (DutyCell) move.getRightEntity());
+            Roster roster = scoreDirector.getWorkingSolution();
+            if (swappable((DutyCell) move.getLeftEntity(), (DutyCell) move.getRightEntity())) {
+                roster.setSwapRejections(0);
+                return true;
+            }
+            if (roster.getSwapRejectionLimit() == 0) {
+                roster.setSwapRejectionLimit(swapRejectionLimit(roster));
+            }
+            roster.setSwapRejections(roster.getSwapRejections() + 1);
+            return false;
         }
 
         static boolean swappable(DutyCell a, DutyCell b) {
             return a.getDate().equals(b.getDate()) && a.getShift() != b.getShift()
                     && (a.getShift() == null || b.getOptions().contains(a.getShift()))
                     && (b.getShift() == null || a.getOptions().contains(b.getShift()));
+        }
+    }
+
+    /**
+     * No cell to start a swap from once the swap gave up: the swap selector then ends within the step it gave up in
+     * (Timefold's filters bail out after ten times the cells).
+     */
+    public static class SwapGoesOn implements SelectionFilter<Roster, DutyCell> {
+        @Override
+        public boolean accept(ScoreDirector<Roster> scoreDirector, DutyCell cell) {
+            return !swapsGaveUp(scoreDirector.getWorkingSolution());
+        }
+    }
+
+    /**
+     * Change and swap 1 each, the merges {@link #MERGE_WEIGHT}; the swap 0 once it gave up, so that the union of the
+     * following steps does not ask it for a move at all.
+     */
+    public static class MoveWeights implements SelectionProbabilityWeightFactory<Roster, MoveSelector<Roster>> {
+        @Override
+        public double createProbabilityWeight(ScoreDirector<Roster> scoreDirector, MoveSelector<Roster> selector) {
+            MoveSelector<Roster> s = selector;
+            while (s instanceof FilteringMoveSelector<Roster> filtering) {
+                s = filtering.getChildMoveSelector();
+            }
+            if (s instanceof SwapMoveSelector) {
+                return swapsGaveUp(scoreDirector.getWorkingSolution()) ? 0 : 1.0;
+            }
+            return s instanceof MoveIteratorFactoryToMoveSelectorBridge ? MERGE_WEIGHT : 1.0;
         }
     }
 }
