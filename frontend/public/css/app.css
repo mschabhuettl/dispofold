@@ -569,7 +569,7 @@ details.rules-advanced section { margin-top: 1.2rem; }
 .jump-first { margin: -.5rem 0 .5rem; }
 .jump-first:empty { display: none; }
 tr.row-added > td { background: var(--primary-tint); }
-.toolbar .field input[type=date] { width: 9.5rem; }
+.inputs-form .field input[type=date] { width: 9.5rem; }
 .candidates-hint { font-size: .85rem; margin: 0 0 .3rem; }
 .nav-toggle { display: none; margin-left: auto; }
 /* Phone width: the menu folds into a bar at the top, wide tables and charts scroll in their own box, never the page */
