@@ -2,6 +2,9 @@ package app.dispofold.solver;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -157,5 +160,22 @@ class GapFillTest {
         SolveProgress second = TimefoldPlanningFacadeTest.solve(new TimefoldPlanningFacade(), withGaps, options);
         assertThat(second.score()).isEqualTo(first.score());
         assertThat(second.assignments()).isEqualTo(first.assignments());
+    }
+
+    /**
+     * On the demo month almost every cell is pinned while gaps are filled; a same-day swap then finds no partner and
+     * Timefold's swap selector searched for one without end, so the solve never reached its limit.
+     */
+    @Test
+    void fillingGapsOfALargePlanEndsWithinItsLimit() {
+        PlanningInput input = Fixtures.input(Fixtures.DEMO);
+        assertTimeoutPreemptively(Duration.ofSeconds(240), () -> {
+            SolveProgress planned = TimefoldPlanningFacadeTest.solve(new TimefoldPlanningFacade(), input,
+                    new SolveOptions(1, 600, 0, 20_000));
+            SolveProgress filled = TimefoldPlanningFacadeTest.solve(new TimefoldPlanningFacade(),
+                    TimefoldPlanningFacadeTest.withAssignments(input, planned.assignments()),
+                    new SolveOptions(1, 600, 0, 5_000, true));
+            assertThat(filled.finished()).isTrue();
+        });
     }
 }

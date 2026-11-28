@@ -42,7 +42,7 @@ public final class SolverSetup {
                 : new TerminationConfig().withTerminationConfigList(limits);
 
         LocalSearchPhaseConfig localSearch = new LocalSearchPhaseConfig()
-                .withMoveSelectorConfig(moves())
+                .withMoveSelectorConfig(options.gapsOnly() ? gapMoves() : moves())
                 .withAcceptorConfig(new LocalSearchAcceptorConfig().withLateAcceptanceSize(400))
                 .withForagerConfig(new LocalSearchForagerConfig().withAcceptedCountLimit(1));
 
@@ -67,6 +67,17 @@ public final class SolverSetup {
         return new UnionMoveSelectorConfig().withMoveSelectors(
                 new ChangeMoveSelectorConfig().withFixedProbabilityWeight(1.0),
                 new SwapMoveSelectorConfig().withFilterClass(SameDaySwap.class).withFixedProbabilityWeight(1.0),
+                new MoveIteratorFactoryConfig().withMoveIteratorFactoryClass(MergeMoves.class)
+                        .withFixedProbabilityWeight(MERGE_WEIGHT));
+    }
+
+    /**
+     * Change and merges, no swap: while gaps are filled almost every cell is pinned, and Timefold's swap selector
+     * then searched without end for a partner a cell can swap with (the solve never reached its limit).
+     */
+    static UnionMoveSelectorConfig gapMoves() {
+        return new UnionMoveSelectorConfig().withMoveSelectors(
+                new ChangeMoveSelectorConfig().withFixedProbabilityWeight(1.0),
                 new MoveIteratorFactoryConfig().withMoveIteratorFactoryClass(MergeMoves.class)
                         .withFixedProbabilityWeight(MERGE_WEIGHT));
     }
