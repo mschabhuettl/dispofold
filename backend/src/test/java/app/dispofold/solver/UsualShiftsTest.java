@@ -95,8 +95,11 @@ class UsualShiftsTest {
 
     @Test
     void theLongUsualShiftIsPreferredToTwoShortRareOnes() throws Exception {
-        long without = shortDuties(input(Map.of(), false));
-        long with = shortDuties(input(Map.of()));
+        // with the staffing weight of 0.32: at the default of 0.33 the third person the maximum allows is hardly ever
+        // planned, so the plan without shares has only 3 short duties, too few to compare with
+        Map<String, Long> staffing = Map.of(ConstraintCatalog.OVER_MINIMUM, 2000L);
+        long without = shortDuties(input(staffing, false));
+        long with = shortDuties(input(staffing));
         // without shares one long or two short duties cost the same and the plan has some short ones; with shares
         // the short ones are rare (at most 3 of the 62 day duties of the area) and the long usual shift covers the day
         assertThat(without).isPositive();
