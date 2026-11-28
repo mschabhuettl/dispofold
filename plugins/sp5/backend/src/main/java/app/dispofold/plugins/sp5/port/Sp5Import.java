@@ -947,8 +947,17 @@ final class Sp5Import {
 
     /** {holidays of the dataset, all SP5 holiday dates}. */
     Object[] holidays() throws Sp5Error {
+        return holidays(historyStart, true);
+    }
+
+    /**
+     * The holidays as a history from {@code start} gives them; with {@code own} false (Dispofold only, for the demand
+     * of the last months, as a run with that history would see them) without warnings.
+     */
+    Object[] holidays(LocalDate start, boolean own) throws Sp5Error {
+        Consumer<String> w = own ? this::warn : x -> { };
         LocalDate dayBefore = Py.at(FILE, 601, () -> TimeUtil.plusDays(first, -1));
-        int fromYear = (historyStart.isBefore(dayBefore) ? historyStart : dayBefore).getYear();
+        int fromYear = (start.isBefore(dayBefore) ? start : dayBefore).getYear();
         int toYear = last.getYear();
         Map<String, String> full = new HashMap<>();
         Set<String> sp5Dates = new HashSet<>();
@@ -963,7 +972,7 @@ final class Sp5Import {
             }
         }
         if (sp5Dates.isEmpty()) {
-            warn("Keine Feiertage in SP5 (5HOLID); verwendet werden die österreichischen Feiertage");
+            w.accept("Keine Feiertage in SP5 (5HOLID); verwendet werden die österreichischen Feiertage");
             List<Map<String, Object>> result = new ArrayList<>();
             for (int y = fromYear; y <= toYear; y++) {
                 result.addAll(Holidays.austrianHolidays(y));
@@ -976,7 +985,7 @@ final class Sp5Import {
         }
         int half = sp5Dates.size() - full.size();
         if (half != 0) {
-            warn(half + " halbe Feiertage (5HOLID INTERVAL) nicht als Feiertag übernommen");
+            w.accept(half + " halbe Feiertage (5HOLID INTERVAL) nicht als Feiertag übernommen");
         }
         List<String> dates = new ArrayList<>(full.keySet());
         dates.sort(Py::compareStr);
@@ -2246,8 +2255,14 @@ final class Sp5Import {
             if (demandSource.equals("history")) {
                 demand = fromHistory;
                 if (newAreaMonths > 0 && newAreaMonths < historyMonths) {
+                    // the days and holidays as a run with that history: without holidays in its years, the
+                    // fallback to the Austrian ones
                     LocalDate start = TimeUtil.fromIso(TimeUtil.addMonths(month, -newAreaMonths) + "-01");
-                    recentDemand = demandFromHistory(holidayDates, List.of(), start, false);
+                    Set<String> recentHolidays = new HashSet<>();
+                    for (Map<String, Object> h : (List<Map<String, Object>>) holidays(start, false)[0]) {
+                        recentHolidays.add((String) h.get("date"));
+                    }
+                    recentDemand = demandFromHistory(recentHolidays, List.of(), start, false);
                 }
             }
             unmappedReport();

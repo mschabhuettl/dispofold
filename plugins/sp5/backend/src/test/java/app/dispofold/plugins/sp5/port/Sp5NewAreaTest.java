@@ -160,6 +160,24 @@ public class Sp5NewAreaTest {
     }
 
     @Test
+    void theLastMonthsSeeTheHolidaysAsARunOverThemDoes(@TempDir Path dir) throws Exception {
+        folder(dir);
+        // holidays only in the year before the duties: 24 months find them, the last 3 months take the Austrian ones
+        TestTables.write(dir, "5HOLID", List.of(n("ID", 11), d("DATE"), c("NAME", 40), n("INTERVAL", 11)),
+                row(1L, "2025-12-25", "Christtag", 0L));
+        Sp5Export.Result taken = Sp5Export.run(request(dir, 24, null, Sp5Export.DEMAND_MAX_P90, 3, true));
+        Sp5Export.Result recent = Sp5Export.run(request(dir, 3, null, Sp5Export.DEMAND_MAX_P90, 0, false));
+        assertThat(recent.warnings()).contains("Keine Feiertage in SP5 (5HOLID); verwendet werden die "
+                + "österreichischen Feiertage");
+        assertThat(taken.warnings()).doesNotContain("Keine Feiertage in SP5 (5HOLID); verwendet werden die "
+                + "österreichischen Feiertage");
+        // no duty in the first 12 months: both areas are new, and each has the demand of the run over 3 months
+        assertThat(taken.newAreas()).extracting(Sp5Export.NewArea::areaId).containsExactly("AN", "DR");
+        assertThat(demand(recent, "DR")).anySatisfy(x -> assertThat(x.get("days")).isEqualTo(List.of("HOL")));
+        assertThat(taken.dataset().get("demand")).isEqualTo(recent.dataset().get("demand"));
+    }
+
+    @Test
     void demandThatACorrectionReplacedStays(@TempDir Path dir) throws Exception {
         folder(dir);
         Map<String, Object> corrections = Corrections.load(("{\"format\": \"dispofold/corrections\", \"version\": 2, "
