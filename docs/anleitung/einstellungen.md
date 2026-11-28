@@ -64,7 +64,7 @@ Darunter die Ziele, jedes mit seinen Werten und einer **Wichtigkeit**:
   dann auch Stunden über dem Ziel nichts kosten. **Wann ändern:** wenn Blöcke wichtiger sind als genaue Stunden.
 - **Besetzung nahe am Mindestbedarf** (ab 0.29.0): Wo der Bedarf eine Höchstbesetzung über dem Minimum hat, etwa
   aus der Historie, plant das Programm möglichst nur das Minimum ein. Jede Personenstunde darüber kostet (Regel
-  **Besetzung über dem Mindestbedarf**, Gewicht 2000). Über der Höchstbesetzung ist es immer eine Überbesetzung.
+  **Besetzung über dem Mindestbedarf**, Gewicht 8000, bis 0.32.0 2000). Über der Höchstbesetzung ist es immer eine Überbesetzung.
   **Wann ändern:** „mehr“, wenn Pläne deutlich mehr Stunden haben als der Mindestbedarf; „weniger“, wenn Blöcke
   wichtiger sind.
 - **Gewohnte Schichten** (ab 0.30.0): Die Import-Erweiterung schreibt zu jeder Schicht ihren Anteil an den Diensten
@@ -206,7 +206,7 @@ Planungsziels steht, zu welchem Ziel sie gehören. Die Standardgewichte:
 | Regel | Standard | Ziel |
 |---|---|---|
 | Stunden treffen | 20 | Stunden treffen |
-| Besetzung über dem Mindestbedarf | 2000 | Besetzung nahe am Mindestbedarf |
+| Besetzung über dem Mindestbedarf | 8000 (bis 0.32.0: 2000) | Besetzung nahe am Mindestbedarf |
 | Fairness Nachtdienste, Wochenenden, Feiertage | je 3 | Faire Verteilung |
 | Fairness fair verteilte Dienste | 2 | Faire Verteilung |
 | Wünsche | 300 | Wünsche |
@@ -244,4 +244,6 @@ Ziel und die Einstellungen zum Nachtanteil beginnen mit ihrem Standard. Ebenso a
 **Dienstblöcke** und **Einzelne freie Tage** noch auf einer Wichtigkeit von 0.30 (normal: 18000 und 30000),
 bekommen sie das Doppelte auf derselben Wichtigkeit (normal: 36000 und 60000); ebenso die drei Gewichte des Ziels
 **Wechsel zwischen Tag und Nacht** (normal: 10000, 30000 und 6000 werden 20000, 60000 und 12000). Die neuen Regeln **Ungewohnte
-Schicht** und **Ungewohnte Dienstlänge** beginnen mit ihrem Standard.
+Schicht** und **Ungewohnte Dienstlänge** beginnen mit ihrem Standard. Ebenso ab Version 0.33: Steht **Besetzung über
+dem Mindestbedarf** noch auf einer Wichtigkeit von 0.32 (normal: 2000), bekommt die Regel das Vierfache auf derselben
+Wichtigkeit (normal: 8000).

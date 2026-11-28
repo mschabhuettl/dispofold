@@ -5,6 +5,14 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## 0.33.0 (unreleased)
 
+- **Besetzung nahe am Mindestbedarf:** Das Gewicht der Regel **Besetzung über dem Mindestbedarf** ist jetzt 8000 statt
+  2000 je Personenstunde. Wo der Bedarf eine Höchstbesetzung über dem Minimum hat (etwa aus der Historie), planten die
+  Pläne bisher deutlich mehr Stunden als das Minimum, gehalten von Blöcken und Stunden; im synthetischen Monat mit
+  Höchstbesetzung Minimum + 1 sinkt das von 5,4 % auf 3,1 % über dem Minimum, ohne Lücken, mit etwas mehr
+  Einzeldiensten (171 statt 134, „schnell“). Gespeicherte Regeln auf einer
+  Wichtigkeit von 0.32 bekommen den neuen Standard einmal; „weniger“ ist jetzt 4000. **Geplante Monate zeigen einmal
+  „veraltet“**, wenn die Regeln schon einmal gespeichert wurden (das Gewicht ändert sich dann im Stand des Plans);
+  neu planen ist nur nötig, wenn der Monat eine Höchstbesetzung über dem Minimum hat.
 - **Ungewohnte Dienstlänge bei kurzer Historie:** Hat eine Person weniger als 10 Dienste in der Historie (etwa nach
   einem Eintritt), kostet jetzt ein Dienst, der länger ist als alle bisherigen (in einer höheren Längenklasse), etwa
   12 Stunden für jemanden mit wenigen Diensten von 10 Stunden. Bisher galt für solche Personen jede Länge als gewohnt

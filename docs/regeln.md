@@ -218,17 +218,39 @@ Beispiele, was jede Regel verhindert (Personen und Schichten erfunden, Standardw
 - **Beispiel `uselessDuty`:** Ein Dienst Spät 14-22 in Bereich B, wo es zwischen 14 und 22 Uhr gar keinen Bedarf
   gibt, zählt mit 480 Minuten. Meist fehlt dann in den Stammdaten der Bedarf für diese Zeit.
 
-- **Besetzung über dem Mindestbedarf** (`overMinimum`, ab 0.29.0, eine Qualitätsregel, Gewicht 2000 je
-  Personenstunde): Wo ein Bedarf eine Höchstbesetzung über der Mindestbesetzung hat, kostet jede Person über dem
+- **Besetzung über dem Mindestbedarf** (`overMinimum`, ab 0.29.0, eine Qualitätsregel, Gewicht 8000 je
+  Personenstunde, bis 0.32.0 2000): Wo ein Bedarf eine Höchstbesetzung über der Mindestbesetzung hat, kostet jede Person über dem
   Minimum, bis zur Höchstbesetzung. Darüber zählt die Überbesetzung oben. Die Personenminuten eines Bereichs und
   Tages werden erst zusammengezählt und dann auf ganze Personenstunden gerundet (eine halbe aufgerundet), so kostet
   eine Personenstunde das Gewicht, auch wenn sie in kurzen Abschnitten liegt. Ohne die Regel füllte die Planung
   bis zur Höchstbesetzung auf, wenn das Blöcken oder Stunden half. **Beispiel:** Bereich A braucht tagsüber
-  mindestens zwei Personen, höchstens drei. Eine dritte Person von 7 bis 19 Uhr kostet 12 × 2000.
+  mindestens zwei Personen, höchstens drei. Eine dritte Person von 7 bis 19 Uhr kostet 12 × 8000.
   **Gemessen** am großen synthetischen Monat (150 Personen, Höchstbesetzung überall Minimum + 1, „schnell“):
   Gewicht 0 plant 22,5 % über dem Minimum, 2000 21,4 %, 8000 21,5 %, 50 000 20,5 %. Mit sehr hohem Gewicht
-  steigen die Einzeldienste (50 000: 356 statt 296), deshalb ist der Standard 2000. Den größeren Teil der
+  steigen die Einzeldienste (50 000: 356 statt 296), deshalb war der Standard bis 0.32.0 2000. Den größeren Teil der
   Mehrstunden senkt mehr Rechenzeit, nicht das Gewicht: „normal“ plant 17,7 % über dem Minimum.
+  **Ab 0.33.0 ist der Standard 8000.** Gemessen am synthetischen Monat mit Anteilen und Diensten der Historie
+  (Profil `usage`, Höchstbesetzung überall Minimum + 1, „schnell“, Startwert 1): Mit 2000 lagen 84 Dienste
+  (845 Stunden) über dem Bedarf, die einzeln wegfallen könnten, ohne eine Lücke zu öffnen. Gehalten haben sie die
+  Blöcke (`blockLength` bei 53 davon, `isolatedDayOff` bei 14), **Stunden treffen** (36; Stunden bis 8 über dem
+  skalierten Ziel kosten nichts) und die Nachtblöcke (10); gegen sie zog nur `overMinimum`, mit 2000 je Stunde
+  schwächer als die Blockregeln je Dienst. Über dem Minimum (alle Dienststunden gegen die Mindestbesetzung) und
+  Einzeldienste je Gewicht:
+
+  | Gewicht | über Minimum | Einzeldienste | Wechsel zwischen Tag und Nacht | Lücken |
+  |---|---|---|---|---|
+  | 2000 | +5,4 % | 134 | 66 | 0 |
+  | 4000 | +5,0 % | 144 | 63 | 0 |
+  | 5000 | +4,2 % | 152 | 63 | 0 |
+  | 8000 | +3,1 % | 171 | 55 | 0 |
+  | 30000 | +1,2 % | 214 | 74 | 0 |
+  | 100000 | +0,8 % | 282 | 82 | 0 |
+
+  Toleranz 0 beim Ziel statt 8 senkte die Stunden über dem Minimum nicht (+6,5 %). 8000 bringt den Monat unter 5 %
+  über dem Minimum, ohne Lücke, mit etwas mehr Einzeldiensten; wem Blöcke wichtiger sind, stellt die Wichtigkeit
+  auf „weniger“ (4000). Monate ohne Höchstbesetzung über dem Minimum ändern sich nicht: Dort ist jede Person über
+  dem Minimum Überbesetzung. Gespeicherte Regeln mit 2000 (oder 1000 und 4000 als Wichtigkeit) bekommen den neuen
+  Standard einmal (8000, 4000 und 16000); ein anderes Gewicht bleibt.
 
 - Die Bedarfsfenster eines Tages werden an allen Beginn- und Endzeiten der Schichten des Bereichs und an
   den Fenstergrenzen geteilt. In jedem Abschnitt ist die Besetzung konstant.
@@ -247,7 +269,7 @@ der Erklärung je Person.
 | Id | Regel | Wirkung | Standardgewicht |
 |---|---|---|---|
 | `targetHours` | Stunden treffen | Abweichung in Viertelstunden über der Toleranz, quadriert | 20 |
-| `overMinimum` | Besetzung über dem Mindestbedarf | je Personenstunde zwischen Mindest- und Höchstbesetzung | 2000 |
+| `overMinimum` | Besetzung über dem Mindestbedarf | je Personenstunde zwischen Mindest- und Höchstbesetzung | 8000 (bis 0.32.0: 2000) |
 | `fairNights` | Fairness Nachtdienste | Abweichung der Lasten vom Mittelwert, siehe Fairness | 3 |
 | `fairWeekends` | Fairness Wochenenden | siehe Fairness | 3 |
 | `fairHolidays` | Fairness Feiertage | siehe Fairness | 3 |
@@ -280,7 +302,7 @@ Ziels setzt die Gewichte seiner Regeln auf ein Vielfaches ihres Standards, gerun
 | Wünsche | `wishes` | 0,5 / 1 / 2 | 150 / 300 / 600 |
 | Faire Verteilung | `fairNights`, `fairWeekends`, `fairHolidays`, `fairUnpopular` | 0,25 / 1 / 4 | 1 / 3 / 12, fair verteilte 1 / 2 / 8 |
 | Stunden treffen | `targetHours` | 0,5 / 1 / 2 | 10 / 20 / 40 |
-| Besetzung nahe am Mindestbedarf | `overMinimum` | 0,5 / 1 / 2 | 1000 / 2000 / 4000 |
+| Besetzung nahe am Mindestbedarf | `overMinimum` | 0,5 / 1 / 2 | 4000 / 8000 / 16000 |
 | Gewohnte Schichten | `usualShifts` | 0,5 / 1 / 2 | 150 / 300 / 600 |
 | Gewohnte Schichten je Person | `personShifts`, `personLengths` | 0,5 / 1 / 2 | 15000 / 30000 / 60000 und 50000 / 100000 / 200000 |
 | Familienregeln | `family` | 0,5 / 1 / 2 | 400 / 800 / 1600 |

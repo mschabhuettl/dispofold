@@ -4,7 +4,7 @@ import { CUSTOM, GROUPS, applyLevel, groupConstraints, groupLevel, levelWeight, 
 
 /** The soft part of the backend catalogue (ConstraintCatalog), with the default weights. */
 const CATALOGUE = [
-  ['targetHours', 20], ['overMinimum', 2000], ['fairNights', 3], ['fairWeekends', 3], ['fairHolidays', 3], ['fairUnpopular', 2], ['wishes', 300],
+  ['targetHours', 20], ['overMinimum', 8000], ['fairNights', 3], ['fairWeekends', 3], ['fairHolidays', 3], ['fairUnpopular', 2], ['wishes', 300],
   ['blockLength', 36000], ['isolatedDayOff', 60000], ['forwardRotation', 500], ['dayNightSwitch', 20000], ['dayNightSwitches', 60000],
   ['nightBlock', 12000], ['splitWeekend', 300], ['compRestUse', 500],
   ['shiftVariety', 5], ['areaVariety', 1], ['shiftMix', 25], ['usualShifts', 300], ['personShifts', 30000], ['personLengths', 100000], ['family', 800],
