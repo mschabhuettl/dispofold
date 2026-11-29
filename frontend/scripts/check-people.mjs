@@ -212,6 +212,25 @@ try {
   check('an applied exclusion is taken back', !after.file.people[third.id] && after.withdrawn === 1, JSON.stringify([after.file.people[third.id], after.withdrawn]));
   page.off('request', onSwitch);
 
+  // The usual shifts of a person with duties per month (as an import writes them): the four months before the month
+  // count, a 12-hour shift eight months before does not.
+  const [usual, old] = shiftsOf(area1).map((s) => s.id);
+  const monthly = { shifts: { [usual]: 30, [old]: 12 }, hours: { 8: 30, 12: 12 }, months: {
+    '2026-05': { shifts: { [old]: 12 }, hours: { 12: 12 } }, '2026-12': { shifts: { [usual]: 30 }, hours: { 8: 30 } } } };
+  await page.evaluate(async ([id, history]) => {
+    const d = await (await fetch('/api/dataset')).json();
+    const upload = { ...d, people: d.people.map((p) => (p.id === id ? { ...p, dutyHistory: history } : p)) };
+    await fetch('/api/import/dataset?replace=true', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upload) });
+  }, [person.id, monthly]);
+  await page.goto(`${base}/#/person/${encodeURIComponent(person.id)}`);
+  await page.locator('#person-habit-months').waitFor();
+  const habitMonths = await page.locator('#person-habit-months').innerText();
+  check('the person page names the months of the habits', habitMonths === 'Gezählt sind die letzten 4 Monate vor Jänner 2027: September 2026 bis Dezember 2026.', habitMonths);
+  const habitRows = await page.locator('#person-habit tbody tr').allInnerTexts();
+  const code = (id) => dataset.shifts.find((s) => s.id === id).code;
+  check('only the shifts of those months count', habitRows.length === 1 && habitRows[0].startsWith(code(usual)) && !habitRows.some((r) => r.startsWith(code(old))),
+    JSON.stringify(habitRows));
+
   // Create a person with the one form, then remove it.
   await page.goto(`${base}/#/person`);
   await page.getByRole('link', { name: 'Person anlegen' }).click();

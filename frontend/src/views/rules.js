@@ -47,13 +47,14 @@ const PARAMS = [
   ['nightMixFloor', t('rules.param.nightMixFloor.label'), '', 'bool'],
   ['targetToleranceHours', t('rules.param.targetToleranceHours.label'), '', 'number', 1],
   ['usualShiftPercent', t('rules.param.usualShiftPercent.label'), '', 'number', 1],
+  ['habitMonths', t('rules.param.habitMonths.label'), '', 'number', 1],
   ['thoroughness', t('rules.param.thoroughness.label'), t('rules.param.thoroughness.help'), 'choice',
     [['FAST', t('rules.param.thoroughness.fast')], ['NORMAL', t('rules.param.thoroughness.normal')], ['THOROUGH', t('rules.param.thoroughness.thorough')],
       ['VERY_THOROUGH', t('rules.param.thoroughness.veryThorough')]]],
 ];
 /** Bounds of number fields other than "at least 0". */
 const BOUNDS = { nightRestDays: [0, 4], dayToNightDays: [0, 4], nightBlockMax: [1, null], nightMixMonths: [1, 12], nightMixTolerance: [0, 10],
-  targetToleranceHours: [0, 40], usualShiftPercent: [0, 50] };
+  targetToleranceHours: [0, 40], usualShiftPercent: [0, 50], habitMonths: [1, 12] };
 const PARAM = Object.fromEntries(PARAMS.map((p) => [p[0], p]));
 /** Help per parameter: what it does and what raising or lowering it changes. */
 const PARAM_HELP = Object.fromEntries(PARAMS.map(([key]) => [key, t(`help.param.${key}`)]));
@@ -101,6 +102,7 @@ export async function render(root, ctx) {
   params.nightMixFloor ??= false;
   params.targetToleranceHours ??= 8;
   params.usualShiftPercent ??= 5;
+  params.habitMonths ??= 4;
   params.thoroughness ??= 'NORMAL';
 
   root.append(h('h1', {}, t('nav.rules')));

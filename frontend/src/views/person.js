@@ -12,7 +12,8 @@ import { CATEGORIES, conflictDecision, fromForm, inUseQuestion, itemLabel, restr
 import { exceptionLines } from '../lib/area-states.js';
 import { accountRestShort, nightStatus } from '../lib/fairness.js';
 import { info } from '../lib/info.js';
-import { effectiveMix, habitNotes, MIX_CATEGORIES, mixFromForm, mixNightNote, mixRows, mixText, nightNote, sharePercent } from '../lib/shift-mix.js';
+import { DEFAULT_HABIT_MONTHS, effectiveMix, habitNotes, MIX_CATEGORIES, mixFromForm, mixNightNote, mixRows, mixText, nightNote, recentHistory,
+  sharePercent } from '../lib/shift-mix.js';
 import { neverNightShifts } from '../lib/data-checks.js';
 import { t } from '../lib/texts.js';
 import { control, de, employmentText, problemAlert, readForm } from './masterdata.js';
@@ -66,24 +67,30 @@ export async function render(root, ctx, [personId]) {
     if (!planned) root.append(h('p.alert', { id: 'person-no-plan' }, t('person.noPlan', { month: monthLabel(month) })));
     root.append(...figures(explanation, person, areaNames, constraintLabels, nightDistribution, ctx.canEdit, planned));
   }
-  if (person.dutyHistory) root.append(habitSection(dataset, person));
+  if (person.dutyHistory) root.append(habitSection(dataset, person, month, rules?.habitMonths ?? DEFAULT_HABIT_MONTHS));
   // the switch and the form are for planners only (viewers get no restrictions, family rules or balances anyway)
   if (ctx.canEdit) root.append(sourceSection(root, ctx, dataset, person), editor(root, ctx, dataset, person.id, rules));
   return undefined;
 }
 
 /**
- * The duties of the history months per shift and per length, as an import wrote them: what the rules "Gewohnte
- * Schichten je Person" count as usual for the person, and the length classes that count as never worked.
+ * The duties of the recent history months (the rules' months of the habits before the month) per shift and per
+ * length, as an import wrote them: what the rules "Gewohnte Schichten je Person" count as usual for the person, the
+ * length classes that count as not worked, and which months these are.
  */
-function habitSection(dataset, person) {
+function habitSection(dataset, person, month, count) {
   const shifts = new Map(dataset.shifts.map((s) => [s.id, s]));
-  const byShift = Object.entries(person.dutyHistory.shifts ?? {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
-  const byHours = Object.entries(person.dutyHistory.hours ?? {}).filter(([, n]) => n > 0).sort((a, b) => Number(a[0]) - Number(b[0]));
-  const notes = habitNotes(person.dutyHistory);
+  const recent = recentHistory(person.dutyHistory, month, count);
+  const byShift = Object.entries(recent.history.shifts ?? {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+  const byHours = Object.entries(recent.history.hours ?? {}).filter(([, n]) => n > 0).sort((a, b) => Number(a[0]) - Number(b[0]));
+  const notes = habitNotes(recent.history);
+  const span = { months: count, month: monthLabel(month), from: recent.from && monthLabel(recent.from), to: recent.to && monthLabel(recent.to) };
+  const months = !recent.from ? t('people.habit.wholeHistory') : recent.older ? t('people.habit.olderMonths', span)
+    : count === 1 ? t('people.habit.oneMonth', span) : t('people.habit.months', span);
   const shiftName = (id) => (shifts.has(id) ? `${shifts.get(id).code} ${shifts.get(id).name}` : t('people.habit.goneShift', { id }));
   return h('section.section', { 'aria-labelledby': 'h-habit' }, h('h2', { id: 'h-habit' }, t('people.section.habit'),
     info(t('help.people.habit'), t('people.section.habit'))),
+  h('p.muted', { id: 'person-habit-months' }, months),
   h('p.muted', {}, notes.intro),
   h('table.data', { id: 'person-habit' }, h('thead', {}, h('tr', {}, h('th', {}, t('people.habit.shift')), h('th.num', {}, t('people.habit.duties')))),
     h('tbody', {}, byShift.map(([id, n]) => h('tr', {}, h('td', {}, shiftName(id)), h('td.num', {}, String(n)))))),

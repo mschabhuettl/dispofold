@@ -189,5 +189,5 @@ export const DEFAULT_RULES = {
   nightMinHours: 2, maxOverTargetPercent: 10, minFreeSundays: 2, accountCarryShare: 0.25, historyMonths: 3, averagingWeeks: 52, weights: {},
   nightDistribution: 'HABIT', averageTolerancePercent: 10, freeInsideAbsence: true, averagingPeriod: 'HALF_YEAR',
   accountBalancing: 'PERIOD_END', carryMinusRest: false, nightRestDays: 2, dayToNightDays: 0, nightBlockMin: 2, nightBlockMax: 4,
-  nightMixMonths: 3, thoroughness: 'NORMAL', nightMixTolerance: 1, nightMixFloor: false, targetToleranceHours: 8, usualShiftPercent: 5,
+  nightMixMonths: 3, thoroughness: 'NORMAL', nightMixTolerance: 1, nightMixFloor: false, targetToleranceHours: 8, usualShiftPercent: 5, habitMonths: 4,
 };

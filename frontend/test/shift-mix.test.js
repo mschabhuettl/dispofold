@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { effectiveMix, habitNotes, mixFromForm, mixNightNote, mixRows, mixText, mixToForm, nightNote, nightShareIgnored, sharePercent } from '../src/lib/shift-mix.js';
+import { effectiveMix, habitNotes, mixFromForm, mixNightNote, mixRows, mixText, mixToForm, nightNote, nightShareIgnored, recentHistory, sharePercent } from '../src/lib/shift-mix.js';
 import { fromForm, toForm } from '../src/lib/masterdata-edit.js';
 
 const empty = { categories: {}, areas: {} };
@@ -112,8 +112,23 @@ test('habit: without a duty in the history nothing is unusual, under 10 only lon
   }
   const few = habitNotes({ hours: { '10.0': 4 } });
   assert.match(few.intro, /^Nur 4 Dienste .* weniger als 10:/);
-  assert.equal(few.unusual, 'Länger als alle bisherigen Dienste und damit ungewohnt: 12 h und mehr.');
+  assert.equal(few.unusual, 'Länger als alle Dienste dieser Monate und damit ungewohnt: 12 h und mehr.');
   const many = habitNotes({ hours: { '8.0': 6, '12.0': 6 } });
   assert.match(many.intro, /^12 Dienste/);
-  assert.equal(many.unusual, 'Nie gearbeitet und damit ungewohnt: unter 8 h, 10 bis unter 12 h.');
+  assert.equal(many.unusual, 'In diesen Monaten nicht gearbeitet und damit ungewohnt: unter 8 h, 10 bis unter 12 h.');
+});
+
+test('habit: the months before the month count, without months all, without a duty in them all', () => {
+  const months = { '2026-05': { shifts: { L: 10 }, hours: { 12: 10 } }, '2026-10': { shifts: { S: 6 }, hours: { 10: 6 } },
+    '2026-12': { shifts: { S: 5 }, hours: { 10: 5 } }, '2027-01': { shifts: { L: 9 }, hours: { 12: 9 } } };
+  const history = { shifts: { L: 19, S: 11 }, hours: { 10: 11, 12: 19 }, months };
+  // four months before January 2027: September to December; the 12-hour duties of May and January do not count
+  assert.deepEqual(recentHistory(history, '2027-01', 4), { history: { shifts: { S: 11 }, hours: { 10: 11 } }, from: '2026-09', to: '2026-12', older: false });
+  assert.deepEqual(recentHistory(history, '2027-01', 12).history, { shifts: { L: 10, S: 11 }, hours: { 10: 11, 12: 10 } });
+  assert.equal(recentHistory(history, '2027-01', 1).from, '2026-12');
+  // no duty in those months: all of them
+  assert.deepEqual(recentHistory(history, '2026-09', 3), { history, from: '2026-05', to: '2027-01', older: true });
+  // without months (written before them): everything
+  const old = { shifts: { L: 19 }, hours: { 12: 19 } };
+  assert.deepEqual(recentHistory(old, '2027-01', 4), { history: old, from: null, to: null, older: false });
 });

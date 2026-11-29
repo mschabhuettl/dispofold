@@ -1,5 +1,6 @@
 // Usual shift mix of a person (docs/datenformat.md): shares per category and per area, between 0 and 1, each
 // group summing to 1. Form values are percentages as text. Pure, no DOM.
+import { addMonths } from './dates.js';
 import { t } from './texts.js';
 
 export const MIX_CATEGORIES = ['EARLY', 'DAY', 'LATE', 'NIGHT'];
@@ -100,6 +101,32 @@ const lengthClass = (hours) => LENGTH_BOUNDS.filter((b) => hours >= b).length;
  * (backend DutyHistory.MIN_DUTIES); without any duty nothing is unusual (RosterBuilder#unusual).
  */
 const MIN_HISTORY_DUTIES = 10;
+
+/** Months of the habits when the rules have none (backend Rules.DEFAULT_HABIT_MONTHS). */
+export const DEFAULT_HABIT_MONTHS = 4;
+
+/**
+ * The part of a duty history { shifts, hours, months: { "2026-09": { shifts, hours } } } the rules of usual shifts and
+ * lengths use for a month (backend DutyHistory#recent): the months from `count` months before it to the month before
+ * it, as { history: { shifts, hours }, from, to } with the first and last such month. All duties, with from and to
+ * null, without months (data written before them); all duties, with from and to the first and last month of the
+ * history and older true, when those months hold no duty.
+ */
+export function recentHistory(dutyHistory, month, count) {
+  if (!dutyHistory?.months) return { history: dutyHistory ?? {}, from: null, to: null, older: false };
+  const from = addMonths(month, -count);
+  const to = addMonths(month, -1);
+  const shifts = {};
+  const hours = {};
+  for (const [key, m] of Object.entries(dutyHistory.months)) {
+    if (key < from || key > to) continue;
+    for (const [id, n] of Object.entries(m?.shifts ?? {})) shifts[id] = (shifts[id] ?? 0) + n;
+    for (const [length, n] of Object.entries(m?.hours ?? {})) hours[length] = (hours[length] ?? 0) + n;
+  }
+  if (Object.values(hours).some((n) => n > 0)) return { history: { shifts, hours }, from, to, older: false };
+  const keys = Object.keys(dutyHistory.months).sort();
+  return { history: dutyHistory, from: keys[0] ?? null, to: keys.at(-1) ?? null, older: true };
+}
 
 /**
  * What the rules of usual shifts and lengths make of a person's duty history { hours: { "10.0": n } }: intro, the
