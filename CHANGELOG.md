@@ -3,6 +3,17 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.35.0 (unreleased)
+
+- **Gewohnheit aus den letzten … Monaten:** Unter Regeln bei **Gewohnte Schichten je Person** (Standard 4, 1 bis 12).
+  Die Regeln **Ungewohnte Schicht** und **Ungewohnte Dienstlänge** und die Regel für eine kurze Historie (weniger als
+  10 Dienste) zählen nur die Dienste dieser Monate vor dem Planungsmonat: Wer vor einem Jahr Dienste von 12 Stunden
+  hatte, seither nicht, gilt dafür nicht mehr als gewohnt. Ohne Dienst in diesen Monaten zählt die ganze Historie.
+  Eine Änderung macht geplante Monate veraltet. Die Seite der Person nennt die gezählten Monate.
+- **Dienste der Historie je Monat:** Die Import-Erweiterung schreibt die Dienste je Person auch je Monat
+  (`dutyHistory.months`, siehe docs/datenformat.md). Daten aus einem Einlesen davor haben keine Monate; für sie
+  zählen alle Monate wie bisher, und ihre Pläne bleiben aktuell, bis die Erweiterung neu einliest.
+
 ## 0.34.0 (2026-11-28)
 
 - **Planung, die ihre Tauschpaare unterwegs verliert:** Verschwinden während der Planung die Paare beweglicher

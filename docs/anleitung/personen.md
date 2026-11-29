@@ -31,14 +31,18 @@ Historie mitgebracht, folgt **Gewohnte Schichten der Person** (siehe unten). Gan
 
 ### Gewohnte Schichten der Person
 
-Die Dienste der Person in den Monaten der [Historie](begriffe.md#historie), je Schicht und je Dienstlänge, wie die
-Import-Erweiterung sie gezählt hat (ab 0.31.0; Feld `dutyHistory`). Von Hand lassen sie sich nicht ändern; das
-nächste Einlesen schreibt sie neu.
+Die Dienste der Person in den letzten Monaten der [Historie](begriffe.md#historie) vor dem gewählten Monat, je
+Schicht und je Dienstlänge, wie die Import-Erweiterung sie gezählt hat (ab 0.31.0; Feld `dutyHistory`). Von Hand
+lassen sie sich nicht ändern; das nächste Einlesen schreibt sie neu.
+
+- Der erste Satz nennt die Monate, etwa „Gezählt sind die letzten 4 Monate vor Jänner 2027: September 2026 bis
+  Dezember 2026“; wie viele, steht unter **Regeln** bei **Gewohnte Schichten je Person** (ab 0.35.0). Ohne Dienst
+  in diesen Monaten zählen alle Monate der Historie, ebenso nach einem Einlesen vor 0.35.0 (dann ohne Monate).
 
 - Die Tabelle nennt die Schichten mit ihren Diensten. Eine Schicht, die es in den Stammdaten nicht mehr gibt, steht
   mit ihrer Id da und zählt über ihre Länge weiter.
-- **Dienstlängen** nennt die Längen mit ihren Diensten. Darunter steht, welche Längenklassen die Person nie
-  gearbeitet hat: unter 8 Stunden, 8 bis unter 10, 10 bis unter 12, 12 Stunden und mehr.
+- **Dienstlängen** nennt die Längen mit ihren Diensten. Darunter steht, welche Längenklassen die Person in diesen
+  Monaten nicht gearbeitet hat: unter 8 Stunden, 8 bis unter 10, 10 bis unter 12, 12 Stunden und mehr.
 - Beim Planen kostet ein Dienst auf einer Schicht, die nicht in der Tabelle steht, etwas (Regel **Ungewohnte
   Schicht**), ein Dienst in einer nie gearbeiteten Längenklasse mehr (Regel **Ungewohnte Dienstlänge**). Siehe
   [Gewohnte Schichten je Person](begriffe.md#gewohnte-schichten-je-person).

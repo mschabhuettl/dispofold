@@ -56,7 +56,7 @@ Darunter die Ziele, jedes mit seinen Werten und einer **Wichtigkeit**:
 | Stunden treffen | Toleranz beim Ziel 8 Stunden, höchstens 10 % über dem Soll (beim festen Anteil über dem Ziel), Stundenkonto ausgleichen bis Ende des Kalenderhalbjahrs (fester Anteil 25 % je Monat als Alternative), Minus am Halbjahresende verfällt | geplante und angerechnete Stunden nahe am Ziel; die Obergrenze ist ein Regelverstoß |
 | Besetzung nahe am Mindestbedarf | keine Werte | wo eine Höchstbesetzung mehr erlaubt, möglichst nur so viele Personen wie der Mindestbedarf |
 | Gewohnte Schichten | selten ist eine Schicht mit weniger als 5 % der Dienste ihres Bereichs in der Historie | die Planung nimmt die Schichten, die in der Historie die meisten Dienste hatten, und meidet die seltenen |
-| Gewohnte Schichten je Person | keine Werte | jede Person bei den Schichten und vor allem den Dienstlängen, die sie in der Historie gearbeitet hat |
+| Gewohnte Schichten je Person | Gewohnheit aus den letzten 4 Monaten | jede Person bei den Schichten und vor allem den Dienstlängen, die sie in diesen Monaten gearbeitet hat |
 | Familienregeln | keine Werte | die persönlichen Regeln der Personen einhalten, wenn es geht |
 
 - **Toleranz beim Ziel** (Standard 8 Stunden, bis 0.29.0 0 Stunden; 0 bis 40): So viele Stunden über oder unter dem Ziel zählen bei
@@ -75,12 +75,18 @@ Darunter die Ziele, jedes mit seinen Werten und einer **Wichtigkeit**:
   Schicht möglich. Ohne Anteile (ohne Import) gilt jede Schicht als gewohnt. **Wann ändern:** „mehr“ oder eine höhere
   Schwelle, wenn Pläne noch viele selten genutzte Schichten haben; „weniger“, wenn Blöcke oder Stunden wichtiger sind.
 - **Gewohnte Schichten je Person** (ab 0.31.0): Die Import-Erweiterung zählt je Person die Dienste der Historie je
-  Schicht und je Länge (auf der Seite der Person unter **Gewohnte Schichten der Person**). Ein Dienst auf einer
-  Schicht, die die Person nicht hatte, kostet (Regel **Ungewohnte Schicht**, Gewicht 30000), ein Dienst in einer
-  Längenklasse, die sie nie hatte, mehr (Regel **Ungewohnte Dienstlänge**, Gewicht 100000). So bekommt etwa, wer nur
-  10 Stunden gearbeitet hat, keine 12-Stunden-Dienste. Personen ohne diese Zahlen betrifft das nicht; mit weniger als 10
-  Diensten in der Historie kostet nur ein Dienst, der länger ist als alle bisherigen. Von Hand ist jede Schicht möglich. **Wann ändern:** „mehr“, wenn Personen noch
-  oft Schichten oder Längen bekommen, die sie nicht kennen; „weniger“, wenn Blöcke oder Stunden wichtiger sind.
+  Schicht und je Länge, ab 0.35.0 auch je Monat (auf der Seite der Person unter **Gewohnte Schichten der Person**).
+  Gewohnt ist, was die Person in den letzten Monaten vor dem Planungsmonat gearbeitet hat: **Gewohnheit aus den
+  letzten … Monaten** (Standard 4, 1 bis 12). Ein Dienst auf einer Schicht, die die Person darin nicht hatte, kostet
+  (Regel **Ungewohnte Schicht**, Gewicht 30000), ein Dienst in einer Längenklasse, die sie darin nicht hatte, mehr
+  (Regel **Ungewohnte Dienstlänge**, Gewicht 100000). So bekommt etwa, wer zuletzt nur 10 Stunden gearbeitet hat,
+  keine 12-Stunden-Dienste, auch wenn er vor einem Jahr welche hatte. Personen ohne diese Zahlen betrifft das nicht;
+  mit weniger als 10 Diensten in diesen Monaten kostet nur ein Dienst, der länger ist als alle darin; ohne Dienst
+  darin (etwa nach einer langen Abwesenheit) zählt die ganze Historie, ebenso nach einem Einlesen vor 0.35.0, das
+  keine Monate kennt. Die Dienste schreibt nur das Einlesen: Am besten vor jedem Planungsmonat neu einlesen, sonst
+  fehlen die jüngsten Monate. Von Hand ist jede Schicht möglich. **Wann ändern:** „mehr“, wenn Personen noch
+  oft Schichten oder Längen bekommen, die sie nicht kennen; „weniger“, wenn Blöcke oder Stunden wichtiger sind; mehr
+  Monate, wenn Personen Schichten im Wechsel über ein halbes Jahr arbeiten.
 - **Ausgleich des Stundenkontos:** Standard ist **bis Ende des Kalenderhalbjahrs**. Am Ende jedes Halbjahrs soll
   das Stundenkonto bei 0 stehen, denn über das Halbjahr sind die vereinbarten Stunden geschuldet, bei Teilzeit
   die Stunden laut Vertrag. Jeder Monat gleicht seinen Teil aus: Ziel = Soll minus Stundenkonto geteilt durch die
