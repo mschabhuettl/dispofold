@@ -783,6 +783,14 @@ bevorzugt, hat daran auf dem synthetischen Monat etwas geändert.
   macht geplante Monate veraltet. Die Monate zählen vom Planungsmonat zurück, die Dienste schreibt nur ein Einlesen
   (der Monatsabschluss nicht): Wer weiter vorausplant, ohne neu einzulesen, hat weniger gezählte Monate, und ohne
   Dienst darin gilt wieder die ganze Historie. Am besten vor jedem Planungsmonat neu einlesen.
+- **Gemessen** (0.35.0, `StaffingBenchmarkTest`, Monat mit Anteilen und Diensten der Historie, „normal“, Startwert
+  1): Der Monat des Generators hat drei Monate Historie ohne Monate; mit 4 und mit 12 ist der Plan dort derselbe.
+  Sichtbar wird es mit `~old`: die Dienste jeder Person im Vormonat, und wer keine Dienste ab 12 Stunden hat, bekommt
+  zehn auf der häufigsten solchen Schicht seiner Bereiche acht Monate vor dem Planungsmonat (148 Personen mit
+  Historie, 47 davon ohne 12 Stunden). 12 Monate steht für das Verhalten bis 0.34.0 (alle Monate zählen), gezählt
+  wird gegen die letzten 4 Monate: Dienste ab 12 Stunden für Personen ohne solche darin 97 → 2; Dienste auf einer
+  Schicht, die die Person darin nicht hatte, 280 von 1121 → 123 von 1101; Dienste ab 12 Stunden im Plan 426 → 426;
+  Stunden über dem Minimum +1,4 % → +0,5 %; Einzeldienste 227 → 187; ungedeckt 0 → 0 Stunden, keine Lücke.
 - **Regel** `personShifts` (Ungewohnte Schicht, Gewicht 30000): je Dienst auf einer Schicht, die die Person in den
   gezählten Monaten nicht hatte. Nur Schichten mit einem Anteil in der Historie zählen; eine Schicht, die nach dem Einlesen
   von Hand dazukam, ist für niemanden ungewohnt.
