@@ -27,7 +27,9 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
  * (comma separated, a name with {@code +N} gets the maximum minimum + N on every demand rule with a minimum),
  * a name ending in {@code ~thin} gives every third person with a duty history one of only five duties, one ending
  * in {@code ~old} puts each duty history in the month before the planning month and gives every person without
- * duties of 12 hours ten of them eight months before (see {@link #withOldTwelve}),
+ * duties of 12 hours ten of them eight months before (see {@link #withOldTwelve}), one with {@code ~dips} (also as
+ * {@code ~dips~old}) sets the maximum of the windows without one to the minimum in the dips between busier windows
+ * and to minimum + 1 elsewhere (see {@link #withFixedDips}),
  * {@code -Dsolver.staffing.habitMonths} the months of the habits,
  * {@code -Dsolver.staffing.dump} a folder for the assignments of each solved month, {@code -Dsolver.staffing.load}
  * a folder with them to analyse instead of solving, {@code -Dsolver.staffing.drivers=true} what holds the duties
@@ -60,6 +62,9 @@ class StaffingBenchmarkTest {
             }
             if (name.trim().endsWith("~old")) {
                 input = withOldTwelve(input);
+            }
+            if (name.contains("~dips")) {
+                input = withFixedDips(input);
             }
             java.util.Map<String, Long> weights = new java.util.HashMap<>();
             for (String pair : System.getProperty("solver.staffing.weights", "").split(",")) {
@@ -447,6 +452,33 @@ class StaffingBenchmarkTest {
         director.getConstraintMatchTotalMap().forEach((ref, total) -> totals.put(ref.id(),
                 total.getScore().softScore()));
         return totals;
+    }
+
+    /**
+     * Fixed dips between busier windows: a demand rule with a minimum and without a maximum gets the maximum equal to
+     * its minimum when a window of its area on the same days that ends where it starts or starts where it ends needs
+     * more and none needs less (the dips, such as the evening between two busier windows or the night); every other
+     * such rule gets the maximum minimum + 1. Long shifts that cover a busier window then reach into a dip, where a person too
+     * many is overstaffing.
+     */
+    static PlanningInput withFixedDips(PlanningInput input) {
+        app.dispofold.model.Dataset d = input.dataset();
+        java.util.List<DemandRule> demand = d.demand().stream().map(x -> {
+            if (x.min() <= 0 || x.max() != null) {
+                return x;
+            }
+            java.util.List<DemandRule> next = d.demand().stream().filter(y -> y != x
+                    && y.areaId().equals(x.areaId()) && java.util.Objects.equals(y.days(), x.days())
+                    && java.util.Objects.equals(y.date(), x.date())
+                    && (y.to().equals(x.from()) || y.from().equals(x.to()))).toList();
+            boolean dip = next.stream().anyMatch(y -> y.min() > x.min())
+                    && next.stream().noneMatch(y -> y.min() < x.min());
+            return new DemandRule(x.areaId(), x.days(), x.date(), x.from(), x.to(), x.min(),
+                    dip ? x.min() : x.min() + 1);
+        }).toList();
+        return new PlanningInput(new app.dispofold.model.Dataset(d.format(), d.version(), d.source(), d.areas(),
+                d.shifts(), demand, d.holidays(), d.absenceTypes(), d.people(), d.restrictions(), d.history(),
+                d.periods()), input.period(), input.rules(), input.assignments());
     }
 
     /** Every demand rule with a minimum gets the maximum minimum + n. */
