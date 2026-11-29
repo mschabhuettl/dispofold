@@ -109,11 +109,14 @@ export const DEFAULT_HABIT_MONTHS = 4;
  * The part of a duty history { shifts, hours, months: { "2026-09": { shifts, hours } } } the rules of usual shifts and
  * lengths use for a month (backend DutyHistory#recent): the months from `count` months before it to the month before
  * it, as { history: { shifts, hours }, from, to } with the first and last such month. All duties, with from and to
- * null, without months (data written before them); all duties, with from and to the first and last month of the
- * history and older true, when those months hold no duty.
+ * null, without months (data written before them); all duties, with from and to null and short true, when the whole
+ * history has fewer than the minimum of duties (it decides whether the history tells, backend RosterBuilder#unusual);
+ * all duties, with from and to the first and last month of the history and older true, when those months hold no duty.
  */
 export function recentHistory(dutyHistory, month, count) {
-  if (!dutyHistory?.months) return { history: dutyHistory ?? {}, from: null, to: null, older: false };
+  const whole = Object.values(dutyHistory?.hours ?? {}).reduce((sum, n) => sum + (n > 0 ? n : 0), 0);
+  if (whole < MIN_HISTORY_DUTIES) return { history: dutyHistory ?? {}, from: null, to: null, older: false, short: true };
+  if (!dutyHistory?.months) return { history: dutyHistory, from: null, to: null, older: false };
   const from = addMonths(month, -count);
   const to = addMonths(month, -1);
   const shifts = {};
@@ -130,19 +133,20 @@ export function recentHistory(dutyHistory, month, count) {
 
 /**
  * What the rules of usual shifts and lengths make of a person's duty history { hours: { "10.0": n } }: intro, the
- * sentence above the table, and unusual, the length classes that cost (null without any duty).
+ * sentence above the table, and unusual, the length classes that cost (null without any duty). Short says whether the
+ * whole history has fewer than the minimum of duties; by default this history's own count decides.
  */
-export function habitNotes(dutyHistory) {
+export function habitNotes(dutyHistory, short) {
   const byHours = Object.entries(dutyHistory?.hours ?? {}).filter(([, n]) => n > 0);
   const total = byHours.reduce((sum, [, n]) => sum + n, 0);
   if (total === 0) return { intro: t('people.habit.noDuties'), unusual: null };
   const worked = new Set(byHours.map(([hours]) => lengthClass(Number(hours))));
   const longest = Math.max(-1, ...worked);
-  const short = total < MIN_HISTORY_DUTIES;
+  const few = short ?? total < MIN_HISTORY_DUTIES;
   const classes = [t('people.habit.class0'), t('people.habit.class1'), t('people.habit.class2'), t('people.habit.class3')]
-    .filter((_, i) => (short ? i > longest : !worked.has(i))).join(', ') || t('people.habit.none');
+    .filter((_, i) => (few ? i > longest : !worked.has(i))).join(', ') || t('people.habit.none');
   return {
-    intro: short ? t('people.habit.tooFew', { duties: total, min: MIN_HISTORY_DUTIES }) : t('people.habit.intro', { duties: total }),
-    unusual: short ? t('people.habit.longer', { classes }) : t('people.habit.unusual', { classes }),
+    intro: few ? t('people.habit.tooFew', { duties: total, min: MIN_HISTORY_DUTIES }) : t('people.habit.intro', { duties: total }),
+    unusual: few ? t('people.habit.longer', { classes }) : t('people.habit.unusual', { classes }),
   };
 }

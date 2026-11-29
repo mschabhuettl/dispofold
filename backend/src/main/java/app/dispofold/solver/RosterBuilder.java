@@ -250,20 +250,22 @@ public final class RosterBuilder {
     /**
      * The shifts of the person's areas that are unusual for the person (rules personShifts and personLengths): not
      * worked in the recent months of the history (Rules#habitMonths, see DutyHistory#recent; only shifts with a share
-     * in the history, see ShiftType#usage), or in a length class the person did not work in them. Recent duties but
-     * too few to tell (below DutyHistory#MIN_DUTIES, for example after an entry) give only the lengths in a class
-     * above the longest the person worked in them: nobody gets a longer duty than lately unless needed. Only with a
+     * in the history, see ShiftType#usage), or in a length class the person did not work in them. A whole history too
+     * short to tell (below DutyHistory#MIN_DUTIES, for example after an entry) gives only the lengths in a class
+     * above the longest the person worked in it: nobody gets a longer duty than so far unless needed. Only with a
      * weight above 0, so without a history or a weight nothing changes for the solver.
      */
     void unusual(Staff s, Person p) {
         if (p.dutyHistory() == null) {
             return;
         }
-        DutyHistory h = p.dutyHistory().recent(month, rules.habitWindow());
-        if (h.duties() == 0) {
+        DutyHistory whole = p.dutyHistory();
+        if (whole.duties() == 0) {
             return;
         }
-        boolean telling = h.telling();
+        // the whole history decides whether it tells, the recent months what is usual
+        boolean telling = whole.telling();
+        DutyHistory h = telling ? whole.recent(month, rules.habitWindow()) : whole;
         boolean byShift = ConstraintCatalog.weight(ConstraintCatalog.get(ConstraintCatalog.PERSON_SHIFTS),
                 rules.weights()) > 0;
         boolean byLength = ConstraintCatalog.weight(ConstraintCatalog.get(ConstraintCatalog.PERSON_LENGTHS),

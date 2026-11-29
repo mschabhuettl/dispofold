@@ -186,13 +186,26 @@ class PersonShiftsTest {
         Staff december = staff(new PlanningInput(input.dataset(), input.period(), input.rules().withHabitMonths(1),
                 List.of()), "P0001");
         assertThat(december.getUnusualLengths()).contains("AN-T");
-        // fewer than ten duties in the recent months: only lengths above the longest of them
+        // a whole history of ten duties or more with fewer than ten in the recent months (part time, back from an
+        // absence): the usual rules with the shifts and lengths of the recent months
         PlanningInput few = withHistory(input, "P0001", new DutyHistory(Map.of("AN-Z", 3, "AN-T", 30),
                 Map.of("10", 3, "12", 30), Map.of("2026-04", new DutyHistory(Map.of("AN-T", 30), Map.of("12", 30)),
                         "2026-12", new DutyHistory(Map.of("AN-Z", 3), Map.of("10", 3)))));
-        Staff thin = staff(few, "P0001");
+        Staff partTime = staff(few, "P0001");
+        assertThat(partTime.getUnusualShifts()).contains("AN-T").doesNotContain("AN-Z");
+        assertThat(partTime.getUnusualLengths()).contains("AN-T").doesNotContain("AN-Z");
+        // fewer than ten duties in the whole history: only lengths above the longest of it, even if all are recent
+        PlanningInput entry = withHistory(input, "P0001", new DutyHistory(Map.of("AN-Z", 3), Map.of("10", 3),
+                Map.of("2026-12", new DutyHistory(Map.of("AN-Z", 3), Map.of("10", 3)))));
+        Staff thin = staff(entry, "P0001");
         assertThat(thin.getUnusualShifts()).isEmpty();
         assertThat(thin.getUnusualLengths()).containsExactly("AN-T");
+        // the same short history with its duties long ago: the same, its longest still counts
+        PlanningInput entryOld = withHistory(input, "P0001", new DutyHistory(Map.of("AN-T", 3), Map.of("12", 3),
+                Map.of("2026-03", new DutyHistory(Map.of("AN-T", 3), Map.of("12", 3)))));
+        Staff thinOld = staff(entryOld, "P0001");
+        assertThat(thinOld.getUnusualShifts()).isEmpty();
+        assertThat(thinOld.getUnusualLengths()).isEmpty();
         // no duty in the recent months (back from a long absence): the whole history counts
         PlanningInput back = withHistory(input, "P0001", new DutyHistory(Map.of("AN-Z", 30), Map.of("10", 30),
                 Map.of("2026-03", new DutyHistory(Map.of("AN-Z", 30), Map.of("10", 30)))));

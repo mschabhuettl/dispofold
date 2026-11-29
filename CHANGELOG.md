@@ -3,6 +3,13 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.35.1 (unreleased)
+
+- **Kurze Historie nach der ganzen Historie:** Ob eine Person weniger als 10 Dienste hat (dann zählt nur eine Länge
+  über der längsten als ungewohnt), entscheidet wieder die ganze Historie, nicht die gezählten Monate. Wer genug
+  Dienste hat, aber in den gezählten Monaten nur wenige (Teilzeit, Rückkehr), bekommt die vollen Regeln mit den
+  Schichten und Längen dieser Monate; ohne Dienst darin die ganze Historie.
+
 ## 0.35.0 (2026-11-29)
 
 - **Gewohnheit aus den letzten … Monaten:** Unter Regeln bei **Gewohnte Schichten je Person** (Standard 4, 1 bis 12).

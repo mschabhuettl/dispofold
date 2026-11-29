@@ -205,7 +205,8 @@ Person mit weniger als 10 Diensten in `dutyHistory` die Dienste in einer Längen
 Ab 0.35.0, optional: `Rules.habitMonths` (die Regeln `personShifts` und `personLengths` zählen die Dienste so vieler
 Monate vor dem Planungsmonat, 1 bis 12, Standard 4); außerhalb `400` mit `rules.values`. Es zählt zum Stand, nach
 dem ein Plan veraltet. `dutyHistory` einer Person hat optional `months`, dieselben Dienste je Monat (siehe
-[datenformat.md](datenformat.md)); ohne sie zählen alle Dienste wie bisher.
+[datenformat.md](datenformat.md)); ohne sie zählen alle Dienste wie bisher. Ab 0.35.1 entscheidet die ganze Historie,
+ob eine Person weniger als 10 Dienste hat.
 
 ## Planungsmonate
 

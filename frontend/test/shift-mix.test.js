@@ -112,7 +112,7 @@ test('habit: without a duty in the history nothing is unusual, under 10 only lon
   }
   const few = habitNotes({ hours: { '10.0': 4 } });
   assert.match(few.intro, /^Nur 4 Dienste .* weniger als 10:/);
-  assert.equal(few.unusual, 'Länger als alle Dienste dieser Monate und damit ungewohnt: 12 h und mehr.');
+  assert.equal(few.unusual, 'Länger als alle Dienste der Historie und damit ungewohnt: 12 h und mehr.');
   const many = habitNotes({ hours: { '8.0': 6, '12.0': 6 } });
   assert.match(many.intro, /^12 Dienste/);
   assert.equal(many.unusual, 'In diesen Monaten nicht gearbeitet und damit ungewohnt: unter 8 h, 10 bis unter 12 h.');
@@ -131,4 +131,11 @@ test('habit: the months before the month count, without months all, without a du
   // without months (written before them): everything
   const old = { shifts: { L: 19 }, hours: { 12: 19 } };
   assert.deepEqual(recentHistory(old, '2027-01', 4), { history: old, from: null, to: null, older: false });
+  // fewer than ten duties in the whole history: all of it, short
+  const entry = { shifts: { S: 6 }, hours: { 10: 6 }, months: { '2026-03': { shifts: { S: 6 }, hours: { 10: 6 } } } };
+  assert.deepEqual(recentHistory(entry, '2027-01', 4), { history: entry, from: null, to: null, older: false, short: true });
+  // ten or more in the whole history but fewer in the months: those months, with the full rules
+  const notes = habitNotes(recentHistory(history, '2027-01', 1).history, false);
+  assert.match(notes.intro, /^5 Dienste in diesen Monaten/);
+  assert.equal(habitNotes(entry, true).unusual, 'Länger als alle Dienste der Historie und damit ungewohnt: 12 h und mehr.');
 });

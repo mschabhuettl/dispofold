@@ -83,9 +83,9 @@ function habitSection(dataset, person, month, count) {
   const recent = recentHistory(person.dutyHistory, month, count);
   const byShift = Object.entries(recent.history.shifts ?? {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
   const byHours = Object.entries(recent.history.hours ?? {}).filter(([, n]) => n > 0).sort((a, b) => Number(a[0]) - Number(b[0]));
-  const notes = habitNotes(recent.history);
+  const notes = habitNotes(recent.history, recent.short ?? false);
   const span = { months: count, month: monthLabel(month), from: recent.from && monthLabel(recent.from), to: recent.to && monthLabel(recent.to) };
-  const months = !recent.from ? t('people.habit.wholeHistory') : recent.older ? t('people.habit.olderMonths', span)
+  const months = recent.short ? t('people.habit.shortHistory') : !recent.from ? t('people.habit.wholeHistory') : recent.older ? t('people.habit.olderMonths', span)
     : count === 1 ? t('people.habit.oneMonth', span) : t('people.habit.months', span);
   const shiftName = (id) => (shifts.has(id) ? `${shifts.get(id).code} ${shifts.get(id).name}` : t('people.habit.goneShift', { id }));
   return h('section.section', { 'aria-labelledby': 'h-habit' }, h('h2', { id: 'h-habit' }, t('people.section.habit'),

@@ -807,7 +807,7 @@ bevorzugt, hat daran auf dem synthetischen Monat etwas geändert.
   Import-Erweiterung schreibt sie aus denselben Diensten wie die Anteile der Schichten; die Seite der Person zeigt
   sie unter **Gewohnte Schichten der Person**, mit den gezählten Monaten.
 - **Monate der Gewohnheit** (`habitMonths`, Seite Regeln „Gewohnheit aus den letzten … Monaten“, Standard 4, 1 bis
-  12, ab 0.35.0): Beide Regeln und die Regel für eine kurze Historie zählen nur die Dienste dieser Monate vor dem
+  12, ab 0.35.0): Beide Regeln zählen nur die Dienste dieser Monate vor dem
   Planungsmonat (beim Jänner 2027 mit 4: September bis Dezember 2026). Handgemachte Pläne geben einen Dienst von 12
   Stunden oder eine neue Schicht nur, wer sie in den letzten Monaten hatte; wer vor einem Jahr 12 Stunden gearbeitet
   hat, seither nicht, ist sie nicht mehr gewohnt. Ohne Dienst in diesen Monaten (etwa nach einer langen
@@ -829,9 +829,11 @@ bevorzugt, hat daran auf dem synthetischen Monat etwas geändert.
   von Hand dazukam, ist für niemanden ungewohnt.
 - **Regel** `personLengths` (Ungewohnte Dienstlänge, Gewicht 100000): je Dienst in einer Längenklasse, die die Person
   in den gezählten Monaten nicht hatte. Klassen: unter 8 Stunden, 8 bis unter 10, 10 bis unter 12, 12 und mehr.
-- Beide gelten ganz nur für Personen mit mindestens 10 Diensten in den gezählten Monaten; mit weniger (etwa nach einem
-  Eintritt) wäre alles ungewohnt. Ab 0.33.0 zählt `personLengths` bei einer solchen kurzen Historie die Längen
-  über der längsten Klasse, die die Person hatte: Wer nur einige Dienste von 10 Stunden hatte, bekommt keinen von
+- Beide gelten ganz nur für Personen mit mindestens 10 Diensten in der ganzen Historie (ab 0.35.1; in 0.35.0 in den
+  gezählten Monaten); mit weniger (etwa nach einem Eintritt) wäre alles ungewohnt. Ab 10 Diensten in der ganzen
+  Historie kommen Schichten und Längen aus den gezählten Monaten, auch wenn darin weniger als 10 liegen (Teilzeit,
+  Rückkehr); ohne Dienst darin aus der ganzen Historie. Ab 0.33.0 zählt `personLengths` bei einer solchen kurzen Historie die Längen
+  über der längsten Klasse, die die Person in der ganzen Historie hatte: Wer nur einige Dienste von 10 Stunden hatte, bekommt keinen von
   12 Stunden, solange es anders geht; `personShifts` gilt dann nicht. Bis 0.32.0 zählte bei weniger als 10
   Diensten nichts, auch nicht ein Dienst von 12 Stunden für jemanden, der nie einen hatte. Gemessen am
   synthetischen Monat mit Anteilen und Diensten der Historie, Höchstbesetzung Minimum + 1, jede dritte Person mit nur
