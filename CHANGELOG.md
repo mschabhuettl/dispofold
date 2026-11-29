@@ -3,7 +3,7 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
-## 0.35.0 (unreleased)
+## 0.35.0 (2026-11-29)
 
 - **Gewohnheit aus den letzten … Monaten:** Unter Regeln bei **Gewohnte Schichten je Person** (Standard 4, 1 bis 12).
   Die Regeln **Ungewohnte Schicht** und **Ungewohnte Dienstlänge** und die Regel für eine kurze Historie (weniger als
