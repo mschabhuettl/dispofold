@@ -21,8 +21,9 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 /**
  * Staffing and lengths of solved synthetic months, one line per month: duty hours over the minimum demand, person
  * hours above the minimum inside the demand, duties of 12 hours and more, duties in a length class new to the person
- * (by the duty history, people with a telling one), the hits of personLengths and overMinimum and the uncovered
- * hours. Slow, so it only runs with {@code -Dsolver.staffing=true}; {@code -Dsolver.staffing.fixtures} the fixtures
+ * (by the duty history, people with a telling one), the hits of personLengths and overMinimum, the uncovered
+ * hours, the block figures and the staffing figures of {@link PlanMetrics} (people far below target, hours above the
+ * maximum). Slow, so it only runs with {@code -Dsolver.staffing=true}; {@code -Dsolver.staffing.fixtures} the fixtures
  * (comma separated, a name with {@code +N} gets the maximum minimum + N on every demand rule with a minimum),
  * a name ending in {@code ~thin} gives every third person with a duty history one of only five duties, one ending
  * in {@code ~old} puts each duty history in the month before the planning month and gives every person without
@@ -30,7 +31,8 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
  * {@code -Dsolver.staffing.habitMonths} the months of the habits,
  * {@code -Dsolver.staffing.dump} a folder for the assignments of each solved month, {@code -Dsolver.staffing.load}
  * a folder with them to analyse instead of solving, {@code -Dsolver.staffing.drivers=true} what holds the duties
- * above the demand, {@code -Dsolver.staffing.twelve=true} what holds the duties of 12 hours and more,
+ * above the demand, {@code -Dsolver.staffing.overstaffed=true} whether one change lowers the hours above the
+ * maximum, {@code -Dsolver.staffing.twelve=true} what holds the duties of 12 hours and more,
  * {@code -Dsolver.staffing.weights=overMinimum:8000,...} weights,
  * {@code -Dsolver.staffing.targetTolerance} the tolerance around the target in hours,
  * {@code -Dsolver.staffing.moves} the move limit (default 1000000, the thoroughness NORMAL) and
@@ -106,9 +108,13 @@ class StaffingBenchmarkTest {
             if (Boolean.getBoolean("solver.staffing.drivers")) {
                 LOG.infof("DRIVERS %s: %s", name.trim(), drivers(solved));
             }
-            LOG.infof("STAFFING %s moves %d seed %d weights %s tolerance %s habit months %s: %s; %s, wall %d s",
+            if (Boolean.getBoolean("solver.staffing.overstaffed")) {
+                LOG.infof("OVERSTAFFED %s: %s", name.trim(), overstaffed(solved));
+            }
+            LOG.infof("STAFFING %s moves %d seed %d weights %s tolerance %s habit months %s: %s; %s; %s, wall %d s",
                     name.trim(), moves, seed, weights, tolerance, habitMonths, line(solved, facade.analyze(solved)),
-                    PlanMetrics.of(input, result.assignments()), result.elapsedMillis() / 1000);
+                    PlanMetrics.of(input, result.assignments()), PlanMetrics.staffing(solved),
+                    result.elapsedMillis() / 1000);
         }
     }
 
@@ -246,6 +252,62 @@ class StaffingBenchmarkTest {
         int from = t.start().toSecondOfDay() / 60;
         int to = t.end().toSecondOfDay() / 60;
         return to > from ? to - from : to + 24 * 60 - from;
+    }
+
+    /**
+     * What holds the person hours above the maximum (overstaffing): the duties of the month (not pinned) in a
+     * segment above its maximum, and of them the ones where one change of the cell (another shift or free) lowers
+     * the medium score without breaking a rule (the search missed it), with the overstaffed person hours that best
+     * change saves summed.
+     */
+    static String overstaffed(PlanningInput solved) {
+        Roster roster = new RosterBuilder(solved, true).build();
+        ai.timefold.solver.core.impl.score.director.ScoreDirectorFactory<Roster, HardMediumSoftScore> factory =
+                ((ai.timefold.solver.core.impl.solver.DefaultSolverFactory<Roster>) ai.timefold.solver.core.api.solver
+                        .SolverFactory.<Roster>create(SolverSetup.config(new SolveOptions(0, 1, 0, 0),
+                                ai.timefold.solver.core.config.solver.EnvironmentMode.PHASE_ASSERT)))
+                        .getScoreDirectorFactory();
+        java.util.Map<DemandSegment, Long> planned = new java.util.HashMap<>();
+        for (DemandSegment s : roster.getSegments()) {
+            planned.put(s, roster.getCells().stream().filter(c -> c.isWork() && c.getAreaId().equals(s.areaId())
+                    && c.getStart() < s.end() && c.getEnd() > s.start()).count());
+        }
+        long overMinutes = planned.entrySet().stream()
+                .mapToLong(e -> Math.max(0, e.getValue() - e.getKey().upper()) * e.getKey().minutes()).sum();
+        int duties = 0;
+        int better = 0;
+        long saved = 0;
+        try (ai.timefold.solver.core.impl.score.director.AbstractScoreDirector<Roster, HardMediumSoftScore, ?> director
+                = factory.createScoreDirectorBuilder().build()) {
+            director.setWorkingSolution(roster);
+            HardMediumSoftScore base = director.calculateScore().raw();
+            for (DutyCell c : roster.getCells()) {
+                if (!c.isInMonth() || c.isPinned() || !c.isWork() || planned.entrySet().stream().noneMatch(e ->
+                        e.getValue() > e.getKey().upper() && e.getKey().areaId().equals(c.getAreaId())
+                                && e.getKey().start() < c.getEnd() && e.getKey().end() > c.getStart())) {
+                    continue;
+                }
+                duties++;
+                long best = 0;
+                java.util.List<ShiftOption> options = new java.util.ArrayList<>(c.getOptions());
+                options.add(null);
+                for (ShiftOption o : options) {
+                    if (o == c.getShift()) {
+                        continue;
+                    }
+                    HardMediumSoftScore score = director.executeTemporaryMove(Moves.change(MergeMoves.SHIFT, c, o),
+                            false).raw();
+                    if (score.hardScore() >= base.hardScore() && score.mediumScore() > base.mediumScore()) {
+                        best = Math.max(best, score.mediumScore() - base.mediumScore());
+                    }
+                }
+                better += best > 0 ? 1 : 0;
+                saved += best;
+            }
+        }
+        return String.format(Locale.ROOT, "%.0f person hours above the maximum, %d duties (not pinned) in them, %d of"
+                + " them with one change that lowers the medium score without breaking a rule (saving %.0f person"
+                + " hours of medium summed)", overMinutes / 60.0, duties, better, saved / 60.0);
     }
 
     /**

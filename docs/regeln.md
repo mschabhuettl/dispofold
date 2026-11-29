@@ -257,6 +257,39 @@ Beispiele, was jede Regel verhindert (Personen und Schichten erfunden, Standardw
   auf „weniger“ (4000). Monate ohne Höchstbesetzung über dem Minimum ändern sich nicht: Dort ist jede Person über
   dem Minimum Überbesetzung. Gespeicherte Regeln mit 2000 (oder 1000 und 4000 als Wichtigkeit) bekommen den neuen
   Standard einmal (8000, 4000 und 16000); ein anderes Gewicht bleibt.
+  **Über der Höchstbesetzung und Personen unter dem Soll (gemessen für 0.35.0):** Eine Personenstunde über der
+  Höchstbesetzung zählt nur die Überbesetzung (Gruppe Bedarf, 60 je Personenstunde; `overMinimum` zählt nur bis zur
+  Höchstbesetzung), eine zwischen Mindest- und Höchstbesetzung nur `overMinimum` (Qualität, 8000). Weil die Gruppe
+  Bedarf vor der Qualität kommt, kostet die Stunde über der Höchstbesetzung bei jedem Gewicht mehr; ein Test hält
+  das fest. Gemessen mit „normal“, Startwert 1 / 2 (0.32.0 plant mit 2000 dieselben Pläne wie heute mit 2000):
+
+  | Monat | Gewicht | über Minimum | über der Höchstbesetzung | mehr als 8 h unter dem Soll | mehr als 24 h darunter | 12 h und mehr | Einzeldienste | Lücken |
+  |---|---|---|---|---|---|---|---|---|
+  | `usage`, Minimum + 1 | 2000 | +6,0 % / +5,9 % | 0 h | 113 / 112 | 41 / 47 | 437 / 434 | 118 / 119 | 0 |
+  | `usage`, Minimum + 1 | 8000 | +3,1 % / +3,2 % | 0 h | 125 / 121 | 49 / 52 | 421 / 426 | 133 / 126 | 0 |
+  | groß, Minimum + 1 | 2000 | +13,9 % / +12,9 % | 314 h / 262 h | 92 / 88 | 16 / 19 | 343 / 365 | 52 / 67 | 0 |
+  | groß, Minimum + 1 | 8000 | +11,1 % / +11,4 % | 295 h / 281 h | 98 / 103 | 23 / 25 | 326 / 345 | 65 / 72 | 0 |
+  | klein, Minimum + 1 (nur Startwert 1) | 2000 / 8000 | +2,2 % / +1,2 % | 0 h | 18 / 20 | 6 / 6 | 84 / 88 | 3 / 2 | 0 |
+
+  Die Monate mit der Höchstbesetzung der Datensätze (keine über dem Minimum) planen mit beiden Gewichten genau
+  gleich (`usage` 56 h, groß 943 h über der Höchstbesetzung). Die Stunden über der Höchstbesetzung steigen also mit
+  8000 nicht; im großen Monat liegt der Unterschied im Rauschen der Startwerte, und dort ließe sich bei 63 bis 119 Diensten
+  (groß und groß mit Minimum + 1) mit einer einzelnen Änderung ohne Regelverstoß Überbesetzung sparen, je Dienst für
+  sich zusammen höchstens 49 bis 75 Stunden (eine Frage der Rechenzeit, nicht des Gewichts). Mehr Personen enden dagegen mehr als 8 Stunden unter ihrem Soll. Der Grund ist das [verkleinerte
+  Ziel](#stunden-treffen): Hier liegt es bei 145 von 150 Personen schon mehr als 8 Stunden unter dem Soll, und näher
+  ans Soll kommt nur, wer Stunden über dem Minimum bekommt, genau die, die `overMinimum` kostet. Gegen sie zieht
+  **Stunden treffen**: Es hält einen Dienst von h Stunden zwischen Mindest- und Höchstbesetzung bei einer Person, die
+  d Stunden jenseits der Toleranz unter ihrem verkleinerten Ziel liegt, nur, wenn 20 × 16 × (2d + h) mehr ist als
+  das Gewicht von `overMinimum`: mit 2000 ab 2d + h > 6,25, mit 8000 erst ab 2d + h > 25, bei einem Dienst von 12
+  Stunden also erst 6,5 Stunden jenseits der Toleranz. Von den Diensten über dem Bedarf, die einzeln ohne Lücke
+  wegfallen könnten (`usage`, Minimum + 1, Startwert 1), hielt **Stunden treffen** mit 2000 38 von 76, mit 8000 10
+  von 14. Mit „schnell“ (Startwert 1, 2000: 115 Personen mehr als 8 h unter dem Soll, 8000: 119) gibt mit 8000
+  Toleranz 0 132, Toleranz 4 129, Gewicht 40 von **Stunden treffen** 128 und 80 131: Die Regel zieht zum
+  verkleinerten Ziel, also weg vom Soll, und die Toleranz von 8 ist hier nicht zu weit (gilt, wo das verkleinerte
+  Ziel weit unter dem Soll liegt; Monate mit Zielen nahe am Bedarf sind nicht gemessen). Toleranz 16 („normal“) bringt die
+  Zahl auf 111 / 110 zurück, bei +3,1 % / +3,2 % über dem Minimum und weniger Einzeldiensten (112 / 113), aber nur,
+  weil sich die Stunden breiter verteilen: mehr als 24 h unter dem Soll sind dann 57 / 57 Personen (Toleranz 8:
+  49 / 52), mehr als 8 h unter dem verkleinerten Ziel 38 / 44 (26 / 29). Die Standards bleiben.
 
 - Die Bedarfsfenster eines Tages werden an allen Beginn- und Endzeiten der Schichten des Bereichs und an
   den Fenstergrenzen geteilt. In jedem Abschnitt ist die Besetzung konstant.

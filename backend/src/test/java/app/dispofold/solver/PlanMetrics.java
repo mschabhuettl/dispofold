@@ -89,7 +89,9 @@ record PlanMetrics(int singleDuties, int singleFreeDays, double meanBlock, int s
     /**
      * Staffing against the minimum demand of the solved input (exact roster): planned duty hours of the month over the
      * minimum demand in person hours, person hours above the minimum inside the demand, the targets (scaled, work part)
-     * over the minimum demand and the people ending more than 8 h below their real target.
+     * over the minimum demand, the people ending more than 8 h below their real target (and below their scaled target,
+     * and the people whose scaled target alone is more than 8 h below the real one), the real targets less the
+     * counted hours per person, the people more than 16 and 24 h below their real target and the largest shortfall.
      */
     static String staffing(PlanningInput solved) {
         Roster roster = new RosterBuilder(solved, true).build();
@@ -183,16 +185,35 @@ record PlanMetrics(int singleDuties, int singleFreeDays, double meanBlock, int s
             }
         }
         int below = 0;
+        int belowScaled = 0;
+        int scaledBelow = 0;
+        int below16 = 0;
+        int below24 = 0;
+        long largest = 0;
+        long realTargets = 0;
+        long counts = 0;
         for (Staff s : roster.getStaff()) {
             targets += s.getScaledTargetMinutes();
+            realTargets += s.getTargetMinutes();
+            counts += counted.getOrDefault(s, 0L);
             below += counted.getOrDefault(s, 0L) < s.getTargetMinutes() - 8 * 60 ? 1 : 0;
+            belowScaled += counted.getOrDefault(s, 0L) < s.getScaledTargetMinutes() - 8 * 60 ? 1 : 0;
+            scaledBelow += s.getScaledTargetMinutes() < s.getTargetMinutes() - 8 * 60 ? 1 : 0;
+            long shortfall = s.getTargetMinutes() - counted.getOrDefault(s, 0L);
+            below16 += shortfall > 16 * 60 ? 1 : 0;
+            below24 += shortfall > 24 * 60 ? 1 : 0;
+            largest = Math.max(largest, shortfall);
         }
         return String.format(java.util.Locale.ROOT,
                 "planned over minimum %+.1f %%, above minimum inside demand %+.1f %%, scaled targets %.0f h"
-                        + " (minimum demand %.0f h), people more than 8 h below target %d, above maximum %.0f h,"
-                        + " maximum over minimum %.0f h",
+                        + " (minimum demand %.0f h), people more than 8 h below target %d (below the scaled target %d,"
+                        + " with a scaled target more than 8 h below the target %d, targets less counted hours %.1f h"
+                        + " per person; more than 16 h below %d, more than 24 h %d, at most %.1f h), above maximum"
+                        + " %.0f h, maximum over minimum %.0f h",
                 100.0 * (planned - required) / required, 100.0 * above / required, targets / 60.0, required / 60.0,
-                below, overUpper / 60.0, room / 60.0) + " " + byArea + personal;
+                below, belowScaled, scaledBelow, (realTargets - counts) / 60.0 / Math.max(1, roster.getStaff().size()),
+                below16, below24, largest / 60.0,
+                overUpper / 60.0, room / 60.0) + " " + byArea + personal;
     }
 
     @Override
