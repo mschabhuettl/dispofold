@@ -9,6 +9,7 @@ import java.util.Map;
 import app.dispofold.planning.SolveOptions;
 
 import ai.timefold.solver.core.config.heuristic.selector.entity.EntitySelectorConfig;
+import ai.timefold.solver.core.config.heuristic.selector.move.MoveSelectorConfig;
 import ai.timefold.solver.core.config.heuristic.selector.move.composite.UnionMoveSelectorConfig;
 import ai.timefold.solver.core.config.heuristic.selector.move.factory.MoveIteratorFactoryConfig;
 import ai.timefold.solver.core.config.heuristic.selector.move.generic.ChangeMoveSelectorConfig;
@@ -40,6 +41,15 @@ public final class SolverSetup {
 
     /** @param swaps with the same-day swap; see {@link #swapsFindPartners} */
     public static SolverConfig config(SolveOptions options, EnvironmentMode mode, boolean swaps) {
+        return config(options, mode, swaps, false);
+    }
+
+    /**
+     * @param swaps with the same-day swap; see {@link #swapsFindPartners}
+     * @param handovers with the moves out of segments above the maximum ({@link HandoverMoves}, only with the swap);
+     *        see {@link HandoverMoves#applies}
+     */
+    public static SolverConfig config(SolveOptions options, EnvironmentMode mode, boolean swaps, boolean handovers) {
         List<TerminationConfig> limits = new ArrayList<>();
         if (options.timeLimitSeconds() > 0) {
             limits.add(new TerminationConfig().withSecondsSpentLimit((long) options.timeLimitSeconds()));
@@ -55,7 +65,8 @@ public final class SolverSetup {
                 : new TerminationConfig().withTerminationConfigList(limits);
 
         LocalSearchPhaseConfig localSearch = new LocalSearchPhaseConfig()
-                .withMoveSelectorConfig(options.gapsOnly() || !swaps ? gapMoves() : moves())
+                .withMoveSelectorConfig(options.gapsOnly() || !swaps ? gapMoves()
+                        : handovers ? handoverMoves() : moves())
                 .withAcceptorConfig(new LocalSearchAcceptorConfig().withLateAcceptanceSize(400))
                 .withForagerConfig(new LocalSearchForagerConfig().withAcceptedCountLimit(1));
         // On the phase, not the solver: there it counts from the first move. On the solver it counts from the start
@@ -91,6 +102,17 @@ public final class SolverSetup {
                         new SwapMoveSelectorConfig().withFilterClass(SameDaySwap.class)
                                 .withEntitySelectorConfig(new EntitySelectorConfig().withFilterClass(SwapGoesOn.class)),
                         new MoveIteratorFactoryConfig().withMoveIteratorFactoryClass(MergeMoves.class));
+    }
+
+    /**
+     * {@link #moves()} and the moves out of segments above the maximum ({@link HandoverMoves}), weighted like the
+     * merges ({@link MoveWeights}).
+     */
+    static UnionMoveSelectorConfig handoverMoves() {
+        UnionMoveSelectorConfig union = moves();
+        List<MoveSelectorConfig> selectors = new ArrayList<>(union.getMoveSelectorList());
+        selectors.add(new MoveIteratorFactoryConfig().withMoveIteratorFactoryClass(HandoverMoves.class));
+        return union.withMoveSelectorList(selectors);
     }
 
     /**
@@ -203,8 +225,8 @@ public final class SolverSetup {
     }
 
     /**
-     * Change and swap 1 each, the merges {@link #MERGE_WEIGHT}; the swap 0 once it gave up, so that the union of the
-     * following steps does not ask it for a move at all.
+     * Change and swap 1 each, the merges and the moves out of segments above the maximum {@link #MERGE_WEIGHT}; the
+     * swap 0 once it gave up, so that the union of the following steps does not ask it for a move at all.
      */
     public static class MoveWeights implements SelectionProbabilityWeightFactory<Roster, MoveSelector<Roster>> {
         @Override
