@@ -138,6 +138,8 @@ final class Sp5Import {
     final LocalDate historyStart;
     final List<List<Object>> reportRows = new ArrayList<>();
     final Counter shiftCounts = new Counter();
+    /** The duties of {@link #shiftCounts} per person, shift and month ("2026-09"), for the duty history only. */
+    final Counter shiftMonthCounts = new Counter();
     final Map<Object, Counter> areaMonths = new LinkedHashMap<>();
     final Map<Object, LocalDate> lastDuty = new HashMap<>();
     final Map<String, Set<String>> pastAreas = new LinkedHashMap<>();
@@ -1810,6 +1812,7 @@ final class Sp5Import {
                 Object area = duty.s().get("areaId");
                 counts.add(t(duty.pid(), area), 1);
                 shiftCounts.add(t(duty.pid(), duty.s().get("id")), 1);
+                shiftMonthCounts.add(t(duty.pid(), duty.s().get("id"), duty.d().toString().substring(0, 7)), 1);
                 areaMonths.computeIfAbsent(t(duty.pid(), area), x -> new Counter())
                         .add(duty.d().toString().substring(0, 7), 1);
                 lastDuty.put(t(duty.pid(), area), duty.d());

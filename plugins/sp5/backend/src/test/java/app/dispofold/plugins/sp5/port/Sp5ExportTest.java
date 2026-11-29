@@ -189,9 +189,13 @@ public class Sp5ExportTest {
         for (Map<String, Object> s : (List<Map<String, Object>>) result.dataset().get("shifts")) {
             shifts.put((String) s.get("code"), s.get("id"));
         }
+        Map<String, Object> anna = Map.of("shifts", Map.of(shifts.get("A1"), 15L, shifts.get("N1"), 16L), "hours",
+                Map.of("12", 31L));
+        Map<String, Object> ben = Map.of("shifts", Map.of(shifts.get("A1"), 21L), "hours", Map.of("12", 21L));
+        // the same per month: here only December
         assertThat(people).extracting(p -> p.get("dutyHistory")).containsExactly(
-                Map.of("shifts", Map.of(shifts.get("A1"), 15L, shifts.get("N1"), 16L), "hours", Map.of("12", 31L)),
-                Map.of("shifts", Map.of(shifts.get("A1"), 21L), "hours", Map.of("12", 21L)));
+                Map.of("shifts", anna.get("shifts"), "hours", anna.get("hours"), "months", Map.of("2026-12", anna)),
+                Map.of("shifts", ben.get("shifts"), "hours", ben.get("hours"), "months", Map.of("2026-12", ben)));
         // the last field of the person; without it the same bytes as without the option
         Sp5Export.Result plain = Sp5Export.run(new Sp5Export.Request(dir, "2027-01", null, 1, null, null, "history", 1,
                 3, 3, mapping(), null, true, "groups", 3, Sp5Export.DEMAND_MAX_P90));
@@ -203,6 +207,31 @@ public class Sp5ExportTest {
                 mapping(), null, true, "groups", 3, Sp5Export.DEMAND_MAX_P90, false, true));
         assertThat((List<Map<String, Object>>) none.dataset().get("people")).allSatisfy(x -> assertThat(x)
                 .doesNotContainKey("dutyHistory"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void theDutyHistoryCountsEachMonthAndAddsThemUp() {
+        Map<String, Object> dataset = new java.util.HashMap<>();
+        dataset.put("shifts", List.of(Map.of("id", "S1", "start", "07:00", "end", "19:00"),
+                Map.of("id", "S2", "start", "07:00", "end", "17:00")));
+        Map<String, Object> person = new java.util.LinkedHashMap<>(Map.of("id", "P1"));
+        dataset.put("people", List.of(person));
+        Map<Object, Long> counts = new java.util.LinkedHashMap<>();
+        counts.put(List.of("P1", "S2", "2026-12"), 9L);
+        counts.put(List.of("P1", "S1", "2026-05"), 4L);
+        counts.put(List.of("P1", "S2", "2026-05"), 2L);
+        counts.put(List.of("P1", "GONE", "2026-12"), 3L);
+        Sp5Export.withDutyHistory(dataset, counts);
+        Map<String, Object> history = (Map<String, Object>) person.get("dutyHistory");
+        assertThat(history).containsExactly(Map.entry("shifts", Map.of("S1", 4L, "S2", 11L)),
+                Map.entry("hours", new java.util.LinkedHashMap<>(Map.of("10", 11L, "12", 4L))),
+                Map.entry("months", Map.of(
+                        "2026-05", Map.of("shifts", Map.of("S1", 4L, "S2", 2L), "hours", Map.of("10", 2L, "12", 4L)),
+                        "2026-12", Map.of("shifts", Map.of("S2", 9L), "hours", Map.of("10", 9L)))));
+        // the months in order, the lengths too
+        assertThat(((Map<String, Object>) history.get("months")).keySet()).containsExactly("2026-05", "2026-12");
+        assertThat(((Map<String, Object>) history.get("hours")).keySet()).containsExactly("10", "12");
     }
 
     @Test

@@ -424,7 +424,7 @@ public final class Sp5Export {
             withUsage(dataset, job.shiftCounts);
         }
         if (q.dutyHistory()) {
-            withDutyHistory(dataset, job.shiftCounts);
+            withDutyHistory(dataset, job.shiftMonthCounts);
         }
         List<List<Object>> report = new ArrayList<>();
         for (List<Object> r : job.reportRows) {
@@ -546,8 +546,9 @@ public final class Sp5Export {
 
     /**
      * Every person with duties in the history months gets them per shift and per duty length in hours
-     * ("dutyHistory", the last field of the person): the duties counted as for the shares of the shifts (all areas,
-     * also those the person no longer works). No such field without a history or without duties.
+     * ("dutyHistory", the last field of the person), and the same per month ("months", "2026-09", in order): the
+     * duties counted as for the shares of the shifts (all areas, also those the person no longer works), here per
+     * person, shift id and month. No such field without a history or without duties.
      */
     @SuppressWarnings("unchecked")
     static void withDutyHistory(Map<String, Object> dataset, Map<Object, Long> counts) {
@@ -556,11 +557,15 @@ public final class Sp5Export {
             shifts.put(s.get("id"), s);
         }
         Map<Object, java.util.TreeMap<String, Long>> byPerson = new java.util.HashMap<>();
+        Map<Object, java.util.TreeMap<String, java.util.TreeMap<String, Long>>> byMonth = new java.util.HashMap<>();
         for (Map.Entry<Object, Long> e : counts.entrySet()) {
             List<?> key = (List<?>) e.getKey();
             if (shifts.containsKey(key.get(1)) && e.getValue() > 0) {
-                byPerson.computeIfAbsent(key.get(0), x -> new java.util.TreeMap<>()).put((String) key.get(1),
-                        e.getValue());
+                byPerson.computeIfAbsent(key.get(0), x -> new java.util.TreeMap<>()).merge((String) key.get(1),
+                        e.getValue(), Long::sum);
+                byMonth.computeIfAbsent(key.get(0), x -> new java.util.TreeMap<>())
+                        .computeIfAbsent((String) key.get(2), x -> new java.util.TreeMap<>())
+                        .put((String) key.get(1), e.getValue());
             }
         }
         for (Map<String, Object> p : (List<Map<String, Object>>) dataset.get("people")) {
@@ -568,20 +573,30 @@ public final class Sp5Export {
             if (own == null) {
                 continue;
             }
-            java.util.TreeMap<java.math.BigDecimal, Long> hours = new java.util.TreeMap<>();
-            for (Map.Entry<String, Long> e : own.entrySet()) {
-                Map<String, Object> s = shifts.get(e.getKey());
-                int[] ab = TimeUtil.interval((String) s.get("start"), (String) s.get("end"));
-                hours.merge(java.math.BigDecimal.valueOf(ab[1] - ab[0]).divide(java.math.BigDecimal.valueOf(60), 2,
-                        java.math.RoundingMode.HALF_UP).stripTrailingZeros(), e.getValue(), Long::sum);
-            }
-            Map<String, Object> byHours = new LinkedHashMap<>();
-            hours.forEach((h, n) -> byHours.put(h.toPlainString(), n));
-            Map<String, Object> history = new LinkedHashMap<>();
-            history.put("shifts", new LinkedHashMap<String, Object>(own));
-            history.put("hours", byHours);
+            Map<String, Object> history = dutyCounts(own, shifts);
+            Map<String, Object> months = new LinkedHashMap<>();
+            byMonth.get(p.get("id")).forEach((month, n) -> months.put(month, dutyCounts(n, shifts)));
+            history.put("months", months);
             p.put("dutyHistory", history);
         }
+    }
+
+    /** Duties per shift id as the duty history writes them: "shifts" and "hours" (per length in hours, in order). */
+    private static Map<String, Object> dutyCounts(java.util.TreeMap<String, Long> own,
+            Map<Object, Map<String, Object>> shifts) {
+        java.util.TreeMap<java.math.BigDecimal, Long> hours = new java.util.TreeMap<>();
+        for (Map.Entry<String, Long> e : own.entrySet()) {
+            Map<String, Object> s = shifts.get(e.getKey());
+            int[] ab = TimeUtil.interval((String) s.get("start"), (String) s.get("end"));
+            hours.merge(java.math.BigDecimal.valueOf(ab[1] - ab[0]).divide(java.math.BigDecimal.valueOf(60), 2,
+                    java.math.RoundingMode.HALF_UP).stripTrailingZeros(), e.getValue(), Long::sum);
+        }
+        Map<String, Object> byHours = new LinkedHashMap<>();
+        hours.forEach((h, n) -> byHours.put(h.toPlainString(), n));
+        Map<String, Object> history = new LinkedHashMap<>();
+        history.put("shifts", new LinkedHashMap<String, Object>(own));
+        history.put("hours", byHours);
+        return history;
     }
 
     /** The dataset file: json.dump(dataset, ensure_ascii=False, indent=1) and a newline, UTF-8. */

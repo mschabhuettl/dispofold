@@ -185,10 +185,13 @@ def test_owner_script_finds_identical_and_anonymous_differences(source, tmp_path
     assert (f"Häufigkeit der Schichten in der Historie: {len(shared['shifts'])} Schichten mit Anteil, 1 davon ohne "
             "Dienst") in usage.stdout
     assert compare(_bundle(tmp_path / "anteile-ohne.zip", shared_out, args)).returncode == 1
-    # since 0.31.0: each person's duties in the history (Dispofold only) are set aside and counted
+    # since 0.31.0: each person's duties in the history (Dispofold only) are set aside and counted; since 0.35.0 per
+    # month too
     with_history = json.loads(out.read_text(encoding="utf-8"))
+    shift = with_history["shifts"][0]["id"]
     for person in with_history["people"][:2]:
-        person["dutyHistory"] = {"shifts": {with_history["shifts"][0]["id"]: 3}, "hours": {"12": 3}}
+        person["dutyHistory"] = {"shifts": {shift: 3}, "hours": {"12": 3}, "months": {
+            "2026-11": {"shifts": {shift: 1}, "hours": {"12": 1}}, "2026-12": {"shifts": {shift: 2}, "hours": {"12": 2}}}}
     history_out = tmp_path / "historie" / "dataset.json"
     history_out.parent.mkdir()
     history_out.write_text(json.dumps(with_history, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

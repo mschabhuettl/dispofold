@@ -316,7 +316,7 @@ def main(argv: list[str] | None = None) -> int:
                              "Ergebnis von Dispofold entfernt")
             if request.get("dutyHistory"):
                 # since 0.31.0 (Dispofold only): each person's duties per shift and length in the history months,
-                # the last field of a person; taken out as text as well
+                # since 0.35.0 per month too, the last field of a person; taken out as text as well
                 raw = (work / "dataset.json").read_bytes()
                 field = rb',\n   "dutyHistory": \{(?:\n    [^\n]*)*\n   \}(?=\n  \})'
                 people = len(re.findall(field, raw))
