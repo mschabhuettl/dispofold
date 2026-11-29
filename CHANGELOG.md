@@ -3,6 +3,19 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.36.0 (unreleased)
+
+- **Überbesetzung in festen Fenstern:** Hat ein Bereich Fenster mit Höchstbesetzung gleich der Mindestbesetzung neben
+  Fenstern mit Spielraum, blieb oft genau eine Person zu viel im festen Fenster: Ein langer Dienst, der das Fenster
+  mit Spielraum deckt, reichte hinein und wurde dort gebraucht, weil `overMinimum` das Fenster mit Spielraum am
+  Minimum hält. Ein neuer Zug der Suche nimmt einen solchen Dienst aus dem Abschnitt über der Höchstbesetzung (andere
+  Schicht oder frei) und lässt, wo sonst eine Lücke entstünde, im selben Zug eine freie Person desselben Bereichs am
+  selben Tag den Teil übernehmen. Im synthetischen Monat dazu (siehe docs/regeln.md) sinken die Stunden über der
+  Höchstbesetzung von 12,75 und 14,25 auf 4,25 und 3,25 (Startwert 1 und 2), der Rest liegt fast ganz an festgelegten
+  Diensten. Weil der Bedarf vor der Qualität geht, kann das Blöcke kosten (im großen synthetischen Monat mehr
+  Einzeldienste). Pläne ohne einen Bereich mit beiden Arten von Fenstern bleiben genau gleich, andere Pläne ändern
+  sich beim nächsten Planen.
+
 ## 0.35.1 (2026-11-29)
 
 - **Kurze Historie nach der ganzen Historie:** Ob eine Person weniger als 10 Dienste hat (dann zählt nur eine Länge

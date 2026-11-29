@@ -290,6 +290,42 @@ Beispiele, was jede Regel verhindert (Personen und Schichten erfunden, Standardw
   Zahl auf 111 / 110 zurück, bei +3,1 % / +3,2 % über dem Minimum und weniger Einzeldiensten (112 / 113), aber nur,
   weil sich die Stunden breiter verteilen: mehr als 24 h unter dem Soll sind dann 57 / 57 Personen (Toleranz 8:
   49 / 52), mehr als 8 h unter dem verkleinerten Ziel 38 / 44 (26 / 29). Die Standards bleiben.
+- **Feste Fenster neben Fenstern mit Spielraum (ab 0.36.0):** Hat ein Bereich Fenster mit Höchstbesetzung gleich der
+  Mindestbesetzung (oder ohne Höchstbesetzung) und daneben Fenster mit Spielraum über dem Minimum, hält `overMinimum`
+  die Fenster mit Spielraum am Minimum. Ein langer Dienst, der ein solches Fenster deckt und in das feste
+  hineinreicht, wird dann dort gebraucht: Ihn kürzen oder streichen öffnet eine Lücke, und der Weg über eine zweite
+  Person, die den Teil zuerst übernimmt, kostet erst `overMinimum` (Qualität), bevor die Überbesetzung (Bedarf) sinkt.
+  Einzelne Änderungen, Tausch und Zusammenlegen fanden diesen Weg selten; übrig blieb genau eine Person zu viel, fast
+  nur in den festen Fenstern. Ein eigener Zug der Suche nimmt deshalb einen Dienst aus einem Abschnitt über der
+  Höchstbesetzung: auf eine andere Schicht seines Bereichs, die den Abschnitt nicht berührt, oder frei. Fiele dadurch
+  ein Abschnitt unter das Minimum, übernimmt im selben Zug eine freie Person des Bereichs am selben Tag eine Schicht,
+  die ihn deckt, ohne den Abschnitt zu berühren (Übergabe). Der Zug kommt auf 0,2 Züge je Änderung und je Tausch, wie
+  das Zusammenlegen, und nur in Bereichen mit beiden Arten von Fenstern. Pläne ohne einen solchen Bereich (keine
+  Höchstbesetzung über dem Minimum, oder überall eine, oder beide Arten nur in verschiedenen Bereichen) bleiben Byte
+  für Byte gleich; gleicher Startwert, gleiche Daten und gleiches Budget geben weiter denselben Plan.
+  **Gemessen** (`StaffingBenchmarkTest`, synthetischer Monat mit Anteilen und Diensten der Historie als
+  `usage~dips~old`: Fenster ohne Höchstbesetzung bekommen in den Senken zwischen belebteren Fenstern, etwa abends und
+  nachts, die Höchstbesetzung gleich dem Minimum, alle anderen Minimum + 1; die Historie je Monat wie bei `~old`;
+  „normal“, Startwert 1 / 2). Über der Höchstbesetzung in Personenstunden, davon an Abschnitten mit einem von Hand
+  festgelegten Dienst; neue Schicht gegen die letzten 4 Monate:
+
+  | Stand | über der Höchstbesetzung | davon mit festem Dienst | über Minimum | neue Schicht | Einzeldienste | Lücken |
+  |---|---|---|---|---|---|---|
+  | 0.31.0 | 6,75 h / 12,0 h | 3,25 h / 3,5 h | +3,6 % / +3,7 % | 215 von 1129 / 230 von 1134 | 190 / 201 | 0 |
+  | 0.35.1 | 12,75 h / 14,25 h | 3,25 h / 3,25 h | +1,5 % / +1,9 % | 98 von 1104 / 98 von 1109 | 163 / 156 | 0 |
+  | 0.36.0 | 4,25 h / 3,25 h | 3,25 h / 3,25 h | +2,0 % / +1,9 % | 115 von 1112 / 108 von 1112 | 163 / 196 | 0 |
+
+  In 0.35.1 und 0.36.0 hat jeder Abschnitt über der Höchstbesetzung genau eine Person zu viel. Woher der Unterschied
+  zwischen 0.31.0 und 0.35.1 kommt (Startwert 1): 0.35.1 mit 12 Monaten der Gewohnheit 19,5 h, dazu `overMinimum` 2000
+  statt 8000 6,75 h, genau der Plan von 0.31.0. Das höhere Gewicht von `overMinimum` (0.33.0) hält die Fenster mit
+  Spielraum am Minimum und sperrt so die Überbesetzung ein; die 4 Monate der Gewohnheit senken sie wieder etwas. Mit
+  0.36.0 liegt der Rest fast ganz an Abschnitten mit einem festgelegten Dienst, den die Suche nicht ändert (etwa ein
+  fester Nachtdienst, der zu den Diensten davor dazukommt); keine einzelne Änderung und keine Übergabe senkt ihn noch.
+  Mehr Einzeldienste gibt es hier nur mit Startwert 2; die Dauer bleibt etwa gleich (7 Minuten). Im großen
+  synthetischen Monat ohne Anteile (250 Varianten, `large~dips`, Startwert 1), wo die meiste Überbesetzung an
+  Schichten liegt, die nicht zum Bedarf passen: über der Höchstbesetzung 551 → 295 h, über dem Minimum +9,8 % →
+  +7,8 %, keine Lücke, aber Einzeldienste 55 → 178 und Dauer 7 → 9 Minuten (eine Messung). Der Bedarf geht vor der
+  Qualität, also zahlen dort die Blöcke für die Stunden über der Höchstbesetzung.
 
 - Die Bedarfsfenster eines Tages werden an allen Beginn- und Endzeiten der Schichten des Bereichs und an
   den Fenstergrenzen geteilt. In jedem Abschnitt ist die Besetzung konstant.
@@ -824,6 +860,11 @@ bevorzugt, hat daran auf dem synthetischen Monat etwas geändert.
   wird gegen die letzten 4 Monate: Dienste ab 12 Stunden für Personen ohne solche darin 97 → 2; Dienste auf einer
   Schicht, die die Person darin nicht hatte, 280 von 1121 → 123 von 1101; Dienste ab 12 Stunden im Plan 426 → 426;
   Stunden über dem Minimum +1,4 % → +0,5 %; Einzeldienste 227 → 187; ungedeckt 0 → 0 Stunden, keine Lücke.
+  Kosten die 4 Monate bei „normal“ Blöcke? Nachgemessen mit 0.35.1 (0.36.0 plant diesen Monat gleich), Startwert 1 /
+  2, 12 → 4 Monate: Einzeldienste 227 → 187 / 246 → 175, Wechsel zwischen Tag und Nacht 65 → 55 / 69 → 51, einzelne
+  freie Tage 39 → 35 / 36 → 28, mittlerer Block 1,86 → 1,96 / 1,87 → 1,99. Mit festen Senken (`~dips~old`, siehe
+  [Bedarf](#bedarf-lücken-und-überbesetzung), Startwert 1) ebenso 209 → 163 Einzeldienste. Im synthetischen Monat
+  kosten die 4 Monate also keine Blöcke, sie sparen welche; der Standard bleibt.
 - **Regel** `personShifts` (Ungewohnte Schicht, Gewicht 30000): je Dienst auf einer Schicht, die die Person in den
   gezählten Monaten nicht hatte. Nur Schichten mit einem Anteil in der Historie zählen; eine Schicht, die nach dem Einlesen
   von Hand dazukam, ist für niemanden ungewohnt.
