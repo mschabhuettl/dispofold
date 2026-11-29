@@ -24,7 +24,10 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
  * (by the duty history, people with a telling one), the hits of personLengths and overMinimum and the uncovered
  * hours. Slow, so it only runs with {@code -Dsolver.staffing=true}; {@code -Dsolver.staffing.fixtures} the fixtures
  * (comma separated, a name with {@code +N} gets the maximum minimum + N on every demand rule with a minimum),
- * a name ending in {@code ~thin} gives every third person with a duty history one of only five duties,
+ * a name ending in {@code ~thin} gives every third person with a duty history one of only five duties, one ending
+ * in {@code ~old} puts each duty history in the month before the planning month and gives every person without
+ * duties of 12 hours ten of them eight months before (see {@link #withOldTwelve}),
+ * {@code -Dsolver.staffing.habitMonths} the months of the habits,
  * {@code -Dsolver.staffing.dump} a folder for the assignments of each solved month, {@code -Dsolver.staffing.load}
  * a folder with them to analyse instead of solving, {@code -Dsolver.staffing.drivers=true} what holds the duties
  * above the demand, {@code -Dsolver.staffing.twelve=true} what holds the duties of 12 hours and more,
@@ -53,6 +56,9 @@ class StaffingBenchmarkTest {
             if (name.trim().endsWith("~thin")) {
                 input = withThinHistories(input);
             }
+            if (name.trim().endsWith("~old")) {
+                input = withOldTwelve(input);
+            }
             java.util.Map<String, Long> weights = new java.util.HashMap<>();
             for (String pair : System.getProperty("solver.staffing.weights", "").split(",")) {
                 if (!pair.isBlank()) {
@@ -63,6 +69,10 @@ class StaffingBenchmarkTest {
             app.dispofold.model.Rules rules = input.rules().withWeights(weights);
             if (tolerance != null) {
                 rules = rules.withTargetToleranceHours(tolerance);
+            }
+            Integer habitMonths = Integer.getInteger("solver.staffing.habitMonths");
+            if (habitMonths != null) {
+                rules = rules.withHabitMonths(habitMonths);
             }
             input = new PlanningInput(input.dataset(), input.period(), rules, input.assignments());
             TimefoldPlanningFacade facade = new TimefoldPlanningFacade();
@@ -96,8 +106,8 @@ class StaffingBenchmarkTest {
             if (Boolean.getBoolean("solver.staffing.drivers")) {
                 LOG.infof("DRIVERS %s: %s", name.trim(), drivers(solved));
             }
-            LOG.infof("STAFFING %s moves %d seed %d weights %s tolerance %s: %s; %s, wall %d s", name.trim(), moves,
-                    seed, weights, tolerance, line(solved, facade.analyze(solved)),
+            LOG.infof("STAFFING %s moves %d seed %d weights %s tolerance %s habit months %s: %s; %s, wall %d s",
+                    name.trim(), moves, seed, weights, tolerance, habitMonths, line(solved, facade.analyze(solved)),
                     PlanMetrics.of(input, result.assignments()), result.elapsedMillis() / 1000);
         }
     }
@@ -187,6 +197,55 @@ class StaffingBenchmarkTest {
         return new PlanningInput(new app.dispofold.model.Dataset(d.format(), d.version(), d.source(), d.areas(),
                 d.shifts(), d.demand(), d.holidays(), d.absenceTypes(), people, d.restrictions(), d.history(),
                 d.periods()), input.period(), input.rules(), input.assignments());
+    }
+
+    /**
+     * The duty histories by month, with old duties of 12 hours: each history (counted over the months before the
+     * planning month) in the month before it, and every person whose history has no duty of 12 hours or more gets ten
+     * on the most used such shift of their areas (by its share in the history) eight months before the planning
+     * month, as somebody who did 12-hour duties a while ago. The rules see them with the months of the habits 9 to 12
+     * and not with the default 4.
+     */
+    static PlanningInput withOldTwelve(PlanningInput input) {
+        app.dispofold.model.Dataset d = input.dataset();
+        java.time.YearMonth month = input.period().month();
+        String before = month.minusMonths(1).toString();
+        String old = month.minusMonths(8).toString();
+        java.util.List<app.dispofold.model.Person> people = d.people().stream().map(p -> {
+            DutyHistory h = p.dutyHistory();
+            if (h == null) {
+                return p;
+            }
+            java.util.Map<String, DutyHistory> months = new java.util.TreeMap<>();
+            months.put(before, new DutyHistory(h.shifts(), h.hours()));
+            boolean twelve = h.lengthClasses().contains(3);
+            app.dispofold.model.ShiftType longest = d.shifts().stream()
+                    .filter(t -> p.areaIds().contains(t.areaId()) && t.usage() != null && t.usage() > 0
+                            && minutes(t) >= 720)
+                    .max(java.util.Comparator.comparing(app.dispofold.model.ShiftType::usage)
+                            .thenComparing(app.dispofold.model.ShiftType::id, java.util.Comparator.reverseOrder()))
+                    .orElse(null);
+            if (twelve || longest == null) {
+                return p.withDutyHistory(new DutyHistory(h.shifts(), h.hours(), months));
+            }
+            String hours = new java.math.BigDecimal(minutes(longest)).divide(new java.math.BigDecimal(60), 2,
+                    java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
+            months.put(old, new DutyHistory(java.util.Map.of(longest.id(), 10), java.util.Map.of(hours, 10)));
+            java.util.Map<String, Integer> shifts = new java.util.TreeMap<>(h.shifts());
+            shifts.merge(longest.id(), 10, Integer::sum);
+            java.util.Map<String, Integer> lengths = new java.util.TreeMap<>(h.hours());
+            lengths.merge(hours, 10, Integer::sum);
+            return p.withDutyHistory(new DutyHistory(shifts, lengths, months));
+        }).toList();
+        return new PlanningInput(new app.dispofold.model.Dataset(d.format(), d.version(), d.source(), d.areas(),
+                d.shifts(), d.demand(), d.holidays(), d.absenceTypes(), people, d.restrictions(), d.history(),
+                d.periods()), input.period(), input.rules(), input.assignments());
+    }
+
+    private static int minutes(app.dispofold.model.ShiftType t) {
+        int from = t.start().toSecondOfDay() / 60;
+        int to = t.end().toSecondOfDay() / 60;
+        return to > from ? to - from : to + 24 * 60 - from;
     }
 
     /**
@@ -363,6 +422,10 @@ class StaffingBenchmarkTest {
         int twelveTelling = 0;
         double twelveByHistory = 0;
         int twelveRare = 0;
+        // against the habits of the default months, whatever months the rules of the run had
+        int twelveNotRecent = 0;
+        int newShiftRecent = 0;
+        int withRecent = 0;
         java.util.Map<String, DutyHistory> histories = new java.util.HashMap<>();
         solved.dataset().people().forEach(p -> {
             if (p.dutyHistory() != null) {
@@ -383,6 +446,14 @@ class StaffingBenchmarkTest {
                 }
                 outside += c.getDurationMinutes() - inside;
                 DutyHistory h = histories.get(c.getStaff().getId());
+                DutyHistory recent = h == null ? null
+                        : h.recent(solved.period().month(), app.dispofold.model.Rules.DEFAULT_HABIT_MONTHS);
+                if (recent != null && recent.telling()) {
+                    withRecent++;
+                    twelveNotRecent += c.getShift().getDurationMinutes() >= 720 && !recent.lengthClasses().contains(3)
+                            ? 1 : 0;
+                    newShiftRecent += recent.shiftsOrEmpty().getOrDefault(c.getShift().getId(), 0) == 0 ? 1 : 0;
+                }
                 if (h != null && h.telling()) {
                     withHistory++;
                     double share = twelveShare(h);
@@ -407,11 +478,13 @@ class StaffingBenchmarkTest {
                 + " above maximum %+.1f %%, outside demand %+.1f %%; minimum %.0f h), duties %d, 12 h and more %d,"
                 + " new length class %d of %d (by real minutes %d), with a history below the minimum %d (longer than ever %d),"
                 + " 12 h of people with a telling history %d (by their history shares %.0f, of people with under a"
-                + " quarter of 12 h in it %d), personLengths hits %d, overMinimum %d h, uncovered %.1f h, gaps %d,"
-                + " hard %d, score %s",
+                + " quarter of 12 h in it %d), against the last %d months of the histories: 12 h to people without"
+                + " 12 h in them %d, on a shift new to the person %d of %d, personLengths hits %d, overMinimum %d h,"
+                + " uncovered %.1f h, gaps %d, hard %d, score %s",
                 100.0 * (planned - required) / required, 100.0 * between / required, 100.0 * overUpper / required,
                 100.0 * outside / required, required / 60.0, duties, twelve, newLength, withHistory, newLengthReal,
                 newLengthThin, longerThin, twelveTelling, twelveByHistory, twelveRare,
+                app.dispofold.model.Rules.DEFAULT_HABIT_MONTHS, twelveNotRecent, newShiftRecent, withRecent,
                 matches(analysis, ConstraintCatalog.PERSON_LENGTHS),
                 -score(analysis, ConstraintCatalog.OVER_MINIMUM) / Math.max(1, ConstraintCatalog.weight(
                         ConstraintCatalog.get(ConstraintCatalog.OVER_MINIMUM), solved.rules().weights())),
