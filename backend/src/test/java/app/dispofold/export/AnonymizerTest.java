@@ -59,6 +59,7 @@ class AnonymizerTest {
             Map.entry("ShiftMix.areas", "area ids as keys, kept"),
             Map.entry("DutyHistory.shifts", "shift ids as keys, kept"),
             Map.entry("DutyHistory.hours", "duty lengths in hours as keys, kept"),
+            Map.entry("DutyHistory.months", "months as keys, kept"),
             Map.entry("Restriction.personId", "pseudonym"), Map.entry("Restriction.shiftId", "id, kept"),
             Map.entry("HistoryEntry.personId", "pseudonym"), Map.entry("HistoryEntry.month", "month, kept"),
             Map.entry("HistoryEntry.source", "import or plan, kept"),
