@@ -12,7 +12,8 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   Eine Änderung macht geplante Monate veraltet. Die Seite der Person nennt die gezählten Monate.
 - **Dienste der Historie je Monat:** Die Import-Erweiterung schreibt die Dienste je Person auch je Monat
   (`dutyHistory.months`, siehe docs/datenformat.md). Daten aus einem Einlesen davor haben keine Monate; für sie
-  zählen alle Monate wie bisher, und ihre Pläne bleiben aktuell, bis die Erweiterung neu einliest.
+  zählen alle Monate wie bisher, ihre Pläne bleiben gleich. Wer die Regeln speichert, speichert die Monate
+  mit, danach gelten geplante Monate als veraltet.
 
 ## 0.34.0 (2026-11-28)
 
