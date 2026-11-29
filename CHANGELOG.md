@@ -3,7 +3,7 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
-## 0.35.1 (unreleased)
+## 0.35.1 (2026-11-29)
 
 - **Kurze Historie nach der ganzen Historie:** Ob eine Person weniger als 10 Dienste hat (dann zählt nur eine Länge
   über der längsten als ungewohnt), entscheidet wieder die ganze Historie, nicht die gezählten Monate. Wer genug
