@@ -54,10 +54,10 @@ public class RulesResource {
                     "rules.minDailyRest".equals(problem) ? Map.of("minHours", Rules.MIN_DAILY_REST_HOURS) : Map.of(),
                     "Ungültige Regeln");
         }
-        // The default shown by GET must not change what is stored: the input fingerprint of the plans contains the
-        // rules, so rules saved without the months of the habits keep them out when they come back with the default.
+        // The default is stored as no value: the input fingerprint of the plans contains the rules, so the default
+        // shown by GET and sent back, or set again after another value, keeps the plans of before current.
         Rules saved = rules.habitMonths() != null && rules.habitMonths() == Rules.DEFAULT_HABIT_MONTHS
-                && store.rules().habitMonths() == null ? rules.withHabitMonths(null) : rules;
+                ? rules.withHabitMonths(null) : rules;
         store.saveRules(saved);
         return shown(saved);
     }

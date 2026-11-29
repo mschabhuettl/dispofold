@@ -16,8 +16,9 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   Einzeldienste). Pläne ohne einen Bereich mit beiden Arten von Fenstern bleiben genau gleich, andere Pläne ändern
   sich beim nächsten Planen.
 - **Monate der Gewohnheit immer in den Regeln:** Die Schnittstelle zeigt `habitMonths` auch dann mit dem wirksamen
-  Wert (Standard 4), wenn keiner gespeichert ist. Gespeichert wird dadurch nichts anders, bestehende Pläne veralten
-  nicht.
+  Wert (Standard 4), wenn keiner gespeichert ist. Der Standard wird nicht mehr als Wert gespeichert: Wer die Regeln
+  speichert oder nach einem anderen Wert wieder 4 wählt, macht damit keine Pläne veraltet. Wer 4 unter 0.35
+  gespeichert hat, sieht seine Pläne nach dem nächsten Speichern einmal veraltet.
 
 ## 0.35.1 (2026-11-29)
 

@@ -207,8 +207,9 @@ Monate vor dem Planungsmonat, 1 bis 12, Standard 4); außerhalb `400` mit `rules
 dem ein Plan veraltet. `dutyHistory` einer Person hat optional `months`, dieselben Dienste je Monat (siehe
 [datenformat.md](datenformat.md)); ohne sie zählen alle Dienste wie bisher. Ab 0.35.1 entscheidet die ganze Historie,
 ob eine Person weniger als 10 Dienste hat. Ab 0.36.0 liefert `GET /api/rules` `habitMonths` immer mit dem
-wirksamen Wert (ohne gespeicherten Wert 4); gespeichert wird weiter nur, was fehlte oder gesetzt war, ein
-`PUT` mit dem Standard bei bisher fehlendem Wert lässt ihn weg, damit Pläne nicht veralten.
+wirksamen Wert (ohne gespeicherten Wert 4); ein `PUT` mit dem Standard 4 speichert keinen Wert, damit Pläne nicht
+veralten, wenn der Standard zurückkommt. Wer 4 in 0.35 ausdrücklich gespeichert hat, sieht seine Pläne nach dem
+nächsten Speichern einmal veraltet.
 
 ## Planungsmonate
 
