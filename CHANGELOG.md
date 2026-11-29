@@ -3,7 +3,7 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
-## 0.36.0 (unreleased)
+## 0.36.0 (2026-11-29)
 
 - **Überbesetzung in festen Fenstern:** Hat ein Bereich Fenster mit Höchstbesetzung gleich der Mindestbesetzung neben
   Fenstern mit Spielraum, blieb oft genau eine Person zu viel im festen Fenster: Ein langer Dienst, der das Fenster
