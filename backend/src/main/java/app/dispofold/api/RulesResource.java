@@ -36,7 +36,12 @@ public class RulesResource {
     @GET
     @Path("rules")
     public Rules get() {
-        return store.rules();
+        return shown(store.rules());
+    }
+
+    /** The rules as the API shows them: the months of the habits always with their effective value. */
+    private static Rules shown(Rules rules) {
+        return rules.withHabitMonths(rules.habitWindow());
     }
 
     @PUT
@@ -49,8 +54,12 @@ public class RulesResource {
                     "rules.minDailyRest".equals(problem) ? Map.of("minHours", Rules.MIN_DAILY_REST_HOURS) : Map.of(),
                     "Ungültige Regeln");
         }
-        store.saveRules(rules);
-        return rules;
+        // The default shown by GET must not change what is stored: the input fingerprint of the plans contains the
+        // rules, so rules saved without the months of the habits keep them out when they come back with the default.
+        Rules saved = rules.habitMonths() != null && rules.habitMonths() == Rules.DEFAULT_HABIT_MONTHS
+                && store.rules().habitMonths() == null ? rules.withHabitMonths(null) : rules;
+        store.saveRules(saved);
+        return shown(saved);
     }
 
     /** The error code of the first reason why the rules cannot be used, or null. */

@@ -3,6 +3,12 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.36.0 (unreleased)
+
+- **Monate der Gewohnheit immer in den Regeln:** Die Schnittstelle zeigt `habitMonths` auch dann mit dem wirksamen
+  Wert (Standard 4), wenn keiner gespeichert ist. Gespeichert wird dadurch nichts anders, bestehende Pläne veralten
+  nicht.
+
 ## 0.35.1 (2026-11-29)
 
 - **Kurze Historie nach der ganzen Historie:** Ob eine Person weniger als 10 Dienste hat (dann zählt nur eine Länge

@@ -206,7 +206,9 @@ Ab 0.35.0, optional: `Rules.habitMonths` (die Regeln `personShifts` und `personL
 Monate vor dem Planungsmonat, 1 bis 12, Standard 4); außerhalb `400` mit `rules.values`. Es zählt zum Stand, nach
 dem ein Plan veraltet. `dutyHistory` einer Person hat optional `months`, dieselben Dienste je Monat (siehe
 [datenformat.md](datenformat.md)); ohne sie zählen alle Dienste wie bisher. Ab 0.35.1 entscheidet die ganze Historie,
-ob eine Person weniger als 10 Dienste hat.
+ob eine Person weniger als 10 Dienste hat. Ab 0.36.0 liefert `GET /api/rules` `habitMonths` immer mit dem
+wirksamen Wert (ohne gespeicherten Wert 4); gespeichert wird weiter nur, was fehlte oder gesetzt war, ein
+`PUT` mit dem Standard bei bisher fehlendem Wert lässt ihn weg, damit Pläne nicht veralten.
 
 ## Planungsmonate
 

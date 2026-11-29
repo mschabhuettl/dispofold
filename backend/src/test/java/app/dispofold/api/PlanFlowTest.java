@@ -469,6 +469,20 @@ class PlanFlowTest {
     }
 
     @Test
+    void showingTheDefaultMonthsOfTheHabitsDoesNotMakeThePlanStale() throws Exception {
+        given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
+                .statusCode(202);
+        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        given().get("/api/plans/" + MONTH).then().body("stale", equalTo(false));
+
+        // GET shows the effective value; sending it back unchanged stores nothing new
+        String shown = given().get("/api/rules").then().body("habitMonths", equalTo(4)).extract().asString();
+        given().contentType(ContentType.JSON).body(shown).put("/api/rules").then().statusCode(200)
+                .body("habitMonths", equalTo(4));
+        given().get("/api/plans/" + MONTH).then().body("stale", equalTo(false));
+    }
+
+    @Test
     void changedFixedDutiesReachThePlan() throws Exception {
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
                 .statusCode(202);

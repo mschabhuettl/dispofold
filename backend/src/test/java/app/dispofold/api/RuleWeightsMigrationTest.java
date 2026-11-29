@@ -76,6 +76,15 @@ class RuleWeightsMigrationTest {
     }
 
     @Test
+    void rulesWithoutTheMonthsOfTheHabitsShowTheDefault() throws Exception {
+        storeOld(Rules.defaults(), ConstraintCatalog.WEIGHTS_VERSION);
+        assertThat(Rules.defaults().habitMonths()).isNull();
+        given().get("/api/rules").then().statusCode(200).body("habitMonths", equalTo(Rules.DEFAULT_HABIT_MONTHS));
+        storeOld(Rules.defaults().withHabitMonths(7), ConstraintCatalog.WEIGHTS_VERSION);
+        given().get("/api/rules").then().statusCode(200).body("habitMonths", equalTo(7));
+    }
+
+    @Test
     void untouchedWeightsTakeTheNewDefaultsOnce() throws Exception {
         storeOld(withWeights(oldWeights(6000, 10000)), 1);
         given().get("/api/rules").then().statusCode(200)
