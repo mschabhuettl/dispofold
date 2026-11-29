@@ -6,6 +6,7 @@ import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -479,9 +480,26 @@ public final class DatasetValidator {
 
     /**
      * Both maps present, counts of 0 or more summing to the same number, lengths in hours as plain decimal numbers
-     * above 0 and up to 24.
+     * above 0 and up to 24; the months, if any, each valid in the same way (without months of their own), named as
+     * "2026-09" and adding up to both maps.
      */
     static boolean validHistory(DutyHistory h) {
+        if (h.months() != null) {
+            Map<String, Integer> shifts = new HashMap<>();
+            Map<String, Integer> hours = new HashMap<>();
+            for (Map.Entry<String, DutyHistory> e : h.months().entrySet()) {
+                DutyHistory m = e.getValue();
+                if (!DUTY_MONTH.matcher(e.getKey()).matches() || m == null || m.months() != null || !validHistory(m)) {
+                    return false;
+                }
+                m.shifts().forEach((id, n) -> shifts.merge(id, n, Integer::sum));
+                m.hours().forEach((length, n) -> hours.merge(length, n, Integer::sum));
+            }
+            if (!validHistory(new DutyHistory(h.shifts(), h.hours())) || !positive(h.shifts()).equals(positive(shifts))
+                    || !positive(h.hours()).equals(positive(hours))) {
+                return false;
+            }
+        }
         if (h.shifts() == null || h.hours() == null) {
             return false;
         }
@@ -505,6 +523,20 @@ public final class DatasetValidator {
         }
         return shifts == hours;
     }
+
+    /** The counts above 0. */
+    private static Map<String, Integer> positive(Map<String, Integer> counts) {
+        Map<String, Integer> result = new HashMap<>();
+        counts.forEach((k, n) -> {
+            if (n > 0) {
+                result.put(k, n);
+            }
+        });
+        return result;
+    }
+
+    /** A month of a duty history (docs/dataset.schema.json). */
+    private static final Pattern DUTY_MONTH = Pattern.compile("[0-9]{4}-(0[1-9]|1[0-2])");
 
     /** A duty length in hours as the dataset writes it (docs/dataset.schema.json). */
     private static final Pattern HOURS = Pattern.compile("[0-9]+(\\.[0-9]+)?");

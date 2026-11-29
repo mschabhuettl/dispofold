@@ -301,4 +301,31 @@ class DatasetValidatorTest {
         org.assertj.core.api.Assertions.assertThat(DatasetValidator.validHistory(
                 new app.dispofold.model.DutyHistory(java.util.Map.of("A", 4), null))).isFalse();
     }
+
+    @org.junit.jupiter.api.Test
+    void theMonthsOfADutyHistoryAddUpToItAndAreValidThemselves() {
+        java.util.function.Function<java.util.Map<String, app.dispofold.model.DutyHistory>, Boolean> months =
+                m -> DatasetValidator.validHistory(new app.dispofold.model.DutyHistory(java.util.Map.of("A", 4, "B", 0),
+                        java.util.Map.of("10", 4), m));
+        app.dispofold.model.DutyHistory three = new app.dispofold.model.DutyHistory(java.util.Map.of("A", 3),
+                java.util.Map.of("10", 3));
+        app.dispofold.model.DutyHistory one = new app.dispofold.model.DutyHistory(java.util.Map.of("A", 1),
+                java.util.Map.of("10", 1));
+        org.assertj.core.api.Assertions.assertThat(months.apply(java.util.Map.of("2026-09", three, "2026-10", one)))
+                .isTrue();
+        // not adding up, a month named otherwise, a month that is no valid history or has months itself
+        org.assertj.core.api.Assertions.assertThat(months.apply(java.util.Map.of("2026-09", three))).isFalse();
+        org.assertj.core.api.Assertions.assertThat(months.apply(java.util.Map.of("2026-9", three, "2026-10", one)))
+                .isFalse();
+        org.assertj.core.api.Assertions.assertThat(months.apply(java.util.Map.of("2026-13", three, "2026-10", one)))
+                .isFalse();
+        org.assertj.core.api.Assertions.assertThat(months.apply(java.util.Map.of("2026-09", three, "2026-10",
+                new app.dispofold.model.DutyHistory(java.util.Map.of("A", 1), java.util.Map.of("10", 2))))).isFalse();
+        org.assertj.core.api.Assertions.assertThat(months.apply(java.util.Map.of("2026-09", three, "2026-10",
+                new app.dispofold.model.DutyHistory(java.util.Map.of("A", 1), java.util.Map.of("10", 1),
+                        java.util.Map.of("2026-10", one))))).isFalse();
+        // the totals themselves must still be valid
+        org.assertj.core.api.Assertions.assertThat(DatasetValidator.validHistory(new app.dispofold.model.DutyHistory(
+                null, java.util.Map.of("10", 4), java.util.Map.of("2026-09", three, "2026-10", one)))).isFalse();
+    }
 }

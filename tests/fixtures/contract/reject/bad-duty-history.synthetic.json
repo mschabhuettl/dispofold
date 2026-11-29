@@ -73,6 +73,31 @@
           "25": 4
         }
       }
+    },
+    {
+      "id": "P0003",
+      "weeklyHours": 40.0,
+      "areaIds": [
+        "AN"
+      ],
+      "dutyHistory": {
+        "shifts": {
+          "AN-F": 4
+        },
+        "hours": {
+          "8": 4
+        },
+        "months": {
+          "2026-11": {
+            "shifts": {
+              "AN-F": 3
+            },
+            "hours": {
+              "8": 3
+            }
+          }
+        }
+      }
     }
   ],
   "restrictions": [],

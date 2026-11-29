@@ -202,6 +202,11 @@ Ab 0.33.0: neues Standardgewicht `overMinimum` 8000; gespeicherte Regeln, deren 
 von 0.32 stand (1000, 2000 oder 4000), bekommen es einmal auf derselben Wichtigkeit. `personLengths` zählt bei einer
 Person mit weniger als 10 Diensten in `dutyHistory` die Dienste in einer Längenklasse über der längsten der Historie.
 
+Ab 0.35.0, optional: `Rules.habitMonths` (die Regeln `personShifts` und `personLengths` zählen die Dienste so vieler
+Monate vor dem Planungsmonat, 1 bis 12, Standard 4); außerhalb `400` mit `rules.values`. Es zählt zum Stand, nach
+dem ein Plan veraltet. `dutyHistory` einer Person hat optional `months`, dieselben Dienste je Monat (siehe
+[datenformat.md](datenformat.md)); ohne sie zählen alle Dienste wie bisher.
+
 ## Planungsmonate
 
 | Methode | Pfad | Antwort |
