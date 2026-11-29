@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -77,6 +78,8 @@ public class HandoverMoves implements MoveIteratorFactory<Roster, Move<Roster>> 
     private Map<LocalDate, List<DutyCell>> movableByDay = Map.of();
     private Map<String, List<DemandSegment>> segmentsByArea = Map.of();
     private Set<String> mixed = Set.of();
+    /** The position of each segment in {@link Roster#getSegments}, by identity: the index of the counts per step. */
+    private Map<DemandSegment, Integer> position = Map.of();
 
     @Override
     public void phaseStarted(ScoreDirector<Roster> scoreDirector) {
@@ -98,6 +101,15 @@ public class HandoverMoves implements MoveIteratorFactory<Roster, Move<Roster>> 
             segmentsByArea.computeIfAbsent(s.areaId(), a -> new ArrayList<>()).add(s);
         }
         segmentsByArea.values().forEach(l -> l.sort(Comparator.comparingLong(DemandSegment::start)));
+        position = new IdentityHashMap<>();
+        for (DemandSegment s : roster.getSegments()) {
+            position.put(s, position.size());
+        }
+    }
+
+    /** The duties counted in the segment at the start of the step. */
+    private int count(int[] planned, DemandSegment s) {
+        return planned[position.get(s)];
     }
 
     @Override
@@ -109,7 +121,7 @@ public class HandoverMoves implements MoveIteratorFactory<Roster, Move<Roster>> 
         Roster roster = scoreDirector.getWorkingSolution();
         return new Iterator<>() {
             /** The duties per segment at the start of this step, found at the first move, and the ones over. */
-            private Map<DemandSegment, Integer> planned;
+            private int[] planned;
             private List<DemandSegment> over;
 
             @Override
@@ -123,7 +135,7 @@ public class HandoverMoves implements MoveIteratorFactory<Roster, Move<Roster>> 
                     planned = planned(roster);
                     over = new ArrayList<>();
                     for (DemandSegment s : roster.getSegments()) {
-                        if (mixed.contains(s.areaId()) && planned.getOrDefault(s, 0) > s.upper()) {
+                        if (mixed.contains(s.areaId()) && count(planned, s) > s.upper()) {
                             over.add(s);
                         }
                     }
@@ -144,15 +156,18 @@ public class HandoverMoves implements MoveIteratorFactory<Roster, Move<Roster>> 
         };
     }
 
-    /** The duties (work, pinned and of the previous month too) in each segment. */
-    private Map<DemandSegment, Integer> planned(Roster roster) {
-        Map<DemandSegment, Integer> planned = new HashMap<>();
+    /**
+     * The duties (work, pinned and of the previous month too) in each segment of the areas of {@link #mixedAreas}, by
+     * {@link #position}; the other areas count 0, the moves only work in these.
+     */
+    private int[] planned(Roster roster) {
+        int[] planned = new int[position.size()];
         for (DutyCell c : roster.getCells()) {
-            if (c.isWork()) {
+            if (c.isWork() && mixed.contains(c.getAreaId())) {
                 List<DemandSegment> segments = segmentsByArea.getOrDefault(c.getAreaId(), List.of());
                 for (int i = first(segments, c.getStart()); i < segments.size()
                         && segments.get(i).start() < c.getEnd(); i++) {
-                    planned.merge(segments.get(i), 1, Integer::sum);
+                    planned[position.get(segments.get(i))]++;
                 }
             }
         }
@@ -179,7 +194,7 @@ public class HandoverMoves implements MoveIteratorFactory<Roster, Move<Roster>> 
      * that leaves a segment of the area below its minimum, a free person of the area that day takes a random shift
      * that covers all of those and not the segment; null when there is none.
      */
-    private Move<Roster> leave(DemandSegment s, Map<DemandSegment, Integer> planned, RandomGenerator random) {
+    private Move<Roster> leave(DemandSegment s, int[] planned, RandomGenerator random) {
         List<DutyCell> in = new ArrayList<>();
         // the days the duties in it can start on: the day before the segment's calendar day up to the one it ends on
         // (a segment of a window over midnight belongs to the window's day, its duties may start a day later)
@@ -213,7 +228,7 @@ public class HandoverMoves implements MoveIteratorFactory<Roster, Move<Roster>> 
                 && segments.get(i).start() < spill.getEnd(); i++) {
             DemandSegment g = segments.get(i);
             boolean kept = to != null && spill.startOf(to) < g.end() && spill.endOf(to) > g.start();
-            if (!kept && planned.getOrDefault(g, 0) <= g.required()) {
+            if (!kept && count(planned, g) <= g.required()) {
                 from = Math.min(from, g.start());
                 until = Math.max(until, g.end());
             }
