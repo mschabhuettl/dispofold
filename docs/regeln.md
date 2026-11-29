@@ -273,9 +273,9 @@ Beispiele, was jede Regel verhindert (Personen und Schichten erfunden, Standardw
 
   Die Monate mit der Höchstbesetzung der Datensätze (keine über dem Minimum) planen mit beiden Gewichten genau
   gleich (`usage` 56 h, groß 943 h über der Höchstbesetzung). Die Stunden über der Höchstbesetzung steigen also mit
-  8000 nicht; im großen Monat liegt der Unterschied im Rauschen der Startwerte, und dort könnte je eine einzelne
-  Änderung eines Dienstes ohne Regelverstoß noch 49 bis 75 dieser Stunden sparen (eine Frage der Rechenzeit, nicht
-  des Gewichts). Mehr Personen enden dagegen mehr als 8 Stunden unter ihrem Soll. Der Grund ist das [verkleinerte
+  8000 nicht; im großen Monat liegt der Unterschied im Rauschen der Startwerte, und dort ließe sich bei 63 bis 119 Diensten
+  (groß und groß mit Minimum + 1) mit einer einzelnen Änderung ohne Regelverstoß Überbesetzung sparen, je Dienst für
+  sich zusammen höchstens 49 bis 75 Stunden (eine Frage der Rechenzeit, nicht des Gewichts). Mehr Personen enden dagegen mehr als 8 Stunden unter ihrem Soll. Der Grund ist das [verkleinerte
   Ziel](#stunden-treffen): Hier liegt es bei 145 von 150 Personen schon mehr als 8 Stunden unter dem Soll, und näher
   ans Soll kommt nur, wer Stunden über dem Minimum bekommt, genau die, die `overMinimum` kostet. Gegen sie zieht
   **Stunden treffen**: Es hält einen Dienst von h Stunden zwischen Mindest- und Höchstbesetzung bei einer Person, die
@@ -285,7 +285,8 @@ Beispiele, was jede Regel verhindert (Personen und Schichten erfunden, Standardw
   wegfallen könnten (`usage`, Minimum + 1, Startwert 1), hielt **Stunden treffen** mit 2000 38 von 76, mit 8000 10
   von 14. Mit „schnell“ (Startwert 1, 2000: 115 Personen mehr als 8 h unter dem Soll, 8000: 119) gibt mit 8000
   Toleranz 0 132, Toleranz 4 129, Gewicht 40 von **Stunden treffen** 128 und 80 131: Die Regel zieht zum
-  verkleinerten Ziel, also weg vom Soll, und die Toleranz von 8 ist nicht zu weit. Toleranz 16 („normal“) bringt die
+  verkleinerten Ziel, also weg vom Soll, und die Toleranz von 8 ist hier nicht zu weit (gilt, wo das verkleinerte
+  Ziel weit unter dem Soll liegt; Monate mit Zielen nahe am Bedarf sind nicht gemessen). Toleranz 16 („normal“) bringt die
   Zahl auf 111 / 110 zurück, bei +3,1 % / +3,2 % über dem Minimum und weniger Einzeldiensten (112 / 113), aber nur,
   weil sich die Stunden breiter verteilen: mehr als 24 h unter dem Soll sind dann 57 / 57 Personen (Toleranz 8:
   49 / 52), mehr als 8 h unter dem verkleinerten Ziel 38 / 44 (26 / 29). Die Standards bleiben.
