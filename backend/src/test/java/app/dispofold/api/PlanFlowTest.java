@@ -451,6 +451,24 @@ class PlanFlowTest {
     }
 
     @Test
+    void otherMonthsOfTheHabitsMakeThePlanStale() throws Exception {
+        given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
+                .statusCode(202);
+        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        given().get("/api/plans/" + MONTH).then().body("stale", equalTo(false));
+
+        String rules = given().get("/api/rules").then().extract().asString();
+        Rules own = mapper.readValue(rules, Rules.class);
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(own.withHabitMonths(12)))
+                .put("/api/rules").then().statusCode(200).body("habitMonths", equalTo(12));
+        given().get("/api/plans/" + MONTH).then().body("stale", equalTo(true));
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(own.withHabitMonths(13)))
+                .put("/api/rules").then().statusCode(400);
+        given().contentType(ContentType.JSON).body(rules).put("/api/rules").then().statusCode(200);
+        given().get("/api/plans/" + MONTH).then().body("stale", equalTo(false));
+    }
+
+    @Test
     void changedFixedDutiesReachThePlan() throws Exception {
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
                 .statusCode(202);

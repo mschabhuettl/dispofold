@@ -70,5 +70,11 @@ class InputValidationTest {
         assertThat(RulesResource.problem(new Rules(11, 36, 12, 60, 46.16, 2, 4, 6, true, ok.nightStart(),
                 ok.nightEnd(), 2, 0.25, 3, Map.of(), Rules.DEFAULT_TIME_ZONE, 52, 10.0, 2, null, 0.0, false,
                 app.dispofold.model.AveragingPeriod.ROLLING))).isNull();
+        // The months of the habits: 1 to 12, null (saved before it existed) the default of 4.
+        assertThat(ok.habitWindow()).isEqualTo(4);
+        assertThat(RulesResource.problem(ok.withHabitMonths(1))).isNull();
+        assertThat(RulesResource.problem(ok.withHabitMonths(12))).isNull();
+        assertThat(RulesResource.problem(ok.withHabitMonths(0))).isEqualTo("rules.values");
+        assertThat(RulesResource.problem(ok.withHabitMonths(13))).isEqualTo("rules.values");
     }
 }

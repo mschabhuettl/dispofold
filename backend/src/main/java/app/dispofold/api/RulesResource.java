@@ -79,7 +79,8 @@ public class RulesResource {
                 || r.dayToNight() > Rules.MAX_SWITCH_DAYS || r.nightMixWindow() < 1 || r.nightMixWindow() > 12
                 || r.nightMixSlack() < 0 || r.nightMixSlack() > Rules.MAX_NIGHT_MIX_TOLERANCE
                 || r.targetTolerance() < 0 || r.targetTolerance() > Rules.MAX_TARGET_TOLERANCE_HOURS
-                || r.usualShiftShare() < 0 || r.usualShiftShare() > Rules.MAX_USUAL_SHIFT_PERCENT) {
+                || r.usualShiftShare() < 0 || r.usualShiftShare() > Rules.MAX_USUAL_SHIFT_PERCENT
+                || r.habitWindow() < 1 || r.habitWindow() > Rules.MAX_HABIT_MONTHS) {
             return "rules.values";
         }
         if (r.nightMin() < 0 || r.nightMax() < 1 || r.nightMax() < r.nightMin()) {

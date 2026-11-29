@@ -249,15 +249,18 @@ public final class RosterBuilder {
 
     /**
      * The shifts of the person's areas that are unusual for the person (rules personShifts and personLengths): not
-     * worked in the history (only shifts with a share in the history, see ShiftType#usage), or in a length class the
-     * person never worked. A history with duties but too few to tell (below DutyHistory#MIN_DUTIES, for example after
-     * an entry) gives only the lengths in a class above the longest the person worked: nobody gets a longer duty than
-     * ever before unless needed. Only with a weight above 0, so without a history or a weight nothing changes for the
-     * solver.
+     * worked in the recent months of the history (Rules#habitMonths, see DutyHistory#recent; only shifts with a share
+     * in the history, see ShiftType#usage), or in a length class the person did not work in them. Recent duties but
+     * too few to tell (below DutyHistory#MIN_DUTIES, for example after an entry) give only the lengths in a class
+     * above the longest the person worked in them: nobody gets a longer duty than lately unless needed. Only with a
+     * weight above 0, so without a history or a weight nothing changes for the solver.
      */
     void unusual(Staff s, Person p) {
-        DutyHistory h = p.dutyHistory();
-        if (h == null || h.duties() == 0) {
+        if (p.dutyHistory() == null) {
+            return;
+        }
+        DutyHistory h = p.dutyHistory().recent(month, rules.habitWindow());
+        if (h.duties() == 0) {
             return;
         }
         boolean telling = h.telling();

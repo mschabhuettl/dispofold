@@ -63,6 +63,8 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  * @param usualShiftPercent a shift with a share in the history (see {@link ShiftType#usage()}) below this share of
  *        its area's duties, in percent, is rare (soft rule usualShifts); null means
  *        {@link #DEFAULT_USUAL_SHIFT_PERCENT}
+ * @param habitMonths the rules personShifts and personLengths take a person's habits from the duties of this many
+ *        months before the month (see {@link DutyHistory#recent}), 1..12; null means {@link #DEFAULT_HABIT_MONTHS}
  */
 public record Rules(double minDailyRestHours, double minWeeklyRestHours, double maxDutyHours, double maxWeekHours,
         double maxAverageWeekHours, int minBlock, int maxBlock, int maxWishesPerPerson,
@@ -83,7 +85,8 @@ public record Rules(double minDailyRestHours, double minWeeklyRestHours, double 
         @JsonInclude(JsonInclude.Include.NON_NULL) Integer nightMixTolerance,
         @JsonInclude(JsonInclude.Include.NON_NULL) Boolean nightMixFloor,
         @JsonInclude(JsonInclude.Include.NON_NULL) Integer targetToleranceHours,
-        @JsonInclude(JsonInclude.Include.NON_NULL) Integer usualShiftPercent) {
+        @JsonInclude(JsonInclude.Include.NON_NULL) Integer usualShiftPercent,
+        @JsonInclude(JsonInclude.Include.NON_NULL) Integer habitMonths) {
 
     public static final String DEFAULT_TIME_ZONE = "Europe/Vienna";
     /** Planning never goes below this daily rest; a shortened rest is for operations only. */
@@ -101,6 +104,8 @@ public record Rules(double minDailyRestHours, double minWeeklyRestHours, double 
     public static final int TARGET_TOLERANCE_HOURS_BEFORE_0_30 = 0;
     public static final int DEFAULT_USUAL_SHIFT_PERCENT = 5;
     public static final int MAX_USUAL_SHIFT_PERCENT = 50;
+    public static final int DEFAULT_HABIT_MONTHS = 4;
+    public static final int MAX_HABIT_MONTHS = 12;
     public static final int MAX_NIGHT_MIX_TOLERANCE = 10;
     public static final int MAX_TARGET_TOLERANCE_HOURS = 40;
     /** Upper bound of the free days of the rule dayNightSwitch. */
@@ -186,6 +191,26 @@ public record Rules(double minDailyRestHours, double minWeeklyRestHours, double 
                 nightMixMonths, thoroughness, nightMixTolerance, nightMixFloor, targetToleranceHours, null);
     }
 
+    /** Rules without the months of the habits (null: the default). */
+    public Rules(double minDailyRestHours, double minWeeklyRestHours, double maxDutyHours, double maxWeekHours,
+            double maxAverageWeekHours, int minBlock, int maxBlock, int maxWishesPerPerson,
+            boolean holidayWorkEarnsCompRest, LocalTime nightStart, LocalTime nightEnd, double nightMinHours,
+            double accountCarryShare, int historyMonths, Map<String, Long> weights, String timeZone,
+            int averagingWeeks, Double maxOverTargetPercent, Integer minFreeSundays,
+            NightDistribution nightDistribution, Double averageTolerancePercent, Boolean freeInsideAbsence,
+            AveragingPeriod averagingPeriod, AccountBalancing accountBalancing, Boolean carryMinusRest,
+            Integer nightRestDays, Integer dayToNightDays, Integer nightBlockMin, Integer nightBlockMax,
+            Integer nightMixMonths, Thoroughness thoroughness, Integer nightMixTolerance, Boolean nightMixFloor,
+            Integer targetToleranceHours, Integer usualShiftPercent) {
+        this(minDailyRestHours, minWeeklyRestHours, maxDutyHours, maxWeekHours, maxAverageWeekHours, minBlock,
+                maxBlock, maxWishesPerPerson, holidayWorkEarnsCompRest, nightStart, nightEnd, nightMinHours,
+                accountCarryShare, historyMonths, weights, timeZone, averagingWeeks, maxOverTargetPercent,
+                minFreeSundays, nightDistribution, averageTolerancePercent, freeInsideAbsence, averagingPeriod,
+                accountBalancing, carryMinusRest, nightRestDays, dayToNightDays, nightBlockMin, nightBlockMax,
+                nightMixMonths, thoroughness, nightMixTolerance, nightMixFloor, targetToleranceHours,
+                usualShiftPercent, null);
+    }
+
     /** These rules with other weights. */
     public Rules withWeights(Map<String, Long> newWeights) {
         return new Rules(minDailyRestHours, minWeeklyRestHours, maxDutyHours, maxWeekHours, maxAverageWeekHours,
@@ -194,7 +219,7 @@ public record Rules(double minDailyRestHours, double minWeeklyRestHours, double 
                 maxOverTargetPercent, minFreeSundays, nightDistribution, averageTolerancePercent, freeInsideAbsence,
                 averagingPeriod, accountBalancing, carryMinusRest, nightRestDays, dayToNightDays, nightBlockMin,
                 nightBlockMax, nightMixMonths, thoroughness, nightMixTolerance, nightMixFloor, targetToleranceHours,
-                usualShiftPercent);
+                usualShiftPercent, habitMonths);
     }
 
     /** These rules with another tolerance around the target (null: the default). */
@@ -205,7 +230,7 @@ public record Rules(double minDailyRestHours, double minWeeklyRestHours, double 
                 maxOverTargetPercent, minFreeSundays, nightDistribution, averageTolerancePercent, freeInsideAbsence,
                 averagingPeriod, accountBalancing, carryMinusRest, nightRestDays, dayToNightDays, nightBlockMin,
                 nightBlockMax, nightMixMonths, thoroughness, nightMixTolerance, nightMixFloor, hours,
-                usualShiftPercent);
+                usualShiftPercent, habitMonths);
     }
 
     /** These rules with another thoroughness (null: the default). */
@@ -216,7 +241,7 @@ public record Rules(double minDailyRestHours, double minWeeklyRestHours, double 
                 maxOverTargetPercent, minFreeSundays, nightDistribution, averageTolerancePercent, freeInsideAbsence,
                 averagingPeriod, accountBalancing, carryMinusRest, nightRestDays, dayToNightDays, nightBlockMin,
                 nightBlockMax, nightMixMonths, newThoroughness, nightMixTolerance, nightMixFloor,
-                targetToleranceHours, usualShiftPercent);
+                targetToleranceHours, usualShiftPercent, habitMonths);
     }
 
     /** {@link #nightRestDays()} with the default for rules saved without it. */
@@ -262,6 +287,22 @@ public record Rules(double minDailyRestHours, double minWeeklyRestHours, double 
     /** {@link #usualShiftPercent()} with the default for rules saved without it. */
     public int usualShiftShare() {
         return usualShiftPercent != null ? usualShiftPercent : DEFAULT_USUAL_SHIFT_PERCENT;
+    }
+
+    /** These rules with other months of the habits (null: the default). */
+    public Rules withHabitMonths(Integer months) {
+        return new Rules(minDailyRestHours, minWeeklyRestHours, maxDutyHours, maxWeekHours, maxAverageWeekHours,
+                minBlock, maxBlock, maxWishesPerPerson, holidayWorkEarnsCompRest, nightStart, nightEnd,
+                nightMinHours, accountCarryShare, historyMonths, weights, timeZone, averagingWeeks,
+                maxOverTargetPercent, minFreeSundays, nightDistribution, averageTolerancePercent, freeInsideAbsence,
+                averagingPeriod, accountBalancing, carryMinusRest, nightRestDays, dayToNightDays, nightBlockMin,
+                nightBlockMax, nightMixMonths, thoroughness, nightMixTolerance, nightMixFloor,
+                targetToleranceHours, usualShiftPercent, months);
+    }
+
+    /** {@link #habitMonths()} with the default for rules saved without it. */
+    public int habitWindow() {
+        return habitMonths != null ? habitMonths : DEFAULT_HABIT_MONTHS;
     }
 
     /** {@link #thoroughness()} with the default for rules saved without it. */

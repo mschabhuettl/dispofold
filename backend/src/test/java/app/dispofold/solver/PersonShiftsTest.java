@@ -156,6 +156,66 @@ class PersonShiftsTest {
         assertThat(thinTwelve.getUnusualLengths()).isEmpty();
     }
 
+    @Test
+    void onlyTheRecentMonthsMakeAHabit() {
+        // P0001 worked 30 duties of 10 hours on AN-Z in the last three months and ten of 12 hours on AN-T eight
+        // months before the planning month (2027-01)
+        DutyHistory months = new DutyHistory(Map.of("AN-Z", 30, "AN-T", 10), Map.of("10", 30, "12", 10), Map.of(
+                "2026-05", new DutyHistory(Map.of("AN-T", 10), Map.of("12", 10)),
+                "2026-10", new DutyHistory(Map.of("AN-Z", 10), Map.of("10", 10)),
+                "2026-11", new DutyHistory(Map.of("AN-Z", 10), Map.of("10", 10)),
+                "2026-12", new DutyHistory(Map.of("AN-Z", 10), Map.of("10", 10))));
+        PlanningInput input = withHistory(input(true), "P0001", months);
+        // the default of four months: the 12-hour duties are too long ago, AN-T is unusual by shift and by length
+        assertThat(input.rules().habitMonths()).isNull();
+        Staff recent = staff(input, "P0001");
+        assertThat(recent.getUnusualShifts()).contains("AN-T").doesNotContain("AN-Z");
+        assertThat(recent.getUnusualLengths()).contains("AN-T").doesNotContain("AN-Z");
+        // twelve months: they count, AN-T is usual
+        PlanningInput year = new PlanningInput(input.dataset(), input.period(), input.rules().withHabitMonths(12),
+                List.of());
+        Staff all = staff(year, "P0001");
+        assertThat(all.getUnusualShifts()).doesNotContain("AN-T", "AN-Z");
+        assertThat(all.getUnusualLengths()).doesNotContain("AN-T", "AN-Z");
+        // the same counts without months (data written before them): all months count, with any window
+        PlanningInput old = withHistory(input, "P0001", new DutyHistory(months.shifts(), months.hours()));
+        Staff oldRecent = staff(old, "P0001");
+        assertThat(oldRecent.getUnusualShifts()).isEqualTo(all.getUnusualShifts());
+        assertThat(oldRecent.getUnusualLengths()).isEqualTo(all.getUnusualLengths());
+        // one month only: the ten duties of December, still enough to tell
+        Staff december = staff(new PlanningInput(input.dataset(), input.period(), input.rules().withHabitMonths(1),
+                List.of()), "P0001");
+        assertThat(december.getUnusualLengths()).contains("AN-T");
+        // fewer than ten duties in the recent months: only lengths above the longest of them
+        PlanningInput few = withHistory(input, "P0001", new DutyHistory(Map.of("AN-Z", 3, "AN-T", 30),
+                Map.of("10", 3, "12", 30), Map.of("2026-04", new DutyHistory(Map.of("AN-T", 30), Map.of("12", 30)),
+                        "2026-12", new DutyHistory(Map.of("AN-Z", 3), Map.of("10", 3)))));
+        Staff thin = staff(few, "P0001");
+        assertThat(thin.getUnusualShifts()).isEmpty();
+        assertThat(thin.getUnusualLengths()).containsExactly("AN-T");
+        // no duty in the recent months (back from a long absence): the whole history counts
+        PlanningInput back = withHistory(input, "P0001", new DutyHistory(Map.of("AN-Z", 30), Map.of("10", 30),
+                Map.of("2026-03", new DutyHistory(Map.of("AN-Z", 30), Map.of("10", 30)))));
+        Staff returned = staff(back, "P0001");
+        assertThat(returned.getUnusualShifts()).contains("AN-T").doesNotContain("AN-Z");
+        assertThat(returned.getUnusualLengths()).contains("AN-T").doesNotContain("AN-Z");
+    }
+
+    private static Staff staff(PlanningInput input, String id) {
+        return new RosterBuilder(input, true).build().getStaff().stream().filter(s -> s.getId().equals(id))
+                .findFirst().orElseThrow();
+    }
+
+    /** The input with this duty history for the person. */
+    static PlanningInput withHistory(PlanningInput input, String id, DutyHistory history) {
+        Dataset d = input.dataset();
+        Dataset changed = new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), d.demand(),
+                d.holidays(), d.absenceTypes(), d.people().stream()
+                        .map(p -> p.id().equals(id) ? p.withDutyHistory(history) : p).toList(),
+                d.restrictions(), d.history(), d.periods());
+        return new PlanningInput(changed, input.period(), input.rules(), List.of());
+    }
+
     /**
      * The input with three duties of this length on AN-Z in the histories of the people who worked 10 hours: fewer
      * than the minimum. The others keep their 30 duties of 12 hours.

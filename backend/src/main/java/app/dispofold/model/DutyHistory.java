@@ -2,9 +2,11 @@ package app.dispofold.model;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
+import java.time.YearMonth;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 /**
  * A person's duties in the history months before the planning month, as an import counts them: per shift and per
@@ -13,9 +15,18 @@ import java.util.Set;
  *
  * @param shifts duties per shift id
  * @param hours duties per duty length in hours (for example "10" or "8.5")
+ * @param months the same duties per month ("2026-09"), each month with its shifts and hours and without months of its
+ *        own; together they add up to {@code shifts} and {@code hours}. Null in data written before it existed: then
+ *        all duties count as recent (see {@link #recent})
  */
 public record DutyHistory(@JsonInclude(JsonInclude.Include.NON_NULL) Map<String, Integer> shifts,
-        @JsonInclude(JsonInclude.Include.NON_NULL) Map<String, Integer> hours) {
+        @JsonInclude(JsonInclude.Include.NON_NULL) Map<String, Integer> hours,
+        @JsonInclude(JsonInclude.Include.NON_NULL) Map<String, DutyHistory> months) {
+
+    /** A history without months. */
+    public DutyHistory(Map<String, Integer> shifts, Map<String, Integer> hours) {
+        this(shifts, hours, null);
+    }
 
     /**
      * Fewer duties than this in the history give no usual shifts and lengths (everything would be unusual), only the
@@ -50,6 +61,29 @@ public record DutyHistory(@JsonInclude(JsonInclude.Include.NON_NULL) Map<String,
             }
         });
         return classes;
+    }
+
+    /**
+     * The duties of the {@code count} months before {@code month}, which the rules personShifts and personLengths
+     * use: the months from {@code month} minus {@code count} to the month before {@code month}. Without months (data
+     * written before them) all duties; without any duty in those months all duties too, so that somebody back from a
+     * long absence keeps the habits of before.
+     */
+    public DutyHistory recent(YearMonth month, int count) {
+        if (months == null) {
+            return this;
+        }
+        Map<String, Integer> recentShifts = new TreeMap<>();
+        Map<String, Integer> recentHours = new TreeMap<>();
+        months.forEach((key, m) -> {
+            YearMonth at = YearMonth.parse(key);
+            if (at.isBefore(month) && !at.isBefore(month.minusMonths(count)) && m != null) {
+                m.shiftsOrEmpty().forEach((id, n) -> recentShifts.merge(id, n, Integer::sum));
+                m.hoursOrEmpty().forEach((h, n) -> recentHours.merge(h, n, Integer::sum));
+            }
+        });
+        DutyHistory recent = new DutyHistory(recentShifts, recentHours);
+        return recent.duties() == 0 ? this : recent;
     }
 
     /** Enough duties to say what is usual for the person. */
