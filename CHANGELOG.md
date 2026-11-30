@@ -3,7 +3,7 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
-## Unveröffentlicht
+## 0.38.0 (2026-11-30)
 
 - **Bereich und Tag neu besetzt:** Hat ein Bereich Fenster mit Höchstbesetzung gleich der Mindestbesetzung neben
   Fenstern mit Spielraum, hat die Suche dort einen Zug, der die Dienste des Bereichs an einem Tag zusammen neu
