@@ -15,14 +15,14 @@ import ai.timefold.solver.core.preview.api.move.Move;
  * Per kind of move of the local search: how many were selected, how many were taken as a step and how many of those
  * improved the medium score (less overstaffing or fewer gaps), over the whole search and from the first step that
  * starts without a gap on.
- * Counts only, for the solver log. The merges report the moves they make ({@link #made}), the same-day
- * swap the swaps its filter lets through ({@link #swap}, one per step more than were tried); the change gets the rest
- * of the moves selected in a step.
+ * Counts only, for the solver log. The merges and the area-days planned anew report the moves they make
+ * ({@link #made}), the same-day swap the swaps its filter lets through ({@link #swap}, one per step more than were
+ * tried); the change gets the rest of the moves selected in a step.
  */
 final class MoveCounts extends PhaseLifecycleListenerAdapter<Roster> {
 
     enum Kind {
-        CHANGE, SWAP, MERGE
+        CHANGE, SWAP, MERGE, RESTAFF
     }
 
     /** Selected, steps, steps that improved medium; per kind, over the whole search and from the first without gaps. */
@@ -34,7 +34,7 @@ final class MoveCounts extends PhaseLifecycleListenerAdapter<Roster> {
     private long firstStepWithoutGaps = -1;
     private long mediumWithoutGaps;
 
-    /** A move the merge selector made in this step. */
+    /** A move the merge or restaff selector made in this step (a plain change the restaff selector gives as a change). */
     void made(Kind kind, Move<Roster> move) {
         madeInStep.put(move, kind);
         selectedInStep[kind.ordinal()]++;

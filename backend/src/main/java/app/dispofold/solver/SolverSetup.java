@@ -9,6 +9,7 @@ import java.util.Map;
 import app.dispofold.planning.SolveOptions;
 
 import ai.timefold.solver.core.config.heuristic.selector.entity.EntitySelectorConfig;
+import ai.timefold.solver.core.config.heuristic.selector.move.MoveSelectorConfig;
 import ai.timefold.solver.core.config.heuristic.selector.move.composite.UnionMoveSelectorConfig;
 import ai.timefold.solver.core.config.heuristic.selector.move.factory.MoveIteratorFactoryConfig;
 import ai.timefold.solver.core.config.heuristic.selector.move.generic.ChangeMoveSelectorConfig;
@@ -40,6 +41,15 @@ public final class SolverSetup {
 
     /** @param swaps with the same-day swap; see {@link #swapsFindPartners} */
     public static SolverConfig config(SolveOptions options, EnvironmentMode mode, boolean swaps) {
+        return config(options, mode, swaps, false);
+    }
+
+    /**
+     * @param swaps with the same-day swap; see {@link #swapsFindPartners}
+     * @param restaffs with the area-days planned anew ({@link RestaffMoves}, only with the swap); see
+     *        {@link RestaffMoves#applies}
+     */
+    public static SolverConfig config(SolveOptions options, EnvironmentMode mode, boolean swaps, boolean restaffs) {
         List<TerminationConfig> limits = new ArrayList<>();
         if (options.timeLimitSeconds() > 0) {
             limits.add(new TerminationConfig().withSecondsSpentLimit((long) options.timeLimitSeconds()));
@@ -55,7 +65,7 @@ public final class SolverSetup {
                 : new TerminationConfig().withTerminationConfigList(limits);
 
         LocalSearchPhaseConfig localSearch = new LocalSearchPhaseConfig()
-                .withMoveSelectorConfig(options.gapsOnly() || !swaps ? gapMoves() : moves())
+                .withMoveSelectorConfig(options.gapsOnly() || !swaps ? gapMoves() : restaffs ? restaffMoves() : moves())
                 .withAcceptorConfig(new LocalSearchAcceptorConfig().withLateAcceptanceSize(400))
                 .withForagerConfig(new LocalSearchForagerConfig().withAcceptedCountLimit(1));
         // On the phase, not the solver: there it counts from the first move. On the solver it counts from the start
@@ -91,6 +101,20 @@ public final class SolverSetup {
                         new SwapMoveSelectorConfig().withFilterClass(SameDaySwap.class)
                                 .withEntitySelectorConfig(new EntitySelectorConfig().withFilterClass(SwapGoesOn.class)),
                         new MoveIteratorFactoryConfig().withMoveIteratorFactoryClass(MergeMoves.class));
+    }
+
+    /**
+     * Share of the area-days planned anew ({@link RestaffMoves}) against change and same-day swap (1 each): one such
+     * move scores up to a few dozen shift choices while it is made.
+     */
+    static final double RESTAFF_WEIGHT = 0.02;
+
+    /** {@link #moves()} and the area-days planned anew ({@link RestaffMoves}), weighted by {@link MoveWeights}. */
+    static UnionMoveSelectorConfig restaffMoves() {
+        UnionMoveSelectorConfig union = moves();
+        List<MoveSelectorConfig> selectors = new ArrayList<>(union.getMoveSelectorList());
+        selectors.add(new MoveIteratorFactoryConfig().withMoveIteratorFactoryClass(RestaffMoves.class));
+        return union.withMoveSelectorList(selectors);
     }
 
     /**
@@ -206,8 +230,8 @@ public final class SolverSetup {
     }
 
     /**
-     * Change and swap 1 each, the merges {@link #MERGE_WEIGHT}; the swap 0 once it gave up, so that the union of the
-     * following steps does not ask it for a move at all.
+     * Change and swap 1 each, the merges {@link #MERGE_WEIGHT}, the area-days planned anew {@link #RESTAFF_WEIGHT}; the
+     * swap 0 once it gave up, so that the union of the following steps does not ask it for a move at all.
      */
     public static class MoveWeights implements SelectionProbabilityWeightFactory<Roster, MoveSelector<Roster>> {
         @Override
@@ -219,7 +243,11 @@ public final class SolverSetup {
             if (s instanceof SwapMoveSelector) {
                 return swapsGaveUp(scoreDirector.getWorkingSolution()) ? 0 : 1.0;
             }
-            return s instanceof MoveIteratorFactoryToMoveSelectorBridge ? MERGE_WEIGHT : 1.0;
+            if (s instanceof MoveIteratorFactoryToMoveSelectorBridge) {
+                // the bridge names its factory only in its text
+                return s.toString().contains(RestaffMoves.class.getName()) ? RESTAFF_WEIGHT : MERGE_WEIGHT;
+            }
+            return 1.0;
         }
     }
 }

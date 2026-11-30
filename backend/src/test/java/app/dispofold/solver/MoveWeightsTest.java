@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 
+import app.dispofold.planning.PlanningInput;
 import app.dispofold.planning.SolveOptions;
 
 import org.junit.jupiter.api.Test;
@@ -21,7 +22,8 @@ import ai.timefold.solver.core.config.solver.SolverConfig;
 /**
  * The swap that can give up during a run ({@link SolverSetup.MoveWeights}, {@link SolverSetup.SwapGoesOn}) plans like
  * the fixed weights before it (change 1, same-day swap 1, merges {@link SolverSetup#MERGE_WEIGHT}) as long as it does
- * not give up: if Timefold wrapped a selector differently, the weights would fall back to 1 and every plan change.
+ * not give up, also with the area-days planned anew ({@link SolverSetup#RESTAFF_WEIGHT}): if Timefold wrapped or named
+ * a selector differently, the weights would fall back to 1 or to the merge weight and every plan change.
  */
 class MoveWeightsTest {
 
@@ -38,13 +40,33 @@ class MoveWeightsTest {
                                         .withFixedProbabilityWeight(SolverSetup.MERGE_WEIGHT)))));
     }
 
+    @Test
+    void movesWithTheAreaDaysPlannedAnewGiveThePlanOfTheFixedWeights() {
+        SolveOptions options = new SolveOptions(3, 600, 0, 20_000);
+        PlanningInput dips = StaffingBenchmarkTest.withFixedDips(Fixtures.input(Fixtures.SMALL));
+        assertThat(solve(dips, SolverSetup.config(options, EnvironmentMode.NO_ASSERT, true, true)))
+                .isEqualTo(solve(dips, withMoves(SolverSetup.config(options, EnvironmentMode.NO_ASSERT),
+                        new UnionMoveSelectorConfig().withMoveSelectors(
+                                new ChangeMoveSelectorConfig().withFixedProbabilityWeight(1.0),
+                                new SwapMoveSelectorConfig().withFilterClass(SolverSetup.SameDaySwap.class)
+                                        .withFixedProbabilityWeight(1.0),
+                                new MoveIteratorFactoryConfig().withMoveIteratorFactoryClass(MergeMoves.class)
+                                        .withFixedProbabilityWeight(SolverSetup.MERGE_WEIGHT),
+                                new MoveIteratorFactoryConfig().withMoveIteratorFactoryClass(RestaffMoves.class)
+                                        .withFixedProbabilityWeight(SolverSetup.RESTAFF_WEIGHT)))));
+    }
+
     private static SolverConfig withMoves(SolverConfig config, MoveSelectorConfig<?> moves) {
         ((LocalSearchPhaseConfig) config.getPhaseConfigList().get(0)).setMoveSelectorConfig(moves);
         return config;
     }
 
     private static List<String> solve(SolverConfig config) {
-        Roster roster = new RosterBuilder(Fixtures.input(Fixtures.SMALL), false, false).build();
+        return solve(Fixtures.input(Fixtures.SMALL), config);
+    }
+
+    private static List<String> solve(PlanningInput input, SolverConfig config) {
+        Roster roster = new RosterBuilder(input, false, false).build();
         InitialRoster.fill(roster);
         Roster best = SolverFactory.<Roster>create(config).buildSolver().solve(roster);
         return best.getCells().stream().map(c -> c.getStaff().getId() + "/" + c.getDate() + "/"

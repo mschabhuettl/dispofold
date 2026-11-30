@@ -119,7 +119,7 @@ public class TimefoldPlanningFacade implements PlanningFacade {
                 if (!job.stopRequested) {
                     Solver<Roster> solver = SolverFactory
                             .<Roster>create(SolverSetup.config(options, environmentMode,
-                                    SolverSetup.swapsFindPartners(roster))).buildSolver();
+                                    SolverSetup.swapsFindPartners(roster), RestaffMoves.applies(roster))).buildSolver();
                     MoveCounts counts = new MoveCounts();
                     roster.setMoveCounts(counts);
                     ((DefaultSolver<Roster>) solver).addPhaseLifecycleListener(counts);

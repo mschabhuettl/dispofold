@@ -508,7 +508,7 @@ class StaffingBenchmarkTest {
         ai.timefold.solver.core.api.solver.Solver<Roster> solver = ai.timefold.solver.core.api.solver.SolverFactory
                 .<Roster>create(SolverSetup.config(options,
                         ai.timefold.solver.core.config.solver.EnvironmentMode.PHASE_ASSERT,
-                        SolverSetup.swapsFindPartners(roster)))
+                        SolverSetup.swapsFindPartners(roster), RestaffMoves.applies(roster)))
                 .buildSolver();
         MoveCounts counts = new MoveCounts();
         roster.setMoveCounts(counts);
