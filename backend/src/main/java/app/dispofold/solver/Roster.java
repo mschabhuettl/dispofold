@@ -32,6 +32,8 @@ public class Roster {
     /** Same-day swaps rejected in a row in this solve, and after how many the swap gives up (see SolverSetup). */
     private long swapRejections;
     private long swapRejectionLimit;
+    /** The moves of the local search per kind, for the solver log; null when nobody counts. */
+    private MoveCounts moveCounts;
 
     public Roster() {
     }
@@ -107,5 +109,13 @@ public class Roster {
 
     void setSwapRejectionLimit(long swapRejectionLimit) {
         this.swapRejectionLimit = swapRejectionLimit;
+    }
+
+    MoveCounts getMoveCounts() {
+        return moveCounts;
+    }
+
+    void setMoveCounts(MoveCounts moveCounts) {
+        this.moveCounts = moveCounts;
     }
 }

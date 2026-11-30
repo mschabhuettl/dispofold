@@ -119,8 +119,10 @@ public class TimefoldPlanningFacade implements PlanningFacade {
                 if (!job.stopRequested) {
                     Solver<Roster> solver = SolverFactory
                             .<Roster>create(SolverSetup.config(options, environmentMode,
-                                    SolverSetup.swapsFindPartners(roster), HandoverMoves.applies(roster)))
-                            .buildSolver();
+                                    SolverSetup.swapsFindPartners(roster))).buildSolver();
+                    MoveCounts counts = new MoveCounts();
+                    roster.setMoveCounts(counts);
+                    ((DefaultSolver<Roster>) solver).addPhaseLifecycleListener(counts);
                     long[] lastSent = {0};
                     solver.addEventListener(event -> {
                         long now = System.currentTimeMillis();
@@ -144,6 +146,10 @@ public class TimefoldPlanningFacade implements PlanningFacade {
                 }
                 long elapsed = System.currentTimeMillis() - started;
                 LOG.infof("Solved %s in %d ms: %s", month, elapsed, best.getScore());
+                if (roster.getMoveCounts() != null) {
+                    // selected/steps/steps improving medium per kind of move; counts only
+                    LOG.infof("Moves of %s: %s", month, roster.getMoveCounts());
+                }
                 running.remove(month);
                 SolveProgress last = progress(best, elapsed, true);
                 onProgress.accept(new SolveProgress(last.score(), last.hardViolations(), last.elapsedMillis(), true,

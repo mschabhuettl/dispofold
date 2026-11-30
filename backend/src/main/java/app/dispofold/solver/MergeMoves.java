@@ -66,6 +66,7 @@ public class MergeMoves implements MoveIteratorFactory<Roster, Move<Roster>> {
         if (movable.isEmpty()) {
             index(scoreDirector);
         }
+        MoveCounts counts = scoreDirector.getWorkingSolution().getMoveCounts();
         return new Iterator<>() {
             @Override
             public boolean hasNext() {
@@ -85,6 +86,9 @@ public class MergeMoves implements MoveIteratorFactory<Roster, Move<Roster>> {
                     List<ShiftOption> options = c.getOptions();
                     int pick = random.nextInt(options.size() + 1);
                     move = Moves.change(SHIFT, c, pick == options.size() ? null : options.get(pick));
+                }
+                if (counts != null) {
+                    counts.made(MoveCounts.Kind.MERGE, move);
                 }
                 return move;
             }
