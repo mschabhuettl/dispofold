@@ -301,6 +301,19 @@ Beispiele, was jede Regel verhindert (Personen und Schichten erfunden, Standardw
   über der Höchstbesetzung, auf anderen Daten stieg die Überbesetzung damit aber, und nach dem ersten Plan ohne
   Lücken sank sie dort gar nicht mehr. Keine synthetische Variante hat das nachgestellt, also ist der Zug seit
   0.37.0 wieder entfernt; die Suche hat wieder genau die Züge von 0.35.1 und gibt dieselben Pläne.
+  Woher die eine Person zu viel kommt (`usage~dips~old`, „normal“, Startwert 1 / 2; über der Höchstbesetzung in
+  Personenstunden, davon an Abschnitten mit einem von Hand festgelegten Dienst; neue Schicht gegen die letzten 4
+  Monate):
+
+  | Stand | über der Höchstbesetzung | davon mit festem Dienst | über Minimum | neue Schicht | Einzeldienste | Lücken |
+  |---|---|---|---|---|---|---|
+  | 0.31.0 | 6,75 h / 12,0 h | 3,25 h / 3,5 h | +3,6 % / +3,7 % | 215 von 1129 / 230 von 1134 | 190 / 201 | 0 |
+  | 0.35.1 | 12,75 h / 14,25 h | 3,25 h / 3,25 h | +1,5 % / +1,9 % | 98 von 1104 / 98 von 1109 | 163 / 156 | 0 |
+
+  In 0.35.1 hat jeder Abschnitt über der Höchstbesetzung genau eine Person zu viel. Woher der Unterschied zwischen
+  0.31.0 und 0.35.1 kommt (Startwert 1): 0.35.1 mit 12 Monaten der Gewohnheit 19,5 h, dazu `overMinimum` 2000 statt
+  8000 6,75 h, genau der Plan von 0.31.0. Das höhere Gewicht von `overMinimum` (0.33.0) hält die Fenster mit
+  Spielraum am Minimum und sperrt so die Überbesetzung ein; die 4 Monate der Gewohnheit senken sie wieder etwas.
   **Gemessen** (`StaffingBenchmarkTest`, Monat mit Anteilen und Diensten der Historie, „normal“; Bedarfswert am
   Ende in Personenminuten über der Höchstbesetzung, dahinter Einzeldienste; ohne den Zug ist der Stand von 0.35.1
   und 0.37.0; die Monate mit festen Senken mit 3 Startwerten):
