@@ -3,6 +3,19 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.37.0 (2026-11-30)
+
+- **Übergabe-Zug wieder entfernt:** Der Zug aus 0.36.0, der einen Dienst aus einem festen Fenster über der
+  Höchstbesetzung nimmt, senkte die Überbesetzung auf allen synthetischen Monaten, auf anderen Daten stieg sie damit
+  aber, und nach dem ersten Plan ohne Lücken sank sie dort nicht mehr. Keine der synthetischen Varianten (feste
+  Fenster in Folge, mehr Bedarf, Startplan mit Lücken; der Monat mit festen Senken mit 3 Startwerten, siehe
+  docs/regeln.md) hat das nachgestellt. Die Suche hat wieder genau die Züge von 0.35.1: gleiche Daten, gleicher
+  Startwert und gleiches Budget geben wieder die Pläne von 0.35.1; Pläne aus 0.36.0 mit Bereichen mit beiden Arten von
+  Fenstern ändern sich beim nächsten Planen.
+- **Züge im Log:** Am Ende jeder Planung stehen im Log je Art des Zugs (Änderung, Tausch, Zusammenlegen) die Zahl der
+  ausgewählten Züge, der genommenen Schritte und der Schritte mit besserem Bedarf, für die ganze Suche und ab dem
+  ersten Schritt ohne Lücke. Nur Zählungen, keine Daten.
+
 ## 0.36.0 (2026-11-29)
 
 - **Überbesetzung in festen Fenstern:** Hat ein Bereich Fenster mit Höchstbesetzung gleich der Mindestbesetzung neben
@@ -11,10 +24,10 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   Minimum hält. Ein neuer Zug der Suche nimmt einen solchen Dienst aus dem Abschnitt über der Höchstbesetzung (andere
   Schicht oder frei) und lässt, wo sonst eine Lücke entstünde, im selben Zug eine freie Person desselben Bereichs am
   selben Tag den Teil übernehmen. Im synthetischen Monat dazu (siehe docs/regeln.md) sinken die Stunden über der
-  Höchstbesetzung von 12,75 und 14,25 auf 4,25 und 3,25 (Startwert 1 und 2), der Rest liegt fast ganz an festgelegten
-  Diensten. Weil der Bedarf vor der Qualität geht, kann das Blöcke kosten (im großen synthetischen Monat mehr
-  Einzeldienste). Pläne ohne einen Bereich mit beiden Arten von Fenstern bleiben genau gleich, andere Pläne ändern
-  sich beim nächsten Planen.
+  Höchstbesetzung von 12,75 und 14,25 auf 4,25 und 3,25 (Startwert 1 und 2); in diesem synthetischen Monat lag der
+  Rest fast ganz an festgelegten Diensten, auf anderen Daten muss das nicht so sein. Weil der Bedarf vor der Qualität
+  geht, kann das Blöcke kosten (im großen synthetischen Monat mehr Einzeldienste). Pläne ohne einen Bereich mit beiden
+  Arten von Fenstern bleiben genau gleich, andere Pläne ändern sich beim nächsten Planen.
 - **Monate der Gewohnheit immer in den Regeln:** Die Schnittstelle zeigt `habitMonths` auch dann mit dem wirksamen
   Wert (Standard 4), wenn keiner gespeichert ist. Der Standard wird nicht mehr als Wert gespeichert: Wer die Regeln
   speichert oder nach einem anderen Wert wieder 4 wählt, macht damit keine Pläne veraltet. Wer 4 unter 0.35
