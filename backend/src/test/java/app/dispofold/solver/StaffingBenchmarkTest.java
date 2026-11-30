@@ -29,7 +29,10 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
  * in {@code ~old} puts each duty history in the month before the planning month and gives every person without
  * duties of 12 hours ten of them eight months before (see {@link #withOldTwelve}), one with {@code ~dips} (also as
  * {@code ~dips~old}) sets the maximum of the windows without one to the minimum in the dips between busier windows
- * and to minimum + 1 elsewhere (see {@link #withFixedDips}),
+ * and to minimum + 1 elsewhere (see {@link #withFixedDips}), one with {@code ~chain} the maximum equal to the minimum
+ * in all windows but the busiest of their area and days (see {@link #withFixedChains}), one with {@code ~busy}
+ * more demand (see {@link #withBusierDemand}, before the other two), one with {@code ~cold} the search from a start
+ * plan with gaps (see {@link #coldSolve}),
  * {@code -Dsolver.staffing.habitMonths} the months of the habits,
  * {@code -Dsolver.staffing.dump} a folder for the assignments of each solved month, {@code -Dsolver.staffing.load}
  * a folder with them to analyse instead of solving, {@code -Dsolver.staffing.drivers=true} what holds the duties
@@ -63,8 +66,14 @@ class StaffingBenchmarkTest {
             if (name.trim().endsWith("~old")) {
                 input = withOldTwelve(input);
             }
+            if (name.contains("~busy")) {
+                input = withBusierDemand(input);
+            }
             if (name.contains("~dips")) {
                 input = withFixedDips(input);
+            }
+            if (name.contains("~chain")) {
+                input = withFixedChains(input);
             }
             java.util.Map<String, Long> weights = new java.util.HashMap<>();
             for (String pair : System.getProperty("solver.staffing.weights", "").split(",")) {
@@ -93,6 +102,8 @@ class StaffingBenchmarkTest {
                         java.nio.file.Path.of(load, name.trim() + ".json").toFile(),
                         app.dispofold.model.PlanAssignment[].class));
                 result = new SolveProgress(null, 0, 0, true, assignments);
+            } else if (name.contains("~cold")) {
+                result = coldSolve(input, new SolveOptions(seed, 3600, 0, moves));
             } else {
                 java.util.concurrent.CompletableFuture<SolveProgress> done = new java.util.concurrent.CompletableFuture<>();
                 facade.solve(input, new SolveOptions(seed, 3600, 0, moves), p -> {
@@ -475,6 +486,77 @@ class StaffingBenchmarkTest {
                     && next.stream().noneMatch(y -> y.min() < x.min());
             return new DemandRule(x.areaId(), x.days(), x.date(), x.from(), x.to(), x.min(),
                     dip ? x.min() : x.min() + 1);
+        }).toList();
+        return new PlanningInput(new app.dispofold.model.Dataset(d.format(), d.version(), d.source(), d.areas(),
+                d.shifts(), demand, d.holidays(), d.absenceTypes(), d.people(), d.restrictions(), d.history(),
+                d.periods()), input.period(), input.rules(), input.assignments());
+    }
+
+    /**
+     * The search from the start plan ({@link InitialRoster#fill}) with every fourth of its duties taken out again, so
+     * the local search first closes gaps itself, as on data where the start plan leaves many.
+     */
+    static SolveProgress coldSolve(PlanningInput input, SolveOptions options) {
+        Roster roster = new RosterBuilder(input, false, false).build();
+        InitialRoster.fill(roster);
+        int n = 0;
+        for (DutyCell c : roster.getCells()) {
+            if (!c.isPinned() && c.isInMonth() && c.isWork() && n++ % 4 == 3) {
+                c.setShift(null);
+            }
+        }
+        ai.timefold.solver.core.api.solver.Solver<Roster> solver = ai.timefold.solver.core.api.solver.SolverFactory
+                .<Roster>create(SolverSetup.config(options,
+                        ai.timefold.solver.core.config.solver.EnvironmentMode.PHASE_ASSERT,
+                        SolverSetup.swapsFindPartners(roster)))
+                .buildSolver();
+        MoveCounts counts = new MoveCounts();
+        roster.setMoveCounts(counts);
+        ((ai.timefold.solver.core.impl.solver.DefaultSolver<Roster>) solver).addPhaseLifecycleListener(counts);
+        long started = System.currentTimeMillis();
+        Roster best = solver.solve(roster);
+        LOG.infof("Solved from a start plan with gaps: %s; moves %s", best.getScore(), counts);
+        return new SolveProgress(best.getScore().toString(), 0, System.currentTimeMillis() - started, true,
+                RosterAnalyzer.assignments(best));
+    }
+
+    /**
+     * More demand: every minimum of a demand rule times {@code -Dsolver.staffing.busy} percent (default 110),
+     * rounded, so that few people of an area are free on a day.
+     */
+    static PlanningInput withBusierDemand(PlanningInput input) {
+        app.dispofold.model.Dataset d = input.dataset();
+        int percent = Integer.getInteger("solver.staffing.busy", 110);
+        java.util.List<DemandRule> demand = d.demand().stream().map(x -> {
+            if (x.min() <= 0) {
+                return x;
+            }
+            int min = (x.min() * percent + 50) / 100;
+            return new DemandRule(x.areaId(), x.days(), x.date(), x.from(), x.to(), min,
+                    x.max() == null ? null : Math.max(x.max(), min));
+        }).toList();
+        return new PlanningInput(new app.dispofold.model.Dataset(d.format(), d.version(), d.source(), d.areas(),
+                d.shifts(), demand, d.holidays(), d.absenceTypes(), d.people(), d.restrictions(), d.history(),
+                d.periods()), input.period(), input.rules(), input.assignments());
+    }
+
+    /**
+     * Fixed windows in a row: of the demand rules with a minimum and without a maximum, the ones with the highest
+     * minimum of their area on the same days get the maximum minimum + 1, all others the maximum equal to the minimum.
+     * A long duty that covers the busiest window then runs through several fixed ones, and every area with more than
+     * one window has both kinds.
+     */
+    static PlanningInput withFixedChains(PlanningInput input) {
+        app.dispofold.model.Dataset d = input.dataset();
+        java.util.List<DemandRule> demand = d.demand().stream().map(x -> {
+            if (x.min() <= 0 || x.max() != null) {
+                return x;
+            }
+            int peak = d.demand().stream().filter(y -> y.areaId().equals(x.areaId())
+                    && java.util.Objects.equals(y.days(), x.days()) && java.util.Objects.equals(y.date(), x.date()))
+                    .mapToInt(DemandRule::min).max().orElse(x.min());
+            return new DemandRule(x.areaId(), x.days(), x.date(), x.from(), x.to(), x.min(),
+                    x.min() == peak ? x.min() + 1 : x.min());
         }).toList();
         return new PlanningInput(new app.dispofold.model.Dataset(d.format(), d.version(), d.source(), d.areas(),
                 d.shifts(), demand, d.holidays(), d.absenceTypes(), d.people(), d.restrictions(), d.history(),
