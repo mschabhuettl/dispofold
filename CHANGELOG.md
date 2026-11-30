@@ -3,6 +3,18 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## Unveröffentlicht
+
+- **Bereich und Tag neu besetzt:** Hat ein Bereich Fenster mit Höchstbesetzung gleich der Mindestbesetzung neben
+  Fenstern mit Spielraum, hat die Suche dort einen Zug, der die Dienste des Bereichs an einem Tag zusammen neu
+  besetzt (die Personen dort und bis zu drei freie). Er kommt nur, wenn er die Besetzung des Bereichs senkt, und
+  ändert dann nur die Dienste, die dafür nötig sind, meist einen Dienst aus dem Abschnitt über der Höchstbesetzung
+  und eine Person, die den Teil übernimmt, der sonst eine Lücke wäre. Zwischen gleich guten Besetzungen wählt die
+  volle Bewertung. Auf den synthetischen Monaten mit festen Senken und vom Startplan mit Lücken sinkt die
+  Überbesetzung deutlich, mit festen Fenstern in Folge und mit mehr Bedarf mal mehr, mal weniger; Einzeldienste
+  werden meist mehr (Zahlen in docs/regeln.md). Der Zug hat eine eigene Zählung im Log. Monate ohne einen solchen
+  Bereich planen genau wie 0.37.0, andere Pläne ändern sich beim nächsten Planen.
+
 ## 0.37.0 (2026-11-30)
 
 - **Übergabe-Zug wieder entfernt:** Der Zug aus 0.36.0, der einen Dienst aus einem festen Fenster über der

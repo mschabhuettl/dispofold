@@ -342,7 +342,39 @@ Beispiele, was jede Regel verhindert (Personen und Schichten erfunden, Standardw
   dem ersten Plan ohne Lücken weiter; meist kostete er Einzeldienste. Mit dem Zug (0.36.0) lag im synthetischen Monat
   `usage~dips~old` der Rest fast ganz an Abschnitten mit einem von Hand festgelegten Dienst; das ist ein Befund dieses
   Monats, auf anderen Daten liegt die Überbesetzung auch ohne festgelegte Dienste.
-  **Züge im Log:** Am Ende jeder Planung schreibt das Backend je Art des Zugs (Änderung, Tausch, Zusammenlegen) drei
+  **Bereich und Tag neu besetzt:** Hat ein Bereich Fenster mit ausdrücklicher Höchstbesetzung gleich der
+  Mindestbesetzung und daneben Fenster mit einer Höchstbesetzung über dem Minimum, hat die Suche für diesen Bereich
+  einen weiteren Zug (`RestaffMoves`, nur zusammen mit dem Tausch, also nicht beim reinen Lückenschließen). Er nimmt
+  den Bereich an einem Tag, in der Hälfte der Versuche einen mit einem Abschnitt über der Höchstbesetzung, sonst
+  einen beliebigen, und besetzt dessen Dienste dort neu: zuerst die Personen, die dort schon arbeiten, dann bis zu
+  drei freie Personen des Bereichs, je Dienst die Schicht oder frei, die die Besetzung des Bereichs an Vortag, Tag
+  und Folgetag am besten deckt (Lücken, Personen über der Höchstbesetzung, Dienste außerhalb jedes Fensters). Jeder
+  Dienst, der allein oder mit einem zweiten so bleiben kann, wie er war, ohne dass die Besetzung schlechter wird,
+  bleibt so. Von bis zu vier solchen Plänen gleicher Besetzung wählt die volle Bewertung, so dass die Regeln der
+  Qualität entscheiden, wer welche Schicht bekommt. Der Zug kommt nur, wenn er die Besetzung senkt, und ändert dann
+  meist einen oder zwei Dienste: ein Dienst verlässt den Abschnitt über der Höchstbesetzung, und eine andere Person
+  übernimmt den Teil, der sonst eine Lücke wäre, in einem Schritt. Monate ohne einen solchen Bereich (alle
+  mitgelieferten Beispielmonate) planen genau wie 0.37.0. **Gemessen** (wie oben, „normal“; Bedarfswert am Ende,
+  dahinter Einzeldienste):
+
+  | Monat | Startwert 1 | Startwert 2 | Startwert 3 |
+  |---|---|---|---|
+  | `usage~dips~old`, 0.37.0 | 765, 163 | 855, 156 | 255, 162 |
+  | `usage~dips~old`, mit dem Zug | 195, 179 | 195, 186 | 195, 157 |
+  | `usage~chain~old`, 0.37.0 | 480, 192 | 1170, 186 | 645, 200 |
+  | `usage~chain~old`, mit dem Zug | 435, 274 | 375, 247 | 945, 246 |
+  | `usage~busy~dips~old` (+10 %), 0.37.0 | 2550, 207 | 2295, 193 | 3495, 204 |
+  | `usage~busy~dips~old` (+10 %), mit dem Zug | 2715, 213 | 2295, 226 | 3255, 239 |
+  | `usage~dips~cold~old`, 0.37.0 | 9300, 337 | 9555, 328 | 9870, 318 |
+  | `usage~dips~cold~old`, mit dem Zug | 2445, 369 | 4365, 397 | 4395, 382 |
+
+  Mit festen Senken und vom Startplan mit Lücken sinkt die Überbesetzung deutlich, mit festen Fenstern in Folge und
+  mit mehr Bedarf mal mehr, mal weniger. Weil der Bedarf vor der Qualität geht, kostet der Zug meist Einzeldienste,
+  am meisten mit festen Fenstern in Folge. Vom Startplan mit Lücken sinkt die Überbesetzung auch nach dem ersten
+  Plan ohne Lücken weiter (dort 8 bis 19 Schritte des Zugs mit besserem Bedarf je Lauf). Die Suche dauert bei
+  gleicher Zahl von Zügen etwa ein Zehntel länger.
+  **Züge im Log:** Am Ende jeder Planung schreibt das Backend je Art des Zugs (Änderung, Tausch, Zusammenlegen,
+  Bereich und Tag neu besetzt, ohne den Zug 0/0/0) drei
   Zahlen ins Log: ausgewählt, als Schritt genommen, davon mit niedrigerer Überbesetzung oder weniger Lücken (`Moves of
   2027-01: all change 451515/3653/1278, ...`), einmal für die ganze Suche und einmal ab dem ersten Schritt, der ohne
   Lücke beginnt (mit dem Bedarfswert davor). Nur Zählungen, keine Daten. Bei der Änderung fehlen die Züge auf dieselbe
