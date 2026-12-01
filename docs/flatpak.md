@@ -136,8 +136,8 @@ flatpak/smoke-test.sh flatpak/out/dispofold-<version>-x86_64.flatpak smoke   # S
 - npm und Cargo: flatpak-node-generator und flatpak-cargo-generator von flatpak-builder-tools, auf einen festen
   Commit gepinnt.
 
-`build.sh` braucht Flatpak und `flatpak-builder` mit dem Flathub-Remote, dazu die App `org.flatpak.Builder` von
-Flathub. Aus ihr kommt `flatpak-builder-lint`. Die CI baut das Flatpak bei jedem Push, das Release legt die Bundles
+`build.sh` braucht Flatpak mit dem Flathub-Remote und die App `org.flatpak.Builder` von Flathub. Aus ihr kommen
+`flatpak-builder` und `flatpak-builder-lint`, mit den Optionen, mit denen Flathub selbst baut. Die CI baut das Flatpak bei jedem Push, das Release legt die Bundles
 mit ihrer Prüfsummendatei dazu.
 
 Die Liste der Releases in `flatpak/io.github.mschabhuettl.Dispofold.metainfo.xml` kommt aus `CHANGELOG.md`. Beim
