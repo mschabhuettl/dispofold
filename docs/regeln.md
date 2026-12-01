@@ -52,9 +52,36 @@ die Regeln der Gruppe Regelverstoß und der Bedarf haben kein einstellbares Gewi
 - Ändern sich nach einer Planung die Eingaben (Stammdaten, Planungsmonat, Regeln, Vormonat), gilt der Plan
   als veraltet, bis er neu geplant wird. Die Planung ist ohne Angabe reproduzierbar: Sie endet nach einer
   festen Zahl von Zügen, die die Gründlichkeit unter Regeln, Erweitert festlegt (schnell 250 000, normal
-  1 000 000, gründlich 3 000 000, sehr gründlich 10 000 000; `SOLVER_MOVE_LIMIT` überschreibt sie). Gleicher Stand, gleicher Startwert und
-  gleiche Gründlichkeit geben denselben Plan, sofern die Planung vor ihrem Zeitlimit endet.
-  Ein Kaltstart beginnt ohne den bisherigen Plan (nur fixierte Zellen bleiben).
+  1 000 000, gründlich 3 000 000, sehr gründlich 10 000 000; `SOLVER_MOVE_LIMIT` überschreibt sie).
+  Gleicher Stand, gleicher Startwert und gleiche Gründlichkeit geben denselben Plan, sofern die Planung vor ihrem
+  Zeitlimit endet. **Schlussrunde:** Nach den Zügen nimmt die Planung ihren besten Plan und probiert jeden Tag mit
+  Dienst, der nicht fixiert ist, der Reihe nach gegen jede Schicht seiner Auswahl und frei; von diesen übernimmt sie
+  die beste Änderung, wenn sie den Plan besser macht. Danach probiert sie nur noch die Tage der Personen, deren Dienst
+  sich geändert hat, und die Tage um eine Änderung herum, Runde um Runde, bis eine Runde nichts mehr findet; was eine
+  Änderung über die Regeln über alle Personen anderswo besser machen könnte, probiert sie nicht nach. Ab der Zugzahl
+  von gründlich (3 000 000, auch über `SOLVER_MOVE_LIMIT`) probiert sie auch die freien Tage gegen jede Schicht. Die
+  Suche wählt ihre Züge zufällig und kommt in einer normalen Planung an jedes Paar aus Tag und Schicht im Mittel etwa
+  einmal; so blieben einzelne bessere Änderungen liegen, etwa kürzere Schichten, die weniger über dem Minimum
+  besetzen. Die Schlussrunde ist ebenso reproduzierbar. Endet die Planung mit ihrem Zeitlimit oder wird sie beendet,
+  entfällt die Schlussrunde oder bricht ab und behält, was sie schon übernommen hat; mit Zugzahl gilt der Plan dann
+  als am Zeitlimit beendet (`timeLimitReached`). Während der Schlussrunde meldet die Planung keinen Zwischenstand.
+  Beim Füllen von Lücken und ohne Zugzahl (nur mit Zeitlimit) gibt es sie nicht. Gemessen auf den synthetischen
+  Monaten mit voller Größe (normal, Startwerte 1/2/3, je Bedarfswert, weicher Wert in Millionen, Einzeldienste,
+  Dienste ab 12 h, Dauer; zwei Läufe gleichzeitig):
+
+  | Monat | Startwert 1 | Startwert 2 | Startwert 3 |
+  |---|---|---|---|
+  | `usage~dips~old`, ohne Schlussrunde | 195, 17,17, 168, 438, 650 s | 735, 17,20, 160, 435, 642 s | 195, 17,08, 178, 437, 656 s |
+  | `usage~dips~old`, mit Schlussrunde | 195, 15,16, 173, 437, 696 s | 195, 14,55, 164, 434, 754 s | 195, 14,90, 182, 435, 762 s |
+  | `usage~long~nofix~old`, ohne Schlussrunde | 585, 20,28, 203, 437, 710 s | 390, 20,78, 220, 437, 750 s | 1185, 23,56, 233, 432, 657 s |
+  | `usage~long~nofix~old`, mit Schlussrunde | 555, 19,30, 202, 433, 670 s | 390, 19,33, 219, 433, 825 s | 1140, 22,22, 232, 427, 735 s |
+
+  Die Schlussrunde übernimmt dort 52 bis 83 Änderungen in 3 Runden (360 000 bis 450 000 Versuche), meist einen Dienst
+  weniger, eine kürzere oder eine andere Schicht, und die Planung dauert etwa ein Zehntel länger; danach findet die
+  Auswertung der kürzeren Schichten (`GET .../shorter`) keinen Dienst mehr, den eine kürzere Schicht besser macht. Auf
+  denselben Plänen brachte eine einzige Runde über alle Tage weniger für etwa dieselbe Zeit wie die Runden über die
+  Tage mit Dienst; alle Tage in allen Runden brachten etwa ein Fünftel mehr für etwa das Dreifache der Zeit. Ein
+  Kaltstart beginnt ohne den bisherigen Plan (nur fixierte Zellen bleiben).
 - Der Solver startet mit einem einfachen Startplan: Tag für Tag deckt er den offenen Bedarf jedes Bereichs mit
   Personen, die am weitesten unter ihrem Soll liegen, und hält dabei die Regeln der Gruppe Regelverstoß ein. Einen Dienst, der
   keinen offenen Bedarf deckt, setzt er nicht, auch nicht für das Soll. Danach verbessert
@@ -401,8 +428,9 @@ Beispiele, was jede Regel verhindert (Personen und Schichten erfunden, Standardw
   (`Moves of 2027-01: all change 451515/3653/1278, ...`), einmal für die ganze Suche und einmal ab dem ersten Schritt,
   der ohne Lücke beginnt (mit dem Bedarfswert davor). Dazu zählt es die Versuche des Zugs: Bereich und Tag gewählt,
   davon mit einem Abschnitt über der Höchstbesetzung, niemand dort im Dienst, kein Plan mit besserer Besetzung, in
-  drei Runden kein besserer Plan, der die harten Regeln hält. Nur Zählungen, keine Daten. Bei der Änderung fehlen die
-  Züge auf dieselbe Schicht, die die Suche gar nicht bewertet.
+  drei Runden kein besserer Plan, der die harten Regeln hält. Am Ende steht die Schlussrunde: Runden, Versuche,
+  übernommene Änderungen (`final pass rounds 4, tries 470932, improvements 79`, mit `cut`, wenn sie abbrach). Nur
+  Zählungen, keine Daten. Bei der Änderung fehlen die Züge auf dieselbe Schicht, die die Suche gar nicht bewertet.
 
 - Die Bedarfsfenster eines Tages werden an allen Beginn- und Endzeiten der Schichten des Bereichs und an
   den Fenstergrenzen geteilt. In jedem Abschnitt ist die Besetzung konstant.

@@ -3,6 +3,18 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## Unveröffentlicht
+
+- **Schlussrunde:** Nach den Zügen der Suche probiert die Planung jeden Tag mit Dienst der Reihe nach gegen jede
+  Schicht und frei und übernimmt je Tag die beste Änderung, die den Plan besser macht; danach Runde um Runde die Tage
+  der geänderten Personen und um die geänderten Tage, bis eine Runde nichts mehr findet; ab der Zugzahl von gründlich
+  auch die freien Tage. Die Suche kommt an jedes Paar aus Tag und Schicht nur etwa einmal und ließ so bessere einzelne
+  Änderungen liegen, etwa kürzere Schichten. Auf den synthetischen Monaten mit voller Größe wird der weiche Wert um 5
+  bis 15 % besser, der Bedarfswert gleich oder besser, und keine kürzere Schicht macht einen Dienst mehr besser; die
+  Planung dauert dort etwa ein Zehntel länger (Zahlen in docs/regeln.md). Gleiche Daten und gleicher Startwert geben
+  weiter denselben Plan, aber andere Pläne als 0.40.0. Das Log zählt die Schlussrunde mit (Runden, Versuche,
+  Änderungen).
+
 ## 0.40.0 (2026-12-01)
 
 - **Was kürzere Schichten verhindert:** `GET /api/plans/{month}/shorter` (nur für Planer) probiert auf dem
