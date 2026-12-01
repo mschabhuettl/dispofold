@@ -31,8 +31,10 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
  * {@code ~dips~old}) sets the maximum of the windows without one to the minimum in the dips between busier windows
  * and to minimum + 1 elsewhere (see {@link #withFixedDips}), one with {@code ~chain} the maximum equal to the minimum
  * in all windows but the busiest of their area and days (see {@link #withFixedChains}), one with {@code ~busy}
- * more demand (see {@link #withBusierDemand}, before the other two), one with {@code ~cold} the search from a start
- * plan with gaps (see {@link #coldSolve}),
+ * more demand (see {@link #withBusierDemand}, before the other two), one with {@code ~long} the maximum equal to the
+ * minimum in the windows of 3 hours and more and minimum + 1 in the shorter ones (see {@link #withLongFixed}), one
+ * with {@code ~nofix} no duties fixed by hand, one with {@code ~cold} the search from a start plan with gaps (see
+ * {@link #coldSolve}),
  * {@code -Dsolver.staffing.habitMonths} the months of the habits,
  * {@code -Dsolver.staffing.dump} a folder for the assignments of each solved month, {@code -Dsolver.staffing.load}
  * a folder with them to analyse instead of solving, {@code -Dsolver.staffing.drivers=true} what holds the duties
@@ -74,6 +76,12 @@ class StaffingBenchmarkTest {
             }
             if (name.contains("~chain")) {
                 input = withFixedChains(input);
+            }
+            if (name.contains("~long")) {
+                input = withLongFixed(input);
+            }
+            if (name.contains("~nofix")) {
+                input = withoutFixedDuties(input);
             }
             java.util.Map<String, Long> weights = new java.util.HashMap<>();
             for (String pair : System.getProperty("solver.staffing.weights", "").split(",")) {
@@ -561,6 +569,36 @@ class StaffingBenchmarkTest {
         return new PlanningInput(new app.dispofold.model.Dataset(d.format(), d.version(), d.source(), d.areas(),
                 d.shifts(), demand, d.holidays(), d.absenceTypes(), d.people(), d.restrictions(), d.history(),
                 d.periods()), input.period(), input.rules(), input.assignments());
+    }
+
+    /**
+     * Long fixed windows: a demand rule with a minimum and without a maximum gets the maximum equal to its minimum when
+     * it lasts 3 hours or more, else the maximum minimum + 1, so that the overstaffing a long duty leaves sits in long
+     * windows.
+     */
+    static PlanningInput withLongFixed(PlanningInput input) {
+        app.dispofold.model.Dataset d = input.dataset();
+        java.util.List<DemandRule> demand = d.demand().stream().map(x -> {
+            if (x.min() <= 0 || x.max() != null) {
+                return x;
+            }
+            long minutes = java.time.Duration.between(x.from(), x.to()).toMinutes();
+            if (minutes <= 0) {
+                minutes += 24 * 60;
+            }
+            return new DemandRule(x.areaId(), x.days(), x.date(), x.from(), x.to(), x.min(),
+                    minutes >= 180 ? x.min() : x.min() + 1);
+        }).toList();
+        return new PlanningInput(new app.dispofold.model.Dataset(d.format(), d.version(), d.source(), d.areas(),
+                d.shifts(), demand, d.holidays(), d.absenceTypes(), d.people(), d.restrictions(), d.history(),
+                d.periods()), input.period(), input.rules(), input.assignments());
+    }
+
+    /** The month without duties fixed by hand. */
+    static PlanningInput withoutFixedDuties(PlanningInput input) {
+        app.dispofold.model.Period p = input.period();
+        return new PlanningInput(input.dataset(), new app.dispofold.model.Period(p.month(), p.absences(), p.wishes(),
+                java.util.List.of(), p.previousDuties()), input.rules(), input.assignments());
     }
 
     /** Every demand rule with a minimum gets the maximum minimum + n. */
