@@ -36,25 +36,27 @@ Die Oberfläche erscheint im Programmfenster, nicht im Browser (siehe [Grenzen](
 
 ## Wo die Daten liegen
 
-Alles, was Dispofold speichert, liegt im Datenordner der App:
+Alles, was Dispofold speichert, liegt im Ordner der App, `~/.var/app/io.github.mschabhuettl.Dispofold/`:
 
 ```text
-~/.var/app/io.github.mschabhuettl.Dispofold/data/dispofold/
-  daten/        verschlüsselte Datenbank, Einstellungen, Sicherungen vor Versionswechseln, Protokolle
+data/dispofold/daten/       verschlüsselte Datenbank, Sicherungen vor Versionswechseln, Protokolle
+data/dispofold/versionen/   state.json: welche Version zuletzt lief
+data/app.dispofold/         Daten der Oberfläche (WebKit), etwa die zuletzt gewählte Ansicht
 ```
 
 Der Rest des Benutzerordners ist für Dispofold nicht sichtbar. Ausnahmen:
 
-- **Exporte** (Excel, PDF, CSV, JSON) landen im Ordner „Downloads“.
+- **Exporte** (Excel, CSV, JSON) landen im Ordner „Downloads“. Hat der Rechner keinen solchen Ordner
+  eingerichtet, landen sie in `data/exporte/` im Ordner der App.
 - **Importe** und Ordner wählt man im Dateidialog. Dispofold sieht dann nur, was dort gewählt wurde.
 
 ## Sichern
 
 Am einfachsten über den Export im Programm (siehe [Daten](anleitung/daten.md)). Für eine vollständige Sicherung
-Dispofold beenden und den Datenordner kopieren:
+Dispofold beenden und den Ordner der App kopieren:
 
 ```sh
-cp -a ~/.var/app/io.github.mschabhuettl.Dispofold/data/dispofold ~/dispofold-sicherung-$(date +%F)
+cp -a ~/.var/app/io.github.mschabhuettl.Dispofold ~/dispofold-sicherung-$(date +%F)
 ```
 
 Die Kopie bleibt verschlüsselt. Zum Zurückspielen wird sie bei beendetem Programm wieder an dieselbe Stelle
@@ -62,10 +64,15 @@ kopiert. Danach gilt das Passwort, das beim Sichern galt.
 
 ## Aktualisieren
 
-Das Programm aktualisiert sich nicht selbst. Updates kommen über Flatpak: als neues Bundle von der
-Release-Seite, mit demselben Befehl wie beim Installieren. Unter „Einstellungen“, „Updates“ steht nur die
-installierte Version und dieser Hinweis. Dispofold sucht in der Sandbox nicht nach neuen Versionen, denn es hat dort
-kein Netz.
+Das Programm aktualisiert sich nicht selbst. Eine neue Version kommt als neues Bundle von der Release-Seite:
+
+```sh
+flatpak install --user --reinstall dispofold-<version>-x86_64.flatpak
+```
+
+`--reinstall` ersetzt das installierte Programm; der Ordner der App mit den Daten bleibt dabei erhalten. Unter
+„Einstellungen“, „Updates“ stehen nur die installierte Version und dieser Hinweis. Dispofold sucht in der Sandbox
+nicht nach neuen Versionen, denn es hat dort kein Netz.
 
 Kommt Dispofold einmal auf Flathub, geht es mit der Softwareverwaltung (etwa GNOME Software oder Discover) oder mit:
 
@@ -105,9 +112,11 @@ holt ein zweiter Start das offene Fenster nach vorne.
   ist das deb- oder rpm-Paket die bessere Wahl.
 - **Keine Updates aus dem Programm,** siehe oben. Signierte Update-Dateien lassen sich im Flatpak nicht einspielen.
 - **Netzlaufwerke** sieht das Programm nur, wenn sie im Dateidialog gewählt werden.
-- **Daten aus einer anderen Installation** (deb, rpm, Archiv) übernimmt das Flatpak nicht von selbst. Den Ordner
-  `~/.local/share/dispofold/daten` bei beendetem Programm nach
-  `~/.var/app/io.github.mschabhuettl.Dispofold/data/dispofold/daten` kopieren.
+- **Daten aus einer anderen Installation** (deb oder rpm) übernimmt das Flatpak nicht von selbst. Bei beendeten
+  Programmen den ganzen Ordner `~/.local/share/dispofold/` (mit `daten/` und `versionen/`) nach
+  `~/.var/app/io.github.mschabhuettl.Dispofold/data/dispofold/` kopieren. Das Flatpak muss dieselbe oder eine
+  neuere Version sein als die zuletzt benutzte. Sonst startet es nicht und sagt das, denn eine ältere Version
+  könnte die Daten einer neueren nicht sicher lesen.
 
 ## Bauen
 
@@ -127,8 +136,8 @@ flatpak/smoke-test.sh flatpak/out/dispofold-<version>-x86_64.flatpak smoke   # S
 - npm und Cargo: flatpak-node-generator und flatpak-cargo-generator von flatpak-builder-tools, auf einen festen
   Commit gepinnt.
 
-`build.sh` braucht Flatpak mit dem Flathub-Remote und die App `org.flatpak.Builder` von Flathub. Daraus nimmt es
-`flatpak-builder` und `flatpak-builder-lint`. Die CI baut das Flatpak bei jedem Push, das Release legt die Bundles
+`build.sh` braucht Flatpak und `flatpak-builder` mit dem Flathub-Remote, dazu die App `org.flatpak.Builder` von
+Flathub. Aus ihr kommt `flatpak-builder-lint`. Die CI baut das Flatpak bei jedem Push, das Release legt die Bundles
 mit ihrer Prüfsummendatei dazu.
 
 Die Liste der Releases in `flatpak/io.github.mschabhuettl.Dispofold.metainfo.xml` kommt aus `CHANGELOG.md`. Beim
