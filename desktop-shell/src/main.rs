@@ -697,6 +697,9 @@ fn main() {
         .as_ref()
         .map(|s| s.downloads.clone())
         .or_else(dirs::download_dir)
+        // a Flatpak sees the downloads folder (--filesystem=xdg-download) but not the home folder, whose files do not
+        // outlive the sandbox: without a downloads folder the exports go to exporte/ in the app's own data folder
+        .or_else(|| dirs::data_dir().filter(|_| in_flatpak()).map(|d| d.join("exporte")))
         .or_else(dirs::home_dir)
         .unwrap_or_else(|| PathBuf::from("."));
     let core = Arc::new(Core::new(protocol::random_bytes::<32>(), downloads, selftest));
