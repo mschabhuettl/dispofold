@@ -3,7 +3,7 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
-## Unveröffentlicht
+## 0.41.0 (2026-12-01)
 
 - **Schlussrunde:** Nach den Zügen der Suche probiert die Planung jeden Tag mit Dienst der Reihe nach gegen jede
   Schicht und frei und übernimmt je Tag die beste Änderung, die den Plan besser macht; danach Runde um Runde die Tage
