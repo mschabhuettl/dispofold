@@ -13,6 +13,7 @@ import app.dispofold.model.CoverageSegment;
 import app.dispofold.model.PersonExplanation;
 import app.dispofold.model.PersonHit;
 import app.dispofold.model.PlanAnalysis;
+import app.dispofold.model.ShorterShifts;
 
 /**
  * Entry point of the solver for the REST layer. Implemented as an application scoped CDI bean. Only one solve
@@ -64,4 +65,7 @@ public interface PlanningFacade {
      * without the shift on request first, each fewest counted hours against the target first.
      */
     List<Candidate> candidates(PlanningInput input, String areaId, LocalDateTime from, LocalDateTime to);
+
+    /** What keeps each duty of the plan from a shorter shift of its area or from no duty, counts only. */
+    ShorterShifts shorter(PlanningInput input);
 }

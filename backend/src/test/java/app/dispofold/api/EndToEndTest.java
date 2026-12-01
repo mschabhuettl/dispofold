@@ -64,6 +64,8 @@ class EndToEndTest {
                 .body("code", equalTo("candidates.span"));
         given().queryParam("areaId", "XX").queryParam("from", day + "T07:00").queryParam("to", day + "T19:00")
                 .get("/api/plans/" + MONTH + "/candidates").then().statusCode(404);
+        given().get("/api/plans/" + MONTH + "/shorter").then().statusCode(200).body("lengths.length",
+                equalTo(java.util.List.of("<8", "8-10", "10-12", "12+")));
         given().get("/api/plans/" + MONTH + "/export?format=xlsx").then().statusCode(200);
         given().post("/api/plans/" + MONTH + "/finalize").then().statusCode(200).body("size()", equalTo(6));
     }

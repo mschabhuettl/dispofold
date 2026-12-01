@@ -22,6 +22,7 @@ import app.dispofold.model.PersonHit;
 import app.dispofold.model.PersonStats;
 import app.dispofold.model.PlanAnalysis;
 import app.dispofold.model.PlanAssignment;
+import app.dispofold.model.ShorterShifts;
 import app.dispofold.planning.PlanningFacade;
 import app.dispofold.planning.PlanningInput;
 import app.dispofold.planning.SolveOptions;
@@ -181,6 +182,11 @@ public class FakePlanningFacade implements PlanningFacade {
     @Override
     public List<Candidate> candidates(PlanningInput input, String areaId, LocalDateTime from, LocalDateTime to) {
         return List.of();
+    }
+
+    @Override
+    public ShorterShifts shorter(PlanningInput input) {
+        return new ShorterShifts(List.of());
     }
 
     @Override

@@ -22,6 +22,7 @@ import app.dispofold.model.CoverageSegment;
 import app.dispofold.model.PersonExplanation;
 import app.dispofold.model.PersonHit;
 import app.dispofold.model.PlanAnalysis;
+import app.dispofold.model.ShorterShifts;
 import app.dispofold.planning.PlanningFacade;
 import app.dispofold.planning.PlanningInput;
 import app.dispofold.planning.SolveOptions;
@@ -259,6 +260,11 @@ public class TimefoldPlanningFacade implements PlanningFacade {
     @Override
     public List<Candidate> candidates(PlanningInput input, String areaId, LocalDateTime from, LocalDateTime to) {
         return Candidates.find(new RosterBuilder(input, true).build(), areaId, from, to, explainer());
+    }
+
+    @Override
+    public ShorterShifts shorter(PlanningInput input) {
+        return ShorterShiftProbe.analyse(new RosterBuilder(input, true).build(), explainer());
     }
 
     private ScoreExplainer.Explanation analyzeScore(Roster roster) {

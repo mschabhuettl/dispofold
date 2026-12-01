@@ -46,6 +46,7 @@ class ViewerTest {
         given().get("/api/periods/" + MONTH).then().statusCode(200).body("absences[0].typeCode", equalTo("ABW"))
                 .body("wishes.size()", equalTo(0));
         given().get("/api/plans/" + MONTH + "/export?format=csv").then().statusCode(403);
+        given().get("/api/plans/" + MONTH + "/shorter").then().statusCode(403);
         given().get("/api/plans/" + MONTH + "/people/P0002").then().statusCode(200)
                 .body("hits.code", not(hasItem("hit.wishes"))).body("stats.wishes", equalTo(0));
         given().get("/api/plans/" + MONTH + "/analysis").then().statusCode(200)

@@ -37,6 +37,7 @@ import app.dispofold.model.PersonStats;
 import app.dispofold.model.Plan;
 import app.dispofold.model.PlanAnalysis;
 import app.dispofold.model.PlanAssignment;
+import app.dispofold.model.ShorterShifts;
 import app.dispofold.planning.PlanningInput;
 import io.quarkus.security.identity.SecurityIdentity;
 
@@ -265,6 +266,17 @@ public class PlanResource {
                     "Unbekannter Bereich");
         }
         return plans.facade().candidates(input, areaId, start, end);
+    }
+
+    /**
+     * Planners only: what keeps each duty of the stored plan from a shorter shift of its area or from no duty
+     * ({@link ShorterShifts}). Scores the plan as it is, without planning; counts and constraint ids only.
+     */
+    @GET
+    @Path("shorter")
+    @RolesAllowed("planner")
+    public ShorterShifts shorter(@PathParam("month") String month) {
+        return plans.facade().shorter(plans.input(ApiErrors.month(month)));
     }
 
     /**

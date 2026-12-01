@@ -55,6 +55,12 @@ public final class ScoreExplainer {
         }
     }
 
+    /** A score director that keeps the constraint totals, for a caller that tries changes and closes it. */
+    AbstractScoreDirector<Roster, HardMediumSoftScore, ?> matchDirector() {
+        return factory.createScoreDirectorBuilder()
+                .withConstraintMatchPolicy(ConstraintMatchPolicy.ENABLED_WITHOUT_INDICTMENTS).build();
+    }
+
     public Explanation explain(Roster roster) {
         try (AbstractScoreDirector<Roster, HardMediumSoftScore, ?> director = factory.createScoreDirectorBuilder()
                 .withConstraintMatchPolicy(ConstraintMatchPolicy.ENABLED_WITHOUT_INDICTMENTS).build()) {
