@@ -1,0 +1,82 @@
+# Flatpak of the desktop program, built from source and offline (docs/flatpak.md).
+# The lists of the downloaded dependencies in generated/ come from flatpak/generate-sources.sh; run it after a
+# change of a lock file (frontend/package-lock.json, desktop-shell/Cargo.lock) or of backend/pom.xml.
+# Local build: flatpak/build.sh (needs flatpak-builder and the runtime, SDK and extensions below).
+id: io.github.mschabhuettl.Dispofold
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.openjdk21
+  - org.freedesktop.Sdk.Extension.rust-stable
+  - org.freedesktop.Sdk.Extension.node22
+command: dispofold
+finish-args:
+  # the program window: Wayland, X11 only where there is no Wayland, the GPU for WebKitGTK
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # exports (Excel, PDF, data files) go to the downloads folder; imports and folders through the file chooser portal
+  - --filesystem=xdg-download
+modules:
+  - name: dispofold
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/openjdk21/bin:/usr/lib/sdk/rust-stable/bin:/usr/lib/sdk/node22/bin
+      env:
+        JAVA_HOME: /usr/lib/sdk/openjdk21/jvm/openjdk-21
+        CARGO_HOME: /run/build/dispofold/cargo
+        CARGO_NET_OFFLINE: 'true'
+        npm_config_cache: /run/build/dispofold/flatpak-node/npm-cache
+        npm_config_offline: 'true'
+        npm_config_audit: 'false'
+        npm_config_fund: 'false'
+        PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    build-commands:
+      # 1. the interface (frontend/dist)
+      - cd frontend && npm ci && npm run build
+      # 2. the backend in its desktop build and the launcher jar, from the Maven repository in maven-repo/
+      - cd backend && ../maven/bin/mvn -o -B -q -Dmaven.repo.local=/run/build/dispofold/maven-repo package -DskipTests
+        -Dquarkus.profile=desktop
+      # 3. program files: the application with its version file and the Java runtime (jlink, same modules as the
+      #    other packages), where the program window looks for them (../lib/Dispofold next to bin/)
+      - install -d /app/lib/Dispofold/app
+      - cp backend/target/dispofold-launcher.jar /app/lib/Dispofold/app/
+      - cp -r backend/target/quarkus-app /app/lib/Dispofold/app/app
+      - java -cp backend/target/dispofold-launcher.jar app.dispofold.desktop.update.SignTool manifest
+        /app/lib/Dispofold/app/app "$(sed -n 's/^version = "\(.*\)"$/\1/p' desktop-shell/Cargo.toml | head -1)"
+        /app/lib/Dispofold/app/bundle.json
+      - DISPOFOLD_JDK="$JAVA_HOME" scripts/desktop/build-runtime.sh linux /app/lib/Dispofold/runtime
+      - install -Dm644 -t /app/lib/Dispofold LICENSE THIRD_PARTY.md
+      # 4. the program window (the release build the bundler makes: assets served by the program itself)
+      - cd desktop-shell && cargo build --offline --release --features tauri/custom-protocol
+      - install -Dm755 desktop-shell/target/release/dispofold /app/bin/dispofold
+      # 5. desktop integration
+      - install -Dm644 flatpak/io.github.mschabhuettl.Dispofold.desktop -t /app/share/applications
+      - install -Dm644 flatpak/io.github.mschabhuettl.Dispofold.metainfo.xml -t /app/share/metainfo
+      - install -Dm644 branding/icon.svg /app/share/icons/hicolor/scalable/apps/io.github.mschabhuettl.Dispofold.svg
+      - for s in 16 32 48 64 128 256 512; do install -Dm644 branding/png/icon-$s.png
+        /app/share/icons/hicolor/${s}x${s}/apps/io.github.mschabhuettl.Dispofold.png; done
+    sources:
+      - type: dir
+        path: ..
+        skip:
+          - .flatpak-builder
+          - flatpak/build-dir
+          - flatpak/repo
+          - flatpak/out
+          - flatpak/generated
+          - backend/target
+          - frontend/node_modules
+          - frontend/dist
+          - desktop-shell/target
+          - desktop-shell/node_modules
+          - desktop-shell/stage
+      - type: archive
+        url: https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.12/apache-maven-3.9.12-bin.tar.gz
+        sha256: fa2c9948729296c23afd18fd01a90f62cdda09a46191b54a8bc3764c2eee812e
+        dest: maven
+      - generated/maven-sources.json
+      - generated/node-sources.json
+      - generated/cargo-sources.json

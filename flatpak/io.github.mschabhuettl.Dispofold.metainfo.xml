@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The releases come from CHANGELOG.md (flatpak/releases.py with the option write) -->
+<component type="desktop-application">
+  <id>io.github.mschabhuettl.Dispofold</id>
+  <name>Dispofold</name>
+  <summary>Duty rosters for dispatch centres</summary>
+  <summary xml:lang="de">Dienstplanung für Leitstellen</summary>
+  <developer id="io.github.mschabhuettl">
+    <name>Matthias Schabhüttl</name>
+  </developer>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-only</project_license>
+  <description>
+    <p>Dispofold plans the monthly duty roster of the full-time staff of a dispatch centre. A solver computes the roster from the demand per area and time of day, the people with their qualifications, hours, absences and requests, and the rules on working time and rest. The planner checks, changes, fixes, closes and exports it.</p>
+    <p xml:lang="de">Dispofold plant den Monatsdienstplan der hauptberuflichen Mitarbeiterinnen und Mitarbeiter einer Leitstelle. Ein Solver berechnet den Plan aus dem Bedarf je Bereich und Tageszeit, den Personen mit Qualifikationen, Stunden, Abwesenheiten und Wünschen und den Regeln zu Arbeitszeit und Ruhe. Die Dienstplanung prüft, ändert, fixiert, schließt ab und exportiert ihn.</p>
+    <ul>
+      <li>Rules on daily and weekly rest, the length of a duty, weekly hours and qualifications; every deviation is shown</li>
+      <li xml:lang="de">Regeln zu täglicher und wöchentlicher Ruhe, Dienstlänge, Wochenstunden und Qualifikation; jede Abweichung wird angezeigt</li>
+      <li>Quality rules with visible weights: hours on target, fair nights, weekends and holidays, requests, blocks of duties</li>
+      <li xml:lang="de">Qualitätsregeln mit sichtbaren Gewichten: Stunden treffen, faire Nächte, Wochenenden und Feiertage, Wünsche, Dienstblöcke</li>
+      <li>For every duty the rules that applied can be read</li>
+      <li xml:lang="de">Für jeden Dienst lässt sich nachlesen, welche Regeln gegriffen haben</li>
+      <li>Demo data for a whole month and a guide built into the program, working without internet</li>
+      <li xml:lang="de">Demodaten für einen ganzen Monat und eine eingebaute Anleitung, die ohne Internet geht</li>
+      <li>Import of a documented JSON format, export as Excel, CSV and JSON</li>
+      <li xml:lang="de">Import eines dokumentierten JSON-Formats, Export als Excel, CSV und JSON</li>
+      <li>The data stay on the computer, in an encrypted database</li>
+      <li xml:lang="de">Die Daten bleiben auf dem Rechner, in einer verschlüsselten Datenbank</li>
+    </ul>
+    <p>The interface is in German.</p>
+    <p xml:lang="de">Die Oberfläche ist deutsch.</p>
+  </description>
+  <launchable type="desktop-id">io.github.mschabhuettl.Dispofold.desktop</launchable>
+  <provides>
+    <binary>dispofold</binary>
+  </provides>
+  <url type="homepage">https://github.com/mschabhuettl/dispofold</url>
+  <url type="bugtracker">https://github.com/mschabhuettl/dispofold/issues</url>
+  <url type="help">https://mschabhuettl.github.io/dispofold/</url>
+  <url type="vcs-browser">https://github.com/mschabhuettl/dispofold</url>
+  <categories>
+    <category>Office</category>
+    <category>ProjectManagement</category>
+  </categories>
+  <keywords>
+    <keyword>roster</keyword>
+    <keyword>shift</keyword>
+    <keyword>schedule</keyword>
+    <keyword xml:lang="de">Dienstplan</keyword>
+    <keyword xml:lang="de">Schicht</keyword>
+    <keyword xml:lang="de">Leitstelle</keyword>
+  </keywords>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The roster of a month with the demo data</caption>
+      <image>https://raw.githubusercontent.com/mschabhuettl/dispofold/cd6c85491842ceb34525b03bafd90dc0eea4f58b/docs/screenshots/fenster.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The roster in the dark theme</caption>
+      <image>https://raw.githubusercontent.com/mschabhuettl/dispofold/cd6c85491842ceb34525b03bafd90dc0eea4f58b/docs/screenshots/fenster-dunkel.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>One person: hours, nights, weekends and requests of the month</caption>
+      <image>https://raw.githubusercontent.com/mschabhuettl/dispofold/cd6c85491842ceb34525b03bafd90dc0eea4f58b/docs/screenshots/person.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The planning goals and their importance</caption>
+      <image>https://raw.githubusercontent.com/mschabhuettl/dispofold/cd6c85491842ceb34525b03bafd90dc0eea4f58b/docs/screenshots/regeln.png</image>
+    </screenshot>
+  </screenshots>
+  <branding>
+    <color type="primary" scheme_preference="light">#a6dccf</color>
+    <color type="primary" scheme_preference="dark">#16303d</color>
+  </branding>
+  <content_rating type="oars-1.1"/>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <requires>
+    <display_length compare="ge">960</display_length>
+  </requires>
+  <releases>
+    <release version="0.41.0" date="2026-12-01">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.41.0</url>
+    </release>
+    <release version="0.40.0" date="2026-12-01">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.40.0</url>
+    </release>
+    <release version="0.39.0" date="2026-12-01">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.39.0</url>
+    </release>
+    <release version="0.38.0" date="2026-11-30">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.38.0</url>
+    </release>
+    <release version="0.37.0" date="2026-11-30">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.37.0</url>
+    </release>
+    <release version="0.36.0" date="2026-11-29">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.36.0</url>
+    </release>
+    <release version="0.35.1" date="2026-11-29">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.35.1</url>
+    </release>
+    <release version="0.35.0" date="2026-11-29">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.35.0</url>
+    </release>
+    <release version="0.34.0" date="2026-11-28">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.34.0</url>
+    </release>
+    <release version="0.33.0" date="2026-11-28">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.33.0</url>
+    </release>
+    <release version="0.32.0" date="2026-11-28">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.32.0</url>
+    </release>
+    <release version="0.31.0" date="2026-11-28">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.31.0</url>
+    </release>
+    <release version="0.30.0" date="2026-11-26">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.30.0</url>
+    </release>
+    <release version="0.29.0" date="2026-11-25">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.29.0</url>
+    </release>
+    <release version="0.28.0" date="2026-11-25">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.28.0</url>
+    </release>
+    <release version="0.27.0" date="2026-11-25">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.27.0</url>
+    </release>
+    <release version="0.26.0" date="2026-11-25">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.26.0</url>
+    </release>
+    <release version="0.25.1" date="2026-11-25">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.25.1</url>
+    </release>
+    <release version="0.25.0" date="2026-11-25">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.25.0</url>
+    </release>
+    <release version="0.24.0" date="2026-11-24">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.24.0</url>
+    </release>
+    <release version="0.23.2" date="2026-11-24">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.23.2</url>
+    </release>
+    <release version="0.23.1" date="2026-11-23">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.23.1</url>
+    </release>
+    <release version="0.23.0" date="2026-11-23">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.23.0</url>
+    </release>
+    <release version="0.22.0" date="2026-11-23">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.22.0</url>
+    </release>
+    <release version="0.21.0" date="2026-11-23">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.21.0</url>
+    </release>
+    <release version="0.20.0" date="2026-11-23">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.20.0</url>
+    </release>
+    <release version="0.19.0" date="2026-11-22">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.19.0</url>
+    </release>
+    <release version="0.18.0" date="2026-11-21">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.18.0</url>
+    </release>
+    <release version="0.17.0" date="2026-11-21">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.17.0</url>
+    </release>
+    <release version="0.16.0" date="2026-11-19">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.16.0</url>
+    </release>
+    <release version="0.15.0" date="2026-11-18">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.15.0</url>
+    </release>
+    <release version="0.14.0" date="2026-11-18">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.14.0</url>
+    </release>
+    <release version="0.13.0" date="2026-11-18">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.13.0</url>
+    </release>
+    <release version="0.12.0" date="2026-11-17">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.12.0</url>
+    </release>
+    <release version="0.11.0" date="2026-11-17">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.11.0</url>
+    </release>
+    <release version="0.10.0" date="2026-11-17">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.10.0</url>
+    </release>
+    <release version="0.9.0" date="2026-11-17">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.9.0</url>
+    </release>
+    <release version="0.8.0" date="2026-11-17">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.8.0</url>
+    </release>
+    <release version="0.7.0" date="2026-11-15">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.7.0</url>
+    </release>
+    <release version="0.6.0" date="2026-11-15">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.6.0</url>
+    </release>
+    <release version="0.5.0" date="2026-11-15">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.5.0</url>
+    </release>
+    <release version="0.4.0" date="2026-11-15">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.4.0</url>
+    </release>
+    <release version="0.3.0" date="2026-11-15">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.3.0</url>
+    </release>
+    <release version="0.2.0" date="2026-11-15">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.2.0</url>
+    </release>
+    <release version="0.1.0" date="2026-11-13">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.1.0</url>
+    </release>
+  </releases>
+</component>

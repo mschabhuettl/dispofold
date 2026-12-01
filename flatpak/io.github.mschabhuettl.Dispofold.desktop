@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Dispofold
+Comment=Duty rosters for dispatch centres
+Comment[de]=Dienstplanung für Leitstellen
+Exec=dispofold
+Icon=io.github.mschabhuettl.Dispofold
+Terminal=false
+Categories=Office;ProjectManagement;
+Keywords=roster;shift;schedule;duty;Dienstplan;Schicht;Leitstelle;
+StartupNotify=true

@@ -21,3 +21,10 @@ tools/demodata/.venv/
 .idea/
 .vscode/
 *.iml
+
+# Flatpak build (flatpak/build.sh, flatpak/generate-sources.sh)
+.flatpak-builder/
+flatpak/generated/
+flatpak/build-dir/
+flatpak/repo/
+flatpak/out/

@@ -4,6 +4,8 @@
 #   Linux builds the linux and windows runtimes (jlink of the Linux JDK against the Windows jmods, same version);
 #   an arm64 Linux machine builds the aarch64 linux runtime (the windows one only on x86_64); macos runs on a mac. Downloads are checked against the SHA-256 below and cached in $DISPOFOLD_CACHE
 #   (default ~/.cache/dispofold).
+#   DISPOFOLD_JDK=<JDK 21 home> builds the runtime of this machine from that JDK instead, without downloads (the
+#   Flatpak, whose SDK brings the JDK).
 # Needs: curl, tar, unzip, sha256sum or shasum.
 set -euo pipefail
 TARGET=${1:?linux|windows|macos}
@@ -68,8 +70,12 @@ MODS=$MODS,java.prefs,java.rmi,java.scripting,java.security.jgss,java.security.s
 MODS=$MODS,java.xml,java.xml.crypto,jdk.charsets,jdk.crypto.cryptoki,jdk.crypto.ec,jdk.localedata,jdk.naming.dns
 MODS=$MODS,jdk.net,jdk.unsupported,jdk.zipfs
 
-JLINK="$(jdk_home "$host")/bin/jlink" || exit 1
-JMODS="$(jdk_home "$jmods_of")/jmods" || exit 1
+if [ -n "${DISPOFOLD_JDK:-}" ]; then
+  JLINK="$DISPOFOLD_JDK/bin/jlink" JMODS="$DISPOFOLD_JDK/jmods"
+else
+  JLINK="$(jdk_home "$host")/bin/jlink" || exit 1
+  JMODS="$(jdk_home "$jmods_of")/jmods" || exit 1
+fi
 rm -rf "$OUT"
 "$JLINK" --module-path "$JMODS" --add-modules "$MODS" --strip-debug --no-header-files --no-man-pages \
   --compress=zip-6 --output "$OUT"
