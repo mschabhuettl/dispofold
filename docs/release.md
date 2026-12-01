@@ -68,8 +68,9 @@ git push origin v1.0.0   # GitHub; danach dasselbe Tag auch zur Kopie auf Gitea 
 ```
 
 Vorher die Version in `CHANGELOG.md` als Abschnitt `## MAJOR.MINOR.PATCH (Datum)` beschreiben und mit
-`scripts/release/set-version.sh vMAJOR.MINOR.PATCH` in alle Builds schreiben (beides committen). Der Abschnitt
-wird der Text des Releases.
+`scripts/release/set-version.sh vMAJOR.MINOR.PATCH` in alle Builds schreiben, dann mit `flatpak/releases.py --write`
+in die Liste der Releases der Metainfo-Datei des Flatpaks (alles committen). Der Abschnitt wird der Text des
+Releases.
 
 Der Release-Workflow macht dann:
 
@@ -92,6 +93,10 @@ Der Release-Workflow macht dann:
      installiert und mit dem Selbsttest des Programms geprüft, bevor sie hochgeladen werden. macOS verlangt eine
      Version, die nicht mit 0 beginnt; eine Version `0.y.z` wird dort als `1.y.z` verpackt, die Anwendung darin
      behält `0.y.z`.
+   - **Flatpak** (Workflow `flatpak.yml`): `dispofold-<version>-x86_64.flatpak` und
+     `dispofold-<version>-aarch64.flatpak`, jeweils auf einem Runner der Architektur aus den Quellen ohne Netz
+     gebaut, mit `flatpak-builder-lint` geprüft, in eine leere Installation installiert und mit dem Selbsttest
+     gestartet (siehe [Flatpak](flatpak.md)).
 
    Jeder dieser Teile lädt seine Dateien mit einer eigenen `*-SHA256SUMS.txt` hoch.
 4. Erst wenn alle Teile erfolgreich waren, wird der Entwurf **veröffentlicht**. Scheitert ein

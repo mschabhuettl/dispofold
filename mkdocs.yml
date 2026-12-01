@@ -36,6 +36,7 @@ nav:
   - Regeln: regeln.md
   - Betrieb: betrieb.md
   - Desktop: desktop.md
+  - Flatpak: flatpak.md
   - Datenformat: datenformat.md
   - Entwicklung:
       - API: api.md

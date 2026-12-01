@@ -14,6 +14,8 @@ Wo die Oberfläche erscheint:
   eigenen Sitzungs-Cookie und einem einmaligen Startcode; ein kleines Fenster "Dispofold läuft" bietet "Öffnen" und
   "Beenden", sein Schließen beendet Dispofold ebenfalls. Mit `--window`
   erscheint die Oberfläche auch unter Linux im Programmfenster. Einzelheiten: `desktop-shell/`.
+- **Flatpak:** immer im Programmfenster. Die Sandbox hat kein Netz, der Browser des Rechners erreicht ihren
+  Loopback-Proxy also nicht (siehe [Flatpak](flatpak.md)).
 
 In beiden Fällen ist das Programm der einzige Client der App: dasselbe Zeilenprotokoll, derselbe Beweis, dieselbe
 Challenge und derselbe Header `X-Dispofold-Session` (siehe unten). Der Browser bekommt das Geheimnis der App nie
