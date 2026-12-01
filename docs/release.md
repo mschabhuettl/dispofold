@@ -93,10 +93,10 @@ Der Release-Workflow macht dann:
      installiert und mit dem Selbsttest des Programms geprüft, bevor sie hochgeladen werden. macOS verlangt eine
      Version, die nicht mit 0 beginnt; eine Version `0.y.z` wird dort als `1.y.z` verpackt, die Anwendung darin
      behält `0.y.z`.
-   - **Flatpak** (Workflow `flatpak.yml`): `dispofold-<version>-x86_64.flatpak` und
-     `dispofold-<version>-aarch64.flatpak`, jeweils auf einem Runner der Architektur aus den Quellen ohne Netz
-     gebaut, mit `flatpak-builder-lint` geprüft, in eine leere Installation installiert und mit dem Selbsttest
-     gestartet (siehe [Flatpak](flatpak.md)).
+   - **Flatpak:** `dispofold-<version>-x86_64.flatpak` und `dispofold-<version>-aarch64.flatpak`. Gebaut hat sie
+     schon die CI dieses Tags (Workflow `flatpak.yml`): je Architektur auf einem eigenen Runner aus den Quellen
+     ohne Netz, mit `flatpak-builder-lint` geprüft, in eine leere Installation installiert und mit dem Selbsttest
+     gestartet (siehe [Flatpak](flatpak.md)). Der Release-Job lädt diese Bundles hoch.
 
    Jeder dieser Teile lädt seine Dateien mit einer eigenen `*-SHA256SUMS.txt` hoch.
 4. Erst wenn alle Teile erfolgreich waren, wird der Entwurf **veröffentlicht**. Scheitert ein

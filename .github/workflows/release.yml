@@ -283,15 +283,33 @@ jobs:
     secrets: inherit
 
   desktop-flatpak:
-    # The Flatpak bundles for x86_64 and aarch64: built offline, linted, installed and self-tested
+    # The Flatpak bundles that the CI run of this tag built, linted and self-tested (flatpak.yml): uploaded with their
+    # SHA-256 file. Built once per release; the tag's commit carries the version (scripts/release/set-version.sh).
     needs: [version, draft]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
-    uses: ./.github/workflows/flatpak.yml
-    with:
-      version: ${{ needs.version.outputs.version }}
-      publish: true
-    secrets: inherit
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: bundle-flatpak-*
+          path: release-assets
+          merge-multiple: true
+      - name: SHA-256
+        run: |
+          cd release-assets
+          ls -l
+          test -f "dispofold-$VERSION-x86_64.flatpak" && test -f "dispofold-$VERSION-aarch64.flatpak"
+          sha256sum -- *.flatpak > "dispofold-$VERSION-flatpak-SHA256SUMS.txt"
+          cat "dispofold-$VERSION-flatpak-SHA256SUMS.txt"
+      - name: Upload to the release
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload release-assets
 
   publish:
     # Publishes the draft only when every upload job succeeded.

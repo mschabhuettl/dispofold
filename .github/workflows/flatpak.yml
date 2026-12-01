@@ -3,28 +3,13 @@ name: Flatpak
 # The Flatpak of the desktop program (docs/flatpak.md), for x86_64 and aarch64 on GitHub's hosted runners: the lists
 # of the dependencies generated, the build without network, flatpak-builder-lint on manifest, metainfo and repository,
 # then the bundle installed into an empty user installation and started with the program's self-test (open, demo
-# data, plan, export, quit). Called by the CI (a check) and by the release (publish: the bundles and their SHA-256
-# file to the release of the tag).
+# data, plan, export, quit). Called by the CI. The bundles stay as artefacts bundle-flatpak-<arch> of the run; in a
+# release the job desktop-flatpak of release.yml takes them from the CI run of the tag and uploads them.
 on:
   workflow_call:
-    inputs:
-      version:
-        description: version x.y.z of the bundles
-        required: false
-        type: string
-        default: ""
-      publish:
-        description: upload the bundles and their SHA-256 file to the release of the tag
-        required: false
-        type: boolean
-        default: false
 
 permissions:
   contents: read
-
-env:
-  API: ${{ vars.API_URL || github.api_url }}
-  UPLOAD_ORIGIN: ${{ vars.API_URL }}
 
 jobs:
   bundle:
@@ -51,15 +36,12 @@ jobs:
           key: maven-wrapper-${{ runner.os }}-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
       - name: Maven of the wrapper (with retries)
         run: scripts/fetch-maven.sh
-      - name: Version into the builds
-        if: inputs.publish
-        run: scripts/release/set-version.sh "$GITHUB_REF_NAME"
       - name: Releases of the metainfo file match the change log
         run: python3 flatpak/releases.py --check
       - name: Flatpak tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq flatpak flatpak-builder xvfb xauth dbus-x11 jq imagemagick
+          sudo apt-get install -y -qq flatpak python3-venv xvfb xauth dbus-x11 jq imagemagick
           # bubblewrap needs user namespaces, which Ubuntu 24.04 restricts for unconfined programs
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           flatpak --user remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
@@ -81,39 +63,10 @@ jobs:
             smoke/window-*.png
           if-no-files-found: warn
           retention-days: 30
-      - name: Bundle for the release
-        if: inputs.publish
+      - name: Bundle (the release uploads it)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: bundle-flatpak-${{ matrix.arch }}
           path: flatpak/out/*.flatpak
           if-no-files-found: error
-          retention-days: 5
-
-  publish:
-    if: inputs.publish
-    needs: [bundle]
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: write
-    env:
-      VERSION: ${{ inputs.version }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          pattern: bundle-flatpak-*
-          path: release-assets
-          merge-multiple: true
-      - name: SHA-256
-        run: |
-          cd release-assets
-          ls -l
-          test -f "dispofold-$VERSION-x86_64.flatpak" && test -f "dispofold-$VERSION-aarch64.flatpak"
-          sha256sum -- *.flatpak > "dispofold-$VERSION-flatpak-SHA256SUMS.txt"
-          cat "dispofold-$VERSION-flatpak-SHA256SUMS.txt"
-      - name: Upload to the release
-        env:
-          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
-        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload release-assets
+          retention-days: 3
