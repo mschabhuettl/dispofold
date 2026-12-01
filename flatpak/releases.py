@@ -5,7 +5,7 @@ Usage: flatpak/releases.py --write   writes the list into flatpak/io.github.msch
        flatpak/releases.py --check   ends with 1 when the file holds another list (run in CI)
 
 A version is a heading "## x.y.z (yyyy-mm-dd)" of the change log; "## Unveröffentlicht" is left out. Each release
-links to its section of the change log on the project's site.
+links to its release page on GitHub.
 """
 import re
 import sys

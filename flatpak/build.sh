@@ -4,8 +4,10 @@
 # without network (--disable-download; the manifest grants the build no network either).
 # Writes flatpak/out/dispofold-<version>-<arch>.flatpak, a single-file bundle that takes the runtime from Flathub.
 # Usage: flatpak/build.sh   (after flatpak/generate-sources.sh)
-# Needs: flatpak and flatpak-builder with the flathub remote (user installation), org.flatpak.Builder from Flathub
-# for the linter.
+# Needs: flatpak with the flathub remote (user installation) and org.flatpak.Builder from Flathub, whose
+# flatpak-builder and flatpak-builder-lint run with the options of Flathub's own build (its flathub-build script:
+# fixed source date, screenshots mirrored, full media URLs; not --sandbox, which allows no source outside the
+# manifest's folder, as the checkout here is; Flathub's manifest takes it from git).
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
@@ -13,7 +15,10 @@ ID=io.github.mschabhuettl.Dispofold
 MANIFEST=flatpak/$ID.yml
 VERSION=$(sed -n 's/^version = "\(.*\)"$/\1/p' desktop-shell/Cargo.toml | head -1)
 ARCH=$(flatpak --default-arch)
-builder() { flatpak-builder "$@"; }
+builder() {
+  flatpak run --env=FLATPAK_BINARY="$(command -v flatpak)" --env=FLATPAK_USER_DIR="$HOME/.local/share/flatpak" \
+    --command=flatpak-builder org.flatpak.Builder --user --disable-rofiles-fuse --override-source-date-epoch 1321009871 "$@"
+}
 lint() { flatpak run --command=flatpak-builder-lint org.flatpak.Builder "$@"; }
 
 python3 flatpak/releases.py --check
@@ -25,13 +30,12 @@ done
 flatpak install --user -y --noninteractive flathub org.gnome.Platform//51 org.gnome.Sdk//51 \
   org.freedesktop.Sdk.Extension.openjdk21//26.08 org.freedesktop.Sdk.Extension.rust-stable//26.08 \
   org.freedesktop.Sdk.Extension.node22//26.08
-builder --user --download-only --state-dir=.flatpak-builder flatpak/build-dir "$MANIFEST"
+rm -rf flatpak/build-dir
+builder --download-only --state-dir=.flatpak-builder flatpak/build-dir "$MANIFEST"
 rm -rf flatpak/repo
-builder --user --disable-download --force-clean --state-dir=.flatpak-builder --repo=flatpak/repo \
-  --mirror-screenshots-url=https://dl.flathub.org/media/ flatpak/build-dir "$MANIFEST"
-# the mirrored screenshots go into the repository, as on Flathub (the repository lint asks for them)
-flatpak run --command=ostree org.flatpak.Builder commit --repo=flatpak/repo --canonical-permissions --branch="screenshots/$ARCH" flatpak/build-dir/screenshots
-
+builder --disable-download --force-clean --state-dir=.flatpak-builder --repo=flatpak/repo \
+  --mirror-screenshots-url=https://dl.flathub.org/media --compose-url-policy=full flatpak/build-dir "$MANIFEST"
+# (flatpak-builder commits the mirrored screenshots as screenshots/<arch> into the repository, as on Flathub)
 lint manifest "$MANIFEST"
 lint appstream "flatpak/$ID.metainfo.xml"
 lint repo flatpak/repo
