@@ -657,6 +657,13 @@ fn parse_args(mut it: impl Iterator<Item = String>) -> Result<Args, String> {
     Ok(a)
 }
 
+/// Flatpak puts this file into every sandbox. There the host's browser cannot reach the sandbox's loopback listener
+/// (no network permission), so the program window is the front end, and the single-instance name lies below the
+/// app ID, the only names the sandbox may own on the session bus.
+fn in_flatpak() -> bool {
+    Path::new("/.flatpak-info").is_file()
+}
+
 /// Environment variables that open WebKit's remote inspector (an unauthenticated loopback port).
 fn inspector_vars(keys: impl Iterator<Item = std::ffi::OsString>) -> Vec<std::ffi::OsString> {
     keys.filter(|k| k.to_string_lossy().to_ascii_uppercase().starts_with("WEBKIT_INSPECTOR")).collect()
@@ -695,7 +702,7 @@ fn main() {
     let core = Arc::new(Core::new(protocol::random_bytes::<32>(), downloads, selftest));
     // Linux: the browser is the default front end (WebKitGTK is not fluent without a GPU); the window stays
     // available with --window and is always used by the self-test. Windows and macOS always use the window.
-    let use_browser = cfg!(target_os = "linux") && !args.window && core.selftest.is_none();
+    let use_browser = cfg!(target_os = "linux") && !args.window && core.selftest.is_none() && !in_flatpak();
     if cfg!(target_os = "linux") && !use_browser && std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
         // the fastest WebKitGTK renderer for software rendering (A7 measurement)
         std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
@@ -705,7 +712,11 @@ fn main() {
     if core.selftest.is_none() {
         // a second start brings the open window to the front instead
         let c_single = core.clone();
-        builder = builder.plugin(tauri_plugin_single_instance::init(move |app, _args, _cwd| {
+        let mut single = tauri_plugin_single_instance::Builder::new();
+        if let Some(id) = std::env::var("FLATPAK_ID").ok().filter(|_| in_flatpak()) {
+            single = single.dbus_id(id);
+        }
+        builder = builder.plugin(single.callback(move |app, _args, _cwd| {
             if let Some(b) = c_single.browser.get() {
                 // browser front end: a fresh launch code and the browser again
                 if let Err(e) = b.open() {
@@ -718,7 +729,7 @@ fn main() {
                 let _ = w.show();
                 let _ = w.set_focus();
             }
-        }));
+        }).build());
     }
     let c_scheme = core.clone();
     let c_setup = core.clone();
