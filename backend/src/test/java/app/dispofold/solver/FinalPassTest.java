@@ -87,7 +87,7 @@ class FinalPassTest {
     }
 
     @Test
-    void withFreeCellsNoSingleChangeOfAnyCellMakesThePlanBetterAndTheSameSeedGivesTheSamePlan() {
+    void withFreeDaysNoSingleChangeOfAnyDayMakesThePlanBetterAndTheSameSeedGivesTheSamePlan() {
         Roster first = passOnly(solveWithoutPass(roster()), true);
         assertThat(anyBetterChange(first, true)).isFalse();
         Roster second = passOnly(solveWithoutPass(roster()), true);
