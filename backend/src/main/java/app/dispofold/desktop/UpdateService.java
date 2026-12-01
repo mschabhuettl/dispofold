@@ -132,8 +132,8 @@ public class UpdateService {
 
     /** The answer to every update action in a Flatpak. */
     static UpdateException flatpakRefusal() {
-        return new UpdateException("update.flatpak", "Dispofold ist als Flatpak installiert: Updates kommen über die"
-                + " Softwareverwaltung oder mit \"flatpak update\".");
+        return new UpdateException("update.flatpak", "Dispofold ist als Flatpak installiert und aktualisiert sich nicht"
+                + " selbst; neue Versionen kommen über Flatpak (Einstellungen, Updates).");
     }
 
     private void refuseInFlatpak() throws UpdateException {

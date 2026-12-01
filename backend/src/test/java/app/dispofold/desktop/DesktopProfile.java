@@ -57,6 +57,8 @@ public class DesktopProfile implements QuarkusTestProfile {
         return Map.of("dispofold.desktop.secret", SECRET,
                 "dispofold.desktop.db-password", DatabaseKey.derive("test password", new byte[16]),
                 "dispofold.data-dir", BASE + "/daten",
-                "dispofold.versions-dir", BASE + "/versionen");
+                "dispofold.versions-dir", BASE + "/versionen",
+                // as outside a Flatpak, also when the tests run in one (DesktopFlatpakTest sets true)
+                "dispofold.update.flatpak", "false");
     }
 }

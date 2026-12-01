@@ -165,6 +165,7 @@ class SupervisorTest {
         folders = Folders.of(tmp.resolve("base"), program);
         supervisor = new Supervisor(folders, new BundleVerifier(keys.getPublic()), runner, ui, Duration.ofSeconds(1),
                 SECRET);
+        supervisor.flatpak = false; // as outside a Flatpak, also when the tests run in one
         Files.createDirectories(folders.db());
         Files.writeString(folders.db().resolve("dispofold.mv.db"), "data before update");
     }
