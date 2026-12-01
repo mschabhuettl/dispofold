@@ -57,7 +57,13 @@
         return { detail: `role ${me.role}` };
       })) &&
       (await step('update question', async () => {
-        // a fresh data folder: the page asks once whether to check for new versions; "Nein" keeps the test offline
+        // a fresh data folder: the page asks once whether to check for new versions; "Nein" keeps the test offline.
+        // A Flatpak brings its updates itself: never asked, and the Updates page says so.
+        if ((await api('GET', '/api/desktop/update?check=false')).flatpak) {
+          await sleep(3000);
+          if (document.getElementById('update-consent')) throw new Error('asked in the Flatpak');
+          return { detail: 'Flatpak: not asked' };
+        }
         for (let i = 0; i < 40 && !document.getElementById('update-consent'); i++) await sleep(250);
         const no = document.querySelector('#update-consent .btn-secondary');
         if (!no) throw new Error('not asked on the first start');
