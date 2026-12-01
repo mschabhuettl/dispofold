@@ -3,14 +3,14 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
-## Unveröffentlicht
+## 0.39.0 (2026-12-01)
 
 - **Bereich und Tag neu besetzt, mit den Gewohnheiten:** Bei gleicher Besetzung wählt der Zug nach den Gewohnheiten
   der Person (neue Schicht, neue Länge, seltene Schicht, Dienst nur von Hand), und jeder geänderte Dienst wird vor dem
   Zug gegen die harten Regeln geprüft. Auf den synthetischen Monaten gibt er meist weniger 12-h-Dienste an Personen
   ohne 12 h, weniger neue Schichten und weniger Einzeldienste als 0.38.0, bei etwa gleichem Bedarfswert über alle
-  Läufe; die Suche ist etwa ein Sechstel schneller (Zahlen in docs/regeln.md). Pläne mit Bereichen mit beiden Arten
-  von Fenstern ändern sich beim nächsten Planen, andere nicht.
+  Läufe; die Suche ist dort etwa ein Sechstel schneller, auf anderen Daten weniger (Zahlen in docs/regeln.md). Pläne
+  mit Bereichen mit beiden Arten von Fenstern ändern sich beim nächsten Planen, andere nicht.
 - **Züge im Log:** Die einfache Änderung, die der Zug nach fünf erfolglosen Versuchen gibt, zählt als eigene Art
   (`fallback`) statt als Änderung, und die Versuche des Zugs werden nach ihrem Ausgang gezählt.
 
