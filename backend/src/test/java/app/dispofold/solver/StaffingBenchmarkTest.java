@@ -40,6 +40,7 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
  * a folder with them to analyse instead of solving, {@code -Dsolver.staffing.drivers=true} what holds the duties
  * above the demand, {@code -Dsolver.staffing.overstaffed=true} whether one change lowers the hours above the
  * maximum, {@code -Dsolver.staffing.twelve=true} what holds the duties of 12 hours and more,
+ * {@code -Dsolver.staffing.shorter=true} what keeps each duty from a shorter shift (as the analysis gives it),
  * {@code -Dsolver.staffing.weights=overMinimum:8000,...} weights,
  * {@code -Dsolver.staffing.targetTolerance} the tolerance around the target in hours,
  * {@code -Dsolver.staffing.moves} the move limit (default 1000000, the thoroughness NORMAL) and
@@ -128,6 +129,9 @@ class StaffingBenchmarkTest {
             }
             if (Boolean.getBoolean("solver.staffing.twelve")) {
                 LOG.infof("TWELVE %s: %s", name.trim(), twelve(solved));
+            }
+            if (Boolean.getBoolean("solver.staffing.shorter")) {
+                LOG.infof("SHORTER %s: %s", name.trim(), mapper.writeValueAsString(facade.shorter(solved)));
             }
             if (Boolean.getBoolean("solver.staffing.drivers")) {
                 LOG.infof("DRIVERS %s: %s", name.trim(), drivers(solved));
