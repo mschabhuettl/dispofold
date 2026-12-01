@@ -59,9 +59,53 @@ class RestaffMovesTest {
                 // the staffing of the area alone said the move lowers the medium score: the full score agrees
                 HardMediumSoftScore after = director.executeTemporaryMove(move, true).raw();
                 assertThat(after.mediumScore()).as(ad.areaId() + " " + ad.day()).isGreaterThan(score.mediumScore());
+                assertThat(after.hardScore()).as(ad.areaId() + " " + ad.day())
+                        .isGreaterThanOrEqualTo(score.hardScore());
                 assertThat(director.calculateScore().raw()).isEqualTo(score);
             }
             assertThat(made).isPositive();
+        }
+    }
+
+    @Test
+    void theStaffingChangedOneCellAtATimeIsTheStaffingFromScratch() {
+        Roster roster = withGaps(roster());
+        DefaultSolverFactory<Roster> factory = (DefaultSolverFactory<Roster>) SolverFactory.<Roster>create(
+                SolverSetup.config(new SolveOptions(0, 1, 0, 0), EnvironmentMode.NO_ASSERT));
+        @SuppressWarnings("unchecked")
+        InnerScoreDirector<Roster, HardMediumSoftScore> director =
+                (InnerScoreDirector<Roster, HardMediumSoftScore>) factory.getScoreDirectorFactory()
+                        .createScoreDirectorBuilder().build();
+        try (director) {
+            director.setWorkingSolution(roster);
+            RestaffMoves moves = new RestaffMoves();
+            moves.phaseStarted(director);
+            Random random = new Random(3);
+            long[] weights = RestaffMoves.habitWeights(roster);
+            int checked = 0;
+            for (RestaffMoves.AreaDay ad : moves.areaDays()) {
+                List<DutyCell> cells = ad.cells();
+                RestaffMoves.Staffing staffing = new RestaffMoves.Staffing(ad, cells, roster.getCells(), weights);
+                int[] choice = new int[cells.size()];
+                staffing.reset(choice);
+                for (int step = 0; step < 50; step++) {
+                    int i = random.nextInt(cells.size());
+                    int k = random.nextInt(staffing.choices(i).size());
+                    long delta = staffing.delta(i, k);
+                    long before = staffing.medium();
+                    staffing.set(i, k);
+                    choice[i] = k;
+                    assertThat(staffing.medium()).isEqualTo(before + delta).isEqualTo(staffing.medium(choice));
+                    long habit = 0;
+                    for (int c = 0; c < cells.size(); c++) {
+                        ShiftOption o = staffing.choices(c).get(choice[c]);
+                        habit += o == null ? 0 : RestaffMoves.Staffing.habit(cells.get(c), o, weights);
+                    }
+                    assertThat(staffing.habit()).isEqualTo(habit);
+                    checked++;
+                }
+            }
+            assertThat(checked).isPositive();
         }
     }
 

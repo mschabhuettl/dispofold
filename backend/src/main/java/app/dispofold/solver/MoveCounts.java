@@ -17,12 +17,22 @@ import ai.timefold.solver.core.preview.api.move.Move;
  * starts without a gap on.
  * Counts only, for the solver log. The merges and the area-days planned anew report the moves they make
  * ({@link #made}), the same-day swap the swaps its filter lets through ({@link #swap}, one per step more than were
- * tried); the change gets the rest of the moves selected in a step.
+ * tried); the change gets the rest of the moves selected in a step. The plain change the restaff selector gives when
+ * it finds nothing is its own kind (fallback), and its tries are counted by outcome ({@link #tried}).
  */
 final class MoveCounts extends PhaseLifecycleListenerAdapter<Roster> {
 
     enum Kind {
-        CHANGE, SWAP, MERGE, RESTAFF
+        CHANGE, SWAP, MERGE, RESTAFF, FALLBACK
+    }
+
+    /**
+     * What became of a try of the restaff selector: an area-day taken (of them from a segment above its maximum), and
+     * why no move came of it: nobody at work in the area that day, no plan that staffs it better, or no plan that
+     * staffs it better and keeps the hard rules within the rounds of plans.
+     */
+    enum Try {
+        AREA_DAY, ABOVE_MAXIMUM, NOBODY_AT_WORK, NO_BETTER_PLAN, BREAKS_HARD
     }
 
     /** Selected, steps, steps that improved medium; per kind, over the whole search and from the first without gaps. */
@@ -33,11 +43,29 @@ final class MoveCounts extends PhaseLifecycleListenerAdapter<Roster> {
     private long mediumBefore;
     private long firstStepWithoutGaps = -1;
     private long mediumWithoutGaps;
+    private final long[] triesAll = new long[Try.values().length];
+    private final long[] triesNoGaps = new long[Try.values().length];
+    /** Whether this step starts without a gap, or one before it did. */
+    private boolean countingNoGaps;
+    private long steps;
 
-    /** A move the merge or restaff selector made in this step (a plain change the restaff selector gives as a change). */
+    /** A move the merge or restaff selector made in this step (the plain change the restaff selector gives as fallback). */
     void made(Kind kind, Move<Roster> move) {
         madeInStep.put(move, kind);
         selectedInStep[kind.ordinal()]++;
+    }
+
+    /** A try of the restaff selector and what became of it. */
+    void tried(Try outcome) {
+        triesAll[outcome.ordinal()]++;
+        if (countingNoGaps) {
+            triesNoGaps[outcome.ordinal()]++;
+        }
+    }
+
+    /** Steps started so far: the plan the selectors see changes only from one to the next. */
+    long steps() {
+        return steps;
     }
 
     /** A swap the same-day filter let through. */
@@ -50,6 +78,8 @@ final class MoveCounts extends PhaseLifecycleListenerAdapter<Roster> {
         madeInStep.clear();
         java.util.Arrays.fill(selectedInStep, 0);
         mediumBefore = medium(stepScope.getPhaseScope().getLastCompletedStepScope());
+        countingNoGaps = firstStepWithoutGaps >= 0 || mediumBefore > -ConstraintCatalog.DEMAND_WEIGHT;
+        steps++;
     }
 
     @Override
@@ -106,6 +136,11 @@ final class MoveCounts extends PhaseLifecycleListenerAdapter<Roster> {
         return ((HardMediumSoftScore) stepScope.getScore().raw()).mediumScore();
     }
 
+    /** Tries of the restaff selector with this outcome over the whole search. */
+    long tries(Try outcome) {
+        return triesAll[outcome.ordinal()];
+    }
+
     /** Selected, steps and steps that improved medium of this kind over the whole search. */
     long[] all(Kind kind) {
         return all[kind.ordinal()].clone();
@@ -114,12 +149,18 @@ final class MoveCounts extends PhaseLifecycleListenerAdapter<Roster> {
     /** Selected/steps/medium better per kind, for the whole search and from the first step without gaps on. */
     @Override
     public String toString() {
-        StringBuilder s = new StringBuilder("all ").append(line(all));
+        StringBuilder s = new StringBuilder("all ").append(line(all)).append(tries(triesAll));
         if (firstStepWithoutGaps >= 0) {
             s.append("; from the first step without gaps (").append(firstStepWithoutGaps).append(", medium ")
-                    .append(mediumWithoutGaps).append(") ").append(line(noGaps));
+                    .append(mediumWithoutGaps).append(") ").append(line(noGaps)).append(tries(triesNoGaps));
         }
         return s.toString();
+    }
+
+    private static String tries(long[] t) {
+        return String.format(java.util.Locale.ROOT, " (restaff tries %d, above maximum %d, nobody at work %d, no better"
+                + " plan %d, breaks a hard rule %d)", t[Try.AREA_DAY.ordinal()], t[Try.ABOVE_MAXIMUM.ordinal()],
+                t[Try.NOBODY_AT_WORK.ordinal()], t[Try.NO_BETTER_PLAN.ordinal()], t[Try.BREAKS_HARD.ordinal()]);
     }
 
     private static String line(long[][] counts) {
