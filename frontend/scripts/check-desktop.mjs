@@ -301,6 +301,22 @@ try {
     && formSeen.saved[1].source === 'https://api.github.com/repos/mschabhuettl/dispofold/releases/latest'
     && formSeen.saved[1].checkOnStart === true, JSON.stringify(formSeen.saved));
 
+  // Flatpak: Flatpak brings the updates; no question, no check, the Updates page only names "flatpak update"
+  const fpBase = await startServer({ MOCK_DESKTOP: '1', MOCK_FRONTEND: 'window', MOCK_UPDATE_ASK: '1' });
+  const fp = await browser.newPage({ locale: 'de-DE' });
+  const fpSeen = checks(fp);
+  await fp.route(/\/api\/desktop\/update\?/, (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({
+    current: '1.2.0', source: '', checkOnStart: false, available: null, error: null, errorCode: null, errorParams: null,
+    ask: false, releases: null, flatpak: true }) }));
+  await fp.goto(`${fpBase}/#/einstellungen`);
+  await fp.locator('.settings pre').waitFor();
+  await fp.waitForTimeout(800);
+  check('Flatpak: no question, no check, no update form; the page names "flatpak update"',
+    fpSeen.checks === 0 && await fp.locator('#update-consent').count() === 0
+    && await fp.locator('#update-source, #update-file').count() === 0
+    && (await fp.locator('.settings pre').innerText()) === 'flatpak update io.github.mschabhuettl.Dispofold',
+    `${fpSeen.checks} checks`);
+
   // 11. Docker build: the notice of the server's check for planners, dismissed per version; viewers never see it
   const serverBase = await startServer({ MOCK_RELEASE: '1.3.0' });
   const login = async (p, user) => {

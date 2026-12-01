@@ -37,10 +37,11 @@ public class DesktopResource {
     /**
      * {@code error} (German) with {@code errorCode} and {@code errorParams} as in the error bodies, or all null.
      * {@code ask}: no settings saved yet, so the interface asks once whether to check automatically; {@code releases}
-     * is the source it saves on "Ja".
+     * is the source it saves on "Ja". {@code flatpak}: installed as a Flatpak, which brings the updates itself; then
+     * nothing is checked or asked and every update action is refused ({@code desktop.update.flatpak}).
      */
     public record UpdateInfo(String current, String source, boolean checkOnStart, Available available, String error,
-            String errorCode, Map<String, Object> errorParams, boolean ask, String releases) {
+            String errorCode, Map<String, Object> errorParams, boolean ask, String releases, boolean flatpak) {
     }
 
     public record Staged(String version) {
@@ -63,6 +64,9 @@ public class DesktopResource {
     @Path("update")
     public UpdateInfo update(@QueryParam("check") boolean check) {
         Settings s = updates.settings();
+        if (updates.flatpak()) {
+            return new UpdateInfo(updates.current().toString(), "", false, null, null, null, null, false, null, true);
+        }
         Available available = null;
         UpdateException error = null;
         if (check) {
@@ -75,7 +79,7 @@ public class DesktopResource {
         }
         return new UpdateInfo(updates.current().toString(), s.source(), s.checkOnStart(), available,
                 error == null ? null : error.getMessage(), error == null ? null : "desktop." + error.code(),
-                error == null ? null : error.params(), updates.stored().isEmpty(), updates.releasesApi());
+                error == null ? null : error.params(), updates.stored().isEmpty(), updates.releasesApi(), false);
     }
 
     @PUT
@@ -84,6 +88,9 @@ public class DesktopResource {
     public Settings settings(Settings settings) throws IOException {
         if (settings == null) {
             throw ApiErrors.error(Status.BAD_REQUEST, "desktop.update.settingsMissing", "Einstellungen fehlen");
+        }
+        if (updates.flatpak()) {
+            throw error(UpdateService.flatpakRefusal());
         }
         UpdateService.invalidSource(settings.source()).ifPresent(e -> {
             throw error(e);

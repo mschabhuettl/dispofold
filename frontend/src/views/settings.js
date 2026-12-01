@@ -8,6 +8,16 @@ import { t } from '../lib/texts.js';
 export async function render(root, ctx) {
   const { api } = ctx;
   let info = await api.desktopUpdate(false);
+  if (info.flatpak) {
+    // Flatpak brings the updates: no source, no check, no file
+    root.append(h('h1', {}, t('settings.title')),
+      h('div.settings', {},
+        h('section.section', { 'aria-labelledby': 'h-update' }, h('h2', { id: 'h-update' }, t('settings.updates')),
+          h('p', {}, t('settings.current', { version: info.current ?? '?' })),
+          h('p', {}, t('settings.flatpak')),
+          h('pre', {}, 'flatpak update io.github.mschabhuettl.Dispofold'))));
+    return;
+  }
   let checked = false; // "Kein Update verfügbar" only after a search (check=false never asks the source)
 
   const source = h('input', { id: 'update-source', type: 'text', value: info.source ?? '', spellcheck: 'false',

@@ -33,6 +33,7 @@ import org.jboss.logging.Logger;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import app.dispofold.desktop.launcher.Sandbox;
 import app.dispofold.desktop.update.AtomicFiles;
 import app.dispofold.desktop.update.BundleException;
 import app.dispofold.desktop.update.BundleVerifier;
@@ -108,6 +109,10 @@ public class UpdateService {
     @ConfigProperty(name = "dispofold.update-check.url")
     String releasesApi;
 
+    /** Set by the tests; else whether the program runs in a Flatpak sandbox. */
+    @ConfigProperty(name = "dispofold.update.flatpak")
+    Optional<Boolean> flatpakOverride;
+
     BundleVerifier verifier = new BundleVerifier();
 
     /** Closes a download that is still running after its deadline (HttpClient timeouts end with the headers). */
@@ -119,6 +124,23 @@ public class UpdateService {
 
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
             .followRedirects(HttpClient.Redirect.NORMAL).build();
+
+    /** A Flatpak is updated by Flatpak (software centre, {@code flatpak update}): no check, no bundle, no source. */
+    public boolean flatpak() {
+        return flatpakOverride.orElseGet(Sandbox::flatpak);
+    }
+
+    /** The answer to every update action in a Flatpak. */
+    static UpdateException flatpakRefusal() {
+        return new UpdateException("update.flatpak", "Dispofold ist als Flatpak installiert: Updates kommen über die"
+                + " Softwareverwaltung oder mit \"flatpak update\".");
+    }
+
+    private void refuseInFlatpak() throws UpdateException {
+        if (flatpak()) {
+            throw flatpakRefusal();
+        }
+    }
 
     public Version current() {
         return Version.parse(applicationVersion);
@@ -311,6 +333,7 @@ public class UpdateService {
 
     /** Downloads or copies the newest bundle, verifies it and stages it; returns its version. */
     public synchronized Version install() throws UpdateException {
+        refuseInFlatpak();
         Found found = find(settings().source()).orElseThrow(() -> new UpdateException("update.noneAvailable",
                 "Kein neueres Update verfügbar."));
         Path part = newPart();
@@ -344,6 +367,7 @@ public class UpdateService {
 
     /** Verifies an uploaded bundle and stages it; returns its version. */
     public synchronized Version installFile(InputStream body) throws UpdateException {
+        refuseInFlatpak();
         Path part = newPart();
         try {
             copyLimited(body, part);

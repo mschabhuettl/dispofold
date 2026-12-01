@@ -46,6 +46,8 @@ final class Supervisor {
     private final String secret;
     private final int keepBackups;
     TreeDeleter deleter = BundleVerifier::deleteTree;
+    /** In a Flatpak only the bundled version starts and no bundle is staged: Flatpak updates the program. */
+    boolean flatpak = Sandbox.flatpak();
     private volatile boolean quitting;
     private volatile AppRunner.Child current;
     /** Versions backed up before their first start during this run of the launcher. */
@@ -93,7 +95,9 @@ final class Supervisor {
     /** Runs until the app ends for good; returns the launcher's exit code. */
     int run(String password) throws IOException {
         while (!quitting) {
-            stageIncoming();
+            if (!flatpak) {
+                stageIncoming();
+            }
             Choice choice = choose();
             String version = choice.version().toString();
             if (!choice.trial()) {
@@ -279,7 +283,7 @@ final class Supervisor {
     /**
      * The version to start: a staged trial; else the installed current version if newer than the bundled one,
      * then the previous one, then the bundled one. Installed versions are verified before every start; a version
-     * that fails is skipped.
+     * that fails is skipped. In a Flatpak always the bundled one.
      */
     Choice choose() throws IOException {
         recoverPasswordChange();
@@ -290,6 +294,9 @@ final class Supervisor {
             BundleVerifier.deleteTree(pending);
             copyTree(folders.data().resolve("sicherungen").resolve(state.backup), pending);
             Files.move(pending, folders.db(), StandardCopyOption.ATOMIC_MOVE);
+        }
+        if (flatpak) {
+            return bundled();
         }
         if (state.trial != null) {
             Choice trial = installed(state.trial, state, null);

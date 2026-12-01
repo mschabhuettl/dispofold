@@ -366,7 +366,7 @@ async function quit() {
  */
 async function desktopUpdates() {
   let info = await api.desktopUpdate(false).catch(() => null);
-  if (!info) return;
+  if (!info || info.flatpak) return; // a Flatpak is updated by Flatpak
   if (info.ask) {
     const answer = await askForChecks();
     if (answer === null) return; // no answer: nothing saved, nothing checked

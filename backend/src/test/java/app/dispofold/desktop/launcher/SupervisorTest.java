@@ -273,6 +273,20 @@ class SupervisorTest {
     }
 
     @Test
+    void inAFlatpakOnlyTheBundledVersionStartsAndNoBundleIsStaged() throws IOException {
+        supervisor.flatpak = true;
+        offer("1.1.0");
+        runner.steps.add(new Step(true, AppRunner.EXIT_RESTART, () -> offer("1.2.0")));
+        runner.steps.add(new Step(true, 0, () -> { }));
+        assertThat(supervisor.run("pw")).isZero();
+        assertThat(runner.started).containsExactly("1.0.0", "1.0.0");
+        assertThat(state().trial).isNull();
+        assertThat(state().current).isNull();
+        assertThat(folders.versions().resolve("1.1.0")).doesNotExist();
+        assertThat(folders.versions().resolve("1.2.0")).doesNotExist();
+    }
+
+    @Test
     void undeletableOldVersionDoesNotStopTheNewOne() throws IOException {
         // 1.1.0, then 1.2.0, then 1.3.0: committing 1.3.0 removes 1.1.0, which is locked (Windows file lock).
         supervisor.deleter = dir -> {
