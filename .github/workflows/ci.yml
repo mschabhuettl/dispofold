@@ -463,3 +463,7 @@ jobs:
           docker compose down -v
           docker image rm "dispofold.invalid/dispofold-backend:ci-${{ github.run_id }}" \
             "dispofold.invalid/dispofold-frontend:ci-${{ github.run_id }}"
+
+  flatpak:
+    # The Flatpak built from source without network, linted and self-tested (flatpak.yml; the release publishes it)
+    uses: ./.github/workflows/flatpak.yml

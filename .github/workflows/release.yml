@@ -282,12 +282,24 @@ jobs:
       publish: true
     secrets: inherit
 
+  desktop-flatpak:
+    # The Flatpak bundles for x86_64 and aarch64: built offline, linted, installed and self-tested
+    needs: [version, draft]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/flatpak.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      publish: true
+    secrets: inherit
+
   publish:
     # Publishes the draft only when every upload job succeeded.
-    needs: [images, desktop-linux, desktop-windows, desktop-arm]
+    needs: [images, desktop-linux, desktop-windows, desktop-arm, desktop-flatpak]
     if: >-
       always() && needs.images.result == 'success' && needs.desktop-linux.result == 'success'
       && needs.desktop-windows.result == 'success' && needs.desktop-arm.result == 'success'
+      && needs.desktop-flatpak.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
