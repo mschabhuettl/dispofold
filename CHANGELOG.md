@@ -3,6 +3,14 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## Unveröffentlicht
+
+- **Was kürzere Schichten verhindert:** `GET /api/plans/{month}/shorter` (nur für Planer) probiert auf dem
+  gespeicherten Plan für jeden Dienst jede kürzere Schicht seines Bereichs und den freien Tag, mit dem Rest des Plans
+  wie er ist und der vollen Bewertung, und zählt je Längenklasse, was jeden Versuch abhält: nicht wählbar, Lücke,
+  harte Regel (welche), schlechter (welche Regel am meisten), gleich oder besser. Nur Zählungen und Regel-Kennungen,
+  keine Personen, Schichten oder Tage (docs/api.md). Die Planung ändert sich nicht.
+
 ## 0.39.0 (2026-12-01)
 
 - **Bereich und Tag neu besetzt, mit den Gewohnheiten:** Bei gleicher Besetzung wählt der Zug nach den Gewohnheiten

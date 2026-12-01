@@ -250,6 +250,7 @@ Gespeichert werden Planungsmonat und Plan nur zusammen: scheitert die Bewertung 
 | `GET` | `/api/plans/{month}/problems` | alle Abzüge des Plans aus einer Analyse für die Problemliste, nur für `planner`; siehe unten |
 | `GET` | `/api/plans/{month}/coverage/{areaId}` | Liste von `CoverageSegment` für den ganzen Monat |
 | `GET` | `/api/plans/{month}/candidates?areaId=&from=&to=` | wer eine Bedarfslücke übernehmen kann, nur für `planner`; siehe unten |
+| `GET` | `/api/plans/{month}/shorter` | was jeden Dienst des gespeicherten Plans von einer kürzeren Schicht abhält, nur Zählungen, nur für `planner`; siehe unten |
 | `POST` | `/api/plans/{month}/finalize` | schließt den Monat ab (Status `CLOSED`), Antwort Liste von `HistoryEntry` mit `source: "plan"` |
 | `POST` | `/api/plans/{month}/reopen` | öffnet einen abgeschlossenen Monat wieder |
 | `GET` | `/api/plans/{month}/export?format=xlsx\|csv\|json` | Datei-Download, nur für `planner`; merkt wie `issued`, dass der Plan exportiert wurde |
@@ -289,6 +290,26 @@ beschäftigt, nicht fixiert) und für die der Dienst keinen neuen harten Versto�
 Stunden, die bisher zum Soll zählen (Dienste und gutgeschriebene Tage). Sortiert: zuerst die ohne `onRequest`, dann
 die nur von Hand; darin nach `plannedHours - targetHours`, die mit den wenigsten Stunden zuerst. Fehler: `400`
 `candidates.span`, `404` `area.unknown`.
+
+Was kürzere Schichten verhindert (`GET .../shorter`): Für jeden Dienst des gespeicherten Plans, den die Planung
+gesetzt hat, probiert der Endpunkt jede kürzere Schicht seines Bereichs und den freien Tag, der Rest des Plans bleibt
+wie er ist, und bewertet jeden Versuch mit der vollen Bewertung. Er plant nicht und ändert nichts; während einer
+Planung des Monats nimmt er den zuletzt gespeicherten Stand. Jeder Versuch bekommt den ersten zutreffenden Ausgang:
+`notSelectable` (die Schicht steht der Person für die Planung nicht zur Wahl: Einschränkung, nur von Hand, nicht an
+diesem Wochentag, ein Bereich, der nicht mehr zur Person gehört; nicht bewertet), `gap` (insgesamt weniger Bedarf
+gedeckt), `hard` (eine harte Regel schlechter), `better` oder `equal` (volle Bewertung), `mediumWorse` (mehr Besetzung
+über der Höchstbesetzung oder außerhalb jedes Bedarfs), `softWorse`. Die Antwort enthält nur Zählungen und
+Regel-Kennungen, keine Personen, Schichten, Bereiche oder Tage: `{ "lengths": [{ "length", "duties", "pinned",
+"shorter", "best", "drop", "hardBy", "worseBy", "softDelta" }] }`, je Längenklasse des Dienstes (`<8`, `8-10`,
+`10-12`, `12+` Stunden). `duties`: Dienste der Klasse, `pinned`: von Hand fixierte (nicht probiert); `shorter`:
+Versuche mit kürzerer Schicht je Ausgang; `best`: Dienste nach dem besten Ausgang ihrer kürzeren Schichten (`none`:
+keine kürzere Schicht im Bereich); `drop`: der freie Tag je Ausgang; `hardBy`: harte Versuche nach der harten Regel
+mit dem größten Verlust; `worseBy`: schlechtere Versuche nach der Regel mit dem größten Verlust auf ihrer Stufe;
+`softDelta`: die Änderung der weichen Stufe je Regel (negativ: ein Verlust), summiert über die nach der vollen
+Bewertung beste kürzere Schicht jedes Dienstes unter denen ohne Lücke und ohne harten Verstoß.
+Beispiel mit einem Sitzungs-Cookie aus der Anmeldung (Adresse und Monat anpassen):
+`curl -c k -d j_username=… -d j_password=… http://localhost:8080/j_security_check` und dann
+`curl -b k http://localhost:8080/api/plans/2027-01/shorter`.
 
 Abwesenheit aus einer Zelle (`POST .../absence`), Body
 `{ "personId", "from", "to", "typeCode", "revision", "confirm" }` mit `from` und `to` im Monat (`to` nicht vor
