@@ -136,7 +136,7 @@ public class TimefoldPlanningFacade implements PlanningFacade {
                     if (!job.stopRequested) {
                         best = solver.solve(roster);
                         timeLimitReached = !job.stopRequested
-                                && timeLimitReached(options, (DefaultSolver<Roster>) solver);
+                                && timeLimitReached(options, (DefaultSolver<Roster>) solver, counts);
                     }
                 }
                 if (options.gapsOnly()) {
@@ -165,13 +165,15 @@ public class TimefoldPlanningFacade implements PlanningFacade {
     }
 
     /**
-     * The time limit, not the move limit, ended the search: fewer moves than the limit and the time used up. Without a
-     * move limit the time limit is the planned end, not a sign that the plan depends on the machine.
+     * The time limit, not the move limit, ended the search: fewer moves than the limit and the time used up, or the
+     * final pass after them did not run to its end (filling gaps has none). Without a move limit the time limit is
+     * the planned end, not a sign that the plan depends on the machine.
      */
-    static boolean timeLimitReached(SolveOptions options, DefaultSolver<Roster> solver) {
+    static boolean timeLimitReached(SolveOptions options, DefaultSolver<Roster> solver, MoveCounts counts) {
         return options.moveLimit() > 0 && options.timeLimitSeconds() > 0
-                && solver.getMoveEvaluationCount() < options.moveLimit()
-                && solver.getTimeMillisSpent() >= options.timeLimitSeconds() * 1000L;
+                && (solver.getMoveEvaluationCount() < options.moveLimit()
+                        && solver.getTimeMillisSpent() >= options.timeLimitSeconds() * 1000L
+                        || !options.gapsOnly() && !counts.passDone());
     }
 
     private SolveProgress progress(Roster roster, long elapsed, boolean finished) {

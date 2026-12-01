@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import ai.timefold.solver.core.api.solver.SolverFactory;
 import ai.timefold.solver.core.config.solver.EnvironmentMode;
+import ai.timefold.solver.core.impl.localsearch.scope.LocalSearchStepScope;
 import ai.timefold.solver.core.impl.phase.event.PhaseLifecycleListenerAdapter;
 import ai.timefold.solver.core.impl.phase.scope.AbstractStepScope;
 import ai.timefold.solver.core.impl.solver.DefaultSolver;
@@ -31,7 +32,10 @@ class MoveCountsTest {
         solver.addPhaseLifecycleListener(new PhaseLifecycleListenerAdapter<>() {
             @Override
             public void stepEnded(AbstractStepScope<Roster> stepScope) {
-                steps[0]++;
+                // the steps of the local search; the final pass after it is one more step of its own
+                if (stepScope instanceof LocalSearchStepScope) {
+                    steps[0]++;
+                }
             }
         });
         solver.solve(roster);
@@ -53,7 +57,7 @@ class MoveCountsTest {
         assertThat(perMerge).isBetween(4.5, 5.5);
         // the start plan of the small month has no gap: counted from the first step on
         assertThat(counts.toString()).startsWith("all change ").contains(", swap ", ", merge ",
-                "; from the first step without gaps (0, medium ");
+                "; from the first step without gaps (0, medium ", "; final pass rounds ");
     }
 
     @Test

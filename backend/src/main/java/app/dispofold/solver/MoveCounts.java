@@ -18,7 +18,8 @@ import ai.timefold.solver.core.preview.api.move.Move;
  * Counts only, for the solver log. The merges and the area-days planned anew report the moves they make
  * ({@link #made}), the same-day swap the swaps its filter lets through ({@link #swap}, one per step more than were
  * tried); the change gets the rest of the moves selected in a step. The plain change the restaff selector gives when
- * it finds nothing is its own kind (fallback), and its tries are counted by outcome ({@link #tried}).
+ * it finds nothing is its own kind (fallback), and its tries are counted by outcome ({@link #tried}). The final pass
+ * after the search reports its rounds, tries and improvements ({@link #pass}).
  */
 final class MoveCounts extends PhaseLifecycleListenerAdapter<Roster> {
 
@@ -48,6 +49,10 @@ final class MoveCounts extends PhaseLifecycleListenerAdapter<Roster> {
     /** Whether this step starts without a gap, or one before it did. */
     private boolean countingNoGaps;
     private long steps;
+    private long passRounds;
+    private long passTries;
+    private long passImprovements;
+    private boolean passCut;
 
     /** A move the merge or restaff selector made in this step (the plain change the restaff selector gives as fallback). */
     void made(Kind kind, Move<Roster> move) {
@@ -73,8 +78,24 @@ final class MoveCounts extends PhaseLifecycleListenerAdapter<Roster> {
         selectedInStep[Kind.SWAP.ordinal()]++;
     }
 
+    /** The final pass ({@link FinalPass}): rounds over the cells, changes tried and taken, cut by stop or time. */
+    void pass(long rounds, long tries, long improvements, boolean cut) {
+        passRounds = rounds;
+        passTries = tries;
+        passImprovements = improvements;
+        passCut = cut;
+    }
+
+    /** Whether the final pass ran to its end: not skipped (time limit or stop before it) and not cut short. */
+    boolean passDone() {
+        return passRounds > 0 && !passCut;
+    }
+
     @Override
     public void stepStarted(AbstractStepScope<Roster> stepScope) {
+        if (!(stepScope instanceof LocalSearchStepScope<Roster>)) {
+            return;
+        }
         madeInStep.clear();
         java.util.Arrays.fill(selectedInStep, 0);
         mediumBefore = medium(stepScope.getPhaseScope().getLastCompletedStepScope());
@@ -154,6 +175,8 @@ final class MoveCounts extends PhaseLifecycleListenerAdapter<Roster> {
             s.append("; from the first step without gaps (").append(firstStepWithoutGaps).append(", medium ")
                     .append(mediumWithoutGaps).append(") ").append(line(noGaps)).append(tries(triesNoGaps));
         }
+        s.append(String.format(java.util.Locale.ROOT, "; final pass rounds %d, tries %d, improvements %d%s", passRounds,
+                passTries, passImprovements, passCut ? ", cut" : ""));
         return s.toString();
     }
 

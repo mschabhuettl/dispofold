@@ -8,7 +8,8 @@ import app.dispofold.model.Thoroughness;
  * to ten times the time measured with 150 people (about 2, 7 and 21 minutes), so that a much slower machine still
  * ends at the move limit. VERY_THOROUGH, for the final plan of a month, has the narrowest margin: its 10 000 000
  * moves took about 35 minutes on the demo month (150 people) on a machine where NORMAL takes 3 minutes, not 7, so
- * about 80 minutes on a machine like the one of the figures above; its two hours stay above that. When a time limit
+ * about 80 minutes on a machine like the one of the figures above; its two hours stay above that. The final pass after
+ * the moves (FinalPass) adds about a tenth to a NORMAL search, more from THOROUGH on. When a time limit
  * ends a search before its moves, the plan says so (PlanState.timeLimitReached): it then depends on the machine.
  *
  * @param moves evaluated moves

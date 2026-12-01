@@ -17,6 +17,8 @@ import ai.timefold.solver.core.config.heuristic.selector.move.generic.SwapMoveSe
 import ai.timefold.solver.core.config.localsearch.LocalSearchPhaseConfig;
 import ai.timefold.solver.core.config.localsearch.decider.acceptor.LocalSearchAcceptorConfig;
 import ai.timefold.solver.core.config.localsearch.decider.forager.LocalSearchForagerConfig;
+import ai.timefold.solver.core.config.phase.PhaseConfig;
+import ai.timefold.solver.core.config.phase.custom.CustomPhaseConfig;
 import ai.timefold.solver.core.config.solver.EnvironmentMode;
 import ai.timefold.solver.core.config.solver.SolverConfig;
 import ai.timefold.solver.core.config.solver.termination.TerminationConfig;
@@ -50,30 +52,36 @@ public final class SolverSetup {
      *        {@link RestaffMoves#applies}
      */
     public static SolverConfig config(SolveOptions options, EnvironmentMode mode, boolean swaps, boolean restaffs) {
+        // The move limit and the unimproved stop end the local search, not the solver, so that the final pass still
+        // runs after them; the time limit ends both (a pass cut short keeps what it took). Without any limit local
+        // search would run forever; one hour is the safety net.
         List<TerminationConfig> limits = new ArrayList<>();
-        if (options.timeLimitSeconds() > 0) {
-            limits.add(new TerminationConfig().withSecondsSpentLimit((long) options.timeLimitSeconds()));
-        }
         if (options.moveLimit() > 0) {
             limits.add(new TerminationConfig().withMoveCountLimit(options.moveLimit()));
         }
-        // Without any limit local search would run forever; one hour is the safety net (the unimproved stop alone,
-        // on the phase below, is a limit as well).
-        TerminationConfig termination = limits.isEmpty() && options.unimprovedSeconds() <= 0
-                ? new TerminationConfig().withHoursSpentLimit(1L)
-                : limits.isEmpty() ? new TerminationConfig()
-                : new TerminationConfig().withTerminationConfigList(limits);
+        // On the phase, not the solver: there it counts from the first move. On the solver it counts from the start
+        // of the solve until the first move, so a slow start alone could end the search before its first move.
+        if (options.unimprovedSeconds() > 0) {
+            limits.add(new TerminationConfig().withUnimprovedSecondsSpentLimit((long) options.unimprovedSeconds()));
+        }
+        TerminationConfig termination = options.timeLimitSeconds() > 0
+                ? new TerminationConfig().withSecondsSpentLimit((long) options.timeLimitSeconds())
+                : limits.isEmpty() ? new TerminationConfig().withHoursSpentLimit(1L) : new TerminationConfig();
 
         LocalSearchPhaseConfig localSearch = new LocalSearchPhaseConfig()
                 .withMoveSelectorConfig(options.gapsOnly() || !swaps ? gapMoves() : restaffs ? restaffMoves() : moves())
                 .withAcceptorConfig(new LocalSearchAcceptorConfig().withLateAcceptanceSize(400))
                 .withForagerConfig(new LocalSearchForagerConfig().withAcceptedCountLimit(1));
-        // On the phase, not the solver: there it counts from the first move. On the solver it counts from the start
-        // of the solve until the first move, so a slow start alone could end the search before its first move.
-        if (options.unimprovedSeconds() > 0) {
-            localSearch.withTerminationConfig(
-                    new TerminationConfig().withUnimprovedSecondsSpentLimit((long) options.unimprovedSeconds()));
+        if (!limits.isEmpty()) {
+            localSearch.withTerminationConfig(limits.size() == 1 ? limits.get(0)
+                    : new TerminationConfig().withTerminationConfigList(limits));
         }
+        // Filling gaps only keeps every duty of the plan: no pass over all cells there (see GapFill). Without a move
+        // limit or an unimproved stop the time limit ends the local search, and the pass could never run.
+        List<PhaseConfig> phases = options.gapsOnly() || limits.isEmpty() ? List.of(localSearch)
+                : List.of(localSearch, new CustomPhaseConfig().withCustomPhaseCommandClassList(List.of(FinalPass.class))
+                        .withCustomProperties(Map.of("freeCells",
+                                String.valueOf(options.moveLimit() >= FinalPass.FREE_CELLS_FROM_MOVES))));
 
         return new SolverConfig()
                 .withSolutionClass(Roster.class)
@@ -82,7 +90,7 @@ public final class SolverSetup {
                 .withEnvironmentMode(mode)
                 .withRandomSeed(options.seed())
                 .withTerminationConfig(termination)
-                .withPhases(localSearch);
+                .withPhaseList(phases);
     }
 
     /**
