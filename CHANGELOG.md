@@ -3,7 +3,7 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
-## Unveröffentlicht
+## 0.40.0 (2026-12-01)
 
 - **Was kürzere Schichten verhindert:** `GET /api/plans/{month}/shorter` (nur für Planer) probiert auf dem
   gespeicherten Plan für jeden Dienst jede kürzere Schicht seines Bereichs und den freien Tag, mit dem Rest des Plans
