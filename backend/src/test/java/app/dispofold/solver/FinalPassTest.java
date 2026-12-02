@@ -138,31 +138,43 @@ class FinalPassTest {
         Roster start = new RosterBuilder(StaffingBenchmarkTest.withMaxPlus(Fixtures.input(Fixtures.SMALL), 1)).build();
         InitialRoster.fill(start);
         Roster roster = solve(start, MOVES);
+        // two people get a duty above the minimum on a day they were free
         DutyCell kept = null;
         DutyCell cut = null;
         for (DutyCell c : roster.getCells()) {
-            if (c.isPinned() || !c.isInMonth() || !c.isWork() || kept != null && c.getStaff() == kept.getStaff()) {
+            if (c.isPinned() || !c.isInMonth() || c.getShift() != null || c.getAbsenceCode() != null
+                    || kept != null && c.getStaff() == kept.getStaff()) {
                 continue;
             }
-            Staff s = c.getStaff();
-            int old = s.getScaledTargetMinutes();
-            int length = c.getCountedMinutes();
-            s.setScaledTargetMinutes(kept == null ? justInside(roster, c) : counted(roster, s) - length);
             InnerScoreDirector<Roster, HardMediumSoftScore> director = director(roster);
             HardMediumSoftScore base = director.calculateScore().raw();
-            HardMediumSoftScore without = director.executeTemporaryMove(Moves.change(MergeMoves.SHIFT, c, null),
-                    false).raw();
-            if (FinalPass.softOnly(base, without) && without.compareTo(base) > 0) {
-                if (kept == null) {
-                    kept = c;
-                    continue;
-                }
-                cut = c;
-                break;
+            ShiftOption added = c.getOptions().stream().filter(o -> !o.isCompRest() && FinalPass.softOnly(base,
+                    director.executeTemporaryMove(Moves.change(MergeMoves.SHIFT, c, o), false).raw()))
+                    .findFirst().orElse(null);
+            if (added == null) {
+                continue;
             }
-            s.setScaledTargetMinutes(old);
+            c.setShift(added);
+            if (kept == null) {
+                kept = c;
+                continue;
+            }
+            cut = c;
+            break;
         }
         assertThat(cut).as("two duties above the minimum").isNotNull();
+        Staff ks = kept.getStaff();
+        ks.setScaledTargetMinutes(justInside(roster, kept));
+        Staff cs = cut.getStaff();
+        cs.setScaledTargetMinutes(counted(roster, cs) - cut.getCountedMinutes());
+        InnerScoreDirector<Roster, HardMediumSoftScore> director = director(roster);
+        HardMediumSoftScore base = director.calculateScore().raw();
+        for (DutyCell c : List.of(kept, cut)) {
+            HardMediumSoftScore without = director.executeTemporaryMove(Moves.change(MergeMoves.SHIFT, c, null),
+                    false).raw();
+            assertThat(FinalPass.softOnly(base, without) && without.compareTo(base) > 0)
+                    .as("removing the duty makes the plan better on the soft score only").isTrue();
+        }
         Staff s = kept.getStaff();
         Staff t = cut.getStaff();
         assertThat(FinalPass.belowTolerance(kept, null, Map.of(s, counted(roster, s)))).isTrue();
@@ -181,10 +193,79 @@ class FinalPassTest {
         assertThat(after.getMoveCounts().toString()).containsPattern("refused for the target [1-9]");
     }
 
-    /** The scaled target that leaves the person inside the tolerance with the duty and a quarter hour beyond without. */
+    /**
+     * Each minimum also the maximum: removing a duty opens a gap, giving one more overstaffs. A person above the scaled
+     * target with a duty and one under it free that day: only moving the duty from one to the other makes the plan
+     * better, and the pass does it.
+     */
+    @Test
+    void theSameDutyMovesFromAPersonAboveTheTargetToOneUnderIt() {
+        Roster start = new RosterBuilder(StaffingBenchmarkTest.withMaxPlus(Fixtures.input(Fixtures.SMALL), 0)).build();
+        InitialRoster.fill(start);
+        Roster roster = solve(start, MOVES);
+        DutyCell giver = null;
+        DutyCell taker = null;
+        search:
+        for (DutyCell c : roster.getCells()) {
+            if (c.isPinned() || !c.isInMonth() || !c.isWork()) {
+                continue;
+            }
+            for (DutyCell r : roster.getCells()) {
+                ShiftOption same = r.getStaff() == c.getStaff() || !r.getDate().equals(c.getDate()) || r.isPinned()
+                        || r.getShift() != null || r.getAbsenceCode() != null ? null : r.getOptions().stream()
+                        .filter(o -> o.getId().equals(c.getShift().getId())).findFirst().orElse(null);
+                if (same == null) {
+                    continue;
+                }
+                Staff g = c.getStaff();
+                Staff t = r.getStaff();
+                int oldG = g.getScaledTargetMinutes();
+                int oldT = t.getScaledTargetMinutes();
+                int length = c.getCountedMinutes();
+                g.setScaledTargetMinutes(counted(roster, g) - length);
+                t.setScaledTargetMinutes(counted(roster, t) + length);
+                InnerScoreDirector<Roster, HardMediumSoftScore> director = director(roster);
+                HardMediumSoftScore base = director.calculateScore().raw();
+                boolean alone = director.executeTemporaryMove(Moves.change(MergeMoves.SHIFT, c, null), false).raw()
+                        .compareTo(base) > 0
+                        || director.executeTemporaryMove(Moves.change(MergeMoves.SHIFT, r, same), false).raw()
+                        .compareTo(base) > 0;
+                HardMediumSoftScore moved = director.executeTemporaryMove(Moves.compose(
+                        Moves.change(MergeMoves.SHIFT, c, null), Moves.change(MergeMoves.SHIFT, r, same)), false).raw();
+                if (!alone && moved.compareTo(base) > 0) {
+                    giver = c;
+                    taker = r;
+                    break search;
+                }
+                g.setScaledTargetMinutes(oldG);
+                t.setScaledTargetMinutes(oldT);
+            }
+        }
+        assertThat(giver).as("a duty only a transfer moves").isNotNull();
+        String from = giver.getStaff().getId();
+        String to = taker.getStaff().getId();
+        LocalDate day = giver.getDate();
+        String shift = giver.getShift().getId();
+
+        Roster after = passOnly(roster, false);
+        assertThat(cell(after, from, day).getShift()).isNull();
+        assertThat(cell(after, to, day).getShift().getId()).isEqualTo(shift);
+        assertThat(after.getMoveCounts().toString()).containsPattern("transfers [1-9]");
+    }
+
+    /**
+     * The scaled target that leaves the person inside the tolerance with the duty and a quarter hour beyond without
+     * it, with no duty or with compensatory rest (credited) instead.
+     */
     private static int justInside(Roster roster, DutyCell c) {
         Staff s = c.getStaff();
-        return counted(roster, s) - c.getCountedMinutes() + s.getTargetToleranceMinutes() + 15;
+        int instead = c.countedMinutes(null);
+        for (ShiftOption o : c.getOptions()) {
+            if (o.isCompRest()) {
+                instead = Math.max(instead, c.countedMinutes(o));
+            }
+        }
+        return counted(roster, s) - c.getCountedMinutes() + instead + s.getTargetToleranceMinutes() + 15;
     }
 
     private static DutyCell cell(Roster roster, String person, LocalDate day) {

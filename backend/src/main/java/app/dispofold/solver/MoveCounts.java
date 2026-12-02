@@ -53,6 +53,8 @@ final class MoveCounts extends PhaseLifecycleListenerAdapter<Roster> {
     private long passTries;
     private long passImprovements;
     private long passGuarded;
+    private long passTransferTries;
+    private long passTransfers;
     private boolean passCut;
 
     /** A move the merge or restaff selector made in this step (the plain change the restaff selector gives as fallback). */
@@ -80,11 +82,14 @@ final class MoveCounts extends PhaseLifecycleListenerAdapter<Roster> {
     }
 
     /** The final pass ({@link FinalPass}): rounds over the cells, changes tried and taken, cut by stop or time. */
-    void pass(long rounds, long tries, long improvements, long guarded, boolean cut) {
+    void pass(long rounds, long tries, long improvements, long guarded, long transferTries, long transfers,
+            boolean cut) {
         passRounds = rounds;
         passTries = tries;
         passImprovements = improvements;
         passGuarded = guarded;
+        passTransferTries = transferTries;
+        passTransfers = transfers;
         passCut = cut;
     }
 
@@ -178,8 +183,8 @@ final class MoveCounts extends PhaseLifecycleListenerAdapter<Roster> {
                     .append(mediumWithoutGaps).append(") ").append(line(noGaps)).append(tries(triesNoGaps));
         }
         s.append(String.format(java.util.Locale.ROOT, "; final pass rounds %d, tries %d, improvements %d,"
-                + " refused for the target %d%s", passRounds, passTries, passImprovements, passGuarded,
-                passCut ? ", cut" : ""));
+                + " refused for the target %d, transfers %d of %d%s", passRounds, passTries, passImprovements,
+                passGuarded, passTransfers, passTransferTries, passCut ? ", cut" : ""));
         return s.toString();
     }
 

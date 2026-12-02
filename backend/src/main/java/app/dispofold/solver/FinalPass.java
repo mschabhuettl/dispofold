@@ -23,7 +23,11 @@ import ai.timefold.solver.core.preview.api.move.builtin.Moves;
  * about three times as much for about a fifth more gain (measured on the synthetic months). A change that betters
  * only the soft score is not taken when it lowers a person's counted hours of the month and leaves them more than the
  * target tolerance under the scaled target: inside the tolerance a cut costs nothing on targetHours, so overMinimum
- * alone would push people out of it duty by duty (a gap, overstaffing or a hard rule still go first). Deterministic:
+ * alone would push people out of it duty by duty (a gap, overstaffing or a hard rule still go first). When no single
+ * change helps any more, a duty moves whole (same day, same shift) from a person above the scaled target who stays
+ * inside the tolerance without it to a person under the scaled target free that day, the best such move per duty
+ * when it makes the score strictly better: where each minimum is the maximum, no single change gets there, as giving
+ * the duty to one overstaffs and taking it from the other opens a gap; then the rounds go on. Deterministic:
  * the same plan gives the same changes; a plan where no such change helps stays as it is. Stops early when the
  * planning is stopped or its time is up.
  */
@@ -63,6 +67,8 @@ public class FinalPass implements PhaseCommand<Roster> {
         long tries = 0;
         long improvements = 0;
         long guarded = 0;
+        long transferTries = 0;
+        long transfers = 0;
         boolean cut = false;
         for (boolean taken = true; taken && !cut; ) {
             taken = false;
@@ -115,10 +121,70 @@ public class FinalPass implements PhaseCommand<Roster> {
                     }
                 }
             }
+            if (!taken && !cut) {
+                // no single change helps any more: the same duty from a person above the scaled target to one under it
+                for (int i = 0; i < n; i++) {
+                    DutyCell c = cells.get(i);
+                    Staff giver = c.getStaff();
+                    if (!c.isInMonth() || !c.isWork() || minutes.get(giver) <= giver.getScaledTargetMinutes()
+                            || minutes.get(giver) - c.getCountedMinutes() + c.countedMinutes(null)
+                            < giver.getScaledTargetMinutes() - giver.getTargetToleranceMinutes()) {
+                        continue;
+                    }
+                    if (context.isPhaseTerminated()) {
+                        cut = true;
+                        break;
+                    }
+                    Move<Roster> best = null;
+                    HardMediumSoftScore bestScore = score;
+                    DutyCell bestTaker = null;
+                    for (int j : byDate.get(c.getDate())) {
+                        DutyCell r = cells.get(j);
+                        Staff taker = r.getStaff();
+                        if (r.getShift() != null || r.getAbsenceCode() != null || !r.isInMonth()
+                                || minutes.get(taker) >= taker.getScaledTargetMinutes()) {
+                            continue;
+                        }
+                        ShiftOption same = r.getOptions().stream().filter(o -> o.getId().equals(c.getShift().getId()))
+                                .findFirst().orElse(null);
+                        if (same == null) {
+                            continue;
+                        }
+                        transferTries++;
+                        Move<Roster> transfer = Moves.compose(Moves.change(MergeMoves.SHIFT, c, null),
+                                Moves.change(MergeMoves.SHIFT, r, same));
+                        HardMediumSoftScore after = context.executeTemporarily(transfer);
+                        if (after.compareTo(bestScore) > 0) {
+                            best = transfer;
+                            bestScore = after;
+                            bestTaker = r;
+                        }
+                    }
+                    if (best != null) {
+                        int given = c.getCountedMinutes();
+                        int had = bestTaker.getCountedMinutes();
+                        score = context.executeAndCalculateScore(best);
+                        minutes.merge(giver, c.getCountedMinutes() - given, Integer::sum);
+                        minutes.merge(bestTaker.getStaff(), bestTaker.getCountedMinutes() - had, Integer::sum);
+                        transfers++;
+                        taken = true;
+                        for (DutyCell changed : List.of(c, bestTaker)) {
+                            for (int j : byPerson.get(changed.getStaff())) {
+                                next[j] = true;
+                            }
+                        }
+                        for (int d = -1; d <= 1; d++) {
+                            for (int j : byDate.getOrDefault(c.getDate().plusDays(d), List.of())) {
+                                next[j] = true;
+                            }
+                        }
+                    }
+                }
+            }
             due = next;
         }
         if (roster.getMoveCounts() != null) {
-            roster.getMoveCounts().pass(rounds, tries, improvements, guarded, cut);
+            roster.getMoveCounts().pass(rounds, tries, improvements, guarded, transferTries, transfers, cut);
         }
     }
 
