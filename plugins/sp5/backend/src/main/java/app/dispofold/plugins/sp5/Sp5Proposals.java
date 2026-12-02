@@ -27,9 +27,9 @@ import app.dispofold.plugins.sp5.port.Sp5Export;
  * a reason in German with the numbers behind it, and the entry it would add. Nothing here is fixed for a site: the
  * share, the rare-shift count, the history window and the words are settings.
  * <ol>
- * <li>Duties: 5MASHI (not TYPE 1), 5SPSHI with a shift and the cycles, in the window (all, or the last months up to
- * the newest duty). A group's members include those of its subgroups (SUPERID), as the import gives them its
- * rule.</li>
+ * <li>Duties: 5MASHI (not TYPE 1), 5SPSHI of the actual plan (TYPE 0) with a shift and the cycles, in the window
+ * (all, or the last months up to the newest duty). A group's members include those of its subgroups (SUPERID), as
+ * the import gives them its rule.</li>
  * <li>Demand (5SHDEM, 5SPDEM) links a shift to groups directly and comes first: a shift with demand in one group
  * belongs to that group. With demand in several groups, or none, the group whose members worked the largest share
  * of its duties, leaving out umbrella groups (below); ties go to the smaller group.</li>
@@ -628,7 +628,7 @@ final class Sp5Proposals {
             }
         }
         for (Map<String, Object> r : Sp5Codes.table(folder, "5SPSHI")) {
-            if (Py.truthy(r.get("SHIFTID"))) {
+            if (Py.truthy(r.get("SHIFTID")) && !Py.truthy(r.get("TYPE"))) {
                 rows.add(new Object[] { Py.key(r.get("EMPLOYEEID")), Py.key(r.get("SHIFTID")), Sp5Export.date(r.get("DATE")) });
             }
         }

@@ -220,6 +220,16 @@ class Sp5ProposalsTest {
     }
 
     @Test
+    void specialDutiesCountOnlyFromTheActualPlan(@TempDir Path dir) throws Exception {
+        ProposalFolder.write(dir, "2027-01");
+        int before = Sp5Proposals.duties(dir, 0).size();
+        // TYPE 1 is the original plan of an entry changed later: no duty
+        ProposalFolder.specialDuties(dir, new Object[] { 1L, 7L, "2027-01-15", 0L },
+                new Object[] { 2L, 8L, "2027-01-16", 1L });
+        assertThat(Sp5Proposals.duties(dir, 0)).hasSize(before + 1);
+    }
+
+    @Test
     void patternsMatchExactlyTheCodeAndAreaIdsAreUnique() {
         assertThat(Sp5Proposals.exact("X*")).isEqualTo("X[*]");
         assertThat(Sp5Proposals.exact("a?[b")).isEqualTo("a[?][[]b");

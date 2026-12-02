@@ -109,6 +109,16 @@ public final class ProposalFolder {
                 row(1L, "2027-01-01", "Neujahr", 0L));
     }
 
+    /** Writes 5SPSHI with special duties {employee, shift, date, TYPE}. */
+    public static void specialDuties(Path dir, Object[]... duties) throws Exception {
+        List<Object[]> rows = new ArrayList<>();
+        for (Object[] x : duties) {
+            rows.add(row((long) rows.size() + 1, x[0], x[1], x[2], "08:00-12:00", x[3]));
+        }
+        TestTables.write(dir, "5SPSHI", List.of(n("ID", 11), n("EMPLOYEEID", 11), n("SHIFTID", 11), d("DATE"),
+                c("STARTEND", 36), n("TYPE", 11)), rows.toArray(new Object[0][]));
+    }
+
     /** A text field written in single bytes, as the import reads times and work days. */
     private static byte[] ascii(String s) {
         return s.getBytes(StandardCharsets.US_ASCII);
