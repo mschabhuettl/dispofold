@@ -9,6 +9,10 @@
 # fixed source date, screenshots mirrored, full media URLs; not --sandbox, which allows no source outside the
 # manifest's folder, as the checkout here is; Flathub's manifest takes it from git).
 set -euo pipefail
+# the builder in org.flatpak.Builder reaches the host's flatpak over the session bus, which a CI runner lacks
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+  exec dbus-run-session -- "$0" "$@"
+fi
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
 ID=io.github.mschabhuettl.Dispofold
