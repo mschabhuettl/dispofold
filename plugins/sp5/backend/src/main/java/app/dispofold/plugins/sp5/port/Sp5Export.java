@@ -438,7 +438,7 @@ public final class Sp5Export {
         for (List<Object> r : report) {
             String pid = (String) r.get(1);
             person.put(r, pid.isEmpty() ? java.math.BigInteger.ZERO
-                    : java.math.BigInteger.valueOf(Py.at("sp5.py", 1364, () -> Py.pyInt(pid.substring(
+                    : java.math.BigInteger.valueOf(Py.at("sp5.py", 1377, () -> Py.pyInt(pid.substring(
                             pid.offsetByCodePoints(0, 1))))));
         }
         report.sort(Comparator.<List<Object>, String>comparing(r -> (String) r.get(0), Py::compareStr)

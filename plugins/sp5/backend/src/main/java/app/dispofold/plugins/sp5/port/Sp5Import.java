@@ -155,6 +155,8 @@ final class Sp5Import {
     Map<Object, Map<String, Object>> shiftBySp5;
     Map<Object, Lost> withoutArea;
     Map<Object, Lost> droppedShifts;
+    /** The times of every shift with times (the most common ones): for special duties on a shift not taken. */
+    Map<Object, int[]> shiftTimes;
     Set<Object> excludedGroups;
     Set<String> excludedPeople;
     Map<Object, Map<String, Object>> personBySp5;
@@ -469,6 +471,7 @@ final class Sp5Import {
         shiftBySp5 = new LinkedHashMap<>();
         withoutArea = new LinkedHashMap<>();
         droppedShifts = new LinkedHashMap<>();
+        shiftTimes = new HashMap<>();
         Map<Object, Map<String, Object>> hidden = new LinkedHashMap<>();
         Map<Object, Object> hiddenIds = new HashMap<>();
         for (Map<String, Object> r : table("5SHIFT", true, false)) {
@@ -485,6 +488,10 @@ final class Sp5Import {
         for (Map<String, Object> r : table("5SHIFT", true, false)) {
             Object sp5Id = r.get("ID");
             String shortName = text(r.get("SHORTNAME"));
+            if (!timesOf(r).isEmpty()) {
+                List<Object> common = mostCommon(timesOf(r));
+                shiftTimes.put(k(sp5Id), TimeUtil.interval((String) common.get(0), (String) common.get(1)));
+            }
             if (Py.truthy(r.get("HIDE")) && !inUse.contains(k(sp5Id))) {
                 droppedShifts.put(k(sp5Id), new Lost(shortName, "ausgeblendet", hoursOf(timesOf(r))));
                 continue;
@@ -542,7 +549,7 @@ final class Sp5Import {
             return;
         }
         List<Object> sorted = new ArrayList<>(use.keySet());
-        sorted.sort((a, b) -> Py.at(FILE, 365, () -> Py.compare(a, b)));
+        sorted.sort((a, b) -> Py.at(FILE, 369, () -> Py.compare(a, b)));
         for (Object sp5Id : sorted) {
             long n = (Long) use.get(sp5Id)[0];
             LocalDate lastDay = (LocalDate) use.get(sp5Id)[1];
@@ -570,7 +577,7 @@ final class Sp5Import {
         if (hidden.isEmpty()) {
             return new Object[] { inUse, use };
         }
-        LocalDate other = Py.at(FILE, 385, () -> TimeUtil.fromIso(TimeUtil.addMonths(month, -hiddenShiftsMonths)
+        LocalDate other = Py.at(FILE, 389, () -> TimeUtil.fromIso(TimeUtil.addMonths(month, -hiddenShiftsMonths)
                 + "-01"));
         LocalDate recent = historyStart.isAfter(other) ? historyStart : other;
         Set<Object> seen = new HashSet<>();
@@ -704,15 +711,15 @@ final class Sp5Import {
 
     void addPerson(Map<String, Object> e, LocalDate start, LocalDate end, Set<String> areas) throws Sp5Error {
         Object eid = e.get("ID");
-        long base = Py.at(FILE, 461, () -> Py.pyInt(Py.orZero(e.get("CALCBASE"))));
+        long base = Py.at(FILE, 465, () -> Py.pyInt(Py.orZero(e.get("CALCBASE"))));
         bases.add(base, 1);
         Double hours = weeklyHours(e, base, start, end);
         if (hours != null && base != 1) {
-            double hrsweek = Py.at(FILE, 464, () -> Py.pyFloat(Py.orZero(e.get("HRSWEEK"))));
+            double hrsweek = Py.at(FILE, 468, () -> Py.pyFloat(Py.orZero(e.get("HRSWEEK"))));
             if (Math.abs(hours - hrsweek) >= 0.005) {
                 stale++;
                 reportRows.add(flat("wochenstunden", "E" + Py.str(eid), blank(11), hours > 0 ? (Object) hours : "",
-                        blank(6), base, Py.at(FILE, 468, () -> Py.pyFloat(Py.orZero(e.get("HRSWEEK")))), hours));
+                        blank(6), base, Py.at(FILE, 472, () -> Py.pyFloat(Py.orZero(e.get("HRSWEEK")))), hours));
             }
         }
         if (hours == null || hours <= 0) {
@@ -776,18 +783,18 @@ final class Sp5Import {
                 days += mask[i] ? 1 : 0;
             }
             int d = days;
-            hours = Py.at(FILE, 501, () -> Py.pyFloat(Py.orZero(e.get("HRSDAY")))) * d;
+            hours = Py.at(FILE, 505, () -> Py.pyFloat(Py.orZero(e.get("HRSDAY")))) * d;
         } else if (base == 1) {
-            hours = Py.at(FILE, 503, () -> Py.pyFloat(Py.orZero(e.get("HRSWEEK"))));
+            hours = Py.at(FILE, 507, () -> Py.pyFloat(Py.orZero(e.get("HRSWEEK"))));
         } else if (base == 2) {
-            hours = Py.at(FILE, 505, () -> Py.pyFloat(Py.orZero(e.get("HRSMONTH")))) * 12 / 52;
+            hours = Py.at(FILE, 509, () -> Py.pyFloat(Py.orZero(e.get("HRSMONTH")))) * 12 / 52;
         } else if (base == 3) {
             if (start == null || end == null) {
                 warn("Mitarbeiter E" + Py.str(eid) + " hat Gesamtstunden (CALCBASE 3) ohne abgeschlossene "
                         + "Beschäftigung (EMPSTART bis EMPEND) und wird nicht übernommen");
                 return null;
             }
-            hours = Py.at(FILE, 511, () -> Py.pyFloat(Py.orZero(e.get("HRSTOTAL"))))
+            hours = Py.at(FILE, 515, () -> Py.pyFloat(Py.orZero(e.get("HRSTOTAL"))))
                     / ((ChronoUnit.DAYS.between(start, end) + 1) / 7.0);
         } else {
             throw new Sp5Error("Mitarbeiter E" + Py.str(eid) + ": unbekannte Berechnungsgrundlage CALCBASE " + base);
@@ -809,7 +816,7 @@ final class Sp5Import {
                 odd++;
             }
             String kind = Py.eq(grade, 1L) ? "ON_REQUEST" : "NEVER";
-            long weekday = Py.at(FILE, 526, () -> Py.pyInt(Py.orZero(r.get("WEEKDAY"))));
+            long weekday = Py.at(FILE, 530, () -> Py.pyInt(Py.orZero(r.get("WEEKDAY"))));
             grades.computeIfAbsent(t(person.get("id"), shift.get("id")), x -> new LinkedHashMap<>()).put(weekday, kind);
         }
         List<Object> keys = new ArrayList<>(grades.keySet());
@@ -1027,7 +1034,7 @@ final class Sp5Import {
      */
     Object[] holidays(LocalDate start, boolean own) throws Sp5Error {
         Consumer<String> w = own ? this::warn : x -> { };
-        LocalDate dayBefore = Py.at(FILE, 642, () -> TimeUtil.plusDays(first, -1));
+        LocalDate dayBefore = Py.at(FILE, 646, () -> TimeUtil.plusDays(first, -1));
         int fromYear = (start.isBefore(dayBefore) ? start : dayBefore).getYear();
         int toYear = last.getYear();
         Map<String, String> full = new HashMap<>();
@@ -1192,9 +1199,9 @@ final class Sp5Import {
                 continue;
             }
             Mix entry = regular.computeIfAbsent(t(shift.get("areaId"),
-                    Py.at(FILE, 669, () -> Py.pyInt(Py.orZero(r.get("WEEKDAY")))), k(r.get("SHIFTID"))), x -> new Mix());
-            entry.min += Py.at(FILE, 670, () -> Py.pyInt(Py.orZero(r.get("MIN"))));
-            entry.max += Py.at(FILE, 671, () -> Py.pyInt(Py.orZero(r.get("MAX"))));
+                    Py.at(FILE, 673, () -> Py.pyInt(Py.orZero(r.get("WEEKDAY")))), k(r.get("SHIFTID"))), x -> new Mix());
+            entry.min += Py.at(FILE, 674, () -> Py.pyInt(Py.orZero(r.get("MIN"))));
+            entry.max += Py.at(FILE, 675, () -> Py.pyInt(Py.orZero(r.get("MAX"))));
             entry.complete = entry.complete && Py.truthy(r.get("MAX"));
         }
         Map<LocalDate, Map<Object, Mix>> special = new LinkedHashMap<>();
@@ -1204,8 +1211,8 @@ final class Sp5Import {
             if (shift != null && d != null && !excludedGroups.contains(k(r.get("GROUPID")))) {
                 Mix e = special.computeIfAbsent(d, x -> new LinkedHashMap<>())
                         .computeIfAbsent(t(k(r.get("GROUPID")), k(r.get("SHIFTID"))), x -> new Mix());
-                e.min += Py.at(FILE, 678, () -> Py.pyInt(Py.orZero(r.get("MIN"))));
-                e.max += Py.at(FILE, 679, () -> Py.pyInt(Py.orZero(r.get("MAX"))));
+                e.min += Py.at(FILE, 682, () -> Py.pyInt(Py.orZero(r.get("MIN"))));
+                e.max += Py.at(FILE, 683, () -> Py.pyInt(Py.orZero(r.get("MAX"))));
                 e.complete = e.complete && Py.truthy(r.get("MAX"));
             }
         }
@@ -1214,10 +1221,10 @@ final class Sp5Import {
             for (Map<String, Object> r : table("5SHDEM")) {
                 if (shiftBySp5.containsKey(k(r.get("SHIFTID"))) && !excludedGroups.contains(k(r.get("GROUPID")))) {
                     Mix e = groupRegularMix.computeIfAbsent(t(k(r.get("GROUPID")),
-                            Py.at(FILE, 686, () -> Py.pyInt(Py.orZero(r.get("WEEKDAY")))), k(r.get("SHIFTID"))),
+                            Py.at(FILE, 690, () -> Py.pyInt(Py.orZero(r.get("WEEKDAY")))), k(r.get("SHIFTID"))),
                             x -> new Mix());
-                    e.min += Py.at(FILE, 687, () -> Py.pyInt(Py.orZero(r.get("MIN"))));
-                    e.max += Py.at(FILE, 688, () -> Py.pyInt(Py.orZero(r.get("MAX"))));
+                    e.min += Py.at(FILE, 691, () -> Py.pyInt(Py.orZero(r.get("MIN"))));
+                    e.max += Py.at(FILE, 692, () -> Py.pyInt(Py.orZero(r.get("MAX"))));
                     e.complete = e.complete && Py.truthy(r.get("MAX"));
                 }
             }
@@ -1252,7 +1259,7 @@ final class Sp5Import {
         List<Map<String, Object>> dated = new ArrayList<>();
         for (String area : areas) {
             for (LocalDate d : days) {
-                LocalDate before = Py.at(FILE, 748, () -> TimeUtil.plusDays(d, -1));
+                LocalDate before = Py.at(FILE, 752, () -> TimeUtil.plusDays(d, -1));
                 List<List<Integer>> exact = windows(mixForDate(regular, special, sp5HolidayDates, area, d),
                         mixForDate(regular, special, sp5HolidayDates, area, before));
                 List<List<Integer>> generic = new ArrayList<>();
@@ -1264,7 +1271,7 @@ final class Sp5Import {
                 }
                 List<List<Integer>> g = new ArrayList<>(generic);
                 List<List<Integer>> x = new ArrayList<>(exact);
-                Py.at(FILE, 751, () -> {
+                Py.at(FILE, 755, () -> {
                     g.sort(WINDOW_ORDER);
                     x.sort(WINDOW_ORDER);
                     return null;
@@ -1345,7 +1352,7 @@ final class Sp5Import {
      */
     List<Map<String, Object>> demandFromHistory(Set<String> holidayDates, List<Map<String, Object>> sp5Rules,
             LocalDate start, boolean own) throws Sp5Error {
-        LocalDate end = Py.at(FILE, 770, () -> TimeUtil.plusDays(first, -1));
+        LocalDate end = Py.at(FILE, 774, () -> TimeUtil.plusDays(first, -1));
         Map<Object, Map<String, Object>> everyone = new LinkedHashMap<>();
         for (Map<String, Object> e : table("5EMPL", true, false)) {
             Map<String, Object> p = new LinkedHashMap<>();
@@ -1521,7 +1528,7 @@ final class Sp5Import {
 
     void unmappedReport() throws Sp5Error {
         Map<Object, Object> lost = new LinkedHashMap<>();
-        LocalDate end = Py.at(FILE, 846, () -> TimeUtil.plusDays(first, -1));
+        LocalDate end = Py.at(FILE, 850, () -> TimeUtil.plusDays(first, -1));
         duties(historyStart, end, null, true, lost, null);
         Counter counts = new Counter();
         for (Object v : lost.values()) {
@@ -1558,7 +1565,7 @@ final class Sp5Import {
     }
 
     void droppedReport() {
-        LocalDate end = Py.at(FILE, 867, () -> TimeUtil.plusDays(first, -1));
+        LocalDate end = Py.at(FILE, 871, () -> TimeUtil.plusDays(first, -1));
         String window = historyStart + ".." + end;
         Set<Object> exported = new HashSet<>();
         for (Map<String, Object> p : personBySp5.values()) {
@@ -1683,7 +1690,10 @@ final class Sp5Import {
      * See sp5.py duties: (person id, date, shift) from 5MASHI, 5SPSHI and the cycles in [start, end], the duty of the
      * day. Every 5SPSHI row with a shift is a duty of its own with its own times (STARTEND, all its sections) in the
      * area of its shift; next to them the day keeps its planned duty (the first row of 5MASHI and the cycles). Of
-     * several the longest (by its own times) is the duty of the day, the first of equal ones. `pieces` receives
+     * several the longest (by its own times) is the duty of the day, the first of equal ones. A 5SPSHI row on a shift
+     * not taken (withoutArea, droppedShifts) takes its own times (STARTEND, else those of its shift) from the planned
+     * duty: those minutes count nowhere, the planned duty keeps the rest, and without a rest it is no duty of the day.
+     * `pieces` receives
      * (person id, date) -> the pieces of all of them, each without the minutes of the ones before it (5SPSHI before
      * the planned duty): minutes worked at once count once, for the special duty.
      */
@@ -1710,6 +1720,7 @@ final class Sp5Import {
             w.accept(withoutShift + " Sonderdienste " + start + ".." + end + " (5SPSHI) ohne Schicht nicht übernommen");
         }
         Set<Object> planned = new HashSet<>();
+        Map<Object, List<int[]>> blocked = new HashMap<>();
         for (Map<String, Object> r : rows) {
             LocalDate d = TimeUtil.parseDate(r.get("DATE"));
             Map<String, Object> person = who.get(k(r.get("EMPLOYEEID")));
@@ -1722,6 +1733,15 @@ final class Sp5Import {
             if (shift == null) {
                 unknown++;
                 rowsOut.add(new Object[] { key, r.get("SHIFTID"), r });
+                if (withShift.contains(r) && (withoutArea.containsKey(sidKey) || droppedShifts.containsKey(sidKey))) {
+                    List<int[]> own = sections(text(r.get("STARTEND")));
+                    List<int[]> times = blocked.computeIfAbsent(key, x -> new ArrayList<>());
+                    if (!own.isEmpty()) {
+                        times.addAll(own);
+                    } else if (shiftTimes.containsKey(sidKey)) {
+                        times.add(shiftTimes.get(sidKey));
+                    }
+                }
                 // Not when an earlier row already took the day.
                 if (withoutArea.containsKey(sidKey) && !found.containsKey(key)) {
                     loose.putIfAbsent(key, sidKey);
@@ -1741,7 +1761,11 @@ final class Sp5Import {
                 continue;
             } else {
                 planned.add(key);
-                spans = List.of(TimeUtil.interval((String) shift.get("start"), (String) shift.get("end")));
+                spans = without(List.of(TimeUtil.interval((String) shift.get("start"), (String) shift.get("end"))),
+                        blocked.getOrDefault(key, List.of()));
+                if (spans.isEmpty()) {
+                    continue;
+                }
             }
             found.computeIfAbsent(key, x -> new ArrayList<>()).add(new Piece(shift, spans));
         }
@@ -1877,7 +1901,7 @@ final class Sp5Import {
     List<Map<String, Object>> history(Set<String> holidayDates) throws Sp5Error {
         LocalDate start = historyStart;
         Map<Object, Object[]> counters = new LinkedHashMap<>(); // {nights, weekends, holidays, unpopular, hours, earned}
-        LocalDate end = Py.at(FILE, 1031, () -> TimeUtil.plusDays(first, -1));
+        LocalDate end = Py.at(FILE, 1044, () -> TimeUtil.plusDays(first, -1));
         Map<Object, List<Piece>> pieces = new HashMap<>();
         for (Duty duty : duties(start, end, null, false, null, null, pieces)) {
             Object[] c = counters.computeIfAbsent(t(duty.pid(), duty.d().toString().substring(0, 7)), x -> counter());
@@ -1899,7 +1923,7 @@ final class Sp5Import {
             }
         }
         Counter compRest = new Counter();
-        LocalDate end2 = Py.at(FILE, 1041, () -> TimeUtil.plusDays(first, -1));
+        LocalDate end2 = Py.at(FILE, 1054, () -> TimeUtil.plusDays(first, -1));
         for (Object pd : absent(start, end2, true, null)) {
             List<?> x = (List<?>) pd;
             compRest.add(t(x.get(0), x.get(1).toString().substring(0, 7)), 1);
@@ -1958,7 +1982,7 @@ final class Sp5Import {
         people.putAll(candidates);
         Counter counts = new Counter();
         if (historyMonths != 0) {
-            LocalDate end = Py.at(FILE, 1075, () -> TimeUtil.plusDays(first, -1));
+            LocalDate end = Py.at(FILE, 1088, () -> TimeUtil.plusDays(first, -1));
             for (Duty duty : duties(historyStart, end, people, true, null, null)) {
                 Object area = duty.s().get("areaId");
                 counts.add(t(duty.pid(), area), 1);
@@ -2170,7 +2194,7 @@ final class Sp5Import {
         for (Map<String, Object> r : table("5RESTR")) {
             sp5.add(t(k(r.get("EMPLOYEEID")), k(r.get("SHIFTID"))));
         }
-        LocalDate recent = Py.at(FILE, 1128, () -> TimeUtil.fromIso(TimeUtil.addMonths(month, -3) + "-01"));
+        LocalDate recent = Py.at(FILE, 1141, () -> TimeUtil.fromIso(TimeUtil.addMonths(month, -3) + "-01"));
         Map<Object, List<Object[]>> byArea = new HashMap<>();
         for (Map.Entry<Object, Map<String, Object>> e : shiftBySp5.entrySet()) {
             byArea.computeIfAbsent(e.getValue().get("areaId"), x -> new ArrayList<>())
@@ -2244,7 +2268,7 @@ final class Sp5Import {
         if (n == 0 || historyMonths == 0) {
             return new ArrayList<>();
         }
-        LocalDate start = Py.at(FILE, 1175, () -> TimeUtil.fromIso(TimeUtil.addMonths(month, -n) + "-01"));
+        LocalDate start = Py.at(FILE, 1188, () -> TimeUtil.fromIso(TimeUtil.addMonths(month, -n) + "-01"));
         Map<Object, Set<String>> active = new HashMap<>();
         for (Map.Entry<Object, Counter> e : areaMonths.entrySet()) {
             Set<String> set = active.computeIfAbsent(((List<?>) e.getKey()).get(0), x -> new HashSet<>());
@@ -2422,8 +2446,8 @@ final class Sp5Import {
             unmappedReport();
             droppedReport();
         }
-        LocalDate from = Py.at(FILE, 1275, () -> TimeUtil.plusDays(first, -PREVIOUS_DAYS));
-        LocalDate to = Py.at(FILE, 1276, () -> TimeUtil.plusDays(first, -1));
+        LocalDate from = Py.at(FILE, 1288, () -> TimeUtil.plusDays(first, -PREVIOUS_DAYS));
+        LocalDate to = Py.at(FILE, 1289, () -> TimeUtil.plusDays(first, -1));
         List<Map<String, Object>> previous = new ArrayList<>();
         for (Duty duty : duties(from, to)) {
             Map<String, Object> p = new LinkedHashMap<>();
@@ -2436,13 +2460,13 @@ final class Sp5Import {
         List<Map<String, Object>> people = new ArrayList<>(personBySp5.values());
         Map<Object, Long> personKeys = new IdentityHashMap<>();
         for (Map<String, Object> p : people) {
-            personKeys.put(p, Py.at(FILE, 1278, () -> Py.pyInt(p.get("externalId"))));
+            personKeys.put(p, Py.at(FILE, 1291, () -> Py.pyInt(p.get("externalId"))));
         }
         people.sort(Comparator.comparingLong(personKeys::get));
         List<Map<String, Object>> shifts = new ArrayList<>(shiftBySp5.values());
         Map<Object, Long> shiftKeys = new IdentityHashMap<>();
         for (Map<String, Object> s : shifts) {
-            shiftKeys.put(s, Py.at(FILE, 1285, () -> Py.pyInt(((String) s.get("id")).substring(1))));
+            shiftKeys.put(s, Py.at(FILE, 1298, () -> Py.pyInt(((String) s.get("id")).substring(1))));
         }
         shifts.sort(Comparator.comparingLong(shiftKeys::get));
         Map<String, Object> dataset = new LinkedHashMap<>();

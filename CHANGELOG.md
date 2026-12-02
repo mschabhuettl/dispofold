@@ -8,6 +8,10 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 - **Kürzere Schichten (`GET .../shorter`):** Ein Versuch, den die Schlussrunde wegen des Solls nicht übernimmt (nur
   weich besser, die Person rutscht dabei weiter über die Toleranz unter ihr skaliertes Soll), zählt jetzt als eigener
   Ausgang `target` statt als `better`.
+- **Import aus dem alten Planungsprogramm, Sonderdienste auf nicht übernommenen Schichten:** Ein Sonderdienst auf
+  einer Schicht, die nicht übernommen wird (etwa eine Schulung), nimmt seine Zeiten dem geplanten Dienst weg. Der
+  geplante Dienst zählt nur die Minuten daneben; deckt der Sonderdienst ihn ganz ab, gilt an dem Tag kein Dienst. Seit
+  0.43.0 blieb der geplante Dienst ganz stehen.
 
 ## 0.43.0 (2026-12-02)
 
