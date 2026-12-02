@@ -14,7 +14,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import app.dispofold.plugins.sp5.port.Sp5ExportTest;
 
-/** Groups without a rule of their own take that of the group above them, as the import does. */
+/**
+ * Groups without a rule of their own take that of the group above them, as the import does; an absence type names
+ * the sickAbsences pattern that meets it.
+ */
 class Sp5CodesTest {
 
     @Test
@@ -42,5 +45,20 @@ class Sp5CodesTest {
         for (String name : List.of("Ring A", "Ring B", "Lose")) {
             assertThat(results.get(name)).as(name).isEqualTo(Map.of("kind", "none"));
         }
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void anAbsenceTypeNamesTheSickPatternThatMeetsIt(@TempDir Path dir) throws Exception {
+        Sp5ExportTest.folder(dir);
+        Map<String, Object> mapping = new ObjectMapper().readValue(Sp5ExportTest.MAPPING, Map.class);
+        mapping.put("sickAbsences", List.of("K", "U*"));
+        Map<String, Object> type = ((List<Map<String, Object>>) Sp5Codes.codes(dir, mapping, new ArrayList<>())
+                .get("absenceTypes")).get(0);
+        assertThat(type.get("code")).isEqualTo("U");
+        assertThat(type.get("sick")).isEqualTo(1);
+        mapping.put("ignoreAbsences", List.of("U"));
+        type = ((List<Map<String, Object>>) Sp5Codes.codes(dir, mapping, new ArrayList<>()).get("absenceTypes")).get(0);
+        assertThat(type).doesNotContainKey("sick"); // an ignored type is not imported, so not marked
     }
 }

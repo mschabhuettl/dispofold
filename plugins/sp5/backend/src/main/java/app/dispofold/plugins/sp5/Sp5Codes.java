@@ -90,12 +90,16 @@ final class Sp5Codes {
             }
             int ignored = first(list(m, "ignoreAbsences"), code);
             int rest = ignored < 0 ? first(list(m, "compensatoryRestAbsences"), code) : -1;
+            int sick = ignored < 0 ? first(list(m, "sickAbsences"), code) : -1;
             Map<String, Object> type = new LinkedHashMap<>();
             type.put("sp5Id", Py.str(t.get("ID")));
             type.put("code", code);
             type.put("name", text(t.get("NAME")));
             type.put("result", ignored >= 0 ? kind("ignored", ignored)
                     : rest >= 0 ? kind("compensatoryRest", rest) : Map.of("kind", "none"));
+            if (sick >= 0) {
+                type.put("sick", sick); // the sickAbsences pattern that meets it (the import marks the first type)
+            }
             types.add(type);
         }
         Map<String, Object> codes = new LinkedHashMap<>();

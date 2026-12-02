@@ -22,7 +22,8 @@ final class Sp5MappingText {
             "ignoreGroups", new String[] { "Ignorierte Gruppen", "Ignorierte Gruppe" },
             "excludeGroups", new String[] { "Ausgeschlossene Gruppen", "Ausgeschlossene Gruppe" },
             "compensatoryRestAbsences", new String[] { "Ersatzruhe", "Ersatzruhe" },
-            "ignoreAbsences", new String[] { "Ignorierte Abwesenheiten", "Ignorierte Abwesenheit" });
+            "ignoreAbsences", new String[] { "Ignorierte Abwesenheiten", "Ignorierte Abwesenheit" },
+            "sickAbsences", new String[] { "Krankmeldung", "Krankmeldung" });
 
     private static final Pattern ENTRY = Pattern.compile("([A-Za-z]+), Eintrag (\\d+): (.*)", Pattern.DOTALL);
     private static final Pattern UNKNOWN = Pattern.compile("unbekannter Schlüssel (.+)", Pattern.DOTALL);

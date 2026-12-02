@@ -13,7 +13,7 @@ const CATEGORIES = ['EARLY', 'DAY', 'LATE', 'NIGHT'];
 const CATEGORY_KEY = { EARLY: 'early', DAY: 'day', LATE: 'late', NIGHT: 'night' };
 /** What each pattern list's "trifft" cell names when it matches nothing. */
 const NOTHING = { shifts: 'shift', ignoreShifts: 'shift', groups: 'group', ignoreGroups: 'group', excludeGroups: 'group',
-  compensatoryRestAbsences: 'absence', ignoreAbsences: 'absence' };
+  compensatoryRestAbsences: 'absence', ignoreAbsences: 'absence', sickAbsences: 'absence' };
 
 export async function render(root, ctx) {
   const api = ctx.api.plugin(ID);

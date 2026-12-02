@@ -107,7 +107,7 @@ function comparison(against, corrections) {
 
 // ---- the mapping: checked and its patterns matched roughly as the plugin does ----
 
-const LISTS = ['ignoreShifts', 'ignoreGroups', 'excludeGroups', 'compensatoryRestAbsences', 'ignoreAbsences'];
+const LISTS = ['ignoreShifts', 'ignoreGroups', 'excludeGroups', 'compensatoryRestAbsences', 'ignoreAbsences', 'sickAbsences'];
 
 function regex(pattern) {
   if (pattern.startsWith('re:')) return new RegExp(`^(?:${pattern.slice(3)})`);
@@ -123,7 +123,7 @@ const NAMES = {
   areas: ['Bereiche', 'Bereich'], shifts: ['Schichtregeln', 'Schichtregel'], groups: ['Gruppen', 'Gruppenregel'],
   ignoreShifts: ['Ignorierte Schichten', 'Ignorierte Schicht'], ignoreGroups: ['Ignorierte Gruppen', 'Ignorierte Gruppe'],
   excludeGroups: ['Ausgeschlossene Gruppen', 'Ausgeschlossene Gruppe'], compensatoryRestAbsences: ['Ersatzruhe', 'Ersatzruhe'],
-  ignoreAbsences: ['Ignorierte Abwesenheiten', 'Ignorierte Abwesenheit'],
+  ignoreAbsences: ['Ignorierte Abwesenheiten', 'Ignorierte Abwesenheit'], sickAbsences: ['Krankmeldung', 'Krankmeldung'],
 };
 
 /** The problems of a mapping in plain German, as the plugin's routes word those of the port (Sp5MappingText). */
@@ -202,7 +202,9 @@ function codes(m) {
     absenceTypes: FOLDER.absenceTypes.map((a) => {
       const rest = pattern('compensatoryRestAbsences', a.code);
       const ignored = pattern('ignoreAbsences', a.code);
-      return { ...a, result: rest >= 0 ? { kind: 'compensatoryRest', index: rest } : ignored >= 0 ? { kind: 'ignored', index: ignored } : { kind: 'none' } };
+      const sick = ignored < 0 ? pattern('sickAbsences', a.code) : -1;
+      return { ...a, result: rest >= 0 ? { kind: 'compensatoryRest', index: rest } : ignored >= 0 ? { kind: 'ignored', index: ignored } : { kind: 'none' },
+        ...(sick >= 0 ? { sick } : {}) };
     }),
     people: 150, // the rows of the folder's table of employees (invented)
   };

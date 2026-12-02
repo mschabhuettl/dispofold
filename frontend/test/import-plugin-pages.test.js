@@ -126,7 +126,8 @@ test('codes of the folder: result texts, the hits of each rule and pattern, code
       { code: 'X1', result: { kind: 'ignored', index: 1 } }, { code: 'T1', result: { kind: 'none' } }],
     groups: [{ name: 'G1', result: { kind: 'rule', index: 1, areaIds: ['AN', 'DR'] } }, { name: 'G2', result: { kind: 'excluded', index: 0 } },
       { name: 'G3', result: { kind: 'ignored', index: 0 } }, { name: 'G4', result: { kind: 'none' } }],
-    absenceTypes: [{ code: 'ER', result: { kind: 'compensatoryRest', index: 0 } }, { code: 'UR', result: { kind: 'none' } }],
+    absenceTypes: [{ code: 'ER', result: { kind: 'compensatoryRest', index: 0 } }, { code: 'UR', result: { kind: 'none' } },
+      { code: 'K', result: { kind: 'none' }, sick: 1 }],
   };
   assert.equal(m.resultText('shifts', codes.shifts[0].result), 'Regel 1 → AN, Früh');
   assert.equal(m.resultText('shifts', codes.shifts[1].result), 'Regel 1 → AN');
@@ -148,6 +149,7 @@ test('codes of the folder: result texts, the hits of each rule and pattern, code
   assert.deepEqual(hits.ignoreGroups.get(0), ['G3']);
   assert.deepEqual(hits.compensatoryRestAbsences.get(0), ['ER']);
   assert.equal(hits.ignoreAbsences.size, 0);
+  assert.deepEqual([...hits.sickAbsences], [[1, ['K']]]);
   assert.deepEqual(m.unmatched(codes), { shifts: ['T1'], groups: ['G4'] });
   assert.deepEqual(m.unmatched(null), { shifts: [], groups: [] });
   // a warning names a person or an area as a whole word
