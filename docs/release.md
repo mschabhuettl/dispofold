@@ -122,7 +122,9 @@ oder dmg). Dasselbe gilt, wenn der Schlüssel in fremde Hände gerät.
 Das Image `frontend` ist bitgleich reproduzierbar (Zeitstempel aus dem Commit, Basis-Images mit festem
 Digest). Das `backend`-Image unterscheidet sich zwischen zwei Builds: Die
 Timefold-Erweiterung von Quarkus erzeugt beim Build eine Klasse (`Roster$Timefold$SolutionCloner`) jedes Mal mit
-anderem Bytecode. Inhaltlich sind die Builds gleich.
+anderem Bytecode. Inhaltlich sind die Builds gleich. Beim Flatpak ist es genauso: Zwei Builds desselben Commits
+ohne Cache unterscheiden sich nur in `quarkus/generated-bytecode.jar` (diese Klasse) und in `bundle.json`, das
+dessen Prüfsumme enthält; alle anderen Dateien, auch Programmfenster und Java-Laufzeit, sind bitgleich.
 
 Die Basis-Images sind in den Dockerfiles mit Digest festgelegt. Für Sicherheitsupdates den Digest erneuern, z. B.
 `docker buildx imagetools inspect eclipse-temurin:21-jre-alpine`.
