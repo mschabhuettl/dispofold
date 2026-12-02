@@ -74,6 +74,24 @@ test('without a request nothing is sent; declined, nothing is imported', async (
   assert.deepEqual(calls, []);
 });
 
+test('a warning first: declined, nothing is imported on either way; accepted, the import goes on', async () => {
+  for (const changed of [false, true]) {
+    const { ctx, calls } = setup({ changed });
+    const asked = [];
+    globalThis.confirm = (text) => { asked.push(text); return false; };
+    const el = importFlow(ctx, 'demo', () => ({ month: '2027-01' }), { confirmFirst: false, warnFirst: () => 'Achtung' });
+    await tick();
+    await el.button('Importieren').click();
+    assert.deepEqual([asked, calls], [['Achtung'], []]);
+  }
+  const { ctx, calls } = setup();
+  globalThis.confirm = () => true;
+  const el = importFlow(ctx, 'demo', () => ({ month: '2027-01' }), { confirmFirst: false, warnFirst: () => 'Achtung' });
+  await tick();
+  await el.button('Importieren').click();
+  assert.deepEqual(calls, [['import', 'demo', { month: '2027-01' }, false, false]]);
+});
+
 test('with changes in Dispofold the choice to keep them is on and the preview comes first, then the import keeping them', async () => {
   const { ctx, calls } = setup({ changed: true });
   const el = importFlow(ctx, 'demo', () => ({ month: '2027-01' }));

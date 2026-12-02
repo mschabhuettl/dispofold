@@ -126,6 +126,7 @@ function draw(root, ctx, api, { settings: stored, last: lastRun, months: knownMo
     // nothing to take over while reading (or after reading failed): the run shown before is not what was asked for
     flow.setEnabled(false);
     what.textContent = t('plugin.sp5.take.first');
+    noDemandBox.replaceChildren();
     try {
       // the stored options: the run names them
       last = await api.post('lauf', body);

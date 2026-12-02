@@ -27,8 +27,8 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 - **Import aus dem alten Planungsprogramm, ohne Mindestbedarf:** Gibt es für keinen Bereich einen Mindestbedarf, warnt
   „Übernehmen“ mit der Option und ihrem Wert, die zu ändern ist, und fragt vor dem Übernehmen nach.
 - **Import aus dem alten Planungsprogramm, neue Bereiche:** „Bedarf neuer Bereiche aus den letzten Monaten“ ist für neue
-  Einstellungen an. Gespeicherte Einstellungen behalten ihren Wert. Auf Ordnern ohne neuen Bereich ändert die Option
-  nichts.
+  Einstellungen an. Gespeicherte Einstellungen behalten ihren Wert (ohne gespeicherten Wert aus). Auf Ordnern ohne
+  neuen Bereich ändert die Option nichts.
 
 ## 0.42.0 (2026-12-02)
 

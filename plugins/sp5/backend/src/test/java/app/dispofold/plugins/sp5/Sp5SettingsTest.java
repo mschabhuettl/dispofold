@@ -57,11 +57,14 @@ class Sp5SettingsTest {
 
     @Test
     void newAreasAreFoundOverThreeMonthsAndTakeTheirDemandUnlessTurnedOff() throws Exception {
-        for (JsonNode stored : new JsonNode[] { null, m.readTree("{\"options\": {\"historyMonths\": 12}}") }) {
+        for (JsonNode stored : new JsonNode[] { null, m.readTree("{}") }) {
             JsonNode o = Sp5Settings.withDefaults(m, stored).get("options");
             assertThat(o.get("newAreaMonths").asInt()).isEqualTo(3);
             assertThat(o.get("newAreaDemand").asBoolean()).isTrue();
         }
+        // settings stored before the option keep it off, as they computed then
+        JsonNode before = m.readTree("{\"options\": {\"historyMonths\": 12}}");
+        assertThat(Sp5Settings.withDefaults(m, before).get("options").get("newAreaDemand").asBoolean()).isFalse();
         JsonNode off = m.readTree("{\"options\": {\"newAreaDemand\": false}}");
         assertThat(Sp5Settings.withDefaults(m, off).get("options").get("newAreaDemand").asBoolean()).isFalse();
         JsonNode chosen = m.readTree("{\"options\": {\"newAreaMonths\": 4, \"newAreaDemand\": true}}");

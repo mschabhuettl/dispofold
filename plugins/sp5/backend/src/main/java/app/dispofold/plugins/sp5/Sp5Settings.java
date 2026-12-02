@@ -27,7 +27,7 @@ import app.dispofold.plugin.api.PluginErrors;
  * (Dispofold only) is the maximum of the demand from the history: "p90" (as sp5_export.py) or "min" (the minimum);
  * stored settings from before the option keep "p90". {@code newAreaMonths} (Dispofold only, 0 to the history's
  * maximum, 0 off) are the last months of the history that find areas started within it, {@code newAreaDemand}
- * (default on since 0.43.0; stored settings keep their value) gives such an area the demand of those months. {@code "proposals":
+ * (default on since 0.43.0; settings stored before keep their value, off without one) gives such an area the demand of those months. {@code "proposals":
  * {share, minDuties, months, restWords, discarded, familyShare, familyMinDuties, familyRatio, ignoreUntimed}} are the settings of the mapping proposals ({@link Sp5Proposals});
  * the discarded keys change only through their own routes, a save keeps the stored ones.
  */
@@ -77,7 +77,8 @@ final class Sp5Settings {
 
     /**
      * The stored settings with every missing key at its default; settings stored before the option areaSource (any
-     * saved settings: an empty object is what switching the plugin on stores) keep the areas from the groups.
+     * saved settings: an empty object is what switching the plugin on stores) keep the areas from the groups; so
+     * do the options demandMax ("p90") and newAreaDemand (off) of settings stored before them.
      */
     static ObjectNode withDefaults(ObjectMapper mapper, JsonNode stored) {
         ObjectNode s = defaults(mapper);
@@ -87,6 +88,9 @@ final class Sp5Settings {
             }
             if (stored.size() > 0 && !stored.path("options").has("demandMax")) {
                 ((ObjectNode) s.get("options")).put("demandMax", "p90");
+            }
+            if (stored.size() > 0 && !stored.path("options").has("newAreaDemand")) {
+                ((ObjectNode) s.get("options")).put("newAreaDemand", false);
             }
             stored.fields().forEachRemaining(e -> {
                 if (e.getKey().equals("options") || e.getKey().equals("proposals")) {

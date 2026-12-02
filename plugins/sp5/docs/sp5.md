@@ -32,7 +32,7 @@ sie nur; in Schichtplaner 5 ändert sich nichts. Den Weg Schritt für Schritt be
 | Bereich aus der Historie ab … Diensten | 3 |
 | Bedarf | aus der Historie |
 | Höchstbesetzung aus der Historie | übliche Spitze (9 von 10 Tagen) |
-| Bedarf neuer Bereiche aus den letzten Monaten | an (bei Einstellungen aus einer Version vor 0.43.0: wie dort gespeichert) |
+| Bedarf neuer Bereiche aus den letzten Monaten | an (bei Einstellungen aus einer Version vor 0.43.0: wie dort gespeichert, ohne gespeicherten Wert aus) |
 | Erweitert: Bei Gruppen: Bereiche aus der Historie ab … Diensten dazu | leer (aus) |
 | Erweitert: Schichten seltener als … Dienste nur von Hand | leer (aus) |
 | Erweitert: Gewohnte Verteilung übernehmen, ab … Diensten | an, 10 |
