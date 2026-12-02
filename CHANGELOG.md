@@ -3,6 +3,33 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## Unveröffentlicht
+
+- **Soll in der Schlussrunde:** Die Schlussrunde nach der Suche übernimmt keine Änderung mehr, die nur den weichen
+  Wert besser macht und eine Person dabei mehr als die Toleranz unter ihr skaliertes Soll drückt. Bisher nahm sie
+  Personen am Rand der Toleranz ganze Dienste weg, weil das innerhalb der Toleranz bei den Sollstunden nichts kostet.
+  Findet keine einzelne Änderung mehr etwas, gibt sie einen Dienst ganz von einer Person über dem Soll an eine Person
+  unter dem Soll weiter (gleicher Tag, gleiche Schicht). Auf den synthetischen Monaten liegen statt 32 bis 44 nur
+  noch 3 bis 4 Personen mehr als 8 Stunden unter dem skalierten Soll, der weiche Wert ist um rund ein Drittel besser,
+  Bedarf und Dienste ab 12 Stunden bleiben gleich; die Planung dauert etwa ein Siebtel länger
+  ([Regeln](docs/regeln.md)). Das Log zählt die Schlussrunde mit (`refused for the target`, `transfers`). Gleicher
+  Stand und Startwert geben weiter denselben Plan, aber andere Pläne als 0.42.0.
+- **Import aus dem alten Planungsprogramm, Istplan:** Abwesenheiten und Sonderdienste kommen nur noch aus dem Istplan. Der
+  ursprüngliche Plan eines später geänderten Eintrags (etwa Urlaub unter einer Krankmeldung) nahm sonst Dienste der
+  Historie weg.
+- **Import aus dem alten Planungsprogramm, Sonderdienste:** Jeder Sonderdienst zählt mit seinen eigenen Zeiten, auch geteilte
+  Dienste, statt als ganzer Dienst zu den Standardzeiten seiner Schicht, und ersetzt den geplanten Dienst des Tages
+  nicht mehr. Beide zählen ihre eigenen Minuten für die Stunden der Historie und den Bedarf aus der Historie; der
+  längste ist der Dienst des Tages.
+- **Import aus dem alten Planungsprogramm, Krankmeldung:** Die Abwesenheitsart für Krankmeldungen ist nach dem Import markiert,
+  so schlägt „Abwesenheit eintragen“ im Dienstplan sie vor (Kürzel `K`, `KR`, `KS`, `KH`, ein Name mit „Krank“ oder
+  die neue Liste „Krankmeldung“ der Zuordnung). Ohne eine solche Art warnt der Import.
+- **Import aus dem alten Planungsprogramm, ohne Mindestbedarf:** Gibt es für keinen Bereich einen Mindestbedarf, warnt
+  „Übernehmen“ mit der Option und ihrem Wert, die zu ändern ist, und fragt vor dem Übernehmen nach.
+- **Import aus dem alten Planungsprogramm, neue Bereiche:** „Bedarf neuer Bereiche aus den letzten Monaten“ ist für neue
+  Einstellungen an. Gespeicherte Einstellungen behalten ihren Wert. Auf Ordnern ohne neuen Bereich ändert die Option
+  nichts.
+
 ## 0.42.0 (2026-12-02)
 
 - **Flatpak:** Das Desktop-Programm gibt es für Linux auch als Flatpak, `dispofold-<version>-x86_64.flatpak` und

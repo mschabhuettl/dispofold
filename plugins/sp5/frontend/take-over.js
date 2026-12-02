@@ -18,6 +18,9 @@ export function startMonths(last, months, current) {
   return { month: closed.length ? addMonths(closed.at(-1), 1) : current, to: '' };
 }
 
+/** The value of the option "Bedarf" for the demand entered in the folder (the other is "history"). */
+export const FOLDER_DEMAND = 'sp5';
+
 /**
  * When no area of a run has any minimum demand (Dispofold would plan nobody): what to change, with the setting and
  * its value as the run used them; else null.
@@ -26,9 +29,9 @@ export function noDemand(run) {
   const counts = run?.counts ?? {};
   if (!counts.areas || (counts.areasWithoutDemand ?? 0) < counts.areas) return null;
   const options = run.request?.options ?? {};
-  const demand = options.demand === 'sp5' ? 'sp5' : 'history';
+  const demand = options.demand === FOLDER_DEMAND ? FOLDER_DEMAND : 'history';
   const months = options.historyMonths ?? 12;
-  const fix = demand === 'sp5' ? t('plugin.sp5.take.noDemand.toHistory')
+  const fix = demand === FOLDER_DEMAND ? t('plugin.sp5.take.noDemand.toHistory')
     : months === 0 ? t('plugin.sp5.take.noDemand.months') : t('plugin.sp5.take.noDemand.toSp5', { months });
   return t('plugin.sp5.take.noDemand', { demand: t(`plugin.sp5.option.demand.${demand}`), months, fix });
 }

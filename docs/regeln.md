@@ -80,7 +80,26 @@ die Regeln der Gruppe Regelverstoß und der Bedarf haben kein einstellbares Gewi
   weniger, eine kürzere oder eine andere Schicht, und die Planung dauert etwa ein Zehntel länger; danach findet die
   Auswertung der kürzeren Schichten (`GET .../shorter`) keinen Dienst mehr, den eine kürzere Schicht besser macht. Auf
   denselben Plänen brachte eine einzige Runde über alle Tage weniger für etwa dieselbe Zeit wie die Runden über die
-  Tage mit Dienst; alle Tage in allen Runden brachten etwa ein Fünftel mehr für etwa das Dreifache der Zeit. Ein
+  Tage mit Dienst; alle Tage in allen Runden brachten etwa ein Fünftel mehr für etwa das Dreifache der Zeit.
+  **Soll in der Schlussrunde (ab 0.43.0):** Eine Änderung, die nur den weichen Wert besser macht, übernimmt die
+  Schlussrunde nicht, wenn sie die gezählten Stunden einer Person senkt und die Person danach mehr als die Toleranz
+  unter ihrem skalierten Soll liegt. Innerhalb der Toleranz kostet ein Dienst weniger bei „Sollstunden“ nichts, und
+  „Besetzung über dem Mindestbedarf“ allein drängte so Personen Dienst um Dienst aus der Toleranz. Eine Lücke, eine
+  Überbesetzung oder eine harte Regel gehen weiter vor. Findet keine einzelne Änderung mehr etwas, gibt die
+  Schlussrunde einen Dienst ganz weiter (gleicher Tag, gleiche Schicht): von einer Person über ihrem skalierten Soll,
+  die ohne ihn innerhalb der Toleranz bleibt, an eine Person unter ihrem skalierten Soll, die an dem Tag frei ist, wenn
+  das den Plan besser macht; Bedarf und Besetzung bleiben dabei gleich. Wo das Minimum auch das Maximum ist, schafft
+  das keine einzelne Änderung: Die eine öffnet eine Lücke, die andere überbesetzt. Danach geht es mit den Tagen der
+  beiden Personen weiter. Auf denselben Monaten (je Startwert 1/2/3; Personen mehr als 8 h unter dem skalierten Soll,
+  Dienste ab 12 h, weicher Wert in Millionen, Dauer):
+
+  | Monat | 0.42.0 | nur das Soll in der Schlussrunde | dazu das Weitergeben |
+  |---|---|---|---|
+  | `usage~dips~old` | 40/35/36, 437/434/435, 15,16/14,55/14,90, 831 s | 35/32/34, 438/433/433, 15,01/14,85/14,82, 779 s | 4/3/3, 438/434/433, 10,13/9,67/9,42, 948 s |
+  | `usage~long~nofix~old` | 44/43/41, 433/433/427, 19,30/19,33/22,22, 860 s | 44/41/40, 435/435/429, 19,48/19,44/22,29, 794 s | 4/3/3, 434/433/427, 12,60/12,69/14,32, 995 s |
+
+  Die Bedarfswerte bleiben gleich (einmal 1125 statt 1140). Die Schlussrunde gibt dort 181 bis 231 Dienste weiter
+  (27 000 bis 40 000 Versuche) und braucht 9 bis 16 Runden; die Planung dauert etwa ein Siebtel länger. Ein
   Kaltstart beginnt ohne den bisherigen Plan (nur fixierte Zellen bleiben).
 - Der Solver startet mit einem einfachen Startplan: Tag für Tag deckt er den offenen Bedarf jedes Bereichs mit
   Personen, die am weitesten unter ihrem Soll liegen, und hält dabei die Regeln der Gruppe Regelverstoß ein. Einen Dienst, der
@@ -429,7 +448,9 @@ Beispiele, was jede Regel verhindert (Personen und Schichten erfunden, Standardw
   der ohne Lücke beginnt (mit dem Bedarfswert davor). Dazu zählt es die Versuche des Zugs: Bereich und Tag gewählt,
   davon mit einem Abschnitt über der Höchstbesetzung, niemand dort im Dienst, kein Plan mit besserer Besetzung, in
   drei Runden kein besserer Plan, der die harten Regeln hält. Am Ende steht die Schlussrunde: Runden, Versuche,
-  übernommene Änderungen (`final pass rounds 4, tries 470932, improvements 79`, mit `cut`, wenn sie abbrach). Nur
+  übernommene Änderungen, wegen des Solls nicht übernommene und weitergegebene Dienste von den versuchten
+  (`final pass rounds 11, tries 722251, improvements 72, refused for the target 15, transfers 187 of 31832`, mit
+  `cut`, wenn sie abbrach). Nur
   Zählungen, keine Daten. Bei der Änderung fehlen die Züge auf dieselbe Schicht, die die Suche gar nicht bewertet.
 
 - Die Bedarfsfenster eines Tages werden an allen Beginn- und Endzeiten der Schichten des Bereichs und an
