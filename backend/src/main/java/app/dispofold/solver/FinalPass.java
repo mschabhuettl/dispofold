@@ -22,8 +22,9 @@ import ai.timefold.solver.core.preview.api.move.builtin.Moves;
  * {@link #setFreeCells free cells} the days without a duty are tried as well (each against every shift), which costs
  * about three times as much for about a fifth more gain (measured on the synthetic months). A change that betters
  * only the soft score is not taken when it lowers a person's counted hours of the month and leaves them more than the
- * target tolerance under the scaled target: inside the tolerance a cut costs nothing on targetHours, so overMinimum
- * alone would push people out of it duty by duty (a gap, overstaffing or a hard rule still go first). When no single
+ * target tolerance under the scaled target, further beyond the tolerance than before: inside the tolerance a cut
+ * costs nothing on targetHours, so overMinimum alone would push people out of it duty by duty (a gap, overstaffing
+ * or a hard rule still go first). When no single
  * change helps any more, a duty moves whole (same day, same shift) from a person above the scaled target who stays
  * inside the tolerance without it to a person under the scaled target free that day, the best such move per duty
  * when it makes the score strictly better: where each minimum is the maximum, no single change gets there, as giving
@@ -190,8 +191,9 @@ public class FinalPass implements PhaseCommand<Roster> {
     }
 
     /**
-     * Whether the shift {@code o} in the cell lowers the person's counted minutes of the month and leaves them more
-     * than the tolerance under the scaled target.
+     * Whether the shift {@code o} in the cell lowers the person's counted minutes of the month, leaves them more than
+     * the tolerance under the scaled target and so further beyond the tolerance than before (someone far above the
+     * target who ends a little beyond it below comes closer to it and is not held).
      */
     static boolean belowTolerance(DutyCell c, ShiftOption o, Map<Staff, Integer> minutes) {
         if (!c.isInMonth()) {
@@ -199,6 +201,14 @@ public class FinalPass implements PhaseCommand<Roster> {
         }
         int change = c.countedMinutes(o) - c.getCountedMinutes();
         Staff s = c.getStaff();
-        return change < 0 && minutes.get(s) + change < s.getScaledTargetMinutes() - s.getTargetToleranceMinutes();
+        int before = minutes.get(s);
+        int after = before + change;
+        return change < 0 && after < s.getScaledTargetMinutes() - s.getTargetToleranceMinutes()
+                && beyond(s, after) > beyond(s, before);
+    }
+
+    /** Minutes of the deviation from the scaled target beyond the tolerance, above or under it. */
+    private static int beyond(Staff s, int minutes) {
+        return Math.max(0, Math.abs(minutes - s.getScaledTargetMinutes()) - s.getTargetToleranceMinutes());
     }
 }

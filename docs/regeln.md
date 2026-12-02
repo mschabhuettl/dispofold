@@ -83,7 +83,8 @@ die Regeln der Gruppe Regelverstoß und der Bedarf haben kein einstellbares Gewi
   Tage mit Dienst; alle Tage in allen Runden brachten etwa ein Fünftel mehr für etwa das Dreifache der Zeit.
   **Soll in der Schlussrunde (ab 0.43.0):** Eine Änderung, die nur den weichen Wert besser macht, übernimmt die
   Schlussrunde nicht, wenn sie die gezählten Stunden einer Person senkt und die Person danach mehr als die Toleranz
-  unter ihrem skalierten Soll liegt. Innerhalb der Toleranz kostet ein Dienst weniger bei „Sollstunden“ nichts, und
+  unter ihrem skalierten Soll liegt, weiter jenseits der Toleranz als vorher. Wer von weit über dem Soll knapp
+  jenseits der Toleranz darunter landet, kommt dem Soll näher und wird nicht gehalten. Innerhalb der Toleranz kostet ein Dienst weniger bei „Sollstunden“ nichts, und
   „Besetzung über dem Mindestbedarf“ allein drängte so Personen Dienst um Dienst aus der Toleranz. Eine Lücke, eine
   Überbesetzung oder eine harte Regel gehen weiter vor. Findet keine einzelne Änderung mehr etwas, gibt die
   Schlussrunde einen Dienst ganz weiter (gleicher Tag, gleiche Schicht): von einer Person über ihrem skalierten Soll,

@@ -6,7 +6,7 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 ## Unveröffentlicht
 
 - **Soll in der Schlussrunde:** Die Schlussrunde nach der Suche übernimmt keine Änderung mehr, die nur den weichen
-  Wert besser macht und eine Person dabei mehr als die Toleranz unter ihr skaliertes Soll drückt. Bisher nahm sie
+  Wert besser macht und eine Person dabei weiter als vorher über die Toleranz unter ihr skaliertes Soll drückt. Bisher nahm sie
   Personen am Rand der Toleranz ganze Dienste weg, weil das innerhalb der Toleranz bei den Sollstunden nichts kostet.
   Findet keine einzelne Änderung mehr etwas, gibt sie einen Dienst ganz von einer Person über dem Soll an eine Person
   unter dem Soll weiter (gleicher Tag, gleiche Schicht). Auf den synthetischen Monaten liegen statt 32 bis 44 nur

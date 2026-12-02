@@ -194,6 +194,35 @@ class FinalPassTest {
     }
 
     /**
+     * The guard holds a cut that pushes a person beyond the tolerance under the scaled target, or further beyond it,
+     * and lets one through that brings a person from far above the target to a little beyond it below: closer to it.
+     */
+    @Test
+    void theGuardHoldsOnlyACutThatTakesAPersonFurtherBeyondTheTolerance() {
+        Roster roster = roster();
+        DutyCell c = roster.getCells().stream().filter(x -> x.isInMonth() && x.isWork()
+                && x.getCountedMinutes() - x.countedMinutes(null) > 240).findFirst().orElseThrow();
+        Staff s = c.getStaff();
+        int now = counted(roster, s);
+        int without = now - c.getCountedMinutes() + c.countedMinutes(null);
+        Map<Staff, Integer> minutes = Map.of(s, now);
+        s.setTargetToleranceMinutes(60);
+        // at the target: without the duty more than the tolerance under it
+        s.setScaledTargetMinutes(now);
+        assertThat(FinalPass.belowTolerance(c, null, minutes)).isTrue();
+        // already beyond the tolerance under it: further
+        s.setScaledTargetMinutes(now + 200);
+        assertThat(FinalPass.belowTolerance(c, null, minutes)).isTrue();
+        // far above: without the duty 120 minutes under, 60 beyond the tolerance, less than above it before
+        s.setScaledTargetMinutes(without + 120);
+        assertThat(now - s.getScaledTargetMinutes() - 60).isGreaterThan(60);
+        assertThat(FinalPass.belowTolerance(c, null, minutes)).isFalse();
+        // inside the tolerance without the duty
+        s.setScaledTargetMinutes(without + 60);
+        assertThat(FinalPass.belowTolerance(c, null, minutes)).isFalse();
+    }
+
+    /**
      * Each minimum also the maximum: removing a duty opens a gap, giving one more overstaffs. A person above the scaled
      * target with a duty and one under it free that day: only moving the duty from one to the other makes the plan
      * better, and the pass does it.
