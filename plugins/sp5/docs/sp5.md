@@ -141,6 +141,22 @@ an der Abwesenheit auch keine Stunden mit. Die Gutschrift „Stunden des geplant
 importierte Abwesenheiten zählen mit Wochenstunden / 5, und die Personenseite sagt das. Die Erweiterung lässt die
 Gutschrift aller Arten beim Standard.
 
+## Istplan und Sonderdienste
+
+Von `5MASHI`, `5SPSHI` und `5ABSEN` zählt nur der Istplan: `TYPE` 1 ist der ursprüngliche Plan eines später
+geänderten Eintrags (Krankmeldung, Tausch). Jeder Sonderdienst (`5SPSHI`) mit Schicht ist ein Dienst mit seinen
+eigenen Zeiten aus `STARTEND` (alle Abschnitte, getrennt durch `;` oder Leerzeichen; ein Ende nicht nach dem Anfang
+liegt am nächsten Tag) im Bereich seiner Schicht. Der geplante Dienst des Tages (`5MASHI` oder Zyklus) bleibt
+daneben erhalten. Jeder zählt seine eigenen Minuten für die Stunden der Person und die Besetzung seines Bereichs im
+Bedarf aus der Historie; gleichzeitige Minuten zählen einmal, beim Sonderdienst. Der Datensatz kennt einen Dienst je
+Person und Tag: der längste ist der Dienst des Tages (Dienste davor, Nächte, Wochenenden, Feiertage, Bereiche aus der
+Historie).
+
+Die Abwesenheitsart für Krankmeldungen ist markiert, damit Dispofold sie beim Eintragen einer Abwesenheit im
+Dienstplan vorschlägt: die erste Art mit dem Kürzel `K`, `KR`, `KS`, `KH` oder einem Namen, der mit „Krank“
+beginnt, oder die erste aus dem Abschnitt **Krankmeldung** der [Zuordnung](plugin-sp5-zuordnung.md). Findet der
+Import keine, warnt er; die Art lässt sich dann unter Stammdaten, Abwesenheitsarten markieren.
+
 ## Für die IT
 
 Wie sich die Erweiterung zum früheren Programm `sp5_export.py` verhält (gleiches Ergebnis, die gewollten

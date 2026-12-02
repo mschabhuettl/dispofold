@@ -45,6 +45,10 @@ Abwesenheit die Ersatzruhe ist. Dieselben Sätze stehen auf der Seite über jede
 - **Ignorierte Gruppen** geben keine Bereiche; **Ausgeschlossene Gruppen**: ihre Personen übernimmt der Import
   nicht.
 - **Ersatzruhe** und **Ignorierte Abwesenheiten:** Kürzel von Abwesenheitsarten.
+- **Krankmeldung:** Kürzel der Abwesenheitsart für Krankmeldungen; die erste übernommene Art, die passt, ist in
+  Dispofold markiert. Ohne den Schlüssel `sickAbsences` in der Zuordnung (eine neue Zuordnung hat ihn nicht) gilt
+  die übliche: Kürzel `K`, `KR`, `KS`, `KH` oder ein Name, der mit „Krank“ beginnt. Sind alle Einträge entfernt,
+  bleibt der Abschnitt leer stehen und markiert keine Art.
 - **Dienste auf ignorierten Schichten:** ob ein solcher Dienst den Tag als Abwesenheit sperrt (Vorgabe: ja).
 - **Unbekannte Schlüssel** bleiben beim Speichern erhalten; der Export weist eine Zuordnung mit ihnen aber ab.
 
