@@ -32,7 +32,7 @@ public final class Sp5Export {
     public static final int MIX_MIN_DUTIES = 10;
     public static final int RECENT_MONTHS = 3;
     static final List<String> PATTERN_LISTS = List.of("ignoreShifts", "ignoreGroups", "excludeGroups",
-            "compensatoryRestAbsences", "ignoreAbsences");
+            "compensatoryRestAbsences", "ignoreAbsences", "sickAbsences");
     public static final List<String> REPORT_HEADER = List.of("pruefung", "person", "bereich", "schicht", "dienste_historie",
             "bereich_aus_gruppen", "einschraenkung", "tagestyp", "spitze_historie", "spitze_sp5",
             "dienste_nicht_uebernommen", "stunden_historie", "spitze_historie_max", "wochenstunden", "bereiche",
@@ -438,7 +438,7 @@ public final class Sp5Export {
         for (List<Object> r : report) {
             String pid = (String) r.get(1);
             person.put(r, pid.isEmpty() ? java.math.BigInteger.ZERO
-                    : java.math.BigInteger.valueOf(Py.at("sp5.py", 1296, () -> Py.pyInt(pid.substring(
+                    : java.math.BigInteger.valueOf(Py.at("sp5.py", 1364, () -> Py.pyInt(pid.substring(
                             pid.offsetByCodePoints(0, 1))))));
         }
         report.sort(Comparator.<List<Object>, String>comparing(r -> (String) r.get(0), Py::compareStr)
