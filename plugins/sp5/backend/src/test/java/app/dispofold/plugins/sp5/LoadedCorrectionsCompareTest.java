@@ -84,8 +84,10 @@ class LoadedCorrectionsCompareTest {
         settings.put("path", "korrekturen-laden");
         settings.set("mapping", mapper.readTree(program.resolve("mapping.example.json").toFile()));
         // the export program marks night shifts without a value in the mapping; the plugin does that only when chosen
-        // new areas are looked for over the last month (fewer than the history): named only, the files stay
-        settings.putObject("options").put("historyMonths", 3).put("nightsFair", true).put("newAreaMonths", 1);
+        // new areas are looked for over the last month (fewer than the history), their demand taken: none here, the
+        // files stay
+        settings.putObject("options").put("historyMonths", 3).put("nightsFair", true).put("newAreaMonths", 1)
+                .put("newAreaDemand", true);
         store.savePluginSettings(Sp5Plugin.ID, 1, mapper.writeValueAsString(settings));
 
         // the ids of the folder, from a run without corrections (there are none yet)
@@ -137,7 +139,7 @@ class LoadedCorrectionsCompareTest {
         assertThat(request.path("shiftUsage").asBoolean()).isTrue();
         assertThat(request.path("dutyHistory").asBoolean()).isTrue();
         assertThat(request.path("newAreaMonths").asInt()).isEqualTo(1);
-        // on by default: no new area here, so the dataset is still the command line's
+        // on: no new area here, so the dataset is still the command line's
         assertThat(request.path("newAreaDemand").asBoolean()).isTrue();
         // the area whose demand the file replaces is never named
         assertThat(request.path("newAreas").isArray()).isTrue();
