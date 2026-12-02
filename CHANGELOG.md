@@ -3,7 +3,7 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
-## Unveröffentlicht
+## 0.42.0 (2026-12-02)
 
 - **Flatpak:** Das Desktop-Programm gibt es für Linux auch als Flatpak, `dispofold-<version>-x86_64.flatpak` und
   `dispofold-<version>-aarch64.flatpak` mit eigener Prüfsummendatei (App-ID `io.github.mschabhuettl.Dispofold`,
