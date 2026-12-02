@@ -20,9 +20,12 @@ import ai.timefold.solver.core.preview.api.move.builtin.Moves;
  * whose duty changed and of the days around a change are tried again, round after round until one takes none (a
  * change can also help a cell elsewhere through the rules over all people; those are not tried again). With
  * {@link #setFreeCells free cells} the days without a duty are tried as well (each against every shift), which costs
- * about three times as much for about a fifth more gain (measured on the synthetic months). Deterministic: the same
- * plan gives the same changes; a plan where no such change helps stays as it is. Stops early when the planning is
- * stopped or its time is up.
+ * about three times as much for about a fifth more gain (measured on the synthetic months). A change that betters
+ * only the soft score is not taken when it lowers a person's counted hours of the month and leaves them more than the
+ * target tolerance under the scaled target: inside the tolerance a cut costs nothing on targetHours, so overMinimum
+ * alone would push people out of it duty by duty (a gap, overstaffing or a hard rule still go first). Deterministic:
+ * the same plan gives the same changes; a plan where no such change helps stays as it is. Stops early when the
+ * planning is stopped or its time is up.
  */
 public class FinalPass implements PhaseCommand<Roster> {
 
@@ -47,12 +50,19 @@ public class FinalPass implements PhaseCommand<Roster> {
             byPerson.computeIfAbsent(cells.get(i).getStaff(), k -> new ArrayList<>()).add(i);
             byDate.computeIfAbsent(cells.get(i).getDate(), k -> new ArrayList<>()).add(i);
         }
+        Map<Staff, Integer> minutes = new HashMap<>();
+        for (DutyCell c : roster.getCells()) {
+            if (c.isInMonth()) {
+                minutes.merge(c.getStaff(), c.getCountedMinutes(), Integer::sum);
+            }
+        }
         HardMediumSoftScore score = roster.getScore();
         boolean[] due = new boolean[n];
         java.util.Arrays.fill(due, true);
         long rounds = 0;
         long tries = 0;
         long improvements = 0;
+        long guarded = 0;
         boolean cut = false;
         for (boolean taken = true; taken && !cut; ) {
             taken = false;
@@ -78,13 +88,21 @@ public class FinalPass implements PhaseCommand<Roster> {
                     tries++;
                     Move<Roster> change = Moves.change(MergeMoves.SHIFT, c, o);
                     HardMediumSoftScore after = context.executeTemporarily(change);
+                    if (after.compareTo(bestScore) > 0 && softOnly(score, after) && belowTolerance(c, o, minutes)) {
+                        guarded++;
+                        continue;
+                    }
                     if (after.compareTo(bestScore) > 0) {
                         best = change;
                         bestScore = after;
                     }
                 }
                 if (best != null) {
+                    int before = c.getCountedMinutes();
                     score = context.executeAndCalculateScore(best);
+                    if (c.isInMonth()) {
+                        minutes.merge(c.getStaff(), c.getCountedMinutes() - before, Integer::sum);
+                    }
                     improvements++;
                     taken = true;
                     for (int j : byPerson.get(c.getStaff())) {
@@ -100,7 +118,25 @@ public class FinalPass implements PhaseCommand<Roster> {
             due = next;
         }
         if (roster.getMoveCounts() != null) {
-            roster.getMoveCounts().pass(rounds, tries, improvements, cut);
+            roster.getMoveCounts().pass(rounds, tries, improvements, guarded, cut);
         }
+    }
+
+    /** Whether a change from {@code before} to {@code after} leaves the hard and the medium score as they are. */
+    static boolean softOnly(HardMediumSoftScore before, HardMediumSoftScore after) {
+        return after.hardScore() == before.hardScore() && after.mediumScore() == before.mediumScore();
+    }
+
+    /**
+     * Whether the shift {@code o} in the cell lowers the person's counted minutes of the month and leaves them more
+     * than the tolerance under the scaled target.
+     */
+    static boolean belowTolerance(DutyCell c, ShiftOption o, Map<Staff, Integer> minutes) {
+        if (!c.isInMonth()) {
+            return false;
+        }
+        int change = c.countedMinutes(o) - c.getCountedMinutes();
+        Staff s = c.getStaff();
+        return change < 0 && minutes.get(s) + change < s.getScaledTargetMinutes() - s.getTargetToleranceMinutes();
     }
 }

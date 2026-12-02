@@ -2,6 +2,7 @@ package app.dispofold.solver;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -42,14 +43,19 @@ class FinalPassTest {
         return best;
     }
 
-    /** The best score any single change of a cell with a duty (or, with free cells, of any movable cell) reaches. */
+    /**
+     * Whether a single change of a cell with a duty (or, with free cells, of any movable cell) makes the plan better,
+     * of the changes the pass may take: none that only betters the soft score and pushes a person more than the
+     * tolerance under the scaled target.
+     */
     private static boolean anyBetterChange(Roster roster, boolean freeCells) {
-        var factory = ((DefaultSolverFactory<Roster>) SolverFactory.<Roster>create(SolverSetup.config(
-                new SolveOptions(0, 1, 0, 0), EnvironmentMode.NO_ASSERT))).getScoreDirectorFactory();
-        @SuppressWarnings("unchecked")
-        InnerScoreDirector<Roster, HardMediumSoftScore> director =
-                (InnerScoreDirector<Roster, HardMediumSoftScore>) factory.createScoreDirectorBuilder().build();
-        director.setWorkingSolution(roster);
+        Map<Staff, Integer> minutes = new java.util.HashMap<>();
+        for (DutyCell c : roster.getCells()) {
+            if (c.isInMonth()) {
+                minutes.merge(c.getStaff(), c.getCountedMinutes(), Integer::sum);
+            }
+        }
+        InnerScoreDirector<Roster, HardMediumSoftScore> director = director(roster);
         HardMediumSoftScore base = director.calculateScore().raw();
         for (DutyCell c : roster.getCells()) {
             if (c.isPinned() || !freeCells && c.getShift() == null) {
@@ -57,13 +63,28 @@ class FinalPassTest {
             }
             for (int k = -1; k < c.getOptions().size(); k++) {
                 ShiftOption o = k < 0 ? null : c.getOptions().get(k);
-                if (o != c.getShift() && director.executeTemporaryMove(Moves.change(MergeMoves.SHIFT, c, o), false)
-                        .raw().compareTo(base) > 0) {
+                if (o == c.getShift()) {
+                    continue;
+                }
+                HardMediumSoftScore after = director.executeTemporaryMove(Moves.change(MergeMoves.SHIFT, c, o), false)
+                        .raw();
+                if (after.compareTo(base) > 0
+                        && !(FinalPass.softOnly(base, after) && FinalPass.belowTolerance(c, o, minutes))) {
                     return true;
                 }
             }
         }
         return false;
+    }
+
+    private static InnerScoreDirector<Roster, HardMediumSoftScore> director(Roster roster) {
+        var factory = ((DefaultSolverFactory<Roster>) SolverFactory.<Roster>create(SolverSetup.config(
+                new SolveOptions(0, 1, 0, 0), EnvironmentMode.NO_ASSERT))).getScoreDirectorFactory();
+        @SuppressWarnings("unchecked")
+        InnerScoreDirector<Roster, HardMediumSoftScore> director =
+                (InnerScoreDirector<Roster, HardMediumSoftScore>) factory.createScoreDirectorBuilder().build();
+        director.setWorkingSolution(roster);
+        return director;
     }
 
     @Test
@@ -104,6 +125,76 @@ class FinalPassTest {
                 .isEqualTo(Map.of("freeCells", "true"));
         SolverConfig gaps = SolverSetup.config(new SolveOptions(1, 0, 0, 1_000_000, true), EnvironmentMode.NO_ASSERT);
         assertThat(gaps.getPhaseConfigList()).hasSize(1);
+    }
+
+    /**
+     * Two duties above the minimum, each the only thing between its person and the scaled target: removing either
+     * makes the plan better (overMinimum). The one whose person ends a quarter hour beyond the tolerance under the
+     * scaled target without it stays; the one whose person ends at the target may go.
+     */
+    @Test
+    void theDutyThatHoldsAPersonInsideTheToleranceStaysAndOneAboveTheTargetMayGo() {
+        // a maximum one above each minimum: duties above the minimum cost overMinimum
+        Roster start = new RosterBuilder(StaffingBenchmarkTest.withMaxPlus(Fixtures.input(Fixtures.SMALL), 1)).build();
+        InitialRoster.fill(start);
+        Roster roster = solve(start, MOVES);
+        DutyCell kept = null;
+        DutyCell cut = null;
+        for (DutyCell c : roster.getCells()) {
+            if (c.isPinned() || !c.isInMonth() || !c.isWork() || kept != null && c.getStaff() == kept.getStaff()) {
+                continue;
+            }
+            Staff s = c.getStaff();
+            int old = s.getScaledTargetMinutes();
+            int length = c.getCountedMinutes();
+            s.setScaledTargetMinutes(kept == null ? justInside(roster, c) : counted(roster, s) - length);
+            InnerScoreDirector<Roster, HardMediumSoftScore> director = director(roster);
+            HardMediumSoftScore base = director.calculateScore().raw();
+            HardMediumSoftScore without = director.executeTemporaryMove(Moves.change(MergeMoves.SHIFT, c, null),
+                    false).raw();
+            if (FinalPass.softOnly(base, without) && without.compareTo(base) > 0) {
+                if (kept == null) {
+                    kept = c;
+                    continue;
+                }
+                cut = c;
+                break;
+            }
+            s.setScaledTargetMinutes(old);
+        }
+        assertThat(cut).as("two duties above the minimum").isNotNull();
+        Staff s = kept.getStaff();
+        Staff t = cut.getStaff();
+        assertThat(FinalPass.belowTolerance(kept, null, Map.of(s, counted(roster, s)))).isTrue();
+        assertThat(FinalPass.belowTolerance(cut, null, Map.of(t, counted(roster, t)))).isFalse();
+        String inside = s.getId();
+        String above = t.getId();
+        LocalDate keptDay = kept.getDate();
+        LocalDate cutDay = cut.getDate();
+        int length = cut.getCountedMinutes();
+
+        Roster after = passOnly(roster, false);
+        assertThat(cell(after, inside, keptDay).isWork()).isTrue();
+        assertThat(counted(after, cell(after, inside, keptDay).getStaff()))
+                .isGreaterThanOrEqualTo(s.getScaledTargetMinutes() - s.getTargetToleranceMinutes());
+        assertThat(cell(after, above, cutDay).getCountedMinutes()).isLessThan(length);
+        assertThat(after.getMoveCounts().toString()).containsPattern("refused for the target [1-9]");
+    }
+
+    /** The scaled target that leaves the person inside the tolerance with the duty and a quarter hour beyond without. */
+    private static int justInside(Roster roster, DutyCell c) {
+        Staff s = c.getStaff();
+        return counted(roster, s) - c.getCountedMinutes() + s.getTargetToleranceMinutes() + 15;
+    }
+
+    private static DutyCell cell(Roster roster, String person, LocalDate day) {
+        return roster.getCells().stream().filter(c -> c.getStaff().getId().equals(person) && c.getDate().equals(day))
+                .findFirst().orElseThrow();
+    }
+
+    private static int counted(Roster roster, Staff s) {
+        return roster.getCells().stream().filter(c -> c.isInMonth() && c.getStaff().getId().equals(s.getId()))
+                .mapToInt(DutyCell::getCountedMinutes).sum();
     }
 
     /** The local search alone, as before the pass. */

@@ -19,7 +19,7 @@ import ai.timefold.solver.core.preview.api.move.Move;
  * ({@link #made}), the same-day swap the swaps its filter lets through ({@link #swap}, one per step more than were
  * tried); the change gets the rest of the moves selected in a step. The plain change the restaff selector gives when
  * it finds nothing is its own kind (fallback), and its tries are counted by outcome ({@link #tried}). The final pass
- * after the search reports its rounds, tries and improvements ({@link #pass}).
+ * after the search reports its rounds, tries, improvements and the changes it refused for the target ({@link #pass}).
  */
 final class MoveCounts extends PhaseLifecycleListenerAdapter<Roster> {
 
@@ -52,6 +52,7 @@ final class MoveCounts extends PhaseLifecycleListenerAdapter<Roster> {
     private long passRounds;
     private long passTries;
     private long passImprovements;
+    private long passGuarded;
     private boolean passCut;
 
     /** A move the merge or restaff selector made in this step (the plain change the restaff selector gives as fallback). */
@@ -79,10 +80,11 @@ final class MoveCounts extends PhaseLifecycleListenerAdapter<Roster> {
     }
 
     /** The final pass ({@link FinalPass}): rounds over the cells, changes tried and taken, cut by stop or time. */
-    void pass(long rounds, long tries, long improvements, boolean cut) {
+    void pass(long rounds, long tries, long improvements, long guarded, boolean cut) {
         passRounds = rounds;
         passTries = tries;
         passImprovements = improvements;
+        passGuarded = guarded;
         passCut = cut;
     }
 
@@ -175,8 +177,9 @@ final class MoveCounts extends PhaseLifecycleListenerAdapter<Roster> {
             s.append("; from the first step without gaps (").append(firstStepWithoutGaps).append(", medium ")
                     .append(mediumWithoutGaps).append(") ").append(line(noGaps)).append(tries(triesNoGaps));
         }
-        s.append(String.format(java.util.Locale.ROOT, "; final pass rounds %d, tries %d, improvements %d%s", passRounds,
-                passTries, passImprovements, passCut ? ", cut" : ""));
+        s.append(String.format(java.util.Locale.ROOT, "; final pass rounds %d, tries %d, improvements %d,"
+                + " refused for the target %d%s", passRounds, passTries, passImprovements, passGuarded,
+                passCut ? ", cut" : ""));
         return s.toString();
     }
 

@@ -352,10 +352,15 @@ public class DutyCell {
 
     /** Minutes that count towards the target hours: duties, credited absences and compensatory rest. */
     public int getCountedMinutes() {
-        if (isWork()) {
-            return getDurationMinutes();
+        return countedMinutes(shift);
+    }
+
+    /** The minutes that would count towards the target hours with the shift {@code o} (or none) in this cell. */
+    public int countedMinutes(ShiftOption o) {
+        if (o != null && !o.isCompRest()) {
+            return (int) (endOf(o) - startOf(o));
         }
-        if (isCompRest()) {
+        if (o != null) {
             return staff.getCreditMinutes();
         }
         if (absenceCode != null && absenceCredits && absenceMinutes != null) {
