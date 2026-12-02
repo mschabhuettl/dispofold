@@ -137,7 +137,8 @@ class LoadedCorrectionsCompareTest {
         assertThat(request.path("shiftUsage").asBoolean()).isTrue();
         assertThat(request.path("dutyHistory").asBoolean()).isTrue();
         assertThat(request.path("newAreaMonths").asInt()).isEqualTo(1);
-        assertThat(request.path("newAreaDemand").asBoolean()).isFalse();
+        // on by default: no new area here, so the dataset is still the command line's
+        assertThat(request.path("newAreaDemand").asBoolean()).isTrue();
         // the area whose demand the file replaces is never named
         assertThat(request.path("newAreas").isArray()).isTrue();
         assertThat(request.path("newAreas").toString()).doesNotContain("\"" + area + "\"");

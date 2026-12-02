@@ -32,7 +32,7 @@ sie nur; in Schichtplaner 5 ändert sich nichts. Den Weg Schritt für Schritt be
 | Bereich aus der Historie ab … Diensten | 3 |
 | Bedarf | aus der Historie |
 | Höchstbesetzung aus der Historie | übliche Spitze (9 von 10 Tagen) |
-| Bedarf neuer Bereiche aus den letzten Monaten | aus |
+| Bedarf neuer Bereiche aus den letzten Monaten | an (bei Einstellungen aus einer Version vor 0.43.0: wie dort gespeichert) |
 | Erweitert: Bei Gruppen: Bereiche aus der Historie ab … Diensten dazu | leer (aus) |
 | Erweitert: Schichten seltener als … Dienste nur von Hand | leer (aus) |
 | Erweitert: Gewohnte Verteilung übernehmen, ab … Diensten | an, 10 |
@@ -76,7 +76,7 @@ die letzten Monate (**Neue Bereiche: Vergleich mit den letzten … Monaten**, un
 aus; wirkt nur mit weniger Monaten als die Historie). Gibt das für einen Bereich an einem Wochentag einen
 Mindestbedarf, die ganze Historie aber keinen, nennt ihn der Satz oben im Ergebnis
 („1 neuer Bereich mit Diensten erst seit 3 Monaten der Historie: Disposition (Mo, Di, Mi, Do, Fr); …“) und der Bericht im
-Abschnitt **Neue Bereiche**. Mit **Bedarf neuer Bereiche aus den letzten Monaten** (Standard aus) bekommt jeder
+Abschnitt **Neue Bereiche**. Mit **Bedarf neuer Bereiche aus den letzten Monaten** (Standard an) bekommt jeder
 solche Bereich den Bedarf dieser Monate, so wie ihn ein Einlesen mit so vielen Monaten Historie ergäbe; die
 anderen Bereiche behalten den Bedarf der ganzen Historie. Bedarf, den eine Korrekturdatei ersetzt hat, bleibt, und
 solche Bereiche nennt der Bericht nicht. Mit der Höchstbesetzung „wie Minimum“ ist auch beim übernommenen Bedarf

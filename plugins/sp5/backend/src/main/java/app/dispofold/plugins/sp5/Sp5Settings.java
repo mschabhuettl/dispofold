@@ -27,7 +27,7 @@ import app.dispofold.plugin.api.PluginErrors;
  * (Dispofold only) is the maximum of the demand from the history: "p90" (as sp5_export.py) or "min" (the minimum);
  * stored settings from before the option keep "p90". {@code newAreaMonths} (Dispofold only, 0 to the history's
  * maximum, 0 off) are the last months of the history that find areas started within it, {@code newAreaDemand}
- * (default off, as before the option) gives such an area the demand of those months. {@code "proposals":
+ * (default on since 0.43.0; stored settings keep their value) gives such an area the demand of those months. {@code "proposals":
  * {share, minDuties, months, restWords, discarded, familyShare, familyMinDuties, familyRatio, ignoreUntimed}} are the settings of the mapping proposals ({@link Sp5Proposals});
  * the discarded keys change only through their own routes, a save keeps the stored ones.
  */
@@ -61,7 +61,7 @@ final class Sp5Settings {
         o.put("historyAreaDuties", 3);
         o.put("demandMax", NEW_DEMAND_MAX);
         o.put("newAreaMonths", 3);
-        o.put("newAreaDemand", false);
+        o.put("newAreaDemand", true);
         ObjectNode p = s.putObject("proposals");
         p.put("share", 80);
         p.put("minDuties", 3);

@@ -48,7 +48,7 @@ import app.dispofold.store.Store;
 @TestSecurity(user = "planer", roles = "planner")
 class Sp5NewAreaRunTest {
 
-    static final String RUN = "{\"month\":\"2027-01\",\"to\":null}";
+    static final String RUN = "{\"month\":\"2027-01\",\"to\":null,\"options\":{\"newAreaDemand\":false}}";
     static final String TAKEN = "{\"month\":\"2027-01\",\"to\":null,\"options\":{\"newAreaDemand\":true}}";
     static final Path FOLDER = Sp5Profile.ROOT.resolve("neuer-bereich");
     static final String NAMED = "Neue Bereiche (Mindestbedarf nur in den letzten 3 Monaten): 1 Bereich; ihr Bedarf "

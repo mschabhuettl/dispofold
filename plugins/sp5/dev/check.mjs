@@ -252,7 +252,7 @@ export default async function run({ base, browser, check, shots }) {
   }
   // a new area (a minimum only in the last months): named on top, once, and in the report; with the option, taken
   for (const [options, expected, named, warn] of [
-    [{ historyMonths: 18 }, '1 neuer Bereich mit Diensten erst seit 3 Monaten der Historie: Disposition (Mo, Di, Mi, Do, Fr)', 'Monate Historie: 18;', 1],
+    [{ historyMonths: 18, newAreaDemand: false }, '1 neuer Bereich mit Diensten erst seit 3 Monaten der Historie: Disposition (Mo, Di, Mi, Do, Fr)', 'Monate Historie: 18;', 1],
     [{ historyMonths: 18, newAreaDemand: true }, 'Bedarf aus den Diensten seit 3 Monaten für 1 neuen Bereich: Disposition', 'Bedarf neuer Bereiche aus den letzten Monaten: ja', 0]]) {
     await api(page, 'PUT', '/api/plugins/sp5/einstellungen', { ...stored0, options: { ...stored0.options, ...options } });
     await open(page, T, '#sp5-run');

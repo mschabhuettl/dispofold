@@ -56,12 +56,14 @@ class Sp5SettingsTest {
     }
 
     @Test
-    void newAreasAreFoundOverThreeMonthsAndTakeTheirDemandOnlyWhenChosen() throws Exception {
+    void newAreasAreFoundOverThreeMonthsAndTakeTheirDemandUnlessTurnedOff() throws Exception {
         for (JsonNode stored : new JsonNode[] { null, m.readTree("{\"options\": {\"historyMonths\": 12}}") }) {
             JsonNode o = Sp5Settings.withDefaults(m, stored).get("options");
             assertThat(o.get("newAreaMonths").asInt()).isEqualTo(3);
-            assertThat(o.get("newAreaDemand").asBoolean()).isFalse();
+            assertThat(o.get("newAreaDemand").asBoolean()).isTrue();
         }
+        JsonNode off = m.readTree("{\"options\": {\"newAreaDemand\": false}}");
+        assertThat(Sp5Settings.withDefaults(m, off).get("options").get("newAreaDemand").asBoolean()).isFalse();
         JsonNode chosen = m.readTree("{\"options\": {\"newAreaMonths\": 4, \"newAreaDemand\": true}}");
         assertThat(Sp5Settings.checked(m, chosen).get("options").get("newAreaMonths").asInt()).isEqualTo(4);
         assertThat(Sp5Settings.checked(m, chosen).get("options").get("newAreaDemand").asBoolean()).isTrue();
