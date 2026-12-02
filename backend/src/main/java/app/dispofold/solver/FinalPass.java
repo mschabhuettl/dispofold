@@ -168,13 +168,9 @@ public class FinalPass implements PhaseCommand<Roster> {
                         minutes.merge(bestTaker.getStaff(), bestTaker.getCountedMinutes() - had, Integer::sum);
                         transfers++;
                         taken = true;
+                        // the days of the two people only: the staffing of the day stays as it was
                         for (DutyCell changed : List.of(c, bestTaker)) {
                             for (int j : byPerson.get(changed.getStaff())) {
-                                next[j] = true;
-                            }
-                        }
-                        for (int d = -1; d <= 1; d++) {
-                            for (int j : byDate.getOrDefault(c.getDate().plusDays(d), List.of())) {
                                 next[j] = true;
                             }
                         }
