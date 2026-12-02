@@ -3,7 +3,7 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
-## Unveröffentlicht
+## 0.43.1 (2026-12-02)
 
 - **Kürzere Schichten (`GET .../shorter`):** Ein Versuch, den die Schlussrunde wegen des Solls nicht übernimmt (nur
   weich besser, die Person rutscht dabei weiter über die Toleranz unter ihr skaliertes Soll), zählt jetzt als eigener
