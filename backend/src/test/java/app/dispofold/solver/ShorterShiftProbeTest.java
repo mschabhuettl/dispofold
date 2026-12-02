@@ -33,9 +33,10 @@ class ShorterShiftProbeTest {
      * P0009 on DR-T on {@link #DAY}, P0004 next to it (fixed), and P0009 again on DR-T the day after (fixed): DR-M
      * keeps the window staffed, DR-A ends at 21:00 and leaves 10 hours of rest to 07:00. P0020 alone on DR-T on
      * {@link #ALONE}: any shorter shift opens a gap. P0015 on DR-T on {@link #RESTRICTED} next to P0002 (fixed): DR-M
-     * is never allowed for P0015, DR-A only on request, so the solver can choose neither.
+     * is never allowed for P0015, DR-A only on request, so the solver can choose neither. Everyone is far under the
+     * target with these few duties; {@code noTarget} sets each scaled target to zero, so no cut takes anyone under it.
      */
-    private static ShorterShifts probe(Map<String, Long> soft) {
+    private static ShorterShifts probe(Map<String, Long> soft, boolean noTarget) {
         PlanningInput base = Fixtures.input(Fixtures.SMALL);
         Dataset d = base.dataset();
         List<String> all = List.of("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN", "HOL");
@@ -59,6 +60,9 @@ class ShorterShiftProbeTest {
                         new PlanAssignment("P0015", RESTRICTED, "DR-T", false, false),
                         new PlanAssignment("P0002", RESTRICTED, "DR-T", false, true)));
         Roster roster = new RosterBuilder(input, true).build();
+        if (noTarget) {
+            roster.getStaff().forEach(s -> s.setScaledTargetMinutes(0));
+        }
         ScoreExplainer explainer = new ScoreExplainer();
         List<ShiftOption> shifts = roster.getCells().stream().map(DutyCell::getShift).toList();
         var score = explainer.score(roster);
@@ -82,7 +86,7 @@ class ShorterShiftProbeTest {
 
     @Test
     void aShorterShiftThatLowersTheStaffingAboveTheMinimumIsBetterAndTheOtherSortsAreKnown() {
-        ShorterShifts.Length l = twelve(probe(Map.of(ConstraintCatalog.OVER_MINIMUM, 8000L)));
+        ShorterShifts.Length l = twelve(probe(Map.of(ConstraintCatalog.OVER_MINIMUM, 8000L), true));
         // P0009: DR-M better, DR-A breaks the daily rest; P0020: both a gap; P0015: neither selectable
         assertThat(l.shorter()).containsExactlyInAnyOrderEntriesOf(Map.of(ShorterShiftProbe.BETTER, 1,
                 ShorterShiftProbe.HARD, 1, ShorterShiftProbe.GAP, 2, ShorterShiftProbe.NOT_SELECTABLE, 2));
@@ -98,8 +102,21 @@ class ShorterShiftProbeTest {
     }
 
     @Test
+    void aBetterCutThatTakesAPersonFurtherUnderTheTargetIsHeldForTheTarget() {
+        // the same tries, but the people stay under the scaled target: the final pass would not take these cuts
+        ShorterShifts.Length l = twelve(probe(Map.of(ConstraintCatalog.OVER_MINIMUM, 8000L), false));
+        assertThat(l.shorter()).containsExactlyInAnyOrderEntriesOf(Map.of(ShorterShiftProbe.TARGET, 1,
+                ShorterShiftProbe.HARD, 1, ShorterShiftProbe.GAP, 2, ShorterShiftProbe.NOT_SELECTABLE, 2));
+        assertThat(l.best()).containsExactlyInAnyOrderEntriesOf(Map.of(ShorterShiftProbe.TARGET, 1,
+                ShorterShiftProbe.GAP, 1, ShorterShiftProbe.NOT_SELECTABLE, 1));
+        assertThat(l.softDelta()).containsExactlyEntriesOf(Map.of(ConstraintCatalog.OVER_MINIMUM, 4 * 8000L));
+        assertThat(l.drop()).containsExactlyInAnyOrderEntriesOf(Map.of(ShorterShiftProbe.TARGET, 2,
+                ShorterShiftProbe.GAP, 1));
+    }
+
+    @Test
     void aShorterShiftFurtherFromTheTargetIsWorseByTheTargetHours() {
-        ShorterShifts.Length l = twelve(probe(Map.of(ConstraintCatalog.TARGET_HOURS, 20L)));
+        ShorterShifts.Length l = twelve(probe(Map.of(ConstraintCatalog.TARGET_HOURS, 20L), false));
         assertThat(l.shorter()).containsEntry(ShorterShiftProbe.SOFT_WORSE, 1)
                 .containsEntry(ShorterShiftProbe.HARD, 1).doesNotContainKey(ShorterShiftProbe.BETTER);
         assertThat(l.best()).containsEntry(ShorterShiftProbe.SOFT_WORSE, 1);
@@ -111,7 +128,7 @@ class ShorterShiftProbeTest {
 
     @Test
     void withoutSoftWeightsAShorterShiftIsEqual() {
-        ShorterShifts.Length l = twelve(probe(Map.of()));
+        ShorterShifts.Length l = twelve(probe(Map.of(), false));
         assertThat(l.shorter()).containsEntry(ShorterShiftProbe.EQUAL, 1).containsEntry(ShorterShiftProbe.HARD, 1);
         assertThat(l.best()).containsEntry(ShorterShiftProbe.EQUAL, 1);
         assertThat(l.softDelta()).isEmpty();

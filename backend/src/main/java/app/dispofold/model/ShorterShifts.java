@@ -11,7 +11,9 @@ import java.util.Map;
  *
  * <p>Outcome of a try, the first that applies: {@code notSelectable} (the shift is not in the person's choices for the
  * solver: a restriction, on request only, not that weekday, an area no longer the person's; not scored), {@code gap}
- * (less demand covered in all), {@code hard} (a hard rule worse), {@code better} or {@code equal} (full score),
+ * (less demand covered in all), {@code hard} (a hard rule worse), {@code target} (better on the soft score only, but
+ * lowers the person's counted hours and leaves them further beyond the target tolerance under the scaled target: the
+ * final pass does not take it), {@code better} or {@code equal} (full score),
  * {@code mediumWorse} (more staffing above the maximum or outside any demand), {@code softWorse}.
  */
 public record ShorterShifts(List<Length> lengths) {

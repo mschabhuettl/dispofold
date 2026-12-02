@@ -25,12 +25,13 @@ final class ShorterShiftProbe {
     static final String MEDIUM_WORSE = "mediumWorse";
     static final String SOFT_WORSE = "softWorse";
     static final String EQUAL = "equal";
+    static final String TARGET = "target";
     static final String BETTER = "better";
     static final String NONE = "none";
 
     /** The outcomes from worst to best, for the best try of a duty. */
     private static final List<String> RANK = List.of(NOT_SELECTABLE, GAP, HARD, MEDIUM_WORSE, SOFT_WORSE, EQUAL,
-            BETTER);
+            TARGET, BETTER);
 
     private static final String[] LENGTHS = { "<8", "8-10", "10-12", "12+" };
 
@@ -46,6 +47,12 @@ final class ShorterShiftProbe {
             director.setWorkingSolution(roster);
             HardMediumSoftScore base = director.calculateScore().raw();
             Map<String, HardMediumSoftScore> before = totals(director);
+            Map<Staff, Integer> minutes = new HashMap<>();
+            for (DutyCell c : roster.getCells()) {
+                if (c.isInMonth()) {
+                    minutes.merge(c.getStaff(), c.getCountedMinutes(), Integer::sum);
+                }
+            }
             for (DutyCell c : roster.getCells()) {
                 if (!c.isInMonth() || !c.isWork()) {
                     continue;
@@ -70,7 +77,7 @@ final class ShorterShiftProbe {
                     HardMediumSoftScore score = null;
                     if (c.getOptions().contains(o)) {
                         score = score(director, c, o, after);
-                        outcome = outcome(base, score, before, after, counts);
+                        outcome = outcome(base, score, before, after, counts, c, o, minutes);
                     }
                     counts.shorter.merge(outcome, 1, Integer::sum);
                     if (best.equals(NONE) || RANK.indexOf(outcome) > RANK.indexOf(best)) {
@@ -92,7 +99,8 @@ final class ShorterShiftProbe {
                     }
                 }
                 Map<String, HardMediumSoftScore> after = new HashMap<>();
-                counts.drop.merge(outcome(base, score(director, c, null, after), before, after, counts), 1,
+                counts.drop.merge(outcome(base, score(director, c, null, after), before, after, counts, c, null,
+                        minutes), 1,
                         Integer::sum);
             }
         }
@@ -113,9 +121,14 @@ final class ShorterShiftProbe {
                 totals(director)), false).raw();
     }
 
-    /** The outcome of a try; a hard or worse one also counted by the constraint with the largest loss. */
+    /**
+     * The outcome of a try of the shift {@code o} in the cell; a hard or worse one also counted by the constraint with
+     * the largest loss. A better one the final pass holds for the target ({@link FinalPass#belowTolerance}) is
+     * {@link #TARGET}.
+     */
     private static String outcome(HardMediumSoftScore base, HardMediumSoftScore score,
-            Map<String, HardMediumSoftScore> before, Map<String, HardMediumSoftScore> after, Counts counts) {
+            Map<String, HardMediumSoftScore> before, Map<String, HardMediumSoftScore> after, Counts counts,
+            DutyCell c, ShiftOption o, Map<Staff, Integer> minutes) {
         if (get(after, ConstraintCatalog.DEMAND).mediumScore() < get(before, ConstraintCatalog.DEMAND).mediumScore()) {
             return GAP;
         }
@@ -125,7 +138,7 @@ final class ShorterShiftProbe {
         }
         int compared = score.compareTo(base);
         if (compared > 0) {
-            return BETTER;
+            return FinalPass.softOnly(base, score) && FinalPass.belowTolerance(c, o, minutes) ? TARGET : BETTER;
         }
         if (compared == 0) {
             return EQUAL;

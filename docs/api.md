@@ -297,7 +297,9 @@ wie er ist, und bewertet jeden Versuch mit der vollen Bewertung. Er plant nicht 
 Planung des Monats nimmt er den zuletzt gespeicherten Stand. Jeder Versuch bekommt den ersten zutreffenden Ausgang:
 `notSelectable` (die Schicht steht der Person für die Planung nicht zur Wahl: Einschränkung, nur von Hand, nicht an
 diesem Wochentag, ein Bereich, der nicht mehr zur Person gehört; nicht bewertet), `gap` (insgesamt weniger Bedarf
-gedeckt), `hard` (eine harte Regel schlechter), `better` oder `equal` (volle Bewertung), `mediumWorse` (mehr Besetzung
+gedeckt), `hard` (eine harte Regel schlechter), `target` (nur weich besser, senkt aber die Stunden der Person und
+lässt sie weiter als vorher über die Toleranz unter dem skalierten Soll; die Schlussrunde nimmt so eine Änderung nicht),
+`better` oder `equal` (volle Bewertung), `mediumWorse` (mehr Besetzung
 über der Höchstbesetzung oder außerhalb jedes Bedarfs), `softWorse`. Die Antwort enthält nur Zählungen und
 Regel-Kennungen, keine Personen, Schichten, Bereiche oder Tage: `{ "lengths": [{ "length", "duties", "pinned",
 "shorter", "best", "drop", "hardBy", "worseBy", "softDelta" }] }`, je Längenklasse des Dienstes (`<8`, `8-10`,
