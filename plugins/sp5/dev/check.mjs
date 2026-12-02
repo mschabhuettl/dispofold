@@ -518,7 +518,7 @@ export default async function run({ base, browser, check, shots }) {
   // ---- a page that explains itself, the areas from the shift names ----
   await open(page, `${P}/zuordnung`, '#sp5-codes-summary');
   const jumps = await page.$$eval('nav.jump-links [data-jump]', (bs) => bs.map((b) => b.textContent));
-  check('jump links to the sections of the long page', jumps.join('|') === 'Vorschläge aus dem Ordner|Bereiche|Schichtregeln|Gruppen|Ignorierte Schichten|Ignorierte Gruppen|Ausgeschlossene Gruppen|Ersatzruhe|Ignorierte Abwesenheiten|Im Ordner',
+  check('jump links to the sections of the long page', jumps.join('|') === 'Vorschläge aus dem Ordner|Bereiche|Schichtregeln|Gruppen|Ignorierte Schichten|Ignorierte Gruppen|Ausgeschlossene Gruppen|Ersatzruhe|Ignorierte Abwesenheiten|Krankmeldung|Im Ordner',
     jumps.join('|'));
   await page.click('nav.jump-links [data-jump="h-sp5-map-groups"]');
   check('a jump link moves the focus to its section', (await page.evaluate(() => document.activeElement?.id)) === 'h-sp5-map-groups');
