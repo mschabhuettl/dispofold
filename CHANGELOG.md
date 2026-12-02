@@ -3,6 +3,19 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## Unveröffentlicht
+
+- **Flatpak:** Das Desktop-Programm gibt es für Linux auch als Flatpak, `dispofold-<version>-x86_64.flatpak` und
+  `dispofold-<version>-aarch64.flatpak` mit eigener Prüfsummendatei (App-ID `io.github.mschabhuettl.Dispofold`,
+  Laufzeit GNOME 51 von Flathub). Gebaut wird es ganz aus den Quellen und ohne Netz; die CI baut, prüft
+  (`flatpak-builder-lint`) und startet es bei jedem Push in einer leeren Installation mit dem Selbsttest. In der
+  Sandbox hat das Programm kein Netz und keinen Zugriff auf den Benutzerordner: Exporte gehen in „Downloads“,
+  Importe und Ordner über den Dateidialog, die Daten liegen unter `~/.var/app/io.github.mschabhuettl.Dispofold/`.
+  Die Oberfläche erscheint dort immer im Programmfenster. Das Programm aktualisiert sich im Flatpak nicht selbst:
+  Unter „Einstellungen“, „Updates“ steht, wie eine neue Version kommt, und die Update-Aufrufe antworten mit
+  `desktop.update.flatpak`. Anleitung und die Schritte einer Einreichung bei Flathub: docs/flatpak.md. Pläne und
+  Planung ändern sich nicht.
+
 ## 0.41.0 (2026-12-01)
 
 - **Schlussrunde:** Nach den Zügen der Suche probiert die Planung jeden Tag mit Dienst der Reihe nach gegen jede
