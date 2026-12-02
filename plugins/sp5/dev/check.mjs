@@ -236,6 +236,19 @@ export default async function run({ base, browser, check, shots }) {
       ? verdict?.includes(expected) && verdict.includes('Option Bedarf prüfen') && await page.locator('#sp5-report-verdict.alert-warn').count() === 1
       : !verdict?.includes('Mindestbedarf') && await page.locator('#sp5-report-verdict.alert-warn').count() === 0, verdict);
     if (shots && options.demand) await page.locator('#sp5-run-summary').screenshot({ path: join(shots, 'sp5-mindestbedarf.png') });
+    if (options.demand) {
+      check('no minimum demand at all: a warning at Übernehmen with the setting to change', (await text(page, '#sp5-take-no-demand'))
+        ?.includes('„Bedarf: aus der Historie“ wählen'), await text(page, '#sp5-take-no-demand'));
+      page.removeAllListeners('dialog');
+      let asked = '';
+      page.once('dialog', (d) => { asked = d.message(); d.dismiss(); });
+      await page.click('[data-import-run="sp5"]');
+      await page.waitForTimeout(300);
+      page.on('dialog', (d) => d.accept());
+      check('no minimum demand at all: Übernehmen asks first', asked.includes('„Bedarf: aus Schichtplaner 5“') && asked.endsWith('Trotzdem übernehmen?'), asked);
+    } else {
+      check(`a minimum demand somewhere: no warning at Übernehmen: ${JSON.stringify(options)}`, await page.locator('#sp5-take-no-demand').count() === 0);
+    }
   }
   // a new area (a minimum only in the last months): named on top, once, and in the report; with the option, taken
   for (const [options, expected, named, warn] of [

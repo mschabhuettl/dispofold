@@ -222,3 +222,16 @@ test('the titles and the count of proposals', () => {
   assert.equal(m.proposalCount({ areas: [1], shifts: [1, 2], groups: [], compensatoryRest: [3] }), 4);
   assert.equal(m.proposalCount(null), 0);
 });
+
+test('no area with a minimum demand: a warning before taking over, with the setting and its value', async () => {
+  const { noDemand } = await import('../../plugins/sp5/frontend/take-over.js');
+  const run = (counts, options) => ({ counts, request: { options } });
+  assert.equal(noDemand(run({ areas: 3, areasWithoutDemand: 2 }, { demand: 'history', historyMonths: 12 })), null);
+  assert.equal(noDemand(run({ areas: 0, areasWithoutDemand: 0 }, {})), null);
+  const history = noDemand(run({ areas: 3, areasWithoutDemand: 3 }, { demand: 'history', historyMonths: 6 }));
+  assert.match(history, /„Bedarf: aus der Historie“ und „Monate Historie: 6“/);
+  assert.match(history, /„Bedarf: aus Schichtplaner 5“ wählen.*höher als 6/);
+  assert.match(noDemand(run({ areas: 2, areasWithoutDemand: 2 }, { demand: 'history', historyMonths: 0 })), /„Monate Historie“ auf 12 stellen/);
+  assert.match(noDemand(run({ areas: 2, areasWithoutDemand: 2 }, { demand: 'sp5', historyMonths: 12 })),
+    /„Bedarf: aus Schichtplaner 5“ und .*„Bedarf: aus der Historie“ wählen/);
+});

@@ -102,9 +102,11 @@ export function importSteps(ctx, result, current = () => null) {
  * Dispofold behalten" and the button; then the preview with conflicts, "Änderungen behalten" or replace when master
  * data were changed, the summary and the errors, in result. request() gives the request, or null while it is
  * incomplete. Without result the outcome shows below the button (a live region); without current the dataset comes
- * from ctx.dataset(). Returns the element to place on the page.
+ * from ctx.dataset(). warnFirst() may give a warning to confirm before anything is imported (null: none). Returns the
+ * element to place on the page.
  */
-export function importFlow(ctx, id, request, { result = null, current, label = t('data.plugin.run'), confirmFirst = true, onDone = null } = {}) {
+export function importFlow(ctx, id, request, { result = null, current, label = t('data.plugin.run'), confirmFirst = true, onDone = null,
+  warnFirst = () => null } = {}) {
   const own = result ? null : h('div', { 'aria-live': 'polite' });
   let dataset = current ?? null;
   const steps = importSteps(ctx, result ?? own, () => dataset);
@@ -127,6 +129,8 @@ export function importFlow(ctx, id, request, { result = null, current, label = t
   const run = steps.button(label, async () => {
     const req = request();
     if (!req) return guarded(() => Promise.reject(new Error(t('data.plugin.incomplete'))));
+    const warning = warnFirst();
+    if (warning && !confirm(warning)) return undefined;
     // the short names of the preview from the data as they are now, also after an import from this box
     if (current === undefined) dataset = await ctx.dataset().catch(() => dataset);
     if (keep.checked) return steps.previewKeep(null, { ...via(req), run: async () => { const s = await via(req).run(); if (s && onDone) onDone(s); return s; } });

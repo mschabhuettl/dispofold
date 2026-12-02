@@ -18,6 +18,21 @@ export function startMonths(last, months, current) {
   return { month: closed.length ? addMonths(closed.at(-1), 1) : current, to: '' };
 }
 
+/**
+ * When no area of a run has any minimum demand (Dispofold would plan nobody): what to change, with the setting and
+ * its value as the run used them; else null.
+ */
+export function noDemand(run) {
+  const counts = run?.counts ?? {};
+  if (!counts.areas || (counts.areasWithoutDemand ?? 0) < counts.areas) return null;
+  const options = run.request?.options ?? {};
+  const demand = options.demand === 'sp5' ? 'sp5' : 'history';
+  const months = options.historyMonths ?? 12;
+  const fix = demand === 'sp5' ? t('plugin.sp5.take.noDemand.toHistory')
+    : months === 0 ? t('plugin.sp5.take.noDemand.months') : t('plugin.sp5.take.noDemand.toSp5', { months });
+  return t('plugin.sp5.take.noDemand', { demand: t(`plugin.sp5.option.demand.${demand}`), months, fix });
+}
+
 /** Whether a run was made with these options; else Übernehmen waits for a new Einlesen. */
 export function runMatches(run, settings) {
   const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -125,13 +140,14 @@ function draw(root, ctx, api, { settings: stored, last: lastRun, months: knownMo
   // --- 2. Übernehmen ---
   const what = h('p', { id: 'sp5-take-what' });
   const closedBox = h('div', { id: 'sp5-import-closed' });
+  const noDemandBox = h('div');
   const flow = importFlow(ctx, ID, () => (last ? { ...last.request, run: last.id } : null),
-    { label: t('plugin.sp5.take'), confirmFirst: false });
+    { label: t('plugin.sp5.take'), confirmFirst: false, warnFirst: () => (noDemand(last) ? `${noDemand(last)} ${t('plugin.sp5.take.noDemand.confirm')}` : null) });
   stepsBox.append(
     h('div.steps', {},
       h('section.step', {}, h('h2', {}, t('plugin.sp5.step1')), months.element,
         h('div.toolbar', {}, readButton, h('span.muted', { id: 'sp5-run-note' }, t('plugin.sp5.run.note'))), result),
-      h('section.step', {}, h('h2', { id: 'h-sp5-import', tabindex: '-1' }, t('plugin.sp5.step2')), what, closedBox, flow)));
+      h('section.step', {}, h('h2', { id: 'h-sp5-import', tabindex: '-1' }, t('plugin.sp5.step2')), what, noDemandBox, closedBox, flow)));
 
   /** After a change of the folder or an option: the run shown was made otherwise; read again first. */
   let whatText = '';
@@ -188,6 +204,7 @@ function draw(root, ctx, api, { settings: stored, last: lastRun, months: knownMo
     whatText = t('plugin.sp5.take.what', { people: r.counts?.people ?? 0, areas: r.counts?.areas ?? 0, months: monthText,
       replaces: current?.people?.length ? t('plugin.sp5.take.replaces', { source: current.source || '–' }) : t('plugin.sp5.take.empty') });
     what.textContent = whatText;
+    noDemandBox.replaceChildren(noDemand(r) ? h('p.alert.alert-warn', { id: 'sp5-take-no-demand', role: 'note' }, noDemand(r)) : '');
     flow.setEnabled(true);
     stale();
     // a closed month of the run: the import would be refused if it changed it; the way on before trying
