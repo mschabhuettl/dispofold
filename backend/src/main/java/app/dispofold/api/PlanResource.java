@@ -89,11 +89,11 @@ public class PlanResource {
     @PUT
     @Path("cells")
     @RolesAllowed("planner")
-    public Plan setCell(@PathParam("month") String month, PlanAssignment cell) {
-        if (cell == null) {
+    public Plan setCell(@PathParam("month") String month, PlanService.CellEdit edit) {
+        if (edit == null) {
             throw ApiErrors.error(Status.BAD_REQUEST, "request.noCell", "Zelle fehlt");
         }
-        return plans.setCell(ApiErrors.month(month), cell);
+        return plans.setCell(ApiErrors.month(month), edit.cell(), edit.expected());
     }
 
     /** An absence from a plan cell; see {@link PlanService#enterAbsence}. */

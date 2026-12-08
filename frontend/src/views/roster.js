@@ -276,8 +276,18 @@ export async function render(root, ctx) {
     const pick = (opt, pinned) => async () => {
       if (cell.kind === 'absence' && !cell.conflict) return;
       if (!editable()) return closePopover();
-      const res = await guarded(() => api.setCell(month, cellRequest(row.person.id, day.date, opt, pinned)));
-      if (res) await afterSet(res, `${row.person.id}|${day.date}`);
+      // what this page shows in the cell: the server refuses the change when someone else changed it meanwhile
+      const expected = cell.conflict ? undefined : { shiftId: cell.shiftId ?? null, compRest: cell.kind === 'compRest', pinned: Boolean(cell.pinned) };
+      let res;
+      try {
+        res = await api.setCell(month, cellRequest(row.person.id, day.date, opt, pinned), expected);
+      } catch (e) {
+        toast(e.message || String(e), true);
+        // someone else changed the cell, started a plan run or closed the month: show what the server has now
+        if (['plan.cellConflict', 'plan.solving', 'plan.closed'].includes(e.code)) await resync();
+        return;
+      }
+      await afterSet(res, `${row.person.id}|${day.date}`);
     };
     const title = t('roster.cellDialog', { name: row.name, day: dayLabel(day.date) });
     popover.open(anchor, title, cellChoice({ cell, person: row.person, shifts: dataset.shifts, pick,
@@ -369,6 +379,26 @@ export async function render(root, ctx) {
   function closePopover() {
     popover.close();
   }
+
+  /** The plan as the server has it now (after a refusal or when the page is shown again); polls while a run goes on. */
+  async function resync() {
+    const next = await api.planState(month).catch(() => null);
+    if (!next || disposed) return;
+    const wasSolving = state.solving;
+    const changed = next.plan.updated !== state.plan.updated || next.plan.status !== state.plan.status || wasSolving !== next.solving;
+    state = next;
+    if (changed) {
+      undo.clear();
+      analysis = await api.analysis(month).catch(() => analysis);
+    }
+    drawStatus();
+    if (changed) drawTable();
+    if (state.solving && !timer && !polling) timer = setTimeout(poll, POLL_INTERVAL_MS);
+  }
+
+  // back in this tab after working elsewhere: someone else may have changed the plan meanwhile
+  const onVisible = () => { if (document.visibilityState === 'visible' && !state.solving) resync(); };
+  document.addEventListener('visibilitychange', onVisible);
 
   async function poll() {
     timer = null;
@@ -465,6 +495,7 @@ export async function render(root, ctx) {
   if (state.solving) timer = setTimeout(poll, POLL_INTERVAL_MS);
   return () => {
     disposed = true;
+    document.removeEventListener('visibilitychange', onVisible);
     undo.clear();
     stopPrintTheme();
     sticky.stop();

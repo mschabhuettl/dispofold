@@ -888,8 +888,15 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
         if (busy) return err(409, 'Planung läuft', 'plan.solving');
         const plan = plans.get(m) ?? emptyPlan(m);
         plans.set(m, plan);
+        if (body.expected) {
+          const now = plan.assignments.find((x) => x.personId === body.personId && x.date === body.date);
+          const was = { shiftId: now?.shiftId ?? null, compRest: Boolean(now?.compRest), pinned: Boolean(now?.pinned) };
+          if (JSON.stringify(was) !== JSON.stringify(body.expected)) return err(409, 'Die Zelle wurde inzwischen geändert', 'plan.cellConflict', { personId: body.personId, date: body.date, shiftId: String(was.shiftId) });
+        }
+        const { expected: _expected, ...cell } = body;
         plan.assignments = plan.assignments.filter((x) => !(x.personId === body.personId && x.date === body.date));
-        plan.assignments.push(body);
+        plan.assignments.push(cell);
+        plan.updated = new Date().toISOString();
         plan.score = scoreFor(m);
         return json(plan);
       }

@@ -271,6 +271,30 @@ try {
   cellsNow = (await api(page, `/api/plans/${month}`)).plan.assignments;
   check('Fixierungen lösen undoes it', cellsNow.every((a) => !a.pinned || fixed.has(`${a.personId}|${a.date}`)));
 
+  // Two planners: someone else changed a cell this page still shows as it was. The change made here is refused with a
+  // message, nothing of theirs is overwritten, and the page shows what the server has.
+  {
+    const ds2 = await api(page, '/api/dataset');
+    const target = cellsNow.find((a) => !a.shiftId && !a.compRest && !a.pinned);
+    const theirShift = ds2.shifts.find((x) => ds2.people.find((p) => p.id === target.personId).areaIds.includes(x.areaId)).id;
+    await page.evaluate(async ([m, cell, shiftId]) => {
+      await fetch(`/api/plans/${m}/cells`, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...cell, shiftId, compRest: false, pinned: true }) });
+    }, [month, target, theirShift]);
+    await page.locator(`[data-cell="${target.personId}|${target.date}"]`).click();
+    await page.locator('.popover li button').first().click();
+    await page.locator('#toast').filter({ hasText: 'Jemand anderes hat diese Zelle inzwischen geändert' }).waitFor({ timeout: 10000 }).catch(() => {});
+    const mine = (await api(page, `/api/plans/${month}`)).plan.assignments.find((a) => a.personId === target.personId && a.date === target.date);
+    check('two planners: the second change to the same cell is refused with a message', mine.shiftId === theirShift && mine.pinned
+      && (await page.locator('#toast').innerText()).includes('Nicht gespeichert'), JSON.stringify(mine));
+    check('two planners: the page shows the other change', (await page.locator(`[data-cell="${target.personId}|${target.date}"]`).getAttribute('title')).includes('fixiert'));
+    await page.evaluate(async ([m, cell]) => {
+      await fetch(`/api/plans/${m}/cells`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...cell, shiftId: null, compRest: false, pinned: false }) });
+    }, [month, target]);
+    await page.reload();
+    await page.locator('.roster-wrap table').waitFor();
+  }
+
   // the link to the first gap and to the first conflict: the grid scrolls sideways to that cell, the focus on it
   const ds = await api(page, '/api/dataset');
   const firstArea = ds.areas[0].id;

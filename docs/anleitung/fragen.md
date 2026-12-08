@@ -161,7 +161,8 @@ Ein abgelehnter Import nennt alle Fehler auf einmal, nur mit Ids, ohne Namen. Ni
 | Konflikt: …, aber Dienst … geplant. Das ist ein Regelverstoß. | ein Dienst an einem Tag mit Abwesenheit, die unter **Eingaben** nachträglich eingetragen wurde | **Dienst entfernen (frei)** in der Auswahl der Zelle |
 | Niemand passt. Infrage kommt, wer an dem Tag frei ist und den Dienst ohne Regelverstoß übernehmen kann. | an der Lücke gibt es niemanden, der einspringen kann | jemanden von Hand einteilen, neu planen oder die Lücke bewusst offen lassen |
 | Fixierte Dienste werden entfernt: … Trotzdem eintragen? | beim **Abwesenheit eintragen …** sind an diesen Tagen Dienste fixiert | **OK** entfernt sie mit, **Abbrechen** trägt nichts ein |
-| Während der Planung ist das nicht möglich. / Während der Planung ist der Plan gesperrt. | eine Planung läuft | warten oder **Stopp** |
+| Gerade läuft eine Planung, sie sperrt den Plan bis zum Ende. / Während der Planung ist der Plan gesperrt. | eine Planung läuft, auch wenn jemand anderes sie gestartet hat | warten oder **Stopp** |
+| Nicht gespeichert: Jemand anderes hat diese Zelle inzwischen geändert. … | zwei Personen haben dieselbe Zelle geändert; die zweite Änderung überschreibt die erste nicht | den geladenen Stand ansehen und die Zelle noch einmal wählen, wenn die Änderung noch gebraucht wird |
 | Letzte Planung fehlgeschlagen | der letzte Lauf ist mit einem Fehler abgebrochen | noch einmal planen, bei Wiederholung mit **Ganz neu planen**; hilft das nicht, die IT fragen |
 | Die Planung ist gerade nicht verfügbar. Bitte später noch einmal versuchen. / Die Planung konnte nicht gestartet werden. | der Server ist überlastet oder hat einen Fehler | später noch einmal; sonst die IT fragen |
 | Status nicht abrufbar: … | die Abfrage des Planungsstands scheitert wiederholt, etwa weil das Netz weg ist | Verbindung prüfen; die Planung läuft am Server weiter |

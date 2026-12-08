@@ -469,8 +469,28 @@ public class PlanService {
 
     // Edits
 
+    /**
+     * The body of a cell change: the new cell, and optionally what the sender saw in the cell before ({@code expected}).
+     * Without it the cell is set as sent; with it the change is refused (409 plan.cellConflict) when someone else
+     * changed the cell meanwhile.
+     */
+    public record CellEdit(String personId, LocalDate date, String shiftId, boolean compRest, boolean pinned, Expected expected) {
+        /** The cell as the sender saw it. */
+        public record Expected(String shiftId, boolean compRest, boolean pinned) {
+        }
+
+        public PlanAssignment cell() {
+            return new PlanAssignment(personId, date, shiftId, compRest, pinned);
+        }
+    }
+
     /** Sets one cell; a planner's cell is normally pinned. */
     public Plan setCell(YearMonth month, PlanAssignment cell) {
+        return setCell(month, cell, null);
+    }
+
+    /** {@link #setCell(YearMonth, PlanAssignment)}; with {@code expected} only while the cell still is as that. */
+    public Plan setCell(YearMonth month, PlanAssignment cell, CellEdit.Expected expected) {
         synchronized (lock(month)) {
             requireOpen(month);
             requireNotSolving(month);
@@ -493,6 +513,18 @@ public class PlanService {
                         "Ein Ersatzruhetag hat keinen Dienst");
             }
             Plan p = plan(month);
+            if (expected != null) {
+                CellEdit.Expected now = p.assignments().stream()
+                        .filter(a -> a.personId().equals(cell.personId()) && a.date().equals(cell.date()))
+                        .map(a -> new CellEdit.Expected(a.shiftId(), a.compRest(), a.pinned())).findFirst()
+                        .orElse(new CellEdit.Expected(null, false, false));
+                if (!now.equals(expected)) {
+                    throw ApiErrors.error(Status.CONFLICT, "plan.cellConflict",
+                            params("personId", cell.personId(), "date", cell.date().toString(),
+                                    "shiftId", String.valueOf(now.shiftId())),
+                            "Die Zelle wurde inzwischen geändert");
+                }
+            }
             List<PlanAssignment> cells = new ArrayList<>(p.assignments().stream()
                     .filter(a -> !(a.personId().equals(cell.personId()) && a.date().equals(cell.date()))).toList());
             cells.add(cell);

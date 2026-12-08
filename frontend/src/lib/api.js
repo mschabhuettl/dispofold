@@ -177,7 +177,8 @@ export function createApi({ fetchImpl = (...a) => globalThis.fetch(...a), onUnau
     planState: (month) => request('GET', `/api/plans/${m(month)}`),
     solve: (month, options) => request('POST', `/api/plans/${m(month)}/solve`, options),
     stop: (month) => request('POST', `/api/plans/${m(month)}/stop`),
-    setCell: (month, assignment) => request('PUT', `/api/plans/${m(month)}/cells`, assignment),
+    /** One cell; with `expected` (what the sender saw in it: { shiftId, compRest, pinned }) 409 plan.cellConflict when it changed meanwhile. */
+    setCell: (month, assignment, expected) => request('PUT', `/api/plans/${m(month)}/cells`, expected ? { ...assignment, expected } : assignment),
     /**
      * An absence from a plan cell { personId, from, to, typeCode, revision, confirm }: { revision, period, plan,
      * absences, fixed, cells, planHash } with what it replaced (for the undo); 409 absence.confirm without confirm for

@@ -104,6 +104,18 @@ class PlanFlowTest {
         given().contentType(ContentType.JSON).body(mapper.writeValueAsString(cell))
                 .put("/api/plans/" + MONTH + "/cells").then().statusCode(200);
         assertThat(plan().assignments()).contains(cell);
+        // a cell sent with what the sender saw before is changed only while it still is that: otherwise 409, unchanged
+        String seen = "\"expected\":{\"shiftId\":\"DR-N\",\"compRest\":false,\"pinned\":true}";
+        String stale = "\"expected\":{\"shiftId\":null,\"compRest\":false,\"pinned\":false}";
+        String other = "{\"personId\":\"P0002\",\"date\":\"" + MONTH.atDay(5) + "\",\"shiftId\":\"AN-T\",\"compRest\":false,\"pinned\":true,";
+        given().contentType(ContentType.JSON).body(other + stale + "}")
+                .put("/api/plans/" + MONTH + "/cells").then().statusCode(409).body("code", equalTo("plan.cellConflict"));
+        assertThat(plan().assignments()).contains(cell);
+        given().contentType(ContentType.JSON).body(other + seen + "}")
+                .put("/api/plans/" + MONTH + "/cells").then().statusCode(200);
+        assertThat(plan().assignments()).contains(new PlanAssignment("P0002", MONTH.atDay(5), "AN-T", false, true));
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(cell))
+                .put("/api/plans/" + MONTH + "/cells").then().statusCode(200);
         // planner pins on a day fixed by the period stay pinned
         PlanAssignment fixed = new PlanAssignment("P0003", MONTH.atDay(1), "AN-T", false, true);
         given().contentType(ContentType.JSON).body(mapper.writeValueAsString(fixed))

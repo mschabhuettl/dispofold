@@ -238,7 +238,7 @@ Gespeichert werden Planungsmonat und Plan nur zusammen: scheitert die Bewertung 
 | `GET` | `/api/plans/{month}` | `PlanState`: `{ "plan", "solving", "elapsedMillis", "hardViolations", "stale", "previousMonthChanged", "previousFromPlan", "improvedMillis", "issued", "timeLimitReached" }`; `improvedMillis`: während der Planung die Zeit in der Planung, zu der zuletzt ein besserer Plan gefunden wurde (0: noch keiner, ebenso wenn nicht geplant wird); `issued`: wann der Plan zuletzt gedruckt oder exportiert wurde (ISO-Zeitpunkt, `null`: nie); `timeLimitReached`: die letzte Planung endete an ihrem Zeitlimit, bevor sie ihre Schrittzahl erreichte oder ihre Schlussrunde beendete (der Plan hängt dann vom Rechner ab; ohne Schrittzahl immer `false`) |
 | `POST` | `/api/plans/{month}/solve` | startet die Planung im Hintergrund, Antwort sofort `202` mit `PlanState`. Body optional: `{ "seed", "timeLimitSeconds", "moveLimit", "coldStart", "gapsOnly" }` |
 | `POST` | `/api/plans/{month}/stop` | beendet die Planung, der beste Stand bleibt |
-| `PUT` | `/api/plans/{month}/cells` | ändert eine Zelle, Body `PlanAssignment`; eine von Hand gesetzte Zelle ist normalerweise `pinned: true`. Antwort `Plan` |
+| `PUT` | `/api/plans/{month}/cells` | ändert eine Zelle, Body `PlanAssignment`; eine von Hand gesetzte Zelle ist normalerweise `pinned: true`. Optional `expected` `{ shiftId, compRest, pinned }`: so sah der Absender die Zelle; hat sie sich inzwischen geändert, `409` `plan.cellConflict` und nichts wird geändert. Antwort `Plan` |
 | `POST` | `/api/plans/{month}/pin` | fixiert alle Zellen mit Dienst oder Ersatzruhe („Plan fixieren“); freie Tage bleiben offen. Antwort `Plan` |
 | `POST` | `/api/plans/{month}/unpin` | löst alle Fixierungen, die nicht aus `Period.fixed` kommen |
 | `POST` | `/api/plans/{month}/absence` | trägt eine Abwesenheit aus einer Zelle ein (Krankmeldung), nur für `planner`; siehe unten |
@@ -505,6 +505,7 @@ Planungsmonate und Pläne:
 | `period.conflict` | 409 | `month`, `revision` |
 | `period.invalid` | 400 | `count`; dazu `errors` |
 | `plan.solving`, `plan.closed`, `plan.notClosed`, `plan.empty` | 409 | `month` |
+| `plan.cellConflict` | 409 | `personId`, `date`, `shiftId` (die Schicht der Zelle jetzt) |
 | `plan.previousOpen` | 409 | `month`, `previous` |
 | `plan.nextClosed` | 409 | `month`, `next` |
 | `plan.unavailable` | 503 | |
