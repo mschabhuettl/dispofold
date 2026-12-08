@@ -11,6 +11,48 @@ Wer gleich mit echten Daten anfangen will: [Echte Daten aus dem bisherigen Planu
 übernehmen](plugin-sp5-echte-daten.md) oder einen [Datensatz importieren](daten.md#übernehmen). Der Probemonat hier
 lohnt sich trotzdem vorher, am besten in einer Installation zum Ausprobieren.
 
+## Vorher unter Windows: der erste Start ohne Signatur
+
+Dieser Abschnitt gilt nur für Windows. Dispofold ist nicht mit einem Zertifikat signiert, deshalb warnen der
+Browser und Windows beim ersten Mal. Die Warnung heißt nicht, dass etwas nicht stimmt, sondern nur, dass Microsoft
+den Herausgeber nicht kennt. Die Bilder sind nachgezeichnet, nicht von einem Rechner aufgenommen: Die Texte können
+je nach Windows-Version und Browser etwas anders lauten, die Schaltflächen sind dieselben.
+
+**Welche Datei?** Auf der Seite des Release gibt es das **Setup** (`Dispofold-<Version>-windows-setup.exe`) und das
+**portable ZIP** (`Dispofold-<Version>-windows-portable.zip`). Das Setup braucht keine Administratorrechte und
+legt Dispofold in das eigene Benutzerprofil. Darf auf dem Rechner nichts installiert werden (Firmenrechner), ist
+das **portable ZIP** der richtige Weg: entpacken, `Dispofold\dispofold.exe` starten, fertig. Die Daten liegen dann
+im Ordner `daten` daneben.
+
+**1. Der Browser warnt beim Herunterladen.** Edge und Chrome sagen, die Datei werde nicht häufig heruntergeladen.
+In Edge zeigt der Download **Beibehalten** (1), danach **Trotzdem beibehalten** (2); in Chrome genügt **Behalten** (1).
+
+![Die Warnung von Edge und Chrome beim Herunterladen](../screenshots/windows-download-warnung.png)
+
+**2. Windows warnt beim Start des Setups.** „Der Computer wurde durch Windows geschützt“: auf **Weitere
+Informationen** klicken (1).
+
+![SmartScreen, erster Schritt](../screenshots/windows-smartscreen-1.png)
+
+Dann erscheint **Trotzdem ausführen** (2). Der Herausgeber heißt „Unbekannter Herausgeber“, weil es keine Signatur
+gibt.
+
+![SmartScreen, zweiter Schritt](../screenshots/windows-smartscreen-2.png)
+
+**3. Beim ZIP vor dem Entpacken:** mit der rechten Maustaste auf die ZIP-Datei, **Eigenschaften**, unten
+**Zulassen** anhaken (1), **OK** (2). Erst danach entpacken; sonst warnt Windows bei jeder einzelnen Datei.
+
+![Eigenschaften der ZIP-Datei mit Zulassen](../screenshots/windows-zip-zulassen.png)
+
+**4. Wer sichergehen will: die Prüfsumme.** Im Release liegt `dispofold-<Version>-windows-SHA256SUMS.txt` mit je
+einer Zeile pro Datei. In PowerShell im Ordner der Datei `Get-FileHash -Algorithm SHA256 .\<Dateiname>` eingeben
+und die Zeichen (1) mit der Zeile der Datei vergleichen; sie müssen gleich sein.
+
+![Die Prüfsumme in PowerShell](../screenshots/windows-pruefsumme.png)
+
+Stimmen die Zeichen nicht überein, die Datei nicht starten und neu herunterladen. Mehr dazu, auch für die IT
+(Freigabe per Richtlinie): [Unsignierte Programme](../betrieb.md#unsignierte-programme).
+
 ## 1. Anmelden oder starten
 
 **Am Server:** Die Adresse von Dispofold im Browser öffnen, **Benutzername** (1) und **Passwort** (2) eingeben
