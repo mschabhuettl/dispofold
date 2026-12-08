@@ -12,7 +12,7 @@ nach dem Planen trägt man besser im Dienstplan ein (siehe [unten](#abwesenheite
    zuerst eine Person zu wählen ist).
 2. [Abwesenheiten](#abwesenheiten)
 3. [Frei](#frei)
-4. [Wünsche](#wünsche)
+4. [Wünsche](#wünsche) (schnell erfassen und Ergebnis im Plan)
 5. [Vorgaben](#vorgaben)
 
 Die Links **Abwesenheiten**, **Wünsche** und **Vorgaben** unter dem Titel springen zur jeweiligen Liste.
@@ -58,6 +58,40 @@ Felder: **Datum**, **bis (optional)** und **Art**:
   plant an diesem Tag nie einen Dienst.
 
 ## Wünsche
+
+### Schnell erfassen
+
+Wünsche kommen oft als Text (Mail, Ticket): eine Person, ein paar Tage. Dafür steht oben auf der Seite **Wünsche
+schnell erfassen**. Alles geht mit der Tastatur:
+
+1. Bei **Person** einen Teil des Namens tippen; ist nur eine Person gemeint, genügt der Anfang („Ahornbichler A“),
+   sonst aus der Liste wählen. **Tab**.
+2. Bei **Frei an den Tagen** die Tage des Monats als Zahlen schreiben, mit Komma getrennt, Bereiche mit
+   Bindestrich: `3, 5, 12-14`. **Tab**.
+3. Bei **Dienstwunsch** mit den Pfeiltasten „arbeiten“ oder eine Schicht der Bereiche der Person wählen, bei **an den
+   Tagen** die Tage schreiben. Beides darf leer bleiben. Dieselbe Person und derselbe Tag nur bei einem der beiden.
+4. **Eingabetaste** (oder **Wünsche eintragen**). Alles ist sofort gespeichert; **Rückgängig** nimmt alle Wünsche
+   dieser Zeile zusammen zurück. Das Feld **Person** ist danach leer und bereit für die nächste Person.
+
+Eine fehlerhafte Zeile wird mit einem Satz abgelehnt, der sagt, welcher Teil nicht stimmt („„40“ liegt nicht im
+Jänner 2027“), und nichts wird gespeichert. In der Liste darunter ändert **Ändern** einen Wunsch (er geht in die
+Zeile oben; der neue Eintrag ersetzt ihn) und **Entfernen** löscht ihn.
+
+### Was daraus wurde
+
+Sobald es einen Plan gibt, zeigt die Liste in der Spalte **Im Plan** zu jedem Wunsch **erfüllt** oder **nicht
+erfüllt**, bei nicht erfüllten den Grund, darüber die Zahl der erfüllten von den gezählten Wünschen:
+
+| Grund | Bedeutung |
+|---|---|
+| Der Tag ist durch eine Vorgabe festgelegt. | eine Vorgabe oder fixierte Zelle am Tag ging vor |
+| An dem Tag ist die Person abwesend. | eine Abwesenheit am Tag ging vor |
+| Es zählen nur die ersten … Wünsche der Person nach Datum. | die Person hat mehr Wünsche als das Limit; die späteren zählen nicht mit (**nicht gezählt**) |
+| Im Plan: … Bedarf oder Regeln gingen vor. | ein Wunsch ist weich: Der Bedarf des Tages oder eine Regel hatte Vorrang. Was die Person im Plan stattdessen hat, steht dabei |
+
+Ist der Plan älter als die Eingaben, steht ein Hinweis dabei; nach dem nächsten Planen kann es anders sein.
+
+### Einzeln eintragen
 
 Felder: **Datum**, **bis (optional)**, **Art** und **Schicht (bei Schichtwunsch)**. Die Arten:
 
