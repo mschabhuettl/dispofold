@@ -3,6 +3,34 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.44.0 (2026-12-08)
+
+Ein Durchgang für die erste Vorführung vor Planenden: die Wege eines Neulings im echten Programm durchgegangen und
+das behoben, was dabei hakte. Am Solver, an den Regeln, an der Bewertung und am Import ändert sich nichts.
+
+- **Wünsche schnell erfassen:** Unter **Eingaben** steht oben ein Formular für Wünsche, die als Text kommen: Person
+  durch Tippen finden, Tage als `3, 5, 12-14` schreiben, Dienstwunsch wählen, Eingabetaste. Alles einer Person wird
+  in einem Zug gespeichert und mit einem **Rückgängig** zurückgenommen. Für zehn Personen mit je zwei freien Tagen und
+  einem Schichtwunsch sind es statt 90 Mausklicks und 240 Tasten einer und 241 Tasten, geschätzt 69 statt 166
+  Sekunden. In der Liste der Wünsche gibt es **Ändern** und **Entfernen**.
+- **Was aus den Wünschen wurde:** Die Liste zeigt je Wunsch **erfüllt**, **nicht erfüllt** oder **nicht gezählt** mit
+  dem Grund (Vorgabe am Tag, Abwesenheit, mehr Wünsche als das Limit, Bedarf oder Regeln gingen vor) und die Zahl der
+  erfüllten Wünsche; unter **Prüfen** steht sie bei den Kennzahlen.
+- **Mehrere Planende am Server:** Ändert jemand eine Zelle, die eine andere Person inzwischen geändert hat, wird die
+  Änderung abgelehnt (`409` `plan.cellConflict`, mit dem Feld `expected` in `PUT .../cells`) und die Seite lädt den
+  aktuellen Stand, statt still zu überschreiben. Läuft eine Planung oder ist der Monat abgeschlossen, zeigt die Seite
+  das nach einer Ablehnung und beim Zurückkehren in den Tab. Was gleichzeitig geht und wo die Grenzen liegen, steht in
+  [docs/betrieb.md](docs/betrieb.md#mehrere-planerinnen-und-planer-gleichzeitig).
+- **Zellen im Dienstplan:** Eine von Hand gesetzte Zelle lässt sich mit **Rückgängig** zurücknehmen.
+- **Erster Start unter Windows:** Der Schnellstart zeigt die Warnungen von Browser und SmartScreen mit Bildern und den
+  Klicks, die Prüfsumme in PowerShell und empfiehlt das portable ZIP, wo nichts installiert werden darf. Die Bilder
+  sind nachgezeichnet, nicht aufgenommen.
+- **Kleineres:** Unter **Daten** steht beim **Sichern** der Export vor dem Import. Die Auswahl einer Zelle erklärt
+  **Fixieren**. Das Suchfeld im Dienstplan zeigt seinen ganzen Text. Wird ein Monat geplant, dessen Vormonat noch
+  offen ist, steht dabei, dass der Vormonat erst nach dem Abschluss ganz zählt. Die Ordnerwahl erklärt, wie man einen
+  Ordner öffnet und speichert. Die Anleitung nennt die Planungsdauer ehrlich (drei bis sieben Minuten mit den
+  Demodaten) und die Personenfelder auf **Eingaben** eindeutig.
+
 ## 0.43.1 (2026-12-02)
 
 - **Kürzere Schichten (`GET .../shorter`):** Ein Versuch, den die Schlussrunde wegen des Solls nicht übernimmt (nur
