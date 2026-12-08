@@ -63,7 +63,7 @@ export function createPopover(keepOpen) {
     return popover;
   }
 
-  return { open, close };
+  return { open, close, isOpen: () => el != null };
 }
 
 /**

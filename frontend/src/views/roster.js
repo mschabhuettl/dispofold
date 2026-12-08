@@ -20,6 +20,8 @@ import { closeMonth, exportItems, outputMenu, printItem } from './plan-output.js
 import { emptyStart } from './empty-start.js';
 
 const POLL_INTERVAL_MS = 2000;
+// while the page is visible: the month as the server has it now and then, so that changes of other planners show
+const REFRESH_INTERVAL_MS = 30000;
 const NAME_LABELS = { short: t('functions.names.short'), full: t('functions.names.full') };
 
 export async function render(root, ctx) {
@@ -35,6 +37,7 @@ export async function render(root, ctx) {
   let areaId = dataset.areas.some((a) => a.id === storedArea) ? storedArea : '';
   let search = '';
   let timer = null;
+  let refreshTimer = null;
   const popover = createPopover('.cell-btn, .gap-btn');
   let disposed = false;
   let polling = false;
@@ -504,25 +507,52 @@ export async function render(root, ctx) {
     popover.close();
   }
 
-  /** The plan as the server has it now (after a refusal or when the page is shown again); polls while a run goes on. */
-  async function resync() {
+  /**
+   * The plan as the server has it now (after a refusal, when the page is shown again and every REFRESH_INTERVAL_MS);
+   * polls while a run goes on.
+   */
+  async function resync(gentle = false) {
     const [next, nextPeriod] = await Promise.all([api.planState(month).catch(() => null), api.period(month).catch(() => null)]);
     if (!next || disposed) return;
+    const changed = next.plan.updated !== state.plan.updated || next.plan.status !== state.plan.status || state.solving !== next.solving;
+    const fresh = changed ? await api.analysis(month).catch(() => analysis) : analysis;
+    // gentle (on its own, not after a refusal): not while the planner is in the middle of something
+    if (disposed || (gentle && busy())) return;
     if (nextPeriod) period = nextPeriod;
-    const wasSolving = state.solving;
-    const changed = next.plan.updated !== state.plan.updated || next.plan.status !== state.plan.status || wasSolving !== next.solving;
     state = next;
     if (changed) {
       undo.clear();
-      analysis = await api.analysis(month).catch(() => analysis);
+      analysis = fresh;
     }
     drawStatus();
     if (changed) drawTable();
     if (state.solving && !timer && !polling) timer = setTimeout(poll, POLL_INTERVAL_MS);
   }
 
-  // back in this tab after working elsewhere: someone else may have changed the plan meanwhile
-  const onVisible = () => { if (document.visibilityState === 'visible' && !state.solving) resync(); };
+  /**
+   * Something the planner is in the middle of: an open cell popover or dialog, picking the second cell of a swap, or
+   * typing in a field. A refresh then waits, so that nothing is closed or redrawn under the planner's hands.
+   */
+  const busy = () => popover.isOpen() || swapFrom != null || swapAsking || document.querySelector('dialog[open]') != null
+    || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+
+  /** Every REFRESH_INTERVAL_MS while visible and nothing is being solved (polling covers that) or done meanwhile. */
+  function scheduleRefresh() {
+    clearTimeout(refreshTimer);
+    refreshTimer = disposed || document.visibilityState !== 'visible' ? null : setTimeout(refresh, REFRESH_INTERVAL_MS);
+  }
+
+  async function refresh() {
+    refreshTimer = null;
+    if (!state.solving && !timer && !polling && !busy()) await resync(true);
+    scheduleRefresh();
+  }
+
+  // back in this tab after working elsewhere: someone else may have changed the plan meanwhile; hidden: no refresh
+  const onVisible = () => {
+    if (document.visibilityState === 'visible' && !state.solving && !busy()) resync(true);
+    scheduleRefresh();
+  };
   document.addEventListener('visibilitychange', onVisible);
 
   async function poll() {
@@ -618,6 +648,7 @@ export async function render(root, ctx) {
   drawTable();
   drawStatus();
   if (state.solving) timer = setTimeout(poll, POLL_INTERVAL_MS);
+  scheduleRefresh();
   return () => {
     disposed = true;
     document.removeEventListener('visibilitychange', onVisible);
@@ -627,6 +658,8 @@ export async function render(root, ctx) {
     sticky.stop();
     clearTimeout(timer);
     timer = null;
+    clearTimeout(refreshTimer);
+    refreshTimer = null;
     closePopover();
   };
 }

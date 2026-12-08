@@ -8,7 +8,8 @@
 // take it, the toast undoes it, a fixed duty is named before; "Plan fixieren" pins every duty and compensatory rest
 // day but no free day, the link to the first conflict or gap scrolls the grid to it, and the list of who could take a
 // gap says what a click does and the hours with their meaning. "Tauschen" by keyboard: both cells in one step, one
-// undo, Escape, a pick that cannot be swapped, a cell changed meanwhile. Demo data of the dev server (mock API).
+// undo, Escape, a pick that cannot be swapped, a cell changed meanwhile. A second open page refreshes on its own every
+// 30 s while visible, not while a popover is open or the tab is hidden. Demo data of the dev server (mock API).
 //   npm run build && node scripts/check-plan-views.mjs     (Chromium via `npx playwright install chromium`)
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
@@ -630,6 +631,56 @@ try {
   check('viewer function menu only Drucken', (await menuItems(viewer)).join() === 'Drucken');
   await viewer.context().close();
 
+  // Several planners: a second open page shows on its own (every 30 s while visible) what someone else changed, but not
+  // while a cell popover is open there and not while the tab is hidden (the page clock is run forward)
+  const other = await login('planung');
+  await other.clock.install();
+  await other.goto(`${base}/#/plan`);
+  await other.reload();
+  await other.locator('.roster-wrap table').waitFor();
+  const otherCells = (await api(other, `/api/plans/${month}`)).plan.assignments;
+  const visibleOther = new Set(await other.locator('[data-cell]').evaluateAll((els) => els.map((e) => e.dataset.cell)));
+  const away = new Set((await api(other, `/api/periods/${month}`)).absences.map((x) => `${x.personId}|${x.date}`));
+  const freeCells = otherCells.filter((a) => !a.shiftId && !a.compRest && !a.pinned && visibleOther.has(`${a.personId}|${a.date}`)
+    && !away.has(`${a.personId}|${a.date}`));
+  const setElsewhere = (cell) => api(page, `/api/plans/${month}/cells`, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ personId: cell.personId, date: cell.date, shiftId: null, compRest: true, pinned: true }) });
+  const shown = (cell) => other.locator(`[data-cell="${cell.personId}|${cell.date}"]`).getAttribute('title');
+  /** The title of the cell after the page clock ran 31 s, waiting up to 3 s of real time for it to say "fixiert". */
+  const afterRefresh = async (cell) => {
+    await other.clock.fastForward(31000);
+    for (let i = 0; i < 30 && !(await shown(cell)).includes('fixiert'); i++) await new Promise((r) => setTimeout(r, 100));
+    return shown(cell);
+  };
+  await setElsewhere(freeCells[0]);
+  check('auto refresh: a change of someone else shows after 30 s', (await afterRefresh(freeCells[0])).includes('fixiert'), await shown(freeCells[0]));
+  await other.locator(`[data-cell="${freeCells[1].personId}|${freeCells[1].date}"]`).click();
+  await other.locator('.popover').waitFor();
+  await setElsewhere(freeCells[2]);
+  const whilePopover = await afterRefresh(freeCells[2]);
+  check('auto refresh: waits while a cell popover is open', await other.locator('.popover').count() === 1 && !whilePopover.includes('fixiert'), whilePopover);
+  await other.keyboard.press('Escape');
+  check('auto refresh: after the popover closed it shows', (await afterRefresh(freeCells[2])).includes('fixiert'));
+  await other.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  const stateAsked = [];
+  other.on('request', (r) => { if (r.url().endsWith(`/api/plans/${month}`)) stateAsked.push(r.url()); });
+  await other.clock.fastForward(95000);
+  await new Promise((r) => setTimeout(r, 500));
+  check('auto refresh: nothing asked while the tab is hidden', stateAsked.length === 0, String(stateAsked.length));
+  await other.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await new Promise((r) => setTimeout(r, 500));
+  check('auto refresh: asked right away when the tab is shown again', stateAsked.length > 0, String(stateAsked.length));
+  for (const cell of [freeCells[0], freeCells[2]]) {
+    await api(page, `/api/plans/${month}/cells`, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...cell, shiftId: null, compRest: false, pinned: false }) });
+  }
+
   // closing the month: checklist; with an open item (plan out of date) only after "Trotzdem abschließen"
   const period = await api(page, `/api/periods/${month}`);
   await api(page, `/api/periods/${month}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(period) });
@@ -659,6 +710,10 @@ try {
   check('month closed', (await api(page, `/api/plans/${month}`)).plan.status === 'CLOSED'
     && (await page.locator('.status-details').innerText()).includes('Status: abgeschlossen'));
   check('closed month: no closing in the menu', !(await menuItems(page)).includes('Monat abschließen'));
+  await other.clock.fastForward(31000);
+  await other.locator('.status-details').filter({ hasText: 'abgeschlossen' }).waitFor({ timeout: 3000 }).catch(() => {});
+  check('auto refresh: the other page shows that the month was closed', (await other.locator('.status-details').innerText()).includes('Status: abgeschlossen'));
+  await other.context().close();
   await page.context().close();
 } finally {
   await browser.close();
