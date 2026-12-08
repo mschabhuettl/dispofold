@@ -281,7 +281,8 @@ export async function render(root, ctx) {
       if (cell.kind === 'absence' && !cell.conflict) return;
       if (!editable()) return closePopover();
       // what this page shows in the cell: the server refuses the change when someone else changed it meanwhile
-      const expected = cell.conflict ? undefined : { shiftId: cell.shiftId ?? null, compRest: cell.kind === 'compRest', pinned: Boolean(cell.pinned) };
+      const stored = state.plan.assignments.find((a) => a.personId === row.person.id && a.date === day.date);
+      const expected = cell.conflict ? undefined : { shiftId: stored?.shiftId ?? null, compRest: Boolean(stored?.compRest), pinned: Boolean(stored?.pinned) };
       let res;
       try {
         res = await api.setCell(month, cellRequest(row.person.id, day.date, opt, pinned), expected);
@@ -394,8 +395,9 @@ export async function render(root, ctx) {
 
   /** The plan as the server has it now (after a refusal or when the page is shown again); polls while a run goes on. */
   async function resync() {
-    const next = await api.planState(month).catch(() => null);
+    const [next, nextPeriod] = await Promise.all([api.planState(month).catch(() => null), api.period(month).catch(() => null)]);
     if (!next || disposed) return;
+    if (nextPeriod) period = nextPeriod;
     const wasSolving = state.solving;
     const changed = next.plan.updated !== state.plan.updated || next.plan.status !== state.plan.status || wasSolving !== next.solving;
     state = next;

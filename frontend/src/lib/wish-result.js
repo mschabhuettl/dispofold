@@ -20,7 +20,7 @@ export function wishResults({ wishes, assignments, absences = [], fixed = [], li
     const shift = a?.shiftId ?? null;
     const met = wish.kind === 'OFF' ? !shift : wish.kind === 'DUTY' ? Boolean(shift)
       : wish.kind === 'SHIFT' ? shift === wish.shiftId : shift !== wish.shiftId;
-    if (!counted.has(wish)) return { wish, status: met ? 'met' : 'uncounted', reason: met ? null : 'limit', planned: shift };
+    if (!counted.has(wish)) return { wish, status: 'uncounted', reason: 'limit', planned: shift };
     if (met) return { wish, status: 'met', reason: null, planned: shift };
     const reason = a?.pinned || fixedDay.has(key) ? 'fixed' : absent.has(key) ? 'absent' : 'other';
     return { wish, status: 'unmet', reason, planned: shift };

@@ -26,8 +26,10 @@ export function shiftChoices(dataset, person) {
 
 export async function render(root, ctx) {
   const { api, month } = ctx;
-  const [dataset, loaded, rules, state] = await Promise.all([ctx.dataset(), api.period(month), api.rules(),
+  const [dataset, loaded, rules, firstState] = await Promise.all([ctx.dataset(), api.period(month), api.rules(),
     api.planState(month).catch(() => null)]);
+  let state = firstState;
+  const refreshState = async () => { state = (await api.planState(month).catch(() => null)) ?? state; };
   const closed = state?.plan?.status === 'CLOSED';
   // closed months are read-only; viewers never see wishes (the server does not send them)
   const canEdit = ctx.canEdit && !closed;
@@ -356,6 +358,7 @@ export async function render(root, ctx) {
     replacedCells = { cells, planHash };
     problems.replaceChildren();
     period = { ...emptyPeriod(), ...stored }; // the server drops entries with unknown ids
+    await refreshState(); // an entry can change the plan (a fixed day)
     draw();
   }
 
@@ -365,6 +368,7 @@ export async function render(root, ctx) {
     period = { ...emptyPeriod(), ...loadedNow };
     undo.clear(); // a newer version: the last change can no longer be undone
     marked = { list: null, keys: new Set() };
+    await refreshState();
     draw();
     return true;
   }
@@ -409,7 +413,7 @@ export async function render(root, ctx) {
       h('thead', {}, h('tr', {}, h('th', {}, t('inputs.date')), h('th', {}, t('inputs.person')), columns.map(([label]) => h('th', {}, label)), canEdit && h('th', {}, ''))),
       h('tbody', {}, sorted.map((r) => h('tr', markedRow(key, [r]), h('td', {}, dayLabel(r.date)), h('td', {}, name(r.personId)),
         columns.map(([, get]) => h('td', {}, get(r))),
-        canEdit && h('td.row-actions', {}, edit && h('button.btn-link', { type: 'button', onclick: () => edit(r), 'aria-label': t('inputs.editLabel', { day: dayLabel(r.date), name: name(r.personId) }) }, t('inputs.edit')),
+        canEdit && h('td.row-actions', {}, edit && r.kind !== 'NOT_SHIFT' && h('button.btn-link', { type: 'button', onclick: () => edit(r), 'aria-label': t('inputs.editLabel', { day: dayLabel(r.date), name: name(r.personId) }) }, t('inputs.edit')),
           h('button.btn-link', { type: 'button', onclick: () => remove(key, r.personId, [r.date]), 'aria-label': t('inputs.removeLabel', { day: dayLabel(r.date), name: name(r.personId) }) }, t('inputs.remove')))))));
   }
 
@@ -422,7 +426,7 @@ export async function render(root, ctx) {
     const counts = new Map();
     for (const w of period.wishes) counts.set(w.personId, (counts.get(w.personId) ?? 0) + 1);
     // what the plan did with each wish (only for planners, as the wishes themselves, and when there is a plan)
-    const results = showWishes && state?.plan?.assignments ? new Map(wishResults({ wishes: period.wishes, assignments: state.plan.assignments,
+    const results = showWishes && state?.plan?.assignments?.length ? new Map(wishResults({ wishes: period.wishes, assignments: state.plan.assignments,
       absences: period.absences, fixed: period.fixed, limit }).map((r) => [`${r.wish.personId}|${r.wish.date}`, r])) : null;
     const resultCell = (w) => {
       const r = results.get(`${w.personId}|${w.date}`);
