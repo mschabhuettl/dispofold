@@ -344,6 +344,33 @@ geprüft ist.
 Eine Datei aus einer Sicherung lässt sich genauso auf einem neuen Server einspielen, etwa nach einem Ausfall: ab
 Schritt 1, dann Schritt 3 mit `.env` und `docker-compose.yml` aus der Sicherung und Schritt 4 mit dem Dump.
 
+### Mehrere Planerinnen und Planer gleichzeitig
+
+Am Server können mehrere Personen in der Rolle Planung zugleich arbeiten, auch am selben Monat. Echtes gemeinsames
+Bearbeiten in Echtzeit gibt es nicht: Jede Seite zeigt den Stand vom Laden und holt den neuen Stand beim nächsten
+eigenen Speichern, beim Zurückkehren in den Browser-Tab und nach einer Ablehnung. Geprüft mit zwei Browsern am
+selben Monat:
+
+| Fall | Was passiert |
+|---|---|
+| Beide ändern **verschiedene Zellen** im Dienstplan | Beide Änderungen bleiben. Der Server setzt jede Zelle einzeln auf den aktuellen Plan; die Antwort enthält den ganzen Plan, die eigene Seite zeigt also auch die Änderung der anderen Person. |
+| Beide ändern **dieselbe Zelle** | Die erste Änderung gilt. Die zweite wird abgelehnt: „Nicht gespeichert: Jemand anderes hat diese Zelle inzwischen geändert.“ Die Seite lädt den aktuellen Stand; nichts wird überschrieben. Die Zelle ist dann noch einmal zu wählen, falls die Änderung noch gebraucht wird. Die Programmschnittstelle prüft das, wenn die Anfrage `expected` mitschickt (siehe [API](api.md)); Anfragen ohne `expected` setzen die Zelle wie bisher. |
+| Eine Person **plant**, die andere ändert Zellen | Während der Planung ist der Plan gesperrt. Die zweite Person bekommt „Gerade läuft eine Planung, sie sperrt den Plan bis zum Ende“, und ihre Seite zeigt ab da den Fortschritt und aktualisiert sich nach dem Ende. Das Abschließen des Monats ist in dieser Zeit ebenfalls gesperrt. |
+| Eine Person **plant**, die andere trägt unter **Eingaben** etwas ein | Die Eingabe wird gespeichert, geht aber nicht in den laufenden Lauf ein. Nach dem Ende steht über dem Plan, dass er älter ist als die Eingaben; ein neues **Planen** berücksichtigt sie. |
+| Eine Person **schließt den Monat ab**, die andere bearbeitet noch | Zellen, Eingaben und **Planen** werden mit „Der Monat … ist abgeschlossen“ abgelehnt, die Seite der zweiten Person zeigt danach den Abschluss. Nichts geht still verloren, nichts wird im abgeschlossenen Monat geändert. |
+| Beide tragen unter **Eingaben** etwas ein | Jede Eingabe trägt die Version, auf der sie beruht. Hat die andere Person inzwischen gespeichert, lädt die Seite deren Stand und trägt die Änderung noch einmal ein, wenn ihre Tage unverändert sind; sonst wird sie mit einer Meldung verworfen. |
+
+Grenzen:
+
+- Die Seite merkt fremde Änderungen nicht von selbst, solange man nur schaut. Wer lange offen hat, lädt neu
+  (**F5**) oder wechselt kurz in einen anderen Tab und zurück.
+- Das Rückgängig einer eigenen Änderung wird abgelehnt, wenn jemand dieselben Daten inzwischen geändert hat; es
+  überschreibt nichts.
+- Stammdaten (Personen, Schichten, Bedarf) bearbeitet man besser nacheinander. Eine zwischenzeitliche Änderung wird
+  erkannt und gemeldet; bei laufender Planung eines betroffenen Monats ist die Änderung gesperrt.
+- Es gibt keine Anzeige, wer gerade angemeldet ist oder was jemand anderes bearbeitet, und keine Sperre einzelner
+  Zellen. Bei mehreren Planenden gilt: kurz absprechen, wer plant und wer den Monat abschließt.
+
 ### Protokolle
 
 Jeder Dienst schreibt sein Protokoll auf die Konsole des Containers. Docker hebt es auf, solange es den Container
