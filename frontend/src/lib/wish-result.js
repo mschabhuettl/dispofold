@@ -1,0 +1,28 @@
+// What the plan did with the wishes of a month: met or not, and what stands in the way. Pure, no DOM.
+// The solver counts the first `limit` wishes of a person by date; later ones are not counted at all.
+
+/**
+ * One result per wish: { wish, status: 'met' | 'unmet' | 'uncounted', reason, planned }.
+ * reason (for 'unmet' and 'uncounted'): 'limit' | 'fixed' | 'absent' | 'other'; planned is the shift id in the plan
+ * (null: free).
+ */
+export function wishResults({ wishes, assignments, absences = [], fixed = [], limit }) {
+  const planned = new Map((assignments ?? []).map((a) => [`${a.personId}|${a.date}`, a]));
+  const absent = new Set(absences.map((a) => `${a.personId}|${a.date}`));
+  const fixedDay = new Set(fixed.filter((f) => f.shiftId).map((f) => `${f.personId}|${f.date}`));
+  const counted = new Set();
+  const byPerson = new Map();
+  for (const w of wishes) byPerson.set(w.personId, [...(byPerson.get(w.personId) ?? []), w]);
+  for (const list of byPerson.values()) for (const w of [...list].sort((a, b) => a.date.localeCompare(b.date)).slice(0, limit)) counted.add(w);
+  return wishes.map((wish) => {
+    const key = `${wish.personId}|${wish.date}`;
+    const a = planned.get(key);
+    const shift = a?.shiftId ?? null;
+    const met = wish.kind === 'OFF' ? !shift : wish.kind === 'DUTY' ? Boolean(shift)
+      : wish.kind === 'SHIFT' ? shift === wish.shiftId : shift !== wish.shiftId;
+    if (!counted.has(wish)) return { wish, status: met ? 'met' : 'uncounted', reason: met ? null : 'limit', planned: shift };
+    if (met) return { wish, status: 'met', reason: null, planned: shift };
+    const reason = a?.pinned || fixedDay.has(key) ? 'fixed' : absent.has(key) ? 'absent' : 'other';
+    return { wish, status: 'unmet', reason, planned: shift };
+  });
+}

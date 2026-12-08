@@ -5,6 +5,8 @@ import { dayLabel, monthDates, monthLabel } from '../lib/dates.js';
 import { append, guarded, h, toast } from '../lib/dom.js';
 import { absenceName, personName } from '../lib/grid-model.js';
 import { absenceRanges, applyChange, change, daysOf, inverse, stillApplies } from '../lib/period-merge.js';
+import { findPerson, parseDays, wishChanges } from '../lib/wish-entry.js';
+import { wishResults } from '../lib/wish-result.js';
 import { messageText } from '../lib/codes.js';
 import { info } from '../lib/info.js';
 import { t } from '../lib/texts.js';
@@ -82,6 +84,15 @@ export async function render(root, ctx) {
   const noShifts = h('p.muted', { hidden: true }, t('inputs.noShifts'));
   const wishNoShifts = h('p.muted', { hidden: true });
 
+  let editing = null; // the wish being changed: it is removed when the new entry is on other days
+  const quickNote = h('p.muted', { 'aria-live': 'polite' });
+  const quick = {
+    person: h('input', { id: 'quick-person', list: 'quick-people', autocomplete: 'off', oninput: () => quickShifts() }),
+    free: h('input', { id: 'quick-free', autocomplete: 'off', placeholder: t('inputs.quick.daysExample') }),
+    duty: h('select', { id: 'quick-duty' }),
+    dutyDays: h('input', { id: 'quick-duty-days', autocomplete: 'off', placeholder: t('inputs.quick.daysExample') }),
+  };
+
   const sections = {
     absences: h('div', {}),
     wishes: h('div', {}),
@@ -107,6 +118,7 @@ export async function render(root, ctx) {
       : h('p.alert', {}, closed ? (ctx.canEdit ? t('inputs.closed') : t('common.closedReadonly')) : t('inputs.readonly')),
     h('nav.jump-links', { 'aria-label': t('inputs.jumpLabel') }, jumpTo('absences', t('inputs.section.absences')),
       showWishes && jumpTo('wishes', t('inputs.section.wishes')), jumpTo('fixed', t('inputs.section.fixed'))),
+    showWishes && canEdit && quickSection(),
     h('div.toolbar', {}, h('div.field', {}, h('div.with-info', {}, h('label', { for: 'inputs-filter' }, t('inputs.filter')),
       info(t('help.field.inputs.filter'), t('inputs.filter'))), filter)),
     section(t('inputs.section.absences'), 'absences', t('help.field.inputs.absences'), canEdit && addForm('abs', [
@@ -151,6 +163,84 @@ export async function render(root, ctx) {
   if (canEdit) {
     wishShiftNeeded();
     personChanged();
+  }
+
+  // ---- quick entry of wishes: a person found by typing, days as "3, 5, 12-14", everything saved with one Enter ----
+  function quickSection() {
+    // the help buttons stay out of the tab order: Tab goes from field to field
+    const field = (label, control, help) => {
+      const button = info(help, label);
+      (button.matches?.('button') ? button : button.querySelector?.('button'))?.setAttribute('tabindex', '-1');
+      return h('div.field', {}, h('div.with-info', {}, h('label', { for: control.id }, label), button), control);
+    };
+    quickShifts();
+    return h('section.section', { 'aria-labelledby': 'h-quick' }, h('h2', { id: 'h-quick', tabindex: '-1' }, t('inputs.quick.title'),
+      info(t('help.field.inputs.quick'), t('inputs.quick.title'))),
+    h('form.toolbar.quick-form', { onsubmit: (e) => { e.preventDefault(); quickSave(); } },
+      h('datalist', { id: 'quick-people' }, people.map((p) => h('option', { value: personName(p) }))),
+      field(t('inputs.person'), quick.person, t('help.field.inputs.quickPerson')),
+      field(t('inputs.quick.free'), quick.free, t('help.field.inputs.quickFree')),
+      field(t('inputs.quick.duty'), quick.duty, t('help.field.inputs.quickDuty')),
+      field(t('inputs.quick.dutyDays'), quick.dutyDays, t('help.field.inputs.quickDays')),
+      h('button.btn', { type: 'submit' }, t('inputs.quick.save'))),
+    quickNote);
+  }
+
+  /** The duty choice of the typed person: any duty, or one of the shifts of the person's areas. */
+  function quickShifts() {
+    const found = findPerson(people, quick.person.value, personName);
+    const own = found.person ? shiftChoices(dataset, found.person).shifts : [];
+    const kept = quick.duty.value;
+    quick.duty.replaceChildren(h('option', { value: 'DUTY' }, t('inputs.quick.anyDuty')),
+      own.map((s) => h('option', { value: `SHIFT:${s.id}` }, t('inputs.wishText.shift', { shift: `${s.code} ${s.name}` }))));
+    if ([...quick.duty.options].some((o) => o.value === kept)) quick.duty.value = kept;
+  }
+
+  function quickFail(message) {
+    quickNote.className = 'alert alert-error';
+    quickNote.setAttribute('role', 'alert');
+    quickNote.textContent = message;
+    return false;
+  }
+
+  async function quickSave() {
+    const found = findPerson(people, quick.person.value, personName);
+    if (found.error) return quickFail((found.error === 'many' ? t('inputs.quick.person.many', { text: quick.person.value.trim() }) : t('inputs.quick.person.none', { text: quick.person.value.trim() })));
+    const free = parseDays(quick.free.value, dates);
+    const days = parseDays(quick.dutyDays.value, dates);
+    for (const r of [free, days]) if (r.error) return quickFail((r.error === 'range' ? t('inputs.quick.days.range', { token: r.token, month: monthLabel(month) }) : t('inputs.quick.days.syntax', { token: r.token })));
+    const [kind, shiftId = null] = quick.duty.value.split(':');
+    const result = wishChanges(period, found.person.id, free.days, days.days, { kind, shiftId });
+    if (result.error) return quickFail((result.error === 'overlap' ? t('inputs.quick.overlap') : t('inputs.quick.empty')));
+    const changes = result.changes;
+    // a wish that is changed leaves its old day when the new entry is on other days
+    if (editing && editing.personId === found.person.id && ![...free.days, ...days.days].includes(editing.date)) {
+      changes.push(change(period, 'wishes', editing.personId, [editing.date], []));
+    }
+    if (!(await save(changes, t('inputs.quick.saved', { name: personName(found.person) })))) return false;
+    editing = null;
+    quickNote.className = 'muted';
+    quickNote.removeAttribute('role');
+    quickNote.textContent = t('inputs.quick.saved', { name: personName(found.person) });
+    for (const el of [quick.person, quick.free, quick.dutyDays]) el.value = '';
+    quickShifts();
+    quick.person.focus();
+    return true;
+  }
+
+  /** "Ändern": the wish goes back into the quick form; saving replaces it. */
+  function editWish(wish) {
+    editing = wish;
+    const day = String(Number(wish.date.slice(8)));
+    quick.person.value = name(wish.personId);
+    quickShifts();
+    quick.free.value = wish.kind === 'OFF' ? day : '';
+    quick.dutyDays.value = wish.kind === 'OFF' ? '' : day;
+    if (wish.kind !== 'OFF') quick.duty.value = wish.kind === 'SHIFT' ? `SHIFT:${wish.shiftId}` : 'DUTY';
+    quickNote.className = 'muted';
+    quickNote.textContent = t('inputs.quick.editing', { name: name(wish.personId), day: dayLabel(wish.date) });
+    quick.person.closest('form').scrollIntoView({ block: 'center' });
+    (wish.kind === 'OFF' ? quick.free : quick.dutyDays).focus();
   }
 
   /** The shift of a wish only for "Schicht …" and "nicht Schicht …". */
@@ -204,47 +294,53 @@ export async function render(root, ctx) {
     save(change(period, list, personId, days, []), t('inputs.removedSaved'));
   }
 
-  /** Saves one change at once; the toast offers to undo it. */
-  async function save(c, message) {
-    if (busy) return;
+  const applyAll = (base, cs) => cs.reduce(applyChange, base);
+  const undoAll = (base, cs) => [...cs].reverse().map(inverse).reduce(applyChange, base);
+
+  /** Saves one change (or several, in one request) at once; the toast offers to undo it. Returns whether it was saved. */
+  async function save(changes, message) {
+    const cs = [changes].flat();
+    const c = cs[0];
+    if (busy) return false;
     busy = true;
     let result;
     try {
-      result = await saveChange(c);
+      result = await saveChange(cs);
     } finally {
       busy = false;
     }
-    if (!result || left) return;
+    if (!result || left) return false;
     // the plan cells the change replaced: its undo brings them back while the plan is as the change left it
     const { cells: replaced, planHash } = replacedCells;
-    marked = { list: c.list, keys: new Set(c.after.map((e) => `${e.personId}|${e.date}`)) };
+    marked = { list: c.list, keys: new Set(cs.flatMap((x) => x.after).map((e) => `${e.personId}|${e.date}`)) };
     scrollToMarked = true;
     draw();
     const revision = period.revision; // the revision this change left: a newer one makes the undo a 409
     undo.keep(result === 'reapplied' ? t('inputs.conflict.reapplied') : message, () => {
       marked = { list: null, keys: new Set() };
-      return put({ ...applyChange(period, inverse(c)), revision, undo: true, ...(replaced.length ? { restoreCells: replaced, restoreHash: planHash } : {}) });
+      return put({ ...undoAll(period, cs), revision, undo: true, ...(replaced.length ? { restoreCells: replaced, restoreHash: planHash } : {}) });
     });
+    return true;
   }
 
   /**
    * Someone else saved meanwhile (409): their version is loaded, and the change is made again on it if its days are
    * as they were; otherwise it is dropped with a message. Returns true, 'reapplied' or false (not saved).
    */
-  async function saveChange(c) {
+  async function saveChange(cs) {
     try {
-      await put(applyChange(period, c));
+      await put(applyAll(period, cs));
       return true;
     } catch (e) {
       if (e.code !== 'period.conflict') return failed(e);
     }
     if (!(await reload())) return false;
-    if (!stillApplies(period, c)) {
+    if (!cs.every((c) => stillApplies(period, c))) {
       toast(t('inputs.conflict.changed'), true);
       return false;
     }
     try {
-      await put(applyChange(period, c));
+      await put(applyAll(period, cs));
     } catch (e) {
       return failed(e);
     }
@@ -306,14 +402,15 @@ export async function render(root, ctx) {
     return marked.list === list && entries.some((x) => marked.keys.has(`${x.personId}|${x.date}`)) ? { class: 'row-added' } : {};
   }
 
-  function table(key, columns, rows) {
+  function table(key, columns, rows, edit = null) {
     const sorted = shown(rows).sort((a, b) => a.date.localeCompare(b.date) || name(a.personId).localeCompare(name(b.personId), 'de'));
     if (!sorted.length) return h('p.muted', {}, t('inputs.none'));
     return h('table.data', {},
       h('thead', {}, h('tr', {}, h('th', {}, t('inputs.date')), h('th', {}, t('inputs.person')), columns.map(([label]) => h('th', {}, label)), canEdit && h('th', {}, ''))),
       h('tbody', {}, sorted.map((r) => h('tr', markedRow(key, [r]), h('td', {}, dayLabel(r.date)), h('td', {}, name(r.personId)),
         columns.map(([, get]) => h('td', {}, get(r))),
-        canEdit && h('td', {}, h('button.btn-link', { type: 'button', onclick: () => remove(key, r.personId, [r.date]), 'aria-label': t('inputs.removeLabel', { day: dayLabel(r.date), name: name(r.personId) }) }, t('inputs.remove')))))));
+        canEdit && h('td.row-actions', {}, edit && h('button.btn-link', { type: 'button', onclick: () => edit(r), 'aria-label': t('inputs.editLabel', { day: dayLabel(r.date), name: name(r.personId) }) }, t('inputs.edit')),
+          h('button.btn-link', { type: 'button', onclick: () => remove(key, r.personId, [r.date]), 'aria-label': t('inputs.removeLabel', { day: dayLabel(r.date), name: name(r.personId) }) }, t('inputs.remove')))))));
   }
 
   const wishText = (r) => (r.kind === 'OFF' ? t('inputs.wish.off') : r.kind === 'DUTY' ? t('inputs.wish.duty')
@@ -324,13 +421,32 @@ export async function render(root, ctx) {
     sections.absences.replaceChildren(rangeTable());
     const counts = new Map();
     for (const w of period.wishes) counts.set(w.personId, (counts.get(w.personId) ?? 0) + 1);
-    sections.wishes.replaceChildren(table('wishes', [
+    // what the plan did with each wish (only for planners, as the wishes themselves, and when there is a plan)
+    const results = showWishes && state?.plan?.assignments ? new Map(wishResults({ wishes: period.wishes, assignments: state.plan.assignments,
+      absences: period.absences, fixed: period.fixed, limit }).map((r) => [`${r.wish.personId}|${r.wish.date}`, r])) : null;
+    const resultCell = (w) => {
+      const r = results.get(`${w.personId}|${w.date}`);
+      if (!r) return '';
+      if (r.status === 'met') return h('span.wish-met', {}, t('inputs.result.met'));
+      const planned = r.planned ? shiftLabel(r.planned) : t('inputs.result.free');
+      const reason = r.reason === 'limit' ? t('inputs.result.limit', { limit }) : r.reason === 'fixed' ? t('inputs.result.fixed')
+        : r.reason === 'absent' ? t('inputs.result.absent') : t('inputs.result.other', { planned });
+      return [h('strong.wish-unmet', {}, r.status === 'uncounted' ? t('inputs.result.uncounted') : t('inputs.result.unmet')), h('div.muted', {}, reason)];
+    };
+    const summary = () => {
+      const counted = [...results.values()].filter((r) => r.status !== 'uncounted');
+      const met = counted.filter((r) => r.status === 'met').length;
+      return h('p', { 'data-wish-summary': '' }, t('inputs.result.summary', { met, total: counted.length }), ' ',
+        state.stale ? h('span.muted', {}, t('inputs.result.stale')) : '');
+    };
+    sections.wishes.replaceChildren(results && period.wishes.length ? summary() : '', table('wishes', [
       [t('inputs.col.wish'), wishText],
+      ...(results ? [[t('inputs.result.title'), resultCell]] : []),
       [t('inputs.col.wishCount', { limit }), (r) => {
         const n = counts.get(r.personId);
         return n > limit ? h('strong.text-danger', {}, t('inputs.tooMany', { value: n, total: limit })) : t('common.outOf', { value: n, total: limit });
       }],
-    ], period.wishes));
+    ], period.wishes, editWish));
     sections.fixed.replaceChildren(table('fixed', [[t('inputs.duty'), (r) => shiftLabel(r.shiftId)]], period.fixed));
     // the rows of the last change: into view once (they may be far down the list)
     if (scrollToMarked) root.querySelector('tr.row-added')?.scrollIntoView({ block: 'center' });

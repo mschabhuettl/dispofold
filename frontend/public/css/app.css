@@ -584,6 +584,12 @@ details.fairness-all > summary h2 { display: inline; margin: 0; }
 .jump-first:empty { display: none; }
 tr.row-added > td { background: var(--primary-tint); }
 .inputs-form .field input[type=date] { width: 9.5rem; }
+.quick-form .field input { width: 12rem; }
+.quick-form .field select { max-width: 16rem; }
+.wish-met { color: var(--success); font-weight: 600; }
+.wish-unmet { color: var(--danger); }
+.row-actions { white-space: nowrap; }
+.row-actions .btn-link + .btn-link { margin-left: .8rem; }
 .candidates-hint { font-size: .85rem; margin: 0 0 .3rem; }
 .nav-toggle { display: none; margin-left: auto; }
 /* Phone width: the menu folds into a bar at the top, wide tables and charts scroll in their own box, never the page */
