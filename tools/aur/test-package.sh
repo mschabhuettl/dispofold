@@ -15,7 +15,7 @@ if [ "${1:-}" != --inside ]; then
   ROOT=$(cd "$(dirname "$0")/../.." && pwd)
   mkdir -p "$OUT"
   OUT=$(cd "$OUT" && pwd)
-  docker run --rm ${TEST_PLATFORM:+--platform "$TEST_PLATFORM"} -v "$ROOT:/repo:ro" -v "$OUT:/out" "$IMAGE" \
+  docker run --rm ${TEST_PLATFORM:+--platform "$TEST_PLATFORM" -e TEST_PLATFORM} -v "$ROOT:/repo:ro" -v "$OUT:/out" "$IMAGE" \
     bash /repo/tools/aur/test-package.sh --inside 2>&1 | tee "$OUT/test.log"
   exit "${PIPESTATUS[0]}"
 fi
@@ -30,6 +30,12 @@ snapshot() {
 }
 
 step "system: $(uname -m), $(grep -m1 PRETTY_NAME /etc/os-release)"
+# Under qemu emulation pacman's Landlock sandbox is not available, and sudo cannot become root (binfmt without the
+# credentials flag): then root installs the dependencies before makepkg -s, which then has nothing left to install.
+if [ -n "${TEST_PLATFORM:-}" ]; then
+  sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
+  pacman -Sy --noconfirm --needed --asdeps $(sed -n 's/^\tdepends = //p' /repo/packaging/aur/dispofold-bin/.SRCINFO) >/dev/null
+fi
 pacman -Syu --noconfirm --needed base-devel namcap >/dev/null
 useradd -m build
 echo 'build ALL=(root) NOPASSWD: /usr/bin/pacman' > /etc/sudoers.d/build
@@ -38,7 +44,7 @@ chown -R build: /home/build/pkg
 
 step "makepkg -s (as the user build)"
 su build -c 'cd ~/pkg && makepkg -s --noconfirm'
-PKG=$(ls /home/build/pkg/dispofold-bin-*.pkg.tar.zst)
+PKG=$(ls /home/build/pkg/dispofold-bin-*.pkg.tar.*)
 cp "$PKG" /out/
 
 step "namcap"
@@ -46,7 +52,7 @@ cd /home/build/pkg
 { echo "\$ namcap PKGBUILD"; namcap PKGBUILD; echo "\$ namcap $(basename "$PKG")"; namcap "$PKG"; } | tee /out/namcap.txt
 
 step "tools for the self-test (not part of the package)"
-pacman -S --noconfirm --needed xorg-server-xvfb xorg-xauth dbus jq strace >/dev/null
+[ -n "${TEST_PLATFORM:-}" ] || pacman -S --noconfirm --needed xorg-server-xvfb xorg-xauth dbus jq strace >/dev/null
 snapshot > /tmp/before.txt
 
 step "pacman -U"
@@ -56,6 +62,10 @@ pacman -Qkk dispofold-bin
 test "$(cat /usr/lib/Dispofold/PACKAGE_MANAGER)" = 'yay -Syu dispofold-bin'
 test -f /usr/share/licenses/dispofold-bin/LICENSE
 
+if [ -n "${TEST_PLATFORM:-}" ]; then
+  # qemu user emulation runs no strace (ptrace) and is too slow for the window: build, install and removal only
+  echo; echo "== self-test skipped under emulation"
+else
 step "self-test under strace (every connect of the program and its children)"
 chmod 777 /out
 su build -c 'strace -f -qq -e trace=connect -o /out/connect.txt /repo/scripts/desktop/selftest-package.sh /usr/bin/dispofold /tmp/selftest' \
@@ -68,6 +78,7 @@ echo "update question: $(jq -r '.steps[] | select(.name == "update question") | 
 outside=$(grep -E 'sa_family=AF_INET6?' /out/connect.txt | grep -v -E 'inet_addr\("127\.|inet_pton\(AF_INET6, "::1"|"::ffff:127\.' || true)
 echo "connect calls: $(grep -c 'connect(' /out/connect.txt), to the internet: $(printf '%s' "$outside" | grep -c . || true)"
 [ -z "$outside" ] || { echo "$outside"; echo "the program connected outside the loopback"; exit 1; }
+fi
 
 step "pacman -R"
 pacman -R --noconfirm dispofold-bin
