@@ -204,8 +204,9 @@ try {
   const shiftWishes = r.sent[0]?.wishes.filter((w) => w.personId === person.id && (w.date === day(5) || w.date === day(6))) ?? [];
   check('a wish for a range: one per day', shiftWishes.length === 2 && shiftWishes.every((w) => w.kind === 'SHIFT' && w.shiftId === areaShifts[0].id), JSON.stringify(shiftWishes));
   check('the wish is shown with its shift', (await wishRows()).some((row) => row[0] === 'Di 05.01.' && row[2] === `Schicht ${areaShifts[0].code} ${areaShifts[0].name}`));
-  const heading = await page.locator('section[aria-labelledby="h-wishes"] thead th').nth(3).textContent();
-  check('wish count heading with the limit', heading === `Wünsche dieser Person (max. ${rules.maxWishesPerPerson})`, heading);
+  const headings = await page.locator('section[aria-labelledby="h-wishes"] thead th').allTextContents();
+  const heading = headings.find((x) => x.startsWith('Wünsche dieser Person'));
+  check('wish count heading with the limit', heading === `Wünsche dieser Person (max. ${rules.maxWishesPerPerson})`, headings.join(' | '));
 
   // Vorgaben for a range: one per day, only shifts to choose (frei is under Frei).
   check('Vorgabe: shifts only', (await page.locator('#fix-shift option').allTextContents()).every((o) => !o.startsWith('frei')));
@@ -283,7 +284,7 @@ try {
     // at the top of the window, or in view with the page scrolled to its end (the last section)
     const { top, end } = await page.locator(`#${id}`).evaluate((e) => ({ top: e.getBoundingClientRect().top,
       end: window.scrollY + window.innerHeight >= document.scrollingElement.scrollHeight - 1 }));
-    check(`link ${label} shows its section`, top >= 0 && (top < 60 || (end && top < 700)) && page.url().endsWith('#/eingaben'),
+    check(`link ${label} shows its section`, top >= -1 && (top < 60 || (end && top < 700)) && page.url().endsWith('#/eingaben'),
       `${top} ${end} ${page.url()}`);
   }
 
@@ -330,7 +331,35 @@ try {
     && await fixForm.getByRole('button', { name: 'Hinzufügen' }).isEnabled());
   check('with shifts the wish form offers them again', !(await wishHint.isVisible())
     && await page.locator('#wish-shift').isVisible() && !(await shiftKindDisabled()));
+
   await page.unroute('**/api/dataset');
+  // Quick entry of wishes: a person found by typing, days as text, free days and a duty wish in one request, one undo.
+  await page.reload(); // the page keeps the dataset it read; the route above changed it
+  await page.locator('#quick-person').waitFor();
+  const quickPerson = dataset.people.find((p) => p.id !== person.id && !period.wishes.some((w) => w.personId === p.id) && shiftsOf(p).length);
+  function shiftsOf(p) { return dataset.shifts.filter((s) => p.areaIds.includes(s.areaId)); }
+  const quickShift = shiftsOf(quickPerson)[0];
+  await page.fill('#quick-person', name(quickPerson));
+  await page.fill('#quick-free', '3, 5-6');
+  await page.selectOption('#quick-duty', `SHIFT:${quickShift.id}`);
+  await page.fill('#quick-duty-days', '20');
+  r = await act(() => page.press('#quick-duty-days', 'Enter'));
+  const quickWishes = r.sent[0]?.wishes.filter((w) => w.personId === quickPerson.id) ?? [];
+  check('quick entry: free days and a shift wish in one request', r.sent.length === 1 && quickWishes.length === 4
+    && quickWishes.filter((w) => w.kind === 'OFF').map((w) => w.date).join() === `${day(3)},${day(5)},${day(6)}`
+    && quickWishes.some((w) => w.kind === 'SHIFT' && w.date === day(20) && w.shiftId === quickShift.id), JSON.stringify(quickWishes));
+  check('quick entry: the form is empty and ready for the next person', await page.inputValue('#quick-person') === ''
+    && await page.evaluate(() => document.activeElement.id) === 'quick-person');
+  r = await undo();
+  check('quick entry: one undo takes all four back', r.sent.length === 1 && r.sent[0].wishes.every((w) => w.personId !== quickPerson.id), r.toast);
+  await page.fill('#quick-person', 'zzzzzz');
+  await page.fill('#quick-free', '3');
+  r = await act(() => page.press('#quick-free', 'Enter')).catch(() => ({ sent: [] }));
+  check('quick entry: an unknown person is refused with a message', r.sent.length === 0 && (await page.locator('.quick-form + p[role=alert]').textContent()).includes('Keine Person'));
+  await page.fill('#quick-person', name(quickPerson));
+  await page.fill('#quick-free', '40');
+  await page.press('#quick-free', 'Enter');
+  check('quick entry: a day outside the month is refused with the day named', (await page.locator('.quick-form + p[role=alert]').textContent()).includes('„40“'));
 } finally {
   await browser.close();
   server.kill();

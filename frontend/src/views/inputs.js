@@ -192,7 +192,7 @@ export async function render(root, ctx) {
     const own = found.person ? shiftChoices(dataset, found.person).shifts : [];
     const kept = quick.duty.value;
     quick.duty.replaceChildren(h('option', { value: 'DUTY' }, t('inputs.quick.anyDuty')),
-      own.map((s) => h('option', { value: `SHIFT:${s.id}` }, t('inputs.wishText.shift', { shift: `${s.code} ${s.name}` }))));
+      ...own.map((s) => h('option', { value: `SHIFT:${s.id}` }, t('inputs.wishText.shift', { shift: `${s.code} ${s.name}` }))));
     if ([...quick.duty.options].some((o) => o.value === kept)) quick.duty.value = kept;
   }
 
