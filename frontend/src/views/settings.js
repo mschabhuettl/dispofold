@@ -8,14 +8,16 @@ import { t } from '../lib/texts.js';
 export async function render(root, ctx) {
   const { api } = ctx;
   let info = await api.desktopUpdate(false);
-  if (info.flatpak) {
-    // Flatpak brings the updates: no source, no check, no file
+  if (info.flatpak || info.packageManager != null) {
+    // Flatpak or the package manager brings the updates: no source, no check, no file
+    const command = info.flatpak ? 'flatpak update io.github.mschabhuettl.Dispofold' : info.packageManager;
     root.append(h('h1', {}, t('settings.title')),
       h('div.settings', {},
         h('section.section', { 'aria-labelledby': 'h-update' }, h('h2', { id: 'h-update' }, t('settings.updates')),
           h('p', {}, t('settings.current', { version: info.current ?? '?' })),
-          h('p', {}, t('settings.flatpak')),
-          h('pre', {}, 'flatpak update io.github.mschabhuettl.Dispofold'))));
+          h('p', {}, info.flatpak ? t('settings.flatpak') : t('settings.packageManager')),
+          command && !info.flatpak ? h('p', {}, t('settings.packageManager.command')) : null,
+          command ? h('pre', {}, command) : null)));
     return;
   }
   let checked = false; // "Kein Update verfügbar" only after a search (check=false never asks the source)

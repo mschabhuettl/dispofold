@@ -165,7 +165,7 @@ class SupervisorTest {
         folders = Folders.of(tmp.resolve("base"), program);
         supervisor = new Supervisor(folders, new BundleVerifier(keys.getPublic()), runner, ui, Duration.ofSeconds(1),
                 SECRET);
-        supervisor.flatpak = false; // as outside a Flatpak, also when the tests run in one
+        supervisor.managed = false; // as outside a Flatpak or package, also when the tests run in one
         Files.createDirectories(folders.db());
         Files.writeString(folders.db().resolve("dispofold.mv.db"), "data before update");
     }
@@ -275,7 +275,7 @@ class SupervisorTest {
 
     @Test
     void inAFlatpakOnlyTheBundledVersionStartsAndNoBundleIsStaged() throws IOException {
-        supervisor.flatpak = true;
+        supervisor.managed = true;
         offer("1.1.0");
         runner.steps.add(new Step(true, AppRunner.EXIT_RESTART, () -> offer("1.2.0")));
         runner.steps.add(new Step(true, 0, () -> { }));

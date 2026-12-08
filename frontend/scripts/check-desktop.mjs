@@ -317,6 +317,23 @@ try {
     && (await fp.locator('.settings pre').innerText()) === 'flatpak update io.github.mschabhuettl.Dispofold',
     `${fpSeen.checks} checks`);
 
+  // Package with the marker (AUR): the package manager brings the updates; as above, with the marker's command
+  const pmBase = await startServer({ MOCK_DESKTOP: '1', MOCK_FRONTEND: 'window', MOCK_UPDATE_ASK: '1' });
+  const pm = await browser.newPage({ locale: 'de-DE' });
+  const pmSeen = checks(pm);
+  await pm.route(/\/api\/desktop\/update\?/, (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({
+    current: '1.2.0', source: '', checkOnStart: false, available: null, error: null, errorCode: null, errorParams: null,
+    ask: false, releases: null, flatpak: false, packageManager: 'yay -Syu dispofold-bin' }) }));
+  await pm.goto(`${pmBase}/#/einstellungen`);
+  await pm.locator('.settings pre').waitFor();
+  await pm.waitForTimeout(800);
+  check('package manager: no question, no check, no update form; the page names the marker\'s command',
+    pmSeen.checks === 0 && await pm.locator('#update-consent').count() === 0
+    && await pm.locator('#update-source, #update-file').count() === 0
+    && (await pm.locator('.settings pre').innerText()) === 'yay -Syu dispofold-bin'
+    && (await pm.locator('.settings').innerText()).includes('Paketverwaltung'),
+    `${pmSeen.checks} checks`);
+
   // 11. Docker build: the notice of the server's check for planners, dismissed per version; viewers never see it
   const serverBase = await startServer({ MOCK_RELEASE: '1.3.0' });
   const login = async (p, user) => {

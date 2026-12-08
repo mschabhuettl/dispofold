@@ -52,6 +52,7 @@ Aufbau, wie ihn das Programmfenster ausliefert (Packaging: siehe `scripts/deskto
   app/bundle.json          Version der mitgelieferten App (unsigniert, siehe unten)
   app/app/quarkus-run.jar  die Quarkus-App aus backend/target/quarkus-app
   LICENSE, THIRD_PARTY.md, PORTABLE (nur portabel)
+  PACKAGE_MANAGER          nur aus einem Paket, das die Paketverwaltung aktualisiert (AUR)
 ```
 
 Das Fenster startet `runtime/bin/java[w] -jar app/dispofold-launcher.jar --shell --program-dir <Programmordner>`.
@@ -64,6 +65,14 @@ java -cp dispofold-launcher.jar app.dispofold.desktop.update.SignTool manifest a
 ```
 
 Die mitgelieferte App gilt als vertrauenswürdig und wird nicht auf eine Signatur geprüft.
+
+**Updates von außen:** Im Flatpak (Datei `/.flatpak-info`) und in einem Paket mit der Datei `PACKAGE_MANAGER` im
+Programmordner bringt Flatpak oder die Paketverwaltung die Updates. Dann startet der Launcher immer die mitgelieferte
+App, nie eine selbst installierte aus `versionen/`, und übernimmt nichts aus `versionen/eingang/`. Die App fragt nicht
+nach der Update-Suche, prüft keine Quelle und lehnt alle Update-Aufrufe ab (`desktop.update.flatpak` bzw.
+`desktop.update.packageManager`). Die erste Zeile von `PACKAGE_MANAGER` ist der Befehl, den Einstellungen > Updates
+nennt (im AUR-Paket `yay -Syu dispofold-bin`). Launcher und App finden die Datei neben `runtime/`, also neben
+`java.home` der mitgelieferten Laufzeit. Im Flatpak gilt nur das Flatpak.
 
 Ohne `--shell` startet der Launcher Dispofold nicht ("Dispofold wird über das Programm geöffnet", Code 2). Übrig
 bleibt nur `--change-password` (siehe unten).
@@ -247,7 +256,7 @@ weitergibt: [betrieb.md](betrieb.md#protokolle-des-desktop-programms).
 |---|---|---|
 | `GET` | `/api/me` | zusätzlich `"desktop": true` (im Server-Build `false`) |
 | `POST` | `/api/desktop/quit` | `204`, danach beendet sich die App (Code 0) und mit ihr der Launcher |
-| `GET` | `/api/desktop/update?check=true\|false` | `{ "current", "source", "checkOnStart", "available": { "version", "notes", "title", "url" } \| null, "error", "errorCode", "errorParams", "ask", "releases" }` (die drei `error*` sind `null` ohne Fehler; `title` und `url`, die https-Seite des Release, nur von einer Releases-API) |
+| `GET` | `/api/desktop/update?check=true\|false` | `{ "current", "source", "checkOnStart", "available": { "version", "notes", "title", "url" } \| null, "error", "errorCode", "errorParams", "ask", "releases", "flatpak", "packageManager" }` (die drei `error*` sind `null` ohne Fehler; `title` und `url`, die https-Seite des Release, nur von einer Releases-API; `flatpak` und `packageManager` siehe [Updates von außen](#programmordner)) |
 | `PUT` | `/api/desktop/update/settings` | Body `{ "source": "...", "checkOnStart": bool }`, Antwort die gespeicherten Einstellungen. `400` bei ungültiger Quelle |
 | `POST` | `/api/desktop/update/install` | lädt das neueste Update der Quelle, prüft es, `202 { "version" }`, dann Neustart (Code 3). `400` mit Grund |
 | `POST` | `/api/desktop/update/file` | Body: die Update-Datei (`application/octet-stream`, bis 1 GiB), sonst wie `install` |

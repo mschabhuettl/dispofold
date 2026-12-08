@@ -3,6 +3,7 @@ package app.dispofold.desktop;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Map;
+import java.util.Optional;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -39,9 +40,13 @@ public class DesktopResource {
      * {@code ask}: no settings saved yet, so the interface asks once whether to check automatically; {@code releases}
      * is the source it saves on "Ja". {@code flatpak}: installed as a Flatpak, which brings the updates itself; then
      * nothing is checked or asked and every update action is refused ({@code desktop.update.flatpak}).
+     * {@code packageManager}: null, or installed from a package whose package manager brings the updates, then the
+     * update command (may be empty) and the same as with {@code flatpak}, refused with
+     * {@code desktop.update.packageManager}.
      */
     public record UpdateInfo(String current, String source, boolean checkOnStart, Available available, String error,
-            String errorCode, Map<String, Object> errorParams, boolean ask, String releases, boolean flatpak) {
+            String errorCode, Map<String, Object> errorParams, boolean ask, String releases, boolean flatpak,
+            String packageManager) {
     }
 
     public record Staged(String version) {
@@ -65,7 +70,13 @@ public class DesktopResource {
     public UpdateInfo update(@QueryParam("check") boolean check) {
         Settings s = updates.settings();
         if (updates.flatpak()) {
-            return new UpdateInfo(updates.current().toString(), "", false, null, null, null, null, false, null, true);
+            return new UpdateInfo(updates.current().toString(), "", false, null, null, null, null, false, null, true,
+                    null);
+        }
+        Optional<String> packageManager = updates.packageManager();
+        if (packageManager.isPresent()) {
+            return new UpdateInfo(updates.current().toString(), "", false, null, null, null, null, false, null, false,
+                    packageManager.get());
         }
         Available available = null;
         UpdateException error = null;
@@ -79,7 +90,7 @@ public class DesktopResource {
         }
         return new UpdateInfo(updates.current().toString(), s.source(), s.checkOnStart(), available,
                 error == null ? null : error.getMessage(), error == null ? null : "desktop." + error.code(),
-                error == null ? null : error.params(), updates.stored().isEmpty(), updates.releasesApi(), false);
+                error == null ? null : error.params(), updates.stored().isEmpty(), updates.releasesApi(), false, null);
     }
 
     @PUT
@@ -89,9 +100,9 @@ public class DesktopResource {
         if (settings == null) {
             throw ApiErrors.error(Status.BAD_REQUEST, "desktop.update.settingsMissing", "Einstellungen fehlen");
         }
-        if (updates.flatpak()) {
-            throw error(UpdateService.flatpakRefusal());
-        }
+        updates.managedRefusal().ifPresent(e -> {
+            throw error(e);
+        });
         UpdateService.invalidSource(settings.source()).ifPresent(e -> {
             throw error(e);
         });

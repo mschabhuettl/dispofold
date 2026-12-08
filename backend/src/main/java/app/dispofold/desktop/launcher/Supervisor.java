@@ -46,8 +46,11 @@ final class Supervisor {
     private final String secret;
     private final int keepBackups;
     TreeDeleter deleter = BundleVerifier::deleteTree;
-    /** In a Flatpak only the bundled version starts and no bundle is staged: Flatpak updates the program. */
-    boolean flatpak = Sandbox.flatpak();
+    /**
+     * In a Flatpak or a package with the marker (see Sandbox) only the bundled version starts and no bundle is staged:
+     * Flatpak or the package manager updates the program.
+     */
+    boolean managed = Sandbox.flatpak() || Sandbox.packageManager(Sandbox.packageMarker()).isPresent();
     private volatile boolean quitting;
     private volatile AppRunner.Child current;
     /** Versions backed up before their first start during this run of the launcher. */
@@ -95,7 +98,7 @@ final class Supervisor {
     /** Runs until the app ends for good; returns the launcher's exit code. */
     int run(String password) throws IOException {
         while (!quitting) {
-            if (!flatpak) {
+            if (!managed) {
                 stageIncoming();
             }
             Choice choice = choose();
@@ -283,7 +286,7 @@ final class Supervisor {
     /**
      * The version to start: a staged trial; else the installed current version if newer than the bundled one,
      * then the previous one, then the bundled one. Installed versions are verified before every start; a version
-     * that fails is skipped. In a Flatpak always the bundled one.
+     * that fails is skipped. In a Flatpak or a package with the marker always the bundled one.
      */
     Choice choose() throws IOException {
         recoverPasswordChange();
@@ -295,7 +298,7 @@ final class Supervisor {
             copyTree(folders.data().resolve("sicherungen").resolve(state.backup), pending);
             Files.move(pending, folders.db(), StandardCopyOption.ATOMIC_MOVE);
         }
-        if (flatpak) {
+        if (managed) {
             return bundled();
         }
         if (state.trial != null) {

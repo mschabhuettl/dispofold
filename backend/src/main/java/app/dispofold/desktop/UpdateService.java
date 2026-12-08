@@ -113,6 +113,10 @@ public class UpdateService {
     @ConfigProperty(name = "dispofold.update.flatpak")
     Optional<Boolean> flatpakOverride;
 
+    /** Set by the tests; else the marker in the program folder ({@link Sandbox#packageMarker()}). */
+    @ConfigProperty(name = "dispofold.update.package-marker")
+    Optional<Path> packageMarkerOverride;
+
     BundleVerifier verifier = new BundleVerifier();
 
     /** Closes a download that is still running after its deadline (HttpClient timeouts end with the headers). */
@@ -130,15 +134,30 @@ public class UpdateService {
         return flatpakOverride.orElseGet(Sandbox::flatpak);
     }
 
-    /** The answer to every update action in a Flatpak. */
-    static UpdateException flatpakRefusal() {
-        return new UpdateException("update.flatpak", "Dispofold ist als Flatpak installiert und aktualisiert sich nicht"
-                + " selbst; neue Versionen kommen über Flatpak (Einstellungen, Updates).");
+    /**
+     * Installed from a package with the marker (see Sandbox), whose package manager brings the updates as Flatpak
+     * does: the update command the marker names (may be empty), else empty. A Flatpak keeps its own answers.
+     */
+    public Optional<String> packageManager() {
+        return flatpak() ? Optional.empty()
+                : Sandbox.packageManager(packageMarkerOverride.orElseGet(Sandbox::packageMarker));
     }
 
-    private void refuseInFlatpak() throws UpdateException {
+    /** The answer to every update action in a Flatpak or a package with the marker, else empty. */
+    Optional<UpdateException> managedRefusal() {
         if (flatpak()) {
-            throw flatpakRefusal();
+            return Optional.of(new UpdateException("update.flatpak", "Dispofold ist als Flatpak installiert und"
+                    + " aktualisiert sich nicht selbst; neue Versionen kommen über Flatpak (Einstellungen, Updates)."));
+        }
+        return packageManager().map(command -> new UpdateException("update.packageManager", "Dispofold ist über die"
+                + " Paketverwaltung installiert und aktualisiert sich nicht selbst; neue Versionen kommen über die"
+                + " Paketverwaltung (z. B. yay -Syu dispofold-bin)."));
+    }
+
+    private void refuseWhenManaged() throws UpdateException {
+        Optional<UpdateException> refusal = managedRefusal();
+        if (refusal.isPresent()) {
+            throw refusal.get();
         }
     }
 
@@ -333,7 +352,7 @@ public class UpdateService {
 
     /** Downloads or copies the newest bundle, verifies it and stages it; returns its version. */
     public synchronized Version install() throws UpdateException {
-        refuseInFlatpak();
+        refuseWhenManaged();
         Found found = find(settings().source()).orElseThrow(() -> new UpdateException("update.noneAvailable",
                 "Kein neueres Update verfügbar."));
         Path part = newPart();
@@ -367,7 +386,7 @@ public class UpdateService {
 
     /** Verifies an uploaded bundle and stages it; returns its version. */
     public synchronized Version installFile(InputStream body) throws UpdateException {
-        refuseInFlatpak();
+        refuseWhenManaged();
         Path part = newPart();
         try {
             copyLimited(body, part);
