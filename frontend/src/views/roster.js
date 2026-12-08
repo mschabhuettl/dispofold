@@ -1,14 +1,17 @@
 // Dienstplan: people x days of the month, cell editing, absences from a cell, solving with progress polling.
 import { demandFigures, scoreFigures } from '../lib/api.js';
+import { hitText } from '../lib/codes.js';
 import { tintStyle } from '../lib/colors.js';
 import { addMonths, dayLabel, monthDates, monthLabel } from '../lib/dates.js';
 import { append, fmt, guarded, h, toast } from '../lib/dom.js';
+import { hitEffect } from '../lib/explain.js';
 import { NAME_MODES, personLabel, printParts } from '../lib/functions-model.js';
 import { NEUTRAL_ABSENCE, buildGrid, cellRequest, cellsEditable } from '../lib/grid-model.js';
 import { areasWithoutDemand, defaultSolveMode, finishedMessage, openDuties, planHeadline } from '../lib/plan-status.js';
 import { info } from '../lib/info.js';
 import { printHeader, printStatus } from '../lib/print.js';
 import { needsRulesForCategories, onRequestTest } from '../lib/restrictions.js';
+import { swapProblem } from '../lib/swap.js';
 import { t } from '../lib/texts.js';
 import { createUndo } from '../lib/undo.js';
 import { gapsWithCandidates } from './candidate-list.js';
@@ -69,6 +72,10 @@ export async function render(root, ctx) {
   const help = (key, label) => (helps[key] ??= info(t(key), label));
   // one level of undo for an absence entered in a cell; any other change of the plan forgets it
   const undo = createUndo({ reload });
+  // "Tauschen": the first cell { person, name, date, key } while the second one is picked; the bar says what to do
+  let swapFrom = null;
+  let swapAsking = false;
+  const swapBar = h('div.swap-bar', { role: 'status' });
 
   root.classList.add('roster-view', 'print-view');
   append(root, [
@@ -102,7 +109,7 @@ export async function render(root, ctx) {
     // without data: what to do first (planners), and no empty grid
     !dataset.people.length && (canEdit ? emptyStart(ctx) : h('p.alert', {}, t('common.noMasterdataReadonly'))),
     status,
-    dataset.people.length > 0 && [jump, legendBox(legend(dataset, canEdit)), table],
+    dataset.people.length > 0 && [jump, legendBox(legend(dataset, canEdit)), swapBar, table],
     print,
   ]);
 
@@ -182,6 +189,7 @@ export async function render(root, ctx) {
         row.cells.map((c, i) => h('td.cell', { class: dayClass(grid.days[i]) }, cellContent(row, c, grid.days[i], r, i))),
         h('td.sum', {}, fmt.num(row.hours, 1))));
     }
+    if (swapFrom && !editable()) cancelSwap(false);
     const tableEl = h('table.roster', { role: 'grid', 'aria-readonly': editable() ? null : 'true' }, h('caption.visually-hidden', {}, title),
       h('thead', {}, head), h('tbody', {}, body));
     table.replaceChildren(tableEl);
@@ -260,7 +268,7 @@ export async function render(root, ctx) {
     return h('button', { type: 'button', class: count ? 'cell-btn gap-btn' : 'cell-btn', title: count ? t('roster.gapCount', { count }) : null,
       'aria-label': label, 'aria-haspopup': open ? 'dialog' : null, 'aria-disabled': open ? null : 'true', tabindex: '-1',
       'data-cell': `gaps|${d.date}`, 'data-r': '0', 'data-c': String(c),
-      onclick: (e) => { if (editable() && count) openGaps(e.currentTarget, d.date); } }, count ? String(count) : '');
+      onclick: (e) => { if (editable() && count && !swapFrom) openGaps(e.currentTarget, d.date); } }, count ? String(count) : '');
   }
 
   function cellContent(row, cell, day, r, c) {
@@ -268,12 +276,17 @@ export async function render(root, ctx) {
     const info = { name: row.name, day: dayLabel(day.date), label: cell.onRequest ? t('grid.onRequestLabel', { label: cell.label }) : cell.label };
     const title = cell.pinned ? t('roster.cellTitlePinned', info) : t('roster.cellTitle', info);
     const inner = h('span.cell-code', { class: style ? 'tinted' : null, style }, cell.code || '·');
-    const cls = `cell-btn cell-${cell.kind}${cell.pinned ? ' cell-pinned' : ''}${cell.conflict ? ' cell-hard' : ''}${cell.onRequest ? ' cell-on-request' : ''}`;
+    const key = `${row.person.id}|${day.date}`;
+    const cls = `cell-btn cell-${cell.kind}${cell.pinned ? ' cell-pinned' : ''}${cell.conflict ? ' cell-hard' : ''}${cell.onRequest ? ' cell-on-request' : ''}${swapFrom?.key === key ? ' cell-swap-source' : ''}`;
     // always focusable for arrow navigation; read-only cells do nothing on Enter or click
     const open = editable();
     return h('button', { type: 'button', class: cls, title, 'aria-label': title, 'aria-haspopup': open ? 'dialog' : null,
-      'aria-disabled': open ? null : 'true', tabindex: '-1', 'data-cell': `${row.person.id}|${day.date}`, 'data-r': String(r), 'data-c': String(c),
-      onclick: (e) => { if (editable()) openPopover(e.currentTarget, row, cell, day); } }, inner);
+      'aria-disabled': open ? null : 'true', tabindex: '-1', 'data-cell': key, 'data-r': String(r), 'data-c': String(c),
+      onclick: (e) => {
+        if (!editable()) return;
+        if (swapFrom) pickSwap(row, day);
+        else openPopover(e.currentTarget, row, cell, day);
+      } }, inner);
   }
 
   function openPopover(anchor, row, cell, day) {
@@ -304,7 +317,105 @@ export async function render(root, ctx) {
     };
     const title = t('roster.cellDialog', { name: row.name, day: dayLabel(day.date) });
     popover.open(anchor, title, cellChoice({ cell, person: row.person, shifts: dataset.shifts, pick,
+      onSwap: (cell.kind === 'shift' || cell.kind === 'free') && !cell.fixedInPeriod && (() => startSwap(anchor, row, cell, day)),
       onAbsence: (dataset.absenceTypes ?? []).length > 0 && (() => enterAbsence(anchor, row, day.date)) }));
+  }
+
+  /** "Tauschen …" in a cell: this cell is the first one; the next cell picked (click or Enter) is the other one. */
+  function startSwap(anchor, row, cell, day) {
+    closePopover();
+    swapFrom = { person: row.person, name: row.name, date: day.date, key: `${row.person.id}|${day.date}` };
+    swapBar.replaceChildren(h('p.alert', {}, t('swap.picking', { name: row.name, day: dayLabel(day.date), label: cell.label }), ' ',
+      h('button.btn.btn-secondary.btn-small', { type: 'button', onclick: () => cancelSwap() }, t('swap.cancel'))));
+    anchor.classList.add('cell-swap-source');
+    anchor.focus();
+  }
+
+  /** Ends picking the second cell; with focus, the keyboard goes back to the first cell. */
+  function cancelSwap(focus = true) {
+    if (!swapFrom) return;
+    const key = swapFrom.key;
+    swapFrom = null;
+    swapBar.replaceChildren();
+    for (const el of table.querySelectorAll('.cell-swap-source')) el.classList.remove('cell-swap-source');
+    if (focus) table.querySelector(`[data-cell="${CSS.escape(key)}"]`)?.focus();
+  }
+
+  // Escape while picking the second cell ends the swap (dialogs and popovers handle their own Escape)
+  root.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && swapFrom) {
+      e.preventDefault();
+      cancelSwap();
+    }
+  });
+
+  /**
+   * The second cell of a swap: what cannot be swapped is said at once; otherwise the dialog shows what changes for
+   * both (cells, hours, rule hits that come or go) and "Tauschen" stores it in one step, which one undo takes back.
+   */
+  async function pickSwap(row, day) {
+    const from = swapFrom;
+    const key = `${row.person.id}|${day.date}`;
+    if (swapAsking) return;
+    if (key === from.key) return cancelSwap();
+    const full = buildGrid({ dataset, period, plan: state.plan, month });
+    const rows = new Map(full.rows.map((x) => [x.person.id, x]));
+    const column = new Map(full.days.map((d, i) => [d.date, i]));
+    const nameOf = (personId) => rows.get(personId)?.name ?? personId;
+    const problem = swapProblem({ person: from.person, date: from.date }, { person: row.person, date: day.date }, {
+      cellAt: (personId, date) => rows.get(personId).cells[column.get(date)], name: (p) => nameOf(p.id), day: dayLabel, shifts: dataset.shifts });
+    if (problem) return toast(problem, true);
+    swapAsking = true;
+    try {
+      await swap(from, row, day, key, nameOf);
+    } finally {
+      swapAsking = false;
+    }
+  }
+
+  /** Preview, dialog and the swap itself, then the undo; a refusal shows the server's reason and its current plan. */
+  async function swap(from, row, day, key, nameOf) {
+    // what this page shows in both cells: the server refuses when someone else changed one meanwhile
+    const seen = (personId, date) => {
+      const a = state.plan.assignments.find((x) => x.personId === personId && x.date === date);
+      return { shiftId: a?.shiftId ?? null, compRest: Boolean(a?.compRest), pinned: Boolean(a?.pinned) };
+    };
+    const body = { a: { personId: from.person.id, date: from.date, expected: seen(from.person.id, from.date) },
+      b: { personId: row.person.id, date: day.date, expected: seen(row.person.id, day.date) } };
+    let res;
+    try {
+      const preview = await api.swapPreview(month, body);
+      if (disposed || swapFrom !== from) return;
+      if (!await askSwap(preview, nameOf)) return cancelSwap();
+      res = await api.swap(month, body);
+    } catch (e) {
+      cancelSwap(false);
+      toast(e.message || String(e), true);
+      // someone else changed a cell, started a plan run or closed the month: show what the server has now
+      await resync();
+      return;
+    }
+    cancelSwap(false);
+    await afterSet(res.plan, key);
+    undo.keep(t('swap.saved', { a: from.name, b: row.name }),
+      async () => afterSet(await api.swapUndo(month, { before: res.before, after: res.after }), key));
+  }
+
+  /** The dialog of a swap: per person the changed cells, the hours against the goal and the rule hits; true: swap. */
+  function askSwap(preview, nameOf) {
+    const shiftCode = (c) => (c.shiftId ? dataset.shifts.find((s) => s.id === c.shiftId)?.code ?? c.shiftId : c.compRest ? t('grid.compRestCode') : t('grid.free'));
+    const hours = (s) => fmt.num(s.plannedHours + s.creditedHours, 1);
+    const byLevel = (x, y) => ['HARD', 'MEDIUM', 'SOFT'].indexOf(x.level) - ['HARD', 'MEDIUM', 'SOFT'].indexOf(y.level);
+    const hitItem = (x) => h('li', { class: x.level === 'HARD' ? 'text-danger' : null },
+      h('strong', {}, hitEffect(x)), x.date ? ` ${dayLabel(x.date)}` : '', ': ', hitText(x, areaName));
+    return modal(t('swap.title'), [h('p.muted', {}, t('swap.intro')), h('div.swap-preview', {}, preview.people.map((p) => [
+      h('h3', {}, nameOf(p.personId)),
+      h('ul.swap-cells', {}, preview.before.map((b, i) => [b, preview.after[i]]).filter(([b]) => b.personId === p.personId)
+        .map(([b, a]) => h('li', {}, t('swap.cell', { day: dayLabel(b.date), from: shiftCode(b), to: shiftCode(a) })))),
+      h('p', {}, t('swap.hours', { before: hours(p.before), after: hours(p.after), goal: fmt.num(p.after.goalHours ?? p.after.targetHours, 1) })),
+      p.added.length ? [h('p', {}, t('swap.added')), h('ul.swap-hits', {}, [...p.added].sort(byLevel).map(hitItem))] : h('p.muted', {}, t('swap.noAdded')),
+      p.removed.length > 0 && [h('p', {}, t('swap.removed')), h('ul.swap-hits', {}, p.removed.map(hitItem))],
+    ]))], t('swap.confirm'), () => true);
   }
 
   /**
@@ -511,6 +622,7 @@ export async function render(root, ctx) {
     disposed = true;
     document.removeEventListener('visibilitychange', onVisible);
     undo.clear();
+    swapFrom = null;
     stopPrintTheme();
     sticky.stop();
     clearTimeout(timer);

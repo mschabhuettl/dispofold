@@ -180,6 +180,15 @@ export function createApi({ fetchImpl = (...a) => globalThis.fetch(...a), onUnau
     /** One cell; with `expected` (what the sender saw in it: { shiftId, compRest, pinned }) 409 plan.cellConflict when it changed meanwhile. */
     setCell: (month, assignment, expected) => request('PUT', `/api/plans/${m(month)}/cells`, expected ? { ...assignment, expected } : assignment),
     /**
+     * Two people swap duties { a: { personId, date, expected }, b: ... }: { plan, before, after } with the changed
+     * cells; 409 plan.cellConflict when a cell changed meanwhile, 409/400 swap.* when they cannot be swapped.
+     */
+    swap: (month, body) => request('POST', `/api/plans/${m(month)}/swap`, body),
+    /** The same body, nothing stored: { before, after, people: [{ personId, before, after, added, removed }] }. */
+    swapPreview: (month, body) => request('POST', `/api/plans/${m(month)}/swap/preview`, body),
+    /** Undo of a swap { before, after } from its answer: the plan; 409 plan.cellConflict when changed meanwhile. */
+    swapUndo: (month, body) => request('POST', `/api/plans/${m(month)}/swap/undo`, body),
+    /**
      * An absence from a plan cell { personId, from, to, typeCode, revision, confirm }: { revision, period, plan,
      * absences, fixed, cells, planHash } with what it replaced (for the undo); 409 absence.confirm without confirm for
      * fixed duties.

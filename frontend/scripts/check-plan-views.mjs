@@ -7,7 +7,8 @@
 // the plan was exported). For the sick note: "Abwesenheit eintragen" in a cell removes the duty, the gap lists who can
 // take it, the toast undoes it, a fixed duty is named before; "Plan fixieren" pins every duty and compensatory rest
 // day but no free day, the link to the first conflict or gap scrolls the grid to it, and the list of who could take a
-// gap says what a click does and the hours with their meaning. Demo data of the dev server (mock API).
+// gap says what a click does and the hours with their meaning. "Tauschen" by keyboard: both cells in one step, one
+// undo, Escape, a pick that cannot be swapped, a cell changed meanwhile. Demo data of the dev server (mock API).
 //   npm run build && node scripts/check-plan-views.mjs     (Chromium via `npx playwright install chromium`)
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
@@ -302,6 +303,90 @@ try {
     await page.evaluate(async ([m, cell]) => {
       await fetch(`/api/plans/${m}/cells`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...cell, shiftId: null, compRest: false, pinned: false }) });
     }, [month, target]);
+    await page.reload();
+    await page.locator('.roster-wrap table').waitFor();
+  }
+
+  // "Tauschen" without the mouse: Enter on a duty, Tab to "Tauschen …", Escape ends picking with the focus back on the
+  // cell; arrows to a free person of the same area that day, Enter shows what changes, Enter swaps both cells in one
+  // step, one Rückgängig takes both back. A pick that cannot be swapped is named; a cell someone else changed meanwhile
+  // is refused as for a single cell.
+  {
+    const ds3 = await api(page, '/api/dataset');
+    const period3 = await api(page, `/api/periods/${month}`);
+    const cells = (await api(page, `/api/plans/${month}`)).plan.assignments;
+    const byKey = new Map(cells.map((a) => [`${a.personId}|${a.date}`, a]));
+    const blocked = new Set([...period3.absences, ...period3.fixed].map((x) => `${x.personId}|${x.date}`));
+    const visible = new Set(await page.locator('[data-cell]').evaluateAll((els) => els.map((e) => e.dataset.cell)));
+    let pair = null;
+    for (const a of cells) {
+      const area = ds3.shifts.find((s) => s.id === a.shiftId)?.areaId;
+      if (!area || a.pinned || blocked.has(`${a.personId}|${a.date}`)) continue;
+      const b = ds3.people.find((p) => p.id !== a.personId && p.areaIds.includes(area) && visible.has(`${p.id}|${a.date}`)
+        && !blocked.has(`${p.id}|${a.date}`) && !byKey.get(`${p.id}|${a.date}`)?.shiftId && !byKey.get(`${p.id}|${a.date}`)?.compRest
+        && !byKey.get(`${p.id}|${a.date}`)?.pinned);
+      if (b && visible.has(`${a.personId}|${a.date}`)) { pair = { a, b: b.id, key: `${a.personId}|${a.date}`, other: `${b.id}|${a.date}` }; break; }
+    }
+    check('swap: a duty and a free person of its area found', Boolean(pair));
+    const focused = () => page.evaluate(() => document.activeElement?.dataset?.cell ?? document.activeElement?.textContent);
+    const startSwap = async () => {
+      await page.locator(`[data-cell="${pair.key}"]`).focus();
+      await page.keyboard.press('Enter');
+      await page.locator('.popover').waitFor();
+      for (let i = 0; i < 40 && await focused() !== 'Tauschen …'; i++) await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+    };
+    await startSwap();
+    check('swap: "Tauschen …" is reached with Tab, the bar says what to do', (await page.locator('.swap-bar').innerText()).includes('Jetzt die Zelle der anderen Person wählen')
+      && await focused() === pair.key, await focused());
+    await page.keyboard.press('Escape');
+    check('swap: Escape ends picking, the focus stays on the cell', await page.locator('.swap-bar').innerText() === '' && await focused() === pair.key,
+      await page.locator('.swap-bar').innerText());
+    // the same person on another day cannot be swapped: said at once, picking goes on
+    await startSwap();
+    const ownOther = await page.locator(`tr:has([data-cell="${pair.key}"]) [data-cell]`).nth(Number(pair.a.date.slice(8)) === 1 ? 1 : 0);
+    await ownOther.click();
+    await page.locator('#toast').filter({ hasText: 'zwischen zwei Personen' }).waitFor({ timeout: 5000 }).catch(() => {});
+    check('swap: the same person is named as no swap', (await page.locator('#toast').innerText()).includes('zwischen zwei Personen')
+      && (await page.locator('.swap-bar').innerText()).length > 0);
+    await page.locator(`[data-cell="${pair.key}"]`).focus();
+    const rows = await page.evaluate(([x, y]) => [x, y].map((k) => Number(document.querySelector(`[data-cell="${k}"]`).dataset.r)), [pair.key, pair.other]);
+    for (let i = 0; i < Math.abs(rows[1] - rows[0]); i++) await page.keyboard.press(rows[1] > rows[0] ? 'ArrowDown' : 'ArrowUp');
+    check('swap: arrows reach the other person', await focused() === pair.other, await focused());
+    await page.keyboard.press('Enter');
+    await page.locator('dialog .swap-preview').waitFor({ timeout: 10000 });
+    const preview = await page.locator('dialog').innerText();
+    check('swap: the dialog shows both people, their cells and hours', preview.includes('Dienste tauschen') && (preview.match(/Stunden /g) ?? []).length === 2
+      && preview.includes('→ frei'), preview.slice(0, 300));
+    await page.keyboard.press('Enter');
+    await page.locator('#toast').filter({ hasText: 'Getauscht' }).waitFor({ timeout: 10000 });
+    const swapped = (await api(page, `/api/plans/${month}`)).plan.assignments;
+    const at = (list, k) => list.find((x) => `${x.personId}|${x.date}` === k);
+    check('swap: both cells changed in one step, pinned', !at(swapped, pair.key).shiftId && at(swapped, pair.key).pinned
+      && at(swapped, pair.other)?.shiftId === pair.a.shiftId && at(swapped, pair.other).pinned, JSON.stringify([at(swapped, pair.key), at(swapped, pair.other)]));
+    check('swap: the focus is on the other cell', await focused() === pair.other, await focused());
+    await page.locator('#toast .toast-action').click();
+    await page.locator('#toast').filter({ hasText: 'Rückgängig gemacht' }).waitFor({ timeout: 10000 });
+    const back = (await api(page, `/api/plans/${month}`)).plan.assignments;
+    check('swap: one Rückgängig takes both cells back with their pins', at(back, pair.key).shiftId === pair.a.shiftId && !at(back, pair.key).pinned
+      && !at(back, pair.other)?.shiftId && !at(back, pair.other)?.pinned, JSON.stringify([at(back, pair.key), at(back, pair.other)]));
+    // someone else sets the other cell while the dialog is open: refused, nothing of theirs is overwritten
+    await startSwap();
+    await page.locator(`[data-cell="${pair.other}"]`).click();
+    await page.locator('dialog .swap-preview').waitFor({ timeout: 10000 });
+    await page.evaluate(async ([m, personId, date]) => {
+      await fetch(`/api/plans/${m}/cells`, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ personId, date, shiftId: null, compRest: true, pinned: true }) });
+    }, [month, pair.b, pair.a.date]);
+    await page.locator('dialog .btn-primary').click();
+    await page.locator('#toast').filter({ hasText: 'Nicht gespeichert' }).waitFor({ timeout: 10000 }).catch(() => {});
+    const theirs = (await api(page, `/api/plans/${month}`)).plan.assignments;
+    check('swap: a cell changed meanwhile is refused, theirs stays', at(theirs, pair.other).compRest && at(theirs, pair.key).shiftId === pair.a.shiftId
+      && (await page.locator('#toast').innerText()).includes('Nicht gespeichert'), JSON.stringify([at(theirs, pair.key), at(theirs, pair.other)]));
+    await page.evaluate(async ([m, personId, date]) => {
+      await fetch(`/api/plans/${m}/cells`, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ personId, date, shiftId: null, compRest: false, pinned: false }) });
+    }, [month, pair.b, pair.a.date]);
     await page.reload();
     await page.locator('.roster-wrap table').waitFor();
   }

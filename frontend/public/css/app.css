@@ -326,6 +326,12 @@ table.roster td.holiday { background: var(--holiday); }
 .cell-pinned .cell-code, .cell-code.pinned { outline: 2px solid var(--text); }
 .cell-pinned::after { content: ""; position: absolute; top: 1px; right: 1px; border: 4px solid transparent; border-top-color: var(--text); border-right-color: var(--text); }
 .cell-hard, .cell-code.hard { box-shadow: inset 0 0 0 2px var(--danger); }
+/* "Tauschen": the first cell while the second one is picked, and the bar that says what to do */
+.cell-swap-source { box-shadow: inset 0 0 0 3px var(--accent); }
+.swap-bar { position: sticky; top: 0; z-index: 6; }
+.swap-bar .alert { margin: 0 0 .5rem; }
+.swap-preview ul { margin: 0 0 .4rem; padding-left: 1.2rem; }
+.swap-preview p { margin: .2rem 0; }
 /* on request: a duty set by hand that the person only does when asked (corner mark bottom left) */
 .cell-code.on-request { position: relative; }
 .cell-on-request::before, .cell-code.on-request::before {

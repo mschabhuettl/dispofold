@@ -96,6 +96,30 @@ public class PlanResource {
         return plans.setCell(ApiErrors.month(month), edit.cell(), edit.expected());
     }
 
+    /** Two people swap duties in one step; see {@link PlanService#swap}. */
+    @POST
+    @Path("swap")
+    @RolesAllowed("planner")
+    public PlanService.SwapResult swap(@PathParam("month") String month, PlanService.SwapRequest body) {
+        return plans.swap(ApiErrors.month(month), body);
+    }
+
+    /** What a swap would change, nothing stored; see {@link PlanService#previewSwap}. */
+    @POST
+    @Path("swap/preview")
+    @RolesAllowed("planner")
+    public PlanService.SwapPreview previewSwap(@PathParam("month") String month, PlanService.SwapRequest body) {
+        return plans.previewSwap(ApiErrors.month(month), body);
+    }
+
+    /** Takes a swap back; see {@link PlanService#undoSwap}. */
+    @POST
+    @Path("swap/undo")
+    @RolesAllowed("planner")
+    public Plan undoSwap(@PathParam("month") String month, PlanService.SwapUndo body) {
+        return plans.undoSwap(ApiErrors.month(month), body);
+    }
+
     /** An absence from a plan cell; see {@link PlanService#enterAbsence}. */
     @POST
     @Path("absence")

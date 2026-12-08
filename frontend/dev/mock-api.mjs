@@ -859,7 +859,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
       const busy = solving.has(m) && planState(m).solving;
       if (!c) return json(planState(m));
       const closed = plans.get(m)?.status === 'CLOSED';
-      const writes = ['solve', 'cells', 'pin', 'unpin', 'import', 'finalize', 'absence'];
+      const writes = ['solve', 'cells', 'pin', 'unpin', 'import', 'finalize', 'absence', 'swap'];
       if (closed && writes.includes(c)) return err(409, 'Monat abgeschlossen', 'plan.closed', { month: m });
       if (c === 'reopen') {
         if (closed) plans.get(m).status = 'SOLVED';
@@ -899,6 +899,92 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
         plan.updated = new Date().toISOString();
         plan.score = scoreFor(m);
         return json(plan);
+      }
+      if (c === 'swap') {
+        // like the backend: two people swap duties in one step, a preview of it, its undo
+        if (role !== 'planner') return err(403, 'Nur für Planung', 'auth.forbidden');
+        if (busy) return err(409, 'Planung läuft', 'plan.solving');
+        const plan = plans.get(m) ?? emptyPlan(m);
+        plans.set(m, plan);
+        const key = (x) => `${x.personId}|${x.date}`;
+        const cellOf = (personId, date) => plan.assignments.find((x) => x.personId === personId && x.date === date)
+          ?? { personId, date, shiftId: null, compRest: false, pinned: false };
+        const put = (cells) => {
+          const keys = new Set(cells.map(key));
+          plan.assignments = [...plan.assignments.filter((x) => !keys.has(key(x))), ...cells];
+        };
+        if (d === 'undo') {
+          const { before = [], after = [] } = body ?? {};
+          if (!before.length || before.length !== after.length) return err(400, 'Rückgängig nicht möglich', 'swap.undoInvalid');
+          for (const x of after) {
+            const now = cellOf(x.personId, x.date);
+            if (Boolean(now.shiftId) !== Boolean(x.shiftId) || (now.shiftId ?? null) !== (x.shiftId ?? null) || Boolean(now.compRest) !== Boolean(x.compRest)
+              || Boolean(now.pinned) !== Boolean(x.pinned)) {
+              return err(409, 'Die Zelle wurde inzwischen geändert', 'plan.cellConflict', { personId: x.personId, date: x.date, shiftId: String(now.shiftId) });
+            }
+          }
+          put(before);
+          plan.updated = new Date().toISOString();
+          plan.score = scoreFor(m);
+          return json(plan);
+        }
+        const { a, b } = body ?? {};
+        if (!a || !b) return err(400, 'Zelle fehlt', 'request.noCell');
+        if (a.personId === b.personId) return err(400, 'Tauschen geht nur zwischen zwei Personen', 'swap.samePerson');
+        for (const x of [a, b]) {
+          const now = cellOf(x.personId, x.date);
+          const was = { shiftId: now.shiftId ?? null, compRest: Boolean(now.compRest), pinned: Boolean(now.pinned) };
+          if (x.expected && JSON.stringify(was) !== JSON.stringify(x.expected)) {
+            return err(409, 'Die Zelle wurde inzwischen geändert', 'plan.cellConflict', { personId: x.personId, date: x.date, shiftId: String(was.shiftId) });
+          }
+          if (now.compRest) return err(409, 'Ersatzruhe', 'swap.compRest', { personId: x.personId, date: x.date });
+        }
+        const ca = cellOf(a.personId, a.date);
+        const cb = cellOf(b.personId, b.date);
+        let after;
+        if (a.date === b.date) {
+          if ((ca.shiftId ?? null) === (cb.shiftId ?? null)) return err(400, 'Nichts zu tauschen', 'swap.nothing');
+          after = [{ personId: a.personId, date: a.date, shiftId: cb.shiftId ?? null, compRest: false, pinned: true },
+            { personId: b.personId, date: b.date, shiftId: ca.shiftId ?? null, compRest: false, pinned: true }];
+        } else {
+          if (!ca.shiftId || !cb.shiftId) return err(400, 'Zwei Tage brauchen zwei Dienste', 'swap.twoDays');
+          for (const x of [cellOf(a.personId, b.date), cellOf(b.personId, a.date)]) {
+            if (x.shiftId || x.compRest) return err(409, 'Nicht frei', 'swap.notFree', { personId: x.personId, date: x.date });
+          }
+          after = [{ personId: a.personId, date: a.date, shiftId: null, compRest: false, pinned: true },
+            { personId: b.personId, date: b.date, shiftId: null, compRest: false, pinned: true },
+            { personId: a.personId, date: b.date, shiftId: cb.shiftId, compRest: false, pinned: true },
+            { personId: b.personId, date: a.date, shiftId: ca.shiftId, compRest: false, pinned: true }];
+        }
+        const period = periods.get(m) ?? emptyPeriod(m);
+        for (const x of after) {
+          if (period.fixed.some((f) => key(f) === key(x))) return err(409, 'Vorgabe', 'swap.fixed', { personId: x.personId, date: x.date });
+          if (!x.shiftId) continue;
+          if (period.absences.some((f) => key(f) === key(x))) return err(409, 'Abwesend', 'swap.absent', { personId: x.personId, date: x.date });
+          const area = dataset.shifts.find((s) => s.id === x.shiftId)?.areaId;
+          if (!dataset.people.find((p) => p.id === x.personId)?.areaIds.includes(area)) {
+            return err(409, 'Fremder Bereich', 'swap.area', { personId: x.personId, shiftId: x.shiftId });
+          }
+        }
+        const before = after.map((x) => ({ ...cellOf(x.personId, x.date) }));
+        if (d === 'preview') {
+          const people = [a.personId, b.personId].map((id) => dataset.people.find((p) => p.id === id));
+          const explain = () => people.map((p) => { const stats = personStats(m, p); return { stats, hits: hitsOf(m, p, stats) }; });
+          const was = explain();
+          const kept = plan.assignments;
+          put(after);
+          const will = explain();
+          plan.assignments = kept;
+          // like the backend: new or changed penalties, and those gone by rule, text (here: the mock's text) and day
+          const same = (x, y) => x.constraintId === y.constraintId && x.date === y.date;
+          return json({ before, after, people: people.map((p, i) => ({ personId: p.id, before: was[i].stats, after: will[i].stats,
+            added: will[i].hits.filter((x) => x.score < 0 && !was[i].hits.some((y) => JSON.stringify(y) === JSON.stringify(x))),
+            removed: was[i].hits.filter((x) => x.score < 0 && !will[i].hits.some((y) => y.score < 0 && same(x, y))) })) });
+        }
+        put(after);
+        plan.updated = new Date().toISOString();
+        plan.score = scoreFor(m);
+        return json({ plan, before, after });
       }
       if (c === 'absence') {
         if (busy) return err(409, 'Planung läuft', 'plan.solving');

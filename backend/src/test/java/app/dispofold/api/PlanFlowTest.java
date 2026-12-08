@@ -162,6 +162,8 @@ class PlanFlowTest {
         given().post("/api/plans/" + MONTH + "/solve").then().statusCode(409).body("code", equalTo("plan.closed"));
         given().post("/api/plans/" + MONTH + "/unpin").then().statusCode(409);
         given().post("/api/plans/" + MONTH + "/pin").then().statusCode(409);
+        given().contentType(ContentType.JSON).body(swap("P0002", 5, null, "P0004", 5, null))
+                .post("/api/plans/" + MONTH + "/swap").then().statusCode(409).body("code", equalTo("plan.closed"));
         given().post("/api/plans/" + MONTH + "/finalize").then().statusCode(409);
         // finalized history is part of the next planning input
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH.plusMonths(1) + "/solve")
@@ -521,6 +523,8 @@ class PlanFlowTest {
                 .put("/api/plans/" + MONTH + "/cells").then().statusCode(409).body("error", containsString("läuft"));
         given().post("/api/plans/" + MONTH + "/unpin").then().statusCode(409);
         given().post("/api/plans/" + MONTH + "/pin").then().statusCode(409);
+        given().contentType(ContentType.JSON).body(swap("P0002", 5, null, "P0004", 5, null))
+                .post("/api/plans/" + MONTH + "/swap").then().statusCode(409).body("code", equalTo("plan.solving"));
         given().post("/api/plans/" + MONTH + "/finalize").then().statusCode(409);
         given().contentType(ContentType.JSON).body(mapper.writeValueAsString(plan())).post("/api/plans/" + MONTH
                 + "/import").then().statusCode(409);
@@ -533,6 +537,118 @@ class PlanFlowTest {
         await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
         assertThat(plan().status()).isEqualTo(PlanStatus.STOPPED);
         assertThat(plan().assignments()).hasSize(6 * 31);
+    }
+
+    /** Sets a cell as sent (no check of what it was before). */
+    void put(String personId, int day, String shiftId, boolean compRest, boolean pinned) throws Exception {
+        given().contentType(ContentType.JSON)
+                .body(mapper.writeValueAsString(new PlanAssignment(personId, MONTH.atDay(day), shiftId, compRest, pinned)))
+                .put("/api/plans/" + MONTH + "/cells").then().statusCode(200);
+    }
+
+    /** A swap body; {@code expected} null leaves it out, else the shift the sender saw in a pinned cell ("-": free). */
+    String swap(String a, int dayA, String expectedA, String b, int dayB, String expectedB) {
+        return "{\"a\":" + swapCell(a, dayA, expectedA) + ",\"b\":" + swapCell(b, dayB, expectedB) + "}";
+    }
+
+    private String swapCell(String personId, int day, String expected) {
+        String seen = expected == null ? ""
+                : ",\"expected\":{\"shiftId\":" + ("-".equals(expected) ? "null" : "\"" + expected + "\"")
+                        + ",\"compRest\":false,\"pinned\":true}";
+        return "{\"personId\":\"" + personId + "\",\"date\":\"" + MONTH.atDay(day) + "\"" + seen + "}";
+    }
+
+    @Test
+    void twoPeopleSwapDutiesInOneStepAndOneUndoTakesItBack() throws Exception {
+        String path = "/api/plans/" + MONTH + "/swap";
+        // same day: the duty goes to the other person, the free day comes back; both cells pinned
+        put("P0002", 10, "DR-N", false, true);
+        put("P0004", 10, null, false, true);
+        given().contentType(ContentType.JSON).body(swap("P0002", 10, "-", "P0004", 10, "-")).post(path).then()
+                .statusCode(409).body("code", equalTo("plan.cellConflict"));
+        assertThat(plan().assignments()).contains(new PlanAssignment("P0002", MONTH.atDay(10), "DR-N", false, true));
+        String result = given().contentType(ContentType.JSON).body(swap("P0002", 10, "DR-N", "P0004", 10, "-"))
+                .post(path).then().statusCode(200).body("after.size()", equalTo(2)).extract().asString();
+        assertThat(plan().assignments()).contains(new PlanAssignment("P0002", MONTH.atDay(10), null, false, true),
+                new PlanAssignment("P0004", MONTH.atDay(10), "DR-N", false, true));
+        // one undo with what the swap answered; a second one finds the cells changed and changes nothing
+        var json = mapper.readTree(result);
+        String undo = "{\"before\":" + json.get("before") + ",\"after\":" + json.get("after") + "}";
+        given().contentType(ContentType.JSON).body(undo).post(path + "/undo").then().statusCode(200);
+        assertThat(plan().assignments()).contains(new PlanAssignment("P0002", MONTH.atDay(10), "DR-N", false, true),
+                new PlanAssignment("P0004", MONTH.atDay(10), null, false, true));
+        given().contentType(ContentType.JSON).body(undo).post(path + "/undo").then().statusCode(409)
+                .body("code", equalTo("plan.cellConflict"));
+        given().contentType(ContentType.JSON).body("{\"before\":[],\"after\":[]}").post(path + "/undo").then()
+                .statusCode(400).body("code", equalTo("swap.undoInvalid"));
+
+        // two days, both with a duty: each takes the other's duty and is free on the own day
+        put("P0002", 11, "DR-T", false, false);
+        put("P0002", 12, null, false, false);
+        put("P0004", 11, null, false, false);
+        put("P0004", 12, "DR-N", false, false);
+        given().contentType(ContentType.JSON).body(swap("P0002", 11, null, "P0004", 12, null)).post(path).then()
+                .statusCode(200).body("after.size()", equalTo(4)).body("before.size()", equalTo(4));
+        assertThat(plan().assignments()).contains(new PlanAssignment("P0002", MONTH.atDay(11), null, false, true),
+                new PlanAssignment("P0002", MONTH.atDay(12), "DR-N", false, true),
+                new PlanAssignment("P0004", MONTH.atDay(11), "DR-T", false, true),
+                new PlanAssignment("P0004", MONTH.atDay(12), null, false, true));
+        given().contentType(ContentType.JSON).body(swap("P0002", 11, null, "P0004", 12, null)).post(path).then()
+                .statusCode(400).body("code", equalTo("swap.twoDays"));
+
+        // refused, nothing changes: not free on the other day, an area not the person's, absent, fixed under
+        // Eingaben, compensatory rest, the same person, nothing to swap
+        put("P0006", 14, "AN-T", false, false);
+        put("P0006", 15, "DR-T", false, false);
+        put("P0002", 15, "AN-T", false, false);
+        put("P0002", 14, null, false, false);
+        put("P0001", 16, null, false, false);
+        put("P0002", 16, "DR-N", false, false);
+        put("P0003", 3, "AN-T", false, false);
+        put("P0001", 3, null, false, false);
+        put("P0003", 1, "AN-T", false, true);
+        put("P0005", 1, null, false, false);
+        put("P0005", 20, null, true, true);
+        put("P0003", 20, "AN-T", false, false);
+        put("P0001", 22, null, false, false);
+        put("P0003", 22, null, false, false);
+        List<PlanAssignment> before = plan().assignments();
+        given().contentType(ContentType.JSON).body(swap("P0006", 14, null, "P0002", 15, null)).post(path).then()
+                .statusCode(409).body("code", equalTo("swap.notFree")).body("params.personId", equalTo("P0006"));
+        given().contentType(ContentType.JSON).body(swap("P0001", 16, null, "P0002", 16, null)).post(path).then()
+                .statusCode(409).body("code", equalTo("swap.area"));
+        given().contentType(ContentType.JSON).body(swap("P0003", 3, null, "P0001", 3, null)).post(path).then()
+                .statusCode(409).body("code", equalTo("swap.absent")).body("params.personId", equalTo("P0001"));
+        given().contentType(ContentType.JSON).body(swap("P0003", 1, null, "P0005", 1, null)).post(path).then()
+                .statusCode(409).body("code", equalTo("swap.fixed"));
+        given().contentType(ContentType.JSON).body(swap("P0003", 20, null, "P0005", 20, null)).post(path).then()
+                .statusCode(409).body("code", equalTo("swap.compRest"));
+        given().contentType(ContentType.JSON).body(swap("P0003", 20, null, "P0003", 21, null)).post(path).then()
+                .statusCode(400).body("code", equalTo("swap.samePerson"));
+        given().contentType(ContentType.JSON).body(swap("P0001", 22, null, "P0003", 22, null)).post(path).then()
+                .statusCode(400).body("code", equalTo("swap.nothing"));
+        given().contentType(ContentType.JSON).body(swap("P0001", 22, null, "P0003", 22, null).replace(
+                MONTH.atDay(22).toString(), MONTH.plusMonths(1).atDay(1).toString())).post(path).then()
+                .statusCode(400).body("code", equalTo("cell.outsideMonth"));
+        assertThat(plan().assignments()).isEqualTo(before);
+
+        // the preview: hours of both people before and after, nothing stored
+        put("P0002", 18, "AN-T", false, false);
+        put("P0004", 18, null, false, false);
+        List<PlanAssignment> unchanged = plan().assignments();
+        var preview = given().contentType(ContentType.JSON).body(swap("P0002", 18, "-", "P0004", 18, "-"))
+                .post(path + "/preview").then().statusCode(409).body("code", equalTo("plan.cellConflict"));
+        preview = given().contentType(ContentType.JSON).body(swap("P0002", 18, null, "P0004", 18, null))
+                .post(path + "/preview").then().statusCode(200).body("people.personId", equalTo(List.of("P0002", "P0004")))
+                .body("after.size()", equalTo(2));
+        var people = preview.extract().jsonPath();
+        assertThat(people.getDouble("people[0].after.plannedHours"))
+                .isEqualTo(people.getDouble("people[0].before.plannedHours") - 12);
+        assertThat(people.getDouble("people[1].after.plannedHours"))
+                .isEqualTo(people.getDouble("people[1].before.plannedHours") + 12);
+        assertThat(plan().assignments()).isEqualTo(unchanged);
+        // the pins of this test would stay through the solves of the other tests
+        given().post("/api/plans/" + MONTH + "/unpin").then().statusCode(200);
     }
 
     @Test

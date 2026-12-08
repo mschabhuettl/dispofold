@@ -241,6 +241,9 @@ Gespeichert werden Planungsmonat und Plan nur zusammen: scheitert die Bewertung 
 | `PUT` | `/api/plans/{month}/cells` | ändert eine Zelle, Body `PlanAssignment`; eine von Hand gesetzte Zelle ist normalerweise `pinned: true`. Optional `expected` `{ shiftId, compRest, pinned }`: so sah der Absender die Zelle; hat sie sich inzwischen geändert, `409` `plan.cellConflict` und nichts wird geändert. Antwort `Plan` |
 | `POST` | `/api/plans/{month}/pin` | fixiert alle Zellen mit Dienst oder Ersatzruhe („Plan fixieren“); freie Tage bleiben offen. Antwort `Plan` |
 | `POST` | `/api/plans/{month}/unpin` | löst alle Fixierungen, die nicht aus `Period.fixed` kommen |
+| `POST` | `/api/plans/{month}/swap` | tauscht Dienste zweier Personen in einem Schritt, nur für `planner`; siehe unten |
+| `POST` | `/api/plans/{month}/swap/preview` | was ein Tausch ändern würde, ohne zu speichern, nur für `planner`; siehe unten |
+| `POST` | `/api/plans/{month}/swap/undo` | macht einen Tausch rückgängig, nur für `planner`; siehe unten |
 | `POST` | `/api/plans/{month}/absence` | trägt eine Abwesenheit aus einer Zelle ein (Krankmeldung), nur für `planner`; siehe unten |
 | `POST` | `/api/plans/{month}/absence/undo` | macht sie rückgängig, nur für `planner`; siehe unten |
 | `POST` | `/api/plans/{month}/issued` | merkt, dass der Plan gedruckt wurde (die Druckansicht ruft es auf), nur für `planner`. Antwort `204`; ohne gespeicherten Plan merkt es nichts |
@@ -312,6 +315,31 @@ Bewertung beste kürzere Schicht jedes Dienstes unter denen ohne Lücke und ohne
 Beispiel mit einem Sitzungs-Cookie aus der Anmeldung (Adresse und Monat anpassen):
 `curl -c k -d j_username=… -d j_password=… http://localhost:8080/j_security_check` und dann
 `curl -b k http://localhost:8080/api/plans/2027-01/shorter`.
+
+Tauschen (`POST .../swap`), Body `{ "a": { "personId", "date", "expected" }, "b": { ... } }` mit zwei Zellen
+verschiedener Personen; `expected` `{ shiftId, compRest, pinned }` ist wie bei `PUT .../cells` optional. Am selben
+Tag tauschen die beiden Zellen ihren Inhalt (Dienst oder frei). An zwei Tagen brauchen beide Zellen einen Dienst: jede
+Person übernimmt den Dienst der anderen und hat am eigenen Tag frei; dazu muss jede Person am anderen Tag frei sein.
+Alle geänderten Zellen sind danach fixiert (`pinned: true`), wie jede von Hand gesetzte Zelle. Es wird alles oder
+nichts gespeichert. Die Antwort `{ "plan", "before", "after" }` hat den Plan und die geänderten Zellen vorher (mit
+ihrer Fixierung) und nachher. Fehler: `409` `plan.cellConflict`, wenn eine der beiden Zellen nicht mehr `expected`
+ist; `409` `swap.compRest` (ein Ersatzruhetag), `swap.fixed` (ein Tag ist unter Eingaben vorgegeben), `swap.absent`
+(ein Dienst an einem Tag mit Abwesenheit), `swap.area` (eine Schicht, die nicht zu den Bereichen der Person gehört),
+`swap.notFree` (an zwei Tagen: eine Person hat am anderen Tag schon Dienst oder Ersatzruhe); `400`
+`swap.samePerson`, `swap.nothing` (am selben Tag beide frei oder derselbe Dienst), `swap.twoDays` (an zwei Tagen
+ohne Dienst in beiden Zellen), `request.noCell`, `cell.unknownPerson`, `cell.outsideMonth`; dazu `plan.closed` und
+`plan.solving` wie bei den Zellen.
+
+Vorschau (`POST .../swap/preview`), derselbe Body: prüft wie `swap` und speichert nichts. Die Antwort
+`{ "before", "after", "people" }` nennt die Zellen wie `swap` und je Person
+`{ "personId", "before", "after", "added", "removed" }`: die Kennzahlen (`PersonStats`) vor und nach dem Tausch und
+die Regel-Treffer mit Abzug, die neu wären oder sich ändern würden (`added`, etwa eine andere Zahl), und die, deren
+Regel, Text und Tag ganz wegfielen (`removed`).
+
+Rückgängig (`POST .../swap/undo`), Body `{ "before", "after" }` aus der Antwort von `swap`: die Zellen werden wieder
+`before`, solange sie noch `after` sind (mit Fixierung), sonst `409` `plan.cellConflict` und nichts ändert sich.
+Fehlerhafte Listen (leer, mehr als vier Zellen, ungleich lang, eine Zelle doppelt oder nicht dieselben Zellen) geben
+`400` `swap.undoInvalid`, dazu die Fehler der Zellen wie bei `PUT .../cells`. Antwort `Plan`.
 
 Abwesenheit aus einer Zelle (`POST .../absence`), Body
 `{ "personId", "from", "to", "typeCode", "revision", "confirm" }` mit `from` und `to` im Monat (`to` nicht vor
@@ -514,6 +542,9 @@ Planungsmonate und Pläne:
 | `cell.outsideMonth` | 400 | `date`, `month` |
 | `cell.unknownShift` | 400 | `shiftId` |
 | `cell.compRestWithShift` | 400 | |
+| `swap.samePerson`, `swap.nothing`, `swap.twoDays`, `swap.undoInvalid` | 400 | |
+| `swap.compRest`, `swap.fixed`, `swap.absent`, `swap.notFree` | 409 | `personId`, `date` |
+| `swap.area` | 409 | `personId`, `shiftId` |
 | `absence.range` | 400 | |
 | `absence.confirm` | 409 | `count` |
 | `absence.undoGone` | 409 | `month` |

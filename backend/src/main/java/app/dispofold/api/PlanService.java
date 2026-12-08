@@ -37,11 +37,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import app.dispofold.model.Absence;
 import app.dispofold.model.AbsenceType;
+import app.dispofold.model.ConstraintHit;
 import app.dispofold.model.ConstraintInfo;
 import app.dispofold.model.Dataset;
 import app.dispofold.model.FixedAssignment;
 import app.dispofold.model.HistoryEntry;
 import app.dispofold.model.Period;
+import app.dispofold.model.PersonStats;
 import app.dispofold.model.Plan;
 import app.dispofold.model.PlanAnalysis;
 import app.dispofold.model.PlanAssignment;
@@ -494,43 +496,252 @@ public class PlanService {
         synchronized (lock(month)) {
             requireOpen(month);
             requireNotSolving(month);
-            Dataset d = dataset();
-            if (cell.personId() == null || d.people().stream().noneMatch(p -> p.id().equals(cell.personId()))) {
-                throw ApiErrors.error(Status.BAD_REQUEST, "cell.unknownPerson",
-                        params("personId", cell.personId()), "Unbekannte Person");
-            }
-            if (cell.date() == null || !YearMonth.from(cell.date()).equals(month)) {
-                throw ApiErrors.error(Status.BAD_REQUEST, "cell.outsideMonth",
-                        params("date", String.valueOf(cell.date()), "month", month.toString()),
-                        "Datum liegt nicht im Monat");
-            }
-            if (cell.shiftId() != null && d.shifts().stream().noneMatch(s -> s.id().equals(cell.shiftId()))) {
-                throw ApiErrors.error(Status.BAD_REQUEST, "cell.unknownShift", params("shiftId", cell.shiftId()),
-                        "Unbekannte Schicht");
-            }
-            if (cell.shiftId() != null && cell.compRest()) {
-                throw ApiErrors.error(Status.BAD_REQUEST, "cell.compRestWithShift",
-                        "Ein Ersatzruhetag hat keinen Dienst");
-            }
+            checkCell(dataset(), month, cell);
             Plan p = plan(month);
             if (expected != null) {
-                CellEdit.Expected now = p.assignments().stream()
-                        .filter(a -> a.personId().equals(cell.personId()) && a.date().equals(cell.date()))
-                        .map(a -> new CellEdit.Expected(a.shiftId(), a.compRest(), a.pinned())).findFirst()
-                        .orElse(new CellEdit.Expected(null, false, false));
-                if (!now.equals(expected)) {
-                    throw ApiErrors.error(Status.CONFLICT, "plan.cellConflict",
-                            params("personId", cell.personId(), "date", cell.date().toString(),
-                                    "shiftId", String.valueOf(now.shiftId())),
-                            "Die Zelle wurde inzwischen geändert");
+                requireCell(p, cell.personId(), cell.date(), expected);
+            }
+            return saveCells(month, p, List.of(cell));
+        }
+    }
+
+    /** Refuses a cell of an unknown person or shift, outside the month, or with a duty on compensatory rest. */
+    private static void checkCell(Dataset d, YearMonth month, PlanAssignment cell) {
+        if (cell.personId() == null || d.people().stream().noneMatch(p -> p.id().equals(cell.personId()))) {
+            throw ApiErrors.error(Status.BAD_REQUEST, "cell.unknownPerson",
+                    params("personId", cell.personId()), "Unbekannte Person");
+        }
+        if (cell.date() == null || !YearMonth.from(cell.date()).equals(month)) {
+            throw ApiErrors.error(Status.BAD_REQUEST, "cell.outsideMonth",
+                    params("date", String.valueOf(cell.date()), "month", month.toString()),
+                    "Datum liegt nicht im Monat");
+        }
+        if (cell.shiftId() != null && d.shifts().stream().noneMatch(s -> s.id().equals(cell.shiftId()))) {
+            throw ApiErrors.error(Status.BAD_REQUEST, "cell.unknownShift", params("shiftId", cell.shiftId()),
+                    "Unbekannte Schicht");
+        }
+        if (cell.shiftId() != null && cell.compRest()) {
+            throw ApiErrors.error(Status.BAD_REQUEST, "cell.compRestWithShift",
+                    "Ein Ersatzruhetag hat keinen Dienst");
+        }
+    }
+
+    /** The cell of a person on a day as stored; a free, unpinned cell when the plan has none. */
+    private static PlanAssignment cellOf(Plan p, String personId, LocalDate date) {
+        return p.assignments().stream().filter(a -> a.personId().equals(personId) && a.date().equals(date))
+                .findFirst().orElse(new PlanAssignment(personId, date, null, false, false));
+    }
+
+    /** 409 plan.cellConflict unless the cell is still as the sender saw it. */
+    private static void requireCell(Plan p, String personId, LocalDate date, CellEdit.Expected expected) {
+        PlanAssignment a = cellOf(p, personId, date);
+        CellEdit.Expected now = new CellEdit.Expected(a.shiftId(), a.compRest(), a.pinned());
+        if (!now.equals(expected)) {
+            throw ApiErrors.error(Status.CONFLICT, "plan.cellConflict",
+                    params("personId", personId, "date", date.toString(), "shiftId", String.valueOf(now.shiftId())),
+                    "Die Zelle wurde inzwischen geändert");
+        }
+    }
+
+    /** The plan with these cells in place of the ones of the same person and day. */
+    private static List<PlanAssignment> replaced(Plan p, List<PlanAssignment> changed) {
+        Set<String> keys = changed.stream().map(c -> c.personId() + "/" + c.date()).collect(Collectors.toSet());
+        List<PlanAssignment> cells = new ArrayList<>(p.assignments().stream()
+                .filter(a -> !keys.contains(a.personId() + "/" + a.date())).toList());
+        cells.addAll(changed);
+        return cells;
+    }
+
+    /** Stores the plan with these cells changed, rescored; an empty plan becomes STOPPED. */
+    private Plan saveCells(YearMonth month, Plan p, List<PlanAssignment> changed) {
+        PlanStatus status = p.status() == PlanStatus.EMPTY ? PlanStatus.STOPPED : p.status();
+        return saveRescored(month, with(p, status, p.score(), replaced(p, changed)));
+    }
+
+    /** One cell of a swap: the person and day, and optionally what the sender saw in it (as for {@link CellEdit}). */
+    public record SwapCell(String personId, LocalDate date, CellEdit.Expected expected) {
+    }
+
+    /**
+     * Two people swap duties ("Tauschen"). On the same day the two cells change places. On two days both cells need
+     * a duty: each person takes the other's duty and is free on the own day, which needs each person free on the
+     * other day.
+     */
+    public record SwapRequest(SwapCell a, SwapCell b) {
+    }
+
+    /** A stored swap: the plan and the changed cells as they were ({@code before}) and are now ({@code after}). */
+    public record SwapResult(Plan plan, List<PlanAssignment> before, List<PlanAssignment> after) {
+    }
+
+    /** The undo of a swap: the cells become {@code before} again while they are still {@code after}. */
+    public record SwapUndo(List<PlanAssignment> before, List<PlanAssignment> after) {
+    }
+
+    /**
+     * What a swap would change for one person: the key figures before and after, the hits with a penalty that are
+     * new or changed ({@code added}) and those of a rule, text and day that are gone ({@code removed}).
+     */
+    public record SwapPerson(String personId, PersonStats before, PersonStats after, List<ConstraintHit> added,
+            List<ConstraintHit> removed) {
+    }
+
+    /** A swap not stored: the changed cells before and after, and what it means for both people. */
+    public record SwapPreview(List<PlanAssignment> before, List<PlanAssignment> after, List<SwapPerson> people) {
+    }
+
+    /** Swaps duties in one step; see {@link SwapRequest}. Nothing is stored when anything is refused. */
+    public SwapResult swap(YearMonth month, SwapRequest r) {
+        synchronized (lock(month)) {
+            requireOpen(month);
+            requireNotSolving(month);
+            Plan p = plan(month);
+            List<PlanAssignment> after = swapped(month, p, r);
+            List<PlanAssignment> before = after.stream().map(a -> cellOf(p, a.personId(), a.date())).toList();
+            return new SwapResult(saveCells(month, p, after), before, after);
+        }
+    }
+
+    /** What {@link #swap} would do, without storing it: hours and the rule hits that come or go for both people. */
+    public SwapPreview previewSwap(YearMonth month, SwapRequest r) {
+        requireOpen(month);
+        requireNotSolving(month);
+        Plan p = plan(month);
+        List<PlanAssignment> after = swapped(month, p, r);
+        List<PlanAssignment> before = after.stream().map(a -> cellOf(p, a.personId(), a.date())).toList();
+        PlanningInput now = input(month, p.assignments());
+        PlanningInput then = input(month, replaced(p, after));
+        PlanningFacade f = facade();
+        List<SwapPerson> people = new ArrayList<>();
+        for (String personId : List.of(r.a().personId(), r.b().personId())) {
+            var was = f.explain(now, personId);
+            var will = f.explain(then, personId);
+            List<ConstraintHit> added = will.hits().stream().filter(h -> h.score() < 0 && !was.hits().contains(h))
+                    .toList();
+            Set<String> still = will.hits().stream().filter(h -> h.score() < 0).map(PlanService::hitKey)
+                    .collect(Collectors.toSet());
+            List<ConstraintHit> removed = was.hits().stream()
+                    .filter(h -> h.score() < 0 && !still.contains(hitKey(h))).toList();
+            people.add(new SwapPerson(personId, was.stats(), will.stats(), added, removed));
+        }
+        return new SwapPreview(before, after, people);
+    }
+
+    /** A hit without its values: the rule, the text and the day. */
+    private static String hitKey(ConstraintHit h) {
+        return h.constraintId() + "/" + h.code() + "/" + h.date();
+    }
+
+    /** Takes a swap back; 409 plan.cellConflict when one of its cells changed since. */
+    public Plan undoSwap(YearMonth month, SwapUndo u) {
+        synchronized (lock(month)) {
+            requireOpen(month);
+            requireNotSolving(month);
+            List<PlanAssignment> before = u == null ? null : u.before();
+            List<PlanAssignment> after = u == null ? null : u.after();
+            if (before == null || after == null || before.isEmpty() || before.size() > 4
+                    || before.size() != after.size() || before.contains(null) || after.contains(null)) {
+                throw ApiErrors.error(Status.BAD_REQUEST, "swap.undoInvalid", "Rückgängig nicht möglich");
+            }
+            Dataset d = dataset();
+            Set<String> keys = new HashSet<>();
+            for (int i = 0; i < before.size(); i++) {
+                PlanAssignment b = before.get(i);
+                PlanAssignment a = after.get(i);
+                checkCell(d, month, b);
+                if (!b.personId().equals(a.personId()) || !b.date().equals(a.date())
+                        || !keys.add(b.personId() + "/" + b.date())) {
+                    throw ApiErrors.error(Status.BAD_REQUEST, "swap.undoInvalid", "Rückgängig nicht möglich");
                 }
             }
-            List<PlanAssignment> cells = new ArrayList<>(p.assignments().stream()
-                    .filter(a -> !(a.personId().equals(cell.personId()) && a.date().equals(cell.date()))).toList());
-            cells.add(cell);
-            PlanStatus status = p.status() == PlanStatus.EMPTY ? PlanStatus.STOPPED : p.status();
-            return saveRescored(month, with(p, status, p.score(), cells));
+            Plan p = plan(month);
+            for (PlanAssignment a : after) {
+                requireCell(p, a.personId(), a.date(), new CellEdit.Expected(a.shiftId(), a.compRest(), a.pinned()));
+            }
+            return saveCells(month, p, before);
         }
+    }
+
+    /**
+     * The cells a swap sets, pinned like any cell set by hand. Refuses (nothing changes): unknown people or days
+     * outside the month (400), the same person twice, nothing to swap or two days without a duty in both cells
+     * (400 swap.*), a cell that changed since the sender saw it (409 plan.cellConflict), compensatory rest, a day
+     * fixed under Eingaben, a duty on a day of absence or in an area that is not the person's, and on two days a
+     * person not free on the other day (409 swap.*).
+     */
+    private List<PlanAssignment> swapped(YearMonth month, Plan p, SwapRequest r) {
+        if (r == null || r.a() == null || r.b() == null) {
+            throw ApiErrors.error(Status.BAD_REQUEST, "request.noCell", "Zelle fehlt");
+        }
+        Dataset d = dataset();
+        SwapCell a = r.a();
+        SwapCell b = r.b();
+        checkCell(d, month, new PlanAssignment(a.personId(), a.date(), null, false, false));
+        checkCell(d, month, new PlanAssignment(b.personId(), b.date(), null, false, false));
+        if (a.personId().equals(b.personId())) {
+            throw ApiErrors.error(Status.BAD_REQUEST, "swap.samePerson", "Tauschen geht nur zwischen zwei Personen");
+        }
+        for (SwapCell c : List.of(a, b)) {
+            if (c.expected() != null) {
+                requireCell(p, c.personId(), c.date(), c.expected());
+            }
+        }
+        PlanAssignment ca = cellOf(p, a.personId(), a.date());
+        PlanAssignment cb = cellOf(p, b.personId(), b.date());
+        for (PlanAssignment c : List.of(ca, cb)) {
+            if (c.compRest()) {
+                throw ApiErrors.error(Status.CONFLICT, "swap.compRest",
+                        params("personId", c.personId(), "date", c.date().toString()),
+                        "Ein Ersatzruhetag lässt sich nicht tauschen");
+            }
+        }
+        List<PlanAssignment> after;
+        if (a.date().equals(b.date())) {
+            if (Objects.equals(ca.shiftId(), cb.shiftId())) {
+                throw ApiErrors.error(Status.BAD_REQUEST, "swap.nothing", "Es gibt nichts zu tauschen");
+            }
+            after = List.of(new PlanAssignment(a.personId(), a.date(), cb.shiftId(), false, true),
+                    new PlanAssignment(b.personId(), b.date(), ca.shiftId(), false, true));
+        } else {
+            if (ca.shiftId() == null || cb.shiftId() == null) {
+                throw ApiErrors.error(Status.BAD_REQUEST, "swap.twoDays",
+                        "An zwei Tagen lässt sich nur tauschen, wenn beide Zellen einen Dienst haben");
+            }
+            for (PlanAssignment c : List.of(cellOf(p, a.personId(), b.date()), cellOf(p, b.personId(), a.date()))) {
+                if (c.shiftId() != null || c.compRest()) {
+                    throw ApiErrors.error(Status.CONFLICT, "swap.notFree",
+                            params("personId", c.personId(), "date", c.date().toString()),
+                            "Die Person ist an dem anderen Tag nicht frei");
+                }
+            }
+            after = List.of(new PlanAssignment(a.personId(), a.date(), null, false, true),
+                    new PlanAssignment(b.personId(), b.date(), null, false, true),
+                    new PlanAssignment(a.personId(), b.date(), cb.shiftId(), false, true),
+                    new PlanAssignment(b.personId(), a.date(), ca.shiftId(), false, true));
+        }
+        Period period = period(month);
+        for (PlanAssignment c : after) {
+            Map<String, Object> at = params("personId", c.personId(), "date", c.date().toString());
+            if (period.fixed().stream().anyMatch(f -> f.personId().equals(c.personId()) && f.date().equals(c.date()))) {
+                throw ApiErrors.error(Status.CONFLICT, "swap.fixed", at, "Der Tag ist unter Eingaben fest vorgegeben");
+            }
+            if (c.shiftId() == null) {
+                continue;
+            }
+            if (period.absences().stream().anyMatch(x -> x.personId().equals(c.personId()) && x.date().equals(c.date()))) {
+                throw ApiErrors.error(Status.CONFLICT, "swap.absent", at, "Die Person ist an dem Tag abwesend");
+            }
+            String area = d.shifts().stream().filter(s -> s.id().equals(c.shiftId())).map(ShiftType::areaId)
+                    .findFirst().orElse(null);
+            boolean own = d.people().stream()
+                    .anyMatch(x -> x.id().equals(c.personId()) && x.areaIds() != null && x.areaIds().contains(area));
+            if (!own) {
+                throw ApiErrors.error(Status.CONFLICT, "swap.area",
+                        params("personId", c.personId(), "shiftId", c.shiftId()),
+                        "Die Schicht gehört nicht zu den Bereichen der Person");
+            }
+        }
+        return after;
     }
 
     /**
