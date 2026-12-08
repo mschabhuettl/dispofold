@@ -48,13 +48,15 @@ der Zeile (mit Strg an den Anfang oder das Ende des Plans), **Bild auf** und **B
 
 Eine Zelle anklicken (oder mit den Pfeiltasten hingehen und Enter drücken). Es öffnet sich eine Auswahl mit den
 Schichten der Bereiche der Person, **frei** und **Ersatzruhe**; die jetzige Wahl ist fett. Darunter stehen
-**Fixieren** (oder **Fixierung lösen**) und **Abwesenheit eintragen …**.
+**Fixieren** (oder **Fixierung lösen**), **Tauschen …** und **Abwesenheit eintragen …**.
 
 - Einen Dienst, **frei** oder **Ersatzruhe** wählen. Eine von Hand gesetzte Zelle ist danach **fixiert**: Die
   nächste Planung behält sie bei.
 - **Fixieren** oder **Fixierung lösen** schaltet die Fixierung einer Zelle um, ohne den Dienst zu ändern.
 - Eine Vorgabe aus den **Eingaben** bleibt auch beim Lösen der Fixierungen bestehen und wird nur dort entfernt; die
   Auswahl sagt das.
+- **Tauschen …** (nur im Reiter **Personen**) tauscht den Dienst mit einer anderen Person, siehe
+  [unten](#dienste-tauschen).
 - **Abwesenheit eintragen …** (nur im Reiter **Personen**) trägt ab diesem Tag eine Abwesenheit ein, etwa eine
   Krankmeldung, siehe [unten](#abwesenheit-im-plan-eintragen). Geändert oder entfernt werden Abwesenheiten unter
   **Eingaben**; die Auswahl einer Abwesenheit sagt nur, welche es ist.
@@ -65,6 +67,32 @@ Schichten der Bereiche der Person, **frei** und **Ersatzruhe**; die jetzige Wahl
 Ein von Hand gesetzter Dienst kann eine Regel verletzen, etwa die Ruhezeit. Dann steigen die **Regelverstöße**; die
 Überschrift wird rot. Deshalb nach Änderungen von Hand die Zeile über dem Plan ansehen und vor dem Abschluss prüfen.
 Während einer Planung und in einem abgeschlossenen Monat lassen sich Zellen nicht ändern.
+
+## Dienste tauschen
+
+Tauschen zwei Personen einen Dienst, ist das ein Schritt statt zwei Änderungen:
+
+1. Die Zelle der ersten Person anklicken (oder mit den Pfeiltasten hingehen und Enter drücken) und **Tauschen …**
+   wählen. Über dem Plan steht jetzt, was zu tun ist, und die Zelle ist farbig umrandet.
+2. Die Zelle der anderen Person wählen, mit einem Klick oder mit den Pfeiltasten und Enter:
+   - am selben Tag: Die beiden tauschen, was sie an diesem Tag haben, etwa einen Dienst gegen frei oder einen
+     Frühdienst gegen einen Nachtdienst;
+   - an einem anderen Tag: Dann brauchen beide an ihrem Tag einen Dienst. Jede Person übernimmt den Dienst der
+     anderen und hat am eigenen Tag frei; dazu muss jede am Tag der anderen frei sein.
+3. Das Fenster **Dienste tauschen** zeigt für beide Personen, welche Zellen sich ändern, die Stunden vorher und
+   nachher mit dem Ziel, und welche Regelverstöße oder Nachteile neu wären oder sich ändern würden (etwa die
+   Ruhezeit) und welche wegfielen. **Tauschen** speichert beide Seiten zusammen; die geänderten Zellen sind danach
+   fixiert. **Abbrechen** oder Escape ändert nichts.
+
+Escape oder **Tauschen abbrechen** über dem Plan beendet das Tauschen schon vor der zweiten Zelle; die Tastatur steht
+dann wieder auf der ersten Zelle. Die Meldung unten, „Getauscht und gespeichert: …“, bietet **Rückgängig** an: Das
+stellt beide Personen wieder her, wie sie waren, mit ihrer Fixierung.
+
+Was sich nicht tauschen lässt, sagt das Programm gleich, mit Name und Tag: zwei Zellen derselben Person, ein
+Ersatzruhetag, ein Tag, der unter **Eingaben** fest vorgegeben ist, eine Abwesenheit an dem Tag, an dem jemand den
+Dienst übernehmen soll, oder eine Schicht aus einem Bereich, der nicht zu der Person gehört. Hat jemand anderes eine
+der beiden Zellen inzwischen geändert, wird nichts getauscht, und die Seite zeigt den aktuellen Stand (siehe
+[Fragen](fragen.md#planen)).
 
 ## Abwesenheit im Plan eintragen
 

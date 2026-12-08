@@ -165,6 +165,10 @@ bietet **Rückgängig** (3) an, alles zurückzunehmen. Ein Klick auf die Zahl in
 Regelverstoß übernehmen können. Ein Klick auf einen Namen setzt den Dienst. Ist die Überschrift wieder grün, ist
 alles erledigt.
 
+Tauschen zwei Personen einen Dienst, geht das in einem Schritt: die Zelle der einen anklicken, **Tauschen …**
+wählen, dann die Zelle der anderen; das Fenster zeigt, was sich für beide ändert, **Tauschen** speichert es (siehe
+[Dienste tauschen](plan-bearbeiten.md#dienste-tauschen)).
+
 Ist der Plan schon ausgehängt und soll das Programm den Rest füllen: **Planen** fragt dann „Wie soll geplant
 werden?“; **Nur Lücken füllen** lässt alle anderen Dienste, wie sie sind. Alle Schritte mit Bildern:
 [Eine Krankmeldung nach dem Planen](beispiel.md#8-eine-krankmeldung-nach-dem-planen).
