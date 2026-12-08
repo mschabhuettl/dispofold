@@ -291,7 +291,15 @@ export async function render(root, ctx) {
         if (['plan.cellConflict', 'plan.solving', 'plan.closed'].includes(e.code)) await resync();
         return;
       }
-      await afterSet(res, `${row.person.id}|${day.date}`);
+      const key = `${row.person.id}|${day.date}`;
+      await afterSet(res, key);
+      // one level of undo: back to the cell as it was, while the cell is still as this change left it
+      if (expected) {
+        const now = cellRequest(row.person.id, day.date, opt, pinned);
+        const left = { shiftId: now.shiftId ?? null, compRest: Boolean(now.compRest), pinned: Boolean(now.pinned) };
+        undo.keep(t('roster.cellSaved', { name: row.name, day: dayLabel(day.date) }),
+          async () => afterSet(await api.setCell(month, { personId: row.person.id, date: day.date, ...expected }, left), key));
+      }
     };
     const title = t('roster.cellDialog', { name: row.name, day: dayLabel(day.date) });
     popover.open(anchor, title, cellChoice({ cell, person: row.person, shifts: dataset.shifts, pick,

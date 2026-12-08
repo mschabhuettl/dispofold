@@ -61,7 +61,7 @@ export function folderPicker(ctx, { id = 'folder', files = false, start = null }
   }
 
   const element = h('div.field.folder-picker', {}, h('label', { for: id }, files ? t('files.file') : t('files.folder')),
-    h('div.toolbar', {}, select, pick), where, list);
+    h('div.toolbar', {}, select, pick), where, h('p.muted', {}, files ? t('files.hint.file') : t('files.hint.folder')), list);
   load();
   return {
     element,

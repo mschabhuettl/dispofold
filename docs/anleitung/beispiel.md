@@ -105,7 +105,7 @@ gewünscht hat, soll er sicher frei haben.
 
 1. **Dienstplan**, Reiter **Personen**.
 2. **Planen** klicken. Die Zeile über dem Plan zeigt „Planung läuft“ (2) mit der Laufzeit; **Stopp** (1) würde
-   früher beenden. Mit den Standardwerten (Gründlichkeit normal) dauert das bei den Demodaten etwa sieben Minuten.
+   früher beenden. Mit den Standardwerten (Gründlichkeit normal) dauert das bei den Demodaten je nach Rechner drei bis sieben Minuten; die Zeile über dem Plan zählt die Sekunden mit.
 
 ![Die Planung läuft](../screenshots/beispiel-planen.png)
 

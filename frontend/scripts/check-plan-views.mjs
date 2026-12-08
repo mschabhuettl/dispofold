@@ -288,6 +288,17 @@ try {
     check('two planners: the second change to the same cell is refused with a message', mine.shiftId === theirShift && mine.pinned
       && (await page.locator('#toast').innerText()).includes('Nicht gespeichert'), JSON.stringify(mine));
     check('two planners: the page shows the other change', (await page.locator(`[data-cell="${target.personId}|${target.date}"]`).getAttribute('title')).includes('fixiert'));
+    // a cell set by hand can be undone with the toast; when someone else changed it meanwhile the undo is refused
+    const other = cellsNow.find((a) => !a.shiftId && !a.compRest && !a.pinned && a !== target && a.personId !== target.personId);
+    await page.locator(`[data-cell="${other.personId}|${other.date}"]`).click();
+    await page.locator('.popover li button').nth(1).click();
+    await page.locator('#toast .toast-action').waitFor({ timeout: 10000 });
+    const setTo = (await api(page, `/api/plans/${month}`)).plan.assignments.find((a) => a.personId === other.personId && a.date === other.date);
+    check('a cell set by hand offers Rückgängig', Boolean(setTo.shiftId) && (await page.locator('#toast').innerText()).includes('Geändert und gespeichert'), JSON.stringify(setTo));
+    await page.locator('#toast .toast-action').click();
+    await page.waitForTimeout(500);
+    const undone = (await api(page, `/api/plans/${month}`)).plan.assignments.find((a) => a.personId === other.personId && a.date === other.date);
+    check('Rückgängig puts the cell back as it was', !undone.shiftId && !undone.compRest && !undone.pinned, JSON.stringify(undone));
     await page.evaluate(async ([m, cell]) => {
       await fetch(`/api/plans/${m}/cells`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...cell, shiftId: null, compRest: false, pinned: false }) });
     }, [month, target]);

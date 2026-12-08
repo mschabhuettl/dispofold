@@ -3,7 +3,7 @@ import { toast } from './dom.js';
 import { t } from './texts.js';
 
 /** The codes of an undo refused because the data changed meanwhile. */
-const GONE = new Set(['period.conflict', 'absence.undoGone']);
+const GONE = new Set(['period.conflict', 'absence.undoGone', 'plan.cellConflict']);
 
 /**
  * Undo of the last change of a page. Before a change the page keeps what the change replaces (the period inputs it
@@ -14,7 +14,7 @@ const GONE = new Set(['period.conflict', 'absence.undoGone']);
  * - revert: async () => any; sends the inverse through the normal API with the revision the change left (never a
  *   newer one read since), so that the server refuses it with 409 when someone changed the data meanwhile.
  * - run(): runs the kept revert once and forgets it. Afterwards notify(t('undo.done')) and resolves true. A refusal
- *   because the data changed meanwhile (409 period.conflict or absence.undoGone) overwrites nothing: reload() runs,
+ *   because the data changed meanwhile (409 period.conflict, plan.cellConflict or absence.undoGone) overwrites nothing: reload() runs,
  *   then notify(t('undo.gone'), { error: true }), and run resolves false. While the month is being planned (409
  *   plan.solving) nothing changed: the server's message is shown with "Rückgängig" again and the revert stays kept.
  *   Other errors are shown as they are, after reload() (the page shows what the server has).
