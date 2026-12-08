@@ -639,8 +639,9 @@ keine Namen. Weitergeben nur die Datei der betroffenen Version, nie die Datenban
 ### Passwort ändern
 
 Programm beenden, dann den Launcher mit der mitgelieferten Java-Laufzeit aufrufen. Er fragt das bisherige und
-zweimal das neue Passwort ab (mindestens 12 Zeichen). Ältere Sicherungen bleiben mit dem alten Passwort
-verschlüsselt.
+zweimal das neue Passwort ab (mindestens 12 Zeichen); im Fenster steht beim Tippen, ob die Länge passt und die
+Wiederholung übereinstimmt, und **Passwort anzeigen** zeigt das Getippte. Ältere Sicherungen bleiben mit dem alten
+Passwort verschlüsselt.
 
 ```
 Windows (Setup):   "%LOCALAPPDATA%\Dispofold\runtime\bin\java.exe" -jar "%LOCALAPPDATA%\Dispofold\app\dispofold-launcher.jar" --change-password --program-dir "%LOCALAPPDATA%\Dispofold"

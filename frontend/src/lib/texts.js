@@ -686,6 +686,7 @@ export const TEXTS = {
   'login.username': 'Benutzername',
   'login.password': 'Passwort',
   'login.submit': 'Anmelden',
+  'login.showPassword': 'Passwort anzeigen',
 
   // REST client errors
   'api.invalidInput': 'Ungültige Eingabe',

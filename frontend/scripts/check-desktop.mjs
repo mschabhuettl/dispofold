@@ -7,10 +7,11 @@
 // address, the intro of every page leading to its section, and a clear message when the built-in guide is missing.
 // Updates: the first start asks once whether to check (nothing is checked before the answer, "Nein" keeps it off,
 // "Ja" sets the GitHub source), the notice of a new version with "Jetzt installieren"; in the Docker build the notice
-// of the server's check for planners, dismissed per version, never for viewers.
+// of the server's check for planners, dismissed per version, never for viewers. The login form and the password page
+// of the program window: "Passwort anzeigen", and on the first start the length and the repeat checked while typing.
 //   npm run build && node scripts/check-desktop.mjs     (Chromium via `npx playwright install chromium`)
 import { spawn } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -105,6 +106,11 @@ try {
   await docker.goto(`${dockerBase}/login.html`);
   await docker.fill('#j_username', 'planung');
   await docker.fill('#j_password', 'x');
+  // the login form: "Passwort anzeigen" shows the typed password and hides it again
+  await docker.getByLabel('Passwort anzeigen').check();
+  const shownType = await docker.locator('#j_password').getAttribute('type');
+  await docker.getByLabel('Passwort anzeigen').uncheck();
+  check('login: Passwort anzeigen shows and hides the password', shownType === 'text' && await docker.locator('#j_password').getAttribute('type') === 'password');
   await Promise.all([docker.waitForURL((u) => !u.pathname.endsWith('login.html')), docker.click('button[type=submit]')]);
   await docker.locator('#nav a').first().waitFor();
   check('Docker build does not ask /__shell/mode', asked.length === 0, asked.join(', '));
@@ -395,6 +401,45 @@ try {
   await login(viewer, 'ansicht');
   await viewer.waitForTimeout(800);
   check('viewers: no notice, not even asked', await viewer.locator('#banner').isHidden() && viewerAsked.length === 0);
+
+  // 12. the password page of the program window (desktop-shell/pages, /__shell/state answered here): on the first
+  // start the length and the repeat are checked while typing, "Passwort anzeigen" shows both fields; unlocking later
+  // has the switch but no checks
+  for (const firstStart of [true, false]) {
+    const shell = await (await browser.newContext({ locale: 'de-DE' })).newPage();
+    shell.on('pageerror', (e) => check('password page: no page error', false, e.message));
+    await shell.route('**/*', (route) => {
+      const name = new URL(route.request().url()).pathname.replace(/^\/__shell\//, '');
+      if (name === 'state') return route.fulfill({ json: { phase: 'needPassword', firstStart, error: null } });
+      if (!/^[a-z]+(\.(js|css))?$/.test(name)) return route.fulfill({ status: 404, body: '' });
+      const file = join(root, '..', 'desktop-shell', 'pages', name.includes('.') ? name : `${name}.html`);
+      return route.fulfill({ body: readFileSync(file), contentType: file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : 'text/html' });
+    });
+    await shell.goto('http://dispofold.localhost/__shell/unlock');
+    await shell.locator('#submit').filter({ hasText: firstStart ? 'Passwort festlegen' : 'Entsperren' }).waitFor();
+    if (firstStart) {
+      await shell.fill('#password', 'kurz');
+      const short = await shell.locator('#check-length').innerText();
+      await shell.fill('#password', 'zwölf-zeichen-lang');
+      const long = await shell.locator('#check-length').innerText();
+      await shell.fill('#repeat', 'zwölf');
+      const differs = await shell.locator('#check-repeat').innerText();
+      await shell.fill('#repeat', 'zwölf-zeichen-lang');
+      const same = await shell.locator('#check-repeat').innerText();
+      check('first start: length checked while typing, against the minimum of 12', short === 'Noch zu kurz: 4 von mindestens 12 Zeichen.'
+        && long.startsWith('Länge passt'), `${short} / ${long}`);
+      check('first start: the repeat checked while typing', differs === 'Wiederholung stimmt noch nicht überein.'
+        && same === 'Wiederholung stimmt überein.' && await shell.locator('#check-repeat.ok').count() === 1, `${differs} / ${same}`);
+    } else {
+      check('unlock: no checks while typing', await shell.locator('#checks').isHidden());
+    }
+    await shell.getByLabel('Passwort anzeigen').check();
+    const types = await shell.locator('#password, #repeat').evaluateAll((els) => els.map((e) => e.type));
+    await shell.getByLabel('Passwort anzeigen').uncheck();
+    check(`${firstStart ? 'first start' : 'unlock'}: Passwort anzeigen shows the fields and hides them again`, types.every((x) => x === 'text')
+      && (await shell.locator('#password, #repeat').evaluateAll((els) => els.map((e) => e.type))).every((x) => x === 'password'));
+    await shell.context().close();
+  }
 } finally {
   await browser.close();
   for (const s of servers) s.kill();

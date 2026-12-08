@@ -492,6 +492,8 @@ details.rules-advanced section { margin-top: 1.2rem; }
 .center-box form { display: flex; flex-direction: column; gap: .35rem; }
 .center-box input { margin-bottom: .6rem; padding: .45rem; }
 .center-box .btn { margin-top: .5rem; }
+.center-box .show-password { display: flex; align-items: center; gap: .4rem; margin: -.3rem 0 .3rem; font-weight: 400; cursor: pointer; }
+.center-box .show-password input { margin: 0; }
 .center-page > .theme-toggle { position: fixed; top: 1rem; right: 1rem; }
 
 /* Print of the plan views (Dienstplan, Plan nach Funktion): A4 landscape, a header line (month, status, print date),

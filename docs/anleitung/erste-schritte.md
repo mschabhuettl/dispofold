@@ -36,7 +36,7 @@ In beiden Formen ist diese Anleitung eingebaut und geht ohne Internet: im Menü 
 ![Die Meldung nach einem falschen Passwort](../screenshots/anmelden-fehler.png)
 
 - **Falsches Passwort:** Die Seite meldet „Anmeldung fehlgeschlagen. Bitte Benutzername und Passwort prüfen.“ Auf
-  Groß- und Kleinschreibung achten.
+  Groß- und Kleinschreibung achten; **Passwort anzeigen** zeigt, was getippt wurde.
 - **Zu viele Versuche:** Nach zehn Anmeldeversuchen in einer Minute von derselben Adresse lehnt der Server weitere
   für kurze Zeit ab (der Browser zeigt den Fehler 429). Eine Minute warten.
 - **Abmelden** oben rechts beendet die Sitzung. Nach zwei Stunden ohne Aktivität endet sie von selbst; die nächste
@@ -48,13 +48,14 @@ In beiden Formen ist diese Anleitung eingebaut und geht ohne Internet: im Menü 
 ![Das Programmfenster unter Linux im Fenstermodus](../screenshots/fenster.png)
 
 1. **Erster Start:** Dispofold fragt nach einem Passwort für die Daten. Es muss mindestens 12 Zeichen lang sein und
-   wird zweimal eingegeben. Mit diesem Passwort sind die Daten verschlüsselt. **Ohne dieses Passwort sind die Daten
+   wird zweimal eingegeben; schon beim Tippen steht darunter, ob die Länge passt und ob die Wiederholung
+   übereinstimmt. **Passwort anzeigen** zeigt, was man getippt hat. Mit diesem Passwort sind die Daten verschlüsselt. **Ohne dieses Passwort sind die Daten
    verloren.** Es gibt keine Möglichkeit, es wiederherzustellen, auch nicht durch die IT. Das Passwort also sicher
    aufbewahren, etwa in einem Passwortmanager.
 
    ![Das Passwort beim ersten Start](../screenshots/desktop-passwort.png)
 
-2. **Jeder weitere Start:** Dispofold fragt nach dem Passwort. Bei einem falschen Passwort meldet es „Das Passwort
+2. **Jeder weitere Start:** Dispofold fragt nach dem Passwort (auch hier mit **Passwort anzeigen**). Bei einem falschen Passwort meldet es „Das Passwort
    ist falsch.“ Ein Benutzername und eine Rolle gibt es nicht; am eigenen Rechner hat man immer die Rolle
    Planung, oben rechts steht „lokal“.
 3. **Beenden** oben rechts (nach einer Rückfrage) oder das Schließen des Fensters beendet das Programm.

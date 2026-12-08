@@ -16,11 +16,16 @@
       <p id="first" class="note" hidden>Die Daten werden mit diesem Passwort verschlüsselt. Ohne das Passwort sind
         die Daten verloren: Es gibt keine Möglichkeit, es wiederherzustellen. Bitte sicher aufbewahren.</p>
       <label for="password">Passwort</label>
-      <input id="password" type="password" autocomplete="off" required autofocus>
+      <input id="password" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" required autofocus>
       <div id="repeat-row" hidden>
         <label for="repeat">Passwort wiederholen</label>
-        <input id="repeat" type="password" autocomplete="off">
+        <input id="repeat" type="password" autocomplete="off" spellcheck="false" autocapitalize="off">
       </div>
+      <label class="check"><input id="show-password" type="checkbox"> Passwort anzeigen</label>
+      <ul id="checks" class="checks" aria-live="polite" hidden>
+        <li id="check-length"></li>
+        <li id="check-repeat"></li>
+      </ul>
       <div id="error" class="error" role="alert" hidden></div>
       <button id="submit" type="submit">Entsperren</button>
     </form>
