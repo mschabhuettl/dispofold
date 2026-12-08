@@ -21,13 +21,6 @@ export async function render(root, ctx, params = []) {
   const planFile = h('input', { id: 'plan-file', type: 'file', accept: '.json,application/json' });
   root.append(h('h1', {}, t('nav.backup')), result);
 
-  if (canEdit) {
-    // a dataset file back (a backup): the same two steps as on Übernehmen
-    root.append(h('section.section', { 'aria-labelledby': 'h-import' }, h('h2', { id: 'h-import' }, t('data.import.heading'), info(t('help.import.dataset'), t('data.import.heading'))),
-      h('p.muted', {}, t('backup.import.intro')),
-      fileSource(ctx, current, { demo: false, level: 'h3' })));
-  }
-
   // exports are for planners only (viewers get 403) and blocked while a solve runs
   if (canEdit) {
     const correctionsResult = h('div', { 'aria-live': 'polite' });
@@ -41,6 +34,11 @@ export async function render(root, ctx, params = []) {
       h('div.toolbar', {}, EXPORT_FORMATS.map((f) => (solving
         ? h('button.btn.btn-secondary', { type: 'button', disabled: true }, f.toUpperCase())
         : button(f.toUpperCase(), () => exportPlanFile(api, month, f)))))));
+
+    // a dataset file back (a backup): the same two steps as on Übernehmen
+    root.append(h('section.section', { 'aria-labelledby': 'h-import' }, h('h2', { id: 'h-import' }, t('data.import.heading'), info(t('help.import.dataset'), t('data.import.heading'))),
+      h('p.muted', {}, t('backup.import.intro')),
+      fileSource(ctx, current, { demo: false, level: 'h3' })));
 
     root.append(h('section.section', { 'aria-labelledby': 'h-corrections' }, h('h2', { id: 'h-corrections' }, t('data.corrections.heading'), info(t('help.import.corrections'), t('data.corrections.heading'))),
       h('p.muted', {}, t('data.corrections.intro')),

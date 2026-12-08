@@ -3,6 +3,7 @@
 // as chips), then the notes on quality and overstaffing (no errors, collapsed), the hours accounts and the master
 // data. Every group of a list starts collapsed. Planners only.
 import { demandFigures, scoreFigures } from '../lib/api.js';
+import { wishResults } from '../lib/wish-result.js';
 import { gapLabel } from '../lib/candidates.js';
 import { constraintLabel, hitText } from '../lib/codes.js';
 import { dataChecks } from '../lib/data-checks.js';
@@ -38,10 +39,19 @@ export async function render(root, ctx) {
     // who could be asked: only where a duty can be set
     const ask = cellsEditable({ canEdit: ctx.canEdit, solving: state.solving, closed: state.plan.status === 'CLOSED' });
     append(root, [verdict(state, analysis, dataset.shifts), problemSection(dataset, entries), gapSection(ctx, dataset, analysis, ask),
-      figuresSection(ctx, dataset, state, analysis, popover), qualitySection(dataset, entries), accountSection(dataset, analysis)]);
+      figuresSection(ctx, dataset, state, analysis, popover, wishFigure(ctx, state, period, rules)), qualitySection(dataset, entries), accountSection(dataset, analysis)]);
   }
   root.append(dataSection(dataset, month, rules, period?.absences ?? []));
   return () => popover.close();
+}
+
+/** "Wünsche: x von y erfüllt" with the link to the list; planners only, and only with wishes in the month. */
+function wishFigure(ctx, state, period, rules) {
+  if (!ctx.canEdit || !period?.wishes?.length) return null;
+  const counted = wishResults({ wishes: period.wishes, assignments: state.plan.assignments, absences: period.absences, fixed: period.fixed,
+    limit: rules.maxWishesPerPerson }).filter((r) => r.status !== 'uncounted');
+  return h('span', {}, t('check.wishes', { met: counted.filter((r) => r.status === 'met').length, total: counted.length }), ' ',
+    h('a', { href: '#/eingaben' }, t('check.wishes.link')));
 }
 
 /**
@@ -49,7 +59,7 @@ export async function render(root, ctx) {
  * single days off and days outside the block length, and the rules to look at as chips; a chip lists who and when.
  * "Einzelne freie Tage" and the block days once: their chips replace the figures. Nothing without an analysis.
  */
-function figuresSection(ctx, dataset, state, analysis, popover) {
+function figuresSection(ctx, dataset, state, analysis, popover, wishes) {
   if (!analysis) return null;
   const figures = demandFigures(analysis) ?? scoreFigures(state.plan.score);
   const hard = analysis.hardViolations ?? 0;
@@ -60,6 +70,7 @@ function figuresSection(ctx, dataset, state, analysis, popover) {
   return h('section.check-section', { id: 'check-figures' }, h('h2', {}, t('check.figures.title'), info(t('help.check.figures'), t('check.figures.title'))),
     h('div.check-figures', {},
       h('span.score', {}, t('roster.score'), ' ', score, info(t('help.solve.score'), t('roster.score'))),
+      wishes,
       figures?.overstaffed > 0 && h('span', {}, t('roster.overstaffed'), ' ', t('roster.personHours', { hours: fmt.num(figures.overstaffed, 1) }),
         ' ', h('span.muted', {}, t('roster.noError')), info(t('help.plan.overstaffed'), t('roster.overstaffed'))),
       analysis.singleDaysOff != null && !chipFor('isolatedDayOff') && h('span', {}, t('roster.singleDaysOff', { count: analysis.singleDaysOff }),

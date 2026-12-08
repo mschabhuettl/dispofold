@@ -88,7 +88,8 @@ export function cellChoice({ cell, person, shifts, pick, onAbsence = null }) {
       })),
       cell.fixedInPeriod
         ? h('p.muted', {}, t('roster.fixedFromInputs'))
-        : h('button.btn.btn-secondary.btn-small', { type: 'button', onclick: pick(current, !cell.pinned) }, cell.pinned ? t('roster.unpinCell') : t('roster.pinCell')),
+        : [h('button.btn.btn-secondary.btn-small', { type: 'button', onclick: pick(current, !cell.pinned) }, cell.pinned ? t('roster.unpinCell') : t('roster.pinCell')),
+          !cell.pinned && h('p.muted', {}, t('roster.pinHint'))],
       onAbsence && h('button.btn.btn-secondary.btn-small', { type: 'button', onclick: onAbsence }, t('absence.open')),
     ];
 }
