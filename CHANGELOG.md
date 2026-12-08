@@ -3,6 +3,18 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.45.0 (2026-12-08)
+
+- **Arch Linux:** Das Desktop-Programm gibt es als AUR-Paket `dispofold-bin` für x86_64 und aarch64:
+  `yay -S dispofold-bin`. Es nimmt die deb-Dateien des Release und prüft sie mit ihren Prüfsummen; PKGBUILD und
+  `.SRCINFO` liegen unter `packaging/aur/dispofold-bin/`, `tools/aur/update-pkgbuild.sh` stellt sie auf jedes neue
+  Release um ([Arch Linux](docs/betrieb.md#arch-linux-aur)).
+- **Updates aus der Paketverwaltung:** Liegt im Programmordner die Datei `PACKAGE_MANAGER` (das AUR-Paket legt sie
+  an), aktualisiert sich das Programm wie im Flatpak nicht selbst: keine Frage nach der Update-Suche, keine Suche,
+  kein Download, keine Update-Datei, und es startet immer die Version des Pakets, nie eine selbst installierte aus
+  dem Benutzerordner. Unter **Einstellungen > Updates** steht der Befehl für das Update (`yay -Syu dispofold-bin`).
+  Das Flatpak verhält sich wie bisher. Am Solver, an den Regeln und an der Planung ändert sich nichts.
+
 ## 0.44.0 (2026-12-08)
 
 Ein Durchgang für die erste Vorführung vor Planenden: die Wege eines Neulings im echten Programm durchgegangen und

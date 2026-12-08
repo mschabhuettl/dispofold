@@ -105,6 +105,11 @@ Der Release-Workflow macht dann:
 5. Nach dem Veröffentlichen baut der Job `pages` die Dokumentations-Website aus `docs/` und `README.md` dieses Tags
    und stellt sie auf GitHub Pages: <https://mschabhuettl.github.io/dispofold/>. Die Website zeigt immer die
    Dokumentation des neuesten Releases.
+6. **AUR-Paket** (von Hand, nach dem Veröffentlichen): `tools/aur/update-pkgbuild.sh <version>` setzt in
+   `packaging/aur/dispofold-bin/PKGBUILD` und `.SRCINFO` die Version, `pkgrel=1` und die SHA-256-Summen der beiden
+   deb-Dateien aus den `SHA256SUMS`-Dateien des Release (auf Arch zusätzlich gegen `makepkg --printsrcinfo`
+   geprüft). Beide Dateien committen und genau diese zwei in das AUR-Repository `dispofold-bin` pushen. Die
+   Release-Pipeline macht das nicht selbst, weil sie dafür nach dem Release auf `main` und ins AUR pushen müsste.
 
 **Wenn ein Release scheitert:** Ursache beheben und den fehlgeschlagenen Lauf (oder einzelne Jobs) auf GitHub
 neu starten. Das ist sicher: Ein Upload ersetzt eine vorhandene Datei gleichen Namens im Release, statt zu scheitern.

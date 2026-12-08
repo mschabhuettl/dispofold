@@ -14,6 +14,7 @@ der Download braucht kein GitHub-Konto.
 | Windows portabel | `Dispofold-<version>-windows-portable.zip` | ohne Installation | verschlüsselte Datei im Ordner `daten\` neben dem Programm |
 | Linux (x86_64) | `Dispofold-<version>-linux-amd64.deb`, `Dispofold-<version>-linux-x86_64.rpm` | ein Arbeitsplatz | verschlüsselte Datei im Benutzerordner |
 | Linux (arm64) | `Dispofold-<version>-linux-arm64.deb`, `Dispofold-<version>-linux-aarch64.rpm` | ein Arbeitsplatz mit ARM-Prozessor | verschlüsselte Datei im Benutzerordner |
+| Arch Linux (x86_64, aarch64) | Paket `dispofold-bin` im AUR, aus den deb-Dateien des Release | ein Arbeitsplatz | verschlüsselte Datei im Benutzerordner |
 | macOS (Apple Silicon) | `Dispofold-<version>-macos.dmg` | ein Mac mit M-Prozessor | verschlüsselte Datei im Benutzerordner |
 | Update für alle Desktop-Varianten | `dispofold-<version>-update.zip` (signiert) | Updates ohne neuen Installer | |
 
@@ -492,6 +493,18 @@ Start, startet aber trotzdem. Das portable ZIP gehört deshalb auf ein lokales L
 - **Deinstallieren:** `sudo apt remove dispofold` oder `sudo dnf remove dispofold`. Die Daten in
   `~/.local/share/dispofold` bleiben.
 
+### Arch Linux: AUR
+
+- **Installieren:** `yay -S dispofold-bin` (oder ein anderes AUR-Hilfsprogramm; von Hand: `git clone
+  https://aur.archlinux.org/dispofold-bin.git`, dann `makepkg -si` im Ordner). Das Paket nimmt das deb des Release
+  für x86_64 oder aarch64 und prüft es mit der Prüfsumme aus `SHA256SUMS`. Programm, Befehl und Menüeintrag sind wie
+  beim deb, dazu die Datei `/usr/lib/Dispofold/PACKAGE_MANAGER`. Das PKGBUILD liegt im Repository unter
+  `packaging/aur/dispofold-bin/`.
+- **Update:** `yay -Syu dispofold-bin` (oder mit dem ganzen System `yay -Syu`). Das Programm aktualisiert sich hier
+  nicht selbst: Es fragt nicht nach der Update-Suche, sucht nicht, und unter **Einstellungen > Updates** stehen nur
+  die installierte Version und dieser Befehl.
+- **Deinstallieren:** `sudo pacman -R dispofold-bin`. Die Daten in `~/.local/share/dispofold` bleiben.
+
 ### macOS: .dmg
 
 Für Macs mit Apple Silicon (M-Prozessor). Ältere Macs mit Intel-Prozessor werden nicht unterstützt.
@@ -530,6 +543,9 @@ Systeme.
 - Vor dem ersten Start einer neuen Version sichert das Programm die Datenbank. Wird die neue Version nicht
   innerhalb von 3 Minuten bereit, kehrt es mit dieser Sicherung zur vorigen Version zurück und meldet das.
 - Java-Laufzeit, Launcher und Programmfenster werden nur mit einem neuen Setup, ZIP, Paket oder dmg erneuert.
+- **Flatpak und AUR-Paket** aktualisiert Flatpak bzw. die Paketverwaltung, nicht das Programm (siehe
+  [Flatpak](flatpak.md#aktualisieren) und [Arch Linux](#arch-linux-aur)). Dort gibt es weder die Frage noch die
+  Suche, und Update-Dateien lassen sich nicht einspielen.
 - **Zurück zur vorigen Version von Hand:** Ein Update lässt sich nicht mit einer älteren Update-Datei
   zurücknehmen, ältere Versionen lehnt das Programm ab. Wer zurück will, weil die neue Version zwar startet, aber
   nicht wie gewünscht arbeitet, braucht eine Kopie von `daten` und `versionen` von vor dem Update (siehe den

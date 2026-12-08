@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Tests the AUR package packaging/aur/dispofold-bin/ in a clean Arch Linux container: makepkg -s as an unprivileged
+# build user (the deb comes from the release the PKGBUILD names), namcap on PKGBUILD and package, install with
+# pacman, the program's self-test (scripts/desktop/selftest-package.sh: window, launcher, Java runtime and backend,
+# demo data, plan, export, quit) under strace, so that every network connection is listed, then removal. Fails when
+# the self-test fails, when the program connects anywhere but the loopback, or when removal leaves files behind.
+# Usage: tools/aur/test-package.sh <out-dir> [<image>]   (image default archlinux:latest; for aarch64 an Arch Linux
+#        ARM image with --platform, see TEST_PLATFORM)
+# Writes into <out-dir>: test.log, namcap.txt, connect.txt, selftest.json and the built package.
+# Needs: docker. TEST_PLATFORM=linux/arm64 runs the image under emulation.
+set -euo pipefail
+if [ "${1:-}" != --inside ]; then
+  OUT=${1:?output directory}
+  IMAGE=${2:-archlinux:latest}
+  ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+  mkdir -p "$OUT"
+  OUT=$(cd "$OUT" && pwd)
+  docker run --rm ${TEST_PLATFORM:+--platform "$TEST_PLATFORM"} -v "$ROOT:/repo:ro" -v "$OUT:/out" "$IMAGE" \
+    bash /repo/tools/aur/test-package.sh --inside 2>&1 | tee "$OUT/test.log"
+  exit "${PIPESTATUS[0]}"
+fi
+
+step() { echo; echo "== $*"; }
+# what the system holds outside the build user's home and the package manager's own records
+snapshot() {
+  find /usr /etc /opt /var -xdev -path /var/lib/pacman -prune -o -path /var/cache -prune -o -path /var/log -prune \
+    -o -path /var/tmp -prune -o -path /etc/ld.so.cache -prune -o -print 2>/dev/null | sort
+}
+
+step "system: $(uname -m), $(grep -m1 PRETTY_NAME /etc/os-release)"
+pacman -Syu --noconfirm --needed base-devel namcap >/dev/null
+useradd -m build
+echo 'build ALL=(root) NOPASSWD: /usr/bin/pacman' > /etc/sudoers.d/build
+cp -r /repo/packaging/aur/dispofold-bin /home/build/pkg
+chown -R build: /home/build/pkg
+
+step "makepkg -s (as the user build)"
+su build -c 'cd ~/pkg && makepkg -s --noconfirm'
+PKG=$(ls /home/build/pkg/dispofold-bin-*.pkg.tar.zst)
+cp "$PKG" /out/
+
+step "namcap"
+cd /home/build/pkg
+{ echo "\$ namcap PKGBUILD"; namcap PKGBUILD; echo "\$ namcap $(basename "$PKG")"; namcap "$PKG"; } | tee /out/namcap.txt
+
+step "tools for the self-test (not part of the package)"
+pacman -S --noconfirm --needed xorg-server-xvfb xorg-xauth dbus jq strace >/dev/null
+snapshot > /tmp/before.txt
+
+step "pacman -U"
+pacman -U --noconfirm "$PKG"
+pacman -Qi dispofold-bin | grep -E '^(Name|Version|Architecture|Depends On|Installed Size)'
+pacman -Qkk dispofold-bin
+test "$(cat /usr/lib/Dispofold/PACKAGE_MANAGER)" = 'yay -Syu dispofold-bin'
+test -f /usr/share/licenses/dispofold-bin/LICENSE
+
+step "self-test under strace (every connect of the program and its children)"
+chmod 777 /out
+su build -c 'strace -f -qq -e trace=connect -o /out/connect.txt /repo/scripts/desktop/selftest-package.sh /usr/bin/dispofold /tmp/selftest' \
+  || { echo "self-test FAILED"; exit 1; }
+cp /tmp/selftest/selftest.json /out/
+jq -e '.steps[] | select(.name == "update question") | .detail | startswith("package manager: not asked")' \
+  /out/selftest.json >/dev/null || { echo "the program asked about updates or is not in package mode"; exit 1; }
+echo "update question: $(jq -r '.steps[] | select(.name == "update question") | .detail' /out/selftest.json)"
+# Internet connections are AF_INET or AF_INET6; allowed are only the loopback addresses.
+outside=$(grep -E 'sa_family=AF_INET6?' /out/connect.txt | grep -v -E 'inet_addr\("127\.|inet_pton\(AF_INET6, "::1"|"::ffff:127\.' || true)
+echo "connect calls: $(grep -c 'connect(' /out/connect.txt), to the internet: $(printf '%s' "$outside" | grep -c . || true)"
+[ -z "$outside" ] || { echo "$outside"; echo "the program connected outside the loopback"; exit 1; }
+
+step "pacman -R"
+pacman -R --noconfirm dispofold-bin
+snapshot > /tmp/after.txt
+if ! diff /tmp/before.txt /tmp/after.txt; then
+  echo "removal left files behind (> new, < gone)"; exit 1
+fi
+echo "nothing left behind"
+step "OK"
