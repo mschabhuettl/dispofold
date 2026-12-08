@@ -117,7 +117,7 @@ zusammenpasst, jeweils mit dem nächsten Schritt.
 
 ## 6. Einen Urlaub eintragen
 
-Im Menü **Eingaben** oben bei **Person** „Ahornbichler Anna“ wählen. Unter **Abwesenheiten** (1) **Von** 25.01.,
+Im Menü **Eingaben** oben bei **Person für Abwesenheiten, Frei und Vorgaben** „Ahornbichler Anna“ wählen. Unter **Abwesenheiten** (1) **Von** 25.01.,
 **Bis** 29.01. und **Art** „U Urlaub“ eingeben und **Hinzufügen** klicken.
 
 ![Eingaben mit dem neuen Urlaub](../screenshots/schnellstart-06-urlaub.png)
@@ -129,7 +129,7 @@ herausnimmt.
 ## 7. Einen Wunsch und eine Vorgabe eintragen
 
 Ein [Wunsch](begriffe.md#wunsch) heißt: vielleicht. Eine [Vorgabe](begriffe.md#vorgabe) heißt: sicher. Bei
-**Person** „Steinmayr Jakob“ wählen. Unter **Frei** (1) **Datum** 15.01. und **Art** „gewünscht“ eingeben,
+**Person für Abwesenheiten, Frei und Vorgaben** „Steinmayr Jakob“ wählen. Unter **Frei** (1) **Datum** 15.01. und **Art** „gewünscht“ eingeben,
 **Hinzufügen**. Für den 22. hat er sich schon frei gewünscht; das soll sicher gelten: **Datum** 22.01. und **Art**
 „sicher“, **Hinzufügen**.
 

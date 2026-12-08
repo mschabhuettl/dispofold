@@ -247,7 +247,7 @@ export const TEXTS = {
   'masterdata.filterLabel': '{section} filtern',
   'masterdata.noMatch': 'Keine Treffer.',
   'masterdata.peopleLink': 'Personen bearbeiten',
-  'inputs.filter': 'Person',
+  'inputs.filter': 'Person für Abwesenheiten, Frei und Vorgaben',
   'inputs.filter.all': 'Alle Personen',
   'inputs.from': 'Von',
   'inputs.to': 'Bis',

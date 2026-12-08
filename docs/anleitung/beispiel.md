@@ -81,12 +81,12 @@ Die Demodaten bringen schon viele Abwesenheiten und Wünsche mit. Drei kommen da
 25. bis 29. Jänner Urlaub, Jakob Steinmayr wünscht sich den 15. frei, und am 22., den er sich schon frei
 gewünscht hat, soll er sicher frei haben.
 
-1. **Eingaben**, oben bei **Person** (1) „Ahornbichler Anna“ wählen. Die Seite zeigt dann nur ihre Einträge, und
+1. **Eingaben**, oben bei **Person für Abwesenheiten, Frei und Vorgaben** (1) „Ahornbichler Anna“ wählen. Die Seite zeigt dann nur ihre Einträge, und
    alles, was man darunter einträgt, gilt für sie.
 2. In der Zeile über der Liste **Abwesenheiten** (2) **Von** 25.01., **Bis** 29.01. und **Art** „U Urlaub“
    eingeben, **Hinzufügen**. Der Eintrag ist sofort gespeichert, die neue Zeile (3) ist markiert, und unten steht
    „Hinzugefügt und gespeichert.“ mit **Rückgängig**.
-3. Oben bei **Person** „Steinmayr Jakob“ wählen. Unter **Frei** **Datum** 15.01. und **Art** „gewünscht“,
+3. Oben bei **Person für Abwesenheiten, Frei und Vorgaben** „Steinmayr Jakob“ wählen. Unter **Frei** **Datum** 15.01. und **Art** „gewünscht“,
    **Hinzufügen**; dann **Datum** 22.01. und **Art** „sicher“, **Hinzufügen**. Der 15. steht danach unter
    **Wünsche** („frei gewünscht“), der 22. unter **Vorgaben** („frei sicher“). Die Links **Abwesenheiten**,
    **Wünsche** und **Vorgaben** unter dem Titel springen zu den Listen.
