@@ -21,10 +21,12 @@ if [ "${1:-}" != --inside ]; then
 fi
 
 step() { echo; echo "== $*"; }
-# what the system holds outside the build user's home and the package manager's own records
+# what the system holds outside the build user's home and the package manager's own records; the MIME caches of
+# desktop-file-utils' pacman hook are left out (created for the first desktop file, checked separately below)
 snapshot() {
   find /usr /etc /opt /var -xdev -path /var/lib/pacman -prune -o -path /var/cache -prune -o -path /var/log -prune \
-    -o -path /var/tmp -prune -o -path /etc/ld.so.cache -prune -o -print 2>/dev/null | sort
+    -o -path /var/tmp -prune -o -path /etc/ld.so.cache -prune -o -path /usr/share/applications/mimeinfo.cache -prune \
+    -o -path /usr/share/applications/intent.cache -prune -o -print 2>/dev/null | sort
 }
 
 step "system: $(uname -m), $(grep -m1 PRETTY_NAME /etc/os-release)"
@@ -73,5 +75,8 @@ snapshot > /tmp/after.txt
 if ! diff /tmp/before.txt /tmp/after.txt; then
   echo "removal left files behind (> new, < gone)"; exit 1
 fi
-echo "nothing left behind"
+if grep -i -l dispofold /usr/share/applications/*.cache /usr/share/icons/hicolor/icon-theme.cache 2>/dev/null; then
+  echo "a system cache still names Dispofold"; exit 1
+fi
+echo "nothing left behind, no system cache names Dispofold"
 step "OK"

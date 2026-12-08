@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Self-test of the company agreement check in scripts/check-repo.sh: the current tree passes, a planted hint in
-# user-facing text fails, the generic sentences stay allowed. Runs in a temporary worktree of HEAD, so that the
+# user-facing text fails, the generic sentences stay allowed. Also of the one exception to the private address
+# check: allowed only as the first line of an AUR PKGBUILD. Runs in a temporary worktree of HEAD, so that the
 # shared checkout is not touched. The planted words are assembled at run time, so that this file does not contain
 # them.
 set -euo pipefail
@@ -46,6 +47,16 @@ if ! "$ROOT/scripts/check-repo.sh" > "$WORK/out" 2>&1; then
   echo "Generic sentences fail:"; cat "$WORK/out"; fail=1
 fi
 git checkout -q -- docs/anleitung/fragen.md
+
+# The commits' address outside the maintainer line of the AUR package fails.
+address="matthias@matthiass""chabhuettl.com"
+for file in docs/anleitung/fragen.md packaging/aur/dispofold-bin/PKGBUILD; do
+  printf '\n# Maintainer: %s\n' "$address" >> "$file"
+  if "$ROOT/scripts/check-repo.sh" > "$WORK/out" 2>&1 || ! grep -q "Private hosts or account in tracked files" "$WORK/out"; then
+    echo "Not caught in $file: $address"; fail=1
+  fi
+  git checkout -q -- "$file"
+done
 
 if [ "$fail" -ne 0 ]; then
   echo "test-check-repo: FAILED"; exit 1

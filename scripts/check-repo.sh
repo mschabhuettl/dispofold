@@ -6,7 +6,8 @@
 # 4. No names of other hosting platforms in commit messages or files.
 # 5. No mention of the old planning system in commit messages, nor in files outside its import plugin.
 # 6. No organisation, region, previous project or font names.
-# 7. No private domain, LAN address or account name of the owner's own hosting.
+# 7. No private domain, LAN address or account name of the owner's own hosting (only exception: the maintainer line
+#    of the AUR package, which names the commits' address; self-test: test-check-repo.sh).
 # 8. No company agreement named as the source of a value in user-facing text (self-test: test-check-repo.sh).
 # The search patterns use character classes so that this file does not match itself.
 set -euo pipefail
@@ -108,7 +109,9 @@ private='(^|[^m])[s]chabhuettl|\b192\.168\.[0-9]'
 if git log --format='%B' | grep -n -i -E "$private"; then
   echo "Private hosts or account in commit messages"; fail=1
 fi
-if git grep -I -n -i -E "$private"; then
+# Only exception: the maintainer line of the AUR package names the address of the repository's commits.
+maintainer='^packaging/aur/[^/:]+/PKGBUILD:1:# Maintainer: Matthias Schabhüttl <matthias@matthias[s]chabhuettl\.com>$'
+if git grep -I -n -i -E "$private" | grep -v -E "$maintainer"; then
   echo "Private hosts or account in tracked files"; fail=1
 fi
 
