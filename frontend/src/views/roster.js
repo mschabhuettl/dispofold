@@ -1,7 +1,7 @@
 // Dienstplan: people x days of the month, cell editing, absences from a cell, solving with progress polling.
 import { demandFigures, scoreFigures } from '../lib/api.js';
 import { tintStyle } from '../lib/colors.js';
-import { dayLabel, monthDates, monthLabel } from '../lib/dates.js';
+import { addMonths, dayLabel, monthDates, monthLabel } from '../lib/dates.js';
 import { append, fmt, guarded, h, toast } from '../lib/dom.js';
 import { NAME_MODES, personLabel, printParts } from '../lib/functions-model.js';
 import { NEUTRAL_ABSENCE, buildGrid, cellRequest, cellsEditable } from '../lib/grid-model.js';
@@ -25,6 +25,9 @@ export async function render(root, ctx) {
   let period = initialPeriod;
   let state = initialState;
   let analysis = state.plan.assignments.length && !state.solving ? await api.analysis(month).catch(() => null) : null;
+  // a month planned before its predecessor is closed: the predecessor's figures count only after its closing
+  const earlier = canEdit && !initialState.plan.assignments.length
+    ? (await api.months().catch(() => null))?.find((m) => m.month === addMonths(month, -1) && m.status && m.status !== 'EMPTY' && m.status !== 'CLOSED') : null;
   const storedArea = sessionStorage.getItem('roster-area');
   let areaId = dataset.areas.some((a) => a.id === storedArea) ? storedArea : '';
   let search = '';
@@ -133,6 +136,7 @@ export async function render(root, ctx) {
         // the plan no longer matches its inputs or the previous month: plan again (the reasons as tooltip)
         staleReasons.length > 0 && h('span.badge.badge-warn', { title: staleReasons.join(' ') }, t('closeMonth.stale'))),
     ]);
+    if (earlier && !plan.assignments.length) status.append(h('p.muted', {}, t('roster.previousOpen', { previous: monthLabel(earlier.month) })));
     if (focused?.isConnected && document.activeElement !== focused) focused.focus();
     if (canEdit) {
       btnSolve.disabled = state.solving || closed() || !dataset.people.length;
