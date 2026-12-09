@@ -242,6 +242,12 @@ try {
     return { text: tr.textContent, inView: b.top >= 0 && b.bottom <= window.innerHeight };
   }));
   check('the new rows are marked and in view', added.length === 2 && added.every((a) => a.inView), JSON.stringify(added));
+  // an absence on the day of a Vorgabe with a duty: the message says to remove the Vorgabe, not the plan cell
+  r = await enter(day(7), '', 'U');
+  check('absence on a Vorgabe: remove it under Vorgaben', r.toast === 'Hinzugefügt und gespeichert. Am Do 07.01. gibt eine Vorgabe einen Dienst vor: '
+    + 'Neu planen ändert ihn nicht, der Konflikt bleibt, bis die Vorgabe unter „Vorgaben“ entfernt ist.', r.toast);
+  r = await undo();
+  check('and taken back', r.toast === 'Rückgängig gemacht' && !r.sent[0].absences.some((a) => a.personId === person.id && a.date === day(7)), r.toast);
 
   // The answer names the plan cell a Vorgabe replaced: its undo sends it back with the plan's fingerprint.
   const replacedCell = { personId: person.id, date: day(9), shiftId: areaShifts[0].id, compRest: false, pinned: false };

@@ -130,11 +130,14 @@ export async function render(root, ctx) {
       const days = daysEntered('abs-from', 'abs-to');
       const typeCode = val('abs-type');
       if (!days) return;
-      // a duty fixed in the plan or as a Vorgabe stays when planning again: say so, the conflict is solved in the plan
-      const kept = [...(state?.plan?.assignments ?? []).filter((a) => a.pinned), ...period.fixed]
-        .filter((a) => a.shiftId && a.personId === shownPerson && days.includes(a.date)).map((a) => a.date);
-      add('absences', days, (date) => ({ personId: shownPerson, date, typeCode }),
-        kept.length ? t('inputs.absenceOnFixed', { days: [...new Set(kept)].sort().map(dayLabel).join(', ') }) : undefined);
+      // a duty fixed in the plan or as a Vorgabe stays when planning again: say so, and where it is removed
+      const on = (list) => list.filter((a) => a.shiftId && a.personId === shownPerson && days.includes(a.date)).map((a) => a.date);
+      const vorgabe = on(period.fixed);
+      const pinned = on((state?.plan?.assignments ?? []).filter((a) => a.pinned)).filter((d) => !vorgabe.includes(d));
+      const label = (list) => [...new Set(list)].sort().map(dayLabel).join(', ');
+      add('absences', days, (date) => ({ personId: shownPerson, date, typeCode }), [t('inputs.addedSaved'),
+        vorgabe.length && t('inputs.absenceOnFixed', { days: label(vorgabe) }),
+        pinned.length && t('inputs.absenceOnPinned', { days: label(pinned) })].filter(Boolean).join(' '));
     })),
     // '' instead of false: root.append would print "false"
     !canEdit ? '' : section(t('inputs.section.free'), 'free', t('help.field.inputs.free'), addForm('free', [

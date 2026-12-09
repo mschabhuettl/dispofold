@@ -43,7 +43,7 @@ mehrere Tage steht als ein Eintrag mit Zeitraum und Zahl der Tage in der Liste.
   hier nur die Abwesenheit: Geplante Dienste an diesen Tagen bleiben stehen und sind Konflikte, bis man sie in der
   Zelle mit **Dienst entfernen (frei)** entfernt oder neu plant (siehe [Planen](planen.md#wie-soll-geplant-werden)).
   Ein fixierter Dienst oder eine Vorgabe bleibt auch beim Neu planen stehen; die Meldung nach **Hinzufügen** nennt
-  solche Tage, dann den Dienst im Dienstplan entfernen.
+  solche Tage. Dann den fixierten Dienst im Dienstplan entfernen, eine Vorgabe unter **Vorgaben**.
 - **Krankmeldung nach dem Planen:** im **Dienstplan** die Zelle der Person am ersten Tag anklicken und
   **Abwesenheit eintragen …** wählen. Dann werden die Dienste der Person an diesen Tagen sofort zu offenen
   Diensten, ohne Konflikt; die Abwesenheit steht danach auch hier. Siehe
