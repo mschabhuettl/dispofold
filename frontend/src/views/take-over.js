@@ -57,7 +57,7 @@ export function fileSource(ctx, current, { demo = true, level = 'h2' } = {}) {
     // what the import refuses anyway, told here already (the server still decides)
     const refusal = d.format !== DATASET_FORMAT || !Array.isArray(d.people) || !Array.isArray(d.periods ?? [])
       ? t('takeOver.notDataset')
-      : d.version !== DATASET_VERSION ? t('error.import.version', { version: d.version ?? '–' }) : null;
+      : Number(d.version) !== DATASET_VERSION ? t('error.import.version', { version: d.version ?? '–' }) : null;
     if (refusal) {
       data = null;
       take.disabled = true;
