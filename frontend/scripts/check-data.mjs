@@ -162,6 +162,15 @@ try {
   check('export says it is no full backup and what is missing', /Keine vollständige Sicherung.*keine Pläne.*keine Regeln/.test(notFull)
     && notFull.includes('die IT die Datenbank'), notFull);
   check('keep option off without changes', !(await page.locator('#dataset-keep').isChecked()));
+  // a file of another format version: refused at Einlesen already, with its version and what to do
+  await page.setInputFiles('#dataset-file', { name: 'alt.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...fixture, version: 1 })) });
+  await page.locator('#dataset-read-run').click();
+  const versionText = await page.locator('#dataset-read .alert-error').innerText();
+  check('another format version is refused at Einlesen', /Version 1, diese Version von Dispofold liest Version 2/.test(versionText)
+    && await page.locator('#dataset-take').isDisabled(), versionText);
+  await page.setInputFiles('#dataset-file', { name: 'plan.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...fixture, format: 'dispofold/plan' })) });
+  await page.locator('#dataset-read-run').click();
+  check('a file of another format is refused at Einlesen', (await page.locator('#dataset-read .alert-error').innerText()).includes('kein Datensatz von Dispofold'));
 
   // loading a corrections file: refused with its reason, else a summary to confirm, the file sent as it is
   const pick = (text) => page.setInputFiles('#corrections-file', { name: 'korrekturen.json', mimeType: 'application/json', buffer: Buffer.from(text) });

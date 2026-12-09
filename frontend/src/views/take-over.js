@@ -8,6 +8,9 @@ import { info } from '../lib/info.js';
 import { t } from '../lib/texts.js';
 
 const SOURCE = 'importSource';
+/** The dataset format this version reads (docs/datenformat.md); other versions the import refuses. */
+const DATASET_FORMAT = 'dispofold/dataset';
+const DATASET_VERSION = 2;
 
 /** The JSON of the file chosen in a file input. */
 export const readJson = (input) => new Promise((resolve, reject) => {
@@ -51,10 +54,14 @@ export function fileSource(ctx, current, { demo = true, level = 'h2' } = {}) {
   const readButton = button(t('takeOver.read'), async () => {
     const d = await guarded(() => readJson(input));
     if (!d) return;
-    if (!Array.isArray(d.people) || !Array.isArray(d.periods ?? [])) {
+    // what the import refuses anyway, told here already (the server still decides)
+    const refusal = d.format !== DATASET_FORMAT || !Array.isArray(d.people) || !Array.isArray(d.periods ?? [])
+      ? t('takeOver.notDataset')
+      : d.version !== DATASET_VERSION ? t('error.import.version', { version: d.version ?? '–' }) : null;
+    if (refusal) {
       data = null;
       take.disabled = true;
-      read.replaceChildren(h('p.alert.alert-error', { role: 'alert' }, t('takeOver.notDataset')));
+      read.replaceChildren(h('p.alert.alert-error', { role: 'alert' }, refusal));
       return;
     }
     data = d;

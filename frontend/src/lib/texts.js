@@ -1516,7 +1516,7 @@ export const TEXTS = {
   // import errors and warnings (docs/datenformat.md, "Fehlercodes beim Import")
   'error.import.invalid': 'Der Datensatz wurde nicht importiert: {count} Fehler.',
   'error.import.format': 'Die Datei ist kein Dispofold-Datensatz.',
-  'error.import.version': 'Der Datensatz stammt aus einer nicht unterstützten Version von Dispofold.',
+  'error.import.version': 'Die Datei hat das Datensatzformat Version {version}, diese Version von Dispofold liest Version 2. Stammt die Datei aus einer neueren Version von Dispofold, zuerst Dispofold aktualisieren; sonst die Datei mit einer passenden Version neu exportieren.',
   'error.import.noPeople': 'Der Datensatz enthält keine Personen.',
   'error.import.noShifts': 'Der Datensatz enthält keine Schichten.',
   'error.import.missingField': '{kind} Nr. {number}: Pflichtfeld „{field}“ fehlt.',
