@@ -7,7 +7,7 @@ import { append, fmt, guarded, h, toast } from '../lib/dom.js';
 import { hitEffect } from '../lib/explain.js';
 import { NAME_MODES, personLabel, printParts } from '../lib/functions-model.js';
 import { NEUTRAL_ABSENCE, buildGrid, cellRequest, cellsEditable } from '../lib/grid-model.js';
-import { areasWithoutDemand, defaultSolveMode, finishedMessage, openDuties, planHeadline } from '../lib/plan-status.js';
+import { areasWithoutDemand, defaultSolveMode, finishedMessage, hasDuties, openDuties, planHeadline } from '../lib/plan-status.js';
 import { info } from '../lib/info.js';
 import { printHeader, printStatus } from '../lib/print.js';
 import { needsRulesForCategories, onRequestTest } from '../lib/restrictions.js';
@@ -614,7 +614,7 @@ export async function render(root, ctx) {
    */
   async function solve() {
     let mode = 'improve';
-    if (state.plan.assignments.some((a) => a.shiftId)) {
+    if (hasDuties(state.plan.assignments, dataset.people)) {
       // the printed or exported mark as stored now
       const now = await guarded(() => api.planState(month));
       if (!now) return;

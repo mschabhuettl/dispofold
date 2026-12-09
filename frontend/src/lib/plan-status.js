@@ -79,6 +79,15 @@ export function openDuties(gaps = [], shifts = []) {
  * exported (issued) or the month has begun (today, 'YYYY-MM-DD', on or after its first day), else 'improve'
  * ("Verbessern"); "Ganz neu planen" is 'fresh'.
  */
+/**
+ * Whether "Planen" asks how to plan: the plan has duties of people in the data. Duties of people that are gone (the
+ * plan of an earlier dataset, e.g. the demo data before a real import) show nowhere and are not asked about.
+ */
+export const hasDuties = (assignments, people) => {
+  const ids = new Set(people.map((p) => p.id));
+  return assignments.some((a) => a.shiftId && ids.has(a.personId));
+};
+
 export const defaultSolveMode = ({ issued = null, month, today }) => (issued || today >= `${month}-01` ? 'gaps' : 'improve');
 
 /**

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { areasWithoutDemand, chipCount, closeChecklist, defaultSolveMode, finishedMessage, openDuties, planHeadline, problemConstraints, scoreWords } from '../src/lib/plan-status.js';
+import { areasWithoutDemand, chipCount, closeChecklist, defaultSolveMode, hasDuties, finishedMessage, openDuties, planHeadline, problemConstraints, scoreWords } from '../src/lib/plan-status.js';
 
 test('headline: one verdict with one number, rule violations first', () => {
   assert.deepEqual(planHeadline({ hard: 0, open: 0, uncoveredHours: 0 }), { level: 'good', text: 'Plan verwendbar' });
@@ -101,4 +101,11 @@ test('the message at the end of a planning says when the time limit ended it bef
   assert.equal(finishedMessage({ timeLimitReached: false }), 'Planung beendet');
   assert.equal(finishedMessage({}), 'Planung beendet');
   assert.equal(finishedMessage({ timeLimitReached: true }), 'Planung beendet: Zeitgrenze erreicht, Plan hängt vom Rechner ab');
+});
+
+test('Planen asks how to plan only for duties of people in the data', () => {
+  const people = [{ id: 'E1' }, { id: 'E2' }];
+  assert.equal(hasDuties([{ personId: 'E1', shiftId: null }, { personId: 'P0001', shiftId: 'A1' }], people), false);
+  assert.equal(hasDuties([{ personId: 'E2', shiftId: 'F' }, { personId: 'P0001', shiftId: 'A1' }], people), true);
+  assert.equal(hasDuties([], people), false);
 });
