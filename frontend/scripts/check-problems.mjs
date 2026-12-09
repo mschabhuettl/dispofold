@@ -241,6 +241,27 @@ try {
     .join() === 'HARD,HARD');
   check('the notes on quality keep the rest', await page.locator('#check-quality li[data-level=HARD]').count() === 0
     && await page.locator('#check-quality li[data-level]').count() > 0);
+  // a duty despite an absence: when the duty is fixed, the entry says that planning again keeps it
+  await page.unroute(problemsUrl);
+  const duties = (await (await page.request.get(`${base}/api/plans/${month}`)).json()).plan.assignments.filter((a) => a.shiftId && !a.pinned);
+  const [kept, free] = [duties[0], duties.find((a) => a.personId !== duties[0].personId)];
+  await page.route(stateUrl, async (route) => {
+    const s = await (await route.fetch()).json();
+    s.plan.assignments = s.plan.assignments.map((a) => (a === kept || (a.personId === kept.personId && a.date === kept.date) ? { ...a, pinned: true } : a));
+    await route.fulfill({ json: s });
+  });
+  await page.route(problemsUrl, async (route) => {
+    const list = await (await route.fetch()).json();
+    const hit = (a) => ({ constraintId: 'absence', level: 'HARD', score: -1, personId: a.personId, date: a.date, code: 'absence', params: { typeCode: 'U' } });
+    await route.fulfill({ json: [...list, hit(kept), hit(free)] });
+  });
+  await page.reload();
+  await page.locator('#check-data').waitFor();
+  const absenceEntries = await page.locator('#check-problems li[data-rule="absence"]').allTextContents(); // in a closed group
+  const keptNote = 'Der Dienst ist fixiert: Neu planen ändert ihn nicht';
+  check('a fixed duty despite an absence: the entry says planning again keeps it', absenceEntries.length === 2
+    && absenceEntries.filter((x) => x.includes(keptNote)).length === 1, absenceEntries.join(' | '));
+  await page.unroute(stateUrl);
   await page.unroute(analysisUrl);
   await page.unroute(problemsUrl);
 
