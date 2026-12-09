@@ -767,6 +767,7 @@ export const TEXTS = {
   'roster.conflict': 'Konflikt: {label}. Das ist ein Regelverstoß.',
   'roster.removeDuty': 'Dienst entfernen (frei)',
   'roster.conflictFixed': 'Der Dienst ist eine Vorgabe aus den Eingaben und muss auch dort entfernt werden.',
+  'roster.conflictPinned': 'Der Dienst ist fixiert: Neu planen ändert ihn nicht, der Konflikt bleibt, bis der Dienst entfernt ist.',
   'roster.absence': 'Abwesenheit: {label}.',
   'roster.absenceHint': 'Abwesenheiten werden unter „Eingaben“ geändert.',
   'roster.fixedFromInputs': 'Vorgabe aus den Eingaben, bleibt beim Lösen der Fixierungen erhalten.',

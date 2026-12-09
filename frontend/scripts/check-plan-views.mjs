@@ -435,6 +435,20 @@ try {
   const toConflict = await page.evaluate(() => ({ cell: document.activeElement.dataset.cell, left: document.querySelector('.roster-wrap').scrollLeft,
     hard: document.activeElement.classList.contains('cell-hard') }));
   check('the link shows the conflict', toConflict.cell === `${late.personId}|${late.date}` && toConflict.hard && toConflict.left > 0, JSON.stringify(toConflict));
+  // the same duty fixed: its choice says why planning again keeps the conflict
+  await page.route(`**/api/plans/${month}`, async (route) => {
+    const s = await (await route.fetch()).json();
+    s.plan.assignments = s.plan.assignments.map((a) => (a.personId === late.personId && a.date === late.date ? { ...a, pinned: true } : a));
+    await route.fulfill({ json: s });
+  });
+  await page.reload();
+  await page.locator('.roster-wrap table').waitFor();
+  await jump.click();
+  await page.keyboard.press('Enter');
+  const pinnedConflict = await page.locator('.popover').innerText();
+  check('a fixed duty despite an absence: planning again keeps it', pinnedConflict.includes('Der Dienst ist fixiert: Neu planen ändert ihn nicht'), pinnedConflict);
+  await page.keyboard.press('Escape');
+  await page.unroute(`**/api/plans/${month}`);
   await page.unroute(`**/api/periods/${month}`);
   await page.unroute(`**/api/plans/${month}/analysis`);
   await page.reload();

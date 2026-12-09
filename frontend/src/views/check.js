@@ -36,6 +36,13 @@ export async function render(root, ctx) {
   if (!planned) root.append(h('p.alert', {}, t('check.noPlan')));
   else {
     const entries = problems && analysis ? problemEntries(problems, analysis.constraints, dataset.people) : null;
+    // a duty despite an absence that planning again does not take away: fixed in the plan or a Vorgabe
+    const key = (x) => `${x.personId}|${x.date}`;
+    const pinned = new Set(state.plan.assignments.filter((a) => a.pinned && a.shiftId).map(key));
+    const fixed = new Set((period?.fixed ?? []).filter((f) => f.shiftId).map(key));
+    for (const e of entries ?? []) {
+      if (e.hit.constraintId === 'absence') e.kept = fixed.has(key(e.hit)) ? 'fixed' : pinned.has(key(e.hit)) ? 'pinned' : null;
+    }
     // who could be asked: only where a duty can be set
     const ask = cellsEditable({ canEdit: ctx.canEdit, solving: state.solving, closed: state.plan.status === 'CLOSED' });
     append(root, [verdict(state, analysis, dataset.shifts), problemSection(dataset, entries), gapSection(ctx, dataset, analysis, ask),
@@ -229,7 +236,8 @@ function entryItem(e, by, areaName) {
     person ? h('a', { href: `#/person/${encodeURIComponent(person.id)}` }, personName(person))
       : h('a', { href: timelineLink(hit.params?.areaId, hit.date) }, t('check.toTimeline')),
     by !== 'day' && h('span', {}, groupKey(e, 'day') ? dayLabel(hit.date) : t('roster.chipMonth')),
-    h('span.hit-text', {}, hitText(hit, areaName)));
+    h('span.hit-text', {}, hitText(hit, areaName)),
+    e.kept && h('span.hit-text.muted', {}, e.kept === 'fixed' ? t('roster.conflictFixed') : t('roster.conflictPinned')));
 }
 
 /** The Zeitachse on the area and day of an entry, where it names them. */

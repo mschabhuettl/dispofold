@@ -76,7 +76,7 @@ export function cellChoice({ cell, person, shifts, pick, onAbsence = null, onSwa
   return cell.conflict
     ? [h('p.alert.alert-error', {}, t('roster.conflict', { label: cell.label })),
       h('button.btn.btn-primary.btn-small', { type: 'button', onclick: pick({ shiftId: null, compRest: false }, false) }, t('roster.removeDuty')),
-      cell.fixedInPeriod && h('p.muted', {}, t('roster.conflictFixed'))]
+      cell.fixedInPeriod ? h('p.muted', {}, t('roster.conflictFixed')) : cell.pinned && h('p.muted', {}, t('roster.conflictPinned'))]
     : cell.kind === 'absence'
     ? [h('p', {}, t('roster.absence', { label: cell.label })), h('p.muted', {}, t('roster.absenceHint'))]
     : [
