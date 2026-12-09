@@ -91,9 +91,11 @@ eine kleinere Schrittzahl eintragen.
 **Ich sehe Prüfen, Eingaben oder Einstellungen nicht.** Dann ist man mit der Rolle „nur lesen“ angemeldet (oben
 rechts steht die Rolle). Die Rolle vergibt die IT. Siehe [Rolle „nur lesen“](nur-lesen.md).
 
-**Wie sichere ich meine Daten?** Die Sicherung der Datenbank ist Sache der IT (siehe
-[betrieb.md](../betrieb.md#sicherung-und-wiederherstellung)). Zusätzlich speichert **Datensatz exportieren** unter
-**Daten**, **Sichern** alle Stammdaten und Eingaben als Datei; Pläne exportiert man je Monat als JSON.
+**Wie sichere ich meine Daten?** Am Server ist die Sicherung der Datenbank Sache der IT (siehe
+[betrieb.md](../betrieb.md#sicherung-und-wiederherstellung)); im Programm am eigenen Rechner die Ordner `daten` und
+`versionen` kopieren, während Dispofold geschlossen ist. Zusätzlich speichert **Datensatz exportieren** unter
+**Daten**, **Sichern** alle Stammdaten und Eingaben als Datei; Pläne exportiert man je Monat als JSON. Was diese
+Dateien nicht enthalten, steht unter [Was die Dateien enthalten](daten.md#was-die-dateien-enthalten).
 
 ## Anmeldung
 

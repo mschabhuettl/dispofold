@@ -157,6 +157,10 @@ try {
   for (const id of ['h-import', 'h-export', 'h-corrections', 'h-anonymize']) {
     check(`intro in ${id}`, await page.locator(`section[aria-labelledby=${id}] > p.muted`).count() >= 1);
   }
+  // the exports are no full backup: what is missing, and where the full one is made (server build: by the IT)
+  const notFull = await page.locator('section[aria-labelledby=h-export] #backup-not-full').innerText();
+  check('export says it is no full backup and what is missing', /Keine vollständige Sicherung.*keine Pläne.*keine Regeln/.test(notFull)
+    && notFull.includes('die IT die Datenbank'), notFull);
   check('keep option off without changes', !(await page.locator('#dataset-keep').isChecked()));
 
   // loading a corrections file: refused with its reason, else a summary to confirm, the file sent as it is

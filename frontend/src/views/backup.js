@@ -27,6 +27,7 @@ export async function render(root, ctx, params = []) {
     const anonymizeResult = h('div', { 'aria-live': 'polite' });
     root.append(h('section.section', { 'aria-labelledby': 'h-export' }, h('h2', { id: 'h-export' }, t('data.export.heading')),
       h('p.muted', {}, t('data.export.intro')),
+      h('p.alert', { id: 'backup-not-full' }, t('data.export.notFull'), ' ', ctx.me?.desktop ? t('data.export.full.desktop') : t('data.export.full.server')),
       h('div.toolbar', {}, button(t('import.datasetExport'), exportDataset), info(t('help.import.datasetExport'), t('import.datasetExport'))),
       h('p.muted', {}, t('import.datasetExport.help')),
       h('h3', {}, t('import.export.heading', { month: monthLabel(month) }), info(t('help.import.planExport'), t('import.export.heading', { month: monthLabel(month) }))),

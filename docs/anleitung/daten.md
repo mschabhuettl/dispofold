@@ -112,9 +112,31 @@ Sicherungen und Dateien, für den gewählten Monat: einen Datensatz zurückholen
 Übernehmen), exportieren, die Korrekturdatei, pseudonymisieren und einen Plan zurückholen. Eine Erweiterung kann
 unter **Für Fachleute** eigene Dateien anbieten.
 
+### Was die Dateien enthalten
+
+Datensatz und Plan sind Dateien zum Zurückholen oder Weitergeben, keine vollständige Sicherung:
+
+| Was | Datensatz | Plan (JSON, je Monat) | Vollständige Sicherung |
+|---|---|---|---|
+| Stammdaten (auch die hier geänderten) | ja | nein | ja |
+| Eingaben der Monate (Abwesenheiten, Wünsche, Vorgaben) | ja | nein | ja |
+| Plan eines Monats mit Fixierungen | nein | ja | ja |
+| Abgeschlossene Monate und ihre Zahlen für die Historie | nein | nein | ja |
+| Regeln und Gewichte, Einstellungen von Erweiterungen | nein | nein | ja |
+
+Die vollständige Sicherung ist im Programm am eigenen Rechner eine Kopie der Ordner `daten` und `versionen`,
+während Dispofold geschlossen ist; zurückholen heißt, beide Ordner durch die Kopie ersetzen (Einzelheiten in
+[betrieb.md](../betrieb.md#desktop-programm), Abschnitt „Sicherung und Wiederherstellung“). Am Server sichert die
+IT die Datenbank ([betrieb.md](../betrieb.md#sicherung-und-wiederherstellung)). Eine Sicherung aus einer älteren
+Version bringt die neue Version beim Start selbst auf den aktuellen Stand; danach zeigen geplante Monate einmal
+**Plan veraltet: neu planen**, wenn die neue Version Pläne anders bewertet.
+
+Wer nur die Dateien hat: zuerst den Datensatz unter **Import** einlesen und übernehmen, dann je Monat den Monat
+wählen und dessen Plan unter **Plan importieren** zurückholen.
+
 ### Exportieren
 
-- **Datensatz exportieren** speichert alle Stammdaten und Planungsmonate als Datei im Format von
+- **Datensatz exportieren** speichert alle Stammdaten und die Eingaben aller Monate als Datei im Format von
   [datenformat.md](../datenformat.md). Die Datei lässt sich später wieder importieren. Sie enthält personenbezogene
   Daten (auch Stundenkonten, Einschränkungen und Familienregeln) und ist entsprechend sicher aufzubewahren.
 - **Plan Jänner 2027 exportieren** (mit dem gewählten Monat) als XLSX (Excel), CSV oder JSON, hier oder im Menü
