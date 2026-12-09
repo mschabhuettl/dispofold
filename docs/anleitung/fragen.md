@@ -122,7 +122,7 @@ Ein abgelehnter Import nennt alle Fehler auf einmal, nur mit Ids, ohne Namen. Ni
 | Der Datensatz wurde nicht importiert: … Fehler. | mindestens ein Fehler in der Datei, die Liste darunter nennt alle | die Einträge im Quellsystem oder in der Datei beheben und neu importieren |
 | Die Datei ist kein gültiges JSON (Zeile …, Spalte …). | die Datei ist beschädigt oder keine JSON-Datei | die richtige Datei wählen oder neu exportieren |
 | Die Datei ist kein Dispofold-Datensatz. (beim Einlesen: Die Datei ist kein Datensatz von Dispofold.) | eine andere Datei, etwa ein exportierter Plan | einen Datensatz aus dem Exportprogramm oder aus **Datensatz exportieren** wählen |
-| Die Datei hat das Datensatzformat Version …, diese Version von Dispofold liest Version 2. … (schon beim Einlesen) | die Datei ist neuer oder älter, als dieses Programm lesen kann | Dispofold aktualisieren oder mit passender Version exportieren |
+| Die Datei stammt aus einer anderen Version von Dispofold (Datensatzformat …), die diese Version nicht lesen kann. … (schon beim Einlesen) | die Datei ist neuer oder älter, als dieses Programm lesen kann | neuere Datei: zuerst Dispofold aktualisieren; ältere Datei: mit der Version einlesen, aus der sie stammt, dann Dispofold aktualisieren |
 | Person …: Wochenstunden müssen größer als 0 sein | ein Fehler in den Daten einer Person | im Quellsystem korrigieren |
 | … verweist auf den unbekannten Bereich … (*ebenso Person, Schicht, Abwesenheitsart*) | ein Eintrag nennt etwas, das es im Datensatz nicht gibt | im Quellsystem den Eintrag oder den fehlenden Bereich ergänzen |
 | Person …: Die gewohnte Verteilung ist ungültig | die Anteile ergeben nicht 100 % oder nennen einen fremden Bereich | im Quellsystem korrigieren |

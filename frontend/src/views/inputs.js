@@ -129,7 +129,12 @@ export async function render(root, ctx) {
     ], () => {
       const days = daysEntered('abs-from', 'abs-to');
       const typeCode = val('abs-type');
-      if (days) add('absences', days, (date) => ({ personId: shownPerson, date, typeCode }));
+      if (!days) return;
+      // a duty fixed in the plan or as a Vorgabe stays when planning again: say so, the conflict is solved in the plan
+      const kept = [...(state?.plan?.assignments ?? []).filter((a) => a.pinned), ...period.fixed]
+        .filter((a) => a.shiftId && a.personId === shownPerson && days.includes(a.date)).map((a) => a.date);
+      add('absences', days, (date) => ({ personId: shownPerson, date, typeCode }),
+        kept.length ? t('inputs.absenceOnFixed', { days: [...new Set(kept)].sort().map(dayLabel).join(', ') }) : undefined);
     })),
     // '' instead of false: root.append would print "false"
     !canEdit ? '' : section(t('inputs.section.free'), 'free', t('help.field.inputs.free'), addForm('free', [
@@ -288,8 +293,8 @@ export async function render(root, ctx) {
   }
 
   /** One entry per day for the chosen person, replacing what the person has on these days in that list. */
-  function add(list, days, entry) {
-    save(change(period, list, shownPerson, days, days.map(entry)), t('inputs.addedSaved'));
+  function add(list, days, entry, message = t('inputs.addedSaved')) {
+    save(change(period, list, shownPerson, days, days.map(entry)), message);
   }
 
   function remove(list, personId, days) {

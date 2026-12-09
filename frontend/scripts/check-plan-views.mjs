@@ -302,6 +302,28 @@ try {
     await page.waitForTimeout(500);
     const undone = (await api(page, `/api/plans/${month}`)).plan.assignments.find((a) => a.personId === other.personId && a.date === other.date);
     check('Rückgängig puts the cell back as it was', !undone.shiftId && !undone.compRest && !undone.pinned, JSON.stringify(undone));
+    // without the mouse: Enter opens the choice, the arrow keys move in it, Enter sets, Ctrl+Z in the grid takes it back
+    const otherCell = page.locator(`[data-cell="${other.personId}|${other.date}"]`);
+    await otherCell.focus();
+    await page.keyboard.press('Enter');
+    await page.locator('.popover').waitFor();
+    const firstFocused = await page.evaluate(() => document.activeElement.textContent);
+    await page.keyboard.press('ArrowDown');
+    const arrowFocused = await page.evaluate(() => document.activeElement.textContent);
+    const choiceButtons = await page.locator('.popover button').allTextContents();
+    check('arrow keys move in the cell choice', choiceButtons.indexOf(arrowFocused) === choiceButtons.indexOf(firstFocused) + 1,
+      `${firstFocused} -> ${arrowFocused}`);
+    await page.keyboard.press('Enter');
+    await page.locator('#toast .toast-action').waitFor({ timeout: 10000 });
+    const savedText = await page.locator('#toast').innerText();
+    check('the saved message ends with the day, one period', !savedText.includes('..'), savedText);
+    const setByKeys = (await api(page, `/api/plans/${month}`)).plan.assignments.find((a) => a.personId === other.personId && a.date === other.date);
+    await page.locator(`[data-cell="${other.personId}|${other.date}"]`).focus();
+    await page.keyboard.press('Control+z');
+    await page.waitForTimeout(500);
+    const undoneByKeys = (await api(page, `/api/plans/${month}`)).plan.assignments.find((a) => a.personId === other.personId && a.date === other.date);
+    check('Ctrl+Z in the grid takes the change back', Boolean(setByKeys.shiftId) && !undoneByKeys.shiftId && !undoneByKeys.pinned,
+      `${JSON.stringify(setByKeys)} -> ${JSON.stringify(undoneByKeys)}`);
     await page.evaluate(async ([m, cell]) => {
       await fetch(`/api/plans/${m}/cells`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...cell, shiftId: null, compRest: false, pinned: false }) });
     }, [month, target]);

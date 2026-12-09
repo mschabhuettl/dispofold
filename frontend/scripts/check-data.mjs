@@ -166,7 +166,7 @@ try {
   await page.setInputFiles('#dataset-file', { name: 'alt.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...fixture, version: 1 })) });
   await page.locator('#dataset-read-run').click();
   const versionText = await page.locator('#dataset-read .alert-error').innerText();
-  check('another format version is refused at Einlesen', /Version 1, diese Version von Dispofold liest Version 2/.test(versionText)
+  check('another format version is refused at Einlesen', /anderen Version von Dispofold \(Datensatzformat 1\).*zuerst Dispofold aktualisieren/.test(versionText)
     && await page.locator('#dataset-take').isDisabled(), versionText);
   await page.setInputFiles('#dataset-file', { name: 'plan.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...fixture, format: 'dispofold/plan' })) });
   await page.locator('#dataset-read-run').click();

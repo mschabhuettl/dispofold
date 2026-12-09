@@ -62,7 +62,10 @@ Schichten der Bereiche der Person, **frei** und **Ersatzruhe**; die jetzige Wahl
   **Eingaben**; die Auswahl einer Abwesenheit sagt nur, welche es ist.
 - Bei einem **Konflikt** (Dienst trotz Abwesenheit, etwa nach einer Abwesenheit, die unter **Eingaben** auf einen
   geplanten Dienst eingetragen wurde) bietet die Auswahl nur **Dienst entfernen (frei)** an.
-- Escape schließt die Auswahl ohne Änderung.
+- In der Auswahl wechseln Tab und die Pfeiltasten auf und ab zwischen den Knöpfen; Escape schließt sie ohne
+  Änderung.
+- Nach einer Änderung bietet die Meldung unten, „Geändert und gespeichert: …“, **Rückgängig** an. Im Plan macht
+  Strg+Z dasselbe, auch wenn die Meldung schon verschwunden ist, solange danach nichts anderes geändert wurde.
 
 Ein von Hand gesetzter Dienst kann eine Regel verletzen, etwa die Ruhezeit. Dann steigen die **Regelverstöße**; die
 Überschrift wird rot. Deshalb nach Änderungen von Hand die Zeile über dem Plan ansehen und vor dem Abschluss prüfen.

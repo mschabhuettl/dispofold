@@ -355,6 +355,13 @@ export async function render(root, ctx) {
       cancelSwap();
     }
   });
+  // Ctrl+Z in the grid takes back the last change, as "Rückgängig" in its message does
+  table.addEventListener('keydown', (e) => {
+    if (e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && undo.pending()) {
+      e.preventDefault();
+      undo.run();
+    }
+  });
 
   /**
    * The second cell of a swap: what cannot be swapped is said at once; otherwise the dialog shows what changes for

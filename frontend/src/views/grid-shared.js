@@ -43,12 +43,13 @@ export function createPopover(keepOpen) {
       if (e.key === 'Escape') {
         close();
         anchor.focus();
-      } else if (e.key === 'Tab') {
-        // keep focus inside the dialog
+      } else if (e.key === 'Tab' || ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.target.tagName === 'BUTTON')) {
+        // keep focus inside the dialog; the arrow keys move through it as Tab does
         const items = [...popover.querySelectorAll('button')];
         if (!items.length) return;
         const i = items.indexOf(document.activeElement);
-        const next = e.shiftKey ? (i <= 0 ? items.length - 1 : i - 1) : (i + 1) % items.length;
+        const back = e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey);
+        const next = back ? (i <= 0 ? items.length - 1 : i - 1) : (i + 1) % items.length;
         e.preventDefault();
         items[next].focus();
       }

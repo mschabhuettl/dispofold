@@ -164,6 +164,25 @@ try {
     && !r.sent[0].absences.some((a) => a.personId === person.id) && r.sent[0].absences.length === period.absences.length, r.toast);
   check('removing keeps the other lists', r.sent[0].wishes.length === period.wishes.length && r.sent[0].fixed.length === period.fixed.length);
 
+  // An absence on a duty fixed in the plan: the message says that planning again keeps the duty
+  const fixedShift = dataset.shifts.find((s) => person.areaIds.includes(s.areaId)).id;
+  await page.route(`**/api/plans/${month}`, async (route) => {
+    const s = await (await route.fetch()).json();
+    s.plan.assignments = [...s.plan.assignments.filter((a) => !(a.personId === person.id && a.date === day(25))),
+      { personId: person.id, date: day(25), shiftId: fixedShift, compRest: false, pinned: true }];
+    await route.fulfill({ json: s });
+  });
+  await page.reload();
+  await page.selectOption('#inputs-filter', person.id);
+  r = await enter(day(25), '', 'U');
+  check('absence on a fixed duty: planning again keeps it', r.sent.length === 1
+    && r.toast === 'Hinzugefügt und gespeichert. Am Mo 25.01. ist ein Dienst fixiert: Neu planen ändert ihn nicht, der Konflikt bleibt, bis der Dienst im Dienstplan entfernt ist.', r.toast);
+  r = await enter(day(26), '', 'U');
+  check('absence without a fixed duty: the plain message', r.toast === 'Hinzugefügt und gespeichert.', r.toast);
+  await page.unroute(`**/api/plans/${month}`);
+  r = await act(() => absences.getByRole('button', { name: `Abwesenheit Mo 25.01. bis Di 26.01. ${name(person)} entfernen` }).click());
+  check('and removed again', !r.sent[0].absences.some((a) => a.personId === person.id), r.toast);
+
   // Frei: "gewünscht" is a wish OFF per day, "sicher" a Vorgabe without a shift.
   const freeForm = page.locator('section[aria-labelledby="h-free"]');
   const free = (from, to, kind) => act(async () => {
