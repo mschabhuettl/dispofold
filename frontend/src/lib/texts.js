@@ -1412,6 +1412,7 @@ export const TEXTS = {
   'desktop.unauthorized.text': 'Bitte Dispofold über das Programm öffnen.',
   'desktop.restart.title': 'Dispofold startet neu …',
   'desktop.restart.text': 'Das Update wird eingespielt. Die Seite lädt danach von selbst neu. Öffnet sich Dispofold stattdessen in einem neuen Fenster, kann dieses hier geschlossen werden.',
+  'desktop.installWhileSolving': 'Für {months} läuft gerade eine Planung. Das Update startet Dispofold neu und bricht sie ab; der Stand bis dahin bleibt als „Entwurf (abgebrochen)“. Trotzdem jetzt installieren?',
   'desktop.restart.timeout': 'Dispofold antwortet hier nicht mehr. Läuft es bereits in einem anderen Fenster, kann dieses geschlossen werden; sonst bitte das Programm neu starten.',
   'release.notice': 'Neue Version {version} verfügbar',
   'release.details': 'Was ist neu?',

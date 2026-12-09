@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { waitForRestart } from '../src/lib/desktop.js';
+import { mayInstall, waitForRestart } from '../src/lib/desktop.js';
 
 /** Fake clock and health answers: each poll advances the clock by one second. */
 function setup(answers) {
@@ -68,4 +68,19 @@ test('shell mode: browser only when the shell says so, window otherwise', async 
   assert.equal(await frontEndMode(answer(404, 'text/plain', null)), 'window');
   assert.equal(await frontEndMode(answer(200, 'text/html', null)), 'window');
   assert.equal(await frontEndMode(async () => { throw new Error('refused'); }), 'window');
+});
+
+test('installing an update asks first only while a month is being planned', async () => {
+  const api = (months) => ({ months: async () => months });
+  const asked = [];
+  const ask = (message) => { asked.push(message); return false; };
+  assert.equal(await mayInstall(api([{ month: '2027-01', status: 'SOLVED' }]), ask), true);
+  assert.equal(asked.length, 0);
+  assert.equal(await mayInstall(api([{ month: '2027-01', status: 'SOLVING' }, { month: '2027-02', status: 'STOPPED' }]), ask), false);
+  assert.equal(asked.length, 1);
+  assert.match(asked[0], /Jänner 2027/);
+  assert.doesNotMatch(asked[0], /Februar/);
+  assert.equal(await mayInstall(api([{ month: '2027-01', status: 'SOLVING' }]), () => true), true);
+  // the months cannot be read: no question, the install goes on as before
+  assert.equal(await mayInstall({ months: async () => { throw new Error('down'); } }, ask), true);
 });

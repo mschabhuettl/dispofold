@@ -3,7 +3,7 @@ import { createApi } from './lib/api.js';
 import { datasetCache as createDatasetCache } from './lib/dataset-cache.js';
 import { withEffectiveRestrictions } from './lib/area-states.js';
 import { addMonths, monthLabel } from './lib/dates.js';
-import { restartAndReload, frontEndMode, showPage } from './lib/desktop.js';
+import { mayInstall, restartAndReload, frontEndMode, showPage } from './lib/desktop.js';
 import { guarded, h, toast } from './lib/dom.js';
 import { EXTRA_PAGES, guideHref, SECTIONS } from './lib/guide.js';
 import { helpPages, pagePath, register, routes as pluginRoutes } from './lib/plugins.js';
@@ -388,7 +388,7 @@ async function desktopUpdates() {
  * the release dialog, which shows it (a toast would sit behind the modal dialog).
  */
 async function installUpdate() {
-  if (!mayLeave()) return;
+  if (!mayLeave() || !await mayInstall(api)) return;
   await api.desktopInstall();
   stopView();
   restartAndReload();

@@ -37,6 +37,9 @@ Beim ersten Start fragt das Programm einmal: **Soll Dispofold automatisch nach n
 sucht es bei jedem Start auf GitHub, mit **Nein** nicht. Gesendet werden dabei keine Daten; GitHub sieht nur die
 IP-Adresse. **Jetzt installieren** im Fenster des Hinweises spielt das Update ein; Dispofold startet danach neu
 („Dispofold startet neu …“) und lädt die Seite von selbst wieder. Vorher legt es eine Sicherung der Daten an.
+Läuft gerade eine Planung, fragt es vorher nach: Der Neustart bricht sie ab, der Stand bis dahin bleibt als
+„Entwurf (abgebrochen)“. Besser die Planung erst fertig laufen lassen. Ungespeicherte Änderungen unter **Regeln**
+meldet es ebenfalls; Eingetipptes, das noch nicht hinzugefügt oder gespeichert ist, geht verloren.
 Ändern lässt sich das jederzeit unter
 [Updates im Programm am eigenen Rechner](#updates-im-programm-am-eigenen-rechner).
 
