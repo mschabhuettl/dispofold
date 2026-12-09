@@ -9,7 +9,8 @@
 // day but no free day, the link to the first conflict or gap scrolls the grid to it, and the list of who could take a
 // gap says what a click does and the hours with their meaning. "Tauschen" by keyboard: both cells in one step, one
 // undo, Escape, a pick that cannot be swapped, a cell changed meanwhile. A second open page refreshes on its own every
-// 30 s while visible, not while a popover is open or the tab is hidden. Demo data of the dev server (mock API).
+// 30 s while visible, not while a popover is open, the tab is hidden or after 15 minutes without input. Demo data of
+// the dev server (mock API).
 //   npm run build && node scripts/check-plan-views.mjs     (Chromium via `npx playwright install chromium`)
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
@@ -676,6 +677,17 @@ try {
   });
   await new Promise((r) => setTimeout(r, 500));
   check('auto refresh: asked right away when the tab is shown again', stateAsked.length > 0, String(stateAsked.length));
+  // 15 minutes without input: no more requests on its own (the login still ends after inactivity); a key resumes
+  await other.clock.fastForward(16 * 60 * 1000);
+  await new Promise((r) => setTimeout(r, 300));
+  stateAsked.length = 0;
+  await other.clock.fastForward(61000);
+  await new Promise((r) => setTimeout(r, 500));
+  const idleAsked = stateAsked.length;
+  await other.keyboard.press('Shift');
+  await other.clock.fastForward(31000);
+  await new Promise((r) => setTimeout(r, 500));
+  check('auto refresh: stops after 15 minutes without input, a key resumes it', idleAsked === 0 && stateAsked.length > 0, `${idleAsked} / ${stateAsked.length}`);
   for (const cell of [freeCells[0], freeCells[2]]) {
     await api(page, `/api/plans/${month}/cells`, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...cell, shiftId: null, compRest: false, pinned: false }) });

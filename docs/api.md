@@ -316,14 +316,15 @@ Beispiel mit einem Sitzungs-Cookie aus der Anmeldung (Adresse und Monat anpassen
 `curl -c k -d j_username=… -d j_password=… http://localhost:8080/j_security_check` und dann
 `curl -b k http://localhost:8080/api/plans/2027-01/shorter`.
 
-Tauschen (`POST .../swap`), Body `{ "a": { "personId", "date", "expected" }, "b": { ... } }` mit zwei Zellen
-verschiedener Personen; `expected` `{ shiftId, compRest, pinned }` ist wie bei `PUT .../cells` optional. Am selben
+Tauschen (`POST .../swap`), Body `{ "a": { "personId", "date", "expected", "expectedOther" }, "b": { ... } }` mit
+zwei Zellen verschiedener Personen; `expected` `{ shiftId, compRest, pinned }` ist wie bei `PUT .../cells` optional,
+ebenso `expectedOther`: an zwei Tagen, wie der Absender die Zelle derselben Person am anderen Tag sah. Am selben
 Tag tauschen die beiden Zellen ihren Inhalt (Dienst oder frei). An zwei Tagen brauchen beide Zellen einen Dienst: jede
 Person übernimmt den Dienst der anderen und hat am eigenen Tag frei; dazu muss jede Person am anderen Tag frei sein.
 Alle geänderten Zellen sind danach fixiert (`pinned: true`), wie jede von Hand gesetzte Zelle. Es wird alles oder
 nichts gespeichert. Die Antwort `{ "plan", "before", "after" }` hat den Plan und die geänderten Zellen vorher (mit
-ihrer Fixierung) und nachher. Fehler: `409` `plan.cellConflict`, wenn eine der beiden Zellen nicht mehr `expected`
-ist; `409` `swap.compRest` (ein Ersatzruhetag), `swap.fixed` (ein Tag ist unter Eingaben vorgegeben), `swap.absent`
+ihrer Fixierung) und nachher. Fehler: `409` `plan.cellConflict`, wenn eine Zelle nicht mehr `expected` oder
+`expectedOther` ist; `409` `swap.compRest` (ein Ersatzruhetag), `swap.fixed` (ein Tag ist unter Eingaben vorgegeben), `swap.absent`
 (ein Dienst an einem Tag mit Abwesenheit), `swap.area` (eine Schicht, die nicht zu den Bereichen der Person gehört),
 `swap.notFree` (an zwei Tagen: eine Person hat am anderen Tag schon Dienst oder Ersatzruhe); `400`
 `swap.samePerson`, `swap.nothing` (am selben Tag beide frei oder derselbe Dienst), `swap.twoDays` (an zwei Tagen

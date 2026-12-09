@@ -22,6 +22,8 @@ import { emptyStart } from './empty-start.js';
 const POLL_INTERVAL_MS = 2000;
 // while the page is visible: the month as the server has it now and then, so that changes of other planners show
 const REFRESH_INTERVAL_MS = 30000;
+// not after this long without input on the page: the requests would keep the login alive (it ends after inactivity)
+const REFRESH_IDLE_MS = 15 * 60 * 1000;
 const NAME_LABELS = { short: t('functions.names.short'), full: t('functions.names.full') };
 
 export async function render(root, ctx) {
@@ -78,6 +80,8 @@ export async function render(root, ctx) {
   // "Tauschen": the first cell { person, name, date, key } while the second one is picked; the bar says what to do
   let swapFrom = null;
   let swapAsking = false;
+  // counts every change of the page's plan state; a refresh that started before one is dropped
+  let version = 0;
   const swapBar = h('div.swap-bar', { role: 'status' });
 
   root.classList.add('roster-view', 'print-view');
@@ -385,6 +389,11 @@ export async function render(root, ctx) {
     };
     const body = { a: { personId: from.person.id, date: from.date, expected: seen(from.person.id, from.date) },
       b: { personId: row.person.id, date: day.date, expected: seen(row.person.id, day.date) } };
+    // on two days the cells that get the other duty change too: also as this page shows them
+    if (from.date !== day.date) {
+      body.a.expectedOther = seen(from.person.id, day.date);
+      body.b.expectedOther = seen(row.person.id, from.date);
+    }
     let res;
     try {
       const preview = await api.swapPreview(month, body);
@@ -464,6 +473,7 @@ export async function render(root, ctx) {
     period = { ...res.period, revision: res.revision };
     const [now, fresh] = await Promise.all([api.planState(month).catch(() => null), api.analysis(month).catch(() => analysis)]);
     if (disposed) return;
+    version++;
     state = now ?? { ...state, plan: res.plan };
     analysis = fresh;
     focusKey = key;
@@ -476,6 +486,7 @@ export async function render(root, ctx) {
     const [p, s] = await Promise.all([api.period(month), api.planState(month)]).catch(() => [period, state]);
     if (disposed) return;
     period = p;
+    version++;
     state = s;
     analysis = state.plan.assignments.length && !state.solving ? await api.analysis(month).catch(() => null) : null;
     drawStatus();
@@ -496,6 +507,7 @@ export async function render(root, ctx) {
   async function afterSet(plan, key) {
     if (disposed) return;
     undo.clear();
+    version++;
     state = { ...state, plan };
     analysis = await api.analysis(month).catch(() => analysis);
     focusKey = key;
@@ -512,13 +524,16 @@ export async function render(root, ctx) {
    * polls while a run goes on.
    */
   async function resync(gentle = false) {
+    const started = version;
     const [next, nextPeriod] = await Promise.all([api.planState(month).catch(() => null), api.period(month).catch(() => null)]);
     if (!next || disposed) return;
     const changed = next.plan.updated !== state.plan.updated || next.plan.status !== state.plan.status || state.solving !== next.solving;
     const fresh = changed ? await api.analysis(month).catch(() => analysis) : analysis;
     // gentle (on its own, not after a refusal): not while the planner is in the middle of something
-    if (disposed || (gentle && busy())) return;
+    // a change made here meanwhile is newer than this answer
+    if (disposed || version !== started || (gentle && busy())) return;
     if (nextPeriod) period = nextPeriod;
+    version++;
     state = next;
     if (changed) {
       undo.clear();
@@ -544,9 +559,13 @@ export async function render(root, ctx) {
 
   async function refresh() {
     refreshTimer = null;
-    if (!state.solving && !timer && !polling && !busy()) await resync(true);
+    if (!state.solving && !timer && !polling && !busy() && Date.now() - lastInput < REFRESH_IDLE_MS) await resync(true);
     scheduleRefresh();
   }
+
+  let lastInput = Date.now();
+  const onInput = () => { lastInput = Date.now(); };
+  for (const type of ['keydown', 'pointerdown', 'wheel']) document.addEventListener(type, onInput, { capture: true, passive: true });
 
   // back in this tab after working elsewhere: someone else may have changed the plan meanwhile; hidden: no refresh
   const onVisible = () => {
@@ -578,6 +597,7 @@ export async function render(root, ctx) {
     const finished = state.solving && !next.solving;
     const changed = next.plan.updated !== state.plan.updated || next.plan.status !== state.plan.status
       || next.plan.score !== state.plan.score;
+    version++;
     state = next;
     if (finished) {
       analysis = await api.analysis(month).catch(() => null);
@@ -607,6 +627,7 @@ export async function render(root, ctx) {
     const res = await guarded(() => api.solve(month, body), t('roster.started'));
     if (res) {
       undo.clear();
+      version++;
       state = res;
       analysis = null;
       drawStatus();
@@ -626,6 +647,7 @@ export async function render(root, ctx) {
     const plan = await guarded(() => api.pin(month), t('roster.pinnedAll'));
     if (plan) {
       undo.clear();
+      version++;
       state = { ...state, plan };
       drawTable();
     }
@@ -635,6 +657,7 @@ export async function render(root, ctx) {
     const plan = await guarded(() => api.unpin(month), t('roster.unpinned'));
     if (plan) {
       undo.clear();
+      version++;
       state = { ...state, plan };
       drawTable();
     }
@@ -652,6 +675,7 @@ export async function render(root, ctx) {
   return () => {
     disposed = true;
     document.removeEventListener('visibilitychange', onVisible);
+    for (const type of ['keydown', 'pointerdown', 'wheel']) document.removeEventListener(type, onInput, { capture: true });
     undo.clear();
     swapFrom = null;
     stopPrintTheme();

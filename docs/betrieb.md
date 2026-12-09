@@ -351,14 +351,16 @@ Am Server können mehrere Personen in der Rolle Planung zugleich arbeiten, auch 
 Bearbeiten in Echtzeit gibt es nicht: Jede Seite zeigt den Stand vom Laden und holt den neuen Stand beim nächsten
 eigenen Speichern, beim Zurückkehren in den Browser-Tab und nach einer Ablehnung. Der **Dienstplan** holt den Stand
 des Monats außerdem von selbst etwa alle 30 Sekunden, solange die Seite im Vordergrund ist; so sieht man ohne eigenes
-Zutun, dass jemand anderes geplant, Zellen geändert oder den Monat abgeschlossen hat. Ist dabei gerade eine Auswahl,
+Zutun, dass jemand anderes geplant, Zellen geändert oder den Monat abgeschlossen hat. Nach 15 Minuten ohne Eingabe
+auf der Seite hört das auf, damit die Abmeldung nach längerer Inaktivität weiter greift; die nächste Taste oder der
+nächste Klick setzt es fort. Ist dabei gerade eine Auswahl,
 ein Fenster oder ein Tausch offen oder steht der Cursor in einem Eingabefeld, wartet die Aktualisierung bis zum
 nächsten Mal; nichts Begonnenes wird geschlossen. Geprüft mit zwei Browsern am selben Monat:
 
 | Fall | Was passiert |
 |---|---|
 | Beide ändern **verschiedene Zellen** im Dienstplan | Beide Änderungen bleiben. Der Server setzt jede Zelle einzeln auf den aktuellen Plan; die Antwort enthält den ganzen Plan, die eigene Seite zeigt also auch die Änderung der anderen Person. |
-| Eine Person **tauscht** Dienste (**Tauschen …**), die andere ändert eine der beiden Zellen | Wie bei einer Zelle: Hat sich eine der beiden Zellen seit dem Laden geändert, wird nichts getauscht („Nicht gespeichert: Jemand anderes hat diese Zelle inzwischen geändert.“), und die Seite lädt den aktuellen Stand. Ein Tausch wird ganz oder gar nicht gespeichert. |
+| Eine Person **tauscht** Dienste (**Tauschen …**), die andere ändert eine der Zellen | Wie bei einer Zelle: Hat sich eine der Zellen des Tauschs seit dem Laden geändert (an zwei Tagen auch die freien Tage, die den anderen Dienst bekommen), wird nichts getauscht („Nicht gespeichert: Jemand anderes hat diese Zelle inzwischen geändert.“), und die Seite lädt den aktuellen Stand. Ein Tausch wird ganz oder gar nicht gespeichert. |
 | Beide ändern **dieselbe Zelle** | Die erste Änderung gilt. Die zweite wird abgelehnt: „Nicht gespeichert: Jemand anderes hat diese Zelle inzwischen geändert.“ Die Seite lädt den aktuellen Stand; nichts wird überschrieben. Die Zelle ist dann noch einmal zu wählen, falls die Änderung noch gebraucht wird. Die Programmschnittstelle prüft das, wenn die Anfrage `expected` mitschickt (siehe [API](api.md)); Anfragen ohne `expected` setzen die Zelle wie bisher. |
 | Eine Person **plant**, die andere ändert Zellen | Während der Planung ist der Plan gesperrt. Die zweite Person bekommt „Gerade läuft eine Planung, sie sperrt den Plan bis zum Ende“, und ihre Seite zeigt ab da den Fortschritt und aktualisiert sich nach dem Ende. Das Abschließen des Monats ist in dieser Zeit ebenfalls gesperrt. |
 | Eine Person **plant**, die andere trägt unter **Eingaben** etwas ein | Die Eingabe wird gespeichert, geht aber nicht in den laufenden Lauf ein. Nach dem Ende steht über dem Plan, dass er älter ist als die Eingaben; ein neues **Planen** berücksichtigt sie. |

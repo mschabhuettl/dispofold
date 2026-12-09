@@ -948,6 +948,13 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
             { personId: b.personId, date: b.date, shiftId: ca.shiftId ?? null, compRest: false, pinned: true }];
         } else {
           if (!ca.shiftId || !cb.shiftId) return err(400, 'Zwei Tage brauchen zwei Dienste', 'swap.twoDays');
+          for (const [x, date] of [[a, b.date], [b, a.date]]) {
+            const now = cellOf(x.personId, date);
+            const was = { shiftId: now.shiftId ?? null, compRest: Boolean(now.compRest), pinned: Boolean(now.pinned) };
+            if (x.expectedOther && JSON.stringify(was) !== JSON.stringify(x.expectedOther)) {
+              return err(409, 'Die Zelle wurde inzwischen geändert', 'plan.cellConflict', { personId: x.personId, date, shiftId: String(was.shiftId) });
+            }
+          }
           for (const x of [cellOf(a.personId, b.date), cellOf(b.personId, a.date)]) {
             if (x.shiftId || x.compRest) return err(409, 'Nicht frei', 'swap.notFree', { personId: x.personId, date: x.date });
           }

@@ -558,8 +558,11 @@ public class PlanService {
         return saveRescored(month, with(p, status, p.score(), replaced(p, changed)));
     }
 
-    /** One cell of a swap: the person and day, and optionally what the sender saw in it (as for {@link CellEdit}). */
-    public record SwapCell(String personId, LocalDate date, CellEdit.Expected expected) {
+    /**
+     * One cell of a swap: the person and day, and optionally what the sender saw in it (as for {@link CellEdit}).
+     * {@code expectedOther}: on two days, optionally what the sender saw in this person's cell on the other day.
+     */
+    public record SwapCell(String personId, LocalDate date, CellEdit.Expected expected, CellEdit.Expected expectedOther) {
     }
 
     /**
@@ -706,6 +709,12 @@ public class PlanService {
             if (ca.shiftId() == null || cb.shiftId() == null) {
                 throw ApiErrors.error(Status.BAD_REQUEST, "swap.twoDays",
                         "An zwei Tagen lässt sich nur tauschen, wenn beide Zellen einen Dienst haben");
+            }
+            // the cells that get the other duty: as the sender saw them, if sent, and free
+            for (SwapCell x : List.of(a, b)) {
+                if (x.expectedOther() != null) {
+                    requireCell(p, x.personId(), (x == a ? b : a).date(), x.expectedOther());
+                }
             }
             for (PlanAssignment c : List.of(cellOf(p, a.personId(), b.date()), cellOf(p, b.personId(), a.date()))) {
                 if (c.shiftId() != null || c.compRest()) {

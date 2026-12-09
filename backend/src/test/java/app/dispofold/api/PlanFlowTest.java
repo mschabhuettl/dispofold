@@ -587,7 +587,15 @@ class PlanFlowTest {
         put("P0002", 12, null, false, false);
         put("P0004", 11, null, false, false);
         put("P0004", 12, "DR-N", false, false);
-        given().contentType(ContentType.JSON).body(swap("P0002", 11, null, "P0004", 12, null)).post(path).then()
+        // someone else fixed the free day the other duty goes to: refused when the sender says what it saw there
+        String freeSeen = "\"expectedOther\":{\"shiftId\":null,\"compRest\":false,\"pinned\":false}";
+        put("P0002", 12, null, false, true);
+        given().contentType(ContentType.JSON).body(swap("P0002", 11, null, "P0004", 12, null)
+                .replaceFirst("\\}", "," + freeSeen + "}")).post(path).then().statusCode(409)
+                .body("code", equalTo("plan.cellConflict")).body("params.date", equalTo(MONTH.atDay(12).toString()));
+        put("P0002", 12, null, false, false);
+        given().contentType(ContentType.JSON).body(swap("P0002", 11, null, "P0004", 12, null)
+                .replaceFirst("\\}", "," + freeSeen + "}")).post(path).then()
                 .statusCode(200).body("after.size()", equalTo(4)).body("before.size()", equalTo(4));
         assertThat(plan().assignments()).contains(new PlanAssignment("P0002", MONTH.atDay(11), null, false, true),
                 new PlanAssignment("P0002", MONTH.atDay(12), "DR-N", false, true),
