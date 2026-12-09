@@ -3,6 +3,53 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.46.0 (2026-12-09)
+
+Die Wege eines Neulings zu Ende durchgegangen, im Desktop-Programm (Linux) und am Server (Docker): eine Sicherung
+zurückholen, auch aus einer älteren Version, das Update des Desktop-Programms, der Dienstplan nur mit der Tastatur,
+neu planen um fixierte Zellen und ein Import aus dem alten Planungsprogramm bis zum geprüften und exportierten Monat.
+Behoben ist, was dabei hakte. Am Solver, an den Regeln, an der Bewertung und am Import ändert sich nichts.
+
+- **Dienste tauschen in einem Schritt:** In der Auswahl einer Zelle steht **Tauschen …**; danach die Zelle der
+  anderen Person wählen, am selben oder an einem anderen Tag. Das Fenster **Dienste tauschen** zeigt die Zellen, die
+  sich ändern, die Stunden beider Personen gegen ihr Ziel und die Regelverstöße, die dazukämen oder wegfielen.
+  **Tauschen** speichert beide Seiten zusammen, die Zellen sind danach fixiert, ein **Rückgängig** nimmt beides
+  zurück. Alles geht mit der Tastatur, Escape bricht ab. API: `POST .../swap`, `.../swap/preview` und
+  `.../swap/undo`; mit `expected` und `expectedOther` lehnt der Server einen Tausch ab, wenn jemand eine der Zellen
+  inzwischen geändert hat (`409` `plan.cellConflict`), was sich nicht tauschen lässt, nennen die Codes `swap.*`
+  ([docs/api.md](docs/api.md)).
+- **Dienstplan aktualisiert sich selbst:** Solange die Seite im Vordergrund ist, holt der **Dienstplan** etwa alle
+  30 Sekunden den Stand des Monats, so dass man Änderungen anderer Planender ohne Neuladen sieht. Nicht während eine
+  Auswahl, ein Fenster oder ein Tausch offen ist oder in einem Feld getippt wird; nach 15 Minuten ohne Eingabe hört
+  es auf, damit die Abmeldung nach Inaktivität weiter greift.
+- **Passwörter:** Beim ersten Start, beim Entsperren und im Fenster von `--change-password` gibt es **Passwort
+  anzeigen** und eine Prüfung schon beim Tippen (mindestens 12 Zeichen, Wiederholung gleich). Die Anmeldung im
+  Browser hat ebenfalls **Passwort anzeigen**.
+- **Sichern:** Die Seite sagt, dass Datensatz und Plan keine vollständige Sicherung sind: Der Datensatz enthält
+  Stammdaten und Eingaben, aber keine Pläne, keine abgeschlossenen Monate und keine Regeln. Sie nennt den Weg zur
+  vollständigen Sicherung (Desktop: die Ordner `daten` und `versionen` kopieren, Server: die IT sichert die
+  Datenbank). Die Anleitung hat dazu eine Tabelle, was welche Datei enthält
+  ([Was die Dateien enthalten](docs/anleitung/daten.md#was-die-dateien-enthalten)).
+- **Datensatz einer anderen Version:** Eine Datensatz-Datei in einem anderen Format oder einer anderen Version des
+  Formats lehnt schon **Einlesen** ab, nicht erst **Übernehmen**. Die Meldung nennt die Version der Datei und was zu
+  tun ist (neuere Datei: zuerst Dispofold aktualisieren; ältere: mit der Version einlesen, aus der sie stammt, dann
+  aktualisieren).
+- **Update während einer Planung:** Läuft gerade eine Planung, fragt das Desktop-Programm vor dem Installieren eines
+  Updates nach, denn der Neustart bricht sie ab; der Stand bis dahin bleibt als „Entwurf (abgebrochen)“. Die
+  Anleitung sagt, was beim Update mit offener Arbeit geschieht.
+- **Tastatur im Dienstplan:** Strg+Z im Plan nimmt die letzte Änderung zurück wie **Rückgängig** in der Meldung, auch
+  wenn die Meldung schon verschwunden ist. In der Auswahl einer Zelle wechseln auch die Pfeiltasten auf und ab
+  zwischen den Knöpfen.
+- **Fixierte Dienste und Abwesenheiten:** Liegt eine Abwesenheit auf einem fixierten Dienst oder einer Vorgabe, sagen
+  die Auswahl der Zelle und **Prüfen**, dass Neu planen diesen Dienst nicht ändert und der Konflikt bleibt, bis er
+  entfernt ist. Dasselbe sagt die Meldung, wenn man unter **Eingaben** eine solche Abwesenheit hinzufügt,
+  mit dem Ort, an dem der Dienst entfernt wird (Dienstplan oder **Vorgaben**).
+- **Planen nach einem Import:** Die Frage, wie geplant werden soll, kommt nur, wenn der Plan Dienste von Personen
+  hat, die es in den Daten gibt. Nach einem echten Import fragte sie bisher wegen der Dienste der Demodaten.
+- **Kleineres:** Die Meldung nach einer Änderung im Plan endet nicht mehr mit zwei Punkten.
+- **Steuerung:** Diese Korrekturen hat die Steuerung (Control Room) in Auftrag gegeben, ohne dass der Eigentümer
+  jeden Auftrag einzeln freigibt; so arbeitet sie in eigener Verantwortung seit 2026-11-27.
+
 ## 0.45.0 (2026-12-08)
 
 - **Arch Linux:** Das Desktop-Programm gibt es als AUR-Paket `dispofold-bin` für x86_64 und aarch64:
