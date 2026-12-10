@@ -29,7 +29,7 @@ def large():
 
 
 @pytest.mark.parametrize("name,month,kwargs", [
-    ("demo-dataset-2027-01.synthetic.json", "2027-01", {}),
+    ("demo-dataset-2027-01.synthetic.json", "2027-01", {"habits": True}),
     ("small-dataset-2027-01.synthetic.json", "2027-01", SMALL),
     ("small-dataset-2027-03.synthetic.json", "2027-03", SMALL),
     ("small-dataset-2027-10.synthetic.json", "2027-10", SMALL),
@@ -327,3 +327,27 @@ def test_usage_dataset_has_personal_patterns_in_the_history():
     # most keep to one or two lengths, some work many
     assert sum(1 for n in lengths if n <= 2) > 0.5 * len(lengths)
     assert any(n >= 4 for n in lengths)
+
+
+def test_habits_follow_the_history_and_the_restrictions():
+    data = generate("2027-01", 1, habits=True)
+    shifts = {s["id"]: s for s in data["shifts"]}
+    blocked = defaultdict(set)
+    for r in data["restrictions"]:
+        if r["kind"] in ("NEVER", "ON_REQUEST") and r["weekday"] == 0 and r["validFrom"] is None and r["shiftId"]:
+            blocked[r["personId"]].add(r["shiftId"])
+    rows = {(h["personId"], h["month"]): h for h in data["history"]}
+    with_habits = [p for p in data["people"] if "dutyHistory" in p]
+    assert len(with_habits) > 100
+    for p in with_habits:
+        history = p["dutyHistory"]
+        assert sum(history["shifts"].values()) == sum(history["hours"].values())
+        for month, m in history["months"].items():
+            assert sum(m["shifts"].values()) == sum(m["hours"].values())
+            nights = sum(n for sid, n in m["shifts"].items() if shifts[sid]["category"] == "NIGHT")
+            assert nights == rows[(p["id"], month)]["nights"]
+        for sid in history["shifts"]:
+            assert shifts[sid]["areaId"] in p["areaIds"]
+            assert sid not in blocked[p["id"]]
+    # the other profiles and the demo without the option stay as they were
+    assert all("dutyHistory" not in p for p in generate("2027-01", 1)["people"])

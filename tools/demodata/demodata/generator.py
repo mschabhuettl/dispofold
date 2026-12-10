@@ -714,19 +714,78 @@ def _duty_history(people: list[dict], shifts: dict[str, tuple], usage: dict[str,
                             "hours": dict(sorted(hours.items(), key=lambda e: float(e[0])))}
 
 
+def _habits(people: list[dict], shifts: dict[str, tuple], restrictions: list[dict], history: list[dict], month: str,
+            rng: random.Random) -> None:
+    """The duties behind each person's history months per shift and length ("dutyHistory" with "months"), so that
+    the habits of the demo data show and count: nights on the night shifts the person may work, as many as the
+    history row says (set to 0 where the person may work none), the other duties on two or three usual shifts of
+    the person's areas (all of them for BROAD_SHARE of the people), now and then another one. Shifts the person may
+    never work or only on request (on any day) stay out."""
+    week = [date.fromisoformat(month + "-01") + timedelta(days=k) for k in range(7)]
+    blocked: dict[str, list[dict]] = {}
+    for r in restrictions:
+        if r["kind"] in ("NEVER", "ON_REQUEST"):
+            blocked.setdefault(r["personId"], []).append(r)
+    rows: dict[str, list[dict]] = {}
+    for row in history:
+        rows.setdefault(row["personId"], []).append(row)
+    for p in people:
+        own_rows = [r for r in rows.get(p["id"], []) if r["hours"] > 0]
+        if not own_rows:
+            continue
+        free = [sid for sid, s in shifts.items() if s[1] in p["areaIds"]
+                and not any(_applies(r, s, d) for r in blocked.get(p["id"], []) for d in week)]
+        nights = [sid for sid in free if shifts[sid][6] == "NIGHT"]
+        days = [sid for sid in free if shifts[sid][6] != "NIGHT"]
+        if not days and not nights:
+            continue
+        usual = days if rng.random() < BROAD_SHARE else rng.sample(days, min(len(days), rng.choice([2, 3])))
+        others = [sid for sid in days if sid not in usual]
+        months: dict[str, dict] = {}
+        for row in own_rows:
+            n_night = row["nights"] if nights else 0
+            counts: dict[str, int] = {}
+            for _ in range(n_night):
+                sid = rng.choice(nights)
+                counts[sid] = counts.get(sid, 0) + 1
+            row["nights"] = n_night
+            left = row["hours"] * 60 - sum(_length(shifts[sid]) * n for sid, n in counts.items())
+            while usual and left > 240:
+                sid = rng.choice(others) if others and rng.random() < 0.08 else rng.choice(usual)
+                counts[sid] = counts.get(sid, 0) + 1
+                left -= _length(shifts[sid])
+            hours: dict[str, int] = {}
+            for sid, n in counts.items():
+                key = f"{_length(shifts[sid]) / 60:g}"
+                hours[key] = hours.get(key, 0) + n
+            months[row["month"]] = {"shifts": dict(sorted(counts.items())),
+                                    "hours": dict(sorted(hours.items(), key=lambda e: float(e[0])))}
+        total_s: dict[str, int] = {}
+        total_h: dict[str, int] = {}
+        for m in months.values():
+            for k, n in m["shifts"].items():
+                total_s[k] = total_s.get(k, 0) + n
+            for k, n in m["hours"].items():
+                total_h[k] = total_h.get(k, 0) + n
+        p["dutyHistory"] = {"shifts": dict(sorted(total_s.items())),
+                            "hours": dict(sorted(total_h.items(), key=lambda e: float(e[0]))),
+                            "months": dict(sorted(months.items()))}
+
+
 def _length(shift: tuple) -> int:
     start, end = interval(shift[4], shift[5])
     return end - start
 
 
 def generate(month: str, seed: int = 1, people: int = 150, areas: list[str] | None = None,
-             demand_factor: float = 1.0, profile: str = "standard") -> dict:
+             demand_factor: float = 1.0, profile: str = "standard", habits: bool = False) -> dict:
     """Build a synthetic dataset for one planning month."""
-    return generate_with_mixes(month, seed, people, areas, demand_factor, profile)[0]
+    return generate_with_mixes(month, seed, people, areas, demand_factor, profile, habits)[0]
 
 
 def generate_with_mixes(month: str, seed: int = 1, people: int = 150, areas: list[str] | None = None,
-                        demand_factor: float = 1.0, profile: str = "standard") -> tuple[dict, dict]:
+                        demand_factor: float = 1.0, profile: str = "standard",
+                        habits: bool = False) -> tuple[dict, dict]:
     """The dataset and the shift mixes behind its demand (area -> WD/WE/HOL -> shift id -> count).
 
     Profile "standard" has one shift per kind of duty, "large" adds many start time variants and many more
@@ -790,6 +849,8 @@ def generate_with_mixes(month: str, seed: int = 1, people: int = 150, areas: lis
     if profile == "usage":
         usage = _usage(shifts, mixes, month, holiday_dates, random.Random(f"{seed}-usage"))
         _duty_history(staff, shifts, usage, month, random.Random(f"{seed}-patterns"))
+    elif habits:
+        _habits(staff, shifts, restrictions, history, month, random.Random(f"{seed}-habits"))
 
     dataset = {
         "format": FORMAT,
@@ -829,11 +890,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--profile", choices=sorted(RESTRICTION_MIX), default="standard",
                         help="large: about 250 shift variants and 1,300 restrictions; usage: as large, the demand "
                              "from long shifts and each shift's share of the duties in the history")
+    parser.add_argument("--habits", action="store_true",
+                        help="the duties of the history months per shift (dutyHistory), as in the demo data")
     parser.add_argument("--out", help="output file (default: stdout)")
     parser.add_argument("--check", action="store_true", help="print the feasibility check to stderr")
     args = parser.parse_args(argv)
     dataset = generate(args.month, args.seed, args.people, args.areas.split(",") if args.areas else None,
-                       args.demand_factor, args.profile)
+                       args.demand_factor, args.profile, args.habits)
     text = dumps(dataset)
     if args.out:
         with open(args.out, "w", encoding="utf-8") as f:
