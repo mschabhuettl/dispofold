@@ -1,0 +1,253 @@
+# Vorführen in 15 Minuten
+
+Ein Ablauf, um Dispofold Planerinnen, Planern und ihren Vorgesetzten vorzuführen: im Programm am eigenen Rechner
+mit den eingebauten Demodaten, auf einem Beamer. Jeder Schritt sagt, was man klickt, einen Satz, den man dazu
+sagen kann, und wie lange er dauert. Der Weg selbst braucht etwa 12 Minuten; der Rest bleibt für Fragen. Am Ende
+stehen die drei Fragen, die Planende meist stellen, mit Antworten aus dem, was das Programm heute kann.
+
+Die Demodaten sind erfunden: 150 Personen in fünf Bereichen, der Monat Jänner 2027 mit Urlauben, anderen
+Abwesenheiten und Wünschen, dazu die Dienste der Vormonate als Historie. Sie zeigen keine echte Leitstelle.
+
+## Vorher vorbereiten
+
+Ohne Publikum, am Rechner der Vorführung, am besten am Tag davor:
+
+1. **Einen eigenen Datenordner nehmen**, damit echte Daten unberührt bleiben. Dispofold mit `--data` und einem
+   leeren Ordner starten, zum Beispiel unter Windows (Setup) eine Verknüpfung auf
+   `"%LOCALAPPDATA%\Dispofold\dispofold.exe" --data C:\Temp\dispofold-vorfuehrung` (weitere Systeme:
+   [Desktop-Programm](betrieb.md#desktop-programm), Abschnitt „Sicherung und Wiederherstellung“). Läuft Dispofold
+   schon, vorher beenden: Ein zweiter Start holt nur das offene Fenster nach vorn.
+2. **Erster Start:** ein Passwort mit mindestens 12 Zeichen festlegen. Gleich danach fragt das Programm einmal:
+   „Soll Dispofold automatisch nach neuen Versionen suchen?“ Diese Frage jetzt beantworten, nicht vor Publikum
+   (**Nein**: Dispofold geht dann gar nicht ins Netz). Danach **Beenden**.
+3. **Den leeren Ordner kopieren**, solange Dispofold geschlossen ist, etwa nach `C:\Temp\dispofold-vorfuehrung-leer`.
+   Mit dieser Kopie fängt man jederzeit wieder ganz von vorne an.
+4. **Einmal durchspielen**, mit Stoppuhr, und danach den Ordner wieder durch die leere Kopie ersetzen. Die Wünsche in
+   Schritt 6 kommen nur in genau dieser Reihenfolge so heraus wie beschrieben: frische Demodaten, **Planen** mit
+   den Standardwerten, die zwei Wünsche, dann **Verbessern**. Zwischen dem ersten Planen und **Verbessern** nichts
+   im Plan ändern (kein Tausch, kein Fixieren, keine Krankmeldung).
+5. **Bildschirm:** 1920x1080 bei 100 % zeigt am meisten vom Plan. Bei 150 % (oder 1366x768) zeigt der Plan nur etwa
+   12 bis 22 Tage; dann seitlich scrollen. Das Programmfenster öffnet höchstens so groß wie der Bildschirm.
+6. **Strom und Ruhe:** Netzteil anstecken, andere Programme schließen. Auf einem ausgelasteten Rechner dauerte das
+   Planen in der Probe mehr als doppelt so lange.
+
+## Der Ablauf
+
+| Schritt | Was | Dauer |
+|---|---|---|
+| 1 | Starten und entsperren | 0:30 |
+| 2 | Demodaten laden | 0:30 |
+| 3 | Personen, Bereiche, Bedarf | 1:30 |
+| 4 | Planen | 1:30 |
+| 5 | Das Ergebnis lesen | 1:30 |
+| 6 | Zwei Wünsche erfassen | 1:30 |
+| 7 | Verbessern | 1:00 |
+| 8 | Wünsche ansehen | 1:00 |
+| 9 | Zwei Dienste tauschen | 1:30 |
+| 10 | Eine Zelle fixieren | 0:30 |
+| 11 | Prüfen | 0:30 |
+| 12 | Exportieren | 0:30 |
+| 13 | Sichern | 0:30 |
+
+### 1. Starten und entsperren
+
+**Klicken:** Dispofold über die vorbereitete Verknüpfung starten, das Passwort eingeben, „Entsperren“.
+
+**Sagen:** „Die Daten liegen verschlüsselt auf diesem Rechner; ohne das Passwort kommt niemand an sie heran, auch
+nicht die IT.“
+
+### 2. Demodaten laden
+
+**Klicken:** Im **Dienstplan** auf dem leeren Start **Demodaten zum Ausprobieren laden**. Oben steht danach der
+Monat **Jänner 2027**, der Plan zeigt 150 Personen mit Urlauben und Abwesenheiten, aber noch ohne Dienste.
+
+**Sagen:** „Das sind erfundene Daten in der Größe einer echten Leitstelle: 150 Personen, fünf Bereiche, ein Monat
+mit Urlauben, Wünschen und den Diensten der letzten Monate.“
+
+### 3. Personen, Bereiche, Bedarf
+
+**Klicken:** Im Menü **Personen**, Reiter **Liste**, eine Person anklicken: Ihre Seite zeigt unter **Gewohnte
+Schichten der Person**, was sie in den letzten Monaten gearbeitet hat. Dann
+**Einstellungen**, Reiter **Stammdaten**: **Bereiche**, **Schichten** und **Bedarf**.
+
+**Sagen:** „Bereiche, Schichten, Bedarf und Regeln sind Daten, nicht Programmcode. Jede Leitstelle trägt ihre
+eigenen ein, oder sie kommen mit dem Import aus dem bisherigen System.“
+
+„Personen“ heißt auch ein Reiter im **Dienstplan**; das ist die Ansicht des Plans nach Personen, nicht die Liste.
+
+### 4. Planen
+
+**Klicken:** **Dienstplan**, **Planen**. Die Zeile über dem Plan zählt die Sekunden („Planung läuft (12 s), zuletzt
+besser vor 3 s“) und sagt dazu, dass die Demodaten so kurz planen wie die Gründlichkeit „schnell“, meist ein bis
+zwei Minuten. Gemessen: auf einem ruhigen Rechner mit 4 Kernen etwa 45 Sekunden, auf einem ausgelasteten bis 100
+Sekunden.
+
+**Sagen,** während er rechnet: „Das Programm sucht einen Plan, der Bedarf und Arbeitszeitgesetz erfüllt, und wägt
+dann ab: Wünsche, faire Verteilung von Nächten und Wochenenden, gewohnte Schichten, Dienstblöcke. Was zählt und wie
+stark, stellt man unter Regeln ein.“ Mehr dazu: [Wie das Programm plant](anleitung/wie-plant.md).
+
+### 5. Das Ergebnis lesen
+
+**Klicken:** Die Überschrift über dem Plan ist grün: „Plan verwendbar“. Dann **Kennzahlen und Hinweise unter
+„Prüfen“**.
+
+**Sagen:** „Nur die Farbe entscheidet: grün ist verwendbar, gelb heißt offene Dienste, rot heißt Regelverstöße.
+Unter Prüfen steht, was zuerst zu tun ist; hier: nichts.“
+
+Drei Stellen, nach denen das Publikum oft fragt:
+
+- **„Qualität: Abzüge“ mit einer Zahl in Millionen:** Sie dient nur dem Vergleich zweier Pläne desselben Monats
+  (kleiner ist besser), nicht als Note. Ein Satz genügt: „Das ist der Zähler des Solvers; wichtig ist, ob er nach
+  einer Änderung steigt oder fällt.“
+- **Überbesetzung:** Zeiten mit mehr Personen als nötig, meist wo eine Schicht über mehrere Abschnitte des Bedarfs
+  reicht. Kein Fehler.
+- **Fairness, „Fällt auf: … hat 12 Nächte“:** Das ist eine Person, die nur Nacht- und Spätdienste machen darf. Die
+  Seite der Person zeigt das; ein Fehler ist es nicht.
+
+### 6. Zwei Wünsche erfassen
+
+**Klicken:** **Eingaben**, oben **Wünsche schnell erfassen**:
+
+1. **Person** „Steinmayr Jakob“, **Frei an den Tagen** `15, 16`, **Wünsche eintragen**.
+2. **Person** „Lärchenauer Katharina“, bei **Dienstwunsch** die Schicht V2 (Transport spät 11:30), **an den Tagen**
+   `28`, **Wünsche eintragen**.
+
+Nach jedem Eintrag steht unten, was gespeichert ist, etwa „Wünsche für Lärchenauer Katharina gespeichert: Schicht
+V2 Transport spät 11:30 am 28.“
+
+**Sagen:** „Wünsche kommen oft per Mail. Eine Zeile je Person, alles mit der Tastatur, sofort gespeichert. Ein
+Wunsch heißt vielleicht, eine Vorgabe heißt sicher.“
+
+Andere Dienstwünsche gehen in den Demodaten nicht immer auf (etwa Ahornbichler Anna mit A1 am 27.): Ein Wunsch ist
+weich, Bedarf und Regeln gehen vor. Wer das zeigen will, sagt es dazu; für die Vorführung die zwei Wünsche oben
+nehmen.
+
+### 7. Verbessern
+
+**Klicken:** **Dienstplan**, **Planen**. Das Fenster „Wie soll geplant werden?“ hat **Verbessern** vorgewählt; so
+lassen und **Planen**. Etwa 40 Sekunden.
+
+**Sagen:** „Verbessern beginnt beim jetzigen Plan. Ist ein Plan schon ausgehängt, nimmt man Nur Lücken füllen: Dann
+bleibt jeder Dienst, wie er ist.“
+
+### 8. Wünsche ansehen
+
+**Klicken:** **Wünsche ansehen** (oben neben **Ausgabe**). Bei **Person** „Steinmayr Jakob“ wählen: beide Tage
+**erfüllt**. Dann „Lärchenauer Katharina“: V2 am 28. **erfüllt**. **Im Plan zeigen** springt zur Zelle.
+
+**Sagen:** „Jeder Wunsch mit seinem Ergebnis, und wenn er nicht erfüllt ist, warum: Abwesenheit, Vorgabe, oder
+Bedarf und Regeln gingen vor.“
+
+### 9. Zwei Dienste tauschen
+
+**Klicken:** Im Reiter **Personen** eine Zelle mit Dienst anklicken, **Tauschen …**, dann die Zelle einer anderen
+Person aus demselben Bereich am selben Tag. Das Fenster **Dienste tauschen** zeigt, welche Zellen sich ändern, die
+Stunden beider Personen gegen ihr Ziel und was an Regelverstößen oder Nachteilen dazukäme oder wegfiele.
+**Tauschen**.
+
+**Sagen:** „Ein Tausch ist ein Schritt. Bevor er gespeichert ist, sieht man, was er für beide bedeutet.“
+
+Ein Tausch in eine Schicht, die für eine Person gesperrt ist, geht trotzdem: Die Vorschau zeigt den Verstoß rot
+(mit dem Kürzel der Schicht, etwa A2), und die Überschrift wird danach rot. Das ist ein guter Moment für
+**Rückgängig**.
+
+### 10. Eine Zelle fixieren
+
+**Klicken:** Eine Zelle anklicken, **Fixieren**. Die Meldung unten lautet „Geändert und gespeichert: …“ (sie sagt
+nicht „fixiert“); die Zelle ist danach eingerahmt.
+
+**Sagen:** „Fixiert heißt: Jede neue Planung lässt diesen Dienst, wie er ist. Alles, was man von Hand setzt, ist
+fixiert.“
+
+### 11. Prüfen
+
+**Klicken:** Im Menü **Prüfen**, Reiter **Probleme**. Oben steht das Urteil („Nichts zu tun: 0 Regelverstöße, 0
+offene Dienste“ oder was zuerst zu tun ist), darunter Regelverstöße, offener Bedarf mit **Wer kann einspringen?**
+und die Kennzahlen.
+
+**Sagen:** „Vor dem Aushang sagt Prüfen, ob noch etwas offen ist, und bei einer Lücke, wer einspringen kann.“
+
+### 12. Exportieren
+
+**Klicken:** **Dienstplan**, **Ausgabe**, **Export XLSX** (oder **Drucken**).
+
+**Sagen:** „Der Plan geht als Excel-Datei, CSV oder JSON hinaus, oder gedruckt auf A4 quer.“
+
+Nach einem Export wählt **Planen** „Nur Lücken füllen“ vor, weil der Plan dann als ausgehängt gilt. Deshalb nach
+dem Export nicht mehr neu planen, oder bewusst **Verbessern** wählen.
+
+### 13. Sichern
+
+**Klicken:** **Daten**, Reiter **Sichern**, **Datensatz exportieren**.
+
+**Sagen:** „Der Datensatz enthält Stammdaten und Eingaben zum Weitergeben oder Zurückholen. Die vollständige
+Sicherung ist am eigenen Rechner eine Kopie zweier Ordner, am Server sichert die IT die Datenbank.“
+
+Einen Knopf für die vollständige Sicherung gibt es noch nicht; die Seite und
+[Was die Dateien enthalten](anleitung/daten.md#was-die-dateien-enthalten) sagen, was wohin gehört.
+
+## Wenn etwas schiefgeht
+
+- **Kein Netz:** Das Programm am eigenen Rechner braucht keines, auch die **Anleitung** im Menü geht ohne Internet.
+  Für die Vorführung am Server braucht der Rechner Zugang zum Server; ohne ihn das Programm am eigenen Rechner
+  zeigen, der Ablauf ist derselbe.
+- **Das Planen dauert lange:** Die Zeile über dem Plan zählt weiter; „zuletzt besser vor …“ zeigt, dass er noch
+  Fortschritte macht. Die Zeit für eine Frage aus dem Publikum nutzen. Nach zwei Minuten **Stopp**: Der beste Stand
+  bis dahin bleibt, eine Lücke dabei ist dann gelb und ein guter Anlass für **Wer kann einspringen?** Wer sichergehen
+  will, bereitet einen zweiten Datenordner vor, der schon bis zum Plan durchgespielt ist, und startet bei Bedarf mit
+  ihm.
+- **Ein falscher Klick:** Escape schließt eine Auswahl oder ein Fenster ohne Änderung. Nach einer Änderung im Plan
+  bietet die Meldung unten etwa zehn Sekunden lang **Rückgängig** an; danach macht Strg+Z im Plan dasselbe, solange
+  nichts anderes geändert wurde. **Tauschen abbrechen** beendet einen angefangenen Tausch. Ein falscher Wunsch: in
+  der Meldung **Rückgängig**, das nimmt alle Wünsche dieser Zeile zurück. Eine falsche Planung: **Stopp**.
+- **Alles von vorne:** **Beenden**, den Datenordner durch die leere Kopie ersetzen, neu starten (eine Minute).
+  Demodaten über einen schon geplanten Monat neu zu laden führt nicht zum selben Ergebnis, weil der alte Plan
+  bleibt.
+
+## Am Server
+
+Für das Arbeiten zu mehreren gibt es den Server mit Docker ([Betrieb](betrieb.md#server-mit-docker)). Der Ablauf ist
+derselbe: statt Schritt 1 die Adresse im Browser öffnen, **Benutzername** und **Passwort**, **Anmelden**. Oben rechts
+steht die Rolle: **Planung** darf alles, **nur lesen** sieht den Plan ohne Wünsche und ändert nichts. Planen am
+Server mit 4 Kernen dauerte mit den Demodaten etwa so lange wie am eigenen Rechner (47 Sekunden).
+
+## Drei Fragen, die oft kommen
+
+### Wo liegen die Daten, und wer sieht sie?
+
+- **Am eigenen Rechner:** in einer verschlüsselten Datenbankdatei im Benutzerprofil (Windows-Setup:
+  `%LOCALAPPDATA%\Dispofold`). Ohne das Passwort ist sie nicht lesbar; ein vergessenes Passwort kann niemand
+  zurücksetzen. Das Programm nimmt nur Verbindungen vom selben Rechner an.
+- **Am Server:** in einer PostgreSQL-Datenbank im eigenen Netz, betrieben von der eigenen IT. Jede Person meldet
+  sich mit Benutzername und Passwort an; die Rolle „nur lesen“ sieht keine Wünsche.
+- **Ins Internet** geht Dispofold nur für die Suche nach einer neuen Version auf GitHub, wenn man es erlaubt
+  (am Server abschaltbar). Dabei werden keine Daten gesendet. Es gibt keine Cloud, keine Telemetrie und kein Konto
+  beim Hersteller.
+- **Weitergeben** etwa für eine Fehlersuche: unter **Daten**, **Sichern**, **Pseudonymisieren** mit Pseudonymen
+  statt Namen.
+
+Ob das den Vorgaben des eigenen Betriebs genügt, entscheidet der Betrieb (Datenschutz, IT); das Programm sagt nur,
+was es tut. Einzelheiten für die IT: [Betrieb](betrieb.md).
+
+### Wie kommen die Wünsche hinein?
+
+Die Planenden tragen sie ein: unter **Eingaben** einzeln oder mit **Wünsche schnell erfassen** aus einer Mail, oder
+sie kommen mit dem Datensatz aus dem bisherigen System. Eine Seite, auf der die Mitarbeitenden ihre Wünsche selbst
+eintragen, gibt es nicht. Ein Wunsch ist weich: Er wird erfüllt, wenn Bedarf und Regeln es zulassen; **Wünsche
+ansehen** zeigt für jeden das Ergebnis und den Grund. Je Person zählen höchstens so viele Wünsche im Monat, wie
+unter Regeln eingestellt ist (Standard 6), die ersten nach Datum. Wer bisher, auch in den Vormonaten, weniger
+Wünsche erfüllt bekam, kommt zuerst dran. Mehr: [Wünsche](anleitung/eingaben.md#wünsche).
+
+### Was passiert, wenn nach dem Abschluss jemand krank wird?
+
+Das kommt darauf an, was „abgeschlossen“ heißt:
+
+- **Der Plan ist fertig und ausgehängt** (gedruckt oder exportiert), der Monat läuft: im **Dienstplan** die Zelle
+  der Person am ersten Tag anklicken, **Abwesenheit eintragen …**, bis zum letzten Tag. Ihre Dienste werden zu
+  offenen Diensten, die Überschrift wird gelb. Dann über **Wer kann einspringen?** jemanden einsetzen, oder
+  **Planen** mit **Nur Lücken füllen**: Alle anderen Dienste bleiben, wie sie sind. Siehe
+  [Abwesenheit im Plan eintragen](anleitung/plan-bearbeiten.md#abwesenheit-im-plan-eintragen).
+- **Der Monat ist mit „Monat abschließen“ abgeschlossen:** Er ist nur noch lesbar, seine Zahlen stehen in der
+  Historie. Zum Ändern unter **Daten**, **Monate** **Monat wieder öffnen** (Monate werden von hinten her geöffnet),
+  die Abwesenheit eintragen, den Monat wieder abschließen. Schon geplante Folgemonate zeigen danach „Plan veraltet“,
+  weil sich ihre Historie geändert hat. Siehe [Monat wieder öffnen](anleitung/monatsabschluss.md#monat-wieder-öffnen).

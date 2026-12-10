@@ -74,6 +74,7 @@ liegen als Markdown in `docs/`.
 | Für | Dokument |
 |---|---|
 | Dienstplanung | [docs/anleitung/](docs/anleitung/index.md): Anleitung in Seiten je Aufgabe, ein Monat Schritt für Schritt mit Bildern, jede Seite und Einstellung, häufige Fragen, Begriffe |
+| Vorführung | [docs/vorfuehren.md](docs/vorfuehren.md): Dispofold in 15 Minuten vorführen, mit den Demodaten, und die drei häufigsten Fragen |
 | IT | [docs/betrieb.md](docs/betrieb.md): Installation, Update, Sicherung, Deinstallation jeder Auslieferung |
 | Betreuung und Releases | [docs/release.md](docs/release.md): CI, Repository-Einstellungen, Release |
 | Technik Desktop | [docs/desktop.md](docs/desktop.md): Programmfenster, Launcher, Datenordner, Updates |
