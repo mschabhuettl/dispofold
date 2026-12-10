@@ -8,7 +8,8 @@ import { metOfCounted, overviewRows, wishPeople, wishResults } from '../lib/wish
 
 /**
  * Opens the dialog. state is the plan state of the page ({ plan, solving, stale }), limit the wishes counted per
- * person; onJump(personId, date) runs after the dialog closed by "Im Plan zeigen".
+ * person; onJump(personId, date) runs after the dialog closed by "Im Plan zeigen". Returns a function that closes the
+ * dialog without a jump (the page is left).
  */
 export function openWishOverview({ month, dataset, period, state, limit, onJump }) {
   const people = new Map(dataset.people.map((p) => [p.id, p]));
@@ -72,4 +73,8 @@ export function openWishOverview({ month, dataset, period, state, limit, onJump 
   document.body.append(dialog);
   dialog.showModal();
   (period.wishes.length ? filter : close).focus();
+  return () => {
+    jumpTo = null;
+    if (dialog.open) dialog.close();
+  };
 }

@@ -84,6 +84,8 @@ export async function render(root, ctx) {
   // counts every change of the page's plan state; a refresh that started before one is dropped
   let version = 0;
   const swapBar = h('div.swap-bar', { role: 'status' });
+  // closes an open "Wünsche ansehen" without a jump; the dialog hangs on the body and would outlive the page
+  let closeWishes = null;
 
   root.classList.add('roster-view', 'print-view');
   append(root, [
@@ -235,7 +237,7 @@ export async function render(root, ctx) {
   async function openWishes() {
     const limit = (rules ?? await guarded(() => api.rules()))?.maxWishesPerPerson;
     if (limit == null || disposed) return;
-    openWishOverview({ month, dataset, period, state, limit, onJump: showCell });
+    closeWishes = openWishOverview({ month, dataset, period, state, limit, onJump: showCell });
   }
 
   /** A cell into view with the keyboard on it; an area or search that hides its row is cleared first. */
@@ -721,6 +723,7 @@ export async function render(root, ctx) {
     clearTimeout(refreshTimer);
     refreshTimer = null;
     closePopover();
+    closeWishes?.();
   };
 }
 

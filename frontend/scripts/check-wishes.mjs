@@ -1,6 +1,6 @@
 // Playwright check of "Wünsche ansehen" on the Dienstplan: planners only; one list of the wishes of the month by name
 // and date with what the plan did with each (erfüllt, nicht erfüllt with the reason: a fixed duty, an absence, the
-// plan; nicht gezählt beyond the limit per person), the count of met wishes, a person filter, the link to Eingaben,
+// plan; nicht gezählt beyond the limit per person), the count of met wishes, a person filter, the link to Eingaben, Back closes it,
 // and "Im Plan zeigen" by keyboard: the dialog closes, an area filter hiding the row is cleared and the keyboard is
 // on the cell. Without a plan the list has no results. Wishes, absence, plan and limit are set by routes, so the demo
 // data of the dev server (mock API) do not matter. Month 2027-01.
@@ -146,7 +146,10 @@ try {
   check('without a plan: a note, no results', (await dialog.locator('p.alert').textContent()).startsWith('Noch kein Plan')
     && await dialog.locator('[data-wish-summary]').count() === 0 && await dialog.locator('thead th').count() === 4
     && await dialog.locator('tbody tr').count() === 5);
-  await page.keyboard.press('Escape');
+  // leaving the plan (Back) closes the list with the page
+  await page.goBack();
+  await page.waitForFunction(() => location.hash === '#/eingaben' && document.querySelector('#inputs-filter'));
+  check('leaving the plan closes the list', await dialog.count() === 0);
 
   // viewers get no wishes and no button
   const viewer = await login('ansicht');
