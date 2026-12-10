@@ -1,7 +1,9 @@
 // Playwright check at phone width (390 x 844): the menu is folded into a bar at the top and opens with its button,
 // a choice folds it again; no page scrolls sideways, for planners and viewers, on every page and tab of the menu, a
-// person's page and the guide; wide tables and the plan scroll inside their own box. Demo data of the dev server
-// (mock API), month 2027-01 planned.
+// person's page and the guide; wide tables and the plan scroll inside their own box. In a low window (911 x 442, a
+// 1366 x 768 screen at 150 %) the selection of a plan cell fits the window without covering the cell, above a cell
+// near the bottom, and every button is reached by Tab, after a click and after Enter. Demo data of the dev server (mock API), month
+// 2027-01 planned.
 //   npm run build && node scripts/check-phone.mjs     (Chromium via `npx playwright install chromium`)
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
@@ -103,6 +105,60 @@ try {
   await open(page, 'plan');
   const wrap = await page.locator('.roster-wrap').evaluate((w) => ({ scroll: w.scrollWidth, width: w.clientWidth }));
   check('the plan scrolls inside its box', wrap.scroll > wrap.width && wrap.width <= WIDTH, JSON.stringify(wrap));
+
+  // a low window: the cell's selection opens where it fits, every button inside the window
+  const low = await browser.newContext({ locale: 'de-DE', viewport: { width: 911, height: 442 } });
+  await low.addInitScript((m) => sessionStorage.setItem('month', m), month);
+  const lp = await low.newPage();
+  lp.on('pageerror', (e) => check('low window: no page error', false, e.message));
+  await lp.goto(`${base}/login.html`);
+  await lp.fill('#j_username', 'planung');
+  await lp.fill('#j_password', 'x');
+  await Promise.all([lp.waitForURL((u) => !u.pathname.endsWith('login.html')), lp.click('button[type=submit]')]);
+  await open(lp, 'plan');
+  /** The open selection and its cell in window coordinates; the selection scrolls inside itself when it is taller
+   * than its maximum height. */
+  const fits = (cell) => cell.evaluate((c) => {
+    const pop = document.querySelector('.popover');
+    if (!pop) return { open: false };
+    const r = pop.getBoundingClientRect();
+    const a = c.getBoundingClientRect();
+    return { open: true, top: Math.round(r.top), bottom: Math.round(r.bottom), height: innerHeight, cellTop: Math.round(a.top),
+      cellBottom: Math.round(a.bottom), buttons: pop.querySelectorAll('button').length, inside: r.top >= 0 && r.bottom <= innerHeight + 1,
+      title: pop.querySelector('h3')?.textContent };
+  });
+  /** Tab through all buttons of the selection: each one gets the focus and is then inside the window. */
+  const reachable = async (count) => {
+    const seen = [];
+    for (let i = 0; i < count; i++) {
+      seen.push(await lp.evaluate(() => {
+        const b = document.activeElement;
+        const r = b.getBoundingClientRect();
+        return b.closest('.popover') && b.tagName === 'BUTTON' && r.top >= 0 && r.bottom <= innerHeight ? b.textContent : null;
+      }));
+      await lp.keyboard.press('Tab');
+    }
+    return seen.every(Boolean) && new Set(seen).size === count;
+  };
+  for (const [where, block] of [['near the bottom', 'end'], ['near the top', 'start']]) {
+    for (const how of ['mouse', 'keyboard']) {
+      // a cell with a duty, further down the plan or the first one
+      const cell = lp.locator('table.roster .cell-btn.cell-shift').nth(block === 'end' ? 400 : 0);
+      await cell.evaluate((c, b) => c.scrollIntoView({ block: b }), block);
+      if (how === 'mouse') await cell.click();
+      else { await cell.focus(); await lp.keyboard.press('Enter'); }
+      await lp.locator('.popover').waitFor({ timeout: 5000 }).catch(() => {});
+      const f = await fits(cell);
+      // near the bottom it opens above; near the top below, or where neither side has room the page scrolls to it
+      const side = block === 'end' ? f.bottom <= f.cellTop : f.bottom <= f.cellTop || f.top >= f.cellBottom;
+      const all = f.open && await reachable(f.buttons);
+      check(`low window, a cell ${where}, by ${how}: the selection fits the window ${block === 'end' ? 'above the cell' : 'beside the cell'}, every button reachable`,
+        f.open && f.inside && f.buttons >= 3 && side && all, JSON.stringify({ ...f, all }));
+      await lp.keyboard.press('Escape');
+      await lp.locator('.popover').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+    }
+  }
+  await low.close();
 } finally {
   await browser.close();
   server.kill();
