@@ -117,6 +117,7 @@ public class TimefoldPlanningFacade implements PlanningFacade {
                         System.currentTimeMillis() - started);
                 Roster best = roster;
                 boolean timeLimitReached = false;
+                int filled = 0;
                 if (!job.stopRequested) {
                     Solver<Roster> solver = SolverFactory
                             .<Roster>create(SolverSetup.config(options, environmentMode,
@@ -137,6 +138,10 @@ public class TimefoldPlanningFacade implements PlanningFacade {
                         best = solver.solve(roster);
                         timeLimitReached = !job.stopRequested
                                 && timeLimitReached(options, (DefaultSolver<Roster>) solver, counts);
+                        // Filling gaps only keeps the plan as it is but for the gaps (see GapFill).
+                        if (!options.gapsOnly()) {
+                            filled = TargetFill.fill(best, explainer());
+                        }
                     }
                 }
                 if (options.gapsOnly()) {
@@ -149,7 +154,8 @@ public class TimefoldPlanningFacade implements PlanningFacade {
                 LOG.infof("Solved %s in %d ms: %s", month, elapsed, best.getScore());
                 if (roster.getMoveCounts() != null) {
                     // selected/steps/steps improving medium per kind of move; counts only
-                    LOG.infof("Moves of %s: %s", month, roster.getMoveCounts());
+                    LOG.infof("Moves of %s: %s; duties given for the target %d", month, roster.getMoveCounts(),
+                            filled);
                 }
                 running.remove(month);
                 SolveProgress last = progress(best, elapsed, true);

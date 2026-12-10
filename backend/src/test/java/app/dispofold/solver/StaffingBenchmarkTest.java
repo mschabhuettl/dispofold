@@ -34,7 +34,8 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
  * more demand (see {@link #withBusierDemand}, before the other two), one with {@code ~long} the maximum equal to the
  * minimum in the windows of 3 hours and more and minimum + 1 in the shorter ones (see {@link #withLongFixed}), one
  * with {@code ~nofix} no duties fixed by hand, one with {@code ~cold} the search from a start plan with gaps (see
- * {@link #coldSolve}),
+ * {@link #coldSolve}), one with {@code ~bound} one more area with people bound to it whose scaled targets lie above
+ * its minimum (see {@link BoundArea}, with its own line),
  * {@code -Dsolver.staffing.habitMonths} the months of the habits,
  * {@code -Dsolver.staffing.dump} a folder for the assignments of each solved month, {@code -Dsolver.staffing.load}
  * a folder with them to analyse instead of solving, {@code -Dsolver.staffing.drivers=true} what holds the duties
@@ -43,8 +44,9 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
  * {@code -Dsolver.staffing.shorter=true} what keeps each duty from a shorter shift (as the analysis gives it),
  * {@code -Dsolver.staffing.weights=overMinimum:8000,...} weights,
  * {@code -Dsolver.staffing.targetTolerance} the tolerance around the target in hours,
- * {@code -Dsolver.staffing.moves} the move limit (default 1000000, the thoroughness NORMAL) and
- * {@code -Dsolver.staffing.seed} the seed (default 1).
+ * {@code -Dsolver.staffing.moves} the move limit (default 1000000, the thoroughness NORMAL),
+ * {@code -Dsolver.staffing.seconds} the time limit (default 3600; more for the 10000000 moves of VERY_THOROUGH on a
+ * busy machine, so that the move limit ends the search) and {@code -Dsolver.staffing.seed} the seed (default 1).
  */
 @EnabledIfSystemProperty(named = "solver.staffing", matches = "true")
 class StaffingBenchmarkTest {
@@ -57,6 +59,7 @@ class StaffingBenchmarkTest {
                 Fixtures.SMALL_MARCH, Fixtures.SMALL_OCTOBER, Fixtures.DEMO, Fixtures.USAGE));
         long moves = Long.getLong("solver.staffing.moves", 1_000_000L);
         long seed = Long.getLong("solver.staffing.seed", 1L);
+        int seconds = Integer.getInteger("solver.staffing.seconds", 3600);
         for (String name : fixtures.split(",")) {
             String[] parts = name.trim().split("~")[0].split("\\+");
             PlanningInput input = Fixtures.input(parts[0]);
@@ -83,6 +86,9 @@ class StaffingBenchmarkTest {
             }
             if (name.contains("~nofix")) {
                 input = withoutFixedDuties(input);
+            }
+            if (name.contains("~bound")) {
+                input = BoundArea.add(input);
             }
             java.util.Map<String, Long> weights = new java.util.HashMap<>();
             for (String pair : System.getProperty("solver.staffing.weights", "").split(",")) {
@@ -112,15 +118,15 @@ class StaffingBenchmarkTest {
                         app.dispofold.model.PlanAssignment[].class));
                 result = new SolveProgress(null, 0, 0, true, assignments);
             } else if (name.contains("~cold")) {
-                result = coldSolve(input, new SolveOptions(seed, 3600, 0, moves));
+                result = coldSolve(input, new SolveOptions(seed, seconds, 0, moves));
             } else {
                 java.util.concurrent.CompletableFuture<SolveProgress> done = new java.util.concurrent.CompletableFuture<>();
-                facade.solve(input, new SolveOptions(seed, 3600, 0, moves), p -> {
+                facade.solve(input, new SolveOptions(seed, seconds, 0, moves), p -> {
                     if (p.finished()) {
                         done.complete(p);
                     }
                 }, done::completeExceptionally);
-                result = done.get(4000, java.util.concurrent.TimeUnit.SECONDS);
+                result = done.get(seconds + 400L, java.util.concurrent.TimeUnit.SECONDS);
             }
             PlanningInput solved = TimefoldPlanningFacadeTest.withAssignments(input, result.assignments());
             String dump = System.getProperty("solver.staffing.dump");
@@ -138,6 +144,9 @@ class StaffingBenchmarkTest {
             }
             if (Boolean.getBoolean("solver.staffing.overstaffed")) {
                 LOG.infof("OVERSTAFFED %s: %s", name.trim(), overstaffed(solved));
+            }
+            if (name.contains("~bound")) {
+                LOG.infof("BOUND %s moves %d seed %d: %s", name.trim(), moves, seed, BoundArea.report(solved));
             }
             LOG.infof("STAFFING %s moves %d seed %d weights %s tolerance %s habit months %s: %s; %s; %s, wall %d s",
                     name.trim(), moves, seed, weights, tolerance, habitMonths, line(solved, facade.analyze(solved)),
