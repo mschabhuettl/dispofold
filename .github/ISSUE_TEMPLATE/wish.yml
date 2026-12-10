@@ -1,0 +1,42 @@
+name: Wunsch / Wish
+description: Etwas soll einfacher werden oder neu dazukommen. / Something should be easier, or something new.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Bitte zuerst unter Issues und in der Roadmap nachsehen, ob es den Wunsch schon gibt; dann dort ergänzen.
+        Bitte **keine echten Daten**: keine Dienstpläne, Namen oder Schichtkürzel aus dem eigenen Betrieb.
+        Deutsch oder Englisch, beides ist recht.
+
+        Please first look through the issues and the roadmap whether the wish is already there; then add to it.
+        Please **no real data**: no rosters, names or shift codes from your own organisation.
+        German or English, both are fine.
+
+        Roadmap: https://mschabhuettl.github.io/dispofold/roadmap/
+  - type: textarea
+    id: today
+    attributes:
+      label: Wie machen Sie es heute? / How do you do it today?
+      description: Welche Aufgabe beim Planen, und was ist daran mühsam? / Which planning task, and what makes it tedious?
+    validations:
+      required: true
+  - type: textarea
+    id: wish
+    attributes:
+      label: Was wünschen Sie sich? / What would you like?
+      description: Beschreiben Sie das Ergebnis, nicht unbedingt die Lösung. / Describe the result you want, not necessarily the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Sonst noch etwas? / Anything else?
+      description: Wie oft kommt das vor, wer ist betroffen, ein Bild mit Demodaten. / How often it comes up, who is affected, a picture with demo data.
+  - type: checkboxes
+    id: data
+    attributes:
+      label: Daten / Data
+      options:
+        - label: Dieser Wunsch enthält keine echten Namen, Dienstpläne oder Dateien. / This wish contains no real names, rosters or files.
+          required: true

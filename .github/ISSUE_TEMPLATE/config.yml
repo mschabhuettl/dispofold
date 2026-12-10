@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Anleitung und häufige Fragen / Guide and frequent questions
+    url: https://mschabhuettl.github.io/dispofold/anleitung/fragen/
+    about: Viele Meldungen des Programms sind dort erklärt. / Many of the program's messages are explained there.
+  - name: Roadmap
+    url: https://mschabhuettl.github.io/dispofold/roadmap/
+    about: Was geplant ist und was bewusst nicht. / What is planned and what deliberately is not.

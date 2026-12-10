@@ -1,0 +1,68 @@
+# Contributing to Dispofold
+
+Thanks for your interest. Dispofold is a duty roster planner for dispatch centres; the program and its guide are in
+German, the code, commit messages and developer notes in English. What is planned next is in the
+[roadmap](docs/roadmap.md).
+
+## Reporting a bug or a wish
+
+Use the [issues](https://github.com/mschabhuettl/dispofold/issues) on GitHub, German or English. Search first; if
+the topic is already there, add to it. **New issue** offers two forms, **Fehler melden / Report a bug** and
+**Wunsch / Wish**, which ask for what is needed.
+
+**No real data.** Never attach rosters, names, shift codes, exports, backups or database files from a real
+organisation, not even in screenshots. Reproduce the problem with the demo data (the
+[quick start](docs/anleitung/schnellstart.md) shows how to load them) and show that instead. The repository's CI
+refuses data files, and issues are public.
+
+## Labels and milestones
+
+| Label | Meaning |
+|---|---|
+| `bug` | Something does not work as described |
+| `usability` | Easier or clearer to use for planners |
+| `accessibility` | A barrier for people with disabilities, including keyboard-only use |
+| `planning quality` | Solver, rules and scoring: the plans it makes |
+| `import` | Data import and the import plugin |
+| `desktop` | Desktop program: window, launcher, updates |
+| `packaging` | Installers, Flatpak, AUR, images and the release pipeline |
+| `docs` | Guide, website and developer docs |
+| `needs real Windows` | Can only be checked on a real Windows machine |
+| `needs owner` | Needs a step or decision of the repository owner |
+
+Milestones: the next release (its version number), `1.0`, and `later`. An issue without a milestone is not planned
+yet.
+
+## Pull requests
+
+Small pull requests that solve one issue are easiest to review. For anything larger, open an issue first so the
+approach can be agreed before you write the code.
+
+1. Fork the repository and create a branch from `main`.
+2. Make the change and add or adjust tests for it.
+3. Run the checks of the part you changed (the table in [README.md](README.md#entwicklung-und-tests) lists them all):
+
+   ```sh
+   cd backend && ./mvnw -B test                        # needs Docker for the test database
+   cd frontend && npm ci && npm test && npm run build
+   cd desktop-shell && cargo test --locked             # needs the WebKitGTK 4.1 development packages
+   pip install -r tools/docs/requirements.txt && python tools/docs/build.py   # docs website, strict
+   scripts/check-repo.sh
+   ```
+
+4. Open the pull request against `main` and say which issue it closes and how you tested it. CI runs every check on
+   each push.
+
+Conventions:
+
+- **Rules and scoring are frozen before 1.0.** A change to how plans are made needs an issue first, a note in
+  `CHANGELOG.md` and a measurement on the synthetic months (see [docs/regeln.md](docs/regeln.md)).
+- **Site-neutral.** No names of real organisations, regions, areas or shift codes, and no company agreement named as
+  the source of a value. `scripts/check-repo.sh` checks part of this; the demo world in `tools/demodata` is invented.
+- **Only synthetic test data,** in `tests/fixtures/synthetic/`, with `synthetic` in the file name.
+- **Texts for users** are German and plain, and the guide in `docs/anleitung/` changes together with the interface.
+  New user-facing behaviour gets a line in `CHANGELOG.md` (German).
+- Match the style of the surrounding code; no reformatting of code you do not otherwise change.
+
+By contributing you agree that your contribution is licensed under the
+[GNU Affero General Public License v3.0](LICENSE) like the rest of the project.

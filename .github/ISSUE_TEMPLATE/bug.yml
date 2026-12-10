@@ -1,0 +1,59 @@
+name: Fehler melden / Report a bug
+description: Etwas funktioniert nicht wie beschrieben. / Something does not work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke fürs Melden! Bitte **keine echten Daten**: keine Dienstpläne, Namen, Schichtkürzel oder Dateien aus dem
+        eigenen Betrieb. Wenn möglich, den Fehler mit den Demodaten nachstellen und davon Bildschirmfotos nehmen.
+        Deutsch oder Englisch, beides ist recht.
+
+        Thanks for reporting! Please **no real data**: no rosters, names, shift codes or files from your own
+        organisation. If you can, reproduce the problem with the demo data and take screenshots of that.
+        German or English, both are fine.
+  - type: textarea
+    id: what
+    attributes:
+      label: Was ist passiert? / What happened?
+      description: Was haben Sie getan, was haben Sie erwartet, was kam stattdessen? / What did you do, what did you expect, what happened instead?
+      placeholder: |
+        1. Dienstplan geöffnet, auf eine Zelle geklickt ...
+        2. ...
+        Erwartet: ... / Expected: ...
+        Stattdessen: ... / Instead: ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version von Dispofold / Dispofold version
+      description: Im Desktop-Programm unter Einstellungen, Updates; am Server weiß sie die IT. / In the desktop program under Einstellungen, Updates; for a server ask your IT.
+      placeholder: z. B. / e.g. 0.46.0
+    validations:
+      required: true
+  - type: dropdown
+    id: delivery
+    attributes:
+      label: Wie läuft Dispofold? / How do you run Dispofold?
+      options:
+        - Desktop-Programm unter Windows / Desktop program on Windows
+        - Desktop-Programm unter Linux (deb, rpm, AUR) / Desktop program on Linux (deb, rpm, AUR)
+        - Flatpak
+        - Desktop-Programm unter macOS / Desktop program on macOS
+        - Server mit Docker, im Browser / Server with Docker, in the browser
+        - Weiß nicht / Don't know
+    validations:
+      required: true
+  - type: textarea
+    id: message
+    attributes:
+      label: Meldung oder Bildschirmfoto / Message or screenshot
+      description: Den Text einer Fehlermeldung hier hineinkopieren oder ein Bild mit Demodaten hineinziehen. / Paste the text of an error message or drag in a picture taken with demo data.
+  - type: checkboxes
+    id: data
+    attributes:
+      label: Daten / Data
+      options:
+        - label: Diese Meldung enthält keine echten Namen, Dienstpläne oder Dateien. / This report contains no real names, rosters or files.
+          required: true
