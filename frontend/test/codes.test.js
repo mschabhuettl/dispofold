@@ -15,5 +15,7 @@ test('hit texts name the shift by its code when the codes are given', () => {
   assert.equal(hitText(hit), 'Dienst AN-T ist für diese Person gesperrt.');
   assert.equal(hitText(hit, null, codes), 'Dienst A2 ist für diese Person gesperrt.');
   assert.equal(codes.get('X-1'), 'X-1');
+  assert.equal(hitText({ code: 'forwardRotation', params: { fromShiftId: 'AN-T', toShiftId: 'X-1' } }, null, codes), 'Rückwärtswechsel von A2 auf X-1.');
+  assert.match(hitText({ code: 'dailyRest', params: { restMinutes: 600, previousShiftId: 'AN-T', previousDate: '2027-01-31' } }, null, codes), /nach Dienst A2 am/);
   assert.match(hitText({ code: 'overstaffing', params: { areaId: 'X', from: '2030-03-01T08:00', to: '2030-03-01T10:00', planned: 3, upper: 2 } }, null, codes), /^Bereich X,/);
 });

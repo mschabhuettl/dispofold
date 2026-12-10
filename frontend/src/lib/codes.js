@@ -73,7 +73,9 @@ export function hitText(hit, areaNames = null, shiftCodes = null) {
   if (!hit.code) return hit.text ?? '';
   // the area by its name and the shift by its code where the caller knows them
   let params = areaNames?.has(hit.params?.areaId) ? { ...hit.params, areaId: areaNames.get(hit.params.areaId) } : hit.params;
-  if (shiftCodes?.has(params?.shiftId)) params = { ...params, shiftId: shiftCodes.get(params.shiftId) };
+  for (const name of ['shiftId', 'previousShiftId', 'fromShiftId', 'toShiftId']) {
+    if (shiftCodes?.has(params?.[name])) params = { ...params, [name]: shiftCodes.get(params[name]) };
+  }
   let key = hit.code.startsWith('hit.') ? hit.code : `hit.${hit.code}`;
   // the scaled goal is only named when it differs from the goal
   if (key === 'hit.targetHours' && params?.scaledMinutes != null && params.scaledMinutes !== params.targetMinutes) key = 'hit.targetHoursScaled';

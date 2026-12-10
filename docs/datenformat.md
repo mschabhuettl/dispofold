@@ -96,6 +96,7 @@ leer sein. Felder, die im Beispiel `null` sind, dürfen fehlen.
 
 | Objekt | Feld | Bedeutung |
 |---|---|---|
+| Datensatz | `source` | Herkunft, frei wählbar (etwa der Name des Quellsystems). `synthetic` steht für die mitgelieferten Demodaten: Mit ihm plant **Planen** bei der Gründlichkeit „normal“ nur 250 000 Schritte, eigene Daten sollten es daher nicht verwenden |
 | area | `id`, `name`, `color` | Planungsbereich, z. B. Notrufannahme, Disposition Rettung, Transportvermittlung, Lageführung |
 | shift | `areaId` | Bereich, zu dem die Schicht gehört |
 | shift | `code` | Code, wie die Schicht im Plan steht |
