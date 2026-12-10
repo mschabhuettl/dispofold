@@ -1,0 +1,116 @@
+# Roadmap
+
+What is planned for Dispofold, in rough order. Plans change; the
+[milestones](https://github.com/mschabhuettl/dispofold/milestones) and
+[issues](https://github.com/mschabhuettl/dispofold/issues) on GitHub track the current state. How to file an issue
+or a pull request: [CONTRIBUTING.md](https://github.com/mschabhuettl/dispofold/blob/main/CONTRIBUTING.md).
+
+## Principles
+
+- **Site-neutral.** Dispofold fits any dispatch centre or shift-based team: areas, shifts, demand, rules and their
+  weights are data and settings, not code. Nothing in the product names a particular organisation, region or
+  agreement; default values are defaults and can be changed.
+- **The data stay with the user.** The server runs in your own network, the desktop program on your own computer
+  with its database encrypted in the data folder. The only connection to the internet at run time is the search for
+  a new version on GitHub, which sends no data and can be switched off. Bug reports and tests use synthetic demo
+  data, never real rosters.
+- **No paid services.** Building, running and updating Dispofold needs no paid service, account or licence: open
+  source components, GitHub Actions for CI and releases, packages that install without a store.
+- **Rules freeze before 1.0.** Until 1.0, solver, rules and scoring may still change between versions. Before 1.0
+  they are frozen: from then on a version changes how plans are made only with a clear note in the change log and
+  a measurement on the synthetic months.
+
+## Done
+
+One or two lines per version; the details are in the
+[change log](https://github.com/mschabhuettl/dispofold/blob/main/CHANGELOG.md).
+
+- **0.1.0** First version: monthly planning with the solver, inputs, closing a month, exports, import of the data
+  format, server with Docker and desktop program for Windows, Linux and macOS with signed updates.
+- **0.2.0** Master data are edited in Dispofold; an import from another system is only needed at the start.
+- **0.3.0** "Nur auf Anfrage" is never planned by the program itself; new view Plan nach Funktion.
+- **0.4.0** Hard upper limit of hours per month; gaps shown once per area.
+- **0.5.0** Overstaffing counts like missing demand on the middle level, so positions are not doubled to fill hours.
+- **0.6.0** Targets scaled down when demand needs less work than all targets together; blocks instead of single days
+  off.
+- **0.7.0** Usual distribution of duties per person (shift kind and area) and free Sundays.
+- **0.8.0** Printing from both plan views; decimal values in forms.
+- **0.9.0** Simpler interface: what is wrong with the plan comes first; one name per term.
+- **0.10.0** A setting for night duties and a simpler rules page.
+- **0.11.0** New navigation, a page to check the plan, one page per person, help on every page.
+- **0.12.0** Stronger weight for fair distribution; "nie Nacht" wins over the usual distribution.
+- **0.13.0** Documentation website with search, and the guide inside the program.
+- **0.14.0** Windows code signing prepared in the release workflow (files stay unsigned for now).
+- **0.15.0** The corrections file holds every correction that applies.
+- **0.16.0** People can be excluded from taking over data without removing them from closed months.
+- **0.17.0** Only real days off count as single days off; the guide split into one page per task.
+- **0.18.0** Plugins: extensions with their own pages, settings, import and help pages.
+- **0.19.0** First bundled plugin: import from the old planning system, read only.
+- **0.20.0** The import plugin's own pages: overview, report, mapping and comparison.
+- **0.21.0** Weekly average measured against each person's own contract.
+- **0.22.0** The import plugin suggests mapping entries from groups, members, demand and duties.
+- **0.23.0** Guide for beginners: quick start in ten steps, what the numbers mean, how the program plans.
+- **0.23.1, 0.23.2** Rule measurements repeated with today's demo data; website built with Zensical.
+- **0.24.0** Mapping suggestions from families of shift names.
+- **0.25.0, 0.25.1** Where a person's areas come from: groups, history, or history with the groups as reserve.
+- **0.26.0** A person's areas are plannable, manual only or never.
+- **0.27.0** One Daten menu for the monthly work: take over, months, backup; taking over in two steps.
+- **0.28.0** More blocks and fewer changes between day and night duties.
+- **0.29.0** Changes between day and night weigh more; the usual night share as an upper limit.
+- **0.30.0** Usual shifts: a shift's share in the history of its area.
+- **0.31.0** Usual shifts and duty lengths per person, from the history.
+- **0.32.0** Sick note straight from a plan cell, with undo.
+- **0.33.0, 0.34.0** Fourth thoroughness level "sehr gründlich" for the final plan of a month.
+- **0.35.0, 0.35.1** Habits from the last months only (setting, default 4).
+- **0.36.0, 0.37.0** A move against overstaffing in fixed windows, then taken out again.
+- **0.38.0, 0.39.0** A move that staffs one area and day anew, with the people's habits.
+- **0.40.0** API that counts what keeps duties from getting shorter shifts.
+- **0.41.0** Final pass after the search: the best single change per day, round by round.
+- **0.42.0** Flatpak for x86_64 and aarch64, built from source without network.
+- **0.43.0, 0.43.1** The final pass keeps people within their target; fixes in the import plugin.
+- **0.44.0** First walkthrough with planners: quick entry of wishes, what became of each wish, several planners on
+  one server, first start on Windows explained.
+- **0.45.0** AUR package `dispofold-bin`; no self-update when a package manager installed the program.
+- **0.46.0** Second walkthrough: swap duties in one step, the plan refreshes itself, show password, what a full
+  backup is, keyboard in the plan.
+
+## Next release (0.47.0)
+
+Fixes and usability from the walkthroughs; the
+[milestone 0.47.0](https://github.com/mschabhuettl/dispofold/milestone/1) lists them. Among them:
+
+- Links that jump from a person and day straight into the plan.
+- The reasons behind "Plan veraltet" reachable by keyboard.
+- No silent loss of unsaved input on Eingaben, and changes of other planners shown there.
+- An aborted plan run shown as such in the plan.
+- Old plans removed when the data are replaced.
+- A clearer update question in the desktop program.
+- The cell popover always fits the window.
+
+## 1.0
+
+The [milestone 1.0](https://github.com/mschabhuettl/dispofold/milestone/2) holds what has to be true for a first
+stable version:
+
+- Rules, solver and scoring frozen (see principles).
+- Every delivery tested on its real platform, including a first start on a real Windows machine and the AUR package
+  on aarch64.
+- A full backup as one file that restores an instance completely.
+
+## Later
+
+The [milestone later](https://github.com/mschabhuettl/dispofold/milestone/3) collects what comes after 1.0 or when
+someone needs it:
+
+- Packaging: the AUR update inside the release pipeline, an Intel dmg for macOS, Linux aarch64 with 16 KiB memory
+  pages, Flathub (prepared, parked).
+- Import plugin: the summary names shifts that are used a lot but ignored. The plugin is frozen until then.
+- Tooling for the screenshots of the guide.
+
+## Deliberately not
+
+- **A cloud service or hosted version.** Dispofold runs where the data are.
+- **Telemetry or tracking.** The program reports nothing about its use.
+- **Paid or proprietary services** as a requirement for building, running or updating.
+- **Rules or names of one particular organisation** in the product. Local agreements are settings.
+- **Payroll, time recording or HR records.** Dispofold plans duties; other systems handle what follows.

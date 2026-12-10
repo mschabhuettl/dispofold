@@ -82,6 +82,7 @@ liegen als Markdown in `docs/`.
 | Planungsregeln | [docs/regeln.md](docs/regeln.md) |
 | Datenformat | [docs/datenformat.md](docs/datenformat.md) |
 | Codesignatur | [Code signing policy](docs/code-signing-policy.md) |
+| Pläne und Mitmachen | [docs/roadmap.md](docs/roadmap.md): Roadmap (englisch); [docs/mitmachen.md](docs/mitmachen.md): Fehler melden und Wünsche; [CONTRIBUTING.md](CONTRIBUTING.md): Issues und Pull Requests |
 
 ## Schnellstart mit Docker
 
