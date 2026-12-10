@@ -22,6 +22,7 @@
     "check:start": "node scripts/build.mjs && node scripts/check-start.mjs",
     "check:people": "node scripts/build.mjs && node scripts/check-people.mjs",
     "check:inputs": "node scripts/build.mjs && node scripts/check-inputs.mjs",
+    "check:wishes": "node scripts/build.mjs && node scripts/check-wishes.mjs",
     "check:data": "node scripts/build.mjs && node scripts/check-data.mjs",
     "check:help": "node scripts/build.mjs && node scripts/check-help.mjs",
     "check:phone": "node scripts/build.mjs && node scripts/check-phone.mjs",

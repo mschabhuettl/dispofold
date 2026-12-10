@@ -244,6 +244,9 @@ jobs:
       - name: Eingaben with absence ranges, a person filter, section links, save bar and marked new rows (browser)
         working-directory: frontend
         run: node scripts/check-inputs.mjs
+      - name: Wünsche ansehen from the plan, results and reasons, person filter, jump to the cell (browser)
+        working-directory: frontend
+        run: node scripts/check-wishes.mjs
       - name: Daten page, corrections file, import keeping changes, anonymised export (browser)
         working-directory: frontend
         run: node scripts/check-data.mjs
