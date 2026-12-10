@@ -3,6 +3,7 @@
 // was made on, see docs/api.md); viewers see read-only tables. #/stammdaten/bedarf/<index> scrolls to a demand row
 // and marks it (the link of the Prüfen page).
 import { h, toast } from '../lib/dom.js';
+import { isDemo } from '../lib/demo.js';
 import { tintStyle } from '../lib/colors.js';
 import { WEEKDAY_SHORT } from '../lib/dates.js';
 import { messageText } from '../lib/codes.js';
@@ -80,7 +81,7 @@ export async function render(root, ctx, params = []) {
 
   function draw() {
     root.replaceChildren(h('h1', {}, t('nav.masterdata')),
-      h('p.muted', {}, t('masterdata.source', { source: dataset.source ?? t('masterdata.unknown'), people: dataset.people.length, areas: dataset.areas.length, shifts: dataset.shifts.length }),
+      h('p.muted', {}, t('masterdata.source', { source: isDemo(dataset) ? t('masterdata.sourceDemo') : dataset.source ?? t('masterdata.unknown'), people: dataset.people.length, areas: dataset.areas.length, shifts: dataset.shifts.length }),
         ' ', h('a', { href: '#/person' }, t('masterdata.peopleLink'))),
       h('div.grid-2', {}, section('areas'), section('absenceTypes')),
       section('shifts'), section('demand'), section('holidays'));

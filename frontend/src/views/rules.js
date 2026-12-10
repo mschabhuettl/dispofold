@@ -1,6 +1,7 @@
 // Regeln & Gewichte: planning goals with one Wichtigkeit each and the night setting, the limits of law and works
 // agreement (locked until "Ändern"), and under "Erweitert" every weight, the night window and the rule catalogue.
 import { guarded, h } from '../lib/dom.js';
+import { isDemo } from '../lib/demo.js';
 import { constraintDescription, constraintLabel } from '../lib/codes.js';
 import { CUSTOM, GROUPS, applyLevel, groupLevel, nightDistribution, nightRuleMissing } from '../lib/rule-groups.js';
 import { info } from '../lib/info.js';
@@ -82,7 +83,8 @@ const LAW_FIELDS = ['minDailyRestHours', 'minWeeklyRestHours', 'maxDutyHours', '
 
 export async function render(root, ctx) {
   const { api, canEdit } = ctx;
-  const [constraints, rules] = await Promise.all([api.constraints(), api.rules()]);
+  const [constraints, rules, dataset] = await Promise.all([api.constraints(), api.rules(), ctx.dataset().catch(() => null)]);
+  const demo = isDemo(dataset);
   const weights = Object.fromEntries(constraints.map((c) => [c.id, c.weight ?? rules.weights?.[c.id] ?? c.defaultWeight]));
   // a copy of everything loaded, so that fields this page does not know are saved unchanged
   const params = { ...rules, nightDistribution: nightDistribution(rules) };
@@ -151,7 +153,7 @@ export async function render(root, ctx) {
     h('section', { 'aria-labelledby': 'h-night-window' }, h('h3', { id: 'h-night-window' }, t('rules.nightWindow')),
       h('div.params', {}, ['nightStart', 'nightEnd', 'nightMinHours'].map(paramField))),
     h('section', { 'aria-labelledby': 'h-thoroughness' }, h('h3', { id: 'h-thoroughness' }, t('rules.thoroughness')),
-      h('div.params', {}, paramField('thoroughness'))));
+      h('div.params', {}, paramField('thoroughness')), demo && h('p.muted', {}, t('rules.thoroughness.demo'))));
   for (const [level, title, help] of LEVELS) {
     const list = constraints.filter((c) => c.level === level);
     if (!list.length) continue;

@@ -3,6 +3,7 @@ import { demandFigures, scoreFigures } from '../lib/api.js';
 import { hitText, shiftCodes } from '../lib/codes.js';
 import { tintStyle } from '../lib/colors.js';
 import { addMonths, dayLabel, monthDates, monthLabel } from '../lib/dates.js';
+import { isDemo, planMoveLimit } from '../lib/demo.js';
 import { append, fmt, guarded, h, toast } from '../lib/dom.js';
 import { hitEffect } from '../lib/explain.js';
 import { NAME_MODES, personLabel, printParts } from '../lib/functions-model.js';
@@ -40,6 +41,7 @@ export async function render(root, ctx) {
   let areaId = dataset.areas.some((a) => a.id === storedArea) ? storedArea : '';
   let search = '';
   let timer = null;
+  let demoRun = false; // the running planning was started here with the moves of the demo data
   let refreshTimer = null;
   const popover = createPopover('.cell-btn, .gap-btn');
   let disposed = false;
@@ -151,6 +153,7 @@ export async function render(root, ctx) {
         !state.solving && state.timeLimitReached && h('span.badge.badge-warn', { title: t('roster.timeLimitHelp') }, t('roster.timeLimitReached')),
         canEdit && !state.solving && analysis && h('a', { href: '#/pruefen' }, t('roster.toCheck')),
         canEdit && state.solving && h('span', {}, t('roster.lockedWhileSolving')),
+        demoRun && state.solving && h('span', {}, t('roster.demoSolving')),
         closed() && h('span', {}, canEdit ? t('roster.closedHint') : t('common.closedReadonly')),
         // the plan no longer matches its inputs or the previous month: plan again (the reasons as tooltip)
         staleReasons.length > 0 && h('span.badge.badge-warn', { title: staleReasons.join(' ') }, t('closeMonth.stale'))),
@@ -661,7 +664,10 @@ export async function render(root, ctx) {
       mode = await askSolveMode(defaultSolveMode({ issued: now.issued, month, today }));
       if (!mode) return btnSolve.focus();
     }
-    const body = solveOptions({ seed: seedInput.value, timeLimit: limitInput.value, moveLimit: moveLimitInput.value, mode: mode });
+    // the demo data plan with the moves of "schnell" (lib/demo.js)
+    const moveLimit = planMoveLimit(moveLimitInput.value, dataset, isDemo(dataset) ? await api.rules().catch(() => null) : null);
+    const body = solveOptions({ seed: seedInput.value, timeLimit: limitInput.value, moveLimit: String(moveLimit), mode: mode });
+    demoRun = moveLimit !== moveLimitInput.value;
     const res = await guarded(() => api.solve(month, body), t('roster.started'));
     if (res) {
       undo.clear();

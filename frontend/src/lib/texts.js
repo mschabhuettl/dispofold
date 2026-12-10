@@ -753,6 +753,7 @@ export const TEXTS = {
   'roster.gapDay': '{day}: {count|Lücke|Lücken}',
   'roster.gapDialog':'Bedarfslücken {day}',
   'roster.lockedWhileSolving': 'Während der Planung ist der Plan gesperrt.',
+  'roster.demoSolving': 'Demodaten: Die Planung sucht so kurz wie bei Gründlichkeit „schnell“, meist ein bis zwei Minuten.',
   'roster.closedHint': 'Abgeschlossen: nur lesen. Wieder öffnen unter „Daten > Monate“.',
   'roster.staleHelp': 'Eingaben, Stammdaten, Regeln, Gewichte oder die Historie der Vormonate wurden nach dieser Planung geändert, oder eine neue Version bewertet Pläne anders (andere Standardgewichte oder Regeln).',
   'roster.previousOpen': '{previous} ist noch nicht abgeschlossen. Sein Plan zählt für Ruhezeiten am Monatsanfang, Stundenkonto und Fairness aber erst nach „Monat abschließen“. Besser zuerst {previous} abschließen, dann hier planen.',
@@ -1139,6 +1140,7 @@ export const TEXTS = {
   'rules.param.habitMonths.label': 'Gewohnheit aus den letzten … Monaten',
   'rules.param.thoroughness.label': 'Gründlichkeit der Planung',
   'rules.param.thoroughness.help': 'wie lange die Planung nach einem besseren Plan sucht',
+  'rules.thoroughness.demo': 'Mit den Demodaten sucht „Planen“ so kurz wie bei „schnell“ (meist ein bis zwei Minuten), solange hier „normal“ steht.',
   'rules.param.thoroughness.fast': 'schnell',
   'rules.param.thoroughness.normal': 'normal',
   'rules.param.thoroughness.thorough': 'gründlich',
@@ -1228,6 +1230,7 @@ export const TEXTS = {
   'inputs.tooMany': '{value} von {total} (zu viele)',
 
   // master data view
+  'masterdata.sourceDemo': 'Demodaten (erfunden)',
   'masterdata.source': 'Quelle: {source} · {people|Person|Personen} · {areas|Bereich|Bereiche} · {shifts|Schicht|Schichten}',
   'masterdata.unknown': 'unbekannt',
   'masterdata.holiday': 'Feiertag',
