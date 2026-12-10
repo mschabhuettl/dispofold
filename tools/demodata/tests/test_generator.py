@@ -349,5 +349,9 @@ def test_habits_follow_the_history_and_the_restrictions():
         for sid in history["shifts"]:
             assert shifts[sid]["areaId"] in p["areaIds"]
             assert sid not in blocked[p["id"]]
+    # each shift's share of its area's duties, so that the rule "Gewohnte Schichten" counts them
+    for area in {s["areaId"] for s in data["shifts"]}:
+        own = [s["usage"] for s in data["shifts"] if s["areaId"] == area]
+        assert abs(sum(own) - 1) < 0.001 and all(0 < u <= 1 for u in own)
     # the other profiles and the demo without the option stay as they were
     assert all("dutyHistory" not in p for p in generate("2027-01", 1)["people"])

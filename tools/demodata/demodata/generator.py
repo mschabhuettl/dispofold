@@ -715,17 +715,19 @@ def _duty_history(people: list[dict], shifts: dict[str, tuple], usage: dict[str,
 
 
 def _habits(people: list[dict], shifts: dict[str, tuple], restrictions: list[dict], history: list[dict], month: str,
-            rng: random.Random) -> None:
+            rng: random.Random) -> dict[str, float]:
     """The duties behind each person's history months per shift and length ("dutyHistory" with "months"), so that
     the habits of the demo data show and count: nights on the night shifts the person may work, as many as the
     history row says (set to 0 where the person may work none), the other duties on two or three usual shifts of
     the person's areas (all of them for BROAD_SHARE of the people), now and then another one. Shifts the person may
-    never work or only on request (on any day) stay out."""
+    never work or only on request (on any day) stay out. Returns each shift's share of its area's duties in these
+    months ("usage"), without which the rule "Gewohnte Schichten" leaves the shift out."""
     week = [date.fromisoformat(month + "-01") + timedelta(days=k) for k in range(7)]
     blocked: dict[str, list[dict]] = {}
     for r in restrictions:
         if r["kind"] in ("NEVER", "ON_REQUEST"):
             blocked.setdefault(r["personId"], []).append(r)
+    worked: dict[str, int] = {}
     rows: dict[str, list[dict]] = {}
     for row in history:
         rows.setdefault(row["personId"], []).append(row)
@@ -770,6 +772,13 @@ def _habits(people: list[dict], shifts: dict[str, tuple], restrictions: list[dic
         p["dutyHistory"] = {"shifts": dict(sorted(total_s.items())),
                             "hours": dict(sorted(total_h.items(), key=lambda e: float(e[0]))),
                             "months": dict(sorted(months.items()))}
+        for sid, n in total_s.items():
+            worked[sid] = worked.get(sid, 0) + n
+    area_total: dict[str, int] = {}
+    for sid, n in worked.items():
+        area_total[shifts[sid][1]] = area_total.get(shifts[sid][1], 0) + n
+    return {sid: round(worked.get(sid, 0) / area_total[s[1]], 4) if area_total.get(s[1]) else 0.0
+            for sid, s in shifts.items()}
 
 
 def _length(shift: tuple) -> int:
@@ -850,7 +859,7 @@ def generate_with_mixes(month: str, seed: int = 1, people: int = 150, areas: lis
         usage = _usage(shifts, mixes, month, holiday_dates, random.Random(f"{seed}-usage"))
         _duty_history(staff, shifts, usage, month, random.Random(f"{seed}-patterns"))
     elif habits:
-        _habits(staff, shifts, restrictions, history, month, random.Random(f"{seed}-habits"))
+        usage = _habits(staff, shifts, restrictions, history, month, random.Random(f"{seed}-habits"))
 
     dataset = {
         "format": FORMAT,
@@ -859,7 +868,7 @@ def generate_with_mixes(month: str, seed: int = 1, people: int = 150, areas: lis
         "areas": [{"id": a, "name": n, "color": c} for a, n, c in AREAS if a in area_ids],
         "shifts": [{"id": s[0], "areaId": s[1], "code": s[2], "name": s[3], "start": s[4], "end": s[5],
                     "category": s[6], "color": s[7], "unpopular": False,
-                    **({"usage": usage[s[0]]} if profile == "usage" else {})}
+                    **({"usage": usage[s[0]]} if profile == "usage" or habits else {})}
                    for s in shifts.values()],
         "demand": demand,
         "holidays": holidays,

@@ -39,7 +39,8 @@
    "end": "14:30",
    "category": "EARLY",
    "color": "#F3E3D8",
-   "unpopular": false
+   "unpopular": false,
+   "usage": 0.292
   },
   {
    "id": "AN-T",
@@ -50,7 +51,8 @@
    "end": "19:00",
    "category": "DAY",
    "color": "#F6EAE1",
-   "unpopular": false
+   "unpopular": false,
+   "usage": 0.208
   },
   {
    "id": "AN-S",
@@ -61,7 +63,8 @@
    "end": "22:00",
    "category": "LATE",
    "color": "#EED9C9",
-   "unpopular": false
+   "unpopular": false,
+   "usage": 0.278
   },
   {
    "id": "AN-N",
@@ -72,7 +75,8 @@
    "end": "06:30",
    "category": "NIGHT",
    "color": "#E7C8B0",
-   "unpopular": false
+   "unpopular": false,
+   "usage": 0.222
   },
   {
    "id": "DR-T",
@@ -83,7 +87,8 @@
    "end": "19:00",
    "category": "DAY",
    "color": "#E3F0E8",
-   "unpopular": false
+   "unpopular": false,
+   "usage": 0.2129
   },
   {
    "id": "DR-M",
@@ -94,7 +99,8 @@
    "end": "17:00",
    "category": "DAY",
    "color": "#E3F0E8",
-   "unpopular": false
+   "unpopular": false,
+   "usage": 0.2901
   },
   {
    "id": "DR-A",
@@ -105,7 +111,8 @@
    "end": "21:00",
    "category": "LATE",
    "color": "#CCE3D4",
-   "unpopular": false
+   "unpopular": false,
+   "usage": 0.2624
   },
   {
    "id": "DR-N",
@@ -116,7 +123,8 @@
    "end": "07:00",
    "category": "NIGHT",
    "color": "#B4D6C1",
-   "unpopular": false
+   "unpopular": false,
+   "usage": 0.2345
   },
   {
    "id": "TV-F",
@@ -127,7 +135,8 @@
    "end": "15:30",
    "category": "EARLY",
    "color": "#DCE6FC",
-   "unpopular": false
+   "unpopular": false,
+   "usage": 0.4812
   },
   {
    "id": "TV-S",
@@ -138,7 +147,8 @@
    "end": "19:30",
    "category": "LATE",
    "color": "#CFDDFB",
-   "unpopular": false
+   "unpopular": false,
+   "usage": 0.5188
   },
   {
    "id": "LF-T",
@@ -149,7 +159,8 @@
    "end": "19:00",
    "category": "DAY",
    "color": "#EFE7FD",
-   "unpopular": false
+   "unpopular": false,
+   "usage": 0.6738
   },
   {
    "id": "LF-N",
@@ -160,7 +171,8 @@
    "end": "07:00",
    "category": "NIGHT",
    "color": "#D5C0F9",
-   "unpopular": false
+   "unpopular": false,
+   "usage": 0.3262
   },
   {
    "id": "TS-T",
@@ -171,7 +183,8 @@
    "end": "16:30",
    "category": "DAY",
    "color": "#E2EEF2",
-   "unpopular": false
+   "unpopular": false,
+   "usage": 1.0
   }
  ],
  "demand": [
