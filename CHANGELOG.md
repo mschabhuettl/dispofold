@@ -3,6 +3,47 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.47.0 (2026-12-10)
+
+Bereit für eine Vorführung vor Planenden: Der Weg vom ersten Start bis zum gesicherten Monat ist mit den Demodaten
+im Desktop-Programm (Linux, mit 4 Kernen) und am Server (Docker) mit der Stoppuhr durchgespielt, auf 1920x1080 und
+1366x768, bei 100 % und 150 %. Behoben ist, was dabei hakte. Am Solver, an den Regeln, an der Bewertung und am
+Import ändert sich nichts.
+
+- **Vorführen in 15 Minuten:** Eine neue Seite der Dokumentation ([docs/vorfuehren.md](docs/vorfuehren.md)) führt
+  in 13 Schritten durch die Vorführung mit den Demodaten: was man klickt, ein Satz dazu, die Dauer, was bei fehlendem
+  Netz, langem Planen oder einem falschen Klick zu tun ist, und Antworten auf die drei häufigsten Fragen (wo die
+  Daten liegen, wie die Wünsche hineinkommen, was bei einer Krankmeldung nach dem Abschluss geschieht).
+- **Wünsche ansehen:** Im Dienstplan listet **Wünsche ansehen** alle Wünsche des Monats mit dem Ergebnis (erfüllt,
+  nicht erfüllt mit Grund, nicht gezählt), filterbar nach Person; **Im Plan zeigen** springt zur Zelle, auch mit der
+  Tastatur.
+- **Demodaten planen in unter einer Minute:** Mit den Demodaten nimmt **Planen** die 250 000 Schritte der
+  Gründlichkeit „schnell“, solange unter Regeln „normal“ eingestellt und keine Schrittzahl eingetragen ist; die Zeile
+  über dem Plan und die Regeln sagen das dazu. Gemessen auf 4 Kernen: 44 Sekunden im Desktop-Programm, 47 am Server,
+  **Verbessern** 40 (vorher 4 bis 4,5 Minuten). Das ist dieselbe Schrittzahl, die das Feld unter **Erweitert** schon
+  schickt; der Solver ist unverändert.
+- **Demodaten mit Gewohnheiten:** Die Monate der Historie tragen die Dienste je Schicht, die Schichten ihren Anteil
+  an der Historie. Damit zeigt die Seite einer Person ihre **Gewohnten Schichten**, und die Regel „Gewohnte
+  Schichten“ zählt in den Demodaten. Unter **Stammdaten** heißt die Quelle „Demodaten (erfunden)“ statt „synthetic“.
+  Das Beispiel der Anleitung und seine Bilder sind neu aufgenommen (die Krankmeldung ist jetzt die von Rosa
+  Erleneder am 19. und 20.).
+- **Programmfenster:** Es öffnet höchstens so groß wie der Arbeitsbereich des Bildschirms, mindestens 800x400.
+  Auf 1366x768 oder bei 150 % öffnete es bisher 1400x900, mit der Titelleiste oberhalb des Bildschirms. Unter Linux
+  geprüft; unter Windows abgeleitet, nicht gesehen.
+- **Auswahl einer Zelle in einem niedrigen Fenster:** Sie öffnet über der Zelle, wenn unten kein Platz ist (ein
+  niedriges Fenster, ein Beamer bei 150 %), statt aus dem Bild zu laufen; neu geprüft in `check:phone`.
+- **Kürzel in Regeltexten:** Die Texte der Treffer im Tausch-Fenster, unter **Prüfen** und auf der Seite einer
+  Person nennen die Schicht mit ihrem Kürzel (A2) statt mit ihrer internen Id, auch die Schicht davor, von der und
+  auf die gewechselt wird.
+- **Wünsche schnell erfassen:** Die Meldung nach dem Speichern nennt, was gespeichert ist, etwa „Wünsche für …
+  gespeichert: Schicht V2 Transport spät 11:30 am 28.“, denn die Felder sind danach leer.
+- **Roadmap und Mitmachen:** Eine öffentliche Roadmap ([docs/roadmap.md](docs/roadmap.md), englisch), eine Seite
+  zu Plänen, Fehlern und Wünschen ([docs/mitmachen.md](docs/mitmachen.md)), [CONTRIBUTING.md](CONTRIBUTING.md) und
+  Formulare für Fehler und Wünsche auf GitHub, mit der Bitte, nie echte Daten anzuhängen. Die Issues und
+  Meilensteine auf GitHub führen, was offen ist; was die Vorführprobe offen ließ, steht dort (Meilenstein 0.48.0).
+- **Steuerung:** Diese Korrekturen hat die Steuerung (Control Room) in Auftrag gegeben, ohne dass der Eigentümer
+  jeden Auftrag einzeln freigibt; so arbeitet sie in eigener Verantwortung seit 2026-11-27.
+
 ## 0.46.0 (2026-12-09)
 
 Die Wege eines Neulings zu Ende durchgegangen, im Desktop-Programm (Linux) und am Server (Docker): eine Sicherung
