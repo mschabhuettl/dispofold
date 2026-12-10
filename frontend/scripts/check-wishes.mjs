@@ -48,10 +48,10 @@ try {
   }, month);
   await page.waitForFunction(async (m) => !(await (await fetch(`/api/plans/${m}`)).json()).solving, month, { polling: 300, timeout: 20000 });
 
-  // two people of different areas, with shifts of their areas
-  const p1 = dataset.people[0];
-  const p2 = dataset.people.find((p) => !p.areaIds.some((a) => p1.areaIds.includes(a)));
+  // two people of different areas, with shifts of their areas (two for the second person)
   const shiftOf = (p, i = 0) => dataset.shifts.filter((s) => p.areaIds.includes(s.areaId))[i];
+  const p1 = dataset.people.find((p) => shiftOf(p));
+  const p2 = dataset.people.find((p) => !p.areaIds.some((a) => p1.areaIds.includes(a)) && shiftOf(p, 1));
   const [s1, s2, s3] = [shiftOf(p1), shiftOf(p2), shiftOf(p2, 1)];
   const name = (p) => `${p.lastName} ${p.firstName}`;
   const label = (s) => `${s.code} ${s.name}`;
