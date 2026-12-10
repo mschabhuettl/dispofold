@@ -1217,7 +1217,7 @@ export const TEXTS = {
   'inputs.quick.anyDuty': 'arbeiten (irgendein Dienst)',
   'inputs.quick.daysExample': 'z. B. 3, 5, 12-14',
   'inputs.quick.save': 'Wünsche eintragen',
-  'inputs.quick.saved': 'Wünsche für {name} gespeichert: {what}.',
+  'inputs.quick.saved': 'Wünsche für {name} gespeichert: {what}',
   'inputs.quick.savedFree': 'frei am {days}',
   'inputs.quick.savedDuty': '{duty} am {days}',
   'inputs.quick.editing': 'Der Wunsch von {name} am {day} wird geändert. Mit „Wünsche eintragen“ ersetzt der neue Eintrag ihn.',
