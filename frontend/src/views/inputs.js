@@ -227,11 +227,16 @@ export async function render(root, ctx) {
     if (editing && editing.personId === found.person.id && ![...free.days, ...days.days].includes(editing.date)) {
       changes.push(change(period, 'wishes', editing.personId, [editing.date], []));
     }
-    if (!(await save(changes, t('inputs.quick.saved', { name: personName(found.person) })))) return false;
+    // the note names what was entered, as the fields are emptied right after
+    const dayList = (list) => list.map((d) => `${Number(d.slice(8))}.`).join(', ');
+    const what = [free.days.length && t('inputs.quick.savedFree', { days: dayList(free.days) }),
+      days.days.length && t('inputs.quick.savedDuty', { duty: quick.duty.selectedOptions[0]?.textContent ?? '', days: dayList(days.days) })].filter(Boolean).join('; ');
+    const saved = t('inputs.quick.saved', { name: personName(found.person), what });
+    if (!(await save(changes, saved))) return false;
     editing = null;
     quickNote.className = 'muted';
     quickNote.removeAttribute('role');
-    quickNote.textContent = t('inputs.quick.saved', { name: personName(found.person) });
+    quickNote.textContent = saved;
     for (const el of [quick.person, quick.free, quick.dutyDays]) el.value = '';
     quickShifts();
     quick.person.focus();
