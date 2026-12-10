@@ -67,8 +67,8 @@ Ein Arbeitsplatz oder Aufgabengebiet mit eigenen Schichten und eigenem Bedarf, i
 
 Wie gut ein Plan ist, in den drei Gruppen [Regelverstoß](#regelverstoß), Bedarf und [Qualität](#qualität), die
 streng nacheinander zählen. Sie steht unter **Prüfen**, **Kennzahlen des Plans (keine Fehler)** in Worten, etwa
-„Regelverstöße 0, fehlende Besetzung 0 Personenstunden, Überbesetzung 78,5 Personenstunden, Qualität: Abzüge
-7 733 523“. Je kleiner jede Zahl, desto besser; nur Regelverstöße und fehlende Besetzung sind Fehler. Die Rohzahl
+„Regelverstöße 0, fehlende Besetzung 0 Personenstunden, Überbesetzung 74,5 Personenstunden, Qualität: Abzüge
+9 263 038“. Je kleiner jede Zahl, desto besser; nur Regelverstöße und fehlende Besetzung sind Fehler. Die Rohzahl
 (technisch der Score, etwa `0hard/-5400medium/-5952198soft`) steht im Tooltip. Für den Alltag reicht die Farbe der
 Überschrift über dem Plan. Siehe [Wie das Programm plant](wie-plant.md).
 
@@ -264,8 +264,8 @@ Krankmeldung aus dem Dienstplan sind die Dienste der Person offene Dienste. Sieh
 ## Personenstunden
 
 Fehlende oder überzählige Personen mal Stunden. „8,5 Stunden unbesetzt“ heißt zum Beispiel: Eine Person
-fehlt 8,5 Stunden lang, oder zwei Personen fehlen je 4 Stunden und 15 Minuten. „Überbesetzung 78,5 Personenstunden“
-im ganzen Monat heißt: Zusammengezählt waren 78,5 Stunden lang eine Person mehr da als nötig, verteilt auf viele
+fehlt 8,5 Stunden lang, oder zwei Personen fehlen je 4 Stunden und 15 Minuten. „Überbesetzung 74,5 Personenstunden“
+im ganzen Monat heißt: Zusammengezählt waren 74,5 Stunden lang eine Person mehr da als nötig, verteilt auf viele
 Tage. Siehe [Lücke](#lücke) und [Überbesetzung](#überbesetzung).
 
 ## Plan veraltet
