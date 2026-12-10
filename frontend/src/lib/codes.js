@@ -63,11 +63,17 @@ export function constraintDescription(c, rules = {}) {
   return codeText(`constraint.${c.id}.description`, rules, c.description ?? '');
 }
 
+/** The code of each shift by its id, for {@link hitText}: the plan shows codes, not ids. */
+export function shiftCodes(dataset) {
+  return new Map(dataset.shifts.map((s) => [s.id, s.code ?? s.id]));
+}
+
 /** Explanation of one constraint hit; the code may come with or without the 'hit.' prefix. */
-export function hitText(hit, areaNames = null) {
+export function hitText(hit, areaNames = null, shiftCodes = null) {
   if (!hit.code) return hit.text ?? '';
-  // the area by its name where the caller knows the names
-  const params = areaNames?.has(hit.params?.areaId) ? { ...hit.params, areaId: areaNames.get(hit.params.areaId) } : hit.params;
+  // the area by its name and the shift by its code where the caller knows them
+  let params = areaNames?.has(hit.params?.areaId) ? { ...hit.params, areaId: areaNames.get(hit.params.areaId) } : hit.params;
+  if (shiftCodes?.has(params?.shiftId)) params = { ...params, shiftId: shiftCodes.get(params.shiftId) };
   let key = hit.code.startsWith('hit.') ? hit.code : `hit.${hit.code}`;
   // the scaled goal is only named when it differs from the goal
   if (key === 'hit.targetHours' && params?.scaledMinutes != null && params.scaledMinutes !== params.targetMinutes) key = 'hit.targetHoursScaled';

@@ -1,6 +1,6 @@
 // Dienstplan: people x days of the month, cell editing, absences from a cell, solving with progress polling.
 import { demandFigures, scoreFigures } from '../lib/api.js';
-import { hitText } from '../lib/codes.js';
+import { hitText, shiftCodes } from '../lib/codes.js';
 import { tintStyle } from '../lib/colors.js';
 import { addMonths, dayLabel, monthDates, monthLabel } from '../lib/dates.js';
 import { append, fmt, guarded, h, toast } from '../lib/dom.js';
@@ -457,7 +457,7 @@ export async function render(root, ctx) {
     const hours = (s) => fmt.num(s.plannedHours + s.creditedHours, 1);
     const byLevel = (x, y) => ['HARD', 'MEDIUM', 'SOFT'].indexOf(x.level) - ['HARD', 'MEDIUM', 'SOFT'].indexOf(y.level);
     const hitItem = (x) => h('li', { class: x.level === 'HARD' ? 'text-danger' : null },
-      h('strong', {}, hitEffect(x)), x.date ? ` ${dayLabel(x.date)}` : '', ': ', hitText(x, areaName));
+      h('strong', {}, hitEffect(x)), x.date ? ` ${dayLabel(x.date)}` : '', ': ', hitText(x, areaName, shiftCodes(dataset)));
     return modal(t('swap.title'), [h('p.muted', {}, t('swap.intro')), h('div.swap-preview', {}, preview.people.map((p) => [
       h('h3', {}, nameOf(p.personId)),
       h('ul.swap-cells', {}, preview.before.map((b, i) => [b, preview.after[i]]).filter(([b]) => b.personId === p.personId)

@@ -7,7 +7,7 @@ import { dayLabel, monthLabel, WEEKDAY_SHORT } from '../lib/dates.js';
 import { fmt, h, toast } from '../lib/dom.js';
 import { goalReasons, groupHitsByDate, hitEffect, hitSummary } from '../lib/explain.js';
 import { personName } from '../lib/grid-model.js';
-import { constraintLabel, hitText } from '../lib/codes.js';
+import { constraintLabel, hitText, shiftCodes } from '../lib/codes.js';
 import { CATEGORIES, conflictDecision, fromForm, inUseQuestion, itemLabel, restrictionFromForm, toForm } from '../lib/masterdata-edit.js';
 import { exceptionLines } from '../lib/area-states.js';
 import { accountRestShort, nightStatus } from '../lib/fairness.js';
@@ -65,7 +65,7 @@ export async function render(root, ctx, [personId]) {
   if (explanation.error) root.append(h('p.alert', {}, t('person.noStats', { message: explanation.error })));
   else {
     if (!planned) root.append(h('p.alert', { id: 'person-no-plan' }, t('person.noPlan', { month: monthLabel(month) })));
-    root.append(...figures(explanation, person, areaNames, constraintLabels, nightDistribution, ctx.canEdit, planned));
+    root.append(...figures(explanation, person, areaNames, constraintLabels, nightDistribution, ctx.canEdit, planned, shiftCodes(dataset)));
   }
   if (person.dutyHistory) root.append(habitSection(dataset, person, month, rules?.habitMonths ?? DEFAULT_HABIT_MONTHS));
   // the switch and the form are for planners only (viewers get no restrictions, family rules or balances anyway)
@@ -171,7 +171,7 @@ async function renderList(root, ctx) {
  * The figures of the month and "Warum dieser Dienst?"; personal ones (hours account, wishes, balances) for planners only.
  * Not planned yet: only what does not depend on a plan (Soll and Ziel, account before, available days, history).
  */
-function figures(explanation, person, areaNames, constraintLabels, nightDistribution, canEdit, planned) {
+function figures(explanation, person, areaNames, constraintLabels, nightDistribution, canEdit, planned, shiftCode) {
   const s = explanation.stats;
   // every tile with its help: what the number counts
   const kpi = (label, value, help) => h('div.kpi', {}, h('div.label', {}, label, info(help, label)), h('div.value', {}, value));
@@ -223,7 +223,7 @@ function figures(explanation, person, areaNames, constraintLabels, nightDistribu
         h('h3', {}, g.date ? dayLabel(g.date) : t('person.wholeMonth'), ' ', h('span.muted', {}, `(${hitSummary(g.hits).join(', ')})`)),
         g.hits.map((hit) => h('div.hit', {},
           h('span', { class: hit.level === 'HARD' ? 'badge badge-hard' : 'badge' }, LEVEL[hit.level] ?? hit.level),
-          h('span', {}, h('strong', {}, constraintLabels.get(hit.constraintId) ?? constraintLabel({ id: hit.constraintId })), ': ', hitText(hit, areaNames)),
+          h('span', {}, h('strong', {}, constraintLabels.get(hit.constraintId) ?? constraintLabel({ id: hit.constraintId })), ': ', hitText(hit, areaNames, shiftCode)),
           h('span', { class: `effect ${hit.score < 0 ? 'score-neg' : hit.score > 0 ? 'score-pos' : ''}` }, hitEffect(hit))))))
         : h('p.muted', {}, t('person.noHits'))),
   ].filter(Boolean);
