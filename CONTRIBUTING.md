@@ -55,8 +55,9 @@ approach can be agreed before you write the code.
 
 Conventions:
 
-- **Rules and scoring are frozen before 1.0.** A change to how plans are made needs an issue first, a note in
-  `CHANGELOG.md` and a measurement on the synthetic months (see [docs/regeln.md](docs/regeln.md)).
+- **Rules are frozen on the way to 1.0.** Solver, rules, scoring and the meaning of the import stay as they are
+  (see the [roadmap](docs/roadmap.md#principles)); a change to how plans are made needs an issue first and a note in
+  `CHANGELOG.md`.
 - **Site-neutral.** No names of real organisations, regions, areas or shift codes, and no company agreement named as
   the source of a value. `scripts/check-repo.sh` checks part of this; the demo world in `tools/demodata` is invented.
 - **Only synthetic test data,** in `tests/fixtures/synthetic/`, with `synthetic` in the file name.

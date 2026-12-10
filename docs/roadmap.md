@@ -16,9 +16,9 @@ or a pull request: [CONTRIBUTING.md](https://github.com/mschabhuettl/dispofold/b
   data, never real rosters.
 - **No paid services.** Building, running and updating Dispofold needs no paid service, account or licence: open
   source components, GitHub Actions for CI and releases, packages that install without a store.
-- **Rules freeze before 1.0.** Until 1.0, solver, rules and scoring may still change between versions. Before 1.0
-  they are frozen: from then on a version changes how plans are made only with a clear note in the change log and
-  a measurement on the synthetic months.
+- **Rules frozen on the way to 1.0.** Since 0.44.0, solver, rules, scoring and the meaning of the import stay as they
+  are; the versions up to 1.0 work on usability, packaging and documentation. A change to how plans are made needs
+  an issue first and a note in the change log.
 
 ## Done
 
@@ -68,18 +68,18 @@ One or two lines per version; the details are in the
 - **0.41.0** Final pass after the search: the best single change per day, round by round.
 - **0.42.0** Flatpak for x86_64 and aarch64, built from source without network.
 - **0.43.0, 0.43.1** The final pass keeps people within their target; fixes in the import plugin.
-- **0.44.0** First walkthrough with planners: quick entry of wishes, what became of each wish, several planners on
-  one server, first start on Windows explained.
+- **0.44.0** A newcomer's paths walked through before a first demonstration to planners: quick entry of wishes,
+  what became of each wish, several planners on one server, first start on Windows explained.
 - **0.45.0** AUR package `dispofold-bin`; no self-update when a package manager installed the program.
-- **0.46.0** Second walkthrough: swap duties in one step, the plan refreshes itself, show password, what a full
+- **0.46.0** The newcomer's paths walked to the end: swap duties in one step, the plan refreshes itself, show password, what a full
   backup is, keyboard in the plan.
 
 ## Next release (0.47.0)
 
-Fixes and usability from the walkthroughs; the
+Fixes and usability from walking through a newcomer's paths; the
 [milestone 0.47.0](https://github.com/mschabhuettl/dispofold/milestone/1) lists them. Among them:
 
-- Links that jump from a person and day straight into the plan.
+- Links that jump from a person and day straight into the plan, as the list of wishes already does.
 - The reasons behind "Plan veraltet" reachable by keyboard.
 - No silent loss of unsaved input on Eingaben, and changes of other planners shown there.
 - An aborted plan run shown as such in the plan.
@@ -113,4 +113,3 @@ someone needs it:
 - **Telemetry or tracking.** The program reports nothing about its use.
 - **Paid or proprietary services** as a requirement for building, running or updating.
 - **Rules or names of one particular organisation** in the product. Local agreements are settings.
-- **Payroll, time recording or HR records.** Dispofold plans duties; other systems handle what follows.
