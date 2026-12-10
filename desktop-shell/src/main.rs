@@ -774,7 +774,9 @@ fn main() {
             b = if use_browser {
                 b.inner_size(420.0, 260.0).resizable(false).center()
             } else {
-                b.inner_size(1400.0, 900.0).min_inner_size(960.0, 600.0).center()
+                // no larger than the work area, so that the title bar stays on a small or scaled screen
+                // (1366x768, or 150 % on a projector); the minimum fits such a screen as well
+                b.inner_size(1400.0, 900.0).min_inner_size(800.0, 400.0).prevent_overflow().center()
             };
             b = b
                 .on_navigation(|u| {
