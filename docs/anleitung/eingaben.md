@@ -93,6 +93,9 @@ erfüllt**, bei nicht erfüllten den Grund, darüber die Zahl der erfüllten von
 
 Ist der Plan älter als die Eingaben, steht ein Hinweis dabei; nach dem nächsten Planen kann es anders sein.
 
+Dieselbe Liste für alle Personen, mit einem Sprung zur Zelle im Plan, öffnet **Wünsche ansehen** im Dienstplan (siehe
+[Wünsche ansehen](plan-bearbeiten.md#wünsche-ansehen)).
+
 ### Einzeln eintragen
 
 Felder: **Datum**, **bis (optional)**, **Art** und **Schicht (bei Schichtwunsch)**. Die Arten:

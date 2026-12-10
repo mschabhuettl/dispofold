@@ -42,6 +42,20 @@ Mit den Pfeiltasten bewegt man sich durch die Zellen, **Pos1** und **Ende** spri
 der Zeile (mit Strg an den Anfang oder das Ende des Plans), **Bild auf** und **Bild ab** um zehn Zeilen. Enter
 öffnet die Auswahl der Zelle.
 
+## Wünsche ansehen
+
+**Wünsche ansehen** (oben neben **Ausgabe**; die Rolle „nur lesen“ sieht keine Wünsche) listet alle Wünsche des
+Monats mit dem, was der Plan daraus gemacht hat: **erfüllt**, **nicht erfüllt** mit dem Grund oder **nicht gezählt**.
+Die Gründe erklärt [Was daraus wurde](eingaben.md#was-daraus-wurde). Darüber steht die Zahl der erfüllten von den
+gezählten Wünschen. **Person** zeigt nur die Wünsche einer Person, die Zahl in Klammern ist die ihrer Wünsche.
+
+**Im Plan zeigen** schließt die Liste und setzt die Auswahl auf die Zelle des Tages, auch mit der Tastatur (Tab bis
+zur Zeile, Enter). Zeigt der Plan gerade nur einen Bereich oder ein Suchergebnis ohne diese Person, zeigt er danach
+wieder alle. Escape schließt die Liste ohne Sprung.
+
+Die Liste ist nur zum Ansehen. Wünsche eintragen und ändern geht unter [Eingaben](eingaben.md#wünsche). Vor dem
+ersten Planen und während einer Planung stehen die Wünsche ohne Ergebnis da.
+
 ## Von Hand ändern und fixieren
 
 ![Die Auswahl einer Zelle](../screenshots/zelle.png)
