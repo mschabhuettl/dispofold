@@ -225,8 +225,8 @@ den Monat mit **Trotzdem abschließen** abschließen.
 Zahlen, die sagen, wie gut der Plan ist. Keine davon ist ein Fehler; auch ein sehr guter Plan hat sie.
 
 - **Bewertung:** in Worten Regelverstöße, fehlende Besetzung und Überbesetzung in Personenstunden und die Abzüge
-  der Planqualität, etwa „Regelverstöße 0, fehlende Besetzung 0 Personenstunden, Überbesetzung 90
-  Personenstunden, Qualität: Abzüge 5 952 198“; die Rohzahl zeigt der Tooltip (siehe
+  der Planqualität, etwa „Regelverstöße 0, fehlende Besetzung 0 Personenstunden, Überbesetzung 78,5
+  Personenstunden, Qualität: Abzüge 7 733 523“; die Rohzahl zeigt der Tooltip (siehe
   [Begriffe](begriffe.md#bewertung)).
 - **Überbesetzung**, mit dem Vermerk „(kein Fehler)“: Personenstunden über der Höchstbesetzung (wo keine gesetzt
   ist, über der Mindestbesetzung) und Dienste, die keinen Bedarf abdecken.

@@ -44,8 +44,8 @@ Die Seite **Prüfen** steht in der Reihenfolge, in der man arbeitet. Alle Gruppe
 2. **Regelverstöße:** jeder Verstoß gegen eine Regel, die der Plan einhalten muss. Diese zuerst beheben.
 3. **Offener Bedarf:** die Lücken nach Tagen, mit **Wer kann einspringen?**.
 4. **Kennzahlen des Plans (keine Fehler):** die [Bewertung](begriffe.md#bewertung) in Worten, etwa
-   „Regelverstöße 0, fehlende Besetzung 0 Personenstunden, Überbesetzung 90 Personenstunden, Qualität: Abzüge
-   5 952 198“, die [Überbesetzung](#überbesetzung) mit dem Vermerk „(kein Fehler)“, **Einzelne freie Tage** und
+   „Regelverstöße 0, fehlende Besetzung 0 Personenstunden, Überbesetzung 78,5 Personenstunden, Qualität: Abzüge
+   7 733 523“, die [Überbesetzung](#überbesetzung) mit dem Vermerk „(kein Fehler)“, **Einzelne freie Tage** und
    **Tage außerhalb der Blocklänge** mit „(Qualität, kein Fehler)“ und die Knöpfe der
    [Regeln mit Treffern](begriffe.md#regeln-mit-treffern): rot je Regel mit Regelverstößen, nach „Qualität, kein
    Fehler:“ die Qualitätsregeln, die am meisten zur Bewertung beitragen, etwa **Dienstblöcke**. Ein Klick zeigt
@@ -62,7 +62,7 @@ nicht in den Monat**; auch das ist kein Regelverstoß. Wie man die Einträge aba
 
 ### Überbesetzung
 
-„Überbesetzung: 90 Personenstunden (kein Fehler)“ heißt: Über den ganzen Monat zusammengezählt waren 90 Stunden
+„Überbesetzung: 78,5 Personenstunden (kein Fehler)“ heißt: Über den ganzen Monat zusammengezählt waren 78,5 Stunden
 lang eine Person mehr da, als der Bedarf verlangt; bei 150 Personen und 31 Tagen sind das im Schnitt keine drei
 Stunden am Tag. Das entsteht vor allem, wo eine Schicht über mehrere Abschnitte des Bedarfs reicht: Braucht der
 nächste Abschnitt weniger Personen, ist dort jemand mehr da. Zu tun ist nichts. Ist die Zahl auffällig groß, lohnt

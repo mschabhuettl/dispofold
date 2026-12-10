@@ -150,8 +150,8 @@ die Zahlen im Einzelnen bedeuten: [Was die Zahlen bedeuten](zahlen.md).
 
 ## 8. Eine Krankmeldung nach dem Planen
 
-Nach dem Planen meldet sich Gabriele Rehgruber aus Technik und Systeme für Montag, 18., und Dienstag, 19. Jänner
-krank. Gabriele Rehgruber hat an beiden Tagen Dienst „S1“. Die Krankmeldung trägt man dort ein, wo die Dienste
+Nach dem Planen meldet sich Rosa Erleneder aus Technik und Systeme für Montag, 18., und Dienstag, 19. Jänner
+krank. Rosa Erleneder hat an beiden Tagen Dienst „S1“. Die Krankmeldung trägt man dort ein, wo die Dienste
 stehen: im Dienstplan.
 
 1. **Dienstplan**, Reiter **Personen**, unter **Bereich** „Technik und Systeme“ wählen.
@@ -159,14 +159,14 @@ stehen: im Dienstplan.
 
 ![Die Auswahl einer Zelle mit Abwesenheit eintragen](../screenshots/beispiel-zelle.png)
 
-3. Das Fenster „Abwesenheit eintragen: Rehgruber Gabriele“ nennt den ersten Tag („Ab Mo 18.01.“). Bei **Bis** den
+3. Das Fenster „Abwesenheit eintragen: Erleneder Rosa“ nennt den ersten Tag („Ab Mo 18.01.“). Bei **Bis** den
    19.01. eingeben. **Art** ist schon „K · Krankenstand“: die Art, die unter
    [Abwesenheitsarten](stammdaten.md#abwesenheitsarten) als **Krankmeldung** markiert ist. **Eintragen** klicken.
 
 ![Das Fenster Abwesenheit eintragen](../screenshots/beispiel-abwesenheit.png)
 
 Die Dienste der Person an diesen Tagen werden sofort entfernt und als offene Dienste gezeigt; ein Konflikt
-(Dienst trotz Abwesenheit) entsteht so nicht. Unten steht „Krankenstand für Rehgruber Gabriele eingetragen
+(Dienst trotz Abwesenheit) entsteht so nicht. Unten steht „Krankenstand für Erleneder Rosa eingetragen
 (2 Tage)“ mit **Rückgängig**: Das holt Abwesenheit und Dienste zurück, solange die Meldung steht und nichts anderes
 im Plan geändert wurde. Die Abwesenheit steht danach auch unter **Eingaben**. Wäre an einem der Tage ein fixierter
 Dienst, fragt das Programm vorher, ob er entfernt werden soll.
