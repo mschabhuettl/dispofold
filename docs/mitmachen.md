@@ -6,11 +6,13 @@ Was als Nächstes kommt, steht in der [Roadmap](roadmap.md) (englisch). Den aktu
 
 ## Was geplant ist
 
-- **Nächste Version (0.47.0):** Korrekturen und Erleichterungen aus dem Durchgehen der Wege eines Neulings, etwa
-  Links von einer Person und einem Tag direkt in den Dienstplan, die Gründe für „Plan veraltet“ auch mit der
-  Tastatur, keine verlorenen Eingaben unter **Eingaben** und eine verständlichere Frage beim Update.
+- **Nächste Version (0.48.0):** Korrekturen und Erleichterungen aus dem Durchgehen der Wege eines Neulings und der
+  Probe einer Vorführung, etwa Links von einer Person und einem Tag direkt in den Dienstplan, die Gründe für „Plan
+  veraltet“ auch mit der Tastatur, keine verlorenen Eingaben unter **Eingaben**, eine verständlichere Frage beim
+  Update und mehr Platz für den Plan auf einem Beamer.
 - **1.0:** Regeln, Planung und Bewertung bleiben wie sie sind; jede Auslieferung ist auf ihrer echten Plattform
-  geprüft, auch der erste Start unter Windows; eine vollständige Sicherung in einer Datei.
+  geprüft, auch der erste Start unter Windows; eine vollständige Sicherung in einer Datei, im Desktop-Programm mit
+  einem geführten Schritt zum Sichern und Zurückholen.
 - **Später:** weitere Pakete (etwa Flathub, Intel-Macs) und Werkzeuge rund um die Bilder der Anleitung.
 
 Dabei bleibt: Dispofold passt zu jeder Leitstelle, die Daten bleiben bei Ihnen, und es braucht keine bezahlten

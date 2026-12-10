@@ -73,11 +73,13 @@ One or two lines per version; the details are in the
 - **0.45.0** AUR package `dispofold-bin`; no self-update when a package manager installed the program.
 - **0.46.0** The newcomer's paths walked to the end: swap duties in one step, the plan refreshes itself, show
   password, what a full backup is, keyboard in the plan.
+- **0.47.0** Ready for a first demonstration: a presenter's script, all wishes of the month in one view, the demo
+  data planned in under a minute and with habits, a program window that fits the screen.
 
-## Next release (0.47.0)
+## Next release (0.48.0)
 
-Fixes and usability from walking through a newcomer's paths; the
-[milestone 0.47.0](https://github.com/mschabhuettl/dispofold/milestone/1) lists them. Among them:
+Usability from walking through a newcomer's paths and rehearsing a demonstration; the
+[milestone 0.48.0](https://github.com/mschabhuettl/dispofold/milestone/4) lists them. Among them:
 
 - Links that jump from a person and day straight into the plan, as the list of wishes already does.
 - The reasons behind "Plan veraltet" reachable by keyboard.
@@ -85,7 +87,9 @@ Fixes and usability from walking through a newcomer's paths; the
 - An aborted plan run shown as such in the plan.
 - Old plans removed when the data are replaced.
 - A clearer update question in the desktop program.
-- The cell popover always fits the window.
+- For projectors and 150 % scale: a menu that folds away and more compact plan columns.
+- Plainer figures and texts: the quality deductions on a readable scale, why a person stands out in the fairness
+  view, short dates in hint texts, a sorted demand list.
 
 ## 1.0
 
@@ -95,7 +99,8 @@ stable version:
 - Rules, solver and scoring frozen (see principles).
 - Every delivery tested on its real platform, including a first start on a real Windows machine and the AUR package
   on aarch64.
-- A full backup as one file that restores an instance completely.
+- A full backup as one file that restores an instance completely, and in the desktop program one guided step to
+  make and restore it.
 
 ## Later
 
@@ -105,6 +110,8 @@ someone needs it:
 - Packaging: the AUR update inside the release pipeline, an Intel dmg for macOS, Linux aarch64 with 16 KiB memory
   pages, Flathub (prepared, parked).
 - Import plugin: the summary names shifts that are used a lot but ignored. The plugin is frozen until then.
+- Demo data with closed earlier months from a prepared full backup; why some shift wishes in the demo data stay
+  unfulfilled (waits for the end of the rule freeze).
 - Tooling for the screenshots of the guide.
 
 ## Deliberately not
