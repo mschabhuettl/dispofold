@@ -283,6 +283,11 @@ details.legend-box .legend { margin: .3rem 0 0; }
 .dialog h3 { font-size: 1rem; margin: .8rem 0 .4rem; }
 .release-notes { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 40vh; overflow: auto; margin: 0 0 .6rem; }
 .release-dialog code { overflow-wrap: anywhere; }
+/* "Wünsche ansehen" on the Dienstplan: wide enough for the reasons, the list scrolls inside */
+.dialog.wish-overview { max-width: min(62rem, calc(100vw - 2rem)); width: 100%; }
+.wish-overview-list { max-height: 60vh; overflow: auto; margin-top: .6rem; }
+.wish-overview-list thead th { position: sticky; top: 0; }
+.wish-overview-list .day { white-space: nowrap; }
 
 /* Banner (e.g. update available) */
 .banner {

@@ -18,6 +18,7 @@ import { gapsWithCandidates } from './candidate-list.js';
 import { cellChoice, createPopover, dayClass, dayHeader, legendBox, lightThemeWhilePrinting, rovingGrid, stickyHeights } from './grid-shared.js';
 import { closeMonth, exportItems, outputMenu, printItem } from './plan-output.js';
 import { emptyStart } from './empty-start.js';
+import { openWishOverview } from './wish-overview.js';
 
 const POLL_INTERVAL_MS = 2000;
 // while the page is visible: the month as the server has it now and then, so that changes of other planners show
@@ -101,6 +102,8 @@ export async function render(root, ctx) {
           drawTable();
         } }, NAME_MODES.map((m) => h('option', { value: m, selected: m === nameMode }, NAME_LABELS[m])))),
       h('span.spacer', {}),
+      // all wishes of the month with their result, for planners (viewers get no wishes)
+      canEdit && h('button.btn.btn-secondary', { type: 'button', id: 'wish-overview-open', onclick: openWishes }, t('roster.wishes')),
       outputMenu(() => [printItem(), canEdit && exportItems(api, month, state.solving),
         // planners close the month here as well as under Daten → Monate
         canEdit && !closed() && h('button', { type: 'button', disabled: state.solving, onclick: () => closeMonth(ctx) }, t('import.finalize'))])),
@@ -226,6 +229,32 @@ export async function render(root, ctx) {
       cell?.scrollIntoView({ block: 'center', inline: 'center' });
       cell?.focus({ preventScroll: true });
     } }, gapDay ? t('roster.jumpGap') : t('roster.jumpConflict')));
+  }
+
+  /** "Wünsche ansehen": the counted wishes per person come from the rules, which the page may not have loaded. */
+  async function openWishes() {
+    const limit = (rules ?? await guarded(() => api.rules()))?.maxWishesPerPerson;
+    if (limit == null || disposed) return;
+    openWishOverview({ month, dataset, period, state, limit, onJump: showCell });
+  }
+
+  /** A cell into view with the keyboard on it; an area or search that hides its row is cleared first. */
+  function showCell(personId, date) {
+    const key = `${personId}|${date}`;
+    const find = () => table.querySelector(`[data-cell="${CSS.escape(key)}"]`);
+    if (!find() && (areaId || search)) {
+      areaId = '';
+      search = '';
+      sessionStorage.setItem('roster-area', '');
+      root.querySelector('#area').value = '';
+      root.querySelector('#search').value = '';
+      drawTable();
+    }
+    const cell = find();
+    if (!cell) return toast(t('roster.wishNoRow'), true);
+    cell.scrollIntoView({ block: 'center', inline: 'center' });
+    cell.focus({ preventScroll: true });
+    return undefined;
   }
 
   /** Meta text after the name: with the full name the short name, then the weekly hours. */

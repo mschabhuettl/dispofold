@@ -26,3 +26,23 @@ export function wishResults({ wishes, assignments, absences = [], fixed = [], li
     return { wish, status: 'unmet', reason, planned: shift };
   });
 }
+
+/** The people with wishes, by name, for the person filter of the wish overview: [{ id, name, count }]. */
+export function wishPeople(wishes, nameOf) {
+  const counts = new Map();
+  for (const w of wishes) counts.set(w.personId, (counts.get(w.personId) ?? 0) + 1);
+  return [...counts].map(([id, count]) => ({ id, name: nameOf(id), count })).sort((a, b) => a.name.localeCompare(b.name, 'de') || a.id.localeCompare(b.id));
+}
+
+/** The rows of the wish overview: by name, then date; with a person id only that person's. */
+export function overviewRows(results, nameOf, personId = '') {
+  return results.filter((r) => !personId || r.wish.personId === personId)
+    .sort((a, b) => nameOf(a.wish.personId).localeCompare(nameOf(b.wish.personId), 'de') || a.wish.personId.localeCompare(b.wish.personId)
+      || a.wish.date.localeCompare(b.wish.date));
+}
+
+/** Met of the counted wishes among these results: { met, total }. */
+export function metOfCounted(results) {
+  const counted = results.filter((r) => r.status === 'met' || r.status === 'unmet');
+  return { met: counted.filter((r) => r.status === 'met').length, total: counted.length };
+}
