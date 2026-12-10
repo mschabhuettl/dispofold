@@ -8,10 +8,11 @@ import { metOfCounted, overviewRows, wishPeople, wishResults } from '../lib/wish
 
 /**
  * Opens the dialog. state is the plan state of the page ({ plan, solving, stale }), limit the wishes counted per
- * person; onJump(personId, date) runs after the dialog closed by "Im Plan zeigen". Returns a function that closes the
- * dialog without a jump (the page is left).
+ * person, person the person filter to start with; onJump(personId, date) runs after the dialog closed by "Im Plan
+ * zeigen". Returns a function that closes the dialog without a jump (the page is left), with isOpen() and person() for
+ * opening it again with a newer state.
  */
-export function openWishOverview({ month, dataset, period, state, limit, onJump }) {
+export function openWishOverview({ month, dataset, period, state, limit, onJump, person = '' }) {
   const people = new Map(dataset.people.map((p) => [p.id, p]));
   const shifts = new Map(dataset.shifts.map((s) => [s.id, s]));
   const nameOf = (id) => (people.has(id) ? personName(people.get(id)) : id);
@@ -69,12 +70,16 @@ export function openWishOverview({ month, dataset, period, state, limit, onJump 
     dialog.remove();
     if (jumpTo) onJump(jumpTo.personId, jumpTo.date);
   });
+  if (filter.querySelector(`option[value="${CSS.escape(person)}"]`)) filter.value = person;
   if (period.wishes.length) draw();
   document.body.append(dialog);
   dialog.showModal();
   (period.wishes.length ? filter : close).focus();
-  return () => {
+  const closeIt = () => {
     jumpTo = null;
     if (dialog.open) dialog.close();
   };
+  closeIt.isOpen = () => dialog.open;
+  closeIt.person = () => filter.value;
+  return closeIt;
 }

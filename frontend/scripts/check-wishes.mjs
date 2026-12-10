@@ -2,8 +2,8 @@
 // and date with what the plan did with each (erfüllt, nicht erfüllt with the reason: a fixed duty, an absence, the
 // plan; nicht gezählt beyond the limit per person), the count of met wishes, a person filter, the link to Eingaben, Back closes it,
 // and "Im Plan zeigen" by keyboard: the dialog closes, an area filter hiding the row is cleared and the keyboard is
-// on the cell. Without a plan the list has no results. Wishes, absence, plan and limit are set by routes, so the demo
-// data of the dev server (mock API) do not matter. Month 2027-01.
+// on the cell. Without a plan, and during a run until it ends, the list has no results. Wishes, absence, plan and
+// limit are set by routes, so the demo data of the dev server (mock API) do not matter. Month 2027-01.
 //   npm run build && node scripts/check-wishes.mjs     (Chromium via `npx playwright install chromium`)
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
@@ -67,6 +67,7 @@ try {
     { personId: p2.id, date: day(7), shiftId: s3.id, compRest: false, pinned: false }];
   const ours = (x) => [p1.id, p2.id].includes(x.personId) && x.date >= day(3) && x.date <= day(7);
   let planned = true;
+  let solving = false; // the run as the page sees it
   await page.route(`**/api/periods/${month}`, async (route) => {
     if (route.request().method() !== 'GET') return route.continue();
     const p = await (await route.fetch()).json();
@@ -78,6 +79,7 @@ try {
   await page.route(`**/api/plans/${month}`, async (route) => {
     const s = await (await route.fetch()).json();
     s.plan.assignments = planned ? [...s.plan.assignments.filter((a) => !ours(a)), ...mine] : [];
+    s.solving = solving;
     return route.fulfill({ json: s });
   });
   await page.route('**/api/rules', async (route) => route.fulfill({ json: { ...await (await route.fetch()).json(), maxWishesPerPerson: 2 } }));
@@ -150,6 +152,23 @@ try {
   await page.goBack();
   await page.waitForFunction(() => location.hash === '#/eingaben' && document.querySelector('#inputs-filter'));
   check('leaving the plan closes the list', await dialog.count() === 0);
+
+  // opened while a run goes on: no results; when it ends, the list shows them, with the person chosen before
+  planned = true;
+  solving = true;
+  await page.goto(`${base}/#/plan`);
+  await page.locator('table.roster[role=grid]').waitFor();
+  await opener.click();
+  await dialog.waitFor();
+  check('during a run: a note, no results', (await dialog.locator('p.alert').textContent()).startsWith('Die Planung läuft')
+    && await dialog.locator('[data-wish-summary]').count() === 0);
+  await dialog.locator('#wish-overview-person').selectOption(p2.id);
+  solving = false;
+  await page.locator('dialog.wish-overview [data-wish-summary]').waitFor({ timeout: 15000 }).catch(() => {});
+  check('the run ended: the list shows the results for the same person', await dialog.locator('p.alert').count() === 0
+    && await dialog.locator('#wish-overview-person').inputValue() === p2.id
+    && JSON.stringify(await rows()) === JSON.stringify(expected.filter((r) => r[0] === name(p2))), JSON.stringify(await rows()));
+  await page.keyboard.press('Escape');
 
   // viewers get no wishes and no button
   const viewer = await login('ansicht');

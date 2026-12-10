@@ -107,7 +107,7 @@ export async function render(root, ctx) {
         } }, NAME_MODES.map((m) => h('option', { value: m, selected: m === nameMode }, NAME_LABELS[m])))),
       h('span.spacer', {}),
       // all wishes of the month with their result, for planners (viewers get no wishes)
-      canEdit && h('button.btn.btn-secondary', { type: 'button', id: 'wish-overview-open', onclick: openWishes }, t('roster.wishes')),
+      canEdit && h('button.btn.btn-secondary', { type: 'button', id: 'wish-overview-open', onclick: () => openWishes() }, t('roster.wishes')),
       outputMenu(() => [printItem(), canEdit && exportItems(api, month, state.solving),
         // planners close the month here as well as under Daten → Monate
         canEdit && !closed() && h('button', { type: 'button', disabled: state.solving, onclick: () => closeMonth(ctx) }, t('import.finalize'))])),
@@ -237,10 +237,10 @@ export async function render(root, ctx) {
   }
 
   /** "Wünsche ansehen": the counted wishes per person come from the rules, which the page may not have loaded. */
-  async function openWishes() {
+  async function openWishes(person = '') {
     const limit = (rules ?? await guarded(() => api.rules()))?.maxWishesPerPerson;
     if (limit == null || disposed) return;
-    closeWishes = openWishOverview({ month, dataset, period, state, limit, onJump: showCell });
+    closeWishes = openWishOverview({ month, dataset, period, state, limit, onJump: showCell, person });
   }
 
   /** A cell into view with the keyboard on it; an area or search that hides its row is cleared first. */
@@ -646,6 +646,12 @@ export async function render(root, ctx) {
     }
     drawStatus();
     if (changed || finished) drawTable();
+    // a list of wishes opened during the run shows the results now, with the same person
+    if (finished && closeWishes?.isOpen?.()) {
+      const person = closeWishes.person();
+      closeWishes();
+      await openWishes(person);
+    }
     if (state.solving) timer = setTimeout(poll, POLL_INTERVAL_MS);
   }
 
