@@ -193,6 +193,11 @@ Zugeklappt. Darin:
 | gründlich | 3 000 000 | etwa 20 Minuten | wenn der Plan noch besser werden soll, etwa über Nacht |
 | sehr gründlich | 10 000 000 | etwa 35 bis 80 Minuten | für den endgültigen Plan eines Monats |
 
+Ausnahme Demodaten: Solange „normal“ eingestellt ist, plant **Planen** die mitgelieferten Demodaten mit den
+250 000 Schritten von „schnell“, damit eine Vorführung nicht sieben Minuten wartet; eine **Schrittzahl**
+unter **Erweitert** beim Planen oder eine andere Gründlichkeit gilt wie sonst. Eigene Daten plant es immer mit der eingestellten
+Gründlichkeit.
+
 Die Dauer hängt vom Rechner und von der Größe des Monats ab, mit weniger Personen ist sie kürzer. Die Zahl der
 Schritte hängt nicht davon ab: Gleiche Daten, gleicher Startwert und gleiche Gründlichkeit ergeben denselben
 Plan. Das Zeitlimit jeder Stufe ist nur ein Sicherheitsnetz, bei „sehr gründlich“ 2 Stunden. Endet eine Planung

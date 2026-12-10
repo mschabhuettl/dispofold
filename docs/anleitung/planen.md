@@ -14,8 +14,9 @@ verwendbar ist, und **Prüfen** listet alles auf, was nicht stimmt. Wie man einz
    Monats gehen erst danach.
 3. Die Planung endet von selbst nach der **Schrittzahl**, spätestens nach dem **Zeitlimit**. Beide legt die
    **Gründlichkeit** unter [Regeln, Erweitert](einstellungen.md#erweitert) fest: normal (Standard) 1 000 000
-   Schritte, Zeitlimit 3600 Sekunden. Mit den Demodaten dauert das auf einem üblichen Rechner einige Minuten,
-   mit „schnell“ ein bis zwei. **Stopp** beendet sie früher; der beste Stand bis dahin bleibt erhalten. Am Ende meldet das Programm
+   Schritte, Zeitlimit 3600 Sekunden. Mit eigenen Daten von etwa 150 Personen dauert das auf einem üblichen
+   Rechner einige Minuten, mit „schnell“ ein bis zwei. Die mitgelieferten Demodaten plant **Planen** bei „normal“
+   mit den Schritten von „schnell“, also in ein bis zwei Minuten; die Zeile über dem Plan sagt das dazu. **Stopp** beendet sie früher; der beste Stand bis dahin bleibt erhalten. Am Ende meldet das Programm
    „Planung beendet“. Hat das Zeitlimit die Planung beendet, bevor sie ihre Schrittzahl erreichte, meldet es
    „Planung beendet: Zeitgrenze erreicht, Plan hängt vom Rechner ab“, und neben dem Status steht bis zur nächsten
    Planung **Zeitgrenze erreicht**: Derselbe Startwert ergibt dann auf einem anderen Rechner einen anderen Plan.

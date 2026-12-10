@@ -141,7 +141,7 @@ So sieht es aus, wenn es geklappt hat: Unter **Wünsche** steht der 15. als „f
 
 ## 8. Planen
 
-Im Menü **Dienstplan**, dann **Planen** (1) klicken und warten. Das dauert mit den Demodaten je nach Rechner drei bis sieben Minuten; die Zeile über dem Plan zählt die Sekunden mit und sagt, wann der Plan zuletzt besser wurde.
+Im Menü **Dienstplan**, dann **Planen** (1) klicken und warten. Das dauert mit den Demodaten je nach Rechner ein bis zwei Minuten (sie planen so kurz wie die [Gründlichkeit](einstellungen.md#erweitert) „schnell“); die Zeile über dem Plan zählt die Sekunden mit und sagt, wann der Plan zuletzt besser wurde.
 
 ![Der Dienstplan nach dem Planen](../screenshots/schnellstart-08-planen.png)
 

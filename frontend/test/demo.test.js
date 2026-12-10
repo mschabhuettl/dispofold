@@ -14,9 +14,9 @@ test('the demo data plan with the moves of "schnell" while the rules keep the de
 });
 
 test('other data leave the moves to the server', () => {
-  for (const dataset of [{ source: 'sp5' }, { source: 'anonymisiert' }, { source: null }, null]) {
+  for (const dataset of [{ source: 'import' }, { source: 'anonymisiert' }, { source: null }, null]) {
     assert.equal(isDemo(dataset), false);
     assert.equal(planMoveLimit('', dataset, null), '');
   }
-  assert.equal(planMoveLimit('7000', { source: 'sp5' }, null), '7000');
+  assert.equal(planMoveLimit('7000', { source: 'import' }, null), '7000');
 });

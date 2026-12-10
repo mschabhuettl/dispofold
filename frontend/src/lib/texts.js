@@ -501,7 +501,7 @@ export const TEXTS = {
 
   'help.solve.seed': 'Startwert für den Zufall der Planung. Gleicher Startwert, gleiche Daten und gleiche Schrittzahl ergeben denselben Plan. Leer: der Standard des Servers.',
   'help.solve.timeLimit': 'Wie viele Sekunden die Planung höchstens rechnet. Länger: oft ein besserer Plan. Leer: nach der Gründlichkeit unter Einstellungen > Regeln > Erweitert. Endet die Planung daran vor ihrer Schrittzahl, steht beim Plan „Zeitgrenze erreicht“: Er hängt dann vom Rechner ab.',
-  'help.solve.moveLimit': 'Die Planung hört nach so vielen geprüften Änderungen auf, unabhängig von der Rechnergeschwindigkeit. Mit festem Startwert ergibt das wiederholbare Pläne. Leer: nach der Gründlichkeit unter Einstellungen > Regeln > Erweitert.',
+  'help.solve.moveLimit': 'Die Planung hört nach so vielen geprüften Änderungen auf, unabhängig von der Rechnergeschwindigkeit. Mit festem Startwert ergibt das wiederholbare Pläne. Leer: nach der Gründlichkeit unter Einstellungen > Regeln > Erweitert (bei den Demodaten mit „normal“: 250 000 wie bei „schnell“).',
   'help.solve.mode': '„Planen“ fragt bei einem Plan mit Diensten, wie: nur die Lücken füllen (alles andere bleibt), den Plan verbessern oder ganz neu planen. Ist der Plan gedruckt oder exportiert oder hat der Monat begonnen, ist „Nur Lücken füllen“ vorgewählt.',
   'help.solve.score': 'Die Bewertung des Plans in Worten: Regelverstöße (müssen 0 sein), fehlende Besetzung in Personenstunden (soll 0 sein), Überbesetzung und die Abzüge der Planqualität (je kleiner, desto besser; kein Fehler). Die Planung verbessert zuerst die Regelverstöße, dann die Besetzung, dann die Qualität. Die Rohzahl zeigt der Tooltip.',
   'help.plan.headlineLabel': 'Zustand des Plans',
