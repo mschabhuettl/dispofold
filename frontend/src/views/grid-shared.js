@@ -58,7 +58,12 @@ export function createPopover(keepOpen) {
     const r = anchor.getBoundingClientRect();
     const left = Math.min(r.left + window.scrollX, window.scrollX + document.documentElement.clientWidth - popover.offsetWidth - 8);
     popover.style.left = `${Math.max(8, left)}px`;
-    popover.style.top = `${r.bottom + window.scrollY + 4}px`;
+    // below the cell; above it where the window ends first (a low window, a projector at 150 %); where neither
+    // fits, below and the page scrolls to it
+    const below = r.bottom + 4 + popover.offsetHeight <= window.innerHeight;
+    const above = !below && r.top - 4 - popover.offsetHeight >= 0;
+    popover.style.top = `${(above ? r.top - 4 - popover.offsetHeight : r.bottom + 4) + window.scrollY}px`;
+    if (!below && !above) popover.scrollIntoView({ block: 'nearest' });
     (popover.querySelector('button[aria-current="true"]') ?? popover.querySelector('button'))?.focus();
     document.addEventListener('click', onDocClick, true);
     return popover;
