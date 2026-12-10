@@ -71,8 +71,8 @@ One or two lines per version; the details are in the
 - **0.44.0** A newcomer's paths walked through before a first demonstration to planners: quick entry of wishes,
   what became of each wish, several planners on one server, first start on Windows explained.
 - **0.45.0** AUR package `dispofold-bin`; no self-update when a package manager installed the program.
-- **0.46.0** The newcomer's paths walked to the end: swap duties in one step, the plan refreshes itself, show password, what a full
-  backup is, keyboard in the plan.
+- **0.46.0** The newcomer's paths walked to the end: swap duties in one step, the plan refreshes itself, show
+  password, what a full backup is, keyboard in the plan.
 
 ## Next release (0.47.0)
 
