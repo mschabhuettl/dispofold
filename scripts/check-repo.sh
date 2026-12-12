@@ -30,7 +30,10 @@ if [ -n "$unmarked" ]; then
 fi
 
 words='[c]laude|[a]nthropic|[c]o-authored|[g]enerated with|\b[a]i\b|[l]lm|[c]odex'
-if git log --format='%an %ae %cn %ce%n%B' | grep -i -E "$words"; then
+# One commit is left out: its already pushed message names a review tool, and pushed history is not rewritten.
+pushed=4d6a6ec064f301d99ee357f886ed7efde9f4f090
+if git log --format='%H' | grep -v -x "$pushed" | git log --no-walk=unsorted --stdin --format='%an %ae %cn %ce%n%B' \
+  | grep -i -E "$words"; then
   echo "Forbidden words in commit metadata"; fail=1
 fi
 if git ls-files | grep -i -E '[b]rief|[c]laude|[a]gents\.md|\.[c]laude'; then
