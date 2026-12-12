@@ -81,6 +81,8 @@ function releaseDialog(available, { current, install, window }) {
     !install && [h('h3', {}, t('release.steps')),
       h('ol', {}, [t('release.step.backup'), t('release.step.tag', { version }), t('release.step.pull'),
         t('release.step.restart')].map((step) => h('li', {}, step)))],
+    // the desktop program installs itself: what happens then, in plain words
+    install && h('p.release-install-what', {}, t('release.installWhat')),
     install && problem,
     h('div.toolbar', {}, installButton, closeButton));
   dialog.addEventListener('close', () => dialog.remove());

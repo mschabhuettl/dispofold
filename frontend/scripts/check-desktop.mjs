@@ -78,6 +78,9 @@ try {
 
   // 4. install the offered update: restart page, then reload with the new version
   await page.getByRole('button', { name: 'Jetzt suchen' }).click();
+  await page.getByRole('button', { name: 'Update installieren' }).waitFor();
+  check('Updates: the offered update says what installing does', /herunter.*sichert.*startet neu.*bleiben erhalten/
+    .test(await page.locator('.settings .release-install-what').innerText()));
   await page.getByRole('button', { name: 'Update installieren' }).click();
   await page.getByText('Dispofold startet neu').first().waitFor();
   await page.locator('.settings').waitFor({ timeout: 30000 });
@@ -275,6 +278,8 @@ try {
     && (await release.locator('.release-notes').innerText()).includes('Wochenenden')
     && (await release.locator('code').innerText()) === 'https://github.com/mschabhuettl/dispofold/releases/tag/v1.3.0'
     && await release.locator('ol').count() === 0);
+  check('desktop dialog: what installing does (download, backup, restart, what stays)', /herunter.*sichert.*startet neu.*bleiben erhalten/
+    .test(await release.locator('.release-install-what').innerText()));
   // a failed install is told inside the dialog (the toast would sit behind the modal dialog)
   await yes.route('**/api/desktop/update/install', (r) => r.fulfill({ status: 400, contentType: 'application/json',
     body: JSON.stringify({ code: 'desktop.update.sourceUnreachable', params: {}, error: 'Die Update-Quelle ist nicht erreichbar.' }) }));

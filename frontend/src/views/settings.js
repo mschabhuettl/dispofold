@@ -56,6 +56,7 @@ export async function render(root, ctx) {
       a ? h('div.alert', {},
         h('strong', {}, t('settings.available', { version: a.version })),
         a.notes && h('pre', {}, a.notes),
+        h('p.release-install-what', {}, t('release.installWhat')),
         h('div.row', { style: { marginTop: '.6rem', marginBottom: 0 } },
           button(t('settings.install'), () => install(() => api.desktopInstall()), 'btn-primary')))
         : checked && !problem && h('p.muted', {}, t('settings.none')),
