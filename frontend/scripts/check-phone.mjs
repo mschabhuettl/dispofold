@@ -2,7 +2,9 @@
 // a choice folds it again; no page scrolls sideways, for planners and viewers, on every page and tab of the menu, a
 // person's page and the guide; wide tables and the plan scroll inside their own box. In a low window (911 x 442, a
 // 1366 x 768 screen at 150 %) the selection of a plan cell fits the window without covering the cell, above a cell
-// near the bottom, and every button is reached by Tab, after a click and after Enter. Demo data of the dev server (mock API), month
+// near the bottom, and every button is reached by Tab, after a click and after Enter; the menu button narrows the menu
+// to a bar, remembered after a reload. At 1280 x 720 (1920 x 1080 at 150 %) with the menu as a bar the whole month
+// fits without scrolling sideways. Demo data of the dev server (mock API), month
 // 2027-01 planned.
 //   npm run build && node scripts/check-phone.mjs     (Chromium via `npx playwright install chromium`)
 import { spawn } from 'node:child_process';
@@ -158,7 +160,42 @@ try {
       await lp.locator('.popover').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
     }
   }
+  // the menu narrows to a bar by its button (keyboard), the plan gets the room, the choice stays after a reload
+  const menuState = () => lp.evaluate(() => ({ sidebar: document.querySelector('.sidebar').offsetWidth,
+    expanded: document.getElementById('nav-toggle').getAttribute('aria-expanded'), wrap: document.querySelector('.roster-wrap').clientWidth }));
+  const before = await menuState();
+  await lp.focus('#nav-toggle');
+  await lp.keyboard.press('Enter');
+  const folded = await menuState();
+  check('low window: the menu button narrows the menu to a bar and the plan gets the room', before.sidebar >= 200 && before.expanded === 'true'
+    && folded.sidebar <= 60 && folded.expanded === 'false' && folded.wrap > before.wrap + 150, JSON.stringify({ before, folded }));
+  await lp.reload();
+  await lp.locator('.roster-wrap table').waitFor();
+  check('low window: the narrowed menu is remembered', (await menuState()).sidebar <= 60, JSON.stringify(await menuState()));
   await low.close();
+
+  // 1920 x 1080 at 150 % (1280 x 720): with the menu as a bar the whole month fits without scrolling sideways
+  const wide = await browser.newContext({ locale: 'de-DE', viewport: { width: 1280, height: 720 } });
+  await wide.addInitScript((m) => sessionStorage.setItem('month', m), month);
+  const wp = await wide.newPage();
+  wp.on('pageerror', (e) => check('1280 x 720: no page error', false, e.message));
+  await wp.goto(`${base}/login.html`);
+  await wp.fill('#j_username', 'planung');
+  await wp.fill('#j_password', 'x');
+  await Promise.all([wp.waitForURL((u) => !u.pathname.endsWith('login.html')), wp.click('button[type=submit]')]);
+  await open(wp, 'plan');
+  await wp.click('#nav-toggle');
+  const fit = await wp.locator('.roster-wrap').evaluate((w) => {
+    const last = [...w.querySelectorAll('thead th')].at(-2).getBoundingClientRect();
+    return { scroll: w.scrollWidth, width: w.clientWidth, lastDayInside: last.right <= w.getBoundingClientRect().right,
+      days: w.querySelectorAll('thead th.day, thead th:not(.person)').length - 1, page: document.documentElement.scrollWidth, table: w.querySelector('table').offsetWidth };
+  });
+  check('1280 x 720: with the menu as a bar the whole month fits without scrolling sideways', fit.scroll <= fit.width && fit.lastDayInside
+    && fit.days >= 31 && fit.page <= 1280, JSON.stringify(fit));
+  await wp.click('#nav-toggle');
+  check('1280 x 720: the menu opens again by its button', await wp.locator('.sidebar').evaluate((s) => s.offsetWidth) >= 200
+    && await wp.locator('#nav a').first().isVisible());
+  await wide.close();
 } finally {
   await browser.close();
   server.kill();
