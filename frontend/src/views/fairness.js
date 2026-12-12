@@ -1,9 +1,9 @@
 // Fairness-Übersicht: "Fällt auf" in plain sentences, dot strips of the key figures, and the sortable table of all
 // metrics behind a disclosure. Planners and viewers get the same sections; viewers lack the personal figures (the
 // loads, hours against the goal, account, wishes).
-import { monthLabel } from '../lib/dates.js';
+import { monthDates, monthLabel } from '../lib/dates.js';
 import { fmt, h, svg } from '../lib/dom.js';
-import { fairnessRows, KEY_METRICS, metricSpreads, metricsFor, nightOutside, nightReasonText, sortRows, standouts } from '../lib/fairness.js';
+import { fairnessRows, KEY_METRICS, metricSpreads, metricsFor, nightOutside, nightReasonText, sortRows, standoutReasons, standouts } from '../lib/fairness.js';
 import { personName } from '../lib/grid-model.js';
 import { info } from '../lib/info.js';
 import { nightShareIgnored } from '../lib/shift-mix.js';
@@ -12,7 +12,11 @@ import { t } from '../lib/texts.js';
 export async function render(root, ctx) {
   const metrics = metricsFor(ctx.canEdit);
   const { api, month } = ctx;
-  const [dataset, analysis] = await Promise.all([ctx.dataset(), api.analysis(month).catch(() => null)]);
+  // inputs, plan and rules only for the reasons under "Fällt auf" (planners: the reasons tell restrictions, wishes and
+  // the usual mix); the page works without them
+  const extra = (load) => (ctx.canEdit ? load().catch(() => null) : null);
+  const [dataset, analysis, period, state, rules] = await Promise.all([ctx.dataset(), api.analysis(month).catch(() => null),
+    extra(() => api.period(month)), extra(() => api.planState(month)), extra(() => api.rules())]);
   root.append(h('h1', {}, t('fairness.title', { month: monthLabel(month) })));
   if (!analysis?.people?.length) {
     root.append(h('p.alert', {}, t('common.noPlan')));
@@ -28,7 +32,7 @@ export async function render(root, ctx) {
   const tableHost = h('div.fairness-table-wrap', {});
 
   root.append(
-    standoutSection(rows),
+    standoutSection(rows, ctx.canEdit ? { dataset, period, plan: state?.plan, rules, dates: monthDates(month) } : null),
     h('h2', {}, t('fairness.spreadHeading')),
     h('p.muted', {}, t('fairness.spreadHelp')),
     h('div.grid-2', {}, keyMetrics.map((m) => spreadStrip(m, rows, spreads[m.id]))),
@@ -53,15 +57,24 @@ export async function render(root, ctx) {
   draw();
 }
 
-/** "Fällt auf": one sentence per person far above the mean of a duty count, above the charts; or that nobody is. */
-function standoutSection(rows) {
+/**
+ * "Fällt auf": one sentence per person far above the mean of a duty count, with the reasons the data give (planners
+ * only, data null for viewers), above the charts; or that nobody is.
+ */
+function standoutSection(rows, data) {
   const list = standouts(rows);
   return h('section.section', { id: 'fairness-standouts', 'aria-labelledby': 'h-standouts' },
     h('h2', { id: 'h-standouts' }, t('fairness.standout.title'), info(t('help.fairness.standout'), t('fairness.standout.title'))),
     list.length ? h('ul', {}, list.map((x) => h('li', {},
       h('a', { href: `#/person/${encodeURIComponent(x.person.id)}` }, personName(x.person)), ' ',
-      standoutText(x.metric.id, { value: format(x.metric, x.value), mean: format(x.metric, Math.round(x.mean * 10) / 10) }))))
+      standoutText(x.metric.id, { value: format(x.metric, x.value), mean: format(x.metric, Math.round(x.mean * 10) / 10) }),
+      data ? reasonText(standoutReasons(x, data)) : '')))
       : h('p', {}, t('fairness.standout.none')));
+}
+
+/** The reasons after the sentence, nothing without one (the name links to the person's page). */
+function reasonText(reasons) {
+  return reasons.length ? [' ', h('span.standout-reason', {}, t('fairness.standout.reasons', { list: reasons.join('; ') }))] : '';
 }
 
 /** The sentence of a standout after the name, per duty count. */

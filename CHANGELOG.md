@@ -11,6 +11,14 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   hinter dem „i“, die Rohzahl weiter im Tooltip. Planung und Bewertung sind unverändert, nur die Anzeige. Grenze: Die
   Prozente sagen, woher die Abzüge kommen, nicht ob der Plan gut ist; ob ein Plan besser ist als ein anderer, zeigt
   weiter nur der Vergleich der Zahl ([Was die Zahlen bedeuten](docs/anleitung/zahlen.md)).
+- **Fairness sagt, warum jemand auffällt:** Unter **Fällt auf** steht nach dem Satz jetzt der Grund, wo die Daten
+  einen hergeben, etwa „Möglicher Grund: 4 Dienste davon als Vorgabe oder fixiert; 2 Wünsche danach; Dienstsperre
+  für T1.“ Gezählt werden Vorgaben und fixierte Dienste dieser Art, Wünsche danach (eine Schicht dieser Art oder
+  Arbeit am Wochenende oder Feiertag), Dienstsperren der Person auf anderen Diensten ihrer Bereiche (bei Wochenenden:
+  an Werktagen) und bei Nächten die gewohnte Verteilung. Grenzen: Es sind mögliche Gründe aus den Daten, keine
+  Erklärung der Planung; Regeln wie Familienregeln oder der Vormonat werden nicht genannt. Ohne Grund bleibt der Satz
+  wie bisher, der Name führt zur Seite der Person. Die Gründe sieht nur die Planung; wer nur lesen darf, sieht die
+  Sätze wie bisher ([Auswertungen](docs/anleitung/auswertungen.md)).
 - **Eingaben fragt vor dem Verlassen:** Unter **Eingaben** ging Eingetipptes, das noch nicht hinzugefügt war (etwa
   im Schnellformular für Wünsche oder ein Datum in einem der Formulare), beim Wechsel der Seite oder des Monats ohne
   Nachfrage verloren. Jetzt fragt die Seite wie **Regeln** und die Bereichs-Matrix vorher nach. Leere Felder und
