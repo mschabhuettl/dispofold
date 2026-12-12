@@ -3,6 +3,20 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## Unveröffentlicht
+
+- **Kürzer nach dem Dienst für das Soll:** Wer nach der Planung einen Dienst für das Soll bekommt, kann damit so weit
+  innerhalb der Toleranz liegen, dass eine kürzere Schicht an einem anderen seiner Dienste den Plan besser macht; die
+  Auswertung der kürzeren Schichten (`GET .../shorter`) meldete das nach einer Planung als `better`. Hat die Planung
+  Dienste für das Soll gegeben, übernimmt sie jetzt danach jede kürzere Schicht und jeden freien Tag, der den Plan
+  besser macht, nach den Regeln der Schlussrunde und bei allen Personen (eine kürzere Schicht kann einer anderen
+  Person eine kürzere erlauben), und gibt danach wieder Dienste für das Soll, bis sich nichts mehr ändert. Gemessen
+  auf synthetischen Monaten mit „normal“: auf vier von sechs Läufen mit gebundenem Bereich dieselben Kennzahlen wie
+  0.48.0, auf zwei je eine Schicht 4 Stunden kürzer; auf einem Nutzungsmonat 22 Stunden weniger über dem Minimum, auf
+  einem anderen ein Dienst mehr für das Soll. Bedarfswert und Stunden über der Höchstbesetzung bleiben gleich.
+  Gleicher Stand und Startwert geben weiter denselben Plan, teils aber andere Pläne als 0.48.0
+  ([Regeln](docs/regeln.md)).
+
 ## 0.48.0 (2026-12-12)
 
 Eine Korrektur an der Planung: Eine gründlichere Planung lässt nicht mehr Personen weit unter ihrem Soll als eine

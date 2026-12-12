@@ -109,29 +109,38 @@ class BoundAreaTest {
 
     /**
      * A plan from which the score alone took every duty of the bound people that it betters only the soft score to
-     * take, as a long search does: people end beyond the tolerance. After the planning nobody of them is, the hard
-     * and the medium score are as before, a second time gives nothing, and the final pass leaves it so.
+     * take, as a long search does, after the final pass as a planning runs it: people end beyond the tolerance. After
+     * the planning nobody of them is, the hard and the medium score are as before, a second time gives nothing. A
+     * person who got a duty can lie so far inside the tolerance with it that a shorter shift on another of their
+     * duties betters the plan without taking them beyond the tolerance again; the fill takes such a shift itself, so
+     * the analysis of the shorter shifts finds no better one afterwards and a final pass changes nothing.
      */
     @Test
     void whereTheScoreAloneTookTheDutiesAboveTheMinimumNobodyStaysBeyondTheTolerance() {
-        Roster roster = eroded();
-        assertThat(BoundArea.belowTolerance(roster)).isGreaterThanOrEqualTo(BoundArea.PEOPLE / 2);
+        Roster eroded = eroded();
+        assertThat(BoundArea.belowTolerance(eroded)).isGreaterThanOrEqualTo(BoundArea.PEOPLE / 2);
+        Roster roster = SolverFactory.<Roster>create(finalPass()).buildSolver().solve(eroded);
+        assertThat(BoundArea.belowTolerance(roster)).isPositive();
 
         ScoreExplainer explainer = new ScoreExplainer();
         HardMediumSoftScore before = explainer.score(roster);
         int given = TargetFill.fill(roster, explainer);
         assertThat(given).isPositive();
         assertThat(BoundArea.belowTolerance(roster)).isZero();
+        assertThat(roster.getScore()).isEqualTo(explainer.score(roster));
         assertThat(roster.getScore().hardScore()).isEqualTo(before.hardScore());
         assertThat(roster.getScore().mediumScore()).isEqualTo(before.mediumScore());
         assertThat(roster.getScore().softScore()).isLessThan(before.softScore());
+        assertThat(ShorterShiftProbe.analyse(roster, explainer).lengths()).allSatisfy(l -> {
+            assertThat(l.shorter()).doesNotContainKey(ShorterShiftProbe.BETTER);
+            assertThat(l.drop()).doesNotContainKey(ShorterShiftProbe.BETTER);
+        });
         assertThat(TargetFill.fill(roster, explainer)).isZero();
 
-        SolverConfig config = SolverSetup.config(new SolveOptions(1, 600, 0, 1), EnvironmentMode.NO_ASSERT);
-        config.setPhaseConfigList(List.of(new CustomPhaseConfig().withCustomPhaseCommandClassList(
-                List.of(FinalPass.class))));
-        assertThat(BoundArea.belowTolerance(SolverFactory.<Roster>create(config).buildSolver().solve(roster)))
-                .isZero();
+        List<ShiftOption> shifts = roster.getCells().stream().map(DutyCell::getShift).toList();
+        Roster passed = SolverFactory.<Roster>create(finalPass()).buildSolver().solve(roster);
+        assertThat(passed.getCells().stream().map(DutyCell::getShift).toList()).isEqualTo(shifts);
+        assertThat(BoundArea.belowTolerance(passed)).isZero();
     }
 
     /** The same through a planning: its plan has nobody of the bound people beyond the tolerance. */
@@ -164,6 +173,14 @@ class BoundAreaTest {
             }
         }
         return roster;
+    }
+
+    /** A solver that runs the final pass only. */
+    private static SolverConfig finalPass() {
+        SolverConfig config = SolverSetup.config(new SolveOptions(1, 600, 0, 1), EnvironmentMode.NO_ASSERT);
+        config.setPhaseConfigList(List.of(new CustomPhaseConfig().withCustomPhaseCommandClassList(
+                List.of(FinalPass.class))));
+        return config;
     }
 
     private static long soft(ScoreExplainer.Explanation explanation, String constraintId) {

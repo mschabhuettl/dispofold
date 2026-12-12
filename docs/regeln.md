@@ -155,6 +155,25 @@ die Regeln der Gruppe Regelverstoß und der Bedarf haben kein einstellbares Gewi
   stärker (Demo-Monat „sehr gründlich“: Startwert 1 15 % länger, 2 und 3 13 % kürzer). Wer nachher noch mehr als 8 h
   unter dem skalierten Soll liegt, liegt innerhalb der Toleranz oder hat an keinem freien Tag einen Dienst, der weder
   eine harte Regel noch den Bedarfswert schlechter macht.
+  **Kürzer nach dem Dienst für das Soll (ab 0.49.0):** Mit dem gegebenen Dienst kann eine Person so weit innerhalb der
+  Toleranz liegen, dass eine kürzere Schicht an einem anderen ihrer Dienste (oder ein freier Tag dort) den Plan besser
+  macht und sie dabei innerhalb der Toleranz bleibt. Die Schlussrunde nähme so eine Änderung, lief aber vor dem Geben,
+  und die Auswertung der kürzeren Schichten (`GET .../shorter`) meldete sie als `better`. Eine kürzere Schicht kann
+  zudem anders liegen und so einer anderen Person eine kürzere erlauben oder Platz für einen Dienst schaffen. Hat die
+  Planung Dienste für das Soll gegeben, übernimmt sie deshalb danach in Durchgängen über alle Personen jede kürzere
+  Schicht des Bereichs und jeden freien Tag, der den Plan besser macht, nach den Regeln der Schlussrunde (also ohne
+  jemanden weiter jenseits der Toleranz unter das skalierte Soll zu bringen), und gibt danach wieder Dienste für das
+  Soll, bis sich nichts mehr ändert. Danach findet die Auswertung keinen Dienst mehr, den eine kürzere Schicht oder
+  ein freier Tag besser macht, und eine Schlussrunde änderte nichts. Ohne gegebenen Dienst bleibt der Plan wie bisher.
+  Gemessen mit „normal“ gegen 0.48.0: auf `small~bound` (Startwert 1/2/3) und `demo~bound` Startwert 3 dieselben
+  Kennzahlen; auf `demo~bound` Startwert 1 und 2 je eine Schicht 4 Stunden kürzer (geplante Stunden 12708 auf 12704,
+  über dem Minimum 80 auf 76, weicher Wert je um 32 000 besser); auf `usage~dips~old` (Startwert 1) 22 Stunden weniger
+  über dem Minimum (138 auf 116, geplant 11946 auf 11924), weicher Wert um 103 772 besser, eine Person mehr als 8 h
+  unter dem nicht skalierten Soll (139 auf 140), Einzeldienste 74 auf 76, Dienste ab 12 h 440 auf 439; auf
+  `usage~long~nofix~old` (Startwert 1) ein zweiter Dienst für das Soll (Personen mehr als 8 h unter dem skalierten
+  Soll 3 auf 2, weicher Wert um 58 931 schlechter, gewollt). Bedarfswert, Stunden über der Höchstbesetzung und
+  gebundene Personen jenseits der Toleranz bleiben in allen Läufen gleich. Die Dauer streut wie bisher (0.48.0 auf den
+  Nutzungsmonaten 599 bis 893 Sekunden; hier 816 und 907).
 - Der Solver startet mit einem einfachen Startplan: Tag für Tag deckt er den offenen Bedarf jedes Bereichs mit
   Personen, die am weitesten unter ihrem Soll liegen, und hält dabei die Regeln der Gruppe Regelverstoß ein. Einen Dienst, der
   keinen offenen Bedarf deckt, setzt er nicht, auch nicht für das Soll (das geschieht erst nach der Planung, oben).
