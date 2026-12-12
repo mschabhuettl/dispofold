@@ -110,7 +110,8 @@ holt ein zweiter Start das offene Fenster nach vorne.
 
 - **Kein Browser-Modus.** Das Programm zeigt die Oberfläche im Fenster. Der Browser des Rechners erreicht die Sandbox
   ohne Netz nicht. Auf Rechnern ohne Grafikbeschleunigung läuft das Fenster spürbar langsamer als ein Browser. Dann
-  ist das deb- oder rpm-Paket die bessere Wahl.
+  ist das deb- oder rpm-Paket die bessere Wahl, es öffnet dort von selbst den Browser. `--browser` ändert im Flatpak
+  nichts.
 - **Keine Updates aus dem Programm,** siehe oben. Signierte Update-Dateien lassen sich im Flatpak nicht einspielen.
 - **Netzlaufwerke** sieht das Programm nur, wenn sie im Dateidialog gewählt werden.
 - **Daten aus einer anderen Installation** (deb oder rpm) übernimmt das Flatpak nicht von selbst. Bei beendeten

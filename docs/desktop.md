@@ -8,13 +8,17 @@ Java-Laufzeit. Die Daten liegen verschlüsselt in einer H2-Datenbankdatei.
 Wo die Oberfläche erscheint:
 
 - **Windows und macOS:** immer im Programmfenster (WebView2 bzw. WKWebView).
-- **Linux:** standardmäßig im Standardbrowser des Benutzers (Chromium-Browser im App-Modus, sonst ein normales
-  Fenster), weil WebKitGTK ohne Grafikbeschleunigung nicht flüssig läuft. Das Programm öffnet dazu einen Proxy auf
+- **Linux:** im Programmfenster (WebKitGTK), wenn der Rechner Grafikbeschleunigung hat. Nur wenn nachweisbar in
+  Software gerendert würde, öffnet sich die Oberfläche im Standardbrowser des Benutzers (Chromium-Browser im
+  App-Modus, sonst ein normales Fenster), weil WebKitGTK ohne Grafikbeschleunigung nicht flüssig läuft. Nachweisbar
+  heißt: kein Render-Node einer Grafikkarte unter `/dev/dri/renderD*` (und kein NVIDIA-Gerät `/dev/nvidiactl`), keiner,
+  den der Benutzer öffnen darf, oder Mesa per Umgebung auf Software gestellt (`LIBGL_ALWAYS_SOFTWARE=1`,
+  `GALLIUM_DRIVER=llvmpipe` oder `softpipe`). Im Zweifel das Fenster. Den Grund nennt eine Zeile auf stderr.
+  `--window` erzwingt das Fenster, `--browser` den Browser. Im Browser öffnet das Programm einen Proxy auf
   `http://<zufälliger Name>.localhost:<port>` (nur Loopback, `127.0.0.1` und `[::1]` auf demselben Port) mit einem
   eigenen Sitzungs-Cookie und einem einmaligen Startcode; ein kleines Fenster "Dispofold läuft" bietet "Öffnen" und
-  "Beenden", sein Schließen beendet Dispofold ebenfalls. Mit `--window`
-  erscheint die Oberfläche auch unter Linux im Programmfenster. Einzelheiten: `desktop-shell/`.
-- **Flatpak:** immer im Programmfenster. Die Sandbox hat kein Netz, der Browser des Rechners erreicht ihren
+  "Beenden", sein Schließen beendet Dispofold ebenfalls. Einzelheiten: `desktop-shell/`.
+- **Flatpak:** immer im Programmfenster, auch mit `--browser`. Die Sandbox hat kein Netz, der Browser des Rechners erreicht ihren
   Loopback-Proxy also nicht (siehe [Flatpak](flatpak.md)).
 
 In beiden Fällen ist das Programm der einzige Client der App: dasselbe Zeilenprotokoll, derselbe Beweis, dieselbe
