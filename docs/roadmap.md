@@ -75,11 +75,13 @@ One or two lines per version; the details are in the
   password, what a full backup is, keyboard in the plan.
 - **0.47.0** Ready for a first demonstration: a presenter's script, all wishes of the month in one view, the demo
   data planned in under a minute and with habits, a program window that fits the screen.
+- **0.48.0** After a planning, people far under their target get a duty that hurts neither the hard rules nor the
+  demand, so a more thorough planning no longer leaves more of them below their target than a normal one.
 
-## Next release (0.48.0)
+## Next release (0.49.0)
 
 Usability from walking through a newcomer's paths and rehearsing a demonstration; the
-[milestone 0.48.0](https://github.com/mschabhuettl/dispofold/milestone/4) lists them. Among them:
+[milestone 0.49.0](https://github.com/mschabhuettl/dispofold/milestone/4) lists them. Among them:
 
 - Links that jump from a person and day straight into the plan, as the list of wishes already does.
 - The reasons behind "Plan veraltet" reachable by keyboard.

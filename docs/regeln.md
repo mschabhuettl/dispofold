@@ -102,29 +102,31 @@ die Regeln der Gruppe Regelverstoß und der Bedarf haben kein einstellbares Gewi
   Die Bedarfswerte bleiben gleich (einmal 1125 statt 1140). Die Schlussrunde gibt dort 181 bis 231 Dienste weiter
   (27 000 bis 40 000 Versuche) und braucht 9 bis 16 Runden; die Planung dauert etwa ein Siebtel länger. Ein
   Kaltstart beginnt ohne den bisherigen Plan (nur fixierte Zellen bleiben).
-  **Dienste für das Soll nach der Planung (ab 0.48.0):** Wer nach der Suche und der Schlussrunde mehr als die
-  Toleranz unter seinem skalierten Soll liegt, bekommt an einem freien, nicht fixierten Tag einen Dienst: von allen
-  Schichten seiner Auswahl an allen solchen Tagen den, mit dem der Plan am besten bewertet ist, sofern weder eine
-  harte Regel noch der Bedarfswert schlechter wird (also innerhalb des Bedarfs bis zur Höchstbesetzung; Ersatzruhe
-  zählt nicht). Die Person, die am weitesten jenseits der Toleranz liegt, kommt zuerst, so lange, bis niemand mehr
-  jenseits liegt oder kein solcher Dienst mehr passt. Das gilt für jede Planung außer dem Füllen von Lücken, auch
-  wenn sie am Zeitlimit endet oder beendet wird, und ist ebenso reproduzierbar. Der weiche Wert wird dabei
-  schlechter, und das ist gewollt: Ein Dienst zwischen Mindest- und Höchstbesetzung kostet bei „Besetzung über dem
-  Mindestbedarf“ 8000 je Stunde, die Stunden innerhalb der Toleranz kosten bei „Stunden treffen“ nichts und die knapp
-  jenseits wenig. Einer Person 3 Stunden unter dem skalierten Soll einen Dienst von 10 Stunden über dem Minimum zu
-  nehmen, macht den weichen Wert um 72 000 besser (80 000 gegen 8000). Die Suche nimmt solche Dienste deshalb Zug um
-  Zug heraus, eine längere mehr als eine kürzere. Das trifft Personen, die nur in einem Bereich arbeiten dürfen,
-  dessen Minimum ihnen ihr skaliertes Soll nicht geben kann: Die Ziele schrumpfen mit einem Anteil für den ganzen
-  Monat, den der Bedarf aller Bereiche bestimmt, und brauchen die anderen Bereiche verhältnismäßig mehr, liegt das
-  skalierte Soll dieser Personen über dem, was ihr Bereich am Minimum hergibt. So lagen auf dem Demo-Monat nach „sehr
-  gründlich“ mehr von ihnen weit unter dem Soll als nach „normal“, je um etwa einen Dienst. Die Schlussrunde nimmt
-  die gegebenen Dienste nicht wieder heraus (oben). Derselbe Schutz schon in der Suche war gemessen die schlechtere
-  Wahl: Ein Zug, der eine Person weiter über die Toleranz drückt, ist auch die Übergabe eines Dienstes an eine freie
-  Person, sobald die abgebende Person weniger als eine Dienstlänge über dem Rand der Toleranz steht. Ohne solche Züge
-  kam auf dem kleinen Monat nicht einmal die Hälfte der Täusche zum Zug, die Suche plante dort mehr Dienste zu 12
-  Stunden für Personen mit 10-Stunden-Diensten und brauchte mit „sehr gründlich“ 41 % länger; ließ man die Täusche
-  zu, nahm sie die Dienste in zwei Schritten weiter heraus (erst übergeben, dann beim Empfänger gestrichen: 7 statt
-  10 von 12 Personen jenseits der Toleranz).
+  **Dienste für das Soll nach der Planung (ab 0.48.0):** Wer nach der Suche und der Schlussrunde mehr als die Toleranz
+  unter seinem skalierten Soll liegt, bekommt an einem freien, nicht fixierten Tag einen Dienst: von allen Schichten
+  seiner Auswahl an allen solchen Tagen den, mit dem der Plan am besten bewertet ist, sofern weder eine harte Regel
+  noch der Bedarfswert schlechter wird (Ersatzruhe zählt nicht). Der Dienst führt also in keinem Bedarfsabschnitt
+  seines Bereichs über die Höchstbesetzung und berührt mindestens einen; ein Teil seiner Stunden kann außerhalb jedes
+  Abschnitts liegen, denn dort zählt weder Überbesetzung noch `uselessDuty` (unten auf `usage~long~nofix~old` 6 von 10
+  Stunden). Die Person, die am weitesten jenseits der Toleranz liegt, kommt zuerst, so lange, bis niemand mehr
+  jenseits liegt oder kein solcher Dienst mehr passt. Das gilt für jede Planung außer dem Füllen von Lücken, auch wenn
+  sie am Zeitlimit endet oder beendet wird, und ist ebenso reproduzierbar. Der weiche Wert wird dabei schlechter, und
+  das ist gewollt: Ein Dienst zwischen Mindest- und Höchstbesetzung kostet bei „Besetzung über dem Mindestbedarf“ 8000
+  je Stunde, die Stunden innerhalb der Toleranz kosten bei „Stunden treffen“ nichts und die knapp jenseits wenig.
+  Einer Person 3 Stunden unter dem skalierten Soll einen Dienst von 10 Stunden über dem Minimum zu nehmen, macht den
+  weichen Wert um 72 000 besser (80 000 gegen 8000). Die Suche nimmt solche Dienste deshalb Zug um Zug heraus, eine
+  längere mehr als eine kürzere. Das trifft Personen, die nur in einem Bereich arbeiten dürfen, dessen Minimum ihnen
+  ihr skaliertes Soll nicht geben kann: Die Ziele schrumpfen mit einem Anteil für den ganzen Monat, den der Bedarf
+  aller Bereiche bestimmt, und brauchen die anderen Bereiche verhältnismäßig mehr, liegt das skalierte Soll dieser
+  Personen über dem, was ihr Bereich am Minimum hergibt. So lagen auf dem Demo-Monat nach „sehr gründlich“ mehr von
+  ihnen weit unter dem Soll als nach „normal“, je um etwa einen Dienst. Die Schlussrunde nimmt die gegebenen Dienste
+  nicht wieder heraus (oben). Derselbe Schutz schon in der Suche war gemessen die schlechtere Wahl: Ein Zug, der eine
+  Person weiter über die Toleranz drückt, ist auch die Übergabe eines Dienstes an eine freie Person, sobald die
+  abgebende Person weniger als eine Dienstlänge über dem Rand der Toleranz steht. Ohne solche Züge kam auf dem kleinen
+  Monat nicht einmal die Hälfte der Täusche zum Zug, die Suche plante dort mehr Dienste zu 12 Stunden für Personen mit
+  10-Stunden-Diensten und brauchte mit „sehr gründlich“ 41 % länger; ließ man die Täusche zu, nahm sie die Dienste in
+  zwei Schritten weiter heraus (erst übergeben, dann beim Empfänger gestrichen: 7 statt 10 von 12 Personen jenseits
+  der Toleranz).
   Gemessen auf einem synthetischen Bereich, an den 12 Personen gebunden sind (`~bound` im Benchmark, auf dem
   kleinen und dem Demo-Monat), und auf zwei Monaten ohne einen solchen Bereich, je Startwert 1/2/3 vorher (0.47.0)
   und nachher. „Normal“ lief auf allen vier Monaten, „sehr gründlich“ nur auf den beiden mit gebundenem Bereich.

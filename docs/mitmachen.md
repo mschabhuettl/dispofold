@@ -6,7 +6,7 @@ Was als Nächstes kommt, steht in der [Roadmap](roadmap.md) (englisch). Den aktu
 
 ## Was geplant ist
 
-- **Nächste Version (0.48.0):** Korrekturen und Erleichterungen aus dem Durchgehen der Wege eines Neulings und der
+- **Nächste Version (0.49.0):** Korrekturen und Erleichterungen aus dem Durchgehen der Wege eines Neulings und der
   Probe einer Vorführung, etwa Links von einer Person und einem Tag direkt in den Dienstplan, die Gründe für „Plan
   veraltet“ auch mit der Tastatur, keine verlorenen Eingaben unter **Eingaben**, eine verständlichere Frage beim
   Update und mehr Platz für den Plan auf einem Beamer.
