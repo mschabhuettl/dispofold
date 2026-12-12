@@ -333,8 +333,7 @@ public class ImportResource {
                         "Ein importierter Monat ist abgeschlossen");
             }
         }
-        Map<YearMonth, List<PlanAssignment>> leftCells = leftCells(d);
-        for (YearMonth m : leftCells.keySet()) {
+        for (YearMonth m : leftCells(d).keySet()) {
             if (plans.isSolving(m)) {
                 throw ApiErrors.error(Status.CONFLICT, "import.solving", Map.of("month", m.toString()),
                         "Für einen Monat mit Plan läuft gerade eine Planung");
@@ -349,7 +348,8 @@ public class ImportResource {
                 plans.savePeriod(p, null);
             }
         }
-        leftCells.forEach((m, cells) -> {
+        // after the months: saving one writes its new Vorgaben into its plan
+        leftCells(d).forEach((m, cells) -> {
             if (cells.isEmpty()) {
                 store.deletePlan(m);
             } else {

@@ -104,10 +104,12 @@ class ImportTest {
         given().contentType(ContentType.JSON).body(mapper.writeValueAsString(other))
                 .post("/api/import/dataset?replace=true").then().statusCode(200);
 
-        // the open month keeps only the cells of people and shifts that are still there
+        // the open month keeps only the cells of people and shifts that are still there, and the Vorgabe of the
+        // imported month (P0003 on the 1st) that saving the month wrote into its plan
         given().get("/api/plans/" + open).then().statusCode(200)
-                .body("plan.assignments.findAll { it.shiftId != null }.personId", equalTo(List.of("P0001")))
-                .body("plan.assignments.find { it.personId == 'P0001' }.shiftId", equalTo("AN-T"));
+                .body("plan.assignments.findAll { it.shiftId != null }.personId", equalTo(List.of("P0001", "P0003")))
+                .body("plan.assignments.find { it.personId == 'P0001' }.shiftId", equalTo("AN-T"))
+                .body("plan.assignments.find { it.personId == 'P0003' }.shiftId", equalTo("AN-T"));
         // a plan left without any cell is gone
         given().get("/api/plans/" + gone).then().statusCode(200).body("plan.status", equalTo("EMPTY"))
                 .body("plan.assignments.size()", equalTo(0));
