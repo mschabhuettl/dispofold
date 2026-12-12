@@ -1,6 +1,7 @@
 // Playwright check of the Eingaben page: one person field at the top for the forms (without a person the forms ask to
 // choose one; the lists show everybody or that person). Every "Hinzufügen" and "Entfernen" is saved at once (one PUT,
-// no save bar, nothing to ask when leaving), the toast offers "Rückgängig", which sends the inverse. Dates are typed
+// no save bar, nothing to ask when leaving after saving; typed and not saved input asks before leaving the page or
+// changing the month), the toast offers "Rückgängig", which sends the inverse. Dates are typed
 // (native date fields) with an optional end: absences are shown as ranges (one row per range of consecutive days of a
 // person and type) and stored per day, a range inside another one splits it; wishes and Vorgaben get one entry per day.
 // "Frei" is one form with "gewünscht" (wish OFF) and "sicher" (Vorgabe without a shift). After someone else saved: the
@@ -50,7 +51,8 @@ try {
   const page = await context.newPage();
   page.on('pageerror', (e) => check('no page error', false, e.message));
   const dialogs = [];
-  page.on('dialog', (d) => { dialogs.push(d.message()); d.accept(); });
+  let dismiss = false; // answer "Abbrechen" to the next questions
+  page.on('dialog', (d) => { dialogs.push(d.message()); return dismiss ? d.dismiss() : d.accept(); });
   const puts = [];
   page.on('request', (r) => { if (r.method() === 'PUT' && r.url().endsWith(`/api/periods/${month}`)) puts.push(r.postDataJSON()); });
   await page.goto(`${base}/login.html`);
@@ -385,6 +387,36 @@ try {
   await page.fill('#quick-free', '40');
   await page.press('#quick-free', 'Enter');
   check('quick entry: a day outside the month is refused with the day named', (await page.locator('.quick-form + p[role=alert]').textContent()).includes('„40“'));
+
+  // Typed and not saved (the refused entry above): leaving the page or changing the month asks; "Abbrechen" stays.
+  dismiss = true;
+  let asked = dialogs.length;
+  await page.click('#nav a[data-group="people"]');
+  await page.waitForTimeout(300);
+  check('unsaved input: leaving the page asks, Abbrechen stays', dialogs.length === asked + 1
+    && dialogs.at(-1).startsWith('Es gibt ungespeicherte Änderungen') && page.url().endsWith('#/eingaben')
+    && await page.inputValue('#quick-free') === '40', dialogs.join(' | '));
+  asked = dialogs.length;
+  await page.click('#month-next');
+  await page.waitForTimeout(300);
+  check('unsaved input: changing the month asks, Abbrechen keeps the month', dialogs.length === asked + 1
+    && await page.inputValue('#month') === month && await page.inputValue('#quick-free') === '40');
+  // a date typed into an add form counts too
+  await page.fill('#quick-person', '');
+  await page.fill('#quick-free', '');
+  await page.selectOption('#inputs-filter', person.id);
+  await page.fill('#wish-date', day(12));
+  asked = dialogs.length;
+  await page.click('#nav a[data-group="people"]');
+  await page.waitForTimeout(300);
+  check('unsaved input: a date in an add form asks too', dialogs.length === asked + 1 && page.url().endsWith('#/eingaben'));
+  // emptied: leaving asks nothing
+  dismiss = false;
+  await page.fill('#wish-date', '');
+  asked = dialogs.length;
+  await page.click('#nav a[data-group="people"]');
+  await page.waitForURL((u) => u.hash !== '#/eingaben');
+  check('empty forms: leaving asks nothing', dialogs.length === asked, dialogs.slice(asked).join(' | '));
 } finally {
   await browser.close();
   server.kill();

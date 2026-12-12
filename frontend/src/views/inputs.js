@@ -12,6 +12,9 @@ import { info } from '../lib/info.js';
 import { t } from '../lib/texts.js';
 import { createUndo } from '../lib/undo.js';
 
+/** The typed fields of the forms (not the choices, which always have a value) by id. */
+const inputValues = (el) => Object.fromEntries([...el.querySelectorAll('.inputs-form input, .quick-form input')].map((i) => [i.id, i.value]));
+
 const WISH_KINDS = { DUTY: t('inputs.wish.duty'), SHIFT: t('inputs.wish.shift'), NOT_SHIFT: t('inputs.wish.notShift') };
 
 /**
@@ -22,6 +25,14 @@ export function shiftChoices(dataset, person) {
   const shifts = dataset.shifts.filter((s) => person?.areaIds.includes(s.areaId));
   const none = Boolean(person) && !shifts.length;
   return { shifts, none, wishKinds: none ? ['DUTY'] : Object.keys(WISH_KINDS), wishNote: none ? t('inputs.wishNoShifts') : null };
+}
+
+/**
+ * Typed input not saved yet: a field with a value other than the one it had when its form was last saved (the add
+ * forms keep their dates after "Hinzufügen", the quick form is emptied). values and saved map field ids to values.
+ */
+export function hasUnsavedInput(values, saved) {
+  return Object.entries(values).some(([id, value]) => value.trim() !== '' && value !== (saved[id] ?? ''));
 }
 
 export async function render(root, ctx) {
@@ -49,6 +60,7 @@ export async function render(root, ctx) {
   let busy = false;
   let replacedCells = { cells: [], planHash: null }; // what the last PUT replaced in the plan, and the plan after it
   let left = false; // the page was left: no undo any more
+  const savedInput = {}; // field id -> its value when its form was last saved
   // one level of undo; after a refused one (409) the newer version is loaded
   const undo = createUndo({ reload });
 
@@ -135,7 +147,7 @@ export async function render(root, ctx) {
       const vorgabe = on(period.fixed);
       const pinned = on((state?.plan?.assignments ?? []).filter((a) => a.pinned)).filter((d) => !vorgabe.includes(d));
       const label = (list) => [...new Set(list)].sort().map(dayLabel).join(', ');
-      add('absences', days, (date) => ({ personId: shownPerson, date, typeCode }), [t('inputs.addedSaved'),
+      return add('absences', days, (date) => ({ personId: shownPerson, date, typeCode }), [t('inputs.addedSaved'),
         vorgabe.length && t('inputs.absenceOnFixed', { days: label(vorgabe) }),
         pinned.length && t('inputs.absenceOnPinned', { days: label(pinned) })].filter(Boolean).join(' '));
     })),
@@ -148,8 +160,8 @@ export async function render(root, ctx) {
       const days = daysEntered('free-from', 'free-to');
       const personId = shownPerson;
       if (!days) return;
-      if (val('free-kind') === 'wish') add('wishes', days, (date) => ({ personId, date, kind: 'OFF', shiftId: null }));
-      else add('fixed', days, (date) => ({ personId, date, shiftId: null }));
+      if (val('free-kind') === 'wish') return add('wishes', days, (date) => ({ personId, date, kind: 'OFF', shiftId: null }));
+      return add('fixed', days, (date) => ({ personId, date, shiftId: null }));
     })),
     !showWishes ? '' : section(t('inputs.section.wishes'), 'wishes', t('help.field.inputs.wishes'), canEdit && addForm('wish', [
       [t('inputs.date'), dateInput('wish-date'), t('help.field.inputs.wishDate')], [t('inputs.until'), dateInput('wish-to'), t('help.field.inputs.wishTo')],
@@ -159,7 +171,7 @@ export async function render(root, ctx) {
       const days = daysEntered('wish-date', 'wish-to');
       const kind = val('wish-kind');
       const shiftId = kind === 'DUTY' ? null : val('wish-shift') || null;
-      if (days) add('wishes', days, (date) => ({ personId: shownPerson, date, kind, shiftId }));
+      if (days) return add('wishes', days, (date) => ({ personId: shownPerson, date, kind, shiftId }));
     }), [h('p.muted', {}, t('inputs.wishLimit', { limit })), canEdit && wishNoShifts]),
     section(t('inputs.section.fixed'), 'fixed', t('help.field.inputs.fixed'), canEdit && addForm('fix', [
       [t('inputs.date'), dateInput('fix-date'), t('help.field.inputs.fixedDate')], [t('inputs.until'), dateInput('fix-to'), t('help.field.inputs.fixedTo')],
@@ -167,12 +179,14 @@ export async function render(root, ctx) {
     ], () => {
       const days = daysEntered('fix-date', 'fix-to');
       const shiftId = val('fix-shift') || null;
-      if (days) add('fixed', days, (date) => ({ personId: shownPerson, date, shiftId }));
+      if (days) return add('fixed', days, (date) => ({ personId: shownPerson, date, shiftId }));
     }), canEdit && noShifts),
   );
   if (canEdit) {
     wishShiftNeeded();
     personChanged();
+    // typed but not saved: asked before leaving the page or changing the month
+    ctx.isDirty = () => hasUnsavedInput(inputValues(root), savedInput);
   }
 
   // ---- quick entry of wishes: a person found by typing, days as "3, 5, 12-14", everything saved with one Enter ----
@@ -278,11 +292,16 @@ export async function render(root, ctx) {
       form && h('p.muted.inputs-choose', {}, t('inputs.choosePerson')), form, sections[key]);
   }
 
-  /** Fields: [label, control, help (optional)]. */
+  /** Fields: [label, control, help (optional)]; onAdd returns whether it saved (or a promise of it). */
   function addForm(prefix, fields, onAdd) {
-    return h('div.toolbar.inputs-form', {}, fields.map(([label, control, help]) => h('div.field', {},
+    const form = h('div.toolbar.inputs-form', {}, fields.map(([label, control, help]) => h('div.field', {},
       help ? h('div.with-info', {}, h('label', { for: control.id }, label), info(help, label)) : h('label', { for: control.id }, label), control)),
-      h('button.btn.btn-secondary', { type: 'button', onclick: onAdd }, t('inputs.add')));
+      h('button.btn.btn-secondary', { type: 'button', onclick: async () => {
+        // the values as sent: the form keeps them after saving, they are no unsaved input then
+        const sent = inputValues(form);
+        if (await onAdd()) Object.assign(savedInput, sent);
+      } }, t('inputs.add')));
+    return form;
   }
 
   function val(id) {
@@ -302,7 +321,7 @@ export async function render(root, ctx) {
 
   /** One entry per day for the chosen person, replacing what the person has on these days in that list. */
   function add(list, days, entry, message = t('inputs.addedSaved')) {
-    save(change(period, list, shownPerson, days, days.map(entry)), message);
+    return save(change(period, list, shownPerson, days, days.map(entry)), message);
   }
 
   function remove(list, personId, days) {

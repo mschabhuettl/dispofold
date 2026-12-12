@@ -3,6 +3,14 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## Unveröffentlicht
+
+- **Eingaben fragt vor dem Verlassen:** Unter **Eingaben** ging Eingetipptes, das noch nicht hinzugefügt war (etwa
+  im Schnellformular für Wünsche oder ein Datum in einem der Formulare), beim Wechsel der Seite oder des Monats ohne
+  Nachfrage verloren. Jetzt fragt die Seite wie **Regeln** und die Bereichs-Matrix vorher nach. Leere Felder und
+  Werte, die schon hinzugefügt sind (die Formulare behalten ihr Datum danach), fragen nicht. Eine geänderte Auswahl
+  allein (etwa die Art einer Abwesenheit) zählt nicht als Eingabe ([Eingaben](docs/anleitung/eingaben.md)).
+
 ## 0.49.0 (2026-12-12)
 
 Zwei Korrekturen: Unter Linux öffnet das Programm im Programmfenster statt im Browser (auf echter Grafikhardware nicht

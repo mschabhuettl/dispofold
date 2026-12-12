@@ -20,7 +20,10 @@ Die Links **Abwesenheiten**, **Wünsche** und **Vorgaben** unter dem Titel sprin
 So trägt man etwas ein: Person wählen, in der Zeile über einer Liste die Felder ausfüllen, **Hinzufügen**. Der
 Eintrag ist sofort gespeichert; unten erscheint „Hinzugefügt und gespeichert.“ mit **Rückgängig**, das ihn wieder
 herausnimmt. **Entfernen** am Ende einer Zeile nimmt einen Eintrag ebenso sofort heraus („Entfernt und
-gespeichert.“, auch mit **Rückgängig**). Ein eigenes Speichern gibt es nicht.
+gespeichert.“, auch mit **Rückgängig**). Ein eigenes Speichern gibt es nicht. Ist etwas eingetippt, aber noch nicht
+hinzugefügt (auch im Schnellformular für Wünsche), fragt das Programm vor dem Wechsel der Seite oder des Monats „Es
+gibt ungespeicherte Änderungen. Trotzdem verlassen?“; **Abbrechen** bleibt auf der Seite. Was schon hinzugefügt ist
+oder leere Felder fragen nicht.
 
 Datum: ein Datumsfeld des Browsers (mit kleinem Kalender, oder eintippen), nur Tage des Monats. **bis (optional)**
 macht aus einem Tag einen Zeitraum: Bei Frei, Wünschen und Vorgaben entsteht ein Eintrag für jeden Tag.
