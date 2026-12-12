@@ -96,7 +96,8 @@ Die drei Stellen ansehen, die auf jeder Seite gleich sind.
 
 1. **Menü:** **Dienstplan**, **Eingaben**, **Prüfen**, **Personen**, **Daten**, **Einstellungen** und
    **Anleitung**. Auf einem schmalen Bildschirm, etwa am Telefon, steckt das Menü hinter dem Knopf mit den drei
-   Strichen (☰) oben.
+   Strichen (☰) oben. Auf einem breiten Bildschirm klappt derselbe Knopf das Menü zu einem schmalen Streifen ein, damit
+   der Dienstplan mehr Platz hat.
 2. **Mehr dazu in der Anleitung:** Unter jedem Seitentitel sagt ein kurzer Text, wozu die Seite da ist; der Link
    öffnet den passenden Abschnitt dieser Anleitung. Ein **i** neben einer Zahl oder einem Feld erklärt sie.
 3. **Die Zeile über dem Plan:** Sie sagt nach dem Planen in Farbe, ob der Plan verwendbar ist. Jetzt steht dort

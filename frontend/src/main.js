@@ -325,14 +325,29 @@ async function start() {
     else history.replaceState(null, '', currentHash || '#/');
   });
   window.addEventListener('beforeunload', (e) => { if (ctx.isDirty?.()) e.preventDefault(); });
-  // narrow windows: the menu is folded away behind a button and folds again after a choice
+  // narrow windows: the menu is folded away behind a button and folds again after a choice; wide windows: the button
+  // narrows the menu to a bar and back, and the choice is remembered
   const navToggle = document.getElementById('nav-toggle');
   const sidebar = document.querySelector('.sidebar');
+  const narrow = matchMedia('(max-width: 720px)');
+  let collapsed = false;
+  try { collapsed = localStorage.getItem('nav-collapsed') === '1'; } catch { /* no storage */ }
+  const sync = () => {
+    sidebar.classList.toggle('collapsed', collapsed);
+    navToggle.setAttribute('aria-expanded', String(narrow.matches ? sidebar.classList.contains('open') : !collapsed));
+  };
   const fold = (open) => {
     sidebar.classList.toggle('open', open);
-    navToggle.setAttribute('aria-expanded', String(open));
+    sync();
   };
-  navToggle.addEventListener('click', () => fold(!sidebar.classList.contains('open')));
+  navToggle.addEventListener('click', () => {
+    if (narrow.matches) return fold(!sidebar.classList.contains('open'));
+    collapsed = !collapsed;
+    try { localStorage.setItem('nav-collapsed', collapsed ? '1' : '0'); } catch { /* no storage */ }
+    return sync();
+  });
+  narrow.addEventListener('change', sync);
+  sync();
   document.getElementById('nav').addEventListener('click', (e) => { if (e.target.closest('a')) fold(false); });
   document.querySelector('.skip-link').addEventListener('click', (e) => {
     e.preventDefault();

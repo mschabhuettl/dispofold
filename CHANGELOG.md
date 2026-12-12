@@ -11,6 +11,14 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   hinter dem „i“, die Rohzahl weiter im Tooltip. Planung und Bewertung sind unverändert, nur die Anzeige. Grenze: Die
   Prozente sagen, woher die Abzüge kommen, nicht ob der Plan gut ist; ob ein Plan besser ist als ein anderer, zeigt
   weiter nur der Vergleich der Zahl ([Was die Zahlen bedeuten](docs/anleitung/zahlen.md)).
+- **Dienstplan bei 150 % Zoom:** Den Knopf mit den drei Strichen (☰) neben dem Namen gibt es jetzt auch auf breiten
+  Bildschirmen: Er klappt das Menü zu einem schmalen Streifen ein und wieder auf, das Programm merkt sich die Wahl.
+  Bis 1400 Bildpunkte Breite sind die Tages- und Namensspalten des Dienstplans schmaler, die Schrift im Plan etwas
+  kleiner und der Rand daneben geringer. Bei 1280 × 720 (1920 × 1080 mit 150 %) passt mit eingeklapptem Menü der ganze
+  Monat ohne seitliches Blättern. Grenzen: Bei 911 × 442 (1366 × 768 mit 150 %) gewinnt der Plan mit eingeklapptem
+  Menü rund 175 Bildpunkte, der ganze Monat passt dort weiter nicht; die Zahl der sichtbaren Zeilen ändert sich nicht.
+  Sehr lange Namen können die Namensspalte so verbreitern, dass der letzte Tag auch bei 1280 Bildpunkten aus dem Bild
+  rückt ([Überblick](docs/anleitung/index.md)).
 - **Sprung zu Person und Tag:** Wie **Im Plan zeigen** in der Wunschliste führen jetzt auch andere Seiten direkt zur
   Zelle: unter **Prüfen** der Tag eines Eintrags mit Person (nach Tag gruppiert **Im Plan zeigen**) und in der Liste
   hinter einem Regel-Chip **Im Plan zeigen** neben jeder Person, auf der Seite einer Person der Tag unter **Warum dieser Dienst?** und unter **Eingaben**

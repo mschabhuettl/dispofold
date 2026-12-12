@@ -607,6 +607,22 @@ tr.row-added > td { background: var(--primary-tint); }
 .row-actions .btn-link + .btn-link { margin-left: .8rem; }
 .candidates-hint { font-size: .85rem; margin: 0 0 .3rem; }
 .nav-toggle { display: none; margin-left: auto; }
+/* Wide windows: the menu button narrows the menu to a bar with only the button (remembered) */
+@media (min-width: 721px) {
+  .nav-toggle { display: inline-flex; }
+  .sidebar.collapsed { width: 3rem; }
+  .sidebar.collapsed .brand { padding: 1rem .4rem; justify-content: center; }
+  .sidebar.collapsed .brand img, .sidebar.collapsed .app-name, .sidebar.collapsed #nav, .sidebar.collapsed .source-link { display: none; }
+  .sidebar.collapsed .nav-toggle { margin: 0; }
+}
+/* Low widths (1920 x 1080 at 150 % is 1280 CSS pixels): narrower day and name columns and less margin beside the plan,
+   and a slightly smaller type in the plan, so that with the menu as a bar the whole month fits */
+@media (min-width: 721px) and (max-width: 1400px) {
+  main:has(.roster-wrap) { padding-left: 1rem; padding-right: 1rem; }
+  table.roster { font-size: .76rem; }
+  table.roster thead th { min-width: 1.8rem; }
+  table.roster th.person { min-width: 9rem; }
+}
 /* Phone width: the menu folds into a bar at the top, wide tables and charts scroll in their own box, never the page */
 @media (max-width: 720px) {
   .layout { flex-direction: column; }
