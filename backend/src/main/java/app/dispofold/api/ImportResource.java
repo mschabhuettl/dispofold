@@ -225,8 +225,8 @@ public class ImportResource {
 
     /**
      * Replaces the master data and the months contained in the dataset. Plans of open months lose the cells of people
-     * and shifts the new master data no longer have (a plan left without any is removed); closed months stay as they
-     * are. Master data changed in Dispofold
+     * and shifts the new master data no longer have and are rescored; closed months stay as they are. Master data
+     * changed in Dispofold
      * since the last import are only replaced with {@code replace}, or carried over with {@code keep}.
      */
     private ImportSummary save(Dataset dataset, JsonNode applied, boolean replace, boolean keep, boolean upload) {
@@ -333,12 +333,6 @@ public class ImportResource {
                         "Ein importierter Monat ist abgeschlossen");
             }
         }
-        for (YearMonth m : leftCells(d).keySet()) {
-            if (plans.isSolving(m)) {
-                throw ApiErrors.error(Status.CONFLICT, "import.solving", Map.of("month", m.toString()),
-                        "Für einen Monat mit Plan läuft gerade eine Planung");
-            }
-        }
         Dataset master = master(d);
         Dataset baseline = master(raw);
         store.saveImport(master, MasterDataService.track(store.datasetState().ids(), master), baseline, applied,
@@ -350,12 +344,8 @@ public class ImportResource {
         }
         // after the months: saving one writes its new Vorgaben into its plan
         leftCells(d).forEach((m, cells) -> {
-            if (cells.isEmpty()) {
-                store.deletePlan(m);
-            } else {
-                plans.saveCells(m, cells);
-                plans.rescore(m);
-            }
+            plans.saveCells(m, cells);
+            plans.rescore(m);
         });
         return new ImportSummary(d.source(), d.people().size(), d.areas().size(), d.shifts().size(),
                 d.periods().stream().map(p -> p.month().toString()).toList(), result.warnings(),
@@ -365,7 +355,7 @@ public class ImportResource {
     /**
      * The cells that stay in each plan of an open month that has cells of people or shifts the new master data do not
      * have (the plan of an earlier dataset, e.g. the demo data before a real import); plans without such cells are
-     * left out.
+     * left out, and so are months being planned (the run stores its own plan at its end).
      */
     private Map<YearMonth, List<PlanAssignment>> leftCells(Dataset d) {
         Set<String> people = d.people().stream().map(Person::id).collect(Collectors.toSet());
@@ -373,7 +363,7 @@ public class ImportResource {
         Map<YearMonth, List<PlanAssignment>> left = new HashMap<>();
         for (StoredPlan stored : store.plans()) {
             Plan p = stored.plan();
-            if (p.status() == PlanStatus.CLOSED) {
+            if (p.status() == PlanStatus.CLOSED || plans.isSolving(p.month())) {
                 continue;
             }
             List<PlanAssignment> cells = p.assignments().stream().filter(a -> people.contains(a.personId())
