@@ -115,6 +115,16 @@ export function cellOptions(person, shifts) {
 }
 
 /** Request body for PUT .../cells when a choice of the cell popover is picked. */
+/**
+ * The message after a cell was saved, from the cell before and after ({ shiftId, compRest, pinned }): only the fixing
+ * changed says "Fixiert" or "Fixierung gelöst", any other change "Geändert und gespeichert".
+ */
+export function cellSavedText(before, after, name, day) {
+  const sameDuty = before.shiftId === after.shiftId && before.compRest === after.compRest;
+  if (!sameDuty || before.pinned === after.pinned) return t('roster.cellSaved', { name, day });
+  return after.pinned ? t('roster.cellPinned', { name, day }) : t('roster.cellUnpinned', { name, day });
+}
+
 export function cellRequest(personId, date, option, pinned) {
   return { personId, date, shiftId: option.shiftId, compRest: option.compRest, pinned };
 }

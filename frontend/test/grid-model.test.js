@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildGrid, cellHref, cellOptions } from '../src/lib/grid-model.js';
+import { buildGrid, cellHref, cellOptions, cellSavedText } from '../src/lib/grid-model.js';
 
 const dataset = {
   holidays: [{ date: '2026-12-08', name: 'Mariä Empfängnis' }],
@@ -130,4 +130,16 @@ test('the address of a cell in the Dienstplan: person and day after the page', (
   assert.equal(cellHref('P0001', '2027-01-05'), '#/plan/P0001/2027-01-05');
   // ids with characters of an address are encoded (the router decodes them)
   assert.equal(cellHref('A/B 1', '2027-01-05'), '#/plan/A%2FB%201/2027-01-05');
+});
+
+test('the message after saving a cell: Fixiert or Fixierung gelöst when only the fixing changed', () => {
+  const duty = { shiftId: 'S1', compRest: false, pinned: false };
+  assert.equal(cellSavedText(duty, { ...duty, pinned: true }, 'Muster Anna', 'Di 12.01.'), 'Fixiert: Muster Anna, Di 12.01.');
+  assert.equal(cellSavedText({ ...duty, pinned: true }, duty, 'Muster Anna', 'Di 12.01.'), 'Fixierung gelöst: Muster Anna, Di 12.01.');
+  // a free day fixed as free
+  const free = { shiftId: null, compRest: false, pinned: false };
+  assert.equal(cellSavedText(free, { ...free, pinned: true }, 'A', 'Mi 13.01.'), 'Fixiert: A, Mi 13.01.');
+  // another duty, also when it is fixed with it: changed
+  assert.equal(cellSavedText(duty, { shiftId: 'S2', compRest: false, pinned: true }, 'A', 'Mi 13.01.'), 'Geändert und gespeichert: A, Mi 13.01.');
+  assert.equal(cellSavedText(duty, { shiftId: null, compRest: true, pinned: false }, 'A', 'Mi 13.01.'), 'Geändert und gespeichert: A, Mi 13.01.');
 });
