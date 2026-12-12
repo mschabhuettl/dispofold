@@ -160,8 +160,14 @@ try {
   };
   await openCheck();
   const words = (await figures.locator('.score').textContent()) ?? '';
+  const softNumber = Math.abs(Number(/(-?\d+)soft/.exec(state.plan.score)[1])).toLocaleString('de-AT');
   check('score on Prüfen in words', words.startsWith(`Bewertung: Regelverstöße ${analysis.hardViolations}, fehlende Besetzung `)
-    && words.includes('Qualität: Abzüge ') && !words.includes(state.plan.score), words);
+    && /Qualität: Abzüge vor allem durch .+ \d+ %/.test(words) && !words.includes(softNumber) && !words.includes(state.plan.score), words);
+  await figures.locator('.score .info-btn').click();
+  const scoreHelp = (await page.locator('body > .info-text').textContent()) ?? '';
+  check('the deductions as a number behind the "i"', scoreHelp.includes('Abzüge der Planqualität als Zahl: ')
+    && scoreHelp.includes(softNumber), scoreHelp);
+  await figures.locator('.score .info-btn').click();
   check('the raw score as tooltip', await figures.locator('.score span[title]').getAttribute('title') === state.plan.score);
   check('quality chips labelled as no errors', await figures.locator('.chips .chip:not(.chip-hard)').count() > 0
     && (await figures.locator('.chips .chips-label').innerText()) === 'Qualität, kein Fehler:');
@@ -187,7 +193,8 @@ try {
     });
     await openCheck();
     await page.unroute(`**/api/plans/${month}/analysis`);
-    const line = await figures.innerText();
+    // without the score, which names the rules with the largest share of the deductions
+    const line = (await figures.innerText()).replace(await figures.locator('.score').innerText(), '');
     return { count: (line.match(/Einzelne freie Tage/g) ?? []).length, chip: await figures.locator('.chips .chip').filter({ hasText: 'Einzelne freie Tage' }).count(),
       blockFigure: (line.match(/Tage außerhalb der Blocklänge/g) ?? []).length, blockChip: await figures.locator('.chips .chip').filter({ hasText: 'Dienstblöcke' }).count() };
   };

@@ -34,7 +34,8 @@ Steht in einer Zelle ein Code mit Schrägstrich, etwa „K/S1“, ist das ein Ko
 
 Die Zahl der Gruppe [Qualität](#qualität) in der [Bewertung](#bewertung): Jede Qualitätsregel zieht für jede
 Abweichung etwas ab, mal ihrem [Gewicht](#gewicht). Die Zahl ist nie 0 und hat für sich keine Bedeutung; sie hilft
-nur, zwei Pläne desselben Monats zu vergleichen. Kein Fehler.
+nur, zwei Pläne desselben Monats zu vergleichen. Die Bewertung nennt deshalb statt der Zahl die Qualitätsregeln mit
+dem größten Anteil daran, in Prozent; die Zahl selbst steht hinter dem „i“. Kein Fehler.
 
 ## Angerechnet
 
@@ -68,8 +69,9 @@ Ein Arbeitsplatz oder Aufgabengebiet mit eigenen Schichten und eigenem Bedarf, i
 Wie gut ein Plan ist, in den drei Gruppen [Regelverstoß](#regelverstoß), Bedarf und [Qualität](#qualität), die
 streng nacheinander zählen. Sie steht unter **Prüfen**, **Kennzahlen des Plans (keine Fehler)** in Worten, etwa
 „Regelverstöße 0, fehlende Besetzung 0 Personenstunden, Überbesetzung 74,5 Personenstunden, Qualität: Abzüge
-9 263 038“. Je kleiner jede Zahl, desto besser; nur Regelverstöße und fehlende Besetzung sind Fehler. Die Rohzahl
-(technisch der Score, etwa `0hard/-5400medium/-5952198soft`) steht im Tooltip. Für den Alltag reicht die Farbe der
+vor allem durch Dienstblöcke 41 %, Einzelne freie Tage 22 %, Wünsche 9 %“. Je kleiner jede Zahl, desto besser; nur
+Regelverstöße und fehlende Besetzung sind Fehler. Die [Abzüge der Planqualität](#abzüge-der-planqualität) als Zahl
+stehen hinter dem „i“, die Rohzahl (technisch der Score, etwa `0hard/-5400medium/-5952198soft`) im Tooltip. Für den Alltag reicht die Farbe der
 Überschrift über dem Plan. Siehe [Wie das Programm plant](wie-plant.md).
 
 ## Code

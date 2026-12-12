@@ -96,9 +96,9 @@ Unter Prüfen steht, was zuerst zu tun ist; hier: nichts.“
 
 Drei Stellen, nach denen das Publikum oft fragt:
 
-- **„Qualität: Abzüge“ mit einer Zahl in Millionen:** Sie dient nur dem Vergleich zweier Pläne desselben Monats
-  (kleiner ist besser), nicht als Note. Ein Satz genügt: „Das ist der Zähler des Solvers; wichtig ist, ob er nach
-  einer Änderung steigt oder fällt.“
+- **„Qualität: Abzüge vor allem durch …“:** Die Prozente sagen, welche Qualitätsregeln am meisten abziehen, nicht
+  wie gut der Plan ist. Die Zahl dahinter (hinter dem „i“, in Millionen) dient nur dem Vergleich zweier Pläne
+  desselben Monats (kleiner ist besser), nicht als Note.
 - **Überbesetzung:** Zeiten mit mehr Personen als nötig, meist wo eine Schicht über mehrere Abschnitte des Bedarfs
   reicht. Kein Fehler.
 - **Fairness, „Fällt auf: … hat 12 Nächte“:** Das ist eine Person, die nur Nacht- und Spätdienste machen darf. Die
