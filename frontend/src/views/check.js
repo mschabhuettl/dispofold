@@ -13,7 +13,7 @@ import { append, fmt, h } from '../lib/dom.js';
 import { windowOverlapsShift } from '../lib/functions-model.js';
 import { cellsEditable, personName } from '../lib/grid-model.js';
 import { info } from '../lib/info.js';
-import { chipCount, openDuties, planHeadline, problemConstraints, scoreWords } from '../lib/plan-status.js';
+import { chipCount, openDuties, planHeadline, problemConstraints, qualityDeductions, qualityShares, scoreWords } from '../lib/plan-status.js';
 import { filterProblems, groupKey, groupProblems, problemEntries } from '../lib/problems.js';
 import { t } from '../lib/texts.js';
 import { candidateList } from './candidate-list.js';
@@ -72,11 +72,14 @@ function figuresSection(ctx, dataset, state, analysis, popover, wishes) {
   const hard = analysis.hardViolations ?? 0;
   const list = problemConstraints(analysis.constraints);
   const chipFor = (id) => list.some((c) => c.id === id);
-  const score = h('span', { title: state.plan.score ?? '' },
-    scoreWords({ score: state.plan.score, hard, uncovered: figures?.uncovered, overstaffed: figures?.overstaffed }));
+  const score = h('span', { title: state.plan.score ?? '' }, scoreWords({ score: state.plan.score, hard, uncovered: figures?.uncovered,
+    overstaffed: figures?.overstaffed, shares: qualityShares(analysis.constraints), label: constraintLabel }));
+  // the deductions as a number behind the "i": they only compare two plans of the same month
+  const soft = qualityDeductions(state.plan.score);
+  const scoreHelp = soft == null ? t('help.solve.score') : `${t('help.solve.score')} ${t('roster.scoreRaw', { soft: soft.toLocaleString('de-AT') })}`;
   return h('section.check-section', { id: 'check-figures' }, h('h2', {}, t('check.figures.title'), info(t('help.check.figures'), t('check.figures.title'))),
     h('div.check-figures', {},
-      h('span.score', {}, t('roster.score'), ' ', score, info(t('help.solve.score'), t('roster.score'))),
+      h('span.score', {}, t('roster.score'), ' ', score, info(scoreHelp, t('roster.score'))),
       wishes,
       figures?.overstaffed > 0 && h('span', {}, t('roster.overstaffed'), ' ', t('roster.personHours', { hours: fmt.num(figures.overstaffed, 1) }),
         ' ', h('span.muted', {}, t('roster.noError')), info(t('help.plan.overstaffed'), t('roster.overstaffed'))),

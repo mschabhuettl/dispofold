@@ -98,15 +98,35 @@ export const hasDuties = (assignments, people) => {
 
 export const defaultSolveMode = ({ issued = null, month, today }) => (issued || today >= `${month}-01` ? 'gaps' : 'improve');
 
-/**
- * The score in words for "Erweitert": rule violations (their count, not the hard score), missing and surplus staff
- * in person hours, and the deductions of the plan quality (the soft score, without its sign); '–' without a score.
- */
-export function scoreWords({ score, hard = 0, uncovered = null, overstaffed = null }) {
+/** The deductions of the plan quality (the soft score without its sign), null without a score. */
+export function qualityDeductions(score) {
   const soft = /(-?\d+)soft/.exec(String(score ?? ''));
-  if (!soft) return '–';
-  return t('roster.scoreWords', { hard: hard ?? 0, uncovered: hours(uncovered ?? 0), overstaffed: hours(overstaffed ?? 0),
-    soft: Math.abs(Number(soft[1])).toLocaleString('de-AT') });
+  return soft ? Math.abs(Number(soft[1])) : null;
+}
+
+/**
+ * The quality rules with the largest share of the deductions, from PlanAnalysis.constraints: at most n of
+ * [{ c, share }], share in whole percent of all quality deductions (at least 1), largest first.
+ */
+export function qualityShares(constraints = [], n = 3) {
+  const soft = constraints.filter((c) => c.level === 'SOFT' && c.score < 0);
+  const total = soft.reduce((sum, c) => sum + c.score, 0);
+  // a rule under half a percent is no main cause
+  return soft.sort((a, b) => a.score - b.score).slice(0, n).map((c) => ({ c, share: Math.round((c.score / total) * 100) }))
+    .filter((s) => s.share > 0);
+}
+
+/**
+ * The score in words: rule violations (their count, not the hard score), missing and surplus staff in person hours,
+ * and the plan quality as the rules with the largest share of its deductions (shares from qualityShares, named by
+ * label), or the deductions as a number without shares; '–' without a score.
+ */
+export function scoreWords({ score, hard = 0, uncovered = null, overstaffed = null, shares = [], label = (c) => c.id }) {
+  const soft = qualityDeductions(score);
+  if (soft == null) return '–';
+  const quality = shares.length ? t('roster.scoreQualityShares', { list: shares.map((s) => `${label(s.c)} ${s.share} %`).join(', ') })
+    : t('roster.scoreQualityNumber', { soft: soft.toLocaleString('de-AT') });
+  return t('roster.scoreWords', { hard: hard ?? 0, uncovered: hours(uncovered ?? 0), overstaffed: hours(overstaffed ?? 0), quality });
 }
 
 /** A soft rule gets a chip when it has at least this share of the plan's soft penalty ... */

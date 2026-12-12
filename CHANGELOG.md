@@ -5,6 +5,12 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
+- **Planqualität lesbar:** Die Bewertung unter **Prüfen** zeigte „Qualität: Abzüge 6 689 009“, eine Zahl in
+  Millionen ohne Maßstab. Jetzt nennt sie die bis zu drei Qualitätsregeln mit dem größten Anteil an den Abzügen, etwa
+  „Qualität: Abzüge vor allem durch Dienstblöcke 41 %, Einzelne freie Tage 22 %, Wünsche 9 %“. Die Zahl selbst steht
+  hinter dem „i“, die Rohzahl weiter im Tooltip. Planung und Bewertung sind unverändert, nur die Anzeige. Grenze: Die
+  Prozente sagen, woher die Abzüge kommen, nicht ob der Plan gut ist; ob ein Plan besser ist als ein anderer, zeigt
+  weiter nur der Vergleich der Zahl ([Was die Zahlen bedeuten](docs/anleitung/zahlen.md)).
 - **Eingaben fragt vor dem Verlassen:** Unter **Eingaben** ging Eingetipptes, das noch nicht hinzugefügt war (etwa
   im Schnellformular für Wünsche oder ein Datum in einem der Formulare), beim Wechsel der Seite oder des Monats ohne
   Nachfrage verloren. Jetzt fragt die Seite wie **Regeln** und die Bereichs-Matrix vorher nach. Leere Felder und

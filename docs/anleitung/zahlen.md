@@ -46,8 +46,10 @@ Die Seite **Prüfen** steht in der Reihenfolge, in der man arbeitet. Alle Gruppe
 3. **Offener Bedarf:** die Lücken nach Tagen, mit **Wer kann einspringen?**.
 4. **Kennzahlen des Plans (keine Fehler):** die [Bewertung](begriffe.md#bewertung) in Worten, etwa
    „Regelverstöße 0, fehlende Besetzung 0 Personenstunden, Überbesetzung 74,5 Personenstunden, Qualität: Abzüge
-   9 263 038“, die [Überbesetzung](#überbesetzung) mit dem Vermerk „(kein Fehler)“, **Einzelne freie Tage** und
-   **Tage außerhalb der Blocklänge** mit „(Qualität, kein Fehler)“ und die Knöpfe der
+   vor allem durch Dienstblöcke 41 %, Einzelne freie Tage 22 %, Wünsche 9 %“: Bei der Qualität stehen die drei
+   Qualitätsregeln mit dem größten Anteil an den [Abzügen](begriffe.md#abzüge-der-planqualität); die Abzüge als Zahl
+   stehen hinter dem „i“. Dann die [Überbesetzung](#überbesetzung) mit dem Vermerk „(kein Fehler)“, **Einzelne
+   freie Tage** und **Tage außerhalb der Blocklänge** mit „(Qualität, kein Fehler)“ und die Knöpfe der
    [Regeln mit Treffern](begriffe.md#regeln-mit-treffern): rot je Regel mit Regelverstößen, nach „Qualität, kein
    Fehler:“ die Qualitätsregeln, die am meisten zur Bewertung beitragen, etwa **Dienstblöcke**. Ein Klick zeigt
    Person und Tag. Ein guter Plan hat diese Knöpfe auch.

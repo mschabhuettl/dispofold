@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { t } from '../src/lib/texts.js';
-import { areasWithoutDemand, chipCount, closeChecklist, defaultSolveMode, hasDuties, finishedMessage, openDuties, planHeadline, planStatusWord, problemConstraints, scoreWords } from '../src/lib/plan-status.js';
+import { areasWithoutDemand, chipCount, closeChecklist, defaultSolveMode, hasDuties, finishedMessage, openDuties, planHeadline, planStatusWord, problemConstraints, qualityDeductions, qualityShares, scoreWords } from '../src/lib/plan-status.js';
 
 test('headline: one verdict with one number, rule violations first', () => {
   assert.deepEqual(planHeadline({ hard: 0, open: 0, uncoveredHours: 0 }), { level: 'good', text: 'Plan verwendbar' });
@@ -77,6 +77,22 @@ test('score in words: violations counted, staff in person hours, the quality ded
   assert.equal(scoreWords({ score: '-120hard/-2000000060medium/-5soft', hard: 2, uncovered: 2 / 60, overstaffed: 1 }),
     'Regelverstöße 2, fehlende Besetzung 0 Personenstunden, Überbesetzung 1 Personenstunden, Qualität: Abzüge 5');
   assert.equal(scoreWords({ score: null }), '–');
+});
+
+test('quality: the rules with the largest share of the deductions instead of a number in the millions', () => {
+  const constraints = [{ id: 'blocks', level: 'SOFT', score: -500 }, { id: 'nights', level: 'SOFT', score: -300 },
+    { id: 'weekends', level: 'SOFT', score: -150 }, { id: 'single', level: 'SOFT', score: -50 }, { id: 'fair', level: 'SOFT', score: 0 },
+    { id: 'demand', level: 'MEDIUM', score: -9000 }, { id: 'rest', level: 'HARD', score: -1 }];
+  const shares = qualityShares(constraints);
+  assert.deepEqual(shares.map((s) => [s.c.id, s.share]), [['blocks', 50], ['nights', 30], ['weekends', 15]]);
+  const labels = { blocks: 'Dienstblöcke', nights: 'Nächte', weekends: 'Wochenenden' };
+  assert.equal(scoreWords({ score: '0hard/0medium/-1000soft', shares, label: (c) => labels[c.id] }),
+    'Regelverstöße 0, fehlende Besetzung 0 Personenstunden, Überbesetzung 0 Personenstunden, Qualität: Abzüge vor allem durch Dienstblöcke 50 %, Nächte 30 %, Wochenenden 15 %');
+  assert.equal(qualityDeductions('0hard/0medium/-6689009soft'), 6689009);
+  assert.equal(qualityDeductions(null), null);
+  assert.deepEqual(qualityShares([]), []);
+  // a share under half a percent is left out
+  assert.deepEqual(qualityShares([{ id: 'a', level: 'SOFT', score: -999 }, { id: 'b', level: 'SOFT', score: -1 }]).map((s) => s.c.id), ['a']);
 });
 
 test('headline: never green for an empty plan or where no area asks for anyone', () => {
