@@ -349,9 +349,10 @@ Schritt 1, dann Schritt 3 mit `.env` und `docker-compose.yml` aus der Sicherung 
 
 Am Server können mehrere Personen in der Rolle Planung zugleich arbeiten, auch am selben Monat. Echtes gemeinsames
 Bearbeiten in Echtzeit gibt es nicht: Jede Seite zeigt den Stand vom Laden und holt den neuen Stand beim nächsten
-eigenen Speichern, beim Zurückkehren in den Browser-Tab und nach einer Ablehnung. Der **Dienstplan** holt den Stand
-des Monats außerdem von selbst etwa alle 30 Sekunden, solange die Seite im Vordergrund ist; so sieht man ohne eigenes
-Zutun, dass jemand anderes geplant, Zellen geändert oder den Monat abgeschlossen hat. Nach 15 Minuten ohne Eingabe
+eigenen Speichern, beim Zurückkehren in den Browser-Tab und nach einer Ablehnung. Der **Dienstplan** und die Seite
+**Eingaben** holen den Stand des Monats außerdem von selbst etwa alle 30 Sekunden, solange die Seite im Vordergrund
+ist; so sieht man ohne eigenes Zutun, dass jemand anderes geplant, Zellen geändert, Eingaben gespeichert oder (im
+Dienstplan) den Monat abgeschlossen hat. Nach 15 Minuten ohne Eingabe
 auf der Seite hört das auf, damit die Abmeldung nach längerer Inaktivität weiter greift; die nächste Taste oder der
 nächste Klick setzt es fort. Ist dabei gerade eine Auswahl,
 ein Fenster oder ein Tausch offen oder steht der Cursor in einem Eingabefeld, wartet die Aktualisierung bis zum
@@ -369,10 +370,12 @@ nächsten Mal; nichts Begonnenes wird geschlossen. Geprüft mit zwei Browsern am
 
 Grenzen:
 
-- Nur der **Dienstplan** aktualisiert sich von selbst, und nur alle 30 Sekunden: Eine fremde Änderung kann also
-  kurz unsichtbar sein, und wer genau dann dieselbe Zelle ändert, bekommt die Ablehnung oben. Ein Tab im
-  Hintergrund fragt nicht nach; beim Zurückkehren holt er den Stand sofort. Die anderen Seiten (etwa **Eingaben**)
-  merken fremde Änderungen erst beim eigenen Speichern; wer dort lange offen hat, lädt neu (**F5**).
+- Nur der **Dienstplan** und **Eingaben** aktualisieren sich von selbst, und nur alle 30 Sekunden: Eine fremde
+  Änderung kann also kurz unsichtbar sein, und wer genau dann dieselbe Zelle oder dieselben Tage ändert, bekommt die
+  Ablehnung oben. Ein Tab im Hintergrund fragt nicht nach; beim Zurückkehren holt er den Stand sofort. Schließt
+  jemand den Monat ab, bietet **Eingaben** die Formulare bis zum Neuladen weiter an; Einträge werden dann abgelehnt.
+  Die anderen Seiten merken fremde Änderungen erst beim eigenen Speichern; wer dort lange offen hat, lädt neu
+  (**F5**).
 - Das Rückgängig einer eigenen Änderung wird abgelehnt, wenn jemand dieselben Daten inzwischen geändert hat; es
   überschreibt nichts.
 - Stammdaten (Personen, Schichten, Bedarf) bearbeitet man besser nacheinander. Eine zwischenzeitliche Änderung wird

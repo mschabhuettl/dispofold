@@ -417,6 +417,31 @@ try {
   await page.click('#nav a[data-group="people"]');
   await page.waitForURL((u) => u.hash !== '#/eingaben');
   check('empty forms: leaving asks nothing', dialogs.length === asked, dialogs.slice(asked).join(' | '));
+
+  // Refresh on its own every 30 s (the page clock is run forward): a wish saved by someone else shows without reload,
+  // not while the focus is in a field, and what is typed in a form stays.
+  await page.clock.install();
+  await page.goto(`${base}/#/eingaben`);
+  await page.reload();
+  await page.locator('#inputs-filter').waitFor();
+  await page.selectOption('#inputs-filter', quickPerson.id);
+  await page.locator('h1').click(); // the focus out of the person choice
+  const ownWishRows = page.locator('section[aria-labelledby="h-wishes"] tbody tr');
+  const rowsAfter = async (n) => {
+    await page.clock.fastForward(31000);
+    for (let i = 0; i < 30 && await ownWishRows.count() !== n; i++) await new Promise((res) => setTimeout(res, 100));
+    return ownWishRows.count();
+  };
+  check('auto refresh: starts without wishes of the person', await ownWishRows.count() === 0);
+  await foreign('wishes', { personId: quickPerson.id, date: day(8), kind: 'OFF', shiftId: null });
+  check('auto refresh: a wish saved by someone else shows after 30 s', await rowsAfter(1) === 1);
+  await page.fill('#quick-free', '9');
+  await foreign('wishes', { personId: quickPerson.id, date: day(9), kind: 'OFF', shiftId: null });
+  check('auto refresh: waits while the focus is in a field', await rowsAfter(2) === 1);
+  await page.locator('h1').click();
+  check('auto refresh: shows it after the field is left', await rowsAfter(2) === 2);
+  check('auto refresh: typed input stays', await page.inputValue('#quick-free') === '9');
+  await page.fill('#quick-free', '');
 } finally {
   await browser.close();
   server.kill();
