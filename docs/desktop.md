@@ -14,7 +14,10 @@ Wo die Oberfläche erscheint:
   heißt: kein Render-Node einer Grafikkarte unter `/dev/dri/renderD*` (und kein NVIDIA-Gerät `/dev/nvidiactl`), keiner,
   den der Benutzer öffnen darf, oder Mesa per Umgebung auf Software gestellt (`LIBGL_ALWAYS_SOFTWARE=1`,
   `GALLIUM_DRIVER=llvmpipe` oder `softpipe`). Im Zweifel das Fenster. Den Grund nennt eine Zeile auf stderr.
-  `--window` erzwingt das Fenster, `--browser` den Browser. Im Browser öffnet das Programm einen Proxy auf
+  `--window` erzwingt das Fenster, `--browser` den Browser. Mit Grafikbeschleunigung zeichnet WebKitGTK mit dem
+  DMA-BUF-Renderer auf der GPU; nur bei Software-Rendering setzt das Programm `WEBKIT_DISABLE_DMABUF_RENDERER=1`
+  (dort der schnellere Weg, der aber die Beschleunigung abschaltet). Bleibt das Fenster mit einem Grafiktreiber leer,
+  hilft `WEBKIT_DISABLE_DMABUF_RENDERER=1 dispofold` (dann ohne Beschleunigung). Im Browser öffnet das Programm einen Proxy auf
   `http://<zufälliger Name>.localhost:<port>` (nur Loopback, `127.0.0.1` und `[::1]` auf demselben Port) mit einem
   eigenen Sitzungs-Cookie und einem einmaligen Startcode; ein kleines Fenster "Dispofold läuft" bietet "Öffnen" und
   "Beenden", sein Schließen beendet Dispofold ebenfalls. Einzelheiten: `desktop-shell/`.
