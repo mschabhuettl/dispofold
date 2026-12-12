@@ -64,7 +64,7 @@ try {
 
   // master data: "= Mindestens" without a maximum, the filters named after their tables
   await open('stammdaten');
-  const maxCells = await page.locator('table[data-table="demand"] tbody tr').evaluateAll((trs) => trs.map((tr) => tr.children[5].textContent));
+  const maxCells = await page.locator('table[data-table="demand"] tbody tr:not(.group)').evaluateAll((trs) => trs.map((tr) => tr.children[5].textContent));
   const withoutMax = dataset.demand.filter((d) => d.max == null).length;
   check('demand without a maximum: "= Mindestens"', withoutMax > 0 && maxCells.filter((c) => c === '= Mindestens').length === withoutMax
     && !maxCells.includes('–'), `${withoutMax} ${maxCells.slice(0, 3).join(' | ')}`);

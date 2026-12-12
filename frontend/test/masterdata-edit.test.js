@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { messageText } from '../src/lib/codes.js';
-import { conflictDecision, familyText, fromForm, inUseQuestion, itemLabel, keyOf, number, restrictionFromForm, restrictionText, time,
+import { conflictDecision, demandGroups, familyText, fromForm, inUseQuestion, itemLabel, keyOf, number, restrictionFromForm, restrictionText, time,
   toForm } from '../src/lib/masterdata-edit.js';
 
 const person = { id: 'P1', firstName: 'Anna', lastName: 'Beispiel', shortName: 'ABE', weeklyHours: 40, areaIds: ['AN'], hoursAccount: 2.5,
@@ -139,4 +139,27 @@ test('conflict: restrictions compare the list of the person', () => {
   assert.deepEqual(conflictDecision('restrictions', 'P1', [r], fresh), { action: 'retry', key: 'P1' });
   assert.deepEqual(conflictDecision('restrictions', 'P1', [], fresh), { action: 'changed', key: 'P1' });
   assert.deepEqual(conflictDecision('restrictions', 'P9', [], fresh), { action: 'gone' });
+});
+
+test('Bedarf: grouped by area in the order of the areas, by weekday type and start time, each row with its index', () => {
+  const ALL = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN', 'HOL'];
+  const demand = [
+    { areaId: 'LF', days: ALL, from: '19:00' }, // 0
+    { areaId: 'TS', days: ['MON', 'TUE', 'WED', 'THU', 'FRI'], from: '08:00' }, // 1
+    { areaId: 'AN', date: '2027-01-06', from: '07:00' }, // 2
+    { areaId: 'AN', days: ['SAT', 'SUN', 'HOL'], from: '07:30' }, // 3
+    { areaId: 'AN', days: ['MON', 'TUE', 'WED', 'THU', 'FRI'], from: '07:30' }, // 4
+    { areaId: 'AN', days: ALL, from: '19:00' }, // 5
+    { areaId: 'AN', days: ALL, from: '06:30' }, // 6
+    { areaId: 'AN', days: ['HOL'], from: '07:00' }, // 7
+    { areaId: 'XX', days: ALL, from: '07:00' }, // 8: an area not in the list comes last
+    { areaId: 'LF', days: ALL, from: '07:00' }, // 9
+  ];
+  const groups = demandGroups(demand, [{ id: 'AN' }, { id: 'LF' }, { id: 'TS' }]);
+  assert.deepEqual(groups.map((g) => g.areaId), ['AN', 'LF', 'TS', 'XX']);
+  // every day before weekdays only, then weekends, holidays, single dates; within a type by start time
+  assert.deepEqual(groups[0].rows.map((r) => r.index), [6, 5, 4, 3, 7, 2]);
+  assert.deepEqual(groups[1].rows.map((r) => r.index), [9, 0]);
+  assert.equal(groups[0].rows[0].item, demand[6]);
+  assert.deepEqual(demandGroups([], []), []);
 });

@@ -7,7 +7,7 @@ import { isDemo } from '../lib/demo.js';
 import { tintStyle } from '../lib/colors.js';
 import { WEEKDAY_SHORT } from '../lib/dates.js';
 import { messageText } from '../lib/codes.js';
-import { CATEGORIES, DEMAND_DAYS, conflictDecision, fromForm, inUseQuestion, itemLabel, keyOf, toForm } from '../lib/masterdata-edit.js';
+import { CATEGORIES, DEMAND_DAYS, conflictDecision, demandGroups, fromForm, inUseQuestion, itemLabel, keyOf, toForm } from '../lib/masterdata-edit.js';
 import { info } from '../lib/info.js';
 import { t } from '../lib/texts.js';
 
@@ -99,9 +99,17 @@ export async function render(root, ctx, params = []) {
       return h('td', {}, button(t('masterdata.edit'), t('masterdata.editLabel', { label }), () => openForm(kind, key), data), ' ',
         button(t('masterdata.remove'), t('masterdata.removeLabel', { label }), () => remove(kind, key)));
     };
+    const row = ({ item, key }) => h('tr', { 'data-row': String(key) }, cols.map(([, cell, cls]) => h(cls ? `td.${cls}` : 'td', {}, cell(item))), canEdit && actions(item, key));
+    const width = cols.length + (canEdit ? 1 : 0);
+    const areaName = new Map(dataset.areas.map((a) => [a.id, a.name]));
+    // demand: grouped by area with the area as a heading, by weekday type and start time within it
+    const body = kind === 'demand'
+      ? demandGroups(list(kind), dataset.areas).flatMap((g) => [h('tr.group', {}, h('th', { colspan: width, scope: 'colgroup' }, areaName.get(g.areaId) ?? g.areaId)),
+        ...g.rows.map(({ item, index }) => row({ item, key: keyOf(kind, item, index) }))])
+      : rows.map(row);
     const table = h('table.data', { 'data-table': kind },
       h('thead', {}, h('tr', {}, cols.map(([label]) => h('th', {}, label)), canEdit && h('th', {}, ''))),
-      h('tbody', {}, rows.map(({ item, key }) => h('tr', { 'data-row': String(key) }, cols.map(([, cell, cls]) => h(cls ? `td.${cls}` : 'td', {}, cell(item))), canEdit && actions(item, key)))));
+      h('tbody', {}, body));
     const none = h('p.muted', { hidden: true }, t('masterdata.noMatch'));
     const filterId = `filter-${kind}`;
     const filter = h('input', { id: filterId, type: 'search', 'data-filter': kind, value: filters[kind] ?? '', autocomplete: 'off',
@@ -110,11 +118,19 @@ export async function render(root, ctx, params = []) {
       filters[kind] = filter.value;
       const terms = filter.value.trim().toLocaleLowerCase('de').split(/\s+/).filter(Boolean);
       let shown = 0;
+      let heading = null;
       for (const tr of table.tBodies[0].rows) {
         if (tr.classList.contains('edit-row')) continue;
+        // an area heading of the demand shows while a row below it does
+        if (tr.classList.contains('group')) {
+          heading = tr;
+          tr.hidden = true;
+          continue;
+        }
         const text = tr.textContent.toLocaleLowerCase('de');
         tr.hidden = !terms.every((term) => text.includes(term));
         if (!tr.hidden) shown++;
+        if (!tr.hidden && heading) heading.hidden = false;
       }
       none.hidden = shown > 0 || !rows.length;
     }

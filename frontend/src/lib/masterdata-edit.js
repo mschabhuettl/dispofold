@@ -53,6 +53,29 @@ export function keyOf(kind, item, index) {
   return kind === 'absenceTypes' ? item.code : item.id;
 }
 
+/**
+ * The demand rows grouped by area in the order of the areas (an unknown area last), within an area by weekday type
+ * (the first day of the week it applies on, more days first, holidays after the weekdays, single dates last by date)
+ * and start time. Each row keeps its index in the list, the key of the API.
+ */
+export function demandGroups(demand, areas) {
+  const order = new Map(areas.map((a, i) => [a.id, i]));
+  const dayType = (d) => (d.date ? [DEMAND_DAYS.length, 0, d.date]
+    : [Math.min(...(d.days ?? []).map((x) => DEMAND_DAYS.indexOf(x)).filter((i) => i >= 0), DEMAND_DAYS.length - 1), -(d.days ?? []).length, '']);
+  const compare = (a, b) => {
+    const [x, y] = [dayType(a.item), dayType(b.item)];
+    return x[0] - y[0] || x[1] - y[1] || x[2].localeCompare(y[2]) || String(a.item.from).localeCompare(String(b.item.from)) || a.index - b.index;
+  };
+  const groups = new Map();
+  demand.forEach((item, index) => {
+    if (!groups.has(item.areaId)) groups.set(item.areaId, []);
+    groups.get(item.areaId).push({ item, index });
+  });
+  const rank = (areaId) => order.get(areaId) ?? areas.length;
+  return [...groups].sort(([a], [b]) => rank(a) - rank(b) || String(a).localeCompare(String(b)))
+    .map(([areaId, rows]) => ({ areaId, rows: rows.sort(compare) }));
+}
+
 // ---- objects to form values and back ----
 
 export function familyRuleToForm(f) {

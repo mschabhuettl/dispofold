@@ -26,6 +26,10 @@ await new Promise((resolve) => server.stdout.on('data', (d) => { if (String(d).i
 const base = `http://localhost:${port}`;
 
 let failed = false;
+/** Waits up to 5 s for a condition of the script itself (a caught request). */
+async function expectSoon(cond) {
+  for (let i = 0; i < 50 && !cond(); i++) await new Promise((r) => setTimeout(r, 100));
+}
 const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? `: ${detail}` : ''}`);
   if (!ok) failed = true;
@@ -214,6 +218,27 @@ try {
       const r = tr.getBoundingClientRect();
       return r.top >= 0 && r.bottom <= innerHeight;
     }), rowText);
+  // Bedarf is grouped by area in the order of the areas, with the area as a heading; editing a row works as before
+  const areaOrder = await page.evaluate(async () => (await (await fetch('/api/dataset')).json()).areas.map((a) => a.name));
+  const areaHeadings = await page.locator('[data-table="demand"] tr.group th').allTextContents();
+  check('Bedarf: grouped by area in the order of the areas', areaHeadings.length > 1
+    && areaHeadings.join('|') === areaOrder.filter((a) => areaHeadings.includes(a)).join('|'), areaHeadings.join('|'));
+  // (the mock keeps master data other than people unchanged: the request is caught and checked instead)
+  const fromCell = (await row.locator('td').nth(2).textContent()) ?? '';
+  let sent = null;
+  await page.route('**/api/dataset/demand/*', async (route) => {
+    sent = { url: new URL(route.request().url()).pathname, method: route.request().method(), body: route.request().postDataJSON() };
+    await route.fulfill({ status: 204 });
+  });
+  await row.locator('button[data-kind="demand"]').click();
+  const formFrom = await page.locator('[data-table="demand"] tr.edit-row #f-from').inputValue();
+  await page.locator('[data-table="demand"] tr.edit-row #f-min').fill('2');
+  await page.locator('[data-table="demand"] tr.edit-row #f-max').fill('');
+  await page.locator('[data-table="demand"] tr.edit-row button[type="submit"]').click();
+  await expectSoon(() => sent != null);
+  check('Bedarf: editing a grouped row opens its values and saves it under its own position', formFrom === fromCell.trim()
+    && sent?.method === 'PUT' && sent.url === `/api/dataset/demand/${changed.demandIndex}` && sent.body?.min === 2, JSON.stringify({ formFrom, fromCell, sent }));
+  await page.unroute('**/api/dataset/demand/*');
 
   // The verdict without gaps (injected into the analysis): nothing to do; with rule violations (injected into the
   // analysis and the problem list): those first, listed by rule under "Regelverstöße"

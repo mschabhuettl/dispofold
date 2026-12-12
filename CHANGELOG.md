@@ -11,6 +11,12 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   hinter dem „i“, die Rohzahl weiter im Tooltip. Planung und Bewertung sind unverändert, nur die Anzeige. Grenze: Die
   Prozente sagen, woher die Abzüge kommen, nicht ob der Plan gut ist; ob ein Plan besser ist als ein anderer, zeigt
   weiter nur der Vergleich der Zahl ([Was die Zahlen bedeuten](docs/anleitung/zahlen.md)).
+- **Bedarf nach Bereich:** Unter **Einstellungen**, **Stammdaten**, **Bedarf** stehen die Zeilen jetzt nach Bereich
+  gruppiert, in der Reihenfolge der Bereiche und mit dem Bereich als Überschrift; innerhalb eines Bereichs nach Art
+  der Tage (jeden Tag, Montag bis Freitag, Wochenende, Feiertage, einzelne Daten) und Anfangszeit. Bearbeiten und
+  Speichern gehen wie bisher. Grenzen: Nur die Anzeige ist sortiert, die gespeicherte Reihenfolge bleibt; ein neuer
+  Bedarf erscheint nach dem Speichern an seinem Platz in der Gruppe
+  ([Stammdaten](docs/anleitung/stammdaten.md#bedarf)).
 - **Dienstplan bei 150 % Zoom:** Den Knopf mit den drei Strichen (☰) neben dem Namen gibt es jetzt auch auf breiten
   Bildschirmen: Er klappt das Menü zu einem schmalen Streifen ein und wieder auf, das Programm merkt sich die Wahl.
   Bis 1400 Bildpunkte Breite sind die Tages- und Namensspalten des Dienstplans schmaler, die Schrift im Plan etwas
