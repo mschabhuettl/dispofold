@@ -44,6 +44,7 @@ import app.dispofold.model.HistoryEntry;
 import app.dispofold.model.Period;
 import app.dispofold.model.Person;
 import app.dispofold.model.Plan;
+import app.dispofold.model.PlanAssignment;
 import app.dispofold.model.PlanStatus;
 import app.dispofold.model.Restriction;
 import app.dispofold.model.ShiftMix;
@@ -223,7 +224,9 @@ public class ImportResource {
     }
 
     /**
-     * Replaces the master data and the months contained in the dataset; plans stay. Master data changed in Dispofold
+     * Replaces the master data and the months contained in the dataset. Plans of open months lose the cells of people
+     * and shifts the new master data no longer have (a plan left without any is removed); closed months stay as they
+     * are. Master data changed in Dispofold
      * since the last import are only replaced with {@code replace}, or carried over with {@code keep}.
      */
     private ImportSummary save(Dataset dataset, JsonNode applied, boolean replace, boolean keep, boolean upload) {
@@ -270,7 +273,9 @@ public class ImportResource {
         Dataset raw = result.dataset();
         DatasetValidator.Result merged = kept == null || kept.changes().isEmpty() ? result
                 : validated(carryStates(store.dataset().orElse(null), Corrections.apply(kept.changes(), raw)));
-        return plans.withMonths(raw.periods().stream().map(Period::month).toList(),
+        // the locks of every month with a plan too: their cells may go with the old master data
+        return plans.withMonths(Stream.concat(raw.periods().stream().map(Period::month),
+                store.plans().stream().map(p -> p.plan().month())).toList(),
                 () -> saveChecked(raw, merged, kept, applied));
     }
 
@@ -328,6 +333,13 @@ public class ImportResource {
                         "Ein importierter Monat ist abgeschlossen");
             }
         }
+        Map<YearMonth, List<PlanAssignment>> leftCells = leftCells(d);
+        for (YearMonth m : leftCells.keySet()) {
+            if (plans.isSolving(m)) {
+                throw ApiErrors.error(Status.CONFLICT, "import.solving", Map.of("month", m.toString()),
+                        "Für einen Monat mit Plan läuft gerade eine Planung");
+            }
+        }
         Dataset master = master(d);
         Dataset baseline = master(raw);
         store.saveImport(master, MasterDataService.track(store.datasetState().ids(), master), baseline, applied,
@@ -337,9 +349,40 @@ public class ImportResource {
                 plans.savePeriod(p, null);
             }
         }
+        leftCells.forEach((m, cells) -> {
+            if (cells.isEmpty()) {
+                store.deletePlan(m);
+            } else {
+                plans.saveCells(m, cells);
+                plans.rescore(m);
+            }
+        });
         return new ImportSummary(d.source(), d.people().size(), d.areas().size(), d.shifts().size(),
                 d.periods().stream().map(p -> p.month().toString()).toList(), result.warnings(),
                 kept == null ? 0 : kept.changes().count(), kept == null ? List.of() : kept.changes().notes());
+    }
+
+    /**
+     * The cells that stay in each plan of an open month that has cells of people or shifts the new master data do not
+     * have (the plan of an earlier dataset, e.g. the demo data before a real import); plans without such cells are
+     * left out.
+     */
+    private Map<YearMonth, List<PlanAssignment>> leftCells(Dataset d) {
+        Set<String> people = d.people().stream().map(Person::id).collect(Collectors.toSet());
+        Set<String> shifts = d.shifts().stream().map(ShiftType::id).collect(Collectors.toSet());
+        Map<YearMonth, List<PlanAssignment>> left = new HashMap<>();
+        for (StoredPlan stored : store.plans()) {
+            Plan p = stored.plan();
+            if (p.status() == PlanStatus.CLOSED) {
+                continue;
+            }
+            List<PlanAssignment> cells = p.assignments().stream().filter(a -> people.contains(a.personId())
+                    && (a.shiftId() == null || shifts.contains(a.shiftId()))).toList();
+            if (cells.size() < p.assignments().size()) {
+                left.put(p.month(), cells);
+            }
+        }
+        return left;
     }
 
     /**

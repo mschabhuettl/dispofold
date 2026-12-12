@@ -24,6 +24,15 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   geplant wird. Grenze: Das Programm speichert dafür keinen eigenen Grund; dasselbe steht wie unter **Monate** auch
   nach dem Wiederöffnen eines Monats, nach dem Einspielen eines Plans und wenn ein leerer Plan von Hand begonnen
   wurde. Ausdrucke sagen weiter „Entwurf“ ([Planen](docs/anleitung/planen.md)).
+- **Alte Pläne beim Ersetzen der Daten:** Wurden die Stammdaten ersetzt (etwa die Demodaten durch eigene Daten),
+  blieben die Pläne mit den früheren Daten gespeichert und verwiesen weiter auf Personen und Schichten, die es nicht
+  mehr gab. Jetzt nimmt jeder Import (Datei, Demodaten, Import-Erweiterung) aus den Plänen offener Monate die Dienste
+  und Tage von Personen und Schichten, die die neuen Stammdaten nicht mehr haben, und bewertet den Rest neu; bleibt
+  nichts übrig, wird der Plan entfernt, der Monat hat dann keinen Plan. Ein erneuter Import aus derselben Quelle lässt
+  einen Plan daher stehen, bis auf die Personen und Schichten, die weggefallen sind. Abgeschlossene Monate bleiben,
+  wie sie sind. Läuft für einen Monat, dessen Plan dabei Dienste verlöre, gerade eine Planung, wird der Import
+  abgelehnt (`import.solving`). Grenze: Eingaben (Abwesenheiten, Wünsche, Vorgaben) von Monaten, die nicht in der
+  Datei stehen, bleiben unverändert, auch mit Personen, die es nicht mehr gibt ([Daten](docs/anleitung/daten.md)).
 
 ## 0.49.0 (2026-12-12)
 

@@ -83,6 +83,47 @@ class ImportTest {
     }
 
     @Test
+    void replacedMasterDataTakeTheirCellsOutOfThePlansOfOpenMonths() throws Exception {
+        java.time.YearMonth closed = java.time.YearMonth.of(2041, 1);
+        java.time.YearMonth open = java.time.YearMonth.of(2041, 3);
+        java.time.YearMonth gone = java.time.YearMonth.of(2041, 4);
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(TestData.dataset(closed)))
+                .post("/api/import/dataset?replace=true").then().statusCode(200);
+        cell(closed, "P0004", 5, "AN-T");
+        given().post("/api/plans/" + closed + "/finalize").then().statusCode(200);
+        cell(open, "P0001", 7, "AN-T");
+        cell(open, "P0002", 5, "DR-T");
+        cell(open, "P0004", 6, "AN-T");
+        cell(gone, "P0004", 6, "AN-T");
+
+        // another dataset: without P0004 to P0006 and without the shift DR-T
+        app.dispofold.model.Dataset d = TestData.dataset(open);
+        app.dispofold.model.Dataset other = new app.dispofold.model.Dataset(d.format(), d.version(), d.source(),
+                d.areas(), d.shifts().stream().filter(s -> !s.id().equals("DR-T")).toList(), d.demand(),
+                d.holidays(), d.absenceTypes(), d.people().subList(0, 3), d.restrictions(), d.history(), d.periods());
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(other))
+                .post("/api/import/dataset?replace=true").then().statusCode(200);
+
+        // the open month keeps only the cells of people and shifts that are still there
+        given().get("/api/plans/" + open).then().statusCode(200)
+                .body("plan.assignments.findAll { it.shiftId != null }.personId", equalTo(List.of("P0001")))
+                .body("plan.assignments.find { it.personId == 'P0001' }.shiftId", equalTo("AN-T"));
+        // a plan left without any cell is gone
+        given().get("/api/plans/" + gone).then().statusCode(200).body("plan.status", equalTo("EMPTY"))
+                .body("plan.assignments.size()", equalTo(0));
+        // the closed month stays as it is
+        given().get("/api/plans/" + closed).then().body("plan.status", equalTo("CLOSED"))
+                .body("plan.assignments.find { it.personId == 'P0004' }.shiftId", equalTo("AN-T"));
+        given().post("/api/plans/" + closed + "/reopen").then().statusCode(200);
+    }
+
+    private void cell(java.time.YearMonth month, String person, int day, String shift) {
+        given().contentType(ContentType.JSON)
+                .body("{\"personId\":\"" + person + "\",\"date\":\"" + month.atDay(day) + "\",\"shiftId\":\"" + shift + "\"}")
+                .put("/api/plans/" + month + "/cells").then().statusCode(200);
+    }
+
+    @Test
     void brokenUploadsAnswerWithoutContent() {
         // not JSON at all, and a type error inside: the answer names the position, never the content
         given().contentType(ContentType.JSON).body("{\"format\": Muster").post("/api/import/dataset").then()

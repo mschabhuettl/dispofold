@@ -612,7 +612,7 @@ export const TEXTS = {
   'help.field.inputs.wishKind': '„arbeiten“: irgendein Dienst. „Schicht …“: genau die gewählte Schicht. „nicht Schicht …“: jede andere oder frei. Einen freien Tag wünscht man oben unter „Frei“.',
   'help.field.inputs.wishShift': 'Die Schicht für „Schicht …“ und „nicht Schicht …“. Zur Wahl stehen die Schichten der Bereiche der Person.',
   'help.field.inputs.fixed': 'Ein Dienst, der fest gilt: die Planung ändert ihn nicht, auch nicht beim Lösen der Fixierungen. Ein sicher freier Tag wird oben unter „Frei“ eingegeben.',
-  'help.import.dataset': 'Ein Datensatz ersetzt alle Stammdaten und die enthaltenen Planungsmonate; Pläne bleiben. Vorher den Datensatz exportieren, wenn Änderungen erhalten bleiben sollen.',
+  'help.import.dataset': 'Ein Datensatz ersetzt alle Stammdaten und die enthaltenen Planungsmonate; Pläne offener Monate verlieren die Dienste von Personen und Schichten, die es danach nicht mehr gibt. Vorher den Datensatz exportieren, wenn Änderungen erhalten bleiben sollen.',
   'help.import.demo': 'Lädt erfundene Beispieldaten zum Ausprobieren. Sie ersetzen alle Stammdaten.',
   'help.import.datasetExport': 'Speichert alle Stammdaten und Planungsmonate als Datei, im selben Format wie beim Import. Die Datei enthält personenbezogene Daten.',
   'help.import.keep': 'Behält, was seit dem letzten Import in Dispofold an Personen, Einschränkungen und Bedarf geändert wurde, und wendet es auf den neuen Datensatz an. Vorher zeigt eine Vorschau, was übernommen wird und wo auch der neue Datensatz etwas geändert hat; dort gilt der Wert aus Dispofold.',
