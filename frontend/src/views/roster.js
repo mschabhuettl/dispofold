@@ -460,7 +460,7 @@ export async function render(root, ctx, params = []) {
     const hours = (s) => fmt.num(s.plannedHours + s.creditedHours, 1);
     const byLevel = (x, y) => ['HARD', 'MEDIUM', 'SOFT'].indexOf(x.level) - ['HARD', 'MEDIUM', 'SOFT'].indexOf(y.level);
     const hitItem = (x) => h('li', { class: x.level === 'HARD' ? 'text-danger' : null },
-      h('strong', {}, hitEffect(x)), x.date ? ` ${dayLabel(x.date)}` : '', ': ', hitText(x, areaName, shiftCodes(dataset)));
+      h('strong', {}, hitEffect(x)), x.date ? ` ${dayLabel(x.date)}` : '', ': ', hitText(x, areaName, shiftCodes(dataset), month));
     return modal(t('swap.title'), [h('p.muted', {}, t('swap.intro')), h('div.swap-preview', {}, preview.people.map((p) => [
       h('h3', {}, nameOf(p.personId)),
       h('ul.swap-cells', {}, preview.before.map((b, i) => [b, preview.after[i]]).filter(([b]) => b.personId === p.personId)

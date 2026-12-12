@@ -11,6 +11,10 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   hinter dem „i“, die Rohzahl weiter im Tooltip. Planung und Bewertung sind unverändert, nur die Anzeige. Grenze: Die
   Prozente sagen, woher die Abzüge kommen, nicht ob der Plan gut ist; ob ein Plan besser ist als ein anderer, zeigt
   weiter nur der Vergleich der Zahl ([Was die Zahlen bedeuten](docs/anleitung/zahlen.md)).
+- **Kurze Daten in Hinweisen:** Die Texte zu Regeln unter **Prüfen**, in der Vorschau eines Tauschs und auf der
+  Seite einer Person schreiben Tage des Planungsmonats jetzt wie der Plan, etwa „am So 31.01.“ oder „Fr 01.03.
+  08:00“, statt „am 31.01.2027“. Tage außerhalb des Monats, etwa der letzte Dienst im Vormonat, stehen weiter mit
+  Jahr. Grenzen: Texte, die der Server fertig schickt (ohne Code), bleiben, wie sie sind.
 - **Reiter „Nach Personen“:** Der erste Reiter des Dienstplans heißt jetzt **Nach Personen** statt „Personen“,
   neben **Funktionen** und **Zeitachse**; „Personen“ ist nur noch der Menüpunkt mit der Liste der Personen. Die
   Anleitung folgt, und ihre Prüfung meldet jetzt jedes „Reiter **…**“, das keinen Reiter der Oberfläche nennt.
