@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Checks the Linux browser front end of an installed or extracted Dispofold: starts the program in its default
-# mode (browser), catches the launch file through $BROWSER and drives Playwright Chromium through that file, the
+# Checks the Linux browser front end of an installed or extracted Dispofold: starts the program with --browser,
+# catches the launch file through $BROWSER and drives Playwright Chromium through that file, the
 # shell's loopback proxy and the real backend: unlock, demo data, plan 2027-01, export, quit. Also checks that a
 # used launch code, a request without the session cookie and a foreign host name are refused.
 # Usage: scripts/desktop/check-browser-mode.sh <root>   (<root>/usr/bin/dispofold, e.g. dpkg-deb -x of the deb)
@@ -28,7 +28,7 @@ printf '#!/bin/sh\nprintf "%%s" "$1" > "%s/launch-path.tmp" && mv "%s/launch-pat
 chmod +x "$WORK/browser.sh"
 export BROWSER=$WORK/browser.sh
 
-setsid dbus-run-session -- "$APP" --data "$WORK/data" > "$WORK/shell.log" 2>&1 &
+setsid dbus-run-session -- "$APP" --browser --data "$WORK/data" > "$WORK/shell.log" 2>&1 &
 SHELL_PID=$!
 status=0
 node "$ROOT/scripts/desktop/check-browser-mode.mjs" "$WORK" || status=$?
