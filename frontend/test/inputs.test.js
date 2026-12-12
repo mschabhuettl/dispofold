@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hasUnsavedInput, refreshWaits, shiftChoices } from '../src/views/inputs.js';
+import { editedWishChanged, hasUnsavedInput, refreshWaits, shiftChoices } from '../src/views/inputs.js';
 import { t } from '../src/lib/texts.js';
 
 const dataset = { shifts: [{ id: 'S1', areaId: 'A' }, { id: 'S2', areaId: 'B' }] };
@@ -45,4 +45,13 @@ test('refresh on its own: waits while saving, in a dialog or with the focus in a
   assert.equal(refreshWaits({ saving: true, activeTag: 'BODY' }), true);
   assert.equal(refreshWaits({ dialogOpen: true }), true);
   for (const tag of ['INPUT', 'SELECT', 'TEXTAREA']) assert.equal(refreshWaits({ activeTag: tag }), true, tag);
+});
+
+test('changing a wish: refused when someone else changed or removed it meanwhile', () => {
+  const wish = { personId: 'P1', date: '2027-01-08', kind: 'OFF', shiftId: null };
+  assert.equal(editedWishChanged([wish, { personId: 'P2', date: '2027-01-08', kind: 'DUTY' }], { ...wish }), false);
+  assert.equal(editedWishChanged([{ ...wish, shiftId: undefined }], wish), false);
+  assert.equal(editedWishChanged([{ ...wish, kind: 'DUTY' }], wish), true);
+  assert.equal(editedWishChanged([{ ...wish, kind: 'SHIFT', shiftId: 'S1' }], { ...wish, kind: 'SHIFT', shiftId: 'S2' }), true);
+  assert.equal(editedWishChanged([], wish), true);
 });
