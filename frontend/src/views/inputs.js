@@ -15,6 +15,18 @@ import { createUndo } from '../lib/undo.js';
 /** The typed fields of the forms (not the choices, which always have a value) by id. */
 const inputValues = (el) => Object.fromEntries([...el.querySelectorAll('.inputs-form input, .quick-form input')].map((i) => [i.id, i.value]));
 
+// while the page is visible: the month as the server has it now and then, so that changes of other planners show
+const REFRESH_INTERVAL_MS = 30000;
+// not after this long without input on the page: the requests would keep the login alive (it ends after inactivity)
+const REFRESH_IDLE_MS = 15 * 60 * 1000;
+
+/**
+ * Whether a refresh waits, as on the Dienstplan: while a change is being saved, a dialog is open or the focus is in a
+ * field (the lists are drawn anew, the forms keep what is typed).
+ */
+export const refreshWaits = ({ saving = false, dialogOpen = false, activeTag = '' }) => saving || dialogOpen
+  || ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag);
+
 const WISH_KINDS = { DUTY: t('inputs.wish.duty'), SHIFT: t('inputs.wish.shift'), NOT_SHIFT: t('inputs.wish.notShift') };
 
 /**
@@ -61,6 +73,7 @@ export async function render(root, ctx) {
   let replacedCells = { cells: [], planHash: null }; // what the last PUT replaced in the plan, and the plan after it
   let left = false; // the page was left: no undo any more
   const savedInput = {}; // field id -> its value when its form was last saved
+  let version = 0; // counts every change of the shown period; a refresh that started before one is dropped
   // one level of undo; after a refused one (409) the newer version is loaded
   const undo = createUndo({ reload });
 
@@ -390,6 +403,7 @@ export async function render(root, ctx) {
     replacedCells = { cells, planHash };
     problems.replaceChildren();
     period = { ...emptyPeriod(), ...stored }; // the server drops entries with unknown ids
+    version++;
     await refreshState(); // an entry can change the plan (a fixed day)
     draw();
   }
@@ -398,6 +412,7 @@ export async function render(root, ctx) {
     const loadedNow = await guarded(() => api.period(month));
     if (!loadedNow) return false;
     period = { ...emptyPeriod(), ...loadedNow };
+    version++;
     undo.clear(); // a newer version: the last change can no longer be undone
     marked = { list: null, keys: new Set() };
     await refreshState();
@@ -489,8 +504,51 @@ export async function render(root, ctx) {
     scrollToMarked = false;
   }
   draw();
+
+  /** The month as the server has it now, on its own: shown when someone else changed the inputs or the plan. */
+  async function refresh() {
+    const started = version;
+    const [next, nextState] = await Promise.all([api.period(month).catch(() => null), api.planState(month).catch(() => null)]);
+    // a change made here meanwhile is newer than this answer
+    if (!next || left || version !== started || waits()) return;
+    const changed = next.revision !== period.revision;
+    const planChanged = nextState != null && nextState.plan?.updated !== state?.plan?.updated;
+    if (!changed && !planChanged) return;
+    if (changed) {
+      period = { ...emptyPeriod(), ...next };
+      version++;
+      undo.clear(); // a newer version: the last change can no longer be undone
+    }
+    if (nextState) state = nextState;
+    draw();
+  }
+
+  const waits = () => refreshWaits({ saving: busy, dialogOpen: document.querySelector('dialog[open]') != null,
+    activeTag: document.activeElement?.tagName });
+  let refreshTimer = null;
+  let lastInput = Date.now();
+  const onInput = () => { lastInput = Date.now(); };
+  /** Every REFRESH_INTERVAL_MS while visible and used in the last REFRESH_IDLE_MS. */
+  function scheduleRefresh() {
+    clearTimeout(refreshTimer);
+    refreshTimer = left || document.visibilityState !== 'visible' ? null : setTimeout(async () => {
+      if (Date.now() - lastInput < REFRESH_IDLE_MS && !waits()) await refresh();
+      scheduleRefresh();
+    }, REFRESH_INTERVAL_MS);
+  }
+  // back in this tab after working elsewhere: someone else may have changed the inputs meanwhile; hidden: no refresh
+  const onVisible = () => {
+    if (document.visibilityState === 'visible' && !waits()) refresh();
+    scheduleRefresh();
+  };
+  for (const type of ['keydown', 'pointerdown', 'wheel']) document.addEventListener(type, onInput, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', onVisible);
+  scheduleRefresh();
   return () => {
     left = true;
     undo.clear();
+    clearTimeout(refreshTimer);
+    document.removeEventListener('visibilitychange', onVisible);
+    for (const type of ['keydown', 'pointerdown', 'wheel']) document.removeEventListener(type, onInput, { capture: true });
   };
 }

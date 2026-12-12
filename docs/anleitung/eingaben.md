@@ -137,8 +137,11 @@ zugesagten freien Tag trägt man unter [Frei](#frei) als **sicher** ein.
 
 ## Wenn jemand anderer inzwischen gespeichert hat
 
-Im Serverbetrieb können mehrere Personen zugleich planen. Hat jemand anderer die Eingaben desselben Monats
-gespeichert, seit man die Seite geöffnet hat, lädt das Programm beim **Hinzufügen** oder **Entfernen** die neue
+Im Serverbetrieb können mehrere Personen zugleich planen. Die Seite holt den Stand des Monats etwa alle 30 Sekunden
+von selbst, solange sie im Vordergrund ist, und sofort beim Zurückkehren in den Browser-Tab: Einträge anderer
+erscheinen dann ohne Neuladen in den Listen. Steht der Cursor gerade in einem Feld, wartet das bis zum nächsten Mal;
+Eingetipptes bleibt stehen. Hat jemand anderer die Eingaben desselben Monats gespeichert, seit die Seite sie zuletzt
+geholt hat, lädt das Programm beim **Hinzufügen** oder **Entfernen** die neue
 Fassung und wendet die eigene Änderung darauf an, wenn ihre Tage unverändert sind („Gespeichert. Jemand anderes
 hatte inzwischen andere Einträge gespeichert; sie sind jetzt auch geladen.“). Hat die andere Person dieselben Tage
 geändert, wird nichts gespeichert, und die Seite zeigt die neue Fassung („Nicht gespeichert: jemand anderes hat

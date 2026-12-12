@@ -10,6 +10,14 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   Nachfrage verloren. Jetzt fragt die Seite wie **Regeln** und die Bereichs-Matrix vorher nach. Leere Felder und
   Werte, die schon hinzugefügt sind (die Formulare behalten ihr Datum danach), fragen nicht. Eine geänderte Auswahl
   allein (etwa die Art einer Abwesenheit) zählt nicht als Eingabe ([Eingaben](docs/anleitung/eingaben.md)).
+- **Eingaben zeigt Änderungen anderer:** Die Seite holt den Stand des Monats wie der Dienstplan von selbst, etwa alle
+  30 Sekunden, solange sie im Vordergrund ist, und sofort beim Zurückkehren in den Tab; Einträge anderer Planerinnen
+  und Planer und ein neuer Plan (Spalte „Im Plan“) erscheinen ohne Neuladen. Steht der Cursor in einem Feld,
+  ist ein Fenster offen oder wird gerade gespeichert, wartet sie bis zum nächsten Mal; Eingetipptes bleibt. Nach
+  15 Minuten ohne Eingabe hört das auf, damit die Abmeldung nach Inaktivität greift. Grenzen: Eine fremde Änderung
+  kann bis zu 30 Sekunden unsichtbar sein (gleichzeitiges Speichern derselben Tage wird wie bisher erkannt und nicht
+  überschrieben), und schließt jemand den Monat ab, bleiben die Formulare bis zum Neuladen da; Einträge werden dann
+  abgelehnt ([Mehrere Planerinnen und Planer](docs/betrieb.md#mehrere-planerinnen-und-planer-gleichzeitig)).
 
 ## 0.49.0 (2026-12-12)
 

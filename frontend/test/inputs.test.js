@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hasUnsavedInput, shiftChoices } from '../src/views/inputs.js';
+import { hasUnsavedInput, refreshWaits, shiftChoices } from '../src/views/inputs.js';
 import { t } from '../src/lib/texts.js';
 
 const dataset = { shifts: [{ id: 'S1', areaId: 'A' }, { id: 'S2', areaId: 'B' }] };
@@ -36,4 +36,13 @@ test('unsaved input: typed and not saved asks, empty and saved forms do not', ()
   assert.equal(hasUnsavedInput({ 'abs-from': '2027-01-06' }, { 'abs-from': '2027-01-05' }), true);
   // emptied after saving: nothing to lose
   assert.equal(hasUnsavedInput({ 'abs-from': '' }, { 'abs-from': '2027-01-05' }), false);
+});
+
+test('refresh on its own: waits while saving, in a dialog or with the focus in a field (as on the Dienstplan)', () => {
+  assert.equal(refreshWaits({}), false);
+  assert.equal(refreshWaits({ activeTag: 'BODY' }), false);
+  assert.equal(refreshWaits({ activeTag: 'BUTTON' }), false);
+  assert.equal(refreshWaits({ saving: true, activeTag: 'BODY' }), true);
+  assert.equal(refreshWaits({ dialogOpen: true }), true);
+  for (const tag of ['INPUT', 'SELECT', 'TEXTAREA']) assert.equal(refreshWaits({ activeTag: tag }), true, tag);
 });
