@@ -3,7 +3,12 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
-## Unveröffentlicht
+## 0.51.0 (2026-12-12)
+
+Korrekturen nach 0.50.0: Der Import räumt auch die Eingaben offener Monate von weggefallenen Personen und Schichten
+auf, die Liste der Wünsche sagt genauer, warum ein Schichtwunsch offen bleibt, der Dienstplan zeigt eine Zelle nach
+Rückgängig sofort neu, und die Bilder der Anleitung sind neu aufgenommen. Am Solver, an den Regeln und an der
+Bewertung ändert sich nichts. Nicht mit echten Daten geprüft ist der Import mit mehreren offenen Monaten.
 
 - **Import: auch Eingaben anderer Monate ohne weggefallene Personen (Backend, außerhalb der Planung):** Seit 0.50.0
   nimmt der Import aus den Plänen offener Monate die Dienste von Personen und Schichten, die die neuen Stammdaten
@@ -29,6 +34,12 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   Zeit öffnete die Auswahl für den alten Stand. Jetzt zeigt die Tabelle die neue Zelle sofort, Kennzahlen und
   Bedarfslücken kommen danach. Grenze: Nach einer Abwesenheit und ihrem Rückgängig wartet die Tabelle weiter, bis
   Plan und Kennzahlen geladen sind.
+- **Toleranz in den Regeln:** Die Regeln sagen jetzt bei der Toleranz, dass Personen innerhalb von ihr auch knapp am
+  Rand enden, und dass eine kleinere Toleranz die Einstellung für mehr Abstand zum Soll ist. Zwei offene Fragen zu
+  den Diensten für das Soll (ein Dienst ganz im Bedarfsfenster, Abstand zum Rand der Toleranz beim Kürzen) sind auf
+  synthetischen Monaten gemessen und ohne Änderung geschlossen
+  ([#32](https://github.com/mschabhuettl/dispofold/issues/32),
+  [#34](https://github.com/mschabhuettl/dispofold/issues/34)).
 - **Bilder der Anleitung neu:** Die Bilder sind mit den Demodaten neu aufgenommen und zeigen den Reiter
   **Nach Personen** und den Menüknopf auf breiten Bildschirmen wie in 0.50.0.
 

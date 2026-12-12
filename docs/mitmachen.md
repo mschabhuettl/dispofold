@@ -6,8 +6,8 @@ Was als Nächstes kommt, steht in der [Roadmap](roadmap.md) (englisch). Den aktu
 
 ## Was geplant ist
 
-- **Nächste Version (0.51.0):** offene Fragen zu den Diensten für das Soll nach der Planung: ob ein solcher Dienst
-  ganz in einem Bedarfsfenster liegen soll und ob das Kürzen danach Abstand zum Rand der Toleranz hält.
+- **Nächste Version (0.52.0):** der Grund, warum eine Planung abgebrochen ist, beim Plan gespeichert und neben
+  seinem Status angezeigt, und weniger Rechenarbeit für die kürzeren Schichten nach den Diensten für das Soll.
 - **1.0:** Regeln, Planung und Bewertung bleiben wie sie sind; jede Auslieferung ist auf ihrer echten Plattform
   geprüft, auch der erste Start unter Windows; eine vollständige Sicherung in einer Datei, im Desktop-Programm mit
   einem geführten Schritt zum Sichern und Zurückholen.

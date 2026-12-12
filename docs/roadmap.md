@@ -82,14 +82,16 @@ One or two lines per version; the details are in the
 - **0.50.0** Usability from a newcomer's paths and a demonstration rehearsal: links from a person and day into the
   plan, "Plan veraltet" by keyboard, no lost input on Eingaben, a readable plan quality, a clearer update question,
   more room for the plan at 150 %.
+- **0.51.0** The import also clears the inputs of open months from people and shifts that are gone; why shift wishes
+  stay open; the new cell right after an undo; new pictures in the guide. The two open questions on the duties for
+  the target were measured and left as they are.
 
-## Next release (0.51.0)
+## Next release (0.52.0)
 
-Questions the duties for the target left open; the
-[milestone 0.51.0](https://github.com/mschabhuettl/dispofold/milestone/6) lists them:
+The [milestone 0.52.0](https://github.com/mschabhuettl/dispofold/milestone/7) lists it:
 
-- Whether the duty for the target should prefer a shift completely inside a demand window.
-- Whether the shorter shifts after it should keep a margin to the edge of the target tolerance.
+- Why a plan run was aborted, stored with the plan and shown next to its status.
+- Fewer evaluations for the shorter shifts after the duties for the target.
 
 ## 1.0
 
