@@ -173,9 +173,31 @@ die Regeln der Gruppe Regelverstoß und der Bedarf haben kein einstellbares Gewi
   `usage~long~nofix~old` (Startwert 1) ein zweiter Dienst für das Soll (Personen mehr als 8 h unter dem skalierten
   Soll 3 auf 2, weicher Wert um 58 931 schlechter, gewollt). Bedarfswert, Stunden über der Höchstbesetzung und
   gebundene Personen jenseits der Toleranz bleiben in allen Läufen gleich. Die Dauer streut wie bisher (0.48.0 auf den
-  Nutzungsmonaten 599 bis 893 Sekunden; hier 816 und 907). Endet die Suche am Zeitlimit, bevor die Schlussrunde fertig
-  ist, nimmt der Schritt auch deren Arbeit mit und dauert länger: auf `usage~dips~old` mit 30 Sekunden Zeitlimit 128
-  statt 61 Sekunden insgesamt (63 statt 48 gegebene Dienste, Bedarfswert -615 statt -735).
+  Nutzungsmonaten 599 bis 893 Sekunden; hier 816 und 907).
+
+  **Am Zeitlimit (ab 0.51.0):** Endet die Suche am Zeitlimit, bevor die Schlussrunde fertig ist, hätte der Schritt
+  deren Arbeit mitgenommen und weit länger gedauert (auf `usage~dips~old` mit 30 Sekunden Zeitlimit 127 Sekunden
+  insgesamt, 0.48.0 77). Jetzt gibt die Planung die ersten Dienste für das Soll immer, die Durchgänge für kürzere
+  Schichten und weitere Dienste danach aber nur, solange das Zeitlimit (gezählt ab dem Start der Suche) nicht
+  abgelaufen ist; sie hört zwischen zwei ganzen Änderungen auf, also nie in einem Zwischenstand, der jemanden weiter
+  jenseits der Toleranz lässt. Ein so gekürzter Lauf gilt als **Zeitgrenze erreicht**, und das Log der Züge sagt
+  `shorter shifts after them cut by the time limit`. Erreicht die Planung ihr Zeitlimit nicht, ändert sich nichts:
+  auf `small~bound`, `demo~bound` und `usage~dips~old` (Startwert 1, „normal“) dieselben Pläne wie 0.50.0. Gemessen
+  mit „normal“, Startwert 1, je ein Lauf (die Zeiten streuen auf dem Rechner um etwa 20 %), gegen 0.50.0 und 0.48.0:
+
+  | Monat, Zeitlimit | Sekunden insgesamt (0.48.0 / 0.50.0 / jetzt) | Personen jenseits der Toleranz | Bedarfswert |
+  |---|---|---|---|
+  | `usage~dips~old`, 30 s | 77 / 127 / 60 | 29 / 14 / 29 | -735 / -615 / -735 |
+  | `usage~dips~old`, 60 s | 77 / 112 / 79 | 6 / 6 / 6 | -735 / -735 / -735 |
+  | `usage~long~nofix~old`, 30 s | 56 / 54 / 64 | 75 / 75 / 75 | -1035 / -1035 / -1035 |
+  | `usage~long~nofix~old`, 60 s | 79 / 123 / 82 | 57 / 57 / 57 | -900 / -780 / -900 |
+
+  Am Zeitlimit ist der Plan damit wieder der von 0.48.0: Auf `usage~dips~old` mit 30 Sekunden bleiben 29 statt 14
+  Personen jenseits der Toleranz, mit 60 Sekunden ist der weiche Wert schlechter als bei 0.50.0, und auf
+  `usage~long~nofix~old` mit 60 Sekunden der Bedarfswert. Die Auswertung der kürzeren Schichten zeigt dann wieder
+  Dienste, die eine kürzere Schicht besser macht; ein Lauf mit größerem Zeitlimit nimmt sie. Ohne Schrittzahl (nur
+  Zeitlimit) gilt das Budget auch, der Plan heißt dann aber nicht „Zeitgrenze erreicht“. Gemessen sind nur diese zwei
+  Monate mit einem Startwert.
 - Der Solver startet mit einem einfachen Startplan: Tag für Tag deckt er den offenen Bedarf jedes Bereichs mit
   Personen, die am weitesten unter ihrem Soll liegen, und hält dabei die Regeln der Gruppe Regelverstoß ein. Einen Dienst, der
   keinen offenen Bedarf deckt, setzt er nicht, auch nicht für das Soll (das geschieht erst nach der Planung, oben).

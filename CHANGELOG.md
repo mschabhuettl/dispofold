@@ -5,6 +5,19 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
+- **Planung am Zeitlimit wieder nahe am Limit:** Endete die Suche an ihrem Zeitlimit, nahm der Schritt nach ihr (die
+  Dienste für das Soll und die kürzeren Schichten danach) die Arbeit der Schlussrunde mit und dauerte so lange wie die
+  Suche selbst oder länger: auf einem synthetischen Monat mit 30 Sekunden Zeitlimit 127 Sekunden insgesamt. Jetzt
+  gibt die Planung die ersten Dienste für das Soll immer, die kürzeren Schichten und weitere Dienste danach nur
+  innerhalb des Zeitlimits, und hört zwischen zwei ganzen Änderungen auf: dort 60 Sekunden, mit 60 Sekunden Zeitlimit
+  79 statt 112, auf einem zweiten Monat 82 statt 123. Wird so gekürzt, steht beim Plan **Zeitgrenze erreicht**, und
+  sein Hinweis sagt, dass kürzere Schichten noch möglich sein können; ein Lauf mit größerem Zeitlimit nimmt sie.
+  Erreicht die Planung ihr Zeitlimit nicht, bleiben die Pläne gleich (auf drei synthetischen Monaten geprüft).
+  Grenzen: Am Zeitlimit ist der Plan wieder der von 0.48.0, also schlechter als bei 0.50.0: auf dem ersten Monat mit
+  30 Sekunden 29 statt 14 Personen mehr als die Toleranz unter dem Soll und ein schlechterer Bedarfswert, mit 60
+  Sekunden ein schlechterer weicher Wert, auf dem zweiten Monat mit 60 Sekunden ein schlechterer Bedarfswert. Die
+  Auswertung der kürzeren Schichten zeigt am Zeitlimit wieder „besser“. Gemessen sind nur zwei Monate mit einem
+  Startwert, je ein Lauf ([Regeln](docs/regeln.md)).
 - **Import: auch Eingaben anderer Monate ohne weggefallene Personen (Backend, außerhalb der Planung):** Seit 0.50.0
   nimmt der Import aus den Plänen offener Monate die Dienste von Personen und Schichten, die die neuen Stammdaten
   nicht mehr haben. Die Eingaben (Abwesenheiten, Wünsche, Vorgaben, Dienste des Vormonats) offener Monate, die nicht
