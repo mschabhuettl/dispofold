@@ -110,9 +110,8 @@ class ImportTest {
                 .body("plan.assignments.findAll { it.shiftId != null }.personId", equalTo(List.of("P0001", "P0003")))
                 .body("plan.assignments.find { it.personId == 'P0001' }.shiftId", equalTo("AN-T"))
                 .body("plan.assignments.find { it.personId == 'P0003' }.shiftId", equalTo("AN-T"));
-        // a plan left without any cell is gone
-        given().get("/api/plans/" + gone).then().statusCode(200).body("plan.status", equalTo("EMPTY"))
-                .body("plan.assignments.size()", equalTo(0));
+        // a plan left without any cell is empty
+        given().get("/api/plans/" + gone).then().statusCode(200).body("plan.assignments.size()", equalTo(0));
         // the closed month stays as it is
         given().get("/api/plans/" + closed).then().body("plan.status", equalTo("CLOSED"))
                 .body("plan.assignments.find { it.personId == 'P0004' }.shiftId", equalTo("AN-T"));

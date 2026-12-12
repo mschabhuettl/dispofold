@@ -325,17 +325,6 @@ public class Store {
         upsert2(PLAN_UPDATE, params[0], PLAN_INSERT, params[1]);
     }
 
-    /** Removes the stored plan of the month with its marks; the month then has no plan. */
-    public void deletePlan(YearMonth month) {
-        try (Connection c = dataSource.getConnection();
-                PreparedStatement ps = c.prepareStatement("delete from plan where ym = ?")) {
-            bind(ps, month.toString());
-            ps.executeUpdate();
-        } catch (SQLException e) {
-            throw new IllegalStateException("removing the plan failed", e);
-        }
-    }
-
     private static final String PLAN_UPDATE = "update plan set doc = ?, hard_violations = ?, elapsed_millis = ?"
             + " where ym = ?";
     private static final String PLAN_INSERT = "insert into plan (ym, doc, hard_violations, elapsed_millis)"
