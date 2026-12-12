@@ -141,10 +141,13 @@ aber nicht (`personId` ist dann leer). `overridden` zählt die Einträge der Dat
 seit dem letzten Import überdeckt werden, `replaced` die Einträge der Korrekturen des letzten Imports, die die Datei ersetzt.
 
 `ImportSummary`: `{ "source", "people", "areas", "shifts", "months": ["YYYY-MM"], "warnings": [{ "code", "params" }], "kept": n, "notes": [{ "code", "params" }] }`.
-Ein Import ersetzt die Stammdaten und die Planungsmonate, die im Datensatz enthalten sind. Pläne bleiben.
+Ein Import ersetzt die Stammdaten und die Planungsmonate, die im Datensatz enthalten sind. Pläne offener Monate
+bleiben ohne die Zellen von Personen und Schichten, die die neuen Stammdaten nicht mehr haben, und werden neu
+bewertet; ein Plan ohne verbleibende Zelle wird entfernt. Pläne abgeschlossener Monate bleiben unverändert.
 Ein fehlerhafter Datensatz wird als Ganzes abgelehnt (`400` `import.invalid` mit allen Fehlern in `errors`);
 nichts wird stillschweigend verworfen. Passt die Datei nicht zum Format (kein JSON, falsche Typen), nennt
-`import.parse` nur die Stelle (Zeile, Spalte), nie den Inhalt. Während einer Planung (`import.solving`) und für
+`import.parse` nur die Stelle (Zeile, Spalte), nie den Inhalt. Während einer Planung eines importierten Monats oder
+eines Monats, dessen Plan Zellen verlöre (`import.solving`), und für
 abgeschlossene Monate (`import.closed`) ist der Import gesperrt.
 
 ## Regeln und Gewichte
