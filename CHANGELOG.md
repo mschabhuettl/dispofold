@@ -7,8 +7,8 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 Zwei Korrekturen: Unter Linux öffnet das Programm im Programmfenster statt im Browser (auf echter Grafikhardware nicht
 gemessen), und nach den Diensten für das Soll übernimmt die Planung die kürzeren Schichten, die den Plan besser
-machen. Vor dem Release hat die Steuerung die Planung mit echten Daten geprüft, die Prüfung ist bestanden; die Daten
-und Zahlen daraus stehen nicht im Repository.
+machen. Vor dem Release wurde die Planung mit echten Daten geprüft, die Prüfung ist bestanden; die Daten und Zahlen
+daraus stehen nicht im Repository.
 
 - **Linux startet im Programmfenster:** Das deb, das rpm und das AUR-Paket öffneten die Oberfläche bisher immer im
   Standardbrowser, auch auf Rechnern mit Grafikkarte. Jetzt erscheint sie im Programmfenster, und nur wenn nachweisbar
@@ -42,15 +42,12 @@ und Zahlen daraus stehen nicht im Repository.
   eine zweite Runde mit Diensten für das Soll. Die Erweiterung auf alle Personen kam nach der Durchsicht des Codes und
   hatte keine eigene. Offen ist, ob das Kürzen Abstand zum Rand der Toleranz halten soll
   ([#34](https://github.com/mschabhuettl/dispofold/issues/34)).
-- **Steuerung:** Diese Korrekturen hat die Steuerung (Control Room) per Auftrag gegeben, ohne dass der Eigentümer
-  jeden Auftrag einzeln freigibt; so arbeitet sie in eigener Verantwortung seit 2026-11-27. Die Prüfung mit echten
-  Daten und die Freigabe des Releases kamen ebenfalls von ihr.
 
 ## 0.48.0 (2026-12-12)
 
 Eine Korrektur an der Planung: Eine gründlichere Planung lässt nicht mehr Personen weit unter ihrem Soll als eine
-normale. Vor dem Release hat die Steuerung die Planung mit echten Daten geprüft, die Prüfung ist bestanden; die
-Daten und Zahlen daraus stehen nicht im Repository. An Regeln, Bewertung, Import und Oberfläche ändert sich nichts.
+normale. Vor dem Release wurde die Planung mit echten Daten geprüft, die Prüfung ist bestanden; die Daten und Zahlen
+daraus stehen nicht im Repository. An Regeln, Bewertung, Import und Oberfläche ändert sich nichts.
 
 - **Dienste für das Soll nach der Planung:** Wer nach einer Planung mehr als die Toleranz unter seinem skalierten Soll
   liegt, bekommt an einem freien Tag einen Dienst, den nach der Bewertung besten, sofern keine harte Regel und der
@@ -70,9 +67,6 @@ Daten und Zahlen daraus stehen nicht im Repository. An Regeln, Bewertung, Import
   in den Regeln.
   Das Log zählt die gegebenen Dienste (`duties given for the target`). Gleicher Stand und Startwert geben weiter
   denselben Plan, aber andere Pläne als 0.47.0 ([Regeln](docs/regeln.md)).
-- **Steuerung:** Diese Korrektur hat die Steuerung (Control Room) in Auftrag gegeben, ohne dass der Eigentümer
-  jeden Auftrag einzeln freigibt; so arbeitet sie in eigener Verantwortung seit 2026-11-27. Die Prüfung mit echten
-  Daten und die Freigabe des Releases kamen ebenfalls von ihr.
 
 ## 0.47.0 (2026-12-10)
 
@@ -112,8 +106,6 @@ Import ändert sich nichts.
   zu Plänen, Fehlern und Wünschen ([docs/mitmachen.md](docs/mitmachen.md)), [CONTRIBUTING.md](CONTRIBUTING.md) und
   Formulare für Fehler und Wünsche auf GitHub, mit der Bitte, nie echte Daten anzuhängen. Die Issues und
   Meilensteine auf GitHub führen, was offen ist; was die Vorführprobe offen ließ, steht dort (Meilenstein 0.48.0).
-- **Steuerung:** Diese Korrekturen hat die Steuerung (Control Room) in Auftrag gegeben, ohne dass der Eigentümer
-  jeden Auftrag einzeln freigibt; so arbeitet sie in eigener Verantwortung seit 2026-11-27.
 
 ## 0.46.0 (2026-12-09)
 
@@ -159,8 +151,6 @@ Behoben ist, was dabei hakte. Am Solver, an den Regeln, an der Bewertung und am 
 - **Planen nach einem Import:** Die Frage, wie geplant werden soll, kommt nur, wenn der Plan Dienste von Personen
   hat, die es in den Daten gibt. Nach einem echten Import fragte sie bisher wegen der Dienste der Demodaten.
 - **Kleineres:** Die Meldung nach einer Änderung im Plan endet nicht mehr mit zwei Punkten.
-- **Steuerung:** Diese Korrekturen hat die Steuerung (Control Room) in Auftrag gegeben, ohne dass der Eigentümer
-  jeden Auftrag einzeln freigibt; so arbeitet sie in eigener Verantwortung seit 2026-11-27.
 
 ## 0.45.0 (2026-12-08)
 

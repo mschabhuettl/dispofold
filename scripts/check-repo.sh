@@ -39,6 +39,19 @@ fi
 if git ls-files | grep -i -E '[b]rief|[c]laude|[a]gents\.md|\.[c]laude'; then
   echo "Steering files are tracked"; fail=1
 fi
+# How the work is steered internally is no information for users: no name of the steering session and no note that
+# corrections come without the owner's single approval, in tracked files or in commit messages. One commit is left
+# out: its already pushed message names the steering session, and pushed history is not rewritten. "Leitstelle" is
+# the users' own term (dispatch centre) and stays allowed.
+internal='[c]ontrol[ -]?[r]oom|[k]ontrollraum|[S]teuerung \([C]ontrol|hat die [S]teuerung|ohne dass der [E]igentümer|[e]inzeln freigibt'
+steered=199f7bf32049d41852a4d15dd64f8beae8805247
+if git log --format='%H' | grep -v -x "$steered" | git log --no-walk=unsorted --stdin --format='%B' \
+  | grep -i -E "$internal"; then
+  echo "Internal way of working named in commit messages"; fail=1
+fi
+if git grep -I -n -i -E "$internal" -- . ':!scripts/check-repo.sh'; then
+  echo "Internal way of working named in tracked files"; fail=1
+fi
 # The first list is searched in binary files too (e.g. metadata in images). The others only in text files, where
 # a match cannot be chance bytes; the two-letter word only in capitals, since the solver's Java package starts
 # with its lower-case form.

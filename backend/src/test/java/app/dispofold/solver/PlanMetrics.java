@@ -15,7 +15,7 @@ import app.dispofold.model.ShiftType;
 import app.dispofold.planning.PlanningInput;
 
 /**
- * Key figures of the blocks of a plan, as the control room counts them: single duties (a block of one day), single
+ * Key figures of the blocks of a plan, as the dispatch centre counts them: single duties (a block of one day), single
  * free days (one day without duty and without absence between two duties), the mean block length, switches between
  * night and non-night duties (consecutive duties of a person, free days between them skipped) and the people with
  * one, and single nights (a night between two days without night). Duties of the previous month count as the start
