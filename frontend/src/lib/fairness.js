@@ -1,4 +1,6 @@
 // Fairness statistics over PersonStats. Pure, no DOM.
+import { isWeekend } from './dates.js';
+import { restrictionAppliesOn, shiftCategory } from './restrictions.js';
 import { nightShareIgnored, sharePercent } from './shift-mix.js';
 import { t } from './texts.js';
 
@@ -134,6 +136,42 @@ export function standouts(rows, limit = 5) {
     }
   }
   return out.sort((a, b) => b.value / b.mean - a.value / a.mean).slice(0, limit);
+}
+
+/**
+ * Plain reasons in the data why a standout { person, metric, stats } has many duties of its kind, each a short text:
+ * duties fixed as Vorgabe or pinned in the plan and wishes on such days or shifts, never-restrictions of the person
+ * on other shifts (nights, fair distributed duties) or on weekdays (weekends), and for nights the usual mix that
+ * decides them. Empty when the data give none. period and plan may be null (no inputs, no plan); rules is needed only
+ * for shifts without a category.
+ */
+export function standoutReasons({ person, metric, stats }, { dataset, period = null, plan = null, rules = null, dates = [] }) {
+  const shifts = new Map(dataset.shifts.map((s) => [s.id, s]));
+  const holidays = new Set((dataset.holidays ?? []).map((x) => x.date));
+  const night = (s) => shiftCategory(s, rules) === 'NIGHT';
+  const kind = { nights: night, unpopular: (s) => Boolean(s.unpopular) }[metric.id];
+  const onDay = { weekendsWorked: isWeekend, holidays: (d) => holidays.has(d) }[metric.id];
+  const counts = (date, shiftId) => (shiftId != null && shifts.has(shiftId) ? (kind ? kind(shifts.get(shiftId)) : onDay(date)) : false);
+  const own = (list) => (list ?? []).filter((x) => x.personId === person.id);
+  const reasons = [];
+  const fixedDays = new Set(own(period?.fixed).filter((f) => counts(f.date, f.shiftId)).map((f) => f.date));
+  for (const a of own(plan?.assignments)) if (a.pinned && counts(a.date, a.shiftId)) fixedDays.add(a.date);
+  if (fixedDays.size) reasons.push(t('fairness.reason.fixed', { count: fixedDays.size }));
+  const wished = own(period?.wishes).filter((w) => (w.kind === 'SHIFT' && counts(w.date, w.shiftId)) || (w.kind === 'DUTY' && onDay?.(w.date)));
+  if (wished.length) reasons.push(t('fairness.reason.wishes', { count: wished.length }));
+  const never = own(dataset.restrictions).filter((r) => r.kind === 'NEVER' && dates.some((d) => restrictionAppliesOn(r, d)));
+  if (kind) {
+    // the shifts of the person's areas a never-restriction takes away that are not of the standout's kind
+    const blocked = dataset.shifts.filter((s) => person.areaIds.includes(s.areaId) && !kind(s)
+      && never.some((r) => r.shiftId === s.id || (r.category && r.category === shiftCategory(s, rules))));
+    if (blocked.length) reasons.push(t('fairness.reason.never', { codes: blocked.map((s) => s.code).join(', ') }));
+  } else if (metric.id === 'weekendsWorked' && never.some((r) => r.weekday >= 1 && r.weekday <= 5)) {
+    reasons.push(t('fairness.reason.neverWeekdays'));
+  }
+  if (metric.id === 'nights' && nightOutside(stats) === 'MIX') {
+    reasons.push(t('person.kpi.nightsMix', { percent: sharePercent(person.shiftMix?.categories?.NIGHT ?? 0) }));
+  }
+  return reasons;
 }
 
 /** Sorts rows by a metric id or 'name'; null values always last. */

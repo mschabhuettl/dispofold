@@ -4,7 +4,7 @@
 // errors, collapsed, grouped and filtered), every group collapsed; the open demand by day with who could take it, links to the Zeitachse on the area and day of an entry, and the master data checks
 // with what to do and a link (demand nobody can be planned for to its marked row in Stammdaten); viewers have no
 // Prüfen (its address shows the Dienstplan) and no problem list from the API. The fairness page: "Fällt auf" in plain
-// sentences counted in duties (the same for both roles), the key figures as charts (four for planners, three for viewers:
+// sentences counted in duties (the same for both roles, the reasons the data give for planners only), the key figures as charts (four for planners, three for viewers:
 // no hours against the goal), then all metrics behind a disclosure, with the loads the fairness rules compare and the
 // measure in one sentence for planners; the table scrolls in its own box at 1440 px with the name column fixed.
 // Demo data of the dev server (mock API).
@@ -283,7 +283,8 @@ try {
     .every((x) => heads.some((hd) => hd.startsWith(x))), heads.slice(0, 6).join('|'));
   const standout = page.locator('#fairness-standouts');
   const standoutText = (await standout.innerText()) ?? '';
-  const sentence = /^.+ hat \d+ (Nächte|Wochenenden im Dienst|Dienste an Feiertagen|fair verteilte Dienste), der Schnitt sind \d+(,\d)?\.$/;
+  // with the reasons the data give, if any
+  const sentence = /^.+ hat \d+ (Nächte|Wochenenden im Dienst|Dienste an Feiertagen|fair verteilte Dienste), der Schnitt sind \d+(,\d)?\.( Möglicher Grund: [^.]+\.)?$/;
   const standoutItems = await standout.locator('li').allInnerTexts();
   check('"Fällt auf" in plain sentences counted in duties', standoutText.startsWith('Fällt auf') && standoutItems.length <= 5
     && (standoutItems.length > 0 ? standoutItems.every((x) => sentence.test(x)) && await standout.locator('li a[href^="#/person/"]').count() === standoutItems.length
@@ -321,7 +322,10 @@ try {
   check('viewer: fairness without loads and without the measure', !viewerHeads.includes('Belastung')
     && (await viewer.locator('.fairness-measure').count()) === 0);
   check('viewer: "Fällt auf" without loads, account or wishes', !/Belastung|Stundenkonto|Wunsch/.test(await viewer.locator('#fairness-standouts').innerText()));
-  check('viewer: "Fällt auf" the same as for planners', await viewer.locator('#fairness-standouts').innerText() === standoutText);
+  // the same people and sentences, without the reasons (restrictions, wishes and Vorgaben are planners only)
+  const viewerStandouts = await viewer.locator('#fairness-standouts').innerText();
+  check('viewer: "Fällt auf" the same as for planners, without reasons', viewerStandouts === standoutText.replace(/ Möglicher Grund: [^.]+\./g, '')
+    && !viewerStandouts.includes('Möglicher Grund'), viewerStandouts.replace(/\n/g, ' | '));
   check('viewer: the same sections', (await sections(viewer)).join('|') === plannerSections.join('|'), (await sections(viewer)).join('|'));
   check('viewer: the key figures without hours against the goal', (await charts(viewer)).join('|') === 'Nächte|Wochenenden|Feiertage', (await charts(viewer)).join('|'));
 } finally {

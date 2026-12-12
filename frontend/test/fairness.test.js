@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fairnessRows, metricSpreads, nightOutside, nightReasonText, nightStatus, sortRows, spread, standouts, wishRate } from '../src/lib/fairness.js';
+import { fairnessRows, metricSpreads, nightOutside, nightReasonText, nightStatus, sortRows, spread, standoutReasons, standouts, wishRate } from '../src/lib/fairness.js';
 
 const people = [
   { id: 'P1', firstName: 'A', lastName: 'Alpha', weeklyHours: 40 },
@@ -126,4 +126,37 @@ test('the sentences of "Fällt auf"', async () => {
   const { t } = await import('../src/lib/texts.js');
   assert.equal(t('fairness.standout.nights', { value: '11', mean: '4' }), 'hat 11 Nächte, der Schnitt sind 4.');
   assert.equal(t('fairness.standout.weekendsWorked', { value: '5', mean: '1,3' }), 'hat 5 Wochenenden im Dienst, der Schnitt sind 1,3.');
+});
+
+test('Fällt auf: the reasons the data give (Vorgaben, pinned duties, wishes, never-restrictions, usual mix)', async () => {
+  const { t } = await import('../src/lib/texts.js');
+  const dataset = {
+    shifts: [{ id: 'T', areaId: 'A', code: 'T1', category: 'DAY' }, { id: 'S', areaId: 'A', code: 'S1', category: 'LATE' },
+      { id: 'N', areaId: 'A', code: 'N1', category: 'NIGHT', unpopular: true }],
+    holidays: [{ date: '2027-01-06' }],
+    restrictions: [{ personId: 'P1', shiftId: 'T', kind: 'NEVER' }, { personId: 'P1', shiftId: 'S', kind: 'ON_REQUEST' },
+      { personId: 'P2', shiftId: null, category: 'NIGHT', kind: 'NEVER', weekday: 2 }],
+  };
+  const dates = ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-09', '2027-01-10'];
+  const person = { id: 'P1', areaIds: ['A'], shiftMix: { categories: { NIGHT: 0.6 } } };
+  const period = { fixed: [{ personId: 'P1', date: '2027-01-04', shiftId: 'N' }, { personId: 'P1', date: '2027-01-05', shiftId: 'T' }],
+    wishes: [{ personId: 'P1', date: '2027-01-09', kind: 'SHIFT', shiftId: 'N' }, { personId: 'P1', date: '2027-01-10', kind: 'DUTY' },
+      { personId: 'P2', date: '2027-01-09', kind: 'SHIFT', shiftId: 'N' }] };
+  const plan = { assignments: [{ personId: 'P1', date: '2027-01-04', shiftId: 'N', pinned: true },
+    { personId: 'P1', date: '2027-01-06', shiftId: 'N', pinned: true }, { personId: 'P1', date: '2027-01-10', shiftId: 'N', pinned: false }] };
+  const data = { dataset, period, plan, dates };
+  // nights: Vorgabe and pinned on two days, one wish for a night, a never-restriction on the day shift, the usual mix
+  assert.deepEqual(standoutReasons({ person, metric: { id: 'nights' }, stats: { nightPool: false, nightReason: 'MIX' } }, data), [
+    '2 Dienste davon als Vorgabe oder fixiert', '1 Wunsch danach', 'Dienstsperre für T1', 'folgt gewohnter Verteilung (60 % Nacht)']);
+  // weekends: the night wish on a Saturday and the duty wish on a Sunday count, the Vorgaben on weekdays do not
+  assert.deepEqual(standoutReasons({ person, metric: { id: 'weekendsWorked' }, stats: {} }, data), ['2 Wünsche danach']);
+  // holidays: the pinned night on the holiday
+  assert.deepEqual(standoutReasons({ person, metric: { id: 'holidays' }, stats: {} }, data), ['1 Dienst davon als Vorgabe oder fixiert']);
+  // a never-restriction on a weekday explains weekends (with the person's wish for a Saturday night)
+  assert.deepEqual(standoutReasons({ person: { id: 'P2', areaIds: ['A'] }, metric: { id: 'weekendsWorked' }, stats: {} }, data),
+    ['1 Wunsch danach', 'Dienstsperren an Werktagen']);
+  // nothing in the data: no reason; without inputs and plan (viewers) only what the master data say
+  assert.deepEqual(standoutReasons({ person: { id: 'P3', areaIds: ['A'] }, metric: { id: 'nights' }, stats: {} }, data), []);
+  assert.deepEqual(standoutReasons({ person, metric: { id: 'unpopular' }, stats: {} }, { dataset, dates }), ['Dienstsperre für T1']);
+  assert.equal(t('fairness.standout.reasons', { list: 'a; b' }), 'Möglicher Grund: a; b.');
 });
