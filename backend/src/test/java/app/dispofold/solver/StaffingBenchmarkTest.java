@@ -536,7 +536,9 @@ class StaffingBenchmarkTest {
         ((ai.timefold.solver.core.impl.solver.DefaultSolver<Roster>) solver).addPhaseLifecycleListener(counts);
         long started = System.currentTimeMillis();
         Roster best = solver.solve(roster);
-        LOG.infof("Solved from a start plan with gaps: %s; moves %s", best.getScore(), counts);
+        int filled = TargetFill.fill(best, new ScoreExplainer());
+        LOG.infof("Solved from a start plan with gaps: %s; moves %s; duties given for the target %d", best.getScore(),
+                counts, filled);
         return new SolveProgress(best.getScore().toString(), 0, System.currentTimeMillis() - started, true,
                 RosterAnalyzer.assignments(best));
     }

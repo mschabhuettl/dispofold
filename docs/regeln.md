@@ -102,10 +102,57 @@ die Regeln der Gruppe Regelverstoß und der Bedarf haben kein einstellbares Gewi
   Die Bedarfswerte bleiben gleich (einmal 1125 statt 1140). Die Schlussrunde gibt dort 181 bis 231 Dienste weiter
   (27 000 bis 40 000 Versuche) und braucht 9 bis 16 Runden; die Planung dauert etwa ein Siebtel länger. Ein
   Kaltstart beginnt ohne den bisherigen Plan (nur fixierte Zellen bleiben).
+  **Dienste für das Soll nach der Planung (ab 0.48.0):** Wer nach der Suche und der Schlussrunde mehr als die
+  Toleranz unter seinem skalierten Soll liegt, bekommt an einem freien, nicht fixierten Tag einen Dienst: von allen
+  Schichten seiner Auswahl an allen solchen Tagen den, mit dem der Plan am besten bewertet ist, sofern weder eine
+  harte Regel noch der Bedarfswert schlechter wird (also innerhalb des Bedarfs bis zur Höchstbesetzung; Ersatzruhe
+  zählt nicht). Die Person, die am weitesten jenseits der Toleranz liegt, kommt zuerst, so lange, bis niemand mehr
+  jenseits liegt oder kein solcher Dienst mehr passt. Das gilt für jede Planung außer dem Füllen von Lücken, auch
+  wenn sie am Zeitlimit endet oder beendet wird, und ist ebenso reproduzierbar. Der weiche Wert wird dabei
+  schlechter, und das ist gewollt: Ein Dienst zwischen Mindest- und Höchstbesetzung kostet bei „Besetzung über dem
+  Mindestbedarf“ 8000 je Stunde, die Stunden innerhalb der Toleranz kosten bei „Stunden treffen“ nichts und die
+  knapp jenseits wenig. Einer Person 3 Stunden unter dem skalierten Soll einen Dienst von 10 Stunden über dem
+  Minimum zu nehmen, macht den weichen Wert um 72 000 besser (80 000 gegen 8000). Die Suche nimmt solche Dienste
+  deshalb Zug um Zug heraus, eine längere mehr als eine kürzere. Das trifft Personen, die nur in einem Bereich
+  arbeiten dürfen, dessen Minimum ihnen ihr skaliertes Soll nicht geben kann: Die Ziele schrumpfen mit einem Anteil
+  für den ganzen Monat, den der Bedarf aller Bereiche bestimmt, und brauchen die anderen Bereiche verhältnismäßig
+  mehr, liegt das skalierte Soll dieser Personen über dem, was ihr Bereich am Minimum hergibt. So lagen auf dem
+  Demo-Monat nach „sehr gründlich“ mehr von ihnen weit unter dem Soll als nach „normal“, je um etwa einen Dienst. Die Schlussrunde nimmt
+  die gegebenen Dienste nicht wieder heraus (oben). Derselbe Schutz schon in der Suche war gemessen die schlechtere
+  Wahl: Ein Zug, der eine Person weiter über die Toleranz drückt, ist auch die Übergabe eines Dienstes an eine freie
+  Person, sobald die abgebende Person weniger als eine Dienstlänge über dem Rand der Toleranz steht. Ohne solche
+  Züge kam auf dem kleinen Monat nicht einmal die Hälfte der Täusche zum Zug, die Suche plante dort mehr Dienste zu
+  12 Stunden für Personen mit 10-Stunden-Diensten und brauchte mit „sehr gründlich“ 41 % länger; ließ man die
+  Täusche zu, nahm sie die Dienste in zwei Schritten weiter heraus (erst übergeben, dann beim Empfänger gestrichen:
+  7 statt 10 von 12 Personen jenseits der Toleranz).
+  Gemessen auf einem synthetischen Bereich, an den 12 Personen gebunden sind (`~bound` im Benchmark, auf dem
+  kleinen und dem Demo-Monat), und auf zwei Monaten ohne einen solchen Bereich, je Startwert 1/2/3 vorher (0.47.0)
+  und nachher. „Normal“ lief auf allen vier Monaten, „sehr gründlich“ nur auf den beiden mit gebundenem Bereich.
+  Spalten: gebundene Personen jenseits der Toleranz, Personen mehr als 8 h unter dem skalierten Soll, gegebene
+  Dienste, Stunden zwischen Mindest- und Höchstbesetzung, weicher Wert in Millionen, Dauer in Sekunden:
+
+  | Monat, Planung | gebunden | unter Soll | gegeben | über Minimum | weicher Wert | Dauer |
+  |---|---|---|---|---|---|---|
+  | `small~bound`, normal | 10/10/10 → 0/0/0 | 10/10/10 → 0/0/0 | 13/12/12 | 0/0/0 → 78/72/72 | 0,63/0,44/0,44 → 1,12/0,96/0,98 | 140/125/107 → 123/95/95 |
+  | `small~bound`, sehr gründlich | 10/9/9 → 0/0/0 | 10/9/9 → 0/0/0 | 12/13/12 | 0/0/0 → 72/78/72 | 0,52/0,37/0,45 → 1,06/0,94/0,95 | 988/985/993 → 914/918/899 |
+  | `demo~bound`, normal | 2/3/1 → 0/0/0 | 3/4/4 → 1/1/3 | 3/5/1 | 62/50/70 → 80/80/76 | 7,37/7,39/6,51 → 7,42/7,56/6,52 | 188/166/136 → 138/119/121 |
+  | `demo~bound`, sehr gründlich | 9/11/10 → 0/0/0 | 9/12/11 → 0/1/1 | 13/14/13 | 0/0/0 → 78/84/78 | 2,64/2,51/2,46 → 3,17/3,11/2,99 | 1286/1246/1267 → 1473/1103/1097 |
+  | `usage~dips~old`, normal | | 4/3/3 → 0/1/1 | 4/2/2 | 94/148/112 → 138/168/130 | 10,13/9,67/9,42 → 10,50/9,98/9,68 | 635/715/674 → 624/650/642 |
+  | `usage~long~nofix~old`, normal | | 4/3/3 → 3/2/3 | 1/1/0 | 26/27/35 → 30/31/35 | 12,60/12,69/14,32 → 12,69/12,77/14,32 | 748/833/641 → 599/893/625 |
+
+  Nach „sehr gründlich“ liegen damit nicht mehr Personen unter dem Soll als nach „normal“. Die geplanten Stunden
+  steigen genau um die Stunden über dem Minimum. In allen Läufen gleich bleiben der Bedarfswert, die Stunden über
+  der Höchstbesetzung und die Zahl der Personen mehr als 8 h über dem skalierten Soll und mehr als 8 h unter oder
+  über dem nicht skalierten Soll. Schlechter werden der weiche Wert und die Stunden über dem Minimum (gewollt, siehe
+  oben), auf `usage~dips~old` die Dienste auf einer für die Person neuen Schicht (um 1/1/2) und dort bei Startwert 1
+  die Dienste ab 12 h (440 statt 438). Einzelne Dienste ändern sich um 2 nach oben oder unten. Die Dauer ändert
+  sich nicht erkennbar, die Läufe streuen stärker (Demo-Monat „sehr gründlich“: Startwert 1 15 % länger, 2 und 3
+  12 % kürzer). Wer nachher noch mehr als 8 h unter dem skalierten Soll liegt, liegt innerhalb der Toleranz oder hat
+  an keinem freien Tag einen Dienst, der weder eine harte Regel noch den Bedarfswert schlechter macht.
 - Der Solver startet mit einem einfachen Startplan: Tag für Tag deckt er den offenen Bedarf jedes Bereichs mit
   Personen, die am weitesten unter ihrem Soll liegen, und hält dabei die Regeln der Gruppe Regelverstoß ein. Einen Dienst, der
-  keinen offenen Bedarf deckt, setzt er nicht, auch nicht für das Soll. Danach verbessert
-  die lokale Suche den Plan gegen alle Regeln.
+  keinen offenen Bedarf deckt, setzt er nicht, auch nicht für das Soll (das geschieht erst nach der Planung, oben).
+  Danach verbessert die lokale Suche den Plan gegen alle Regeln.
 - Vorgaben (`fixed`) und von Hand fixierte Zellen ändert der Solver nicht. Verletzen sie eine Regel,
   zeigt die Analyse das als Treffer.
 - Ist eine Zelle im Plan von Hand fixiert (`pinned`), gilt ihr Wert auch dann, wenn für denselben Tag ein
@@ -451,7 +498,8 @@ Beispiele, was jede Regel verhindert (Personen und Schichten erfunden, Standardw
   drei Runden kein besserer Plan, der die harten Regeln hält. Am Ende steht die Schlussrunde: Runden, Versuche,
   übernommene Änderungen, wegen des Solls nicht übernommene und weitergegebene Dienste von den versuchten
   (`final pass rounds 11, tries 722251, improvements 72, refused for the target 15, transfers 187 of 31832`, mit
-  `cut`, wenn sie abbrach). Nur
+  `cut`, wenn sie abbrach) und danach die Zahl der Dienste, die Personen für ihr Soll bekamen
+  (`duties given for the target 3`, ab 0.48.0). Nur
   Zählungen, keine Daten. Bei der Änderung fehlen die Züge auf dieselbe Schicht, die die Suche gar nicht bewertet.
 
 - Die Bedarfsfenster eines Tages werden an allen Beginn- und Endzeiten der Schichten des Bereichs und an

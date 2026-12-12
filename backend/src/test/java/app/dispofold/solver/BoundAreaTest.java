@@ -41,7 +41,7 @@ class BoundAreaTest {
         List<Staff> bound = roster.getStaff().stream().filter(BoundArea::bound).toList();
         assertThat(bound).hasSize(BoundArea.PEOPLE);
         assertThat(input.dataset().people().stream().filter(p -> p.areaIds().equals(List.of(BoundArea.AREA))))
-                .hasSize(BoundArea.PEOPLE).allMatch(p -> p.weeklyHours() < 30);
+                .hasSize(BoundArea.PEOPLE).allSatisfy(p -> assertThat(p.weeklyHours()).isLessThan(30));
         assertThat(BoundArea.ratio(roster)).isBetween(1.17, 1.23);
         long maximum = roster.getSegments().stream().filter(s -> s.areaId().equals(BoundArea.AREA))
                 .mapToLong(s -> s.upper() * s.minutes()).sum();
@@ -104,7 +104,7 @@ class BoundAreaTest {
         assertThat(roster.getScore().mediumScore()).isEqualTo(before.mediumScore());
         Map<Staff, Integer> minutes = Map.of(person, counted(roster, person));
         assertThat(free.stream().filter(DutyCell::isWork)).isNotEmpty()
-                .allMatch(c -> FinalPass.belowTolerance(c, null, minutes));
+                .allSatisfy(c -> assertThat(FinalPass.belowTolerance(c, null, minutes)).isTrue());
     }
 
     /**
