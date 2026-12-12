@@ -29,8 +29,9 @@ Schichten, Monate 2027-01.“), wählt den ersten Monat der Daten und bietet **B
 - Übernehmen ersetzt die Stammdaten und die Planungsmonate, die in der Datei stehen. Vorhandene Pläne offener
   Monate bleiben, verlieren aber die Dienste und Tage von Personen und Schichten, die es in den neuen Stammdaten
   nicht mehr gibt (etwa der Plan der Demodaten nach dem Import eigener Daten); bleibt in einem Plan nichts übrig,
-  zeigt der Dienstplan „noch kein Plan“. Pläne abgeschlossener Monate und eines Monats, der gerade geplant wird,
-  bleiben, wie sie sind.
+  zeigt der Dienstplan „noch kein Plan“. Ebenso verlieren die Eingaben offener Monate, die nicht in der Datei
+  stehen, die Abwesenheiten, Wünsche und Vorgaben dieser Personen und Schichten. Pläne und Eingaben abgeschlossener
+  Monate und eines Monats, der gerade geplant wird, bleiben, wie sie sind.
 - Ein abgeschlossener Monat kann nicht überschrieben werden.
 - Während einer Planung eines Monats aus der Datei kann nicht übernommen werden.
 - **Warnungen** (etwa zwei Abwesenheiten einer Person am selben Tag) stehen unter der Meldung; übernommen wird

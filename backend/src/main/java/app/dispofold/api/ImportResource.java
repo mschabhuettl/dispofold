@@ -273,9 +273,10 @@ public class ImportResource {
         Dataset raw = result.dataset();
         DatasetValidator.Result merged = kept == null || kept.changes().isEmpty() ? result
                 : validated(carryStates(store.dataset().orElse(null), Corrections.apply(kept.changes(), raw)));
-        // the locks of every month with a plan too: their cells may go with the old master data
-        return plans.withMonths(Stream.concat(raw.periods().stream().map(Period::month),
-                store.plans().stream().map(p -> p.plan().month())).toList(),
+        // the locks of every month with a plan or inputs too: their cells and inputs may go with the old master data
+        return plans.withMonths(Stream.of(raw.periods().stream().map(Period::month),
+                store.plans().stream().map(p -> p.plan().month()), store.periodMonths().stream())
+                .flatMap(s -> s).distinct().toList(),
                 () -> saveChecked(raw, merged, kept, applied));
     }
 
@@ -342,6 +343,8 @@ public class ImportResource {
                 plans.savePeriod(p, null);
             }
         }
+        // the inputs of the other open months without people and shifts that are gone
+        leftInputs(d).forEach(p -> plans.savePeriod(p, null));
         // after the months: saving one writes its new Vorgaben into its plan
         leftCells(d).forEach((m, cells) -> {
             plans.saveCells(m, cells);
@@ -370,6 +373,36 @@ public class ImportResource {
                     && (a.shiftId() == null || shifts.contains(a.shiftId()))).toList();
             if (cells.size() < p.assignments().size()) {
                 left.put(p.month(), cells);
+            }
+        }
+        return left;
+    }
+
+    /**
+     * The inputs of each open month that the import does not bring, without the absences, wishes, Vorgaben and duties
+     * of the previous month of people or shifts the new master data do not have; months without such entries are left
+     * out, and so are months being planned.
+     */
+    private List<Period> leftInputs(Dataset d) {
+        Set<String> people = d.people().stream().map(Person::id).collect(Collectors.toSet());
+        Set<String> shifts = d.shifts().stream().map(ShiftType::id).collect(Collectors.toSet());
+        Set<YearMonth> imported = d.periods().stream().map(Period::month).collect(Collectors.toSet());
+        List<Period> left = new ArrayList<>();
+        for (YearMonth m : store.periodMonths()) {
+            if (imported.contains(m) || plans.isClosed(m) || plans.isSolving(m)) {
+                continue;
+            }
+            Period p = store.period(m).orElseThrow();
+            Period kept = new Period(m, list(p.absences()).stream().filter(a -> people.contains(a.personId())).toList(),
+                    list(p.wishes()).stream().filter(w -> people.contains(w.personId())
+                            && (w.shiftId() == null || shifts.contains(w.shiftId()))).toList(),
+                    list(p.fixed()).stream().filter(f -> people.contains(f.personId())
+                            && (f.shiftId() == null || shifts.contains(f.shiftId()))).toList(),
+                    list(p.previousDuties()).stream().filter(x -> people.contains(x.personId())
+                            && (x.shiftId() == null || shifts.contains(x.shiftId()))).toList());
+            if (!kept.equals(new Period(m, list(p.absences()), list(p.wishes()), list(p.fixed()),
+                    list(p.previousDuties())))) {
+                left.add(kept);
             }
         }
         return left;

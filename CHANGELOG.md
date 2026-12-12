@@ -3,6 +3,20 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## Unveröffentlicht
+
+- **Import: auch Eingaben anderer Monate ohne weggefallene Personen (Backend, außerhalb der Planung):** Seit 0.50.0
+  nimmt der Import aus den Plänen offener Monate die Dienste von Personen und Schichten, die die neuen Stammdaten
+  nicht mehr haben. Die Eingaben (Abwesenheiten, Wünsche, Vorgaben, Dienste des Vormonats) offener Monate, die nicht
+  in der Datei stehen, behielten solche Einträge aber. Jetzt verlieren auch sie diese Einträge; alles andere bleibt.
+  Ein neuer Test mit synthetischen Daten prüft den erneuten Import in einen offenen Monat mit Plan in drei Fällen
+  (nichts fällt weg, eine Schicht fällt weg, Personen fallen weg): Kein Dienst einer verbliebenen Person geht
+  verloren, und die gespeicherte Bewertung stimmt danach mit der Auswertung überein. Grenzen: Abwesenheiten mit
+  einer Abwesenheitsart, die es nicht mehr gibt, bleiben stehen; abgeschlossene Monate und ein Monat, der gerade
+  geplant wird, bleiben unverändert ([Daten](docs/anleitung/daten.md)).
+- **Bilder der Anleitung neu:** Die Bilder sind mit den Demodaten neu aufgenommen und zeigen den Reiter
+  **Nach Personen** und den Menüknopf auf breiten Bildschirmen wie in 0.50.0.
+
 ## 0.50.0 (2026-12-12)
 
 Erleichterungen aus dem Durchgehen der Wege eines Neulings und der Probe einer Vorführung: Sprünge von Person und Tag

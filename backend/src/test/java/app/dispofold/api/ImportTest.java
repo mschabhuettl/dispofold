@@ -118,6 +118,72 @@ class ImportTest {
         given().post("/api/plans/" + closed + "/reopen").then().statusCode(200);
     }
 
+    @Test
+    void reimportIntoAnOpenMonthKeepsTheDutiesOfPeopleAndShiftsStillThere() throws Exception {
+        java.time.YearMonth month = java.time.YearMonth.of(2041, 6);
+        java.time.YearMonth inputs = java.time.YearMonth.of(2041, 8);
+        app.dispofold.model.Dataset d = TestData.dataset(month);
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(d))
+                .post("/api/import/dataset?replace=true").then().statusCode(200);
+        cell(month, "P0001", 7, "AN-T");
+        cell(month, "P0002", 5, "DR-T");
+        cell(month, "P0002", 9, "AN-T");
+        cell(month, "P0005", 6, "AN-T");
+        // the inputs of a month the file does not bring
+        given().contentType(ContentType.JSON).header("If-Match", "0").body("{\"absences\":["
+                + "{\"personId\":\"P0006\",\"date\":\"2041-08-03\",\"typeCode\":\"U\"},"
+                + "{\"personId\":\"P0001\",\"date\":\"2041-08-04\",\"typeCode\":\"U\"}],"
+                + "\"wishes\":[{\"personId\":\"P0006\",\"date\":\"2041-08-05\",\"kind\":\"OFF\"},"
+                + "{\"personId\":\"P0002\",\"date\":\"2041-08-06\",\"kind\":\"SHIFT\",\"shiftId\":\"DR-T\"}],"
+                + "\"fixed\":[{\"personId\":\"P0002\",\"date\":\"2041-08-07\",\"shiftId\":\"DR-T\"},"
+                + "{\"personId\":\"P0004\",\"date\":\"2041-08-08\",\"shiftId\":\"AN-T\"}],\"previousDuties\":[]}")
+                .put("/api/periods/" + inputs).then().statusCode(200);
+
+        // nothing gone: the same file again keeps every duty (the Vorgabe of P0003 stays an input: the plan came
+        // after the first import, and an unchanged Vorgabe is not written into it again)
+        reimport(d);
+        assertDuties(month, "P0001/7/AN-T", "P0002/5/DR-T", "P0002/9/AN-T", "P0005/6/AN-T");
+        given().get("/api/periods/" + inputs).then().body("absences.size()", equalTo(2)).body("wishes.size()", equalTo(2))
+                .body("fixed.size()", equalTo(2));
+
+        // a shift gone: only its duties go, also from the inputs of the other month
+        app.dispofold.model.Dataset noShift = new app.dispofold.model.Dataset(d.format(), d.version(), d.source(),
+                d.areas(), d.shifts().stream().filter(s -> !s.id().equals("DR-T")).toList(), d.demand(), d.holidays(),
+                d.absenceTypes(), d.people(), d.restrictions(), d.history(), d.periods());
+        reimport(noShift);
+        assertDuties(month, "P0001/7/AN-T", "P0002/9/AN-T", "P0005/6/AN-T");
+        given().get("/api/periods/" + inputs).then().body("absences.size()", equalTo(2))
+                .body("wishes.personId", equalTo(List.of("P0006"))).body("fixed.personId", equalTo(List.of("P0004")));
+
+        // people gone: only their duties and inputs go, the others keep theirs
+        app.dispofold.model.Dataset noPeople = new app.dispofold.model.Dataset(d.format(), d.version(), d.source(),
+                d.areas(), noShift.shifts(), d.demand(), d.holidays(), d.absenceTypes(), d.people().subList(0, 4),
+                d.restrictions(), d.history(), d.periods());
+        reimport(noPeople);
+        assertDuties(month, "P0001/7/AN-T", "P0002/9/AN-T");
+        given().get("/api/periods/" + inputs).then().body("absences.personId", equalTo(List.of("P0001")))
+                .body("wishes.size()", equalTo(0)).body("fixed.personId", equalTo(List.of("P0004")));
+    }
+
+    private void reimport(app.dispofold.model.Dataset d) throws Exception {
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(d))
+                .post("/api/import/dataset?replace=true").then().statusCode(200);
+    }
+
+    /** The duties of the plan as person/day/shift, and its stored score is the one the plan has with the new data. */
+    private void assertDuties(java.time.YearMonth month, String... duties) {
+        io.restassured.path.json.JsonPath plan = given().get("/api/plans/" + month).then().statusCode(200).extract()
+                .jsonPath();
+        List<String> found = plan.<java.util.Map<String, Object>>getList("plan.assignments").stream()
+                .filter(a -> a.get("shiftId") != null)
+                .map(a -> a.get("personId") + "/" + java.time.LocalDate.parse((String) a.get("date")).getDayOfMonth()
+                        + "/" + a.get("shiftId"))
+                .sorted().toList();
+        org.assertj.core.api.Assertions.assertThat(found).containsExactly(duties);
+        given().get("/api/plans/" + month + "/analysis").then().statusCode(200)
+                .body("score", equalTo(plan.getString("plan.score")));
+    }
+
     private void cell(java.time.YearMonth month, String person, int day, String shift) {
         given().contentType(ContentType.JSON)
                 .body("{\"personId\":\"" + person + "\",\"date\":\"" + month.atDay(day) + "\",\"shiftId\":\"" + shift + "\"}")
