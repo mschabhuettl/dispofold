@@ -1,7 +1,8 @@
 // Check of the guide (docs/anleitung) against the user interface texts: every menu path written "A > B" or "A → B"
 // names menu groups, tabs and sections that exist, and every term in bold that is no run-in heading (ending in ":")
 // or question is a text of the interface (lib/texts.js, the extensions' texts) or listed below as a word of the
-// guide itself. A renamed button, tab or setting then fails here until the guide follows.
+// guide itself; a term in bold after "Reiter" is a tab. A renamed button, tab or setting then fails here until the
+// guide follows.
 //   node scripts/check-guide.mjs [folder of the guide]
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -11,6 +12,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const guide = process.argv[2] ?? join(root, 'docs', 'anleitung');
 
 const texts = [];
+const tabs = new Set(); // the names of the tabs: "Reiter **X**" names one of them, not a menu group of the same name
 for (const file of [join(root, 'frontend', 'src', 'lib', 'texts.js'),
   ...readdirSync(join(root, 'plugins')).map((p) => join(root, 'plugins', p, 'frontend', 'texts.js'))]) {
   let module;
@@ -22,6 +24,7 @@ for (const file of [join(root, 'frontend', 'src', 'lib', 'texts.js'),
   // labels only: help texts, rule descriptions, hits and messages name things in passing, and an old word in one of
   // them would let a renamed button pass
   // them would let a renamed button pass; a short one is a label too (a link text such as "Mehr dazu in der Anleitung")
+  Object.entries(module.TEXTS).filter(([key]) => key.startsWith('nav.tab.')).forEach(([, text]) => tabs.add(text));
   texts.push(...Object.entries(module.TEXTS).filter(([key, text]) => String(text).split(/\s+/).length <= 5
     || !/^(help|hit|error)\.|\.(description|intro\w*|help\w*)$/.test(key)).map(([, text]) => text));
 }
@@ -59,6 +62,9 @@ for (const name of readdirSync(guide).filter((f) => f.endsWith('.md'))) {
       for (const part of path.split(/ > | → /).map((p) => p.trim())) {
         if (!exact.has(part)) problems.push(`${where}: menu path "${path}": "${part}" is no text of the interface`);
       }
+    }
+    for (const [, tab] of line.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').matchAll(/Reitern?:? \*\*([^*]+)\*\*/g)) {
+      if (!tabs.has(tab)) problems.push(`${where}: tab **${tab}** is no tab of the interface`);
     }
     for (const [, bold] of line.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').matchAll(/\*\*([^*]+)\*\*/g)) {
       // run-in headings end in ".", "?" or ":"; one of at most three words before ":" is mostly a field name and is

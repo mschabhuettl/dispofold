@@ -103,7 +103,7 @@ gewünscht hat, soll er sicher frei haben.
 
 ## 6. Planen
 
-1. **Dienstplan**, Reiter **Personen**.
+1. **Dienstplan**, Reiter **Nach Personen**.
 2. **Planen** klicken. Die Zeile über dem Plan zeigt „Planung läuft“ (2) mit der Laufzeit; **Stopp** (1) würde
    früher beenden. Bei den Demodaten dauert das je nach Rechner ein bis zwei Minuten: Sie planen so kurz wie die Gründlichkeit „schnell“, solange „normal“ eingestellt ist; die Zeile über dem Plan zählt die Sekunden mit.
 
@@ -154,7 +154,7 @@ Nach dem Planen meldet sich Rosa Erleneder aus Technik und Systeme für Dienstag
 krank. Rosa Erleneder hat an beiden Tagen Dienst „S1“. Die Krankmeldung trägt man dort ein, wo die Dienste
 stehen: im Dienstplan.
 
-1. **Dienstplan**, Reiter **Personen**, unter **Bereich** „Technik und Systeme“ wählen.
+1. **Dienstplan**, Reiter **Nach Personen**, unter **Bereich** „Technik und Systeme“ wählen.
 2. Ihre Zelle am 19. anklicken und **Abwesenheit eintragen …** (1) wählen.
 
 ![Die Auswahl einer Zelle mit Abwesenheit eintragen](../screenshots/beispiel-zelle.png)

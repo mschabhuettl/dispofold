@@ -7,7 +7,7 @@ Rechner gibt es diese Rolle nicht.
 
 ![Der Dienstplan in der Rolle „nur lesen“, nummeriert](../screenshots/nur-lesen.png)
 
-1. **Menü:** **Dienstplan** (mit den Reitern Personen, Funktionen und Zeitachse), **Personen**, **Fairness** und
+1. **Menü:** **Dienstplan** (mit den Reitern Nach Personen, Funktionen und Zeitachse), **Personen**, **Fairness** und
    **Anleitung**.
 2. Oben rechts steht die Rolle **nur lesen**.
 3. Im Menü **Ausgabe** steht nur **Drucken**.

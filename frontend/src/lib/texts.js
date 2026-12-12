@@ -37,7 +37,7 @@ export const TEXTS = {
   'nav.group.fairness': 'Fairness',
   'nav.group.data': 'Daten',
   'nav.group.settings': 'Einstellungen',
-  'nav.tab.people': 'Personen',
+  'nav.tab.people': 'Nach Personen',
   'nav.tab.peopleList': 'Liste',
   'nav.tab.takeOver': 'Übernehmen',
   'nav.tab.months': 'Monate',
