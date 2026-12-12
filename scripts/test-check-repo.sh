@@ -48,6 +48,17 @@ if ! "$ROOT/scripts/check-repo.sh" > "$WORK/out" 2>&1; then
 fi
 git checkout -q -- docs/anleitung/fragen.md
 
+# A note on how the work is steered internally fails in user-facing text.
+room="Control"" Room"
+for text in "Diese Korrektur hat die $room gegeben." "Ohne dass der ""Eigentümer jeden Auftrag freigibt."; do
+  printf '\n%s\n' "$text" >> CHANGELOG.md
+  if "$ROOT/scripts/check-repo.sh" > "$WORK/out" 2>&1 \
+      || ! grep -q "Internal way of working named in tracked files" "$WORK/out"; then
+    echo "Not caught in CHANGELOG.md: $text"; fail=1
+  fi
+  git checkout -q -- CHANGELOG.md
+done
+
 # The commits' address outside the maintainer line of the AUR package fails.
 address="matthias@matthiass""chabhuettl.com"
 for file in docs/anleitung/fragen.md packaging/aur/dispofold-bin/PKGBUILD; do
