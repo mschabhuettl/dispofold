@@ -173,7 +173,9 @@ die Regeln der Gruppe Regelverstoß und der Bedarf haben kein einstellbares Gewi
   `usage~long~nofix~old` (Startwert 1) ein zweiter Dienst für das Soll (Personen mehr als 8 h unter dem skalierten
   Soll 3 auf 2, weicher Wert um 58 931 schlechter, gewollt). Bedarfswert, Stunden über der Höchstbesetzung und
   gebundene Personen jenseits der Toleranz bleiben in allen Läufen gleich. Die Dauer streut wie bisher (0.48.0 auf den
-  Nutzungsmonaten 599 bis 893 Sekunden; hier 816 und 907).
+  Nutzungsmonaten 599 bis 893 Sekunden; hier 816 und 907). Endet die Suche am Zeitlimit, bevor die Schlussrunde fertig
+  ist, nimmt der Schritt auch deren Arbeit mit und dauert länger: auf `usage~dips~old` mit 30 Sekunden Zeitlimit 128
+  statt 61 Sekunden insgesamt (63 statt 48 gegebene Dienste, Bedarfswert -615 statt -735).
 - Der Solver startet mit einem einfachen Startplan: Tag für Tag deckt er den offenen Bedarf jedes Bereichs mit
   Personen, die am weitesten unter ihrem Soll liegen, und hält dabei die Regeln der Gruppe Regelverstoß ein. Einen Dienst, der
   keinen offenen Bedarf deckt, setzt er nicht, auch nicht für das Soll (das geschieht erst nach der Planung, oben).
