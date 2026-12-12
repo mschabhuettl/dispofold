@@ -122,6 +122,26 @@ try {
   const days = await problems.locator('.check-group > summary').allTextContents();
   check('grouped by day, the whole month first, then the days', days[0].startsWith('ganzer Monat')
     && days.slice(1).length > 0 && days.slice(1).every((x) => /^\S+ \d{2}\.\d{2}\. \(\d+\)$/.test(x)), days.join('|'));
+  // an entry of a person on a day links to that cell in the Dienstplan (mouse); the plan opens with the keyboard on it
+  // (the demo hits of the mock have no such entry among the notes: one is added)
+  const someone = await page.evaluate(async () => (await (await fetch('/api/dataset')).json()).people[0].id);
+  await page.route(`**/api/plans/${month}/problems`, async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, json: [...await res.json(), { personId: someone, constraintId: 'blockLength', level: 'SOFT',
+      date: `${month}-05`, score: -5, text: 'Einzeldienst.' }] });
+  });
+  await page.reload();
+  await problems.locator('details.check-quality > summary').click();
+  const cellLink = problems.locator(`.check-list > li a[href="#/plan/${someone}/${month}-05"]`).first();
+  await cellLink.evaluate((a) => { a.closest('details.check-group').open = true; });
+  await cellLink.click();
+  const target = `${someone}|${month}-05`;
+  await page.waitForFunction((key) => document.activeElement?.dataset?.cell === key, target, { timeout: 10000 }).catch(() => {});
+  check('Prüfen: a day of a person opens the Dienstplan on that cell', page.url().includes('#/plan/')
+    && await page.evaluate(() => document.activeElement?.dataset?.cell) === target, target);
+  await page.unroute(`**/api/plans/${month}/problems`);
+  await page.goBack();
+  await page.locator('#check-gaps').waitFor();
 
   // Open demand
   const gaps = page.locator('#check-gaps');

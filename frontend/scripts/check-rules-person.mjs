@@ -368,6 +368,14 @@ try {
     await page.locator('#h-hours').evaluate((el) => el.scrollIntoView());
     await page.screenshot({ path: join(out, 'person.png') });
   }
+  // a day under "Warum dieser Dienst?" links to the person's cell in the Dienstplan
+  const dayLink = why.locator('h3 a[href^="#/plan/"]').first();
+  const dayTarget = decodeURIComponent((await dayLink.getAttribute('href')).replace('#/plan/', '')).split('/').join('|');
+  await dayLink.click();
+  await page.waitForFunction((key) => document.activeElement?.dataset?.cell === key, dayTarget, { timeout: 10000 }).catch(() => {});
+  check('person page: a day opens the Dienstplan on that cell', await page.evaluate(() => document.activeElement?.dataset?.cell) === dayTarget, dayTarget);
+  await page.goBack();
+  await page.locator('#h-why').waitFor();
 
   // Viewers get no goal: the tile shows only Soll.
   const viewer = await login('ansicht');

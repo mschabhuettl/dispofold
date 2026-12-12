@@ -3,7 +3,7 @@
 // "Hinzufügen" and "Entfernen" is saved at once via PUT /api/periods/{month}; the toast offers to undo the last one.
 import { dayLabel, monthDates, monthLabel } from '../lib/dates.js';
 import { append, guarded, h, toast } from '../lib/dom.js';
-import { absenceName, personName } from '../lib/grid-model.js';
+import { absenceName, cellHref, personName } from '../lib/grid-model.js';
 import { absenceRanges, applyChange, change, daysOf, inverse, stillApplies } from '../lib/period-merge.js';
 import { findPerson, parseDays, wishChanges } from '../lib/wish-entry.js';
 import { wishResults } from '../lib/wish-result.js';
@@ -455,7 +455,7 @@ export async function render(root, ctx) {
     return h('table.data', { 'data-table': 'absences' },
       h('thead', {}, h('tr', {}, h('th', {}, t('inputs.col.range')), h('th', {}, t('inputs.person')), h('th', {}, t('inputs.type')), h('th.num', {}, t('inputs.col.days')),
         canEdit && h('th', {}, ''))),
-      h('tbody', {}, ranges.map((r) => h('tr', markedRow('absences', r.entries), h('td', {}, label(r)), h('td', {}, name(r.personId)), h('td', {}, `${r.typeCode} ${absenceName(r.typeCode, types)}`),
+      h('tbody', {}, ranges.map((r) => h('tr', markedRow('absences', r.entries), h('td', {}, h('a', { href: cellHref(r.personId, r.from), title: t('wishOverview.show') }, label(r))), h('td', {}, name(r.personId)), h('td', {}, `${r.typeCode} ${absenceName(r.typeCode, types)}`),
         h('td.num', {}, String(r.entries.length)),
         canEdit && h('td', {}, h('button.btn-link', { type: 'button', 'aria-label': t('inputs.removeRangeLabel', { range: label(r), name: name(r.personId) }),
           onclick: () => remove('absences', r.personId, r.entries.map((x) => x.date)) }, t('inputs.remove')))))));
@@ -471,7 +471,7 @@ export async function render(root, ctx) {
     if (!sorted.length) return h('p.muted', {}, t('inputs.none'));
     return h('table.data', {},
       h('thead', {}, h('tr', {}, h('th', {}, t('inputs.date')), h('th', {}, t('inputs.person')), columns.map(([label]) => h('th', {}, label)), canEdit && h('th', {}, ''))),
-      h('tbody', {}, sorted.map((r) => h('tr', markedRow(key, [r]), h('td', {}, dayLabel(r.date)), h('td', {}, name(r.personId)),
+      h('tbody', {}, sorted.map((r) => h('tr', markedRow(key, [r]), h('td', {}, h('a', { href: cellHref(r.personId, r.date), title: t('wishOverview.show') }, dayLabel(r.date))), h('td', {}, name(r.personId)),
         columns.map(([, get]) => h('td', {}, get(r))),
         canEdit && h('td.row-actions', {}, edit && r.kind !== 'NOT_SHIFT' && h('button.btn-link', { type: 'button', onclick: () => edit(r), 'aria-label': t('inputs.editLabel', { day: dayLabel(r.date), name: name(r.personId) }) }, t('inputs.edit')),
           h('button.btn-link', { type: 'button', onclick: () => remove(key, r.personId, [r.date]), 'aria-label': t('inputs.removeLabel', { day: dayLabel(r.date), name: name(r.personId) }) }, t('inputs.remove')))))));

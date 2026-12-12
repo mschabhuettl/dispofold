@@ -28,7 +28,7 @@ const REFRESH_INTERVAL_MS = 30000;
 const REFRESH_IDLE_MS = 15 * 60 * 1000;
 const NAME_LABELS = { short: t('functions.names.short'), full: t('functions.names.full') };
 
-export async function render(root, ctx) {
+export async function render(root, ctx, params = []) {
   const { api, month, canEdit } = ctx;
   const [dataset, initialPeriod, initialState] = await Promise.all([ctx.dataset(), api.period(month), api.planState(month)]);
   let period = initialPeriod;
@@ -720,6 +720,8 @@ export async function render(root, ctx) {
   });
   drawTable();
   drawStatus();
+  // #/plan/<person>/<day> (cellHref): the cell another page links to
+  if (params[0] && params[1]) requestAnimationFrame(() => { if (!disposed) showCell(params[0], params[1]); });
   if (state.solving) timer = setTimeout(poll, POLL_INTERVAL_MS);
   scheduleRefresh();
   return () => {
