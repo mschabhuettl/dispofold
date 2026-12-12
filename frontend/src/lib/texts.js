@@ -1458,6 +1458,7 @@ export const TEXTS = {
   'release.page': 'Alle Einzelheiten auf der Seite der Version:',
   'release.page.open': 'Seite der Version auf GitHub öffnen',
   'release.install': 'Jetzt installieren',
+  'release.installWhat': 'Beim Installieren lädt Dispofold die neue Version herunter, sichert vorher die Daten und startet neu; die Seite lädt danach von selbst wieder. Pläne, Eingaben, Personen, Regeln und Einstellungen bleiben erhalten. Was noch nicht gespeichert ist, bitte vorher speichern.',
   'release.close': 'Schließen',
   'release.steps': 'So wird der Server aktualisiert',
   'release.step.backup': 'Zuerst die Datenbank sichern (siehe Betrieb, Sicherung und Wiederherstellung).',

@@ -11,6 +11,12 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   hinter dem „i“, die Rohzahl weiter im Tooltip. Planung und Bewertung sind unverändert, nur die Anzeige. Grenze: Die
   Prozente sagen, woher die Abzüge kommen, nicht ob der Plan gut ist; ob ein Plan besser ist als ein anderer, zeigt
   weiter nur der Vergleich der Zahl ([Was die Zahlen bedeuten](docs/anleitung/zahlen.md)).
+- **Update-Frage verständlicher:** Im Programm am eigenen Rechner sagt das Fenster einer neuen Version vor **Jetzt
+  installieren** jetzt in einfachen Worten, was passiert: Dispofold lädt die neue Version herunter, sichert vorher die
+  Daten und startet neu, die Seite lädt von selbst wieder; Pläne, Eingaben, Personen, Regeln und Einstellungen
+  bleiben erhalten. Derselbe Satz steht unter **Einstellungen**, **Updates** über **Update installieren**. Die Bilder
+  der Seite [Updates](docs/anleitung/updates.md) sind neu aufgenommen. Grenzen: Ungespeichertes meldet das Programm
+  weiterhin nur unter **Regeln** und **Eingaben**.
 - **Meldung nach Fixieren:** Nach **Fixieren** oder **Fixierung lösen** in der Auswahl einer Zelle sagt die Meldung
   unten jetzt „Fixiert: <Name>, <Tag>“ oder „Fixierung gelöst: <Name>, <Tag>“ statt „Geändert und gespeichert“, mit
   **Rückgängig** wie bisher. Wird mit dem Dienst auch die Fixierung geändert (eine andere Schicht gewählt), bleibt es

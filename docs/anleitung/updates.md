@@ -35,8 +35,10 @@ danach kurz prüfen, ob alles wie gewohnt aussieht. Daten, Pläne und Regeln ble
 
 Beim ersten Start fragt das Programm einmal: **Soll Dispofold automatisch nach neuen Versionen suchen?** Mit **Ja**
 sucht es bei jedem Start auf GitHub, mit **Nein** nicht. Gesendet werden dabei keine Daten; GitHub sieht nur die
-IP-Adresse. **Jetzt installieren** im Fenster des Hinweises spielt das Update ein; Dispofold startet danach neu
-(„Dispofold startet neu …“) und lädt die Seite von selbst wieder. Vorher legt es eine Sicherung der Daten an.
+IP-Adresse. Das Fenster des Hinweises sagt vor dem Knopf in einfachen Worten, was beim Installieren passiert.
+**Jetzt installieren** lädt die neue Version herunter und spielt sie ein; Dispofold startet danach neu
+(„Dispofold startet neu …“) und lädt die Seite von selbst wieder. Vorher legt es eine Sicherung der Daten an. Pläne,
+Eingaben, Personen, Regeln und Einstellungen bleiben erhalten.
 Läuft gerade eine Planung, fragt es vorher nach: Der Neustart bricht sie ab, der Stand bis dahin bleibt als
 „Entwurf (abgebrochen)“. Besser die Planung erst fertig laufen lassen. Ungespeicherte Änderungen unter **Regeln**
 und unter **Eingaben** Eingetipptes, das noch nicht hinzugefügt ist, meldet es ebenfalls; anderes Eingetipptes, das
@@ -58,8 +60,9 @@ installierte Version.
 2. **Beim Start nach Updates suchen:** ob das Programm bei jedem Start die Quelle fragt. **Speichern** übernimmt
    Quelle und Häkchen.
 3. **Jetzt suchen** fragt die Quelle sofort.
-4. Gibt es eine neue Version, steht sie mit ihren Notizen darunter; **Update installieren** spielt sie ein, und
-   Dispofold startet neu. Sonst steht dort „Kein Update verfügbar.“ oder der Grund, warum die Suche nicht ging
+4. Gibt es eine neue Version, steht sie mit ihren Notizen darunter, dazu derselbe Satz wie im Fenster des Hinweises:
+   was beim Installieren passiert und was erhalten bleibt. **Update installieren** spielt sie ein, und Dispofold
+   startet neu. Sonst steht dort „Kein Update verfügbar.“ oder der Grund, warum die Suche nicht ging
    (etwa „Die Update-Quelle ist nicht erreichbar.“).
 5. **Update aus Datei einspielen** ist für Rechner ohne Internetzugang: ein signiertes Update-Paket
    (`dispofold-…-update.zip`) wählen, **Update einspielen**, die Rückfrage bestätigen. Dispofold startet danach
