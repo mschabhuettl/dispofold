@@ -29,7 +29,7 @@ export async function mayInstall(api, ask = (message) => globalThis.confirm(mess
 
 /**
  * How the desktop program shows this page: 'window' (own program window) or 'browser' (the user's browser through
- * the program's local proxy, the default on Linux). Older shells have no /__shell/mode: then 'window'.
+ * the program's local proxy, on Linux without hardware rendering). Older shells have no /__shell/mode: then 'window'.
  */
 export async function frontEndMode(fetchImpl = (...a) => globalThis.fetch(...a)) {
   try {

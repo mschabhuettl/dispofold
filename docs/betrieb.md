@@ -431,8 +431,8 @@ docker image rm dispofold.invalid/dispofold-backend:<version> dispofold.invalid/
 - Das Programm bringt seine eigene Java-Laufzeit mit und braucht keinen Server. Es lädt zur Laufzeit nichts
   aus dem Netz, solange keine Update-Quelle eingetragen ist. Ob es nach neuen Versionen sucht, fragt es einmal
   beim ersten Start (siehe [Updates](#updates)).
-- Die Oberfläche läuft im Programmfenster. Unter Linux öffnet sie sich standardmäßig im Standardbrowser (siehe
-  Linux).
+- Die Oberfläche läuft im Programmfenster. Unter Linux öffnet sie sich nur auf Rechnern ohne Grafikbeschleunigung
+  im Standardbrowser (siehe Linux).
 - **Passwort:** Beim ersten Start legt man ein Passwort fest (mindestens 12 Zeichen). Damit ist die Datenbank
   verschlüsselt. **Wer das Passwort verliert, verliert die Daten.** Es gibt keine Hintertür und keine
   Wiederherstellung, auch nicht durch die IT.
@@ -493,10 +493,12 @@ Start, startet aber trotzdem. Das portable ZIP gehört deshalb auf ein lokales L
   `sudo dnf install ./Dispofold-<version>-linux-aarch64.rpm`. Das Paket heißt `dispofold`, das Programm liegt in
   `/usr/lib/Dispofold`, der Befehl ist `dispofold`, dazu ein Eintrag im Anwendungsmenü. Voraussetzungen: GTK 3
   und WebKitGTK 4.1 (zieht der Paketmanager nach).
-- **Oberfläche:** Standardmäßig öffnet sich die Oberfläche im Standardbrowser, weil die eingebaute Webansicht
-  (WebKitGTK) ohne Grafikbeschleunigung zu langsam ist. Ein kleines Fenster „Dispofold läuft“ hält das Programm
-  in Betrieb. Der Browser bekommt einen einmaligen Startlink über eine Datei, die nur der Benutzer lesen kann,
-  und erreicht das Programm nur über `127.0.0.1`. `dispofold --window` öffnet stattdessen das Programmfenster.
+- **Oberfläche:** Die Oberfläche erscheint im Programmfenster. Nur ohne Grafikbeschleunigung (kein Render-Node unter
+  `/dev/dri`, oder Mesa per `LIBGL_ALWAYS_SOFTWARE` bzw. `GALLIUM_DRIVER=llvmpipe` auf Software gestellt) öffnet sie
+  sich im Standardbrowser, weil die eingebaute Webansicht (WebKitGTK) dann zu langsam ist; den Grund nennt eine Zeile
+  im Terminal. Ein kleines Fenster „Dispofold läuft“ hält das Programm dann in Betrieb. Der Browser bekommt einen
+  einmaligen Startlink über eine Datei, die nur der Benutzer lesen kann, und erreicht das Programm nur über
+  `127.0.0.1`. `dispofold --window` erzwingt das Programmfenster, `dispofold --browser` den Browser.
 - **Update:** siehe [Updates](#updates). Für eine neue Laufzeit das neue Paket genauso installieren.
 - **Deinstallieren:** `sudo apt remove dispofold` oder `sudo dnf remove dispofold`. Die Daten in
   `~/.local/share/dispofold` bleiben.
@@ -508,6 +510,8 @@ Start, startet aber trotzdem. Das portable ZIP gehört deshalb auf ein lokales L
   für x86_64 oder aarch64 und prüft es mit der Prüfsumme aus `SHA256SUMS`. Programm, Befehl und Menüeintrag sind wie
   beim deb, dazu die Datei `/usr/lib/Dispofold/PACKAGE_MANAGER`. Das PKGBUILD liegt im Repository unter
   `packaging/aur/dispofold-bin/`.
+- **Oberfläche:** wie beim deb das Programmfenster, ohne Grafikbeschleunigung der Browser; `--window` und
+  `--browser` legen es fest.
 - **Update:** `yay -Syu dispofold-bin` (oder mit dem ganzen System `yay -Syu`). Das Programm aktualisiert sich hier
   nicht selbst: Es fragt nicht nach der Update-Suche, sucht nicht, und unter **Einstellungen > Updates** stehen nur
   die installierte Version und dieser Befehl.

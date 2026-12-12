@@ -5,6 +5,13 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
+- **Linux startet im Programmfenster:** Das deb, das rpm und das AUR-Paket öffneten die Oberfläche bisher immer im
+  Standardbrowser, auch auf Rechnern mit Grafikkarte. Jetzt erscheint sie im Programmfenster, und nur wenn nachweisbar
+  in Software gerendert würde (kein Render-Node unter `/dev/dri`, keiner, den der Benutzer öffnen darf, oder Mesa per
+  `LIBGL_ALWAYS_SOFTWARE` bzw. `GALLIUM_DRIVER=llvmpipe`/`softpipe` auf Software gestellt), im Browser wie bisher
+  (Chromium-Browser im App-Modus). Den Grund nennt eine Zeile auf stderr. Neu ist `--browser`, das den Browser
+  erzwingt; `--window` erzwingt weiter das Fenster. Windows, macOS und das Flatpak (immer im Fenster) bleiben, wie sie
+  sind ([Desktop-Modus](docs/desktop.md)).
 - **Kürzer nach dem Dienst für das Soll:** Wer nach der Planung einen Dienst für das Soll bekommt, kann damit so weit
   innerhalb der Toleranz liegen, dass eine kürzere Schicht an einem anderen seiner Dienste den Plan besser macht; die
   Auswertung der kürzeren Schichten (`GET .../shorter`) meldete das nach einer Planung als `better`. Hat die Planung

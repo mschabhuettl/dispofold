@@ -60,9 +60,10 @@ In beiden Formen ist diese Anleitung eingebaut und geht ohne Internet: im Menü 
    Planung, oben rechts steht „lokal“.
 3. **Beenden** oben rechts (nach einer Rückfrage) oder das Schließen des Fensters beendet das Programm.
 
-Unter Windows und macOS erscheint Dispofold in einem eigenen Fenster. Unter Linux öffnet sich die Oberfläche im
-Standardbrowser; ein kleines Fenster „Dispofold läuft“ hält das Programm dann in Betrieb: **Öffnen** zeigt die
-Oberfläche wieder im Browser, **Beenden** beendet das Programm.
+Dispofold erscheint in einem eigenen Fenster. Nur unter Linux auf einem Rechner ohne Grafikbeschleunigung öffnet
+sich die Oberfläche im Standardbrowser, weil das Fenster dort zu langsam wäre; ein kleines Fenster „Dispofold läuft“
+hält das Programm dann in Betrieb: **Öffnen** zeigt die Oberfläche wieder im Browser, **Beenden** beendet das
+Programm.
 
 ![Das kleine Fenster „Dispofold läuft“ unter Linux](../screenshots/desktop-laeuft.png)
 
