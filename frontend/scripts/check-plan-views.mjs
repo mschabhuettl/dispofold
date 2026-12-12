@@ -329,10 +329,24 @@ try {
     await page.keyboard.press('Control+z');
     await page.waitForTimeout(500);
     const undoneByKeys = (await api(page, `/api/plans/${month}`)).plan.assignments.find((a) => a.personId === other.personId && a.date === other.date);
-    check('Ctrl+Z in the grid takes the change back', Boolean(setByKeys.shiftId) && !undoneByKeys.shiftId && !undoneByKeys.pinned,
+    // the choice starts on the cell as it is now (free after the undo), so the arrow may land on Ersatzruhe or a shift
+    check('Ctrl+Z in the grid takes the change back', Boolean(setByKeys.shiftId || setByKeys.compRest)
+      && !undoneByKeys.shiftId && !undoneByKeys.compRest && !undoneByKeys.pinned,
       `${JSON.stringify(setByKeys)} -> ${JSON.stringify(undoneByKeys)}`);
+    // after a change the grid shows the new cell at once, while the figures of the plan still load (slowed down here)
+    const analysisPath = `**/api/plans/${month}/analysis`;
+    await page.route(analysisPath, async (route) => { await new Promise((r) => setTimeout(r, 3000)); await route.continue().catch(() => {}); });
+    await page.locator(`[data-cell="${other.personId}|${other.date}"]`).click();
+    await page.locator('.popover li button').nth(1).click();
+    await page.waitForFunction(([m, key]) => fetch(`/api/plans/${m}`).then((r) => r.json())
+      .then((s) => s.plan.assignments.some((a) => `${a.personId}|${a.date}` === key && a.shiftId)), [month, `${other.personId}|${other.date}`]);
+    await page.waitForTimeout(300);
+    const shownNow = await page.locator(`[data-cell="${other.personId}|${other.date}"]`).getAttribute('class');
+    check('after a change the grid shows the new cell before the figures are loaded', shownNow.includes('cell-shift'), shownNow);
+    await page.unroute(analysisPath);
+    await page.waitForTimeout(3500);
     // Fixieren and Fixierung lösen say so, with Rückgängig (the cell is pinned or not, whatever the steps above left)
-    // (from the page as the server has it: the grid is drawn again only after the figures of the undo are loaded)
+    // (from the page as the server has it)
     await page.reload();
     await page.locator('.roster-wrap table').waitFor();
     const toggles = [];

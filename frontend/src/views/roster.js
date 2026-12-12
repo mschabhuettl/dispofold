@@ -556,8 +556,11 @@ export async function render(root, ctx, params = []) {
     undo.clear();
     version++;
     state = { ...state, plan };
-    analysis = await api.analysis(month).catch(() => analysis);
+    // the cells at once: the grid never shows other cells than the page works with while the figures load
     focusKey = key;
+    drawTable();
+    analysis = await api.analysis(month).catch(() => analysis);
+    if (disposed) return;
     drawStatus();
     drawTable();
   }

@@ -24,6 +24,11 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   [Eingaben](docs/anleitung/eingaben.md#was-daraus-wurde) und [Vorführen](docs/vorfuehren.md) erklären es. Grenzen:
   Die Planung und die Demodaten sind nicht geändert (die Regeln stehen bis 1.0 fest); ob die Schicht an dem Tag
   wirklich voll besetzt war, prüft die Liste nicht, deshalb „etwa“.
+- **Nach Rückgängig keine alte Zelle mehr:** Nach dem Setzen einer Zelle, einem Tausch oder deren Rückgängig zeigte
+  der Dienstplan die Zelle noch so lange wie vorher, bis die Kennzahlen des Plans geladen waren; ein Klick in dieser
+  Zeit öffnete die Auswahl für den alten Stand. Jetzt zeigt die Tabelle die neue Zelle sofort, Kennzahlen und
+  Bedarfslücken kommen danach. Grenze: Nach einer Abwesenheit und ihrem Rückgängig wartet die Tabelle weiter, bis
+  Plan und Kennzahlen geladen sind.
 - **Bilder der Anleitung neu:** Die Bilder sind mit den Demodaten neu aufgenommen und zeigen den Reiter
   **Nach Personen** und den Menüknopf auf breiten Bildschirmen wie in 0.50.0.
 
