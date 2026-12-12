@@ -1,6 +1,6 @@
 # Plan bearbeiten
 
-Der **Dienstplan** zeigt den Plan des gewählten Monats auf drei Reitern: **Personen** (eine Zeile je Person, eine
+Der **Dienstplan** zeigt den Plan des gewählten Monats auf drei Reitern: **Nach Personen** (eine Zeile je Person, eine
 Spalte je Tag), **Funktionen** (derselbe Plan je Schicht, siehe [Plan nach Funktion](#plan-nach-funktion)) und
 **Zeitachse** (siehe [Bereichs-Zeitachse](#bereichs-zeitachse)). Hier ändert man einzelne Zellen, trägt
 Krankmeldungen ein, besetzt offene Dienste und druckt den Plan. Planen und das Ergebnis lesen: [Planen und Prüfen](planen.md).
@@ -74,9 +74,9 @@ Schichten der Bereiche der Person, **frei** und **Ersatzruhe**; die jetzige Wahl
 - **Fixieren** oder **Fixierung lösen** schaltet die Fixierung einer Zelle um, ohne den Dienst zu ändern.
 - Eine Vorgabe aus den **Eingaben** bleibt auch beim Lösen der Fixierungen bestehen und wird nur dort entfernt; die
   Auswahl sagt das.
-- **Tauschen …** (nur im Reiter **Personen**) tauscht den Dienst mit einer anderen Person, siehe
+- **Tauschen …** (nur im Reiter **Nach Personen**) tauscht den Dienst mit einer anderen Person, siehe
   [unten](#dienste-tauschen).
-- **Abwesenheit eintragen …** (nur im Reiter **Personen**) trägt ab diesem Tag eine Abwesenheit ein, etwa eine
+- **Abwesenheit eintragen …** (nur im Reiter **Nach Personen**) trägt ab diesem Tag eine Abwesenheit ein, etwa eine
   Krankmeldung, siehe [unten](#abwesenheit-im-plan-eintragen). Geändert oder entfernt werden Abwesenheiten unter
   **Eingaben**; die Auswahl einer Abwesenheit sagt nur, welche es ist.
 - Bei einem **Konflikt** (Dienst trotz Abwesenheit, etwa nach einer Abwesenheit, die unter **Eingaben** auf einen
@@ -223,7 +223,7 @@ Die Links **Zeitachse** unter **Prüfen** öffnen diesen Reiter gleich auf Berei
 
 ![Das Menü Ausgabe](../screenshots/ausgabe.png)
 
-**Ausgabe**, **Drucken** in den Reitern **Personen** und **Funktionen** öffnet den Druckdialog des Browsers (im
+**Ausgabe**, **Drucken** in den Reitern **Nach Personen** und **Funktionen** öffnet den Druckdialog des Browsers (im
 Desktop-Programm den Druckdialog des Systems) mit einer eigenen Druckansicht; die Druckfunktion des Browsers
 (Strg+P) liefert dasselbe. Im Dialog lässt sich auch „Als PDF speichern“ wählen.
 
@@ -245,7 +245,7 @@ Desktop-Programm den Druckdialog des Systems) mit einer eigenen Druckansicht; di
   unten die Zeile **Bedarfslücken** mit der Zahl der Lücken je Tag.
 - **Plan nach Funktion:** die Funktionen nach Bereichen wie am Bildschirm, die Zeile „offen“ mit den Lücken
   wird mitgedruckt.
-- **Anzeige:** Der Druck zeigt die Namen so, wie unter **Anzeige** gewählt. Im Reiter **Personen** ist
+- **Anzeige:** Der Druck zeigt die Namen so, wie unter **Anzeige** gewählt. Im Reiter **Nach Personen** ist
   „Nachname Vorname“ voreingestellt, im Reiter **Funktionen** „Kürzel“.
 - **Rolle „nur lesen“:** gedruckt wird nur, was diese Rolle auch am Bildschirm sieht (Abwesenheiten als „ABW“).
 

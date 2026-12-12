@@ -55,7 +55,7 @@ Bildern.
    nächste Monat gewählt, wenn es für ihn Daten gibt, sonst der letzte Monat mit Daten; danach merkt sich der
    Browser die Wahl, bis er geschlossen wird. Seiten, die nicht von einem Monat abhängen (Regeln, Stammdaten,
    Updates), zeigen die Auswahl nicht.
-3. **Reiter:** Hat ein Menüpunkt mehrere Seiten, stehen sie als Reiter oben, zum Beispiel **Personen**,
+3. **Reiter:** Hat ein Menüpunkt mehrere Seiten, stehen sie als Reiter oben, zum Beispiel **Nach Personen**,
    **Funktionen** und **Zeitachse** im Dienstplan.
 4. **Seitentext:** Unter jedem Seitentitel sagt ein kurzer Text, wozu die Seite da ist. **Mehr dazu in der
    Anleitung** führt zum passenden Abschnitt dieser Anleitung.

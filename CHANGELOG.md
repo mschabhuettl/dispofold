@@ -11,6 +11,11 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   hinter dem „i“, die Rohzahl weiter im Tooltip. Planung und Bewertung sind unverändert, nur die Anzeige. Grenze: Die
   Prozente sagen, woher die Abzüge kommen, nicht ob der Plan gut ist; ob ein Plan besser ist als ein anderer, zeigt
   weiter nur der Vergleich der Zahl ([Was die Zahlen bedeuten](docs/anleitung/zahlen.md)).
+- **Reiter „Nach Personen“:** Der erste Reiter des Dienstplans heißt jetzt **Nach Personen** statt „Personen“,
+  neben **Funktionen** und **Zeitachse**; „Personen“ ist nur noch der Menüpunkt mit der Liste der Personen. Die
+  Anleitung folgt, und ihre Prüfung meldet jetzt jedes „Reiter **…**“, das keinen Reiter der Oberfläche nennt.
+  Grenzen: Die Bilder der Anleitung zeigen den Reiter noch mit dem alten Namen, bis sie neu aufgenommen werden
+  ([Plan bearbeiten](docs/anleitung/plan-bearbeiten.md)).
 - **Bedarf nach Bereich:** Unter **Einstellungen**, **Stammdaten**, **Bedarf** stehen die Zeilen jetzt nach Bereich
   gruppiert, in der Reihenfolge der Bereiche und mit dem Bereich als Überschrift; innerhalb eines Bereichs nach Art
   der Tage (jeden Tag, Montag bis Freitag, Wochenende, Feiertage, einzelne Daten) und Anfangszeit. Bearbeiten und

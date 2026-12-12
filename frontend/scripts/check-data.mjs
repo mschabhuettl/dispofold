@@ -73,7 +73,7 @@ try {
     await go(hash);
     return (await page.$$eval('.page-tabs a', (as) => as.map((a) => a.textContent))).join('|');
   };
-  for (const [hash, expected] of [['#/plan', 'Personen|Funktionen|Zeitachse'], ['#/pruefen', 'Probleme|Fairness'], ['#/person', 'Liste|Bereiche'],
+  for (const [hash, expected] of [['#/plan', 'Nach Personen|Funktionen|Zeitachse'], ['#/pruefen', 'Probleme|Fairness'], ['#/person', 'Liste|Bereiche'],
     ['#/uebernehmen', 'Übernehmen|Monate|Sichern'], ['#/regeln', 'Regeln|Stammdaten|Erweiterungen']]) {
     const tabs = await tabsOf(hash);
     check(`the tabs of ${hash}`, tabs === expected, tabs);

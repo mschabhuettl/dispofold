@@ -140,7 +140,7 @@ Bedarf und Regeln gingen vor.“
 
 ### 9. Zwei Dienste tauschen
 
-**Klicken:** Im Reiter **Personen** eine Zelle mit Dienst anklicken, **Tauschen …**, dann die Zelle einer anderen
+**Klicken:** Im Reiter **Nach Personen** eine Zelle mit Dienst anklicken, **Tauschen …**, dann die Zelle einer anderen
 Person aus demselben Bereich am selben Tag. Das Fenster **Dienste tauschen** zeigt, welche Zellen sich ändern, die
 Stunden beider Personen gegen ihr Ziel und was an Regelverstößen oder Nachteilen dazukäme oder wegfiele.
 **Tauschen**.
