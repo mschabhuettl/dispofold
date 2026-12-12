@@ -45,8 +45,8 @@ export async function render(root, ctx) {
     }
     // who could be asked: only where a duty can be set
     const ask = cellsEditable({ canEdit: ctx.canEdit, solving: state.solving, closed: state.plan.status === 'CLOSED' });
-    append(root, [verdict(state, analysis, dataset.shifts), problemSection(dataset, entries), gapSection(ctx, dataset, analysis, ask),
-      figuresSection(ctx, dataset, state, analysis, popover, wishFigure(ctx, state, period, rules)), qualitySection(dataset, entries), accountSection(dataset, analysis)]);
+    append(root, [verdict(state, analysis, dataset.shifts), problemSection(dataset, entries, ctx.month), gapSection(ctx, dataset, analysis, ask),
+      figuresSection(ctx, dataset, state, analysis, popover, wishFigure(ctx, state, period, rules)), qualitySection(dataset, entries, ctx.month), accountSection(dataset, analysis)]);
   }
   root.append(dataSection(dataset, month, rules, period?.absences ?? []));
   return () => popover.close();
@@ -129,7 +129,7 @@ function chips(ctx, dataset, list, popover) {
           ? h('ul', {}, rows.map(({ person, hit }) => h('li', {},
             h('button', { type: 'button', onclick: () => ctx.navigate(`person/${encodeURIComponent(person.id)}`) },
               h('span.candidate-name', {}, personName(person)), h('span', {}, hit.date ? dayLabel(hit.date) : t('roster.chipMonth')),
-              h('span.hit-text.muted', {}, hitText(hit, areaName, shiftCodes(dataset)))),
+              h('span.hit-text.muted', {}, hitText(hit, areaName, shiftCodes(dataset), ctx.month))),
             hit.date && h('a.cell-link', { href: cellHref(person.id, hit.date),
               'aria-label': t('wishOverview.showLabel', { name: personName(person), day: dayLabel(hit.date) }) }, t('wishOverview.show')))))
           : h('p.muted', {}, t('roster.chipNone'))]);
@@ -179,7 +179,7 @@ function verdict(state, analysis, shifts) {
 }
 
 /** The rule violations by rule. */
-function problemSection(dataset, entries) {
+function problemSection(dataset, entries, month) {
   const areaName = new Map(dataset.areas.map((a) => [a.id, a.name]));
   const section = h('section.check-section', { id: 'check-problems' }, h('h2', {}, t('check.problems.title'), info(t('help.check.problems'), t('check.problems.title'))),
     h('p.muted', {}, t('check.problems.help')));
@@ -187,11 +187,11 @@ function problemSection(dataset, entries) {
   const hard = entries.filter((e) => e.hit.level === 'HARD');
   if (!hard.length) return append(section, [h('p', {}, t('check.problems.none'))]);
   return append(section, [h('p.muted', {}, t('check.problems.count', { count: hard.length })), groupProblems(hard, 'rule').map((g) => fold(
-    [groupLabel('rule', g), ' ', h('span.muted', {}, `(${g.entries.length})`)], h('ul.check-list', {}, g.entries.map((e) => entryItem(e, 'rule', areaName, shiftCodes(dataset))))))]);
+    [groupLabel('rule', g), ' ', h('span.muted', {}, `(${g.entries.length})`)], h('ul.check-list', {}, g.entries.map((e) => entryItem(e, 'rule', areaName, shiftCodes(dataset), month)))))]);
 }
 
 /** Overstaffing and the quality rules the Dienstplan points at: no errors, collapsed, with a grouping and three filters. */
-function qualitySection(dataset, all) {
+function qualitySection(dataset, all, month) {
   const areaName = new Map(dataset.areas.map((a) => [a.id, a.name]));
   const entries = all?.filter((e) => e.hit.level !== 'HARD');
   if (!entries) return null; // the rule violations say that the list failed
@@ -217,7 +217,7 @@ function qualitySection(dataset, all) {
     const shown = filterProblems(entries, filter);
     list.replaceChildren(h('p.muted', {}, t('check.problems.count', { count: shown.length })),
       ...groupProblems(shown, by).map((g) => fold([groupLabel(by, g), ' ', h('span.muted', {}, `(${g.entries.length})`)],
-        h('ul.check-list', {}, g.entries.map((e) => entryItem(e, by, areaName, shiftCodes(dataset)))))));
+        h('ul.check-list', {}, g.entries.map((e) => entryItem(e, by, areaName, shiftCodes(dataset), month))))));
   }
   draw();
   return section;
@@ -231,7 +231,7 @@ function groupLabel(by, g) {
 }
 
 /** One entry: level, what the group heading does not say (rule, day), the person (link), the text. */
-function entryItem(e, by, areaName, shiftCode) {
+function entryItem(e, by, areaName, shiftCode, month) {
   const { hit, person } = e;
   const level = hit.level === 'HARD' ? 'badge-hard' : hit.level === 'MEDIUM' ? 'badge-warn' : null;
   return h('li', { 'data-rule': hit.constraintId, 'data-level': hit.level },
@@ -243,7 +243,7 @@ function entryItem(e, by, areaName, shiftCode) {
     // the day as a link to the person's cell in the plan; grouped by day "Im Plan zeigen"
     person && groupKey(e, 'day') ? h('a', { href: cellHref(person.id, hit.date) }, by === 'day' ? t('wishOverview.show') : dayLabel(hit.date))
       : by !== 'day' && h('span', {}, groupKey(e, 'day') ? dayLabel(hit.date) : t('roster.chipMonth')),
-    h('span.hit-text', {}, hitText(hit, areaName, shiftCode)),
+    h('span.hit-text', {}, hitText(hit, areaName, shiftCode, month)),
     e.kept && h('span.hit-text.muted', {}, e.kept === 'fixed' ? t('roster.conflictFixed') : t('roster.conflictPinned')));
 }
 

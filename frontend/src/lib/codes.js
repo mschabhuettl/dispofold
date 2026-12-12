@@ -1,4 +1,5 @@
 // Texts for codes sent by the server (docs/api.md, "Fehlercodes"): errors, import messages, constraints and hits.
+import { dayLabel } from './dates.js';
 import { codeText, formatParams, t } from './texts.js';
 
 /** Entry kinds named in import messages (param "kind"). */
@@ -68,14 +69,28 @@ export function shiftCodes(dataset) {
   return new Map(dataset.shifts.map((s) => [s.id, s.code ?? s.id]));
 }
 
-/** Explanation of one constraint hit; the code may come with or without the 'hit.' prefix. */
-export function hitText(hit, areaNames = null, shiftCodes = null) {
+/** Date and date-time values of params within the month as the plan writes the day, with the time after it. */
+function shortDays(params, month) {
+  const out = { ...(params ?? {}) };
+  for (const [k, v] of Object.entries(out)) {
+    const m = typeof v === 'string' ? /^((\d{4}-\d{2})-\d{2})(?:T(\d{2}:\d{2})(?::\d{2})?)?$/.exec(v) : null;
+    if (m?.[2] === month) out[k] = m[3] ? `${dayLabel(m[1])} ${m[3]}` : dayLabel(m[1]);
+  }
+  return out;
+}
+
+/**
+ * Explanation of one constraint hit; the code may come with or without the 'hit.' prefix. Days of the planning month
+ * (YYYY-MM, when given) in the short form of the plan ("Di 12.01."), other days in full.
+ */
+export function hitText(hit, areaNames = null, shiftCodes = null, month = null) {
   if (!hit.code) return hit.text ?? '';
   // the area by its name and the shift by its code where the caller knows them
   let params = areaNames?.has(hit.params?.areaId) ? { ...hit.params, areaId: areaNames.get(hit.params.areaId) } : hit.params;
   for (const name of ['shiftId', 'previousShiftId', 'fromShiftId', 'toShiftId']) {
     if (shiftCodes?.has(params?.[name])) params = { ...params, [name]: shiftCodes.get(params[name]) };
   }
+  if (month) params = shortDays(params, month);
   let key = hit.code.startsWith('hit.') ? hit.code : `hit.${hit.code}`;
   // the scaled goal is only named when it differs from the goal
   if (key === 'hit.targetHours' && params?.scaledMinutes != null && params.scaledMinutes !== params.targetMinutes) key = 'hit.targetHoursScaled';

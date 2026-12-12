@@ -19,3 +19,16 @@ test('hit texts name the shift by its code when the codes are given', () => {
   assert.match(hitText({ code: 'dailyRest', params: { restMinutes: 600, previousShiftId: 'AN-T', previousDate: '2027-01-31' } }, null, codes), /nach Dienst A2 am/);
   assert.match(hitText({ code: 'overstaffing', params: { areaId: 'X', from: '2030-03-01T08:00', to: '2030-03-01T10:00', planned: 3, upper: 2 } }, null, codes), /^Bereich X,/);
 });
+
+test('hit texts: days of the planning month in the short form of the plan, other days in full', () => {
+  const codes = new Map([['AN-T', 'A2'], ['AN-S', 'A3']]);
+  const rest = { code: 'dailyRest', params: { restMinutes: 600, previousShiftId: 'AN-T', previousDate: '2027-01-31' } };
+  // the previous day in the month: short with the weekday; without the month or outside it: in full
+  assert.match(hitText(rest, null, codes, '2027-01'), /nach Dienst A2 am So 31\.01\./);
+  assert.match(hitText(rest, null, codes, '2027-02'), /nach Dienst A2 am 31\.01\.2027/);
+  assert.match(hitText(rest, null, codes), /am 31\.01\.2027/);
+  // date and time: the short day with the time
+  const over = { code: 'overstaffing', params: { areaId: 'X', from: '2030-03-01T08:00', to: '2030-03-01T10:00', planned: 3, upper: 2 } };
+  const text = hitText(over, null, codes, '2030-03');
+  assert.ok(text.includes('Fr 01.03. 08:00') && !text.includes('2030'), text);
+});
