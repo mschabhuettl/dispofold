@@ -82,6 +82,10 @@ Neue Schichten bekommen ihre Id vom Programm; der Code lässt sich ändern.
 Der Bedarf sagt, wie viele Personen ein Bereich zu welcher Zeit braucht. Er ist die wichtigste Vorgabe für die
 Planung: Jede fehlende Person ist eine [Lücke](begriffe.md#lücke).
 
+Die Liste ist nach Bereichen gruppiert, in der Reihenfolge der Bereiche, mit dem Bereich als Überschrift. Innerhalb
+eines Bereichs kommen zuerst die Zeilen für jeden Tag, dann Montag bis Freitag, Wochenende, Feiertage und zuletzt
+einzelne Daten, jeweils nach der Anfangszeit.
+
 | Feld | Bedeutung |
 |---|---|
 | Bereich | für welchen Bereich der Bedarf gilt; jeder Dienst des Bereichs in dieser Zeit zählt zur Besetzung |

@@ -312,6 +312,7 @@ table.roster th.person { position: sticky; left: 0; z-index: 1; background: var(
 table.roster thead th.person { z-index: 3; font-weight: 600; }
 table.roster th.person .meta { color: var(--text-muted); font-size: .78rem; }
 table.roster td.sum { text-align: right; padding: 0 .4rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.data tr.group th { background: var(--surface-2); text-align: left; color: var(--primary); }
 table.roster tr.group th { position: sticky; left: 0; background: var(--surface-2); text-align: left; padding: .3rem .5rem; color: var(--primary); }
 table.roster td.cell { padding: 0; text-align: center; height: 1.9rem; }
 table.roster td.weekend { background: var(--weekend); }
