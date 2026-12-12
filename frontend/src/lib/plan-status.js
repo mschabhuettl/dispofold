@@ -31,6 +31,14 @@ export function planHeadline({ solving = false, seconds = 0, improvedSeconds = n
   return open === 0 ? { level: 'good', text: t('roster.headline.good') } : { level: 'none', text: t('roster.headline.unknown') };
 }
 
+/**
+ * The plan's state in the status line of the Dienstplan: "abgeschlossen", "Entwurf (abgebrochen)" for a plan the
+ * server keeps as STOPPED (a run stopped or cut off by a restart left its state up to then; planning again ends it),
+ * else "Entwurf". Printouts keep printStatus (lib/print.js).
+ */
+export const planStatusWord = (status) => (status === 'CLOSED' ? t('print.status.closed')
+  : status === 'STOPPED' ? t('roster.status.stopped') : t('print.status.draft'));
+
 /** The message when a planning ends: whether its time limit ended it before its moves (the plan then depends on the machine). */
 export const finishedMessage = ({ timeLimitReached = false }) => (timeLimitReached ? t('roster.finishedTimeLimit') : t('roster.finished'));
 

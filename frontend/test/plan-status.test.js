@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { areasWithoutDemand, chipCount, closeChecklist, defaultSolveMode, hasDuties, finishedMessage, openDuties, planHeadline, problemConstraints, scoreWords } from '../src/lib/plan-status.js';
+import { t } from '../src/lib/texts.js';
+import { areasWithoutDemand, chipCount, closeChecklist, defaultSolveMode, hasDuties, finishedMessage, openDuties, planHeadline, planStatusWord, problemConstraints, scoreWords } from '../src/lib/plan-status.js';
 
 test('headline: one verdict with one number, rule violations first', () => {
   assert.deepEqual(planHeadline({ hard: 0, open: 0, uncoveredHours: 0 }), { level: 'good', text: 'Plan verwendbar' });
@@ -108,4 +109,15 @@ test('Planen asks how to plan only for duties of people in the data', () => {
   assert.equal(hasDuties([{ personId: 'E1', shiftId: null }, { personId: 'P0001', shiftId: 'A1' }], people), false);
   assert.equal(hasDuties([{ personId: 'E2', shiftId: 'F' }, { personId: 'P0001', shiftId: 'A1' }], people), true);
   assert.equal(hasDuties([], people), false);
+});
+
+test('status word: an aborted run shows as "Entwurf (abgebrochen)" until the month is planned again', () => {
+  assert.equal(planStatusWord('STOPPED'), 'Entwurf (abgebrochen)');
+  // planned again to the end, or still running: a plain draft
+  assert.equal(planStatusWord('SOLVED'), 'Entwurf');
+  assert.equal(planStatusWord('SOLVING'), 'Entwurf');
+  assert.equal(planStatusWord('FAILED'), 'Entwurf');
+  assert.equal(planStatusWord('CLOSED'), 'abgeschlossen');
+  // the same word as on the Monate page
+  assert.equal(planStatusWord('STOPPED'), t('months.plan.STOPPED'));
 });
