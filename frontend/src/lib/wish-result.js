@@ -3,10 +3,11 @@
 
 /**
  * One result per wish: { wish, status: 'met' | 'unmet' | 'uncounted', reason, planned }.
- * reason (for 'unmet' and 'uncounted'): 'limit' | 'fixed' | 'absent' | 'other'; planned is the shift id in the plan
- * (null: free).
+ * reason (for 'unmet' and 'uncounted'): 'limit' | 'fixed' | 'absent' | 'never' | 'onRequest' | 'other'; planned is
+ * the shift id in the plan (null: free). restricted (personId, date, shiftId) => 'NEVER' | 'ON_REQUEST' | null tells a
+ * shift wish the person's own restriction keeps the planning from (restrictions.js, restrictionKindTest).
  */
-export function wishResults({ wishes, assignments, absences = [], fixed = [], limit }) {
+export function wishResults({ wishes, assignments, absences = [], fixed = [], limit, restricted = null }) {
   const planned = new Map((assignments ?? []).map((a) => [`${a.personId}|${a.date}`, a]));
   const absent = new Set(absences.map((a) => `${a.personId}|${a.date}`));
   const fixedDay = new Set(fixed.filter((f) => f.shiftId).map((f) => `${f.personId}|${f.date}`));
@@ -22,7 +23,9 @@ export function wishResults({ wishes, assignments, absences = [], fixed = [], li
       : wish.kind === 'SHIFT' ? shift === wish.shiftId : shift !== wish.shiftId;
     if (!counted.has(wish)) return { wish, status: 'uncounted', reason: 'limit', planned: shift };
     if (met) return { wish, status: 'met', reason: null, planned: shift };
-    const reason = a?.pinned || fixedDay.has(key) ? 'fixed' : absent.has(key) ? 'absent' : 'other';
+    const kind = wish.kind === 'SHIFT' ? restricted?.(wish.personId, wish.date, wish.shiftId) : null;
+    const reason = a?.pinned || fixedDay.has(key) ? 'fixed' : absent.has(key) ? 'absent'
+      : kind === 'NEVER' ? 'never' : kind === 'ON_REQUEST' ? 'onRequest' : 'other';
     return { wish, status: 'unmet', reason, planned: shift };
   });
 }

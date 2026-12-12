@@ -238,11 +238,15 @@ export async function render(root, ctx, params = []) {
     } }, gapDay ? t('roster.jumpGap') : t('roster.jumpConflict')));
   }
 
-  /** "Wünsche ansehen": the counted wishes per person come from the rules, which the page may not have loaded. */
+  /**
+   * "Wünsche ansehen": the counted wishes per person and the categories of shifts without one come from the rules,
+   * which the page may not have loaded.
+   */
   async function openWishes(person = '') {
-    const limit = (rules ?? await guarded(() => api.rules()))?.maxWishesPerPerson;
+    const loaded = rules ?? await guarded(() => api.rules());
+    const limit = loaded?.maxWishesPerPerson;
     if (limit == null || disposed) return;
-    closeWishes = openWishOverview({ month, dataset, period, state, limit, onJump: showCell, person });
+    closeWishes = openWishOverview({ month, dataset, period, state, limit, rules: loaded, onJump: showCell, person });
   }
 
   /** A cell into view with the keyboard on it; an area or search that hides its row is cleared first. */

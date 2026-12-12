@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { needsRulesForCategories, onRequestTest, restrictionAppliesOn, shiftCategory } from '../src/lib/restrictions.js';
+import { needsRulesForCategories, onRequestTest, restrictionAppliesOn, restrictionKindTest, shiftCategory } from '../src/lib/restrictions.js';
 import { restrictionFromForm } from '../src/lib/masterdata-edit.js';
 
 const shifts = [
@@ -73,3 +73,17 @@ test('the rules are loaded only for category restrictions and shifts without a c
   assert.equal(needsRulesForCategories({ restrictions: [], shifts }), false);
 });
 
+
+test('the restriction that keeps the planning from a shift: by shift or category, "nie" before "nur von Hand"', () => {
+  const shifts = [{ id: 'T', category: 'DAY' }, { id: 'N', category: 'NIGHT' }, { id: 'S', category: 'LATE' }];
+  const kind = restrictionKindTest([
+    { personId: 'P1', shiftId: 'T', kind: 'ON_REQUEST', weekday: 0 },
+    { personId: 'P1', shiftId: null, category: 'NIGHT', kind: 'NEVER', weekday: 0 },
+    { personId: 'P1', shiftId: 'T', kind: 'NEVER', weekday: 5 }, // Fridays
+  ], shifts);
+  assert.equal(kind('P1', '2027-01-04', 'T'), 'ON_REQUEST');
+  assert.equal(kind('P1', '2027-01-08', 'T'), 'NEVER');
+  assert.equal(kind('P1', '2027-01-04', 'N'), 'NEVER');
+  assert.equal(kind('P1', '2027-01-04', 'S'), null);
+  assert.equal(kind('P2', '2027-01-04', 'T'), null);
+});

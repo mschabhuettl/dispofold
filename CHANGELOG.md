@@ -14,6 +14,16 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   verloren, und die gespeicherte Bewertung stimmt danach mit der Auswertung überein. Grenzen: Abwesenheiten mit
   einer Abwesenheitsart, die es nicht mehr gibt, bleiben stehen; abgeschlossene Monate und ein Monat, der gerade
   geplant wird, bleiben unverändert ([Daten](docs/anleitung/daten.md)).
+- **Warum Schichtwünsche offen bleiben:** Gemessen mit den Demodaten und Seed 1 bleiben 37 Schichtwünsche offen. Bei 5
+  widerspricht der Wunsch einer Ausnahme der Person („nie“ oder „nur von Hand“), bei 8 braucht der Bedarf die
+  Person an dem Tag in einer anderen Schicht, bei 24 ist die Person frei, die gewünschte Schicht aber schon voll
+  besetzt: Eine Person mehr wäre Überbesetzung, die schwerer wiegt als jeder Wunsch, und ein Tausch kostet mehr an
+  Regeln, als der Wunsch bringt. Die Liste der Wünsche (unter **Eingaben** und **Wünsche ansehen**) nennt jetzt
+  für einen Schichtwunsch gegen eine Ausnahme der Person diesen Grund („gesperrt“ oder „nur von Hand“), der
+  allgemeine Grund nennt die volle Besetzung als Beispiel, und die Seiten
+  [Eingaben](docs/anleitung/eingaben.md#was-daraus-wurde) und [Vorführen](docs/vorfuehren.md) erklären es. Grenzen:
+  Die Planung und die Demodaten sind nicht geändert (die Regeln stehen bis 1.0 fest); ob die Schicht an dem Tag
+  wirklich voll besetzt war, prüft die Liste nicht, deshalb „etwa“.
 - **Bilder der Anleitung neu:** Die Bilder sind mit den Demodaten neu aufgenommen und zeigen den Reiter
   **Nach Personen** und den Menüknopf auf breiten Bildschirmen wie in 0.50.0.
 

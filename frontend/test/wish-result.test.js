@@ -48,3 +48,13 @@ test('overview: met of the counted wishes, those beyond the limit left out', () 
   assert.deepEqual(metOfCounted(r), { met: 1, total: 2 });
   assert.deepEqual(metOfCounted([]), { met: 0, total: 0 });
 });
+
+test('a shift wish against the person\'s own restriction says so', () => {
+  const wishes = [{ personId: 'P1', date: '2027-01-04', kind: 'SHIFT', shiftId: 'N' }, { personId: 'P1', date: '2027-01-05', kind: 'SHIFT', shiftId: 'T' },
+    { personId: 'P1', date: '2027-01-06', kind: 'SHIFT', shiftId: 'S' }, { personId: 'P1', date: '2027-01-07', kind: 'OFF' }];
+  const restricted = (personId, date, shiftId) => ({ N: 'NEVER', T: 'ON_REQUEST' })[shiftId] ?? null;
+  const results = wishResults({ wishes, assignments: [{ personId: 'P1', date: '2027-01-07', shiftId: 'S' }], limit: 10, restricted });
+  assert.deepEqual(results.map((r) => r.reason), ['never', 'onRequest', 'other', 'other']);
+  // without the test the reason stays the general one
+  assert.deepEqual(wishResults({ wishes, assignments: [], limit: 10 }).slice(0, 2).map((r) => r.reason), ['other', 'other']);
+});

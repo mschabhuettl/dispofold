@@ -37,6 +37,20 @@ export function needsRulesForCategories(dataset) {
 }
 
 /**
+ * A test (personId, date, shiftId) => 'NEVER' | 'ON_REQUEST' | null: a restriction of the person keeps the planning
+ * from that shift that day, by shift or by its category (see shiftCategory); "nie" before "nur von Hand".
+ */
+export function restrictionKindTest(restrictions, shifts, rules = null) {
+  const categories = new Map(shifts.map((s) => [s.id, shiftCategory(s, rules)]));
+  return (personId, date, shiftId) => {
+    const category = categories.get(shiftId) ?? null;
+    const kinds = (restrictions ?? []).filter((r) => r.personId === personId && restrictionAppliesOn(r, date)
+      && (r.shiftId ? r.shiftId === shiftId : category != null && r.category === category)).map((r) => r.kind);
+    return kinds.includes('NEVER') ? 'NEVER' : kinds.includes('ON_REQUEST') ? 'ON_REQUEST' : null;
+  };
+}
+
+/**
  * A test (personId, date, shiftId) => boolean: the shift is only on request for the person that day, by shift or by
  * its category (see shiftCategory). Viewers get no restrictions, so nothing matches for them.
  */

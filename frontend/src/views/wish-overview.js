@@ -5,14 +5,15 @@ import { h } from '../lib/dom.js';
 import { personName } from '../lib/grid-model.js';
 import { t } from '../lib/texts.js';
 import { metOfCounted, overviewRows, wishPeople, wishResults } from '../lib/wish-result.js';
+import { restrictionKindTest } from '../lib/restrictions.js';
 
 /**
  * Opens the dialog. state is the plan state of the page ({ plan, solving, stale }), limit the wishes counted per
- * person, person the person filter to start with; onJump(personId, date) runs after the dialog closed by "Im Plan
+ * person, rules for the categories of shifts without one, person the person filter to start with; onJump(personId, date) runs after the dialog closed by "Im Plan
  * zeigen". Returns a function that closes the dialog without a jump (the page is left), with isOpen() and person() for
  * opening it again with a newer state.
  */
-export function openWishOverview({ month, dataset, period, state, limit, onJump, person = '' }) {
+export function openWishOverview({ month, dataset, period, state, limit, rules = null, onJump, person = '' }) {
   const people = new Map(dataset.people.map((p) => [p.id, p]));
   const shifts = new Map(dataset.shifts.map((s) => [s.id, s]));
   const nameOf = (id) => (people.has(id) ? personName(people.get(id)) : id);
@@ -20,7 +21,8 @@ export function openWishOverview({ month, dataset, period, state, limit, onJump,
   // results only for a plan that is there and not being planned right now (as on Eingaben)
   const withResults = state.plan.assignments.length > 0 && !state.solving;
   const results = withResults
-    ? wishResults({ wishes: period.wishes, assignments: state.plan.assignments, absences: period.absences, fixed: period.fixed, limit })
+    ? wishResults({ wishes: period.wishes, assignments: state.plan.assignments, absences: period.absences, fixed: period.fixed, limit,
+      restricted: restrictionKindTest(dataset.restrictions, dataset.shifts, rules) })
     : period.wishes.map((wish) => ({ wish, status: null }));
   const wishText = (w) => (w.kind === 'OFF' ? t('inputs.wish.off') : w.kind === 'DUTY' ? t('inputs.wish.duty')
     : w.kind === 'SHIFT' ? t('inputs.wishText.shift', { shift: shiftLabel(w.shiftId) })
@@ -29,7 +31,8 @@ export function openWishOverview({ month, dataset, period, state, limit, onJump,
     if (r.status === 'met') return h('span.wish-met', {}, t('inputs.result.met'));
     const planned = r.planned ? shiftLabel(r.planned) : t('inputs.result.free');
     const reason = r.reason === 'limit' ? t('inputs.result.limit', { limit }) : r.reason === 'fixed' ? t('inputs.result.fixed')
-      : r.reason === 'absent' ? t('inputs.result.absent') : t('inputs.result.other', { planned });
+      : r.reason === 'absent' ? t('inputs.result.absent') : r.reason === 'never' ? t('inputs.result.never')
+      : r.reason === 'onRequest' ? t('inputs.result.onRequest') : t('inputs.result.other', { planned });
     return [h('strong.wish-unmet', {}, r.status === 'uncounted' ? t('inputs.result.uncounted') : t('inputs.result.unmet')), h('div.muted', {}, reason)];
   };
 

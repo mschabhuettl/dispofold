@@ -99,7 +99,7 @@ try {
     [name(p1), 'Mo 04.01.', 'frei gewünscht', 'nicht erfüllt Der Tag ist durch eine Vorgabe festgelegt.'],
     [name(p1), 'Di 05.01.', 'frei gewünscht', 'nicht gezählt Es zählen nur die ersten 2 Wünsche der Person nach Datum.'],
     [name(p2), 'Mi 06.01.', 'arbeiten', 'nicht erfüllt An dem Tag ist die Person abwesend.'],
-    [name(p2), 'Do 07.01.', `Schicht ${label(s2)}`, `nicht erfüllt Im Plan: ${label(s3)}. Bedarf oder Regeln gingen vor; ein Wunsch gilt nur, so gut es geht.`],
+    [name(p2), 'Do 07.01.', `Schicht ${label(s2)}`, `nicht erfüllt Im Plan: ${label(s3)}. Bedarf oder Regeln gingen vor, etwa weil die Schicht schon voll besetzt war; ein Wunsch gilt nur, so gut es geht.`],
   ];
   if (name(p2).localeCompare(name(p1), 'de') < 0) expected.push(...expected.splice(0, 3));
   check('every wish with its result and reason, by name and date', JSON.stringify(await rows()) === JSON.stringify(expected), JSON.stringify(await rows()));

@@ -7,6 +7,7 @@ import { absenceName, cellHref, personName } from '../lib/grid-model.js';
 import { absenceRanges, applyChange, change, daysOf, inverse, stillApplies } from '../lib/period-merge.js';
 import { findPerson, parseDays, wishChanges } from '../lib/wish-entry.js';
 import { wishResults } from '../lib/wish-result.js';
+import { restrictionKindTest } from '../lib/restrictions.js';
 import { messageText } from '../lib/codes.js';
 import { info } from '../lib/info.js';
 import { t } from '../lib/texts.js';
@@ -487,14 +488,16 @@ export async function render(root, ctx) {
     for (const w of period.wishes) counts.set(w.personId, (counts.get(w.personId) ?? 0) + 1);
     // what the plan did with each wish (only for planners, as the wishes themselves, and when there is a plan)
     const results = showWishes && state?.plan?.assignments?.length ? new Map(wishResults({ wishes: period.wishes, assignments: state.plan.assignments,
-      absences: period.absences, fixed: period.fixed, limit }).map((r) => [`${r.wish.personId}|${r.wish.date}`, r])) : null;
+      absences: period.absences, fixed: period.fixed, limit, restricted: restrictionKindTest(dataset.restrictions, dataset.shifts, rules) })
+      .map((r) => [`${r.wish.personId}|${r.wish.date}`, r])) : null;
     const resultCell = (w) => {
       const r = results.get(`${w.personId}|${w.date}`);
       if (!r) return '';
       if (r.status === 'met') return h('span.wish-met', {}, t('inputs.result.met'));
       const planned = r.planned ? shiftLabel(r.planned) : t('inputs.result.free');
       const reason = r.reason === 'limit' ? t('inputs.result.limit', { limit }) : r.reason === 'fixed' ? t('inputs.result.fixed')
-        : r.reason === 'absent' ? t('inputs.result.absent') : t('inputs.result.other', { planned });
+        : r.reason === 'absent' ? t('inputs.result.absent') : r.reason === 'never' ? t('inputs.result.never')
+      : r.reason === 'onRequest' ? t('inputs.result.onRequest') : t('inputs.result.other', { planned });
       return [h('strong.wish-unmet', {}, r.status === 'uncounted' ? t('inputs.result.uncounted') : t('inputs.result.unmet')), h('div.muted', {}, reason)];
     };
     const summary = () => {

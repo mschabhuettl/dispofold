@@ -119,8 +119,13 @@ V2 Transport spät 11:30 am 28.“
 Wunsch heißt vielleicht, eine Vorgabe heißt sicher.“
 
 Andere Dienstwünsche gehen in den Demodaten nicht immer auf (etwa Ahornbichler Anna mit A1 am 27.): Ein Wunsch ist
-weich, Bedarf und Regeln gehen vor. Wer das zeigen will, sagt es dazu; für die Vorführung die zwei Wünsche oben
-nehmen.
+weich, Bedarf und Regeln gehen vor. Gemessen mit den Demodaten und Seed 1 (37 Schichtwünsche bleiben offen): Bei 5
+widerspricht der Wunsch einer Ausnahme der Person („nie“ oder „nur von Hand“; die Liste sagt das jetzt), bei 8
+braucht der Bedarf die Person an dem Tag in einer anderen Schicht, und bei 24 ist die Person frei, die gewünschte
+Schicht aber schon voll besetzt. Dann wäre sie dort zu viel, und Überbesetzung wiegt schwerer als jeder Wunsch; ein
+Tausch mit jemandem aus der Schicht kostet mehr an Regeln (Dienstblöcke, einzelne freie Tage, Wechsel zwischen Tag
+und Nacht, Stunden), als der Wunsch bringt. Wer das zeigen will, sagt es dazu; für die Vorführung die zwei Wünsche
+oben nehmen.
 
 ### 7. Verbessern
 
