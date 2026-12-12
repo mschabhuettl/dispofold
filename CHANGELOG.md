@@ -11,6 +11,11 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   hinter dem „i“, die Rohzahl weiter im Tooltip. Planung und Bewertung sind unverändert, nur die Anzeige. Grenze: Die
   Prozente sagen, woher die Abzüge kommen, nicht ob der Plan gut ist; ob ein Plan besser ist als ein anderer, zeigt
   weiter nur der Vergleich der Zahl ([Was die Zahlen bedeuten](docs/anleitung/zahlen.md)).
+- **„Plan veraltet“ mit der Tastatur:** Die Gründe des Hinweises **Plan veraltet: neu planen** standen nur im
+  Tooltip und brauchten die Maus. Jetzt stehen sie hinter dem **i** neben dem Hinweis: erreichbar mit Tab, Enter
+  öffnet sie, ein Bildschirmleser liest sie als Status vor, Escape schließt
+  ([Planen](docs/anleitung/planen.md#hinweis-plan-veraltet-neu-planen)). Grenzen: Der Hinweis
+  „Zeitgrenze erreicht“ hat seinen Grund weiter nur als Tooltip.
 - **Update-Frage verständlicher:** Im Programm am eigenen Rechner sagt das Fenster einer neuen Version vor **Jetzt
   installieren** jetzt in einfachen Worten, was passiert: Dispofold lädt die neue Version herunter, sichert vorher die
   Daten und startet neu, die Seite lädt von selbst wieder; Pläne, Eingaben, Personen, Regeln und Einstellungen
