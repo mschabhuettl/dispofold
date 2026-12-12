@@ -35,7 +35,8 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
  * minimum in the windows of 3 hours and more and minimum + 1 in the shorter ones (see {@link #withLongFixed}), one
  * with {@code ~nofix} no duties fixed by hand, one with {@code ~cold} the search from a start plan with gaps (see
  * {@link #coldSolve}), one with {@code ~bound} one more area with people bound to it whose scaled targets lie above
- * its minimum (see {@link BoundArea}, with its own line),
+ * its minimum (see {@link BoundArea}, with its own line), each month a line TARGET with the people against the target
+ * tolerance and the duties partly outside the demand (see {@link #target}),
  * {@code -Dsolver.staffing.habitMonths} the months of the habits,
  * {@code -Dsolver.staffing.dump} a folder for the assignments of each solved month, {@code -Dsolver.staffing.load}
  * a folder with them to analyse instead of solving, {@code -Dsolver.staffing.drivers=true} what holds the duties
@@ -148,11 +149,60 @@ class StaffingBenchmarkTest {
             if (name.contains("~bound")) {
                 LOG.infof("BOUND %s moves %d seed %d: %s", name.trim(), moves, seed, BoundArea.report(solved));
             }
+            LOG.infof("TARGET %s moves %d seed %d: %s", name.trim(), moves, seed, target(solved));
             LOG.infof("STAFFING %s moves %d seed %d weights %s tolerance %s habit months %s: %s; %s; %s, wall %d s",
                     name.trim(), moves, seed, weights, tolerance, habitMonths, line(solved, facade.analyze(solved)),
                     PlanMetrics.of(input, result.assignments()), PlanMetrics.staffing(solved),
                     result.elapsedMillis() / 1000);
         }
+    }
+
+    /**
+     * The people against the target tolerance under the scaled target (more than it under, the smallest deviation of
+     * those inside it, those inside it less than 1 hour from its edge) and the duties of the month that lie partly
+     * outside every demand section of their area, with those hours.
+     */
+    static String target(PlanningInput solved) {
+        Roster roster = new RosterBuilder(solved, true).build();
+        java.util.Map<Staff, Long> counted = new java.util.HashMap<>();
+        long partly = 0;
+        long outside = 0;
+        for (DutyCell c : roster.getCells()) {
+            if (!c.isInMonth()) {
+                continue;
+            }
+            counted.merge(c.getStaff(), (long) c.getCountedMinutes(), Long::sum);
+            if (c.isWork() && !c.getShift().isCompRest()) {
+                long covered = 0;
+                for (DemandSegment g : roster.getSegments()) {
+                    if (g.areaId().equals(c.getAreaId()) && g.start() < c.getEnd() && g.end() > c.getStart()) {
+                        covered += Math.min(c.getEnd(), g.end()) - Math.max(c.getStart(), g.start());
+                    }
+                }
+                if (covered < c.getDurationMinutes()) {
+                    partly++;
+                    outside += c.getDurationMinutes() - covered;
+                }
+            }
+        }
+        long beyond = 0;
+        long near = 0;
+        Long smallest = null;
+        for (Staff s : roster.getStaff()) {
+            long deviation = counted.getOrDefault(s, 0L) - s.getScaledTargetMinutes();
+            if (deviation < -s.getTargetToleranceMinutes()) {
+                beyond++;
+                continue;
+            }
+            if (deviation < 60 - s.getTargetToleranceMinutes()) {
+                near++;
+            }
+            smallest = smallest == null ? deviation : Math.min(smallest, deviation);
+        }
+        return String.format(Locale.ROOT, "more than the tolerance under the scaled target %d, smallest deviation"
+                + " inside the tolerance %+.2f h, inside it less than 1 h from its edge %d, duties partly outside the"
+                + " demand %d (%.1f h outside)", beyond, smallest == null ? 0 : smallest / 60.0, near, partly,
+                outside / 60.0);
     }
 
     /**
