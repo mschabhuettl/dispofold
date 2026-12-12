@@ -412,7 +412,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
       const elapsed = Date.now() - run.started;
       if (elapsed >= run.limitMs) {
         solving.delete(m);
-        plan.status = 'SOLVED';
+        plan.status = run.stopped ? 'STOPPED' : 'SOLVED';
         plan.score = scoreFor(m);
       } else {
         return { plan, solving: true, elapsedMillis: elapsed, hardViolations: Math.max(0, 3 - Math.floor(elapsed / 1000)) };
@@ -881,7 +881,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
         return json(planState(m), 202);
       }
       if (c === 'stop') {
-        if (solving.has(m)) solving.get(m).limitMs = 0;
+        if (solving.has(m)) Object.assign(solving.get(m), { limitMs: 0, stopped: true });
         return json(planState(m));
       }
       if (c === 'cells') {

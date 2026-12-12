@@ -18,6 +18,12 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   kann bis zu 30 Sekunden unsichtbar sein (gleichzeitiges Speichern derselben Tage wird wie bisher erkannt und nicht
   überschrieben), und schließt jemand den Monat ab, bleiben die Formulare bis zum Neuladen da; Einträge werden dann
   abgelehnt ([Mehrere Planerinnen und Planer](docs/betrieb.md#mehrere-planerinnen-und-planer-gleichzeitig)).
+- **Abgebrochene Planung im Dienstplan sichtbar:** Endet eine Planung früher (mit **Stopp** oder durch einen
+  Neustart, etwa für ein Update), stand im Dienstplan bisher nur „Entwurf“, unter **Monate** dagegen „Entwurf
+  (abgebrochen)“. Jetzt steht auch im Dienstplan neben **Status:** „Entwurf (abgebrochen)“, bis der Monat wieder
+  geplant wird. Grenze: Das Programm speichert dafür keinen eigenen Grund; dasselbe steht wie unter **Monate** auch
+  nach dem Wiederöffnen eines Monats, nach dem Einspielen eines Plans und wenn ein leerer Plan von Hand begonnen
+  wurde. Ausdrucke sagen weiter „Entwurf“ ([Planen](docs/anleitung/planen.md)).
 
 ## 0.49.0 (2026-12-12)
 

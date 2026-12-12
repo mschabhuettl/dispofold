@@ -642,6 +642,8 @@ try {
   check('Nur Lücken füllen sends gapsOnly', JSON.parse((await solveBody).postData() ?? '{}').gapsOnly === true);
   await page.getByRole('button', { name: 'Stopp', exact: true }).click();
   await page.locator('#toast').filter({ hasText: 'Planung beendet' }).waitFor({ timeout: 20000 }).catch(() => {});
+  const stoppedWord = await page.locator('.status-details strong').first().innerText();
+  check('a stopped run: the status says "Entwurf (abgebrochen)"', stoppedWord === 'Entwurf (abgebrochen)', stoppedWord);
   const filled = (await api(page, `/api/plans/${month}`)).plan.assignments;
   const keptCells = cellsOf(kept);
   const filledCells = cellsOf(filled);

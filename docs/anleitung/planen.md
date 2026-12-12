@@ -97,7 +97,11 @@ Die Zeile über dem Plan sagt mit einem Urteil und einer Zahl, wie es um den Pla
    eingeteilt, und offen kann dort gar nichts sein. Gelb steht dann „Kein Bereich hat Bedarf: niemand
    eingeteilt“ oder die Zahl der Bereiche ohne Bedarf; den Bedarf ändert man unter
    [Bereiche, Schichten und Bedarf](stammdaten.md).
-2. **Status:** **noch kein Plan**, **Entwurf** oder **abgeschlossen**. Daneben, wenn es zutrifft:
+2. **Status:** **noch kein Plan**, **Entwurf**, **Entwurf (abgebrochen)** oder **abgeschlossen**. **Entwurf
+   (abgebrochen)** heißt: Die letzte Planung wurde mit **Stopp** beendet oder durch einen Neustart (etwa für ein
+   Update) abgebrochen, der Plan ist ihr Stand bis dahin. Das bleibt so, bis der Monat wieder geplant wird. Ebenso
+   heißt ein Plan nach dem Wiederöffnen des Monats, nach dem Einspielen eines Plans und wenn ein leerer Plan von Hand
+   begonnen wurde. Daneben, wenn es zutrifft:
    - **Plan veraltet: neu planen**, siehe [unten](#hinweis-plan-veraltet-neu-planen).
    - **Letzte Planung fehlgeschlagen**, wenn ein Lauf mit einem Fehler abgebrochen ist; dann noch einmal
      planen, bei Wiederholung mit **Ganz neu planen**.

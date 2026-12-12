@@ -20,7 +20,8 @@ Die Zeile sagt ein Urteil mit einer Zahl, mehr nicht:
      behoben sind;
    - gelb, „Kein Bereich hat Bedarf: niemand eingeteilt“: Ohne Bedarf plant das Programm niemanden ein;
    - ohne Farbe, „Für diesen Monat gibt es noch keinen Plan.“: Es wurde noch nicht geplant.
-2. **Status:** „noch kein Plan“, „Entwurf“ (kann geändert werden) oder „abgeschlossen“ (nur lesen). Daneben
+2. **Status:** „noch kein Plan“, „Entwurf“ (kann geändert werden), „Entwurf (abgebrochen)“ (die letzte Planung
+   wurde gestoppt oder abgebrochen, siehe [Planen](planen.md)) oder „abgeschlossen“ (nur lesen). Daneben
    **Plan veraltet: neu planen**, wenn sich seit der Planung etwas geändert hat, siehe
    [Plan veraltet](begriffe.md#plan-veraltet).
 3. **Kennzahlen und Hinweise unter „Prüfen“:** Die Zahlen, die sagen, wie gut der Plan ist, stehen nicht hier,
