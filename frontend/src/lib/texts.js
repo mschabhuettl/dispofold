@@ -790,7 +790,7 @@ export const TEXTS = {
   'roster.finished': 'Planung beendet',
   'roster.finishedTimeLimit': 'Planung beendet: Zeitgrenze erreicht, Plan hängt vom Rechner ab',
   'roster.timeLimitReached': 'Zeitgrenze erreicht',
-  'roster.timeLimitHelp': 'Die Planung endete an ihrem Zeitlimit, bevor sie alle Schritte gemacht hatte. Der Plan hängt vom Rechner ab: Derselbe Startwert ergibt auf einem anderen Rechner einen anderen Plan. Hat die Planung Dienste für das Soll gegeben, können danach noch kürzere Schichten möglich sein; ein Lauf mit größerem Zeitlimit nimmt sie.',
+  'roster.timeLimitHelp': 'Die Planung endete an ihrem Zeitlimit, bevor sie alle Schritte gemacht hatte. Der Plan hängt vom Rechner ab: Derselbe Startwert ergibt auf einem anderen Rechner einen anderen Plan.',
   'roster.started': 'Planung gestartet',
   'roster.stopping': 'Planung wird beendet',
   'roster.unpinned': 'Fixierungen gelöst (Vorgaben aus den Eingaben bleiben)',

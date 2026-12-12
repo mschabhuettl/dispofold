@@ -117,7 +117,7 @@ public class TimefoldPlanningFacade implements PlanningFacade {
                         System.currentTimeMillis() - started);
                 Roster best = roster;
                 boolean timeLimitReached = false;
-                TargetFill.Result filled = new TargetFill.Result(0, false);
+                int filled = 0;
                 if (!job.stopRequested) {
                     Solver<Roster> solver = SolverFactory
                             .<Roster>create(SolverSetup.config(options, environmentMode,
@@ -135,17 +135,12 @@ public class TimefoldPlanningFacade implements PlanningFacade {
                     });
                     job.solver = solver;
                     if (!job.stopRequested) {
-                        // the time limit counts from here, as the solver's; after the search the first duties for the
-                        // target are always given, the shorter shifts and further duties only within it (TargetFill)
-                        long deadline = options.timeLimitSeconds() > 0
-                                ? System.currentTimeMillis() + options.timeLimitSeconds() * 1000L : Long.MAX_VALUE;
                         best = solver.solve(roster);
                         timeLimitReached = !job.stopRequested
                                 && timeLimitReached(options, (DefaultSolver<Roster>) solver, counts);
                         // Filling gaps only keeps the plan as it is but for the gaps (see GapFill).
                         if (!options.gapsOnly()) {
-                            filled = TargetFill.fill(best, explainer(), () -> System.currentTimeMillis() >= deadline);
-                            timeLimitReached |= filled.cut() && options.moveLimit() > 0;
+                            filled = TargetFill.fill(best, explainer());
                         }
                     }
                 }
@@ -159,8 +154,8 @@ public class TimefoldPlanningFacade implements PlanningFacade {
                 LOG.infof("Solved %s in %d ms: %s", month, elapsed, best.getScore());
                 if (roster.getMoveCounts() != null) {
                     // selected/steps/steps improving medium per kind of move; counts only
-                    LOG.infof("Moves of %s: %s; duties given for the target %d%s", month, roster.getMoveCounts(),
-                            filled.given(), filled.cut() ? ", shorter shifts after them cut by the time limit" : "");
+                    LOG.infof("Moves of %s: %s; duties given for the target %d", month, roster.getMoveCounts(),
+                            filled);
                 }
                 running.remove(month);
                 SolveProgress last = progress(best, elapsed, true);
@@ -177,9 +172,8 @@ public class TimefoldPlanningFacade implements PlanningFacade {
 
     /**
      * The time limit, not the move limit, ended the search: fewer moves than the limit and the time used up, or the
-     * final pass after them did not run to its end (filling gaps has none); the planning also says so when it cut the
-     * shorter shifts after the duties for the target ({@link TargetFill.Result#cut}). Without a move limit the time
-     * limit is the planned end, not a sign that the plan depends on the machine.
+     * final pass after them did not run to its end (filling gaps has none). Without a move limit the time limit is
+     * the planned end, not a sign that the plan depends on the machine.
      */
     static boolean timeLimitReached(SolveOptions options, DefaultSolver<Roster> solver, MoveCounts counts) {
         return options.moveLimit() > 0 && options.timeLimitSeconds() > 0

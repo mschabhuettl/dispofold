@@ -5,7 +5,6 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.BooleanSupplier;
 
 import ai.timefold.solver.core.api.score.HardMediumSoftScore;
 import ai.timefold.solver.core.impl.score.director.AbstractScoreDirector;
@@ -26,31 +25,15 @@ import ai.timefold.solver.core.preview.api.move.builtin.Moves;
  * the duties every shorter shift of the area or free day on any duty that betters the plan is taken as the final
  * pass would take it, and then the people beyond the tolerance get duties again, until neither changes the plan.
  * Outside the solver, which keeps only a plan that scores better. Deterministic: the same plan gets the same
- * duties. With a time budget the first duties are always given; the shorter shifts and the duties after them only
- * while the budget lasts, each change whole, so a plan cut there is the one after the last change taken.
+ * duties.
  */
 final class TargetFill {
 
     private TargetFill() {
     }
 
-    /**
-     * What a fill did: the duties it gave, and whether the time budget ended it before the shorter shifts and the
-     * duties after them were done.
-     */
-    record Result(int given, boolean cut) {
-    }
-
     /** Gives the duties, sets the score of the roster and returns how many it gave. */
     static int fill(Roster roster, ScoreExplainer explainer) {
-        return fill(roster, explainer, () -> false).given();
-    }
-
-    /**
-     * As {@link #fill(Roster, ScoreExplainer)}, but the shorter shifts and the duties after the first ones only until
-     * {@code late} says the time is up.
-     */
-    static Result fill(Roster roster, ScoreExplainer explainer, BooleanSupplier late) {
         Map<Staff, Integer> minutes = new HashMap<>();
         for (DutyCell c : roster.getCells()) {
             if (c.isInMonth()) {
@@ -58,22 +41,17 @@ final class TargetFill {
             }
         }
         if (roster.getStaff().stream().noneMatch(s -> beyond(s, minutes) > 0)) {
-            return new Result(0, false);
+            return 0;
         }
         int given = 0;
-        boolean[] cut = {false};
         try (AbstractScoreDirector<Roster, HardMediumSoftScore, ?> director = explainer.matchDirector()) {
             director.setWorkingSolution(roster);
             HardMediumSoftScore score = director.calculateScore().raw();
-            for (boolean later = false; ; later = true) {
+            while (true) {
                 List<Staff> open = new ArrayList<>(roster.getStaff().stream().filter(s -> beyond(s, minutes) > 0)
                         .toList());
                 int round = given;
                 while (!open.isEmpty()) {
-                    if (later && late.getAsBoolean()) {
-                        cut[0] = true;
-                        break;
-                    }
                     Staff s = open.stream().max(Comparator.<Staff>comparingInt(p -> beyond(p, minutes))
                             .thenComparing(Staff::getId, Comparator.reverseOrder())).orElseThrow();
                     DutyCell cell = null;
@@ -111,11 +89,7 @@ final class TargetFill {
                         open.remove(s);
                     }
                 }
-                if (given == round || cut[0]) {
-                    break;
-                }
-                if (late.getAsBoolean()) {
-                    cut[0] = true;
+                if (given == round) {
                     break;
                 }
                 // sweeps over everyone until no shorter shift or free day betters the plan; then fill again
@@ -124,38 +98,26 @@ final class TargetFill {
                 do {
                     swept = score;
                     for (Staff s : roster.getStaff()) {
-                        score = trim(roster, director, score, s, minutes, late, cut);
-                        if (cut[0]) {
-                            break;
-                        }
+                        score = trim(roster, director, score, s, minutes);
                     }
-                } while (!cut[0] && score.compareTo(swept) > 0);
-                if (cut[0] || score.equals(filled)) {
-                    break;
-                }
-                if (late.getAsBoolean()) {
-                    cut[0] = true;
+                } while (score.compareTo(swept) > 0);
+                if (score.equals(filled)) {
                     break;
                 }
             }
             roster.setScore(score);
         }
-        return new Result(given, cut[0]);
+        return given;
     }
 
     /**
      * Takes, best first, each shorter shift of the area or free day on the person's duties that betters the score and
-     * that the final pass would take ({@link FinalPass#belowTolerance}), until none is left or {@code late} says the
-     * time is up (then {@code cut} is set); returns the score.
+     * that the final pass would take ({@link FinalPass#belowTolerance}), until none is left; returns the score.
      */
     private static HardMediumSoftScore trim(Roster roster,
             AbstractScoreDirector<Roster, HardMediumSoftScore, ?> director, HardMediumSoftScore score, Staff s,
-            Map<Staff, Integer> minutes, BooleanSupplier late, boolean[] cut) {
+            Map<Staff, Integer> minutes) {
         while (true) {
-            if (late.getAsBoolean()) {
-                cut[0] = true;
-                return score;
-            }
             DutyCell cell = null;
             Move<Roster> best = null;
             HardMediumSoftScore bestScore = score;
