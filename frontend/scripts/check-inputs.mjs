@@ -442,6 +442,22 @@ try {
   check('auto refresh: shows it after the field is left', await rowsAfter(2) === 2);
   check('auto refresh: typed input stays', await page.inputValue('#quick-free') === '9');
   await page.fill('#quick-free', '');
+  // "Ändern" of a wish that someone else changes meanwhile: saving is refused, their change stays
+  await ownWishRows.filter({ hasText: '08.01.' }).getByRole('button', { name: 'Ändern' }).click();
+  await page.fill('#quick-free', '10');
+  await page.locator('h1').click();
+  await foreign('wishes', { personId: quickPerson.id, date: day(8), kind: 'DUTY', shiftId: null });
+  await page.clock.fastForward(31000);
+  for (let i = 0; i < 30 && !(await ownWishRows.filter({ hasText: '08.01.' }).innerText()).includes('arbeiten'); i++) await new Promise((res) => setTimeout(res, 100));
+  const putsBeforeEdit = puts.length;
+  await page.getByRole('button', { name: 'Wünsche eintragen' }).click();
+  await page.waitForTimeout(300);
+  const editNote = await page.locator('.quick-form + p').textContent();
+  const day8 = (await serverPeriod()).wishes.find((w) => w.personId === quickPerson.id && w.date === day(8));
+  check('changing a wish someone else changed meanwhile is refused', puts.length === putsBeforeEdit
+    && editNote.startsWith('Nicht gespeichert') && day8?.kind === 'DUTY', `${editNote} ${JSON.stringify(day8)}`);
+  await page.fill('#quick-person', '');
+  await page.fill('#quick-free', '');
 } finally {
   await browser.close();
   server.kill();

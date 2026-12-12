@@ -47,6 +47,15 @@ export function hasUnsavedInput(values, saved) {
   return Object.entries(values).some(([id, value]) => value.trim() !== '' && value !== (saved[id] ?? ''));
 }
 
+/**
+ * The wish being changed ("Ändern") is no longer as it was when the change began: someone else changed or removed it
+ * meanwhile (the page may have fetched the newer version on its own). Saving would then overwrite their change.
+ */
+export function editedWishChanged(wishes, wish) {
+  const now = wishes.find((w) => w.personId === wish.personId && w.date === wish.date);
+  return !now || now.kind !== wish.kind || (now.shiftId ?? null) !== (wish.shiftId ?? null);
+}
+
 export async function render(root, ctx) {
   const { api, month } = ctx;
   const [dataset, loaded, rules, firstState] = await Promise.all([ctx.dataset(), api.period(month), api.rules(),
@@ -246,6 +255,10 @@ export async function render(root, ctx) {
     const free = parseDays(quick.free.value, dates);
     const days = parseDays(quick.dutyDays.value, dates);
     for (const r of [free, days]) if (r.error) return quickFail((r.error === 'range' ? t('inputs.quick.days.range', { token: r.token, month: monthLabel(month) }) : t('inputs.quick.days.syntax', { token: r.token })));
+    if (editing?.personId === found.person.id && editedWishChanged(period.wishes, editing)) {
+      editing = null;
+      return quickFail(t('inputs.conflict.changed'));
+    }
     const [kind, shiftId = null] = quick.duty.value.split(':');
     const result = wishChanges(period, found.person.id, free.days, days.days, { kind, shiftId });
     if (result.error) return quickFail((result.error === 'overlap' ? t('inputs.quick.overlap') : t('inputs.quick.empty')));
