@@ -332,6 +332,16 @@ try {
   await page.waitForTimeout(500);
   check('no undo after leaving the page', puts.length === before && (await serverPeriod()).absences.some((a) => a.personId === person.id && a.date === day(30)));
 
+  // The day of a Vorgabe links to the person's cell in the Dienstplan (keyboard: Enter on the link).
+  await page.goto(`${base}/#/eingaben`);
+  const fixLink = page.locator('section[aria-labelledby="h-fixed"] tbody tr a[href^="#/plan/"]').first();
+  await fixLink.waitFor();
+  const fixTarget = decodeURIComponent((await fixLink.getAttribute('href')).replace('#/plan/', '')).split('/').join('|');
+  await fixLink.focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction((key) => document.activeElement?.dataset?.cell === key, fixTarget, { timeout: 10000 }).catch(() => {});
+  check('Eingaben: Enter on a day opens the Dienstplan on that cell', await page.evaluate(() => document.activeElement?.dataset?.cell) === fixTarget, fixTarget);
+
   // A person whose areas have no shift: the Vorgabe form says so and cannot save (it would save a free day).
   const noShift = { ...other, areaIds: ['NONE'] };
   await page.route('**/api/dataset', async (route) => {

@@ -6,6 +6,9 @@ export function personName(p) {
   return `${p.lastName} ${p.firstName}`;
 }
 
+/** Address of a person's cell on a day in the Dienstplan: the page opens with the keyboard on that cell. */
+export const cellHref = (personId, date) => `#/plan/${encodeURIComponent(personId)}/${date}`;
+
 /** Absence code the server sends to viewers instead of the real type (no health data for them). */
 export const NEUTRAL_ABSENCE = 'ABW';
 

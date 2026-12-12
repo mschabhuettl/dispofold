@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildGrid, cellOptions } from '../src/lib/grid-model.js';
+import { buildGrid, cellHref, cellOptions } from '../src/lib/grid-model.js';
 
 const dataset = {
   holidays: [{ date: '2026-12-08', name: 'Mariä Empfängnis' }],
@@ -124,4 +124,10 @@ test('rules: only tunable soft weights are saved, stored ones (e.g. onRequest) a
   assert.deepEqual(weightsToSave(constraints, { rest: 1, wishes: 7, onRequest: 1000 }, { onRequest: 5, old: 3 }),
     { onRequest: 5, old: 3, wishes: 7 });
   assert.deepEqual(weightsToSave(constraints, { wishes: 7, onRequest: 1000 }, null), { wishes: 7 });
+});
+
+test('the address of a cell in the Dienstplan: person and day after the page', () => {
+  assert.equal(cellHref('P0001', '2027-01-05'), '#/plan/P0001/2027-01-05');
+  // ids with characters of an address are encoded (the router decodes them)
+  assert.equal(cellHref('A/B 1', '2027-01-05'), '#/plan/A%2FB%201/2027-01-05');
 });

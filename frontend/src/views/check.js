@@ -11,7 +11,7 @@ import { accountRestText } from '../lib/fairness.js';
 import { dayLabel, monthLabel, parseLocalDateTime } from '../lib/dates.js';
 import { append, fmt, h } from '../lib/dom.js';
 import { windowOverlapsShift } from '../lib/functions-model.js';
-import { cellsEditable, personName } from '../lib/grid-model.js';
+import { cellHref, cellsEditable, personName } from '../lib/grid-model.js';
 import { info } from '../lib/info.js';
 import { chipCount, openDuties, planHeadline, problemConstraints, qualityDeductions, qualityShares, scoreWords } from '../lib/plan-status.js';
 import { filterProblems, groupKey, groupProblems, problemEntries } from '../lib/problems.js';
@@ -129,7 +129,9 @@ function chips(ctx, dataset, list, popover) {
           ? h('ul', {}, rows.map(({ person, hit }) => h('li', {},
             h('button', { type: 'button', onclick: () => ctx.navigate(`person/${encodeURIComponent(person.id)}`) },
               h('span.candidate-name', {}, personName(person)), h('span', {}, hit.date ? dayLabel(hit.date) : t('roster.chipMonth')),
-              h('span.hit-text.muted', {}, hitText(hit, areaName, shiftCodes(dataset)))))))
+              h('span.hit-text.muted', {}, hitText(hit, areaName, shiftCodes(dataset)))),
+            hit.date && h('a.cell-link', { href: cellHref(person.id, hit.date),
+              'aria-label': t('wishOverview.showLabel', { name: personName(person), day: dayLabel(hit.date) }) }, t('wishOverview.show')))))
           : h('p.muted', {}, t('roster.chipNone'))]);
     });
   }
@@ -238,7 +240,9 @@ function entryItem(e, by, areaName, shiftCode) {
     // the link stays when grouped by person: the heading is no link
     person ? h('a', { href: `#/person/${encodeURIComponent(person.id)}` }, personName(person))
       : h('a', { href: timelineLink(hit.params?.areaId, hit.date) }, t('check.toTimeline')),
-    by !== 'day' && h('span', {}, groupKey(e, 'day') ? dayLabel(hit.date) : t('roster.chipMonth')),
+    // the day as a link to the person's cell in the plan; grouped by day "Im Plan zeigen"
+    person && groupKey(e, 'day') ? h('a', { href: cellHref(person.id, hit.date) }, by === 'day' ? t('wishOverview.show') : dayLabel(hit.date))
+      : by !== 'day' && h('span', {}, groupKey(e, 'day') ? dayLabel(hit.date) : t('roster.chipMonth')),
     h('span.hit-text', {}, hitText(hit, areaName, shiftCode)),
     e.kept && h('span.hit-text.muted', {}, e.kept === 'fixed' ? t('roster.conflictFixed') : t('roster.conflictPinned')));
 }

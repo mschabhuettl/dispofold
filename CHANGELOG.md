@@ -11,6 +11,13 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   hinter dem „i“, die Rohzahl weiter im Tooltip. Planung und Bewertung sind unverändert, nur die Anzeige. Grenze: Die
   Prozente sagen, woher die Abzüge kommen, nicht ob der Plan gut ist; ob ein Plan besser ist als ein anderer, zeigt
   weiter nur der Vergleich der Zahl ([Was die Zahlen bedeuten](docs/anleitung/zahlen.md)).
+- **Sprung zu Person und Tag:** Wie **Im Plan zeigen** in der Wunschliste führen jetzt auch andere Seiten direkt zur
+  Zelle: unter **Prüfen** der Tag eines Eintrags mit Person (nach Tag gruppiert **Im Plan zeigen**) und in der Liste
+  hinter einem Regel-Chip **Im Plan zeigen** neben jeder Person, auf der Seite einer Person der Tag unter **Warum dieser Dienst?** und unter **Eingaben**
+  der Tag einer Abwesenheit (ihr erster Tag), Vorgabe oder eines Wunsches. Der Dienstplan öffnet sich mit der Auswahl
+  auf der Zelle; ein Bereichsfilter oder eine Suche ohne die Person wird dafür aufgehoben. Mit Maus und Tastatur
+  (Tab, Enter). Grenzen: Einträge ohne Person oder für den ganzen Monat haben keinen Sprung; die Adresse
+  `#/plan/<Person>/<Tag>` gilt im gewählten Monat ([Plan bearbeiten](docs/anleitung/plan-bearbeiten.md)).
 - **Fairness sagt, warum jemand auffällt:** Unter **Fällt auf** steht nach dem Satz jetzt der Grund, wo die Daten
   einen hergeben, etwa „Möglicher Grund: 4 Dienste davon als Vorgabe oder fixiert; 2 Wünsche danach; Dienstsperre
   für T1.“ Gezählt werden Vorgaben und fixierte Dienste dieser Art, Wünsche danach (eine Schicht dieser Art oder

@@ -6,7 +6,7 @@
 import { dayLabel, monthLabel, WEEKDAY_SHORT } from '../lib/dates.js';
 import { fmt, h, toast } from '../lib/dom.js';
 import { goalReasons, groupHitsByDate, hitEffect, hitSummary } from '../lib/explain.js';
-import { personName } from '../lib/grid-model.js';
+import { cellHref, personName } from '../lib/grid-model.js';
 import { constraintLabel, hitText, shiftCodes } from '../lib/codes.js';
 import { CATEGORIES, conflictDecision, fromForm, inUseQuestion, itemLabel, restrictionFromForm, toForm } from '../lib/masterdata-edit.js';
 import { exceptionLines } from '../lib/area-states.js';
@@ -220,7 +220,8 @@ function figures(explanation, person, areaNames, constraintLabels, nightDistribu
     planned && h('section.section', { 'aria-labelledby': 'h-why' }, h('h2', { id: 'h-why' }, t('person.section.why'),
       info(t('help.person.why'), t('person.section.why'))),
       explanation.hits.length ? groupHitsByDate(explanation.hits).map((g) => h('div.hits-day', {},
-        h('h3', {}, g.date ? dayLabel(g.date) : t('person.wholeMonth'), ' ', h('span.muted', {}, `(${hitSummary(g.hits).join(', ')})`)),
+        h('h3', {}, g.date ? h('a', { href: cellHref(person.id, g.date), title: t('wishOverview.show') }, dayLabel(g.date)) : t('person.wholeMonth'),
+          ' ', h('span.muted', {}, `(${hitSummary(g.hits).join(', ')})`)),
         g.hits.map((hit) => h('div.hit', {},
           h('span', { class: hit.level === 'HARD' ? 'badge badge-hard' : 'badge' }, LEVEL[hit.level] ?? hit.level),
           h('span', {}, h('strong', {}, constraintLabels.get(hit.constraintId) ?? constraintLabel({ id: hit.constraintId })), ': ', hitText(hit, areaNames, shiftCode)),

@@ -53,6 +53,11 @@ gezählten Wünschen. **Person** zeigt nur die Wünsche einer Person, die Zahl i
 zur Zeile, Enter). Zeigt der Plan gerade nur einen Bereich oder ein Suchergebnis ohne diese Person, zeigt er danach
 wieder alle. Escape schließt die Liste ohne Sprung.
 
+Genauso führen andere Seiten zur Zelle einer Person an einem Tag: unter **Prüfen** der Tag eines Eintrags bei den
+Qualitätshinweisen (nach Tag gruppiert **Im Plan zeigen**) und in der Liste hinter einem Regel-Chip, auf der Seite einer Person der Tag
+unter **Warum dieser Dienst?** und unter **Eingaben** der Tag einer Abwesenheit, einer Vorgabe oder eines Wunsches.
+Der Dienstplan öffnet sich mit der Auswahl auf dieser Zelle, mit der Maus oder mit Tab und Enter.
+
 Die Liste ist nur zum Ansehen. Wünsche eintragen und ändern geht unter [Eingaben](eingaben.md#wünsche). Vor dem
 ersten Planen und während einer Planung stehen die Wünsche ohne Ergebnis da.
 
