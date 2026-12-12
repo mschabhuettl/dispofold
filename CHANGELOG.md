@@ -11,7 +11,9 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   `LIBGL_ALWAYS_SOFTWARE` bzw. `GALLIUM_DRIVER=llvmpipe`/`softpipe` auf Software gestellt), im Browser wie bisher
   (Chromium-Browser im App-Modus). Den Grund nennt eine Zeile auf stderr. Neu ist `--browser`, das den Browser
   erzwingt; `--window` erzwingt weiter das Fenster. Windows, macOS und das Flatpak (immer im Fenster) bleiben, wie sie
-  sind ([Desktop-Modus](docs/desktop.md)).
+  sind ([Desktop-Modus](docs/desktop.md)). Gemessen nur ohne GPU (Xvfb, Planansicht mit 154 Zeilen): WebKitGTK
+  scrollt mit rund 35 Bildern je Sekunde, Chromium mit 60; das ist der Fall, in dem weiter der Browser kommt. Mit GPU
+  ließ sich das Fenster hier nicht messen.
 - **Kürzer nach dem Dienst für das Soll:** Wer nach der Planung einen Dienst für das Soll bekommt, kann damit so weit
   innerhalb der Toleranz liegen, dass eine kürzere Schicht an einem anderen seiner Dienste den Plan besser macht; die
   Auswertung der kürzeren Schichten (`GET .../shorter`) meldete das nach einer Planung als `better`. Hat die Planung
