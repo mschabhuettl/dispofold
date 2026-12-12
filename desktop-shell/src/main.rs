@@ -621,13 +621,14 @@ async fn serve_browser(core: Arc<Core>, b: Arc<browser::Browser>, listener: std:
     }
 }
 
-/// Command line: `[--window] [--data <folder>] [--keep-backups <n>] [--ready-timeout <s>] [--selftest <result.json> --data <empty folder>] [--program-dir <folder>]`.
+/// Command line: `[--window | --browser] [--data <folder>] [--keep-backups <n>] [--ready-timeout <s>] [--selftest <result.json> --data <empty folder>] [--program-dir <folder>]`.
 #[derive(Default)]
 struct Args {
     selftest: Option<PathBuf>,
     data: Option<PathBuf>,
     program_dir: Option<PathBuf>,
     window: bool,
+    browser: bool,
     /// Launcher options passed on unchanged (name, value).
     launcher_options: Vec<(String, String)>,
 }
@@ -641,6 +642,7 @@ fn parse_args(mut it: impl Iterator<Item = String>) -> Result<Args, String> {
             "--data" => a.data = Some(value()?),
             "--program-dir" => a.program_dir = Some(value()?),
             "--window" => a.window = true,
+            "--browser" => a.browser = true,
             "--keep-backups" | "--ready-timeout" => {
                 let v = it.next().ok_or(format!("{arg} needs a value"))?;
                 if v.is_empty() || !v.bytes().all(|b| b.is_ascii_digit()) {
@@ -654,6 +656,9 @@ fn parse_args(mut it: impl Iterator<Item = String>) -> Result<Args, String> {
     if a.selftest.is_some() && a.data.is_none() {
         return Err("--selftest needs --data".into());
     }
+    if a.window && a.browser {
+        return Err("--window and --browser exclude each other".into());
+    }
     Ok(a)
 }
 
@@ -662,6 +667,68 @@ fn parse_args(mut it: impl Iterator<Item = String>) -> Result<Args, String> {
 /// app ID, the only names the sandbox may own on the session bus.
 fn in_flatpak() -> bool {
     Path::new("/.flatpak-info").is_file()
+}
+
+/// Evidence that WebKitGTK would render in software on this Linux machine, as a reason for the user, or None. Only
+/// what is demonstrable counts: Mesa forced to software by the environment, or no render node of a GPU that the
+/// user may open (and no NVIDIA device). In doubt the answer is None, which means the window.
+fn software_rendering(dev: &Path, env: impl Fn(&str) -> Option<String>) -> Option<String> {
+    let value = |k: &str| env(k).map(|v| v.trim().to_ascii_lowercase()).unwrap_or_default();
+    if matches!(value("LIBGL_ALWAYS_SOFTWARE").as_str(), "1" | "true" | "y" | "yes") {
+        return Some("LIBGL_ALWAYS_SOFTWARE is set".into());
+    }
+    let driver = value("GALLIUM_DRIVER");
+    if matches!(driver.as_str(), "llvmpipe" | "softpipe") {
+        return Some(format!("GALLIUM_DRIVER={driver}"));
+    }
+    if dev.join("nvidiactl").exists() {
+        return None;
+    }
+    let nodes: Vec<PathBuf> = match std::fs::read_dir(dev.join("dri")) {
+        Ok(d) => d.flatten().filter(|e| e.file_name().to_string_lossy().starts_with("renderD")).map(|e| e.path()).collect(),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+        Err(_) => return None,
+    };
+    if nodes.is_empty() {
+        return Some(format!("no GPU render node in {}", dev.join("dri").display()));
+    }
+    let denied = |n: &PathBuf| {
+        std::fs::OpenOptions::new().read(true).write(true).open(n).err().map(|e| e.kind())
+            == Some(std::io::ErrorKind::PermissionDenied)
+    };
+    if nodes.iter().all(denied) {
+        return Some(format!("no permission to open the GPU render node in {}", dev.join("dri").display()));
+    }
+    None
+}
+
+#[derive(Debug, PartialEq)]
+enum Front {
+    Window,
+    /// The default browser; `software` holds the reason when the program chose it by itself.
+    Browser { software: Option<String> },
+}
+
+/// Front end of the interface. Windows, macOS, the Flatpak (whose loopback the host's browser cannot reach) and the self-test
+/// always use the window. On Linux `--window` and `--browser` decide, else the browser only when software rendering
+/// is demonstrable (WebKitGTK is not fluent without a GPU), so `software` is asked only then.
+fn front_end(
+    linux: bool,
+    flatpak: bool,
+    selftest: bool,
+    args: &Args,
+    software: impl FnOnce() -> Option<String>,
+) -> Front {
+    if !linux || flatpak || selftest || args.window {
+        return Front::Window;
+    }
+    if args.browser {
+        return Front::Browser { software: None };
+    }
+    match software() {
+        Some(why) => Front::Browser { software: Some(why) },
+        None => Front::Window,
+    }
 }
 
 /// Environment variables that open WebKit's remote inspector (an unauthenticated loopback port).
@@ -679,7 +746,7 @@ fn main() {
     let args = match parse_args(std::env::args().skip(1)) {
         Ok(a) => a,
         Err(e) => {
-            eprintln!("dispofold: {e}\nusage: dispofold [--window] [--data <folder>] [--keep-backups <n>] [--ready-timeout <s>] [--selftest <result.json> --data <empty folder>]");
+            eprintln!("dispofold: {e}\nusage: dispofold [--window | --browser] [--data <folder>] [--keep-backups <n>] [--ready-timeout <s>] [--selftest <result.json> --data <empty folder>]");
             std::process::exit(2);
         }
     };
@@ -703,11 +770,16 @@ fn main() {
         .or_else(dirs::home_dir)
         .unwrap_or_else(|| PathBuf::from("."));
     let core = Arc::new(Core::new(protocol::random_bytes::<32>(), downloads, selftest));
-    // Linux: the browser is the default front end (WebKitGTK is not fluent without a GPU); the window stays
-    // available with --window and is always used by the self-test. Windows and macOS always use the window.
-    let use_browser = cfg!(target_os = "linux") && !args.window && core.selftest.is_none() && !in_flatpak();
+    let front = front_end(cfg!(target_os = "linux"), in_flatpak(), core.selftest.is_some(), &args, || {
+        software_rendering(Path::new("/dev"), |k| std::env::var(k).ok())
+    });
+    if let Front::Browser { software: Some(why) } = &front {
+        eprintln!("dispofold: software rendering ({why}), the interface opens in the browser; --window opens the program window");
+    }
+    let use_browser = front != Front::Window;
     if cfg!(target_os = "linux") && !use_browser && std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
-        // the fastest WebKitGTK renderer for software rendering (A7 measurement)
+        // the fastest WebKitGTK renderer for software rendering (A7 measurement); kept with a GPU as well, where it
+        // avoids the blank windows that the DMA-BUF renderer gives with some drivers
         std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
     }
 
@@ -868,6 +940,103 @@ mod tests {
         assert!(args(&["--window"]).unwrap().window);
         assert!(args(&["--selftest"]).is_err());
         assert!(args(&["--other"]).is_err());
+    }
+
+    #[test]
+    fn window_and_browser_exclude_each_other() {
+        assert!(args(&["--browser"]).unwrap().browser);
+        assert!(args(&["--window", "--browser"]).is_err());
+        assert!(args(&["--browser", "--window"]).is_err());
+    }
+
+    fn front(linux: bool, flatpak: bool, selftest: bool, v: &[&str], software: Option<&str>) -> Front {
+        front_end(linux, flatpak, selftest, &args(v).unwrap(), || software.map(String::from))
+    }
+
+    #[test]
+    fn linux_uses_the_window_unless_software_rendering_is_demonstrable() {
+        assert_eq!(front(true, false, false, &[], None), Front::Window);
+        assert_eq!(front(true, false, false, &[], Some("x")), Front::Browser { software: Some("x".into()) });
+        assert_eq!(front(true, false, false, &["--window"], Some("x")), Front::Window);
+        assert_eq!(front(true, false, false, &["--browser"], None), Front::Browser { software: None });
+        assert_eq!(front(true, false, false, &["--browser"], Some("x")), Front::Browser { software: None });
+    }
+
+    #[test]
+    fn window_on_other_systems_in_the_flatpak_and_in_the_selftest() {
+        for (linux, flatpak, selftest) in [(false, false, false), (true, true, false), (true, false, true)] {
+            for v in [&[][..], &["--browser"][..]] {
+                let f = front_end(linux, flatpak, selftest, &args(v).unwrap(), || panic!("no probe needed"));
+                assert_eq!(f, Front::Window);
+            }
+        }
+    }
+
+    fn dev(tag: &str, entries: &[&str]) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("dispofold-dev-{tag}-{}", browser::new_name()));
+        std::fs::create_dir_all(&d).unwrap();
+        for e in entries {
+            let p = d.join(e);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, b"").unwrap();
+        }
+        d
+    }
+
+    fn no_env(_: &str) -> Option<String> {
+        None
+    }
+
+    #[test]
+    fn a_render_node_means_hardware_rendering() {
+        let d = dev("gpu", &["dri/card0", "dri/renderD128"]);
+        assert_eq!(software_rendering(&d, no_env), None);
+        let _ = std::fs::remove_dir_all(d);
+    }
+
+    #[test]
+    fn without_a_render_node_rendering_is_in_software() {
+        // a display-only device such as bochs-drm or simpledrm has a card node but no render node
+        for entries in [&["dri/card0"][..], &[][..]] {
+            let d = dev("nogpu", entries);
+            let why = software_rendering(&d, no_env).unwrap();
+            assert!(why.contains("no GPU render node"), "{why}");
+            let _ = std::fs::remove_dir_all(d);
+        }
+        // the NVIDIA driver without its DRM module has no render node
+        let d = dev("nvidia", &["nvidiactl"]);
+        assert_eq!(software_rendering(&d, no_env), None);
+        let _ = std::fs::remove_dir_all(d);
+    }
+
+    #[test]
+    fn software_rendering_forced_by_the_environment() {
+        let d = dev("forced", &["dri/renderD128"]);
+        let env = |pairs: &'static [(&'static str, &'static str)]| {
+            move |k: &str| pairs.iter().find(|(n, _)| *n == k).map(|(_, v)| v.to_string())
+        };
+        assert_eq!(software_rendering(&d, env(&[("LIBGL_ALWAYS_SOFTWARE", "1")])).as_deref(), Some("LIBGL_ALWAYS_SOFTWARE is set"));
+        assert_eq!(software_rendering(&d, env(&[("LIBGL_ALWAYS_SOFTWARE", "true")])).as_deref(), Some("LIBGL_ALWAYS_SOFTWARE is set"));
+        assert_eq!(software_rendering(&d, env(&[("LIBGL_ALWAYS_SOFTWARE", "0")])), None);
+        assert_eq!(software_rendering(&d, env(&[("GALLIUM_DRIVER", "llvmpipe")])).as_deref(), Some("GALLIUM_DRIVER=llvmpipe"));
+        assert_eq!(software_rendering(&d, env(&[("GALLIUM_DRIVER", "softpipe")])).as_deref(), Some("GALLIUM_DRIVER=softpipe"));
+        assert_eq!(software_rendering(&d, env(&[("GALLIUM_DRIVER", "iris")])), None);
+        let _ = std::fs::remove_dir_all(d);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_render_node_the_user_may_not_open_means_software_rendering() {
+        use std::os::unix::fs::PermissionsExt;
+        let d = dev("denied", &["dri/renderD128"]);
+        let node = d.join("dri/renderD128");
+        std::fs::set_permissions(&node, std::fs::Permissions::from_mode(0o000)).unwrap();
+        // root opens it anyway: then the check cannot show the case
+        if std::fs::File::open(&node).is_err() {
+            let why = software_rendering(&d, no_env).unwrap();
+            assert!(why.contains("no permission"), "{why}");
+        }
+        let _ = std::fs::remove_dir_all(d);
     }
 
     /// Minimal HTTP/1.1 backend on a free loopback port: answers each request with the request head it saw as
