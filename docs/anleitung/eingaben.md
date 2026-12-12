@@ -145,5 +145,6 @@ geholt hat, lädt das Programm beim **Hinzufügen** oder **Entfernen** die neue
 Fassung und wendet die eigene Änderung darauf an, wenn ihre Tage unverändert sind („Gespeichert. Jemand anderes
 hatte inzwischen andere Einträge gespeichert; sie sind jetzt auch geladen.“). Hat die andere Person dieselben Tage
 geändert, wird nichts gespeichert, und die Seite zeigt die neue Fassung („Nicht gespeichert: jemand anderes hat
-diese Tage inzwischen geändert. Die neue Fassung ist geladen, bitte prüfen.“). Ebenso geht **Rückgängig** dann nicht
-mehr.
+diese Tage inzwischen geändert. Die neue Fassung ist geladen, bitte prüfen.“). Dieselbe Meldung kommt, wenn ein Wunsch
+mit **Ändern** bearbeitet wird und jemand anderer genau diesen Wunsch inzwischen geändert oder entfernt hat. Ebenso
+geht **Rückgängig** dann nicht mehr.
