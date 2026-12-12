@@ -7,18 +7,18 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 - **Dienste für das Soll nach der Planung:** Wer nach einer Planung mehr als die Toleranz unter seinem skalierten
   Soll liegt, bekommt an einem freien Tag einen Dienst zwischen Mindest- und Höchstbesetzung, den nach der Bewertung
-  besten, sofern keine harte Regel und der Bedarf nicht leiden; wer am weitesten darunter liegt, zuerst. Bisher
-  nahm die Suche solche Dienste heraus, weil eine Stunde über dem Mindestbedarf mehr kostet als die Stunden knapp
-  jenseits der Toleranz, und eine gründlichere Planung nahm mehr heraus: Personen, die nur in einem Bereich arbeiten
-  dürfen, dessen Minimum ihr skaliertes Soll nicht hergibt, lagen nach „sehr gründlich“ teils öfter weit unter dem Soll
-  als nach „normal“. Gemessen auf synthetischen Monaten mit 12 an einen Bereich gebundenen Personen, Startwerte 1 bis
-  3: jenseits der Toleranz vorher 10 von 12 (kleiner Monat, normal und sehr gründlich 9 bis 10), 1 bis 3 (Demo,
-  normal) und 9 bis 11 (Demo, sehr gründlich), nachher in allen Läufen 0. Personen mehr als 8 h unter dem
-  skalierten Soll auf dem Demo-Monat: normal 3 bis 4 vorher, 1 bis 3 nachher; sehr gründlich 9 bis 12 vorher, 0 bis
-  1 nachher. Bedarfswert und Stunden über der Höchstbesetzung bleiben gleich, die Dauer ändert sich nicht
-  erkennbar; der weiche Wert wird schlechter und die Stunden zwischen Mindest- und Höchstbesetzung steigen (gewollt), auf einem
-  Nutzungsmonat auch die Dienste auf einer für die Person neuen Schicht um 1 bis 2. „Sehr gründlich“ lief nur auf
-  den Monaten mit gebundenem Bereich, Tabelle in den Regeln.
+  besten, sofern keine harte Regel und der Bedarf nicht leiden; wer am weitesten darunter liegt, zuerst. Bisher nahm
+  die Suche solche Dienste heraus, weil eine Stunde über dem Mindestbedarf mehr kostet als die Stunden knapp jenseits
+  der Toleranz, und eine gründlichere Planung nahm mehr heraus: Personen, die nur in einem Bereich arbeiten dürfen,
+  dessen Minimum ihr skaliertes Soll nicht hergibt, lagen nach „sehr gründlich“ teils öfter weit unter dem Soll als
+  nach „normal“. Gemessen auf synthetischen Monaten mit 12 an einen Bereich gebundenen Personen, Startwerte 1 bis 3:
+  jenseits der Toleranz vorher 10 von 12 (kleiner Monat, normal und sehr gründlich 9 bis 10), 1 bis 3 (Demo, normal)
+  und 9 bis 11 (Demo, sehr gründlich), nachher in allen Läufen 0. Personen mehr als 8 h unter dem skalierten Soll auf
+  dem Demo-Monat: normal 3 bis 4 vorher, 1 bis 3 nachher; sehr gründlich 9 bis 12 vorher, 0 bis 1 nachher.
+  Bedarfswert und Stunden über der Höchstbesetzung bleiben gleich, die Dauer ändert sich nicht erkennbar; der weiche
+  Wert wird schlechter und die Stunden zwischen Mindest- und Höchstbesetzung steigen (gewollt), auf einem
+  Nutzungsmonat auch die Dienste auf einer für die Person neuen Schicht um 1 bis 2. „Sehr gründlich“ lief nur auf den
+  Monaten mit gebundenem Bereich, Tabelle in den Regeln.
   Das Log zählt die gegebenen Dienste (`duties given for the target`). Gleicher Stand und Startwert geben weiter
   denselben Plan, aber andere Pläne als 0.47.0 ([Regeln](docs/regeln.md)).
 

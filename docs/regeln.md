@@ -110,21 +110,21 @@ die Regeln der Gruppe Regelverstoß und der Bedarf haben kein einstellbares Gewi
   jenseits liegt oder kein solcher Dienst mehr passt. Das gilt für jede Planung außer dem Füllen von Lücken, auch
   wenn sie am Zeitlimit endet oder beendet wird, und ist ebenso reproduzierbar. Der weiche Wert wird dabei
   schlechter, und das ist gewollt: Ein Dienst zwischen Mindest- und Höchstbesetzung kostet bei „Besetzung über dem
-  Mindestbedarf“ 8000 je Stunde, die Stunden innerhalb der Toleranz kosten bei „Stunden treffen“ nichts und die
-  knapp jenseits wenig. Einer Person 3 Stunden unter dem skalierten Soll einen Dienst von 10 Stunden über dem
-  Minimum zu nehmen, macht den weichen Wert um 72 000 besser (80 000 gegen 8000). Die Suche nimmt solche Dienste
-  deshalb Zug um Zug heraus, eine längere mehr als eine kürzere. Das trifft Personen, die nur in einem Bereich
-  arbeiten dürfen, dessen Minimum ihnen ihr skaliertes Soll nicht geben kann: Die Ziele schrumpfen mit einem Anteil
-  für den ganzen Monat, den der Bedarf aller Bereiche bestimmt, und brauchen die anderen Bereiche verhältnismäßig
-  mehr, liegt das skalierte Soll dieser Personen über dem, was ihr Bereich am Minimum hergibt. So lagen auf dem
-  Demo-Monat nach „sehr gründlich“ mehr von ihnen weit unter dem Soll als nach „normal“, je um etwa einen Dienst. Die Schlussrunde nimmt
+  Mindestbedarf“ 8000 je Stunde, die Stunden innerhalb der Toleranz kosten bei „Stunden treffen“ nichts und die knapp
+  jenseits wenig. Einer Person 3 Stunden unter dem skalierten Soll einen Dienst von 10 Stunden über dem Minimum zu
+  nehmen, macht den weichen Wert um 72 000 besser (80 000 gegen 8000). Die Suche nimmt solche Dienste deshalb Zug um
+  Zug heraus, eine längere mehr als eine kürzere. Das trifft Personen, die nur in einem Bereich arbeiten dürfen,
+  dessen Minimum ihnen ihr skaliertes Soll nicht geben kann: Die Ziele schrumpfen mit einem Anteil für den ganzen
+  Monat, den der Bedarf aller Bereiche bestimmt, und brauchen die anderen Bereiche verhältnismäßig mehr, liegt das
+  skalierte Soll dieser Personen über dem, was ihr Bereich am Minimum hergibt. So lagen auf dem Demo-Monat nach „sehr
+  gründlich“ mehr von ihnen weit unter dem Soll als nach „normal“, je um etwa einen Dienst. Die Schlussrunde nimmt
   die gegebenen Dienste nicht wieder heraus (oben). Derselbe Schutz schon in der Suche war gemessen die schlechtere
   Wahl: Ein Zug, der eine Person weiter über die Toleranz drückt, ist auch die Übergabe eines Dienstes an eine freie
-  Person, sobald die abgebende Person weniger als eine Dienstlänge über dem Rand der Toleranz steht. Ohne solche
-  Züge kam auf dem kleinen Monat nicht einmal die Hälfte der Täusche zum Zug, die Suche plante dort mehr Dienste zu
-  12 Stunden für Personen mit 10-Stunden-Diensten und brauchte mit „sehr gründlich“ 41 % länger; ließ man die
-  Täusche zu, nahm sie die Dienste in zwei Schritten weiter heraus (erst übergeben, dann beim Empfänger gestrichen:
-  7 statt 10 von 12 Personen jenseits der Toleranz).
+  Person, sobald die abgebende Person weniger als eine Dienstlänge über dem Rand der Toleranz steht. Ohne solche Züge
+  kam auf dem kleinen Monat nicht einmal die Hälfte der Täusche zum Zug, die Suche plante dort mehr Dienste zu 12
+  Stunden für Personen mit 10-Stunden-Diensten und brauchte mit „sehr gründlich“ 41 % länger; ließ man die Täusche
+  zu, nahm sie die Dienste in zwei Schritten weiter heraus (erst übergeben, dann beim Empfänger gestrichen: 7 statt
+  10 von 12 Personen jenseits der Toleranz).
   Gemessen auf einem synthetischen Bereich, an den 12 Personen gebunden sind (`~bound` im Benchmark, auf dem
   kleinen und dem Demo-Monat), und auf zwei Monaten ohne einen solchen Bereich, je Startwert 1/2/3 vorher (0.47.0)
   und nachher. „Normal“ lief auf allen vier Monaten, „sehr gründlich“ nur auf den beiden mit gebundenem Bereich.
@@ -141,14 +141,18 @@ die Regeln der Gruppe Regelverstoß und der Bedarf haben kein einstellbares Gewi
   | `usage~long~nofix~old`, normal | | 4/3/3 → 3/2/3 | 1/1/0 | 26/27/35 → 30/31/35 | 12,60/12,69/14,32 → 12,69/12,77/14,32 | 748/833/641 → 599/893/625 |
 
   Nach „sehr gründlich“ liegen damit nicht mehr Personen unter dem Soll als nach „normal“. Die geplanten Stunden
-  steigen genau um die Stunden über dem Minimum. In allen Läufen gleich bleiben der Bedarfswert, die Stunden über
-  der Höchstbesetzung und die Zahl der Personen mehr als 8 h über dem skalierten Soll und mehr als 8 h unter oder
-  über dem nicht skalierten Soll. Schlechter werden der weiche Wert und die Stunden über dem Minimum (gewollt, siehe
-  oben), auf `usage~dips~old` die Dienste auf einer für die Person neuen Schicht (um 1/1/2) und dort bei Startwert 1
-  die Dienste ab 12 h (440 statt 438). Einzelne Dienste ändern sich um 2 nach oben oder unten. Die Dauer ändert
-  sich nicht erkennbar, die Läufe streuen stärker (Demo-Monat „sehr gründlich“: Startwert 1 15 % länger, 2 und 3
-  12 % kürzer). Wer nachher noch mehr als 8 h unter dem skalierten Soll liegt, liegt innerhalb der Toleranz oder hat
-  an keinem freien Tag einen Dienst, der weder eine harte Regel noch den Bedarfswert schlechter macht.
+  steigen um die Stunden über dem Minimum (`small~bound` 2228 auf 2300 bis 2306, `demo~bound` normal 12678 bis 12698
+  auf 12704 bis 12708, sehr gründlich 12628 auf 12706 bis 12712, `usage~dips~old` 11902/11957/11921 auf
+  11946/11977/11939), auf `usage~long~nofix~old` bei Startwert 1 und 2 um 10 statt 4 (11845/11839/11859 auf
+  11855/11849/11859): Der gegebene Dienst von 10 Stunden liegt dort 6 Stunden außerhalb des Bedarfs. In allen Läufen
+  gleich bleiben der Bedarfswert, die Stunden über der Höchstbesetzung und die Zahl der Personen mehr als 8 h über
+  dem skalierten Soll und mehr als 8 h unter oder über dem nicht skalierten Soll. Schlechter werden der weiche Wert
+  und die Stunden über dem Minimum (gewollt, siehe oben), auf `usage~dips~old` die Dienste auf einer für die Person
+  neuen Schicht (um 1/1/2) und dort bei Startwert 1 die Dienste ab 12 h (440 statt 438). Dienste zwischen zwei freien
+  Tagen ändern sich um bis zu 2 nach oben oder unten. Die Dauer ändert sich nicht erkennbar, die Läufe streuen
+  stärker (Demo-Monat „sehr gründlich“: Startwert 1 15 % länger, 2 und 3 13 % kürzer). Wer nachher noch mehr als 8 h
+  unter dem skalierten Soll liegt, liegt innerhalb der Toleranz oder hat an keinem freien Tag einen Dienst, der weder
+  eine harte Regel noch den Bedarfswert schlechter macht.
 - Der Solver startet mit einem einfachen Startplan: Tag für Tag deckt er den offenen Bedarf jedes Bereichs mit
   Personen, die am weitesten unter ihrem Soll liegen, und hält dabei die Regeln der Gruppe Regelverstoß ein. Einen Dienst, der
   keinen offenen Bedarf deckt, setzt er nicht, auch nicht für das Soll (das geschieht erst nach der Planung, oben).
