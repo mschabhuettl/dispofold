@@ -132,7 +132,7 @@ export function standouts(rows, limit = 5) {
     for (const r of rows) {
       const v = r.values[id];
       if (v == null || v < STANDOUT_FACTOR * mean || v - mean < STANDOUT_MORE) continue;
-      out.push({ person: r.person, metric: metrics.get(id), value: v, mean });
+      out.push({ person: r.person, stats: r.stats, metric: metrics.get(id), value: v, mean });
     }
   }
   return out.sort((a, b) => b.value / b.mean - a.value / a.mean).slice(0, limit);
@@ -142,13 +142,14 @@ export function standouts(rows, limit = 5) {
  * Plain reasons in the data why a standout { person, metric, stats } has many duties of its kind, each a short text:
  * duties fixed as Vorgabe or pinned in the plan and wishes on such days or shifts, never-restrictions of the person
  * on other shifts (nights, fair distributed duties) or on weekdays (weekends), and for nights the usual mix that
- * decides them. Empty when the data give none. period and plan may be null (no inputs, no plan); rules is needed only
- * for shifts without a category.
+ * decides them. Empty when the data give none. period and plan may be null (no inputs, no plan); without rules a
+ * night is a shift of the category night.
  */
 export function standoutReasons({ person, metric, stats }, { dataset, period = null, plan = null, rules = null, dates = [] }) {
   const shifts = new Map(dataset.shifts.map((s) => [s.id, s]));
   const holidays = new Set((dataset.holidays ?? []).map((x) => x.date));
-  const night = (s) => shiftCategory(s, rules) === 'NIGHT';
+  // a night as the figure counts it: by the night window of the rules whatever the category (RosterBuilder.option)
+  const night = (s) => shiftCategory(rules ? { ...s, category: null } : s, rules) === 'NIGHT';
   const kind = { nights: night, unpopular: (s) => Boolean(s.unpopular) }[metric.id];
   const onDay = { weekendsWorked: isWeekend, holidays: (d) => holidays.has(d) }[metric.id];
   const counts = (date, shiftId) => (shiftId != null && shifts.has(shiftId) ? (kind ? kind(shifts.get(shiftId)) : onDay(date)) : false);
