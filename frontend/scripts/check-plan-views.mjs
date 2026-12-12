@@ -331,9 +331,28 @@ try {
     const undoneByKeys = (await api(page, `/api/plans/${month}`)).plan.assignments.find((a) => a.personId === other.personId && a.date === other.date);
     check('Ctrl+Z in the grid takes the change back', Boolean(setByKeys.shiftId) && !undoneByKeys.shiftId && !undoneByKeys.pinned,
       `${JSON.stringify(setByKeys)} -> ${JSON.stringify(undoneByKeys)}`);
-    await page.evaluate(async ([m, cell]) => {
-      await fetch(`/api/plans/${m}/cells`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...cell, shiftId: null, compRest: false, pinned: false }) });
-    }, [month, target]);
+    // Fixieren and Fixierung lösen say so, with Rückgängig (the cell is pinned or not, whatever the steps above left)
+    // (from the page as the server has it: the grid is drawn again only after the figures of the undo are loaded)
+    await page.reload();
+    await page.locator('.roster-wrap table').waitFor();
+    const toggles = [];
+    for (let i = 0; i < 2; i++) {
+      await page.locator(`[data-cell="${other.personId}|${other.date}"]`).click();
+      const toggle = page.locator('.popover button', { hasText: /^(Fixieren|Fixierung lösen)$/ });
+      const label = await toggle.textContent();
+      await toggle.click();
+      const said = label === 'Fixieren' ? 'Fixiert: ' : 'Fixierung gelöst: ';
+      await page.locator('#toast', { hasText: said }).waitFor({ timeout: 10000 }).catch(() => {});
+      await page.locator(`[data-cell="${other.personId}|${other.date}"]:focus`).waitFor({ timeout: 10000 }).catch(() => {});
+      toggles.push({ label, text: await page.locator('#toast').innerText(), undo: await page.locator('#toast .toast-action').count() });
+    }
+    check('Fixieren and Fixierung lösen name what changed, with Rückgängig', toggles.map((x) => x.label).sort().join('|') === 'Fixieren|Fixierung lösen'
+      && toggles.every((x) => x.text.startsWith(x.label === 'Fixieren' ? 'Fixiert: ' : 'Fixierung gelöst: ') && x.undo === 1), JSON.stringify(toggles));
+    await page.evaluate(async ([m, cells]) => {
+      for (const cell of cells) {
+        await fetch(`/api/plans/${m}/cells`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...cell, shiftId: null, compRest: false, pinned: false }) });
+      }
+    }, [month, [target, other]]);
     await page.reload();
     await page.locator('.roster-wrap table').waitFor();
   }

@@ -11,6 +11,10 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   hinter dem „i“, die Rohzahl weiter im Tooltip. Planung und Bewertung sind unverändert, nur die Anzeige. Grenze: Die
   Prozente sagen, woher die Abzüge kommen, nicht ob der Plan gut ist; ob ein Plan besser ist als ein anderer, zeigt
   weiter nur der Vergleich der Zahl ([Was die Zahlen bedeuten](docs/anleitung/zahlen.md)).
+- **Meldung nach Fixieren:** Nach **Fixieren** oder **Fixierung lösen** in der Auswahl einer Zelle sagt die Meldung
+  unten jetzt „Fixiert: <Name>, <Tag>“ oder „Fixierung gelöst: <Name>, <Tag>“ statt „Geändert und gespeichert“, mit
+  **Rückgängig** wie bisher. Wird mit dem Dienst auch die Fixierung geändert (eine andere Schicht gewählt), bleibt es
+  bei „Geändert und gespeichert“ ([Plan bearbeiten](docs/anleitung/plan-bearbeiten.md)).
 - **Kurze Daten in Hinweisen:** Die Texte zu Regeln unter **Prüfen**, in der Vorschau eines Tauschs und auf der
   Seite einer Person schreiben Tage des Planungsmonats jetzt wie der Plan, etwa „am So 31.01.“ oder „Fr 01.03.
   08:00“, statt „am 31.01.2027“. Tage außerhalb des Monats, etwa der letzte Dienst im Vormonat, stehen weiter mit

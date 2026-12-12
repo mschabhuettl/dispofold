@@ -83,7 +83,8 @@ Schichten der Bereiche der Person, **frei** und **Ersatzruhe**; die jetzige Wahl
   geplanten Dienst eingetragen wurde) bietet die Auswahl nur **Dienst entfernen (frei)** an.
 - In der Auswahl wechseln Tab und die Pfeiltasten auf und ab zwischen den Knöpfen; Escape schließt sie ohne
   Änderung.
-- Nach einer Änderung bietet die Meldung unten, „Geändert und gespeichert: …“, **Rückgängig** an. Im Plan macht
+- Nach einer Änderung bietet die Meldung unten, „Geändert und gespeichert: …“, **Rückgängig** an; nach **Fixieren**
+  heißt sie „Fixiert: …“, nach **Fixierung lösen** „Fixierung gelöst: …“, jeweils mit Name und Tag. Im Plan macht
   Strg+Z dasselbe, auch wenn die Meldung schon verschwunden ist, solange danach nichts anderes geändert wurde.
 
 Ein von Hand gesetzter Dienst kann eine Regel verletzen, etwa die Ruhezeit. Dann steigen die **Regelverstöße**; die

@@ -7,7 +7,7 @@ import { isDemo, planMoveLimit } from '../lib/demo.js';
 import { append, fmt, guarded, h, toast } from '../lib/dom.js';
 import { hitEffect } from '../lib/explain.js';
 import { NAME_MODES, personLabel, printParts } from '../lib/functions-model.js';
-import { NEUTRAL_ABSENCE, buildGrid, cellRequest, cellsEditable } from '../lib/grid-model.js';
+import { NEUTRAL_ABSENCE, buildGrid, cellRequest, cellSavedText, cellsEditable } from '../lib/grid-model.js';
 import { areasWithoutDemand, defaultSolveMode, finishedMessage, hasDuties, openDuties, planHeadline, planStatusWord } from '../lib/plan-status.js';
 import { info } from '../lib/info.js';
 import { printHeader } from '../lib/print.js';
@@ -352,7 +352,7 @@ export async function render(root, ctx, params = []) {
       if (expected) {
         const now = cellRequest(row.person.id, day.date, opt, pinned);
         const left = { shiftId: now.shiftId ?? null, compRest: Boolean(now.compRest), pinned: Boolean(now.pinned) };
-        undo.keep(t('roster.cellSaved', { name: row.name, day: dayLabel(day.date) }),
+        undo.keep(cellSavedText(expected, left, row.name, dayLabel(day.date)),
           async () => afterSet(await api.setCell(month, { personId: row.person.id, date: day.date, ...expected }, left), key));
       }
     };

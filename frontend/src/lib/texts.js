@@ -140,6 +140,8 @@ export const TEXTS = {
   'absence.save': 'Eintragen',
   'absence.confirmFixed': 'Fixierte Dienste werden entfernt: {list}. Trotzdem eintragen?',
   'roster.cellSaved': 'Geändert und gespeichert: {name}, {day}',
+  'roster.cellPinned': 'Fixiert: {name}, {day}',
+  'roster.cellUnpinned': 'Fixierung gelöst: {name}, {day}',
   'absence.saved': '{type} für {name} eingetragen ({count|Tag|Tage})',
   'swap.open': 'Tauschen …',
   'swap.picking': 'Tauschen: {name}, {day} ({label}). Jetzt die Zelle der anderen Person wählen: am selben Tag, oder an einem anderen Tag, an dem sie Dienst hat. Esc bricht ab.',
