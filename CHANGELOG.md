@@ -3,7 +3,12 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
-## Unveröffentlicht
+## 0.50.0 (2026-12-12)
+
+Erleichterungen aus dem Durchgehen der Wege eines Neulings und der Probe einer Vorführung: Sprünge von Person und Tag
+in den Dienstplan, „Plan veraltet“ mit der Tastatur, keine verlorenen Eingaben unter **Eingaben**, eine lesbare
+Planqualität, eine verständlichere Update-Frage und mehr Platz für den Plan bei 150 %. Am Solver, an den Regeln und an
+der Bewertung ändert sich nichts; im Server ändert sich nur der Import (alte Pläne beim Ersetzen der Daten).
 
 - **Planqualität lesbar:** Die Bewertung unter **Prüfen** zeigte „Qualität: Abzüge 6 689 009“, eine Zahl in
   Millionen ohne Maßstab. Jetzt nennt sie die bis zu drei Qualitätsregeln mit dem größten Anteil an den Abzügen, etwa

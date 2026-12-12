@@ -79,21 +79,17 @@ One or two lines per version; the details are in the
   demand, so a more thorough planning no longer leaves more of them below their target than a normal one.
 - **0.49.0** The program window on Linux instead of the browser, with hardware rendering where available; after the
   duties for the target, the shorter shifts that better the plan.
+- **0.50.0** Usability from a newcomer's paths and a demonstration rehearsal: links from a person and day into the
+  plan, "Plan veraltet" by keyboard, no lost input on Eingaben, a readable plan quality, a clearer update question,
+  more room for the plan at 150 %.
 
-## Next release (0.50.0)
+## Next release (0.51.0)
 
-Usability from walking through a newcomer's paths and rehearsing a demonstration; the
-[milestone 0.50.0](https://github.com/mschabhuettl/dispofold/milestone/5) lists them. Among them:
+Questions the duties for the target left open; the
+[milestone 0.51.0](https://github.com/mschabhuettl/dispofold/milestone/6) lists them:
 
-- Links that jump from a person and day straight into the plan, as the list of wishes already does.
-- The reasons behind "Plan veraltet" reachable by keyboard.
-- No silent loss of unsaved input on Eingaben, and changes of other planners shown there.
-- An aborted plan run shown as such in the plan.
-- Old plans removed when the data are replaced.
-- A clearer update question in the desktop program.
-- For projectors and 150 % scale: a menu that folds away and more compact plan columns.
-- Plainer figures and texts: the quality deductions on a readable scale, why a person stands out in the fairness
-  view, short dates in hint texts, a sorted demand list.
+- Whether the duty for the target should prefer a shift completely inside a demand window.
+- Whether the shorter shifts after it should keep a margin to the edge of the target tolerance.
 
 ## 1.0
 
