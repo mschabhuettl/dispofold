@@ -711,22 +711,16 @@ enum Front {
 
 /// Front end of the interface. Windows, macOS, the Flatpak (whose loopback the host's browser cannot reach) and the self-test
 /// always use the window. On Linux `--window` and `--browser` decide, else the browser only when software rendering
-/// is demonstrable (WebKitGTK is not fluent without a GPU), so `software` is asked only then.
-fn front_end(
-    linux: bool,
-    flatpak: bool,
-    selftest: bool,
-    args: &Args,
-    software: impl FnOnce() -> Option<String>,
-) -> Front {
+/// is demonstrable (`software`, the reason; WebKitGTK is not fluent without a GPU).
+fn front_end(linux: bool, flatpak: bool, selftest: bool, args: &Args, software: Option<&str>) -> Front {
     if !linux || flatpak || selftest || args.window {
         return Front::Window;
     }
     if args.browser {
         return Front::Browser { software: None };
     }
-    match software() {
-        Some(why) => Front::Browser { software: Some(why) },
+    match software {
+        Some(why) => Front::Browser { software: Some(why.to_string()) },
         None => Front::Window,
     }
 }
@@ -770,16 +764,16 @@ fn main() {
         .or_else(dirs::home_dir)
         .unwrap_or_else(|| PathBuf::from("."));
     let core = Arc::new(Core::new(protocol::random_bytes::<32>(), downloads, selftest));
-    let front = front_end(cfg!(target_os = "linux"), in_flatpak(), core.selftest.is_some(), &args, || {
-        software_rendering(Path::new("/dev"), |k| std::env::var(k).ok())
-    });
+    let linux = cfg!(target_os = "linux");
+    let software = if linux { software_rendering(Path::new("/dev"), |k| std::env::var(k).ok()) } else { None };
+    let front = front_end(linux, in_flatpak(), core.selftest.is_some(), &args, software.as_deref());
     if let Front::Browser { software: Some(why) } = &front {
         eprintln!("dispofold: software rendering ({why}), the interface opens in the browser; --window opens the program window");
     }
     let use_browser = front != Front::Window;
-    if cfg!(target_os = "linux") && !use_browser && std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
-        // the fastest WebKitGTK renderer for software rendering (A7 measurement); kept with a GPU as well, where it
-        // avoids the blank windows that the DMA-BUF renderer gives with some drivers
+    if software.is_some() && !use_browser && std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
+        // the fastest WebKitGTK renderer for software rendering (A7 measurement); only then, because it also turns off
+        // hardware acceleration (WebKitGTK 2.52: policy "never"), which a window with a GPU needs
         std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
     }
 
@@ -950,7 +944,7 @@ mod tests {
     }
 
     fn front(linux: bool, flatpak: bool, selftest: bool, v: &[&str], software: Option<&str>) -> Front {
-        front_end(linux, flatpak, selftest, &args(v).unwrap(), || software.map(String::from))
+        front_end(linux, flatpak, selftest, &args(v).unwrap(), software)
     }
 
     #[test]
@@ -966,8 +960,7 @@ mod tests {
     fn window_on_other_systems_in_the_flatpak_and_in_the_selftest() {
         for (linux, flatpak, selftest) in [(false, false, false), (true, true, false), (true, false, true)] {
             for v in [&[][..], &["--browser"][..]] {
-                let f = front_end(linux, flatpak, selftest, &args(v).unwrap(), || panic!("no probe needed"));
-                assert_eq!(f, Front::Window);
+                assert_eq!(front(linux, flatpak, selftest, v, Some("x")), Front::Window);
             }
         }
     }

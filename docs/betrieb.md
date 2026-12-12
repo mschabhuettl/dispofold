@@ -498,7 +498,8 @@ Start, startet aber trotzdem. Das portable ZIP gehört deshalb auf ein lokales L
   sich im Standardbrowser, weil die eingebaute Webansicht (WebKitGTK) dann zu langsam ist; den Grund nennt eine Zeile
   im Terminal. Ein kleines Fenster „Dispofold läuft“ hält das Programm dann in Betrieb. Der Browser bekommt einen
   einmaligen Startlink über eine Datei, die nur der Benutzer lesen kann, und erreicht das Programm nur über
-  `127.0.0.1`. `dispofold --window` erzwingt das Programmfenster, `dispofold --browser` den Browser.
+  `127.0.0.1`. `dispofold --window` erzwingt das Programmfenster, `dispofold --browser` den Browser. Bleibt das
+  Fenster leer (manche Grafiktreiber), mit `WEBKIT_DISABLE_DMABUF_RENDERER=1 dispofold` starten.
 - **Update:** siehe [Updates](#updates). Für eine neue Laufzeit das neue Paket genauso installieren.
 - **Deinstallieren:** `sudo apt remove dispofold` oder `sudo dnf remove dispofold`. Die Daten in
   `~/.local/share/dispofold` bleiben.
