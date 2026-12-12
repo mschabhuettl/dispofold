@@ -103,6 +103,8 @@ test('"Fällt auf": duty counts at least twice the mean and three above it, the 
   assert.deepEqual(found.map((x) => [x.person.id, x.metric.id, x.value, x.mean]), [['Q0', 'nights', 11, 2], ['Q1', 'nights', 5, 2]]);
   // loads, account and wishes never stand out: counts only
   assert.ok(found.every((x) => ['nights', 'weekendsWorked', 'holidays', 'unpopular'].includes(x.metric.id)));
+  // with the person's stats, which the reasons need (the usual mix)
+  assert.ok(found.every((x) => x.stats === rows.find((r) => r.person === x.person).stats));
   assert.equal(standouts(rows, 1).length, 1);
   // at most five by default
   const crowd = Array.from({ length: 40 }, (_, i) => ({ id: `C${i}`, firstName: 'X', lastName: `C${i}`, weeklyHours: 40 }));
@@ -158,5 +160,11 @@ test('Fällt auf: the reasons the data give (Vorgaben, pinned duties, wishes, ne
   // nothing in the data: no reason; without inputs and plan (viewers) only what the master data say
   assert.deepEqual(standoutReasons({ person: { id: 'P3', areaIds: ['A'] }, metric: { id: 'nights' }, stats: {} }, data), []);
   assert.deepEqual(standoutReasons({ person, metric: { id: 'unpopular' }, stats: {} }, { dataset, dates }), ['Dienstsperre für T1']);
+  // with the rules a night is what the night window says, as the figure counts it: a late shift into the night is one
+  const rules = { nightStart: '22:00', nightEnd: '06:00', nightMinHours: 3 };
+  const late = { ...dataset, shifts: [{ id: 'L', areaId: 'A', code: 'L1', category: 'LATE', start: '16:00', end: '02:00' }] };
+  const latePeriod = { fixed: [{ personId: 'P1', date: '2027-01-04', shiftId: 'L' }], wishes: [] };
+  assert.deepEqual(standoutReasons({ person: { id: 'P1', areaIds: ['A'] }, metric: { id: 'nights' }, stats: {} }, { dataset: late, period: latePeriod, rules, dates }),
+    ['1 Dienst davon als Vorgabe oder fixiert']);
   assert.equal(t('fairness.standout.reasons', { list: 'a; b' }), 'Möglicher Grund: a; b.');
 });
