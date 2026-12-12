@@ -77,11 +77,13 @@ One or two lines per version; the details are in the
   data planned in under a minute and with habits, a program window that fits the screen.
 - **0.48.0** After a planning, people far under their target get a duty that hurts neither the hard rules nor the
   demand, so a more thorough planning no longer leaves more of them below their target than a normal one.
+- **0.49.0** The program window on Linux instead of the browser, with hardware rendering where available; after the
+  duties for the target, the shorter shifts that better the plan.
 
-## Next release (0.49.0)
+## Next release (0.50.0)
 
 Usability from walking through a newcomer's paths and rehearsing a demonstration; the
-[milestone 0.49.0](https://github.com/mschabhuettl/dispofold/milestone/4) lists them. Among them:
+[milestone 0.50.0](https://github.com/mschabhuettl/dispofold/milestone/5) lists them. Among them:
 
 - Links that jump from a person and day straight into the plan, as the list of wishes already does.
 - The reasons behind "Plan veraltet" reachable by keyboard.

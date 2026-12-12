@@ -3,7 +3,12 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
-## Unveröffentlicht
+## 0.49.0 (2026-12-12)
+
+Zwei Korrekturen: Unter Linux öffnet das Programm im Programmfenster statt im Browser (auf echter Grafikhardware nicht
+gemessen), und nach den Diensten für das Soll übernimmt die Planung die kürzeren Schichten, die den Plan besser
+machen. Vor dem Release hat die Steuerung die Planung mit echten Daten geprüft, die Prüfung ist bestanden; die Daten
+und Zahlen daraus stehen nicht im Repository.
 
 - **Linux startet im Programmfenster:** Das deb, das rpm und das AUR-Paket öffneten die Oberfläche bisher immer im
   Standardbrowser, auch auf Rechnern mit Grafikkarte. Jetzt erscheint sie im Programmfenster, und nur wenn nachweisbar
@@ -32,6 +37,14 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   einem anderen ein Dienst mehr für das Soll. Bedarfswert und Stunden über der Höchstbesetzung bleiben gleich.
   Gleicher Stand und Startwert geben weiter denselben Plan, teils aber andere Pläne als 0.48.0
   ([Regeln](docs/regeln.md)).
+  Was die Prüfung mit echten Daten nicht abdeckt: Kein Lauf erreichte das Zeitlimit (dann dauert der Schritt länger,
+  siehe Regeln), keiner lief ohne gegebene Dienste, keine Kürzung führte zu einem freien Tag und keine Planung brauchte
+  eine zweite Runde mit Diensten für das Soll. Die Erweiterung auf alle Personen kam nach der Durchsicht des Codes und
+  hatte keine eigene. Offen ist, ob das Kürzen Abstand zum Rand der Toleranz halten soll
+  ([#34](https://github.com/mschabhuettl/dispofold/issues/34)).
+- **Steuerung:** Diese Korrekturen hat die Steuerung (Control Room) per Auftrag gegeben, ohne dass der Eigentümer
+  jeden Auftrag einzeln freigibt; so arbeitet sie in eigener Verantwortung seit 2026-11-27. Die Prüfung mit echten
+  Daten und die Freigabe des Releases kamen ebenfalls von ihr.
 
 ## 0.48.0 (2026-12-12)
 
