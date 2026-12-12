@@ -650,6 +650,10 @@ Ziels setzt die Gewichte seiner Regeln auf ein Vielfaches ihres Standards, gerun
   um ein Drittel und die Wechsel zwischen Tag und Nacht um 40 % (283 → 191 und 139 → 81, gemessen unter
   [Gewohnte Schichten](#gewohnte-schichten)). Gespeicherte Regeln mit dem alten Standard 0 bekommen einmal die 8; wer
   0 wieder will, setzt es auf der Seite Regeln. Die Obergrenze über dem Ziel (Regelverstoß) gilt bei jeder Toleranz.
+  Innerhalb der Toleranz kostet jede Stunde gleich nichts, deshalb enden Personen auch knapp am Rand (auf den
+  synthetischen Monaten liegen je Plan bis zu 15 Personen weniger als 1 Stunde davon entfernt). Wer mehr Abstand zum
+  Soll will, stellt eine kleinere Toleranz ein; einen eigenen Abstand zum Rand gibt es nicht
+  ([#34](https://github.com/mschabhuettl/dispofold/issues/34)).
 - Verkleinertes Ziel: Braucht der Bedarf weniger Arbeit, als die Ziele aller Personen zusammen ergeben,
   wird das Ziel jeder Person um denselben Anteil verkleinert. Angerechnete Abwesenheitstage bleiben, der Rest
   des Ziels (die Arbeit) wird mit Bedarf / Summe der Arbeit malgenommen. Der Bedarf ist die Mindestbesetzung
