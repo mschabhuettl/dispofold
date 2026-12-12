@@ -145,7 +145,8 @@ Regeln im Einzelnen (alle mit **i** auf der Seite **Regeln**, ausführlich in [r
 ### Hinweis „Plan veraltet: neu planen“
 
 Neben dem Status kann der Hinweis **Plan veraltet: neu planen** stehen. Er bedeutet: Der Plan passt nicht mehr
-ganz zu den Daten, bitte neu planen. Der Grund steht im Tooltip (Maus auf den Hinweis):
+ganz zu den Daten, bitte neu planen. Den Grund zeigt das **i** neben dem Hinweis, mit der Maus oder mit Tab und
+Enter; ein Bildschirmleser liest ihn vor:
 
 - „Eingaben, Stammdaten, Regeln, Gewichte oder die Historie der Vormonate wurden nach dieser Planung geändert, oder
   eine neue Version bewertet Pläne anders (andere Standardgewichte oder Regeln).“ Nach einem Update auf eine solche

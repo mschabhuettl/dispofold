@@ -761,6 +761,15 @@ try {
   const period = await api(page, `/api/periods/${month}`);
   await api(page, `/api/periods/${month}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(period) });
   await open(page, 'plan');
+  // "Plan veraltet": the reasons behind a help button next to the badge, by keyboard (Tab, Enter) and as a status
+  const staleHelp = page.getByRole('button', { name: 'Hilfe: Plan veraltet: neu planen' });
+  await staleHelp.focus();
+  await page.keyboard.press('Enter');
+  const staleBox = page.locator('body > .info-text[role="status"]');
+  await staleBox.waitFor({ timeout: 5000 }).catch(() => {});
+  check('Plan veraltet: the reasons are reached by keyboard and read as a status', await staleHelp.getAttribute('aria-expanded') === 'true'
+    && (await staleBox.innerText()).includes('nach dieser Planung geändert'), await staleBox.innerText().catch(() => 'no help text'));
+  await page.keyboard.press('Escape');
   const closeDialog = async () => {
     await page.getByRole('button', { name: 'Ausgabe' }).click();
     await page.locator('#output-menu').getByRole('button', { name: 'Monat abschließen' }).click();

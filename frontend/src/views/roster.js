@@ -155,8 +155,10 @@ export async function render(root, ctx, params = []) {
         canEdit && state.solving && h('span', {}, t('roster.lockedWhileSolving')),
         demoRun && state.solving && h('span', {}, t('roster.demoSolving')),
         closed() && h('span', {}, canEdit ? t('roster.closedHint') : t('common.closedReadonly')),
-        // the plan no longer matches its inputs or the previous month: plan again (the reasons as tooltip)
-        staleReasons.length > 0 && h('span.badge.badge-warn', { title: staleReasons.join(' ') }, t('closeMonth.stale'))),
+        // the plan no longer matches its inputs or the previous month: plan again; the reasons behind a help button,
+        // reached by keyboard and read by screen readers (kept per text, so an open help survives a redraw)
+        staleReasons.length > 0 && [h('span.badge.badge-warn', {}, t('closeMonth.stale')),
+          helps[`stale ${staleReasons.join(' ')}`] ??= info(staleReasons.join(' '), t('closeMonth.stale'))]),
     ]);
     if (earlier && !plan.assignments.length) status.append(h('p.muted', {}, t('roster.previousOpen', { previous: monthLabel(earlier.month) })));
     if (focused?.isConnected && document.activeElement !== focused) focused.focus();
