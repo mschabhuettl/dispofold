@@ -125,7 +125,8 @@ Güte des Plans.
 ## Entwurf
 
 Status eines Plans, der noch geändert und neu geplant werden kann. Vor der ersten Planung steht als Status „noch
-kein Plan“. Gegenstück: [abgeschlossen](#abgeschlossen).
+kein Plan“. „Entwurf (abgebrochen)“ heißt, die letzte Planung wurde gestoppt oder abgebrochen (siehe
+[Planen](planen.md)). Gegenstück: [abgeschlossen](#abgeschlossen).
 
 ## Ersatzruhe
 
