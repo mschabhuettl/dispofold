@@ -12,13 +12,15 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   (Chromium-Browser im App-Modus). Den Grund nennt eine Zeile auf stderr. Neu ist `--browser`, das den Browser
   erzwingt; `--window` erzwingt weiter das Fenster. Windows, macOS und das Flatpak (immer im Fenster) bleiben, wie sie
   sind ([Desktop-Modus](docs/desktop.md)). Gemessen nur ohne GPU (Xvfb, Planansicht mit 154 Zeilen): WebKitGTK
-  scrollt mit rund 35 Bildern je Sekunde, Chromium mit 60; das ist der Fall, in dem weiter der Browser kommt. Mit GPU
-  ließ sich das Fenster hier nicht messen.
+  scrollt mit rund 35 Bildern je Sekunde, Chromium mit 60; das ist der Fall, in dem weiter der Browser kommt. Das
+  Zeichnen auf echter Grafikhardware ist nicht gemessen (kein Rechner mit GPU für die Messung). Wer das Fenster dort zu
+  langsam findet oder den Browser vorzieht, kommt mit `dispofold --browser` zum Browser zurück.
 - **Fenster unter Linux mit GPU beschleunigt:** Das Programm setzte für jedes Fenster unter Linux, auch im Flatpak,
   `WEBKIT_DISABLE_DMABUF_RENDERER=1`. Das schaltet in WebKitGTK die Grafikbeschleunigung ab (2.52: Richtlinie
   „never“ statt „always“), das Fenster zeichnete also auch mit Grafikkarte in Software. Jetzt setzt es die Variable
   nur noch bei Software-Rendering, wo sie der schnellere Weg ist (ohne sie dort 7 statt 35 Bilder je Sekunde beim
-  Scrollen). Bleibt das Fenster mit einem Grafiktreiber leer, hilft `WEBKIT_DISABLE_DMABUF_RENDERER=1 dispofold`.
+  Scrollen). Bleibt das Fenster mit einem Grafiktreiber leer, hilft `WEBKIT_DISABLE_DMABUF_RENDERER=1 dispofold`
+  oder `dispofold --browser`. Auf echter Grafikhardware ist auch das nicht geprüft.
 - **Kürzer nach dem Dienst für das Soll:** Wer nach der Planung einen Dienst für das Soll bekommt, kann damit so weit
   innerhalb der Toleranz liegen, dass eine kürzere Schicht an einem anderen seiner Dienste den Plan besser macht; die
   Auswertung der kürzeren Schichten (`GET .../shorter`) meldete das nach einer Planung als `better`. Hat die Planung
