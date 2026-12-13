@@ -123,9 +123,11 @@ Der Release-Workflow macht dann:
 
 ## Flatpak-Repository
 
-Neben den Flatpak-Dateien im Release kann die Release-Pipeline ein eigenes Flatpak-Repository auf GitHub Pages
-veröffentlichen, unter `flatpak/` der Website. Wer es einmal als Quelle hinzufügt, bekommt Updates mit
-`flatpak update`. Es wird erst aktiv, wenn der Signaturschlüssel da ist:
+Neben den Flatpak-Dateien im Release veröffentlicht die Release-Pipeline ein eigenes Flatpak-Repository auf GitHub
+Pages, unter `flatpak/` der Website. Wer es einmal als Quelle hinzufügt, bekommt Updates mit `flatpak update`
+(Anleitung für Nutzer: [Flatpak](flatpak.md#aus-dem-dispofold-repository-ab-version-0530)). Der Signaturschlüssel ist
+eingerichtet: `flatpak/dispofold.gpg` mit dem Fingerabdruck `D7A0 D622 4068 5C1B F8F6 3319 2681 44A2 7B1B C61E`
+und das Secret `FLATPAK_GPG_KEY`; das erste Release mit dem Repository ist 0.53.0. Die Regeln des Jobs:
 
 - Ohne `flatpak/dispofold.gpg` überspringt der Job `flatpak-remote` alles mit einer Zeile im Log, und `pages`
   stellt die Website wie bisher bereit. Liegt auf der Website aber schon ein Repository, scheitert der Job, damit
@@ -143,6 +145,11 @@ Jedes Deployment ersetzt die ganze Website. **Darum den Job `pages` eines älter
 wenn das Repository live ist:** Dessen Workflow kennt das Repository vielleicht nicht und würde es löschen. Neu
 starten nur im letzten Release-Lauf, und dann `flatpak-remote` und `pages` zusammen (das Repository dazwischen hält
 GitHub nur einen Tag), oder ein neues Release taggen.
+
+**Probelauf:** Der Workflow `flatpak-remote-check.yml` (unter **Actions** von Hand starten) macht den signierenden
+Schritt mit dem echten Secret auf den Bundles des letzten Releases, stellt das Repository nur im Runner bereit und
+installiert daraus über die `.flatpakref`. Er veröffentlicht nichts. Nach einer Änderung an Schlüssel oder Secret
+zuerst ihn laufen lassen.
 
 Der private Schlüssel gehört zusätzlich offline gesichert. Geht er verloren, braucht es einen neuen Schlüssel, und
 alle Nutzer müssen die Quelle neu hinzufügen. Die CI prüft das Repository bei jedem Push in einer Testumgebung mit

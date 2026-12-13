@@ -1,0 +1,54 @@
+name: Flatpak repository check
+
+# Started by hand (docs/release.md, Flatpak-Repository): the signing step of the job flatpak-remote in release.yml
+# with the real secret FLATPAK_GPG_KEY and flatpak/dispofold.gpg, on the bundles of the latest release, but served
+# only inside the runner: the repository is installed from there with the .flatpakref, whose key is the one in the
+# repository. Nothing is deployed or uploaded.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Bundles of the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release view -R "$GITHUB_REPOSITORY" --json tagName -q .tagName)
+          gh release download "$tag" -R "$GITHUB_REPOSITORY" -p '*.flatpak' -D bundles
+          ls -l bundles
+      - name: Repository, signed (as in release.yml), served in the runner
+        env:
+          FLATPAK_GPG_KEY: ${{ secrets.FLATPAK_GPG_KEY }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq flatpak ostree
+          GPG_HOMEDIR=$(mktemp -d)
+          export GPG_HOMEDIR
+          trap 'gpgconf --homedir "$GPG_HOMEDIR" --kill all; rm -rf "${GPG_HOMEDIR:?}"' EXIT
+          printf '%s\n' "$FLATPAK_GPG_KEY" | gpg --homedir "$GPG_HOMEDIR" --batch --quiet --import
+          export PUBLIC_KEY=flatpak/dispofold.gpg
+          GPG_KEY_ID=$(gpg --show-keys --with-colons "$PUBLIC_KEY" | awk -F: '/^fpr/ {print $10; exit}')
+          export GPG_KEY_ID
+          gpg --homedir "$GPG_HOMEDIR" --list-secret-keys "$GPG_KEY_ID" > /dev/null \
+            || { echo "the secret FLATPAK_GPG_KEY is not the key of flatpak/dispofold.gpg"; exit 1; }
+          echo "key: $GPG_KEY_ID"
+          mkdir site
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory site > /dev/null 2>&1 &
+          sleep 1
+          flatpak/publish-remote.sh bundles http://127.0.0.1:8765/flatpak site/flatpak
+      - name: Install from it with the .flatpakref
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory site > /dev/null 2>&1 &
+          sleep 1
+          flatpak --user remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak --user install -y --noninteractive http://127.0.0.1:8765/flatpak/dispofold.flatpakref
+          flatpak --user remote-ls dispofold
+          flatpak --user info io.github.mschabhuettl.Dispofold | grep -E 'Origin|Commit|Version'
+          [ "$(flatpak --user info --show-origin io.github.mschabhuettl.Dispofold)" = dispofold ]
