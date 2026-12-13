@@ -5,6 +5,12 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
+- **Eigenes Flatpak-Repository:** Mit dieser Version veröffentlicht das Release das signierte Flatpak-Repository auf
+  der Website. `flatpak install --user https://mschabhuettl.github.io/dispofold/flatpak/dispofold.flatpakref` installiert Dispofold daraus,
+  danach kommen neue Versionen mit `flatpak update`. Wer aus einer Flatpak-Datei installiert hat, wechselt einmal mit
+  zwei Befehlen, die Daten bleiben erhalten ([Flatpak](docs/flatpak.md#aktualisieren)). Grenzen: Das Repository hält
+  die letzten drei Versionen; die Flatpak-Dateien im Release gibt es weiter, sie holen aber keine Updates.
+
 - **Windows-Setup: stilles Deinstallieren für winget und Softwareverteilung:** Das Setup schreibt in den
   Deinstallationseintrag jetzt auch den Befehl zum stillen Deinstallieren (`QuietUninstallString`,
   `uninstall.exe /S`). Bisher öffnete `winget uninstall` das Fenster des Deinstallationsprogramms und meldete

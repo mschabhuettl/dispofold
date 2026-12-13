@@ -26,6 +26,19 @@ Anleitung für die eigene Distribution unter <https://flathub.org/setup>.
 
 3. Starten: im Programmmenü „Dispofold“, oder im Terminal mit `flatpak run io.github.mschabhuettl.Dispofold`.
 
+### Aus dem Dispofold-Repository (ab Version 0.53.0)
+
+Ab Version 0.53.0 gibt es Dispofold auch aus einem eigenen, signierten Flatpak-Repository. Dann kommen neue
+Versionen mit `flatpak update`, ohne Bundle von der Release-Seite. Installieren, nur für den eigenen Benutzer:
+
+```sh
+flatpak install --user https://mschabhuettl.github.io/dispofold/flatpak/dispofold.flatpakref
+```
+
+Das richtet die Quelle `dispofold` ein, mit dem Signaturschlüssel des Projekts (Fingerabdruck
+`D7A0 D622 4068 5C1B F8F6 3319 2681 44A2 7B1B C61E`), und lädt die GNOME-Laufzeit von Flathub, falls sie noch nicht
+da ist. Das Repository hält die letzten drei Versionen.
+
 ## Erster Start
 
 Wie bei den anderen Paketen fragt Dispofold beim ersten Start nach einem Passwort für die Datenbank. Ohne dieses
@@ -64,7 +77,22 @@ kopiert. Danach gilt das Passwort, das beim Sichern galt.
 
 ## Aktualisieren
 
-Das Programm aktualisiert sich nicht selbst. Eine neue Version kommt als neues Bundle von der Release-Seite:
+Das Programm aktualisiert sich nicht selbst. Aus dem Dispofold-Repository (ab Version 0.53.0) kommen neue Versionen
+mit der Softwareverwaltung (etwa GNOME Software oder Discover) oder mit:
+
+```sh
+flatpak update --user io.github.mschabhuettl.Dispofold
+```
+
+Wer aus einem Bundle installiert hat, wechselt einmal auf das Repository; der Ordner der App mit den Daten bleibt
+dabei erhalten:
+
+```sh
+flatpak remote-add --user --if-not-exists dispofold https://mschabhuettl.github.io/dispofold/flatpak/dispofold.flatpakrepo
+flatpak install --user --reinstall dispofold io.github.mschabhuettl.Dispofold
+```
+
+Ohne das Repository kommt eine neue Version als neues Bundle von der Release-Seite:
 
 ```sh
 flatpak install --user --reinstall dispofold-<version>-x86_64.flatpak
@@ -74,12 +102,6 @@ flatpak install --user --reinstall dispofold-<version>-x86_64.flatpak
 „Einstellungen“, „Updates“ stehen nur die installierte Version und dieser Hinweis. Dispofold sucht in der Sandbox
 nicht nach neuen Versionen, denn es hat dort kein Netz. Ebenso hält es das Paket `dispofold-bin` aus dem AUR; dort
 kommen neue Versionen mit `yay -Syu dispofold-bin` (siehe [Arch Linux](betrieb.md#arch-linux-aur)).
-
-Kommt Dispofold einmal auf Flathub, geht es mit der Softwareverwaltung (etwa GNOME Software oder Discover) oder mit:
-
-```sh
-flatpak update io.github.mschabhuettl.Dispofold
-```
 
 Vor dem ersten Start einer neuen Version legt Dispofold wie sonst eine Sicherung der Datenbank in
 `daten/sicherungen/` an.
@@ -91,7 +113,8 @@ flatpak uninstall --user io.github.mschabhuettl.Dispofold
 ```
 
 Der Datenordner bleibt dabei erhalten. `flatpak uninstall --user --delete-data io.github.mschabhuettl.Dispofold`
-löscht ihn mit. Vorher sichern, denn die Daten sind dann weg.
+löscht ihn mit. Vorher sichern, denn die Daten sind dann weg. Die Quelle aus dem Dispofold-Repository entfernt
+`flatpak remote-delete --user dispofold`.
 
 ## Berechtigungen
 
@@ -113,7 +136,7 @@ holt ein zweiter Start das offene Fenster nach vorne.
   ist das deb- oder rpm-Paket die bessere Wahl, es öffnet dort von selbst den Browser. `--browser` ändert im Flatpak
   nichts. Bleibt das Fenster mit einem Grafiktreiber leer:
   `flatpak run --env=WEBKIT_DISABLE_DMABUF_RENDERER=1 io.github.mschabhuettl.Dispofold`.
-- **Keine Updates aus dem Programm,** siehe oben. Signierte Update-Dateien lassen sich im Flatpak nicht einspielen.
+- **Keine Updates aus dem Programm,** sondern aus dem Dispofold-Repository oder als Bundle, siehe oben. Signierte Update-Dateien lassen sich im Flatpak nicht einspielen.
 - **Netzlaufwerke** sieht das Programm nur, wenn sie im Dateidialog gewählt werden.
 - **Daten aus einer anderen Installation** (deb oder rpm) übernimmt das Flatpak nicht von selbst. Bei beendeten
   Programmen den ganzen Ordner `~/.local/share/dispofold/` (mit `daten/` und `versionen/`) nach
