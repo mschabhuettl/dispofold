@@ -3,6 +3,15 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## Unveröffentlicht
+
+- **Windows-Setup: stilles Deinstallieren für winget und Softwareverteilung:** Das Setup schreibt in den
+  Deinstallationseintrag jetzt auch den Befehl zum stillen Deinstallieren (`QuietUninstallString`,
+  `uninstall.exe /S`). Bisher öffnete `winget uninstall` das Fenster des Deinstallationsprogramms und meldete
+  sofort Erfolg, ohne dass etwas entfernt wurde. Die CI deinstalliert das gebaute Setup jetzt mit `winget uninstall`
+  und prüft, dass Programmordner und Eintrag weg sind. Grenzen: Installationen aus einem älteren Setup bekommen den
+  Eintrag erst mit dem nächsten Setup ([Windows: Setup](docs/betrieb.md#windows-setup)).
+
 ## 0.52.0 (2026-12-13)
 
 Der Dienstplan nennt, warum ein Plan „Entwurf (abgebrochen)“ heißt; endet die Suche am Zeitlimit, bekommen die

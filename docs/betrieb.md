@@ -476,6 +476,10 @@ Start, startet aber trotzdem. Das portable ZIP gehört deshalb auf ein lokales L
 - **Deinstallieren:** Einstellungen, Apps, Dispofold, Deinstallieren. Das Kästchen zum Löschen der App-Daten
   löscht nur den Zwischenspeicher der Webansicht. Die Ordner `daten\` und `versionen\` in
   `%LOCALAPPDATA%\Dispofold` bleiben. Wer auch die Daten löschen will, löscht danach diesen Ordner.
+- **Still (Softwareverteilung, Skripte):** `Dispofold-<version>-windows-setup.exe /S` installiert ohne Fenster,
+  `"%LOCALAPPDATA%\Dispofold\uninstall.exe" /S` deinstalliert ohne Fenster; beides ohne Adminrechte. Ab Version
+  0.53 steht der Befehl zum stillen Deinstallieren auch im Deinstallationseintrag (`QuietUninstallString`), den
+  `winget uninstall` und Werkzeuge zur Softwareverteilung benutzen.
 
 ### Windows: portables ZIP
 
