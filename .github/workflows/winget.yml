@@ -121,20 +121,29 @@ jobs:
       - name: winget install, list and upgrade from the previous release, self-test, uninstall
         shell: pwsh
         run: |
-          # runs winget with the given arguments, at most 10 minutes; prints its output and returns it with the exit code
+          # runs winget with the given arguments, at most 5 minutes (then shows processes and the winget log); prints its output and returns it with the exit code
           function Step($what, [string[]]$a) {
             Write-Host "--- $what"; Write-Host "winget $a"
             $p = Start-Process winget -ArgumentList $a -PassThru -NoNewWindow `
               -RedirectStandardOutput "$env:RUNNER_TEMP\w.out" -RedirectStandardError "$env:RUNNER_TEMP\w.err"
             $null = $p.Handle
-            if (-not $p.WaitForExit(600000)) { $p | Stop-Process -Force; Get-Content "$env:RUNNER_TEMP\w.out"; throw "winget ${what}: no end after 10 minutes" }
+            if (-not $p.WaitForExit(300000)) {
+              Get-Content "$env:RUNNER_TEMP\w.out", "$env:RUNNER_TEMP\w.err" -ErrorAction SilentlyContinue
+              Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'winget|setup|Dispofold|AppInstaller|^(Un|un)' } |
+                Format-Table -AutoSize ProcessId, ParentProcessId, Name, CommandLine | Out-String -Width 300
+              $diag = "$env:LOCALAPPDATA\Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState\DiagOutputDir"
+              Get-ChildItem $diag -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1 |
+                ForEach-Object { "--- $($_.Name)"; Get-Content $_.FullName -Tail 80 }
+              $p | Stop-Process -Force
+              throw "winget ${what}: no end after 5 minutes"
+            }
             $out = (Get-Content -Raw "$env:RUNNER_TEMP\w.out", "$env:RUNNER_TEMP\w.err" -ErrorAction SilentlyContinue) -join ''
             Write-Host ($out -replace '[^\x20-\x7E\r\nÀ-ſ]', '')
             Write-Host "(exit code $($p.ExitCode))"
             [pscustomobject]@{ code = $p.ExitCode; out = $out }
           }
           $src = '--accept-source-agreements', '--disable-interactivity'
-          $quiet = @('--silent', '--accept-package-agreements') + $src
+          $quiet = @('--silent', '--accept-package-agreements', '--verbose-logs') + $src
           winget settings --enable LocalManifestFiles | Out-Null
           $new = $env:manifest
           $version = Split-Path -Leaf $new
