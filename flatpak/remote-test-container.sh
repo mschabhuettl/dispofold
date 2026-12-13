@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # flatpak/remote-test.sh in a clean container of a distribution (Fedora, Debian, Ubuntu): the distribution's own
 # flatpak, ostree and gpg, the program's self-test included (SELFTEST=1). Privileged, as bubblewrap needs it there.
+# A system bus as on any desktop: flatpak 1.14 (Ubuntu 24.04) does not start an app without one.
 # Usage: flatpak/remote-test-container.sh <image> <release-dir>...   (image e.g. fedora:latest, debian:stable)
 # Needs: docker.
 set -euo pipefail
@@ -17,7 +18,7 @@ for d in "$@"; do
 done
 case "$IMAGE" in
   fedora*) setup='dnf -y -q install flatpak ostree gnupg2 python3 curl xorg-x11-server-Xvfb xorg-x11-xauth dbus-daemon jq ImageMagick >/dev/null' ;;
-  debian* | ubuntu*) setup='export DEBIAN_FRONTEND=noninteractive; apt-get update -qq >/dev/null && apt-get install -y -qq flatpak ostree gnupg python3 curl ca-certificates xvfb xauth dbus-x11 jq imagemagick >/dev/null' ;;
+  debian* | ubuntu*) setup='export DEBIAN_FRONTEND=noninteractive; apt-get update -qq >/dev/null && apt-get install -y -qq flatpak ostree gnupg python3 curl ca-certificates xvfb xauth dbus-x11 jq imagemagick >/dev/null && mkdir -p /run/dbus && dbus-daemon --system --fork' ;;
   *) echo "remote-test-container: no setup for $IMAGE"; exit 1 ;;
 esac
 docker run --rm --privileged -e SELFTEST=1 -v "$ROOT:/src:ro" "${mounts[@]}" -w /src "$IMAGE" \
