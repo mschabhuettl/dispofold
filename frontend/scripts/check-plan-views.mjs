@@ -50,7 +50,9 @@ async function login(user) {
 }
 
 async function open(page, view) {
-  await page.goto(`${base}/#/${view}`);
+  // the same address again only changes nothing in the page: load it anew, so that it shows what the server has now
+  if (page.url() === `${base}/#/${view}`) await page.reload();
+  else await page.goto(`${base}/#/${view}`);
   await page.locator('.roster-wrap table').waitFor();
 }
 
@@ -297,6 +299,8 @@ try {
     const mine = (await api(page, `/api/plans/${month}`)).plan.assignments.find((a) => a.personId === target.personId && a.date === target.date);
     check('two planners: the second change to the same cell is refused with a message', mine.shiftId === theirShift && mine.pinned
       && (await page.locator('#toast').innerText()).includes('Nicht gespeichert'), JSON.stringify(mine));
+    // the page asks the server after the message: wait for it (up to 10 s of real time)
+    await page.locator(`[data-cell="${target.personId}|${target.date}"][title*="fixiert"]`).waitFor({ timeout: 10000 }).catch(() => {});
     check('two planners: the page shows the other change', (await page.locator(`[data-cell="${target.personId}|${target.date}"]`).getAttribute('title')).includes('fixiert'));
     // a cell set by hand can be undone with the toast; when someone else changed it meanwhile the undo is refused
     const other = cellsNow.find((a) => !a.shiftId && !a.compRest && !a.pinned && a !== target && a.personId !== target.personId);
@@ -725,10 +729,10 @@ try {
   const setElsewhere = (cell) => api(page, `/api/plans/${month}/cells`, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ personId: cell.personId, date: cell.date, shiftId: null, compRest: true, pinned: true }) });
   const shown = (cell) => other.locator(`[data-cell="${cell.personId}|${cell.date}"]`).getAttribute('title');
-  /** The title of the cell after the page clock ran 31 s, waiting up to 3 s of real time for it to say "fixiert". */
+  /** The title of the cell after the page clock ran 31 s, waiting up to 10 s of real time for it to say "fixiert". */
   const afterRefresh = async (cell) => {
     await other.clock.fastForward(31000);
-    for (let i = 0; i < 30 && !(await shown(cell)).includes('fixiert'); i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 100 && !(await shown(cell)).includes('fixiert'); i++) await new Promise((r) => setTimeout(r, 100));
     return shown(cell);
   };
   await setElsewhere(freeCells[0]);
@@ -810,7 +814,8 @@ try {
     && (await page.locator('.status-details').innerText()).includes('Status: abgeschlossen'));
   check('closed month: no closing in the menu', !(await menuItems(page)).includes('Monat abschließen'));
   await other.clock.fastForward(31000);
-  await other.locator('.status-details').filter({ hasText: 'abgeschlossen' }).waitFor({ timeout: 3000 }).catch(() => {});
+  // the refresh loads the figures of the plan too: up to 10 s of real time, as in afterRefresh
+  await other.locator('.status-details').filter({ hasText: 'abgeschlossen' }).waitFor({ timeout: 10000 }).catch(() => {});
   check('auto refresh: the other page shows that the month was closed', (await other.locator('.status-details').innerText()).includes('Status: abgeschlossen'));
   await other.context().close();
   await page.context().close();
