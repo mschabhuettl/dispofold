@@ -3,6 +3,14 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## Unveröffentlicht
+
+- **Flatpak-Bau: Maven-Downloads mit Wiederholung:** Maven Central lehnte beim Erzeugen der Quellenliste für das
+  Flatpak einzelne Downloads mit „429 Too Many Requests“ ab; der Bau scheiterte dann, zuletzt bei 0.51.0 bis 0.53.0,
+  und musste von Hand neu gestartet werden. `flatpak/generate-sources.sh` versucht den Maven-Schritt jetzt bis zu
+  dreimal, mit 30 und 60 Sekunden Pause, die übrigen Downloads ebenso. Grenzen: Ein echter Fehler im Build fällt
+  dadurch erst nach dem dritten Versuch auf, rund zwei Minuten später.
+
 ## 0.53.0 (2026-12-13)
 
 Das eigene, signierte Flatpak-Repository ist live: Dispofold lässt sich daraus installieren und mit `flatpak update`
