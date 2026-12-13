@@ -7,6 +7,9 @@ name: winget
 
 on:
   push:
+    # Branches only: GitHub does not apply the paths filter to tag pushes, so without this the workflow ran for every
+    # release tag (against the manifest's older release, nothing a tag changes).
+    branches: ["**"]
     paths:
       - "packaging/winget/**"
       - ".github/workflows/winget.yml"
