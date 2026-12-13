@@ -5,6 +5,13 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
+- **Windows: Die Java-Programme behalten ihre Signatur:** `runtime\bin\java.exe`, `javaw.exe` und die sechs
+  anderen `.exe`-Dateien der mitgelieferten Java-Laufzeit tragen wieder die Signatur der Eclipse Foundation. Bisher
+  schnitt der Build sie ab (die Dateien waren rund 10 KB kürzer und als signiert markiert, ohne Signatur); die
+  Anleitung behauptete das Gegenteil. Die CI prüft jetzt im installierten Programm, dass alle Programme und DLLs
+  der Laufzeit eine gültige Signatur haben. Das Setup wird dadurch um etwa 80 KB größer
+  ([Unsignierte Programme](docs/betrieb.md#unsignierte-programme)).
+
 - **Eigenes Flatpak-Repository vorbereitet, noch nicht live:** Die Release-Pipeline kann neben den Flatpak-Dateien
   ein eigenes, signiertes Flatpak-Repository auf der Website veröffentlichen (unter `flatpak/`), über das
   `flatpak update` neue Versionen holt. Es bleibt aus, bis der Signaturschlüssel eingerichtet ist; bis dahin läuft

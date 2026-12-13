@@ -678,8 +678,9 @@ mit der Zeile in `dispofold-<version>-windows-SHA256SUMS.txt`, unter Linux und m
 `sha256sum -c --ignore-missing dispofold-<version>-windows-SHA256SUMS.txt` im Download-Ordner. Sobald eine
 Signatur gilt, steht das in den Notizen des Release, und
 signiert sind dann das Setup und `Dispofold\dispofold.exe` im ZIP. Das vom Setup installierte `dispofold.exe` und
-das Deinstallationsprogramm bleiben unsigniert; `runtime\bin\java.exe`, `runtime\bin\javaw.exe` und die DLLs der
-Java-Laufzeit sind schon heute von Eclipse Adoptium oder Microsoft signiert. Prüfen lässt sich die Signatur so:
+das Deinstallationsprogramm bleiben unsigniert. Die Programme und DLLs der Java-Laufzeit in `runtime\bin`
+(`java.exe`, `javaw.exe` und andere) tragen die Signatur ihrer Hersteller, der Eclipse Foundation oder von
+Microsoft; bis Version 0.51 fehlte sie bei den acht `.exe`-Dateien dort, weil der Build sie abschnitt. Prüfen lässt sich die Signatur so:
 
 - **Explorer:** rechte Maustaste auf die Datei, **Eigenschaften**, Registerkarte **Digitale Signaturen**. Dort
   steht „SignPath Foundation“; **Details** zeigt, ob die Signatur gültig ist. Fehlt die Registerkarte, ist die

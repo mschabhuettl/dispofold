@@ -402,6 +402,14 @@ jobs:
         run: |
           $p = Start-Process -Wait -PassThru .\Dispofold-0.0.0-windows-setup.exe -ArgumentList '/S'
           if ($p.ExitCode -ne 0) { throw "setup exit code $($p.ExitCode)" }
+      - name: Java runtime keeps the signatures of its makers
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem -Recurse (Join-Path $env:LOCALAPPDATA 'Dispofold\runtime\bin') -Include *.exe, *.dll
+          $bad = $files | ForEach-Object { Get-AuthenticodeSignature $_.FullName } | Where-Object Status -ne 'Valid'
+          $bad | Format-Table -AutoSize Status, Path
+          if ($bad) { throw "$(@($bad).Count) of $($files.Count) files without a valid signature" }
+          "$($files.Count) files with a valid signature"
       - name: Start, load demo data, plan, export, quit
         shell: pwsh
         run: |

@@ -76,8 +76,12 @@ else
   JLINK="$(jdk_home "$host")/bin/jlink" || exit 1
   JMODS="$(jdk_home "$jmods_of")/jmods" || exit 1
 fi
+# --strip-debug also strips the native files; on the Windows ones the Linux strip tool cuts off the Authenticode
+# signature of the JDK maker (java.exe, javaw.exe, ...). Those keep their files and lose only the Java debug data.
+STRIP=--strip-debug
+[ "$TARGET" = windows ] && STRIP=--strip-java-debug-attributes
 rm -rf "$OUT"
-"$JLINK" --module-path "$JMODS" --add-modules "$MODS" --strip-debug --no-header-files --no-man-pages \
+"$JLINK" --module-path "$JMODS" --add-modules "$MODS" "$STRIP" --no-header-files --no-man-pages \
   --compress=zip-6 --output "$OUT"
 # jlink marks the legal files read-only; the bundler copies them again on the next build and fails otherwise
 chmod -R u+w "$OUT"
