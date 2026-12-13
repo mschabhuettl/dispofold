@@ -75,8 +75,10 @@ jobs:
     # The project's own Flatpak repository (flatpak/publish-remote.sh, as the release builds it) in a staging setup
     # with a throwaway key: the bundles of the last three releases and of this run published one after the other,
     # installed with the .flatpakref and updated in clean Fedora, Debian and Ubuntu containers, and on aarch64; the
-    # program's self-test at the end (flatpak/remote-test.sh).
+    # program's self-test at the end (flatpak/remote-test.sh). Not in the release run of a tag: there it would only
+    # repeat the test of the same commit on main, and its downloads must not hold up a release.
     needs: bundle
+    if: github.ref_type != 'tag'
     strategy:
       fail-fast: false
       matrix:
