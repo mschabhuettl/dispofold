@@ -121,7 +121,18 @@ jobs:
       - name: winget install, list and upgrade from the previous release, self-test, uninstall
         shell: pwsh
         run: |
-          function Step($what) { Write-Host "--- $what"; $out = & winget @args 2>&1 | Out-String; Write-Host $out; Write-Host "(exit code $LASTEXITCODE)"; [pscustomobject]@{ code = $LASTEXITCODE; out = $out } }
+          # runs winget with the given arguments, at most 10 minutes; prints its output and returns it with the exit code
+          function Step($what, [string[]]$a) {
+            Write-Host "--- $what"; Write-Host "winget $a"
+            $p = Start-Process winget -ArgumentList $a -PassThru -NoNewWindow `
+              -RedirectStandardOutput "$env:RUNNER_TEMP\w.out" -RedirectStandardError "$env:RUNNER_TEMP\w.err"
+            $null = $p.Handle
+            if (-not $p.WaitForExit(600000)) { $p | Stop-Process -Force; Get-Content "$env:RUNNER_TEMP\w.out"; throw "winget ${what}: no end after 10 minutes" }
+            $out = (Get-Content -Raw "$env:RUNNER_TEMP\w.out", "$env:RUNNER_TEMP\w.err" -ErrorAction SilentlyContinue) -join ''
+            Write-Host ($out -replace '[^\x20-\x7E\r\nÀ-ſ]', '')
+            Write-Host "(exit code $($p.ExitCode))"
+            [pscustomobject]@{ code = $p.ExitCode; out = $out }
+          }
           $src = '--accept-source-agreements', '--disable-interactivity'
           $quiet = @('--silent', '--accept-package-agreements') + $src
           winget settings --enable LocalManifestFiles | Out-Null
@@ -143,15 +154,15 @@ jobs:
           }
           winget validate --manifest $old
           if ($LASTEXITCODE -ne 0) { throw "manifest of $prev not valid" }
-          $r = Step "install $prev" install --manifest $old @quiet
+          $r = Step "install $prev" (@('install', '--manifest', $old) + $quiet)
           if ($r.code -ne 0) { throw "winget install $prev failed" }
-          $r = Step 'list' list --name Dispofold --exact @src
+          $r = Step 'list' (@('list', '--name', 'Dispofold', '--exact') + $src)
           if ($r.out -notmatch [regex]::Escape($prev)) { throw "winget list does not show $prev" }
-          $r = Step "upgrade to $version" upgrade --manifest $new @quiet
+          $r = Step "upgrade to $version" (@('upgrade', '--manifest', $new) + $quiet)
           if ($r.code -ne 0) { throw "winget upgrade did not find or upgrade the installed $prev" }
-          $r = Step 'list' list --name Dispofold --exact @src
+          $r = Step 'list' (@('list', '--name', 'Dispofold', '--exact') + $src)
           if ($r.out -notmatch [regex]::Escape($version)) { throw "winget list does not show $version" }
-          $r = Step 'upgrade again (nothing newer)' upgrade --manifest $new @quiet
+          $r = Step 'upgrade again (nothing newer)' (@('upgrade', '--manifest', $new) + $quiet)
           if ($r.code -eq 0) { throw 'winget upgrade installed the same version again' }
           reg query 'HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Dispofold'
           Write-Host '--- self-test of the installed program'
@@ -159,7 +170,7 @@ jobs:
           $p = Start-Process -Wait -PassThru $exe -ArgumentList '--selftest', "$env:RUNNER_TEMP\result.json", '--data', "$env:RUNNER_TEMP\data"
           Get-Content "$env:RUNNER_TEMP\result.json" -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { throw "self-test exit code $($p.ExitCode)" }
-          $r = Step 'uninstall' uninstall --manifest $new @quiet
+          $r = Step 'uninstall' (@('uninstall', '--manifest', $new) + $quiet)
           if ($r.code -ne 0) { throw 'winget uninstall failed' }
           $dir = Join-Path $env:LOCALAPPDATA 'Dispofold'
           for ($i = 0; $i -lt 120 -and (Test-Path "$dir\uninstall.exe"); $i++) { Start-Sleep 1 }
