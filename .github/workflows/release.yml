@@ -314,9 +314,10 @@ jobs:
   flatpak-remote:
     # The project's own Flatpak repository on GitHub Pages (docs/release.md, flatpak/publish-remote.sh): the bundles
     # of this run as new signed commits on top of the repository there, kept for the Pages job. Inert until the
-    # signing key exists: without the public key flatpak/dispofold.gpg it only says so and the Pages job deploys the
-    # site as before; with the key file but without the secret FLATPAK_GPG_KEY it fails, and so does the Pages job,
-    # so that a deploy never drops a repository that is live.
+    # signing key exists: without the public key flatpak/dispofold.gpg (and no repository on the site) it only says
+    # so and the Pages job deploys the site as before; with the key file but without the secret FLATPAK_GPG_KEY, or
+    # with a repository on the site but no key file, it fails, and so does the Pages job, so that a deploy never
+    # drops a repository that is live.
     needs: [version, draft]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -330,8 +331,16 @@ jobs:
         name: Signing key there?
         env:
           FLATPAK_GPG_KEY: ${{ secrets.FLATPAK_GPG_KEY }}
+          OWNER: ${{ github.repository_owner }}
+          NAME: ${{ github.event.repository.name }}
         run: |
           if [ ! -f flatpak/dispofold.gpg ]; then
+            # skipped only while no repository is live: a deploy without it would delete it
+            status=$(curl -sS -o /dev/null -w '%{http_code}' "https://${OWNER,,}.github.io/$NAME/flatpak/repo/summary" || true)
+            if [ "$status" != 404 ]; then
+              echo "Flatpak repository: flatpak/dispofold.gpg is missing, but the site answers $status for the repository; the site stays as it is"
+              exit 1
+            fi
             echo "Flatpak repository skipped: there is no public key flatpak/dispofold.gpg yet (docs/release.md)"
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           elif [ -z "$FLATPAK_GPG_KEY" ]; then
@@ -372,6 +381,7 @@ jobs:
           path: flatpak-site
           if-no-files-found: error
           retention-days: 1
+          overwrite: true
 
   publish:
     # Publishes the draft only when every upload job succeeded.

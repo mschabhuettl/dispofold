@@ -128,7 +128,8 @@ veröffentlichen, unter `flatpak/` der Website. Wer es einmal als Quelle hinzuf�
 `flatpak update`. Es wird erst aktiv, wenn der Signaturschlüssel da ist:
 
 - Ohne `flatpak/dispofold.gpg` überspringt der Job `flatpak-remote` alles mit einer Zeile im Log, und `pages`
-  stellt die Website wie bisher bereit.
+  stellt die Website wie bisher bereit. Liegt auf der Website aber schon ein Repository, scheitert der Job, damit
+  es nicht verschwindet.
 - Liegt `flatpak/dispofold.gpg` im Repository, aber das Secret `FLATPAK_GPG_KEY` fehlt (oder passt nicht zur
   Datei), scheitert `flatpak-remote`, und `pages` läuft nicht. Die Website mit dem Repository bleibt dann, wie sie
   war.

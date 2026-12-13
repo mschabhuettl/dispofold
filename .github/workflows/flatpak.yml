@@ -115,4 +115,3 @@ jobs:
           ls -lR releases
       - name: Staging repository, install, updates, self-test
         run: flatpak/remote-test-container.sh "${{ matrix.image }}" releases/*
-
