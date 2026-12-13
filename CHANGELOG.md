@@ -13,7 +13,7 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   wird abgelehnt. Grenzen: Pläne aus früheren Versionen haben keinen Grund und zeigen nur „Entwurf (abgebrochen)“
   wie bisher. Eine ältere Version lehnt eine Plan-Datei mit `stopReason` beim Einspielen nicht ab, nimmt den Grund
   aber nicht mit. Die Druckansicht und die Übersicht der Monate nennen den Grund nicht. Die Bilder der Anleitung
-  zeigen ihn noch nicht ([Planen](docs/anleitung/planen.md), [Datenformat](docs/datenformat.md#plan)).
+  mit einem abgebrochenen Plan sind neu aufgenommen und zeigen ihn ([Planen](docs/anleitung/planen.md), [Datenformat](docs/datenformat.md#plan)).
 
 - **Kürzere Schichten am Zeitlimit begrenzt:** Endet die Suche am Zeitlimit, bekommen die kürzeren Schichten nach den
   Diensten für das Soll und die Dienste danach höchstens 30 Sekunden, zuerst für einen Durchgang über alle Personen.
