@@ -37,6 +37,9 @@ Auf GitHub unter **Settings**, **Secrets and variables**, **Actions**:
 6. Optional die Einstellungen für die Windows-Signatur, siehe
    [Windows-Signatur mit SignPath](#windows-signatur-mit-signpath). Ohne die Variable
    `SIGNPATH_ORGANIZATION_ID` bleiben die Windows-Dateien unsigniert und der Workflow läuft wie bisher.
+7. Für das eigene Flatpak-Repository (siehe [Flatpak-Repository](#flatpak-repository)) das Secret
+   `FLATPAK_GPG_KEY`: der private GPG-Signaturschlüssel ohne Passphrase, ASCII-armored. Dazu gehört der
+   öffentliche Schlüssel als Datei `flatpak/dispofold.gpg` im Repository. Ohne beides läuft das Release wie bisher.
 
 `RELEASE_TOKEN` und `API_URL` braucht es auf GitHub nicht: Das automatische Job-Token darf Releases anlegen und
 Images nach `ghcr.io` pushen, und die Uploads gehen an die Standardadresse der API. Neue Pakete in `ghcr.io` sind
@@ -110,6 +113,41 @@ Der Release-Workflow macht dann:
    deb-Dateien aus den `SHA256SUMS`-Dateien des Release (auf Arch zusätzlich gegen `makepkg --printsrcinfo`
    geprüft). Beide Dateien committen und genau diese zwei in das AUR-Repository `dispofold-bin` pushen. Die
    Release-Pipeline macht das nicht selbst, weil sie dafür nach dem Release auf `main` und ins AUR pushen müsste.
+7. **winget-Manifest** (von Hand, nach dem Veröffentlichen): Unter `packaging/winget/manifests/` liegt das Manifest
+   des Windows-Setups in der Drei-Dateien-Form des Repositorys `winget-pkgs`. Für eine neue Version den Ordner
+   umbenennen und in allen drei Dateien `PackageVersion`, in der Installer-Datei `InstallerUrl`, `InstallerSha256`
+   (aus `dispofold-<version>-windows-SHA256SUMS.txt`) und `ReleaseDate`, in der Sprachdatei die Links auf den Tag
+   anpassen. Der Workflow `winget.yml` prüft es beim Push: `winget validate`, die Prüfsumme gegen die Datei des
+   Release, stille Installation (`/S`) und Deinstallation (`uninstall.exe /S`) als Standardbenutzer. Eingereicht wird
+   das Manifest nicht automatisch.
+
+## Flatpak-Repository
+
+Neben den Flatpak-Dateien im Release kann die Release-Pipeline ein eigenes Flatpak-Repository auf GitHub Pages
+veröffentlichen, unter `flatpak/` der Website. Wer es einmal als Quelle hinzufügt, bekommt Updates mit
+`flatpak update`. Es wird erst aktiv, wenn der Signaturschlüssel da ist:
+
+- Ohne `flatpak/dispofold.gpg` überspringt der Job `flatpak-remote` alles mit einer Zeile im Log, und `pages`
+  stellt die Website wie bisher bereit.
+- Liegt `flatpak/dispofold.gpg` im Repository, aber das Secret `FLATPAK_GPG_KEY` fehlt (oder passt nicht zur
+  Datei), scheitert `flatpak-remote`, und `pages` läuft nicht. Die Website mit dem Repository bleibt dann, wie sie
+  war.
+- Mit beidem holt `flatpak/publish-remote.sh` das Repository von der Website (die signierte Zusammenfassung wird
+  geprüft; nur „nicht vorhanden“ beginnt ein neues), legt die beiden Bundles dieses Laufs als neue, signierte
+  Commits darauf, erzeugt Deltas vom vorigen Release, kürzt auf die letzten drei Releases und schreibt
+  `dispofold.flatpakrepo` und `dispofold.flatpakref` daneben. Über 900 MB bricht der Job ab (GitHub Pages erlaubt
+  1 GB). Die Bundles sind dieselben, die die CI gebaut und getestet hat.
+
+Jedes Deployment ersetzt die ganze Website. **Darum den Job `pages` eines älteren Releases nicht neu starten,
+wenn das Repository live ist:** Dessen Workflow kennt das Repository vielleicht nicht und würde es löschen. Neu
+starten nur im letzten Release-Lauf, und dann `flatpak-remote` und `pages` zusammen (das Repository dazwischen hält
+GitHub nur einen Tag), oder ein neues Release taggen.
+
+Der private Schlüssel gehört zusätzlich offline gesichert. Geht er verloren, braucht es einen neuen Schlüssel, und
+alle Nutzer müssen die Quelle neu hinzufügen. Die CI prüft das Repository bei jedem Push in einer Testumgebung mit
+einem Wegwerf-Schlüssel (`flatpak/remote-test.sh`, Job `remote` in `flatpak.yml`): Installation über die
+`.flatpakref`, Updates über drei Releases, Ablehnung einer veränderten Zusammenfassung und der Selbsttest, in
+Fedora-, Debian- und Ubuntu-Containern und auf aarch64.
 
 **Wenn ein Release scheitert:** Ursache beheben und den fehlgeschlagenen Lauf (oder einzelne Jobs) auf GitHub
 neu starten. Das ist sicher: Ein Upload ersetzt eine vorhandene Datei gleichen Namens im Release, statt zu scheitern.

@@ -5,6 +5,16 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
+- **Eigenes Flatpak-Repository vorbereitet, noch nicht live:** Die Release-Pipeline kann neben den Flatpak-Dateien
+  ein eigenes, signiertes Flatpak-Repository auf der Website veröffentlichen (unter `flatpak/`), über das
+  `flatpak update` neue Versionen holt. Es bleibt aus, bis der Signaturschlüssel eingerichtet ist; bis dahin läuft
+  das Release wie bisher, und die Anleitung nennt das Repository noch nicht. Die CI prüft es bei jedem Push in einer
+  Testumgebung mit einem Wegwerf-Schlüssel: Installation über die `.flatpakref`, Updates über drei Releases, die
+  Ablehnung einer veränderten Signatur, der Wechsel einer Installation aus einer Flatpak-Datei auf das Repository
+  und der Selbsttest, in Fedora-, Debian- und Ubuntu-Containern und auf aarch64. Grenzen: Die Flatpak-Dateien im
+  Release holen keine Updates aus dem Repository; wer so installiert hat, wechselt einmal von Hand. Das Repository
+  hält die letzten drei Releases ([Release](docs/release.md#flatpak-repository)).
+
 - **Der Dienstplan nennt den Grund von „Entwurf (abgebrochen)“:** Neben dem Status steht jetzt, warum der Plan so
   heißt: **mit „Stopp“ beendet**, **durch einen Neustart abgebrochen**, **Monat wieder geöffnet**, **Plan
   eingespielt** oder **von Hand begonnen**. Der Server speichert den Grund im Plan (`stopReason`, nur bei `STOPPED`);

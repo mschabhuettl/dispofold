@@ -311,6 +311,68 @@ jobs:
           RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
         run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload release-assets
 
+  flatpak-remote:
+    # The project's own Flatpak repository on GitHub Pages (docs/release.md, flatpak/publish-remote.sh): the bundles
+    # of this run as new signed commits on top of the repository there, kept for the Pages job. Inert until the
+    # signing key exists: without the public key flatpak/dispofold.gpg it only says so and the Pages job deploys the
+    # site as before; with the key file but without the secret FLATPAK_GPG_KEY it fails, and so does the Pages job,
+    # so that a deploy never drops a repository that is live.
+    needs: [version, draft]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      enabled: ${{ steps.gate.outputs.enabled }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - id: gate
+        name: Signing key there?
+        env:
+          FLATPAK_GPG_KEY: ${{ secrets.FLATPAK_GPG_KEY }}
+        run: |
+          if [ ! -f flatpak/dispofold.gpg ]; then
+            echo "Flatpak repository skipped: there is no public key flatpak/dispofold.gpg yet (docs/release.md)"
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          elif [ -z "$FLATPAK_GPG_KEY" ]; then
+            echo "Flatpak repository: flatpak/dispofold.gpg is there, but the secret FLATPAK_GPG_KEY is not; the site stays as it is"
+            exit 1
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.gate.outputs.enabled == 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: bundle-flatpak-*
+          path: bundles
+          merge-multiple: true
+      - name: Repository, signed
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          FLATPAK_GPG_KEY: ${{ secrets.FLATPAK_GPG_KEY }}
+          OWNER: ${{ github.repository_owner }}
+          NAME: ${{ github.event.repository.name }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq flatpak ostree
+          GPG_HOMEDIR=$(mktemp -d)
+          export GPG_HOMEDIR
+          trap 'gpgconf --homedir "$GPG_HOMEDIR" --kill all; rm -rf "${GPG_HOMEDIR:?}"' EXIT
+          printf '%s\n' "$FLATPAK_GPG_KEY" | gpg --homedir "$GPG_HOMEDIR" --batch --quiet --import
+          export PUBLIC_KEY=flatpak/dispofold.gpg
+          GPG_KEY_ID=$(gpg --show-keys --with-colons "$PUBLIC_KEY" | awk -F: '/^fpr/ {print $10; exit}')
+          export GPG_KEY_ID
+          gpg --homedir "$GPG_HOMEDIR" --list-secret-keys "$GPG_KEY_ID" > /dev/null \
+            || { echo "the secret FLATPAK_GPG_KEY is not the key of flatpak/dispofold.gpg"; exit 1; }
+          flatpak/publish-remote.sh bundles "https://${OWNER,,}.github.io/$NAME/flatpak" flatpak-site
+      - if: steps.gate.outputs.enabled == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: flatpak-remote
+          path: flatpak-site
+          if-no-files-found: error
+          retention-days: 1
+
   publish:
     # Publishes the draft only when every upload job succeeded.
     needs: [images, desktop-linux, desktop-windows, desktop-arm, desktop-flatpak]
@@ -332,8 +394,9 @@ jobs:
   pages:
     # The documentation site of the released version on GitHub Pages, only after the release is published.
     # Needs Settings, Pages, Source "GitHub Actions" (see docs/release.md).
-    needs: [publish]
-    if: always() && needs.publish.result == 'success'
+    # With the Flatpak repository (flatpak-remote) under flatpak/ once it is live; never without it then.
+    needs: [publish, flatpak-remote]
+    if: always() && needs.publish.result == 'success' && needs.flatpak-remote.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -352,6 +415,12 @@ jobs:
         run: |
           pip install -r tools/docs/requirements.txt
           python tools/docs/build.py
+      - name: The Flatpak repository
+        if: needs.flatpak-remote.outputs.enabled == 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: flatpak-remote
+          path: site/flatpak
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site
