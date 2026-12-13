@@ -6,8 +6,8 @@ Was als Nächstes kommt, steht in der [Roadmap](roadmap.md) (englisch). Den aktu
 
 ## Was geplant ist
 
-- **Nächste Version (0.52.0):** der Grund, warum eine Planung abgebrochen ist, beim Plan gespeichert und neben
-  seinem Status angezeigt, und weniger Rechenarbeit für die kürzeren Schichten nach den Diensten für das Soll.
+- **Nächste Version (0.53.0):** das eigene Flatpak-Repository auf der Website, über das `flatpak update` neue
+  Versionen holt, sobald der Signaturschlüssel eingerichtet ist.
 - **1.0:** Regeln, Planung und Bewertung bleiben wie sie sind; jede Auslieferung ist auf ihrer echten Plattform
   geprüft, auch der erste Start unter Windows; eine vollständige Sicherung in einer Datei, im Desktop-Programm mit
   einem geführten Schritt zum Sichern und Zurückholen.

@@ -85,13 +85,16 @@ One or two lines per version; the details are in the
 - **0.51.0** The import also clears the inputs of open months from people and shifts that are gone; why shift wishes
   stay open; the new cell right after an undo; new pictures in the guide. The two open questions on the duties for
   the target were measured and left as they are.
+- **0.52.0** Why a plan run was aborted, shown next to its status; at the time limit the shorter shifts after the
+  duties for the target get at most 30 seconds; the Java programs of the Windows runtime keep their signature; an
+  own Flatpak repository prepared, not yet live.
 
-## Next release (0.52.0)
+## Next release (0.53.0)
 
-The [milestone 0.52.0](https://github.com/mschabhuettl/dispofold/milestone/7) lists it:
+The [milestone 0.53.0](https://github.com/mschabhuettl/dispofold/milestone/8) lists it:
 
-- Why a plan run was aborted, stored with the plan and shown next to its status.
-- Fewer evaluations for the shorter shifts after the duties for the target.
+- The own Flatpak repository live on the website, so that `flatpak update` gets new versions, once the signing key
+  is set up.
 
 ## 1.0
 

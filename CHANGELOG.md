@@ -3,7 +3,13 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
-## Unveröffentlicht
+## 0.52.0 (2026-12-13)
+
+Der Dienstplan nennt, warum ein Plan „Entwurf (abgebrochen)“ heißt; endet die Suche am Zeitlimit, bekommen die
+kürzeren Schichten danach höchstens 30 Sekunden; unter Windows behalten die Programme der Java-Laufzeit ihre
+Signatur; ein eigenes Flatpak-Repository ist vorbereitet, aber noch nicht live. Ohne erreichtes Zeitlimit ändern sich
+die Pläne nicht. Die 30-Sekunden-Grenze griff auf echten Daten nie, ihr Gewinn ist nur auf einem synthetischen Monat
+gemessen.
 
 - **Windows: Die Java-Programme behalten ihre Signatur:** `runtime\bin\java.exe`, `javaw.exe` und die sechs
   anderen `.exe`-Dateien der mitgelieferten Java-Laufzeit tragen wieder die Signatur der Eclipse Foundation. Bisher
