@@ -184,8 +184,8 @@ die Regeln der Gruppe Regelverstoß und der Bedarf haben kein einstellbares Gewi
   Sekunden griff die Grenze nicht, der Plan ist gleich (106 statt 109 Sekunden). Auf `usage~long~nofix~old` mit 30
   Sekunden gab es keine Dienste für das Soll (56 statt 58 Sekunden, die Pläne unterscheiden sich nur durch die Suche
   am Zeitlimit); mit 60 Sekunden griff die Grenze, der Plan blieb aber gleich (116 statt 119 Sekunden). Die ersten
-  Dienste für das Soll selbst sind nicht begrenzt, die Gesamtzeit kann deshalb weiter fast das Doppelte des
-  Zeitlimits erreichen. Den Gewinn zeigt bisher nur dieser synthetische Monat; auf echten Daten mit
+  Dienste für das Soll selbst sind nicht begrenzt, die Gesamtzeit liegt deshalb weiter deutlich über dem Zeitlimit
+  (hier bei 30 Sekunden fast das Dreifache, bei 60 Sekunden fast das Doppelte). Den Gewinn zeigt bisher nur dieser synthetische Monat; auf echten Daten mit
   erreichtem Zeitlimit dauerte alles nach der Suche etwa 5 Sekunden, die Grenze griff dort nie. Einen Schnitt mitten
   im Kürzen belegt nur ein Test, der an jeder Stelle abbricht. Ohne erreichtes Zeitlimit sind die Pläne gleich wie in
   0.51.0.
