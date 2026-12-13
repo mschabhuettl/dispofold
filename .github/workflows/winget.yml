@@ -1,6 +1,8 @@
 # winget manifest of the published Windows setup (packaging/winget/): validates it, checks the installer's SHA-256
 # against the release asset, then installs and uninstalls that installer silently as a standard user (not an
-# administrator) and lists exit codes and what is left behind. Submits nothing anywhere.
+# administrator) and lists exit codes and what is left behind. Then, as the runner's user, winget itself installs
+# the previous release from a manifest made the same way, finds it with list and upgrade, upgrades it to this one,
+# the program passes its self-test, and winget uninstalls it. Submits nothing anywhere.
 name: winget
 
 on:
@@ -116,3 +118,49 @@ jobs:
           $log = [string](Get-Content "$work\install.out", "$work\uninstall.out" -Raw -ErrorAction SilentlyContinue)
           if ($log -notmatch 'setup exit code 0') { throw 'silent install failed' }
           if ($log -notmatch 'uninstaller exit code 0') { throw 'silent uninstall failed' }
+      - name: winget install, list and upgrade from the previous release, self-test, uninstall
+        shell: pwsh
+        run: |
+          function Step($what) { Write-Host "--- $what"; $out = & winget @args 2>&1 | Out-String; Write-Host $out; Write-Host "(exit code $LASTEXITCODE)"; [pscustomobject]@{ code = $LASTEXITCODE; out = $out } }
+          $src = '--accept-source-agreements', '--disable-interactivity'
+          $quiet = @('--silent', '--accept-package-agreements') + $src
+          winget settings --enable LocalManifestFiles | Out-Null
+          $new = $env:manifest
+          $version = Split-Path -Leaf $new
+          # the manifest of the release before: same files, other version, URL and SHA-256
+          $prev = '0.50.0'
+          $base = "https://github.com/mschabhuettl/dispofold/releases/download/v$prev"
+          $sums = (Invoke-WebRequest "$base/dispofold-$prev-windows-SHA256SUMS.txt").Content
+          $sha = ([regex]"(\w{64})\s+\*?Dispofold-$prev-windows-setup\.exe").Match($sums).Groups[1].Value.ToUpper()
+          if (-not $sha) { throw "no SHA-256 of the $prev setup" }
+          $old = Join-Path $env:RUNNER_TEMP $prev
+          New-Item -ItemType Directory $old | Out-Null
+          Get-ChildItem $new | ForEach-Object {
+            $t = (Get-Content -Raw $_.FullName).Replace("v$version", "v$prev").Replace($version, $prev)
+            $t = $t -replace 'InstallerSha256: \w+', "InstallerSha256: $sha" -replace '(?m)^ReleaseDate: .*\r?\n', ''
+            Set-Content -NoNewline (Join-Path $old $_.Name) $t
+          }
+          winget validate --manifest $old
+          if ($LASTEXITCODE -ne 0) { throw "manifest of $prev not valid" }
+          $r = Step "install $prev" install --manifest $old @quiet
+          if ($r.code -ne 0) { throw "winget install $prev failed" }
+          $r = Step 'list' list --name Dispofold --exact @src
+          if ($r.out -notmatch [regex]::Escape($prev)) { throw "winget list does not show $prev" }
+          $r = Step "upgrade to $version" upgrade --manifest $new @quiet
+          if ($r.code -ne 0) { throw "winget upgrade did not find or upgrade the installed $prev" }
+          $r = Step 'list' list --name Dispofold --exact @src
+          if ($r.out -notmatch [regex]::Escape($version)) { throw "winget list does not show $version" }
+          $r = Step 'upgrade again (nothing newer)' upgrade --manifest $new @quiet
+          if ($r.code -eq 0) { throw 'winget upgrade installed the same version again' }
+          reg query 'HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Dispofold'
+          Write-Host '--- self-test of the installed program'
+          $exe = Join-Path $env:LOCALAPPDATA 'Dispofold\dispofold.exe'
+          $p = Start-Process -Wait -PassThru $exe -ArgumentList '--selftest', "$env:RUNNER_TEMP\result.json", '--data', "$env:RUNNER_TEMP\data"
+          Get-Content "$env:RUNNER_TEMP\result.json" -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw "self-test exit code $($p.ExitCode)" }
+          $r = Step 'uninstall' uninstall --manifest $new @quiet
+          if ($r.code -ne 0) { throw 'winget uninstall failed' }
+          $dir = Join-Path $env:LOCALAPPDATA 'Dispofold'
+          for ($i = 0; $i -lt 120 -and (Test-Path "$dir\uninstall.exe"); $i++) { Start-Sleep 1 }
+          "left in ${dir}:"
+          if (Test-Path $dir) { Get-ChildItem -Recurse $dir | ForEach-Object FullName } else { '(folder removed)' }
