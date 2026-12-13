@@ -3,7 +3,11 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
-## Unveröffentlicht
+## 0.53.0 (2026-12-13)
+
+Das eigene, signierte Flatpak-Repository ist live: Dispofold lässt sich daraus installieren und mit `flatpak update`
+aktualisieren. Die Flatpak-Dateien zeigen ihre Screenshots in der Softwareverwaltung, und das Windows-Setup lässt
+sich still deinstallieren. Am Solver, an den Regeln und an der Bewertung ändert sich nichts.
 
 - **Flatpak: Screenshots in der Softwareverwaltung:** Die AppStream-Daten der Flatpak-Dateien zeigten für die
   Screenshots auf einen Spiegel bei Flathub, der für Dispofold keine Bilder hat. GNOME Software oder Discover

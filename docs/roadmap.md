@@ -89,12 +89,13 @@ One or two lines per version; the details are in the
   duties for the target get at most 30 seconds; the Java programs of the Windows runtime keep their signature; an
   own Flatpak repository prepared, not yet live.
 
-## Next release (0.53.0)
+- **0.53.0** The own signed Flatpak repository live on the website, updates with `flatpak update`; screenshots in
+  the software centre; a silent uninstall of the Windows setup.
 
-The [milestone 0.53.0](https://github.com/mschabhuettl/dispofold/milestone/8) lists it:
+## Next release (0.54.0)
 
-- The own Flatpak repository live on the website, so that `flatpak update` gets new versions, once the signing key
-  is set up.
+Nothing is planned for it yet; the [milestone 0.54.0](https://github.com/mschabhuettl/dispofold/milestone/9) collects
+what goes in.
 
 ## 1.0
 
