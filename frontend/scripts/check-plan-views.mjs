@@ -688,6 +688,8 @@ try {
   await page.locator('#toast').filter({ hasText: 'Planung beendet' }).waitFor({ timeout: 20000 }).catch(() => {});
   const stoppedWord = await page.locator('.status-details strong').first().innerText();
   check('a stopped run: the status says "Entwurf (abgebrochen)"', stoppedWord === 'Entwurf (abgebrochen)', stoppedWord);
+  const stoppedReason = await page.locator('.status-details .stop-reason').innerText().catch(() => 'no reason');
+  check('a stopped run: next to it the reason "mit „Stopp“ beendet"', stoppedReason === 'mit „Stopp“ beendet', stoppedReason);
   const filled = (await api(page, `/api/plans/${month}`)).plan.assignments;
   const keptCells = cellsOf(kept);
   const filledCells = cellsOf(filled);

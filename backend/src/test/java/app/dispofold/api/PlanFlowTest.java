@@ -6,6 +6,7 @@ import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
 
 import java.time.Duration;
@@ -30,6 +31,8 @@ import app.dispofold.model.PlanAssignment;
 import app.dispofold.model.PlanStatus;
 import app.dispofold.model.PreviousDuty;
 import app.dispofold.model.Rules;
+import app.dispofold.model.StopReason;
+import app.dispofold.store.Store;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.TestProfile;
 import io.quarkus.test.security.TestSecurity;
@@ -47,6 +50,12 @@ class PlanFlowTest {
 
     @Inject
     FakePlanningFacade facade;
+
+    @Inject
+    Store store;
+
+    @Inject
+    PlanService plans;
 
     /** The budget of the default thoroughness (no limits in the configuration). */
     static final app.dispofold.planning.SolveBudget BUDGET =
@@ -183,7 +192,8 @@ class PlanFlowTest {
         assertThat(facade.lastInput().period().previousDuties())
                 .contains(new PreviousDuty("P0002", MONTH.atDay(5), "DR-N"));
 
-        given().post("/api/plans/" + MONTH + "/reopen").then().statusCode(200).body("plan.status", equalTo("STOPPED"));
+        given().post("/api/plans/" + MONTH + "/reopen").then().statusCode(200).body("plan.status", equalTo("STOPPED"))
+                .body("plan.stopReason", equalTo("REOPEN"));
         given().post("/api/plans/" + MONTH + "/reopen").then().statusCode(409).body("code", equalTo("plan.notClosed"));
         if (previousClosed) {
             given().post("/api/plans/" + MONTH.minusMonths(1) + "/reopen").then().statusCode(200);
@@ -537,6 +547,71 @@ class PlanFlowTest {
         await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
         assertThat(plan().status()).isEqualTo(PlanStatus.STOPPED);
         assertThat(plan().assignments()).hasSize(6 * 31);
+    }
+
+    @Test
+    void aStoppedPlanKeepsItsReasonUntilItIsPlannedAgain() throws Exception {
+        String base = "/api/plans/" + MONTH;
+        // an empty plan (the month may have one from another test) begun by hand; further edits keep the reason
+        importPlan(new Plan(Plan.FORMAT, 1, MONTH, PlanStatus.EMPTY, null, 0, null, List.of()));
+        assertThat(plan().status()).isEqualTo(PlanStatus.EMPTY);
+        put("P0002", 5, null, false, true);
+        assertThat(plan().status()).isEqualTo(PlanStatus.STOPPED);
+        assertThat(plan().stopReason()).isEqualTo(StopReason.BY_HAND);
+        put("P0002", 6, null, false, true);
+        assertThat(plan().stopReason()).isEqualTo(StopReason.BY_HAND);
+        // planned again: no reason, and none in the JSON
+        given().post(base + "/solve").then().statusCode(202);
+        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        assertThat(plan().status()).isEqualTo(PlanStatus.SOLVED);
+        given().get(base).then().body("plan", not(hasKey("stopReason")));
+        // stopped with "Stopp"; an edit keeps the reason, the export and its import too
+        FakePlanningFacade.solveMillis = 60_000;
+        given().post(base + "/solve").then().statusCode(202);
+        given().post(base + "/stop").then().statusCode(200);
+        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        assertThat(plan().stopReason()).isEqualTo(StopReason.STOP);
+        put("P0002", 5, null, false, false);
+        assertThat(plan().status()).isEqualTo(PlanStatus.STOPPED);
+        assertThat(plan().stopReason()).isEqualTo(StopReason.STOP);
+        byte[] json = given().get(base + "/export?format=json").then().statusCode(200).extract().asByteArray();
+        assertThat(new String(json, java.nio.charset.StandardCharsets.UTF_8)).contains("\"stopReason\" : \"STOP\"");
+        put("P0002", 5, null, false, true);
+        given().contentType(ContentType.JSON).body(json).post(base + "/import").then().statusCode(200);
+        assertThat(plan().stopReason()).isEqualTo(StopReason.STOP);
+        // a plan file: a status it cannot keep becomes STOPPED for the import, a reason without STOPPED is dropped,
+        // and a STOPPED plan of a file without the field (older exports) has none
+        Plan current = plan();
+        importPlan(new Plan(Plan.FORMAT, 1, MONTH, PlanStatus.SOLVING, null, 3, null, current.assignments()));
+        assertThat(plan().status()).isEqualTo(PlanStatus.STOPPED);
+        assertThat(plan().stopReason()).isEqualTo(StopReason.PLAN_IMPORT);
+        String older = mapper.writeValueAsString(new Plan(Plan.FORMAT, 1, MONTH, PlanStatus.STOPPED, null, 3, null,
+                current.assignments()));
+        assertThat(older).doesNotContain("stopReason");
+        given().contentType(ContentType.JSON).body(older).post(base + "/import").then().statusCode(200);
+        assertThat(plan().status()).isEqualTo(PlanStatus.STOPPED);
+        assertThat(plan().stopReason()).isNull();
+        Map<String, Object> solvedWithReason = mapper.convertValue(new Plan(Plan.FORMAT, 1, MONTH, PlanStatus.SOLVED,
+                null, 3, null, current.assignments()), new com.fasterxml.jackson.core.type.TypeReference<>() { });
+        solvedWithReason.put("stopReason", "RESTART");
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(solvedWithReason)).post(base + "/import")
+                .then().statusCode(200);
+        assertThat(plan().status()).isEqualTo(PlanStatus.SOLVED);
+        assertThat(plan().stopReason()).isNull();
+        // an unknown reason is refused like an unknown status
+        solvedWithReason.put("stopReason", "LATER");
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(solvedWithReason)).post(base + "/import")
+                .then().statusCode(400);
+        // a run cut off by a restart
+        store.savePlan(new Plan(Plan.FORMAT, 1, MONTH, PlanStatus.SOLVING, null, 3, null, current.assignments()), 0, 0);
+        plans.resetInterrupted(null);
+        assertThat(plan().status()).isEqualTo(PlanStatus.STOPPED);
+        assertThat(plan().stopReason()).isEqualTo(StopReason.RESTART);
+    }
+
+    void importPlan(Plan p) throws Exception {
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(p)).post("/api/plans/" + MONTH + "/import")
+                .then().statusCode(200);
     }
 
     /** Sets a cell as sent (no check of what it was before). */

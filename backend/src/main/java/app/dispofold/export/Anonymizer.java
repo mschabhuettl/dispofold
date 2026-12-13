@@ -117,7 +117,7 @@ public final class Anonymizer {
                 plan.score(), plan.seed(), plan.updated(), list(plan.assignments()).stream()
                         .map(a -> new PlanAssignment(map.apply(a.personId()), a.date(), a.shiftId(), a.compRest(),
                                 a.pinned()))
-                        .toList());
+                        .toList(), plan.stopReason());
 
         List<String> leaks = new ArrayList<>();
         leaks(mapper.valueToTree(dataset), "dataset", names, leaks);

@@ -5,6 +5,16 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
+- **Der Dienstplan nennt den Grund von „Entwurf (abgebrochen)“:** Neben dem Status steht jetzt, warum der Plan so
+  heißt: **mit „Stopp“ beendet**, **durch einen Neustart abgebrochen**, **Monat wieder geöffnet**, **Plan
+  eingespielt** oder **von Hand begonnen**. Der Server speichert den Grund im Plan (`stopReason`, nur bei `STOPPED`);
+  Änderungen an Zellen behalten ihn, das nächste Planen und das Abschließen nehmen ihn weg. Der JSON-Export enthält
+  ihn, das Einspielen eines Plans behält ihn bei `STOPPED` und lässt ihn bei anderen Status weg; ein unbekannter Wert
+  wird abgelehnt. Grenzen: Pläne aus früheren Versionen haben keinen Grund und zeigen nur „Entwurf (abgebrochen)“
+  wie bisher. Eine ältere Version lehnt eine Plan-Datei mit `stopReason` beim Einspielen nicht ab, nimmt den Grund
+  aber nicht mit. Die Druckansicht und die Übersicht der Monate nennen den Grund nicht. Die Bilder der Anleitung
+  zeigen ihn noch nicht ([Planen](docs/anleitung/planen.md), [Datenformat](docs/datenformat.md#plan)).
+
 - **Kürzere Schichten am Zeitlimit begrenzt:** Endet die Suche am Zeitlimit, bekommen die kürzeren Schichten nach den
   Diensten für das Soll und die Dienste danach höchstens 30 Sekunden, zuerst für einen Durchgang über alle Personen.
   Bisher nahm dieser Schritt dann auch die Arbeit der Schlussrunde mit und die Planung dauerte weit über das

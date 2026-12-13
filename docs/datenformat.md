@@ -250,6 +250,11 @@ gespeicherten Stammdaten geprüft.
   Ersatzruhetag.
 - `pinned: true` heißt: von der Planung festgelegt, der Solver ändert es beim Neuplanen nicht.
 - `status`: `EMPTY`, `SOLVING`, `SOLVED`, `STOPPED`, `FAILED`, `CLOSED` (Monat abgeschlossen).
+- `stopReason` (optional, nur bei `STOPPED`): warum der Plan so heißt. `STOP` (Planung mit „Stopp“ beendet),
+  `RESTART` (durch einen Neustart des Servers abgebrochen), `REOPEN` (Monat wieder geöffnet), `PLAN_IMPORT` (Plan
+  eingespielt, dessen Status `SOLVING`, `CLOSED` oder leer war), `BY_HAND` (leerer Plan von Hand begonnen). Fehlt
+  bei anderen Status und bei Plänen aus früheren Versionen; beim Einspielen bleibt er bei `STOPPED` erhalten, bei
+  anderen Status fällt er weg, ein unbekannter Wert wird abgelehnt.
 - Die Bewertung `score` (im Programm „Bewertung“) hat drei Teile (Gruppen): `hard` (Regelverstoß: Regeln aus KV und Qualifikation, muss 0 sein), `medium` (Bedarf: nicht
   gedeckter Bedarf und Überbesetzung, siehe [regeln.md](regeln.md)) und `soft` (Qualität: Wünsche, Fairness, Blöcke
   usw.).

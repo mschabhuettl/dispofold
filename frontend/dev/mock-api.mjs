@@ -413,6 +413,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
       if (elapsed >= run.limitMs) {
         solving.delete(m);
         plan.status = run.stopped ? 'STOPPED' : 'SOLVED';
+        plan.stopReason = run.stopped ? 'STOP' : undefined;
         plan.score = scoreFor(m);
       } else {
         return { plan, solving: true, elapsedMillis: elapsed, hardViolations: Math.max(0, 3 - Math.floor(elapsed / 1000)) };

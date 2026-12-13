@@ -103,7 +103,9 @@ Die Zeile über dem Plan sagt mit einem Urteil und einer Zahl, wie es um den Pla
    (abgebrochen)** heißt: Die letzte Planung wurde mit **Stopp** beendet oder durch einen Neustart (etwa für ein
    Update) abgebrochen, der Plan ist ihr Stand bis dahin. Das bleibt so, bis der Monat wieder geplant wird. Ebenso
    heißt ein Plan nach dem Wiederöffnen des Monats, nach dem Einspielen eines Plans und wenn ein leerer Plan von Hand
-   begonnen wurde. Daneben, wenn es zutrifft:
+   begonnen wurde. Der Grund steht daneben: **mit „Stopp“ beendet**, **durch einen Neustart abgebrochen**, **Monat
+   wieder geöffnet**, **Plan eingespielt** oder **von Hand begonnen** (bei Plänen aus früheren Versionen fehlt er). Daneben,
+   wenn es zutrifft:
    - **Plan veraltet: neu planen**, siehe [unten](#hinweis-plan-veraltet-neu-planen).
    - **Letzte Planung fehlgeschlagen**, wenn ein Lauf mit einem Fehler abgebrochen ist; dann noch einmal
      planen, bei Wiederholung mit **Ganz neu planen**.

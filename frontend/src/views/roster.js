@@ -8,7 +8,7 @@ import { append, fmt, guarded, h, toast } from '../lib/dom.js';
 import { hitEffect } from '../lib/explain.js';
 import { NAME_MODES, personLabel, printParts } from '../lib/functions-model.js';
 import { NEUTRAL_ABSENCE, buildGrid, cellRequest, cellSavedText, cellsEditable } from '../lib/grid-model.js';
-import { areasWithoutDemand, defaultSolveMode, finishedMessage, hasDuties, openDuties, planHeadline, planStatusWord } from '../lib/plan-status.js';
+import { areasWithoutDemand, defaultSolveMode, finishedMessage, hasDuties, openDuties, planHeadline, planStatusWord, stopReasonText } from '../lib/plan-status.js';
 import { info } from '../lib/info.js';
 import { printHeader } from '../lib/print.js';
 import { needsRulesForCategories, onRequestTest } from '../lib/restrictions.js';
@@ -149,6 +149,7 @@ export async function render(root, ctx, params = []) {
       h('div.status-details', {},
         h('span', {}, t('roster.statusLabel'), ' ', h('strong', {}, plan.assignments.length || state.solving || closed() ? planStatusWord(plan.status) : t('roster.status.noPlan')),
           help('help.plan.status', t('roster.statusLabel'))),
+        stopReasonText(plan) && h('span.stop-reason', {}, stopReasonText(plan)),
         plan.status === 'FAILED' && h('span.badge.badge-hard', {}, t('roster.failed')),
         !state.solving && state.timeLimitReached && h('span.badge.badge-warn', { title: t('roster.timeLimitHelp') }, t('roster.timeLimitReached')),
         canEdit && !state.solving && analysis && h('a', { href: '#/pruefen' }, t('roster.toCheck')),

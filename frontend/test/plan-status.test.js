@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { t } from '../src/lib/texts.js';
-import { areasWithoutDemand, chipCount, closeChecklist, defaultSolveMode, hasDuties, finishedMessage, openDuties, planHeadline, planStatusWord, problemConstraints, qualityDeductions, qualityShares, scoreWords } from '../src/lib/plan-status.js';
+import { areasWithoutDemand, chipCount, closeChecklist, defaultSolveMode, hasDuties, finishedMessage, openDuties, planHeadline, planStatusWord, problemConstraints, stopReasonText, qualityDeductions, qualityShares, scoreWords } from '../src/lib/plan-status.js';
 
 test('headline: one verdict with one number, rule violations first', () => {
   assert.deepEqual(planHeadline({ hard: 0, open: 0, uncoveredHours: 0 }), { level: 'good', text: 'Plan verwendbar' });
@@ -136,4 +136,17 @@ test('status word: an aborted run shows as "Entwurf (abgebrochen)" until the mon
   assert.equal(planStatusWord('CLOSED'), 'abgeschlossen');
   // the same word as on the Monate page
   assert.equal(planStatusWord('STOPPED'), t('months.plan.STOPPED'));
+});
+
+test('the reason of a stopped plan stands next to its status word; without one it shows as before', () => {
+  assert.equal(stopReasonText({ status: 'STOPPED', stopReason: 'STOP' }), 'mit „Stopp“ beendet');
+  assert.equal(stopReasonText({ status: 'STOPPED', stopReason: 'RESTART' }), 'durch einen Neustart abgebrochen');
+  assert.equal(stopReasonText({ status: 'STOPPED', stopReason: 'REOPEN' }), 'Monat wieder geöffnet');
+  assert.equal(stopReasonText({ status: 'STOPPED', stopReason: 'PLAN_IMPORT' }), 'Plan eingespielt');
+  assert.equal(stopReasonText({ status: 'STOPPED', stopReason: 'BY_HAND' }), 'von Hand begonnen');
+  // a plan stored before the reason was kept, an unknown reason, another status
+  assert.equal(stopReasonText({ status: 'STOPPED' }), null);
+  assert.equal(stopReasonText({ status: 'STOPPED', stopReason: 'LATER' }), null);
+  assert.equal(stopReasonText({ status: 'SOLVED', stopReason: 'STOP' }), null);
+  assert.equal(stopReasonText(), null);
 });

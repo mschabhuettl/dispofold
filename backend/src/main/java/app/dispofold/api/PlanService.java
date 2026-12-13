@@ -51,6 +51,7 @@ import app.dispofold.model.PlanStatus;
 import app.dispofold.model.PreviousDuty;
 import app.dispofold.model.Rules;
 import app.dispofold.model.ShiftType;
+import app.dispofold.model.StopReason;
 import app.dispofold.model.Wish;
 import app.dispofold.planning.PlanningFacade;
 import app.dispofold.planning.PlanningInput;
@@ -191,8 +192,7 @@ public class PlanService {
     void resetInterrupted(@Observes StartupEvent event) {
         for (StoredPlan p : store.plans()) {
             if (p.plan().status() == PlanStatus.SOLVING) {
-                store.savePlan(with(p.plan(), PlanStatus.STOPPED, p.plan().score(), p.plan().assignments()),
-                        p.hardViolations(), p.elapsedMillis());
+                store.savePlan(stopped(p.plan(), StopReason.RESTART), p.hardViolations(), p.elapsedMillis());
             }
         }
     }
@@ -442,7 +442,8 @@ public class PlanService {
             run.lastSave = now;
             // If the final save fails, the exception reaches the facade, which reports it through onError.
             store.savePlan(new Plan(Plan.FORMAT, 1, month, status, progress.score(), run.seed, Instant.now(),
-                    sorted(progress.assignments())), progress.hardViolations(), progress.elapsedMillis());
+                    sorted(progress.assignments()), status == PlanStatus.STOPPED ? StopReason.STOP : null),
+                    progress.hardViolations(), progress.elapsedMillis());
             if (progress.finished()) {
                 store.markTimeLimitReached(month, progress.timeLimitReached());
                 run.finished = true;
@@ -552,10 +553,10 @@ public class PlanService {
         return cells;
     }
 
-    /** Stores the plan with these cells changed, rescored; an empty plan becomes STOPPED. */
+    /** Stores the plan with these cells changed, rescored; an empty plan becomes STOPPED (begun by hand). */
     private Plan saveCells(YearMonth month, Plan p, List<PlanAssignment> changed) {
-        PlanStatus status = p.status() == PlanStatus.EMPTY ? PlanStatus.STOPPED : p.status();
-        return saveRescored(month, with(p, status, p.score(), replaced(p, changed)));
+        Plan base = p.status() == PlanStatus.EMPTY ? stopped(p, StopReason.BY_HAND) : p;
+        return saveRescored(month, with(base, base.status(), p.score(), replaced(p, changed)));
     }
 
     /**
@@ -1127,10 +1128,12 @@ public class PlanService {
                             "Ungültige Zeile im Plan");
                 }
             }
-            PlanStatus status = plan.status() == null || plan.status() == PlanStatus.SOLVING
-                    || plan.status() == PlanStatus.CLOSED ? PlanStatus.STOPPED : plan.status();
-            return saveRescored(month,
-                    new Plan(Plan.FORMAT, 1, month, status, plan.score(), plan.seed(), Instant.now(), cells));
+            // a status the file cannot keep becomes STOPPED for that reason; a STOPPED plan keeps its reason (none in
+            // files from before the reason was kept)
+            boolean unusable = plan.status() == null || plan.status() == PlanStatus.SOLVING
+                    || plan.status() == PlanStatus.CLOSED;
+            return saveRescored(month, new Plan(Plan.FORMAT, 1, month, unusable ? PlanStatus.STOPPED : plan.status(),
+                    plan.score(), plan.seed(), Instant.now(), cells, unusable ? StopReason.PLAN_IMPORT : plan.stopReason()));
         }
     }
 
@@ -1256,8 +1259,7 @@ public class PlanService {
             }
             store.saveHistory(month.toString(), List.of());
             StoredPlan stored = store.plan(month).orElseThrow();
-            store.savePlan(with(p, PlanStatus.STOPPED, p.score(), p.assignments()), stored.hardViolations(),
-                    stored.elapsedMillis());
+            store.savePlan(stopped(p, StopReason.REOPEN), stored.hardViolations(), stored.elapsedMillis());
             return state(month);
         }
     }
@@ -1315,8 +1317,15 @@ public class PlanService {
         return params;
     }
 
+    /** The plan with this status, score and cells; a STOPPED plan keeps its reason (see {@link Plan}). */
     private static Plan with(Plan p, PlanStatus status, String score, List<PlanAssignment> cells) {
-        return new Plan(Plan.FORMAT, 1, p.month(), status, score, p.seed(), Instant.now(), sorted(cells));
+        return new Plan(Plan.FORMAT, 1, p.month(), status, score, p.seed(), Instant.now(), sorted(cells), p.stopReason());
+    }
+
+    /** The plan as it is, STOPPED for this reason. */
+    private static Plan stopped(Plan p, StopReason reason) {
+        return new Plan(Plan.FORMAT, 1, p.month(), PlanStatus.STOPPED, p.score(), p.seed(), Instant.now(),
+                sorted(p.assignments()), reason);
     }
 
     private static List<PlanAssignment> sorted(List<PlanAssignment> cells) {

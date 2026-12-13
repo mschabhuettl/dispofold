@@ -39,6 +39,16 @@ export function planHeadline({ solving = false, seconds = 0, improvedSeconds = n
 export const planStatusWord = (status) => (status === 'CLOSED' ? t('print.status.closed')
   : status === 'STOPPED' ? t('roster.status.stopped') : t('print.status.draft'));
 
+/**
+ * Why a STOPPED plan is one, next to its status word: null for other plans and for plans stored before the server
+ * kept the reason (they show as before).
+ */
+export function stopReasonText({ status, stopReason } = {}) {
+  if (status !== 'STOPPED') return null;
+  return { STOP: t('roster.stopReason.stop'), RESTART: t('roster.stopReason.restart'), REOPEN: t('roster.stopReason.reopen'),
+    PLAN_IMPORT: t('roster.stopReason.import'), BY_HAND: t('roster.stopReason.byHand') }[stopReason] ?? null;
+}
+
 /** The message when a planning ends: whether its time limit ended it before its moves (the plan then depends on the machine). */
 export const finishedMessage = ({ timeLimitReached = false }) => (timeLimitReached ? t('roster.finishedTimeLimit') : t('roster.finished'));
 
