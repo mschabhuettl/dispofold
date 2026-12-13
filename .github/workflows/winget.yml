@@ -1,0 +1,118 @@
+# winget manifest of the published Windows setup (packaging/winget/): validates it, checks the installer's SHA-256
+# against the release asset, then installs and uninstalls that installer silently as a standard user (not an
+# administrator) and lists exit codes and what is left behind. Submits nothing anywhere.
+name: winget
+
+on:
+  push:
+    paths:
+      - "packaging/winget/**"
+      - ".github/workflows/winget.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  manifest:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: winget available
+        shell: pwsh
+        run: |
+          if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+            Install-PackageProvider -Name NuGet -Force | Out-Null
+            Install-Module Microsoft.WinGet.Client -Force -Scope AllUsers
+            Repair-WinGetPackageManager -AllUsers -Latest -Force
+          }
+          winget --version
+      - name: winget validate
+        shell: pwsh
+        run: |
+          $dir = (Get-ChildItem -Recurse -Filter '*.installer.yaml' packaging\winget | Select-Object -First 1).DirectoryName
+          "manifest=$dir" >> $env:GITHUB_ENV
+          winget validate --manifest $dir
+          if ($LASTEXITCODE -ne 0) { throw "winget validate exit code $LASTEXITCODE" }
+      - name: Installer from the manifest URL, SHA-256 as in the manifest
+        shell: pwsh
+        run: |
+          $m = Get-Content (Get-ChildItem "$env:manifest\*.installer.yaml").FullName
+          $url = ($m | Select-String 'InstallerUrl:\s*(\S+)').Matches[0].Groups[1].Value
+          $sha = ($m | Select-String 'InstallerSha256:\s*(\S+)').Matches[0].Groups[1].Value
+          Invoke-WebRequest $url -OutFile "$env:RUNNER_TEMP\setup.exe"
+          $got = (Get-FileHash -Algorithm SHA256 "$env:RUNNER_TEMP\setup.exe").Hash
+          "url    $url"; "manifest $sha"; "file     $got"
+          if ($got -ne $sha.ToUpper()) { throw 'SHA-256 differs from the manifest' }
+          # the level the installer asks for in its manifest: asInvoker means no elevation
+          $text = [System.Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes("$env:RUNNER_TEMP\setup.exe"))
+          ([regex]'requestedExecutionLevel[^/]*').Matches($text) | ForEach-Object { $_.Value }
+      - name: Silent install and uninstall as a standard user
+        shell: pwsh
+        run: |
+          $user = 'dfwinget'
+          $pw = 'Df-' + [guid]::NewGuid().ToString('N') + '!a1'
+          $sec = ConvertTo-SecureString $pw -AsPlainText -Force
+          New-LocalUser -Name $user -Password $sec -AccountNeverExpires | Out-Null
+          Add-LocalGroupMember -Group 'Users' -Member $user
+          $work = 'C:\dfwinget'
+          New-Item -ItemType Directory $work | Out-Null
+          Copy-Item "$env:RUNNER_TEMP\setup.exe" "$work\setup.exe"
+          icacls $work /grant "${user}:(OI)(CI)M" | Out-Null
+          $cred = New-Object System.Management.Automation.PSCredential(".\$user", $sec)
+          # runs a PowerShell script as the standard user and waits for it; prints what it wrote and its exit code.
+          # The process inherits the runner's environment: the script first points the profile variables at the
+          # user's own profile, as a logon would.
+          $prologue = @'
+          $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+          $prof = (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\$sid").ProfileImagePath
+          $env:USERPROFILE = $prof; $env:USERNAME = $env:dfuser
+          $env:LOCALAPPDATA = "$prof\AppData\Local"; $env:APPDATA = "$prof\AppData\Roaming"
+          $env:TEMP = "$prof\AppData\Local\Temp"; $env:TMP = $env:TEMP
+          New-Item -ItemType Directory -Force $env:LOCALAPPDATA, $env:APPDATA, $env:TEMP | Out-Null
+          '@
+          $env:dfuser = $user
+          function As-User($name, $script) {
+            Set-Content "$work\$name.ps1" ($prologue + "`n" + $script)
+            $p = Start-Process powershell.exe -Credential $cred -LoadUserProfile -WorkingDirectory $work -Wait -PassThru `
+              -RedirectStandardOutput "$work\$name.out" -RedirectStandardError "$work\$name.err" `
+              -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "$work\$name.ps1"
+            Get-Content "$work\$name.out", "$work\$name.err" -ErrorAction SilentlyContinue | Write-Host
+            Write-Host "(${name}: exit code $($p.ExitCode))"
+          }
+          As-User 'whoami' @'
+          whoami
+          whoami /groups | Select-String 'Mandatory Label|Administrators|Administratoren'
+          "profile $env:USERPROFILE"
+          '@
+          Write-Host '--- install (setup.exe /S)'
+          As-User 'install' @'
+          $p = Start-Process C:\dfwinget\setup.exe -ArgumentList '/S' -Wait -PassThru
+          "setup exit code $($p.ExitCode)"
+          $dir = Join-Path $env:LOCALAPPDATA 'Dispofold'
+          "program folder $dir"
+          Get-ChildItem $dir | ForEach-Object Name
+          "files: $((Get-ChildItem -Recurse -File $dir).Count)"
+          reg query 'HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall' /s /f Dispofold
+          Get-ChildItem -Recurse "$env:APPDATA\Microsoft\Windows\Start Menu" -Filter 'Dispofold*' | ForEach-Object FullName
+          "Program Files used: $(Test-Path 'C:\Program Files\Dispofold')"
+          '@
+          Write-Host '--- uninstall (uninstall.exe /S)'
+          As-User 'uninstall' @'
+          $dir = Join-Path $env:LOCALAPPDATA 'Dispofold'
+          $p = Start-Process (Join-Path $dir 'uninstall.exe') -ArgumentList '/S' -Wait -PassThru
+          "uninstaller exit code $($p.ExitCode)"
+          # the NSIS uninstaller copies itself to the temporary folder and goes on from there
+          for ($i = 0; $i -lt 120 -and (Test-Path (Join-Path $dir 'uninstall.exe')); $i++) { Start-Sleep 1 }
+          "uninstall.exe gone after about $i s"
+          "left in ${dir}:"
+          if (Test-Path $dir) { Get-ChildItem -Recurse $dir | ForEach-Object FullName } else { '(folder removed)' }
+          'registry:'
+          reg query 'HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall' /s /f Dispofold
+          'start menu:'
+          Get-ChildItem -Recurse "$env:APPDATA\Microsoft\Windows\Start Menu" -Filter 'Dispofold*' | ForEach-Object FullName
+          '@
+          $log = [string](Get-Content "$work\install.out", "$work\uninstall.out" -Raw -ErrorAction SilentlyContinue)
+          if ($log -notmatch 'setup exit code 0') { throw 'silent install failed' }
+          if ($log -notmatch 'uninstaller exit code 0') { throw 'silent uninstall failed' }
