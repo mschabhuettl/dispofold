@@ -23,7 +23,7 @@ grep -q "/$maven-bin.tar.gz$" "$ROOT/flatpak/io.github.mschabhuettl.Dispofold.ym
 
 git -C "$ROOT" archive HEAD backend | tar -x -C "$WORK"
 # Maven Central sometimes answers 429 (too many requests): up to three tries with a pause, the last one's exit code
-# counts. -U on a retry, since Maven otherwise takes a failed download from the local repository as missing.
+# counts (Maven does not keep a 429 in the local repository, so a retry downloads again).
 mvn=(-B -q -Dmaven.repo.local="$WORK/m2" package -DskipTests -Dquarkus.profile=desktop)
 for try in 1 2 3; do
   code=0
@@ -32,7 +32,6 @@ for try in 1 2 3; do
   [ "$try" = 3 ] && exit "$code"
   echo "Maven failed (try $try of 3), again in $((try * 30)) s"
   sleep $((try * 30))
-  mvn=(-U "${mvn[@]}")
 done
 # Native libraries come in a jar per platform, chosen by the architecture of the build machine: the other
 # architecture's jar is added, so that the list builds on x86_64 and aarch64
