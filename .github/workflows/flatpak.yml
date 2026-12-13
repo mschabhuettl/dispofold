@@ -70,3 +70,49 @@ jobs:
           path: flatpak/out/*.flatpak
           if-no-files-found: error
           retention-days: 3
+
+  remote:
+    # The project's own Flatpak repository (flatpak/publish-remote.sh, as the release builds it) in a staging setup
+    # with a throwaway key: the bundles of the last three releases and of this run published one after the other,
+    # installed with the .flatpakref and updated in clean Fedora, Debian and Ubuntu containers, and on aarch64; the
+    # program's self-test at the end (flatpak/remote-test.sh).
+    needs: bundle
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: fedora:latest
+            arch: x86_64
+            runner: ubuntu-24.04
+          - image: debian:stable
+            arch: x86_64
+            runner: ubuntu-24.04
+          - image: ubuntu:24.04
+            arch: x86_64
+            runner: ubuntu-24.04
+          - image: ubuntu:24.04
+            arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: bundle-flatpak-${{ matrix.arch }}
+          path: releases/9-this-run
+      - name: Bundles of the last three releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          n=0
+          for tag in $(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 3 \
+              --json tagName -q '.[].tagName' | tac); do
+            n=$((n + 1))
+            gh release download "$tag" -R "$GITHUB_REPOSITORY" -p "dispofold-${tag#v}-$ARCH.flatpak" -D "releases/$n-$tag"
+          done
+          ls -lR releases
+      - name: Staging repository, install, updates, self-test
+        run: flatpak/remote-test-container.sh "${{ matrix.image }}" releases/*
+
