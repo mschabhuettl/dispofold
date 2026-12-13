@@ -701,9 +701,10 @@ Für Benutzerinnen und Benutzer:
   dem Browser herunterlädt, sieht in der Regel keine Warnung, weil die Datei keine Herkunftsmarke aus dem
   Internet trägt.
 - **macOS (Gatekeeper):** „Dispofold kann nicht geöffnet werden, da der Entwickler nicht verifiziert werden
-  kann“. Im Finder mit gedrückter Ctrl-Taste auf Dispofold klicken, **Öffnen** wählen und bestätigen. Bietet
-  macOS das nicht an: **Systemeinstellungen**, **Datenschutz & Sicherheit**, **Dennoch öffnen**. Vorher
-  Dispofold nach „Programme“ ziehen (siehe macOS).
+  kann“. Im Finder mit gedrückter Ctrl-Taste auf Dispofold klicken, **Öffnen** wählen und bestätigen. Ab macOS 15
+  gibt es diesen Weg nicht mehr, dort und immer wenn macOS ihn nicht anbietet: einmal starten, die Meldung mit
+  **Fertig** schließen, dann **Systemeinstellungen**, **Datenschutz & Sicherheit**, unten **Dennoch öffnen** und mit
+  dem Passwort des Macs bestätigen. Vorher Dispofold nach „Programme“ ziehen (siehe macOS).
 - **Linux:** keine Warnung.
 
 Die Prüfsummen der übrigen Dateien stehen in `dispofold-<version>-linux-SHA256SUMS.txt`,
