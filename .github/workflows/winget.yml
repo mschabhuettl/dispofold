@@ -139,7 +139,7 @@ jobs:
           Get-ChildItem $new | ForEach-Object {
             $t = (Get-Content -Raw $_.FullName).Replace("v$version", "v$prev").Replace($version, $prev)
             $t = $t -replace 'InstallerSha256: \w+', "InstallerSha256: $sha" -replace '(?m)^ReleaseDate: .*\r?\n', ''
-            Set-Content -NoNewline (Join-Path $old $_.Name) $t
+            [IO.File]::WriteAllText((Join-Path $old $_.Name), $t)
           }
           winget validate --manifest $old
           if ($LASTEXITCODE -ne 0) { throw "manifest of $prev not valid" }
