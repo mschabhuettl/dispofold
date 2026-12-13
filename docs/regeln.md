@@ -178,11 +178,14 @@ die Regeln der Gruppe Regelverstoß und der Bedarf haben kein einstellbares Gewi
   Zeitlimit: auf `usage~dips~old` mit 30 Sekunden Zeitlimit 128 statt 61 Sekunden insgesamt (63 statt 48 gegebene
   Dienste, Bedarfswert -615 statt -735). Seitdem bekommen in diesem Fall die kürzeren Schichten und die Dienste danach
   ab dem Ende der ersten Dienste für das Soll höchstens 30 Sekunden, zuerst für einen Durchgang über alle Personen;
-  jede Änderung wird ganz oder gar nicht genommen. Gemessen auf `usage~dips~old` (Startwert 1) gegen 0.51.0, mit
-  fremder Last auf dem Rechner (Load um 8, Zeiten etwa doppelt so lang wie ohne): mit 30 Sekunden Zeitlimit 101 statt
-  243 Sekunden insgesamt, 46 statt 61 gegebene Dienste, 37 statt 24 Personen jenseits der Toleranz; mit 60 Sekunden
-  151 statt 223 Sekunden, 48 statt 63 Dienste, 29 statt 14 jenseits. Die Runde mit weiteren Diensten nach dem Kürzen
-  kam in beiden Läufen nicht mehr dran. Den Gewinn zeigt bisher nur dieser synthetische Monat; auf echten Daten mit
+  jede Änderung wird ganz oder gar nicht genommen. Gemessen auf einem freien Rechner (Load vor jedem Lauf 0,1 bis
+  0,9), Startwert 1, gegen 0.51.0: auf `usage~dips~old` mit 30 Sekunden Zeitlimit 88 statt 118 Sekunden insgesamt,
+  61 statt 63 gegebene Dienste, 16 statt 14 Personen jenseits der Toleranz, Bedarfswert gleich (-615); mit 60
+  Sekunden griff die Grenze nicht, der Plan ist gleich (106 statt 109 Sekunden). Auf `usage~long~nofix~old` mit 30
+  Sekunden gab es keine Dienste für das Soll (56 statt 58 Sekunden, die Pläne unterscheiden sich nur durch die Suche
+  am Zeitlimit); mit 60 Sekunden griff die Grenze, der Plan blieb aber gleich (116 statt 119 Sekunden). Die ersten
+  Dienste für das Soll selbst sind nicht begrenzt, die Gesamtzeit kann deshalb weiter fast das Doppelte des
+  Zeitlimits erreichen. Den Gewinn zeigt bisher nur dieser synthetische Monat; auf echten Daten mit
   erreichtem Zeitlimit dauerte alles nach der Suche etwa 5 Sekunden, die Grenze griff dort nie. Einen Schnitt mitten
   im Kürzen belegt nur ein Test, der an jeder Stelle abbricht. Ohne erreichtes Zeitlimit sind die Pläne gleich wie in
   0.51.0.

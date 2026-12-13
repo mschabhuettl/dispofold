@@ -35,15 +35,17 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 - **Kürzere Schichten am Zeitlimit begrenzt:** Endet die Suche am Zeitlimit, bekommen die kürzeren Schichten nach den
   Diensten für das Soll und die Dienste danach höchstens 30 Sekunden, zuerst für einen Durchgang über alle Personen.
   Bisher nahm dieser Schritt dann auch die Arbeit der Schlussrunde mit und die Planung dauerte weit über das
-  Zeitlimit hinaus. Auf `usage~dips~old` mit fremder Last auf dem Rechner (Zeiten etwa doppelt so lang): mit 30
-  Sekunden Zeitlimit 101 statt 243 Sekunden, mit 60 Sekunden 151 statt 223. Der Preis: Die Runde mit weiteren Diensten
-  nach dem Kürzen kam in beiden Läufen nicht mehr dran (46 statt 61 und 48 statt 63 gegebene Dienste, 37 statt 24
-  und 29 statt 14 Personen jenseits der Toleranz). Gemessen ist der Gewinn nur auf diesem einen synthetischen Monat.
+  Zeitlimit hinaus. Auf `usage~dips~old` (freier Rechner, Startwert 1, gegen 0.51.0) mit 30 Sekunden Zeitlimit 88
+  statt 118 Sekunden insgesamt; der Preis sind 61 statt 63 gegebene Dienste und 16 statt 14 Personen jenseits der
+  Toleranz, der Bedarfswert bleibt gleich. Mit 60 Sekunden griff die Grenze dort nicht, der Plan ist gleich (106
+  statt 109 Sekunden). Die ersten Dienste für das Soll selbst sind nicht begrenzt: Auf `usage~long~nofix~old` mit
+  60 Sekunden dauerte die Planung weiter 116 Sekunden (0.51.0: 119), die Grenze griff, der Plan blieb trotzdem gleich.
+  Gemessen ist der Gewinn nur auf diesem einen synthetischen Monat.
   Auf echten Daten mit erreichtem Zeitlimit war die Grenze gesetzt, wurde aber nie erreicht: Alles nach der Suche
   dauerte dort etwa 5 Sekunden, ein Schnitt kam auf echten Daten nicht vor. Dass ein Schnitt mitten im Kürzen einen
   richtigen Plan hinterlässt, belegt nur ein Test, der an jeder Stelle abbricht. Ohne erreichtes Zeitlimit bleiben
-  die Pläne gleich (geprüft auf zwei Benchmark-Monaten). Die Zeiten auf einem freien Rechner stehen noch aus. Das Log
-  der Züge sagt, wenn die Grenze griff; der Hinweis bei „Zeitgrenze erreicht“ nennt sie.
+  die Pläne gleich (geprüft auf zwei Benchmark-Monaten). Das Log der Züge sagt, wenn die Grenze griff; der Hinweis
+  bei „Zeitgrenze erreicht“ nennt sie.
 
 ## 0.51.0 (2026-12-12)
 
