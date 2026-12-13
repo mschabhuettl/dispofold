@@ -38,11 +38,20 @@ rm -rf flatpak/build-dir
 builder --download-only --state-dir=.flatpak-builder flatpak/build-dir "$MANIFEST"
 rm -rf flatpak/repo
 builder --disable-download --force-clean --state-dir=.flatpak-builder --repo=flatpak/repo \
-  --mirror-screenshots-url=https://dl.flathub.org/media --compose-url-policy=full flatpak/build-dir "$MANIFEST"
-# (flatpak-builder commits the mirrored screenshots as screenshots/<arch> into the repository, as on Flathub)
+  --compose-url-policy=full flatpak/build-dir "$MANIFEST"
+# The screenshots keep the URLs of the metainfo: a mirror on dl.flathub.org/media, as Flathub's lint wants it, only
+# has files for apps on Flathub. So the lint of the repository runs with the two exceptions of
+# flatpak/lint-exceptions.json (external screenshot URLs, no screenshots/<arch> ref); Flathub mirrors on its own.
 lint manifest "$MANIFEST"
 lint appstream "flatpak/$ID.metainfo.xml"
-lint repo flatpak/repo
+lint --exceptions --user-exceptions flatpak/lint-exceptions.json repo flatpak/repo
+# every screenshot URL in the AppStream data of the bundle answers
+urls=$(gunzip -c "flatpak/build-dir/files/share/app-info/xmls/$ID.xml.gz" | grep -o '<image[^>]*>[^<]*' | sed 's/.*>//')
+[ -n "$urls" ] || { echo "no screenshot URLs in the AppStream data"; exit 1; }
+for u in $urls; do
+  curl -fsS -o /dev/null --retry 3 "$u" || { echo "screenshot URL does not answer: $u"; exit 1; }
+done
+echo "screenshot URLs: $(echo "$urls" | wc -l), all answer"
 
 mkdir -p flatpak/out
 flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo flatpak/repo \

@@ -5,6 +5,11 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
+- **Flatpak: Screenshots in der Softwareverwaltung:** Die AppStream-Daten der Flatpak-Dateien zeigten für die
+  Screenshots auf einen Spiegel bei Flathub, der für Dispofold keine Bilder hat. GNOME Software oder Discover
+  zeigten darum keine. Jetzt stehen dort die Adressen aus der Metainfo-Datei, und der Bau prüft, dass jede antwortet.
+  Grenzen: gilt ab den Flatpak-Dateien dieser Version; die schon veröffentlichten bleiben, wie sie sind.
+
 - **Eigenes Flatpak-Repository:** Mit dieser Version veröffentlicht das Release das signierte Flatpak-Repository auf
   der Website. `flatpak install --user https://mschabhuettl.github.io/dispofold/flatpak/dispofold.flatpakref` installiert Dispofold daraus,
   danach kommen neue Versionen mit `flatpak update`. Wer aus einer Flatpak-Datei installiert hat, wechselt einmal mit

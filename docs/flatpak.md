@@ -163,7 +163,11 @@ flatpak/smoke-test.sh flatpak/out/dispofold-<version>-x86_64.flatpak smoke   # S
   Commit gepinnt.
 
 `build.sh` braucht Flatpak mit dem Flathub-Remote und die App `org.flatpak.Builder` von Flathub. Aus ihr kommen
-`flatpak-builder` und `flatpak-builder-lint`, mit den Optionen, mit denen Flathub selbst baut. Die CI baut das Flatpak bei jedem Push, das Release legt die Bundles
+`flatpak-builder` und `flatpak-builder-lint`, mit den Optionen, mit denen Flathub selbst baut. Eine Ausnahme: Die
+Screenshots behalten in den AppStream-Daten die Adressen aus der Metainfo-Datei, statt auf `dl.flathub.org/media`
+umgeschrieben zu werden; dort liegen Bilder nur für Programme auf Flathub. Der Lint des Repositorys läuft darum mit
+den zwei Ausnahmen aus `flatpak/lint-exceptions.json`, und `build.sh` prüft, dass jede Screenshot-Adresse antwortet.
+Auf Flathub spiegelt der Bau die Screenshots selbst; die Datei gehört nicht zur Einreichung. Die CI baut das Flatpak bei jedem Push, das Release legt die Bundles
 mit ihrer Prüfsummendatei dazu.
 
 Die Liste der Releases in `flatpak/io.github.mschabhuettl.Dispofold.metainfo.xml` kommt aus `CHANGELOG.md`. Beim
