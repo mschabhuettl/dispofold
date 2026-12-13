@@ -130,7 +130,8 @@ jobs:
           # the manifest of the release before: same files, other version, URL and SHA-256
           $prev = '0.50.0'
           $base = "https://github.com/mschabhuettl/dispofold/releases/download/v$prev"
-          $sums = (Invoke-WebRequest "$base/dispofold-$prev-windows-SHA256SUMS.txt").Content
+          Invoke-WebRequest "$base/dispofold-$prev-windows-SHA256SUMS.txt" -OutFile "$env:RUNNER_TEMP\sums.txt"
+          $sums = Get-Content -Raw "$env:RUNNER_TEMP\sums.txt"
           $sha = ([regex]"(\w{64})\s+\*?Dispofold-$prev-windows-setup\.exe").Match($sums).Groups[1].Value.ToUpper()
           if (-not $sha) { throw "no SHA-256 of the $prev setup" }
           $old = Join-Path $env:RUNNER_TEMP $prev
