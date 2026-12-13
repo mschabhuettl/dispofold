@@ -22,7 +22,18 @@ grep -q "/$maven-bin.tar.gz$" "$ROOT/flatpak/io.github.mschabhuettl.Dispofold.ym
   || { echo "the manifest's Maven archive is not $maven of the wrapper"; exit 1; }
 
 git -C "$ROOT" archive HEAD backend | tar -x -C "$WORK"
-(cd "$WORK/backend" && ./mvnw -B -q -Dmaven.repo.local="$WORK/m2" package -DskipTests -Dquarkus.profile=desktop)
+# Maven Central sometimes answers 429 (too many requests): up to three tries with a pause, the last one's exit code
+# counts. -U on a retry, since Maven otherwise takes a failed download from the local repository as missing.
+mvn=(-B -q -Dmaven.repo.local="$WORK/m2" package -DskipTests -Dquarkus.profile=desktop)
+for try in 1 2 3; do
+  code=0
+  (cd "$WORK/backend" && ./mvnw "${mvn[@]}") || code=$?
+  [ "$code" = 0 ] && break
+  [ "$try" = 3 ] && exit "$code"
+  echo "Maven failed (try $try of 3), again in $((try * 30)) s"
+  sleep $((try * 30))
+  mvn=(-U "${mvn[@]}")
+done
 # Native libraries come in a jar per platform, chosen by the architecture of the build machine: the other
 # architecture's jar is added, so that the list builds on x86_64 and aarch64
 for pair in x86_64:aarch64 aarch64:x86_64; do
@@ -33,7 +44,7 @@ for pair in x86_64:aarch64 aarch64:x86_64; do
     mkdir -p "$other"
     for f in "$dir"/*.jar "$dir"/*.pom; do
       name=$(basename "${f//$have/$want}")
-      curl -fsSL -o "$other/$name" "https://repo.maven.apache.org/maven2/${other#"$WORK/m2/"}/$name"
+      curl -fsSL --retry 3 --retry-delay 10 -o "$other/$name" "https://repo.maven.apache.org/maven2/${other#"$WORK/m2/"}/$name"
     done
   done
 done
