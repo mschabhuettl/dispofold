@@ -182,7 +182,10 @@ die Regeln der Gruppe Regelverstoß und der Bedarf haben kein einstellbares Gewi
   fremder Last auf dem Rechner (Load um 8, Zeiten etwa doppelt so lang wie ohne): mit 30 Sekunden Zeitlimit 101 statt
   243 Sekunden insgesamt, 46 statt 61 gegebene Dienste, 37 statt 24 Personen jenseits der Toleranz; mit 60 Sekunden
   151 statt 223 Sekunden, 48 statt 63 Dienste, 29 statt 14 jenseits. Die Runde mit weiteren Diensten nach dem Kürzen
-  kam in beiden Läufen nicht mehr dran. Ohne erreichtes Zeitlimit sind die Pläne gleich wie in 0.51.0.
+  kam in beiden Läufen nicht mehr dran. Den Gewinn zeigt bisher nur dieser synthetische Monat; auf echten Daten mit
+  erreichtem Zeitlimit dauerte alles nach der Suche etwa 5 Sekunden, die Grenze griff dort nie. Einen Schnitt mitten
+  im Kürzen belegt nur ein Test, der an jeder Stelle abbricht. Ohne erreichtes Zeitlimit sind die Pläne gleich wie in
+  0.51.0.
 - Der Solver startet mit einem einfachen Startplan: Tag für Tag deckt er den offenen Bedarf jedes Bereichs mit
   Personen, die am weitesten unter ihrem Soll liegen, und hält dabei die Regeln der Gruppe Regelverstoß ein. Einen Dienst, der
   keinen offenen Bedarf deckt, setzt er nicht, auch nicht für das Soll (das geschieht erst nach der Planung, oben).

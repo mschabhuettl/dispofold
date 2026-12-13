@@ -11,9 +11,12 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   Zeitlimit hinaus. Auf `usage~dips~old` mit fremder Last auf dem Rechner (Zeiten etwa doppelt so lang): mit 30
   Sekunden Zeitlimit 101 statt 243 Sekunden, mit 60 Sekunden 151 statt 223. Der Preis: Die Runde mit weiteren Diensten
   nach dem Kürzen kam in beiden Läufen nicht mehr dran (46 statt 61 und 48 statt 63 gegebene Dienste, 37 statt 24
-  und 29 statt 14 Personen jenseits der Toleranz). Ohne erreichtes Zeitlimit bleiben die Pläne gleich (geprüft auf
-  zwei Benchmark-Monaten). Nicht geprüft: die Zeiten auf einem freien Rechner und auf echten Daten. Das Log der Züge
-  sagt, wenn die Grenze griff; der Hinweis bei „Zeitgrenze erreicht“ nennt sie.
+  und 29 statt 14 Personen jenseits der Toleranz). Gemessen ist der Gewinn nur auf diesem einen synthetischen Monat.
+  Auf echten Daten mit erreichtem Zeitlimit war die Grenze gesetzt, wurde aber nie erreicht: Alles nach der Suche
+  dauerte dort etwa 5 Sekunden, ein Schnitt kam auf echten Daten nicht vor. Dass ein Schnitt mitten im Kürzen einen
+  richtigen Plan hinterlässt, belegt nur ein Test, der an jeder Stelle abbricht. Ohne erreichtes Zeitlimit bleiben
+  die Pläne gleich (geprüft auf zwei Benchmark-Monaten). Die Zeiten auf einem freien Rechner stehen noch aus. Das Log
+  der Züge sagt, wenn die Grenze griff; der Hinweis bei „Zeitgrenze erreicht“ nennt sie.
 
 ## 0.51.0 (2026-12-12)
 
