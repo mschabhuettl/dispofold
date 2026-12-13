@@ -30,23 +30,17 @@ if [ -n "$unmarked" ]; then
 fi
 
 words='[c]laude|[a]nthropic|[c]o-authored|[g]enerated with|\b[a]i\b|[l]lm|[c]odex'
-# One commit is left out: its already pushed message names a review tool, and pushed history is not rewritten.
-pushed=4d6a6ec064f301d99ee357f886ed7efde9f4f090
-if git log --format='%H' | grep -v -x "$pushed" | git log --no-walk=unsorted --stdin --format='%an %ae %cn %ce%n%B' \
-  | grep -i -E "$words"; then
+if git log --format='%an %ae %cn %ce%n%B' | grep -i -E "$words"; then
   echo "Forbidden words in commit metadata"; fail=1
 fi
 if git ls-files | grep -i -E '[b]rief|[c]laude|[a]gents\.md|\.[c]laude'; then
   echo "Steering files are tracked"; fail=1
 fi
 # How the work is steered internally is no information for users: no name of the steering session and no note that
-# corrections come without the owner's single approval, in tracked files or in commit messages. One commit is left
-# out: its already pushed message names the steering session, and pushed history is not rewritten. "Leitstelle" is
+# corrections come without the owner's single approval, in tracked files or in commit messages. "Leitstelle" is
 # the users' own term (dispatch centre) and stays allowed.
 internal='[c]ontrol[ -]?[r]oom|[k]ontrollraum|[S]teuerung \([C]ontrol|hat die [S]teuerung|ohne dass der [E]igentümer|[e]inzeln freigibt'
-steered=199f7bf32049d41852a4d15dd64f8beae8805247
-if git log --format='%H' | grep -v -x "$steered" | git log --no-walk=unsorted --stdin --format='%B' \
-  | grep -i -E "$internal"; then
+if git log --format='%B' | grep -i -E "$internal"; then
   echo "Internal way of working named in commit messages"; fail=1
 fi
 if git grep -I -n -i -E "$internal" -- . ':!scripts/check-repo.sh'; then
