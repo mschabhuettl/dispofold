@@ -2,7 +2,7 @@
 # against the release asset, then installs and uninstalls that installer silently as a standard user (not an
 # administrator) and lists exit codes and what is left behind. Then, as the runner's user, winget itself installs
 # the previous release from a manifest made the same way, finds it with list and upgrade, upgrades it to this one,
-# the program passes its self-test, and winget uninstalls it. Submits nothing anywhere.
+# the program passes its self-test, and its uninstaller removes it. Submits nothing anywhere.
 name: winget
 
 on:
@@ -147,6 +147,13 @@ jobs:
           $src = '--accept-source-agreements', '--disable-interactivity'
           $quiet = @('--silent', '--accept-package-agreements', '--verbose-logs') + $src
           winget settings --enable LocalManifestFiles | Out-Null
+          # winget marks the downloaded setup as coming from the internet; for an unsigned setup SmartScreen and the
+          # security warning for files from the internet zone then wait for a click before it starts, which nobody
+          # gives on the runner. Both off for this test only.
+          reg add 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System' /v EnableSmartScreen /t REG_DWORD /d 0 /f | Out-Null
+          reg add 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer' /v SmartScreenEnabled /t REG_SZ /d Off /f | Out-Null
+          reg add 'HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Associations' /v LowRiskFileTypes /t REG_SZ /d '.exe' /f | Out-Null
+          reg add 'HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Attachments' /v SaveZoneInformation /t REG_DWORD /d 1 /f | Out-Null
           $new = $env:manifest
           $version = Split-Path -Leaf $new
           # the manifest of the release before: same files, other version, URL and SHA-256
@@ -174,16 +181,28 @@ jobs:
           $r = Step 'list' (@('list', '--name', 'Dispofold', '--exact') + $src)
           if ($r.out -notmatch [regex]::Escape($version)) { throw "winget list does not show $version" }
           $r = Step 'upgrade again (nothing newer)' (@('upgrade', '--manifest', $new) + $quiet)
-          if ($r.code -eq 0) { throw 'winget upgrade installed the same version again' }
+          # 0x8A15002B: no applicable upgrade, the installed version is the one of the manifest
+          if ($r.code -ne -1978335189) { throw 'winget upgrade did not see the installed version as current' }
           reg query 'HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Dispofold'
           Write-Host '--- self-test of the installed program'
           $exe = Join-Path $env:LOCALAPPDATA 'Dispofold\dispofold.exe'
           $p = Start-Process -Wait -PassThru $exe -ArgumentList '--selftest', "$env:RUNNER_TEMP\result.json", '--data', "$env:RUNNER_TEMP\data"
           Get-Content "$env:RUNNER_TEMP\result.json" -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { throw "self-test exit code $($p.ExitCode)" }
-          $r = Step 'uninstall' (@('uninstall', '--manifest', $new) + $quiet)
-          if ($r.code -ne 0) { throw 'winget uninstall failed' }
           $dir = Join-Path $env:LOCALAPPDATA 'Dispofold'
-          for ($i = 0; $i -lt 120 -and (Test-Path "$dir\uninstall.exe"); $i++) { Start-Sleep 1 }
+          function Running { Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -like "$dir\*" -or $_.Name -like 'Un_*' } |
+            Format-Table -AutoSize ProcessId, Name, ExecutablePath | Out-String -Width 300 | Out-Host }
+          'running from the program folder before the uninstall:'; Running
+          # Up to 0.51 the uninstall entry has no QuietUninstallString: winget uninstall then starts the uninstaller with
+          # its window and reports success at once. So here the uninstaller runs with its silent switch; the CI checks
+          # winget uninstall with the setup built from the sources (job windows-test).
+          $p = Start-Process -Wait -PassThru "$dir\uninstall.exe" -ArgumentList '/S'
+          "uninstaller exit code $($p.ExitCode)"
+          # the NSIS uninstaller copies itself to the temporary folder and goes on from there; the entry goes last
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Dispofold'
+          for ($i = 0; $i -lt 180 -and (Test-Path $key); $i++) { Start-Sleep 1 }
+          "uninstall entry gone after about $i s; running now:"; Running
+          "uninstall entry still there: $(Test-Path $key)"
           "left in ${dir}:"
           if (Test-Path $dir) { Get-ChildItem -Recurse $dir | ForEach-Object FullName } else { '(folder removed)' }
+          if ((Test-Path $key) -or (Test-Path "$dir\dispofold.exe")) { throw 'still installed after the uninstall' }

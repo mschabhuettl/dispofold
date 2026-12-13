@@ -418,6 +418,22 @@ jobs:
           $p = Start-Process -Wait -PassThru $exe -ArgumentList '--selftest',"$pwd\result.json",'--data',"$pwd\data"
           Get-Content result.json -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { throw "self-test exit code $($p.ExitCode)" }
+      - name: Uninstall with winget (silent command of the uninstall entry)
+        shell: pwsh
+        run: |
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Dispofold'
+          $quiet = (Get-ItemProperty $key).QuietUninstallString
+          "QuietUninstallString: $quiet"
+          if ($quiet -notmatch 'uninstall\.exe" /S$') { throw 'no silent uninstall command in the uninstall entry' }
+          winget uninstall --product-code Dispofold --silent --accept-source-agreements --disable-interactivity
+          if ($LASTEXITCODE -ne 0) { throw "winget uninstall exit code $LASTEXITCODE" }
+          # the NSIS uninstaller copies itself to the temporary folder and goes on from there; the entry goes last
+          $dir = Join-Path $env:LOCALAPPDATA 'Dispofold'
+          for ($i = 0; $i -lt 120 -and (Test-Path $key); $i++) { Start-Sleep 1 }
+          "uninstall entry gone after about $i s"
+          "left in ${dir}:"
+          if (Test-Path $dir) { Get-ChildItem -Recurse $dir | ForEach-Object FullName } else { '(folder removed)' }
+          if ((Test-Path $key) -or (Test-Path "$dir\dispofold.exe")) { throw 'still installed after winget uninstall' }
 
   compose:
     runs-on: ubuntu-latest

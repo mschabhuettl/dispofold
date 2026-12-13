@@ -31,7 +31,11 @@
       "rpm": { "release": "1" }
     },
     "windows": {
-      "nsis": { "languages": ["German"], "displayLanguageSelector": false }
+      "nsis": {
+        "languages": ["German"],
+        "displayLanguageSelector": false,
+        "installerHooks": "windows/installer-hooks.nsh"
+      }
     },
     "macOS": { "minimumSystemVersion": "11.0" }
   }
