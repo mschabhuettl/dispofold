@@ -174,9 +174,15 @@ die Regeln der Gruppe Regelverstoß und der Bedarf haben kein einstellbares Gewi
   Soll 3 auf 2, weicher Wert um 58 931 schlechter, gewollt). Bedarfswert, Stunden über der Höchstbesetzung und
   gebundene Personen jenseits der Toleranz bleiben in allen Läufen gleich. Die Dauer streut wie bisher (0.48.0 auf den
   Nutzungsmonaten 599 bis 893 Sekunden; hier 816 und 907). Endet die Suche am Zeitlimit, bevor die Schlussrunde fertig
-  ist, nimmt der Schritt auch deren Arbeit mit und dauert länger, die Gesamtzeit liegt dann deutlich über dem
+  ist, nahm der Schritt bis 0.51.0 auch deren Arbeit mit und dauerte länger, die Gesamtzeit lag dann deutlich über dem
   Zeitlimit: auf `usage~dips~old` mit 30 Sekunden Zeitlimit 128 statt 61 Sekunden insgesamt (63 statt 48 gegebene
-  Dienste, Bedarfswert -615 statt -735).
+  Dienste, Bedarfswert -615 statt -735). Seitdem bekommen in diesem Fall die kürzeren Schichten und die Dienste danach
+  ab dem Ende der ersten Dienste für das Soll höchstens 30 Sekunden, zuerst für einen Durchgang über alle Personen;
+  jede Änderung wird ganz oder gar nicht genommen. Gemessen auf `usage~dips~old` (Startwert 1) gegen 0.51.0, mit
+  fremder Last auf dem Rechner (Load um 8, Zeiten etwa doppelt so lang wie ohne): mit 30 Sekunden Zeitlimit 101 statt
+  243 Sekunden insgesamt, 46 statt 61 gegebene Dienste, 37 statt 24 Personen jenseits der Toleranz; mit 60 Sekunden
+  151 statt 223 Sekunden, 48 statt 63 Dienste, 29 statt 14 jenseits. Die Runde mit weiteren Diensten nach dem Kürzen
+  kam in beiden Läufen nicht mehr dran. Ohne erreichtes Zeitlimit sind die Pläne gleich wie in 0.51.0.
 - Der Solver startet mit einem einfachen Startplan: Tag für Tag deckt er den offenen Bedarf jedes Bereichs mit
   Personen, die am weitesten unter ihrem Soll liegen, und hält dabei die Regeln der Gruppe Regelverstoß ein. Einen Dienst, der
   keinen offenen Bedarf deckt, setzt er nicht, auch nicht für das Soll (das geschieht erst nach der Planung, oben).

@@ -3,6 +3,18 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## Unveröffentlicht
+
+- **Kürzere Schichten am Zeitlimit begrenzt:** Endet die Suche am Zeitlimit, bekommen die kürzeren Schichten nach den
+  Diensten für das Soll und die Dienste danach höchstens 30 Sekunden, zuerst für einen Durchgang über alle Personen.
+  Bisher nahm dieser Schritt dann auch die Arbeit der Schlussrunde mit und die Planung dauerte weit über das
+  Zeitlimit hinaus. Auf `usage~dips~old` mit fremder Last auf dem Rechner (Zeiten etwa doppelt so lang): mit 30
+  Sekunden Zeitlimit 101 statt 243 Sekunden, mit 60 Sekunden 151 statt 223. Der Preis: Die Runde mit weiteren Diensten
+  nach dem Kürzen kam in beiden Läufen nicht mehr dran (46 statt 61 und 48 statt 63 gegebene Dienste, 37 statt 24
+  und 29 statt 14 Personen jenseits der Toleranz). Ohne erreichtes Zeitlimit bleiben die Pläne gleich (geprüft auf
+  zwei Benchmark-Monaten). Nicht geprüft: die Zeiten auf einem freien Rechner und auf echten Daten. Das Log der Züge
+  sagt, wenn die Grenze griff; der Hinweis bei „Zeitgrenze erreicht“ nennt sie.
+
 ## 0.51.0 (2026-12-12)
 
 Korrekturen nach 0.50.0: Der Import räumt auch die Eingaben offener Monate von weggefallenen Personen und Schichten

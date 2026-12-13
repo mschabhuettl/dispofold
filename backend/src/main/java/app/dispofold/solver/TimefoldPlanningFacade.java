@@ -43,6 +43,11 @@ public class TimefoldPlanningFacade implements PlanningFacade {
     private static final Logger LOG = Logger.getLogger(TimefoldPlanningFacade.class);
     /** Progress events are throttled to this interval; the final one always goes out. */
     private static final long PROGRESS_INTERVAL_MILLIS = 1000;
+    /**
+     * When the search ended at its time limit: how long after the first duties for the target the shorter shifts and
+     * the duties after them may take (see TargetFill); without a limit they can take longer than a short search.
+     */
+    static final long SHORTER_AFTER_TIME_LIMIT_MILLIS = 30_000;
 
     private final Map<YearMonth, Job> running = new ConcurrentHashMap<>();
     private final ExecutorService executor = Executors.newCachedThreadPool(r -> {
@@ -117,7 +122,7 @@ public class TimefoldPlanningFacade implements PlanningFacade {
                         System.currentTimeMillis() - started);
                 Roster best = roster;
                 boolean timeLimitReached = false;
-                int filled = 0;
+                TargetFill.Result filled = new TargetFill.Result(0, false);
                 if (!job.stopRequested) {
                     Solver<Roster> solver = SolverFactory
                             .<Roster>create(SolverSetup.config(options, environmentMode,
@@ -138,9 +143,14 @@ public class TimefoldPlanningFacade implements PlanningFacade {
                         best = solver.solve(roster);
                         timeLimitReached = !job.stopRequested
                                 && timeLimitReached(options, (DefaultSolver<Roster>) solver, counts);
+                        boolean atTimeLimit = !job.stopRequested
+                                && endedAtTimeLimit(options, (DefaultSolver<Roster>) solver, counts);
                         // Filling gaps only keeps the plan as it is but for the gaps (see GapFill).
                         if (!options.gapsOnly()) {
-                            filled = TargetFill.fill(best, explainer());
+                            // after a search that ended at its time limit the shorter shifts get a budget of their own
+                            filled = TargetFill.fill(best, explainer(),
+                                    atTimeLimit ? SHORTER_AFTER_TIME_LIMIT_MILLIS : Long.MAX_VALUE,
+                                    System::currentTimeMillis);
                         }
                     }
                 }
@@ -154,8 +164,8 @@ public class TimefoldPlanningFacade implements PlanningFacade {
                 LOG.infof("Solved %s in %d ms: %s", month, elapsed, best.getScore());
                 if (roster.getMoveCounts() != null) {
                     // selected/steps/steps improving medium per kind of move; counts only
-                    LOG.infof("Moves of %s: %s; duties given for the target %d", month, roster.getMoveCounts(),
-                            filled);
+                    LOG.infof("Moves of %s: %s; duties given for the target %d%s", month, roster.getMoveCounts(),
+                            filled.given(), filled.cut() ? ", shorter shifts after them cut after 30 s" : "");
                 }
                 running.remove(month);
                 SolveProgress last = progress(best, elapsed, true);
@@ -180,6 +190,15 @@ public class TimefoldPlanningFacade implements PlanningFacade {
                 && (solver.getMoveEvaluationCount() < options.moveLimit()
                         && solver.getTimeMillisSpent() >= options.timeLimitSeconds() * 1000L
                         || !options.gapsOnly() && !counts.passDone());
+    }
+
+    /**
+     * The search ended at its time limit, also without a move limit: the time used up, or the final pass after it
+     * did not run to its end (filling gaps has none).
+     */
+    static boolean endedAtTimeLimit(SolveOptions options, DefaultSolver<Roster> solver, MoveCounts counts) {
+        return options.timeLimitSeconds() > 0 && (solver.getTimeMillisSpent() >= options.timeLimitSeconds() * 1000L
+                || !options.gapsOnly() && !counts.passDone());
     }
 
     private SolveProgress progress(Roster roster, long elapsed, boolean finished) {

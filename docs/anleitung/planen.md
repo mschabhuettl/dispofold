@@ -20,6 +20,8 @@ verwendbar ist, und **Prüfen** listet alles auf, was nicht stimmt. Wie man einz
    „Planung beendet“. Hat das Zeitlimit die Planung beendet, bevor sie ihre Schrittzahl erreichte, meldet es
    „Planung beendet: Zeitgrenze erreicht, Plan hängt vom Rechner ab“, und neben dem Status steht bis zur nächsten
    Planung **Zeitgrenze erreicht**: Derselbe Startwert ergibt dann auf einem anderen Rechner einen anderen Plan.
+   Kürzere Schichten nach den Diensten für das Soll nimmt die Planung dann höchstens 30 Sekunden lang; was danach
+   noch möglich ist, nimmt ein Lauf mit größerem Zeitlimit ([Regeln](../regeln.md)).
 
 ### Wie soll geplant werden?
 
