@@ -25,15 +25,15 @@ Ein Klick auf einen Namen öffnet die Seite der Person. Die Liste zeigt Kürzel,
 Oben stehen Kürzel, Wochenstunden, Bereiche und der Beschäftigungszeitraum; **Alle Personen** führt zurück zur
 Liste, **Bearbeiten** springt zum Formular. Darunter folgen die Zahlen der Person im gewählten Monat (Stunden,
 Belastung und Wünsche, Verteilung der Dienste, Historie) und **Warum dieser Dienst?**. Was die Zahlen bedeuten,
-erklärt [Auswertungen](auswertungen.md#die-zahlen-einer-person). Hat ein Import die Dienste der Person in der
+erklärt [Auswertungen](auswertungen.md#die-zahlen-einer-person). Hat eine Übernahme die Dienste der Person in der
 Historie mitgebracht, folgt **Gewohnte Schichten der Person** (siehe unten). Ganz unten stehen
 **Übernahme aus dem Quellsystem** und das Formular **Person bearbeiten**.
 
 ### Gewohnte Schichten der Person
 
-Die Dienste der Person in den letzten Monaten der [Historie](begriffe.md#historie) vor dem gewählten Monat, je
-Schicht und je Dienstlänge, wie die Import-Erweiterung sie gezählt hat (ab 0.31.0; Feld `dutyHistory`). Von Hand
-lassen sie sich nicht ändern; das nächste Einlesen schreibt sie neu.
+Die Dienste der Person in den letzten Monaten der [Historie](begriffe.md#historie) vor dem gewählten Monat, je Schicht
+und je Dienstlänge, wie die Übernahme aus einer Erweiterung sie gezählt hat (ab 0.31.0; Feld `dutyHistory`). Von Hand
+lassen sie sich nicht ändern; die nächste Übernahme schreibt sie neu.
 
 - Der erste Satz nennt die Monate, etwa „Gezählt sind die letzten 4 Monate vor Jänner 2027: September 2026 bis
   Dezember 2026“; wie viele, steht unter **Regeln** bei **Gewohnte Schichten je Person** (ab 0.35.0). Ohne Dienst
@@ -85,9 +85,9 @@ Ein Bereich ohne Schichten kann nur planbar oder nicht dabei sein: Der Zustand h
 später eine Schicht dazu oder wird eine in den Bereich verschoben, gilt der Zustand der Personen auch für sie.
 
 Unter einem Bereich stehen nur seine [Ausnahmen](#einschränkungen), eine Zeile je Schicht, mit den Wochentagen und
-Zeiten, etwa „R4 Disposition Nacht: nur von Hand (Mo, Di, Fr)“. Daneben steht, woher der Bereich kommt, wenn ein
-Import es mitgegeben hat: „Herkunft: Gruppe Team Annahme“, „Herkunft: Historie: 14 Dienste“ oder „Herkunft: von
-Hand“ für einen Bereich, den der Import nicht gegeben hat. Alle Personen auf einmal bearbeitet man unter
+Zeiten, etwa „R4 Disposition Nacht: nur von Hand (Mo, Di, Fr)“. Daneben steht, woher der Bereich kommt, wenn eine
+Übernahme es mitgegeben hat: „Herkunft: Gruppe Team Annahme“, „Herkunft: Historie: 14 Dienste“ oder „Herkunft: von
+Hand“ für einen Bereich, den die Übernahme nicht gegeben hat. Alle Personen auf einmal bearbeitet man unter
 [Bereiche aller Personen](#bereiche-aller-personen).
 
 ### Gewohnte Verteilung
@@ -149,7 +149,7 @@ Regelverstoß. Wie stark sie zählen, stellt man unter [Regeln einstellen](einst
 
 ### Speichern und Fehler
 
-Das Programm prüft jede Änderung wie einen Import. Ist etwas falsch (etwa eine gewohnte Verteilung, die nicht
+Das Programm prüft jede Änderung wie bei einer Übernahme. Ist etwas falsch (etwa eine gewohnte Verteilung, die nicht
 100 % ergibt, oder ein Austritt vor dem Eintritt), wird nichts gespeichert, und die Liste der Fehler erscheint im
 Formular. Offene Monate, die eine Änderung betrifft, zeigen danach „Plan veraltet: neu planen“.
 
@@ -172,7 +172,7 @@ Tabelle. Jede Zelle zeigt den Zustand mit Zeichen und Wort: ● planbar, ◐ nur
 - **Ausnahmen und Herkunft:** Ein Stern in einer Zelle heißt, die Person hat in dem Bereich Ausnahmen. Die Zeile
   unter der Tabelle nennt für die gewählte Zelle die Herkunft und die Ausnahmen; die Maus zeigt dasselbe.
 - **Speichern** speichert alle geänderten Personen auf einmal, genau so, wie die Seite einer Person speichert:
-  dieselbe Prüfung, und die Änderungen sind Änderungen in Dispofold. Beim nächsten Import ersetzt das Quellsystem
+  dieselbe Prüfung, und die Änderungen sind Änderungen in Dispofold. Bei der nächsten Übernahme ersetzt das Quellsystem
   sie, außer man wählt **Änderungen aus Dispofold behalten**; dann kommen die Bereiche und ihre Zustände über die
   [Korrekturdatei](daten.md#korrekturdatei) wieder dazu.
 
@@ -194,7 +194,7 @@ Ungespeicherte Änderungen bleiben beim Wechsel der Ansicht erhalten. Wer nur le
 **Person anlegen** in der Liste öffnet das Formular **Neue Person**. Pflichtfelder sind Vorname, Nachname,
 Wochenstunden, Stundenkonto und Ersatzruhe offen; ohne Bereich wird die Person nie eingeplant. Die Id vergibt das
 Programm. Eine in Dispofold angelegte Person kommt nicht in die Korrekturdatei: Wer dauerhaft bleibt, gehört ins
-Quellsystem, sonst fehlt die Person nach dem nächsten Import wieder.
+Quellsystem, sonst fehlt die Person nach der nächsten Übernahme wieder.
 
 ## Person entfernen
 
@@ -223,17 +223,17 @@ Planung, und wirkt sofort (nach einer Rückfrage):
   selbst heraus). Abwesenheiten und Wünsche in offenen Monaten bleiben stehen und wirken nicht mehr. Im
   Dienstplan steht sie weiter als Zeile ohne Dienste, wie eine Person nach dem Austritt.
 - In der Korrekturdatei steht für sie `"exclude": true`. Das Exportprogramm lässt sie dann im nächsten Datensatz
-  weg; Dispofold behält sie beim Import mit ihrer Historie und weiter ausgeschlossen, ohne Hinweis „fehlt im
+  weg; Dispofold behält sie bei der Übernahme mit ihrer Historie und weiter ausgeschlossen, ohne Hinweis „fehlt im
   neuen Datensatz“.
-- **Ausgeschaltet:** Die Person wird wieder geplant, und die nächste Korrekturdatei schließt sie nicht mehr aus,
-  auch wenn der Ausschluss aus einer früheren Korrekturdatei stammt. Bis zum nächsten Export und Import plant
-  Dispofold mit den Daten, die es von ihr hat; danach kommt sie mit den Daten aus dem Quellsystem. Hat sich
-  sonst nichts geändert, speichert **Änderungen als Korrekturdatei exportieren** trotzdem eine Datei (ohne
-  Einträge), denn sie muss die bisherige ersetzen. Das gilt auch, wenn der Schalter seit dem Import ein- und
-  wieder ausgeschaltet wurde und dazwischen eine Korrekturdatei gespeichert wurde.
+- **Ausgeschaltet:** Die Person wird wieder geplant, und die nächste Korrekturdatei schließt sie nicht mehr aus, auch
+  wenn der Ausschluss aus einer früheren Korrekturdatei stammt. Bis zum nächsten Export und zur nächsten Übernahme plant
+  Dispofold mit den Daten, die es von ihr hat; danach kommt sie mit den Daten aus dem Quellsystem. Hat sich sonst nichts
+  geändert, speichert **Änderungen als Korrekturdatei exportieren** trotzdem eine Datei (ohne Einträge), denn sie muss
+  die bisherige ersetzen. Das gilt auch, wenn der Schalter seit der Übernahme ein- und wieder ausgeschaltet wurde und
+  dazwischen eine Korrekturdatei gespeichert wurde.
 
 Hat das Exportprogramm eine Person ausgeschlossen, die Dispofold kennt (etwa mit einem Eintrag, der von Hand in
-`korrekturen.json` geschrieben wurde), ist der Schalter nach dem Import eingeschaltet und lässt sich genauso
+`korrekturen.json` geschrieben wurde), ist der Schalter nach der Übernahme eingeschaltet und lässt sich genauso
 ausschalten. Solange eine Person ausgeschlossen ist, kommen Änderungen an ihren anderen Feldern nicht in die
 Korrekturdatei; nach dem Ausschalten kommt sie mit den Werten aus dem Quellsystem zurück.
 

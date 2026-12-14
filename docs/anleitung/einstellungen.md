@@ -67,26 +67,26 @@ Darunter die Ziele, jedes mit seinen Werten und einer **Wichtigkeit**:
   **Besetzung über dem Mindestbedarf**, Gewicht 8000, bis 0.32.0 2000). Über der Höchstbesetzung ist es immer eine Überbesetzung.
   **Wann ändern:** „mehr“, wenn Pläne deutlich mehr Stunden haben als der Mindestbedarf; „weniger“, wenn Blöcke
   wichtiger sind.
-- **Gewohnte Schichten** (ab 0.30.0): Die Import-Erweiterung schreibt zu jeder Schicht ihren Anteil an den Diensten
-  ihres Bereichs in den Monaten der Historie (unter **Stammdaten** in der Spalte **Anteil in der Historie** der
+- **Gewohnte Schichten** (ab 0.30.0): Die Übernahme aus einer Erweiterung schreibt zu jeder Schicht ihren Anteil an den
+  Diensten ihres Bereichs in den Monaten der Historie (unter **Stammdaten** in der Spalte **Anteil in der Historie** der
   Schichten). Eine Schicht mit weniger als **Seltene Schicht unter (%)** (Standard 5) gilt als selten, und jeder Dienst
   darauf kostet (Regel **Gewohnte Schichten**, Gewicht 300), je seltener, desto mehr. So plant das Programm wie die
   Planerinnen und Planer mit wenigen, meist langen Schichten statt mit vielen kurzen Varianten. Von Hand ist jede
-  Schicht möglich. Ohne Anteile (ohne Import) gilt jede Schicht als gewohnt. **Wann ändern:** „mehr“ oder eine höhere
+  Schicht möglich. Ohne Anteile (ohne Übernahme) gilt jede Schicht als gewohnt. **Wann ändern:** „mehr“ oder eine höhere
   Schwelle, wenn Pläne noch viele selten genutzte Schichten haben; „weniger“, wenn Blöcke oder Stunden wichtiger sind.
-- **Gewohnte Schichten je Person** (ab 0.31.0): Die Import-Erweiterung zählt je Person die Dienste der Historie je
-  Schicht und je Länge, ab 0.35.0 auch je Monat (auf der Seite der Person unter **Gewohnte Schichten der Person**).
-  Gewohnt ist, was die Person in den letzten Monaten vor dem Planungsmonat gearbeitet hat: **Gewohnheit aus den
-  letzten … Monaten** (Standard 4, 1 bis 12). Ein Dienst auf einer Schicht, die die Person darin nicht hatte, kostet
+- **Gewohnte Schichten je Person** (ab 0.31.0): Die Übernahme aus einer Erweiterung zählt je Person die Dienste der
+  Historie je Schicht und je Länge, ab 0.35.0 auch je Monat (auf der Seite der Person unter **Gewohnte Schichten der
+  Person**). Gewohnt ist, was die Person in den letzten Monaten vor dem Planungsmonat gearbeitet hat: **Gewohnheit aus
+  den letzten … Monaten** (Standard 4, 1 bis 12). Ein Dienst auf einer Schicht, die die Person darin nicht hatte, kostet
   (Regel **Ungewohnte Schicht**, Gewicht 30000), ein Dienst in einer Längenklasse, die sie darin nicht hatte, mehr
-  (Regel **Ungewohnte Dienstlänge**, Gewicht 100000). So bekommt etwa, wer zuletzt nur 10 Stunden gearbeitet hat,
-  keine 12-Stunden-Dienste, auch wenn er vor einem Jahr welche hatte. Personen ohne diese Zahlen betrifft das nicht;
-  mit weniger als 10 Diensten in diesen Monaten kostet nur ein Dienst, der länger ist als alle darin; ohne Dienst
-  darin (etwa nach einer langen Abwesenheit) zählt die ganze Historie, ebenso nach einem Einlesen vor 0.35.0, das
-  keine Monate kennt. Die Dienste schreibt nur das Einlesen: Am besten vor jedem Planungsmonat neu einlesen, sonst
-  fehlen die jüngsten Monate. Von Hand ist jede Schicht möglich. **Wann ändern:** „mehr“, wenn Personen noch
-  oft Schichten oder Längen bekommen, die sie nicht kennen; „weniger“, wenn Blöcke oder Stunden wichtiger sind; mehr
-  Monate, wenn Personen Schichten im Wechsel über ein halbes Jahr arbeiten.
+  (Regel **Ungewohnte Dienstlänge**, Gewicht 100000). So bekommt etwa, wer zuletzt nur 10 Stunden gearbeitet hat, keine
+  12-Stunden-Dienste, auch wenn er vor einem Jahr welche hatte. Personen ohne diese Zahlen betrifft das nicht; mit
+  weniger als 10 Diensten in diesen Monaten kostet nur ein Dienst, der länger ist als alle darin; ohne Dienst darin
+  (etwa nach einer langen Abwesenheit) zählt die ganze Historie, ebenso nach einer Übernahme vor 0.35.0, die keine
+  Monate kennt. Die Dienste schreibt nur die Übernahme: Am besten vor jedem Planungsmonat neu einlesen und übernehmen,
+  sonst fehlen die jüngsten Monate. Von Hand ist jede Schicht möglich. **Wann ändern:** „mehr“, wenn Personen noch oft
+  Schichten oder Längen bekommen, die sie nicht kennen; „weniger“, wenn Blöcke oder Stunden wichtiger sind; mehr Monate,
+  wenn Personen Schichten im Wechsel über ein halbes Jahr arbeiten.
 - **Ausgleich des Stundenkontos:** Standard ist **bis Ende des Kalenderhalbjahrs**. Am Ende jedes Halbjahrs soll
   das Stundenkonto bei 0 stehen, denn über das Halbjahr sind die vereinbarten Stunden geschuldet, bei Teilzeit
   die Stunden laut Vertrag. Jeder Monat gleicht seinen Teil aus: Ziel = Soll minus Stundenkonto geteilt durch die

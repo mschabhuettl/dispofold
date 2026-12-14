@@ -185,7 +185,7 @@ test('a taken proposal adds its entry and the new area it needs, once', () => {
   assert.equal(own.areas.length, 1);
 });
 
-test('taking every proposal at once gives the mapping of "Alle übernehmen" in each section, choices left', () => {
+test('taking every proposal at once gives the mapping of "Alle annehmen" in each section, choices left', () => {
   const TA = { id: 'TA', name: 'Team Annahme', color: '#B45309' };
   const TD = { id: 'TD', name: 'Team Disposition', color: '#15803D' };
   const proposals = () => ({
@@ -195,7 +195,7 @@ test('taking every proposal at once gives the mapping of "Alle übernehmen" in e
     groups: [{ kind: 'rule', match: 'Team Annahme', areaIds: ['TA'], newAreas: [TA] }, { kind: 'ignored', match: 'Gesamt' }],
     compensatoryRest: [{ match: 'ER' }],
   });
-  // today's way: per section "Alle übernehmen" (no choices), an area taken with a rule leaves the area proposals
+  // today's way: per section "Alle annehmen" (no choices), an area taken with a rule leaves the area proposals
   const byHand = { areas: [], shifts: [], groups: [] };
   const list = proposals();
   for (const section of m.PROPOSAL_SECTIONS) {

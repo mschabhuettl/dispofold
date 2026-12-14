@@ -58,9 +58,9 @@ test('a plugin request is imported after a confirmation and shows the summary', 
   globalThis.confirm = () => true;
   const el = importFlow(ctx, 'demo', () => ({ month: '2027-01' }));
   await tick();
-  await el.button('Importieren').click();
+  await el.button('Übernehmen').click();
   assert.deepEqual(calls, [['import', 'demo', { month: '2027-01' }, false, false]]);
-  assert.match(el.textContent, /Import aus „Quelle“/);
+  assert.match(el.textContent, /Übernahme aus „Quelle“/);
   assert.equal(invalidated(), 1);
 });
 
@@ -68,9 +68,9 @@ test('without a request nothing is sent; declined, nothing is imported', async (
   const { ctx, calls } = setup();
   globalThis.confirm = () => false;
   const el = importFlow(ctx, 'demo', () => null);
-  await el.button('Importieren').click();
+  await el.button('Übernehmen').click();
   const declined = importFlow(ctx, 'demo', () => ({ month: '2027-01' }));
-  await declined.button('Importieren').click();
+  await declined.button('Übernehmen').click();
   assert.deepEqual(calls, []);
 });
 
@@ -81,14 +81,14 @@ test('a warning first: declined, nothing is imported on either way; accepted, th
     globalThis.confirm = (text) => { asked.push(text); return false; };
     const el = importFlow(ctx, 'demo', () => ({ month: '2027-01' }), { confirmFirst: false, warnFirst: () => 'Achtung' });
     await tick();
-    await el.button('Importieren').click();
+    await el.button('Übernehmen').click();
     assert.deepEqual([asked, calls], [['Achtung'], []]);
   }
   const { ctx, calls } = setup();
   globalThis.confirm = () => true;
   const el = importFlow(ctx, 'demo', () => ({ month: '2027-01' }), { confirmFirst: false, warnFirst: () => 'Achtung' });
   await tick();
-  await el.button('Importieren').click();
+  await el.button('Übernehmen').click();
   assert.deepEqual(calls, [['import', 'demo', { month: '2027-01' }, false, false]]);
 });
 
@@ -98,9 +98,9 @@ test('with changes in Dispofold the choice to keep them is on and the preview co
   await tick();
   const keep = el.all().find((e) => e.attributes.id === 'plugin-keep-demo');
   assert.equal(keep.checked, true);
-  await el.button('Importieren').click();
+  await el.button('Übernehmen').click();
   assert.match(el.textContent, /ABC \(P1\)/, 'the conflict names the person by short name');
-  await el.button('Jetzt importieren').click();
+  await el.button('Jetzt übernehmen').click();
   assert.deepEqual(calls.map((c) => [c[0], c[4]]), [['preview', undefined], ['import', true]]);
   assert.match(el.textContent, /1 Änderung/);
 });
@@ -124,11 +124,11 @@ test('master data changed since the import: keep them or replace them, as on the
   globalThis.confirm = () => true;
   const el = importFlow(ctx, 'demo', () => ({ month: '2027-01' }));
   await tick();
-  await el.button('Importieren').click();
+  await el.button('Übernehmen').click();
   assert.ok(el.button('Änderungen behalten'));
-  await el.button('Trotzdem importieren').click();
+  await el.button('Trotzdem übernehmen').click();
   assert.deepEqual(calls.map((c) => [c[0], c[3], c[4]]), [['import', false, false], ['import', true, false]]);
-  assert.match(el.textContent, /Import aus „Quelle“/);
+  assert.match(el.textContent, /Übernahme aus „Quelle“/);
 });
 
 test('an error shows with all its messages in a shared result region', async () => {
@@ -137,7 +137,7 @@ test('an error shows with all its messages in a shared result region', async () 
   globalThis.confirm = () => true;
   const result = document.createElement('div');
   const el = importFlow(ctx, 'demo', () => ({ month: '2027-01' }), { result, current: null });
-  await el.button('Importieren').click();
+  await el.button('Übernehmen').click();
   assert.equal(el.tagName, 'DIV');
   assert.match(result.textContent, /Ungültig.*Erster.*Zweiter/);
 });

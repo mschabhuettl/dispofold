@@ -58,18 +58,18 @@ Zuordnung noch nicht trifft.“ und darunter „Diese Bereiche kämen dazu, bitt
 
 Die Liste kurz lesen: Sind das die Arbeitsplätze, die getrennt geplant werden? Meist passt sie. Fehlt einer oder
 ist einer zu viel, hilft der Editor weiter unten (siehe
-[Vorschläge aus dem Ordner](plugin-sp5-zuordnung.md#vorschläge-aus-dem-ordner)); für den ersten Import ist das
-nicht nötig.
+[Vorschläge aus dem Ordner](plugin-sp5-zuordnung.md#vorschläge-aus-dem-ordner)); für die erste Übernahme ist
+das nicht nötig.
 
-## 5. Die Vorschläge übernehmen und speichern
+## 5. Die Vorschläge annehmen und speichern
 
-**Alle Vorschläge übernehmen und speichern** anklicken.
+**Alle Vorschläge annehmen und speichern** anklicken.
 
-![Die Vorschläge übernommen und gespeichert](img/echte-daten-05-gespeichert.png)
+![Die Vorschläge angenommen und gespeichert](img/echte-daten-05-gespeichert.png)
 
-So sieht es aus, wenn es geklappt hat: Im Kasten steht „… Vorschläge übernommen und gespeichert.“ Steht dazu
+So sieht es aus, wenn es geklappt hat: Im Kasten steht „… Vorschläge angenommen und gespeichert.“ Steht dazu
 „… Vorschläge brauchen eine Wahl: unten unter Zuordnung vorschlagen.“, dort bei jedem den passenden Bereich mit
-**Übernehmen: …** wählen und oben **Zuordnung speichern**.
+**Annehmen: …** wählen und oben **Zuordnung speichern**.
 
 ## 6. Den Monat wählen und einlesen
 
@@ -108,14 +108,14 @@ einzelnen Zeilen bedeuten, steht unter [Bericht](plugin-sp5-bericht.md).
 Bei **2. Übernehmen** steht, was sich ändert, etwa „40 Personen, 5 Bereiche, Jänner 2027; ersetzt die Daten aus
 …“. **Übernehmen** anklicken.
 
-**Änderungen aus Dispofold behalten** bleibt dabei leer: Beim ersten Import aus Schichtplaner 5 gibt es in Dispofold
-nichts zu behalten. Ist das Häkchen schon gesetzt, weil vorher etwa die Demodaten geändert wurden, es vor dem Klick
-entfernen. Erscheint noch „Stammdaten wurden geändert.“, **Trotzdem importieren** wählen; die Stammdaten zum
+**Änderungen aus Dispofold behalten** bleibt dabei leer: Bei der ersten Übernahme aus Schichtplaner 5 gibt es in
+Dispofold nichts zu behalten. Ist das Häkchen schon gesetzt, weil vorher etwa die Demodaten geändert wurden, es vor dem
+Klick entfernen. Erscheint noch „Stammdaten wurden geändert.“, **Trotzdem übernehmen** wählen; die Stammdaten zum
 Ausprobieren werden dann durch die echten ersetzt.
 
 ![Die Daten übernommen, der Monat gewählt](img/echte-daten-09-uebernommen.png)
 
-So sieht es aus, wenn es geklappt hat: Darunter steht „Import aus …“ mit der Zahl der Personen, Bereiche und
+So sieht es aus, wenn es geklappt hat: Darunter steht „Übernahme aus …“ mit der Zahl der Personen, Bereiche und
 Schichten und den Monaten, dazu „Gewählt ist jetzt …“ mit dem Monat und dem Knopf **Zum Dienstplan** und der Link
 **Bereiche prüfen** (siehe [Bereiche aller Personen](personen.md#bereiche-aller-personen)).
 
@@ -147,5 +147,5 @@ Einlesens.
   (siehe auch [Ein Monat ist abgeschlossen](plugin-sp5-uebersicht.md#ein-monat-ist-abgeschlossen)).
 
   ![Der Hinweis über Übernehmen, wenn ein Monat abgeschlossen ist](img/import-abgeschlossen.png)
-- **Weitere Runden** (Korrekturen in Dispofold, neue Monate, der Vergleich mit dem letzten Import) beschreibt
+- **Weitere Runden** (Korrekturen in Dispofold, neue Monate, der Vergleich mit der letzten Übernahme) beschreibt
   [Ablauf](plugin-sp5-ablauf.md).

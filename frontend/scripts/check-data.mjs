@@ -190,7 +190,7 @@ try {
   await page.locator('#corrections-confirm').getByRole('button', { name: 'Laden', exact: true }).click();
   check('the file is sent byte for byte', (await sent).postDataBuffer()?.toString('utf8') === loadText);
   await page.locator('#corrections-loaded').waitFor();
-  check('the loaded file waits for the import', (await page.locator('#corrections-loaded').innerText()).includes('wartet auf den nächsten Import'));
+  check('the loaded file waits for the import', (await page.locator('#corrections-loaded').innerText()).includes('wartet auf die nächste Übernahme'));
   await pick(loadText);
   await main.getByRole('button', { name: 'Korrekturdatei laden', exact: true }).click();
   await page.locator('#corrections-confirm').waitFor();
@@ -237,7 +237,7 @@ try {
   check('preview counts the kept change', previewText.includes('Übernommen aus Dispofold: 1 Änderung'));
   const unchanged = await api(page, 'GET', '/api/dataset');
   check('preview writes nothing', unchanged.body.people[1].weeklyHours === fixture.people[1].weeklyHours && unchanged.body.people[0].weeklyHours === 30);
-  await preview.getByRole('button', { name: 'Jetzt importieren' }).click();
+  await preview.getByRole('button', { name: 'Jetzt übernehmen' }).click();
   await main.getByText('1 Änderung aus Dispofold übernommen').waitFor();
   const after = (await api(page, 'GET', '/api/dataset')).body;
   check('Dispofold value wins, the rest from the import', after.people[0].weeklyHours === 30 && after.people[1].weeklyHours === 20 && after.changedSinceImport === true,
@@ -278,7 +278,7 @@ try {
   const complete = await download(page, () => main.getByRole('button', { name: 'Änderungen als Korrekturdatei exportieren' }).click());
   const all = JSON.parse(complete.text);
   check('earlier and new corrections in the file', all.people[fixture.people[1].id]?.weeklyHours === 25 && all.people[p1.id]?.weeklyHours === 31, JSON.stringify(all.people));
-  check('counted apart', await main.getByText('Aus früheren Korrekturen: 1, seit dem letzten Import geändert: 1.').count() === 1);
+  check('counted apart', await main.getByText('Aus früheren Korrekturen: 1, seit der letzten Übernahme geändert: 1.').count() === 1);
   check('no note with the applied corrections', await main.getByText('nennt die schon angewendeten Korrekturen nicht').count() === 0);
 
   // a person excluded and taken back again since the import: nothing left, but a file without entries that replaces

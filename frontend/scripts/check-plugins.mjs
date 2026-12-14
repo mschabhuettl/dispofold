@@ -105,7 +105,7 @@ try {
   await planner.waitForFunction(() => document.querySelector('.folder-picker p')?.textContent.includes('2027/daten.json'));
   await planner.click('[data-import-run="beispiel"]');
   await planner.waitForSelector('#main .alert strong');
-  check('the import runs and shows its summary', (await text(planner, '#main .alert strong'))?.includes('Import'), await text(planner, '#main .alert'));
+  check('the import runs and shows its summary', (await text(planner, '#main .alert strong'))?.includes('Übernahme'), await text(planner, '#main .alert'));
   if (shots) await planner.screenshot({ path: join(shots, 'beispiel-import.png'), fullPage: true });
 
   const reader = await session(s.base, 'ansicht');

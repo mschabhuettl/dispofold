@@ -40,12 +40,12 @@ export default {
   },
   help: [
     { page: 'echte-daten', title: 'Echte Daten aus Schichtplaner 5' },
-    { page: 'ablauf', title: 'Ablauf: von Schichtplaner 5 zum Import' },
-    { page: 'sp5', title: 'Import aus Schichtplaner 5' },
+    { page: 'ablauf', title: 'Ablauf: von Schichtplaner 5 zur Übernahme' },
+    { page: 'sp5', title: 'Übernahme aus Schichtplaner 5' },
     { page: 'uebersicht', title: 'Schichtplaner 5: Einlesen und Übernehmen' },
     { page: 'bericht', title: 'Schichtplaner 5: Bericht' },
     { page: 'zuordnung', title: 'Schichtplaner 5: Zuordnung' },
-    { page: 'lauf-vergleich', title: 'Schichtplaner 5: Vergleich mit dem letzten Import' },
+    { page: 'lauf-vergleich', title: 'Schichtplaner 5: Vergleich mit der letzten Übernahme' },
     { page: 'technik', title: 'Schichtplaner 5: Technik und Vergleich mit sp5-export' },
   ],
 };

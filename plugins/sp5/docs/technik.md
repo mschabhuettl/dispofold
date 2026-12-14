@@ -72,12 +72,12 @@ die Erweiterung macht es ebenso.
 | Anteil jeder Schicht in der Historie (keine Option, immer) | keine; `sp5_export.py` schreibt keinen Anteil |
 
 Die Zuordnung hat das Format von `mapping.json` aus sp5-export. Die Korrekturdatei, die Dispofold aus den
-Änderungen seit dem letzten Import bildet, wendet die Erweiterung so an wie `sp5_export.py` mit `--corrections`.
+Änderungen seit der letzten Übernahme bildet, wendet die Erweiterung so an wie `sp5_export.py` mit `--corrections`.
 
 ## Abwesenheiten auf Diensttagen
 
 In Schichtplaner 5 bleibt ein geplanter Dienst stehen, wenn an seinem Tag eine ganztägige Abwesenheit
-eingetragen wird. Der Import übernimmt solche Dienste nicht (der Bericht nennt sie, mit einer Warnung) und gibt
+eingetragen wird. Die Erweiterung übernimmt solche Dienste nicht (der Bericht nennt sie, mit einer Warnung) und gibt
 an der Abwesenheit auch keine Stunden mit, damit das Ergebnis Byte für Byte dem von `sp5_export.py` gleicht.
 
 ## Fehlermeldungen
@@ -121,7 +121,7 @@ Eine Zyklus-Zuordnung ohne Ende im Ordner zeigt sich dagegen als Unterschied (si
 
 Wie nah kommt **Zuordnung vorschlagen** an eine Zuordnung, die man schon von Hand gepflegt hat? Die ZIP-Datei aus
 Schritt 1 enthält dafür auch `vorschlag-vergleich.json`. Dispofold schlägt dazu für den Ordner eine Zuordnung von
-Grund auf vor, übernimmt alle Vorschläge (bei einer Wahl den stärkeren Bereich) und vergleicht sie Kürzel für
+Grund auf vor, nimmt alle Vorschläge an (bei einer Wahl den stärkeren Bereich) und vergleicht sie Kürzel für
 Kürzel mit der eigenen Zuordnung. Die Bereiche werden über die Schichten einander zugeordnet, die sie gemeinsam
 haben. Die Datei enthält nur Anzahlen.
 

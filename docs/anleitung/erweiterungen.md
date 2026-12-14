@@ -1,8 +1,8 @@
 # Erweiterungen
 
-Erweiterungen bringen zusätzliche Seiten und Funktionen ins Programm, zum Beispiel einen Import aus einem anderen
+Erweiterungen bringen zusätzliche Seiten und Funktionen ins Programm, zum Beispiel die Übernahme aus einem anderen
 Planungssystem. Sie kommen mit Dispofold mit; nachgeladen wird nichts. Jede Erweiterung ist aus, bis die Planung
-sie einschaltet. Die veröffentlichten Versionen enthalten eine Erweiterung für den Import aus dem bisherigen
+sie einschaltet. Die veröffentlichten Versionen enthalten eine Erweiterung für die Übernahme aus dem bisherigen
 Planungssystem. Was sie tut und wie man sie einstellt, steht auf ihren Hilfeseiten, die nach dem Einschalten in
 dieser Anleitung hinter den Begriffen erscheinen. Der Einstieg, Schritt für Schritt mit Bildern:
 [Echte Daten aus dem bisherigen Planungsprogramm übernehmen](plugin-sp5-echte-daten.md).
@@ -12,7 +12,7 @@ dieser Anleitung hinter den Begriffen erscheinen. Der Einstieg, Schritt für Sch
 Unter **Einstellungen → Erweiterungen** steht jede Erweiterung mit Name, Version und Beschreibung. Die Seite
 sieht nur die Planung.
 
-![Einstellungen → Erweiterungen mit der mitgelieferten Import-Erweiterung](plugin-sp5-img/erweiterungen.png)
+![Einstellungen → Erweiterungen mit der mitgelieferten Erweiterung](plugin-sp5-img/erweiterungen.png)
 
 1. Bei der Erweiterung **Eingeschaltet** anhaken (im Bild eingerahmt, wie der Reiter **Erweiterungen**).
 2. Die Rückfrage bestätigen. Eine eingeschaltete Erweiterung sieht alle Planungsdaten, wie die Planung selbst.

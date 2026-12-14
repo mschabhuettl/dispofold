@@ -6,7 +6,7 @@
 // keeping changes, the first month chosen, a closed month with the way to Monate), the report and the comparison as
 // fold-outs of the result, the mapping editor (an invalid rule, a rule that matches nothing, moving and removing rows
 // with the keyboard, saving, JSON in and out for experts, unknown keys, leaving with unsaved changes), the assistant
-// (one click gives the mapping of "Alle übernehmen" in every section), readers without the menu Daten, and the light
+// (one click gives the mapping of "Alle annehmen" in every section), readers without the menu Daten, and the light
 // and dark theme.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -184,7 +184,7 @@ export default async function run({ base, browser, check, shots }) {
   // ---- Vergleich before any import ----
   await page.click('#sp5-details-compare summary');
   await page.waitForSelector('#sp5-no-baseline');
-  check('Vergleich: nothing imported yet, the upload is offered', (await text(page, '#sp5-no-baseline'))?.includes('Noch nichts importiert'));
+  check('Vergleich: nothing imported yet, the upload is offered', (await text(page, '#sp5-no-baseline'))?.includes('Noch nichts übernommen'));
 
   // ---- Übernehmen, then the first month of the run is chosen ----
   // another month chosen in the picker, then the page without a reload (a reload would choose January again)
@@ -209,7 +209,7 @@ export default async function run({ base, browser, check, shots }) {
   await page.click('[data-import-run="sp5"]');
   await page.waitForSelector('#import-check-areas');
   const done = await text(page, '#take-over-source');
-  check('Übernehmen without a question, the summary with "Bereiche prüfen"', done?.includes('Import aus') && (await page.getAttribute('#import-check-areas', 'href')) === '#/bereiche', done);
+  check('Übernehmen without a question, the summary with "Bereiche prüfen"', done?.includes('Übernahme aus') && (await page.getAttribute('#import-check-areas', 'href')) === '#/bereiche', done);
   check('the first month of the run is chosen, the result stays', (await page.evaluate(() => sessionStorage.getItem('month'))) === MONTH
     && (await text(page, '#import-month'))?.includes('Jänner 2027') && await page.isVisible('#import-check-areas'), await text(page, '#import-month'));
   check('after Übernehmen: a button "Zum Dienstplan"', await page.locator('#import-month a.btn[href="#/plan"]').count() === 1
@@ -514,7 +514,7 @@ export default async function run({ base, browser, check, shots }) {
 
   // ---- Vergleich ----
   const compare = async () => page.waitForSelector('#sp5-cmp-against');
-  check('compared with the import, with corrections', (await text(page, '#sp5-cmp-against'))?.includes('letzten Import') && (await text(page, '#sp5-cmp-against'))?.includes('mit Korrekturen'));
+  check('compared with the import, with corrections', (await text(page, '#sp5-cmp-against'))?.includes('letzten Übernahme') && (await text(page, '#sp5-cmp-against'))?.includes('mit Korrekturen'));
   const fieldRows = () => page.$$eval('[data-section="fields"] tbody tr', (trs) => trs.map((tr) => [...tr.cells].map((c) => c.textContent).join('|')));
   const withCorr = await fieldRows();
   check('changed fields with German labels and readable values', withCorr.some((r) => r.includes('Wochenstunden|40|38,5'))
@@ -587,7 +587,7 @@ export default async function run({ base, browser, check, shots }) {
   check('a discarded proposal leaves the list, the reset counts it', (await text(page, '#sp5-propose-reset')) === 'Verworfene zurücksetzen (1)'
     && JSON.stringify((await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body.proposals.discarded) === '["group:Projekt"]');
   check('the focus moves on to the next proposal', (await page.evaluate(() => document.activeElement?.closest('[data-proposal]')?.dataset.proposal)) === 'shift:T1');
-  await page.focus('[data-proposal="shift:T1"] button:text("Übernehmen: DR")');
+  await page.focus('[data-proposal="shift:T1"] button:text("Annehmen: DR")');
   await page.keyboard.press('Enter');
   await page.waitForSelector('#sp5-proposals-none');
   const rules = await page.$$eval('[data-section="shifts"] [data-key$=".match"]', (xs) => xs.map((x) => x.value));
@@ -648,7 +648,7 @@ export default async function run({ base, browser, check, shots }) {
     && (await text(page, '[data-proposal="group:families:Tagdienst"]'))?.includes('Sammelgruppe'), await text(page, '#sp5-proposals'));
   check('the chosen basis keeps its focus', await page.waitForFunction(() => document.activeElement?.id === 'sp5-basis-families', null, { timeout: 3000 })
     .then(() => true, () => false));
-  await page.click('[data-proposal="shift:families:NW *"] button:text("Übernehmen")');
+  await page.click('[data-proposal="shift:families:NW *"] button:text("Annehmen")');
   await page.waitForFunction(() => !document.querySelector('[data-proposal="shift:families:NW *"]'));
   const familyRules = await page.$$eval('[data-section="shifts"] [data-key$=".match"]', (xs) => xs.map((x) => x.value));
   check('a family rule is taken with its new area', familyRules.at(-1) === 'NW *'
@@ -675,7 +675,7 @@ export default async function run({ base, browser, check, shots }) {
   await page.emulateMedia({ colorScheme: 'dark' });
   await shotOf(page, 'section[aria-labelledby="h-sp5-propose"]', 'sp5-zuordnung-familien-dunkel');
   await page.emulateMedia({ colorScheme: 'light' });
-  // ---- the assistant: the proposals for a check, one click takes and saves them as "Alle übernehmen" in every section does ----
+  // ---- the assistant: the proposals for a check, one click takes and saves them as "Alle annehmen" in every section does ----
   await api(page, 'PUT', '/api/plugins/sp5/einstellungen', { ...before, path: 'familien', mapping: null });
   await open(page, `${P}/zuordnung`, '#sp5-assistant-take');
   check('the assistant on top: the number of proposals and the areas they bring', (await text(page, '#sp5-assistant-count'))?.match(/^\d+ Vorschläge/)
@@ -698,7 +698,7 @@ export default async function run({ base, browser, check, shots }) {
   await page.click('#sp5-map-save');
   await page.waitForFunction(() => document.querySelector('#toast')?.textContent.includes('Zuordnung gespeichert'));
   const byHand = (await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body.mapping;
-  check('one click gives the mapping of "Alle übernehmen" in every section', JSON.stringify(oneClick) === JSON.stringify(byHand),
+  check('one click gives the mapping of "Alle annehmen" in every section', JSON.stringify(oneClick) === JSON.stringify(byHand),
     `${JSON.stringify(oneClick)} / ${JSON.stringify(byHand)}`);
   await api(page, 'PUT', '/api/plugins/sp5/einstellungen', before);
 

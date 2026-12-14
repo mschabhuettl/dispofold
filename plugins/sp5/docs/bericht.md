@@ -14,7 +14,7 @@ rotem Hinweis (eine ungültige Korrektur oder eine fehlende Person), danach die 
 Mindestbedarf, ist der Kasten gelb und sagt nie, dass alles in Ordnung ist. Gibt es nichts davon, heißt es „Der
 Lauf sieht in Ordnung aus“.
 
-Neue Bereiche (ab 0.32.0, siehe [Import aus Schichtplaner 5](plugin-sp5-sp5.md)), für die nur die letzten Monate der
+Neue Bereiche (ab 0.32.0, siehe [Übernahme aus Schichtplaner 5](plugin-sp5-sp5.md)), für die nur die letzten Monate der
 Historie einen Mindestbedarf geben, nennt der Satz mit ihren Wochentagen, etwa „1 neuer Bereich mit Diensten erst
 seit 3 Monaten der Historie: Disposition (Mo, Di, Mi, Do, Fr); …; die Option „Bedarf neuer Bereiche aus den letzten
 Monaten“ prüfen“, mit dem Knopf, der diese Option öffnet, und der Kasten ist gelb. Ist die Option an, sagt er „Bedarf aus den Diensten seit 3 Monaten für

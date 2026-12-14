@@ -8,7 +8,7 @@ Diese Anleitung ist in jede Form von Dispofold eingebaut, am Server wie im Progr
 auch ohne Internet: im Menü **Anleitung** und über **Mehr dazu in der Anleitung** unter jedem Seitentitel.
 
 Wer gleich mit echten Daten anfangen will: [Echte Daten aus dem bisherigen Planungsprogramm
-übernehmen](plugin-sp5-echte-daten.md) oder einen [Datensatz importieren](daten.md#übernehmen). Der Probemonat hier
+übernehmen](plugin-sp5-echte-daten.md) oder einen [Datensatz übernehmen](daten.md#übernehmen). Der Probemonat hier
 lohnt sich trotzdem vorher, am besten in einer Installation zum Ausprobieren.
 
 ## Vorher unter Windows: der erste Start ohne Signatur

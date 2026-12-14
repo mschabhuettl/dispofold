@@ -21,10 +21,10 @@ Ist die Zuordnung leer oder trifft sie Kürzel des Ordners noch nicht, steht obe
 
 1. „… Vorschläge für das, was die Zuordnung noch nicht trifft.“
 2. „Diese Bereiche kämen dazu, bitte kurz prüfen:“ mit der Liste der neuen Bereiche.
-3. **Alle Vorschläge übernehmen und speichern** nimmt jeden Vorschlag, der keine Wahl braucht (genau wie **Alle
-   übernehmen** in jedem Abschnitt weiter unten), und speichert die Zuordnung.
+3. **Alle Vorschläge annehmen und speichern** nimmt jeden Vorschlag, der keine Wahl braucht (genau wie **Alle
+   annehmen** in jedem Abschnitt weiter unten), und speichert die Zuordnung.
 
-Danach steht dort „… Vorschläge übernommen und gespeichert.“ und, wenn es welche gibt, „… Vorschläge brauchen eine
+Danach steht dort „… Vorschläge angenommen und gespeichert.“ und, wenn es welche gibt, „… Vorschläge brauchen eine
 Wahl: unten unter Zuordnung vorschlagen.“ Diese wählt man unten unter
 [Vorschläge aus dem Ordner](#vorschläge-aus-dem-ordner). Alles darunter ist für alle, die es genauer wollen: die
 Vorschläge einzeln und alle Regeln.
@@ -35,17 +35,17 @@ Die Zuordnung übersetzt Schichtplaner 5 in Dispofold: welche Arbeitsplätze get
 welcher Dienstcode zu welchem Bereich gehört (Schichtregeln), welche Gruppe wo arbeiten darf (Gruppen) und welche
 Abwesenheit die Ersatzruhe ist. Dieselben Sätze stehen auf der Seite über jedem Abschnitt.
 
-- **Bereiche:** Arbeitsplätze, die getrennt besetzt werden. Der Import legt sie als Bereiche an, mit Id (kurz,
+- **Bereiche:** Arbeitsplätze, die getrennt besetzt werden. Die Übernahme legt sie als Bereiche an, mit Id (kurz,
   etwa `AN`), Name und Farbe.
 - **Schichtregeln:** ordnen Schichten nach ihrem Kürzel einem Bereich zu; die erste passende Regel gilt.
   **Kategorie** leer heißt: aus den Zeiten der Schicht; **Fair verteilen**: Dienste dieser Schicht werden über die Fairness gleichmäßig auf alle verteilt, die
   sie machen können; ohne Angabe nein, Nachtschichten nur mit der Option „Nachtschichten automatisch fair verteilen“
   (Daten → Übernehmen, Quelle, Optionen). Die
   Spalte **Trifft** zeigt die Kürzel aus dem Ordner, die die Regel trifft, oder „trifft nichts“.
-- **Ignorierte Schichten:** Schichten, die der Import nicht übernimmt, auch wenn eine Regel passt.
+- **Ignorierte Schichten:** Schichten, die Dispofold nicht übernimmt, auch wenn eine Regel passt.
 - **Gruppen:** Wer darf in welchem Bereich arbeiten? Personen in einer Gruppe, deren Name passt, bekommen die
   angekreuzten Bereiche. Sammelgruppen, in denen fast alle sind, werden ignoriert.
-- **Ignorierte Gruppen** geben keine Bereiche; **Ausgeschlossene Gruppen**: ihre Personen übernimmt der Import
+- **Ignorierte Gruppen** geben keine Bereiche; **Ausgeschlossene Gruppen**: ihre Personen übernimmt Dispofold
   nicht.
 - **Ersatzruhe** und **Ignorierte Abwesenheiten:** Kürzel von Abwesenheitsarten.
 - **Krankmeldung:** Kürzel der Abwesenheitsart für Krankmeldungen; die erste übernommene Art, die passt, ist in
@@ -76,7 +76,7 @@ am Anfang des Kürzels passen muss.
 - Nach dem Speichern führt **Weiter: Monat einlesen** zurück zu **Übernehmen**.
 - Ganz unten, im Abschnitt **Für Fachleute: JSON**, steht zugeklappt **Als mapping.json speichern, JSON anzeigen und
   bearbeiten**: **Als mapping.json speichern** speichert die Zuordnung als Datei, und das Textfeld zeigt sie als
-  Text; **Übernehmen** ersetzt den Editor damit.
+  Text; **Anwenden** ersetzt den Editor damit.
 
 ## Vorschläge aus dem Ordner
 
@@ -90,13 +90,13 @@ ganze erste Zuordnung. Bestehende Einträge ändert ein Vorschlag nie.
 Jeder Vorschlag nennt seinen Grund mit den Zahlen dahinter. Wie man ihn liest, steht zugeklappt unter **So liest
 man einen Grund**: „14 von 15 Mitgliedern mit Diensten
 (93 %) haben Dienste im Bereich NW“ heißt, fast alle aus dieser Gruppe, die im Zeitraum gearbeitet haben, hatten
-Dienste in NW; die Gruppe gehört also dorthin. Je näher an 100 %, desto sicherer. Im Zweifel übernimmt man einen
-Vorschlag nicht, sieht unter [Im Ordner](#im-ordner) nach, welche Kürzel und Gruppen es gibt, und trägt die Regel
+Dienste in NW; die Gruppe gehört also dorthin. Je näher an 100 %, desto sicherer. Im Zweifel nimmt man einen
+Vorschlag nicht an, sieht unter [Im Ordner](#im-ordner) nach, welche Kürzel und Gruppen es gibt, und trägt die Regel
 selbst ein.
 
-**Übernehmen** trägt ihn in den Editor ein,
-**Verwerfen** nimmt ihn aus der Liste, **Alle übernehmen** nimmt alle eines Abschnitts. Gespeichert wird erst mit
-**Zuordnung speichern**, mit derselben Prüfung wie sonst (der Kasten **Vorschläge** oben übernimmt und speichert in
+**Annehmen** trägt ihn in den Editor ein,
+**Verwerfen** nimmt ihn aus der Liste, **Alle annehmen** nimmt alle eines Abschnitts. Gespeichert wird erst mit
+**Zuordnung speichern**, mit derselben Prüfung wie sonst (der Kasten **Vorschläge** oben nimmt an und speichert in
 einem Schritt). Ein verworfener Vorschlag kommt nicht wieder, bis man
 **Verworfene zurücksetzen** wählt. Nach jedem Einlesen nennt das Ergebnis unter **Daten → Übernehmen** die Schichten und
 Gruppen ohne Regel mit einem Link hierher.
@@ -175,7 +175,7 @@ So entstehen die Vorschläge aus den Gruppen (die Beispiele stammen aus einem er
   `LK`; ein Kürzel mit mehr als 6 Zeichen wird abgekürzt) und den Kürzeln als Name. Der Grund nennt die Schichten
   mit ihren Diensten: „Schichtfamilie NW: NW 7-19 (54 Dienste), NW 19-7 (40 Dienste); 11 Personen mit mindestens 2
   Diensten darin.“ Gehören Schichten der Familie schon zu einem Bereich der Zuordnung, kommt die Familie dorthin
-  (bei mehreren in den mit den meisten Diensten); so bleibt sie beisammen, wenn man ihre Regeln einzeln übernimmt,
+  (bei mehreren in den mit den meisten Diensten); so bleibt sie beisammen, wenn man ihre Regeln einzeln annimmt,
   und eine neue Variante wie `LK-N` kommt zu `LK`, wenn dieselben Leute sie arbeiten.
 - **Schichtregeln:** je Kürzel ein Muster, `NW *` für alle Namen, die mit NW und einem Leerzeichen beginnen. Der
   Grund nennt, was es heute trifft: „Deckt heute NW 7-19 (54 Dienste), NW 19-7 (40 Dienste).“ Fängt das Muster
@@ -221,6 +221,6 @@ Die Tabellen **Schichten im Ordner**, **Gruppen im Ordner** und **Abwesenheitsar
 dem Ordner von Schichtplaner 5 und was die Zuordnung im Editor damit macht: welche Regel gilt („Regel 3 → AN,
 Früh“), dass es ignoriert oder ausgeschlossen wird, dass eine Gruppe ohne eigene Regel die der übergeordneten
 Gruppe übernimmt, oder „keine Regel“. Darunter stehen die Kürzel ohne Regel, die nicht ignoriert werden: Sie
-werden nicht importiert, und das Einlesen warnt.
+werden nicht übernommen, und das Einlesen warnt.
 
 ![Die Schichten und Gruppen im Ordner mit ihren Regeln](img/zuordnung-ordner.png)

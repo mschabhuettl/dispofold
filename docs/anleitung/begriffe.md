@@ -186,19 +186,19 @@ Gewichte stehen unter **Regeln**, **Erweitert**; meist reicht die [Wichtigkeit](
 ## Gewohnte Schichten
 
 Die Schichten, die in den Monaten der [Historie](#historie) die meisten Dienste ihres Bereichs hatten. Die
-Import-Erweiterung schreibt zu jeder Schicht ihren Anteil (unter **Stammdaten** die Spalte **Anteil in der
-Historie**). Eine Schicht unter **Seltene Schicht unter (%)** ist selten; die Regel **Gewohnte Schichten** meidet
+Übernahme aus einer Erweiterung schreibt zu jeder Schicht ihren Anteil (unter **Stammdaten** die Spalte **Anteil in
+der Historie**). Eine Schicht unter **Seltene Schicht unter (%)** ist selten; die Regel **Gewohnte Schichten** meidet
 sie. Siehe [Einstellungen](einstellungen.md).
 
 ## Gewohnte Schichten je Person
 
-Die Schichten und Dienstlängen, die eine Person in den letzten Monaten der [Historie](#historie) vor dem
-Planungsmonat selbst gearbeitet hat (**Gewohnheit aus den letzten … Monaten**, Standard 4). Die Import-Erweiterung
-zählt sie je Person und Monat (zu sehen auf der Seite der Person unter **Gewohnte Schichten der Person**). Die Regel
-**Ungewohnte Schicht** kostet je Dienst auf einer Schicht, die die Person darin nicht hatte, die Regel
-**Ungewohnte Dienstlänge** mehr je Dienst in einer Längenklasse, die sie darin nicht hatte (etwa 12 Stunden für
-jemanden, der zuletzt nur 10 Stunden gearbeitet hat). Hat die Person darin weniger als 10 Dienste, zählt keine
-Schicht als ungewohnt und nur eine Dienstlänge über ihrer längsten darin. Siehe [Einstellungen](einstellungen.md).
+Die Schichten und Dienstlängen, die eine Person in den letzten Monaten der [Historie](#historie) vor dem Planungsmonat
+selbst gearbeitet hat (**Gewohnheit aus den letzten … Monaten**, Standard 4). Die Übernahme aus einer Erweiterung zählt
+sie je Person und Monat (zu sehen auf der Seite der Person unter **Gewohnte Schichten der Person**). Die Regel
+**Ungewohnte Schicht** kostet je Dienst auf einer Schicht, die die Person darin nicht hatte, die Regel **Ungewohnte
+Dienstlänge** mehr je Dienst in einer Längenklasse, die sie darin nicht hatte (etwa 12 Stunden für jemanden, der zuletzt
+nur 10 Stunden gearbeitet hat). Hat die Person darin weniger als 10 Dienste, zählt keine Schicht als ungewohnt und nur
+eine Dienstlänge über ihrer längsten darin. Siehe [Einstellungen](einstellungen.md).
 
 ## Gewohnte Verteilung
 
@@ -222,7 +222,7 @@ Anteil je Monat über ihrem [Ziel](#ziel)). Darüber ist es ein [Regelverstoß](
 Die Datei `korrekturen.json` mit allen Änderungen, die in Dispofold an Personen, Einschränkungen und Bedarf gemacht
 wurden. Das [Exportprogramm](#exportprogramm) wendet sie bei jedem Export an, so kommen die Änderungen mit jedem
 neuen Datensatz wieder mit. Eine vorhandene Korrekturdatei lässt sich auch in Dispofold laden, etwa beim Umstieg
-auf eine Import-Erweiterung; der nächste Import über die Erweiterung wendet sie dann an. Siehe
+auf eine Erweiterung, die Daten liefert; die nächste Übernahme aus der Erweiterung wendet sie dann an. Siehe
 [Daten und Korrekturdatei](daten.md#korrekturdatei) und [Korrekturdatei laden](daten.md#korrekturdatei-laden).
 
 ## Kürzel
@@ -352,9 +352,9 @@ Bewertung verbessert.
 Was sich selten ändert: Personen, Bereiche, Schichten, Bedarf, Abwesenheitsarten und Feiertage. Sie kommen meist
 als [Datensatz](#datensatz) aus dem Quellsystem und lassen sich in Dispofold ändern.
 
-## Stand des letzten Imports
+## Stand der letzten Übernahme
 
-Was Dispofold beim letzten Import gespeichert hat, um später zu erkennen, was seither in Dispofold geändert wurde.
+Was Dispofold bei der letzten Übernahme gespeichert hat, um später zu erkennen, was seither in Dispofold geändert wurde.
 Daraus entstehen die [Korrekturdatei](#korrekturdatei) und die Vorschau von **Änderungen aus Dispofold behalten**.
 
 ## Stundenkonto

@@ -96,7 +96,7 @@ Es gibt drei Wege zu Daten:
   schaltet der Knopf „Daten aus … übernehmen“ mit dem Namen des Programms die Erweiterung ein und öffnet gleich ihre
   Quelle.
 - **Als Datensatz:** eine Datei aus dem Quellsystem einlesen und übernehmen (auf dem leeren Start **Datensatz
-  importieren** oder unter **Daten**, **Übernehmen**). Die Datei liefert das Exportprogramm, das die IT
+  laden** oder unter **Daten**, **Übernehmen**). Die Datei liefert das Exportprogramm, das die IT
   einrichtet. Siehe [Daten und Korrekturdatei](daten.md#übernehmen).
 
 Nach dem Übernehmen ist der erste Monat der Daten gewählt: Die Seite sagt etwa „Gewählt ist jetzt Jänner 2027.“

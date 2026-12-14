@@ -86,7 +86,7 @@ Adresse derselben Seite auf der Website (mit Suche, Stand des neuesten Releases)
 |---|---|
 | [Schnellstart in 10 Schritten](schnellstart.md) | ein Probemonat mit Demodaten, ein Bild je Schritt |
 | [Erste Schritte](erste-schritte.md) | welche Form man hat, Anmelden am Server, das Programm am eigenen Rechner, die ersten Daten |
-| [Ein Monat Schritt für Schritt](beispiel.md) | ein ganzer Monat mit den Demodaten, vom Import bis zur Korrekturdatei |
+| [Ein Monat Schritt für Schritt](beispiel.md) | ein ganzer Monat mit den Demodaten, von der Übernahme bis zur Korrekturdatei |
 | [Was die Zahlen bedeuten](zahlen.md) | die Zeile über dem Plan, Prüfen, Fairness und die Seite einer Person: was ein Fehler ist und was nicht |
 | [Wie das Programm plant](wie-plant.md) | was hineingeht, was herauskommt, wie der Solver abwägt, was fest ist und was nur gewünscht |
 | [Personen](personen.md) | Liste, Person anlegen und bearbeiten, Einschränkungen, nicht mehr aus dem Quellsystem übernehmen |

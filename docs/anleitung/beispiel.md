@@ -255,9 +255,9 @@ nächste Datensatz aus dem Quellsystem sie schon enthält, bekommt das Exportpro
 
 ![Die Meldung nach dem Speichern der Korrekturdatei](../screenshots/beispiel-korrekturdatei.png)
 
-Die Meldung nennt die zwei Änderungen. Die beiden weiteren Hinweise gehören zu den Demodaten: Sie kommen nicht aus
-einem Exportprogramm, deshalb kennt der Import keine früheren Korrekturen, und die erfundenen Personen haben keine
-Ids, die das Exportprogramm versteht. Mit echten Daten fallen diese Hinweise weg. Die Datei geht an die IT oder an die Person,
+Die Meldung nennt die zwei Änderungen. Die beiden weiteren Hinweise gehören zu den Demodaten: Sie kommen nicht aus einem
+Exportprogramm, deshalb kennt die Übernahme keine früheren Korrekturen, und die erfundenen Personen haben keine Ids, die
+das Exportprogramm versteht. Mit echten Daten fallen diese Hinweise weg. Die Datei geht an die IT oder an die Person,
 die das Exportprogramm betreut (siehe [Korrekturdatei](daten.md#korrekturdatei)).
 
 ## Wie es weitergeht
