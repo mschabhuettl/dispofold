@@ -882,7 +882,7 @@ public class PlanService {
                 }
             });
             next.putAll(cells);
-            List<PlanAssignment> changed = List.copyOf(next.values());
+            List<PlanAssignment> changed = followFixed(period, List.copyOf(next.values()));
             PlanAnalysis analysis = facade().analyze(input(period, changed));
             scored = with(p, p.status(), analysis.score(), changed);
             hardViolations = analysis.hardViolations();
@@ -899,6 +899,28 @@ public class PlanService {
                     "Der Planungsmonat wurde inzwischen geändert, bitte neu laden");
         }
         return new PeriodSaved(revision, period, replaced, planHash(month));
+    }
+
+    /**
+     * The cells with the month's fixed duty on each day where a cell is not pinned and shows something else, or where
+     * a person with cells has none: the analysis counts the fixed duty there, so the stored plan shows it too. A cell
+     * pinned by planners keeps its value; a plan without cells stays without.
+     */
+    private static List<PlanAssignment> followFixed(Period period, List<PlanAssignment> cells) {
+        if (cells.isEmpty()) {
+            return cells;
+        }
+        Map<String, PlanAssignment> next = new LinkedHashMap<>();
+        cells.forEach(a -> next.put(a.personId() + "/" + a.date(), a));
+        Set<String> people = cells.stream().map(PlanAssignment::personId).collect(Collectors.toSet());
+        for (FixedAssignment f : list(period.fixed())) {
+            String key = f.personId() + "/" + f.date();
+            PlanAssignment a = next.get(key);
+            if (a == null ? people.contains(f.personId()) : !a.pinned() && !showsFixed(a, f)) {
+                next.put(key, new PlanAssignment(f.personId(), f.date(), f.shiftId(), false, true));
+            }
+        }
+        return List.copyOf(next.values());
     }
 
     private static boolean showsFixed(PlanAssignment a, FixedAssignment f) {
@@ -1177,7 +1199,8 @@ public class PlanService {
     void saveCells(YearMonth month, List<PlanAssignment> cells) {
         StoredPlan stored = store.plan(month).orElseThrow();
         Plan p = stored.plan();
-        store.savePlan(with(p, p.status(), p.score(), cells), stored.hardViolations(), stored.elapsedMillis());
+        store.savePlan(with(p, p.status(), p.score(), followFixed(period(month), cells)), stored.hardViolations(),
+                stored.elapsedMillis());
     }
 
     /** Scores the stored plan again with the current master data (when the planning is available). */
@@ -1330,8 +1353,9 @@ public class PlanService {
     // Helpers
 
     private Plan saveRescored(YearMonth month, Plan plan) {
-        PlanAnalysis analysis = facade().analyze(input(month, plan.assignments()));
-        Plan scored = with(plan, plan.status(), analysis.score(), plan.assignments());
+        List<PlanAssignment> cells = followFixed(period(month), plan.assignments());
+        PlanAnalysis analysis = facade().analyze(input(month, cells));
+        Plan scored = with(plan, plan.status(), analysis.score(), cells);
         store.savePlan(scored, analysis.hardViolations(),
                 store.plan(month).map(StoredPlan::elapsedMillis).orElse(0L));
         return scored;

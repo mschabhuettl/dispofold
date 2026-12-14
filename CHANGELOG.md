@@ -5,6 +5,11 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
+- **Zellen an Tagen mit fester Vorgabe (Kandidat):** Ein importierter Plan, eine Zelle ohne Fixierung über die
+  Schnittstelle, das Rückgängigmachen einer Abwesenheit oder das Löschen einer Schicht konnten an einem Tag mit fester
+  Vorgabe eine andere Zelle hinterlassen, als die Auswertung annahm. Auf diesen Wegen wird die Zelle jetzt zur
+  fixierten Vorgabe (#51).
+
 - **Gutschrift über die Zeitumstellung (Kandidat):** Ersetzte eine Abwesenheit einen Dienst in der Nacht der
   Zeitumstellung, wurden die Stunden laut Schichtkatalog gutgeschrieben statt der echten (eine Stunde zu wenig oder
   zu viel). Die Gutschrift rechnet jetzt mit Datum und Zeitzone wie die Dienste selbst (#50).
