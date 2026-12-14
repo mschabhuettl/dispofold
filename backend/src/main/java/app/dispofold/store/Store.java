@@ -480,7 +480,7 @@ public class Store {
     }
 
     /** The rules; rules saved with older default weights get the new defaults once (see V7 and upgradeRules). */
-    public synchronized Rules rules() {
+    public Rules rules() {
         List<Rules> found = new ArrayList<>();
         int[] version = { app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION };
         query("select doc, weights_version from rules where id = 1", rs -> {

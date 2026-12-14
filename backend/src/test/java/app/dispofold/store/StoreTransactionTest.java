@@ -103,6 +103,8 @@ class StoreTransactionTest {
                 Period read = CompletableFuture.supplyAsync(() -> store.period(month).orElseThrow())
                         .get(5, TimeUnit.SECONDS);
                 assertThat(read.absences()).hasSize(1);
+                // and the rules too
+                assertThat(CompletableFuture.supplyAsync(store::rules).get(5, TimeUnit.SECONDS)).isNotNull();
                 // another writer waits until the transaction ends
                 writer[0] = CompletableFuture.runAsync(() -> store.savePlan(new Plan(Plan.FORMAT, 1, other,
                         PlanStatus.STOPPED, null, 0, Instant.now(), List.of()), 0, 0));

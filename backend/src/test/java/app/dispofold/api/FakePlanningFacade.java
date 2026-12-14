@@ -47,6 +47,9 @@ public class FakePlanningFacade implements PlanningFacade {
     public static volatile boolean fail;
     /** The analysis throws, as when scoring fails. */
     public static volatile boolean failAnalysis;
+
+    /** How long an analysis takes, in milliseconds. */
+    public static volatile long analyzeMillis;
     /** Hard violations the analysis reports. */
     public static volatile int analysisHardViolations = 0;
 
@@ -139,6 +142,13 @@ public class FakePlanningFacade implements PlanningFacade {
     public PlanAnalysis analyze(PlanningInput input) {
         if (failAnalysis) {
             throw new IllegalStateException("synthetic analysis failure");
+        }
+        if (analyzeMillis > 0) {
+            try {
+                Thread.sleep(analyzeMillis);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
         }
         List<PersonStats> people = input.dataset().people().stream().map(p -> stats(input, p.id())).toList();
         return new PlanAnalysis("0hard/0medium/-" + input.assignments().size() + "soft", analysisHardViolations,

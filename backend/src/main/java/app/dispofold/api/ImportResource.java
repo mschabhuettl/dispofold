@@ -263,13 +263,24 @@ public class ImportResource {
 
     private ImportSummary replace(Dataset dataset, JsonNode applied, boolean replace, boolean keep, boolean upload) {
         DatasetValidator.Result checked = validated(dataset);
-        // the locks of every month with a plan or inputs too: their cells and inputs may go with the old master data,
-        // and which months are closed decides who is kept
-        return plans.withMonths(Stream.of(checked.dataset().periods().stream().map(Period::month),
-                store.plans().stream().map(p -> p.plan().month()), store.periodMonths().stream())
-                .flatMap(m -> m).distinct().toList(),
-                // one transaction inside the locks: a failure leaves master data, months and plans as they were
-                () -> store.transaction(() -> replaceLocked(checked, applied, replace, keep, upload)));
+        while (true) {
+            // the locks of every month with a plan or inputs too: their cells and inputs may go with the old master
+            // data, and which months are closed decides who is kept; a month added before the locks are held means
+            // trying again with its lock, so that the transaction never waits for a month's lock
+            List<YearMonth> months = monthsToLock(checked.dataset());
+            ImportSummary s = plans.withMonths(months, () -> months.containsAll(monthsToLock(checked.dataset()))
+                    // one transaction inside the locks: a failure leaves master data, months and plans as they were
+                    ? store.transaction(() -> replaceLocked(checked, applied, replace, keep, upload)) : null);
+            if (s != null) {
+                return s;
+            }
+        }
+    }
+
+    /** The imported months and every month with a plan or inputs. */
+    private List<YearMonth> monthsToLock(Dataset d) {
+        return Stream.of(d.periods().stream().map(Period::month), store.plans().stream().map(p -> p.plan().month()),
+                store.periodMonths().stream()).flatMap(m -> m).distinct().toList();
     }
 
     /** {@link #replace} with the locks of all months held. */
