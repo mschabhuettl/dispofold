@@ -42,7 +42,7 @@ Ein Bereich lässt sich erst entfernen, wenn seine Schichten entfernt sind.
 | Belastet das Stundenkonto | Die angerechneten Stunden gehen vom Stundenkonto ab, etwa bei Zeitausgleich. |
 | Ersatzruhe | Die Abwesenheit ist Ersatzruhe: Sie verringert die offenen Ersatzruhetage der Person. |
 | Krankmeldung | Die Art für Krankmeldungen: **Abwesenheit eintragen …** im Dienstplan schlägt sie vor (siehe [Abwesenheit im Plan eintragen](plan-bearbeiten.md#abwesenheit-im-plan-eintragen)). Höchstens eine Art kann es sein; ohne markierte Art wird die erste vorgeschlagen, die keine Ersatzruhe ist. In den Demodaten ist es „K Krankenstand“. |
-| Gutschrift | Womit ein Tag angerechnet wird, wenn die Art das Soll senkt. **Wochenstunden / 5 an Werktagen** (Standard), oder **Stunden des geplanten Dienstes**: der Dienst, den die Abwesenheit ersetzt hat, an jedem Wochentag, ohne Dienst nichts. Wie in vielen Zeitaufzeichnungen bei Krankenstand oder Urlaub an einem Diensttag. |
+| Gutschrift | Womit ein Tag angerechnet wird, wenn die Art das Soll senkt. **Wochenstunden / 5 an Werktagen** (Standard), oder **Stunden des geplanten Dienstes**: der Dienst, den die Abwesenheit ersetzt hat, an jedem Wochentag, ohne Dienst nichts. Wie in vielen Zeitaufzeichnungen bei Krankenstand oder Urlaub an einem Diensttag. Oder **offener Ersatztag 24./31.12.**: der älteste offene Ersatztag für einen Dienst am 24. oder 31. Dezember, in dessen Stunden, an jedem Wochentag; ist keiner offen, nichts. |
 | Farbe | Farbe im Plan; leer heißt ohne Farbe |
 
 **Stunden des geplanten Dienstes:** Dispofold merkt sich den Dienst, wenn eine Abwesenheit in einen Monat

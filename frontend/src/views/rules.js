@@ -13,7 +13,7 @@ const LEVELS = [
   ['MEDIUM', t('rules.level.medium.title'), t('rules.level.medium.help')],
 ];
 
-/** Rule parameters: key, label, help, type ('number' | 'time' | 'bool' | 'choice'), step ('any' for the decimal ones: the backend keeps any value) or the choices [value, label]. */
+/** Rule parameters: key, label, help, type ('number' | 'time' | 'bool' | 'choice' | 'month', a month or none), step ('any' for the decimal ones: the backend keeps any value) or the choices [value, label]. */
 const PARAMS = [
   ['minDailyRestHours', t('rules.param.minDailyRestHours.label'), t('rules.param.minDailyRestHours.help'), 'number', 'any'],
   ['minWeeklyRestHours', t('rules.param.minWeeklyRestHours.label'), t('rules.param.minWeeklyRestHours.help'), 'number', 'any'],
@@ -28,6 +28,7 @@ const PARAMS = [
   ['maxBlock', t('rules.param.maxBlock.label'), t('rules.param.maxBlock.help'), 'number', 1],
   ['maxWishesPerPerson', t('rules.param.maxWishesPerPerson.label'), t('rules.param.maxWishesPerPerson.help'), 'number', 1],
   ['holidayWorkEarnsCompRest', t('rules.param.holidayWorkEarnsCompRest.label'), t('rules.param.holidayWorkEarnsCompRest.help'), 'bool'],
+  ['christmasEveNewYearsEveFrom', t('rules.param.christmasEveNewYearsEveFrom.label'), t('rules.param.christmasEveNewYearsEveFrom.help'), 'month'],
   ['nightStart', t('rules.param.nightStart.label'), '', 'time'],
   ['nightEnd', t('rules.param.nightEnd.label'), '', 'time'],
   ['nightMinHours', t('rules.param.nightMinHours.label'), t('rules.param.nightMinHours.help'), 'number', 'any'],
@@ -79,7 +80,8 @@ const IMPORTANCE = [['less', t('rules.importance.less')], ['normal', t('rules.im
   ['more', t('rules.importance.more')], [CUSTOM, t('rules.importance.custom')]];
 const NIGHT_MODES = [['HABIT', t('rules.night.habit')], ['EVEN', t('rules.night.even')]];
 const LAW_FIELDS = ['minDailyRestHours', 'minWeeklyRestHours', 'maxDutyHours', 'maxWeekHours', 'maxAverageWeekHours',
-  'averagingPeriod', 'averagingWeeks', 'averageTolerancePercent', 'minFreeSundays', 'freeInsideAbsence', 'holidayWorkEarnsCompRest'];
+  'averagingPeriod', 'averagingWeeks', 'averageTolerancePercent', 'minFreeSundays', 'freeInsideAbsence', 'holidayWorkEarnsCompRest',
+  'christmasEveNewYearsEveFrom'];
 
 /**
  * route: the route's parameters (none here); kept: a function giving the own changes ({ params, weights }) of a save
@@ -115,6 +117,7 @@ export async function render(root, ctx, route = [], kept = null) {
   params.usualShiftPercent ??= 5;
   params.habitMonths ??= 4;
   params.thoroughness ??= 'NORMAL';
+  params.christmasEveNewYearsEveFrom ??= null; // off: the backend leaves the field out
   const loaded = { ...params };
   const loadedWeights = { ...weights };
   if (kept) {
@@ -222,6 +225,11 @@ export async function render(root, ctx, route = [], kept = null) {
         PARAM[key][4].map(([value, text]) => h('option', { value, selected: params[key] === value }, text)));
     }
     if (type === 'bool') return h('input', { id: `param-${key}`, type: 'checkbox', checked: Boolean(params[key]), oninput: (e) => { params[key] = e.target.checked; } });
+    // empty is off; browsers without a month field get text that must look like a month
+    if (type === 'month') {
+      return h('input', { id: `param-${key}`, type: 'month', pattern: '\\d{4}-(0[1-9]|1[0-2])', placeholder: 'JJJJ-MM', value: params[key] ?? '',
+        oninput: (e) => { params[key] = e.target.value || null; } });
+    }
     // the hours account share is stored as a fraction and shown in percent
     const [min, max] = BOUNDS[key] ?? [0, key === 'accountCarryShare' ? 100 : null];
     return h('input', { id: `param-${key}`, type, step, min: type === 'number' ? min : null, max, required: true,
@@ -232,6 +240,7 @@ export async function render(root, ctx, route = [], kept = null) {
   function shown(key) {
     const type = PARAM[key][3];
     if (type === 'choice') return PARAM[key][4].find(([value]) => value === params[key])?.[1] ?? String(params[key]);
+    if (type === 'month') return params[key] ? formatParams({ [key]: params[key] })[key] : t('rules.param.christmasEveNewYearsEveFrom.off');
     return type === 'bool' ? (params[key] ? t('common.yes') : t('common.no')) : type === 'time' ? String(params[key] ?? '').slice(0, 5)
       : key === 'accountCarryShare' ? String(percent(params[key])).replace('.', ',') : String(params[key]).replace('.', ',');
   }
@@ -269,7 +278,8 @@ export async function render(root, ctx, route = [], kept = null) {
       [t('rules.law.week', p), t('help.law.week')], [t('rules.law.month', p), t('help.law.month')], [params.averagingPeriod === 'ROLLING' ? t('rules.law.average', p) : t('rules.law.averageHalfYear', p), t('help.law.average')],
       [t('rules.law.sundays', p), t('help.law.sundays')],
       [params.freeInsideAbsence ? t('rules.law.insideAbsence') : t('rules.law.noInsideAbsence'), t('help.law.insideAbsence')],
-      [params.holidayWorkEarnsCompRest ? t('rules.law.holiday') : t('rules.law.noHoliday'), t('help.law.holiday')]]
+      [params.holidayWorkEarnsCompRest ? t('rules.law.holiday') : t('rules.law.noHoliday'), t('help.law.holiday')],
+      [params.christmasEveNewYearsEveFrom ? t('rules.law.freeDays', p) : t('rules.law.noFreeDays'), t('help.law.freeDays')]]
       .map(([line, help]) => h('li', {}, line, lawHelp[help] ??= info(help, line))));
     monthNote.textContent = t('rules.law.month', p);
     for (const [group, level, input] of groupRadios) {

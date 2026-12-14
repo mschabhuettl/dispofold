@@ -154,7 +154,7 @@ const FROM_FORM = {
   absenceTypes: (v, base) => ({ ...base, code: required(v.code, t('masterdata.col.code')), name: required(v.name, t('masterdata.col.name')),
     reducesTarget: Boolean(v.reducesTarget), chargesAccount: Boolean(v.chargesAccount), compensatoryRest: Boolean(v.compensatoryRest),
     sick: Boolean(v.sick), wholeDay: v.wholeDay == null || Boolean(v.wholeDay) === wholeDayDefault(v) ? null : Boolean(v.wholeDay),
-    credit: v.credit === 'PLANNED_DUTY' ? 'PLANNED_DUTY' : null, color: orNull(v.color) }),
+    credit: ['PLANNED_DUTY', 'FREE_DAY_HOURS'].includes(v.credit) ? v.credit : null, color: orNull(v.color) }),
 };
 
 /**

@@ -15,7 +15,7 @@ import { info } from '../lib/info.js';
 import { DEFAULT_HABIT_MONTHS, effectiveMix, habitNotes, MIX_CATEGORIES, mixFromForm, mixNightNote, mixRows, mixText, nightNote, recentHistory,
   sharePercent } from '../lib/shift-mix.js';
 import { neverNightShifts } from '../lib/data-checks.js';
-import { t } from '../lib/texts.js';
+import { formatParams, t } from '../lib/texts.js';
 import { control, de, employmentText, problemAlert, readForm } from './masterdata.js';
 
 const LEVEL = { HARD: t('person.level.hard'), MEDIUM: t('person.level.medium'), SOFT: t('person.level.soft') };
@@ -211,6 +211,9 @@ function figures(explanation, person, areaNames, constraintLabels, nightDistribu
         kpi(t('person.kpi.compRestPlanned'), fmt.num(s.compRestPlanned), t('help.figure.compRestPlanned')),
         // compensatory-rest balance and the hours account are personal: planners only (viewers get null)
         canEdit && kpi(t('person.kpi.compRestEarned'), fmt.num(s.compRestEarned), t('help.figure.compRestEarned')),
+        s.freeDayHoursEarned != null && kpi(t('person.kpi.freeDayHours'), hours(s.freeDayHoursEarned), t('help.figure.freeDayHoursEarned')),
+        s.freeDaysOpenAfter != null && kpi(t('person.kpi.freeDaysOpen'), s.freeDaysOpenAfter.length
+          ? s.freeDaysOpenAfter.map((d) => t('person.kpi.freeDayOpen', formatParams(d))).join(', ') : t('person.kpi.freeDaysNone'), t('help.figure.freeDaysOpenAfter')),
         canEdit && kpi(t('person.kpi.compRestOpenAfter'), fmt.num(s.compRestBalanceAfter), t('help.figure.compRestBalanceAfter')))),
     planned && mixSection(s, person.shiftMix, areaNames, nightDistribution),
     h('section.section', { 'aria-labelledby': 'h-hist' }, h('h2', { id: 'h-hist' }, t('person.section.history')),

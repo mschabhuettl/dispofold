@@ -399,6 +399,26 @@ try {
   await page.selectOption('#param-accountBalancing', 'PERIOD_END');
   await page.uncheck('#param-carryMinusRest');
   await Promise.all([page.waitForResponse(isPut), save()]);
+  // 24 and 31 December: off by default (law text); under "Ändern" a month, saved as "YYYY-MM"; emptied, off again
+  await openRules();
+  const lawLines = async () => (await page.locator('.law-text').textContent()) ?? '';
+  check('24 and 31 December: off by default in the law text', (await lawLines()).includes('24. und 31. Dezember: wie andere Tage'), await lawLines());
+  await page.getByRole('button', { name: 'Ändern' }).click();
+  const fromMonth = page.locator('#param-christmasEveNewYearsEveFrom');
+  check('24 and 31 December: an empty month field, not required', await fromMonth.count() === 1 && await fromMonth.inputValue() === ''
+    && !(await fromMonth.evaluate((x) => x.required)));
+  if (await fromMonth.count()) {
+    await fromMonth.fill('2027-12');
+    const [onPut] = await Promise.all([page.waitForResponse(isPut), save()]);
+    check('24 and 31 December: the month is saved', onPut.request().postDataJSON().christmasEveNewYearsEveFrom === '2027-12', JSON.stringify(onPut.request().postDataJSON()));
+    await openRules();
+    check('24 and 31 December: the law text names the month', (await lawLines()).includes('ab Dezember 2027'), await lawLines());
+    await openRules(true);
+    await fromMonth.fill('');
+    const [offPut] = await Promise.all([page.waitForResponse(isPut), save()]);
+    check('24 and 31 December: emptied, saved as off', offPut.request().postDataJSON().christmasEveNewYearsEveFrom == null);
+  }
+
   // the closed balance, the rest and a day without the replaced duty on the person page; the rest on Prüfen
   await page.goto(`${base}/#/person/P0001`);
   await page.locator('#h-why').waitFor();
@@ -410,6 +430,44 @@ try {
   await page.locator('#check-account').waitFor();
   check('Prüfen lists the account rest with the cap', (await page.textContent('#check-account'))?.includes('6,5 h fehlen, das Ziel ist schon bei der Obergrenze von 184,8 h'),
     await page.textContent('#check-account'));
+  // days of an absence crediting an open day off for 24 or 31 December, with none open: a note on Prüfen, no violation
+  check('no note on days off without an open amount while there are none', await page.locator('#check-free-days').count() === 0);
+  const analysisPath = (u) => u.pathname === `/api/plans/${month}/analysis`;
+  await page.route(analysisPath, async (route) => {
+    const j = await (await route.fetch()).json();
+    // the first person both kinds of days, the second only a day off in the month the day off was earned in
+    await route.fulfill({ json: { ...j, people: j.people.map((x, i) => (i === 0 ? { ...x, freeDaysWithoutHours: 2, freeDaysEarnedInMonth: 1 }
+      : i === 1 ? { ...x, freeDaysEarnedInMonth: 3 } : x)) } });
+  });
+  await page.reload();
+  await page.locator('#check-account').waitFor();
+  const freeNote = (await page.locator('#check-free-days').count()) ? await page.textContent('#check-free-days') : '';
+  const freeItems = await page.locator('#check-free-days li').allTextContents();
+  check('Prüfen notes days off without an open amount, credited with 0 h', freeNote.includes('2 Abwesenheitstage ohne offenen Ersatztag, gutgeschrieben 0 h')
+    && freeNote.includes('Kein Regelverstoß'), freeNote);
+  check('Prüfen names the reason for a day off in the month it was earned', freeItems.length === 2
+    && freeItems[0].includes('2 Abwesenheitstage ohne offenen Ersatztag') && freeItems[0].includes('1 Abwesenheitstag im selben Monat erworben, ab dem Folgemonat eintragbar')
+    && freeItems[1].includes('3 Abwesenheitstage im selben Monat erworben, ab dem Folgemonat eintragbar') && !freeItems[1].includes('ohne offenen'), freeItems.join(' | '));
+  await page.unroute(analysisPath);
+
+  // the hours of duties on 24 and 31 December: a tile only while the setting applies to the month (the field is there)
+  await page.goto(`${base}/#/person/${encodeURIComponent(personId)}`);
+  await page.locator('#h-why').waitFor();
+  const freeLabel = page.locator('.kpi .label').filter({ hasText: /^Ersatz 24\.\/31\.12\.(?! offen)/ });
+  check('no tile for 24 and 31 December while the setting is off', await freeLabel.count() === 0);
+  const personPath = (u) => u.pathname === `/api/plans/${month}/people/${encodeURIComponent(personId)}`;
+  await page.route(personPath, async (route) => {
+    const j = await (await route.fetch()).json();
+    await route.fulfill({ json: { ...j, stats: { ...j.stats, freeDayHoursEarned: 12, freeDaysOpenAfter: [{ date: '2026-12-24', hours: 12 }, { date: '2026-12-31', hours: 7.5 }] } } });
+  });
+  await page.reload();
+  await page.locator('#h-why').waitFor();
+  const freeValue = (await freeLabel.count()) ? (await freeLabel.locator('xpath=..').locator('.value').textContent()).trim() : '';
+  check('the hours of 24 and 31 December as a tile', freeValue === '12,0 h', freeValue);
+  const openLabel = page.locator('.kpi .label').filter({ hasText: /^Ersatz 24\.\/31\.12\. offen/ });
+  const openValue = (await openLabel.count()) ? (await openLabel.locator('xpath=..').locator('.value').textContent()).trim() : '';
+  check('the open days off of 24 and 31 December with their day', openValue === '12 h vom 24.12.2026, 7,5 h vom 31.12.2026', openValue);
+  await page.unroute(personPath);
 
   // Person page: one hour tile, no scores in "Warum dieser Dienst?".
   await page.goto(`${base}/#/person/${encodeURIComponent(personId)}`);
