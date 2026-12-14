@@ -163,17 +163,19 @@ function accountSection(dataset, analysis) {
 }
 
 /**
- * Days of an absence that credits the oldest open day off for 24 or 31 December while none was open: credited with
- * 0 h. A note, no rule violation; planners only (viewers get no count).
+ * Days of an absence that credits the oldest open day off for 24 or 31 December and credits 0 h, with the reason:
+ * none was open, or the day off was earned in the same December and can be taken from the next month on. A note, no
+ * rule violation; planners only (viewers get no count).
  */
 function freeDaysSection(dataset, analysis) {
   const byId = new Map(dataset.people.map((p) => [p.id, p]));
-  const people = (analysis?.people ?? []).filter((s) => s.freeDaysWithoutHours > 0 && byId.has(s.personId));
+  const people = (analysis?.people ?? []).filter((s) => (s.freeDaysWithoutHours > 0 || s.freeDaysEarnedInMonth > 0) && byId.has(s.personId));
   if (!people.length) return null;
   return h('section.check-section', { id: 'check-free-days' }, h('h2', {}, t('check.freeDays.title'), info(t('help.check.freeDays'), t('check.freeDays.title'))),
     h('p.muted', {}, t('check.freeDays.help')),
     h('ul.check-list', {}, people.map((s) => h('li', {}, h('a', { href: `#/person/${encodeURIComponent(s.personId)}` }, personName(byId.get(s.personId))), ': ',
-      t('check.freeDays.days', { count: s.freeDaysWithoutHours })))));
+      [s.freeDaysWithoutHours > 0 && t('check.freeDays.days', { count: s.freeDaysWithoutHours }),
+        s.freeDaysEarnedInMonth > 0 && t('check.freeDays.sameMonth', { count: s.freeDaysEarnedInMonth })].filter(Boolean).join('; ')))));
 }
 
 /**

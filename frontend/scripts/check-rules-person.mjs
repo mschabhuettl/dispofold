@@ -435,13 +435,19 @@ try {
   const analysisPath = (u) => u.pathname === `/api/plans/${month}/analysis`;
   await page.route(analysisPath, async (route) => {
     const j = await (await route.fetch()).json();
-    await route.fulfill({ json: { ...j, people: j.people.map((x, i) => (i === 0 ? { ...x, freeDaysWithoutHours: 2 } : x)) } });
+    // the first person both kinds of days, the second only a day off in the month the day off was earned in
+    await route.fulfill({ json: { ...j, people: j.people.map((x, i) => (i === 0 ? { ...x, freeDaysWithoutHours: 2, freeDaysEarnedInMonth: 1 }
+      : i === 1 ? { ...x, freeDaysEarnedInMonth: 3 } : x)) } });
   });
   await page.reload();
   await page.locator('#check-account').waitFor();
   const freeNote = (await page.locator('#check-free-days').count()) ? await page.textContent('#check-free-days') : '';
+  const freeItems = await page.locator('#check-free-days li').allTextContents();
   check('Prüfen notes days off without an open amount, credited with 0 h', freeNote.includes('2 Abwesenheitstage ohne offenen Ersatztag, gutgeschrieben 0 h')
     && freeNote.includes('Kein Regelverstoß'), freeNote);
+  check('Prüfen names the reason for a day off in the month it was earned', freeItems.length === 2
+    && freeItems[0].includes('2 Abwesenheitstage ohne offenen Ersatztag') && freeItems[0].includes('1 Abwesenheitstag im selben Monat erworben, ab dem Folgemonat eintragbar')
+    && freeItems[1].includes('3 Abwesenheitstage im selben Monat erworben, ab dem Folgemonat eintragbar') && !freeItems[1].includes('ohne offenen'), freeItems.join(' | '));
   await page.unroute(analysisPath);
 
   // the hours of duties on 24 and 31 December: a tile only while the setting applies to the month (the field is there)

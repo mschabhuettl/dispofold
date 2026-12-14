@@ -61,8 +61,10 @@ Die Seite **Prüfen** steht in der Reihenfolge, in der man arbeitet. Alle Gruppe
 
 Bleibt eine Person mit dem Plusstunden-Ausgleich hängen, steht vor den Stammdaten noch **Stundenkonto: Rest passt
 nicht in den Monat**; auch das ist kein Regelverstoß. Ebenso
-**Ersatztag 24./31.12. ohne offenen Betrag**: Eine Abwesenheit mit der Gutschrift **offener Ersatztag 24./31.12.**
-fand an den genannten Tagen keinen offenen Ersatztag und schreibt dort 0 h gut. Wie man die Einträge abarbeitet:
+**Ersatztag 24./31.12. ohne Gutschrift**: Eine Abwesenheit mit der Gutschrift **offener Ersatztag 24./31.12.**
+schreibt an den genannten Tagen 0 h gut, mit dem Grund je Person: „ohne offenen Ersatztag“ (es war keiner offen)
+oder „im selben Monat erworben, ab dem Folgemonat eintragbar“ (ein Ersatztag aus einem Dienst am 24. oder 31.
+Dezember lässt sich erst ab Jänner eintragen). Wie man die Einträge abarbeitet:
 [Planen und Prüfen](planen.md#probleme).
 
 ### Überbesetzung
