@@ -7,7 +7,7 @@ import { isDemo, planMoveLimit } from '../lib/demo.js';
 import { append, fmt, guarded, h, toast } from '../lib/dom.js';
 import { hitEffect } from '../lib/explain.js';
 import { NAME_MODES, personLabel, printParts } from '../lib/functions-model.js';
-import { NEUTRAL_ABSENCE, buildGrid, cellRequest, cellSavedText, cellsEditable } from '../lib/grid-model.js';
+import { NEUTRAL_ABSENCE, buildGrid, cellRequest, cellSavedText, cellsEditable, personName } from '../lib/grid-model.js';
 import { areasWithoutDemand, defaultSolveMode, finishedMessage, hasDuties, openDuties, planHeadline, planStatusWord, stopReasonText } from '../lib/plan-status.js';
 import { info } from '../lib/info.js';
 import { printHeader } from '../lib/print.js';
@@ -153,6 +153,12 @@ export async function render(root, ctx, params = []) {
         plan.status === 'FAILED' && h('span.badge.badge-hard', {}, t('roster.failed')),
         !state.solving && state.timeLimitReached && h('span.badge.badge-warn', { title: t('roster.timeLimitHelp') }, t('roster.timeLimitReached')),
         state.previousUnknownShifts > 0 && h('span.badge.badge-warn', { title: t('roster.previousUnknownHelp') }, t('roster.previousUnknown', { count: state.previousUnknownShifts })),
+        state.previousIntoProtectedDay?.length > 0 && h('span.badge.badge-warn', {
+          title: t('roster.previousProtectedHelp', { list: state.previousIntoProtectedDay.map((d) => {
+            const p = dataset.people.find((x) => x.id === d.personId);
+            return `${p ? personName(p) : d.personId} (${dayLabel(d.date)}, ${d.shiftId})`;
+          }).join('; ') }),
+        }, t('roster.previousProtected', { count: state.previousIntoProtectedDay.length })),
         canEdit && !state.solving && analysis && h('a', { href: '#/pruefen' }, t('roster.toCheck')),
         canEdit && state.solving && h('span', {}, t('roster.lockedWhileSolving')),
         demoRun && state.solving && h('span', {}, t('roster.demoSolving')),

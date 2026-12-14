@@ -101,6 +101,20 @@ class RuleCountsTest {
     }
 
     @Test
+    void aNightOfThePreviousMonthIntoAProtectedFirstDayCountsOnItsOwn() {
+        PlanningInput january = input(List.of(), List.of(new Absence(PERSON, jan(1), "U")), List.of(), null);
+        Period p = january.period();
+        PlanningInput in = new PlanningInput(january.dataset(), new Period(p.month(), p.absences(), p.wishes(),
+                p.fixed(), List.of(new app.dispofold.model.PreviousDuty(PERSON, jan(1).minusDays(1), "AN-N"))),
+                january.rules(), List.of());
+        RuleCounts.MonthCounts c = RuleCounts.count(in);
+        assertThat(c.previousIntoProtectedDay()).isEqualTo(1);
+        assertThat(c.intoProtectedAbsence()).isZero();
+        assertThat(RuleCounts.previousIntoProtectedDay(in))
+                .containsExactly(new app.dispofold.model.PreviousDuty(PERSON, jan(1).minusDays(1), "AN-N"));
+    }
+
+    @Test
     void moreThanTheLongestDutyInside24HoursCounts() {
         // 07:00 to 19:00 on Monday and 06:30 on Tuesday: 12.5 hours from Monday 07:00 to Tuesday 07:00
         assertThat(RuleCounts.count(input(List.of(cell(18, "AN-T"), cell(19, "AN-F")), List.of(), List.of(), null))

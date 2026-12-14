@@ -213,12 +213,12 @@ public class RosterConstraints implements ConstraintProvider {
      * day, or the day after the exit. Shown on the duty's day, or on the first of the month for a previous duty.
      */
     Constraint dutyIntoProtectedDay(ConstraintFactory f) {
-        return work(f)
-                // previous duties carry the protection only on the day before the month
+        // a duty of the previous month into the first day is hit in its own month, where it can be changed; the plan
+        // state of this month names it (RuleCounts.previousIntoProtectedDay)
+        return monthWork(f)
                 .filter(DutyCell::reachesIntoProtectedDay)
                 .penalize(HARD)
-                .justifyWith((c, s) -> Hit.of(c.getStaff().getId(),
-                        c.isInMonth() ? c.getDate() : c.getDate().plusDays(1), "shiftId", c.getShift().getId(),
+                .justifyWith((c, s) -> Hit.of(c.getStaff().getId(), c.getDate(), "shiftId", c.getShift().getId(),
                         "dutyDate", c.getDate().toString()))
                 .asConstraint(ConstraintCatalog.DUTY_INTO_PROTECTED_DAY);
     }

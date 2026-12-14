@@ -84,10 +84,12 @@ public class PlanService {
      *        speed of the machine
      * @param previousUnknownShifts the previous month's duties in the week before the month with a shift the master
      *        data no longer have; the rules at the month start do not see them
+     * @param previousIntoProtectedDay the previous month's duties into the first day of the month protected as a whole
+     *        day: hard in the previous month, named here without counting them
      */
     public record PlanState(Plan plan, boolean solving, long elapsedMillis, int hardViolations, boolean stale,
             boolean previousMonthChanged, boolean previousFromPlan, long improvedMillis, Instant issued,
-            boolean timeLimitReached, int previousUnknownShifts) {
+            boolean timeLimitReached, int previousUnknownShifts, List<PreviousDuty> previousIntoProtectedDay) {
     }
 
     /**
@@ -240,13 +242,28 @@ public class PlanService {
         boolean fromPlan = previousPlan(month) != null;
         Instant issued = stored == null ? null : stored.issued();
         int unknown = previousUnknownShifts(month);
+        List<PreviousDuty> intoProtected = previousIntoProtectedDay(month);
         if (run != null) {
             return new PlanState(plan, true, Math.max(run.elapsedMillis, (System.nanoTime() - run.started) / 1_000_000),
-                    run.hardViolations, stale, previousChanged, fromPlan, run.elapsedMillis, issued, false, unknown);
+                    run.hardViolations, stale, previousChanged, fromPlan, run.elapsedMillis, issued, false, unknown,
+                    intoProtected);
         }
         return new PlanState(plan, isSolving(month), stored == null ? 0 : stored.elapsedMillis(),
                 stored == null ? 0 : stored.hardViolations(), stale, previousChanged, fromPlan, 0, issued,
-                stored != null && stored.timeLimitReached(), unknown);
+                stored != null && stored.timeLimitReached(), unknown, intoProtected);
+    }
+
+    /**
+     * The previous month's duties that reach into the first day of the month protected as a whole day: the rule hits
+     * them in the previous month (where they can be changed), not here, so the plan names them.
+     */
+    private List<PreviousDuty> previousIntoProtectedDay(YearMonth month) {
+        LocalDate last = month.atDay(1).minusDays(1);
+        if (store.dataset().isEmpty()
+                || previousDuties(month, period(month)).stream().noneMatch(d -> last.equals(d.date()))) {
+            return List.of();
+        }
+        return app.dispofold.solver.RuleCounts.previousIntoProtectedDay(input(month));
     }
 
     /**

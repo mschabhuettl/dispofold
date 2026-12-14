@@ -132,9 +132,10 @@ class DutyIntoProtectedDayTest {
     void theMonthBoundaryCountsInBothDirections() {
         // a night on the last day of January into a vacation day on the first of February
         assertThat(matches(input(List.of(absence(jan(31).plusDays(1), "U")), List.of(night(jan(31)))))).isEqualTo(1);
-        // a night of the previous month into a vacation day on the first of January
+        // a night of the previous month into a vacation day on the first of January: hit in the month it is planned
+        // in (where it can be changed), not here, where it cannot; the plan state names it
         assertThat(matches(input(List.of(absence(jan(1), "U")), List.of(),
-                List.of(new PreviousDuty(PERSON, jan(1).minusDays(1), "AN-N")), null, t -> t))).isEqualTo(1);
+                List.of(new PreviousDuty(PERSON, jan(1).minusDays(1), "AN-N")), null, t -> t))).isZero();
     }
 
     @Test

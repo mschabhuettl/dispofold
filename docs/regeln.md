@@ -322,8 +322,11 @@ Beispiele, was jede Regel verhindert (Personen und Schichten erfunden, Standardw
   Tag, wenn sie das Soll kürzt und weder die Krankmeldung noch Ersatzruhe ist (vor einem Ersatzruhetag ist eine Nacht
   üblich). Der erste Tag, an dem die Person nicht mehr dabei ist, ist immer geschützt: der Tag nach dem Austritt,
   ebenso der erste Tag eines Ausschlusses (etwa wenn der Import eine ausgetretene Person nach einem abgeschlossenen
-  Monat behält). Am Monatsrand zählen die Abwesenheiten des Folgemonats, wenn die Daten ihn haben, und ein Dienst
-  des Vormonats, der in den Ersten hineinreicht, wird am Ersten gemeldet. Die Ersatzruhe-Regel („keine Ersatzruhe an Abwesenheitstagen“) bleibt,
+  Monat behält). Am Monatsrand zählen die Abwesenheiten des Folgemonats, wenn die Daten ihn haben: Ein Dienst am
+  letzten Tag des Monats, der in einen geschützten Ersten hineinreicht, ist im Monat des Dienstes ein Verstoß, wo er
+  sich ändern lässt. Der Folgemonat zählt ihn nicht, sondern nennt ihn im Dienstplan („Vormonatsdienst in geschützten
+  Tag“, mit Person und Tag): Ist der Vormonat noch offen, dort den Dienst ändern; ist er abgeschlossen oder nur
+  importiert, nur zur Kenntnis. Die Ersatzruhe-Regel („keine Ersatzruhe an Abwesenheitstagen“) bleibt,
   wie sie ist.
 - **Beispiel `neverRestriction`:** Jonas hat die Sperre „nie Nacht am Freitag“. Freitags plant der Solver ihm
   keine Nacht 19-07. Eine Nacht am Donnerstag, die in den Freitag hineinreicht, verletzt die Sperre nicht: Sie

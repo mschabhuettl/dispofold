@@ -32,9 +32,20 @@ public final class RuleCounts {
      * @param againstFixedDuty stored cells, not pinned, on a day with another fixed duty of the month
      * @param weeksWithoutFreeDay weeks of a person with enough weekly rest but no calendar day (0 to 24) without duty
      * @param over24Hours duties after whose start a person works more than the longest duty within 24 hours
+     * @param previousIntoProtectedDay duties of the previous month that reach into a protected first day of the month
+     *        (counted in the previous month when it has a plan, not hard here)
      */
     public record MonthCounts(YearMonth month, int intoProtectedAbsence, int intoOtherAbsence, int intoExit,
-            int againstFixedDuty, int weeksWithoutFreeDay, int over24Hours) {
+            int againstFixedDuty, int weeksWithoutFreeDay, int over24Hours, int previousIntoProtectedDay) {
+    }
+
+    /** The duties of the previous month that reach into the first day of the month protected as a whole day. */
+    public static List<app.dispofold.model.PreviousDuty> previousIntoProtectedDay(PlanningInput in) {
+        return new RosterBuilder(in, true).build().getCells().stream()
+                .filter(c -> !c.isInMonth() && c.reachesIntoProtectedDay())
+                .map(c -> new app.dispofold.model.PreviousDuty(c.getStaff().getId(), c.getDate(),
+                        c.getShift().getId()))
+                .toList();
     }
 
     private RuleCounts() {
@@ -53,7 +64,7 @@ public final class RuleCounts {
         periods.add(in.period());
         periods.forEach(p -> p.absences().forEach(a -> absences.put(a.personId() + "|" + a.date(), a)));
 
-        int protectedAbsence = 0, otherAbsence = 0, exit = 0, weeks = 0, over = 0;
+        int protectedAbsence = 0, otherAbsence = 0, exit = 0, weeks = 0, over = 0, previous = 0;
         Map<Staff, List<DutyCell>> work = new HashMap<>();
         for (DutyCell c : roster.getCells()) {
             if (!c.isWork() || c.isCompRest()) {
@@ -61,6 +72,9 @@ public final class RuleCounts {
             }
             // duties of the previous month count for the weeks and the 24 hours, but are not counted themselves
             work.computeIfAbsent(c.getStaff(), s -> new ArrayList<>()).add(c);
+            if (!c.isInMonth() && c.reachesIntoProtectedDay()) {
+                previous++;
+            }
             if (!c.isInMonth() || !c.reachesIntoNextDay()) {
                 continue;
             }
@@ -104,7 +118,7 @@ public final class RuleCounts {
                 }
             }
         }
-        return new MonthCounts(month, protectedAbsence, otherAbsence, exit, againstFixed(in), weeks, over);
+        return new MonthCounts(month, protectedAbsence, otherAbsence, exit, againstFixed(in), weeks, over, previous);
     }
 
     /** Stored cells, not pinned, whose day has a fixed duty of the month with another shift. */

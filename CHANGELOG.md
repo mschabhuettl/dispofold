@@ -29,13 +29,17 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 - **Kein Dienst in einen geschützten Tag (Kandidat):** Ein Nachtdienst konnte in einen Urlaubstag oder in den Tag
   nach dem Austritt hineinreichen, weil Abwesenheit und Austritt nur den Tag sperrten, an dem ein Dienst beginnt.
   Neue harte Regel „Geschützter Tag“: Kein Dienst reicht in einen Tag mit einer Abwesenheit, deren Art den ganzen
-  Kalendertag schützt, oder in den Tag nach dem Austritt, auch über den Monatsrand. Abwesenheitsarten haben dafür
-  die Eigenschaft „Ganzer Kalendertag geschützt“; ohne Angabe gilt sie für alle Arten außer der Krankmeldung. Der
-  Solver plant solche Dienste nicht, von Hand gesetzte oder importierte zeigen den Regelverstoß. Sperren „nie“
-  gelten weiter für den Tag, an dem ein Dienst beginnt. Neu: `GET /api/data/counts` zählt ohne Namen, wie viele
-  gespeicherte Pläne die Regel und weitere Regelkandidaten berühren (#46). Nach dem Update können gespeicherte
-  Pläne den neuen Verstoß zeigen. Wird eine Art ohne eigene Angabe zur Krankmeldung, verliert sie den Schutz; Pläne
-  mit ihr ändern sich und gelten als veraltet.
+  Kalendertag schützt, oder in den ersten Tag, an dem die Person nicht mehr dabei ist, auch über den Monatsrand.
+  Abwesenheitsarten haben dafür die Eigenschaft „Ganzer Kalendertag geschützt“; ohne Angabe gilt sie für Arten, die
+  das Soll kürzen, außer Krankmeldung und Ersatzruhe. Die Ersatz-Art des Imports aus dem alten Planungsprogramm für
+  Dienste auf ignorierten Schichten schützt nie, und eine in Dispofold gesetzte Angabe bleibt bei einem Import ohne
+  Angabe. Der Solver plant solche Dienste nicht, von Hand gesetzte oder importierte zeigen den Regelverstoß. Ein
+  Dienst am Monatsletzten zählt in seinem Monat; der Folgemonat nennt ihn im Dienstplan („Vormonatsdienst in
+  geschützten Tag“), zählt ihn aber nicht, damit ein abgeschlossener oder importierter Vormonat keinen unlösbaren
+  Verstoß hinterlässt. Sperren „nie“ gelten weiter für den Tag, an dem ein Dienst beginnt. Neu:
+  `GET /api/data/counts` zählt ohne Namen, wie viele gespeicherte Pläne die Regel und weitere Regelkandidaten
+  berühren (#46). Nach dem Update können gespeicherte Pläne den neuen Verstoß zeigen, und Pläne mit Arten, deren
+  Schutz sich ändert (etwa wenn eine Art ohne eigene Angabe zur Krankmeldung wird), gelten als veraltet.
 
 ## 0.55.0 (2026-12-14)
 
