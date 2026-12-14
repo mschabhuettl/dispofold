@@ -3,7 +3,11 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
-## Unveröffentlicht
+## 0.54.0 (2026-12-14)
+
+Ein Update mit dem Windows-Setup lässt keine alten Programmdateien mehr liegen, und der Bau der Flatpak- und
+Desktop-Pakete wiederholt Maven-Downloads und hält sie im Cache. Am Solver, an den Regeln, an der Bewertung und am
+Backend ändert sich nichts.
 
 - **Windows-Setup: Ein Update lässt keine alten Programmdateien mehr liegen:** Wer ein neues Setup über eine
   bestehende Installation ausführte, behielt Dateien der Vorversion, etwa `app\app\app\dispofold-backend-<alt>.jar`,

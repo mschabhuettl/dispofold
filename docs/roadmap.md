@@ -92,9 +92,12 @@ One or two lines per version; the details are in the
 - **0.53.0** The own signed Flatpak repository live on the website, updates with `flatpak update`; screenshots in
   the software centre; a silent uninstall of the Windows setup.
 
-## Next release (0.54.0)
+- **0.54.0** An update with the Windows setup leaves no old program files behind; the Flatpak and desktop builds
+  retry Maven downloads and keep them in a cache.
 
-Nothing is planned for it yet; the [milestone 0.54.0](https://github.com/mschabhuettl/dispofold/milestone/9) collects
+## Next release (0.55.0)
+
+Nothing is planned for it yet; the [milestone 0.55.0](https://github.com/mschabhuettl/dispofold/milestone/10) collects
 what goes in.
 
 ## 1.0
