@@ -1800,7 +1800,7 @@ export const TEXTS = {
   'constraint.dailyRest.label': 'Tägliche Ruhezeit',
   'constraint.dailyRest.description': 'Zwischen zwei Diensten liegen mindestens {minDailyRestHours} Stunden Ruhe (KV, Ruhezeit). Abzug in fehlenden Minuten.',
   'constraint.weeklyRest.label': 'Wöchentliche Ruhezeit',
-  'constraint.weeklyRest.description': 'In jeder Kalenderwoche (Montag bis Sonntag) gibt es mindestens {minWeeklyRestHours} Stunden ununterbrochene Ruhe (Betriebsvereinbarung). Abzug in fehlenden Minuten.',
+  'constraint.weeklyRest.description': 'In jeder Kalenderwoche (Montag bis Sonntag) gibt es mindestens {minWeeklyRestHours} Stunden ununterbrochene Ruhe. Abzug in fehlenden Minuten.',
   'constraint.maxDutyLength.label': 'Höchstdauer eines Dienstes',
   'constraint.maxDutyLength.description': 'Ein Dienst dauert höchstens {maxDutyHours} Stunden (KV, Durchrechnung). Abzug in Minuten darüber.',
   'constraint.maxWeekHours.label': 'Höchstarbeitszeit je Woche',
