@@ -376,7 +376,8 @@ public class PlanService {
     // Solving
 
     public PlanState solve(YearMonth month, SolveRequest request) {
-        synchronized (lock(month)) {
+        // the previous month's lock too: its plan is part of the input and of the previous month's fingerprint
+        return withMonths(List.of(month.minusMonths(1), month), () -> {
             requireOpen(month);
             requireNotSolving(month);
             PlanningFacade facade = facade();
@@ -416,7 +417,7 @@ public class PlanService {
                         "Die Planung konnte nicht gestartet werden");
             }
             return state(month);
-        }
+        });
     }
 
     public PlanState stop(YearMonth month) {

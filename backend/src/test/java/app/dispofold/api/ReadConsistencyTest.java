@@ -9,6 +9,9 @@ import java.time.Duration;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import jakarta.inject.Inject;
 
@@ -20,6 +23,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import app.dispofold.model.Absence;
 import app.dispofold.model.Period;
+import app.dispofold.model.PlanAssignment;
 import app.dispofold.store.HookedStore;
 import app.dispofold.store.Store;
 import io.quarkus.test.junit.QuarkusTest;
@@ -54,9 +58,13 @@ class ReadConsistencyTest {
                 .post("/api/import/dataset?replace=true").then().statusCode(200);
     }
 
+    @Inject
+    PlanService plans;
+
     @AfterEach
     void cleanUp() {
         HookedStore.afterPeriodRead = null;
+        HookedStore.afterPlanRead = null;
         await().atMost(Duration.ofSeconds(10)).until(() -> !facade.isSolving(MONTH)
                 && !given().get("/api/plans/" + MONTH).then().extract().<Boolean> path("solving"));
     }
@@ -97,5 +105,34 @@ class ReadConsistencyTest {
         assertThat(HookedStore.afterPeriodRead).isNull();
         // the run planned without the absence saved during its start: its plan is not current
         given().get("/api/plans/" + MONTH).then().body("stale", equalTo(true));
+    }
+
+    @Test
+    void aChangeOfThePreviousMonthDuringTheSolveStartShowsAsChanged() throws Exception {
+        YearMonth previous = MONTH.minusMonths(1);
+        given().contentType(ContentType.JSON)
+                .body(mapper.writeValueAsString(new PlanAssignment("P0002", previous.atDay(10), "DR-N", false, true)))
+                .put("/api/plans/" + previous + "/cells").then().statusCode(200);
+        // right after the solve start read the previous month's plan, another planner changes its last day
+        CompletableFuture<Void>[] change = new CompletableFuture[1];
+        HookedStore.planReadMonth = previous;
+        HookedStore.afterPlanRead = () -> {
+            change[0] = CompletableFuture.runAsync(() -> plans.setCell(previous,
+                    new PlanAssignment("P0003", previous.atEndOfMonth(), "DR-N", false, true)));
+            try {
+                change[0].get(2, TimeUnit.SECONDS);
+            } catch (TimeoutException waiting) {
+                // the change waits for the solve start
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        };
+        given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
+                .statusCode(202);
+        change[0].get(10, TimeUnit.SECONDS);
+        await().atMost(Duration.ofSeconds(10))
+                .until(() -> !given().get("/api/plans/" + MONTH).then().extract().<Boolean> path("solving"));
+        // the run planned on the previous month before the change
+        given().get("/api/plans/" + MONTH).then().body("previousMonthChanged", equalTo(true));
     }
 }
