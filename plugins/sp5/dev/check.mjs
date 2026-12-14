@@ -139,8 +139,9 @@ export default async function run({ base, browser, check, shots }) {
   await page.focus('#sp5-run');
   await page.keyboard.press('Enter');
   await page.waitForSelector('#sp5-run-summary');
-  check('four tiles: people, areas, shifts, warnings', (await page.$$eval('#sp5-run-summary [data-count]', (els) => els.map((e) => e.dataset.count))).join(',')
-    === 'people,areas,shifts,warnings' && (await text(page, '[data-count="people"] .value')) === '150');
+  check('three tiles: people, areas, shifts; the warnings only as their fold', (await page.$$eval('#sp5-run-summary [data-count]', (els) => els.map((e) => e.dataset.count))).join(',')
+    === 'people,areas,shifts' && (await text(page, '[data-count="people"] .value')) === '150'
+    && /^Warnungen \(\d+\)$/.test(await page.textContent('#sp5-details-warnings > summary')));
   check('the run names its months and the corrections, once', (await text(page, '#sp5-run-summary'))?.includes('Jänner 2027')
     && (await text(page, '#sp5-run-corrections')) === 'Die Korrekturdatei wurde angewendet: 5 Korrekturen.'
     && !(await text(page, '#sp5-run-summary'))?.includes('noch keine'), await text(page, '#sp5-run-summary'));

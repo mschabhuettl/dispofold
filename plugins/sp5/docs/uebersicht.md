@@ -48,8 +48,8 @@ Darunter steht das Ergebnis:
    [Bericht](plugin-sp5-bericht.md).
 2. „Eingelesen am …“ mit den Monaten; zugeklappt darunter **Eingelesen mit diesen Optionen** mit allen Optionen,
    mit denen gerechnet wurde.
-3. Vier Zahlen: Personen, Bereiche, Schichten und Warnungen. Hat die Korrekturdatei Einträge, steht dort „Die
-   Korrekturdatei wurde angewendet“ mit ihrer Zahl.
+3. Drei Zahlen: Personen, Bereiche und Schichten; die Zahl der Warnungen steht an ihrer Klappe darunter. Hat die
+   Korrekturdatei Einträge, steht dort „Die Korrekturdatei wurde angewendet“ mit ihrer Zahl.
 4. Zum Aufklappen: **Warnungen (…)** mit einer Suche und Filtern nach Art und Bereich, **Bericht** (oben die übrigen
    Zahlen: Dienste, Bedarfsregeln, Berichtszeilen und Zeilen der Korrekturdatei; siehe
    [Bericht](plugin-sp5-bericht.md)), **Vergleich mit der letzten Übernahme** (siehe

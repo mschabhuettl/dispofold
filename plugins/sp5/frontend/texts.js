@@ -119,7 +119,6 @@ export const TEXTS = {
   'plugin.sp5.count.shifts': 'Schichten',
   'plugin.sp5.count.duties': 'Dienste',
   'plugin.sp5.count.demandRules': 'Bedarfsregeln',
-  'plugin.sp5.count.warnings': 'Warnungen',
   'plugin.sp5.count.reportRows': 'Berichtszeilen',
   'plugin.sp5.count.corrections': 'Zeilen der Korrekturdatei',
   'plugin.sp5.import.range': '{from} bis {to}',

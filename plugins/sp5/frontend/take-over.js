@@ -9,7 +9,7 @@ import { unmatched, unmatchedText } from './model.js';
 import * as report from './report.js';
 import { ID, monthFields, optionFields, optionsText, orNoRun, pageHref, problem } from './shared.js';
 
-const COUNTS = ['people', 'areas', 'shifts', 'warnings'];
+const COUNTS = ['people', 'areas', 'shifts'];
 /** The other counts of a run: at the top of its report. */
 const MORE_COUNTS = ['duties', 'demandRules', 'reportRows', 'corrections'];
 
