@@ -161,7 +161,7 @@ schon „K · Krankenstand“. **Eintragen** klicken. Im Bild ist es eine Person
 
 So sieht es aus, wenn es geklappt hat: An beiden Tagen steht „K“ (2), die Dienste der Person sind weg. Die
 Überschrift (1) ist gelb, etwa „2 Dienste offen (17 Stunden unbesetzt)“: An den beiden Tagen fehlt jemand. Unten
-bietet **Rückgängig** (3) an, alles zurückzunehmen. Ein Klick auf die Zahl in der Zeile **Bedarfslücken** zeigt
+bietet **Rückgängig** (3) an, alles zurückzunehmen. Ein Klick auf die Zahl in der Zeile **Lücken** zeigt
 [Wer kann einspringen?](begriffe.md#wer-kann-einspringen): alle, die an dem Tag frei sind und den Dienst ohne
 Regelverstoß übernehmen können. Ein Klick auf einen Namen setzt den Dienst. Ist die Überschrift wieder grün, ist
 alles erledigt.

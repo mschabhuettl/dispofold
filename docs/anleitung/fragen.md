@@ -30,7 +30,7 @@ Monat, der Wochenschnitt (die eigene Grenze der Person), die freien Sonntage, ei
 Abwesenheit, eine Einschränkung „Nie“ oder ein anderer Bereich. Wer einspringen kann, ohne dass eine Regel
 verletzt wird, steht in der Liste **Wer kann einspringen?** an der Lücke; Personen, für die die Schicht nur von Hand
 geht, sind dort markiert. Ist die Liste leer, kann man jemanden von Hand einteilen und in der Zeile über dem Plan
-sehen, ob das eine Regel verletzt. Siehe [Offener Bedarf](planen.md#offener-bedarf).
+sehen, ob das eine Regel verletzt. Siehe [Lücken](planen.md#lücken).
 
 **Warum hat jemand mehr oder weniger Stunden als das Soll?** Die Planung zielt auf das [Ziel](begriffe.md#ziel),
 nicht auf das Soll: Ein Plus auf dem Stundenkonto senkt das Ziel, ein Minus erhöht es. Braucht der Bedarf weniger
@@ -66,7 +66,7 @@ Personen braucht. Siehe [Überbesetzung](zahlen.md#überbesetzung).
 
 **Was tun bei einer Krankmeldung nach dem Planen?** Im Dienstplan die Zelle der Person am ersten Tag anklicken,
 **Abwesenheit eintragen …** wählen, den letzten Tag eingeben und **Eintragen**: Ihre Dienste an diesen Tagen sind
-sofort offene Dienste. Dann in der Zeile **Bedarfslücken** auf die Zahl klicken und in **Wer kann einspringen?**
+sofort offene Dienste. Dann in der Zeile **Lücken** auf die Zahl klicken und in **Wer kann einspringen?**
 einen Namen wählen, oder neu planen mit **Nur Lücken füllen**, wenn der Plan schon ausgehängt ist. Unter
 **Eingaben** eingetragen, bleiben die Dienste stehen und sind ein Konflikt, bis man sie in der Zelle entfernt.
 Schritt für Schritt mit Bildern: [Ein Monat Schritt für Schritt](beispiel.md#8-eine-krankmeldung-nach-dem-planen).

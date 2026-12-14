@@ -93,7 +93,7 @@ einzelne Daten, jeweils nach der Anfangszeit.
 | Tage | Montag bis Sonntag und **Feiertag** |
 | Datum | der eine Tag bei „an einem Datum“ |
 | Von, Bis | der Zeitraum; liegt „Bis“ vor „Von“, endet er am nächsten Tag |
-| Mindestens | so viele Personen müssen da sein; jede fehlende ist offener Bedarf |
+| Mindestens | so viele Personen müssen da sein; jede fehlende ist eine Lücke |
 | Höchstens | mehr Personen zählen als Überbesetzung; leer heißt: die Mindestbesetzung ist auch die Höchstbesetzung (die Tabelle zeigt dann „= Mindestens“) |
 
 Wichtig, damit der Bedarf so wirkt wie gedacht:

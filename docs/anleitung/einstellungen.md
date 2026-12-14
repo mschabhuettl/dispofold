@@ -111,14 +111,14 @@ Darunter die Ziele, jedes mit seinen Werten und einer **Wichtigkeit**:
   ein Viertel), das Konto läuft über das Halbjahr hinaus weiter. Bei gleitender Durchrechnung gilt immer der feste
   Anteil.
 - **Höchstens über dem Soll:** Mit 10 % darf eine Person mit Soll 120 h bis 132 h bekommen (beim festen Anteil des Stundenkontos gilt das Ziel statt des Solls). Höher: mehr Spielraum
-  für den Bedarf. Niedriger: Stunden bleiben enger am Ziel, eher offener Bedarf.
+  für den Bedarf. Niedriger: Stunden bleiben enger am Ziel, eher Lücken.
 
 **Wichtigkeit:** **weniger**, **normal** oder **mehr** setzt die Gewichte der Regeln dieses Schwerpunkts auf das 0,5-, 1-
 oder 2-Fache ihres Standards, bei der fairen Verteilung auf das 0,25-, 1- oder 4-Fache. Wurde ein Gewicht des Schwerpunkts
 unter **Erweitert** von Hand geändert, steht dort **angepasst**; die Wahl einer Wichtigkeit überschreibt diese
 Gewichte wieder. Was eine Wichtigkeit in der Praxis ändert und wie sicher das ist, steht je Ziel in
 [regeln.md](../regeln.md#qualität). Kurz: Sie verschiebt nur die Qualitätsregeln gegeneinander; Regelverstöße und
-offener Bedarf gehen immer vor. Gemessen ist die Wirkung bisher nur für die faire Verteilung, und dort ist sie
+Lücken gehen immer vor. Gemessen ist die Wirkung bisher nur für die faire Verteilung, und dort ist sie
 klein.
 
 **Wann ändern:** wenn ein Plan in einer Richtung auffällt, zum Beispiel viele unerfüllte Wünsche (Wünsche auf

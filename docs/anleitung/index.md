@@ -24,7 +24,7 @@ Bildern.
 3. **Planen:** im **Dienstplan** auf **Planen** klicken. Der Solver rechnet im Hintergrund, mit den Demodaten ein bis
    zwei Minuten, mit eigenen Daten dieser Größe etwa sieben. Siehe [Planen](planen.md#planen).
 4. **Prüfen:** Die Überschrift über dem Plan sagt in Farbe, ob er verwendbar ist. **Prüfen** sagt oben, was zuerst
-   zu tun ist, und listet darunter die Regelverstöße, den offenen Bedarf mit den Personen, die einspringen können,
+   zu tun ist, und listet darunter die Regelverstöße, die Lücken mit den Personen, die einspringen können,
    die Kennzahlen des Plans, die Hinweise zur Qualität und Auffälligkeiten in den Stammdaten. Siehe [Prüfen](planen.md#probleme) und
    [Was die Zahlen bedeuten](zahlen.md).
 5. **Von Hand nachbessern:** Zellen im Dienstplan ändern, eine Krankmeldung in der Zelle mit **Abwesenheit
@@ -92,7 +92,7 @@ Adresse derselben Seite auf der Website (mit Suche, Stand des neuesten Releases)
 | [Personen](personen.md) | Liste, Person anlegen und bearbeiten, Einschränkungen, nicht mehr aus dem Quellsystem übernehmen |
 | [Bereiche, Schichten und Bedarf](stammdaten.md) | die Stammdaten: Bereiche, Abwesenheitsarten, Schichten, Bedarf, Feiertage |
 | [Abwesenheiten, Wünsche und Vorgaben](eingaben.md) | die Eingaben eines Monats |
-| [Planen und Prüfen](planen.md) | planen, das Ergebnis lesen, [Probleme](planen.md#probleme) und offener Bedarf |
+| [Planen und Prüfen](planen.md) | planen, das Ergebnis lesen, [Probleme](planen.md#probleme) und Lücken |
 | [Plan bearbeiten](plan-bearbeiten.md) | Dienstplan, Funktionen, Zeitachse, Zellen von Hand ändern, Dienste nur von Hand, drucken |
 | [Auswertungen](auswertungen.md) | Fairness, die Zahlen einer Person, „Warum dieser Dienst?“ |
 | [Monat abschließen](monatsabschluss.md) | Abschluss, Historie, wieder öffnen |

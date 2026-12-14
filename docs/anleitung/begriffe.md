@@ -238,11 +238,11 @@ Das Namenskürzel einer Person, zum Beispiel „WER“. Der Dienstplan kann stat
 
 ## Lücke
 
-Eine Zeit, in der weniger Personen eingeplant sind, als der Bedarf verlangt, auch **Bedarfslücke**. Die Zeile
-**Bedarfslücken** im Dienstplan zählt sie je Tag; die Überschrift über dem Plan zählt stattdessen die
+Eine Zeit, in der weniger Personen eingeplant sind, als der Bedarf verlangt (früher auch „Bedarfslücke“). Die Zeile
+**Lücken** im Dienstplan zählt sie je Tag; die Überschrift über dem Plan zählt stattdessen die
 [offenen Dienste](#offene-dienste). Eine Lücke ist kein Fehler des Programms, sondern heißt: Es war niemand mehr
 frei, der den Dienst machen darf. Wer einspringen kann, nennt die Liste
-[Wer kann einspringen?](#wer-kann-einspringen). Siehe [Planen und Prüfen](planen.md#offener-bedarf).
+[Wer kann einspringen?](#wer-kann-einspringen). Siehe [Planen und Prüfen](planen.md#lücken).
 
 ## Nachtausgleich
 
