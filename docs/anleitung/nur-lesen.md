@@ -20,7 +20,7 @@ Rechner gibt es diese Rolle nicht.
 - Den Plan drucken oder als PDF speichern (**Ausgabe**, **Drucken**), so wie er am Bildschirm steht.
 - Die Seite jeder Person mit ihren Diensten, Stunden und Soll und der Antwort auf „Warum dieser Dienst?“.
 - Die Tabelle **Personen → Bereiche**: je Person und Bereich nur „dabei“ oder „nicht dabei“, ohne Ändern und ohne
-  „nur von Hand“, „nie“, Ausnahmen und Herkunft.
+  „nur von Hand“, „nie“, Einschränkungen und Herkunft.
 - Die Fairness-Übersicht: wie Nächte, Wochenenden, Feiertage und fair verteilte Dienste verteilt sind.
 - Die Zeile über dem Plan: ob der Plan verwendbar ist oder wie viele Dienste offen sind und ob er **Entwurf** oder
   **abgeschlossen** ist. Ein Entwurf kann sich noch ändern; verbindlich ist ein abgeschlossener Monat oder was die

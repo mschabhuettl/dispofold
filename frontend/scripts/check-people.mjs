@@ -315,7 +315,7 @@ try {
   check('… also for an exception of a category the area has a shift of', await cellOf(one.id, a1).locator('sup').count() === 1);
   await cellOf(two.id, a2).focus();
   check('the source and the exceptions of the focused cell below the table', (await page.textContent('#area-matrix-status')).includes('Herkunft: von Hand')
-    && (await page.textContent('#area-matrix-status')).includes('Ausnahmen:'), await page.textContent('#area-matrix-status'));
+    && (await page.textContent('#area-matrix-status')).includes('Einschränkungen:'), await page.textContent('#area-matrix-status'));
   await cellOf(one.id, a1).click();
   check('a click cycles planbar → nur von Hand', (await cellOf(one.id, a1).innerText()).includes('nur von Hand') && await page.isVisible('#area-matrix-dirty'));
   await page.keyboard.press('Space');

@@ -99,13 +99,13 @@ als 10 Diensten darin nur bei Längen bis zur längsten). Wer vor einem Jahr Die
 nicht, gilt dafür nicht mehr als gewohnt. Nach einem Einlesen vor 0.35.0 fehlen die Monate; dann zählt die ganze
 Historie, bis die Erweiterung neu einliest. Die Monate zählen vom Planungsmonat zurück; am besten vor jedem
 Planungsmonat neu einlesen, sonst fehlen die jüngsten. Ohne Historie bekommt
-niemand solche Zahlen. Das Programm kennt je Person nur Schichtsperren je Wochentag (die übernommenen
+niemand solche Zahlen. Das Programm kennt je Person nur gesperrte Schichten je Wochentag (übernommen als
 Einschränkungen), keine Höchstlänge eines Dienstes und keine Qualifikation; die Kategorie einer Schicht ist dort ein
 Recht der Benutzer, keine Eigenschaft der Mitarbeiter.
 
 **Schichten seltener als … Dienste nur von Hand** braucht es mit „Historie, Gruppen als Reserve“ meist nicht:
 Dort hat eine Person ohnehin nur die Bereiche ganz, in denen sie gearbeitet hat. Mit echten Daten zeigt sich:
-Reserve und diese Option zusammen geben einer Person viele Zeilen mit Ausnahmen je Schicht; bleibt die Option leer,
+Reserve und diese Option zusammen geben einer Person viele Zeilen mit Einschränkungen je Schicht; bleibt die Option leer,
 hat jeder Bereich einer Person einen klaren Zustand (planbar oder nur von Hand) ohne lange Liste darunter. Die
 Option bleibt deshalb unter **Erweitert** und ist leer.
 

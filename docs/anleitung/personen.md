@@ -84,7 +84,7 @@ Je Bereich wählt man einen Zustand:
 Ein Bereich ohne Schichten kann nur planbar oder nicht dabei sein: Der Zustand hängt an seinen Schichten. Kommt
 später eine Schicht dazu oder wird eine in den Bereich verschoben, gilt der Zustand der Personen auch für sie.
 
-Unter einem Bereich stehen nur seine [Ausnahmen](#einschränkungen), eine Zeile je Schicht, mit den Wochentagen und
+Unter einem Bereich stehen nur seine [Einschränkungen](#einschränkungen), eine Zeile je Schicht, mit den Wochentagen und
 Zeiten, etwa „R4 Disposition Nacht: nur von Hand (Mo, Di, Fr)“. Daneben steht, woher der Bereich kommt, wenn eine
 Übernahme es mitgegeben hat: „Herkunft: Gruppe Team Annahme“, „Herkunft: Historie: 14 Dienste“ oder „Herkunft: von
 Hand“ für einen Bereich, den die Übernahme nicht gegeben hat. Alle Personen auf einmal bearbeitet man unter
@@ -112,9 +112,9 @@ Feld je Schichtart und je Bereich der Person.
 
 ### Einschränkungen
 
-Ausnahmen vom Zustand eines Bereichs: welche Schicht oder [Schichtart](begriffe.md#schichtart) (zum Beispiel alle
+Abweichungen vom Zustand eines Bereichs: welche Schicht oder [Schichtart](begriffe.md#schichtart) (zum Beispiel alle
 Nachtschichten) für die Person **nie** oder **nur von Hand** gilt, an jedem Tag oder an einzelnen Wochentagen, auf
-Wunsch befristet. Ausnahmen für eine Schichtart oder für Schichten eines Bereichs, den die Person nicht hat,
+Wunsch befristet. Einschränkungen für eine Schichtart oder für Schichten eines Bereichs, den die Person nicht hat,
 stehen unter **Für alle Bereiche oder Schichten anderer Bereiche**.
 
 1. In der Zeile unter der Liste **Schicht oder Kategorie**, **Wochentag** (Standard **jeden Tag**) und **Art**
@@ -125,7 +125,7 @@ stehen unter **Für alle Bereiche oder Schichten anderer Bereiche**.
 - **nie:** Die Person bekommt diesen Dienst nie. Ein Dienst dagegen, etwa von Hand gesetzt, ist ein Regelverstoß.
 - **nur von Hand:** Die Planung plant den Dienst nie von selbst. Er darf aber nach Rückfrage von Hand gesetzt
   werden; in der Liste **Wer kann einspringen?** ist die Person dafür mit **nur von Hand** markiert.
-- Für einen ganzen Bereich wählt man oben den Zustand, nicht eine Ausnahme je Schicht.
+- Für einen ganzen Bereich wählt man oben den Zustand, nicht eine Einschränkung je Schicht.
 - **Wann verwenden:** für dauerhafte Grenzen (keine Nachtdienste aus gesundheitlichen Gründen, ein Bereich nur
   zur Aushilfe). Für einen einzelnen Tag ist ein Wunsch oder eine Vorgabe richtig.
 
@@ -169,8 +169,8 @@ Tabelle. Jede Zelle zeigt den Zustand mit Zeichen und Wort: ● planbar, ◐ nur
   auf** einen Zustand wählen und **… Zellen setzen**. Ohne ausgewählte Personen gilt es für alle angezeigten, ohne
   ausgewählte Bereiche für alle Bereiche.
 - **Filtern:** nach Name, Bereich und Zustand.
-- **Ausnahmen und Herkunft:** Ein Stern in einer Zelle heißt, die Person hat in dem Bereich Ausnahmen. Die Zeile
-  unter der Tabelle nennt für die gewählte Zelle die Herkunft und die Ausnahmen; die Maus zeigt dasselbe.
+- **Einschränkungen und Herkunft:** Ein Stern in einer Zelle heißt, die Person hat in dem Bereich Einschränkungen. Die
+  Zeile unter der Tabelle nennt für die gewählte Zelle die Herkunft und die Einschränkungen; die Maus zeigt dasselbe.
 - **Speichern** speichert alle geänderten Personen auf einmal, genau so, wie die Seite einer Person speichert:
   dieselbe Prüfung, und die Änderungen sind Änderungen in Dispofold. Bei der nächsten Übernahme ersetzt das Quellsystem
   sie, außer man wählt **Änderungen aus Dispofold behalten**; dann kommen die Bereiche und ihre Zustände über die

@@ -213,7 +213,7 @@ wo eine Zahl auffällt (eine Person mit vielen Treffern). Typische Regelverstö�
 | Tägliche Ruhezeit, Wöchentliche Ruhezeit | ein von Hand gesetzter Dienst oder eine Vorgabe zu knapp nach dem vorigen Dienst | einen anderen Dienst oder eine andere Person wählen, die Vorgabe ändern |
 | Höchststunden im Monat | ein von Hand gesetzter Dienst bringt die Person über ihr Ziel plus Toleranz | jemand anderen einteilen |
 | Beschäftigungszeitraum | ein Dienst vor dem Eintritt, nach dem Austritt oder nach dem Ausschluss aus dem Quellsystem | den Dienst entfernen oder neu planen |
-| Dienstsperre | ein Dienst, den die Person laut Einschränkung „Nie“ nicht macht | den Dienst entfernen oder die Einschränkung prüfen |
+| Einschränkung „nie“ | ein Dienst, den die Person laut Einschränkung „nie“ nicht macht | den Dienst entfernen oder die Einschränkung prüfen |
 
 ### Offener Bedarf
 

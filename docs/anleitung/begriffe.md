@@ -113,7 +113,7 @@ Erweiterung, deren Quelle) und zeigt, was darin steht. Das ändert noch nichts i
 
 ## Einschränkung
 
-Eine Ausnahme vom [Zustand eines Bereichs](#zustand-eines-bereichs): eine Schicht oder alle Schichten einer
+Eine Abweichung vom [Zustand eines Bereichs](#zustand-eines-bereichs): eine Schicht oder alle Schichten einer
 [Schichtart](#schichtart), an jedem Tag oder an einem Wochentag, auf Wunsch befristet. **nie** heißt: Das Programm
 plant es nie, auch nicht von Hand ohne Regelverstoß. **nur von Hand** heißt: Das Programm plant es nie von selbst,
 die Planung kann den Dienst aber nach Rückfrage setzen. Bis Version 0.25 hieß das „nur auf Anfrage“. Siehe
@@ -324,7 +324,7 @@ Zahl der Treffer. Ein Klick listet Person und Tag. Siehe [Kennzahlen des Plans](
 
 Die erste und wichtigste Gruppe der Bewertung: Ruhezeiten, Höchstarbeitszeiten je Dienst und Woche, Höchststunden
 im Monat, der Wochenschnitt über die Durchrechnung (je Person die eigenen Wochenstunden plus Spielraum), freie
-Sonntage, frei mitten in einer Abwesenheit, Qualifikation, Abwesenheiten, Sperren. Ein Plan mit Regelverstößen darf so nicht verwendet werden. Siehe
+Sonntage, frei mitten in einer Abwesenheit, Qualifikation, Abwesenheiten, Einschränkungen „nie“. Ein Plan mit Regelverstößen darf so nicht verwendet werden. Siehe
 [regeln.md](../regeln.md#regelverstoß).
 
 ## Schicht

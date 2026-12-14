@@ -149,17 +149,17 @@ test('Fällt auf: the reasons the data give (Vorgaben, pinned duties, wishes, ne
   const data = { dataset, period, plan, dates };
   // nights: Vorgabe and pinned on two days, one wish for a night, a never-restriction on the day shift, the usual mix
   assert.deepEqual(standoutReasons({ person, metric: { id: 'nights' }, stats: { nightPool: false, nightReason: 'MIX' } }, data), [
-    '2 Dienste davon als Vorgabe oder fixiert', '1 Wunsch danach', 'Dienstsperre für T1', 'folgt gewohnter Verteilung (60 % Nacht)']);
+    '2 Dienste davon als Vorgabe oder fixiert', '1 Wunsch danach', 'Einschränkung „nie“ für T1', 'folgt gewohnter Verteilung (60 % Nacht)']);
   // weekends: the night wish on a Saturday and the duty wish on a Sunday count, the Vorgaben on weekdays do not
   assert.deepEqual(standoutReasons({ person, metric: { id: 'weekendsWorked' }, stats: {} }, data), ['2 Wünsche danach']);
   // holidays: the pinned night on the holiday
   assert.deepEqual(standoutReasons({ person, metric: { id: 'holidays' }, stats: {} }, data), ['1 Dienst davon als Vorgabe oder fixiert']);
   // a never-restriction on a weekday explains weekends (with the person's wish for a Saturday night)
   assert.deepEqual(standoutReasons({ person: { id: 'P2', areaIds: ['A'] }, metric: { id: 'weekendsWorked' }, stats: {} }, data),
-    ['1 Wunsch danach', 'Dienstsperren an Werktagen']);
+    ['1 Wunsch danach', 'Einschränkungen „nie“ an Werktagen']);
   // nothing in the data: no reason; without inputs and plan (viewers) only what the master data say
   assert.deepEqual(standoutReasons({ person: { id: 'P3', areaIds: ['A'] }, metric: { id: 'nights' }, stats: {} }, data), []);
-  assert.deepEqual(standoutReasons({ person, metric: { id: 'unpopular' }, stats: {} }, { dataset, dates }), ['Dienstsperre für T1']);
+  assert.deepEqual(standoutReasons({ person, metric: { id: 'unpopular' }, stats: {} }, { dataset, dates }), ['Einschränkung „nie“ für T1']);
   // with the rules a night is what the night window says, as the figure counts it: a late shift into the night is one
   const rules = { nightStart: '22:00', nightEnd: '06:00', nightMinHours: 3 };
   const late = { ...dataset, shifts: [{ id: 'L', areaId: 'A', code: 'L1', category: 'LATE', start: '16:00', end: '02:00' }] };
