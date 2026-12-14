@@ -522,7 +522,11 @@ try {
   // person whose duty of the previous month runs into it; the link to the first conflict reaches them, and the
   // entry under Prüfen leads to the cell
   const intoDay = cellsNow.filter((a) => a.shiftId && a.date >= `${month}-10`).sort((a, b) => a.date.localeCompare(b.date))[0];
-  const prevPerson = ds.people.find((p) => p.id !== intoDay.personId).id;
+  // the first of the month empty and not fixed (as after an exit): the mark must not depend on a code in the cell
+  const absentFirst = new Set((await api(page, `/api/periods/${month}`)).absences.filter((a) => a.date === `${month}-01`).map((a) => a.personId));
+  const prevPerson = cellsNow.find((a) => a.date === `${month}-01` && !a.shiftId && !a.compRest && !a.pinned
+    && a.personId !== intoDay.personId && !absentFirst.has(a.personId)).personId;
+  let withPrevious = true;
   const protectedHit = { personId: intoDay.personId, constraintId: 'dutyIntoProtectedDay', level: 'HARD', date: intoDay.date, score: -1,
     code: 'hit.dutyIntoProtectedDay', params: { shiftId: intoDay.shiftId, dutyDate: intoDay.date } };
   const protectedHitsPath = (u) => u.pathname === `/api/plans/${month}/hits`;
@@ -539,7 +543,7 @@ try {
     });
     await p.route(`**/api/plans/${month}`, async (route) => {
       const st = await (await route.fetch()).json();
-      await route.fulfill({ json: { ...st, previousIntoProtectedDay: [{ personId: prevPerson, date: '2026-12-31', shiftId: intoDay.shiftId }] } });
+      await route.fulfill({ json: { ...st, previousIntoProtectedDay: withPrevious ? [{ personId: prevPerson, date: '2026-12-31', shiftId: intoDay.shiftId }] : [] } });
     });
   };
   await protectedRoutes(page);
@@ -556,6 +560,14 @@ try {
   check('link to the first conflict with a protected day', await jump.textContent() === 'Zum ersten Konflikt springen');
   await jump.click();
   check('the link reaches the marked first of the month', await page.evaluate(() => document.activeElement.dataset.cell) === `${prevPerson}|${month}-01`);
+  const printMarks = page.locator('.print-only table .cell-code.hard');
+  check('print: both cells marked, the empty first of the month too', await printMarks.count() === 2, String(await printMarks.count()));
+  // the previous month changed meanwhile: a refresh drops the mark of the first
+  withPrevious = false;
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.waitForFunction((k) => !document.querySelector(`[data-cell="${CSS.escape(k)}"]`)?.classList.contains('cell-hard'), `${prevPerson}|${month}-01`,
+    { timeout: 5000 }).catch(() => {});
+  check('a refresh without the previous month duty drops its mark', !(await marked(`${prevPerson}|${month}-01`))?.hard);
   // Prüfen: the rule's entry leads to the cell of the duty
   await page.goto(`${base}/#/pruefen`);
   const protectedChip = page.locator('button.chip', { hasText: 'Geschützter Tag' });

@@ -311,7 +311,7 @@ export async function render(root, ctx, params = []) {
             cell.pinned && 'pinned', (cell.conflict || cell.intoProtected) && 'strong hard', cell.onRequest && 'on-request'].filter(Boolean).join(' ');
           // a free day that was pinned keeps its frame, as on screen
           return h('td.cell', { class: dayClass(d) },
-            cell.code || cell.pinned ? h('span.cell-code', { class: cls || null, style }, cell.code || '·') : '');
+            cell.code || cell.pinned || cell.intoProtected ? h('span.cell-code', { class: cls || null, style }, cell.code || '·') : '');
         }),
         h('td.sum', {}, fmt.num(row.hours, 1))));
     }
@@ -597,6 +597,8 @@ export async function render(root, ctx, params = []) {
     const [next, nextPeriod] = await Promise.all([api.planState(month).catch(() => null), api.period(month).catch(() => null)]);
     if (!next || disposed) return;
     const changed = next.plan.updated !== state.plan.updated || next.plan.status !== state.plan.status || state.solving !== next.solving;
+    // a change of the previous month moves the mark on the first of the month (the plan of this month stays)
+    const previousChanged = JSON.stringify(next.previousIntoProtectedDay ?? []) !== JSON.stringify(state.previousIntoProtectedDay ?? []);
     const fresh = changed ? await analyze().catch(() => analysis) : analysis;
     // gentle (on its own, not after a refusal): not while the planner is in the middle of something
     // a change made here meanwhile is newer than this answer
@@ -609,7 +611,7 @@ export async function render(root, ctx, params = []) {
       analysis = fresh;
     }
     drawStatus();
-    if (changed) drawTable();
+    if (changed || previousChanged) drawTable();
     if (state.solving && !timer && !polling) timer = setTimeout(poll, POLL_INTERVAL_MS);
   }
 
