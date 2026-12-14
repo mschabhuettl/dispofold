@@ -284,6 +284,34 @@ class ReadConsistencyTest {
     }
 
     @Test
+    void aPrintMarkDuringALongImportWaitsAndIsStored() throws Exception {
+        YearMonth month = YearMonth.of(2050, 2);
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(TestData.dataset(month)))
+                .post("/api/import/dataset?replace=true").then().statusCode(200);
+        given().contentType(ContentType.JSON)
+                .body(mapper.writeValueAsString(new PlanAssignment("P0001", month.atDay(5), "AN-T", false, true)))
+                .put("/api/plans/" + month + "/cells").then().statusCode(200);
+        // a long import writes the month's plan inside its transaction and takes 4 seconds more (H2 gives up waiting
+        // for a row's lock after 2)
+        java.util.concurrent.CountDownLatch written = new java.util.concurrent.CountDownLatch(1);
+        CompletableFuture<Void> importing = CompletableFuture.runAsync(() -> store.transaction(() -> {
+            store.savePlan(store.plan(month).orElseThrow().plan(), 0, 0);
+            written.countDown();
+            try {
+                Thread.sleep(4_000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return null;
+        }));
+        written.await(5, TimeUnit.SECONDS);
+        // printing meanwhile: a clean answer once the import is done, and the mark is stored
+        given().post("/api/plans/" + month + "/issued").then().statusCode(org.hamcrest.Matchers.lessThan(300));
+        importing.get(30, TimeUnit.SECONDS);
+        assertThat(store.plan(month).orElseThrow().issued()).isNotNull();
+    }
+
+    @Test
     void thePlanStateNeedsNoMasterData() {
         HookedStore.noDataset = true;
         try {

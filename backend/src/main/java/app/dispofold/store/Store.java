@@ -351,8 +351,12 @@ public class Store {
                 rs.getString(5), issued == null ? null : issued.toInstant(), rs.getBoolean(7));
     }
 
-    /** Notes that the stored plan of the month was printed or exported now; without a stored plan nothing. */
-    public void markIssued(YearMonth month) {
+    /**
+     * Notes that the stored plan of the month was printed or exported now; without a stored plan nothing. Like the
+     * other writes of the plan's row under the store's lock, so that it waits for a running transaction instead of
+     * timing out on the row's lock.
+     */
+    public synchronized void markIssued(YearMonth month) {
         try (Connection c = connection();
                 PreparedStatement ps = c.prepareStatement("update plan set issued = ? where ym = ?")) {
             bind(ps, java.sql.Timestamp.from(java.time.Instant.now()), month.toString());
@@ -363,7 +367,7 @@ public class Store {
     }
 
     /** Notes whether the last solve of the month ended at its time limit before its move limit. */
-    public void markTimeLimitReached(YearMonth month, boolean reached) {
+    public synchronized void markTimeLimitReached(YearMonth month, boolean reached) {
         try (Connection c = connection();
                 PreparedStatement ps = c.prepareStatement("update plan set time_limit_reached = ? where ym = ?")) {
             bind(ps, reached, month.toString());
@@ -374,7 +378,7 @@ public class Store {
     }
 
     /** Records the fingerprints of the inputs the plan is based on. */
-    public void savePlanInputs(YearMonth month, String inputHash, String previousHash) {
+    public synchronized void savePlanInputs(YearMonth month, String inputHash, String previousHash) {
         try (Connection c = connection();
                 PreparedStatement ps = c.prepareStatement(
                         "update plan set input_hash = ?, previous_hash = ? where ym = ?")) {
