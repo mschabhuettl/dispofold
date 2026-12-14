@@ -35,7 +35,7 @@ class ViewerFieldsTest {
     static final Set<String> HISTORY_SHOWN = Set.of("personId", "month", "source", "nights", "weekendsWorked",
             "holidays", "unpopular", "hours", "weeklyHours");
     static final Set<String> HISTORY_HIDDEN = Set.of("wishes", "wishesMet", "hoursAccountAfter",
-            "compRestBalanceAfter", "compRestUsed", "compRestEarned");
+            "compRestBalanceAfter", "compRestUsed", "compRestEarned", "freeDaysOpenAfter");
 
     static final Set<String> STATS_SHOWN = Set.of("personId", "targetHours", "plannedHours", "duties", "nights",
             "weekendsWorked", "weekendsOff", "holidays", "unpopular", "compRestPlanned", "singleDays", "historyNights",
