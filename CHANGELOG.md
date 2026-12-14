@@ -41,6 +41,12 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   berühren (#46). Nach dem Update können gespeicherte Pläne den neuen Verstoß zeigen, und Pläne mit Arten, deren
   Schutz sich ändert (etwa wenn eine Art ohne eigene Angabe zur Krankmeldung wird), gelten als veraltet.
 
+## 0.55.1 (2026-12-14)
+
+- **Anmeldung nach dem Update:** Die Anmeldeseite verwirft einen gemerkten Rückweg, die Anmeldung führt also immer
+  zur Oberfläche. Bisher erschien nach der Neuanmeldung einmal eine Datenseite statt der Oberfläche, wenn vorher
+  eine Anfrage mit der beendeten Sitzung gelaufen war (offener Tab, Lesezeichen).
+
 ## 0.55.0 (2026-12-14)
 
 **Nach dem Update melden sich alle Benutzer einmal neu an (die Sitzung ist jetzt an das Passwort gebunden).**
