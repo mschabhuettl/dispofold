@@ -112,9 +112,9 @@ Im Menü **Prüfen** (1) anklicken.
 
 ![Prüfen vor dem Planen](../screenshots/schnellstart-05-pruefen.png)
 
-So sieht es aus, wenn es geklappt hat: Oben steht „Noch kein Plan für diesen Monat …“ (2), darunter unter
-**Stammdaten** (3) „Keine Auffälligkeiten in den Stammdaten.“ Mit echten Daten steht hier, was fehlt oder nicht
-zusammenpasst, jeweils mit dem nächsten Schritt.
+So sieht es aus, wenn es geklappt hat: Oben steht „Für diesen Monat gibt es noch keinen Plan.“ mit dem Knopf
+**Zum Dienstplan** (2), darunter unter **Stammdaten** (3) „Keine Auffälligkeiten in den Stammdaten.“ Mit echten
+Daten steht hier, was fehlt oder nicht zusammenpasst, jeweils mit dem nächsten Schritt.
 
 ## 6. Einen Urlaub eintragen
 

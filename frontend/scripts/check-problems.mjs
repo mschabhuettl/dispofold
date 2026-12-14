@@ -372,6 +372,17 @@ try {
   check('the 40 h toggle is gone', (await page.locator('main input[type=checkbox]').count()) === 0
     && !((await page.locator('main').textContent()) ?? '').includes('normiert'));
 
+  // A month without a plan: one sentence and the way to the Dienstplan, no verdict, no list of days
+  await page.goto(`${base}/?unplanned#/pruefen`);
+  await page.locator('#check-data').waitFor();
+  await page.selectOption('#month', '2027-02');
+  await page.locator('main h1', { hasText: 'Prüfen: Februar 2027' }).waitFor();
+  await page.locator('#check-data').waitFor();
+  check('no plan: the sentence of the other pages', (await page.locator('#check-no-plan').innerText()).startsWith('Für diesen Monat gibt es noch keinen Plan.'),
+    await page.locator('#main').innerText());
+  check('no plan: a button to the Dienstplan', await page.locator('#check-no-plan a.btn[href="#/plan"]').innerText() === 'Zum Dienstplan');
+  check('no plan: no verdict, no gaps, no notes', await page.locator('#check-verdict, #check-gaps, #check-notes, #check-problems').count() === 0);
+
   // Viewers
   const viewer = await login('ansicht');
   await viewer.goto(`${base}/#/pruefen`);

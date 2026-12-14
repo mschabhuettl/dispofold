@@ -31,9 +31,9 @@ und der Monat wechselt von selbst (siehe [Schnellstart](schnellstart.md#3-demoda
 
 ## 2. Die Stammdaten prüfen lassen
 
-Bevor man plant, lohnt ein Blick auf **Prüfen** (1). Ohne Plan steht oben „Noch kein Plan für diesen Monat …“ (2),
-und die Seite zeigt nur den Abschnitt **Stammdaten** (3): Personen ohne Bereich, Bereiche ohne Bedarf, gewohnte
-Verteilungen, die nicht aufgehen.
+Bevor man plant, lohnt ein Blick auf **Prüfen** (1). Ohne Plan steht oben „Für diesen Monat gibt es noch keinen
+Plan.“ mit dem Knopf **Zum Dienstplan** (2), und die Seite zeigt nur den Abschnitt **Stammdaten** (3): Personen ohne
+Bereich, Bereiche ohne Bedarf, gewohnte Verteilungen, die nicht aufgehen.
 
 ![Prüfen vor dem Planen](../screenshots/schnellstart-05-pruefen.png)
 

@@ -56,7 +56,7 @@ export const TEXTS = {
 
   // Prüfen (stage 3: problem list, open demand, master data checks) and the fairness loads
   'check.title': 'Prüfen: {month}',
-  'check.noPlan': 'Noch kein Plan für diesen Monat: Regelverstöße und offener Bedarf erscheinen nach dem Planen.',
+  'check.toPlan': 'Zum Dienstplan',
   'check.problems.title': 'Regelverstöße',
   'check.account.title': 'Stundenkonto: Rest passt nicht in den Monat',
   'check.account.help': 'Das Stundenkonto soll bis Ende des Halbjahrs auf 0 kommen, aber dieser Monat kann seinen Teil nicht ganz aufnehmen.',

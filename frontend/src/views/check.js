@@ -34,7 +34,7 @@ export async function render(root, ctx) {
     : [null, null];
   const popover = createPopover('.chip');
   root.append(h('h1', {}, t('check.title', { month: monthLabel(month) })));
-  if (!planned) root.append(h('p.alert', {}, t('check.noPlan')));
+  if (!planned) root.append(h('p.alert', { id: 'check-no-plan' }, t('common.noPlan'), ' ', h('a.btn.btn-primary', { href: '#/plan' }, t('check.toPlan'))));
   else {
     const entries = problems && analysis ? problemEntries(problems, analysis.constraints, dataset.people) : null;
     // a duty despite an absence that planning again does not take away: fixed in the plan or a Vorgabe
