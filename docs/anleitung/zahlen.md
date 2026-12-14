@@ -60,7 +60,9 @@ Die Seite **Prüfen** steht in der Reihenfolge, in der man arbeitet. Alle Gruppe
 6. **Stammdaten:** was in den Stammdaten fehlt oder nicht zusammenpasst, unabhängig vom Plan.
 
 Bleibt eine Person mit dem Plusstunden-Ausgleich hängen, steht vor den Stammdaten noch **Stundenkonto: Rest passt
-nicht in den Monat**; auch das ist kein Regelverstoß. Wie man die Einträge abarbeitet:
+nicht in den Monat**; auch das ist kein Regelverstoß. Ebenso
+**Ersatztag 24./31.12. ohne offenen Betrag**: Eine Abwesenheit mit der Gutschrift **offener Ersatztag 24./31.12.**
+fand an den genannten Tagen keinen offenen Ersatztag und schreibt dort 0 h gut. Wie man die Einträge abarbeitet:
 [Planen und Prüfen](planen.md#probleme).
 
 ### Überbesetzung
