@@ -1127,7 +1127,7 @@ export const TEXTS = {
   'rules.param.maxWishesPerPerson.label': 'Wünsche je Person und Monat',
   'rules.param.maxWishesPerPerson.help': 'darüber hinaus nicht berücksichtigt',
   'rules.param.holidayWorkEarnsCompRest.label': 'Feiertagsdienst ergibt Ersatzruhe',
-  'rules.param.holidayWorkEarnsCompRest.help': 'KV, Feiertagsarbeit',
+  'rules.param.holidayWorkEarnsCompRest.help': 'Feiertagsarbeit: für wen das gilt, ist offen, deshalb einstellbar',
   'rules.param.nightStart.label': 'Nachtzeit Beginn',
   'rules.param.nightEnd.label': 'Nachtzeit Ende',
   'rules.param.nightMinHours.label': 'Mindeststunden in der Nachtzeit',

@@ -3,6 +3,23 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## Unveröffentlicht
+
+- **Regeln: Speichern mit Versionsstand:** Speichern zwei Planerinnen die Regeln vom selben Stand aus, überschrieb
+  die zweite bisher still die Änderung der ersten. Jetzt antwortet die zweite Speicherung mit einem Konflikt
+  (`409` `rules.conflict`); die Seite Regeln liest die Regeln neu und behält nur die eigenen Änderungen zum erneuten
+  Speichern. `GET /api/rules` liefert dafür `revision`, `PUT` verlangt sie (Kopfzeile `If-Match` oder Feld
+  `revision`), wie beim Planungsmonat ([API](docs/api.md)).
+- **Export: Verstöße nach dem aktuellen Stand:** Dateiname (`-mit-verstoessen`) und erste CSV-Zeile zählen die harten
+  Verstöße jetzt auf den Eingaben, wie sie beim Export sind, nicht mehr die beim Speichern des Plans gezählte Zahl.
+- **Freie Sonntage höchstens 5:** Kein Monat hat mehr Sonntage; hat ein Monat weniger als eingestellt, bleiben alle
+  frei. Die Doku sagt das jetzt ausdrücklich.
+- **Leser-Rolle:** Die Tabelle Personen → Bereiche zeigt Lesern nur noch „dabei“ oder „nicht dabei“
+  ([Nur lesen](docs/anleitung/nur-lesen.md)).
+- **Regeln (Doku):** Spielraum im Wochenschnitt, Monatsobergrenze und Kalenderhalbjahr als Planungsannahmen bzw.
+  Standard benannt, nicht als Norm.
+- **Härtung** bei Regelwerten, Importdaten und den Daten der Leser-Rolle.
+
 ## 0.54.0 (2026-12-14)
 
 Ein Update mit dem Windows-Setup lässt keine alten Programmdateien mehr liegen, und der Bau der Flatpak- und
