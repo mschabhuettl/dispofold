@@ -167,7 +167,7 @@ fixiert.“
 ### 11. Prüfen
 
 **Klicken:** Im Menü **Prüfen**, Reiter **Probleme**. Oben steht das Urteil („Nichts zu tun: 0 Regelverstöße, 0
-offene Dienste“ oder was zuerst zu tun ist), darunter Regelverstöße, offener Bedarf mit **Wer kann einspringen?**
+offene Dienste“ oder was zuerst zu tun ist), darunter Regelverstöße, Lücken mit **Wer kann einspringen?**
 und die Kennzahlen.
 
 **Sagen:** „Vor dem Aushang sagt Prüfen, ob noch etwas offen ist, und bei einer Lücke, wer einspringen kann.“

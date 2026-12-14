@@ -33,7 +33,7 @@ sind, je Person und mit den Vormonaten.
   Fairness zählt die Abweichung vom Mittel aller, die solche Dienste machen können.
 - Personen außerhalb des **Nachtausgleichs** sind bei der Belastung Nächte markiert, mit dem Grund: Ihre
   gewohnte Verteilung bestimmt die Nächte, oder sie machen nie Nacht. Wer im Nachtausgleich ist, hängt von der
-  Einstellung **Nachtdienste** unter [Regeln einstellen](einstellungen.md#planungsziele) ab.
+  Einstellung **Nachtdienste** unter [Regeln einstellen](einstellungen.md#schwerpunkte-der-planung) ab.
 - Wie viele Vormonate mitzählen, steht unter **Regeln** bei **Faire Verteilung** (Standard 3).
 
 **Wie man sie liest:** Die Fairness gleicht über mehrere Monate aus. Wer diesen Monat mehr Nächte hat, kann in den

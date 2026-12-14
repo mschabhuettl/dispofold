@@ -238,11 +238,11 @@ Das Namenskürzel einer Person, zum Beispiel „WER“. Der Dienstplan kann stat
 
 ## Lücke
 
-Eine Zeit, in der weniger Personen eingeplant sind, als der Bedarf verlangt, auch **Bedarfslücke**. Die Zeile
-**Bedarfslücken** im Dienstplan zählt sie je Tag; die Überschrift über dem Plan zählt stattdessen die
+Eine Zeit, in der weniger Personen eingeplant sind, als der Bedarf verlangt (früher auch „Bedarfslücke“). Die Zeile
+**Lücken** im Dienstplan zählt sie je Tag; die Überschrift über dem Plan zählt stattdessen die
 [offenen Dienste](#offene-dienste). Eine Lücke ist kein Fehler des Programms, sondern heißt: Es war niemand mehr
 frei, der den Dienst machen darf. Wer einspringen kann, nennt die Liste
-[Wer kann einspringen?](#wer-kann-einspringen). Siehe [Planen und Prüfen](planen.md#offener-bedarf).
+[Wer kann einspringen?](#wer-kann-einspringen). Siehe [Planen und Prüfen](planen.md#lücken).
 
 ## Nachtausgleich
 
@@ -330,7 +330,7 @@ Sonntage, frei mitten in einer Abwesenheit, Qualifikation, Abwesenheiten, Einsch
 ## Schicht
 
 Ein Dienst mit Beginn und Ende in einem Bereich, im Plan mit seinem [Code](#code), zum Beispiel „A1“. Jede Schicht hat eine
-**Schichtart** (Kategorie): Früh, Tag, Spät oder Nacht, oder „aus den Zeiten“.
+[Schichtart](#schichtart) (früher „Kategorie“): Früh, Tag, Spät oder Nacht, oder „aus den Zeiten“.
 
 ## Schichtart
 
@@ -344,8 +344,8 @@ ohne die Tage vor dem Eintritt und nach dem Austritt.
 
 ## Solver
 
-Der Teil des Programms, der plant. Er probiert in vielen Schritten Änderungen am Plan aus und behält, was die
-Bewertung verbessert.
+Der Teil des Programms, der plant; die Anleitung sagt dafür „die Planung“. Er probiert in vielen Schritten Änderungen
+am Plan aus und behält, was die Bewertung verbessert.
 
 ## Stammdaten
 
@@ -398,8 +398,8 @@ Hand einsetzbar“ und nannte nur diese Personen. Siehe [Wer kann einspringen?](
 
 ## Wichtigkeit
 
-Die Wahl **weniger**, **normal** oder **mehr** bei einem Planungsziel auf der Seite **Regeln**. Sie setzt die
-[Gewichte](#gewicht) der Regeln dieses Ziels auf einmal. Siehe [Regeln einstellen](einstellungen.md#planungsziele).
+Die Wahl **weniger**, **normal** oder **mehr** bei einem Schwerpunkt der Planung auf der Seite **Regeln**. Sie setzt
+die [Gewichte](#gewicht) der Regeln dieses Schwerpunkts auf einmal. Siehe [Regeln einstellen](einstellungen.md#schwerpunkte-der-planung).
 
 ## Wunsch
 

@@ -15,7 +15,7 @@ Krankmeldungen ein, besetzt offene Dienste und druckt den Plan. Planen und das E
 3. **Anzeige:** „Nachname Vorname“ (Standard) oder „Kürzel“ in der ersten Spalte; der Browser merkt sich die Wahl.
 4. **Ausgabe:** **Drucken**, der Export als XLSX, CSV und JSON und **Monat abschließen**.
 5. **Legende:** zugeklappt; ein Klick öffnet sie, der Browser merkt sich die Wahl.
-6. **Bedarfslücken:** die Zahl der Lücken je Tag. Die Zeile bleibt beim Scrollen unter den Tagen stehen; ein Klick
+6. **Lücken:** die Zahl der Lücken je Tag. Die Zeile bleibt beim Scrollen unter den Tagen stehen; ein Klick
    auf eine Zahl listet die Lücken des Tages, jede mit der Liste
    [Wer kann einspringen?](#wer-kann-einspringen).
 
@@ -142,9 +142,9 @@ neu (siehe [Planen](planen.md#wie-soll-geplant-werden)). Ein Beispiel mit Bilder
 
 ![Wer kann einspringen? bei einer Lücke](../screenshots/anfrage.png)
 
-Diese Liste steht bei jeder Lücke: im **Dienstplan** nach einem Klick auf die Zahl in der Zeile **Bedarfslücken**,
+Diese Liste steht bei jeder Lücke: im **Dienstplan** nach einem Klick auf die Zahl in der Zeile **Lücken**,
 unter **Funktionen** nach einem Klick auf eine Zelle der Zeile „offen“, in der Lückenliste der **Zeitachse** und
-unter **Prüfen**, **Offener Bedarf**. Sie nennt alle Personen des Bereichs, die an dem Tag frei sind (kein Dienst,
+unter **Prüfen**, **Lücken**. Sie nennt alle Personen des Bereichs, die an dem Tag frei sind (kein Dienst,
 keine Abwesenheit, nicht fixiert) und eine Schicht des Bereichs in dieser Lücke übernehmen können, ohne dass ein
 Regelverstoß entsteht (auch nicht bei den Höchststunden im Monat).
 
@@ -186,7 +186,7 @@ Ansicht beantwortet die Frage „Wer macht am 12. die Frühschicht in der Notruf
 - **In der Zelle** steht das Kürzel der Person, der ganze Name erscheint beim Darüberfahren. Unter **Anzeige**
   lässt sich stattdessen „Nachname Vorname“ wählen (Standard hier: „Kürzel“). Fixierte Dienste, Konflikte und
   Dienste nur von Hand sind markiert wie im Dienstplan.
-- **Zeile „offen“** (rot): Hat ein Bereich im Monat Bedarfslücken, steht direkt unter seinem Namen eine Zeile
+- **Zeile „offen“** (rot): Hat ein Bereich im Monat Lücken, steht direkt unter seinem Namen eine Zeile
   „offen“. Beim Scrollen bleiben Name und Zeile „offen“ des obersten Bereichs unter den Tagen stehen. Jede Lücke
   steht dort genau einmal, am Tag ihres Beginns (eine Lücke von 19:00 bis 07:00 also am ersten Tag), mit der Zahl
   der fehlenden Personen und der Uhrzeit, zum Beispiel „1 · 07:00-19:00“. Hat ein Tag mehr als drei Lücken,
@@ -243,7 +243,7 @@ Desktop-Programm den Druckdialog des Systems) mit einer eigenen Druckansicht; di
   gewähltem **Bereich** oder einer **Suche**). In den Zellen stehen die Codes der Schichten, Abwesenheiten mit
   ihrem Code, Ersatzruhe als „ER“; Wochenenden und Feiertage sind hinterlegt, fixierte Dienste eingerahmt,
   Konflikte rot. Neben dem Namen stehen die Wochenstunden, rechts die geplanten Stunden des Monats (**Std.**),
-  unten die Zeile **Bedarfslücken** mit der Zahl der Lücken je Tag.
+  unten die Zeile **Lücken** mit der Zahl der Lücken je Tag.
 - **Plan nach Funktion:** die Funktionen nach Bereichen wie am Bildschirm, die Zeile „offen“ mit den Lücken
   wird mitgedruckt.
 - **Anzeige:** Der Druck zeigt die Namen so, wie unter **Anzeige** gewählt. Im Reiter **Nach Personen** ist

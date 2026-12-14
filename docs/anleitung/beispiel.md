@@ -131,7 +131,7 @@ scrollt (Wischen, Umschalt und Mausrad oder die Bildlaufleiste unten).
 
 ![Prüfen nach dem Planen](../screenshots/beispiel-pruefen.png)
 
-1. **Das Urteil:** „Nichts zu tun: 0 Regelverstöße, 0 offene Dienste“. Regelverstöße und offener Bedarf fehlen,
+1. **Das Urteil:** „Nichts zu tun: 0 Regelverstöße, 0 offene Dienste“. Regelverstöße und Lücken fehlen,
    denn es gibt keine.
 2. **Hinweise zur Qualität** (mit der Zahl der Hinweise), zugeklappt. Aufgeklappt zuerst die drei
    häufigsten Regeln, dann die **Kennzahlen des Plans** mit der [Bewertung](begriffe.md#bewertung) in Worten, der
@@ -173,7 +173,7 @@ Dienst, fragt das Programm vorher, ob er entfernt werden soll.
 
 1. Die Überschrift ist jetzt gelb, etwa „2 Dienste offen (17 Stunden unbesetzt)“. Daneben steht
    **Plan veraltet: neu planen**: Die Eingaben haben sich nach der Planung geändert.
-2. Die Zeile **Bedarfslücken** zeigt an beiden Tagen eine 1. Ein Klick darauf öffnet die Lücken des Tages, jede
+2. Die Zeile **Lücken** zeigt an beiden Tagen eine 1. Ein Klick darauf öffnet die Lücken des Tages, jede
    mit der Liste **Wer kann einspringen?**.
 
 ![Wer für den offenen Dienst einspringen kann](../screenshots/beispiel-anfrage.png)

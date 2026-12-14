@@ -1,4 +1,4 @@
-// "Planungsziele" of the rules page: groups of quality rules with one Wichtigkeit each, a factor on the default
+// "Schwerpunkte der Planung" of the rules page: groups of quality rules with one Wichtigkeit each, a factor on the default
 // weights of the group's constraints, and the night setting.
 
 /** Group -> constraint ids (backend ConstraintCatalog); ids the catalogue lacks are left out. */
