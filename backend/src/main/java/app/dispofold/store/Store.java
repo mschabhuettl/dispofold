@@ -351,8 +351,12 @@ public class Store {
                 rs.getString(5), issued == null ? null : issued.toInstant(), rs.getBoolean(7));
     }
 
-    /** Notes that the stored plan of the month was printed or exported now; without a stored plan nothing. */
-    public void markIssued(YearMonth month) {
+    /**
+     * Notes that the stored plan of the month was printed or exported now; without a stored plan nothing. Like the
+     * other writes of the plan's row under the store's lock, so that it waits for a running transaction instead of
+     * timing out on the row's lock.
+     */
+    public synchronized void markIssued(YearMonth month) {
         try (Connection c = connection();
                 PreparedStatement ps = c.prepareStatement("update plan set issued = ? where ym = ?")) {
             bind(ps, java.sql.Timestamp.from(java.time.Instant.now()), month.toString());
@@ -363,7 +367,7 @@ public class Store {
     }
 
     /** Notes whether the last solve of the month ended at its time limit before its move limit. */
-    public void markTimeLimitReached(YearMonth month, boolean reached) {
+    public synchronized void markTimeLimitReached(YearMonth month, boolean reached) {
         try (Connection c = connection();
                 PreparedStatement ps = c.prepareStatement("update plan set time_limit_reached = ? where ym = ?")) {
             bind(ps, reached, month.toString());
@@ -374,7 +378,7 @@ public class Store {
     }
 
     /** Records the fingerprints of the inputs the plan is based on. */
-    public void savePlanInputs(YearMonth month, String inputHash, String previousHash) {
+    public synchronized void savePlanInputs(YearMonth month, String inputHash, String previousHash) {
         try (Connection c = connection();
                 PreparedStatement ps = c.prepareStatement(
                         "update plan set input_hash = ?, previous_hash = ? where ym = ?")) {
@@ -485,6 +489,14 @@ public class Store {
 
     /** The rules; rules saved with older default weights get the new defaults once (see V7 and upgradeRules). */
     public Rules rules() {
+        return rules(false);
+    }
+
+    /**
+     * The rules; rules of an older version are upgraded under the store's lock and read again there, so that a save
+     * in between keeps its change.
+     */
+    private Rules rules(boolean locked) {
         List<Rules> found = new ArrayList<>();
         int[] version = { app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION };
         query("select doc, weights_version from rules where id = 1", rs -> {
@@ -496,6 +508,11 @@ public class Store {
         }
         Rules rules = found.get(0);
         if (version[0] < app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION) {
+            if (!locked) {
+                synchronized (this) {
+                    return rules(true);
+                }
+            }
             rules = app.dispofold.solver.ConstraintCatalog.upgradeRules(rules, version[0]);
             saveRules(rules);
         }
