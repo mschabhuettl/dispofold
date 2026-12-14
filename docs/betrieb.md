@@ -40,7 +40,8 @@ die Oberfläche aus und leitet `/api` an das Backend weiter, Port 8080).
 Alle Einstellungen stehen in `.env` (Vorlage: `env.example` aus dem Release). Die Geheimnisse müssen echte,
 zufällige Werte sein. Das Backend startet nicht, wenn der Sitzungsschlüssel kürzer als 32 Zeichen ist, wenn
 Sitzungsschlüssel oder Datenbankpasswort wie ein Platzhalter aussehen (zum Beispiel `changeme`, `bitte-aendern`,
-`example`, `passwort`, `dienstplanung`) oder wenn ein Benutzer kein bcrypt-Passwort hat.
+`example`, `passwort`, `dienstplanung`), wenn ein Benutzer kein bcrypt-Passwort hat oder wenn ein bcrypt-Hash mit
+Kosten unter 10 erzeugt wurde (`htpasswd -B` ohne `-C` nimmt 5).
 
 ```bash
 openssl rand -hex 24      # Wert für DB_PASSWORD
@@ -60,6 +61,11 @@ einfache Anführungszeichen setzen, damit Compose die `$` nicht ersetzt:
 ```bash
 APP_USERS='planer:$2y$10$....:planner,leitung:$2y$10$....:viewer'
 ```
+
+Ein neuer Hash für einen Benutzer (neues Passwort) beendet nach dem Neustart des Backends dessen Sitzungen.
+Abmelden löscht das Sitzungs-Cookie nur im Browser; eine Kopie davon gilt weiter, bis sie zwei Stunden nicht
+benutzt wurde. Ist ein Cookie in fremde Hände geraten (zum Beispiel an einem geteilten Rechner), beendet ein neuer
+`SESSION_ENCRYPTION_KEY` mit Neustart sofort alle Sitzungen; danach melden sich alle neu an.
 
 Rollen: `planner` darf alles (Import, Eingaben, Planen, Ändern, Gewichte, Export, Monatsabschluss). `viewer`
 darf nur lesen: keine Exporte, keine Wünsche, keine Einschränkungen, Abwesenheiten nur als „abwesend“.
@@ -129,8 +135,10 @@ Die Registry hat die Images für amd64 und arm64 unter demselben Namen; Docker h
 ### Reverse Proxy, HTTPS und Anmeldebegrenzung
 
 Die Oberfläche spricht nur HTTP auf `HTTP_PORT`. Für den Zugriff im Netz gehört ein Reverse Proxy mit HTTPS
-davor (zum Beispiel der vorhandene der IT). Er soll `X-Forwarded-Proto` und `X-Forwarded-For` setzen. Der Port
-`HTTP_PORT` sollte dann nur für den Proxy erreichbar sein.
+davor (zum Beispiel der vorhandene der IT). Er soll `X-Forwarded-Proto` und `X-Forwarded-For` selbst setzen (nicht
+die Werte des Browsers durchreichen) und den `Host` des Browsers unverändert weitergeben. Der Port `HTTP_PORT`
+sollte dann nur für den Proxy erreichbar sein: nginx im Container gibt ein mitgeschicktes `X-Forwarded-Proto` an
+das Backend weiter, ohne Proxy davor bestimmt es also der Browser.
 
 nginx im Container begrenzt Anmeldeversuche auf 10 je Minute (kurz bis zu 5 mehr) je Client-Adresse, danach
 antwortet es mit `429`. Gezählt wird die Adresse, von der nginx die Verbindung bekommt. **Hinter einem Reverse
