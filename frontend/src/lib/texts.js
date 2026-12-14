@@ -265,6 +265,7 @@ export const TEXTS = {
   'areaMatrix.group': '{state}: {count}',
   'areaMatrix.groupEmpty': 'Niemand.',
   'rules.conflict': 'Jemand anderer hat die Regeln inzwischen gespeichert. Sie sind neu gelesen, die eigenen Änderungen stehen noch darin: bitte prüfen und erneut speichern.',
+  'rules.conflictReadFailed': 'Jemand anderer hat die Regeln inzwischen gespeichert, sie konnten nicht neu gelesen werden ({error}). Die eigenen Änderungen stehen noch da: bitte erneut speichern.',
   'areaMatrix.conflict':'Jemand anderer hat inzwischen gespeichert. Die Tabelle ist neu gelesen, die eigenen Änderungen stehen noch darin: bitte prüfen und erneut speichern.',
   'areaState.plannable': 'planbar',
   'areaState.manual': 'nur von Hand',

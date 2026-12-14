@@ -82,12 +82,17 @@ const LAW_FIELDS = ['minDailyRestHours', 'minWeeklyRestHours', 'maxDutyHours', '
   'averagingPeriod', 'averagingWeeks', 'averageTolerancePercent', 'minFreeSundays', 'freeInsideAbsence', 'holidayWorkEarnsCompRest'];
 
 /**
- * route: the route's parameters (none here); kept: the own changes ({ params, weights }) of a save that conflicted,
- * put onto the rules read again.
+ * route: the route's parameters (none here); kept: a function giving the own changes ({ params, weights }) of a save
+ * that conflicted, put onto the rules read again.
  */
 export async function render(root, ctx, route = [], kept = null) {
   const { api, canEdit } = ctx;
   const [constraints, rules, dataset] = await Promise.all([api.constraints(), api.rules(), ctx.dataset().catch(() => null)]);
+  if (kept) {
+    // read anew after a conflict: the own changes are taken and the old form goes only once the rules are read
+    kept = kept();
+    root.replaceChildren();
+  }
   const demo = isDemo(dataset);
   const weights = Object.fromEntries(constraints.map((c) => [c.id, c.weight ?? rules.weights?.[c.id] ?? c.defaultWeight]));
   // a copy of everything loaded, so that fields this page does not know are saved unchanged
@@ -322,9 +327,14 @@ export async function render(root, ctx, route = [], kept = null) {
     });
     if (conflict) {
       // someone else saved meanwhile: read anew, keep only the own changes on top, save again
-      const own = { params: ownChanges(loaded, params), weights: ownChanges(loadedWeights, weights) };
-      root.replaceChildren();
-      await render(root, ctx, route, own);
+      // if reading fails, the form with the own changes stays
+      const own = () => ({ params: ownChanges(loaded, params), weights: ownChanges(loadedWeights, weights) });
+      try {
+        await render(root, ctx, route, own);
+      } catch (e) {
+        toast(t('rules.conflictReadFailed', { error: e.message || String(e) }), true);
+        return;
+      }
       toast(t('rules.conflict'), true);
       return;
     }
