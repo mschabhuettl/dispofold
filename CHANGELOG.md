@@ -21,8 +21,11 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 - **Härtung von Anmeldung, Server und Import:** Schreibende Anfragen aus dem Browser kommen im Server-Betrieb nur
   noch von den eigenen Seiten an (sonst `403 security.foreignOrigin`). Ein neuer Passwort-Hash beendet die Sitzungen
-  des Benutzers; nach dem Update melden sich deshalb alle einmal neu an. Der Server startet nicht mit bcrypt-Hashes
-  unter Kosten 10 (`htpasswd -B -C 10`). nginx sendet `Referrer-Policy: same-origin`. Der Browser-Modus unter Linux
+  des Benutzers; nach dem Update melden sich deshalb alle einmal neu an. Hat ein bcrypt-Hash in `APP_USERS` Kosten
+  unter 10, warnt jeder Start im Protokoll (`startup.usersWeakHash`, mit Benutzer und Befehl). Der dokumentierte
+  Befehl (`htpasswd -nBC 10`) erzeugt Kosten 10; Hashes, die mit `htpasswd -B` ohne `-C` erzeugt wurden (Kosten 5),
+  bitte neu erzeugen. **Ab Version 1.0 verhindert ein solcher Hash den Start.** nginx sendet
+  `Referrer-Policy: same-origin`. Der Browser-Modus unter Linux
   legt Name und Port nur für den eigenen Benutzer lesbar ab. Der Import aus dem alten Planungsprogramm liest nur
   reguläre Dateien in festen Größengrenzen, bricht zu aufwendige `re:`-Muster mit einer Meldung ab und übernimmt beim
   Import eines geprüften Laufs genau dessen Ergebnis ([Geheimnisse und Benutzer](docs/betrieb.md#geheimnisse-und-benutzer)).

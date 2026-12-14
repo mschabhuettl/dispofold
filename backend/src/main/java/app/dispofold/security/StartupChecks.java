@@ -19,7 +19,9 @@ import io.quarkus.runtime.StartupEvent;
 
 /**
  * Server build only: refuses to start with a missing, short or placeholder session key, a missing or placeholder
- * database password, an invalid APP_USERS value or a bcrypt hash in it below cost {@value #MIN_BCRYPT_COST}. The log names a code ({@code startup.<code>}), never a value.
+ * database password, or an invalid APP_USERS value. A bcrypt hash below cost {@value #MIN_BCRYPT_COST} is a warning on
+ * every start, naming the user and the cost (the start is not refused for it before 1.0). The log names a code
+ * ({@code startup.<code>}), never a secret.
  */
 @IfBuildProfile("prod")
 @ApplicationScoped
@@ -53,8 +55,8 @@ public class StartupChecks {
             LOG.warn("startup.noUsers: APP_USERS is empty, nobody can log in");
         }
         List<String> codes = problems(sessionKey.orElse(""), dbPassword.orElse(""));
-        if (users.lowestCost() < MIN_BCRYPT_COST) {
-            codes.add("usersWeakHash");
+        for (String warning : weakHashes(users)) {
+            LOG.warn(warning);
         }
         if (!codes.isEmpty()) {
             for (String code : codes) {
@@ -83,6 +85,16 @@ public class StartupChecks {
         return codes;
     }
 
+    /** One warning per user whose hash costs less than {@value #MIN_BCRYPT_COST}: who, what cost, how to renew. */
+    static List<String> weakHashes(AppUsers users) {
+        return users.costsBelow(MIN_BCRYPT_COST).entrySet().stream()
+                .map(e -> "startup.usersWeakHash: the bcrypt hash of user '" + e.getKey() + "' in APP_USERS has cost "
+                        + e.getValue() + ", below " + MIN_BCRYPT_COST + "; make a new one with: docker run --rm -it"
+                        + " httpd:2.4-alpine htpasswd -nBC " + MIN_BCRYPT_COST + " " + e.getKey()
+                        + " (from 1.0 such a hash stops the start)")
+                .toList();
+    }
+
     static boolean placeholder(String secret) {
         String s = secret.trim().toLowerCase(Locale.ROOT);
         return PLACEHOLDERS.stream().anyMatch(s::contains) || WEAK.contains(s);
@@ -95,8 +107,6 @@ public class StartupChecks {
             case "sessionKeyShort" -> "SESSION_ENCRYPTION_KEY has fewer than " + MIN_SESSION_KEY_LENGTH + " characters";
             case "dbPasswordMissing" -> "DB_PASSWORD is not set";
             case "dbPasswordPlaceholder" -> "DB_PASSWORD is a placeholder";
-            case "usersWeakHash" -> "APP_USERS has a bcrypt hash with a cost below " + MIN_BCRYPT_COST
-                    + " (htpasswd -B -C " + MIN_BCRYPT_COST + ")";
             default -> code;
         };
     }
