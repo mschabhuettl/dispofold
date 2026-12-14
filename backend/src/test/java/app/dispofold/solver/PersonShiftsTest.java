@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import app.dispofold.model.AbsenceType;
 import app.dispofold.model.Dataset;
 import app.dispofold.model.DemandRule;
 import app.dispofold.model.DutyHistory;
@@ -53,7 +54,11 @@ class PersonShiftsTest {
                         : new DutyHistory(Map.of("AN-T", 30), Map.of("12", 30)))).toList();
         Set<String> ids = new java.util.HashSet<>(shifts.stream().map(ShiftType::id).toList());
         Dataset changed = new Dataset(d.format(), d.version(), d.source(), d.areas(), shifts, demand, d.holidays(),
-                d.absenceTypes(), people, d.restrictions().stream()
+                // absences protect only their own day here: no duty into a protected day takes nights from the
+                // people of both areas before their absences and moves day duties between them (a rule of its own)
+                d.absenceTypes().stream().map(t -> new AbsenceType(t.code(), t.name(), t.reducesTarget(),
+                        t.chargesAccount(), t.compensatoryRest(), t.color(), t.credit(), t.sick(), false)).toList(),
+                people, d.restrictions().stream()
                         .filter(x -> x.shiftId() == null || ids.contains(x.shiftId())).toList(),
                 d.history(), d.periods());
         return new PlanningInput(changed, new app.dispofold.model.Period(base.period().month(),
