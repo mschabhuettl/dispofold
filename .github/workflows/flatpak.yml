@@ -49,21 +49,37 @@ jobs:
       - name: Cache of the Maven repository of the lists (Maven Central answered 429 now and then)
         # only an exact match: the same inputs give the same files as a fresh run, and flatpak-builder downloads
         # every file of the list again from Maven Central and checks it against the list's SHA-256. One cache for
-        # both architectures, as the list is the same for both (generate-sources.sh adds the other one's native jars)
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        # both architectures, as the list is the same for both (generate-sources.sh adds the other one's native jars).
+        # Only main writes it (after the lists), branches and tags read main's
+        id: m2
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/flatpak-m2
           key: flatpak-m2-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties', 'flatpak/generate-sources.sh', 'flatpak/maven-sources.py') }}
       - name: Lists of the dependencies
         run: MAVEN_REPO=~/flatpak-m2 flatpak/generate-sources.sh
+      - name: Maven repository of the lists into the cache (main only)
+        if: github.ref == 'refs/heads/main' && steps.m2.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/flatpak-m2
+          key: ${{ steps.m2.outputs.cache-primary-key }}
       - name: Cache of the downloads of flatpak-builder (the same reason)
-        # flatpak-builder keeps every download under the SHA-256 that the lists and the manifest give for it
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        # flatpak-builder keeps every download under the SHA-256 that the lists and the manifest give for it; only
+        # main writes it (after the build)
+        id: downloads
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .flatpak-builder/downloads
           key: flatpak-downloads-${{ hashFiles('flatpak/generated/*.json', 'flatpak/io.github.mschabhuettl.Dispofold.yml') }}
       - name: Build without network and lint
         run: flatpak/build.sh
+      - name: Downloads of flatpak-builder into the cache (main only)
+        if: github.ref == 'refs/heads/main' && steps.downloads.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .flatpak-builder/downloads
+          key: ${{ steps.downloads.outputs.cache-primary-key }}
       - name: Install into an empty user installation and run the self-test
         run: flatpak/smoke-test.sh flatpak/out/*.flatpak smoke
       - name: Result and screenshots

@@ -20,7 +20,7 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   und musste von Hand neu gestartet werden. `flatpak/generate-sources.sh` versucht den Maven-Schritt jetzt bis zu
   dreimal, mit 30 und 60 Sekunden Pause, die übrigen Downloads ebenso. Die CI hält außerdem die dafür geladenen
   Maven-Dateien und die Downloads des Flatpak-Baus im Cache, solange sich die Abhängigkeiten nicht ändern, und fragt
-  Maven Central dann gar nicht erst.
+  Maven Central dann gar nicht erst. Nur Läufe auf `main` schreiben diesen Cache, Branches und Tags lesen ihn.
   Die Flatpak-Dateien bleiben dieselben. Grenzen: Ein echter Fehler im Build fällt erst nach dem dritten Versuch auf,
   einige Minuten später; ändern sich die Abhängigkeiten, kann eine längere Sperre von Maven Central den Bau
   weiterhin aufhalten.
