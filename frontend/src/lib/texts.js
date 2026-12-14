@@ -1666,6 +1666,7 @@ export const TEXTS = {
   'error.desktop.challenge.invalid': 'Die Prüfung des Programmfensters ist fehlgeschlagen.',
   'error.security.unauthenticated': 'Bitte anmelden.',
   'error.security.forbidden': 'Dafür fehlt die Berechtigung.',
+  'error.security.foreignOrigin': 'Änderungen sind nur über die Seiten von Dispofold möglich.',
   'error.security.desktopLogin': 'Bitte Dispofold über das Programm öffnen.',
   'error.security.desktopForeign': 'Diese Anfrage kommt nicht aus dem Dispofold-Fenster und wurde abgelehnt.',
   'error.desktop.update.settingsMissing': 'Die Update-Einstellungen fehlen.',
