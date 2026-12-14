@@ -88,6 +88,19 @@ class RuleCountsTest {
     }
 
     @Test
+    void aNightOfThePreviousMonthCountsForTheFirstWeek() {
+        // February 2027 begins on a Monday: the night of Sunday 31 January reaches into Monday 1, the nights on
+        // Tuesday, Thursday and Saturday touch the other days; Monday 06:30 to Tuesday 21:30 is 39 hours of rest
+        YearMonth february = YearMonth.of(2027, 2);
+        PlanningInput january = input(List.of(), List.of(), List.of(), null);
+        PlanningInput in = new PlanningInput(january.dataset(), new Period(february, List.of(), List.of(), List.of(),
+                List.of(new app.dispofold.model.PreviousDuty(PERSON, jan(31), "AN-N"))), january.rules(),
+                List.of(2, 4, 6).stream().map(d -> new PlanAssignment(PERSON, february.atDay(d), "AN-N", false, false))
+                        .toList());
+        assertThat(RuleCounts.count(in).weeksWithoutFreeDay()).isEqualTo(1);
+    }
+
+    @Test
     void moreThanTheLongestDutyInside24HoursCounts() {
         // 07:00 to 19:00 on Monday and 06:30 on Tuesday: 12.5 hours from Monday 07:00 to Tuesday 07:00
         assertThat(RuleCounts.count(input(List.of(cell(18, "AN-T"), cell(19, "AN-F")), List.of(), List.of(), null))

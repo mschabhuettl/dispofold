@@ -56,11 +56,12 @@ public final class RuleCounts {
         int protectedAbsence = 0, otherAbsence = 0, exit = 0, weeks = 0, over = 0;
         Map<Staff, List<DutyCell>> work = new HashMap<>();
         for (DutyCell c : roster.getCells()) {
-            if (!c.isInMonth() || !c.isWork() || c.isCompRest()) {
+            if (!c.isWork() || c.isCompRest()) {
                 continue;
             }
+            // duties of the previous month count for the weeks and the 24 hours, but are not counted themselves
             work.computeIfAbsent(c.getStaff(), s -> new ArrayList<>()).add(c);
-            if (!c.reachesIntoNextDay()) {
+            if (!c.isInMonth() || !c.reachesIntoNextDay()) {
                 continue;
             }
             Person p = people.get(c.getStaff().getId());
@@ -90,6 +91,9 @@ public final class RuleCounts {
                 }
             }
             for (DutyCell a : cells) {
+                if (!a.isInMonth()) {
+                    continue;
+                }
                 long end = a.getStart() + DAY;
                 long minutes = 0;
                 for (DutyCell b : cells) {
