@@ -49,6 +49,9 @@ class ReadConsistencyTest {
     @Inject
     Store store;
 
+    @Inject
+    javax.sql.DataSource dataSource;
+
     @BeforeEach
     void importData() throws Exception {
         HookedStore.afterPeriodRead = null;
@@ -236,6 +239,47 @@ class ReadConsistencyTest {
         } finally {
             HookedStore.atPeriodMonthsCall = null;
             FakePlanningFacade.analyzeMillis = 0;
+        }
+    }
+
+    @Test
+    void rulesOfAnOlderVersionAreUpgradedWithoutLosingASaveInBetween() throws Exception {
+        store.saveRules(app.dispofold.model.Rules.defaults());
+        try (java.sql.Connection c = dataSource.getConnection(); java.sql.Statement s = c.createStatement()) {
+            s.execute("update rules set weights_version = "
+                    + (app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION - 1));
+        }
+        // while a reader upgrades the old rules it read, another reader upgrades them too and a planner then saves a
+        // change based on the stored revision
+        CompletableFuture<?>[] saving = new CompletableFuture<?>[1];
+        HookedStore.beforeSaveRules = () -> {
+            saving[0] = CompletableFuture.runAsync(() -> {
+                store.rules();
+                store.saveRules(app.dispofold.model.Rules.defaults().withHabitMonths(7),
+                        store.storedRules().revision());
+            });
+            try {
+                saving[0].get(500, TimeUnit.MILLISECONDS);
+            } catch (TimeoutException waiting) {
+                // the save waits for the upgrade
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        };
+        try {
+            store.rules();
+            boolean refused;
+            try {
+                saving[0].get(5, TimeUnit.SECONDS);
+                refused = false;
+            } catch (java.util.concurrent.ExecutionException e) {
+                refused = e.getCause() instanceof Store.ConflictException;
+            }
+            // the planner's change is either kept or refused as a conflict, never lost silently
+            assertThat(refused || Integer.valueOf(7).equals(store.rules().habitMonths())).isTrue();
+        } finally {
+            HookedStore.beforeSaveRules = null;
+            store.saveRules(app.dispofold.model.Rules.defaults());
         }
     }
 

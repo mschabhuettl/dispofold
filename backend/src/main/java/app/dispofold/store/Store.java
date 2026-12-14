@@ -485,6 +485,14 @@ public class Store {
 
     /** The rules; rules saved with older default weights get the new defaults once (see V7 and upgradeRules). */
     public Rules rules() {
+        return rules(false);
+    }
+
+    /**
+     * The rules; rules of an older version are upgraded under the store's lock and read again there, so that a save
+     * in between keeps its change.
+     */
+    private Rules rules(boolean locked) {
         List<Rules> found = new ArrayList<>();
         int[] version = { app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION };
         query("select doc, weights_version from rules where id = 1", rs -> {
@@ -496,6 +504,11 @@ public class Store {
         }
         Rules rules = found.get(0);
         if (version[0] < app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION) {
+            if (!locked) {
+                synchronized (this) {
+                    return rules(true);
+                }
+            }
             rules = app.dispofold.solver.ConstraintCatalog.upgradeRules(rules, version[0]);
             saveRules(rules);
         }
