@@ -70,6 +70,29 @@ class ImportTest {
     }
 
     @Test
+    void aTypeChangedOnlyInWhatAnImportKeepsIsNoNote() throws Exception {
+        String dataset = mapper.writeValueAsString(TestData.dataset(java.time.YearMonth.of(2033, 11)));
+        given().contentType(ContentType.JSON).body(dataset).post("/api/import/dataset?replace=true").then()
+                .statusCode(200);
+        long revision = given().get("/api/dataset").then().extract().jsonPath().getLong("revision");
+        String vacation = "{\"code\":\"U\",\"name\":\"Urlaub\",\"reducesTarget\":true,\"chargesAccount\":false,"
+                + "\"compensatoryRest\":false,\"color\":\"#A3C585\",\"wholeDay\":false,\"credit\":\"PLANNED_DUTY\"}";
+        given().contentType(ContentType.JSON).header("If-Match", revision).body(vacation)
+                .put("/api/dataset/absenceTypes/U").then().statusCode(200);
+        revision = given().get("/api/dataset").then().extract().jsonPath().getLong("revision");
+        String rest = "{\"code\":\"ER\",\"name\":\"Ersatzruhetag\",\"reducesTarget\":true,\"chargesAccount\":false,"
+                + "\"compensatoryRest\":true,\"color\":\"#8FD3C7\"}";
+        given().contentType(ContentType.JSON).header("If-Match", revision).body(rest)
+                .put("/api/dataset/absenceTypes/ER").then().statusCode(200);
+        // the import keeps the whole day setting and the credit of U, not the new name of ER
+        given().contentType(ContentType.JSON).body(dataset).post("/api/import/dataset?keep=true").then()
+                .statusCode(200)
+                .body("notes.findAll { it.code == 'corrections.master' }.params.key", equalTo(List.of("ER")));
+        given().get("/api/dataset").then().body("absenceTypes.find { it.code == 'U' }.wholeDay", equalTo(false))
+                .body("absenceTypes.find { it.code == 'U' }.credit", equalTo("PLANNED_DUTY"));
+    }
+
+    @Test
     void theWholeDaySettingOfATypeSetInDispofoldSurvivesAnImportWithoutOne() throws Exception {
         String dataset = mapper.writeValueAsString(TestData.dataset(java.time.YearMonth.of(2033, 10)));
         given().contentType(ContentType.JSON).body(dataset).post("/api/import/dataset?replace=true").then()

@@ -250,7 +250,9 @@ public final class Corrections {
         }
         master(notes, "area", base.areas(), current.areas(), Area::id);
         master(notes, "shift", base.shifts(), current.shifts(), ShiftType::id);
-        master(notes, "absenceType", base.absenceTypes(), current.absenceTypes(), AbsenceType::code);
+        // the credit and the whole day setting stay on every import that has none for the type: no note for them
+        master(notes, "absenceType", withoutKept(base.absenceTypes()), withoutKept(current.absenceTypes()),
+                AbsenceType::code);
         master(notes, "holiday", base.holidays(), current.holidays(), h -> String.valueOf(h.date()));
 
         Map<String, List<DemandRule>> demand = new LinkedHashMap<>();
@@ -263,6 +265,11 @@ public final class Corrections {
             }
         }
         return new Changes(people, excluded, demand, notes);
+    }
+
+    private static List<AbsenceType> withoutKept(List<AbsenceType> types) {
+        return list(types).stream().map(t -> new AbsenceType(t.code(), t.name(), t.reducesTarget(),
+                t.chargesAccount(), t.compensatoryRest(), t.color(), null, t.sick(), null)).toList();
     }
 
     private static <T> void master(List<Issue> notes, String kind, List<T> base, List<T> current,

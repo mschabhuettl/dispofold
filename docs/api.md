@@ -96,7 +96,8 @@ Die Korrekturdatei enthält, was seit diesem Stand in Dispofold geändert wurde:
 `shiftMix`), ihre Einschränkungen als ganze Liste, `"exclude": true` für in Dispofold entfernte Personen und für
 Personen mit `excludedFrom` (dann nur dieser Eintrag) und `demand` je Bereich mit geänderten Bedarfsregeln. Was die Datei nicht ausdrücken kann (neue Personen, geänderte
 Ids, Namen und Kürzel, geänderte Bereiche, Schichten, Abwesenheitsarten und Feiertage, Werte mit Ids, die es im
-Ausgangsstand nicht gibt) steht in `notes` (nur Ids und Feldnamen). Dazu kommen die Korrekturen aus
+Ausgangsstand nicht gibt) steht in `notes` (nur Ids und Feldnamen). Anrechnung (`credit`) und „Ganzer Kalendertag
+geschützt“ (`wholeDay`) einer Art zählen dort nicht: Sie bleiben bei jedem Import, der für die Art keine Angabe hat. Dazu kommen die Korrekturen aus
 `appliedCorrections`, die noch gelten: je Person dieselben Felder mit dem Wert in Dispofold, `"exclude": true`
 für Personen, die Dispofold nicht kennt, und der Bedarf je Bereich. Ein Ausschluss aus `appliedCorrections` für
 eine Person, die in Dispofold ohne `excludedFrom` vorkommt, ist zurückgenommen und fehlt in der Datei. Je Person und Feld (Einschränkungen und Bedarf eines Bereichs als Ganzes) gilt der
