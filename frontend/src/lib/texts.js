@@ -1654,7 +1654,7 @@ export const TEXTS = {
   'error.rules.missing': 'Die Regeln fehlen.',
   'error.rules.nightWindow': 'Beginn und Ende der Nachtzeit sind ungültig.',
   'error.rules.minDailyRest': 'Die tägliche Ruhezeit muss mindestens {minHours} Stunden betragen.',
-  'error.rules.values': 'Einige Regelwerte sind ungültig (negativ oder fehlend).',
+  'error.rules.values': 'Einige Regelwerte sind ungültig (negativ, fehlend oder zu groß: Stunden höchstens 168, Prozent höchstens 100).',
   'error.rules.block': 'Der kürzeste Dienstblock darf nicht länger als der längste sein.',
   'error.rules.nightBlock': 'Der kürzeste Nachtblock darf nicht länger als der längste sein, der längste hat mindestens 1 Nacht.',
   'error.rules.accountShare': 'Der Ausgleich des Stundenkontos muss zwischen 0 und 100 % liegen.',

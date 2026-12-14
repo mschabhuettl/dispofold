@@ -70,15 +70,18 @@ public class RulesResource {
         if (r.nightStart() == null || r.nightEnd() == null) {
             return "rules.nightWindow";
         }
-        if (r.minDailyRestHours() < Rules.MIN_DAILY_REST_HOURS) {
+        if (!(r.minDailyRestHours() >= Rules.MIN_DAILY_REST_HOURS)) {
             return "rules.minDailyRest";
         }
-        if (r.minWeeklyRestHours() < 0 || r.maxDutyHours() <= 0 || r.maxWeekHours() <= 0
-                || r.maxAverageWeekHours() <= 0 || r.nightMinHours() < 0 || r.historyMonths() < 0
+        // every comparison is false for NaN, so each one says what is allowed
+        if (!within(r.minDailyRestHours(), 0, Rules.MAX_HOURS) || !within(r.minWeeklyRestHours(), 0, Rules.MAX_HOURS)
+                || !positive(r.maxDutyHours()) || !positive(r.maxWeekHours()) || !positive(r.maxAverageWeekHours())
+                || !within(r.nightMinHours(), 0, Rules.MAX_HOURS) || r.historyMonths() < 0
                 || r.maxWishesPerPerson() < 0 || r.averagingWeeks() < 1
-                || (r.maxOverTargetPercent() != null && r.maxOverTargetPercent() < 0)
+                || (r.maxOverTargetPercent() != null && !within(r.maxOverTargetPercent(), 0, Rules.MAX_PERCENT))
                 || (r.minFreeSundays() != null && r.minFreeSundays() < 0)
-                || (r.averageTolerancePercent() != null && !(r.averageTolerancePercent() >= 0))) {
+                || (r.averageTolerancePercent() != null
+                        && !within(r.averageTolerancePercent(), 0, Rules.MAX_PERCENT))) {
             return "rules.values";
         }
         if (r.minBlock() < 1 || r.maxBlock() < r.minBlock()) {
@@ -95,7 +98,7 @@ public class RulesResource {
         if (r.nightMin() < 0 || r.nightMax() < 1 || r.nightMax() < r.nightMin()) {
             return "rules.nightBlock";
         }
-        if (r.accountCarryShare() < 0 || r.accountCarryShare() > 1) {
+        if (!within(r.accountCarryShare(), 0, 1)) {
             return "rules.accountShare";
         }
         if (r.weights() != null && r.weights().values().stream().anyMatch(w -> w == null || w < 0)) {
@@ -105,6 +108,15 @@ public class RulesResource {
             return "rules.timeZone";
         }
         return null;
+    }
+
+    private static boolean within(double value, double min, double max) {
+        return value >= min && value <= max;
+    }
+
+    /** More than 0 hours, at most {@link Rules#MAX_HOURS}. */
+    private static boolean positive(double hours) {
+        return hours > 0 && hours <= Rules.MAX_HOURS;
     }
 
     @GET

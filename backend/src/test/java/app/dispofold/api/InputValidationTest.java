@@ -77,4 +77,23 @@ class InputValidationTest {
         assertThat(RulesResource.problem(ok.withHabitMonths(0))).isEqualTo("rules.values");
         assertThat(RulesResource.problem(ok.withHabitMonths(13))).isEqualTo("rules.values");
     }
+
+    @Test
+    void ruleValuesMustBeFiniteAndBounded() {
+        Rules ok = Rules.defaults();
+        for (String hours : List.of("minDailyRestHours", "minWeeklyRestHours", "maxDutyHours", "maxWeekHours",
+                "maxAverageWeekHours", "nightMinHours")) {
+            for (double bad : new double[] { 1e308, Double.POSITIVE_INFINITY, Double.NaN, 168.5 }) {
+                assertThat(RulesResource.problem(TestData.rulesWith(ok, hours, bad))).as(hours + " = " + bad).isNotNull();
+            }
+            assertThat(RulesResource.problem(TestData.rulesWith(ok, hours, 168.0))).as(hours + " = 168").isNull();
+        }
+        assertThat(RulesResource.problem(TestData.rulesWith(ok, "accountCarryShare", Double.NaN))).isNotNull();
+        for (String percent : List.of("maxOverTargetPercent", "averageTolerancePercent")) {
+            for (double bad : new double[] { Double.NaN, Double.POSITIVE_INFINITY, 100.5 }) {
+                assertThat(RulesResource.problem(TestData.rulesWith(ok, percent, bad))).as(percent + " = " + bad).isNotNull();
+            }
+            assertThat(RulesResource.problem(TestData.rulesWith(ok, percent, 100.0))).as(percent + " = 100").isNull();
+        }
+    }
 }
