@@ -457,8 +457,10 @@ export default async function run({ base, browser, check, shots }) {
   // the newer edit is saved: the editor changed after unapplied JSON, then JSON typed after the editor
   await page.fill('#sp5-map-json', JSON.stringify({ ...MAPPING, ignoreShifts: ['J*'] }));
   await page.fill('[data-key="ignoreShifts.0.pattern"]', 'U*');
+  // (the toast of the loaded file may still show: the wait is for this save)
+  const saved = page.waitForResponse((r) => r.url().endsWith('/api/plugins/sp5/einstellungen') && r.request().method() === 'PUT');
   await page.click('#sp5-map-save');
-  await page.waitForFunction(() => document.querySelector('#toast')?.textContent.includes('Zuordnung gespeichert'));
+  await saved;
   check('an editor change after unapplied JSON is what is saved', JSON.stringify((await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body.mapping.ignoreShifts) === '["U*"]');
   check('the JSON view shows what was saved', (await page.inputValue('#sp5-map-json')).includes('"U*"'));
   await page.fill('[data-key="ignoreShifts.0.pattern"]', 'W*');

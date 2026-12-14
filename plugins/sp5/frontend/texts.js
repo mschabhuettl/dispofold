@@ -232,7 +232,7 @@ export const TEXTS = {
   'plugin.sp5.map.check.help': 'Der Server prüft die Zuordnung nach jeder Änderung wie der Export. Gespeichert werden kann sie trotzdem; der Server entscheidet beim Speichern.',
   'plugin.sp5.map.problems': '{count|Problem|Probleme}:',
   'plugin.sp5.map.noProblems': 'Keine Probleme.',
-  'plugin.sp5.map.noErrors': 'Keine Fehler in der Zuordnung. {count|Kürzel|Kürzel} im Ordner ohne Regel: Was keine Regel hat, wird nicht importiert.',
+  'plugin.sp5.map.noErrors': 'Keine Fehler in der Zuordnung. {count|Kürzel|Kürzel} im Ordner ohne Regel und nicht ignoriert.',
   'plugin.sp5.map.noObject': 'Die Zuordnung ist kein JSON-Objekt; sie lässt sich nur unten als JSON bearbeiten.',
   'plugin.sp5.map.notList': 'Muss eine Liste sein; unten als JSON berichtigen.',
   'plugin.sp5.map.invalid': 'ungültig',
