@@ -79,10 +79,13 @@ class ImportTest {
                 + "\"compensatoryRest\":false,\"color\":\"#A3C585\",\"wholeDay\":false}";
         given().contentType(ContentType.JSON).header("If-Match", revision).body(vacation)
                 .put("/api/dataset/absenceTypes/U").then().statusCode(200);
-        given().contentType(ContentType.JSON).body(dataset).post("/api/import/dataset?replace=true").then()
-                .statusCode(200);
-        given().get("/api/dataset").then().body("absenceTypes.find { it.code == 'U' }.wholeDay", equalTo(false))
-                .body("absenceTypes.find { it.code == 'ER' }.wholeDay", equalTo(null));
+        // carrying the changes over, and replacing them
+        for (String mode : List.of("keep", "replace")) {
+            given().contentType(ContentType.JSON).body(dataset).post("/api/import/dataset?" + mode + "=true").then()
+                    .statusCode(200);
+            given().get("/api/dataset").then().body("absenceTypes.find { it.code == 'U' }.wholeDay", equalTo(false))
+                    .body("absenceTypes.find { it.code == 'ER' }.wholeDay", equalTo(null));
+        }
         // a setting in the import wins
         String withSetting = dataset.replace("\"code\":\"U\",", "\"code\":\"U\",\"wholeDay\":true,");
         org.assertj.core.api.Assertions.assertThat(withSetting).isNotEqualTo(dataset);
