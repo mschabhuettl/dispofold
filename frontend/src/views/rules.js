@@ -304,10 +304,15 @@ export async function render(root, ctx, route = [], kept = null) {
     if (!form.reportValidity()) return;
     const body = { ...params, weights: weightsToSave(constraints, weights, rules.weights) };
     const sent = edits;
+    const sentParams = { ...params };
+    const sentWeights = { ...weights };
     let conflict = false;
     const saved = await guarded(async () => {
       try {
         params.revision = (await api.saveRules(body)).revision;
+        // what was sent is stored now: later changes, also back to a value first read, are own changes
+        Object.assign(loaded, sentParams);
+        Object.assign(loadedWeights, sentWeights);
         return true;
       } catch (e) {
         if (e.code !== 'rules.conflict') throw e;

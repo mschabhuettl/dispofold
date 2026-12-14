@@ -270,6 +270,16 @@ try {
   const merged = await putBody();
   check('saved again: the own change on top of the other one', merged.nightDistribution === 'EVEN' && merged.minDailyRestHours === 12,
     JSON.stringify([merged.nightDistribution, merged.minDailyRestHours]));
+  // a change back to the value first read, after a save from the same page, is an own change as well
+  await page.getByLabel('Wie bisher: jede Person behält ihren gewohnten Nachtanteil').check();
+  await page.evaluate(async () => {
+    const other = await (await fetch('/api/rules')).json();
+    await fetch('/api/rules', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...other, minDailyRestHours: 11 }) });
+  });
+  await Promise.all([page.waitForResponse(isPut), save()]);
+  await page.locator('#toast', { hasText: 'Jemand anderer hat die Regeln inzwischen gespeichert' }).waitFor();
+  check('after a save and a conflict the change back is kept', await nightMode() === 'HABIT', await nightMode());
+  check('and saved again', (await putBody()).nightDistribution === 'HABIT');
   await page.evaluate(async () => {
     const now = await (await fetch('/api/rules')).json();
     await fetch('/api/rules', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...now, minDailyRestHours: 11, nightDistribution: 'HABIT' }) });
