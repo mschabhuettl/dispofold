@@ -78,15 +78,23 @@ class RuleCountsTest {
                 List.of(new FixedAssignment(PERSON, jan(7), "AN-T")), null)).againstFixedDuty()).isEqualTo(1);
     }
 
+    /** The input with the weekly rest of 36 h (the default before 0.57), which the nights of the fixture leave. */
+    private static PlanningInput restOf36(PlanningInput in) {
+        return new PlanningInput(in.dataset(), in.period(), in.rules().withMinWeeklyRestHours(36), in.assignments());
+    }
+
     @Test
     void aWeekWithEnoughRestButNoFreeCalendarDayCounts() {
         // Monday 4 to Sunday 10: nights on Monday, Wednesday, Friday, Sunday touch every day; Tuesday 06:30 to
         // Wednesday 21:30 is 39 hours of rest
-        RuleCounts.MonthCounts c = RuleCounts.count(input(List.of(cell(4, "AN-N"), cell(6, "AN-N"), cell(8, "AN-N"),
-                cell(10, "AN-N")), List.of(), List.of(), null));
+        RuleCounts.MonthCounts c = RuleCounts.count(restOf36(input(List.of(cell(4, "AN-N"), cell(6, "AN-N"),
+                cell(8, "AN-N"), cell(10, "AN-N")), List.of(), List.of(), null)));
         assertThat(c.weeksWithoutFreeDay()).isEqualTo(1);
         // with Thursday free of duty the week has a free calendar day
-        assertThat(RuleCounts.count(input(List.of(cell(4, "AN-N"), cell(6, "AN-T"), cell(8, "AN-N"),
+        assertThat(RuleCounts.count(restOf36(input(List.of(cell(4, "AN-N"), cell(6, "AN-T"), cell(8, "AN-N"),
+                cell(10, "AN-N")), List.of(), List.of(), null))).weeksWithoutFreeDay()).isZero();
+        // with the weekly rest of 42 h the 39 hours are not enough: the week counts as a weekly rest violation instead
+        assertThat(RuleCounts.count(input(List.of(cell(4, "AN-N"), cell(6, "AN-N"), cell(8, "AN-N"),
                 cell(10, "AN-N")), List.of(), List.of(), null)).weeksWithoutFreeDay()).isZero();
     }
 
@@ -100,7 +108,7 @@ class RuleCountsTest {
                 List.of(new app.dispofold.model.PreviousDuty(PERSON, jan(31), "AN-N"))), january.rules(),
                 List.of(2, 4, 6).stream().map(d -> new PlanAssignment(PERSON, february.atDay(d), "AN-N", false, false))
                         .toList());
-        assertThat(RuleCounts.count(in).weeksWithoutFreeDay()).isEqualTo(1);
+        assertThat(RuleCounts.count(restOf36(in)).weeksWithoutFreeDay()).isEqualTo(1);
     }
 
     @Test

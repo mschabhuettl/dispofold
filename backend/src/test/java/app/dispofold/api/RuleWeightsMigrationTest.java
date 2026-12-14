@@ -248,4 +248,25 @@ class RuleWeightsMigrationTest {
         given().get("/api/rules").then().body("weights.overMinimum", equalTo(2000));
         assertThat(ConstraintCatalog.get(ConstraintCatalog.OVER_MINIMUM).defaultWeight()).isEqualTo(8000);
     }
+
+    @Test
+    void aWeeklyRestOf36TakesTheNewDefault42Once() throws Exception {
+        // saved by 0.56 (version 6) at the old default: the new default of the works agreement
+        storeOld(Rules.defaults().withMinWeeklyRestHours(36), 6);
+        given().get("/api/rules").then().statusCode(200).body("minWeeklyRestHours", equalTo(42.0f));
+        // another value set by hand stays
+        storeOld(Rules.defaults().withMinWeeklyRestHours(40), 6);
+        given().get("/api/rules").then().body("minWeeklyRestHours", equalTo(40.0f));
+        // the migrated rules save with their revision once; the same form again conflicts
+        storeOld(Rules.defaults().withMinWeeklyRestHours(36), 6);
+        String read = given().get("/api/rules").then().body("minWeeklyRestHours", equalTo(42.0f)).extract()
+                .asString();
+        given().contentType(ContentType.JSON).body(read).put("/api/rules").then().statusCode(200);
+        given().contentType(ContentType.JSON).body(read).put("/api/rules").then().statusCode(409)
+                .body("code", equalTo("rules.conflict"));
+        // saved by this version: 36 set by hand stays
+        storeOld(Rules.defaults().withMinWeeklyRestHours(36), ConstraintCatalog.WEIGHTS_VERSION);
+        given().get("/api/rules").then().body("minWeeklyRestHours", equalTo(36.0f));
+        assertThat(Rules.defaults().minWeeklyRestHours()).isEqualTo(42);
+    }
 }

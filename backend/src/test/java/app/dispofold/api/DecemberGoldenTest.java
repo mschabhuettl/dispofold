@@ -58,7 +58,10 @@ class DecemberGoldenTest {
 
     @Test
     void aDecemberIsAsIn0560() throws Exception {
-        store.saveRules(Rules.defaults());
+        // the test checks that the setting for 24 and 31 December, off, changes nothing, not the other defaults: the
+        // weekly rest of 36 h is set explicitly, as the 0.56.0 default (written as JSON, so that 0.56.0 runs it too)
+        store.saveRules(mapper.readValue(mapper.writeValueAsString(Rules.defaults())
+                .replaceFirst("\"minWeeklyRestHours\":[0-9.]+", "\"minWeeklyRestHours\":36.0"), Rules.class));
         Dataset d = TestData.dataset(MONTH);
         Period p = d.periods().get(0);
         List<Absence> absences = new ArrayList<>(p.absences());

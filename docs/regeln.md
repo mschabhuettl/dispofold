@@ -209,7 +209,7 @@ die Parameter (Seite Regeln, „Gesetz und Betriebsvereinbarung“; die Höchsts
 | Id | Regel | Quelle | Parameter (Standard) |
 |---|---|---|---|
 | `dailyRest` | Mindestens 11 h Ruhe zwischen zwei Diensten | KV, Ruhezeit | `minDailyRestHours` (11) |
-| `weeklyRest` | Mindestens 36 h ununterbrochene Ruhe je Kalenderwoche | KV, Ruhezeit | `minWeeklyRestHours` (36) |
+| `weeklyRest` | Mindestens 42 h ununterbrochene Ruhe je Kalenderwoche | Betriebsvereinbarung | `minWeeklyRestHours` (42) |
 | `maxDutyLength` | Ein Dienst dauert höchstens 12 h | KV, Durchrechnung | `maxDutyHours` (12) |
 | `maxWeekHours` | Höchstens 60 h Dienst je Kalenderwoche | KV, Durchrechnung | `maxWeekHours` (60) |
 | `maxMonthHours` | Im Monat höchstens das Soll (beim festen Anteil je Monat: das Ziel) plus eine Toleranz (Dienste, angerechnete Abwesenheiten und Ersatzruhe) | Planungsannahme (Betriebswert, keine Norm) | `maxOverTargetPercent` (10 %) |
