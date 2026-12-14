@@ -87,6 +87,18 @@ class UpdateWholeDayTest {
         // compensatory rest without a setting no longer protects: the plan is stale, though nothing in it changes
         withoutSetting("ER");
         assertThat(stale(month)).isTrue();
+
+        // kept as it is with a duty into a protected day: a hard violation, but the month closes and exports
+        long revision = given().get("/api/periods/" + month).then().extract().jsonPath().getLong("revision");
+        String period = "{\"month\":null,\"absences\":[{\"personId\":\"P0002\",\"date\":\"" + month.atDay(11)
+                + "\",\"typeCode\":\"U\"}],\"wishes\":[],\"fixed\":[],\"previousDuties\":[]}";
+        given().contentType(ContentType.JSON).header("If-Match", revision).body(period)
+                .put("/api/periods/" + month).then().statusCode(200);
+        cell(month, new PlanAssignment("P0002", month.atDay(10), "DR-N", false, true));
+        assertThat(stale(month)).isTrue();
+        assertThat(matches(month)).isEqualTo(1);
+        given().post("/api/plans/" + month + "/finalize").then().statusCode(200);
+        assertThat(exportName(month)).contains("mit-verstoessen");
     }
 
     @Test
