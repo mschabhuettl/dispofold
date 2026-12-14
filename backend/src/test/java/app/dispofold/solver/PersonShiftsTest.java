@@ -64,6 +64,19 @@ class PersonShiftsTest {
 
     /** Duties of the people with 10-hour histories on AN-T and on AN-Z in a solved month. */
     static Map<String, Long> duties(PlanningInput input) throws Exception {
+        return duties(input, TEN);
+    }
+
+    /** The people with 10-hour histories who have an absence in the month, or who have none. */
+    static Set<String> ten(PlanningInput input, boolean absent) {
+        Set<String> withAbsence = new java.util.HashSet<>();
+        input.period().absences().forEach(a -> withAbsence.add(a.personId()));
+        return TEN.stream().filter(id -> withAbsence.contains(id) == absent)
+                .collect(java.util.stream.Collectors.toSet());
+    }
+
+    /** Duties of the given people with 10-hour histories on AN-T and on AN-Z in a solved month. */
+    static Map<String, Long> duties(PlanningInput input, Set<String> who) throws Exception {
         TimefoldPlanningFacade facade = new TimefoldPlanningFacade();
         SolveProgress result = TimefoldPlanningFacadeTest.solve(facade, input, new SolveOptions(1, 600, 0, 100_000));
         PlanAnalysis analysis = facade.analyze(TimefoldPlanningFacadeTest.withAssignments(input,
@@ -71,7 +84,7 @@ class PersonShiftsTest {
         assertThat(analysis.hardViolations()).isZero();
         assertThat(analysis.gaps()).isEmpty();
         Map<String, Long> count = new HashMap<>();
-        result.assignments().stream().filter(a -> TEN.contains(a.personId()) && a.shiftId() != null
+        result.assignments().stream().filter(a -> who.contains(a.personId()) && a.shiftId() != null
                 && a.shiftId().startsWith("AN-")).forEach(a -> count.merge(a.shiftId(), 1L, Long::sum));
         return count;
     }
@@ -94,14 +107,26 @@ class PersonShiftsTest {
     @Test
     void aPersonWithAFewTenHourDutiesGetsTheTenHourShiftToo() throws Exception {
         // three duties of 10 hours in the history, fewer than the minimum: the 12-hour shift is still longer than
-        // every duty the person had
-        Map<String, Long> without = duties(input(false));
-        Map<String, Long> thin = duties(thin(input(true), 10));
+        // every duty the person had; counted for the people without absences (before them see the next test)
+        Set<String> present = ten(input(false), false);
+        Map<String, Long> without = duties(input(false), present);
+        Map<String, Long> thin = duties(thin(input(true), 10), present);
         long longWithout = without.getOrDefault("AN-T", 0L);
         long longThin = thin.getOrDefault("AN-T", 0L);
         assertThat(longThin).as("12 h duties of 10 h people with short histories %s, without %s", thin, without)
                 .isLessThanOrEqualTo(6);
         assertThat(2 * longThin).isLessThan(longWithout);
+    }
+
+    @Test
+    void aPersonWithAFewTenHourDutiesAndAbsencesGetsFewTwelveHourDuties() throws Exception {
+        // no duty runs into a vacation day: the nights before the absences of the people of both areas go to others,
+        // which leaves fewer people for the 12-hour day; 2 is the value measured with that rule (0 without it)
+        Set<String> absent = ten(input(false), true);
+        assertThat(absent).isNotEmpty();
+        Map<String, Long> thin = duties(thin(input(true), 10), absent);
+        assertThat(thin.getOrDefault("AN-T", 0L)).as("12 h duties of absent 10 h people with short histories %s", thin)
+                .isLessThanOrEqualTo(2);
     }
 
     @Test
