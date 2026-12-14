@@ -1331,7 +1331,7 @@ public class PlanService {
                     .map(s -> new HistoryEntry(s.personId(), month.toString(), HistoryEntry.PLAN, s.nights(),
                             s.weekendsWorked(), s.holidays(), s.unpopular(), s.wishes(), s.wishesMet(),
                             s.plannedHours(), s.accountAfter(), s.compRestBalanceAfter(), s.compRestPlanned(),
-                            s.compRestEarned(), weekly.get(s.personId())))
+                            s.compRestEarned(), weekly.get(s.personId()), s.freeDaysOpenAfter()))
                     .toList();
             StoredPlan stored = store.plan(month).orElseThrow();
             store.saveHistoryAndPlan(entries, with(p, PlanStatus.CLOSED, p.score(), p.assignments()),

@@ -180,7 +180,7 @@ public class PlanResource {
                 s.compRestPlanned(), s.compRestEarned(), s.compRestBalanceAfter(), s.singleDays(), s.historyNights(),
                 s.historyWeekends(), s.historyHolidays(), s.historyUnpopular(), 0, 0, s.availableDays(), 0,
                 s.averageWeekHours(), s.averageComplete(), s.averageLimitHours(), 0, 0, s.plannedMix(), null, null, null, null, null, null, null,
-                null, null, null, null, null);
+                null, null, null, null, null, null, null);
     }
 
     /**

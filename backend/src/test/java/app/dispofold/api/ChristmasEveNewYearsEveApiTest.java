@@ -7,7 +7,9 @@ import static org.hamcrest.Matchers.equalTo;
 
 import java.time.Duration;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import jakarta.inject.Inject;
 
@@ -15,7 +17,14 @@ import org.junit.jupiter.api.Test;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import app.dispofold.model.AbsenceCredit;
+import app.dispofold.model.AbsenceType;
+import app.dispofold.model.Absence;
 import app.dispofold.model.Dataset;
+import app.dispofold.model.FreeDayHours;
+import app.dispofold.model.HistoryEntry;
+import app.dispofold.model.Period;
+import app.dispofold.model.PlanAssignment;
 import app.dispofold.model.Rules;
 import app.dispofold.store.Store;
 import io.quarkus.test.junit.QuarkusTest;
@@ -92,5 +101,64 @@ class ChristmasEveNewYearsEveApiTest {
         given().contentType(ContentType.JSON)
                 .body(read.replaceFirst("\\{", "{\"christmasEveNewYearsEveFrom\":\"2063-13\","))
                 .put("/api/rules").then().statusCode(400).body("code", equalTo("request.rulesFormat"));
+    }
+
+    @Test
+    void closingADecemberWritesTheOpenDaysOffAndTheJanuaryTakesThem() throws Exception {
+        YearMonth december = YearMonth.of(2066, 12);
+        YearMonth january = december.plusMonths(1);
+        store.saveRules(Rules.defaults().withChristmasEveNewYearsEveFrom(december));
+        Dataset d = TestData.dataset(december);
+        List<AbsenceType> types = new ArrayList<>(d.absenceTypes());
+        types.add(new AbsenceType("EZ", "Ersatztag 24./31.12.", true, false, false, "#C9B3E6",
+                AbsenceCredit.FREE_DAY_HOURS));
+        Period jan = new Period(january, List.of(new Absence("P0004", january.atDay(5), "EZ")), List.of(),
+                List.of(), List.of());
+        Dataset both = new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), d.demand(),
+                d.holidays(), types, d.people(), d.restrictions(), d.history(), List.of(d.periods().get(0), jan));
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(both))
+                .post("/api/import/dataset?replace=true").then().statusCode(200);
+        try {
+            given().contentType(ContentType.JSON)
+                    .body(mapper.writeValueAsString(
+                            new PlanAssignment("P0004", december.atDay(24), "DR-T", false, false)))
+                    .put("/api/plans/" + december + "/cells").then().statusCode(200);
+            List<Map<String, Object>> closed = given().post("/api/plans/" + december + "/finalize").then()
+                    .statusCode(200).extract().path("find { it.personId == 'P0004' }.freeDaysOpenAfter");
+            assertThat(closed).hasSize(1);
+            assertThat(given().get("/api/plans/" + december + "/people/P0004").then().extract()
+                    .<List<Object>>path("stats.freeDaysOpenAfter")).hasSize(1);
+            assertThat(closed.get(0)).containsExactly(Map.entry("date", "2066-12-24"), Map.entry("hours", 12.0f));
+            given().get("/api/plans/" + january + "/people/P0004").then().statusCode(200)
+                    .body("stats.creditedHours", equalTo(12.0f)).body("stats.freeDaysOpenAfter.size()", equalTo(0));
+        } finally {
+            given().post("/api/plans/" + december + "/reopen");
+            store.saveRules(Rules.defaults());
+        }
+    }
+
+    @Test
+    void anImportCarriesTheOpenDaysOffAndRefusesWrongOnes() throws Exception {
+        YearMonth month = YearMonth.of(2067, 3);
+        Dataset d = TestData.dataset(month);
+        List<FreeDayHours> open = List.of(new FreeDayHours(java.time.LocalDate.of(2066, 12, 31), 7.5));
+        HistoryEntry h = d.history().get(0);
+        HistoryEntry with = new HistoryEntry(h.personId(), h.month(), h.source(), h.nights(), h.weekendsWorked(),
+                h.holidays(), h.unpopular(), h.wishes(), h.wishesMet(), h.hours(), h.hoursAccountAfter(),
+                h.compRestBalanceAfter(), h.compRestUsed(), h.compRestEarned(), h.weeklyHours(), open);
+        Dataset good = new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), d.demand(),
+                d.holidays(), d.absenceTypes(), d.people(), d.restrictions(), List.of(with), d.periods());
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(good))
+                .post("/api/import/dataset?replace=true").then().statusCode(200);
+        given().get("/api/plans/" + month + "/people/" + h.personId()).then().statusCode(200)
+                .body("stats.freeDaysOpenAfter[0].hours", equalTo(7.5f));
+        HistoryEntry wrong = TestData.with(with, "freeDaysOpenAfter",
+                List.of(new FreeDayHours(java.time.LocalDate.of(2066, 12, 31), 25)));
+        Dataset bad = new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), d.demand(),
+                d.holidays(), d.absenceTypes(), d.people(), d.restrictions(), List.of(wrong), d.periods());
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(bad))
+                .post("/api/import/dataset?replace=true").then().statusCode(400)
+                .body("errors.find { it.code == 'import.badHistoryValue' }.params.field",
+                        equalTo("freeDaysOpenAfter"));
     }
 }
