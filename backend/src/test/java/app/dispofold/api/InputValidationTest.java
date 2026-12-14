@@ -99,6 +99,13 @@ class InputValidationTest {
         }
     }
 
+    @Test
+    void moreFreeSundaysThanAMonthHasAreRejected() {
+        Rules ok = Rules.defaults();
+        assertThat(RulesResource.problem(TestData.with(ok, "minFreeSundays", 5))).isNull();
+        assertThat(RulesResource.problem(TestData.with(ok, "minFreeSundays", 6))).isEqualTo("rules.values");
+    }
+
     static boolean valid(Dataset d) {
         return DatasetValidator.validate(d, Rules.defaults()).ok();
     }

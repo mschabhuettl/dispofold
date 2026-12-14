@@ -79,7 +79,8 @@ public class RulesResource {
                 || !within(r.nightMinHours(), 0, Rules.MAX_HOURS) || r.historyMonths() < 0
                 || r.maxWishesPerPerson() < 0 || r.averagingWeeks() < 1
                 || (r.maxOverTargetPercent() != null && !within(r.maxOverTargetPercent(), 0, Rules.MAX_PERCENT))
-                || (r.minFreeSundays() != null && r.minFreeSundays() < 0)
+                || (r.minFreeSundays() != null
+                        && (r.minFreeSundays() < 0 || r.minFreeSundays() > Rules.MAX_FREE_SUNDAYS))
                 || (r.averageTolerancePercent() != null
                         && !within(r.averageTolerancePercent(), 0, Rules.MAX_PERCENT))) {
             return "rules.values";

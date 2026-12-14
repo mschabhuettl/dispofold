@@ -156,7 +156,7 @@ abgeschlossene Monate (`import.closed`) ist der Import gesperrt.
 | Methode | Pfad | Antwort |
 |---|---|---|
 | `GET` | `/api/rules` | `Rules` |
-| `PUT` | `/api/rules` | speichert `Rules` (Body), Antwort `Rules`; die Mindestruhe ist mindestens 11 Stunden, jeder Stundenwert höchstens 168 (eine Woche), jeder Prozentwert höchstens 100, sonst `400` mit `rules.values` |
+| `PUT` | `/api/rules` | speichert `Rules` (Body), Antwort `Rules`; die Mindestruhe ist mindestens 11 Stunden, jeder Stundenwert höchstens 168 (eine Woche), jeder Prozentwert höchstens 100, `minFreeSundays` höchstens 5, sonst `400` mit `rules.values` |
 | `GET` | `/api/constraints` | `[{ "id", "level", "defaultWeight", "weight", "tunable" }]`; nur Regeln mit `tunable: true` nehmen ein Gewicht aus `Rules.weights` an, für die anderen gilt immer `defaultWeight`. Name und Beschreibung jeder Regel stehen in der Oberfläche |
 
 `Rules.nightDistribution`: `"HABIT"` (Standard: wer eine gewohnte Verteilung je Kategorie hat, behält ihren

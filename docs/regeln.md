@@ -690,8 +690,9 @@ Ziels setzt die Gewichte seiner Regeln auf ein Vielfaches ihres Standards, gerun
 
 ### Freie Sonntage
 
-- Jede Person hat im Kalendermonat mindestens `minFreeSundays` Sonntage ohne Dienst (Standardwert 2, einstellbar;
-  0 schaltet die Regel aus). Gruppe Regelverstoß: ein Abzug je Sonntag zu viel.
+- Jede Person hat im Kalendermonat mindestens `minFreeSundays` Sonntage ohne Dienst (Standardwert 2, einstellbar
+  von 0 bis 5, 0 schaltet die Regel aus). Gruppe Regelverstoß: ein Abzug je Sonntag zu viel. Hat ein Monat weniger
+  Sonntage als eingestellt (5 in einem Monat mit vier Sonntagen), bleiben alle Sonntage frei.
 - Ein Sonntag ist frei, wenn kein Dienst ihn von 0 bis 24 Uhr berührt. Ein Nachtdienst von Samstag auf Sonntag
   nimmt den Sonntag also mit, auch wenn er am Morgen endet; so ist der Sonntag wirklich frei. Ein Nachtdienst
   ab Sonntagabend nimmt ihn ebenfalls.

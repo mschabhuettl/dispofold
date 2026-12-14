@@ -55,7 +55,7 @@ const PARAMS = [
 ];
 /** Bounds of number fields other than "at least 0". */
 const BOUNDS = { nightRestDays: [0, 4], dayToNightDays: [0, 4], nightBlockMax: [1, null], nightMixMonths: [1, 12], nightMixTolerance: [0, 10],
-  targetToleranceHours: [0, 40], usualShiftPercent: [0, 50], habitMonths: [1, 12] };
+  targetToleranceHours: [0, 40], usualShiftPercent: [0, 50], habitMonths: [1, 12], minFreeSundays: [0, 5] };
 const PARAM = Object.fromEntries(PARAMS.map((p) => [p[0], p]));
 /** Help per parameter: what it does and what raising or lowering it changes. */
 const PARAM_HELP = Object.fromEntries(PARAMS.map(([key]) => [key, t(`help.param.${key}`)]));
