@@ -56,10 +56,15 @@ class StartupChecksTest {
     }
 
     @Test
-    void aCheapPasswordHashStopsTheStart() {
-        // cost 4 is fine for tests, not for a server: below 10 (as htpasswd -C 10 in the docs) the start is refused
-        assertThatThrownBy(() -> checks(GOOD_KEY, "x7Rk2pQ9vL4mN8sT", "a:" + AppUsersTest.HASH10 + ":planner,b:"
-                + HASH + ":viewer").onStart(null)).isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("startup.usersWeakHash").hasMessageNotContaining(HASH);
+    void aCheapPasswordHashIsAWarningOnEveryStart() {
+        // cost 4 is fine for tests, not for a server: below 10 (as htpasswd -C 10 in the docs) each start warns,
+        // naming the user, the cost and the command; refusing the start waits for 1.0
+        StartupChecks c = checks(GOOD_KEY, "x7Rk2pQ9vL4mN8sT", "a:" + AppUsersTest.HASH10 + ":planner,b:" + HASH
+                + ":viewer");
+        c.onStart(null);
+        assertThat(StartupChecks.weakHashes(c.users)).singleElement().asString()
+                .startsWith("startup.usersWeakHash: the bcrypt hash of user 'b' in APP_USERS has cost 4, below 10")
+                .contains("htpasswd -nBC 10 b").doesNotContain(HASH.substring(7));
+        assertThat(StartupChecks.weakHashes(new AppUsers("a:" + AppUsersTest.HASH10 + ":planner"))).isEmpty();
     }
 }

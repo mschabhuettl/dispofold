@@ -16,13 +16,30 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   jetzt aufeinander. Historie und Status des Monats werden zusammen gespeichert: Schlägt das Speichern fehl, bleibt
   der Monat, wie er war, weder ein offener Monat mit Historie noch ein abgeschlossener ohne.
 
+- **Import nach einem abgeschlossenen Monat:** Fehlte im nächsten Import eine Person, die in einem abgeschlossenen
+  Monat vorkommt (etwa nach einem Austritt), verschwand sie aus den Stammdaten, und damit verschwanden ihre Dienste
+  aus Export und Auswertung des abgeschlossenen Monats. Das betrifft jede Person, die beim Abschluss eines Monats in
+  den Stammdaten war. Der Import behält sie jetzt wie eine ausgeschlossene Person,
+  ab dem ersten Tag nach dem letzten abgeschlossenen Monat, und nennt sie unter den Warnungen. In offenen Monaten
+  verliert sie ab diesem Tag ihre Dienste und Eingaben wie bisher. Kommt sie in einem späteren Import wieder, gilt
+  sie wieder normal ([REST-Schnittstelle](docs/api.md#stammdaten-und-import)).
+
+- **Vormonatsdienste mit einer Schicht, die es nicht mehr gibt:** Behält ein abgeschlossener Vormonat Dienste einer
+  Schicht, die ein späterer Import nicht mehr enthält, prüft die Planung Ruhezeit, Wochenruhe und Blöcke am
+  Monatsanfang nicht gegen diese Dienste. Das blieb bisher unbemerkt. Der Dienstplan zeigt jetzt „Vormonatsdienste
+  ohne Schicht“ mit der Zahl, und der Planstatus hat dafür das Feld `previousUnknownShifts`. Am Planen und an der
+  Bewertung ändert sich nichts.
+
 - **Import während einer Planung:** Der Import ist jetzt gesperrt, solange irgendein Monat geplant wird, nicht nur
   ein importierter (`409 import.solving`). Ein Lauf hätte sonst seinen Plan auf den alten Stammdaten gespeichert.
 
 - **Härtung von Anmeldung, Server und Import:** Schreibende Anfragen aus dem Browser kommen im Server-Betrieb nur
   noch von den eigenen Seiten an (sonst `403 security.foreignOrigin`). Ein neuer Passwort-Hash beendet die Sitzungen
-  des Benutzers; nach dem Update melden sich deshalb alle einmal neu an. Der Server startet nicht mit bcrypt-Hashes
-  unter Kosten 10 (`htpasswd -B -C 10`). nginx sendet `Referrer-Policy: same-origin`. Der Browser-Modus unter Linux
+  des Benutzers; nach dem Update melden sich deshalb alle einmal neu an. Hat ein bcrypt-Hash in `APP_USERS` Kosten
+  unter 10, warnt jeder Start im Protokoll (`startup.usersWeakHash`, mit Benutzer und Befehl). Der dokumentierte
+  Befehl (`htpasswd -nBC 10`) erzeugt Kosten 10; Hashes, die mit `htpasswd -B` ohne `-C` erzeugt wurden (Kosten 5),
+  bitte neu erzeugen. **Ab Version 1.0 verhindert ein solcher Hash den Start.** nginx sendet
+  `Referrer-Policy: same-origin`. Der Browser-Modus unter Linux
   legt Name und Port nur für den eigenen Benutzer lesbar ab. Der Import aus dem alten Planungsprogramm liest nur
   reguläre Dateien in festen Größengrenzen, bricht zu aufwendige `re:`-Muster mit einer Meldung ab und übernimmt beim
   Import eines geprüften Laufs genau dessen Ergebnis ([Geheimnisse und Benutzer](docs/betrieb.md#geheimnisse-und-benutzer)).

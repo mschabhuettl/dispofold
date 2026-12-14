@@ -106,6 +106,72 @@ class ReadConsistencyTest {
     }
 
     @Test
+    void aMonthClosedDuringAnImportKeepsThePeopleItHas() throws Exception {
+        YearMonth june = YearMonth.of(2044, 6);
+        YearMonth july = june.plusMonths(1);
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(TestData.dataset(june)))
+                .post("/api/import/dataset?replace=true").then().statusCode(200);
+        for (YearMonth m : List.of(june, july)) {
+            given().contentType(ContentType.JSON)
+                    .body(mapper.writeValueAsString(new PlanAssignment("P0006", m.atDay(5), "AN-T", false, true)))
+                    .put("/api/plans/" + m + "/cells").then().statusCode(200);
+        }
+        plans.closeMonth(june);
+        // while the import of a dataset without P0006 runs, another planner closes July
+        CompletableFuture<Void>[] closing = new CompletableFuture[1];
+        HookedStore.periodMonthsCall.set(2);
+        HookedStore.atPeriodMonthsCall = () -> {
+            closing[0] = CompletableFuture.runAsync(() -> {
+                try {
+                    plans.closeMonth(july);
+                } catch (RuntimeException refused) {
+                    // refused after the import (July lost the person's duty and is empty): the order holds
+                }
+            });
+            try {
+                closing[0].get(2, TimeUnit.SECONDS);
+            } catch (TimeoutException waiting) {
+                // the closing waits for the import
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        };
+        try {
+            app.dispofold.model.Dataset d = TestData.dataset(july.plusMonths(1));
+            given().contentType(ContentType.JSON).body(mapper.writeValueAsString(new app.dispofold.model.Dataset(
+                    d.format(), d.version(), d.source(), d.areas(), d.shifts(), d.demand(), d.holidays(),
+                    d.absenceTypes(), d.people().subList(0, 5), d.restrictions(), d.history(), d.periods())))
+                    .post("/api/import/dataset?replace=true").then().statusCode(200);
+            closing[0].get(10, TimeUnit.SECONDS);
+            String from = given().get("/api/dataset").then().extract().jsonPath()
+                    .getString("people.find { it.id == 'P0006' }.excludedFrom");
+            boolean julyHasDuty = plans.plan(july).assignments().stream()
+                    .anyMatch(a -> a.personId().equals("P0006") && a.shiftId() != null);
+            // a closed July with the person's duty needs the person in July
+            if (plans.isClosed(july) && julyHasDuty) {
+                assertThat(java.time.LocalDate.parse(from)).isAfter(july.atEndOfMonth());
+            }
+        } finally {
+            HookedStore.atPeriodMonthsCall = null;
+            for (YearMonth m : List.of(july, june)) {
+                if (plans.isClosed(m)) {
+                    plans.reopen(m);
+                }
+            }
+        }
+    }
+
+    @Test
+    void thePlanStateNeedsNoMasterData() {
+        HookedStore.noDataset = true;
+        try {
+            given().get("/api/plans/2042-01").then().statusCode(200).body("previousUnknownShifts", equalTo(0));
+        } finally {
+            HookedStore.noDataset = false;
+        }
+    }
+
+    @Test
     void aPlanSolvedOnTheInputBeforeAChangeIsStale() {
         saveAbsenceInBetween();
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()

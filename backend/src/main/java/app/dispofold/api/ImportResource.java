@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -173,7 +174,7 @@ public class ImportResource {
         JsonNode corrections = checkedApplied(applied);
         synchronized (Store.DATASET_LOCK) {
             Dataset checked = validated(dataset).dataset();
-            Dataset raw = withCredits(withExcluded(checked, corrections));
+            Dataset raw = withCredits(withExcluded(checked, corrections, leftForClosed(checked)));
             if (raw != checked) {
                 validated(raw);
             }
@@ -262,7 +263,20 @@ public class ImportResource {
 
     private ImportSummary replace(Dataset dataset, JsonNode applied, boolean replace, boolean keep, boolean upload) {
         DatasetValidator.Result checked = validated(dataset);
-        Dataset retained = withCredits(upload ? withExcluded(checked.dataset(), applied) : checked.dataset());
+        // the locks of every month with a plan or inputs too: their cells and inputs may go with the old master data,
+        // and which months are closed decides who is kept
+        return plans.withMonths(Stream.of(checked.dataset().periods().stream().map(Period::month),
+                store.plans().stream().map(p -> p.plan().month()), store.periodMonths().stream())
+                .flatMap(m -> m).distinct().toList(),
+                () -> replaceLocked(checked, applied, replace, keep, upload));
+    }
+
+    /** {@link #replace} with the locks of all months held. */
+    private ImportSummary replaceLocked(DatasetValidator.Result checked, JsonNode applied, boolean replace,
+            boolean keep, boolean upload) {
+        Set<String> forClosed = upload ? leftForClosed(checked.dataset()) : Set.of();
+        Dataset retained = withCredits(upload ? withExcluded(checked.dataset(), applied, forClosed)
+                : checked.dataset());
         DatasetValidator.Result result = retained == checked.dataset() ? checked : validated(retained);
         Kept kept = keep ? kept(result.dataset()) : null;
         // Asked only for a valid file: an invalid one is rejected anyway.
@@ -273,11 +287,38 @@ public class ImportResource {
         Dataset raw = result.dataset();
         DatasetValidator.Result merged = kept == null || kept.changes().isEmpty() ? result
                 : validated(carryStates(store.dataset().orElse(null), Corrections.apply(kept.changes(), raw)));
-        // the locks of every month with a plan or inputs too: their cells and inputs may go with the old master data
-        return plans.withMonths(Stream.of(raw.periods().stream().map(Period::month),
-                store.plans().stream().map(p -> p.plan().month()), store.periodMonths().stream())
-                .flatMap(s -> s).distinct().toList(),
-                () -> saveChecked(raw, merged, kept, applied));
+        ImportSummary s = saveChecked(raw, merged, kept, applied, forClosed);
+        if (forClosed.isEmpty()) {
+            return s;
+        }
+        // the people kept for closed months, with the day their exclusion starts
+        List<Issue> warnings = new ArrayList<>(s.warnings());
+        list(raw.people()).stream().filter(p -> forClosed.contains(p.id())).sorted(Comparator.comparing(Person::id))
+                .forEach(p -> warnings.add(new Issue("import.keptForClosedMonth",
+                        Map.of("personId", p.id(), "from", String.valueOf(p.excludedFrom())))));
+        return new ImportSummary(s.source(), s.people(), s.areas(), s.shifts(), s.months(), warnings, s.kept(),
+                s.notes());
+    }
+
+    /**
+     * The people of the stored master data the import leaves out who are in a closed month (its cells or its
+     * history) and are not excluded yet: a closed month stays as it is, so they stay, excluded after it.
+     */
+    private Set<String> leftForClosed(Dataset raw) {
+        Dataset current = store.dataset().orElse(null);
+        if (current == null) {
+            return Set.of();
+        }
+        Set<String> months = new HashSet<>();
+        Set<String> inClosed = new HashSet<>();
+        store.plans().stream().map(StoredPlan::plan).filter(p -> p.status() == PlanStatus.CLOSED).forEach(p -> {
+            months.add(p.month().toString());
+            list(p.assignments()).forEach(a -> inClosed.add(a.personId()));
+        });
+        store.history().stream().filter(h -> months.contains(h.month())).forEach(h -> inClosed.add(h.personId()));
+        Set<String> present = list(raw.people()).stream().map(Person::id).collect(Collectors.toSet());
+        return list(current.people()).stream().filter(p -> p.excludedFrom() == null && !present.contains(p.id())
+                && inClosed.contains(p.id())).map(Person::id).collect(Collectors.toSet());
     }
 
     /**
@@ -320,9 +361,15 @@ public class ImportResource {
                         merged.history(), merged.periods());
     }
 
-    /** Called with the locks of all imported months held, so no solve or closing can start in between. */
-    private ImportSummary saveChecked(Dataset raw, DatasetValidator.Result result, Kept kept, JsonNode applied) {
+    /** Called with the locks of all months held, so no solve or closing can start in between. */
+    private ImportSummary saveChecked(Dataset raw, DatasetValidator.Result result, Kept kept, JsonNode applied,
+            Set<String> forClosed) {
         Dataset d = result.dataset();
+        // people kept for closed months lose their cells and inputs in open months from their exclusion on, as they
+        // would have lost them all without being kept
+        Map<String, LocalDate> goneFrom = new HashMap<>();
+        d.people().stream().filter(p -> forClosed.contains(p.id()) && p.excludedFrom() != null)
+                .forEach(p -> goneFrom.put(p.id(), p.excludedFrom()));
         // any month being planned, not only the imported ones: a run stores its plan on the master data it started with
         for (YearMonth m : Stream.of(d.periods().stream().map(Period::month), store.periodMonths().stream(),
                 store.plans().stream().map(p -> p.plan().month())).flatMap(s -> s).distinct().sorted().toList()) {
@@ -348,9 +395,9 @@ public class ImportResource {
             }
         }
         // the inputs of the other open months without people and shifts that are gone
-        leftInputs(d).forEach(p -> plans.savePeriod(p, null));
+        leftInputs(d, goneFrom).forEach(p -> plans.savePeriod(p, null));
         // after the months: saving one writes its new Vorgaben into its plan
-        leftCells(d).forEach((m, cells) -> {
+        leftCells(d, goneFrom).forEach((m, cells) -> {
             plans.saveCells(m, cells);
             plans.rescore(m);
         });
@@ -364,7 +411,7 @@ public class ImportResource {
      * have (the plan of an earlier dataset, e.g. the demo data before a real import); plans without such cells are
      * left out, and so are months being planned (the run stores its own plan at its end).
      */
-    private Map<YearMonth, List<PlanAssignment>> leftCells(Dataset d) {
+    private Map<YearMonth, List<PlanAssignment>> leftCells(Dataset d, Map<String, LocalDate> goneFrom) {
         Set<String> people = d.people().stream().map(Person::id).collect(Collectors.toSet());
         Set<String> shifts = d.shifts().stream().map(ShiftType::id).collect(Collectors.toSet());
         Map<YearMonth, List<PlanAssignment>> left = new HashMap<>();
@@ -374,6 +421,7 @@ public class ImportResource {
                 continue;
             }
             List<PlanAssignment> cells = p.assignments().stream().filter(a -> people.contains(a.personId())
+                    && !gone(goneFrom, a.personId(), a.date())
                     && (a.shiftId() == null || shifts.contains(a.shiftId()))).toList();
             if (cells.size() < p.assignments().size()) {
                 left.put(p.month(), cells);
@@ -387,7 +435,7 @@ public class ImportResource {
      * of the previous month of people or shifts the new master data do not have; months without such entries are left
      * out, and so are months being planned.
      */
-    private List<Period> leftInputs(Dataset d) {
+    private List<Period> leftInputs(Dataset d, Map<String, LocalDate> goneFrom) {
         Set<String> people = d.people().stream().map(Person::id).collect(Collectors.toSet());
         Set<String> shifts = d.shifts().stream().map(ShiftType::id).collect(Collectors.toSet());
         Set<YearMonth> imported = d.periods().stream().map(Period::month).collect(Collectors.toSet());
@@ -397,12 +445,16 @@ public class ImportResource {
                 continue;
             }
             Period p = store.period(m).orElseThrow();
-            Period kept = new Period(m, list(p.absences()).stream().filter(a -> people.contains(a.personId())).toList(),
+            Period kept = new Period(m, list(p.absences()).stream().filter(a -> people.contains(a.personId())
+                    && !gone(goneFrom, a.personId(), a.date())).toList(),
                     list(p.wishes()).stream().filter(w -> people.contains(w.personId())
+                            && !gone(goneFrom, w.personId(), w.date())
                             && (w.shiftId() == null || shifts.contains(w.shiftId()))).toList(),
                     list(p.fixed()).stream().filter(f -> people.contains(f.personId())
+                            && !gone(goneFrom, f.personId(), f.date())
                             && (f.shiftId() == null || shifts.contains(f.shiftId()))).toList(),
                     list(p.previousDuties()).stream().filter(x -> people.contains(x.personId())
+                            && !gone(goneFrom, x.personId(), x.date())
                             && (x.shiftId() == null || shifts.contains(x.shiftId()))).toList());
             if (!kept.equals(new Period(m, list(p.absences()), list(p.wishes()), list(p.fixed()),
                     list(p.previousDuties())))) {
@@ -410,6 +462,12 @@ public class ImportResource {
             }
         }
         return left;
+    }
+
+    /** Whether the person's entry on this day goes with the person's exclusion (see {@link #saveChecked}). */
+    private static boolean gone(Map<String, LocalDate> goneFrom, String personId, LocalDate date) {
+        LocalDate from = goneFrom.get(personId);
+        return from != null && date != null && !date.isBefore(from);
     }
 
     /**
@@ -420,7 +478,7 @@ public class ImportResource {
      * The exclusion keeps its day from the last import, else from Dispofold, else the first day after the last
      * closed month. Part of the import (and its baseline), so they are no change since it.
      */
-    private Dataset withExcluded(Dataset raw, JsonNode applied) {
+    private Dataset withExcluded(Dataset raw, JsonNode applied, Set<String> forClosed) {
         Dataset current = store.dataset().orElse(null);
         if (current == null) {
             return raw;
@@ -439,7 +497,8 @@ public class ImportResource {
         // also excluded at the last import and taken back since: keeping the changes takes it back again
         Set<String> present = list(raw.people()).stream().map(Person::id).collect(Collectors.toSet());
         List<Person> left = list(current.people()).stream().filter(p -> !present.contains(p.id())
-                && (p.excludedFrom() != null || listed.contains(p.id()) || before.containsKey(p.id()))).toList();
+                && (p.excludedFrom() != null || listed.contains(p.id()) || before.containsKey(p.id())
+                        || forClosed.contains(p.id()))).toList();
         if (left.isEmpty()) {
             return raw;
         }

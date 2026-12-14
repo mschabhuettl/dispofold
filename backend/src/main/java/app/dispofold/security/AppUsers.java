@@ -133,9 +133,15 @@ public class AppUsers {
         }
     }
 
-    /** The lowest bcrypt cost of the configured hashes; {@link Integer#MAX_VALUE} without users. */
-    int lowestCost() {
-        return users.values().stream().mapToInt(u -> cost(u.password())).min().orElse(Integer.MAX_VALUE);
+    /** The users whose bcrypt hash has a cost below {@code min}, with that cost, by name. */
+    java.util.SortedMap<String, Integer> costsBelow(int min) {
+        java.util.SortedMap<String, Integer> below = new java.util.TreeMap<>();
+        users.forEach((name, user) -> {
+            if (cost(user.password()) < min) {
+                below.put(name, cost(user.password()));
+            }
+        });
+        return below;
     }
 
     private static int cost(String hash) {

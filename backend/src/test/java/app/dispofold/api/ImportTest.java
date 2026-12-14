@@ -70,6 +70,93 @@ class ImportTest {
     }
 
     @Test
+    void aPersonLeavingAfterAClosedMonthStaysExcludedAndComesBackOnce() throws Exception {
+        java.time.YearMonth closed = java.time.YearMonth.of(2037, 6);
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(TestData.dataset(closed)))
+                .post("/api/import/dataset?replace=true").then().statusCode(200);
+        given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + closed + "/solve").then()
+                .statusCode(202);
+        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(10)).until(() -> !given()
+                .get("/api/plans/" + closed).then().extract().jsonPath().getBoolean("solving"));
+        cell(closed, "P0006", 5, "AN-T");
+        given().post("/api/plans/" + closed + "/finalize").then().statusCode(200);
+        try {
+            // the next import from the source no longer has P0006 (left after the closed month)
+            app.dispofold.model.Dataset next = TestData.dataset(closed.plusMonths(1));
+            app.dispofold.model.Dataset without = new app.dispofold.model.Dataset(next.format(), next.version(),
+                    next.source(), next.areas(), next.shifts(), next.demand(), next.holidays(), next.absenceTypes(),
+                    next.people().stream().filter(p -> !p.id().equals("P0006")).toList(), next.restrictions(),
+                    next.history(), next.periods());
+            io.restassured.path.json.JsonPath summary = given().contentType(ContentType.JSON)
+                    .body(mapper.writeValueAsString(without)).post("/api/import/dataset?replace=true").then()
+                    .statusCode(200).extract().jsonPath();
+            // the closed month keeps the person: excluded from the month after it, so plans and exports still have it
+            given().get("/api/dataset").then().body("people.size()", equalTo(6))
+                    .body("people.find { it.id == 'P0006' }.excludedFrom",
+                            equalTo(closed.plusMonths(1).atDay(1).toString()));
+            // the closed month's analysis still counts the person's duty
+            given().get("/api/plans/" + closed + "/analysis").then().statusCode(200)
+                    .body("people.find { it.personId == 'P0006' }.plannedHours", org.hamcrest.Matchers.greaterThan(0f));
+            // and the summary names it
+            org.assertj.core.api.Assertions.assertThat(summary.getList(
+                    "warnings.findAll { it.code == 'import.keptForClosedMonth' }.params.personId"))
+                    .containsExactly("P0006");
+            // a later import with the person again has the person once, no longer excluded
+            given().contentType(ContentType.JSON).body(mapper.writeValueAsString(TestData.dataset(closed.plusMonths(2))))
+                    .post("/api/import/dataset?replace=true").then().statusCode(200);
+            given().get("/api/dataset").then().body("people.findAll { it.id == 'P0006' }.size()", equalTo(1))
+                    .body("people.find { it.id == 'P0006' }.excludedFrom", equalTo(null));
+        } finally {
+            given().post("/api/plans/" + closed + "/reopen").then().statusCode(200);
+        }
+    }
+
+    @Test
+    void aPersonKeptForAClosedMonthLosesThePreviousDutiesAfterTheExclusion() throws Exception {
+        java.time.YearMonth closed = java.time.YearMonth.of(2045, 6);
+        java.time.YearMonth open = closed.plusMonths(2);
+        reimport(TestData.dataset(closed));
+        cell(closed, "P0006", 5, "AN-T");
+        given().post("/api/plans/" + closed + "/finalize").then().statusCode(200);
+        try {
+            // the inputs of a later month name a duty of P0006 on the day before it
+            given().contentType(ContentType.JSON).header("If-Match", "0").body("{\"absences\":[],\"wishes\":[],"
+                    + "\"fixed\":[],\"previousDuties\":[{\"personId\":\"P0006\",\"date\":\""
+                    + open.minusMonths(1).atEndOfMonth() + "\",\"shiftId\":\"AN-T\"},{\"personId\":\"P0001\","
+                    + "\"date\":\"" + open.minusMonths(1).atEndOfMonth() + "\",\"shiftId\":\"AN-T\"}]}")
+                    .put("/api/periods/" + open).then().statusCode(200);
+            app.dispofold.model.Dataset d = TestData.dataset(open.plusMonths(1));
+            reimport(new app.dispofold.model.Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(),
+                    d.demand(), d.holidays(), d.absenceTypes(), d.people().subList(0, 5), d.restrictions(),
+                    d.history(), d.periods()));
+            // P0006 is excluded from the month after the closed one: its duty after that leaves the inputs
+            given().get("/api/periods/" + open).then().body("previousDuties.personId", equalTo(List.of("P0001")));
+        } finally {
+            given().post("/api/plans/" + closed + "/reopen").then().statusCode(200);
+        }
+    }
+
+    @Test
+    void previousDutiesOfAShiftNoLongerThereAreShown() throws Exception {
+        java.time.YearMonth month = java.time.YearMonth.of(2038, 3);
+        java.time.YearMonth previous = month.minusMonths(1);
+        app.dispofold.model.Dataset d = TestData.dataset(month);
+        reimport(d);
+        cell(previous, "P0002", previous.lengthOfMonth(), "DR-N");
+        given().post("/api/plans/" + previous + "/finalize").then().statusCode(200);
+        try {
+            // the shift leaves the source; the closed previous month keeps its duty
+            reimport(new app.dispofold.model.Dataset(d.format(), d.version(), d.source(), d.areas(),
+                    d.shifts().stream().filter(s -> !s.id().equals("DR-N")).toList(), d.demand(), d.holidays(),
+                    d.absenceTypes(), d.people(), d.restrictions(), d.history(), d.periods()));
+            // the rest at the month start cannot be checked against it: the state says so
+            given().get("/api/plans/" + month).then().statusCode(200).body("previousUnknownShifts", equalTo(1));
+        } finally {
+            given().post("/api/plans/" + previous + "/reopen").then().statusCode(200);
+        }
+    }
+
+    @Test
     void anImportIsRefusedWhileAnyMonthIsBeingPlanned() throws Exception {
         java.time.YearMonth planned = java.time.YearMonth.of(2034, 5);
         given().contentType(ContentType.JSON).body(mapper.writeValueAsString(TestData.dataset(planned)))

@@ -40,8 +40,9 @@ die Oberfläche aus und leitet `/api` an das Backend weiter, Port 8080).
 Alle Einstellungen stehen in `.env` (Vorlage: `env.example` aus dem Release). Die Geheimnisse müssen echte,
 zufällige Werte sein. Das Backend startet nicht, wenn der Sitzungsschlüssel kürzer als 32 Zeichen ist, wenn
 Sitzungsschlüssel oder Datenbankpasswort wie ein Platzhalter aussehen (zum Beispiel `changeme`, `bitte-aendern`,
-`example`, `passwort`, `dienstplanung`), wenn ein Benutzer kein bcrypt-Passwort hat oder wenn ein bcrypt-Hash mit
-Kosten unter 10 erzeugt wurde (`htpasswd -B` ohne `-C` nimmt 5).
+`example`, `passwort`, `dienstplanung`) oder wenn ein Benutzer kein bcrypt-Passwort hat. Hat ein bcrypt-Hash Kosten
+unter 10 (`htpasswd -B` ohne `-C` nimmt 5), warnt jeder Start im Protokoll (`startup.usersWeakHash`, mit Benutzer,
+Kosten und dem Befehl unten); ab Version 1.0 verhindert ein solcher Hash den Start.
 
 ```bash
 openssl rand -hex 24      # Wert für DB_PASSWORD

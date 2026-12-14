@@ -152,6 +152,7 @@ export async function render(root, ctx, params = []) {
         stopReasonText(plan) && h('span.stop-reason', {}, stopReasonText(plan)),
         plan.status === 'FAILED' && h('span.badge.badge-hard', {}, t('roster.failed')),
         !state.solving && state.timeLimitReached && h('span.badge.badge-warn', { title: t('roster.timeLimitHelp') }, t('roster.timeLimitReached')),
+        state.previousUnknownShifts > 0 && h('span.badge.badge-warn', { title: t('roster.previousUnknownHelp') }, t('roster.previousUnknown', { count: state.previousUnknownShifts })),
         canEdit && !state.solving && analysis && h('a', { href: '#/pruefen' }, t('roster.toCheck')),
         canEdit && state.solving && h('span', {}, t('roster.lockedWhileSolving')),
         demoRun && state.solving && h('span', {}, t('roster.demoSolving')),
