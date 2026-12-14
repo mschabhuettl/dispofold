@@ -307,12 +307,19 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-          cache: maven
       - name: Cache of the Maven of the wrapper (a download per job failed now and then)
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.m2/wrapper/dists
           key: maven-wrapper-${{ runner.os }}-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Maven repository from the cache (Maven Central answered 429 now and then)
+        # only an exact match of the inputs of the desktop build; only main writes it (after the build), branches
+        # and tags read main's
+        id: m2
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.m2/repository
+          key: maven-desktop-${{ runner.os }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties', 'scripts/desktop/package.sh') }}
       - name: Maven of the wrapper (with retries)
         run: scripts/fetch-maven.sh
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -330,6 +337,12 @@ jobs:
             patchelf rpm file zip xvfb xauth dbus-x11
       - name: deb and rpm
         run: scripts/desktop/package.sh 0.0.0 linux desktop-out
+      - name: Maven repository into the cache (main only)
+        if: github.ref == 'refs/heads/main' && steps.m2.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.m2/repository
+          key: maven-desktop-${{ runner.os }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties', 'scripts/desktop/package.sh') }}
       - name: Desktop end-to-end check
         # Part 1: the window self-test of this deb (start, demo data, planning, export, quit). Part 2: launcher
         # scenarios (signed update with a throwaway key, tampered bundle, rollback, passwords, refused requests).
@@ -358,12 +371,19 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-          cache: maven
       - name: Cache of the Maven of the wrapper (a download per job failed now and then)
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.m2/wrapper/dists
           key: maven-wrapper-${{ runner.os }}-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Maven repository from the cache (Maven Central answered 429 now and then)
+        # only an exact match of the inputs of the desktop build; only main writes it (after the build), branches
+        # and tags read main's
+        id: m2
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.m2/repository
+          key: maven-desktop-${{ runner.os }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties', 'scripts/desktop/package.sh') }}
       - name: Maven of the wrapper (with retries)
         run: scripts/fetch-maven.sh
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -382,6 +402,12 @@ jobs:
           cargo install --locked cargo-xwin --version 0.23.1
       - name: Setup and portable ZIP
         run: scripts/desktop/package.sh 0.0.0 windows windows-out
+      - name: Maven repository into the cache (main only)
+        if: github.ref == 'refs/heads/main' && steps.m2.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.m2/repository
+          key: maven-desktop-${{ runner.os }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties', 'scripts/desktop/package.sh') }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: windows-setup

@@ -15,6 +15,11 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   einige Minuten später; ändern sich die Abhängigkeiten, kann eine längere Sperre von Maven Central den Bau
   weiterhin aufhalten.
 
+- **Desktop-Pakete: Maven-Downloads mit Wiederholung und Cache:** Derselbe Schutz für den Bau der Linux-Pakete und
+  des Windows-Setups: `scripts/desktop/package.sh` versucht den Maven-Schritt bis zu dreimal, und die CI hält die
+  Maven-Dateien des Desktop-Baus im Cache, mit den Eingaben als Schlüssel. Nur Läufe auf `main` schreiben ihn,
+  Branches und Tags lesen ihn. Die Pakete bleiben dieselben.
+
 ## 0.53.0 (2026-12-13)
 
 Das eigene, signierte Flatpak-Repository ist live: Dispofold lässt sich daraus installieren und mit `flatpak update`
