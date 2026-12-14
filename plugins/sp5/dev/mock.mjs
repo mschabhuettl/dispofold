@@ -132,7 +132,7 @@ export function mappingErrors(m) {
   const errors = [];
   const known = ['areas', 'shifts', 'groups', 'ignoreShiftsAsAbsence', ...LISTS];
   for (const k of Object.keys(m).filter((x) => !known.includes(x)).sort()) {
-    errors.push(`Unbekannter Schlüssel „${k}“: Der Import kennt ihn nicht und weist die Zuordnung mit ihm ab.`);
+    errors.push(`Unbekannter Schlüssel „${k}“: Das Einlesen kennt ihn nicht und weist die Zuordnung mit ihm ab.`);
   }
   for (const k of ['areas', 'shifts', 'groups']) if (!(k in m)) errors.push(`Der Abschnitt „${NAMES[k][0]}“ fehlt.`);
   for (const k of ['areas', 'shifts', 'groups', ...LISTS]) if (k in m && !Array.isArray(m[k])) errors.push(`Der Abschnitt „${NAMES[k][0]}“ muss eine Liste sein.`);
