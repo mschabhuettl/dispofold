@@ -184,11 +184,12 @@ public class PlanResource {
     }
 
     /**
-     * Hits that would show wishes, family rules, restrictions, the kind of absence, the goals or the usual mix are
-     * planners only.
+     * Hits that would show wishes, family rules, restrictions, the kind of absence, the goals, the usual mix or the
+     * fairness loads are planners only.
      */
     static final Set<String> PRIVATE_HITS = Set.of("hit.wishes", "hit.family", "hit.onRequest",
-            "hit.neverRestriction", "hit.targetHours", "hit.maxMonthHours", "hit.shiftMix", "hit.freeInsideAbsence");
+            "hit.neverRestriction", "hit.targetHours", "hit.maxMonthHours", "hit.shiftMix", "hit.freeInsideAbsence",
+            "hit.fairNights", "hit.fairWeekends", "hit.fairHolidays", "hit.fairUnpopular");
 
     @GET
     @Path("people/{personId}")
@@ -210,7 +211,11 @@ public class PlanResource {
                 .map(h -> "hit.absence".equals(h.code())
                         ? new ConstraintHit(h.constraintId(), h.level(), h.date(), h.score(), h.code(),
                                 Map.of("typeCode", "ABW"))
-                        : h)
+                        // without the compensatory rest balance
+                        : "hit.compRestBalance".equals(h.code())
+                                ? new ConstraintHit(h.constraintId(), h.level(), h.date(), h.score(), h.code(),
+                                        Map.of("planned", h.params().get("planned")))
+                                : h)
                 .toList();
     }
 

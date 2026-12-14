@@ -94,5 +94,7 @@ export function hitText(hit, areaNames = null, shiftCodes = null, month = null) 
   let key = hit.code.startsWith('hit.') ? hit.code : `hit.${hit.code}`;
   // the scaled goal is only named when it differs from the goal
   if (key === 'hit.targetHours' && params?.scaledMinutes != null && params.scaledMinutes !== params.targetMinutes) key = 'hit.targetHoursScaled';
+  // viewers get no balance
+  if (key === 'hit.compRestBalance' && params?.balance == null) key = 'hit.compRestBalanceHidden';
   return codeText(key, displayParams(params), hit.text);
 }

@@ -23,8 +23,9 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * are redacted here: wishes, restrictions and family rules are empty, every absence has the type {@code ABW}
  * ("abwesend"), wish counts (also in the history) are 0, personal balances (hours account, compensatory rest,
  * credited and charged absence hours), the usual mix, the id in the source system (personnel number), the night
- * comparison (who is in it, why not) and the fairness loads are null and constraint results about wishes, family
- * rules, restrictions and absences are left out. Exports and the problem list are planner only (PlanResource,
+ * comparison (who is in it, why not), the fairness loads and the duty history are null or left out, constraint
+ * results about wishes, family rules, restrictions, absences and the fairness loads are left out, and the
+ * compensatory rest balance is left out of its hits. Exports and the problem list are planner only (PlanResource,
  * DataResource: corrections file and pseudonymised export).
  */
 @Provider
@@ -33,10 +34,13 @@ public class ViewerFilter implements ContainerResponseFilter {
     public static final String NEUTRAL_ABSENCE = "ABW";
     /**
      * Constraints whose results would tell wishes, family rules, restrictions, absences or the usual mix, or the
-     * goals (corrected by the hours account) in their parameters.
+     * goals (corrected by the hours account) or the fairness loads in their parameters.
      */
     static final Set<String> HIDDEN_CONSTRAINTS = Set.of("wishes", "family", "neverRestriction", "onRequest",
-            "absence", "freeInsideAbsence", "targetHours", "maxMonthHours", "shiftMix");
+            "absence", "freeInsideAbsence", "targetHours", "maxMonthHours", "shiftMix", "fairNights", "fairWeekends",
+            "fairHolidays", "fairUnpopular");
+    /** Parameters of the remaining hits: the kind of an absence and the compensatory rest balance. */
+    static final Set<String> HIDDEN_PARAMS = Set.of("typeCode", "balance");
     static final Set<String> WISH_STATS = Set.of("wishes", "wishesMet", "historyWishes", "historyWishesMet");
     /** Personal balances: hours account and compensatory rest (and the absence hours and goals behind them). */
     static final Set<String> PERSON_BALANCES = Set.of("hoursAccount", "compRestBalance");
@@ -92,6 +96,7 @@ public class ViewerFilter implements ContainerResponseFilter {
             ((ObjectNode) p).putNull("shiftMix");
             ((ObjectNode) p).putNull("externalId");
             ((ObjectNode) p).remove("areaSources"); // group names and duty counts of the history
+            ((ObjectNode) p).remove("dutyHistory"); // the usual distribution behind the usual mix
             blank(p, PERSON_BALANCES);
         }
         empty(d, "restrictions");
@@ -124,7 +129,7 @@ public class ViewerFilter implements ContainerResponseFilter {
     static JsonNode explanation(JsonNode e) {
         stats(e.path("stats"));
         removeHidden(e.path("hits"), "constraintId");
-        removeTypeCodes(e.path("hits"));
+        removeParams(e.path("hits"));
         return e;
     }
 
@@ -132,15 +137,15 @@ public class ViewerFilter implements ContainerResponseFilter {
     static JsonNode hits(JsonNode h) {
         if (h instanceof ObjectNode groups) {
             groups.remove(HIDDEN_CONSTRAINTS);
-            groups.forEach(ViewerFilter::removeTypeCodes);
+            groups.forEach(ViewerFilter::removeParams);
         }
         return h;
     }
 
-    private static void removeTypeCodes(JsonNode hits) {
+    private static void removeParams(JsonNode hits) {
         for (JsonNode hit : hits) {
             if (hit.path("params") instanceof ObjectNode params) {
-                params.remove("typeCode");
+                params.remove(HIDDEN_PARAMS);
             }
         }
     }

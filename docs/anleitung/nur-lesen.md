@@ -37,9 +37,10 @@ Aus Datenschutzgründen sieht sie nicht:
 - Wünsche und die Quote erfüllter Wünsche,
 - Einschränkungen und Familienregeln von Personen (auch nicht die Markierung „nur von Hand“ und nicht die
   Liste **Wer kann einspringen?**),
-- die gewohnte Verteilung, das Formular **Person bearbeiten** und die externe Id,
+- die gewohnte Verteilung (auch nicht die Dienste der Vormonate je Schicht), das Formular **Person bearbeiten**
+  und die externe Id,
 - den Grund einer Abwesenheit (sie erscheint nur als „abwesend“, im Plan und in der Legende als „ABW“),
-- das Stundenkonto, das Ziel und die Ersatzruhe-Guthaben,
-- die Belastung in der Fairness-Übersicht.
+- das Stundenkonto, das Ziel und die Ersatzruhe-Guthaben (auch nicht in „Warum dieser Dienst?“),
+- die Belastung in der Fairness-Übersicht und die Hinweise der Fairness-Regeln auf der Seite einer Person.
 
 Das gilt auch für den Ausdruck: gedruckt wird nur, was diese Rolle am Bildschirm sieht.

@@ -385,8 +385,9 @@ Nachtausgleich in den Kennzahlen je Person (`PersonStats` in Analyse und Persone
 - `weekendLoad`, `holidayLoad`, `unpopularLoad`: dieselbe Last für Wochenenden, Feiertagsdienste und fair verteilte
   Dienste, wie die Fairness-Regeln sie vergleichen (Treffer `hit.fairWeekends` usw.); `null`, wenn nicht verglichen.
 
-Für `viewer` sind alle diese Felder `null`: Der Nachtausgleich würde die gewohnte Verteilung, Sperren oder
-Familienregeln verraten; die übrigen Lasten sieht wie ihn nur die Planung.
+Für `viewer` sind alle diese Felder `null`, und die Treffer der Fairness-Regeln (`hit.fairNights` usw.) fehlen:
+Der Nachtausgleich würde die gewohnte Verteilung, Sperren oder Familienregeln verraten; die übrigen Lasten sieht wie
+ihn nur die Planung.
 
 Problemliste: eine Liste `[{ "personId", "constraintId", "level", "date", "score", "code", "params" }]` mit jedem
 Treffer mit Abzug (`score < 0`), wie ihn `hits` liefert, und den Überbesetzungen (`overstaffing`), die keine Person
@@ -428,8 +429,10 @@ sie einschaltet; der Betrieb kann sie ganz ausblenden (`DISPOFOLD_PLUGINS_HIDDEN
 
 Für `viewer` enthalten `/api/dataset`, `/api/periods/{month}`, Pläne, Analyse, Personenansicht, Regel-Treffer,
 Abdeckung und `/api/months` keine Wünsche, keine Einschränkungen und keine Familienregeln; Stundenkonto,
-Ersatzruhe, gewohnte Verteilung und externe Id der Personen sind `null`. Abwesenheiten
-erscheinen nur als Art `ABW` (abwesend), ohne den Grund. Exporte antworten Lesern mit `403`.
+Ersatzruhe, gewohnte Verteilung und externe Id der Personen sind `null`, `dutyHistory` (Dienste der Vormonate je
+Schicht und Länge) fehlt. Abwesenheiten erscheinen nur als Art `ABW` (abwesend), ohne den Grund. Treffer der
+Fairness-Regeln fehlen, der Treffer `hit.compRestBalance` nennt nur die geplanten Ersatzruhetage, nicht das
+Guthaben (`balance`). Exporte antworten Lesern mit `403`.
 
 ## Desktop-Modus
 

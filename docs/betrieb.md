@@ -62,7 +62,9 @@ APP_USERS='planer:$2y$10$....:planner,leitung:$2y$10$....:viewer'
 ```
 
 Rollen: `planner` darf alles (Import, Eingaben, Planen, Ändern, Gewichte, Export, Monatsabschluss). `viewer`
-darf nur lesen: keine Exporte, keine Wünsche, keine Einschränkungen, Abwesenheiten nur als „abwesend“.
+darf nur lesen: keine Exporte, keine Wünsche, keine Einschränkungen, Abwesenheiten nur als „abwesend“, keine
+Stundenkonten, Ersatzruhe-Guthaben, gewohnte Verteilung und Fairness-Belastung (Einzelheiten:
+`docs/api.md`, Leser-Rolle).
 
 `scripts/make-env.sh` im Quellcode erzeugt eine `.env` mit Zufallswerten für Teststacks (CI). Für den Betrieb
 die Werte selbst wählen wie oben.
