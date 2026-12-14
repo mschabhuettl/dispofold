@@ -54,6 +54,15 @@ class TimeLineTest {
     }
 
     @Test
+    void aDutyInsideTheSkippedHourNeverEndsBeforeItStarts() {
+        // 02:30 to 03:15 on the day the clock goes from 02:00 to 03:00: the start does not exist on that day
+        DutyCell c = cell(SPRING, RosterConstraintsTest.option("G", "AN", "02:30", 45, ShiftCategory.EARLY, false));
+        assertThat(c.getEnd()).isGreaterThanOrEqualTo(c.getStart());
+        assertThat(c.getDurationMinutes()).isNotNegative();
+        assertThat(c.getCountedMinutes()).isNotNegative();
+    }
+
+    @Test
     void maxDutyLengthUsesTheNominalLength() {
         ShiftOption twelve = RosterConstraintsTest.option("N12", "DR", "19:00", 720, ShiftCategory.NIGHT, true);
         DutyCell autumn = cell(AUTUMN.minusDays(1), twelve);

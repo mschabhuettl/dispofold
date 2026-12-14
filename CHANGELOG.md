@@ -5,6 +5,10 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
+- **Dienst in der übersprungenen Stunde (Kandidat):** Ein Dienst, der am Tag der Umstellung auf Sommerzeit in der
+  übersprungenen Stunde beginnt und vor ihrem Ende auf der neuen Uhr endet, hatte eine negative Dauer. Das Ende liegt
+  jetzt nie vor dem Beginn; ein solcher Dienst dauert an diesem Tag 0 Minuten (#49).
+
 - **Durchrechnung ohne Dienste im Monat (Kandidat):** Lag eine Person mit vollständiger Historie schon allein mit
   ihren bisherigen Stunden über der Durchschnittsgrenze und hatte im Planungsmonat keinen Dienst, meldete die
   Prüfung keinen Verstoß. Personen ohne Dienst zählen jetzt mit 0 Minuten im Monat (#48).

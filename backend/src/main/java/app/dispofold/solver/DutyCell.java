@@ -95,8 +95,10 @@ public class DutyCell {
         if (!timeLine.regular(date)) {
             irregular = new java.util.IdentityHashMap<>();
             for (ShiftOption o : options) {
-                irregular.put(o, new long[] { timeLine.at(date, o.getStartMinute()),
-                        timeLine.at(date, o.getStartMinute() + o.getDurationMinutes()) });
+                long start = timeLine.at(date, o.getStartMinute());
+                // a start in the skipped hour moves behind it: a duty that ended before would end before it starts
+                irregular.put(o, new long[] { start,
+                        Math.max(start, timeLine.at(date, o.getStartMinute() + o.getDurationMinutes())) });
             }
         }
     }
