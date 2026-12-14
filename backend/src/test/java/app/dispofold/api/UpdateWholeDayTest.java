@@ -98,7 +98,12 @@ class UpdateWholeDayTest {
         assertThat(stale(month)).isTrue();
         assertThat(matches(month)).isEqualTo(1);
         given().post("/api/plans/" + month + "/finalize").then().statusCode(200);
-        assertThat(exportName(month)).contains("mit-verstoessen");
+        try {
+            assertThat(exportName(month)).contains("mit-verstoessen");
+        } finally {
+            // no closed month left for the other tests (it keeps the people it has in later imports)
+            given().post("/api/plans/" + month + "/reopen").then().statusCode(200);
+        }
     }
 
     @Test
@@ -115,21 +120,25 @@ class UpdateWholeDayTest {
         assertThat(matches(month)).isZero();
         assertThat(exportName(month)).doesNotContain("mit-verstoessen");
         given().post("/api/plans/" + month + "/finalize").then().statusCode(200);
-        Object cells = given().get("/api/plans/" + month).then().extract().path("plan.assignments");
-        int stored = given().get("/api/plans/" + month).then().extract().path("hardViolations");
-        Object history = given().get("/api/dataset").then().extract().path(
-                "history.findAll { it.month == '" + month + "' }");
+        try {
+            Object cells = given().get("/api/plans/" + month).then().extract().path("plan.assignments");
+            int stored = given().get("/api/plans/" + month).then().extract().path("hardViolations");
+            Object history = given().get("/api/dataset").then().extract().path(
+                    "history.findAll { it.month == '" + month + "' }");
 
-        // the update: vacation without a setting protects the whole day
-        withoutSetting("U");
-        given().get("/api/plans/" + month).then().body("plan.status", equalTo("CLOSED"))
-                .body("stale", equalTo(false)).body("hardViolations", equalTo(stored));
-        assertThat((Object) given().get("/api/plans/" + month).then().extract().path("plan.assignments"))
-                .isEqualTo(cells);
-        assertThat((Object) given().get("/api/dataset").then().extract().path(
-                "history.findAll { it.month == '" + month + "' }")).isEqualTo(history);
-        // counted fresh on the inputs as they are now
-        assertThat(matches(month)).isEqualTo(1);
-        assertThat(exportName(month)).contains("mit-verstoessen");
+            // the update: vacation without a setting protects the whole day
+            withoutSetting("U");
+            given().get("/api/plans/" + month).then().body("plan.status", equalTo("CLOSED"))
+                    .body("stale", equalTo(false)).body("hardViolations", equalTo(stored));
+            assertThat((Object) given().get("/api/plans/" + month).then().extract().path("plan.assignments"))
+                    .isEqualTo(cells);
+            assertThat((Object) given().get("/api/dataset").then().extract().path(
+                    "history.findAll { it.month == '" + month + "' }")).isEqualTo(history);
+            // counted fresh on the inputs as they are now
+            assertThat(matches(month)).isEqualTo(1);
+            assertThat(exportName(month)).contains("mit-verstoessen");
+        } finally {
+            given().post("/api/plans/" + month + "/reopen").then().statusCode(200);
+        }
     }
 }
