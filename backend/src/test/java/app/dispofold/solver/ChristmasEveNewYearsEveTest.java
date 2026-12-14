@@ -194,4 +194,24 @@ class ChristmasEveNewYearsEveTest {
         assertThat(s.freeDaysEarnedInMonth()).isEqualTo(1);
         assertThat(s.freeDaysOpenAfter()).containsExactly(new FreeDayHours(WEEKDAYS.atDay(24), 12));
     }
+
+    @Test
+    void withTheSettingOnAFreeDayBetweenTwoDaysOfLeaveIsKeptFreeAsAHoliday() {
+        // leave on Tuesday the 23rd and Monday the 29th (25 and 26 are holidays, then the weekend)
+        for (YearMonth from : java.util.Arrays.asList(null, WEEKDAYS)) {
+            PlanningInput base = input(WEEKDAYS, from, List.of());
+            Dataset d = base.dataset();
+            Period p = d.periods().get(0);
+            List<Absence> absences = new ArrayList<>(p.absences());
+            absences.add(new Absence("P0003", WEEKDAYS.atDay(23), "U"));
+            absences.add(new Absence("P0003", WEEKDAYS.atDay(29), "U"));
+            Period period = new Period(WEEKDAYS, absences, p.wishes(), p.fixed(), p.previousDuties());
+            Dataset dataset = new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), d.demand(),
+                    d.holidays(), d.absenceTypes(), d.people(), d.restrictions(), d.history(), List.of(period));
+            Roster roster = new RosterBuilder(new PlanningInput(dataset, period, base.rules(), List.of())).build();
+            DutyCell christmasEve = roster.getCells().stream().filter(c -> c.getStaff().getId().equals("P0003")
+                    && c.getDate().equals(WEEKDAYS.atDay(24))).findFirst().orElseThrow();
+            assertThat(christmasEve.isInsideAbsence()).as("setting %s", from).isEqualTo(from != null);
+        }
+    }
 }

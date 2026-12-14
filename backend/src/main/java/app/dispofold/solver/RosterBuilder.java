@@ -688,7 +688,7 @@ public final class RosterBuilder {
      * workday after it both have an absence that lowers the target (any such types). A holiday from Monday to
      * Friday is also free when every other workday of its calendar week inside the employment (at least one) has
      * such an absence. Absences of the neighbouring months count when the data has them; without them the day is
-     * not free.
+     * not free. Where the rules make 24 and 31 December free days, they count as holidays here.
      */
     boolean insideAbsence(Person p, LocalDate d, Map<String, Absence> around, Map<String, AbsenceType> types) {
         if (!rules.freeDaysInsideAbsence() || isWorkday(d) || around.containsKey(key(p.id(), d))) {
@@ -713,8 +713,11 @@ public final class RosterBuilder {
         return covered > 0;
     }
 
+    /** Monday to Friday, no public holiday, and not 24 or 31 December where the rules make them free days. */
     private boolean isWorkday(LocalDate d) {
-        return d.getDayOfWeek().getValue() <= 5 && !holidays.contains(d);
+        return d.getDayOfWeek().getValue() <= 5 && !holidays.contains(d)
+                && !(d.getMonthValue() == 12 && (d.getDayOfMonth() == 24 || d.getDayOfMonth() == 31)
+                        && rules.christmasEveNewYearsEveFree(YearMonth.from(d)));
     }
 
     /** The nearest workday in this direction, or null after two weeks without one. */

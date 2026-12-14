@@ -1228,7 +1228,9 @@ Standard aus): Sie wirkt ab diesem Monat, nie auf frühere, auch nicht auf abges
   solche Tag nimmt den ältesten offenen Eintrag und schreibt dessen Stunden gut, an jedem Wochentag. Offen ist, was
   nach dem Vormonat offen war: Im Dezember erworbene Ersatztage sind ab dem Jänner abbaubar, wie im Monat erworbene
   Ersatzruhe (ihre Stunden hängen vom Plan des Dezembers ab). Ist keiner offen, schreibt der Tag nichts gut; das ist
-  kein Regelverstoß, Prüfen nennt die Tage (`freeDaysWithoutHours`). Der Solver plant Ersatztage nicht selbst.
+  kein Regelverstoß, Prüfen nennt die Tage mit ihrem Grund: ohne offenen Betrag (`freeDaysWithoutHours`) oder an oder
+  nach einem im selben Monat erworbenen Ersatztag, der erst ab dem Folgemonat eintragbar ist
+  (`freeDaysEarnedInMonth`). Der Solver plant Ersatztage nicht selbst.
 - **Beispiel:** Anna hat am 24.12. (einem Mittwoch) einen Tagdienst 07:00 bis 19:00 und am 30.12. eine Nacht 19:00 bis
   07:00. Ihr Soll im Dezember sinkt um zwei Tage, offen sind danach 12 h vom 24.12. und 7 h vom 31.12. Im Jänner trägt
   sie einen Ersatztag ein: Er schreibt 12 h gut, offen bleiben 7 h vom 31.12.
