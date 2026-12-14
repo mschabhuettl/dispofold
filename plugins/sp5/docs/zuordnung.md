@@ -38,7 +38,7 @@ Abwesenheit die Ersatzruhe ist. Dieselben Sätze stehen auf der Seite über jede
 - **Bereiche:** Arbeitsplätze, die getrennt besetzt werden. Die Übernahme legt sie als Bereiche an, mit Id (kurz,
   etwa `AN`), Name und Farbe.
 - **Schichtregeln:** ordnen Schichten nach ihrem Code einem Bereich zu; die erste passende Regel gilt.
-  **Kategorie** leer heißt: aus den Zeiten der Schicht; **Fair verteilen**: Dienste dieser Schicht werden über die Fairness gleichmäßig auf alle verteilt, die
+  **Schichtart** leer heißt: aus den Zeiten der Schicht; **Fair verteilen**: Dienste dieser Schicht werden über die Fairness gleichmäßig auf alle verteilt, die
   sie machen können; ohne Angabe nein, Nachtschichten nur mit der Option „Nachtschichten automatisch fair verteilen“
   (Daten → Übernehmen, Quelle, Optionen). Die
   Spalte **Trifft** zeigt die Codes aus dem Ordner, die die Regel trifft, oder „trifft nichts“.

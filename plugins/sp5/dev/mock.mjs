@@ -167,7 +167,7 @@ export function mappingErrors(m) {
       if (k === 'shifts') {
         if (r.areaId == null || r.areaId === '') errors.push(`${where}: Es ist kein Bereich gewählt.`);
         else if (!ids.has(r.areaId)) errors.push(`${where}: ${noArea(r.areaId)}`);
-        if ('category' in r && !['EARLY', 'DAY', 'LATE', 'NIGHT'].includes(r.category)) errors.push(`${where}: Die Kategorie muss Früh, Tag, Spät oder Nacht sein, oder leer (aus den Zeiten).`);
+        if ('category' in r && !['EARLY', 'DAY', 'LATE', 'NIGHT'].includes(r.category)) errors.push(`${where}: Die Schichtart muss Früh, Tag, Spät oder Nacht sein, oder leer (aus den Zeiten).`);
         if ('unpopular' in r && typeof r.unpopular !== 'boolean') errors.push(`${where}: „Fair verteilen“ muss ja, nein oder keine Angabe sein.`);
       } else if (!Array.isArray(r.areaIds) || !r.areaIds.length) errors.push(`${where}: Es ist kein Bereich angekreuzt.`);
       else for (const a of r.areaIds) if (!ids.has(a)) errors.push(`${where}: ${noArea(a)}`);

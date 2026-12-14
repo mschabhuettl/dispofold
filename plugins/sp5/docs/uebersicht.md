@@ -32,9 +32,10 @@ zugeklappt, etwa „Quelle: Ordner /srv/dispofold/quellen/ordner: 40 Personen ge
 
 ## 1. Einlesen
 
-- **Erster Monat** und **Letzter Monat:** der Zeitraum, als Monate mit Namen (Jänner 2027). **Letzter Monat** ist
-  „nur der erste Monat“ oder bis zu 12 Monate danach. Vorbelegt sind die Monate des letzten Einlesens; gab es noch
-  keines, der Monat nach dem letzten abgeschlossenen Monat, ohne abgeschlossenen Monat der gewählte.
+- **Erster Planungsmonat** und **Letzter Planungsmonat:** der Zeitraum, als Monate mit Namen (Jänner 2027).
+  **Letzter Planungsmonat** ist „nur der erste Planungsmonat“ oder bis zu 12 Monate danach. Vorbelegt sind die
+  Monate des letzten Einlesens; gab es noch keines, der Monat nach dem letzten abgeschlossenen Monat, ohne
+  abgeschlossenen Monat der gewählte.
 - **Einlesen:** liest den Ordner, wendet die Korrekturdatei von Dispofold an und rechnet den Datensatz, mit den
   gespeicherten Optionen. Das ändert noch nichts in Dispofold.
 
@@ -84,9 +85,9 @@ nur von Hand oder nie ist, und ändert es für viele auf einmal.
 ### Ein Monat ist abgeschlossen
 
 Ist ein Monat des Eingelesenen schon abgeschlossen, steht über **Übernehmen** ein Hinweis mit dem nächsten
-Schritt: Ändert die Übernahme einen abgeschlossenen Monat, lehnt Dispofold sie ab. Dann einen späteren ersten Monat
-wählen und neu einlesen, oder den Monat unter **Daten → Monate** wieder öffnen (mehrere: den neuesten zuerst) und
-dann übernehmen. Der Link **Unter Daten → Monate wieder öffnen** führt dorthin (siehe
+Schritt: Ändert die Übernahme einen abgeschlossenen Monat, lehnt Dispofold sie ab. Dann einen späteren ersten
+Planungsmonat wählen und neu einlesen, oder den Monat unter **Daten → Monate** wieder öffnen (mehrere: den neuesten
+zuerst) und dann übernehmen. Der Link **Unter Daten → Monate wieder öffnen** führt dorthin (siehe
 [Monate](daten.md#monate)).
 
 ![Der Hinweis über Übernehmen, wenn ein Monat abgeschlossen ist](img/import-abgeschlossen.png)
