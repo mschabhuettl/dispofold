@@ -549,8 +549,9 @@ public class ImportResource {
     }
 
     /**
-     * The credit of an absence type and the sick note's type are set in Dispofold: a type of the import without a
-     * credit keeps it, and an import that marks no type as the sick note's keeps the stored mark.
+     * The credit of an absence type, whether it protects the whole day and the sick note's type are set in
+     * Dispofold: a type of the import without a credit or a whole day setting keeps the stored one, and an import that
+     * marks no type as the sick note's keeps the stored mark.
      */
     private Dataset withCredits(Dataset raw) {
         Dataset current = store.dataset().orElse(null);
@@ -560,17 +561,21 @@ public class ImportResource {
         Map<String, AbsenceCredit> credits = new HashMap<>();
         list(current.absenceTypes()).stream().filter(t -> t.credit() != null)
                 .forEach(t -> credits.put(t.code(), t.credit()));
+        Map<String, Boolean> wholeDays = new HashMap<>();
+        list(current.absenceTypes()).stream().filter(t -> t.wholeDay() != null)
+                .forEach(t -> wholeDays.put(t.code(), t.wholeDay()));
         String sick = raw.absenceTypes().stream().anyMatch(AbsenceType::sick) ? null
                 : list(current.absenceTypes()).stream().filter(AbsenceType::sick).map(AbsenceType::code).findFirst()
                         .orElse(null);
         List<AbsenceType> types = raw.absenceTypes().stream().map(t -> {
             boolean keepSick = sick != null && sick.equals(t.code());
-            if ((t.credit() != null || !credits.containsKey(t.code())) && !keepSick) {
+            if ((t.credit() != null || !credits.containsKey(t.code())) && !keepSick
+                    && (t.wholeDay() != null || !wholeDays.containsKey(t.code()))) {
                 return t;
             }
             return new AbsenceType(t.code(), t.name(), t.reducesTarget(), t.chargesAccount(), t.compensatoryRest(),
                     t.color(), t.credit() != null ? t.credit() : credits.get(t.code()), t.sick() || keepSick,
-                    t.wholeDay());
+                    t.wholeDay() != null ? t.wholeDay() : wholeDays.get(t.code()));
         }).toList();
         return new Dataset(raw.format(), raw.version(), raw.source(), raw.areas(), raw.shifts(), raw.demand(),
                 raw.holidays(), types, raw.people(), raw.restrictions(), raw.history(), raw.periods());

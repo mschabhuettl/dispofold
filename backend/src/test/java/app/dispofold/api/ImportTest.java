@@ -70,6 +70,28 @@ class ImportTest {
     }
 
     @Test
+    void theWholeDaySettingOfATypeSetInDispofoldSurvivesAnImportWithoutOne() throws Exception {
+        String dataset = mapper.writeValueAsString(TestData.dataset(java.time.YearMonth.of(2033, 10)));
+        given().contentType(ContentType.JSON).body(dataset).post("/api/import/dataset?replace=true").then()
+                .statusCode(200);
+        long revision = given().get("/api/dataset").then().extract().jsonPath().getLong("revision");
+        String vacation = "{\"code\":\"U\",\"name\":\"Urlaub\",\"reducesTarget\":true,\"chargesAccount\":false,"
+                + "\"compensatoryRest\":false,\"color\":\"#A3C585\",\"wholeDay\":false}";
+        given().contentType(ContentType.JSON).header("If-Match", revision).body(vacation)
+                .put("/api/dataset/absenceTypes/U").then().statusCode(200);
+        given().contentType(ContentType.JSON).body(dataset).post("/api/import/dataset?replace=true").then()
+                .statusCode(200);
+        given().get("/api/dataset").then().body("absenceTypes.find { it.code == 'U' }.wholeDay", equalTo(false))
+                .body("absenceTypes.find { it.code == 'ER' }.wholeDay", equalTo(null));
+        // a setting in the import wins
+        String withSetting = dataset.replace("\"code\":\"U\",", "\"code\":\"U\",\"wholeDay\":true,");
+        org.assertj.core.api.Assertions.assertThat(withSetting).isNotEqualTo(dataset);
+        given().contentType(ContentType.JSON).body(withSetting).post("/api/import/dataset?replace=true").then()
+                .statusCode(200);
+        given().get("/api/dataset").then().body("absenceTypes.find { it.code == 'U' }.wholeDay", equalTo(true));
+    }
+
+    @Test
     void aPersonLeavingAfterAClosedMonthStaysExcludedAndComesBackOnce() throws Exception {
         java.time.YearMonth closed = java.time.YearMonth.of(2037, 6);
         given().contentType(ContentType.JSON).body(mapper.writeValueAsString(TestData.dataset(closed)))
