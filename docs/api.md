@@ -112,7 +112,14 @@ Korrekturdatei dazwischen angewendet wurde), ist es kein Konflikt. Ein gesetztes
 Parameter, nicht die Demodaten) behält Personen, die der neue Datensatz nicht enthält, die aber in Dispofold
 `excludedFrom` haben oder die sein Abschnitt `appliedCorrections` mit `"exclude": true` nennt: mit ihrer Historie,
 ihren Einschränkungen auf bekannte Schichten und ihren bekannten Bereichen, mit `excludedFrom` (der Tag aus dem
-alten Ausgangsstand oder aus Dispofold, sonst wie oben berechnet). Sie gehören zum Import und zum Ausgangsstand,
+alten Ausgangsstand oder aus Dispofold, sonst wie oben berechnet). Ebenso behält er Personen, die der neue
+Datensatz nicht enthält, die aber in einem abgeschlossenen Monat vorkommen (in dessen Plan oder Historie; der
+Abschluss schreibt für jede Person der damaligen Stammdaten einen Eintrag, es sind also alle, die beim Abschluss
+da waren): Sie
+bekommen `excludedFrom` am ersten Tag nach dem letzten abgeschlossenen Monat, verlieren in offenen Monaten ab diesem
+Tag ihre Dienste und Eingaben, und die Antwort nennt jede in `warnings` (`import.keptForClosedMonth` mit `personId`
+und `from`). So bleibt ein abgeschlossener Monat auswertbar und exportierbar; kommt die Person in einem späteren
+Import wieder, gilt sie wieder ohne Ausschluss. Sie gehören zum Import und zum Ausgangsstand,
 sind also keine Änderung seit dem Import und kein Hinweis `corrections.personMissing`. Danach ist der neue, unveränderte Import der Ausgangsstand; wurde
 etwas übernommen, bleibt `changedSinceImport` wahr. Installationen aus älteren Versionen haben bis zum nächsten
 Import keinen Ausgangsstand (`409` `corrections.noBaseline`).
@@ -243,7 +250,7 @@ Gespeichert werden Planungsmonat und Plan nur zusammen: scheitert die Bewertung 
 
 | Methode | Pfad | Antwort |
 |---|---|---|
-| `GET` | `/api/plans/{month}` | `PlanState`: `{ "plan", "solving", "elapsedMillis", "hardViolations", "stale", "previousMonthChanged", "previousFromPlan", "improvedMillis", "issued", "timeLimitReached" }`; `improvedMillis`: während der Planung die Zeit in der Planung, zu der zuletzt ein besserer Plan gefunden wurde (0: noch keiner, ebenso wenn nicht geplant wird); `issued`: wann der Plan zuletzt gedruckt oder exportiert wurde (ISO-Zeitpunkt, `null`: nie); `timeLimitReached`: die letzte Planung endete an ihrem Zeitlimit, bevor sie ihre Schrittzahl erreichte oder ihre Schlussrunde beendete (der Plan hängt dann vom Rechner ab; ohne Schrittzahl immer `false`); `plan.stopReason`: warum ein Plan `STOPPED` ist, siehe [Datenformat](datenformat.md#plan) |
+| `GET` | `/api/plans/{month}` | `PlanState`: `{ "plan", "solving", "elapsedMillis", "hardViolations", "stale", "previousMonthChanged", "previousFromPlan", "improvedMillis", "issued", "timeLimitReached", "previousUnknownShifts" }`; `improvedMillis`: während der Planung die Zeit in der Planung, zu der zuletzt ein besserer Plan gefunden wurde (0: noch keiner, ebenso wenn nicht geplant wird); `issued`: wann der Plan zuletzt gedruckt oder exportiert wurde (ISO-Zeitpunkt, `null`: nie); `timeLimitReached`: die letzte Planung endete an ihrem Zeitlimit, bevor sie ihre Schrittzahl erreichte oder ihre Schlussrunde beendete (der Plan hängt dann vom Rechner ab; ohne Schrittzahl immer `false`); `previousUnknownShifts`: Dienste des Vormonats in der Woche vor dem Monat, deren Schicht die Stammdaten nicht mehr haben (etwa nach einem Import ohne sie); die Regeln am Monatsanfang (Ruhezeit, Wochenruhe, Blöcke) sehen sie nicht; `plan.stopReason`: warum ein Plan `STOPPED` ist, siehe [Datenformat](datenformat.md#plan) |
 | `POST` | `/api/plans/{month}/solve` | startet die Planung im Hintergrund, Antwort sofort `202` mit `PlanState`. Body optional: `{ "seed", "timeLimitSeconds", "moveLimit", "coldStart", "gapsOnly" }` |
 | `POST` | `/api/plans/{month}/stop` | beendet die Planung, der beste Stand bleibt |
 | `PUT` | `/api/plans/{month}/cells` | ändert eine Zelle, Body `PlanAssignment`; eine von Hand gesetzte Zelle ist normalerweise `pinned: true`. Optional `expected` `{ shiftId, compRest, pinned }`: so sah der Absender die Zelle; hat sie sich inzwischen geändert, `409` `plan.cellConflict` und nichts wird geändert. Antwort `Plan` |
