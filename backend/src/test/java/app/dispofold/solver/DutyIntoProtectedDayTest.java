@@ -124,6 +124,16 @@ class DutyIntoProtectedDayTest {
     }
 
     @Test
+    void aNightBeforeAPlannedCompensatoryRestDayIsAHardViolation() {
+        PlanAssignment rest = new PlanAssignment(PERSON, jan(12), null, true, true);
+        assertThat(matches(input(List.of(), List.of(night(jan(11)), rest)))).isEqualTo(1);
+        assertThat(matches(input(List.of(), List.of(night(jan(10)), rest)))).isZero();
+        // a night of the previous month into compensatory rest planned on the first: hit here, where the rest is planned
+        assertThat(matches(input(List.of(), List.of(new PlanAssignment(PERSON, jan(1), null, true, true)),
+                List.of(new PreviousDuty(PERSON, jan(1).minusDays(1), "AN-N")), null, t -> t))).isEqualTo(1);
+    }
+
+    @Test
     void aNightIntoTheDayAfterTheExitIsAHardViolation() {
         assertThat(matches(input(List.of(), List.of(night(jan(11))), List.of(), jan(11), t -> t))).isEqualTo(1);
         assertThat(matches(input(List.of(), List.of(night(jan(11))), List.of(), jan(12), t -> t))).isZero();

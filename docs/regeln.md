@@ -219,7 +219,7 @@ die Parameter (Seite Regeln, „Gesetz und Betriebsvereinbarung“; die Höchsts
 | `absence` | Kein Dienst und keine Ersatzruhe an Abwesenheitstagen | Abwesenheiten | |
 | `freeInsideAbsence` | Kein Dienst an einem Feiertag, Samstag oder Sonntag mitten in einer Abwesenheit, und an einem Feiertag in einer sonst ganz abwesenden Woche | Planungsregel des Betriebs | `freeInsideAbsence` (ein) |
 | `employment` | Kein Dienst vor dem Eintritt oder nach dem Austritt | Stammdaten | `entryDate`, `exitDate`, `excludedFrom` |
-| `dutyIntoProtectedDay` | Kein Dienst, der in einen ganz geschützten Tag hineinreicht: einen Tag mit einer Abwesenheit, deren Art den ganzen Kalendertag schützt, oder den ersten Tag, an dem die Person nicht mehr dabei ist (nach dem Austritt oder ab einem Ausschluss); auch über den Monatsrand | Betrieb (ein Urlaubstag ist ein ganzer Kalendertag) | `wholeDay` der Abwesenheitsart |
+| `dutyIntoProtectedDay` | Kein Dienst, der in einen ganz geschützten Tag hineinreicht: einen Tag mit einer Abwesenheit, deren Art den ganzen Kalendertag schützt, einen geplanten Ersatzruhetag oder den ersten Tag, an dem die Person nicht mehr dabei ist (nach dem Austritt oder ab einem Ausschluss); auch über den Monatsrand | Betrieb (ein Urlaubstag ist ein ganzer Kalendertag) | `wholeDay` der Abwesenheitsart |
 | `neverRestriction` | Sperren der Art "nie" (Person, Dienst oder Kategorie, Wochentag, Gültigkeit); sie gelten für den Tag, an dem der Dienst beginnt | Stammdaten | |
 | `compRestBalance` | Nicht mehr Ersatzruhetage planen als offen sind | Guthaben | `compRestBalance` |
 | `missingShift` | Eine fixierte Schicht gibt es im Schichtkatalog nicht mehr (z. B. nach einem neuen Import) | Plan | |
@@ -320,7 +320,9 @@ Beispiele, was jede Regel verhindert (Personen und Schichten erfunden, Standardw
   Regelverstoß. Ein Spätdienst bis 22:00 am Montag ist erlaubt. Ob eine Abwesenheitsart den ganzen Kalendertag
   schützt, steht bei der Art (`wholeDay`, Stammdaten > Abwesenheitsarten); ohne Angabe schützt eine Art den ganzen
   Tag, wenn sie das Soll kürzt und nicht die Krankmeldung ist, auch Ersatzruhe (eine Nacht vor einem Ersatzruhetag
-  kommt in der Praxis des Betriebs nicht vor). Der erste Tag, an dem die Person nicht mehr dabei ist, ist immer geschützt: der Tag nach dem Austritt,
+  kommt in der Praxis des Betriebs nicht vor). Ebenso geschützt ist ein Ersatzruhetag, den der Solver oder die
+  Planung im Monat verplant; eine Nacht des Vormonats in einen am Ersten geplanten Ersatzruhetag ist im Monat der
+  Ersatzruhe ein Verstoß, weil sie dort verplant wird. Der erste Tag, an dem die Person nicht mehr dabei ist, ist immer geschützt: der Tag nach dem Austritt,
   ebenso der erste Tag eines Ausschlusses (etwa wenn der Import eine ausgetretene Person nach einem abgeschlossenen
   Monat behält). Am Monatsrand zählen die Abwesenheiten des Folgemonats, wenn die Daten ihn haben: Ein Dienst am
   letzten Tag des Monats, der in einen geschützten Ersten hineinreicht, ist im Monat des Dienstes ein Verstoß, wo er
