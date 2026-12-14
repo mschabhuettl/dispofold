@@ -49,7 +49,8 @@ class CloseAtomicTest {
     /** Makes every write of a plan document containing this text fail inside its transaction. */
     void failPlanWritesWith(String text) throws Exception {
         try (Connection c = dataSource.getConnection(); Statement s = c.createStatement()) {
-            s.execute("alter table plan add constraint test_fail check (doc not like '%" + text + "%')");
+            s.execute("alter table plan add constraint test_fail check (ym <> '" + MONTH + "' or doc not like '%"
+                    + text + "%')");
         }
     }
 

@@ -43,6 +43,12 @@ class NeighbourMonthsTest {
     @AfterEach
     void cleanUp() {
         HookedStore.afterPlanRead = null;
+        // other tests import these months again
+        for (YearMonth m : java.util.List.of(MONTH, PREVIOUS)) {
+            if (plans.isClosed(m)) {
+                plans.reopen(m);
+            }
+        }
     }
 
     @Test
