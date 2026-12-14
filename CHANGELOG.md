@@ -5,6 +5,15 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
+- **Kein Dienst in einen geschützten Tag (Kandidat):** Ein Nachtdienst konnte in einen Urlaubstag oder in den Tag
+  nach dem Austritt hineinreichen, weil Abwesenheit und Austritt nur den Tag sperrten, an dem ein Dienst beginnt.
+  Neue harte Regel „Geschützter Tag“: Kein Dienst reicht in einen Tag mit einer Abwesenheit, deren Art den ganzen
+  Kalendertag schützt, oder in den Tag nach dem Austritt, auch über den Monatsrand. Abwesenheitsarten haben dafür
+  die Eigenschaft „Ganzer Kalendertag geschützt“; ohne Angabe gilt sie für alle Arten außer der Krankmeldung. Der
+  Solver plant solche Dienste nicht, von Hand gesetzte oder importierte zeigen den Regelverstoß. Sperren „nie“
+  gelten weiter für den Tag, an dem ein Dienst beginnt. Neu: `GET /api/data/counts` zählt ohne Namen, wie viele
+  gespeicherte Pläne die Regel und weitere Regelkandidaten berühren (#46).
+
 - **Gleichzeitige Änderungen am selben Monat:** Speicherte jemand den Planungsmonat genau zwischen zwei Lesezugriffen
   einer anderen Anfrage, konnte die Antwort den alten Inhalt mit der neuen Revision zeigen, und ein Planungslauf
   konnte als aktuell gelten, obwohl er auf dem Stand vor der Änderung plante. Planungsmonat und Revision kommen jetzt
