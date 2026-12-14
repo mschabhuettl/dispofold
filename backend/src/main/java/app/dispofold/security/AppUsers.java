@@ -1,6 +1,9 @@
 package app.dispofold.security;
 
+import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
+import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -94,6 +97,51 @@ public class AppUsers {
 
     public Optional<String> role(String username) {
         return Optional.ofNullable(users.get(username)).map(User::role);
+    }
+
+    /**
+     * The name a login keeps in its session cookie: the user name and a digest of the user's password hash, so that
+     * a new hash in APP_USERS ends the sessions made with the old one.
+     */
+    String sessionName(String username) {
+        return username + "," + tag(users.get(username).password());
+    }
+
+    /** The role for a session name of {@link #sessionName}, if its user and password hash are still configured. */
+    Optional<String> sessionRole(String sessionName) {
+        int comma = sessionName.lastIndexOf(',');
+        User user = comma < 0 ? null : users.get(sessionName.substring(0, comma));
+        if (user == null || !MessageDigest.isEqual(tag(user.password()).getBytes(StandardCharsets.US_ASCII),
+                sessionName.substring(comma + 1).getBytes(StandardCharsets.US_ASCII))) {
+            return Optional.empty();
+        }
+        return Optional.of(user.role());
+    }
+
+    /** The user name in a session name (a name without a digest, such as the desktop's, as it is). */
+    static String userName(String sessionName) {
+        int comma = sessionName.lastIndexOf(',');
+        return comma < 0 ? sessionName : sessionName.substring(0, comma);
+    }
+
+    private static String tag(String hash) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(hash.getBytes(StandardCharsets.US_ASCII));
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(java.util.Arrays.copyOf(digest, 16));
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** The users whose bcrypt hash has a cost below {@code min}, with that cost, by name. */
+    java.util.SortedMap<String, Integer> costsBelow(int min) {
+        java.util.SortedMap<String, Integer> below = new java.util.TreeMap<>();
+        users.forEach((name, user) -> {
+            if (cost(user.password()) < min) {
+                below.put(name, cost(user.password()));
+            }
+        });
+        return below;
     }
 
     private static int cost(String hash) {

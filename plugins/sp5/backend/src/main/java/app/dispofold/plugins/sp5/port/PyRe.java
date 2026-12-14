@@ -99,8 +99,49 @@ public final class PyRe {
     }
 
     /** re.match(pattern, value) is not None. */
-    public static boolean match(Pattern pattern, String value) {
+    public static boolean match(Pattern pattern, CharSequence value) {
         return pattern.matcher(value).lookingAt();
+    }
+
+    /** A pattern took more steps than its {@link Budget} allows. */
+    public static final class TooComplex extends RuntimeException {
+        TooComplex() {
+            super("Ein Muster der Zuordnung (re:) ist zu aufwendig für die Werte der Tabellen");
+        }
+    }
+
+    /** A value that a match may read at most {@code steps} characters of, else {@link TooComplex}. */
+    static final class Budget implements CharSequence {
+        private final String value;
+        private long left;
+
+        Budget(String value, long steps) {
+            this.value = value;
+            this.left = steps;
+        }
+
+        @Override
+        public char charAt(int index) {
+            if (--left < 0) {
+                throw new TooComplex();
+            }
+            return value.charAt(index);
+        }
+
+        @Override
+        public int length() {
+            return value.length();
+        }
+
+        @Override
+        public CharSequence subSequence(int start, int end) {
+            return value.subSequence(start, end);
+        }
+
+        @Override
+        public String toString() {
+            return value;
+        }
     }
 
     // ── fnmatch ─────────────────────────────────────────────

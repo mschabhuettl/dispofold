@@ -182,7 +182,7 @@ public class Sp5Runs {
      * An import of the run {@code id} (the Übersicht's): only while it is the last run and the import reads what it
      * was made from, so that it loads the very dataset the run showed; else 409 {@code plugin.sp5.staleRun}.
      */
-    void check(String id, Sp5Plugin.Inputs inputs) {
+    Run check(String id, Sp5Plugin.Inputs inputs) {
         Run run;
         synchronized (this) {
             run = last;
@@ -192,6 +192,7 @@ public class Sp5Runs {
                 || !Arrays.equals(run.fingerprint.corrections(), now.corrections())) {
             throw stale();
         }
+        return run;
     }
 
     private static jakarta.ws.rs.WebApplicationException stale() {

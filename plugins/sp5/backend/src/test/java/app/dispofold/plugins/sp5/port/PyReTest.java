@@ -65,6 +65,19 @@ class PyReTest {
     }
 
     @Test
+    void aMappingPatternStopsAfterItsStepBudget() {
+        // a nested repetition backtracks polynomially in the length (degree 12 here): 24 characters already take some
+        // 40 million steps, a full text field of 254 would not end; the budget stops it with an error
+        assertThatThrownBy(() -> Sp5Import.matches("re:(.*a){12}$", "a".repeat(24) + "!"))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessage("Ein Muster der Zuordnung (re:) ist zu aufwendig für die Werte der Tabellen");
+        // usual patterns on the longest text field stay far below it
+        String field = "N".repeat(253) + "1";
+        assertThat(Sp5Import.matches("re:^N+\\d$", field)).isTrue();
+        assertThat(Sp5Import.matches("re:.*X.*Y.*Z", field)).isFalse();
+    }
+
+    @Test
     void fnmatchcaseAsPython() {
         assertThat(PyRe.fnmatchcase("X1-T", "X1-*")).isTrue();
         assertThat(PyRe.fnmatchcase("x1-t", "X1-*")).isFalse();

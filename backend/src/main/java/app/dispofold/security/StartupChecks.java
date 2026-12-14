@@ -19,13 +19,17 @@ import io.quarkus.runtime.StartupEvent;
 
 /**
  * Server build only: refuses to start with a missing, short or placeholder session key, a missing or placeholder
- * database password, or an invalid APP_USERS value. The log names a code ({@code startup.<code>}), never a value.
+ * database password, or an invalid APP_USERS value. A bcrypt hash below cost {@value #MIN_BCRYPT_COST} is a warning on
+ * every start, naming the user and the cost (the start is not refused for it before 1.0). The log names a code
+ * ({@code startup.<code>}), never a secret.
  */
 @IfBuildProfile("prod")
 @ApplicationScoped
 public class StartupChecks {
 
     static final int MIN_SESSION_KEY_LENGTH = 32;
+    /** The bcrypt cost of the hash command in the docs ({@code htpasswd -C 10}); htpasswd's own default is 5. */
+    static final int MIN_BCRYPT_COST = 10;
     /** Parts of example values; a secret that contains one of them is a placeholder. */
     static final List<String> PLACEHOLDERS = List.of("bitte-aendern", "bitte_aendern", "bitteaendern", "change-me",
             "change_me", "changeme", "placeholder", "platzhalter", "example", "beispiel");
@@ -51,6 +55,9 @@ public class StartupChecks {
             LOG.warn("startup.noUsers: APP_USERS is empty, nobody can log in");
         }
         List<String> codes = problems(sessionKey.orElse(""), dbPassword.orElse(""));
+        for (String warning : weakHashes(users)) {
+            LOG.warn(warning);
+        }
         if (!codes.isEmpty()) {
             for (String code : codes) {
                 LOG.errorf("startup.%s: %s", code, text(code));
@@ -76,6 +83,16 @@ public class StartupChecks {
             codes.add("dbPasswordPlaceholder");
         }
         return codes;
+    }
+
+    /** One warning per user whose hash costs less than {@value #MIN_BCRYPT_COST}: who, what cost, how to renew. */
+    static List<String> weakHashes(AppUsers users) {
+        return users.costsBelow(MIN_BCRYPT_COST).entrySet().stream()
+                .map(e -> "startup.usersWeakHash: the bcrypt hash of user '" + e.getKey() + "' in APP_USERS has cost "
+                        + e.getValue() + ", below " + MIN_BCRYPT_COST + "; make a new one with: docker run --rm -it"
+                        + " httpd:2.4-alpine htpasswd -nBC " + MIN_BCRYPT_COST + " " + e.getKey()
+                        + " (from 1.0 such a hash stops the start)")
+                .toList();
     }
 
     static boolean placeholder(String secret) {

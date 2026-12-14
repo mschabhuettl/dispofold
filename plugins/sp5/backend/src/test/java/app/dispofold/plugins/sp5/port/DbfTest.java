@@ -10,11 +10,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
+import org.junit.jupiter.api.io.TempDir;
 
 class DbfTest {
 
@@ -90,5 +96,62 @@ class DbfTest {
         assertThat(Dbf.pyFloat(".")).isNull();
         assertThat(Dbf.parseDate("20230231")).isNull();
         assertThat(Dbf.parseDate("20240229")).isEqualTo("2024-02-29");
+    }
+
+    @Test
+    @EnabledOnOs(OS.LINUX)
+    void onlyRegularFilesAreRead(@TempDir Path dir) throws Exception {
+        // a named pipe under a table's name would block the read until someone writes to it
+        Path fifo = dir.resolve("5EMPL.DBF");
+        assertThat(new ProcessBuilder("mkfifo", fifo.toString()).start().waitFor()).isZero();
+        try {
+            org.junit.jupiter.api.Assertions.assertTimeoutPreemptively(Duration.ofSeconds(10),
+                    () -> assertThatThrownBy(() -> Dbf.read(fifo)).isInstanceOf(Dbf.DbfError.class)
+                            .hasMessage("nicht lesbar (keine reguläre Datei)"));
+        } finally {
+            // let a read that still waits come to an end
+            new ProcessBuilder("sh", "-c", "exec 3<>\"$1\"", "sh", fifo.toString()).start().waitFor();
+        }
+        assertThatThrownBy(() -> Dbf.read(dir)).hasMessage("nicht lesbar (IsADirectoryError)");
+    }
+
+    @Test
+    void aTableOverTheSizeLimitIsNotRead(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("5EMPL.DBF");
+        Files.write(file, TestTables.table(0x03, List.of(n("ID", 3)), List.of(row(1L), row(2L))));
+        long size = Files.size(file);
+        assertThat(Dbf.read(file, size)).hasSize(2);
+        assertThatThrownBy(() -> Dbf.read(file, size - 1)).isInstanceOf(Dbf.DbfError.class)
+                .hasMessage("zu groß (" + size + " Bytes, höchstens " + (size - 1) + ")");
+        assertThat(Dbf.MAX_FILE_BYTES).isEqualTo(512L << 20);
+    }
+
+    @Test
+    void recordsTimesFieldsAreLimited() throws Exception {
+        byte[] t = TestTables.table(0x03, List.of(n("ID", 3), n("NR", 3)), List.of(row(1L, 1L), row(2L, 2L),
+                row(3L, 3L)));
+        assertThat(Dbf.read(t, 6)).hasSize(3);
+        assertThatThrownBy(() -> Dbf.read(t, 5)).isInstanceOf(Dbf.DbfError.class)
+                .hasMessage("zu groß (3 Datensätze mit je 2 Feldern)");
+        // fields of length 0 make a record of one byte: 50 MB would be 50 million records of every field
+        List<TestTables.Field> empty = new java.util.ArrayList<>();
+        for (int i = 0; i < 2000; i++) {
+            empty.add(n("F" + i, 0));
+        }
+        byte[] many = TestTables.table(0x03, empty, java.util.Collections.nCopies(30_000, row()));
+        assertThatThrownBy(() -> Dbf.read(many)).isInstanceOf(Dbf.DbfError.class)
+                .hasMessage("zu groß (30000 Datensätze mit je 2000 Feldern)");
+    }
+
+    @Test
+    void theTablesOfOneRunAreLimitedTogether(@TempDir Path dir) throws Exception {
+        TestTables.write(dir, "5EMPL", List.of(n("ID", 3)), row(1L), row(2L));
+        TestTables.write(dir, "5GROUP", List.of(n("ID", 3)), row(1L));
+        Sp5Import job = new Sp5Import(dir, List.of("2027-01"), Map.of(), 1, null, null, "", null, 0, 0, false);
+        job.bytesLeft = Files.size(dir.resolve("5EMPL.DBF")) + 1;
+        assertThat(job.table("5EMPL")).hasSize(2);
+        assertThatThrownBy(() -> job.table("5GROUP")).isInstanceOf(Sp5Export.Sp5Error.class)
+                .hasMessage("Tabelle 5GROUP: die Tabellen sind zusammen größer als " + (Sp5Import.MAX_TABLE_BYTES >> 20)
+                        + " MB");
     }
 }

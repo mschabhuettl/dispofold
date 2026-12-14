@@ -49,12 +49,25 @@ pub fn load_identity(file: &Path) -> Option<Identity> {
     valid.then_some(id)
 }
 
+/// Name and port are what keeps other local users off the session's host: folder 700 and file 600, also where an
+/// older version left them readable.
 pub fn save_identity(file: &Path, id: &Identity) {
     if let Some(dir) = file.parent() {
         let _ = std::fs::create_dir_all(dir);
+        set_mode(dir, 0o700);
     }
     let _ = std::fs::write(file, serde_json::to_vec(id).unwrap());
+    set_mode(file, 0o600);
 }
+
+#[cfg(unix)]
+fn set_mode(path: &Path, mode: u32) {
+    use std::os::unix::fs::PermissionsExt;
+    let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode));
+}
+
+#[cfg(not(unix))]
+fn set_mode(_: &Path, _: u32) {}
 
 /// Listeners of the browser front end: 127.0.0.1 and [::1] on the same port. Browsers try `<name>.localhost` on
 /// ::1 first, so the shell must hold that address too, or another local user could listen there and catch the
@@ -382,6 +395,28 @@ mod tests {
         std::fs::write(&b, r#"{"name":"Bad.Name","port":1}"#).unwrap();
         assert_eq!(load_identity(&b), None);
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn identity_file_and_folder_are_private() {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        let top = tmp("private");
+        let dir = top.join("dispofold");
+        let file = identity_file(&dir, Path::new("/usr/lib/Dispofold"), None);
+        save_identity(&file, &Identity { name: new_name(), port: 41234 });
+        assert_eq!(mode(&dir), 0o700);
+        assert_eq!(mode(&file), 0o600);
+        // written by an older version under the usual umask: tightened on the next save
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
+        std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o644)).unwrap();
+        let id = Identity { name: new_name(), port: 41235 };
+        save_identity(&file, &id);
+        assert_eq!(mode(&dir), 0o700);
+        assert_eq!(mode(&file), 0o600);
+        assert_eq!(load_identity(&file), Some(id));
+        std::fs::remove_dir_all(&top).unwrap();
     }
 
     #[test]

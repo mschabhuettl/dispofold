@@ -36,7 +36,7 @@ public class AuthResource {
     @Path("me")
     public Me me() {
         String role = identity.hasRole("planner") ? "planner" : "viewer";
-        return new Me(identity.getPrincipal().getName(), role, desktopAuth.isResolvable());
+        return new Me(AppUsers.userName(identity.getPrincipal().getName()), role, desktopAuth.isResolvable());
     }
 
     @POST
