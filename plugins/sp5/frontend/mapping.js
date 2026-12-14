@@ -536,6 +536,7 @@ export async function render(root, ctx) {
   const download = button(t('plugin.sp5.map.download'), () => saveBlob(new Blob([mappingJson(mapping)], { type: 'application/json' }), 'mapping.json'),
     { id: 'sp5-map-download' });
   const file = h('input', { id: 'sp5-map-file', type: 'file', accept: '.json,application/json', hidden: true });
+  let loading = 0; // the latest file chosen: an earlier one whose check answers later is dropped
   file.addEventListener('change', async () => {
     const chosen = file.files[0];
     if (!chosen) return;
@@ -544,8 +545,9 @@ export async function render(root, ctx) {
     if (value === undefined) return toast(t('plugin.sp5.mapping.invalidJson'), true);
     if (!confirm(t('plugin.sp5.map.replaceConfirm'))) return undefined;
     // the check of saving first (the server checks again when saving): a refused file keeps the list of its problems
+    const token = ++loading;
     const found = await guarded(() => api.post('zuordnung/pruefen', value));
-    if (!found) return undefined;
+    if (!found || token !== loading) return undefined;
     const errors = found.errors ?? [];
     if (errors.length) {
       loadProblems.replaceChildren(h('div.alert.alert-error', { role: 'alert' }, h('strong', {}, t('plugin.sp5.map.loadRefused', { count: errors.length })),

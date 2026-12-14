@@ -318,6 +318,7 @@ export default async function run({ base, browser, check, shots }) {
     && (await text(page, '#sp5-run-counts'))?.includes('Berichtszeilen: 26'), await text(page, '#sp5-run-counts'));
   check('no warnings in the report: they have their own fold', await page.locator('#sp5-details-report #sp5-warnings').count() === 0);
   await page.click('#sp5-details-warnings summary');
+  await page.waitForSelector('#sp5-warnings li'); // (the fold fills when it opens)
   check('the warnings with their count', (await page.locator('#sp5-warnings li').count()) === 6);
   // sorting: the bedarf rows by duties, by mouse, then the other way with the keyboard
   const duties = () => page.$$eval('#sp5-type-bedarf tbody tr td:nth-child(3)', (tds) => tds.map((x) => x.textContent).join(','));
@@ -454,13 +455,28 @@ export default async function run({ base, browser, check, shots }) {
   check('saved: the problems of the refused file are gone', await page.locator('#sp5-map-load-problems .alert').count() === 0);
   check('after saving: "Weiter: Monat einlesen" to Übernehmen', await page.isVisible('#sp5-map-next') && (await text(page, '#sp5-map-next')) === 'Weiter: Monat einlesen'
     && (await page.getAttribute('#sp5-map-next', 'href')) === T);
+  // two files in a row, the check of the first one slower: the second one stays, in the editor and saved
+  let slowed = false;
+  await page.route('**/api/plugins/sp5/zuordnung/pruefen', async (route) => {
+    if (!slowed) { slowed = true; await new Promise((r) => { setTimeout(r, 1500); }); }
+    await route.continue();
+  });
+  const laterSaved = page.waitForResponse((r) => r.url().endsWith('/api/plugins/sp5/einstellungen') && r.request().method() === 'PUT');
+  await page.setInputFiles('#sp5-map-file', { name: 'a.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...MAPPING, ignoreShifts: ['A*'] })) });
+  await page.setInputFiles('#sp5-map-file', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...MAPPING, ignoreShifts: ['B*'] })) });
+  await laterSaved;
+  await page.waitForTimeout(2500);
+  await page.unroute('**/api/plugins/sp5/zuordnung/pruefen');
+  check('two files in a row: the later one stays, whatever check answers last',
+    JSON.stringify((await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body.mapping.ignoreShifts) === '["B*"]'
+    && await page.inputValue('[data-key="ignoreShifts.0.pattern"]') === 'B*', await page.inputValue('[data-key="ignoreShifts.0.pattern"]'));
   // the newer edit is saved: the editor changed after unapplied JSON, then JSON typed after the editor
   await page.fill('#sp5-map-json', JSON.stringify({ ...MAPPING, ignoreShifts: ['J*'] }));
   await page.fill('[data-key="ignoreShifts.0.pattern"]', 'U*');
   // (the toast of the loaded file may still show: the wait is for this save)
-  const saved = page.waitForResponse((r) => r.url().endsWith('/api/plugins/sp5/einstellungen') && r.request().method() === 'PUT');
+  const editSaved = page.waitForResponse((r) => r.url().endsWith('/api/plugins/sp5/einstellungen') && r.request().method() === 'PUT');
   await page.click('#sp5-map-save');
-  await saved;
+  await editSaved;
   check('an editor change after unapplied JSON is what is saved', JSON.stringify((await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body.mapping.ignoreShifts) === '["U*"]');
   check('the JSON view shows what was saved', (await page.inputValue('#sp5-map-json')).includes('"U*"'));
   await page.fill('[data-key="ignoreShifts.0.pattern"]', 'W*');
