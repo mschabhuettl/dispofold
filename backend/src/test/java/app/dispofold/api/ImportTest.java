@@ -70,6 +70,27 @@ class ImportTest {
     }
 
     @Test
+    void anImportIsRefusedWhileAnyMonthIsBeingPlanned() throws Exception {
+        java.time.YearMonth planned = java.time.YearMonth.of(2034, 5);
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(TestData.dataset(planned)))
+                .post("/api/import/dataset?replace=true").then().statusCode(200);
+        FakePlanningFacade.solveMillis = 3000;
+        try {
+            given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + planned + "/solve").then()
+                    .statusCode(202);
+            // a dataset of another month: the run would store its plan on the master data before the import
+            given().contentType(ContentType.JSON)
+                    .body(mapper.writeValueAsString(TestData.dataset(planned.plusMonths(2))))
+                    .post("/api/import/dataset?replace=true").then().statusCode(409)
+                    .body("code", equalTo("import.solving")).body("params.month", equalTo(planned.toString()));
+        } finally {
+            org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(15)).until(() -> !given()
+                    .get("/api/plans/" + planned).then().extract().jsonPath().getBoolean("solving"));
+            FakePlanningFacade.solveMillis = 100;
+        }
+    }
+
+    @Test
     void anImportBringsNoReplacedDutyToItsAbsences() {
         given().post("/api/import/demo?replace=true").then().statusCode(200);
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/2027-01/solve").then().statusCode(202);
