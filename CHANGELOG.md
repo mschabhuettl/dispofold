@@ -5,6 +5,10 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
+- **Release-Bau:** Die Desktop-Pakete eines Releases holen die Maven-Abhängigkeiten aus dem Cache, den die CI auf
+  `main` für den Versions-Commit anlegt, statt alles neu von Maven Central zu laden, wo Anfragen zeitweise mit 429
+  abgewiesen werden (#53).
+
 ## 0.56.0 (2026-12-14)
 
 **Neue harte Regel „Geschützter Tag“: Kein Dienst darf in einen Tag mit einer Abwesenheit hineinreichen, deren Art
