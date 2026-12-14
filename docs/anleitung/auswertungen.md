@@ -70,6 +70,8 @@ Tage und die Historie (siehe [Was die Zahlen bedeuten](zahlen.md#die-seite-einer
 
 **Belastung und Wünsche:** Nächte, Wochenenden im Dienst und frei, Feiertage, fair verteilte Dienste, Einzeldienste
 (ein Diensttag mit freien Tagen davor und danach), erfüllte Wünsche, Ersatzruhe geplant, erworben und offen danach.
+Sind der 24. und der 31. Dezember nach den Regeln frei, kommt im Dezember **Ersatz 24./31.12.** dazu: die Stunden
+der Dienste an diesen Tagen (je Kalendertag von 0 bis 24 Uhr), die als freie Zeit zustehen.
 Die Kachel **Nächte** sagt, ob die Person ihrer gewohnten Verteilung folgt, nie Nacht macht oder im
 Nachtausgleich ist, dann mit ihrer Belastung und dem Mittel aller Verglichenen.
 
