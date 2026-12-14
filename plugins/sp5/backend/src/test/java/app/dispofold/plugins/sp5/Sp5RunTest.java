@@ -234,6 +234,17 @@ class Sp5RunTest {
     }
 
     @Test
+    void aTooCostlyPatternIsAnErrorOfTheMappingPages() throws Exception {
+        // twenty .* before an x: over the step budget on a group name of twelve characters
+        ObjectNode costly = (ObjectNode) mapper.readTree(Sp5ExportTest.MAPPING);
+        costly.set("groups", mapper.createArrayNode().add(mapper.createObjectNode()
+                .put("match", "re:" + ".*".repeat(20) + "x").set("areaIds", mapper.createArrayNode().add("AN"))));
+        json().body(costly).post("/api/plugins/sp5/zuordnung/codes").then().statusCode(400)
+                .body("code", equalTo("plugin.sp5.failed"))
+                .body("error", equalTo("Ein Muster der Zuordnung (re:) ist zu aufwendig für die Werte der Tabellen"));
+    }
+
+    @Test
     void optionsOfTheRequestOverrideTheSettingsAndTheImportLoadsTheSame() throws Exception {
         for (String[] bad : List.of(new String[] { "historyMonths", "25" }, new String[] { "demand", "\"plan\"" },
                 new String[] { "shiftMix", "1" })) {
