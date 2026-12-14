@@ -1242,10 +1242,9 @@ public class PlanService {
                             s.plannedHours(), s.accountAfter(), s.compRestBalanceAfter(), s.compRestPlanned(),
                             s.compRestEarned(), weekly.get(s.personId())))
                     .toList();
-            store.saveHistory(month.toString(), entries);
             StoredPlan stored = store.plan(month).orElseThrow();
-            store.savePlan(with(p, PlanStatus.CLOSED, p.score(), p.assignments()), stored.hardViolations(),
-                    stored.elapsedMillis());
+            store.saveHistoryAndPlan(entries, with(p, PlanStatus.CLOSED, p.score(), p.assignments()),
+                    stored.hardViolations(), stored.elapsedMillis());
             return entries;
         });
     }
@@ -1265,9 +1264,9 @@ public class PlanService {
                         params("month", month.toString(), "next", month.plusMonths(1).toString()),
                         "Zuerst den Folgemonat wieder öffnen");
             }
-            store.saveHistory(month.toString(), List.of());
             StoredPlan stored = store.plan(month).orElseThrow();
-            store.savePlan(stopped(p, StopReason.REOPEN), stored.hardViolations(), stored.elapsedMillis());
+            store.saveHistoryAndPlan(List.of(), stopped(p, StopReason.REOPEN), stored.hardViolations(),
+                    stored.elapsedMillis());
             return state(month);
         });
     }

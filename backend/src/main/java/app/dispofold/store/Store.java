@@ -346,29 +346,42 @@ public class Store {
         return entries;
     }
 
-    /** Replaces the finalized history of one month. */
-    public void saveHistory(String month, List<HistoryEntry> entries) {
+    /**
+     * Replaces the finalized history of the plan's month and stores the plan in one transaction: closing and reopening
+     * a month leave both as they were when one write fails.
+     */
+    public synchronized void saveHistoryAndPlan(List<HistoryEntry> entries, Plan plan, int hardViolations,
+            long elapsedMillis) {
+        Object[][] params = planParams(plan, hardViolations, elapsedMillis);
         try (Connection c = dataSource.getConnection()) {
             c.setAutoCommit(false);
-            try (PreparedStatement delete = c.prepareStatement("delete from history where ym = ?");
-                    PreparedStatement insert = c.prepareStatement(
-                            "insert into history (person_id, ym, doc) values (?, ?, ?)")) {
-                delete.setString(1, month);
-                delete.executeUpdate();
-                for (HistoryEntry e : entries) {
-                    insert.setString(1, e.personId());
-                    insert.setString(2, month);
-                    insert.setString(3, json(e));
-                    insert.addBatch();
-                }
-                insert.executeBatch();
+            try {
+                writeHistory(c, plan.month().toString(), entries);
+                upsert(c, PLAN_UPDATE, params[0], PLAN_INSERT, params[1]);
                 c.commit();
             } catch (SQLException e) {
                 c.rollback();
                 throw e;
             }
         } catch (SQLException e) {
-            throw new IllegalStateException("saving history failed", e);
+            throw new IllegalStateException("saving history and plan failed", e);
+        }
+    }
+
+    /** Replaces the finalized history of one month in the caller's transaction. */
+    private void writeHistory(Connection c, String month, List<HistoryEntry> entries) throws SQLException {
+        try (PreparedStatement delete = c.prepareStatement("delete from history where ym = ?");
+                PreparedStatement insert = c.prepareStatement(
+                        "insert into history (person_id, ym, doc) values (?, ?, ?)")) {
+            delete.setString(1, month);
+            delete.executeUpdate();
+            for (HistoryEntry e : entries) {
+                insert.setString(1, e.personId());
+                insert.setString(2, month);
+                insert.setString(3, json(e));
+                insert.addBatch();
+            }
+            insert.executeBatch();
         }
     }
 
