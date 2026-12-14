@@ -1,14 +1,14 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json
 PackageIdentifier: mschabhuettl.Dispofold
-PackageVersion: 0.51.0
+PackageVersion: 0.56.0
 InstallerType: nullsoft
 Scope: user
 UpgradeBehavior: install
 ProductCode: Dispofold
-ReleaseDate: 2026-12-12
+ReleaseDate: 2026-12-14
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/mschabhuettl/dispofold/releases/download/v0.51.0/Dispofold-0.51.0-windows-setup.exe
-    InstallerSha256: B947C11C8B4FD35FB152BB273F7E858510FB3FD013067B4D3EDFAA05CCFA0AEA
+    InstallerUrl: https://github.com/mschabhuettl/dispofold/releases/download/v0.56.0/Dispofold-0.56.0-windows-setup.exe
+    InstallerSha256: F676E93945610C47A54B6EB25214DC038258D5C4F8C2F169F5F2C301789DFAF1
 ManifestType: installer
 ManifestVersion: 1.10.0
