@@ -377,4 +377,23 @@ class ImportTest {
                 .body(not(containsString("Muster")));
         given().get("/api/dataset").then().body("people.size()", not(equalTo(1)));
     }
+
+    @Test
+    void aNoSetForCompensatoryRestByHandIsStoredAndSurvivesTheNextImport() throws Exception {
+        String dataset = mapper.writeValueAsString(TestData.dataset(java.time.YearMonth.of(2033, 11)));
+        given().contentType(ContentType.JSON).body(dataset).post("/api/import/dataset?replace=true").then()
+                .statusCode(200);
+        given().get("/api/dataset").then().body("absenceTypes.find { it.code == 'ER' }.wholeDay", equalTo(null));
+        long revision = given().get("/api/dataset").then().extract().jsonPath().getLong("revision");
+        String rest = "{\"code\":\"ER\",\"name\":\"Ersatzruhe\",\"reducesTarget\":true,\"chargesAccount\":false,"
+                + "\"compensatoryRest\":true,\"color\":\"#8FD3C7\",\"wholeDay\":false}";
+        given().contentType(ContentType.JSON).header("If-Match", revision).body(rest)
+                .put("/api/dataset/absenceTypes/ER").then().statusCode(200);
+        given().get("/api/dataset").then().body("absenceTypes.find { it.code == 'ER' }.wholeDay", equalTo(false));
+        for (String mode : List.of("keep", "replace")) {
+            given().contentType(ContentType.JSON).body(dataset).post("/api/import/dataset?" + mode + "=true").then()
+                    .statusCode(200);
+            given().get("/api/dataset").then().body("absenceTypes.find { it.code == 'ER' }.wholeDay", equalTo(false));
+        }
+    }
 }

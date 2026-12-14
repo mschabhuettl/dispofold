@@ -347,4 +347,25 @@ class Sp5PluginTest {
                     .body("params.field", equalTo("proposals." + bad[0]));
         }
     }
+
+    @Test
+    void aNoSetByHandForACompensatoryRestTypeOfTheFolderSurvivesTheNextTakeOver() throws Exception {
+        ObjectNode s = settings("ordner");
+        ((ObjectNode) s.get("mapping")).set("compensatoryRestAbsences", mapper.readTree("[\"U\"]"));
+        json().body(s).put("/api/plugins/sp5/einstellungen").then().statusCode(200);
+        json().body("{\"month\":\"2027-01\",\"to\":null}").post("/api/import/plugin/sp5?replace=true").then()
+                .statusCode(200);
+        given().get("/api/dataset").then().body("absenceTypes.find { it.code == 'U' }.compensatoryRest", equalTo(true))
+                .body("absenceTypes.find { it.code == 'U' }.wholeDay", equalTo(null));
+        long revision = given().get("/api/dataset").then().extract().jsonPath().getLong("revision");
+        Map<String, Object> type = new java.util.LinkedHashMap<>(given().get("/api/dataset").then().extract()
+                .jsonPath().getMap("absenceTypes.find { it.code == 'U' }"));
+        type.put("wholeDay", false);
+        json().header("If-Match", revision).body(type).put("/api/dataset/absenceTypes/U").then().statusCode(200);
+        for (String mode : List.of("keep", "replace")) {
+            json().body("{\"month\":\"2027-01\",\"to\":null}").post("/api/import/plugin/sp5?" + mode + "=true")
+                    .then().statusCode(200);
+            given().get("/api/dataset").then().body("absenceTypes.find { it.code == 'U' }.wholeDay", equalTo(false));
+        }
+    }
 }

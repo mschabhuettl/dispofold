@@ -57,6 +57,10 @@ test('new people and shifts are sent without id, areas and absence types with th
   assert.equal(fromForm('absenceTypes', { code: 'U', name: 'Urlaub', reducesTarget: true, wholeDay: true }, { code: 'U', wholeDay: false }).wholeDay, null);
   assert.equal(fromForm('absenceTypes', { code: 'U', name: 'Urlaub', reducesTarget: true, wholeDay: false }).wholeDay, false);
   assert.equal(fromForm('absenceTypes', { code: 'ER', name: 'Ersatzruhe', reducesTarget: true, compensatoryRest: true, wholeDay: false }).wholeDay, false);
+  // a stored no for compensatory rest is shown as no and stays when opened and saved unchanged
+  const storedNo = { code: 'ER', name: 'Ersatzruhe', reducesTarget: true, compensatoryRest: true, color: '#8FD3C7', wholeDay: false };
+  assert.equal(toForm('absenceTypes', storedNo).wholeDay, false);
+  assert.equal(fromForm('absenceTypes', toForm('absenceTypes', storedNo), storedNo).wholeDay, false);
   assert.equal(fromForm('absenceTypes', { code: 'ER', name: 'Ersatzruhe', reducesTarget: true, compensatoryRest: true, wholeDay: true }).wholeDay, null);
   assert.equal(fromForm('absenceTypes', { code: 'K', name: 'Krank', sick: true, wholeDay: true }).wholeDay, true);
   // the sick note's type: set and cleared again on the stored type
