@@ -7,7 +7,7 @@
 import { guarded, h, info, saveBlob, sortableTable, t, toast } from '../../../frontend/src/lib/plugin-api.js';
 import { ENTRY_LISTS, KNOWN_KEYS, PATTERN_LISTS, PROPOSAL_SECTIONS, hitsBySection, isObject, mappingJson, moveEntry, newEntry, proposalCount,
   proposalTitle, resultText, sectionList, setOptional, takeEvery, takeProposal, toggleArea, unmatched } from './model.js';
-import { ID, problem } from './shared.js';
+import { ID, TAKE_OVER, problem } from './shared.js';
 
 const CATEGORIES = ['EARLY', 'DAY', 'LATE', 'NIGHT'];
 const CATEGORY_KEY = { EARLY: 'early', DAY: 'day', LATE: 'late', NIGHT: 'night' };
@@ -38,6 +38,8 @@ export async function render(root, ctx) {
     marker.hidden = false;
   });
   const codesBox = h('div', { id: 'sp5-codes', 'aria-live': 'polite' });
+  // the next step once the mapping is saved
+  const next = h('a.btn.btn-primary', { id: 'sp5-map-next', href: TAKE_OVER, hidden: true }, t('plugin.sp5.map.next'));
 
   const button = (label, onclick, attrs = {}) => h('button.btn.btn-secondary.btn-small', { type: 'button', onclick, ...attrs }, label);
 
@@ -46,6 +48,7 @@ export async function render(root, ctx) {
     rawNewer = false;
     dirty = true;
     marker.hidden = false;
+    next.hidden = true;
     if (!rawEdited) { // edits of the JSON not yet applied stay
       raw.value = mappingJson(mapping);
       rawEdited = false;
@@ -438,15 +441,20 @@ export async function render(root, ctx) {
   const parse = (textValue) => {
     try { return JSON.parse(textValue); } catch { return undefined; }
   };
-  /** Saves the mapping on top of the settings as they are now (options may have been saved meanwhile). */
-  async function store(done = t('plugin.sp5.map.saved')) {
+  /**
+   * Saves the mapping (or another one, which the editor then shows) on top of the settings as they are now (options may
+   * have been saved meanwhile). Refused by the server: nothing is saved and the editor stays as it was.
+   */
+  async function store(done = t('plugin.sp5.map.saved'), value = mapping) {
     const fresh = await guarded(() => api.get('einstellungen'));
     if (!fresh) return false;
-    const saved = await guarded(() => api.put('einstellungen', { ...fresh, mapping }), done);
+    const saved = await guarded(() => api.put('einstellungen', { ...fresh, mapping: value }), done);
     if (!saved) return false;
     settings = saved;
+    if (value !== mapping) apply(value);
     dirty = false;
     marker.hidden = true;
+    next.hidden = false;
     none?.remove(); // a mapping is saved now
     return true;
   }
@@ -520,16 +528,17 @@ export async function render(root, ctx) {
   }
   const download = button(t('plugin.sp5.map.download'), () => saveBlob(new Blob([mappingJson(mapping)], { type: 'application/json' }), 'mapping.json'),
     { id: 'sp5-map-download' });
-  const file = h('input', { id: 'sp5-map-file', type: 'file', accept: '.json,application/json' });
+  const file = h('input', { id: 'sp5-map-file', type: 'file', accept: '.json,application/json', hidden: true });
   file.addEventListener('change', async () => {
     const chosen = file.files[0];
     if (!chosen) return;
     const value = parse(await chosen.text());
     file.value = '';
     if (value === undefined) return toast(t('plugin.sp5.mapping.invalidJson'), true);
-    if (confirm(t('plugin.sp5.map.replaceConfirm'))) apply(value);
+    if (confirm(t('plugin.sp5.map.replaceConfirm'))) await store(t('plugin.sp5.map.saved'), value);
     return undefined;
   });
+  const load = h('button.btn.btn-secondary', { id: 'sp5-map-load', type: 'button', onclick: () => file.click() }, t('plugin.sp5.map.file'));
   const applyRaw = button(t('plugin.sp5.map.applyJson'), () => {
     const value = parse(raw.value);
     if (value === undefined) return toast(t('plugin.sp5.mapping.invalidJson'), true);
@@ -553,7 +562,7 @@ export async function render(root, ctx) {
     jumps,
     none ?? '',
     assistant,
-    h('div.toolbar', {}, save, marker),
+    h('div.toolbar', { id: 'sp5-map-top' }, load, file, save, marker, next),
     h('section.section', { 'aria-labelledby': 'h-sp5-map-check' }, h('h2', { id: 'h-sp5-map-check' }, t('plugin.sp5.map.check'),
       info(t('plugin.sp5.map.check.help'), t('plugin.sp5.map.check'))), problems),
     proposalSection,
@@ -561,8 +570,7 @@ export async function render(root, ctx) {
     h('section.section', { 'aria-labelledby': 'h-sp5-map-raw' }, h('h2', { id: 'h-sp5-map-raw' }, t('plugin.sp5.map.json'),
       info(t('plugin.sp5.map.json.help'), t('plugin.sp5.map.json'))),
     h('details.advanced', { id: 'sp5-map-experts' }, h('summary', {}, t('plugin.sp5.map.json.show')),
-      h('div.toolbar', {}, download,
-        h('div', {}, h('label', { for: 'sp5-map-file' }, t('plugin.sp5.map.file')), ' ', file)), // not a .field: its input would be too narrow
+      h('div.toolbar', {}, download),
       raw, h('div.toolbar', {}, applyRaw))),
     h('section.section', { 'aria-labelledby': 'h-sp5-codes' }, h('h2', { id: 'h-sp5-codes', tabindex: '-1' }, t('plugin.sp5.codes.title'),
       info(t('plugin.sp5.codes.title.help'), t('plugin.sp5.codes.title'))), codesBox));

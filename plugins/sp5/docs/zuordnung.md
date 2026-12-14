@@ -64,10 +64,13 @@ am Anfang des Kürzels passen muss.
   „re:(“ ist kein gültiger regulärer Ausdruck (…).“
 - **Zuordnung speichern** speichert sie; der Server prüft sie dabei noch einmal und weist eine fehlerhafte ab.
   Ungespeicherte Änderungen sind markiert, und beim Verlassen der Seite fragt Dispofold nach.
-- Ganz unten, im Abschnitt **Für Fachleute: JSON**, steht zugeklappt **mapping.json laden oder speichern, JSON
-  anzeigen und bearbeiten**: **mapping.json laden** ersetzt die Zuordnung im Editor durch eine Datei, **Als
-  mapping.json speichern** speichert sie als Datei, und das Textfeld zeigt sie als Text; **Übernehmen** ersetzt den
-  Editor damit.
+- **mapping.json laden** steht oben neben **Zuordnung speichern**. Die Datei ersetzt die gespeicherte Zuordnung und
+  wird sofort gespeichert, nach derselben Prüfung wie beim Speichern; weist der Server sie ab, bleibt alles, wie es
+  war, und die Seite nennt den Fehler.
+- Nach dem Speichern führt **Weiter: Monat einlesen** zurück zu **Übernehmen**.
+- Ganz unten, im Abschnitt **Für Fachleute: JSON**, steht zugeklappt **Als mapping.json speichern, JSON anzeigen und
+  bearbeiten**: **Als mapping.json speichern** speichert die Zuordnung als Datei, und das Textfeld zeigt sie als
+  Text; **Übernehmen** ersetzt den Editor damit.
 
 ## Vorschläge aus dem Ordner
 
