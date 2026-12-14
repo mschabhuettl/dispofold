@@ -472,7 +472,8 @@ Start, startet aber trotzdem. Das portable ZIP gehört deshalb auf ein lokales L
   vorher Microsofts eigenständigen WebView2-Installer („Evergreen Standalone Installer“), verteilt wie andere
   Software auch.
 - **Update:** siehe [Updates](#updates). Für eine neue Java-Laufzeit oder ein neues Programmfenster das neue
-  Setup über die bestehende Installation ausführen. Die Daten bleiben.
+  Setup über die bestehende Installation ausführen, am besten bei beendetem Programm. Die Daten bleiben; die
+  Programmdateien der Vorversion (`app\`, `runtime\`) ersetzt das Setup ganz, ab Version 0.54.
 - **Deinstallieren:** Einstellungen, Apps, Dispofold, Deinstallieren. Das Kästchen zum Löschen der App-Daten
   löscht nur den Zwischenspeicher der Webansicht. Die Ordner `daten\` und `versionen\` in
   `%LOCALAPPDATA%\Dispofold` bleiben. Wer auch die Daten löschen will, löscht danach diesen Ordner.

@@ -5,6 +5,16 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
+- **Windows-Setup: Ein Update lässt keine alten Programmdateien mehr liegen:** Wer ein neues Setup über eine
+  bestehende Installation ausführte, behielt Dateien der Vorversion, etwa `app\app\app\dispofold-backend-<alt>.jar`,
+  und auch die Deinstallation entfernte sie nicht. Benutzt wurden sie nicht, sie blieben nur liegen. Das Setup
+  schiebt jetzt vor dem Kopieren die Ordner `app\` und `runtime\` der Vorversion beiseite und löscht sie danach;
+  `daten\` und `versionen\` bleiben unberührt. Ältere Reste verschwinden mit dem nächsten Setup. Die CI installiert
+  dafür das veröffentlichte 0.52.0-Setup, dann das neu gebaute darüber, und prüft: genau eine Backend-Datei, Daten
+  und Versionen noch da, Selbsttest bestanden, nach der Deinstallation nichts übrig. Grenzen: Läuft das Programm
+  während des Setups, bleibt es beim alten Verhalten (das Setup kopiert nur darüber). Geprüft auf dem Windows-Server
+  der CI, nicht auf Windows 10 oder 11 bei Endbenutzern ([Windows: Setup](docs/betrieb.md#windows-setup)).
+
 - **Flatpak-Bau: Maven-Downloads mit Wiederholung:** Maven Central lehnte beim Erzeugen der Quellenliste für das
   Flatpak einzelne Downloads mit „429 Too Many Requests“ ab; der Bau scheiterte dann, zuletzt bei 0.51.0 bis 0.53.0,
   und musste von Hand neu gestartet werden. `flatpak/generate-sources.sh` versucht den Maven-Schritt jetzt bis zu
