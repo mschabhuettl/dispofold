@@ -150,6 +150,8 @@ final class Sp5Import {
     final Map<String, Set<String>> pastAreas = new LinkedHashMap<>();
     Map<Object, Mix> groupRegular = new LinkedHashMap<>();
     final Map<String, List<Map<String, Object>>> tables = new HashMap<>();
+    static final long MAX_TABLE_BYTES = 1L << 30;
+    long bytesLeft = MAX_TABLE_BYTES;
     final Map<String, LocalDate[]> employment = new LinkedHashMap<>();
 
     Map<Object, Map<String, Object>> shiftBySp5;

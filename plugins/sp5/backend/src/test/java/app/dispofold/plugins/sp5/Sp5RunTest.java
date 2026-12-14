@@ -198,6 +198,42 @@ class Sp5RunTest {
     }
 
     @Test
+    void theImportOfARunLoadsWhatTheRunShowedThoughAFileChangedInPlace() throws Exception {
+        sql("delete from dataset");
+        Path people = Sp5Profile.ROOT.resolve("lauf/5EMPL.DBF");
+        byte[] before = Files.readAllBytes(people);
+        java.nio.file.attribute.FileTime time = Files.getLastModifiedTime(people);
+        JsonNode run = post("lauf", RUN);
+        try {
+            // one name changed in place: the same length, the same time of change
+            byte[] old = "Muster".getBytes(StandardCharsets.UTF_16LE);
+            byte[] changed = before.clone();
+            int at = indexOf(before, old);
+            assertThat(at).isPositive();
+            System.arraycopy("Mustor".getBytes(StandardCharsets.UTF_16LE), 0, changed, at, old.length);
+            Files.write(people, changed);
+            Files.setLastModifiedTime(people, time);
+            ObjectNode request = ((ObjectNode) run.path("request").deepCopy()).put("run", run.path("id").asText());
+            json().body(request).post("/api/import/plugin/sp5?replace=true").then().statusCode(200);
+            assertThat(store.dataset().orElseThrow().people()).extracting(p -> p.lastName()).contains("Muster")
+                    .doesNotContain("Mustor");
+        } finally {
+            Files.write(people, before);
+            Files.setLastModifiedTime(people, time);
+            sql("delete from dataset");
+        }
+    }
+
+    static int indexOf(byte[] data, byte[] part) {
+        for (int i = 0; i + part.length <= data.length; i++) {
+            if (Arrays.equals(data, i, i + part.length, part, 0, part.length)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    @Test
     void optionsOfTheRequestOverrideTheSettingsAndTheImportLoadsTheSame() throws Exception {
         for (String[] bad : List.of(new String[] { "historyMonths", "25" }, new String[] { "demand", "\"plan\"" },
                 new String[] { "shiftMix", "1" })) {

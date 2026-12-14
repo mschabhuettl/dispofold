@@ -384,6 +384,28 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn identity_file_and_folder_are_private() {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        let top = tmp("private");
+        let dir = top.join("dispofold");
+        let file = identity_file(&dir, Path::new("/usr/lib/Dispofold"), None);
+        save_identity(&file, &Identity { name: new_name(), port: 41234 });
+        assert_eq!(mode(&dir), 0o700);
+        assert_eq!(mode(&file), 0o600);
+        // written by an older version under the usual umask: tightened on the next save
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
+        std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o644)).unwrap();
+        let id = Identity { name: new_name(), port: 41235 };
+        save_identity(&file, &id);
+        assert_eq!(mode(&dir), 0o700);
+        assert_eq!(mode(&file), 0o600);
+        assert_eq!(load_identity(&file), Some(id));
+        std::fs::remove_dir_all(&top).unwrap();
+    }
+
     #[test]
     fn bind_takes_the_stored_port_if_free_on_both_loopbacks() {
         let first = bind(None).unwrap();

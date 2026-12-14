@@ -56,7 +56,14 @@ public final class Dbf {
     private Dbf() {
     }
 
+    static final long MAX_FILE_BYTES = 512L << 20;
+    static final long MAX_CELLS = 50_000_000L;
+
     public static List<Map<String, Object>> read(Path path) throws DbfError {
+        return read(path, MAX_FILE_BYTES);
+    }
+
+    static List<Map<String, Object>> read(Path path, long maxBytes) throws DbfError {
         byte[] data;
         try {
             data = Files.readAllBytes(path);
@@ -85,6 +92,10 @@ public final class Dbf {
     }
 
     public static List<Map<String, Object>> read(byte[] data) throws DbfError {
+        return read(data, MAX_CELLS);
+    }
+
+    static List<Map<String, Object>> read(byte[] data, long maxCells) throws DbfError {
         if (data.length < 32) {
             throw new DbfError("beschädigt (Dateikopf unvollständig)");
         }
