@@ -93,9 +93,10 @@ final class ShellUi implements Ui {
 
     private void quit() {
         if (!quit) {
+            // the quit step first: a password wait that ends on the quit then finds the supervisor quitting
+            onQuit.run();
             quit = true;
             passwords.add(QUIT);
-            onQuit.run();
         }
     }
 

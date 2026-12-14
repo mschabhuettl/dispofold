@@ -390,4 +390,46 @@ class ShellProtocolTest {
             assertThat(ProcessRunner.checkReady(bad, key)).as(bad).isNull();
         }
     }
+
+    @Test
+    void aQuitWhileWaitingForAPasswordHasRunItsQuitStepBeforeThePasswordWaitEnds() throws Exception {
+        PipedOutputStream window = new PipedOutputStream();
+        PipedInputStream stdin = new PipedInputStream(window);
+        window.write((HELLO + "\n").getBytes(StandardCharsets.UTF_8));
+        window.flush();
+        CountDownLatch asked = new CountDownLatch(1);
+        ShellUi ui = new ShellUi(stdin, new PrintStream(new OutputStream() {
+            @Override
+            public void write(int b) {
+                if (b == '\n') {
+                    asked.countDown(); // the needPassword line: the wait has begun
+                }
+            }
+        }, true, StandardCharsets.UTF_8));
+        // the supervisor's quit step; it waits a little for the password wait to end, so that a wait that ends
+        // before the step shows
+        CountDownLatch waitEnded = new CountDownLatch(1);
+        CompletableFuture<Boolean> stepDoneAtEnd = new CompletableFuture<>();
+        java.util.concurrent.atomic.AtomicBoolean stepDone = new java.util.concurrent.atomic.AtomicBoolean();
+        ui.listen(() -> {
+            try {
+                waitEnded.await(1, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            stepDone.set(true);
+        });
+        CompletableFuture<String> password = CompletableFuture.supplyAsync(() -> {
+            String pw = ui.password(false, true);
+            stepDoneAtEnd.complete(stepDone.get());
+            waitEnded.countDown();
+            return pw;
+        });
+        assertThat(asked.await(10, TimeUnit.SECONDS)).isTrue();
+        window.write("{\"type\":\"quit\"}\n".getBytes(StandardCharsets.UTF_8));
+        window.flush();
+        assertThat(password.get(10, TimeUnit.SECONDS)).isNull();
+        // the supervisor then sees that the window is closing, not a wrong password
+        assertThat(stepDoneAtEnd.get(10, TimeUnit.SECONDS)).isTrue();
+    }
 }
