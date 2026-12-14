@@ -4,6 +4,7 @@ import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
 
 import java.nio.ByteBuffer;
@@ -88,6 +89,26 @@ class LoginTest {
         }
         // without it the login page opens
         given().redirects().follow(false).get("/login.html").then().statusCode(200);
+    }
+
+    /** The start page as the login's Location: scheme, host and port, then only "/". */
+    static final String START_PAGE = "https?://[^/]+/";
+
+    @Test
+    void aFreshLoginLandsOnTheStartPage() {
+        given().redirects().follow(false)
+                .formParam("j_username", "planer").formParam("j_password", "planpw")
+                .post("/j_security_check")
+                .then().statusCode(302).header("Location", matchesPattern(START_PAGE));
+    }
+
+    @Test
+    void theApiWithoutCookieAnswersAFetchWith401AndNoPage() {
+        // as the page's fetch asks: the answer is the error scheme the page reads, not the login page
+        given().redirects().follow(false).header("Accept", "*/*").header("Sec-Fetch-Mode", "cors")
+                .header("Sec-Fetch-Dest", "empty").get("/api/plans/2027-01")
+                .then().statusCode(401).contentType(containsString("application/json"))
+                .body("code", equalTo("security.unauthenticated"));
     }
 
     @Test
