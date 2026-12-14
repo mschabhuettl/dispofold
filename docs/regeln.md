@@ -1216,7 +1216,8 @@ Standard aus): Sie wirkt ab diesem Monat, nie auf frühere, auch nicht auf abges
 
 - Soll: Fällt der Tag auf Montag bis Freitag, hat er kein Soll, wie ein Feiertag. Eine Abwesenheit, die Wochenstunden
   / 5 gutschreibt, bringt an ihm nichts. Bedarf, Feiertagsdienste, Fairness der Feiertage und der Ersatzruhetag für
-  Feiertagsarbeit bleiben, wie sie sind: Die beiden Tage sind keine Feiertage.
+  Feiertagsarbeit bleiben, wie sie sind: Die beiden Tage sind keine Feiertage. Nur für freie Tage zwischen
+  Abwesenheiten (`freeInsideAbsence`) zählen sie wie Feiertage: Ein freier 24. zwischen zwei Urlaubstagen bleibt frei.
 - Ersatztag: Jeder Dienst bringt die Stunden, die er im Kalendertag 00:00 bis 24:00 Uhr leistet, auch an Samstag und
   Sonntag und bei Teilzeit ohne Deckel. Eine Nacht vom 23. auf den 24. zählt mit ihrem Teil am 24., eine Nacht vom
   24. auf den 25. nur bis 24:00 Uhr; der Rest läuft nach den übrigen Regeln (am 25. ein Feiertagsdienst nur, wenn
