@@ -33,7 +33,9 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   die Eigenschaft „Ganzer Kalendertag geschützt“; ohne Angabe gilt sie für alle Arten außer der Krankmeldung. Der
   Solver plant solche Dienste nicht, von Hand gesetzte oder importierte zeigen den Regelverstoß. Sperren „nie“
   gelten weiter für den Tag, an dem ein Dienst beginnt. Neu: `GET /api/data/counts` zählt ohne Namen, wie viele
-  gespeicherte Pläne die Regel und weitere Regelkandidaten berühren (#46).
+  gespeicherte Pläne die Regel und weitere Regelkandidaten berühren (#46). Nach dem Update können gespeicherte
+  Pläne den neuen Verstoß zeigen. Wird eine Art ohne eigene Angabe zur Krankmeldung, verliert sie den Schutz; Pläne
+  mit ihr ändern sich und gelten als veraltet.
 
 - **Gleichzeitige Änderungen am selben Monat:** Speicherte jemand den Planungsmonat genau zwischen zwei Lesezugriffen
   einer anderen Anfrage, konnte die Antwort den alten Inhalt mit der neuen Revision zeigen, und ein Planungslauf
