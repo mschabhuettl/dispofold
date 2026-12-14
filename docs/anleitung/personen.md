@@ -117,7 +117,7 @@ Nachtschichten) für die Person **nie** oder **nur von Hand** gilt, an jedem Tag
 Wunsch befristet. Einschränkungen für eine Schichtart oder für Schichten eines Bereichs, den die Person nicht hat,
 stehen unter **Für alle Bereiche oder Schichten anderer Bereiche**.
 
-1. In der Zeile unter der Liste **Schicht oder Kategorie**, **Wochentag** (Standard **jeden Tag**) und **Art**
+1. In der Zeile unter der Liste **Schicht oder Schichtart**, **Wochentag** (Standard **jeden Tag**) und **Art**
    wählen, auf Wunsch **Gültig ab** und **Gültig bis** (leer heißt: schon immer und auf Dauer).
 2. **Einschränkung hinzufügen** nimmt die Zeile in die Liste auf, **Entfernen** in der Liste nimmt sie heraus.
 3. **Speichern** speichert das ganze Formular.
