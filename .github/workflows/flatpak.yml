@@ -56,6 +56,12 @@ jobs:
           key: flatpak-m2-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties', 'flatpak/generate-sources.sh', 'flatpak/maven-sources.py') }}
       - name: Lists of the dependencies
         run: MAVEN_REPO=~/flatpak-m2 flatpak/generate-sources.sh
+      - name: Cache of the downloads of flatpak-builder (the same reason)
+        # flatpak-builder keeps every download under the SHA-256 that the lists and the manifest give for it
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .flatpak-builder/downloads
+          key: flatpak-downloads-${{ hashFiles('flatpak/generated/*.json', 'flatpak/io.github.mschabhuettl.Dispofold.yml') }}
       - name: Build without network and lint
         run: flatpak/build.sh
       - name: Install into an empty user installation and run the self-test

@@ -9,7 +9,8 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   Flatpak einzelne Downloads mit „429 Too Many Requests“ ab; der Bau scheiterte dann, zuletzt bei 0.51.0 bis 0.53.0,
   und musste von Hand neu gestartet werden. `flatpak/generate-sources.sh` versucht den Maven-Schritt jetzt bis zu
   dreimal, mit 30 und 60 Sekunden Pause, die übrigen Downloads ebenso. Die CI hält außerdem die dafür geladenen
-  Maven-Dateien im Cache, solange sich die Abhängigkeiten nicht ändern, und fragt Maven Central dann gar nicht erst.
+  Maven-Dateien und die Downloads des Flatpak-Baus im Cache, solange sich die Abhängigkeiten nicht ändern, und fragt
+  Maven Central dann gar nicht erst.
   Die Flatpak-Dateien bleiben dieselben. Grenzen: Ein echter Fehler im Build fällt erst nach dem dritten Versuch auf,
   einige Minuten später; ändern sich die Abhängigkeiten, kann eine längere Sperre von Maven Central den Bau
   weiterhin aufhalten.
