@@ -115,6 +115,16 @@ public class DataResource {
      * The dataset (master data and all planning months) and the plan of the month pseudonymised. Refused when a name
      * of the key still occurs as a word in them ({@code anonymize.leak} with the places, never the names).
      */
+    /**
+     * Counts of every stored plan, open or closed, against a rule and rule candidates: per month, without names, to
+     * judge how many plans a rule change would touch.
+     */
+    @GET
+    @Path("counts")
+    public List<app.dispofold.solver.RuleCounts.MonthCounts> counts() {
+        return plans.counts();
+    }
+
     @GET
     @Path("anonymized")
     public Anonymized anonymized(@QueryParam("month") String month) {

@@ -301,6 +301,12 @@ public class PlanService {
         return input(month, plan(month).assignments());
     }
 
+    /** Counts of every stored plan against a rule and rule candidates, per month and without names. */
+    public List<app.dispofold.solver.RuleCounts.MonthCounts> counts() {
+        return store.plans().stream().map(p -> p.plan().month()).sorted()
+                .map(m -> app.dispofold.solver.RuleCounts.count(input(m))).toList();
+    }
+
     private Plan previousPlan(YearMonth month) {
         return store.plan(month.minusMonths(1)).map(StoredPlan::plan)
                 .filter(p -> p.assignments() != null && !p.assignments().isEmpty()).orElse(null);

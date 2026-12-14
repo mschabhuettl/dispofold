@@ -242,7 +242,12 @@ public class DutyCell {
 
     /** A duty that reaches into the next day while that day is protected as a whole calendar day. */
     public boolean reachesIntoProtectedDay() {
-        return nextDayProtected && isWork() && getEnd() > nextMidnight;
+        return nextDayProtected && reachesIntoNextDay();
+    }
+
+    /** A duty that ends after the midnight that starts the next day. */
+    public boolean reachesIntoNextDay() {
+        return isWork() && getEnd() > nextMidnight;
     }
 
     /** The day is before the entry or after the exit of the person. */
