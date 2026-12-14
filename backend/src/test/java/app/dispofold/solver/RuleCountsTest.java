@@ -73,6 +73,9 @@ class RuleCountsTest {
                 List.of(new FixedAssignment(PERSON, jan(5), "AN-F"), new FixedAssignment(PERSON, jan(6), "AN-T")),
                 null));
         assertThat(c.againstFixedDuty()).isEqualTo(1);
+        // a free cell, not pinned, on a day with a fixed duty contradicts it too
+        assertThat(RuleCounts.count(input(List.of(cell(7, null)), List.of(),
+                List.of(new FixedAssignment(PERSON, jan(7), "AN-T")), null)).againstFixedDuty()).isEqualTo(1);
     }
 
     @Test

@@ -121,15 +121,14 @@ public final class RuleCounts {
         return new MonthCounts(month, protectedAbsence, otherAbsence, exit, againstFixed(in), weeks, over, previous);
     }
 
-    /** Stored cells, not pinned, whose day has a fixed duty of the month with another shift. */
+    /** Stored cells, not pinned, whose day has a fixed duty of the month with another shift, or none. */
     private static int againstFixed(PlanningInput in) {
         Map<String, FixedAssignment> fixed = new HashMap<>();
         in.period().fixed().forEach(f -> fixed.put(f.personId() + "|" + f.date(), f));
         int count = 0;
         for (PlanAssignment a : in.assignments()) {
             FixedAssignment f = fixed.get(a.personId() + "|" + a.date());
-            if (!a.pinned() && f != null && (a.shiftId() != null || a.compRest())
-                    && (a.compRest() || !Objects.equals(f.shiftId(), a.shiftId()))) {
+            if (!a.pinned() && f != null && (a.compRest() || !Objects.equals(f.shiftId(), a.shiftId()))) {
                 count++;
             }
         }
