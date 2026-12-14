@@ -70,7 +70,7 @@ Alle Beispiele sind erfunden: die Bereiche und Kürzel (`AN`, `DR`, `A1`, `R1` u
 
 ## 3. Zuordnung anpassen
 
-Was der Bericht, die Zeile **Zuordnung: … Kürzel ohne Regel** im Ergebnis oder die Tabelle **Im Ordner** als
+Was der Bericht, die Zeile **Zuordnung: … ohne Regel** im Ergebnis (etwa „1 Schicht, 1 Gruppe“) oder die Tabelle **Im Ordner** als
 „keine Regel“ zeigt, unter **Daten → Zuordnung** ergänzen: mit **Alle Vorschläge übernehmen und speichern** oder
 **Zuordnung vorschlagen**, oder von Hand mit einer Schichtregel mit Muster und Bereich, einer Gruppenregel mit
 ihren Bereichen, oder dem Kürzel in einer der Listen zum Ignorieren. Die Prüfung unter der Zuordnung meldet jeden

@@ -9,7 +9,7 @@ Schichtplaner 5, wie in Dispofold), Bereichs- und Schichtkürzel und Zahlen.
 
 Über dem Ergebnis des Einlesens steht „Zuerst ansehen:“ mit einer Zeile je Punkt: zuerst Bereiche ohne
 Mindestbedarf (dort würde niemand eingeteilt; der Knopf **Option „Bedarf“ öffnen** führt zur Option, etwa weil die
-Historie zu kurz ist), dann Schichten ohne Bereich (sie fehlen im Plan, bis die Zuordnung sie trifft) und Zeilen mit
+Historie zu kurz ist), dann Schichten mit Diensten ohne Regel (ihre Dienste fehlen im Plan, bis die Zuordnung sie trifft) und Zeilen mit
 rotem Hinweis (eine ungültige Korrektur oder eine fehlende Person), danach die Warnungen. Fehlt für Bereiche der
 Mindestbedarf, ist der Kasten gelb und sagt nie, dass alles in Ordnung ist. Gibt es nichts davon, heißt es „Der
 Lauf sieht in Ordnung aus“.

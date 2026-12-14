@@ -250,3 +250,9 @@ test('what to look at first after a run: the blockers first, each with the optio
   assert.equal(m.firstItems(report, { ...run, request: { options: { demand: 'history', historyMonths: 0 } } })[0].option, 'historyMonths');
   assert.deepEqual(m.firstItems({ columns: [], rows: [], warnings: [] }, { counts: { areas: 2 } }), []);
 });
+
+test('codes without a rule in words, by kind, as the result and the mapping page name them', () => {
+  assert.equal(m.unmatchedText({ shifts: ['T1'], groups: ['Projekt'] }), '1 Schicht, 1 Gruppe');
+  assert.equal(m.unmatchedText({ shifts: ['T1', 'T2'], groups: [] }), '2 Schichten');
+  assert.equal(m.unmatchedText({ shifts: [], groups: ['A', 'B'] }), '2 Gruppen');
+});

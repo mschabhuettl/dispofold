@@ -65,7 +65,7 @@ am Anfang des Kürzels passen muss.
 - **Prüfung:** Nach jeder Änderung prüft der Server die Zuordnung wie der Export und nennt jedes Problem mit dem
   Eintrag, wie ihn die Seite nennt, etwa „Es ist noch kein Bereich eingetragen.“ oder „Schichtregel 2: Das Muster
   „re:(“ ist kein gültiger regulärer Ausdruck (…).“ Ist die Zuordnung fehlerfrei, haben aber Kürzel des Ordners
-  keine Regel, steht dort „Keine Fehler in der Zuordnung. 2 Kürzel im Ordner ohne Regel und nicht ignoriert.“ mit
+  keine Regel, steht dort etwa „Keine Fehler in der Zuordnung. Ohne Regel und nicht ignoriert: 1 Schicht, 1 Gruppe.“ mit
   dem Sprung zu **Im Ordner**; dieselbe Zahl nennt das Ergebnis des Einlesens. „Keine Probleme.“ heißt:
   fehlerfrei, und jedes Kürzel des Ordners hat eine Regel oder ist ignoriert.
 - **Zuordnung speichern** speichert sie; der Server prüft sie dabei noch einmal und weist eine fehlerhafte ab.
@@ -98,8 +98,8 @@ selbst ein.
 **Verwerfen** nimmt ihn aus der Liste, **Alle übernehmen** nimmt alle eines Abschnitts. Gespeichert wird erst mit
 **Zuordnung speichern**, mit derselben Prüfung wie sonst (der Kasten **Vorschläge** oben übernimmt und speichert in
 einem Schritt). Ein verworfener Vorschlag kommt nicht wieder, bis man
-**Verworfene zurücksetzen** wählt. Nach jedem Einlesen nennt das Ergebnis unter **Daten → Übernehmen** die Kürzel ohne Regel
-mit einem Link hierher.
+**Verworfene zurücksetzen** wählt. Nach jedem Einlesen nennt das Ergebnis unter **Daten → Übernehmen** die Schichten und
+Gruppen ohne Regel mit einem Link hierher.
 
 ### Woraus die Bereiche kommen
 

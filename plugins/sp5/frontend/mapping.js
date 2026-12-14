@@ -6,7 +6,7 @@
 // speichern") or discarded (remembered by the server until the reset).
 import { guarded, h, info, saveBlob, sortableTable, t, toast } from '../../../frontend/src/lib/plugin-api.js';
 import { ENTRY_LISTS, KNOWN_KEYS, PATTERN_LISTS, PROPOSAL_SECTIONS, hitsBySection, isObject, mappingJson, moveEntry, newEntry, proposalCount,
-  proposalTitle, resultText, sectionList, setOptional, takeEvery, takeProposal, toggleArea, unmatched } from './model.js';
+  proposalTitle, resultText, sectionList, setOptional, takeEvery, takeProposal, toggleArea, unmatched, unmatchedText } from './model.js';
 import { ID, TAKE_OVER, problem } from './shared.js';
 
 const CATEGORIES = ['EARLY', 'DAY', 'LATE', 'NIGHT'];
@@ -72,7 +72,7 @@ export async function render(root, ctx) {
       const open = u.shifts.length + u.groups.length;
       problems.replaceChildren(errors.length
         ? h('div.alert.alert-error', {}, h('strong', {}, t('plugin.sp5.map.problems', { count: errors.length })), h('ul', {}, errors.map((e) => h('li', {}, e))))
-        : open ? h('p.alert', {}, t('plugin.sp5.map.noErrors', { count: open }), ' ', jumpTo('h-sp5-codes', t('plugin.sp5.codes.title')))
+        : open ? h('p.alert', {}, t('plugin.sp5.map.noErrors', { what: unmatchedText(u) }), ' ', jumpTo('h-sp5-codes', t('plugin.sp5.codes.title')))
           : h('p.alert', {}, t('plugin.sp5.map.noProblems')));
     } else problems.replaceChildren(problem(validation.reason));
     showCodes(folder.status === 'fulfilled' ? null : folder.reason);
@@ -577,14 +577,14 @@ export async function render(root, ctx) {
   } }, label);
   const jumps = h('nav.jump-links', { 'aria-label': t('plugin.sp5.map.jump') }, jumpTo('h-sp5-propose', t('plugin.sp5.propose.title')),
     ...[...ENTRY_LISTS, ...PATTERN_LISTS].map((s) => jumpTo(`h-sp5-map-${s}`, t(`plugin.sp5.map.${s}`))), jumpTo('h-sp5-codes', t('plugin.sp5.codes.title')));
-  root.append(h('h1', {}, t('plugin.sp5.map.title')),
   // the actions right under the title and its one sentence of intro, before the jump links
+  root.append(h('h1', {}, t('plugin.sp5.map.title')),
     h('div.toolbar', { id: 'sp5-map-top' }, load, file, save, marker, next),
     loadProblems,
-    h('section.section', { 'aria-labelledby': 'h-sp5-map-check' }, h('h2', { id: 'h-sp5-map-check' }, t('plugin.sp5.map.check'),
     none ?? '',
     jumps,
     assistant,
+    h('section.section', { 'aria-labelledby': 'h-sp5-map-check' }, h('h2', { id: 'h-sp5-map-check' }, t('plugin.sp5.map.check'),
       info(t('plugin.sp5.map.check.help'), t('plugin.sp5.map.check'))), problems),
     proposalSection,
     editor,

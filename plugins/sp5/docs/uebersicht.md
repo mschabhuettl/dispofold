@@ -43,18 +43,18 @@ Darunter steht das Ergebnis:
 1. Oben „Zuerst ansehen:“ mit einer Zeile je Punkt, das Dringende zuerst. Bereiche ohne Mindestbedarf (dort würde
    der Plan niemanden einteilen) und neue Bereiche ohne ihren jüngsten Bedarf haben einen Knopf, etwa **Option
    „Bedarf“ öffnen**: Er klappt die **Quelle** auf und setzt den Cursor in diese Option; danach neu einlesen. Dann
-   folgen Schichten ohne Bereich (mit **Zuordnung bearbeiten**) und Zeilen mit rotem Hinweis. Gibt es einen der
+   folgen Schichten mit Diensten ohne Regel (mit **Zuordnung bearbeiten**) und Zeilen mit rotem Hinweis. Gibt es einen der
    Knöpfe, ist der Kasten gelb. Nur wenn nichts davon zutrifft, heißt es „Der Lauf sieht in Ordnung aus“. Siehe
    [Bericht](plugin-sp5-bericht.md).
 2. „Eingelesen am …“ mit den Monaten; zugeklappt darunter **Eingelesen mit diesen Optionen** mit allen Optionen,
    mit denen gerechnet wurde.
 3. Vier Zahlen: Personen, Bereiche, Schichten und Warnungen. Hat die Korrekturdatei Einträge, steht dort „Die
    Korrekturdatei wurde angewendet“ mit ihrer Zahl.
-4. Zum Aufklappen: **Warnungen (…)** mit einer Suche und Filtern nach Art und Bereich, **Bericht** (oben die
-   übrigen Zahlen: Dienste, Bedarfsregeln, Berichtszeilen und Zeilen der Korrekturdatei; siehe
+4. Zum Aufklappen: **Warnungen (…)** mit einer Suche und Filtern nach Art und Bereich, **Bericht** (oben die übrigen
+   Zahlen: Dienste, Bedarfsregeln, Berichtszeilen und Zeilen der Korrekturdatei; siehe
    [Bericht](plugin-sp5-bericht.md)), **Vergleich mit dem letzten Import** (siehe
-   [Vergleich](plugin-sp5-lauf-vergleich.md)) und, wenn Kürzel des Ordners keine Regel haben, **Zuordnung: …
-   Kürzel ohne Regel** mit der Liste (etwa „Schicht T1“, „Gruppe Projekt“) und dem Link zur Zuordnung.
+   [Vergleich](plugin-sp5-lauf-vergleich.md)) und, wenn Kürzel des Ordners keine Regel haben, **Zuordnung: 1 Schicht,
+   1 Gruppe ohne Regel** mit der Liste (etwa „Schicht T1“, „Gruppe Projekt“) und dem Link zur Zuordnung.
 
 Das Eingelesene bleibt, bis jemand neu einliest oder der Server neu startet. Danach ist das Ergebnis leer, und bei
 **2. Übernehmen** steht „Erst nach dem Einlesen: dann steht hier, was sich ändert.“; dann einfach noch einmal

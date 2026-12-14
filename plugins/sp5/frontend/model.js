@@ -37,6 +37,10 @@ export const isNumberColumn = (column) => NUMBER_COLUMNS.has(column);
 export const typeLabel = (type) => known('plugin.sp5.type', type) ?? type;
 export const typeHelp = (type) => known('plugin.sp5.type', `${type}.help`) ?? t('plugin.sp5.type.unknown.help');
 
+/** Codes of the folder without a rule ({ shifts, groups } as unmatched gives them) in words: "1 Schicht, 1 Gruppe". */
+export const unmatchedText = (u) => [u.shifts.length && t('plugin.sp5.unmatched.shifts', { count: u.shifts.length }),
+  u.groups.length && t('plugin.sp5.unmatched.groups', { count: u.groups.length })].filter(Boolean).join(', ');
+
 /** The new areas of a run in words: "Disposition (Mo, Di, Mi, Do, Fr)". */
 export const newAreasText = (areas) => areas.map((a) => `${a.name} (${a.days.map((d) => cellText('tagestyp', d)).join(', ')})`).join('; ');
 

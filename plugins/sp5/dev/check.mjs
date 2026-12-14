@@ -151,7 +151,7 @@ export default async function run({ base, browser, check, shots }) {
   check('the run used the stored options', lauf.body.request.options.historyMonths === 6, JSON.stringify(lauf.body.request));
   const firstKinds = () => page.$$eval('#sp5-report-verdict li[data-kind]', (els) => els.map((e) => e.dataset.kind).join(','));
   check('the result in plain words on top, one item each', (await page.textContent('#sp5-run-summary #sp5-report-verdict'))?.startsWith('Zuerst ansehen:')
-    && (await firstKinds()) === 'unmapped,notices' && (await text(page, '#sp5-report-verdict li[data-kind="unmapped"]'))?.includes('1 Schicht ohne Bereich')
+    && (await firstKinds()) === 'unmapped,notices' && (await text(page, '#sp5-report-verdict li[data-kind="unmapped"]'))?.includes('1 Schicht mit Diensten ohne Regel')
     && (await text(page, '#sp5-report-verdict li[data-kind="notices"]'))?.includes('2 Zeilen mit rotem Hinweis'), await text(page, '#sp5-report-verdict'));
   check('shifts without an area: the way to Zuordnung', (await page.getAttribute('#sp5-report-verdict li[data-kind="unmapped"] a', 'href')) === `${P}/zuordnung`);
   const folds = await page.$$eval('#sp5-run-summary > details', (els) => els.map((e) => e.id).join(','));
@@ -159,7 +159,10 @@ export default async function run({ base, browser, check, shots }) {
   check('the warnings fold with its count, named on top', (await page.textContent('#sp5-details-warnings summary'))?.includes('(6)')
     && (await page.textContent('#sp5-report-verdict'))?.includes('6 Warnungen'), await page.textContent('#sp5-details-warnings summary'));
   await page.waitForSelector('#sp5-details-mapping:not([hidden])');
-  check('the codes without a rule, named, with the way to the mapping', (await text(page, '#sp5-details-mapping summary')) === 'Zuordnung: 2 Kürzel ohne Regel');
+  check('the codes without a rule, named by kind, with the way to the mapping', (await text(page, '#sp5-details-mapping summary')) === 'Zuordnung: 1 Schicht, 1 Gruppe ohne Regel',
+    await text(page, '#sp5-details-mapping summary'));
+  check('the same word on top: a shift with duties without a rule', (await text(page, '#sp5-report-verdict li[data-kind="unmapped"]'))?.startsWith('1 Schicht mit Diensten ohne Regel'),
+    await text(page, '#sp5-report-verdict li[data-kind="unmapped"]'));
   await page.click('#sp5-details-mapping summary');
   check('… T1 and the group Projekt', (await text(page, '#sp5-unmatched'))?.includes('T1') && (await text(page, '#sp5-unmatched'))?.includes('Gruppe Projekt'), await text(page, '#sp5-unmatched'));
   check('Übernehmen says what it changes', await page.isEnabled('[data-import-run="sp5"]')
@@ -195,9 +198,6 @@ export default async function run({ base, browser, check, shots }) {
   check('without any corrections the step says so, with the way to load a file',
     (await text(page, '#take-over-source .corrections-hint'))?.includes('keine Korrekturen')
     && (await page.getAttribute('#take-over-source .corrections-hint a', 'href')) === '#/sichern/korrekturen');
-  await page.click('[data-import-run="sp5"]');
-  await page.waitForSelector('#import-check-areas');
-  const done = await text(page, '#take-over-source');
   check('the corrections note is one sentence with its link', await page.locator('#take-over-source .corrections-hint .alert p').count() === 1
     && ((await page.$eval('#take-over-source .corrections-hint .alert p', (p) => p.firstChild.textContent)).match(/[.!?](\s|$)/g) ?? []).length === 1,
   await text(page, '#take-over-source .corrections-hint .alert p'));
@@ -206,6 +206,9 @@ export default async function run({ base, browser, check, shots }) {
     return step.getBoundingClientRect().top - step.previousElementSibling.getBoundingClientRect().bottom;
   });
   check('room before "2. Übernehmen"', gap >= 16, String(gap));
+  await page.click('[data-import-run="sp5"]');
+  await page.waitForSelector('#import-check-areas');
+  const done = await text(page, '#take-over-source');
   check('Übernehmen without a question, the summary with "Bereiche prüfen"', done?.includes('Import aus') && (await page.getAttribute('#import-check-areas', 'href')) === '#/bereiche', done);
   check('the first month of the run is chosen, the result stays', (await page.evaluate(() => sessionStorage.getItem('month'))) === MONTH
     && (await text(page, '#import-month'))?.includes('Jänner 2027') && await page.isVisible('#import-check-areas'), await text(page, '#import-month'));
@@ -373,7 +376,7 @@ export default async function run({ base, browser, check, shots }) {
   // ---- Zuordnung ----
   await open(page, `${P}/zuordnung`, '#sp5-codes-summary');
   check('the mapping is valid, and the codes of the folder without a rule are named there too (as in the result)',
-    (await text(page, '#sp5-map-problems'))?.startsWith('Keine Fehler in der Zuordnung.') && /\d+ Kürzel im Ordner ohne Regel/.test(await text(page, '#sp5-map-problems') ?? ''),
+    (await text(page, '#sp5-map-problems'))?.startsWith('Keine Fehler in der Zuordnung.') && /Ohne Regel und nicht ignoriert: \d+ (Schicht|Gruppe)/.test(await text(page, '#sp5-map-problems') ?? ''),
   await text(page, '#sp5-map-problems'));
   check('the codes without a rule', (await text(page, '#sp5-codes-summary'))?.includes('Schichten T1') && (await text(page, '#sp5-codes-summary'))?.includes('Gruppen Projekt'));
   check('what a rule matches', (await text(page, '[data-hits="shifts:0"]')) === 'A1, A2' && (await text(page, '[data-hits="ignoreShifts:0"]')) === 'X1'

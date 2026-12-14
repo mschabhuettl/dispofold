@@ -5,7 +5,7 @@
 // run with the core's import. A change of the folder or an option after Einlesen asks to read again first.
 import { addMonths, folderPicker, guarded, h, importFlow, info, monthLabel, t, toast } from '../../../frontend/src/lib/plugin-api.js';
 import * as compare from './compare.js';
-import { unmatched } from './model.js';
+import { unmatched, unmatchedText } from './model.js';
 import * as report from './report.js';
 import { ID, monthFields, optionFields, optionsText, orNoRun, pageHref, problem } from './shared.js';
 
@@ -217,7 +217,7 @@ function draw(root, ctx, api, { settings: stored, last: lastRun, months: knownMo
     const count = u.shifts.length + u.groups.length;
     if (count) {
       mappingDetails.hidden = false;
-      mappingDetails.replaceChildren(h('summary', {}, t('plugin.sp5.run.toMapping', { count })),
+      mappingDetails.replaceChildren(h('summary', {}, t('plugin.sp5.run.toMapping', { what: unmatchedText(u) })),
         h('ul', { id: 'sp5-unmatched' }, u.shifts.map((code) => h('li', {}, t('plugin.sp5.details.shift', { code }))),
           u.groups.map((name) => h('li', {}, t('plugin.sp5.details.group', { name })))),
         h('p', {}, h('a', { href: pageHref('zuordnung') }, t('plugin.sp5.mapping.editor'))));
