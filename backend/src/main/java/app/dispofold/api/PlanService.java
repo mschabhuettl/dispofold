@@ -1216,7 +1216,8 @@ public class PlanService {
      * makes the month read-only until it is reopened.
      */
     public List<HistoryEntry> closeMonth(YearMonth month) {
-        synchronized (lock(month)) {
+        // with the previous month locked too, so that it cannot be reopened between the check and the save
+        return withMonths(List.of(month.minusMonths(1), month), () -> {
             requireOpen(month);
             requireNotSolving(month);
             Plan p = plan(month);
@@ -1246,12 +1247,13 @@ public class PlanService {
             store.savePlan(with(p, PlanStatus.CLOSED, p.score(), p.assignments()), stored.hardViolations(),
                     stored.elapsedMillis());
             return entries;
-        }
+        });
     }
 
     /** Reopens a closed month; its closing entries leave the history until it is closed again. */
     public PlanState reopen(YearMonth month) {
-        synchronized (lock(month)) {
+        // with the next month locked too, so that it cannot be closed between the check and the save
+        return withMonths(List.of(month, month.plusMonths(1)), () -> {
             Plan p = plan(month);
             if (p.status() != PlanStatus.CLOSED) {
                 throw ApiErrors.error(Status.CONFLICT, "plan.notClosed", params("month", month.toString()),
@@ -1267,12 +1269,13 @@ public class PlanService {
             StoredPlan stored = store.plan(month).orElseThrow();
             store.savePlan(stopped(p, StopReason.REOPEN), stored.hardViolations(), stored.elapsedMillis());
             return state(month);
-        }
+        });
     }
 
     /**
      * Runs the action while holding the locks of all given months (in month order, so that two callers cannot
-     * deadlock); used by the import, which checks and saves several months as a whole.
+     * deadlock); used by the import, which checks and saves several months as a whole, and by closing and reopening,
+     * which check the neighbouring month.
      */
     public <T> T withMonths(List<YearMonth> months, java.util.function.Supplier<T> action) {
         List<YearMonth> sorted = months.stream().distinct().sorted().toList();
