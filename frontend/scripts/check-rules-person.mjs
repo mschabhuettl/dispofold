@@ -430,6 +430,19 @@ try {
   await page.locator('#check-account').waitFor();
   check('Prüfen lists the account rest with the cap', (await page.textContent('#check-account'))?.includes('6,5 h fehlen, das Ziel ist schon bei der Obergrenze von 184,8 h'),
     await page.textContent('#check-account'));
+  // days of an absence crediting an open day off for 24 or 31 December, with none open: a note on Prüfen, no violation
+  check('no note on days off without an open amount while there are none', await page.locator('#check-free-days').count() === 0);
+  const analysisPath = (u) => u.pathname === `/api/plans/${month}/analysis`;
+  await page.route(analysisPath, async (route) => {
+    const j = await (await route.fetch()).json();
+    await route.fulfill({ json: { ...j, people: j.people.map((x, i) => (i === 0 ? { ...x, freeDaysWithoutHours: 2 } : x)) } });
+  });
+  await page.reload();
+  await page.locator('#check-account').waitFor();
+  const freeNote = (await page.locator('#check-free-days').count()) ? await page.textContent('#check-free-days') : '';
+  check('Prüfen notes days off without an open amount, credited with 0 h', freeNote.includes('2 Abwesenheitstage ohne offenen Ersatztag, gutgeschrieben 0 h')
+    && freeNote.includes('Kein Regelverstoß'), freeNote);
+  await page.unroute(analysisPath);
 
   // the hours of duties on 24 and 31 December: a tile only while the setting applies to the month (the field is there)
   await page.goto(`${base}/#/person/${encodeURIComponent(personId)}`);

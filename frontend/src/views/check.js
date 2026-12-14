@@ -46,7 +46,8 @@ export async function render(root, ctx) {
     // who could be asked: only where a duty can be set
     const ask = cellsEditable({ canEdit: ctx.canEdit, solving: state.solving, closed: state.plan.status === 'CLOSED' });
     append(root, [verdict(state, analysis, dataset.shifts), problemSection(dataset, entries, ctx.month), gapSection(ctx, dataset, analysis, ask),
-      figuresSection(ctx, dataset, state, analysis, popover, wishFigure(ctx, state, period, rules)), qualitySection(dataset, entries, ctx.month), accountSection(dataset, analysis)]);
+      figuresSection(ctx, dataset, state, analysis, popover, wishFigure(ctx, state, period, rules)), qualitySection(dataset, entries, ctx.month), accountSection(dataset, analysis),
+      freeDaysSection(dataset, analysis)]);
   }
   root.append(dataSection(dataset, month, rules, period?.absences ?? []));
   return () => popover.close();
@@ -159,6 +160,20 @@ function accountSection(dataset, analysis) {
     h('p.muted', {}, t('check.account.help')),
     h('ul.check-list', {}, rests.map((s) => h('li', {}, h('a', { href: `#/person/${encodeURIComponent(s.personId)}` }, personName(byId.get(s.personId))), ': ',
       accountRestText(s)))));
+}
+
+/**
+ * Days of an absence that credits the oldest open day off for 24 or 31 December while none was open: credited with
+ * 0 h. A note, no rule violation; planners only (viewers get no count).
+ */
+function freeDaysSection(dataset, analysis) {
+  const byId = new Map(dataset.people.map((p) => [p.id, p]));
+  const people = (analysis?.people ?? []).filter((s) => s.freeDaysWithoutHours > 0 && byId.has(s.personId));
+  if (!people.length) return null;
+  return h('section.check-section', { id: 'check-free-days' }, h('h2', {}, t('check.freeDays.title'), info(t('help.check.freeDays'), t('check.freeDays.title'))),
+    h('p.muted', {}, t('check.freeDays.help')),
+    h('ul.check-list', {}, people.map((s) => h('li', {}, h('a', { href: `#/person/${encodeURIComponent(s.personId)}` }, personName(byId.get(s.personId))), ': ',
+      t('check.freeDays.days', { count: s.freeDaysWithoutHours })))));
 }
 
 /**
