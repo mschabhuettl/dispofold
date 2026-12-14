@@ -395,5 +395,10 @@ class ImportTest {
                     .statusCode(200);
             given().get("/api/dataset").then().body("absenceTypes.find { it.code == 'ER' }.wholeDay", equalTo(false));
         }
+        // back to the type without a setting, which later imports in this database keep
+        revision = given().get("/api/dataset").then().extract().jsonPath().getLong("revision");
+        given().contentType(ContentType.JSON).header("If-Match", revision).body(rest.replace(",\"wholeDay\":false", ""))
+                .put("/api/dataset/absenceTypes/ER").then().statusCode(200);
+        given().get("/api/dataset").then().body("absenceTypes.find { it.code == 'ER' }.wholeDay", equalTo(null));
     }
 }

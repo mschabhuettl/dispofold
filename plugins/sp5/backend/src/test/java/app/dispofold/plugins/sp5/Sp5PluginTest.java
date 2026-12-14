@@ -367,5 +367,10 @@ class Sp5PluginTest {
                     .then().statusCode(200);
             given().get("/api/dataset").then().body("absenceTypes.find { it.code == 'U' }.wholeDay", equalTo(false));
         }
+        // back to the type without a setting, which later take overs in this database keep
+        type.remove("wholeDay");
+        revision = given().get("/api/dataset").then().extract().jsonPath().getLong("revision");
+        json().header("If-Match", revision).body(type).put("/api/dataset/absenceTypes/U").then().statusCode(200);
+        given().get("/api/dataset").then().body("absenceTypes.find { it.code == 'U' }.wholeDay", equalTo(null));
     }
 }
