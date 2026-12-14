@@ -434,17 +434,20 @@ try {
   // the hours of duties on 24 and 31 December: a tile only while the setting applies to the month (the field is there)
   await page.goto(`${base}/#/person/${encodeURIComponent(personId)}`);
   await page.locator('#h-why').waitFor();
-  const freeLabel = page.locator('.kpi .label').filter({ hasText: /^Ersatz 24\./ });
+  const freeLabel = page.locator('.kpi .label').filter({ hasText: /^Ersatz 24\.\/31\.12\.(?! offen)/ });
   check('no tile for 24 and 31 December while the setting is off', await freeLabel.count() === 0);
   const personPath = (u) => u.pathname === `/api/plans/${month}/people/${encodeURIComponent(personId)}`;
   await page.route(personPath, async (route) => {
     const j = await (await route.fetch()).json();
-    await route.fulfill({ json: { ...j, stats: { ...j.stats, freeDayHoursEarned: 12 } } });
+    await route.fulfill({ json: { ...j, stats: { ...j.stats, freeDayHoursEarned: 12, freeDaysOpenAfter: [{ date: '2026-12-24', hours: 12 }, { date: '2026-12-31', hours: 7.5 }] } } });
   });
   await page.reload();
   await page.locator('#h-why').waitFor();
   const freeValue = (await freeLabel.count()) ? (await freeLabel.locator('xpath=..').locator('.value').textContent()).trim() : '';
   check('the hours of 24 and 31 December as a tile', freeValue === '12,0 h', freeValue);
+  const openLabel = page.locator('.kpi .label').filter({ hasText: /^Ersatz 24\.\/31\.12\. offen/ });
+  const openValue = (await openLabel.count()) ? (await openLabel.locator('xpath=..').locator('.value').textContent()).trim() : '';
+  check('the open days off of 24 and 31 December with their day', openValue === '12 h vom 24.12.2026, 7,5 h vom 31.12.2026', openValue);
   await page.unroute(personPath);
 
   // Person page: one hour tile, no scores in "Warum dieser Dienst?".
