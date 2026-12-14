@@ -81,9 +81,10 @@ class LoginTest {
         String ended = sessionCookie("planer");
         // every answer to it deletes it, so that the login page does not send its holder round in circles
         for (String path : new String[] { "/api/me", "/login.html" }) {
-            given().redirects().follow(false).cookie("quarkus-credential", ended).get(path).then()
-                    .statusCode(not(equalTo(200))).header("Set-Cookie", containsString("quarkus-credential=;"))
-                    .header("Set-Cookie", containsString("Max-Age=0"));
+            // the answer may set more cookies than this one: look at every Set-Cookie
+            assertThat(given().redirects().follow(false).cookie("quarkus-credential", ended).get(path).then()
+                    .statusCode(not(equalTo(200))).extract().headers().getValues("Set-Cookie")).as(path)
+                    .anySatisfy(c -> assertThat(c).startsWith("quarkus-credential=;").contains("Max-Age=0"));
         }
         // without it the login page opens
         given().redirects().follow(false).get("/login.html").then().statusCode(200);
