@@ -231,7 +231,7 @@ const FAMILY_PROPOSALS = {
   ],
   shifts: [
     // a code without a time range and without demand (Sp5FamiliesTest, the folder with "AUSB")
-    {"key": "shift:AUSB", "code": "AUSB", "name": "Dienst AUSB", "match": "AUSB", "kind": "ignored", "reason": "Kein Zeitraum im Kürzel, kein Bedarf in Schichtplaner 5, 40 Dienste: vermutlich kein Platz im Dienstplan, etwa Ausbildung.", "newAreas": []},
+    {"key": "shift:AUSB", "code": "AUSB", "name": "Dienst AUSB", "match": "AUSB", "kind": "ignored", "reason": "Kein Zeitraum im Code, kein Bedarf in Schichtplaner 5, 40 Dienste: vermutlich kein Platz im Dienstplan, etwa Ausbildung.", "newAreas": []},
     {"key": "shift:NW 0-24", "code": "NW 0-24", "name": "Dienst NW 0-24", "match": "NW 0-24", "kind": "ignored", "reason": "In Schichtplaner 5 ausgeblendet.", "newAreas": []},
     {"key": "shift:Q 8-12", "code": "Q 8-12", "name": "Dienst Q 8-12", "match": "Q 8-12", "kind": "ignored", "reason": "Nur 2 Dienste im Zeitraum (weniger als 3) und kein Bedarf.", "newAreas": []},
     {"key": "shift:families:DS *", "code": "DS *", "name": "", "match": "DS *", "kind": "rule", "areaId": "DS", "covers": [{"code": "DS 7-19", "duties": 30}, {"code": "DS 19-7", "duties": 25}], "reason": "Schichtfamilie DS (neuer Bereich DS). Deckt heute DS 7-19 (30 Dienste), DS 19-7 (25 Dienste).", "newAreas": [{"id": "DS", "name": "DS", "color": "#B45309"}]},

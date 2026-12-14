@@ -222,7 +222,7 @@ class Sp5FamiliesTest {
         }
         Map<String, Object> on = propose(dir, Map.of(), untimed(true), "families");
         assertThat(reasons(on).get("shift:AUSB")).isEqualTo(
-                "Kein Zeitraum im Kürzel, kein Bedarf in Schichtplaner 5, 40 Dienste: vermutlich kein Platz im Dienstplan, etwa Ausbildung.");
+                "Kein Zeitraum im Code, kein Bedarf in Schichtplaner 5, 40 Dienste: vermutlich kein Platz im Dienstplan, etwa Ausbildung.");
         assertThat(areas(on)).doesNotContainKeys("AUSB", "HO").containsKey("LD");
         // not counted for the recommendation: 8 beginnings and LD
         assertThat(on).containsEntry("stems", 9);
