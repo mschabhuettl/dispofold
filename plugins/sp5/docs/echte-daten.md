@@ -16,12 +16,12 @@ Schritt 9 einmal unter **Daten → Sichern**, [Korrekturdatei laden](daten.md#ko
 Unter **Einstellungen → Erweiterungen** bei **Schichtplaner 5** **Eingeschaltet** anhaken und die Rückfrage mit
 **OK** bestätigen.
 
-Ohne Daten geht es auch vom leeren Start: **Daten aus Schichtplaner 5 übernehmen** schaltet die Erweiterung ein und
-öffnet gleich **Daten → Übernehmen**; dann weiter mit Schritt 2.
+Ohne Daten geht es auch vom leeren Start: **Daten aus Schichtplaner 5 übernehmen** fragt dasselbe, schaltet die
+Erweiterung ein und öffnet gleich **Daten → Übernehmen**; dann weiter mit Schritt 2.
 
 ![Einstellungen → Erweiterungen, die Erweiterung noch aus](img/erweiterungen.png)
 
-![Die Erweiterung eingeschaltet, mit dem Link Einrichten](img/echte-daten-01-einschalten.png)
+![Die Erweiterung eingeschaltet, mit dem Knopf Einrichten](img/echte-daten-01-einschalten.png)
 
 So sieht es aus, wenn es geklappt hat: Bei der Erweiterung steht „Ordner, Zuordnung und Optionen stehen unter
 Daten → Übernehmen.“ mit dem Knopf **Einrichten**. **Einrichten** anklicken.

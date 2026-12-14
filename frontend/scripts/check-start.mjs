@@ -72,6 +72,15 @@ try {
   await page.goto(`${base}/#/plan`);
   await start.waitFor();
   if (await switchOn.count()) {
+    // the same question as under Erweiterungen: the plugin sees all planning data; declined, nothing happens
+    const asked = [];
+    const answer = (accept) => page.once('dialog', (d) => { asked.push(d.message()); return accept ? d.accept() : d.dismiss(); });
+    answer(false);
+    await switchOn.click();
+    await page.waitForTimeout(300);
+    const stillOff = (await page.evaluate(async () => (await fetch('/api/extensions')).json())).find((x) => x.id === offSource.id)?.enabled === false;
+    check('the button asks first; declined, the plugin stays off', asked[0]?.includes('sieht alle Planungsdaten') && stillOff && page.url().endsWith('#/plan'), asked.join(' | '));
+    answer(true);
     await switchOn.click();
     await page.waitForURL((u) => u.hash === `#/uebernehmen/${offSource.id}`);
     await page.locator('#main h1').waitFor();

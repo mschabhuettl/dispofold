@@ -28,6 +28,8 @@ export function emptyStart(ctx) {
       h('a.btn.btn-secondary', { href: '#/uebernehmen' }, t('start.empty.import')),
       withPages.map((p) => h('a.btn.btn-secondary', { href: pluginLink(p).href, 'data-plugin': p.id }, pluginLink(p).label)),
       ctx.importSourcesOff.map((p) => h('button.btn.btn-secondary', { type: 'button', 'data-plugin-on': p.id, onclick: async () => {
+        // the question of Erweiterungen: a plugin sees all planning data
+        if (!confirm(t('extensions.confirmOn', { name: t(p.importSource.label) }))) return;
         if (!await guarded(() => ctx.api.setExtension(p.id, true))) return;
         // the program anew, with the plugin's pages, at its source (no hash change: the route is not there before)
         history.replaceState(null, '', `#/uebernehmen/${p.id}`);
