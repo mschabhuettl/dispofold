@@ -51,12 +51,13 @@ test('new people and shifts are sent without id, areas and absence types with th
   // the whole calendar day: shown with its default (every type but the sick note's), stored only where it differs
   assert.equal(toForm('absenceTypes', { code: 'U', reducesTarget: true }).wholeDay, true);
   assert.equal(toForm('absenceTypes', { code: 'U' }).wholeDay, false);
-  assert.equal(toForm('absenceTypes', { code: 'ER', reducesTarget: true, compensatoryRest: true }).wholeDay, false);
+  assert.equal(toForm('absenceTypes', { code: 'ER', reducesTarget: true, compensatoryRest: true }).wholeDay, true);
   assert.equal(toForm('absenceTypes', { code: 'K', reducesTarget: true, sick: true }).wholeDay, false);
   assert.equal(toForm('absenceTypes', { code: 'K', sick: true, wholeDay: true }).wholeDay, true);
   assert.equal(fromForm('absenceTypes', { code: 'U', name: 'Urlaub', reducesTarget: true, wholeDay: true }, { code: 'U', wholeDay: false }).wholeDay, null);
   assert.equal(fromForm('absenceTypes', { code: 'U', name: 'Urlaub', reducesTarget: true, wholeDay: false }).wholeDay, false);
-  assert.equal(fromForm('absenceTypes', { code: 'ER', name: 'Ersatzruhe', reducesTarget: true, compensatoryRest: true, wholeDay: true }).wholeDay, true);
+  assert.equal(fromForm('absenceTypes', { code: 'ER', name: 'Ersatzruhe', reducesTarget: true, compensatoryRest: true, wholeDay: false }).wholeDay, false);
+  assert.equal(fromForm('absenceTypes', { code: 'ER', name: 'Ersatzruhe', reducesTarget: true, compensatoryRest: true, wholeDay: true }).wholeDay, null);
   assert.equal(fromForm('absenceTypes', { code: 'K', name: 'Krank', sick: true, wholeDay: true }).wholeDay, true);
   // the sick note's type: set and cleared again on the stored type
   assert.equal(fromForm('absenceTypes', { code: 'K', name: 'Krank', sick: true }).sick, true);
@@ -179,8 +180,8 @@ test('Bedarf: grouped by area in the order of the areas, by weekday type and sta
 
 test('the table shows the whole day protection with the default of the backend', () => {
   assert.equal(shownWholeDay({ code: 'U', reducesTarget: true }), true);
-  assert.equal(shownWholeDay({ code: 'ER', reducesTarget: true, compensatoryRest: true }), false);
+  assert.equal(shownWholeDay({ code: 'ER', reducesTarget: true, compensatoryRest: true }), true);
   assert.equal(shownWholeDay({ code: 'EXT', reducesTarget: false }), false);
   assert.equal(shownWholeDay({ code: 'K', reducesTarget: true, sick: true }), false);
-  assert.equal(shownWholeDay({ code: 'ER', reducesTarget: true, compensatoryRest: true, wholeDay: true }), true);
+  assert.equal(shownWholeDay({ code: 'ER', reducesTarget: true, compensatoryRest: true, wholeDay: false }), false);
 });

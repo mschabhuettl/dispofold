@@ -149,7 +149,7 @@ die Vereinbarung ändert.
 | Feld | Standard | Bedeutung |
 |---|---|---|
 | Tägliche Ruhezeit (h) | 11 | Ruhe zwischen zwei Diensten; nicht unter 11 einstellbar |
-| Wöchentliche Ruhezeit (h) | 36 | Ruhe am Stück je Kalenderwoche |
+| Wöchentliche Ruhezeit (h) | 42 | Ruhe am Stück je Kalenderwoche |
 | Höchstdauer eines Dienstes (h) | 12 | kein Dienst länger |
 | Höchstarbeitszeit je Woche (h) | 60 | Stunden je Kalenderwoche |
 | Durchschnittliche Wochenarbeitszeit bei Vollzeit (h) | 46,16 | Obergrenze des Wochenschnitts für alle |

@@ -111,15 +111,29 @@ class DutyIntoProtectedDayTest {
     }
 
     @Test
-    void byDefaultOnlyTypesThatLowerTheTargetProtectTheWholeDayButNotCompensatoryRest() {
-        // a night before a compensatory rest day is the usual case: not protected unless the type says so
-        assertThat(matches(input(List.of(absence(jan(12), "ER")), List.of(night(jan(11)))))).isZero();
+    void byDefaultTypesThatLowerTheTargetProtectTheWholeDayCompensatoryRestToo() {
+        // a night before a compensatory rest day does not occur in the practice of the operation: protected, unless
+        // the type says otherwise
+        assertThat(matches(input(List.of(absence(jan(12), "ER")), List.of(night(jan(11)))))).isEqualTo(1);
         assertThat(matches(input(List.of(absence(jan(12), "ER")), List.of(night(jan(11))), List.of(), null,
-                t -> t.code().equals("ER") ? wholeDay(t, true) : t))).isEqualTo(1);
+                t -> t.code().equals("ER") ? wholeDay(t, false) : t))).isZero();
         // a type that keeps the target (a duty elsewhere, as the import's type for ignored shifts) does not either
         assertThat(matches(input(List.of(absence(jan(12), "U")), List.of(night(jan(11))), List.of(), null,
                 t -> t.code().equals("U") ? new AbsenceType(t.code(), t.name(), false, t.chargesAccount(),
                         t.compensatoryRest(), t.color(), t.credit(), t.sick(), null) : t))).isZero();
+    }
+
+    @Test
+    void aNightBeforeAPlannedCompensatoryRestDayIsAHardViolation() {
+        PlanAssignment rest = new PlanAssignment(PERSON, jan(12), null, true, true);
+        assertThat(matches(input(List.of(), List.of(night(jan(11)), rest)))).isEqualTo(1);
+        assertThat(matches(input(List.of(), List.of(night(jan(10)), rest)))).isZero();
+        // unless the type of compensatory rest says that it does not protect the whole day
+        assertThat(matches(input(List.of(), List.of(night(jan(11)), rest), List.of(), null,
+                t -> t.compensatoryRest() ? wholeDay(t, false) : t))).isZero();
+        // a night of the previous month into compensatory rest planned on the first: hit here, where the rest is planned
+        assertThat(matches(input(List.of(), List.of(new PlanAssignment(PERSON, jan(1), null, true, true)),
+                List.of(new PreviousDuty(PERSON, jan(1).minusDays(1), "AN-N")), null, t -> t))).isEqualTo(1);
     }
 
     @Test
