@@ -96,6 +96,16 @@ class ReadConsistencyTest {
     }
 
     @Test
+    void aNewMonthSavedInBetweenComesWithItsRevision() {
+        YearMonth empty = YearMonth.of(2041, 7);
+        HookedStore.afterPeriodRead = () -> store.savePeriod(new Period(empty,
+                List.of(new Absence("P0002", empty.atDay(3), "U")), List.of(), List.of(), List.of()));
+        JsonPath read = given().get("/api/periods/" + empty).then().statusCode(200).extract().jsonPath();
+        // the empty month before the save or the saved one, never the saved content with revision 0
+        assertThat(read.getList("absences")).hasSize(read.getLong("revision") == 0 ? 0 : 1);
+    }
+
+    @Test
     void aPlanSolvedOnTheInputBeforeAChangeIsStale() {
         saveAbsenceInBetween();
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()

@@ -83,7 +83,7 @@ public class MonthResource {
         YearMonth ym = ApiErrors.month(month);
         // content and revision from one read, so that a save in between cannot pair old content with a new revision
         Store.StoredPeriod stored = store.storedPeriod(ym)
-                .orElseGet(() -> new Store.StoredPeriod(plans.period(ym), 0));
+                .orElseGet(() -> new Store.StoredPeriod(new Period(ym, List.of(), List.of(), List.of(), List.of()), 0));
         Period p = stored.period();
         if (!identity.hasRole("planner")) {
             p = new Period(p.month(), p.absences().stream().map(a -> new Absence(a.personId(), a.date(), "ABW"))
