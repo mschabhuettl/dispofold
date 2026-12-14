@@ -104,11 +104,12 @@ try {
   check('order: verdict, rule violations and open demand if any, the notes in one fold, master data', order.join() === expected.join(), order.join());
   check('every group collapsed, the notes too', await page.locator('#main details[open]').count() === 0 && await page.locator('#main details.check-group').count() > 0);
   const notes = page.locator('#check-notes');
-  check('the notes are said once to be no errors, on their fold', /^Hinweise zur Qualität, kein Fehler \(\d+\)$/.test((await notes.locator('> summary').innerText()).trim()),
+  check('the notes fold is titled Hinweise zur Qualität, with their number', /^Hinweise zur Qualität \(\d+\)$/.test((await notes.locator('> summary').innerText()).trim()),
     await notes.locator('> summary').innerText());
   await notes.locator('> summary').click();
   const pageText = await page.locator('#main').innerText();
-  check('"kein Fehler" only once on the page', (pageText.match(/kein(e)? Fehler/gi) ?? []).length === 1, String(pageText.match(/kein(e)? Fehler/gi)));
+  check('no "kein Fehler" on the page: Fehler is only for real errors', !/kein(e)? Fehler/i.test(pageText), String(pageText.match(/kein(e)? Fehler/gi)));
+  check('the quality chips are labelled Betroffene Regeln', await page.locator('#check-figures .chips[aria-label="Betroffene Regeln"]').count() === 1);
   check('figures, notes and hours accounts inside the fold, no fold in the fold', await notes.locator('#check-figures').count() === 1
     && await notes.locator('#check-quality').count() === 1 && await page.locator('details.check-quality').count() === 0);
   // the three largest first: before the figures, by their entries, largest first, each filters the list

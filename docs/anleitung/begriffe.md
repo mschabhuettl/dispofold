@@ -64,10 +64,16 @@ Ein Arbeitsplatz oder Aufgabengebiet mit eigenen Schichten und eigenem Bedarf, i
 „Notrufannahme“. Eine Person wird nur in ihren Bereichen eingeplant. Siehe
 [Bereiche, Schichten und Bedarf](stammdaten.md).
 
+## Betroffene Regeln
+
+Die Knöpfe unter **Prüfen**: je Regel mit Regelverstößen einer bei den Regelverstößen, je Qualitätsregel mit
+großem Anteil an der Bewertung einer unter **Hinweise zur Qualität**, **Kennzahlen des Plans**, mit der Zahl der
+Treffer. Ein Klick listet Person und Tag. Siehe [Kennzahlen des Plans](planen.md#kennzahlen-des-plans).
+
 ## Bewertung
 
 Wie gut ein Plan ist, in den drei Gruppen [Regelverstoß](#regelverstoß), Bedarf und [Qualität](#qualität), die
-streng nacheinander zählen. Sie steht unter **Prüfen**, **Hinweise zur Qualität, kein Fehler**, **Kennzahlen des
+streng nacheinander zählen. Sie steht unter **Prüfen**, **Hinweise zur Qualität**, **Kennzahlen des
 Plans** in Worten, etwa
 „Regelverstöße 0, fehlende Besetzung 0 Personenstunden, Überbesetzung 74,5 Personenstunden, Qualität: Abzüge
 vor allem durch Dienstblöcke 41 %, Einzelne freie Tage 22 %, Wünsche 9 %“. Je kleiner jede Zahl, desto besser; nur
@@ -122,7 +128,7 @@ die Planung kann den Dienst aber nach Rückfrage setzen. Bis Version 0.25 hieß 
 ## Einzelne freie Tage
 
 Ein freier Tag zwischen zwei Diensten, ohne Abwesenheit und ohne Ersatzruhe an diesem Tag. Er erholt wenig und
-kostet deshalb in der Qualität. Die Zahl steht unter **Prüfen** bei den Kennzahlen des Plans; sie ist kein Fehler, sondern ein Maß für die
+kostet deshalb in der Qualität. Die Zahl steht unter **Prüfen** bei den Kennzahlen des Plans; sie ist ein Hinweis, kein Regelverstoß, sondern ein Maß für die
 Güte des Plans.
 
 ## Entwurf
@@ -300,25 +306,19 @@ Siehe [Pseudonymisieren](daten.md#pseudonymisieren).
 
 Die dritte Gruppe der [Bewertung](#bewertung) eines Plans: wie gut der Plan ist, wenn er keine Regel verletzt und
 den Bedarf deckt. Die Qualitätsregeln heißen im Programm so, auch auf den Knöpfen unter **Prüfen**
-([Regeln mit Treffern](#regeln-mit-treffern)): **Stunden treffen**, **Fairness Nachtdienste**, **Fairness
+([Betroffene Regeln](#betroffene-regeln)): **Stunden treffen**, **Fairness Nachtdienste**, **Fairness
 Wochenenden**, **Fairness Feiertage**, **Fairness fair verteilte Dienste**, **Wünsche**, **Dienstblöcke**,
 **Einzelne freie Tage**, **Vorwärtsrotation**, **Abstand zwischen Tag und Nacht**, **Wechsel zwischen Tag und
 Nacht**, **Nachtblöcke**, **Ganze Wochenenden frei**, **Ersatzruhe abbauen**, **Abwechslung
 Dienste**, **Abwechslung Bereiche**, **Gewohnte Verteilung**, **Gewohnte Schichten**, **Ungewohnte Schicht**, **Ungewohnte Dienstlänge**,
 **Familienregel**, **Dienst nur von Hand**.
-Treffer dieser Regeln sind keine Fehler: Der Plan ist trotzdem verwendbar. Siehe
+Treffer dieser Regeln sind Hinweise, keine Regelverstöße: Der Plan ist trotzdem verwendbar. Siehe
 [Wie das Programm plant](wie-plant.md).
 
 ## Quellsystem
 
 Das System, in dem die Personen und ihre Verträge gepflegt werden, etwa die Personalverwaltung. Dispofold bekommt
 die Daten als [Datensatz](#datensatz) über das [Exportprogramm](#exportprogramm).
-
-## Regeln mit Treffern
-
-Die Knöpfe unter **Prüfen**: je Regel mit Regelverstößen einer bei den Regelverstößen, je Qualitätsregel mit
-großem Anteil an der Bewertung einer unter **Hinweise zur Qualität, kein Fehler**, **Kennzahlen des Plans**, mit der
-Zahl der Treffer. Ein Klick listet Person und Tag. Siehe [Kennzahlen des Plans](planen.md#kennzahlen-des-plans).
 
 ## Regelverstoß
 

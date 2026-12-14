@@ -149,7 +149,7 @@ Im Menü **Dienstplan**, dann **Planen** (1) klicken und warten. Das dauert mit 
 So sieht es aus, wenn es geklappt hat: Die Überschrift über dem Plan (2) ist grün: „Plan verwendbar“. Nur die Farbe
 dieser Überschrift zählt: grün ist gut, gelb heißt [offene Dienste](begriffe.md#offene-dienste), rot heißt
 [Regelverstöße](begriffe.md#regelverstoß). Wie gut der Plan sonst ist, steht unter **Prüfen**; dorthin führt der
-Link **Kennzahlen und Hinweise unter „Prüfen“** (3). Das sind Hinweise, keine Fehler.
+Link **Kennzahlen und Hinweise unter „Prüfen“** (3). Das sind Hinweise, keine Regelverstöße.
 
 ## 9. Eine Krankmeldung einarbeiten
 

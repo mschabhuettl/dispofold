@@ -172,8 +172,8 @@ Rolle „nur lesen“ hat statt **Prüfen** den Menüpunkt **Fairness**.
 ![Prüfen, Probleme, nummeriert](../screenshots/pruefen.png)
 
 Die Seite steht in der Reihenfolge, in der man arbeitet. Oben steht nur, was zu tun ist: das Urteil, dann die
-Regelverstöße und der offene Bedarf, jeweils nur, wenn es welche gibt. Darunter eine Klappe mit allem, was kein
-Fehler ist, zuletzt die Stammdaten. Jede Gruppe einer Liste ist zugeklappt; ein Klick auf ihre Überschrift öffnet
+Regelverstöße und der offene Bedarf, jeweils nur, wenn es welche gibt. Darunter eine Klappe mit den Hinweisen zur
+Qualität, zuletzt die Stammdaten. Jede Gruppe einer Liste ist zugeklappt; ein Klick auf ihre Überschrift öffnet
 sie. Was die Zahlen bedeuten, steht auch unter [Was die Zahlen bedeuten](zahlen.md#prüfen).
 
 - **Das Urteil** oben: „Nichts zu tun: 0 Regelverstöße, 0 offene Dienste“ oder „Zuerst: …“ mit dem, was zuerst zu
@@ -182,7 +182,7 @@ sie. Was die Zahlen bedeuten, steht auch unter [Was die Zahlen bedeuten](zahlen.
 - **Regelverstöße:** jeder Verstoß gegen eine Regel, die der Plan einhalten muss, nach Regel gruppiert, mit der
   Zahl der Einträge in Klammern; darüber je Regel ein roter Knopf, der Person und Tag listet.
 - **Offener Bedarf**, siehe [unten](#offener-bedarf).
-- **Hinweise zur Qualität, kein Fehler** (mit der Zahl der Hinweise), zugeklappt, mit der Zahl der Hinweise. Der Plan ist trotzdem
+- **Hinweise zur Qualität** (mit der Zahl der Hinweise), zugeklappt. Der Plan ist trotzdem
   verwendbar; hier lässt er sich noch verbessern. Aufgeklappt:
   - „Am häufigsten“: die drei Regeln mit den meisten Hinweisen; ein Klick auf eine zeigt unter **Alle Hinweise**
     nur ihre Einträge.
@@ -247,7 +247,7 @@ Zahlen, die sagen, wie gut der Plan ist. Keine davon ist ein Fehler; auch ein se
 - **Einzelne freie Tage** und **Tage außerhalb der Blocklänge**, wenn ihre Regel keinen eigenen Knopf hat: freie
   Tage zwischen zwei Diensten und um wie viele Tage die Dienstblöcke kürzer oder länger sind als unter **Regeln**
   eingestellt. Beide sollen klein sein.
-- **Regeln mit Treffern:** je Qualitätsregel mit großem Anteil an der Bewertung (höchstens die fünf größten) ein
+- **Betroffene Regeln:** je Qualitätsregel mit großem Anteil an der Bewertung (höchstens die fünf größten) ein
   Knopf mit der Zahl der Treffer; die roten Knöpfe der Regelverstöße stehen oben bei den Regelverstößen. Ein Klick
   listet Person und Tag mit einer kurzen Erklärung; ein Klick auf einen Eintrag öffnet die Seite der Person.
 

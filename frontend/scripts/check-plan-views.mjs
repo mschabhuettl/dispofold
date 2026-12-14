@@ -181,7 +181,7 @@ try {
   });
   await openCheck();
   const overText = await figures.locator('.check-figures').innerText();
-  check('overstaffing among the notes, "kein Fehler" said by their fold', /Überbesetzung: 12,5 Personenstunden/.test(overText) && !/Fehler/.test(overText), overText);
+  check('overstaffing among the notes, no word Fehler next to it', /Überbesetzung: 12,5 Personenstunden/.test(overText) && !/Fehler/.test(overText), overText);
   await page.unroute(`**/api/plans/${month}/analysis`);
   // "Einzelne freie Tage" and the block days once: as chip when the rule has one (it lists who and when), else as figure
   const singleDays = async (withChip) => {

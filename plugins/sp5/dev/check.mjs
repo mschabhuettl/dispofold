@@ -395,7 +395,8 @@ export default async function run({ base, browser, check, shots }) {
   check('unsaved changes are marked', await page.isVisible('#sp5-map-dirty'));
   await page.fill('[data-key="shifts.2.match"]', 're:(');
   await page.waitForFunction(() => document.querySelector('#sp5-map-problems')?.textContent.includes('regulärer Ausdruck'));
-  check('an invalid rule shows the message in plain words', (await text(page, '#sp5-map-problems'))?.includes('Schichtregel 3: Das Muster „re:(“ ist kein gültiger regulärer Ausdruck'), await text(page, '#sp5-map-problems'));
+  check('an invalid rule shows the message in plain words', (await text(page, '#sp5-map-problems'))?.includes('Schichtregel 3: Das Muster „re:(“ ist kein gültiger regulärer Ausdruck')
+    && /^1 Fehler:/.test(await text(page, '#sp5-map-problems') ?? ''), await text(page, '#sp5-map-problems'));
   await page.click('#sp5-map-save');
   await page.waitForSelector('#toast:not([hidden])');
   check('the server refuses to save an invalid mapping', (await text(page, '#toast'))?.includes('regulärer Ausdruck'), await text(page, '#toast'));

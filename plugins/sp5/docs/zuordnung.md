@@ -62,17 +62,17 @@ am Anfang des Codes passen muss.
 
 - Jeder Abschnitt hat **… hinzufügen**; jede Zeile hat Knöpfe zum Verschieben nach oben und unten und zum
   Entfernen, auch mit der Tastatur erreichbar.
-- **Prüfung:** Nach jeder Änderung prüft der Server die Zuordnung wie der Export und nennt jedes Problem mit dem
+- **Prüfung:** Nach jeder Änderung prüft der Server die Zuordnung wie der Export und nennt jeden Fehler mit dem
   Eintrag, wie ihn die Seite nennt, etwa „Es ist noch kein Bereich eingetragen.“ oder „Schichtregel 2: Das Muster
   „re:(“ ist kein gültiger regulärer Ausdruck (…).“ Ist die Zuordnung fehlerfrei, haben aber Codes des Ordners
   keine Regel, steht dort etwa „Keine Fehler in der Zuordnung. Ohne Regel und nicht ignoriert: 1 Schicht, 1 Gruppe.“ mit
-  dem Sprung zu **Im Ordner**; dieselbe Zahl nennt das Ergebnis des Einlesens. „Keine Probleme.“ heißt:
-  fehlerfrei, und jeder Code des Ordners hat eine Regel oder ist ignoriert.
+  dem Sprung zu **Im Ordner**; dieselbe Zahl nennt das Ergebnis des Einlesens. Ist alles
+  zugeordnet, steht dort „Keine Fehler in der Zuordnung, und jeder Code des Ordners hat eine Regel oder ist ignoriert.“
 - **Zuordnung speichern** speichert sie; der Server prüft sie dabei noch einmal und weist eine fehlerhafte ab.
   Ungespeicherte Änderungen sind markiert, und beim Verlassen der Seite fragt Dispofold nach.
 - **mapping.json laden** steht oben neben **Zuordnung speichern**, direkt unter dem Titel. Die Datei ersetzt die gespeicherte Zuordnung und
   wird sofort gespeichert, nach derselben Prüfung wie beim Speichern; besteht sie die Prüfung nicht, bleibt alles,
-  wie es war, und die Seite listet jedes Problem auf, bis zum nächsten Speichern.
+  wie es war, und die Seite listet jeden Fehler auf, bis zum nächsten Speichern.
 - Nach dem Speichern führt **Weiter: Monat einlesen** zurück zu **Übernehmen**.
 - Ganz unten, im Abschnitt **Für Fachleute: JSON**, steht zugeklappt **Als mapping.json speichern, JSON anzeigen und
   bearbeiten**: **Als mapping.json speichern** speichert die Zuordnung als Datei, und das Textfeld zeigt sie als

@@ -45,13 +45,13 @@ Die Seite **Prüfen** steht in der Reihenfolge, in der man arbeitet. Alle Gruppe
 2. **Regelverstöße:** jeder Verstoß gegen eine Regel, die der Plan einhalten muss, nur wenn es welche gibt. Diese
    zuerst beheben.
 3. **Offener Bedarf:** die Lücken nach Tagen, mit **Wer kann einspringen?**, nur wenn es welche gibt.
-4. **Hinweise zur Qualität, kein Fehler** (mit der Zahl der Hinweise), zugeklappt; aufgeklappt zuerst die drei Regeln
+4. **Hinweise zur Qualität** (mit der Zahl der Hinweise), zugeklappt; aufgeklappt zuerst die drei Regeln
    mit den meisten Hinweisen, dann die **Kennzahlen des Plans**: die [Bewertung](begriffe.md#bewertung) in Worten,
    etwa „Regelverstöße 0, fehlende Besetzung 0 Personenstunden, Überbesetzung 74,5 Personenstunden, Qualität: Abzüge
    vor allem durch Dienstblöcke 41 %, Einzelne freie Tage 22 %, Wünsche 9 %“: Bei der Qualität stehen die drei
    Qualitätsregeln mit dem größten Anteil an den [Abzügen](begriffe.md#abzüge-der-planqualität); die Abzüge als Zahl
    stehen hinter dem „i“. Dann die [Überbesetzung](#überbesetzung), **Einzelne freie Tage** und **Tage außerhalb der
-   Blocklänge** und die Knöpfe der [Regeln mit Treffern](begriffe.md#regeln-mit-treffern): die Qualitätsregeln, die am
+   Blocklänge** und die Knöpfe der [betroffenen Regeln](begriffe.md#betroffene-regeln): die Qualitätsregeln, die am
    meisten zur Bewertung beitragen, etwa **Dienstblöcke**. Ein Klick zeigt Person und Tag. Ein guter Plan hat diese
    Knöpfe auch. Danach **Alle Hinweise**: Überbesetzung, Dienste ohne Bedarf und die Qualitätsregeln mit großem Anteil
    an den Abzügen der Planqualität. Hier stehen oft Hunderte Einträge, auch bei einem grünen Plan: Jede Abweichung von
@@ -106,7 +106,7 @@ Nach dem Planen kommen die Zahlen des Plans dazu:
 - **Wochenschnitt (Durchrechnung):** etwa „41,2 h von 44,0 h“: der Schnitt je Woche über die
   [Durchrechnung](begriffe.md#durchrechnung) und die eigene Grenze der Person. Die Planung bleibt unter der Grenze;
   steht „Historie unvollständig“ davor, ist der Wert nur ein Hinweis.
-- **Belastung und Wünsche** und **Warum dieser Dienst?**: Hinweise zur Qualität, keine Fehler.
+- **Belastung und Wünsche** und **Warum dieser Dienst?**: Hinweise zur Qualität, keine Regelverstöße.
 
 Jede Kachel hat ein **i** mit einer Erklärung. Alle Kacheln im Einzelnen:
 [Die Zahlen einer Person](auswertungen.md#die-zahlen-einer-person).

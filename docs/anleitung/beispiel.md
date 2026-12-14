@@ -120,7 +120,7 @@ Ist die Planung fertig, meldet das Programm „Planung beendet“, und die Zeile
 2. **Status:** **Entwurf**.
 3. **Kennzahlen und Hinweise unter „Prüfen“** führt zu den Zahlen, die sagen, wie gut der Plan ist: die
    Bewertung, die [Überbesetzung](begriffe.md#überbesetzung) und die Qualitätsregeln mit den meisten Treffern.
-   Sie sind keine Fehler (Schritt 7).
+   Sie sind Hinweise, keine Regelverstöße (Schritt 7).
 
 Der Plan ist breiter als der Bildschirm: Die Tage nach etwa dem 20. erreicht man, indem man den Plan seitlich
 scrollt (Wischen, Umschalt und Mausrad oder die Bildlaufleiste unten).
@@ -133,7 +133,7 @@ scrollt (Wischen, Umschalt und Mausrad oder die Bildlaufleiste unten).
 
 1. **Das Urteil:** „Nichts zu tun: 0 Regelverstöße, 0 offene Dienste“. Regelverstöße und offener Bedarf fehlen,
    denn es gibt keine.
-2. **Hinweise zur Qualität, kein Fehler** (mit der Zahl der Hinweise), zugeklappt. Aufgeklappt zuerst die drei
+2. **Hinweise zur Qualität** (mit der Zahl der Hinweise), zugeklappt. Aufgeklappt zuerst die drei
    häufigsten Regeln, dann die **Kennzahlen des Plans** mit der [Bewertung](begriffe.md#bewertung) in Worten, der
    [Überbesetzung](begriffe.md#überbesetzung) in [Personenstunden](begriffe.md#personenstunden) und den
    Qualitätsregeln mit den meisten Treffern, etwa **Dienstblöcke**, **Wechsel zwischen Tag und Nacht** und
