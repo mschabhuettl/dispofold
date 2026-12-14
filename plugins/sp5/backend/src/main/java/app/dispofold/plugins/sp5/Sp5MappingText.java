@@ -96,7 +96,7 @@ final class Sp5MappingText {
                 break;
         }
         if (problem.startsWith("'category' muss ")) {
-            return "Die Kategorie muss Früh, Tag, Spät oder Nacht sein, oder leer (aus den Zeiten).";
+            return "Die Schichtart muss Früh, Tag, Spät oder Nacht sein, oder leer (aus den Zeiten).";
         }
         Matcher m;
         if ((m = DOUBLE.matcher(problem)).matches()) {

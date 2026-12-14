@@ -161,7 +161,7 @@ schon „K · Krankenstand“. **Eintragen** klicken. Im Bild ist es eine Person
 
 So sieht es aus, wenn es geklappt hat: An beiden Tagen steht „K“ (2), die Dienste der Person sind weg. Die
 Überschrift (1) ist gelb, etwa „2 Dienste offen (17 Stunden unbesetzt)“: An den beiden Tagen fehlt jemand. Unten
-bietet **Rückgängig** (3) an, alles zurückzunehmen. Ein Klick auf die Zahl in der Zeile **Bedarfslücken** zeigt
+bietet **Rückgängig** (3) an, alles zurückzunehmen. Ein Klick auf die Zahl in der Zeile **Lücken** zeigt
 [Wer kann einspringen?](begriffe.md#wer-kann-einspringen): alle, die an dem Tag frei sind und den Dienst ohne
 Regelverstoß übernehmen können. Ein Klick auf einen Namen setzt den Dienst. Ist die Überschrift wieder grün, ist
 alles erledigt.
@@ -193,5 +193,5 @@ lesbar. Zum Üben lässt sich der Monat unter **Daten**, **Monate** mit **Monat 
 - Mit echten Daten weiterarbeiten: [Erste Schritte](erste-schritte.md#die-ersten-daten).
 - Etwas klappt nicht: [Häufige Fragen und Fehlerbehebung](fragen.md).
 
-> **Mehr Hintergrund:** Wie der Solver abwägt und was fest ist und was nur gewünscht, steht unter
+> **Mehr Hintergrund:** Wie die Planung abwägt und was fest ist und was nur gewünscht, steht unter
 > [Wie das Programm plant](wie-plant.md); jede Regel im Einzelnen in [regeln.md](../regeln.md).

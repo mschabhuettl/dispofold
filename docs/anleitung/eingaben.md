@@ -117,7 +117,7 @@ Formular nur **arbeiten** an und sagt statt der Schichtauswahl, wo man das unter
 - Je Person und Tag gibt es einen Wunsch; ein neuer ersetzt den alten.
 - Die Planung erfüllt Wünsche, so gut es geht, und verteilt die Erfüllung gleichmäßig: Wem in den Vormonaten
   weniger Wünsche erfüllt wurden, der kommt eher zum Zug.
-- Je Person zählen höchstens so viele Wünsche, wie unter [Regeln](einstellungen.md#planungsziele) eingestellt ist
+- Je Person zählen höchstens so viele Wünsche, wie unter [Regeln](einstellungen.md#schwerpunkte-der-planung) eingestellt ist
   (Standard 6), und zwar die ersten nach Datum. Die Spalte **Wünsche dieser Person (max. 6)** zeigt, wie viele es
   sind (in der Überschrift steht die eingestellte Zahl), und
   „(zu viele)“, wenn es mehr sind; die späteren zählen dann nicht.

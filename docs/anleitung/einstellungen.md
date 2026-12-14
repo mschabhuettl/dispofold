@@ -11,7 +11,7 @@ schon geplante Monate zeigen nach dem Speichern „Plan veraltet: neu planen“.
 ![Die Seite Regeln, nummeriert](../screenshots/regeln-teile.png)
 
 1. **Nachtdienste:** wie Nächte verteilt werden, siehe unten.
-2. **Wichtigkeit** eines Planungsziels: **weniger**, **normal** oder **mehr**.
+2. **Wichtigkeit** eines Schwerpunkts: **weniger**, **normal** oder **mehr**.
 3. **Speichern:** Die Leiste bleibt beim Blättern sichtbar und zeigt **Nicht gespeichert**, solange Änderungen
    offen sind; wer die Seite dann verlässt, wird gefragt.
 
@@ -19,10 +19,10 @@ Jede Regel, jede Einstellung und jedes Feld hat ein **i** mit einer Erklärung, 
 Wert bewirkt. Die Regeln im Einzelnen, mit Beispielen, was jede verhindert, stehen in [regeln.md](../regeln.md).
 
 **Vor dem ersten Monat:** die Werte unter [Gesetz und Betriebsvereinbarung](#gesetz-und-betriebsvereinbarung) mit
-der eigenen Vereinbarung vergleichen. Die Planungsziele kann man zunächst auf **normal** lassen und erst ändern,
+der eigenen Vereinbarung vergleichen. Die Schwerpunkte der Planung kann man zunächst auf **normal** lassen und erst ändern,
 wenn ein Plan in einer Richtung auffällt.
 
-## Planungsziele
+## Schwerpunkte der Planung
 
 **Nachtdienste** ganz oben:
 
@@ -111,14 +111,14 @@ Darunter die Ziele, jedes mit seinen Werten und einer **Wichtigkeit**:
   ein Viertel), das Konto läuft über das Halbjahr hinaus weiter. Bei gleitender Durchrechnung gilt immer der feste
   Anteil.
 - **Höchstens über dem Soll:** Mit 10 % darf eine Person mit Soll 120 h bis 132 h bekommen (beim festen Anteil des Stundenkontos gilt das Ziel statt des Solls). Höher: mehr Spielraum
-  für den Bedarf. Niedriger: Stunden bleiben enger am Ziel, eher offener Bedarf.
+  für den Bedarf. Niedriger: Stunden bleiben enger am Ziel, eher Lücken.
 
-**Wichtigkeit:** **weniger**, **normal** oder **mehr** setzt die Gewichte der Regeln dieses Ziels auf das 0,5-, 1-
-oder 2-Fache ihres Standards, bei der fairen Verteilung auf das 0,25-, 1- oder 4-Fache. Wurde ein Gewicht des Ziels
+**Wichtigkeit:** **weniger**, **normal** oder **mehr** setzt die Gewichte der Regeln dieses Schwerpunkts auf das 0,5-, 1-
+oder 2-Fache ihres Standards, bei der fairen Verteilung auf das 0,25-, 1- oder 4-Fache. Wurde ein Gewicht des Schwerpunkts
 unter **Erweitert** von Hand geändert, steht dort **angepasst**; die Wahl einer Wichtigkeit überschreibt diese
 Gewichte wieder. Was eine Wichtigkeit in der Praxis ändert und wie sicher das ist, steht je Ziel in
 [regeln.md](../regeln.md#qualität). Kurz: Sie verschiebt nur die Qualitätsregeln gegeneinander; Regelverstöße und
-offener Bedarf gehen immer vor. Gemessen ist die Wirkung bisher nur für die faire Verteilung, und dort ist sie
+Lücken gehen immer vor. Gemessen ist die Wirkung bisher nur für die faire Verteilung, und dort ist sie
 klein.
 
 **Wann ändern:** wenn ein Plan in einer Richtung auffällt, zum Beispiel viele unerfüllte Wünsche (Wünsche auf
@@ -178,7 +178,7 @@ beim Ziel **Stunden treffen**.
 
 ## Erweitert
 
-> **Für den Anfang überspringen:** Die Planungsziele oben reichen fast immer; die einzelnen Gewichte sind für
+> **Für den Anfang überspringen:** Die Schwerpunkte der Planung oben reichen fast immer; die einzelnen Gewichte sind für
 > Fortgeschrittene.
 
 ![Erweitert: Nachtzeit und Gewichte](../screenshots/regeln-erweitert.png)
@@ -216,9 +216,9 @@ Sekunden sie zuletzt einen besseren Plan gefunden hat.
 
 **Alle Regeln mit Beschreibung,** nach Qualität, Regelverstoß und Bedarf. Die Gewichte der Qualitätsregeln sind
 Zahlenfelder (ganze Zahlen ab 0) mit dem Standardwert daneben und **Zurücksetzen**; bei den Regeln eines
-Planungsziels steht, zu welchem Ziel sie gehören. Die Standardgewichte:
+Schwerpunkts steht, zu welchem sie gehören. Die Standardgewichte:
 
-| Regel | Standard | Ziel |
+| Regel | Standard | Schwerpunkt |
 |---|---|---|
 | Stunden treffen | 20 | Stunden treffen |
 | Besetzung über dem Mindestbedarf | 8000 (bis 0.32.0: 2000) | Besetzung nahe am Mindestbedarf |
@@ -245,19 +245,19 @@ Planungsziels steht, zu welchem Ziel sie gehören. Die Standardgewichte:
 Die Zahlen sind nur im Verhältnis zueinander wichtig, nicht für sich. Das Gewicht von **Dienst nur von Hand**
 ist fest: Solche Dienste plant das Programm ohnehin nie selbst ein. Regeln der Gruppen Regelverstoß und Bedarf
 haben kein Gewicht. **Wann ändern:** selten, und nur eine Regel auf einmal; meist reicht die Wichtigkeit eines
-Ziels. Ein Gewicht 0 schaltet eine Regel aus.
+Schwerpunkts. Ein Gewicht 0 schaltet eine Regel aus.
 
 Die Beschreibungen der Regeln nennen die eingestellten Werte. Regeln, die mit einer älteren Version gespeichert
 wurden, laden unverändert; ohne Einstellung der Nachtdienste gilt „Wie bisher“. Ausnahme ab Version 0.28: Stehen
 die Gewichte von **Dienstblöcke** und **Einzelne freie Tage** noch auf den alten Standards (6000 und 10000, oder
 beide auf derselben Wichtigkeit davon), bekommen sie beim ersten Laden die heutigen (36000 und 60000, oder
 dieselbe Wichtigkeit davon). Von Hand gesetzte Gewichte bleiben. Die neuen Regeln und die Gründlichkeit beginnen mit
-ihrem Standard. Ebenso ab Version 0.29: Stehen die drei Gewichte des Ziels **Wechsel zwischen Tag und Nacht** noch
+ihrem Standard. Ebenso ab Version 0.29: Stehen die drei Gewichte des Schwerpunkts **Wechsel zwischen Tag und Nacht** noch
 auf einer Wichtigkeit von 0.28 (normal: 10000, 3000 und 6000), bekommt **Wechsel zwischen Tag und Nacht** den neuen
 Standard von 0.29 (30000) auf derselben Wichtigkeit. Die neue Regel **Besetzung über dem Mindestbedarf**, die Toleranz beim
 Ziel und die Einstellungen zum Nachtanteil beginnen mit ihrem Standard. Ebenso ab Version 0.31: Stehen
 **Dienstblöcke** und **Einzelne freie Tage** noch auf einer Wichtigkeit von 0.30 (normal: 18000 und 30000),
-bekommen sie das Doppelte auf derselben Wichtigkeit (normal: 36000 und 60000); ebenso die drei Gewichte des Ziels
+bekommen sie das Doppelte auf derselben Wichtigkeit (normal: 36000 und 60000); ebenso die drei Gewichte des Schwerpunkts
 **Wechsel zwischen Tag und Nacht** (normal: 10000, 30000 und 6000 werden 20000, 60000 und 12000). Die neuen Regeln **Ungewohnte
 Schicht** und **Ungewohnte Dienstlänge** beginnen mit ihrem Standard. Ebenso ab Version 0.33: Steht **Besetzung über
 dem Mindestbedarf** noch auf einer Wichtigkeit von 0.32 (normal: 2000), bekommt die Regel das Vierfache auf derselben

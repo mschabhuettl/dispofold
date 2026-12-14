@@ -102,6 +102,7 @@ try {
   // the rule violations and the open demand only when there are some; then the notes in one fold; the master data last
   const expected = ['check-verdict', sums.hard > 0 && 'check-problems', open > 0 && 'check-gaps', 'check-notes', 'check-data'].filter(Boolean);
   check('order: verdict, rule violations and open demand if any, the notes in one fold, master data', order.join() === expected.join(), order.join());
+  check('the open demand is titled Lücken', open === 0 || (await page.locator('#check-gaps h2').innerText()).startsWith('Lücken'));
   check('every group collapsed, the notes too', await page.locator('#main details[open]').count() === 0 && await page.locator('#main details.check-group').count() > 0);
   const notes = page.locator('#check-notes');
   check('the notes fold is titled Hinweise zur Qualität, with their number', /^Hinweise zur Qualität \(\d+\)$/.test((await notes.locator('> summary').innerText()).trim()),

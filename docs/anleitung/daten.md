@@ -23,7 +23,7 @@ Die Rolle „nur lesen“ sieht das Menü nicht.
    [Neuer Datensatz, Änderungen aus Dispofold behalten](#neuer-datensatz-änderungen-aus-dispofold-behalten).
 
 Nach dem Übernehmen nennt die Seite, was übernommen wurde („Übernahme aus „…“: 150 Personen, 5 Bereiche, 13
-Schichten, Monate 2027-01.“), wählt den ersten Monat der Daten und bietet **Bereiche prüfen** an (siehe
+Schichten, Monate 2027-01.“), wählt den ersten Planungsmonat der Daten und bietet **Bereiche prüfen** an (siehe
 [Bereiche aller Personen](personen.md#bereiche-aller-personen)).
 
 - Übernehmen ersetzt die Stammdaten und die Planungsmonate, die in der Datei stehen. Vorhandene Pläne offener

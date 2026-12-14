@@ -45,8 +45,8 @@ Alle Beispiele sind erfunden: die Bereiche und Codes (`AN`, `DR`, `A1`, `R1` usw
 
 ## 2. Einlesen und lesen
 
-1. Unter [Daten → Übernehmen](plugin-sp5-uebersicht.md) bei **1. Einlesen** den **Ersten Monat** und, für mehrere
-   Monate, den **Letzten Monat** wählen und **Einlesen**. Das rechnet den Datensatz genau so, wie ihn
+1. Unter [Daten → Übernehmen](plugin-sp5-uebersicht.md) bei **1. Einlesen** den **Ersten Planungsmonat** und, für
+   mehrere Monate, den **Letzten Planungsmonat** wählen und **Einlesen**. Das rechnet den Datensatz genau so, wie ihn
    **Übernehmen** schreiben würde, mit der Korrekturdatei von Dispofold, ändert aber nichts.
 2. Den Satz oben im Ergebnis lesen: Er sagt, was man zuerst ansieht. Ist er gelb, weil Bereiche keinen
    Mindestbedarf haben, zuerst mit **Option „Bedarf“ öffnen** die Option prüfen. Dann die Zahlen: Personen,
@@ -101,7 +101,7 @@ Datensatz-Datei (siehe [Übernehmen](daten.md#übernehmen)):
   übernommen wird, wo die eingelesenen Daten dasselbe Feld geändert haben (es gilt der Wert aus Dispofold) und was
   sich nicht übertragen lässt; **Jetzt übernehmen** führt die Übernahme aus.
 - **Ordner oder Optionen seit dem Einlesen geändert:** **Übernehmen** ist aus, bis man neu einliest.
-- **Ein Monat ist abgeschlossen:** Der Hinweis über **Übernehmen** nennt ihn. Einen späteren ersten Monat wählen
+- **Ein Monat ist abgeschlossen:** Der Hinweis über **Übernehmen** nennt ihn. Einen späteren ersten Planungsmonat wählen
   und neu einlesen, oder den Monat unter **Daten → Monate** mit **Monat wieder öffnen** öffnen und dann
   übernehmen.
 

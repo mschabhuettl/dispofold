@@ -21,10 +21,10 @@ Bildern.
    **Personen**. Siehe [Daten](daten.md#übernehmen).
 2. **Eingaben erfassen:** unter **Eingaben** die Abwesenheiten (Urlaub, Krankenstand), die Wünsche und die
    Vorgaben des Monats eintragen; jeder Eintrag ist sofort gespeichert. Siehe [Eingaben](eingaben.md).
-3. **Planen:** im **Dienstplan** auf **Planen** klicken. Der Solver rechnet im Hintergrund, mit den Demodaten ein bis
+3. **Planen:** im **Dienstplan** auf **Planen** klicken. Die Planung rechnet im Hintergrund, mit den Demodaten ein bis
    zwei Minuten, mit eigenen Daten dieser Größe etwa sieben. Siehe [Planen](planen.md#planen).
 4. **Prüfen:** Die Überschrift über dem Plan sagt in Farbe, ob er verwendbar ist. **Prüfen** sagt oben, was zuerst
-   zu tun ist, und listet darunter die Regelverstöße, den offenen Bedarf mit den Personen, die einspringen können,
+   zu tun ist, und listet darunter die Regelverstöße, die Lücken mit den Personen, die einspringen können,
    die Kennzahlen des Plans, die Hinweise zur Qualität und Auffälligkeiten in den Stammdaten. Siehe [Prüfen](planen.md#probleme) und
    [Was die Zahlen bedeuten](zahlen.md).
 5. **Von Hand nachbessern:** Zellen im Dienstplan ändern, eine Krankmeldung in der Zelle mit **Abwesenheit
@@ -88,16 +88,16 @@ Adresse derselben Seite auf der Website (mit Suche, Stand des neuesten Releases)
 | [Erste Schritte](erste-schritte.md) | welche Form man hat, Anmelden am Server, das Programm am eigenen Rechner, die ersten Daten |
 | [Ein Monat Schritt für Schritt](beispiel.md) | ein ganzer Monat mit den Demodaten, von der Übernahme bis zur Korrekturdatei |
 | [Was die Zahlen bedeuten](zahlen.md) | die Zeile über dem Plan, Prüfen, Fairness und die Seite einer Person: was ein Fehler ist und was nicht |
-| [Wie das Programm plant](wie-plant.md) | was hineingeht, was herauskommt, wie der Solver abwägt, was fest ist und was nur gewünscht |
+| [Wie das Programm plant](wie-plant.md) | was hineingeht, was herauskommt, wie die Planung abwägt, was fest ist und was nur gewünscht |
 | [Personen](personen.md) | Liste, Person anlegen und bearbeiten, Einschränkungen, nicht mehr aus dem Quellsystem übernehmen |
 | [Bereiche, Schichten und Bedarf](stammdaten.md) | die Stammdaten: Bereiche, Abwesenheitsarten, Schichten, Bedarf, Feiertage |
 | [Abwesenheiten, Wünsche und Vorgaben](eingaben.md) | die Eingaben eines Monats |
-| [Planen und Prüfen](planen.md) | planen, das Ergebnis lesen, [Probleme](planen.md#probleme) und offener Bedarf |
+| [Planen und Prüfen](planen.md) | planen, das Ergebnis lesen, [Probleme](planen.md#probleme) und Lücken |
 | [Plan bearbeiten](plan-bearbeiten.md) | Dienstplan, Funktionen, Zeitachse, Zellen von Hand ändern, Dienste nur von Hand, drucken |
 | [Auswertungen](auswertungen.md) | Fairness, die Zahlen einer Person, „Warum dieser Dienst?“ |
 | [Monat abschließen](monatsabschluss.md) | Abschluss, Historie, wieder öffnen |
 | [Daten und Korrekturdatei](daten.md) | Übernehmen, Änderungen behalten, Monate, Sichern: Export, Korrekturdatei, Pseudonymisieren |
-| [Regeln einstellen](einstellungen.md) | Planungsziele, Gesetz und Betriebsvereinbarung, Gewichte, mit allen Standardwerten |
+| [Regeln einstellen](einstellungen.md) | Schwerpunkte der Planung, Gesetz und Betriebsvereinbarung, Gewichte, mit allen Standardwerten |
 | [Updates](updates.md) | Hinweis auf neue Versionen, Update am Server und am eigenen Rechner |
 | [Erweiterungen](erweiterungen.md) | Erweiterungen ein- und ausschalten, was sie zeigen |
 | [Rolle „nur lesen“](nur-lesen.md) | was die Ansicht sieht und was nicht |

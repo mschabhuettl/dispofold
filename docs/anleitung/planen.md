@@ -7,7 +7,7 @@ verwendbar ist, und **Prüfen** listet alles auf, was nicht stimmt. Wie man einz
 ## Planen
 
 1. Im **Dienstplan** auf **Planen** klicken. Hat der Plan schon Dienste, fragt das Programm zuerst, wie geplant
-   werden soll (siehe [unten](#wie-soll-geplant-werden)). Der Solver rechnet im Hintergrund, die Laufzeit steht in
+   werden soll (siehe [unten](#wie-soll-geplant-werden)). Die Planung rechnet im Hintergrund, die Laufzeit steht in
    der Zeile über dem Plan („Planung läuft (12 s)“, sobald ein besserer Plan gefunden ist mit „zuletzt besser vor
    3 s“). Man kann währenddessen auf anderen Seiten weiterarbeiten.
 2. Während der Planung ist der Plan gesperrt: Zellen, Export, Monatsabschluss und Änderungen an den Daten dieses
@@ -115,7 +115,7 @@ Die Zeile über dem Plan sagt mit einem Urteil und einer Zahl, wie es um den Pla
 ![Die Zeile über dem Plan mit offenen Diensten](../screenshots/statuszeile-offen.png)
 
 Mit offenen Diensten ist die Überschrift (1) gelb. **Zur ersten Lücke springen** (2) führt zur ersten Lücke im
-Plan. Ein Klick auf die Zahl eines Tages in der Zeile **Bedarfslücken** des Dienstplans listet die Lücken dieses
+Plan. Ein Klick auf die Zahl eines Tages in der Zeile **Lücken** des Dienstplans listet die Lücken dieses
 Tages mit Bereich, Uhrzeit und fehlender Besetzung, jeweils mit der Liste
 [Wer kann einspringen?](plan-bearbeiten.md#wer-kann-einspringen). Die Zahl der offenen Dienste ist nicht immer
 die Zahl der Lücken: Lücken, die direkt aneinander anschließen, zählen zusammen als ein Dienst, soweit sie in die
@@ -143,7 +143,7 @@ Regeln im Einzelnen (alle mit **i** auf der Seite **Regeln**, ausführlich in [r
   Regelverstoß ist das erst, wenn die Historie alle Vormonate des Zeitraums enthält.
 - **Frei mitten in einer Abwesenheit:** Ein Feiertag, Samstag oder Sonntag zwischen zwei Werktagen mit Urlaub,
   Krankenstand oder einer anderen Abwesenheit, die das Soll senkt, bleibt frei (abschaltbar).
-- **Bedarfslücken** sind kein Fehler des Solvers: Reicht das Personal nicht, bleibt der Dienst offen. Ist
+- **Lücken** sind kein Fehler der Planung: Reicht das Personal nicht, bleibt der Dienst offen. Ist
   jemand frei und darf den Dienst machen, wird eine Lücke immer zuerst gefüllt.
 
 ### Hinweis „Plan veraltet: neu planen“
@@ -156,7 +156,7 @@ Enter; ein Bildschirmleser liest ihn vor:
   eine neue Version bewertet Pläne anders (andere Standardgewichte oder Regeln).“ Nach einem Update auf eine solche
   Version zeigen geplante Monate den Hinweis deshalb einmal.
 - „Der Plan des Vormonats wurde nach dieser Planung geändert (Ruhezeiten am Monatsanfang).“ Die Ruhezeiten am
-  Monatsanfang hängen von den letzten Diensten des Vormonats ab, deshalb nimmt der Solver sie aus dem
+  Monatsanfang hängen von den letzten Diensten des Vormonats ab, deshalb nimmt die Planung sie aus dem
   gespeicherten Plan des Vormonats.
 
 Zellen, die man von Hand ändert, machen den Plan nicht veraltet: Sie sind Teil des Plans. Der Hinweis verschwindet
@@ -172,7 +172,7 @@ Rolle „nur lesen“ hat statt **Prüfen** den Menüpunkt **Fairness**.
 ![Prüfen, Probleme, nummeriert](../screenshots/pruefen.png)
 
 Die Seite steht in der Reihenfolge, in der man arbeitet. Oben steht nur, was zu tun ist: das Urteil, dann die
-Regelverstöße und der offene Bedarf, jeweils nur, wenn es welche gibt. Darunter eine Klappe mit den Hinweisen zur
+Regelverstöße und die Lücken, jeweils nur, wenn es welche gibt. Darunter eine Klappe mit den Hinweisen zur
 Qualität, zuletzt die Stammdaten. Jede Gruppe einer Liste ist zugeklappt; ein Klick auf ihre Überschrift öffnet
 sie. Was die Zahlen bedeuten, steht auch unter [Was die Zahlen bedeuten](zahlen.md#prüfen).
 
@@ -181,7 +181,7 @@ sie. Was die Zahlen bedeuten, steht auch unter [Was die Zahlen bedeuten](zahlen.
   besetzen, etwa „Zuerst: 2 offene Dienste besetzen (17 Stunden unbesetzt)“.
 - **Regelverstöße:** jeder Verstoß gegen eine Regel, die der Plan einhalten muss, nach Regel gruppiert, mit der
   Zahl der Einträge in Klammern; darüber je Regel ein roter Knopf, der Person und Tag listet.
-- **Offener Bedarf**, siehe [unten](#offener-bedarf).
+- **Lücken**, siehe [unten](#lücken).
 - **Hinweise zur Qualität** (mit der Zahl der Hinweise), zugeklappt. Der Plan ist trotzdem
   verwendbar; hier lässt er sich noch verbessern. Aufgeklappt:
   - „Am häufigsten“: die drei Regeln mit den meisten Hinweisen; ein Klick auf eine zeigt unter **Alle Hinweise**
@@ -196,7 +196,7 @@ sie. Was die Zahlen bedeuten, steht auch unter [Was die Zahlen bedeuten](zahlen.
   3. Jede Gruppe klappt mit einem Klick auf ihre Überschrift auf und zu. Die Überschrift nennt die Regel, ihre
      Gruppe und die Zahl der Treffer.
 - **Stundenkonto: Rest passt nicht in den Monat**, in derselben Klappe, wenn es Personen betrifft, siehe
-  [Stunden treffen](einstellungen.md#planungsziele).
+  [Stunden treffen](einstellungen.md#schwerpunkte-der-planung).
 - **Ersatztag 24./31.12. ohne Gutschrift**, in derselben Klappe, wenn eine Abwesenheit an einem Tag 0 h gutschreibt,
   weil kein Ersatztag offen war oder er erst ab dem Folgemonat eintragbar ist, siehe
   [Was die Zahlen bedeuten](zahlen.md#prüfen).
@@ -207,7 +207,7 @@ oder bei Bedarfseinträgen die **Zeitachse** (sie öffnet sich auf Bereich und T
 kurze Erklärung, etwa bei der täglichen Ruhezeit „Nur … h Ruhe nach Dienst … am …“.
 
 **Wie man die Liste abarbeitet:** wie das Urteil sagt: zuerst die **Regelverstöße**, denn ein Plan mit
-Regelverstößen darf so nicht verwendet werden; dann den offenen Bedarf; die Hinweise zur Qualität zuletzt und nur,
+Regelverstößen darf so nicht verwendet werden; dann die Lücken; die Hinweise zur Qualität zuletzt und nur,
 wo eine Zahl auffällt (eine Person mit vielen Treffern). Typische Regelverstöße und was zu tun ist:
 
 | Eintrag | Ursache | Was tun |
@@ -218,9 +218,9 @@ wo eine Zahl auffällt (eine Person mit vielen Treffern). Typische Regelverstö�
 | Beschäftigungszeitraum | ein Dienst vor dem Eintritt, nach dem Austritt oder nach dem Ausschluss aus dem Quellsystem | den Dienst entfernen oder neu planen |
 | Einschränkung „nie“ | ein Dienst, den die Person laut Einschränkung „nie“ nicht macht | den Dienst entfernen oder die Einschränkung prüfen |
 
-### Offener Bedarf
+### Lücken
 
-![Offener Bedarf mit der Liste Wer kann einspringen?](../screenshots/pruefen-bedarf.png)
+![Lücken mit der Liste Wer kann einspringen?](../screenshots/pruefen-bedarf.png)
 
 Die Lücken nach Tagen, darüber die Zahl der offenen Dienste wie in der Zeile über dem Plan. Je Lücke stehen
 Bereich, Uhrzeit, wie viele Personen fehlen, welche Funktionen des Bereichs in diese Zeit fallen und ein Link zur

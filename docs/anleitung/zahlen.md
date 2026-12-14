@@ -29,7 +29,7 @@ Die Zeile sagt ein Urteil mit einer Zahl, mehr nicht:
 
 ![Die Zeile über dem Plan mit offenen Diensten](../screenshots/statuszeile-offen.png)
 
-Gelb mit offenen Diensten (1): **Zur ersten Lücke springen** (2) führt zur ersten Lücke, die Zeile **Bedarfslücken**
+Gelb mit offenen Diensten (1): **Zur ersten Lücke springen** (2) führt zur ersten Lücke, die Zeile **Lücken**
 im Plan zeigt sie je Tag, und ein Klick darauf nennt, [wer einspringen kann](plan-bearbeiten.md#wer-kann-einspringen).
 
 ## Prüfen
@@ -44,7 +44,7 @@ Die Seite **Prüfen** steht in der Reihenfolge, in der man arbeitet. Alle Gruppe
    unbesetzt)“.
 2. **Regelverstöße:** jeder Verstoß gegen eine Regel, die der Plan einhalten muss, nur wenn es welche gibt. Diese
    zuerst beheben.
-3. **Offener Bedarf:** die Lücken nach Tagen, mit **Wer kann einspringen?**, nur wenn es welche gibt.
+3. **Lücken:** nach Tagen, mit **Wer kann einspringen?**, nur wenn es welche gibt.
 4. **Hinweise zur Qualität** (mit der Zahl der Hinweise), zugeklappt; aufgeklappt zuerst die drei Regeln
    mit den meisten Hinweisen, dann die **Kennzahlen des Plans**: die [Bewertung](begriffe.md#bewertung) in Worten,
    etwa „Regelverstöße 0, fehlende Besetzung 0 Personenstunden, Überbesetzung 74,5 Personenstunden, Qualität: Abzüge

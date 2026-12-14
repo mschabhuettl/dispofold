@@ -64,7 +64,7 @@ Stundenkonto“.
 | Code | wie die Schicht im Plan steht, zum Beispiel „A1“ |
 | Name | zum Beispiel „Annahme früh“ |
 | Beginn, Ende | Liegt das Ende vor dem Beginn, endet die Schicht am nächsten Tag (Nachtdienst). Ein Dienst darf höchstens so lang sein wie unter Regeln eingestellt (Standard 12 Stunden). |
-| Kategorie | die [Schichtart](begriffe.md#schichtart) Früh, Tag, Spät oder Nacht für Vorwärtsrotation, Abwechslung, gewohnte Verteilung und Einschränkungen. Standard **aus den Zeiten**: Nacht, wenn genug Stunden in der Nachtzeit liegen (Standard 2 Stunden zwischen 22 und 6 Uhr), sonst nach Beginn und Ende Früh, Tag oder Spät. |
+| Schichtart | die [Schichtart](begriffe.md#schichtart) Früh, Tag, Spät oder Nacht für Vorwärtsrotation, Abwechslung, gewohnte Verteilung und Einschränkungen. Standard **aus den Zeiten**: Nacht, wenn genug Stunden in der Nachtzeit liegen (Standard 2 Stunden zwischen 22 und 6 Uhr), sonst nach Beginn und Ende Früh, Tag oder Spät. |
 | Farbe | Farbe im Plan; leer heißt ohne Farbe |
 | Fair verteilen | Dienste dieser Schicht werden über die Fairness gleichmäßig auf alle verteilt, die sie machen können. Nur ankreuzen, wenn eine Schicht so verteilt werden soll; Nachtschichten brauchen das nicht, sie haben ihre eigene Fairness-Regel. |
 
@@ -93,7 +93,7 @@ einzelne Daten, jeweils nach der Anfangszeit.
 | Tage | Montag bis Sonntag und **Feiertag** |
 | Datum | der eine Tag bei „an einem Datum“ |
 | Von, Bis | der Zeitraum; liegt „Bis“ vor „Von“, endet er am nächsten Tag |
-| Mindestens | so viele Personen müssen da sein; jede fehlende ist offener Bedarf |
+| Mindestens | so viele Personen müssen da sein; jede fehlende ist eine Lücke |
 | Höchstens | mehr Personen zählen als Überbesetzung; leer heißt: die Mindestbesetzung ist auch die Höchstbesetzung (die Tabelle zeigt dann „= Mindestens“) |
 
 Wichtig, damit der Bedarf so wirkt wie gedacht:
