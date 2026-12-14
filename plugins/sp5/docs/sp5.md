@@ -148,7 +148,7 @@ Gutschrift, kein Tag vom Saldo, kein gesperrter Tag. Eine Warnung nennt ihre Zah
 eine Zeitspanne, gilt die ganztägige, gleich in welcher Reihenfolge. In der Historie war eine Zeitspanne schon immer
 keine Abwesenheit: der Dienst des Tages zählt dort mit. Ein Dienst auf einer ignorierten Schicht an so einem Tag wird
 wie an jedem Tag ohne Abwesenheit zur Abwesenheit `EXT`. Der Kommandozeilen-Import rechnet wie `sp5_export.py` mit
-einer ganztägigen Abwesenheit (siehe [Technik](technik.md)).
+einer ganztägigen Abwesenheit (siehe [Technik](plugin-sp5-technik.md)).
 
 ## Istplan und Sonderdienste
 
