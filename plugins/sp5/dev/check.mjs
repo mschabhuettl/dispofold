@@ -574,7 +574,7 @@ export default async function run({ base, browser, check, shots }) {
   await page.click('#sp5-propose');
   await page.waitForSelector('[data-proposal="shift:families:NW *"]');
   check('a code without a time range and without demand is proposed to be ignored, with its reason',
-    (await text(page, '[data-proposal="shift:AUSB"]'))?.includes('Kein Zeitraum im Kürzel, kein Bedarf in Schichtplaner 5, 40 Dienste'));
+    (await text(page, '[data-proposal="shift:AUSB"]'))?.includes('Kein Zeitraum im Code, kein Bedarf in Schichtplaner 5, 40 Dienste'));
   await shotOf(page, '[data-proposal="shift:AUSB"]', 'sp5-ohne-zeitraum');
   check('the setting of that rule is on', await page.isChecked('#sp5-propose-ignoreUntimed'));
   check('a folder with coarse groups recommends the shift names', await page.isChecked('#sp5-basis-families')

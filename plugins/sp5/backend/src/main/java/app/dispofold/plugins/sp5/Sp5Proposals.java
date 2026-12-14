@@ -84,7 +84,7 @@ final class Sp5Proposals {
         if (!s.ignoreUntimed() || !folderHasDemand || demand || TIME_RANGE.matcher(code).find()) {
             return null;
         }
-        return "Kein Zeitraum im Kürzel, kein Bedarf in Schichtplaner 5, " + duties + (duties == 1 ? " Dienst" : " Dienste")
+        return "Kein Zeitraum im Code, kein Bedarf in Schichtplaner 5, " + duties + (duties == 1 ? " Dienst" : " Dienste")
                 + ": vermutlich kein Platz im Dienstplan, etwa Ausbildung.";
     }
 

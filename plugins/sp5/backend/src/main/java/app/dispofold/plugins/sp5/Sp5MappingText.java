@@ -57,7 +57,7 @@ final class Sp5MappingText {
         }
         Matcher m;
         if ((m = UNKNOWN.matcher(message)).matches()) {
-            return "Unbekannter Schlüssel " + quoted(m.group(1)) + ": Der Import kennt ihn nicht und weist die "
+            return "Unbekannter Schlüssel " + quoted(m.group(1)) + ": Das Einlesen kennt ihn nicht und weist die "
                     + "Zuordnung mit ihm ab.";
         }
         if ((m = REQUIRED.matcher(message)).matches() && LISTS.containsKey(m.group(1))) {

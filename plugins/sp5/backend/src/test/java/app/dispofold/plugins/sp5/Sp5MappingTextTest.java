@@ -39,7 +39,7 @@ class Sp5MappingTextTest {
         assertThat(all).hasSize(28).contains("Es ist noch kein Bereich eingetragen.",
                 "Die Zuordnung muss ein JSON-Objekt sein, also mit { beginnen und mit } enden.",
                 "Der Abschnitt „Schichtregeln“ fehlt.",
-                "Unbekannter Schlüssel „extra“: Der Import kennt ihn nicht und weist die Zuordnung mit ihm ab.",
+                "Unbekannter Schlüssel „extra“: Das Einlesen kennt ihn nicht und weist die Zuordnung mit ihm ab.",
                 "Bereich 3: Die Id „AN“ gibt es schon.",
                 "Schichtregel 2: Es ist kein Bereich gewählt.",
                 "Schichtregel 3: Der Bereich „XX“ ist unter „Bereiche“ nicht eingetragen.",
