@@ -210,7 +210,8 @@ public class RosterConstraints implements ConstraintProvider {
 
     /**
      * A duty that reaches into a day protected as a whole calendar day: an absence of a type that protects the whole
-     * day, the day after the exit, or compensatory rest planned in the month. Shown on the duty's day, or on the first
+     * day, the day after the exit, or compensatory rest planned in the month (when its types protect the whole day).
+     * Shown on the duty's day, or on the first
      * of the month for a previous duty.
      */
     Constraint dutyIntoProtectedDay(ConstraintFactory f) {
@@ -222,7 +223,8 @@ public class RosterConstraints implements ConstraintProvider {
                 .concat(work(f)
                         .filter(DutyCell::reachesIntoNextDay)
                         .ifExists(DutyCell.class, equal(DutyCell::getStaff), equal(c -> c.getDay() + 1,
-                                DutyCell::getDay), filtering((c, n) -> n.isInMonth() && n.isCompRest())))
+                                DutyCell::getDay), filtering((c, n) -> n.isInMonth() && n.isCompRest()
+                                && n.isCompRestProtects())))
                 .penalize(HARD)
                 .justifyWith((c, s) -> Hit.of(c.getStaff().getId(), c.isInMonth() ? c.getDate() : c.getDate()
                         .plusDays(1), "shiftId", c.getShift().getId(), "dutyDate", c.getDate().toString()))

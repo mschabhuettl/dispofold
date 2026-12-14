@@ -321,7 +321,8 @@ Beispiele, was jede Regel verhindert (Personen und Schichten erfunden, Standardw
   schützt, steht bei der Art (`wholeDay`, Stammdaten > Abwesenheitsarten); ohne Angabe schützt eine Art den ganzen
   Tag, wenn sie das Soll kürzt und nicht die Krankmeldung ist, auch Ersatzruhe (eine Nacht vor einem Ersatzruhetag
   kommt in der Praxis des Betriebs nicht vor). Ebenso geschützt ist ein Ersatzruhetag, den der Solver oder die
-  Planung im Monat verplant; eine Nacht des Vormonats in einen am Ersten geplanten Ersatzruhetag ist im Monat der
+  Planung im Monat verplant, solange keine Abwesenheitsart der Ersatzruhe den ganzen Tag ausdrücklich nicht schützt;
+  eine Nacht des Vormonats in einen am Ersten geplanten Ersatzruhetag ist im Monat der
   Ersatzruhe ein Verstoß, weil sie dort verplant wird. Der erste Tag, an dem die Person nicht mehr dabei ist, ist immer geschützt: der Tag nach dem Austritt,
   ebenso der erste Tag eines Ausschlusses (etwa wenn der Import eine ausgetretene Person nach einem abgeschlossenen
   Monat behält). Am Monatsrand zählen die Abwesenheiten des Folgemonats, wenn die Daten ihn haben: Ein Dienst am
