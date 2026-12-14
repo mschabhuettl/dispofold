@@ -30,6 +30,12 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   ohne Schicht“ mit der Zahl, und der Planstatus hat dafür das Feld `previousUnknownShifts`. Am Planen und an der
   Bewertung ändert sich nichts.
 
+- **Import und Stammdatenänderung ganz oder gar nicht:** Schlug beim Import oder beim Ändern der Stammdaten ein
+  späterer Schreibschritt fehl, blieben die schon geschriebenen Teile stehen, etwa neue Stammdaten ohne den
+  Planungsmonat oder ein Plan ohne die Zellen einer Person, die es noch gab. Beides läuft jetzt in einer
+  Datenbanktransaktion: Schlägt ein Schritt fehl, bleibt alles, wie es war. Andere Anfragen lesen währenddessen den
+  vorherigen Stand; Anfragen, die selbst schreiben wollen, warten, bis der Import fertig ist.
+
 - **Import während einer Planung:** Der Import ist jetzt gesperrt, solange irgendein Monat geplant wird, nicht nur
   ein importierter (`409 import.solving`). Ein Lauf hätte sonst seinen Plan auf den alten Stammdaten gespeichert.
 
