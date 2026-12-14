@@ -19,6 +19,7 @@ import app.dispofold.model.Absence;
 import app.dispofold.model.AbsenceType;
 import app.dispofold.model.Area;
 import app.dispofold.model.Dataset;
+import app.dispofold.model.FreeDayHours;
 import app.dispofold.model.DutyHistory;
 import app.dispofold.model.FamilyRule;
 import app.dispofold.model.FixedAssignment;
@@ -280,6 +281,12 @@ public final class DatasetValidator {
             if (h.hoursAccountAfter() != null && !Double.isFinite(h.hoursAccountAfter())) {
                 error("import.badHistoryValue", "personId", h.personId(), "month", month, "field",
                         "hoursAccountAfter", "value", h.hoursAccountAfter());
+            }
+            for (FreeDayHours open : h.freeDaysOpenAfter() == null ? List.<FreeDayHours>of() : h.freeDaysOpenAfter()) {
+                if (open == null || open.date() == null || !(open.hours() > 0 && open.hours() <= 24)) {
+                    error("import.badHistoryValue", "personId", h.personId(), "month", month, "field",
+                            "freeDaysOpenAfter", "value", open == null ? null : open.hours());
+                }
             }
         });
     }

@@ -15,6 +15,7 @@ import app.dispofold.model.ConstraintInfo;
 import app.dispofold.model.ConstraintSummary;
 import app.dispofold.model.CoverageGap;
 import app.dispofold.model.CoverageSegment;
+import app.dispofold.model.FreeDayHours;
 import app.dispofold.model.Holiday;
 import app.dispofold.model.HistoryEntry;
 import app.dispofold.model.Person;
@@ -326,7 +327,7 @@ public final class RosterAnalyzer {
                 app.dispofold.model.ShiftCategory.class);
         Map<String, Double> byArea = new java.util.TreeMap<>();
         int compRestPlanned = 0, compRestEarned = 0, singleDays = 0, fallback = 0;
-        long freeDayMinutes = 0;
+        long christmasEveMinutes = 0, newYearsEveMinutes = 0;
         Set<Long> weekendsWorked = new HashSet<>();
         Set<Long> fullWeekends = new HashSet<>();
         boolean[] worked = new boolean[cells.size()];
@@ -347,7 +348,8 @@ public final class RosterAnalyzer {
             }
             if (c.isWork()) {
                 if (freeDays) {
-                    freeDayMinutes += c.minutesWithin(month.atDay(24)) + c.minutesWithin(month.atDay(31));
+                    christmasEveMinutes += c.minutesWithin(month.atDay(24));
+                    newYearsEveMinutes += c.minutesWithin(month.atDay(31));
                 }
                 worked[i] = true;
                 duties++;
@@ -388,6 +390,21 @@ public final class RosterAnalyzer {
                 weekendsOff++;
             }
         }
+        // open days off for 24 and 31 December: those left after the absences that take them, and this December's
+        List<FreeDayHours> openBefore = FreeDays.before(month, personId, history);
+        List<LocalDate> takingDays = FreeDays.days(personId, input.period(), types);
+        FreeDays.Taken taken = FreeDays.take(openBefore, takingDays);
+        List<FreeDayHours> openAfter = null;
+        if (freeDays || openBefore != null || !takingDays.isEmpty()) {
+            openAfter = new ArrayList<>(taken.left());
+            if (christmasEveMinutes > 0) {
+                openAfter.add(new FreeDayHours(month.atDay(24), round(christmasEveMinutes / 60.0)));
+            }
+            if (newYearsEveMinutes > 0) {
+                openAfter.add(new FreeDayHours(month.atDay(31), round(newYearsEveMinutes / 60.0)));
+            }
+            openAfter.sort(java.util.Comparator.comparing(FreeDayHours::date));
+        }
         double target = staff.getCreditMinutes() * RosterBuilder.workdays(month, withoutTarget, person) / 60.0;
         double planned = plannedMinutes / 60.0;
         double credited = creditedMinutes / 60.0;
@@ -415,7 +432,8 @@ public final class RosterAnalyzer {
                 load(roster, 2, personId), load(roster, 3, personId), closed == null ? null : round(closed),
                 goal.restMinutes() == 0 ? null : round(goal.restMinutes() / 60.0),
                 goal.restMinutes() == 0 ? null : round(goal.capMinutes() / 60.0), fallback == 0 ? null : fallback,
-                freeDays ? round(freeDayMinutes / 60.0) : null);
+                freeDays ? round((christmasEveMinutes + newYearsEveMinutes) / 60.0) : null, openAfter,
+                taken.withoutHours() == 0 ? null : taken.withoutHours());
     }
 
     /** The person's load in one comparison (see {@link #comparisonLoads}), null when not compared. */

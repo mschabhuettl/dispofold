@@ -34,6 +34,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import app.dispofold.model.Absence;
 import app.dispofold.model.Dataset;
+import app.dispofold.model.FreeDayHours;
 import app.dispofold.model.Holiday;
 import app.dispofold.model.Period;
 import app.dispofold.model.Person;
@@ -59,7 +60,10 @@ public class PlanExporter {
             "Verfügbare Tage", "Konto belastet (h)", "Wochenschnitt (h)", "Wochenschnitt geprüft",
             "Wochenschnitt Grenze (h)");
 
-    private static final String FREE_DAY_HOURS = "freeDayHoursEarned";
+    /** The key figures of the days off for 24 and 31 December and their headers: written only where they are set. */
+    private static final Map<String, String> FREE_DAY_HEADERS = Map.of("freeDayHoursEarned", "Ersatz 24./31.12. (h)",
+            "freeDaysOpenAfter", "Ersatz 24./31.12. offen danach", "freeDaysWithoutHours",
+            "Ersatztage ohne offenen Betrag");
 
     private static final List<String> WEEKDAYS = List.of("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So");
     private static final Locale DE = Locale.GERMAN;
@@ -179,11 +183,14 @@ public class PlanExporter {
             }
             Map<String, Person> people = byId(dataset.people(), Person::id);
             RecordComponent[] components = PersonStats.class.getRecordComponents();
-            // the hours owed for 24 and 31 December only where the setting is on in the month
             for (int c = 0; c < components.length; c++) {
-                if (components[c].getName().equals(FREE_DAY_HOURS)
-                        && stats.stream().anyMatch(s -> s.freeDayHoursEarned() != null)) {
-                    header.createCell(c + 1).setCellValue("Ersatz 24./31.12. (h)");
+                String title = FREE_DAY_HEADERS.get(components[c].getName());
+                boolean present = false;
+                for (PersonStats s : title == null ? List.<PersonStats>of() : stats) {
+                    present |= components[c].getAccessor().invoke(s) != null;
+                }
+                if (present) {
+                    header.createCell(c + 1).setCellValue(title);
                 }
             }
             r = 1;
@@ -193,10 +200,16 @@ public class PlanExporter {
                 row.createCell(0).setCellValue(p == null ? "" : p.displayName());
                 for (int c = 0; c < components.length; c++) {
                     Object value = components[c].getAccessor().invoke(s);
-                    if (value == null && components[c].getName().equals(FREE_DAY_HOURS)) {
+                    if (value == null && FREE_DAY_HEADERS.containsKey(components[c].getName())) {
                         continue;
                     }
-                    if (value instanceof Number n) {
+                    if (value instanceof List<?> open) {
+                        row.createCell(c + 1).setCellValue(open.stream().map(o -> (FreeDayHours) o)
+                                .map(o -> new java.text.DecimalFormat("0.##",
+                                        java.text.DecimalFormatSymbols.getInstance(DE)).format(o.hours()) + " h vom "
+                                        + o.date().format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")))
+                                .collect(Collectors.joining(", ")));
+                    } else if (value instanceof Number n) {
                         row.createCell(c + 1).setCellValue(n.doubleValue());
                     } else {
                         row.createCell(c + 1).setCellValue(String.valueOf(value));

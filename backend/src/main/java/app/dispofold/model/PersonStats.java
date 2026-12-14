@@ -1,5 +1,7 @@
 package app.dispofold.model;
 
+import java.util.List;
+
 import com.fasterxml.jackson.annotation.JsonInclude;
 
 /**
@@ -46,6 +48,10 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  * @param freeDayHoursEarned hours of duties on 24 and 31 December (each calendar day 00:00 to 24:00) that are owed
  *        as paid days off ({@link Rules#christmasEveNewYearsEveFrom()}); null when the setting is off for the month
  *        and for viewers
+ * @param freeDaysOpenAfter open days off for 24 and 31 December after the month, oldest first; null where the month
+ *        has none of them (the setting off, none open before, no absence that takes one) and for viewers
+ * @param freeDaysWithoutHours days of an absence whose type credits an open day off ({@link
+ *        AbsenceCredit#FREE_DAY_HOURS}) while none was open: credited with nothing; null when there are none
  */
 public record PersonStats(String personId, double targetHours, double creditedHours, double plannedHours,
         double accountBefore, double accountAfter, int duties, int nights, int weekendsWorked, int weekendsOff,
@@ -59,5 +65,7 @@ public record PersonStats(String personId, double targetHours, double creditedHo
         @JsonInclude(JsonInclude.Include.NON_NULL) Double accountRest,
         @JsonInclude(JsonInclude.Include.NON_NULL) Double accountCap,
         @JsonInclude(JsonInclude.Include.NON_NULL) Integer creditFallbackDays,
-        @JsonInclude(JsonInclude.Include.NON_NULL) Double freeDayHoursEarned) {
+        @JsonInclude(JsonInclude.Include.NON_NULL) Double freeDayHoursEarned,
+        @JsonInclude(JsonInclude.Include.NON_NULL) List<FreeDayHours> freeDaysOpenAfter,
+        @JsonInclude(JsonInclude.Include.NON_NULL) Integer freeDaysWithoutHours) {
 }

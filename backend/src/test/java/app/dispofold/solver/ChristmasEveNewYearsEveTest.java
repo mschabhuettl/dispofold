@@ -2,6 +2,7 @@ package app.dispofold.solver;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
@@ -10,7 +11,11 @@ import org.junit.jupiter.api.Test;
 
 import app.dispofold.api.TestData;
 import app.dispofold.model.Absence;
+import app.dispofold.model.AbsenceCredit;
+import app.dispofold.model.AbsenceType;
 import app.dispofold.model.Dataset;
+import app.dispofold.model.FreeDayHours;
+import app.dispofold.model.HistoryEntry;
 import app.dispofold.model.Holiday;
 import app.dispofold.model.Period;
 import app.dispofold.model.Person;
@@ -110,5 +115,60 @@ class ChristmasEveNewYearsEveTest {
             assertThat(analyze(month, month.plusMonths(1), duties).people())
                     .allSatisfy(p -> assertThat(p.freeDayHoursEarned()).isNull());
         }
+    }
+
+    @Test
+    void afterTheDecemberEachDayIsOpenWithItsHours() {
+        List<PlanAssignment> duties = List.of(duty("P0004", WEEKDAYS, 24, "DR-T"), duty("P0004", WEEKDAYS, 30, "DR-N"),
+                duty("P0006", WEEKDAYS, 31, "DR-N"));
+        PlanAnalysis on = analyze(WEEKDAYS, WEEKDAYS, duties);
+        assertThat(person(on, "P0004").freeDaysOpenAfter()).containsExactly(
+                new FreeDayHours(WEEKDAYS.atDay(24), 12), new FreeDayHours(WEEKDAYS.atDay(31), 7));
+        assertThat(person(on, "P0006").freeDaysOpenAfter()).containsExactly(new FreeDayHours(WEEKDAYS.atDay(31), 5));
+        assertThat(person(on, "P0003").freeDaysOpenAfter()).isEmpty();
+        assertThat(analyze(WEEKDAYS, null, duties).people())
+                .allSatisfy(p -> assertThat(p.freeDaysOpenAfter()).isNull());
+    }
+
+    /** January 2065 with a type that takes an open day off ("EZ") and the open days after December as history. */
+    private static PlanAnalysis january(List<Absence> taken, List<HistoryEntry> history) {
+        YearMonth month = WEEKDAYS.plusMonths(1);
+        Dataset d = TestData.dataset(month);
+        Period p = d.periods().get(0);
+        List<AbsenceType> types = new ArrayList<>(d.absenceTypes());
+        types.add(new AbsenceType("EZ", "Ersatztag 24./31.12.", true, false, false, "#C9B3E6",
+                AbsenceCredit.FREE_DAY_HOURS));
+        Dataset dataset = new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), d.demand(),
+                d.holidays(), types, d.people(), d.restrictions(), history,
+                List.of(new Period(month, taken, p.wishes(), p.fixed(), p.previousDuties())));
+        return new TimefoldPlanningFacade().analyze(
+                new PlanningInput(dataset, dataset.periods().get(0), Rules.defaults(), List.of()));
+    }
+
+    private static HistoryEntry december(String person, List<FreeDayHours> open) {
+        return new HistoryEntry(person, WEEKDAYS.toString(), HistoryEntry.PLAN, 0, 0, 0, 0, 0, 0, 0, 0.0, 0, 0, 0,
+                40.0, open);
+    }
+
+    @Test
+    void aDayOffTakesTheOldestOpenDayInItsHoursAndWithoutOneCreditsNothing() {
+        YearMonth month = WEEKDAYS.plusMonths(1);
+        LocalDate oldest = LocalDate.of(2063, 12, 31);
+        PlanAnalysis a = january(
+                List.of(new Absence("P0004", month.atDay(7), "EZ"), new Absence("P0004", month.atDay(9), "EZ"),
+                        new Absence("P0002", month.atDay(8), "EZ")),
+                List.of(december("P0004", List.of(new FreeDayHours(WEEKDAYS.atDay(24), 12),
+                        new FreeDayHours(oldest, 3), new FreeDayHours(WEEKDAYS.atDay(31), 7))),
+                        december("P0006", List.of(new FreeDayHours(WEEKDAYS.atDay(24), 5)))));
+        assertThat(person(a, "P0004").creditedHours()).as("3 h from 2063, then 12 h").isEqualTo(15);
+        assertThat(person(a, "P0004").freeDaysOpenAfter()).containsExactly(new FreeDayHours(WEEKDAYS.atDay(31), 7));
+        assertThat(person(a, "P0004").freeDaysWithoutHours()).isNull();
+        assertThat(person(a, "P0006").freeDaysOpenAfter()).as("nothing taken: still open")
+                .containsExactly(new FreeDayHours(WEEKDAYS.atDay(24), 5));
+        assertThat(person(a, "P0002").creditedHours()).isZero();
+        assertThat(person(a, "P0002").freeDaysWithoutHours()).isEqualTo(1);
+        assertThat(person(a, "P0002").freeDaysOpenAfter()).isEmpty();
+        assertThat(person(a, "P0003").freeDaysOpenAfter()).as("none open, none taken").isNull();
+        assertThat(a.hardViolations()).isZero();
     }
 }

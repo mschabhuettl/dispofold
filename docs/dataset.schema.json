@@ -100,7 +100,7 @@
         "chargesAccount": { "type": "boolean" },
         "compensatoryRest": { "type": "boolean" },
         "color": { "$ref": "#/$defs/stringOrNull" },
-        "credit": { "enum": ["WEEKLY_HOURS", "PLANNED_DUTY", null] },
+        "credit": { "enum": ["WEEKLY_HOURS", "PLANNED_DUTY", "FREE_DAY_HOURS", null] },
         "sick": { "type": "boolean" }
       }
     },
@@ -252,7 +252,18 @@
         "compRestBalanceAfter": { "type": ["integer", "null"] },
         "compRestUsed": { "type": "integer", "minimum": 0 },
         "compRestEarned": { "type": "integer", "minimum": 0 },
-        "weeklyHours": { "type": ["number", "null"], "exclusiveMinimum": 0 }
+        "weeklyHours": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "freeDaysOpenAfter": {
+          "type": ["array", "null"],
+          "items": {
+            "type": "object",
+            "required": ["date", "hours"],
+            "properties": {
+              "date": { "type": "string", "format": "date" },
+              "hours": { "type": "number", "exclusiveMinimum": 0, "maximum": 24 }
+            }
+          }
+        }
       }
     },
     "period": {

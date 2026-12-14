@@ -26,6 +26,7 @@ import app.dispofold.model.DemandRule;
 import app.dispofold.model.FamilyRule;
 import app.dispofold.model.FixedAssignment;
 import app.dispofold.model.HistoryEntry;
+import app.dispofold.model.FreeDayHours;
 import app.dispofold.model.Holiday;
 import app.dispofold.model.NightDistribution;
 import app.dispofold.model.Period;
@@ -561,6 +562,8 @@ public final class RosterBuilder {
             Map<String, Absence> absences, Map<String, Absence> around, Map<String, AbsenceType> absenceTypes,
             Map<String, FixedAssignment> fixed, Map<String, PlanAssignment> assignments) {
         List<DutyCell> result = new ArrayList<>();
+        FreeDays.Taken freeDays = FreeDays.take(FreeDays.before(month, p.id(), list(dataset.history())),
+                FreeDays.days(p.id(), period, absenceTypes));
         for (LocalDate d = month.atDay(1); !d.isAfter(month.atEndOfMonth()); d = d.plusDays(1)) {
             int weekday = d.getDayOfWeek().getValue();
             Set<String> never = new HashSet<>();
@@ -622,6 +625,11 @@ public final class RosterBuilder {
                     } else {
                         c.setCreditFallback(true);
                     }
+                }
+                // the oldest open day off for 24 or 31 December, in its hours; nothing when none is open
+                if (type != null && type.reducesTarget() && type.creditKind() == AbsenceCredit.FREE_DAY_HOURS) {
+                    FreeDayHours open = freeDays.byDay().get(d);
+                    c.setAbsenceMinutes(open == null ? 0 : (int) Math.round(open.hours() * 60));
                 }
             }
             c.setInsideAbsence(insideAbsence(p, d, around, absenceTypes));
