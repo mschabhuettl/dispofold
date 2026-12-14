@@ -19,6 +19,14 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 - **Import während einer Planung:** Der Import ist jetzt gesperrt, solange irgendein Monat geplant wird, nicht nur
   ein importierter (`409 import.solving`). Ein Lauf hätte sonst seinen Plan auf den alten Stammdaten gespeichert.
 
+- **Härtung von Anmeldung, Server und Import:** Schreibende Anfragen aus dem Browser kommen im Server-Betrieb nur
+  noch von den eigenen Seiten an (sonst `403 security.foreignOrigin`). Ein neuer Passwort-Hash beendet die Sitzungen
+  des Benutzers; nach dem Update melden sich deshalb alle einmal neu an. Der Server startet nicht mit bcrypt-Hashes
+  unter Kosten 10 (`htpasswd -B -C 10`). nginx sendet `Referrer-Policy: same-origin`. Der Browser-Modus unter Linux
+  legt Name und Port nur für den eigenen Benutzer lesbar ab. Der Import aus dem alten Planungsprogramm liest nur
+  reguläre Dateien in festen Größengrenzen, bricht zu aufwendige `re:`-Muster mit einer Meldung ab und übernimmt beim
+  Import eines geprüften Laufs genau dessen Ergebnis ([Geheimnisse und Benutzer](docs/betrieb.md#geheimnisse-und-benutzer)).
+
 - **Regeln: Speichern mit Versionsstand:** Speichern zwei Planerinnen die Regeln vom selben Stand aus, überschrieb
   die zweite bisher still die Änderung der ersten. Jetzt antwortet die zweite Speicherung mit einem Konflikt
   (`409` `rules.conflict`); die Seite Regeln liest die Regeln neu und behält nur die eigenen Änderungen zum erneuten

@@ -177,4 +177,13 @@ class DesktopResourceTest {
         given().post("/api/desktop/quit").then().statusCode(401);
         assertThat(exit.codes()).isEmpty();
     }
+
+    @Test
+    void theWindowWritesWithItsOwnOrigin() {
+        // the window's origin is not the backend's host: the server build's origin check is not in the desktop
+        for (String origin : DesktopAuth.ORIGINS) {
+            local().header("Origin", origin).header("Sec-Fetch-Site", "same-origin").post("/api/logout").then()
+                    .statusCode(204);
+        }
+    }
 }

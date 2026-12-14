@@ -19,13 +19,15 @@ import io.quarkus.runtime.StartupEvent;
 
 /**
  * Server build only: refuses to start with a missing, short or placeholder session key, a missing or placeholder
- * database password, or an invalid APP_USERS value. The log names a code ({@code startup.<code>}), never a value.
+ * database password, an invalid APP_USERS value or a bcrypt hash in it below cost {@value #MIN_BCRYPT_COST}. The log names a code ({@code startup.<code>}), never a value.
  */
 @IfBuildProfile("prod")
 @ApplicationScoped
 public class StartupChecks {
 
     static final int MIN_SESSION_KEY_LENGTH = 32;
+    /** The bcrypt cost of the hash command in the docs ({@code htpasswd -C 10}); htpasswd's own default is 5. */
+    static final int MIN_BCRYPT_COST = 10;
     /** Parts of example values; a secret that contains one of them is a placeholder. */
     static final List<String> PLACEHOLDERS = List.of("bitte-aendern", "bitte_aendern", "bitteaendern", "change-me",
             "change_me", "changeme", "placeholder", "platzhalter", "example", "beispiel");
@@ -51,6 +53,9 @@ public class StartupChecks {
             LOG.warn("startup.noUsers: APP_USERS is empty, nobody can log in");
         }
         List<String> codes = problems(sessionKey.orElse(""), dbPassword.orElse(""));
+        if (users.lowestCost() < MIN_BCRYPT_COST) {
+            codes.add("usersWeakHash");
+        }
         if (!codes.isEmpty()) {
             for (String code : codes) {
                 LOG.errorf("startup.%s: %s", code, text(code));
@@ -90,6 +95,8 @@ public class StartupChecks {
             case "sessionKeyShort" -> "SESSION_ENCRYPTION_KEY has fewer than " + MIN_SESSION_KEY_LENGTH + " characters";
             case "dbPasswordMissing" -> "DB_PASSWORD is not set";
             case "dbPasswordPlaceholder" -> "DB_PASSWORD is a placeholder";
+            case "usersWeakHash" -> "APP_USERS has a bcrypt hash with a cost below " + MIN_BCRYPT_COST
+                    + " (htpasswd -B -C " + MIN_BCRYPT_COST + ")";
             default -> code;
         };
     }

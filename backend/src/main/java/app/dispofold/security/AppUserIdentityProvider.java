@@ -31,7 +31,8 @@ public class AppUserIdentityProvider implements IdentityProvider<UsernamePasswor
             String username = request.getUsername();
             String role = users.check(username, request.getPassword().getPassword())
                     .orElseThrow(AuthenticationFailedException::new);
-            return identity(username, role);
+            // the form login keeps this name in its cookie (see SessionIdentityProvider)
+            return identity(users.sessionName(username), role);
         });
     }
 

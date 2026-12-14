@@ -6,6 +6,16 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.not;
 
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.util.Base64;
+
+import javax.crypto.Cipher;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
+
 import org.junit.jupiter.api.Test;
 
 import io.quarkus.test.junit.QuarkusTest;
@@ -49,6 +59,35 @@ class LoginTest {
         given().cookie(cookie).get("/api/me").then().statusCode(200).body("role", equalTo("viewer"));
         given().cookie(cookie).redirects().follow(false).post("/api/logout").then().statusCode(204)
                 .header("Set-Cookie", containsString("quarkus-credential="));
+    }
+
+    /** A login cookie as Quarkus writes it ("expiry:name", AES-GCM with the SHA-256 of the test session key). */
+    static String sessionCookie(String name) throws Exception {
+        byte[] key = MessageDigest.getInstance("SHA-256")
+                .digest("test-only-session-key-0123456789abcdef".getBytes(StandardCharsets.UTF_8));
+        byte[] iv = new byte[12];
+        new SecureRandom().nextBytes(iv);
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(key, "AES"), new GCMParameterSpec(128, iv));
+        byte[] text = cipher.doFinal((System.currentTimeMillis() + 3_600_000 + ":" + name)
+                .getBytes(StandardCharsets.UTF_8));
+        return Base64.getEncoder().encodeToString(ByteBuffer.allocate(1 + iv.length + text.length)
+                .put((byte) iv.length).put(iv).put(text).array());
+    }
+
+    @Test
+    void theCookieOfAnEndedSessionIsDeleted() throws Exception {
+        // a cookie without the password digest (an older version's, or one from before a new hash)
+        String ended = sessionCookie("planer");
+        // every answer to it deletes it, so that the login page does not send its holder round in circles
+        for (String path : new String[] { "/api/me", "/login.html" }) {
+            // the answer may set more cookies than this one: look at every Set-Cookie
+            assertThat(given().redirects().follow(false).cookie("quarkus-credential", ended).get(path).then()
+                    .statusCode(not(equalTo(200))).extract().headers().getValues("Set-Cookie")).as(path)
+                    .anySatisfy(c -> assertThat(c).startsWith("quarkus-credential=;").contains("Max-Age=0"));
+        }
+        // without it the login page opens
+        given().redirects().follow(false).get("/login.html").then().statusCode(200);
     }
 
     @Test

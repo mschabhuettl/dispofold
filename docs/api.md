@@ -20,6 +20,10 @@ Die Anmeldeseite ist `/login.html`. Nicht angemeldete Aufrufe von `/api/*` bekom
 leiten auf `/login.html` um. Ohne Anmeldung erreichbar sind nur die Anmeldeseite mit ihrem Skript und dem
 Theme-Skript (Dateinamen mit Inhalts-Hash), `/css/*`, `/fonts/*`, `/img/*`, `/favicon.*` und `/q/health/*`.
 Im Docker-Betrieb begrenzt nginx die Anmeldeversuche auf 10 je Minute und Adresse (danach `429`).
+Schreibende Anfragen (alles außer `GET`, `HEAD`, `OPTIONS`) aus einem Browser müssen von den eigenen Seiten kommen:
+`Sec-Fetch-Site` ist dann `same-origin`, ohne diesen Kopf muss ein mitgeschicktes `Origin` Host und Port der Anfrage
+nennen. Sonst antwortet der Server mit `403` (`security.foreignOrigin`). Skripte ohne beide Köpfe sind nicht
+betroffen.
 
 ## Stammdaten und Import
 
@@ -468,6 +472,7 @@ Anfrage und Daten:
 |---|---|---|
 | `security.unauthenticated` | 401 | |
 | `security.forbidden` | 403 | |
+| `security.foreignOrigin` | 403 | |
 | `request.month`, `request.solveOptions`, `request.noCell`, `request.periodMissing`, `request.periodFormat` | 400 | |
 | `dataset.missing` | 409 | |
 | `person.unknown` | 404 | `personId` |

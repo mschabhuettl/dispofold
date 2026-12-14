@@ -52,6 +52,14 @@ class StartupChecksTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("startup.sessionKeyPlaceholder").hasMessageContaining("startup.dbPasswordMissing")
                 .hasMessageNotContaining(weak);
-        checks(GOOD_KEY, "x7Rk2pQ9vL4mN8sT", "a:" + HASH + ":planner").onStart(null);
+        checks(GOOD_KEY, "x7Rk2pQ9vL4mN8sT", "a:" + AppUsersTest.HASH10 + ":planner").onStart(null);
+    }
+
+    @Test
+    void aCheapPasswordHashStopsTheStart() {
+        // cost 4 is fine for tests, not for a server: below 10 (as htpasswd -C 10 in the docs) the start is refused
+        assertThatThrownBy(() -> checks(GOOD_KEY, "x7Rk2pQ9vL4mN8sT", "a:" + AppUsersTest.HASH10 + ":planner,b:"
+                + HASH + ":viewer").onStart(null)).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("startup.usersWeakHash").hasMessageNotContaining(HASH);
     }
 }
