@@ -61,7 +61,10 @@ am Anfang des Kürzels passen muss.
   Entfernen, auch mit der Tastatur erreichbar.
 - **Prüfung:** Nach jeder Änderung prüft der Server die Zuordnung wie der Export und nennt jedes Problem mit dem
   Eintrag, wie ihn die Seite nennt, etwa „Es ist noch kein Bereich eingetragen.“ oder „Schichtregel 2: Das Muster
-  „re:(“ ist kein gültiger regulärer Ausdruck (…).“
+  „re:(“ ist kein gültiger regulärer Ausdruck (…).“ Ist die Zuordnung fehlerfrei, haben aber Kürzel des Ordners
+  keine Regel, steht dort „Keine Fehler in der Zuordnung. 2 Kürzel im Ordner ohne Regel: …“ mit dem Sprung zu
+  **Im Ordner**; dieselbe Zahl nennt das Ergebnis des Einlesens. „Keine Probleme.“ heißt: fehlerfrei, und
+  jedes Kürzel des Ordners hat eine Regel.
 - **Zuordnung speichern** speichert sie; der Server prüft sie dabei noch einmal und weist eine fehlerhafte ab.
   Ungespeicherte Änderungen sind markiert, und beim Verlassen der Seite fragt Dispofold nach.
 - **mapping.json laden** steht oben neben **Zuordnung speichern**. Die Datei ersetzt die gespeicherte Zuordnung und

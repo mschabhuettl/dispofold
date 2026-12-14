@@ -49,13 +49,13 @@ Alle Beispiele sind erfunden: die Bereiche und Kürzel (`AN`, `DR`, `A1`, `R1` u
    Monate, den **Letzten Monat** wählen und **Einlesen**. Das rechnet den Datensatz genau so, wie ihn
    **Übernehmen** laden würde, mit der Korrekturdatei von Dispofold, ändert aber nichts.
 2. Den Satz oben im Ergebnis lesen: Er sagt, was man zuerst ansieht. Ist er gelb, weil Bereiche keinen
-   Mindestbedarf haben, zuerst die Option **Bedarf** prüfen. Dann die Zahlen: Personen, Bereiche, Schichten,
-   Dienste, Bedarfsregeln und Warnungen. Weicht die Zahl der Personen vom erwarteten Personalstand ab, zuerst im
+   Mindestbedarf haben, zuerst mit **Option „Bedarf“ öffnen** die Option prüfen. Dann die Zahlen: Personen,
+   Bereiche, Schichten und Warnungen. Weicht die Zahl der Personen vom erwarteten Personalstand ab, zuerst im
    Bericht nachsehen.
 
    ![Daten → Übernehmen nach dem Einlesen](img/uebersicht.png)
 
-3. Den [Bericht](plugin-sp5-bericht.md) aufklappen und zuerst die **Warnungen** lesen. Viele kommen bei jedem
+3. Die Klappe **Warnungen** aufklappen und lesen, danach den [Bericht](plugin-sp5-bericht.md). Viele kommen bei jedem
    Einlesen und sind Zählerstände, keine Fehler. Wichtig sind vor allem:
    - „… Mitarbeiter nicht übernommen (Grund)“: mit dem erwarteten Personalstand vergleichen;
    - „Schicht ohne Bereich ignoriert …“ und „Gruppe ohne Zuordnung …“: in der Zuordnung ergänzen;

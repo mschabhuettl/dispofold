@@ -84,23 +84,23 @@ So sieht es aus, wenn es geklappt hat: Darunter erscheint das Ergebnis mit „Ei
 
 ## 7. Das Ergebnis ansehen
 
-Zuerst den Satz oben im Ergebnis lesen: Er sagt, was man zuerst ansieht. Dann die Zahlen: Personen, Bereiche,
-Schichten, Dienste, Bedarfsregeln und Warnungen.
+Zuerst „Zuerst ansehen:“ oben im Ergebnis lesen: Es sagt, was man zuerst ansieht, das Dringende zuerst. Dann die
+Zahlen: Personen, Bereiche, Schichten und Warnungen.
 
 ![Das Ergebnis des Einlesens mit dem Satz oben und den Zahlen](img/echte-daten-07-ergebnis.png)
 
 So sieht es aus, wenn es geklappt hat: Die Zahl der Personen stimmt ungefähr mit dem Personalstand überein. Ist der
-Satz oben gelb, weil Bereiche keinen Mindestbedarf haben, würde dort niemand eingeteilt: dann unter **Quelle**,
-**Optionen** die Option **Bedarf** prüfen und Schritt 6 wiederholen.
+Kasten oben gelb, weil Bereiche keinen Mindestbedarf haben, würde dort niemand eingeteilt: dann **Option „Bedarf“
+öffnen** klicken, die Option prüfen und Schritt 6 wiederholen.
 
 ## 8. Den Bericht ansehen
 
-Im Ergebnis **Bericht** aufklappen und die **Warnungen** lesen. Viele Warnungen sind nur Zählerstände; wichtig ist
-vor allem, ob Personen fehlen oder Schichten ohne Bereich geblieben sind.
+Im Ergebnis die Klappe **Warnungen** aufklappen und lesen. Viele Warnungen sind nur Zählerstände; wichtig ist vor
+allem, ob Personen fehlen oder Schichten ohne Bereich geblieben sind. Danach **Bericht** aufklappen.
 
 ![Der aufgeklappte Bericht mit den Zeilen und Warnungen](img/echte-daten-08-bericht.png)
 
-So sieht es aus, wenn es geklappt hat: Der Bericht zeigt die Zeilen nach Art und darunter die Warnungen. Was die
+So sieht es aus, wenn es geklappt hat: Der Bericht zeigt die Zeilen nach Art. Was die
 einzelnen Zeilen bedeuten, steht unter [Bericht](plugin-sp5-bericht.md).
 
 ## 9. Übernehmen

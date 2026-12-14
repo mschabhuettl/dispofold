@@ -139,15 +139,25 @@ export default async function run({ base, browser, check, shots }) {
   await page.focus('#sp5-run');
   await page.keyboard.press('Enter');
   await page.waitForSelector('#sp5-run-summary');
-  check('the run shows its counts', (await text(page, '[data-count="people"] .value')) === '150' && (await text(page, '[data-count="corrections"] .value')) === '5');
+  check('four tiles: people, areas, shifts, warnings', (await page.$$eval('#sp5-run-summary [data-count]', (els) => els.map((e) => e.dataset.count))).join(',')
+    === 'people,areas,shifts,warnings' && (await text(page, '[data-count="people"] .value')) === '150');
   check('the run names its months and the corrections, once', (await text(page, '#sp5-run-summary'))?.includes('Jänner 2027')
     && (await text(page, '#sp5-run-corrections')) === 'Die Korrekturdatei wurde angewendet: 5 Korrekturen.'
     && !(await text(page, '#sp5-run-summary'))?.includes('noch keine'), await text(page, '#sp5-run-summary'));
-  check('the run names the options it used', (await text(page, '#sp5-run-options'))?.includes('Monate Historie: 6'), await text(page, '#sp5-run-options'));
+  check('the run names the options it used', (await page.textContent('#sp5-run-options'))?.includes('Monate Historie: 6'), await page.textContent('#sp5-run-options'));
+  check('the options of the run in a closed fold', await page.locator('#sp5-run-options-box #sp5-run-options').count() === 1
+    && !(await page.$eval('#sp5-run-options-box', (d) => d.open)));
   const lauf = await api(page, 'GET', '/api/plugins/sp5/lauf');
   check('the run used the stored options', lauf.body.request.options.historyMonths === 6, JSON.stringify(lauf.body.request));
-  check('the result in plain words on top', (await text(page, '#sp5-run-summary #sp5-report-verdict'))?.startsWith('Zuerst ansehen: 1 Schicht ohne Bereich')
-    && (await text(page, '#sp5-report-verdict'))?.includes('2 Zeilen mit rotem Hinweis'), await text(page, '#sp5-report-verdict'));
+  const firstKinds = () => page.$$eval('#sp5-report-verdict li[data-kind]', (els) => els.map((e) => e.dataset.kind).join(','));
+  check('the result in plain words on top, one item each', (await page.textContent('#sp5-run-summary #sp5-report-verdict'))?.startsWith('Zuerst ansehen:')
+    && (await firstKinds()) === 'unmapped,notices' && (await text(page, '#sp5-report-verdict li[data-kind="unmapped"]'))?.includes('1 Schicht ohne Bereich')
+    && (await text(page, '#sp5-report-verdict li[data-kind="notices"]'))?.includes('2 Zeilen mit rotem Hinweis'), await text(page, '#sp5-report-verdict'));
+  check('shifts without an area: the way to Zuordnung', (await page.getAttribute('#sp5-report-verdict li[data-kind="unmapped"] a', 'href')) === `${P}/zuordnung`);
+  const folds = await page.$$eval('#sp5-run-summary > details', (els) => els.map((e) => e.id).join(','));
+  check('the warnings as their own fold above the report', folds.startsWith('sp5-run-options-box,sp5-details-warnings,sp5-details-report'), folds);
+  check('the warnings fold with its count, named on top', (await page.textContent('#sp5-details-warnings summary'))?.includes('(6)')
+    && (await page.textContent('#sp5-report-verdict'))?.includes('6 Warnungen'), await page.textContent('#sp5-details-warnings summary'));
   await page.waitForSelector('#sp5-details-mapping:not([hidden])');
   check('the codes without a rule, named, with the way to the mapping', (await text(page, '#sp5-details-mapping summary')) === 'Zuordnung: 2 Kürzel ohne Regel');
   await page.click('#sp5-details-mapping summary');
@@ -239,6 +249,12 @@ export default async function run({ base, browser, check, shots }) {
     check(`the minimum demand on top of the result: ${JSON.stringify(options)}`, expected
       ? verdict?.includes(expected) && verdict.includes('Option Bedarf prüfen') && await page.locator('#sp5-report-verdict.alert-warn').count() === 1
       : !verdict?.includes('Mindestbedarf') && await page.locator('#sp5-report-verdict.alert-warn').count() === 0, verdict);
+    if (expected) check(`the blocker first: ${JSON.stringify(options)}`, (await firstKinds()).startsWith('noDemand'), await firstKinds());
+    if (expected && options.demand) {
+      await page.click('#sp5-report-verdict li[data-kind="noDemand"] button[data-option]');
+      check('the blocker\'s button opens the option to change', await page.$eval('#sp5-source', (d) => d.open)
+        && (await page.evaluate(() => document.activeElement?.id)) === 'sp5-demand', await page.evaluate(() => document.activeElement?.id));
+    }
     if (shots && options.demand) await page.locator('#sp5-run-summary').screenshot({ path: join(shots, 'sp5-mindestbedarf.png') });
     if (options.demand) {
       check('no minimum demand at all: a warning at Übernehmen with the setting to change', (await text(page, '#sp5-take-no-demand'))
@@ -267,6 +283,14 @@ export default async function run({ base, browser, check, shots }) {
     const verdict = await text(page, '#sp5-report-verdict');
     check(`a new area on top of the result: ${JSON.stringify(options)}`, verdict?.includes(expected) && !verdict.includes('keinen Mindestbedarf')
       && await page.locator('#sp5-report-verdict.alert-warn').count() === warn, verdict);
+    if (warn) {
+      check('an open new area first, as a blocker', (await firstKinds()).startsWith('newAreas,'), await firstKinds());
+      await page.click('#sp5-report-verdict li[data-kind="newAreas"] button[data-option]');
+      check('its button opens the option of new areas', await page.$eval('#sp5-source', (d) => d.open)
+        && (await page.evaluate(() => document.activeElement?.id)) === 'sp5-newAreaDemand', await page.evaluate(() => document.activeElement?.id));
+    } else {
+      check('a taken new area is no blocker: no button', await page.locator('#sp5-report-verdict button[data-option]').count() === 0);
+    }
     await page.click('#sp5-details-report summary');
     await page.waitForSelector('#sp5-new-areas li[data-area="DR"]');
     check(`the new area in the report: ${JSON.stringify(options)}`, (await text(page, '#sp5-new-areas li[data-area="DR"]'))
@@ -290,7 +314,11 @@ export default async function run({ base, browser, check, shots }) {
   check('day types in German', (await page.$$eval('#sp5-type-bedarf tbody tr td:nth-child(2)', (tds) => tds.map((x) => x.textContent))).join(',') === 'Mo,Sa,Feiertag');
   check('the explanation of a type', (await text(page, '#sp5-type-wochenstunden p.muted'))?.includes('HRSWEEK weicht'));
   check('the count of all rows', (await text(page, '#sp5-report-count')) === '26 Zeilen.', await text(page, '#sp5-report-count'));
-  check('the warnings with their count', (await page.locator('#sp5-warnings li').count()) === 6 && (await text(page, '#h-sp5-warnings'))?.includes('(6)'));
+  check('the other counts of the run at the top of the report', (await text(page, '#sp5-run-counts'))?.includes('Zeilen der Korrekturdatei: 5')
+    && (await text(page, '#sp5-run-counts'))?.includes('Berichtszeilen: 26'), await text(page, '#sp5-run-counts'));
+  check('no warnings in the report: they have their own fold', await page.locator('#sp5-details-report #sp5-warnings').count() === 0);
+  await page.click('#sp5-details-warnings summary');
+  check('the warnings with their count', (await page.locator('#sp5-warnings li').count()) === 6);
   // sorting: the bedarf rows by duties, by mouse, then the other way with the keyboard
   const duties = () => page.$$eval('#sp5-type-bedarf tbody tr td:nth-child(3)', (tds) => tds.map((x) => x.textContent).join(','));
   await page.click('#sp5-type-bedarf th button:text("Dienste (Historie)")');
@@ -309,8 +337,9 @@ export default async function run({ base, browser, check, shots }) {
   await page.fill('#sp5-report-search', 'a1 p0001');
   const shown = await page.$$eval('#main section[data-type]:not([hidden])', (s) => s.map((x) => x.dataset.type).join(','));
   check('several words must all match', shown === 'schicht' && (await page.locator('#sp5-type-schicht tbody tr').count()) === 1, shown);
-  await page.fill('#sp5-report-search', 'früh');
-  check('the search filters the warnings too', (await page.locator('#sp5-warnings li').count()) === 1 && (await text(page, '#sp5-warnings')) === 'Keine Treffer.');
+  await page.fill('#sp5-warning-search', 'früh');
+  check('the search of the warnings', (await page.locator('#sp5-warnings li').count()) === 1 && (await text(page, '#sp5-warnings')) === 'Keine Treffer.');
+  await page.fill('#sp5-warning-search', '');
   await page.fill('#sp5-report-search', '');
   await page.selectOption('#sp5-report-type', 'korrektur');
   check('the filter by row type', (await page.locator('#main section[data-type]:not([hidden])').count()) === 1);
@@ -320,10 +349,12 @@ export default async function run({ base, browser, check, shots }) {
   await page.selectOption('#sp5-report-person', '');
   await page.selectOption('#sp5-report-area', 'DR');
   check('the filter by area', (await text(page, '#sp5-report-count')) === '6 von 26 Zeilen.', await text(page, '#sp5-report-count'));
-  check('the area filter keeps the warnings naming the area', (await text(page, '#sp5-warnings')) === 'Keine Treffer.', await text(page, '#sp5-warnings'));
-  await page.selectOption('#sp5-report-area', 'AN');
-  check('two warnings name the area AN', (await page.locator('#sp5-warnings li').count()) === 2, await text(page, '#sp5-warnings'));
   await page.selectOption('#sp5-report-area', '');
+  await page.selectOption('#sp5-warning-area', 'DR');
+  check('the area filter keeps the warnings naming the area', (await text(page, '#sp5-warnings')) === 'Keine Treffer.', await text(page, '#sp5-warnings'));
+  await page.selectOption('#sp5-warning-area', 'AN');
+  check('two warnings name the area AN', (await page.locator('#sp5-warnings li').count()) === 2, await text(page, '#sp5-warnings'));
+  await page.selectOption('#sp5-warning-area', '');
   await page.selectOption('#sp5-warning-kind', 'Bedarf');
   check('the warnings by kind', (await page.locator('#sp5-warnings li').count()) === 1);
   const csv = await download(page, () => page.click('#sp5-report-csv'));
@@ -332,7 +363,9 @@ export default async function run({ base, browser, check, shots }) {
 
   // ---- Zuordnung ----
   await open(page, `${P}/zuordnung`, '#sp5-codes-summary');
-  check('the mapping checks without problems', (await text(page, '#sp5-map-problems')) === 'Keine Probleme.');
+  check('the mapping is valid, and the codes of the folder without a rule are named there too (as in the result)',
+    (await text(page, '#sp5-map-problems'))?.startsWith('Keine Fehler in der Zuordnung.') && /\d+ Kürzel im Ordner ohne Regel/.test(await text(page, '#sp5-map-problems') ?? ''),
+  await text(page, '#sp5-map-problems'));
   check('the codes without a rule', (await text(page, '#sp5-codes-summary'))?.includes('Schichten T1') && (await text(page, '#sp5-codes-summary'))?.includes('Gruppen Projekt'));
   check('what a rule matches', (await text(page, '[data-hits="shifts:0"]')) === 'A1, A2' && (await text(page, '[data-hits="ignoreShifts:0"]')) === 'X1'
     && (await text(page, '[data-hits="ignoreShifts:1"]')) === 'trifft keine bekannte Schicht');

@@ -25,6 +25,7 @@ export const TEXTS = {
   'plugin.sp5.details.shift': 'Schicht {code}',
   'plugin.sp5.details.compare': 'Vergleich mit dem letzten Import',
   'plugin.sp5.details.report': 'Bericht',
+  'plugin.sp5.details.warnings': 'Warnungen ({count})',
   'plugin.sp5.run.stale': 'Seit dem Einlesen wurden Ordner oder Optionen geändert: bitte zuerst neu einlesen.',
   'plugin.sp5.run.note': 'ändert noch nichts in Dispofold',
   'plugin.sp5.step2': '2. Übernehmen',
@@ -103,6 +104,7 @@ export const TEXTS = {
 
   // Lauf und Import
   'plugin.sp5.run.options': 'Mit den Optionen: {options}.',
+  'plugin.sp5.run.optionsTitle': 'Eingelesen mit diesen Optionen',
   'plugin.sp5.run.start': 'Einlesen',
   'plugin.sp5.run.noMonth': 'Bitte den ersten Monat wählen.',
   'plugin.sp5.run.done': 'Eingelesen am {time}.',
@@ -122,8 +124,10 @@ export const TEXTS = {
   'plugin.sp5.import.closed': 'Abgeschlossen: {months}. Ändert der Import einen abgeschlossenen Monat, lehnt Dispofold ihn ab. Nächster Schritt: einen späteren ersten Monat wählen und neu einlesen, oder den Monat unter Daten → Monate wieder öffnen (mehrere: den neuesten zuerst) und dann übernehmen.',
 
   // Bericht
-  'plugin.sp5.report.fine': 'Der Lauf sieht in Ordnung aus: jede Schicht mit Diensten hat einen Bereich, keine Korrektur ist ungültig. Zuerst die {warnings|Warnung|Warnungen} unten überfliegen.',
-  'plugin.sp5.report.first': 'Zuerst ansehen: {what}. Danach die {warnings|Warnung|Warnungen} unten.',
+  'plugin.sp5.report.fine': 'Der Lauf sieht in Ordnung aus: jede Schicht mit Diensten hat einen Bereich, keine Korrektur ist ungültig. Zuerst die {warnings|Warnung|Warnungen} in der Klappe „Warnungen“ darunter überfliegen.',
+  'plugin.sp5.report.firstTitle': 'Zuerst ansehen:',
+  'plugin.sp5.report.then': 'Danach die {warnings|Warnung|Warnungen} in der Klappe „Warnungen“ darunter.',
+  'plugin.sp5.report.openOption': 'Option „{option}“ öffnen',
   'plugin.sp5.report.first.noDemandAll': 'für keinen Bereich gibt es einen Mindestbedarf: niemand würde eingeteilt; die Option Bedarf prüfen',
   'plugin.sp5.report.first.noDemand': 'für {count|Bereich|Bereiche} gibt es keinen Mindestbedarf: dort würde niemand eingeteilt; die Option Bedarf prüfen',
   'plugin.sp5.report.first.unmapped': '{count|Schicht|Schichten} ohne Bereich (fehlen im Plan, bis die Zuordnung sie trifft)',
@@ -228,6 +232,7 @@ export const TEXTS = {
   'plugin.sp5.map.check.help': 'Der Server prüft die Zuordnung nach jeder Änderung wie der Export. Gespeichert werden kann sie trotzdem; der Server entscheidet beim Speichern.',
   'plugin.sp5.map.problems': '{count|Problem|Probleme}:',
   'plugin.sp5.map.noProblems': 'Keine Probleme.',
+  'plugin.sp5.map.noErrors': 'Keine Fehler in der Zuordnung. {count|Kürzel|Kürzel} im Ordner ohne Regel: Was keine Regel hat, wird nicht importiert.',
   'plugin.sp5.map.noObject': 'Die Zuordnung ist kein JSON-Objekt; sie lässt sich nur unten als JSON bearbeiten.',
   'plugin.sp5.map.notList': 'Muss eine Liste sein; unten als JSON berichtigen.',
   'plugin.sp5.map.invalid': 'ungültig',

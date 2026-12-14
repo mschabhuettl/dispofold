@@ -64,13 +64,17 @@ export async function render(root, ctx) {
     const body = mapping;
     const [validation, folder] = await Promise.allSettled([api.post('zuordnung/pruefen', body), api.post('zuordnung/codes', body)]);
     if (token !== checked) return;
+    codes = folder.status === 'fulfilled' ? folder.value : null;
     if (validation.status === 'fulfilled') {
       const errors = validation.value.errors ?? [];
+      // valid, but codes of the folder without a rule: said here as in the result of Einlesen, with the way to them
+      const u = codes ? unmatched(codes) : { shifts: [], groups: [] };
+      const open = u.shifts.length + u.groups.length;
       problems.replaceChildren(errors.length
         ? h('div.alert.alert-error', {}, h('strong', {}, t('plugin.sp5.map.problems', { count: errors.length })), h('ul', {}, errors.map((e) => h('li', {}, e))))
-        : h('p.alert', {}, t('plugin.sp5.map.noProblems')));
+        : open ? h('p.alert', {}, t('plugin.sp5.map.noErrors', { count: open }), ' ', jumpTo('h-sp5-codes', t('plugin.sp5.codes.title')))
+          : h('p.alert', {}, t('plugin.sp5.map.noProblems')));
     } else problems.replaceChildren(problem(validation.reason));
-    codes = folder.status === 'fulfilled' ? folder.value : null;
     showCodes(folder.status === 'fulfilled' ? null : folder.reason);
     showHits();
   }

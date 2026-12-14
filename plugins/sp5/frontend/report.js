@@ -1,37 +1,56 @@
 // Bericht (inside the result of Einlesen on Daten → Übernehmen): the report of the last run (GET lauf/bericht), one section per row type with its own columns, a search
-// over all columns, filters by row type, person and area, sorting by a click on a header; then the warnings with the
-// same search and the person and area filters. "Bericht als CSV" saves the file as the export writes it.
+// over all columns, filters by row type, person and area, sorting by a click on a header. "Bericht als CSV" saves the
+// file as the export writes it. The warnings of the run have their own fold above it (renderWarnings).
 import { guarded, h, info, matchesTerms, saveBlob, searchTerms, sortableTable, t } from '../../../frontend/src/lib/plugin-api.js';
-import { NOTICE_STATUSES, cellText, columnLabel, isNumberColumn, reportGroups, rowAreas, rowMatches, rowPeople, sortValue, typeHelp, typeLabel,
-  names, warningKind } from './model.js';
-import { ID, noRun, orNoRun } from './shared.js';
-
-/** The new areas of a run in words: "Disposition (Mo, Di, Mi, Do, Fr)". */
-export const newAreasText = (areas) => areas.map((a) => `${a.name} (${a.days.map((d) => cellText('tagestyp', d)).join(', ')})`).join('; ');
+import { NOTICE_STATUSES, cellText, columnLabel, firstItems, isNumberColumn, newAreasText, reportGroups, rowAreas, rowMatches, rowPeople, sortValue,
+  typeHelp, typeLabel, names, warningKind } from './model.js';
+import { ID, noRun, orNoRun, pageHref } from './shared.js';
 
 /**
- * In plain words, for the top of a run's result: whether the run looks fine and what to look at first, from the run's
- * own rows and warnings; areas without minimum demand (nobody would be planned there) are never "in Ordnung", nor are
- * new areas (a minimum only in the last months of the history) that keep the demand of the whole history.
+ * In plain words, for the top of a run's result: whether the run looks fine and what to look at first (firstItems),
+ * a blocker with a button that opens its option (openOption(key)), shifts without an area with the way to Zuordnung;
+ * blockers are never "in Ordnung".
  */
-export function verdict(report, run) {
-  const groups = reportGroups(report.columns ?? [], report.rows ?? []);
-  const unmapped = groups.find((g) => g.type === 'nicht_zugeordnet')?.rows.length ?? 0;
-  const notices = (report.rows ?? []).filter((r) => NOTICE_STATUSES.has(r.status)).length;
+export function verdict(report, run, openOption) {
+  const items = firstItems(report, run);
   const warned = (report.warnings ?? []).length;
-  const newAreas = report.newAreas ?? [];
-  const open = newAreas.filter((a) => !a.taken);
-  const taken = newAreas.filter((a) => a.taken);
-  // a new area without any minimum is named as new, not twice
-  const noDemand = (run?.counts?.areasWithoutDemand ?? 0) - (run?.counts?.newAreasWithoutDemand ?? 0);
-  const allAreas = run?.counts?.areas ?? 0;
-  const first = [noDemand && (noDemand >= allAreas ? t('plugin.sp5.report.first.noDemandAll') : t('plugin.sp5.report.first.noDemand', { count: noDemand })),
-    open.length && t('plugin.sp5.report.first.newAreas', { count: open.length, areas: newAreasText(open), months: open[0].months }),
-    taken.length && t('plugin.sp5.report.first.newAreasTaken', { count: taken.length, areas: newAreasText(taken), months: taken[0].months }),
-    unmapped && t('plugin.sp5.report.first.unmapped', { count: unmapped }), notices && t('plugin.sp5.report.first.notices', { count: notices })].filter(Boolean);
-  return h(noDemand || open.length ? 'p.alert.alert-warn' : 'p.alert', { id: 'sp5-report-verdict', role: 'note' }, first.length
-    ? t('plugin.sp5.report.first', { what: first.join('; '), warnings: warned })
-    : t('plugin.sp5.report.fine', { warnings: warned }));
+  const blocked = items.some((i) => i.option);
+  if (!items.length) return h('p.alert', { id: 'sp5-report-verdict', role: 'note' }, t('plugin.sp5.report.fine', { warnings: warned }));
+  return h(blocked ? 'div.alert.alert-warn' : 'div.alert', { id: 'sp5-report-verdict', role: 'note' },
+    h('p', {}, t('plugin.sp5.report.firstTitle')),
+    h('ul', {}, items.map((i) => h('li', { 'data-kind': i.kind }, i.text,
+      i.option ? [' ', h('button.btn.btn-secondary.btn-small', { type: 'button', 'data-option': i.option, onclick: () => openOption(i.option) },
+        t('plugin.sp5.report.openOption', { option: t(`plugin.sp5.option.${i.option}`) }))] : '',
+      i.kind === 'unmapped' ? [' ', h('a', { href: pageHref('zuordnung') }, t('plugin.sp5.mapping.editor'))] : ''))),
+    h('p', {}, t('plugin.sp5.report.then', { warnings: warned })));
+}
+
+/** A choice of the report's filters: all, or one of the options [value, text]. */
+const select = (id, label, all, options, onchange) => h('div.field', {}, h('label', { for: id }, label),
+  h('select', { id, onchange }, h('option', { value: '' }, all), options.map(([v, text]) => h('option', { value: v }, text))));
+const sorted = (values) => [...new Set(values)].sort((a, b) => a.localeCompare(b, 'de', { numeric: true }));
+
+/** The warnings of a run, in their own fold above the report: a search and filters by kind and area. */
+export function renderWarnings(root, report) {
+  // the export program's words shown with today's (the file keeps them, for the comparison byte for byte)
+  const warnings = (report.warnings ?? []).map((w) => w.replaceAll('nur auf Anfrage', 'nur von Hand'));
+  const search = h('input', { id: 'sp5-warning-search', type: 'search', autocomplete: 'off', oninput: apply });
+  const kindFilter = select('sp5-warning-kind', t('plugin.sp5.report.warningKind'), t('plugin.sp5.report.all'),
+    sorted(warnings.map(warningKind)).map((k) => [k, `${k} (${warnings.filter((w) => warningKind(w) === k).length})`]), apply);
+  const areaFilter = select('sp5-warning-area', t('plugin.sp5.col.bereich'), t('plugin.sp5.report.all'),
+    sorted((report.rows ?? []).flatMap(rowAreas)).map((a) => [a, a]), apply);
+  const list = h('ul', { id: 'sp5-warnings' });
+  function apply() {
+    const terms = searchTerms(search.value);
+    const kind = kindFilter.querySelector('select').value;
+    const area = areaFilter.querySelector('select').value;
+    const shown = warnings.filter((w) => (!kind || warningKind(w) === kind) && matchesTerms(w, terms) && names(w, area));
+    list.replaceChildren(...shown.map((w) => h('li', {}, w)));
+    if (!shown.length) list.append(h('li.muted', {}, warnings.length ? t('plugin.sp5.report.noMatch') : t('plugin.sp5.report.noWarnings')));
+  }
+  root.append(h('div.toolbar', {}, h('div.field', {}, h('label', { for: 'sp5-warning-search' }, t('plugin.sp5.report.search')), search),
+    kindFilter, areaFilter), list);
+  apply();
 }
 
 /** The report of the last run, inside the result of Einlesen (its verdict stands on top of that result). */
@@ -44,17 +63,13 @@ export async function render(root, ctx) {
   }
   const people = new Set((dataset?.people ?? []).map((p) => p.id));
   const groups = reportGroups(report.columns ?? [], report.rows ?? []);
-  const sorted = (values) => [...new Set(values)].sort((a, b) => a.localeCompare(b, 'de', { numeric: true }));
-
-  const select = (id, label, all, options) => h('div.field', {}, h('label', { for: id }, label),
-    h('select', { id, onchange: apply }, h('option', { value: '' }, all), options.map(([v, text]) => h('option', { value: v }, text))));
   const search = h('input', { id: 'sp5-report-search', type: 'search', autocomplete: 'off', oninput: apply });
   const typeFilter = select('sp5-report-type', t('plugin.sp5.report.type'), t('plugin.sp5.report.all'),
-    groups.map((g) => [g.type, `${typeLabel(g.type)} (${g.rows.length})`]));
+    groups.map((g) => [g.type, `${typeLabel(g.type)} (${g.rows.length})`]), apply);
   const personFilter = select('sp5-report-person', t('plugin.sp5.col.person'), t('plugin.sp5.report.all'),
-    sorted((report.rows ?? []).flatMap(rowPeople)).map((p) => [p, p]));
+    sorted((report.rows ?? []).flatMap(rowPeople)).map((p) => [p, p]), apply);
   const areaFilter = select('sp5-report-area', t('plugin.sp5.col.bereich'), t('plugin.sp5.report.all'),
-    sorted((report.rows ?? []).flatMap(rowAreas)).map((a) => [a, a]));
+    sorted((report.rows ?? []).flatMap(rowAreas)).map((a) => [a, a]), apply);
   const count = h('p', { id: 'sp5-report-count', 'aria-live': 'polite' });
   const csv = h('button.btn.btn-secondary', { id: 'sp5-report-csv', type: 'button' }, t('plugin.sp5.report.csv'));
   csv.addEventListener('click', async () => {
@@ -79,14 +94,6 @@ export async function render(root, ctx) {
     return { g, table, heading, element };
   });
 
-  // the export program's words shown with today's (the file keeps them, for the comparison byte for byte)
-  const warnings = (report.warnings ?? []).map((w) => w.replaceAll('nur auf Anfrage', 'nur von Hand'));
-  const kinds = sorted(warnings.map(warningKind));
-  const kindFilter = select('sp5-warning-kind', t('plugin.sp5.report.warningKind'), t('plugin.sp5.report.all'),
-    kinds.map((k) => [k, `${k} (${warnings.filter((w) => warningKind(w) === k).length})`]));
-  const warningHeading = h('h4', { id: 'h-sp5-warnings' });
-  const warningList = h('ul', { id: 'sp5-warnings' });
-
   function apply() {
     const filter = { terms: searchTerms(search.value), type: typeFilter.querySelector('select').value,
       person: personFilter.querySelector('select').value, area: areaFilter.querySelector('select').value };
@@ -102,13 +109,6 @@ export async function render(root, ctx) {
     const total = report.rows?.length ?? 0;
     count.textContent = shown === total ? t('plugin.sp5.report.count', { total })
       : [t('plugin.sp5.report.countSome', { shown, total }), shown ? '' : t('plugin.sp5.report.noMatch')].join(' ').trim();
-    const kind = kindFilter.querySelector('select').value;
-    const list = warnings.filter((w) => (!kind || warningKind(w) === kind) && matchesTerms(w, filter.terms)
-      && names(w, filter.person) && names(w, filter.area));
-    warningHeading.replaceChildren(t('plugin.sp5.report.warnings'), ' ', h('span.muted', {}, list.length === warnings.length
-      ? `(${warnings.length})` : t('plugin.sp5.report.some', { shown: list.length, total: warnings.length })));
-    warningList.replaceChildren(...list.map((w) => h('li', {}, w)));
-    if (!list.length) warningList.append(h('li.muted', {}, warnings.length ? t('plugin.sp5.report.noMatch') : t('plugin.sp5.report.noWarnings')));
   }
 
   // not in the file: the areas for which only the last months of the history give a minimum demand
@@ -124,7 +124,6 @@ export async function render(root, ctx) {
       info(t('plugin.sp5.report.search.help'), t('plugin.sp5.report.search')),
       typeFilter, personFilter, areaFilter, csv),
     count,
-    ...sections.map((s) => s.element),
-    h('section.section', { 'aria-labelledby': 'h-sp5-warnings' }, warningHeading, h('div.toolbar', {}, kindFilter), warningList));
+    ...sections.map((s) => s.element));
   apply();
 }

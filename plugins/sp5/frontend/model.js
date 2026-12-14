@@ -37,6 +37,38 @@ export const isNumberColumn = (column) => NUMBER_COLUMNS.has(column);
 export const typeLabel = (type) => known('plugin.sp5.type', type) ?? type;
 export const typeHelp = (type) => known('plugin.sp5.type', `${type}.help`) ?? t('plugin.sp5.type.unknown.help');
 
+/** The new areas of a run in words: "Disposition (Mo, Di, Mi, Do, Fr)". */
+export const newAreasText = (areas) => areas.map((a) => `${a.name} (${a.days.map((d) => cellText('tagestyp', d)).join(', ')})`).join('; ');
+
+/**
+ * What to look at first after a run, from its own rows and warnings, as { kind, text, option }: the blockers first, each
+ * with the option that changes it (areas without minimum demand, where nobody would be planned; new areas, a minimum
+ * only in the last months of the history, that keep the demand of the whole history), then shifts without an area,
+ * rows with a red note and new areas whose recent demand was taken.
+ */
+export function firstItems(report, run) {
+  const unmapped = reportGroups(report.columns ?? [], report.rows ?? []).find((g) => g.type === 'nicht_zugeordnet')?.rows.length ?? 0;
+  const notices = (report.rows ?? []).filter((r) => NOTICE_STATUSES.has(r.status)).length;
+  const newAreas = report.newAreas ?? [];
+  const open = newAreas.filter((a) => !a.taken);
+  const taken = newAreas.filter((a) => a.taken);
+  // a new area without any minimum is named as new, not twice
+  const noDemand = (run?.counts?.areasWithoutDemand ?? 0) - (run?.counts?.newAreasWithoutDemand ?? 0);
+  const options = run?.request?.options ?? {};
+  // as the note at Übernehmen: without any history only the months help, else the source of the demand
+  const demandOption = options.demand !== 'sp5' && options.historyMonths === 0 ? 'historyMonths' : 'demand';
+  return [
+    noDemand > 0 && { kind: 'noDemand', option: demandOption, text: noDemand >= (run?.counts?.areas ?? 0)
+      ? t('plugin.sp5.report.first.noDemandAll') : t('plugin.sp5.report.first.noDemand', { count: noDemand }) },
+    open.length && { kind: 'newAreas', option: 'newAreaDemand',
+      text: t('plugin.sp5.report.first.newAreas', { count: open.length, areas: newAreasText(open), months: open[0].months }) },
+    unmapped && { kind: 'unmapped', text: t('plugin.sp5.report.first.unmapped', { count: unmapped }) },
+    notices && { kind: 'notices', text: t('plugin.sp5.report.first.notices', { count: notices }) },
+    taken.length && { kind: 'newAreasTaken',
+      text: t('plugin.sp5.report.first.newAreasTaken', { count: taken.length, areas: newAreasText(taken), months: taken[0].months }) },
+  ].filter(Boolean);
+}
+
 /**
  * The rows grouped by row type, in the order of ROW_TYPES, then unknown types in the order they come: [{ type, columns,
  * rows }]. columns: the type's columns that one of its rows fills, then any other filled column (in the order of the

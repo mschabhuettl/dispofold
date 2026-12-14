@@ -9,7 +9,9 @@ import { unmatched } from './model.js';
 import * as report from './report.js';
 import { ID, monthFields, optionFields, optionsText, orNoRun, pageHref, problem } from './shared.js';
 
-const COUNTS = ['people', 'areas', 'shifts', 'duties', 'demandRules', 'warnings', 'reportRows', 'corrections'];
+const COUNTS = ['people', 'areas', 'shifts', 'warnings'];
+/** The other counts of a run: at the top of its report. */
+const MORE_COUNTS = ['duties', 'demandRules', 'reportRows', 'corrections'];
 
 /** The first month to offer: the months of the last run; without one the month after the last closed one. */
 export function startMonths(last, months, current) {
@@ -153,6 +155,17 @@ function draw(root, ctx, api, { settings: stored, last: lastRun, months: knownMo
         h('div.toolbar', {}, readButton, h('span.muted', { id: 'sp5-run-note' }, t('plugin.sp5.run.note'))), result),
       h('section.step', {}, h('h2', { id: 'h-sp5-import', tabindex: '-1' }, t('plugin.sp5.step2')), what, noDemandBox, closedBox, flow)));
 
+  /** An option named on top of a run's result: the source opened at it (and Erweitert, if it stands there), focused. */
+  function openOption(key) {
+    const field = document.getElementById(`sp5-${key}`);
+    if (!field) return;
+    source.open = true;
+    const fold = field.closest('details');
+    if (fold && fold !== source) fold.open = true;
+    field.scrollIntoView({ block: 'center' });
+    field.focus();
+  }
+
   /** After a change of the folder or an option: the run shown was made otherwise; read again first. */
   let whatText = '';
   function stale() {
@@ -182,14 +195,20 @@ function draw(root, ctx, api, { settings: stored, last: lastRun, months: knownMo
       return d;
     };
     const mappingDetails = h('details.advanced', { id: 'sp5-details-mapping', hidden: true });
+    const warned = reportData?.warnings?.length ?? r.counts?.warnings ?? 0;
     result.replaceChildren(h('div', { id: 'sp5-run-summary' },
-      reportData ? report.verdict(reportData, r) : '',
+      reportData ? report.verdict(reportData, r, openOption) : '',
       h('p', {}, h('strong', {}, t('plugin.sp5.run.done', { time })), ' ', t('plugin.sp5.run.months', { months: r.months.map(monthLabel).join(', ') })),
-      h('p.muted', { id: 'sp5-run-options' }, t('plugin.sp5.run.options', { options: optionsText(r.request.options ?? {}) })),
+      h('details.advanced', { id: 'sp5-run-options-box' }, h('summary', {}, t('plugin.sp5.run.optionsTitle')),
+        h('p.muted', { id: 'sp5-run-options' }, t('plugin.sp5.run.options', { options: optionsText(r.request.options ?? {}) }))),
       h('div.kpis', {}, COUNTS.map((k) => h('div.kpi', { 'data-count': k }, h('div.label', {}, t(`plugin.sp5.count.${k}`)),
         h('div.value', {}, String(r.counts?.[k] ?? '–'))))),
       r.corrections && r.counts?.corrections ? h('p', { id: 'sp5-run-corrections' }, t('plugin.sp5.run.corrections.applied', { count: r.counts.corrections })) : '',
-      lazy('sp5-details-report', t('plugin.sp5.details.report'), (box) => report.render(box, ctx)),
+      reportData ? lazy('sp5-details-warnings', t('plugin.sp5.details.warnings', { count: warned }), (box) => report.renderWarnings(box, reportData)) : '',
+      lazy('sp5-details-report', t('plugin.sp5.details.report'), (box) => {
+        box.append(h('p.muted', { id: 'sp5-run-counts' }, MORE_COUNTS.map((k) => `${t(`plugin.sp5.count.${k}`)}: ${r.counts?.[k] ?? '–'}`).join('; ')));
+        return report.render(box, ctx);
+      }),
       lazy('sp5-details-compare', t('plugin.sp5.details.compare'), (box) => compare.render(box, ctx)),
       mappingDetails));
     // shifts or groups of the folder without a rule: named, with the way to the mapping
