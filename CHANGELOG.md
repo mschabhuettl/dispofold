@@ -5,6 +5,10 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
+- **Anmeldung nach dem Update:** Nach der Neuanmeldung erschien einmal eine Datenseite statt der Oberfläche,
+  wenn vorher eine Anfrage mit der beendeten Sitzung gelaufen war (offener Tab, Lesezeichen). Die Anmeldung führt
+  jetzt immer zur Oberfläche.
+
 ## 0.55.0 (2026-12-14)
 
 **Nach dem Update melden sich alle Benutzer einmal neu an (die Sitzung ist jetzt an das Passwort gebunden).**
