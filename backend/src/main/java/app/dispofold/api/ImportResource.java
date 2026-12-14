@@ -323,11 +323,15 @@ public class ImportResource {
     /** Called with the locks of all imported months held, so no solve or closing can start in between. */
     private ImportSummary saveChecked(Dataset raw, DatasetValidator.Result result, Kept kept, JsonNode applied) {
         Dataset d = result.dataset();
-        for (Period p : d.periods()) {
-            if (plans.isSolving(p.month())) {
-                throw ApiErrors.error(Status.CONFLICT, "import.solving", Map.of("month", p.month().toString()),
-                        "Für einen importierten Monat läuft gerade eine Planung");
+        // any month being planned, not only the imported ones: a run stores its plan on the master data it started with
+        for (YearMonth m : Stream.of(d.periods().stream().map(Period::month), store.periodMonths().stream(),
+                store.plans().stream().map(p -> p.plan().month())).flatMap(s -> s).distinct().sorted().toList()) {
+            if (plans.isSolving(m)) {
+                throw ApiErrors.error(Status.CONFLICT, "import.solving", Map.of("month", m.toString()),
+                        "Für einen Monat läuft gerade eine Planung");
             }
+        }
+        for (Period p : d.periods()) {
             // A closed month may come back unchanged (a dataset exported from here); it then stays as it is.
             if (plans.isClosed(p.month()) && !store.period(p.month()).map(p::equals).orElse(false)) {
                 throw ApiErrors.error(Status.CONFLICT, "import.closed", Map.of("month", p.month().toString()),

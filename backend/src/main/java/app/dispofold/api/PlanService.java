@@ -298,7 +298,12 @@ public class PlanService {
 
     /** Fingerprint of everything a solve of the month depends on except the month's own cells. */
     String inputHash(YearMonth month) {
-        PlanningInput in = input(month, List.of());
+        return inputHash(input(month, List.of()));
+    }
+
+    /** The fingerprint of this input of its month; its cells do not count. */
+    private String inputHash(PlanningInput in) {
+        YearMonth month = in.period().month();
         // Only the history before the month matters; closing later months must not make this one stale.
         Dataset d = in.dataset();
         List<HistoryEntry> before = d.history().stream()
@@ -371,7 +376,8 @@ public class PlanService {
     // Solving
 
     public PlanState solve(YearMonth month, SolveRequest request) {
-        synchronized (lock(month)) {
+        // the previous month's lock too: its plan is part of the input and of the previous month's fingerprint
+        return withMonths(List.of(month.minusMonths(1), month), () -> {
             requireOpen(month);
             requireNotSolving(month);
             PlanningFacade facade = facade();
@@ -394,7 +400,8 @@ public class PlanService {
             StoredPlan before = store.plan(month).orElse(null);
             store.savePlan(new Plan(Plan.FORMAT, 1, month, PlanStatus.SOLVING, current.score(), seed, Instant.now(),
                     current.assignments()), before == null ? 0 : before.hardViolations(), 0);
-            store.savePlanInputs(month, inputHash(month), previousHash(month));
+            // the fingerprint of the input the run plans with, not of a later read
+            store.savePlanInputs(month, inputHash(input), previousHash(month));
             store.markTimeLimitReached(month, false);
             Run run = new Run(seed, gapsOnly);
             runs.put(month, run);
@@ -410,7 +417,7 @@ public class PlanService {
                         "Die Planung konnte nicht gestartet werden");
             }
             return state(month);
-        }
+        });
     }
 
     public PlanState stop(YearMonth month) {
@@ -1210,7 +1217,8 @@ public class PlanService {
      * makes the month read-only until it is reopened.
      */
     public List<HistoryEntry> closeMonth(YearMonth month) {
-        synchronized (lock(month)) {
+        // with the previous month locked too, so that it cannot be reopened between the check and the save
+        return withMonths(List.of(month.minusMonths(1), month), () -> {
             requireOpen(month);
             requireNotSolving(month);
             Plan p = plan(month);
@@ -1235,17 +1243,17 @@ public class PlanService {
                             s.plannedHours(), s.accountAfter(), s.compRestBalanceAfter(), s.compRestPlanned(),
                             s.compRestEarned(), weekly.get(s.personId())))
                     .toList();
-            store.saveHistory(month.toString(), entries);
             StoredPlan stored = store.plan(month).orElseThrow();
-            store.savePlan(with(p, PlanStatus.CLOSED, p.score(), p.assignments()), stored.hardViolations(),
-                    stored.elapsedMillis());
+            store.saveHistoryAndPlan(entries, with(p, PlanStatus.CLOSED, p.score(), p.assignments()),
+                    stored.hardViolations(), stored.elapsedMillis());
             return entries;
-        }
+        });
     }
 
     /** Reopens a closed month; its closing entries leave the history until it is closed again. */
     public PlanState reopen(YearMonth month) {
-        synchronized (lock(month)) {
+        // with the next month locked too, so that it cannot be closed between the check and the save
+        return withMonths(List.of(month, month.plusMonths(1)), () -> {
             Plan p = plan(month);
             if (p.status() != PlanStatus.CLOSED) {
                 throw ApiErrors.error(Status.CONFLICT, "plan.notClosed", params("month", month.toString()),
@@ -1257,16 +1265,17 @@ public class PlanService {
                         params("month", month.toString(), "next", month.plusMonths(1).toString()),
                         "Zuerst den Folgemonat wieder öffnen");
             }
-            store.saveHistory(month.toString(), List.of());
             StoredPlan stored = store.plan(month).orElseThrow();
-            store.savePlan(stopped(p, StopReason.REOPEN), stored.hardViolations(), stored.elapsedMillis());
+            store.saveHistoryAndPlan(List.of(), stopped(p, StopReason.REOPEN), stored.hardViolations(),
+                    stored.elapsedMillis());
             return state(month);
-        }
+        });
     }
 
     /**
      * Runs the action while holding the locks of all given months (in month order, so that two callers cannot
-     * deadlock); used by the import, which checks and saves several months as a whole.
+     * deadlock); used by the import, which checks and saves several months as a whole, and by closing and reopening,
+     * which check the neighbouring month.
      */
     public <T> T withMonths(List<YearMonth> months, java.util.function.Supplier<T> action) {
         List<YearMonth> sorted = months.stream().distinct().sorted().toList();

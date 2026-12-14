@@ -3,6 +3,22 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## Unveröffentlicht
+
+- **Gleichzeitige Änderungen am selben Monat:** Speicherte jemand den Planungsmonat genau zwischen zwei Lesezugriffen
+  einer anderen Anfrage, konnte die Antwort den alten Inhalt mit der neuen Revision zeigen, und ein Planungslauf
+  konnte als aktuell gelten, obwohl er auf dem Stand vor der Änderung plante. Planungsmonat und Revision kommen jetzt
+  aus einem Lesen, und ein Lauf merkt sich die Eingabe, mit der er tatsächlich plant, auch den Vormonat. Ändert
+  sich etwas währenddessen, ist der Plan danach als veraltet bzw. „Vormonat geändert“ markiert.
+
+- **Abschließen und Wieder-Öffnen benachbarter Monate:** Wurde ein Monat abgeschlossen, während jemand gleichzeitig
+  den Vormonat wieder öffnete, konnte ein abgeschlossener Monat hinter einem offenen stehen. Beide Schritte warten
+  jetzt aufeinander. Historie und Status des Monats werden zusammen gespeichert: Schlägt das Speichern fehl, bleibt
+  der Monat, wie er war, weder ein offener Monat mit Historie noch ein abgeschlossener ohne.
+
+- **Import während einer Planung:** Der Import ist jetzt gesperrt, solange irgendein Monat geplant wird, nicht nur
+  ein importierter (`409 import.solving`). Ein Lauf hätte sonst seinen Plan auf den alten Stammdaten gespeichert.
+
 ## 0.54.0 (2026-12-14)
 
 Ein Update mit dem Windows-Setup lässt keine alten Programmdateien mehr liegen, und der Bau der Flatpak- und
