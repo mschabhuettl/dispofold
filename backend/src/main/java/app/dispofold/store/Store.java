@@ -1,5 +1,7 @@
 package app.dispofold.store;
 
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -10,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 import javax.sql.DataSource;
 
@@ -86,8 +89,66 @@ public class Store {
     @Inject
     DataSource dataSource;
 
+    /** The connection of the transaction running on this thread (see {@link #transaction}), else null. */
+    private final ThreadLocal<Connection> transaction = new ThreadLocal<>();
+
     @Inject
     ObjectMapper mapper;
+
+    /**
+     * Runs the action in one database transaction: every call of this store on this thread uses its connection, so
+     * the action reads its own writes, other threads read the last committed state, and an exception rolls back all
+     * of it. A transaction inside another one joins it. The store's lock is held throughout, so that no other writer
+     * holding it waits for a row the transaction has written while the transaction waits for the lock. Callers open
+     * it after their own locks.
+     */
+    public <T> T transaction(Supplier<T> action) {
+        if (transaction.get() != null) {
+            return action.get();
+        }
+        synchronized (this) {
+            try (Connection c = dataSource.getConnection()) {
+                c.setAutoCommit(false);
+                transaction.set(c);
+                try {
+                    T result = action.get();
+                    c.commit();
+                    return result;
+                } catch (RuntimeException | Error e) {
+                    c.rollback();
+                    throw e;
+                } finally {
+                    transaction.remove();
+                    c.setAutoCommit(true);
+                }
+            } catch (SQLException e) {
+                throw new IllegalStateException("transaction failed", e);
+            }
+        }
+    }
+
+    /** A connection of its own, or inside a {@link #transaction} the transaction's. */
+    private Connection connection() throws SQLException {
+        Connection c = transaction.get();
+        return c == null ? dataSource.getConnection() : joined(c);
+    }
+
+    /** The transaction's connection for one call: closing, committing and rolling back are the transaction's. */
+    private static Connection joined(Connection c) {
+        return (Connection) Proxy.newProxyInstance(Connection.class.getClassLoader(),
+                new Class<?>[] { Connection.class }, (proxy, method, args) -> {
+                    switch (method.getName()) {
+                        case "close", "commit", "rollback", "setAutoCommit":
+                            return null;
+                        default:
+                            try {
+                                return method.invoke(c, args);
+                            } catch (InvocationTargetException e) {
+                                throw e.getCause();
+                            }
+                    }
+                });
+    }
 
     public Optional<Dataset> dataset() {
         return queryOne("select doc from dataset where id = 1", Dataset.class);
@@ -183,7 +244,7 @@ public class Store {
 
     /** Removes the loaded corrections file. The caller holds {@link #DATASET_LOCK}. */
     public void clearLoadedCorrections() {
-        try (Connection c = dataSource.getConnection();
+        try (Connection c = connection();
                 PreparedStatement ps = c.prepareStatement("delete from loaded_corrections where id = 1")) {
             ps.executeUpdate();
         } catch (SQLException e) {
@@ -226,7 +287,7 @@ public class Store {
         String month = period.month().toString();
         String doc = json(period);
         Object[][] planParams = plan == null ? null : planParams(plan, hardViolations, elapsedMillis);
-        try (Connection c = dataSource.getConnection()) {
+        try (Connection c = connection()) {
             c.setAutoCommit(false);
             try {
                 long current = -1;
@@ -292,7 +353,7 @@ public class Store {
 
     /** Notes that the stored plan of the month was printed or exported now; without a stored plan nothing. */
     public void markIssued(YearMonth month) {
-        try (Connection c = dataSource.getConnection();
+        try (Connection c = connection();
                 PreparedStatement ps = c.prepareStatement("update plan set issued = ? where ym = ?")) {
             bind(ps, java.sql.Timestamp.from(java.time.Instant.now()), month.toString());
             ps.executeUpdate();
@@ -303,7 +364,7 @@ public class Store {
 
     /** Notes whether the last solve of the month ended at its time limit before its move limit. */
     public void markTimeLimitReached(YearMonth month, boolean reached) {
-        try (Connection c = dataSource.getConnection();
+        try (Connection c = connection();
                 PreparedStatement ps = c.prepareStatement("update plan set time_limit_reached = ? where ym = ?")) {
             bind(ps, reached, month.toString());
             ps.executeUpdate();
@@ -314,7 +375,7 @@ public class Store {
 
     /** Records the fingerprints of the inputs the plan is based on. */
     public void savePlanInputs(YearMonth month, String inputHash, String previousHash) {
-        try (Connection c = dataSource.getConnection();
+        try (Connection c = connection();
                 PreparedStatement ps = c.prepareStatement(
                         "update plan set input_hash = ?, previous_hash = ? where ym = ?")) {
             bind(ps, inputHash, previousHash, month.toString());
@@ -357,7 +418,7 @@ public class Store {
     public synchronized void saveHistoryAndPlan(List<HistoryEntry> entries, Plan plan, int hardViolations,
             long elapsedMillis) {
         Object[][] params = planParams(plan, hardViolations, elapsedMillis);
-        try (Connection c = dataSource.getConnection()) {
+        try (Connection c = connection()) {
             c.setAutoCommit(false);
             try {
                 writeHistory(c, plan.month().toString(), entries);
@@ -423,7 +484,7 @@ public class Store {
     }
 
     /** The rules; rules saved with older default weights get the new defaults once (see V7 and upgradeRules). */
-    public synchronized Rules rules() {
+    public Rules rules() {
         List<Rules> found = new ArrayList<>();
         int[] version = { app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION };
         query("select doc, weights_version from rules where id = 1", rs -> {
@@ -512,7 +573,7 @@ public class Store {
     }
 
     private void query(String sql, RowHandler handler, Object... params) {
-        try (Connection c = dataSource.getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
+        try (Connection c = connection(); PreparedStatement ps = c.prepareStatement(sql)) {
             bind(ps, params);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -539,7 +600,7 @@ public class Store {
     /** Portable upsert (PostgreSQL and H2): update, and insert when nothing was updated, in one transaction. */
     private synchronized void upsert2(String updateSql, Object[] updateParams, String insertSql,
             Object[] insertParams) {
-        try (Connection c = dataSource.getConnection()) {
+        try (Connection c = connection()) {
             c.setAutoCommit(false);
             try {
                 upsert(c, updateSql, updateParams, insertSql, insertParams);
