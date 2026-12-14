@@ -64,7 +64,8 @@ class PersonShiftsTest {
         return new PlanningInput(changed, new app.dispofold.model.Period(base.period().month(),
                 base.period().absences(), List.of(), List.of(), base.period().previousDuties().stream()
                         .filter(p -> ids.contains(p.shiftId())).toList()),
-                base.rules().withWeights(Map.of()), List.of());
+                // the weekly rest of 36 h, as the input this test was tuned on (before 0.57.0)
+                base.rules().withWeights(Map.of()).withMinWeeklyRestHours(36), List.of());
     }
 
     /** Duties of the people with 10-hour histories on AN-T and on AN-Z in a solved month. */
