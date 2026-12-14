@@ -79,11 +79,14 @@ class LoginTest {
     void theCookieOfAnEndedSessionIsDeleted() throws Exception {
         // a cookie without the password digest (an older version's, or one from before a new hash)
         String ended = sessionCookie("planer");
-        given().cookie("quarkus-credential", ended).get("/api/me").then().statusCode(401);
-        // the login page must not send it round in circles: the answer deletes the cookie
-        given().redirects().follow(false).cookie("quarkus-credential", ended).get("/login.html").then()
-                .header("Set-Cookie", containsString("quarkus-credential=;")).header("Set-Cookie",
-                        containsString("Max-Age=0"));
+        // every answer to it deletes it, so that the login page does not send its holder round in circles
+        for (String path : new String[] { "/api/me", "/login.html" }) {
+            given().redirects().follow(false).cookie("quarkus-credential", ended).get(path).then()
+                    .statusCode(not(equalTo(200))).header("Set-Cookie", containsString("quarkus-credential=;"))
+                    .header("Set-Cookie", containsString("Max-Age=0"));
+        }
+        // without it the login page opens
+        given().redirects().follow(false).get("/login.html").then().statusCode(200);
     }
 
     @Test
