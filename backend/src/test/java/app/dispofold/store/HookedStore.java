@@ -23,6 +23,23 @@ public class HookedStore extends Store {
     /** The month whose plan read runs {@link #afterPlanRead}. */
     public static volatile YearMonth planReadMonth;
 
+    /** Runs once at the call of {@link #periodMonths} with this number (1: the next call), then is cleared. */
+    public static volatile Runnable atPeriodMonthsCall;
+
+    /** Counts down the calls of {@link #periodMonths} until {@link #atPeriodMonthsCall} runs. */
+    public static final java.util.concurrent.atomic.AtomicInteger periodMonthsCall =
+            new java.util.concurrent.atomic.AtomicInteger();
+
+    @Override
+    public java.util.List<YearMonth> periodMonths() {
+        Runnable hook = atPeriodMonthsCall;
+        if (hook != null && periodMonthsCall.decrementAndGet() == 0) {
+            atPeriodMonthsCall = null;
+            hook.run();
+        }
+        return super.periodMonths();
+    }
+
     /** While true, there are no master data (an installation before its first import). */
     public static volatile boolean noDataset;
 

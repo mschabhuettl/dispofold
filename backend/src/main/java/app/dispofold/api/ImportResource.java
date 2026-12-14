@@ -263,6 +263,17 @@ public class ImportResource {
 
     private ImportSummary replace(Dataset dataset, JsonNode applied, boolean replace, boolean keep, boolean upload) {
         DatasetValidator.Result checked = validated(dataset);
+        // the locks of every month with a plan or inputs too: their cells and inputs may go with the old master data,
+        // and which months are closed decides who is kept
+        return plans.withMonths(Stream.of(checked.dataset().periods().stream().map(Period::month),
+                store.plans().stream().map(p -> p.plan().month()), store.periodMonths().stream())
+                .flatMap(m -> m).distinct().toList(),
+                () -> replaceLocked(checked, applied, replace, keep, upload));
+    }
+
+    /** {@link #replace} with the locks of all months held. */
+    private ImportSummary replaceLocked(DatasetValidator.Result checked, JsonNode applied, boolean replace,
+            boolean keep, boolean upload) {
         Set<String> forClosed = upload ? leftForClosed(checked.dataset()) : Set.of();
         Dataset retained = withCredits(upload ? withExcluded(checked.dataset(), applied, forClosed)
                 : checked.dataset());
@@ -276,11 +287,7 @@ public class ImportResource {
         Dataset raw = result.dataset();
         DatasetValidator.Result merged = kept == null || kept.changes().isEmpty() ? result
                 : validated(carryStates(store.dataset().orElse(null), Corrections.apply(kept.changes(), raw)));
-        // the locks of every month with a plan or inputs too: their cells and inputs may go with the old master data
-        ImportSummary s = plans.withMonths(Stream.of(raw.periods().stream().map(Period::month),
-                store.plans().stream().map(p -> p.plan().month()), store.periodMonths().stream())
-                .flatMap(m -> m).distinct().toList(),
-                () -> saveChecked(raw, merged, kept, applied, forClosed));
+        ImportSummary s = saveChecked(raw, merged, kept, applied, forClosed);
         if (forClosed.isEmpty()) {
             return s;
         }
@@ -354,7 +361,7 @@ public class ImportResource {
                         merged.history(), merged.periods());
     }
 
-    /** Called with the locks of all imported months held, so no solve or closing can start in between. */
+    /** Called with the locks of all months held, so no solve or closing can start in between. */
     private ImportSummary saveChecked(Dataset raw, DatasetValidator.Result result, Kept kept, JsonNode applied,
             Set<String> forClosed) {
         Dataset d = result.dataset();
@@ -447,6 +454,7 @@ public class ImportResource {
                             && !gone(goneFrom, f.personId(), f.date())
                             && (f.shiftId() == null || shifts.contains(f.shiftId()))).toList(),
                     list(p.previousDuties()).stream().filter(x -> people.contains(x.personId())
+                            && !gone(goneFrom, x.personId(), x.date())
                             && (x.shiftId() == null || shifts.contains(x.shiftId()))).toList());
             if (!kept.equals(new Period(m, list(p.absences()), list(p.wishes()), list(p.fixed()),
                     list(p.previousDuties())))) {
