@@ -298,7 +298,12 @@ public class PlanService {
 
     /** Fingerprint of everything a solve of the month depends on except the month's own cells. */
     String inputHash(YearMonth month) {
-        PlanningInput in = input(month, List.of());
+        return inputHash(input(month, List.of()));
+    }
+
+    /** The fingerprint of this input of its month; its cells do not count. */
+    private String inputHash(PlanningInput in) {
+        YearMonth month = in.period().month();
         // Only the history before the month matters; closing later months must not make this one stale.
         Dataset d = in.dataset();
         List<HistoryEntry> before = d.history().stream()
@@ -394,7 +399,8 @@ public class PlanService {
             StoredPlan before = store.plan(month).orElse(null);
             store.savePlan(new Plan(Plan.FORMAT, 1, month, PlanStatus.SOLVING, current.score(), seed, Instant.now(),
                     current.assignments()), before == null ? 0 : before.hardViolations(), 0);
-            store.savePlanInputs(month, inputHash(month), previousHash(month));
+            // the fingerprint of the input the run plans with, not of a later read
+            store.savePlanInputs(month, inputHash(input), previousHash(month));
             store.markTimeLimitReached(month, false);
             Run run = new Run(seed, gapsOnly);
             runs.put(month, run);
