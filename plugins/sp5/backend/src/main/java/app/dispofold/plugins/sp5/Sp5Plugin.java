@@ -27,6 +27,7 @@ import app.dispofold.plugin.api.PluginHost;
 import app.dispofold.plugins.sp5.port.Corrections;
 import app.dispofold.plugins.sp5.port.Py;
 import app.dispofold.plugins.sp5.port.PyJson;
+import app.dispofold.plugins.sp5.port.PyRe;
 import app.dispofold.plugins.sp5.port.Sp5Export;
 
 /**
@@ -68,13 +69,14 @@ public class Sp5Plugin implements Plugin, ImportSource {
 
     /**
      * Request {@code {"month": "YYYY-MM", "to": "YYYY-MM" | null, "options": {…} (optional), "run": id (optional)}}.
-     * With {@code run} (the Übersicht imports its run) only that run, unchanged (see {@link Sp5Runs#check}).
+     * With {@code run} (the Übersicht imports its run) only that run, unchanged (see {@link Sp5Runs#check}), and its
+     * own result: what the run showed, not the folder read again.
      */
     @Override
     public Data load(JsonNode request) {
         Inputs inputs = inputs(request);
         if (request != null && request.hasNonNull("run")) {
-            runs.check(request.path("run").asText(), inputs);
+            return data(runs.check(request.path("run").asText(), inputs).result);
         }
         return data(export(inputs.request()));
     }
@@ -118,6 +120,8 @@ public class Sp5Plugin implements Plugin, ImportSource {
             // where the program stops with an unexpected error, with its message
             throw PluginErrors.error(Status.BAD_REQUEST, "plugin.sp5.failed", Map.of(),
                     "unerwarteter Fehler " + e.type() + " in " + e.file() + ":" + e.line());
+        } catch (PyRe.TooComplex e) {
+            throw PluginErrors.error(Status.BAD_REQUEST, "plugin.sp5.failed", Map.of(), e.getMessage());
         }
     }
 

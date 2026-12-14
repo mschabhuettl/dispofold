@@ -3,6 +3,8 @@ package app.dispofold.plugins.sp5.port;
 import app.dispofold.plugins.sp5.port.Sp5Export.Sp5Error;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -150,6 +152,7 @@ final class Sp5Import {
     final Map<String, Set<String>> pastAreas = new LinkedHashMap<>();
     Map<Object, Mix> groupRegular = new LinkedHashMap<>();
     final Map<String, List<Map<String, Object>>> tables = new HashMap<>();
+    /** The table files one run reads, together (each also within {@link Dbf#MAX_FILE_BYTES}). */
     static final long MAX_TABLE_BYTES = 1L << 30;
     long bytesLeft = MAX_TABLE_BYTES;
     final Map<String, LocalDate[]> employment = new LinkedHashMap<>();
@@ -227,10 +230,16 @@ final class Sp5Import {
 
     // ── patterns ────────────────────────────────────────────
 
+    /**
+     * Character reads one match of a mapping pattern may take: a cubic backtracking over the longest text field (254
+     * characters) needs some 3 million, a nested repetition grows beyond any time.
+     */
+    static final long PATTERN_STEPS = 10_000_000L;
+
     static boolean matches(String pattern, String value) {
         if (pattern.startsWith("re:")) {
             try {
-                return PyRe.match(PyRe.compile(pattern.substring(3)), value);
+                return PyRe.match(PyRe.compile(pattern.substring(3)), new PyRe.Budget(value, PATTERN_STEPS));
             } catch (PyRe.Error e) {
                 throw new IllegalStateException("pattern not validated", e);
             }
@@ -419,6 +428,15 @@ final class Sp5Import {
                 }
                 tables.put(name, new ArrayList<>());
             } else {
+                try {
+                    bytesLeft -= Files.size(path);
+                } catch (IOException e) {
+                    // the read below names it
+                }
+                if (bytesLeft < 0) {
+                    throw new Sp5Error("Tabelle " + name + ": die Tabellen sind zusammen größer als "
+                            + (MAX_TABLE_BYTES >> 20) + " MB");
+                }
                 try {
                     tables.put(name, Dbf.read(path));
                 } catch (Dbf.DbfError e) {

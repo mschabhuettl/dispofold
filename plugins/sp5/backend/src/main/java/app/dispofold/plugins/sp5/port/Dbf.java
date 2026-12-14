@@ -56,7 +56,9 @@ public final class Dbf {
     private Dbf() {
     }
 
+    /** Largest table file read (the file is read whole, its records take many times that in memory). */
     static final long MAX_FILE_BYTES = 512L << 20;
+    /** Most records times fields of one table (each becomes an entry of a record's map). */
     static final long MAX_CELLS = 50_000_000L;
 
     public static List<Map<String, Object>> read(Path path) throws DbfError {
@@ -66,6 +68,14 @@ public final class Dbf {
     static List<Map<String, Object>> read(Path path, long maxBytes) throws DbfError {
         byte[] data;
         try {
+            // a named pipe or device under a table's name would block or never end
+            if (Files.exists(path) && !Files.isDirectory(path) && !Files.isRegularFile(path)) {
+                throw new DbfError("nicht lesbar (keine reguläre Datei)");
+            }
+            long size = Files.size(path);
+            if (size > maxBytes && !Files.isDirectory(path)) {
+                throw new DbfError("zu groß (" + size + " Bytes, höchstens " + maxBytes + ")");
+            }
             data = Files.readAllBytes(path);
         } catch (IOException e) {
             throw new DbfError("nicht lesbar (" + pyErrorName(e, path) + ")");
@@ -134,6 +144,9 @@ public final class Dbf {
         if (encoding == null) {
             throw new DbfError(String.format(Locale.ROOT, "unbekannte Codepage (Dateikopf Byte 29 = 0x%02X)",
                     data[29] & 0xFF));
+        }
+        if (count * names.size() > maxCells) {
+            throw new DbfError("zu groß (" + count + " Datensätze mit je " + names.size() + " Feldern)");
         }
         Charset charset = Charset.forName(encoding);
         List<String> keys = dedupe(names);
