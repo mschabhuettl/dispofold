@@ -111,11 +111,12 @@ class DutyIntoProtectedDayTest {
     }
 
     @Test
-    void byDefaultOnlyTypesThatLowerTheTargetProtectTheWholeDayButNotCompensatoryRest() {
-        // a night before a compensatory rest day is the usual case: not protected unless the type says so
-        assertThat(matches(input(List.of(absence(jan(12), "ER")), List.of(night(jan(11)))))).isZero();
+    void byDefaultTypesThatLowerTheTargetProtectTheWholeDayCompensatoryRestToo() {
+        // a night before a compensatory rest day does not occur in the practice of the operation: protected, unless
+        // the type says otherwise
+        assertThat(matches(input(List.of(absence(jan(12), "ER")), List.of(night(jan(11)))))).isEqualTo(1);
         assertThat(matches(input(List.of(absence(jan(12), "ER")), List.of(night(jan(11))), List.of(), null,
-                t -> t.code().equals("ER") ? wholeDay(t, true) : t))).isEqualTo(1);
+                t -> t.code().equals("ER") ? wholeDay(t, false) : t))).isZero();
         // a type that keeps the target (a duty elsewhere, as the import's type for ignored shifts) does not either
         assertThat(matches(input(List.of(absence(jan(12), "U")), List.of(night(jan(11))), List.of(), null,
                 t -> t.code().equals("U") ? new AbsenceType(t.code(), t.name(), false, t.chargesAccount(),

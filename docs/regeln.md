@@ -319,8 +319,8 @@ Beispiele, was jede Regel verhindert (Personen und Schichten erfunden, Standardw
   den Dienstag hinein; der Solver plant sie ihr nicht, und von Hand gesetzt oder importiert ist sie ein
   Regelverstoß. Ein Spätdienst bis 22:00 am Montag ist erlaubt. Ob eine Abwesenheitsart den ganzen Kalendertag
   schützt, steht bei der Art (`wholeDay`, Stammdaten > Abwesenheitsarten); ohne Angabe schützt eine Art den ganzen
-  Tag, wenn sie das Soll kürzt und weder die Krankmeldung noch Ersatzruhe ist (vor einem Ersatzruhetag ist eine Nacht
-  üblich). Der erste Tag, an dem die Person nicht mehr dabei ist, ist immer geschützt: der Tag nach dem Austritt,
+  Tag, wenn sie das Soll kürzt und nicht die Krankmeldung ist, auch Ersatzruhe (eine Nacht vor einem Ersatzruhetag
+  kommt in der Praxis des Betriebs nicht vor). Der erste Tag, an dem die Person nicht mehr dabei ist, ist immer geschützt: der Tag nach dem Austritt,
   ebenso der erste Tag eines Ausschlusses (etwa wenn der Import eine ausgetretene Person nach einem abgeschlossenen
   Monat behält). Am Monatsrand zählen die Abwesenheiten des Folgemonats, wenn die Daten ihn haben: Ein Dienst am
   letzten Tag des Monats, der in einen geschützten Ersten hineinreicht, ist im Monat des Dienstes ein Verstoß, wo er

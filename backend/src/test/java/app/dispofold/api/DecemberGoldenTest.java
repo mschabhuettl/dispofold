@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import app.dispofold.model.Absence;
+import app.dispofold.model.AbsenceType;
 import app.dispofold.model.Dataset;
 import app.dispofold.model.Holiday;
 import app.dispofold.model.Period;
@@ -67,7 +68,11 @@ class DecemberGoldenTest {
         Dataset dataset = new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), d.demand(),
                 List.of(new Holiday(MONTH.atDay(8), "Mariä Empfängnis"), new Holiday(MONTH.atDay(25), "Christtag"),
                         new Holiday(MONTH.atDay(26), "Stefanitag")),
-                d.absenceTypes(), d.people(), d.restrictions(), d.history(), List.of(period));
+                // compensatory rest protects the whole day by default since 0.57.0, a change of its own: here as in 0.56.0
+                d.absenceTypes().stream().map(t -> t.compensatoryRest() ? new AbsenceType(t.code(), t.name(),
+                        t.reducesTarget(), t.chargesAccount(), true, t.color(), t.credit(), t.sick(), false) : t)
+                        .toList(),
+                d.people(), d.restrictions(), d.history(), List.of(period));
         given().contentType(ContentType.JSON).body(mapper.writeValueAsString(dataset))
                 .post("/api/import/dataset?replace=true").then().statusCode(200);
         cell("P0002", 23, "DR-N"); // into the 24th

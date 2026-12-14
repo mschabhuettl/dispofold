@@ -6,7 +6,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import app.dispofold.model.AbsenceType;
 import app.dispofold.model.AccountBalancing;
 import app.dispofold.model.Dataset;
 import app.dispofold.model.Person;
@@ -53,12 +52,9 @@ class ShiftMixTest {
                     p.weeklyHours(), p.areaIds(), p.hoursAccount(), p.compRestBalance(), p.familyRules(),
                     p.externalId(), p.entryDate(), p.exitDate(), mix));
         }
-        // compensatory rest protects the whole day, as in the input this test was tuned on (before its default changed)
-        List<AbsenceType> types = d.absenceTypes().stream().map(t -> !t.code().equals("ER") ? t
-                : new AbsenceType(t.code(), t.name(), t.reducesTarget(), t.chargesAccount(), t.compensatoryRest(),
-                        t.color(), t.credit(), t.sick(), true)).toList();
+        // compensatory rest protects the whole day by its default, as in the input this test was tuned on
         Dataset changed = new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), d.demand(),
-                d.holidays(), types, people, d.restrictions(), d.history(), d.periods());
+                d.holidays(), d.absenceTypes(), people, d.restrictions(), d.history(), d.periods());
         // the fixed share of the hours account, as the plans this test was tuned on (the fixture month is a January)
         Rules r = base.rules();
         Rules share = new Rules(r.minDailyRestHours(), r.minWeeklyRestHours(), r.maxDutyHours(), r.maxWeekHours(),

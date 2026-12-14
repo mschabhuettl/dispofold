@@ -21,7 +21,7 @@ const DAY_NAMES = { MON: WEEKDAY_SHORT[0], TUE: WEEKDAY_SHORT[1], WED: WEEKDAY_S
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const text = (v) => String(v ?? '').trim();
 // "ganzer Kalendertag geschützt" without a setting: as the backend's AbsenceType.protectsWholeDay
-const wholeDayDefault = (a) => Boolean(a.reducesTarget) && !a.sick && !a.compensatoryRest;
+const wholeDayDefault = (a) => Boolean(a.reducesTarget) && !a.sick;
 /** Whether an absence type protects the whole day: its setting, else the default. */
 export const shownWholeDay = (a) => a.wholeDay ?? wholeDayDefault(a);
 /** Empty input as null, otherwise the trimmed text. */
