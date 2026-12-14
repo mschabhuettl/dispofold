@@ -1,5 +1,5 @@
 // Playwright check of the menu Daten (mock API): the menus of planners and viewers, the tabs, old addresses, Einstellungen
-// opening on its tab used last; Übernehmen with a dataset file in two steps (Einlesen changes nothing) and the month of
+// opening on its first tab, whichever was used last; Übernehmen with a dataset file in two steps (Einlesen changes nothing) and the month of
 // the data chosen after it; Monate closing and opening a month; Sichern: sections with intros, corrections file of the corrections in effect
 // (earlier ones and the changes made in Dispofold), loading a corrections file with its summary, import keeping those changes (preview with conflicts, also from
 // the "master data changed" warning), pseudonymised export with a separate key, and viewers refused.
@@ -81,14 +81,14 @@ try {
   // old addresses lead to the new pages
   await go('#/import', '#main h1');
   check('the old Daten page leads to Übernehmen', page.url().endsWith('#/uebernehmen') && (await page.locator('#main h1').innerText()) === 'Daten übernehmen', page.url());
-  // Einstellungen opens on the tab used last, also after a new start
+  // Einstellungen always opens on its first tab, not on the one used last, also after a new start and from another tab
   await go('#/stammdaten');
+  check('Einstellungen leads to its first tab while another one is open', (await page.getAttribute('#nav a[data-group="settings"]', 'href')) === '#/regeln');
   await go('#/plan');
-  check('Einstellungen opens on the tab used last', (await page.getAttribute('#nav a[data-group="settings"]', 'href')) === '#/stammdaten');
+  check('Einstellungen opens on its first tab, not on the one used last', (await page.getAttribute('#nav a[data-group="settings"]', 'href')) === '#/regeln');
   await page.click('#nav a[data-group="settings"]');
-  await page.waitForFunction(() => location.hash === '#/stammdaten');
-  await go('#/regeln');
-  check('… and again the other one', (await page.getAttribute('#nav a[data-group="settings"]', 'href')) === '#/regeln');
+  await page.waitForFunction(() => location.hash === '#/regeln');
+  check('… and goes there', true);
 
   // ---- Übernehmen: a dataset file in two steps ----
   await go('#/uebernehmen', '#dataset-read-run');
