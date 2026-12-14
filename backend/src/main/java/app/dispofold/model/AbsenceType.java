@@ -38,9 +38,12 @@ public record AbsenceType(String code, String name, boolean reducesTarget, boole
         this(code, name, reducesTarget, chargesAccount, compensatoryRest, color, null, false);
     }
 
-    /** {@link #wholeDay()} with the default: every type but the sick note's protects the whole day. */
+    /**
+     * {@link #wholeDay()} with the default: a type that lowers the target protects the whole day, unless it is the
+     * sick note's or compensatory rest (a night before a compensatory rest day is usual).
+     */
     public boolean protectsWholeDay() {
-        return wholeDay != null ? wholeDay : !sick;
+        return wholeDay != null ? wholeDay : reducesTarget && !sick && !compensatoryRest;
     }
 
     /** {@link #credit()} with the default. */

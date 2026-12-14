@@ -318,8 +318,9 @@ Beispiele, was jede Regel verhindert (Personen und Schichten erfunden, Standardw
 - **Beispiel `dutyIntoProtectedDay`:** Lena hat am Dienstag Urlaub. Eine Nacht 21:30-06:30 am Montag reicht in
   den Dienstag hinein; der Solver plant sie ihr nicht, und von Hand gesetzt oder importiert ist sie ein
   Regelverstoß. Ein Spätdienst bis 22:00 am Montag ist erlaubt. Ob eine Abwesenheitsart den ganzen Kalendertag
-  schützt, steht bei der Art (`wholeDay`, Stammdaten > Abwesenheitsarten); ohne Angabe schützt jede Art außer der
-  Krankmeldung den ganzen Tag. Der Tag nach dem Austritt ist immer geschützt. Am Monatsrand zählen die
+  schützt, steht bei der Art (`wholeDay`, Stammdaten > Abwesenheitsarten); ohne Angabe schützt eine Art den ganzen
+  Tag, wenn sie das Soll kürzt und weder die Krankmeldung noch Ersatzruhe ist (vor einem Ersatzruhetag ist eine Nacht
+  üblich). Der Tag nach dem Austritt ist immer geschützt. Am Monatsrand zählen die
   Abwesenheiten des Folgemonats, wenn die Daten ihn haben, und ein Dienst des Vormonats, der in den Ersten
   hineinreicht, wird am Ersten gemeldet. Die Ersatzruhe-Regel („keine Ersatzruhe an Abwesenheitstagen“) bleibt,
   wie sie ist.

@@ -579,7 +579,7 @@ export const TEXTS = {
   'help.field.absenceTypes.reducesTarget': 'An Arbeitstagen (Montag bis Freitag, kein Feiertag) zählt der Tag mit Wochenstunden durch 5 wie gearbeitet. Für Urlaub oder Krankenstand ein, für unbezahlte Abwesenheit aus.',
   'help.field.absenceTypes.chargesAccount': 'Die angerechneten Stunden gehen vom Stundenkonto ab, z. B. für Zeitausgleich.',
   'help.field.absenceTypes.compensatoryRest': 'Diese Abwesenheit ist Ersatzruhe: sie verringert die offenen Ersatzruhetage der Person.',
-  'help.field.absenceTypes.wholeDay': 'Kein Dienst darf in einen Tag dieser Art hineinreichen, auch kein Nachtdienst vom Vortag. Vorgabe: ja für alle Arten außer der Krankmeldung.',
+  'help.field.absenceTypes.wholeDay': 'Kein Dienst darf in einen Tag dieser Art hineinreichen, auch kein Nachtdienst vom Vortag. Vorgabe: ja für Arten, die das Soll kürzen, außer Krankmeldung und Ersatzruhe.',
   'help.field.absenceTypes.sick': 'Die Art für Krankmeldungen: „Abwesenheit eintragen“ im Dienstplan schlägt sie vor. Höchstens eine Art kann es sein; ohne markierte Art wird die erste vorgeschlagen, die keine Ersatzruhe ist.',
   'help.field.absenceTypes.credit': 'Womit ein Tag dieser Abwesenheit angerechnet wird, wenn sie das Soll senkt. Wochenstunden / 5 an Werktagen (Standard). Oder die Stunden des geplanten Dienstes, den sie ersetzt hat, an jedem Wochentag, ohne Dienst nichts. Dispofold kennt den Dienst, wenn die Abwesenheit nach der Planung eingetragen wird; sonst gilt Wochenstunden / 5.',
   'help.field.absenceTypes.color': 'Farbe der Abwesenheit im Plan als #RRGGBB. Leer: ohne Farbe.',

@@ -50,11 +50,14 @@ test('new people and shifts are sent without id, areas and absence types with th
   assert.deepEqual(fromForm('absenceTypes', { code: 'U', name: 'Urlaub', reducesTarget: true, chargesAccount: false, compensatoryRest: false, color: '' }),
     { code: 'U', name: 'Urlaub', reducesTarget: true, chargesAccount: false, compensatoryRest: false, sick: false, wholeDay: null, credit: null, color: null });
   // the whole calendar day: shown with its default (every type but the sick note's), stored only where it differs
-  assert.equal(toForm('absenceTypes', { code: 'U' }).wholeDay, true);
-  assert.equal(toForm('absenceTypes', { code: 'K', sick: true }).wholeDay, false);
+  assert.equal(toForm('absenceTypes', { code: 'U', reducesTarget: true }).wholeDay, true);
+  assert.equal(toForm('absenceTypes', { code: 'U' }).wholeDay, false);
+  assert.equal(toForm('absenceTypes', { code: 'ER', reducesTarget: true, compensatoryRest: true }).wholeDay, false);
+  assert.equal(toForm('absenceTypes', { code: 'K', reducesTarget: true, sick: true }).wholeDay, false);
   assert.equal(toForm('absenceTypes', { code: 'K', sick: true, wholeDay: true }).wholeDay, true);
-  assert.equal(fromForm('absenceTypes', { code: 'U', name: 'Urlaub', wholeDay: true }, { code: 'U', wholeDay: false }).wholeDay, null);
-  assert.equal(fromForm('absenceTypes', { code: 'U', name: 'Urlaub', wholeDay: false }).wholeDay, false);
+  assert.equal(fromForm('absenceTypes', { code: 'U', name: 'Urlaub', reducesTarget: true, wholeDay: true }, { code: 'U', wholeDay: false }).wholeDay, null);
+  assert.equal(fromForm('absenceTypes', { code: 'U', name: 'Urlaub', reducesTarget: true, wholeDay: false }).wholeDay, false);
+  assert.equal(fromForm('absenceTypes', { code: 'ER', name: 'Ersatzruhe', reducesTarget: true, compensatoryRest: true, wholeDay: true }).wholeDay, true);
   assert.equal(fromForm('absenceTypes', { code: 'K', name: 'Krank', sick: true, wholeDay: true }).wholeDay, true);
   // the sick note's type: set and cleared again on the stored type
   assert.equal(fromForm('absenceTypes', { code: 'K', name: 'Krank', sick: true }).sick, true);
