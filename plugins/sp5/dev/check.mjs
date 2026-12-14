@@ -86,7 +86,7 @@ export default async function run({ base, browser, check, shots }) {
   // ---- before the first run ----
   await open(page, T, '#sp5-run');
   check('the months as names of the program', (await page.$eval('#sp5-run-month', (x) => x.selectedOptions[0]?.textContent)) === 'Jänner 2027'
-    && (await page.$eval('#sp5-run-to', (x) => x.selectedOptions[0]?.textContent)) === 'nur der erste Monat');
+    && (await page.$eval('#sp5-run-to', (x) => x.selectedOptions[0]?.textContent)) === 'nur der erste Planungsmonat');
   check('Einlesen says it changes nothing', (await text(page, '#sp5-run-note')) === 'ändert noch nichts in Dispofold');
   check('no Übernehmen without Einlesen', await page.isDisabled('[data-import-run="sp5"]') && (await text(page, '#sp5-take-what'))?.includes('Erst nach dem Einlesen'));
 

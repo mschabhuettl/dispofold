@@ -73,11 +73,11 @@ So sieht es aus, wenn es geklappt hat: Im Kasten steht „… Vorschläge angeno
 
 ## 6. Den Monat wählen und einlesen
 
-Den Reiter **Übernehmen** anklicken. Bei **1. Einlesen** unter **Erster Monat** den ersten Monat wählen, der in
-Dispofold geplant werden soll; **Letzter Monat** bleibt bei „nur der erste Monat“. Dann **Einlesen** anklicken.
-Das liest den Ordner und rechnet die Daten, ändert aber noch nichts in Dispofold.
+Den Reiter **Übernehmen** anklicken. Bei **1. Einlesen** unter **Erster Planungsmonat** den ersten Monat wählen, der
+in Dispofold geplant werden soll; **Letzter Planungsmonat** bleibt bei „nur der erste Planungsmonat“. Dann
+**Einlesen** anklicken. Das liest den Ordner und rechnet die Daten, ändert aber noch nichts in Dispofold.
 
-![Der erste Monat gewählt und Einlesen](img/echte-daten-06-einlesen.png)
+![Der erste Planungsmonat gewählt und Einlesen](img/echte-daten-06-einlesen.png)
 
 So sieht es aus, wenn es geklappt hat: Darunter erscheint das Ergebnis mit „Eingelesen am …“, und der Abschnitt
 **Quelle** ist zu einer Zeile zugeklappt.
@@ -130,7 +130,7 @@ Schichtplaner 5. Geplant wird wie unter [Planen](planen.md) beschrieben.
 
 ## Jeden Monat
 
-**Daten** öffnen (die Quelle **Schichtplaner 5** ist gemerkt), bei **Erster Monat** den Monat wählen,
+**Daten** öffnen (die Quelle **Schichtplaner 5** ist gemerkt), bei **Erster Planungsmonat** den Monat wählen,
 **Einlesen**, den Satz oben im Ergebnis lesen und **Übernehmen**. Vorbelegt sind die Monate des letzten
 Einlesens.
 
