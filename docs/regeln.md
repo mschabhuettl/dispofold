@@ -236,7 +236,7 @@ Einzelheiten:
   abdeckt; sonst wird der Durchschnitt nur angezeigt (Kennzahl `averageWeekHours`, `averageComplete` falsch).
 - **Durchrechnungszeitraum.** Der KV erlaubt eine Durchrechnung über bis zu 52 Wochen und überlässt die
   Einzelheiten einer Betriebsvereinbarung. Standard (`averagingPeriod` = `HALF_YEAR`) ist das Kalenderhalbjahr
-  (Jänner bis Juni und Juli bis Dezember), ein Standard nach üblicher Abrechnung, kein vorgeschriebener Zeitraum. Gezählt werden die Monate des
+  (Jänner bis Juni und Juli bis Dezember), ein Standard nach der Praxis der Abrechnung, kein vorgeschriebener Zeitraum. Gezählt werden die Monate des
   Halbjahrs vor dem geplanten Monat und der geplante Monat, geteilt durch die Wochen vom Beginn des Halbjahrs bis
   zum Monatsende (Tage / 7). Vollständig ist die Historie, wenn alle Monate des Halbjahrs vor dem geplanten Monat
   darin stehen; im Jänner und im Juli zählt nur der geplante Monat, und die Regel gilt sofort. Im Juli zählen
@@ -1202,9 +1202,10 @@ bevorzugt, hat daran auf dem synthetischen Monat etwas geändert.
 - **Wichtigkeit:** Die Regel gehört zu keinem Planungsziel, ihr Gewicht (500 je Tag) steht nur unter Erweitert.
   Nicht gemessen; erwartbar baut ein höheres Gewicht mehr Ersatzruhe ab, höchstens bis zum Guthaben. Bei 0 plant
   der Solver Ersatzruhe nur, wenn sie aus anderen Gründen passt.
-- KV, Feiertagsarbeit: Arbeit an einem Feiertag, der kein Sonntag ist, bringt einen Ersatzruhetag
-  (`holidayWorkEarnsCompRest`, Standard ja). Das ist eine Kennzahl (`compRestEarned`) und erhöht das
-  Guthaben nach dem Monat, aber keine Regel im Solver.
+- Feiertagsarbeit: Arbeit an einem Feiertag, der kein Sonntag ist, bringt einen Ersatzruhetag
+  (`holidayWorkEarnsCompRest`, Standard ja). Das ist die Praxis des Betriebs; der Wortlaut des KV lässt offen, ob
+  der Satz für die Disposition gilt (siehe Offene Punkte). Im Programm ist das eine Kennzahl (`compRestEarned`)
+  und erhöht das Guthaben nach dem Monat, aber keine Regel im Solver.
 
 ## Monatsabschluss
 
@@ -1273,7 +1274,8 @@ ist ein Parameter, entscheidet die Betriebsvereinbarung.
    ab. Parameter `maxDutyHours`, `maxWeekHours`, `maxAverageWeekHours`,
    `averageTolerancePercent`.
 2. **Ersatzruhetag für Feiertagsarbeit.** Ob und für wen Arbeit an einem Feiertag, der kein Sonntag ist, einen
-   zusätzlichen Ersatzruhetag bringt, ist offen; das Programm bildet es als Parameter ab. Parameter
+   zusätzlichen Ersatzruhetag bringt, ist offen: Der Standard (ja) folgt der Praxis des Betriebs; der Wortlaut
+   lässt offen, ob der Satz für die Disposition gilt. Das Programm bildet es als Parameter ab. Parameter
    `holidayWorkEarnsCompRest`. Eine Regel gegen Dienste an einem Feiertag mitten im Urlaub enthält der KV nicht;
    `freeInsideAbsence` ist eine Planungsregel des Betriebs.
 3. **Nachtzeit.** Der für die Leitstelle maßgebliche KV-Teil definiert keine Nacht. 22:00 bis 06:00 ist nur ein
@@ -1283,7 +1285,7 @@ ist ein Parameter, entscheidet die Betriebsvereinbarung.
 5. **Durchschnitt.** Er wird je Kalenderhalbjahr (Standard) oder gleitend über `averagingWeeks` Wochen aus der
    Historie und dem Monat gerechnet, je Person gegen ihre eigene Grenze (Punkt 1), und gehört zur Gruppe
    Regelverstoß, wo die Historie den Zeitraum abdeckt. Der KV erlaubt bis zu 52 Wochen und überlässt die
-   Einzelheiten einer Betriebsvereinbarung; der Standard folgt der üblichen Abrechnung je Kalenderhalbjahr
+   Einzelheiten einer Betriebsvereinbarung; der Standard folgt der Praxis der Abrechnung je Kalenderhalbjahr
    (`averagingPeriod`), vorgeschrieben ist dieser Zeitraum nicht. Ob Abwesenheiten als Arbeitszeit zählen, ist festzulegen. Das Stundenkonto gleicht sich
    standardmäßig bis Ende des Halbjahrs aus (`accountBalancing`); `accountCarryShare` ist der feste Anteil der
    Alternative.

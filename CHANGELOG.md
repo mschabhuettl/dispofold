@@ -5,6 +5,9 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
+- **Regeln:** Die Beschreibung nennt beim Ersatzruhetag für Feiertagsdienst die Praxis des Betriebs als Grundlage
+  und sagt, dass der Wortlaut offenlässt, ob der Satz für die Disposition gilt; beim Kalenderhalbjahr der
+  Durchrechnung ist die Praxis der Abrechnung die Quelle. Parameter und Standardwerte bleiben.
 - **Release-Bau:** Die Desktop-Pakete eines Releases holen die Maven-Abhängigkeiten aus dem Cache, den die CI auf
   `main` für den Versions-Commit anlegt, statt alles neu von Maven Central zu laden, wo Anfragen zeitweise mit 429
   abgewiesen werden (#53).
