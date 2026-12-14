@@ -23,6 +23,14 @@ public class HookedStore extends Store {
     /** The month whose plan read runs {@link #afterPlanRead}. */
     public static volatile YearMonth planReadMonth;
 
+    /** While true, there are no master data (an installation before its first import). */
+    public static volatile boolean noDataset;
+
+    @Override
+    public Optional<app.dispofold.model.Dataset> dataset() {
+        return noDataset ? Optional.empty() : super.dataset();
+    }
+
     @Override
     public Optional<StoredPlan> plan(YearMonth month) {
         Optional<StoredPlan> read = super.plan(month);

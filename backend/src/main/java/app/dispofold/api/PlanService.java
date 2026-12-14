@@ -254,7 +254,11 @@ public class PlanService {
      * at the month start (rest, weekly rest, blocks) cannot look at them, so the plan says how many there are.
      */
     private int previousUnknownShifts(YearMonth month) {
-        Set<String> shifts = dataset().shifts().stream().map(ShiftType::id).collect(Collectors.toSet());
+        Dataset master = store.dataset().orElse(null);
+        if (master == null) {
+            return 0;
+        }
+        Set<String> shifts = master.shifts().stream().map(ShiftType::id).collect(Collectors.toSet());
         LocalDate first = month.atDay(1);
         return (int) previousDuties(month, period(month)).stream().filter(d -> d.shiftId() != null
                 && !shifts.contains(d.shiftId()) && d.date().isBefore(first) && !d.date().isBefore(first.minusDays(7)))

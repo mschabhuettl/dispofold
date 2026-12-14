@@ -106,6 +106,16 @@ class ReadConsistencyTest {
     }
 
     @Test
+    void thePlanStateNeedsNoMasterData() {
+        HookedStore.noDataset = true;
+        try {
+            given().get("/api/plans/2042-01").then().statusCode(200).body("previousUnknownShifts", equalTo(0));
+        } finally {
+            HookedStore.noDataset = false;
+        }
+    }
+
+    @Test
     void aPlanSolvedOnTheInputBeforeAChangeIsStale() {
         saveAbsenceInBetween();
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
