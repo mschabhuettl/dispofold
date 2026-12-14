@@ -502,12 +502,24 @@ public class Store {
         return rules;
     }
 
-    /** The rules and their revision, read under the same lock as every save. */
-    public synchronized StoredRules storedRules() {
-        Rules rules = rules();
-        long[] revision = { 0 };
-        query("select revision from rules where id = 1", rs -> revision[0] = rs.getLong(1));
-        return new StoredRules(rules, revision[0]);
+    /**
+     * The rules and their revision, read in one row without the store's lock, so that reading does not wait for a
+     * running import; rules with older default weights are upgraded under the lock first (see {@link #rules}).
+     */
+    public StoredRules storedRules() {
+        StoredRules[] found = { new StoredRules(Rules.defaults(), 0) };
+        int[] version = { app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION };
+        query("select doc, weights_version, revision from rules where id = 1", rs -> {
+            found[0] = new StoredRules(read(rs.getString(1), Rules.class), rs.getLong(3));
+            version[0] = rs.getInt(2);
+        });
+        if (version[0] < app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION) {
+            synchronized (this) {
+                rules();
+                return storedRules();
+            }
+        }
+        return found[0];
     }
 
     /**

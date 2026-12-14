@@ -3,7 +3,13 @@ package app.dispofold.api;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+
 import org.junit.jupiter.api.Test;
+
+import app.dispofold.store.Store;
+import jakarta.inject.Inject;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.TestProfile;
@@ -16,6 +22,25 @@ import io.restassured.path.json.JsonPath;
 @TestProfile(FakeFacadeProfile.class)
 @TestSecurity(user = "planer", roles = "planner")
 class RulesConflictTest {
+
+    @Inject
+    Store store;
+
+    @Test
+    void readingTheRulesDoesNotWaitForARunningTransaction() throws Exception {
+        long before = store.storedRules().revision();
+        // a transaction (as an import's) holds the store while another request reads the rules
+        int status = store.transaction(() -> {
+            try {
+                return CompletableFuture.supplyAsync(() -> given().get("/api/rules").statusCode())
+                        .get(5, TimeUnit.SECONDS);
+            } catch (Exception e) {
+                throw new IllegalStateException("reading the rules waited for the transaction", e);
+            }
+        });
+        org.assertj.core.api.Assertions.assertThat(status).isEqualTo(200);
+        org.assertj.core.api.Assertions.assertThat(store.storedRules().revision()).isEqualTo(before);
+    }
 
     @Test
     void aSaveBasedOnAnOlderRevisionConflicts() {
