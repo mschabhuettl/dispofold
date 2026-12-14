@@ -22,6 +22,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const text = (v) => String(v ?? '').trim();
 // "ganzer Kalendertag geschützt" without a setting: as the backend's AbsenceType.protectsWholeDay
 const wholeDayDefault = (a) => Boolean(a.reducesTarget) && !a.sick && !a.compensatoryRest;
+/** Whether an absence type protects the whole day: its setting, else the default. */
+export const shownWholeDay = (a) => a.wholeDay ?? wholeDayDefault(a);
 /** Empty input as null, otherwise the trimmed text. */
 export const orNull = (v) => text(v) || null;
 const hhmm = (v) => (v == null ? '' : String(v).slice(0, 5));
@@ -105,7 +107,7 @@ const TO_FORM = {
   holidays: (x) => ({ date: x.date ?? '', name: x.name ?? '' }),
   absenceTypes: (a) => ({ code: a.code ?? '', name: a.name ?? '', reducesTarget: Boolean(a.reducesTarget),
     chargesAccount: Boolean(a.chargesAccount), compensatoryRest: Boolean(a.compensatoryRest), sick: Boolean(a.sick),
-    wholeDay: a.wholeDay ?? wholeDayDefault(a), credit: a.credit ?? 'WEEKLY_HOURS', color: a.color ?? '' }),
+    wholeDay: shownWholeDay(a), credit: a.credit ?? 'WEEKLY_HOURS', color: a.color ?? '' }),
 };
 
 /** Form values of an object; null gives the values of a new, empty object. */

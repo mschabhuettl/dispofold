@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { messageText } from '../src/lib/codes.js';
-import { conflictDecision, demandGroups, familyText, fromForm, inUseQuestion, itemLabel, keyOf, number, restrictionFromForm, restrictionText, time,
-  toForm } from '../src/lib/masterdata-edit.js';
+import { conflictDecision, demandGroups, familyText, fromForm, inUseQuestion, itemLabel, keyOf, number, restrictionFromForm, restrictionText, shownWholeDay, time, toForm } from '../src/lib/masterdata-edit.js';
 
 const person = { id: 'P1', firstName: 'Anna', lastName: 'Beispiel', shortName: 'ABE', weeklyHours: 40, areaIds: ['AN'], hoursAccount: 2.5,
   compRestBalance: 1, familyRules: [{ weekdays: [2, 4], latestEnd: '18:00:00', earliestStart: null, noNights: true, note: 'Kind' }],
@@ -172,4 +171,12 @@ test('Bedarf: grouped by area in the order of the areas, by weekday type and sta
   assert.deepEqual(groups[1].rows.map((r) => r.index), [9, 0]);
   assert.equal(groups[0].rows[0].item, demand[6]);
   assert.deepEqual(demandGroups([], []), []);
+});
+
+test('the table shows the whole day protection with the default of the backend', () => {
+  assert.equal(shownWholeDay({ code: 'U', reducesTarget: true }), true);
+  assert.equal(shownWholeDay({ code: 'ER', reducesTarget: true, compensatoryRest: true }), false);
+  assert.equal(shownWholeDay({ code: 'EXT', reducesTarget: false }), false);
+  assert.equal(shownWholeDay({ code: 'K', reducesTarget: true, sick: true }), false);
+  assert.equal(shownWholeDay({ code: 'ER', reducesTarget: true, compensatoryRest: true, wholeDay: true }), true);
 });

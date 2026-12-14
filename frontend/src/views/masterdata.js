@@ -7,7 +7,7 @@ import { isDemo } from '../lib/demo.js';
 import { tintStyle } from '../lib/colors.js';
 import { WEEKDAY_SHORT } from '../lib/dates.js';
 import { messageText } from '../lib/codes.js';
-import { CATEGORIES, DEMAND_DAYS, conflictDecision, demandGroups, fromForm, inUseQuestion, itemLabel, keyOf, toForm } from '../lib/masterdata-edit.js';
+import { CATEGORIES, DEMAND_DAYS, conflictDecision, demandGroups, fromForm, inUseQuestion, itemLabel, keyOf, shownWholeDay, toForm } from '../lib/masterdata-edit.js';
 import { info } from '../lib/info.js';
 import { t } from '../lib/texts.js';
 
@@ -35,7 +35,7 @@ export async function render(root, ctx, params = []) {
       absenceTypes: [[t('masterdata.col.code'), (a) => a.code], [t('masterdata.col.name'), (a) => a.name], [t('masterdata.col.reducesTarget'), (a) => yesNo(a.reducesTarget)],
         [t('masterdata.col.chargesAccount'), (a) => yesNo(a.chargesAccount)], [t('masterdata.col.compRest'), (a) => yesNo(a.compensatoryRest)],
         [t('masterdata.col.credit'), (a) => t(a.credit === 'PLANNED_DUTY' ? 'masterdata.credit.plannedDuty' : 'masterdata.credit.weeklyHours')],
-        [t('masterdata.col.sick'), (a) => (a.sick ? t('common.yes') : '')], [t('masterdata.col.wholeDay'), (a) => yesNo(a.wholeDay ?? !a.sick)]],
+        [t('masterdata.col.sick'), (a) => (a.sick ? t('common.yes') : '')], [t('masterdata.col.wholeDay'), (a) => yesNo(shownWholeDay(a))]],
       shifts: [[t('masterdata.col.code'), (s) => chip(s.color, s.code)], [t('masterdata.col.name'), (s) => s.name], [t('masterdata.col.area'), (s) => areaName.get(s.areaId) ?? s.areaId],
         [t('masterdata.col.start'), (s) => hhmm(s.start)], [t('masterdata.col.end'), (s) => hhmm(s.end)], [t('masterdata.col.category'), (s) => CATEGORY[s.category] ?? '–'],
         [t('masterdata.col.unpopular'), (s) => (s.unpopular ? t('common.yes') : '')],
