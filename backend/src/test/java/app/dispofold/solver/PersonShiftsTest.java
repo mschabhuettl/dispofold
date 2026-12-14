@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import app.dispofold.model.AbsenceType;
 import app.dispofold.model.Dataset;
 import app.dispofold.model.DemandRule;
 import app.dispofold.model.DutyHistory;
@@ -52,8 +53,12 @@ class PersonShiftsTest {
                         ? new DutyHistory(Map.of("AN-Z", 30), Map.of("10", 30))
                         : new DutyHistory(Map.of("AN-T", 30), Map.of("12", 30)))).toList();
         Set<String> ids = new java.util.HashSet<>(shifts.stream().map(ShiftType::id).toList());
+        // compensatory rest does not protect the whole day, as in the input this test was tuned on (before 0.57.0)
+        List<AbsenceType> types = d.absenceTypes().stream().map(t -> !t.compensatoryRest() ? t
+                : new AbsenceType(t.code(), t.name(), t.reducesTarget(), t.chargesAccount(), true, t.color(),
+                        t.credit(), t.sick(), false)).toList();
         Dataset changed = new Dataset(d.format(), d.version(), d.source(), d.areas(), shifts, demand, d.holidays(),
-                d.absenceTypes(), people, d.restrictions().stream()
+                types, people, d.restrictions().stream()
                         .filter(x -> x.shiftId() == null || ids.contains(x.shiftId())).toList(),
                 d.history(), d.periods());
         return new PlanningInput(changed, new app.dispofold.model.Period(base.period().month(),
