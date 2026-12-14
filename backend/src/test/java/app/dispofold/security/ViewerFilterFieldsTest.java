@@ -28,15 +28,13 @@ class ViewerFilterFieldsTest {
         list.append(BALANCE).append(']');
 
         JsonNode explanation = ViewerFilter.explanation(json("{'stats':{},'hits':" + list + "}"));
-        assertThat(explanation.path("hits")).hasSize(1);
-        assertThat(explanation.path("hits").get(0).path("params").has("balance")).isFalse();
-        assertThat(explanation.path("hits").get(0).path("params").path("planned").asInt()).isEqualTo(3);
+        assertThat(explanation.path("hits")).isEmpty();
 
         // the groups hold person hits: the fields of the hit with the person id
         JsonNode groups = ViewerFilter.hits(json("{'fairNights':[" + FAIR.formatted("fairNights", "fairNights")
                 + "],'compRestBalance':[" + BALANCE + "]}"));
         assertThat(groups.has("fairNights")).isFalse();
-        assertThat(groups.path("compRestBalance").get(0).path("params").has("balance")).isFalse();
+        assertThat(groups.has("compRestBalance")).isFalse();
     }
 
     @Test

@@ -32,8 +32,3 @@ test('hit texts: days of the planning month in the short form of the plan, other
   const text = hitText(over, null, codes, '2030-03');
   assert.ok(text.includes('Fr 01.03. 08:00') && !text.includes('2030'), text);
 });
-
-test('the compensatory rest hit of a viewer names no balance', () => {
-  assert.equal(hitText({ code: 'hit.compRestBalance', params: { planned: 3, balance: 2 } }), '3 Ersatzruhetage geplant, offen sind nur 2.');
-  assert.equal(hitText({ code: 'hit.compRestBalance', params: { planned: 3 } }), '3 Ersatzruhetage geplant, mehr als offen sind.');
-});

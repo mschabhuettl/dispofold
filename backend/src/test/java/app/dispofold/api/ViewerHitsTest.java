@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import app.dispofold.model.ConstraintHit;
 
-/** The hits a viewer gets: no fairness loads and no compensatory rest balance. */
+/** The hits a viewer gets: no fairness loads and no compensatory rest balance (planned minus the penalty). */
 class ViewerHitsTest {
 
     static ConstraintHit fairness(String id) {
@@ -24,7 +24,6 @@ class ViewerHitsTest {
                 new ConstraintHit("compRestBalance", "HARD", null, -1, "hit.compRestBalance",
                         Map.of("planned", 3, "balance", 2))));
 
-        assertThat(hits).extracting(ConstraintHit::constraintId).containsExactly("compRestBalance");
-        assertThat(hits.get(0).params()).containsOnlyKeys("planned");
+        assertThat(hits).isEmpty();
     }
 }

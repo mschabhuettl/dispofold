@@ -433,8 +433,7 @@ Für `viewer` enthalten `/api/dataset`, `/api/periods/{month}`, Pläne, Analyse,
 Abdeckung und `/api/months` keine Wünsche, keine Einschränkungen und keine Familienregeln; Stundenkonto,
 Ersatzruhe, gewohnte Verteilung und externe Id der Personen sind `null`, `dutyHistory` (Dienste der Vormonate je
 Schicht und Länge) fehlt. Abwesenheiten erscheinen nur als Art `ABW` (abwesend), ohne den Grund. Treffer der
-Fairness-Regeln fehlen, der Treffer `hit.compRestBalance` nennt nur die geplanten Ersatzruhetage, nicht das
-Guthaben (`balance`). Exporte antworten Lesern mit `403`.
+Fairness-Regeln und des Ersatzruhe-Guthabens (`compRestBalance`) fehlen. Exporte antworten Lesern mit `403`.
 
 ## Desktop-Modus
 

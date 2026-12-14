@@ -78,6 +78,9 @@ class PlanFlowTest {
     @AfterEach
     void waitForSolver() {
         await().atMost(Duration.ofSeconds(10)).until(() -> !facade.isSolving(MONTH) && !solving());
+        // the fake is shared with the other test classes
+        FakePlanningFacade.analysisHardViolations = 0;
+        FakePlanningFacade.failAnalysis = false;
     }
 
     boolean solving() {
@@ -367,6 +370,9 @@ class PlanFlowTest {
                 .body(containsString("3 Regelverstöße, Plan nicht verwendbar"));
         given().get("/api/plans/" + MONTH + "/export?format=json").then().statusCode(200)
                 .header("Content-Disposition", containsString("mit-verstoessen"));
+        // without a count there is no file that could claim a plan without violations
+        FakePlanningFacade.failAnalysis = true;
+        given().get("/api/plans/" + MONTH + "/export?format=csv").then().statusCode(500);
     }
 
     @Test

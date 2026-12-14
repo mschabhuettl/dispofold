@@ -1721,7 +1721,6 @@ export const TEXTS = {
   'hit.employment': 'Dienst außerhalb des Beschäftigungszeitraums.',
   'hit.neverRestriction': 'Dienst {shiftId} ist für diese Person gesperrt.',
   'hit.compRestBalance': '{planned|Ersatzruhetag|Ersatzruhetage} geplant, offen sind nur {balance}.',
-  'hit.compRestBalanceHidden': '{planned|Ersatzruhetag|Ersatzruhetage} geplant, mehr als offen sind.',
   'hit.missingShift': 'Die Schicht {shiftId} des fixierten Dienstes oder der Vorgabe gibt es in den Stammdaten nicht mehr.',
   'hit.demand': 'Bereich {areaId}, {from} bis {to}: {planned} von {required} besetzt.',
   'hit.freeSundays': 'An {sundays} Sonntagen des Monats Dienst, erlaubt sind {maxSundays}.',
