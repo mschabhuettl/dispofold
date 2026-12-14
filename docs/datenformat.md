@@ -111,6 +111,7 @@ leer sein. Felder, die im Beispiel `null` sind, dürfen fehlen.
 | absenceType | `chargesAccount` | „belastet das Stundenkonto": die Stunden, um die das Soll sinkt, gehen vom Stundenkonto ab |
 | absenceType | `compensatoryRest` | die Art ist Ersatzruhe und senkt die offenen Ersatzruhetage |
 | absenceType | `credit` | optional: womit ein Tag angerechnet wird, wenn die Art das Soll senkt. `WEEKLY_HOURS` (Standard, auch wenn es fehlt): Wochenstunden / 5 an Werktagen. `PLANNED_DUTY`: die Stunden des Dienstes, den die Abwesenheit ersetzt hat (`replacedHours`), an jedem Wochentag; ohne diese Angabe Wochenstunden / 5. Ein Import ohne `credit` lässt die in Dispofold gewählte Gutschrift stehen |
+| absenceType | `wholeDay` | optional: „ganzer Kalendertag geschützt“. Kein Dienst darf in einen Tag dieser Art hineinreichen, auch kein Nachtdienst vom Vortag. Fehlt es, schützt jede Art außer der Krankmeldung (`sick`) den ganzen Tag |
 | absenceType | `sick` | optional: die Art für Krankmeldungen. „Abwesenheit eintragen“ im Dienstplan schlägt sie vor; ohne markierte Art die erste Art, die keine Ersatzruhe ist. Höchstens eine Art darf markiert sein. Fehlt es, ist die Art keine Krankmeldung. Ein Import, der keine Art markiert, lässt die in Dispofold gewählte Markierung stehen |
 | person | `weeklyHours` | Wochenstunden laut Vertrag, größer als 0 |
 | person | `areaIds` | Bereiche, in denen die Person eingesetzt werden darf |

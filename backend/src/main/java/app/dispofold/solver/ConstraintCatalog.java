@@ -30,6 +30,7 @@ public final class ConstraintCatalog {
     public static final String COMP_REST_BALANCE = "compRestBalance";
     public static final String AVERAGE_WEEK = "averageWeekHours";
     public static final String EMPLOYMENT = "employment";
+    public static final String DUTY_INTO_PROTECTED_DAY = "dutyIntoProtectedDay";
     public static final String MISSING_SHIFT = "missingShift";
     public static final String DEMAND = "demand";
     public static final String TARGET_HOURS = "targetHours";
@@ -71,7 +72,7 @@ public final class ConstraintCatalog {
     public static final List<ConstraintInfo> ALL = List.of(
             hard(DAILY_REST), hard(WEEKLY_REST), hard(MAX_DUTY), hard(MAX_WEEK), hard(MAX_MONTH), hard(FREE_SUNDAYS), hard(AVERAGE_WEEK),
             hard(QUALIFICATION), hard(ABSENCE), hard(FREE_INSIDE_ABSENCE), hard(EMPLOYMENT), hard(NEVER), hard(COMP_REST_BALANCE),
-            hard(MISSING_SHIFT),
+            hard(MISSING_SHIFT), hard(DUTY_INTO_PROTECTED_DAY),
             // Medium: staffing against demand, in person minutes. One missing minute weighs more than any staffing
             // above the demand in the whole plan (DEMAND_WEIGHT), so a gap is never left open to avoid it; and
             // staffing above the demand always weighs more than any soft rule, so it never serves target hours.

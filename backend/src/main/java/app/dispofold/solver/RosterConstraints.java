@@ -41,6 +41,7 @@ public class RosterConstraints implements ConstraintProvider {
         return new Constraint[] {
                 dailyRest(f), weeklyRest(f), maxDutyLength(f), maxWeekHours(f), maxMonthHours(f), freeSundays(f), averageWeekHours(f),
                 qualification(f), absence(f), freeInsideAbsence(f), employment(f), neverRestriction(f), compRestBalance(f), missingShift(f),
+                dutyIntoProtectedDay(f),
                 demand(f), overstaffing(f), uselessDuty(f),
                 targetHours(f), overMinimum(f), fairNights(f), fairWeekends(f), fairHolidays(f), fairUnpopular(f), wishes(f),
                 blockLength(f), isolatedDayOff(f), forwardRotation(f), dayNightSwitch(f), dayNightSwitches(f),
@@ -202,6 +203,21 @@ public class RosterConstraints implements ConstraintProvider {
                 .penalize(HARD)
                 .justifyWith((c, s) -> hit(c, "typeCode", c.getAbsenceCode()))
                 .asConstraint(ConstraintCatalog.ABSENCE);
+    }
+
+    /**
+     * A duty that reaches into a day protected as a whole calendar day: an absence of a type that protects the whole
+     * day, or the day after the exit. Shown on the duty's day, or on the first of the month for a previous duty.
+     */
+    Constraint dutyIntoProtectedDay(ConstraintFactory f) {
+        return work(f)
+                // previous duties carry the protection only on the day before the month
+                .filter(DutyCell::reachesIntoProtectedDay)
+                .penalize(HARD)
+                .justifyWith((c, s) -> Hit.of(c.getStaff().getId(),
+                        c.isInMonth() ? c.getDate() : c.getDate().plusDays(1), "shiftId", c.getShift().getId(),
+                        "dutyDate", c.getDate().toString()))
+                .asConstraint(ConstraintCatalog.DUTY_INTO_PROTECTED_DAY);
     }
 
     /** A duty on a holiday or weekend day that lies inside an absence (fixed or set by planners). */

@@ -568,7 +568,8 @@ public class ImportResource {
                 return t;
             }
             return new AbsenceType(t.code(), t.name(), t.reducesTarget(), t.chargesAccount(), t.compensatoryRest(),
-                    t.color(), t.credit() != null ? t.credit() : credits.get(t.code()), t.sick() || keepSick);
+                    t.color(), t.credit() != null ? t.credit() : credits.get(t.code()), t.sick() || keepSick,
+                    t.wholeDay());
         }).toList();
         return new Dataset(raw.format(), raw.version(), raw.source(), raw.areas(), raw.shifts(), raw.demand(),
                 raw.holidays(), types, raw.people(), raw.restrictions(), raw.history(), raw.periods());

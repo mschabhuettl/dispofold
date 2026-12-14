@@ -219,7 +219,8 @@ die Parameter (Seite Regeln, „Gesetz und Betriebsvereinbarung“; die Höchsts
 | `absence` | Kein Dienst und keine Ersatzruhe an Abwesenheitstagen | Abwesenheiten | |
 | `freeInsideAbsence` | Kein Dienst an einem Feiertag, Samstag oder Sonntag mitten in einer Abwesenheit, und an einem Feiertag in einer sonst ganz abwesenden Woche | Planungsregel des Betriebs | `freeInsideAbsence` (ein) |
 | `employment` | Kein Dienst vor dem Eintritt oder nach dem Austritt | Stammdaten | `entryDate`, `exitDate`, `excludedFrom` |
-| `neverRestriction` | Sperren der Art "nie" (Person, Dienst oder Kategorie, Wochentag, Gültigkeit) | Stammdaten | |
+| `dutyIntoProtectedDay` | Kein Dienst, der in einen ganz geschützten Tag hineinreicht: einen Tag mit einer Abwesenheit, deren Art den ganzen Kalendertag schützt, oder den Tag nach dem Austritt; auch über den Monatsrand | Betrieb (ein Urlaubstag ist ein ganzer Kalendertag) | `wholeDay` der Abwesenheitsart |
+| `neverRestriction` | Sperren der Art "nie" (Person, Dienst oder Kategorie, Wochentag, Gültigkeit); sie gelten für den Tag, an dem der Dienst beginnt | Stammdaten | |
 | `compRestBalance` | Nicht mehr Ersatzruhetage planen als offen sind | Guthaben | `compRestBalance` |
 | `missingShift` | Eine fixierte Schicht gibt es im Schichtkatalog nicht mehr (z. B. nach einem neuen Import) | Plan | |
 
@@ -314,8 +315,17 @@ Beispiele, was jede Regel verhindert (Personen und Schichten erfunden, Standardw
   Urlaubstag liegt; fehlt der Urlaub an einem dieser Tage, ist der Montag planbar.
 - **Beispiel `employment`:** Ida tritt am 15. ein. Vorher bekommt sie keinen Dienst, ebenso nach einem Austritt
   und ab dem Tag, ab dem sie nicht mehr aus dem Quellsystem übernommen wird.
+- **Beispiel `dutyIntoProtectedDay`:** Lena hat am Dienstag Urlaub. Eine Nacht 21:30-06:30 am Montag reicht in
+  den Dienstag hinein; der Solver plant sie ihr nicht, und von Hand gesetzt oder importiert ist sie ein
+  Regelverstoß. Ein Spätdienst bis 22:00 am Montag ist erlaubt. Ob eine Abwesenheitsart den ganzen Kalendertag
+  schützt, steht bei der Art (`wholeDay`, Stammdaten > Abwesenheitsarten); ohne Angabe schützt jede Art außer der
+  Krankmeldung den ganzen Tag. Der Tag nach dem Austritt ist immer geschützt. Am Monatsrand zählen die
+  Abwesenheiten des Folgemonats, wenn die Daten ihn haben, und ein Dienst des Vormonats, der in den Ersten
+  hineinreicht, wird am Ersten gemeldet. Die Ersatzruhe-Regel („keine Ersatzruhe an Abwesenheitstagen“) bleibt,
+  wie sie ist.
 - **Beispiel `neverRestriction`:** Jonas hat die Sperre „nie Nacht am Freitag“. Freitags plant der Solver ihm
-  keine Nacht 19-07.
+  keine Nacht 19-07. Eine Nacht am Donnerstag, die in den Freitag hineinreicht, verletzt die Sperre nicht: Sie
+  gilt für den Tag, an dem der Dienst beginnt.
 - **Beispiel `compRestBalance`:** Klara hat zwei Ersatzruhetage offen. Der Solver plant ihr höchstens zwei, nicht
   drei.
 - **Beispiel `missingShift`:** Am 3. ist ein Dienst Früh 06-14 fixiert, nach einem neuen Import fehlt diese Schicht

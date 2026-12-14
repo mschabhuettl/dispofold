@@ -327,10 +327,11 @@ public class PlanService {
         Dataset d = in.dataset();
         List<HistoryEntry> before = d.history().stream()
                 .filter(h -> h.month() != null && h.month().compareTo(month.toString()) < 0).toList();
-        // Which type a sick note offers first changes no plan.
+        // Which type a sick note offers first changes no plan, whether a type protects the whole day does (written
+        // only where it does not, so that the fingerprint of the other types stays as it was).
         List<AbsenceType> types = list(d.absenceTypes()).stream()
                 .map(t -> new AbsenceType(t.code(), t.name(), t.reducesTarget(), t.chargesAccount(),
-                        t.compensatoryRest(), t.color(), t.credit()))
+                        t.compensatoryRest(), t.color(), t.credit(), false, t.protectsWholeDay() ? null : false))
                 .toList();
         Dataset relevant = new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), d.demand(),
                 d.holidays(), types, d.people(), d.restrictions(), before, List.of());

@@ -173,7 +173,7 @@ export function makeDataset(month, seed = 1) {
 // from the texts of the user interface (constraint.<id>).
 export const CONSTRAINTS = [
   ...['dailyRest', 'weeklyRest', 'maxDutyLength', 'maxWeekHours', 'maxMonthHours', 'freeSundays', 'averageWeekHours',
-    'qualification', 'absence', 'freeInsideAbsence', 'employment', 'neverRestriction', 'compRestBalance', 'missingShift'].map((id) => [id, 'HARD', 1]),
+    'qualification', 'absence', 'freeInsideAbsence', 'employment', 'neverRestriction', 'compRestBalance', 'missingShift', 'dutyIntoProtectedDay'].map((id) => [id, 'HARD', 1]),
   ['demand', 'MEDIUM', 1000000000], ['overstaffing', 'MEDIUM', 1], ['uselessDuty', 'MEDIUM', 1],
   ['targetHours', 'SOFT', 20], ['overMinimum', 'SOFT', 8000], ['fairNights', 'SOFT', 3], ['fairWeekends', 'SOFT', 3], ['fairHolidays', 'SOFT', 3],
   ['fairUnpopular', 'SOFT', 2], ['wishes', 'SOFT', 300], ['blockLength', 'SOFT', 36000], ['isolatedDayOff', 'SOFT', 60000],

@@ -150,7 +150,11 @@ public final class RosterBuilder {
             s.setNightMixFloor(rules.nightMixMakesUp());
             s.setTargetToleranceMinutes(rules.targetTolerance() * 60);
             staff.add(s);
-            cells.addAll(previousCells(s, before));
+            List<DutyCell> previousCells = previousCells(s, before);
+            // a previous duty that reaches into the first day of the month
+            previousCells.forEach(c -> c.setNextDayProtected(c.getDate().plusDays(1).equals(month.atDay(1))
+                    && nextDayProtected(p, c.getDate(), around, absenceTypes)));
+            cells.addAll(previousCells);
             cells.addAll(monthCells(p, s, ownRestrictions, counted, absences, around,
                     absenceTypes, fixed, assignments));
         }
@@ -558,10 +562,16 @@ public final class RosterBuilder {
                     range.add(o);
                 }
             }
+            // nor one that reaches into a day protected as a whole calendar day
+            boolean nextDayProtected = nextDayProtected(p, d, around, absenceTypes);
+            if (nextDayProtected) {
+                range.removeIf(o -> o.getStartMinute() + o.getDurationMinutes() > 24 * 60);
+            }
             if (s.getCompRestBalance() > 0) {
                 range.add(compRest);
             }
             DutyCell c = new DutyCell(s, d, true, range);
+            c.setNextDayProtected(nextDayProtected);
             c.setOutsideEmployment(!p.employedOn(d));
             c.setNever(Set.copyOf(never));
             c.setOnRequest(Set.copyOf(onRequest));
@@ -626,6 +636,21 @@ public final class RosterBuilder {
             result.add(c);
         }
         return result;
+    }
+
+    /**
+     * The day after this one is protected as a whole calendar day: it has an absence of a type that protects the whole
+     * day (also in the next month when the data has it), or the person is employed on this day but not on the next.
+     */
+    private static boolean nextDayProtected(Person p, LocalDate d, Map<String, Absence> around,
+            Map<String, AbsenceType> types) {
+        LocalDate next = d.plusDays(1);
+        if (p.employedOn(d) && !p.employedOn(next)) {
+            return true;
+        }
+        Absence a = around.get(key(p.id(), next));
+        AbsenceType type = a == null ? null : types.get(a.typeCode());
+        return type != null && type.protectsWholeDay();
     }
 
     /**

@@ -37,6 +37,8 @@ public class DutyCell {
     private String absenceCode;
     private boolean outsideEmployment;
     private boolean insideAbsence;
+    /** The next day is protected as a whole calendar day: an absence of such a type, or after the exit. */
+    private boolean nextDayProtected;
     private String missingShiftId;
     private boolean absenceCredits;
     /** The credit of the absence when it is the replaced duty's (any day); null: weekly hours / 5 on workdays. */
@@ -54,6 +56,7 @@ public class DutyCell {
 
     /** Real minute of this day's local midnight (see {@link TimeLine}). */
     private long midnight;
+    private long nextMidnight;
     /** Real start and end per shift on days with a change of the clock, else null. */
     private Map<ShiftOption, long[]> irregular;
 
@@ -86,6 +89,7 @@ public class DutyCell {
     /** Places the cell on the time line; call after the options are final. */
     public void setTimes(TimeLine timeLine) {
         midnight = timeLine.midnight(date);
+        nextMidnight = timeLine.midnight(date.plusDays(1));
         irregular = null;
         if (!timeLine.regular(date)) {
             irregular = new java.util.IdentityHashMap<>();
@@ -226,6 +230,19 @@ public class DutyCell {
 
     public void setCreditFallback(boolean fallback) {
         this.creditFallback = fallback;
+    }
+
+    public boolean isNextDayProtected() {
+        return nextDayProtected;
+    }
+
+    public void setNextDayProtected(boolean nextDayProtected) {
+        this.nextDayProtected = nextDayProtected;
+    }
+
+    /** A duty that reaches into the next day while that day is protected as a whole calendar day. */
+    public boolean reachesIntoProtectedDay() {
+        return nextDayProtected && isWork() && getEnd() > nextMidnight;
     }
 
     /** The day is before the entry or after the exit of the person. */

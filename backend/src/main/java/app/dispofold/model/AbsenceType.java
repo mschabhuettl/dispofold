@@ -12,10 +12,19 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  *        {@link AbsenceCredit#WEEKLY_HOURS}
  * @param sick the type of a sick note: "Abwesenheit eintragen" in a plan cell offers it first; at most one type
  *        is marked. Not written when false, so that documents without it keep their shape
+ * @param wholeDay "ganzer Kalendertag geschützt": no duty may reach into a day of this type; null means the default,
+ *        {@link #protectsWholeDay()}
  */
 public record AbsenceType(String code, String name, boolean reducesTarget, boolean chargesAccount,
         boolean compensatoryRest, String color, @JsonInclude(JsonInclude.Include.NON_NULL) AbsenceCredit credit,
-        @JsonInclude(JsonInclude.Include.NON_DEFAULT) boolean sick) {
+        @JsonInclude(JsonInclude.Include.NON_DEFAULT) boolean sick,
+        @JsonInclude(JsonInclude.Include.NON_NULL) Boolean wholeDay) {
+
+    /** A type with the default protection of the day. */
+    public AbsenceType(String code, String name, boolean reducesTarget, boolean chargesAccount,
+            boolean compensatoryRest, String color, AbsenceCredit credit, boolean sick) {
+        this(code, name, reducesTarget, chargesAccount, compensatoryRest, color, credit, sick, null);
+    }
 
     /** A type that is not the sick note's. */
     public AbsenceType(String code, String name, boolean reducesTarget, boolean chargesAccount,
@@ -27,6 +36,11 @@ public record AbsenceType(String code, String name, boolean reducesTarget, boole
     public AbsenceType(String code, String name, boolean reducesTarget, boolean chargesAccount,
             boolean compensatoryRest, String color) {
         this(code, name, reducesTarget, chargesAccount, compensatoryRest, color, null, false);
+    }
+
+    /** {@link #wholeDay()} with the default: every type but the sick note's protects the whole day. */
+    public boolean protectsWholeDay() {
+        return wholeDay != null ? wholeDay : !sick;
     }
 
     /** {@link #credit()} with the default. */
