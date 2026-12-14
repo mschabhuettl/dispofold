@@ -1199,7 +1199,18 @@ public class PlanService {
     void saveCells(YearMonth month, List<PlanAssignment> cells) {
         StoredPlan stored = store.plan(month).orElseThrow();
         Plan p = stored.plan();
-        store.savePlan(with(p, p.status(), p.score(), followFixed(period(month), cells)), stored.hardViolations(),
+        Period period = period(month);
+        // a removed cell on a fixed day leaves the fixed duty there
+        Set<String> kept = cells.stream().map(a -> a.personId() + "/" + a.date()).collect(Collectors.toSet());
+        List<PlanAssignment> next = new ArrayList<>(cells);
+        for (FixedAssignment f : list(period.fixed())) {
+            String key = f.personId() + "/" + f.date();
+            if (!kept.contains(key) && p.assignments().stream()
+                    .anyMatch(a -> a.personId().equals(f.personId()) && a.date().equals(f.date()))) {
+                next.add(new PlanAssignment(f.personId(), f.date(), f.shiftId(), false, true));
+            }
+        }
+        store.savePlan(with(p, p.status(), p.score(), followFixed(period, next)), stored.hardViolations(),
                 stored.elapsedMillis());
     }
 

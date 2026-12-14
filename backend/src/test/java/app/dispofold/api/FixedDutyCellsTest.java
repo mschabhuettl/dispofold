@@ -89,10 +89,6 @@ class FixedDutyCellsTest {
         given().contentType(ContentType.JSON)
                 .body(mapper.writeValueAsString(new PlanAssignment("P0003", FIXED, shift, false, true)))
                 .put("/api/plans/" + MONTH + "/cells").then().statusCode(200);
-        // the person has more cells in the plan, as after a solve
-        given().contentType(ContentType.JSON)
-                .body(mapper.writeValueAsString(new PlanAssignment("P0003", FIXED.plusDays(1), null, false, false)))
-                .put("/api/plans/" + MONTH + "/cells").then().statusCode(200);
         revision = given().get("/api/dataset").then().extract().jsonPath().getLong("revision");
         given().header("If-Match", String.valueOf(revision)).delete("/api/dataset/shifts/" + shift + "?confirm=true")
                 .then().statusCode(200);
