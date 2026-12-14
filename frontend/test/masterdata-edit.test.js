@@ -67,6 +67,8 @@ test('new people and shifts are sent without id, areas and absence types with th
     { code: 'K', credit: 'PLANNED_DUTY' }).credit, null);
   // a day off for 24 or 31 December: kept on save
   assert.equal(fromForm('absenceTypes', { code: 'EX', name: 'Ersatz', reducesTarget: true, credit: 'FREE_DAY_HOURS' }, { code: 'EX', credit: 'FREE_DAY_HOURS' }).credit, 'FREE_DAY_HOURS');
+  const dayOff = { code: 'EX', name: 'Ersatz', reducesTarget: true, credit: 'FREE_DAY_HOURS' };
+  assert.equal(fromForm('absenceTypes', toForm('absenceTypes', dayOff), dayOff).credit, 'FREE_DAY_HOURS'); // opened and saved unchanged
   const existing = { id: 'SN1', areaId: 'AN', code: 'F1', name: 'Früh', start: '06:30:00', end: '14:30:00', category: 'EARLY', color: '#fff', unpopular: false };
   assert.equal(fromForm('shifts', toForm('shifts', existing), existing).id, 'SN1');
 });
