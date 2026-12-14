@@ -99,6 +99,17 @@ public class Sp5Plugin implements Plugin, ImportSource {
             }
             dataset.put("people", withSources);
         }
+        // the type for duties on ignored shifts: a real duty stands behind it, so it never protects the whole day
+        if (dataset.get("absenceTypes") instanceof List<?> types) {
+            Map<String, Object> ignored = Sp5Export.ignoredShiftAbsence();
+            dataset.put("absenceTypes", types.stream().map(t -> {
+                Map<String, Object> type = new LinkedHashMap<>((Map<String, Object>) t);
+                if (type.get("code").equals(ignored.get("code")) && type.get("name").equals(ignored.get("name"))) {
+                    type.put("wholeDay", false);
+                }
+                return (Object) type;
+            }).toList());
+        }
         return new Data(mapper.convertValue(dataset, Dataset.class),
                 applied == null ? null : mapper.valueToTree(applied));
     }

@@ -55,6 +55,9 @@ class Sp5PluginTest {
     @Inject
     ObjectMapper mapper;
 
+    @Inject
+    Sp5Plugin plugin;
+
     @BeforeAll
     static void folders() throws Exception {
         Path folder = Sp5Profile.ROOT.resolve("ordner");
@@ -94,6 +97,20 @@ class Sp5PluginTest {
         // the areas from the groups, as the command line computes them
         s.putObject("options").put("historyMonths", 1).put("mixMinDuties", 1).put("areaSource", "groups");
         return s;
+    }
+
+    @Test
+    void theTypeForDutiesOnIgnoredShiftsNeverProtectsTheWholeDay() {
+        // a real duty stands behind it: a night before it runs into no free day; other types keep the default
+        Map<String, Object> vacation = new java.util.LinkedHashMap<>(app.dispofold.plugins.sp5.port.Sp5Export
+                .ignoredShiftAbsence());
+        vacation.put("code", "U");
+        vacation.put("name", "Urlaub");
+        var types = plugin.data(new app.dispofold.plugins.sp5.port.Sp5Export.Result(Map.of("absenceTypes", List.of(
+                app.dispofold.plugins.sp5.port.Sp5Export.ignoredShiftAbsence(), vacation)), List.of(), List.of()))
+                .dataset().absenceTypes();
+        assertThat(types).extracting(t -> t.code() + " " + t.wholeDay()).containsExactly("EXT false", "U null");
+        assertThat(types.get(0).protectsWholeDay()).isFalse();
     }
 
     @Test

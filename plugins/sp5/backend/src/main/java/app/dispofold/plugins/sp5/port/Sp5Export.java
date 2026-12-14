@@ -127,6 +127,11 @@ public final class Sp5Export {
      * Dispofold only and not in the files: where each person's areas come from (person id -> area -> text), the
      * counts of the areas by their source and the new areas (see {@link #newAreas}).
      */
+    /** The absence type for duties on ignored shifts, as sp5_export.py writes it. */
+    public static Map<String, Object> ignoredShiftAbsence() {
+        return Sp5Import.ignoredShiftAbsence();
+    }
+
     public record Result(Map<String, Object> dataset, List<List<Object>> reportRows, List<String> warnings,
             Map<String, Map<String, String>> areaSources, Map<String, Integer> areaCounts, List<NewArea> newAreas) {
 
