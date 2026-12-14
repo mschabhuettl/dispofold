@@ -95,9 +95,12 @@ One or two lines per version; the details are in the
 - **0.54.0** An update with the Windows setup leaves no old program files behind; the Flatpak and desktop builds
   retry Maven downloads and keep them in a cache.
 
-## Next release (0.55.0)
+- **0.55.0** Concurrent changes to months, imports and closing stay consistent; import and master data changes are
+  all or nothing; sign-in, server and import hardened.
 
-Nothing is planned for it yet; the [milestone 0.55.0](https://github.com/mschabhuettl/dispofold/milestone/10) collects
+## Next release (0.56.0)
+
+Nothing is planned for it yet; the [milestone 0.56.0](https://github.com/mschabhuettl/dispofold/milestone/11) collects
 what goes in.
 
 ## 1.0

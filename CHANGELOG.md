@@ -5,6 +5,24 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
+## 0.55.0 (2026-12-14)
+
+**Nach dem Update melden sich alle Benutzer einmal neu an (die Sitzung ist jetzt an das Passwort gebunden).**
+**bcrypt-Hashes mit Kosten unter 10 erzeugen bei jedem Start eine Warnung im Protokoll; ab 1.0 verhindern sie den
+Start.**
+
+Gleichzeitige Änderungen an Monaten, Import und Abschluss bleiben in sich stimmig, Import und Stammdatenänderung
+laufen ganz oder gar nicht, und Anmeldung, Server und Import sind gehärtet. Am Solver ändert sich nur die Grenze der
+Regelwerte; Pläne mit Regelwerten in diesen Grenzen bleiben gleich.
+
+Sicherheit im Überblick: Schreibende Anfragen aus dem Browser nur von den eigenen Seiten (Origin-Prüfung im
+Server-Betrieb); die Sitzung ist an den Passwort-Hash gebunden; Warnung bei bcrypt-Kosten unter 10; Name und Port
+des Browser-Modus unter Linux nur für den eigenen Benutzer lesbar; Größen- und Aufwandsgrenzen im Import aus dem
+alten Planungsprogramm; Regelwerte und Importzahlen begrenzt; die Leser-Rolle sieht weniger.
+
+Grenzen: Während eines Imports oder einer Stammdatenänderung warten schreibende Anfragen, bis sie fertig sind. Die
+Origin-Prüfung gilt nur im Server-Betrieb. Schwache bcrypt-Hashes verhindern den Start erst ab 1.0.
+
 - **Gleichzeitige Änderungen am selben Monat:** Speicherte jemand den Planungsmonat genau zwischen zwei Lesezugriffen
   einer anderen Anfrage, konnte die Antwort den alten Inhalt mit der neuen Revision zeigen, und ein Planungslauf
   konnte als aktuell gelten, obwohl er auf dem Stand vor der Änderung plante. Planungsmonat und Revision kommen jetzt
@@ -68,7 +86,12 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 - **Regeln (Doku):** Spielraum im Wochenschnitt, Monatsobergrenze und Kalenderhalbjahr als Planungsannahmen bzw.
   Standard benannt, nicht als Norm.
 
-- **Härtung** bei Regelwerten, Importdaten und den Daten der Leser-Rolle.
+- **Grenzen für Regelwerte und Importzahlen:** Regelwerte müssen endliche Zahlen sein, Stunden höchstens 168,
+  Prozentwerte höchstens 100; früher gespeicherte größere Stundenwerte rechnet die Planung mit 168 Stunden. Der
+  Import lehnt nicht endliche oder negative Zähler und Stunden in der Historie ab, wie es das Datenformat verlangt.
+
+- **Leser-Rolle strenger:** Leser sehen keine Fairness-Treffer, keinen Saldo der Ausgleichsruhe und keine
+  Diensthistorie der Personen mehr. Ein Test legt für jedes Feld fest, ob Leser es sehen.
 
 ## 0.54.0 (2026-12-14)
 
