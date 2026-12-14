@@ -606,7 +606,8 @@ public class MasterDataService {
         synchronized (Store.DATASET_LOCK) {
             List<YearMonth> all = Stream.concat(store.periodMonths().stream(),
                     store.plans().stream().map(p -> p.plan().month())).distinct().sorted().toList();
-            return plans.withMonths(all, () -> changeLocked(revision, change, all));
+            // one transaction inside the locks: a failure leaves master data, months and plans as they were
+            return plans.withMonths(all, () -> store.transaction(() -> changeLocked(revision, change, all)));
         }
     }
 

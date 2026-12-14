@@ -280,7 +280,8 @@ public class ImportResource {
         ImportSummary s = plans.withMonths(Stream.of(raw.periods().stream().map(Period::month),
                 store.plans().stream().map(p -> p.plan().month()), store.periodMonths().stream())
                 .flatMap(m -> m).distinct().toList(),
-                () -> saveChecked(raw, merged, kept, applied, forClosed));
+                // one transaction inside the locks: a failure leaves master data, months and plans as they were
+                () -> store.transaction(() -> saveChecked(raw, merged, kept, applied, forClosed)));
         if (forClosed.isEmpty()) {
             return s;
         }
