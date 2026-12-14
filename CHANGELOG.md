@@ -23,6 +23,12 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   verliert sie ab diesem Tag ihre Dienste und Eingaben wie bisher. Kommt sie in einem späteren Import wieder, gilt
   sie wieder normal ([REST-Schnittstelle](docs/api.md#stammdaten-und-import)).
 
+- **Vormonatsdienste mit einer Schicht, die es nicht mehr gibt:** Behält ein abgeschlossener Vormonat Dienste einer
+  Schicht, die ein späterer Import nicht mehr enthält, prüft die Planung Ruhezeit, Wochenruhe und Blöcke am
+  Monatsanfang nicht gegen diese Dienste. Das blieb bisher unbemerkt. Der Dienstplan zeigt jetzt „Vormonatsdienste
+  ohne Schicht“ mit der Zahl, und der Planstatus hat dafür das Feld `previousUnknownShifts`. Am Planen und an der
+  Bewertung ändert sich nichts.
+
 - **Import während einer Planung:** Der Import ist jetzt gesperrt, solange irgendein Monat geplant wird, nicht nur
   ein importierter (`409 import.solving`). Ein Lauf hätte sonst seinen Plan auf den alten Stammdaten gespeichert.
 

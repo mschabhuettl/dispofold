@@ -795,6 +795,8 @@ export const TEXTS = {
   'roster.finished': 'Planung beendet',
   'roster.finishedTimeLimit': 'Planung beendet: Zeitgrenze erreicht, Plan hängt vom Rechner ab',
   'roster.timeLimitReached': 'Zeitgrenze erreicht',
+  'roster.previousUnknown': '{count|Vormonatsdienst|Vormonatsdienste} ohne Schicht',
+  'roster.previousUnknownHelp': 'Im Vormonat stehen in der Woche vor diesem Monat Dienste mit einer Schicht, die es in den Stammdaten nicht mehr gibt. Ruhezeit, Wochenruhe und Blöcke am Monatsanfang werden gegen diese Dienste nicht geprüft.',
   'roster.timeLimitHelp': 'Die Planung endete an ihrem Zeitlimit, bevor sie alle Schritte gemacht hatte. Der Plan hängt vom Rechner ab: Derselbe Startwert ergibt auf einem anderen Rechner einen anderen Plan. Kürzere Schichten nach den Diensten für das Soll nimmt sie danach höchstens 30 Sekunden lang; was dann noch möglich ist, nimmt ein Lauf mit größerem Zeitlimit.',
   'roster.started': 'Planung gestartet',
   'roster.stopping': 'Planung wird beendet',

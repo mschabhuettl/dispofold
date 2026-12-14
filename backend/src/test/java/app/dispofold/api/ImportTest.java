@@ -108,6 +108,26 @@ class ImportTest {
     }
 
     @Test
+    void previousDutiesOfAShiftNoLongerThereAreShown() throws Exception {
+        java.time.YearMonth month = java.time.YearMonth.of(2038, 3);
+        java.time.YearMonth previous = month.minusMonths(1);
+        app.dispofold.model.Dataset d = TestData.dataset(month);
+        reimport(d);
+        cell(previous, "P0002", previous.lengthOfMonth(), "DR-N");
+        given().post("/api/plans/" + previous + "/finalize").then().statusCode(200);
+        try {
+            // the shift leaves the source; the closed previous month keeps its duty
+            reimport(new app.dispofold.model.Dataset(d.format(), d.version(), d.source(), d.areas(),
+                    d.shifts().stream().filter(s -> !s.id().equals("DR-N")).toList(), d.demand(), d.holidays(),
+                    d.absenceTypes(), d.people(), d.restrictions(), d.history(), d.periods()));
+            // the rest at the month start cannot be checked against it: the state says so
+            given().get("/api/plans/" + month).then().statusCode(200).body("previousUnknownShifts", equalTo(1));
+        } finally {
+            given().post("/api/plans/" + previous + "/reopen").then().statusCode(200);
+        }
+    }
+
+    @Test
     void anImportIsRefusedWhileAnyMonthIsBeingPlanned() throws Exception {
         java.time.YearMonth planned = java.time.YearMonth.of(2034, 5);
         given().contentType(ContentType.JSON).body(mapper.writeValueAsString(TestData.dataset(planned)))

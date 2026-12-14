@@ -82,10 +82,12 @@ public class PlanService {
      * @param issued when the plan was last printed or exported (null: never); "Planen" then offers to fill gaps only
      * @param timeLimitReached the last solve ended at its time limit before its move limit: the plan depends on the
      *        speed of the machine
+     * @param previousUnknownShifts the previous month's duties in the week before the month with a shift the master
+     *        data no longer have; the rules at the month start do not see them
      */
     public record PlanState(Plan plan, boolean solving, long elapsedMillis, int hardViolations, boolean stale,
             boolean previousMonthChanged, boolean previousFromPlan, long improvedMillis, Instant issued,
-            boolean timeLimitReached) {
+            boolean timeLimitReached, int previousUnknownShifts) {
     }
 
     /**
@@ -237,13 +239,26 @@ public class PlanService {
                 && !stored.previousHash().equals(previousHash(month));
         boolean fromPlan = previousPlan(month) != null;
         Instant issued = stored == null ? null : stored.issued();
+        int unknown = previousUnknownShifts(month);
         if (run != null) {
             return new PlanState(plan, true, Math.max(run.elapsedMillis, (System.nanoTime() - run.started) / 1_000_000),
-                    run.hardViolations, stale, previousChanged, fromPlan, run.elapsedMillis, issued, false);
+                    run.hardViolations, stale, previousChanged, fromPlan, run.elapsedMillis, issued, false, unknown);
         }
         return new PlanState(plan, isSolving(month), stored == null ? 0 : stored.elapsedMillis(),
                 stored == null ? 0 : stored.hardViolations(), stale, previousChanged, fromPlan, 0, issued,
-                stored != null && stored.timeLimitReached());
+                stored != null && stored.timeLimitReached(), unknown);
+    }
+
+    /**
+     * The previous month's duties in the week before the month whose shift the master data no longer have: the rules
+     * at the month start (rest, weekly rest, blocks) cannot look at them, so the plan says how many there are.
+     */
+    private int previousUnknownShifts(YearMonth month) {
+        Set<String> shifts = dataset().shifts().stream().map(ShiftType::id).collect(Collectors.toSet());
+        LocalDate first = month.atDay(1);
+        return (int) previousDuties(month, period(month)).stream().filter(d -> d.shiftId() != null
+                && !shifts.contains(d.shiftId()) && d.date().isBefore(first) && !d.date().isBefore(first.minusDays(7)))
+                .count();
     }
 
     /** Notes that the plan was printed or exported; neither the plan nor whether it is up to date changes. */
