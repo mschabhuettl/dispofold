@@ -65,8 +65,8 @@ am Anfang des Kürzels passen muss.
 - **Zuordnung speichern** speichert sie; der Server prüft sie dabei noch einmal und weist eine fehlerhafte ab.
   Ungespeicherte Änderungen sind markiert, und beim Verlassen der Seite fragt Dispofold nach.
 - **mapping.json laden** steht oben neben **Zuordnung speichern**. Die Datei ersetzt die gespeicherte Zuordnung und
-  wird sofort gespeichert, nach derselben Prüfung wie beim Speichern; weist der Server sie ab, bleibt alles, wie es
-  war, und die Seite nennt den Fehler.
+  wird sofort gespeichert, nach derselben Prüfung wie beim Speichern; besteht sie die Prüfung nicht, bleibt alles,
+  wie es war, und die Seite listet jedes Problem auf, bis zum nächsten Speichern.
 - Nach dem Speichern führt **Weiter: Monat einlesen** zurück zu **Übernehmen**.
 - Ganz unten, im Abschnitt **Für Fachleute: JSON**, steht zugeklappt **Als mapping.json speichern, JSON anzeigen und
   bearbeiten**: **Als mapping.json speichern** speichert die Zuordnung als Datei, und das Textfeld zeigt sie als

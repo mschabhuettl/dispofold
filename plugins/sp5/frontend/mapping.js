@@ -40,6 +40,8 @@ export async function render(root, ctx) {
   const codesBox = h('div', { id: 'sp5-codes', 'aria-live': 'polite' });
   // the next step once the mapping is saved
   const next = h('a.btn.btn-primary', { id: 'sp5-map-next', href: TAKE_OVER, hidden: true }, t('plugin.sp5.map.next'));
+  // why a loaded mapping.json was not saved, until the next save
+  const loadProblems = h('div', { id: 'sp5-map-load-problems', 'aria-live': 'polite' });
 
   const button = (label, onclick, attrs = {}) => h('button.btn.btn-secondary.btn-small', { type: 'button', onclick, ...attrs }, label);
 
@@ -455,6 +457,7 @@ export async function render(root, ctx) {
     dirty = false;
     marker.hidden = true;
     next.hidden = false;
+    loadProblems.replaceChildren();
     none?.remove(); // a mapping is saved now
     return true;
   }
@@ -535,7 +538,17 @@ export async function render(root, ctx) {
     const value = parse(await chosen.text());
     file.value = '';
     if (value === undefined) return toast(t('plugin.sp5.mapping.invalidJson'), true);
-    if (confirm(t('plugin.sp5.map.replaceConfirm'))) await store(t('plugin.sp5.map.saved'), value);
+    if (!confirm(t('plugin.sp5.map.replaceConfirm'))) return undefined;
+    // the check of saving first (the server checks again when saving): a refused file keeps the list of its problems
+    const found = await guarded(() => api.post('zuordnung/pruefen', value));
+    if (!found) return undefined;
+    const errors = found.errors ?? [];
+    if (errors.length) {
+      loadProblems.replaceChildren(h('div.alert.alert-error', { role: 'alert' }, h('strong', {}, t('plugin.sp5.map.loadRefused', { count: errors.length })),
+        h('ul', {}, errors.map((e) => h('li', {}, e)))));
+      return undefined;
+    }
+    await store(t('plugin.sp5.map.saved'), value);
     return undefined;
   });
   const load = h('button.btn.btn-secondary', { id: 'sp5-map-load', type: 'button', onclick: () => file.click() }, t('plugin.sp5.map.file'));
@@ -563,6 +576,7 @@ export async function render(root, ctx) {
     none ?? '',
     assistant,
     h('div.toolbar', { id: 'sp5-map-top' }, load, file, save, marker, next),
+    loadProblems,
     h('section.section', { 'aria-labelledby': 'h-sp5-map-check' }, h('h2', { id: 'h-sp5-map-check' }, t('plugin.sp5.map.check'),
       info(t('plugin.sp5.map.check.help'), t('plugin.sp5.map.check'))), problems),
     proposalSection,

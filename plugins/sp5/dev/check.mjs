@@ -403,12 +403,12 @@ export default async function run({ base, browser, check, shots }) {
   check('no way on to Einlesen while the editor has unsaved changes', await page.locator('#sp5-map-next').isHidden());
   const mappingBefore = await storedMapping();
   const editorBefore = await page.inputValue('#sp5-map-json');
-  const refusedPut = page.waitForResponse((r) => r.url().endsWith('/api/plugins/sp5/einstellungen') && r.request().method() === 'PUT');
-  await page.setInputFiles('#sp5-map-file', { name: 'mapping.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...MAPPING, areas: [] })) });
-  await refusedPut;
-  await page.waitForSelector('#toast:not([hidden])');
-  check('a loaded file the check refuses: nothing saved, the error shown', await storedMapping() === mappingBefore
-    && (await text(page, '#toast'))?.includes('kein Bereich'), await text(page, '#toast'));
+  await page.setInputFiles('#sp5-map-file', { name: 'mapping.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...MAPPING, areas: [], extra: 1 })) });
+  await page.waitForSelector('#sp5-map-load-problems .alert-error');
+  check('a loaded file the check refuses: nothing saved, every problem shown and kept', await storedMapping() === mappingBefore
+    && (await page.locator('#sp5-map-load-problems li').count()) > 1 && (await text(page, '#sp5-map-load-problems'))?.includes('kein Bereich')
+    && (await text(page, '#sp5-map-load-problems'))?.includes('„extra“'),
+  await text(page, '#sp5-map-load-problems'));
   check('a refused file leaves the editor as it was', await page.inputValue('#sp5-map-json') === editorBefore);
   await page.setInputFiles('#sp5-map-file', { name: 'mapping.json', mimeType: 'application/json', buffer: Buffer.from('{ kaputt') });
   await page.waitForFunction(() => document.querySelector('#toast')?.textContent.includes('kein gültiges JSON'));
@@ -418,6 +418,7 @@ export default async function run({ base, browser, check, shots }) {
   await page.waitForFunction(() => document.querySelector('#toast')?.textContent.includes('Zuordnung gespeichert'));
   check('an uploaded file replaces the editor after the confirmation', (await page.locator('[data-section="ignoreShifts"] tbody tr').count()) === 1);
   check('loading saves at once', JSON.parse(await storedMapping()).ignoreShifts?.[0] === 'T*' && await page.isHidden('#sp5-map-dirty'));
+  check('saved: the problems of the refused file are gone', await page.locator('#sp5-map-load-problems .alert').count() === 0);
   check('after saving: "Weiter: Monat einlesen" to Übernehmen', await page.isVisible('#sp5-map-next') && (await text(page, '#sp5-map-next')) === 'Weiter: Monat einlesen'
     && (await page.getAttribute('#sp5-map-next', 'href')) === T);
   // the newer edit is saved: the editor changed after unapplied JSON, then JSON typed after the editor

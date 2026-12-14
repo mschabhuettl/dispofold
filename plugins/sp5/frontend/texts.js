@@ -223,6 +223,7 @@ export const TEXTS = {
   'plugin.sp5.map.file': 'mapping.json laden',
   'plugin.sp5.map.replaceConfirm': 'Die Datei ersetzt die gespeicherte Zuordnung. Fortfahren?',
   'plugin.sp5.map.next': 'Weiter: Monat einlesen',
+  'plugin.sp5.map.loadRefused': 'Die Datei ist nicht gespeichert, die Zuordnung bleibt, wie sie war. {count|Problem|Probleme}:',
   'plugin.sp5.map.check': 'Prüfung',
   'plugin.sp5.map.check.help': 'Der Server prüft die Zuordnung nach jeder Änderung wie der Export. Gespeichert werden kann sie trotzdem; der Server entscheidet beim Speichern.',
   'plugin.sp5.map.problems': '{count|Problem|Probleme}:',
