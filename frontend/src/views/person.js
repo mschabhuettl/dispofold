@@ -211,6 +211,7 @@ function figures(explanation, person, areaNames, constraintLabels, nightDistribu
         kpi(t('person.kpi.compRestPlanned'), fmt.num(s.compRestPlanned), t('help.figure.compRestPlanned')),
         // compensatory-rest balance and the hours account are personal: planners only (viewers get null)
         canEdit && kpi(t('person.kpi.compRestEarned'), fmt.num(s.compRestEarned), t('help.figure.compRestEarned')),
+        s.freeDayHoursEarned != null && kpi(t('person.kpi.freeDayHours'), hours(s.freeDayHoursEarned), t('help.figure.freeDayHoursEarned')),
         canEdit && kpi(t('person.kpi.compRestOpenAfter'), fmt.num(s.compRestBalanceAfter), t('help.figure.compRestBalanceAfter')))),
     planned && mixSection(s, person.shiftMix, areaNames, nightDistribution),
     h('section.section', { 'aria-labelledby': 'h-hist' }, h('h2', { id: 'h-hist' }, t('person.section.history')),
