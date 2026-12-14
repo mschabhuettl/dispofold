@@ -577,13 +577,13 @@ export async function render(root, ctx) {
   const jumps = h('nav.jump-links', { 'aria-label': t('plugin.sp5.map.jump') }, jumpTo('h-sp5-propose', t('plugin.sp5.propose.title')),
     ...[...ENTRY_LISTS, ...PATTERN_LISTS].map((s) => jumpTo(`h-sp5-map-${s}`, t(`plugin.sp5.map.${s}`))), jumpTo('h-sp5-codes', t('plugin.sp5.codes.title')));
   root.append(h('h1', {}, t('plugin.sp5.map.title')),
-    h('p', { id: 'sp5-map-intro' }, t('plugin.sp5.map.intro')),
-    jumps,
-    none ?? '',
-    assistant,
+  // the actions right under the title and its one sentence of intro, before the jump links
     h('div.toolbar', { id: 'sp5-map-top' }, load, file, save, marker, next),
     loadProblems,
     h('section.section', { 'aria-labelledby': 'h-sp5-map-check' }, h('h2', { id: 'h-sp5-map-check' }, t('plugin.sp5.map.check'),
+    none ?? '',
+    jumps,
+    assistant,
       info(t('plugin.sp5.map.check.help'), t('plugin.sp5.map.check'))), problems),
     proposalSection,
     editor,

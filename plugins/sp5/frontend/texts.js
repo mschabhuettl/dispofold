@@ -218,7 +218,6 @@ export const TEXTS = {
   // Zuordnung
   'plugin.sp5.map.title': 'Zuordnung',
   'plugin.sp5.map.jump': 'Abschnitte der Zuordnung',
-  'plugin.sp5.map.intro': 'Die Zuordnung übersetzt Schichtplaner 5 in Dispofold: welche Arbeitsplätze getrennt geplant werden (Bereiche), welcher Dienstcode zu welchem Bereich gehört (Schichtregeln), welche Gruppe wo arbeiten darf (Gruppen) und welche Abwesenheit die Ersatzruhe ist. Die Vorschläge aus dem Ordner füllen sie; hier lässt sich jeder Eintrag ändern.',
   'plugin.sp5.map.none': 'Noch keine Zuordnung gespeichert. Am einfachsten: oben bei „Vorschläge“ die Bereiche kurz prüfen und „Alle Vorschläge übernehmen und speichern“ wählen. Wer schon eine mapping.json hat, lädt sie stattdessen.',
   'plugin.sp5.map.save': 'Zuordnung speichern',
   'plugin.sp5.map.saved': 'Zuordnung gespeichert',

@@ -614,7 +614,10 @@ export default async function run({ base, browser, check, shots }) {
   await page.click('nav.jump-links [data-jump="h-sp5-map-groups"]');
   check('a jump link moves the focus to its section', (await page.evaluate(() => document.activeElement?.id)) === 'h-sp5-map-groups');
   if (shots) await page.screenshot({ path: join(shots, 'sp5-zuordnung-sprung.png') });
-  check('the page says what the mapping is', (await text(page, '#sp5-map-intro'))?.startsWith('Die Zuordnung übersetzt Schichtplaner 5 in Dispofold'));
+  check('one sentence of intro, then the actions right under the title, before the jump links', await page.locator('#sp5-map-intro').count() === 0
+    && await page.evaluate(() => document.querySelector('#main .page-intro')?.nextElementSibling?.id) === 'sp5-map-top'
+    && await page.evaluate(() => Boolean(document.querySelector('#sp5-map-top').compareDocumentPosition(document.querySelector('nav.jump-links'))
+      & Node.DOCUMENT_POSITION_FOLLOWING)), await page.evaluate(() => document.querySelector('#main .page-intro')?.nextElementSibling?.id));
   const intros = await page.$$eval('[data-intro]', (ps) => Object.fromEntries(ps.map((x) => [x.dataset.intro, x.textContent])));
   check('each section says what it is for', intros.areas?.startsWith('Arbeitsplätze, die getrennt besetzt werden')
     && intros.shifts?.startsWith('Zu welchem Bereich gehört dieser Dienstcode?') && intros.groups?.includes('Sammelgruppen')

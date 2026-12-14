@@ -8,7 +8,10 @@ Kasten **Vorschläge** ganz oben (siehe [Vorschläge](#vorschläge)).
 
 ![Die Zuordnung mit Bereichen und Schichtregeln](img/zuordnung.png)
 
-Die Seite ist lang; oben führen Links zu jedem Abschnitt, von den Vorschlägen bis **Im Ordner**.
+Direkt unter dem Titel stehen **mapping.json laden** und **Zuordnung speichern**. Die Zuordnung sagt, welche
+Arbeitsplätze getrennt geplant werden (Bereiche), welcher Dienstcode zu welchem Bereich gehört (Schichtregeln),
+welche Gruppe wo arbeiten darf (Gruppen) und welche Abwesenheit die Ersatzruhe ist. Die Seite ist lang; Links führen
+zu jedem Abschnitt, von den Vorschlägen bis **Im Ordner**.
 
 ## Vorschläge
 
@@ -67,7 +70,7 @@ am Anfang des Kürzels passen muss.
   fehlerfrei, und jedes Kürzel des Ordners hat eine Regel oder ist ignoriert.
 - **Zuordnung speichern** speichert sie; der Server prüft sie dabei noch einmal und weist eine fehlerhafte ab.
   Ungespeicherte Änderungen sind markiert, und beim Verlassen der Seite fragt Dispofold nach.
-- **mapping.json laden** steht oben neben **Zuordnung speichern**. Die Datei ersetzt die gespeicherte Zuordnung und
+- **mapping.json laden** steht oben neben **Zuordnung speichern**, direkt unter dem Titel. Die Datei ersetzt die gespeicherte Zuordnung und
   wird sofort gespeichert, nach derselben Prüfung wie beim Speichern; besteht sie die Prüfung nicht, bleibt alles,
   wie es war, und die Seite listet jedes Problem auf, bis zum nächsten Speichern.
 - Nach dem Speichern führt **Weiter: Monat einlesen** zurück zu **Übernehmen**.
