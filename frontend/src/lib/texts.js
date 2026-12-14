@@ -1570,6 +1570,7 @@ export const TEXTS = {
   'error.import.badMonth': 'Historie von Person {personId}: „{month}“ ist kein Monat im Format JJJJ-MM.',
   'error.import.badHistorySource': 'Historie von Person {personId}, {month}: die Quelle muss „import“ oder „plan“ sein.',
   'error.import.badWeeklyHours': 'Person {personId}: Wochenstunden müssen größer als 0 sein (angegeben: {weeklyHours}).',
+  'error.import.badHistoryValue': 'Person {personId}, Historie {month}: ungültiger Wert für {field} ({value}); Zahlen und Stunden müssen endlich und mindestens 0 sein.',
   'error.import.badReplacedHours': 'Person {personId}, Abwesenheit am {date}: die Stunden des ersetzten Dienstes müssen zwischen 0 und 24 liegen (angegeben: {replacedHours}).',
   'error.import.badShiftMix': 'Person {personId}: Die gewohnte Verteilung ist ungültig (je Gruppe zusammen 100 %, Bereiche nur aus den Bereichen der Person).',
   'error.import.badEmployment': 'Person {personId}: der Austritt liegt vor dem Eintritt.',

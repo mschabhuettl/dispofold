@@ -288,7 +288,8 @@ der Monat des Eintrags.
 | `import.sickTwice` | | mehr als eine Abwesenheitsart ist als Krankenstand markiert (`sick`) |
 | `import.badMonth` | `personId`, `month` | Monat eines Historieneintrags ist nicht `YYYY-MM` |
 | `import.badHistorySource` | `personId`, `month` | `source` eines Historieneintrags ist weder `import` noch `plan` |
-| `import.badWeeklyHours` | `personId`, `weeklyHours` | Wochenstunden einer Person oder eines Historieneintrags kleiner oder gleich 0 |
+| `import.badWeeklyHours` | `personId`, `weeklyHours` | Wochenstunden einer Person oder eines Historieneintrags kleiner oder gleich 0 oder nicht endlich |
+| `import.badHistoryValue` | `personId`, `month`, `field`, `value` | Zahl oder Stunden eines Historieneintrags negativ oder nicht endlich (Kontostand: nicht endlich) |
 | `import.badReplacedHours` | `personId`, `date`, `replacedHours` | Stunden des ersetzten Dienstes einer Abwesenheit nicht zwischen 0 und 24 |
 | `import.badEmployment` | `personId` | `exitDate` liegt vor `entryDate` |
 | `import.badShiftMix` | `personId` | gewohnte Verteilung ungültig: Anteil außerhalb von 0 bis 1, Summe ungleich 1 oder Bereich, der nicht zur Person gehört |

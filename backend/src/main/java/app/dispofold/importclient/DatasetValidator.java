@@ -178,7 +178,7 @@ public final class DatasetValidator {
         });
 
         nonNull(d.people(), (p, i) -> {
-            if (!(p.weeklyHours() > 0)) {
+            if (!(p.weeklyHours() > 0 && Double.isFinite(p.weeklyHours()))) {
                 error("import.badWeeklyHours", "personId", p.id(), "weeklyHours", p.weeklyHours());
             }
             if (p.areaIds() == null) {
@@ -258,8 +258,28 @@ public final class DatasetValidator {
                     && !HistoryEntry.PLAN.equals(h.source())) {
                 error("import.badHistorySource", "personId", h.personId(), "month", month);
             }
-            if (h.weeklyHours() != null && !(h.weeklyHours() > 0)) {
+            if (h.weeklyHours() != null && !(h.weeklyHours() > 0 && Double.isFinite(h.weeklyHours()))) {
                 error("import.badWeeklyHours", "personId", h.personId(), "weeklyHours", h.weeklyHours());
+            }
+            Map<String, Number> counts = new LinkedHashMap<>();
+            counts.put("nights", h.nights());
+            counts.put("weekendsWorked", h.weekendsWorked());
+            counts.put("holidays", h.holidays());
+            counts.put("unpopular", h.unpopular());
+            counts.put("wishes", h.wishes());
+            counts.put("wishesMet", h.wishesMet());
+            counts.put("compRestUsed", h.compRestUsed());
+            counts.put("compRestEarned", h.compRestEarned());
+            counts.put("hours", h.hours());
+            counts.forEach((field, value) -> {
+                if (!(value.doubleValue() >= 0 && Double.isFinite(value.doubleValue()))) {
+                    error("import.badHistoryValue", "personId", h.personId(), "month", month, "field", field,
+                            "value", value);
+                }
+            });
+            if (h.hoursAccountAfter() != null && !Double.isFinite(h.hoursAccountAfter())) {
+                error("import.badHistoryValue", "personId", h.personId(), "month", month, "field",
+                        "hoursAccountAfter", "value", h.hoursAccountAfter());
             }
         });
     }

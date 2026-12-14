@@ -16,7 +16,6 @@ import app.dispofold.model.HistoryEntry;
 import app.dispofold.model.Holiday;
 import app.dispofold.model.Period;
 import app.dispofold.model.Person;
-import app.dispofold.model.Rules;
 import app.dispofold.model.ShiftCategory;
 import app.dispofold.model.ShiftType;
 import app.dispofold.model.Wish;
@@ -62,17 +61,18 @@ public final class TestData {
                 List.of(period));
     }
 
-    /** The rules with one value replaced, by the name of its record component. */
-    public static Rules rulesWith(Rules r, String name, Object value) {
+    /** The record with one value replaced, by the name of its component. */
+    @SuppressWarnings("unchecked")
+    public static <T extends Record> T with(T r, String name, Object value) {
         try {
-            var components = Rules.class.getRecordComponents();
+            var components = r.getClass().getRecordComponents();
             Object[] args = new Object[components.length];
             Class<?>[] types = new Class<?>[components.length];
             for (int i = 0; i < components.length; i++) {
                 types[i] = components[i].getType();
                 args[i] = components[i].getName().equals(name) ? value : components[i].getAccessor().invoke(r);
             }
-            return Rules.class.getDeclaredConstructor(types).newInstance(args);
+            return (T) r.getClass().getDeclaredConstructor(types).newInstance(args);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
