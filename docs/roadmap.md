@@ -98,9 +98,12 @@ One or two lines per version; the details are in the
 - **0.55.0** Concurrent changes to months, imports and closing stay consistent; import and master data changes are
   all or nothing; sign-in, server and import hardened.
 
-## Next release (0.56.0)
+- **0.56.0** A duty must not reach into a day protected as a whole calendar day (an absence or the day after the exit),
+  with a setting per absence type; fixes around clock changes, averaging and fixed duties.
 
-Nothing is planned for it yet; the [milestone 0.56.0](https://github.com/mschabhuettl/dispofold/milestone/11) collects
+## Next release (0.57.0)
+
+Nothing is planned for it yet; the [milestone 0.57.0](https://github.com/mschabhuettl/dispofold/milestone/12) collects
 what goes in.
 
 ## 1.0

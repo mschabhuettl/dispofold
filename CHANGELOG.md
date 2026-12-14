@@ -5,28 +5,46 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
-- **Zellen an Tagen mit fester Vorgabe (Kandidat):** Ein importierter Plan, eine Zelle ohne Fixierung über die
+## 0.56.0 (2026-12-14)
+
+**Neue harte Regel „Geschützter Tag“: Kein Dienst darf in einen Tag mit einer Abwesenheit hineinreichen, deren Art
+den ganzen Kalendertag schützt, auch kein Nachtdienst vom Vortag, und keiner in den ersten Tag, an dem eine Person
+nicht mehr dabei ist. Ohne eigene Angabe schützen die Arten, die das Soll kürzen, außer Krankmeldung, Ersatzruhe und
+der Ersatz-Art des Imports aus dem alten Planungsprogramm; umstellen lässt sich das je Art unter Stammdaten,
+Abwesenheitsarten, „Ganzer Kalendertag geschützt“.**
+**Offene, bereits geplante Monate gelten nach dem Update als veraltet. Wer den Plan behalten will, muss nichts tun:
+Er bleibt, wie er ist, und lässt sich abschließen (mit „Trotzdem abschließen“) und exportieren; die Analyse zeigt
+einen solchen Dienst aber als harten Verstoß. Abhilfe: neu planen (der Lauf hält die Regel ein), den Dienst ändern
+oder die Art umstellen.**
+**Abgeschlossene Monate bleiben unverändert; ihre Analyse und ihr Export zeigen einen solchen Dienst aber als
+Verstoß (Dateiname mit „mit-verstoessen“).**
+
+Die Datenbank bekommt keine neue Migration; der Standard je Art gilt, solange eine Art keine eigene Angabe hat.
+Dazu kommen Korrekturen an Zeitumstellung, Durchrechnung und festen Vorgaben. Wie viele gespeicherte Pläne die neue
+Regel berühren, zählt `GET /api/data/counts` ohne Namen.
+
+- **Zellen an Tagen mit fester Vorgabe:** Ein importierter Plan, eine Zelle ohne Fixierung über die
   Schnittstelle, das Rückgängigmachen einer Abwesenheit oder das Löschen einer Schicht konnten an einem Tag mit fester
   Vorgabe eine andere Zelle hinterlassen, als die Auswertung annahm. Auf diesen Wegen wird die Zelle jetzt zur
   fixierten Vorgabe (#51).
 
-- **Gutschrift über die Zeitumstellung (Kandidat):** Ersetzte eine Abwesenheit einen Dienst in der Nacht der
+- **Gutschrift über die Zeitumstellung:** Ersetzte eine Abwesenheit einen Dienst in der Nacht der
   Zeitumstellung, wurden die Stunden laut Schichtkatalog gutgeschrieben statt der echten (eine Stunde zu wenig oder
   zu viel). Die Gutschrift rechnet jetzt mit Datum und Zeitzone wie die Dienste selbst (#50).
 
-- **Dienst in der übersprungenen Stunde (Kandidat):** Ein Dienst, der am Tag der Umstellung auf Sommerzeit in der
+- **Dienst in der übersprungenen Stunde:** Ein Dienst, der am Tag der Umstellung auf Sommerzeit in der
   übersprungenen Stunde beginnt und vor ihrem Ende auf der neuen Uhr endet, hatte eine negative Dauer. Das Ende liegt
   jetzt nie vor dem Beginn; ein solcher Dienst dauert an diesem Tag 0 Minuten (#49).
 
-- **Durchrechnung ohne Dienste im Monat (Kandidat):** Lag eine Person mit vollständiger Historie schon allein mit
+- **Durchrechnung ohne Dienste im Monat:** Lag eine Person mit vollständiger Historie schon allein mit
   ihren bisherigen Stunden über der Durchschnittsgrenze und hatte im Planungsmonat keinen Dienst, meldete die
   Prüfung keinen Verstoß. Personen ohne Dienst zählen jetzt mit 0 Minuten im Monat (#48).
 
-- **Freie Sonntage bei einer Zeitumstellung am Samstag (Kandidat):** Ein Samstagsdienst, der in den Sonntag
+- **Freie Sonntage bei einer Zeitumstellung am Samstag:** Ein Samstagsdienst, der in den Sonntag
   hineinreicht, zählte in einer Zeitzone mit einem 23-Stunden-Samstag nicht als Sonntagsdienst, wenn er weniger als
   24 echte Stunden nach Samstag 00:00 endete. Verglichen wird jetzt mit der tatsächlichen Mitternacht (#47).
 
-- **Kein Dienst in einen geschützten Tag (Kandidat):** Ein Nachtdienst konnte in einen Urlaubstag oder in den Tag
+- **Kein Dienst in einen geschützten Tag:** Ein Nachtdienst konnte in einen Urlaubstag oder in den Tag
   nach dem Austritt hineinreichen, weil Abwesenheit und Austritt nur den Tag sperrten, an dem ein Dienst beginnt.
   Neue harte Regel „Geschützter Tag“: Kein Dienst reicht in einen Tag mit einer Abwesenheit, deren Art den ganzen
   Kalendertag schützt, oder in den ersten Tag, an dem die Person nicht mehr dabei ist, auch über den Monatsrand.
@@ -38,8 +56,11 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   geschützten Tag“), zählt ihn aber nicht, damit ein abgeschlossener oder importierter Vormonat keinen unlösbaren
   Verstoß hinterlässt. Sperren „nie“ gelten weiter für den Tag, an dem ein Dienst beginnt. Neu:
   `GET /api/data/counts` zählt ohne Namen, wie viele gespeicherte Pläne die Regel und weitere Regelkandidaten
-  berühren (#46). Nach dem Update können gespeicherte Pläne den neuen Verstoß zeigen, und Pläne mit Arten, deren
-  Schutz sich ändert (etwa wenn eine Art ohne eigene Angabe zur Krankmeldung wird), gelten als veraltet.
+  berühren (#46). Wird eine Art ohne eigene Angabe zur Krankmeldung, verliert sie den Schutz, und Pläne mit ihr
+  gelten als veraltet.
+
+- **Export mit einem Verstoß:** Die erste CSV-Zeile und der Hinweis im XLSX-Blatt sagen „1 Regelverstoß“ in der
+  Einzahl.
 
 ## 0.55.1 (2026-12-14)
 
