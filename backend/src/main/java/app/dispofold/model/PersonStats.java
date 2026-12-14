@@ -52,6 +52,8 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  *        has none of them (the setting off, none open before, no absence that takes one) and for viewers
  * @param freeDaysWithoutHours days of an absence whose type credits an open day off ({@link
  *        AbsenceCredit#FREE_DAY_HOURS}) while none was open: credited with nothing; null when there are none
+ * @param freeDaysEarnedInMonth such days on or after a day off earned in the same month (24 or 31 December): that one
+ *        can be taken from the next month on, the day is credited with nothing; null when there are none
  */
 public record PersonStats(String personId, double targetHours, double creditedHours, double plannedHours,
         double accountBefore, double accountAfter, int duties, int nights, int weekendsWorked, int weekendsOff,
@@ -67,5 +69,6 @@ public record PersonStats(String personId, double targetHours, double creditedHo
         @JsonInclude(JsonInclude.Include.NON_NULL) Integer creditFallbackDays,
         @JsonInclude(JsonInclude.Include.NON_NULL) Double freeDayHoursEarned,
         @JsonInclude(JsonInclude.Include.NON_NULL) List<FreeDayHours> freeDaysOpenAfter,
-        @JsonInclude(JsonInclude.Include.NON_NULL) Integer freeDaysWithoutHours) {
+        @JsonInclude(JsonInclude.Include.NON_NULL) Integer freeDaysWithoutHours,
+        @JsonInclude(JsonInclude.Include.NON_NULL) Integer freeDaysEarnedInMonth) {
 }

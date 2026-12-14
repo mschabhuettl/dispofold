@@ -63,7 +63,7 @@ public class PlanExporter {
     /** The key figures of the days off for 24 and 31 December and their headers: written only where they are set. */
     private static final Map<String, String> FREE_DAY_HEADERS = Map.of("freeDayHoursEarned", "Ersatz 24./31.12. (h)",
             "freeDaysOpenAfter", "Ersatz 24./31.12. offen danach", "freeDaysWithoutHours",
-            "Ersatztage ohne offenen Betrag");
+            "Ersatztage ohne offenen Betrag", "freeDaysEarnedInMonth", "Ersatztage vor dem Folgemonat");
 
     private static final List<String> WEEKDAYS = List.of("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So");
     private static final Locale DE = Locale.GERMAN;

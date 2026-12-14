@@ -50,7 +50,7 @@ public class ViewerFilter implements ContainerResponseFilter {
             "compRestEarned", "chargedHours", "creditedHours", "goalHours", "scaledGoalHours", "nightPool",
             "nightReason", "nightLoad", "nightMean", "weekendLoad", "holidayLoad", "unpopularLoad", "periodBalance",
             "accountRest", "accountCap", "creditFallbackDays", "freeDayHoursEarned", "freeDaysOpenAfter",
-            "freeDaysWithoutHours");
+            "freeDaysWithoutHours", "freeDaysEarnedInMonth");
 
     private static final Pattern PERIOD = Pattern.compile("api/periods/[^/]+");
     private static final Pattern ANALYSIS = Pattern.compile("api/plans/[^/]+/analysis");

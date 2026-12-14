@@ -189,7 +189,9 @@ class ChristmasEveNewYearsEveTest {
         PersonStats s = person(new TimefoldPlanningFacade().analyze(
                 new PlanningInput(dataset, period, base.rules(), base.assignments())), "P0004");
         assertThat(s.creditedHours()).isZero();
-        assertThat(s.freeDaysWithoutHours()).isEqualTo(1);
+        // told apart from a day off with nothing open: earned in the same month, to be entered from the next
+        assertThat(s.freeDaysWithoutHours()).isNull();
+        assertThat(s.freeDaysEarnedInMonth()).isEqualTo(1);
         assertThat(s.freeDaysOpenAfter()).containsExactly(new FreeDayHours(WEEKDAYS.atDay(24), 12));
     }
 }

@@ -405,6 +405,10 @@ public final class RosterAnalyzer {
             }
             openAfter.sort(java.util.Comparator.comparing(FreeDayHours::date));
         }
+        // a day off on or after a day earned in this December finds it open only from the next month
+        LocalDate earned = christmasEveMinutes > 0 ? month.atDay(24) : newYearsEveMinutes > 0 ? month.atDay(31) : null;
+        int earnedInMonth = earned == null ? 0 : (int) taken.withoutHours().stream().filter(x -> !x.isBefore(earned)).count();
+        int without = taken.withoutHours().size() - earnedInMonth;
         double target = staff.getCreditMinutes() * RosterBuilder.workdays(month, withoutTarget, person) / 60.0;
         double planned = plannedMinutes / 60.0;
         double credited = creditedMinutes / 60.0;
@@ -433,7 +437,7 @@ public final class RosterAnalyzer {
                 goal.restMinutes() == 0 ? null : round(goal.restMinutes() / 60.0),
                 goal.restMinutes() == 0 ? null : round(goal.capMinutes() / 60.0), fallback == 0 ? null : fallback,
                 freeDays ? round((christmasEveMinutes + newYearsEveMinutes) / 60.0) : null, openAfter,
-                taken.withoutHours() == 0 ? null : taken.withoutHours());
+                without == 0 ? null : without, earnedInMonth == 0 ? null : earnedInMonth);
     }
 
     /** The person's load in one comparison (see {@link #comparisonLoads}), null when not compared. */
