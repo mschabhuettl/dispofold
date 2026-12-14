@@ -251,6 +251,12 @@ def main(argv: list[str] | None = None) -> int:
             lines.append(f"Einschränkungen: {rc.get('rows', 0)} Zeilen; auf den Seiten {rc.get('statesOnRequest', 0)} Bereiche "
                          f"„nur von Hand“, {rc.get('statesNever', 0)} „nie“ und {rc.get('exceptions', 0)} Ausnahmen in "
                          f"{rc.get('lines', 0)} Zeilen")
+        if request.get("timeSpanAbsences"):
+            # since 0.57.0 (Dispofold only): an absence with a time span in the months is no absence; sp5_export.py
+            # takes it as a whole-day absence (and its first entry of a day wins), so absences and warnings differ
+            lines.append(f"Abwesenheiten mit Zeitspanne: {request['timeSpanAbsences']} Einträge nicht als Abwesenheit "
+                         "übernommen (nur Dispofold); Unterschiede bei den Abwesenheiten der Monate und bei den "
+                         "Warnungen sind deshalb zu erwarten")
         code, stderr = run_python(checkout, Path(args.daten).resolve(), work, request)
         if code != 0:
             lines.append(f"sp5_export.py endete mit Fehler (Code {code}); kein Vergleich möglich")

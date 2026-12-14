@@ -141,6 +141,15 @@ an der Abwesenheit auch keine Stunden mit. Die Gutschrift „Stunden des geplant
 übernommene Abwesenheiten zählen mit Wochenstunden / 5, und die Personenseite sagt das. Die Erweiterung lässt die
 Gutschrift aller Arten beim Standard.
 
+Eine Abwesenheit mit Zeitspanne (`5ABSEN` mit `INTERVAL`, etwa ein paar Stunden Ersatzruhe oder Zeitausgleich) ist
+kein freier Tag. In den eingelesenen Monaten übernimmt die Erweiterung sie deshalb nicht als Abwesenheit: keine
+Gutschrift, kein Tag vom Saldo, kein gesperrter Tag. Eine Warnung nennt ihre Zahl („… Abwesenheiten mit Zeitspanne
+(5ABSEN INTERVAL) nicht als Abwesenheit übernommen“), ohne Namen. Stehen an einem Tag eine ganztägige Abwesenheit und
+eine Zeitspanne, gilt die ganztägige, gleich in welcher Reihenfolge. In der Historie war eine Zeitspanne schon immer
+keine Abwesenheit: der Dienst des Tages zählt dort mit. Ein Dienst auf einer ignorierten Schicht an so einem Tag wird
+wie an jedem Tag ohne Abwesenheit zur Abwesenheit `EXT`. Der Kommandozeilen-Import rechnet wie `sp5_export.py` mit
+einer ganztägigen Abwesenheit (siehe [Technik](plugin-sp5-technik.md)).
+
 ## Istplan und Sonderdienste
 
 Von `5MASHI`, `5SPSHI` und `5ABSEN` zählt nur der Istplan: `TYPE` 1 ist der ursprüngliche Plan eines später

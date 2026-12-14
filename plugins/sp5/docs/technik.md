@@ -53,7 +53,12 @@ einer Person, ab 0.35.0 mit den Diensten je Monat in `months`): `anfrage.json` s
 `sp5-vergleich.py` nennt nur ihre Zahl. Mit der Option ruft `sp5-vergleich.py` `sp5_export.py` ein zweites Mal mit
 `--history-months` gleich `newAreaMonths` auf und setzt im Ergebnis von `sp5_export.py` die Regeln jedes neuen
 Bereichs aus diesem Lauf an die Stelle seiner ersten Regel (ohne Regel ans Ende), vor dem Schritt für „wie Minimum“;
-die Erweiterung macht es ebenso.
+die Erweiterung macht es ebenso. Eine Abwesenheit mit Zeitspanne (`5ABSEN` mit `INTERVAL`) in den eingelesenen
+Monaten übernimmt nur die Kommandozeile wie `sp5_export.py` als ganztägige Abwesenheit (der erste Eintrag eines
+Tages gewinnt); die Erweiterung übernimmt sie nicht (ab 0.57.0), lässt eine ganztägige Abwesenheit desselben Tages
+gelten und warnt mit der Zahl. `anfrage.json` sagt es mit `skipTimeSpans` und `timeSpanAbsences` (die Zahl);
+`sp5-vergleich.py` nennt die Zahl, und bei mehr als 0 sind Unterschiede bei den Abwesenheiten der Monate und bei den
+Warnungen zu erwarten.
 
 | Option in Dispofold | Kommandozeile von `sp5_export.py` |
 |---|---|
