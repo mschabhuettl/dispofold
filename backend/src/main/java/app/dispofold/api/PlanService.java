@@ -1210,6 +1210,9 @@ public class PlanService {
         plan.assignments().forEach(x -> duties.put(x.personId() + "|" + x.date(), x));
         Map<String, ShiftType> shifts = new HashMap<>();
         store.dataset().map(Dataset::shifts).orElse(List.of()).forEach(s -> shifts.put(s.id(), s));
+        String zone = store.rules().timeZone();
+        app.dispofold.solver.TimeLine timeLine = new app.dispofold.solver.TimeLine(
+                java.time.ZoneId.of(zone != null ? zone : Rules.DEFAULT_TIME_ZONE));
         List<Absence> absences = new ArrayList<>();
         for (Absence a : period.absences()) {
             String key = a.personId() + "|" + a.date();
@@ -1224,15 +1227,22 @@ public class PlanService {
             }
             PlanAssignment duty = duties.get(key);
             ShiftType shift = duty == null || duty.compRest() || duty.shiftId() == null ? null : shifts.get(duty.shiftId());
-            absences.add(new Absence(a.personId(), a.date(), a.typeCode(), shift == null ? 0.0 : hours(shift)));
+            absences.add(new Absence(a.personId(), a.date(), a.typeCode(),
+                    shift == null ? 0.0 : hours(shift, a.date(), timeLine)));
         }
         return new Period(period.month(), absences, period.wishes(), period.fixed(), period.previousDuties());
     }
 
-    /** Length of a shift in hours (over midnight: to the next day; equal times: 24 h). */
-    static double hours(ShiftType s) {
-        int minutes = Math.floorMod(s.end().toSecondOfDay() / 60 - s.start().toSecondOfDay() / 60, 24 * 60);
-        return (minutes == 0 ? 24 * 60 : minutes) / 60.0;
+    /**
+     * Real length of a shift on this day in hours (over midnight: to the next day; equal times: 24 h), one hour more
+     * or less in the nights the clock changes, as duties count.
+     */
+    static double hours(ShiftType s, LocalDate date, app.dispofold.solver.TimeLine timeLine) {
+        int start = s.start().toSecondOfDay() / 60;
+        int minutes = Math.floorMod(s.end().toSecondOfDay() / 60 - start, 24 * 60);
+        minutes = minutes == 0 ? 24 * 60 : minutes;
+        long from = timeLine.at(date, start);
+        return Math.max(0, timeLine.at(date, start + minutes) - from) / 60.0;
     }
 
     // Month closing

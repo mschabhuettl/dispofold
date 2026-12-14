@@ -5,6 +5,10 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
+- **Gutschrift über die Zeitumstellung (Kandidat):** Ersetzte eine Abwesenheit einen Dienst in der Nacht der
+  Zeitumstellung, wurden die Stunden laut Schichtkatalog gutgeschrieben statt der echten (eine Stunde zu wenig oder
+  zu viel). Die Gutschrift rechnet jetzt mit Datum und Zeitzone wie die Dienste selbst (#50).
+
 - **Dienst in der übersprungenen Stunde (Kandidat):** Ein Dienst, der am Tag der Umstellung auf Sommerzeit in der
   übersprungenen Stunde beginnt und vor ihrem Ende auf der neuen Uhr endet, hatte eine negative Dauer. Das Ende liegt
   jetzt nie vor dem Beginn; ein solcher Dienst dauert an diesem Tag 0 Minuten (#49).

@@ -364,6 +364,28 @@ class PlanAbsenceTest {
     }
 
     @Test
+    void theReplacedHoursOfANightOverTheClockChangeAreItsRealHours() throws Exception {
+        // 19:00 on 30 October to 07:00 on 31 October 2027 in Vienna lasts 13 real hours: the clock goes back
+        YearMonth october = YearMonth.of(2027, 10);
+        LocalDate day = october.atDay(30);
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(TestData.dataset(october)))
+                .post("/api/import/dataset?replace=true").then().statusCode(200);
+        given().contentType(ContentType.JSON)
+                .body(mapper.writeValueAsString(new app.dispofold.model.PlanAssignment("P0002", day, "DR-N", false,
+                        true)))
+                .put("/api/plans/" + october + "/cells").then().statusCode(200);
+        Map<String, Object> period = new java.util.HashMap<>(given().get("/api/periods/" + october).then()
+                .statusCode(200).extract().jsonPath().getMap("$"));
+        List<Object> absences = new java.util.ArrayList<>((List<?>) period.get("absences"));
+        absences.add(Map.of("personId", "P0002", "date", day.toString(), "typeCode", "U"));
+        period.put("absences", absences);
+        JsonPath saved = given().contentType(ContentType.JSON).body(mapper.writeValueAsString(period))
+                .put("/api/periods/" + october).then().statusCode(200).extract().jsonPath();
+        assertThat(saved.getDouble("absences.find { it.personId == 'P0002' && it.date == '" + day
+                + "' }.replacedHours")).isEqualTo(13.0);
+    }
+
+    @Test
     void theAnswerToAPeriodSaveIsTheStoredPeriod() throws Exception {
         LocalDate day = MONTH.atDay(15);
         Map<String, Object> period = storedPeriod();
@@ -481,10 +503,11 @@ class PlanAbsenceTest {
         putPeriod(back);
         assertThat(stale()).isFalse();
 
-        // which type a sick note offers first changes no plan
+        // which type a sick note offers first changes no plan (the type keeps protecting the whole day: without it
+        // the sick note's type would not, which changes plans)
         long revision = given().get("/api/dataset").then().extract().jsonPath().getLong("revision");
         String vacation = "{\"code\":\"U\",\"name\":\"Urlaub\",\"reducesTarget\":true,\"chargesAccount\":false,"
-                + "\"compensatoryRest\":false,\"color\":\"#A3C585\",\"sick\":true}";
+                + "\"compensatoryRest\":false,\"color\":\"#A3C585\",\"wholeDay\":true,\"sick\":true}";
         given().contentType(ContentType.JSON).header("If-Match", revision).body(vacation)
                 .put("/api/dataset/absenceTypes/U").then().statusCode(200);
         given().get("/api/dataset").then().body("absenceTypes.find { it.code == 'U' }.sick", equalTo(true));
