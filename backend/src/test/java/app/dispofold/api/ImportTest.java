@@ -112,6 +112,31 @@ class ImportTest {
     }
 
     @Test
+    void aPersonKeptForAClosedMonthLosesThePreviousDutiesAfterTheExclusion() throws Exception {
+        java.time.YearMonth closed = java.time.YearMonth.of(2045, 6);
+        java.time.YearMonth open = closed.plusMonths(2);
+        reimport(TestData.dataset(closed));
+        cell(closed, "P0006", 5, "AN-T");
+        given().post("/api/plans/" + closed + "/finalize").then().statusCode(200);
+        try {
+            // the inputs of a later month name a duty of P0006 on the day before it
+            given().contentType(ContentType.JSON).header("If-Match", "0").body("{\"absences\":[],\"wishes\":[],"
+                    + "\"fixed\":[],\"previousDuties\":[{\"personId\":\"P0006\",\"date\":\""
+                    + open.minusMonths(1).atEndOfMonth() + "\",\"shiftId\":\"AN-T\"},{\"personId\":\"P0001\","
+                    + "\"date\":\"" + open.minusMonths(1).atEndOfMonth() + "\",\"shiftId\":\"AN-T\"}]}")
+                    .put("/api/periods/" + open).then().statusCode(200);
+            app.dispofold.model.Dataset d = TestData.dataset(open.plusMonths(1));
+            reimport(new app.dispofold.model.Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(),
+                    d.demand(), d.holidays(), d.absenceTypes(), d.people().subList(0, 5), d.restrictions(),
+                    d.history(), d.periods()));
+            // P0006 is excluded from the month after the closed one: its duty after that leaves the inputs
+            given().get("/api/periods/" + open).then().body("previousDuties.personId", equalTo(List.of("P0001")));
+        } finally {
+            given().post("/api/plans/" + closed + "/reopen").then().statusCode(200);
+        }
+    }
+
+    @Test
     void previousDutiesOfAShiftNoLongerThereAreShown() throws Exception {
         java.time.YearMonth month = java.time.YearMonth.of(2038, 3);
         java.time.YearMonth previous = month.minusMonths(1);
