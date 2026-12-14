@@ -18,7 +18,8 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 - **Desktop-Pakete: Maven-Downloads mit Wiederholung und Cache:** Derselbe Schutz für den Bau der Linux-Pakete und
   des Windows-Setups: `scripts/desktop/package.sh` versucht den Maven-Schritt bis zu dreimal, und die CI hält die
   Maven-Dateien des Desktop-Baus im Cache, mit den Eingaben als Schlüssel. Nur Läufe auf `main` schreiben ihn,
-  Branches und Tags lesen ihn. Die Pakete bleiben dieselben.
+  Branches und Tags lesen ihn. Die Pakete bleiben dieselben. Grenzen: Nach einer Änderung der Eingaben lädt der
+  erste Lauf auf `main` alles neu; bis dahin laden auch Branches und Tags neu.
 
 ## 0.53.0 (2026-12-13)
 
