@@ -1,0 +1,148 @@
+package app.dispofold.api;
+
+import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+import static org.hamcrest.Matchers.equalTo;
+
+import java.time.Duration;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+
+import jakarta.inject.Inject;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import app.dispofold.model.Absence;
+import app.dispofold.model.Period;
+import app.dispofold.model.PlanAssignment;
+import app.dispofold.store.HookedStore;
+import app.dispofold.store.Store;
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.TestProfile;
+import io.quarkus.test.security.TestSecurity;
+import io.restassured.http.ContentType;
+import io.restassured.path.json.JsonPath;
+
+/** What one request reads stays one state when someone saves the planning month in between two of its reads. */
+@QuarkusTest
+@TestProfile(HookedStoreProfile.class)
+@TestSecurity(user = "planer", roles = "planner")
+class ReadConsistencyTest {
+
+    static final YearMonth MONTH = YearMonth.of(2031, 3);
+
+    @Inject
+    ObjectMapper mapper;
+
+    @Inject
+    FakePlanningFacade facade;
+
+    @Inject
+    Store store;
+
+    @BeforeEach
+    void importData() throws Exception {
+        HookedStore.afterPeriodRead = null;
+        FakePlanningFacade.solveMillis = 100;
+        FakePlanningFacade.fail = false;
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(TestData.dataset(MONTH)))
+                .post("/api/import/dataset?replace=true").then().statusCode(200);
+    }
+
+    @Inject
+    PlanService plans;
+
+    @AfterEach
+    void cleanUp() {
+        HookedStore.afterPeriodRead = null;
+        HookedStore.afterPlanRead = null;
+        await().atMost(Duration.ofSeconds(10)).until(() -> !facade.isSolving(MONTH)
+                && !given().get("/api/plans/" + MONTH).then().extract().<Boolean> path("solving"));
+    }
+
+    /** Another planner's save of the month, with one more absence. */
+    void saveAbsenceInBetween() {
+        HookedStore.afterPeriodRead = () -> {
+            Period p = store.period(MONTH).orElseThrow();
+            List<Absence> absences = new ArrayList<>(p.absences());
+            absences.add(new Absence("P0002", MONTH.atDay(20), "U"));
+            store.savePeriod(new Period(MONTH, absences, p.wishes(), p.fixed(), p.previousDuties()));
+        };
+    }
+
+    @Test
+    void thePeriodComesWithTheRevisionOfItsContent() {
+        JsonPath before = given().get("/api/periods/" + MONTH).then().statusCode(200).extract().jsonPath();
+        long revision = before.getLong("revision");
+        int absences = before.getList("absences").size();
+        saveAbsenceInBetween();
+        JsonPath read = given().get("/api/periods/" + MONTH).then().statusCode(200).extract().jsonPath();
+        // either the state before the other save or the one after it, never the old content with the new revision
+        if (read.getLong("revision") == revision) {
+            assertThat(read.getList("absences")).hasSize(absences);
+        } else {
+            assertThat(read.getLong("revision")).isEqualTo(revision + 1);
+            assertThat(read.getList("absences")).hasSize(absences + 1);
+        }
+    }
+
+    @Test
+    void aNewMonthSavedInBetweenComesWithItsRevision() {
+        YearMonth empty = YearMonth.of(2041, 7);
+        HookedStore.afterPeriodRead = () -> store.savePeriod(new Period(empty,
+                List.of(new Absence("P0002", empty.atDay(3), "U")), List.of(), List.of(), List.of()));
+        JsonPath read = given().get("/api/periods/" + empty).then().statusCode(200).extract().jsonPath();
+        // the empty month before the save or the saved one, never the saved content with revision 0
+        assertThat(read.getList("absences")).hasSize(read.getLong("revision") == 0 ? 0 : 1);
+    }
+
+    @Test
+    void aPlanSolvedOnTheInputBeforeAChangeIsStale() {
+        saveAbsenceInBetween();
+        given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
+                .statusCode(202);
+        await().atMost(Duration.ofSeconds(10))
+                .until(() -> !given().get("/api/plans/" + MONTH).then().extract().<Boolean> path("solving"));
+        assertThat(HookedStore.afterPeriodRead).isNull();
+        // the run planned without the absence saved during its start: its plan is not current
+        given().get("/api/plans/" + MONTH).then().body("stale", equalTo(true));
+    }
+
+    @Test
+    void aChangeOfThePreviousMonthDuringTheSolveStartShowsAsChanged() throws Exception {
+        YearMonth previous = MONTH.minusMonths(1);
+        given().contentType(ContentType.JSON)
+                .body(mapper.writeValueAsString(new PlanAssignment("P0002", previous.atDay(10), "DR-N", false, true)))
+                .put("/api/plans/" + previous + "/cells").then().statusCode(200);
+        // right after the solve start read the previous month's plan, another planner changes its last day
+        CompletableFuture<Void>[] change = new CompletableFuture[1];
+        HookedStore.planReadMonth = previous;
+        HookedStore.afterPlanRead = () -> {
+            change[0] = CompletableFuture.runAsync(() -> plans.setCell(previous,
+                    new PlanAssignment("P0003", previous.atEndOfMonth(), "DR-N", false, true)));
+            try {
+                change[0].get(2, TimeUnit.SECONDS);
+            } catch (TimeoutException waiting) {
+                // the change waits for the solve start
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        };
+        given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
+                .statusCode(202);
+        change[0].get(10, TimeUnit.SECONDS);
+        await().atMost(Duration.ofSeconds(10))
+                .until(() -> !given().get("/api/plans/" + MONTH).then().extract().<Boolean> path("solving"));
+        // the run planned on the previous month before the change
+        given().get("/api/plans/" + MONTH).then().body("previousMonthChanged", equalTo(true));
+    }
+}

@@ -5,19 +5,38 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
+- **Gleichzeitige Änderungen am selben Monat:** Speicherte jemand den Planungsmonat genau zwischen zwei Lesezugriffen
+  einer anderen Anfrage, konnte die Antwort den alten Inhalt mit der neuen Revision zeigen, und ein Planungslauf
+  konnte als aktuell gelten, obwohl er auf dem Stand vor der Änderung plante. Planungsmonat und Revision kommen jetzt
+  aus einem Lesen, und ein Lauf merkt sich die Eingabe, mit der er tatsächlich plant, auch den Vormonat. Ändert
+  sich etwas währenddessen, ist der Plan danach als veraltet bzw. „Vormonat geändert“ markiert.
+
+- **Abschließen und Wieder-Öffnen benachbarter Monate:** Wurde ein Monat abgeschlossen, während jemand gleichzeitig
+  den Vormonat wieder öffnete, konnte ein abgeschlossener Monat hinter einem offenen stehen. Beide Schritte warten
+  jetzt aufeinander. Historie und Status des Monats werden zusammen gespeichert: Schlägt das Speichern fehl, bleibt
+  der Monat, wie er war, weder ein offener Monat mit Historie noch ein abgeschlossener ohne.
+
+- **Import während einer Planung:** Der Import ist jetzt gesperrt, solange irgendein Monat geplant wird, nicht nur
+  ein importierter (`409 import.solving`). Ein Lauf hätte sonst seinen Plan auf den alten Stammdaten gespeichert.
+
 - **Regeln: Speichern mit Versionsstand:** Speichern zwei Planerinnen die Regeln vom selben Stand aus, überschrieb
   die zweite bisher still die Änderung der ersten. Jetzt antwortet die zweite Speicherung mit einem Konflikt
   (`409` `rules.conflict`); die Seite Regeln liest die Regeln neu und behält nur die eigenen Änderungen zum erneuten
   Speichern. `GET /api/rules` liefert dafür `revision`, `PUT` verlangt sie (Kopfzeile `If-Match` oder Feld
   `revision`), wie beim Planungsmonat ([API](docs/api.md)).
+
 - **Export: Verstöße nach dem aktuellen Stand:** Dateiname (`-mit-verstoessen`) und erste CSV-Zeile zählen die harten
   Verstöße jetzt auf den Eingaben, wie sie beim Export sind, nicht mehr die beim Speichern des Plans gezählte Zahl.
+
 - **Freie Sonntage höchstens 5:** Kein Monat hat mehr Sonntage; hat ein Monat weniger als eingestellt, bleiben alle
   frei. Die Doku sagt das jetzt ausdrücklich.
+
 - **Leser-Rolle:** Die Tabelle Personen → Bereiche zeigt Lesern nur noch „dabei“ oder „nicht dabei“
   ([Nur lesen](docs/anleitung/nur-lesen.md)).
+
 - **Regeln (Doku):** Spielraum im Wochenschnitt, Monatsobergrenze und Kalenderhalbjahr als Planungsannahmen bzw.
   Standard benannt, nicht als Norm.
+
 - **Härtung** bei Regelwerten, Importdaten und den Daten der Leser-Rolle.
 
 ## 0.54.0 (2026-12-14)

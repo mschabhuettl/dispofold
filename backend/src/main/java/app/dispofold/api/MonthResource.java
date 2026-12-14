@@ -81,13 +81,16 @@ public class MonthResource {
     @Path("periods/{month}")
     public ObjectNode get(@PathParam("month") String month) {
         YearMonth ym = ApiErrors.month(month);
-        Period p = plans.period(ym);
+        // content and revision from one read, so that a save in between cannot pair old content with a new revision
+        Store.StoredPeriod stored = store.storedPeriod(ym)
+                .orElseGet(() -> new Store.StoredPeriod(new Period(ym, List.of(), List.of(), List.of(), List.of()), 0));
+        Period p = stored.period();
         if (!identity.hasRole("planner")) {
             p = new Period(p.month(), p.absences().stream().map(a -> new Absence(a.personId(), a.date(), "ABW"))
                     .toList(), List.of(), p.fixed(), p.previousDuties());
         }
         ObjectNode node = mapper.valueToTree(p);
-        node.put("revision", store.storedPeriod(ym).map(Store.StoredPeriod::revision).orElse(0L));
+        node.put("revision", stored.revision());
         return node;
     }
 
