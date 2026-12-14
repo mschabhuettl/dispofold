@@ -81,7 +81,7 @@ class ViewerFilterTest {
         assertThat(json).doesNotContain("\"kind\"").doesNotContain("\"weekdays\"").doesNotContain("\"latestEnd\"")
                 .doesNotContain("\"validFrom\"");
         assertThat(json.replaceAll("\"typeCode\":\"ABW\"", "")).doesNotContain("\"typeCode\"")
-                .doesNotContain("\"dutyHistory\"");
+                .doesNotContain("\"dutyHistory\"").doesNotContain("\"areaStates\"");
         // Personal balances: absent or null wherever they appear.
         for (String field : new String[] { "hoursAccount", "compRestBalance", "hoursAccountAfter",
                 "compRestBalanceAfter", "compRestUsed", "compRestEarned", "accountBefore", "accountAfter",

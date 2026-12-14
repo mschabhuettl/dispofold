@@ -38,6 +38,15 @@ class ViewerFilterFieldsTest {
     }
 
     @Test
+    void datasetWithoutAreaStates() throws Exception {
+        // "nie" or "nur von Hand" in an area is a restriction
+        JsonNode d = ViewerFilter.dataset(json(
+                "{'people':[{'id':'P1','areaIds':['AN'],'areaStates':{'AN':'NEVER'}}],'history':[],'periods':[]}"));
+        assertThat(d.path("people").get(0).has("areaStates")).isFalse();
+        assertThat(d.path("people").get(0).path("areaIds").get(0).asText()).isEqualTo("AN");
+    }
+
+    @Test
     void datasetWithoutDutyHistory() throws Exception {
         JsonNode d = ViewerFilter.dataset(json(
                 "{'people':[{'id':'P1','dutyHistory':{'shifts':{'AN-T':4},'hours':{'12':4}}}],'history':[],'periods':[]}"));

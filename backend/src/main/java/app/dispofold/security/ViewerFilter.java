@@ -23,7 +23,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * are redacted here: wishes, restrictions and family rules are empty, every absence has the type {@code ABW}
  * ("abwesend"), wish counts (also in the history) are 0, personal balances (hours account, compensatory rest,
  * credited and charged absence hours), the usual mix, the id in the source system (personnel number), the night
- * comparison (who is in it, why not), the fairness loads and the duty history are null or left out, and constraint
+ * comparison (who is in it, why not), the fairness loads, the duty history and the states of the areas ("nur von
+ * Hand", "nie") are null or left out, and constraint
  * results about wishes, family rules, restrictions, absences, the fairness loads and the compensatory rest balance
  * are left out. Exports and the problem list are planner only (PlanResource,
  * DataResource: corrections file and pseudonymised export).
@@ -96,6 +97,7 @@ public class ViewerFilter implements ContainerResponseFilter {
             ((ObjectNode) p).putNull("externalId");
             ((ObjectNode) p).remove("areaSources"); // group names and duty counts of the history
             ((ObjectNode) p).remove("dutyHistory"); // the usual distribution behind the usual mix
+            ((ObjectNode) p).remove("areaStates"); // "nur von Hand" or "nie" in an area: restrictions
             blank(p, PERSON_BALANCES);
         }
         empty(d, "restrictions");

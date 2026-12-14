@@ -641,7 +641,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
       const folded = foldDataset(dataset);
       if (role !== 'planner') {
         return json({ ...folded, revision: masterRevision, periods: [], restrictions: [], changedSinceImport, people: folded.people.map((p) => ({ ...p, familyRules: [], hoursAccount: null,
-          compRestBalance: null, shiftMix: null, externalId: null, areaSources: undefined })) });
+          compRestBalance: null, shiftMix: null, externalId: null, areaSources: undefined, areaStates: undefined, dutyHistory: undefined })) });
       }
       return json({ ...folded, revision: masterRevision, periods: [], changedSinceImport });
     }

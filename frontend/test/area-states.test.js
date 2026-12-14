@@ -38,3 +38,12 @@ test('the exceptions fold into one line per shift with weekdays and dates', () =
     [null, 'alle Nacht-Schichten: nie ab 1. 3.'], [null, 'Y1 Tag: nie']]);
   assert.equal(lines[0].rows.length, 3);
 });
+
+test('viewers see in the matrix only whether a person is in an area, not how', async () => {
+  const { cellState } = await import('../src/views/area-matrix.js');
+  const person = { areaIds: ['AN', 'DR'], areaStates: { AN: 'NEVER' } };
+  assert.equal(cellState(person, 'AN'), 'NEVER');
+  assert.equal(cellState(person, 'AN', true), 'IN');
+  assert.equal(cellState({ areaIds: ['AN', 'DR'] }, 'DR', true), 'IN');
+  assert.equal(cellState(person, 'XY', true), '');
+});
