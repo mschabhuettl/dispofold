@@ -5,6 +5,10 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
+- **Durchrechnung ohne Dienste im Monat (Kandidat):** Lag eine Person mit vollständiger Historie schon allein mit
+  ihren bisherigen Stunden über der Durchschnittsgrenze und hatte im Planungsmonat keinen Dienst, meldete die
+  Prüfung keinen Verstoß. Personen ohne Dienst zählen jetzt mit 0 Minuten im Monat (#48).
+
 - **Freie Sonntage bei einer Zeitumstellung am Samstag (Kandidat):** Ein Samstagsdienst, der in den Sonntag
   hineinreicht, zählte in einer Zeitzone mit einem 23-Stunden-Samstag nicht als Sonntagsdienst, wenn er weniger als
   24 echte Stunden nach Samstag 00:00 endete. Verglichen wird jetzt mit der tatsächlichen Mitternacht (#47).

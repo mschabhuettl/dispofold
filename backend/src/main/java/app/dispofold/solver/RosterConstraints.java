@@ -160,6 +160,9 @@ public class RosterConstraints implements ConstraintProvider {
         return monthWork(f)
                 .filter(c -> c.getStaff().getAverage().complete())
                 .groupBy(DutyCell::getStaff, sum(DutyCell::getDurationMinutes))
+                // a person without duties this month counts with 0 minutes: the history alone can be above the limit
+                .concat(f.forEach(Staff.class).filter(s -> s.getAverage().complete()))
+                .groupBy((s, minutes) -> s, sum((s, minutes) -> minutes == null ? 0 : minutes))
                 .filter((s, minutes) -> averageExcess(s, minutes) > 0)
                 .penalize(HARD, RosterConstraints::averageExcess)
                 .justifyWith((s, minutes, score) -> Hit.of(s.getId(), null, "minutes",

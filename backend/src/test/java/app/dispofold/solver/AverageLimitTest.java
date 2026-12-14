@@ -161,6 +161,14 @@ class AverageLimitTest {
     }
 
     @Test
+    void aHistoryAboveTheLimitIsAViolationAlsoWithoutDutiesThisMonth() {
+        // 20 h person with eleven months of 120 h: 1,320 h against about 1,137 h allowed with January included
+        PersonExplanation explanation = new TimefoldPlanningFacade().explain(input(20, history(11, 120, null), null,
+                List.of()), "P0001");
+        assertThat(explanation.hits()).anyMatch(h -> h.constraintId().equals(ConstraintCatalog.AVERAGE_WEEK));
+    }
+
+    @Test
     void aViolationNamesTheOwnLimitAndAnIncompleteHistoryIsOnlyShown() {
         TimefoldPlanningFacade facade = new TimefoldPlanningFacade();
         // 20 h person with eleven months of 100 h: allowed 22 h per week over 51.7 weeks, about 1,137 h; the history
