@@ -103,7 +103,7 @@ Feld je Schichtart und je Bereich der Person.
   entfernen** leert alle Felder.
 - Beim Planen nähert die Regel „Gewohnte Verteilung“ die Dienste an diese Anteile an.
 - Was mit dem Nachtanteil geschieht, hängt von der Einstellung **Nachtdienste** ab (siehe
-  [Regeln einstellen](einstellungen.md#planungsziele)); der Hinweis unter der Überschrift sagt es für die gewählte
+  [Regeln einstellen](einstellungen.md#schwerpunkte-der-planung)); der Hinweis unter der Überschrift sagt es für die gewählte
   Einstellung, bei einer Person, die [nie Nacht](begriffe.md#nie-nacht) macht, für sie. Zählt der Nachtanteil
   nicht, nennt eine Zeile unter den Feldern die Anteile, die dann gelten (die übrigen, auf 100 % hochgerechnet).
 - Für Personen mit Anteilen je Bereich gilt die Abwechslung der Bereiche nicht.
@@ -143,7 +143,7 @@ eine Regel an; jede hat:
 | Notiz | freier Text, etwa der Grund; die Planung liest ihn nicht |
 
 Die Planung hält Familienregeln ein, wenn es geht; ein Dienst dagegen ist ein Nachteil in der Qualität, kein
-Regelverstoß. Wie stark sie zählen, stellt man unter [Regeln einstellen](einstellungen.md#planungsziele) bei
+Regelverstoß. Wie stark sie zählen, stellt man unter [Regeln einstellen](einstellungen.md#schwerpunkte-der-planung) bei
 **Familienregeln** ein. Eine Regel „keine Nacht“ an allen sieben Wochentagen heißt: Die Person macht
 [nie Nacht](begriffe.md#nie-nacht).
 

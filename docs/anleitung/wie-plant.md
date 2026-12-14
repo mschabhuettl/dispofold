@@ -23,7 +23,7 @@ Server, und keine Daten verlassen ihn. Was ins Netz gehen kann, steht unter
   Abwesenheitsarten und Feiertage. Sie ändern sich selten und kommen meist als Datensatz aus dem Quellsystem.
 - **[Eingaben](begriffe.md#eingaben) des Monats:** Abwesenheiten, Wünsche und Vorgaben.
 - **Regeln:** feste Grenzen (Ruhezeiten, Höchstarbeitszeiten und Wochenschnitt nach dem Kollektivvertrag, freie
-  Sonntage als einstellbarer Standardwert) und die Planungsziele mit ihren Gewichten.
+  Sonntage als einstellbarer Standardwert) und die Schwerpunkte der Planung mit ihren Gewichten.
 - **[Historie](begriffe.md#historie):** die Zahlen der abgeschlossenen Vormonate (gearbeitete Stunden,
   Wochenstunden, Nächte, Wochenenden, Feiertage, fair verteilte Dienste, erfüllte Wünsche, Stundenkonto,
   Ersatzruhe).

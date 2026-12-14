@@ -398,8 +398,8 @@ Hand einsetzbar“ und nannte nur diese Personen. Siehe [Wer kann einspringen?](
 
 ## Wichtigkeit
 
-Die Wahl **weniger**, **normal** oder **mehr** bei einem Planungsziel auf der Seite **Regeln**. Sie setzt die
-[Gewichte](#gewicht) der Regeln dieses Ziels auf einmal. Siehe [Regeln einstellen](einstellungen.md#planungsziele).
+Die Wahl **weniger**, **normal** oder **mehr** bei einem Schwerpunkt der Planung auf der Seite **Regeln**. Sie setzt
+die [Gewichte](#gewicht) der Regeln dieses Schwerpunkts auf einmal. Siehe [Regeln einstellen](einstellungen.md#schwerpunkte-der-planung).
 
 ## Wunsch
 

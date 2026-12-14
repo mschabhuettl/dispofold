@@ -196,7 +196,7 @@ sie. Was die Zahlen bedeuten, steht auch unter [Was die Zahlen bedeuten](zahlen.
   3. Jede Gruppe klappt mit einem Klick auf ihre Überschrift auf und zu. Die Überschrift nennt die Regel, ihre
      Gruppe und die Zahl der Treffer.
 - **Stundenkonto: Rest passt nicht in den Monat**, in derselben Klappe, wenn es Personen betrifft, siehe
-  [Stunden treffen](einstellungen.md#planungsziele).
+  [Stunden treffen](einstellungen.md#schwerpunkte-der-planung).
 - **Ersatztag 24./31.12. ohne Gutschrift**, in derselben Klappe, wenn eine Abwesenheit an einem Tag 0 h gutschreibt,
   weil kein Ersatztag offen war oder er erst ab dem Folgemonat eintragbar ist, siehe
   [Was die Zahlen bedeuten](zahlen.md#prüfen).

@@ -13,7 +13,7 @@ import { launchBrowser } from './browser.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const month = '2027-01';
-const OLD = /Sollstunden|Monatssoll|Ziel für diesen Plan|\bfixe[nrs]?\b|Eingaben geändert|Vormonat geändert|Schichtmix|\bMix\b|Familienw[uü]nsch|Blocktage|Wer kann gefragt|\bhart(e[nrs]?)?\b|\bweich(e[nrs]?)?\b|\bStufen?\b|\bStrafen?\b|Jetzt importieren|Trotzdem importieren|Datensatz importieren|letzten Imports?\b|nächsten Import\b|Importquelle|Daten für die Planung holen|Dienstsperre|\bAusnahmen?\b|Dienstcode|Schichtkürzel|Regeln mit Treffern|Regel-Treffer|kein(e)? Fehler\b|Keine Probleme/i;
+const OLD = /Sollstunden|Monatssoll|Ziel für diesen Plan|\bfixe[nrs]?\b|Eingaben geändert|Vormonat geändert|Schichtmix|\bMix\b|Familienw[uü]nsch|Blocktage|Wer kann gefragt|\bhart(e[nrs]?)?\b|\bweich(e[nrs]?)?\b|\bStufen?\b|\bStrafen?\b|Jetzt importieren|Trotzdem importieren|Datensatz importieren|letzten Imports?\b|nächsten Import\b|Importquelle|Daten für die Planung holen|Dienstsperre|\bAusnahmen?\b|Dienstcode|Schichtkürzel|Regeln mit Treffern|Regel-Treffer|kein(e)? Fehler\b|Keine Probleme|Planungsziel/i;
 const PATHS = /docs\/|dispofold\/dataset|Version 2\b/;
 const port = await new Promise((resolve) => {
   const s = createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); });

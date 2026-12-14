@@ -1,4 +1,4 @@
-// Playwright check of "Regeln & Gewichte" and the person page. Rules: three sections (Planungsziele, Gesetz und
+// Playwright check of "Regeln & Gewichte" and the person page. Rules: three sections (Schwerpunkte der Planung, Gesetz und
 // Betriebsvereinbarung, Erweitert collapsed with every weight); the night setting round-trips and warns in HABIT
 // when the usual distribution has weight 0; a Wichtigkeit sets the group's weights to 0.5 / 1 / 2 x default, a weight
 // set by hand shows "angepasst"; the law fields are locked until "Ändern"; fields the page does not know are saved
@@ -98,7 +98,7 @@ try {
     await fetch('/api/rules', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...old, futureSetting: 'x' }) });
   });
   await openRules();
-  check('three sections', await page.locator('#h-goals').textContent() === 'Planungsziele'
+  check('three sections', await page.locator('#h-goals').textContent() === 'Schwerpunkte der Planung'
     && await page.locator('#h-law').textContent() === 'Gesetz und Betriebsvereinbarung' && await page.locator('#h-advanced').textContent() === 'Erweitert');
   check('Erweitert is collapsed', !(await advanced.evaluate((d) => d.open)) && !(await page.locator('.rule-row').first().isVisible()));
   check('old rules show the night setting HABIT', await nightMode() === 'HABIT');
