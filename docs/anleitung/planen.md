@@ -7,7 +7,7 @@ verwendbar ist, und **Prüfen** listet alles auf, was nicht stimmt. Wie man einz
 ## Planen
 
 1. Im **Dienstplan** auf **Planen** klicken. Hat der Plan schon Dienste, fragt das Programm zuerst, wie geplant
-   werden soll (siehe [unten](#wie-soll-geplant-werden)). Der Solver rechnet im Hintergrund, die Laufzeit steht in
+   werden soll (siehe [unten](#wie-soll-geplant-werden)). Die Planung rechnet im Hintergrund, die Laufzeit steht in
    der Zeile über dem Plan („Planung läuft (12 s)“, sobald ein besserer Plan gefunden ist mit „zuletzt besser vor
    3 s“). Man kann währenddessen auf anderen Seiten weiterarbeiten.
 2. Während der Planung ist der Plan gesperrt: Zellen, Export, Monatsabschluss und Änderungen an den Daten dieses
@@ -143,7 +143,7 @@ Regeln im Einzelnen (alle mit **i** auf der Seite **Regeln**, ausführlich in [r
   Regelverstoß ist das erst, wenn die Historie alle Vormonate des Zeitraums enthält.
 - **Frei mitten in einer Abwesenheit:** Ein Feiertag, Samstag oder Sonntag zwischen zwei Werktagen mit Urlaub,
   Krankenstand oder einer anderen Abwesenheit, die das Soll senkt, bleibt frei (abschaltbar).
-- **Lücken** sind kein Fehler des Solvers: Reicht das Personal nicht, bleibt der Dienst offen. Ist
+- **Lücken** sind kein Fehler der Planung: Reicht das Personal nicht, bleibt der Dienst offen. Ist
   jemand frei und darf den Dienst machen, wird eine Lücke immer zuerst gefüllt.
 
 ### Hinweis „Plan veraltet: neu planen“
@@ -156,7 +156,7 @@ Enter; ein Bildschirmleser liest ihn vor:
   eine neue Version bewertet Pläne anders (andere Standardgewichte oder Regeln).“ Nach einem Update auf eine solche
   Version zeigen geplante Monate den Hinweis deshalb einmal.
 - „Der Plan des Vormonats wurde nach dieser Planung geändert (Ruhezeiten am Monatsanfang).“ Die Ruhezeiten am
-  Monatsanfang hängen von den letzten Diensten des Vormonats ab, deshalb nimmt der Solver sie aus dem
+  Monatsanfang hängen von den letzten Diensten des Vormonats ab, deshalb nimmt die Planung sie aus dem
   gespeicherten Plan des Vormonats.
 
 Zellen, die man von Hand ändert, machen den Plan nicht veraltet: Sie sind Teil des Plans. Der Hinweis verschwindet

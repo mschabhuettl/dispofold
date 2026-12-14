@@ -193,5 +193,5 @@ lesbar. Zum Üben lässt sich der Monat unter **Daten**, **Monate** mit **Monat 
 - Mit echten Daten weiterarbeiten: [Erste Schritte](erste-schritte.md#die-ersten-daten).
 - Etwas klappt nicht: [Häufige Fragen und Fehlerbehebung](fragen.md).
 
-> **Mehr Hintergrund:** Wie der Solver abwägt und was fest ist und was nur gewünscht, steht unter
+> **Mehr Hintergrund:** Wie die Planung abwägt und was fest ist und was nur gewünscht, steht unter
 > [Wie das Programm plant](wie-plant.md); jede Regel im Einzelnen in [regeln.md](../regeln.md).

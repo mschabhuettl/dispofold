@@ -344,8 +344,8 @@ ohne die Tage vor dem Eintritt und nach dem Austritt.
 
 ## Solver
 
-Der Teil des Programms, der plant. Er probiert in vielen Schritten Änderungen am Plan aus und behält, was die
-Bewertung verbessert.
+Der Teil des Programms, der plant; die Anleitung sagt dafür „die Planung“. Er probiert in vielen Schritten Änderungen
+am Plan aus und behält, was die Bewertung verbessert.
 
 ## Stammdaten
 
