@@ -423,11 +423,34 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: windows-setup
-      - name: Install silently
+      - name: Install the published 0.52.0 setup first, as a user would have it
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/mschabhuettl/dispofold/releases/download/v0.52.0/Dispofold-0.52.0-windows-setup.exe -OutFile old-setup.exe
+          $p = Start-Process -Wait -PassThru .\old-setup.exe -ArgumentList '/S'
+          if ($p.ExitCode -ne 0) { throw "0.52.0 setup exit code $($p.ExitCode)" }
+          # data and the program's own updates, which the update must keep
+          $dir = Join-Path $env:LOCALAPPDATA 'Dispofold'
+          New-Item -ItemType Directory "$dir\daten", "$dir\versionen" | Out-Null
+          Set-Content "$dir\daten\kept.txt" 'data'; Set-Content "$dir\versionen\kept.txt" 'versions'
+          Get-ChildItem "$dir\app\app\app" | ForEach-Object Name
+      - name: Install silently (over 0.52.0)
         shell: pwsh
         run: |
           $p = Start-Process -Wait -PassThru .\Dispofold-0.0.0-windows-setup.exe -ArgumentList '/S'
           if ($p.ExitCode -ne 0) { throw "setup exit code $($p.ExitCode)" }
+      - name: After the update one backend jar, data and versions kept
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:LOCALAPPDATA 'Dispofold'
+          $jars = @(Get-ChildItem "$dir\app\app\app" -Filter 'dispofold-backend-*.jar')
+          $jars | ForEach-Object Name
+          if ($jars.Count -ne 1) { throw "$($jars.Count) backend jars after the update" }
+          Get-ChildItem $dir | ForEach-Object Name
+          foreach ($f in "$dir\daten\kept.txt", "$dir\versionen\kept.txt") { if (-not (Test-Path $f)) { throw "$f gone after the update" } }
+          if (Test-Path "$dir\*.previous") { throw 'files of the previous version left beside the program' }
+          # leave no data behind for the uninstall check
+          Remove-Item -Recurse "$dir\daten", "$dir\versionen"
       - name: Java runtime keeps the signatures of its makers
         shell: pwsh
         run: |
@@ -459,7 +482,7 @@ jobs:
           "uninstall entry gone after about $i s"
           "left in ${dir}:"
           if (Test-Path $dir) { Get-ChildItem -Recurse $dir | ForEach-Object FullName } else { '(folder removed)' }
-          if ((Test-Path $key) -or (Test-Path "$dir\dispofold.exe")) { throw 'still installed after winget uninstall' }
+          if ((Test-Path $key) -or (Test-Path $dir)) { throw 'still installed after winget uninstall' }
 
   compose:
     runs-on: ubuntu-latest
