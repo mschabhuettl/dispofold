@@ -253,6 +253,28 @@ try {
   await page.locator('.rule-row:has(#w-shiftMix)').getByRole('button', { name: /zurücksetzen/ }).click();
   check('reset of the weight ends the warning', await warning.count() === 0);
   check('HABIT is saved', (await putBody()).nightDistribution === 'HABIT');
+  check('a second save from the same page takes the new revision', (await putBody()).nightDistribution === 'HABIT');
+
+  // Someone else saves meanwhile: the save conflicts, the page reads the rules anew and keeps only its own change.
+  await openRules();
+  await page.getByLabel('Gleichmäßig: Nachtdienste fair auf alle verteilen').check();
+  await page.evaluate(async () => {
+    const other = await (await fetch('/api/rules')).json();
+    await fetch('/api/rules', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...other, minDailyRestHours: 12 }) });
+  });
+  const [conflicted] = await Promise.all([page.waitForResponse(isPut), save()]);
+  await page.locator('#toast', { hasText: 'Jemand anderer hat die Regeln inzwischen gespeichert' }).waitFor();
+  check('a save on an older revision conflicts', conflicted.status() === 409);
+  check('after the conflict the own change is still there and unsaved', await nightMode() === 'EVEN'
+    && (await bar.textContent()).includes('Nicht gespeichert'));
+  const merged = await putBody();
+  check('saved again: the own change on top of the other one', merged.nightDistribution === 'EVEN' && merged.minDailyRestHours === 12,
+    JSON.stringify([merged.nightDistribution, merged.minDailyRestHours]));
+  await page.evaluate(async () => {
+    const now = await (await fetch('/api/rules')).json();
+    await fetch('/api/rules', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...now, minDailyRestHours: 11, nightDistribution: 'HABIT' }) });
+  });
+  await openRules();
 
   // Day and night: free days around nights, night blocks and the months of the usual night share in the goals, the
   // thoroughness under Erweitert; rules saved before them show the defaults and save what is set.

@@ -81,8 +81,11 @@ const NIGHT_MODES = [['HABIT', t('rules.night.habit')], ['EVEN', t('rules.night.
 const LAW_FIELDS = ['minDailyRestHours', 'minWeeklyRestHours', 'maxDutyHours', 'maxWeekHours', 'maxAverageWeekHours',
   'averagingPeriod', 'averagingWeeks', 'averageTolerancePercent', 'minFreeSundays', 'freeInsideAbsence', 'holidayWorkEarnsCompRest'];
 
-/** kept: the own changes ({ params, weights }) of a save that conflicted, put onto the rules read again. */
-export async function render(root, ctx, kept = null) {
+/**
+ * route: the route's parameters (none here); kept: the own changes ({ params, weights }) of a save that conflicted,
+ * put onto the rules read again.
+ */
+export async function render(root, ctx, route = [], kept = null) {
   const { api, canEdit } = ctx;
   const [constraints, rules, dataset] = await Promise.all([api.constraints(), api.rules(), ctx.dataset().catch(() => null)]);
   const demo = isDemo(dataset);
@@ -316,7 +319,7 @@ export async function render(root, ctx, kept = null) {
       // someone else saved meanwhile: read anew, keep only the own changes on top, save again
       const own = { params: ownChanges(loaded, params), weights: ownChanges(loadedWeights, weights) };
       root.replaceChildren();
-      await render(root, ctx, own);
+      await render(root, ctx, route, own);
       toast(t('rules.conflict'), true);
       return;
     }
