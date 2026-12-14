@@ -346,7 +346,7 @@ export const TEXTS = {
   'data.corrections.remove': 'Geladene Datei entfernen',
   'data.corrections.removeConfirm': 'Die geladene Korrekturdatei entfernen? Der nächste Import wendet sie dann nicht an.',
   'data.corrections.removed': 'Geladene Korrekturdatei entfernt.',
-  'data.corrections.hint': 'Es gibt noch keine Korrekturen: keine geladene Korrekturdatei und keine Änderung in Dispofold. Wer bisher mit einer Korrekturdatei exportiert hat, lädt sie vor dem Import, sonst fehlen Einschränkungen, Ausschlüsse und Wochenstunden daraus, und der Plan gibt Personen Dienste, die sie nie machen.',
+  'data.corrections.hint': 'Noch keine Korrekturen geladen; wer bisher mit einer Korrekturdatei exportiert hat, lädt sie vor dem Übernehmen.',
   'data.corrections.hintLink': 'Korrekturdatei laden',
   'data.anonymize.heading': 'Pseudonymisieren',
   'data.anonymize.intro': 'Erstellt den Datensatz und den Plan von {month} mit Pseudonymen statt Namen zum Weitergeben, dazu einen Schlüssel, der in der Planung bleibt.',

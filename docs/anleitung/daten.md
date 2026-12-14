@@ -221,7 +221,9 @@ So wirkt die geladene Datei:
 
 Gibt es gar keine Korrekturen (keine geladene Datei, keine Änderung in Dispofold und keine Korrektur aus dem letzten
 Import), steht über jedem Import einer Importquelle ein Hinweis mit dem Weg hierher, auf dieser Seite und auf den
-Seiten einer Erweiterung, die importiert.
+Seiten einer Erweiterung, die importiert. Wer bisher mit einer Korrekturdatei exportiert hat, lädt sie vor dem ersten
+Übernehmen: Sonst fehlen Einschränkungen, Ausschlüsse und Wochenstunden daraus, und der Plan gibt Personen Dienste,
+die sie nie machen.
 
 ### Pseudonymisieren
 

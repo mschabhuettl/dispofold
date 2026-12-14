@@ -162,7 +162,7 @@ export function correctionsHint(ctx) {
     const here = typeof location !== 'undefined' && location.hash.startsWith('#/sichern');
     const link = here ? h('button.btn-link', { type: 'button', onclick: () => document.getElementById('corrections-file')?.focus() }, t('data.corrections.hintLink'))
       : h('a', { href: '#/sichern/korrekturen' }, t('data.corrections.hintLink'));
-    return box.replaceChildren(h('div.alert', { role: 'note' }, h('p', {}, t('data.corrections.hint')), h('p', {}, link)));
+    return box.replaceChildren(h('div.alert', { role: 'note' }, h('p', {}, t('data.corrections.hint'), ' ', link)));
   }, () => {});
   fill();
   // loaded or removed on the same page: drawn again while the box is on the page

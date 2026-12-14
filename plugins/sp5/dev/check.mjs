@@ -198,6 +198,14 @@ export default async function run({ base, browser, check, shots }) {
   await page.click('[data-import-run="sp5"]');
   await page.waitForSelector('#import-check-areas');
   const done = await text(page, '#take-over-source');
+  check('the corrections note is one sentence with its link', await page.locator('#take-over-source .corrections-hint .alert p').count() === 1
+    && ((await page.$eval('#take-over-source .corrections-hint .alert p', (p) => p.firstChild.textContent)).match(/[.!?](\s|$)/g) ?? []).length === 1,
+  await text(page, '#take-over-source .corrections-hint .alert p'));
+  const gap = await page.evaluate(() => {
+    const step = document.getElementById('h-sp5-import').closest('section');
+    return step.getBoundingClientRect().top - step.previousElementSibling.getBoundingClientRect().bottom;
+  });
+  check('room before "2. Übernehmen"', gap >= 16, String(gap));
   check('Übernehmen without a question, the summary with "Bereiche prüfen"', done?.includes('Import aus') && (await page.getAttribute('#import-check-areas', 'href')) === '#/bereiche', done);
   check('the first month of the run is chosen, the result stays', (await page.evaluate(() => sessionStorage.getItem('month'))) === MONTH
     && (await text(page, '#import-month'))?.includes('Jänner 2027') && await page.isVisible('#import-check-areas'), await text(page, '#import-month'));
