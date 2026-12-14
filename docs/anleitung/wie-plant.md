@@ -40,7 +40,7 @@ streng nacheinander zählen:
 
 1. **[Regelverstoß](begriffe.md#regelverstoß):** Ruhezeiten, Höchstarbeitszeiten, Höchststunden im Monat, der
    Wochenschnitt über die [Durchrechnung](begriffe.md#durchrechnung) (je Person die eigenen Wochenstunden plus
-   Spielraum), freie Sonntage, frei mitten in einer Abwesenheit, Qualifikation, Abwesenheiten, Sperren. Muss 0
+   Spielraum), freie Sonntage, frei mitten in einer Abwesenheit, Qualifikation, Abwesenheiten, Einschränkungen „nie“. Muss 0
    sein. Ein Plan mit Regelverstößen darf so nicht verwendet werden.
 2. **Bedarf:** fehlende Besetzung ([Lücken](begriffe.md#lücke)) und [Überbesetzung](begriffe.md#überbesetzung),
    in Personenminuten. Eine fehlende Minute wiegt schwerer als jeder ganze Dienst über dem Bedarf.

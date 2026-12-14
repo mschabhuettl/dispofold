@@ -14,8 +14,8 @@ sind, je Person und mit den Vormonaten.
 - **Fällt auf:** oben in ganzen Sätzen, wer in diesem Monat deutlich mehr Nächte, Wochenenden im Dienst, Feiertage
   oder fair verteilte Dienste hat als der Schnitt aller: mindestens doppelt so viele und mindestens drei mehr, etwa
   „hat 9 Nächte, der Schnitt sind 3.“ Wo die Daten einen Grund hergeben, steht er dahinter, etwa „Möglicher Grund:
-  4 Dienste davon als Vorgabe oder fixiert; 2 Wünsche danach; Dienstsperre für T1.“: Vorgaben und fixierte Dienste
-  dieser Art, Wünsche danach, Dienstsperren der Person auf anderen Diensten (bei Wochenenden an Werktagen) und bei
+  4 Dienste davon als Vorgabe oder fixiert; 2 Wünsche danach; Einschränkung „nie“ für T1.“: Vorgaben und fixierte Dienste
+  dieser Art, Wünsche danach, Einschränkungen „nie“ der Person auf anderen Diensten (bei Wochenenden an Werktagen) und bei
   Nächten die gewohnte Verteilung. Die Gründe sieht nur die Planung. Höchstens fünf, die auffälligsten
   zuerst; ein Klick auf den Namen öffnet die Seite der Person. Fällt niemand auf, steht dort „Niemand hat deutlich mehr Nächte, Wochenenden, Feiertage oder
   fair verteilte Dienste als der Schnitt.“ Planung und Ansicht sehen dieselbe Regel.

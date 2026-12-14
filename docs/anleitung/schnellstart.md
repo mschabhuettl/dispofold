@@ -8,7 +8,7 @@ Diese Anleitung ist in jede Form von Dispofold eingebaut, am Server wie im Progr
 auch ohne Internet: im Menü **Anleitung** und über **Mehr dazu in der Anleitung** unter jedem Seitentitel.
 
 Wer gleich mit echten Daten anfangen will: [Echte Daten aus dem bisherigen Planungsprogramm
-übernehmen](plugin-sp5-echte-daten.md) oder einen [Datensatz importieren](daten.md#übernehmen). Der Probemonat hier
+übernehmen](plugin-sp5-echte-daten.md) oder einen [Datensatz übernehmen](daten.md#übernehmen). Der Probemonat hier
 lohnt sich trotzdem vorher, am besten in einer Installation zum Ausprobieren.
 
 ## Vorher unter Windows: der erste Start ohne Signatur
@@ -112,9 +112,9 @@ Im Menü **Prüfen** (1) anklicken.
 
 ![Prüfen vor dem Planen](../screenshots/schnellstart-05-pruefen.png)
 
-So sieht es aus, wenn es geklappt hat: Oben steht „Noch kein Plan für diesen Monat …“ (2), darunter unter
-**Stammdaten** (3) „Keine Auffälligkeiten in den Stammdaten.“ Mit echten Daten steht hier, was fehlt oder nicht
-zusammenpasst, jeweils mit dem nächsten Schritt.
+So sieht es aus, wenn es geklappt hat: Oben steht „Für diesen Monat gibt es noch keinen Plan.“ mit dem Knopf
+**Zum Dienstplan** (2), darunter unter **Stammdaten** (3) „Keine Auffälligkeiten in den Stammdaten.“ Mit echten
+Daten steht hier, was fehlt oder nicht zusammenpasst, jeweils mit dem nächsten Schritt.
 
 ## 6. Einen Urlaub eintragen
 
@@ -149,7 +149,7 @@ Im Menü **Dienstplan**, dann **Planen** (1) klicken und warten. Das dauert mit 
 So sieht es aus, wenn es geklappt hat: Die Überschrift über dem Plan (2) ist grün: „Plan verwendbar“. Nur die Farbe
 dieser Überschrift zählt: grün ist gut, gelb heißt [offene Dienste](begriffe.md#offene-dienste), rot heißt
 [Regelverstöße](begriffe.md#regelverstoß). Wie gut der Plan sonst ist, steht unter **Prüfen**; dorthin führt der
-Link **Kennzahlen und Hinweise unter „Prüfen“** (3). Das sind Hinweise, keine Fehler.
+Link **Kennzahlen und Hinweise unter „Prüfen“** (3). Das sind Hinweise, keine Regelverstöße.
 
 ## 9. Eine Krankmeldung einarbeiten
 

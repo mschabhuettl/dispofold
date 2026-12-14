@@ -64,10 +64,17 @@ Ein Arbeitsplatz oder Aufgabengebiet mit eigenen Schichten und eigenem Bedarf, i
 „Notrufannahme“. Eine Person wird nur in ihren Bereichen eingeplant. Siehe
 [Bereiche, Schichten und Bedarf](stammdaten.md).
 
+## Betroffene Regeln
+
+Die Knöpfe unter **Prüfen**: je Regel mit Regelverstößen einer bei den Regelverstößen, je Qualitätsregel mit
+großem Anteil an der Bewertung einer unter **Hinweise zur Qualität**, **Kennzahlen des Plans**, mit der Zahl der
+Treffer. Ein Klick listet Person und Tag. Siehe [Kennzahlen des Plans](planen.md#kennzahlen-des-plans).
+
 ## Bewertung
 
 Wie gut ein Plan ist, in den drei Gruppen [Regelverstoß](#regelverstoß), Bedarf und [Qualität](#qualität), die
-streng nacheinander zählen. Sie steht unter **Prüfen**, **Kennzahlen des Plans (keine Fehler)** in Worten, etwa
+streng nacheinander zählen. Sie steht unter **Prüfen**, **Hinweise zur Qualität**, **Kennzahlen des
+Plans** in Worten, etwa
 „Regelverstöße 0, fehlende Besetzung 0 Personenstunden, Überbesetzung 74,5 Personenstunden, Qualität: Abzüge
 vor allem durch Dienstblöcke 41 %, Einzelne freie Tage 22 %, Wünsche 9 %“. Je kleiner jede Zahl, desto besser; nur
 Regelverstöße und fehlende Besetzung sind Fehler. Die [Abzüge der Planqualität](#abzüge-der-planqualität) als Zahl
@@ -112,7 +119,7 @@ Erweiterung, deren Quelle) und zeigt, was darin steht. Das ändert noch nichts i
 
 ## Einschränkung
 
-Eine Ausnahme vom [Zustand eines Bereichs](#zustand-eines-bereichs): eine Schicht oder alle Schichten einer
+Eine Abweichung vom [Zustand eines Bereichs](#zustand-eines-bereichs): eine Schicht oder alle Schichten einer
 [Schichtart](#schichtart), an jedem Tag oder an einem Wochentag, auf Wunsch befristet. **nie** heißt: Das Programm
 plant es nie, auch nicht von Hand ohne Regelverstoß. **nur von Hand** heißt: Das Programm plant es nie von selbst,
 die Planung kann den Dienst aber nach Rückfrage setzen. Bis Version 0.25 hieß das „nur auf Anfrage“. Siehe
@@ -121,7 +128,7 @@ die Planung kann den Dienst aber nach Rückfrage setzen. Bis Version 0.25 hieß 
 ## Einzelne freie Tage
 
 Ein freier Tag zwischen zwei Diensten, ohne Abwesenheit und ohne Ersatzruhe an diesem Tag. Er erholt wenig und
-kostet deshalb in der Qualität. Die Zahl steht unter **Prüfen** bei den Kennzahlen des Plans; sie ist kein Fehler, sondern ein Maß für die
+kostet deshalb in der Qualität. Die Zahl steht unter **Prüfen** bei den Kennzahlen des Plans; sie ist ein Hinweis, kein Regelverstoß, sondern ein Maß für die
 Güte des Plans.
 
 ## Entwurf
@@ -185,19 +192,19 @@ Gewichte stehen unter **Regeln**, **Erweitert**; meist reicht die [Wichtigkeit](
 ## Gewohnte Schichten
 
 Die Schichten, die in den Monaten der [Historie](#historie) die meisten Dienste ihres Bereichs hatten. Die
-Import-Erweiterung schreibt zu jeder Schicht ihren Anteil (unter **Stammdaten** die Spalte **Anteil in der
-Historie**). Eine Schicht unter **Seltene Schicht unter (%)** ist selten; die Regel **Gewohnte Schichten** meidet
+Übernahme aus einer Erweiterung schreibt zu jeder Schicht ihren Anteil (unter **Stammdaten** die Spalte **Anteil in
+der Historie**). Eine Schicht unter **Seltene Schicht unter (%)** ist selten; die Regel **Gewohnte Schichten** meidet
 sie. Siehe [Einstellungen](einstellungen.md).
 
 ## Gewohnte Schichten je Person
 
-Die Schichten und Dienstlängen, die eine Person in den letzten Monaten der [Historie](#historie) vor dem
-Planungsmonat selbst gearbeitet hat (**Gewohnheit aus den letzten … Monaten**, Standard 4). Die Import-Erweiterung
-zählt sie je Person und Monat (zu sehen auf der Seite der Person unter **Gewohnte Schichten der Person**). Die Regel
-**Ungewohnte Schicht** kostet je Dienst auf einer Schicht, die die Person darin nicht hatte, die Regel
-**Ungewohnte Dienstlänge** mehr je Dienst in einer Längenklasse, die sie darin nicht hatte (etwa 12 Stunden für
-jemanden, der zuletzt nur 10 Stunden gearbeitet hat). Hat die Person darin weniger als 10 Dienste, zählt keine
-Schicht als ungewohnt und nur eine Dienstlänge über ihrer längsten darin. Siehe [Einstellungen](einstellungen.md).
+Die Schichten und Dienstlängen, die eine Person in den letzten Monaten der [Historie](#historie) vor dem Planungsmonat
+selbst gearbeitet hat (**Gewohnheit aus den letzten … Monaten**, Standard 4). Die Übernahme aus einer Erweiterung zählt
+sie je Person und Monat (zu sehen auf der Seite der Person unter **Gewohnte Schichten der Person**). Die Regel
+**Ungewohnte Schicht** kostet je Dienst auf einer Schicht, die die Person darin nicht hatte, die Regel **Ungewohnte
+Dienstlänge** mehr je Dienst in einer Längenklasse, die sie darin nicht hatte (etwa 12 Stunden für jemanden, der zuletzt
+nur 10 Stunden gearbeitet hat). Hat die Person darin weniger als 10 Dienste, zählt keine Schicht als ungewohnt und nur
+eine Dienstlänge über ihrer längsten darin. Siehe [Einstellungen](einstellungen.md).
 
 ## Gewohnte Verteilung
 
@@ -221,7 +228,7 @@ Anteil je Monat über ihrem [Ziel](#ziel)). Darüber ist es ein [Regelverstoß](
 Die Datei `korrekturen.json` mit allen Änderungen, die in Dispofold an Personen, Einschränkungen und Bedarf gemacht
 wurden. Das [Exportprogramm](#exportprogramm) wendet sie bei jedem Export an, so kommen die Änderungen mit jedem
 neuen Datensatz wieder mit. Eine vorhandene Korrekturdatei lässt sich auch in Dispofold laden, etwa beim Umstieg
-auf eine Import-Erweiterung; der nächste Import über die Erweiterung wendet sie dann an. Siehe
+auf eine Erweiterung, die Daten liefert; die nächste Übernahme aus der Erweiterung wendet sie dann an. Siehe
 [Daten und Korrekturdatei](daten.md#korrekturdatei) und [Korrekturdatei laden](daten.md#korrekturdatei-laden).
 
 ## Kürzel
@@ -299,13 +306,13 @@ Siehe [Pseudonymisieren](daten.md#pseudonymisieren).
 
 Die dritte Gruppe der [Bewertung](#bewertung) eines Plans: wie gut der Plan ist, wenn er keine Regel verletzt und
 den Bedarf deckt. Die Qualitätsregeln heißen im Programm so, auch auf den Knöpfen unter **Prüfen**
-([Regeln mit Treffern](#regeln-mit-treffern)): **Stunden treffen**, **Fairness Nachtdienste**, **Fairness
+([Betroffene Regeln](#betroffene-regeln)): **Stunden treffen**, **Fairness Nachtdienste**, **Fairness
 Wochenenden**, **Fairness Feiertage**, **Fairness fair verteilte Dienste**, **Wünsche**, **Dienstblöcke**,
 **Einzelne freie Tage**, **Vorwärtsrotation**, **Abstand zwischen Tag und Nacht**, **Wechsel zwischen Tag und
 Nacht**, **Nachtblöcke**, **Ganze Wochenenden frei**, **Ersatzruhe abbauen**, **Abwechslung
 Dienste**, **Abwechslung Bereiche**, **Gewohnte Verteilung**, **Gewohnte Schichten**, **Ungewohnte Schicht**, **Ungewohnte Dienstlänge**,
 **Familienregel**, **Dienst nur von Hand**.
-Treffer dieser Regeln sind keine Fehler: Der Plan ist trotzdem verwendbar. Siehe
+Treffer dieser Regeln sind Hinweise, keine Regelverstöße: Der Plan ist trotzdem verwendbar. Siehe
 [Wie das Programm plant](wie-plant.md).
 
 ## Quellsystem
@@ -313,17 +320,11 @@ Treffer dieser Regeln sind keine Fehler: Der Plan ist trotzdem verwendbar. Siehe
 Das System, in dem die Personen und ihre Verträge gepflegt werden, etwa die Personalverwaltung. Dispofold bekommt
 die Daten als [Datensatz](#datensatz) über das [Exportprogramm](#exportprogramm).
 
-## Regeln mit Treffern
-
-Die Knöpfe unter **Prüfen**, **Kennzahlen des Plans (keine Fehler)**: je Regel mit Regelverstößen und je
-Qualitätsregel mit großem Anteil an der Bewertung einer, mit der Zahl der Treffer. Ein Klick listet Person und
-Tag. Siehe [Kennzahlen des Plans](planen.md#kennzahlen-des-plans).
-
 ## Regelverstoß
 
 Die erste und wichtigste Gruppe der Bewertung: Ruhezeiten, Höchstarbeitszeiten je Dienst und Woche, Höchststunden
 im Monat, der Wochenschnitt über die Durchrechnung (je Person die eigenen Wochenstunden plus Spielraum), freie
-Sonntage, frei mitten in einer Abwesenheit, Qualifikation, Abwesenheiten, Sperren. Ein Plan mit Regelverstößen darf so nicht verwendet werden. Siehe
+Sonntage, frei mitten in einer Abwesenheit, Qualifikation, Abwesenheiten, Einschränkungen „nie“. Ein Plan mit Regelverstößen darf so nicht verwendet werden. Siehe
 [regeln.md](../regeln.md#regelverstoß).
 
 ## Schicht
@@ -351,9 +352,9 @@ Bewertung verbessert.
 Was sich selten ändert: Personen, Bereiche, Schichten, Bedarf, Abwesenheitsarten und Feiertage. Sie kommen meist
 als [Datensatz](#datensatz) aus dem Quellsystem und lassen sich in Dispofold ändern.
 
-## Stand des letzten Imports
+## Stand der letzten Übernahme
 
-Was Dispofold beim letzten Import gespeichert hat, um später zu erkennen, was seither in Dispofold geändert wurde.
+Was Dispofold bei der letzten Übernahme gespeichert hat, um später zu erkennen, was seither in Dispofold geändert wurde.
 Daraus entstehen die [Korrekturdatei](#korrekturdatei) und die Vorschau von **Änderungen aus Dispofold behalten**.
 
 ## Stundenkonto

@@ -106,7 +106,7 @@ leer sein. Felder, die im Beispiel `null` sind, dürfen fehlen.
 | shift | `usage` | optional: Anteil der Schicht an den Diensten ihres Bereichs in den Monaten der Historie, von 0 bis 1 (0,25 heißt: jeder vierte Dienst des Bereichs war auf dieser Schicht). Ein Import schreibt es (die Import-Erweiterung aus den Diensten der Historie). Die Regel „Gewohnte Schichten“ meidet Schichten, deren Anteil unter einer Schwelle liegt. Fehlt es, gilt die Schicht als gewohnt |
 | demand | `days` / `date` | Gültigkeit: Tagestypen `MON`..`SUN`, `HOL`, oder ein einzelnes Datum |
 | demand | `from`, `to`, `min`, `max` | Zeitfenster und Mindest- (optional Höchst-) Besetzung des Bereichs |
-| absenceType | `code` | Kürzel, auf das sich Abwesenheiten beziehen |
+| absenceType | `code` | Code, auf den sich Abwesenheiten beziehen |
 | absenceType | `reducesTarget` | „senkt das Soll": an Werktagen (Montag bis Freitag, kein Feiertag) sinkt das Soll um Wochenstunden / 5 |
 | absenceType | `chargesAccount` | „belastet das Stundenkonto": die Stunden, um die das Soll sinkt, gehen vom Stundenkonto ab |
 | absenceType | `compensatoryRest` | die Art ist Ersatzruhe und senkt die offenen Ersatzruhetage |

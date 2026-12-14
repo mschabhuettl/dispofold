@@ -90,7 +90,7 @@ export function importSteps(ctx, result, current = () => null) {
       // what the import made of the people's areas, all at once
       s.people ? h('p', {}, h('a', { href: '#/bereiche', id: 'import-check-areas' }, t('import.checkAreas'))) : null,
       s.warnings?.length ? [h('p', {}, h('strong', {}, t('import.warnings', { count: s.warnings.length }))), h('ul', {}, s.warnings.map((w) => h('li', {}, messageText(w))))] : null,
-      first && chosen ? h('p', { id: 'import-month' }, t('import.monthChosen', { month: monthLabel(first) }), ' ', h('a', { href: '#/plan' }, t('import.toPlan'))) : null,
+      first && chosen ? h('p', { id: 'import-month' }, t('import.monthChosen', { month: monthLabel(first) }), ' ', h('a.btn.btn-primary', { href: '#/plan' }, t('import.toPlan'))) : null,
       first && !chosen ? h('p', {}, button(t('import.switchMonth', { month: monthLabel(first) }), () => ctx.setMonth(first))) : null));
   };
 
@@ -162,7 +162,7 @@ export function correctionsHint(ctx) {
     const here = typeof location !== 'undefined' && location.hash.startsWith('#/sichern');
     const link = here ? h('button.btn-link', { type: 'button', onclick: () => document.getElementById('corrections-file')?.focus() }, t('data.corrections.hintLink'))
       : h('a', { href: '#/sichern/korrekturen' }, t('data.corrections.hintLink'));
-    return box.replaceChildren(h('div.alert', { role: 'note' }, h('p', {}, t('data.corrections.hint')), h('p', {}, link)));
+    return box.replaceChildren(h('div.alert', { role: 'note' }, h('p', {}, t('data.corrections.hint'), ' ', link)));
   }, () => {});
   fill();
   // loaded or removed on the same page: drawn again while the box is on the page

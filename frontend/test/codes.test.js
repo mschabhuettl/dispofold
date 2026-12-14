@@ -12,8 +12,8 @@ test('hit texts name the area when the names are given', () => {
 test('hit texts name the shift by its code when the codes are given', () => {
   const hit = { code: 'neverRestriction', params: { shiftId: 'AN-T' } };
   const codes = shiftCodes({ shifts: [{ id: 'AN-T', code: 'A2' }, { id: 'X-1' }] });
-  assert.equal(hitText(hit), 'Dienst AN-T ist für diese Person gesperrt.');
-  assert.equal(hitText(hit, null, codes), 'Dienst A2 ist für diese Person gesperrt.');
+  assert.equal(hitText(hit), 'Dienst AN-T trotz Einschränkung „nie“ für diese Person.');
+  assert.equal(hitText(hit, null, codes), 'Dienst A2 trotz Einschränkung „nie“ für diese Person.');
   assert.equal(codes.get('X-1'), 'X-1');
   assert.equal(hitText({ code: 'forwardRotation', params: { fromShiftId: 'AN-T', toShiftId: 'X-1' } }, null, codes), 'Rückwärtswechsel von A2 auf X-1.');
   assert.match(hitText({ code: 'dailyRest', params: { restMinutes: 600, previousShiftId: 'AN-T', previousDate: '2027-01-31' } }, null, codes), /nach Dienst A2 am/);

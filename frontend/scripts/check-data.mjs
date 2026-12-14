@@ -1,5 +1,5 @@
 // Playwright check of the menu Daten (mock API): the menus of planners and viewers, the tabs, old addresses, Einstellungen
-// opening on its tab used last; Übernehmen with a dataset file in two steps (Einlesen changes nothing) and the month of
+// opening on its first tab, whichever was used last; Übernehmen with a dataset file in two steps (Einlesen changes nothing) and the month of
 // the data chosen after it; Monate closing and opening a month; Sichern: sections with intros, corrections file of the corrections in effect
 // (earlier ones and the changes made in Dispofold), loading a corrections file with its summary, import keeping those changes (preview with conflicts, also from
 // the "master data changed" warning), pseudonymised export with a separate key, and viewers refused.
@@ -81,14 +81,14 @@ try {
   // old addresses lead to the new pages
   await go('#/import', '#main h1');
   check('the old Daten page leads to Übernehmen', page.url().endsWith('#/uebernehmen') && (await page.locator('#main h1').innerText()) === 'Daten übernehmen', page.url());
-  // Einstellungen opens on the tab used last, also after a new start
+  // Einstellungen always opens on its first tab, not on the one used last, also after a new start and from another tab
   await go('#/stammdaten');
+  check('Einstellungen leads to its first tab while another one is open', (await page.getAttribute('#nav a[data-group="settings"]', 'href')) === '#/regeln');
   await go('#/plan');
-  check('Einstellungen opens on the tab used last', (await page.getAttribute('#nav a[data-group="settings"]', 'href')) === '#/stammdaten');
+  check('Einstellungen opens on its first tab, not on the one used last', (await page.getAttribute('#nav a[data-group="settings"]', 'href')) === '#/regeln');
   await page.click('#nav a[data-group="settings"]');
-  await page.waitForFunction(() => location.hash === '#/stammdaten');
-  await go('#/regeln');
-  check('… and again the other one', (await page.getAttribute('#nav a[data-group="settings"]', 'href')) === '#/regeln');
+  await page.waitForFunction(() => location.hash === '#/regeln');
+  check('… and goes there', true);
 
   // ---- Übernehmen: a dataset file in two steps ----
   await go('#/uebernehmen', '#dataset-read-run');
@@ -190,7 +190,7 @@ try {
   await page.locator('#corrections-confirm').getByRole('button', { name: 'Laden', exact: true }).click();
   check('the file is sent byte for byte', (await sent).postDataBuffer()?.toString('utf8') === loadText);
   await page.locator('#corrections-loaded').waitFor();
-  check('the loaded file waits for the import', (await page.locator('#corrections-loaded').innerText()).includes('wartet auf den nächsten Import'));
+  check('the loaded file waits for the import', (await page.locator('#corrections-loaded').innerText()).includes('wartet auf die nächste Übernahme'));
   await pick(loadText);
   await main.getByRole('button', { name: 'Korrekturdatei laden', exact: true }).click();
   await page.locator('#corrections-confirm').waitFor();
@@ -237,7 +237,7 @@ try {
   check('preview counts the kept change', previewText.includes('Übernommen aus Dispofold: 1 Änderung'));
   const unchanged = await api(page, 'GET', '/api/dataset');
   check('preview writes nothing', unchanged.body.people[1].weeklyHours === fixture.people[1].weeklyHours && unchanged.body.people[0].weeklyHours === 30);
-  await preview.getByRole('button', { name: 'Jetzt importieren' }).click();
+  await preview.getByRole('button', { name: 'Jetzt übernehmen' }).click();
   await main.getByText('1 Änderung aus Dispofold übernommen').waitFor();
   const after = (await api(page, 'GET', '/api/dataset')).body;
   check('Dispofold value wins, the rest from the import', after.people[0].weeklyHours === 30 && after.people[1].weeklyHours === 20 && after.changedSinceImport === true,
@@ -278,7 +278,7 @@ try {
   const complete = await download(page, () => main.getByRole('button', { name: 'Änderungen als Korrekturdatei exportieren' }).click());
   const all = JSON.parse(complete.text);
   check('earlier and new corrections in the file', all.people[fixture.people[1].id]?.weeklyHours === 25 && all.people[p1.id]?.weeklyHours === 31, JSON.stringify(all.people));
-  check('counted apart', await main.getByText('Aus früheren Korrekturen: 1, seit dem letzten Import geändert: 1.').count() === 1);
+  check('counted apart', await main.getByText('Aus früheren Korrekturen: 1, seit der letzten Übernahme geändert: 1.').count() === 1);
   check('no note with the applied corrections', await main.getByText('nennt die schon angewendeten Korrekturen nicht').count() === 0);
 
   // a person excluded and taken back again since the import: nothing left, but a file without entries that replaces

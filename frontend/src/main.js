@@ -52,8 +52,6 @@ const ROUTES = [
 ];
 /** Old addresses (bookmarks, links of older versions) and where they lead now; plugins add their own (moved). */
 const MOVED = { import: 'uebernehmen' };
-/** The settings tab used last: the menu entry Einstellungen opens it again. */
-const SETTINGS_TAB = 'settingsTab';
 const SETTINGS_ROUTE = { path: 'einstellungen', group: 'settings', label: t('nav.settings'), tab: t('nav.tab.updates'), view: settings };
 // planners: the plugins, switched on and off; a change shows the program anew with the plugin's pages or without
 const EXTENSIONS_ROUTE = { path: 'erweiterungen', group: 'settings', label: t('nav.extensions'), tab: t('nav.tab.extensions'),
@@ -128,6 +126,8 @@ const ctx = {
   frontEnd: 'window',
   /** The front ends of the switched on plugins (lib/plugins.js). */
   plugins: [],
+  /** Planners: the plugins with an import source that are switched off (offered on the empty start). */
+  importSourcesOff: [],
 };
 
 function stopView() {
@@ -189,11 +189,6 @@ async function render() {
     else a.removeAttribute('aria-current');
   }
   document.querySelector('.month-picker').hidden = !route.month;
-  if (route.group === 'settings') {
-    try { localStorage.setItem(SETTINGS_TAB, route.path); } catch { /* the default tab then */ }
-    const link = document.querySelector('#nav a[data-group="settings"]');
-    if (link) link.setAttribute('href', `#/${route.path}`);
-  }
   currentHash = location.hash;
   if (cleanup) cleanup();
   cleanup = null;
@@ -278,6 +273,7 @@ async function start() {
   }
   EXTRA_PAGES.push(...helpPages(PLUGINS, enabled));
   ctx.plugins = PLUGINS.filter((p) => enabled.has(p.id));
+  ctx.importSourcesOff = PLUGINS.filter((p) => p.importSource && listed.some((x) => x.id === p.id && !x.enabled));
   if (!ctx.canEdit) {
     const order = ['plan', 'people', 'fairness'];
     const rank = (g) => (order.includes(g) ? order.indexOf(g) : order.length);
@@ -308,11 +304,6 @@ async function start() {
   ROUTES.push(GUIDE_ROUTE);
   const first = new Map();
   for (const r of ROUTES) if (!first.has(r.group)) first.set(r.group, r);
-  // Einstellungen: the tab used last
-  let settingsTab = null;
-  try { settingsTab = localStorage.getItem(SETTINGS_TAB); } catch { /* none */ }
-  const remembered = ROUTES.find((r) => r.group === 'settings' && r.path === settingsTab);
-  if (remembered) first.set('settings', remembered);
   const items = [...first.values()].map((r) => h('li', {}, h('a', { href: `#/${r.path}`, 'data-group': r.group }, GROUPS[r.group])));
   document.getElementById('nav').replaceChildren(...items);
 

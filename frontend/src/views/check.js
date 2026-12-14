@@ -1,7 +1,8 @@
-// Prüfen: what is wrong with the plan of the month and with the master data, in the order to work on it: a verdict,
-// the rule violations, the open demand, the figures of the plan (score, overstaffing, quality, the rules to look at
-// as chips), then the notes on quality and overstaffing (no errors, collapsed), the hours accounts and the master
-// data. Every group of a list starts collapsed. Planners only.
+// Prüfen: what is wrong with the plan of the month and with the master data, in the order to work on it. On top only
+// what is to be done: a verdict, the rule violations (with their chips) and the open demand, each only when there is
+// some. Then one collapsed fold with what is no error, said once on it: the largest notes first, the figures of the
+// plan (score, overstaffing, the quality rules as chips), the list of notes and the hours accounts. The master data
+// last. Every group of a list starts collapsed. Planners only.
 import { demandFigures, scoreFigures } from '../lib/api.js';
 import { wishResults } from '../lib/wish-result.js';
 import { gapLabel } from '../lib/candidates.js';
@@ -33,7 +34,7 @@ export async function render(root, ctx) {
     : [null, null];
   const popover = createPopover('.chip');
   root.append(h('h1', {}, t('check.title', { month: monthLabel(month) })));
-  if (!planned) root.append(h('p.alert', {}, t('check.noPlan')));
+  if (!planned) root.append(h('p.alert', { id: 'check-no-plan' }, t('common.noPlan'), ' ', h('a.btn.btn-primary', { href: '#/plan' }, t('check.toPlan'))));
   else {
     const entries = problems && analysis ? problemEntries(problems, analysis.constraints, dataset.people) : null;
     // a duty despite an absence that planning again does not take away: fixed in the plan or a Vorgabe
@@ -45,9 +46,14 @@ export async function render(root, ctx) {
     }
     // who could be asked: only where a duty can be set
     const ask = cellsEditable({ canEdit: ctx.canEdit, solving: state.solving, closed: state.plan.status === 'CLOSED' });
-    append(root, [verdict(state, analysis, dataset.shifts), problemSection(dataset, entries, ctx.month), gapSection(ctx, dataset, analysis, ask),
-      figuresSection(ctx, dataset, state, analysis, popover, wishFigure(ctx, state, period, rules)), qualitySection(dataset, entries, ctx.month), accountSection(dataset, analysis),
-      freeDaysSection(dataset, analysis)]);
+    // the chips of rule violations with the violations, those of quality rules among the notes
+    const ruleChips = analysis ? problemConstraints(analysis.constraints) : [];
+    const hardChips = chips(ctx, dataset, ruleChips.filter((c) => c.level === 'HARD'), popover);
+    const notes = entries?.filter((e) => e.hit.level !== 'HARD');
+    const [largest, list] = qualitySection(dataset, notes, ctx.month);
+    append(root, [verdict(state, analysis, dataset.shifts), problemSection(dataset, entries, ctx.month, hardChips), gapSection(ctx, dataset, analysis, ask),
+      notesFold(notes, [largest, figuresSection(ctx, dataset, state, analysis, popover, wishFigure(ctx, state, period, rules), ruleChips.filter((c) => c.level !== 'HARD')),
+        list, accountSection(dataset, analysis), freeDaysSection(dataset, analysis)])]);
   }
   root.append(dataSection(dataset, month, rules, period?.absences ?? []));
   return () => popover.close();
@@ -63,49 +69,61 @@ function wishFigure(ctx, state, period, rules) {
 }
 
 /**
- * The figures of the plan (none of them an error): the score in words (the raw score as its tooltip), overstaffing,
- * single days off and days outside the block length, and the rules to look at as chips; a chip lists who and when.
- * "Einzelne freie Tage" and the block days once: their chips replace the figures. Nothing without an analysis.
+ * What is no error, in one collapsed fold that says so once: its sections (the notes of the plan, the hours
+ * accounts), with the count of notes on it. Nothing without a section.
  */
-function figuresSection(ctx, dataset, state, analysis, popover, wishes) {
+function notesFold(notes, sections) {
+  const parts = sections.filter(Boolean);
+  if (!parts.length) return null;
+  return h('details.check-notes', { id: 'check-notes' },
+    h('summary', {}, notes ? `${t('check.notes.title')} (${notes.length})` : t('check.notes.title')),
+    h('p.muted', {}, t('check.notes.help')), parts);
+}
+
+/**
+ * The figures of the plan (none of them an error): the score in words (the raw score as its tooltip), overstaffing,
+ * single days off and days outside the block length, and the quality rules to look at as chips; a chip lists who
+ * and when. "Einzelne freie Tage" and the block days once: their chips replace the figures. Nothing without an
+ * analysis.
+ */
+function figuresSection(ctx, dataset, state, analysis, popover, wishes, list) {
   if (!analysis) return null;
   const figures = demandFigures(analysis) ?? scoreFigures(state.plan.score);
   const hard = analysis.hardViolations ?? 0;
-  const list = problemConstraints(analysis.constraints);
   const chipFor = (id) => list.some((c) => c.id === id);
   const score = h('span', { title: state.plan.score ?? '' }, scoreWords({ score: state.plan.score, hard, uncovered: figures?.uncovered,
     overstaffed: figures?.overstaffed, shares: qualityShares(analysis.constraints), label: constraintLabel }));
   // the deductions as a number behind the "i": they only compare two plans of the same month
   const soft = qualityDeductions(state.plan.score);
   const scoreHelp = soft == null ? t('help.solve.score') : `${t('help.solve.score')} ${t('roster.scoreRaw', { soft: soft.toLocaleString('de-AT') })}`;
-  return h('section.check-section', { id: 'check-figures' }, h('h2', {}, t('check.figures.title'), info(t('help.check.figures'), t('check.figures.title'))),
+  return h('section.check-section', { id: 'check-figures' }, h('h3', {}, t('check.figures.title'), info(t('help.check.figures'), t('check.figures.title'))),
     h('div.check-figures', {},
       h('span.score', {}, t('roster.score'), ' ', score, info(scoreHelp, t('roster.score'))),
       wishes,
       figures?.overstaffed > 0 && h('span', {}, t('roster.overstaffed'), ' ', t('roster.personHours', { hours: fmt.num(figures.overstaffed, 1) }),
-        ' ', h('span.muted', {}, t('roster.noError')), info(t('help.plan.overstaffed'), t('roster.overstaffed'))),
+        info(t('help.plan.overstaffed'), t('roster.overstaffed'))),
       analysis.singleDaysOff != null && !chipFor('isolatedDayOff') && h('span', {}, t('roster.singleDaysOff', { count: analysis.singleDaysOff }),
-        ' ', h('span.muted', {}, t('roster.qualityNoError')), info(t('help.plan.singleDaysOff'), t('roster.singleDaysOff', { count: analysis.singleDaysOff }))),
-      analysis.blockDays != null && !chipFor('blockLength') && h('span', {}, t('roster.blockDays', { count: analysis.blockDays }), ' ', h('span.muted', {}, t('roster.qualityNoError')),
+        info(t('help.plan.singleDaysOff'), t('roster.singleDaysOff', { count: analysis.singleDaysOff }))),
+      analysis.blockDays != null && !chipFor('blockLength') && h('span', {}, t('roster.blockDays', { count: analysis.blockDays }),
         info(t('help.plan.blockDays'), t('roster.blockDays', { count: analysis.blockDays })))),
     chips(ctx, dataset, list, popover));
 }
 
-/** Chips of the rules to look at (hard rules with matches, soft rules with a high share); a click lists who and when. */
+/**
+ * Chips of the rules to look at (hard rules with matches with the rule violations, soft rules with a high share
+ * among the notes); a click lists who and when.
+ */
 function chips(ctx, dataset, list, popover) {
   if (!list.length) return null;
   const areaName = new Map(dataset.areas.map((a) => [a.id, a.name]));
   const lists = new Map(); // rule id -> promise of its list, loaded on the first click
-  // the quality chips are no errors: a label before the first one says so
-  const firstSoft = list.find((c) => c.level !== 'HARD');
   return h('div.chips', { role: 'group', 'aria-label': t('roster.problems') }, list.map((c) => {
     const label = constraintLabel(c);
     const count = chipCount(c);
     const name = count == null ? t('roster.chipCompare', { label, count }) : c.level === 'HARD' ? t('roster.chipHard', { label, count }) : t('roster.chipSoft', { label, count });
-    return [c === firstSoft && h('span.chips-label.muted', {}, t('roster.chipsQuality')),
-      h('button.chip', { type: 'button', class: c.level === 'HARD' ? 'chip-hard' : null, 'aria-haspopup': 'dialog',
-        'aria-label': name, onclick: (e) => openHits(e.currentTarget, c, label) },
-      label, count != null && [' ', h('span.chip-count', {}, String(count))])];
+    return h('button.chip', { type: 'button', class: c.level === 'HARD' ? 'chip-hard' : null, 'aria-haspopup': 'dialog',
+      'aria-label': name, onclick: (e) => openHits(e.currentTarget, c, label) },
+    label, count != null && [' ', h('span.chip-count', {}, String(count))]);
   }), info(t('help.plan.chips'), t('roster.problems')));
 
   /**
@@ -156,7 +174,7 @@ function accountSection(dataset, analysis) {
   const byId = new Map(dataset.people.map((p) => [p.id, p]));
   const rests = (analysis?.people ?? []).filter((s) => s.accountRest != null && byId.has(s.personId));
   if (!rests.length) return null;
-  return h('section.check-section', { id: 'check-account' }, h('h2', {}, t('check.account.title'), info(t('help.check.account'), t('check.account.title'))),
+  return h('section.check-section', { id: 'check-account' }, h('h3', {}, t('check.account.title'), info(t('help.check.account'), t('check.account.title'))),
     h('p.muted', {}, t('check.account.help')),
     h('ul.check-list', {}, rests.map((s) => h('li', {}, h('a', { href: `#/person/${encodeURIComponent(s.personId)}` }, personName(byId.get(s.personId))), ': ',
       accountRestText(s)))));
@@ -171,7 +189,7 @@ function freeDaysSection(dataset, analysis) {
   const byId = new Map(dataset.people.map((p) => [p.id, p]));
   const people = (analysis?.people ?? []).filter((s) => (s.freeDaysWithoutHours > 0 || s.freeDaysEarnedInMonth > 0) && byId.has(s.personId));
   if (!people.length) return null;
-  return h('section.check-section', { id: 'check-free-days' }, h('h2', {}, t('check.freeDays.title'), info(t('help.check.freeDays'), t('check.freeDays.title'))),
+  return h('section.check-section', { id: 'check-free-days' }, h('h3', {}, t('check.freeDays.title'), info(t('help.check.freeDays'), t('check.freeDays.title'))),
     h('p.muted', {}, t('check.freeDays.help')),
     h('ul.check-list', {}, people.map((s) => h('li', {}, h('a', { href: `#/person/${encodeURIComponent(s.personId)}` }, personName(byId.get(s.personId))), ': ',
       [s.freeDaysWithoutHours > 0 && t('check.freeDays.days', { count: s.freeDaysWithoutHours }),
@@ -191,32 +209,37 @@ function verdict(state, analysis, shifts) {
     gaps > 0 && t('check.verdict.gaps', { count: gaps, hours: Number(analysis.uncoveredHours ?? 0).toLocaleString('de-AT', { maximumFractionDigits: 1 }) })].filter(Boolean);
   const level = hard > 0 ? 'bad' : todo.length ? 'warn' : 'good';
   return h('div.statusbar.check-verdict', { id: 'check-verdict', class: `status-${level}` },
-    h('p.plan-headline', { class: `headline-${level}` }, todo.length ? t('check.verdict.first', { todo: todo.join(t('check.verdict.then')) }) : t('check.verdict.none')),
-    h('p.muted', {}, t('check.verdict.notes')));
+    h('p.plan-headline', { class: `headline-${level}` }, todo.length ? t('check.verdict.first', { todo: todo.join(t('check.verdict.then')) }) : t('check.verdict.none')));
 }
 
-/** The rule violations by rule. */
-function problemSection(dataset, entries, month) {
+/** The rule violations by rule, with the chips of their rules; nothing without any. */
+function problemSection(dataset, entries, month, hardChips) {
   const areaName = new Map(dataset.areas.map((a) => [a.id, a.name]));
   const section = h('section.check-section', { id: 'check-problems' }, h('h2', {}, t('check.problems.title'), info(t('help.check.problems'), t('check.problems.title'))),
-    h('p.muted', {}, t('check.problems.help')));
+    h('p.muted', {}, t('check.problems.help')), hardChips);
   if (!entries) return append(section, [h('p.alert.alert-error', {}, t('check.problems.failed'))]);
   const hard = entries.filter((e) => e.hit.level === 'HARD');
-  if (!hard.length) return append(section, [h('p', {}, t('check.problems.none'))]);
+  if (!hard.length) return hardChips ? section : null;
   return append(section, [h('p.muted', {}, t('check.problems.count', { count: hard.length })), groupProblems(hard, 'rule').map((g) => fold(
     [groupLabel('rule', g), ' ', h('span.muted', {}, `(${g.entries.length})`)], h('ul.check-list', {}, g.entries.map((e) => entryItem(e, 'rule', areaName, shiftCodes(dataset), month)))))]);
 }
 
-/** Overstaffing and the quality rules the Dienstplan points at: no errors, collapsed, with a grouping and three filters. */
-function qualitySection(dataset, all, month) {
+/**
+ * Overstaffing and the quality rules the Dienstplan points at (no errors), as [the three with the most entries, each
+ * filtering the list (first in the fold); the list with a grouping and three filters]; [] when the list failed.
+ */
+function qualitySection(dataset, entries, month) {
   const areaName = new Map(dataset.areas.map((a) => [a.id, a.name]));
-  const entries = all?.filter((e) => e.hit.level !== 'HARD');
-  if (!entries) return null; // the rule violations say that the list failed
-  const section = h('section.check-section', { id: 'check-quality' }, h('h2', {}, t('check.quality.title'), info(t('help.check.quality'), t('check.quality.title'))),
+  if (!entries) return []; // the rule violations say that the list failed
+  const section = h('section.check-section', { id: 'check-quality' }, h('h3', {}, t('check.quality.title'), info(t('help.check.quality'), t('check.quality.title'))),
     h('p.muted', {}, t('check.quality.help')));
-  if (!entries.length) return append(section, [h('p', {}, t('check.quality.none'))]);
+  if (!entries.length) return [null, append(section, [h('p', {}, t('check.quality.none'))])];
   const body = h('div', {});
-  section.append(h('details.check-quality', {}, h('summary', {}, t('check.quality.show', { count: entries.length })), body));
+  const largest = groupProblems(entries, 'rule').sort((a, b) => b.entries.length - a.entries.length).slice(0, 3);
+  const top = h('div', {}, h('p', {}, t('check.quality.largest')), h('ol', { id: 'check-top' }, largest.map((g) => h('li', { 'data-rule': g.key, 'data-count': g.entries.length },
+    h('button.btn-link', { type: 'button', onclick: () => { filter.rule = g.key; body.querySelector('#check-filter-rule').value = g.key; draw(); section.scrollIntoView(); } },
+      constraintLabel({ id: g.key })), ' ', h('span.muted', {}, `(${g.entries.length})`)))));
+  section.append(body);
 
   let by = 'rule';
   const filter = { rule: null, person: null, day: null };
@@ -237,7 +260,7 @@ function qualitySection(dataset, all, month) {
         h('ul.check-list', {}, g.entries.map((e) => entryItem(e, by, areaName, shiftCodes(dataset), month))))));
   }
   draw();
-  return section;
+  return [top, section];
 }
 
 /** Heading of a group: the rule with its level, the person or "ohne Person", the day or "ganzer Monat". */
@@ -267,12 +290,12 @@ function entryItem(e, by, areaName, shiftCode, month) {
 /** The Zeitachse on the area and day of an entry, where it names them. */
 const timelineLink = (areaId, date) => (areaId && date ? `#/zeitachse/${encodeURIComponent(areaId)}/${date}` : '#/zeitachse');
 
-/** Open demand of the month by day: area, time, missing count, the functions of the area and who could be asked. */
+/** Open demand of the month by day: area, time, missing count, the functions of the area and who could be asked; nothing without any. */
 function gapSection(ctx, dataset, analysis, ask) {
   const section = h('section.check-section', { id: 'check-gaps' }, h('h2', {}, t('check.gaps.title'), info(t('help.check.gaps'), t('check.gaps.title'))));
   if (!analysis) return append(section, [h('p.alert.alert-error', {}, t('check.problems.failed'))]);
   const gaps = analysis.gaps ?? [];
-  if (!gaps.length) return append(section, [h('p', {}, t('check.gaps.none'))]);
+  if (!gaps.length) return null;
   // the same words as the headline of the Dienstplan
   section.append(h('p.check-headline', {}, planHeadline({ open: openDuties(gaps, dataset.shifts), uncoveredHours: analysis.uncoveredHours }).text));
   const areaName = new Map(dataset.areas.map((a) => [a.id, a.name]));

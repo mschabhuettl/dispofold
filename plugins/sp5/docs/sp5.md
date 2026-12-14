@@ -1,6 +1,6 @@
-# Import aus Schichtplaner 5
+# Übernahme aus Schichtplaner 5
 
-Die Erweiterung **Schichtplaner 5** liest einen Datenordner von Schichtplaner 5 und importiert daraus Stammdaten,
+Die Erweiterung **Schichtplaner 5** liest einen Datenordner von Schichtplaner 5 und übernimmt daraus Stammdaten,
 Abwesenheiten, die Dienste der letzten Monate als Historie, Feiertage und den Bedarf in Dispofold. Den Ordner liest
 sie nur; in Schichtplaner 5 ändert sich nichts. Den Weg Schritt für Schritt beschreibt
 [Echte Daten aus Schichtplaner 5](plugin-sp5-echte-daten.md).
@@ -19,7 +19,7 @@ sie nur; in Schichtplaner 5 ändert sich nichts. Den Weg Schritt für Schritt be
      [Betrieb](../betrieb.md#erweiterungen)); am eigenen Rechner öffnet **Ordner wählen …** den Ordnerdialog.
    - **Zuordnung:** welche Schichten, Gruppen und Abwesenheiten zu welchen Bereichen gehören. **Zuordnung
      einrichten** führt zu [Daten → Zuordnung](plugin-sp5-zuordnung.md), mit Vorschlägen aus dem Ordner.
-   - **Optionen:** wie der Import rechnet. Jede hat ein „i“ mit der Erklärung und einem Beispiel; die
+   - **Optionen:** wie das Einlesen rechnet. Jede hat ein „i“ mit der Erklärung und einem Beispiel; die
      Standardwerte passen meist. Oben stehen die, die man kennen sollte; die übrigen stehen unter **Erweitert**.
      Die wichtigste ist **Bereiche einer Person aus** (siehe unten). Eine Änderung wird gleich gespeichert und
      gilt für jedes weitere Einlesen.
@@ -99,13 +99,13 @@ als 10 Diensten darin nur bei Längen bis zur längsten). Wer vor einem Jahr Die
 nicht, gilt dafür nicht mehr als gewohnt. Nach einem Einlesen vor 0.35.0 fehlen die Monate; dann zählt die ganze
 Historie, bis die Erweiterung neu einliest. Die Monate zählen vom Planungsmonat zurück; am besten vor jedem
 Planungsmonat neu einlesen, sonst fehlen die jüngsten. Ohne Historie bekommt
-niemand solche Zahlen. Das Programm kennt je Person nur Schichtsperren je Wochentag (die übernommenen
+niemand solche Zahlen. Das Programm kennt je Person nur gesperrte Schichten je Wochentag (übernommen als
 Einschränkungen), keine Höchstlänge eines Dienstes und keine Qualifikation; die Kategorie einer Schicht ist dort ein
 Recht der Benutzer, keine Eigenschaft der Mitarbeiter.
 
 **Schichten seltener als … Dienste nur von Hand** braucht es mit „Historie, Gruppen als Reserve“ meist nicht:
 Dort hat eine Person ohnehin nur die Bereiche ganz, in denen sie gearbeitet hat. Mit echten Daten zeigt sich:
-Reserve und diese Option zusammen geben einer Person viele Zeilen mit Ausnahmen je Schicht; bleibt die Option leer,
+Reserve und diese Option zusammen geben einer Person viele Zeilen mit Einschränkungen je Schicht; bleibt die Option leer,
 hat jeder Bereich einer Person einen klaren Zustand (planbar oder nur von Hand) ohne lange Liste darunter. Die
 Option bleibt deshalb unter **Erweitert** und ist leer.
 
@@ -118,16 +118,16 @@ Ohne die letzte Option wird eine Schicht nur fair verteilt, wenn ihre Schichtreg
 verteilen: ja“ sagt; Nächte haben ohnehin ihre eigene Fairness-Regel. Eine Regel mit „ja“ oder „nein“ gilt immer
 so.
 
-## Importieren
+## Übernehmen
 
-Importiert wird an einer Stelle: unter [Daten → Übernehmen](plugin-sp5-uebersicht.md) mit der Quelle
+Übernommen wird an einer Stelle: unter [Daten → Übernehmen](plugin-sp5-uebersicht.md) mit der Quelle
 **Schichtplaner 5**. Jeden Monat: **Daten** öffnen (die Quelle ist gemerkt), den Monat wählen, **Einlesen**, den
-Satz oben im Ergebnis lesen, dann **Übernehmen**. **Änderungen aus Dispofold behalten** anhaken, wenn seit dem
-letzten Import in Dispofold etwas an den Stammdaten geändert wurde; die Vorschau zeigt, was übernommen wird und wo
+Satz oben im Ergebnis lesen, dann **Übernehmen**. **Änderungen aus Dispofold behalten** anhaken, wenn seit der
+letzten Übernahme in Dispofold etwas an den Stammdaten geändert wurde; die Vorschau zeigt, was übernommen wird und wo
 es Konflikte gibt (siehe [Daten und Korrekturdatei](daten.md#neuer-datensatz-änderungen-aus-dispofold-behalten)).
 
 Die Korrekturen kommen von selbst: Die Erweiterung wendet die Korrekturdatei an, die Dispofold aus den Änderungen
-seit dem letzten Import bildet, und vermerkt sie im Datensatz. Eine Datei `korrekturen.json` braucht es dafür
+seit der letzten Übernahme bildet, und vermerkt sie im Datensatz. Eine Datei `korrekturen.json` braucht es dafür
 nicht mehr.
 
 Den ganzen Weg mit Bericht, Zuordnung und Vergleich beschreibt [Ablauf](plugin-sp5-ablauf.md).
@@ -135,10 +135,10 @@ Den ganzen Weg mit Bericht, Zuordnung und Vergleich beschreibt [Ablauf](plugin-s
 ## Abwesenheiten auf Diensttagen
 
 In Schichtplaner 5 bleibt ein geplanter Dienst stehen, wenn an seinem Tag eine ganztägige Abwesenheit
-eingetragen wird. Der Import übernimmt solche Dienste nicht (der Bericht nennt sie, mit einer Warnung) und gibt
+eingetragen wird. Die Erweiterung übernimmt solche Dienste nicht (der Bericht nennt sie, mit einer Warnung) und gibt
 an der Abwesenheit auch keine Stunden mit. Die Gutschrift „Stunden des geplanten Dienstes“ einer Abwesenheitsart
 (Seite Stammdaten) gilt deshalb nur für Abwesenheiten, die nach der Planung in Dispofold eingetragen werden;
-importierte Abwesenheiten zählen mit Wochenstunden / 5, und die Personenseite sagt das. Die Erweiterung lässt die
+übernommene Abwesenheiten zählen mit Wochenstunden / 5, und die Personenseite sagt das. Die Erweiterung lässt die
 Gutschrift aller Arten beim Standard.
 
 ## Istplan und Sonderdienste
@@ -156,9 +156,9 @@ Person und Tag: der längste ist der Dienst des Tages (Dienste davor, Nächte, W
 Historie).
 
 Die Abwesenheitsart für Krankmeldungen ist markiert, damit Dispofold sie beim Eintragen einer Abwesenheit im
-Dienstplan vorschlägt: die erste Art mit dem Kürzel `K`, `KR`, `KS`, `KH` oder einem Namen, der mit „Krank“
-beginnt, oder die erste aus dem Abschnitt **Krankmeldung** der [Zuordnung](plugin-sp5-zuordnung.md). Findet der
-Import keine, warnt er; die Art lässt sich dann unter Stammdaten, Abwesenheitsarten markieren.
+Dienstplan vorschlägt: die erste Art mit dem Code `K`, `KR`, `KS`, `KH` oder einem Namen, der mit „Krank“
+beginnt, oder die erste aus dem Abschnitt **Krankmeldung** der [Zuordnung](plugin-sp5-zuordnung.md). Findet die
+Erweiterung keine, warnt sie; die Art lässt sich dann unter Stammdaten, Abwesenheitsarten markieren.
 
 ## Für die IT
 

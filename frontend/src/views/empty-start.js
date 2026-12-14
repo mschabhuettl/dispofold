@@ -1,7 +1,7 @@
 // The first screen without data (Dienstplan, planners): load the demo data to try the program out, import a dataset,
-// or open the pages of a switched on plugin (an import from another program); without one, where plugins are
-// switched on.
-import { h, toast } from '../lib/dom.js';
+// or open the pages of a switched on plugin (an import from another program), or switch on a plugin with an import
+// source and open it; without any, where plugins are switched on.
+import { guarded, h, toast } from '../lib/dom.js';
 import { importSteps } from '../lib/import-flow.js';
 import { pagePath } from '../lib/plugins.js';
 import { t } from '../lib/texts.js';
@@ -26,7 +26,15 @@ export function emptyStart(ctx) {
         ctx.setMonth(!s.months?.length || s.months.includes(ctx.month) ? ctx.month : s.months[0]);
       }, true),
       h('a.btn.btn-secondary', { href: '#/uebernehmen' }, t('start.empty.import')),
-      withPages.map((p) => h('a.btn.btn-secondary', { href: pluginLink(p).href, 'data-plugin': p.id }, pluginLink(p).label))),
-    !withPages.length && h('p.muted', {}, t('start.empty.plugins'), ' ', h('a', { href: '#/erweiterungen' }, t('start.empty.pluginsLink'))),
+      withPages.map((p) => h('a.btn.btn-secondary', { href: pluginLink(p).href, 'data-plugin': p.id }, pluginLink(p).label)),
+      ctx.importSourcesOff.map((p) => h('button.btn.btn-secondary', { type: 'button', 'data-plugin-on': p.id, onclick: async () => {
+        // the question of Erweiterungen: a plugin sees all planning data
+        if (!confirm(t('extensions.confirmOn', { name: t(p.importSource.label) }))) return;
+        if (!await guarded(() => ctx.api.setExtension(p.id, true))) return;
+        // the program anew, with the plugin's pages, at its source (no hash change: the route is not there before)
+        history.replaceState(null, '', `#/uebernehmen/${p.id}`);
+        location.reload();
+      } }, t('start.empty.pluginOn', { name: t(p.importSource.label) })))),
+    !withPages.length && !ctx.importSourcesOff.length && h('p.muted', {}, t('start.empty.plugins'), ' ', h('a', { href: '#/erweiterungen' }, t('start.empty.pluginsLink'))),
     result);
 }

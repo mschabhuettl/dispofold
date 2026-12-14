@@ -368,9 +368,9 @@ async function serverPhase() {
   if (usable !== 'Plan verwendbar') mismatches.push(`after planning the headline is "${usable}", the guide shows "Plan verwendbar"`);
 
   // 7. Prüfen
-  await open(page, base, 'pruefen', '#check-problems');
-  await mark(page, [['#check-verdict', 1], ['#check-problems h2', 2], ['#check-gaps h2', 3], ['#check-figures h2', 4], ['#check-quality h2', 5],
-    ['#check-data h2', 6]]);
+  // (a usable plan: neither rule violations nor open demand, only the verdict, the fold of notes and the master data)
+  await open(page, base, 'pruefen', '#check-data');
+  await mark(page, [['#check-verdict', 1], ['#check-notes > summary', 2], ['#check-data h2', 3]]);
   // the whole page: the Stammdaten may end below the window
   await shot(page, 'beispiel-pruefen', true);
 
@@ -607,6 +607,7 @@ async function serverPhase() {
   // Prüfen: the figures of the plan with the list behind a chip, the notes on quality opened with their grouping and
   // filters
   await open(page, base, 'pruefen', '#check-data');
+  await page.locator('#check-notes > summary').click();
   await page.locator('#check-figures').evaluate((e) => { e.scrollIntoView(); scrollBy(0, -20); });
   await page.locator('#check-figures button.chip').first().click();
   // the list loads after the click
@@ -614,7 +615,7 @@ async function serverPhase() {
   await clip(page, 'treffer', ['#check-figures', '.popover']);
   // the picture took the focus from the list: Escape would not close it
   await open(page, base, 'pruefen', '#check-data');
-  await page.locator('#check-quality details.check-quality > summary').click();
+  await page.locator('#check-notes > summary').click();
   await page.locator('#check-quality').evaluate((e) => { e.scrollIntoView(); scrollBy(0, -20); });
   await mark(page, [['#check-group', 1], ['#check-filter-rule', 2, 'bottom'], ['#check-quality details.check-group > summary', 3]]);
   await shot(page, 'pruefen');

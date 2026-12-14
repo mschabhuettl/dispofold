@@ -16,7 +16,7 @@ dieselben Knöpfe:
    [Entfernen](#entfernen)).
 
 Es ist immer nur ein Formular offen. **Speichern** übernimmt die Änderung sofort, **Abbrechen** verwirft sie. Das
-Programm prüft jede Änderung wie einen Import: Ist etwas falsch, wird nichts gespeichert, und die Liste der
+Programm prüft jede Änderung wie bei einer Übernahme: Ist etwas falsch, wird nichts gespeichert, und die Liste der
 Fehler erscheint im Formular. Offene Monate, die eine Änderung betrifft, zeigen danach „Plan veraltet: neu
 planen“. Während einer Planung sind Änderungen gesperrt, die den geplanten Monat betreffen.
 
@@ -45,11 +45,11 @@ Ein Bereich lässt sich erst entfernen, wenn seine Schichten entfernt sind.
 | Gutschrift | Womit ein Tag angerechnet wird, wenn die Art das Soll senkt. **Wochenstunden / 5 an Werktagen** (Standard), oder **Stunden des geplanten Dienstes**: der Dienst, den die Abwesenheit ersetzt hat, an jedem Wochentag, ohne Dienst nichts. Wie in vielen Zeitaufzeichnungen bei Krankenstand oder Urlaub an einem Diensttag. Oder **offener Ersatztag 24./31.12.**: der älteste offene Ersatztag für einen Dienst am 24. oder 31. Dezember, in dessen Stunden, an jedem Wochentag; ist keiner offen, nichts. |
 | Farbe | Farbe im Plan; leer heißt ohne Farbe |
 
-**Stunden des geplanten Dienstes:** Dispofold merkt sich den Dienst, wenn eine Abwesenheit in einen Monat
-eingetragen wird, der schon einen Plan hat: die Stunden des Dienstes an diesem Tag, oder 0, wenn an dem Tag kein
-Dienst geplant war. Schon ein Probelauf der Planung gilt als Plan. Eine Abwesenheit, die schon vor der Planung da
-war, ersetzt keinen Dienst; für sie und für Abwesenheiten aus einem Import gilt Wochenstunden / 5 an Werktagen, und die Personenseite sagt
-das. Ein neuer Import lässt die hier gewählte Gutschrift stehen.
+**Stunden des geplanten Dienstes:** Dispofold merkt sich den Dienst, wenn eine Abwesenheit in einen Monat eingetragen
+wird, der schon einen Plan hat: die Stunden des Dienstes an diesem Tag, oder 0, wenn an dem Tag kein Dienst geplant war.
+Schon ein Probelauf der Planung gilt als Plan. Eine Abwesenheit, die schon vor der Planung da war, ersetzt keinen
+Dienst; für sie und für Abwesenheiten aus einer Übernahme gilt Wochenstunden / 5 an Werktagen, und die Personenseite
+sagt das. Eine neue Übernahme lässt die hier gewählte Gutschrift stehen.
 
 Im Demodatensatz sind Urlaub und Krankenstand „senkt das Soll“, Zeitausgleich zusätzlich „belastet das
 Stundenkonto“.
@@ -69,7 +69,7 @@ Stundenkonto“.
 | Fair verteilen | Dienste dieser Schicht werden über die Fairness gleichmäßig auf alle verteilt, die sie machen können. Nur ankreuzen, wenn eine Schicht so verteilt werden soll; Nachtschichten brauchen das nicht, sie haben ihre eigene Fairness-Regel. |
 
 Die Tabelle der Schichten zeigt dazu die Spalte **Anteil in der Historie**: welchen Teil der Dienste ihres Bereichs
-die Schicht in den Monaten der Historie hatte. Ein Import schreibt ihn, das Formular ändert ihn nicht; wird eine
+die Schicht in den Monaten der Historie hatte. Eine Übernahme schreibt ihn, das Formular ändert ihn nicht; wird eine
 Schicht in einen anderen Bereich gelegt, fällt er weg. Leer heißt: kein Anteil, die Schicht gilt als gewohnt (siehe
 [Gewohnte Schichten](begriffe.md#gewohnte-schichten)).
 
@@ -146,4 +146,4 @@ Fassung. Wurde derselbe Eintrag auch von der anderen Person geändert, speichert
 eigenen Angaben stehen wieder im Formular, sie sind zu prüfen und noch einmal zu speichern.
 
 Änderungen an Bereichen, Schichten, Abwesenheitsarten und Feiertagen kommen nicht in die Korrekturdatei und werden
-beim nächsten Import durch die Werte des Datensatzes ersetzt. Sie gehören deshalb ins Quellsystem.
+bei der nächsten Übernahme durch die Werte des Datensatzes ersetzt. Sie gehören deshalb ins Quellsystem.

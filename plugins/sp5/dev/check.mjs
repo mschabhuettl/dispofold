@@ -6,7 +6,7 @@
 // keeping changes, the first month chosen, a closed month with the way to Monate), the report and the comparison as
 // fold-outs of the result, the mapping editor (an invalid rule, a rule that matches nothing, moving and removing rows
 // with the keyboard, saving, JSON in and out for experts, unknown keys, leaving with unsaved changes), the assistant
-// (one click gives the mapping of "Alle übernehmen" in every section), readers without the menu Daten, and the light
+// (one click gives the mapping of "Alle annehmen" in every section), readers without the menu Daten, and the light
 // and dark theme.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -72,6 +72,8 @@ export default async function run({ base, browser, check, shots }) {
   check('Zuordnung: the page title is the name of its tab', (await text(page, '#main h1')) === (await text(page, '.page-tabs a[aria-current="page"]')));
   // the card under Erweiterungen: on/off and a link, no fields
   await open(page, '#/erweiterungen', '#sp5-set-up');
+  check('the card under Erweiterungen: a button "Einrichten" to Übernehmen', await page.locator('#sp5-set-up.btn').count() === 1
+    && (await text(page, '#sp5-set-up')) === 'Einrichten');
   check('the card under Erweiterungen only links to Übernehmen', (await page.getAttribute('#sp5-set-up', 'href')) === T
     && (await page.locator('.extension-settings input, .extension-settings select, .extension-settings textarea').count()) === 0);
   // Sichern: the result as files, for experts
@@ -137,17 +139,31 @@ export default async function run({ base, browser, check, shots }) {
   await page.focus('#sp5-run');
   await page.keyboard.press('Enter');
   await page.waitForSelector('#sp5-run-summary');
-  check('the run shows its counts', (await text(page, '[data-count="people"] .value')) === '150' && (await text(page, '[data-count="corrections"] .value')) === '5');
+  check('three tiles: people, areas, shifts; the warnings only as their fold', (await page.$$eval('#sp5-run-summary [data-count]', (els) => els.map((e) => e.dataset.count))).join(',')
+    === 'people,areas,shifts' && (await text(page, '[data-count="people"] .value')) === '150'
+    && /^Warnungen \(\d+\)$/.test(await page.textContent('#sp5-details-warnings > summary')));
   check('the run names its months and the corrections, once', (await text(page, '#sp5-run-summary'))?.includes('Jänner 2027')
     && (await text(page, '#sp5-run-corrections')) === 'Die Korrekturdatei wurde angewendet: 5 Korrekturen.'
     && !(await text(page, '#sp5-run-summary'))?.includes('noch keine'), await text(page, '#sp5-run-summary'));
-  check('the run names the options it used', (await text(page, '#sp5-run-options'))?.includes('Monate Historie: 6'), await text(page, '#sp5-run-options'));
+  check('the run names the options it used', (await page.textContent('#sp5-run-options'))?.includes('Monate Historie: 6'), await page.textContent('#sp5-run-options'));
+  check('the options of the run in a closed fold', await page.locator('#sp5-run-options-box #sp5-run-options').count() === 1
+    && !(await page.$eval('#sp5-run-options-box', (d) => d.open)));
   const lauf = await api(page, 'GET', '/api/plugins/sp5/lauf');
   check('the run used the stored options', lauf.body.request.options.historyMonths === 6, JSON.stringify(lauf.body.request));
-  check('the result in plain words on top', (await text(page, '#sp5-run-summary #sp5-report-verdict'))?.startsWith('Zuerst ansehen: 1 Schicht ohne Bereich')
-    && (await text(page, '#sp5-report-verdict'))?.includes('2 Zeilen mit rotem Hinweis'), await text(page, '#sp5-report-verdict'));
+  const firstKinds = () => page.$$eval('#sp5-report-verdict li[data-kind]', (els) => els.map((e) => e.dataset.kind).join(','));
+  check('the result in plain words on top, one item each', (await page.textContent('#sp5-run-summary #sp5-report-verdict'))?.startsWith('Zuerst ansehen:')
+    && (await firstKinds()) === 'unmapped,notices' && (await text(page, '#sp5-report-verdict li[data-kind="unmapped"]'))?.includes('1 Schicht mit Diensten ohne Regel')
+    && (await text(page, '#sp5-report-verdict li[data-kind="notices"]'))?.includes('2 Zeilen mit rotem Hinweis'), await text(page, '#sp5-report-verdict'));
+  check('shifts without an area: the way to Zuordnung', (await page.getAttribute('#sp5-report-verdict li[data-kind="unmapped"] a', 'href')) === `${P}/zuordnung`);
+  const folds = await page.$$eval('#sp5-run-summary > details', (els) => els.map((e) => e.id).join(','));
+  check('the warnings as their own fold above the report', folds.startsWith('sp5-run-options-box,sp5-details-warnings,sp5-details-report'), folds);
+  check('the warnings fold with its count, named on top', (await page.textContent('#sp5-details-warnings summary'))?.includes('(6)')
+    && (await page.textContent('#sp5-report-verdict'))?.includes('6 Warnungen'), await page.textContent('#sp5-details-warnings summary'));
   await page.waitForSelector('#sp5-details-mapping:not([hidden])');
-  check('the codes without a rule, named, with the way to the mapping', (await text(page, '#sp5-details-mapping summary')) === 'Zuordnung: 2 Kürzel ohne Regel');
+  check('the codes without a rule, named by kind, with the way to the mapping', (await text(page, '#sp5-details-mapping summary')) === 'Zuordnung: 1 Schicht, 1 Gruppe ohne Regel',
+    await text(page, '#sp5-details-mapping summary'));
+  check('the same word on top: a shift with duties without a rule', (await text(page, '#sp5-report-verdict li[data-kind="unmapped"]'))?.startsWith('1 Schicht mit Diensten ohne Regel'),
+    await text(page, '#sp5-report-verdict li[data-kind="unmapped"]'));
   await page.click('#sp5-details-mapping summary');
   check('… T1 and the group Projekt', (await text(page, '#sp5-unmatched'))?.includes('T1') && (await text(page, '#sp5-unmatched'))?.includes('Gruppe Projekt'), await text(page, '#sp5-unmatched'));
   check('Übernehmen says what it changes', await page.isEnabled('[data-import-run="sp5"]')
@@ -169,7 +185,7 @@ export default async function run({ base, browser, check, shots }) {
   // ---- Vergleich before any import ----
   await page.click('#sp5-details-compare summary');
   await page.waitForSelector('#sp5-no-baseline');
-  check('Vergleich: nothing imported yet, the upload is offered', (await text(page, '#sp5-no-baseline'))?.includes('Noch nichts importiert'));
+  check('Vergleich: nothing imported yet, the upload is offered', (await text(page, '#sp5-no-baseline'))?.includes('Noch nichts übernommen'));
 
   // ---- Übernehmen, then the first month of the run is chosen ----
   // another month chosen in the picker, then the page without a reload (a reload would choose January again)
@@ -183,12 +199,22 @@ export default async function run({ base, browser, check, shots }) {
   check('without any corrections the step says so, with the way to load a file',
     (await text(page, '#take-over-source .corrections-hint'))?.includes('keine Korrekturen')
     && (await page.getAttribute('#take-over-source .corrections-hint a', 'href')) === '#/sichern/korrekturen');
+  check('the corrections note is one sentence with its link', await page.locator('#take-over-source .corrections-hint .alert p').count() === 1
+    && ((await page.$eval('#take-over-source .corrections-hint .alert p', (p) => p.firstChild.textContent)).match(/[.!?](\s|$)/g) ?? []).length === 1,
+  await text(page, '#take-over-source .corrections-hint .alert p'));
+  const gap = await page.evaluate(() => {
+    const step = document.getElementById('h-sp5-import').closest('section');
+    return step.getBoundingClientRect().top - step.previousElementSibling.getBoundingClientRect().bottom;
+  });
+  check('room before "2. Übernehmen"', gap >= 16, String(gap));
   await page.click('[data-import-run="sp5"]');
   await page.waitForSelector('#import-check-areas');
   const done = await text(page, '#take-over-source');
-  check('Übernehmen without a question, the summary with "Bereiche prüfen"', done?.includes('Import aus') && (await page.getAttribute('#import-check-areas', 'href')) === '#/bereiche', done);
+  check('Übernehmen without a question, the summary with "Bereiche prüfen"', done?.includes('Übernahme aus') && (await page.getAttribute('#import-check-areas', 'href')) === '#/bereiche', done);
   check('the first month of the run is chosen, the result stays', (await page.evaluate(() => sessionStorage.getItem('month'))) === MONTH
     && (await text(page, '#import-month'))?.includes('Jänner 2027') && await page.isVisible('#import-check-areas'), await text(page, '#import-month'));
+  check('after Übernehmen: a button "Zum Dienstplan"', await page.locator('#import-month a.btn[href="#/plan"]').count() === 1
+    && (await text(page, '#import-month a.btn')) === 'Zum Dienstplan');
   const p1 = (await api(page, 'GET', '/api/dataset')).body.people[0];
   await api(page, 'PUT', `/api/dataset/people/${p1.id}`, { ...p1, weeklyHours: 30 });
   const state = page.waitForResponse((r) => r.url().endsWith('/api/data/corrections/state'));
@@ -235,6 +261,12 @@ export default async function run({ base, browser, check, shots }) {
     check(`the minimum demand on top of the result: ${JSON.stringify(options)}`, expected
       ? verdict?.includes(expected) && verdict.includes('Option Bedarf prüfen') && await page.locator('#sp5-report-verdict.alert-warn').count() === 1
       : !verdict?.includes('Mindestbedarf') && await page.locator('#sp5-report-verdict.alert-warn').count() === 0, verdict);
+    if (expected) check(`the blocker first: ${JSON.stringify(options)}`, (await firstKinds()).startsWith('noDemand'), await firstKinds());
+    if (expected && options.demand) {
+      await page.click('#sp5-report-verdict li[data-kind="noDemand"] button[data-option]');
+      check('the blocker\'s button opens the option to change', await page.$eval('#sp5-source', (d) => d.open)
+        && (await page.evaluate(() => document.activeElement?.id)) === 'sp5-demand', await page.evaluate(() => document.activeElement?.id));
+    }
     if (shots && options.demand) await page.locator('#sp5-run-summary').screenshot({ path: join(shots, 'sp5-mindestbedarf.png') });
     if (options.demand) {
       check('no minimum demand at all: a warning at Übernehmen with the setting to change', (await text(page, '#sp5-take-no-demand'))
@@ -263,6 +295,14 @@ export default async function run({ base, browser, check, shots }) {
     const verdict = await text(page, '#sp5-report-verdict');
     check(`a new area on top of the result: ${JSON.stringify(options)}`, verdict?.includes(expected) && !verdict.includes('keinen Mindestbedarf')
       && await page.locator('#sp5-report-verdict.alert-warn').count() === warn, verdict);
+    if (warn) {
+      check('an open new area first, as a blocker', (await firstKinds()).startsWith('newAreas,'), await firstKinds());
+      await page.click('#sp5-report-verdict li[data-kind="newAreas"] button[data-option]');
+      check('its button opens the option of new areas', await page.$eval('#sp5-source', (d) => d.open)
+        && (await page.evaluate(() => document.activeElement?.id)) === 'sp5-newAreaDemand', await page.evaluate(() => document.activeElement?.id));
+    } else {
+      check('a taken new area is no blocker: no button', await page.locator('#sp5-report-verdict button[data-option]').count() === 0);
+    }
     await page.click('#sp5-details-report summary');
     await page.waitForSelector('#sp5-new-areas li[data-area="DR"]');
     check(`the new area in the report: ${JSON.stringify(options)}`, (await text(page, '#sp5-new-areas li[data-area="DR"]'))
@@ -286,7 +326,12 @@ export default async function run({ base, browser, check, shots }) {
   check('day types in German', (await page.$$eval('#sp5-type-bedarf tbody tr td:nth-child(2)', (tds) => tds.map((x) => x.textContent))).join(',') === 'Mo,Sa,Feiertag');
   check('the explanation of a type', (await text(page, '#sp5-type-wochenstunden p.muted'))?.includes('HRSWEEK weicht'));
   check('the count of all rows', (await text(page, '#sp5-report-count')) === '26 Zeilen.', await text(page, '#sp5-report-count'));
-  check('the warnings with their count', (await page.locator('#sp5-warnings li').count()) === 6 && (await text(page, '#h-sp5-warnings'))?.includes('(6)'));
+  check('the other counts of the run at the top of the report', (await text(page, '#sp5-run-counts'))?.includes('Zeilen der Korrekturdatei: 5')
+    && (await text(page, '#sp5-run-counts'))?.includes('Berichtszeilen: 26'), await text(page, '#sp5-run-counts'));
+  check('no warnings in the report: they have their own fold', await page.locator('#sp5-details-report #sp5-warnings').count() === 0);
+  await page.click('#sp5-details-warnings summary');
+  await page.waitForSelector('#sp5-warnings li'); // (the fold fills when it opens)
+  check('the warnings with their count', (await page.locator('#sp5-warnings li').count()) === 6);
   // sorting: the bedarf rows by duties, by mouse, then the other way with the keyboard
   const duties = () => page.$$eval('#sp5-type-bedarf tbody tr td:nth-child(3)', (tds) => tds.map((x) => x.textContent).join(','));
   await page.click('#sp5-type-bedarf th button:text("Dienste (Historie)")');
@@ -305,8 +350,9 @@ export default async function run({ base, browser, check, shots }) {
   await page.fill('#sp5-report-search', 'a1 p0001');
   const shown = await page.$$eval('#main section[data-type]:not([hidden])', (s) => s.map((x) => x.dataset.type).join(','));
   check('several words must all match', shown === 'schicht' && (await page.locator('#sp5-type-schicht tbody tr').count()) === 1, shown);
-  await page.fill('#sp5-report-search', 'früh');
-  check('the search filters the warnings too', (await page.locator('#sp5-warnings li').count()) === 1 && (await text(page, '#sp5-warnings')) === 'Keine Treffer.');
+  await page.fill('#sp5-warning-search', 'früh');
+  check('the search of the warnings', (await page.locator('#sp5-warnings li').count()) === 1 && (await text(page, '#sp5-warnings')) === 'Keine Treffer.');
+  await page.fill('#sp5-warning-search', '');
   await page.fill('#sp5-report-search', '');
   await page.selectOption('#sp5-report-type', 'korrektur');
   check('the filter by row type', (await page.locator('#main section[data-type]:not([hidden])').count()) === 1);
@@ -316,10 +362,12 @@ export default async function run({ base, browser, check, shots }) {
   await page.selectOption('#sp5-report-person', '');
   await page.selectOption('#sp5-report-area', 'DR');
   check('the filter by area', (await text(page, '#sp5-report-count')) === '6 von 26 Zeilen.', await text(page, '#sp5-report-count'));
-  check('the area filter keeps the warnings naming the area', (await text(page, '#sp5-warnings')) === 'Keine Treffer.', await text(page, '#sp5-warnings'));
-  await page.selectOption('#sp5-report-area', 'AN');
-  check('two warnings name the area AN', (await page.locator('#sp5-warnings li').count()) === 2, await text(page, '#sp5-warnings'));
   await page.selectOption('#sp5-report-area', '');
+  await page.selectOption('#sp5-warning-area', 'DR');
+  check('the area filter keeps the warnings naming the area', (await text(page, '#sp5-warnings')) === 'Keine Treffer.', await text(page, '#sp5-warnings'));
+  await page.selectOption('#sp5-warning-area', 'AN');
+  check('two warnings name the area AN', (await page.locator('#sp5-warnings li').count()) === 2, await text(page, '#sp5-warnings'));
+  await page.selectOption('#sp5-warning-area', '');
   await page.selectOption('#sp5-warning-kind', 'Bedarf');
   check('the warnings by kind', (await page.locator('#sp5-warnings li').count()) === 1);
   const csv = await download(page, () => page.click('#sp5-report-csv'));
@@ -328,7 +376,9 @@ export default async function run({ base, browser, check, shots }) {
 
   // ---- Zuordnung ----
   await open(page, `${P}/zuordnung`, '#sp5-codes-summary');
-  check('the mapping checks without problems', (await text(page, '#sp5-map-problems')) === 'Keine Probleme.');
+  check('the mapping is valid, and the codes of the folder without a rule are named there too (as in the result)',
+    (await text(page, '#sp5-map-problems'))?.startsWith('Keine Fehler in der Zuordnung.') && /Ohne Regel und nicht ignoriert: \d+ (Schicht|Gruppe)/.test(await text(page, '#sp5-map-problems') ?? ''),
+  await text(page, '#sp5-map-problems'));
   check('the codes without a rule', (await text(page, '#sp5-codes-summary'))?.includes('Schichten T1') && (await text(page, '#sp5-codes-summary'))?.includes('Gruppen Projekt'));
   check('what a rule matches', (await text(page, '[data-hits="shifts:0"]')) === 'A1, A2' && (await text(page, '[data-hits="ignoreShifts:0"]')) === 'X1'
     && (await text(page, '[data-hits="ignoreShifts:1"]')) === 'trifft keine bekannte Schicht');
@@ -345,7 +395,8 @@ export default async function run({ base, browser, check, shots }) {
   check('unsaved changes are marked', await page.isVisible('#sp5-map-dirty'));
   await page.fill('[data-key="shifts.2.match"]', 're:(');
   await page.waitForFunction(() => document.querySelector('#sp5-map-problems')?.textContent.includes('regulärer Ausdruck'));
-  check('an invalid rule shows the message in plain words', (await text(page, '#sp5-map-problems'))?.includes('Schichtregel 3: Das Muster „re:(“ ist kein gültiger regulärer Ausdruck'), await text(page, '#sp5-map-problems'));
+  check('an invalid rule shows the message in plain words', (await text(page, '#sp5-map-problems'))?.includes('Schichtregel 3: Das Muster „re:(“ ist kein gültiger regulärer Ausdruck')
+    && /^1 Fehler:/.test(await text(page, '#sp5-map-problems') ?? ''), await text(page, '#sp5-map-problems'));
   await page.click('#sp5-map-save');
   await page.waitForSelector('#toast:not([hidden])');
   check('the server refuses to save an invalid mapping', (await text(page, '#toast'))?.includes('regulärer Ausdruck'), await text(page, '#toast'));
@@ -391,14 +442,54 @@ export default async function run({ base, browser, check, shots }) {
   await page.click('#sp5-map-apply');
   await page.waitForSelector('#toast:not([hidden])');
   check('invalid JSON is refused', (await text(page, '#toast'))?.includes('kein gültiges JSON'));
+  // mapping.json: loaded at the top, next to saving; loading saves at once after the same check, a refused file saves nothing
+  const storedMapping = async () => JSON.stringify((await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body.mapping);
+  const top = page.locator('#sp5-map-top');
+  check('mapping.json laden is at the top, next to saving, not under JSON', await top.locator('#sp5-map-file').count() === 1
+    && await top.locator('#sp5-map-save').count() === 1 && await page.locator('#sp5-map-experts #sp5-map-file').count() === 0);
+  check('no way on to Einlesen while the editor has unsaved changes', await page.locator('#sp5-map-next').isHidden());
+  const mappingBefore = await storedMapping();
+  const editorBefore = await page.inputValue('#sp5-map-json');
+  await page.setInputFiles('#sp5-map-file', { name: 'mapping.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...MAPPING, areas: [], extra: 1 })) });
+  await page.waitForSelector('#sp5-map-load-problems .alert-error');
+  check('a loaded file the check refuses: nothing saved, every problem shown and kept', await storedMapping() === mappingBefore
+    && (await page.locator('#sp5-map-load-problems li').count()) > 1 && (await text(page, '#sp5-map-load-problems'))?.includes('kein Bereich')
+    && (await text(page, '#sp5-map-load-problems'))?.includes('„extra“'),
+  await text(page, '#sp5-map-load-problems'));
+  check('a refused file leaves the editor as it was', await page.inputValue('#sp5-map-json') === editorBefore);
+  await page.setInputFiles('#sp5-map-file', { name: 'mapping.json', mimeType: 'application/json', buffer: Buffer.from('{ kaputt') });
+  await page.waitForFunction(() => document.querySelector('#toast')?.textContent.includes('kein gültiges JSON'));
+  check('a file that is no JSON: nothing saved', await storedMapping() === mappingBefore);
   await page.setInputFiles('#sp5-map-file', { name: 'mapping.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...MAPPING, ignoreShifts: ['T*'] })) });
   await page.waitForFunction(() => document.querySelector('[data-key="ignoreShifts.0.pattern"]')?.value === 'T*');
+  await page.waitForFunction(() => document.querySelector('#toast')?.textContent.includes('Zuordnung gespeichert'));
   check('an uploaded file replaces the editor after the confirmation', (await page.locator('[data-section="ignoreShifts"] tbody tr').count()) === 1);
+  check('loading saves at once', JSON.parse(await storedMapping()).ignoreShifts?.[0] === 'T*' && await page.isHidden('#sp5-map-dirty'));
+  check('saved: the problems of the refused file are gone', await page.locator('#sp5-map-load-problems .alert').count() === 0);
+  check('after saving: "Weiter: Monat einlesen" to Übernehmen', await page.isVisible('#sp5-map-next') && (await text(page, '#sp5-map-next')) === 'Weiter: Monat einlesen'
+    && (await page.getAttribute('#sp5-map-next', 'href')) === T);
+  // two files in a row, the check of the first one slower: the second one stays, in the editor and saved
+  let slowed = false;
+  await page.route('**/api/plugins/sp5/zuordnung/pruefen', async (route) => {
+    if (!slowed) { slowed = true; await new Promise((r) => { setTimeout(r, 1500); }); }
+    await route.continue();
+  });
+  const laterSaved = page.waitForResponse((r) => r.url().endsWith('/api/plugins/sp5/einstellungen') && r.request().method() === 'PUT');
+  await page.setInputFiles('#sp5-map-file', { name: 'a.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...MAPPING, ignoreShifts: ['A*'] })) });
+  await page.setInputFiles('#sp5-map-file', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...MAPPING, ignoreShifts: ['B*'] })) });
+  await laterSaved;
+  await page.waitForTimeout(2500);
+  await page.unroute('**/api/plugins/sp5/zuordnung/pruefen');
+  check('two files in a row: the later one stays, whatever check answers last',
+    JSON.stringify((await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body.mapping.ignoreShifts) === '["B*"]'
+    && await page.inputValue('[data-key="ignoreShifts.0.pattern"]') === 'B*', await page.inputValue('[data-key="ignoreShifts.0.pattern"]'));
   // the newer edit is saved: the editor changed after unapplied JSON, then JSON typed after the editor
   await page.fill('#sp5-map-json', JSON.stringify({ ...MAPPING, ignoreShifts: ['J*'] }));
   await page.fill('[data-key="ignoreShifts.0.pattern"]', 'U*');
+  // (the toast of the loaded file may still show: the wait is for this save)
+  const editSaved = page.waitForResponse((r) => r.url().endsWith('/api/plugins/sp5/einstellungen') && r.request().method() === 'PUT');
   await page.click('#sp5-map-save');
-  await page.waitForFunction(() => document.querySelector('#toast')?.textContent.includes('Zuordnung gespeichert'));
+  await editSaved;
   check('an editor change after unapplied JSON is what is saved', JSON.stringify((await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body.mapping.ignoreShifts) === '["U*"]');
   check('the JSON view shows what was saved', (await page.inputValue('#sp5-map-json')).includes('"U*"'));
   await page.fill('[data-key="ignoreShifts.0.pattern"]', 'W*');
@@ -425,7 +516,7 @@ export default async function run({ base, browser, check, shots }) {
 
   // ---- Vergleich ----
   const compare = async () => page.waitForSelector('#sp5-cmp-against');
-  check('compared with the import, with corrections', (await text(page, '#sp5-cmp-against'))?.includes('letzten Import') && (await text(page, '#sp5-cmp-against'))?.includes('mit Korrekturen'));
+  check('compared with the import, with corrections', (await text(page, '#sp5-cmp-against'))?.includes('letzten Übernahme') && (await text(page, '#sp5-cmp-against'))?.includes('mit Korrekturen'));
   const fieldRows = () => page.$$eval('[data-section="fields"] tbody tr', (trs) => trs.map((tr) => [...tr.cells].map((c) => c.textContent).join('|')));
   const withCorr = await fieldRows();
   check('changed fields with German labels and readable values', withCorr.some((r) => r.includes('Wochenstunden|40|38,5'))
@@ -498,7 +589,7 @@ export default async function run({ base, browser, check, shots }) {
   check('a discarded proposal leaves the list, the reset counts it', (await text(page, '#sp5-propose-reset')) === 'Verworfene zurücksetzen (1)'
     && JSON.stringify((await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body.proposals.discarded) === '["group:Projekt"]');
   check('the focus moves on to the next proposal', (await page.evaluate(() => document.activeElement?.closest('[data-proposal]')?.dataset.proposal)) === 'shift:T1');
-  await page.focus('[data-proposal="shift:T1"] button:text("Übernehmen: DR")');
+  await page.focus('[data-proposal="shift:T1"] button:text("Annehmen: DR")');
   await page.keyboard.press('Enter');
   await page.waitForSelector('#sp5-proposals-none');
   const rules = await page.$$eval('[data-section="shifts"] [data-key$=".match"]', (xs) => xs.map((x) => x.value));
@@ -536,13 +627,16 @@ export default async function run({ base, browser, check, shots }) {
   await page.click('nav.jump-links [data-jump="h-sp5-map-groups"]');
   check('a jump link moves the focus to its section', (await page.evaluate(() => document.activeElement?.id)) === 'h-sp5-map-groups');
   if (shots) await page.screenshot({ path: join(shots, 'sp5-zuordnung-sprung.png') });
-  check('the page says what the mapping is', (await text(page, '#sp5-map-intro'))?.startsWith('Die Zuordnung übersetzt Schichtplaner 5 in Dispofold'));
+  check('one sentence of intro, then the actions right under the title, before the jump links', await page.locator('#sp5-map-intro').count() === 0
+    && await page.evaluate(() => document.querySelector('#main .page-intro')?.nextElementSibling?.id) === 'sp5-map-top'
+    && await page.evaluate(() => Boolean(document.querySelector('#sp5-map-top').compareDocumentPosition(document.querySelector('nav.jump-links'))
+      & Node.DOCUMENT_POSITION_FOLLOWING)), await page.evaluate(() => document.querySelector('#main .page-intro')?.nextElementSibling?.id));
   const intros = await page.$$eval('[data-intro]', (ps) => Object.fromEntries(ps.map((x) => [x.dataset.intro, x.textContent])));
   check('each section says what it is for', intros.areas?.startsWith('Arbeitsplätze, die getrennt besetzt werden')
-    && intros.shifts?.startsWith('Zu welchem Bereich gehört dieser Dienstcode?') && intros.groups?.includes('Sammelgruppen')
+    && intros.shifts?.startsWith('Zu welchem Bereich gehört dieser Code?') && intros.groups?.includes('Sammelgruppen')
     && intros.compensatoryRestAbsences?.includes('Ersatzruhe'), JSON.stringify(intros));
-  check('how to read a reason and what to do when unsure', (await text(page, '#sp5-propose-reading'))?.includes('14 von 15 Mitgliedern')
-    && (await text(page, '#sp5-propose-reading'))?.includes('Im Zweifel'));
+  check('how to read a reason and what to do when unsure, in a closed fold', (await page.textContent('#sp5-propose-reading'))?.includes('14 von 15 Mitgliedern')
+    && (await page.textContent('#sp5-propose-reading'))?.includes('Im Zweifel') && await page.locator('details#sp5-propose-reading-box:not([open]) #sp5-propose-reading').count() === 1);
   await page.click('#sp5-propose');
   await page.waitForSelector('#sp5-basis');
   check('the proposals come from the groups here, recommended, with the reason', await page.isChecked('#sp5-basis-groups')
@@ -556,7 +650,7 @@ export default async function run({ base, browser, check, shots }) {
     && (await text(page, '[data-proposal="group:families:Tagdienst"]'))?.includes('Sammelgruppe'), await text(page, '#sp5-proposals'));
   check('the chosen basis keeps its focus', await page.waitForFunction(() => document.activeElement?.id === 'sp5-basis-families', null, { timeout: 3000 })
     .then(() => true, () => false));
-  await page.click('[data-proposal="shift:families:NW *"] button:text("Übernehmen")');
+  await page.click('[data-proposal="shift:families:NW *"] button:text("Annehmen")');
   await page.waitForFunction(() => !document.querySelector('[data-proposal="shift:families:NW *"]'));
   const familyRules = await page.$$eval('[data-section="shifts"] [data-key$=".match"]', (xs) => xs.map((x) => x.value));
   check('a family rule is taken with its new area', familyRules.at(-1) === 'NW *'
@@ -583,7 +677,7 @@ export default async function run({ base, browser, check, shots }) {
   await page.emulateMedia({ colorScheme: 'dark' });
   await shotOf(page, 'section[aria-labelledby="h-sp5-propose"]', 'sp5-zuordnung-familien-dunkel');
   await page.emulateMedia({ colorScheme: 'light' });
-  // ---- the assistant: the proposals for a check, one click takes and saves them as "Alle übernehmen" in every section does ----
+  // ---- the assistant: the proposals for a check, one click takes and saves them as "Alle annehmen" in every section does ----
   await api(page, 'PUT', '/api/plugins/sp5/einstellungen', { ...before, path: 'familien', mapping: null });
   await open(page, `${P}/zuordnung`, '#sp5-assistant-take');
   check('the assistant on top: the number of proposals and the areas they bring', (await text(page, '#sp5-assistant-count'))?.match(/^\d+ Vorschläge/)
@@ -606,7 +700,7 @@ export default async function run({ base, browser, check, shots }) {
   await page.click('#sp5-map-save');
   await page.waitForFunction(() => document.querySelector('#toast')?.textContent.includes('Zuordnung gespeichert'));
   const byHand = (await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body.mapping;
-  check('one click gives the mapping of "Alle übernehmen" in every section', JSON.stringify(oneClick) === JSON.stringify(byHand),
+  check('one click gives the mapping of "Alle annehmen" in every section', JSON.stringify(oneClick) === JSON.stringify(byHand),
     `${JSON.stringify(oneClick)} / ${JSON.stringify(byHand)}`);
   await api(page, 'PUT', '/api/plugins/sp5/einstellungen', before);
 

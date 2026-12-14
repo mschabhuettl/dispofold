@@ -92,7 +92,7 @@ erfüllt**, bei nicht erfüllten den Grund, darüber die Zahl der erfüllten von
 | Der Tag ist durch eine Vorgabe festgelegt. | eine Vorgabe oder fixierte Zelle am Tag ging vor |
 | An dem Tag ist die Person abwesend. | eine Abwesenheit am Tag ging vor |
 | Es zählen nur die ersten … Wünsche der Person nach Datum. | die Person hat mehr Wünsche als das Limit; die späteren zählen nicht mit (**nicht gezählt**) |
-| Für die Person ist diese Schicht an dem Tag gesperrt („nie“). | der Schichtwunsch widerspricht einer Ausnahme der Person, siehe [Personen](personen.md) |
+| Für die Person gilt an dem Tag für diese Schicht die Einschränkung „nie“. | der Schichtwunsch widerspricht einer Einschränkung der Person, siehe [Personen](personen.md) |
 | Die Schicht ist für die Person an dem Tag „nur von Hand“ … | ebenso: Planen setzt diese Schicht für die Person nie selbst, von Hand geht sie |
 | Im Plan: … Bedarf oder Regeln gingen vor, etwa weil die Schicht schon voll besetzt war. | ein Wunsch ist weich: Der Bedarf des Tages oder eine Regel hatte Vorrang. Ist die gewünschte Schicht schon voll besetzt, wäre die Person dort zu viel: Überbesetzung wiegt schwerer als jeder Wunsch, und ein Tausch mit jemandem aus der Schicht kostet oft mehr an Regeln (Dienstblöcke, einzelne freie Tage, Wechsel zwischen Tag und Nacht, Stunden), als der Wunsch bringt. Was die Person im Plan stattdessen hat, steht dabei |
 

@@ -25,9 +25,9 @@ zugeklappt, etwa „Quelle: Ordner /srv/dispofold/quellen/ordner: 40 Personen ge
 - **Zuordnung:** Die Zeile darunter sagt, ob es eine gibt: „Zuordnung: gespeichert.“ mit dem Link **Zuordnung
   bearbeiten**, oder „Zuordnung: noch keine. Ohne sie kann nichts eingelesen werden.“ mit dem Link **Zuordnung
   einrichten**. Beide führen zu [Daten → Zuordnung](plugin-sp5-zuordnung.md).
-- **Optionen:** wie der Import rechnet. Sie gelten für jedes Einlesen, bis man sie ändert; eine Änderung wird
+- **Optionen:** wie das Einlesen rechnet. Sie gelten für jedes Einlesen, bis man sie ändert; eine Änderung wird
   gleich gespeichert, daneben steht kurz „gespeichert“. Was jede Option tut, sagt ihr „i“ mit einem Beispiel und
-  die Tabelle unter [Import aus Schichtplaner 5](plugin-sp5-sp5.md#einschalten-und-einstellen). Was man selten
+  die Tabelle unter [Übernahme aus Schichtplaner 5](plugin-sp5-sp5.md#einschalten-und-einstellen). Was man selten
   braucht, steht unter **Erweitert**.
 
 ## 1. Einlesen
@@ -40,19 +40,21 @@ zugeklappt, etwa „Quelle: Ordner /srv/dispofold/quellen/ordner: 40 Personen ge
 
 Darunter steht das Ergebnis:
 
-1. Oben ein Satz in einfachen Worten, was man zuerst ansieht: Bereiche ohne Mindestbedarf, Schichten ohne Bereich,
-   Zeilen mit rotem Hinweis, danach die Warnungen. Gibt es für Bereiche keinen Mindestbedarf, ist der Satz gelb,
-   etwa „für 2 Bereiche gibt es keinen Mindestbedarf: dort würde niemand eingeteilt; die Option Bedarf prüfen“;
-   dort würde der Plan niemanden einteilen, also zuerst die Option **Bedarf** prüfen. Nur wenn nichts davon
-   zutrifft, heißt es „Der Lauf sieht in Ordnung aus“. Siehe [Bericht](plugin-sp5-bericht.md).
-2. „Eingelesen am …“ mit den Monaten und darunter „Mit den Optionen: …“ mit allen Optionen, mit denen gerechnet
-   wurde.
-3. Die Zahlen: Personen, Bereiche, Schichten, Dienste, Bedarfsregeln, Warnungen, Berichtszeilen und Zeilen der
-   Korrekturdatei. Hat die Korrekturdatei Einträge, steht dort „Die Korrekturdatei wurde angewendet“ mit ihrer
-   Zahl.
-4. Zum Aufklappen: **Bericht** (siehe [Bericht](plugin-sp5-bericht.md)), **Vergleich mit dem letzten Import**
-   (siehe [Vergleich](plugin-sp5-lauf-vergleich.md)) und, wenn Kürzel des Ordners keine Regel haben, **Zuordnung:
-   … Kürzel ohne Regel** mit der Liste (etwa „Schicht T1“, „Gruppe Projekt“) und dem Link zur Zuordnung.
+1. Oben „Zuerst ansehen:“ mit einer Zeile je Punkt, das Dringende zuerst. Bereiche ohne Mindestbedarf (dort würde
+   der Plan niemanden einteilen) und neue Bereiche ohne ihren jüngsten Bedarf haben einen Knopf, etwa **Option
+   „Bedarf“ öffnen**: Er klappt die **Quelle** auf und setzt den Cursor in diese Option; danach neu einlesen. Dann
+   folgen Schichten mit Diensten ohne Regel (mit **Zuordnung bearbeiten**) und Zeilen mit rotem Hinweis. Gibt es einen der
+   Knöpfe, ist der Kasten gelb. Nur wenn nichts davon zutrifft, heißt es „Der Lauf sieht in Ordnung aus“. Siehe
+   [Bericht](plugin-sp5-bericht.md).
+2. „Eingelesen am …“ mit den Monaten; zugeklappt darunter **Eingelesen mit diesen Optionen** mit allen Optionen,
+   mit denen gerechnet wurde.
+3. Drei Zahlen: Personen, Bereiche und Schichten; die Zahl der Warnungen steht an ihrer Klappe darunter. Hat die
+   Korrekturdatei Einträge, steht dort „Die Korrekturdatei wurde angewendet“ mit ihrer Zahl.
+4. Zum Aufklappen: **Warnungen (…)** mit einer Suche und Filtern nach Art und Bereich, **Bericht** (oben die übrigen
+   Zahlen: Dienste, Bedarfsregeln, Berichtszeilen und Zeilen der Korrekturdatei; siehe
+   [Bericht](plugin-sp5-bericht.md)), **Vergleich mit der letzten Übernahme** (siehe
+   [Vergleich](plugin-sp5-lauf-vergleich.md)) und, wenn Codes des Ordners keine Regel haben, **Zuordnung: 1 Schicht,
+   1 Gruppe ohne Regel** mit der Liste (etwa „Schicht T1“, „Gruppe Projekt“) und dem Link zur Zuordnung.
 
 Das Eingelesene bleibt, bis jemand neu einliest oder der Server neu startet. Danach ist das Ergebnis leer, und bei
 **2. Übernehmen** steht „Erst nach dem Einlesen: dann steht hier, was sich ändert.“; dann einfach noch einmal
@@ -68,7 +70,7 @@ Datensatz, den Bericht und Vergleich zeigen. Eine eigene Rückfrage gibt es nich
   Einlesen wurden Ordner oder Optionen geändert: bitte zuerst neu einlesen.“
 - **Sonst etwas geändert** (jemand hat neu eingelesen, die Zuordnung oder eine Korrektur in Dispofold): Dispofold
   lehnt das Übernehmen ab; dann neu einlesen, damit Bericht und Vergleich zeigen, was übernommen wird.
-- **Änderungen aus Dispofold behalten** anhaken, wenn seit dem letzten Import in Dispofold etwas geändert wurde.
+- **Änderungen aus Dispofold behalten** anhaken, wenn seit der letzten Übernahme in Dispofold etwas geändert wurde.
   Die Vorschau zeigt, was übernommen wird, Konflikte und was sich nicht übertragen lässt (siehe
   [Daten und Korrekturdatei](daten.md#neuer-datensatz-änderungen-aus-dispofold-behalten)).
 
@@ -82,7 +84,7 @@ nur von Hand oder nie ist, und ändert es für viele auf einmal.
 ### Ein Monat ist abgeschlossen
 
 Ist ein Monat des Eingelesenen schon abgeschlossen, steht über **Übernehmen** ein Hinweis mit dem nächsten
-Schritt: Ändert der Import einen abgeschlossenen Monat, lehnt Dispofold ihn ab. Dann einen späteren ersten Monat
+Schritt: Ändert die Übernahme einen abgeschlossenen Monat, lehnt Dispofold sie ab. Dann einen späteren ersten Monat
 wählen und neu einlesen, oder den Monat unter **Daten → Monate** wieder öffnen (mehrere: den neuesten zuerst) und
 dann übernehmen. Der Link **Unter Daten → Monate wieder öffnen** führt dorthin (siehe
 [Monate](daten.md#monate)).

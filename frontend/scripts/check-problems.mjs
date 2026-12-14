@@ -96,18 +96,39 @@ try {
   const verdict = await page.locator('#check-verdict .plan-headline').innerText();
   check('the verdict says what to do first', sums.hard === 0 && open === 0 ? verdict === 'Nichts zu tun: 0 Regelverstöße, 0 offene Dienste'
     : verdict.startsWith('Zuerst: ') && verdict.includes(`${open} offene`) && (sums.hard === 0 || verdict.includes('Regelverstö')), verdict);
-  const order = await page.locator('#main section.check-section, #main #check-verdict').evaluateAll((els) => els.map((e) => e.id));
-  check('order: verdict, rule violations, open demand, figures, quality notes, ..., master data', order[0] === 'check-verdict'
-    && order.indexOf('check-problems') === 1 && order.indexOf('check-gaps') === 2 && order.indexOf('check-figures') === 3
-    && order.indexOf('check-quality') === 4 && order.at(-1) === 'check-data',
-  order.join());
-  check('every group collapsed', await page.locator('#main details[open]').count() === 0 && await page.locator('#main details.check-group').count() > 0);
-  check('the notes on quality are no errors', (await page.locator('#check-quality h2').innerText()).startsWith('Hinweise zur Qualität (keine Fehler)'));
+  check('on top only what to do: no note on what is no error', await page.locator('#check-verdict p.muted').count() === 0);
+  const order = await page.locator('#main section.check-section, #main #check-verdict, #main #check-notes')
+    .evaluateAll((els) => els.filter((e) => !e.parentElement.closest('#check-notes')).map((e) => e.id));
+  // the rule violations and the open demand only when there are some; then the notes in one fold; the master data last
+  const expected = ['check-verdict', sums.hard > 0 && 'check-problems', open > 0 && 'check-gaps', 'check-notes', 'check-data'].filter(Boolean);
+  check('order: verdict, rule violations and open demand if any, the notes in one fold, master data', order.join() === expected.join(), order.join());
+  check('every group collapsed, the notes too', await page.locator('#main details[open]').count() === 0 && await page.locator('#main details.check-group').count() > 0);
+  const notes = page.locator('#check-notes');
+  check('the notes fold is titled Hinweise zur Qualität, with their number', /^Hinweise zur Qualität \(\d+\)$/.test((await notes.locator('> summary').innerText()).trim()),
+    await notes.locator('> summary').innerText());
+  await notes.locator('> summary').click();
+  const pageText = await page.locator('#main').innerText();
+  check('no "kein Fehler" on the page: Fehler is only for real errors', !/kein(e)? Fehler/i.test(pageText), String(pageText.match(/kein(e)? Fehler/gi)));
+  check('the quality chips are labelled Betroffene Regeln', await page.locator('#check-figures .chips[aria-label="Betroffene Regeln"]').count() === 1);
+  check('figures, notes and hours accounts inside the fold, no fold in the fold', await notes.locator('#check-figures').count() === 1
+    && await notes.locator('#check-quality').count() === 1 && await page.locator('details.check-quality').count() === 0);
+  // the three largest first: before the figures, by their entries, largest first, each filters the list
+  check('the three largest first in the fold, before the figures', await page.evaluate(() => Boolean(document.querySelector('#check-top')
+    ?.compareDocumentPosition(document.querySelector('#check-figures')) & Node.DOCUMENT_POSITION_FOLLOWING)));
+  const top = await notes.locator('#check-top li').evaluateAll((li) => li.map((x) => [x.dataset.rule, Number(x.dataset.count)]));
+  const byRule = await notes.locator('#check-quality .check-list > li').evaluateAll((li) => li.map((x) => x.dataset.rule));
+  const counts = [...byRule.reduce((m, r) => m.set(r, (m.get(r) ?? 0) + 1), new Map())].sort((a, b) => b[1] - a[1]);
+  check('the three largest notes first, by their entries', top.length === Math.min(3, counts.length) && top.every(([r, n], i) => n === counts[i][1] && n >= (counts[3]?.[1] ?? 0))
+    && top.every(([r, n]) => counts.find((c) => c[0] === r)?.[1] === n), `${JSON.stringify(top)} ${JSON.stringify(counts.slice(0, 4))}`);
+  await notes.locator('#check-top li button').first().click();
+  const filtered = await notes.locator('#check-quality .check-list > li').evaluateAll((li) => li.map((x) => x.dataset.rule));
+  check('a largest note filters the list to its rule', filtered.length === top[0][1] && filtered.every((r) => r === top[0][0])
+    && await page.inputValue('#check-filter-rule') === top[0][0], filtered.join());
+  await page.selectOption('#check-filter-rule', '*');
   check('no "Strafen" on the page', !/Strafe/.test(await page.locator('#main').innerText()));
 
   // Problem list (the notes on quality)
   const problems = page.locator('#check-quality');
-  await problems.locator('details.check-quality > summary').click();
   const items = problems.locator('.check-list > li');
   check('problem list has entries', (await items.count()) > 0, String(await items.count()));
   check('problem list shows the overstaffing', (await problems.locator('li[data-rule=overstaffing]').count()) > 0);
@@ -135,7 +156,7 @@ try {
       date: `${month}-05`, score: -5, text: 'Einzeldienst.' }] });
   });
   await page.reload();
-  await problems.locator('details.check-quality > summary').click();
+  await page.locator('#check-notes > summary').click();
   const cellLink = problems.locator(`.check-list > li a[href="#/plan/${someone}/${month}-05"]`).first();
   await cellLink.evaluate((a) => { a.closest('details.check-group').open = true; });
   await cellLink.click();
@@ -173,7 +194,7 @@ try {
       mode: await page.locator('#tl-mode').inputValue() };
   };
   await page.goto(`${base}/#/pruefen`);
-  await page.locator('#check-quality details.check-quality > summary').click();
+  await page.locator('#check-notes > summary').click();
   await page.selectOption('#check-filter-rule', 'overstaffing');
   await page.locator('#check-quality .check-group > summary').first().click();
   const over = await timelineAt(page.locator('#check-quality li[data-rule=overstaffing] a', { hasText: 'Zeitachse' }).first());
@@ -351,6 +372,17 @@ try {
   await page.setViewportSize({ width: 1400, height: 1000 });
   check('the 40 h toggle is gone', (await page.locator('main input[type=checkbox]').count()) === 0
     && !((await page.locator('main').textContent()) ?? '').includes('normiert'));
+
+  // A month without a plan: one sentence and the way to the Dienstplan, no verdict, no list of days
+  await page.goto(`${base}/?unplanned#/pruefen`);
+  await page.locator('#check-data').waitFor();
+  await page.selectOption('#month', '2027-02');
+  await page.locator('main h1', { hasText: 'Prüfen: Februar 2027' }).waitFor();
+  await page.locator('#check-data').waitFor();
+  check('no plan: the sentence of the other pages', (await page.locator('#check-no-plan').innerText()).startsWith('Für diesen Monat gibt es noch keinen Plan.'),
+    await page.locator('#main').innerText());
+  check('no plan: a button to the Dienstplan', await page.locator('#check-no-plan a.btn[href="#/plan"]').innerText() === 'Zum Dienstplan');
+  check('no plan: no verdict, no gaps, no notes', await page.locator('#check-verdict, #check-gaps, #check-notes, #check-problems').count() === 0);
 
   // Viewers
   const viewer = await login('ansicht');

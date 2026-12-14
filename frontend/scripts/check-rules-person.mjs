@@ -427,7 +427,7 @@ try {
     && labels.some((l) => l.startsWith('Rest im Monat')), labels.join(' | '));
   check('a day credited without the replaced duty is named', (await page.textContent('#person-credit-fallback'))?.includes('1 Abwesenheitstag ohne Angabe zum ersetzten Dienst'));
   await page.goto(`${base}/#/pruefen`);
-  await page.locator('#check-account').waitFor();
+  await page.locator('#check-account').waitFor({ state: 'attached' });
   check('Prüfen lists the account rest with the cap', (await page.textContent('#check-account'))?.includes('6,5 h fehlen, das Ziel ist schon bei der Obergrenze von 184,8 h'),
     await page.textContent('#check-account'));
   // days of an absence crediting an open day off for 24 or 31 December, with none open: a note on Prüfen, no violation
@@ -440,7 +440,7 @@ try {
       : i === 1 ? { ...x, freeDaysEarnedInMonth: 3 } : x)) } });
   });
   await page.reload();
-  await page.locator('#check-account').waitFor();
+  await page.locator('#check-account').waitFor({ state: 'attached' });
   const freeNote = (await page.locator('#check-free-days').count()) ? await page.textContent('#check-free-days') : '';
   const freeItems = await page.locator('#check-free-days li').allTextContents();
   check('Prüfen notes days off without an open amount, credited with 0 h', freeNote.includes('2 Abwesenheitstage ohne offenen Ersatztag, gutgeschrieben 0 h')
@@ -448,6 +448,9 @@ try {
   check('Prüfen names the reason for a day off in the month it was earned', freeItems.length === 2
     && freeItems[0].includes('2 Abwesenheitstage ohne offenen Ersatztag') && freeItems[0].includes('1 Abwesenheitstag im selben Monat erworben, ab dem Folgemonat eintragbar')
     && freeItems[1].includes('3 Abwesenheitstage im selben Monat erworben, ab dem Folgemonat eintragbar') && !freeItems[1].includes('ohne offenen'), freeItems.join(' | '));
+  check('the account rest and the days off for 24 and 31 December are both notes: in the closed fold, the account first, each a sub-heading',
+    await page.locator('#check-notes:not([open]) > #check-account + #check-free-days').count() === 1
+    && await page.locator('#main #check-free-days').count() === 1 && await page.locator('#check-free-days > h3, #check-account > h3').count() === 2);
   await page.unroute(analysisPath);
 
   // the hours of duties on 24 and 31 December: a tile only while the setting applies to the month (the field is there)

@@ -153,7 +153,7 @@ Stunden beider Personen gegen ihr Ziel und was an Regelverstößen oder Nachteil
 **Sagen:** „Ein Tausch ist ein Schritt. Bevor er gespeichert ist, sieht man, was er für beide bedeutet.“
 
 Ein Tausch in eine Schicht, die für eine Person gesperrt ist, geht trotzdem: Die Vorschau zeigt den Verstoß rot
-(mit dem Kürzel der Schicht, etwa A2), und die Überschrift wird danach rot. Das ist ein guter Moment für
+(mit dem Code der Schicht, etwa A2), und die Überschrift wird danach rot. Das ist ein guter Moment für
 **Rückgängig**.
 
 ### 10. Eine Zelle fixieren

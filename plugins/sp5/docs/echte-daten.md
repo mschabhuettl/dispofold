@@ -16,12 +16,15 @@ Schritt 9 einmal unter **Daten → Sichern**, [Korrekturdatei laden](daten.md#ko
 Unter **Einstellungen → Erweiterungen** bei **Schichtplaner 5** **Eingeschaltet** anhaken und die Rückfrage mit
 **OK** bestätigen.
 
+Ohne Daten geht es auch vom leeren Start: **Daten aus Schichtplaner 5 übernehmen** fragt dasselbe, schaltet die
+Erweiterung ein und öffnet gleich **Daten → Übernehmen**; dann weiter mit Schritt 2.
+
 ![Einstellungen → Erweiterungen, die Erweiterung noch aus](img/erweiterungen.png)
 
-![Die Erweiterung eingeschaltet, mit dem Link Einrichten](img/echte-daten-01-einschalten.png)
+![Die Erweiterung eingeschaltet, mit dem Knopf Einrichten](img/echte-daten-01-einschalten.png)
 
 So sieht es aus, wenn es geklappt hat: Bei der Erweiterung steht „Ordner, Zuordnung und Optionen stehen unter
-Daten → Übernehmen.“ mit dem Link **Einrichten**. **Einrichten** anklicken.
+Daten → Übernehmen.“ mit dem Knopf **Einrichten**. **Einrichten** anklicken.
 
 ## 2. Den Ordner wählen
 
@@ -43,7 +46,7 @@ gefunden“. Darunter steht „Zuordnung: noch keine. Ohne sie kann nichts einge
 ![Die Quelle mit den gefundenen Personen und Zuordnung einrichten](img/echte-daten-03-quelle.png)
 
 Die [Zuordnung](plugin-sp5-zuordnung.md) übersetzt Schichtplaner 5 in Dispofold: welche Arbeitsplätze getrennt
-geplant werden ([Bereiche](begriffe.md#bereich)), welcher Dienstcode zu welchem Bereich gehört (Schichtregeln),
+geplant werden ([Bereiche](begriffe.md#bereich)), welcher Code zu welchem Bereich gehört (Schichtregeln),
 welche Gruppe wo arbeiten darf (Gruppen) und welche Abwesenheit die Ersatzruhe ist.
 
 ## 4. Die Vorschläge ansehen
@@ -55,18 +58,18 @@ Zuordnung noch nicht trifft.“ und darunter „Diese Bereiche kämen dazu, bitt
 
 Die Liste kurz lesen: Sind das die Arbeitsplätze, die getrennt geplant werden? Meist passt sie. Fehlt einer oder
 ist einer zu viel, hilft der Editor weiter unten (siehe
-[Vorschläge aus dem Ordner](plugin-sp5-zuordnung.md#vorschläge-aus-dem-ordner)); für den ersten Import ist das
-nicht nötig.
+[Vorschläge aus dem Ordner](plugin-sp5-zuordnung.md#vorschläge-aus-dem-ordner)); für die erste Übernahme ist
+das nicht nötig.
 
-## 5. Die Vorschläge übernehmen und speichern
+## 5. Die Vorschläge annehmen und speichern
 
-**Alle Vorschläge übernehmen und speichern** anklicken.
+**Alle Vorschläge annehmen und speichern** anklicken.
 
-![Die Vorschläge übernommen und gespeichert](img/echte-daten-05-gespeichert.png)
+![Die Vorschläge angenommen und gespeichert](img/echte-daten-05-gespeichert.png)
 
-So sieht es aus, wenn es geklappt hat: Im Kasten steht „… Vorschläge übernommen und gespeichert.“ Steht dazu
+So sieht es aus, wenn es geklappt hat: Im Kasten steht „… Vorschläge angenommen und gespeichert.“ Steht dazu
 „… Vorschläge brauchen eine Wahl: unten unter Zuordnung vorschlagen.“, dort bei jedem den passenden Bereich mit
-**Übernehmen: …** wählen und oben **Zuordnung speichern**.
+**Annehmen: …** wählen und oben **Zuordnung speichern**.
 
 ## 6. Den Monat wählen und einlesen
 
@@ -81,23 +84,23 @@ So sieht es aus, wenn es geklappt hat: Darunter erscheint das Ergebnis mit „Ei
 
 ## 7. Das Ergebnis ansehen
 
-Zuerst den Satz oben im Ergebnis lesen: Er sagt, was man zuerst ansieht. Dann die Zahlen: Personen, Bereiche,
-Schichten, Dienste, Bedarfsregeln und Warnungen.
+Zuerst „Zuerst ansehen:“ oben im Ergebnis lesen: Es sagt, was man zuerst ansieht, das Dringende zuerst. Dann die
+Zahlen: Personen, Bereiche, Schichten und Warnungen.
 
 ![Das Ergebnis des Einlesens mit dem Satz oben und den Zahlen](img/echte-daten-07-ergebnis.png)
 
 So sieht es aus, wenn es geklappt hat: Die Zahl der Personen stimmt ungefähr mit dem Personalstand überein. Ist der
-Satz oben gelb, weil Bereiche keinen Mindestbedarf haben, würde dort niemand eingeteilt: dann unter **Quelle**,
-**Optionen** die Option **Bedarf** prüfen und Schritt 6 wiederholen.
+Kasten oben gelb, weil Bereiche keinen Mindestbedarf haben, würde dort niemand eingeteilt: dann **Option „Bedarf“
+öffnen** klicken, die Option prüfen und Schritt 6 wiederholen.
 
 ## 8. Den Bericht ansehen
 
-Im Ergebnis **Bericht** aufklappen und die **Warnungen** lesen. Viele Warnungen sind nur Zählerstände; wichtig ist
-vor allem, ob Personen fehlen oder Schichten ohne Bereich geblieben sind.
+Im Ergebnis die Klappe **Warnungen** aufklappen und lesen. Viele Warnungen sind nur Zählerstände; wichtig ist vor
+allem, ob Personen fehlen oder Schichten ohne Bereich geblieben sind. Danach **Bericht** aufklappen.
 
 ![Der aufgeklappte Bericht mit den Zeilen und Warnungen](img/echte-daten-08-bericht.png)
 
-So sieht es aus, wenn es geklappt hat: Der Bericht zeigt die Zeilen nach Art und darunter die Warnungen. Was die
+So sieht es aus, wenn es geklappt hat: Der Bericht zeigt die Zeilen nach Art. Was die
 einzelnen Zeilen bedeuten, steht unter [Bericht](plugin-sp5-bericht.md).
 
 ## 9. Übernehmen
@@ -105,15 +108,15 @@ einzelnen Zeilen bedeuten, steht unter [Bericht](plugin-sp5-bericht.md).
 Bei **2. Übernehmen** steht, was sich ändert, etwa „40 Personen, 5 Bereiche, Jänner 2027; ersetzt die Daten aus
 …“. **Übernehmen** anklicken.
 
-**Änderungen aus Dispofold behalten** bleibt dabei leer: Beim ersten Import aus Schichtplaner 5 gibt es in Dispofold
-nichts zu behalten. Ist das Häkchen schon gesetzt, weil vorher etwa die Demodaten geändert wurden, es vor dem Klick
-entfernen. Erscheint noch „Stammdaten wurden geändert.“, **Trotzdem importieren** wählen; die Stammdaten zum
+**Änderungen aus Dispofold behalten** bleibt dabei leer: Bei der ersten Übernahme aus Schichtplaner 5 gibt es in
+Dispofold nichts zu behalten. Ist das Häkchen schon gesetzt, weil vorher etwa die Demodaten geändert wurden, es vor dem
+Klick entfernen. Erscheint noch „Stammdaten wurden geändert.“, **Trotzdem übernehmen** wählen; die Stammdaten zum
 Ausprobieren werden dann durch die echten ersetzt.
 
 ![Die Daten übernommen, der Monat gewählt](img/echte-daten-09-uebernommen.png)
 
-So sieht es aus, wenn es geklappt hat: Darunter steht „Import aus …“ mit der Zahl der Personen, Bereiche und
-Schichten und den Monaten, dazu „Gewählt ist jetzt …“ mit dem Monat und dem Link **Zum Dienstplan** und der Link
+So sieht es aus, wenn es geklappt hat: Darunter steht „Übernahme aus …“ mit der Zahl der Personen, Bereiche und
+Schichten und den Monaten, dazu „Gewählt ist jetzt …“ mit dem Monat und dem Knopf **Zum Dienstplan** und der Link
 **Bereiche prüfen** (siehe [Bereiche aller Personen](personen.md#bereiche-aller-personen)).
 
 ## 10. Den Dienstplan öffnen
@@ -144,5 +147,5 @@ Einlesens.
   (siehe auch [Ein Monat ist abgeschlossen](plugin-sp5-uebersicht.md#ein-monat-ist-abgeschlossen)).
 
   ![Der Hinweis über Übernehmen, wenn ein Monat abgeschlossen ist](img/import-abgeschlossen.png)
-- **Weitere Runden** (Korrekturen in Dispofold, neue Monate, der Vergleich mit dem letzten Import) beschreibt
+- **Weitere Runden** (Korrekturen in Dispofold, neue Monate, der Vergleich mit der letzten Übernahme) beschreibt
   [Ablauf](plugin-sp5-ablauf.md).

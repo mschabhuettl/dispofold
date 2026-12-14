@@ -3,8 +3,8 @@
 Oben die Fragen, die beim Planen oft kommen, darunter die Meldungen des Programms nach Bereich: was sie bedeuten
 und was zu tun ist. Die Meldungen stehen hier so, wie sie im Programm erscheinen; „…“ steht für einen Namen, ein
 Datum oder eine Zahl. *Kursiv* steht, was keine Meldung ist, sondern beschreibt, was man sieht. Fehlermeldungen
-erscheinen unten rechts und bleiben, bis man sie schließt; Fehler eines Imports oder Formulars stehen als Liste auf
-der Seite.
+erscheinen unten rechts und bleiben, bis man sie schließt; Fehler einer Übernahme oder eines Formulars stehen als Liste
+auf der Seite.
 
 ## Häufige Fragen
 
@@ -53,8 +53,8 @@ Exportieren und ab dem ersten Tag des Monats ist es vorgewählt. Einzelne Zellen
 Plan mit **Plan importieren** zurückholen (siehe [Daten](daten.md#plan-importieren)). Siehe
 [Wie soll geplant werden?](planen.md#wie-soll-geplant-werden).
 
-**Prüfen zeigt Hunderte Einträge, obwohl der Plan grün ist.** Das sind die **Hinweise zur Qualität (keine
-Fehler)**: jede Überbesetzung und jede Abweichung von einer Qualitätsregel, etwa ein Dienstblock, der kürzer ist als
+**Prüfen zeigt Hunderte Einträge, obwohl der Plan grün ist.** Das sind die **Hinweise zur Qualität**,
+keine Regelverstöße: jede Überbesetzung und jede Abweichung von einer Qualitätsregel, etwa ein Dienstblock, der kürzer ist als
 eingestellt. Auch ein sehr guter Plan hat davon viele. Zählt nur das Urteil oben: „Nichts zu tun: 0 Regelverstöße,
 0 offene Dienste“ heißt, der Plan ist verwendbar. Die Hinweise liest man nur, wenn eine Person auffällt. Siehe
 [Was die Zahlen bedeuten](zahlen.md#prüfen).
@@ -71,7 +71,7 @@ einen Namen wählen, oder neu planen mit **Nur Lücken füllen**, wenn der Plan 
 **Eingaben** eingetragen, bleiben die Dienste stehen und sind ein Konflikt, bis man sie in der Zelle entfernt.
 Schritt für Schritt mit Bildern: [Ein Monat Schritt für Schritt](beispiel.md#8-eine-krankmeldung-nach-dem-planen).
 
-**Ich habe in Dispofold etwas geändert. Was passiert beim nächsten Import?** Mit dem Häkchen **Änderungen aus
+**Ich habe in Dispofold etwas geändert. Was passiert bei der nächsten Übernahme?** Mit dem Häkchen **Änderungen aus
 Dispofold behalten** bleiben Änderungen an Personen, Einschränkungen und Bedarf erhalten. Damit sie dauerhaft
 bleiben, die [Korrekturdatei](daten.md#korrekturdatei) an das Exportprogramm geben.
 
@@ -109,17 +109,17 @@ Dateien nicht enthalten, steht unter [Was die Dateien enthalten](daten.md#was-di
 | Server nicht erreichbar | der Server oder das Netz antwortet nicht | Verbindung prüfen, Seite neu laden, sonst die IT fragen |
 | Keine Berechtigung für diese Aktion | die Rolle „nur lesen“ hat versucht, etwas zu ändern | mit einem Benutzer der Planung anmelden |
 
-## Import
+## Übernahme
 
-Ein abgelehnter Import nennt alle Fehler auf einmal, nur mit Ids, ohne Namen. Nichts wird übernommen.
+Eine abgelehnte Übernahme nennt alle Fehler auf einmal, nur mit Ids, ohne Namen. Nichts wird übernommen.
 
-![Ein abgelehnter Import](../screenshots/daten-fehler.png)
+![Eine abgelehnte Übernahme](../screenshots/daten-fehler.png)
 
 ![Die Rückfrage, wenn Stammdaten in Dispofold geändert wurden](../screenshots/daten-rueckfrage.png)
 
 | Meldung | Ursache | Was tun |
 |---|---|---|
-| Der Datensatz wurde nicht importiert: … Fehler. | mindestens ein Fehler in der Datei, die Liste darunter nennt alle | die Einträge im Quellsystem oder in der Datei beheben und neu importieren |
+| Der Datensatz wurde nicht übernommen: … Fehler. | mindestens ein Fehler in der Datei, die Liste darunter nennt alle | die Einträge im Quellsystem oder in der Datei beheben, neu einlesen und übernehmen |
 | Die Datei ist kein gültiges JSON (Zeile …, Spalte …). | die Datei ist beschädigt oder keine JSON-Datei | die richtige Datei wählen oder neu exportieren |
 | Die Datei ist kein Dispofold-Datensatz. (beim Einlesen: Die Datei ist kein Datensatz von Dispofold.) | eine andere Datei, etwa ein exportierter Plan | einen Datensatz aus dem Exportprogramm oder aus **Datensatz exportieren** wählen |
 | Die Datei stammt aus einer anderen Version von Dispofold (Datensatzformat …), die diese Version nicht lesen kann. … (schon beim Einlesen) | die Datei ist neuer oder älter, als dieses Programm lesen kann | neuere Datei: zuerst Dispofold aktualisieren; ältere Datei: mit der Version einlesen, aus der sie stammt, dann Dispofold aktualisieren |
@@ -127,12 +127,12 @@ Ein abgelehnter Import nennt alle Fehler auf einmal, nur mit Ids, ohne Namen. Ni
 | … verweist auf den unbekannten Bereich … (*ebenso Person, Schicht, Abwesenheitsart*) | ein Eintrag nennt etwas, das es im Datensatz nicht gibt | im Quellsystem den Eintrag oder den fehlenden Bereich ergänzen |
 | Person …: Die gewohnte Verteilung ist ungültig | die Anteile ergeben nicht 100 % oder nennen einen fremden Bereich | im Quellsystem korrigieren |
 | Schicht … dauert … h, erlaubt sind höchstens … h. | eine Schicht ist länger als die Höchstdauer eines Dienstes | die Schicht oder die Regel prüfen |
-| Der Monat … ist abgeschlossen; der Import würde ihn ändern. Zuerst unter „Daten > Monate“ wieder öffnen, … | die Datei enthält einen abgeschlossenen Monat mit anderen Eingaben | den Monat unter **Daten**, **Monate** wieder öffnen oder eine Datei ohne diesen Monat übernehmen |
-| Während der Planung von … kann nicht importiert werden. | für einen Monat der Datei läuft eine Planung | warten oder **Stopp** |
-| Stammdaten wurden geändert. … | seit dem letzten Import wurde in Dispofold etwas geändert | siehe [Übernehmen](daten.md#übernehmen): exportieren, behalten oder bewusst ersetzen |
-| Der Stand des letzten Imports ist nicht gespeichert (…) | die Installation stammt aus einer älteren Version | einmal neu importieren, danach gehen Vorschau und Korrekturdatei |
+| Der Monat … ist abgeschlossen; die Übernahme würde ihn ändern. Zuerst unter „Daten > Monate“ wieder öffnen, … | die Datei enthält einen abgeschlossenen Monat mit anderen Eingaben | den Monat unter **Daten**, **Monate** wieder öffnen oder eine Datei ohne diesen Monat übernehmen |
+| Während der Planung von … lässt sich nichts übernehmen. | für einen Monat der Datei läuft eine Planung | warten oder **Stopp** |
+| Stammdaten wurden geändert. … | seit der letzten Übernahme wurde in Dispofold etwas geändert | siehe [Übernehmen](daten.md#übernehmen): exportieren, behalten oder bewusst ersetzen |
+| Der Stand der letzten Übernahme ist nicht gespeichert (…) | die Installation stammt aus einer älteren Version | einmal neu einlesen und übernehmen, danach gehen Vorschau und Korrekturdatei |
 | Die Daten sind zu groß (höchstens 50 MB). | die Datei ist zu groß | die IT fragen |
-| … Warnungen: | der Import ist gelungen, aber etwas ist auffällig, etwa zwei Abwesenheiten am selben Tag | die genannten Einträge im Quellsystem prüfen |
+| … Warnungen: | die Übernahme ist gelungen, aber etwas ist auffällig, etwa zwei Abwesenheiten am selben Tag | die genannten Einträge im Quellsystem prüfen |
 
 ## Speichern und Konflikte
 

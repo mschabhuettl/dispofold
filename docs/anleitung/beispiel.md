@@ -31,9 +31,9 @@ und der Monat wechselt von selbst (siehe [Schnellstart](schnellstart.md#3-demoda
 
 ## 2. Die Stammdaten prüfen lassen
 
-Bevor man plant, lohnt ein Blick auf **Prüfen** (1). Ohne Plan steht oben „Noch kein Plan für diesen Monat …“ (2),
-und die Seite zeigt nur den Abschnitt **Stammdaten** (3): Personen ohne Bereich, Bereiche ohne Bedarf, gewohnte
-Verteilungen, die nicht aufgehen.
+Bevor man plant, lohnt ein Blick auf **Prüfen** (1). Ohne Plan steht oben „Für diesen Monat gibt es noch keinen
+Plan.“ mit dem Knopf **Zum Dienstplan** (2), und die Seite zeigt nur den Abschnitt **Stammdaten** (3): Personen ohne
+Bereich, Bereiche ohne Bedarf, gewohnte Verteilungen, die nicht aufgehen.
 
 ![Prüfen vor dem Planen](../screenshots/schnellstart-05-pruefen.png)
 
@@ -120,7 +120,7 @@ Ist die Planung fertig, meldet das Programm „Planung beendet“, und die Zeile
 2. **Status:** **Entwurf**.
 3. **Kennzahlen und Hinweise unter „Prüfen“** führt zu den Zahlen, die sagen, wie gut der Plan ist: die
    Bewertung, die [Überbesetzung](begriffe.md#überbesetzung) und die Qualitätsregeln mit den meisten Treffern.
-   Sie sind keine Fehler (Schritt 7).
+   Sie sind Hinweise, keine Regelverstöße (Schritt 7).
 
 Der Plan ist breiter als der Bildschirm: Die Tage nach etwa dem 20. erreicht man, indem man den Plan seitlich
 scrollt (Wischen, Umschalt und Mausrad oder die Bildlaufleiste unten).
@@ -131,18 +131,16 @@ scrollt (Wischen, Umschalt und Mausrad oder die Bildlaufleiste unten).
 
 ![Prüfen nach dem Planen](../screenshots/beispiel-pruefen.png)
 
-1. **Das Urteil:** „Nichts zu tun: 0 Regelverstöße, 0 offene Dienste“. Darunter steht, dass die Hinweise zur
-   Qualität und die Stammdaten keine Fehler im Plan sind.
-2. **Regelverstöße:** „Keine Regelverstöße.“
-3. **Offener Bedarf:** „Kein offener Bedarf.“
-4. **Kennzahlen des Plans (keine Fehler):** die [Bewertung](begriffe.md#bewertung) in Worten, die
-   [Überbesetzung](begriffe.md#überbesetzung) in [Personenstunden](begriffe.md#personenstunden) und nach
-   „Qualität, kein Fehler:“ die Qualitätsregeln mit den meisten Treffern, etwa **Dienstblöcke**, **Wechsel
-   zwischen Tag und Nacht** und **Wünsche**. Sie sind ein Maß für die Güte; ein Klick listet Person und Tag.
-5. **Hinweise zur Qualität (keine Fehler):** zugeklappt hinter „… Hinweise anzeigen“. Hier stehen viele Einträge,
-   auch bei diesem grünen Plan, etwa **Überbesetzung · Bedarf**: Zeiten, in denen mehr Personen da sind als
-   vorgesehen. Das entsteht, wo eine Schicht über mehrere Abschnitte des Bedarfs reicht. Kein Fehler.
-6. **Stammdaten:** keine Auffälligkeiten.
+1. **Das Urteil:** „Nichts zu tun: 0 Regelverstöße, 0 offene Dienste“. Regelverstöße und offener Bedarf fehlen,
+   denn es gibt keine.
+2. **Hinweise zur Qualität** (mit der Zahl der Hinweise), zugeklappt. Aufgeklappt zuerst die drei
+   häufigsten Regeln, dann die **Kennzahlen des Plans** mit der [Bewertung](begriffe.md#bewertung) in Worten, der
+   [Überbesetzung](begriffe.md#überbesetzung) in [Personenstunden](begriffe.md#personenstunden) und den
+   Qualitätsregeln mit den meisten Treffern, etwa **Dienstblöcke**, **Wechsel zwischen Tag und Nacht** und
+   **Wünsche**; sie sind ein Maß für die Güte, ein Klick listet Person und Tag. Darunter **Alle Hinweise**. Hier
+   stehen viele Einträge, auch bei diesem grünen Plan, etwa **Überbesetzung · Bedarf**: Zeiten, in denen mehr Personen
+   da sind als vorgesehen. Das entsteht, wo eine Schicht über mehrere Abschnitte des Bedarfs reicht.
+3. **Stammdaten:** keine Auffälligkeiten.
 
 Der Plan ist verwendbar. Typischerweise würde man jetzt einzelne Personen ansehen (auf den Namen klicken, dann
 **Warum dieser Dienst?**, siehe [Auswertungen](auswertungen.md#warum-dieser-dienst)) und den Plan ausdrucken. Was
@@ -257,9 +255,9 @@ nächste Datensatz aus dem Quellsystem sie schon enthält, bekommt das Exportpro
 
 ![Die Meldung nach dem Speichern der Korrekturdatei](../screenshots/beispiel-korrekturdatei.png)
 
-Die Meldung nennt die zwei Änderungen. Die beiden weiteren Hinweise gehören zu den Demodaten: Sie kommen nicht aus
-einem Exportprogramm, deshalb kennt der Import keine früheren Korrekturen, und die erfundenen Personen haben keine
-Ids, die das Exportprogramm versteht. Mit echten Daten fallen diese Hinweise weg. Die Datei geht an die IT oder an die Person,
+Die Meldung nennt die zwei Änderungen. Die beiden weiteren Hinweise gehören zu den Demodaten: Sie kommen nicht aus einem
+Exportprogramm, deshalb kennt die Übernahme keine früheren Korrekturen, und die erfundenen Personen haben keine Ids, die
+das Exportprogramm versteht. Mit echten Daten fallen diese Hinweise weg. Die Datei geht an die IT oder an die Person,
 die das Exportprogramm betreut (siehe [Korrekturdatei](daten.md#korrekturdatei)).
 
 ## Wie es weitergeht

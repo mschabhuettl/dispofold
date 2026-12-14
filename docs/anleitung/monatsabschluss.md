@@ -33,10 +33,10 @@ Danach steht im Status **abgeschlossen**:
 ## Was gespeichert wird
 
 Je Person die Zahlen des Monats (Nächte, Wochenenden, Feiertage, fair verteilte Dienste, Wünsche), die geplanten
-Stunden, die Wochenstunden des Monats, das Stundenkonto nach dem Monat und die Ersatzruhe nach dem Monat (genommen
-und neu erworben; ein Dienst an einem Feiertag bringt einen Ersatzruhetag). Diese Werte sind die Grundlage für
-Fairness, Wochenschnitt und Stundenkonto der Folgemonate; mit den Wochenstunden zählt jeder Monat im Wochenschnitt
-mit dem Vertrag, der damals galt. Von außen importierte Ist-Werte (die Historie im Datensatz) haben Vorrang und werden nie
+Stunden, die Wochenstunden des Monats, das Stundenkonto nach dem Monat und die Ersatzruhe nach dem Monat (genommen und
+neu erworben; ein Dienst an einem Feiertag bringt einen Ersatzruhetag). Diese Werte sind die Grundlage für Fairness,
+Wochenschnitt und Stundenkonto der Folgemonate; mit den Wochenstunden zählt jeder Monat im Wochenschnitt mit dem
+Vertrag, der damals galt. Von außen übernommene Ist-Werte (die Historie im Datensatz) haben Vorrang und werden nie
 überschrieben.
 
 ## Reihenfolge
@@ -47,9 +47,9 @@ Reihe nach abgeschlossen.“ Ohne Plan lässt sich ein Monat nicht abschließen 
 
 ## Abgeschlossen heißt nur lesen
 
-Plan, Eingaben und Import sind für diesen Monat gesperrt. Der Dienstplan sagt „Abgeschlossen: nur lesen. Wieder
+Plan, Eingaben und Übernahme sind für diesen Monat gesperrt. Der Dienstplan sagt „Abgeschlossen: nur lesen. Wieder
 öffnen unter „Daten > Monate“.“ Drucken und Export gehen weiter. Ein Datensatz, der den Monat mit anderen
-Eingaben enthält, lässt sich nicht übernehmen („Der Monat … ist abgeschlossen; der Import würde ihn ändern.“).
+Eingaben enthält, lässt sich nicht übernehmen („Der Monat … ist abgeschlossen; die Übernahme würde ihn ändern.“).
 
 ## Monat wieder öffnen
 
