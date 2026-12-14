@@ -66,6 +66,7 @@ class PlanFlowTest {
         FakePlanningFacade.solveMillis = 100;
         FakePlanningFacade.fail = false;
         FakePlanningFacade.finalHardViolations = 0;
+        FakePlanningFacade.analysisHardViolations = 0;
         FakePlanningFacade.timeLimitReached = false;
         FakePlanningFacade.wishesDefault = 10;
         FakePlanningFacade.rulesVersion = 1;
@@ -340,6 +341,7 @@ class PlanFlowTest {
     void exportsAreBlockedWhileSolving() throws Exception {
         FakePlanningFacade.solveMillis = 60_000;
         FakePlanningFacade.finalHardViolations = 2;
+        FakePlanningFacade.analysisHardViolations = 2;
         given().post("/api/plans/" + MONTH + "/solve").then().statusCode(202);
         given().get("/api/plans/" + MONTH + "/export?format=csv").then().statusCode(409)
                 .body("code", equalTo("plan.solving"));
@@ -349,6 +351,22 @@ class PlanFlowTest {
         given().get("/api/plans/" + MONTH + "/export?format=csv").then().statusCode(200)
                 .header("Content-Disposition", containsString("mit-verstoessen"))
                 .body(containsString(" Regelverstöße, Plan nicht verwendbar"));
+    }
+
+    @Test
+    void theExportCountsTheViolationsOfTheInputsAsTheyAreNow() {
+        given().post("/api/plans/" + MONTH + "/solve").then().statusCode(202);
+        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        given().get("/api/plans/" + MONTH + "/export?format=csv").then().statusCode(200)
+                .header("Content-Disposition", not(containsString("mit-verstoessen")));
+        // the plan was saved without violations; an input changed since (an absence on a day with a duty) breaks a
+        // hard rule now
+        FakePlanningFacade.analysisHardViolations = 3;
+        given().get("/api/plans/" + MONTH + "/export?format=csv").then().statusCode(200)
+                .header("Content-Disposition", containsString("mit-verstoessen"))
+                .body(containsString("3 Regelverstöße, Plan nicht verwendbar"));
+        given().get("/api/plans/" + MONTH + "/export?format=json").then().statusCode(200)
+                .header("Content-Disposition", containsString("mit-verstoessen"));
     }
 
     @Test

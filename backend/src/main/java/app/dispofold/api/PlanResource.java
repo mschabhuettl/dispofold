@@ -337,7 +337,8 @@ public class PlanResource {
 
     /**
      * Planners only (the export contains absences and names). Not while the month is being planned; a plan with
-     * hard violations is marked in the file and its name. Notes that the plan was exported (see {@link #issued}).
+     * hard violations is marked in the file and its name, counted on the inputs as they are now (the count saved
+     * with the plan is that of its inputs then). Notes that the plan was exported (see {@link #issued}).
      */
     @GET
     @Path("export")
@@ -347,17 +348,16 @@ public class PlanResource {
         var ym = ApiErrors.month(month);
         plans.requireNotSolving(ym);
         Plan plan = plans.plan(ym);
-        int violations = plans.state(ym).hardViolations();
+        PlanningInput input = plans.input(ym);
+        PlanAnalysis analysis = plans.facade().analyze(input);
+        int violations = analysis.hardViolations();
         String base = "dienstplan-" + ym + (violations > 0 ? "-mit-verstoessen" : "");
         Response file = switch (format == null ? "json" : format) {
             case "json" -> download(exporter.json(plan), MediaType.APPLICATION_JSON, base + ".json");
             case "csv" -> download(exporter.csv(plans.dataset(), plans.period(ym), plan, violations),
                     "text/csv; charset=UTF-8", base + ".csv");
-            case "xlsx" -> {
-                PlanningInput input = plans.input(ym);
-                yield download(exporter.xlsx(input.dataset(), input.period(), plan,
-                        plans.facade().analyze(input).people(), violations), PlanExporter.XLSX, base + ".xlsx");
-            }
+            case "xlsx" -> download(exporter.xlsx(input.dataset(), input.period(), plan, analysis.people(), violations),
+                    PlanExporter.XLSX, base + ".xlsx");
             default -> throw ApiErrors.error(Status.BAD_REQUEST, "export.format", "Format xlsx, csv oder json erwartet");
         };
         plans.markIssued(ym);

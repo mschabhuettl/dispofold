@@ -406,7 +406,9 @@ Ersatzruhe nach dem Monat (verbraucht und neu erworben, Arbeit an einem Feiertag
 Monate werden der Reihe nach abgeschlossen (`plan.previousOpen`) und rückwärts wieder geöffnet (`plan.nextClosed`).
 
 Exporte: Hat der Plan harte Verstöße, endet der Dateiname auf `-mit-verstoessen` und die erste Zeile der CSV
-nennt sie. CSV: Semikolon, UTF-8 mit BOM, eine Zeile je Person und Tag mit
+nennt sie. Gezählt wird auf den Eingaben, wie sie beim Export sind (wie die Analyse), nicht die beim Speichern des
+Plans gezählte Zahl: Eine Abwesenheit, ein geänderter Vormonat, eine Regel oder Stammdaten nach der Planung
+zählen mit. CSV: Semikolon, UTF-8 mit BOM, eine Zeile je Person und Tag mit
 `personId;Name;date;shiftCode;shiftId;start;end;hours;compRest;pinned;absenceCode` (Stunden mit Dezimalkomma).
 
 ## Erweiterungen
