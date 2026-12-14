@@ -189,7 +189,7 @@ So entstehen die Vorschläge aus den Gruppen (die Beispiele stammen aus einem er
 
 In beiden Grundlagen wird eine Schicht zum Ignorieren vorgeschlagen, wenn ihr Code keinen Zeitraum wie `7-19` oder
 `5:20-15:20` hat und sie in Schichtplaner 5 keinen Bedarf hat. Das sind meist Dinge, die nicht im Dienstplan
-besetzt werden: Ausbildung, Home-Office, die Leitung eines anderen Dienstes. Beispiel: „Kein Zeitraum im Kürzel,
+besetzt werden: Ausbildung, Home-Office, die Leitung eines anderen Dienstes. Beispiel: „Kein Zeitraum im Code,
 kein Bedarf in Schichtplaner 5, 40 Dienste: vermutlich kein Platz im Dienstplan, etwa Ausbildung.“ Ein Code ohne
 Zeitraum, aber mit Bedarf (etwa ein Tag- und ein Nachtdienst der Einsatzleitung) bleibt ein Dienst, ebenso ein
 Code mit Zeitraum ohne Bedarf. Solche Schichten bilden keine Familie und zählen nicht für die Empfehlung. Hat der Ordner gar keinen Bedarf
