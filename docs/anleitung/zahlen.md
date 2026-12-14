@@ -45,17 +45,17 @@ Die Seite **Prüfen** steht in der Reihenfolge, in der man arbeitet. Alle Gruppe
 2. **Regelverstöße:** jeder Verstoß gegen eine Regel, die der Plan einhalten muss, nur wenn es welche gibt. Diese
    zuerst beheben.
 3. **Offener Bedarf:** die Lücken nach Tagen, mit **Wer kann einspringen?**, nur wenn es welche gibt.
-4. **Hinweise zur Qualität, kein Fehler** (mit der Zahl der Hinweise), zugeklappt; aufgeklappt zuerst die **Kennzahlen des Plans**: die [Bewertung](begriffe.md#bewertung) in Worten, etwa
-   „Regelverstöße 0, fehlende Besetzung 0 Personenstunden, Überbesetzung 74,5 Personenstunden, Qualität: Abzüge
+4. **Hinweise zur Qualität, kein Fehler** (mit der Zahl der Hinweise), zugeklappt; aufgeklappt zuerst die drei Regeln
+   mit den meisten Hinweisen, dann die **Kennzahlen des Plans**: die [Bewertung](begriffe.md#bewertung) in Worten,
+   etwa „Regelverstöße 0, fehlende Besetzung 0 Personenstunden, Überbesetzung 74,5 Personenstunden, Qualität: Abzüge
    vor allem durch Dienstblöcke 41 %, Einzelne freie Tage 22 %, Wünsche 9 %“: Bei der Qualität stehen die drei
    Qualitätsregeln mit dem größten Anteil an den [Abzügen](begriffe.md#abzüge-der-planqualität); die Abzüge als Zahl
-   stehen hinter dem „i“. Dann die [Überbesetzung](#überbesetzung), **Einzelne freie Tage** und **Tage außerhalb
-   der Blocklänge** und die Knöpfe der [Regeln mit Treffern](begriffe.md#regeln-mit-treffern): die
-   Qualitätsregeln, die am meisten zur Bewertung beitragen, etwa **Dienstblöcke**. Ein Klick zeigt Person und Tag.
-   Ein guter Plan hat diese Knöpfe auch. Danach **Alle Hinweise**: Überbesetzung, Dienste ohne Bedarf und die
-   Qualitätsregeln mit großem Anteil an den Abzügen der Planqualität, zuerst die drei häufigsten. Hier stehen oft
-   Hunderte Einträge, auch bei einem grünen Plan: Jede Abweichung von einer Qualitätsregel ist ein Eintrag. Man
-   liest sie nur, wenn eine Person auffällt.
+   stehen hinter dem „i“. Dann die [Überbesetzung](#überbesetzung), **Einzelne freie Tage** und **Tage außerhalb der
+   Blocklänge** und die Knöpfe der [Regeln mit Treffern](begriffe.md#regeln-mit-treffern): die Qualitätsregeln, die am
+   meisten zur Bewertung beitragen, etwa **Dienstblöcke**. Ein Klick zeigt Person und Tag. Ein guter Plan hat diese
+   Knöpfe auch. Danach **Alle Hinweise**: Überbesetzung, Dienste ohne Bedarf und die Qualitätsregeln mit großem Anteil
+   an den Abzügen der Planqualität. Hier stehen oft Hunderte Einträge, auch bei einem grünen Plan: Jede Abweichung von
+   einer Qualitätsregel ist ein Eintrag. Man liest sie nur, wenn eine Person auffällt.
 5. **Stammdaten:** was in den Stammdaten fehlt oder nicht zusammenpasst, unabhängig vom Plan.
 
 Bleibt eine Person mit dem Plusstunden-Ausgleich hängen, steht in der Klappe der Hinweise noch **Stundenkonto:

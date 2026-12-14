@@ -180,7 +180,7 @@ export const TEXTS = {
   'check.notes.title': 'Hinweise zur Qualität, kein Fehler',
   'check.notes.help': 'Der Plan ist trotzdem verwendbar; hier lässt er sich noch verbessern.',
   'check.quality.title': 'Alle Hinweise',
-  'check.quality.largest': 'Am häufigsten (ein Klick zeigt nur diese):',
+  'check.quality.largest': 'Am häufigsten (ein Klick zeigt unter „Alle Hinweise“ nur diese):',
   'check.quality.help': 'Überbesetzung, Dienste ohne Bedarf und die Qualitätsregeln mit großem Anteil an den Abzügen der Planqualität.',
   'check.quality.none': 'Keine Überbesetzung und keine auffällige Qualitätsregel.',
   'help.check.quality': 'Eine Zeile je Hinweis, nach Regel, Person oder Tag gruppiert und filterbar. Überbesetzung: mehr Personen als die Höchstbesetzung des Bedarfs. Qualität: Regeln wie Dienstblöcke, Wünsche oder Stunden treffen, die die Planung so gut es geht erfüllt.',

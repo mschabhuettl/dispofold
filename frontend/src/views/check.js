@@ -50,9 +50,10 @@ export async function render(root, ctx) {
     const ruleChips = analysis ? problemConstraints(analysis.constraints) : [];
     const hardChips = chips(ctx, dataset, ruleChips.filter((c) => c.level === 'HARD'), popover);
     const notes = entries?.filter((e) => e.hit.level !== 'HARD');
+    const [largest, list] = qualitySection(dataset, notes, ctx.month);
     append(root, [verdict(state, analysis, dataset.shifts), problemSection(dataset, entries, ctx.month, hardChips), gapSection(ctx, dataset, analysis, ask),
-      notesFold(notes, [figuresSection(ctx, dataset, state, analysis, popover, wishFigure(ctx, state, period, rules), ruleChips.filter((c) => c.level !== 'HARD')),
-        qualitySection(dataset, notes, ctx.month), accountSection(dataset, analysis)])]);
+      notesFold(notes, [largest, figuresSection(ctx, dataset, state, analysis, popover, wishFigure(ctx, state, period, rules), ruleChips.filter((c) => c.level !== 'HARD')),
+        list, accountSection(dataset, analysis)])]);
   }
   root.append(dataSection(dataset, month, rules, period?.absences ?? []));
   return () => popover.close();
@@ -208,20 +209,21 @@ function problemSection(dataset, entries, month, hardChips) {
 }
 
 /**
- * Overstaffing and the quality rules the Dienstplan points at (no errors): the three with the most entries first,
- * each filtering the list, then the list with a grouping and three filters.
+ * Overstaffing and the quality rules the Dienstplan points at (no errors), as [the three with the most entries, each
+ * filtering the list (first in the fold); the list with a grouping and three filters]; [] when the list failed.
  */
 function qualitySection(dataset, entries, month) {
   const areaName = new Map(dataset.areas.map((a) => [a.id, a.name]));
-  if (!entries) return null; // the rule violations say that the list failed
+  if (!entries) return []; // the rule violations say that the list failed
   const section = h('section.check-section', { id: 'check-quality' }, h('h3', {}, t('check.quality.title'), info(t('help.check.quality'), t('check.quality.title'))),
     h('p.muted', {}, t('check.quality.help')));
-  if (!entries.length) return append(section, [h('p', {}, t('check.quality.none'))]);
+  if (!entries.length) return [null, append(section, [h('p', {}, t('check.quality.none'))])];
   const body = h('div', {});
   const largest = groupProblems(entries, 'rule').sort((a, b) => b.entries.length - a.entries.length).slice(0, 3);
-  section.append(h('p', {}, t('check.quality.largest')), h('ol', { id: 'check-top' }, largest.map((g) => h('li', { 'data-rule': g.key, 'data-count': g.entries.length },
-    h('button.btn-link', { type: 'button', onclick: () => { filter.rule = g.key; body.querySelector('#check-filter-rule').value = g.key; draw(); } },
-      constraintLabel({ id: g.key })), ' ', h('span.muted', {}, `(${g.entries.length})`)))), body);
+  const top = h('div', {}, h('p', {}, t('check.quality.largest')), h('ol', { id: 'check-top' }, largest.map((g) => h('li', { 'data-rule': g.key, 'data-count': g.entries.length },
+    h('button.btn-link', { type: 'button', onclick: () => { filter.rule = g.key; body.querySelector('#check-filter-rule').value = g.key; draw(); section.scrollIntoView(); } },
+      constraintLabel({ id: g.key })), ' ', h('span.muted', {}, `(${g.entries.length})`)))));
+  section.append(body);
 
   let by = 'rule';
   const filter = { rule: null, person: null, day: null };
@@ -242,7 +244,7 @@ function qualitySection(dataset, entries, month) {
         h('ul.check-list', {}, g.entries.map((e) => entryItem(e, by, areaName, shiftCodes(dataset), month))))));
   }
   draw();
-  return section;
+  return [top, section];
 }
 
 /** Heading of a group: the rule with its level, the person or "ohne Person", the day or "ganzer Monat". */

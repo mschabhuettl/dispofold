@@ -184,11 +184,11 @@ sie. Was die Zahlen bedeuten, steht auch unter [Was die Zahlen bedeuten](zahlen.
 - **Offener Bedarf**, siehe [unten](#offener-bedarf).
 - **Hinweise zur Qualität, kein Fehler** (mit der Zahl der Hinweise), zugeklappt, mit der Zahl der Hinweise. Der Plan ist trotzdem
   verwendbar; hier lässt er sich noch verbessern. Aufgeklappt:
+  - „Am häufigsten“: die drei Regeln mit den meisten Hinweisen; ein Klick auf eine zeigt unter **Alle Hinweise**
+    nur ihre Einträge.
   - **Kennzahlen des Plans**, siehe [unten](#kennzahlen-des-plans).
   - **Alle Hinweise:** jede Überbesetzung, jeder Dienst ohne Bedarf und die Qualitätsregeln mit großem Anteil an
-    den Abzügen der Planqualität (dieselben wie die Knöpfe unter **Kennzahlen des Plans**), ein Eintrag je Treffer.
-    Zuerst „Am häufigsten“ die drei Regeln mit den meisten Einträgen; ein Klick auf eine zeigt nur ihre Einträge.
-    Dann die Liste:
+    den Abzügen der Planqualität (dieselben wie die Knöpfe unter **Kennzahlen des Plans**), ein Eintrag je Treffer:
 
   1. **Gruppieren nach** ordnet die Liste nach **Regel** (Standard), **Person** oder **Tag**.
   2. Die drei Auswahlen daneben zeigen nur eine **Regel**, eine **Person** oder einen **Tag** (Standard: alle).

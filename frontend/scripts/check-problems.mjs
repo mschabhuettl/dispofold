@@ -111,7 +111,9 @@ try {
   check('"kein Fehler" only once on the page', (pageText.match(/kein(e)? Fehler/gi) ?? []).length === 1, String(pageText.match(/kein(e)? Fehler/gi)));
   check('figures, notes and hours accounts inside the fold, no fold in the fold', await notes.locator('#check-figures').count() === 1
     && await notes.locator('#check-quality').count() === 1 && await page.locator('details.check-quality').count() === 0);
-  // the three largest first: by their entries, largest first, each filters the list
+  // the three largest first: before the figures, by their entries, largest first, each filters the list
+  check('the three largest first in the fold, before the figures', await page.evaluate(() => Boolean(document.querySelector('#check-top')
+    ?.compareDocumentPosition(document.querySelector('#check-figures')) & Node.DOCUMENT_POSITION_FOLLOWING)));
   const top = await notes.locator('#check-top li').evaluateAll((li) => li.map((x) => [x.dataset.rule, Number(x.dataset.count)]));
   const byRule = await notes.locator('#check-quality .check-list > li').evaluateAll((li) => li.map((x) => x.dataset.rule));
   const counts = [...byRule.reduce((m, r) => m.set(r, (m.get(r) ?? 0) + 1), new Map())].sort((a, b) => b[1] - a[1]);

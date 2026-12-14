@@ -133,13 +133,13 @@ scrollt (Wischen, Umschalt und Mausrad oder die Bildlaufleiste unten).
 
 1. **Das Urteil:** „Nichts zu tun: 0 Regelverstöße, 0 offene Dienste“. Regelverstöße und offener Bedarf fehlen,
    denn es gibt keine.
-2. **Hinweise zur Qualität, kein Fehler** (mit der Zahl der Hinweise), zugeklappt. Aufgeklappt: die **Kennzahlen des Plans** mit der
-   [Bewertung](begriffe.md#bewertung) in Worten, der [Überbesetzung](begriffe.md#überbesetzung) in
-   [Personenstunden](begriffe.md#personenstunden) und den Qualitätsregeln mit den meisten Treffern, etwa
-   **Dienstblöcke**, **Wechsel zwischen Tag und Nacht** und **Wünsche**; sie sind ein Maß für die Güte, ein Klick
-   listet Person und Tag. Darunter **Alle Hinweise**, zuerst die drei häufigsten. Hier stehen viele Einträge, auch
-   bei diesem grünen Plan, etwa **Überbesetzung · Bedarf**: Zeiten, in denen mehr Personen da sind als vorgesehen.
-   Das entsteht, wo eine Schicht über mehrere Abschnitte des Bedarfs reicht.
+2. **Hinweise zur Qualität, kein Fehler** (mit der Zahl der Hinweise), zugeklappt. Aufgeklappt zuerst die drei
+   häufigsten Regeln, dann die **Kennzahlen des Plans** mit der [Bewertung](begriffe.md#bewertung) in Worten, der
+   [Überbesetzung](begriffe.md#überbesetzung) in [Personenstunden](begriffe.md#personenstunden) und den
+   Qualitätsregeln mit den meisten Treffern, etwa **Dienstblöcke**, **Wechsel zwischen Tag und Nacht** und
+   **Wünsche**; sie sind ein Maß für die Güte, ein Klick listet Person und Tag. Darunter **Alle Hinweise**. Hier
+   stehen viele Einträge, auch bei diesem grünen Plan, etwa **Überbesetzung · Bedarf**: Zeiten, in denen mehr Personen
+   da sind als vorgesehen. Das entsteht, wo eine Schicht über mehrere Abschnitte des Bedarfs reicht.
 3. **Stammdaten:** keine Auffälligkeiten.
 
 Der Plan ist verwendbar. Typischerweise würde man jetzt einzelne Personen ansehen (auf den Namen klicken, dann
