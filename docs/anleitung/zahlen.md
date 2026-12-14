@@ -42,30 +42,29 @@ Die Seite **Prüfen** steht in der Reihenfolge, in der man arbeitet. Alle Gruppe
 1. **Das Urteil** oben: „Nichts zu tun: 0 Regelverstöße, 0 offene Dienste“ (grün), sonst „Zuerst: …“ mit dem, was
    zuerst zu tun ist, etwa „Zuerst: 2 Regelverstöße beheben, dann 2 offene Dienste besetzen (17 Stunden
    unbesetzt)“.
-2. **Regelverstöße:** jeder Verstoß gegen eine Regel, die der Plan einhalten muss. Diese zuerst beheben.
-3. **Offener Bedarf:** die Lücken nach Tagen, mit **Wer kann einspringen?**.
-4. **Kennzahlen des Plans (keine Fehler):** die [Bewertung](begriffe.md#bewertung) in Worten, etwa
+2. **Regelverstöße:** jeder Verstoß gegen eine Regel, die der Plan einhalten muss, nur wenn es welche gibt. Diese
+   zuerst beheben.
+3. **Offener Bedarf:** die Lücken nach Tagen, mit **Wer kann einspringen?**, nur wenn es welche gibt.
+4. **Hinweise zur Qualität, kein Fehler** (mit der Zahl der Hinweise), zugeklappt; aufgeklappt zuerst die **Kennzahlen des Plans**: die [Bewertung](begriffe.md#bewertung) in Worten, etwa
    „Regelverstöße 0, fehlende Besetzung 0 Personenstunden, Überbesetzung 74,5 Personenstunden, Qualität: Abzüge
    vor allem durch Dienstblöcke 41 %, Einzelne freie Tage 22 %, Wünsche 9 %“: Bei der Qualität stehen die drei
    Qualitätsregeln mit dem größten Anteil an den [Abzügen](begriffe.md#abzüge-der-planqualität); die Abzüge als Zahl
-   stehen hinter dem „i“. Dann die [Überbesetzung](#überbesetzung) mit dem Vermerk „(kein Fehler)“, **Einzelne
-   freie Tage** und **Tage außerhalb der Blocklänge** mit „(Qualität, kein Fehler)“ und die Knöpfe der
-   [Regeln mit Treffern](begriffe.md#regeln-mit-treffern): rot je Regel mit Regelverstößen, nach „Qualität, kein
-   Fehler:“ die Qualitätsregeln, die am meisten zur Bewertung beitragen, etwa **Dienstblöcke**. Ein Klick zeigt
-   Person und Tag. Ein guter Plan hat diese Knöpfe auch.
-5. **Hinweise zur Qualität (keine Fehler):** Überbesetzung, Dienste ohne Bedarf und die Qualitätsregeln mit großem
-   Anteil an den Abzügen der Planqualität. Zugeklappt hinter „… Hinweise anzeigen“. Hier stehen oft Hunderte
-   Einträge, auch bei einem grünen Plan: Jede Abweichung von einer Qualitätsregel ist ein Eintrag. Man liest sie
-   nur, wenn eine Person auffällt.
-6. **Stammdaten:** was in den Stammdaten fehlt oder nicht zusammenpasst, unabhängig vom Plan.
+   stehen hinter dem „i“. Dann die [Überbesetzung](#überbesetzung), **Einzelne freie Tage** und **Tage außerhalb
+   der Blocklänge** und die Knöpfe der [Regeln mit Treffern](begriffe.md#regeln-mit-treffern): die
+   Qualitätsregeln, die am meisten zur Bewertung beitragen, etwa **Dienstblöcke**. Ein Klick zeigt Person und Tag.
+   Ein guter Plan hat diese Knöpfe auch. Danach **Alle Hinweise**: Überbesetzung, Dienste ohne Bedarf und die
+   Qualitätsregeln mit großem Anteil an den Abzügen der Planqualität, zuerst die drei häufigsten. Hier stehen oft
+   Hunderte Einträge, auch bei einem grünen Plan: Jede Abweichung von einer Qualitätsregel ist ein Eintrag. Man
+   liest sie nur, wenn eine Person auffällt.
+5. **Stammdaten:** was in den Stammdaten fehlt oder nicht zusammenpasst, unabhängig vom Plan.
 
-Bleibt eine Person mit dem Plusstunden-Ausgleich hängen, steht vor den Stammdaten noch **Stundenkonto: Rest passt
-nicht in den Monat**; auch das ist kein Regelverstoß. Wie man die Einträge abarbeitet:
+Bleibt eine Person mit dem Plusstunden-Ausgleich hängen, steht in der Klappe der Hinweise noch **Stundenkonto:
+Rest passt nicht in den Monat**; auch das ist kein Regelverstoß. Wie man die Einträge abarbeitet:
 [Planen und Prüfen](planen.md#probleme).
 
 ### Überbesetzung
 
-„Überbesetzung: 74,5 Personenstunden (kein Fehler)“ heißt: Über den ganzen Monat zusammengezählt waren 74,5 Stunden
+„Überbesetzung: 74,5 Personenstunden“ heißt: Über den ganzen Monat zusammengezählt waren 74,5 Stunden
 lang eine Person mehr da, als der Bedarf verlangt; bei 150 Personen und 31 Tagen sind das im Schnitt keine drei
 Stunden am Tag. Das entsteht vor allem, wo eine Schicht über mehrere Abschnitte des Bedarfs reicht: Braucht der
 nächste Abschnitt weniger Personen, ist dort jemand mehr da. Zu tun ist nichts. Ist die Zahl auffällig groß, lohnt

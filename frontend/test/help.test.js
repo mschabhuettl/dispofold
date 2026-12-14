@@ -143,8 +143,8 @@ test('the headline of the Dienstplan and every figure of the plan on the Prüfen
 });
 
 test('every section of the Prüfen page has a help', () => {
-  const headings = calls(source('views/check.js'), "h('h2'");
-  assert.ok(headings.length >= 3);
+  const headings = [...calls(source('views/check.js'), "h('h2'"), ...calls(source('views/check.js'), "h('h3'")];
+  assert.ok(headings.length >= 6);
   assert.deepEqual(headings.filter((a) => !a.includes("info(t('help.check.")), []);
 });
 

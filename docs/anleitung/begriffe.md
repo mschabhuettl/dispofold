@@ -67,7 +67,8 @@ Ein Arbeitsplatz oder Aufgabengebiet mit eigenen Schichten und eigenem Bedarf, i
 ## Bewertung
 
 Wie gut ein Plan ist, in den drei Gruppen [Regelverstoß](#regelverstoß), Bedarf und [Qualität](#qualität), die
-streng nacheinander zählen. Sie steht unter **Prüfen**, **Kennzahlen des Plans (keine Fehler)** in Worten, etwa
+streng nacheinander zählen. Sie steht unter **Prüfen**, **Hinweise zur Qualität, kein Fehler**, **Kennzahlen des
+Plans** in Worten, etwa
 „Regelverstöße 0, fehlende Besetzung 0 Personenstunden, Überbesetzung 74,5 Personenstunden, Qualität: Abzüge
 vor allem durch Dienstblöcke 41 %, Einzelne freie Tage 22 %, Wünsche 9 %“. Je kleiner jede Zahl, desto besser; nur
 Regelverstöße und fehlende Besetzung sind Fehler. Die [Abzüge der Planqualität](#abzüge-der-planqualität) als Zahl
@@ -315,9 +316,9 @@ die Daten als [Datensatz](#datensatz) über das [Exportprogramm](#exportprogramm
 
 ## Regeln mit Treffern
 
-Die Knöpfe unter **Prüfen**, **Kennzahlen des Plans (keine Fehler)**: je Regel mit Regelverstößen und je
-Qualitätsregel mit großem Anteil an der Bewertung einer, mit der Zahl der Treffer. Ein Klick listet Person und
-Tag. Siehe [Kennzahlen des Plans](planen.md#kennzahlen-des-plans).
+Die Knöpfe unter **Prüfen**: je Regel mit Regelverstößen einer bei den Regelverstößen, je Qualitätsregel mit
+großem Anteil an der Bewertung einer unter **Hinweise zur Qualität, kein Fehler**, **Kennzahlen des Plans**, mit der
+Zahl der Treffer. Ein Klick listet Person und Tag. Siehe [Kennzahlen des Plans](planen.md#kennzahlen-des-plans).
 
 ## Regelverstoß
 

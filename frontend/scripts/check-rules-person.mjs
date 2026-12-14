@@ -407,7 +407,7 @@ try {
     && labels.some((l) => l.startsWith('Rest im Monat')), labels.join(' | '));
   check('a day credited without the replaced duty is named', (await page.textContent('#person-credit-fallback'))?.includes('1 Abwesenheitstag ohne Angabe zum ersetzten Dienst'));
   await page.goto(`${base}/#/pruefen`);
-  await page.locator('#check-account').waitFor();
+  await page.locator('#check-account').waitFor({ state: 'attached' });
   check('Prüfen lists the account rest with the cap', (await page.textContent('#check-account'))?.includes('6,5 h fehlen, das Ziel ist schon bei der Obergrenze von 184,8 h'),
     await page.textContent('#check-account'));
 

@@ -131,18 +131,16 @@ scrollt (Wischen, Umschalt und Mausrad oder die Bildlaufleiste unten).
 
 ![Prüfen nach dem Planen](../screenshots/beispiel-pruefen.png)
 
-1. **Das Urteil:** „Nichts zu tun: 0 Regelverstöße, 0 offene Dienste“. Darunter steht, dass die Hinweise zur
-   Qualität und die Stammdaten keine Fehler im Plan sind.
-2. **Regelverstöße:** „Keine Regelverstöße.“
-3. **Offener Bedarf:** „Kein offener Bedarf.“
-4. **Kennzahlen des Plans (keine Fehler):** die [Bewertung](begriffe.md#bewertung) in Worten, die
-   [Überbesetzung](begriffe.md#überbesetzung) in [Personenstunden](begriffe.md#personenstunden) und nach
-   „Qualität, kein Fehler:“ die Qualitätsregeln mit den meisten Treffern, etwa **Dienstblöcke**, **Wechsel
-   zwischen Tag und Nacht** und **Wünsche**. Sie sind ein Maß für die Güte; ein Klick listet Person und Tag.
-5. **Hinweise zur Qualität (keine Fehler):** zugeklappt hinter „… Hinweise anzeigen“. Hier stehen viele Einträge,
-   auch bei diesem grünen Plan, etwa **Überbesetzung · Bedarf**: Zeiten, in denen mehr Personen da sind als
-   vorgesehen. Das entsteht, wo eine Schicht über mehrere Abschnitte des Bedarfs reicht. Kein Fehler.
-6. **Stammdaten:** keine Auffälligkeiten.
+1. **Das Urteil:** „Nichts zu tun: 0 Regelverstöße, 0 offene Dienste“. Regelverstöße und offener Bedarf fehlen,
+   denn es gibt keine.
+2. **Hinweise zur Qualität, kein Fehler** (mit der Zahl der Hinweise), zugeklappt. Aufgeklappt: die **Kennzahlen des Plans** mit der
+   [Bewertung](begriffe.md#bewertung) in Worten, der [Überbesetzung](begriffe.md#überbesetzung) in
+   [Personenstunden](begriffe.md#personenstunden) und den Qualitätsregeln mit den meisten Treffern, etwa
+   **Dienstblöcke**, **Wechsel zwischen Tag und Nacht** und **Wünsche**; sie sind ein Maß für die Güte, ein Klick
+   listet Person und Tag. Darunter **Alle Hinweise**, zuerst die drei häufigsten. Hier stehen viele Einträge, auch
+   bei diesem grünen Plan, etwa **Überbesetzung · Bedarf**: Zeiten, in denen mehr Personen da sind als vorgesehen.
+   Das entsteht, wo eine Schicht über mehrere Abschnitte des Bedarfs reicht.
+3. **Stammdaten:** keine Auffälligkeiten.
 
 Der Plan ist verwendbar. Typischerweise würde man jetzt einzelne Personen ansehen (auf den Namen klicken, dann
 **Warum dieser Dienst?**, siehe [Auswertungen](auswertungen.md#warum-dieser-dienst)) und den Plan ausdrucken. Was

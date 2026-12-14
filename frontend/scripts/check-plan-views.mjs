@@ -158,6 +158,7 @@ try {
   const openCheck = async () => {
     await page.goto(`${base}/#/pruefen`);
     await page.reload();
+    await page.locator('#check-notes > summary').click();
     await figures.waitFor();
   };
   await openCheck();
@@ -171,8 +172,8 @@ try {
     && scoreHelp.includes(softNumber), scoreHelp);
   await figures.locator('.score .info-btn').click();
   check('the raw score as tooltip', await figures.locator('.score span[title]').getAttribute('title') === state.plan.score);
-  check('quality chips labelled as no errors', await figures.locator('.chips .chip:not(.chip-hard)').count() > 0
-    && (await figures.locator('.chips .chips-label').innerText()) === 'Qualität, kein Fehler:');
+  check('quality chips in the notes, without a label of their own', await figures.locator('.chips .chip:not(.chip-hard)').count() > 0
+    && await figures.locator('.chips .chips-label').count() === 0);
   // overstaffing (injected into the analysis) is no error: said next to it
   await page.route(`**/api/plans/${month}/analysis`, async (route) => {
     const a = await (await route.fetch()).json();
@@ -180,7 +181,7 @@ try {
   });
   await openCheck();
   const overText = await figures.locator('.check-figures').innerText();
-  check('overstaffing "(kein Fehler)"', /Überbesetzung: 12,5 Personenstunden \(kein Fehler\)/.test(overText), overText);
+  check('overstaffing among the notes, "kein Fehler" said by their fold', /Überbesetzung: 12,5 Personenstunden/.test(overText) && !/Fehler/.test(overText), overText);
   await page.unroute(`**/api/plans/${month}/analysis`);
   // "Einzelne freie Tage" and the block days once: as chip when the rule has one (it lists who and when), else as figure
   const singleDays = async (withChip) => {
@@ -240,7 +241,8 @@ try {
   const bad = await headline.textContent();
   check('headline with violations', bad === '2 Regelverstöße' && (await headline.getAttribute('class')).includes('headline-bad'), bad);
   await openCheck();
-  check('hard chip', (await figures.locator('.chip.chip-hard').textContent()).replace(/\s+/g, ' ') === 'Tägliche Ruhezeit 2');
+  check('hard chip with the rule violations, none among the notes', (await page.locator('#check-problems .chip.chip-hard').textContent()).replace(/\s+/g, ' ') === 'Tägliche Ruhezeit 2'
+    && await figures.locator('.chip-hard').count() === 0);
   // the hits fail: a note, and the next click loads them again
   const hitsUrl = (url) => url.pathname === hitsPath;
   await page.route(hitsUrl, (route) => route.fulfill({ status: 500, body: '' }));

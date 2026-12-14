@@ -53,8 +53,8 @@ Exportieren und ab dem ersten Tag des Monats ist es vorgewählt. Einzelne Zellen
 Plan mit **Plan importieren** zurückholen (siehe [Daten](daten.md#plan-importieren)). Siehe
 [Wie soll geplant werden?](planen.md#wie-soll-geplant-werden).
 
-**Prüfen zeigt Hunderte Einträge, obwohl der Plan grün ist.** Das sind die **Hinweise zur Qualität (keine
-Fehler)**: jede Überbesetzung und jede Abweichung von einer Qualitätsregel, etwa ein Dienstblock, der kürzer ist als
+**Prüfen zeigt Hunderte Einträge, obwohl der Plan grün ist.** Das sind die **Hinweise zur Qualität, kein
+Fehler**: jede Überbesetzung und jede Abweichung von einer Qualitätsregel, etwa ein Dienstblock, der kürzer ist als
 eingestellt. Auch ein sehr guter Plan hat davon viele. Zählt nur das Urteil oben: „Nichts zu tun: 0 Regelverstöße,
 0 offene Dienste“ heißt, der Plan ist verwendbar. Die Hinweise liest man nur, wenn eine Person auffällt. Siehe
 [Was die Zahlen bedeuten](zahlen.md#prüfen).

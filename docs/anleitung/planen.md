@@ -171,28 +171,31 @@ Rolle „nur lesen“ hat statt **Prüfen** den Menüpunkt **Fairness**.
 
 ![Prüfen, Probleme, nummeriert](../screenshots/pruefen.png)
 
-Die Seite steht in der Reihenfolge, in der man arbeitet: oben das Urteil, dann die Regelverstöße, der offene
-Bedarf, die Kennzahlen des Plans, die Hinweise zur Qualität und die Stammdaten. Jede Gruppe einer Liste ist zugeklappt; ein Klick auf ihre
-Überschrift öffnet sie. Was die Zahlen bedeuten, steht auch unter [Was die Zahlen bedeuten](zahlen.md#prüfen).
+Die Seite steht in der Reihenfolge, in der man arbeitet. Oben steht nur, was zu tun ist: das Urteil, dann die
+Regelverstöße und der offene Bedarf, jeweils nur, wenn es welche gibt. Darunter eine Klappe mit allem, was kein
+Fehler ist, zuletzt die Stammdaten. Jede Gruppe einer Liste ist zugeklappt; ein Klick auf ihre Überschrift öffnet
+sie. Was die Zahlen bedeuten, steht auch unter [Was die Zahlen bedeuten](zahlen.md#prüfen).
 
 - **Das Urteil** oben: „Nichts zu tun: 0 Regelverstöße, 0 offene Dienste“ oder „Zuerst: …“ mit dem, was zuerst zu
   tun ist: neu planen, wenn der Plan veraltet ist, dann die Regelverstöße beheben, dann die offenen Dienste
-  besetzen, etwa „Zuerst: 2 offene Dienste besetzen (17 Stunden unbesetzt)“. Darunter steht, dass die Hinweise
-  zur Qualität und die Stammdaten keine Fehler im Plan sind.
+  besetzen, etwa „Zuerst: 2 offene Dienste besetzen (17 Stunden unbesetzt)“.
 - **Regelverstöße:** jeder Verstoß gegen eine Regel, die der Plan einhalten muss, nach Regel gruppiert, mit der
-  Zahl der Einträge in Klammern.
+  Zahl der Einträge in Klammern; darüber je Regel ein roter Knopf, der Person und Tag listet.
 - **Offener Bedarf**, siehe [unten](#offener-bedarf).
-- **Kennzahlen des Plans (keine Fehler)**, siehe [unten](#kennzahlen-des-plans).
-- **Hinweise zur Qualität (keine Fehler):** jede Überbesetzung, jeder Dienst ohne Bedarf und die Qualitätsregeln
-  mit großem Anteil an den Abzügen der Planqualität (dieselben wie die Knöpfe unter **Kennzahlen des Plans**), ein
-  Eintrag je Treffer. Zugeklappt hinter „… Hinweise anzeigen“, denn auch ein guter Plan hat hier viele Einträge. Aufgeklappt:
+- **Hinweise zur Qualität, kein Fehler** (mit der Zahl der Hinweise), zugeklappt, mit der Zahl der Hinweise. Der Plan ist trotzdem
+  verwendbar; hier lässt er sich noch verbessern. Aufgeklappt:
+  - **Kennzahlen des Plans**, siehe [unten](#kennzahlen-des-plans).
+  - **Alle Hinweise:** jede Überbesetzung, jeder Dienst ohne Bedarf und die Qualitätsregeln mit großem Anteil an
+    den Abzügen der Planqualität (dieselben wie die Knöpfe unter **Kennzahlen des Plans**), ein Eintrag je Treffer.
+    Zuerst „Am häufigsten“ die drei Regeln mit den meisten Einträgen; ein Klick auf eine zeigt nur ihre Einträge.
+    Dann die Liste:
 
   1. **Gruppieren nach** ordnet die Liste nach **Regel** (Standard), **Person** oder **Tag**.
   2. Die drei Auswahlen daneben zeigen nur eine **Regel**, eine **Person** oder einen **Tag** (Standard: alle).
      Darunter steht die Zahl der Einträge.
   3. Jede Gruppe klappt mit einem Klick auf ihre Überschrift auf und zu. Die Überschrift nennt die Regel, ihre
      Gruppe und die Zahl der Treffer.
-- **Stundenkonto: Rest passt nicht in den Monat**, wenn es Personen betrifft: kein Regelverstoß, siehe
+- **Stundenkonto: Rest passt nicht in den Monat**, in derselben Klappe, wenn es Personen betrifft, siehe
   [Stunden treffen](einstellungen.md#planungsziele).
 - **Stammdaten**, siehe [unten](#stammdaten).
 
@@ -239,13 +242,13 @@ Zahlen, die sagen, wie gut der Plan ist. Keine davon ist ein Fehler; auch ein se
   Qualitätsregeln mit dem größten Anteil an den Abzügen); die Abzüge als Zahl stehen hinter dem „i“, die Rohzahl im
   Tooltip (siehe
   [Begriffe](begriffe.md#bewertung)).
-- **Überbesetzung**, mit dem Vermerk „(kein Fehler)“: Personenstunden über der Höchstbesetzung (wo keine gesetzt
+- **Überbesetzung:** Personenstunden über der Höchstbesetzung (wo keine gesetzt
   ist, über der Mindestbesetzung) und Dienste, die keinen Bedarf abdecken.
 - **Einzelne freie Tage** und **Tage außerhalb der Blocklänge**, wenn ihre Regel keinen eigenen Knopf hat: freie
   Tage zwischen zwei Diensten und um wie viele Tage die Dienstblöcke kürzer oder länger sind als unter **Regeln**
-  eingestellt, mit dem Vermerk „(Qualität, kein Fehler)“. Beide sollen klein sein.
-- **Regeln mit Treffern:** je Regel mit Regelverstößen (rot) und, nach „Qualität, kein Fehler:“, je Qualitätsregel
-  mit großem Anteil an der Bewertung (höchstens die fünf größten) ein Knopf mit der Zahl der Treffer. Ein Klick
+  eingestellt. Beide sollen klein sein.
+- **Regeln mit Treffern:** je Qualitätsregel mit großem Anteil an der Bewertung (höchstens die fünf größten) ein
+  Knopf mit der Zahl der Treffer; die roten Knöpfe der Regelverstöße stehen oben bei den Regelverstößen. Ein Klick
   listet Person und Tag mit einer kurzen Erklärung; ein Klick auf einen Eintrag öffnet die Seite der Person.
 
 ### Stammdaten
