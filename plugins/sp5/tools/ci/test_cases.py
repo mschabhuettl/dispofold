@@ -171,6 +171,12 @@ def test_owner_script_finds_identical_and_anonymous_differences(source, tmp_path
     assert "Einschränkungen: 646 Zeilen; auf den Seiten 58 Bereiche „nur von Hand“, 0 „nie“ und 479 Ausnahmen in 478 Zeilen" \
         in rows.stdout, rows.stdout
     assert "nicht automatisch fair verteilt" in off.stdout
+    # since 0.57.0: absences with a time span not taken (Dispofold only) are named, with the count, as a reason for
+    # differences
+    spans = compare(_bundle(tmp_path / "zeitspanne.zip", out, args, extra={"skipTimeSpans": True,
+                                                                            "timeSpanAbsences": 7}))
+    assert "Abwesenheiten mit Zeitspanne: 7 Einträge nicht als Abwesenheit übernommen" in spans.stdout, spans.stdout
+    assert "Abwesenheiten mit Zeitspanne" not in same.stdout
     # since 0.30.0: each shift's share in the history (Dispofold only) is set aside and counted
     shared = json.loads(out.read_text(encoding="utf-8"))
     for i, shift in enumerate(shared["shifts"]):
