@@ -19,10 +19,10 @@ final class FreeDays {
 
     /**
      * @param byDay the open day off each absence takes
-     * @param withoutHours absences that found none open
+     * @param withoutHours the days of absences that found none open
      * @param left the open days off that are left, oldest first
      */
-    record Taken(Map<LocalDate, FreeDayHours> byDay, int withoutHours, List<FreeDayHours> left) {
+    record Taken(Map<LocalDate, FreeDayHours> byDay, List<LocalDate> withoutHours, List<FreeDayHours> left) {
     }
 
     private FreeDays() {
@@ -49,10 +49,10 @@ final class FreeDays {
         List<FreeDayHours> left = new ArrayList<>(open == null ? List.of() : open);
         left.sort(Comparator.comparing(FreeDayHours::date));
         Map<LocalDate, FreeDayHours> byDay = new HashMap<>();
-        int without = 0;
+        List<LocalDate> without = new ArrayList<>();
         for (LocalDate d : days) {
             if (left.isEmpty()) {
-                without++;
+                without.add(d);
             } else {
                 byDay.put(d, left.remove(0));
             }

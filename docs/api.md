@@ -233,8 +233,9 @@ Ab 0.57.0, optional: `Rules.christmasEveNewYearsEveFrom` (Monat `YYYY-MM`, fehlt
 Kalendertagen sind als Ersatztage geschuldet. Ein ungültiger Monat ergibt `400` mit `request.rulesFormat`. Die
 Einstellung zählt zum Stand, nach dem ein Plan veraltet, nur in einem Dezember ab diesem Monat. `PersonStats` hat dazu
 `freeDayHoursEarned` (Stunden im Dezember), `freeDaysOpenAfter` (offene Ersatztage nach dem Monat, je `date` und
-`hours`, älteste zuerst) und `freeDaysWithoutHours` (Tage einer Abwesenheit mit `credit` `FREE_DAY_HOURS`, für die
-kein Ersatztag offen war); alle drei fehlen, wo sie nicht gelten.
+`hours`, älteste zuerst), `freeDaysWithoutHours` (Tage einer Abwesenheit mit `credit` `FREE_DAY_HOURS`, für die
+kein Ersatztag offen war) und `freeDaysEarnedInMonth` (solche Tage an oder nach einem im selben Dezember erworbenen
+Ersatztag, der erst ab dem Folgemonat abbaubar ist); sie fehlen, wo sie nicht gelten.
 
 ## Planungsmonate
 

@@ -1216,7 +1216,8 @@ Standard aus): Sie wirkt ab diesem Monat, nie auf frühere, auch nicht auf abges
 
 - Soll: Fällt der Tag auf Montag bis Freitag, hat er kein Soll, wie ein Feiertag. Eine Abwesenheit, die Wochenstunden
   / 5 gutschreibt, bringt an ihm nichts. Bedarf, Feiertagsdienste, Fairness der Feiertage und der Ersatzruhetag für
-  Feiertagsarbeit bleiben, wie sie sind: Die beiden Tage sind keine Feiertage.
+  Feiertagsarbeit bleiben, wie sie sind: Die beiden Tage sind keine Feiertage. Nur für freie Tage zwischen
+  Abwesenheiten (`freeInsideAbsence`) zählen sie wie Feiertage: Ein freier 24. zwischen zwei Urlaubstagen bleibt frei.
 - Ersatztag: Jeder Dienst bringt die Stunden, die er im Kalendertag 00:00 bis 24:00 Uhr leistet, auch an Samstag und
   Sonntag und bei Teilzeit ohne Deckel. Eine Nacht vom 23. auf den 24. zählt mit ihrem Teil am 24., eine Nacht vom
   24. auf den 25. nur bis 24:00 Uhr; der Rest läuft nach den übrigen Regeln (am 25. ein Feiertagsdienst nur, wenn
@@ -1225,9 +1226,12 @@ Standard aus): Sie wirkt ab diesem Monat, nie auf frühere, auch nicht auf abges
   Monatsabschluss schreibt die Liste in die Historie, ein Import kann sie mitbringen. Sie verfällt nicht und ist nicht
   begrenzt.
 - Abbau: Eine Abwesenheitsart, die das Soll senkt, mit der Gutschrift `FREE_DAY_HOURS` ist der Ersatztag. Jeder
-  solche Tag nimmt den ältesten offenen Eintrag und schreibt dessen Stunden gut, an jedem Wochentag. Ist keiner
-  offen, schreibt er nichts gut; das ist kein Regelverstoß, Prüfen nennt die Tage (`freeDaysWithoutHours`). Der Solver
-  plant Ersatztage nicht selbst.
+  solche Tag nimmt den ältesten offenen Eintrag und schreibt dessen Stunden gut, an jedem Wochentag. Offen ist, was
+  nach dem Vormonat offen war: Im Dezember erworbene Ersatztage sind ab dem Jänner abbaubar, wie im Monat erworbene
+  Ersatzruhe (ihre Stunden hängen vom Plan des Dezembers ab). Ist keiner offen, schreibt der Tag nichts gut; das ist
+  kein Regelverstoß, Prüfen nennt die Tage mit ihrem Grund: ohne offenen Betrag (`freeDaysWithoutHours`) oder an oder
+  nach einem im selben Monat erworbenen Ersatztag, der erst ab dem Folgemonat eintragbar ist
+  (`freeDaysEarnedInMonth`). Der Solver plant Ersatztage nicht selbst.
 - **Beispiel:** Anna hat am 24.12. (einem Mittwoch) einen Tagdienst 07:00 bis 19:00 und am 30.12. eine Nacht 19:00 bis
   07:00. Ihr Soll im Dezember sinkt um zwei Tage, offen sind danach 12 h vom 24.12. und 7 h vom 31.12. Im Jänner trägt
   sie einen Ersatztag ein: Er schreibt 12 h gut, offen bleiben 7 h vom 31.12.
