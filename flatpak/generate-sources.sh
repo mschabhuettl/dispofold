@@ -6,7 +6,8 @@
 #   cargo-sources.json  the crates of desktop-shell/Cargo.lock (flatpak-cargo-generator)
 # The two generators come from flatpak-builder-tools at a pinned commit, with their Python packages pinned too.
 # Maven runs the backend's wrapper, the same Maven version as the archive in the manifest, with an empty local
-# repository in a temporary copy of the backend.
+# repository in a temporary copy of the backend; MAVEN_REPO names another local repository (the CI keeps one per
+# set of inputs in its cache, so that Maven Central is asked only when they change).
 # Usage: flatpak/generate-sources.sh   Needs: git, python3 with venv, JDK 21.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -14,6 +15,7 @@ OUT=$ROOT/flatpak/generated
 TOOLS_COMMIT=9d86d336a39b9af38b86f114b6ce5820fe260f91
 WORK=$(mktemp -d)
 trap 'rm -rf "${WORK:?}"' EXIT
+M2=${MAVEN_REPO:-$WORK/m2}
 mkdir -p "$OUT"
 
 # the manifest's Maven archive is the version of the wrapper
@@ -24,7 +26,7 @@ grep -q "/$maven-bin.tar.gz$" "$ROOT/flatpak/io.github.mschabhuettl.Dispofold.ym
 git -C "$ROOT" archive HEAD backend | tar -x -C "$WORK"
 # Maven Central sometimes answers 429 (too many requests): up to three tries with a pause, the last one's exit code
 # counts (Maven does not keep a 429 in the local repository, so a retry downloads again).
-mvn=(-B -q -Dmaven.repo.local="$WORK/m2" package -DskipTests -Dquarkus.profile=desktop)
+mvn=(-B -q -Dmaven.repo.local="$M2" package -DskipTests -Dquarkus.profile=desktop)
 for try in 1 2 3; do
   code=0
   (cd "$WORK/backend" && ./mvnw "${mvn[@]}") || code=$?
@@ -37,17 +39,17 @@ done
 # architecture's jar is added, so that the list builds on x86_64 and aarch64
 for pair in x86_64:aarch64 aarch64:x86_64; do
   have=native-linux-${pair%:*} want=native-linux-${pair#*:}
-  find "$WORK/m2" -type d -path "*/$have/*" | while read -r dir; do
+  find "$M2" -type d -path "*/$have/*" | while read -r dir; do
     other=${dir//$have/$want}
     [ -d "$other" ] && continue
     mkdir -p "$other"
     for f in "$dir"/*.jar "$dir"/*.pom; do
       name=$(basename "${f//$have/$want}")
-      curl -fsSL --retry 3 --retry-delay 10 -o "$other/$name" "https://repo.maven.apache.org/maven2/${other#"$WORK/m2/"}/$name"
+      curl -fsSL --retry 3 --retry-delay 10 -o "$other/$name" "https://repo.maven.apache.org/maven2/${other#"$M2/"}/$name"
     done
   done
 done
-python3 "$ROOT/flatpak/maven-sources.py" "$WORK/m2" "$OUT/maven-sources.json"
+python3 "$ROOT/flatpak/maven-sources.py" "$M2" "$OUT/maven-sources.json"
 
 git -C "$WORK" init -q tools
 git -C "$WORK/tools" fetch -q --depth 1 https://github.com/flatpak/flatpak-builder-tools.git "$TOOLS_COMMIT"
@@ -66,3 +68,4 @@ kept = [s for s in sources if not s.get("dest", "").startswith("flatpak-node/cac
 json.dump(kept, open(sys.argv[1], "w"), indent=4)
 PY
 ls -l "$OUT"
+sha256sum "$OUT"/*.json

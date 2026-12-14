@@ -46,8 +46,15 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           flatpak --user remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           flatpak --user install -y --noninteractive flathub org.flatpak.Builder
+      - name: Cache of the Maven repository of the lists (Maven Central answered 429 now and then)
+        # only an exact match: the same inputs give the same files as a fresh run, and flatpak-builder downloads
+        # every file of the list again from Maven Central and checks it against the list's SHA-256
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/flatpak-m2
+          key: flatpak-m2-${{ runner.arch }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties', 'flatpak/generate-sources.sh', 'flatpak/maven-sources.py') }}
       - name: Lists of the dependencies
-        run: flatpak/generate-sources.sh
+        run: MAVEN_REPO=~/flatpak-m2 flatpak/generate-sources.sh
       - name: Build without network and lint
         run: flatpak/build.sh
       - name: Install into an empty user installation and run the self-test
