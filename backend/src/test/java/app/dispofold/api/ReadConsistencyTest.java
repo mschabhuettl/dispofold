@@ -201,6 +201,45 @@ class ReadConsistencyTest {
     }
 
     @Test
+    void aMonthSavedRightAfterAnImportCheckedItsMonthsDoesNotStopIt() throws Exception {
+        YearMonth month = YearMonth.of(2047, 3);
+        YearMonth added = YearMonth.of(2047, 9);
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(TestData.dataset(month)))
+                .post("/api/import/dataset?replace=true").then().statusCode(200);
+        // right after the import checked under its locks that no month was added, another planner saves a new month
+        // with an absence of P0006 (whom the import removes) and starts editing its plan, which takes a while
+        CompletableFuture<?>[] editing = new CompletableFuture<?>[1];
+        HookedStore.periodMonthsCall.set(2);
+        HookedStore.atPeriodMonthsCall = () -> {
+            editing[0] = CompletableFuture.runAsync(() -> {
+                store.savePeriod(new Period(added, List.of(new Absence("P0006", added.atDay(3), "U")), List.of(),
+                        List.of(), List.of()));
+                plans.setCell(added, new PlanAssignment("P0001", added.atDay(4), "AN-T", false, true));
+            });
+            try {
+                Thread.sleep(300);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        };
+        FakePlanningFacade.analyzeMillis = 1500;
+        try {
+            app.dispofold.model.Dataset d = TestData.dataset(month);
+            String body = mapper.writeValueAsString(new app.dispofold.model.Dataset(d.format(), d.version(),
+                    d.source(), d.areas(), d.shifts(), d.demand(), d.holidays(), d.absenceTypes(),
+                    d.people().subList(0, 5), d.restrictions(), d.history(), d.periods()));
+            CompletableFuture<Integer> imported = CompletableFuture.supplyAsync(() -> given()
+                    .contentType(ContentType.JSON).body(body).post("/api/import/dataset?replace=true").statusCode());
+            // both finish: neither waits for the other forever
+            assertThat(imported.get(20, TimeUnit.SECONDS)).isEqualTo(200);
+            editing[0].get(20, TimeUnit.SECONDS);
+        } finally {
+            HookedStore.atPeriodMonthsCall = null;
+            FakePlanningFacade.analyzeMillis = 0;
+        }
+    }
+
+    @Test
     void thePlanStateNeedsNoMasterData() {
         HookedStore.noDataset = true;
         try {

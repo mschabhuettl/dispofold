@@ -265,12 +265,13 @@ public class ImportResource {
         DatasetValidator.Result checked = validated(dataset);
         while (true) {
             // the locks of every month with a plan or inputs too: their cells and inputs may go with the old master
-            // data, and which months are closed decides who is kept; a month added before the locks are held means
-            // trying again with its lock, so that the transaction never waits for a month's lock
+            // data, and which months are closed decides who is kept. One transaction inside the locks: a failure
+            // leaves master data, months and plans as they were. A month added before it began (it holds the store,
+            // so none can be added after) means trying again with its lock: the transaction never waits for one.
             List<YearMonth> months = monthsToLock(checked.dataset());
-            ImportSummary s = plans.withMonths(months, () -> months.containsAll(monthsToLock(checked.dataset()))
-                    // one transaction inside the locks: a failure leaves master data, months and plans as they were
-                    ? store.transaction(() -> replaceLocked(checked, applied, replace, keep, upload)) : null);
+            ImportSummary s = plans.withMonths(months, () -> store.transaction(
+                    () -> months.containsAll(monthsToLock(checked.dataset()))
+                            ? replaceLocked(checked, applied, replace, keep, upload) : null));
             if (s != null) {
                 return s;
             }
