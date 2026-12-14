@@ -49,12 +49,25 @@ pub fn load_identity(file: &Path) -> Option<Identity> {
     valid.then_some(id)
 }
 
+/// Name and port are what keeps other local users off the session's host: folder 700 and file 600, also where an
+/// older version left them readable.
 pub fn save_identity(file: &Path, id: &Identity) {
     if let Some(dir) = file.parent() {
         let _ = std::fs::create_dir_all(dir);
+        set_mode(dir, 0o700);
     }
     let _ = std::fs::write(file, serde_json::to_vec(id).unwrap());
+    set_mode(file, 0o600);
 }
+
+#[cfg(unix)]
+fn set_mode(path: &Path, mode: u32) {
+    use std::os::unix::fs::PermissionsExt;
+    let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode));
+}
+
+#[cfg(not(unix))]
+fn set_mode(_: &Path, _: u32) {}
 
 /// Listeners of the browser front end: 127.0.0.1 and [::1] on the same port. Browsers try `<name>.localhost` on
 /// ::1 first, so the shell must hold that address too, or another local user could listen there and catch the
