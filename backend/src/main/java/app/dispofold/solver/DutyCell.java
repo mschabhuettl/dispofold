@@ -248,6 +248,17 @@ public class DutyCell {
         return nextDayProtected && reachesIntoNextDay();
     }
 
+    /** Minutes of this duty within the calendar day (00:00 to 24:00), its own or the next; 0 without a duty. */
+    public int minutesWithin(LocalDate day) {
+        if (!isWork()) {
+            return 0;
+        }
+        if (day.equals(date)) {
+            return (int) (Math.min(getEnd(), nextMidnight) - getStart());
+        }
+        return day.equals(date.plusDays(1)) ? (int) Math.max(0, getEnd() - nextMidnight) : 0;
+    }
+
     /** A duty that ends after the midnight that starts the next day. */
     public boolean reachesIntoNextDay() {
         return isWork() && getEnd() > nextMidnight;

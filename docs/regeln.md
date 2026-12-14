@@ -629,7 +629,8 @@ Ziels setzt die Gewichte seiner Regeln auf ein Vielfaches ihres Standards, gerun
 ### Stunden treffen
 
 - Soll = Wochenstunden / 5 × Anzahl der Tage Montag bis Freitag, die kein Feiertag sind und in der
-  Beschäftigung liegen (anteilig bei Eintritt oder Austritt im Monat).
+  Beschäftigung liegen (anteilig bei Eintritt oder Austritt im Monat). Mit der Einstellung für den 24. und
+  31. Dezember zählen auch diese beiden Tage nicht (siehe Freie Tage 24. und 31. Dezember).
 - Abwesenheiten: Eine Abwesenheitsart mit `reducesTarget` ("senkt das Soll") senkt das Soll an solchen
   Werktagen um Wochenstunden / 5. Hat sie zusätzlich `chargesAccount` ("belastet das Stundenkonto", z. B.
   Zeitausgleich), werden diese Stunden vom Stundenkonto abgebucht. Urlaub: senkt das Soll, belastet das Konto
@@ -1207,6 +1208,36 @@ bevorzugt, hat daran auf dem synthetischen Monat etwas geändert.
   der Satz für die Disposition gilt (siehe Offene Punkte). Im Programm ist das eine Kennzahl (`compRestEarned`)
   und erhöht das Guthaben nach dem Monat, aber keine Regel im Solver.
 
+### Freie Tage 24. und 31. Dezember
+
+Quelle: Kollektivvertrag (freie Tage). Beide Tage sind dienstfrei bei vollem Entgelt; wer Dienst hat, bekommt einen
+bezahlten Ersatztag im Ausmaß der Arbeitszeit an diesem Tag. Einstellung `christmasEveNewYearsEveFrom` (ein Monat,
+Standard aus): Sie wirkt ab diesem Monat, nie auf frühere, auch nicht auf abgeschlossene.
+
+- Soll: Fällt der Tag auf Montag bis Freitag, hat er kein Soll, wie ein Feiertag. Eine Abwesenheit, die Wochenstunden
+  / 5 gutschreibt, bringt an ihm nichts. Bedarf, Feiertagsdienste, Fairness der Feiertage und der Ersatzruhetag für
+  Feiertagsarbeit bleiben, wie sie sind: Die beiden Tage sind keine Feiertage. Nur für freie Tage zwischen
+  Abwesenheiten (`freeInsideAbsence`) zählen sie wie Feiertage: Ein freier 24. zwischen zwei Urlaubstagen bleibt frei.
+- Ersatztag: Jeder Dienst bringt die Stunden, die er im Kalendertag 00:00 bis 24:00 Uhr leistet, auch an Samstag und
+  Sonntag und bei Teilzeit ohne Deckel. Eine Nacht vom 23. auf den 24. zählt mit ihrem Teil am 24., eine Nacht vom
+  24. auf den 25. nur bis 24:00 Uhr; der Rest läuft nach den übrigen Regeln (am 25. ein Feiertagsdienst nur, wenn
+  der Dienst dort beginnt). Kennzahl `freeDayHoursEarned`.
+- Offen bleibt je Tag ein Eintrag mit Datum und Stunden (`freeDaysOpenAfter`, etwa 12 h vom 24.12.); der
+  Monatsabschluss schreibt die Liste in die Historie, ein Import kann sie mitbringen. Sie verfällt nicht und ist nicht
+  begrenzt.
+- Abbau: Eine Abwesenheitsart, die das Soll senkt, mit der Gutschrift `FREE_DAY_HOURS` ist der Ersatztag. Jeder
+  solche Tag nimmt den ältesten offenen Eintrag und schreibt dessen Stunden gut, an jedem Wochentag. Offen ist, was
+  nach dem Vormonat offen war: Im Dezember erworbene Ersatztage sind ab dem Jänner abbaubar, wie im Monat erworbene
+  Ersatzruhe (ihre Stunden hängen vom Plan des Dezembers ab). Ist keiner offen, schreibt der Tag nichts gut; das ist
+  kein Regelverstoß, Prüfen nennt die Tage mit ihrem Grund: ohne offenen Betrag (`freeDaysWithoutHours`) oder an oder
+  nach einem im selben Monat erworbenen Ersatztag, der erst ab dem Folgemonat eintragbar ist
+  (`freeDaysEarnedInMonth`). Der Solver plant Ersatztage nicht selbst.
+- **Beispiel:** Anna hat am 24.12. (einem Mittwoch) einen Tagdienst 07:00 bis 19:00 und am 30.12. eine Nacht 19:00 bis
+  07:00. Ihr Soll im Dezember sinkt um zwei Tage, offen sind danach 12 h vom 24.12. und 7 h vom 31.12. Im Jänner trägt
+  sie einen Ersatztag ein: Er schreibt 12 h gut, offen bleiben 7 h vom 31.12.
+- Bestehende Pläne: Nach dem Einschalten wird ein offener Dezember ab dem Startmonat veraltet; andere Monate nicht.
+  Abgeschlossene Monate behalten ihre Historie.
+
 ## Monatsabschluss
 
 - Ein geplanter Monat wird abgeschlossen ("Monat abschließen"). Dann werden je Person die Kennzahlen, das
@@ -1295,9 +1326,8 @@ ist ein Parameter, entscheidet die Betriebsvereinbarung.
 7. **Zeitumstellung.** Ein 12-Stunden-Nachtdienst dauert in der Herbstnacht 13 echte Stunden. Das Programm
    zählt diese Stunden, misst die Höchstdauer aber an der Dauer laut Schichtkatalog; ob das so gelten soll,
    entscheidet die Betriebsvereinbarung.
-8. **KV: 24.12. und 31.12.** Diese Tage sind grundsätzlich dienstfrei; Arbeit an ihnen bringt einen
-   Ersatzanspruch. Das ist nicht als Regel umgesetzt und muss geklärt werden (z. B. als Bedarfsregel mit
-   `date` und eigener Abwesenheitsart).
+8. **KV: 24.12. und 31.12.** Umgesetzt als Einstellung (siehe Freie Tage 24. und 31. Dezember), Standard aus. Ab
+   wann sie gilt und welche Abwesenheitsart der Ersatztag ist, legt der Betrieb fest.
 9. **KV: Vorlaufzeit.** Der Dienstplan ist zwei Wochen, der Rahmendienstplan einen Monat im Voraus
    bekanntzugeben. Das betrifft den Ablauf der Planung, nicht den Solver.
 10. **Gewichte der Qualitätsregeln.** Die Standardgewichte sind ein Startpunkt. Welche Regel wie viel zählt,

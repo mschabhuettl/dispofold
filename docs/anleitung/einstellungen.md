@@ -159,6 +159,7 @@ die Vereinbarung ändert.
 | Freie Sonntage je Monat | 2 | Sonntage ohne Dienst je Person und Kalendermonat; 0 schaltet die Regel aus |
 | Frei mitten in einer Abwesenheit | ja | ein Feiertag, Samstag oder Sonntag zwischen zwei Werktagen mit Urlaub, Krankenstand oder Zeitausgleich bekommt keinen Dienst |
 | Feiertagsdienst ergibt Ersatzruhe | ja | ein Dienst an einem Feiertag bringt einen Ersatzruhetag |
+| 24. und 31. Dezember frei ab | leer (aus) | Kollektivvertrag (freie Tage): ab diesem Monat sind der 24. und der 31. Dezember frei. Von Montag bis Freitag senken sie das Soll wie ein Feiertag, Urlaub an ihnen schreibt nichts gut; die Seite einer Person zeigt die Stunden ihrer Dienste an diesen Tagen als **Ersatz 24./31.12.** Bedarf, Feiertage und Ersatzruhe bleiben gleich; nur für freie Tage zwischen Abwesenheiten zählen die beiden Tage wie Feiertage. Wirkt nur im Dezember, ein späterer Monat ab dem nächsten Dezember; geplante Dezember ab dem Monat werden veraltet |
 
 **Wochenschnitt:** Jede Person wird an ihrem eigenen Vertrag gemessen. Mit 10 % Spielraum darf eine Person mit
 20 Wochenstunden im Schnitt des Durchrechnungszeitraums 22 Stunden arbeiten, mit 40 Wochenstunden 44, nie mehr

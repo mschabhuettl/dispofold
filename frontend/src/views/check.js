@@ -53,7 +53,7 @@ export async function render(root, ctx) {
     const [largest, list] = qualitySection(dataset, notes, ctx.month);
     append(root, [verdict(state, analysis, dataset.shifts), problemSection(dataset, entries, ctx.month, hardChips), gapSection(ctx, dataset, analysis, ask),
       notesFold(notes, [largest, figuresSection(ctx, dataset, state, analysis, popover, wishFigure(ctx, state, period, rules), ruleChips.filter((c) => c.level !== 'HARD')),
-        list, accountSection(dataset, analysis)])]);
+        list, accountSection(dataset, analysis), freeDaysSection(dataset, analysis)])]);
   }
   root.append(dataSection(dataset, month, rules, period?.absences ?? []));
   return () => popover.close();
@@ -178,6 +178,22 @@ function accountSection(dataset, analysis) {
     h('p.muted', {}, t('check.account.help')),
     h('ul.check-list', {}, rests.map((s) => h('li', {}, h('a', { href: `#/person/${encodeURIComponent(s.personId)}` }, personName(byId.get(s.personId))), ': ',
       accountRestText(s)))));
+}
+
+/**
+ * Days of an absence that credits the oldest open day off for 24 or 31 December and credits 0 h, with the reason:
+ * none was open, or the day off was earned in the same December and can be taken from the next month on. A note, no
+ * rule violation; planners only (viewers get no count).
+ */
+function freeDaysSection(dataset, analysis) {
+  const byId = new Map(dataset.people.map((p) => [p.id, p]));
+  const people = (analysis?.people ?? []).filter((s) => (s.freeDaysWithoutHours > 0 || s.freeDaysEarnedInMonth > 0) && byId.has(s.personId));
+  if (!people.length) return null;
+  return h('section.check-section', { id: 'check-free-days' }, h('h3', {}, t('check.freeDays.title'), info(t('help.check.freeDays'), t('check.freeDays.title'))),
+    h('p.muted', {}, t('check.freeDays.help')),
+    h('ul.check-list', {}, people.map((s) => h('li', {}, h('a', { href: `#/person/${encodeURIComponent(s.personId)}` }, personName(byId.get(s.personId))), ': ',
+      [s.freeDaysWithoutHours > 0 && t('check.freeDays.days', { count: s.freeDaysWithoutHours }),
+        s.freeDaysEarnedInMonth > 0 && t('check.freeDays.sameMonth', { count: s.freeDaysEarnedInMonth })].filter(Boolean).join('; ')))));
 }
 
 /**

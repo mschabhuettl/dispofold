@@ -1,6 +1,7 @@
 package app.dispofold.model;
 
 import java.time.LocalTime;
+import java.time.YearMonth;
 import java.util.Map;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -65,6 +66,8 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  *        {@link #DEFAULT_USUAL_SHIFT_PERCENT}
  * @param habitMonths the rules personShifts and personLengths take a person's habits from the duties of this many
  *        months before the month (see {@link DutyHistory#recent}), 1..12; null means {@link #DEFAULT_HABIT_MONTHS}
+ * @param christmasEveNewYearsEveFrom collective agreement (free days): from this month on, 24 and 31 December are free
+ *        days (no target from Monday to Friday) and the hours of duties on them are owed as a paid day off; null: off
  */
 public record Rules(double minDailyRestHours, double minWeeklyRestHours, double maxDutyHours, double maxWeekHours,
         double maxAverageWeekHours, int minBlock, int maxBlock, int maxWishesPerPerson,
@@ -86,7 +89,8 @@ public record Rules(double minDailyRestHours, double minWeeklyRestHours, double 
         @JsonInclude(JsonInclude.Include.NON_NULL) Boolean nightMixFloor,
         @JsonInclude(JsonInclude.Include.NON_NULL) Integer targetToleranceHours,
         @JsonInclude(JsonInclude.Include.NON_NULL) Integer usualShiftPercent,
-        @JsonInclude(JsonInclude.Include.NON_NULL) Integer habitMonths) {
+        @JsonInclude(JsonInclude.Include.NON_NULL) Integer habitMonths,
+        @JsonInclude(JsonInclude.Include.NON_NULL) YearMonth christmasEveNewYearsEveFrom) {
 
     public static final String DEFAULT_TIME_ZONE = "Europe/Vienna";
     /** Planning never goes below this daily rest; a shortened rest is for operations only. */
@@ -217,6 +221,26 @@ public record Rules(double minDailyRestHours, double minWeeklyRestHours, double 
                 usualShiftPercent, null);
     }
 
+    /** Rules without the free days of 24 and 31 December (null: off). */
+    public Rules(double minDailyRestHours, double minWeeklyRestHours, double maxDutyHours, double maxWeekHours,
+            double maxAverageWeekHours, int minBlock, int maxBlock, int maxWishesPerPerson,
+            boolean holidayWorkEarnsCompRest, LocalTime nightStart, LocalTime nightEnd, double nightMinHours,
+            double accountCarryShare, int historyMonths, Map<String, Long> weights, String timeZone,
+            int averagingWeeks, Double maxOverTargetPercent, Integer minFreeSundays,
+            NightDistribution nightDistribution, Double averageTolerancePercent, Boolean freeInsideAbsence,
+            AveragingPeriod averagingPeriod, AccountBalancing accountBalancing, Boolean carryMinusRest,
+            Integer nightRestDays, Integer dayToNightDays, Integer nightBlockMin, Integer nightBlockMax,
+            Integer nightMixMonths, Thoroughness thoroughness, Integer nightMixTolerance, Boolean nightMixFloor,
+            Integer targetToleranceHours, Integer usualShiftPercent, Integer habitMonths) {
+        this(minDailyRestHours, minWeeklyRestHours, maxDutyHours, maxWeekHours, maxAverageWeekHours, minBlock,
+                maxBlock, maxWishesPerPerson, holidayWorkEarnsCompRest, nightStart, nightEnd, nightMinHours,
+                accountCarryShare, historyMonths, weights, timeZone, averagingWeeks, maxOverTargetPercent,
+                minFreeSundays, nightDistribution, averageTolerancePercent, freeInsideAbsence, averagingPeriod,
+                accountBalancing, carryMinusRest, nightRestDays, dayToNightDays, nightBlockMin, nightBlockMax,
+                nightMixMonths, thoroughness, nightMixTolerance, nightMixFloor, targetToleranceHours,
+                usualShiftPercent, habitMonths, null);
+    }
+
     /** These rules with other weights. */
     public Rules withWeights(Map<String, Long> newWeights) {
         return new Rules(minDailyRestHours, minWeeklyRestHours, maxDutyHours, maxWeekHours, maxAverageWeekHours,
@@ -225,7 +249,7 @@ public record Rules(double minDailyRestHours, double minWeeklyRestHours, double 
                 maxOverTargetPercent, minFreeSundays, nightDistribution, averageTolerancePercent, freeInsideAbsence,
                 averagingPeriod, accountBalancing, carryMinusRest, nightRestDays, dayToNightDays, nightBlockMin,
                 nightBlockMax, nightMixMonths, thoroughness, nightMixTolerance, nightMixFloor, targetToleranceHours,
-                usualShiftPercent, habitMonths);
+                usualShiftPercent, habitMonths, christmasEveNewYearsEveFrom);
     }
 
     /** These rules with another tolerance around the target (null: the default). */
@@ -236,7 +260,7 @@ public record Rules(double minDailyRestHours, double minWeeklyRestHours, double 
                 maxOverTargetPercent, minFreeSundays, nightDistribution, averageTolerancePercent, freeInsideAbsence,
                 averagingPeriod, accountBalancing, carryMinusRest, nightRestDays, dayToNightDays, nightBlockMin,
                 nightBlockMax, nightMixMonths, thoroughness, nightMixTolerance, nightMixFloor, hours,
-                usualShiftPercent, habitMonths);
+                usualShiftPercent, habitMonths, christmasEveNewYearsEveFrom);
     }
 
     /** These rules with another thoroughness (null: the default). */
@@ -247,7 +271,7 @@ public record Rules(double minDailyRestHours, double minWeeklyRestHours, double 
                 maxOverTargetPercent, minFreeSundays, nightDistribution, averageTolerancePercent, freeInsideAbsence,
                 averagingPeriod, accountBalancing, carryMinusRest, nightRestDays, dayToNightDays, nightBlockMin,
                 nightBlockMax, nightMixMonths, newThoroughness, nightMixTolerance, nightMixFloor,
-                targetToleranceHours, usualShiftPercent, habitMonths);
+                targetToleranceHours, usualShiftPercent, habitMonths, christmasEveNewYearsEveFrom);
     }
 
     /** {@link #nightRestDays()} with the default for rules saved without it. */
@@ -303,7 +327,23 @@ public record Rules(double minDailyRestHours, double minWeeklyRestHours, double 
                 maxOverTargetPercent, minFreeSundays, nightDistribution, averageTolerancePercent, freeInsideAbsence,
                 averagingPeriod, accountBalancing, carryMinusRest, nightRestDays, dayToNightDays, nightBlockMin,
                 nightBlockMax, nightMixMonths, thoroughness, nightMixTolerance, nightMixFloor,
-                targetToleranceHours, usualShiftPercent, months);
+                targetToleranceHours, usualShiftPercent, months, christmasEveNewYearsEveFrom);
+    }
+
+    /** These rules with the free days of 24 and 31 December from this month on (null: off). */
+    public Rules withChristmasEveNewYearsEveFrom(YearMonth from) {
+        return new Rules(minDailyRestHours, minWeeklyRestHours, maxDutyHours, maxWeekHours, maxAverageWeekHours,
+                minBlock, maxBlock, maxWishesPerPerson, holidayWorkEarnsCompRest, nightStart, nightEnd,
+                nightMinHours, accountCarryShare, historyMonths, weights, timeZone, averagingWeeks,
+                maxOverTargetPercent, minFreeSundays, nightDistribution, averageTolerancePercent, freeInsideAbsence,
+                averagingPeriod, accountBalancing, carryMinusRest, nightRestDays, dayToNightDays, nightBlockMin,
+                nightBlockMax, nightMixMonths, thoroughness, nightMixTolerance, nightMixFloor,
+                targetToleranceHours, usualShiftPercent, habitMonths, from);
+    }
+
+    /** 24 and 31 December are free days in this month: the setting is on and the month is not before its start. */
+    public boolean christmasEveNewYearsEveFree(YearMonth month) {
+        return christmasEveNewYearsEveFrom != null && !month.isBefore(christmasEveNewYearsEveFrom);
     }
 
     /** {@link #habitMonths()} with the default for rules saved without it. */

@@ -197,6 +197,9 @@ sie. Was die Zahlen bedeuten, steht auch unter [Was die Zahlen bedeuten](zahlen.
      Gruppe und die Zahl der Treffer.
 - **Stundenkonto: Rest passt nicht in den Monat**, in derselben Klappe, wenn es Personen betrifft, siehe
   [Stunden treffen](einstellungen.md#planungsziele).
+- **Ersatztag 24./31.12. ohne Gutschrift**, in derselben Klappe, wenn eine Abwesenheit an einem Tag 0 h gutschreibt,
+  weil kein Ersatztag offen war oder er erst ab dem Folgemonat eintragbar ist, siehe
+  [Was die Zahlen bedeuten](zahlen.md#prüfen).
 - **Stammdaten**, siehe [unten](#stammdaten).
 
 Ein Eintrag nennt die Gruppe (**Regelverstoß**, **Bedarf**, **Qualität**), die Person (ein Klick öffnet ihre Seite)

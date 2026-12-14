@@ -228,6 +228,15 @@ wirksamen Wert (ohne gespeicherten Wert 4); ein `PUT` mit dem Standard 4 speiche
 veralten, wenn der Standard zurückkommt. Wer 4 in 0.35 ausdrücklich gespeichert hat, sieht seine Pläne nach dem
 nächsten Speichern einmal veraltet.
 
+Ab 0.57.0, optional: `Rules.christmasEveNewYearsEveFrom` (Monat `YYYY-MM`, fehlt = aus): ab diesem Monat sind der
+24. und der 31. Dezember freie Tage. Montag bis Freitag haben sie kein Soll, und die Dienststunden in diesen
+Kalendertagen sind als Ersatztage geschuldet. Ein ungültiger Monat ergibt `400` mit `request.rulesFormat`. Die
+Einstellung zählt zum Stand, nach dem ein Plan veraltet, nur in einem Dezember ab diesem Monat. `PersonStats` hat dazu
+`freeDayHoursEarned` (Stunden im Dezember), `freeDaysOpenAfter` (offene Ersatztage nach dem Monat, je `date` und
+`hours`, älteste zuerst), `freeDaysWithoutHours` (Tage einer Abwesenheit mit `credit` `FREE_DAY_HOURS`, für die
+kein Ersatztag offen war) und `freeDaysEarnedInMonth` (solche Tage an oder nach einem im selben Dezember erworbenen
+Ersatztag, der erst ab dem Folgemonat abbaubar ist); sie fehlen, wo sie nicht gelten.
+
 ## Planungsmonate
 
 | Methode | Pfad | Antwort |

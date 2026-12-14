@@ -40,7 +40,8 @@ Aus Datenschutzgründen sieht sie nicht:
 - die gewohnte Verteilung (auch nicht die Dienste der Vormonate je Schicht), das Formular **Person bearbeiten**
   und die externe Id,
 - den Grund einer Abwesenheit (sie erscheint nur als „abwesend“, im Plan und in der Legende als „ABW“),
-- das Stundenkonto, das Ziel und die Ersatzruhe-Guthaben (auch nicht als Hinweis auf der Seite einer Person),
+- das Stundenkonto, das Ziel, die Ersatzruhe-Guthaben und den Ersatz für den 24. und 31. Dezember (auch nicht als
+  Hinweis auf der Seite einer Person),
 - die Belastung in der Fairness-Übersicht und die Hinweise der Fairness-Regeln auf der Seite einer Person.
 
 Das gilt auch für den Ausdruck: gedruckt wird nur, was diese Rolle am Bildschirm sieht.

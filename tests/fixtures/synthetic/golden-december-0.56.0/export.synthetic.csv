@@ -1,0 +1,9 @@
+﻿personId;Name;date;shiftCode;shiftId;start;end;hours;compRest;pinned;absenceCode
+P0001;Testperson1 Vorname1;2064-12-10;A2;AN-T;07:00;19:00;12,00;false;false;
+P0001;Testperson1 Vorname1;2064-12-24;A2;AN-T;07:00;19:00;12,00;false;false;
+P0002;Testperson2 Vorname2;2064-12-23;R4;DR-N;19:00;07:00;12,00;false;false;
+P0002;Testperson2 Vorname2;2064-12-31;A2;AN-T;07:00;19:00;12,00;false;false;
+P0004;Testperson4 Vorname4;2064-12-24;R1;DR-T;07:00;19:00;12,00;false;false;
+P0004;Testperson4 Vorname4;2064-12-30;R4;DR-N;19:00;07:00;12,00;false;false;
+P0006;Testperson6 Vorname6;2064-12-24;R4;DR-N;19:00;07:00;12,00;false;false;
+P0006;Testperson6 Vorname6;2064-12-31;R4;DR-N;19:00;07:00;12,00;false;false;

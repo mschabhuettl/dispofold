@@ -8,5 +8,10 @@ public enum AbsenceCredit {
      * The hours of the duty the absence replaced, on any day of the week, nothing without a duty; as long as the data
      * does not say which duty that was (a month planned ahead, an absence from an import), weekly hours / 5.
      */
-    PLANNED_DUTY
+    PLANNED_DUTY,
+    /**
+     * The oldest open day off for duty on 24 or 31 December ({@link FreeDayHours}), in its hours, on any day of the week;
+     * nothing when none is open.
+     */
+    FREE_DAY_HOURS
 }

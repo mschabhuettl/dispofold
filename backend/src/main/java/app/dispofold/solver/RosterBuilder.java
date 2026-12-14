@@ -26,6 +26,7 @@ import app.dispofold.model.DemandRule;
 import app.dispofold.model.FamilyRule;
 import app.dispofold.model.FixedAssignment;
 import app.dispofold.model.HistoryEntry;
+import app.dispofold.model.FreeDayHours;
 import app.dispofold.model.Holiday;
 import app.dispofold.model.NightDistribution;
 import app.dispofold.model.Period;
@@ -52,6 +53,7 @@ public final class RosterBuilder {
     private final Rules rules;
     private final YearMonth month;
     private final Set<LocalDate> holidays = new HashSet<>();
+    private final Set<LocalDate> withoutTarget;
     private final Map<String, ShiftOption> options = new LinkedHashMap<>();
     private final ShiftOption compRest = ShiftOption.compRest();
     private final TimeLine timeLine;
@@ -86,6 +88,7 @@ public final class RosterBuilder {
         for (Holiday h : list(dataset.holidays())) {
             holidays.add(h.date());
         }
+        this.withoutTarget = withoutTarget(holidays, rules, month);
         for (ShiftType s : list(dataset.shifts())) {
             options.put(s.id(), option(s, rules));
         }
@@ -497,6 +500,20 @@ public final class RosterBuilder {
         return sorted.subList(0, Math.min(Math.max(0, max), sorted.size()));
     }
 
+    /**
+     * The days that have no target from Monday to Friday: the public holidays and, where the rules make them free days
+     * in the month, 24 and 31 December.
+     */
+    static Set<LocalDate> withoutTarget(Set<LocalDate> holidays, Rules rules, YearMonth month) {
+        if (month.getMonthValue() != 12 || !rules.christmasEveNewYearsEveFree(month)) {
+            return holidays;
+        }
+        Set<LocalDate> days = new HashSet<>(holidays);
+        days.add(month.atDay(24));
+        days.add(month.atDay(31));
+        return days;
+    }
+
     /** Monday to Friday that are not public holidays. */
     static int workdays(YearMonth month, Set<LocalDate> holidays) {
         return workdays(month, holidays, null);
@@ -504,7 +521,7 @@ public final class RosterBuilder {
 
     /** Workdays of the person's employment in this month (the target is pro rata). */
     int workdays(Person p) {
-        return workdays(month, holidays, p);
+        return workdays(month, withoutTarget, p);
     }
 
     static int workdays(YearMonth month, Set<LocalDate> holidays, Person p) {
@@ -545,6 +562,8 @@ public final class RosterBuilder {
             Map<String, Absence> absences, Map<String, Absence> around, Map<String, AbsenceType> absenceTypes,
             Map<String, FixedAssignment> fixed, Map<String, PlanAssignment> assignments) {
         List<DutyCell> result = new ArrayList<>();
+        FreeDays.Taken freeDays = FreeDays.take(FreeDays.before(month, p.id(), list(dataset.history())),
+                FreeDays.days(p.id(), period, absenceTypes));
         for (LocalDate d = month.atDay(1); !d.isAfter(month.atEndOfMonth()); d = d.plusDays(1)) {
             int weekday = d.getDayOfWeek().getValue();
             Set<String> never = new HashSet<>();
@@ -582,7 +601,7 @@ public final class RosterBuilder {
             c.setNever(Set.copyOf(never));
             c.setOnRequest(Set.copyOf(onRequest));
             c.setHoliday(holidays.contains(d));
-            c.setWorkday(weekday <= 5 && !c.isHoliday());
+            c.setWorkday(weekday <= 5 && !withoutTarget.contains(d));
             c.setMonthEnd(d.equals(month.atEndOfMonth()));
             // A weekend that starts in the previous month counts with the previous duties; one that ends in the
             // next month is not known yet.
@@ -606,6 +625,11 @@ public final class RosterBuilder {
                     } else {
                         c.setCreditFallback(true);
                     }
+                }
+                // the oldest open day off for 24 or 31 December, in its hours; nothing when none is open
+                if (type != null && type.reducesTarget() && type.creditKind() == AbsenceCredit.FREE_DAY_HOURS) {
+                    FreeDayHours open = freeDays.byDay().get(d);
+                    c.setAbsenceMinutes(open == null ? 0 : (int) Math.round(open.hours() * 60));
                 }
             }
             c.setInsideAbsence(insideAbsence(p, d, around, absenceTypes));
@@ -664,7 +688,7 @@ public final class RosterBuilder {
      * workday after it both have an absence that lowers the target (any such types). A holiday from Monday to
      * Friday is also free when every other workday of its calendar week inside the employment (at least one) has
      * such an absence. Absences of the neighbouring months count when the data has them; without them the day is
-     * not free.
+     * not free. Where the rules make 24 and 31 December free days, they count as holidays here.
      */
     boolean insideAbsence(Person p, LocalDate d, Map<String, Absence> around, Map<String, AbsenceType> types) {
         if (!rules.freeDaysInsideAbsence() || isWorkday(d) || around.containsKey(key(p.id(), d))) {
@@ -689,8 +713,11 @@ public final class RosterBuilder {
         return covered > 0;
     }
 
+    /** Monday to Friday, no public holiday, and not 24 or 31 December where the rules make them free days. */
     private boolean isWorkday(LocalDate d) {
-        return d.getDayOfWeek().getValue() <= 5 && !holidays.contains(d);
+        return d.getDayOfWeek().getValue() <= 5 && !holidays.contains(d)
+                && !(d.getMonthValue() == 12 && (d.getDayOfMonth() == 24 || d.getDayOfMonth() == 31)
+                        && rules.christmasEveNewYearsEveFree(YearMonth.from(d)));
     }
 
     /** The nearest workday in this direction, or null after two weeks without one. */

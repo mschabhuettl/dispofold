@@ -5,6 +5,11 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
+- **24. und 31. Dezember:** Neue Einstellung nach dem Kollektivvertrag (freie Tage), Standard aus. Ab einem gewählten
+  Monat haben beide Tage von Montag bis Freitag kein Soll. Wer an ihnen Dienst hat, bekommt einen Ersatztag mit den
+  Dienststunden dieses Kalendertags; die offenen Ersatztage stehen mit Datum und Stunden in der Historie und werden
+  über eine Abwesenheitsart mit der Gutschrift `FREE_DAY_HOURS` abgebaut, der älteste zuerst. Bei ausgeschalteter
+  Einstellung bleiben Soll, Analyse, Export und der Stand bestehender Pläne unverändert.
 - **Regeln:** Die Beschreibung nennt beim Ersatzruhetag für Feiertagsdienst die Praxis des Betriebs als Grundlage
   und sagt, dass der Wortlaut offenlässt, ob der Satz für die Disposition gilt; beim Kalenderhalbjahr der
   Durchrechnung ist die Praxis der Abrechnung die Quelle. Parameter und Standardwerte bleiben.
