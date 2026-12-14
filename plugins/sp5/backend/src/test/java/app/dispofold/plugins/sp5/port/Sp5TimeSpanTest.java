@@ -18,16 +18,17 @@ import org.junit.jupiter.api.io.TempDir;
  * Absences with a time span (5ABSEN INTERVAL): the plugin takes none of them as an absence and counts them;
  * sp5_export.py, and so the command line, takes each as a whole-day absence.
  */
-class Sp5TimeSpanTest {
+public class Sp5TimeSpanTest {
 
-    static final String SPANS = "3 Abwesenheiten mit Zeitspanne (5ABSEN INTERVAL) nicht als Abwesenheit übernommen";
+    public static final String SPANS = "3 Abwesenheiten mit Zeitspanne (5ABSEN INTERVAL) nicht als Abwesenheit "
+            + "übernommen";
 
     /**
      * The folder of {@link Sp5ExportTest#folder} with a second type, ER, and these absences: Anna a whole day of U on
      * the 10th and a time span of ER on the 12th of January and on 12 December (history); Ben on the 15th a time span
      * of ER before a whole day of U, on the 20th the other way round.
      */
-    static void folder(Path dir) throws Exception {
+    public static void folder(Path dir) throws Exception {
         Sp5ExportTest.folder(dir);
         TestTables.write(dir, "5LEAVT", List.of(n("ID", 11), c("NAME", 40), c("SHORTNAME", 24), n("CHARGETYP", 11),
                 n("DEDUCTACT", 1), n("DEDUCTOVT", 1), n("COLORBK", 11)), row(1L, "Urlaub", "U", 1L, 0L, 0L, 0L),

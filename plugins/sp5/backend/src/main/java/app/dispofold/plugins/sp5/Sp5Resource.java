@@ -140,6 +140,10 @@ public class Sp5Resource {
         // took the demand of those months (the comparison then takes theirs from a run of sp5_export.py over them)
         question.put("newAreaMonths", request.newAreaMonths());
         question.put("newAreaDemand", request.newAreaDemand());
+        // nor this: an absence with a time span (5ABSEN INTERVAL) in the months is no absence; sp5_export.py takes it as
+        // a whole-day absence, so the absences and the warnings differ when the count is not 0
+        question.put("skipTimeSpans", request.skipTimeSpans());
+        question.put("timeSpanAbsences", result.timeSpanAbsences());
         question.set("newAreas", mapper.valueToTree(result.newAreas().stream().map(Sp5Export.NewArea::areaId)
                 .toList()));
         question.set("areaCounts", mapper.valueToTree(result.areaCounts()));

@@ -77,6 +77,9 @@ class Sp5PluginTest {
         }
         Files.delete(linked.resolve("5EMPL.DBF"));
         Files.createSymbolicLink(linked.resolve("5EMPL.DBF"), Sp5Profile.OUTSIDE.resolve("5EMPL.DBF"));
+        Path spans = Sp5Profile.ROOT.resolve("zeitspanne");
+        Files.createDirectories(spans);
+        app.dispofold.plugins.sp5.port.Sp5TimeSpanTest.folder(spans);
     }
 
     @BeforeEach
@@ -97,6 +100,23 @@ class Sp5PluginTest {
         // the areas from the groups, as the command line computes them
         s.putObject("options").put("historyMonths", 1).put("mixMinDuties", 1).put("areaSource", "groups");
         return s;
+    }
+
+    @Test
+    void thePluginTakesNoAbsenceWithATimeSpanAndSaysHowMany() throws Exception {
+        // unlike the command line: the absences and the warnings differ from sp5_export.py, anfrage.json says so
+        json().body(settings("zeitspanne")).put("/api/plugins/sp5/einstellungen").then().statusCode(200);
+        Map<String, byte[]> zip = unzip(json().body("{\"month\":\"2027-01\",\"to\":null}")
+                .post("/api/plugins/sp5/ergebnis").then().statusCode(200).extract().asByteArray());
+        JsonNode question = mapper.readTree(zip.get("anfrage.json"));
+        assertThat(question.path("skipTimeSpans").asBoolean()).isTrue();
+        assertThat(question.path("timeSpanAbsences").asInt()).isEqualTo(3);
+        assertThat(new String(zip.get("warnings.txt"), StandardCharsets.UTF_8))
+                .contains(app.dispofold.plugins.sp5.port.Sp5TimeSpanTest.SPANS + "\n");
+        List<String> absences = new ArrayList<>();
+        mapper.readTree(zip.get("dataset.json")).path("periods").get(0).path("absences").forEach(a -> absences.add(
+                a.path("personId").asText() + " " + a.path("date").asText() + " " + a.path("typeCode").asText()));
+        assertThat(absences).containsExactly("E1 2027-01-10 U", "E2 2027-01-15 U", "E2 2027-01-20 U");
     }
 
     @Test
