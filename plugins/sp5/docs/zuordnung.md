@@ -87,7 +87,8 @@ ganze erste Zuordnung. Bestehende Einträge ändert ein Vorschlag nie.
 
 ![Vorschläge für Schichten und Gruppen mit ihren Gründen](img/zuordnung-vorschlaege.png)
 
-Jeder Vorschlag nennt seinen Grund mit den Zahlen dahinter. So liest man ihn: „14 von 15 Mitgliedern mit Diensten
+Jeder Vorschlag nennt seinen Grund mit den Zahlen dahinter. Wie man ihn liest, steht zugeklappt unter **So liest
+man einen Grund**: „14 von 15 Mitgliedern mit Diensten
 (93 %) haben Dienste im Bereich NW“ heißt, fast alle aus dieser Gruppe, die im Zeitraum gearbeitet haben, hatten
 Dienste in NW; die Gruppe gehört also dorthin. Je näher an 100 %, desto sicherer. Im Zweifel übernimmt man einen
 Vorschlag nicht, sieht unter [Im Ordner](#im-ordner) nach, welche Kürzel und Gruppen es gibt, und trägt die Regel

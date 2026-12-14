@@ -622,8 +622,8 @@ export default async function run({ base, browser, check, shots }) {
   check('each section says what it is for', intros.areas?.startsWith('Arbeitsplätze, die getrennt besetzt werden')
     && intros.shifts?.startsWith('Zu welchem Bereich gehört dieser Dienstcode?') && intros.groups?.includes('Sammelgruppen')
     && intros.compensatoryRestAbsences?.includes('Ersatzruhe'), JSON.stringify(intros));
-  check('how to read a reason and what to do when unsure', (await text(page, '#sp5-propose-reading'))?.includes('14 von 15 Mitgliedern')
-    && (await text(page, '#sp5-propose-reading'))?.includes('Im Zweifel'));
+  check('how to read a reason and what to do when unsure, in a closed fold', (await page.textContent('#sp5-propose-reading'))?.includes('14 von 15 Mitgliedern')
+    && (await page.textContent('#sp5-propose-reading'))?.includes('Im Zweifel') && await page.locator('details#sp5-propose-reading-box:not([open]) #sp5-propose-reading').count() === 1);
   await page.click('#sp5-propose');
   await page.waitForSelector('#sp5-basis');
   check('the proposals come from the groups here, recommended, with the reason', await page.isChecked('#sp5-basis-groups')
