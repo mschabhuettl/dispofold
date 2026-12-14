@@ -312,4 +312,3 @@ der Monat des Eintrags.
 | `import.duplicateAbsence` | `personId`, `date` | mehrere Abwesenheiten derselben Person am selben Tag; die erste gilt |
 | `import.historyInFuture` | `personId`, `month` | Historieneintrag für einen geplanten Monat oder später |
 | `import.duplicateRestriction` | `personId`, `shiftId` oder `category`, `weekday` | mehrere Einschränkungen derselben Person für dieselbe Schicht oder Kategorie am selben Wochentag |
-| `import.keptForClosedMonth` | `personId`, `from` | Person fehlt im Datensatz, kommt aber in einem abgeschlossenen Monat vor; sie bleibt, ab `from` ausgeschlossen (siehe [REST-Schnittstelle](api.md#stammdaten-und-import)) |
