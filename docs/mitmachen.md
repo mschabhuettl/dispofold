@@ -6,7 +6,7 @@ Was als Nächstes kommt, steht in der [Roadmap](roadmap.md) (englisch). Den aktu
 
 ## Was geplant ist
 
-- **Nächste Version (0.55.0):** noch nichts festgelegt; der Meilenstein 0.55.0 sammelt, was hineinkommt.
+- **Nächste Version (0.56.0):** noch nichts festgelegt; der Meilenstein 0.56.0 sammelt, was hineinkommt.
 - **1.0:** Regeln, Planung und Bewertung bleiben wie sie sind; jede Auslieferung ist auf ihrer echten Plattform
   geprüft, auch der erste Start unter Windows; eine vollständige Sicherung in einer Datei, im Desktop-Programm mit
   einem geführten Schritt zum Sichern und Zurückholen.

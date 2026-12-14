@@ -91,6 +91,12 @@ public record Rules(double minDailyRestHours, double minWeeklyRestHours, double 
     public static final String DEFAULT_TIME_ZONE = "Europe/Vienna";
     /** Planning never goes below this daily rest; a shortened rest is for operations only. */
     public static final double MIN_DAILY_REST_HOURS = 11;
+    /** No hour value of the rules (a rest, a duty, a week, the night) spans more than the 168 hours of a week. */
+    public static final double MAX_HOURS = 168;
+    /** A tolerance or a share above the target of more than 100 % would double the hours. */
+    public static final double MAX_PERCENT = 100;
+    /** No month has more Sundays; a month with fewer keeps all of them free. */
+    public static final int MAX_FREE_SUNDAYS = 5;
     public static final double DEFAULT_OVER_TARGET_PERCENT = 10;
     public static final int DEFAULT_FREE_SUNDAYS = 2;
     public static final double DEFAULT_AVERAGE_TOLERANCE = 10;

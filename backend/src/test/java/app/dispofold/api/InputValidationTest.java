@@ -12,7 +12,9 @@ import org.junit.jupiter.api.Test;
 
 import app.dispofold.importclient.DatasetValidator;
 import app.dispofold.model.Dataset;
+import app.dispofold.model.HistoryEntry;
 import app.dispofold.model.Period;
+import app.dispofold.model.Person;
 import app.dispofold.model.Rules;
 import app.dispofold.model.ShiftType;
 import app.dispofold.model.Wish;
@@ -76,5 +78,63 @@ class InputValidationTest {
         assertThat(RulesResource.problem(ok.withHabitMonths(12))).isNull();
         assertThat(RulesResource.problem(ok.withHabitMonths(0))).isEqualTo("rules.values");
         assertThat(RulesResource.problem(ok.withHabitMonths(13))).isEqualTo("rules.values");
+    }
+
+    @Test
+    void ruleValuesMustBeFiniteAndBounded() {
+        Rules ok = Rules.defaults();
+        for (String hours : List.of("minDailyRestHours", "minWeeklyRestHours", "maxDutyHours", "maxWeekHours",
+                "maxAverageWeekHours", "nightMinHours")) {
+            for (double bad : new double[] { 1e308, Double.POSITIVE_INFINITY, Double.NaN, 168.5 }) {
+                assertThat(RulesResource.problem(TestData.with(ok, hours, bad))).as(hours + " = " + bad).isNotNull();
+            }
+            assertThat(RulesResource.problem(TestData.with(ok, hours, 168.0))).as(hours + " = 168").isNull();
+        }
+        assertThat(RulesResource.problem(TestData.with(ok, "accountCarryShare", Double.NaN))).isNotNull();
+        for (String percent : List.of("maxOverTargetPercent", "averageTolerancePercent")) {
+            for (double bad : new double[] { Double.NaN, Double.POSITIVE_INFINITY, 100.5 }) {
+                assertThat(RulesResource.problem(TestData.with(ok, percent, bad))).as(percent + " = " + bad).isNotNull();
+            }
+            assertThat(RulesResource.problem(TestData.with(ok, percent, 100.0))).as(percent + " = 100").isNull();
+        }
+    }
+
+    @Test
+    void moreFreeSundaysThanAMonthHasAreRejected() {
+        Rules ok = Rules.defaults();
+        assertThat(RulesResource.problem(TestData.with(ok, "minFreeSundays", 5))).isNull();
+        assertThat(RulesResource.problem(TestData.with(ok, "minFreeSundays", 6))).isEqualTo("rules.values");
+    }
+
+    static boolean valid(Dataset d) {
+        return DatasetValidator.validate(d, Rules.defaults()).ok();
+    }
+
+    static Dataset withHistory(Dataset d, HistoryEntry h) {
+        return new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), d.demand(), d.holidays(),
+                d.absenceTypes(), d.people(), d.restrictions(), List.of(h), d.periods());
+    }
+
+    @Test
+    void historyAndHoursFollowTheRangesOfTheSchema() {
+        Dataset d = TestData.dataset(YearMonth.of(2031, 3));
+        HistoryEntry h = d.history().get(0);
+        assertThat(valid(withHistory(d, h))).isTrue();
+        for (String count : List.of("nights", "weekendsWorked", "holidays", "unpopular", "wishes", "wishesMet",
+                "compRestUsed", "compRestEarned")) {
+            assertThat(valid(withHistory(d, TestData.with(h, count, -1)))).as(count + " = -1").isFalse();
+            assertThat(valid(withHistory(d, TestData.with(h, count, 0)))).as(count + " = 0").isTrue();
+        }
+        for (double bad : new double[] { -100, Double.NaN, Double.POSITIVE_INFINITY }) {
+            assertThat(valid(withHistory(d, TestData.with(h, "hours", bad)))).as("hours = " + bad).isFalse();
+            assertThat(valid(withHistory(d, TestData.with(h, "hoursAccountAfter", bad == -100 ? Double.NaN : bad))))
+                    .as("hoursAccountAfter = " + bad).isFalse();
+        }
+        assertThat(valid(withHistory(d, TestData.with(h, "hoursAccountAfter", -12.5)))).isTrue();
+        assertThat(valid(withHistory(d, TestData.with(h, "weeklyHours", Double.POSITIVE_INFINITY)))).isFalse();
+        List<Person> people = new ArrayList<>(d.people());
+        people.set(0, TestData.with(people.get(0), "weeklyHours", Double.POSITIVE_INFINITY));
+        assertThat(valid(new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), d.demand(),
+                d.holidays(), d.absenceTypes(), people, d.restrictions(), d.history(), d.periods()))).isFalse();
     }
 }

@@ -47,6 +47,29 @@ class RosterBuilderTest {
     }
 
     @Test
+    void hourLimitsDoNotOverflowInMinutes() {
+        // rules stored before the API bounded the values could hold any number
+        Dataset d = TestData.dataset(MONTH);
+        Rules huge = TestData.with(Rules.defaults(), "minDailyRestHours", 1e308);
+        Roster r = new RosterBuilder(new PlanningInput(d, d.periods().get(0), huge, List.of()), true).build();
+
+        assertThat(staff(r, "P0005").getLimits().dailyRest()).isEqualTo((int) (Rules.MAX_HOURS * 60));
+        Rules nan = TestData.with(Rules.defaults(), "minDailyRestHours", Double.NaN);
+        Roster n = new RosterBuilder(new PlanningInput(d, d.periods().get(0), nan, List.of()), true).build();
+        assertThat(staff(n, "P0005").getLimits().dailyRest()).isEqualTo((int) (Rules.MIN_DAILY_REST_HOURS * 60));
+    }
+
+    @Test
+    void moreFreeSundaysThanTheMonthHasKeepAllFree() {
+        // February 2027 has four Sundays
+        Dataset d = TestData.dataset(YearMonth.of(2027, 2));
+        Rules five = TestData.with(Rules.defaults(), "minFreeSundays", 5);
+        Roster r = new RosterBuilder(new PlanningInput(d, d.periods().get(0), five, List.of()), true).build();
+
+        assertThat(staff(r, "P0005").getLimits().maxSundaysWorked()).isZero();
+    }
+
+    @Test
     void targetIsProRataOverTheEmployment() {
         Dataset d = TestData.dataset(MONTH);
         List<Person> people = new ArrayList<>(d.people());

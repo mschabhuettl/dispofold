@@ -223,15 +223,21 @@ public final class RosterBuilder {
 
     // Staff
 
+    /** Hours of a limit as minutes, at most {@link Rules#MAX_HOURS} (rules saved before that bound held any number). */
+    private static int minutes(double hours) {
+        return (int) Math.round(Math.min(hours, Rules.MAX_HOURS) * 60);
+    }
+
     private Staff staff(Person p, List<HistoryEntry> history, int wishCount, int compRestBalance, int available,
             Map<String, Integer> previousCounts) {
         int credit = (int) Math.round(p.weeklyHours() / 5 * 60);
         AccountGoal goal = AccountGoal.of(rules, month, p, history, credit * workdays(p));
         int target = goal.goalMinutes();
         Staff.Limits limits = new Staff.Limits(
-                (int) Math.round(Math.max(Rules.MIN_DAILY_REST_HOURS, rules.minDailyRestHours()) * 60),
-                (int) Math.round(rules.minWeeklyRestHours() * 60), (int) Math.round(rules.maxDutyHours() * 60),
-                (int) Math.round(rules.maxWeekHours() * 60), rules.minBlock(), rules.maxBlock(),
+                minutes(rules.minDailyRestHours() >= Rules.MIN_DAILY_REST_HOURS ? rules.minDailyRestHours()
+                        : Rules.MIN_DAILY_REST_HOURS),
+                minutes(rules.minWeeklyRestHours()), minutes(rules.maxDutyHours()),
+                minutes(rules.maxWeekHours()), rules.minBlock(), rules.maxBlock(),
                 goal.limitMinutes(),
                 rules.freeSundays() == 0 ? Integer.MAX_VALUE : Math.max(0, sundays() - rules.freeSundays()),
                 rules.nightRest(), rules.dayToNight(), rules.nightMin(), rules.nightMax());

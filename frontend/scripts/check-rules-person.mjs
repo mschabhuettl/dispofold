@@ -253,6 +253,80 @@ try {
   await page.locator('.rule-row:has(#w-shiftMix)').getByRole('button', { name: /zurücksetzen/ }).click();
   check('reset of the weight ends the warning', await warning.count() === 0);
   check('HABIT is saved', (await putBody()).nightDistribution === 'HABIT');
+  check('a second save from the same page takes the new revision', (await putBody()).nightDistribution === 'HABIT');
+
+  // Someone else saves meanwhile: the save conflicts, the page reads the rules anew and keeps only its own change.
+  await openRules();
+  await page.getByLabel('Gleichmäßig: Nachtdienste fair auf alle verteilen').check();
+  await page.evaluate(async () => {
+    const other = await (await fetch('/api/rules')).json();
+    await fetch('/api/rules', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...other, minDailyRestHours: 12 }) });
+  });
+  await page.evaluate(() => { document.getElementById('toast').hidden = true; }); // a note of an earlier save
+  const [conflicted] = await Promise.all([page.waitForResponse(isPut), save()]);
+  await page.locator('#toast', { hasText: 'Jemand anderer hat die Regeln inzwischen gespeichert' }).waitFor();
+  check('a save on an older revision conflicts', conflicted.status() === 409);
+  check('after the conflict the own change is still there and unsaved', await nightMode() === 'EVEN'
+    && (await bar.textContent()).includes('Nicht gespeichert'));
+  const merged = await putBody();
+  check('saved again: the own change on top of the other one', merged.nightDistribution === 'EVEN' && merged.minDailyRestHours === 12,
+    JSON.stringify([merged.nightDistribution, merged.minDailyRestHours]));
+  // a change back to the value first read, after a save from the same page, is an own change as well
+  await page.getByLabel('Wie bisher: jede Person behält ihren gewohnten Nachtanteil').check();
+  await page.evaluate(async () => {
+    const other = await (await fetch('/api/rules')).json();
+    await fetch('/api/rules', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...other, minDailyRestHours: 11 }) });
+  });
+  await page.evaluate(() => { document.getElementById('toast').hidden = true; }); // a note of an earlier save
+  await Promise.all([page.waitForResponse(isPut), save()]);
+  await page.locator('#toast', { hasText: 'Jemand anderer hat die Regeln inzwischen gespeichert' }).waitFor();
+  check('after a save and a conflict the change back is kept', await nightMode() === 'HABIT', await nightMode());
+  check('and saved again', (await putBody()).nightDistribution === 'HABIT');
+  // the rules cannot be read anew after a conflict: the form and the own change stay, with a note
+  await page.getByLabel('Gleichmäßig: Nachtdienste fair auf alle verteilen').check();
+  await page.evaluate(async () => {
+    const other = await (await fetch('/api/rules')).json();
+    await fetch('/api/rules', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...other, minDailyRestHours: 12 }) });
+  });
+  const failRead = (route) => (route.request().method() === 'GET' ? route.fulfill({ status: 500, contentType: 'application/json',
+    body: '{"message":"Serverfehler"}' }) : route.continue());
+  await page.route('**/api/rules', failRead);
+  await page.evaluate(() => { document.getElementById('toast').hidden = true; }); // a note of an earlier save
+  await Promise.all([page.waitForResponse(isPut), save()]);
+  await page.locator('#toast', { hasText: 'konnten nicht neu gelesen werden' }).waitFor({ timeout: 5000 }).catch(() => {});
+  await page.unroute('**/api/rules', failRead);
+  check('a failed read after a conflict keeps the form and the own change', await page.locator('#h-goals').count() === 1
+    && await nightMode() === 'EVEN' && (await bar.textContent()).includes('Nicht gespeichert'));
+  check('and says so', (await page.locator('#toast').textContent()).includes('konnten nicht neu gelesen werden'),
+    await page.locator('#toast').textContent());
+  await page.evaluate(() => { document.getElementById('toast').hidden = true; }); // a note of an earlier save
+  await Promise.all([page.waitForResponse(isPut), save()]);
+  await page.locator('#toast', { hasText: 'Jemand anderer hat die Regeln inzwischen gespeichert' }).waitFor();
+  const afterFailure = await putBody();
+  check('saved after the failed read: the own change on top of the other one', afterFailure.nightDistribution === 'EVEN'
+    && afterFailure.minDailyRestHours === 12, JSON.stringify([afterFailure.nightDistribution, afterFailure.minDailyRestHours]));
+  // an edit while the rules are read anew after a conflict is kept as well
+  await page.evaluate(async () => {
+    const other = await (await fetch('/api/rules')).json();
+    await fetch('/api/rules', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...other, minDailyRestHours: 11 }) });
+  });
+  let releaseRead;
+  const held = new Promise((resolve) => { releaseRead = resolve; });
+  const slowRead = async (route) => { if (route.request().method() === 'GET') await held; await route.continue(); };
+  await page.route('**/api/rules', slowRead);
+  await page.evaluate(() => { document.getElementById('toast').hidden = true; }); // a note of an earlier save
+  await Promise.all([page.waitForResponse(isPut), save()]);
+  await page.getByLabel('Wie bisher: jede Person behält ihren gewohnten Nachtanteil').check();
+  releaseRead();
+  await page.locator('#toast', { hasText: 'Jemand anderer hat die Regeln inzwischen gespeichert' }).waitFor();
+  await page.unroute('**/api/rules', slowRead);
+  check('an edit while reading anew is kept', await nightMode() === 'HABIT', await nightMode());
+  check('and saved', (await putBody()).nightDistribution === 'HABIT');
+  await page.evaluate(async () => {
+    const now = await (await fetch('/api/rules')).json();
+    await fetch('/api/rules', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...now, minDailyRestHours: 11, nightDistribution: 'HABIT' }) });
+  });
+  await openRules();
 
   // Day and night: free days around nights, night blocks and the months of the usual night share in the goals, the
   // thoroughness under Erweitert; rules saved before them show the defaults and save what is set.

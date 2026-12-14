@@ -41,6 +41,19 @@ public class HookedStore extends Store {
         return months;
     }
 
+    /** Runs once before the next {@link #saveRules(app.dispofold.model.Rules)}, then is cleared. */
+    public static volatile Runnable beforeSaveRules;
+
+    @Override
+    public void saveRules(app.dispofold.model.Rules rules) {
+        Runnable hook = beforeSaveRules;
+        if (hook != null) {
+            beforeSaveRules = null;
+            hook.run();
+        }
+        super.saveRules(rules);
+    }
+
     /** While true, there are no master data (an installation before its first import). */
     public static volatile boolean noDataset;
 

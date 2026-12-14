@@ -3,7 +3,8 @@
 // (planbar → nur von Hand → nie → leer → planbar), move with the arrow keys, set one state for selected rows and columns
 // at once, and save all changes in one go (PUT /api/dataset/area-states), as the person page saves one person. A small
 // mark shows exceptions of the person in the area; the source of the area shows on hover and in the line below the
-// table for the focused cell. Viewers see the matrix read only. Two more views, remembered per viewer: the matrix with
+// table for the focused cell. Viewers see the matrix read only and only whether a person is in an area (the states are
+// restrictions, the server does not send them). Two more views, remembered per viewer: the matrix with
 // areas as rows, and one area with its people in a group per state, where a click cycles the state as in the matrix.
 import { exceptionLines } from '../lib/area-states.js';
 import { h, toast } from '../lib/dom.js';
@@ -15,12 +16,13 @@ const CYCLE = ['PLAN', 'ON_REQUEST', 'NEVER', ''];
 const VIEWS = ['people', 'areas', 'area'];
 const VIEW_KEY = 'area-matrix-view';
 const PICK_KEY = 'area-matrix-pick';
-const MARK = { PLAN: '●', ON_REQUEST: '◐', NEVER: '✕', '': '·' };
-const word = (state) => ({ PLAN: t('areaState.plannable'), ON_REQUEST: t('areaState.manual'), NEVER: t('areaState.never'), '': t('areaState.out') })[state];
+const MARK = { PLAN: '●', ON_REQUEST: '◐', NEVER: '✕', IN: '●', '': '·' };
+const word = (state) => ({ PLAN: t('areaState.plannable'), ON_REQUEST: t('areaState.manual'), NEVER: t('areaState.never'), IN: t('areaState.in'), '': t('areaState.out') })[state];
 const CATEGORY = { EARLY: t('masterdata.category.early'), DAY: t('masterdata.category.day'), LATE: t('masterdata.category.late'), NIGHT: t('masterdata.category.night') };
 
-/** The state of an area for a person as the cell shows it. */
-export const cellState = (person, areaId) => (!(person.areaIds ?? []).includes(areaId) ? '' : person.areaStates?.[areaId] ?? 'PLAN');
+/** The state of an area for a person as the cell shows it; for a viewer only IN (dabei) or out. */
+export const cellState = (person, areaId, viewer = false) => (!(person.areaIds ?? []).includes(areaId) ? ''
+  : viewer ? 'IN' : person.areaStates?.[areaId] ?? 'PLAN');
 
 /** The next state of a click; an area without shifts can only be planbar or out (a state is held by its shifts). */
 export const nextState = (state, shiftless = false) => (shiftless ? (state ? '' : 'PLAN') : CYCLE[(CYCLE.indexOf(state) + 1) % CYCLE.length]);
@@ -44,7 +46,7 @@ export async function render(root, ctx, params = [], pending = null) {
   const people = [...(dataset.people ?? [])].sort((a, b) => personName(a).localeCompare(personName(b), 'de'));
   const shifts = new Map((dataset.shifts ?? []).map((s) => [s.id, s]));
   // per person the current state of each area; the changes against the read ones
-  const states = new Map(people.map((p) => [p.id, Object.fromEntries(areas.map((a) => [a.id, cellState(p, a.id)]))]));
+  const states = new Map(people.map((p) => [p.id, Object.fromEntries(areas.map((a) => [a.id, cellState(p, a.id, !canEdit)]))]));
   const read = new Map([...states].map(([id, s]) => [id, { ...s }]));
   for (const [pid, own] of Object.entries(pending ?? {})) {
     for (const [aid, state] of Object.entries(own)) if (states.has(pid) && aid in states.get(pid)) states.get(pid)[aid] = state;
@@ -141,7 +143,7 @@ export async function render(root, ctx, params = [], pending = null) {
     const groups = h('div.area-groups', {});
     const draw = (focus = null) => {
       const a = areas.find((x) => x.id === pick.value);
-      groups.replaceChildren(...CYCLE.map((state) => {
+      groups.replaceChildren(...(canEdit ? CYCLE : ['IN', '']).map((state) => {
         const members = people.filter((p) => states.get(p.id)[a.id] === state);
         return h('section.area-group', { 'data-state': state || 'OUT' }, h('h2', {}, t('areaMatrix.group', { state: word(state), count: members.length })),
           members.length ? h('ul', {}, members.map((p) => h('li', {}, h(canEdit ? 'button' : 'span', { type: canEdit ? 'button' : null, 'data-person': p.id,

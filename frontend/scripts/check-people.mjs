@@ -263,9 +263,9 @@ try {
   check('viewer: no hours account tile', !(await viewer.locator('#main').innerText()).includes('Stundenkonto'));
   check('viewer: no switch for the source', await viewer.locator('#f-excluded').count() === 0 && await viewer.locator('#h-source').count() === 0);
   const seen = await getDataset(viewer);
-  check('viewer: no restrictions, family rules, balances, mix, external id or area sources', seen.restrictions.length === 0
+  check('viewer: no restrictions, family rules, balances, mix, external id, area sources, area states or duty history', seen.restrictions.length === 0
     && seen.people.every((p) => !p.familyRules.length && p.hoursAccount == null && p.compRestBalance == null && p.shiftMix == null && p.externalId == null
-      && p.areaSources == null));
+      && p.areaSources == null && p.areaStates == null && p.dutyHistory == null));
   // next to each ticked area: where it comes from and whether it is on request; an import gives two people areaSources
   // (only an import writes them): the second area of the first a reserve all on request, that of the second set by hand
   // and partly on request
@@ -362,6 +362,10 @@ try {
   await matrixViewer.locator('table.area-matrix').waitFor();
   check('viewers see the matrix read only', await matrixViewer.locator('table.area-matrix button').count() === 0
     && await matrixViewer.locator('#area-matrix-save').count() === 0 && (await matrixViewer.locator('table.area-matrix td').first().innerText()).trim().length > 0);
+  // only whether a person is in an area: "nur von Hand" and "nie" are restrictions
+  const viewerCells = await matrixViewer.$$eval('table.area-matrix td', (tds) => tds.map((td) => td.innerText.replace(/^\S+\s*/, '').trim()));
+  check('viewers see in the matrix only dabei or nicht dabei', viewerCells.length > 0 && viewerCells.some((c) => c === 'dabei')
+    && viewerCells.every((c) => c === 'dabei' || c === 'nicht dabei'), [...new Set(viewerCells)].join('|'));
 
   // ---- sticky header row and name column: scrolled to the far end, both stay at the edge of the table and on top ----
   const stuck = (pg) => pg.evaluate(() => {

@@ -19,8 +19,8 @@ Rechner gibt es diese Rolle nicht.
   nur die eigene Zeile.
 - Den Plan drucken oder als PDF speichern (**Ausgabe**, **Drucken**), so wie er am Bildschirm steht.
 - Die Seite jeder Person mit ihren Diensten, Stunden und Soll und der Antwort auf „Warum dieser Dienst?“.
-- Die Tabelle **Personen → Bereiche**: je Person und Bereich planbar, nur von Hand, nie oder nicht dabei, ohne
-  Ändern und ohne Ausnahmen und Herkunft.
+- Die Tabelle **Personen → Bereiche**: je Person und Bereich nur „dabei“ oder „nicht dabei“, ohne Ändern und ohne
+  „nur von Hand“, „nie“, Ausnahmen und Herkunft.
 - Die Fairness-Übersicht: wie Nächte, Wochenenden, Feiertage und fair verteilte Dienste verteilt sind.
 - Die Zeile über dem Plan: ob der Plan verwendbar ist oder wie viele Dienste offen sind und ob er **Entwurf** oder
   **abgeschlossen** ist. Ein Entwurf kann sich noch ändern; verbindlich ist ein abgeschlossener Monat oder was die
@@ -37,9 +37,10 @@ Aus Datenschutzgründen sieht sie nicht:
 - Wünsche und die Quote erfüllter Wünsche,
 - Einschränkungen und Familienregeln von Personen (auch nicht die Markierung „nur von Hand“ und nicht die
   Liste **Wer kann einspringen?**),
-- die gewohnte Verteilung, das Formular **Person bearbeiten** und die externe Id,
+- die gewohnte Verteilung (auch nicht die Dienste der Vormonate je Schicht), das Formular **Person bearbeiten**
+  und die externe Id,
 - den Grund einer Abwesenheit (sie erscheint nur als „abwesend“, im Plan und in der Legende als „ABW“),
-- das Stundenkonto, das Ziel und die Ersatzruhe-Guthaben,
-- die Belastung in der Fairness-Übersicht.
+- das Stundenkonto, das Ziel und die Ersatzruhe-Guthaben (auch nicht als Hinweis auf der Seite einer Person),
+- die Belastung in der Fairness-Übersicht und die Hinweise der Fairness-Regeln auf der Seite einer Person.
 
 Das gilt auch für den Ausdruck: gedruckt wird nur, was diese Rolle am Bildschirm sieht.

@@ -1,6 +1,6 @@
 // Regeln & Gewichte: planning goals with one Wichtigkeit each and the night setting, the limits of law and works
 // agreement (locked until "Ändern"), and under "Erweitert" every weight, the night window and the rule catalogue.
-import { guarded, h } from '../lib/dom.js';
+import { guarded, h, toast } from '../lib/dom.js';
 import { isDemo } from '../lib/demo.js';
 import { constraintDescription, constraintLabel } from '../lib/codes.js';
 import { CUSTOM, GROUPS, applyLevel, groupLevel, nightDistribution, nightRuleMissing } from '../lib/rule-groups.js';
@@ -55,7 +55,7 @@ const PARAMS = [
 ];
 /** Bounds of number fields other than "at least 0". */
 const BOUNDS = { nightRestDays: [0, 4], dayToNightDays: [0, 4], nightBlockMax: [1, null], nightMixMonths: [1, 12], nightMixTolerance: [0, 10],
-  targetToleranceHours: [0, 40], usualShiftPercent: [0, 50], habitMonths: [1, 12] };
+  targetToleranceHours: [0, 40], usualShiftPercent: [0, 50], habitMonths: [1, 12], minFreeSundays: [0, 5] };
 const PARAM = Object.fromEntries(PARAMS.map((p) => [p[0], p]));
 /** Help per parameter: what it does and what raising or lowering it changes. */
 const PARAM_HELP = Object.fromEntries(PARAMS.map(([key]) => [key, t(`help.param.${key}`)]));
@@ -81,9 +81,18 @@ const NIGHT_MODES = [['HABIT', t('rules.night.habit')], ['EVEN', t('rules.night.
 const LAW_FIELDS = ['minDailyRestHours', 'minWeeklyRestHours', 'maxDutyHours', 'maxWeekHours', 'maxAverageWeekHours',
   'averagingPeriod', 'averagingWeeks', 'averageTolerancePercent', 'minFreeSundays', 'freeInsideAbsence', 'holidayWorkEarnsCompRest'];
 
-export async function render(root, ctx) {
+/**
+ * route: the route's parameters (none here); kept: a function giving the own changes ({ params, weights }) of a save
+ * that conflicted, put onto the rules read again.
+ */
+export async function render(root, ctx, route = [], kept = null) {
   const { api, canEdit } = ctx;
   const [constraints, rules, dataset] = await Promise.all([api.constraints(), api.rules(), ctx.dataset().catch(() => null)]);
+  if (kept) {
+    // read anew after a conflict: the own changes are taken and the old form goes only once the rules are read
+    kept = kept();
+    root.replaceChildren();
+  }
   const demo = isDemo(dataset);
   const weights = Object.fromEntries(constraints.map((c) => [c.id, c.weight ?? rules.weights?.[c.id] ?? c.defaultWeight]));
   // a copy of everything loaded, so that fields this page does not know are saved unchanged
@@ -106,13 +115,19 @@ export async function render(root, ctx) {
   params.usualShiftPercent ??= 5;
   params.habitMonths ??= 4;
   params.thoroughness ??= 'NORMAL';
+  const loaded = { ...params };
+  const loadedWeights = { ...weights };
+  if (kept) {
+    Object.assign(params, kept.params);
+    Object.assign(weights, kept.weights);
+  }
 
   root.append(h('h1', {}, t('nav.rules')));
   if (!canEdit) root.append(h('p.alert', {}, t('rules.readonly')));
 
-  let dirty = false;
+  let dirty = Boolean(kept);
   let edits = 0; // counts changes, so that a save does not clear an edit made while it was under way
-  const status = h('span.muted', { role: 'status' });
+  const status = h('span.muted', { role: 'status' }, kept ? t('rules.unsaved') : '');
   const saveBar = canEdit && h('div.save-bar', {}, h('button.btn.btn-primary', { type: 'button', onclick: save }, t('common.save')), status);
   const descriptions = [];
   const weightInputs = {};
@@ -294,11 +309,47 @@ export async function render(root, ctx) {
     if (!form.reportValidity()) return;
     const body = { ...params, weights: weightsToSave(constraints, weights, rules.weights) };
     const sent = edits;
-    if (await guarded(async () => { await api.saveRules(body); return true; }, t('rules.saved')) && edits === sent) {
+    const sentParams = { ...params };
+    const sentWeights = { ...weights };
+    let conflict = false;
+    const saved = await guarded(async () => {
+      try {
+        params.revision = (await api.saveRules(body)).revision;
+        // what was sent is stored now: later changes, also back to a value first read, are own changes
+        Object.assign(loaded, sentParams);
+        Object.assign(loadedWeights, sentWeights);
+        return true;
+      } catch (e) {
+        if (e.code !== 'rules.conflict') throw e;
+        conflict = true;
+        return false;
+      }
+    });
+    if (conflict) {
+      // someone else saved meanwhile: read anew, keep only the own changes on top, save again
+      // if reading fails, the form with the own changes stays
+      const own = () => ({ params: ownChanges(loaded, params), weights: ownChanges(loadedWeights, weights) });
+      try {
+        await render(root, ctx, route, own);
+      } catch (e) {
+        toast(t('rules.conflictReadFailed', { error: e.message || String(e) }), true);
+        return;
+      }
+      toast(t('rules.conflict'), true);
+      return;
+    }
+    if (saved) toast(t('rules.saved'));
+    if (saved && edits === sent) {
       dirty = false;
       status.textContent = '';
     }
   }
+}
+
+/** The values that differ from those read (not the revision): the own changes of the page. */
+export function ownChanges(read, now) {
+  return Object.fromEntries(Object.entries(now)
+    .filter(([key, value]) => key !== 'revision' && JSON.stringify(value) !== JSON.stringify(read[key])));
 }
 
 /** A share (0..1) in percent, rounded so that 0.29 shows as 29 and not 28.999…. */

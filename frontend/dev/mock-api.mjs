@@ -32,6 +32,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
     dataset.restrictions = [...dataset.restrictions.filter((r) => r.personId !== personId), ...own];
   };
   let rules = structuredClone(DEFAULT_RULES);
+  let rulesRevision = 0;
   const periods = new Map(dataset.periods.map((p) => [p.month, p]));
   // Daten page: the master data of the last import (baseline) and whether they were changed since (PUT people)
   const masterOf = (d) => structuredClone({ ...d, periods: [] });
@@ -641,7 +642,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
       const folded = foldDataset(dataset);
       if (role !== 'planner') {
         return json({ ...folded, revision: masterRevision, periods: [], restrictions: [], changedSinceImport, people: folded.people.map((p) => ({ ...p, familyRules: [], hoursAccount: null,
-          compRestBalance: null, shiftMix: null, externalId: null, areaSources: undefined })) });
+          compRestBalance: null, shiftMix: null, externalId: null, areaSources: undefined, areaStates: undefined, dutyHistory: undefined })) });
       }
       return json({ ...folded, revision: masterRevision, periods: [], changedSinceImport });
     }
@@ -834,8 +835,14 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
       }
     }
     if (a === 'rules') {
-      if (method === 'PUT') rules = body;
-      return json(rules);
+      if (method === 'PUT') {
+        // as the backend: only on the revision read (the body field; the backend also takes If-Match)
+        if ((body?.revision ?? -1) !== rulesRevision) return err(409, 'Regeln wurden geändert', 'rules.conflict', {});
+        const { revision: _, ...rest } = body;
+        rules = rest;
+        rulesRevision += 1;
+      }
+      return json({ ...rules, revision: rulesRevision });
     }
     if (a === 'constraints') return json(CONSTRAINTS.map((x) => ({ ...x, weight: weightOf(x.id) })));
     if (a === 'months') {

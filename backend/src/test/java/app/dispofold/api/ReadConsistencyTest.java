@@ -49,6 +49,9 @@ class ReadConsistencyTest {
     @Inject
     Store store;
 
+    @Inject
+    javax.sql.DataSource dataSource;
+
     @BeforeEach
     void importData() throws Exception {
         HookedStore.afterPeriodRead = null;
@@ -198,6 +201,114 @@ class ReadConsistencyTest {
             HookedStore.atPeriodMonthsCall = null;
             FakePlanningFacade.analyzeMillis = 0;
         }
+    }
+
+    @Test
+    void aMonthSavedRightAfterAnImportCheckedItsMonthsDoesNotStopIt() throws Exception {
+        YearMonth month = YearMonth.of(2047, 3);
+        YearMonth added = YearMonth.of(2047, 9);
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(TestData.dataset(month)))
+                .post("/api/import/dataset?replace=true").then().statusCode(200);
+        // right after the import checked under its locks that no month was added, another planner saves a new month
+        // with an absence of P0006 (whom the import removes) and starts editing its plan, which takes a while
+        CompletableFuture<?>[] editing = new CompletableFuture<?>[1];
+        HookedStore.periodMonthsCall.set(2);
+        HookedStore.atPeriodMonthsCall = () -> {
+            editing[0] = CompletableFuture.runAsync(() -> {
+                store.savePeriod(new Period(added, List.of(new Absence("P0006", added.atDay(3), "U")), List.of(),
+                        List.of(), List.of()));
+                plans.setCell(added, new PlanAssignment("P0001", added.atDay(4), "AN-T", false, true));
+            });
+            try {
+                Thread.sleep(300);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        };
+        FakePlanningFacade.analyzeMillis = 1500;
+        try {
+            app.dispofold.model.Dataset d = TestData.dataset(month);
+            String body = mapper.writeValueAsString(new app.dispofold.model.Dataset(d.format(), d.version(),
+                    d.source(), d.areas(), d.shifts(), d.demand(), d.holidays(), d.absenceTypes(),
+                    d.people().subList(0, 5), d.restrictions(), d.history(), d.periods()));
+            CompletableFuture<Integer> imported = CompletableFuture.supplyAsync(() -> given()
+                    .contentType(ContentType.JSON).body(body).post("/api/import/dataset?replace=true").statusCode());
+            // both finish: neither waits for the other forever
+            assertThat(imported.get(20, TimeUnit.SECONDS)).isEqualTo(200);
+            editing[0].get(20, TimeUnit.SECONDS);
+        } finally {
+            HookedStore.atPeriodMonthsCall = null;
+            FakePlanningFacade.analyzeMillis = 0;
+        }
+    }
+
+    @Test
+    void rulesOfAnOlderVersionAreUpgradedWithoutLosingASaveInBetween() throws Exception {
+        store.saveRules(app.dispofold.model.Rules.defaults());
+        try (java.sql.Connection c = dataSource.getConnection(); java.sql.Statement s = c.createStatement()) {
+            s.execute("update rules set weights_version = "
+                    + (app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION - 1));
+        }
+        // while a reader upgrades the old rules it read, another reader upgrades them too and a planner then saves a
+        // change based on the stored revision
+        CompletableFuture<?>[] saving = new CompletableFuture<?>[1];
+        HookedStore.beforeSaveRules = () -> {
+            saving[0] = CompletableFuture.runAsync(() -> {
+                store.rules();
+                store.saveRules(app.dispofold.model.Rules.defaults().withHabitMonths(7),
+                        store.storedRules().revision());
+            });
+            try {
+                saving[0].get(500, TimeUnit.MILLISECONDS);
+            } catch (TimeoutException waiting) {
+                // the save waits for the upgrade
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        };
+        try {
+            store.rules();
+            boolean refused;
+            try {
+                saving[0].get(5, TimeUnit.SECONDS);
+                refused = false;
+            } catch (java.util.concurrent.ExecutionException e) {
+                refused = e.getCause() instanceof Store.ConflictException;
+            }
+            // the planner's change is either kept or refused as a conflict, never lost silently
+            assertThat(refused || Integer.valueOf(7).equals(store.rules().habitMonths())).isTrue();
+        } finally {
+            HookedStore.beforeSaveRules = null;
+            store.saveRules(app.dispofold.model.Rules.defaults());
+        }
+    }
+
+    @Test
+    void aPrintMarkDuringALongImportWaitsAndIsStored() throws Exception {
+        YearMonth month = YearMonth.of(2050, 2);
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(TestData.dataset(month)))
+                .post("/api/import/dataset?replace=true").then().statusCode(200);
+        given().contentType(ContentType.JSON)
+                .body(mapper.writeValueAsString(new PlanAssignment("P0001", month.atDay(5), "AN-T", false, true)))
+                .put("/api/plans/" + month + "/cells").then().statusCode(200);
+        // a long import writes the month's plan inside its transaction and takes 4 seconds more (H2 gives up waiting
+        // for a row's lock after 2)
+        java.util.concurrent.CountDownLatch written = new java.util.concurrent.CountDownLatch(1);
+        CompletableFuture<Void> importing = CompletableFuture.runAsync(() -> store.transaction(() -> {
+            store.savePlan(store.plan(month).orElseThrow().plan(), 0, 0);
+            written.countDown();
+            try {
+                Thread.sleep(4_000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return null;
+        }));
+        written.await(5, TimeUnit.SECONDS);
+        // printing meanwhile: a clean answer once the import is done, and the mark is stored
+        given().post("/api/plans/" + month + "/issued").then().statusCode(org.hamcrest.Matchers.lessThan(300));
+        importing.get(30, TimeUnit.SECONDS);
+        assertThat(store.plan(month).orElseThrow().issued()).isNotNull();
     }
 
     @Test

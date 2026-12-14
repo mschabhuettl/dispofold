@@ -37,6 +37,24 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   Pläne den neuen Verstoß zeigen. Wird eine Art ohne eigene Angabe zur Krankmeldung, verliert sie den Schutz; Pläne
   mit ihr ändern sich und gelten als veraltet.
 
+## 0.55.0 (2026-12-14)
+
+**Nach dem Update melden sich alle Benutzer einmal neu an (die Sitzung ist jetzt an das Passwort gebunden).**
+**bcrypt-Hashes mit Kosten unter 10 erzeugen bei jedem Start eine Warnung im Protokoll; ab 1.0 verhindern sie den
+Start.**
+
+Gleichzeitige Änderungen an Monaten, Import und Abschluss bleiben in sich stimmig, Import und Stammdatenänderung
+laufen ganz oder gar nicht, und Anmeldung, Server und Import sind gehärtet. Am Solver ändert sich nur die Grenze der
+Regelwerte; Pläne mit Regelwerten in diesen Grenzen bleiben gleich.
+
+Sicherheit im Überblick: Schreibende Anfragen aus dem Browser nur von den eigenen Seiten (Origin-Prüfung im
+Server-Betrieb); die Sitzung ist an den Passwort-Hash gebunden; Warnung bei bcrypt-Kosten unter 10; Name und Port
+des Browser-Modus unter Linux nur für den eigenen Benutzer lesbar; Größen- und Aufwandsgrenzen im Import aus dem
+alten Planungsprogramm; Regelwerte und Importzahlen begrenzt; die Leser-Rolle sieht weniger.
+
+Grenzen: Während eines Imports oder einer Stammdatenänderung warten schreibende Anfragen, bis sie fertig sind. Die
+Origin-Prüfung gilt nur im Server-Betrieb. Schwache bcrypt-Hashes verhindern den Start erst ab 1.0.
+
 - **Gleichzeitige Änderungen am selben Monat:** Speicherte jemand den Planungsmonat genau zwischen zwei Lesezugriffen
   einer anderen Anfrage, konnte die Antwort den alten Inhalt mit der neuen Revision zeigen, und ein Planungslauf
   konnte als aktuell gelten, obwohl er auf dem Stand vor der Änderung plante. Planungsmonat und Revision kommen jetzt
@@ -81,6 +99,31 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   legt Name und Port nur für den eigenen Benutzer lesbar ab. Der Import aus dem alten Planungsprogramm liest nur
   reguläre Dateien in festen Größengrenzen, bricht zu aufwendige `re:`-Muster mit einer Meldung ab und übernimmt beim
   Import eines geprüften Laufs genau dessen Ergebnis ([Geheimnisse und Benutzer](docs/betrieb.md#geheimnisse-und-benutzer)).
+
+- **Regeln: Speichern mit Versionsstand:** Speichern zwei Planerinnen die Regeln vom selben Stand aus, überschrieb
+  die zweite bisher still die Änderung der ersten. Jetzt antwortet die zweite Speicherung mit einem Konflikt
+  (`409` `rules.conflict`); die Seite Regeln liest die Regeln neu und behält nur die eigenen Änderungen zum erneuten
+  Speichern. `GET /api/rules` liefert dafür `revision`, `PUT` verlangt sie (Kopfzeile `If-Match` oder Feld
+  `revision`), wie beim Planungsmonat ([API](docs/api.md)).
+
+- **Export: Verstöße nach dem aktuellen Stand:** Dateiname (`-mit-verstoessen`) und erste CSV-Zeile zählen die harten
+  Verstöße jetzt auf den Eingaben, wie sie beim Export sind, nicht mehr die beim Speichern des Plans gezählte Zahl.
+
+- **Freie Sonntage höchstens 5:** Kein Monat hat mehr Sonntage; hat ein Monat weniger als eingestellt, bleiben alle
+  frei. Die Doku sagt das jetzt ausdrücklich.
+
+- **Leser-Rolle:** Die Tabelle Personen → Bereiche zeigt Lesern nur noch „dabei“ oder „nicht dabei“
+  ([Nur lesen](docs/anleitung/nur-lesen.md)).
+
+- **Regeln (Doku):** Spielraum im Wochenschnitt, Monatsobergrenze und Kalenderhalbjahr als Planungsannahmen bzw.
+  Standard benannt, nicht als Norm.
+
+- **Grenzen für Regelwerte und Importzahlen:** Regelwerte müssen endliche Zahlen sein, Stunden höchstens 168,
+  Prozentwerte höchstens 100; früher gespeicherte größere Stundenwerte rechnet die Planung mit 168 Stunden. Der
+  Import lehnt nicht endliche oder negative Zähler und Stunden in der Historie ab, wie es das Datenformat verlangt.
+
+- **Leser-Rolle strenger:** Leser sehen keine Fairness-Treffer, keinen Saldo der Ausgleichsruhe und keine
+  Diensthistorie der Personen mehr. Ein Test legt für jedes Feld fest, ob Leser es sehen.
 
 ## 0.54.0 (2026-12-14)
 

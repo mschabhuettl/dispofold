@@ -8,11 +8,17 @@ import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response.Status;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import app.dispofold.model.Rules;
 import app.dispofold.store.Store;
@@ -33,10 +39,21 @@ public class RulesResource {
     @Inject
     PlanService plans;
 
+    @Inject
+    ObjectMapper mapper;
+
+    /** The rules with their {@code revision}. */
     @GET
     @Path("rules")
-    public Rules get() {
-        return shown(store.rules());
+    public ObjectNode get() {
+        Store.StoredRules stored = store.storedRules();
+        return withRevision(shown(stored.rules()), stored.revision());
+    }
+
+    private ObjectNode withRevision(Rules rules, long revision) {
+        ObjectNode node = mapper.valueToTree(rules);
+        node.put("revision", revision);
+        return node;
     }
 
     /** The rules as the API shows them: the months of the habits always with their effective value. */
@@ -44,10 +61,21 @@ public class RulesResource {
         return rules.withHabitMonths(rules.habitWindow());
     }
 
+    /**
+     * Stores the rules if they are based on the stored revision (header {@code If-Match} or body field
+     * {@code revision}), as the planning month; the answer has the new revision.
+     */
     @PUT
     @Path("rules")
     @RolesAllowed("planner")
-    public Rules put(Rules rules) {
+    public ObjectNode put(@HeaderParam("If-Match") String ifMatch, ObjectNode body) {
+        Long revision = body == null ? null : revision(ifMatch, body.remove("revision"));
+        Rules rules;
+        try {
+            rules = body == null ? null : mapper.treeToValue(body, Rules.class);
+        } catch (JsonProcessingException | IllegalArgumentException e) {
+            throw ApiErrors.error(Status.BAD_REQUEST, "request.rulesFormat", "Regeln im falschen Format");
+        }
         String problem = problem(rules);
         if (problem != null) {
             throw ApiErrors.error(Status.BAD_REQUEST, problem,
@@ -58,8 +86,21 @@ public class RulesResource {
         // shown by GET and sent back, or set again after another value, keeps the plans of before current.
         Rules saved = rules.habitMonths() != null && rules.habitMonths() == Rules.DEFAULT_HABIT_MONTHS
                 ? rules.withHabitMonths(null) : rules;
-        store.saveRules(saved);
-        return shown(saved);
+        try {
+            return withRevision(shown(saved), store.saveRules(saved, revision));
+        } catch (Store.ConflictException e) {
+            throw ApiErrors.error(Status.CONFLICT, "rules.conflict", "Die Regeln wurden inzwischen geändert");
+        }
+    }
+
+    private static Long revision(String ifMatch, JsonNode inBody) {
+        String value = ifMatch != null ? ifMatch.replace("\"", "").trim()
+                : inBody != null && !inBody.isNull() ? inBody.asText() : null;
+        try {
+            return Long.parseLong(value);
+        } catch (NumberFormatException e) {
+            throw ApiErrors.error(Status.PRECONDITION_REQUIRED, "rules.revisionMissing", "Revision der Regeln fehlt");
+        }
     }
 
     /** The error code of the first reason why the rules cannot be used, or null. */
@@ -70,15 +111,19 @@ public class RulesResource {
         if (r.nightStart() == null || r.nightEnd() == null) {
             return "rules.nightWindow";
         }
-        if (r.minDailyRestHours() < Rules.MIN_DAILY_REST_HOURS) {
+        if (!(r.minDailyRestHours() >= Rules.MIN_DAILY_REST_HOURS)) {
             return "rules.minDailyRest";
         }
-        if (r.minWeeklyRestHours() < 0 || r.maxDutyHours() <= 0 || r.maxWeekHours() <= 0
-                || r.maxAverageWeekHours() <= 0 || r.nightMinHours() < 0 || r.historyMonths() < 0
+        // every comparison is false for NaN, so each one says what is allowed
+        if (!within(r.minDailyRestHours(), 0, Rules.MAX_HOURS) || !within(r.minWeeklyRestHours(), 0, Rules.MAX_HOURS)
+                || !positive(r.maxDutyHours()) || !positive(r.maxWeekHours()) || !positive(r.maxAverageWeekHours())
+                || !within(r.nightMinHours(), 0, Rules.MAX_HOURS) || r.historyMonths() < 0
                 || r.maxWishesPerPerson() < 0 || r.averagingWeeks() < 1
-                || (r.maxOverTargetPercent() != null && r.maxOverTargetPercent() < 0)
-                || (r.minFreeSundays() != null && r.minFreeSundays() < 0)
-                || (r.averageTolerancePercent() != null && !(r.averageTolerancePercent() >= 0))) {
+                || (r.maxOverTargetPercent() != null && !within(r.maxOverTargetPercent(), 0, Rules.MAX_PERCENT))
+                || (r.minFreeSundays() != null
+                        && (r.minFreeSundays() < 0 || r.minFreeSundays() > Rules.MAX_FREE_SUNDAYS))
+                || (r.averageTolerancePercent() != null
+                        && !within(r.averageTolerancePercent(), 0, Rules.MAX_PERCENT))) {
             return "rules.values";
         }
         if (r.minBlock() < 1 || r.maxBlock() < r.minBlock()) {
@@ -95,7 +140,7 @@ public class RulesResource {
         if (r.nightMin() < 0 || r.nightMax() < 1 || r.nightMax() < r.nightMin()) {
             return "rules.nightBlock";
         }
-        if (r.accountCarryShare() < 0 || r.accountCarryShare() > 1) {
+        if (!within(r.accountCarryShare(), 0, 1)) {
             return "rules.accountShare";
         }
         if (r.weights() != null && r.weights().values().stream().anyMatch(w -> w == null || w < 0)) {
@@ -105,6 +150,15 @@ public class RulesResource {
             return "rules.timeZone";
         }
         return null;
+    }
+
+    private static boolean within(double value, double min, double max) {
+        return value >= min && value <= max;
+    }
+
+    /** More than 0 hours, at most {@link Rules#MAX_HOURS}. */
+    private static boolean positive(double hours) {
+        return hours > 0 && hours <= Rules.MAX_HOURS;
     }
 
     @GET

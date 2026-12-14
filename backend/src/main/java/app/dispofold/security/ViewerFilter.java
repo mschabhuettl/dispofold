@@ -23,8 +23,10 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * are redacted here: wishes, restrictions and family rules are empty, every absence has the type {@code ABW}
  * ("abwesend"), wish counts (also in the history) are 0, personal balances (hours account, compensatory rest,
  * credited and charged absence hours), the usual mix, the id in the source system (personnel number), the night
- * comparison (who is in it, why not) and the fairness loads are null and constraint results about wishes, family
- * rules, restrictions and absences are left out. Exports and the problem list are planner only (PlanResource,
+ * comparison (who is in it, why not), the fairness loads, the duty history and the states of the areas ("nur von
+ * Hand", "nie") are null or left out, and constraint
+ * results about wishes, family rules, restrictions, absences, the fairness loads and the compensatory rest balance
+ * are left out. Exports and the problem list are planner only (PlanResource,
  * DataResource: corrections file and pseudonymised export).
  */
 @Provider
@@ -33,10 +35,12 @@ public class ViewerFilter implements ContainerResponseFilter {
     public static final String NEUTRAL_ABSENCE = "ABW";
     /**
      * Constraints whose results would tell wishes, family rules, restrictions, absences or the usual mix, or the
-     * goals (corrected by the hours account) in their parameters.
+     * goals (corrected by the hours account), the fairness loads or the compensatory rest balance (planned days
+     * minus the penalty) in their parameters and scores.
      */
     static final Set<String> HIDDEN_CONSTRAINTS = Set.of("wishes", "family", "neverRestriction", "onRequest",
-            "absence", "freeInsideAbsence", "targetHours", "maxMonthHours", "shiftMix");
+            "absence", "freeInsideAbsence", "targetHours", "maxMonthHours", "shiftMix", "fairNights", "fairWeekends",
+            "fairHolidays", "fairUnpopular", "compRestBalance");
     static final Set<String> WISH_STATS = Set.of("wishes", "wishesMet", "historyWishes", "historyWishesMet");
     /** Personal balances: hours account and compensatory rest (and the absence hours and goals behind them). */
     static final Set<String> PERSON_BALANCES = Set.of("hoursAccount", "compRestBalance");
@@ -92,6 +96,8 @@ public class ViewerFilter implements ContainerResponseFilter {
             ((ObjectNode) p).putNull("shiftMix");
             ((ObjectNode) p).putNull("externalId");
             ((ObjectNode) p).remove("areaSources"); // group names and duty counts of the history
+            ((ObjectNode) p).remove("dutyHistory"); // the usual distribution behind the usual mix
+            ((ObjectNode) p).remove("areaStates"); // "nur von Hand" or "nie" in an area: restrictions
             blank(p, PERSON_BALANCES);
         }
         empty(d, "restrictions");

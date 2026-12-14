@@ -69,7 +69,10 @@ benutzt wurde. Ist ein Cookie in fremde Hände geraten (zum Beispiel an einem ge
 `SESSION_ENCRYPTION_KEY` mit Neustart sofort alle Sitzungen; danach melden sich alle neu an.
 
 Rollen: `planner` darf alles (Import, Eingaben, Planen, Ändern, Gewichte, Export, Monatsabschluss). `viewer`
-darf nur lesen: keine Exporte, keine Wünsche, keine Einschränkungen, Abwesenheiten nur als „abwesend“.
+darf nur lesen: keine Exporte, keine Wünsche, keine Einschränkungen (auch nicht „nur von Hand“ oder „nie“ je
+Bereich), Abwesenheiten nur als „abwesend“, keine
+Stundenkonten, Ersatzruhe-Guthaben, gewohnte Verteilung und Fairness-Belastung (Einzelheiten:
+`docs/api.md`, Leser-Rolle).
 
 `scripts/make-env.sh` im Quellcode erzeugt eine `.env` mit Zufallswerten für Teststacks (CI). Für den Betrieb
 die Werte selbst wählen wie oben.

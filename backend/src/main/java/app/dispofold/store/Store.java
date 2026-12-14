@@ -50,7 +50,11 @@ public class Store {
     public record StoredPeriod(Period period, long revision) {
     }
 
-    /** The period was saved by someone else since it was read. */
+    /** The rules with their revision (0 before the first save); every save increments the revision. */
+    public record StoredRules(Rules rules, long revision) {
+    }
+
+    /** The period or the rules were saved by someone else since they were read. */
     public static final class ConflictException extends RuntimeException {
         public ConflictException() {
             super("revision conflict");
@@ -347,8 +351,12 @@ public class Store {
                 rs.getString(5), issued == null ? null : issued.toInstant(), rs.getBoolean(7));
     }
 
-    /** Notes that the stored plan of the month was printed or exported now; without a stored plan nothing. */
-    public void markIssued(YearMonth month) {
+    /**
+     * Notes that the stored plan of the month was printed or exported now; without a stored plan nothing. Like the
+     * other writes of the plan's row under the store's lock, so that it waits for a running transaction instead of
+     * timing out on the row's lock.
+     */
+    public synchronized void markIssued(YearMonth month) {
         try (Connection c = connection();
                 PreparedStatement ps = c.prepareStatement("update plan set issued = ? where ym = ?")) {
             bind(ps, java.sql.Timestamp.from(java.time.Instant.now()), month.toString());
@@ -359,7 +367,7 @@ public class Store {
     }
 
     /** Notes whether the last solve of the month ended at its time limit before its move limit. */
-    public void markTimeLimitReached(YearMonth month, boolean reached) {
+    public synchronized void markTimeLimitReached(YearMonth month, boolean reached) {
         try (Connection c = connection();
                 PreparedStatement ps = c.prepareStatement("update plan set time_limit_reached = ? where ym = ?")) {
             bind(ps, reached, month.toString());
@@ -370,7 +378,7 @@ public class Store {
     }
 
     /** Records the fingerprints of the inputs the plan is based on. */
-    public void savePlanInputs(YearMonth month, String inputHash, String previousHash) {
+    public synchronized void savePlanInputs(YearMonth month, String inputHash, String previousHash) {
         try (Connection c = connection();
                 PreparedStatement ps = c.prepareStatement(
                         "update plan set input_hash = ?, previous_hash = ? where ym = ?")) {
@@ -481,6 +489,14 @@ public class Store {
 
     /** The rules; rules saved with older default weights get the new defaults once (see V7 and upgradeRules). */
     public Rules rules() {
+        return rules(false);
+    }
+
+    /**
+     * The rules; rules of an older version are upgraded under the store's lock and read again there, so that a save
+     * in between keeps its change.
+     */
+    private Rules rules(boolean locked) {
         List<Rules> found = new ArrayList<>();
         int[] version = { app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION };
         query("select doc, weights_version from rules where id = 1", rs -> {
@@ -492,15 +508,57 @@ public class Store {
         }
         Rules rules = found.get(0);
         if (version[0] < app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION) {
+            if (!locked) {
+                synchronized (this) {
+                    return rules(true);
+                }
+            }
             rules = app.dispofold.solver.ConstraintCatalog.upgradeRules(rules, version[0]);
             saveRules(rules);
         }
         return rules;
     }
 
+    /**
+     * The rules and their revision, read in one row without the store's lock, so that reading does not wait for a
+     * running import; rules with older default weights are upgraded under the lock first (see {@link #rules}).
+     */
+    public StoredRules storedRules() {
+        StoredRules[] found = { new StoredRules(Rules.defaults(), 0) };
+        int[] version = { app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION };
+        query("select doc, weights_version, revision from rules where id = 1", rs -> {
+            found[0] = new StoredRules(read(rs.getString(1), Rules.class), rs.getLong(3));
+            version[0] = rs.getInt(2);
+        });
+        if (version[0] < app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION) {
+            synchronized (this) {
+                rules();
+                return storedRules();
+            }
+        }
+        return found[0];
+    }
+
+    /**
+     * Saves the rules if they are based on the stored revision.
+     *
+     * @return the new revision
+     * @throws ConflictException if the stored revision differs
+     */
+    public synchronized long saveRules(Rules rules, long expectedRevision) {
+        long current = storedRules().revision();
+        if (current != expectedRevision) {
+            throw new ConflictException();
+        }
+        saveRules(rules);
+        return current + 1;
+    }
+
+    /** Saves without a revision check (the upgrade of old weights); the revision still increments. */
     public synchronized void saveRules(Rules rules) {
-        upsert("update rules set doc = ?, weights_version = " + app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION
-                + " where id = 1", "insert into rules (id, doc, weights_version) values (1, ?, "
+        upsert("update rules set doc = ?, revision = revision + 1, weights_version = "
+                + app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION + " where id = 1",
+                "insert into rules (id, doc, revision, weights_version) values (1, ?, 1, "
                 + app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION + ")", json(rules));
     }
 

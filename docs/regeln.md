@@ -212,9 +212,9 @@ die Parameter (Seite Regeln, „Gesetz und Betriebsvereinbarung“; die Höchsts
 | `weeklyRest` | Mindestens 36 h ununterbrochene Ruhe je Kalenderwoche | KV, Ruhezeit | `minWeeklyRestHours` (36) |
 | `maxDutyLength` | Ein Dienst dauert höchstens 12 h | KV, Durchrechnung | `maxDutyHours` (12) |
 | `maxWeekHours` | Höchstens 60 h Dienst je Kalenderwoche | KV, Durchrechnung | `maxWeekHours` (60) |
-| `maxMonthHours` | Im Monat höchstens das Soll (beim festen Anteil je Monat: das Ziel) plus eine Toleranz (Dienste, angerechnete Abwesenheiten und Ersatzruhe) | Betrieb | `maxOverTargetPercent` (10 %) |
+| `maxMonthHours` | Im Monat höchstens das Soll (beim festen Anteil je Monat: das Ziel) plus eine Toleranz (Dienste, angerechnete Abwesenheiten und Ersatzruhe) | Planungsannahme (Betriebswert, keine Norm) | `maxOverTargetPercent` (10 %) |
 | `freeSundays` | Mindestens N Sonntage je Kalendermonat ohne Dienst | Standardwert, einstellbar | `minFreeSundays` (2, 0 = aus) |
-| `averageWeekHours` | Im Durchschnitt des Durchrechnungszeitraums höchstens die eigenen Wochenstunden plus Spielraum, nie mehr als 46,16 h je Woche | KV, Durchrechnung; Teilzeit siehe unten | `maxAverageWeekHours` (46,16), `averageTolerancePercent` (10 %), `averagingPeriod` (Kalenderhalbjahr), `averagingWeeks` (52, nur gleitend) |
+| `averageWeekHours` | Im Durchschnitt des Durchrechnungszeitraums höchstens die eigenen Wochenstunden plus Spielraum, nie mehr als 46,16 h je Woche | KV, Durchrechnung (46,16 h); der Spielraum ist eine Planungsannahme, keine Norm; Teilzeit siehe unten | `maxAverageWeekHours` (46,16), `averageTolerancePercent` (10 %), `averagingPeriod` (Kalenderhalbjahr), `averagingWeeks` (52, nur gleitend) |
 | `qualification` | Nur Personen, die für den Bereich eingeteilt werden dürfen | Stammdaten | `areaIds` der Person |
 | `absence` | Kein Dienst und keine Ersatzruhe an Abwesenheitstagen | Abwesenheiten | |
 | `freeInsideAbsence` | Kein Dienst an einem Feiertag, Samstag oder Sonntag mitten in einer Abwesenheit, und an einem Feiertag in einer sonst ganz abwesenden Woche | Planungsregel des Betriebs | `freeInsideAbsence` (ein) |
@@ -235,8 +235,8 @@ Einzelheiten:
   zählen nicht als gearbeitet. Die Regel gehört dann zur Gruppe Regelverstoß, wenn die Historie den ganzen Zeitraum vor diesem Monat
   abdeckt; sonst wird der Durchschnitt nur angezeigt (Kennzahl `averageWeekHours`, `averageComplete` falsch).
 - **Durchrechnungszeitraum.** Der KV erlaubt eine Durchrechnung über bis zu 52 Wochen und überlässt die
-  Einzelheiten einer Betriebsvereinbarung. Standard (`averagingPeriod` = `HALF_YEAR`) ist das Kalenderhalbjahr,
-  wie bei der üblichen Abrechnung je Halbjahr: Jänner bis Juni und Juli bis Dezember. Gezählt werden die Monate des
+  Einzelheiten einer Betriebsvereinbarung. Standard (`averagingPeriod` = `HALF_YEAR`) ist das Kalenderhalbjahr
+  (Jänner bis Juni und Juli bis Dezember), ein Standard nach üblicher Abrechnung, kein vorgeschriebener Zeitraum. Gezählt werden die Monate des
   Halbjahrs vor dem geplanten Monat und der geplante Monat, geteilt durch die Wochen vom Beginn des Halbjahrs bis
   zum Monatsende (Tage / 7). Vollständig ist die Historie, wenn alle Monate des Halbjahrs vor dem geplanten Monat
   darin stehen; im Jänner und im Juli zählt nur der geplante Monat, und die Regel gilt sofort. Im Juli zählen
@@ -248,7 +248,7 @@ Einzelheiten:
   rechnet, setzt deshalb mindestens 7 Wochen (ein Vormonat).
 - **Eigene Grenze des Durchschnitts.** Jede Person wird an ihrem eigenen Vertrag gemessen: Grenze = Wochenstunden
   plus `averageTolerancePercent` Prozent davon (Standard 10 %, 0 erlaubt), höchstens `maxAverageWeekHours`
-  (46,16 h). Bei 10 % sind das für 40 h 44 h, für 20 h 22 h; für 42 h wären es 46,2 h, es gilt also 46,16 h.
+  (46,16 h). Die 10 % sind eine Planungsannahme, keine Norm. Bei 10 % sind das für 40 h 44 h, für 20 h 22 h; für 42 h wären es 46,2 h, es gilt also 46,16 h.
   Wochenstunden sind immer größer als 0 (Import und Stammdaten lehnen anderes ab). Kennzahl `averageLimitHours`;
   die Erklärung eines Verstoßes nennt diese Grenze.
 - **Wochenstunden geändert.** Jeder Monat des Zeitraums zählt mit seinen eigenen Wochenstunden, gewichtet mit
@@ -655,7 +655,8 @@ Ziels setzt die Gewichte seiner Regeln auf ein Vielfaches ihres Standards, gerun
 - Stundenkonto nach dem Monat = vorher + geplant + Soll-Senkung - Soll - abgebuchte Stunden.
 - Obergrenze (`maxMonthHours`, Gruppe Regelverstoß): Die angerechneten Stunden des Monats (Dienste, angerechnete
   Abwesenheiten und Ersatzruhe) dürfen das Ziel um höchstens `maxOverTargetPercent` Prozent des Ziels
-  überschreiten (Standard 10 %, auf der Seite Regeln einstellbar, 0 erlaubt). Beim Ausgleich bis Ende des
+  überschreiten (Standard 10 %, auf der Seite Regeln einstellbar, 0 erlaubt). Diese Obergrenze ist eine
+  Planungsannahme (ein Betriebswert), keine Norm. Beim Ausgleich bis Ende des
   Halbjahrs liegt sie immer bei Soll plus diesem Anteil, auch wenn Plusstunden das Ziel senken: Angerechnete
   Abwesenheiten müssen darunter Platz haben; zum Ziel zieht die Regel „Stunden treffen“. Abwesenheiten zählen mit, senken
   also, was für Dienste bleibt. Abzug: Minuten darüber. Warum Regelverstoß: Ungedeckter Bedarf (Gruppe Bedarf) wiegt
@@ -700,8 +701,9 @@ Ziels setzt die Gewichte seiner Regeln auf ein Vielfaches ihres Standards, gerun
 
 ### Freie Sonntage
 
-- Jede Person hat im Kalendermonat mindestens `minFreeSundays` Sonntage ohne Dienst (Standardwert 2, einstellbar;
-  0 schaltet die Regel aus). Gruppe Regelverstoß: ein Abzug je Sonntag zu viel.
+- Jede Person hat im Kalendermonat mindestens `minFreeSundays` Sonntage ohne Dienst (Standardwert 2, einstellbar
+  von 0 bis 5, 0 schaltet die Regel aus). Gruppe Regelverstoß: ein Abzug je Sonntag zu viel. Hat ein Monat weniger
+  Sonntage als eingestellt (5 in einem Monat mit vier Sonntagen), bleiben alle Sonntage frei.
 - Ein Sonntag ist frei, wenn kein Dienst ihn von 0 bis 24 Uhr berührt. Ein Nachtdienst von Samstag auf Sonntag
   nimmt den Sonntag also mit, auch wenn er am Morgen endet; so ist der Sonntag wirklich frei. Ein Nachtdienst
   ab Sonntagabend nimmt ihn ebenfalls.
@@ -1261,12 +1263,12 @@ ist ein Parameter, entscheidet die Betriebsvereinbarung.
    liegt, ist Mehrarbeit; § 38 KV gibt einen Anspruch auf mehr Vertragsstunden, wenn der Schnitt über sechs Monate
    die vereinbarten Stunden um zwei oder mehr übersteigt. Das Programm misst deshalb jede Person an ihren eigenen
    Wochenstunden plus einem Spielraum (`averageTolerancePercent`, Standard 10 %), höchstens 46,16 h. Wie groß der
-   Spielraum sein darf, entscheidet die Betriebsvereinbarung. 12 h je Dienst und 60 h je Woche sind Obergrenzen
-   des KV und gelten für alle gleich. Parameter `maxDutyHours`, `maxWeekHours`, `maxAverageWeekHours`,
+   Spielraum sein darf, entscheidet die Betriebsvereinbarung. 12 h je Dienst und 60 h je Woche sind als
+   gesetzliche Höchstgrenzen eingestellt; ob für einzelne Gruppen engere Grenzen gelten, bildet das Programm nicht
+   ab. Parameter `maxDutyHours`, `maxWeekHours`, `maxAverageWeekHours`,
    `averageTolerancePercent`.
-2. **Ersatzruhetag für Feiertagsarbeit.** Der regionale Anhang des KV (Punkt 4.1) ist für die Gruppe geschrieben,
-   zu der die Disponentinnen und Disponenten gehören: Arbeit an einem Feiertag, der kein Sonntag ist, bringt einen
-   zusätzlichen Ersatzruhetag. Der Parameter bleibt, damit eine andere Regelung abgebildet werden kann. Parameter
+2. **Ersatzruhetag für Feiertagsarbeit.** Ob und für wen Arbeit an einem Feiertag, der kein Sonntag ist, einen
+   zusätzlichen Ersatzruhetag bringt, ist offen; das Programm bildet es als Parameter ab. Parameter
    `holidayWorkEarnsCompRest`. Eine Regel gegen Dienste an einem Feiertag mitten im Urlaub enthält der KV nicht;
    `freeInsideAbsence` ist eine Planungsregel des Betriebs.
 3. **Nachtzeit.** Der für die Leitstelle maßgebliche KV-Teil definiert keine Nacht. 22:00 bis 06:00 ist nur ein
@@ -1277,7 +1279,7 @@ ist ein Parameter, entscheidet die Betriebsvereinbarung.
    Historie und dem Monat gerechnet, je Person gegen ihre eigene Grenze (Punkt 1), und gehört zur Gruppe
    Regelverstoß, wo die Historie den Zeitraum abdeckt. Der KV erlaubt bis zu 52 Wochen und überlässt die
    Einzelheiten einer Betriebsvereinbarung; der Standard folgt der üblichen Abrechnung je Kalenderhalbjahr
-   (`averagingPeriod`). Ob Abwesenheiten als Arbeitszeit zählen, ist festzulegen. Das Stundenkonto gleicht sich
+   (`averagingPeriod`), vorgeschrieben ist dieser Zeitraum nicht. Ob Abwesenheiten als Arbeitszeit zählen, ist festzulegen. Das Stundenkonto gleicht sich
    standardmäßig bis Ende des Halbjahrs aus (`accountBalancing`); `accountCarryShare` ist der feste Anteil der
    Alternative.
 6. **Abwesenheitsarten.** Welche Abwesenheiten das Soll senken und welche das Stundenkonto belasten

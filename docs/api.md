@@ -167,8 +167,8 @@ abgeschlossene Monate (`import.closed`) ist der Import gesperrt.
 
 | Methode | Pfad | Antwort |
 |---|---|---|
-| `GET` | `/api/rules` | `Rules` |
-| `PUT` | `/api/rules` | speichert `Rules` (Body), Antwort `Rules`; die Mindestruhe ist mindestens 11 Stunden |
+| `GET` | `/api/rules` | `Rules` mit `revision` (ab 0.55.0) |
+| `PUT` | `/api/rules` | speichert `Rules` (Body), Antwort `Rules` mit der neuen `revision`; wie beim Planungsmonat nur mit der gelesenen Revision (Kopfzeile `If-Match` oder Feld `revision`), sonst `428` `rules.revisionMissing`, hat inzwischen jemand anderer gespeichert, `409` `rules.conflict`; die Mindestruhe ist mindestens 11 Stunden, jeder Stundenwert höchstens 168 (eine Woche), jeder Prozentwert höchstens 100, `minFreeSundays` höchstens 5, sonst `400` mit `rules.values` |
 | `GET` | `/api/constraints` | `[{ "id", "level", "defaultWeight", "weight", "tunable" }]`; nur Regeln mit `tunable: true` nehmen ein Gewicht aus `Rules.weights` an, für die anderen gilt immer `defaultWeight`. Name und Beschreibung jeder Regel stehen in der Oberfläche |
 
 `Rules.nightDistribution`: `"HABIT"` (Standard: wer eine gewohnte Verteilung je Kategorie hat, behält ihren
@@ -397,8 +397,9 @@ Nachtausgleich in den Kennzahlen je Person (`PersonStats` in Analyse und Persone
 - `weekendLoad`, `holidayLoad`, `unpopularLoad`: dieselbe Last für Wochenenden, Feiertagsdienste und fair verteilte
   Dienste, wie die Fairness-Regeln sie vergleichen (Treffer `hit.fairWeekends` usw.); `null`, wenn nicht verglichen.
 
-Für `viewer` sind alle diese Felder `null`: Der Nachtausgleich würde die gewohnte Verteilung, Sperren oder
-Familienregeln verraten; die übrigen Lasten sieht wie ihn nur die Planung.
+Für `viewer` sind alle diese Felder `null`, und die Treffer der Fairness-Regeln (`hit.fairNights` usw.) fehlen:
+Der Nachtausgleich würde die gewohnte Verteilung, Sperren oder Familienregeln verraten; die übrigen Lasten sieht wie
+ihn nur die Planung.
 
 Problemliste: eine Liste `[{ "personId", "constraintId", "level", "date", "score", "code", "params" }]` mit jedem
 Treffer mit Abzug (`score < 0`), wie ihn `hits` liefert, und den Überbesetzungen (`overstaffing`), die keine Person
@@ -417,7 +418,9 @@ Ersatzruhe nach dem Monat (verbraucht und neu erworben, Arbeit an einem Feiertag
 Monate werden der Reihe nach abgeschlossen (`plan.previousOpen`) und rückwärts wieder geöffnet (`plan.nextClosed`).
 
 Exporte: Hat der Plan harte Verstöße, endet der Dateiname auf `-mit-verstoessen` und die erste Zeile der CSV
-nennt sie. CSV: Semikolon, UTF-8 mit BOM, eine Zeile je Person und Tag mit
+nennt sie. Gezählt wird auf den Eingaben, wie sie beim Export sind (wie die Analyse), nicht die beim Speichern des
+Plans gezählte Zahl: Eine Abwesenheit, ein geänderter Vormonat, eine Regel oder Stammdaten nach der Planung
+zählen mit. CSV: Semikolon, UTF-8 mit BOM, eine Zeile je Person und Tag mit
 `personId;Name;date;shiftCode;shiftId;start;end;hours;compRest;pinned;absenceCode` (Stunden mit Dezimalkomma).
 
 ## Erweiterungen
@@ -440,8 +443,10 @@ sie einschaltet; der Betrieb kann sie ganz ausblenden (`DISPOFOLD_PLUGINS_HIDDEN
 
 Für `viewer` enthalten `/api/dataset`, `/api/periods/{month}`, Pläne, Analyse, Personenansicht, Regel-Treffer,
 Abdeckung und `/api/months` keine Wünsche, keine Einschränkungen und keine Familienregeln; Stundenkonto,
-Ersatzruhe, gewohnte Verteilung und externe Id der Personen sind `null`. Abwesenheiten
-erscheinen nur als Art `ABW` (abwesend), ohne den Grund. Exporte antworten Lesern mit `403`.
+Ersatzruhe, gewohnte Verteilung und externe Id der Personen sind `null`, `dutyHistory` (Dienste der Vormonate je
+Schicht und Länge) und `areaStates` („nur von Hand“, „nie“ je Bereich, also Einschränkungen) fehlen; `areaIds`
+bleibt. Abwesenheiten erscheinen nur als Art `ABW` (abwesend), ohne den Grund. Treffer der
+Fairness-Regeln und des Ersatzruhe-Guthabens (`compRestBalance`) fehlen. Exporte antworten Lesern mit `403`.
 
 ## Desktop-Modus
 
@@ -496,6 +501,9 @@ Anfrage und Daten:
 | `candidates.span` | 400 | |
 | `rules.missing`, `rules.nightWindow`, `rules.values`, `rules.block`, `rules.accountShare`, `rules.weights`, `rules.timeZone` | 400 | |
 | `rules.minDailyRest` | 400 | `minHours` |
+| `request.rulesFormat` | 400 | |
+| `rules.revisionMissing` | 428 | |
+| `rules.conflict` | 409 | |
 
 Import:
 

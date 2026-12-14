@@ -60,4 +60,21 @@ public final class TestData {
                 List.of(new Holiday(month.atDay(8), "Testfeiertag")), types, people, List.of(), history,
                 List.of(period));
     }
+
+    /** The record with one value replaced, by the name of its component. */
+    @SuppressWarnings("unchecked")
+    public static <T extends Record> T with(T r, String name, Object value) {
+        try {
+            var components = r.getClass().getRecordComponents();
+            Object[] args = new Object[components.length];
+            Class<?>[] types = new Class<?>[components.length];
+            for (int i = 0; i < components.length; i++) {
+                types[i] = components[i].getType();
+                args[i] = components[i].getName().equals(name) ? value : components[i].getAccessor().invoke(r);
+            }
+            return (T) r.getClass().getDeclaredConstructor(types).newInstance(args);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 }
