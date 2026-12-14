@@ -10,7 +10,11 @@ import io.quarkus.security.identity.SecurityIdentity;
 import io.quarkus.security.identity.request.TrustedAuthenticationRequest;
 import io.smallrye.mutiny.Uni;
 
-/** Restores the identity from the form login cookie; users removed from APP_USERS lose their session. */
+/**
+ * Restores the identity from the form login cookie. Its name holds the user and a digest of the password hash
+ * ({@link AppUsers#sessionName}): users removed from APP_USERS or given a new hash lose their session. The restored
+ * identity keeps that name, as the renewed cookie is written from it.
+ */
 @ApplicationScoped
 public class SessionIdentityProvider implements IdentityProvider<TrustedAuthenticationRequest> {
 
@@ -25,9 +29,9 @@ public class SessionIdentityProvider implements IdentityProvider<TrustedAuthenti
     @Override
     public Uni<SecurityIdentity> authenticate(TrustedAuthenticationRequest request,
             AuthenticationRequestContext context) {
-        String username = request.getPrincipal();
-        return users.role(username)
-                .map(role -> Uni.createFrom().item(AppUserIdentityProvider.identity(username, role)))
+        String name = request.getPrincipal();
+        return users.sessionRole(name)
+                .map(role -> Uni.createFrom().item(AppUserIdentityProvider.identity(name, role)))
                 .orElseGet(() -> Uni.createFrom().failure(new AuthenticationFailedException()));
     }
 }
