@@ -70,6 +70,44 @@ class ImportTest {
     }
 
     @Test
+    void aPersonLeavingAfterAClosedMonthStaysExcludedAndComesBackOnce() throws Exception {
+        java.time.YearMonth closed = java.time.YearMonth.of(2037, 6);
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(TestData.dataset(closed)))
+                .post("/api/import/dataset?replace=true").then().statusCode(200);
+        given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + closed + "/solve").then()
+                .statusCode(202);
+        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(10)).until(() -> !given()
+                .get("/api/plans/" + closed).then().extract().jsonPath().getBoolean("solving"));
+        given().post("/api/plans/" + closed + "/finalize").then().statusCode(200);
+        try {
+            // the next import from the source no longer has P0006 (left after the closed month)
+            app.dispofold.model.Dataset next = TestData.dataset(closed.plusMonths(1));
+            app.dispofold.model.Dataset without = new app.dispofold.model.Dataset(next.format(), next.version(),
+                    next.source(), next.areas(), next.shifts(), next.demand(), next.holidays(), next.absenceTypes(),
+                    next.people().stream().filter(p -> !p.id().equals("P0006")).toList(), next.restrictions(),
+                    next.history(), next.periods());
+            io.restassured.path.json.JsonPath summary = given().contentType(ContentType.JSON)
+                    .body(mapper.writeValueAsString(without)).post("/api/import/dataset?replace=true").then()
+                    .statusCode(200).extract().jsonPath();
+            // the closed month keeps the person: excluded from the month after it, so plans and exports still have it
+            given().get("/api/dataset").then().body("people.size()", equalTo(6))
+                    .body("people.find { it.id == 'P0006' }.excludedFrom",
+                            equalTo(closed.plusMonths(1).atDay(1).toString()));
+            // and the summary names it
+            org.assertj.core.api.Assertions.assertThat(summary.getList(
+                    "warnings.findAll { it.code == 'import.keptForClosedMonth' }.params.personId"))
+                    .containsExactly("P0006");
+            // a later import with the person again has the person once, no longer excluded
+            given().contentType(ContentType.JSON).body(mapper.writeValueAsString(TestData.dataset(closed.plusMonths(2))))
+                    .post("/api/import/dataset?replace=true").then().statusCode(200);
+            given().get("/api/dataset").then().body("people.findAll { it.id == 'P0006' }.size()", equalTo(1))
+                    .body("people.find { it.id == 'P0006' }.excludedFrom", equalTo(null));
+        } finally {
+            given().post("/api/plans/" + closed + "/reopen").then().statusCode(200);
+        }
+    }
+
+    @Test
     void anImportIsRefusedWhileAnyMonthIsBeingPlanned() throws Exception {
         java.time.YearMonth planned = java.time.YearMonth.of(2034, 5);
         given().contentType(ContentType.JSON).body(mapper.writeValueAsString(TestData.dataset(planned)))

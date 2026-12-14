@@ -108,7 +108,12 @@ Korrekturdatei dazwischen angewendet wurde), ist es kein Konflikt. Ein gesetztes
 Parameter, nicht die Demodaten) behält Personen, die der neue Datensatz nicht enthält, die aber in Dispofold
 `excludedFrom` haben oder die sein Abschnitt `appliedCorrections` mit `"exclude": true` nennt: mit ihrer Historie,
 ihren Einschränkungen auf bekannte Schichten und ihren bekannten Bereichen, mit `excludedFrom` (der Tag aus dem
-alten Ausgangsstand oder aus Dispofold, sonst wie oben berechnet). Sie gehören zum Import und zum Ausgangsstand,
+alten Ausgangsstand oder aus Dispofold, sonst wie oben berechnet). Ebenso behält er Personen, die der neue
+Datensatz nicht enthält, die aber in einem abgeschlossenen Monat vorkommen (in dessen Plan oder Historie): Sie
+bekommen `excludedFrom` am ersten Tag nach dem letzten abgeschlossenen Monat, verlieren in offenen Monaten ab diesem
+Tag ihre Dienste und Eingaben, und die Antwort nennt jede in `warnings` (`import.keptForClosedMonth` mit `personId`
+und `from`). So bleibt ein abgeschlossener Monat auswertbar und exportierbar; kommt die Person in einem späteren
+Import wieder, gilt sie wieder ohne Ausschluss. Sie gehören zum Import und zum Ausgangsstand,
 sind also keine Änderung seit dem Import und kein Hinweis `corrections.personMissing`. Danach ist der neue, unveränderte Import der Ausgangsstand; wurde
 etwas übernommen, bleibt `changedSinceImport` wahr. Installationen aus älteren Versionen haben bis zum nächsten
 Import keinen Ausgangsstand (`409` `corrections.noBaseline`).

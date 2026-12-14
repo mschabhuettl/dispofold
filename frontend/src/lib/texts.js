@@ -1566,6 +1566,7 @@ export const TEXTS = {
   'error.import.unknownPerson': '{kind} verweist auf die unbekannte Person {personId}.',
   'error.import.unknownShift': '{kind} von Person {personId} verweist auf die unbekannte Schicht {shiftId}.',
   'error.import.unknownAbsenceType': 'Abwesenheit von Person {personId} am {date}: unbekannte Abwesenheitsart {typeCode}.',
+  'error.import.keptForClosedMonth': 'Person {personId} fehlt im Import, kommt aber in einem abgeschlossenen Monat vor. Sie bleibt erhalten und ist ab {from} ausgeschlossen.',
   'error.import.sickTwice': 'Mehr als eine Abwesenheitsart ist als Krankenstand markiert. Höchstens eine Art darf es sein.',
   'error.import.badMonth': 'Historie von Person {personId}: „{month}“ ist kein Monat im Format JJJJ-MM.',
   'error.import.badHistorySource': 'Historie von Person {personId}, {month}: die Quelle muss „import“ oder „plan“ sein.',
