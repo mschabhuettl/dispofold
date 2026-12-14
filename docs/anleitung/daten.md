@@ -150,8 +150,8 @@ wählen und dessen Plan unter **Plan importieren** zurückholen.
   Ordner Downloads, eine Meldung nennt den Namen.
 - Während einer Planung ist der Export gesperrt.
 - Hat der Plan Regelverstöße, endet der Dateiname auf `-mit-verstoessen`. In XLSX heißt das Blatt „Dienstplan mit
-  Verstößen“ und trägt den Hinweis „Achtung: … Regelverstöße, Plan nicht verwendbar“; in CSV steht dieser Hinweis
-  in der ersten Zeile.
+  Verstößen“ und trägt den Hinweis „Achtung: … Regelverstöße, Plan nicht verwendbar“ (bei einem „Regelverstoß“); in
+  CSV steht dieser Hinweis in der ersten Zeile.
 
 ### Korrekturdatei
 

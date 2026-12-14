@@ -24,4 +24,10 @@ class PlanExporterCodesTest {
                 .containsEntry("A-N", "N");
         assertThat(codes.values()).doesNotHaveDuplicates();
     }
+
+    @Test
+    void theMarkOfAPlanWithViolationsCountsInTheSingularAndThePlural() {
+        assertThat(PlanExporter.violationMark(1)).isEqualTo("Achtung: 1 Regelverstoß, Plan nicht verwendbar");
+        assertThat(PlanExporter.violationMark(2)).isEqualTo("Achtung: 2 Regelverstöße, Plan nicht verwendbar");
+    }
 }

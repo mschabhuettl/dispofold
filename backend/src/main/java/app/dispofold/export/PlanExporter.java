@@ -75,7 +75,8 @@ public class PlanExporter {
 
     /** Line in front of the data when the plan breaks hard rules. */
     public static String violationMark(int hardViolations) {
-        return "Achtung: " + hardViolations + " Regelverstöße, Plan nicht verwendbar";
+        return "Achtung: " + hardViolations + (hardViolations == 1 ? " Regelverstoß" : " Regelverstöße")
+                + ", Plan nicht verwendbar";
     }
 
     /**
