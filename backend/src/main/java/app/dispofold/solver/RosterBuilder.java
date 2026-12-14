@@ -603,7 +603,8 @@ public final class RosterBuilder {
                 pin(c, given);
                 c.setPlannerPinned(true);
                 missing(c, assignment.compRest() ? null : assignment.shiftId());
-            } else if (fix != null) {
+            } else if (fix != null && !(exact && assignment != null)) {
+                // the analysis scores a stored cell as stored, even where the period has another fixed duty
                 pin(c, fix.shiftId() == null ? null : options.get(fix.shiftId()));
                 c.setPlannerPinned(true);
                 missing(c, fix.shiftId());
