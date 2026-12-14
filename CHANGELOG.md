@@ -5,9 +5,9 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
-- **Anmeldung nach dem Update:** Nach der Neuanmeldung erschien einmal eine Datenseite statt der Oberfläche,
-  wenn vorher eine Anfrage mit der beendeten Sitzung gelaufen war (offener Tab, Lesezeichen). Die Anmeldung führt
-  jetzt immer zur Oberfläche.
+- **Anmeldung nach dem Update:** Die Anmeldeseite verwirft einen gemerkten Rückweg, die Anmeldung führt also immer
+  zur Oberfläche. Bisher erschien nach der Neuanmeldung einmal eine Datenseite statt der Oberfläche, wenn vorher
+  eine Anfrage mit der beendeten Sitzung gelaufen war (offener Tab, Lesezeichen).
 
 ## 0.55.0 (2026-12-14)
 
