@@ -171,4 +171,25 @@ class ChristmasEveNewYearsEveTest {
         assertThat(person(a, "P0003").freeDaysOpenAfter()).as("none open, none taken").isNull();
         assertThat(a.hardViolations()).isZero();
     }
+
+    @Test
+    void aDayOffInTheDecemberItselfTakesOnlyWhatWasOpenBefore() {
+        // the hours of this December depend on its plan, as compensatory rest earned in a month: open from January
+        PlanningInput base = input(WEEKDAYS, WEEKDAYS, List.of(duty("P0004", WEEKDAYS, 24, "DR-T")));
+        Dataset d = base.dataset();
+        List<AbsenceType> types = new ArrayList<>(d.absenceTypes());
+        types.add(new AbsenceType("EZ", "Ersatztag 24./31.12.", true, false, false, "#C9B3E6",
+                AbsenceCredit.FREE_DAY_HOURS));
+        Period p = d.periods().get(0);
+        List<Absence> absences = new ArrayList<>(p.absences());
+        absences.add(new Absence("P0004", WEEKDAYS.atDay(29), "EZ"));
+        Period period = new Period(WEEKDAYS, absences, p.wishes(), p.fixed(), p.previousDuties());
+        Dataset dataset = new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), d.demand(),
+                d.holidays(), types, d.people(), d.restrictions(), d.history(), List.of(period));
+        PersonStats s = person(new TimefoldPlanningFacade().analyze(
+                new PlanningInput(dataset, period, base.rules(), base.assignments())), "P0004");
+        assertThat(s.creditedHours()).isZero();
+        assertThat(s.freeDaysWithoutHours()).isEqualTo(1);
+        assertThat(s.freeDaysOpenAfter()).containsExactly(new FreeDayHours(WEEKDAYS.atDay(24), 12));
+    }
 }
