@@ -375,6 +375,9 @@ public class PlanService {
         // The weights that apply, defaults included (a changed default changes plans too), in the order of their ids,
         // and the version of how the rules count.
         Rules rules = in.rules().withThoroughness(null).withWeights(effectiveWeights(in.rules().weights()));
+        // The free days of 24 and 31 December count only in a December they reach, there whatever month they start in.
+        rules = rules.withChristmasEveNewYearsEveFrom(
+                month.getMonthValue() == 12 && rules.christmasEveNewYearsEveFree(month) ? month : null);
         int version = facades.isResolvable() ? facades.get().rulesVersion() : 0;
         return boundary.isEmpty() ? hash(List.of(relevant, period, rules, version))
                 : hash(List.of(relevant, period, rules, boundary, version));
@@ -1328,7 +1331,7 @@ public class PlanService {
                     .map(s -> new HistoryEntry(s.personId(), month.toString(), HistoryEntry.PLAN, s.nights(),
                             s.weekendsWorked(), s.holidays(), s.unpopular(), s.wishes(), s.wishesMet(),
                             s.plannedHours(), s.accountAfter(), s.compRestBalanceAfter(), s.compRestPlanned(),
-                            s.compRestEarned(), weekly.get(s.personId())))
+                            s.compRestEarned(), weekly.get(s.personId()), s.freeDaysOpenAfter()))
                     .toList();
             StoredPlan stored = store.plan(month).orElseThrow();
             store.saveHistoryAndPlan(entries, with(p, PlanStatus.CLOSED, p.score(), p.assignments()),

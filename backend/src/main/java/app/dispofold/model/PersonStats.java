@@ -1,5 +1,7 @@
 package app.dispofold.model;
 
+import java.util.List;
+
 import com.fasterxml.jackson.annotation.JsonInclude;
 
 /**
@@ -43,6 +45,15 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  * @param accountCap the most the goal may be (target plus {@code maxOverTargetPercent}); null with {@code accountRest}
  * @param creditFallbackDays days of absences whose type credits the replaced duty while the data does not say which
  *        duty that was: credited with weekly hours / 5 on workdays instead; null when there are none and for viewers
+ * @param freeDayHoursEarned hours of duties on 24 and 31 December (each calendar day 00:00 to 24:00) that are owed
+ *        as paid days off ({@link Rules#christmasEveNewYearsEveFrom()}); null when the setting is off for the month
+ *        and for viewers
+ * @param freeDaysOpenAfter open days off for 24 and 31 December after the month, oldest first; null where the month
+ *        has none of them (the setting off, none open before, no absence that takes one) and for viewers
+ * @param freeDaysWithoutHours days of an absence whose type credits an open day off ({@link
+ *        AbsenceCredit#FREE_DAY_HOURS}) while none was open: credited with nothing; null when there are none
+ * @param freeDaysEarnedInMonth such days on or after a day off earned in the same month (24 or 31 December): that one
+ *        can be taken from the next month on, the day is credited with nothing; null when there are none
  */
 public record PersonStats(String personId, double targetHours, double creditedHours, double plannedHours,
         double accountBefore, double accountAfter, int duties, int nights, int weekendsWorked, int weekendsOff,
@@ -55,5 +66,9 @@ public record PersonStats(String personId, double targetHours, double creditedHo
         @JsonInclude(JsonInclude.Include.NON_NULL) Double periodBalance,
         @JsonInclude(JsonInclude.Include.NON_NULL) Double accountRest,
         @JsonInclude(JsonInclude.Include.NON_NULL) Double accountCap,
-        @JsonInclude(JsonInclude.Include.NON_NULL) Integer creditFallbackDays) {
+        @JsonInclude(JsonInclude.Include.NON_NULL) Integer creditFallbackDays,
+        @JsonInclude(JsonInclude.Include.NON_NULL) Double freeDayHoursEarned,
+        @JsonInclude(JsonInclude.Include.NON_NULL) List<FreeDayHours> freeDaysOpenAfter,
+        @JsonInclude(JsonInclude.Include.NON_NULL) Integer freeDaysWithoutHours,
+        @JsonInclude(JsonInclude.Include.NON_NULL) Integer freeDaysEarnedInMonth) {
 }
