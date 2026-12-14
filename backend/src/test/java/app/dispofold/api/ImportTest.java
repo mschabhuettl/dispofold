@@ -78,6 +78,7 @@ class ImportTest {
                 .statusCode(202);
         org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(10)).until(() -> !given()
                 .get("/api/plans/" + closed).then().extract().jsonPath().getBoolean("solving"));
+        cell(closed, "P0006", 5, "AN-T");
         given().post("/api/plans/" + closed + "/finalize").then().statusCode(200);
         try {
             // the next import from the source no longer has P0006 (left after the closed month)
@@ -93,6 +94,9 @@ class ImportTest {
             given().get("/api/dataset").then().body("people.size()", equalTo(6))
                     .body("people.find { it.id == 'P0006' }.excludedFrom",
                             equalTo(closed.plusMonths(1).atDay(1).toString()));
+            // the closed month's analysis still counts the person's duty
+            given().get("/api/plans/" + closed + "/analysis").then().statusCode(200)
+                    .body("people.find { it.personId == 'P0006' }.plannedHours", org.hamcrest.Matchers.greaterThan(0f));
             // and the summary names it
             org.assertj.core.api.Assertions.assertThat(summary.getList(
                     "warnings.findAll { it.code == 'import.keptForClosedMonth' }.params.personId"))

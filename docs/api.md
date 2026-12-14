@@ -109,7 +109,9 @@ Parameter, nicht die Demodaten) behält Personen, die der neue Datensatz nicht e
 `excludedFrom` haben oder die sein Abschnitt `appliedCorrections` mit `"exclude": true` nennt: mit ihrer Historie,
 ihren Einschränkungen auf bekannte Schichten und ihren bekannten Bereichen, mit `excludedFrom` (der Tag aus dem
 alten Ausgangsstand oder aus Dispofold, sonst wie oben berechnet). Ebenso behält er Personen, die der neue
-Datensatz nicht enthält, die aber in einem abgeschlossenen Monat vorkommen (in dessen Plan oder Historie): Sie
+Datensatz nicht enthält, die aber in einem abgeschlossenen Monat vorkommen (in dessen Plan oder Historie; der
+Abschluss schreibt für jede Person der damaligen Stammdaten einen Eintrag, es sind also alle, die beim Abschluss
+da waren): Sie
 bekommen `excludedFrom` am ersten Tag nach dem letzten abgeschlossenen Monat, verlieren in offenen Monaten ab diesem
 Tag ihre Dienste und Eingaben, und die Antwort nennt jede in `warnings` (`import.keptForClosedMonth` mit `personId`
 und `from`). So bleibt ein abgeschlossener Monat auswertbar und exportierbar; kommt die Person in einem späteren

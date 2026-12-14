@@ -18,7 +18,8 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 - **Import nach einem abgeschlossenen Monat:** Fehlte im nächsten Import eine Person, die in einem abgeschlossenen
   Monat vorkommt (etwa nach einem Austritt), verschwand sie aus den Stammdaten, und damit verschwanden ihre Dienste
-  aus Export und Auswertung des abgeschlossenen Monats. Der Import behält sie jetzt wie eine ausgeschlossene Person,
+  aus Export und Auswertung des abgeschlossenen Monats. Das betrifft jede Person, die beim Abschluss eines Monats in
+  den Stammdaten war. Der Import behält sie jetzt wie eine ausgeschlossene Person,
   ab dem ersten Tag nach dem letzten abgeschlossenen Monat, und nennt sie unter den Warnungen. In offenen Monaten
   verliert sie ab diesem Tag ihre Dienste und Eingaben wie bisher. Kommt sie in einem späteren Import wieder, gilt
   sie wieder normal ([REST-Schnittstelle](docs/api.md#stammdaten-und-import)).
