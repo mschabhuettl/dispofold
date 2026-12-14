@@ -68,7 +68,8 @@ class DecemberGoldenTest {
         Dataset dataset = new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), d.demand(),
                 List.of(new Holiday(MONTH.atDay(8), "Mariä Empfängnis"), new Holiday(MONTH.atDay(25), "Christtag"),
                         new Holiday(MONTH.atDay(26), "Stefanitag")),
-                // compensatory rest protects the whole day by default since 0.57.0, a change of its own: here as in 0.56.0
+                // the test checks that the setting for 24 and 31 December, off, changes nothing, not the other defaults:
+                // compensatory rest without whole day protection is set explicitly, as the 0.56.0 default
                 d.absenceTypes().stream().map(t -> t.compensatoryRest() ? new AbsenceType(t.code(), t.name(),
                         t.reducesTarget(), t.chargesAccount(), true, t.color(), t.credit(), t.sick(), false) : t)
                         .toList(),

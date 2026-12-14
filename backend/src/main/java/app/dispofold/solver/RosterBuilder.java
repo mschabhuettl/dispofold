@@ -599,7 +599,7 @@ public final class RosterBuilder {
             c.setNextDayProtected(nextDayProtected);
             // as the types of compensatory rest protect the whole day (no such type: as by the default)
             c.setCompRestProtects(absenceTypes.values().stream().filter(AbsenceType::compensatoryRest)
-                    .allMatch(AbsenceType::protectsWholeDay));
+                    .noneMatch(t -> !t.protectsWholeDay()));
             c.setOutsideEmployment(!p.employedOn(d));
             c.setNever(Set.copyOf(never));
             c.setOnRequest(Set.copyOf(onRequest));
