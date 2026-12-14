@@ -263,6 +263,7 @@ export const TEXTS = {
   'areaMatrix.statusHintArea': 'Eine Person wählen: hier steht dann, woher der Bereich kommt und welche Ausnahmen es gibt.',
   'areaMatrix.group': '{state}: {count}',
   'areaMatrix.groupEmpty': 'Niemand.',
+  'rules.conflict': 'Jemand anderer hat die Regeln inzwischen gespeichert. Sie sind neu gelesen, die eigenen Änderungen stehen noch darin: bitte prüfen und erneut speichern.',
   'areaMatrix.conflict':'Jemand anderer hat inzwischen gespeichert. Die Tabelle ist neu gelesen, die eigenen Änderungen stehen noch darin: bitte prüfen und erneut speichern.',
   'areaState.plannable': 'planbar',
   'areaState.manual': 'nur von Hand',
@@ -1661,6 +1662,9 @@ export const TEXTS = {
   'error.rules.accountShare': 'Der Ausgleich des Stundenkontos muss zwischen 0 und 100 % liegen.',
   'error.rules.weights': 'Gewichte müssen ganze Zahlen ab 0 sein.',
   'error.rules.timeZone': 'Unbekannte Zeitzone.',
+  'error.rules.conflict': 'Die Regeln wurden inzwischen von jemand anderem geändert.',
+  'error.rules.revisionMissing': 'Die Regeln wurden ohne Versionsstand gesendet. Bitte die Seite neu laden.',
+  'error.request.rulesFormat': 'Die Regeln haben ein ungültiges Format.',
 
   // desktop program: access, updates and update bundles
   'error.desktop.restarting': 'Dispofold startet neu.',

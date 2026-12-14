@@ -143,3 +143,13 @@ test('the message after saving a cell: Fixiert or Fixierung gelöst when only th
   assert.equal(cellSavedText(duty, { shiftId: 'S2', compRest: false, pinned: true }, 'A', 'Mi 13.01.'), 'Geändert und gespeichert: A, Mi 13.01.');
   assert.equal(cellSavedText(duty, { shiftId: null, compRest: true, pinned: false }, 'A', 'Mi 13.01.'), 'Geändert und gespeichert: A, Mi 13.01.');
 });
+
+test('rules page: after a conflict only the own changes go onto the newer rules', async () => {
+  const { ownChanges } = await import('../src/views/rules.js');
+  const loaded = { revision: 3, minDailyRestHours: 11, maxDutyHours: 12, thoroughness: 'NORMAL' };
+  const edited = { revision: 3, minDailyRestHours: 11, maxDutyHours: 10, thoroughness: 'NORMAL' };
+  // someone else raised the rest meanwhile: it stays, only the own change to the duty length is kept
+  assert.deepEqual(ownChanges(loaded, edited), { maxDutyHours: 10 });
+  assert.deepEqual(ownChanges({ wishes: 5, rest: 1 }, { wishes: 7, rest: 1 }), { wishes: 7 });
+  assert.deepEqual(ownChanges(loaded, { ...loaded, revision: 4 }), {});
+});

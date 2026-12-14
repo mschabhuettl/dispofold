@@ -1,6 +1,6 @@
 // Regeln & Gewichte: planning goals with one Wichtigkeit each and the night setting, the limits of law and works
 // agreement (locked until "Ändern"), and under "Erweitert" every weight, the night window and the rule catalogue.
-import { guarded, h } from '../lib/dom.js';
+import { guarded, h, toast } from '../lib/dom.js';
 import { isDemo } from '../lib/demo.js';
 import { constraintDescription, constraintLabel } from '../lib/codes.js';
 import { CUSTOM, GROUPS, applyLevel, groupLevel, nightDistribution, nightRuleMissing } from '../lib/rule-groups.js';
@@ -81,7 +81,8 @@ const NIGHT_MODES = [['HABIT', t('rules.night.habit')], ['EVEN', t('rules.night.
 const LAW_FIELDS = ['minDailyRestHours', 'minWeeklyRestHours', 'maxDutyHours', 'maxWeekHours', 'maxAverageWeekHours',
   'averagingPeriod', 'averagingWeeks', 'averageTolerancePercent', 'minFreeSundays', 'freeInsideAbsence', 'holidayWorkEarnsCompRest'];
 
-export async function render(root, ctx) {
+/** kept: the own changes ({ params, weights }) of a save that conflicted, put onto the rules read again. */
+export async function render(root, ctx, kept = null) {
   const { api, canEdit } = ctx;
   const [constraints, rules, dataset] = await Promise.all([api.constraints(), api.rules(), ctx.dataset().catch(() => null)]);
   const demo = isDemo(dataset);
@@ -106,13 +107,19 @@ export async function render(root, ctx) {
   params.usualShiftPercent ??= 5;
   params.habitMonths ??= 4;
   params.thoroughness ??= 'NORMAL';
+  const loaded = { ...params };
+  const loadedWeights = { ...weights };
+  if (kept) {
+    Object.assign(params, kept.params);
+    Object.assign(weights, kept.weights);
+  }
 
   root.append(h('h1', {}, t('nav.rules')));
   if (!canEdit) root.append(h('p.alert', {}, t('rules.readonly')));
 
-  let dirty = false;
+  let dirty = Boolean(kept);
   let edits = 0; // counts changes, so that a save does not clear an edit made while it was under way
-  const status = h('span.muted', { role: 'status' });
+  const status = h('span.muted', { role: 'status' }, kept ? t('rules.unsaved') : '');
   const saveBar = canEdit && h('div.save-bar', {}, h('button.btn.btn-primary', { type: 'button', onclick: save }, t('common.save')), status);
   const descriptions = [];
   const weightInputs = {};
@@ -294,11 +301,37 @@ export async function render(root, ctx) {
     if (!form.reportValidity()) return;
     const body = { ...params, weights: weightsToSave(constraints, weights, rules.weights) };
     const sent = edits;
-    if (await guarded(async () => { await api.saveRules(body); return true; }, t('rules.saved')) && edits === sent) {
+    let conflict = false;
+    const saved = await guarded(async () => {
+      try {
+        params.revision = (await api.saveRules(body)).revision;
+        return true;
+      } catch (e) {
+        if (e.code !== 'rules.conflict') throw e;
+        conflict = true;
+        return false;
+      }
+    });
+    if (conflict) {
+      // someone else saved meanwhile: read anew, keep only the own changes on top, save again
+      const own = { params: ownChanges(loaded, params), weights: ownChanges(loadedWeights, weights) };
+      root.replaceChildren();
+      await render(root, ctx, own);
+      toast(t('rules.conflict'), true);
+      return;
+    }
+    if (saved) toast(t('rules.saved'));
+    if (saved && edits === sent) {
       dirty = false;
       status.textContent = '';
     }
   }
+}
+
+/** The values that differ from those read (not the revision): the own changes of the page. */
+export function ownChanges(read, now) {
+  return Object.fromEntries(Object.entries(now)
+    .filter(([key, value]) => key !== 'revision' && JSON.stringify(value) !== JSON.stringify(read[key])));
 }
 
 /** A share (0..1) in percent, rounded so that 0.29 shows as 29 and not 28.999…. */

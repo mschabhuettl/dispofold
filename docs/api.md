@@ -155,8 +155,8 @@ abgeschlossene Monate (`import.closed`) ist der Import gesperrt.
 
 | Methode | Pfad | Antwort |
 |---|---|---|
-| `GET` | `/api/rules` | `Rules` |
-| `PUT` | `/api/rules` | speichert `Rules` (Body), Antwort `Rules`; die Mindestruhe ist mindestens 11 Stunden, jeder Stundenwert höchstens 168 (eine Woche), jeder Prozentwert höchstens 100, `minFreeSundays` höchstens 5, sonst `400` mit `rules.values` |
+| `GET` | `/api/rules` | `Rules` mit `revision` (ab 0.55.0) |
+| `PUT` | `/api/rules` | speichert `Rules` (Body), Antwort `Rules` mit der neuen `revision`; wie beim Planungsmonat nur mit der gelesenen Revision (Kopfzeile `If-Match` oder Feld `revision`), sonst `428` `rules.revisionMissing`, hat inzwischen jemand anderer gespeichert, `409` `rules.conflict`; die Mindestruhe ist mindestens 11 Stunden, jeder Stundenwert höchstens 168 (eine Woche), jeder Prozentwert höchstens 100, `minFreeSundays` höchstens 5, sonst `400` mit `rules.values` |
 | `GET` | `/api/constraints` | `[{ "id", "level", "defaultWeight", "weight", "tunable" }]`; nur Regeln mit `tunable: true` nehmen ein Gewicht aus `Rules.weights` an, für die anderen gilt immer `defaultWeight`. Name und Beschreibung jeder Regel stehen in der Oberfläche |
 
 `Rules.nightDistribution`: `"HABIT"` (Standard: wer eine gewohnte Verteilung je Kategorie hat, behält ihren
@@ -487,6 +487,9 @@ Anfrage und Daten:
 | `candidates.span` | 400 | |
 | `rules.missing`, `rules.nightWindow`, `rules.values`, `rules.block`, `rules.accountShare`, `rules.weights`, `rules.timeZone` | 400 | |
 | `rules.minDailyRest` | 400 | `minHours` |
+| `request.rulesFormat` | 400 | |
+| `rules.revisionMissing` | 428 | |
+| `rules.conflict` | 409 | |
 
 Import:
 

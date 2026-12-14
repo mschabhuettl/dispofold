@@ -8,11 +8,17 @@ import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response.Status;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import app.dispofold.model.Rules;
 import app.dispofold.store.Store;
@@ -33,10 +39,21 @@ public class RulesResource {
     @Inject
     PlanService plans;
 
+    @Inject
+    ObjectMapper mapper;
+
+    /** The rules with their {@code revision}. */
     @GET
     @Path("rules")
-    public Rules get() {
-        return shown(store.rules());
+    public ObjectNode get() {
+        Store.StoredRules stored = store.storedRules();
+        return withRevision(shown(stored.rules()), stored.revision());
+    }
+
+    private ObjectNode withRevision(Rules rules, long revision) {
+        ObjectNode node = mapper.valueToTree(rules);
+        node.put("revision", revision);
+        return node;
     }
 
     /** The rules as the API shows them: the months of the habits always with their effective value. */
@@ -44,10 +61,21 @@ public class RulesResource {
         return rules.withHabitMonths(rules.habitWindow());
     }
 
+    /**
+     * Stores the rules if they are based on the stored revision (header {@code If-Match} or body field
+     * {@code revision}), as the planning month; the answer has the new revision.
+     */
     @PUT
     @Path("rules")
     @RolesAllowed("planner")
-    public Rules put(Rules rules) {
+    public ObjectNode put(@HeaderParam("If-Match") String ifMatch, ObjectNode body) {
+        Long revision = body == null ? null : revision(ifMatch, body.remove("revision"));
+        Rules rules;
+        try {
+            rules = body == null ? null : mapper.treeToValue(body, Rules.class);
+        } catch (JsonProcessingException | IllegalArgumentException e) {
+            throw ApiErrors.error(Status.BAD_REQUEST, "request.rulesFormat", "Regeln im falschen Format");
+        }
         String problem = problem(rules);
         if (problem != null) {
             throw ApiErrors.error(Status.BAD_REQUEST, problem,
@@ -58,8 +86,21 @@ public class RulesResource {
         // shown by GET and sent back, or set again after another value, keeps the plans of before current.
         Rules saved = rules.habitMonths() != null && rules.habitMonths() == Rules.DEFAULT_HABIT_MONTHS
                 ? rules.withHabitMonths(null) : rules;
-        store.saveRules(saved);
-        return shown(saved);
+        try {
+            return withRevision(shown(saved), store.saveRules(saved, revision));
+        } catch (Store.ConflictException e) {
+            throw ApiErrors.error(Status.CONFLICT, "rules.conflict", "Die Regeln wurden inzwischen geändert");
+        }
+    }
+
+    private static Long revision(String ifMatch, JsonNode inBody) {
+        String value = ifMatch != null ? ifMatch.replace("\"", "").trim()
+                : inBody != null && !inBody.isNull() ? inBody.asText() : null;
+        try {
+            return Long.parseLong(value);
+        } catch (NumberFormatException e) {
+            throw ApiErrors.error(Status.PRECONDITION_REQUIRED, "rules.revisionMissing", "Revision der Regeln fehlt");
+        }
     }
 
     /** The error code of the first reason why the rules cannot be used, or null. */

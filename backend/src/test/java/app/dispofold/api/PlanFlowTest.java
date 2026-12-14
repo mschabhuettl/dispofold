@@ -37,6 +37,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.TestProfile;
 import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
+import io.restassured.response.ValidatableResponse;
 
 @QuarkusTest
 @TestProfile(FakeFacadeProfile.class)
@@ -90,6 +91,12 @@ class PlanFlowTest {
     Plan plan() throws Exception {
         return mapper.convertValue(given().get("/api/plans/" + MONTH).then().statusCode(200).extract()
                 .jsonPath().getMap("plan"), Plan.class);
+    }
+
+    /** PUT /api/rules on the stored revision: the tests change the rules one after the other. */
+    static ValidatableResponse putRules(String rules) {
+        long revision = given().get("/api/rules").then().extract().jsonPath().getLong("revision");
+        return given().contentType(ContentType.JSON).header("If-Match", revision).body(rules).put("/api/rules").then();
     }
 
     @Test
@@ -262,14 +269,14 @@ class PlanFlowTest {
         // solve takes its budget
         String rules = given().get("/api/rules").then().extract().asString();
         String thorough = rules.replaceFirst("\\}$", ",\"thoroughness\":\"THOROUGH\"}");
-        given().contentType(ContentType.JSON).body(thorough).put("/api/rules").then().statusCode(200);
+        putRules(thorough).statusCode(200);
         given().get("/api/plans/" + MONTH).then().body("stale", equalTo(false));
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
                 .statusCode(202);
         assertThat(facade.lastOptions().moveLimit())
                 .isEqualTo(app.dispofold.planning.SolveBudget.of(app.dispofold.model.Thoroughness.THOROUGH).moves());
         await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
-        given().contentType(ContentType.JSON).body(rules).put("/api/rules").then().statusCode(200);
+        putRules(rules).statusCode(200);
 
         // the planning month changes after the solve: the plan is stale until it is solved again
         String period = "{\"month\":null,\"absences\":[{\"personId\":\"P0004\",\"date\":\"" + MONTH.atDay(12)
@@ -439,8 +446,8 @@ class PlanFlowTest {
     @Test
     void veryThoroughSearchesTenMillionMovesOrTwoHours() {
         String rules = given().get("/api/rules").then().extract().asString();
-        given().contentType(ContentType.JSON).body(rules.replaceFirst("\\}$", ",\"thoroughness\":\"VERY_THOROUGH\"}"))
-                .put("/api/rules").then().statusCode(200).body("thoroughness", equalTo("VERY_THOROUGH"));
+        putRules(rules.replaceFirst("\\}$", ",\"thoroughness\":\"VERY_THOROUGH\"}")).statusCode(200)
+                .body("thoroughness", equalTo("VERY_THOROUGH"));
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
                 .statusCode(202);
         assertThat(facade.lastOptions().moveLimit()).isEqualTo(10_000_000);
@@ -448,10 +455,9 @@ class PlanFlowTest {
         // still a move budget: no stop on missing improvement, so a run that ends by its moves is reproducible
         assertThat(facade.lastOptions().unimprovedSeconds()).isZero();
         await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
-        given().contentType(ContentType.JSON).body(rules).put("/api/rules").then().statusCode(200);
+        putRules(rules).statusCode(200);
         // an unknown level is refused
-        given().contentType(ContentType.JSON).body(rules.replaceFirst("\\}$", ",\"thoroughness\":\"ENDLESS\"}"))
-                .put("/api/rules").then().statusCode(400);
+        putRules(rules.replaceFirst("\\}$", ",\"thoroughness\":\"ENDLESS\"}")).statusCode(400);
     }
 
     @Test
@@ -490,12 +496,11 @@ class PlanFlowTest {
         // a weight set by hand: its default no longer counts, and storing the default itself changes nothing
         String rules = given().get("/api/rules").then().extract().asString();
         Rules own = mapper.readValue(rules, Rules.class);
-        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(own.withWeights(Map.of("wishes", 10L))))
-                .put("/api/rules").then().statusCode(200);
+        putRules(mapper.writeValueAsString(own.withWeights(Map.of("wishes", 10L)))).statusCode(200);
         given().get("/api/plans/" + MONTH).then().body("stale", equalTo(false));
         FakePlanningFacade.wishesDefault = 20;
         given().get("/api/plans/" + MONTH).then().body("stale", equalTo(false));
-        given().contentType(ContentType.JSON).body(rules).put("/api/rules").then().statusCode(200);
+        putRules(rules).statusCode(200);
     }
 
     @Test
@@ -507,12 +512,10 @@ class PlanFlowTest {
 
         String rules = given().get("/api/rules").then().extract().asString();
         Rules own = mapper.readValue(rules, Rules.class);
-        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(own.withHabitMonths(12)))
-                .put("/api/rules").then().statusCode(200).body("habitMonths", equalTo(12));
+        putRules(mapper.writeValueAsString(own.withHabitMonths(12))).statusCode(200).body("habitMonths", equalTo(12));
         given().get("/api/plans/" + MONTH).then().body("stale", equalTo(true));
-        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(own.withHabitMonths(13)))
-                .put("/api/rules").then().statusCode(400);
-        given().contentType(ContentType.JSON).body(rules).put("/api/rules").then().statusCode(200);
+        putRules(mapper.writeValueAsString(own.withHabitMonths(13))).statusCode(400);
+        putRules(rules).statusCode(200);
         given().get("/api/plans/" + MONTH).then().body("stale", equalTo(false));
     }
 
@@ -525,7 +528,7 @@ class PlanFlowTest {
 
         // GET shows the effective value; sending it back unchanged stores nothing new
         String shown = given().get("/api/rules").then().body("habitMonths", equalTo(4)).extract().asString();
-        given().contentType(ContentType.JSON).body(shown).put("/api/rules").then().statusCode(200)
+        putRules(shown).statusCode(200)
                 .body("habitMonths", equalTo(4));
         given().get("/api/plans/" + MONTH).then().body("stale", equalTo(false));
     }
@@ -810,7 +813,7 @@ class PlanFlowTest {
                 .body("nightStart", equalTo("22:00"));
         String rules = given().get("/api/rules").then().extract().asString()
                 .replace("\"weights\":{}", "\"weights\":{\"wishes\":77,\"rest\":5,\"onRequest\":3}");
-        given().contentType(ContentType.JSON).body(rules).put("/api/rules").then().statusCode(200);
+        putRules(rules).statusCode(200);
         // Saved weights of constraints that are not tunable (any more, like onRequest) still load and are ignored.
         given().get("/api/rules").then().statusCode(200).body("weights.onRequest", equalTo(3));
         given().get("/api/constraints").then().statusCode(200)
@@ -818,21 +821,19 @@ class PlanFlowTest {
                 .body("find { it.id == 'wishes' }.tunable", equalTo(true))
                 .body("find { it.id == 'rest' }.weight", equalTo(1))
                 .body("find { it.id == 'rest' }.tunable", equalTo(false));
-        given().contentType(ContentType.JSON)
-                .body(rules.replace("\"weights\":{\"wishes\":77,\"rest\":5,\"onRequest\":3}", "\"weights\":{}"))
-                .put("/api/rules").then().statusCode(200);
+        putRules(rules.replace("\"weights\":{\"wishes\":77,\"rest\":5,\"onRequest\":3}", "\"weights\":{}"))
+                .statusCode(200);
         // The night distribution is stored with the rules; rules saved without it (older versions) load unchanged.
         String plain = given().get("/api/rules").then().body("nightDistribution", equalTo("HABIT")).extract().asString();
-        given().contentType(ContentType.JSON).body(plain.replace("\"HABIT\"", "\"EVEN\"")).put("/api/rules").then()
+        putRules(plain.replace("\"HABIT\"", "\"EVEN\""))
                 .statusCode(200);
         given().get("/api/rules").then().body("nightDistribution", equalTo("EVEN"));
-        given().contentType(ContentType.JSON).body(plain.replace("\"HABIT\"", "\"OFTEN\"")).put("/api/rules").then()
+        putRules(plain.replace("\"HABIT\"", "\"OFTEN\""))
                 .statusCode(400);
-        given().contentType(ContentType.JSON).body(plain.replace(",\"nightDistribution\":\"HABIT\"", ""))
-                .put("/api/rules").then().statusCode(200);
+        putRules(plain.replace(",\"nightDistribution\":\"HABIT\"", "")).statusCode(200);
         given().get("/api/rules").then().body("nightDistribution", org.hamcrest.Matchers.nullValue())
                 .body("minDailyRestHours", equalTo(11.0f));
-        given().contentType(ContentType.JSON).body(plain).put("/api/rules").then().statusCode(200);
+        putRules(plain).statusCode(200);
 
         String person =given().get("/api/dataset").then().statusCode(200).body("periods.size()", equalTo(0))
                 .extract().jsonPath().prettify();

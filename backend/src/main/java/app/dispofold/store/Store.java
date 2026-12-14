@@ -47,7 +47,11 @@ public class Store {
     public record StoredPeriod(Period period, long revision) {
     }
 
-    /** The period was saved by someone else since it was read. */
+    /** The rules with their revision (0 before the first save); every save increments the revision. */
+    public record StoredRules(Rules rules, long revision) {
+    }
+
+    /** The period or the rules were saved by someone else since they were read. */
     public static final class ConflictException extends RuntimeException {
         public ConflictException() {
             super("revision conflict");
@@ -424,9 +428,34 @@ public class Store {
         return rules;
     }
 
+    /** The rules and their revision, read under the same lock as every save. */
+    public synchronized StoredRules storedRules() {
+        Rules rules = rules();
+        long[] revision = { 0 };
+        query("select revision from rules where id = 1", rs -> revision[0] = rs.getLong(1));
+        return new StoredRules(rules, revision[0]);
+    }
+
+    /**
+     * Saves the rules if they are based on the stored revision.
+     *
+     * @return the new revision
+     * @throws ConflictException if the stored revision differs
+     */
+    public synchronized long saveRules(Rules rules, long expectedRevision) {
+        long current = storedRules().revision();
+        if (current != expectedRevision) {
+            throw new ConflictException();
+        }
+        saveRules(rules);
+        return current + 1;
+    }
+
+    /** Saves without a revision check (the upgrade of old weights); the revision still increments. */
     public synchronized void saveRules(Rules rules) {
-        upsert("update rules set doc = ?, weights_version = " + app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION
-                + " where id = 1", "insert into rules (id, doc, weights_version) values (1, ?, "
+        upsert("update rules set doc = ?, revision = revision + 1, weights_version = "
+                + app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION + " where id = 1",
+                "insert into rules (id, doc, revision, weights_version) values (1, ?, 1, "
                 + app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION + ")", json(rules));
     }
 
