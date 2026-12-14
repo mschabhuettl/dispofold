@@ -43,6 +43,9 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  * @param accountCap the most the goal may be (target plus {@code maxOverTargetPercent}); null with {@code accountRest}
  * @param creditFallbackDays days of absences whose type credits the replaced duty while the data does not say which
  *        duty that was: credited with weekly hours / 5 on workdays instead; null when there are none and for viewers
+ * @param freeDayHoursEarned hours of duties on 24 and 31 December (each calendar day 00:00 to 24:00) that are owed
+ *        as paid days off ({@link Rules#christmasEveNewYearsEveFrom()}); null when the setting is off for the month
+ *        and for viewers
  */
 public record PersonStats(String personId, double targetHours, double creditedHours, double plannedHours,
         double accountBefore, double accountAfter, int duties, int nights, int weekendsWorked, int weekendsOff,
@@ -55,5 +58,6 @@ public record PersonStats(String personId, double targetHours, double creditedHo
         @JsonInclude(JsonInclude.Include.NON_NULL) Double periodBalance,
         @JsonInclude(JsonInclude.Include.NON_NULL) Double accountRest,
         @JsonInclude(JsonInclude.Include.NON_NULL) Double accountCap,
-        @JsonInclude(JsonInclude.Include.NON_NULL) Integer creditFallbackDays) {
+        @JsonInclude(JsonInclude.Include.NON_NULL) Integer creditFallbackDays,
+        @JsonInclude(JsonInclude.Include.NON_NULL) Double freeDayHoursEarned) {
 }

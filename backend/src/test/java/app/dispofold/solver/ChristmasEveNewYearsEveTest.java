@@ -1,0 +1,114 @@
+package app.dispofold.solver;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import app.dispofold.api.TestData;
+import app.dispofold.model.Absence;
+import app.dispofold.model.Dataset;
+import app.dispofold.model.Holiday;
+import app.dispofold.model.Period;
+import app.dispofold.model.Person;
+import app.dispofold.model.PersonStats;
+import app.dispofold.model.PlanAnalysis;
+import app.dispofold.model.PlanAssignment;
+import app.dispofold.model.Rules;
+import app.dispofold.planning.PlanningInput;
+
+/** 24 and 31 December as free days of the collective agreement: no target on workdays, hours of duties owed. */
+class ChristmasEveNewYearsEveTest {
+
+    /** 24 and 31 December 2064 are Wednesdays, in 2061 Saturdays. */
+    static final YearMonth WEEKDAYS = YearMonth.of(2064, 12);
+    static final YearMonth SATURDAYS = YearMonth.of(2061, 12);
+
+    /** The test dataset of the month: P0005 has leave on the 24th, P0001 works 20 h a week. */
+    private static PlanningInput input(YearMonth month, YearMonth from, List<PlanAssignment> duties) {
+        Dataset d = TestData.dataset(month);
+        Period p = d.periods().get(0);
+        List<Absence> absences = new ArrayList<>(p.absences());
+        absences.add(new Absence("P0005", month.atDay(24), "U"));
+        List<Person> people = d.people().stream()
+                .map(x -> x.id().equals("P0001") ? TestData.with(x, "weeklyHours", 20.0) : x).toList();
+        Dataset dataset = new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), d.demand(),
+                List.of(new Holiday(month.atDay(8), "Mariä Empfängnis"), new Holiday(month.atDay(25), "Christtag"),
+                        new Holiday(month.atDay(26), "Stefanitag")),
+                d.absenceTypes(), people, d.restrictions(), d.history(),
+                List.of(new Period(month, absences, p.wishes(), p.fixed(), p.previousDuties())));
+        return new PlanningInput(dataset, dataset.periods().get(0),
+                Rules.defaults().withChristmasEveNewYearsEveFrom(from), duties);
+    }
+
+    private static PersonStats person(PlanAnalysis a, String id) {
+        return a.people().stream().filter(p -> p.personId().equals(id)).findFirst().orElseThrow();
+    }
+
+    private static PlanAnalysis analyze(YearMonth month, YearMonth from, List<PlanAssignment> duties) {
+        return new TimefoldPlanningFacade().analyze(input(month, from, duties));
+    }
+
+    private static PlanAssignment duty(String person, YearMonth month, int day, String shift) {
+        return new PlanAssignment(person, month.atDay(day), shift, false, true);
+    }
+
+    @Test
+    void onAWorkdayBothDaysHaveNoTargetFromTheMonthOfTheSettingOn() {
+        // 20 workdays without the holidays: 160 h; without the 24th and the 31st 144 h
+        assertThat(person(analyze(WEEKDAYS, null, List.of()), "P0004").targetHours()).isEqualTo(160);
+        assertThat(person(analyze(WEEKDAYS, YearMonth.of(2065, 1), List.of()), "P0004").targetHours())
+                .as("the setting starts after the month").isEqualTo(160);
+        assertThat(person(analyze(WEEKDAYS, WEEKDAYS, List.of()), "P0004").targetHours()).isEqualTo(144);
+        assertThat(person(analyze(WEEKDAYS, YearMonth.of(2060, 1), List.of()), "P0004").targetHours()).isEqualTo(144);
+        assertThat(person(analyze(WEEKDAYS, WEEKDAYS, List.of()), "P0001").targetHours()).as("20 h a week")
+                .isEqualTo(72);
+    }
+
+    @Test
+    void leaveOnAFreeDayIsCreditedWithNothingAsOnAHoliday() {
+        PersonStats off = person(analyze(WEEKDAYS, null, List.of()), "P0005");
+        PersonStats on = person(analyze(WEEKDAYS, WEEKDAYS, List.of()), "P0005");
+        assertThat(off.creditedHours()).isEqualTo(8);
+        assertThat(on.creditedHours()).isZero();
+        // the 24th counts for neither, the free 31st lowers the target
+        assertThat(on.accountAfter()).isEqualTo(off.accountAfter() + 8);
+    }
+
+    @Test
+    void onASaturdayTheTargetStays() {
+        assertThat(person(analyze(SATURDAYS, SATURDAYS, List.of()), "P0004").targetHours())
+                .isEqualTo(person(analyze(SATURDAYS, null, List.of()), "P0004").targetHours());
+    }
+
+    @Test
+    void theHoursOfDutiesWithinBothCalendarDaysAreOwed() {
+        for (YearMonth month : List.of(WEEKDAYS, SATURDAYS)) {
+            List<PlanAssignment> duties = List.of(
+                    duty("P0002", month, 23, "DR-N"), // 7 h into the 24th
+                    duty("P0004", month, 24, "DR-T"), // 12 h
+                    duty("P0006", month, 24, "DR-N"), // 5 h to midnight, the rest into the 25th (a holiday)
+                    duty("P0004", month, 30, "DR-N"), // 7 h into the 31st
+                    duty("P0002", month, 31, "AN-T"), // 12 h
+                    duty("P0006", month, 31, "DR-N"), // 5 h to midnight, the rest into the next year
+                    duty("P0001", month, 24, "AN-T"), // 12 h at 20 h a week: no cap
+                    duty("P0003", month, 10, "AN-T"));
+            PlanAnalysis on = analyze(month, month, duties);
+            assertThat(person(on, "P0002").freeDayHoursEarned()).as("%s", month).isEqualTo(19);
+            assertThat(person(on, "P0004").freeDayHoursEarned()).as("%s", month).isEqualTo(19);
+            assertThat(person(on, "P0006").freeDayHoursEarned()).as("%s", month).isEqualTo(10);
+            assertThat(person(on, "P0001").freeDayHoursEarned()).as("%s", month).isEqualTo(12);
+            assertThat(person(on, "P0003").freeDayHoursEarned()).as("%s", month).isZero();
+            // no holiday: neither a holiday duty nor a compensatory rest day
+            assertThat(person(on, "P0004").holidays()).isZero();
+            assertThat(person(on, "P0004").compRestEarned()).isZero();
+            PlanAnalysis off = analyze(month, null, duties);
+            assertThat(off.people()).allSatisfy(p -> assertThat(p.freeDayHoursEarned()).isNull());
+            assertThat(analyze(month, month.plusMonths(1), duties).people())
+                    .allSatisfy(p -> assertThat(p.freeDayHoursEarned()).isNull());
+        }
+    }
+}

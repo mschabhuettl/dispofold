@@ -52,6 +52,7 @@ public final class RosterBuilder {
     private final Rules rules;
     private final YearMonth month;
     private final Set<LocalDate> holidays = new HashSet<>();
+    private final Set<LocalDate> withoutTarget;
     private final Map<String, ShiftOption> options = new LinkedHashMap<>();
     private final ShiftOption compRest = ShiftOption.compRest();
     private final TimeLine timeLine;
@@ -86,6 +87,7 @@ public final class RosterBuilder {
         for (Holiday h : list(dataset.holidays())) {
             holidays.add(h.date());
         }
+        this.withoutTarget = withoutTarget(holidays, rules, month);
         for (ShiftType s : list(dataset.shifts())) {
             options.put(s.id(), option(s, rules));
         }
@@ -497,6 +499,20 @@ public final class RosterBuilder {
         return sorted.subList(0, Math.min(Math.max(0, max), sorted.size()));
     }
 
+    /**
+     * The days that have no target from Monday to Friday: the public holidays and, where the rules make them free days
+     * in the month, 24 and 31 December.
+     */
+    static Set<LocalDate> withoutTarget(Set<LocalDate> holidays, Rules rules, YearMonth month) {
+        if (month.getMonthValue() != 12 || !rules.christmasEveNewYearsEveFree(month)) {
+            return holidays;
+        }
+        Set<LocalDate> days = new HashSet<>(holidays);
+        days.add(month.atDay(24));
+        days.add(month.atDay(31));
+        return days;
+    }
+
     /** Monday to Friday that are not public holidays. */
     static int workdays(YearMonth month, Set<LocalDate> holidays) {
         return workdays(month, holidays, null);
@@ -504,7 +520,7 @@ public final class RosterBuilder {
 
     /** Workdays of the person's employment in this month (the target is pro rata). */
     int workdays(Person p) {
-        return workdays(month, holidays, p);
+        return workdays(month, withoutTarget, p);
     }
 
     static int workdays(YearMonth month, Set<LocalDate> holidays, Person p) {
@@ -582,7 +598,7 @@ public final class RosterBuilder {
             c.setNever(Set.copyOf(never));
             c.setOnRequest(Set.copyOf(onRequest));
             c.setHoliday(holidays.contains(d));
-            c.setWorkday(weekday <= 5 && !c.isHoliday());
+            c.setWorkday(weekday <= 5 && !withoutTarget.contains(d));
             c.setMonthEnd(d.equals(month.atEndOfMonth()));
             // A weekend that starts in the previous month counts with the previous duties; one that ends in the
             // next month is not known yet.

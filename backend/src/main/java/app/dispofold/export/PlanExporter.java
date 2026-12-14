@@ -59,6 +59,8 @@ public class PlanExporter {
             "Verfügbare Tage", "Konto belastet (h)", "Wochenschnitt (h)", "Wochenschnitt geprüft",
             "Wochenschnitt Grenze (h)");
 
+    private static final String FREE_DAY_HOURS = "freeDayHoursEarned";
+
     private static final List<String> WEEKDAYS = List.of("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So");
     private static final Locale DE = Locale.GERMAN;
 
@@ -177,6 +179,13 @@ public class PlanExporter {
             }
             Map<String, Person> people = byId(dataset.people(), Person::id);
             RecordComponent[] components = PersonStats.class.getRecordComponents();
+            // the hours owed for 24 and 31 December only where the setting is on in the month
+            for (int c = 0; c < components.length; c++) {
+                if (components[c].getName().equals(FREE_DAY_HOURS)
+                        && stats.stream().anyMatch(s -> s.freeDayHoursEarned() != null)) {
+                    header.createCell(c + 1).setCellValue("Ersatz 24./31.12. (h)");
+                }
+            }
             r = 1;
             for (PersonStats s : stats) {
                 Row row = figures.createRow(r++);
@@ -184,6 +193,9 @@ public class PlanExporter {
                 row.createCell(0).setCellValue(p == null ? "" : p.displayName());
                 for (int c = 0; c < components.length; c++) {
                     Object value = components[c].getAccessor().invoke(s);
+                    if (value == null && components[c].getName().equals(FREE_DAY_HOURS)) {
+                        continue;
+                    }
                     if (value instanceof Number n) {
                         row.createCell(c + 1).setCellValue(n.doubleValue());
                     } else {

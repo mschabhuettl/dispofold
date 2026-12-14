@@ -301,6 +301,8 @@ public final class RosterAnalyzer {
         for (Holiday h : input.dataset().holidays() == null ? List.<Holiday>of() : input.dataset().holidays()) {
             holidays.add(h.date());
         }
+        Set<LocalDate> withoutTarget = RosterBuilder.withoutTarget(holidays, rules, month);
+        boolean freeDays = withoutTarget != holidays;
         Map<String, AbsenceType> types = new HashMap<>();
         if (input.dataset().absenceTypes() != null) {
             input.dataset().absenceTypes().forEach(t -> types.put(t.code(), t));
@@ -309,7 +311,7 @@ public final class RosterAnalyzer {
                 .orElseThrow();
         List<HistoryEntry> history = input.dataset().history() == null ? List.of() : input.dataset().history();
         AccountGoal goal = AccountGoal.of(rules, month, person, history,
-                staff.getCreditMinutes() * RosterBuilder.workdays(month, holidays, person));
+                staff.getCreditMinutes() * RosterBuilder.workdays(month, withoutTarget, person));
         double accountBefore = goal.accountBefore();
         Double closed = AccountGoal.closedBalance(rules, month, person, history);
 
@@ -324,6 +326,7 @@ public final class RosterAnalyzer {
                 app.dispofold.model.ShiftCategory.class);
         Map<String, Double> byArea = new java.util.TreeMap<>();
         int compRestPlanned = 0, compRestEarned = 0, singleDays = 0, fallback = 0;
+        long freeDayMinutes = 0;
         Set<Long> weekendsWorked = new HashSet<>();
         Set<Long> fullWeekends = new HashSet<>();
         boolean[] worked = new boolean[cells.size()];
@@ -343,6 +346,9 @@ public final class RosterAnalyzer {
                 fallback++;
             }
             if (c.isWork()) {
+                if (freeDays) {
+                    freeDayMinutes += c.minutesWithin(month.atDay(24)) + c.minutesWithin(month.atDay(31));
+                }
                 worked[i] = true;
                 duties++;
                 byCategory.merge(c.getShift().getCategory(), 1.0, Double::sum);
@@ -382,7 +388,7 @@ public final class RosterAnalyzer {
                 weekendsOff++;
             }
         }
-        double target = staff.getCreditMinutes() * RosterBuilder.workdays(month, holidays, person) / 60.0;
+        double target = staff.getCreditMinutes() * RosterBuilder.workdays(month, withoutTarget, person) / 60.0;
         double planned = plannedMinutes / 60.0;
         double credited = creditedMinutes / 60.0;
         double charged = chargedMinutes / 60.0;
@@ -408,7 +414,8 @@ public final class RosterAnalyzer {
                 nightLoad == null ? null : round(nightLoad), nightMean, load(roster, 1, personId),
                 load(roster, 2, personId), load(roster, 3, personId), closed == null ? null : round(closed),
                 goal.restMinutes() == 0 ? null : round(goal.restMinutes() / 60.0),
-                goal.restMinutes() == 0 ? null : round(goal.capMinutes() / 60.0), fallback == 0 ? null : fallback);
+                goal.restMinutes() == 0 ? null : round(goal.capMinutes() / 60.0), fallback == 0 ? null : fallback,
+                freeDays ? round(freeDayMinutes / 60.0) : null);
     }
 
     /** The person's load in one comparison (see {@link #comparisonLoads}), null when not compared. */
