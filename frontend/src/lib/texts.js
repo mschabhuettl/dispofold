@@ -785,6 +785,8 @@ export const TEXTS = {
   'roster.holidayName': 'Feiertag: {name}',
   'roster.cellTitle': '{name}, {day}: {label}',
   'roster.cellTitlePinned': '{name}, {day}: {label} (fixiert)',
+  'roster.cellIntoProtected': '{title}. Regelverstoß: Der Dienst reicht in einen geschützten Tag.',
+  'roster.cellPreviousProtected': '{title}. Ein Dienst am letzten Tag des Vormonats reicht in diesen geschützten Tag.',
   'roster.cellDialog': '{name}, {day}',
   'roster.conflict': 'Konflikt: {label}. Das ist ein Regelverstoß.',
   'roster.removeDuty': 'Dienst entfernen (frei)',

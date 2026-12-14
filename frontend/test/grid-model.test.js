@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildGrid, cellHref, cellOptions, cellSavedText } from '../src/lib/grid-model.js';
+import { buildGrid, cellHref, cellOptions, cellSavedText, protectedMarks } from '../src/lib/grid-model.js';
 
 const dataset = {
   holidays: [{ date: '2026-12-08', name: 'Mariä Empfängnis' }],
@@ -72,6 +72,19 @@ test('a duty on an absence day is shown as a conflict that keeps the duty', () =
   // a plain absence is no conflict
   const plain = buildGrid({ dataset, period, plan, month: '2026-12' }).rows.find((r) => r.person.id === 'P1').cells[2];
   assert.deepEqual([plain.conflict, plain.shiftId], [false, null]);
+});
+
+test('a duty into a protected day marks its cell, a duty of the previous month the first of the month', () => {
+  const marks = protectedMarks([{ personId: 'P2', date: '2026-12-02' }], [{ personId: 'P1', date: '2026-11-30', shiftId: 'DR-N' }], '2026-12');
+  const { rows } = buildGrid({ dataset, period, plan, month: '2026-12', marks });
+  const p1 = rows.find((r) => r.person.id === 'P1');
+  const p2 = rows.find((r) => r.person.id === 'P2');
+  assert.equal(p2.cells[1].intoProtected, 'duty');
+  assert.equal(p1.cells[0].intoProtected, 'previous');
+  assert.equal(p1.cells[1].intoProtected, null);
+  assert.equal(p2.cells[0].intoProtected, null);
+  // without marks nothing is marked
+  assert.ok(buildGrid({ dataset, period, plan, month: '2026-12' }).rows.every((r) => r.cells.every((c) => c.intoProtected == null)));
 });
 
 test('grid cells are read-only for viewers, while solving and in a closed month', async () => {

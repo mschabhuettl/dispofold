@@ -7,7 +7,7 @@ import { isDemo, planMoveLimit } from '../lib/demo.js';
 import { append, fmt, guarded, h, toast } from '../lib/dom.js';
 import { hitEffect } from '../lib/explain.js';
 import { NAME_MODES, personLabel, printParts } from '../lib/functions-model.js';
-import { NEUTRAL_ABSENCE, buildGrid, cellRequest, cellSavedText, cellsEditable, personName } from '../lib/grid-model.js';
+import { NEUTRAL_ABSENCE, buildGrid, cellRequest, cellSavedText, cellsEditable, personName, protectedMarks } from '../lib/grid-model.js';
 import { areasWithoutDemand, defaultSolveMode, finishedMessage, hasDuties, openDuties, planHeadline, planStatusWord, stopReasonText } from '../lib/plan-status.js';
 import { info } from '../lib/info.js';
 import { printHeader } from '../lib/print.js';
@@ -33,7 +33,7 @@ export async function render(root, ctx, params = []) {
   const [dataset, initialPeriod, initialState] = await Promise.all([ctx.dataset(), api.period(month), api.planState(month)]);
   let period = initialPeriod;
   let state = initialState;
-  let analysis = state.plan.assignments.length && !state.solving ? await api.analysis(month).catch(() => null) : null;
+  let analysis = state.plan.assignments.length && !state.solving ? await analyze().catch(() => null) : null;
   // a month planned before its predecessor is closed: the predecessor's figures count only after its closing
   const earlier = canEdit && !initialState.plan.assignments.length
     ? (await api.months().catch(() => null))?.find((m) => m.month === addMonths(month, -1) && m.status && m.status !== 'EMPTY' && m.status !== 'CLOSED') : null;
@@ -182,7 +182,8 @@ export async function render(root, ctx, params = []) {
   function drawTable() {
     const active = document.activeElement?.dataset?.cell ?? null;
     closePopover();
-    const grid = buildGrid({ dataset, period, plan: state.plan, month, areaId: areaId || null, search, onRequest });
+    const marks = protectedMarks(analysis?.protectedHits, state.previousIntoProtectedDay, month);
+    const grid = buildGrid({ dataset, period, plan: state.plan, month, areaId: areaId || null, search, onRequest, marks });
     const gapDays = new Map();
     for (const g of analysis?.gaps ?? []) {
       if (areaId && g.areaId !== areaId) continue;
@@ -228,11 +229,19 @@ export async function render(root, ctx, params = []) {
     nav.restore(key);
   }
 
+  /** The analysis with the hits of duties into a protected day, whose cells the grid marks (it has only totals per rule). */
+  async function analyze() {
+    const a = await api.analysis(month);
+    const into = a.constraints?.find((c) => c.id === 'dutyIntoProtectedDay');
+    a.protectedHits = into?.matches ? (await api.hits(month, 'dutyIntoProtectedDay').catch(() => null))?.dutyIntoProtectedDay ?? [] : [];
+    return a;
+  }
+
   /** The link to the first conflict cell of the shown rows, else to the first day with a gap; none without either. */
   function drawJump(grid, gapDays) {
     let key = null;
     for (const row of grid.rows) {
-      const i = row.cells.findIndex((c) => c.conflict);
+      const i = row.cells.findIndex((c) => c.conflict || c.intoProtected);
       if (i >= 0 && (!key || grid.days[i].date < key.split('|')[1])) key = `${row.person.id}|${grid.days[i].date}`;
     }
     const gapDay = !key && grid.days.find((d) => gapDays.get(d.date));
@@ -299,7 +308,7 @@ export async function render(root, ctx, params = []) {
           const cell = row.cells[from + i];
           const style = cell.color ? tintStyle(cell.color) : null;
           const cls = [style && 'tinted', cell.kind === 'absence' && 'absence strong', cell.kind === 'compRest' && 'comp-rest',
-            cell.pinned && 'pinned', cell.conflict && 'strong hard', cell.onRequest && 'on-request'].filter(Boolean).join(' ');
+            cell.pinned && 'pinned', (cell.conflict || cell.intoProtected) && 'strong hard', cell.onRequest && 'on-request'].filter(Boolean).join(' ');
           // a free day that was pinned keeps its frame, as on screen
           return h('td.cell', { class: dayClass(d) },
             cell.code || cell.pinned ? h('span.cell-code', { class: cls || null, style }, cell.code || '·') : '');
@@ -329,10 +338,12 @@ export async function render(root, ctx, params = []) {
   function cellContent(row, cell, day, r, c) {
     const style = cell.color ? tintStyle(cell.color) : null;
     const info = { name: row.name, day: dayLabel(day.date), label: cell.onRequest ? t('grid.onRequestLabel', { label: cell.label }) : cell.label };
-    const title = cell.pinned ? t('roster.cellTitlePinned', info) : t('roster.cellTitle', info);
+    const base = cell.pinned ? t('roster.cellTitlePinned', info) : t('roster.cellTitle', info);
+    const title = cell.intoProtected === 'duty' ? t('roster.cellIntoProtected', { title: base })
+      : cell.intoProtected === 'previous' ? t('roster.cellPreviousProtected', { title: base }) : base;
     const inner = h('span.cell-code', { class: style ? 'tinted' : null, style }, cell.code || '·');
     const key = `${row.person.id}|${day.date}`;
-    const cls = `cell-btn cell-${cell.kind}${cell.pinned ? ' cell-pinned' : ''}${cell.conflict ? ' cell-hard' : ''}${cell.onRequest ? ' cell-on-request' : ''}${swapFrom?.key === key ? ' cell-swap-source' : ''}`;
+    const cls = `cell-btn cell-${cell.kind}${cell.pinned ? ' cell-pinned' : ''}${cell.conflict || cell.intoProtected ? ' cell-hard' : ''}${cell.onRequest ? ' cell-on-request' : ''}${swapFrom?.key === key ? ' cell-swap-source' : ''}`;
     // always focusable for arrow navigation; read-only cells do nothing on Enter or click
     const open = editable();
     return h('button', { type: 'button', class: cls, title, 'aria-label': title, 'aria-haspopup': open ? 'dialog' : null,
@@ -526,7 +537,7 @@ export async function render(root, ctx, params = []) {
   async function applyChange(res, key) {
     if (disposed) return;
     period = { ...res.period, revision: res.revision };
-    const [now, fresh] = await Promise.all([api.planState(month).catch(() => null), api.analysis(month).catch(() => analysis)]);
+    const [now, fresh] = await Promise.all([api.planState(month).catch(() => null), analyze().catch(() => analysis)]);
     if (disposed) return;
     version++;
     state = now ?? { ...state, plan: res.plan };
@@ -543,7 +554,7 @@ export async function render(root, ctx, params = []) {
     period = p;
     version++;
     state = s;
-    analysis = state.plan.assignments.length && !state.solving ? await api.analysis(month).catch(() => null) : null;
+    analysis = state.plan.assignments.length && !state.solving ? await analyze().catch(() => null) : null;
     drawStatus();
     drawTable();
   }
@@ -567,7 +578,7 @@ export async function render(root, ctx, params = []) {
     // the cells at once: the grid never shows other cells than the page works with while the figures load
     focusKey = key;
     drawTable();
-    analysis = await api.analysis(month).catch(() => analysis);
+    analysis = await analyze().catch(() => analysis);
     if (disposed) return;
     drawStatus();
     drawTable();
@@ -586,7 +597,7 @@ export async function render(root, ctx, params = []) {
     const [next, nextPeriod] = await Promise.all([api.planState(month).catch(() => null), api.period(month).catch(() => null)]);
     if (!next || disposed) return;
     const changed = next.plan.updated !== state.plan.updated || next.plan.status !== state.plan.status || state.solving !== next.solving;
-    const fresh = changed ? await api.analysis(month).catch(() => analysis) : analysis;
+    const fresh = changed ? await analyze().catch(() => analysis) : analysis;
     // gentle (on its own, not after a refusal): not while the planner is in the middle of something
     // a change made here meanwhile is newer than this answer
     if (disposed || version !== started || (gentle && busy())) return;
@@ -658,7 +669,7 @@ export async function render(root, ctx, params = []) {
     version++;
     state = next;
     if (finished) {
-      analysis = await api.analysis(month).catch(() => null);
+      analysis = await analyze().catch(() => null);
       toast(finishedMessage(state));
     }
     drawStatus();

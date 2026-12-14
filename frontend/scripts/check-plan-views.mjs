@@ -517,7 +517,58 @@ try {
   await page.unroute(`**/api/plans/${month}`);
   await page.unroute(`**/api/periods/${month}`);
   await page.unroute(`**/api/plans/${month}/analysis`);
+
+  // a duty into a protected day (#54): its cell is marked as a hard violation, so is the first of the month of a
+  // person whose duty of the previous month runs into it; the link to the first conflict reaches them, and the
+  // entry under Prüfen leads to the cell
+  const intoDay = cellsNow.filter((a) => a.shiftId && a.date >= `${month}-10`).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const prevPerson = ds.people.find((p) => p.id !== intoDay.personId).id;
+  const protectedHit = { personId: intoDay.personId, constraintId: 'dutyIntoProtectedDay', level: 'HARD', date: intoDay.date, score: -1,
+    code: 'hit.dutyIntoProtectedDay', params: { shiftId: intoDay.shiftId, dutyDate: intoDay.date } };
+  const protectedHitsPath = (u) => u.pathname === `/api/plans/${month}/hits`;
+  const protectedRoutes = async (p) => {
+    await p.route(`**/api/plans/${month}/analysis`, async (route) => {
+      const a = await (await route.fetch()).json();
+      await route.fulfill({ json: { ...a, hardViolations: 1, constraints: [
+        { id: 'dutyIntoProtectedDay', level: 'HARD', weight: 1, score: -1, matches: 1 }, ...a.constraints] } });
+    });
+    await p.route(protectedHitsPath, async (route) => {
+      const only = new URL(route.request().url()).searchParams.get('constraint');
+      if (only !== 'dutyIntoProtectedDay') return route.continue();
+      await route.fulfill({ json: { dutyIntoProtectedDay: [protectedHit] } });
+    });
+    await p.route(`**/api/plans/${month}`, async (route) => {
+      const st = await (await route.fetch()).json();
+      await route.fulfill({ json: { ...st, previousIntoProtectedDay: [{ personId: prevPerson, date: '2026-12-31', shiftId: intoDay.shiftId }] } });
+    });
+  };
+  await protectedRoutes(page);
   await page.reload();
+  await page.locator('.roster-wrap table').waitFor();
+  const marked = (key) => page.evaluate((k) => {
+    const el = document.querySelector(`[data-cell="${CSS.escape(k)}"]`);
+    return el && { hard: el.classList.contains('cell-hard'), title: el.title };
+  }, key);
+  const dutyCell = await marked(`${intoDay.personId}|${intoDay.date}`);
+  check('a duty into a protected day: its cell marked hard', dutyCell?.hard && dutyCell.title.includes('geschützten Tag'), JSON.stringify(dutyCell));
+  const firstCell = await marked(`${prevPerson}|${month}-01`);
+  check('a previous month duty into the first: that cell marked hard', firstCell?.hard && firstCell.title.includes('Vormonat'), JSON.stringify(firstCell));
+  check('link to the first conflict with a protected day', await jump.textContent() === 'Zum ersten Konflikt springen');
+  await jump.click();
+  check('the link reaches the marked first of the month', await page.evaluate(() => document.activeElement.dataset.cell) === `${prevPerson}|${month}-01`);
+  // Prüfen: the rule's entry leads to the cell of the duty
+  await page.goto(`${base}/#/pruefen`);
+  const protectedChip = page.locator('button.chip', { hasText: 'Geschützter Tag' });
+  await protectedChip.click();
+  await page.locator('.popover .hit-list li').first().waitFor();
+  await page.locator('.popover .hit-list a.cell-link').first().click();
+  await page.waitForFunction((k) => document.activeElement?.dataset?.cell === k, `${intoDay.personId}|${intoDay.date}`, { timeout: 10000 }).catch(() => {});
+  check('Prüfen: the entry of the rule jumps to the cell', await page.evaluate(() => document.activeElement?.dataset?.cell) === `${intoDay.personId}|${intoDay.date}`,
+    await page.evaluate(() => `${location.hash} ${document.activeElement?.dataset?.cell}`));
+  await page.unroute(`**/api/plans/${month}/analysis`);
+  await page.unroute(protectedHitsPath);
+  await page.unroute(`**/api/plans/${month}`);
+  await page.goto(`${base}/#/plan`);
   await page.locator('.roster-wrap table').waitFor();
 
   // the gap row is row 0 of the arrow key grid

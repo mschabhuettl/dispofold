@@ -75,8 +75,9 @@ export function buildCell(assignment, absence, fixed, shiftsById, absenceTypes) 
  * @param {string|null} [p.areaId] only people qualified for this area
  * @param {string} [p.search] case-insensitive filter on name, short name or id
  * @param {function} [p.onRequest] (personId, date, shiftId) => boolean, see onRequestTest; marks duty cells
+ * @param {Map} [p.marks] 'personId|date' => 'duty' or 'previous', see protectedMarks; sets intoProtected of the cell
  */
-export function buildGrid({ dataset, period, plan, month, areaId = null, search = '', onRequest = null }) {
+export function buildGrid({ dataset, period, plan, month, areaId = null, search = '', onRequest = null, marks = null }) {
   const days = buildDays(month, dataset.holidays);
   const shiftsById = new Map(dataset.shifts.map((s) => [s.id, s]));
   const absenceTypes = new Map((dataset.absenceTypes ?? []).map((t) => [t.code, t]));
@@ -94,6 +95,7 @@ export function buildGrid({ dataset, period, plan, month, areaId = null, search 
         const cell = buildCell(assignments.get(key(person.id, d.date)),
           absences.get(key(person.id, d.date)), fixed.get(key(person.id, d.date)), shiftsById, absenceTypes);
         cell.onRequest = Boolean(cell.shiftId && onRequest?.(person.id, d.date, cell.shiftId));
+        cell.intoProtected = marks?.get(key(person.id, d.date)) ?? null;
         return cell;
       });
       const hours = cells.reduce((sum, c) => sum + (c.kind === 'shift' && shiftsById.has(c.shiftId) ? shiftHours(shiftsById.get(c.shiftId)) : 0), 0);
@@ -102,6 +104,16 @@ export function buildGrid({ dataset, period, plan, month, areaId = null, search 
     .sort((a, b) => (a.person.areaIds[0] ?? '').localeCompare(b.person.areaIds[0] ?? '') || a.name.localeCompare(b.name, 'de'));
 
   return { days, rows };
+}
+
+/**
+ * Cells of duties that run into a protected day: 'duty' on the day of a duty with a hit of dutyIntoProtectedDay,
+ * 'previous' on the first of the month for a duty of the previous month into it (previousIntoProtectedDay).
+ */
+export function protectedMarks(hits, previous, month) {
+  const marks = new Map((hits ?? []).map((h) => [`${h.personId}|${h.date}`, 'duty']));
+  for (const d of previous ?? []) marks.set(`${d.personId}|${month}-01`, 'previous');
+  return marks;
 }
 
 /** Choices for the cell popover: shifts of the person's areas, free, compensatory rest. */
