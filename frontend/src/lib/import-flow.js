@@ -90,7 +90,7 @@ export function importSteps(ctx, result, current = () => null) {
       // what the import made of the people's areas, all at once
       s.people ? h('p', {}, h('a', { href: '#/bereiche', id: 'import-check-areas' }, t('import.checkAreas'))) : null,
       s.warnings?.length ? [h('p', {}, h('strong', {}, t('import.warnings', { count: s.warnings.length }))), h('ul', {}, s.warnings.map((w) => h('li', {}, messageText(w))))] : null,
-      first && chosen ? h('p', { id: 'import-month' }, t('import.monthChosen', { month: monthLabel(first) }), ' ', h('a', { href: '#/plan' }, t('import.toPlan'))) : null,
+      first && chosen ? h('p', { id: 'import-month' }, t('import.monthChosen', { month: monthLabel(first) }), ' ', h('a.btn.btn-primary', { href: '#/plan' }, t('import.toPlan'))) : null,
       first && !chosen ? h('p', {}, button(t('import.switchMonth', { month: monthLabel(first) }), () => ctx.setMonth(first))) : null));
   };
 

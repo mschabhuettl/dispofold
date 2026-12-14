@@ -47,8 +47,12 @@ try {
   check('the data are empty', (await page.evaluate(async () => (await (await fetch('/api/dataset')).json()).people.length)) === 0);
   check('empty start: demo button', await start.getByRole('button', { name: 'Demodaten zum Ausprobieren laden' }).count() === 1);
   check('empty start: import links to Daten', await start.getByRole('link', { name: 'Datensatz importieren' }).getAttribute('href') === '#/uebernehmen');
-  check('empty start: no plugin on, a link to Erweiterungen', await start.locator('a[href="#/erweiterungen"]').count() === 1
-    && await start.locator('a[data-plugin]').count() === 0);
+  // a shipped plugin with an import source, off: a button that switches it on and leads to its source
+  const offSource = (await page.evaluate(async () => (await fetch('/api/extensions')).json())).find((x) => x.importSource && !x.enabled);
+  const switchOn = start.locator(`button[data-plugin-on="${offSource?.id}"]`);
+  check('empty start: no plugin on, a button for the import from the other program', Boolean(offSource) && await switchOn.count() === 1
+    && await start.locator('a[data-plugin]').count() === 0 && await start.locator('a[href="#/erweiterungen"]').count() === 0,
+  await start.innerText());
   check('empty start: no grid and no legend', await page.locator('.roster-wrap').count() === 0 && await page.locator('details.legend-box').count() === 0);
   check('"Planen" disabled without data', await page.getByRole('button', { name: 'Planen', exact: true }).isDisabled());
   const status = await page.locator('.status-details strong').first().innerText();
@@ -65,6 +69,18 @@ try {
   await page.waitForURL((u) => u.hash === '#/uebernehmen');
   await page.locator('#dataset-file').waitFor();
   check('"Datensatz importieren" opens Daten', true);
+  await page.goto(`${base}/#/plan`);
+  await start.waitFor();
+  if (await switchOn.count()) {
+    await switchOn.click();
+    await page.waitForURL((u) => u.hash === `#/uebernehmen/${offSource.id}`);
+    await page.locator('#main h1').waitFor();
+    const on = (await page.evaluate(async () => (await fetch('/api/extensions')).json())).find((x) => x.id === offSource.id)?.enabled;
+    check('the button switches the plugin on and opens its source', on === true
+      && await page.locator(`.page-tabs a[aria-current="page"]`).count() === 1, page.url());
+    await page.evaluate((id) => fetch(`/api/extensions/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled: false }) }), offSource.id);
+  }
 
   // a switched on plugin with pages: its first page instead of the link to Erweiterungen
   const plugin = (await page.evaluate(async () => (await fetch('/api/extensions')).json()))[0];

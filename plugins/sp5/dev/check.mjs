@@ -72,6 +72,8 @@ export default async function run({ base, browser, check, shots }) {
   check('Zuordnung: the page title is the name of its tab', (await text(page, '#main h1')) === (await text(page, '.page-tabs a[aria-current="page"]')));
   // the card under Erweiterungen: on/off and a link, no fields
   await open(page, '#/erweiterungen', '#sp5-set-up');
+  check('the card under Erweiterungen: a button "Einrichten" to Übernehmen', await page.locator('#sp5-set-up.btn').count() === 1
+    && (await text(page, '#sp5-set-up')) === 'Einrichten');
   check('the card under Erweiterungen only links to Übernehmen', (await page.getAttribute('#sp5-set-up', 'href')) === T
     && (await page.locator('.extension-settings input, .extension-settings select, .extension-settings textarea').count()) === 0);
   // Sichern: the result as files, for experts
@@ -189,6 +191,8 @@ export default async function run({ base, browser, check, shots }) {
   check('Übernehmen without a question, the summary with "Bereiche prüfen"', done?.includes('Import aus') && (await page.getAttribute('#import-check-areas', 'href')) === '#/bereiche', done);
   check('the first month of the run is chosen, the result stays', (await page.evaluate(() => sessionStorage.getItem('month'))) === MONTH
     && (await text(page, '#import-month'))?.includes('Jänner 2027') && await page.isVisible('#import-check-areas'), await text(page, '#import-month'));
+  check('after Übernehmen: a button "Zum Dienstplan"', await page.locator('#import-month a.btn[href="#/plan"]').count() === 1
+    && (await text(page, '#import-month a.btn')) === 'Zum Dienstplan');
   const p1 = (await api(page, 'GET', '/api/dataset')).body.people[0];
   await api(page, 'PUT', `/api/dataset/people/${p1.id}`, { ...p1, weeklyHours: 30 });
   const state = page.waitForResponse((r) => r.url().endsWith('/api/data/corrections/state'));

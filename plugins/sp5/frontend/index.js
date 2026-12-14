@@ -19,7 +19,7 @@ export default {
   moved: { uebersicht: `uebernehmen/${ID}`, bericht: `uebernehmen/${ID}`, 'lauf-vergleich': `uebernehmen/${ID}` },
   settings: {
     render(root) {
-      root.append(h('p', {}, t('plugin.sp5.settings.where'), ' ', h('a', { id: 'sp5-set-up', href: TAKE_OVER }, t('plugin.sp5.settings.setUp'))));
+      root.append(h('p', {}, t('plugin.sp5.settings.where'), ' ', h('a.btn.btn-primary', { id: 'sp5-set-up', href: TAKE_OVER }, t('plugin.sp5.settings.setUp'))));
     },
   },
   importSource: { label: 'plugin.sp5.source.label', render: takeOver.render },

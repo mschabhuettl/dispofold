@@ -92,7 +92,9 @@ Es gibt drei Wege zu Daten:
   Demodaten ersetzen alle Stammdaten, also nie in einer Installation laden, in der schon echte Daten stehen.
 - **Aus dem bisherigen Planungsprogramm:** Die mitgelieferte Erweiterung liest dessen Datenordner und übernimmt
   Personen, Bereiche, Schichten, Bedarf, Abwesenheiten und Dienste. Schritt für Schritt mit Bildern:
-  [Echte Daten aus dem bisherigen Planungsprogramm übernehmen](plugin-sp5-echte-daten.md).
+  [Echte Daten aus dem bisherigen Planungsprogramm übernehmen](plugin-sp5-echte-daten.md). Auf dem leeren Start
+  schaltet der Knopf „Daten aus … übernehmen“ mit dem Namen des Programms die Erweiterung ein und öffnet gleich ihre
+  Quelle.
 - **Als Datensatz:** eine Datei aus dem Quellsystem einlesen und übernehmen (auf dem leeren Start **Datensatz
   importieren** oder unter **Daten**, **Übernehmen**). Die Datei liefert das Exportprogramm, das die IT
   einrichtet. Siehe [Daten und Korrekturdatei](daten.md#übernehmen).

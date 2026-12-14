@@ -128,6 +128,8 @@ const ctx = {
   frontEnd: 'window',
   /** The front ends of the switched on plugins (lib/plugins.js). */
   plugins: [],
+  /** Planners: the plugins with an import source that are switched off (offered on the empty start). */
+  importSourcesOff: [],
 };
 
 function stopView() {
@@ -278,6 +280,7 @@ async function start() {
   }
   EXTRA_PAGES.push(...helpPages(PLUGINS, enabled));
   ctx.plugins = PLUGINS.filter((p) => enabled.has(p.id));
+  ctx.importSourcesOff = PLUGINS.filter((p) => p.importSource && listed.some((x) => x.id === p.id && !x.enabled));
   if (!ctx.canEdit) {
     const order = ['plan', 'people', 'fairness'];
     const rank = (g) => (order.includes(g) ? order.indexOf(g) : order.length);

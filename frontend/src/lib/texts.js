@@ -119,6 +119,7 @@ export const TEXTS = {
   'start.empty.plugins': 'Daten aus einem anderen Programm übernehmen? Dafür gibt es Erweiterungen.',
   'start.empty.pluginsLink': 'Einstellungen > Erweiterungen',
   'start.empty.loaded': 'Demodaten geladen',
+  'start.empty.pluginOn': 'Daten aus {name} übernehmen',
   'roster.status.noPlan': 'noch kein Plan',
   'roster.status.stopped': 'Entwurf (abgebrochen)',
   'roster.stopReason.stop': 'mit „Stopp“ beendet',
