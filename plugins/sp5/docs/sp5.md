@@ -156,7 +156,7 @@ Person und Tag: der längste ist der Dienst des Tages (Dienste davor, Nächte, W
 Historie).
 
 Die Abwesenheitsart für Krankmeldungen ist markiert, damit Dispofold sie beim Eintragen einer Abwesenheit im
-Dienstplan vorschlägt: die erste Art mit dem Kürzel `K`, `KR`, `KS`, `KH` oder einem Namen, der mit „Krank“
+Dienstplan vorschlägt: die erste Art mit dem Code `K`, `KR`, `KS`, `KH` oder einem Namen, der mit „Krank“
 beginnt, oder die erste aus dem Abschnitt **Krankmeldung** der [Zuordnung](plugin-sp5-zuordnung.md). Findet die
 Erweiterung keine, warnt sie; die Art lässt sich dann unter Stammdaten, Abwesenheitsarten markieren.
 

@@ -8,7 +8,7 @@ braucht es nicht. Wer von `sp5_export.py` kommt und dort eine `korrekturen.json`
 (Einrichten, Schritt 5), danach nur noch Dispofold. Den kürzesten Weg für die erste Übernahme zeigt
 [Echte Daten aus Schichtplaner 5](plugin-sp5-echte-daten.md).
 
-Alle Beispiele sind erfunden: die Bereiche und Kürzel (`AN`, `DR`, `A1`, `R1` usw.) und die Personen-Ids
+Alle Beispiele sind erfunden: die Bereiche und Codes (`AN`, `DR`, `A1`, `R1` usw.) und die Personen-Ids
 (`E1001` usw.) eines synthetischen Ordners.
 
 ## 1. Einrichten
@@ -73,7 +73,7 @@ Alle Beispiele sind erfunden: die Bereiche und Kürzel (`AN`, `DR`, `A1`, `R1` u
 Was der Bericht, die Zeile **Zuordnung: … ohne Regel** im Ergebnis (etwa „1 Schicht, 1 Gruppe“) oder die Tabelle **Im Ordner** als
 „keine Regel“ zeigt, unter **Daten → Zuordnung** ergänzen: mit **Alle Vorschläge annehmen und speichern** oder
 **Zuordnung vorschlagen**, oder von Hand mit einer Schichtregel mit Muster und Bereich, einer Gruppenregel mit
-ihren Bereichen, oder dem Kürzel in einer der Listen zum Ignorieren. Die Prüfung unter der Zuordnung meldet jeden
+ihren Bereichen, oder dem Code in einer der Listen zum Ignorieren. Die Prüfung unter der Zuordnung meldet jeden
 Fehler mit dem Eintrag, etwa „Schichtregel 2: Das Muster fehlt.“ **Zuordnung speichern**, dann im Reiter
 **Übernehmen** noch einmal **Einlesen**.
 
@@ -151,6 +151,6 @@ Dispofold angelegte Personen und geänderte Namen kann die Korrekturdatei nicht 
 - **Nach einem Neustart des Servers** ist das Eingelesene weg: Das Ergebnis ist leer, und **Übernehmen**
   wartet auf das Einlesen. Einfach noch einmal **Einlesen**.
 
-Bericht und Warnungen enthalten keine Namen, aber die Ids und Kürzel des Betriebs; Datensatz und Ergebnis-ZIP
+Bericht und Warnungen enthalten keine Namen, aber die Ids und Codes des Betriebs; Datensatz und Ergebnis-ZIP
 enthalten personenbezogene Daten. Für eine Fehlersuche die pseudonymisierten Dateien von **Daten → Sichern**
 weitergeben.

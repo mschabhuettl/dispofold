@@ -3,7 +3,7 @@
 Der aufklappbare Abschnitt **Bericht** im Ergebnis von **1. Einlesen** unter
 [Daten → Übernehmen](plugin-sp5-uebersicht.md#1-einlesen) zeigt den Bericht und die Warnungen des letzten
 Einlesens. Früher war das die Seite **Bericht**; sie führt jetzt dorthin. Der Bericht enthält keine Namen, nur Personen-Ids (`E` und die Id aus
-Schichtplaner 5, wie in Dispofold), Bereichs- und Schichtkürzel und Zahlen.
+Schichtplaner 5, wie in Dispofold), Bereichs- und Schicht-Codes und Zahlen.
 
 ![Der aufgeklappte Bericht mit der Suche und den Personen](img/bericht.png)
 
@@ -58,5 +58,5 @@ Seite nicht kennt, erscheint mit allen Spalten, die Werte haben.
 Die Warnungen des Einlesens stehen nicht im Bericht, sondern in der eigenen Klappe **Warnungen (…)** über ihm, mit
 einer Suche und Filtern nach ihrer Art (dem ersten Wort) und nach dem Bereich, den sie nennen. Oben im Bericht
 stehen die übrigen Zahlen des Laufs: Dienste, Bedarfsregeln, Berichtszeilen und Zeilen der Korrekturdatei.
-Warnungen nennen nur Ids, Kürzel und Anzahlen, nie Namen. Welche man zuerst liest, steht unter
+Warnungen nennen nur Ids, Codes und Anzahlen, nie Namen. Welche man zuerst liest, steht unter
 [Ablauf, Einlesen und lesen](plugin-sp5-ablauf.md#2-einlesen-und-lesen).

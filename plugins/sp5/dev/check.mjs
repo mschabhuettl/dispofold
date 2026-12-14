@@ -632,7 +632,7 @@ export default async function run({ base, browser, check, shots }) {
       & Node.DOCUMENT_POSITION_FOLLOWING)), await page.evaluate(() => document.querySelector('#main .page-intro')?.nextElementSibling?.id));
   const intros = await page.$$eval('[data-intro]', (ps) => Object.fromEntries(ps.map((x) => [x.dataset.intro, x.textContent])));
   check('each section says what it is for', intros.areas?.startsWith('Arbeitsplätze, die getrennt besetzt werden')
-    && intros.shifts?.startsWith('Zu welchem Bereich gehört dieser Dienstcode?') && intros.groups?.includes('Sammelgruppen')
+    && intros.shifts?.startsWith('Zu welchem Bereich gehört dieser Code?') && intros.groups?.includes('Sammelgruppen')
     && intros.compensatoryRestAbsences?.includes('Ersatzruhe'), JSON.stringify(intros));
   check('how to read a reason and what to do when unsure, in a closed fold', (await page.textContent('#sp5-propose-reading'))?.includes('14 von 15 Mitgliedern')
     && (await page.textContent('#sp5-propose-reading'))?.includes('Im Zweifel') && await page.locator('details#sp5-propose-reading-box:not([open]) #sp5-propose-reading').count() === 1);

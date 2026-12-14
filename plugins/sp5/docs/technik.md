@@ -83,7 +83,7 @@ an der Abwesenheit auch keine Stunden mit, damit das Ergebnis Byte für Byte dem
 ## Fehlermeldungen
 
 Ein Fehler beim Einlesen nennt die Tabelle oder den Eintrag der Zuordnung. Ein unerwarteter Fehler nennt nur
-Fehlerart, Datei und Zeile, nie Feldinhalte. Bericht und Warnungen enthalten keine Namen, aber die Ids und Kürzel
+Fehlerart, Datei und Zeile, nie Feldinhalte. Bericht und Warnungen enthalten keine Namen, aber die Ids und Codes
 des Betriebs; Datensatz und Ergebnis-ZIP enthalten personenbezogene Daten. Für eine Fehlersuche die
 pseudonymisierten Dateien von **Daten → Sichern** weitergeben.
 
@@ -111,7 +111,7 @@ pseudonymisierten Dateien von **Daten → Sichern** weitergeben.
    beschrieben) und vergleicht die drei Dateien.
 3. Es zeigt das Ergebnis und speichert es als `sp5-vergleich.txt`. Diese Datei zurückschicken: Sie enthält nur, ob
    jede Datei identisch ist, und bei Unterschieden die Stellen im Datenformat mit Positionen statt Ids, Spalten des
-   Berichts und Anzahlen, keine Namen, Kürzel, Ids, Daten oder Werte.
+   Berichts und Anzahlen, keine Namen, Codes, Ids, Daten oder Werte.
 4. Die ZIP-Datei danach löschen.
 
 Steht am Ende **ERGEBNIS: alles identisch**, liefert die Erweiterung mit diesen Daten dasselbe wie `sp5_export.py`.
@@ -121,8 +121,8 @@ Eine Zyklus-Zuordnung ohne Ende im Ordner zeigt sich dagegen als Unterschied (si
 
 Wie nah kommt **Zuordnung vorschlagen** an eine Zuordnung, die man schon von Hand gepflegt hat? Die ZIP-Datei aus
 Schritt 1 enthält dafür auch `vorschlag-vergleich.json`. Dispofold schlägt dazu für den Ordner eine Zuordnung von
-Grund auf vor, nimmt alle Vorschläge an (bei einer Wahl den stärkeren Bereich) und vergleicht sie Kürzel für
-Kürzel mit der eigenen Zuordnung. Die Bereiche werden über die Schichten einander zugeordnet, die sie gemeinsam
+Grund auf vor, nimmt alle Vorschläge an (bei einer Wahl den stärkeren Bereich) und vergleicht sie Code für
+Code mit der eigenen Zuordnung. Die Bereiche werden über die Schichten einander zugeordnet, die sie gemeinsam
 haben. Die Datei enthält nur Anzahlen.
 
 ```text
@@ -131,5 +131,5 @@ python -X utf8 sp5-vergleich.py --ergebnis dispofold-sp5-ergebnis-2027-01.zip --
 
 Dafür braucht es weder den Ordner noch sp5-export. Das Skript zeigt je Abschnitt (Bereiche, Schichten, Gruppen,
 Ersatzruhe), wie viele Einträge gleich sind, wie viele verschieden, wie viele im Vorschlag fehlen und wie viele er
-zusätzlich hat. Dasselbe steht in `sp5-vergleich.txt`, ohne Kürzel und ohne Namen, und lässt sich so
+zusätzlich hat. Dasselbe steht in `sp5-vergleich.txt`, ohne Codes und ohne Namen, und lässt sich so
 zurückschicken.

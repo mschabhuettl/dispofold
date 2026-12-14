@@ -53,7 +53,7 @@ Darunter steht das Ergebnis:
 4. Zum Aufklappen: **Warnungen (…)** mit einer Suche und Filtern nach Art und Bereich, **Bericht** (oben die übrigen
    Zahlen: Dienste, Bedarfsregeln, Berichtszeilen und Zeilen der Korrekturdatei; siehe
    [Bericht](plugin-sp5-bericht.md)), **Vergleich mit der letzten Übernahme** (siehe
-   [Vergleich](plugin-sp5-lauf-vergleich.md)) und, wenn Kürzel des Ordners keine Regel haben, **Zuordnung: 1 Schicht,
+   [Vergleich](plugin-sp5-lauf-vergleich.md)) und, wenn Codes des Ordners keine Regel haben, **Zuordnung: 1 Schicht,
    1 Gruppe ohne Regel** mit der Liste (etwa „Schicht T1“, „Gruppe Projekt“) und dem Link zur Zuordnung.
 
 Das Eingelesene bleibt, bis jemand neu einliest oder der Server neu startet. Danach ist das Ergebnis leer, und bei

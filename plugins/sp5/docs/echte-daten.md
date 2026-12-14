@@ -46,7 +46,7 @@ gefunden“. Darunter steht „Zuordnung: noch keine. Ohne sie kann nichts einge
 ![Die Quelle mit den gefundenen Personen und Zuordnung einrichten](img/echte-daten-03-quelle.png)
 
 Die [Zuordnung](plugin-sp5-zuordnung.md) übersetzt Schichtplaner 5 in Dispofold: welche Arbeitsplätze getrennt
-geplant werden ([Bereiche](begriffe.md#bereich)), welcher Dienstcode zu welchem Bereich gehört (Schichtregeln),
+geplant werden ([Bereiche](begriffe.md#bereich)), welcher Code zu welchem Bereich gehört (Schichtregeln),
 welche Gruppe wo arbeiten darf (Gruppen) und welche Abwesenheit die Ersatzruhe ist.
 
 ## 4. Die Vorschläge ansehen
