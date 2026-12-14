@@ -5,6 +5,10 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
+- **Import aus dem alten Planungsprogramm:** Eine Abwesenheit mit Zeitspanne (ein paar Stunden statt eines ganzen
+  Tages) wird in den eingelesenen Monaten nicht mehr als ganztägige Abwesenheit übernommen, also ohne Gutschrift,
+  ohne Tag vom Saldo und ohne gesperrten Tag. Eine Warnung nennt ihre Zahl. Stehen an einem Tag eine ganztägige
+  Abwesenheit und eine Zeitspanne, gilt die ganztägige, unabhängig von der Reihenfolge der Einträge.
 - **Regeln:** Die Beschreibung nennt beim Ersatzruhetag für Feiertagsdienst die Praxis des Betriebs als Grundlage
   und sagt, dass der Wortlaut offenlässt, ob der Satz für die Disposition gilt; beim Kalenderhalbjahr der
   Durchrechnung ist die Praxis der Abrechnung die Quelle. Parameter und Standardwerte bleiben.
