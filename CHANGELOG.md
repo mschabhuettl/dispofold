@@ -5,6 +5,10 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
+- **Freie Sonntage bei einer Zeitumstellung am Samstag (Kandidat):** Ein Samstagsdienst, der in den Sonntag
+  hineinreicht, zählte in einer Zeitzone mit einem 23-Stunden-Samstag nicht als Sonntagsdienst, wenn er weniger als
+  24 echte Stunden nach Samstag 00:00 endete. Verglichen wird jetzt mit der tatsächlichen Mitternacht (#47).
+
 - **Kein Dienst in einen geschützten Tag (Kandidat):** Ein Nachtdienst konnte in einen Urlaubstag oder in den Tag
   nach dem Austritt hineinreichen, weil Abwesenheit und Austritt nur den Tag sperrten, an dem ein Dienst beginnt.
   Neue harte Regel „Geschützter Tag“: Kein Dienst reicht in einen Tag mit einer Abwesenheit, deren Art den ganzen

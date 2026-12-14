@@ -52,6 +52,18 @@ class FreeSundaysTest {
     }
 
     @Test
+    void aSaturdayDutyIntoSundayCountsOnASaturdayOf23Hours() {
+        // America/Nuuk, Saturday 27 March 2027 has 23 hours: a duty 18:00 to 00:30 runs 30 minutes into Sunday
+        // although it ends only 23.5 real hours after Saturday's midnight
+        LocalDate saturday = LocalDate.of(2027, 3, 27);
+        ShiftOption late = new ShiftOption("L", "AN", 18 * 60, 390, ShiftCategory.LATE, false, false, false);
+        DutyCell c = new DutyCell(staff(1), saturday, true, List.of(late));
+        c.setShift(late);
+        c.setTimes(new TimeLine(java.time.ZoneId.of("America/Nuuk")));
+        assertThat(c.getSundayTouched()).isEqualTo(saturday.plusDays(1).toEpochDay());
+    }
+
+    @Test
     void sundaysWorkedAboveTheAllowedNumberAreHard() {
         Staff s = staff(1);
         // Two Sundays with a duty: one too many.

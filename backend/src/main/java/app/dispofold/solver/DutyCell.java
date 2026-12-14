@@ -84,6 +84,7 @@ public class DutyCell {
         this.familyLatestEnd = -1;
         this.familyEarliestStart = -1;
         this.midnight = TimeLine.UTC.midnight(date);
+        this.nextMidnight = TimeLine.UTC.midnight(date.plusDays(1));
     }
 
     /** Places the cell on the time line; call after the options are final. */
@@ -146,7 +147,7 @@ public class DutyCell {
             return inMonth ? getDay() : -1;
         }
         boolean nextDayInMonth = inMonth ? !monthEnd : date.plusDays(1).getDayOfMonth() == 1;
-        if (d == java.time.DayOfWeek.SATURDAY && nextDayInMonth && getEnd() > midnight + DAY_MINUTES) {
+        if (d == java.time.DayOfWeek.SATURDAY && nextDayInMonth && getEnd() > nextMidnight) {
             return getDay() + 1;
         }
         return -1;
