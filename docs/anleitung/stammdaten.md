@@ -1,8 +1,8 @@
 # Bereiche, Schichten und Bedarf
 
-Unter **Einstellungen**, **Stammdaten** stehen die Daten, die für alle Monate gelten und sich selten ändern:
-Bereiche, Abwesenheitsarten, Schichten, Bedarf und Feiertage. Sie kommen meist mit dem Datensatz aus dem
-Quellsystem. Personen haben eine eigene Seite: [Personen](personen.md).
+Unter **Stammdaten** stehen die Daten, die für alle Monate gelten und sich selten ändern: Bereiche, Abwesenheitsarten,
+Schichten, Bedarf und Feiertage. Sie kommen meist mit dem Datensatz aus dem Quellsystem. Personen haben eine eigene
+Seite: [Personen](personen.md).
 
 ![Die Seite Stammdaten, nummeriert](../screenshots/stammdaten-teile.png)
 

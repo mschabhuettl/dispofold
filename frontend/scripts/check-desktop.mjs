@@ -2,7 +2,7 @@
 // restart answers (503 desktop.restarting) show a status and no error, the download event of the shell shows a toast,
 // a bad update file shows its German error, installing an update reloads, and quitting shows the closing state.
 // Also: in browser mode (GET /__shell/mode) quitting says the tab can be closed; the Docker build never asks the shell.
-// The menu entry Anleitung and the links in the page intros show the guide built into the program (with its images,
+// The header help and the links in the page intros show the guide built into the program (with its images,
 // no request leaves the program): every page with its links to the overview and the neighbouring pages, sections by
 // address, the intro of every page leading to its section, and a clear message when the built-in guide is missing.
 // Updates: the first start asks once whether to check (nothing is checked before the answer, "Nein" keeps it off,
@@ -128,14 +128,21 @@ try {
     const opened = () => g.waitForFunction(() => document.querySelector('#main h1') && !document.querySelector('#main > p.muted'));
     await g.goto(`${guideBase}/#/regeln`);
     await opened();
-    const entry = g.locator('#nav a', { hasText: 'Anleitung' });
-    check(`${mode}: menu entry Anleitung to the built-in guide`, await entry.getAttribute('href') === '#/anleitung'
-      && await entry.getAttribute('target') === null);
-    check(`${mode}: intro links to its page`, await g.locator('#main h1 + p.page-intro a').getAttribute('href') === '#/anleitung/einstellungen');
-    await entry.click();
+    const help = g.locator('#help-link');
+    check(`${mode}: header help to the built-in guide`, await help.getAttribute('href') === '#/anleitung/einstellungen'
+      && await help.getAttribute('target') === null);
+    check(`${mode}: no Anleitung menu entry`, await g.locator('#nav a', { hasText: 'Anleitung' }).count() === 0);
+    check(`${mode}: settings tabs`, (await g.locator('.page-tabs a').allTextContents()).join('|')
+      === 'Regeln|Updates|Erweiterungen');
+    check(`${mode}: intro links to its page`,
+      await g.locator('#main h1 + p.page-intro a').getAttribute('href') === '#/anleitung/einstellungen');
+    await help.click();
+    await g.waitForFunction(() => location.hash === '#/anleitung/einstellungen'
+      && document.querySelector('#main .guide'));
+    await help.click();
     await g.waitForFunction(() => location.hash === '#/anleitung' && document.querySelector('#main .guide'));
     check(`${mode}: guide title`, await g.locator('#main h1').innerText() === 'Anleitung für die Dienstplanung');
-    check(`${mode}: guide menu entry marked`, await entry.getAttribute('aria-current') === 'page');
+    check(`${mode}: guide leaves the menu unselected`, await g.locator('#nav a[aria-current="page"]').count() === 0);
     const online = g.locator('.guide-online').locator(mode === 'browser' ? 'a' : 'code');
     check(`${mode}: online address ${mode === 'browser' ? 'as a link' : 'to copy'}`,
       (await online.innerText()) === 'https://mschabhuettl.github.io/dispofold/anleitung/');

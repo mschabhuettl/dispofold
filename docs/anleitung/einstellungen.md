@@ -1,12 +1,12 @@
 # Regeln einstellen
 
-**Einstellungen** hat die Reiter **Regeln**, **Stammdaten** (siehe
-[Bereiche, Schichten und Bedarf](stammdaten.md)), **Erweiterungen** (siehe [Erweiterungen](erweiterungen.md))
-und im Programm am eigenen Rechner **Updates** (siehe [Updates](updates.md)); sie öffnet immer mit dem Reiter
-**Regeln**. Daten übernehmen, Monate und Sicherungen stehen im eigenen Menü **Daten** (siehe
-[Daten und Korrekturdatei](daten.md)). Diese Seite beschreibt den Reiter **Regeln**:
-wonach die Planung einen Plan bewertet. Die Regeln gelten für alle Monate und wirken ab der nächsten Planung;
-schon geplante Monate zeigen nach dem Speichern „Plan veraltet: neu planen“.
+**Einstellungen** hat die Reiter **Regeln**, im Programm am eigenen Rechner **Updates** (siehe [Updates](updates.md))
+und **Erweiterungen** (siehe [Erweiterungen](erweiterungen.md)); sie öffnet immer mit dem Reiter **Regeln**.
+**Stammdaten** ist ein eigener Menüpunkt (siehe [Bereiche, Schichten und Bedarf](stammdaten.md)). Übernehmen und
+Sicherungen stehen im Menü **Daten übernehmen**, die Monate unter **Ausgeben**, **Monate** (siehe [Daten und
+Korrekturdatei](daten.md)). Diese Seite beschreibt den Reiter **Regeln**: wonach die Planung einen Plan bewertet. Die
+Regeln gelten für alle Monate und wirken ab der nächsten Planung; schon geplante Monate zeigen nach dem Speichern „Plan
+veraltet: neu planen“.
 
 ![Die Seite Regeln, nummeriert](../screenshots/regeln-teile.png)
 

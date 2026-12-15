@@ -1,3 +1,4 @@
+// Uses the Planen menu for Prüfen and Fairness; Monate is under Ausgeben.
 // Takes the PNG screenshots of the guide (docs/anleitung/) and the README with Playwright (dev dependency, Chromium via
 // `npx playwright install chromium`), synthetic demo data only:
 //   npm run build && SEED_DEMO=1 BASE_URL=http://localhost:8080 APP_USER=planer APP_PASSWORD=... \
@@ -6,7 +7,8 @@
 //    empty start; SEED_DEMO=1 confirms that its master data may be replaced, so never use it against production): the
 //    quick start (schnellstart-*.png, full window, at most three marks) and the worked example of the guide
 //    (beispiel-*.png, the full window first, then the detail) done through the interface as a planner would (login,
-//    the empty start, demo data from there and again from Daten, a person, demand, inputs, planning, a sick note after
+//    the empty start, demo data from there and again from Daten übernehmen, a person, demand, inputs, planning,
+//    a sick note after
 //    planning from a cell, who can take the open duty, planning again with "Nur Lücken füllen", closing the month, the
 //    corrections file and the summary of one to load),
 //    then the month is opened again and the screens and dialogs of every page are taken, a few with numbered marks
@@ -247,7 +249,7 @@ async function serverPhase() {
   // Schnellstart 4: menu, link to the guide, the line above the plan
   await mark(fresh, [['#nav a[data-group="plan"]', 1, 'end'], ['#main h1 + p.page-intro a', 2, 'right'], ['.statusbar', 3]]);
   await shot(fresh, 'schnellstart-04-rundgang');
-  // 1. demo data from Daten, Übernehmen, Erweitert, in a month without data: their month is chosen after it
+  // 1. demo data from Daten übernehmen, Übernehmen, Erweitert, in a month without data: their month is chosen after it
   await fresh.evaluate((m) => sessionStorage.setItem('month', m), startMonth);
   await fresh.reload();
   await open(fresh, base, 'uebernehmen', '#dataset-read-run');
@@ -274,7 +276,7 @@ async function serverPhase() {
 
   // 2. Prüfen without a plan: only the check of the master data (Schnellstart 5: the whole window)
   await open(page, base, 'pruefen', '#check-data');
-  await mark(page, [['#nav a[data-group="check"]', 1, 'end'], ['#main p.alert', 2], ['#check-data h2', 3]]);
+  await mark(page, [['#nav a[data-group="plan"]', 1, 'end'], ['#main p.alert', 2], ['#check-data h2', 3]]);
   await shot(page, 'schnellstart-05-pruefen');
   await mark(page, [['#check-data h2', 1]]);
   await clip(page, 'beispiel-stammdaten-pruefen', ['#main h1', '#check-data']);
@@ -515,7 +517,7 @@ async function serverPhase() {
   await clip(page, 'korrekturdatei-laden', ['#corrections-confirm']);
   await page.locator('#corrections-confirm').getByRole('button', { name: 'Abbrechen' }).click();
 
-  // Daten, Monate with the closed month; open the month again for the screens below
+  // Ausgeben, Monate with the closed month; open the month again for the screens below
   await open(page, base, 'monate', '#months-table');
   await shot(page, 'daten-monate');
   await clip(page, 'monat-oeffnen', ['#months-table']);
@@ -535,7 +537,8 @@ async function serverPhase() {
 
   // Überblick: the parts of every page
   await open(page, base, 'plan', 'table.roster');
-  await mark(page, [['#nav a[data-group="check"]', 1, 'end'], ['.month-picker', 2, 'left'], ['.page-tabs', 3], ['#main h1 + p.page-intro a', 4, 'right'],
+  await mark(page, [['#nav a[data-group="plan"]', 1, 'end'], ['.month-picker', 2, 'left'], ['.page-tabs', 3],
+    ['#main h1 + p.page-intro a', 4, 'right'],
     ['.statusbar .info-btn', 5, 'right'], ['#user-role', 6, 'bottom'], ['.theme-toggle', 7, 'bottom']]);
   await shot(page, 'uebersicht');
   await page.locator('.statusbar .with-info .info-btn').first().click();
@@ -699,7 +702,7 @@ async function serverPhase() {
   await page.locator('.rule-row').first().evaluate((e) => e.scrollIntoView({ block: 'center' }));
   await shot(page, 'regeln-erweitert');
 
-  // Daten, Übernehmen: a file read (Einlesen), the preview of an import keeping the changes, the question before
+  // Daten übernehmen, Übernehmen: a file read (Einlesen), the preview keeping changes, the question before
   // replacing them, an error list
   await open(page, base, 'uebernehmen', '#dataset-read-run');
   const exported = await page.evaluate(async () => (await fetch('/api/dataset/export')).text());
@@ -791,7 +794,8 @@ async function serverPhase() {
   const viewer = await newPage(origin);
   await login(viewer, base, viewerUser, viewerPassword);
   await open(viewer, base, 'plan', 'table.roster');
-  await mark(viewer, [['#nav a[data-group="fairness"]', 1, 'end'], ['#user-role', 2, 'bottom'], ['[aria-controls="output-menu"]', 3]]);
+  await mark(viewer, [['#nav a[data-group="plan"]', 1, 'end'], ['#user-role', 2, 'bottom'],
+    ['[aria-controls="output-menu"]', 3]]);
   await shot(viewer, 'nur-lesen');
   await viewer.context().close();
 }

@@ -78,11 +78,10 @@ ein Blick auf den [Bedarf](stammdaten.md#bedarf) und die Schichten des Bereichs.
 
 ![Die Fairness-Übersicht](../screenshots/fairness.png)
 
-Unter **Prüfen**, **Fairness**. Oben **Fällt auf**: in ganzen Sätzen, wer deutlich mehr Nächte, Wochenenden,
-Feiertage oder fair verteilte Dienste hat als der Schnitt, etwa „hat 9 Nächte, der Schnitt sind 3.“, mit dem
-Grund, wo die Daten einen hergeben (siehe [Auswertungen](auswertungen.md)). Fällt niemand
-auf, ist die Verteilung ausgeglichen. Darunter zeigen **Die wichtigsten Kennzahlen** jede Person als Punkt, und
-**Alle Kennzahlen** hat die ganze Tabelle.
+Unter **Planen**, **Fairness**. Oben **Fällt auf**: in ganzen Sätzen, wer deutlich mehr Nächte, Wochenenden, Feiertage
+oder fair verteilte Dienste hat als der Schnitt, etwa „hat 9 Nächte, der Schnitt sind 3.“, mit dem Grund, wo die Daten
+einen hergeben (siehe [Auswertungen](auswertungen.md)). Fällt niemand auf, ist die Verteilung ausgeglichen. Darunter
+zeigen **Die wichtigsten Kennzahlen** jede Person als Punkt, und **Alle Kennzahlen** hat die ganze Tabelle.
 
 Die wichtigste Zahl ist die [Belastung](begriffe.md#belastung): Nächte, Wochenenden, Feiertage und fair verteilte
 Dienste mit den Vormonaten, umgerechnet auf gleiche Arbeitszeit. Wer diesen Monat mehr Nächte hat, kann in den

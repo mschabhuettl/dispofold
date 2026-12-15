@@ -1,8 +1,8 @@
 # Auswertungen
 
 Zwei Stellen zeigen, wie gut ein Plan für die einzelnen Personen ist: die **Fairness-Übersicht** für alle (unter
-**Prüfen**, **Fairness**) und die **Seite einer Person** mit ihren Zahlen und der Antwort auf „Warum dieser
-Dienst?“. Beide gelten für den gewählten Monat und rechnen die Vormonate aus der Historie mit.
+**Planen**, **Fairness**) und die **Seite einer Person** mit ihren Zahlen und der Antwort auf „Warum dieser Dienst?“.
+Beide gelten für den gewählten Monat und rechnen die Vormonate aus der Historie mit.
 
 ## Fairness
 
@@ -41,8 +41,8 @@ Vormonaten weniger gehabt haben; entscheidend ist die Belastung, nicht die Zahl 
 dauerhaft auf, lohnt ein Blick auf ihre Einschränkungen und ihre gewohnte Verteilung. Was die Wichtigkeit „Faire
 Verteilung“ bewirkt und warum sie wenig bewegt, steht in [regeln.md](../regeln.md#fairness).
 
-Die Rolle „nur lesen“ sieht die Übersicht als eigenen Menüpunkt **Fairness**, aber ohne die Belastung,
-Wunscherfüllung, Stundenkonto und Ersatzruhe.
+Die Rolle „nur lesen“ sieht die Übersicht unter **Planen**, **Fairness**, aber ohne die Belastung, Wunscherfüllung,
+Stundenkonto und Ersatzruhe.
 
 ## Die Zahlen einer Person
 

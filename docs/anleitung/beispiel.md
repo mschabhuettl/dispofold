@@ -17,7 +17,7 @@ die ganze Seite.
 
 ## 1. Demodaten laden
 
-1. Im Menü **Daten**, Reiter **Übernehmen**, bei **Quelle** **Datensatz-Datei**.
+1. Im Menü **Daten übernehmen**, Reiter **Übernehmen**, bei **Quelle** **Datensatz-Datei**.
 2. **Erweitert** aufklappen und **Demodaten laden (Jänner 2027)** (1) klicken, die Rückfrage mit **OK**
    bestätigen.
 3. Die Meldung (2) nennt, was geladen wurde: 150 Personen, 5 Bereiche, 13 Schichten, Monat 2027-01.
@@ -31,9 +31,9 @@ und der Monat wechselt von selbst (siehe [Schnellstart](schnellstart.md#3-demoda
 
 ## 2. Die Stammdaten prüfen lassen
 
-Bevor man plant, lohnt ein Blick auf **Prüfen** (1). Ohne Plan steht oben „Für diesen Monat gibt es noch keinen
-Plan.“ mit dem Knopf **Zum Dienstplan** (2), und die Seite zeigt nur den Abschnitt **Stammdaten** (3): Personen ohne
-Bereich, Bereiche ohne Bedarf, gewohnte Verteilungen, die nicht aufgehen.
+Bevor man plant, lohnt ein Blick auf **Planen**, **Prüfen** (1). Ohne Plan steht oben „Für diesen Monat gibt es noch
+keinen Plan.“ mit dem Knopf **Zum Dienstplan** (2), und die Seite zeigt nur den Abschnitt **Stammdaten** (3): Personen
+ohne Bereich, Bereiche ohne Bedarf, gewohnte Verteilungen, die nicht aufgehen.
 
 ![Prüfen vor dem Planen](../screenshots/schnellstart-05-pruefen.png)
 
@@ -62,7 +62,7 @@ sich Dispofold für die [Korrekturdatei](begriffe.md#korrekturdatei) (Schritt 11
 
 Angenommen, die Notrufannahme braucht an Werktagen von 14:30 bis 19:00 eine Person mehr.
 
-1. **Einstellungen**, Reiter **Stammdaten**, Tabelle **Bedarf**.
+1. **Stammdaten**, Tabelle **Bedarf**.
 2. Unter **Bedarf filtern** „Notrufannahme“ eingeben.
 3. In der Zeile „Mo, Di, Mi, Do, Fr, 14:30 bis 19:00“ **Bearbeiten** klicken.
 4. **Mindestens** (1) um eins erhöhen und **Speichern** (2).
@@ -103,7 +103,7 @@ gewünscht hat, soll er sicher frei haben.
 
 ## 6. Planen
 
-1. **Dienstplan**, Reiter **Nach Personen**.
+1. **Planen**, **Dienstplan**, **Nach Personen**.
 2. **Planen** klicken. Die Zeile über dem Plan zeigt „Planung läuft“ (2) mit der Laufzeit; **Stopp** (1) würde
    früher beenden. Bei den Demodaten dauert das je nach Rechner ein bis zwei Minuten: Sie planen so kurz wie die Gründlichkeit „schnell“, solange „normal“ eingestellt ist; die Zeile über dem Plan zählt die Sekunden mit.
 
@@ -127,7 +127,8 @@ scrollt (Wischen, Umschalt und Mausrad oder die Bildlaufleiste unten).
 
 ## 7. Das Ergebnis prüfen
 
-**Prüfen**, Reiter **Probleme**, steht in der Reihenfolge, in der man arbeitet. Nur die Hinweise zur Qualität sind zugeklappt:
+Unter **Planen**, **Prüfen** steht alles in der Reihenfolge, in der man arbeitet. Nur die Hinweise zur Qualität sind
+zugeklappt:
 
 ![Prüfen nach dem Planen](../screenshots/beispiel-pruefen.png)
 
@@ -152,7 +153,7 @@ Nach dem Planen meldet sich Rosa Erleneder aus Technik und Systeme für Dienstag
 krank. Rosa Erleneder hat an beiden Tagen Dienst „S1“. Die Krankmeldung trägt man dort ein, wo die Dienste
 stehen: im Dienstplan.
 
-1. **Dienstplan**, Reiter **Nach Personen**, unter **Bereich** „Technik und Systeme“ wählen.
+1. **Planen**, **Dienstplan**, **Nach Personen**, unter **Bereich** „Technik und Systeme“ wählen.
 2. Ihre Zelle am 19. anklicken und **Abwesenheit eintragen …** (1) wählen.
 
 ![Die Auswahl einer Zelle mit Abwesenheit eintragen](../screenshots/beispiel-zelle.png)
@@ -228,9 +229,8 @@ anderer Personen.
 
 ![Das Menü Ausgabe im Dienstplan](../screenshots/schnellstart-10-abschliessen.png)
 
-2. Das Fenster prüft den Plan: keine Regelverstöße, keine offenen Lücken, Plan aktuell. Alles hat einen Haken.
-   Darunter steht, was danach gilt: Der Monat ist nur noch lesbar, und wieder öffnen lässt er sich unter
-   „Daten > Monate“.
+2. Das Fenster prüft den Plan: keine Regelverstöße, keine offenen Lücken, Plan aktuell. Alles hat einen Haken. Darunter
+   steht, was danach gilt: Der Monat ist nur noch lesbar, und wieder öffnen lässt er sich unter „Ausgeben → Monate“.
 3. **Monat abschließen** klicken.
 
 ![Das Fenster vor dem Abschluss](../screenshots/beispiel-abschluss.png)
@@ -248,7 +248,7 @@ nach dem Häkchen **Trotzdem abschließen** (siehe [Monat abschließen](monatsab
 Die Wochenstunden von Waltraud Erlenhuber und der Bedarf der Notrufannahme wurden in Dispofold geändert. Damit der
 nächste Datensatz aus dem Quellsystem sie schon enthält, bekommt das Exportprogramm eine Korrekturdatei:
 
-1. **Daten**, Reiter **Sichern**, Abschnitt **Korrekturdatei**.
+1. **Daten übernehmen**, Reiter **Sichern**, Abschnitt **Korrekturdatei**.
 2. **Änderungen als Korrekturdatei exportieren** klicken. Der Browser speichert `korrekturen.json`.
 
 ![Daten, Sichern mit dem Abschnitt Korrekturdatei](../screenshots/beispiel-korrekturdatei-ganz.png)
@@ -264,6 +264,6 @@ die das Exportprogramm betreut (siehe [Korrekturdatei](daten.md#korrekturdatei))
 
 - Der nächste Monat: Planungsmonat auf Februar stellen, Eingaben erfassen, planen. Die Historie des Jänners zählt
   für Fairness, Stundenkonto und Ersatzruhe mit.
-- Zum Üben den Jänner wieder öffnen (**Daten**, **Monate**, **Monat wieder öffnen**), etwas ändern und neu
+- Zum Üben den Jänner wieder öffnen (**Ausgeben**, **Monate**, **Monat wieder öffnen**), etwas ändern und neu
   abschließen.
 - Die Regeln an die eigene Vereinbarung anpassen: [Regeln einstellen](einstellungen.md).

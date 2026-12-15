@@ -21,7 +21,7 @@ ist es das Programm am eigenen Rechner.
   gedrückter Ctrl-Taste auf Dispofold klicken und **Öffnen** wählen, unter Windows **Weitere Informationen** und
   **Trotzdem ausführen** (Einzelheiten in [betrieb.md](../betrieb.md#unsignierte-programme)).
 
-In beiden Formen ist diese Anleitung eingebaut und geht ohne Internet: im Menü **Anleitung**.
+In beiden Formen ist diese Anleitung eingebaut und geht ohne Internet: über das **?** oben rechts in der Kopfzeile.
 
 ## Am Server anmelden
 
@@ -85,19 +85,19 @@ jeder neuen Version legt das Programm selbst eine Sicherung an; eine regelmäßi
 Nach der Installation ist Dispofold leer: Der **Dienstplan** zeigt **Noch keine Daten**, und **Planen** ist grau.
 Es gibt drei Wege zu Daten:
 
-- **Zum Ausprobieren:** die Demodaten. Auf dem leeren Start **Demodaten zum Ausprobieren laden** klicken (oder
-  unter **Daten**, **Übernehmen**, **Erweitert** **Demodaten laden (Jänner 2027)**). Das lädt 150 erfundene
-  Personen in fünf Bereichen mit Abwesenheiten und Wünschen für Jänner 2027. Der
-  [Schnellstart](schnellstart.md) und [Ein Monat Schritt für Schritt](beispiel.md) beginnen genau so. Die
-  Demodaten ersetzen alle Stammdaten, also nie in einer Installation laden, in der schon echte Daten stehen.
+- **Zum Ausprobieren:** die Demodaten. Auf dem leeren Start **Demodaten zum Ausprobieren laden** klicken (oder unter
+  **Daten übernehmen**, **Übernehmen**, **Erweitert** **Demodaten laden (Jänner 2027)**). Das lädt 150 erfundene
+  Personen in fünf Bereichen mit Abwesenheiten und Wünschen für Jänner 2027. Der [Schnellstart](schnellstart.md) und
+  [Ein Monat Schritt für Schritt](beispiel.md) beginnen genau so. Die Demodaten ersetzen alle Stammdaten, also nie in
+  einer Installation laden, in der schon echte Daten stehen.
 - **Aus dem bisherigen Planungsprogramm:** Die mitgelieferte Erweiterung liest dessen Datenordner und übernimmt
   Personen, Bereiche, Schichten, Bedarf, Abwesenheiten und Dienste. Schritt für Schritt mit Bildern:
   [Echte Daten aus dem bisherigen Planungsprogramm übernehmen](plugin-sp5-echte-daten.md). Auf dem leeren Start
   schaltet der Knopf „Daten aus … übernehmen“ mit dem Namen des Programms die Erweiterung ein und öffnet gleich ihre
   Quelle.
-- **Als Datensatz:** eine Datei aus dem Quellsystem einlesen und übernehmen (auf dem leeren Start **Datensatz
-  laden** oder unter **Daten**, **Übernehmen**). Die Datei liefert das Exportprogramm, das die IT
-  einrichtet. Siehe [Daten und Korrekturdatei](daten.md#übernehmen).
+- **Als Datensatz:** eine Datei aus dem Quellsystem einlesen und übernehmen (auf dem leeren Start **Datensatz laden**
+  oder unter **Daten übernehmen**, **Übernehmen**). Die Datei liefert das Exportprogramm, das die IT einrichtet. Siehe
+  [Daten und Korrekturdatei](daten.md#übernehmen).
 
 Nach dem Übernehmen ist der erste Monat der Daten gewählt: Die Seite sagt etwa „Gewählt ist jetzt Jänner 2027.“
 und führt mit **Zum Dienstplan** weiter.

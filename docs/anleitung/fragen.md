@@ -13,10 +13,10 @@ viele mögliche Pläne aus und behält einen guten. Sie ist ein Teil des Program
 oder dem eigenen Server; Dispofold nutzt weder einen Cloud-Dienst noch die kommerzielle Plattform von Timefold.
 Was Timefold rechnet und was Dispofold dazu beiträgt, steht unter [Wie das Programm plant](wie-plant.md).
 
-**Braucht Dispofold Internet?** Nein. Geplant wird auf dem eigenen Rechner oder dem eigenen Server, ohne
-Cloud-Dienst, und keine Daten verlassen ihn. Auch diese Anleitung ist in jede Form eingebaut, am Server wie im
-Programm am eigenen Rechner, und geht ohne Internet: im Menü **Anleitung** und über „Mehr dazu in der Anleitung“.
-Ins Netz gehen kann Dispofold nur für zwei Dinge:
+**Braucht Dispofold Internet?** Nein. Geplant wird auf dem eigenen Rechner oder dem eigenen Server, ohne Cloud-Dienst,
+und keine Daten verlassen ihn. Auch diese Anleitung ist in jede Form eingebaut, am Server wie im Programm am eigenen
+Rechner, und geht ohne Internet: über das **?** oben rechts in der Kopfzeile und über „Mehr dazu in der Anleitung“. Ins
+Netz gehen kann Dispofold nur für zwei Dinge:
 
 - die Suche nach einer neuen Version: Der Server fragt beim Start und einmal am Tag anonym bei GitHub nach; die IT
   kann das abschalten. Das Programm am eigenen Rechner fragt beim ersten Start, ob es suchen soll, und geht nach
@@ -79,8 +79,8 @@ bleiben, die [Korrekturdatei](daten.md#korrekturdatei) an das Exportprogramm geb
 Fehlt der Austritt im Quellsystem und lässt sich die Person nicht entfernen, **Aus dem Quellsystem nicht mehr
 übernehmen** einschalten (siehe [Personen](personen.md#nicht-mehr-aus-dem-quellsystem-übernehmen)).
 
-**Kann ich einen abgeschlossenen Monat noch ändern?** Ja: unter **Daten**, **Monate** **Monat wieder
-öffnen**, ändern, prüfen und wieder abschließen. Ist schon der Folgemonat abgeschlossen, zuerst diesen öffnen.
+**Kann ich einen abgeschlossenen Monat noch ändern?** Ja: unter **Ausgeben**, **Monate** **Monat wieder öffnen**,
+ändern, prüfen und wieder abschließen. Ist schon der Folgemonat abgeschlossen, zuerst diesen öffnen.
 
 **Die Planung dauert lange.** Mit der Gründlichkeit normal endet sie nach 1 000 000 Schritten, spätestens nach
 3600 Sekunden; mit etwa 150 Personen dauert das etwa 7 Minuten. Man kann in der Zwischenzeit weiterarbeiten oder
@@ -93,8 +93,8 @@ rechts steht die Rolle). Die Rolle vergibt die IT. Siehe [Rolle „nur lesen“]
 
 **Wie sichere ich meine Daten?** Am Server ist die Sicherung der Datenbank Sache der IT (siehe
 [betrieb.md](../betrieb.md#sicherung-und-wiederherstellung)); im Programm am eigenen Rechner die Ordner `daten` und
-`versionen` kopieren, während Dispofold geschlossen ist. Zusätzlich speichert **Datensatz exportieren** unter
-**Daten**, **Sichern** alle Stammdaten und Eingaben als Datei; Pläne exportiert man je Monat als JSON. Was diese
+`versionen` kopieren, während Dispofold geschlossen ist. Zusätzlich speichert **Datensatz exportieren** unter **Daten
+übernehmen**, **Sichern** alle Stammdaten und Eingaben als Datei; Pläne exportiert man je Monat als JSON. Was diese
 Dateien nicht enthalten, steht unter [Was die Dateien enthalten](daten.md#was-die-dateien-enthalten).
 
 ## Anmeldung
@@ -127,7 +127,7 @@ Eine abgelehnte Übernahme nennt alle Fehler auf einmal, nur mit Ids, ohne Namen
 | … verweist auf den unbekannten Bereich … (*ebenso Person, Schicht, Abwesenheitsart*) | ein Eintrag nennt etwas, das es im Datensatz nicht gibt | im Quellsystem den Eintrag oder den fehlenden Bereich ergänzen |
 | Person …: Die gewohnte Verteilung ist ungültig | die Anteile ergeben nicht 100 % oder nennen einen fremden Bereich | im Quellsystem korrigieren |
 | Schicht … dauert … h, erlaubt sind höchstens … h. | eine Schicht ist länger als die Höchstdauer eines Dienstes | die Schicht oder die Regel prüfen |
-| Der Monat … ist abgeschlossen; die Übernahme würde ihn ändern. Zuerst unter „Daten > Monate“ wieder öffnen, … | die Datei enthält einen abgeschlossenen Monat mit anderen Eingaben | den Monat unter **Daten**, **Monate** wieder öffnen oder eine Datei ohne diesen Monat übernehmen |
+| Der Monat … ist abgeschlossen; die Übernahme würde ihn ändern. Zuerst unter „Ausgeben → Monate“ wieder öffnen, … | die Datei enthält einen abgeschlossenen Monat mit anderen Eingaben | den Monat unter **Ausgeben**, **Monate** wieder öffnen oder eine Datei ohne diesen Monat übernehmen |
 | Während der Planung von … lässt sich nichts übernehmen. | für einen Monat der Datei läuft eine Planung | warten oder **Stopp** |
 | Stammdaten wurden geändert. … | seit der letzten Übernahme wurde in Dispofold etwas geändert | siehe [Übernehmen](daten.md#übernehmen): exportieren, behalten oder bewusst ersetzen |
 | Der Stand der letzten Übernahme ist nicht gespeichert (…) | die Installation stammt aus einer älteren Version | einmal neu einlesen und übernehmen, danach gehen Vorschau und Korrekturdatei |
@@ -157,7 +157,7 @@ Eine abgelehnte Übernahme nennt alle Fehler auf einmal, nur mit Ids, ohne Namen
 |---|---|---|
 | … Regelverstöße (*rot über dem Plan*) | ein Dienst verletzt eine Regel, meist von Hand gesetzt, durch eine Vorgabe oder eine Abwesenheit, die unter **Eingaben** nachträglich eingetragen wurde | **Prüfen** nennt Person und Tag; ändern oder neu planen. Siehe [Probleme](planen.md#probleme) |
 | … Dienste offen (… Stunden unbesetzt) (*gelb*) | der Bedarf ist nicht gedeckt, etwa nach einer Krankmeldung; es war niemand mehr frei, der den Dienst machen darf | **Wer kann einspringen?** an der Lücke, von Hand einteilen, mit **Nur Lücken füllen** neu planen oder den Bedarf prüfen |
-| Kein Bereich hat Bedarf: niemand eingeteilt (*gelb*) | in den Stammdaten hat kein Bereich Bedarf | den Bedarf unter **Einstellungen**, **Stammdaten** anlegen. Siehe [Bedarf](stammdaten.md#bedarf) |
+| Kein Bereich hat Bedarf: niemand eingeteilt (*gelb*) | in den Stammdaten hat kein Bereich Bedarf | den Bedarf unter **Stammdaten** anlegen. Siehe [Bedarf](stammdaten.md#bedarf) |
 | Plan veraltet: neu planen | Eingaben, Stammdaten, Regeln, die Historie oder der Vormonat haben sich nach der Planung geändert, oder eine neue Version bewertet Pläne anders (andere Standardgewichte) | neu planen. Siehe [Plan veraltet](planen.md#hinweis-plan-veraltet-neu-planen) |
 | Planung beendet: Zeitgrenze erreicht, Plan hängt vom Rechner ab (in der Zeile über dem Plan: **Zeitgrenze erreicht**) | die Planung hat ihr Zeitlimit erreicht, bevor sie alle Schritte ihrer Gründlichkeit gemacht hat; derselbe Plan kommt dann nicht sicher wieder | den Plan verwenden oder mit einer kleineren Gründlichkeit oder einem größeren Zeitlimit neu planen. Siehe [Gründlichkeit](einstellungen.md) |
 | Konflikt: …, aber Dienst … geplant. Das ist ein Regelverstoß. | ein Dienst an einem Tag mit Abwesenheit, die unter **Eingaben** nachträglich eingetragen wurde | **Dienst entfernen (frei)** in der Auswahl der Zelle |

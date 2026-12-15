@@ -28,8 +28,8 @@ oder leere Felder fragen nicht.
 Datum: ein Datumsfeld des Browsers (mit kleinem Kalender, oder eintippen), nur Tage des Monats. **bis (optional)**
 macht aus einem Tag einen Zeitraum: Bei Frei, Wünschen und Vorgaben entsteht ein Eintrag für jeden Tag.
 
-Nach einer Änderung zeigt ein schon geplanter Monat „Plan veraltet: neu planen“: Der Plan kennt die neuen Eingaben
-noch nicht. In einem abgeschlossenen Monat sind die Eingaben nur lesbar; zum Ändern den Monat zuerst unter **Daten**,
+Nach einer Änderung zeigt ein schon geplanter Monat „Plan veraltet: neu planen“: Der Plan kennt die neuen Eingaben noch
+nicht. In einem abgeschlossenen Monat sind die Eingaben nur lesbar; zum Ändern den Monat zuerst unter **Ausgeben**,
 **Monate** wieder öffnen (siehe [Monat abschließen](monatsabschluss.md#monat-wieder-öffnen)).
 
 ## Abwesenheiten

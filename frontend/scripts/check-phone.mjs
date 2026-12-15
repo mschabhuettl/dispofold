@@ -1,5 +1,5 @@
 // Playwright check at phone width (390 x 844): the menu is folded into a bar at the top and opens with its button,
-// a choice folds it again; no page scrolls sideways, for planners and viewers, on every page and tab of the menu, a
+// a choice folds it again; no page scrolls sideways, for planners and viewers, on every page, tab and view of the menu, a
 // person's page and the guide; wide tables and the plan scroll inside their own box. In a low window (911 x 442, a
 // 1366 x 768 screen at 150 %) the selection of a plan cell fits the window without covering the cell, above a cell
 // near the bottom, and every button is reached by Tab, after a click and after Enter; the menu button narrows the menu
@@ -93,10 +93,11 @@ try {
     const paths = [];
     for (const g of groups) {
       await open(p, g);
-      const tabs = await p.locator('.page-tabs a').evaluateAll((as) => as.map((a) => a.getAttribute('href').slice(2)));
+      const tabs = await p.locator('.page-tabs a, nav[aria-label="Ansicht"] a')
+        .evaluateAll((as) => as.map((a) => a.getAttribute('href').slice(2)));
       paths.push(...(tabs.length ? tabs : [g]));
     }
-    paths.push(`person/${encodeURIComponent(personId)}`, 'anleitung/plan-bearbeiten');
+    paths.push(`person/${encodeURIComponent(personId)}`, 'anleitung', 'anleitung/plan-bearbeiten');
     for (const path of [...new Set(paths)]) {
       await open(p, path);
       const o = await overflow(p);

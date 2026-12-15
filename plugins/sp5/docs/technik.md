@@ -90,7 +90,7 @@ an der Abwesenheit auch keine Stunden mit, damit das Ergebnis Byte für Byte dem
 Ein Fehler beim Einlesen nennt die Tabelle oder den Eintrag der Zuordnung. Ein unerwarteter Fehler nennt nur
 Fehlerart, Datei und Zeile, nie Feldinhalte. Bericht und Warnungen enthalten keine Namen, aber die Ids und Codes
 des Betriebs; Datensatz und Ergebnis-ZIP enthalten personenbezogene Daten. Für eine Fehlersuche die
-pseudonymisierten Dateien von **Daten → Sichern** weitergeben.
+pseudonymisierten Dateien von **Daten übernehmen → Sichern** weitergeben.
 
 ## Vergleich mit echten Daten
 
@@ -102,7 +102,7 @@ pseudonymisierten Dateien von **Daten → Sichern** weitergeben.
 
 ### Schritte
 
-1. In Dispofold unter **Daten → Sichern**, **Für Fachleute**, **Ergebnis als Dateien speichern** den Monat
+1. In Dispofold unter **Daten übernehmen → Sichern**, **Für Fachleute**, **Ergebnis als Dateien speichern** den Monat
    wählen und **Ergebnis speichern**. Es kommt eine ZIP-Datei, etwa `dispofold-sp5-ergebnis-2027-01.zip`. Sie
    enthält personenbezogene Daten: nur auf diesem Rechner ablegen.
 2. In einer Eingabeaufforderung (Windows) oder einem Terminal (Linux):

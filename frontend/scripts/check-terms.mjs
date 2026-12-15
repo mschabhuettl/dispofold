@@ -1,6 +1,7 @@
 // Playwright check of the terms: every page, for planners and viewers, shows none of the old names (Sollstunden,
 // Fixe Dienste, Eingaben geändert, Schichtmix, Familienwunsch, hart/weich, Strafe, Import for taking data over, ...) in its text, tooltips or labels; the
-// plan status reads Entwurf or abgeschlossen. Also: the menu has the groups Dienstplan, Eingaben, Prüfen, Personen, Daten and Einstellungen, viewers get Dienstplan, Personen and Fairness only, the address of Daten
+// plan status reads Entwurf or abgeschlossen. Also: the menu has the groups Daten übernehmen, Planen, Ausgeben, Personen,
+// Stammdaten and Einstellungen, viewers get Planen and Personen only, the address of Daten übernehmen
 // shows viewers the Dienstplan, the month picker shows on month pages only, the people list names the areas, the mix fields have labels, the note on the
 // night fairness is shown in the person form and next to the mix on the person page, the import page shows no paths.
 // Demo data of the dev server (mock API), month 2027-01 planned.
@@ -55,10 +56,11 @@ try {
     const paths = [];
     for (const first of groups) {
       await open(page, first);
-      const tabs = await page.locator('.page-tabs a').evaluateAll((as) => as.map((a) => a.getAttribute('href').slice(2)));
+      const tabs = await page.locator('.page-tabs a, nav[aria-label="Ansicht"] a')
+        .evaluateAll((as) => as.map((a) => a.getAttribute('href').slice(2)));
       paths.push(...(tabs.length ? tabs : [first]));
     }
-    return paths;
+    return [...new Set([...paths, 'anleitung'])];
   };
   /** Visible text plus tooltips and accessible names, with every collapsed section opened. */
   const allText = (page) => page.evaluate(() => {
@@ -93,8 +95,10 @@ try {
     await page.waitForTimeout(500);
   }
   const routes = await pages(page);
-  check('planner navigation has Daten', ['uebernehmen', 'monate', 'sichern'].every((x) => routes.includes(x)) && !routes.includes('import'), routes.join(' '));
-  check('planner menu', (await page.locator('#nav').innerText()).split('\n').join(' | ') === 'Dienstplan | Eingaben | Prüfen | Personen | Daten | Einstellungen | Anleitung',
+  check('planner navigation has data pages', ['uebernehmen', 'monate', 'sichern'].every((x) => routes.includes(x))
+    && !routes.includes('import'), routes.join(' '));
+  check('planner menu', (await page.locator('#nav a').allTextContents()).join('|')
+    === 'Daten übernehmen|Planen|Ausgeben|Personen|Stammdaten|Einstellungen',
     await page.locator('#nav').innerText());
   // the month picker shows on month pages only
   for (const [path, shown] of [['plan', true], ['eingaben', true], ['regeln', false], ['stammdaten', false], ['uebernehmen', false], ['monate', false], ['sichern', true]]) {
@@ -159,8 +163,9 @@ try {
   // Viewers: no Import/Export, its address shows the Dienstplan; every other page without old terms
   const viewer = await login('ansicht');
   const viewerRoutes = await pages(viewer);
-  check('viewer navigation: Dienstplan, Personen, Fairness', !viewerRoutes.includes('uebernehmen') && !viewerRoutes.includes('sichern')
-    && (await viewer.locator('#nav').innerText()).split('\n').join(' | ') === 'Dienstplan | Personen | Fairness | Anleitung', viewerRoutes.join(' '));
+  check('viewer navigation: Planen, Personen',
+    !viewerRoutes.includes('uebernehmen') && !viewerRoutes.includes('sichern')
+    && (await viewer.locator('#nav a').allTextContents()).join('|') === 'Planen|Personen', viewerRoutes.join(' '));
   await open(viewer, 'import');
   check('viewer address of Import/Export shows the Dienstplan', viewer.url().endsWith('#/plan')
     && (await viewer.locator('#main h1').innerText()).startsWith('Dienstplan'), viewer.url());

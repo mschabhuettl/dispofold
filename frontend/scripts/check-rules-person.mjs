@@ -1,3 +1,4 @@
+// Navigation via Planen and its Eingaben tab.
 // Playwright check of "Regeln & Gewichte" and the person page. Rules: three sections (Schwerpunkte der Planung, Gesetz und
 // Betriebsvereinbarung, Erweitert collapsed with every weight); the night setting round-trips and warns in HABIT
 // when the usual distribution has weight 0; a Wichtigkeit sets the group's weights to 0.5 / 1 / 2 x default, a weight
@@ -190,7 +191,8 @@ try {
   await openRules();
   check('discarded edit not saved', await page.inputValue('#param-minDailyRestHours') === '11');
   page.once('dialog', (d) => { dialogs.push(d.message()); d.accept(); });
-  await page.click('#nav a[data-group="inputs"]');
+  await page.click('#nav a[data-group="plan"]');
+  await page.locator('.page-tabs a[href="#/eingaben"]').click();
   await page.waitForURL((u) => u.hash === '#/eingaben');
   check('no question without edits', dialogs.length === 2);
 
@@ -390,7 +392,8 @@ try {
   await Promise.all([page.waitForResponse(isPut), save()]);
   await page.waitForTimeout(100);
   check('saving clears the note', !(await bar.textContent()).includes('Nicht gespeichert'));
-  await page.click('#nav a[data-group="inputs"]');
+  await page.click('#nav a[data-group="plan"]');
+  await page.locator('.page-tabs a[href="#/eingaben"]').click();
   await page.waitForURL((u) => u.hash === '#/eingaben');
   check('no question after saving', dialogs.length === 2, dialogs.join(' | '));
 

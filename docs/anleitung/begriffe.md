@@ -17,7 +17,7 @@ Programm keinen Dienst. Die **Abwesenheitsart** legt fest, ob die Tage das [Soll
 [Abwesenheiten, Wünsche und Vorgaben](eingaben.md#abwesenheiten).
 
 Im Plan steht eine Abwesenheit mit dem [Code](#code) ihrer Art, kursiv. Die Demodaten haben diese Arten; echte Daten
-bringen ihre eigenen mit, die Liste steht unter **Einstellungen**, **Stammdaten**, **Abwesenheitsarten**:
+bringen ihre eigenen mit, die Liste steht unter **Stammdaten**, **Abwesenheitsarten**:
 
 | Code | Abwesenheit | Code | Abwesenheit |
 |---|---|---|---|
@@ -107,14 +107,14 @@ Vormonate kommen aus der [Historie](#historie). Siehe [Regeln einstellen](einste
 
 ## Eingaben
 
-Was in einem Monat dazukommt: Abwesenheiten, Wünsche und Vorgaben, unter dem Menüpunkt **Eingaben**. Sie gelten
-nur für ihren Monat. Gegenstück: die [Stammdaten](#stammdaten), die für alle Monate gelten. Siehe
-[Abwesenheiten, Wünsche und Vorgaben](eingaben.md).
+Was in einem Monat dazukommt: Abwesenheiten, Wünsche und Vorgaben, unter **Planen**, **Eingaben**. Sie gelten nur für
+ihren Monat. Gegenstück: die [Stammdaten](#stammdaten), die für alle Monate gelten. Siehe [Abwesenheiten, Wünsche und
+Vorgaben](eingaben.md).
 
 ## Einlesen
 
-Der erste Schritt unter **Daten**, **Übernehmen**: Dispofold liest die Quelle (eine Datensatz-Datei oder, mit einer
-Erweiterung, deren Quelle) und zeigt, was darin steht. Das ändert noch nichts in Dispofold; erst
+Der erste Schritt unter **Daten übernehmen**, **Übernehmen**: Dispofold liest die Quelle (eine Datensatz-Datei oder, mit
+einer Erweiterung, deren Quelle) und zeigt, was darin steht. Das ändert noch nichts in Dispofold; erst
 [Übernehmen](#übernehmen) tut das. Siehe [Übernehmen](daten.md#übernehmen).
 
 ## Einschränkung
@@ -146,7 +146,7 @@ erwirbt einen Ersatzruhetag; offene Ersatzruhetage plant das Programm in den Fol
 
 Ein zugeklappter Abschnitt mit Einstellungen, die man für den Anfang nicht braucht. Es gibt ihn dreimal: im
 **Dienstplan** neben **Planen** (Startwert, Zeitlimit, Schrittzahl, **Plan fixieren** und **Fixierungen lösen**), unter
-**Regeln** (Nachtzeit, die [Gewichte](#gewicht) und alle Regeln mit Beschreibung) und unter **Daten**,
+**Regeln** (Nachtzeit, die [Gewichte](#gewicht) und alle Regeln mit Beschreibung) und unter **Daten übernehmen**,
 **Übernehmen** (die Demodaten).
 
 ## Exportprogramm
@@ -181,8 +181,8 @@ Plan, nicht zu den Eingaben. Siehe [Plan bearbeiten](plan-bearbeiten.md#von-hand
 
 ## Funktion
 
-Eine Schicht eines Bereichs, so wie der Reiter **Funktionen** den Plan zeigt: eine Zeile je besetzter Position.
-Siehe [Plan nach Funktion](plan-bearbeiten.md#plan-nach-funktion).
+Eine Schicht eines Bereichs, so wie die Ansicht **Funktionen** den Plan zeigt: eine Zeile je besetzter Position. Siehe
+[Plan nach Funktion](plan-bearbeiten.md#plan-nach-funktion).
 
 ## Gewicht
 
@@ -380,8 +380,8 @@ des Bedarfs reicht und der nächste Abschnitt weniger Personen braucht. Siehe
 
 ## Übernehmen
 
-Der zweite Schritt unter **Daten**, **Übernehmen**, nach dem [Einlesen](#einlesen): Das Eingelesene ersetzt die
-[Stammdaten](#stammdaten) und die Planungsmonate, die darin stehen, auf Wunsch mit den Änderungen aus Dispofold.
+Der zweite Schritt unter **Daten übernehmen**, **Übernehmen**, nach dem [Einlesen](#einlesen): Das Eingelesene ersetzt
+die [Stammdaten](#stammdaten) und die Planungsmonate, die darin stehen, auf Wunsch mit den Änderungen aus Dispofold.
 Siehe [Übernehmen](daten.md#übernehmen).
 
 ## Vorgabe

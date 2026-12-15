@@ -1,6 +1,6 @@
 // Check of the guide (docs/anleitung) against the user interface texts: every menu path written "A > B" or "A → B"
-// names menu groups, tabs and sections that exist, and every term in bold that is no run-in heading (ending in ":")
-// or question is a text of the interface (lib/texts.js, the extensions' texts) or listed below as a word of the
+// names current groups (no former groups), tabs and sections, and every term in bold that is no run-in heading
+// (ending in ":") or question is a text of the interface (lib/texts.js, the extensions' texts) or listed below as a word of the
 // guide itself; a term in bold after "Reiter" is a tab. A renamed button, tab or setting then fails here until the
 // guide follows.
 //   node scripts/check-guide.mjs [folder of the guide]
@@ -57,7 +57,10 @@ for (const name of readdirSync(guide).filter((f) => f.endsWith('.md'))) {
   paragraphs.forEach(({ line: start, text: line }) => {
     const where = `${name}:${start}`;
     // a menu path starts at a menu group; each further step is one word (a tab or a section)
-    for (const [path] of line.replace(/\*\*/g, '').matchAll(/(?:Dienstplan|Eingaben|Prüfen|Personen|Daten|Einstellungen)(?:(?: > | → )[A-ZÄÖÜ][\wäöüßÄÖÜ-]*)+/g)) {
+    for (const [group] of line.replace(/\*\*/g, '').matchAll(/(?<![\wäöüßÄÖÜ-]| > | → )(?:Dienstplan|Eingaben|Prüfen|Daten)(?= > | → )/g)) {
+      problems.push(`${where}: menu path starts with former group "${group}"`);
+    }
+    for (const [path] of line.replace(/\*\*/g, '').matchAll(/(?:Daten übernehmen|Planen|Ausgeben|Personen|Stammdaten|Einstellungen)(?:(?: > | → )[A-ZÄÖÜ][\wäöüßÄÖÜ-]*)+/g)) {
       paths++;
       for (const part of path.split(/ > | → /).map((p) => p.trim())) {
         if (!exact.has(part)) problems.push(`${where}: menu path "${path}": "${part}" is no text of the interface`);

@@ -1,13 +1,13 @@
 // Browser check of the plugin's pages on the dev server with dev/mock.mjs (run by frontend/scripts/check-plugin-pages.mjs):
-// the source under Daten → Übernehmen (old addresses lead there, the card under Erweiterungen only links to it, the
-// result as files under Sichern), its Quelle (folder and people found, the mapping's state, the stored options saved
-// at once, a bad one refused), Einlesen (nothing changes; the result on top, the options it used, the codes without a
-// rule, the minimum demand in all, some or no areas) and Übernehmen (only after Einlesen, off after an option changed,
-// keeping changes, the first month chosen, a closed month with the way to Monate), the report and the comparison as
-// fold-outs of the result, the mapping editor (an invalid rule, a rule that matches nothing, moving and removing rows
-// with the keyboard, saving, JSON in and out for experts, unknown keys, leaving with unsaved changes), the assistant
-// (one click gives the mapping of "Alle annehmen" in every section), readers without the menu Daten, and the light
-// and dark theme.
+// the source under Daten übernehmen → Übernehmen (old addresses lead there, the card under Erweiterungen only links to
+// it, the result as files under Sichern), its Quelle (folder and people found, the mapping's state, the stored options
+// saved at once, a bad one refused), Einlesen (nothing changes; the result on top, the options it used, the codes
+// without a rule, the minimum demand in all, some or no areas) and Übernehmen (only after Einlesen, off after an option
+// changed, keeping changes, the first month chosen, a closed month with the way to Monate), the report and the
+// comparison as fold-outs of the result, the mapping editor (an invalid rule, a rule that matches nothing, moving and
+// removing rows with the keyboard, saving, JSON in and out for experts, unknown keys, leaving with unsaved changes),
+// the assistant (one click gives the mapping of "Alle annehmen" in every section), readers without the menu Daten
+// übernehmen, and the light and dark theme.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { MAPPING } from './mock.mjs';
@@ -56,15 +56,15 @@ export default async function run({ base, browser, check, shots }) {
   await api(page, 'PUT', '/api/extensions/sp5', { enabled: true });
   await open(page, T, '#sp5-run');
   const menu = await page.$$eval('#nav a', (as) => as.map((a) => a.textContent));
-  check('no own menu group: the source is under Daten', menu.includes('Daten') && !menu.includes('Schichtplaner 5'), menu.join(', '));
+  check('no own menu group: the source is under Daten übernehmen', menu.includes('Daten übernehmen') && !menu.includes('Schichtplaner 5'), menu.join(', '));
   const tabs = await page.$$eval('.page-tabs a', (as) => as.map((a) => a.textContent));
-  check('Daten: Übernehmen, Zuordnung, Monate, Sichern', tabs.join('|') === 'Übernehmen|Zuordnung|Monate|Sichern', tabs.join('|'));
+  check('Daten übernehmen: Übernehmen, Zuordnung, Sichern', tabs.join('|') === 'Übernehmen|Zuordnung|Sichern', tabs.join('|'));
   check('intro with help link', (await page.locator('.page-intro a').count()) === 1);
   check('the source is chosen', await page.isChecked('#source-sp5'));
   // the pages of earlier versions lead here
   for (const path of ['uebersicht', 'bericht', 'lauf-vergleich']) {
     await open(page, `${P}/${path}`, '#sp5-run');
-    check(`the old page ${path} leads to Daten → Übernehmen`, page.url().endsWith(T), page.url());
+    check(`the old page ${path} leads to Daten übernehmen → Übernehmen`, page.url().endsWith(T), page.url());
   }
   await open(page, '#/import', '#sp5-run');
   check('the old Daten page leads to Übernehmen, the source chosen last', page.url().endsWith('#/uebernehmen'), page.url());
@@ -230,7 +230,7 @@ export default async function run({ base, browser, check, shots }) {
   await page.click('#import-preview button.btn-primary');
   await page.waitForFunction(() => document.querySelector('#take-over-source')?.textContent.includes('aus Dispofold übernommen'));
   check('the import keeps the changes', true);
-  // a closed month of the run: the note with the next step, on Daten → Monate
+  // a closed month of the run: the note with the next step, on Ausgeben → Monate
   await api(page, 'POST', `/api/plans/${MONTH}/finalize`);
   await open(page, T, '#sp5-run-summary');
   await page.waitForSelector('#sp5-import-closed .alert');
@@ -505,7 +505,7 @@ export default async function run({ base, browser, check, shots }) {
   page.removeAllListeners('dialog');
   let asked = '';
   page.once('dialog', (d) => { asked = d.message(); d.dismiss(); });
-  await page.click('.page-tabs a:text("Monate")');
+  await page.click('.page-tabs a:text("Sichern")');
   await page.waitForTimeout(300);
   check('leaving with unsaved changes asks', asked.includes('ungespeicherte Änderungen') && page.url().includes('zuordnung'), asked);
   page.on('dialog', (d) => d.accept());
@@ -710,7 +710,7 @@ export default async function run({ base, browser, check, shots }) {
     await reader.goto(`${base}/${old}`);
     await reader.waitForFunction(() => document.querySelector('#main h1'));
     const readerMenu = await reader.$$eval('#nav a', (as) => as.map((a) => a.textContent));
-    check(`readers see neither Daten nor the pages: ${old}`, !readerMenu.includes('Daten') && !reader.url().includes('plugin/sp5') && !reader.url().includes('uebernehmen'),
+    check(`readers see neither Daten übernehmen nor the pages: ${old}`, !readerMenu.includes('Daten übernehmen') && !reader.url().includes('plugin/sp5') && !reader.url().includes('uebernehmen'),
       `${readerMenu.join(', ')} ${reader.url()}`);
   }
   check('readers get 403 from the routes', (await api(reader, 'GET', '/api/plugins/sp5/lauf')).status === 403);

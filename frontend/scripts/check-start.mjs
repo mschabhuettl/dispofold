@@ -1,8 +1,10 @@
 // Playwright check of the first start without data (mock API with MOCK_EMPTY=1 and the shipped plugins, all off):
 // planners see on the Dienstplan what to do first ("Demodaten zum Ausprobieren laden", "Datensatz laden" to the
-// Daten page, a link to Erweiterungen, or the first page of a switched on plugin), no empty grid, "Planen" disabled and
-// "noch kein Plan" as status; viewers only the note. The demo button loads the demo data and shows their month, where
-// "Planen" works and the status still says that there is no plan yet. Below the buttons a link to "Erste Schritte".
+// page Übernehmen, a link to Erweiterungen, or the first page of a switched on plugin), no empty grid, "Planen" disabled
+// and "noch kein Plan" as status; viewers only the note. The demo button loads the demo data and shows their month,
+// where "Planen" works and the status still says that there is no plan yet. Below the buttons a link to "Erste
+// Schritte". The menu of planners and viewers, the tabs of Planen and the views of the Dienstplan, and #/ and an
+// unknown address show the Dienstplan.
 //   npm run build && node scripts/check-start.mjs     (Chromium via `npx playwright install chromium`)
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
@@ -41,9 +43,16 @@ try {
     return page;
   };
   const page = await login('planung');
-  await page.goto(`${base}/#/plan`);
+  await page.goto(`${base}/#/`);
   const start = page.locator('#empty-start');
   await start.waitFor();
+  check('#/ shows the Dienstplan', (await page.locator('#main h1').innerText()).startsWith('Dienstplan'));
+  const menu = await page.locator('#nav a').allTextContents();
+  check('planner menu in order', menu.join('|')
+    === 'Daten übernehmen|Planen|Ausgeben|Personen|Stammdaten|Einstellungen', menu.join('|'));
+  const tabs = await page.locator('.page-tabs a').allTextContents();
+  check('Planen tabs in order', tabs.join('|') === 'Dienstplan|Eingaben|Prüfen|Fairness', tabs.join('|'));
+  check('Dienstplan tab current', await page.locator('.page-tabs a[aria-current="page"]').innerText() === 'Dienstplan');
   check('the data are empty', (await page.evaluate(async () => (await (await fetch('/api/dataset')).json()).people.length)) === 0);
   const firstSteps = start.getByRole('link', { name: 'Erste Schritte', exact: true });
   check('empty start: first steps link after the buttons', await firstSteps.count() === 1
@@ -51,7 +60,8 @@ try {
     && await firstSteps.evaluate((a) => a.parentElement.matches('p')
       && a.parentElement.previousElementSibling?.matches('.toolbar')));
   check('empty start: demo button', await start.getByRole('button', { name: 'Demodaten zum Ausprobieren laden' }).count() === 1);
-  check('empty start: import links to Daten', await start.getByRole('link', { name: 'Datensatz laden' }).getAttribute('href') === '#/uebernehmen');
+  check('empty start: import links to Daten übernehmen',
+    await start.getByRole('link', { name: 'Datensatz laden' }).getAttribute('href') === '#/uebernehmen');
   // a shipped plugin with an import source, off: a button that switches it on and leads to its source
   const offSource = (await page.evaluate(async () => (await fetch('/api/extensions')).json())).find((x) => x.importSource && !x.enabled);
   const switchOn = start.locator(`button[data-plugin-on="${offSource?.id}"]`);
@@ -67,13 +77,19 @@ try {
     const back = page.locator('#main p.alert a[href="#/plan"]');
     await back.first().waitFor({ timeout: 5000 }).catch(() => {});
     check(`${tab} without data: a link to the empty start`, await back.count() === 1);
+    const views = page.locator('nav[aria-label="Ansicht"]');
+    check(`${tab}: views in order`, (await views.locator('a').allTextContents()).join('|')
+      === 'Nach Personen|Funktionen|Zeitachse');
+    check(`${tab}: current view`, await views.locator('a[aria-current="page"]').getAttribute('href') === `#/${tab}`);
+    check(`${tab}: Dienstplan tab current`,
+      await page.locator('.page-tabs a[aria-current="page"]').innerText() === 'Dienstplan');
   }
   await page.goto(`${base}/#/plan`);
   await start.waitFor();
   await start.getByRole('link', { name: 'Datensatz laden' }).click();
   await page.waitForURL((u) => u.hash === '#/uebernehmen');
   await page.locator('#dataset-file').waitFor();
-  check('"Datensatz laden" opens Daten', true);
+  check('"Datensatz laden" opens Daten übernehmen', true);
   await page.goto(`${base}/#/plan`);
   await start.waitFor();
   if (await switchOn.count()) {
@@ -111,8 +127,27 @@ try {
   await page.evaluate((id) => fetch(`/api/extensions/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ enabled: false }) }), plugin.id);
 
+  for (const path of ['unknown-page', 'einstellungen']) {
+    await page.goto(`${base}/#/${path}`);
+    await page.waitForURL((u) => u.hash === '#/plan');
+    await start.waitFor();
+    check(`${path}: falls back to Dienstplan`, page.url().endsWith('#/plan'));
+  }
+
   // viewers: the note only
   const viewer = await login('ansicht');
+  await viewer.goto(`${base}/#/plan`);
+  await viewer.locator('.statusbar').first().waitFor();
+  const viewerMenu = await viewer.locator('#nav a').allTextContents();
+  check('viewer menu in order', viewerMenu.join('|') === 'Planen|Personen', viewerMenu.join('|'));
+  check('viewer Planen tabs', (await viewer.locator('.page-tabs a').allTextContents()).join('|')
+    === 'Dienstplan|Fairness');
+  const viewerViews = viewer.locator('nav[aria-label="Ansicht"]');
+  check('viewer views in order', (await viewerViews.locator('a').allTextContents()).join('|')
+    === 'Nach Personen|Funktionen|Zeitachse');
+  await viewerViews.getByRole('link', { name: 'Funktionen', exact: true }).click();
+  await viewer.locator('nav[aria-label="Ansicht"] a[href="#/funktionen"][aria-current="page"]').waitFor();
+  check('viewer: Funktionen current', viewer.url().endsWith('#/funktionen'));
   await viewer.goto(`${base}/#/plan`);
   await viewer.locator('.statusbar').first().waitFor();
   check('viewer: no empty start with actions', await viewer.locator('#empty-start').count() === 0

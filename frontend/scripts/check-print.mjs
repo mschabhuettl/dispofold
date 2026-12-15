@@ -1,3 +1,4 @@
+// Planen tabs and the secondary view switch stay out of print.
 // Playwright check of the print layouts of "Dienstplan" (#/plan) and "Plan nach Funktion" (#/funktionen): the
 // "Drucken" item of the "Ausgabe" menu exists, and with print media the app chrome is hidden, a header line names month, status and print
 // date, and the month is split into days 1-15 and 16 to the end, each starting a new page. Also for the viewer role.
@@ -62,7 +63,8 @@ try {
       await page.keyboard.press('Escape');
       check(`${name}: print layout hidden on screen`, await page.locator('.print-only').isHidden());
       await page.emulateMedia({ media: 'print' });
-      for (const chrome of ['.sidebar', '.topbar', '.toolbar', '.roster-wrap', '.print-view > h1']) {
+      for (const chrome of ['.sidebar', '.topbar', '.toolbar', '.page-tabs', '.page-views',
+        '.roster-wrap', '.print-view > h1']) {
         check(`${name}: ${chrome} not printed`, await page.locator(chrome).first().isHidden());
       }
       // the print date is set when printing starts (a view left open over midnight)

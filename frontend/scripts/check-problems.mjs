@@ -1,3 +1,4 @@
+// Prüfen is a tab of Planen, alongside Dienstplan, Eingaben and Fairness.
 // Playwright check of the Prüfen page and the fairness measure. On the demo data with some duties freed, one duty
 // too many and some master data changed, planners see a verdict first (what to do first, or nothing to do), the rule
 // violations, the open demand right after them, the figures of the plan, then the notes on quality and overstaffing (no
@@ -88,7 +89,8 @@ try {
   await page.goto(`${base}/#/pruefen`);
   await page.locator('#check-data').waitFor();
   if (await page.locator('#main details').count() !== 1) throw new Error('Prüfen must have exactly one disclosure');
-  check('Prüfen has tabs Probleme and Fairness', (await page.locator('.page-tabs a').allTextContents()).join('|') === 'Probleme|Fairness');
+  check('Prüfen has the Planen tabs', (await page.locator('.page-tabs a').allTextContents()).join('|')
+    === 'Dienstplan|Eingaben|Prüfen|Fairness');
 
   // Verdict and order: the rule violations, the open demand right after them, the notes on quality collapsed
   const sums = await page.evaluate(async (m) => {
@@ -495,7 +497,10 @@ try {
   await viewer.locator('main h1').first().waitFor();
   await viewer.waitForFunction(() => location.hash === '#/plan');
   check('viewer: the address of Prüfen shows the Dienstplan', viewer.url().endsWith('#/plan'), viewer.url());
-  check('viewer: no Prüfen in the menu', !(await viewer.locator('#nav').textContent()).includes('Prüfen'));
+  check('viewer: Planen and Personen menu', (await viewer.locator('#nav a').allTextContents()).join('|')
+    === 'Planen|Personen');
+  check('viewer: Planen tabs without Prüfen', (await viewer.locator('.page-tabs a').allTextContents()).join('|')
+    === 'Dienstplan|Fairness');
   const status = await viewer.evaluate(async (m) => (await fetch(`/api/plans/${m}/problems`)).status, month);
   check('viewer: the problem list is planners only', status === 403, String(status));
   await viewer.goto(`${base}/#/fairness`);

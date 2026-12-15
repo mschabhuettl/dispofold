@@ -6,6 +6,7 @@ import { addMonths, monthLabel } from './lib/dates.js';
 import { mayInstall, restartAndReload, frontEndMode, showPage } from './lib/desktop.js';
 import { guarded, h, toast } from './lib/dom.js';
 import { EXTRA_PAGES, guideHref, SECTIONS } from './lib/guide.js';
+import { menuEntries, pageTabs, pageViews } from './lib/nav.js';
 import { helpPages, pagePath, register, routes as pluginRoutes } from './lib/plugins.js';
 import { askForChecks, showReleaseNotice } from './lib/release.js';
 import { applyTexts, t } from './lib/texts.js';
@@ -31,24 +32,31 @@ import BUILT_IN from 'dispofold:plugins';
 /** The plugins built into this program (scripts/build.mjs), with their texts added; see lib/plugins.js. */
 const PLUGINS = BUILT_IN.map((p) => register(p));
 
-// Pages in menu groups: the menu shows one entry per group, the pages of a group are tabs above the page. month: the
-// page belongs to the selected month (the month picker shows only there). viewer: the page is offered to viewers too,
-// as a string the group it has for them.
+// Pages in menu groups: the menu shows one entry per group, the pages of a group are tabs above the page; a page with
+// tabOf is a view of that tab (a switch under the tabs, viewLabel: the tab page's name there). month: the page belongs
+// to the selected month (the month picker shows only there). viewer: the page is offered to viewers too, as a string
+// the group it has for them.
 const ROUTES = [
-  { path: 'plan', group: 'plan', label: t('nav.plan'), tab: t('nav.tab.people'), view: roster, month: true, viewer: 'plan' },
-  { path: 'funktionen', group: 'plan', label: t('nav.functions'), tab: t('nav.tab.functions'), view: functions, month: true, viewer: 'plan' },
-  { path: 'zeitachse', group: 'plan', label: t('nav.timeline'), tab: t('nav.tab.timeline'), view: timeline, month: true, viewer: 'plan' },
-  { path: 'eingaben', group: 'inputs', label: t('nav.inputs'), view: inputs, month: true },
-  { path: 'pruefen', group: 'check', label: t('nav.check'), tab: t('nav.tab.problems'), view: check, month: true },
-  { path: 'fairness', group: 'check', label: t('nav.fairness'), tab: t('nav.tab.fairness'), view: fairness, month: true, viewer: 'fairness' },
-  { path: 'person', group: 'people', label: t('nav.person'), tab: t('nav.tab.peopleList'), view: person, month: true, viewer: 'people' },
-  { path: 'bereiche', group: 'people', label: t('nav.areaMatrix'), tab: t('nav.tab.areaMatrix'), view: areaMatrix, viewer: 'people' },
-  // the monthly work with data: take data over, the months, backups (plugins may add pages, e.g. a mapping)
   { path: 'uebernehmen', group: 'data', label: t('nav.takeOver'), tab: t('nav.tab.takeOver'), view: takeOver },
-  { path: 'monate', group: 'data', label: t('nav.months'), tab: t('nav.tab.months'), view: months },
   { path: 'sichern', group: 'data', label: t('nav.backup'), tab: t('nav.tab.backup'), view: backup, month: true },
+  { path: 'plan', group: 'plan', label: t('nav.plan'), tab: t('nav.tab.plan'), viewLabel: t('nav.tab.people'),
+    view: roster, month: true, viewer: 'plan' },
+  { path: 'funktionen', group: 'plan', label: t('nav.functions'), tab: t('nav.tab.functions'), tabOf: 'plan',
+    view: functions, month: true, viewer: 'plan' },
+  { path: 'zeitachse', group: 'plan', label: t('nav.timeline'), tab: t('nav.tab.timeline'), tabOf: 'plan',
+    view: timeline, month: true, viewer: 'plan' },
+  { path: 'eingaben', group: 'plan', label: t('nav.inputs'), view: inputs, month: true },
+  { path: 'pruefen', group: 'plan', label: t('nav.check'), tab: t('nav.tab.problems'), view: check, month: true },
+  { path: 'fairness', group: 'plan', label: t('nav.fairness'), tab: t('nav.tab.fairness'),
+    view: fairness, month: true, viewer: 'plan' },
+  { path: 'monate', group: 'output', label: t('nav.months'), tab: t('nav.tab.months'), view: months },
+  { path: 'person', group: 'people', label: t('nav.person'), tab: t('nav.tab.peopleList'),
+    view: person, month: true, viewer: 'people' },
+  { path: 'bereiche', group: 'people', label: t('nav.areaMatrix'), tab: t('nav.tab.areaMatrix'),
+    view: areaMatrix, viewer: 'people' },
+  { path: 'stammdaten', group: 'masterdata', label: t('nav.masterdata'),
+    tab: t('nav.tab.masterdata'), view: masterdata },
   { path: 'regeln', group: 'settings', label: t('nav.rules'), tab: t('nav.tab.rules'), view: rules },
-  { path: 'stammdaten', group: 'settings', label: t('nav.masterdata'), tab: t('nav.tab.masterdata'), view: masterdata },
 ];
 /** Old addresses (bookmarks, links of older versions) and where they lead now; plugins add their own (moved). */
 const MOVED = { import: 'uebernehmen' };
@@ -64,8 +72,8 @@ const INTROS = { plan: t('help.page.plan'), funktionen: t('help.page.funktionen'
   regeln: t('help.page.regeln'), stammdaten: t('help.page.stammdaten'), uebernehmen: t('help.page.uebernehmen'), monate: t('help.page.monate'),
   sichern: t('help.page.sichern'), einstellungen: t('help.page.einstellungen'),
   erweiterungen: t('help.page.erweiterungen'), anleitung: t('help.page.anleitung') };
-const GROUPS = { plan: t('nav.group.plan'), check: t('nav.group.check'), inputs: t('nav.group.inputs'), people: t('nav.group.people'),
-  fairness: t('nav.group.fairness'), data: t('nav.group.data'), settings: t('nav.group.settings'), guide: t('nav.guide') };
+const GROUPS = { data: t('nav.group.data'), plan: t('nav.group.plan'), output: t('nav.group.output'),
+  people: t('nav.group.people'), masterdata: t('nav.group.masterdata'), settings: t('nav.group.settings') };
 
 let desktop = false;
 let frontEnd = 'window'; // desktop only: 'window' or 'browser' (GET /__shell/mode)
@@ -160,8 +168,8 @@ function parseHash() {
     [path, ...rest] = moved;
     history.replaceState(null, '', `#/${moved.join('/')}`);
   }
-  const route = ROUTES.find((r) => r.path === path) ?? ROUTES[0];
-  // an unknown or hidden page (e.g. Daten for viewers) shows the first page under its own address
+  const route = ROUTES.find((r) => r.path === path) ?? ROUTES.find((r) => r.path === 'plan');
+  // an unknown or hidden page (e.g. Daten übernehmen for viewers) shows the Dienstplan under its own address
   if (route.path !== path && path) history.replaceState(null, '', `#/${route.path}`);
   const decode = (x) => { try { return decodeURIComponent(x); } catch { return x; } };
   return { route, params: rest.map(decode) };
@@ -225,12 +233,19 @@ async function render() {
   }
 }
 
-/** Tabs of the pages in the group of the route, none for a group of one page. */
+/** Tabs of the pages in the group of the route (none for a group of one page), then the views of its tab. */
 function tabs(route) {
-  const pages = ROUTES.filter((r) => r.group === route.group);
-  if (pages.length < 2) return [];
-  return [h('nav.page-tabs', { 'aria-label': GROUPS[route.group] }, pages.map((r) =>
-    h('a', { href: `#/${r.path}`, 'aria-current': r === route ? 'page' : null }, r.tab ?? r.label)))];
+  const tabs = pageTabs(ROUTES, route);
+  const views = pageViews(ROUTES, route);
+  const elements = [];
+  if (tabs.length) elements.push(h('nav.page-tabs', { 'aria-label': GROUPS[route.group] },
+    tabs.map(({ route: r, current }) =>
+      h('a', { href: `#/${r.path}`, 'aria-current': current ? 'page' : null }, r.tab ?? r.label))));
+  // the views under the tab, with a visible label (the nav already has it as its accessible name)
+  if (views.length) elements.push(h('nav.page-views', { 'aria-label': t('nav.views') },
+    h('span.muted', { 'aria-hidden': 'true' }, t('nav.views')), views.map(({ route: r, current }) =>
+      h('a', { href: `#/${r.path}`, 'aria-current': current ? 'page' : null }, r.viewLabel ?? r.tab ?? r.label))));
+  return elements;
 }
 
 /** Month choices: a year back and forward around the selected month. */
@@ -264,9 +279,9 @@ async function start() {
   const enabled = new Set(listed.filter((x) => x.enabled).map((x) => x.id));
   if (ctx.canEdit) ROUTES.push(EXTENSIONS_ROUTE);
   for (const r of pluginRoutes(PLUGINS, enabled, GROUPS, t)) {
-    // after the page it names, else after the last page of its group
+    // after the page it names, else after the last page of its group but before Sichern
     const after = r.after ? ROUTES.findIndex((x) => x.path === r.after && x.group === r.group) : -1;
-    const last = after >= 0 ? after : ROUTES.findLastIndex((x) => x.group === r.group);
+    const last = after >= 0 ? after : ROUTES.findLastIndex((x) => x.group === r.group && x.path !== 'sichern');
     if (last < 0) ROUTES.push(r);
     else ROUTES.splice(last + 1, 0, r);
   }
@@ -277,7 +292,7 @@ async function start() {
   ctx.plugins = PLUGINS.filter((p) => enabled.has(p.id));
   ctx.importSourcesOff = PLUGINS.filter((p) => p.importSource && listed.some((x) => x.id === p.id && !x.enabled));
   if (!ctx.canEdit) {
-    const order = ['plan', 'people', 'fairness'];
+    const order = ['plan', 'people'];
     const rank = (g) => (order.includes(g) ? order.indexOf(g) : order.length);
     ROUTES.splice(0, ROUTES.length, ...ROUTES.filter((r) => r.viewer).map((r) => ({ ...r, group: r.viewer }))
       .sort((a, b) => rank(a.group) - rank(b.group)));
@@ -303,10 +318,9 @@ async function start() {
       location.href = 'login.html';
     });
   }
+  const items = menuEntries(ROUTES).map((r) => h('li', {},
+    h('a', { href: `#/${r.path}`, 'data-group': r.group }, GROUPS[r.group])));
   ROUTES.push(GUIDE_ROUTE);
-  const first = new Map();
-  for (const r of ROUTES) if (!first.has(r.group)) first.set(r.group, r);
-  const items = [...first.values()].map((r) => h('li', {}, h('a', { href: `#/${r.path}`, 'data-group': r.group }, GROUPS[r.group])));
   document.getElementById('nav').replaceChildren(...items);
 
   const months = (await guarded(() => api.months())) ?? [];

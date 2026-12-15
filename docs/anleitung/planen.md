@@ -164,8 +164,9 @@ erst mit der nächsten Planung. Abschließen lässt sich ein veralteter Monat nu
 
 ## Prüfen
 
-**Prüfen** hat zwei Reiter: **Probleme** und **Fairness** (siehe [Auswertungen](auswertungen.md#fairness)). Die
-Rolle „nur lesen“ hat statt **Prüfen** den Menüpunkt **Fairness**.
+Unter **Planen**, **Prüfen** stehen die Probleme des Plans. Daneben steht der Reiter **Fairness** (siehe
+[Auswertungen](auswertungen.md#fairness)). Die Rolle „nur lesen“ sieht unter **Planen** nur **Dienstplan** und
+**Fairness**.
 
 ### Probleme
 

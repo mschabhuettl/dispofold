@@ -3,7 +3,7 @@
 // click elsewhere; a tap opens and closes it on a touch screen, where the text stays inside the window; one help is
 // open at a time; the text is not in the page while closed; an open help survives the redraws of the status line while
 // solving; every page has its intro under the title, also after a view draws itself anew. Planners and viewers have the
-// menu entry Anleitung and a link in each intro, both to the guide built into the program, also on the server: its
+// header help and a link in each intro to the built-in guide; no Anleitung entry in the menu. Its
 // pages show their own content (not the program's page a web server falls back to) with their images, and the
 // documentation site only as a link at the bottom. The "?" in the header opens the guide section of the page; every
 // guide page but the start has "Alle Seiten der Anleitung" above its title.
@@ -119,16 +119,17 @@ try {
   const viewer = await login('ansicht');
   for (const [who, p] of [['planner', page], ['viewer', viewer]]) {
     const groups = await p.locator('#nav a[href^="#/"]').evaluateAll((as) => as.map((a) => a.getAttribute('href').slice(2)));
-    for (const g of groups) {
+    for (const g of [...groups, 'anleitung']) {
       await open(p, g);
-      const tabs = await p.locator('.page-tabs a').evaluateAll((as) => as.map((a) => a.getAttribute('href').slice(2)));
-      for (const path of tabs.length ? tabs : [g]) {
+      const tabs = await p.locator('.page-tabs a, nav[aria-label="Ansicht"] a')
+        .evaluateAll((as) => as.map((a) => a.getAttribute('href').slice(2)));
+      for (const path of new Set(tabs.length ? tabs : [g])) {
         await open(p, path);
         check(`${who} ${path}: intro under the title`, await intro(p) === 1);
       }
     }
   }
-  // The guide built into the program on the server: menu entry and the link in the intro, for planners and viewers,
+  // The guide built into the program on the server: header help and the link in the intro, for planners and viewers,
   // each page to its page and section of the guide (written out here, so a change of lib/guide.js cannot slip through
   // unnoticed); the guide shows its own pages, the site only as a link at the bottom
   const site = 'https://mschabhuettl.github.io/dispofold/anleitung/';
@@ -154,8 +155,7 @@ try {
     check(`${who}: header help links to editing`, await help.count() === 1
       && await help.getAttribute('href') === '#/anleitung/plan-bearbeiten');
     const entry = p.locator('#nav a', { hasText: 'Anleitung' });
-    check(`${who}: menu entry Anleitung to the built-in guide`, await entry.count() === 1
-      && await entry.getAttribute('href') === '#/anleitung' && await entry.getAttribute('target') === null);
+    check(`${who}: no Anleitung menu entry`, await entry.count() === 0);
     const link = p.locator('#main h1 + p.page-intro a');
     check(`${who}: intro links to its page of the guide`, await link.innerText() === 'Mehr dazu in der Anleitung'
       && await link.getAttribute('href') === '#/anleitung/plan-bearbeiten' && await link.getAttribute('target') === null);
@@ -170,7 +170,8 @@ try {
     });
     check(`${who}: the guide page shows its content`, shown.title === 'Plan bearbeiten' && shown.text > 2000 && !shown.app
       && shown.images.length >= 5 && shown.images.every((w) => w > 0), JSON.stringify(shown));
-    check(`${who}: menu entry Anleitung marked`, await entry.getAttribute('aria-current') === 'page');
+    check(`${who}: guide leaves the menu unselected`,
+      await p.locator('#nav a[aria-current="page"]').count() === 0);
     const fallback = p.locator('#main .guide-online a');
     check(`${who}: the site only as a link at the bottom`, await fallback.getAttribute('href') === `${site}plan-bearbeiten/`
       && await fallback.getAttribute('target') === '_blank'
