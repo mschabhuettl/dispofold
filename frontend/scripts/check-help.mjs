@@ -196,10 +196,10 @@ try {
     const allPages = p.getByRole('link', { name: 'Alle Seiten der Anleitung', exact: true });
     if (await allPages.count()) {
       await allPages.click();
-      await p.waitForFunction(() => location.hash === '#/anleitung' && document.querySelector('#main .guide'));
-      check(`${who}: overview link opens guide start`,
-        await p.locator('#main h1').innerText() === 'Anleitung für die Dienstplanung'
-        && await allPages.count() === 0);
+      // the page before stays in place until the start page is loaded: wait for its title, not for any guide page
+      const started = await p.waitForFunction(() => location.hash === '#/anleitung'
+        && document.querySelector('#main h1')?.textContent === 'Anleitung für die Dienstplanung').then(() => true, () => false);
+      check(`${who}: overview link opens guide start`, started && await allPages.count() === 0);
     }
   }
   const sections = { funktionen: 'plan-bearbeiten/plan-nach-funktion', zeitachse: 'plan-bearbeiten/bereichs-zeitachse',
