@@ -39,7 +39,7 @@ export async function render(root, ctx, params = []) {
     // a dataset file back (a backup): the same two steps as on Übernehmen
     root.append(h('section.section', { 'aria-labelledby': 'h-import' }, h('h2', { id: 'h-import' }, t('data.import.heading'), info(t('help.import.dataset'), t('data.import.heading'))),
       h('p.muted', {}, t('backup.import.intro')),
-      fileSource(ctx, current, { demo: false, level: 'h3' })));
+      fileSource(ctx, current, { level: 'h3' })));
 
     root.append(h('section.section', { 'aria-labelledby': 'h-corrections' }, h('h2', { id: 'h-corrections' }, t('data.corrections.heading'), info(t('help.import.corrections'), t('data.corrections.heading'))),
       h('p.muted', {}, t('data.corrections.intro')),

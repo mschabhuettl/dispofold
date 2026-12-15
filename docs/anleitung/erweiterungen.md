@@ -32,9 +32,9 @@ kann die IT eine Erweiterung ganz ausblenden; sie erscheint dann auch hier nicht
 
 - **Seiten:** im Menü, als eigener Eintrag oder als weiterer Reiter einer Gruppe, etwa **Zuordnung** unter **Daten
   übernehmen**. Seiten für die Rolle **nur lesen** sieht diese Rolle auch; alles andere nur die Planung.
-- **Quelle:** Eine Erweiterung, die Daten liefert, steht unter **Daten übernehmen**, **Übernehmen** bei **Quelle** neben
-  der Datensatz-Datei. Es gelten dieselben zwei Schritte **Einlesen** und **Übernehmen**, mit der Wahl, die Änderungen
-  aus Dispofold zu behalten, und mit derselben Vorschau (siehe [Übernehmen](daten.md#übernehmen)).
+- **Quelle:** Eine Erweiterung, die Daten liefert, steht unter **Daten übernehmen** im Schritt **Quelle** neben der
+  Datensatz-Datei. Danach zeigt sie ihre eigenen Schritte; übernommen wird wie bei der Datei, mit der Wahl, die
+  Änderungen aus Dispofold zu behalten, und mit derselben Vorschau (siehe [Übernehmen](daten.md#übernehmen)).
 - **Sichern:** Eine Erweiterung kann unter **Daten übernehmen**, **Sichern**, **Für Fachleute** eigene Dateien anbieten.
 - **Ordner:** Liest eine Erweiterung Dateien, wählt man den Ordner im Programm. Am Server sind nur die Ordner
   wählbar, die die IT freigegeben hat. Am eigenen Rechner öffnet **Ordner wählen …** den Ordnerdialog; der gewählte

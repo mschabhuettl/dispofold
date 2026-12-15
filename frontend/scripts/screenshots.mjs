@@ -6,7 +6,7 @@
 //    empty start; SEED_DEMO=1 confirms that its master data may be replaced, so never use it against production): the
 //    quick start (schnellstart-*.png, full window, at most three marks) and the worked example of the guide
 //    (beispiel-*.png, the full window first, then the detail) done through the interface as a planner would (login,
-//    the empty start, demo data from there and again from Daten übernehmen, a person, demand, inputs, planning,
+//    the empty start, demo data from there, a person, demand, inputs, planning,
 //    a sick note after
 //    planning from a cell, who can take the open duty, planning again with "Nur Lücken füllen", closing the month, the
 //    corrections file and the summary of one to load, with print and closing on Ausgeben),
@@ -39,12 +39,6 @@ const password = process.env.APP_PASSWORD ?? '';
 const viewerUser = process.env.VIEWER_USER ?? 'leser';
 const viewerPassword = process.env.VIEWER_PASSWORD ?? '';
 const month = process.env.MONTH ?? '2027-01';
-// the month a fresh instance shows first: the next one (main.js, defaultMonth); for the switch to the demo month in
-// the worked example a month without data, the one before MONTH if the next one is MONTH itself
-const now = new Date();
-const nextMonth = new Date(Date.UTC(now.getFullYear(), now.getMonth() + 1, 1)).toISOString().slice(0, 7);
-const [year, mon] = month.split('-').map(Number);
-const startMonth = nextMonth !== month ? nextMonth : new Date(Date.UTC(year, mon - 2, 1)).toISOString().slice(0, 7);
 // what the guide names but the run did not show: reported at the end, the run fails
 const mismatches = [];
 // the sick note of the worked example as the guide names it (beispiel.md step 8), if the plan allows
@@ -248,17 +242,6 @@ async function serverPhase() {
   // Schnellstart 4: menu, link to the guide, the line above the plan
   await mark(fresh, [['#nav a[data-group="plan"]', 1, 'end'], ['#main h1 + p.page-intro a', 2, 'right'], ['.statusbar', 3]]);
   await shot(fresh, 'schnellstart-04-rundgang');
-  // 1. demo data from Daten übernehmen, Übernehmen, Erweitert, in a month without data: their month is chosen after it
-  await fresh.evaluate((m) => sessionStorage.setItem('month', m), startMonth);
-  await fresh.reload();
-  await open(fresh, base, 'uebernehmen', '#dataset-read-run');
-  await fresh.locator('#take-over-source details.advanced summary').click();
-  await fresh.getByRole('button', { name: 'Demodaten laden (Jänner 2027)', exact: true }).click();
-  const chosen = fresh.locator('#import-month');
-  await chosen.waitFor({ timeout: 60000 });
-  await mark(fresh, [[fresh.getByRole('button', { name: 'Demodaten laden (Jänner 2027)', exact: true }), 1], ['#take-over-source div[aria-live] .alert', 2],
-    [chosen, 3, 'right']]);
-  await shot(fresh, 'beispiel-demodaten');
   await fresh.context().close();
 
   const page = await newPage(origin);
@@ -702,9 +685,9 @@ async function serverPhase() {
   await page.locator('.rule-row').first().evaluate((e) => e.scrollIntoView({ block: 'center' }));
   await shot(page, 'regeln-erweitert');
 
-  // Daten übernehmen, Übernehmen: a file read (Einlesen), the preview keeping changes, the question before
-  // replacing them, an error list
-  await open(page, base, 'uebernehmen', '#dataset-read-run');
+  // Daten übernehmen with a dataset file: the step bar and Weiter after loading, the preview keeping changes in the
+  // step Übernehmen, the question before replacing them, an error list
+  await open(page, base, 'uebernehmen/datei/laden', '#dataset-file');
   const exported = await page.evaluate(async () => (await fetch('/api/dataset/export')).text());
   const good = join(work, 'datensatz.json');
   writeFileSync(good, exported);
@@ -713,26 +696,33 @@ async function serverPhase() {
   broken.demand[0].areaId = 'XX';
   const bad = join(work, 'datensatz-fehler.json');
   writeFileSync(bad, JSON.stringify(broken));
-  const read = async (file) => {
+  // the file loaded, then Weiter to Ergebnis and to Übernehmen (the file stays between the steps of the page)
+  const load = async (file) => {
+    await open(page, base, 'uebernehmen/datei/laden', '#dataset-file');
     await page.setInputFiles('#dataset-file', file);
-    await page.locator('#dataset-read-run').click();
-    await page.locator('#dataset-read-result, #dataset-read .alert-error').first().waitFor({ timeout: 30000 });
+    await page.locator('#dataset-read-result').waitFor({ timeout: 30000 });
   };
-  await read(good);
-  await mark(page, [['#dataset-read-run', 1], ['#dataset-read-result', 2], ['#dataset-take-what', 3, 'top'], ['#dataset-keep', 4, 'top']]);
+  const toTake = async () => {
+    await page.locator('#take-over-next').click();
+    await page.locator('#dataset-result').waitFor({ timeout: 30000 });
+    await page.locator('#take-over-next').click();
+    await page.locator('#take-over-run').waitFor({ timeout: 30000 });
+  };
+  await load(good);
+  await mark(page, [['#take-over-steps', 1], ['#take-over-nav', 2, 'top']]);
   await shot(page, 'daten');
-  await page.locator('#dataset-keep').check();
-  await page.locator('#dataset-take').click();
-  await page.locator('#import-preview').waitFor({ timeout: 30000 });
-  await clip(page, 'daten-vorschau', ['#import-preview']);
-  await page.locator('#import-preview').getByRole('button', { name: 'Abbrechen', exact: true }).click();
-  await page.locator('#dataset-keep').uncheck();
-  await page.locator('#dataset-take').click();
-  await page.locator('#main div[aria-live] .alert[role=alert]').first().waitFor({ timeout: 30000 });
-  await clip(page, 'daten-rueckfrage', ['#main div[aria-live] .alert[role=alert]']);
-  await page.locator('#main div[aria-live] .alert[role=alert]').getByRole('button', { name: 'Abbrechen', exact: true }).click();
-  await read(bad);
-  await page.locator('#dataset-take').click();
+  await toTake();
+  await page.locator('#take-over-keep').check();
+  await page.locator('#take-over-preview .alert').waitFor({ timeout: 30000 });
+  await clip(page, 'daten-vorschau', ['#take-over-preview']);
+  await page.locator('#take-over-keep').uncheck();
+  await page.locator('#take-over-run').click();
+  await page.locator('#take-over-result .alert[role=alert]').first().waitFor({ timeout: 30000 });
+  await clip(page, 'daten-rueckfrage', ['#take-over-result .alert[role=alert]']);
+  await page.locator('#take-over-result .alert[role=alert]').getByRole('button', { name: 'Abbrechen', exact: true }).click();
+  await load(bad);
+  await toTake();
+  await page.locator('#take-over-run').click();
   await page.locator('#main .alert-error').first().waitFor({ timeout: 30000 });
   await clip(page, 'daten-fehler', ['#main .alert-error']);
   await open(page, base, 'sichern', '#h-anonymize');

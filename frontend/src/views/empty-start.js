@@ -26,7 +26,7 @@ export function emptyStart(ctx) {
         toast(t('start.empty.loaded'));
         ctx.setMonth(!s.months?.length || s.months.includes(ctx.month) ? ctx.month : s.months[0]);
       }, true),
-      h('a.btn.btn-secondary', { href: '#/uebernehmen' }, t('start.empty.import')),
+      h('a.btn.btn-secondary', { href: '#/uebernehmen/datei' }, t('start.empty.import')),
       withPages.map((p) => h('a.btn.btn-secondary', { href: pluginLink(p).href, 'data-plugin': p.id }, pluginLink(p).label)),
       ctx.importSourcesOff.map((p) => h('button.btn.btn-secondary', { type: 'button', 'data-plugin-on': p.id, onclick: async () => {
         // the question of Erweiterungen: a plugin sees all planning data

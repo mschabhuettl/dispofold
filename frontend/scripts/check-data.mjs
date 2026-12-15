@@ -1,7 +1,7 @@
 // Playwright check of Daten übernehmen and Ausgeben (mock API): planner and viewer menus, the Ausgeben and Monate
 // tabs, old addresses, Einstellungen
-// opening on its first tab, whichever was used last; Übernehmen with a dataset file in two steps (Einlesen changes nothing) and the month of
-// the data chosen after it; Monate closing and opening a month; Sichern: sections with intros, corrections file of the corrections in effect
+// opening on its first tab, whichever was used last; Daten übernehmen with a dataset file in the steps Datei laden, Ergebnis and Übernehmen
+// (each an address, Weiter off until the step is done, loading changes nothing, one click imports) and the month of the data chosen after it; Monate closing and opening a month; Sichern: sections with intros, corrections file of the corrections in effect
 // (earlier ones and the changes made in Dispofold), loading a corrections file with its summary, import keeping those changes (preview with conflicts, also from
 // the "master data changed" warning), pseudonymised export with a separate key, and viewers refused.
 //   npm run build && node scripts/check-data.mjs     (Chromium via `npx playwright install chromium`)
@@ -96,20 +96,44 @@ try {
   await page.waitForFunction(() => location.hash === '#/regeln');
   check('… and goes there', true);
 
-  // ---- Übernehmen: a dataset file in two steps ----
-  await go('#/uebernehmen', '#dataset-read-run');
-  check('without plugins the source is the file, no choice to make', await page.locator('#take-over-sources').count() === 0);
-  check('demo data under Erweitert', await page.locator('#take-over-source details.advanced button', { hasText: 'Demodaten laden' }).count() === 1);
-  check('no Übernehmen before Einlesen', await page.isDisabled('#dataset-take') && (await page.locator('#dataset-take-what').innerText()).includes('Erst nach dem Einlesen'));
+  // ---- Daten übernehmen: a dataset file in the steps Datei laden, Ergebnis and Übernehmen ----
+  await go('#/uebernehmen', '#dataset-file');
+  const bar = () => page.$$eval('#take-over-steps li', (ls) => ls.map((l) => l.textContent));
+  check('without plugins the source is the file, no choice to make: three steps', await page.locator('#take-over-sources').count() === 0
+    && (await bar()).join('|') === '1 Datei laden|2 Ergebnis|3 Übernehmen', (await bar()).join('|'));
+  check('the demo data are no source', await main.getByRole('button', { name: /Demodaten/ }).count() === 0);
+  check('Weiter is off until a file is loaded, with a sentence what is missing', await page.isDisabled('#take-over-next')
+    && (await page.locator('#take-over-missing').innerText()) === 'Zuerst eine Datensatz-Datei wählen.');
+  check('the month picker is hidden on the page', await page.isHidden('.month-picker'));
+  await go('#/uebernehmen/datei/uebernehmen', '#dataset-file');
+  check('a later step by address opens the first open one, with a sentence', page.url().endsWith('#/uebernehmen/datei/laden')
+    && (await page.locator('#take-over-first').innerText()).includes('Datei laden'), page.url());
   const other = structuredClone(fixture);
   other.people = other.people.slice(0, 40);
-  await page.setInputFiles('#dataset-file', { name: 'datensatz.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(other)) });
-  await page.click('#dataset-read-run');
+  const otherFile = { name: 'datensatz.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(other)) };
+  await page.setInputFiles('#dataset-file', { name: 'plan.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...fixture, format: 'dispofold/plan' })) });
+  await page.locator('#dataset-read .alert-error').waitFor();
+  check('a file of another format is refused when loaded, Weiter stays off', (await page.locator('#dataset-read .alert-error').innerText()).includes('kein Datensatz von Dispofold')
+    && await page.isDisabled('#take-over-next'));
+  await page.setInputFiles('#dataset-file', otherFile);
   await page.waitForSelector('#dataset-read-result');
-  check('Einlesen shows what came and changes nothing', (await page.locator('#dataset-read-result').innerText()).includes('40 Personen')
-    && (await api(page, 'GET', '/api/dataset')).body.people.length === fixture.people.length);
-  check('Übernehmen says what it changes', (await page.locator('#dataset-take-what').innerText()).startsWith('40 Personen, ')
-    && (await page.locator('#dataset-take-what').innerText()).includes('Jänner 2027; ersetzt die Daten aus'), await page.locator('#dataset-take-what').innerText());
+  check('loading shows what came and changes nothing; Weiter is on', (await page.locator('#dataset-read-result').innerText()).includes('40 Personen')
+    && (await api(page, 'GET', '/api/dataset')).body.people.length === fixture.people.length && await page.isEnabled('#take-over-next'));
+  await page.click('#take-over-next');
+  await page.waitForSelector('#dataset-result');
+  check('Weiter: the step Ergebnis under its address', page.url().endsWith('#/uebernehmen/datei/ergebnis')
+    && (await page.locator('#dataset-result').innerText()).includes('40 Personen'), page.url());
+  check('a done step has a check mark and stays a link', (await page.locator('#take-over-steps li[data-step="laden"] a').innerText()) === '1 Datei laden ✓');
+  await page.click('#take-over-next');
+  await page.waitForSelector('#take-over-run');
+  check('Übernehmen says what it changes', (await page.locator('#take-over-what').innerText()).startsWith('40 Personen, ')
+    && (await page.locator('#take-over-what').innerText()).includes('Jänner 2027; ersetzt die Daten aus'), await page.locator('#take-over-what').innerText());
+  await page.goBack();
+  await page.waitForSelector('#dataset-result');
+  check('the browser\'s Zurück leads to the step before', page.url().endsWith('#/uebernehmen/datei/ergebnis'), page.url());
+  await page.click('#take-over-nav a');
+  await page.waitForSelector('#dataset-read-result');
+  check('Zurück of the page leads to the step before, the file is still loaded', page.url().endsWith('#/uebernehmen/datei/laden'), page.url());
   // another month chosen in the picker, then the page without a reload (a reload would choose January again)
   const inApril = async (hash, ready) => {
     await go('#/plan', '#month');
@@ -118,17 +142,25 @@ try {
     await page.evaluate((x) => { location.hash = x; }, hash);
     await page.waitForSelector(ready);
   };
-  await inApril('#/uebernehmen', '#dataset-read-run');
-  await page.setInputFiles('#dataset-file', { name: 'datensatz.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(other)) });
-  await page.click('#dataset-read-run');
+  await inApril('#/uebernehmen', '#dataset-file');
+  await page.setInputFiles('#dataset-file', otherFile);
   await page.waitForSelector('#dataset-read-result');
-  await page.click('#dataset-take');
+  await page.click('#take-over-next');
+  await page.waitForSelector('#dataset-result');
+  await page.click('#take-over-next');
+  await page.waitForSelector('#take-over-run');
+  let asked = 0;
+  page.on('dialog', () => { asked++; });
+  await page.click('#take-over-run');
   await page.waitForSelector('#import-check-areas');
-  check('Übernehmen imports, offers "Bereiche prüfen"', (await api(page, 'GET', '/api/dataset')).body.people.length === 40);
+  check('Übernehmen imports at once, without a second question, offers "Bereiche prüfen"', (await api(page, 'GET', '/api/dataset')).body.people.length === 40 && asked === 0, `${asked} questions`);
   check('the first month of the data is chosen, the result stays', (await page.evaluate(() => sessionStorage.getItem('month'))) === month
     && (await page.locator('#import-month').innerText()).includes('Jänner 2027'));
-  await page.setInputFiles('#dataset-file', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(fixture)) });
-  check('another file: Einlesen again first', await page.isDisabled('#dataset-take'));
+  check('Zum Dienstplan after it', await page.locator('#import-month a[href="#/plan"]').count() === 1);
+  check('the button does not import twice', await page.isDisabled('#take-over-run'));
+  await page.click('#take-over-steps li[data-step="ergebnis"] a');
+  await page.waitForSelector('#dataset-file');
+  check('after the import the file is gone: the flow starts again at Datei laden', page.url().endsWith('#/uebernehmen/datei/laden'), page.url());
   // on Sichern (a page of a month) another month is not switched to under the result: the switch is offered
   await inApril('#/sichern', '#dataset-read-run');
   await page.setInputFiles('#dataset-file', { name: 'datensatz.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(other)) });

@@ -71,8 +71,8 @@ try {
     && await firstSteps.evaluate((a) => a.parentElement.matches('p')
       && a.parentElement.previousElementSibling?.matches('.toolbar')));
   check('empty start: demo button', await start.getByRole('button', { name: 'Demodaten zum Ausprobieren laden' }).count() === 1);
-  check('empty start: import links to Daten übernehmen',
-    await start.getByRole('link', { name: 'Datensatz laden' }).getAttribute('href') === '#/uebernehmen');
+  check('empty start: import links to the dataset file of Daten übernehmen',
+    await start.getByRole('link', { name: 'Datensatz laden' }).getAttribute('href') === '#/uebernehmen/datei');
   // a shipped plugin with an import source, off: a button that switches it on and leads to its source
   const offSource = (await page.evaluate(async () => (await fetch('/api/extensions')).json())).find((x) => x.importSource && !x.enabled);
   const switchOn = start.locator(`button[data-plugin-on="${offSource?.id}"]`);
@@ -98,7 +98,7 @@ try {
   await page.goto(`${base}/#/plan`);
   await start.waitFor();
   await start.getByRole('link', { name: 'Datensatz laden' }).click();
-  await page.waitForURL((u) => u.hash === '#/uebernehmen');
+  await page.waitForURL((u) => u.hash === '#/uebernehmen/datei');
   await page.locator('#dataset-file').waitFor();
   check('"Datensatz laden" opens Daten übernehmen', true);
   await page.goto(`${base}/#/plan`);

@@ -548,6 +548,11 @@ html:has(.save-bar) { scroll-padding-bottom: 4rem; } /* a focused field is not h
 .check-figures { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; align-items: center; margin-bottom: .6rem; }
 .check-figures .score { overflow-wrap: anywhere; }
 .step + .step { margin-top: 1.5rem; }
+/* Daten übernehmen: the step bar of the guided flow (wraps on a narrow window), Zurück and Weiter below the step */
+.take-over-steps { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; list-style: none; margin: 0 0 1.2rem; padding: 0 0 .5rem; border-bottom: 1px solid var(--border); }
+.take-over-steps [aria-current="step"] { font-weight: 600; color: var(--primary); }
+.take-over-steps .done a { color: var(--text); }
+.take-over-nav { margin-top: 1.2rem; align-items: center; }
 .check-verdict p { margin: 0; }
 .fairness-measure { max-width: 60rem; }
 /* the table of all metrics scrolls in its own box; the header row and the name column stick inside it */

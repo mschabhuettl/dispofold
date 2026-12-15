@@ -14,8 +14,8 @@ ohne Internet.
 Ein Monat, von den Daten bis zum Abschluss. [Ein Monat Schritt für Schritt](beispiel.md) zeigt denselben Ablauf mit
 Bildern.
 
-1. **Daten laden** (einmal und nach jedem neuen Export aus dem Quellsystem): unter **Daten übernehmen**, **Übernehmen**
-   die Quelle wählen, **Einlesen** und **Übernehmen**, mit einem Datensatz oder über die Erweiterung für das bisherige
+1. **Daten laden** (einmal und nach jedem neuen Export aus dem Quellsystem): unter **Daten übernehmen** Schritt für
+   Schritt die Quelle wählen, einlesen und **Übernehmen**, mit einem Datensatz oder über die Erweiterung für das bisherige
    Planungsprogramm (siehe [Echte Daten übernehmen](plugin-sp5-echte-daten.md)). Was sich selten ändert (Schichten,
    Bedarf, Feiertage), pflegt man unter **Stammdaten**, die Personen unter **Personen**. Siehe
    [Daten](daten.md#übernehmen).

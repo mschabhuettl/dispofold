@@ -170,3 +170,52 @@ export function correctionsHint(ctx) {
   if (typeof document !== 'undefined') document.addEventListener('corrections-changed', again);
   return box;
 }
+
+/**
+ * The core's step Übernehmen of the guided flow (views/take-over.js): "Änderungen aus Dispofold behalten" with its
+ * preview right below, and one button that imports (the button is the confirmation). via: { run(replace, keep),
+ * preview(), data } of the source (data: the dataset of a file, for the short names of the preview). Master data
+ * changed in Dispofold without keeping them: the question with its buttons, as importSteps asks it. onDone(summary)
+ * after the import; the button stays off then. Returns the element to place on the page.
+ */
+export function takeOverStep(ctx, { via, current = null, onDone = null }) {
+  const result = h('div', { id: 'take-over-result', 'aria-live': 'polite' });
+  const steps = importSteps(ctx, result, () => current);
+  const keep = h('input', { id: 'take-over-keep', type: 'checkbox', checked: Boolean(current?.changedSinceImport) });
+  const preview = h('div', { id: 'take-over-preview', 'aria-live': 'polite' });
+  const showPreview = async () => {
+    preview.replaceChildren();
+    if (!keep.checked) return;
+    let p;
+    try {
+      p = await via.preview();
+    } catch (e) {
+      preview.replaceChildren(steps.errorAlert(e));
+      return;
+    }
+    if (!keep.checked) return;
+    const names = shortNames(current, via.data ?? null);
+    preview.replaceChildren(h('div.alert', {}, h('p', {}, p.changed ? t('data.preview.kept', { count: p.kept }) : t('data.preview.none')),
+      p.conflicts.length ? [h('p', {}, t('data.preview.conflicts')), steps.list(p.conflicts.map((c) => conflictText(c, names)))] : null,
+      p.notes.length ? [h('p', {}, t('data.preview.notes')), steps.list(p.notes.map((n) => noteText(n, names)))] : null));
+  };
+  keep.addEventListener('change', showPreview);
+  const done = (s) => {
+    if (!s) return s;
+    run.off = true;
+    if (onDone) onDone(s);
+    return s;
+  };
+  const run = steps.button(t('takeOver.run'), async () => {
+    preview.replaceChildren();
+    const s = keep.checked ? await steps.runImport(() => via.run(false, true))
+      : await steps.runImport((replace) => via.run(replace, false), false,
+        () => steps.previewKeep(via.data ?? null, { preview: via.preview, run: async () => done(await via.run(false, true)) }));
+    steps.showSummary(done(s));
+  }, true);
+  run.id = 'take-over-run';
+  showPreview();
+  return h('div', {}, correctionsHint(ctx),
+    h('div.toolbar', {}, h('label.check-inline', {}, keep, t('data.import.keep')), info(t('help.import.keep'), t('data.import.keep')), run),
+    preview, result);
+}

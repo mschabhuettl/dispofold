@@ -27,7 +27,7 @@ class FakeElement extends FakeNode {
 globalThis.Node = FakeNode;
 globalThis.document = { createElement: (tag) => new FakeElement(tag), addEventListener() {}, removeEventListener() {}, getElementById: () => null };
 
-const { importFlow } = await import('../src/lib/import-flow.js');
+const { importFlow, takeOverStep } = await import('../src/lib/import-flow.js');
 const { ApiError } = await import('../src/lib/api.js');
 
 const SUMMARY = { source: 'Quelle', people: 3, areas: 2, shifts: 4, months: ['2027-01'], warnings: [], kept: 0 };
@@ -140,4 +140,44 @@ test('an error shows with all its messages in a shared result region', async () 
   await el.button('Übernehmen').click();
   assert.equal(el.tagName, 'DIV');
   assert.match(result.textContent, /Ungültig.*Erster.*Zweiter/);
+});
+
+// the step Übernehmen of the guided flow: the button is the confirmation
+function viaOf(ctx, req = { month: '2027-01' }) {
+  return { run: (replace, keep) => ctx.api.pluginImport('demo', req, replace, keep), preview: () => ctx.api.pluginImportPreview('demo', req) };
+}
+
+test('step Übernehmen: one click imports, without a second question, and the button stays off afterwards', async () => {
+  const { ctx, calls } = setup();
+  let asked = 0;
+  globalThis.confirm = () => { asked++; return true; };
+  let done = null;
+  const el = takeOverStep(ctx, { via: viaOf(ctx), onDone: (s) => { done = s; } });
+  const run = el.button('Übernehmen');
+  await run.click();
+  assert.deepEqual([asked, calls], [0, [['import', 'demo', { month: '2027-01' }, false, false]]]);
+  assert.match(el.textContent, /Übernahme aus „Quelle“/);
+  assert.equal(done?.people, 3);
+  assert.equal(run.disabled, true);
+});
+
+test('step Übernehmen keeping the changes: the preview shows below at once, the button imports keeping them', async () => {
+  const { ctx, calls } = setup();
+  const current = { changedSinceImport: true, people: [{ id: 'P1', shortName: 'ABC' }] };
+  const el = takeOverStep(ctx, { via: viaOf(ctx), current });
+  await tick();
+  assert.match(el.textContent, /ABC \(P1\)/, 'the conflict of the preview names the person');
+  await el.button('Übernehmen').click();
+  assert.deepEqual(calls.map((c) => [c[0], c[4]]), [['preview', undefined], ['import', true]]);
+  assert.match(el.textContent, /1 Änderung/);
+});
+
+test('step Übernehmen: master data changed since the import, the question with its buttons stays', async () => {
+  const fail = new ApiError(409, 'geändert', 'import.masterChanged', {});
+  const { ctx, calls } = setup({ fail });
+  const el = takeOverStep(ctx, { via: viaOf(ctx) });
+  await el.button('Übernehmen').click();
+  assert.ok(el.button('Änderungen behalten'));
+  await el.button('Trotzdem übernehmen').click();
+  assert.deepEqual(calls.map((c) => [c[0], c[3], c[4]]), [['import', false, false], ['import', true, false]]);
 });

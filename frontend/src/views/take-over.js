@@ -1,10 +1,13 @@
-// Daten → Übernehmen: choose where the data come from (a plugin's import source, e.g. a folder of another program, or
-// a dataset file), then two steps: "Einlesen" reads and shows what came (nothing changes in Dispofold), "Übernehmen"
-// replaces the data with it. A plugin's source either draws its steps itself or gives a request for the core's step.
+// Daten übernehmen: a guided flow with a step bar, Zurück and Weiter, each step an address (#/uebernehmen/<source>/
+// <step>, lib/take-over-steps.js). Step 1 chooses the source (only with more than one): a plugin's import source, e.g.
+// a folder of another program, or a dataset file. A source with steps (the dataset file: Datei laden, Ergebnis) gets
+// the core's step Übernehmen after them; a plugin's source without steps is one step that draws itself, with the
+// core's Übernehmen below it when it gives a request. Weiter is off until the step is done.
 import { monthLabel } from '../lib/dates.js';
 import { guarded, h } from '../lib/dom.js';
-import { importFlow, importSteps } from '../lib/import-flow.js';
+import { importFlow, importSteps, takeOverStep } from '../lib/import-flow.js';
 import { info } from '../lib/info.js';
+import { flowSteps, isDone, pickSource, reachable, stepHref } from '../lib/take-over-steps.js';
 import { t } from '../lib/texts.js';
 
 const SOURCE = 'importSource';
@@ -25,11 +28,20 @@ export const readJson = (input) => new Promise((resolve, reject) => {
 export const replacesText = (current) => (current?.people?.length
   ? t('takeOver.replaces', { source: current.source || t('takeOver.replaces.unknown') }) : t('takeOver.replaces.none'));
 
+/** What the import refuses anyway, told when the file is read already (the server still decides); null: none. */
+const refusalOf = (d) => (d?.format !== DATASET_FORMAT || !Array.isArray(d.people) || !Array.isArray(d.periods ?? [])
+  ? t('takeOver.notDataset')
+  : Number(d.version) !== DATASET_VERSION ? t('error.import.version', { version: d.version ?? '–' }) : null);
+
+/** The counts of a dataset for the texts. */
+const countsOf = (d) => ({ people: d.people.length, areas: d.areas?.length ?? 0, shifts: d.shifts?.length ?? 0,
+  months: (d.periods ?? []).map((p) => p.month).filter(Boolean).map(monthLabel).join(', ') || '–' });
+
 /**
- * A dataset file in two steps: Einlesen (read, counts, nothing changes), then Übernehmen (the import, keeping the
- * changes made in Dispofold if chosen). demo: the demo data under "Erweitert".
+ * A dataset file in two steps on Sichern: Einlesen (read, counts, nothing changes), then Übernehmen (the import,
+ * keeping the changes made in Dispofold if chosen).
  */
-export function fileSource(ctx, current, { demo = true, level = 'h2' } = {}) {
+export function fileSource(ctx, current, { level = 'h2' } = {}) {
   const { api } = ctx;
   const result = h('div', { 'aria-live': 'polite' });
   const { button, runImport, previewKeep, showSummary } = importSteps(ctx, result, () => current);
@@ -55,9 +67,7 @@ export function fileSource(ctx, current, { demo = true, level = 'h2' } = {}) {
     const d = await guarded(() => readJson(input));
     if (!d) return;
     // what the import refuses anyway, told here already (the server still decides)
-    const refusal = d.format !== DATASET_FORMAT || !Array.isArray(d.people) || !Array.isArray(d.periods ?? [])
-      ? t('takeOver.notDataset')
-      : Number(d.version) !== DATASET_VERSION ? t('error.import.version', { version: d.version ?? '–' }) : null;
+    const refusal = refusalOf(d);
     if (refusal) {
       data = null;
       take.disabled = true;
@@ -65,9 +75,7 @@ export function fileSource(ctx, current, { demo = true, level = 'h2' } = {}) {
       return;
     }
     data = d;
-    const months = (d.periods ?? []).map((p) => p.month).filter(Boolean);
-    const counts = { people: d.people.length, areas: d.areas?.length ?? 0, shifts: d.shifts?.length ?? 0,
-      months: months.map(monthLabel).join(', ') || '–' };
+    const counts = countsOf(d);
     read.replaceChildren(h('div.alert', { id: 'dataset-read-result' }, h('p', {}, h('strong', {}, t('takeOver.file.read', counts))),
       d.source ? h('p', {}, t('takeOver.file.source', { source: d.source })) : null));
     what.textContent = `${t('takeOver.file.what', counts)}; ${replacesText(current)}`;
@@ -81,64 +89,181 @@ export function fileSource(ctx, current, { demo = true, level = 'h2' } = {}) {
         h('p.muted', {}, t('takeOver.read.note')), read),
       h('section.step', {}, h(level, {}, t('takeOver.step2')), what,
         h('div.toolbar', {}, h('label.check-inline', {}, keep, t('data.import.keep')), info(t('help.import.keep'), t('data.import.keep')), take))),
-    result,
-    // demo data are for trying the program out: collapsed
-    demo && h('details.advanced', {}, h('summary', {}, t('roster.advanced')),
-      h('div.toolbar', {},
-        button(t('import.demo'), async () => {
-          if (!confirm(t('import.demo.confirm'))) return;
-          showSummary(await runImport((replace) => api.importDemo(replace)));
-        }), info(t('help.import.demo'), t('import.demo')))));
+    result);
+}
+
+/** The dataset file of the flow, kept between its steps (each step draws the page anew) until it is imported. */
+const file = { data: null, name: '' };
+
+/** The core's source: a dataset file in the steps Datei laden and Ergebnis, then the core's step Übernehmen. */
+function datasetSource(ctx, current) {
+  return {
+    id: 'datei',
+    label: t('takeOver.source.file'),
+    steps: [
+      { id: 'laden', label: t('takeOver.step.load'), missing: t('takeOver.missing.file'), ready: () => Boolean(file.data),
+        render(root, _ctx, next) {
+          const input = h('input', { id: 'dataset-file', type: 'file', accept: '.json,application/json' });
+          const read = h('div', { id: 'dataset-read', 'aria-live': 'polite' });
+          const show = () => read.replaceChildren(file.data ? h('p.alert', { id: 'dataset-read-result' },
+            t('takeOver.file.loaded', { name: file.name, ...countsOf(file.data) })) : '');
+          // choosing the file loads it: checked here already, nothing changes in Dispofold
+          input.addEventListener('change', async () => {
+            file.data = null;
+            show();
+            next();
+            const d = await guarded(() => readJson(input));
+            if (!d) return;
+            const refusal = refusalOf(d);
+            if (refusal) {
+              read.replaceChildren(h('p.alert.alert-error', { role: 'alert' }, refusal));
+              return;
+            }
+            Object.assign(file, { data: d, name: input.files[0].name });
+            show();
+            next();
+          });
+          show();
+          root.append(h('div.field', {}, h('label', { for: 'dataset-file' }, t('import.dataset.label')), input),
+            h('p.muted', {}, t('takeOver.load.note')), read);
+        } },
+      { id: 'ergebnis', label: t('takeOver.step.result'), missing: t('takeOver.missing.file'), ready: () => Boolean(file.data),
+        render(root) {
+          const d = file.data;
+          root.append(h('div.alert', { id: 'dataset-result' }, h('p', {}, h('strong', {}, t('takeOver.file.read', countsOf(d)))),
+            d.source ? h('p', {}, t('takeOver.file.source', { source: d.source })) : null),
+          h('p.muted', {}, t('takeOver.result.note')));
+        } },
+    ],
+    what: () => `${t('takeOver.file.what', countsOf(file.data))}; ${replacesText(current)}`,
+    via: () => {
+      const data = file.data;
+      return { data, run: (replace, keep) => ctx.api.importDataset(data, replace, keep), preview: () => ctx.api.importPreview(data) };
+    },
+    done: () => Object.assign(file, { data: null, name: '' }),
+  };
+}
+
+/** The label of a step of the bar. */
+function stepLabel(step, source) {
+  if (step.id === 'quelle') return t('takeOver.step.source');
+  if (step.id === 'uebernehmen') return t('takeOver.step.take');
+  return step.step ? step.step.label : source.label;
+}
+
+/** Whether each step is done (a step's ready may be a promise; one that fails counts as not done). */
+async function doneOf(steps, source, ctx) {
+  return Promise.all(steps.map(async (s) => {
+    if (s.id === 'quelle') return Boolean(source);
+    if (!s.step) return false;
+    try { return isDone(await s.step.ready(ctx)); } catch { return false; }
+  }));
 }
 
 export async function render(root, ctx, params = []) {
   const current = await ctx.dataset().catch(() => null);
-  const sources = [...ctx.plugins.filter((p) => p.importSource).map((p) => ({ id: p.id, label: t(p.importSource.label), plugin: p })),
-    { id: 'datei', label: t('takeOver.source.file') }];
+  // a plugin's steps with their texts (it gives text keys)
+  const sources = [...ctx.plugins.filter((p) => p.importSource).map((p) => ({ id: p.id, label: t(p.importSource.label), plugin: p,
+    steps: p.importSource.steps?.map((s) => ({ ...s, label: t(s.label), missing: s.missing && t(s.missing) })) })),
+  datasetSource(ctx, current)];
+  const choice = sources.length > 1;
   let stored = null;
   try { stored = localStorage.getItem(SOURCE); } catch { /* the first one then */ }
-  // a link may name the source (#/uebernehmen/<id>); else the one chosen last
-  let chosen = sources.find((s) => s.id === params[0]) ?? sources.find((s) => s.id === stored) ?? sources[0];
-  if (params[0] && chosen.id === params[0]) {
-    try { localStorage.setItem(SOURCE, chosen.id); } catch { /* not remembered */ }
+  const picked = pickSource(sources, params, stored);
+  let { source } = picked;
+  if (source && params[0] === source.id) {
+    try { localStorage.setItem(SOURCE, source.id); } catch { /* not remembered */ }
   }
-  const body = h('div', { id: 'take-over-source' });
+  const steps = flowSteps(source, { choice: choice || picked.step === 'quelle' });
+  const done = await doneOf(steps, source, ctx);
+  const { index, redirected } = reachable(steps, done, picked.step);
+  const step = steps[index];
+  if (redirected) history.replaceState(null, '', step.id === 'quelle' ? '#/uebernehmen/quelle' : stepHref(source.id, step.id));
 
-  const draw = () => {
-    body.replaceChildren();
-    if (chosen.id === 'datei') {
-      body.append(fileSource(ctx, current));
-      return;
-    }
-    const box = h('div', {});
-    body.append(box);
-    const request = chosen.plugin.importSource.render(box, ctx);
-    // a source that only gives its request: the core's step Übernehmen below its form
-    if (typeof request === 'function') {
-      body.append(h('h2', {}, t('takeOver.step2')), h('p.muted', {}, replacesText(current)),
-        importFlow(ctx, chosen.id, request, { current }));
-    }
+  const bar = h('ol.take-over-steps', { id: 'take-over-steps', 'aria-label': t('takeOver.steps') });
+  // done steps have a check mark; a step up to the first open one is a link
+  const drawBar = (shown, at, doneList = done) => {
+    const open = reachable(shown, doneList, null).index;
+    bar.replaceChildren(...shown.map((s, i) => {
+      const text = `${i + 1} ${stepLabel(s, source)}${doneList[i] && i !== at ? ' ✓' : ''}`;
+      const href = s.id === 'quelle' ? '#/uebernehmen/quelle' : stepHref(source.id, s.id);
+      return h('li', { 'data-step': s.id ?? source.id, class: doneList[i] && i !== at ? 'done' : null },
+        i === at ? h('span', { 'aria-current': 'step' }, text) : i <= open ? h('a', { href }, text) : h('span.muted', {}, text));
+    }));
   };
+  drawBar(steps, index);
 
-  root.append(h('h1', {}, t('nav.takeOver')));
-  if (sources.length > 1) {
-    root.append(h('fieldset.source-choice', { id: 'take-over-sources' }, h('legend', {}, t('takeOver.source')),
+  const body = h('div', { id: 'take-over-source' });
+  const nav = h('div.toolbar.take-over-nav', { id: 'take-over-nav' });
+  root.append(h('h1', {}, t('nav.takeOver')), bar);
+  if (redirected && step.id !== 'quelle') root.append(h('p.alert', { id: 'take-over-first', role: 'note' }, t('takeOver.firstOpen', { step: stepLabel(step, source) })));
+  root.append(body, nav);
+  const back = index > 0 && h('a.btn.btn-secondary', { href: steps[index - 1].id === 'quelle' ? '#/uebernehmen/quelle'
+    : stepHref(source.id, steps[index - 1].id) }, t('takeOver.back'));
+
+  // step 1: the source; before the choice the bar shows only this step, then the steps of the chosen source
+  if (step.id === 'quelle') {
+    const weiter = h('button.btn.btn-primary', { type: 'button', id: 'take-over-next', disabled: !source }, t('takeOver.next'));
+    const missing = h('span.muted', { id: 'take-over-missing' }, source ? '' : t('takeOver.missing.source'));
+    body.append(h('fieldset.source-choice', { id: 'take-over-sources' }, h('legend', {}, t('takeOver.source.question')),
       sources.map((s) => {
-        const radio = h('input', { type: 'radio', name: 'take-over-source', id: `source-${s.id}`, value: s.id, checked: s === chosen });
+        const radio = h('input', { type: 'radio', name: 'take-over-source', id: `source-${s.id}`, value: s.id, checked: s === source });
         radio.addEventListener('change', () => {
           if (!radio.checked) return;
-          if (ctx.isDirty?.() && !ctx.mayLeave()) {
-            document.getElementById(`source-${chosen.id}`).checked = true;
-            return;
-          }
-          chosen = s;
-          try { localStorage.setItem(SOURCE, s.id); } catch { /* not remembered */ }
-          ctx.isDirty = null;
-          draw();
+          source = s;
+          weiter.disabled = false;
+          missing.textContent = '';
+          drawBar(flowSteps(s, { choice: true }), 0, [true]);
         });
         return h('label.check-inline', { for: `source-${s.id}` }, radio, ' ', s.label);
       })));
+    weiter.addEventListener('click', () => {
+      try { localStorage.setItem(SOURCE, source.id); } catch { /* not remembered */ }
+      location.hash = stepHref(source.id);
+    });
+    nav.append(weiter, missing);
+    return;
   }
-  root.append(body);
-  draw();
+
+  // a plugin's source without steps: one step, as before the flow
+  if (!step.step && step.id !== 'uebernehmen') {
+    const box = h('div', {});
+    body.append(box);
+    const request = source.plugin.importSource.render(box, ctx);
+    // a source that only gives its request: the core's step Übernehmen below its form
+    if (typeof request === 'function') {
+      body.append(h('h2', {}, t('takeOver.step.take')), h('p.muted', {}, replacesText(current)),
+        importFlow(ctx, source.id, request, { current }));
+    }
+    if (back) nav.append(back);
+    return;
+  }
+
+  // the core's step Übernehmen
+  if (step.id === 'uebernehmen') {
+    body.append(h('h2', {}, t('takeOver.step.take')), h('p', { id: 'take-over-what' }, source.what()),
+      takeOverStep(ctx, { via: source.via(), current, onDone: () => source.done() }));
+    nav.append(back);
+    return;
+  }
+
+  // a step of the source: Weiter once it is ready
+  const next = steps[index + 1];
+  const weiter = h('button.btn.btn-primary', { type: 'button', id: 'take-over-next', disabled: !done[index] }, t('takeOver.next'));
+  const missing = h('span.muted', { id: 'take-over-missing' });
+  const refresh = async ({ go = false } = {}) => {
+    let ready = false;
+    try { ready = isDone(await step.step.ready(ctx)); } catch { /* not ready */ }
+    done[index] = ready;
+    weiter.disabled = !ready;
+    missing.textContent = ready ? '' : step.step.missing ?? '';
+    drawBar(steps, index);
+    if (ready && go) location.hash = stepHref(source.id, next.id);
+  };
+  weiter.addEventListener('click', () => { location.hash = stepHref(source.id, next.id); });
+  body.append(h('h2', {}, step.step.label));
+  step.step.render(body, ctx, (o) => refresh(o));
+  if (back) nav.append(back);
+  nav.append(weiter, missing);
+  refresh();
 }
