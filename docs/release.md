@@ -45,6 +45,12 @@ Auf GitHub unter **Settings**, **Secrets and variables**, **Actions**:
    Secrets `MS_PACKAGE_IDENTITY_NAME`, `MS_PUBLISHER_ID` (`CN=...`) und `MS_PUBLISHER_DISPLAY_NAME`: die
    Paketidentität aus Partner Center (**Produktidentität**). Ohne sie überspringt das Release den Job
    `desktop-msix`. Die Variable `MSIX_VARIANT` (`V` oder `U`, ohne sie `V`) wählt die Variante des Pakets.
+9. Für Docker Hub die Variable `DOCKERHUB_NAMESPACE` (das Konto auf Docker Hub) und die Secrets
+   `DOCKERHUB_USERNAME` und `DOCKERHUB_TOKEN` (Zugriffstoken mit Lesen, Schreiben und Löschen; Löschen braucht die
+   API für die Beschreibung der Repositories). Das Release kopiert die Images aus `REGISTRY` nach
+   `docker.io/<namespace>/dispofold-backend` und `-frontend`; der erste Push legt diese Repositories an, wenn es sie
+   noch nicht gibt (Sichtbarkeit nach der Einstellung des Kontos, gebraucht wird öffentlich). Ohne die Variable
+   läuft das Release ohne Docker Hub.
 
 `RELEASE_TOKEN` und `API_URL` braucht es auf GitHub nicht: Das automatische Job-Token darf Releases anlegen und
 Images nach `ghcr.io` pushen, und die Uploads gehen an die Standardadresse der API. Neue Pakete in `ghcr.io` sind
@@ -63,7 +69,9 @@ Gitea hält nur eine Kopie des Codes (`main` und Tags per Push) und führt keine
 - **Prüflauf vor einem Release:** **Actions**, **ARM packages and images**, **Run workflow**. Baut dmg und arm64-Pakete,
   installiert sie, startet jeweils den Selbsttest des Programms (Fenster, Laufzeit, Backend: Demodaten, Planen,
   Export) und legt Ergebnis und Bildschirmfotos als Artefakte ab; dazu den Docker-Stack nativ auf arm64 mit dem
-  Smoke-Test und die Image-Schritte des Releases für beide Plattformen. Veröffentlicht nichts.
+  Smoke-Test und die Image-Schritte des Releases für beide Plattformen, dazu die Schritte für die Registry
+  (Push, Kopie nach Docker Hub, Test der gepushten Images, dann `latest` und `<major>.<minor>`) gegen zwei
+  Registries auf dem Runner. Veröffentlicht nichts.
 
 ## Microsoft Store (MSIX)
 
@@ -152,8 +160,17 @@ Der Release-Workflow macht dann:
      letzte Stufe für arm64 unter QEMU), hängt die Archive `dispofold-<version>-images.tar.gz` (amd64) und
      `dispofold-<version>-images-arm64.tar.gz` (jeweils mit dem PostgreSQL-Image der Plattform), die
      SHA-256-Datei, `docker-compose.yml` und `env.example` an das Release und pusht die Images in die Registry,
-     wenn `REGISTRY` gesetzt ist: je Plattform als `<version>-amd64` und `<version>-arm64`, dazu `<version>` und
-     `latest` für beide.
+     wenn `REGISTRY` gesetzt ist: je Plattform als `<version>-amd64` und `<version>-arm64`, dazu `<version>` für
+     beide. Mit `DOCKERHUB_NAMESPACE` kopiert es `<version>` unverändert nach Docker Hub (gleiche Digests).
+     Danach prüft **images-check** die gepushten Images so, wie ein Betreiber sie bekommt: ohne Anmeldung gezogen,
+     nativ auf amd64 und auf arm64, mit `docker-compose.yml` gestartet und mit dem Rauchtest geprüft, aus
+     `REGISTRY` und von Docker Hub, dazu der Vergleich der Digests. Erst dann setzt **promote-images** `latest` und
+     `<major>.<minor>` (in `REGISTRY` auch `latest-amd64` und `latest-arm64`), und zwar nur, wenn die Version die
+     höchste ist bzw. der höchste Patch ihrer Minor (`scripts/release/image-tags.sh`): Ein Patch einer älteren
+     Minor verschiebt `latest` nicht. Mit Docker Hub setzt der Job auch die Beschreibung der Repositories (Auszug
+     aus `docs/betrieb.md`, `scripts/release/hub-readme.py`).
+     **Geändert gegenüber Version 0.57.0:** Bis dahin setzte der Job `images` `latest` gleich beim Push, vor
+     jedem Test. Jetzt bleibt `latest` stehen, wenn etwas vor `promote-images` scheitert.
    - **Linux:** `.deb` und `.rpm`, dazu das signierte Update-Paket `dispofold-<version>-update.zip`. Das
      Update-Paket wird gleich danach gegen den eingebauten öffentlichen Schlüssel geprüft. Fehlt der Schlüssel
      oder scheitert die Prüfung, scheitert das Release.
@@ -170,8 +187,9 @@ Der Release-Workflow macht dann:
 
    Jeder dieser Teile lädt seine Dateien mit einer eigenen `*-SHA256SUMS.txt` hoch.
 4. Erst wenn alle Teile erfolgreich waren, wird der Entwurf **veröffentlicht**. Scheitert ein
-   Teil, bleibt es beim Entwurf. Ausnahme: Die Images liegen dann schon in der Registry (Schritt 3), sind aber
-   noch keinem veröffentlichten Release zugeordnet.
+   Teil, bleibt es beim Entwurf. Ausnahme: Die Images liegen dann schon unter `<version>` in der Registry
+   (Schritt 3), sind aber noch keinem veröffentlichten Release zugeordnet; `latest` zeigt dann noch auf die
+   vorige Version, wenn `promote-images` nicht gelaufen ist.
 5. Nach dem Veröffentlichen baut der Job `pages` die Dokumentations-Website aus `docs/` und `README.md` dieses Tags
    und stellt sie auf GitHub Pages: <https://mschabhuettl.github.io/dispofold/>. Die Website zeigt immer die
    Dokumentation des neuesten Releases.
