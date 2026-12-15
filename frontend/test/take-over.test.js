@@ -23,6 +23,7 @@ class FakeElement extends FakeNode {
   all() { return this.children.flatMap((c) => (c instanceof FakeElement ? [c, ...c.all()] : [])); }
   byId(id) { return this.all().find((e) => (e.attributes.id ?? e.id) === id); }
   async fire(type) { await Promise.all((this.listeners[type] ?? []).map((f) => f({}))); }
+  focus() { globalThis.focused = this; }
 }
 globalThis.Node = FakeNode;
 globalThis.document = { createElement: (tag) => new FakeElement(tag), addEventListener() {}, removeEventListener() {}, getElementById: () => null };
@@ -296,4 +297,161 @@ test('short form: a step that cannot draw itself leaves no Übernehmen', async (
   const root = await page(ctxOf([p]).ctx, ['rr']);
   assert.match(root.byId('take-over-failed').textContent, /kaputt/);
   assert.equal(root.all().find((e) => e.tagName === 'BUTTON' && e.textContent === 'Übernehmen'), undefined);
+});
+
+test('the blockers are shown before their tick: texts, a link where they give one, also in the short form', async () => {
+  const list = [{ text: 'Kein Mindestbedarf', href: '#/stammdaten' }, { text: 'Prüfung fehlgeschlagen', href: 'javascript:alert(1)' }];
+  const { p } = plugin('ss', { blockers: list });
+  const last = await page(ctxOf([p]).ctx, ['ss', 'monat']);
+  const shown = last.byId('take-over-blockers');
+  assert.ok(shown && !shown.hidden, 'the list is there');
+  assert.match(shown.textContent, /Kein Mindestbedarf.*Prüfung fehlgeschlagen/);
+  const links = shown.all().filter((e) => e.tagName === 'A');
+  assert.deepEqual(links.map((a) => a.attributes.href), ['#/stammdaten'], 'only an address inside the program is a link');
+  const nav = last.byId('take-over-nav').all();
+  assert.ok(nav.indexOf(shown) < nav.indexOf(last.byId('take-over-anyway')), 'before the tick');
+  const { p: q } = plugin('tt', { setUp: true, blockers: list });
+  const short = await page(ctxOf([q]).ctx, ['tt']);
+  assert.match(short.byId('take-over-blockers').textContent, /Kein Mindestbedarf/);
+  const { p: none } = plugin('uu');
+  const clear = await page(ctxOf([none]).ctx, ['uu', 'monat']);
+  assert.ok(!clear.byId('take-over-blockers') || clear.byId('take-over-blockers').hidden);
+});
+
+/** ready() answering from a list: a promise to hold an answer back, or a value. */
+function answers(p, list) {
+  p.importSource.steps[1].ready = () => (list.length > 1 ? list.shift() : list[0]);
+}
+
+test('two next() one after the other: the later answer counts, also when the earlier one comes last', async () => {
+  const runButton = (root) => root.all().find((e) => e.tagName === 'BUTTON' && e.textContent === 'Übernehmen');
+  // the short form
+  const { p, drawn } = plugin('vv', { setUp: true });
+  let release;
+  const held = new Promise((r) => { release = r; });
+  answers(p, [true, held, true]);
+  const root = await page(ctxOf([p]).ctx, ['vv']);
+  const first = drawn.next();
+  const second = drawn.next();
+  await second;
+  release(false);
+  await first;
+  await tick();
+  assert.ok(runButton(root), 'Übernehmen from the later answer');
+  // a step of the flow
+  const { p: q, drawn: steps } = plugin('ww');
+  let free;
+  const later = new Promise((r) => { free = r; });
+  answers(q, [true, true, later, true]);
+  const flow = await page(ctxOf([q]).ctx, ['ww', 'monat']);
+  const a = steps.next();
+  const b = steps.next();
+  await b;
+  free(false);
+  await a;
+  await tick();
+  assert.equal(flow.byId('take-over-next').disabled, false);
+});
+
+test('opened without an address and nothing remembered: the address names the step Quelle, so Zurück from a source leads back to it', async () => {
+  const { p } = plugin('xx');
+  store.clear();
+  replaced.length = 0;
+  location.hash = '#/uebernehmen';
+  const root = await page(ctxOf([p]).ctx, []);
+  assert.ok(root.byId('take-over-sources'));
+  assert.deepEqual(replaced, ['#/uebernehmen/quelle']);
+});
+
+test('Weiter names its reason for screen readers, the reason is read when it changes, and the focus moves to a new step', async () => {
+  const { p } = plugin('yy', { monthReady: false });
+  const { ctx } = ctxOf([p]);
+  location.hash = '#/plan';
+  globalThis.focused = null;
+  const first = document.createElement('div');
+  const leave = await render(first, ctx, ['yy', 'ordner']);
+  assert.equal(globalThis.focused, null, 'coming from another page: the focus stays');
+  location.hash = '#/uebernehmen/yy/monat';
+  leave();
+  const root = await page(ctx, ['yy', 'monat']);
+  const weiter = root.byId('take-over-next');
+  assert.equal(weiter.attributes['aria-describedby'], 'take-over-missing');
+  assert.equal(root.byId('take-over-missing').attributes['aria-live'], 'polite');
+  assert.equal(globalThis.focused?.tagName, 'H2', 'the heading of the new step has the focus');
+  assert.equal(globalThis.focused.textContent, 'Monat einlesen');
+});
+
+test('the dataset file: a refused file opens nothing; a good one goes through Ergebnis to the import and is then dropped', async () => {
+  const { ctx } = ctxOf([]);
+  const imported = [];
+  ctx.api.importDataset = async (data, replace, keep) => { imported.push([data.people.length, replace, keep]); return { source: 'x', people: 4, areas: 0, shifts: 0, months: [], warnings: [] }; };
+  location.hash = '#/plan';
+  (await render(document.createElement('div'), ctx, ['datei', 'laden']))();
+  location.hash = '#/uebernehmen/datei/laden';
+  const load = document.createElement('div');
+  await render(load, ctx, ['datei', 'laden']);
+  await choose(load, fileOf('plan.json', { ...dataset(1), format: 'dispofold/plan' }));
+  assert.match(load.byId('dataset-read').textContent, /kein Datensatz/);
+  assert.equal(load.byId('take-over-next').disabled, true);
+  replaced.length = 0;
+  await page(ctx, ['datei', 'ergebnis']);
+  assert.deepEqual(replaced, ['#/uebernehmen/datei/laden'], 'nothing loaded: back at Datei laden');
+  await choose(load, fileOf('gut.json', dataset(4)));
+  await until(() => !load.byId('take-over-next').disabled);
+  const result = await page(ctx, ['datei', 'ergebnis']);
+  assert.match(result.byId('dataset-result').textContent, /4 Personen/);
+  const take = await page(ctx, ['datei', 'uebernehmen']);
+  await take.all().find((e) => e.tagName === 'BUTTON' && e.textContent === 'Übernehmen').fire('click');
+  assert.deepEqual(imported, [[4, false, false]]);
+  replaced.length = 0;
+  await page(ctx, ['datei', 'ergebnis']);
+  assert.deepEqual(replaced, ['#/uebernehmen/datei/laden'], 'imported: the file is gone');
+});
+
+test('a source of one step that gives its request: the core\'s Übernehmen below it is the confirmation, as for the file', async () => {
+  const id = 'zz';
+  const p = register({ id, texts: { [`plugin.${id}.label`]: 'Eine Seite' }, importSource: {
+    label: `plugin.${id}.label`, render: () => () => ({ month: '2027-01' }) } });
+  const { ctx, calls } = ctxOf([p]);
+  let asked = 0;
+  globalThis.confirm = () => { asked++; return true; };
+  const root = await page(ctx, [id]);
+  const run = root.all().find((e) => e.tagName === 'BUTTON' && e.attributes['data-import-run'] === id);
+  await run.fire('click');
+  await tick();
+  assert.deepEqual([asked, calls.length], [0, 1]);
+});
+
+test('a tick while new blockers are asked for does not drop that question: Weiter waits for it', async () => {
+  let release;
+  const answers2 = [[{ text: 'A' }], new Promise((r) => { release = r; })];
+  const { p, drawn } = plugin('ab', { blockers: () => (answers2.length > 1 ? answers2.shift() : answers2[0]) });
+  const root = await page(ctxOf([p]).ctx, ['ab', 'monat']);
+  const asking = drawn.next();
+  await tick();
+  const anyway = root.byId('take-over-anyway');
+  anyway.checked = true;
+  await anyway.fire('change');
+  assert.equal(root.byId('take-over-next').disabled, true, 'off while the blockers are asked for');
+  release([{ text: 'A' }, { text: 'B' }]);
+  await asking;
+  await tick();
+  assert.equal(root.byId('take-over-next').disabled, true, 'the new blocker B is not passed over');
+  assert.match(root.byId('take-over-blockers').textContent, /B/);
+});
+
+test('a step drawn later: its heading takes the focus once the page is drawn, not before', async () => {
+  const { p } = plugin('ac');
+  p.importSource.steps[1].render = async (root) => { await new Promise((r) => setTimeout(r, 30)); root.append('Monat'); };
+  const { ctx } = ctxOf([p]);
+  location.hash = '#/uebernehmen/ac/ordner';
+  (await render(document.createElement('div'), ctx, ['ac', 'ordner']))();
+  location.hash = '#/uebernehmen/ac/monat';
+  globalThis.focused = null;
+  const pending = render(document.createElement('div'), ctx, ['ac', 'monat']);
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(globalThis.focused, null, 'not while the step still draws');
+  await pending;
+  await tick();
+  assert.equal(globalThis.focused?.tagName, 'H2');
 });

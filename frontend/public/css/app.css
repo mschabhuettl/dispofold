@@ -559,6 +559,8 @@ html:has(.save-bar) { scroll-padding-bottom: 4rem; } /* a focused field is not h
 .take-over-steps [aria-current="step"] { font-weight: 600; color: var(--primary); }
 .take-over-steps .done a { color: var(--text); }
 .take-over-nav { margin-top: 1.2rem; align-items: center; }
+.take-over-nav .take-over-blockers { flex-basis: 100%; }
+.take-over-blockers ul { margin: .2rem 0 .6rem; }
 .check-verdict p { margin: 0; }
 .fairness-measure { max-width: 60rem; }
 /* the table of all metrics scrolls in its own box; the header row and the name column stick inside it */

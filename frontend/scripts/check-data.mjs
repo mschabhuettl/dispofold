@@ -123,6 +123,18 @@ try {
   await page.waitForSelector('#dataset-read-result');
   check('loading shows what came and changes nothing; Weiter is on', (await page.locator('#dataset-read-result').innerText()).includes('40 Personen')
     && (await api(page, 'GET', '/api/dataset')).body.people.length === fixture.people.length && await page.isEnabled('#take-over-next'));
+  check('Weiter names its reason for screen readers, read when it changes', await page.getAttribute('#take-over-next', 'aria-describedby') === 'take-over-missing'
+    && await page.getAttribute('#take-over-missing', 'aria-live') === 'polite');
+  // a file loaded, then one that is refused: Weiter off again, the first file dropped
+  await page.setInputFiles('#dataset-file', { name: 'plan.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...fixture, format: 'dispofold/plan' })) });
+  await page.locator('#dataset-read .alert-error').waitFor();
+  check('a refused file after a loaded one: Weiter off, the loaded file dropped', await page.isDisabled('#take-over-next')
+    && await page.locator('#dataset-read-result').count() === 0);
+  await page.evaluate(() => { location.hash = '#/uebernehmen/datei/ergebnis'; });
+  await page.waitForFunction(() => location.hash === '#/uebernehmen/datei/laden' && document.querySelector('#dataset-file'));
+  check('the dropped file opens no later step', page.url().endsWith('#/uebernehmen/datei/laden'), page.url());
+  await page.setInputFiles('#dataset-file', otherFile);
+  await page.waitForSelector('#dataset-read-result');
   await page.click('#take-over-next');
   await page.waitForSelector('#dataset-result');
   check('Weiter: the step Ergebnis under its address', page.url().endsWith('#/uebernehmen/datei/ergebnis')
@@ -130,6 +142,8 @@ try {
   check('a done step has a check mark and stays a link', (await page.locator('#take-over-steps li[data-step="laden"] a').innerText()) === '1 Datei laden ✓');
   await page.click('#take-over-next');
   await page.waitForSelector('#take-over-run');
+  await page.waitForFunction(() => document.activeElement?.tagName === 'H2');
+  check('after Weiter the heading of the new step has the focus', await page.evaluate(() => document.activeElement.textContent) === 'Übernehmen');
   check('Übernehmen names the file and says what it changes', (await page.locator('#take-over-what').innerText()).startsWith('Datei datensatz.json: 40 Personen, ')
     && (await page.locator('#take-over-what').innerText()).includes('Jänner 2027; ersetzt die Daten aus'), await page.locator('#take-over-what').innerText());
   await page.goBack();

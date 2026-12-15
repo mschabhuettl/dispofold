@@ -33,7 +33,8 @@ der noch fehlt. Der Planungsmonat der Kopfzeile ist auf dieser Seite ausgeblende
 4. **Übernehmen**: Darüber steht, was sich ändert, etwa „Datei januar.json: 150 Personen, 5 Bereiche, Jänner 2027;
    ersetzt die Daten aus …“. Mit dem Häkchen **Änderungen aus Dispofold behalten** steht die Vorschau gleich darunter, siehe
    [Neuer Datensatz, Änderungen aus Dispofold behalten](#neuer-datensatz-änderungen-aus-dispofold-behalten). Der
-   Knopf **Übernehmen** übernimmt ohne weitere Rückfrage.
+   Knopf **Übernehmen** übernimmt ohne weitere Rückfrage. Nur wenn Stammdaten in Dispofold geändert wurden und das
+   Häkchen aus ist, fragt die Seite zuerst, ob sie ersetzt oder behalten werden sollen (siehe unten).
 
 Die Quelle einer Erweiterung zeigt nach **Quelle** ihre eigenen Schritte; die mitgelieferte Erweiterung hat dafür
 eine eigene Hilfeseite (siehe [Erweiterungen](erweiterungen.md)).

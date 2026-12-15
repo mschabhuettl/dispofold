@@ -5,7 +5,7 @@
 // core's Übernehmen below it when it gives a request. Weiter is off until the step is done.
 import { monthLabel } from '../lib/dates.js';
 import { append, guarded, h } from '../lib/dom.js';
-import { importFlow, importSteps, takeOverStep } from '../lib/import-flow.js';
+import { importFlow, importSteps, showBlockers, takeOverStep } from '../lib/import-flow.js';
 import { info } from '../lib/info.js';
 import { blockerKey, flowSteps, isDone, pickSource, reachable, stepHref } from '../lib/take-over-steps.js';
 import { t } from '../lib/texts.js';
@@ -199,12 +199,16 @@ function shortForm(root, ctx, source, current) {
   root.append(...boxes, take);
   let drawing = false;
   const failed = new Set(); // steps that could not draw themselves: no Übernehmen past them
+  let drawn = 0; // of two draws one after the other only the later one counts
   const drawTake = async () => {
+    const mine = ++drawn;
     if (failed.size) return take.replaceChildren();
     const ready = await Promise.all(steps.map((s) => readyOf(s, ctx)));
+    if (mine !== drawn) return undefined;
     const open = steps.find((_s, i) => !ready[i]);
     if (open) return take.replaceChildren(h('p.muted', { id: 'take-over-missing' }, open.missing ?? t('takeOver.missing.step', { step: open.label })));
     const [blockers, via] = await Promise.all([blockersOf(source), source.via().catch((e) => ({ failed: e }))]);
+    if (mine !== drawn) return undefined;
     if (via?.failed) return take.replaceChildren(failure(via.failed));
     return take.replaceChildren(h('h2', {}, t('takeOver.step.take')), h('p', { id: 'take-over-what' }, source.what()),
       via ? takeOverStep(ctx, { via, current, blockers, onDone: () => source.done() }) : h('p.alert.alert-error', { role: 'alert' }, t('data.plugin.incomplete')));
@@ -249,12 +253,26 @@ async function doneOf(steps, source, ctx, blockers) {
 }
 
 /** Leaving the page drops the file loaded; a step of the flow keeps it (the page is drawn anew for each step). */
+let within = false; // the page is drawn for a step of the flow after another one (not when opened)
+let heading = null; // the heading of the step drawn, focused once the page is placed
 const leave = () => {
-  if (!location.hash.startsWith('#/uebernehmen')) Object.assign(file, { data: null, name: '' });
+  within = location.hash.startsWith('#/uebernehmen');
+  if (!within) Object.assign(file, { data: null, name: '' });
 };
 
+/** The heading of a step; after a step change it takes the focus once the page is placed (render), for keyboard and reader. */
+function stepHeading(text, tag = 'h2') {
+  const el = h(tag, { tabindex: '-1' }, text);
+  heading = el;
+  return el;
+}
+
 export async function render(root, ctx, params = []) {
+  heading = null;
   await draw(root, ctx, params);
+  // main.js places the page right after this: then the focus can move to it
+  const target = within ? heading : null;
+  if (target) setTimeout(() => target.focus?.(), 0);
   return leave;
 }
 
@@ -291,9 +309,10 @@ async function draw(root, ctx, params) {
   const done = await doneOf(steps, source, ctx, blockers);
   const { index, redirected } = reachable(steps, done, picked.step);
   const step = steps[index];
-  // the address names the step shown (also when none was named), so the browser's Zurück leads back to it; a source
-  // without steps keeps its own address
-  if ((redirected || (picked.step == null && step.id)) && location.hash === asked) history.replaceState(null, '', step.id === 'quelle' ? '#/uebernehmen/quelle' : stepHref(source.id, step.id));
+  // the address names the step shown (also when none was named, and the step Quelle shown for a bare address, which
+  // would lead to the source remembered later), so the browser's Zurück leads back to it; a source without steps keeps
+  // its own address
+  if ((redirected || (picked.step == null && step.id) || (step.id === 'quelle' && params[0] !== 'quelle')) && location.hash === asked) history.replaceState(null, '', step.id === 'quelle' ? '#/uebernehmen/quelle' : stepHref(source.id, step.id));
 
   const bar = h('ol.take-over-steps', { id: 'take-over-steps', 'aria-label': t('takeOver.steps') });
   // done steps have a check mark; a step up to the first open one is a link (none of a plugin still off)
@@ -319,8 +338,9 @@ async function draw(root, ctx, params) {
   // step 1: the source; before the choice the bar shows only this step, then the steps of the chosen source
   if (step.id === 'quelle') {
     const weiter = h('button.btn.btn-primary', { type: 'button', id: 'take-over-next', disabled: !source }, t('takeOver.next'));
-    const missing = h('span.muted', { id: 'take-over-missing' }, source ? '' : t('takeOver.missing.source'));
-    body.append(h('fieldset.source-choice', { id: 'take-over-sources' }, h('legend', {}, t('takeOver.source.question')),
+    weiter.setAttribute('aria-describedby', 'take-over-missing');
+    const missing = h('span.muted', { id: 'take-over-missing', 'aria-live': 'polite' }, source ? '' : t('takeOver.missing.source'));
+    body.append(h('fieldset.source-choice', { id: 'take-over-sources' }, stepHeading(t('takeOver.source.question'), 'legend'),
       [...sources, ...off].map((s) => {
         const radio = h('input', { type: 'radio', name: 'take-over-source', id: `source-${s.id}`, value: s.id, checked: s === source,
           disabled: Boolean(s.failed) });
@@ -363,10 +383,10 @@ async function draw(root, ctx, params) {
     } catch (e) {
       box.append(failure(e));
     }
-    // a source that only gives its request: the core's step Übernehmen below its form
+    // a source that only gives its request: the core's step Übernehmen below its form, its button the confirmation
     if (typeof request === 'function') {
-      body.append(h('h2', {}, t('takeOver.step.take')), h('p.muted', {}, replacesText(current)),
-        importFlow(ctx, source.id, request, { current }));
+      body.append(stepHeading(t('takeOver.step.take')), h('p.muted', {}, replacesText(current)),
+        importFlow(ctx, source.id, request, { current, confirmFirst: false }));
     }
     if (back) nav.append(back);
     return;
@@ -378,11 +398,11 @@ async function draw(root, ctx, params) {
     try {
       via = await source.via();
     } catch (e) {
-      body.append(h('h2', {}, t('takeOver.step.take')), failure(e));
+      body.append(stepHeading(t('takeOver.step.take')), failure(e));
       nav.append(back);
       return;
     }
-    append(body, [h('h2', {}, t('takeOver.step.take')),
+    append(body, [stepHeading(t('takeOver.step.take')),
       blockers.length ? h('p.alert', { id: 'take-over-skipped', role: 'note' }, t('takeOver.skipped', { list: blockers.map((b) => b.text).join('; ') })) : null,
       h('p', { id: 'take-over-what' }, source.what()),
       via ? takeOverStep(ctx, { via, current, onDone: () => source.done() }) : h('p.alert.alert-error', { role: 'alert' }, t('data.plugin.incomplete'))]);
@@ -394,30 +414,48 @@ async function draw(root, ctx, params) {
   const next = steps[index + 1];
   const last = next.id === 'uebernehmen';
   let own = last ? blockers : [];
-  const weiter = h('button.btn.btn-primary', { type: 'button', id: 'take-over-next', disabled: !done[index] }, t('takeOver.next'));
-  const missing = h('span.muted', { id: 'take-over-missing' });
+  const weiter = h('button.btn.btn-primary', { type: 'button', id: 'take-over-next', disabled: !done[index],
+    'aria-describedby': 'take-over-missing' }, t('takeOver.next'));
+  const missing = h('span.muted', { id: 'take-over-missing', 'aria-live': 'polite' });
   const anyway = last && source.blockers ? h('input', { type: 'checkbox', id: 'take-over-anyway' }) : null;
   const anywayLabel = anyway && h('label.check-inline', {}, anyway, t('takeOver.anyway'));
+  const shown = anyway && h('div.take-over-blockers', { id: 'take-over-blockers' });
   // the tick only with blockers, ticked when exactly these were passed over
   const showAnyway = () => {
     if (!anyway) return;
+    showBlockers(shown, own);
     anywayLabel.hidden = !own.length;
     anyway.checked = own.length > 0 && passed.get(source.id) === blockerKey(own);
   };
   showAnyway();
   // next() of the step: asks ready again and, after the last step, the blockers (a new result may have others)
+  // next() asks again (again: true); of two one after the other only the later answer counts, and Weiter waits for
+  // it. A tick only draws anew with what is known: it neither drops a question on its way nor a Weiter asked for.
+  let asks = 0;
+  let asking = false;
+  let wantGo = false;
   const refresh = async ({ go = false, again = true } = {}) => {
+    if (go) wantGo = true;
+    const mine = again ? ++asks : asks;
+    if (again) asking = true;
     let ready = false;
     try { ready = await step.step.ready(ctx); } catch { /* not ready */ }
+    if (mine !== asks) return;
     if (last && again) {
-      own = await blockersOf(source);
+      const now = await blockersOf(source);
+      if (mine !== asks) return;
+      own = now;
       showAnyway();
     }
+    if (again) asking = false;
     done[index] = isDone(ready, own, passed.get(source.id));
-    weiter.disabled = !done[index];
+    weiter.disabled = !done[index] || asking;
     missing.textContent = done[index] ? '' : ready ? t('takeOver.missing.blockers') : step.step.missing ?? '';
     drawBar(steps, index);
-    if (done[index] && go) location.hash = stepHref(source.id, next.id);
+    if (done[index] && wantGo && !asking) {
+      wantGo = false;
+      location.hash = stepHref(source.id, next.id);
+    }
   };
   anyway?.addEventListener('change', () => {
     if (anyway.checked) passed.set(source.id, blockerKey(own));
@@ -425,7 +463,7 @@ async function draw(root, ctx, params) {
     refresh({ again: false });
   });
   weiter.addEventListener('click', () => { location.hash = stepHref(source.id, next.id); });
-  body.append(h('h2', {}, step.step.label));
+  body.append(stepHeading(step.step.label));
   try {
     await step.step.render(body, ctx, (o) => refresh(o));
   } catch (e) {
@@ -434,6 +472,6 @@ async function draw(root, ctx, params) {
     return;
   }
   if (back) nav.append(back);
-  append(nav, [anywayLabel, weiter, missing]);
+  append(nav, [shown, anywayLabel, weiter, missing]);
   refresh({ again: false });
 }

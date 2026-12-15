@@ -180,6 +180,16 @@ export function correctionsHint(ctx) {
 }
 
 /**
+ * What blocks the planning by a source, shown before its tick ("Trotzdem weiter", "Trotzdem übernehmen"): each text, a
+ * link where it gives an address in the program (#/…); the box is hidden without blockers.
+ */
+export function showBlockers(box, blockers) {
+  box.hidden = !blockers.length;
+  box.replaceChildren(...(blockers.length ? [h('p', {}, t('takeOver.blockers.title')), h('ul', {}, blockers.map((b) =>
+    h('li', {}, typeof b.href === 'string' && b.href.startsWith('#/') ? h('a', { href: b.href }, b.text) : b.text)))] : []));
+}
+
+/**
  * The core's step Übernehmen of the guided flow (views/take-over.js): "Änderungen aus Dispofold behalten" with its
  * preview right below, and one button that imports (the button is the confirmation). via: { run(replace, keep),
  * preview(), data } of the source (data: the dataset of a file, for the short names of the preview). Master data
@@ -193,6 +203,8 @@ export function takeOverStep(ctx, { via, current = null, blockers = [], onDone =
   const keep = h('input', { id: 'take-over-keep', type: 'checkbox', checked: Boolean(current?.changedSinceImport) });
   const preview = h('div', { id: 'take-over-preview', 'aria-live': 'polite' });
   const anyway = blockers.length ? h('input', { id: 'take-over-anyway-take', type: 'checkbox' }) : null;
+  const shown = blockers.length ? h('div.take-over-blockers', { id: 'take-over-blockers' }) : null;
+  if (shown) showBlockers(shown, blockers);
   // the button: off after the import, with blockers until "Trotzdem übernehmen", keeping the changes until the
   // preview of exactly this choice is shown
   let imported = false;
@@ -255,7 +267,7 @@ export function takeOverStep(ctx, { via, current = null, blockers = [], onDone =
   }, true);
   run.id = 'take-over-run';
   showPreview();
-  return h('div', {}, correctionsHint(ctx),
+  return h('div', {}, correctionsHint(ctx), shown,
     h('div.toolbar', {}, h('label.check-inline', {}, keep, t('data.import.keep')), info(t('help.import.keep'), t('data.import.keep')), run,
       anyway && h('label.check-inline', {}, anyway, t('takeOver.anywayTake'))),
     preview, result);
