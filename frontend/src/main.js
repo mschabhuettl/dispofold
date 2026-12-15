@@ -68,7 +68,7 @@ const SETTINGS_ROUTE = { path: 'einstellungen', group: 'settings', label: t('nav
 const EXTENSIONS_ROUTE = { path: 'erweiterungen', group: 'settings', label: t('nav.extensions'), tab: t('nav.tab.extensions'),
   view: extensionsView(PLUGINS, () => location.reload()) };
 // planners: files for backups and for passing on, the demo data (Dateien; later more parts for experts)
-const EXPERTS_ROUTE = { path: 'fachleute', group: 'settings', label: t('nav.experts'), tab: t('nav.tab.experts'), view: backup, month: true };
+const EXPERTS_ROUTE = { path: 'fachleute', href: '#/fachleute/dateien', group: 'settings', label: t('nav.experts'), tab: t('nav.tab.experts'), view: backup, month: true };
 // the guide built into the program (every form, also for viewers); the documentation site is only a fallback
 const GUIDE_ROUTE = { path: 'anleitung', group: 'guide', label: t('nav.guide'), view: guide };
 /** The intro under the title of each page, by path. */
@@ -247,7 +247,7 @@ function tabs(route) {
   const elements = [];
   if (tabs.length) elements.push(h('nav.page-tabs', { 'aria-label': GROUPS[route.group] },
     tabs.map(({ route: r, current }) =>
-      h('a', { href: `#/${r.path}`, 'aria-current': current ? 'page' : null }, r.tab ?? r.label))));
+      h('a', { href: r.href ?? `#/${r.path}`, 'aria-current': current ? 'page' : null }, r.tab ?? r.label))));
   // the views under the tab, with a visible label (the nav already has it as its accessible name)
   if (views.length) elements.push(h('nav.page-views', { 'aria-label': t('nav.views') },
     h('span.muted', { 'aria-hidden': 'true' }, t('nav.views')), views.map(({ route: r, current }) =>

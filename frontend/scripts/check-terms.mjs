@@ -95,7 +95,7 @@ try {
     await page.waitForTimeout(500);
   }
   const routes = await pages(page);
-  check('planner navigation has data pages', ['uebernehmen', 'monate', 'fachleute'].every((x) => routes.includes(x))
+  check('planner navigation has data pages', ['uebernehmen', 'monate', 'fachleute/dateien'].every((x) => routes.includes(x))
     && !routes.includes('import'), routes.join(' '));
   check('planner menu', (await page.locator('#nav a').allTextContents()).join('|')
     === 'Daten übernehmen|Planen|Ausgeben|Personen|Stammdaten|Einstellungen',

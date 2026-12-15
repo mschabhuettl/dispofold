@@ -94,7 +94,8 @@ try {
   check('Für Fachleute opens on Dateien under its address', page.url().endsWith('#/fachleute/dateien'), page.url());
   await go('#/sichern/korrekturen', '#corrections-file');
   await page.waitForFunction(() => document.activeElement?.id === 'corrections-file');
-  check('the old address of the corrections file leads to it on Dateien', page.url().endsWith('#/fachleute/dateien/korrekturen'), page.url());
+  check('the old address of the corrections file leads to it on Dateien, once: the address is the page again', page.url().endsWith('#/fachleute/dateien'), page.url());
+  check('the tab Für Fachleute links to the full address', await page.getAttribute('.page-tabs a[aria-current="page"]', 'href') === '#/fachleute/dateien');
   check('Dateien: a dataset file back is taken over under Daten übernehmen', await page.locator('#main a[href="#/uebernehmen/datei"]').count() === 1
     && await page.locator('#dataset-file').count() === 0);
   let demoAsked = '';

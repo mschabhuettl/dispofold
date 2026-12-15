@@ -5,8 +5,7 @@
 // core's Übernehmen below it when it gives a request. Weiter is off until the step is done.
 import { monthLabel } from '../lib/dates.js';
 import { append, guarded, h } from '../lib/dom.js';
-import { importFlow, importSteps, showBlockers, takeOverStep } from '../lib/import-flow.js';
-import { info } from '../lib/info.js';
+import { importFlow, showBlockers, takeOverStep } from '../lib/import-flow.js';
 import { blockerKey, flowSteps, isDone, pickSource, reachable, stepHref } from '../lib/take-over-steps.js';
 import { t } from '../lib/texts.js';
 

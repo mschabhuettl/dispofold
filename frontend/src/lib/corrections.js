@@ -110,7 +110,7 @@ export function correctionsFold(ctx, current, helpers, changed = () => {}) {
     else state.replaceChildren();
     if (!s?.none) return note.replaceChildren();
     return note.replaceChildren(h('div.alert', { role: 'note' }, h('p', {}, t('data.corrections.hint'), ' ',
-      h('a', { href: '#/sichern/korrekturen', onclick: open }, t('data.corrections.hintLink')))));
+      h('a', { href: '#/fachleute/dateien/korrekturen', onclick: open }, t('data.corrections.hintLink')))));
   }, () => {});
   fill();
   // loaded or removed: drawn again while the fold is on the page

@@ -294,7 +294,7 @@ export default async function run({ base, browser, check, shots }) {
     && (await text(page, '#take-over-blockers li'))?.startsWith('1 Schicht mit Diensten ohne Regel'));
   await page.waitForSelector('.corrections-hint .alert');
   check('without any corrections the step says so, with the way to load a file', (await text(page, '.corrections-hint'))?.includes('keine Korrekturen')
-    && (await page.getAttribute('.corrections-hint a', 'href')) === '#/sichern/korrekturen');
+    && (await page.getAttribute('.corrections-hint a', 'href')) === '#/fachleute/dateien/korrekturen');
   await page.check('#take-over-anyway-take');
   await page.click('#take-over-run');
   await page.waitForSelector('#import-check-areas');
