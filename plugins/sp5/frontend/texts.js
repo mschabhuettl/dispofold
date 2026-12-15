@@ -454,7 +454,7 @@ export const TEXTS = {
   'error.plugin.sp5.noFolder': 'Der Ordner von Schichtplaner 5 fehlt oder ist nicht lesbar: unter Daten übernehmen im Schritt Ordner wählen.',
   'error.plugin.sp5.setting': 'Eine Einstellung ist ungültig: {label}.',
   'error.plugin.sp5.noRun': 'Seit dem Start des Servers wurde noch nichts eingelesen. Unter Daten übernehmen im Schritt Monat einlesen zuerst einlesen.',
-  'error.plugin.sp5.staleRun': 'Seit dem Lauf hat sich etwas geändert (ein neuer Lauf, die Zuordnung, die Korrekturen, die Optionen oder der Ordner): bitte noch einmal ausführen.',
+  'error.plugin.sp5.staleRun': 'Seit dem Einlesen hat sich etwas geändert (ein neues Einlesen, Ordner, Zuordnung, Optionen oder Korrekturdatei): bitte im Schritt Monat einlesen neu einlesen.',
   'error.plugin.sp5.noBaseline': 'Noch nichts übernommen: es gibt keine Übernahme zum Vergleichen.',
   'error.plugin.sp5.dataset': 'Die Datei ist kein Datensatz von Dispofold.',
 };

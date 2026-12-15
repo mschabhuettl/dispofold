@@ -180,7 +180,7 @@ class Sp5RunTest {
         // another run since: the first one is no longer offered
         JsonNode second = post("lauf", RUN);
         json().body(request).post("/api/import/plugin/sp5/preview").then().statusCode(409)
-                .body("code", equalTo("plugin.sp5.staleRun"));
+                .body("code", equalTo("plugin.sp5.staleRun")).body("params.href", equalTo("#/uebernehmen/sp5/monat"));
         ObjectNode latest = ((ObjectNode) second.path("request").deepCopy()).put("run", second.path("id").asText());
         json().body(latest).post("/api/import/plugin/sp5/preview").then().statusCode(200);
 

@@ -215,9 +215,10 @@ public class Sp5Runs {
     }
 
     private static jakarta.ws.rs.WebApplicationException stale() {
-        return PluginErrors.error(Status.CONFLICT, "plugin.sp5.staleRun", Map.of(),
-                "Seit dem Lauf hat sich etwas geändert (ein neuer Lauf, die Zuordnung, die Korrekturen, die Optionen"
-                        + " oder der Ordner): bitte noch einmal ausführen");
+        // href: the step to read again, linked by the message of Daten übernehmen
+        return PluginErrors.error(Status.CONFLICT, "plugin.sp5.staleRun", Map.of("href", "#/uebernehmen/sp5/monat"),
+                "Seit dem Einlesen hat sich etwas geändert (ein neues Einlesen, Ordner, Zuordnung, Optionen oder"
+                        + " Korrekturdatei): bitte im Schritt Monat einlesen neu einlesen");
     }
 
     /** The fingerprint of an export's inputs (SHA-256). */
