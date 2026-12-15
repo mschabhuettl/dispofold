@@ -124,7 +124,13 @@ try {
 
   // Erweitert: every tunable weight with its default and reset, the night window, the rule catalogue.
   await advanced.locator('summary').click();
-  await page.waitForTimeout(300); // ::details-content transitions are not exposed by getAnimations().
+  // Measure only once the entire body fits inside the opened disclosure, including its bottom margin.
+  await page.waitForFunction(() => {
+    const details = document.querySelector('#rules-advanced');
+    const body = details.querySelector('.fold-body');
+    const bottom = body.getBoundingClientRect().bottom + parseFloat(getComputedStyle(body).marginBottom);
+    return details.open && details.getBoundingClientRect().bottom >= bottom;
+  });
   const catalogue = await page.evaluate(async () => (await (await fetch('/api/constraints')).json()));
   const tunable = catalogue.filter((c) => c.tunable).map((c) => c.id);
   const inAdvanced = await advanced.locator('input[id^="w-"]').evaluateAll((els) => els.map((e) => e.id.slice(2)));

@@ -737,6 +737,8 @@ table.check-gap-table { width: 100%; }
 }
 @media print {
   details.fold-a::details-content, details.fold-b::details-content { block-size: auto; content-visibility: visible; }
+  #check-gaps tbody tr[hidden] { display: table-row !important; }
+  #check-gaps-all { display: none !important; }
   details.fold-a > .fold-body, details.fold-b > .fold-body { display: block !important; }
   .fold-chevron, .fold-switch, .popover, .legend-button { display: none !important; }
   #fairness-table .fairness-table-wrap { max-height: none; overflow: visible; }

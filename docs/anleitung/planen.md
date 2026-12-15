@@ -224,7 +224,9 @@ wo eine Zahl auffällt (eine Person mit vielen Treffern). Typische Regelverstö�
 
 ![Lücken mit der Liste Wer kann einspringen?](../screenshots/pruefen-bedarf.png)
 
-Die offene Tabelle enthält eine Zeile je Lücke mit Tag, Bereich, Zeit und der Zahl fehlender Personen. Darüber
+Die offene Tabelle zeigt zunächst die ersten 20 Lücken mit Tag, Bereich, Zeit und der Zahl fehlender Personen.
+Bei mehr Lücken zeigt der Knopf „Alle … Lücken zeigen“ unter der Tabelle die restlichen Zeilen. Beim erneuten
+Öffnen der Seite beginnt die Tabelle wieder mit 20 Zeilen; im Druck sind immer alle Lücken sichtbar. Darüber
 steht die Zahl der offenen Dienste wie in der Zeile über dem Plan. Der Bereich verlinkt auf die **Zeitachse**
 für diesen Tag; das Info-Symbol daneben nennt die betroffenen Funktionen. **Wer kann einspringen?** öffnet die Personen
 in einem Popover über der Seite; ein Klick auf einen Namen setzt den Dienst. Escape schließt den Popover und

@@ -79,6 +79,7 @@ export const TEXTS = {
   'check.noPerson': 'ohne Person',
   'check.toTimeline': 'Zeitachse',
   'check.gaps.title': 'Lücken',
+  'check.gaps.showAll': 'Alle {count} Lücken zeigen',
   'check.gaps.functions': 'Funktionen: {codes}',
   'check.wishes': 'Wünsche: {met} von {total} erfüllt.',
   'check.wishes.link': 'Welche und warum nicht: Liste unter „Eingaben“',

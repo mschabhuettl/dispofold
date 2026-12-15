@@ -15,6 +15,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './browser.mjs';
 import { openDuties } from '../src/lib/plan-status.js';
+import { parseLocalDateTime } from '../src/lib/dates.js';
+import { windowOverlapsShift } from '../src/lib/functions-model.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const month = '2027-01';
@@ -91,7 +93,7 @@ try {
   // Verdict and order: the rule violations, the open demand right after them, the notes on quality collapsed
   const sums = await page.evaluate(async (m) => {
     const a = await (await fetch(`/api/plans/${m}/analysis`)).json();
-    return { hard: a.hardViolations, gaps: a.gaps, shifts: (await (await fetch('/api/dataset')).json()).shifts };
+    return { hard: a.hardViolations, gaps: a.gaps, hours: a.uncoveredHours, shifts: (await (await fetch('/api/dataset')).json()).shifts };
   }, month);
   const open = openDuties(sums.gaps, sums.shifts);
   const verdict = await page.locator('#check-verdict .plan-headline').innerText();
@@ -182,9 +184,15 @@ try {
   const gaps = page.locator('#check-gaps');
   const headline = (await gaps.locator('.check-headline').textContent()) ?? '';
   check('open demand has the headline of the Dienstplan', /^\d+ Dienste? offen \([\d,  ]+ Stunden unbesetzt\)$/.test(headline), headline);
-  check('one visible table row per gap', await gaps.locator('tbody tr').count() === sums.gaps.length && await gaps.locator('tbody tr').first().isVisible());
-  await gaps.locator('tbody .info-btn').first().click();
-  check('a gap explains its functions through an accessible info button', (await page.locator('.info-text').innerText()).startsWith('Funktionen:'));
+  check('one table row per gap, initially at most 20 visible', await gaps.locator('tbody tr').count() === sums.gaps.length
+    && await gaps.locator('tbody tr:visible').count() === Math.min(20, sums.gaps.length));
+  const firstGap = [...sums.gaps].sort((a, b) => a.from.localeCompare(b.from) || a.areaId.localeCompare(b.areaId))[0];
+  const wholeDay = parseLocalDateTime(firstGap.to) - parseLocalDateTime(firstGap.from) >= 1440;
+  const firstCodes = sums.shifts.filter((s) => s.areaId === firstGap.areaId && (wholeDay
+    || windowOverlapsShift({ from: firstGap.from.slice(11, 16), to: firstGap.to.slice(11, 16) }, s))).map((s) => s.code);
+  await gaps.locator('tbody tr').first().locator('.info-btn').click();
+  check('the first gap names exactly its functions', firstCodes.length > 0
+    && await page.locator('.info-text').innerText() === `Funktionen: ${firstCodes.join(', ')}`);
   await page.keyboard.press('Escape');
   await gaps.locator('tr.gap-item button', { hasText: 'Wer kann einspringen?' }).first().click();
   await page.locator('.popover .candidates[data-loaded]').first().waitFor();
@@ -204,8 +212,40 @@ try {
   await page.keyboard.press('Escape');
   check('status card has two facts and one gap action', await page.locator('#check-verdict .status-facts > span').count() === 2
     && await page.locator('#check-verdict button').count() === 1 && await page.locator('#check-verdict button').innerText() === 'Zur ersten Lücke');
+  const hoursText = `${Number(sums.hours).toLocaleString('de-AT', { maximumFractionDigits: 1 })} Stunden unbesetzt`;
+  check('status card and gap headline show the uncovered hours value',
+    await page.locator('#check-verdict .status-facts > span').first().innerText() === hoursText && headline.includes(hoursText), hoursText);
   await page.locator('#check-verdict button').click();
   check('gap action focuses the first visible row', await gaps.locator('tbody tr').first().evaluate((r) => document.activeElement === r));
+  const gapAnalysisUrl = `**/api/plans/${month}/analysis`;
+  for (const [count, uncoveredHours, expectedHours] of [[21, 17, '17'], [3, 17.5, '17,5'], [20, 0, '0']]) {
+    await page.route(gapAnalysisUrl, async (route) => {
+      const a = await (await route.fetch()).json();
+      await route.fulfill({ json: { ...a, gaps: sums.gaps.slice(0, count), uncoveredHours } });
+    });
+    await page.reload();
+    await gaps.locator('tbody tr').first().waitFor();
+    const showAll = gaps.getByRole('button', { name: `Alle ${count} Lücken zeigen`, exact: true });
+    check(`${count} gaps: initially at most 20 rows, show-all only when needed`, await gaps.locator('tbody tr:visible').count() === Math.min(20, count)
+      && await showAll.count() === (count > 20 ? 1 : 0));
+    const expected = `${expectedHours} Stunden unbesetzt`;
+    check(`${count} gaps: identical hours with their value`, await page.locator('#check-verdict .status-facts > span').first().innerText() === expected
+      && (await gaps.locator('.check-headline').innerText()).includes(expected), expected);
+    await page.emulateMedia({ media: 'print' });
+    check(`${count} gaps: print shows every row without the show-all button`, await gaps.locator('tbody tr:visible').count() === count && !await showAll.isVisible());
+    await page.emulateMedia({ media: 'screen' });
+    check(`${count} gaps: print does not expand the screen table`, await gaps.locator('tbody tr:visible').count() === Math.min(20, count));
+    if (count > 20 && await showAll.count()) {
+      await showAll.focus();
+      await page.keyboard.press('Enter');
+      check('show-all reveals every gap and keeps focus in the table', await gaps.locator('tbody tr:visible').count() === count
+        && !await showAll.isVisible() && await gaps.locator('tbody tr').nth(20).evaluate((row) => row === document.activeElement));
+      await page.reload();
+      await gaps.locator('tbody tr').first().waitFor();
+      check('show-all is not remembered after reload', await gaps.locator('tbody tr:visible').count() === 20 && await showAll.isVisible());
+    }
+    await page.unroute(gapAnalysisUrl);
+  }
   // a closed month: nobody can be asked, a duty cannot be set
   await page.evaluate((m) => fetch(`/api/plans/${m}/finalize`, { method: 'POST' }), month);
   await page.reload();
@@ -252,8 +292,13 @@ try {
   await page.waitForFunction((button) => !button.isConnected, oldGapButton);
   check('Zeitachse: resizing closes candidates and focuses the replacement gap button', await page.locator('.popover').count() === 0
     && await timelineAsk.evaluate((b) => document.activeElement === b));
+  const lateResponse = page.waitForResponse((response) => response.url().includes('/candidates?'));
   releaseCandidates();
+  await (await lateResponse).finished();
   await page.unrouteAll({ behavior: 'wait' });
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+  check('Zeitachse: the late candidate response leaves the popover closed and focus on the new button',
+    await page.locator('.popover').count() === 0 && await timelineAsk.evaluate((b) => document.activeElement === b));
   await page.keyboard.press('Enter');
   await page.locator('.popover .candidates[data-loaded]').first().waitFor();
   await page.keyboard.press('Escape');

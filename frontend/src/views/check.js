@@ -15,7 +15,7 @@ import { append, fmt, h } from '../lib/dom.js';
 import { windowOverlapsShift } from '../lib/functions-model.js';
 import { cellHref, cellsEditable, personName } from '../lib/grid-model.js';
 import { info } from '../lib/info.js';
-import { chipCount, openDuties, planHeadline, problemConstraints, qualityDeductions, qualityShares, scoreWords } from '../lib/plan-status.js';
+import { chipCount, hours, openDuties, planHeadline, problemConstraints, qualityDeductions, qualityShares, scoreWords } from '../lib/plan-status.js';
 import { filterProblems, groupKey, groupProblems, problemEntries } from '../lib/problems.js';
 import { t } from '../lib/texts.js';
 import { candidateButton } from './candidate-list.js';
@@ -215,7 +215,7 @@ function verdict(state, analysis, shifts) {
   return h('div.status-card.check-verdict', { id: 'check-verdict', class: `status-${level}` },
     h('span.status-icon', { 'aria-hidden': 'true' }, level === 'good' ? '✓' : '⚠'),
     h('p.plan-headline', {}, todo.length ? t('check.verdict.first', { todo: todo.join(t('check.verdict.then')) }) : t('check.verdict.none')),
-    h('div.status-facts', {}, h('span', {}, t('check.verdict.hours', { hours: fmt.num(analysis.uncoveredHours ?? 0, 1) })),
+    h('div.status-facts', {}, h('span', {}, t('check.verdict.hours', { hours: hours(analysis.uncoveredHours ?? 0) })),
       h('span', {}, t('check.verdict.status', { status: t(state.plan.status === 'CLOSED' ? 'print.status.closed' : 'print.status.draft') }))),
     target && h('button.btn.btn-primary.status-action', { type: 'button', onclick: () => {
       const first = document.querySelector(`${target} ${hard > 0 ? '.check-list > li' : 'tbody tr'}`) ?? document.querySelector(target);
@@ -311,11 +311,22 @@ function gapSection(ctx, dataset, analysis, ask, popover) {
   // the same words as the headline of the Dienstplan
   section.append(h('p.check-headline', {}, planHeadline({ open: openDuties(gaps, dataset.shifts), uncoveredHours: analysis.uncoveredHours }).text));
   const areaName = new Map(dataset.areas.map((a) => [a.id, a.name]));
+  const rows = [...gaps].sort((a, b) => a.from.localeCompare(b.from) || a.areaId.localeCompare(b.areaId))
+    .map((g, index) => {
+      const row = gapItem(ctx, dataset, areaName, g, ask, popover);
+      row.hidden = index >= 20;
+      return row;
+    });
   section.append(h('div.check-gap-wrap', {}, h('table.data.check-gap-table', {},
     h('thead', {}, h('tr', {}, [t('check.by.day'), t('timeline.area'), t('check.gaps.time'), t('check.gaps.missing'), ask && t('timeline.gaps.ask')].filter(Boolean)
       .map((label) => h('th', { scope: 'col' }, label)))),
-    h('tbody', {}, [...gaps].sort((a, b) => a.from.localeCompare(b.from) || a.areaId.localeCompare(b.areaId))
-      .map((g) => gapItem(ctx, dataset, areaName, g, ask, popover))))));
+    h('tbody', {}, rows))));
+  if (rows.length > 20) section.append(h('button.btn.btn-secondary', { id: 'check-gaps-all', type: 'button', onclick: (event) => {
+    rows.slice(20).forEach((row) => { row.hidden = false; });
+    event.currentTarget.remove();
+    rows[20].tabIndex = -1;
+    rows[20].focus();
+  } }, t('check.gaps.showAll', { count: rows.length })));
   return section;
 }
 
