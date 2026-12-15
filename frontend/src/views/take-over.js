@@ -4,7 +4,7 @@
 // the core's step Übernehmen after them; a plugin's source without steps is one step that draws itself, with the
 // core's Übernehmen below it when it gives a request. Weiter is off until the step is done.
 import { monthLabel } from '../lib/dates.js';
-import { guarded, h } from '../lib/dom.js';
+import { append, guarded, h } from '../lib/dom.js';
 import { importFlow, importSteps, takeOverStep } from '../lib/import-flow.js';
 import { info } from '../lib/info.js';
 import { blockerKey, flowSteps, isDone, pickSource, reachable, stepHref } from '../lib/take-over-steps.js';
@@ -186,7 +186,7 @@ function shortForm(root, ctx, source, current) {
     setup.map((s) => `${s.label} ✓`).join(' '), ' ', h('a', { href: stepHref(source.id, source.steps[0].id) }, t('takeOver.change'))));
   const boxes = steps.map((s) => h('section.step', { 'data-step': s.id }));
   const take = h('section.step', { id: 'take-over-short-take' });
-  root.append(boxes, take);
+  root.append(...boxes, take);
   let drawing = false;
   const drawTake = async () => {
     const ready = await Promise.all(steps.map((s) => readyOf(s, ctx)));
@@ -324,10 +324,10 @@ export async function render(root, ctx, params = []) {
   // the core's step Übernehmen; the blockers passed over named once more
   if (step.id === 'uebernehmen') {
     const via = await source.via();
-    body.append(h('h2', {}, t('takeOver.step.take')),
+    append(body, [h('h2', {}, t('takeOver.step.take')),
       blockers.length ? h('p.alert', { id: 'take-over-skipped', role: 'note' }, t('takeOver.skipped', { list: blockers.map((b) => b.text).join('; ') })) : null,
       h('p', { id: 'take-over-what' }, source.what()),
-      via ? takeOverStep(ctx, { via, current, onDone: () => source.done() }) : h('p.alert.alert-error', { role: 'alert' }, t('data.plugin.incomplete')));
+      via ? takeOverStep(ctx, { via, current, onDone: () => source.done() }) : h('p.alert.alert-error', { role: 'alert' }, t('data.plugin.incomplete'))]);
     nav.append(back);
     return;
   }
@@ -356,6 +356,6 @@ export async function render(root, ctx, params = []) {
   body.append(h('h2', {}, step.step.label));
   step.step.render(body, ctx, (o) => refresh(o));
   if (back) nav.append(back);
-  nav.append(anyway && h('label.check-inline', {}, anyway, t('takeOver.anyway')), weiter, missing);
+  append(nav, [anyway && h('label.check-inline', {}, anyway, t('takeOver.anyway')), weiter, missing]);
   refresh();
 }

@@ -70,6 +70,8 @@ const page = async (ctx, params) => {
   return root;
 };
 const barOf = (root) => root.byId('take-over-steps').children.map((li) => li.textContent);
+/** Text a native append makes of null, false or a list (h() leaves them out, Element.append does not). */
+const stray = (root) => /null|false|\[object|,\[/.test(root.textContent);
 
 test('before the choice the step bar shows only the source', async () => {
   const { p } = plugin('aa');
@@ -124,9 +126,11 @@ test('without blockers there is no "Trotzdem weiter" and no line of passed block
   const { ctx } = ctxOf([p]);
   const last = await page(ctx, ['dd', 'monat']);
   assert.equal(last.byId('take-over-anyway'), undefined);
+  assert.equal(stray(last), false, last.textContent);
   assert.equal(last.byId('take-over-next').disabled, false);
   const take = await page(ctx, ['dd', 'uebernehmen']);
   assert.equal(take.byId('take-over-skipped'), undefined);
+  assert.equal(stray(take), false, take.textContent);
 });
 
 test('set up: the short form with the setup in one line, the other steps and Übernehmen below', async () => {
@@ -134,6 +138,7 @@ test('set up: the short form with the setup in one line, the other steps and Üb
   const { ctx } = ctxOf([p]);
   const root = await page(ctx, ['ee']);
   assert.equal(root.byId('take-over-steps'), undefined, 'no step bar');
+  assert.equal(stray(root), false, root.textContent);
   const line = root.byId('take-over-setup');
   assert.ok(line.textContent.startsWith('Einrichtung: Ordner ✓'), line.textContent);
   assert.equal(line.all().find((e) => e.tagName === 'A').attributes.href, '#/uebernehmen/ee/ordner');
