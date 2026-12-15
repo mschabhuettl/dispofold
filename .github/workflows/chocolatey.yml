@@ -49,11 +49,32 @@ jobs:
           $zip = [IO.Compression.ZipFile]::OpenRead((Get-ChildItem "$env:RUNNER_TEMP\new\*.nupkg").FullName)
           $names = $zip.Entries.FullName; $zip.Dispose()
           $names | Where-Object { $_ -like 'tools/*' }
-          foreach ($f in 'chocolateyInstall.ps1', 'chocolateyUninstall.ps1', 'VERIFICATION.txt', 'LICENSE.txt') {
+          foreach ($f in 'chocolateyInstall.ps1', 'account.ps1', 'chocolateyUninstall.ps1', 'VERIFICATION.txt', 'LICENSE.txt') {
             if ("tools/$f" -notin $names) { throw "tools/$f not in the package" }
           }
           $v = ([xml](Get-Content -Raw packaging\chocolatey\dispofold.nuspec)).package.metadata.version
           "version=$v" >> $env:GITHUB_ENV
+      - name: Warning for another account than the one signed in
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          # elevated with a separate administrator account: a runner has no second person at the screen, so the
+          # decision is tested on its own, and the look at this runner is shown
+          . packaging\chocolatey\tools\account.ps1
+          $cases = @(
+            @{ e = $true;  s = 'PC\anna'; r = 'PC\admin'; warn = $true },
+            @{ e = $true;  s = 'PC\anna'; r = 'pc\ANNA'; warn = $false },
+            @{ e = $false; s = 'PC\anna'; r = 'PC\admin'; warn = $false },
+            @{ e = $true;  s = $null;     r = 'PC\admin'; warn = $false },
+            @{ e = $true;  s = '';        r = 'PC\admin'; warn = $false }
+          )
+          foreach ($c in $cases) {
+            $w = Get-OtherAccountWarning $c.e $c.s $c.r
+            "elevated $($c.e), signed in [$($c.s)], running [$($c.r)]: $(if ($w) { 'warning' } else { 'none' })"
+            if ([bool] $w -ne $c.warn) { throw "expected warning: $($c.warn)" }
+            if ($w -and ($w -notmatch [regex]::Escape($c.s) -or $w -notmatch [regex]::Escape($c.r))) { throw "the warning names neither account: $w" }
+          }
+          "this runner: signed in [$(Get-SignedInAccount)], running [$([Security.Principal.WindowsIdentity]::GetCurrent().Name)], warning [$(Get-InstallAccountWarning)]"
       - name: Install the release before, upgrade, marker
         timeout-minutes: 15
         shell: pwsh
