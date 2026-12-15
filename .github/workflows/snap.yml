@@ -87,7 +87,12 @@ jobs:
         run: |
           base=$HOME/snap/dispofold
           r1=$(readlink "$base/current")
-          data=$base/$r1/.local/share/dispofold
+          # the folder the program takes without --data: $XDG_DATA_HOME/dispofold inside the snap
+          # shellcheck disable=SC2016 # expanded inside the snap
+          inside=$(systemd-run --user --wait --pipe --quiet --collect -E HOME snap run --shell dispofold -c 'printf %s "$XDG_DATA_HOME"')
+          echo "XDG_DATA_HOME in the snap: $inside"
+          [ "$inside" = "$base/$r1/.local/share" ]
+          data=$inside/dispofold
           mkdir -p "$data" "$HOME/snap-revert" "$HOME/selftest-work"
           # xvfb-run's authority file where the snap can read it (not in /tmp)
           systemd-run --user --wait --pipe --quiet --collect --same-dir -E HOME -E PATH -E TMPDIR="$HOME/selftest-work" \
@@ -97,7 +102,11 @@ jobs:
           test -e "$data/daten/db" || { echo "no database in $data"; ls -R "$data"; exit 1; }
           sums() { (cd "$base/$1/.local/share/dispofold" && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum); }
           before=$(sums "$r1")
-          sudo snap install --dangerous out/*.snap
+          # revision 2: the same snap with one file more (snapd keeps the revision for an identical file)
+          sudo unsquashfs -q -d r2 out/*.snap
+          echo 'revision 2 of the revert check' | sudo tee r2/revert-check > /dev/null
+          sudo snap pack r2 r2-out
+          sudo snap install --dangerous r2-out/*.snap
           r2=$(readlink "$base/current")
           echo "revisions: $r1 then $r2"
           [ "$r2" != "$r1" ]

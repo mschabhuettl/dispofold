@@ -33,6 +33,9 @@ apps:
     environment:
       # the folder chooser through the desktop portal: a folder chosen there is readable inside the snap
       GTK_USE_PORTAL: "1"
+      # the data in the snap's folder of the revision (copied by snapd to a new one, back with snap revert); without
+      # it the launcher would take Java's user.home, the real home folder, whose hidden folders the snap may not use
+      XDG_DATA_HOME: $SNAP_USER_DATA/.local/share
     plugs:
       # the window talks to its backend on 127.0.0.1 on a free port
       - network-bind
