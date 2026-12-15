@@ -530,7 +530,7 @@ Start, startet aber trotzdem. Das portable ZIP gehört deshalb auf ein lokales L
   sudo dnf install dispofold
   ```
 
-  Beim ersten Mal fragt dnf, ob es dem Schlüssel trauen; der Fingerabdruck muss der obige sein. Das
+  Beim ersten Mal fragt dnf, ob es dem Schlüssel traut; der Fingerabdruck muss der obige sein. Das
   eingebaute Update des Programms bleibt an.
 - **Oberfläche:** Die Oberfläche erscheint im Programmfenster. Nur ohne Grafikbeschleunigung (kein Render-Node unter
   `/dev/dri`, oder Mesa per `LIBGL_ALWAYS_SOFTWARE` bzw. `GALLIUM_DRIVER=llvmpipe` auf Software gestellt) öffnet sie
