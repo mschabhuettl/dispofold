@@ -22,6 +22,8 @@ permissions:
 #   vars.SIGNPATH_ORGANIZATION_ID  switches on the Windows signature with SignPath; without it, nothing changes.
 #     With it also: secrets.SIGNPATH_API_TOKEN, vars.SIGNPATH_PROJECT_SLUG, vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG,
 #     optionally vars.SIGNPATH_SIGNING_POLICY_SLUG (default release-signing)
+#   secrets.MS_PACKAGE_IDENTITY_NAME, secrets.MS_PUBLISHER_ID, secrets.MS_PUBLISHER_DISPLAY_NAME  package identity of
+#     the Microsoft Store (Partner Center, Product identity); without them, no MSIX package (desktop-msix)
 # Secrets are passed only to the single steps that need them.
 env:
   REGISTRY: ${{ vars.REGISTRY }}
@@ -276,12 +278,63 @@ jobs:
           sys.exit(f"not signed: {unsigned}" if unsigned else 0)
           PY
           cp signed/* release-assets/
+      - name: Portable ZIP for the MSIX package (desktop-msix)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-portable
+          path: release-assets/Dispofold-${{ env.VERSION }}-windows-portable.zip
+          retention-days: 1
       - name: SHA-256
         run: cd release-assets && sha256sum -- * > "dispofold-$VERSION-windows-SHA256SUMS.txt"
       - name: Upload to the release
         env:
           RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
         run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload release-assets
+
+  desktop-msix:
+    # The MSIX package for the Microsoft Store (docs/release.md, Microsoft Store) from the portable ZIP above, with the
+    # Store's package identity from the secrets MS_PACKAGE_IDENTITY_NAME, MS_PUBLISHER_ID and
+    # MS_PUBLISHER_DISPLAY_NAME. Unsigned (the Store signs it), kept as an artifact of this run for the upload in
+    # Partner Center, not attached to the release, and no condition of the publish job. Without the secrets it only
+    # says so. The CI run of the tag installs and self-tests the same package with a test identity (msix-test).
+    needs: [version, desktop-windows]
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - name: Package identity present
+        id: identity
+        shell: pwsh
+        env:
+          MS_PACKAGE_IDENTITY_NAME: ${{ secrets.MS_PACKAGE_IDENTITY_NAME }}
+          MS_PUBLISHER_ID: ${{ secrets.MS_PUBLISHER_ID }}
+          MS_PUBLISHER_DISPLAY_NAME: ${{ secrets.MS_PUBLISHER_DISPLAY_NAME }}
+        run: |
+          $ok = [bool]($env:MS_PACKAGE_IDENTITY_NAME -and $env:MS_PUBLISHER_ID -and $env:MS_PUBLISHER_DISPLAY_NAME)
+          if (-not $ok) { 'No package identity for the Store (secrets MS_*): no MSIX package.' }
+          "ok=$($ok.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: steps.identity.outputs.ok == 'true'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: steps.identity.outputs.ok == 'true'
+        with:
+          name: windows-portable
+          path: windows-out
+      - name: Package
+        if: steps.identity.outputs.ok == 'true'
+        shell: pwsh
+        env:
+          MS_PACKAGE_IDENTITY_NAME: ${{ secrets.MS_PACKAGE_IDENTITY_NAME }}
+          MS_PUBLISHER_ID: ${{ secrets.MS_PUBLISHER_ID }}
+          MS_PUBLISHER_DISPLAY_NAME: ${{ secrets.MS_PUBLISHER_DISPLAY_NAME }}
+        run: ./scripts/desktop/msix.ps1 -Zip "windows-out\Dispofold-$env:VERSION-windows-portable.zip" -Version $env:VERSION -Out "store\Dispofold-$env:VERSION-windows-x64.msix"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.identity.outputs.ok == 'true'
+        with:
+          name: Dispofold-${{ env.VERSION }}-windows-x64-msix
+          path: store/Dispofold-${{ env.VERSION }}-windows-x64.msix
+          retention-days: 30
 
   desktop-arm:
     # macOS for Apple Silicon and Linux arm64: built, installed and self-tested on their own runners
