@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hitText, shiftCodes } from '../src/lib/codes.js';
+import { hitText, messageText, shiftCodes } from '../src/lib/codes.js';
 
 test('hit texts name the area when the names are given', () => {
   const hit = { code: 'overstaffing', params: { areaId: 'X', from: '2030-03-01T08:00', to: '2030-03-01T10:00', planned: 3, upper: 2 } };
@@ -31,4 +31,11 @@ test('hit texts: days of the planning month in the short form of the plan, other
   const over = { code: 'overstaffing', params: { areaId: 'X', from: '2030-03-01T08:00', to: '2030-03-01T10:00', planned: 3, upper: 2 } };
   const text = hitText(over, null, codes, '2030-03');
   assert.ok(text.includes('Fr 01.03. 08:00') && !text.includes('2030'), text);
+});
+
+test('a solve option out of range is named in the words of the fields, with its bounds', () => {
+  assert.equal(messageText({ code: 'request.solveOptionRange', params: { option: 'timeLimitSeconds', min: 1, max: 86400 } }),
+    'Ungültiger Planungswert Zeitlimit (s): erlaubt sind 1 bis 86 400.');
+  assert.equal(messageText({ code: 'request.solveOptionRange', params: { option: 'seed', min: 0, max: 9007199254740991 } }),
+    'Ungültiger Planungswert Startwert (Seed): erlaubt sind 0 bis 9 007 199 254 740 991.');
 });

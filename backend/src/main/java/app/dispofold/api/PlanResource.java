@@ -21,6 +21,8 @@ import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.exc.InputCoercionException;
+import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import app.dispofold.api.PlanService.PlanState;
@@ -45,6 +47,9 @@ import io.quarkus.security.identity.SecurityIdentity;
 @Produces(MediaType.APPLICATION_JSON)
 @RolesAllowed({ "planner", "viewer" })
 public class PlanResource {
+
+    /** 2^53 - 1: the largest whole number a browser holds exactly. */
+    private static final long MAX_EXACT = 9_007_199_254_740_991L;
 
     @Inject
     PlanService plans;
@@ -73,10 +78,42 @@ public class PlanResource {
             try {
                 request = mapper.readValue(body, SolveRequest.class);
             } catch (JsonProcessingException e) {
+                // a number its field cannot hold (an int time limit over 2^31-1) is named like one out of range
+                if (e instanceof JsonMappingException m && m.getCause() instanceof InputCoercionException
+                        && !m.getPath().isEmpty() && m.getPath().get(0).getFieldName() != null) {
+                    outOfRange(m.getPath().get(0).getFieldName());
+                }
                 throw ApiErrors.error(Status.BAD_REQUEST, "request.solveOptions", "Ungültige Planungsoptionen");
             }
         }
+        if (request != null) {
+            inRange("seed", request.seed());
+            Integer seconds = request.timeLimitSeconds();
+            inRange("timeLimitSeconds", seconds == null ? null : seconds.longValue());
+            inRange("moveLimit", request.moveLimit());
+        }
         return Response.accepted(plans.solve(ApiErrors.month(month), request)).build();
+    }
+
+    /** The bounds of the solve options: a time limit of at most a day, numbers the browser still holds exactly. */
+    private static final Map<String, long[]> SOLVE_RANGES = Map.of("seed", new long[] {0, MAX_EXACT},
+            "timeLimitSeconds", new long[] {1, 86_400}, "moveLimit", new long[] {1, MAX_EXACT});
+
+    private static void inRange(String option, Long value) {
+        long[] range = SOLVE_RANGES.get(option);
+        if (value != null && (value < range[0] || value > range[1])) {
+            outOfRange(option);
+        }
+    }
+
+    /** 400 request.solveOptionRange with the option and its bounds, for a known option; nothing for another. */
+    private static void outOfRange(String option) {
+        long[] range = SOLVE_RANGES.get(option);
+        if (range != null) {
+            throw ApiErrors.error(Status.BAD_REQUEST, "request.solveOptionRange",
+                    Map.of("option", option, "min", range[0], "max", range[1]),
+                    "Planungswert " + option + " außerhalb von " + range[0] + " bis " + range[1]);
+        }
     }
 
     @POST
