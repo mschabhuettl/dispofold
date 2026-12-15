@@ -162,6 +162,10 @@ Vorher die Version in `CHANGELOG.md` als Abschnitt `## MAJOR.MINOR.PATCH (Datum)
 in die Liste der Releases der Metainfo-Datei des Flatpaks (alles committen). Der Abschnitt wird der Text des
 Releases.
 
+Bekannte Lücke, bis ein Release mit Snap einmal durchgelaufen ist: Die Snap-Jobs des Release (`desktop-snap` mit den
+debs dieses Laufs, `snap-upload`, `snap-store`) lassen sich ohne Tag nicht ausprobieren. Den Lauf bei diesen Jobs
+beobachten (siehe [Snap](#snap)).
+
 Der Release-Workflow macht dann:
 
 1. **Versionsprüfung** des Tags und **die ganze CI** (`ci.yml`). Erst wenn beides grün ist, geht es weiter;
@@ -281,6 +285,18 @@ keine automatische Verbindung von `removable-media`.
 **Von Hand reparieren**, wenn `snap-store` mittendrin scheitert: `snapcraft revisions dispofold` zeigt, was
 hochgeladen ist; fehlt eine Architektur, den Job neu starten. Sind beide da, aber nicht beide freigegeben:
 `snapcraft release dispofold <Revision> <Kanal>` für die fehlende.
+
+**Ungeprüft:** Wie `snap-store` die Revisionen ausliest, ist nie gegen eine echte Ausgabe des Store gelaufen: die
+vierte Spalte (Version) aus `snapcraft revisions dispofold --arch <arch>` und die Nummer aus der Zeile
+`Revision <N> created for 'dispofold'` von `snapcraft upload`. Beides folgt dem Quelltext von snapcraft 9.3.0. Beim
+ersten echten Upload den Lauf beobachten; findet der Job keine Revision, bricht er ab, bevor er etwas freigibt.
+
+**Kein Probelauf ohne Tag:** Die Wege, die nur das Release nimmt, lassen sich vorher nicht ausprobieren: die debs
+als Artefakte `deb-amd64`/`deb-arm64` an `snap.yml` (`release: true`), `snap-upload` in den Entwurf, `snap-missing`
+und `snap-store`. Jeder Lauf auf einem Branch prüft nur den Bau aus dem deb des letzten Release, die Installation und
+den Selbsttest; `snap-channel.sh` prüft die CI mit `test-snap-channel.sh`. Beim ersten Release mit Snap deshalb den Lauf bei
+den Snap-Jobs beobachten. Scheitern sie, erscheint das Release trotzdem,
+ohne Snaps (siehe oben). Die Lücke steht auch am Anfang von [Release](#release).
 
 **Nach der ersten Veröffentlichung im Store** die Doku nachziehen: in `docs/snap.md` und `docs/betrieb.md` (Abschnitt
 „Linux: Snap“) `sudo snap install dispofold` als Weg nennen, mit Kanal und „ab Version X.Y.Z“; README und Anleitung:

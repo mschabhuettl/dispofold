@@ -6,6 +6,7 @@ use base64::Engine;
 use hmac::{Hmac, Mac};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Mutex;
@@ -229,8 +230,57 @@ pub fn launch_dir(desktop_id: Option<&str>) -> PathBuf {
     dirs::runtime_dir().or_else(dirs::cache_dir).unwrap_or(home).join("dispofold")
 }
 
+/// Variables that an AppImage's AppRun and its GTK hook point into the image.
+const APPIMAGE_VARS: [&str; 6] = [
+    "GTK_PATH",
+    "GTK_EXE_PREFIX",
+    "GTK_IM_MODULE_FILE",
+    "GIO_MODULE_DIR",
+    "GSETTINGS_SCHEMA_DIR",
+    "GDK_PIXBUF_MODULE_FILE",
+];
+
+/// Environment for a program of the system started from an AppImage (`APPIMAGE` set), so that the system's browser
+/// loads no GTK or GIO modules and libraries of the image: without the variables above and any other variable that
+/// points into `$APPDIR`, and without the `$APPDIR` entries of `PATH`, `XDG_DATA_DIRS` and `LD_LIBRARY_PATH` (the
+/// user's own entries stay; a list left empty goes). None outside an AppImage.
+pub fn appimage_free_env(env: Vec<(OsString, OsString)>) -> Option<Vec<(OsString, OsString)>> {
+    if !env.iter().any(|(k, _)| k == "APPIMAGE") {
+        return None;
+    }
+    let appdir = env.iter().find(|(k, v)| k == "APPDIR" && !v.is_empty()).map(|(_, v)| PathBuf::from(v));
+    let inside = |p: &Path| appdir.as_deref().is_some_and(|d| p.starts_with(d));
+    Some(
+        env.iter()
+            .filter_map(|(k, v)| {
+                if APPIMAGE_VARS.iter().any(|n| k == n) {
+                    return None;
+                }
+                if k == "PATH" || k == "XDG_DATA_DIRS" || k == "LD_LIBRARY_PATH" {
+                    let kept: Vec<_> =
+                        std::env::split_paths(v).filter(|p| !p.as_os_str().is_empty() && !inside(p)).collect();
+                    if kept.is_empty() {
+                        return None;
+                    }
+                    return Some((k.clone(), std::env::join_paths(kept).ok()?));
+                }
+                (!inside(Path::new(v))).then(|| (k.clone(), v.clone()))
+            })
+            .collect(),
+    )
+}
+
+/// A program of the system, in an AppImage with [`appimage_free_env`].
+fn system_command(program: &str) -> Command {
+    let mut cmd = Command::new(program);
+    if let Some(env) = appimage_free_env(std::env::vars_os().collect()) {
+        cmd.env_clear().envs(env);
+    }
+    cmd
+}
+
 pub fn default_desktop_id() -> Option<String> {
-    let out = Command::new("xdg-settings").args(["get", "default-web-browser"]).output().ok()?;
+    let out = system_command("xdg-settings").args(["get", "default-web-browser"]).output().ok()?;
     let id = String::from_utf8_lossy(&out.stdout).trim().to_string();
     (!id.is_empty()).then_some(id)
 }
@@ -286,7 +336,8 @@ pub fn open_browser(file: &Path) -> Result<(), String> {
     let id = default_desktop_id();
     let cmd = browser_command(file, std::env::var("BROWSER").ok(), id.as_deref());
     eprintln!("[window] opening the browser: {}", cmd[0]);
-    Command::new(&cmd[0])
+    // the child's PATH also finds the program: in an AppImage the system's xdg-open, not the image's
+    system_command(&cmd[0])
         .args(&cmd[1..])
         .stdin(std::process::Stdio::null())
         .spawn()
@@ -464,5 +515,69 @@ mod tests {
         let d = launch_dir(Some("nonexistent_nonexistent.desktop"));
         assert!(d.ends_with("dispofold"));
         assert!(!d.to_string_lossy().contains("/snap/nonexistent"));
+    }
+
+    fn env(pairs: &[(&str, &str)]) -> Vec<(OsString, OsString)> {
+        pairs.iter().map(|(k, v)| (OsString::from(k), OsString::from(v))).collect()
+    }
+
+    #[test]
+    fn outside_an_appimage_the_environment_is_left_alone() {
+        assert_eq!(appimage_free_env(env(&[("PATH", "/usr/bin"), ("GTK_PATH", "/opt/gtk")])), None);
+    }
+
+    #[test]
+    fn a_child_of_an_appimage_gets_no_gtk_gio_or_library_paths_of_the_image() {
+        let d = "/tmp/.mount_DispoXy";
+        let got = appimage_free_env(env(&[
+            ("APPIMAGE", "/home/u/Dispofold.AppImage"),
+            ("APPDIR", d),
+            ("HOME", "/home/u"),
+            ("PATH", &format!("{d}/usr/bin:/usr/local/bin:/usr/bin")),
+            ("XDG_DATA_DIRS", &format!("{d}/usr/share:/usr/share:/usr/local/share")),
+            ("LD_LIBRARY_PATH", &format!("{d}/usr/lib:/opt/mine/lib")),
+            ("GTK_PATH", &format!("{d}//usr/lib/x86_64-linux-gnu/gtk-3.0")),
+            ("GTK_EXE_PREFIX", &format!("{d}//usr")),
+            ("GTK_IM_MODULE_FILE", &format!("{d}//usr/lib/gtk-3.0/3.0.0/immodules.cache")),
+            ("GIO_MODULE_DIR", &format!("{d}/usr/lib/gio/modules")),
+            ("GSETTINGS_SCHEMA_DIR", &format!("{d}//usr/share/glib-2.0/schemas")),
+            ("GDK_PIXBUF_MODULE_FILE", &format!("{d}//usr/lib/gdk-pixbuf-2.0/2.10.0/loaders.cache")),
+            // not named, but pointing into the image (also from the GTK hook)
+            ("GTK_DATA_PREFIX", d),
+            ("GI_TYPELIB_PATH", &format!("{d}/usr/lib/girepository-1.0")),
+            ("LANG", "de_AT.UTF-8"),
+        ]))
+        .unwrap();
+        assert_eq!(
+            got,
+            env(&[
+                ("APPIMAGE", "/home/u/Dispofold.AppImage"),
+                ("HOME", "/home/u"),
+                ("PATH", "/usr/local/bin:/usr/bin"),
+                ("XDG_DATA_DIRS", "/usr/share:/usr/local/share"),
+                // the user's own library folder stays
+                ("LD_LIBRARY_PATH", "/opt/mine/lib"),
+                ("LANG", "de_AT.UTF-8"),
+            ])
+        );
+    }
+
+    #[test]
+    fn a_path_list_only_inside_the_image_is_dropped_and_a_neighbour_folder_is_kept() {
+        let got = appimage_free_env(env(&[
+            ("APPIMAGE", "/a/D.AppImage"),
+            ("APPDIR", "/tmp/.mount_D"),
+            ("XDG_DATA_DIRS", "/tmp/.mount_D/usr/share"),
+            ("LD_LIBRARY_PATH", "/tmp/.mount_D/usr/lib:/tmp/.mount_D/usr/lib64"),
+            ("PATH", "/tmp/.mount_Dother/bin:/usr/bin"),
+        ]))
+        .unwrap();
+        assert_eq!(got, env(&[("APPIMAGE", "/a/D.AppImage"), ("PATH", "/tmp/.mount_Dother/bin:/usr/bin")]));
+    }
+
+    #[test]
+    fn without_appdir_the_named_variables_still_go() {
+        let got = appimage_free_env(env(&[("APPIMAGE", "/a/D.AppImage"), ("GIO_MODULE_DIR", "/x"), ("PATH", "/usr/bin")]));
+        assert_eq!(got.unwrap(), env(&[("APPIMAGE", "/a/D.AppImage"), ("PATH", "/usr/bin")]));
     }
 }

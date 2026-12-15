@@ -18,12 +18,16 @@
 //     step Übernehmen), request(ctx) (the request of that step), setUp(ctx) (set up: the short form) and
 //     blockers(ctx) ([{ text, href }]: "Trotzdem weiter"); ready, request, setUp and blockers may return a promise,
 //   backup: { label, render(root, ctx) } (Einstellungen → Für Fachleute → Dateien, in a fold "Von Erweiterungen"),
+//   expert: [{ id, label, help, render(root, ctx, params) }] (sections under Einstellungen → Für Fachleute, before the
+//     core's, each an address #/fachleute/<id>; params: the parts after it; label a text key, help as for pages),
 //   help: [{ page, title }] (plugins/<id>/docs/<page>.md, in the guide as plugin-<id>-<page>) }
+import { CORE_EXPERT } from './expert-sections.js';
 import { OLD_GROUPS } from './nav.js';
 import { CORE_SOURCES, CORE_STEPS, STEP_ID } from './take-over-steps.js';
 import { TEXTS } from './texts.js';
 
 const ID = /^[a-z][a-z0-9]{1,30}$/;
+const SECTION_ID = /^[a-z][a-z0-9-]{1,30}$/;
 
 /**
  * Checks the optional steps of an import source (docs/plugins.md); a source without them is one step as before. The
@@ -53,6 +57,21 @@ function checkSteps(id, source, texts) {
   }
 }
 
+/** Checks a plugin's sections for experts (docs/plugins.md): own addresses, not those of the core, and existing texts. */
+function checkExpert(id, expert, texts) {
+  if (!Array.isArray(expert)) throw new Error(`plugin ${id}: expert is no list of sections`);
+  const seen = new Set();
+  for (const section of expert) {
+    if (!SECTION_ID.test(section?.id ?? '') || CORE_EXPERT.includes(section.id)) throw new Error(`plugin ${id}: section id ${section?.id}`);
+    if (seen.has(section.id)) throw new Error(`plugin ${id}: section ${section.id} twice`);
+    seen.add(section.id);
+    if (typeof section.render !== 'function') throw new Error(`plugin ${id}: section ${section.id} has no render`);
+    if (typeof section.label !== 'string' || !Object.hasOwn(texts, section.label)) {
+      throw new Error(`plugin ${id}: section ${section.id} label is no text ${section.label}`);
+    }
+  }
+}
+
 /** Checks a plugin's front end and adds its texts; a plugin can neither replace a core text nor another plugin's. */
 export function register(plugin, texts = TEXTS) {
   if (!ID.test(plugin?.id ?? '')) throw new Error(`plugin id ${plugin?.id} is not lower-case letters and digits`);
@@ -69,6 +88,7 @@ export function register(plugin, texts = TEXTS) {
     if (typeof page.render !== 'function') throw new Error(`plugin ${plugin.id}: page ${page.path} has no render`);
   }
   if (plugin.importSource) checkSteps(plugin.id, plugin.importSource, texts);
+  if ('expert' in plugin) checkExpert(plugin.id, plugin.expert, texts);
   return plugin;
 }
 
@@ -102,6 +122,23 @@ export function routes(plugins, enabled, groups, t) {
       const label = t(page.tab);
       out.push({ path: pagePath(p.id, page.path), group, label, tab: label, view: { render: page.render }, after: page.after,
         intro: page.intro ? t(page.intro) : '', section: helpSection(p, page.help), viewer: page.viewer ? group : undefined });
+    }
+  }
+  return out;
+}
+
+/**
+ * The sections for experts of the switched on plugins, in their order, for Einstellungen → Für Fachleute:
+ * [{ id, label (text key), help, section (of the guide, or null), render, plugin (its id) }]. Two plugins with the
+ * same section are refused: it would be one address.
+ */
+export function expertSections(plugins, enabled) {
+  const out = [];
+  for (const p of plugins.filter((x) => enabled.has(x.id))) {
+    for (const x of p.expert ?? []) {
+      const other = out.find((o) => o.id === x.id);
+      if (other) throw new Error(`plugins ${other.plugin} and ${p.id}: section ${x.id} twice`);
+      out.push({ id: x.id, label: x.label, help: x.help, section: helpSection(p, x.help), render: x.render, plugin: p.id });
     }
   }
   return out;
