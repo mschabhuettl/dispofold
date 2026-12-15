@@ -12,6 +12,22 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
 - Docker-Images: neuer Tag `<major>.<minor>` (zum Beispiel `0.58`) für den neuesten Patch einer Version (siehe
   [docs/betrieb.md](docs/betrieb.md), „Erstinstallation aus der Registry“). Die Images tragen die Angaben der Open
   Container Initiative (Version, Commit, Lizenz, Quelle).
+- Import aus dem alten Planungsprogramm (Erweiterung): **Daten übernehmen** führt in Schritten durch Ordner,
+  Zuordnung, Monat einlesen, Ergebnis und Übernehmen, jeder Schritt mit eigener Adresse; ist alles eingerichtet,
+  steht es auf einer Seite. Der gewählte Ordner ist gleich gespeichert, **Vorschläge annehmen** nimmt die Vorschläge
+  der Zuordnung an und nennt die neuen Bereiche. Was die Planung verhindert (Bereiche ohne Mindestbedarf, Schichten
+  mit Diensten ohne Regel), steht als Liste mit einem Link zum Schritt, der es behebt; weiter geht es dann mit
+  **Trotzdem weiter** oder **Trotzdem übernehmen** statt einer Rückfrage. Das Ergebnis zeigt Warnungen, Bericht,
+  Vergleich und die Optionen des Einlesens in Klappen. Ändern sich Ordner, Zuordnung oder Korrekturdatei nach dem
+  Einlesen, verlangt der Ablauf ein neues Einlesen.
+- Erweiterungen: Die Klappen der Seiten des Kerns stehen auch Erweiterungen zur Verfügung (siehe
+  [docs/plugins.md](docs/plugins.md)).
+- Desktop-Programm unter Windows: ein MSIX-Paket für den Microsoft Store (Release-Job `desktop-msix`, nur mit der
+  Paketidentität; siehe [docs/release.md](docs/release.md), „Microsoft Store (MSIX)“). Fehlt die WebView2-Laufzeit,
+  sagt das Programm das auf Deutsch.
+- Chocolatey-Paket für das Windows-Setup (siehe [docs/release.md](docs/release.md)). Läuft die Installation erhöht
+  unter einem anderen Konto als dem angemeldeten, warnt sie davor und nennt beide Konten, denn das Programm landet
+  dann im Profil des anderen Kontos.
 
 ## 0.57.0 (2026-12-15)
 
