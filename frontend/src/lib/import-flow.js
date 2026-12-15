@@ -20,7 +20,9 @@ export function importSteps(ctx, result, current = () => null) {
   const errorAlert = (e) => h('div.alert.alert-error', { role: 'alert' }, h('strong', {}, e.message),
     e.body?.errors?.length ? list(e.body.errors.map(messageText)) : null,
     e.body?.warnings?.length ? [h('p', {}, h('strong', {}, t('import.warnings', { count: e.body.warnings.length }))),
-      list(e.body.warnings.map(messageText))] : null);
+      list(e.body.warnings.map(messageText))] : null,
+    // a source names where to fix it: an address in the program (#/…)
+    typeof e.params?.href === 'string' && e.params.href.startsWith('#/') ? h('p', {}, h('a', { href: e.params.href }, t('import.toFix'))) : null);
   const made = new Set();
   let locked = false;
   const busy = (btn, fn) => async () => {

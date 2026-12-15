@@ -18,8 +18,8 @@ sieht nur die Planung.
 2. Die Rückfrage bestätigen. Eine eingeschaltete Erweiterung sieht alle Planungsdaten, wie die Planung selbst.
 3. Das Programm zeigt sich neu, mit den Seiten der Erweiterung im Menü. Hat sie Einstellungen, stehen sie darunter auf
    derselben Seite. Eine Erweiterung, die Daten liefert, nennt dort nur, wo sie eingerichtet wird: Die mitgelieferte
-   sagt „Ordner, Zuordnung und Optionen stehen unter Daten übernehmen → Übernehmen.“, und **Einrichten** öffnet **Daten
-   übernehmen**, **Übernehmen** mit ihr als Quelle.
+   sagt „Ordner, Zuordnung und Optionen stehen unter Daten übernehmen.“, und **Einrichten** öffnet **Daten
+   übernehmen** mit ihr als Quelle.
 
 Ausschalten geht genauso. Die Seiten der Erweiterung verschwinden dann aus dem Menü; ihre Einstellungen bleiben
 gespeichert und gelten wieder, sobald man sie einschaltet.

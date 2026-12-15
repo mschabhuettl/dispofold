@@ -1,25 +1,27 @@
 # Schichtplaner 5: Bericht
 
-Der aufklappbare Abschnitt **Bericht** im Ergebnis von **1. Einlesen** unter
-[Daten übernehmen → Übernehmen](plugin-sp5-uebersicht.md#1-einlesen) zeigt den Bericht und die Warnungen des letzten
+Der aufklappbare Abschnitt **Bericht** im Schritt [Ergebnis](plugin-sp5-uebersicht.md#ergebnis) unter
+**Daten übernehmen** zeigt den Bericht und die Warnungen des letzten
 Einlesens. Früher war das die Seite **Bericht**; sie führt jetzt dorthin. Der Bericht enthält keine Namen, nur Personen-Ids (`E` und die Id aus
 Schichtplaner 5, wie in Dispofold), Bereichs- und Schicht-Codes und Zahlen.
 
 ![Der aufgeklappte Bericht mit der Suche und den Personen](img/bericht.png)
 
-Über dem Ergebnis des Einlesens steht „Zuerst ansehen:“ mit einer Zeile je Punkt: zuerst Bereiche ohne
-Mindestbedarf (dort würde niemand eingeteilt; der Knopf **Option „Bedarf“ öffnen** führt zur Option, etwa weil die
-Historie zu kurz ist), dann Schichten mit Diensten ohne Regel (ihre Dienste fehlen im Plan, bis die Zuordnung sie trifft) und Zeilen mit
-rotem Hinweis (eine ungültige Korrektur oder eine fehlende Person), danach die Warnungen. Fehlt für Bereiche der
-Mindestbedarf, ist der Kasten gelb und sagt nie, dass alles in Ordnung ist. Gibt es nichts davon, heißt es „Der
-Lauf sieht in Ordnung aus“.
+Was die Planung blockiert, nennt der Schritt Ergebnis über dem Haken **Trotzdem weiter** (in der Kurzform über
+**Trotzdem übernehmen**), je Punkt mit einem Link:
+Bereiche ohne Mindestbedarf (dort würde niemand eingeteilt, etwa weil die Historie zu kurz ist; der Link öffnet im
+Schritt Monat einlesen die Option **Bedarf**, ohne Historie die Option **Monate Historie**), neue Bereiche, für die nur
+die letzten Monate der Historie einen Mindestbedarf geben (der Link öffnet die Option **Bedarf neuer Bereiche aus den
+letzten Monaten**), und Schichten mit Diensten ohne Regel (ihre Dienste fehlen im Plan, bis die Zuordnung sie trifft;
+der Link führt zum Schritt Zuordnung). Neue Bereiche (ab 0.32.0, siehe [Übernahme aus Schichtplaner 5](plugin-sp5-sp5.md))
+stehen dort mit ihren Wochentagen, etwa „1 neuer Bereich mit Diensten erst seit 3 Monaten der Historie: Disposition
+(Mo, Di, Mi, Do, Fr); …“.
 
-Neue Bereiche (ab 0.32.0, siehe [Übernahme aus Schichtplaner 5](plugin-sp5-sp5.md)), für die nur die letzten Monate der
-Historie einen Mindestbedarf geben, nennt der Satz mit ihren Wochentagen, etwa „1 neuer Bereich mit Diensten erst
-seit 3 Monaten der Historie: Disposition (Mo, Di, Mi, Do, Fr); …; die Option „Bedarf neuer Bereiche aus den letzten
-Monaten“ prüfen“, mit dem Knopf, der diese Option öffnet, und der Kasten ist gelb. Ist die Option an, sagt er „Bedarf aus den Diensten seit 3 Monaten für
-1 neuen Bereich: …“. Der Abschnitt **Neue Bereiche** über der Suche listet sie; in der CSV-Datei stehen sie
-nicht.
+Über dem Ergebnis steht „Zuerst ansehen:“ mit dem Übrigen: Zeilen mit rotem Hinweis (eine ungültige Korrektur oder eine
+fehlende Person) und neue Bereiche, deren Bedarf aus den letzten Monaten kommt („Bedarf aus den Diensten seit 3 Monaten
+für 1 neuen Bereich: …“), danach die Warnungen. Solange etwas blockiert, heißt es nie, dass alles in Ordnung ist. Gibt
+es nichts davon, heißt es „Der Lauf sieht in Ordnung aus“. Der Abschnitt **Neue Bereiche** über der Suche listet die
+neuen Bereiche; in der CSV-Datei stehen sie nicht.
 
 ## Suchen, filtern, sortieren
 
@@ -55,7 +57,7 @@ Seite nicht kennt, erscheint mit allen Spalten, die Werte haben.
 
 ## Warnungen
 
-Die Warnungen des Einlesens stehen nicht im Bericht, sondern in der eigenen Klappe **Warnungen (…)** über ihm, mit
+Die Warnungen des Einlesens stehen nicht im Bericht, sondern in der eigenen Klappe **Warnungen** (mit ihrer Zahl im Kopf) über ihm, mit
 einer Suche und Filtern nach ihrer Art (dem ersten Wort) und nach dem Bereich, den sie nennen. Oben im Bericht
 stehen die übrigen Zahlen des Laufs: Dienste, Bedarfsregeln, Berichtszeilen und Zeilen der Korrekturdatei.
 Warnungen nennen nur Ids, Codes und Anzahlen, nie Namen. Welche man zuerst liest, steht unter

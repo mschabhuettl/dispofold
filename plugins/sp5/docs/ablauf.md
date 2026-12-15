@@ -2,8 +2,8 @@
 
 Diese Seite beschreibt den ganzen Weg in der Reihenfolge, in der man ihn geht: die Erweiterung einrichten,
 einlesen, Bericht und Warnungen lesen, die Zuordnung anpassen, mit der letzten Übernahme vergleichen, übernehmen und in
-Dispofold bereinigen. Alles geschieht in Dispofold, unter **Daten übernehmen → Übernehmen** mit der Quelle
-**Schichtplaner 5** und unter **Daten übernehmen → Zuordnung**; eine Kommandozeile, eine `mapping.json` von Hand oder
+Dispofold bereinigen. Alles geschieht in Dispofold, unter **Daten übernehmen** mit der Quelle **Schichtplaner 5**
+und im Reiter **Daten übernehmen → Zuordnung**; eine Kommandozeile, eine `mapping.json` von Hand oder
 eine `korrekturen.json` braucht es nicht. Wer von `sp5_export.py` kommt und dort eine `korrekturen.json` hatte, lädt sie
 einmal (Einrichten, Schritt 5), danach nur noch Dispofold. Den kürzesten Weg für die erste Übernahme zeigt
 [Echte Daten aus Schichtplaner 5](plugin-sp5-echte-daten.md).
@@ -14,23 +14,22 @@ Alle Beispiele sind erfunden: die Bereiche und Codes (`AN`, `DR`, `A1`, `R1` usw
 ## 1. Einrichten
 
 1. Unter [Einstellungen → Erweiterungen](erweiterungen.md#einschalten-und-ausschalten) die Erweiterung
-   **Schichtplaner 5** einschalten und **Einrichten** wählen. Das öffnet **Daten übernehmen → Übernehmen** mit der
-   Quelle **Schichtplaner 5**; unter **Daten übernehmen** kommt der Reiter **Zuordnung** dazu. Die Rolle **nur lesen**
-   sieht **Daten übernehmen** nicht.
-2. Unter **Quelle** den **Ordner von Schichtplaner 5** wählen und **Ordner speichern** (siehe
-   [Quelle](plugin-sp5-uebersicht.md#quelle)). Am Server sind nur die Ordner wählbar, die die IT freigegeben hat;
-   am eigenen Rechner öffnet **Ordner wählen …** den Ordnerdialog. Der Ordner wird nur gelesen.
-3. Die **Zuordnung** anlegen: **Zuordnung einrichten** führt zu [Daten übernehmen → Zuordnung](plugin-sp5-zuordnung.md).
-   Oben stehen dort die **Vorschläge**: Dispofold schlägt aus Gruppen, Bedarf und Diensten des Ordners Bereiche,
-   Regeln für Schichten und Gruppen und die Listen zum Ignorieren vor, jeweils mit Grund. **Alle Vorschläge
-   annehmen und speichern** nimmt alle, die keine Wahl brauchen, und speichert. Wer genauer prüfen will,
-   nimmt die Vorschläge darunter einzeln an
-   ([Vorschläge aus dem Ordner](plugin-sp5-zuordnung.md#vorschläge-aus-dem-ordner)) und wählt dann
-   **Zuordnung speichern**. Wer schon eine `mapping.json` hat, lädt sie stattdessen. Die Tabelle **Im Ordner**
-   zeigt sofort, welche Schicht und welche Gruppe des Ordners noch keine Regel hat.
+   **Schichtplaner 5** einschalten und **Einrichten** wählen. Das öffnet **Daten übernehmen** im Schritt **Ordner**
+   der Quelle **Schichtplaner 5**; unter **Daten übernehmen** kommt der Reiter **Zuordnung** dazu. Die Rolle **nur
+   lesen** sieht **Daten übernehmen** nicht.
+2. Im Schritt **Ordner** den Datenordner von Schichtplaner 5 wählen (siehe
+   [Ordner](plugin-sp5-uebersicht.md#ordner)); er ist gleich gespeichert, darunter steht, wie viele Personen darin
+   stehen. Am Server sind nur die Ordner wählbar, die die IT freigegeben hat; am eigenen Rechner öffnet **Ordner
+   wählen …** den Ordnerdialog. Der Ordner wird nur gelesen. Dann **Weiter**.
+3. Im Schritt **Zuordnung** die Zuordnung anlegen: **Vorschläge annehmen** nimmt alle Vorschläge aus Gruppen,
+   Bedarf und Diensten des Ordners an, die keine Wahl brauchen, und speichert. Wer schon eine `mapping.json` hat,
+   lädt sie stattdessen mit **mapping.json laden**. Wer genauer prüfen will, öffnet mit **Zuordnung bearbeiten** den
+   Reiter [Daten übernehmen → Zuordnung](plugin-sp5-zuordnung.md): Dort stehen die Vorschläge einzeln mit ihren
+   Gründen ([Vorschläge aus dem Ordner](plugin-sp5-zuordnung.md#vorschläge-aus-dem-ordner)), und die Tabelle **Im
+   Ordner** zeigt, welche Schicht und welche Gruppe des Ordners noch keine Regel hat. Dann **Weiter**.
 
    ![Vorschläge für Schichten und Gruppen mit ihren Gründen](img/zuordnung-vorschlaege.png)
-4. Die **Optionen** unter **Quelle** passen meist mit ihren Standardwerten; eine Änderung wird gleich gespeichert.
+4. Die **Optionen** im Schritt **Monat einlesen** passen meist mit ihren Standardwerten; eine Änderung wird gleich gespeichert.
    **Bereiche einer Person aus** steht auf „Historie, Gruppen als Reserve“: Eine Person bekommt die Bereiche, in
    denen sie gearbeitet hat, ganz, und die übrigen Bereiche ihrer Gruppen nur von Hand. Die Option **Schichten
    seltener als … Dienste nur von Hand** unter **Erweitert** braucht es dazu meist nicht (siehe
@@ -45,15 +44,16 @@ Alle Beispiele sind erfunden: die Bereiche und Codes (`AN`, `DR`, `A1`, `R1` usw
 
 ## 2. Einlesen und lesen
 
-1. Unter [Daten übernehmen → Übernehmen](plugin-sp5-uebersicht.md) bei **1. Einlesen** den **Ersten Planungsmonat** und,
-   für mehrere Monate, den **Letzten Planungsmonat** wählen und **Einlesen**. Das rechnet den Datensatz genau so, wie
-   ihn **Übernehmen** schreiben würde, mit der Korrekturdatei von Dispofold, ändert aber nichts.
-2. Den Satz oben im Ergebnis lesen: Er sagt, was man zuerst ansieht. Ist er gelb, weil Bereiche keinen
-   Mindestbedarf haben, zuerst mit **Option „Bedarf“ öffnen** die Option prüfen. Dann die Zahlen: Personen,
-   Bereiche, Schichten und Warnungen. Weicht die Zahl der Personen vom erwarteten Personalstand ab, zuerst im
-   Bericht nachsehen.
+1. Im Schritt [Monat einlesen](plugin-sp5-uebersicht.md#monat-einlesen) den **Ersten Planungsmonat** und, für
+   mehrere Monate, den **Letzten Planungsmonat** wählen und **Einlesen**. Das rechnet den Datensatz genau so, wie
+   ihn **Übernehmen** schreiben würde, mit der Korrekturdatei von Dispofold, ändert aber nichts. Danach steht das
+   [Ergebnis](plugin-sp5-uebersicht.md#ergebnis) da.
+2. Zuerst unten „Das verhindert die Planung:“ lesen: Bereiche ohne Mindestbedarf, neue Bereiche ohne ihren
+   jüngsten Bedarf und Schichten mit Diensten ohne Regel. Jeder Punkt führt mit seinem Link zum Schritt, der ihn
+   behebt; danach neu einlesen. Dann den Satz oben im Ergebnis und die Zahlen: Personen, Bereiche, Schichten.
+   Weicht die Zahl der Personen vom erwarteten Personalstand ab, zuerst im Bericht nachsehen.
 
-   ![Daten übernehmen → Übernehmen nach dem Einlesen](img/uebersicht.png)
+   ![Das Ergebnis nach dem Einlesen](img/uebersicht.png)
 
 3. Die Klappe **Warnungen** aufklappen und lesen, danach den [Bericht](plugin-sp5-bericht.md). Viele kommen bei jedem
    Einlesen und sind Zählerstände, keine Fehler. Wichtig sind vor allem:
@@ -74,8 +74,8 @@ Was der Bericht, die Zeile **Zuordnung: … ohne Regel** im Ergebnis (etwa „1 
 „keine Regel“ zeigt, unter **Daten übernehmen → Zuordnung** ergänzen: mit **Alle Vorschläge annehmen und speichern**
 oder **Zuordnung vorschlagen**, oder von Hand mit einer Schichtregel mit Muster und Bereich, einer Gruppenregel mit
 ihren Bereichen, oder dem Code in einer der Listen zum Ignorieren. Die Prüfung unter der Zuordnung meldet jeden
-Fehler mit dem Eintrag, etwa „Schichtregel 2: Das Muster fehlt.“ **Zuordnung speichern**, dann im Reiter
-**Übernehmen** noch einmal **Einlesen**.
+Fehler mit dem Eintrag, etwa „Schichtregel 2: Das Muster fehlt.“ **Zuordnung speichern**, dann unter **Daten
+übernehmen** noch einmal **Einlesen**.
 
 ![Die Schichten und Gruppen im Ordner mit ihren Regeln](img/zuordnung-ordner.png)
 
@@ -91,7 +91,8 @@ allerersten Übernahme gibt es nichts zu vergleichen; dann lässt sich eine frü
 
 ## 5. Übernehmen
 
-Bei **2. Übernehmen** wird genau das Eingelesene übernommen, mit seinen Monaten und Optionen, also der Datensatz,
+Mit **Weiter** nach dem Ergebnis (bei Blockern erst mit **Trotzdem weiter**) kommt der Schritt **Übernehmen**.
+Übernommen wird genau das Eingelesene, mit seinen Monaten und Optionen, also der Datensatz,
 den Bericht und Vergleich zeigen. Darüber steht, was es ändert. Die Schritte sind dieselben wie bei einer
 Datensatz-Datei (siehe [Übernehmen](daten.md#übernehmen)):
 
@@ -99,9 +100,10 @@ Datensatz-Datei (siehe [Übernehmen](daten.md#übernehmen)):
   übernommen und die Fehler erscheinen.
 - **Mit Änderungen in Dispofold:** **Änderungen aus Dispofold behalten** anhaken. Die Vorschau zeigt, was
   übernommen wird, wo die eingelesenen Daten dasselbe Feld geändert haben (es gilt der Wert aus Dispofold) und was
-  sich nicht übertragen lässt; **Jetzt übernehmen** führt die Übernahme aus.
-- **Ordner oder Optionen seit dem Einlesen geändert:** **Übernehmen** ist aus, bis man neu einliest.
-- **Ein Monat ist abgeschlossen:** Der Hinweis über **Übernehmen** nennt ihn. Einen späteren ersten Planungsmonat wählen
+  sich nicht übertragen lässt; **Übernehmen** führt die Übernahme dann aus.
+- **Ordner oder Optionen seit dem Einlesen geändert:** Der Ablauf führt zurück zu **Monat einlesen**, bis man neu
+  einliest.
+- **Ein Monat ist abgeschlossen:** Der Hinweis im Ergebnis nennt ihn. Einen späteren ersten Planungsmonat wählen
   und neu einlesen, oder den Monat unter **Ausgeben → Monate** mit **Monat wieder öffnen** öffnen und dann
   übernehmen.
 
@@ -125,20 +127,18 @@ den Korrekturen, die die letzte Übernahme schon enthielt. Im Bericht stehen sie
 - **Person fehlt:** Schichtplaner 5 liefert die Person gar nicht mehr. Die Korrektur fällt von selbst weg.
 - **ungültig:** Das Feld wurde übersprungen (Grund in der Spalte **Grund**); in Dispofold neu korrigieren.
 
-Jede weitere Runde geht genauso: korrigieren, **Einlesen**, den Satz oben, Bericht und Vergleich ansehen,
-**Übernehmen**. In
+Jede weitere Runde geht genauso, in der Kurzform auf einer Seite: korrigieren, **Einlesen**, Blocker, den Satz
+oben, Bericht und Vergleich ansehen, **Übernehmen**. In
 Dispofold angelegte Personen und geänderte Namen kann die Korrekturdatei nicht ausdrücken; die Vorschau der
 Übernahme listet sie unter „Nicht übernommen“. Sie gehören in Schichtplaner 5.
 
 ## 7. Fehlerbehebung
 
-- **„Die Zuordnung fehlt“** oder „Zuordnung: noch keine.“: **Zuordnung einrichten** wählen und dort **Alle
-  Vorschläge annehmen und speichern**.
-- **„Der Ordner … fehlt“:** unter **Daten übernehmen → Übernehmen**, **Quelle** den Ordner wählen und **Ordner
-  speichern**.
+- **„Die Zuordnung fehlt“** oder „Zuordnung: noch keine.“: im Schritt **Zuordnung** **Vorschläge annehmen**.
+- **„Der Ordner … fehlt“:** im Schritt **Ordner** den Ordner wählen.
 - **Ein Fehler beim Einlesen** nennt die Tabelle oder den Eintrag der Zuordnung. Mehr für die IT steht unter
   [Technik](plugin-sp5-technik.md#fehlermeldungen).
-- **Bereich ohne Bedarf:** Schon der Satz oben im Ergebnis des Einlesens nennt ihn, gelb. Nach dem Übernehmen
+- **Bereich ohne Bedarf:** Schon das Ergebnis des Einlesens nennt ihn unter „Das verhindert die Planung:“. Nach dem Übernehmen
   meldet Dispofold unter **Prüfen → Stammdaten** einen Bereich ohne Bedarf. Im Bericht
   zeigen die Zeilen **Bedarf**, dass dort in der Historie nie jemand gleichzeitig im Dienst war. Den Bedarf unter
   **Stammdaten → Bedarf** anlegen (er wird zur Korrektur) oder die Option **Bedarf** auf „aus Schichtplaner 5“
@@ -149,8 +149,8 @@ Dispofold angelegte Personen und geänderte Namen kann die Korrekturdatei nicht 
 - **Wochenstunden:** Die Zeilen **Wochenstunden** nennen Personen, bei denen HRSWEEK vom Wert nach CALCBASE
   abweicht. Ist der Wert im Datensatz falsch, in Schichtplaner 5 die Grundlage berichtigen oder die Wochenstunden
   in Dispofold korrigieren.
-- **Nach einem Neustart des Servers** ist das Eingelesene weg: Das Ergebnis ist leer, und **Übernehmen**
-  wartet auf das Einlesen. Einfach noch einmal **Einlesen**.
+- **Nach einem Neustart des Servers** ist das Eingelesene weg: Der Ablauf beginnt wieder bei **Monat
+  einlesen**. Einfach noch einmal **Einlesen**.
 
 Bericht und Warnungen enthalten keine Namen, aber die Ids und Codes des Betriebs; Datensatz und Ergebnis-ZIP
 enthalten personenbezogene Daten. Für eine Fehlersuche die pseudonymisierten Dateien von **Einstellungen → Für Fachleute**

@@ -397,7 +397,8 @@ async function draw(root, ctx, params) {
     weiter.disabled = !done[index] || asking;
     missing.textContent = done[index] ? '' : ready ? t('takeOver.missing.blockers') : step.step.missing ?? '';
     drawBar(steps, index);
-    if (done[index] && wantGo && !asking) {
+    // a step answering after its page was left (an Einlesen still running) leads nowhere
+    if (done[index] && wantGo && !asking && body.isConnected) {
       wantGo = false;
       location.hash = stepHref(source.id, next.id);
     }

@@ -22,6 +22,12 @@ export function correctionsSummary(s, names) {
     h('p.muted', {}, t('data.corrections.summary.later')));
 }
 
+/** When the file was loaded, for the texts; null when the server gave no valid time. */
+const loadedDate = (loaded) => {
+  const date = typeof loaded === 'string' ? new Date(loaded) : null;
+  return date && !Number.isNaN(date.getTime()) ? date.toLocaleString('de-DE') : null;
+};
+
 /** Loading a corrections file: pick, see its summary, confirm; the loaded one with remove (heading: its own h3). */
 export function loadCorrections(ctx, current, { button, errorAlert }, { heading = true } = {}) {
   const { api } = ctx;
@@ -32,7 +38,7 @@ export function loadCorrections(ctx, current, { button, errorAlert }, { heading 
   const showLoaded = async () => {
     const s = await api.correctionsState().catch(() => null);
     loadedBox.replaceChildren(s?.loaded ? h('div.alert', { id: 'corrections-loaded' },
-      h('p', {}, t('data.corrections.loaded', { date: new Date(s.loaded).toLocaleString('de-DE') })),
+      h('p', {}, loadedDate(s.loaded) ? t('data.corrections.loaded', { date: loadedDate(s.loaded) }) : t('data.corrections.loadedUndated')),
       correctionsSummary(s.summary, names),
       h('div.toolbar', {}, button(t('data.corrections.remove'), async () => {
         if (!confirm(t('data.corrections.removeConfirm'))) return;
@@ -101,7 +107,7 @@ export function correctionsFold(ctx, current, helpers, changed = () => {}) {
     loader.focusFile();
   };
   const fill = () => ctx.api.correctionsState?.().then((s) => {
-    if (s?.loaded) state.replaceChildren(t('data.corrections.foldLoaded', { date: new Date(s.loaded).toLocaleString('de-DE') }));
+    if (s?.loaded) state.replaceChildren(loadedDate(s.loaded) ? t('data.corrections.foldLoaded', { date: loadedDate(s.loaded) }) : t('data.corrections.foldLoadedUndated'));
     else state.replaceChildren();
     if (!s?.none) return note.replaceChildren();
     return note.replaceChildren(h('div.alert', { role: 'note' }, h('p', {}, t('data.corrections.hint'), ' ',

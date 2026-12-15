@@ -318,6 +318,9 @@ export function mock() {
   let settings = { root: '/srv/dispofold/quellen', path: '2027', mapping: structuredClone(MAPPING), options: { ...OPTIONS },
     proposals: structuredClone(PROPOSAL_SETTINGS) };
   let run = null;
+  let runs = 0; // the id of a run, as the server gives one
+  let readFrom = ''; // what the last run was read from: folder, mapping and options (the server's fingerprint)
+  const inputsNow = () => JSON.stringify([settings.root, settings.path, settings.mapping, settings.options]);
   let newAreas = [];
   let imported = false;
 
@@ -354,7 +357,7 @@ export function mock() {
       return ok(settings);
     }
     if (is('POST', 'zuordnung/vorschlaege')) {
-      if (!settings.root) return error(400, 'plugin.sp5.noFolder', {}, 'Der Ordner fehlt (Einstellungen der Erweiterung)');
+      if (!settings.root) return error(400, 'plugin.sp5.noFolder', {}, 'Der Ordner fehlt (Daten übernehmen → Ordner)');
       const basis = query?.get('basis') || null;
       if (basis && !['groups', 'families'].includes(basis)) return error(400, 'plugin.sp5.failed', {}, `Grundlage der Vorschläge unbekannt: ${basis}`);
       return ok(proposals(body, settings.proposals.discarded, basis, settings.path === 'familien'));
@@ -376,8 +379,11 @@ export function mock() {
     if (is('POST', 'lauf')) {
       const x = inputs(body);
       if (x.refused) return x.refused;
+      // invented: the folder "weg" is gone since it was checked
+      if (settings.path === 'weg') return error(404, 'files.notFound', {}, 'Ordner oder Datei nicht gefunden oder nicht freigegeben');
       const months = [x.request.month, ...(x.request.to && x.request.to > x.request.month ? [x.request.to] : [])];
-      run = { request: x.request, months, ranAt: new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
+      runs += 1;
+      run = { id: `lauf-${runs}`, request: x.request, months, ranAt: new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
         counts: { people: 150, areas: 2, shifts: 5, demandRules: 17, duties: 812, previousDuties: 40, absences: 300,
           warnings: WARNINGS.length, reportRows: ROWS.length, corrections: ROWS.filter((r) => r.pruefung === 'korrektur').length,
           // invented: demand from SP5 leaves both areas without minimum demand, one month of history one of them
@@ -388,10 +394,12 @@ export function mock() {
       newAreas = o.demand === 'history' && o.historyMonths === 18 && o.newAreaMonths > 0
         ? [{ areaId: 'DR', name: 'Disposition', days: ['MON', 'TUE', 'WED', 'THU', 'FRI'], months: o.newAreaMonths, taken: o.newAreaDemand }] : [];
       if (newAreas.length && !o.newAreaDemand) Object.assign(run.counts, { areasWithoutDemand: 1, newAreasWithoutDemand: 1 });
-      return ok(run);
+      readFrom = inputsNow();
+      return ok({ ...run, current: true });
     }
     const noRun = () => error(404, 'plugin.sp5.noRun', {}, 'Noch kein Lauf seit dem Start des Servers');
-    if (is('GET', 'lauf')) return run ? ok(run) : noRun();
+    // invented: the folder "langsam" does not answer in time, as a share out of reach
+    if (is('GET', 'lauf')) return run ? ok({ ...run, current: settings.path === 'langsam' ? null : readFrom === inputsNow() }) : noRun();
     if (is('GET', 'lauf/bericht')) return run ? ok({ columns: COLUMNS, rows: ROWS, warnings: WARNINGS, newAreas }) : noRun();
     if (is('GET', 'lauf/bericht.csv')) {
       if (!run) return noRun();
@@ -399,7 +407,7 @@ export function mock() {
       return { status: 200, raw: Buffer.from(`${csv}\r\n`, 'utf8'), type: 'text/csv; charset=utf-8', download: `dispofold-sp5-bericht-${run.request.month}.csv` };
     }
     if (is('POST', 'zuordnung/pruefen')) return ok({ errors: mappingErrors(body) });
-    if (is('POST', 'zuordnung/codes')) return ok(codes(body));
+    if (is('POST', 'zuordnung/codes')) return settings.root ? ok(codes(body)) : error(400, 'plugin.sp5.noFolder', {}, 'Der Ordner fehlt');
     if (path === 'vergleich' && (method === 'GET' || method === 'POST')) {
       if (!run) return noRun();
       const corrections = query?.get('korrekturen') !== 'false';

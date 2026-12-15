@@ -11,7 +11,8 @@ class FakeText extends FakeNode {
 class FakeElement extends FakeNode {
   constructor(tag) {
     super();
-    Object.assign(this, { tagName: tag.toUpperCase(), children: [], attributes: {}, listeners: {}, style: {}, className: '', disabled: false, checked: false });
+    Object.assign(this, { tagName: tag.toUpperCase(), children: [], attributes: {}, listeners: {}, style: {}, className: '', disabled: false, checked: false,
+      isConnected: true });
   }
   setAttribute(k, v) { this.attributes[k] = String(v); }
   getAttribute(k) { return this.attributes[k] ?? null; }
@@ -354,6 +355,22 @@ test('two next() one after the other: the later answer counts, also when the ear
   assert.equal(flow.byId('take-over-next').disabled, false);
 });
 
+test('a step done after its page was left (an Einlesen still running) does not lead back into the flow', async () => {
+  const { p, drawn } = plugin('xy');
+  const root = await page(ctxOf([p]).ctx, ['xy', 'monat']);
+  location.hash = '#/plan';
+  for (const e of root.all()) e.isConnected = false;
+  await drawn.next({ go: true });
+  await tick();
+  assert.equal(location.hash, '#/plan');
+  // on the page: on to the next step
+  const again = await page(ctxOf([p]).ctx, ['xy', 'monat']);
+  assert.ok(again);
+  await drawn.next({ go: true });
+  await tick();
+  assert.equal(location.hash, '#/uebernehmen/xy/uebernehmen');
+});
+
 test('opened without an address and nothing remembered: the address names the step Quelle, so Zurück from a source leads back to it', async () => {
   const { p } = plugin('xx');
   store.clear();
@@ -485,6 +502,19 @@ test('the fold names a loaded file that waits for the import', async () => {
   const take = await page(ctx, ['cf', 'uebernehmen']);
   await tick();
   assert.match(take.byId('corrections-fold').textContent, /geladen/);
+});
+
+test('a loaded file without a valid date: the fold says it waits, without "Invalid Date"', async () => {
+  const { p } = plugin('ch');
+  const { ctx } = ctxOf([p]);
+  for (const loaded of ['kein Datum', true]) {
+    withCorrections(ctx, { none: false, loaded, summary: { version: 2, people: 1, existing: 1, fields: {}, skipped: [], overridden: 0, replaced: 0 } });
+    const take = await page(ctx, ['ch', 'uebernehmen']);
+    await tick();
+    const text = take.byId('corrections-fold').textContent;
+    assert.match(text, /geladen, wartet auf die Übernahme/);
+    assert.doesNotMatch(text, /Invalid Date/);
+  }
 });
 
 test('a source of one step has the fold below its form too; the dataset file has neither fold nor note', async () => {

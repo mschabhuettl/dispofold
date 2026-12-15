@@ -1,78 +1,108 @@
 # Schichtplaner 5: Einlesen und Übernehmen
 
-Unter **Daten übernehmen → Übernehmen** mit der Quelle **Schichtplaner 5** wird aus Schichtplaner 5 eingelesen und
-übernommen. Das ist die einzige Stelle dafür. Die Seite hat drei Teile: **Quelle** (Ordner, Zuordnung, Optionen),
-**1. Einlesen** (rechnet die Daten und zeigt sie, ändert aber nichts) und **2. Übernehmen** (übernimmt genau das
-Eingelesene). Den ganzen Weg beschreibt [Ablauf](plugin-sp5-ablauf.md), den kurzen Weg für den Anfang
-[Echte Daten aus Schichtplaner 5](plugin-sp5-echte-daten.md).
+Unter **Daten übernehmen** mit der Quelle **Schichtplaner 5** wird aus Schichtplaner 5 eingelesen und übernommen.
+Das ist die einzige Stelle dafür. Der Ablauf hat nach **Quelle** diese Schritte: **Ordner** und **Zuordnung** (die
+Einrichtung), **Monat einlesen** (rechnet die Daten, ändert aber nichts), **Ergebnis** (was eingelesen wurde, was
+die Planung verhindert) und **Übernehmen** (übernimmt genau das Eingelesene). Den ganzen Weg beschreibt
+[Ablauf](plugin-sp5-ablauf.md), den kurzen Weg für den Anfang [Echte Daten aus Schichtplaner 5](plugin-sp5-echte-daten.md).
 
-![Daten übernehmen → Übernehmen mit der Quelle Schichtplaner 5 nach dem Einlesen](img/uebersicht.png)
+![Daten übernehmen mit der Quelle Schichtplaner 5: das Ergebnis nach dem Einlesen](img/uebersicht.png)
 
-Dispofold merkt sich die Quelle: Das nächste Mal öffnet **Daten übernehmen** gleich hier. Die Seiten
-**Lauf und Import**, **Bericht** und **Vergleich** früherer Versionen führen ebenfalls hierher; Bericht und
-Vergleich stehen jetzt im Ergebnis des Einlesens.
+Oben steht die Schrittleiste. Erledigte Schritte haben ein Häkchen und bleiben anklickbar. **Weiter** ist aus, bis
+der Schritt fertig ist; daneben steht, was noch fehlt. Die Adresse nennt den Schritt, etwa
+`#/uebernehmen/sp5/zuordnung`: Ein Lesezeichen führt dorthin, und fehlt davor noch ein Schritt, öffnet die Seite
+diesen mit einem Satz dazu.
 
-## Quelle
+Dispofold merkt sich die Quelle. Ist die Einrichtung fertig, zeigt **Daten übernehmen** die
+[Kurzform](#kurzform). Die Seiten **Lauf und Import**, **Bericht** und **Vergleich** früherer Versionen führen
+ebenfalls hierher; Bericht und Vergleich stehen jetzt im Schritt **Ergebnis**.
 
-Ein aufklappbarer Abschnitt. Er ist offen, bis Ordner und Zuordnung eingerichtet sind; danach ist er zu einer Zeile
-zugeklappt, etwa „Quelle: Ordner /srv/dispofold/quellen/ordner: 40 Personen gefunden“.
+## Ordner
 
-![Die Quelle aufgeklappt, mit den Optionen und Erweitert](img/optionen.png)
+Der Datenordner von Schichtplaner 5 (mit `5EMPL.DBF` und den anderen Tabellen). Am Server sind nur die Ordner
+wählbar, die die IT freigegeben hat (siehe [Betrieb](../betrieb.md#erweiterungen)); am eigenen Rechner öffnet
+**Ordner wählen …** den Ordnerdialog. Ein gewählter Ordner ist gleich gespeichert und geprüft: Darunter steht etwa
+„✓ Ordner /srv/dispofold/quellen/ordner: 40 Personen gefunden“, oder was nicht stimmt. **Weiter** geht, sobald der
+Ordner lesbar ist.
 
-- **Ordner von Schichtplaner 5:** der Datenordner (mit `5EMPL.DBF` und den anderen Tabellen). Am Server sind nur
-  die Ordner wählbar, die die IT freigegeben hat (siehe [Betrieb](../betrieb.md#erweiterungen)); am eigenen
-  Rechner öffnet **Ordner wählen …** den Ordnerdialog. **Ordner speichern** speichert ihn.
-- **Zuordnung:** Die Zeile darunter sagt, ob es eine gibt: „Zuordnung: gespeichert.“ mit dem Link **Zuordnung
-  bearbeiten**, oder „Zuordnung: noch keine. Ohne sie kann nichts eingelesen werden.“ mit dem Link **Zuordnung
-  einrichten**. Beide führen zu [Daten übernehmen → Zuordnung](plugin-sp5-zuordnung.md).
-- **Optionen:** wie das Einlesen rechnet. Sie gelten für jedes Einlesen, bis man sie ändert; eine Änderung wird
-  gleich gespeichert, daneben steht kurz „gespeichert“. Was jede Option tut, sagt ihr „i“ mit einem Beispiel und
-  die Tabelle unter [Übernahme aus Schichtplaner 5](plugin-sp5-sp5.md#einschalten-und-einstellen). Was man selten
-  braucht, steht unter **Erweitert**.
+## Zuordnung
 
-## 1. Einlesen
+Welche Schichten, Gruppen und Abwesenheiten wohin gehören (siehe [Zuordnung](plugin-sp5-zuordnung.md)).
+
+- **mapping.json laden:** Die Datei ersetzt die gespeicherte Zuordnung (mit Rückfrage, wenn es schon eine gibt)
+  und ist gleich gespeichert. Hat sie Fehler, bleibt die Zuordnung, wie sie war, und die Fehler stehen darunter.
+- **Vorschläge annehmen:** nimmt alle Vorschläge aus dem Ordner an und speichert sie. Vorschläge mit zwei Bereichen
+  zur Wahl bleiben aus; der Satz danach nennt ihre Zahl, gewählt wird im Reiter **Zuordnung**.
+- Darunter steht „Zuordnung: gespeichert.“ und, wenn Codes des Ordners keine Regel haben, ihre Zahl, etwa
+  „1 Schicht, 1 Gruppe ohne Regel“, mit dem Link **Liste**. Sie sperren **Weiter** nicht; haben sie Dienste, nennt
+  sie das Ergebnis als Blocker. Im Ergebnis steht dieselbe Zahl.
+- **Zuordnung bearbeiten** führt zum Reiter **Zuordnung** mit dem ganzen Editor.
+
+**Weiter** geht, sobald eine Zuordnung gespeichert ist.
+
+## Monat einlesen
+
+![Die Optionen im Schritt Monat einlesen, mit Erweitert](img/optionen.png)
 
 - **Erster Planungsmonat** und **Letzter Planungsmonat:** der Zeitraum, als Monate mit Namen (Jänner 2027).
   **Letzter Planungsmonat** ist „nur der erste Planungsmonat“ oder bis zu 12 Monate danach. Vorbelegt sind die
   Monate des letzten Einlesens; gab es noch keines, der Monat nach dem letzten abgeschlossenen Monat, ohne
   abgeschlossenen Monat der gewählte.
+- **Optionen** (zugeklappt): wie das Einlesen rechnet. Sie gelten für jedes Einlesen, bis man sie ändert; eine
+  Änderung wird gleich gespeichert, daneben steht kurz „gespeichert“. Was jede Option tut, sagt ihr „i“ mit einem
+  Beispiel und die Tabelle unter [Übernahme aus Schichtplaner 5](plugin-sp5-sp5.md#einschalten-und-einstellen).
+  Was man selten braucht, steht unter **Erweitert**. Verhindert eine Option des letzten Einlesens die Planung
+  (siehe [Ergebnis](#ergebnis)), ist die Klappe offen und der Cursor steht in dieser Option.
 - **Einlesen:** liest den Ordner, wendet die Korrekturdatei von Dispofold an und rechnet den Datensatz, mit den
-  gespeicherten Optionen. Das ändert noch nichts in Dispofold.
+  gespeicherten Optionen. Das ändert noch nichts in Dispofold. Danach geht es von selbst zum Ergebnis.
 
-Darunter steht das Ergebnis:
+Werden nach dem Einlesen Ordner, Zuordnung oder Optionen geändert oder eine Korrekturdatei geladen oder entfernt
+(auch auf einer anderen Seite oder in einer anderen Sitzung), steht hier „Seit dem Einlesen wurden Ordner, Zuordnung,
+Optionen oder die Korrekturdatei geändert: bitte zuerst neu einlesen.“, und **Weiter** ist aus, bis neu eingelesen
+ist. Wird die Korrekturdatei im Schritt **Übernehmen** geladen oder entfernt, geht der Ablauf von selbst hierher
+zurück. Antwortet der Ordner nicht binnen weniger Sekunden (etwa eine nicht erreichbare Netzfreigabe), lässt sich das
+nicht prüfen: Dann steht hier „Der Ordner antwortet gerade nicht …“ mit dem Link zum Schritt **Ordner**, und
+**Weiter** und **Übernehmen** bleiben aus, bis er wieder antwortet.
 
-1. Oben „Zuerst ansehen:“ mit einer Zeile je Punkt, das Dringende zuerst. Bereiche ohne Mindestbedarf (dort würde
-   der Plan niemanden einteilen) und neue Bereiche ohne ihren jüngsten Bedarf haben einen Knopf, etwa **Option
-   „Bedarf“ öffnen**: Er klappt die **Quelle** auf und setzt den Cursor in diese Option; danach neu einlesen. Dann
-   folgen Schichten mit Diensten ohne Regel (mit **Zuordnung bearbeiten**) und Zeilen mit rotem Hinweis. Gibt es einen der
-   Knöpfe, ist der Kasten gelb. Nur wenn nichts davon zutrifft, heißt es „Der Lauf sieht in Ordnung aus“. Siehe
-   [Bericht](plugin-sp5-bericht.md).
-2. „Eingelesen am …“ mit den Monaten; zugeklappt darunter **Eingelesen mit diesen Optionen** mit allen Optionen,
-   mit denen gerechnet wurde.
-3. Drei Zahlen: Personen, Bereiche und Schichten; die Zahl der Warnungen steht an ihrer Klappe darunter. Hat die
-   Korrekturdatei Einträge, steht dort „Die Korrekturdatei wurde angewendet“ mit ihrer Zahl.
-4. Zum Aufklappen: **Warnungen (…)** mit einer Suche und Filtern nach Art und Bereich, **Bericht** (oben die übrigen
+## Ergebnis
+
+1. Oben „Zuerst ansehen:“ mit einer Zeile je Punkt, etwa Zeilen mit rotem Hinweis (ungültige Korrektur oder
+   fehlende Person) oder neue Bereiche, deren jüngster Bedarf übernommen wurde. Nur wenn nichts zutrifft und nichts
+   die Planung verhindert, heißt es „Der Lauf sieht in Ordnung aus“. Siehe [Bericht](plugin-sp5-bericht.md).
+2. „Eingelesen am …“ mit den Monaten.
+3. Drei Zahlen: Personen, Bereiche und Schichten. Hat die Korrekturdatei Einträge, steht darunter „Die
+   Korrekturdatei wurde angewendet“ mit ihrer Zahl.
+4. Zum Aufklappen: **Warnungen** (mit ihrer Zahl im Kopf) mit einer Suche und Filtern nach Art und Bereich, **Bericht** (oben die übrigen
    Zahlen: Dienste, Bedarfsregeln, Berichtszeilen und Zeilen der Korrekturdatei; siehe
    [Bericht](plugin-sp5-bericht.md)), **Vergleich mit der letzten Übernahme** (siehe
-   [Vergleich](plugin-sp5-lauf-vergleich.md)) und, wenn Codes des Ordners keine Regel haben, **Zuordnung: 1 Schicht,
-   1 Gruppe ohne Regel** mit der Liste (etwa „Schicht T1“, „Gruppe Projekt“) und dem Link zur Zuordnung.
+   [Vergleich](plugin-sp5-lauf-vergleich.md)), **Eingelesen mit diesen Optionen** und, wenn Codes des Ordners keine
+   Regel haben, **Zuordnung: 1 Schicht, 1 Gruppe ohne Regel** mit der Liste (etwa „Schicht T1“, „Gruppe Projekt“).
 
-Das Eingelesene bleibt, bis jemand neu einliest oder der Server neu startet. Danach ist das Ergebnis leer, und bei
-**2. Übernehmen** steht „Erst nach dem Einlesen: dann steht hier, was sich ändert.“; dann einfach noch einmal
-**Einlesen**.
+Unten über **Weiter** steht „Das verhindert die Planung:“ mit einer Zeile je Blocker:
 
-## 2. Übernehmen
+- **Bereiche ohne Mindestbedarf:** Dort würde der Plan niemanden einteilen. Der Link führt zu **Monat einlesen**,
+  mit der Option **Bedarf** (ohne Historie **Monate Historie**) offen; danach neu einlesen.
+- **Neue Bereiche** mit Diensten erst in den letzten Monaten der Historie: Ohne ihren jüngsten Bedarf hätten sie
+  keinen Mindestbedarf. Der Link öffnet die Option **Bedarf neuer Bereiche aus den letzten Monaten**.
+- **Schichten mit Diensten ohne Regel:** Ihre Dienste fehlen im Plan, bis die Zuordnung sie trifft. Der Link führt
+  zum Schritt **Zuordnung**.
 
-**Übernehmen** geht erst nach dem Einlesen. Darüber steht, was es ändert, etwa „40 Personen, 5 Bereiche, Jänner
-2027; ersetzt die Daten aus …“. Übernommen wird genau das Eingelesene, mit seinen Monaten und Optionen, also der
-Datensatz, den Bericht und Vergleich zeigen. Eine eigene Rückfrage gibt es nicht.
+Mit Blockern ist **Weiter** erst frei, wenn **Trotzdem weiter** angehakt ist; das Häkchen gilt, solange die Seite
+offen ist und dieselben Blocker dastehen. Ohne Blocker gibt es kein Häkchen.
 
-- **Ordner oder Optionen seit dem Einlesen geändert:** **Übernehmen** ist dann aus, und darüber steht „Seit dem
-  Einlesen wurden Ordner oder Optionen geändert: bitte zuerst neu einlesen.“
+Das Eingelesene bleibt, bis jemand neu einliest oder der Server neu startet. Danach fehlt der Schritt **Monat
+einlesen** wieder; dann einfach noch einmal **Einlesen**.
+
+## Übernehmen
+
+Wurden Blocker übergangen, nennt sie die Zeile „Übergangen: …“ noch einmal. Darunter steht, was sich ändert.
+Übernommen wird genau das Eingelesene, mit seinen Monaten und Optionen, also der Datensatz, den Bericht und
+Vergleich zeigen. Der Knopf **Übernehmen** ist die Bestätigung, eine eigene Rückfrage gibt es nicht.
+
 - **Sonst etwas geändert** (jemand hat neu eingelesen, die Zuordnung oder eine Korrektur in Dispofold): Dispofold
   lehnt das Übernehmen ab; dann neu einlesen, damit Bericht und Vergleich zeigen, was übernommen wird.
 - **Änderungen aus Dispofold behalten** anhaken, wenn seit der letzten Übernahme in Dispofold etwas geändert wurde.
-  Die Vorschau zeigt, was übernommen wird, Konflikte und was sich nicht übertragen lässt (siehe
+  Die Vorschau steht gleich darunter: was übernommen wird, Konflikte und was sich nicht übertragen lässt (siehe
   [Daten und Korrekturdatei](daten.md#neuer-datensatz-änderungen-aus-dispofold-behalten)).
 
 ![Die Vorschau beim Übernehmen mit den Änderungen aus Dispofold](img/import.png)
@@ -84,22 +114,30 @@ nur von Hand oder nie ist, und ändert es für viele auf einmal.
 
 ### Ein Monat ist abgeschlossen
 
-Ist ein Monat des Eingelesenen schon abgeschlossen, steht über **Übernehmen** ein Hinweis mit dem nächsten
-Schritt: Ändert die Übernahme einen abgeschlossenen Monat, lehnt Dispofold sie ab. Dann einen späteren ersten
-Planungsmonat wählen und neu einlesen, oder den Monat unter **Ausgeben → Monate** wieder öffnen (mehrere: den neuesten
-zuerst) und dann übernehmen. Der Link **Unter Ausgeben → Monate wieder öffnen** führt dorthin (siehe
-[Monate](daten.md#monate)).
+Ist ein Monat des Eingelesenen schon abgeschlossen, steht im Ergebnis ein Hinweis mit dem nächsten Schritt: Ändert
+die Übernahme einen abgeschlossenen Monat, lehnt Dispofold sie ab. Dann einen späteren ersten Planungsmonat wählen
+und neu einlesen, oder den Monat unter **Ausgeben → Monate** wieder öffnen (mehrere: den neuesten zuerst) und dann
+übernehmen. Der Link **Unter Ausgeben → Monate wieder öffnen** führt dorthin (siehe [Monate](daten.md#monate)).
 
-![Der Hinweis über Übernehmen, wenn ein Monat abgeschlossen ist](img/import-abgeschlossen.png)
+![Der Hinweis im Ergebnis, wenn ein Monat abgeschlossen ist](img/import-abgeschlossen.png)
 
 ### Noch keine Korrekturen
 
 Gibt es noch gar keine Korrekturen (keine geladene Korrekturdatei, keine Änderung in Dispofold), steht über
-**Übernehmen** ein Hinweis mit dem Weg zu **Einstellungen → Für Fachleute**,
-[Korrekturdatei laden](daten.md#korrekturdatei-laden). Wer bisher mit `sp5_export.py --corrections` exportiert
+**Übernehmen** ein Hinweis, der darunter die Klappe **Korrekturdatei laden** öffnet (siehe
+[Korrekturdatei laden](daten.md#korrekturdatei-laden)). Wer bisher mit `sp5_export.py --corrections` exportiert
 hat, lädt seine `korrekturen.json` dort einmal vor dem ersten Übernehmen.
 
 ![Der Hinweis über Übernehmen, solange es keine Korrekturen gibt](img/hinweis.png)
+
+## Kurzform
+
+Sind Ordner und Zuordnung gespeichert und lesbar, zeigt **Daten übernehmen** keine Schrittleiste, sondern eine
+Seite: oben „Einrichtung: Ordner ✓ Zuordnung ✓“ mit **ändern** (führt zum Schritt **Ordner**), darunter **Monat
+einlesen**, **Ergebnis** und **Übernehmen** untereinander. Nach dem Einlesen erscheinen Ergebnis und Übernehmen
+gleich darunter. Bei Blockern steht **Trotzdem übernehmen** neben dem Knopf **Übernehmen**, und der Knopf ist aus,
+bis es angehakt ist. Geht der Ordner nicht mehr oder fehlt die Zuordnung, beginnt der Ablauf beim ersten offenen
+Schritt.
 
 ## Ergebnis als Dateien speichern
 
