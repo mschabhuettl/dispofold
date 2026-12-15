@@ -201,7 +201,9 @@ export default async function run({ base, browser, check, shots }) {
   check('the codes without a rule, named by kind as in the step Zuordnung', (await text(page, '#sp5-details-mapping .fold-title')) === 'Zuordnung: 1 Schicht, 1 Gruppe ohne Regel',
     await text(page, '#sp5-details-mapping summary'));
   await page.click('#sp5-details-mapping summary');
-  check('… T1 and the group Projekt', (await text(page, '#sp5-unmatched'))?.includes('T1') && (await text(page, '#sp5-unmatched'))?.includes('Gruppe Projekt'), await text(page, '#sp5-unmatched'));
+  // (the text as it is in the page: the fold opens with a transition)
+  const unmatchedList = await page.textContent('#sp5-unmatched');
+  check('… T1 and the group Projekt', unmatchedList?.includes('T1') && unmatchedList.includes('Gruppe Projekt'), unmatchedList);
   // the blocker of the run: listed at the tick, with the way to Zuordnung; Weiter only with "Trotzdem weiter"
   await page.waitForSelector('#take-over-blockers li');
   check('a shift with duties without a rule blocks: listed with the way to the step Zuordnung', (await text(page, '#take-over-blockers li'))?.startsWith('1 Schicht mit Diensten ohne Regel')

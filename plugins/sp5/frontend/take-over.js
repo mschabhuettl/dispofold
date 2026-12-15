@@ -84,6 +84,15 @@ async function save(ctx, change, done) {
 }
 
 /**
+ * Focuses el once the page is placed, after the core focused the step's heading there (a timer it starts before
+ * placing the page); gives up after a few seconds off the page.
+ */
+function focusPlaced(el, tries = 150) {
+  if (el.isConnected) setTimeout(() => el.focus(), 0);
+  else if (tries > 0) setTimeout(() => focusPlaced(el, tries - 1), 20);
+}
+
+/**
  * A draw into root (a step's box): whether it is still the latest. The short form draws a box again at each next(); a
  * draw whose requests answer after a later one started adds nothing.
  */
@@ -282,7 +291,7 @@ function renderMonth(root, ctx, next) {
         const inner = field.closest('details');
         if (inner && inner !== fold) inner.open = true;
         field.scrollIntoView?.({ block: 'center' });
-        field.focus();
+        focusPlaced(field);
       }
     }
   }, (e) => root.append(problem(e)));
