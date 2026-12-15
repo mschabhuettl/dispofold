@@ -107,6 +107,27 @@ class DataTest {
                 d.absenceTypes(), d.people(), d.restrictions(), d.history(), List.of());
     }
 
+    /** Two imports at the same moment (a second click): the server takes one after the other, both complete. */
+    @Test
+    void twoImportsAtOnceRunOneAfterTheOther() throws Exception {
+        Dataset d = TestData.dataset(MONTH);
+        String body = mapper.writeValueAsString(d);
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            List<java.util.concurrent.Future<Integer>> calls = new ArrayList<>();
+            for (int i = 0; i < 2; i++) {
+                calls.add(pool.submit(() -> given().contentType(ContentType.JSON).body(body)
+                        .post("/api/import/dataset").statusCode()));
+            }
+            for (java.util.concurrent.Future<Integer> call : calls) {
+                assertThat(call.get()).isEqualTo(200);
+            }
+        } finally {
+            pool.shutdown();
+        }
+        assertThat(store.dataset().orElseThrow().people()).hasSize(d.people().size());
+    }
+
     @Test
     void aStateKeptFromDispofoldTakesTheNewShiftsOfItsArea() throws Exception {
         // P0002 "nie" in DR (DR-T, DR-N) in Dispofold; the next file has a new shift DR-X in DR

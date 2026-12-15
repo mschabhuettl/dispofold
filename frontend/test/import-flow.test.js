@@ -234,3 +234,44 @@ test('step Übernehmen: an import from the question about changed master data al
   assert.equal(done, 1);
   assert.equal(run.disabled, true);
 });
+
+test('step Übernehmen: while an import runs, nothing that imports or changes the choice is usable', async () => {
+  const { ctx, calls } = setup();
+  let release;
+  const slow = { ...viaOf(ctx), run: (replace, keep) => { calls.push(['import', replace, keep]); return new Promise((r) => { release = r; }); } };
+  const el = takeOverStep(ctx, { via: slow, blockers: [{ text: 'Kein Bedarf' }] });
+  const run = el.button('Übernehmen');
+  const keep = el.all().find((e) => e.attributes.id === 'take-over-keep');
+  const anyway = el.all().find((e) => e.attributes.id === 'take-over-anyway-take');
+  anyway.checked = true;
+  await Promise.all(anyway.listeners.change.map((f) => f({})));
+  const clicked = run.click();
+  await tick();
+  assert.deepEqual([run.disabled, keep.disabled, anyway.disabled], [true, true, true], 'all locked while the import runs');
+  // the choices cannot unlock the button meanwhile
+  anyway.checked = false;
+  await Promise.all(anyway.listeners.change.map((f) => f({})));
+  anyway.checked = true;
+  await Promise.all(anyway.listeners.change.map((f) => f({})));
+  assert.equal(run.disabled, true);
+  release({ people: 3, shifts: 2, months: ['2027-01'], kept: 0 });
+  await clicked;
+  assert.equal(calls.length, 1);
+});
+
+test('step Übernehmen: while "Trotzdem übernehmen" of the question runs, the other buttons are locked', async () => {
+  const fail = new ApiError(409, 'geändert', 'import.masterChanged', {});
+  const { ctx } = setup({ fail });
+  let release = null;
+  const via = viaOf(ctx);
+  const slow = { ...via, run: (replace, keep) => (replace ? new Promise((r) => { release = r; }) : via.run(replace, keep)) };
+  const el = takeOverStep(ctx, { via: slow });
+  const run = el.button('Übernehmen');
+  await run.click();
+  const replace = el.button('Trotzdem übernehmen').click();
+  await tick();
+  assert.deepEqual([run.disabled, el.button('Änderungen behalten').disabled,
+    el.all().find((e) => e.attributes.id === 'take-over-keep').disabled], [true, true, true]);
+  release({ people: 3, shifts: 2, months: ['2027-01'], kept: 0 });
+  await replace;
+});

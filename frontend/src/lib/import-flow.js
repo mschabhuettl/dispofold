@@ -10,7 +10,8 @@ import { t } from './texts.js';
 
 /**
  * The steps of an import drawn into result. current() is the dataset in Dispofold (short names, null while unknown).
- * Returns { button, errorAlert, list, exportDataset, runImport, previewKeep, showSummary }.
+ * Returns { button, errorAlert, list, exportDataset, runImport, previewKeep, showSummary, lock }; lock(on) locks all
+ * its buttons while an import runs elsewhere.
  */
 export function importSteps(ctx, result, current = () => null) {
   const { api } = ctx;
@@ -19,14 +20,22 @@ export function importSteps(ctx, result, current = () => null) {
     e.body?.errors?.length ? list(e.body.errors.map(messageText)) : null,
     e.body?.warnings?.length ? [h('p', {}, h('strong', {}, t('import.warnings', { count: e.body.warnings.length }))),
       list(e.body.warnings.map(messageText))] : null);
+  const made = new Set();
+  let locked = false;
   const busy = (btn, fn) => async () => {
     btn.disabled = true;
-    try { await fn(); } finally { btn.disabled = Boolean(btn.off); }
+    try { await fn(); } finally { btn.disabled = Boolean(btn.off) || locked; }
   };
   const button = (label, fn, primary = false, disabled = false) => {
     const b = h(`button.btn.${primary ? 'btn-primary' : 'btn-secondary'}`, { type: 'button', disabled }, label);
+    if (disabled) b.off = true;
     b.addEventListener('click', busy(b, fn));
+    made.add(b);
     return b;
+  };
+  const lock = (on) => {
+    locked = on;
+    for (const b of made) b.disabled = on || Boolean(b.off);
   };
   const exportDataset = async () => {
     const file = await guarded(() => api.exportDataset());
@@ -94,7 +103,7 @@ export function importSteps(ctx, result, current = () => null) {
       first && !chosen ? h('p', {}, button(t('import.switchMonth', { month: monthLabel(first) }), () => ctx.setMonth(first))) : null));
   };
 
-  return { button, errorAlert, list, exportDataset, runImport, previewKeep, showSummary };
+  return { button, errorAlert, list, exportDataset, runImport, previewKeep, showSummary, lock };
 }
 
 /**
@@ -189,9 +198,22 @@ export function takeOverStep(ctx, { via, current = null, blockers = [], onDone =
   // preview of exactly this choice is shown
   let imported = false;
   let previewShown = false;
+  let running = 0; // imports on their way: every button that imports and both ticks are locked meanwhile
   const sync = () => {
     run.off = imported || Boolean(anyway && !anyway.checked) || (keep.checked && !previewShown);
-    run.disabled = run.off;
+    steps.lock(running > 0);
+    keep.disabled = running > 0;
+    if (anyway) anyway.disabled = running > 0;
+  };
+  const call = async (fn) => {
+    running++;
+    sync();
+    try {
+      return await fn();
+    } finally {
+      running--;
+      sync();
+    }
   };
   let asked = 0;
   const showPreview = async () => {
@@ -225,11 +247,11 @@ export function takeOverStep(ctx, { via, current = null, blockers = [], onDone =
     if (onDone) onDone(s);
     return s;
   };
-  const load = async (replace) => done(await via.run(replace, false));
+  const load = (replace) => call(async () => done(await via.run(replace, false)));
+  const keepRun = () => call(async () => done(await via.run(false, true)));
   const run = steps.button(t('takeOver.run'), async () => {
-    const s = keep.checked ? await steps.runImport(async () => done(await via.run(false, true)))
-      : await steps.runImport(load, false,
-        () => steps.previewKeep(via.data ?? null, { preview: via.preview, run: async () => done(await via.run(false, true)) }));
+    const s = keep.checked ? await steps.runImport(keepRun)
+      : await steps.runImport(load, false, () => steps.previewKeep(via.data ?? null, { preview: via.preview, run: keepRun }));
     steps.showSummary(s);
   }, true);
   run.id = 'take-over-run';
