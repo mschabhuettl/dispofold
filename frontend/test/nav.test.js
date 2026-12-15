@@ -80,3 +80,12 @@ test('unknown tab paths and paths in another group are treated as no tabOf', () 
 test('old menu groups point to plan', () => {
   assert.deepEqual(OLD_GROUPS, { inputs: 'plan', check: 'plan', fairness: 'plan', guide: 'settings' });
 });
+
+test('an old address leads to the page it moved to and keeps what follows it', async () => {
+  const { movedAddress } = await import('../src/lib/nav.js');
+  const moved = { sichern: 'fachleute/dateien', import: 'uebernehmen' };
+  assert.deepEqual(movedAddress(moved, ['sichern', 'korrekturen']), ['fachleute', 'dateien', 'korrekturen']);
+  assert.deepEqual(movedAddress(moved, ['sichern']), ['fachleute', 'dateien']);
+  assert.deepEqual(movedAddress(moved, ['import']), ['uebernehmen']);
+  assert.equal(movedAddress(moved, ['plan', 'x']), null, 'not moved');
+});

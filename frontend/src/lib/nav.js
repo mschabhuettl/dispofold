@@ -31,3 +31,9 @@ export function pageViews(routes, route) {
   const views = [tab, ...routes.filter((entry) => entry.group === tab.group && entry.tabOf === tab.path)];
   return views.length < 2 ? [] : views.map((entry) => ({ route: entry, current: entry === route }));
 }
+
+/** The parts of an old address ([path, ...rest]) under the address its page moved to (moved: { path: 'new/path' }), the
+ * rest kept (#/sichern/korrekturen leads to the same part of the new page); null when the page did not move. */
+export function movedAddress(moved, [path, ...rest]) {
+  return Object.hasOwn(moved, path) ? [...moved[path].split('/'), ...rest] : null;
+}

@@ -7,7 +7,7 @@ import { mayInstall, restartAndReload, frontEndMode, showPage } from './lib/desk
 import { guarded, h, toast } from './lib/dom.js';
 import { EXTRA_PAGES, guideHref, SECTIONS } from './lib/guide.js';
 import { dismissMenuNotice, menuNotice } from './lib/menu-notice.js';
-import { menuEntries, pageTabs, pageViews } from './lib/nav.js';
+import { menuEntries, movedAddress, pageTabs, pageViews } from './lib/nav.js';
 import { helpPages, pagePath, register, routes as pluginRoutes } from './lib/plugins.js';
 import { askForChecks, showReleaseNotice } from './lib/release.js';
 import { applyTexts, t } from './lib/texts.js';
@@ -167,7 +167,7 @@ function parseHash() {
   // a plugin page: #/plugin/<id>/<page>/<params>
   let [path, ...rest] = parts[0] === 'plugin' ? [parts.slice(0, 3).join('/'), ...parts.slice(3)] : parts;
   // an old address: the page it moved to, under that page's address
-  const moved = Object.hasOwn(MOVED, path) ? MOVED[path].split('/') : null;
+  const moved = movedAddress(MOVED, [path, ...rest]);
   if (moved && ROUTES.some((r) => r.path === moved[0])) {
     [path, ...rest] = moved;
     history.replaceState(null, '', `#/${moved.join('/')}`);
