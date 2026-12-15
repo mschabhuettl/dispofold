@@ -11,15 +11,15 @@ CHECK=
 DB=$(mktemp -d)
 trap 'rm -rf "${DB:?}"' EXIT
 rpmkeys --dbpath "$DB" --import "$PUBLIC_KEY"
-# key_ok <checksig output>: an OK header signature by GPG_KEY_ID or one of its subkeys (rpm prints a key id or a
-# fingerprint, of whichever key signed)
+# key_ok <checksig output>: an OK header signature by GPG_KEY_ID or one of its subkeys (rpm prints "key ID <id>" or,
+# newer, "key fingerprint: <fingerprint>", of whichever key signed)
 key_ok() {
-  local fprs id
+  local fprs id fpr
   fprs=$(gpg --show-keys --with-colons "$PUBLIC_KEY" | awk -F: -v k="$GPG_KEY_ID" \
     '$1 == "pub" {n++} $1 == "fpr" && $10 == k {mine = n} $1 == "fpr" {f[n] = f[n] " " $10} END {print f[mine]}')
   while read -r id; do
-    for f in $fprs; do [[ -n "$id" && "$f" == *"${id^^}" ]] && return 0; done
-  done < <(sed -nE 's/.*signature, key id ([0-9a-fA-F]+): OK.*/\1/p' <<<"$1")
+    for fpr in $fprs; do [[ -n "$id" && "$fpr" == *"${id^^}" ]] && return 0; done
+  done < <(sed -nE 's/.*signature, key (id|fingerprint:) ([0-9a-f]+): OK.*/\2/Ip' <<<"$1")
   return 1
 }
 for f in "$@"; do

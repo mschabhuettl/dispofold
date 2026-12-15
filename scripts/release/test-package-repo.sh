@@ -211,6 +211,7 @@ if [ -n "${OWN_KEY:-}" ]; then
       # an rpm signed with the other key, in a source signed with the client's key
       rpm=$(ls "$SRV/download/v$NEW"/*.rpm)
       cp -p "$rpm" "$WORK/rpm.bak"
+      rpmsign --delsign "$rpm" > /dev/null
       GPG_KEY_ID=$KEY_B PUBLIC_KEY=$WORK/key-b.asc "$HERE/sign-rpm.sh" "$rpm" > /dev/null
       "$HERE/rpm-repo.sh" "$SRV/download/v$NEW" "$WORK/rpm-$NEW" "$URL/download/v$NEW/" > /dev/null
       later "$WORK/rpm-$NEW/repodata"/*
