@@ -531,7 +531,9 @@ Start, startet aber trotzdem. Das portable ZIP gehört deshalb auf ein lokales L
   ```
 
   Beim ersten Mal fragt dnf, ob es dem Schlüssel traut; der Fingerabdruck muss der obige sein. Das
-  eingebaute Update des Programms bleibt an.
+  eingebaute Update des Programms bleibt an. openSUSE: Die Quelle geht mit zypper nicht (zypper holt die Pakete an
+  einem Ort, an dem sie nicht liegen); dort das `.rpm` von Hand installieren (`sudo zypper install
+  ./Dispofold-<version>-linux-x86_64.rpm`) oder das [Flatpak](flatpak.md) nehmen.
 - **Oberfläche:** Die Oberfläche erscheint im Programmfenster. Nur ohne Grafikbeschleunigung (kein Render-Node unter
   `/dev/dri`, oder Mesa per `LIBGL_ALWAYS_SOFTWARE` bzw. `GALLIUM_DRIVER=llvmpipe` auf Software gestellt) öffnet sie
   sich im Standardbrowser, weil die eingebaute Webansicht (WebKitGTK) dann zu langsam ist; den Grund nennt eine Zeile
