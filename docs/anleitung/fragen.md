@@ -202,6 +202,7 @@ Beim Start und während der Arbeit:
 | Das Passwort muss mindestens 12 Zeichen lang sein. / Die beiden Passwörter stimmen nicht überein. | beim ersten Start | ein längeres Passwort wählen, zweimal gleich eingeben |
 | Dispofold läuft bereits mit diesem Datenordner. Bitte das schon geöffnete Fenster verwenden. | das Programm ist schon offen | das offene Fenster verwenden |
 | Der Datenordner liegt auf einem Netzlaufwerk. Das kann die Datenbank beschädigen. … | der Datenordner liegt nicht lokal | die IT fragen; ein lokaler Ordner ist empfohlen |
+| Dispofold braucht die Microsoft Edge WebView2-Laufzeit. … | Windows: die Laufzeit für das Programmfenster fehlt (etwa beim Programm aus dem Microsoft Store oder dem ZIP) | sie von der genannten Seite installieren oder die IT fragen, dann neu starten |
 | Dispofold startet neu … | ein Update wird eingespielt oder das Programm startet seinen Hintergrunddienst neu | warten, die Seite lädt von selbst |
 | Kein Zugriff: Bitte Dispofold über das Programm öffnen. | die Seite wurde nicht über das Programm geöffnet, etwa aus einem Lesezeichen | Dispofold über das Programm starten |
 | Dispofold … wurde unerwartet beendet (Code …). / Dispofold … konnte nicht gestartet werden. | ein Fehler im Hintergrunddienst | neu starten; kommt es wieder, die IT mit dem Protokoll fragen (siehe [betrieb.md](../betrieb.md#protokolle-des-desktop-programms)) |

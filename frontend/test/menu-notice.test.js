@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { dismissMenuNotice, menuNotice, OLD_KEYS } from '../src/lib/menu-notice.js';
 
 const oldKeys = [
-  'nav-collapsed', 'roster-names', 'functions-names', 'dispofold-theme',
+  'nav-collapsed', 'roster-names', 'functions-names',
   'area-matrix-view', 'area-matrix-pick', 'importSource',
 ];
 
@@ -56,4 +56,10 @@ test('blocked storage reads or writes show no notice and do not throw', () => {
   assert.equal(menuNotice({ getItem: blocked, setItem: blocked }), false);
   assert.equal(menuNotice({ getItem: () => null, setItem: blocked }), false);
   assert.doesNotThrow(() => dismissMenuNotice({ setItem: blocked }));
+});
+
+test('a theme chosen on the login page is no sign of an earlier version', () => {
+  const local = storage({ 'dispofold-theme': 'dark' });
+  assert.equal(menuNotice(local), false);
+  assert.equal(local.getItem('menu-notice'), 'seen');
 });

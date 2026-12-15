@@ -1,7 +1,7 @@
 // The menu and the tabs above a page (main.js): one menu entry per group, the pages of a group as tabs, and pages
 // that are views of another page's tab (tabOf) as a switch under that tab.
-/** Earlier menu groups and the group that now holds their pages. */
-export const OLD_GROUPS = { inputs: 'plan', check: 'plan', fairness: 'plan' };
+/** Earlier menu groups and the group that now holds their pages (the guide is the question mark in the header now). */
+export const OLD_GROUPS = { inputs: 'plan', check: 'plan', fairness: 'plan', guide: 'settings' };
 
 /** Returns the first route of each group in route order. */
 export function menuEntries(routes) {

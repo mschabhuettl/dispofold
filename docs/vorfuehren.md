@@ -137,7 +137,7 @@ bleibt jeder Dienst, wie er ist.“
 
 ### 8. Wünsche ansehen
 
-**Klicken:** **Wünsche ansehen** (oben neben **Ausgabe**). Bei **Person** „Steinmayr Jakob“ wählen: beide Tage
+**Klicken:** **Wünsche ansehen** (oben neben **Ausgeben**). Bei **Person** „Steinmayr Jakob“ wählen: beide Tage
 **erfüllt**. Dann „Lärchenauer Katharina“: V2 am 28. **erfüllt**. **Im Plan zeigen** springt zur Zelle.
 
 **Sagen:** „Jeder Wunsch mit seinem Ergebnis, und wenn er nicht erfüllt ist, warum: Abwesenheit, Vorgabe, oder
@@ -174,7 +174,7 @@ und die Kennzahlen.
 
 ### 12. Exportieren
 
-**Klicken:** **Dienstplan**, **Ausgabe**, **Export XLSX** (oder **Drucken**).
+**Klicken:** **Ausgeben**, **Export XLSX** (oder **Drucken**).
 
 **Sagen:** „Der Plan geht als Excel-Datei, CSV oder JSON hinaus, oder gedruckt auf A4 quer.“
 
@@ -183,7 +183,7 @@ dem Export nicht mehr neu planen, oder bewusst **Verbessern** wählen.
 
 ### 13. Sichern
 
-**Klicken:** **Daten**, Reiter **Sichern**, **Datensatz exportieren**.
+**Klicken:** **Daten übernehmen**, Reiter **Sichern**, **Datensatz exportieren**.
 
 **Sagen:** „Der Datensatz enthält Stammdaten und Eingaben zum Weitergeben oder Zurückholen. Die vollständige
 Sicherung ist am eigenen Rechner eine Kopie zweier Ordner, am Server sichert die IT die Datenbank.“
@@ -193,7 +193,7 @@ Einen Knopf für die vollständige Sicherung gibt es noch nicht; die Seite und
 
 ## Wenn etwas schiefgeht
 
-- **Kein Netz:** Das Programm am eigenen Rechner braucht keines, auch die **Anleitung** im Menü geht ohne Internet.
+- **Kein Netz:** Das Programm am eigenen Rechner braucht keines, auch die **Anleitung** hinter dem **?** oben rechts geht ohne Internet.
   Für die Vorführung am Server braucht der Rechner Zugang zum Server; ohne ihn das Programm am eigenen Rechner
   zeigen, der Ablauf ist derselbe.
 - **Das Planen dauert lange:** Die Zeile über dem Plan zählt weiter; „zuletzt besser vor …“ zeigt, dass er noch
@@ -228,7 +228,7 @@ Server mit 4 Kernen dauerte mit den Demodaten etwa so lange wie am eigenen Rechn
 - **Ins Internet** geht Dispofold nur für die Suche nach einer neuen Version auf GitHub, wenn man es erlaubt
   (am Server abschaltbar). Dabei werden keine Daten gesendet. Es gibt keine Cloud, keine Telemetrie und kein Konto
   beim Hersteller.
-- **Weitergeben** etwa für eine Fehlersuche: unter **Daten**, **Sichern**, **Pseudonymisieren** mit Pseudonymen
+- **Weitergeben** etwa für eine Fehlersuche: unter **Daten übernehmen**, **Sichern**, **Pseudonymisieren** mit Pseudonymen
   statt Namen.
 
 Ob das den Vorgaben des eigenen Betriebs genügt, entscheidet der Betrieb (Datenschutz, IT); das Programm sagt nur,
@@ -253,6 +253,6 @@ Das kommt darauf an, was „abgeschlossen“ heißt:
   **Planen** mit **Nur Lücken füllen**: Alle anderen Dienste bleiben, wie sie sind. Siehe
   [Abwesenheit im Plan eintragen](anleitung/plan-bearbeiten.md#abwesenheit-im-plan-eintragen).
 - **Der Monat ist mit „Monat abschließen“ abgeschlossen:** Er ist nur noch lesbar, seine Zahlen stehen in der
-  Historie. Zum Ändern unter **Daten**, **Monate** **Monat wieder öffnen** (Monate werden von hinten her geöffnet),
+  Historie. Zum Ändern unter **Ausgeben**, **Monate** **Monat wieder öffnen** (Monate werden von hinten her geöffnet),
   die Abwesenheit eintragen, den Monat wieder abschließen. Schon geplante Folgemonate zeigen danach „Plan veraltet“,
   weil sich ihre Historie geändert hat. Siehe [Monat wieder öffnen](anleitung/monatsabschluss.md#monat-wieder-öffnen).

@@ -21,6 +21,7 @@ export const TEXTS = {
   'menuNotice.text': 'Das Menü ist neu geordnet: Dienstplan, Eingaben, Prüfen und Fairness stehen unter „Planen“.',
   'menuNotice.output': 'Drucken, Export und die Monate stehen unter „Ausgeben“.',
   'menuNotice.masterdata': 'Die Stammdaten haben einen eigenen Menüpunkt.',
+  'menuNotice.viewer': 'Das Menü ist neu geordnet: Dienstplan und Fairness stehen unter „Planen“; gedruckt wird mit dem Knopf „Drucken“.',
   'menuNotice.guide': 'Mehr dazu in der Anleitung',
   'menuNotice.dismiss': 'Ausblenden',
 
@@ -917,6 +918,11 @@ export const TEXTS = {
   'print.header': '{title} · Status: {status} · gedruckt am {date}',
   'print.status.draft': 'Entwurf',
   'print.status.closed': 'abgeschlossen',
+  'print.filtered': 'gefiltert: {filter}',
+  'print.filter.area': 'Bereich {name}',
+  'print.filter.search': 'Suche „{term}“',
+  'output.filtered': 'Der Dienstplan ist gefiltert und wird so gedruckt: {filter}.',
+  'output.filterClear': 'Filter lösen',
   'functions.legend.missing': 'Zeile „offen“: fehlende Personen und Zeit, je Lücke',
 
   // Wer kann gefragt werden? (Dienste nur von Hand)

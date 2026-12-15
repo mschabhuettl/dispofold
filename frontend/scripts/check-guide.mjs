@@ -2,7 +2,8 @@
 // names current groups (no former groups), tabs and sections, and every term in bold that is no run-in heading
 // (ending in ":") or question is a text of the interface (lib/texts.js, the extensions' texts) or listed below as a word of the
 // guide itself; a term in bold after "Reiter" is a tab. A renamed button, tab or setting then fails here until the
-// guide follows.
+// guide follows. Other documents that lead through the menu (README.md, docs/vorfuehren.md, docs/datenformat.md) are
+// checked for menu paths and former menu names only: their other words in bold are no texts of the interface.
 //   node scripts/check-guide.mjs [folder of the guide]
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -43,12 +44,18 @@ const exact = new Set(ui);
  * operating system; a new one goes here on purpose. */
 const GUIDE_WORDS = new Set(JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'guide-words.json'), 'utf8')));
 
+/** Menu entries of earlier versions, which are no menu entry now ("Daten übernehmen" and "Ausgeben" took their place). */
+const FORMER_MENU = new Set(['Daten', 'Ausgabe']);
+const OTHERS = ['README.md', join('docs', 'vorfuehren.md'), join('docs', 'datenformat.md')].map((f) => join(root, f));
+
 const problems = [];
 let paths = 0;
 let terms = 0;
-for (const name of readdirSync(guide).filter((f) => f.endsWith('.md'))) {
+for (const [file, all] of [...readdirSync(guide).filter((f) => f.endsWith('.md')).map((f) => [join(guide, f), true]),
+  ...(process.argv[2] ? [] : OTHERS.map((f) => [f, false]))]) {
+  const name = all ? file.slice(guide.length + 1) : file.slice(root.length + 1);
   // paragraph by paragraph: a term in bold may run over a line break
-  const lines = readFileSync(join(guide, name), 'utf8').split('\n');
+  const lines = readFileSync(file, 'utf8').split('\n');
   const paragraphs = [];
   lines.forEach((text, i) => {
     if (!text.trim() || /^\s*(#|\||[-*] |\d+\. )/.test(text) || !paragraphs.length) paragraphs.push({ line: i + 1, text });
@@ -66,6 +73,10 @@ for (const name of readdirSync(guide).filter((f) => f.endsWith('.md'))) {
         if (!exact.has(part)) problems.push(`${where}: menu path "${path}": "${part}" is no text of the interface`);
       }
     }
+    for (const [, bold] of line.matchAll(/\*\*([^*]+)\*\*/g)) {
+      if (FORMER_MENU.has(bold.trim())) problems.push(`${where}: **${bold}** is a menu entry of an earlier version`);
+    }
+    if (!all) return;
     for (const [, tab] of line.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').matchAll(/Reitern?:? \*\*([^*]+)\*\*/g)) {
       if (!tabs.has(tab)) problems.push(`${where}: tab **${tab}** is no tab of the interface`);
     }
