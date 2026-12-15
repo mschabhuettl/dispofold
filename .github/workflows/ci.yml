@@ -25,6 +25,7 @@ jobs:
       - name: Tags of the images and the Docker Hub description
         run: |
           scripts/release/test-image-tags.sh
+          scripts/release/test-snap-channel.sh
           scripts/release/hub-readme.py > /dev/null
       - name: MSIX manifest from the template
         run: scripts/desktop/test-msix-manifest.sh

@@ -254,18 +254,33 @@ letzten veröffentlichten Release, im Release aus den debs dieses Laufs. Jeder L
 (die ältere Revision lehnt Daten einer neueren Version ab) und das Entfernen mit und ohne Schnappschuss. Das Icon für
 den Store nimmt der Workflow aus dem deb (256x256).
 
-**Store:** Der Name `dispofold` ist im Snap Store reserviert. Der Job `snap-store` lädt die Snaps des Release erst
-nach dem Veröffentlichen hoch und gibt sie im Kanal aus `SNAP_PUBLISH` frei: nur `edge` oder `candidate`, alles
-andere lässt den Job scheitern. `stable` setzt kein Workflow, das geht nur von Hand nach einem Test auf einem echten
-System. Ist die Variable gesetzt, das Secret aber nicht, scheitert der Job ebenfalls. Das Secret erzeugt
+**Kein Tor für das Release:** Die Snaps sind keine Bedingung von `publish` und `promote-images`. Scheitert der Bau
+oder der Upload, erscheint das Release ohne Snaps, und der Job `snap-missing` warnt in der Zusammenfassung des Laufs.
+Nachholen mit „Re-run failed jobs“: Die debs liegen 7 Tage als Artefakte `deb-amd64` und `deb-arm64` im Lauf, danach
+geht das nur mit einem neuen Bau der debs. Ob die Snaps nach dem ersten echten Lauf ein Tor werden, ist offen.
+
+**Store:** Der Name `dispofold` ist im Snap Store reserviert. Hochgeladen wird nur, wenn `SNAP_PUBLISH` und das
+Secret gesetzt sind (das prüft schon der Job `version`; ohne Secret warnt er nur) und die Version das neueste Release
+ist (`scripts/release/snap-channel.sh`, Job `snap-channel`): snapd bringt alle im Kanal auf das, was dort
+freigegeben ist, und ein Patch einer älteren Minor träfe auf Daten einer neueren Version, die der Launcher ablehnt.
+`SNAP_PUBLISH` darf nur `edge` oder `candidate` sein, alles andere lässt `snap-channel` scheitern. `stable` setzt kein
+Workflow, das geht nur von Hand nach einem Test auf einem echten System.
+
+Der Job `snap-store` läuft nach dem Veröffentlichen und nur, wenn die Snaps im Release liegen. Er lädt sie aus dem
+Release, prüft sie gegen `dispofold-<version>-snap-SHA256SUMS.txt`, lädt beide ohne Freigabe hoch (ein zweiter Lauf
+überspringt, was der Store von dieser Version schon hat) und gibt danach beide Revisionen im Kanal frei (`snapcraft
+release` nimmt eine Revision je Aufruf). snapcraft ist auf `9.x/stable` festgelegt. Das Secret erzeugt
 
 ```sh
 snapcraft export-login --snaps=dispofold --acls=package_upload,package_release --channels=edge,candidate -
 ```
 
-und erreicht nur die zwei Schritte, die prüfen, ob es gesetzt ist, und hochladen; der Job führt keinen Code des Baus aus und nimmt die Snaps aus dem
-Release, geprüft gegen dessen `dispofold-<version>-snap-SHA256SUMS.txt`. Der Snap beantragt keine automatische
-Verbindung von `removable-media`.
+und erreicht nur den Schritt, der hochlädt und freigibt; der Job führt keinen Code des Baus aus. Der Snap beantragt
+keine automatische Verbindung von `removable-media`.
+
+**Von Hand reparieren**, wenn `snap-store` mittendrin scheitert: `snapcraft revisions dispofold` zeigt, was
+hochgeladen ist; fehlt eine Architektur, den Job neu starten. Sind beide da, aber nicht beide freigegeben:
+`snapcraft release dispofold <Revision> <Kanal>` für die fehlende.
 
 **Nach der ersten Veröffentlichung im Store** die Doku nachziehen: in `docs/snap.md` und `docs/betrieb.md` (Abschnitt
 „Linux: Snap“) `sudo snap install dispofold` als Weg nennen, mit Kanal und „ab Version X.Y.Z“; README und Anleitung:

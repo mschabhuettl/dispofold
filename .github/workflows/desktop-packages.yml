@@ -167,6 +167,7 @@ jobs:
             release-assets/dispofold-${{ env.VERSION }}-linux-arm64-SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 7
+          overwrite: true
 
   images-arm64:
     # Only in the check: the stack built and started natively on arm64, with the smoke test (the release builds the
