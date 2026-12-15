@@ -113,6 +113,20 @@ export default async function run({ base, browser, check, shots }) {
   await page.waitForSelector('#sp5-folder-found');
   check('a folder chosen is saved at once and checked: the people found', (await text(page, '#sp5-folder-found')) === '✓ Ordner /srv/dispofold/quellen/2027: 150 Personen gefunden'
     && (await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body.path === '2027', await text(page, '#sp5-folder-found'));
+  // two choices, the first one's saving slow: the folder chosen last is the one saved and shown
+  let held = 0;
+  await page.route('**/api/plugins/sp5/einstellungen', async (route) => {
+    if (route.request().method() === 'PUT' && held++ === 0) await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  await page.click('.folder-list button:text("Eine Ebene höher")');
+  await page.waitForTimeout(600);
+  await page.click('.folder-list button:text("2027/")');
+  await page.waitForTimeout(2500);
+  await page.unroute('**/api/plugins/sp5/einstellungen');
+  check('two folders chosen one after the other, the first saving slowly: the last one saved and shown', held === 2
+    && (await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body.path === '2027'
+    && (await text(page, '#sp5-folder-found'))?.includes('/2027:'), `${held} ${(await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body.path} ${await text(page, '#sp5-folder-status')}`);
   await page.waitForFunction(() => !document.querySelector('#take-over-next')?.disabled);
   check('a readable folder: Weiter', await page.isEnabled('#take-over-next'));
   await shot(page, 'sp5-schritt-ordner');

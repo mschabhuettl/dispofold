@@ -161,18 +161,22 @@ function renderFolder(root, ctx, next) {
     // changes with each choice; only after a choice here (not the first folder it shows by itself)
     let chose = false;
     let timer = null;
+    // one saving after the other, each with the folder chosen when it starts: the last choice is the one saved
+    let saving = Promise.resolve();
     picker.element.addEventListener('click', () => { chose = true; }, true);
     picker.element.addEventListener('change', () => { chose = true; }, true);
     new MutationObserver(() => {
       clearTimeout(timer);
-      timer = setTimeout(async () => {
-        const v = picker.value() ?? { root: '', path: '' };
-        if (!chose || (v.root === saved.root && v.path === saved.path)) return;
-        const result = await save(ctx, { root: v.root, path: v.path }, t('plugin.sp5.folder.saved'));
-        if (!result) return;
-        saved = { root: result.root ?? '', path: result.path ?? '' };
-        await show(result);
-        next();
+      timer = setTimeout(() => {
+        saving = saving.then(async () => {
+          const v = picker.value() ?? { root: '', path: '' };
+          if (!chose || (v.root === saved.root && v.path === saved.path)) return;
+          const result = await save(ctx, { root: v.root, path: v.path }, t('plugin.sp5.folder.saved'));
+          if (!result) return;
+          saved = { root: result.root ?? '', path: result.path ?? '' };
+          await show(result);
+          next();
+        });
       }, 300);
     }).observe(picker.element, { subtree: true, childList: true, characterData: true });
     root.append(picker.element, status);
