@@ -212,3 +212,27 @@ test('blockers that cannot be read block too; blockers read again when the last 
   assert.equal(changing.byId('take-over-next').disabled, true);
   assert.equal(labelOf(changing).hidden, false);
 });
+
+test('a source that fails does not stop the page: its error, and the way back to the step Quelle', async () => {
+  // a text key that is not there (past the check at registration), shown in step 1 among the others
+  const { p: broken } = plugin('nn');
+  broken.importSource.steps[0].label = 'plugin.nn.weg';
+  const { p: fine } = plugin('oo');
+  const choice = await page(ctxOf([broken, fine]).ctx, ['quelle']);
+  assert.ok(choice.byId('source-oo'), 'the other sources stay');
+  assert.equal(choice.byId('source-nn').disabled, true);
+  const named = await page(ctxOf([broken, fine]).ctx, ['nn']);
+  assert.match(named.byId('take-over-failed').textContent, /plugin\.nn\.weg/);
+  assert.equal(named.byId('take-over-failed').all().find((e) => e.tagName === 'A').attributes.href, '#/uebernehmen/quelle');
+  // a request that throws: the step Übernehmen says so
+  const { p: req } = plugin('pp');
+  req.importSource.request = async () => { throw new Error('Ordner weg'); };
+  const take = await page(ctxOf([req]).ctx, ['pp', 'uebernehmen']);
+  assert.match(take.byId('take-over-failed').textContent, /Ordner weg/);
+  // a step that cannot draw itself
+  const { p: draw } = plugin('qq');
+  draw.importSource.steps[1].render = () => { throw new Error('kaputt'); };
+  const step = await page(ctxOf([draw]).ctx, ['qq', 'monat']);
+  assert.match(step.byId('take-over-failed').textContent, /kaputt/);
+  assert.equal(step.byId('take-over-next'), undefined, 'no Weiter past a step that failed');
+});

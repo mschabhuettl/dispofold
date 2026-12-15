@@ -48,7 +48,7 @@ test('a plugin front end uses only lib/plugin-api.js and its own files, the core
 });
 
 test('register checks the optional steps of an import source; a source without them is unchanged', () => {
-  const texts = {};
+  const texts = { 'plugin.s1.x': 'X' };
   const render = () => {};
   const step = (id, more = {}) => ({ id, label: 'plugin.s1.x', ready: () => true, render, ...more });
   const source = (more) => ({ label: 'plugin.s1.x', render, ...more });
@@ -62,6 +62,12 @@ test('register checks the optional steps of an import source; a source without t
   assert.throws(() => register({ id: 's3', importSource: source({ steps: [step('a', { ready: null })], request: render }) }, texts), /ready/);
   assert.throws(() => register({ id: 's3', importSource: source({ steps: [step('a')], request: render, blockers: [] }) }, texts), /blockers/);
   assert.throws(() => register({ id: 's3', importSource: source({ steps: [], request: render }) }, texts), /steps/);
+  // the texts it names must exist: a wrong key would stop the page Daten übernehmen
+  assert.throws(() => register({ id: 's3', importSource: source({ label: 'plugin.s3.weg' }) }, texts), /text plugin.s3.weg/);
+  assert.throws(() => register({ id: 's3', importSource: source({ steps: [step('a', { label: 'plugin.s3.weg' })], request: render }) }, texts),
+    /text plugin.s3.weg/);
+  assert.throws(() => register({ id: 's3', importSource: source({ steps: [step('a', { missing: 'plugin.s3.weg' })], request: render }) }, texts),
+    /text plugin.s3.weg/);
   // the core's own source ids
   assert.throws(() => register({ id: 'datei' }, texts), /core/);
   assert.throws(() => register({ id: 'quelle' }, texts), /core/);

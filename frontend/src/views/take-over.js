@@ -116,6 +116,11 @@ function pluginSource(ctx, current, p) {
   };
 }
 
+/** A source, a step or a request of a plugin that failed: what it says, and the way back to the step Quelle. */
+const failure = (e) => h('div.alert.alert-error', { id: 'take-over-failed', role: 'alert' },
+  h('p', {}, t('takeOver.failed', { message: e?.message || String(e) })),
+  h('p', {}, h('a', { href: '#/uebernehmen/quelle' }, t('takeOver.otherSource'))));
+
 /** What blocks the planning by the source (none without blockers); one that fails is a blocker itself. */
 async function blockersOf(source) {
   if (!source?.blockers) return [];
@@ -192,7 +197,8 @@ function shortForm(root, ctx, source, current) {
     const ready = await Promise.all(steps.map((s) => readyOf(s, ctx)));
     const open = steps.find((_s, i) => !ready[i]);
     if (open) return take.replaceChildren(h('p.muted', { id: 'take-over-missing' }, open.missing ?? t('takeOver.missing.step', { step: open.label })));
-    const [blockers, via] = await Promise.all([blockersOf(source), source.via()]);
+    const [blockers, via] = await Promise.all([blockersOf(source), source.via().catch((e) => ({ failed: e }))]);
+    if (via?.failed) return take.replaceChildren(failure(via.failed));
     return take.replaceChildren(h('h2', {}, t('takeOver.step.take')), h('p', { id: 'take-over-what' }, source.what()),
       via ? takeOverStep(ctx, { via, current, blockers, onDone: () => source.done() }) : h('p.alert.alert-error', { role: 'alert' }, t('data.plugin.incomplete')));
   };
@@ -201,7 +207,11 @@ function shortForm(root, ctx, source, current) {
     steps.slice(first).forEach((s, k) => {
       const i = first + k;
       boxes[i].replaceChildren(h('h2', {}, s.label));
-      s.render(boxes[i], ctx, () => (drawing ? undefined : drawFrom(i + 1)));
+      try {
+        s.render(boxes[i], ctx, () => (drawing ? undefined : drawFrom(i + 1)));
+      } catch (e) {
+        boxes[i].append(failure(e));
+      }
     });
     drawing = false;
     return drawTake();
@@ -233,14 +243,25 @@ export async function render(root, ctx, params = []) {
   // the address when the page was asked for: no longer the same, another page was opened meanwhile
   const asked = location.hash;
   const current = await ctx.dataset().catch(() => null);
-  const sources = [...ctx.plugins.filter((p) => p.importSource).map((p) => pluginSource(ctx, current, p)), datasetSource(ctx, current)];
+  // a plugin's source that fails (a text key that is not there): shown in step 1, not to be chosen
+  const sourceOf = (p) => {
+    try { return pluginSource(ctx, current, p); } catch (e) { return { id: p.id, label: p.id, plugin: p, failed: e }; }
+  };
+  const sources = [...ctx.plugins.filter((p) => p.importSource).map(sourceOf), datasetSource(ctx, current)];
   // a plugin with an import source that is off: offered in step 1, switched on at Weiter
-  const off = (ctx.importSourcesOff ?? []).map((p) => ({ ...pluginSource(ctx, current, p), off: true }));
+  const off = (ctx.importSourcesOff ?? []).map((p) => ({ ...sourceOf(p), off: true }));
   const choice = sources.length + off.length > 1;
   let stored = null;
   try { stored = localStorage.getItem(SOURCE); } catch { /* the first one then */ }
   const picked = pickSource(sources, params, stored);
   let { source } = picked;
+  if (source?.failed) {
+    if (picked.step !== 'quelle') {
+      root.append(h('h1', {}, t('nav.takeOver')), failure(source.failed));
+      return;
+    }
+    source = null;
+  }
   if (source && params[0] === source.id) {
     try { localStorage.setItem(SOURCE, source.id); } catch { /* not remembered */ }
   }
@@ -282,7 +303,8 @@ export async function render(root, ctx, params = []) {
     const missing = h('span.muted', { id: 'take-over-missing' }, source ? '' : t('takeOver.missing.source'));
     body.append(h('fieldset.source-choice', { id: 'take-over-sources' }, h('legend', {}, t('takeOver.source.question')),
       [...sources, ...off].map((s) => {
-        const radio = h('input', { type: 'radio', name: 'take-over-source', id: `source-${s.id}`, value: s.id, checked: s === source });
+        const radio = h('input', { type: 'radio', name: 'take-over-source', id: `source-${s.id}`, value: s.id, checked: s === source,
+          disabled: Boolean(s.failed) });
         radio.addEventListener('change', () => {
           if (!radio.checked) return;
           source = s;
@@ -290,7 +312,8 @@ export async function render(root, ctx, params = []) {
           missing.textContent = '';
           drawBar(flowSteps(s, { choice: true }), 0, [true]);
         });
-        return h('label.check-inline', { for: `source-${s.id}` }, radio, ' ', s.label, s.off && h('span.muted', {}, ' ', t('takeOver.source.off')));
+        return h('label.check-inline', { for: `source-${s.id}` }, radio, ' ', s.label, s.off && h('span.muted', {}, ' ', t('takeOver.source.off')),
+          s.failed && h('span.muted', {}, ' ', t('takeOver.source.failed')));
       })));
     weiter.addEventListener('click', async () => {
       if (source.off) {
@@ -315,7 +338,12 @@ export async function render(root, ctx, params = []) {
   if (!step.step && step.id !== 'uebernehmen') {
     const box = h('div', {});
     body.append(box);
-    const request = source.plugin.importSource.render(box, ctx);
+    let request = null;
+    try {
+      request = await source.plugin.importSource.render(box, ctx);
+    } catch (e) {
+      box.append(failure(e));
+    }
     // a source that only gives its request: the core's step Übernehmen below its form
     if (typeof request === 'function') {
       body.append(h('h2', {}, t('takeOver.step.take')), h('p.muted', {}, replacesText(current)),
@@ -327,7 +355,14 @@ export async function render(root, ctx, params = []) {
 
   // the core's step Übernehmen; the blockers passed over named once more
   if (step.id === 'uebernehmen') {
-    const via = await source.via();
+    let via;
+    try {
+      via = await source.via();
+    } catch (e) {
+      body.append(h('h2', {}, t('takeOver.step.take')), failure(e));
+      nav.append(back);
+      return;
+    }
     append(body, [h('h2', {}, t('takeOver.step.take')),
       blockers.length ? h('p.alert', { id: 'take-over-skipped', role: 'note' }, t('takeOver.skipped', { list: blockers.map((b) => b.text).join('; ') })) : null,
       h('p', { id: 'take-over-what' }, source.what()),
@@ -372,7 +407,13 @@ export async function render(root, ctx, params = []) {
   });
   weiter.addEventListener('click', () => { location.hash = stepHref(source.id, next.id); });
   body.append(h('h2', {}, step.step.label));
-  step.step.render(body, ctx, (o) => refresh(o));
+  try {
+    await step.step.render(body, ctx, (o) => refresh(o));
+  } catch (e) {
+    body.append(failure(e));
+    if (back) nav.append(back);
+    return;
+  }
   if (back) nav.append(back);
   append(nav, [anywayLabel, weiter, missing]);
   refresh({ again: false });

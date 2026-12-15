@@ -25,8 +25,15 @@ import { TEXTS } from './texts.js';
 
 const ID = /^[a-z][a-z0-9]{1,30}$/;
 
-/** Checks the optional steps of an import source (docs/plugins.md); a source without them is one step as before. */
-function checkSteps(id, source) {
+/**
+ * Checks the optional steps of an import source (docs/plugins.md); a source without them is one step as before. The
+ * texts it names (label, the label and missing of each step) must exist: a wrong key would stop the page.
+ */
+function checkSteps(id, source, texts) {
+  const known = (key, what) => {
+    if (typeof key !== 'string' || !Object.hasOwn(texts, key)) throw new Error(`plugin ${id}: ${what} is no text ${key}`);
+  };
+  known(source.label, 'importSource.label');
   for (const key of ['setUp', 'blockers']) {
     if (key in source && typeof source[key] !== 'function') throw new Error(`plugin ${id}: importSource.${key} is not a function`);
   }
@@ -41,6 +48,8 @@ function checkSteps(id, source) {
     for (const fn of ['ready', 'render']) {
       if (typeof step[fn] !== 'function') throw new Error(`plugin ${id}: step ${step.id} has no ${fn}`);
     }
+    known(step.label, `step ${step.id} label`);
+    if ('missing' in step) known(step.missing, `step ${step.id} missing`);
   }
 }
 
@@ -59,7 +68,7 @@ export function register(plugin, texts = TEXTS) {
     if (!/^[a-z0-9-]+$/.test(page.path ?? '')) throw new Error(`plugin ${plugin.id}: page path ${page.path}`);
     if (typeof page.render !== 'function') throw new Error(`plugin ${plugin.id}: page ${page.path} has no render`);
   }
-  if (plugin.importSource) checkSteps(plugin.id, plugin.importSource);
+  if (plugin.importSource) checkSteps(plugin.id, plugin.importSource, texts);
   return plugin;
 }
 
