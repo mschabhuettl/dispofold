@@ -104,9 +104,8 @@ case "$TARGET" in
     images=(target/release/bundle/appimage/Dispofold_"${VERSION}"_*.AppImage)
     [ "${#images[@]}" = 1 ] || { echo "expected one AppImage: ${images[*]}"; exit 1; }
     cp "${images[0]}" "$OUT/Dispofold-$VERSION-linux-$(uname -m).AppImage"
-    runtime=${XDG_CACHE_HOME:-$HOME/.cache}/dispofold/appimage-runtime-$(uname -m)
-    if cmp -s -n "$(stat -c %s "$runtime")" "$runtime" "${images[0]}"; then echo "AppImage runtime: the pinned one"
-    else echo "AppImage runtime: differs from the pinned file (sections written by appimagetool?)"; fi
+    "$ROOT/scripts/desktop/check-appimage-runtime.py" \
+      "${XDG_CACHE_HOME:-$HOME/.cache}/dispofold/appimage-runtime-$(uname -m)" "${images[0]}"
     ;;
   windows)
     # Windows SDK and CRT pinned; the cache is reused between builds
