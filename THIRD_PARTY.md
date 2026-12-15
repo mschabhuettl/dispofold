@@ -54,6 +54,9 @@ Dispofold steht unter `AGPL-3.0-only`. Die Lizenzen unten sind damit vereinbar:
 | Eclipse Temurin (Docker-Images) | 21 | GPL 2.0 mit Classpath Exception | Java-Laufzeit |
 | Apache httpd (Docker-Image `httpd:2.4-alpine`, nur `htpasswd`) | 2.4 | Apache 2.0 | nur `scripts/make-env.sh` für Test-Stacks, nicht ausgeliefert |
 | pytest, ruff | siehe `tools/demodata/requirements-dev.txt` | MIT | nur Tests und Lint des Demodaten-Generators |
+| GTK 3, WebKitGTK 4.1, GLib, libsoup 3 und ihre Abhängigkeiten (Pakete von Ubuntu 22.04) | Ubuntu 22.04 | überwiegend LGPL 2.1 oder später, dazu BSD, MIT und weitere freie Lizenzen der Pakete | im AppImage (`usr/lib`), von linuxdeploy mitgenommen; die Copyright-Dateien der Pakete liegen im AppImage unter `usr/share/doc/` |
+| AppImage type2-runtime (mit statisch gelinktem libfuse 3 und squashfuse) | 20251108 | MIT; libfuse LGPL 2.1, squashfuse BSD-2-Clause | Laufzeit am Anfang jeder AppImage-Datei |
+| AppRun (aus `tauri-apps/binary-releases`, Release `apprun-old`) | apprun-old | MIT | Startprogramm im AppImage |
 
 Bei Bryntum gilt: Ausgeliefert wird nur die Community-Stufe. Die Pakete `-trial` und `-thin-trial` sind
 kommerzielle Testversionen und dürfen nicht verwendet werden, ebenso die Stufen Business und Enterprise ohne Lizenz.

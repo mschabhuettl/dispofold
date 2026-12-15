@@ -556,8 +556,9 @@ Eine einzelne Datei, die ohne Installation und ohne Adminrechte läuft und GTK u
   GTK/WebKitGTK) braucht eine neue AppImage-Datei: herunterladen und statt der alten starten, die Daten bleiben.
 - **Deinstallieren:** die Datei löschen. Die Daten in `~/.local/share/dispofold` bleiben.
 - **Nicht getestet:** echte Desktop-Umgebungen und Wayland (geprüft wird unter einem X-Server-Ersatz), das
-  Einhängen über FUSE (die Tests entpacken) und Systeme ohne FUSE mit anderem Aufbau als die Testcontainer
-  (Debian 12, Ubuntu 22.04 und 24.04, Fedora 43, openSUSE Leap 16.0). Einzelheiten in
+  Einhängen über FUSE (die Tests entpacken), der Browser statt des Programmfensters (ohne Grafikbeschleunigung oder
+  mit `--browser`; der Browser des Systems erbt die Umgebung des AppImage) und Systeme ohne FUSE mit anderem Aufbau
+  als die Testsysteme (Ubuntu 24.04 und Container mit Debian 12, Ubuntu 22.04, Fedora 43, openSUSE Leap 16.0). Einzelheiten in
   [release.md](release.md#appimage).
 
 ### Arch Linux: AUR

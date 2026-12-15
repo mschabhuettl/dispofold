@@ -283,7 +283,8 @@ mit der Version des Tags auf):
 - **Hochladen:** nur im Release, nach allen Tests, mit `dispofold-<version>-appimage-SHA256SUMS.txt`.
 
 Nicht getestet: echte Desktop-Umgebungen (der Test läuft unter einem X-Server-Ersatz), Wayland, das Einhängen über
-FUSE (alle Tests entpacken), Systeme ohne FUSE mit anderem Aufbau als den genannten Containern. AppImageUpdate und
+FUSE (alle Tests entpacken), der Browsermodus (der Browser des Systems erbt Variablen wie `GTK_PATH` oder
+`GIO_MODULE_DIR`, die ins AppImage zeigen), Systeme ohne FUSE mit anderem Aufbau als den genannten. AppImageUpdate und
 `.zsync`-Dateien gibt es nicht; das Programm aktualisiert sich über den eingebauten Updater.
 
 ## Flatpak-Repository
