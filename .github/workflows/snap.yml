@@ -154,9 +154,9 @@ jobs:
       - name: snap revert leaves the data alone, and the older revision refuses data of a newer version
         # The data in $SNAP_USER_COMMON, which snapd neither copies to a new revision nor takes back. A normal start
         # (without --data, as from the menu) of each revision shows that this is its default data folder, before and
-        # after the switch; the self-test (which needs --data) runs on that folder. Revision 2 is the same program
-        # declared as version 99.0.0 (app/bundle.json); after it ran, revision 1 (the release's version) must refuse
-        # the data and leave them as they were.
+        # after the switch; the self-test (which needs --data and an empty folder) fills that folder. Revision 2 is
+        # the same program declared as version 99.0.0 (app/bundle.json); after it ran, the launcher of revision 1 (the
+        # release's version) must refuse the data and leave them as they were.
         run: |
           rev() { snap list dispofold | awk 'NR == 2 {print $3}'; }
           data=$HOME/snap/dispofold/common/.local/share/dispofold
@@ -200,12 +200,23 @@ jobs:
           [ "$(rev)" = "$r1" ]
           [ "$(sums)" = "$before" ] || { echo "snap revert changed the data"; exit 1; }
           default_folder
+          # revision 1's launcher, driven as the program window does it: hello with a session secret, then a password
+          # (the version is checked before the password); stdin stays open, its end would mean quit
+          cat > "$out/launcher.sh" <<'EOF'
+          #!/bin/sh
+          exec "$SNAP/usr/lib/Dispofold/runtime/bin/java" -jar "$SNAP/usr/lib/Dispofold/app/dispofold-launcher.jar" \
+            --shell --program-dir "$SNAP/usr/lib/Dispofold" --data "$DATA"
+          EOF
+          secret=$(head -c 32 /dev/urandom | base64 -w0)
           code=0
-          selftest r1 || code=$?
-          echo "revision $r1 on the data of 99.0.0: exit code $code"
-          jq -r '.steps[] | .name + ": " + .detail' "$out/r1.json"
-          [ "$code" != 0 ]
-          [ "$(jq -r '.steps[] | select(.name == "launcher") | .detail' "$out/r1.json")" = desktop.version.dataNewer ]
+          { printf '{"type":"hello","protocol":1,"secret":"%s"}\n{"type":"unlock","password":"not-checked-before-the-version"}\n' "$secret"
+            sleep 30; } |
+            systemd-run --user --wait --pipe --quiet --collect -E HOME -E DATA="$data" \
+              snap run --shell dispofold -c "sh $out/launcher.sh" > "$out/r1-launcher.out" 2> "$out/r1-launcher.err" || code=$?
+          echo "launcher of revision $r1 on the data of 99.0.0: exit code $code"
+          cat "$out/r1-launcher.out"
+          [ "$code" = 1 ]
+          [ "$(jq -r 'select(.type == "failed") | .code' "$out/r1-launcher.out")" = desktop.version.dataNewer ]
           # the release's 0.57.0 has the message without the update command; from the next release on (the launcher of
           # this branch) it is desktop.version.dataNewerPackage, see SupervisorTest
           [ "$(sums)" = "$before" ] || { echo "revision $r1 changed the data"; exit 1; }
@@ -244,6 +255,8 @@ jobs:
             ~/snap-second/
             ~/snap-revert/*.json
             ~/snap-revert/*.log
+            ~/snap-revert/*.out
+            ~/snap-revert/*.err
           if-no-files-found: warn
           retention-days: 30
           overwrite: true
