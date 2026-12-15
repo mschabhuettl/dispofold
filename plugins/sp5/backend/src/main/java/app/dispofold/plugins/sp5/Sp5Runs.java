@@ -30,8 +30,6 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response.Status;
 
-import org.jboss.logging.Logger;
-
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -79,7 +77,8 @@ public class Sp5Runs {
         return t;
     });
 
-    private static final Logger LOG = Logger.getLogger(Sp5Runs.class);
+    // the JDK's logger: plugins use only the plugin API, the model and the platform (PluginArchitectureTest)
+    private static final System.Logger LOG = System.getLogger(Sp5Runs.class.getName());
 
     /** Reads the inputs of a request now, the folder included ({@link Sp5Plugin#inputs} unless a test hangs it). */
     Function<JsonNode, Sp5Plugin.Inputs> readNow;
@@ -178,7 +177,7 @@ public class Sp5Runs {
                 }
                 lastReason = reason;
             }
-            LOG.infof("Last run %s: not checked as current (%s)", id, reason);
+            LOG.log(System.Logger.Level.INFO, "Last run {0}: not checked as current ({1})", id, reason);
         }
 
         /** Whether the settings, the folder and the corrections read now give the run's fingerprint. */
