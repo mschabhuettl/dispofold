@@ -9,8 +9,7 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 gleich beim Push, jetzt erst, wenn die Images aus der Registry ohne Anmeldung gezogen, auf amd64 und arm64 gestartet
 und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt `latest` nicht mehr.
 
-- Docker-Images: neuer Tag `<major>.<minor>` (zum Beispiel `0.58`) für den neuesten Patch einer Version. Dieselben
-  Images, sobald eingerichtet, auch auf Docker Hub unter `docker.io/mschabhuettl` (siehe
+- Docker-Images: neuer Tag `<major>.<minor>` (zum Beispiel `0.58`) für den neuesten Patch einer Version (siehe
   [docs/betrieb.md](docs/betrieb.md), „Erstinstallation aus der Registry“). Die Images tragen die Angaben der Open
   Container Initiative (Version, Commit, Lizenz, Quelle).
 

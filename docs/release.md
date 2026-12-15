@@ -45,13 +45,21 @@ Auf GitHub unter **Settings**, **Secrets and variables**, **Actions**:
    Secrets `MS_PACKAGE_IDENTITY_NAME`, `MS_PUBLISHER_ID` (`CN=...`) und `MS_PUBLISHER_DISPLAY_NAME`: die
    Paketidentität aus Partner Center (**Produktidentität**). Ohne sie überspringt das Release den Job
    `desktop-msix`. Die Variable `MSIX_VARIANT` (`V` oder `U`, ohne sie `V`) wählt die Variante des Pakets.
-9. Für Docker Hub die Variable `DOCKERHUB_NAMESPACE` (das Konto auf Docker Hub) und die Secrets
-   `DOCKERHUB_USERNAME` und `DOCKERHUB_TOKEN` (Zugriffstoken mit Lesen, Schreiben und Löschen; Löschen braucht die
-   API für die Beschreibung der Repositories). Das Release kopiert die Images aus `REGISTRY` nach
+9. Für Docker Hub die Variablen `DOCKERHUB_NAMESPACE` (das Konto auf Docker Hub) und `DOCKERHUB_USERNAME` und das
+   Secret `DOCKERHUB_TOKEN` (Zugriffstoken mit Lesen, Schreiben und Löschen; Löschen braucht die API für die
+   Beschreibung der Repositories). Das Release kopiert die Images aus `REGISTRY` nach
    `docker.io/<namespace>/dispofold-backend` und `-frontend`; der erste Push legt diese Repositories an, wenn es sie
    noch nicht gibt (Sichtbarkeit nach der Einstellung des Kontos, gebraucht wird öffentlich; der Job `dockerhub`
-   prüft das). Ohne die Variable
-   läuft das Release ohne Docker Hub.
+   prüft das). Ohne die Variable läuft das Release ohne Docker Hub.
+
+   **Nach dem ersten erfolgreichen Lauf mit Docker Hub** (Jobs `dockerhub*` grün, Images unter
+   `docker.io/<namespace>` ohne Anmeldung ladbar) die Doku nachziehen; bis dahin nennt sie nur `ghcr.io`:
+   - `docs/betrieb.md`: Tabelle der Auslieferungen (Zeile „Server (Docker)“), Variable `REGISTRY` in der Tabelle der
+     Einstellungen und „Erstinstallation aus der Registry“ (Text und Kommentar im Befehl), jeweils mit
+     `docker.io/<namespace>` und „ab Version X.Y.Z“. Der Text auf Docker Hub folgt beim nächsten Release, das
+     `latest` setzt.
+   - `.env.example`: Kommentar über `REGISTRY`.
+   - README und Anleitung: Liste der Bezugswege.
 
 `RELEASE_TOKEN` und `API_URL` braucht es auf GitHub nicht: Das automatische Job-Token darf Releases anlegen und
 Images nach `ghcr.io` pushen, und die Uploads gehen an die Standardadresse der API. Neue Pakete in `ghcr.io` sind
@@ -164,14 +172,15 @@ Der Release-Workflow macht dann:
      wenn `REGISTRY` gesetzt ist: je Plattform als `<version>-amd64` und `<version>-arm64`, dazu `<version>` für
      beide. Danach prüft **images-check** die gepushten Images so, wie ein Betreiber sie bekommt: ohne Anmeldung
      gezogen, nativ auf amd64 und auf arm64, mit `docker-compose.yml` gestartet und mit dem Rauchtest geprüft. Erst
-     dann setzt **promote-images** `latest`, `latest-amd64`, `latest-arm64` und `<major>.<minor>`, und zwar nur,
+     dann, und erst wenn auch alle anderen Teile des Releases (Linux, Windows, macOS und arm64, Flatpak) erfolgreich
+     waren, setzt **promote-images** `latest`, `latest-amd64`, `latest-arm64` und `<major>.<minor>`, und zwar nur,
      wenn die Version die höchste ist bzw. der höchste Patch ihrer Minor (`scripts/release/image-tags.sh`): Ein
      Patch einer älteren Minor verschiebt `latest` nicht. Beide Jobs braucht die Veröffentlichung.
    - **Docker Hub** (nur mit `DOCKERHUB_NAMESPACE`, Jobs `dockerhub`, `dockerhub-arm64`, `dockerhub-promote`,
      nach `promote-images`): kopiert `<version>` unverändert aus `REGISTRY` (gleiche Digests), prüft, dass beide
      Repositories öffentlich sind, testet die Images wie oben auf amd64 (mit Vergleich der Digests) und arm64 und
-     setzt dann dieselben Tags und die Beschreibung der Repositories (Auszug aus `docs/betrieb.md`,
-     `scripts/release/hub-readme.py`). Docker Hub hält das Release nie auf: Die Veröffentlichung wartet nicht auf
+     setzt dann dieselben Tags und, nur wenn die Version `latest` bekommt, die Beschreibung der Repositories
+     (Auszug aus `docs/betrieb.md`, `scripts/release/hub-readme.py`). Docker Hub hält das Release nie auf: Die Veröffentlichung wartet nicht auf
      diese Jobs, und ein Fehler bleibt eine Warnung im Protokoll des Laufs. Danach den Job neu starten; ein
      privates Repository vorher auf Docker Hub öffentlich stellen.
      **Geändert gegenüber Version 0.57.0:** Bis dahin setzte der Job `images` `latest` gleich beim Push, vor
@@ -193,8 +202,8 @@ Der Release-Workflow macht dann:
    Jeder dieser Teile lädt seine Dateien mit einer eigenen `*-SHA256SUMS.txt` hoch.
 4. Erst wenn alle Teile erfolgreich waren, wird der Entwurf **veröffentlicht**. Scheitert ein
    Teil, bleibt es beim Entwurf. Ausnahme: Die Images liegen dann schon unter `<version>` in der Registry
-   (Schritt 3), sind aber noch keinem veröffentlichten Release zugeordnet; `latest` zeigt dann noch auf die
-   vorige Version, wenn `promote-images` nicht gelaufen ist.
+   (Schritt 3), sind aber noch keinem veröffentlichten Release zugeordnet. `latest` und `<major>.<minor>` zeigen
+   weiter auf die vorige Version: `promote-images` läuft erst, wenn alle Teile erfolgreich waren.
 5. Nach dem Veröffentlichen baut der Job `pages` die Dokumentations-Website aus `docs/` und `README.md` dieses Tags
    und stellt sie auf GitHub Pages: <https://mschabhuettl.github.io/dispofold/>. Die Website zeigt immer die
    Dokumentation des neuesten Releases.
