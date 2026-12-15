@@ -522,6 +522,19 @@ jobs:
           RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
         run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload release-assets
 
+  desktop-appimage:
+    # The AppImage for x86_64 and aarch64 (appimage.yml): built with the release's update key, self-tested without
+    # FUSE, its updater tested on a twin with a throwaway key, uploaded with its SHA-256 file
+    needs: [version, draft]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/appimage.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      publish: true
+    secrets:
+      RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+
   flatpak-remote:
     # The project's own Flatpak repository on GitHub Pages (docs/release.md, flatpak/publish-remote.sh): the bundles
     # of this run as new signed commits on top of the repository there, kept for the Pages job. Inert until the
