@@ -93,7 +93,8 @@ const linkedOption = () => {
 
 /**
  * Focuses field in fold, opened for it: once its content can take the focus (the fold opens with a transition) and
- * again when the core then focuses the step's heading; never away from what the user focused meanwhile.
+ * again if the core then focuses the step's heading; scrolled into view once the fold is open. Never away from what
+ * the user focused meanwhile, and not after the user clicked or typed.
  */
 function focusOption(fold, field) {
   const free = () => {
@@ -106,10 +107,23 @@ function focusOption(fold, field) {
   const onHeading = (e) => {
     if (/^H[12]$/.test(e.target?.tagName ?? '') && e.target.getAttribute('tabindex') === '-1') take();
   };
+  const stop = () => {
+    document.removeEventListener('focusin', onHeading);
+    document.removeEventListener('pointerdown', stop, true);
+    document.removeEventListener('keydown', stop, true);
+  };
+  const opened = (e) => {
+    if (e.target !== fold) return;
+    fold.removeEventListener('transitionend', opened);
+    take();
+    if (document.activeElement === field) field.scrollIntoView?.({ block: 'nearest' });
+  };
   fold.addEventListener('toggle', take, { once: true });
-  fold.addEventListener('transitionend', take, { once: true });
+  fold.addEventListener('transitionend', opened);
   document.addEventListener('focusin', onHeading);
-  setTimeout(() => document.removeEventListener('focusin', onHeading), 5000);
+  document.addEventListener('pointerdown', stop, true);
+  document.addEventListener('keydown', stop, true);
+  setTimeout(stop, 5000);
   fold.open = true;
 }
 
@@ -160,7 +174,8 @@ function renderFolder(root, ctx, next) {
       }, 300);
     }).observe(picker.element, { subtree: true, childList: true, characterData: true });
     root.append(picker.element, status);
-    show(settings);
+    // the step's tick asked anew with the folder checked just now (the core asked before this draw)
+    show(settings).then(() => next());
   }, (e) => root.append(problem(e)));
 }
 
@@ -309,6 +324,8 @@ function renderMonth(root, ctx, next) {
     // in the step's box: the page may not be placed yet
     const field = key && /^[A-Za-z]+$/.test(key) ? root.querySelector(`#sp5-${key}`) : null;
     if (field) {
+      // once: Zurück or a reload to this step leaves the options as they are
+      history.replaceState(null, '', stepHref('monat'));
       const inner = field.closest('details');
       if (inner && inner !== fold) inner.open = true;
       focusOption(fold, field);

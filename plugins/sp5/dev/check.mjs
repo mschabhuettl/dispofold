@@ -346,12 +346,12 @@ export default async function run({ base, browser, check, shots }) {
     if (expected && options.demand) {
       await page.click(`#take-over-blockers a[href="${T}/monat/demand"]`);
       await page.waitForFunction(() => document.activeElement?.id === 'sp5-demand');
-      check('the blocker\'s link opens Monat einlesen with its option opened and focused', page.url().endsWith(`${T}/monat/demand`)
-        && await page.$eval('#sp5-options-box', (d) => d.open));
-      // the focus the user moves stays where it is
-      await page.focus('#sp5-historyMonths');
+      check('the blocker\'s link opens Monat einlesen with its option opened and focused, the address then names the step alone',
+        page.url().endsWith(`${T}/monat`) && await page.$eval('#sp5-options-box', (d) => d.open));
+      // a click on the step's heading right after: the focus stays there
+      await page.click('#main h2[tabindex="-1"]');
       await page.waitForTimeout(600);
-      check('… and leaves a focus moved by the user where it is', (await page.evaluate(() => document.activeElement?.id)) === 'sp5-historyMonths');
+      check('… and leaves the focus where the user clicked', (await page.evaluate(() => document.activeElement?.tagName)) === 'H2');
       // Monat einlesen by any other way: the options stay as they are
       await open(page, `${T}/monat`, '#sp5-run');
       await page.waitForTimeout(600);
@@ -376,7 +376,7 @@ export default async function run({ base, browser, check, shots }) {
         && !verdict?.includes('neuer Bereich'), listed);
       await page.click(`#take-over-blockers li:has-text("neuer Bereich") a`);
       await page.waitForFunction(() => document.activeElement?.id === 'sp5-newAreaDemand');
-      check('its link opens the option of new areas', page.url().endsWith(`${T}/monat/newAreaDemand`) && await page.$eval('#sp5-options-box', (d) => d.open));
+      check('its link opens the option of new areas', page.url().endsWith(`${T}/monat`) && await page.$eval('#sp5-options-box', (d) => d.open));
       await open(page, T, '#sp5-run-summary');
     } else {
       check('a taken new area is no blocker, named on top', verdict?.includes(expected) && !listed?.includes('neuer Bereich'), verdict);
