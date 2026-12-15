@@ -84,7 +84,7 @@ die Regeln der Gruppe Regelverstoß und der Bedarf haben kein einstellbares Gewi
   **Soll in der Schlussrunde (ab 0.43.0):** Eine Änderung, die nur den weichen Wert besser macht, übernimmt die
   Schlussrunde nicht, wenn sie die gezählten Stunden einer Person senkt und die Person danach mehr als die Toleranz
   unter ihrem skalierten Soll liegt, weiter jenseits der Toleranz als vorher. Wer von weit über dem Soll knapp
-  jenseits der Toleranz darunter landet, kommt dem Soll näher und wird nicht gehalten. Innerhalb der Toleranz kostet ein Dienst weniger bei „Sollstunden“ nichts, und
+  jenseits der Toleranz darunter landet, kommt dem Soll näher und wird nicht gehalten. Innerhalb der Toleranz kostet ein Dienst weniger bei „Stunden treffen“ nichts, und
   „Besetzung über dem Mindestbedarf“ allein drängte so Personen Dienst um Dienst aus der Toleranz. Eine Lücke, eine
   Überbesetzung oder eine harte Regel gehen weiter vor. Findet keine einzelne Änderung mehr etwas, gibt die
   Schlussrunde einen Dienst ganz weiter (gleicher Tag, gleiche Schicht): von einer Person über ihrem skalierten Soll,
@@ -320,8 +320,8 @@ Beispiele, was jede Regel verhindert (Personen und Schichten erfunden, Standardw
   Regelverstoß. Ein Spätdienst bis 22:00 am Montag ist erlaubt. Ob eine Abwesenheitsart den ganzen Kalendertag
   schützt, steht bei der Art (`wholeDay`, Stammdaten > Abwesenheitsarten); ohne Angabe schützt eine Art den ganzen
   Tag, wenn sie das Soll kürzt und nicht die Krankmeldung ist, auch Ersatzruhe (eine Nacht vor einem Ersatzruhetag
-  kommt in der Praxis des Betriebs nicht vor). Ebenso geschützt ist ein Ersatzruhetag, den der Solver oder die
-  Planung im Monat verplant, solange keine Abwesenheitsart der Ersatzruhe den ganzen Tag ausdrücklich nicht schützt;
+  kommt in der Praxis des Betriebs nicht vor). Ebenso geschützt ist ein Ersatzruhetag, der im Monat verplant ist, von
+  der Planung oder von Hand, solange keine Abwesenheitsart der Ersatzruhe den ganzen Tag ausdrücklich nicht schützt;
   eine Nacht des Vormonats in einen am Ersten geplanten Ersatzruhetag ist im Monat der
   Ersatzruhe ein Verstoß, weil sie dort verplant wird. Der erste Tag, an dem die Person nicht mehr dabei ist, ist immer geschützt: der Tag nach dem Austritt,
   ebenso der erste Tag eines Ausschlusses (etwa wenn der Import eine ausgetretene Person nach einem abgeschlossenen
@@ -600,10 +600,10 @@ der Erklärung je Person.
 | `family` | Familienregel | je Dienst gegen die Regel | 800 |
 | `onRequest` | Dienst, der nur von Hand geht, von Hand gesetzt | je solchem Dienst; Gewicht fest, nicht einstellbar | 1000 |
 
-**Wichtigkeit.** Die Seite Regeln fasst sechzehn Qualitätsregeln zu Planungszielen zusammen. Die Wichtigkeit eines
+**Wichtigkeit.** Die Seite Regeln fasst sechzehn Qualitätsregeln zu Schwerpunkten der Planung zusammen. Die Wichtigkeit eines
 Ziels setzt die Gewichte seiner Regeln auf ein Vielfaches ihres Standards, gerundet auf ganze Zahlen:
 
-| Planungsziel | Regeln | weniger / normal / mehr | Gewichte |
+| Schwerpunkt | Regeln | weniger / normal / mehr | Gewichte |
 |---|---|---|---|
 | Dienstblöcke | `blockLength`, `isolatedDayOff` | 0,5 / 1 / 2 | 18000 / 36000 / 72000 und 30000 / 60000 / 120000 |
 | Wechsel zwischen Tag und Nacht | `dayNightSwitch`, `dayNightSwitches`, `nightBlock` | 0,5 / 1 / 2 | 10000 / 20000 / 40000, 30000 / 60000 / 120000 und 6000 / 12000 / 24000 |
@@ -733,7 +733,7 @@ Ziels setzt die Gewichte seiner Regeln auf ein Vielfaches ihres Standards, gerun
   2 × 40² = 3200 mal Gewicht. Quadriert, damit kleine Abweichungen wenig und eine ganz andere Verteilung viel
   kosten. Gewicht 100 (bis 0.29.0 der Standard, seit 0.30.0 25), damit die Verteilung den Plan sichtbar prägt: Im Demomonat mit klaren Verteilungen für
   92 Personen (je 300 s) sinkt die Abweichung der Anteile von 0,59 auf 0,29; ein höheres Gewicht (200: 0,25)
-  kostet deutlich mehr Abweichung vom Ziel (Abzug der Sollstunden fast doppelt so hoch) und mehr Tage außerhalb
+  kostet deutlich mehr Abweichung vom Ziel (Abzug bei „Stunden treffen“ fast doppelt so hoch) und mehr Tage außerhalb
   der Blocklänge (476 statt 435). Bedarf und Überbesetzung (Gruppe Bedarf) gehen immer vor.
 - Wechselwirkung: Wer eine Verteilung je Kategorie hat (Früh, Tag, Spät, Nacht), zählt nicht für die
   Abwechslung Dienste, solange die Verteilung besteht; sonst würde diese Regel die Verteilung wieder einebnen.
@@ -761,7 +761,7 @@ Ziels setzt die Gewichte seiner Regeln auf ein Vielfaches ihres Standards, gerun
 - Die Personenansicht zeigt die geplante Verteilung neben der gewohnten.
 - **Beispiel:** Olga macht seit Jahren fast nur Tagdienste (90 % Tag, 10 % Nacht). Die Regel verhindert, dass sie
   in einem Monat plötzlich zur Hälfte Nächte bekommt, nur weil das bei anderen Regeln etwas spart.
-- **Wichtigkeit:** Die Regel gehört zu keinem Planungsziel, ihr Gewicht steht nur unter Erweitert. Der Standard ist
+- **Wichtigkeit:** Die Regel gehört zu keinem Schwerpunkt, ihr Gewicht steht nur unter Erweitert. Der Standard ist
   ab 0.30.0 **25** (bis 0.29.0: 100): Mit 25 gibt es etwa halb so viele Einzeldienste, die Verteilung weicht etwas
   stärker ab (siehe [Raster der Gewichte](#raster-der-gewichte) und [Gewohnte Schichten](#gewohnte-schichten)).
   Gespeicherte Regeln mit dem alten Standard 100 bekommen einmal die 25, ein von Hand gesetztes Gewicht bleibt.
@@ -834,10 +834,10 @@ Eine Einstellung der Regeln, `nightDistribution`:
   Läufen) lag die Wurzel (siehe oben) für Nächte zwischen 6850 und 7270, für Wochenenden zwischen 9170 und 9960
   und für Feiertage zwischen 4780 und 5020. Die Gründe:
   - Die Fairness-Regeln sind zusammen rund 0,4 % der Abzüge der Planqualität. Den Rest tragen gewohnte Verteilung
-    (48 %), Sollstunden (24 %), Blocklänge (16 %), einzelne freie Tage (7 %) und Wünsche (6 %).
+    (48 %), Stunden treffen (24 %), Blocklänge (16 %), einzelne freie Tage (7 %) und Wünsche (6 %).
   - Der Abzug ist eine Wurzel über alle Verglichenen. Wandert ein Dienst von einer Person über dem Mittel zu
     einer darunter, sinkt sie typisch nur um rund 15 bis 60 Punkte (mal Gewicht: 40 bis 185). Ein solcher Tausch zweier
-    Personen am selben Tag kostet dagegen vor allem bei Sollstunden und Verteilung im Median 80 000 bis 110 000.
+    Personen am selben Tag kostet dagegen vor allem bei „Stunden treffen“ und Verteilung im Median 80 000 bis 110 000.
     Er lohnt sich im Median erst beim rund 700- bis 1700-Fachen des Gewichts; zwischen 0,25 und 4 lohnen sich
     praktisch dieselben Tausche.
   - Die Historie (3 Monate) trägt 80 bis 93 % der Last. Sie macht den Ausgleich nicht unmöglich: Ein Monat, der
@@ -925,7 +925,7 @@ Eine Einstellung der Regeln, `nightDistribution`:
 - **Beispiel `forwardRotation`:** Yvonne hat Spät 12-20 und am nächsten Tag Tag 08-16. Die Ruhezeit von 12 h ist
   eingehalten, der Wechsel geht aber rückwärts (Spät auf Tag) und kostet. Tag 08-16 und danach Spät 12-20 kostet
   nichts.
-- **Wichtigkeit:** Die Regel gehört zu keinem Planungsziel, ihr Gewicht (500) steht nur unter Erweitert. Nicht
+- **Wichtigkeit:** Die Regel gehört zu keinem Schwerpunkt, ihr Gewicht (500) steht nur unter Erweitert. Nicht
   gemessen; erwartbar gibt ein höheres Gewicht weniger Rückwärtswechsel, auf Kosten von Blöcken, Wünschen und
   Stunden.
 - Ganze Wochenenden: Samstag und Sonntag desselben Wochenendes, von denen nur einer einen Dienst hat (ein
@@ -933,7 +933,7 @@ Eine Einstellung der Regeln, `nightDistribution`:
   gearbeiteten Wochenenden steckt in `fairWeekends`.
 - **Beispiel `splitWeekend`:** Zoe hätte am Samstag Dienst und am Sonntag frei. Die Regel bevorzugt ein ganz
   freies oder ein ganz gearbeitetes Wochenende: Mit nur einem freien Tag ist das Wochenende kaum Erholung.
-- **Wichtigkeit:** Die Regel gehört zu keinem Planungsziel, ihr Gewicht (300) steht nur unter Erweitert. Nicht
+- **Wichtigkeit:** Die Regel gehört zu keinem Schwerpunkt, ihr Gewicht (300) steht nur unter Erweitert. Nicht
   gemessen; erwartbar gibt ein höheres Gewicht mehr ganze Wochenenden, auf Kosten von Blöcken, Wünschen und
   Stunden. Die freien Sonntage (Regelverstoß) gelten bei jedem Gewicht.
 
@@ -1203,7 +1203,7 @@ bevorzugt, hat daran auf dem synthetischen Monat etwas geändert.
 - **Beispiel `compRestUse`:** Anton hat drei Ersatzruhetage offen. Ohne den Bonus plante der Solver sie nur, wo
   sie anderswo helfen (ein Ersatzruhetag zählt für das Ziel wie ein angerechneter Tag); so könnten sie Monat für
   Monat stehen bleiben. Der Bonus verhindert das.
-- **Wichtigkeit:** Die Regel gehört zu keinem Planungsziel, ihr Gewicht (500 je Tag) steht nur unter Erweitert.
+- **Wichtigkeit:** Die Regel gehört zu keinem Schwerpunkt, ihr Gewicht (500 je Tag) steht nur unter Erweitert.
   Nicht gemessen; erwartbar baut ein höheres Gewicht mehr Ersatzruhe ab, höchstens bis zum Guthaben. Bei 0 plant
   der Solver Ersatzruhe nur, wenn sie aus anderen Gründen passt.
 - Feiertagsarbeit: Arbeit an einem Feiertag, der kein Sonntag ist, bringt einen Ersatzruhetag
@@ -1283,7 +1283,7 @@ Standard aus): Sie wirkt ab diesem Monat, nie auf frühere, auch nicht auf abges
   immer dieselbe Art Dienst bekommt.
 - **Beispiel `areaVariety`:** Felix darf in Bereich A und B arbeiten und hat keine Anteile je Bereich. Zehn Dienste
   nur in A ergeben 45 Paare, fünf in A und fünf in B nur 20; so bleibt er in beiden Bereichen geübt.
-- **Wichtigkeit:** Beide Regeln gehören zu keinem Planungsziel, ihre Gewichte (5 und 1 je Paar) stehen nur unter
+- **Wichtigkeit:** Beide Regeln gehören zu keinem Schwerpunkt, ihre Gewichte (5 und 1 je Paar) stehen nur unter
   Erweitert. Nicht gemessen; erwartbar bringt ein höheres Gewicht mehr Abwechslung, auf Kosten von Blöcken,
   Wünschen und Stunden. Für Personen mit Anteilen je Schichtart bzw. je Bereich gelten sie nicht (siehe Gewohnte
   Verteilung).
