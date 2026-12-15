@@ -37,6 +37,6 @@ if [ -z "$found" ]; then echo "dry run cleanup: no release $TAG, nothing to dele
   echo "dry run cleanup: draft $TAG ($id) deleted"
 fi
 # a draft creates no tag; none may be there
-code=$(curl -sS -o /dev/null -w '%{http_code}' -H @"$HDR" "$API/repos/$REPO/git/refs/tags/$TAG")
+code=$(curl -sS -o /dev/null -w '%{http_code}' -H @"$HDR" "$API/repos/$REPO/git/ref/tags/$TAG")
 [ "$code" = 404 ] || { echo "dry run cleanup: the repository has a tag $TAG (HTTP $code)" >&2; exit 1; }
 echo "dry run cleanup: no tag $TAG in the repository"
