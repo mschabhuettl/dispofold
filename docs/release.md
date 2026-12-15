@@ -43,7 +43,8 @@ Auf GitHub unter **Settings**, **Secrets and variables**, **Actions**:
 
 8. Für das MSIX-Paket für den Microsoft Store (siehe [Microsoft Store (MSIX)](#microsoft-store-msix)) die
    Secrets `MS_PACKAGE_IDENTITY_NAME`, `MS_PUBLISHER_ID` (`CN=...`) und `MS_PUBLISHER_DISPLAY_NAME`: die
-   Paketidentität aus Partner Center (**Produktidentität**). Ohne sie baut das Release kein MSIX-Paket.
+   Paketidentität aus Partner Center (**Produktidentität**). Ohne sie überspringt das Release den Job
+   `desktop-msix`. Die Variable `MSIX_VARIANT` (`V` oder `U`, ohne sie `V`) wählt die Variante des Pakets.
 
 `RELEASE_TOKEN` und `API_URL` braucht es auf GitHub nicht: Das automatische Job-Token darf Releases anlegen und
 Images nach `ghcr.io` pushen, und die Uploads gehen an die Standardadresse der API. Neue Pakete in `ghcr.io` sind
@@ -77,36 +78,54 @@ Das MSIX-Paket (x64) entsteht aus dem portablen ZIP derselben Version auf einem 
   Das ist nur die Paketversion für den Store; das Programm selbst zeigt weiter seine Version x.y.z.
 - **Programmordner** wie im ZIP, ohne `PORTABLE` und mit der Datei `PACKAGE_MANAGER` (erste Zeile leer): Das
   Programm aktualisiert sich nicht selbst, die Updates kommen über den Store (siehe `docs/desktop.md`).
-- **Datenordner, Variante U (Standard):** Die Schreib-Virtualisierung des Dateisystems ist aus
-  (`desktop6:FileSystemWriteVirtualization`, eingeschränkte Fähigkeit `unvirtualizedResources`). Die Daten liegen
-  wie beim Setup im echten `%LOCALAPPDATA%\Dispofold`, beide Wege teilen sie, und sie bleiben beim Entfernen des
-  Pakets.
-- **Variante V (Rückfall, falls der Store die Fähigkeit ablehnt):** `msix.ps1 -Variant V`, im Release die Variable
-  `MSIX_VARIANT` = `V`. Die Virtualisierung bleibt an: Die Daten liegen in der privaten Kopie des Pakets
-  (`%LOCALAPPDATA%\Packages\<Paketfamilie>\LocalCache\Local\Dispofold`) und gehen beim Entfernen des Pakets mit.
-  Java würde sich dann über einen Unix-Socket im virtualisierten Temp-Ordner selbst wecken, dessen Verbindung
-  scheitert; ein ungültiger Socket-Ordner in `runtime\conf\net.properties` lässt Java stattdessen eine
-  Loopback-Verbindung über TCP nehmen. Für Nutzer, die U schon installiert haben, ist ein späterer Wechsel nach V kein
-  reiner Bau-Schalter: Ihre Daten liegen im echten Ordner, den V nur über die Virtualisierung sieht; das wäre vor
-  einem Wechsel eigens zu prüfen.
-- **Fähigkeiten:** `runFullTrust` (Desktop-Programm mit eigenem Backend auf `127.0.0.1`) und
-  `unvirtualizedResources`. Beide sind eingeschränkt; Partner Center fragt bei der Einreichung nach einer Begründung.
+- **Datenordner, Variante V (Store-Paket, Variable `MSIX_VARIANT` = `V`):** Die Schreib-Virtualisierung des
+  Dateisystems bleibt an, das Paket braucht keine eingeschränkte Fähigkeit außer `runFullTrust`. Die Daten liegen in
+  der privaten Kopie des Pakets (`%LOCALAPPDATA%\Packages\<Paketfamilie>\LocalCache\Local\Dispofold`) und gehen beim
+  Entfernen des Pakets ohne Rückfrage mit; ein MSIX-Paket führt dabei keinen Code aus. Ohne Gegenmittel startet das
+  Backend dort nicht: Java weckt seinen Selektor über einen Unix-Socket im Temp-Ordner; der Bind gelingt, die
+  Verbindung im virtualisierten AppData scheitert („Unable to establish loopback connection“, belegt im
+  #39-Experiment, Lauf 49129524867; mit dem Socket-Ordner außerhalb von AppData lief derselbe Selbsttest durch, Lauf
+  49130753810). V trägt deshalb in `runtime\conf\net.properties` einen ungültigen Socket-Ordner ein
+  (`jdk.net.unixdomain.tmpdir`); dann scheitert schon der Bind, und Java nimmt eine Loopback-Verbindung über TCP. Ein
+  fester Ordner ginge auch, lässt sich dort aber nicht je Benutzer angeben (keine Variablen), und im Ordner des Pakets
+  wäre der Socket-Pfad mit dem echten Paketnamen länger als die erlaubten 107 Zeichen.
+- **Variante U** (`msix.ps1 -Variant U`, Standard des Skripts): Die Schreib-Virtualisierung ist aus
+  (`desktop6:FileSystemWriteVirtualization`, eingeschränkte Fähigkeit `unvirtualizedResources`). Die Daten liegen wie
+  beim Setup im echten `%LOCALAPPDATA%\Dispofold` und bleiben beim Entfernen des Pakets. Microsoft beschreibt diese
+  Fähigkeit als derzeit nur für bestimmte Spiele von Microsoft und seinen Partnern gedacht; eine Ablehnung bei der
+  Zertifizierung ist wahrscheinlich. Ein Wechsel zwischen U und V nach der Veröffentlichung ist kein reiner
+  Bau-Schalter: Die Daten bestehender Nutzer lägen am jeweils anderen Ort.
+- **Fähigkeiten:** `runFullTrust` (Desktop-Programm mit eigenem Backend auf `127.0.0.1`), in U dazu
+  `unvirtualizedResources`.
+- **Neben dem Setup:** Für Windows sind Setup-Programm und Store-Paket dieselbe Anwendung. Ist eines offen, holt ein
+  Start des anderen nur dessen Fenster nach vorn, auch in V mit getrennten Daten; wer mit dem Store-Paket arbeiten
+  will, schließt vorher das Programm des Setups. Gleichzeitig laufen sie nur ohne diese Regel (Selbsttest), dann mit
+  eigenem Port und eigener Sperre je Datenordner.
 - **Aufruf:** Der Ausführungsalias `dispofold` startet das Programm aus dem Paket mit Optionen (etwa `--data`).
-- **WebView2:** Das Setup installiert die WebView2-Laufzeit bei Bedarf nach, das MSIX-Paket kann das nicht. Windows 11
-  bringt sie mit, Windows 10 in aller Regel über Windows Update.
+- **WebView2:** Das Setup installiert die WebView2-Laufzeit bei Bedarf nach, das MSIX-Paket kann das nicht (eine
+  Paketabhängigkeit darauf gibt es nur bei Verteilung über App Installer). Windows 11 bringt sie mit, Windows 10 in
+  aller Regel über Windows Update. Fehlt sie, zeigt das Programmfenster vor dem Start des Launchers eine deutsche
+  Meldung mit der Download-Adresse und beendet sich (`desktop-shell/src/main.rs`, `webview_missing`).
 
-Die CI (`msix-test`, mit `WINDOWS_TEST`) baut das Paket in beiden Varianten mit einer Test-Identität (Name in
+Die CI (`msix-test`, mit `WINDOWS_TEST`) baut das Paket in den Varianten U und V mit einer Test-Identität (Name in
 der größten erlaubten Länge), signiert eine Kopie mit einem
 Wegwerf-Zertifikat, installiert sie, startet das Programm normal und mit dem Selbsttest über den Alias und entfernt
 es wieder. Sie prüft dabei: Daten dort, wo die Variante sie hinlegt, und nicht am anderen Ort, keine Datei im
 Programmordner geschrieben, keine Update-Frage, in `versionen\` nur `state.json`, die Programmversion unverändert,
-nach dem Entfernen die Daten in U noch da und in V weg. Danach prüft das Windows App Certification Kit des Runners das Paket (die lokale Vorprüfung des
-Stores; der Bericht liegt als Artefakt `msix-wack-report` bei). Wie der Windows-Test gehört `msix-test` zur CI, die
-auch vor jedem Release läuft; nur das Ergebnis des Certification Kit hält dort ein Release nicht auf.
+neben dem installierten Setup: in beiden Reihenfolgen läuft nur das zuerst geöffnete Programm, und beide Selbsttests
+gleichzeitig enden erfolgreich (Bildschirmfotos als Artefakt `msix-parallel-<Variante>`); nach dem Entfernen die
+Daten in U noch da und in V weg. Danach prüft das Windows App Certification Kit des Runners das Paket (die lokale Vorprüfung des
+Stores; der Bericht liegt als Artefakt `msix-wack-report-<Variante>` bei). Wie der Windows-Test gehört `msix-test` zur
+CI, die auch vor jedem Release läuft; nur das Certification Kit hält dort ein Release nicht auf: Im Lauf eines
+Release-Tags ist sein Schritt bei einem Fehlschlag nur markiert, auf Branches schlägt er fehl, auch wenn das Kit auf dem
+Runner fehlt.
 
-Das Release (Job `desktop-msix`) baut das Paket mit der Identität aus den Secrets, unsigniert (der Store signiert
-es), und legt es als Artefakt des Laufs ab (`Dispofold-<version>-windows-x64-msix`, 30 Tage). Es hängt nicht am
-Release und hält die Veröffentlichung nicht auf. Hochladen und Einreichen in Partner Center macht der Eigentümer.
+Das Release (Job `desktop-msix`, Workflow `msix.yml`) baut das Paket mit der Identität aus den Secrets, unsigniert
+(der Store signiert es), und legt es als Artefakt des Laufs ab (`Dispofold-<version>-windows-x64-msix`). Es hängt
+nicht am Release und hält die Veröffentlichung nicht auf. Hochladen und Einreichen in Partner Center macht der
+Eigentümer, binnen 30 Tagen: dann löscht GitHub das Artefakt. Danach baut **Actions**, **MSIX package**, **Run
+workflow** mit der Version das Paket neu aus dem portablen ZIP des veröffentlichten Release (Skripte und Logos vom
+gewählten Branch); Release und Signatur bleiben unberührt.
 
 ## Release
 

@@ -28,6 +28,10 @@ getrandom = "0.3"
 dirs = "6"
 dunce = "1"
 
+[target.'cfg(windows)'.dependencies]
+# the message about a missing WebView2 runtime, before Tauri starts (same version and features as tauri-plugin-dialog)
+rfd = { version = "0.17", default-features = false, features = ["common-controls-v6"] }
+
 [profile.release]
 strip = true
 lto = true

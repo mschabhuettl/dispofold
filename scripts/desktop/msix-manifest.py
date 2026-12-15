@@ -7,7 +7,7 @@ MS_PUBLISHER_DISPLAY_NAME. Prints none of them. The Store refuses a first versio
 for itself, so x.y.z becomes (x+1).y.z.0: above every earlier package also after 1.0.0. The program itself keeps
 showing x.y.z.
 Variant U (default) keeps the lines of the template marked <!--U-->: file system write virtualization off. Variant V
-(the fallback) drops them: virtualization on, without the restricted capability unvirtualizedResources.
+drops them: virtualization on, without the restricted capability unvirtualizedResources.
 """
 import os
 import re

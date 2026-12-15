@@ -50,7 +50,7 @@ expect "write virtualization off" test "$(attr "$WORK/a.xml" FileSystemWriteVirt
 expect "full trust and unvirtualized resources" bash -c \
   "grep -q 'Name=\"runFullTrust\"' '$WORK/a.xml' && grep -q 'Name=\"unvirtualizedResources\"' '$WORK/a.xml'"
 
-# Variant V (fallback): write virtualization on, without the restricted capability for it
+# Variant V: write virtualization on, without the restricted capability for it
 expect "variant U named explicitly" python3 -I scripts/desktop/msix-manifest.py "$TEMPLATE" 0.57.0 "$WORK/u.xml" U
 expect "variant U is the default" cmp -s "$WORK/a.xml" "$WORK/u.xml"
 expect "fills variant V" python3 -I scripts/desktop/msix-manifest.py "$TEMPLATE" 0.57.0 "$WORK/var-v.xml" V

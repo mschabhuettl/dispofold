@@ -23,8 +23,8 @@ permissions:
 #     With it also: secrets.SIGNPATH_API_TOKEN, vars.SIGNPATH_PROJECT_SLUG, vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG,
 #     optionally vars.SIGNPATH_SIGNING_POLICY_SLUG (default release-signing)
 #   secrets.MS_PACKAGE_IDENTITY_NAME, secrets.MS_PUBLISHER_ID, secrets.MS_PUBLISHER_DISPLAY_NAME  package identity of
-#     the Microsoft Store (Partner Center, Product identity); without them, no MSIX package (desktop-msix)
-#   vars.MSIX_VARIANT      U (default) or V: the MSIX package with or without file system write virtualization
+#     the Microsoft Store (Partner Center, Product identity); without them desktop-msix is skipped
+#   vars.MSIX_VARIANT      V (default) or U: the MSIX package with (V) or without (U) write virtualization (msix.yml)
 # Secrets are passed only to the single steps that need them.
 env:
   REGISTRY: ${{ vars.REGISTRY }}
@@ -38,7 +38,20 @@ jobs:
     timeout-minutes: 5
     outputs:
       version: ${{ steps.tag.outputs.version }}
+      msix: ${{ steps.store.outputs.msix }}
     steps:
+      - name: Store package identity present (secrets MS_*; a job condition cannot read secrets)
+        id: store
+        env:
+          MS_PACKAGE_IDENTITY_NAME: ${{ secrets.MS_PACKAGE_IDENTITY_NAME }}
+          MS_PUBLISHER_ID: ${{ secrets.MS_PUBLISHER_ID }}
+          MS_PUBLISHER_DISPLAY_NAME: ${{ secrets.MS_PUBLISHER_DISPLAY_NAME }}
+        run: |
+          if [ -n "$MS_PACKAGE_IDENTITY_NAME" ] && [ -n "$MS_PUBLISHER_ID" ] && [ -n "$MS_PUBLISHER_DISPLAY_NAME" ]; then
+            echo "msix=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No package identity for the Store (secrets MS_*): no MSIX package."
+          fi
       - id: tag
         run: |
           if ! [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
@@ -296,52 +309,19 @@ jobs:
         run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload release-assets
 
   desktop-msix:
-    # The MSIX package for the Microsoft Store (docs/release.md, Microsoft Store) from the portable ZIP above, with the
-    # Store's package identity from the secrets MS_PACKAGE_IDENTITY_NAME, MS_PUBLISHER_ID and
-    # MS_PUBLISHER_DISPLAY_NAME. Unsigned (the Store signs it), kept as an artifact of this run for the upload in
-    # Partner Center, not attached to the release, and no condition of the publish job. Without the secrets it only
-    # says so. The CI run of the tag builds a package from the same sources with a test identity and installs and
-    # self-tests it (msix-test).
+    # The MSIX package for the Microsoft Store (msix.yml) from the portable ZIP above, kept as an artifact of this run
+    # for the upload in Partner Center; not attached to the release and no condition of the publish job. Skipped
+    # without the Store's package identity (secrets MS_*). The CI run of the tag builds a package from the same
+    # sources with a test identity and installs and self-tests it (msix-test).
     needs: [version, desktop-windows]
-    runs-on: windows-latest
-    timeout-minutes: 20
-    env:
-      VERSION: ${{ needs.version.outputs.version }}
-    steps:
-      - name: Package identity present
-        id: identity
-        shell: pwsh
-        env:
-          MS_PACKAGE_IDENTITY_NAME: ${{ secrets.MS_PACKAGE_IDENTITY_NAME }}
-          MS_PUBLISHER_ID: ${{ secrets.MS_PUBLISHER_ID }}
-          MS_PUBLISHER_DISPLAY_NAME: ${{ secrets.MS_PUBLISHER_DISPLAY_NAME }}
-        run: |
-          $ok = [bool]($env:MS_PACKAGE_IDENTITY_NAME -and $env:MS_PUBLISHER_ID -and $env:MS_PUBLISHER_DISPLAY_NAME)
-          if (-not $ok) { 'No package identity for the Store (secrets MS_*): no MSIX package.' }
-          "ok=$($ok.ToString().ToLower())" >> $env:GITHUB_OUTPUT
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        if: steps.identity.outputs.ok == 'true'
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        if: steps.identity.outputs.ok == 'true'
-        with:
-          name: windows-portable
-          path: windows-out
-      - name: Package
-        if: steps.identity.outputs.ok == 'true'
-        shell: pwsh
-        env:
-          MS_PACKAGE_IDENTITY_NAME: ${{ secrets.MS_PACKAGE_IDENTITY_NAME }}
-          MS_PUBLISHER_ID: ${{ secrets.MS_PUBLISHER_ID }}
-          MS_PUBLISHER_DISPLAY_NAME: ${{ secrets.MS_PUBLISHER_DISPLAY_NAME }}
-          # U (default) or V, see scripts/desktop/msix.ps1
-          MSIX_VARIANT: ${{ vars.MSIX_VARIANT || 'U' }}
-        run: ./scripts/desktop/msix.ps1 -Zip "windows-out\Dispofold-$env:VERSION-windows-portable.zip" -Version $env:VERSION -Out "store\Dispofold-$env:VERSION-windows-x64.msix" -Variant $env:MSIX_VARIANT
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: steps.identity.outputs.ok == 'true'
-        with:
-          name: Dispofold-${{ env.VERSION }}-windows-x64-msix
-          path: store/Dispofold-${{ env.VERSION }}-windows-x64.msix
-          retention-days: 30
+    if: needs.version.outputs.msix == 'true'
+    uses: ./.github/workflows/msix.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+    secrets:
+      MS_PACKAGE_IDENTITY_NAME: ${{ secrets.MS_PACKAGE_IDENTITY_NAME }}
+      MS_PUBLISHER_ID: ${{ secrets.MS_PUBLISHER_ID }}
+      MS_PUBLISHER_DISPLAY_NAME: ${{ secrets.MS_PUBLISHER_DISPLAY_NAME }}
 
   desktop-arm:
     # macOS for Apple Silicon and Linux arm64: built, installed and self-tested on their own runners

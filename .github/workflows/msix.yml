@@ -1,0 +1,63 @@
+name: MSIX package
+
+# The MSIX package for the Microsoft Store (docs/release.md, Microsoft Store) from the portable ZIP of a version, with
+# the Store's package identity from the secrets MS_PACKAGE_IDENTITY_NAME, MS_PUBLISHER_ID and
+# MS_PUBLISHER_DISPLAY_NAME; variant from vars.MSIX_VARIANT (V or U, default V, the Store package). Unsigned (the
+# Store signs it) and kept as an artifact of the run for the upload in Partner Center, never attached to the release.
+# - release.yml calls it with the portable ZIP of its own run (artifact windows-portable).
+# - Run by hand (Actions, MSIX package, Run workflow) it packages the portable ZIP of the published release, for
+#   example when the artifact of the release has expired; it changes nothing at the release.
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+    secrets:
+      MS_PACKAGE_IDENTITY_NAME:
+        required: true
+      MS_PUBLISHER_ID:
+        required: true
+      MS_PUBLISHER_DISPLAY_NAME:
+        required: true
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published version x.y.z
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  msix:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: github.event_name != 'workflow_dispatch'
+        with:
+          name: windows-portable
+          path: windows-out
+      - name: Portable ZIP of the published release
+        if: github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "v$env:VERSION" -R $env:GITHUB_REPOSITORY -p "Dispofold-$env:VERSION-windows-portable.zip" -D windows-out
+      - name: Package
+        shell: pwsh
+        env:
+          MS_PACKAGE_IDENTITY_NAME: ${{ secrets.MS_PACKAGE_IDENTITY_NAME }}
+          MS_PUBLISHER_ID: ${{ secrets.MS_PUBLISHER_ID }}
+          MS_PUBLISHER_DISPLAY_NAME: ${{ secrets.MS_PUBLISHER_DISPLAY_NAME }}
+          MSIX_VARIANT: ${{ vars.MSIX_VARIANT || 'V' }}
+        run: ./scripts/desktop/msix.ps1 -Zip "windows-out\Dispofold-$env:VERSION-windows-portable.zip" -Version $env:VERSION -Out "store\Dispofold-$env:VERSION-windows-x64.msix" -Variant $env:MSIX_VARIANT
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Dispofold-${{ env.VERSION }}-windows-x64-msix
+          path: store/Dispofold-${{ env.VERSION }}-windows-x64.msix
+          retention-days: 30

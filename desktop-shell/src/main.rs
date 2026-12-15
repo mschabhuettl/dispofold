@@ -730,6 +730,19 @@ fn inspector_vars(keys: impl Iterator<Item = std::ffi::OsString>) -> Vec<std::ff
     keys.filter(|k| k.to_string_lossy().to_ascii_uppercase().starts_with("WEBKIT_INSPECTOR")).collect()
 }
 
+const WEBVIEW2_MISSING: &str = "Dispofold braucht die Microsoft Edge WebView2-Laufzeit. Sie fehlt auf diesem \
+    Computer oder ist für dieses Benutzerkonto nicht verfügbar.\n\nBitte sie von \
+    https://developer.microsoft.com/microsoft-edge/webview2/ installieren (Evergreen Bootstrapper) oder die IT fragen \
+    und Dispofold danach neu starten.";
+
+/// Windows: the program window needs the WebView2 runtime; without it a German message instead of the English one of
+/// the window library, before the launcher starts. None for the browser front end or with the runtime there (the
+/// loader may also answer success with no version string).
+#[cfg_attr(not(windows), allow(dead_code))]
+fn webview_missing<E>(window: bool, version: Result<String, E>) -> Option<&'static str> {
+    (window && version.map_or(true, |v| v.is_empty())).then_some(WEBVIEW2_MISSING)
+}
+
 fn main() {
     if !cfg!(debug_assertions) {
         // before WebKit starts; the launcher and the backend inherit the cleaned environment
@@ -771,6 +784,22 @@ fn main() {
         eprintln!("dispofold: software rendering ({why}), the interface opens in the browser; --window opens the program window");
     }
     let use_browser = front != Front::Window;
+    #[cfg(windows)]
+    {
+        if let Some(text) = webview_missing(!use_browser, tauri::webview_version()) {
+            if core.selftest.is_some() {
+                eprintln!("dispofold: {text}");
+            } else {
+                rfd::MessageDialog::new()
+                    .set_level(rfd::MessageLevel::Error)
+                    .set_title("Dispofold")
+                    .set_description(text)
+                    .set_buttons(rfd::MessageButtons::Ok)
+                    .show();
+            }
+            std::process::exit(1);
+        }
+    }
     if software.is_some() && !use_browser && std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
         // the fastest WebKitGTK renderer for software rendering (A7 measurement); only then, because it also turns off
         // hardware acceleration (WebKitGTK 2.52: policy "never"), which a window with a GPU needs
@@ -1167,6 +1196,14 @@ mod tests {
         let r = run(browser_request("POST", "/__shell/quit", &[("Host", host), ("Cookie", &cookie)], ""));
         assert_eq!(r.status(), 405);
         assert!(!core.quitting.load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn webview2_message_only_for_the_window_without_the_runtime() {
+        assert_eq!(webview_missing(true, Err::<String, ()>(())), Some(WEBVIEW2_MISSING));
+        assert_eq!(webview_missing(true, Ok::<String, ()>(String::new())), Some(WEBVIEW2_MISSING));
+        assert_eq!(webview_missing(true, Ok::<String, ()>("131.0.2903.70".into())), None);
+        assert_eq!(webview_missing(false, Err::<String, ()>(())), None);
     }
 
     #[cfg(windows)]

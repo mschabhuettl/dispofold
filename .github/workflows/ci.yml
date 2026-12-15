@@ -494,7 +494,7 @@ jobs:
     # with a throwaway certificate made here, installed, started, self-tested and removed. Checks what the package
     # changes: where the data go (U: the real %LOCALAPPDATA%\Dispofold, kept on removal; V: the package's private
     # copy of AppData, removed with it), nothing written into the program folder, no self-update, the program's own
-    # version; then the Windows App Certification Kit.
+    # version, the package next to the setup on the same computer; then the Windows App Certification Kit.
     if: vars.WINDOWS_TEST == 'true'
     needs: [windows-build]
     runs-on: windows-latest
@@ -515,9 +515,11 @@ jobs:
           name: windows-setup
           path: windows-out
       - name: Package
+        timeout-minutes: 10
         shell: pwsh
         run: ./scripts/desktop/msix.ps1 -Zip windows-out\Dispofold-0.0.0-windows-portable.zip -Version 0.0.0 -Out "$env:RUNNER_TEMP\Dispofold.msix" -Variant $env:VARIANT
       - name: Signed with a throwaway certificate and installed
+        timeout-minutes: 10
         shell: pwsh
         run: |
           # the subject must be the package's publisher; the certificate lives only on this runner
@@ -539,8 +541,10 @@ jobs:
           $virtual = Join-Path $env:LOCALAPPDATA "Packages\$($app.PackageFamilyName)\LocalCache\Local\Dispofold"
           # where the data must land and where they must not
           $data, $other = if ($env:VARIANT -eq 'U') { $real, $virtual } else { $virtual, $real }
-          "install=$($app.InstallLocation)", "data=$data", "other=$other" | Add-Content $env:GITHUB_ENV
-          (Get-ChildItem -Recurse -File $app.InstallLocation | Measure-Object).Count | Set-Content "$env:RUNNER_TEMP\files-before.txt"
+          "install=$($app.InstallLocation)", "data=$data", "other=$other", "pfn=$($app.PackageFamilyName)" | Add-Content $env:GITHUB_ENV
+          # every program file with its hash, compared after the self-test
+          Get-ChildItem -Recurse -File $app.InstallLocation | Get-FileHash | ForEach-Object { "$($_.Hash) $($_.Path)" } |
+            Set-Content "$env:RUNNER_TEMP\files-before.txt"
           Get-Content "$($app.InstallLocation)\PACKAGE_MANAGER" -Raw | ForEach-Object { "PACKAGE_MANAGER: [$($_.Trim())]" }
           if (Test-Path "$($app.InstallLocation)\PORTABLE") { throw 'PORTABLE marker in the package' }
           # the program keeps its own version (the package's is the Store's form of it)
@@ -549,15 +553,20 @@ jobs:
           if ($bundled -ne '0.0.0') { throw "program version $bundled, not 0.0.0" }
           Select-String -Path "$($app.InstallLocation)\runtime\conf\net.properties" -Pattern 'unixdomain' | ForEach-Object Line
       - name: Normal start writes the data where the variant puts them
+        timeout-minutes: 5
         shell: pwsh
         run: |
           if (Test-Path $env:data) { throw "$env:data exists before the start" }
-          $pfn = (Get-AppxPackage $env:MS_PACKAGE_IDENTITY_NAME).PackageFamilyName
-          Start-Process "shell:AppsFolder\$pfn!Dispofold"
+          Start-Process "shell:AppsFolder\$env:pfn!Dispofold"
           for ($i = 0; $i -lt 120 -and -not (Test-Path "$env:data\daten"); $i++) { Start-Sleep 1 }
-          # the program now waits for the password; whatever it writes until then is written
-          Start-Sleep 15
-          "data folder after about $i + 15 s:"
+          # the program then waits for the password: until the data folder stays the same for 5 s, at most 60 s
+          $last = $null; $same = 0
+          for ($j = 0; $j -lt 60 -and $same -lt 5; $j++) {
+            Start-Sleep 1
+            $now = (Get-ChildItem -Recurse -File $env:data -ErrorAction SilentlyContinue | ForEach-Object { "$($_.FullName) $($_.Length)" }) -join ';'
+            if ($now -eq $last) { $same++ } else { $same = 0; $last = $now }
+          }
+          "data folder after $i + $j s:"
           Get-ChildItem -Recurse $env:data -ErrorAction SilentlyContinue | ForEach-Object FullName
           Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -like "$env:install\*" } |
             Format-Table -AutoSize ProcessId, Name, ExecutablePath | Out-String -Width 300
@@ -570,14 +579,15 @@ jobs:
           if (Test-Path $env:other) { throw "data written into $env:other" }
           # the self-test below starts from an empty folder
           Remove-Item -Recurse -Force $env:data
-      - name: Self-test through the execution alias, data in the default folder
+      - name: Self-test through the execution alias with --data %LOCALAPPDATA%\Dispofold (the default folder)
+        timeout-minutes: 10
         shell: pwsh
         run: |
           $alias = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\dispofold.exe'
           if (-not (Test-Path $alias)) { throw "no execution alias $alias" }
           # the default data folder as the program names it; in V the package redirects it to its own copy
           $default = Join-Path $env:LOCALAPPDATA 'Dispofold'
-          $p = Start-Process -Wait -PassThru $alias -ArgumentList '--selftest', "$pwd\result.json", '--data', $default
+          $p = Start-Process -Wait -PassThru $alias -ArgumentList "--selftest `"$pwd\result.json`" --data `"$default`""
           $r = Get-Content -Raw result.json -ErrorAction SilentlyContinue | ConvertFrom-Json
           $r.steps | ForEach-Object { "  $($_.ok) $($_.name) $($_.ms) ms $($_.detail)" }
           if ($p.ExitCode -ne 0 -or -not $r.ok) {
@@ -595,11 +605,105 @@ jobs:
           if (-not (Test-Path "$env:data\daten\db")) { throw "no database in $env:data" }
           "not used ${env:other}: $(-not (Test-Path $env:other))"
           if (Test-Path $env:other) { throw "data written into $env:other" }
-          $after = (Get-ChildItem -Recurse -File $env:install | Measure-Object).Count
-          $before = [int](Get-Content "$env:RUNNER_TEMP\files-before.txt")
-          "files in the program folder before/after: $before / $after"
-          if ($after -ne $before) { throw 'files written into the program folder' }
+          $after = Get-ChildItem -Recurse -File $env:install | Get-FileHash | ForEach-Object { "$($_.Hash) $($_.Path)" }
+          $diff = Compare-Object (Get-Content "$env:RUNNER_TEMP\files-before.txt") $after
+          "program files unchanged (path and hash of $(@($after).Count) files): $(-not $diff)"
+          if ($diff) { $diff | Format-Table -AutoSize | Out-String -Width 300; throw 'program folder changed' }
+      - name: Next to the setup on the same computer
+        # the setup installs into %LOCALAPPDATA%\Dispofold and keeps its data there: which program starts when both are
+        # opened, and whether both can run at once
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          $p = Start-Process -Wait -PassThru windows-out\Dispofold-0.0.0-windows-setup.exe -ArgumentList '/S'
+          if ($p.ExitCode -ne 0) { throw "setup exit code $($p.ExitCode)" }
+          $setupDir = Join-Path $env:LOCALAPPDATA 'Dispofold'
+          $setup = "$setupDir\dispofold.exe"
+          $alias = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\dispofold.exe'
+          function Procs { # the processes of both programs: where from, which part, window title
+            Get-CimInstance Win32_Process |
+              Where-Object { $_.ExecutablePath -like "$env:install\*" -or $_.ExecutablePath -like "$setupDir\*" } |
+              ForEach-Object {
+                [pscustomobject]@{
+                  Id = $_.ProcessId
+                  From = if ($_.ExecutablePath -like "$env:install\*") { 'package' } else { 'setup' }
+                  Part = if ($_.Name -eq 'dispofold.exe') { 'window' } elseif ($_.CommandLine -match 'quarkus-run\.jar') { 'backend' } else { 'launcher' }
+                  Title = (Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue).MainWindowTitle
+                }
+              }
+          }
+          function Settle { # until the processes stay the same for 5 s, at most 60 s
+            $last = $null; $same = 0
+            for ($i = 0; $i -lt 60 -and $same -lt 5; $i++) {
+              Start-Sleep 1
+              $now = (Procs | ForEach-Object { "$($_.Id) $($_.Title)" }) -join ';'
+              if ($now -eq $last) { $same++ } else { $same = 0; $last = $now }
+            }
+          }
+          function StopAll {
+            $ps = @(Procs)
+            $ps | ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }
+            $ps | ForEach-Object { Wait-Process -Id $_.Id -Timeout 60 -ErrorAction SilentlyContinue }
+          }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          New-Item -ItemType Directory -Force parallel | Out-Null
+          function Shot($name) {
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("$pwd\parallel\$name.png")
+          }
+          $failed = @()
+          foreach ($first in 'setup', 'package') {
+            # both programs are one application to Windows: a second start brings the open window to the front
+            "== opened one after the other: $first first"
+            $openSetup = { Start-Process $setup }
+            $openPackage = { Start-Process "shell:AppsFolder\$env:pfn!Dispofold" }
+            if ($first -eq 'setup') { & $openSetup; Settle; & $openPackage } else { & $openPackage; Settle; & $openSetup }
+            Settle
+            Procs | Format-Table -AutoSize | Out-String -Width 300
+            Shot "$first-first"
+            $launchers = @(Procs | Where-Object Part -eq 'launcher')
+            "launchers running: $($launchers.From -join ', ')"
+            if ($launchers.Count -ne 1 -or $launchers[0].From -ne $first) { $failed += "$first first: launchers $($launchers.From -join ', ')" }
+            StopAll
+          }
+          # the self-test skips that rule: both programs at once, each with its own data, must not get in each other's
+          # way (port of the backend, lock of the data folder)
+          "== both self-tests at the same time"
+          $runs = @{
+            setup = @($setup, "$env:RUNNER_TEMP\par-setup", "$env:RUNNER_TEMP\par-setup-data")
+            package = @($alias, "$env:RUNNER_TEMP\par-package", (Join-Path $env:LOCALAPPDATA 'DispofoldPar'))
+          }
+          $started = @{}
+          foreach ($k in $runs.Keys) {
+            $exe, $dir, $dataDir = $runs[$k]
+            $started[$k] = Start-Process -PassThru $exe -ArgumentList "--selftest `"$dir\result.json`" --data `"$dataDir`""
+            $null = $started[$k].Handle # keeps the exit code readable after the process ended
+          }
+          $most = 0
+          while ($started.Values | Where-Object { -not $_.HasExited }) {
+            $most = [math]::Max($most, @(Procs | Where-Object Part -eq 'backend').Count)
+            Start-Sleep 1
+          }
+          "most backends running at once: $most"
+          foreach ($k in $runs.Keys) {
+            $r = Get-Content -Raw "$($runs[$k][1])\result.json" -ErrorAction SilentlyContinue | ConvertFrom-Json
+            "$k self-test: exit code $($started[$k].ExitCode)"
+            $r.steps | ForEach-Object { "  $($_.ok) $($_.name) $($_.ms) ms $($_.detail)" }
+            if ($started[$k].ExitCode -ne 0) { $failed += "$k self-test exit code $($started[$k].ExitCode)" }
+          }
+          if ($most -lt 2) { $failed += 'the two backends did not run at the same time' }
+          if ($failed) { throw ($failed -join '; ') }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: msix-parallel-${{ matrix.variant }}
+          path: parallel
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Removed; U keeps the data, V removes them with the package
+        timeout-minutes: 5
         shell: pwsh
         run: |
           $app = Get-AppxPackage $env:MS_PACKAGE_IDENTITY_NAME
@@ -613,25 +717,30 @@ jobs:
           if ($env:VARIANT -eq 'U' -and -not $kept) { throw 'the data went with the package' }
           if ($env:VARIANT -eq 'V' -and $kept) { throw 'the data of the package are still there' }
       - name: Windows App Certification Kit (the Store's local pre-check)
-        # a check on branches; in the CI run of a release tag it only reports, a new kit on the runner image must not
-        # hold up a release
+        # a check on branches; in the CI run of a release tag it only reports (a warning on the run), a new kit or
+        # runner image must not hold up a release
         continue-on-error: ${{ github.ref_type == 'tag' }}
+        timeout-minutes: 20
         shell: pwsh
         run: |
           $kit = 'C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcert.exe'
-          if (-not (Test-Path $kit)) { 'App Certification Kit not on this runner'; exit 0 }
+          if (-not (Test-Path $kit)) { "::warning::App Certification Kit not on this runner: $kit"; exit 1 }
           New-Item -ItemType Directory wack | Out-Null
           & $kit reset | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "appcert reset exit code $LASTEXITCODE" }
           & $kit test -appxpackagepath "$env:RUNNER_TEMP\Dispofold-test-signed.msix" -reportoutputpath "$pwd\wack\report.xml" | Out-Null
-          "appcert exit code $LASTEXITCODE"
+          $code = $LASTEXITCODE
+          "appcert exit code $code"
+          $left = Get-AppxPackage $env:MS_PACKAGE_IDENTITY_NAME
+          if ($left) { Remove-AppxPackage $left.PackageFullName }
+          if (-not (Test-Path wack\report.xml)) { throw 'no report' }
           [xml]$x = Get-Content -Raw wack\report.xml
           foreach ($t in $x.REPORT.REQUIREMENTS.REQUIREMENT.TEST) {
             "{0,-5} {1}{2}" -f $t.RESULT.InnerText, $t.NAME, $(if ($t.OPTIONAL -eq 'TRUE') { ' (optional)' } else { '' })
             if ($t.RESULT.InnerText -ne 'PASS') { $t.MESSAGES.MESSAGE | Select-Object -First 5 | ForEach-Object { "        $($_.TEXT)" } }
           }
           "overall: $($x.REPORT.OVERALL_RESULT)"
-          $left = Get-AppxPackage $env:MS_PACKAGE_IDENTITY_NAME
-          if ($left) { Remove-AppxPackage $left.PackageFullName }
+          if ($code -ne 0) { throw "appcert exit code $code" }
           if ($x.REPORT.OVERALL_RESULT -ne 'PASS') { throw 'the App Certification Kit does not pass the package' }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
