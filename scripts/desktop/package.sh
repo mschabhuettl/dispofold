@@ -94,9 +94,10 @@ case "$TARGET" in
     ;;
   appimage)
     "$ROOT/scripts/desktop/appimage-tools.sh"
-    # libjvm.so is part of the bundled Java runtime (runtime/lib/server), loaded by its java launcher; linuxdeploy,
-    # which follows the dependencies of every ELF file in the AppImage, would look for it on the system
-    # the pinned AppImage runtime of appimage-tools.sh, instead of the newest download of appimagetool
+    # LDAI_RUNTIME_FILE: the pinned AppImage runtime of appimage-tools.sh, instead of the newest download of
+    # appimagetool. LINUXDEPLOY_EXCLUDED_LIBRARIES: libjvm.so is part of the bundled Java runtime
+    # (runtime/lib/server), loaded by its java launcher; linuxdeploy, which follows the dependencies of every ELF
+    # file in the AppImage, would look for it on the system.
     LDAI_RUNTIME_FILE=${XDG_CACHE_HOME:-$HOME/.cache}/dispofold/appimage-runtime-$(uname -m) \
       LINUXDEPLOY_EXCLUDED_LIBRARIES='libjvm.so' tauri --bundles appimage --verbose # --verbose: linuxdeploy's output
     "$ROOT/scripts/desktop/appimage-tools.sh" --check

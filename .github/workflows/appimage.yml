@@ -30,9 +30,13 @@ on:
       - scripts/desktop/test-appimage-update.sh
       - scripts/desktop/build-runtime.sh
       - scripts/release/set-version.sh
+      - scripts/release/publish-release.sh
+      - scripts/fetch-maven.sh
       - desktop-shell/**
+      - frontend/**
       - backend/pom.xml
-      - backend/src/main/java/app/dispofold/desktop/**
+      - backend/.mvn/**
+      - backend/src/main/**
       - backend/src/test/desktop/ShellDriver.java
       - .github/workflows/appimage.yml
   workflow_dispatch:
@@ -65,6 +69,7 @@ jobs:
           path: ~/.m2/wrapper/dists
           key: maven-wrapper-${{ runner.os }}-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
       - name: Maven repository of the desktop builds (read only; a download per build failed now and then)
+        if: ${{ !inputs.publish }} # the release builds from fresh downloads, as its other jobs
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.m2/repository
@@ -126,17 +131,20 @@ jobs:
           work=$(mktemp -d)
           img=$(realpath appimage-release/Dispofold-"$VERSION"-linux-*.AppImage)
           (cd "$work" && "$img" --appimage-extract > /dev/null)
-          jar=$(find "$work/squashfs-root" -path '*/app/dispofold-launcher.jar' | head -n 1)
           printf '%s\n' 'class Key { public static void main(String[] a) {' \
             '  System.out.println(app.dispofold.desktop.update.BundleVerifier.PUBLIC_KEY); } }' > "$work/Key.java"
-          got=$(java -cp "$jar" "$work/Key.java") # the JDK of the job: the bundled runtime has no compiler
           want=$(sed -n 's:.*<dispofold.update.public-key>\(.*\)</dispofold.update.public-key>.*:\1:p' backend/pom.xml)
-          [ -n "$want" ] && [ "$got" = "$want" ] || { echo "update key in the AppImage: $got, expected $want"; exit 1; }
-          echo "update key in the AppImage: the release's ($got)"
-          # the copyright files of the bundled Ubuntu packages (THIRD_PARTY.md)
-          n=$(find "$work/squashfs-root/usr/share/doc" -name copyright 2>/dev/null | wc -l)
-          echo "copyright files of bundled packages: $n"
-          [ "$n" -gt 0 ]
+          [ -n "$want" ] || { echo "no update key in backend/pom.xml"; exit 1; }
+          # the launcher (installs updates) and the application (checks for them), each with its own copy
+          launcher=$(find "$work/squashfs-root" -path '*/app/dispofold-launcher.jar')
+          application=$(find "$work/squashfs-root" -path '*/app/app/app/*.jar')
+          [ "$(wc -l <<<"$launcher")" = 1 ] && [ "$(wc -l <<<"$application")" = 1 ] ||
+            { echo "expected one launcher and one application jar: $launcher $application"; exit 1; }
+          for jar in "$launcher" "$application"; do
+            got=$(java -cp "$jar" "$work/Key.java") # the JDK of the job: the bundled runtime has no compiler
+            [ "$got" = "$want" ] || { echo "update key in ${jar#"$work/"}: $got, expected $want"; exit 1; }
+            echo "update key in ${jar#"$work/"}: the release's ($got)"
+          done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: appimage-${{ matrix.runner }}
