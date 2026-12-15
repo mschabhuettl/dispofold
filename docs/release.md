@@ -52,6 +52,10 @@ zunächst privat; die Sichtbarkeit stellt man unter **Packages** des Kontos ein.
 
 Gitea hält nur eine Kopie des Codes (`main` und Tags per Push) und führt keine Workflows aus.
 
+9. Für die Paketquellen für deb und rpm (siehe [Paketquellen](#paketquellen)) das Secret `PACKAGES_GPG_KEY`: der
+   private GPG-Signaturschlüssel ohne Passphrase, ASCII-armored. Dazu gehört der öffentliche Schlüssel als Datei
+   `packaging/repo/dispofold-packages.asc` im Repository. Ohne die Datei läuft das Release ohne Paketquellen.
+
 ## Windows- und macOS-Pakete
 
 - **Windows:** braucht keinen eigenen Runner. Setup und portables ZIP entstehen auf dem Linux-Runner
@@ -156,7 +160,11 @@ Der Release-Workflow macht dann:
      `latest` für beide.
    - **Linux:** `.deb` und `.rpm`, dazu das signierte Update-Paket `dispofold-<version>-update.zip`. Das
      Update-Paket wird gleich danach gegen den eingebauten öffentlichen Schlüssel geprüft. Fehlt der Schlüssel
-     oder scheitert die Prüfung, scheitert das Release.
+     oder scheitert die Prüfung, scheitert das Release. Die `.rpm` (auch die arm64-Pakete) werden vor den
+     Prüfsummen mit dem Schlüssel der [Paketquellen](#paketquellen) signiert und gegen dessen öffentlichen Teil
+     geprüft.
+   - **Paketquellen** (Jobs `package-repo` und `package-repo-test`, nach Linux und arm64): siehe
+     [Paketquellen](#paketquellen).
    - **Windows:** Setup und portables ZIP, auf dem Linux-Runner gebaut. Ist SignPath eingerichtet, werden sie
      vor den Prüfsummen signiert (siehe [Windows-Signatur mit SignPath](#windows-signatur-mit-signpath)).
    - **macOS und Linux arm64** (Workflow `desktop-packages.yml`): das dmg und die arm64-Pakete, jeweils
@@ -171,7 +179,10 @@ Der Release-Workflow macht dann:
    Jeder dieser Teile lädt seine Dateien mit einer eigenen `*-SHA256SUMS.txt` hoch.
 4. Erst wenn alle Teile erfolgreich waren, wird der Entwurf **veröffentlicht**. Scheitert ein
    Teil, bleibt es beim Entwurf. Ausnahme: Die Images liegen dann schon in der Registry (Schritt 3), sind aber
-   noch keinem veröffentlichten Release zugeordnet.
+   noch keinem veröffentlichten Release zugeordnet. Das veröffentlichte Release wird nur dann zum neuesten
+   Release („Latest“), wenn sein Tag die höchste Version ist; ein Patch einer älteren Minor lässt „Latest“ (und
+   damit die apt-Quelle) bei der neuesten Version. **Geändert gegenüber Version 0.57.0:** Bis dahin wurde jedes
+   veröffentlichte Release zum neuesten.
 5. Nach dem Veröffentlichen baut der Job `pages` die Dokumentations-Website aus `docs/` und `README.md` dieses Tags
    und stellt sie auf GitHub Pages: <https://mschabhuettl.github.io/dispofold/>. Die Website zeigt immer die
    Dokumentation des neuesten Releases.
@@ -260,6 +271,55 @@ dessen Prüfsumme enthält; alle anderen Dateien, auch Programmfenster und Java-
 
 Die Basis-Images sind in den Dockerfiles mit Digest festgelegt. Für Sicherheitsupdates den Digest erneuern, z. B.
 `docker buildx imagetools inspect eclipse-temurin:21-jre-alpine`.
+
+## Paketquellen
+
+Eine apt-Quelle für die `.deb` und eine rpm-Quelle für die `.rpm` (dnf und zypper), beide für amd64/x86_64 und
+arm64/aarch64 und beide **nur mit der neuesten Version**; ältere Versionen gibt es auf der Release-Seite. Die
+Einrichtung beim Nutzer steht in [Betrieb](betrieb.md#linux-deb-und-rpm). Das eingebaute Update des Programms
+bleibt an, wie bei einem von Hand installierten Paket.
+
+- **apt:** ein flaches Repository unter den Dateien des Release. Der Job `package-repo` hängt `Packages`,
+  `Packages.gz`, `Release`, `InRelease` und `Release.gpg` an den Entwurf; die Quelle
+  `https://github.com/mschabhuettl/dispofold/releases/latest/download/ ./` zeigt mit dem Veröffentlichen auf das
+  neue Release (Vorlage `packaging/repo/dispofold.sources`, `scripts/release/apt-repo.sh`).
+- **rpm:** nur die Metadaten (`repodata/`, `repomd.xml` signiert) liegen auf GitHub Pages unter
+  `packages/rpm/`; jede Datei verweist mit `xml:base` auf die Download-Adresse im Release (Vorlage
+  `packaging/repo/dispofold.repo` mit `gpgcheck=1` und `repo_gpgcheck=1`, `scripts/release/rpm-repo.sh`). Die
+  Pakete selbst liegen nicht auf Pages: Das Flatpak-Repository braucht dort schon den größten Teil des Platzes.
+- **Schlüssel:** „Dispofold Packages“, RSA 4096, ohne Ablaufdatum, Fingerabdruck
+  `B96E 3482 E993 0E39 4189 9575 570B 515E 97C2 C294`. Der öffentliche Teil liegt in
+  `packaging/repo/dispofold-packages.asc` und auf Pages unter `packages/dispofold.asc`, der private nur im Secret
+  `PACKAGES_GPG_KEY` und in der Offline-Sicherung des Eigentümers, mit Widerrufszertifikat. Nur die Schritte, die
+  signieren, bekommen das Secret, und nur in Läufen eines Tags (`scripts/release/with-package-key.sh` lädt ihn in
+  ein Wegwerf-Verzeichnis und prüft, dass er zur Datei passt). Erzeugt wird er auf einem eigenen Rechner, nie in
+  der CI:
+
+  ```bash
+  export GNUPGHOME=$(mktemp -d)
+  gpg --batch --passphrase '' --quick-gen-key "Dispofold Packages" rsa4096 sign never
+  gpg --armor --export "Dispofold Packages" > packaging/repo/dispofold-packages.asc
+  gpg --armor --export-secret-keys "Dispofold Packages"   # Inhalt des Secrets PACKAGES_GPG_KEY
+  gpg --gen-revoke "Dispofold Packages"                   # Widerrufszertifikat, mit dem Schlüssel sichern
+  ```
+
+- **Schlüsselwechsel:** neuen Schlüssel wie oben erzeugen. Übergang: beide öffentlichen Schlüssel in
+  `packaging/repo/dispofold-packages.asc` (der neue zuerst, `with-package-key.sh` nimmt den ersten) und das Secret
+  auf den neuen Schlüssel; ein Release damit veröffentlichen und die Nutzer bitten, die Schlüsseldatei neu zu laden
+  (Befehle in [Betrieb](betrieb.md#linux-deb-und-rpm)). Nach einer Übergangszeit den alten Schlüssel aus der Datei
+  nehmen. Gerät der private Schlüssel in fremde Hände: sofort das Widerrufszertifikat importieren, den
+  widerrufenen Schlüssel in der Datei veröffentlichen, neuen Schlüssel einsetzen und die Nutzer informieren.
+- **Ein- und Ausschalten:** Ohne die Datei `packaging/repo/dispofold-packages.asc` überspringt `package-repo` alles,
+  und die rpm-Pakete bleiben unsigniert. Ohne die Datei, aber mit einer Quelle auf der Website, scheitert der Job,
+  damit ein Deployment nie eine laufende Quelle löscht. Mit der Datei, aber ohne passendes Secret, scheitert das
+  Release.
+- **Test je Release:** `package-repo-test` baut die Quellen mit den Paketen des Release und dem echten Schlüssel,
+  stellt sie im Runner bereit und installiert daraus in Debian 12, Ubuntu 24.04, Fedora 43 und openSUSE Leap 16.0
+  die vorige Version, aktualisiert auf die neue und prüft, dass eine veränderte Paketliste und eine veränderte
+  signierte Liste abgelehnt werden (`scripts/release/test-package-repo.sh`). Erst dann wird veröffentlicht. Nach
+  dem Deployment der Website installiert `package-repo-live` aus den echten Adressen; das hält das Release nicht
+  mehr auf, ein Fehler ist aber rot. Der Workflow `package-repo.yml` macht den Test bei jeder Änderung an den
+  Skripten mit einem Wegwerf-Schlüssel und den Paketen der zwei letzten Releases.
 
 ## Windows-Signatur mit SignPath
 

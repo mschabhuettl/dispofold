@@ -513,6 +513,26 @@ Start, startet aber trotzdem. Das portable ZIP gehört deshalb auf ein lokales L
   `sudo dnf install ./Dispofold-<version>-linux-aarch64.rpm`. Das Paket heißt `dispofold`, das Programm liegt in
   `/usr/lib/Dispofold`, der Befehl ist `dispofold`, dazu ein Eintrag im Anwendungsmenü. Voraussetzungen: GTK 3
   und WebKitGTK 4.1 (zieht der Paketmanager nach).
+- **Aus der Paketquelle** (ab Version 0.58.0; Updates dann mit dem System): Die Quellen haben nur die neueste
+  Version, für amd64/x86_64 und arm64/aarch64, signiert mit dem Schlüssel mit dem Fingerabdruck
+  `B96E 3482 E993 0E39 4189 9575 570B 515E 97C2 C294`.
+
+  ```bash
+  # Debian, Ubuntu
+  sudo install -d /etc/apt/keyrings
+  sudo curl -fsSL -o /etc/apt/keyrings/dispofold.asc https://mschabhuettl.github.io/dispofold/packages/dispofold.asc
+  sudo curl -fsSL -o /etc/apt/sources.list.d/dispofold.sources https://mschabhuettl.github.io/dispofold/packages/dispofold.sources
+  sudo apt update && sudo apt install dispofold
+  # Fedora und andere mit dnf
+  sudo curl -fsSL -o /etc/yum.repos.d/dispofold.repo https://mschabhuettl.github.io/dispofold/packages/dispofold.repo
+  sudo dnf install dispofold
+  # openSUSE
+  sudo zypper addrepo https://mschabhuettl.github.io/dispofold/packages/dispofold.repo
+  sudo zypper install dispofold
+  ```
+
+  Beim ersten Mal fragen dnf und zypper, ob sie dem Schlüssel trauen; der Fingerabdruck muss der obige sein. Das
+  eingebaute Update des Programms bleibt an.
 - **Oberfläche:** Die Oberfläche erscheint im Programmfenster. Nur ohne Grafikbeschleunigung (kein Render-Node unter
   `/dev/dri`, oder Mesa per `LIBGL_ALWAYS_SOFTWARE` bzw. `GALLIUM_DRIVER=llvmpipe` auf Software gestellt) öffnet sie
   sich im Standardbrowser, weil die eingebaute Webansicht (WebKitGTK) dann zu langsam ist; den Grund nennt eine Zeile
