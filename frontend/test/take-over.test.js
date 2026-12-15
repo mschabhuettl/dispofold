@@ -487,6 +487,19 @@ test('the fold names a loaded file that waits for the import', async () => {
   assert.match(take.byId('corrections-fold').textContent, /geladen/);
 });
 
+test('a loaded file without a valid date: the fold says it waits, without "Invalid Date"', async () => {
+  const { p } = plugin('ch');
+  const { ctx } = ctxOf([p]);
+  for (const loaded of ['kein Datum', true]) {
+    withCorrections(ctx, { none: false, loaded, summary: { version: 2, people: 1, existing: 1, fields: {}, skipped: [], overridden: 0, replaced: 0 } });
+    const take = await page(ctx, ['ch', 'uebernehmen']);
+    await tick();
+    const text = take.byId('corrections-fold').textContent;
+    assert.match(text, /geladen, wartet auf die Übernahme/);
+    assert.doesNotMatch(text, /Invalid Date/);
+  }
+});
+
 test('a source of one step has the fold below its form too; the dataset file has neither fold nor note', async () => {
   const id = 'cg';
   const p = register({ id, texts: { [`plugin.${id}.label`]: 'Eine Seite' }, importSource: {
