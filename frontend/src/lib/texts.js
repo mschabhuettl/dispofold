@@ -1427,6 +1427,7 @@ export const TEXTS = {
   'import.checkAreas': 'Bereiche prüfen: alle Personen und Bereiche in einer Tabelle',
   'import.summary': '{people|Person|Personen}, {areas|Bereich|Bereiche}, {shifts|Schicht|Schichten}, Monate {months}.',
   'import.warnings': '{count|Warnung|Warnungen}:',
+  'import.toFix': 'Zum Schritt, der das behebt',
   'import.monthChosen': 'Gewählt ist jetzt {month}.',
   'import.switchMonth': 'Zu {month} wechseln',
   'import.toPlan': 'Zum Dienstplan',

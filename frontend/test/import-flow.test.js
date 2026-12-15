@@ -142,6 +142,19 @@ test('an error shows with all its messages in a shared result region', async () 
   assert.match(result.textContent, /Ungültig.*Erster.*Zweiter/);
 });
 
+test('an error that names where to fix it (an address in the program) links there; another address is no link', async () => {
+  const shown = (params) => {
+    const result = document.createElement('div');
+    const steps = importSteps(setup().ctx, result);
+    return steps.errorAlert(new ApiError(409, 'Neu einlesen', 'plugin.demo.stale', params));
+  };
+  const link = shown({ href: '#/uebernehmen/demo/monat' }).all().find((e) => e.tagName === 'A');
+  assert.equal(link?.getAttribute('href'), '#/uebernehmen/demo/monat');
+  assert.equal(link.textContent, 'Zum Schritt, der das behebt');
+  assert.equal(shown({ href: 'https://example.org' }).all().some((e) => e.tagName === 'A'), false);
+  assert.equal(shown({}).all().some((e) => e.tagName === 'A'), false);
+});
+
 // the step Übernehmen of the guided flow: the button is the confirmation
 function viaOf(ctx, req = { month: '2027-01' }) {
   return { run: (replace, keep) => ctx.api.pluginImport('demo', req, replace, keep), preview: () => ctx.api.pluginImportPreview('demo', req) };
