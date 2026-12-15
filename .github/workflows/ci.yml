@@ -27,6 +27,10 @@ jobs:
           scripts/release/test-image-tags.sh
           scripts/release/test-snap-channel.sh
           scripts/release/hub-readme.py > /dev/null
+      - name: Signing key of the package sources only in package-repo, no workflow hands every secret on
+        run: |
+          scripts/release/check-key-jobs.py --self-test
+          scripts/release/check-key-jobs.py
       - name: MSIX manifest from the template
         run: scripts/desktop/test-msix-manifest.sh
       - name: OCR tools

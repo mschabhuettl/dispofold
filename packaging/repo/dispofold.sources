@@ -1,0 +1,6 @@
+# apt source of Dispofold (newest version only), to /etc/apt/sources.list.d/dispofold.sources; the key to
+# /etc/apt/keyrings/dispofold.asc (docs/betrieb.md, "Linux: .deb und .rpm")
+Types: deb
+URIs: https://github.com/mschabhuettl/dispofold/releases/latest/download/
+Suites: ./
+Signed-By: /etc/apt/keyrings/dispofold.asc
