@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """The signing key of the package sources only in the job that runs no build code (docs/release.md,
-"Paketquellen"): secrets.PACKAGES_GPG_KEY (also written secrets['PACKAGES_GPG_KEY']) may appear in
-.github/workflows/release.yml in the job package-repo only, and in no other workflow (*.yml, *.yaml). Anything that
-hands every secret to code, `secrets: inherit`, toJSON(secrets) or secrets[<expression>], is refused everywhere.
+"Paketquellen"): secrets.PACKAGES_GPG_KEY (also written secrets['PACKAGES_GPG_KEY'], in any case, as GitHub
+ignores the case of secret names) may appear in .github/workflows/release.yml in the job package-repo only, and in
+no other workflow (*.yml, *.yaml). Anything that hands more than named secrets to code is refused everywhere:
+`secrets: inherit`, and in an expression `secrets` not followed by .NAME or ['NAME'] (toJSON(secrets),
+secrets[<expression>], secrets.*, a bare secrets).
 Usage: scripts/release/check-key-jobs.py [--self-test]"""
 import pathlib
 import re
@@ -11,10 +13,12 @@ import tempfile
 
 KEY = "PACKAGES_GPG_KEY"
 ALLOWED = {("release.yml", "package-repo")}
-JOB = re.compile(r"^  ([A-Za-z0-9_-]+):\s*(#.*)?$")
-NAMED = re.compile(r"""secrets\s*(?:\.\s*([A-Za-z0-9_]+)|\[\s*(['"])([A-Za-z0-9_]+)\2\s*\])""")
-EVERY = re.compile(r"secrets\s*:\s*inherit\b|tojson\s*\(\s*secrets\s*\)|secrets\s*\[(?!\s*['\"][A-Za-z0-9_]+['\"]\s*\])",
-                   re.IGNORECASE)
+JOB = re.compile(r"""^  (["']?)([A-Za-z0-9_-]+)\1:\s*(#.*)?$""")
+NAMED = re.compile(r"""\bsecrets\s*(?:\.\s*([A-Za-z0-9_]+)|\[\s*(['"])([A-Za-z0-9_]+)\2\s*\])""", re.IGNORECASE)
+INHERIT = re.compile(r"\bsecrets\s*:\s*inherit\b", re.IGNORECASE)
+EXPRESSION = re.compile(r"\$\{\{(.*?)\}\}")
+# secrets in an expression without a plain name after it
+EVERY = re.compile(r"""\bsecrets\b(?!\s*\.\s*[A-Za-z_]|\s*\[\s*['"][A-Za-z0-9_]+['"]\s*\])""", re.IGNORECASE)
 
 
 def check(root):
@@ -33,11 +37,11 @@ def check(root):
                 in_jobs = False
             m = JOB.match(line)
             if in_jobs and m:
-                job = m.group(1)
-            if EVERY.search(code):
-                problems.append(f"{wf.name}:{n}: hands every secret on ({code.strip()})")
+                job = m.group(2)
+            if INHERIT.search(code) or any(EVERY.search(e) for e in EXPRESSION.findall(code)):
+                problems.append(f"{wf.name}:{n}: hands more than named secrets on ({code.strip()})")
             for m in NAMED.finditer(code):
-                if (m.group(1) or m.group(3)) == KEY:
+                if (m.group(1) or m.group(3)).upper() == KEY:
                     found.add((wf.name, job))
     wrong = sorted(found - ALLOWED, key=str)
     if wrong:
@@ -61,6 +65,15 @@ def self_test():
         "toJSON": ("release.yml", ok_job + "  b:\n    steps:\n      - run: echo '${{ toJSON(secrets) }}'\n", True),
         "expression index": ("release.yml", ok_job + "  b:\n    steps:\n      - env:\n"
                              "          K: ${{ secrets[format('{0}', 'X')] }}\n", True),
+        "lower case name": ("release.yml", ok_job + "  b:\n    steps:\n      - env:\n"
+                            "          K: ${{ secrets.packages_gpg_key }}\n", True),
+        "quoted job key": ("release.yml", ok_job + "  'build':\n    steps:\n      - env:\n"
+                           "          K: ${{ secrets.PACKAGES_GPG_KEY }}\n", True),
+        "object filter": ("release.yml", ok_job + "  b:\n    steps:\n      - run: echo '${{ join(secrets.*, ',') }}'\n",
+                          True),
+        "bare secrets": ("release.yml", ok_job + "  b:\n    steps:\n      - env:\n          K: ${{ secrets }}\n", True),
+        "other named secret": ("release.yml", ok_job + "  b:\n    secrets:\n      T: ${{ secrets.RELEASE_TOKEN }}\n"
+                               "    steps:\n      - run: echo secrets are named\n", False),
     }
     failed = False
     for name, (file, text, expect) in cases.items():
