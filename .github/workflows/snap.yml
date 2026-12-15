@@ -64,9 +64,7 @@ jobs:
           sudo snap install --dangerous out/*.snap
           snap list dispofold
           snap connections dispofold
-          # a strict snap sees neither the runner's /tmp nor hidden folders: the work and result folders in $HOME
-          export TMPDIR=$HOME/snap-selftest-work
-          mkdir -p "$TMPDIR"
+          # the script works in $HOME for a snap (it sees neither /tmp of the runner nor hidden folders)
           scripts/desktop/selftest-package.sh /snap/bin/dispofold "$HOME/snap-selftest"
       - name: Settings > Updates names snap refresh, the program never asks for updates
         run: |

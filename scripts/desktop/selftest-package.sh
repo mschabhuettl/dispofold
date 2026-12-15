@@ -6,8 +6,19 @@
 #   Linux: /usr/bin/dispofold of the installed deb or rpm, run under Xvfb and a D-Bus session (xvfb-run,
 #          dbus-run-session; screenshots with ImageMagick's import when it is there)
 #   macOS: Dispofold.app/Contents/MacOS/dispofold (screenshots with screencapture)
+#   Snap:  /snap/bin/dispofold of a snap installed with --dangerous; a strictly confined snap sees neither /tmp of
+#          the machine nor hidden folders, so the work folder (TMPDIR, also of xvfb-run) is then $HOME/selftest-work
+#          unless TMPDIR is set, and <out-dir> must be in $HOME
 # Needs: jq. Ends with 0 only when the program ends with 0 and its result is ok.
 set -euo pipefail
+case "${1:-}" in
+  /snap/*)
+    TMPDIR=${TMPDIR:-$HOME/selftest-work}
+    mkdir -p "$TMPDIR"
+    export TMPDIR
+    case "$(realpath -m "${2:-.}")/" in "$HOME"/*) ;; *) echo "selftest: a snap writes only into $HOME, <out-dir> is outside"; exit 1 ;; esac
+    ;;
+esac
 if [ "$(uname -s)" = Linux ] && [ -z "${DISPLAY:-}" ]; then
   exec xvfb-run -a -s "-screen 0 1440x900x24" dbus-run-session -- "$0" "$@"
 fi
