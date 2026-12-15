@@ -47,10 +47,11 @@ function plugin(id, { monthReady = true, blockers = [], setUp } = {}) {
     render() { drawn.push('single'); },
     steps: [
       { id: 'ordner', label: `plugin.${id}.ordner`, setup: true, ready: async () => true, render: (root) => { drawn.push('ordner'); root.append('Ordnerwahl'); } },
-      { id: 'monat', label: `plugin.${id}.monat`, missing: `plugin.${id}.missing`, ready: async () => monthReady, render: () => { drawn.push('monat'); } },
+      { id: 'monat', label: `plugin.${id}.monat`, missing: `plugin.${id}.missing`, ready: async () => monthReady,
+        render: (_root, _ctx, next) => { drawn.push('monat'); drawn.next = next; } },
     ],
     request: async () => ({ month: '2027-01' }),
-    blockers: async () => blockers,
+    blockers: async () => (typeof blockers === 'function' ? blockers() : blockers),
     ...(setUp === undefined ? {} : { setUp: () => setUp }),
   } });
   return { p, drawn };
@@ -96,7 +97,7 @@ test('a step not ready: Weiter off with the sentence of the source; a later step
   assert.ok(root.byId('take-over-first').textContent.includes('Monat einlesen'));
   assert.equal(root.byId('take-over-next').disabled, true);
   assert.equal(root.byId('take-over-missing').textContent, 'Zuerst den Monat einlesen.');
-  assert.deepEqual(drawn, ['monat']);
+  assert.deepEqual([...drawn], ['monat']);
 });
 
 test('blockers: Weiter after the last step only with "Trotzdem weiter"; Übernehmen names them once more', async () => {
@@ -125,7 +126,7 @@ test('without blockers there is no "Trotzdem weiter" and no line of passed block
   const { p } = plugin('dd');
   const { ctx } = ctxOf([p]);
   const last = await page(ctx, ['dd', 'monat']);
-  assert.equal(last.byId('take-over-anyway'), undefined);
+  assert.equal(last.all().find((e) => e.children.includes(last.byId('take-over-anyway'))).hidden, true, 'no tick without blockers');
   assert.equal(stray(last), false, last.textContent);
   assert.equal(last.byId('take-over-next').disabled, false);
   const take = await page(ctx, ['dd', 'uebernehmen']);
@@ -142,7 +143,7 @@ test('set up: the short form with the setup in one line, the other steps and Üb
   const line = root.byId('take-over-setup');
   assert.ok(line.textContent.startsWith('Einrichtung: Ordner ✓'), line.textContent);
   assert.equal(line.all().find((e) => e.tagName === 'A').attributes.href, '#/uebernehmen/ee/ordner');
-  assert.deepEqual(drawn, ['monat'], 'only the steps after the setup');
+  assert.deepEqual([...drawn], ['monat'], 'only the steps after the setup');
   const run = root.all().find((e) => e.tagName === 'BUTTON' && e.textContent === 'Übernehmen');
   assert.equal(run.disabled, false);
   assert.equal(root.byId('take-over-anyway-take'), undefined);
@@ -194,4 +195,20 @@ test('opened without a step: the address names the step shown, so the browser\'s
   replaced.length = 0;
   await page(ctxOf([p]).ctx, ['jj']);
   assert.deepEqual(replaced, ['#/uebernehmen/jj/monat']);
+});
+
+test('blockers that cannot be read block too; blockers read again when the last step says it is done anew', async () => {
+  const { p } = plugin('kk', { blockers: () => { throw new Error('Server weg'); } });
+  const root = await page(ctxOf([p]).ctx, ['kk', 'monat']);
+  assert.equal(root.byId('take-over-next').disabled, true);
+  const labelOf = (r) => r.all().find((e) => e.children.includes(r.byId('take-over-anyway')));
+  assert.equal(labelOf(root).hidden, false);
+  let list = [];
+  const { p: q, drawn } = plugin('ll', { blockers: () => list });
+  const changing = await page(ctxOf([q]).ctx, ['ll', 'monat']);
+  assert.equal(changing.byId('take-over-next').disabled, false);
+  list = [{ text: 'Kein Mindestbedarf' }];
+  await drawn.next();
+  assert.equal(changing.byId('take-over-next').disabled, true);
+  assert.equal(labelOf(changing).hidden, false);
 });

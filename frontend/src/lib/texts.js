@@ -1454,6 +1454,7 @@ export const TEXTS = {
   'takeOver.file.loaded': 'Geladen: {name} mit {people} Personen, {areas} Bereichen und {shifts} Schichten.',
   'takeOver.result.note': 'Bis zum Übernehmen ändert sich nichts in Dispofold.',
   'takeOver.anyway': 'Trotzdem weiter',
+  'takeOver.blockers.failed': 'Ob etwas die Planung verhindert, ließ sich nicht prüfen: {message}',
   'takeOver.anywayTake': 'Trotzdem übernehmen',
   'takeOver.setUp': 'Einrichtung:',
   'takeOver.change': 'ändern',

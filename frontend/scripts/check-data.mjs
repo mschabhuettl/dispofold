@@ -106,6 +106,9 @@ try {
     && (await page.locator('#take-over-missing').innerText()) === 'Zuerst eine Datensatz-Datei wählen.');
   check('the month picker is hidden on the page', await page.isHidden('.month-picker'));
   check('opened without a step, the address names the step shown', page.url().endsWith('#/uebernehmen/datei/laden'), page.url());
+  await page.click('#nav a[data-group="data"]');
+  await page.waitForFunction(() => location.hash === '#/uebernehmen/datei/laden' && document.querySelector('#dataset-file'));
+  check('the menu entry on the page itself opens it again at the step shown', true);
   await go('#/uebernehmen/datei/uebernehmen', '#dataset-file');
   check('a later step by address opens the first open one, with a sentence', page.url().endsWith('#/uebernehmen/datei/laden')
     && (await page.locator('#take-over-first').innerText()).includes('Datei laden'), page.url());

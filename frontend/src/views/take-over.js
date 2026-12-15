@@ -116,10 +116,10 @@ function pluginSource(ctx, current, p) {
   };
 }
 
-/** What blocks the planning by the source (none without blockers; one that fails counts as none). */
+/** What blocks the planning by the source (none without blockers); one that fails is a blocker itself. */
 async function blockersOf(source) {
   if (!source?.blockers) return [];
-  try { return (await source.blockers()) ?? []; } catch { return []; }
+  try { return (await source.blockers()) ?? []; } catch (e) { return [{ text: t('takeOver.blockers.failed', { message: e?.message || String(e) }) }]; }
 }
 
 /** The core's source: a dataset file in the steps Datei laden and Ergebnis, then the core's step Übernehmen. */
@@ -230,6 +230,8 @@ async function doneOf(steps, source, ctx, blockers) {
 }
 
 export async function render(root, ctx, params = []) {
+  // the address when the page was asked for: no longer the same, another page was opened meanwhile
+  const asked = location.hash;
   const current = await ctx.dataset().catch(() => null);
   const sources = [...ctx.plugins.filter((p) => p.importSource).map((p) => pluginSource(ctx, current, p)), datasetSource(ctx, current)];
   // a plugin with an import source that is off: offered in step 1, switched on at Weiter
@@ -251,7 +253,7 @@ export async function render(root, ctx, params = []) {
   const step = steps[index];
   // the address names the step shown (also when none was named), so the browser's Zurück leads back to it; a source
   // without steps keeps its own address
-  if (redirected || (picked.step == null && step.id)) history.replaceState(null, '', step.id === 'quelle' ? '#/uebernehmen/quelle' : stepHref(source.id, step.id));
+  if ((redirected || (picked.step == null && step.id)) && location.hash === asked) history.replaceState(null, '', step.id === 'quelle' ? '#/uebernehmen/quelle' : stepHref(source.id, step.id));
 
   const bar = h('ol.take-over-steps', { id: 'take-over-steps', 'aria-label': t('takeOver.steps') });
   // done steps have a check mark; a step up to the first open one is a link (none of a plugin still off)
@@ -336,13 +338,27 @@ export async function render(root, ctx, params = []) {
 
   // a step of the source: Weiter once it is ready; after the last one with blockers only with "Trotzdem weiter"
   const next = steps[index + 1];
-  const own = next.id === 'uebernehmen' ? blockers : [];
+  const last = next.id === 'uebernehmen';
+  let own = last ? blockers : [];
   const weiter = h('button.btn.btn-primary', { type: 'button', id: 'take-over-next', disabled: !done[index] }, t('takeOver.next'));
   const missing = h('span.muted', { id: 'take-over-missing' });
-  const anyway = own.length ? h('input', { type: 'checkbox', id: 'take-over-anyway', checked: passed.get(source.id) === blockerKey(own) }) : null;
-  const refresh = async ({ go = false } = {}) => {
+  const anyway = last && source.blockers ? h('input', { type: 'checkbox', id: 'take-over-anyway' }) : null;
+  const anywayLabel = anyway && h('label.check-inline', {}, anyway, t('takeOver.anyway'));
+  // the tick only with blockers, ticked when exactly these were passed over
+  const showAnyway = () => {
+    if (!anyway) return;
+    anywayLabel.hidden = !own.length;
+    anyway.checked = own.length > 0 && passed.get(source.id) === blockerKey(own);
+  };
+  showAnyway();
+  // next() of the step: asks ready again and, after the last step, the blockers (a new result may have others)
+  const refresh = async ({ go = false, again = true } = {}) => {
     let ready = false;
     try { ready = await step.step.ready(ctx); } catch { /* not ready */ }
+    if (last && again) {
+      own = await blockersOf(source);
+      showAnyway();
+    }
     done[index] = isDone(ready, own, passed.get(source.id));
     weiter.disabled = !done[index];
     missing.textContent = done[index] ? '' : ready ? t('takeOver.missing.blockers') : step.step.missing ?? '';
@@ -352,12 +368,12 @@ export async function render(root, ctx, params = []) {
   anyway?.addEventListener('change', () => {
     if (anyway.checked) passed.set(source.id, blockerKey(own));
     else passed.delete(source.id);
-    refresh();
+    refresh({ again: false });
   });
   weiter.addEventListener('click', () => { location.hash = stepHref(source.id, next.id); });
   body.append(h('h2', {}, step.step.label));
   step.step.render(body, ctx, (o) => refresh(o));
   if (back) nav.append(back);
-  append(nav, [anyway && h('label.check-inline', {}, anyway, t('takeOver.anyway')), weiter, missing]);
-  refresh();
+  append(nav, [anywayLabel, weiter, missing]);
+  refresh({ again: false });
 }
