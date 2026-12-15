@@ -1,6 +1,7 @@
 // Fairness-Übersicht: "Fällt auf" in plain sentences, dot strips of the key figures, and the sortable table of all
 // metrics behind a disclosure. Planners and viewers get the same sections; viewers lack the personal figures (the
 // loads, hours against the goal, account, wishes).
+import { disclosure } from '../lib/disclosure.js';
 import { monthDates, monthLabel } from '../lib/dates.js';
 import { fmt, h, svg } from '../lib/dom.js';
 import { fairnessRows, KEY_METRICS, metricSpreads, metricsFor, nightOutside, nightReasonText, sortRows, standoutReasons, standouts } from '../lib/fairness.js';
@@ -36,7 +37,7 @@ export async function render(root, ctx) {
     h('h2', {}, t('fairness.spreadHeading')),
     h('p.muted', {}, t('fairness.spreadHelp')),
     h('div.grid-2', {}, keyMetrics.map((m) => spreadStrip(m, rows, spreads[m.id]))),
-    h('details.fairness-all', { id: 'fairness-table' }, h('summary', {}, h('h2', {}, t('fairness.tableHeading'))),
+    disclosure({ id: 'fairness-table', variant: 'b', title: h('h2.fold-title', {}, t('fairness.tableHeading')) },
       ctx.canEdit ? h('p.fairness-measure', {}, t('fairness.measure')) : '',
       analysis.people.some(nightOutside) ? h('p.muted', {}, t('fairness.nightHelp'),
         rows.some((r) => nightShareIgnored(r.stats, r.person.shiftMix)) ? [' ', t('mix.never.help')] : '') : '',

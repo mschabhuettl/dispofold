@@ -43,7 +43,7 @@ export async function render(root, ctx, params = []) {
   let timer = null;
   let demoRun = false; // the running planning was started here with the moves of the demo data
   let refreshTimer = null;
-  const popover = createPopover('.cell-btn, .gap-btn');
+  const popover = createPopover('.cell-btn, .gap-btn, .legend-button');
   let disposed = false;
   let polling = false;
   let pollFailures = 0;
@@ -106,6 +106,7 @@ export async function render(root, ctx, params = []) {
           drawTable();
         } }, NAME_MODES.map((m) => h('option', { value: m, selected: m === nameMode }, NAME_LABELS[m])))),
       h('span.spacer', {}),
+      dataset.people.length > 0 && legendBox(legend(dataset, canEdit), popover),
       // all wishes of the month with their result, for planners (viewers get no wishes)
       canEdit && h('button.btn.btn-secondary', { type: 'button', id: 'wish-overview-open', onclick: () => openWishes() }, t('roster.wishes')),
       outputMenu(() => [printItem(), canEdit && exportItems(api, month, state.solving),
@@ -123,7 +124,7 @@ export async function render(root, ctx, params = []) {
     // without data: what to do first (planners), and no empty grid
     !dataset.people.length && (canEdit ? emptyStart(ctx) : h('p.alert', {}, t('common.noMasterdataReadonly'))),
     status,
-    dataset.people.length > 0 && [jump, legendBox(legend(dataset, canEdit)), swapBar, table],
+    dataset.people.length > 0 && [jump, swapBar, table],
     print,
   ]);
 
@@ -181,7 +182,7 @@ export async function render(root, ctx, params = []) {
 
   function drawTable() {
     const active = document.activeElement?.dataset?.cell ?? null;
-    closePopover();
+    if (!legendOpen()) closePopover();
     const marks = protectedMarks(analysis?.protectedHits, state.previousIntoProtectedDay, month);
     const grid = buildGrid({ dataset, period, plan: state.plan, month, areaId: areaId || null, search, onRequest, marks });
     const gapDays = new Map();
@@ -619,7 +620,8 @@ export async function render(root, ctx, params = []) {
    * Something the planner is in the middle of: an open cell popover or dialog, picking the second cell of a swap, or
    * typing in a field. A refresh then waits, so that nothing is closed or redrawn under the planner's hands.
    */
-  const busy = () => popover.isOpen() || swapFrom != null || swapAsking || document.querySelector('dialog[open]') != null
+  const legendOpen = () => root.querySelector('.legend-button')?.getAttribute('aria-expanded') === 'true';
+  const busy = () => (popover.isOpen() && !legendOpen()) || swapFrom != null || swapAsking || document.querySelector('dialog[open]') != null
     || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
 
   /** Every REFRESH_INTERVAL_MS while visible and nothing is being solved (polling covers that) or done meanwhile. */

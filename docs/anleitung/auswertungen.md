@@ -22,7 +22,7 @@ sind, je Person und mit den Vormonaten.
 - **Die wichtigsten Kennzahlen:** je ein Streifen für Nächte, Wochenenden, Feiertage und **Stunden gegen Ziel**
   (geplante und angerechnete Stunden minus Ziel; nur für die Planung). Jeder Punkt ist eine Person, der Strich der
   Schnitt, der Rahmen reicht vom Minimum bis zum Maximum.
-- **Alle Kennzahlen:** zugeklappt; eine Tabelle, nach jeder Spalte sortierbar (Klick auf die Überschrift), die in
+- **Alle Kennzahlen:** mit **anzeigen** / **ausblenden** aufklappbar, im Druck offen; eine Tabelle, nach jeder Spalte sortierbar (Klick auf die Überschrift), die in
   ihrem eigenen Kasten seitlich scrollt, Kopfzeile und Namen bleiben stehen. Die Spalten: geplante Stunden,
   Stunden gegen Ziel, Stundenkonto danach, Nächte, Wochenenden im Dienst, freie Wochenenden, Feiertage, fair
   verteilte Dienste, Einzeldienste, Wunscherfüllung, Ersatzruhe offen, die Belastungen der Fairness-Regeln, dazu die
