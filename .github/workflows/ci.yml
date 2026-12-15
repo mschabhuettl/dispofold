@@ -591,17 +591,24 @@ jobs:
           "data left in ${real}:"; Get-ChildItem $real -ErrorAction SilentlyContinue | ForEach-Object Name
           if (Get-AppxPackage $env:MS_PACKAGE_IDENTITY_NAME) { throw 'still installed' }
           if (-not (Test-Path "$real\daten\db")) { throw 'the data went with the package' }
-      - name: Windows App Certification Kit (report only, the Store runs its own)
+      - name: Windows App Certification Kit (the Store's local pre-check)
         shell: pwsh
         run: |
           $kit = 'C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcert.exe'
           if (-not (Test-Path $kit)) { 'App Certification Kit not on this runner'; exit 0 }
           New-Item -ItemType Directory wack | Out-Null
           & $kit reset | Out-Null
-          & $kit test -appxpackagepath "$env:RUNNER_TEMP\Dispofold-test-signed.msix" -reportoutputpath "$pwd\wack\report.xml"
+          & $kit test -appxpackagepath "$env:RUNNER_TEMP\Dispofold-test-signed.msix" -reportoutputpath "$pwd\wack\report.xml" | Out-Null
           "appcert exit code $LASTEXITCODE"
-          Get-Content wack\report.xml -ErrorAction SilentlyContinue | Select-Object -First 400
-          Remove-AppxPackage (Get-AppxPackage $env:MS_PACKAGE_IDENTITY_NAME -ErrorAction SilentlyContinue).PackageFullName -ErrorAction SilentlyContinue
+          [xml]$x = Get-Content -Raw wack\report.xml
+          foreach ($t in $x.REPORT.REQUIREMENTS.REQUIREMENT.TEST) {
+            "{0,-5} {1}{2}" -f $t.RESULT.InnerText, $t.NAME, $(if ($t.OPTIONAL -eq 'TRUE') { ' (optional)' } else { '' })
+            if ($t.RESULT.InnerText -ne 'PASS') { $t.MESSAGES.MESSAGE | Select-Object -First 5 | ForEach-Object { "        $($_.TEXT)" } }
+          }
+          "overall: $($x.REPORT.OVERALL_RESULT)"
+          $left = Get-AppxPackage $env:MS_PACKAGE_IDENTITY_NAME
+          if ($left) { Remove-AppxPackage $left.PackageFullName }
+          if ($x.REPORT.OVERALL_RESULT -ne 'PASS') { throw 'the App Certification Kit does not pass the package' }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
