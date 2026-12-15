@@ -25,13 +25,17 @@ no_fuse() {
   fi
 }
 
-# every library of the program and of the libraries in the AppImage is found (the Java runtime loads its own)
+# every library of the program and of the libraries in the AppImage is found, with the AppImage's own library
+# folders on the search path as its start sets them (libjvm.so: the Java runtime loads its own)
 libs_found() {
-  local work missing
+  local work root dirs missing
   work=$(mktemp -d)
   (cd "$work" && "$IMG" --appimage-extract > /dev/null)
-  missing=$(find "$work/squashfs-root/usr/bin" "$work/squashfs-root/usr/lib" -path '*/usr/lib/Dispofold' -prune -o \
-    -type f \( -name '*.so*' -o -perm -u+x \) -print0 | { xargs -0 ldd 2>/dev/null || true; } | awk '/not found/ {print $1}' | sort -u)
+  root=$work/squashfs-root
+  dirs=$(find "$root/usr/lib" -path "$root/usr/lib/Dispofold" -prune -o -name '*.so*' -printf '%h\n' | sort -u | paste -sd:)
+  missing=$(find "$root/usr/bin" "$root/usr/lib" -path "$root/usr/lib/Dispofold" -prune -o \
+    -type f \( -name '*.so*' -o -perm -u+x \) -print0 | { LD_LIBRARY_PATH=$dirs xargs -0 ldd 2>/dev/null || true; } |
+    awk '/not found/ && $1 != "libjvm.so" {print $1}' | sort -u)
   rm -rf "${work:?}"
   [ -z "$missing" ] || { echo "libraries the system must have, missing here: ${missing//$'\n'/ }"; exit 1; }
 }
@@ -66,7 +70,7 @@ case "$IMAGE" in
   debian* | ubuntu*) deps="apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
       --no-install-recommends xvfb xauth dbus jq fonts-dejavu-core $DESKTOP_DEB > /dev/null" ;;
   # rpm systems: the desktop libraries by the name they provide, the same on x86_64 and aarch64
-  fedora*) deps="dnf -y -q install xorg-x11-server-Xvfb xorg-x11-xauth util-linux dbus-daemon jq dejavu-sans-fonts \
+  fedora*) deps="dnf -y -q install xorg-x11-server-Xvfb xorg-x11-xauth util-linux findutils dbus-daemon jq dejavu-sans-fonts \
       mesa-dri-drivers $DESKTOP_RPM > /dev/null" ;;
   opensuse*) deps="zypper -n -q install --no-recommends xvfb-run xauth /usr/bin/dbus-run-session jq dejavu-fonts \
       Mesa-dri $DESKTOP_RPM > /dev/null" ;;
