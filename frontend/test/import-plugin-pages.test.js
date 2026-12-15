@@ -239,7 +239,7 @@ test('in the guided flow: what blocks the planning after a run, each with the pl
   const step = (id) => `#/uebernehmen/${plugin.id}/${id}`;
   const option = (key) => `#/fachleute/einlesen/${key}`;
   assert.deepEqual(blockers.map((b) => b.href), [option('demand'), option('newAreaDemand'), step('zuordnung')]);
-  assert.match(blockers[0].text, /Mindestbedarf.*Option „Bedarf“ unter Für Fachleute → Einlesen/);
+  assert.match(blockers[0].text, /Mindestbedarf.*Option „Bedarf“ unter Einstellungen → Für Fachleute → Einlesen/);
   assert.match(blockers[1].text, /Option „Bedarf neuer Bereiche aus den letzten Monaten“/);
   assert.doesNotMatch(blockers[2].text, /Option/);
   // a blocker starts as a sentence and names its option once; without any history the months, not the demand

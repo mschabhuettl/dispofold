@@ -47,7 +47,7 @@ if (typeof document !== 'undefined') {
 
 /**
  * What blocks the planning after a run, for the core's tick "Trotzdem weiter" (blockerItems): one with an option leads
- * to Für Fachleute → Einlesen with that option focused (its address names it), codes without a rule to Zuordnung.
+ * to Einstellungen → Für Fachleute → Einlesen with that option focused (its address names it), codes without a rule to Zuordnung.
  */
 export function blockersOf(reportData, run) {
   return blockerItems(reportData, run).map((i) => ({ text: i.option ? `${i.text} (${t('plugin.sp5.blocker.option', { option: t(`plugin.sp5.option.${i.option}`) })})` : i.text,
@@ -55,7 +55,7 @@ export function blockersOf(reportData, run) {
 }
 
 const api = (ctx) => ctx.api.plugin(ID);
-// after an option still being saved under Für Fachleute → Einlesen (else a step or Übernehmen judged the last run by
+// after an option still being saved under Einstellungen → Für Fachleute → Einlesen (else a step or Übernehmen judged the last run by
 // the options before it)
 const settingsOf = (ctx) => saving.then(() => api(ctx).get('einstellungen'));
 const lastRun = (ctx) => orNoRun(() => api(ctx).get('lauf'));
@@ -264,7 +264,7 @@ function renderMonth(root, ctx, next) {
       next({ go: true });
       return undefined;
     });
-    // the options are set under Für Fachleute → Einlesen; here only which ones, in words
+    // the options are set under Einstellungen → Für Fachleute → Einlesen; here only which ones, in words
     root.append(fields.element, h('p.muted', { id: 'sp5-run-with' }, t('plugin.sp5.run.with'), ' ',
       h('a', { id: 'sp5-run-options-link', href: expertHref('einlesen') }, t('plugin.sp5.run.optionsLink'))),
     disclosure({ title: t('plugin.sp5.options'), id: 'sp5-options-box' },

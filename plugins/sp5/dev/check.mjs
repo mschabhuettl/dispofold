@@ -141,7 +141,7 @@ export default async function run({ base, browser, check, shots }) {
   check('Zuordnung: the next step at its address, the folder done', page.url().endsWith(`${T}/zuordnung`) && (await bar()).startsWith('1 Quelle ✓|2 Ordner ✓|3 Zuordnung|'), await bar());
   check('Zuordnung: no mapping yet, Weiter off with its reason', (await text(page, '#sp5-mapping-status'))?.includes('noch keine') && await page.isDisabled('#take-over-next')
     && (await text(page, '#take-over-missing')) === 'Zuerst eine mapping.json laden oder die Vorschläge annehmen.');
-  check('the mapping in detail: a link to Für Fachleute → Zuordnung', await page.locator('#take-over-source a[href="#/fachleute/zuordnung"]').count() > 0);
+  check('the mapping in detail: a link to Einstellungen → Für Fachleute → Zuordnung', await page.locator('#take-over-source a[href="#/fachleute/zuordnung"]').count() > 0);
   // the mock proposes areas for an empty mapping only in its folder with shift name families
   const settingsNow = async () => (await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body;
   await api(page, 'PUT', '/api/plugins/sp5/einstellungen', { ...await settingsNow(), path: 'familien' });
@@ -175,10 +175,10 @@ export default async function run({ base, browser, check, shots }) {
   check('the options in words in a closed fold, no fields in the step', !(await page.$eval('#sp5-options-box', (d) => d.open))
     && (await page.textContent('#sp5-options-now'))?.includes('Monate Historie: 12') && await page.locator('#sp5-historyMonths').count() === 0);
   check('no options per run and no "Als Standard speichern"', (await page.locator('#sp5-run-historyMonths, #sp5-run-default').count()) === 0);
-  check('the way to change them: Für Fachleute → Einlesen', (await page.getAttribute('#sp5-run-options-link', 'href')) === '#/fachleute/einlesen');
+  check('the way to change them: Einstellungen → Für Fachleute → Einlesen', (await page.getAttribute('#sp5-run-options-link', 'href')) === '#/fachleute/einlesen');
   await page.click('#sp5-run-options-link');
   await page.waitForSelector('#sp5-options');
-  check('the options under Für Fachleute → Einlesen, as stored', (await page.inputValue('#sp5-historyMonths')) === '12');
+  check('the options under Einstellungen → Für Fachleute → Einlesen, as stored', (await page.inputValue('#sp5-historyMonths')) === '12');
   check('the areas of a person from history with the groups as a reserve, recommended', (await page.inputValue('#sp5-areaSource')) === 'reserve'
     && (await page.textContent('#sp5-areaSource option[value="reserve"]'))?.includes('(empfohlen)') && (await page.inputValue('#sp5-historyAreaDuties')) === '3');
   check('the options a beginner never needs are collapsed under Erweitert, shifts from history empty', !(await page.$eval('#sp5-advanced', (d) => d.open))
@@ -188,11 +188,14 @@ export default async function run({ base, browser, check, shots }) {
   await page.click('#sp5-advanced summary');
   await page.fill('#sp5-historyMonths', '30');
   await page.locator('#sp5-historyMonths').dispatchEvent('change');
-  await page.waitForFunction(() => document.querySelector('#toast')?.textContent.includes('ungültig'));
-  check('a bad option is refused with its name', (await text(page, '#toast'))?.includes('ungültig: Monate Historie (0 bis 24)'), await text(page, '#toast'));
+  await page.waitForSelector('#sp5-options-refused');
+  check('a bad option is refused with its name, at its field', (await text(page, '#sp5-options-refused'))?.includes('ungültig: Monate Historie (0 bis 24)')
+    && await page.getAttribute('#sp5-historyMonths', 'aria-invalid') === 'true'
+    && await page.getAttribute('#sp5-historyMonths', 'aria-describedby') === 'sp5-options-refused', await text(page, '#sp5-options-refused'));
   await page.fill('#sp5-historyMonths', '6');
   await page.locator('#sp5-historyMonths').dispatchEvent('change');
   await page.waitForFunction(() => document.querySelector('#sp5-options-saved')?.textContent === 'gespeichert');
+  check('… corrected and saved: the mark gone', await page.locator('#sp5-options-refused, #sp5-options [aria-invalid]').count() === 0);
   const saved = await api(page, 'GET', '/api/plugins/sp5/einstellungen');
   check('a changed option is saved at once, the rest of the settings kept', saved.body.options.historyMonths === 6 && saved.body.root === '/srv/dispofold/quellen'
     && saved.body.mapping?.areas?.length === 2);
@@ -393,8 +396,8 @@ export default async function run({ base, browser, check, shots }) {
   const stored0 = (await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body;
   const blockerList = () => text(page, '#take-over-blockers');
   // (each run differs from the one before in the options it names: the wait is for the new one)
-  for (const [options, expected, named] of [[{ demand: 'sp5' }, 'Für keinen Bereich gibt es einen Mindestbedarf, niemand würde eingeteilt (Option „Bedarf“ unter Für Fachleute → Einlesen)', 'Bedarf: aus Schichtplaner 5'],
-    [{ historyMonths: 1 }, 'Für 1 Bereich gibt es keinen Mindestbedarf, dort würde niemand eingeteilt (Option „Bedarf“ unter Für Fachleute → Einlesen)', 'Monate Historie: 1;'], [{}, null, 'Monate Historie: 6;']]) {
+  for (const [options, expected, named] of [[{ demand: 'sp5' }, 'Für keinen Bereich gibt es einen Mindestbedarf, niemand würde eingeteilt (Option „Bedarf“ unter Einstellungen → Für Fachleute → Einlesen)', 'Bedarf: aus Schichtplaner 5'],
+    [{ historyMonths: 1 }, 'Für 1 Bereich gibt es keinen Mindestbedarf, dort würde niemand eingeteilt (Option „Bedarf“ unter Einstellungen → Für Fachleute → Einlesen)', 'Monate Historie: 1;'], [{}, null, 'Monate Historie: 6;']]) {
     await api(page, 'PUT', '/api/plugins/sp5/einstellungen', { ...stored0, options: { ...stored0.options, ...options } });
     await open(page, T, '#sp5-run');
     await page.click('#sp5-run');
@@ -402,23 +405,34 @@ export default async function run({ base, browser, check, shots }) {
     await page.waitForSelector('#take-over-blockers li');
     const listed = await blockerList();
     check(`the minimum demand as a blocker at Übernehmen: ${JSON.stringify(options)}`, expected
-      ? listed?.includes(expected) && listed.includes('Option „Bedarf“ unter Für Fachleute → Einlesen') && !(await text(page, '#sp5-report-verdict'))?.includes('Mindestbedarf')
+      ? listed?.includes(expected) && listed.includes('Option „Bedarf“ unter Einstellungen → Für Fachleute → Einlesen') && !(await text(page, '#sp5-report-verdict'))?.includes('Mindestbedarf')
       : !listed?.includes('Mindestbedarf'), listed);
     check(`never "in Ordnung" with a blocker: ${JSON.stringify(options)}`, !(await text(page, '#sp5-report-verdict'))?.includes('in Ordnung'));
     if (shots && options.demand) await page.locator('#take-over-short-take').screenshot({ path: join(shots, 'sp5-mindestbedarf.png') });
     if (expected && options.demand) {
       await page.click('#take-over-blockers a[href="#/fachleute/einlesen/demand"]');
       await page.waitForFunction(() => document.activeElement?.id === 'sp5-demand');
-      check('the blocker\'s link opens Für Fachleute → Einlesen with its option focused, the address then names the section alone',
+      check('the blocker\'s link opens Einstellungen → Für Fachleute → Einlesen with its option focused, the address then names the section alone',
         page.url().endsWith('#/fachleute/einlesen'), page.url());
-      // a click on the page's heading right after: the focus does not come back to the option
+      // a click on the page's heading right after: the focus stays there (main, its focusable parent), not the option
       await page.click('#main h1');
       await page.waitForTimeout(600);
-      check('… and leaves the focus where the user clicked', (await page.evaluate(() => document.activeElement?.id)) !== 'sp5-demand');
+      check('… and leaves the focus where the user clicked', ['BODY', 'MAIN', 'H1'].includes(await page.evaluate(() => document.activeElement?.tagName)),
+        await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 80)));
       // the section by any other way: nothing focused there
       await open(page, '#/fachleute/einlesen', '#sp5-options');
       await page.waitForTimeout(600);
-      check('Einlesen not by the link of a blocker: nothing focused there', (await page.evaluate(() => document.activeElement?.id)) !== 'sp5-demand');
+      check('Einlesen not by the link of a blocker: nothing focused there', ['BODY', 'MAIN', 'H1'].includes(await page.evaluate(() => document.activeElement?.tagName)),
+        await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 80)));
+      // an option under "Erweitert": the fold opened, the option focused
+      await open(page, '#/fachleute/einlesen/recentMonths', '#sp5-options');
+      await page.waitForFunction(() => document.activeElement?.id === 'sp5-recentMonths');
+      check('an option under "Erweitert" in the address: the fold opened, the option focused', await page.evaluate(() => document.querySelector('#sp5-advanced').open)
+        && page.url().endsWith('#/fachleute/einlesen'), page.url());
+      // an unknown option: left out of the address, nothing focused
+      await open(page, '#/fachleute/einlesen/gibtsnicht', '#sp5-options');
+      await page.waitForFunction(() => location.hash === '#/fachleute/einlesen');
+      check('an unknown option in the address: left out of it, nothing focused', ['BODY', 'MAIN', 'H1'].includes(await page.evaluate(() => document.activeElement?.tagName)));
     }
   }
   // a new area (a minimum only in the last months): a blocker with its option; with the option, taken and only named on top
