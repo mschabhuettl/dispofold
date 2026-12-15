@@ -2,6 +2,8 @@
 # Runs scripts/release/probe-cleanup.sh against a stand-in of the releases API on this machine: the draft of the dry
 # run is deleted by its id and nothing else; a published release with the dry run's tag, a tag without probe-, a
 # release that is no longer a draft on the second look and a tag in the repository stop it with nothing deleted.
+# The tag v<version> changed during the run and a latest release that is not vX.Y.Z are errors too. The draft that
+# publish-release.sh creates for a dry run is a pre-release named as not to be published, a release's draft is not.
 # Then scripts/release/probe-artifacts.sh: every artefact of the run deleted but the self-test diagnostics, an
 # artefact that stays and more artefacts than one page are errors.
 # Usage: scripts/release/test-probe-cleanup.sh   Needs: python3, curl.
@@ -27,6 +29,10 @@ class H(http.server.BaseHTTPRequestHandler):
         m = re.match(r"/repos/o/r/releases\?per_page=100&page=(\d+)\Z", self.path)
         if m:
             return self.reply(200, s["releases"] if m.group(1) == "1" else [])
+        if self.path == "/repos/o/r/releases/latest":
+            return self.reply(200, {"tag_name": s.get("latest", "v0.57.0")})
+        if self.path == "/repos/o/r/releases?per_page=50&limit=50":
+            return self.reply(200, s["releases"])
         m = re.match(r"/repos/o/r/releases/(\d+)\Z", self.path)
         if m:
             single = s.get("single", {}).get(m.group(1))
@@ -38,9 +44,14 @@ class H(http.server.BaseHTTPRequestHandler):
                     if s.get("stuck") or f"/repos/o/r/actions/artifacts/{a['id']}" not in gone]
             return self.reply(200, {"total_count": s.get("total", len(arts)), "artifacts": arts})
         m = re.match(r"/repos/o/r/git/ref/tags/(.+)\Z", self.path)
-        if m and m.group(1) in s.get("tags", []):
-            return self.reply(200, {"ref": "refs/tags/" + m.group(1)})
+        if m and m.group(1) in s.get("tags", {}):
+            return self.reply(200, {"ref": "refs/tags/" + m.group(1), "object": {"sha": s["tags"][m.group(1)]}})
         self.reply(404, {})
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        with open(os.path.join(work, "created"), "wb") as f:
+            f.write(body)
+        self.reply(201, {})
     def do_DELETE(self):
         with open(os.path.join(work, "deleted"), "a") as f:
             f.write(self.path + "\n")
@@ -50,14 +61,15 @@ class H(http.server.BaseHTTPRequestHandler):
 http.server.ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()
 PY
 SERVER=$!
-echo '{"releases": []}' > "$WORK/state.json"
+echo '{"releases": [], "tags": {"v0.57.0": "abc"}}' > "$WORK/state.json"
 for _ in $(seq 50); do curl -fsS -o /dev/null "http://127.0.0.1:$PORT/repos/o/r/releases?per_page=100&page=1" 2> /dev/null && break; sleep 0.2; done
-run() { rm -f "$WORK/deleted"; RELEASE_TOKEN=x-token "$HERE/probe-cleanup.sh" "http://127.0.0.1:$PORT" o/r "$1" > "$WORK/out" 2>&1; }
+run() { rm -f "$WORK/deleted"; RELEASE_TOKEN=x-token "$HERE/probe-cleanup.sh" "http://127.0.0.1:$PORT" o/r "$1" 0.57.0 \
+  "${2:-abc}" > "$WORK/out" 2>&1; }
 deleted() { cat "$WORK/deleted" 2> /dev/null || true; }
 real='{"tag_name": "v0.57.0", "id": 1, "draft": false}'
 draft='{"tag_name": "v0.58.0", "id": 2, "draft": true}'
 
-echo "{\"releases\": [$real, $draft, {\"tag_name\": \"probe-77\", \"id\": 3, \"draft\": true}]}" > "$WORK/state.json"
+echo "{\"releases\": [$real, $draft, {\"tag_name\": \"probe-77\", \"id\": 3, \"draft\": true}], \"tags\": {\"v0.57.0\": \"abc\"}}" > "$WORK/state.json"
 run probe-77 || { cat "$WORK/out"; echo "FAIL: the draft of the dry run was not deleted"; exit 1; }
 [ "$(deleted)" = /repos/o/r/releases/3 ] || { deleted; echo "FAIL: deleted other than release 3"; exit 1; }
 echo "ok: the draft probe-77 deleted by its id, the release v0.57.0 and the draft v0.58.0 untouched"
@@ -68,23 +80,23 @@ refused() { # <what> <tag> <reason>
   grep -q "$3" "$WORK/out" || { cat "$WORK/out"; echo "FAIL: $1 refused for another reason"; exit 1; }
   echo "ok: $1 refused, nothing deleted ($(tail -n 1 "$WORK/out"))"
 }
-echo "{\"releases\": [$real, {\"tag_name\": \"probe-77\", \"id\": 3, \"draft\": false}]}" > "$WORK/state.json"
+echo "{\"releases\": [$real, {\"tag_name\": \"probe-77\", \"id\": 3, \"draft\": false}], \"tags\": {\"v0.57.0\": \"abc\"}}" > "$WORK/state.json"
 refused "a published release with the dry run's tag" probe-77 'is not a draft'
-echo "{\"releases\": [$real, $draft]}" > "$WORK/state.json"
+echo "{\"releases\": [$real, $draft], \"tags\": {\"v0.57.0\": \"abc\"}}" > "$WORK/state.json"
 refused "a tag without probe- (a real release)" v0.57.0 'no tag of a dry run'
 refused "a tag without probe- (a draft)" v0.58.0 'no tag of a dry run'
 echo "{\"releases\": [{\"tag_name\": \"probe-77\", \"id\": 3, \"draft\": true}],
-  \"single\": {\"3\": {\"tag_name\": \"probe-77\", \"id\": 3, \"draft\": false}}}" > "$WORK/state.json"
+  \"single\": {\"3\": {\"tag_name\": \"probe-77\", \"id\": 3, \"draft\": false}}, \"tags\": {\"v0.57.0\": \"abc\"}}" > "$WORK/state.json"
 refused "a draft published between the list and the second look" probe-77 'no longer the draft'
 echo "{\"releases\": [{\"tag_name\": \"probe-77\", \"id\": 3, \"draft\": true}],
-  \"single\": {\"3\": {\"tag_name\": \"v0.58.0\", \"id\": 3, \"draft\": true}}}" > "$WORK/state.json"
+  \"single\": {\"3\": {\"tag_name\": \"v0.58.0\", \"id\": 3, \"draft\": true}}, \"tags\": {\"v0.57.0\": \"abc\"}}" > "$WORK/state.json"
 refused "a release whose tag changed before the second look" probe-77 'no longer the draft'
 
-echo "{\"releases\": [$real], \"tags\": [\"probe-77\"]}" > "$WORK/state.json"
+echo "{\"releases\": [$real], \"tags\": {\"probe-77\": \"x\", \"v0.57.0\": \"abc\"}}" > "$WORK/state.json"
 if run probe-77; then cat "$WORK/out"; echo "FAIL: a tag probe-77 in the repository went unnoticed"; exit 1; fi
 grep -q 'has a tag probe-77' "$WORK/out" || { cat "$WORK/out"; echo "FAIL: another reason"; exit 1; }
 echo "ok: a tag probe-77 in the repository is reported"
-echo "{\"releases\": [$real]}" > "$WORK/state.json"
+echo "{\"releases\": [$real], \"tags\": {\"v0.57.0\": \"abc\"}}" > "$WORK/state.json"
 run probe-77 || { cat "$WORK/out"; echo "FAIL: no draft (run failed before it) is an error"; exit 1; }
 [ -z "$(deleted)" ] || { echo "FAIL: deleted without a draft"; exit 1; }
 echo "ok: no draft of the dry run: nothing deleted"
@@ -112,3 +124,37 @@ if arts; then cat "$WORK/out"; echo "FAIL: a second page went unnoticed"; exit 1
 [ -z "$(deleted)" ] || { echo "FAIL: deleted with a second page"; exit 1; }
 grep -q 'more artefacts than one page' "$WORK/out" || { cat "$WORK/out"; echo "FAIL: another reason"; exit 1; }
 echo "ok: more artefacts than one page refused, nothing deleted"
+
+echo '{"releases": [], "tags": {"v0.57.0": "def"}}' > "$WORK/state.json"
+if run probe-77; then cat "$WORK/out"; echo "FAIL: a changed tag v0.57.0 went unnoticed"; exit 1; fi
+grep -q 'the tag v0.57.0 changed during the run (abc, now def)' "$WORK/out" || { cat "$WORK/out"; echo "FAIL: another reason"; exit 1; }
+if run probe-77 none; then cat "$WORK/out"; echo "FAIL: a tag v0.57.0 made during the run went unnoticed"; exit 1; fi
+grep -q 'changed during the run (none, now def)' "$WORK/out" || { cat "$WORK/out"; echo "FAIL: another reason"; exit 1; }
+echo "ok: a tag v<version> changed or made during the run is an error"
+echo '{"releases": [], "tags": {}}' > "$WORK/state.json"
+run probe-77 none || { cat "$WORK/out"; echo "FAIL: an untagged version is an error"; exit 1; }
+echo "ok: an untagged version that stays untagged passes"
+echo '{"releases": [], "tags": {"v0.57.0": "abc"}, "latest": "probe-77"}' > "$WORK/state.json"
+if run probe-77; then cat "$WORK/out"; echo "FAIL: a dry run as latest release went unnoticed"; exit 1; fi
+grep -q 'the latest release is probe-77' "$WORK/out" || { cat "$WORK/out"; echo "FAIL: another reason"; exit 1; }
+echo "ok: a latest release that is not vX.Y.Z is an error"
+
+created() { # <tag>: the body publish-release.sh create posts
+  rm -f "$WORK/created"
+  echo '{"releases": []}' > "$WORK/state.json"
+  (cd "$WORK" && RELEASE_TOKEN=x-token "$HERE/publish-release.sh" "http://127.0.0.1:$PORT" o/r "$1" create > /dev/null)
+  cat "$WORK/created"
+}
+created probe-77 | python3 -I -c '
+import json, sys
+r = json.load(sys.stdin)
+assert r["draft"] is True and r["prerelease"] is True, r
+assert r["name"] == "Probelauf 77: nicht veröffentlichen", r["name"]
+assert "Nicht veröffentlichen" in r["body"] and "Wegwerf-Schlüsseln" in r["body"], r["body"]
+' || { echo "FAIL: the draft of a dry run"; exit 1; }
+created v1.2.3 | python3 -I -c '
+import json, sys
+r = json.load(sys.stdin)
+assert r["draft"] is True and "prerelease" not in r and r["name"] == "v1.2.3", r
+' || { echo "FAIL: the draft of a release changed"; exit 1; }
+echo "ok: the draft of a dry run is a pre-release named not to be published, the draft of a release as before"

@@ -56,6 +56,12 @@ log = pathlib.Path("CHANGELOG.md")
 text = log.read_text(encoding="utf-8") if log.exists() else ""
 section = re.search(r"^## " + re.escape(tag[1:]) + r" .*?\n(.*?)(?=^## |\Z)", text, re.S | re.M)
 notes = section.group(1).strip() + "\n\n" if section else ""
+if tag.startswith("probe-"):  # the draft of a dry run (docs/release.md, "Probelauf"): a pre-release, never latest
+    print(json.dumps({"tag_name": tag, "name": f"Probelauf {tag[6:]}: nicht veröffentlichen", "draft": True,
+                      "prerelease": True,
+                      "body": "Probelauf des Release-Workflows, kein Release. Nicht veröffentlichen: Die Dateien sind mit "
+                      "Wegwerf-Schlüsseln signiert und nicht weiterzugeben. Der Lauf löscht diesen Entwurf am Ende."}))
+    sys.exit(0)
 print(json.dumps({"tag_name": tag, "name": tag, "draft": True,
                   "body": notes + "Installation und Update: docs/betrieb.md\n\n"
                   "Wie die Programme gebaut werden und wie man Downloads und Update-Pakete prüft: [Code signing policy]"
