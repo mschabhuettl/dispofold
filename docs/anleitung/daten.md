@@ -27,10 +27,11 @@ der noch fehlt. Der Planungsmonat der Kopfzeile ist auf dieser Seite ausgeblende
    laden**.
 2. **Datei laden**: die Datei wählen, im Format von [datenformat.md](../datenformat.md) (vom Exportprogramm oder aus
    **Datensatz exportieren**). Sie wird gleich geprüft; das ändert noch nichts in Dispofold. Eine Datei, die kein
-   Datensatz ist oder aus einer anderen Version stammt, wird hier schon abgelehnt.
-3. **Ergebnis**: was in der Datei steht: Personen, Bereiche, Schichten und Monate.
-4. **Übernehmen**: Darüber steht, was sich ändert, etwa „150 Personen, 5 Bereiche, Jänner 2027; ersetzt die Daten
-   aus …“. Mit dem Häkchen **Änderungen aus Dispofold behalten** steht die Vorschau gleich darunter, siehe
+   Datensatz ist oder aus einer anderen Version stammt, wird hier schon abgelehnt. Wer die Seite verlässt, ohne zu
+   übernehmen, wählt die Datei beim nächsten Mal neu.
+3. **Ergebnis**: der Name der Datei und was in ihr steht: Personen, Bereiche, Schichten und Monate.
+4. **Übernehmen**: Darüber steht, was sich ändert, etwa „Datei januar.json: 150 Personen, 5 Bereiche, Jänner 2027;
+   ersetzt die Daten aus …“. Mit dem Häkchen **Änderungen aus Dispofold behalten** steht die Vorschau gleich darunter, siehe
    [Neuer Datensatz, Änderungen aus Dispofold behalten](#neuer-datensatz-änderungen-aus-dispofold-behalten). Der
    Knopf **Übernehmen** übernimmt ohne weitere Rückfrage.
 

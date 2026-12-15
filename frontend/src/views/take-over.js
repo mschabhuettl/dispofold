@@ -139,19 +139,23 @@ function datasetSource(ctx, current) {
           const read = h('div', { id: 'dataset-read', 'aria-live': 'polite' });
           const show = () => read.replaceChildren(file.data ? h('p.alert', { id: 'dataset-read-result' },
             t('takeOver.file.loaded', { name: file.name, ...countsOf(file.data) })) : '');
-          // choosing the file loads it: checked here already, nothing changes in Dispofold
+          // choosing the file loads it: checked here already, nothing changes in Dispofold; of two files chosen one
+          // after the other only the last one counts, with its own name
+          let chosen = 0;
           input.addEventListener('change', async () => {
+            const mine = ++chosen;
+            const name = input.files[0]?.name ?? '';
             file.data = null;
             show();
             next();
             const d = await guarded(() => readJson(input));
-            if (!d) return;
+            if (mine !== chosen || !d) return;
             const refusal = refusalOf(d);
             if (refusal) {
               read.replaceChildren(h('p.alert.alert-error', { role: 'alert' }, refusal));
               return;
             }
-            Object.assign(file, { data: d, name: input.files[0].name });
+            Object.assign(file, { data: d, name });
             show();
             next();
           });
@@ -162,12 +166,13 @@ function datasetSource(ctx, current) {
       { id: 'ergebnis', label: t('takeOver.step.result'), missing: t('takeOver.missing.file'), ready: () => Boolean(file.data),
         render(root) {
           const d = file.data;
-          root.append(h('div.alert', { id: 'dataset-result' }, h('p', {}, h('strong', {}, t('takeOver.file.read', countsOf(d)))),
+          root.append(h('div.alert', { id: 'dataset-result' }, h('p', {}, t('takeOver.file.name', { name: file.name })),
+            h('p', {}, h('strong', {}, t('takeOver.file.read', countsOf(d)))),
             d.source ? h('p', {}, t('takeOver.file.source', { source: d.source })) : null),
           h('p.muted', {}, t('takeOver.result.note')));
         } },
     ],
-    what: () => `${t('takeOver.file.what', countsOf(file.data))}; ${replacesText(current)}`,
+    what: () => `${t('takeOver.file.name', { name: file.name })}: ${t('takeOver.file.what', countsOf(file.data))}; ${replacesText(current)}`,
     via: () => {
       const data = file.data;
       return { data, run: (replace, keep) => ctx.api.importDataset(data, replace, keep), preview: () => ctx.api.importPreview(data) };
@@ -239,7 +244,17 @@ async function doneOf(steps, source, ctx, blockers) {
   }));
 }
 
+/** Leaving the page drops the file loaded; a step of the flow keeps it (the page is drawn anew for each step). */
+const leave = () => {
+  if (!location.hash.startsWith('#/uebernehmen')) Object.assign(file, { data: null, name: '' });
+};
+
 export async function render(root, ctx, params = []) {
+  await draw(root, ctx, params);
+  return leave;
+}
+
+async function draw(root, ctx, params) {
   // the address when the page was asked for: no longer the same, another page was opened meanwhile
   const asked = location.hash;
   const current = await ctx.dataset().catch(() => null);

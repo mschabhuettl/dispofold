@@ -1437,6 +1437,7 @@ export const TEXTS = {
   'takeOver.notDataset': 'Die Datei ist kein Datensatz von Dispofold.',
   'takeOver.file.read': 'Eingelesen: {people} Personen, {areas} Bereiche, {shifts} Schichten; Monate: {months}.',
   'takeOver.file.source': 'Quelle laut Datei: {source}',
+  'takeOver.file.name': 'Datei {name}',
   'takeOver.file.what': '{people} Personen, {areas} Bereiche, {months}',
   'takeOver.steps': 'Schritte',
   'takeOver.step.source': 'Quelle',

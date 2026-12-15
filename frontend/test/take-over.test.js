@@ -236,3 +236,56 @@ test('a source that fails does not stop the page: its error, and the way back to
   assert.match(step.byId('take-over-failed').textContent, /kaputt/);
   assert.equal(step.byId('take-over-next'), undefined, 'no Weiter past a step that failed');
 });
+
+const dataset = (people) => ({ format: 'dispofold/dataset', version: 2, people: Array.from({ length: people }, (_, i) => ({ id: `P${i}` })),
+  areas: [], shifts: [], periods: [{ month: '2027-01' }] });
+const fileOf = (name, d, wait = null) => ({ name, text: async () => { if (wait) await wait; return JSON.stringify(d); } });
+/** Chooses files in the step Datei laden: the input fires change for each. */
+async function choose(root, ...files) {
+  const input = root.byId('dataset-file');
+  const fired = files.map((f) => { input.files = [f]; return input.fire('change'); });
+  return Promise.all(fired);
+}
+const until = async (ok) => { for (let i = 0; i < 50 && !ok(); i++) await tick(); };
+
+test('a file loaded is named in the steps Ergebnis and Übernehmen, and dropped when the page is left', async () => {
+  const { ctx } = ctxOf([]);
+  location.hash = '#/uebernehmen/datei/laden';
+  const load = document.createElement('div');
+  await render(load, ctx, ['datei', 'laden']);
+  await choose(load, fileOf('januar.json', dataset(3)));
+  const result = await page(ctx, ['datei', 'ergebnis']);
+  assert.match(result.byId('dataset-result').textContent, /januar\.json/);
+  const take = document.createElement('div');
+  location.hash = '#/uebernehmen/datei/uebernehmen';
+  const leave = await render(take, ctx, ['datei', 'uebernehmen']);
+  assert.match(take.byId('take-over-what').textContent, /januar\.json/);
+  // a step of the flow keeps it; another page drops it
+  location.hash = '#/uebernehmen/datei/ergebnis';
+  leave();
+  assert.ok((await page(ctx, ['datei', 'ergebnis'])).byId('dataset-result'));
+  location.hash = '#/plan';
+  leave();
+  replaced.length = 0;
+  location.hash = '#/uebernehmen/datei/uebernehmen';
+  const back = await page(ctx, ['datei', 'uebernehmen']);
+  assert.equal(back.byId('dataset-file') !== undefined, true, 'back at Datei laden, nothing loaded');
+});
+
+test('a second file chosen before the first is read: the second one counts, with its own name', async () => {
+  const { ctx } = ctxOf([]);
+  location.hash = '#/plan';
+  (await render(document.createElement('div'), ctx, ['datei', 'laden']))?.();
+  location.hash = '#/uebernehmen/datei/laden';
+  const load = document.createElement('div');
+  await render(load, ctx, ['datei', 'laden']);
+  let release;
+  const slow = new Promise((r) => { release = r; });
+  const both = choose(load, fileOf('erste.json', dataset(1), slow), fileOf('zweite.json', dataset(2)));
+  await until(() => /zweite/.test(load.byId('dataset-read').textContent));
+  release();
+  await both;
+  await tick();
+  assert.match(load.byId('dataset-read').textContent, /zweite\.json mit 2 Personen/);
+  assert.match((await page(ctx, ['datei', 'ergebnis'])).byId('dataset-result').textContent, /2 Personen.*zweite\.json|zweite\.json.*2 Personen/);
+});

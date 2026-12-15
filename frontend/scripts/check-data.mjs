@@ -130,7 +130,7 @@ try {
   check('a done step has a check mark and stays a link', (await page.locator('#take-over-steps li[data-step="laden"] a').innerText()) === '1 Datei laden ✓');
   await page.click('#take-over-next');
   await page.waitForSelector('#take-over-run');
-  check('Übernehmen says what it changes', (await page.locator('#take-over-what').innerText()).startsWith('40 Personen, ')
+  check('Übernehmen names the file and says what it changes', (await page.locator('#take-over-what').innerText()).startsWith('Datei datensatz.json: 40 Personen, ')
     && (await page.locator('#take-over-what').innerText()).includes('Jänner 2027; ersetzt die Daten aus'), await page.locator('#take-over-what').innerText());
   await page.goBack();
   await page.waitForSelector('#dataset-result');
