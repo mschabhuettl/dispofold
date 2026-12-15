@@ -1,6 +1,7 @@
 // Einstellungen → Für Fachleute, Dateien (#/fachleute/dateien): dataset export (a dataset back is taken over under
 // Daten übernehmen), plan export and import, corrections file, pseudonymised export, the demo data, and what plugins
-// offer for experts (backup slots).
+// offer for experts (backup slots). For planners also the part Planung (#/fachleute/planung, views/expert-planning.js):
+// the planning values of this browser.
 import { monthLabel } from '../lib/dates.js';
 import { isDemo } from '../lib/demo.js';
 import { guarded, h, saveBlob, toast } from '../lib/dom.js';
@@ -11,11 +12,20 @@ import { info } from '../lib/info.js';
 import { t } from '../lib/texts.js';
 import { EXPORT_FORMATS, exportPlanFile } from './plan-output.js';
 import { readJson } from './take-over.js';
+import { planningSection } from './expert-planning.js';
 
 export async function render(root, ctx, params = []) {
   const { api, month, canEdit } = ctx;
-  // the only part so far: Dateien, also under #/fachleute and an unknown part
-  if (params[0] !== 'dateien') history.replaceState(null, '', '#/fachleute/dateien');
+  // the parts Dateien and Planung (planners only); Dateien also under #/fachleute and an unknown part
+  const part = params[0] === 'planung' && canEdit ? 'planung' : 'dateien';
+  if (params[0] !== part) history.replaceState(null, '', `#/fachleute/${part}`);
+  const parts = canEdit && h('nav.page-views', { 'aria-label': t('experts.parts') },
+    h('a', { href: '#/fachleute/dateien', 'aria-current': part === 'dateien' ? 'page' : null }, t('experts.part.files')),
+    h('a', { href: '#/fachleute/planung', 'aria-current': part === 'planung' ? 'page' : null }, t('experts.part.planning')));
+  if (part === 'planung') {
+    root.append(h('h1', {}, t('nav.experts')), parts, planningSection());
+    return;
+  }
   const result = h('div', { 'aria-live': 'polite' });
   const state = await api.planState(month).catch(() => null);
   const solving = Boolean(state?.solving);
@@ -25,7 +35,7 @@ export async function render(root, ctx, params = []) {
 
   const planFile = h('input', { id: 'plan-file', type: 'file', accept: '.json,application/json' });
   let corrections = null; // loading a corrections file (planners)
-  root.append(h('h1', {}, t('nav.experts')), result);
+  root.append(h('h1', {}, t('nav.experts')), parts, result);
 
   // exports are for planners only (viewers get 403) and blocked while a solve runs
   if (canEdit) {

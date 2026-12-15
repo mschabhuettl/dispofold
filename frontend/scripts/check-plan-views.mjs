@@ -932,6 +932,34 @@ try {
   check('Auf Standard zurücksetzen: the line goes, the values are the defaults, the focus on Planen',
     await page.locator('#planning-values p').count() === 0 && await page.evaluate(() => localStorage.getItem('planning-values')) === null
     && await page.getByRole('button', { name: 'Planen', exact: true }).evaluate((b) => b === document.activeElement));
+  // the values are set under Einstellungen → Für Fachleute, part Planung: saved at once in this browser, an invalid one
+  // falls back to the default; the line in the Dienstplan follows, and Ändern leads back to the fields
+  await page.goto(`${base}/#/fachleute/planung`);
+  await page.locator('#experts-planning').waitFor();
+  check('Für Fachleute: the parts Dateien and Planung, Planung shown', (await page.locator('#main nav.page-views a').allTextContents()).join('|') === 'Dateien|Planung'
+    && await page.locator('#main nav.page-views a[aria-current="page"]').innerText() === 'Planung' && await page.locator('#h-anonymize').count() === 0);
+  check('Planung: empty fields mean the default', await page.inputValue('#seed') === '' && await page.inputValue('#limit') === ''
+    && await page.inputValue('#move-limit') === '' && await page.getAttribute('#seed', 'placeholder') === 'Standard');
+  await page.fill('#seed', '7');
+  await page.press('#seed', 'Tab');
+  await page.fill('#limit', '2');
+  await page.press('#limit', 'Tab');
+  check('Planung: a value is saved at once, an invalid one falls back to the default',
+    await page.evaluate(() => localStorage.getItem('planning-values')) === '{"seed":7}' && await page.inputValue('#limit') === '',
+    await page.evaluate(() => localStorage.getItem('planning-values')));
+  await open(page, 'plan');
+  check('the line in the Dienstplan follows the values set', (await page.locator('#planning-values p').innerText().catch(() => '')).startsWith('Eigene Planungswerte aktiv (Startwert 7).'));
+  await page.locator('#planning-values').getByRole('link', { name: 'Ändern' }).click();
+  await page.locator('#experts-planning').waitFor();
+  check('Ändern leads to the fields with the value', await page.inputValue('#seed') === '7');
+  await page.click('#planning-reset');
+  check('Planung: Auf Standard zurücksetzen empties the fields and the values', await page.inputValue('#seed') === ''
+    && await page.evaluate(() => localStorage.getItem('planning-values')) === null);
+  await page.locator('#main nav.page-views a', { hasText: 'Dateien' }).click();
+  await page.locator('#h-anonymize').waitFor();
+  check('the part Dateien under its address', page.url().endsWith('#/fachleute/dateien'));
+  await open(page, 'plan');
+  check('no own planning values: no line again', await page.locator('#planning-values p').count() === 0);
   const filled = (await api(page, `/api/plans/${month}`)).plan.assignments;
   const keptCells = cellsOf(kept);
   const filledCells = cellsOf(filled);

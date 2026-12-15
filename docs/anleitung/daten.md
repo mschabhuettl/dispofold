@@ -135,8 +135,9 @@ Unter **Ausgeben**, **Monate** stehen die Monate mit Daten oder Plan, je Zeile d
 
 ## Dateien
 
-Unter **Einstellungen → Für Fachleute** stehen die Dateien zum Sichern und Weitergeben, für den
-gewählten Monat: exportieren, die Korrekturdatei, pseudonymisieren und einen Plan zurückholen. Einen Datensatz holt
+Unter **Einstellungen → Für Fachleute** stehen zwei Teile. **Planung** hält Startwert, Zeitlimit und Schrittzahl
+für **Planen** in diesem Browser (siehe [Eigene Planungswerte](planen.md#eigene-planungswerte)). **Dateien** hat die
+Dateien zum Sichern und Weitergeben, für den gewählten Monat: exportieren, die Korrekturdatei, pseudonymisieren und einen Plan zurückholen. Einen Datensatz holt
 **Datensatz-Datei übernehmen** zurück, mit den Schritten unter **Daten übernehmen** (siehe [Übernehmen](#übernehmen)).
 Ohne Daten oder über den Demodaten lädt **Demodaten laden (Jänner 2027)** nach einer Rückfrage die Demodaten neu; mit
 echten Daten gibt es den Knopf nicht (siehe [Übernehmen](#übernehmen)).
