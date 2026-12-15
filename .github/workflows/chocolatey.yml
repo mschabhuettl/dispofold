@@ -1,0 +1,113 @@
+# Chocolatey package of the published Windows setup (packaging/chocolatey/): packs it and the package of the release
+# before, made the same way (tools/chocolatey/update.sh), installs the older one from the local folder, upgrades it,
+# checks the marker that leaves the updates to Chocolatey (also after the setup runs over it again), self-tests the
+# program, uninstalls it and lists what is left. Pushes nothing anywhere.
+name: Chocolatey
+
+on:
+  push:
+    # Branches only: GitHub does not apply the paths filter to tag pushes.
+    branches: ["**"]
+    paths:
+      - "packaging/chocolatey/**"
+      - "tools/chocolatey/**"
+      - ".github/workflows/chocolatey.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      PREVIOUS: 0.56.0
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Package of the release before (update.sh on a copy)
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          cp -r packaging/chocolatey "$RUNNER_TEMP/previous"
+          tools/chocolatey/update.sh "$PREVIOUS" "$RUNNER_TEMP/previous"
+      - name: choco pack
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          choco --version
+          # what the moderators read: the licence is the project's, VERIFICATION.txt names the sum the script checks
+          if ((Get-FileHash LICENSE).Hash -ne (Get-FileHash packaging\chocolatey\tools\LICENSE.txt).Hash) { throw 'tools\LICENSE.txt differs from LICENSE' }
+          $sum = (Select-String -Path packaging\chocolatey\tools\chocolateyInstall.ps1 -Pattern "checksum64\s*=\s*'(\w+)'").Matches[0].Groups[1].Value
+          if (-not (Select-String -Path packaging\chocolatey\tools\VERIFICATION.txt -SimpleMatch "SHA-256: $sum")) { throw 'VERIFICATION.txt names another SHA-256' }
+          foreach ($p in @{ dir = 'packaging\chocolatey'; out = 'new' }, @{ dir = "$env:RUNNER_TEMP\previous"; out = 'old' }) {
+            choco pack "$($p.dir)\dispofold.nuspec" --output-directory "$env:RUNNER_TEMP\$($p.out)"
+            if ($LASTEXITCODE -ne 0) { throw "choco pack $($p.dir) exit code $LASTEXITCODE" }
+          }
+          Get-ChildItem "$env:RUNNER_TEMP\new", "$env:RUNNER_TEMP\old" | ForEach-Object { "$($_.Name) $($_.Length) bytes" }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [IO.Compression.ZipFile]::OpenRead((Get-ChildItem "$env:RUNNER_TEMP\new\*.nupkg").FullName)
+          $names = $zip.Entries.FullName; $zip.Dispose()
+          $names | Where-Object { $_ -like 'tools/*' }
+          foreach ($f in 'chocolateyInstall.ps1', 'chocolateyUninstall.ps1', 'VERIFICATION.txt', 'LICENSE.txt') {
+            if ("tools/$f" -notin $names) { throw "tools/$f not in the package" }
+          }
+          $v = ([xml](Get-Content -Raw packaging\chocolatey\dispofold.nuspec)).package.metadata.version
+          "version=$v" >> $env:GITHUB_ENV
+      - name: Install the release before, upgrade, marker
+        timeout-minutes: 15
+        shell: pwsh
+        run: |
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Dispofold'
+          $marker = Join-Path $env:LOCALAPPDATA 'Dispofold\PACKAGE_MANAGER'
+          function Check($want) {
+            $shown = (Get-ItemProperty $key -ErrorAction SilentlyContinue).DisplayVersion
+            $m = Get-Content -Raw $marker -ErrorAction SilentlyContinue
+            "uninstall entry: $shown, marker: [$("$m".Trim())]"
+            if ($shown -ne $want) { throw "installed $shown, not $want" }
+            if ("$m".Trim() -ne 'choco upgrade dispofold') { throw "marker: [$m]" }
+          }
+          choco install dispofold --version $env:PREVIOUS --source "$env:RUNNER_TEMP\old" -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "choco install exit code $LASTEXITCODE" }
+          Check $env:PREVIOUS
+          choco upgrade dispofold --source "$env:RUNNER_TEMP\new" -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "choco upgrade exit code $LASTEXITCODE" }
+          Check $env:version
+          $list = choco list dispofold --exact
+          $list
+          if (-not ($list -match "^dispofold $([regex]::Escape($env:version))$")) { throw 'choco list does not show the new version' }
+          # the setup run over it again by hand (repair, or an update without Chocolatey) keeps the marker
+          $url = (Select-String -Path packaging\chocolatey\tools\chocolateyInstall.ps1 -Pattern "url64bit\s*=\s*'([^']+)'").Matches[0].Groups[1].Value
+          Invoke-WebRequest $url -OutFile "$env:RUNNER_TEMP\setup.exe"
+          $p = Start-Process -Wait -PassThru "$env:RUNNER_TEMP\setup.exe" -ArgumentList '/S'
+          "setup /S over it: exit code $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { throw 'setup failed' }
+          Check $env:version
+      - name: Self-test of the installed program, no own updates
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:LOCALAPPDATA 'Dispofold\dispofold.exe'
+          $p = Start-Process -Wait -PassThru $exe -ArgumentList "--selftest `"$env:RUNNER_TEMP\st\result.json`" --data `"$env:RUNNER_TEMP\data`""
+          $r = Get-Content -Raw "$env:RUNNER_TEMP\st\result.json" -ErrorAction SilentlyContinue | ConvertFrom-Json
+          $r.steps | ForEach-Object { "  $($_.ok) $($_.name) $($_.ms) ms $($_.detail)" }
+          if ($p.ExitCode -ne 0 -or -not $r.ok) { throw "self-test exit code $($p.ExitCode)" }
+          $u = $r.steps | Where-Object name -eq 'update question'
+          if ($u.detail -ne 'package manager: not asked (choco upgrade dispofold)') { throw "update question: $($u.detail)" }
+      - name: choco uninstall, what is left
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Dispofold'
+          $dir = Join-Path $env:LOCALAPPDATA 'Dispofold'
+          choco uninstall dispofold -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "choco uninstall exit code $LASTEXITCODE" }
+          "uninstall entry left: $(Test-Path $key)"
+          "left in ${dir}:"
+          if (Test-Path $dir) { Get-ChildItem -Recurse $dir | ForEach-Object FullName } else { '(folder removed)' }
+          $list = choco list dispofold --exact
+          $list
+          if (Test-Path $key) { throw 'uninstall entry left' }
+          if (Test-Path "$dir\dispofold.exe") { throw 'program left' }
+          if (Test-Path "$dir\PACKAGE_MANAGER") { throw 'marker left' }
+          if ($list -match '^dispofold ') { throw 'choco still lists the package' }
