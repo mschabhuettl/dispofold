@@ -88,7 +88,12 @@ async function save(ctx, change, done) {
  * placing the page); gives up after a few seconds off the page.
  */
 function focusPlaced(el, tries = 150) {
-  if (el.isConnected) setTimeout(() => el.focus(), 0);
+  if (el.isConnected) {
+    setTimeout(() => {
+      el.scrollIntoView?.({ block: 'center' });
+      el.focus();
+    }, 0);
+  }
   else if (tries > 0) setTimeout(() => focusPlaced(el, tries - 1), 20);
 }
 
@@ -285,12 +290,12 @@ function renderMonth(root, ctx, next) {
     if (last && runFits(last, current)) {
       const data = await orNoRun(() => api(ctx).get('lauf/bericht')).catch(() => null);
       const key = data && blockerItems(data, last).find((i) => i.option)?.option;
-      const field = key && document.getElementById(`sp5-${key}`);
+      // in the step's box: the page may not be placed yet
+      const field = key && root.querySelector(`#sp5-${key}`);
       if (field) {
         fold.open = true;
         const inner = field.closest('details');
         if (inner && inner !== fold) inner.open = true;
-        field.scrollIntoView?.({ block: 'center' });
         focusPlaced(field);
       }
     }
