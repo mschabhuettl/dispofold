@@ -17,7 +17,8 @@ die ganze Seite.
 
 ## 1. Demodaten laden
 
-Die Demodaten gibt es auf einer leeren Installation: Der **Dienstplan** zeigt dort **Noch keine Daten**.
+Die Demodaten gibt es nur ohne echte Daten: auf einer leeren Installation, deren **Dienstplan** **Noch keine Daten**
+zeigt, und über den Demodaten zum Neuladen unter **Einstellungen → Für Fachleute**.
 
 1. **Demodaten zum Ausprobieren laden** klicken.
 2. Der Dienstplan wechselt von selbst in den Monat der Demodaten, Jänner 2027 (1), und zeigt die 150 Personen (2).

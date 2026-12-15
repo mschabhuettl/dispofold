@@ -71,10 +71,11 @@ ist, würde das Übernehmen diese Änderungen überschreiben. Das Programm fragt
 - **Trotzdem übernehmen** ersetzt die Stammdaten; die Änderungen gehen verloren.
 - **Abbrechen** übernimmt nichts.
 
-**Demodaten** sind keine Quelle von **Daten übernehmen**. Es gibt sie auf dem leeren Start, solange Dispofold keine
-Daten hat: **Demodaten zum Ausprobieren laden** lädt 150 erfundene Personen in fünf Bereichen mit Eingaben für
-Jänner 2027 (siehe [Schnellstart](schnellstart.md#3-demodaten-laden)). Die Demodaten ersetzen alle Stammdaten; nie
-in einer Installation mit echten Daten laden.
+**Demodaten** sind keine Quelle von **Daten übernehmen**. Es gibt sie nur, solange Dispofold keine echten Daten hat:
+auf dem leeren Start **Demodaten zum Ausprobieren laden** (siehe [Schnellstart](schnellstart.md#3-demodaten-laden))
+und über den Demodaten unter [Dateien](#dateien) **Demodaten laden (Jänner 2027)**. Sie laden 150 erfundene Personen
+in fünf Bereichen mit Eingaben für Jänner 2027, ersetzen alle Stammdaten und löschen die Pläne und Eingaben der
+offenen Monate. Sind echte Daten da, gibt es den Knopf nicht, und Dispofold lehnt die Demodaten ab.
 
 ## Neuer Datensatz, Änderungen aus Dispofold behalten
 
@@ -134,7 +135,8 @@ Unter **Ausgeben**, **Monate** stehen die Monate mit Daten oder Plan, je Zeile d
 Unter **Einstellungen → Für Fachleute** stehen die Dateien zum Sichern und Weitergeben, für den
 gewählten Monat: exportieren, die Korrekturdatei, pseudonymisieren und einen Plan zurückholen. Einen Datensatz holt
 **Datensatz-Datei übernehmen** zurück, mit den Schritten unter **Daten übernehmen** (siehe [Übernehmen](#übernehmen)).
-**Demodaten laden (Jänner 2027)** ersetzt nach einer Rückfrage alle Stammdaten durch erfundene Daten zum Ausprobieren.
+Ohne Daten oder über den Demodaten lädt **Demodaten laden (Jänner 2027)** nach einer Rückfrage die Demodaten neu; mit
+echten Daten gibt es den Knopf nicht (siehe [Übernehmen](#übernehmen)).
 Eine Erweiterung kann darunter eigene Dateien anbieten (siehe [Erweiterungen](erweiterungen.md)).
 
 ### Was die Dateien enthalten
