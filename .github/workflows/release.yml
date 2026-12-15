@@ -170,7 +170,8 @@ jobs:
     # latest and <major>.<minor> (scripts/release/image-tags.sh) only after the pushed images passed images-check
     # and every other part of the release succeeded (the jobs publish needs); if anything fails, they stay where
     # they were and the release stays a draft
-    needs: [version, images-check, desktop-linux, desktop-windows, desktop-arm, desktop-flatpak]
+    needs: [version, images-check, desktop-linux, desktop-windows, desktop-arm, desktop-flatpak, package-repo,
+      package-repo-test]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -595,6 +596,8 @@ jobs:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # the release tags: a patch of an older minor keeps the live rpm source
       - id: gate
         name: Public key there?
         env:
@@ -631,6 +634,17 @@ jobs:
             "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/"
           cp packaging/repo/dispofold-packages.asc site-packages/dispofold.asc
           cp packaging/repo/dispofold.repo packaging/repo/dispofold.sources site-packages/
+      - name: rpm source of the newest version kept (only for a patch of an older minor)
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          OWNER: ${{ github.repository_owner }}
+          NAME: ${{ github.event.repository.name }}
+        run: |
+          newest=$(git tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+          if [ "$newest" = "v$VERSION" ]; then echo "newest version: rpm source of $VERSION"; exit 0; fi
+          rm -rf site-packages/rpm
+          scripts/release/mirror-rpm-source.sh "https://${OWNER,,}.github.io/$NAME/packages/rpm" site-packages/rpm \
+            packaging/repo/dispofold-packages.asc
       - name: apt metadata to the release
         if: steps.gate.outputs.enabled == 'true'
         env:
@@ -646,10 +660,11 @@ jobs:
           overwrite: true
 
   package-repo-test:
-    # The sources with the packages of this release and the real key, from a container per distribution: install
-    # the previous version, update to this one, refuse a changed index or signed list (scripts/release/test-package-repo.sh)
+    # The sources with the packages of this release, from a container per distribution: install the previous
+    # version, update to this one, refuse a changed index or signed list (scripts/release/test-package-repo.sh).
+    # With a throwaway key: the real one stays in the signing steps (package-repo checks its signatures). Never
+    # skipped (its steps are), so that promote-images and publish can simply need it.
     needs: [version, package-repo]
-    if: needs.package-repo.outputs.enabled == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -663,13 +678,16 @@ jobs:
       contents: write
     env:
       VERSION: ${{ needs.version.outputs.version }}
+      ENABLED: ${{ needs.package-repo.outputs.enabled }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Tools
+        if: env.ENABLED == 'true'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq apt-utils createrepo-c rpm
       - name: Packages of this release and of the previous one
+        if: env.ENABLED == 'true'
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
         run: |
@@ -683,12 +701,9 @@ jobs:
           gh release download "v$old" -R "$GITHUB_REPOSITORY" -D old \
             -p "Dispofold-$old-linux-amd64.deb" -p "Dispofold-$old-linux-x86_64.rpm"
           echo "OLD=$old" >> "$GITHUB_ENV"
-      - name: Install, update and refusals
-        env:
-          PACKAGES_GPG_KEY: ${{ secrets.PACKAGES_GPG_KEY }}
-        run: |
-          scripts/release/with-package-key.sh \
-            scripts/release/test-package-repo.sh "${{ matrix.image }}" "$OLD" old "$VERSION" new
+      - name: Install, update and refusals (throwaway key)
+        if: env.ENABLED == 'true'
+        run: scripts/release/test-package-repo.sh "${{ matrix.image }}" "$OLD" old "$VERSION" new
 
   publish:
     # Publishes the draft only when every upload job succeeded.
@@ -699,8 +714,7 @@ jobs:
       && needs.promote-images.result == 'success' && needs.desktop-linux.result == 'success'
       && needs.desktop-windows.result == 'success' && needs.desktop-arm.result == 'success'
       && needs.desktop-flatpak.result == 'success' && needs.package-repo.result == 'success'
-      && (needs.package-repo-test.result == 'success'
-        || (needs.package-repo-test.result == 'skipped' && needs.package-repo.outputs.enabled == 'false'))
+      && needs.package-repo-test.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
