@@ -22,7 +22,7 @@ import * as check from './views/check.js';
 import * as rules from './views/rules.js';
 import * as inputs from './views/inputs.js';
 import * as masterdata from './views/masterdata.js';
-import * as backup from './views/backup.js';
+import * as experts from './views/experts.js';
 import * as months from './views/months.js';
 import * as output from './views/output.js';
 import * as takeOver from './views/take-over.js';
@@ -67,8 +67,9 @@ const SETTINGS_ROUTE = { path: 'einstellungen', group: 'settings', label: t('nav
 // planners: the plugins, switched on and off; a change shows the program anew with the plugin's pages or without
 const EXTENSIONS_ROUTE = { path: 'erweiterungen', group: 'settings', label: t('nav.extensions'), tab: t('nav.tab.extensions'),
   view: extensionsView(PLUGINS, () => location.reload()) };
-// planners: files for backups and for passing on, the demo data (Dateien; later more parts for experts)
-const EXPERTS_ROUTE = { path: 'fachleute', href: '#/fachleute/dateien', group: 'settings', label: t('nav.experts'), tab: t('nav.tab.experts'), view: backup, month: true };
+// planners: the parts for experts (views/experts.js), the guide section of the part shown
+const EXPERTS_ROUTE = { path: 'fachleute', href: '#/fachleute/dateien', group: 'settings', label: t('nav.experts'), tab: t('nav.tab.experts'), view: experts,
+  month: true, sectionOf: (params) => experts.expertPart(ctx, params).section };
 // the guide built into the program (every form, also for viewers); the documentation site is only a fallback
 const GUIDE_ROUTE = { path: 'anleitung', group: 'guide', label: t('nav.guide'), view: guide };
 /** The intro under the title of each page, by path. */
@@ -198,7 +199,7 @@ async function render() {
   const token = ++renderCount;
   const { route, params } = parseHash();
   // the guide section of the page: the header's "?" and the link in the intro open it
-  const section = route.section ?? SECTIONS[route.path];
+  const section = route.sectionOf?.(params) ?? route.section ?? SECTIONS[route.path];
   document.getElementById('help-link').href = guideHref(true, section);
   for (const a of document.querySelectorAll('#nav a')) {
     if (a.dataset.group === route.group) a.setAttribute('aria-current', 'page');
@@ -297,6 +298,8 @@ async function start() {
   }
   EXTRA_PAGES.push(...helpPages(PLUGINS, enabled));
   ctx.plugins = PLUGINS.filter((p) => enabled.has(p.id));
+  // the parts of Für Fachleute from the extensions: none until lib/plugins.js offers expertSections(PLUGINS, enabled)
+  ctx.expertSections = [];
   ctx.importSourcesOff = PLUGINS.filter((p) => p.importSource && listed.some((x) => x.id === p.id && !x.enabled));
   if (!ctx.canEdit) {
     const order = ['plan', 'people'];

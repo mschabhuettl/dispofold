@@ -135,7 +135,7 @@ Unter **Ausgeben**, **Monate** stehen die Monate mit Daten oder Plan, je Zeile d
 
 ## Dateien
 
-Unter **Einstellungen → Für Fachleute** stehen zwei Teile. **Planung** hält Startwert, Zeitlimit und Schrittzahl
+Unter **Einstellungen → Für Fachleute** stehen zwei Teile, davor die Teile eingeschalteter Erweiterungen. **Planung** hält Startwert, Zeitlimit und Schrittzahl
 für **Planen** in diesem Browser (siehe [Eigene Planungswerte](planen.md#eigene-planungswerte)). **Dateien** hat die
 Dateien zum Sichern und Weitergeben, für den gewählten Monat: exportieren, die Korrekturdatei, pseudonymisieren und einen Plan zurückholen. Einen Datensatz holt
 **Datensatz-Datei übernehmen** zurück, mit den Schritten unter **Daten übernehmen** (siehe [Übernehmen](#übernehmen)).

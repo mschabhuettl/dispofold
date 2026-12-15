@@ -90,8 +90,17 @@ try {
   // Sichern moved to Einstellungen → Für Fachleute → Dateien; its old addresses lead there, also to the corrections file
   await go('#/sichern', '#h-anonymize');
   check('the old Sichern page leads to Für Fachleute, Dateien', page.url().endsWith('#/fachleute/dateien'), page.url());
-  await go('#/fachleute', '#h-anonymize');
-  check('Für Fachleute opens on Dateien under its address', page.url().endsWith('#/fachleute/dateien'), page.url());
+  // without a part or with an unknown one: the first part (without extensions Planung) under its address
+  for (const hash of ['#/fachleute', '#/fachleute/gibt-es-nicht']) {
+    await go(hash, '#experts-planning');
+    check(`${hash} opens the first part under its address`, page.url().endsWith('#/fachleute/planung')
+      && await page.locator('#main nav.page-views a[aria-current="page"]').innerText() === 'Planung', page.url());
+  }
+  await go('#/fachleute/dateien', '#h-anonymize');
+  check('the part Dateien: the guide help leads to its section', (await page.getAttribute('#help-link', 'href')).endsWith('/daten/dateien'));
+  await go('#/fachleute/planung', '#experts-planning');
+  check('the part Planung: the guide help leads to the planning values', (await page.getAttribute('#help-link', 'href')).endsWith('/planen/eigene-planungswerte'),
+    await page.getAttribute('#help-link', 'href'));
   await go('#/sichern/korrekturen', '#corrections-file');
   await page.waitForFunction(() => document.activeElement?.id === 'corrections-file');
   check('the old address of the corrections file leads to it on Dateien, once: the address is the page again', page.url().endsWith('#/fachleute/dateien'), page.url());
