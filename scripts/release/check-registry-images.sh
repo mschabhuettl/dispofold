@@ -38,6 +38,10 @@ trap cleanup EXIT
 read -r CI_USER CI_PASSWORD < <(scripts/make-env.sh "$VERSION" "$ENV_FILE")
 [ -z "${GITHUB_ACTIONS:-}" ] || echo "::add-mask::$CI_PASSWORD"
 export CI_USER CI_PASSWORD
+# the stack takes the images of this registry, not same-named local ones
+for service in backend frontend; do
+  docker compose --env-file "$ENV_FILE" config --images | grep -qxF "$REG/dispofold-$service:$VERSION"
+done
 docker compose --env-file "$ENV_FILE" up -d --wait --wait-timeout 600
 docker run --rm -i -e CI_USER -e CI_PASSWORD --network "${COMPOSE_PROJECT_NAME}_default" \
   alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f \
