@@ -76,7 +76,13 @@ async function readBody(req) {
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
-  const raw = await readBody(req);
+  let raw;
+  try {
+    raw = await readBody(req);
+  } catch {
+    // the client went away while sending (a page reloaded meanwhile): nobody to answer, and the server goes on
+    return undefined;
+  }
   if (url.pathname === '/q/health/ready') {
     const down = handle.restarting();
     res.writeHead(down ? 503 : 200, { 'Content-Type': 'application/json' });
