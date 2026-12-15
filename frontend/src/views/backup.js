@@ -23,11 +23,13 @@ export async function render(root, ctx, params = []) {
   const { button, errorAlert, list, exportDataset, runImport, showSummary } = importSteps(ctx, result, () => current);
 
   const planFile = h('input', { id: 'plan-file', type: 'file', accept: '.json,application/json' });
+  let corrections = null; // loading a corrections file (planners)
   root.append(h('h1', {}, t('nav.experts')), result);
 
   // exports are for planners only (viewers get 403) and blocked while a solve runs
   if (canEdit) {
     const correctionsResult = h('div', { 'aria-live': 'polite' });
+    corrections = loadCorrections(ctx, current, { button, errorAlert, list });
     const anonymizeResult = h('div', { 'aria-live': 'polite' });
     root.append(h('section.section', { 'aria-labelledby': 'h-export' }, h('h2', { id: 'h-export' }, t('data.export.heading')),
       h('p.muted', {}, t('data.export.intro')),
@@ -72,7 +74,7 @@ export async function render(root, ctx, params = []) {
           r.notes.length ? [h('p', {}, t('data.corrections.notes')), list(r.notes.map((n) => noteText(n, names)))] : null));
       })),
       correctionsResult,
-      loadCorrections(ctx, current, { button, errorAlert, list })));
+      corrections));
 
     root.append(h('section.section', { 'aria-labelledby': 'h-anonymize' }, h('h2', { id: 'h-anonymize' }, t('data.anonymize.heading'), info(t('help.import.anonymize'), t('data.anonymize.heading'))),
       h('p.muted', {}, t('data.anonymize.intro', { month: monthLabel(month) })),
@@ -124,8 +126,8 @@ export async function render(root, ctx, params = []) {
     }
   }
   // from a link to the corrections file (e.g. the note before an import): there
-  if (params[1] === 'korrekturen') {
-    const target = document.getElementById('corrections-file') ?? root.querySelector('#corrections-file');
-    setTimeout(() => { target?.scrollIntoView({ block: 'center' }); target?.focus(); }, 0);
+  if (params[1] === 'korrekturen' && corrections) {
+    const target = corrections.fileInput;
+    setTimeout(() => { target.scrollIntoView({ block: 'center' }); target.focus(); }, 0);
   }
 }
