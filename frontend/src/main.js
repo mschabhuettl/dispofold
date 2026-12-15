@@ -203,6 +203,8 @@ async function render() {
     if (a.dataset.group === route.group) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
+  if (route.path === 'anleitung') document.getElementById('help-link').setAttribute('aria-current', 'page');
+  else document.getElementById('help-link').removeAttribute('aria-current');
   document.querySelector('.month-picker').hidden = !route.month;
   currentHash = location.hash;
   if (cleanup) cleanup();
@@ -331,8 +333,9 @@ async function start() {
     const storage = localStorage;
     if (menuNotice(storage)) {
       const notice = document.getElementById('menu-notice');
-      notice.replaceChildren(h('span', {},
-        [t('menuNotice.text'), t('menuNotice.output'), t('menuNotice.masterdata')].join(' ')),
+      // readers have only Planen and Personen: their own short text
+      notice.replaceChildren(h('span', {}, ctx.canEdit
+        ? [t('menuNotice.text'), t('menuNotice.output'), t('menuNotice.masterdata')].join(' ') : t('menuNotice.viewer')),
         h('a', { href: guideHref(true, 'index') }, t('menuNotice.guide')),
         h('button.btn.btn-secondary.btn-small', { type: 'button', onclick: () => {
           dismissMenuNotice(storage);

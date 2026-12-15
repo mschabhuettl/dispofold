@@ -78,5 +78,5 @@ test('unknown tab paths and paths in another group are treated as no tabOf', () 
 });
 
 test('old menu groups point to plan', () => {
-  assert.deepEqual(OLD_GROUPS, { inputs: 'plan', check: 'plan', fairness: 'plan' });
+  assert.deepEqual(OLD_GROUPS, { inputs: 'plan', check: 'plan', fairness: 'plan', guide: 'settings' });
 });

@@ -10,7 +10,7 @@ import { NAME_MODES, personLabel, printParts } from '../lib/functions-model.js';
 import { NEUTRAL_ABSENCE, buildGrid, cellRequest, cellSavedText, cellsEditable, personName, protectedMarks } from '../lib/grid-model.js';
 import { areasWithoutDemand, defaultSolveMode, finishedMessage, hasDuties, openDuties, planHeadline, planStatusWord, stopReasonText } from '../lib/plan-status.js';
 import { info } from '../lib/info.js';
-import { printHeader } from '../lib/print.js';
+import { printFilter, printHeader } from '../lib/print.js';
 import { needsRulesForCategories, onRequestTest } from '../lib/restrictions.js';
 import { swapProblem } from '../lib/swap.js';
 import { t } from '../lib/texts.js';
@@ -43,6 +43,9 @@ export async function render(root, ctx, params = []) {
   let areaId = dataset.areas.some((a) => a.id === storedArea) ? storedArea : '';
   // the search stays for the session like the area, so a print from Ausgeben shows the same rows
   let search = sessionStorage.getItem('roster-search') ?? '';
+  // the header line of the print, with the area and search that hide rows
+  const header = (planStatus) => printHeader(title, planStatus, undefined,
+    printFilter({ area: dataset.areas.find((a) => a.id === areaId)?.name, search }));
   let timer = null;
   let demoRun = false; // the running planning was started here with the moves of the demo data
   let refreshTimer = null;
@@ -179,7 +182,7 @@ export async function render(root, ctx, params = []) {
       btnUnpin.disabled = state.solving || closed() || !plan.assignments.length;
       btnPin.disabled = btnUnpin.disabled;
     }
-    print.querySelector('.print-header')?.replaceChildren(printHeader(title, plan.status));
+    print.querySelector('.print-header')?.replaceChildren(header(plan.status));
   }
 
   function drawTable() {
@@ -224,7 +227,7 @@ export async function render(root, ctx, params = []) {
     table.replaceChildren(tableEl);
     sticky.watch(tableEl);
     drawJump(grid, gapDays);
-    print.replaceChildren(h('p.print-header', {}, printHeader(title, state.plan.status)), legend(dataset, canEdit),
+    print.replaceChildren(h('p.print-header', {}, header(state.plan.status)), legend(dataset, canEdit),
       ...printParts(grid.days).map((days) => printTable(grid, days, gapDays)));
     // one tab stop: the last used cell, else the first; keep keyboard focus on the same cell after a redraw
     const key = focusKey ?? active;
@@ -749,7 +752,7 @@ export async function render(root, ctx, params = []) {
   }
 
   const stopPrintTheme = lightThemeWhilePrinting(() => {
-    print.querySelector('.print-header')?.replaceChildren(printHeader(title, state.plan.status));
+    print.querySelector('.print-header')?.replaceChildren(header(state.plan.status));
     // a printed plan is out: "Planen" then suggests to fill gaps only
     if (canEdit && state.plan.assignments.length) api.markIssued(month).catch(() => {});
   });

@@ -6,8 +6,15 @@ export function printStatus(planStatus) {
   return planStatus === 'CLOSED' ? t('print.status.closed') : t('print.status.draft');
 }
 
-/** Header line of a printout: title (with the month), plan status and the print date (dd.mm.yyyy). */
-export function printHeader(title, planStatus, now = new Date()) {
+/** The filter of a print of the Dienstplan ("Bereich <area>, Suche „<term>“"); empty without a filter. */
+export function printFilter({ area = '', search = '' }) {
+  return [area && t('print.filter.area', { name: area }), search.trim() && t('print.filter.search', { term: search.trim() })]
+    .filter(Boolean).join(', ');
+}
+
+/** Header line of a printout: title (with the month), plan status, the print date (dd.mm.yyyy) and a filter if any. */
+export function printHeader(title, planStatus, now = new Date(), filter = '') {
   const date = `${String(now.getDate()).padStart(2, '0')}.${String(now.getMonth() + 1).padStart(2, '0')}.${now.getFullYear()}`;
-  return t('print.header', { title, status: printStatus(planStatus), date });
+  const line = t('print.header', { title, status: printStatus(planStatus), date });
+  return filter ? `${line} · ${t('print.filtered', { filter })}` : line;
 }

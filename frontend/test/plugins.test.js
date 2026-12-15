@@ -78,6 +78,9 @@ test('only switched on plugins get routes and help pages, in their group, for re
   // a group of an earlier version, when the menu has it no more: the group that has its pages now
   const old = { id: 'alt', texts: { 'plugin.alt.a': 'Alt' }, group: 'check', pages: [{ path: 'a', tab: 'plugin.alt.a', viewer: true, render }] };
   assert.deepEqual(routes([old], new Set(['alt']), { plan: 'Planen' }, tt).map((x) => [x.group, x.viewer]), [['plan', 'plan']]);
+  // the guide was a menu group of its own; it is the question mark in the header now: its pages go under Einstellungen
+  const guide = { ...old, id: 'hilfe', group: 'guide' };
+  assert.deepEqual(routes([guide], new Set(['hilfe']), { settings: 'Einstellungen' }, tt).map((x) => x.group), ['settings']);
   assert.deepEqual(routes([old], new Set(['alt']), { check: 'Prüfen', plan: 'Planen' }, tt).map((x) => x.group), ['check']);
   // settings, an import source or help only: no menu group needed, no route
   assert.deepEqual(routes([{ id: 'ohne', help: [{ page: 'h', title: 'H' }] }], new Set(['ohne']), groups, tt), []);
