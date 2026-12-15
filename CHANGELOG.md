@@ -32,6 +32,11 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   **Übernehmen** laden, in der Klappe **Korrekturdatei laden**; der Hinweis, solange es keine Korrekturen gibt, öffnet
   sie. Eine Vorschau von vorher fällt nach dem Laden weg und wird neu gezeigt. Die Datensatz-Datei hat weder Hinweis
   noch Klappe (siehe [Daten](docs/anleitung/daten.md#korrekturdatei-laden)).
+- Einstellungen: Die Seite **Sichern** ist jetzt der Reiter **Für Fachleute** unter **Einstellungen**, mit Export,
+  Korrekturdatei, Pseudonymisieren, Plan importieren und den Dateien von Erweiterungen. Einen Datensatz holt
+  **Datensatz-Datei übernehmen** unter **Daten übernehmen** zurück; **Demodaten laden** steht dort nach einer
+  Rückfrage. Alte Adressen und Lesezeichen führen auf die neue Seite, auch die zur Korrekturdatei (siehe
+  [Daten](docs/anleitung/daten.md#dateien)).
 
 ## 0.57.0 (2026-12-15)
 
