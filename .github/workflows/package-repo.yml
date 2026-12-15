@@ -1,0 +1,211 @@
+name: Package sources
+
+# The apt and rpm sources (docs/release.md, "Paketquellen") with a throwaway key per run: built from the packages
+# of the two newest releases, served on the runner and used from a container per distribution (install the older
+# version, update to the newer, refuse a changed index or signed list). The release runs the same test with its own
+# packages (job package-repo-test in release.yml). The job release-steps runs the command lines of the release's
+# signing and source steps with a throwaway key in place of the real one. Publishes nothing.
+on:
+  push:
+    paths:
+      - scripts/release/apt-repo.sh
+      - scripts/release/rpm-repo.sh
+      - scripts/release/sign-rpm.sh
+      - scripts/release/test-package-repo.sh
+      - scripts/release/with-package-key.sh
+      - scripts/release/package-sources.sh
+      - scripts/release/mirror-rpm-source.sh
+      - scripts/release/check-release-sources.sh
+      - scripts/release/test-release-upload.sh
+      - scripts/release/publish-release.sh
+      - scripts/release/check-release-packages.sh
+      - scripts/release/test-release-packages.sh
+      - scripts/release/sign-sources.sh
+      - scripts/release/check-live-sources.sh
+      - scripts/release/check-key-jobs.py
+      - .github/workflows/release.yml
+      - .github/workflows/desktop-packages.yml
+      - packaging/repo/**
+      - .github/workflows/package-repo.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75
+          - ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+          - fedora:43@sha256:f01112b9a1f1d0504ad962d9adfa401425033f8ab067e0a821904ebdde5b8ca5
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq apt-utils createrepo-c rpm
+      - name: Packages of the two newest releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mapfile -t tags < <(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases -L 2 \
+            --json tagName --jq '.[].tagName')
+          for i in 0 1; do
+            gh release download "${tags[$i]}" -R "$GITHUB_REPOSITORY" -D "pkg-$i" \
+              -p 'Dispofold-*-linux-amd64.deb' -p 'Dispofold-*-linux-x86_64.rpm'
+          done
+          { echo "NEW=${tags[0]#v}"; echo "OLD=${tags[1]#v}"; } >> "$GITHUB_ENV"
+      - name: Install, update and refusals
+        run: scripts/release/test-package-repo.sh "${{ matrix.image }}" "$OLD" pkg-1 "$NEW" pkg-0
+
+  release-steps:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq apt-utils createrepo-c rpm
+      - name: Packages of the newest release (x86_64 and aarch64)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases -L 1 --json tagName --jq '.[0].tagName')
+          gh release download "$tag" -R "$GITHUB_REPOSITORY" -D release-assets -p 'Dispofold-*-linux-*.deb' -p 'Dispofold-*-linux-*.rpm'
+          ls release-assets
+          { echo "TAG=$tag"; echo "VER=${tag#v}"; } >> "$GITHUB_ENV"
+      - name: Throwaway key in place of the real one (only in this runner's checkout)
+        run: |
+          export GNUPGHOME=$RUNNER_TEMP/throwaway
+          mkdir -m 700 "$GNUPGHOME"
+          gpg --batch --quiet --passphrase '' --quick-gen-key "Throwaway <throwaway@dispofold.invalid>" rsa4096 sign never
+          gpg --armor --export > packaging/repo/dispofold-packages.asc
+          # a file, not the environment of the job: no private key block in the log, not even a throwaway one
+          gpg --armor --export-secret-keys > "$RUNNER_TEMP/throwaway.asc"
+      - name: The key only in package-repo, which runs no build code
+        run: scripts/release/check-key-jobs.py
+      - name: Only the packages the build jobs made (red without the check, docs/release.md); refusals
+        run: scripts/release/test-release-packages.sh "$VER" release-assets
+      - name: The release's steps of package-repo in their order, the throwaway key in the two signing steps
+        run: |
+          mkdir debs rpm-x86_64 rpm-aarch64
+          mv release-assets/*.deb debs/
+          mv release-assets/*-x86_64.rpm rpm-x86_64/
+          mv release-assets/*-aarch64.rpm rpm-aarch64/
+          # stand-ins for the job outputs of desktop-linux and linux-arm64
+          SHA256_DEB_AMD64=$(sha256sum debs/*-amd64.deb | cut -d' ' -f1)
+          SHA256_DEB_ARM64=$(sha256sum debs/*-arm64.deb | cut -d' ' -f1)
+          SHA256_RPM_X86_64=$(sha256sum rpm-x86_64/*.rpm | cut -d' ' -f1)
+          SHA256_RPM_AARCH64=$(sha256sum rpm-aarch64/*.rpm | cut -d' ' -f1)
+          export SHA256_DEB_AMD64 SHA256_DEB_ARM64 SHA256_RPM_X86_64 SHA256_RPM_AARCH64
+          scripts/release/check-release-packages.sh "$VER" debs rpm-x86_64 rpm-aarch64 packages
+          PACKAGES_GPG_KEY=$(cat "$RUNNER_TEMP/throwaway.asc") scripts/release/with-package-key.sh \
+            scripts/release/sign-rpm.sh packages/*.rpm
+          mkdir rpm-signed
+          cp packages/*.rpm rpm-signed/
+          (cd rpm-signed && sha256sum -- *.rpm > "dispofold-$VER-rpm-SHA256SUMS.txt")
+          scripts/release/package-sources.sh build packages apt-source site-packages/rpm \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/"
+          [ ! -e apt-source/InRelease ] || { echo "the lists were signed without the key step"; exit 1; }
+          PACKAGES_GPG_KEY=$(cat "$RUNNER_TEMP/throwaway.asc") scripts/release/with-package-key.sh \
+            scripts/release/sign-sources.sh apt-source site-packages/rpm
+          scripts/release/package-sources.sh verify apt-source site-packages/rpm "$VER"
+          cp packaging/repo/dispofold-packages.asc site-packages/dispofold.asc
+          cp packaging/repo/dispofold.repo packaging/repo/dispofold.sources site-packages/
+          cp packages/* release-assets/
+          ls apt-source site-packages/rpm/repodata
+      - name: rpm and apt parts uploaded (the release's step), against a stand-in of the releases API
+        run: |
+          scripts/release/test-release-upload.sh rpm-signed
+          scripts/release/test-release-upload.sh apt-source
+          # an upload after publish only in snap-upload, nowhere else
+          used=$(awk '/^  [a-z0-9-]+:$/ {job = $1} /^[^#]*--allow-published *$/ {print FILENAME " " job}' \
+            .github/workflows/*.yml)
+          echo "uploads after publish: $used"
+          [ "$used" = ".github/workflows/release.yml snap-upload:" ] || exit 1
+      - name: The sources checked as before publishing (the release's job package-repo-check)
+        run: |
+          mkdir assets
+          cp release-assets/* apt-source/Packages apt-source/Packages.gz apt-source/Release apt-source/InRelease \
+            apt-source/Release.gpg assets/
+          RPM_BASE="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/" scripts/release/check-release-sources.sh \
+            debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75 \
+            fedora:43@sha256:f01112b9a1f1d0504ad962d9adfa401425033f8ab067e0a821904ebdde5b8ca5 \
+            "$VER" assets site-packages
+      - name: The check refuses an rpm without the signature and an extra package in the release
+        run: |
+          refused() { # <what> <reason in the output>
+            if RPM_BASE='' scripts/release/check-release-sources.sh debian:12 fedora:43 "$VER" assets site-packages > log.txt 2>&1
+            then cat log.txt; echo "accepted: $1"; exit 1; fi
+            grep -q "$2" log.txt || { cat log.txt; echo "refused for another reason: $1"; exit 1; }
+            echo "refused: $1 ($(tail -n 1 log.txt))"
+          }
+          cp "assets/Dispofold-$VER-linux-x86_64.rpm" signed.rpm
+          cp rpm-x86_64/*.rpm assets/
+          refused "the rpm as published (not signed by this run's key) in place of the signed" 'not signed with the key'
+          cp signed.rpm "assets/Dispofold-$VER-linux-x86_64.rpm"
+          cp signed.rpm assets/extra.rpm
+          refused "an extra rpm in the release" 'packages of the release'
+          rm assets/extra.rpm
+      - name: The check of the published sources (workflow Package sources live), from a server on the runner
+        run: |
+          mkdir -p live/latest
+          cp -r apt-source live/latest/download
+          cp -r site-packages live/packages
+          python3 -m http.server 8767 -d live > /dev/null 2>&1 &
+          sleep 2
+          live() { scripts/release/check-live-sources.sh http://127.0.0.1:8767/latest/download/ http://127.0.0.1:8767/packages/rpm; }
+          live
+          refused() { # <what> <reason in the output>
+            if live > log.txt 2>&1; then cat log.txt; echo "accepted: $1"; exit 1; fi
+            grep -q "$2" log.txt || { cat log.txt; echo "refused for another reason: $1"; exit 1; }
+            echo "refused: $1 ($(tail -n 1 log.txt))"
+          }
+          mv live/latest/download/InRelease InRelease.keep
+          refused "a latest release without InRelease" 'not reachable: .*/InRelease'
+          mv InRelease.keep live/latest/download/InRelease
+          mv live/packages live/packages.keep
+          refused "Pages without packages/" 'not reachable: .*/repomd.xml'
+          mv live/packages.keep live/packages
+          sed -i 's/<revision>/<revision>1/' live/packages/rpm/repodata/repomd.xml
+          refused "a changed repomd.xml" 'no valid signature'
+      - name: A wrong key is refused
+        run: |
+          if PACKAGES_GPG_KEY=$(git show HEAD:packaging/repo/dispofold-packages.asc) \
+            scripts/release/with-package-key.sh true 2> err.txt; then echo "a wrong key was accepted"; exit 1; fi
+          cat err.txt
+      - name: rpm source kept from the site (a patch of an older minor), from a server on the runner
+        run: |
+          python3 -m http.server 8766 -d site-packages > /dev/null 2>&1 &
+          sleep 2
+          scripts/release/mirror-rpm-source.sh http://127.0.0.1:8766/rpm mirror packaging/repo/dispofold-packages.asc
+          diff -r site-packages/rpm mirror
+      - name: Two keys (a change of key, docs/release.md), the apt lists signed by both
+        run: |
+          export GNUPGHOME=$RUNNER_TEMP/throwaway
+          gpg --batch --quiet --passphrase '' --quick-gen-key "Second <second@dispofold.invalid>" rsa4096 sign never
+          gpg --armor --export second@dispofold.invalid > "$RUNNER_TEMP/b.asc"
+          cat packaging/repo/dispofold-packages.asc "$RUNNER_TEMP/b.asc" > "$RUNNER_TEMP/ab.asc"
+          cp "$RUNNER_TEMP/ab.asc" packaging/repo/dispofold-packages.asc
+          gpg --armor --export-secret-keys > "$RUNNER_TEMP/both.asc"
+          # shellcheck disable=SC2016 # expanded by the inner shell, with the variables of the wrapper
+          PACKAGES_GPG_KEY=$(cat "$RUNNER_TEMP/both.asc") scripts/release/with-package-key.sh bash -c \
+            '[ "$(wc -w <<<"$GPG_KEY_IDS")" = 2 ] && scripts/release/apt-repo.sh release-assets two-keys'
+          gpg --dearmor < "$RUNNER_TEMP/ab.asc" > "$RUNNER_TEMP/ab.gpg"
+          for f in "two-keys/InRelease" "two-keys/Release.gpg two-keys/Release"; do
+            # shellcheck disable=SC2086 # signature and data file
+            good=$(gpgv --status-fd 1 --keyring "$RUNNER_TEMP/ab.gpg" $f 2> /dev/null | grep -c GOODSIG)
+            [ "$good" = 2 ] || { echo "$f: $good good signatures, expected 2"; exit 1; }
+          done
+          # only the second key in the secret: it alone signs
+          gpg --armor --export-secret-keys second@dispofold.invalid > "$RUNNER_TEMP/b-secret.asc"
+          # shellcheck disable=SC2016 # expanded by the inner shell, with the variables of the wrapper
+          PACKAGES_GPG_KEY=$(cat "$RUNNER_TEMP/b-secret.asc") scripts/release/with-package-key.sh bash -c \
+            '[ "$GPG_KEY_IDS" = "$GPG_KEY_ID" ]'
+          echo "two keys: both sign the apt lists; with one key in the secret, that one alone"

@@ -4,7 +4,7 @@ Dieses Dokument beschreibt Installation, Update, Sicherung, Wiederherstellung, U
 Deinstallation jeder Auslieferung. Alle Dateien kommen aus dem Release einer Version auf GitHub
 (<https://github.com/mschabhuettl/dispofold/releases>), zusammen mit SHA-256-Prüfsummen
 (`dispofold-<version>-SHA256SUMS.txt` für die Images, `dispofold-<version>-linux-SHA256SUMS.txt`,
-`-windows-SHA256SUMS.txt` und, falls gebaut, `-macos-SHA256SUMS.txt`). Repository und Releases sind öffentlich;
+`-windows-SHA256SUMS.txt`, `-rpm-SHA256SUMS.txt` für die signierten `.rpm` und, falls gebaut, `-macos-SHA256SUMS.txt`). Repository und Releases sind öffentlich;
 der Download braucht kein GitHub-Konto.
 
 | Auslieferung | Dateien im Release | Für | Daten |
@@ -518,6 +518,27 @@ Start, startet aber trotzdem. Das portable ZIP gehört deshalb auf ein lokales L
   `sudo dnf install ./Dispofold-<version>-linux-aarch64.rpm`. Das Paket heißt `dispofold`, das Programm liegt in
   `/usr/lib/Dispofold`, der Befehl ist `dispofold`, dazu ein Eintrag im Anwendungsmenü. Voraussetzungen: GTK 3
   und WebKitGTK 4.1 (zieht der Paketmanager nach).
+- **Aus der Paketquelle** (ab Version 0.58.0; Updates dann mit dem System): Die Quellen haben nur die neueste
+  Version, für amd64/x86_64 und arm64/aarch64, signiert mit dem Schlüssel mit dem Fingerabdruck
+  `B96E 3482 E993 0E39 4189 9575 570B 515E 97C2 C294`.
+
+  ```bash
+  # Debian, Ubuntu
+  sudo install -d /etc/apt/keyrings
+  sudo curl -fsSL -o /etc/apt/keyrings/dispofold.asc https://mschabhuettl.github.io/dispofold/packages/dispofold.asc
+  gpg --show-keys /etc/apt/keyrings/dispofold.asc   # Fingerabdruck vergleichen, siehe oben
+  sudo curl -fsSL -o /etc/apt/sources.list.d/dispofold.sources https://mschabhuettl.github.io/dispofold/packages/dispofold.sources
+  sudo apt update && sudo apt install dispofold
+  # Fedora und andere mit dnf
+  sudo curl -fsSL -o /etc/yum.repos.d/dispofold.repo https://mschabhuettl.github.io/dispofold/packages/dispofold.repo
+  sudo dnf install dispofold
+  ```
+
+  Beim ersten Mal fragt dnf, ob es dem Schlüssel traut; der Fingerabdruck muss der obige sein. Die apt-Liste hat
+  kein Ablaufdatum (`Valid-Until`): Wer eine ältere Liste untergeschoben bekommt, sieht keine neue Version, aber
+  auch nichts Falsches, denn jede Liste ist signiert. Das eingebaute Update des Programms bleibt an. openSUSE: Die Quelle geht mit zypper nicht (zypper holt die Pakete an
+  einem Ort, an dem sie nicht liegen); dort das `.rpm` von Hand installieren (`sudo zypper install
+  ./Dispofold-<version>-linux-x86_64.rpm`) oder das [Flatpak](flatpak.md) nehmen.
 - **Oberfläche:** Die Oberfläche erscheint im Programmfenster. Nur ohne Grafikbeschleunigung (kein Render-Node unter
   `/dev/dri`, oder Mesa per `LIBGL_ALWAYS_SOFTWARE` bzw. `GALLIUM_DRIVER=llvmpipe` auf Software gestellt) öffnet sie
   sich im Standardbrowser, weil die eingebaute Webansicht (WebKitGTK) dann zu langsam ist; den Grund nennt eine Zeile
@@ -792,7 +813,9 @@ Für Benutzerinnen und Benutzer:
 Die Prüfsummen der übrigen Dateien stehen in `dispofold-<version>-linux-SHA256SUMS.txt`,
 `dispofold-<version>-linux-arm64-SHA256SUMS.txt`, `dispofold-<version>-macos-SHA256SUMS.txt` und (Server)
 `dispofold-<version>-SHA256SUMS.txt`, die der AppImage-Dateien in `dispofold-<version>-appimage-SHA256SUMS.txt`;
-geprüft wird genauso.
+geprüft wird genauso. Die signierten `.rpm` (beide Architekturen) stehen,
+sobald es die [Paketquellen](#linux-deb-und-rpm) gibt, in `dispofold-<version>-rpm-SHA256SUMS.txt`, die
+apt-Dateien der Quelle in `dispofold-<version>-apt-SHA256SUMS.txt`.
 
 Für die IT (Freigabe per Richtlinie, zum Beispiel mit AppLocker oder App Control for Business):
 

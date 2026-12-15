@@ -10,6 +10,12 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 [docs/betrieb.md](docs/betrieb.md), „Linux: AppImage“). Der eingebaute Updater erneuert die Anwendung im
 Nutzerordner, die AppImage-Datei selbst bleibt alt.
 
+**Linux: Paketquellen für deb und rpm.** Dispofold lässt sich unter Debian und Ubuntu mit apt und unter Fedora
+mit dnf aus einer eigenen Quelle installieren und mit dem System aktualisieren (nur die neueste
+Version, siehe [docs/betrieb.md](docs/betrieb.md), „Linux: .deb und .rpm“). Die rpm-Pakete werden ab dieser
+Version signiert.
+**Geändert:** Ein Patch einer älteren Version wird auf GitHub nicht mehr zum neuesten Release.
+
 **Docker-Images: `latest` zieht erst nach dem Test der veröffentlichten Images um.** Bisher setzte das Release `latest`
 gleich beim Push, jetzt erst, wenn die Images aus der Registry ohne Anmeldung gezogen, auf amd64 und arm64 gestartet
 und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt `latest` nicht mehr.
