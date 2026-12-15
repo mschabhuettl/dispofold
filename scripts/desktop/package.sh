@@ -94,7 +94,7 @@ case "$TARGET" in
     ;;
   appimage)
     "$ROOT/scripts/desktop/appimage-tools.sh"
-    tauri --bundles appimage
+    tauri --bundles appimage --verbose # the output of linuxdeploy, otherwise hidden
     "$ROOT/scripts/desktop/appimage-tools.sh" --check
     no_build_paths target/release/dispofold
     images=(target/release/bundle/appimage/Dispofold_"${VERSION}"_*.AppImage)
