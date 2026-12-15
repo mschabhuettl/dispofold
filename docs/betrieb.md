@@ -14,6 +14,7 @@ der Download braucht kein GitHub-Konto.
 | Windows portabel | `Dispofold-<version>-windows-portable.zip` | ohne Installation | verschlüsselte Datei im Ordner `daten\` neben dem Programm |
 | Linux (x86_64) | `Dispofold-<version>-linux-amd64.deb`, `Dispofold-<version>-linux-x86_64.rpm` | ein Arbeitsplatz | verschlüsselte Datei im Benutzerordner |
 | Linux (arm64) | `Dispofold-<version>-linux-arm64.deb`, `Dispofold-<version>-linux-aarch64.rpm` | ein Arbeitsplatz mit ARM-Prozessor | verschlüsselte Datei im Benutzerordner |
+| Linux AppImage (x86_64, aarch64) | `Dispofold-<version>-linux-x86_64.AppImage`, `Dispofold-<version>-linux-aarch64.AppImage` | ein Arbeitsplatz, ohne Installation und ohne Adminrechte | verschlüsselte Datei im Benutzerordner |
 | Arch Linux (x86_64, aarch64) | Paket `dispofold-bin` im AUR, aus den deb-Dateien des Release | ein Arbeitsplatz | verschlüsselte Datei im Benutzerordner |
 | macOS (Apple Silicon) | `Dispofold-<version>-macos.dmg` | ein Mac mit M-Prozessor | verschlüsselte Datei im Benutzerordner |
 | Update für alle Desktop-Varianten | `dispofold-<version>-update.zip` (signiert) | Updates ohne neuen Installer | |
@@ -525,6 +526,39 @@ Start, startet aber trotzdem. Das portable ZIP gehört deshalb auf ein lokales L
 - **Update:** siehe [Updates](#updates). Für eine neue Laufzeit das neue Paket genauso installieren.
 - **Deinstallieren:** `sudo apt remove dispofold` oder `sudo dnf remove dispofold`. Die Daten in
   `~/.local/share/dispofold` bleiben.
+
+### Linux: AppImage
+
+Eine einzelne Datei, die ohne Installation und ohne Adminrechte läuft und GTK und WebKitGTK mitbringt.
+
+- **Starten:** `chmod +x Dispofold-<version>-linux-x86_64.AppImage`, dann `./Dispofold-<version>-linux-x86_64.AppImage`
+  (auf einem Rechner mit ARM-Prozessor die Datei mit `aarch64`). Das AppImage hängt sich dabei über FUSE ein (das
+  Programm `fusermount` aus dem Paket `fuse3` oder `fuse`, auf den meisten Desktops vorhanden). Ohne FUSE:
+  `./Dispofold-<version>-linux-x86_64.AppImage --appimage-extract-and-run`, dann entpackt es sich bei jedem Start
+  in einen temporären Ordner. Einen Eintrag im Anwendungsmenü legt das AppImage selbst nicht an.
+- **Was das System haben muss:** Einige Bibliotheken bringt das AppImage absichtlich nicht mit, weil sie zum
+  Grafiktreiber oder zur Schriftdarstellung des Systems passen müssen: OpenGL/EGL und GBM (Mesa), DRM, X11 und xcb
+  (auch libSM, libICE), expat, fontconfig, freetype, harfbuzz und fribidi. Jeder Desktop hat sie; ein
+  Minimal-System ohne Desktop muss sie nachinstallieren:
+  - Debian/Ubuntu: `sudo apt install libegl1 libgl1 libgl1-mesa-dri libgbm1 libdrm2 libx11-6 libx11-xcb1 libxcb1
+    libsm6 libice6 libexpat1 libfontconfig1 libfreetype6 libharfbuzz0b libfribidi0`
+  - Fedora: `sudo dnf install mesa-libEGL mesa-libGL mesa-dri-drivers mesa-libgbm libdrm libX11 libX11-xcb libxcb
+    libSM libICE expat fontconfig freetype harfbuzz fribidi`
+  - openSUSE: `sudo zypper install Mesa-libEGL1 Mesa-libGL1 Mesa-dri libgbm1 libdrm2 libX11-6 libX11-xcb1 libxcb1
+    libSM6 libICE6 libexpat1 fontconfig libfreetype6 libharfbuzz0 libfribidi0`
+
+  Dazu mindestens eine Schrift (etwa DejaVu). Fehlt eine Bibliothek, bricht der Start mit „error while loading
+  shared libraries: …“ ab.
+- **Oberfläche:** wie beim deb das Programmfenster, ohne Grafikbeschleunigung der Browser; `--window` und
+  `--browser` legen es fest.
+- **Update:** siehe [Updates](#updates). Der eingebaute Updater erneuert nur die Anwendung im Nutzerordner
+  (`~/.local/share/dispofold/versionen`); die AppImage-Datei selbst bleibt alt. Eine neue Laufzeit (Java, Fenster,
+  GTK/WebKitGTK) braucht eine neue AppImage-Datei: herunterladen und statt der alten starten, die Daten bleiben.
+- **Deinstallieren:** die Datei löschen. Die Daten in `~/.local/share/dispofold` bleiben.
+- **Nicht getestet:** echte Desktop-Umgebungen und Wayland (geprüft wird unter einem X-Server-Ersatz), das
+  Einhängen über FUSE (die Tests entpacken) und Systeme ohne FUSE mit anderem Aufbau als die Testcontainer
+  (Debian 12, Ubuntu 22.04 und 24.04, Fedora 43, openSUSE Leap 16.0). Einzelheiten in
+  [release.md](release.md#appimage).
 
 ### Arch Linux: AUR
 
