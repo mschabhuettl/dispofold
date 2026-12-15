@@ -6,6 +6,7 @@ import { addMonths, monthLabel } from './lib/dates.js';
 import { mayInstall, restartAndReload, frontEndMode, showPage } from './lib/desktop.js';
 import { guarded, h, toast } from './lib/dom.js';
 import { EXTRA_PAGES, guideHref, SECTIONS } from './lib/guide.js';
+import { dismissMenuNotice, menuNotice } from './lib/menu-notice.js';
 import { menuEntries, pageTabs, pageViews } from './lib/nav.js';
 import { helpPages, pagePath, register, routes as pluginRoutes } from './lib/plugins.js';
 import { askForChecks, showReleaseNotice } from './lib/release.js';
@@ -325,6 +326,21 @@ async function start() {
     h('a', { href: `#/${r.path}`, 'data-group': r.group }, GROUPS[r.group])));
   ROUTES.push(GUIDE_ROUTE);
   document.getElementById('nav').replaceChildren(...items);
+  // once, for a browser that knew the old menu (lib/menu-notice.js)
+  try {
+    const storage = localStorage;
+    if (menuNotice(storage)) {
+      const notice = document.getElementById('menu-notice');
+      notice.replaceChildren(h('span', {},
+        [t('menuNotice.text'), t('menuNotice.output'), t('menuNotice.masterdata')].join(' ')),
+        h('a', { href: guideHref(true, 'index') }, t('menuNotice.guide')),
+        h('button.btn.btn-secondary.btn-small', { type: 'button', onclick: () => {
+          dismissMenuNotice(storage);
+          notice.hidden = true;
+        } }, t('menuNotice.dismiss')));
+      notice.hidden = false;
+    }
+  } catch { /* no storage */ }
 
   const months = (await guarded(() => api.months())) ?? [];
   monthInput.addEventListener('change', () => setMonth(monthInput.value));

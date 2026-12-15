@@ -4,13 +4,15 @@
 // and "noch kein Plan" as status; viewers only the note. The demo button loads the demo data and shows their month,
 // where "Planen" works and the status still says that there is no plan yet. Below the buttons a link to "Erste
 // Schritte". The menu of planners and viewers, the tabs of Planen and the views of the Dienstplan, and #/ and an
-// unknown address show the Dienstplan.
+// unknown address show the Dienstplan. The menu notice stays away on first visits and after dismissal; planners and
+// viewers with an old saved choice see it with a link to the guide, but never on the login page.
 //   npm run build && node scripts/check-start.mjs     (Chromium via `npx playwright install chromium`)
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './browser.mjs';
+import { TEXTS } from '../src/lib/texts.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // not the month of the demo data: loading them switches the month
@@ -31,12 +33,14 @@ const check = (name, ok, detail = '') => {
 
 const browser = await launchBrowser();
 try {
-  const login = async (user) => {
+  const login = async (user, oldMenu = false) => {
     const context = await browser.newContext({ locale: 'de-DE', viewport: { width: 1360, height: 850 } });
     await context.addInitScript((m) => { if (!sessionStorage.getItem('month')) sessionStorage.setItem('month', m); }, month);
+    if (oldMenu) await context.addInitScript(() => localStorage.setItem('roster-names', '1'));
     const page = await context.newPage();
     page.on('pageerror', (e) => check('no page error', false, e.message));
     await page.goto(`${base}/login.html`);
+    check(`${user}: no menu notice on login`, !await page.locator('#menu-notice').isVisible());
     await page.fill('#j_username', user);
     await page.fill('#j_password', 'x');
     await Promise.all([page.waitForURL((u) => !u.pathname.endsWith('login.html')), page.click('button[type=submit]')]);
@@ -46,6 +50,13 @@ try {
   await page.goto(`${base}/#/`);
   const start = page.locator('#empty-start');
   await start.waitFor();
+  check('first visit: no menu notice', !await page.locator('#menu-notice').isVisible());
+  check('first visit: menu notice marked seen',
+    await page.evaluate(() => localStorage.getItem('menu-notice')) === 'seen');
+  await page.evaluate(() => localStorage.setItem('roster-names', '1'));
+  await page.reload();
+  await start.waitFor();
+  check('first visit: a later choice does not bring back the notice', !await page.locator('#menu-notice').isVisible());
   check('#/ shows the Dienstplan', (await page.locator('#main h1').innerText()).startsWith('Dienstplan'));
   const menu = await page.locator('#nav a').allTextContents();
   check('planner menu in order', menu.join('|')
@@ -134,10 +145,38 @@ try {
     check(`${path}: falls back to Dienstplan`, page.url().endsWith('#/plan'));
   }
 
-  // viewers: the note only
-  const viewer = await login('ansicht');
+  const returning = await login('planung', true);
+  await returning.locator('#empty-start').waitFor();
+  const notice = returning.locator('#menu-notice');
+  const noticeText = [TEXTS['menuNotice.text'], TEXTS['menuNotice.output'], TEXTS['menuNotice.masterdata']].join(' ');
+  check('old menu: notice visible with its text', await notice.isVisible()
+    && (await notice.textContent()).includes(noticeText));
+  if (await notice.isVisible()) {
+    check('old menu: notice is a status', await notice.getAttribute('role') === 'status');
+    const guide = notice.getByRole('link', { name: TEXTS['menuNotice.guide'], exact: true });
+    check('old menu: link to guide start', await guide.getAttribute('href') === '#/anleitung');
+    await guide.click();
+    await returning.locator('#main .guide').waitFor();
+    check('old menu: guide opens and notice stays visible', returning.url().endsWith('#/anleitung')
+      && await notice.isVisible());
+    await returning.reload();
+    await returning.locator('#main .guide').waitFor();
+    check('old menu: notice remains until dismissed', await notice.isVisible());
+    await notice.getByRole('button', { name: TEXTS['menuNotice.dismiss'], exact: true }).click();
+    check('old menu: dismissal hides the notice', !await notice.isVisible());
+    check('old menu: dismissal stores the marker',
+      await returning.evaluate(() => localStorage.getItem('menu-notice')) === 'seen');
+    await returning.reload();
+    await returning.locator('#main .guide').waitFor();
+    check('old menu: dismissed notice stays hidden after reload', !await notice.isVisible());
+  }
+  await returning.context().close();
+
+  // viewers: the empty data note and the menu notice, without planning actions
+  const viewer = await login('ansicht', true);
   await viewer.goto(`${base}/#/plan`);
   await viewer.locator('.statusbar').first().waitFor();
+  check('viewer with old menu: notice visible', await viewer.locator('#menu-notice').isVisible());
   const viewerMenu = await viewer.locator('#nav a').allTextContents();
   check('viewer menu in order', viewerMenu.join('|') === 'Planen|Personen', viewerMenu.join('|'));
   check('viewer Planen tabs', (await viewer.locator('.page-tabs a').allTextContents()).join('|')

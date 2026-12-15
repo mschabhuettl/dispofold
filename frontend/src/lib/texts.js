@@ -18,6 +18,12 @@ export const TEXTS = {
   'app.role.planner': 'Planung',
   'app.role.readonly': 'nur lesen',
 
+  'menuNotice.text': 'Das Menü ist neu geordnet: Dienstplan, Eingaben, Prüfen und Fairness stehen unter „Planen“.',
+  'menuNotice.output': 'Drucken, Export und die Monate stehen unter „Ausgeben“.',
+  'menuNotice.masterdata': 'Die Stammdaten haben einen eigenen Menüpunkt.',
+  'menuNotice.guide': 'Mehr dazu in der Anleitung',
+  'menuNotice.dismiss': 'Ausblenden',
+
   // navigation and page titles
   'nav.plan': 'Dienstplan',
   'nav.timeline': 'Bereichs-Zeitachse',
