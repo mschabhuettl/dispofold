@@ -27,6 +27,7 @@ import java.util.stream.Stream;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response.Status;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -66,8 +67,18 @@ public class Sp5Runs {
 
     private Probe probe;
 
-    /** Reads the folder off the requests' threads: a share that hangs keeps only its own thread. */
-    private final ExecutorService probes = Executors.newVirtualThreadPerTaskExecutor();
+    /**
+     * Reads the folder off the requests' threads, on at most two daemon threads of their own (a virtual thread would
+     * pin its carrier while a share hangs): a share that hangs keeps only those, later checks wait and time out.
+     */
+    private final ExecutorService probes = Executors.newFixedThreadPool(2, r -> {
+        Thread t = new Thread(r, "sp5-folder-probe");
+        t.setDaemon(true);
+        return t;
+    });
+
+    // the JDK's logger: plugins use only the plugin API, the model and the platform (PluginArchitectureTest)
+    private static final System.Logger LOG = System.getLogger(Sp5Runs.class.getName());
 
     /** Reads the inputs of a request now, the folder included ({@link Sp5Plugin#inputs} unless a test hangs it). */
     Function<JsonNode, Sp5Plugin.Inputs> readNow;
@@ -89,6 +100,7 @@ public class Sp5Runs {
         final Dataset dataset;
         final Instant ranAt;
         private Dataset withoutCorrections;
+        private String lastReason;
 
         Run(ObjectNode request, Sp5Plugin.Inputs inputs, Fingerprint fingerprint, Sp5Export.Result result,
                 Dataset dataset, Instant ranAt) {
@@ -146,13 +158,26 @@ public class Sp5Runs {
             try {
                 return answer.get(deadline.toMillis(), TimeUnit.MILLISECONDS);
             } catch (TimeoutException e) {
+                unchecked("deadline");
                 return null;
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 return null;
             } catch (ExecutionException e) {
+                unchecked(e.getCause() == null ? "unknown" : e.getCause().getClass().getSimpleName());
                 return false;
             }
+        }
+
+        /** Logs once per run and reason why its check gave no answer: a code or a class, never a path or a name. */
+        private void unchecked(String reason) {
+            synchronized (this) {
+                if (reason.equals(lastReason)) {
+                    return;
+                }
+                lastReason = reason;
+            }
+            LOG.log(System.Logger.Level.INFO, "Last run {0}: not checked as current ({1})", id, reason);
         }
 
         /** Whether the settings, the folder and the corrections read now give the run's fingerprint. */
@@ -165,6 +190,10 @@ public class Sp5Runs {
                 return Arrays.equals(fingerprint.base(), now.base())
                         && Arrays.equals(fingerprint.corrections(), now.corrections());
             } catch (RuntimeException e) {
+                // a code of the error the settings or the folder gave (plugin.sp5.noFolder, files.notFound, ...)
+                String code = e instanceof WebApplicationException w && w.getResponse().getEntity() != null
+                        ? mapper.valueToTree(w.getResponse().getEntity()).path("code").asText("") : "";
+                unchecked(code.isEmpty() ? e.getClass().getSimpleName() : code);
                 return false;
             }
         }
