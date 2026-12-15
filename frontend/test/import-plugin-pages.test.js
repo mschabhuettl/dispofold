@@ -236,7 +236,7 @@ test('in the guided flow: what blocks the planning after a run, each with the st
   assert.deepEqual(m.blockerItems(report, run).map((i) => i.kind), ['noDemand', 'newAreas', 'unmapped']);
   const blockers = blockersOf(report, run);
   const step = (id) => `#/uebernehmen/${plugin.id}/${id}`;
-  assert.deepEqual(blockers.map((b) => b.href), [step('monat'), step('monat'), step('zuordnung')]);
+  assert.deepEqual(blockers.map((b) => b.href), [step('monat/demand'), step('monat/newAreaDemand'), step('zuordnung')]);
   assert.match(blockers[0].text, /Mindestbedarf.*Option „Bedarf“ im Schritt Monat einlesen/);
   assert.match(blockers[1].text, /Option „Bedarf neuer Bereiche aus den letzten Monaten“/);
   assert.doesNotMatch(blockers[2].text, /Option/);

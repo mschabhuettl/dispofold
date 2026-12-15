@@ -46,11 +46,11 @@ if (typeof document !== 'undefined') {
 
 /**
  * What blocks the planning after a run, for the core's tick "Trotzdem weiter" (blockerItems): one with an option leads
- * to Monat einlesen, where its option is opened, codes without a rule to Zuordnung.
+ * to Monat einlesen with that option opened (its address names it), codes without a rule to Zuordnung.
  */
 export function blockersOf(reportData, run) {
   return blockerItems(reportData, run).map((i) => ({ text: i.option ? `${i.text} (${t('plugin.sp5.blocker.option', { option: t(`plugin.sp5.option.${i.option}`) })})` : i.text,
-    href: stepHref(i.option ? 'monat' : 'zuordnung') }));
+    href: i.option ? `${stepHref('monat')}/${i.option}` : stepHref('zuordnung') }));
 }
 
 const api = (ctx) => ctx.api.plugin(ID);
@@ -80,22 +80,33 @@ async function save(ctx, change, done) {
 }
 
 /**
- * Focuses el in a fold just opened: its content takes the focus only once the fold's opening (a transition) let it,
- * so tried again for a moment; and again when the core focuses the step's heading after it placed the page, which
- * may come after this step's requests answered.
+ * The option a blocker's link names (#/uebernehmen/<id>/monat/<option>, the core reads only the step), or null.
  */
-function focusPlaced(el) {
-  const take = (tries = 40) => {
-    el.scrollIntoView?.({ block: 'center' });
-    el.focus();
-    if (document.activeElement !== el && tries > 0) setTimeout(() => take(tries - 1), 50);
+const linkedOption = () => {
+  const at = `${stepHref('monat')}/`;
+  return location.hash.startsWith(at) ? location.hash.slice(at.length) : null;
+};
+
+/**
+ * Focuses field in fold, opened for it: once its content can take the focus (the fold opens with a transition) and
+ * again when the core then focuses the step's heading; never away from what the user focused meanwhile.
+ */
+function focusOption(fold, field) {
+  const free = () => {
+    const a = document.activeElement;
+    return !a || a === document.body || a.id === 'main' || (/^H[12]$/.test(a.tagName) && a.getAttribute('tabindex') === '-1');
+  };
+  const take = () => {
+    if (document.activeElement !== field && free()) field.focus();
   };
   const onHeading = (e) => {
     if (/^H[12]$/.test(e.target?.tagName ?? '') && e.target.getAttribute('tabindex') === '-1') take();
   };
-  take();
+  fold.addEventListener('toggle', take, { once: true });
+  fold.addEventListener('transitionend', take, { once: true });
   document.addEventListener('focusin', onHeading);
   setTimeout(() => document.removeEventListener('focusin', onHeading), 5000);
+  fold.open = true;
 }
 
 /**
@@ -286,18 +297,15 @@ function renderMonth(root, ctx, next) {
     root.append(fields.element, h('p.muted', { id: 'sp5-run-with' }, t('plugin.sp5.run.with')), fold,
       h('div.toolbar', {}, read, h('span.muted', { id: 'sp5-run-note' }, t('plugin.sp5.run.note'))), result);
     state();
-    // a blocker of the run that an option changes: the options opened at it
-    if (last && runFits(last, current)) {
-      const data = await orNoRun(() => api(ctx).get('lauf/bericht')).catch(() => null);
-      const key = data && blockerItems(data, last).find((i) => i.option)?.option;
-      // in the step's box: the page may not be placed yet
-      const field = key && root.querySelector(`#sp5-${key}`);
-      if (field) {
-        fold.open = true;
-        const inner = field.closest('details');
-        if (inner && inner !== fold) inner.open = true;
-        focusPlaced(field);
-      }
+    // the link of a blocker that an option changes: its option opened and focused (the address names it, so only
+    // that link does this, and only for the option it names)
+    const key = linkedOption();
+    // in the step's box: the page may not be placed yet
+    const field = key && /^[A-Za-z]+$/.test(key) ? root.querySelector(`#sp5-${key}`) : null;
+    if (field) {
+      const inner = field.closest('details');
+      if (inner && inner !== fold) inner.open = true;
+      focusOption(fold, field);
     }
   }, (e) => root.append(problem(e)));
 }
