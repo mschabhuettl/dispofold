@@ -4,7 +4,7 @@
 // "Trotzdem weiter" for the blockers of a run (blockers) and its step Übernehmen with the run (request). Each step is
 // drawn anew from the server: settings and the last run live there; folder, mapping, options or corrections changed
 // after Einlesen (the server says the run is no longer current) ask to read again first.
-import { addMonths, disclosure, folderPicker, guarded, h, info, monthLabel, t } from '../../../frontend/src/lib/plugin-api.js';
+import { addMonths, disclosure, folderPicker, guarded, h, info, monthLabel, openAndFocus, t } from '../../../frontend/src/lib/plugin-api.js';
 import * as compare from './compare.js';
 import { blockerItems, isObject, proposalCount, sectionList, takeEvery, unmatched, unmatchedText } from './model.js';
 import * as report from './report.js';
@@ -92,41 +92,24 @@ const linkedOption = () => {
 };
 
 /**
- * Focuses field in fold, opened for it: once its content can take the focus (the fold opens with a transition) and
- * again if the core then focuses the step's heading; scrolled into view once the fold is open. Never away from what
- * the user focused meanwhile, and not after the user clicked or typed.
+ * Opens fold and focuses field in it (the core's openAndFocus: once its content can take the focus, never away from
+ * where the user went); once more if the core then focuses the step's heading, as it does when it placed the page,
+ * which may come after this step's requests answered. Not after the user clicked or typed.
  */
 function focusOption(fold, field) {
-  const free = () => {
-    const a = document.activeElement;
-    return !a || a === document.body || a.id === 'main' || (/^H[12]$/.test(a.tagName) && a.getAttribute('tabindex') === '-1');
-  };
-  const take = () => {
-    if (document.activeElement !== field && free()) field.focus();
-  };
   const onHeading = (e) => {
-    if (/^H[12]$/.test(e.target?.tagName ?? '') && e.target.getAttribute('tabindex') === '-1') take();
+    if (e.target?.matches?.('h1[tabindex="-1"], h2[tabindex="-1"]')) openAndFocus(fold, field);
   };
   const stop = () => {
     document.removeEventListener('focusin', onHeading);
     document.removeEventListener('pointerdown', stop, true);
     document.removeEventListener('keydown', stop, true);
   };
-  const opened = (e) => {
-    if (e.target !== fold) return;
-    fold.removeEventListener('transitionend', opened);
-    take();
-    if (document.activeElement === field) field.scrollIntoView?.({ block: 'nearest' });
-  };
-  // without a transition (reduced motion, an older engine) there is no transitionend: the content can take the
-  // focus a frame or two after the fold opened
-  fold.addEventListener('toggle', () => requestAnimationFrame(() => requestAnimationFrame(take)), { once: true });
-  fold.addEventListener('transitionend', opened);
   document.addEventListener('focusin', onHeading);
   document.addEventListener('pointerdown', stop, true);
   document.addEventListener('keydown', stop, true);
   setTimeout(stop, 5000);
-  fold.open = true;
+  openAndFocus(fold, field);
 }
 
 /**
