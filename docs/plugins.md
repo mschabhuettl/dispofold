@@ -127,7 +127,7 @@ export default {
 
 | Erweiterungspunkt | Wo | Bewiesen von |
 |---|---|---|
-| Menüeintrag | eigene Gruppe oder als Reiter einer Gruppe des Kerns, mit `after` nach einem bestimmten Reiter (etwa `after: 'uebernehmen'` unter **Daten**) | `frontend/scripts/check-plugins.mjs`, `frontend/test/plugins.test.js` |
+| Menüeintrag | eigene Gruppe oder als Reiter einer Gruppe des Kerns, mit `after` nach einem bestimmten Reiter (etwa `after: 'uebernehmen'` unter **Daten**); nennt sie eine Gruppe, die der Kern nicht mehr hat (`inputs`, `check`), stehen ihre Seiten unter `plan` | `frontend/scripts/check-plugins.mjs`, `frontend/test/plugins.test.js` |
 | Umgezogene Seiten | `moved`: alte Adressen und Lesezeichen führen zur neuen Adresse | `plugins/sp5/dev/check.mjs` |
 | Seiten | `#/plugin/<id>/<seite>`, mit Einleitung und Link in die Hilfe; `viewer: true` auch für „nur lesen“ | ebenda |
 | Einstellungen | unter dem Eintrag der Erweiterung in **Einstellungen → Erweiterungen** | ebenda |

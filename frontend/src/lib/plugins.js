@@ -15,6 +15,7 @@
 //     returns nothing and draws its steps itself (with importFlow of lib/plugin-api.js),
 //   backup: { label, render(root, ctx) } (Daten → Sichern, under "Für Fachleute"),
 //   help: [{ page, title }] (plugins/<id>/docs/<page>.md, in the guide as plugin-<id>-<page>) }
+import { OLD_GROUPS } from './nav.js';
 import { TEXTS } from './texts.js';
 
 const ID = /^[a-z][a-z0-9]{1,30}$/;
@@ -58,7 +59,8 @@ export function routes(plugins, enabled, groups, t) {
   for (const p of plugins.filter((x) => enabled.has(x.id))) {
     if (!p.pages?.length) continue; // settings, an import source or help only: no menu entry
     const own = typeof p.group === 'object' && p.group;
-    const group = own ? `plugin-${p.id}` : p.group;
+    // a core group of an earlier version (lib/nav.js) counts as the group that has its pages now
+    const group = own ? `plugin-${p.id}` : Object.hasOwn(groups, p.group) ? p.group : OLD_GROUPS[p.group] ?? p.group;
     if (!group || !(own || Object.hasOwn(groups, group))) throw new Error(`plugin ${p.id}: unknown menu group ${p.group}`);
     if (own) groups[group] = t(own.label);
     for (const page of p.pages ?? []) {
