@@ -33,6 +33,29 @@ class ImportTest {
     }
 
     @Test
+    void theDemoDataNeverReplaceRealData() throws Exception {
+        // real data: any source other than the demo data's; the demo import would drop their plans and inputs
+        java.time.YearMonth month = java.time.YearMonth.of(2052, 7);
+        com.fasterxml.jackson.databind.node.ObjectNode real = mapper.valueToTree(TestData.dataset(month));
+        real.put("source", "Beispielquelle");
+        int people = real.get("people").size();
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(real))
+                .post("/api/import/dataset?replace=true").then().statusCode(200);
+        try {
+            for (String query : List.of("", "?replace=true")) {
+                given().post("/api/import/demo" + query).then().statusCode(409)
+                        .body("code", equalTo("import.demoRealData"));
+            }
+            given().get("/api/dataset").then().body("people.size()", equalTo(people));
+        } finally {
+            // the other tests start from data the demo import may replace
+            given().contentType(ContentType.JSON).body(mapper.writeValueAsString(TestData.dataset(month)))
+                    .post("/api/import/dataset?replace=true").then().statusCode(200);
+        }
+        given().post("/api/import/demo?replace=true").then().statusCode(200).body("people", equalTo(150));
+    }
+
+    @Test
     void theCreditOfAnAbsenceTypeSetInDispofoldSurvivesTheNextImport() {
         given().post("/api/import/demo?replace=true").then().statusCode(200);
         long revision = given().get("/api/dataset").then().extract().jsonPath().getLong("revision");
