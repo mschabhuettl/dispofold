@@ -81,13 +81,12 @@ Auf dem leeren Start **Demodaten zum Ausprobieren laden** klicken.
 
 ![Der Dienstplan von Jänner 2027 mit den Demodaten, noch ohne Dienste](../screenshots/schnellstart-03-demodaten.png)
 
-So sieht es aus, wenn es geklappt hat: Oben steht der [Planungsmonat](begriffe.md#planungsmonat) **Jänner 2027**
+So sieht es aus, wenn es geklappt hat: Oben steht der [Planungsmonat](begriffe.md#planungsmonat) „Jänner 2027“
 (1). Der Dienstplan zeigt 150 erfundene Personen (2), schon mit Urlauben und anderen
 [Abwesenheiten](begriffe.md#abwesenheit), aber noch ohne Dienste. **Planen** (3) ist nicht mehr grau.
 
-Dasselbe geht auch unter **Daten übernehmen**, **Übernehmen**, Quelle **Datensatz-Datei**, **Erweitert** mit **Demodaten
-laden (Jänner 2027)**; danach ist der Monat der Demodaten gewählt. Die Demodaten ersetzen alle Stammdaten: nie laden,
-wenn schon echte Daten da sind.
+Die Demodaten gibt es nur hier auf dem leeren Start, nicht unter **Daten übernehmen**. Sie ersetzen alle Stammdaten:
+nie laden, wenn schon echte Daten da sind.
 
 ## 4. Einen kurzen Rundgang machen
 

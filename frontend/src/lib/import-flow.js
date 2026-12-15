@@ -10,7 +10,8 @@ import { t } from './texts.js';
 
 /**
  * The steps of an import drawn into result. current() is the dataset in Dispofold (short names, null while unknown).
- * Returns { button, errorAlert, list, exportDataset, runImport, previewKeep, showSummary }.
+ * Returns { button, errorAlert, list, exportDataset, runImport, previewKeep, showSummary, lock }; lock(on) locks all
+ * its buttons while an import runs elsewhere.
  */
 export function importSteps(ctx, result, current = () => null) {
   const { api } = ctx;
@@ -19,14 +20,21 @@ export function importSteps(ctx, result, current = () => null) {
     e.body?.errors?.length ? list(e.body.errors.map(messageText)) : null,
     e.body?.warnings?.length ? [h('p', {}, h('strong', {}, t('import.warnings', { count: e.body.warnings.length }))),
       list(e.body.warnings.map(messageText))] : null);
+  const made = new Set();
+  let locked = false;
   const busy = (btn, fn) => async () => {
     btn.disabled = true;
-    try { await fn(); } finally { btn.disabled = Boolean(btn.off); }
+    try { await fn(); } finally { btn.disabled = Boolean(btn.off) || locked; }
   };
   const button = (label, fn, primary = false, disabled = false) => {
     const b = h(`button.btn.${primary ? 'btn-primary' : 'btn-secondary'}`, { type: 'button', disabled }, label);
     b.addEventListener('click', busy(b, fn));
+    made.add(b);
     return b;
+  };
+  const lock = (on) => {
+    locked = on;
+    for (const b of made) b.disabled = on || Boolean(b.off);
   };
   const exportDataset = async () => {
     const file = await guarded(() => api.exportDataset());
@@ -94,7 +102,7 @@ export function importSteps(ctx, result, current = () => null) {
       first && !chosen ? h('p', {}, button(t('import.switchMonth', { month: monthLabel(first) }), () => ctx.setMonth(first))) : null));
   };
 
-  return { button, errorAlert, list, exportDataset, runImport, previewKeep, showSummary };
+  return { button, errorAlert, list, exportDataset, runImport, previewKeep, showSummary, lock };
 }
 
 /**
@@ -169,4 +177,86 @@ export function correctionsHint(ctx) {
   const again = () => (box.isConnected ? fill() : document.removeEventListener('corrections-changed', again));
   if (typeof document !== 'undefined') document.addEventListener('corrections-changed', again);
   return box;
+}
+
+/**
+ * The core's step Übernehmen of the guided flow (views/take-over.js): "Änderungen aus Dispofold behalten" with its
+ * preview right below, and one button that imports (the button is the confirmation). via: { run(replace, keep),
+ * preview(), data } of the source (data: the dataset of a file, for the short names of the preview). Master data
+ * changed in Dispofold without keeping them: the question with its buttons, as importSteps asks it. blockers: what
+ * blocks the planning (the short form of the flow): the button is off until "Trotzdem übernehmen" next to it is ticked.
+ * onDone(summary) after the import; the button stays off then. Returns the element to place on the page.
+ */
+export function takeOverStep(ctx, { via, current = null, blockers = [], onDone = null }) {
+  const result = h('div', { id: 'take-over-result', 'aria-live': 'polite' });
+  const steps = importSteps(ctx, result, () => current);
+  const keep = h('input', { id: 'take-over-keep', type: 'checkbox', checked: Boolean(current?.changedSinceImport) });
+  const preview = h('div', { id: 'take-over-preview', 'aria-live': 'polite' });
+  const anyway = blockers.length ? h('input', { id: 'take-over-anyway-take', type: 'checkbox' }) : null;
+  // the button: off after the import, with blockers until "Trotzdem übernehmen", keeping the changes until the
+  // preview of exactly this choice is shown
+  let imported = false;
+  let previewShown = false;
+  let running = 0; // imports on their way: every button that imports and both ticks are locked meanwhile
+  const sync = () => {
+    run.off = imported || Boolean(anyway && !anyway.checked) || (keep.checked && !previewShown);
+    steps.lock(running > 0);
+    keep.disabled = running > 0;
+    if (anyway) anyway.disabled = running > 0;
+  };
+  const call = async (fn) => {
+    running++;
+    sync();
+    try {
+      return await fn();
+    } finally {
+      running--;
+      sync();
+    }
+  };
+  let asked = 0;
+  const showPreview = async () => {
+    const mine = ++asked;
+    previewShown = false;
+    preview.replaceChildren();
+    sync();
+    if (!keep.checked) return;
+    let p;
+    try {
+      p = await via.preview();
+    } catch (e) {
+      if (mine === asked) preview.replaceChildren(steps.errorAlert(e));
+      return;
+    }
+    if (mine !== asked || !keep.checked) return;
+    const names = shortNames(current, via.data ?? null);
+    preview.replaceChildren(h('div.alert', {}, h('p', {}, p.changed ? t('data.preview.kept', { count: p.kept }) : t('data.preview.none')),
+      p.conflicts.length ? [h('p', {}, t('data.preview.conflicts')), steps.list(p.conflicts.map((c) => conflictText(c, names)))] : null,
+      p.notes.length ? [h('p', {}, t('data.preview.notes')), steps.list(p.notes.map((n) => noteText(n, names)))] : null));
+    previewShown = true;
+    sync();
+  };
+  keep.addEventListener('change', showPreview);
+  anyway?.addEventListener('change', sync);
+  // every way that imports (also from the question about changed master data) ends here
+  const done = (s) => {
+    if (!s) return s;
+    imported = true;
+    sync();
+    if (onDone) onDone(s);
+    return s;
+  };
+  const load = (replace) => call(async () => done(await via.run(replace, false)));
+  const keepRun = () => call(async () => done(await via.run(false, true)));
+  const run = steps.button(t('takeOver.run'), async () => {
+    const s = keep.checked ? await steps.runImport(keepRun)
+      : await steps.runImport(load, false, () => steps.previewKeep(via.data ?? null, { preview: via.preview, run: keepRun }));
+    steps.showSummary(s);
+  }, true);
+  run.id = 'take-over-run';
+  showPreview();
+  return h('div', {}, correctionsHint(ctx),
+    h('div.toolbar', {}, h('label.check-inline', {}, keep, t('data.import.keep')), info(t('help.import.keep'), t('data.import.keep')), run,
+      anyway && h('label.check-inline', {}, anyway, t('takeOver.anywayTake'))),
+    preview, result);
 }

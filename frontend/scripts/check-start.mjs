@@ -73,8 +73,8 @@ try {
     && await firstSteps.evaluate((a) => a.parentElement.matches('p')
       && a.parentElement.previousElementSibling?.matches('.toolbar')));
   check('empty start: demo button', await start.getByRole('button', { name: 'Demodaten zum Ausprobieren laden' }).count() === 1);
-  check('empty start: import links to Daten übernehmen',
-    await start.getByRole('link', { name: 'Datensatz laden' }).getAttribute('href') === '#/uebernehmen');
+  check('empty start: import links to the dataset file of Daten übernehmen',
+    await start.getByRole('link', { name: 'Datensatz laden' }).getAttribute('href') === '#/uebernehmen/datei');
   // a shipped plugin with an import source, off: a button that switches it on and leads to its source
   const offSource = (await page.evaluate(async () => (await fetch('/api/extensions')).json())).find((x) => x.importSource && !x.enabled);
   const switchOn = start.locator(`button[data-plugin-on="${offSource?.id}"]`);
@@ -100,7 +100,7 @@ try {
   await page.goto(`${base}/#/plan`);
   await start.waitFor();
   await start.getByRole('link', { name: 'Datensatz laden' }).click();
-  await page.waitForURL((u) => u.hash === '#/uebernehmen');
+  await page.waitForURL((u) => u.hash.startsWith('#/uebernehmen/datei'));
   await page.locator('#dataset-file').waitFor();
   check('"Datensatz laden" opens Daten übernehmen', true);
   await page.goto(`${base}/#/plan`);
@@ -121,6 +121,25 @@ try {
     const on = (await page.evaluate(async () => (await fetch('/api/extensions')).json())).find((x) => x.id === offSource.id)?.enabled;
     check('the button switches the plugin on and opens its source', on === true
       && await page.locator(`.page-tabs a[aria-current="page"]`).count() === 1, page.url());
+    await page.evaluate((id) => fetch(`/api/extensions/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled: false }) }), offSource.id);
+  }
+
+  if (offSource) {
+    // Daten übernehmen, step Quelle: the plugin that is off is offered and switched on at Weiter, after the same question
+    await page.goto(`${base}/#/uebernehmen/quelle`);
+    await page.reload();
+    await page.locator('#take-over-sources').waitFor();
+    const label = await page.locator(`label[for="source-${offSource.id}"]`).innerText();
+    check('step Quelle offers the plugin that is off, with a note', label.includes('wird beim Weiter eingeschaltet'), label);
+    await page.check(`#source-${offSource.id}`);
+    page.once('dialog', (d) => d.accept());
+    await page.click('#take-over-next');
+    await page.waitForURL((u) => u.hash === `#/uebernehmen/${offSource.id}`);
+    await page.locator('#take-over-steps [aria-current="step"]').waitFor();
+    const on = (await page.evaluate(async () => (await fetch('/api/extensions')).json())).find((x) => x.id === offSource.id)?.enabled;
+    const current = await page.locator('#take-over-steps [aria-current="step"]').innerText();
+    check('Weiter switches it on and opens its step after Quelle', on === true && current.startsWith('2 '), current);
     await page.evaluate((id) => fetch(`/api/extensions/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ enabled: false }) }), offSource.id);
   }

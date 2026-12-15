@@ -12,20 +12,35 @@ Die Rolle „nur lesen“ sieht diese Menüs nicht.
 
 ## Übernehmen
 
-![Daten, Übernehmen mit einer Datensatz-Datei, nummeriert](../screenshots/daten.png)
+![Daten übernehmen mit einer Datensatz-Datei, nummeriert](../screenshots/daten.png)
 
-1. **Quelle**: eine Datensatz-Datei oder, mit einer eingeschalteten Erweiterung, deren Quelle. Die Wahl bleibt für
-   das nächste Mal.
-2. **1. Einlesen**: die Datei wählen, im Format von [datenformat.md](../datenformat.md) (vom Exportprogramm oder aus
-   **Datensatz exportieren**), und **Einlesen**. Das ändert noch nichts in Dispofold. Darunter steht, was gelesen
-   wurde: Personen, Bereiche, Schichten und Monate.
-3. **2. Übernehmen**: erst nach dem Einlesen. Darüber steht, was sich ändert, etwa „150 Personen, 5 Bereiche, Jänner
-   2027; ersetzt die Daten aus …“. Mit dem Häkchen **Änderungen aus Dispofold behalten**, siehe
-   [Neuer Datensatz, Änderungen aus Dispofold behalten](#neuer-datensatz-änderungen-aus-dispofold-behalten).
+Übernehmen geht in Schritten. Oben steht die Schrittleiste (1): Der aktuelle Schritt ist hervorgehoben, erledigte
+haben ein Häkchen und bleiben anklickbar. Unten führen **Zurück** und **Weiter** (2) durch die Schritte. **Weiter**
+ist aus, bis der Schritt fertig ist; daneben steht, was noch fehlt. Jeder Schritt hat eine eigene Adresse, so führen
+ein Lesezeichen und das Zurück des Browsers dorthin. Ein Lesezeichen auf einen späteren Schritt öffnet den ersten,
+der noch fehlt. Der Planungsmonat der Kopfzeile ist auf dieser Seite ausgeblendet.
+
+1. **Quelle**: nur mit einer Erweiterung, die eine Quelle hat: deren Quelle oder eine **Datensatz-Datei**. Ist die
+   Erweiterung noch ausgeschaltet, steht sie trotzdem hier; **Weiter** schaltet sie nach derselben Rückfrage wie unter
+   [Erweiterungen](erweiterungen.md) ein und öffnet ihren nächsten Schritt. Die Wahl bleibt für das nächste Mal:
+   **Daten übernehmen** öffnet dann gleich diese Quelle. Ohne solche Erweiterung beginnt der Ablauf bei **Datei
+   laden**.
+2. **Datei laden**: die Datei wählen, im Format von [datenformat.md](../datenformat.md) (vom Exportprogramm oder aus
+   **Datensatz exportieren**). Sie wird gleich geprüft; das ändert noch nichts in Dispofold. Eine Datei, die kein
+   Datensatz ist oder aus einer anderen Version stammt, wird hier schon abgelehnt. Wer die Seite verlässt, ohne zu
+   übernehmen, wählt die Datei beim nächsten Mal neu.
+3. **Ergebnis**: der Name der Datei und was in ihr steht: Personen, Bereiche, Schichten und Monate.
+4. **Übernehmen**: Darüber steht, was sich ändert, etwa „Datei januar.json: 150 Personen, 5 Bereiche, Jänner 2027;
+   ersetzt die Daten aus …“. Mit dem Häkchen **Änderungen aus Dispofold behalten** steht die Vorschau gleich darunter, siehe
+   [Neuer Datensatz, Änderungen aus Dispofold behalten](#neuer-datensatz-änderungen-aus-dispofold-behalten). Der
+   Knopf **Übernehmen** übernimmt ohne weitere Rückfrage.
+
+Die Quelle einer Erweiterung zeigt nach **Quelle** ihre eigenen Schritte; die mitgelieferte Erweiterung hat dafür
+eine eigene Hilfeseite (siehe [Erweiterungen](erweiterungen.md)).
 
 Nach dem Übernehmen nennt die Seite, was übernommen wurde („Übernahme aus „…“: 150 Personen, 5 Bereiche, 13
-Schichten, Monate 2027-01.“), wählt den ersten Planungsmonat der Daten und bietet **Bereiche prüfen** an (siehe
-[Bereiche aller Personen](personen.md#bereiche-aller-personen)).
+Schichten, Monate 2027-01.“), stellt die Kopfzeile auf den ersten Planungsmonat der Daten und bietet **Bereiche
+prüfen** und **Zum Dienstplan** an (siehe [Bereiche aller Personen](personen.md#bereiche-aller-personen)).
 
 - Übernehmen ersetzt die Stammdaten und die Planungsmonate, die in der Datei stehen. Vorhandene Pläne offener
   Monate bleiben, verlieren aber die Dienste und Tage von Personen und Schichten, die es in den neuen Stammdaten
@@ -55,9 +70,10 @@ ist, würde das Übernehmen diese Änderungen überschreiben. Das Programm fragt
 - **Trotzdem übernehmen** ersetzt die Stammdaten; die Änderungen gehen verloren.
 - **Abbrechen** übernimmt nichts.
 
-**Demodaten:** **Demodaten laden (Jänner 2027)** unter **Erweitert** lädt 150 erfundene Personen in fünf
-Bereichen mit Eingaben für Jänner 2027, gut zum Ausprobieren (siehe [Ein Monat Schritt für Schritt](beispiel.md)).
-Die Demodaten ersetzen alle Stammdaten; nie in einer Installation mit echten Daten laden.
+**Demodaten** sind keine Quelle von **Daten übernehmen**. Es gibt sie auf dem leeren Start, solange Dispofold keine
+Daten hat: **Demodaten zum Ausprobieren laden** lädt 150 erfundene Personen in fünf Bereichen mit Eingaben für
+Jänner 2027 (siehe [Schnellstart](schnellstart.md#3-demodaten-laden)). Die Demodaten ersetzen alle Stammdaten; nie
+in einer Installation mit echten Daten laden.
 
 ## Neuer Datensatz, Änderungen aus Dispofold behalten
 
@@ -68,11 +84,11 @@ Wer Personen, Einschränkungen oder Bedarf in Dispofold ändert und später eine
 Quellsystem übernimmt, würde diese Änderungen überschreiben. Dafür gibt es zwei Wege, die man auch zusammen
 verwenden kann:
 
-1. **Beim Übernehmen behalten:** unter **Daten übernehmen**, **Übernehmen** den neuen Datensatz einlesen, das Häkchen
-   **Änderungen aus Dispofold behalten** setzen (es ist gesetzt, sobald seit der letzten Übernahme etwas geändert wurde)
-   und **Übernehmen**. Eine Vorschau nennt, wie viele Änderungen übernommen werden, wo auch der neue Datensatz etwas
-   geändert hat (dort gilt der Wert aus Dispofold; hat der neue Datensatz schon denselben Wert, etwa über die
-   Korrekturdatei, steht das Feld nicht dort) und was nicht übernommen werden kann. **Jetzt übernehmen** führt die
+1. **Beim Übernehmen behalten:** unter **Daten übernehmen** den neuen Datensatz laden und im Schritt **Übernehmen**
+   das Häkchen **Änderungen aus Dispofold behalten** setzen (es ist gesetzt, sobald seit der letzten Übernahme etwas
+   geändert wurde). Gleich darunter nennt eine Vorschau, wie viele Änderungen übernommen werden, wo auch der neue
+   Datensatz etwas geändert hat (dort gilt der Wert aus Dispofold; hat der neue Datensatz schon denselben Wert, etwa
+   über die Korrekturdatei, steht das Feld nicht dort) und was nicht übernommen werden kann. **Übernehmen** führt die
    Übernahme aus.
 
    ![Die Vorschau einer Übernahme mit den Änderungen aus Dispofold](../screenshots/daten-vorschau.png)

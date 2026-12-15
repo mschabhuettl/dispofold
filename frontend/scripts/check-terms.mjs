@@ -154,11 +154,11 @@ try {
   check('night note in the person form', (await form.innerText()).includes('Nachtausgleich'));
   await scan(page, 'person form');
 
-  // Übernehmen: no repository paths or format strings, demo data under Erweitert
+  // Daten übernehmen: no repository paths or format strings; the demo data are no source (only the empty start has them)
   await open(page, 'uebernehmen');
   const importText = await page.locator('#main').innerText();
   check('import page without paths and format strings', !PATHS.test(importText), importText.match(PATHS)?.[0]);
-  check('demo data under Erweitert', await page.locator('details.advanced button', { hasText: 'Demodaten laden' }).count() === 1);
+  check('no demo data on Daten übernehmen', await page.locator('#main button', { hasText: 'Demodaten' }).count() === 0);
 
   // Viewers: no Import/Export, its address shows the Dienstplan; every other page without old terms
   const viewer = await login('ansicht');

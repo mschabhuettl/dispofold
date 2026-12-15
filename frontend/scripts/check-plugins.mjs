@@ -1,7 +1,7 @@
 // Playwright check of the plugin system with the test-only example plugin (plugins/beispiel), on the dev server's
 // mock API: Einstellungen → Erweiterungen lists it off, switching it on after a confirmation shows its menu entry,
 // page (with intro and help link), settings (saved, refused with the plugin's own error text) and its import source
-// on Daten übernehmen → Übernehmen with the folder picker; readers see its page but neither the switch nor the
+// on Daten übernehmen (step Quelle, then its step) with the folder picker; readers see its page but neither the switch nor the
 // settings; a build
 // without test plugins has none. Desktop: the folder dialog of the window and the plugin's page in the built-in guide.
 //   node scripts/build.mjs && node scripts/build.mjs --test-plugins --out dist-plugins && node scripts/check-plugins.mjs
@@ -91,12 +91,17 @@ try {
   const help = await planner.$eval('.page-intro a', (a) => a.getAttribute('href')).catch(() => '');
   check('its help link opens its page of the built-in guide', help === '#/anleitung/plugin-beispiel-beispiel', help);
   if (shots) await planner.screenshot({ path: join(shots, 'beispiel-seite.png'), fullPage: true });
-  // the import source: a source on Daten übernehmen → Übernehmen; folder picker below the allowed folder, then the
-  // core's step
-  await open(planner, s.base, 'uebernehmen/beispiel');
-  check('Daten übernehmen → Übernehmen has its import source, chosen',
-    (await text(planner, 'label[for="source-beispiel"]'))?.trim() === 'Aus der Beispiel-Erweiterung'
-    && await planner.isChecked('#source-beispiel'), await text(planner, '#take-over-sources'));
+  // the import source: a source of the flow Daten übernehmen, one step (no steps of its own); folder picker below the
+  // allowed folder, then the core's step
+  await open(planner, s.base, 'uebernehmen/quelle');
+  check('Daten übernehmen, step Quelle: its import source and the dataset file', (await text(planner, 'label[for="source-beispiel"]'))?.trim() === 'Aus der Beispiel-Erweiterung'
+    && await planner.locator('#source-datei').count() === 1, await text(planner, '#take-over-sources'));
+  await planner.check('#source-beispiel');
+  await planner.click('#take-over-next');
+  await planner.waitForFunction(() => location.hash === '#/uebernehmen/beispiel');
+  await planner.waitForSelector('#beispiel-file');
+  const steps = await planner.$$eval('#take-over-steps li', (ls) => ls.map((l) => l.textContent));
+  check('Weiter: its import source as the step after Quelle', steps.join('|') === '1 Quelle ✓|2 Aus der Beispiel-Erweiterung', steps.join('|'));
   await planner.waitForFunction(() => document.querySelector('#beispiel-file option')?.value === '/srv/dispofold/quellen');
   // a double click opens the folder once (the second click acts on the folder its button was shown in)
   await planner.dblclick('.folder-picker button:text("2027/")');

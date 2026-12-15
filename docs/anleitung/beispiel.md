@@ -17,17 +17,13 @@ die ganze Seite.
 
 ## 1. Demodaten laden
 
-1. Im Menü **Daten übernehmen**, Reiter **Übernehmen**, bei **Quelle** **Datensatz-Datei**.
-2. **Erweitert** aufklappen und **Demodaten laden (Jänner 2027)** (1) klicken, die Rückfrage mit **OK**
-   bestätigen.
-3. Die Meldung (2) nennt, was geladen wurde: 150 Personen, 5 Bereiche, 13 Schichten, Monat 2027-01.
-4. Der Monat der Demodaten ist danach gewählt: Darunter steht „Gewählt ist jetzt Jänner 2027.“ (3) mit dem Link
-   **Zum Dienstplan**.
+Die Demodaten gibt es auf einer leeren Installation: Der **Dienstplan** zeigt dort **Noch keine Daten**.
 
-![Daten, Übernehmen nach dem Laden der Demodaten](../screenshots/beispiel-demodaten.png)
+1. **Demodaten zum Ausprobieren laden** klicken.
+2. Der Dienstplan wechselt von selbst in den Monat der Demodaten, Jänner 2027 (1), und zeigt die 150 Personen (2).
+   **Planen** (3) ist jetzt frei.
 
-Auf einer leeren Installation geht es kürzer: Der **Dienstplan** zeigt dort **Demodaten zum Ausprobieren laden**,
-und der Monat wechselt von selbst (siehe [Schnellstart](schnellstart.md#3-demodaten-laden)).
+![Der Dienstplan nach dem Laden der Demodaten](../screenshots/schnellstart-03-demodaten.png)
 
 ## 2. Die Stammdaten prüfen lassen
 

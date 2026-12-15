@@ -27,7 +27,7 @@ class FakeElement extends FakeNode {
 globalThis.Node = FakeNode;
 globalThis.document = { createElement: (tag) => new FakeElement(tag), addEventListener() {}, removeEventListener() {}, getElementById: () => null };
 
-const { importFlow } = await import('../src/lib/import-flow.js');
+const { importFlow, importSteps, takeOverStep } = await import('../src/lib/import-flow.js');
 const { ApiError } = await import('../src/lib/api.js');
 
 const SUMMARY = { source: 'Quelle', people: 3, areas: 2, shifts: 4, months: ['2027-01'], warnings: [], kept: 0 };
@@ -140,4 +140,147 @@ test('an error shows with all its messages in a shared result region', async () 
   await el.button('Übernehmen').click();
   assert.equal(el.tagName, 'DIV');
   assert.match(result.textContent, /Ungültig.*Erster.*Zweiter/);
+});
+
+// the step Übernehmen of the guided flow: the button is the confirmation
+function viaOf(ctx, req = { month: '2027-01' }) {
+  return { run: (replace, keep) => ctx.api.pluginImport('demo', req, replace, keep), preview: () => ctx.api.pluginImportPreview('demo', req) };
+}
+
+test('step Übernehmen: one click imports, without a second question, and the button stays off afterwards', async () => {
+  const { ctx, calls } = setup();
+  let asked = 0;
+  globalThis.confirm = () => { asked++; return true; };
+  let done = null;
+  const el = takeOverStep(ctx, { via: viaOf(ctx), onDone: (s) => { done = s; } });
+  const run = el.button('Übernehmen');
+  await run.click();
+  assert.deepEqual([asked, calls], [0, [['import', 'demo', { month: '2027-01' }, false, false]]]);
+  assert.match(el.textContent, /Übernahme aus „Quelle“/);
+  assert.equal(done?.people, 3);
+  assert.equal(run.disabled, true);
+});
+
+test('step Übernehmen keeping the changes: the preview shows below at once, the button imports keeping them', async () => {
+  const { ctx, calls } = setup();
+  const current = { changedSinceImport: true, people: [{ id: 'P1', shortName: 'ABC' }] };
+  const el = takeOverStep(ctx, { via: viaOf(ctx), current });
+  await tick();
+  assert.match(el.textContent, /ABC \(P1\)/, 'the conflict of the preview names the person');
+  await el.button('Übernehmen').click();
+  assert.deepEqual(calls.map((c) => [c[0], c[4]]), [['preview', undefined], ['import', true]]);
+  assert.match(el.textContent, /1 Änderung/);
+});
+
+test('step Übernehmen: master data changed since the import, the question with its buttons stays', async () => {
+  const fail = new ApiError(409, 'geändert', 'import.masterChanged', {});
+  const { ctx, calls } = setup({ fail });
+  const el = takeOverStep(ctx, { via: viaOf(ctx) });
+  await el.button('Übernehmen').click();
+  assert.ok(el.button('Änderungen behalten'));
+  await el.button('Trotzdem übernehmen').click();
+  assert.deepEqual(calls.map((c) => [c[0], c[3], c[4]]), [['import', false, false], ['import', true, false]]);
+});
+
+test('step Übernehmen in the short form with blockers: the button is off until "Trotzdem übernehmen" is ticked', async () => {
+  const { ctx, calls } = setup();
+  const el = takeOverStep(ctx, { via: viaOf(ctx), blockers: [{ text: 'Kein Bedarf' }] });
+  const run = el.button('Übernehmen');
+  const anyway = el.all().find((e) => e.attributes.id === 'take-over-anyway-take');
+  assert.equal(run.disabled, true);
+  anyway.checked = true;
+  await Promise.all(anyway.listeners.change.map((f) => f({})));
+  assert.equal(run.disabled, false);
+  await run.click();
+  assert.equal(calls.length, 1);
+  // after the import the tick does not switch the button on again
+  anyway.checked = false;
+  await Promise.all(anyway.listeners.change.map((f) => f({})));
+  anyway.checked = true;
+  await Promise.all(anyway.listeners.change.map((f) => f({})));
+  assert.equal(run.disabled, true);
+});
+
+test('step Übernehmen without blockers has no "Trotzdem übernehmen"', () => {
+  const { ctx } = setup();
+  const el = takeOverStep(ctx, { via: viaOf(ctx) });
+  assert.equal(el.all().find((e) => e.attributes.id === 'take-over-anyway-take'), undefined);
+});
+
+test('step Übernehmen keeping the changes: the button waits for the preview and stays off when it fails', async () => {
+  const { ctx, calls } = setup();
+  let release;
+  const via = { ...viaOf(ctx), preview: () => new Promise((r) => { release = r; }) };
+  const el = takeOverStep(ctx, { via, current: { changedSinceImport: true, people: [] } });
+  const run = el.button('Übernehmen');
+  assert.equal(run.disabled, true, 'off while the preview loads');
+  release({ changed: false, kept: 0, conflicts: [], notes: [] });
+  await tick();
+  assert.equal(run.disabled, false);
+  const failing = takeOverStep(ctx, { via: { ...viaOf(ctx), preview: async () => { throw new Error('kaputt'); } }, current: { changedSinceImport: true, people: [] } });
+  await tick();
+  assert.equal(failing.button('Übernehmen').disabled, true);
+  assert.deepEqual(calls, []);
+});
+
+test('step Übernehmen: an import from the question about changed master data also ends the step', async () => {
+  const fail = new ApiError(409, 'geändert', 'import.masterChanged', {});
+  const { ctx } = setup({ fail });
+  let done = 0;
+  const el = takeOverStep(ctx, { via: viaOf(ctx), onDone: () => { done++; } });
+  const run = el.button('Übernehmen');
+  await run.click();
+  await el.button('Trotzdem übernehmen').click();
+  assert.equal(done, 1);
+  assert.equal(run.disabled, true);
+});
+
+test('step Übernehmen: while an import runs, nothing that imports or changes the choice is usable', async () => {
+  const { ctx, calls } = setup();
+  let release;
+  const slow = { ...viaOf(ctx), run: (replace, keep) => { calls.push(['import', replace, keep]); return new Promise((r) => { release = r; }); } };
+  const el = takeOverStep(ctx, { via: slow, blockers: [{ text: 'Kein Bedarf' }] });
+  const run = el.button('Übernehmen');
+  const keep = el.all().find((e) => e.attributes.id === 'take-over-keep');
+  const anyway = el.all().find((e) => e.attributes.id === 'take-over-anyway-take');
+  anyway.checked = true;
+  await Promise.all(anyway.listeners.change.map((f) => f({})));
+  const clicked = run.click();
+  await tick();
+  assert.deepEqual([run.disabled, keep.disabled, anyway.disabled], [true, true, true], 'all locked while the import runs');
+  // the choices cannot unlock the button meanwhile
+  anyway.checked = false;
+  await Promise.all(anyway.listeners.change.map((f) => f({})));
+  anyway.checked = true;
+  await Promise.all(anyway.listeners.change.map((f) => f({})));
+  assert.equal(run.disabled, true);
+  release({ people: 3, shifts: 2, months: ['2027-01'], kept: 0 });
+  await clicked;
+  assert.equal(calls.length, 1);
+});
+
+test('step Übernehmen: while "Trotzdem übernehmen" of the question runs, the other buttons are locked', async () => {
+  const fail = new ApiError(409, 'geändert', 'import.masterChanged', {});
+  const { ctx } = setup({ fail });
+  let release = null;
+  const via = viaOf(ctx);
+  const slow = { ...via, run: (replace, keep) => (replace ? new Promise((r) => { release = r; }) : via.run(replace, keep)) };
+  const el = takeOverStep(ctx, { via: slow });
+  const run = el.button('Übernehmen');
+  await run.click();
+  const replace = el.button('Trotzdem übernehmen').click();
+  await tick();
+  assert.deepEqual([run.disabled, el.button('Änderungen behalten').disabled,
+    el.all().find((e) => e.attributes.id === 'take-over-keep').disabled], [true, true, true]);
+  release({ people: 3, shifts: 2, months: ['2027-01'], kept: 0 });
+  await replace;
+});
+
+test('a button made locked and unlocked by its form later is usable again after a failed try', async () => {
+  const { ctx } = setup();
+  const steps = importSteps(ctx, document.createElement('div'));
+  const take = steps.button('Übernehmen', async () => { throw new Error('nein'); }, true, true);
+  take.disabled = false;
+  await take.click().catch(() => {});
+  assert.equal(take.disabled, false);
 });

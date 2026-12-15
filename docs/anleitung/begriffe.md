@@ -113,9 +113,9 @@ Vorgaben](eingaben.md).
 
 ## Einlesen
 
-Der erste Schritt unter **Daten übernehmen**, **Übernehmen**: Dispofold liest die Quelle (eine Datensatz-Datei oder, mit
-einer Erweiterung, deren Quelle) und zeigt, was darin steht. Das ändert noch nichts in Dispofold; erst
-[Übernehmen](#übernehmen) tut das. Siehe [Übernehmen](daten.md#übernehmen).
+Aus der Quelle lesen, unter **Daten übernehmen** vor dem Übernehmen: Dispofold liest die Quelle (eine Datensatz-Datei
+im Schritt **Datei laden** oder, mit einer Erweiterung, deren Quelle) und zeigt, was darin steht. Das ändert noch
+nichts in Dispofold; erst [Übernehmen](#übernehmen) tut das. Siehe [Übernehmen](daten.md#übernehmen).
 
 ## Einschränkung
 
@@ -380,7 +380,7 @@ des Bedarfs reicht und der nächste Abschnitt weniger Personen braucht. Siehe
 
 ## Übernehmen
 
-Der zweite Schritt unter **Daten übernehmen**, **Übernehmen**, nach dem [Einlesen](#einlesen): Das Eingelesene ersetzt
+Der letzte Schritt unter **Daten übernehmen**, nach dem [Einlesen](#einlesen): Das Eingelesene ersetzt
 die [Stammdaten](#stammdaten) und die Planungsmonate, die darin stehen, auf Wunsch mit den Änderungen aus Dispofold.
 Siehe [Übernehmen](daten.md#übernehmen).
 
