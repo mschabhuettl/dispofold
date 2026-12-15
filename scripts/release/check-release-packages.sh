@@ -35,8 +35,8 @@ for arch in amd64 arm64; do
   f=$DEBS/Dispofold-$VERSION-linux-$arch.deb
   expected=SHA256_DEB_${arch^^}
   sha "$f" "${!expected:-}" "deb ($arch)"
-  id=$(dpkg-deb -f "$f" Package Version Architecture | tr '\n' ' ')
-  [ "$id" = "Package: dispofold Version: $VERSION Architecture: $arch " ] || fail "$f: $id"
+  id="$(dpkg-deb -f "$f" Package) $(dpkg-deb -f "$f" Version) $(dpkg-deb -f "$f" Architecture)"
+  [ "$id" = "dispofold $VERSION $arch" ] || fail "$f: $id, expected dispofold $VERSION $arch"
   cp "$f" "$OUT/"
 done
 for arch in x86_64 aarch64; do
