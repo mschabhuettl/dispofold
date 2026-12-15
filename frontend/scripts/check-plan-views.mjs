@@ -317,7 +317,7 @@ try {
     const setTo = (await api(page, `/api/plans/${month}`)).plan.assignments.find((a) => a.personId === other.personId && a.date === other.date);
     check('a cell set by hand offers Rückgängig', Boolean(setTo.shiftId) && (await page.locator('#toast').innerText()).includes('Geändert und gespeichert'), JSON.stringify(setTo));
     await page.locator('#toast .toast-action').click();
-    await page.waitForTimeout(500);
+    await page.locator('#toast').filter({ hasText: 'Rückgängig gemacht' }).waitFor({ timeout: 10000 });
     const undone = (await api(page, `/api/plans/${month}`)).plan.assignments.find((a) => a.personId === other.personId && a.date === other.date);
     check('Rückgängig puts the cell back as it was', !undone.shiftId && !undone.compRest && !undone.pinned, JSON.stringify(undone));
     // without the mouse: Enter opens the choice, the arrow keys move in it, Enter sets, Ctrl+Z in the grid takes it back
