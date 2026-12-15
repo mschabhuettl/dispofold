@@ -277,6 +277,8 @@ function renderMonth(root, ctx, next) {
       } finally {
         read.disabled = false;
       }
+      // left meanwhile (another page): nothing more here
+      if (!root.isConnected) return undefined;
       state();
       next({ go: true });
       return undefined;
