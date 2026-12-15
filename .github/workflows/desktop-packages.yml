@@ -261,6 +261,10 @@ jobs:
           tags() { curl -fsS "http://${1%%/*}/v2/${1#*/}/dispofold-$2/tags/list" | jq -r '.tags | sort | join(" ")'; }
           expect() { [ "$1" = "$2" ] || { echo "expected '$2', got '$1'" >&2; exit 1; }; }
           scripts/release/push-images.sh 0.0.0 "$REG" manifest
+          # as in the release: the pushed digests go to the test, the copy and the further tags
+          DIGEST_BACKEND=$(digest "$REG/dispofold-backend:0.0.0")
+          DIGEST_FRONTEND=$(digest "$REG/dispofold-frontend:0.0.0")
+          export DIGEST_BACKEND DIGEST_FRONTEND
           scripts/release/push-images.sh 0.0.0 "$HUB" copy "$REG"
           for s in backend frontend; do
             # before the test only <version>: latest and <major>.<minor> wait for it

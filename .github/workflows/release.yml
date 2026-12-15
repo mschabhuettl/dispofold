@@ -88,6 +88,10 @@ jobs:
     permissions:
       contents: write
       packages: write
+    outputs:
+      # the pushed <version> in REGISTRY; images-check tests exactly these, promote-images and Docker Hub tag them
+      digest-backend: ${{ steps.digests.outputs.backend }}
+      digest-frontend: ${{ steps.digests.outputs.frontend }}
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
@@ -142,6 +146,15 @@ jobs:
       - name: One name for both platforms in the registry
         if: env.REGISTRY != ''
         run: scripts/release/push-images.sh "$VERSION" "$REGISTRY" manifest
+      - id: digests
+        name: Digests of the pushed images
+        if: env.REGISTRY != ''
+        run: |
+          for s in backend frontend; do
+            d=$(docker buildx imagetools inspect "$REGISTRY/dispofold-$s:$VERSION" | awk '$1 == "Digest:" && !d { d = $2 } END { print d }')
+            [[ "$d" == sha256:* ]] || { echo "no digest for dispofold-$s"; exit 1; }
+            echo "$s=$d" | tee -a "$GITHUB_OUTPUT"
+          done
       - name: Upload to the release
         env:
           RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
@@ -158,6 +171,8 @@ jobs:
     timeout-minutes: 30
     env:
       VERSION: ${{ needs.version.outputs.version }}
+      DIGEST_BACKEND: ${{ needs.images.outputs.digest-backend }}
+      DIGEST_FRONTEND: ${{ needs.images.outputs.digest-frontend }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Images from REGISTRY
@@ -168,7 +183,7 @@ jobs:
     # latest and <major>.<minor> (scripts/release/image-tags.sh) only after the pushed images passed images-check
     # and every other part of the release succeeded (the jobs publish needs); if anything fails, they stay where
     # they were and the release stays a draft
-    needs: [version, images-check, desktop-linux, desktop-windows, desktop-arm, desktop-flatpak]
+    needs: [version, images, images-check, desktop-linux, desktop-windows, desktop-arm, desktop-flatpak]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -176,6 +191,8 @@ jobs:
       packages: write
     env:
       VERSION: ${{ needs.version.outputs.version }}
+      DIGEST_BACKEND: ${{ needs.images.outputs.digest-backend }}
+      DIGEST_FRONTEND: ${{ needs.images.outputs.digest-frontend }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -195,7 +212,7 @@ jobs:
   # Docker Hub: a copy of the tested images of REGISTRY (same digests). Never holds up the release: not needed by
   # publish, and a failure stays a warning of the run (continue-on-error). Each job hands on only when it succeeded.
   dockerhub:
-    needs: [version, promote-images]
+    needs: [version, images, promote-images]
     if: vars.REGISTRY != '' && vars.DOCKERHUB_NAMESPACE != ''
     continue-on-error: true
     runs-on: ubuntu-latest
@@ -205,6 +222,8 @@ jobs:
     env:
       VERSION: ${{ needs.version.outputs.version }}
       HUB: docker.io/${{ vars.DOCKERHUB_NAMESPACE }}
+      DIGEST_BACKEND: ${{ needs.images.outputs.digest-backend }}
+      DIGEST_FRONTEND: ${{ needs.images.outputs.digest-frontend }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
@@ -233,7 +252,7 @@ jobs:
         run: echo "::warning::Docker Hub not updated (job dockerhub); the release itself is not affected"
 
   dockerhub-arm64:
-    needs: [version, dockerhub]
+    needs: [version, images, dockerhub]
     if: needs.dockerhub.outputs.ok == 'true'
     continue-on-error: true
     runs-on: ubuntu-24.04-arm
@@ -242,6 +261,8 @@ jobs:
       ok: ${{ steps.done.outputs.ok }}
     env:
       VERSION: ${{ needs.version.outputs.version }}
+      DIGEST_BACKEND: ${{ needs.images.outputs.digest-backend }}
+      DIGEST_FRONTEND: ${{ needs.images.outputs.digest-frontend }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Images from Docker Hub on arm64
@@ -252,13 +273,15 @@ jobs:
         run: echo "::warning::Docker Hub, the images failed on arm64 (job dockerhub-arm64); latest stays; the release itself is not affected"
 
   dockerhub-promote:
-    needs: [version, dockerhub-arm64]
+    needs: [version, images, dockerhub-arm64]
     if: needs.dockerhub-arm64.outputs.ok == 'true'
     continue-on-error: true
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       VERSION: ${{ needs.version.outputs.version }}
+      DIGEST_BACKEND: ${{ needs.images.outputs.digest-backend }}
+      DIGEST_FRONTEND: ${{ needs.images.outputs.digest-frontend }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
