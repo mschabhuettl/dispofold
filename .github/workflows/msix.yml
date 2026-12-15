@@ -37,13 +37,15 @@ jobs:
       VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      # by hand only with the version of this workflow's own form: when called, github.event is the caller's (a dry run
+      # of the release is workflow_dispatch too, without inputs)
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        if: github.event_name != 'workflow_dispatch'
+        if: ${{ !github.event.inputs.version }}
         with:
           name: windows-portable
           path: windows-out
       - name: Portable ZIP of the published release
-        if: github.event_name == 'workflow_dispatch'
+        if: ${{ github.event.inputs.version != '' && github.event.inputs.version != null }}
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}

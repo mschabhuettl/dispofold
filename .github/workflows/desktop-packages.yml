@@ -206,8 +206,9 @@ jobs:
 
   images-arm64:
     # Only in the check: the stack built and started natively on arm64, with the smoke test (the release builds the
-    # arm64 images on amd64, the last stage emulated)
-    if: github.event_name == 'workflow_dispatch'
+    # arm64 images on amd64, the last stage emulated). Not when called (github.event_name is then the caller's, a dry run
+    # of the release is workflow_dispatch too); a caller always passes the version.
+    if: github.event_name == 'workflow_dispatch' && inputs.version == ''
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 40
     env:
@@ -253,8 +254,9 @@ jobs:
     # Only in the check: the image steps of the release (amd64, then arm64 with the last stage emulated, both
     # archives with their SHA-256 file), without uploading; the registry steps (push, copy to Docker Hub, test of
     # the pushed images, then latest and <major>.<minor>) against two registries on the runner standing in for
-    # REGISTRY and Docker Hub. Nothing leaves the runner; no variable or secret of the release is read.
-    if: github.event_name == 'workflow_dispatch'
+    # REGISTRY and Docker Hub. Nothing leaves the runner; no variable or secret of the release is read. Not when
+    # called, as images-arm64.
+    if: github.event_name == 'workflow_dispatch' && inputs.version == ''
     runs-on: ubuntu-latest
     timeout-minutes: 60
     services:
