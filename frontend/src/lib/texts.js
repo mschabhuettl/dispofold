@@ -919,6 +919,11 @@ export const TEXTS = {
   'print.header': '{title} · Status: {status} · gedruckt am {date}',
   'print.status.draft': 'Entwurf',
   'print.status.closed': 'abgeschlossen',
+  'print.filtered': 'gefiltert: {filter}',
+  'print.filter.area': 'Bereich {name}',
+  'print.filter.search': 'Suche „{term}“',
+  'output.filtered': 'Der Dienstplan ist gefiltert und wird so gedruckt: {filter}.',
+  'output.filterClear': 'Filter lösen',
   'functions.legend.missing': 'Zeile „offen“: fehlende Personen und Zeit, je Lücke',
 
   // Wer kann gefragt werden? (Dienste nur von Hand)

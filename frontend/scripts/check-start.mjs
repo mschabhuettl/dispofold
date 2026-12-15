@@ -207,6 +207,30 @@ try {
   check('no empty start with data', await page.locator('#empty-start').count() === 0);
   check('"Planen" enabled with data', await page.getByRole('button', { name: 'Planen', exact: true }).isEnabled());
   check('still "noch kein Plan" before planning', (await page.locator('.status-details strong').first().innerText()) === 'noch kein Plan');
+
+  // the frame of every page: the content starts at the same left edge, the user's part of the header stays right
+  // even without the month picker, and the guide marks its "?" as current (1360 px wide, menu open)
+  const frame = async (hash, ready) => {
+    await page.goto(`${base}/${hash}`);
+    await page.locator(ready).first().waitFor();
+    return page.evaluate(() => ({
+      left: Math.round(document.querySelector('#main h1, #main .page-tabs').getBoundingClientRect().left),
+      userRight: Math.round(document.querySelector('.topbar .user').getBoundingClientRect().right),
+      barRight: Math.round(document.querySelector('.topbar').getBoundingClientRect().right),
+      picker: !document.querySelector('.month-picker').hidden,
+      help: document.getElementById('help-link').getAttribute('aria-current'),
+    }));
+  };
+  const pages = { plan: await frame('#/plan', '.roster-wrap table'), ausgeben: await frame('#/ausgeben', '#output-print'),
+    uebernehmen: await frame('#/uebernehmen', '#take-over-source'), anleitung: await frame('#/anleitung', '#main .guide') };
+  check('the content starts at the same left edge on every page',
+    new Set(Object.values(pages).map((p) => p.left)).size === 1, JSON.stringify(Object.values(pages).map((p) => p.left)));
+  check('without the month picker the user, "?", theme and Abmelden stay right',
+    ['uebernehmen', 'anleitung'].every((p) => !pages[p].picker && pages[p].barRight - pages[p].userRight < 40),
+    JSON.stringify([pages.uebernehmen, pages.anleitung]));
+  check('the guide marks the "?" as current, no other page does',
+    pages.anleitung.help === 'page' && ['plan', 'ausgeben', 'uebernehmen'].every((p) => pages[p].help === null)
+    && await page.locator('#nav a[aria-current]').count() === 0);
 } finally {
   await browser.close();
   server.kill();

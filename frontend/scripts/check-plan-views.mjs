@@ -115,6 +115,17 @@ try {
     (await page.locator('.page-tabs a').allTextContents()).join('|') === 'Ausgeben|Monate');
   check('output page has three parts',
     (await page.locator('#main h2').allTextContents()).join('|') === 'Drucken|Export|Monat abschließen');
+  const parts = await page.evaluate(() => {
+    const box = (el) => el.getBoundingClientRect();
+    const sections = [...document.querySelectorAll('#main section')];
+    const fieldset = box(sections[0].querySelector('fieldset'));
+    return { cards: sections.every((x) => getComputedStyle(x).borderTopStyle === 'solid'),
+      fieldset: Math.round(fieldset.width), section: Math.round(box(sections[0]).width),
+      gaps: sections.slice(1).map((x, i) => Math.round(box(x).top - box(sections[i]).bottom)),
+      printGap: Math.round(box(sections[0]).bottom - box(sections[0].querySelector('button[data-print]')).bottom) };
+  });
+  check('output parts are cards apart from each other, the view choice as wide as its options', parts.cards
+    && parts.fieldset < parts.section / 2 && parts.gaps.every((g) => g >= 12) && parts.printGap >= 8, JSON.stringify(parts));
   check('output actions (planner)', (await page.locator('#main button').allTextContents()).join('|')
     === 'Drucken|Export XLSX|Export CSV|Export JSON|Monat abschließen …');
   check('default print view is Nach Personen',
@@ -144,13 +155,28 @@ try {
   const rows = page.locator('.roster-wrap tbody tr:not(.gap-row):not(.group)');
   const shownRows = await rows.count();
   await page.locator('#main a[href="#/ausgeben"]').click();
+  const filterNote = page.locator('#output-filter');
+  await filterNote.waitFor();
+  check('Ausgeben says that the Dienstplan prints filtered', (await filterNote.innerText()).includes(`Suche „${term}“`)
+    && await filterNote.getByRole('button', { name: 'Filter lösen', exact: true }).isVisible(), await filterNote.innerText());
+  await page.getByRole('radio', { name: 'Funktionen', exact: true }).check();
+  check('no filter note for the print of Funktionen', await filterNote.isHidden());
+  await page.getByRole('radio', { name: 'Nach Personen', exact: true }).check();
   await page.getByRole('button', { name: 'Drucken', exact: true }).click();
   await page.waitForFunction(() => location.hash === '#/plan' && window.printCalls === 1);
   check('Nach Personen prints the roster once', await page.evaluate(() => window.printReady)
     && await page.evaluate(() => sessionStorage.getItem('print-on-open')) === null);
   check('the print from Ausgeben keeps the search of the Dienstplan', await page.locator('#search').inputValue() === term
     && await rows.count() === shownRows, `${term}: ${shownRows}`);
-  await page.fill('#search', '');
+  const printHead = await page.locator('.print-header').textContent();
+  check('the header of a filtered print names the filter', printHead.endsWith(`· gefiltert: Suche „${term}“`), printHead);
+  await page.locator('#main a[href="#/ausgeben"]').click();
+  await filterNote.getByRole('button', { name: 'Filter lösen', exact: true }).click();
+  check('Filter lösen: the note is gone', await filterNote.isHidden());
+  await page.getByRole('button', { name: 'Drucken', exact: true }).click();
+  await page.waitForFunction(() => location.hash === '#/plan' && window.printCalls === 2);
+  check('after Filter lösen the print shows all rows', await page.locator('#search').inputValue() === ''
+    && await rows.count() > shownRows && !(await page.locator('.print-header').textContent()).includes('gefiltert'));
   // opened while a planning runs: export and closing unlock once it has ended, without opening the page again
   let solvingAnswers = 2;
   await page.route(`**/api/plans/${month}`, async (route) => {
@@ -167,7 +193,47 @@ try {
     .filter((b) => /^Export |^Monat abschließen/.test(b.textContent)).every((b) => !b.disabled), null, { timeout: 15000 })
     .then(() => true, () => false);
   check('output after planning: export and closing unlocked', unlocked);
+  // a planning started while the page is open locks them again
+  solvingAnswers = 1000;
+  const relocked = await page.waitForFunction(() => [...document.querySelectorAll('#main button')]
+    .filter((b) => /^Export |^Monat abschließen/.test(b.textContent)).every((b) => b.disabled), null, { timeout: 15000 })
+    .then(() => true, () => false);
+  check('output: a planning started later locks export and closing', relocked);
   await page.unroute(`**/api/plans/${month}`);
+  // left while a question is on its way: no more questions afterwards
+  await page.goto(`${base}/#/anleitung`);
+  await page.locator('#main .guide').waitFor();
+  let outputAsked = 0;
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  await page.route(`**/api/plans/${month}`, async (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    outputAsked++;
+    if (outputAsked > 1) await held;
+    const body = await (await route.fetch()).json();
+    return route.fulfill({ json: { ...body, solving: true } });
+  });
+  await page.goto(`${base}/#/ausgeben`);
+  await page.waitForFunction(() => document.querySelector('#main h1')?.textContent.startsWith('Ausgeben'));
+  await page.waitForTimeout(2600);
+  const inFlight = outputAsked;
+  await page.goto(`${base}/#/anleitung`);
+  await page.locator('#main .guide').waitFor();
+  release();
+  await page.waitForTimeout(5000);
+  check('output: no more questions after leaving the page', inFlight === 2 && outputAsked === 2, `${inFlight} / ${outputAsked}`);
+  await page.unroute(`**/api/plans/${month}`);
+  // a month without a planning period: no closing, as on Monate
+  await page.route('**/api/months', async (route) => {
+    const list = await (await route.fetch()).json();
+    return route.fulfill({ json: list.map((m) => (m.month === month ? { ...m, hasPeriod: false } : m)) });
+  });
+  await page.goto(`${base}/#/ausgeben`);
+  await page.getByRole('button', { name: 'Export XLSX', exact: true }).waitFor();
+  await page.waitForTimeout(2500);
+  check('output: closing locked for a month without a planning period',
+    await page.getByRole('button', { name: 'Monat abschließen …', exact: true }).isDisabled());
+  await page.unroute('**/api/months');
 
   // A failed load consumes the print request, so a later visit does not print unexpectedly.
   for (const [view, label] of [['plan', 'Nach Personen'], ['funktionen', 'Funktionen']]) {
@@ -959,6 +1025,15 @@ try {
     await page.getByRole('button', { name: 'Monat abschließen …', exact: true }).click();
     await page.locator('dialog.dialog[open]').waitFor();
   };
+  // a double click opens one dialog; the button stays locked while it is open
+  await page.goto(`${base}/#/ausgeben`);
+  await page.getByRole('button', { name: 'Monat abschließen …', exact: true }).dblclick();
+  await page.locator('dialog.dialog[open]').first().waitFor();
+  await page.waitForTimeout(1000);
+  check('closing: a double click opens one dialog, the button locked meanwhile', await page.locator('dialog.dialog').count() === 1
+    && await page.getByRole('button', { name: 'Monat abschließen …', exact: true }).isDisabled());
+  await page.keyboard.press('Escape');
+  await page.locator('dialog').waitFor({ state: 'detached' });
   await closeDialog();
   const list = await page.locator('dialog .checklist li').allInnerTexts();
   check('checklist of three items', list.length === 3, list.join(' | '));
@@ -987,8 +1062,6 @@ try {
   await open(page, 'plan');
   check('month closed', (await api(page, `/api/plans/${month}`)).plan.status === 'CLOSED'
     && (await page.locator('.status-details').innerText()).includes('Status: abgeschlossen'));
-  check('closed roster has no closing action',
-    await page.getByRole('button', { name: 'Monat abschließen' }).count() === 0);
   await other.clock.fastForward(31000);
   // the refresh loads the figures of the plan too: up to 10 s of real time, as in afterRefresh
   await other.locator('.status-details').filter({ hasText: 'abgeschlossen' }).waitFor({ timeout: 10000 }).catch(() => {});

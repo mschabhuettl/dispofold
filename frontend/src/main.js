@@ -203,6 +203,8 @@ async function render() {
     if (a.dataset.group === route.group) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
+  if (route.path === 'anleitung') document.getElementById('help-link').setAttribute('aria-current', 'page');
+  else document.getElementById('help-link').removeAttribute('aria-current');
   document.querySelector('.month-picker').hidden = !route.month;
   currentHash = location.hash;
   if (cleanup) cleanup();
