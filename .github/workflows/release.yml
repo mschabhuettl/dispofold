@@ -576,9 +576,12 @@ jobs:
           sha256sum -- *.snap > "dispofold-$VERSION-snap-SHA256SUMS.txt"
           cat "dispofold-$VERSION-snap-SHA256SUMS.txt"
       - name: Upload to the release
+        # also after publish, as the snaps are no condition of it (the only upload with --allow-published)
         env:
           RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
-        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload release-assets
+        run: |
+          scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload release-assets \
+            --allow-published
 
   snap-missing:
     # The release does not wait for the snaps (see snap-upload); if they fail, it says so plainly.
