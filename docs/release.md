@@ -449,7 +449,9 @@ bleibt an, wie bei einem von Hand installierten Paket.
   Zeit auseinanderlaufen (Zwischenspeicher von GitHub). Wer genau dann aktualisiert, bekommt einen 404 für das
   Paket; das nächste `apt update` bzw. `dnf upgrade` holt es.
 - **Ein veröffentlichtes Release nicht neu starten** (siehe oben): Uploads gehen nur noch in einen Entwurf,
-  `scripts/release/publish-release.sh` lehnt sie in ein veröffentlichtes Release ab.
+  `scripts/release/publish-release.sh` lehnt sie in ein veröffentlichtes Release ab. Einzige Ausnahme ist
+  `snap-upload` (mit `--allow-published`), weil die Snaps keine Bedingung für das Veröffentlichen sind und danach
+  kommen dürfen; apt, rpm und alle übrigen Teile gehen nur in den Entwurf.
 
 ## Windows-Signatur mit SignPath
 
