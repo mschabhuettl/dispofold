@@ -21,6 +21,7 @@ export const TEXTS = {
   'menuNotice.text': 'Das Menü ist neu geordnet: Dienstplan, Eingaben, Prüfen und Fairness stehen unter „Planen“.',
   'menuNotice.output': 'Drucken, Export und die Monate stehen unter „Ausgeben“.',
   'menuNotice.masterdata': 'Die Stammdaten haben einen eigenen Menüpunkt.',
+  'menuNotice.viewer': 'Das Menü ist neu geordnet: Dienstplan und Fairness stehen unter „Planen“; gedruckt wird mit dem Knopf „Drucken“.',
   'menuNotice.guide': 'Mehr dazu in der Anleitung',
   'menuNotice.dismiss': 'Ausblenden',
 

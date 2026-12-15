@@ -40,7 +40,8 @@ try {
     const page = await context.newPage();
     page.on('pageerror', (e) => check('no page error', false, e.message));
     await page.goto(`${base}/login.html`);
-    check(`${user}: no menu notice on login`, !await page.locator('#menu-notice').isVisible());
+    // a choice on the login page stores the theme: no sign of an earlier version (checked after the login)
+    if (!oldMenu) await page.click('.theme-toggle');
     await page.fill('#j_username', user);
     await page.fill('#j_password', 'x');
     await Promise.all([page.waitForURL((u) => !u.pathname.endsWith('login.html')), page.click('button[type=submit]')]);
@@ -50,7 +51,8 @@ try {
   await page.goto(`${base}/#/`);
   const start = page.locator('#empty-start');
   await start.waitFor();
-  check('first visit: no menu notice', !await page.locator('#menu-notice').isVisible());
+  check('first visit, with the theme chosen on the login page: no menu notice', await page.evaluate(() => localStorage.getItem('dispofold-theme')) !== null
+    && !await page.locator('#menu-notice').isVisible());
   check('first visit: menu notice marked seen',
     await page.evaluate(() => localStorage.getItem('menu-notice')) === 'seen');
   await page.evaluate(() => localStorage.setItem('roster-names', '1'));
@@ -176,7 +178,9 @@ try {
   const viewer = await login('ansicht', true);
   await viewer.goto(`${base}/#/plan`);
   await viewer.locator('.statusbar').first().waitFor();
-  check('viewer with old menu: notice visible', await viewer.locator('#menu-notice').isVisible());
+  const viewerNotice = await viewer.locator('#menu-notice').textContent();
+  check('viewer with old menu: notice visible with the readers\' text, no pages they lack', await viewer.locator('#menu-notice').isVisible()
+    && viewerNotice.includes(TEXTS['menuNotice.viewer']) && !/Eingaben|Prüfen|Ausgeben|Stammdaten/.test(viewerNotice), viewerNotice);
   const viewerMenu = await viewer.locator('#nav a').allTextContents();
   check('viewer menu in order', viewerMenu.join('|') === 'Planen|Personen', viewerMenu.join('|'));
   check('viewer Planen tabs', (await viewer.locator('.page-tabs a').allTextContents()).join('|')

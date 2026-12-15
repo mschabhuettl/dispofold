@@ -1,8 +1,9 @@
 // The one-time notice that the menu was reordered (main.js): only in a browser that an earlier version used, known by
-// a key that version stored on a choice; a first visit stores the marker at once and never gets it.
-/** The keys earlier versions wrote on a choice (theme.js, main.js, roster.js, functions.js, area-matrix.js, take-over.js). */
+// a key that version stored on a choice after the login; a first visit stores the marker at once and never gets it.
+// The theme is no such key: the login page stores it too (theme.js), before anyone was ever logged in.
+/** The keys earlier versions wrote on a choice after the login (main.js, roster.js, functions.js, area-matrix.js, take-over.js). */
 export const OLD_KEYS = [
-  'nav-collapsed', 'roster-names', 'functions-names', 'dispofold-theme',
+  'nav-collapsed', 'roster-names', 'functions-names',
   'area-matrix-view', 'area-matrix-pick', 'importSource',
 ];
 
