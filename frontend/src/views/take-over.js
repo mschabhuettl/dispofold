@@ -378,10 +378,10 @@ async function draw(root, ctx, params) {
     } catch (e) {
       box.append(failure(e));
     }
-    // a source that only gives its request: the core's step Übernehmen below its form
+    // a source that only gives its request: the core's step Übernehmen below its form, its button the confirmation
     if (typeof request === 'function') {
       body.append(stepHeading(t('takeOver.step.take')), h('p.muted', {}, replacesText(current)),
-        importFlow(ctx, source.id, request, { current }));
+        importFlow(ctx, source.id, request, { current, confirmFirst: false }));
     }
     if (back) nav.append(back);
     return;

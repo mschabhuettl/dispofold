@@ -407,3 +407,17 @@ test('the dataset file: a refused file opens nothing; a good one goes through Er
   await page(ctx, ['datei', 'ergebnis']);
   assert.deepEqual(replaced, ['#/uebernehmen/datei/laden'], 'imported: the file is gone');
 });
+
+test('a source of one step that gives its request: the core\'s Übernehmen below it is the confirmation, as for the file', async () => {
+  const id = 'zz';
+  const p = register({ id, texts: { [`plugin.${id}.label`]: 'Eine Seite' }, importSource: {
+    label: `plugin.${id}.label`, render: () => () => ({ month: '2027-01' }) } });
+  const { ctx, calls } = ctxOf([p]);
+  let asked = 0;
+  globalThis.confirm = () => { asked++; return true; };
+  const root = await page(ctx, [id]);
+  const run = root.all().find((e) => e.tagName === 'BUTTON' && e.attributes['data-import-run'] === id);
+  await run.fire('click');
+  await tick();
+  assert.deepEqual([asked, calls.length], [0, 1]);
+});
