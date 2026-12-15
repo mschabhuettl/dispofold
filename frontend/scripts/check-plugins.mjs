@@ -1,6 +1,6 @@
 // Playwright check of the plugin system with the test-only example plugin (plugins/beispiel), on the dev server's
 // mock API: Einstellungen → Erweiterungen lists it off, switching it on after a confirmation shows its menu entry,
-// page (with intro and help link), settings (saved, refused with the plugin's own error text) and its import source
+// page (with intro and help link), its section under Für Fachleute, settings (saved, refused with the plugin's own error text) and its import source
 // on Daten übernehmen (step Quelle, then its step) with the folder picker, then the same source in steps (Weiter,
 // a blocker with "Trotzdem weiter", the core's Übernehmen); readers see its page but neither the switch nor the
 // settings; a build
@@ -71,6 +71,9 @@ try {
   await planner.waitForFunction(() => document.querySelector('#main h1'));
   check('its page is not reachable while off', !planner.url().includes('plugin/beispiel'), planner.url());
   check('no import source while off', !(await planner.$('#h-plugin-beispiel')));
+  await planner.goto(`${s.base}/#/fachleute/beispiel-gruss`);
+  await planner.waitForFunction(() => document.querySelector('#main h1'));
+  check('no section under Für Fachleute while off', !planner.url().includes('beispiel-gruss') && !(await planner.$('#beispiel-expert')), planner.url());
   await open(planner, s.base, 'erweiterungen');
   await Promise.all([planner.waitForEvent('load'), planner.check('#ext-beispiel')]);
   await planner.waitForSelector('#beispiel-greeting');
@@ -92,6 +95,11 @@ try {
   const help = await planner.$eval('.page-intro a', (a) => a.getAttribute('href')).catch(() => '');
   check('its help link opens its page of the built-in guide', help === '#/anleitung/plugin-beispiel-beispiel', help);
   if (shots) await planner.screenshot({ path: join(shots, 'beispiel-seite.png'), fullPage: true });
+  // its section under Einstellungen → Für Fachleute, at its address, with the parts after its id
+  await open(planner, s.base, 'fachleute/beispiel-gruss/eins/zwei');
+  await planner.waitForSelector('#beispiel-expert');
+  check('its section under Für Fachleute shows at its address, with the parts after its id', (await text(planner, '#beispiel-expert')) === 'Servus'
+    && (await text(planner, '#beispiel-expert-params')) === 'eins/zwei', await text(planner, '#beispiel-expert-params'));
   // the import source: a source of the flow Daten übernehmen, one step (no steps of its own); folder picker below the
   // allowed folder, then the core's step
   // nothing remembered: the bare address shows the step Quelle and names it

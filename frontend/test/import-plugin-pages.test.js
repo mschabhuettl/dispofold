@@ -223,7 +223,7 @@ test('the titles and the count of proposals', () => {
   assert.equal(m.proposalCount(null), 0);
 });
 
-test('in the guided flow: what blocks the planning after a run, each with the step that fixes it, and when a run fits', async () => {
+test('in the guided flow: what blocks the planning after a run, each with the place that fixes it, and when a run fits', async () => {
   const { blockersOf, runFits, source } = await import('../../plugins/sp5/frontend/take-over.js');
   const report = {
     columns: ['pruefung', 'person', 'schicht', 'status'],
@@ -232,12 +232,14 @@ test('in the guided flow: what blocks the planning after a run, each with the st
     newAreas: [{ areaId: 'DR', name: 'Disposition', days: ['MO'], months: 3, taken: false }],
   };
   const run = { id: 'r1', counts: { areas: 3, areasWithoutDemand: 2, newAreasWithoutDemand: 1 }, request: { options: { demand: 'history', historyMonths: 12 } } };
-  // the notices are no blockers; areas without demand and new areas lead to their option, codes without a rule to Zuordnung
+  // the notices are no blockers; areas without demand and new areas lead to their option under Für Fachleute →
+  // Einlesen, codes without a rule to the step Zuordnung
   assert.deepEqual(m.blockerItems(report, run).map((i) => i.kind), ['noDemand', 'newAreas', 'unmapped']);
   const blockers = blockersOf(report, run);
   const step = (id) => `#/uebernehmen/${plugin.id}/${id}`;
-  assert.deepEqual(blockers.map((b) => b.href), [step('monat/demand'), step('monat/newAreaDemand'), step('zuordnung')]);
-  assert.match(blockers[0].text, /Mindestbedarf.*Option „Bedarf“ im Schritt Monat einlesen/);
+  const option = (key) => `#/fachleute/einlesen/${key}`;
+  assert.deepEqual(blockers.map((b) => b.href), [option('demand'), option('newAreaDemand'), step('zuordnung')]);
+  assert.match(blockers[0].text, /Mindestbedarf.*Option „Bedarf“ unter Einstellungen → Für Fachleute → Einlesen/);
   assert.match(blockers[1].text, /Option „Bedarf neuer Bereiche aus den letzten Monaten“/);
   assert.doesNotMatch(blockers[2].text, /Option/);
   // a blocker starts as a sentence and names its option once; without any history the months, not the demand
@@ -246,7 +248,7 @@ test('in the guided flow: what blocks the planning after a run, each with the st
   const noHistory = blockersOf(report, { ...run, request: { options: { demand: 'history', historyMonths: 0 } } })[0];
   assert.match(noHistory.text, /Option „Monate Historie“/);
   assert.doesNotMatch(noHistory.text, /Bedarf/);
-  assert.equal(noHistory.href, step('monat/historyMonths'));
+  assert.equal(noHistory.href, option('historyMonths'));
   assert.deepEqual(blockersOf({ columns: [], rows: [], warnings: [] }, { counts: { areas: 2 } }), []);
   // a run fits while the server says it is current and the options shown are those it was read with
   const settings = { options: { demand: 'history', historyMonths: 12 } };

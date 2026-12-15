@@ -1,11 +1,11 @@
-// What the plugin's steps under Daten übernehmen, its page Zuordnung and its section under Für Fachleute share: the month
+// What the plugin's steps under Daten übernehmen and its sections under Für Fachleute share: the month
 // fields, the options of an export, errors with the way to the step that fixes them, the empty state without a run.
 import { addMonths, h, info, monthLabel, t } from '../../../frontend/src/lib/plugin-api.js';
 
 export const ID = 'sp5';
 
-/** Address of one of the plugin's pages. */
-export const pageHref = (path) => `#/plugin/${ID}/${path}`;
+/** Address of one of the plugin's sections under Einstellungen → Für Fachleute: einlesen or zuordnung. */
+export const expertHref = (section) => `#/fachleute/${section}`;
 
 /** Daten übernehmen with this source chosen: the short form once set up, else its first open step. */
 export const TAKE_OVER = `#/uebernehmen/${ID}`;
