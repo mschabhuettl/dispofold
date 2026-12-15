@@ -1,8 +1,38 @@
 // Front end of the example plugin (only in test builds): a page readers see too, a setting, an import source and a
-// help page. It uses only lib/plugin-api.js and the core's classes.
+// help page. It uses only lib/plugin-api.js and the core's classes. The import source is one step; with
+// localStorage "beispiel-schritte" set (frontend/scripts/check-plugins.mjs) it has steps instead: Datei wählen,
+// Prüfen (with a blocker until the corrections are ticked), then the core's Übernehmen.
 import { folderPicker, guarded, h, info, t } from '../../../frontend/src/lib/plugin-api.js';
 
 const ID = 'beispiel';
+
+/** Whether the import source has steps: only for their check (frontend/scripts/check-plugins.mjs). */
+const inSteps = () => { try { return Boolean(globalThis.localStorage?.getItem('beispiel-schritte')); } catch { return false; } };
+
+/** What the steps chose, kept between them (each step draws the page anew). */
+const chosen = { file: null, corrections: false };
+const STEPS = [
+  { id: 'wahl', label: 'plugin.beispiel.step.wahl', missing: 'plugin.beispiel.step.wahl.missing', ready: () => Boolean(chosen.file),
+    render(root, ctx, next) {
+      const picker = folderPicker(ctx, { id: 'beispiel-file', files: true });
+      const take = h('button.btn.btn-secondary', { id: 'beispiel-take-file', type: 'button' }, t('plugin.beispiel.takeFile'));
+      take.addEventListener('click', () => {
+        chosen.file = picker.value();
+        next();
+      });
+      root.append(picker.element, h('div.row', {}, take));
+    } },
+  { id: 'pruefen', label: 'plugin.beispiel.step.pruefen', missing: 'plugin.beispiel.step.wahl.missing', ready: () => Boolean(chosen.file),
+    render(root, _ctx, next) {
+      const corrections = h('input', { id: 'beispiel-corrections', type: 'checkbox', checked: chosen.corrections });
+      corrections.addEventListener('change', () => {
+        chosen.corrections = corrections.checked;
+        next();
+      });
+      root.append(h('p', { id: 'beispiel-chosen' }, `${chosen.file.root}/${chosen.file.path}`),
+        h('label.check-inline', {}, corrections, t('plugin.beispiel.corrections')));
+    } },
+];
 
 export default {
   id: ID,
@@ -17,6 +47,11 @@ export default {
     'plugin.beispiel.saved': 'Gruß gespeichert',
     'plugin.beispiel.import': 'Aus der Beispiel-Erweiterung',
     'plugin.beispiel.corrections': 'Die Korrekturdatei als angewendet mitgeben',
+    'plugin.beispiel.step.wahl': 'Datei wählen',
+    'plugin.beispiel.step.wahl.missing': 'Zuerst eine Datei wählen.',
+    'plugin.beispiel.step.pruefen': 'Prüfen',
+    'plugin.beispiel.takeFile': 'Diese Datei nehmen',
+    'plugin.beispiel.blocker': 'Die Korrekturdatei ist nicht als angewendet mitgegeben.',
     'error.plugin.beispiel.greeting': 'Der Gruß braucht 1 bis {max} Zeichen.',
     'error.plugin.beispiel.unreadable': 'Die Datei ist kein Datensatz.',
   },
@@ -50,6 +85,10 @@ export default {
         return v && { root: v.root, file: v.path, corrections: corrections.checked };
       };
     },
+    // the steps only for the check of a source in steps (set before the page loads); else one step
+    ...(inSteps() ? { steps: STEPS } : {}),
+    request: () => chosen.file && { root: chosen.file.root, file: chosen.file.path, corrections: chosen.corrections },
+    blockers: () => (chosen.file && !chosen.corrections ? [{ text: t('plugin.beispiel.blocker'), href: '#/uebernehmen/beispiel/pruefen' }] : []),
   },
   help: [{ page: 'beispiel', title: 'Beispiel-Erweiterung' }],
 };
