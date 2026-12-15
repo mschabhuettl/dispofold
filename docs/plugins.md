@@ -119,7 +119,9 @@ export default {
   pages: [{ path: 'start', tab: '…', intro: '…', help: 'beispiel', viewer: true, after: null, render(root, ctx, params) {} }],
   moved: { alt: 'uebernehmen/beispiel' },     // frühere Seiten: #/plugin/<id>/alt führt dorthin
   settings: { render(root, ctx) {} },        // unter Einstellungen → Erweiterungen, solange eingeschaltet
-  importSource: { label: '…', render(root, ctx) { return () => anfrage; } },  // eine Quelle unter Daten übernehmen → Übernehmen
+  importSource: { label: '…', render(root, ctx) { return () => anfrage; } },  // eine Quelle unter Daten übernehmen, ein Schritt
+  // oder in Schritten (statt render): steps: [{ id, label, missing, setup, ready(ctx), render(root, ctx, next) }],
+  //   request(ctx), setUp(ctx), blockers(ctx)
   backup: { label: '…', render(root, ctx) {} },  // unter Daten übernehmen → Sichern, „Für Fachleute“
   help: [{ page: 'beispiel', title: 'Beispiel-Erweiterung' }],
 };
@@ -131,7 +133,8 @@ export default {
 | Umgezogene Seiten | `moved`: alte Adressen und Lesezeichen führen zur neuen Adresse | `plugins/sp5/dev/check.mjs` |
 | Seiten | `#/plugin/<id>/<seite>`, mit Einleitung und Link in die Hilfe; `viewer: true` auch für „nur lesen“ | ebenda |
 | Einstellungen | unter dem Eintrag der Erweiterung in **Einstellungen → Erweiterungen** | ebenda |
-| Import | eine Quelle unter **Daten übernehmen → Übernehmen**. Gibt `render` eine Funktion zurück, liefert das Formular die Anfrage und der Kern setzt seinen Schritt **Übernehmen** darunter. Gibt es nichts zurück, zeichnet die Erweiterung ihre Schritte selbst (**Einlesen**, das nichts ändert, dann **Übernehmen** mit `importFlow`) | ebenda; `plugins/sp5/dev/check.mjs` |
+| Import | eine Quelle im geführten Ablauf **Daten übernehmen**, Adresse `#/uebernehmen/<id>`. Ohne `steps` ist sie ein Schritt: Gibt `render` eine Funktion zurück, liefert das Formular die Anfrage und der Kern setzt seinen Schritt **Übernehmen** darunter. Gibt es nichts zurück, zeichnet die Erweiterung ihre Schritte selbst (**Einlesen**, das nichts ändert, dann **Übernehmen** mit `importFlow`) | ebenda; `plugins/sp5/dev/check.mjs` |
+| Import in Schritten | `steps`: die Schritte der Quelle bis zum Ergebnis, je mit der Adresse `#/uebernehmen/<id>/<schritt>`. Der Kern zeichnet die Schrittleiste, **Zurück** und **Weiter** und hängt seinen Schritt **Übernehmen** an, mit der Anfrage aus `request(ctx)`. **Weiter** ist aus, bis `ready(ctx)` wahr ist; `missing` (Textschlüssel) sagt daneben, was fehlt. Wird ein Schritt fertig, ruft `render` `next()`, `next({ go: true })` geht gleich weiter. Jeder Schritt zeichnet die Seite neu: den Zustand hält die Quelle selbst (Server). `setUp(ctx)` wahr: Die Seite zeigt die Kurzform (Schritte ohne `setup: true` untereinander, dann **Übernehmen**). `blockers(ctx)` gibt `[{ text, href }]`: Dann ist **Weiter** nach dem letzten Schritt erst mit **Trotzdem weiter** frei, und **Übernehmen** nennt sie noch einmal. `ready`, `request`, `setUp` und `blockers` dürfen ein Promise geben. Schritt-Ids `quelle` und `uebernehmen` und die Ids `datei` und `quelle` für Erweiterungen gehören dem Kern | `frontend/test/plugins.test.js`, `frontend/test/take-over-steps.test.js` |
 | Sichern | `backup`: ein Abschnitt unter **Daten übernehmen → Sichern**, „Für Fachleute“ | `plugins/sp5/dev/check.mjs` |
 | Ordner | `folderPicker(ctx, { id, files })`: freigegebene Ordner und darunter, am eigenen Rechner mit Ordnerdialog | ebenda, auch im Desktop-Modus |
 | Import auf eigener Seite | `importFlow(ctx, '<id>', () => anfrage, { result, current, label, confirmFirst, onDone })`: derselbe Import wie unter **Übernehmen** (Vorschau, „Änderungen behalten“, Konflikte, Zusammenfassung mit dem ersten Monat gewählt, Fehler); gibt das Element für die Seite zurück, `element.setEnabled(an)` sperrt den Schritt bis zum Einlesen | `frontend/test/import-flow.test.js`, `frontend/scripts/check-data.mjs` und `check-plugins.mjs` |
