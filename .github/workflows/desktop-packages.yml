@@ -149,13 +149,20 @@ jobs:
             selftest/window-*.png
           if-no-files-found: warn
           retention-days: 30
-      - name: rpm signed with the key of the package sources, checked against its public key
-        # Only in the release (never in the check by hand) and only with packaging/repo/dispofold-packages.asc;
-        # before the checksums. The secret reaches only this step.
+      - name: rpm handed to package-repo of the release for signing (only with packaging/repo/dispofold-packages.asc)
+        # This job runs build code and never gets the signing key (as desktop-linux in release.yml)
         if: inputs.publish && hashFiles('packaging/repo/dispofold-packages.asc') != ''
-        env:
-          PACKAGES_GPG_KEY: ${{ secrets.PACKAGES_GPG_KEY }}
-        run: scripts/release/with-package-key.sh scripts/release/sign-rpm.sh release-assets/*.rpm
+        run: |
+          mkdir rpm-unsigned
+          mv release-assets/*.rpm rpm-unsigned/
+          (cd rpm-unsigned && sha256sum -- *.rpm > rpm.sha256)
+      - if: inputs.publish && hashFiles('packaging/repo/dispofold-packages.asc') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: rpm-unsigned-aarch64
+          path: rpm-unsigned
+          if-no-files-found: error
+          retention-days: 1
       - name: SHA-256
         if: inputs.publish
         run: cd release-assets && sha256sum -- * > "dispofold-$VERSION-linux-arm64-SHA256SUMS.txt"

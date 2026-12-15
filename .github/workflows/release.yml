@@ -348,12 +348,21 @@ jobs:
             patchelf rpm file zip
       - name: deb and rpm
         run: scripts/desktop/package.sh "$VERSION" linux release-assets
-      - name: rpm signed with the key of the package sources, checked against its public key
-        # Before the checksums. Only with packaging/repo/dispofold-packages.asc; the secret reaches only this step.
+      - name: rpm handed to package-repo for signing (only with packaging/repo/dispofold-packages.asc)
+        # This job runs build code and never gets the signing key: the rpm leaves the files of this job (and its
+        # checksum file) with a list of its SHA-256; package-repo checks it against the list, signs and uploads it.
         if: hashFiles('packaging/repo/dispofold-packages.asc') != ''
-        env:
-          PACKAGES_GPG_KEY: ${{ secrets.PACKAGES_GPG_KEY }}
-        run: scripts/release/with-package-key.sh scripts/release/sign-rpm.sh release-assets/*.rpm
+        run: |
+          mkdir rpm-unsigned
+          mv release-assets/*.rpm rpm-unsigned/
+          (cd rpm-unsigned && sha256sum -- *.rpm > rpm.sha256)
+      - if: hashFiles('packaging/repo/dispofold-packages.asc') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: rpm-unsigned-x86_64
+          path: rpm-unsigned
+          if-no-files-found: error
+          retention-days: 1
       - name: Signed update bundle
         # Required: a release without an update bundle fails. The key reaches only this step.
         env:
@@ -646,14 +655,21 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
         run: |
-          gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -D packages \
-            -p "Dispofold-$VERSION-linux-*.deb" -p "Dispofold-$VERSION-linux-*.rpm"
+          gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -D packages -p "Dispofold-$VERSION-linux-*.deb"
           ls -l packages
-      - name: Sources, signed
+      - if: steps.gate.outputs.enabled == 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: rpm-unsigned-*
+          path: rpm-unsigned
+      - name: rpm signed, sources signed
+        # The only steps with the key; this job runs no build code (scripts/release/check-key-jobs.py)
         if: steps.gate.outputs.enabled == 'true'
         env:
           PACKAGES_GPG_KEY: ${{ secrets.PACKAGES_GPG_KEY }}
         run: |
+          scripts/release/with-package-key.sh scripts/release/sign-release-rpms.sh rpm-signed "$VERSION" rpm-unsigned/*/
+          cp rpm-signed/*.rpm packages/
           scripts/release/with-package-key.sh scripts/release/package-sources.sh packages apt-source site-packages/rpm \
             "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/" "$VERSION"
           cp packaging/repo/dispofold-packages.asc site-packages/dispofold.asc
@@ -669,11 +685,13 @@ jobs:
           rm -rf site-packages/rpm
           scripts/release/mirror-rpm-source.sh "https://${OWNER,,}.github.io/$NAME/packages/rpm" site-packages/rpm \
             packaging/repo/dispofold-packages.asc
-      - name: apt metadata to the release
+      - name: Signed rpm files and apt metadata to the release
         if: steps.gate.outputs.enabled == 'true'
         env:
           RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
-        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload apt-source
+        run: |
+          scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload rpm-signed
+          scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload apt-source
       - if: steps.gate.outputs.enabled == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
