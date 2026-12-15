@@ -2,7 +2,10 @@
 # Release of the current tag through the hosting's REST API, in three steps:
 #   create          creates the release as a draft (or finds the existing one); run once, before any upload
 #   upload <dir>    uploads the files of a directory to the draft
-#   publish         turns the draft into a published release; run after every upload job succeeded
+#   publish         turns the draft into a published release; run after every upload job succeeded. It becomes the
+#                   latest release only when its tag is the highest vMAJOR.MINOR.PATCH of the checkout (the tags must
+#                   be fetched): a patch of an older minor leaves latest, and with it .../releases/latest/download/
+#                   (the apt source), at the newest version.
 # The upload address is the release's upload_url. UPLOAD_ORIGIN (optional, any URL) replaces its scheme and host, for
 # a hosting whose public name must not be used for large uploads.
 # Re-running a job replaces assets of the same name instead of failing.
@@ -64,9 +67,12 @@ PY
     release=$(find_release)
     [ -n "$release" ] || { echo "release $TAG not found"; exit 1; }
     id=$(echo "$release" | field id)
-    api -o /dev/null -X PATCH -H 'Content-Type: application/json' -d '{"draft":false}' \
+    git rev-parse -q --verify "refs/tags/$TAG" > /dev/null || { echo "tag $TAG not in this checkout"; exit 1; }
+    newest=$(git tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+    [ "$newest" = "$TAG" ] && latest=true || latest=false
+    api -o /dev/null -X PATCH -H 'Content-Type: application/json' -d "{\"draft\":false,\"make_latest\":\"$latest\"}" \
       "$API/repos/$REPO/releases/$id"
-    echo "release $TAG: published"
+    echo "release $TAG: published (latest: $latest)"
     exit 0
     ;;
   upload) DIR=${5:?assets directory} ;;
