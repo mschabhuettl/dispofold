@@ -41,10 +41,26 @@ expect "fills 1.0.0" fill 1.0.0 "$WORK/b.xml"
 expect "1.0.0 -> 2.0.0.0 (stays above every 0.y.z)" test "$(attr "$WORK/b.xml" Identity Version)" = '2.0.0.0'
 expect "fills 0.0.0" fill 0.0.0 "$WORK/c.xml"
 expect "0.0.0 (CI build) -> 1.0.0.0" test "$(attr "$WORK/c.xml" Identity Version)" = '1.0.0.0'
+for pair in 0.58.3=1.58.3.0 1.2.3=2.2.3.0; do
+  expect "fills ${pair%=*}" fill "${pair%=*}" "$WORK/v.xml"
+  expect "${pair%=*} -> ${pair#*=}" test "$(attr "$WORK/v.xml" Identity Version)" = "${pair#*=}"
+done
 expect "x64" test "$(attr "$WORK/a.xml" Identity ProcessorArchitecture)" = 'x64'
 expect "write virtualization off" test "$(attr "$WORK/a.xml" FileSystemWriteVirtualization)" = 'disabled'
 expect "full trust and unvirtualized resources" bash -c \
   "grep -q 'Name=\"runFullTrust\"' '$WORK/a.xml' && grep -q 'Name=\"unvirtualizedResources\"' '$WORK/a.xml'"
+
+# Variant V (fallback): write virtualization on, without the restricted capability for it
+expect "variant U named explicitly" python3 -I scripts/desktop/msix-manifest.py "$TEMPLATE" 0.57.0 "$WORK/u.xml" U
+expect "variant U is the default" cmp -s "$WORK/a.xml" "$WORK/u.xml"
+expect "fills variant V" python3 -I scripts/desktop/msix-manifest.py "$TEMPLATE" 0.57.0 "$WORK/var-v.xml" V
+expect "V: well-formed XML" python3 -I -c "import sys, xml.dom.minidom; xml.dom.minidom.parse(sys.argv[1])" "$WORK/var-v.xml"
+expect "V: no FileSystemWriteVirtualization element" bash -c "! grep -q '<desktop6:FileSystemWriteVirtualization' '$WORK/var-v.xml'"
+expect "V: no unvirtualizedResources" bash -c "! grep -q 'unvirtualizedResources' '$WORK/var-v.xml'"
+expect "V: full trust" grep -q 'Name="runFullTrust"' "$WORK/var-v.xml"
+expect "V: same identity" test "$(attr "$WORK/var-v.xml" Identity Name)" = 'Example.Package'
+expect "an unknown variant stops it" bash -c \
+  "! python3 -I scripts/desktop/msix-manifest.py '$TEMPLATE' 0.57.0 '$WORK/e.xml' W 2>/dev/null"
 
 expect "a bad version stops it" bash -c "! fill 0.57 '$WORK/d.xml' 2>/dev/null"
 expect "a section above 65535 stops it" bash -c "! fill 0.65536.0 '$WORK/d.xml' 2>/dev/null"

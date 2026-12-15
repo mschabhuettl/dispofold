@@ -489,16 +489,23 @@ jobs:
           if ((Test-Path $key) -or (Test-Path $dir)) { throw 'still installed after winget uninstall' }
 
   msix-test:
-    # The MSIX package for the Microsoft Store (scripts/desktop/msix.ps1) from the portable ZIP of windows-build, with
-    # a test identity (the Store's comes only into the release): signed with a throwaway certificate made here,
-    # installed, started, self-tested and removed. Checks what the package changes: the data in the real
-    # %LOCALAPPDATA%\Dispofold (write virtualization off), nothing written into the program folder, no self-update.
+    # The MSIX package for the Microsoft Store (scripts/desktop/msix.ps1) from the portable ZIP of windows-build, in both
+    # variants, with a test identity of the longest allowed name (the Store's comes only into the release): signed
+    # with a throwaway certificate made here, installed, started, self-tested and removed. Checks what the package
+    # changes: where the data go (U: the real %LOCALAPPDATA%\Dispofold, kept on removal; V: the package's private
+    # copy of AppData, removed with it), nothing written into the program folder, no self-update, the program's own
+    # version; then the Windows App Certification Kit.
     if: vars.WINDOWS_TEST == 'true'
     needs: [windows-build]
     runs-on: windows-latest
     timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [U, V]
     env:
-      MS_PACKAGE_IDENTITY_NAME: Dispofold.Test
+      VARIANT: ${{ matrix.variant }}
+      MS_PACKAGE_IDENTITY_NAME: Dispofold.TestPackageNameOfFiftyCharactersForPaths
       MS_PUBLISHER_ID: CN=Dispofold Test
       MS_PUBLISHER_DISPLAY_NAME: Dispofold Test
     steps:
@@ -509,7 +516,7 @@ jobs:
           path: windows-out
       - name: Package
         shell: pwsh
-        run: ./scripts/desktop/msix.ps1 -Zip windows-out\Dispofold-0.0.0-windows-portable.zip -Version 0.0.0 -Out "$env:RUNNER_TEMP\Dispofold.msix"
+        run: ./scripts/desktop/msix.ps1 -Zip windows-out\Dispofold-0.0.0-windows-portable.zip -Version 0.0.0 -Out "$env:RUNNER_TEMP\Dispofold.msix" -Variant $env:VARIANT
       - name: Signed with a throwaway certificate and installed
         shell: pwsh
         run: |
@@ -528,70 +535,83 @@ jobs:
           $app = Get-AppxPackage $env:MS_PACKAGE_IDENTITY_NAME
           if (-not $app) { throw 'not installed' }
           "$($app.PackageFullName) $($app.Status) $($app.InstallLocation)"
-          "pfn=$($app.PackageFamilyName)" >> $env:GITHUB_ENV
-          "install=$($app.InstallLocation)" >> $env:GITHUB_ENV
+          $real = Join-Path $env:LOCALAPPDATA 'Dispofold'
+          $virtual = Join-Path $env:LOCALAPPDATA "Packages\$($app.PackageFamilyName)\LocalCache\Local\Dispofold"
+          # where the data must land and where they must not
+          $data, $other = if ($env:VARIANT -eq 'U') { $real, $virtual } else { $virtual, $real }
+          "install=$($app.InstallLocation)", "data=$data", "other=$other" | Add-Content $env:GITHUB_ENV
           (Get-ChildItem -Recurse -File $app.InstallLocation | Measure-Object).Count | Set-Content "$env:RUNNER_TEMP\files-before.txt"
           Get-Content "$($app.InstallLocation)\PACKAGE_MANAGER" -Raw | ForEach-Object { "PACKAGE_MANAGER: [$($_.Trim())]" }
           if (Test-Path "$($app.InstallLocation)\PORTABLE") { throw 'PORTABLE marker in the package' }
-      - name: Normal start writes the data into the real %LOCALAPPDATA%\Dispofold
+          # the program keeps its own version (the package's is the Store's form of it)
+          $bundled = (Get-Content -Raw "$($app.InstallLocation)\app\bundle.json" | ConvertFrom-Json).version
+          "package version $($app.Version), program version $bundled"
+          if ($bundled -ne '0.0.0') { throw "program version $bundled, not 0.0.0" }
+          Select-String -Path "$($app.InstallLocation)\runtime\conf\net.properties" -Pattern 'unixdomain' | ForEach-Object Line
+      - name: Normal start writes the data where the variant puts them
         shell: pwsh
         run: |
-          $real = Join-Path $env:LOCALAPPDATA 'Dispofold'
-          $virtual = Join-Path $env:LOCALAPPDATA "Packages\$env:pfn\LocalCache\Local\Dispofold"
-          if (Test-Path $real) { throw "$real exists before the start" }
-          Start-Process "shell:AppsFolder\$env:pfn!Dispofold"
-          for ($i = 0; $i -lt 120 -and -not (Test-Path "$real\daten"); $i++) { Start-Sleep 1 }
+          if (Test-Path $env:data) { throw "$env:data exists before the start" }
+          $pfn = (Get-AppxPackage $env:MS_PACKAGE_IDENTITY_NAME).PackageFamilyName
+          Start-Process "shell:AppsFolder\$pfn!Dispofold"
+          for ($i = 0; $i -lt 120 -and -not (Test-Path "$env:data\daten"); $i++) { Start-Sleep 1 }
           # the program now waits for the password; whatever it writes until then is written
           Start-Sleep 15
           "data folder after about $i + 15 s:"
-          Get-ChildItem -Recurse $real -ErrorAction SilentlyContinue | ForEach-Object FullName
+          Get-ChildItem -Recurse $env:data -ErrorAction SilentlyContinue | ForEach-Object FullName
           Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -like "$env:install\*" } |
             Format-Table -AutoSize ProcessId, Name, ExecutablePath | Out-String -Width 300
-          "virtualized copy ${virtual}: $(Test-Path $virtual)"
+          "not used ${env:other}: $(-not (Test-Path $env:other))"
           "window data (WebView2) in the real %LOCALAPPDATA%\app.dispofold: $(Test-Path "$env:LOCALAPPDATA\app.dispofold")"
           $procs = Get-Process dispofold, javaw, java -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$env:install\*" }
           $procs | Stop-Process -Force
           $procs | Wait-Process -Timeout 60 -ErrorAction SilentlyContinue
-          if (-not (Test-Path "$real\daten")) { throw 'no data folder in the real %LOCALAPPDATA%\Dispofold' }
-          if (Test-Path $virtual) { throw 'data written into the virtualized AppData of the package' }
+          if (-not (Test-Path "$env:data\daten")) { throw "no data folder in $env:data" }
+          if (Test-Path $env:other) { throw "data written into $env:other" }
           # the self-test below starts from an empty folder
-          Remove-Item -Recurse -Force $real
+          Remove-Item -Recurse -Force $env:data
       - name: Self-test through the execution alias, data in the default folder
         shell: pwsh
         run: |
-          $real = Join-Path $env:LOCALAPPDATA 'Dispofold'
           $alias = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\dispofold.exe'
           if (-not (Test-Path $alias)) { throw "no execution alias $alias" }
-          $p = Start-Process -Wait -PassThru $alias -ArgumentList '--selftest', "$pwd\result.json", '--data', $real
+          # the default data folder as the program names it; in V the package redirects it to its own copy
+          $default = Join-Path $env:LOCALAPPDATA 'Dispofold'
+          $p = Start-Process -Wait -PassThru $alias -ArgumentList '--selftest', "$pwd\result.json", '--data', $default
           $r = Get-Content -Raw result.json -ErrorAction SilentlyContinue | ConvertFrom-Json
           $r.steps | ForEach-Object { "  $($_.ok) $($_.name) $($_.ms) ms $($_.detail)" }
-          if ($p.ExitCode -ne 0 -or -not $r.ok) { throw "self-test exit code $($p.ExitCode)" }
+          if ($p.ExitCode -ne 0 -or -not $r.ok) {
+            Get-ChildItem -Recurse $env:data -Filter 'app-*.log' -ErrorAction SilentlyContinue |
+              ForEach-Object { Get-Content $_.FullName | Select-String 'ERROR|Caused by' | Select-Object -First 15 }
+            throw "self-test exit code $($p.ExitCode)"
+          }
           # the program never asks about or looks for updates: the Store brings them
           $u = $r.steps | Where-Object name -eq 'update question'
           if ($u.detail -notmatch '^package manager: not asked') { throw "update question: $($u.detail)" }
-          'versionen:'; Get-ChildItem -Recurse "$real\versionen" -ErrorAction SilentlyContinue | ForEach-Object FullName
-          $extra = Get-ChildItem "$real\versionen" -ErrorAction SilentlyContinue | Where-Object Name -ne 'state.json'
+          'versionen:'; Get-ChildItem -Recurse "$env:data\versionen" -ErrorAction SilentlyContinue | ForEach-Object FullName
+          $extra = Get-ChildItem "$env:data\versionen" -ErrorAction SilentlyContinue | Where-Object Name -ne 'state.json'
           if ($extra) { throw "versionen holds more than state.json: $($extra.Name)" }
-          if (-not (Test-Path "$real\daten\db")) { throw 'no database in the real data folder' }
-          $virtual = Join-Path $env:LOCALAPPDATA "Packages\$env:pfn\LocalCache\Local\Dispofold"
-          "virtualized copy ${virtual}: $(Test-Path $virtual)"
-          if (Test-Path $virtual) { throw 'data written into the virtualized AppData of the package' }
+          "database in ${env:data}: $(Test-Path "$env:data\daten\db")"
+          if (-not (Test-Path "$env:data\daten\db")) { throw "no database in $env:data" }
+          "not used ${env:other}: $(-not (Test-Path $env:other))"
+          if (Test-Path $env:other) { throw "data written into $env:other" }
           $after = (Get-ChildItem -Recurse -File $env:install | Measure-Object).Count
           $before = [int](Get-Content "$env:RUNNER_TEMP\files-before.txt")
           "files in the program folder before/after: $before / $after"
           if ($after -ne $before) { throw 'files written into the program folder' }
-      - name: Removed, the data stay
+      - name: Removed; U keeps the data, V removes them with the package
         shell: pwsh
         run: |
           $app = Get-AppxPackage $env:MS_PACKAGE_IDENTITY_NAME
           Remove-AppxPackage $app.PackageFullName
-          $real = Join-Path $env:LOCALAPPDATA 'Dispofold'
           "package left: $([bool](Get-AppxPackage $env:MS_PACKAGE_IDENTITY_NAME))"
           "program folder left: $(Test-Path $env:install)"
           "execution alias left: $(Test-Path (Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\dispofold.exe'))"
-          "data left in ${real}:"; Get-ChildItem $real -ErrorAction SilentlyContinue | ForEach-Object Name
+          "data left in ${env:data}:"; Get-ChildItem $env:data -ErrorAction SilentlyContinue | ForEach-Object Name
           if (Get-AppxPackage $env:MS_PACKAGE_IDENTITY_NAME) { throw 'still installed' }
-          if (-not (Test-Path "$real\daten\db")) { throw 'the data went with the package' }
+          $kept = Test-Path "$env:data\daten\db"
+          if ($env:VARIANT -eq 'U' -and -not $kept) { throw 'the data went with the package' }
+          if ($env:VARIANT -eq 'V' -and $kept) { throw 'the data of the package are still there' }
       - name: Windows App Certification Kit (the Store's local pre-check)
         # a check on branches; in the CI run of a release tag it only reports, a new kit on the runner image must not
         # hold up a release
@@ -616,7 +636,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: msix-wack-report
+          name: msix-wack-report-${{ matrix.variant }}
           path: wack
           if-no-files-found: ignore
           retention-days: 7

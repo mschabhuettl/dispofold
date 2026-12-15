@@ -74,23 +74,33 @@ Das MSIX-Paket (x64) entsteht aus dem portablen ZIP derselben Version auf einem 
   (`scripts/desktop/msix-manifest.py`), im Release aus den Secrets oben; im Repository steht sie nicht.
 - **Version:** Der Store lehnt eine erste Stelle 0 ab und verwendet die vierte selbst. Aus `x.y.z` wird daher
   `(x+1).y.z.0`, aus 0.57.0 also 1.57.0.0 und aus einem späteren 1.0.0 dann 2.0.0.0, immer höher als das Paket davor.
+  Das ist nur die Paketversion für den Store; das Programm selbst zeigt weiter seine Version x.y.z.
 - **Programmordner** wie im ZIP, ohne `PORTABLE` und mit der Datei `PACKAGE_MANAGER` (erste Zeile leer): Das
   Programm aktualisiert sich nicht selbst, die Updates kommen über den Store (siehe `docs/desktop.md`).
-- **Datenordner:** Die Schreib-Virtualisierung des Dateisystems ist aus
+- **Datenordner, Variante U (Standard):** Die Schreib-Virtualisierung des Dateisystems ist aus
   (`desktop6:FileSystemWriteVirtualization`, eingeschränkte Fähigkeit `unvirtualizedResources`). Die Daten liegen
-  wie beim Setup im echten `%LOCALAPPDATA%\Dispofold` und bleiben beim Entfernen des Pakets. Mit Virtualisierung
-  startet das Backend nicht: Java legt die Sockets, mit denen es sich selbst weckt, im virtualisierten Temp-Ordner an.
+  wie beim Setup im echten `%LOCALAPPDATA%\Dispofold`, beide Wege teilen sie, und sie bleiben beim Entfernen des
+  Pakets.
+- **Variante V (Rückfall, falls der Store die Fähigkeit ablehnt):** `msix.ps1 -Variant V`, im Release die Variable
+  `MSIX_VARIANT` = `V`. Die Virtualisierung bleibt an: Die Daten liegen in der privaten Kopie des Pakets
+  (`%LOCALAPPDATA%\Packages\<Paketfamilie>\LocalCache\Local\Dispofold`) und gehen beim Entfernen des Pakets mit.
+  Java würde sich dann über einen Unix-Socket im virtualisierten Temp-Ordner selbst wecken, dessen Verbindung
+  scheitert; ein ungültiger Socket-Ordner in `runtime\conf\net.properties` lässt Java stattdessen eine
+  Loopback-Verbindung über TCP nehmen. Für Nutzer, die U schon installiert haben, ist ein späterer Wechsel nach V kein
+  reiner Bau-Schalter: Ihre Daten liegen im echten Ordner, den V nur über die Virtualisierung sieht; das wäre vor
+  einem Wechsel eigens zu prüfen.
 - **Fähigkeiten:** `runFullTrust` (Desktop-Programm mit eigenem Backend auf `127.0.0.1`) und
   `unvirtualizedResources`. Beide sind eingeschränkt; Partner Center fragt bei der Einreichung nach einer Begründung.
 - **Aufruf:** Der Ausführungsalias `dispofold` startet das Programm aus dem Paket mit Optionen (etwa `--data`).
 - **WebView2:** Das Setup installiert die WebView2-Laufzeit bei Bedarf nach, das MSIX-Paket kann das nicht. Windows 11
   bringt sie mit, Windows 10 in aller Regel über Windows Update.
 
-Die CI (`msix-test`, mit `WINDOWS_TEST`) baut das Paket mit einer Test-Identität, signiert eine Kopie mit einem
+Die CI (`msix-test`, mit `WINDOWS_TEST`) baut das Paket in beiden Varianten mit einer Test-Identität (Name in
+der größten erlaubten Länge), signiert eine Kopie mit einem
 Wegwerf-Zertifikat, installiert sie, startet das Programm normal und mit dem Selbsttest über den Alias und entfernt
-es wieder. Sie prüft dabei: Daten im echten `%LOCALAPPDATA%\Dispofold`, nichts im virtualisierten Ordner des
-Pakets, keine Datei im Programmordner geschrieben, keine Update-Frage, in `versionen\` nur `state.json`, Daten nach
-dem Entfernen noch da. Danach prüft das Windows App Certification Kit des Runners das Paket (die lokale Vorprüfung des
+es wieder. Sie prüft dabei: Daten dort, wo die Variante sie hinlegt, und nicht am anderen Ort, keine Datei im
+Programmordner geschrieben, keine Update-Frage, in `versionen\` nur `state.json`, die Programmversion unverändert,
+nach dem Entfernen die Daten in U noch da und in V weg. Danach prüft das Windows App Certification Kit des Runners das Paket (die lokale Vorprüfung des
 Stores; der Bericht liegt als Artefakt `msix-wack-report` bei). Wie der Windows-Test gehört `msix-test` zur CI, die
 auch vor jedem Release läuft; nur das Ergebnis des Certification Kit hält dort ein Release nicht auf.
 

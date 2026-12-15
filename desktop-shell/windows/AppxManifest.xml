@@ -2,8 +2,9 @@
 <!-- Manifest of the MSIX package for the Microsoft Store (scripts/desktop/msix.ps1, docs/release.md).
      The placeholders are filled by scripts/desktop/msix-manifest.py at build time: the identity from the environment
      (MS_PACKAGE_IDENTITY_NAME, MS_PUBLISHER_ID, MS_PUBLISHER_DISPLAY_NAME), the version from the release.
-     File system write virtualization is off: the program keeps its data in the real %LOCALAPPDATA%\Dispofold as the
-     setup does (they stay when the package is removed), and the JDK's loopback sockets in the temporary folder work. -->
+     Variant U (default): the lines marked U turn file system write virtualization off. The program keeps its data in the
+     real %LOCALAPPDATA%\Dispofold as the setup does (they stay when the package is removed), and the JDK's Unix domain
+     sockets in the temporary folder work. Variant V (fallback, msix.ps1 -Variant V) leaves the marked lines out. -->
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
@@ -17,7 +18,7 @@
     <DisplayName>Dispofold</DisplayName>
     <PublisherDisplayName>{{PUBLISHER_DISPLAY_NAME}}</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
-    <desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization>
+    <desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization><!--U-->
   </Properties>
   <Dependencies>
     <!-- 1903: the first build that honours FileSystemWriteVirtualization -->
@@ -28,7 +29,7 @@
   </Resources>
   <Capabilities>
     <rescap:Capability Name="runFullTrust"/>
-    <rescap:Capability Name="unvirtualizedResources"/>
+    <rescap:Capability Name="unvirtualizedResources"/><!--U-->
   </Capabilities>
   <Applications>
     <Application Id="Dispofold" Executable="dispofold.exe" EntryPoint="Windows.FullTrustApplication">

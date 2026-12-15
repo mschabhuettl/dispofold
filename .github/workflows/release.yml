@@ -24,6 +24,7 @@ permissions:
 #     optionally vars.SIGNPATH_SIGNING_POLICY_SLUG (default release-signing)
 #   secrets.MS_PACKAGE_IDENTITY_NAME, secrets.MS_PUBLISHER_ID, secrets.MS_PUBLISHER_DISPLAY_NAME  package identity of
 #     the Microsoft Store (Partner Center, Product identity); without them, no MSIX package (desktop-msix)
+#   vars.MSIX_VARIANT      U (default) or V: the MSIX package with or without file system write virtualization
 # Secrets are passed only to the single steps that need them.
 env:
   REGISTRY: ${{ vars.REGISTRY }}
@@ -332,7 +333,9 @@ jobs:
           MS_PACKAGE_IDENTITY_NAME: ${{ secrets.MS_PACKAGE_IDENTITY_NAME }}
           MS_PUBLISHER_ID: ${{ secrets.MS_PUBLISHER_ID }}
           MS_PUBLISHER_DISPLAY_NAME: ${{ secrets.MS_PUBLISHER_DISPLAY_NAME }}
-        run: ./scripts/desktop/msix.ps1 -Zip "windows-out\Dispofold-$env:VERSION-windows-portable.zip" -Version $env:VERSION -Out "store\Dispofold-$env:VERSION-windows-x64.msix"
+          # U (default) or V, see scripts/desktop/msix.ps1
+          MSIX_VARIANT: ${{ vars.MSIX_VARIANT || 'U' }}
+        run: ./scripts/desktop/msix.ps1 -Zip "windows-out\Dispofold-$env:VERSION-windows-portable.zip" -Version $env:VERSION -Out "store\Dispofold-$env:VERSION-windows-x64.msix" -Variant $env:MSIX_VARIANT
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: steps.identity.outputs.ok == 'true'
         with:
