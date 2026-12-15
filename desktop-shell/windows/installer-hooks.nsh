@@ -24,3 +24,12 @@
   ; The bundler writes only UninstallString, which opens the uninstaller's window.
   WriteRegStr SHCTX "${UNINSTKEY}" "QuietUninstallString" "$\"$INSTDIR\uninstall.exe$\" /S"
 !macroend
+
+!macro NSIS_HOOK_POSTUNINSTALL
+  ; The marker of a package manager that installed this setup (Chocolatey writes it next to runtime\, docs/desktop.md):
+  ; left behind, it would also leave the updates of a later setup without a package manager to one. A silent update
+  ; (/S, as Chocolatey runs the setup) does not uninstall first, so it keeps the marker. Then the folder goes too if
+  ; nothing else is left.
+  Delete "$INSTDIR\PACKAGE_MANAGER"
+  RMDir "$INSTDIR"
+!macroend
