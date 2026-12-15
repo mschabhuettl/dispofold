@@ -523,6 +523,7 @@ Start, startet aber trotzdem. Das portable ZIP gehört deshalb auf ein lokales L
   # Debian, Ubuntu
   sudo install -d /etc/apt/keyrings
   sudo curl -fsSL -o /etc/apt/keyrings/dispofold.asc https://mschabhuettl.github.io/dispofold/packages/dispofold.asc
+  gpg --show-keys /etc/apt/keyrings/dispofold.asc   # Fingerabdruck vergleichen, siehe oben
   sudo curl -fsSL -o /etc/apt/sources.list.d/dispofold.sources https://mschabhuettl.github.io/dispofold/packages/dispofold.sources
   sudo apt update && sudo apt install dispofold
   # Fedora und andere mit dnf
@@ -530,8 +531,9 @@ Start, startet aber trotzdem. Das portable ZIP gehört deshalb auf ein lokales L
   sudo dnf install dispofold
   ```
 
-  Beim ersten Mal fragt dnf, ob es dem Schlüssel traut; der Fingerabdruck muss der obige sein. Das
-  eingebaute Update des Programms bleibt an. openSUSE: Die Quelle geht mit zypper nicht (zypper holt die Pakete an
+  Beim ersten Mal fragt dnf, ob es dem Schlüssel traut; der Fingerabdruck muss der obige sein. Die apt-Liste hat
+  kein Ablaufdatum (`Valid-Until`): Wer eine ältere Liste untergeschoben bekommt, sieht keine neue Version, aber
+  auch nichts Falsches, denn jede Liste ist signiert. Das eingebaute Update des Programms bleibt an. openSUSE: Die Quelle geht mit zypper nicht (zypper holt die Pakete an
   einem Ort, an dem sie nicht liegen); dort das `.rpm` von Hand installieren (`sudo zypper install
   ./Dispofold-<version>-linux-x86_64.rpm`) oder das [Flatpak](flatpak.md) nehmen.
 - **Oberfläche:** Die Oberfläche erscheint im Programmfenster. Nur ohne Grafikbeschleunigung (kein Render-Node unter

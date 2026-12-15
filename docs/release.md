@@ -327,16 +327,25 @@ bleibt an, wie bei einem von Hand installierten Paket.
   Pakete selbst liegen nicht auf Pages: Das Flatpak-Repository braucht dort schon den größten Teil des Platzes.
   Ein Patch einer älteren Minor übernimmt die rpm-Quelle der neuesten Version von der Website
   (`scripts/release/mirror-rpm-source.sh`, Signatur gegen den öffentlichen Schlüssel geprüft), damit das Deployment
-  sie nicht auf die ältere Version zurücksetzt. openSUSE (zypper) beachtet `xml:base` nicht und holt die Pakete
+  sie nicht auf die ältere Version zurücksetzt (Signatur und die SHA-256 jeder geholten Datei geprüft). Dafür muss
+  der Zweig des Patches diesen Stand der Release-Skripte haben (bei Bedarf zurückportieren). openSUSE (zypper) beachtet `xml:base` nicht und holt die Pakete
   relativ zu `packages/rpm/`, wo sie nicht liegen; die rpm-Quelle ist darum nur für dnf.
 - **Prüfung im Release:** `package-repo` prüft vor dem Bau der Quellen, dass jedes rpm die Signatur des Schlüssels
-  trägt, und danach `InRelease`, `Release.gpg` und `repomd.xml.asc` gegen den öffentlichen Schlüssel allein.
+  trägt, und danach `InRelease`, `Release.gpg` und `repomd.xml.asc` gegen den öffentlichen Schlüssel allein. Die
+  apt-Dateien bekommen wie jeder Teil des Release eine eigene Prüfsummendatei
+  (`dispofold-<version>-apt-SHA256SUMS.txt`). Danach prüft `package-repo-check` ohne Secret, nur mit der Datei
+  `packaging/repo/dispofold-packages.asc`, genau das, was veröffentlicht wird: die Signaturen, dass jedes Paket der
+  rpm-Quelle (`xml:base` und Dateiname) eine Datei des Entwurfs mit derselben SHA-256 ist, eine Installation mit
+  apt aus den Dateien des Entwurfs (Debian 12) und das Laden der rpm-Quelle mit dnf und `repo_gpgcheck` (Fedora
+  43; installieren kann dnf vor dem Veröffentlichen nicht, die Dateien des Entwurfs sind unter `xml:base` noch
+  nicht abrufbar) (`scripts/release/check-release-sources.sh`).
 - **Schlüssel:** „Dispofold Packages“, RSA 4096, ohne Ablaufdatum, Fingerabdruck
   `B96E 3482 E993 0E39 4189 9575 570B 515E 97C2 C294`. Der öffentliche Teil liegt in
   `packaging/repo/dispofold-packages.asc` und auf Pages unter `packages/dispofold.asc`, der private nur im Secret
   `PACKAGES_GPG_KEY` und in der Offline-Sicherung des Eigentümers, mit Widerrufszertifikat. Nur die Schritte, die
   signieren, bekommen das Secret, und nur in Läufen eines Tags (`scripts/release/with-package-key.sh` lädt ihn in
-  ein Wegwerf-Verzeichnis und prüft, dass er zur Datei passt). Erzeugt wird er auf einem eigenen Rechner, nie in
+  ein Wegwerf-Verzeichnis und prüft, dass er zu einem Schlüssel der Datei passt). Offen: Das rpm wird noch im
+  selben Job signiert, der es baut (`desktop-linux`, `linux-arm64`); ein eigener Signier-Job ohne Baucode folgt. Erzeugt wird er auf einem eigenen Rechner, nie in
   der CI:
 
   ```bash
@@ -347,25 +356,46 @@ bleibt an, wie bei einem von Hand installierten Paket.
   gpg --gen-revoke "Dispofold Packages"                   # Widerrufszertifikat, mit dem Schlüssel sichern
   ```
 
-- **Schlüsselwechsel:** neuen Schlüssel wie oben erzeugen. Übergang: beide öffentlichen Schlüssel in
-  `packaging/repo/dispofold-packages.asc` (der neue zuerst, `with-package-key.sh` nimmt den ersten) und das Secret
-  auf den neuen Schlüssel; ein Release damit veröffentlichen und die Nutzer bitten, die Schlüsseldatei neu zu laden
-  (Befehle in [Betrieb](betrieb.md#linux-deb-und-rpm)). Nach einer Übergangszeit den alten Schlüssel aus der Datei
-  nehmen. Gerät der private Schlüssel in fremde Hände: sofort das Widerrufszertifikat importieren, den
-  widerrufenen Schlüssel in der Datei veröffentlichen, neuen Schlüssel einsetzen und die Nutzer informieren.
+- **Schlüsselwechsel:** apt-Listen (`InRelease`, `Release.gpg`) tragen eine Signatur je Schlüssel, den das Secret
+  hat und die Datei `packaging/repo/dispofold-packages.asc` nennt; rpm-Pakete und `repomd.xml` tragen nur eine,
+  vom ersten dieser Schlüssel in der Reihenfolge der Datei (`scripts/release/with-package-key.sh`). Ablauf:
+  1. Neuen Schlüssel wie oben erzeugen. Die Datei bekommt beide öffentlichen Schlüssel, **der alte zuerst**, das
+     Secret beide privaten Schlüssel. Ab dem nächsten Release sind die apt-Listen mit beiden signiert; rpm und
+     `repomd.xml` weiter mit dem alten. Bestehende Nutzer merken nichts.
+  2. Die Nutzer bitten, die Schlüsseldatei neu zu laden (Befehle in [Betrieb](betrieb.md#linux-deb-und-rpm); apt
+     liest nur die lokale Datei unter `/etc/apt/keyrings/`). dnf holt fehlende Schlüssel aus der `gpgkey`-Adresse,
+     sobald es einem Paket oder einer Liste mit dem neuen Schlüssel begegnet, und fragt dabei nach.
+  3. Nach einer Übergangszeit den neuen Schlüssel in der Datei nach vorn: rpm und `repomd.xml` jetzt mit dem
+     neuen, die apt-Listen weiter mit beiden.
+  4. Später den alten aus Datei und Secret nehmen. Wer bis dahin die Schlüsseldatei nicht neu geladen hat, bekommt
+     bei apt `NO_PUBKEY` und muss sie laden.
+
+  Den Ablauf testet `package-repo.yml` mit zwei Wegwerf-Schlüsseln (Listen mit beiden, nur mit dem neuen, Client
+  mit beiden, rpm mit dem anderen Schlüssel). **Gerät der private Schlüssel in fremde Hände:** neuen Schlüssel
+  erzeugen, Datei und Secret nur noch mit ihm, sofort ein Release, und die Nutzer informieren: Schlüsseldatei neu
+  laden (apt), unter dnf zusätzlich den alten Schlüssel entfernen (`sudo rpm -e gpg-pubkey-97c2c294-*`). Ein
+  Widerruf nur in der Datei auf Pages erreicht niemanden: apt liest die lokale Datei, dnf holt einen schon
+  importierten Schlüssel nicht neu.
 - **Ein- und Ausschalten:** Ohne die Datei `packaging/repo/dispofold-packages.asc` überspringt `package-repo` alles,
   und die rpm-Pakete bleiben unsigniert. Ohne die Datei, aber mit einer Quelle auf der Website, scheitert der Job,
   damit ein Deployment nie eine laufende Quelle löscht. Mit der Datei, aber ohne passendes Secret, scheitert das
   Release.
 - **Test je Release:** `package-repo-test` baut die Quellen mit den Paketen des Release und einem
-  Wegwerf-Schlüssel (der echte erreicht nur die Signierschritte), stellt sie im Runner bereit und installiert daraus in Debian 12, Ubuntu 24.04 und Fedora 43
-  die vorige Version, aktualisiert auf die neue und prüft, dass eine veränderte Paketliste und eine veränderte
-  signierte Liste abgelehnt werden (`scripts/release/test-package-repo.sh`). Erst dann wird veröffentlicht. Nach
-  dem Deployment der Website installiert `package-repo-live` aus den echten Adressen; das hält das Release nicht
-  mehr auf, ein Fehler ist aber rot. `latest` der Images zieht erst nach `package-repo-test` um. Der Workflow
-  `package-repo.yml` macht den Test bei jeder Änderung an den Skripten mit einem Wegwerf-Schlüssel und den Paketen
-  der zwei letzten Releases, und spielt die Signier- und Quellenschritte des Release mit einem Wegwerf-Schlüssel
-  an Stelle des echten durch (Job `release-steps`).
+  Wegwerf-Schlüssel (der echte erreicht nur die Signierschritte), stellt sie im Runner bereit und installiert
+  daraus in Debian 12, Ubuntu 24.04 und Fedora 43 die vorige Version, aktualisiert auf die neue und prüft, dass
+  eine veränderte Paketliste und eine veränderte signierte Liste aus dem jeweils richtigen Grund abgelehnt werden
+  (Prüfsumme bzw. Signatur), dazu die Fälle des Schlüsselwechsels (`scripts/release/test-package-repo.sh`). Erst
+  wenn `package-repo-check` und `package-repo-test` grün sind, wird veröffentlicht und zieht `latest` der Images
+  um. Nach dem Deployment der Website installiert `package-repo-live` aus den echten Adressen; das hält das
+  Release nicht mehr auf, ein Fehler ist aber rot. Der Workflow `package-repo.yml` macht den Test bei jeder
+  Änderung an den Skripten mit einem Wegwerf-Schlüssel und den Paketen der zwei letzten Releases, und spielt die
+  Signier-, Quellen-, Upload- (gegen eine Attrappe der API) und Prüfschritte des Release mit einem
+  Wegwerf-Schlüssel an Stelle des echten durch (Job `release-steps`).
+- **Kurz nach dem Veröffentlichen:** Paketliste (Website bzw. `latest/download`) und Download können für kurze
+  Zeit auseinanderlaufen (Zwischenspeicher von GitHub). Wer genau dann aktualisiert, bekommt einen 404 für das
+  Paket; das nächste `apt update` bzw. `dnf upgrade` holt es.
+- **Ein veröffentlichtes Release nicht neu starten** (siehe oben): Uploads gehen nur noch in einen Entwurf,
+  `scripts/release/publish-release.sh` lehnt sie in ein veröffentlichtes Release ab.
 
 ## Windows-Signatur mit SignPath
 
