@@ -285,3 +285,33 @@ test('a button made locked and unlocked by its form later is usable again after 
   await take.click().catch(() => {});
   assert.equal(take.disabled, false);
 });
+
+test('a corrections file loaded or removed in the fold: the preview shown is asked again, the question shown before goes', async () => {
+  const listeners = {};
+  const saved = globalThis.document;
+  globalThis.document = { ...saved, addEventListener: (type, fn) => { (listeners[type] ??= []).push(fn); } };
+  const connected = Object.getOwnPropertyDescriptor(FakeElement.prototype, 'isConnected');
+  Object.defineProperty(FakeElement.prototype, 'isConnected', { configurable: true, get: () => true });
+  try {
+    const { ctx, calls } = setup();
+    const current = { changedSinceImport: true, people: [] };
+    const el = takeOverStep(ctx, { via: viaOf(ctx), current, corrections: true });
+    await tick();
+    assert.equal(calls.filter((c) => c[0] === 'preview').length, 1);
+    await Promise.all((listeners['corrections-changed'] ?? []).map((f) => f()));
+    await tick();
+    assert.equal(calls.filter((c) => c[0] === 'preview').length, 2, 'the preview follows the corrections now in effect');
+    // the import through a plugin's own page: the preview with its confirmation goes
+    const flow = importFlow(ctx, 'xx', () => ({ month: '2027-01' }), { current });
+    await flow.button('Übernehmen').click();
+    assert.ok(flow.button('Jetzt übernehmen'), 'the preview with its confirmation is shown');
+    await Promise.all((listeners['corrections-changed'] ?? []).map((f) => f()));
+    await tick();
+    assert.equal(flow.button('Jetzt übernehmen'), undefined);
+    assert.ok(el.button('Übernehmen'));
+  } finally {
+    globalThis.document = saved;
+    if (connected) Object.defineProperty(FakeElement.prototype, 'isConnected', connected);
+    else delete FakeElement.prototype.isConnected;
+  }
+});

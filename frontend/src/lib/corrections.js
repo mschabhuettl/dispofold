@@ -88,9 +88,9 @@ export function loadCorrections(ctx, current, { button, errorAlert }, { heading 
  * Before an import from an extension: a note when there are no corrections at all (nothing loaded, nothing changed or
  * applied), and the fold Korrekturdatei laden, closed, naming a loaded file that waits. The note's link opens the fold
  * (its address leads to the Sichern page where the fold is not). Filled once the state is known and again when a file
- * is loaded or removed.
+ * is loaded or removed; then changed() too (a preview or question shown before no longer holds).
  */
-export function correctionsFold(ctx, current, helpers) {
+export function correctionsFold(ctx, current, helpers, changed = () => {}) {
   const state = h('span', {});
   const loader = loadCorrections(ctx, current, helpers, { heading: false });
   const fold = disclosure({ title: t('data.corrections.load'), info: state, id: 'corrections-fold' }, loader);
@@ -109,7 +109,11 @@ export function correctionsFold(ctx, current, helpers) {
   }, () => {});
   fill();
   // loaded or removed: drawn again while the fold is on the page
-  const again = () => (fold.isConnected ? fill() : document.removeEventListener('corrections-changed', again));
+  const again = () => {
+    if (!fold.isConnected) return document.removeEventListener('corrections-changed', again);
+    changed();
+    return fill();
+  };
   document.addEventListener('corrections-changed', again);
   return h('div', {}, note, fold);
 }

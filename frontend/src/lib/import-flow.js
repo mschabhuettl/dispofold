@@ -149,7 +149,8 @@ export function importFlow(ctx, id, request, { result = null, current, label = t
   run.setAttribute('data-import-run', id);
   const toolbar = h('div.toolbar', {},
     h('label.check-inline', {}, keep, t('data.import.keep')), info(t('help.import.keep'), t('data.import.keep')), run);
-  const element = h('div', {}, correctionsFold(ctx, dataset, steps), toolbar, own);
+  // a preview with its confirmation, or a question, shown before the corrections changed no longer holds
+  const element = h('div', {}, correctionsFold(ctx, dataset, steps, () => (result ?? own).replaceChildren()), toolbar, own);
   // a page with two steps enables this one only after the first: element.setEnabled(on)
   element.setEnabled = (on) => {
     run.off = !on;
@@ -247,7 +248,13 @@ export function takeOverStep(ctx, { via, current = null, blockers = [], onDone =
   }, true);
   run.id = 'take-over-run';
   showPreview();
-  return h('div', {}, corrections && correctionsFold(ctx, current, steps), shown,
+  // the corrections changed before the import: the preview is asked again, a question shown before goes
+  const changed = () => {
+    if (imported) return;
+    result.replaceChildren();
+    showPreview();
+  };
+  return h('div', {}, corrections && correctionsFold(ctx, current, steps, changed), shown,
     h('div.toolbar', {}, h('label.check-inline', {}, keep, t('data.import.keep')), info(t('help.import.keep'), t('data.import.keep')), run,
       anyway && h('label.check-inline', {}, anyway, t('takeOver.anywayTake'))),
     preview, result);
