@@ -236,6 +236,59 @@ class Sp5RunTest {
     }
 
     @Test
+    void theLastRunAnswersInTimeWhenTheFolderHangsAndReadsTheFolderOnceForABurstOfRequests() throws Exception {
+        assertThat(post("lauf", RUN).path("current").asBoolean()).isTrue();
+        Sp5Runs real = io.quarkus.arc.ClientProxy.unwrap(runs);
+        java.util.concurrent.atomic.AtomicInteger reads = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.CountDownLatch hang = new java.util.concurrent.CountDownLatch(1);
+        // a folder on a share that does not answer: its reading hangs until released (at most 10 s)
+        real.readNow = asked -> {
+            reads.incrementAndGet();
+            try {
+                hang.await(10, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return real.plugin.inputs(asked);
+        };
+        // another setting, so that nothing of before is reused
+        ObjectNode s = (ObjectNode) mapper.readTree(store.plugin(Sp5Plugin.ID).orElseThrow().settings());
+        ((ObjectNode) s.get("options")).put("recentMonths", 2);
+        store.savePluginSettings(Sp5Plugin.ID, 1, mapper.writeValueAsString(s));
+        try {
+            long start = System.nanoTime();
+            JsonNode hanging = get("lauf");
+            long waited = (System.nanoTime() - start) / 1_000_000;
+            // within the deadline: neither current nor stale, the folder cannot be checked right now
+            assertThat(waited).isLessThan(real.deadline.toMillis() + 2000);
+            assertThat(hanging.has("current")).isTrue();
+            assertThat(hanging.get("current").isNull()).isTrue();
+            assertThat(hanging.path("id").asText()).isNotEmpty();
+            // asked again meanwhile: the hanging reading is not started a second time
+            get("lauf");
+            assertThat(reads.get()).isEqualTo(1);
+        } finally {
+            hang.countDown();
+            real.readNow = null;
+        }
+        // the folder answering again, read anew: one reading for a burst of requests
+        assertThat(post("lauf", RUN).path("current").asBoolean()).isTrue();
+        reads.set(0);
+        real.readNow = asked -> {
+            reads.incrementAndGet();
+            return real.plugin.inputs(asked);
+        };
+        try {
+            for (int i = 0; i < 4; i++) {
+                assertThat(get("lauf").path("current").asBoolean()).isTrue();
+            }
+            assertThat(reads.get()).isLessThanOrEqualTo(1);
+        } finally {
+            real.readNow = null;
+        }
+    }
+
+    @Test
     void theImportOfARunLoadsWhatTheRunShowedThoughAFileChangedInPlace() throws Exception {
         sql("delete from dataset");
         Path people = Sp5Profile.ROOT.resolve("lauf/5EMPL.DBF");

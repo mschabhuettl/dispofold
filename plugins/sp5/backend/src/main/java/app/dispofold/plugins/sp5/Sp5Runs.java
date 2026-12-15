@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
@@ -14,6 +15,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -44,6 +46,12 @@ public class Sp5Runs {
     ObjectMapper mapper;
 
     private Run last;
+
+    /** How long GET lauf waits for the folder to say whether the last run is still current. */
+    Duration deadline = Duration.ofSeconds(3);
+
+    /** Reads the inputs of a request now, the folder included ({@link Sp5Plugin#inputs} unless a test hangs it). */
+    Function<JsonNode, Sp5Plugin.Inputs> readNow;
 
     /**
      * What a run was made from: its request, the mapping, the options and the folder's files (name, size, time of
@@ -106,7 +114,7 @@ public class Sp5Runs {
             asked.set("month", request.get("month"));
             asked.set("to", request.get("to"));
             try {
-                Fingerprint now = fingerprint(plugin.inputs(asked));
+                Fingerprint now = fingerprint(readNow != null ? readNow.apply(asked) : plugin.inputs(asked));
                 return Arrays.equals(fingerprint.base(), now.base())
                         && Arrays.equals(fingerprint.corrections(), now.corrections());
             } catch (RuntimeException e) {
