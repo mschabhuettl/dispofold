@@ -74,7 +74,7 @@ async function readBody(req) {
   return Buffer.concat(chunks);
 }
 
-http.createServer(async (req, res) => {
+const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   let raw;
   try {
@@ -143,4 +143,8 @@ http.createServer(async (req, res) => {
   if (file.endsWith('index.html') && !role(req)) { res.writeHead(302, { Location: '/login.html' }); return res.end(); }
   res.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream' });
   res.end(readFileSync(file));
-}).listen(port, () => console.log(`dev server on http://localhost:${port}`));
+});
+// an idle kept-alive connection stays open until the client closes it: closed by the server after its idle time (Node:
+// 5 s), a client reusing it at that moment (the keep-alive agent behind Playwright's route.fetch) gets ECONNRESET
+server.keepAliveTimeout = 0;
+server.listen(port, () => console.log(`dev server on http://localhost:${port}`));
