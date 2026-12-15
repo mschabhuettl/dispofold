@@ -4,7 +4,7 @@
 // "Trotzdem weiter" for the blockers of a run (blockers) and its step Übernehmen with the run (request). Each step is
 // drawn anew from the server: settings and the last run live there; a folder or an option changed after Einlesen
 // asks to read again first.
-import { addMonths, folderPicker, guarded, h, info, monthLabel, t } from '../../../frontend/src/lib/plugin-api.js';
+import { addMonths, disclosure, folderPicker, guarded, h, info, monthLabel, t } from '../../../frontend/src/lib/plugin-api.js';
 import * as compare from './compare.js';
 import { blockerItems, isObject, proposalCount, sectionList, takeEvery, unmatched, unmatchedText } from './model.js';
 import * as report from './report.js';
@@ -201,7 +201,7 @@ function renderMonth(root, ctx, next) {
     const options = optionFields('sp5', settings.options ?? {});
     const saved = h('span.muted', { id: 'sp5-options-saved', 'aria-live': 'polite' });
     const optionsBox = h('div.settings', { id: 'sp5-options' }, ...options.elements);
-    const fold = h('details.advanced', { id: 'sp5-options-box' }, h('summary', {}, t('plugin.sp5.options'), ' ', saved),
+    const fold = disclosure({ title: t('plugin.sp5.options'), info: saved, id: 'sp5-options-box' },
       h('p.muted', {}, t('plugin.sp5.options.stored')), optionsBox);
     const state = () => {
       if (!last) return result.replaceChildren();
@@ -262,9 +262,9 @@ function renderMonth(root, ctx, next) {
 const timeOf = (run) => new Date(run.ranAt).toLocaleString('de-AT', { dateStyle: 'medium', timeStyle: 'short' });
 
 /** A fold of the result that fills itself when first opened. */
-function lazy(id, label, fill) {
+function lazy(id, title, fill, count = null) {
   const box = h('div', {});
-  const d = h('details.advanced', { id }, h('summary', {}, label), box);
+  const d = disclosure({ title, count, id }, box);
   d.addEventListener('toggle', () => { if (d.open && !box.childElementCount) fill(box); });
   return d;
 }
@@ -288,16 +288,16 @@ function renderResult(root, ctx) {
       r.corrections && r.counts?.corrections ? h('p', { id: 'sp5-run-corrections' }, t('plugin.sp5.run.corrections.applied', { count: r.counts.corrections })) : '',
       shut.length ? h('div.alert', { id: 'sp5-import-closed', role: 'note' }, h('p', {}, t('plugin.sp5.import.closed', { months: shut.map(monthLabel).join(', ') })),
         h('p', {}, h('a', { href: '#/monate' }, t('plugin.sp5.import.toMonths')))) : '',
-      reportData ? lazy('sp5-details-warnings', t('plugin.sp5.details.warnings', { count: warned }), (box) => report.renderWarnings(box, reportData)) : '',
+      reportData ? lazy('sp5-details-warnings', t('plugin.sp5.details.warnings'), (box) => report.renderWarnings(box, reportData), warned) : '',
       lazy('sp5-details-report', t('plugin.sp5.details.report'), (box) => {
         box.append(h('p.muted', { id: 'sp5-run-counts' }, MORE_COUNTS.map((k) => `${t(`plugin.sp5.count.${k}`)}: ${r.counts?.[k] ?? '–'}`).join('; ')));
         return report.render(box, ctx);
       }),
       lazy('sp5-details-compare', t('plugin.sp5.details.compare'), (box) => compare.render(box, ctx)),
-      h('details.advanced', { id: 'sp5-run-options-box' }, h('summary', {}, t('plugin.sp5.run.optionsTitle')),
+      disclosure({ title: t('plugin.sp5.run.optionsTitle'), id: 'sp5-run-options-box' },
         h('p.muted', { id: 'sp5-run-options' }, t('plugin.sp5.run.options', { options: optionsText(r.request.options ?? {}) }))),
       // shifts or groups of the folder without a rule: named, with the way to the mapping
-      open ? h('details.advanced', { id: 'sp5-details-mapping' }, h('summary', {}, t('plugin.sp5.run.toMapping', { what: unmatchedText(u) })),
+      open ? disclosure({ title: t('plugin.sp5.run.toMapping', { what: unmatchedText(u) }), id: 'sp5-details-mapping' },
         h('ul', { id: 'sp5-unmatched' }, u.shifts.map((code) => h('li', {}, t('plugin.sp5.details.shift', { code }))),
           u.groups.map((name) => h('li', {}, t('plugin.sp5.details.group', { name })))),
         h('p', {}, h('a', { href: pageHref('zuordnung') }, t('plugin.sp5.mapping.editor')))) : ''));

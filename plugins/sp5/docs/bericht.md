@@ -55,7 +55,7 @@ Seite nicht kennt, erscheint mit allen Spalten, die Werte haben.
 
 ## Warnungen
 
-Die Warnungen des Einlesens stehen nicht im Bericht, sondern in der eigenen Klappe **Warnungen (…)** über ihm, mit
+Die Warnungen des Einlesens stehen nicht im Bericht, sondern in der eigenen Klappe **Warnungen** (mit ihrer Zahl im Kopf) über ihm, mit
 einer Suche und Filtern nach ihrer Art (dem ersten Wort) und nach dem Bereich, den sie nennen. Oben im Bericht
 stehen die übrigen Zahlen des Laufs: Dienste, Bedarfsregeln, Berichtszeilen und Zeilen der Korrekturdatei.
 Warnungen nennen nur Ids, Codes und Anzahlen, nie Namen. Welche man zuerst liest, steht unter

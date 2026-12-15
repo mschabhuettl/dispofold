@@ -172,7 +172,7 @@ export default async function run({ base, browser, check, shots }) {
   check('after Einlesen the step Ergebnis by itself', page.url().endsWith(`${T}/ergebnis`), page.url());
   check('three tiles: people, areas, shifts; the warnings only as their fold', (await page.$$eval('#sp5-run-summary [data-count]', (els) => els.map((e) => e.dataset.count))).join(',')
     === 'people,areas,shifts' && (await text(page, '[data-count="people"] .value')) === '150'
-    && /^Warnungen \(\d+\)$/.test(await page.textContent('#sp5-details-warnings > summary')));
+    && (await text(page, '#sp5-details-warnings .fold-title')) === 'Warnungen' && /^\d+$/.test(await text(page, '#sp5-details-warnings .fold-count')));
   check('the run names its months and the corrections, once', (await text(page, '#sp5-run-summary'))?.includes('Jänner 2027')
     && (await text(page, '#sp5-run-corrections')) === 'Die Korrekturdatei wurde angewendet: 5 Korrekturen.'
     && !(await text(page, '#sp5-run-summary'))?.includes('noch keine'), await text(page, '#sp5-run-summary'));
@@ -187,9 +187,10 @@ export default async function run({ base, browser, check, shots }) {
   const folds = await page.$$eval('#sp5-run-summary > details', (els) => els.map((e) => e.id).join(','));
   check('the folds of the result: Warnungen, Bericht, Vergleich, the options, the codes without a rule', folds
     === 'sp5-details-warnings,sp5-details-report,sp5-details-compare,sp5-run-options-box,sp5-details-mapping', folds);
-  check('the warnings fold with its count, named on top', (await page.textContent('#sp5-details-warnings summary'))?.includes('(6)')
+  check('the folds of the core', await page.locator('#sp5-run-summary > details.fold-a').count() === 5);
+  check('the warnings fold with its count, named on top', (await text(page, '#sp5-details-warnings .fold-count')) === '6'
     && (await page.textContent('#sp5-report-verdict'))?.includes('6 Warnungen'), await page.textContent('#sp5-details-warnings summary'));
-  check('the codes without a rule, named by kind as in the step Zuordnung', (await text(page, '#sp5-details-mapping summary')) === 'Zuordnung: 1 Schicht, 1 Gruppe ohne Regel',
+  check('the codes without a rule, named by kind as in the step Zuordnung', (await text(page, '#sp5-details-mapping .fold-title')) === 'Zuordnung: 1 Schicht, 1 Gruppe ohne Regel',
     await text(page, '#sp5-details-mapping summary'));
   await page.click('#sp5-details-mapping summary');
   check('… T1 and the group Projekt', (await text(page, '#sp5-unmatched'))?.includes('T1') && (await text(page, '#sp5-unmatched'))?.includes('Gruppe Projekt'), await text(page, '#sp5-unmatched'));
