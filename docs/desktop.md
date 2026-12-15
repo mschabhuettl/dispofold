@@ -25,6 +25,18 @@ Wo die Oberfläche erscheint:
   Loopback-Proxy also nicht (siehe [Flatpak](flatpak.md)).
 - **Snap:** ebenso immer im Programmfenster, auch mit `--browser`. Ein strikter Snap startet kein Programm des Rechners,
   und sein `xdg-open` reicht nur Webadressen weiter, nicht die Startdatei (siehe [Snap](snap.md)).
+- **AppImage:** wie Linux oben. Den Browser (und `xdg-settings`, das ihn nennt) startet das Programm ohne die
+  Variablen, die das AppImage auf sich selbst stellt (`GTK_PATH`, `GTK_EXE_PREFIX`, `GTK_IM_MODULE_FILE`,
+  `GIO_MODULE_DIR`, `GSETTINGS_SCHEMA_DIR`, `GDK_PIXBUF_MODULE_FILE` und jede andere, die in `$APPDIR` zeigt) und
+  ohne die `$APPDIR`-Einträge in `PATH`, `XDG_DATA_DIRS` und `LD_LIBRARY_PATH` (eigene Einträge bleiben, eine leere
+  Liste fällt weg): Der Browser des Systems lädt sonst Module und Bibliotheken des AppImage. Auch `GTK_THEME` fällt
+  weg, wenn es vom GTK-Hook des AppImage kommt (`Adwaita:dark`, `Adwaita:light` oder der Wert von
+  `APPIMAGE_GTK_THEME`): Der Hook überschreibt damit ein eigenes `GTK_THEME`, das sich so nicht zurückholen lässt;
+  der Browser nimmt dann das Thema des Desktops. Ein eigenes `GTK_THEME` mit genau diesen Werten fällt deshalb
+  ebenfalls weg. Gestartet werden beide im Ordner, aus dem das AppImage gestartet wurde (`OWD`), sonst im
+  Benutzerordner, nie in `$APPDIR`: Ein Browser dort hielte den Mount des AppImage fest, und nach dem Ende des
+  Programms gäbe es den Ordner nicht mehr. Siehe `appimage_free_env` und `appimage_work_dirs` in
+  `desktop-shell/src/browser.rs`.
 
 In beiden Fällen ist das Programm der einzige Client der App: dasselbe Zeilenprotokoll, derselbe Beweis, dieselbe
 Challenge und derselbe Header `X-Dispofold-Session` (siehe unten). Der Browser bekommt das Geheimnis der App nie
