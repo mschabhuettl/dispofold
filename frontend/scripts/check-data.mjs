@@ -96,6 +96,18 @@ try {
   await page.waitForFunction(() => document.activeElement?.id === 'corrections-file');
   check('the old address of the corrections file leads to it on Dateien, once: the address is the page again', page.url().endsWith('#/fachleute/dateien'), page.url());
   check('the tab Für Fachleute links to the full address', await page.getAttribute('.page-tabs a[aria-current="page"]', 'href') === '#/fachleute/dateien');
+  // a page opened while the one of the corrections file still loads keeps its own address
+  const slowDataset = async (route) => { await new Promise((r) => setTimeout(r, 1500)); await route.continue(); };
+  await page.route('**/api/dataset', slowDataset);
+  const late = page.waitForResponse((r) => r.url().endsWith('/api/dataset'));
+  await page.evaluate(() => { location.hash = '#/fachleute/dateien/korrekturen'; });
+  await page.evaluate(() => { location.hash = '#/regeln'; });
+  await late;
+  await page.unroute('**/api/dataset', slowDataset);
+  await page.waitForFunction(() => document.querySelector('#main h1')?.textContent === 'Regeln');
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))));
+  check('a page opened while the corrections file loads keeps its address', page.url().endsWith('#/regeln'), page.url());
+  await go('#/fachleute/dateien', '#h-anonymize');
   check('Dateien: a dataset file back is taken over under Daten übernehmen', await page.locator('#main a[href="#/uebernehmen/datei"]').count() === 1
     && await page.locator('#dataset-file').count() === 0);
   let demoAsked = '';

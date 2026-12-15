@@ -129,8 +129,8 @@ export async function render(root, ctx, params = []) {
     }
   }
   // from a link to the corrections file (e.g. the note before an import): there, once; the address goes back to the
-  // page, so that drawing it again leaves the focus where it is
-  if (params[1] === 'korrekturen' && corrections) {
+  // page, so that drawing it again leaves the focus where it is. Not when another page was opened while this one loaded.
+  if (params[1] === 'korrekturen' && corrections && location.hash === '#/fachleute/dateien/korrekturen') {
     history.replaceState(null, '', '#/fachleute/dateien');
     const target = corrections.fileInput;
     setTimeout(() => { target.scrollIntoView({ block: 'center' }); target.focus(); }, 0);
