@@ -137,6 +137,20 @@ jobs:
             debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75 \
             fedora:43@sha256:f01112b9a1f1d0504ad962d9adfa401425033f8ab067e0a821904ebdde5b8ca5 \
             "$VER" assets site-packages
+      - name: The check refuses an rpm without the signature and an extra package in the release
+        run: |
+          refused() {
+            if RPM_BASE='' scripts/release/check-release-sources.sh debian:12 fedora:43 "$VER" assets site-packages > log.txt 2>&1
+            then cat log.txt; echo "accepted: $1"; exit 1; fi
+            echo "refused: $1 ($(tail -n 1 log.txt))"
+          }
+          cp "assets/Dispofold-$VER-linux-x86_64.rpm" signed.rpm
+          cp rpm-x86_64/*.rpm assets/
+          refused "the unsigned rpm in place of the signed"
+          cp signed.rpm "assets/Dispofold-$VER-linux-x86_64.rpm"
+          cp signed.rpm assets/extra.rpm
+          refused "an extra rpm in the release"
+          rm assets/extra.rpm
       - name: A wrong key is refused
         run: |
           if PACKAGES_GPG_KEY=$(git show HEAD:packaging/repo/dispofold-packages.asc) \

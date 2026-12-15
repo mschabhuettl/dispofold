@@ -3,6 +3,8 @@
 # public key of the repository only (packaging/repo/dispofold-packages.asc, no secret):
 #   - InRelease, Release.gpg and repomd.xml.asc are signed by it; the site files (key, .repo, .sources) are the
 #     ones of the repository
+#   - the packages of <assets-dir> are exactly the two deb and two rpm files of <version>, each rpm signed by a key
+#     of it (also for a patch of an older minor)
 #   - rpm (unless RPM_BASE is empty, as for a patch of an older minor that keeps the newest version's source): every
 #     package of the repodata is xml:base RPM_BASE plus a file of <assets-dir> with the same SHA-256
 #   - apt: in a container of <deb-image>, the source from <assets-dir> as .../latest/download/ with the key file
@@ -37,6 +39,12 @@ cmp "$KEY" "$SITE/dispofold.asc"
 cmp "$ROOT/packaging/repo/dispofold.repo" "$SITE/dispofold.repo"
 cmp "$ROOT/packaging/repo/dispofold.sources" "$SITE/dispofold.sources"
 echo "ok: signed lists verify with the public key of the repository, site files are the repository's"
+want=$(printf '%s\n' "Dispofold-$VERSION-linux-amd64.deb" "Dispofold-$VERSION-linux-arm64.deb" \
+  "Dispofold-$VERSION-linux-x86_64.rpm" "Dispofold-$VERSION-linux-aarch64.rpm" | LC_ALL=C sort)
+got=$(cd "$ASSETS" && find . -maxdepth 1 \( -name '*.deb' -o -name '*.rpm' \) -printf '%P\n' | LC_ALL=C sort)
+[ "$got" = "$want" ] || { echo "packages of the release: ${got//$'\n'/ }; expected: ${want//$'\n'/ }"; exit 1; }
+PUBLIC_KEY=$KEY "$ROOT/scripts/release/sign-rpm.sh" --check "$ASSETS"/*.rpm > /dev/null
+echo "ok: exactly the two deb and two rpm files of $VERSION, each rpm signed by the key of the package sources"
 
 if [ -n "${RPM_BASE:-}" ]; then
   python3 -I - "$SITE/rpm" "$ASSETS" "$RPM_BASE" <<'PY'

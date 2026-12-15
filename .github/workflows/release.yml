@@ -915,13 +915,19 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
         run: |
-          gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -D assets -p "Dispofold-$VERSION-linux-*.deb" \
-            -p "Dispofold-$VERSION-linux-*.rpm" -p Packages -p Packages.gz -p Release -p InRelease -p Release.gpg
+          # every deb and rpm of the draft: the check wants exactly the release's four
+          gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -D assets -p '*.deb' -p '*.rpm' \
+            -p Packages -p Packages.gz -p Release -p InRelease -p Release.gpg
       - if: env.ENABLED == 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: package-repo
           path: site-packages
+      - name: Tools
+        if: env.ENABLED == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq rpm
       - name: Signatures, files and clients
         if: env.ENABLED == 'true'
         run: |
