@@ -27,7 +27,8 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   Snaps (`snap revert` nimmt sie nicht zurück, die ältere Version lehnt Daten einer neueren ab und nennt den Befehl
   zum Aktualisieren), Updates über snapd, immer im Programmfenster. Siehe [docs/snap.md](docs/snap.md).
 - Desktop-Programm unter Linux, als AppImage gestartet: Im Browsermodus bekommen der Browser des Systems und
-  `xdg-settings` nicht mehr die GTK-, GIO- und Bibliothekspfade des AppImage (siehe [docs/desktop.md](docs/desktop.md)).
+  `xdg-settings` nicht mehr die GTK-, GIO- und Bibliothekspfade und das GTK-Thema des AppImage, und sie starten im
+  Ordner, aus dem das AppImage gestartet wurde, statt in dessen Mount (siehe [docs/desktop.md](docs/desktop.md)).
 - Desktop-Programm unter Windows: ein MSIX-Paket für den Microsoft Store (Release-Job `desktop-msix`, nur mit der
   Paketidentität; siehe [docs/release.md](docs/release.md), „Microsoft Store (MSIX)“). Fehlt die WebView2-Laufzeit,
   sagt das Programm das auf Deutsch.
