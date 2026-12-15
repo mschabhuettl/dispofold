@@ -95,8 +95,8 @@ zuerst) und dann übernehmen. Der Link **Unter Ausgeben → Monate wieder öffne
 ### Noch keine Korrekturen
 
 Gibt es noch gar keine Korrekturen (keine geladene Korrekturdatei, keine Änderung in Dispofold), steht über
-**Übernehmen** ein Hinweis mit dem Weg zu **Daten übernehmen → Sichern**,
-[Korrekturdatei laden](daten.md#korrekturdatei-laden). Wer bisher mit `sp5_export.py --corrections` exportiert
+**Übernehmen** ein Hinweis, der darunter die Klappe **Korrekturdatei laden** öffnet (siehe
+[Korrekturdatei laden](daten.md#korrekturdatei-laden)). Wer bisher mit `sp5_export.py --corrections` exportiert
 hat, lädt seine `korrekturen.json` dort einmal vor dem ersten Übernehmen.
 
 ![Der Hinweis über Übernehmen, solange es keine Korrekturen gibt](img/hinweis.png)

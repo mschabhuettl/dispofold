@@ -12,6 +12,10 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
 - Docker-Images: neuer Tag `<major>.<minor>` (zum Beispiel `0.58`) für den neuesten Patch einer Version (siehe
   [docs/betrieb.md](docs/betrieb.md), „Erstinstallation aus der Registry“). Die Images tragen die Angaben der Open
   Container Initiative (Version, Commit, Lizenz, Quelle).
+- Daten übernehmen: Bei einer Übernahme aus einer Erweiterung lässt sich die Korrekturdatei jetzt direkt im Schritt
+  **Übernehmen** laden, in der Klappe **Korrekturdatei laden**; der Hinweis, solange es keine Korrekturen gibt, öffnet
+  sie. Eine Vorschau von vorher fällt nach dem Laden weg und wird neu gezeigt. Die Datensatz-Datei hat weder Hinweis
+  noch Klappe (siehe [Daten](docs/anleitung/daten.md#korrekturdatei-laden)).
 
 ## 0.57.0 (2026-12-15)
 
