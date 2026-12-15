@@ -95,7 +95,7 @@ zuerst) und dann übernehmen. Der Link **Unter Ausgeben → Monate wieder öffne
 ### Noch keine Korrekturen
 
 Gibt es noch gar keine Korrekturen (keine geladene Korrekturdatei, keine Änderung in Dispofold), steht über
-**Übernehmen** ein Hinweis mit dem Weg zu **Daten übernehmen → Sichern**,
+**Übernehmen** ein Hinweis mit dem Weg zu **Einstellungen → Für Fachleute**,
 [Korrekturdatei laden](daten.md#korrekturdatei-laden). Wer bisher mit `sp5_export.py --corrections` exportiert
 hat, lädt seine `korrekturen.json` dort einmal vor dem ersten Übernehmen.
 
@@ -103,7 +103,7 @@ hat, lädt seine `korrekturen.json` dort einmal vor dem ersten Übernehmen.
 
 ## Ergebnis als Dateien speichern
 
-Unter **Daten übernehmen → Sichern**, **Für Fachleute** speichert **Ergebnis als Dateien speichern** (mit eigenem ersten
+Unter **Einstellungen → Für Fachleute**, **Von Erweiterungen** speichert **Ergebnis als Dateien speichern** (mit eigenem ersten
 und letztem Monat, Knopf **Ergebnis speichern**) Datensatz, Bericht und Warnungen eines Exports als ZIP-Datei, für den
 Vergleich mit dem früheren Exportprogramm (siehe
 [Technik und Vergleich mit sp5-export](plugin-sp5-technik.md#vergleich-mit-echten-daten)). Die Datei enthält

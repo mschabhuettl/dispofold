@@ -1,6 +1,6 @@
 // Browser check of the plugin's pages on the dev server with dev/mock.mjs (run by frontend/scripts/check-plugin-pages.mjs):
 // the source under Daten übernehmen → Übernehmen (old addresses lead there, the card under Erweiterungen only links to
-// it, the result as files under Sichern), its Quelle (folder and people found, the mapping's state, the stored options
+// it, the result as files under Für Fachleute), its Quelle (folder and people found, the mapping's state, the stored options
 // saved at once, a bad one refused), Einlesen (nothing changes; the result on top, the options it used, the codes
 // without a rule, the minimum demand in all, some or no areas) and Übernehmen (only after Einlesen, off after an option
 // changed, keeping changes, the first month chosen, a closed month with the way to Monate), the report and the
@@ -58,7 +58,7 @@ export default async function run({ base, browser, check, shots }) {
   const menu = await page.$$eval('#nav a', (as) => as.map((a) => a.textContent));
   check('no own menu group: the source is under Daten übernehmen', menu.includes('Daten übernehmen') && !menu.includes('Schichtplaner 5'), menu.join(', '));
   const tabs = await page.$$eval('.page-tabs a', (as) => as.map((a) => a.textContent));
-  check('Daten übernehmen: Übernehmen, Zuordnung, Sichern', tabs.join('|') === 'Übernehmen|Zuordnung|Sichern', tabs.join('|'));
+  check('Daten übernehmen: Übernehmen, Zuordnung', tabs.join('|') === 'Übernehmen|Zuordnung', tabs.join('|'));
   check('intro with help link', (await page.locator('.page-intro a').count()) === 1);
   check('the source is chosen: its own step is the current one', await page.locator('#take-over-steps li[data-step="sp5"] [aria-current="step"]').count() === 1);
   // the pages of earlier versions lead here
@@ -76,9 +76,9 @@ export default async function run({ base, browser, check, shots }) {
     && (await text(page, '#sp5-set-up')) === 'Einrichten');
   check('the card under Erweiterungen only links to Übernehmen', (await page.getAttribute('#sp5-set-up', 'href')) === T
     && (await page.locator('.extension-settings input, .extension-settings select, .extension-settings textarea').count()) === 0);
-  // Sichern: the result as files, for experts
-  await open(page, '#/sichern', '#backup-experts');
-  check('the result as files is under Sichern → Für Fachleute', !(await page.$eval('#backup-experts', (d) => d.open)) && (await page.locator('#backup-experts #sp5-result').count()) === 1);
+  // Für Fachleute: the result as files, for experts
+  await open(page, '#/fachleute/dateien', '#backup-experts');
+  check('the result as files is under Für Fachleute → Von Erweiterungen', !(await page.$eval('#backup-experts', (d) => d.open)) && (await page.locator('#backup-experts #sp5-result').count()) === 1);
   await page.click('#backup-experts summary');
   const zip = await download(page, () => page.click('#sp5-result'));
   check('"Ergebnis speichern" downloads the ZIP', zip.name === 'dispofold-sp5-ergebnis-2027-01.zip', zip.name);
@@ -505,7 +505,7 @@ export default async function run({ base, browser, check, shots }) {
   page.removeAllListeners('dialog');
   let asked = '';
   page.once('dialog', (d) => { asked = d.message(); d.dismiss(); });
-  await page.click('.page-tabs a:text("Sichern")');
+  await page.click('.page-tabs a:text("Übernehmen")');
   await page.waitForTimeout(300);
   check('leaving with unsaved changes asks', asked.includes('ungespeicherte Änderungen') && page.url().includes('zuordnung'), asked);
   page.on('dialog', (d) => d.accept());

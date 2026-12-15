@@ -9,7 +9,7 @@ Was man braucht: die Rolle Planung und den Datenordner von Schichtplaner 5 (der 
 anderen Tabellen). Am Server muss die IT ihn vorher freigeben (siehe [Betrieb](../betrieb.md#erweiterungen)).
 
 Wer bisher mit dem Exportprogramm und einer Korrekturdatei `korrekturen.json` gearbeitet hat, lädt diese Datei vor
-Schritt 9 einmal unter **Daten übernehmen → Sichern**, [Korrekturdatei laden](daten.md#korrekturdatei-laden).
+Schritt 9 einmal unter **Einstellungen → Für Fachleute**, [Korrekturdatei laden](daten.md#korrekturdatei-laden).
 
 ## 1. Die Erweiterung einschalten
 

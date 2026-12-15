@@ -1,7 +1,7 @@
 // Front end of the plugin sp5 (import from a Schichtplaner 5 folder): its source on Daten übernehmen → Übernehmen
 // (folder, options and the two steps Einlesen and Übernehmen, with the report and the comparison of a run), its page
 // Zuordnung under Daten übernehmen, on Einstellungen → Erweiterungen only a link to Übernehmen, and the result of an
-// export as files for the comparison with sp5_export.py under Daten übernehmen → Sichern. Only lib/plugin-api.js, its
+// export as files for the comparison with sp5_export.py under Einstellungen → Für Fachleute. Only lib/plugin-api.js, its
 // own files and the core's classes.
 import { guarded, h, info, saveBlob, t } from '../../../frontend/src/lib/plugin-api.js';
 import * as mappingPage from './mapping.js';
