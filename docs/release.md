@@ -193,9 +193,11 @@ Der Release-Workflow macht dann:
      jedem Test. Jetzt bleibt `latest` stehen, wenn etwas vor `promote-images` scheitert.
    - **Linux:** `.deb` und `.rpm`, dazu das signierte Update-Paket `dispofold-<version>-update.zip`. Das
      Update-Paket wird gleich danach gegen den eingebauten öffentlichen Schlüssel geprüft. Fehlt der Schlüssel
-     oder scheitert die Prüfung, scheitert das Release. Die `.rpm` (auch die arm64-Pakete) werden vor den
-     Prüfsummen mit dem Schlüssel der [Paketquellen](#paketquellen) signiert und gegen dessen öffentlichen Teil
-     geprüft.
+     oder scheitert die Prüfung, scheitert das Release. Sind die [Paketquellen](#paketquellen) an, geben die
+     Bau-Jobs (auch der arm64-Job) die `.rpm` nicht selbst ins Release: Sie reichen sie mit einer Liste ihrer
+     SHA-256 an `package-repo` weiter, das sie signiert und mit einer eigenen Prüfsummendatei
+     (`dispofold-<version>-rpm-SHA256SUMS.txt`) hochlädt. Ohne Paketquellen bleiben sie unsigniert in der
+     Prüfsummendatei des Bau-Jobs.
    - **Paketquellen** (Jobs `package-repo` und `package-repo-test`, nach Linux und arm64): siehe
      [Paketquellen](#paketquellen).
    - **Windows:** Setup und portables ZIP, auf dem Linux-Runner gebaut. Ist SignPath eingerichtet, werden sie
@@ -330,8 +332,8 @@ bleibt an, wie bei einem von Hand installierten Paket.
   sie nicht auf die ältere Version zurücksetzt (Signatur und die SHA-256 jeder geholten Datei geprüft). Dafür muss
   der Zweig des Patches diesen Stand der Release-Skripte haben (bei Bedarf zurückportieren). openSUSE (zypper) beachtet `xml:base` nicht und holt die Pakete
   relativ zu `packages/rpm/`, wo sie nicht liegen; die rpm-Quelle ist darum nur für dnf.
-- **Prüfung im Release:** `package-repo` prüft vor dem Bau der Quellen, dass jedes rpm die Signatur des Schlüssels
-  trägt, und danach `InRelease`, `Release.gpg` und `repomd.xml.asc` gegen den öffentlichen Schlüssel allein. Die
+- **Signieren und Prüfung im Release:** `package-repo` prüft jedes rpm gegen die Liste seines Bau-Jobs, signiert es
+  (`scripts/release/sign-release-rpms.sh`), prüft, dass jedes rpm die Signatur des Schlüssels trägt, und danach `InRelease`, `Release.gpg` und `repomd.xml.asc` gegen den öffentlichen Schlüssel allein. Die
   apt-Dateien bekommen wie jeder Teil des Release eine eigene Prüfsummendatei
   (`dispofold-<version>-apt-SHA256SUMS.txt`). Danach prüft `package-repo-check` ohne Secret, nur mit der Datei
   `packaging/repo/dispofold-packages.asc`, genau das, was veröffentlicht wird: die Signaturen, dass jedes Paket der
@@ -344,9 +346,9 @@ bleibt an, wie bei einem von Hand installierten Paket.
   `packaging/repo/dispofold-packages.asc` und auf Pages unter `packages/dispofold.asc`, der private nur im Secret
   `PACKAGES_GPG_KEY` und in der Offline-Sicherung des Eigentümers, mit Widerrufszertifikat. Nur die Schritte, die
   signieren, bekommen das Secret, und nur in Läufen eines Tags (`scripts/release/with-package-key.sh` lädt ihn in
-  ein Wegwerf-Verzeichnis und prüft, dass er zu einem Schlüssel der Datei passt). Offen: Das rpm wird noch im
-  selben Job signiert, der es baut (`desktop-linux`, `linux-arm64`); ein eigener Signier-Job ohne Baucode folgt. Erzeugt wird er auf einem eigenen Rechner, nie in
-  der CI:
+  ein Wegwerf-Verzeichnis und prüft, dass er zu einem Schlüssel der Datei passt). Das Secret erreicht nur den Job
+  `package-repo`, der keinen Baucode ausführt; `scripts/release/check-key-jobs.py` hält das fest. Erzeugt wird der
+  Schlüssel auf einem eigenen Rechner, nie in der CI:
 
   ```bash
   export GNUPGHOME=$(mktemp -d)
