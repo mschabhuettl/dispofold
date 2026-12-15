@@ -26,19 +26,22 @@ owner() {
   name=$(basename "$1")
   if [ "$rel" = "$name" ]; then # linuxdeploy puts libraries flat into usr/lib
     candidates="/usr/lib/$TRIPLET/$name /lib/$TRIPLET/$name /usr/lib/$name /lib/$name"
-  else # plugins keep their folders
-    candidates="/usr/lib/$rel /lib/$rel"
+  else # plugins keep their folders, some without the architecture's folder (gdk-pixbuf loaders)
+    candidates="/usr/lib/$rel /lib/$rel /usr/lib/$TRIPLET/$rel /lib/$TRIPLET/$rel"
   fi
   for path in $candidates; do
     dpkg -S "$path" 2> /dev/null |
       awk -F': ' -v p="$path" '$1 !~ /^diversion/ && $2 == p {print $1; found = 1} END {exit !found}' && return 0
   done
-  return 1
+  # else by the file name alone, if exactly one package has a file of that name
+  dpkg -S "*/$name" 2> /dev/null |
+    awk -F': ' -v n="/$name" '$1 !~ /^diversion/ && substr($2, length($2) - length(n) + 1) == n {print $1}' |
+    sort -u | awk '{p[NR] = $0} END {if (NR == 1) print p[1]; exit NR != 1}'
 }
 
 declare -A packages=()
 while IFS= read -r lib; do
-  pkg=$(owner "$lib") || fail "no package owns $lib (looked under /usr/lib and /lib)"
+  pkg=$(owner "$lib") || fail "no single package owns $lib (looked under /usr/lib and /lib, then by its name)"
   for p in ${pkg//,/ }; do packages[$p]=$lib; done
 done < <(cd "$ROOT" && find usr/lib -path usr/lib/Dispofold -prune -o -type f -name '*.so*' -print | sort)
 [ "${#packages[@]}" -gt 0 ] || fail "no library in usr/lib"
