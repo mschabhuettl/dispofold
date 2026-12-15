@@ -62,7 +62,7 @@ nicht prüfen: Dann steht hier „Der Ordner antwortet gerade nicht …“ mit d
 
 ## Optionen
 
-![Die Optionen unter Einstellungen → Für Fachleute → Einlesen, mit Erweitert](img/optionen.png)
+![Die Optionen im Schritt Monat einlesen, mit Erweitert](img/optionen.png)
 
 Unter **Einstellungen → Für Fachleute → Einlesen** stehen die Optionen: wie das Einlesen rechnet. Sie gelten für jedes
 Einlesen, bis man sie ändert; eine Änderung wird gleich gespeichert, daneben steht kurz „gespeichert“. Sie gilt ab
