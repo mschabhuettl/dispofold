@@ -9,7 +9,10 @@ function setup({ from = 2 } = {}) {
   const frames = [];
   let frame = 0;
   const body = { tagName: 'BODY', matches: () => false };
-  globalThis.document = { body, activeElement: body };
+  const listeners = {};
+  globalThis.document = { body, activeElement: body,
+    addEventListener: (type, fn) => { listeners[type] = fn; }, removeEventListener: (type) => { delete listeners[type]; },
+    fire: (type) => listeners[type]?.() };
   globalThis.requestAnimationFrame = (fn) => frames.push(fn);
   const el = { tagName: 'INPUT', isConnected: true, matches: () => false, focus() { if (frame >= from) document.activeElement = el; } };
   const fold = { open: false };
@@ -47,5 +50,16 @@ test('openAndFocus gives up after a while', () => {
     assert.ok(t <= 1100, `stopped at ${t} ms`);
   } finally {
     Date.now = now;
+  }
+});
+
+test('openAndFocus stops after the user clicked or typed, also when the focus went back to the page', () => {
+  for (const type of ['pointerdown', 'keydown']) {
+    const { el, fold, flush, frames } = setup({ from: 2 });
+    openAndFocus(fold, el);
+    document.fire(type);
+    flush(5);
+    assert.equal(document.activeElement, document.body, type);
+    assert.equal(frames.length, 0, `${type}: no more tries`);
   }
 });
