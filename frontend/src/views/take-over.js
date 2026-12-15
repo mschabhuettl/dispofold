@@ -5,7 +5,7 @@
 // core's Übernehmen below it when it gives a request. Weiter is off until the step is done.
 import { monthLabel } from '../lib/dates.js';
 import { append, guarded, h } from '../lib/dom.js';
-import { importFlow, importSteps, takeOverStep } from '../lib/import-flow.js';
+import { importFlow, importSteps, showBlockers, takeOverStep } from '../lib/import-flow.js';
 import { info } from '../lib/info.js';
 import { blockerKey, flowSteps, isDone, pickSource, reachable, stepHref } from '../lib/take-over-steps.js';
 import { t } from '../lib/texts.js';
@@ -398,9 +398,11 @@ async function draw(root, ctx, params) {
   const missing = h('span.muted', { id: 'take-over-missing' });
   const anyway = last && source.blockers ? h('input', { type: 'checkbox', id: 'take-over-anyway' }) : null;
   const anywayLabel = anyway && h('label.check-inline', {}, anyway, t('takeOver.anyway'));
+  const shown = anyway && h('div.take-over-blockers', { id: 'take-over-blockers' });
   // the tick only with blockers, ticked when exactly these were passed over
   const showAnyway = () => {
     if (!anyway) return;
+    showBlockers(shown, own);
     anywayLabel.hidden = !own.length;
     anyway.checked = own.length > 0 && passed.get(source.id) === blockerKey(own);
   };
@@ -434,6 +436,6 @@ async function draw(root, ctx, params) {
     return;
   }
   if (back) nav.append(back);
-  append(nav, [anywayLabel, weiter, missing]);
+  append(nav, [shown, anywayLabel, weiter, missing]);
   refresh({ again: false });
 }

@@ -297,3 +297,22 @@ test('short form: a step that cannot draw itself leaves no Übernehmen', async (
   assert.match(root.byId('take-over-failed').textContent, /kaputt/);
   assert.equal(root.all().find((e) => e.tagName === 'BUTTON' && e.textContent === 'Übernehmen'), undefined);
 });
+
+test('the blockers are shown before their tick: texts, a link where they give one, also in the short form', async () => {
+  const list = [{ text: 'Kein Mindestbedarf', href: '#/stammdaten' }, { text: 'Prüfung fehlgeschlagen', href: 'javascript:alert(1)' }];
+  const { p } = plugin('ss', { blockers: list });
+  const last = await page(ctxOf([p]).ctx, ['ss', 'monat']);
+  const shown = last.byId('take-over-blockers');
+  assert.ok(shown && !shown.hidden, 'the list is there');
+  assert.match(shown.textContent, /Kein Mindestbedarf.*Prüfung fehlgeschlagen/);
+  const links = shown.all().filter((e) => e.tagName === 'A');
+  assert.deepEqual(links.map((a) => a.attributes.href), ['#/stammdaten'], 'only an address inside the program is a link');
+  const nav = last.byId('take-over-nav').all();
+  assert.ok(nav.indexOf(shown) < nav.indexOf(last.byId('take-over-anyway')), 'before the tick');
+  const { p: q } = plugin('tt', { setUp: true, blockers: list });
+  const short = await page(ctxOf([q]).ctx, ['tt']);
+  assert.match(short.byId('take-over-blockers').textContent, /Kein Mindestbedarf/);
+  const { p: none } = plugin('uu');
+  const clear = await page(ctxOf([none]).ctx, ['uu', 'monat']);
+  assert.ok(!clear.byId('take-over-blockers') || clear.byId('take-over-blockers').hidden);
+});
