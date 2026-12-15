@@ -15,6 +15,9 @@ permissions:
 
 # Repository settings (see docs/release.md):
 #   vars.REGISTRY          registry/namespace to push the images to; without it, no push (the archive is enough)
+#   vars.DOCKERHUB_NAMESPACE  Docker Hub namespace to copy the images of REGISTRY to; without it, no Docker Hub.
+#     With it also: vars.DOCKERHUB_USERNAME, secrets.DOCKERHUB_TOKEN (push and the repository descriptions).
+#     Docker Hub never holds up the release (jobs dockerhub*: not needed by publish, failures are warnings).
 #   vars.API_URL           API address for uploads, if the default one must not be used for large files
 #   vars.MACOS_RUNNER      runner label for the macOS dmg (desktop-packages.yml); without it, GitHub's macos-15
 #   secrets.RELEASE_TOKEN  token for the registry and the release; without it, the job token is used
@@ -30,6 +33,7 @@ permissions:
 # Secrets are passed only to the single steps that need them.
 env:
   REGISTRY: ${{ vars.REGISTRY }}
+  DOCKERHUB_NAMESPACE: ${{ vars.DOCKERHUB_NAMESPACE }}
   API: ${{ vars.API_URL || github.api_url }}
   UPLOAD_ORIGIN: ${{ vars.API_URL }}
 
@@ -124,7 +128,8 @@ jobs:
         env:
           RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
         run: echo "$RELEASE_TOKEN" | docker login "${REGISTRY%%/*}" -u "${{ github.repository_owner }}" --password-stdin
-      # amd64 and arm64 one after the other: each is built, saved into its archive and pushed under its own tags
+      # amd64 and arm64 one after the other: each is built, saved into its archive and pushed as <version>-<arch>.
+      # Only <version> here: latest and <major>.<minor> follow in promote-images, after the test of the pushed images.
       - name: Images for amd64
         run: |
           MAVEN_SEED="$HOME/.m2/repository" ARCH=amd64 scripts/release/build-images.sh "$VERSION"
@@ -143,6 +148,137 @@ jobs:
         env:
           RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
         run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload release-assets
+
+  images-check:
+    # The pushed images as an operator gets them: pulled without a login, natively on amd64 and on arm64, started
+    # with docker-compose.yml and the smoke test
+    needs: [version, images]
+    strategy:
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Images from REGISTRY
+        if: env.REGISTRY != ''
+        run: scripts/release/check-registry-images.sh "$VERSION" "$REGISTRY"
+
+  promote-images:
+    # latest and <major>.<minor> (scripts/release/image-tags.sh) only after the pushed images passed images-check
+    # and every other part of the release succeeded (the jobs publish needs); if anything fails, they stay where
+    # they were and the release stays a draft
+    needs: [version, images-check, desktop-linux, desktop-windows, desktop-arm, desktop-flatpak]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # the release tags, compared by image-tags.sh
+      # the buildx of the check run (imagetools create --prefer-index=false)
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - name: Tags of this version
+        run: scripts/release/image-tags.sh "$VERSION"
+      - name: REGISTRY
+        if: env.REGISTRY != ''
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+        run: |
+          echo "$RELEASE_TOKEN" | docker login "${REGISTRY%%/*}" -u "${{ github.repository_owner }}" --password-stdin
+          PER_ARCH=1 scripts/release/push-images.sh "$VERSION" "$REGISTRY" promote
+
+  # Docker Hub: a copy of the tested images of REGISTRY (same digests). Never holds up the release: not needed by
+  # publish, and a failure stays a warning of the run (continue-on-error). Each job hands on only when it succeeded.
+  dockerhub:
+    needs: [version, promote-images]
+    if: vars.REGISTRY != '' && vars.DOCKERHUB_NAMESPACE != ''
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      ok: ${{ steps.done.outputs.ok }}
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      HUB: docker.io/${{ vars.DOCKERHUB_NAMESPACE }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - name: Copy of <version> from REGISTRY
+        env:
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          echo "$DOCKERHUB_TOKEN" | docker login docker.io -u "$DOCKERHUB_USERNAME" --password-stdin
+          scripts/release/push-images.sh "$VERSION" "$HUB" copy "$REGISTRY"
+          docker logout docker.io
+      - name: The repositories are public
+        # A private repository answers 404 without a login (the first push creates it with the account's default)
+        run: |
+          for s in backend frontend; do
+            if ! curl -fsS "https://hub.docker.com/v2/repositories/$DOCKERHUB_NAMESPACE/dispofold-$s/" | jq -e '.is_private == false' >/dev/null; then
+              echo "::error::Docker Hub: $HUB/dispofold-$s is not public; set it to public on Docker Hub and rerun the job"
+              exit 1
+            fi
+          done
+      - name: Images from Docker Hub on amd64, same digests as in REGISTRY
+        run: scripts/release/check-registry-images.sh "$VERSION" "$HUB" "$REGISTRY"
+      - id: done
+        run: echo "ok=true" >> "$GITHUB_OUTPUT"
+      - if: failure()
+        run: echo "::warning::Docker Hub not updated (job dockerhub); the release itself is not affected"
+
+  dockerhub-arm64:
+    needs: [version, dockerhub]
+    if: needs.dockerhub.outputs.ok == 'true'
+    continue-on-error: true
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    outputs:
+      ok: ${{ steps.done.outputs.ok }}
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Images from Docker Hub on arm64
+        run: scripts/release/check-registry-images.sh "$VERSION" "docker.io/$DOCKERHUB_NAMESPACE"
+      - id: done
+        run: echo "ok=true" >> "$GITHUB_OUTPUT"
+      - if: failure()
+        run: echo "::warning::Docker Hub, the images failed on arm64 (job dockerhub-arm64); latest stays; the release itself is not affected"
+
+  dockerhub-promote:
+    needs: [version, dockerhub-arm64]
+    if: needs.dockerhub-arm64.outputs.ok == 'true'
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # the release tags, compared by image-tags.sh
+      # the buildx of the check run (imagetools create --prefer-index=false)
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - name: latest and <major>.<minor>; the descriptions of the repositories (from docs/betrieb.md) only for latest
+        env:
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          echo "$DOCKERHUB_TOKEN" | docker login docker.io -u "$DOCKERHUB_USERNAME" --password-stdin
+          scripts/release/push-images.sh "$VERSION" "docker.io/$DOCKERHUB_NAMESPACE" promote
+          # a patch of an older minor keeps the description of the newest version
+          tags=$(scripts/release/image-tags.sh "$VERSION")
+          if grep -qx latest <<<"$tags"; then scripts/release/hub-readme.py "$DOCKERHUB_NAMESPACE"; fi
+      - if: failure()
+        run: echo "::warning::Docker Hub, latest or the descriptions not set (job dockerhub-promote); the release itself is not affected"
 
   desktop-linux:
     needs: [version, draft]
@@ -556,9 +692,11 @@ jobs:
 
   publish:
     # Publishes the draft only when every upload job succeeded.
-    needs: [images, desktop-linux, desktop-windows, desktop-arm, desktop-flatpak, package-repo, package-repo-test]
+    needs: [images, images-check, promote-images, desktop-linux, desktop-windows, desktop-arm, desktop-flatpak,
+      package-repo, package-repo-test]
     if: >-
-      always() && needs.images.result == 'success' && needs.desktop-linux.result == 'success'
+      always() && needs.images.result == 'success' && needs.images-check.result == 'success'
+      && needs.promote-images.result == 'success' && needs.desktop-linux.result == 'success'
       && needs.desktop-windows.result == 'success' && needs.desktop-arm.result == 'success'
       && needs.desktop-flatpak.result == 'success' && needs.package-repo.result == 'success'
       && (needs.package-repo-test.result == 'success'
