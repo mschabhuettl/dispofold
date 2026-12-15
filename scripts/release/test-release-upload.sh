@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs "scripts/release/publish-release.sh upload <dir>" against a stand-in of the releases API on this machine:
 # every file of <dir> must arrive, the SHA-256 file last; an upload into a release that is no longer a draft must
-# be refused. Usage: scripts/release/test-release-upload.sh <dir>   Needs: python3, curl.
+# be refused, and with --allow-published (snap-upload) go through.
+# Usage: scripts/release/test-release-upload.sh <dir>   Needs: python3, curl.
 set -euo pipefail
 DIR=$(cd "${1:?directory}" && pwd)
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -38,7 +39,7 @@ http.server.ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()
 PY
 SERVER=$!
 for _ in $(seq 50); do curl -fsS -o /dev/null "http://127.0.0.1:$PORT/repos/o/r/releases/1" 2> /dev/null && break; sleep 0.2; done
-up() { RELEASE_TOKEN="test" "$HERE/publish-release.sh" "http://127.0.0.1:$PORT" o/r v0.0.0 upload "$DIR"; }
+up() { RELEASE_TOKEN="test" "$HERE/publish-release.sh" "http://127.0.0.1:$PORT" o/r v0.0.0 upload "$DIR" "$@"; }
 up
 expected=$(for f in "$DIR"/*; do [[ "$f" == *SHA256SUMS.txt ]] || basename "$f"; done
   for f in "$DIR"/*SHA256SUMS.txt; do basename "$f"; done)
@@ -48,3 +49,7 @@ touch "$WORK/published"
 if up > "$WORK/out" 2>&1; then cat "$WORK/out"; echo "FAIL: upload into a published release was accepted"; exit 1; fi
 grep -q 'not a draft' "$WORK/out" || { cat "$WORK/out"; echo "FAIL: refused for another reason"; exit 1; }
 echo "ok: upload into a published release refused"
+rm "$WORK/uploaded"
+up --allow-published > "$WORK/out" 2>&1 || { cat "$WORK/out"; echo "FAIL: --allow-published was refused"; exit 1; }
+[ "$(cat "$WORK/uploaded")" = "$expected" ] || { echo "uploaded:"; cat "$WORK/uploaded"; exit 1; }
+echo "ok: with --allow-published the upload into the published release goes through, the SHA-256 file last"
