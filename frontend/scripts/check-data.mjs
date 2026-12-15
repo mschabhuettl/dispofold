@@ -1,7 +1,7 @@
 // Playwright check of Daten übernehmen and Ausgeben (mock API): planner and viewer menus, the Ausgeben and Monate
 // tabs, old addresses, Einstellungen
 // opening on its first tab, whichever was used last; Daten übernehmen with a dataset file in the steps Datei laden, Ergebnis and Übernehmen
-// (each an address, Weiter off until the step is done, loading changes nothing, one click imports) and the month of the data chosen after it; Monate closing and opening a month; Sichern: sections with intros, corrections file of the corrections in effect
+// (each an address, Weiter off until the step is done, loading changes nothing, one click imports) and the month of the data chosen after it; Monate closing and opening a month; Sichern moved to Für Fachleute, Dateien, its old addresses, the demo data there; Dateien: sections with intros, corrections file of the corrections in effect
 // (earlier ones and the changes made in Dispofold), loading a corrections file with its summary, import keeping those changes (preview with conflicts, also from
 // the "master data changed" warning), pseudonymised export with a separate key, and viewers refused.
 //   npm run build && node scripts/check-data.mjs     (Chromium via `npx playwright install chromium`)
@@ -45,7 +45,7 @@ try {
   };
   const open = async (page) => {
     // reloaded: the same address again would not draw the page anew
-    await page.goto(`${base}/#/sichern`);
+    await page.goto(`${base}/#/fachleute/dateien`);
     await page.reload();
     await page.waitForSelector('#h-anonymize');
   };
@@ -77,9 +77,9 @@ try {
   };
   for (const [hash, expected] of [
     ['#/plan', 'Dienstplan|Eingaben|Prüfen|Fairness'], ['#/pruefen', 'Dienstplan|Eingaben|Prüfen|Fairness'],
-    ['#/person', 'Liste|Bereiche'], ['#/uebernehmen', 'Übernehmen|Sichern'],
+    ['#/person', 'Liste|Bereiche'], ['#/uebernehmen', ''],
     ['#/ausgeben', 'Ausgeben|Monate'], ['#/monate', 'Ausgeben|Monate'],
-    ['#/stammdaten', ''], ['#/regeln', 'Regeln|Erweiterungen'],
+    ['#/stammdaten', ''], ['#/regeln', 'Regeln|Erweiterungen|Für Fachleute'], ['#/fachleute', 'Regeln|Erweiterungen|Für Fachleute'],
   ]) {
     const tabs = await tabsOf(hash);
     check(`the tabs of ${hash}`, tabs === expected, tabs);
@@ -87,6 +87,46 @@ try {
   // old addresses lead to the new pages
   await go('#/import', '#main h1');
   check('the old Daten page leads to Daten übernehmen, at the step shown', page.url().endsWith('#/uebernehmen/datei/laden') && (await page.locator('#main h1').innerText()) === 'Daten übernehmen', page.url());
+  // Sichern moved to Einstellungen → Für Fachleute → Dateien; its old addresses lead there, also to the corrections file
+  await go('#/sichern', '#h-anonymize');
+  check('the old Sichern page leads to Für Fachleute, Dateien', page.url().endsWith('#/fachleute/dateien'), page.url());
+  await go('#/fachleute', '#h-anonymize');
+  check('Für Fachleute opens on Dateien under its address', page.url().endsWith('#/fachleute/dateien'), page.url());
+  await go('#/sichern/korrekturen', '#corrections-file');
+  await page.waitForFunction(() => document.activeElement?.id === 'corrections-file');
+  check('the old address of the corrections file leads to it on Dateien, once: the address is the page again', page.url().endsWith('#/fachleute/dateien'), page.url());
+  check('the tab Für Fachleute links to the full address', await page.getAttribute('.page-tabs a[aria-current="page"]', 'href') === '#/fachleute/dateien');
+  // a page opened while the one of the corrections file still loads keeps its own address
+  const slowDataset = async (route) => { await new Promise((r) => setTimeout(r, 1500)); await route.continue(); };
+  await page.route('**/api/dataset', slowDataset);
+  const late = page.waitForResponse((r) => r.url().endsWith('/api/dataset'));
+  await page.evaluate(() => { location.hash = '#/fachleute/dateien/korrekturen'; });
+  await page.evaluate(() => { location.hash = '#/regeln'; });
+  await late;
+  await page.unroute('**/api/dataset', slowDataset);
+  await page.waitForFunction(() => document.querySelector('#main h1')?.textContent === 'Regeln');
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))));
+  check('a page opened while the corrections file loads keeps its address', page.url().endsWith('#/regeln'), page.url());
+  await go('#/fachleute/dateien', '#h-anonymize');
+  check('Dateien: a dataset file back is taken over under Daten übernehmen', await page.locator('#main a[href="#/uebernehmen/datei"]').count() === 1
+    && await page.locator('#dataset-file').count() === 0);
+  let demoAsked = '';
+  page.once('dialog', (d) => { demoAsked = d.message(); });
+  await main.getByRole('button', { name: 'Demodaten laden (Jänner 2027)', exact: true }).click();
+  await main.getByText('Übernahme aus').waitFor();
+  check('Dateien: the demo data, after the question that names what they replace', demoAsked.includes('ersetzen alle Stammdaten')
+    && demoAsked.includes('Pläne') && demoAsked.includes('erfundene') && !demoAsked.includes('synthetische'), demoAsked);
+  // over real data (another source) there is no demo button, and the server refuses the demo import: it would drop the
+  // plans and inputs of the open months
+  check('real data imported', (await api(page, 'POST', '/api/import/dataset?replace=true', { ...fixture, source: 'Beispielquelle' })).status === 200);
+  await go('#/fachleute/dateien', '#h-anonymize');
+  check('Dateien over real data: no demo button', await main.getByRole('button', { name: 'Demodaten laden (Jänner 2027)', exact: true }).count() === 0
+    && await page.locator('#main a[href="#/uebernehmen/datei"]').count() === 1);
+  const demoRefused = await api(page, 'POST', '/api/import/demo?replace=true');
+  check('the demo import over real data is refused', demoRefused.status === 409 && demoRefused.body?.code === 'import.demoRealData', JSON.stringify(demoRefused));
+  check('the real data stay', (await api(page, 'GET', '/api/dataset')).body.source === 'Beispielquelle');
+  check('back to the demo data', (await api(page, 'POST', '/api/import/dataset?replace=true', fixture)).status === 200
+    && (await api(page, 'POST', '/api/import/demo?replace=true')).status === 200);
   // Einstellungen always opens on its first tab, not on the one used last, also after a new start and from another tab
   await go('#/erweiterungen');
   check('Einstellungen leads to its first tab while another one is open', (await page.getAttribute('#nav a[data-group="settings"]', 'href')) === '#/regeln');
@@ -179,15 +219,12 @@ try {
   await page.click('#take-over-steps li[data-step="ergebnis"] a');
   await page.waitForSelector('#dataset-file');
   check('after the import the file is gone: the flow starts again at Datei laden', page.url().endsWith('#/uebernehmen/datei/laden'), page.url());
-  // on Sichern (a page of a month) another month is not switched to under the result: the switch is offered
-  await inApril('#/sichern', '#dataset-read-run');
-  await page.setInputFiles('#dataset-file', { name: 'datensatz.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(other)) });
-  await page.click('#dataset-read-run');
-  await page.waitForSelector('#dataset-read-result');
-  await page.click('#dataset-take');
+  // on Für Fachleute, Dateien (a page of a month) the demo data do not switch to their month under the result: the switch is offered
+  await inApril('#/fachleute/dateien', '#h-anonymize');
+  await main.getByRole('button', { name: 'Demodaten laden (Jänner 2027)', exact: true }).click();
   await page.waitForSelector('#import-check-areas');
   const offer = main.getByRole('button', { name: 'Zu Jänner 2027 wechseln' });
-  check('Sichern: the result stays, the switch to the month is offered', await offer.count() === 1 && (await page.evaluate(() => sessionStorage.getItem('month'))) === '2027-04',
+  check('Dateien: the result stays, the switch to the month is offered', await offer.count() === 1 && (await page.evaluate(() => sessionStorage.getItem('month'))) === '2027-04',
     await page.evaluate(() => sessionStorage.getItem('month')));
   await offer.click();
   await page.waitForFunction((m) => sessionStorage.getItem('month') === m, month);
@@ -206,7 +243,7 @@ try {
   await page.waitForSelector(`[data-close="${month}"]`);
   check('opened again on Monate', (await page.locator(`#months-table tr[data-month="${month}"]`).innerText()).includes('offen'));
 
-  // ---- Sichern: sections, each with a short intro ----
+  // ---- Für Fachleute, Dateien: sections, each with a short intro ----
   await open(page);
   const headings = await main.locator('h2').allInnerTexts();
   check('sections Import, Export, Korrekturdatei, Pseudonymisieren', ['Import', 'Export', 'Korrekturdatei', 'Pseudonymisieren'].every((x) => headings.includes(x)), headings.join(' | '));
@@ -217,16 +254,27 @@ try {
   const notFull = await page.locator('section[aria-labelledby=h-export] #backup-not-full').innerText();
   check('export says it is no full backup and what is missing', /Keine vollständige Sicherung.*keine Pläne.*keine Regeln/.test(notFull)
     && notFull.includes('die IT die Datenbank'), notFull);
-  check('keep option off without changes', !(await page.locator('#dataset-keep').isChecked()));
-  // a file of another format version: refused at Einlesen already, with its version and what to do
+
+  // a dataset file back is taken over under Daten übernehmen: a file to its step Übernehmen
+  const toTake = async (data) => {
+    await go('#/uebernehmen/datei/laden', '#dataset-file');
+    await page.setInputFiles('#dataset-file', { name: 'datensatz.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
+    await page.waitForSelector('#dataset-read-result');
+    await page.click('#take-over-next');
+    await page.waitForSelector('#dataset-result');
+    await page.click('#take-over-next');
+    await page.waitForSelector('#take-over-run');
+  };
+  await toTake(fixture);
+  check('keep option off without changes', !(await page.locator('#take-over-keep').isChecked()));
+  // a file of another format version: refused when loaded already, with its version and what to do
+  await go('#/uebernehmen/datei/laden', '#dataset-file');
   await page.setInputFiles('#dataset-file', { name: 'alt.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...fixture, version: 1 })) });
-  await page.locator('#dataset-read-run').click();
+  await page.locator('#dataset-read .alert-error').waitFor();
   const versionText = await page.locator('#dataset-read .alert-error').innerText();
-  check('another format version is refused at Einlesen', /anderen Version von Dispofold \(Datensatzformat 1\).*zuerst Dispofold aktualisieren/.test(versionText)
-    && await page.locator('#dataset-take').isDisabled(), versionText);
-  await page.setInputFiles('#dataset-file', { name: 'plan.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...fixture, format: 'dispofold/plan' })) });
-  await page.locator('#dataset-read-run').click();
-  check('a file of another format is refused at Einlesen', (await page.locator('#dataset-read .alert-error').innerText()).includes('kein Datensatz von Dispofold'));
+  check('another format version is refused when loaded', /anderen Version von Dispofold \(Datensatzformat 1\).*zuerst Dispofold aktualisieren/.test(versionText)
+    && await page.isDisabled('#take-over-next'), versionText);
+  await open(page);
 
   // loading a corrections file: refused with its reason, else a summary to confirm, the file sent as it is
   const pick = (text) => page.setInputFiles('#corrections-file', { name: 'korrekturen.json', mimeType: 'application/json', buffer: Buffer.from(text) });
@@ -265,7 +313,6 @@ try {
   const p1 = fixture.people[0];
   await api(page, 'PUT', `/api/dataset/people/${p1.id}`, { ...p1, weeklyHours: 30 });
   await open(page);
-  check('keep option on after a change', await page.locator('#dataset-keep').isChecked());
   const corrections = await download(page, () => main.getByRole('button', { name: 'Änderungen als Korrekturdatei exportieren' }).click());
   const file = JSON.parse(corrections.text);
   check('corrections file name', corrections.name === 'korrekturen.json', corrections.name);
@@ -278,37 +325,32 @@ try {
   const upload = structuredClone(fixture);
   upload.people[0].weeklyHours = 35;
   upload.people[1].weeklyHours = 20;
-  const setUpload = () => page.setInputFiles('#dataset-file', { name: 'datensatz.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(upload)) });
-  const take = async () => {
-    await page.click('#dataset-read-run');
-    await page.waitForSelector('#dataset-read-result');
-    await page.click('#dataset-take');
-  };
-  await setUpload();
-  await take();
-  const preview = page.locator('#import-preview');
+  await toTake(upload);
+  check('keep option on after a change', await page.locator('#take-over-keep').isChecked());
+  const preview = page.locator('#take-over-preview .alert');
   await preview.waitFor();
   const previewText = await preview.innerText();
   check('preview names the conflict by short name and field', previewText.includes(`${p1.shortName} (${p1.id}): Wochenstunden`), previewText.split('\n').find((l) => l.includes(p1.id)));
   check('preview counts the kept change', previewText.includes('Übernommen aus Dispofold: 1 Änderung'));
   const unchanged = await api(page, 'GET', '/api/dataset');
   check('preview writes nothing', unchanged.body.people[1].weeklyHours === fixture.people[1].weeklyHours && unchanged.body.people[0].weeklyHours === 30);
-  await preview.getByRole('button', { name: 'Jetzt übernehmen' }).click();
+  await page.click('#take-over-run');
   await main.getByText('1 Änderung aus Dispofold übernommen').waitFor();
   const after = (await api(page, 'GET', '/api/dataset')).body;
   check('Dispofold value wins, the rest from the import', after.people[0].weeklyHours === 30 && after.people[1].weeklyHours === 20 && after.changedSinceImport === true,
     `${after.people[0].weeklyHours} ${after.people[1].weeklyHours} ${after.changedSinceImport}`);
 
   // without the option: the warning about changed master data offers to keep them
-  await open(page);
-  await page.locator('#dataset-keep').uncheck();
-  await setUpload();
-  await take();
+  await toTake(upload);
+  await page.locator('#take-over-keep').uncheck();
+  await page.click('#take-over-run');
   await main.getByText('Stammdaten wurden geändert.').waitFor();
   await main.getByRole('button', { name: 'Änderungen behalten' }).click();
-  await preview.waitFor();
-  check('warning leads to the preview', (await preview.innerText()).includes('Übernommen aus Dispofold'));
-  await preview.getByRole('button', { name: 'Abbrechen' }).click();
+  const offered = page.locator('#import-preview');
+  await offered.waitFor();
+  check('warning leads to the preview', (await offered.innerText()).includes('Übernommen aus Dispofold'));
+  await offered.getByRole('button', { name: 'Abbrechen' }).click();
+  await open(page);
 
   // pseudonymised export: dataset and plan to share, the key separately
   await main.getByRole('button', { name: 'Pseudonymisierte Kopie erstellen' }).click();
@@ -357,7 +399,7 @@ try {
   const viewer = await login('ansicht');
   const viewerMenu = await viewer.$$eval('#nav a', (as) => as.map((a) => a.textContent));
   check('the menu of viewers', viewerMenu.join('|') === 'Planen|Personen', viewerMenu.join('|'));
-  for (const hash of ['#/uebernehmen', '#/ausgeben', '#/monate', '#/sichern', '#/import']) {
+  for (const hash of ['#/uebernehmen', '#/ausgeben', '#/monate', '#/sichern', '#/fachleute', '#/import']) {
     await viewer.goto(`${base}/?v=${Math.random()}${hash}`);
     await viewer.waitForSelector('#main h1');
     check(`viewers: ${hash} leads to the first page`, viewer.url().endsWith('#/plan'), viewer.url());

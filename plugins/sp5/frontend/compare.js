@@ -1,4 +1,4 @@
-// Vergleich (inside the result of Einlesen on Daten → Übernehmen): what the last run would change against the last import (or an earlier dataset file): counts per section,
+// Vergleich (a fold of the step Ergebnis under Daten übernehmen): what the last run would change against the last import (or an earlier dataset file): counts per section,
 // people added and removed, changed fields and restrictions, duties per month and area, changed demand. With the
 // corrections the run is what the import would load; without them their effect shows up too.
 import { h, info, monthLabel, sortableTable, t } from '../../../frontend/src/lib/plugin-api.js';

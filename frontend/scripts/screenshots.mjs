@@ -483,7 +483,7 @@ async function serverPhase() {
   await clip(page, 'beispiel-abgeschlossen', ['.statusbar']);
 
   // 11. the corrections file
-  await open(page, base, 'sichern', '#h-corrections');
+  await open(page, base, 'fachleute/dateien', '#h-corrections');
   await page.getByRole('button', { name: 'Änderungen als Korrekturdatei exportieren', exact: true }).click();
   await page.locator('section[aria-labelledby="h-corrections"] .alert').waitFor();
   await page.locator('#h-corrections').evaluate((e) => e.scrollIntoView());
@@ -725,7 +725,7 @@ async function serverPhase() {
   await page.locator('#take-over-run').click();
   await page.locator('#main .alert-error').first().waitFor({ timeout: 30000 });
   await clip(page, 'daten-fehler', ['#main .alert-error']);
-  await open(page, base, 'sichern', '#h-anonymize');
+  await open(page, base, 'fachleute/dateien', '#h-anonymize');
   await page.locator('section[aria-labelledby="h-anonymize"] button.btn').first().click();
   await page.locator('section[aria-labelledby="h-anonymize"] .alert').waitFor({ timeout: 30000 });
   await page.locator('#h-anonymize').evaluate((e) => e.scrollIntoView());

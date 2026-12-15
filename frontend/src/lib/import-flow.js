@@ -4,6 +4,7 @@
 import { monthLabel } from './dates.js';
 import { guarded, h, saveBlob } from './dom.js';
 import { messageText } from './codes.js';
+import { correctionsFold } from './corrections.js';
 import { conflictText, noteText, shortNames } from './data-files.js';
 import { info } from './info.js';
 import { t } from './texts.js';
@@ -19,7 +20,9 @@ export function importSteps(ctx, result, current = () => null) {
   const errorAlert = (e) => h('div.alert.alert-error', { role: 'alert' }, h('strong', {}, e.message),
     e.body?.errors?.length ? list(e.body.errors.map(messageText)) : null,
     e.body?.warnings?.length ? [h('p', {}, h('strong', {}, t('import.warnings', { count: e.body.warnings.length }))),
-      list(e.body.warnings.map(messageText))] : null);
+      list(e.body.warnings.map(messageText))] : null,
+    // a source names where to fix it: an address in the program (#/…)
+    typeof e.params?.href === 'string' && e.params.href.startsWith('#/') ? h('p', {}, h('a', { href: e.params.href }, t('import.toFix'))) : null);
   const made = new Set();
   let locked = false;
   const busy = (btn, fn) => async () => {
@@ -148,35 +151,14 @@ export function importFlow(ctx, id, request, { result = null, current, label = t
   run.setAttribute('data-import-run', id);
   const toolbar = h('div.toolbar', {},
     h('label.check-inline', {}, keep, t('data.import.keep')), info(t('help.import.keep'), t('data.import.keep')), run);
-  const hint = correctionsHint(ctx);
-  const element = h('div', {}, hint, toolbar, own);
+  // a preview with its confirmation, or a question, shown before the corrections changed no longer holds
+  const element = h('div', {}, correctionsFold(ctx, dataset, steps, () => (result ?? own).replaceChildren()), toolbar, own);
   // a page with two steps enables this one only after the first: element.setEnabled(on)
   element.setEnabled = (on) => {
     run.off = !on;
     run.disabled = !on;
   };
   return element;
-}
-
-/**
- * A note before an import through a source when there are no corrections at all (nothing loaded, nothing changed or
- * applied), with the way to the loading of a corrections file on the Daten page. Filled once the state is known and
- * again when a file is loaded or removed.
- */
-export function correctionsHint(ctx) {
-  const box = h('div.corrections-hint', {});
-  const fill = () => ctx.api.correctionsState?.().then((s) => {
-    if (!s?.none) return box.replaceChildren();
-    const here = typeof location !== 'undefined' && location.hash.startsWith('#/sichern');
-    const link = here ? h('button.btn-link', { type: 'button', onclick: () => document.getElementById('corrections-file')?.focus() }, t('data.corrections.hintLink'))
-      : h('a', { href: '#/sichern/korrekturen' }, t('data.corrections.hintLink'));
-    return box.replaceChildren(h('div.alert', { role: 'note' }, h('p', {}, t('data.corrections.hint'), ' ', link)));
-  }, () => {});
-  fill();
-  // loaded or removed on the same page: drawn again while the box is on the page
-  const again = () => (box.isConnected ? fill() : document.removeEventListener('corrections-changed', again));
-  if (typeof document !== 'undefined') document.addEventListener('corrections-changed', again);
-  return box;
 }
 
 /**
@@ -195,9 +177,10 @@ export function showBlockers(box, blockers) {
  * preview(), data } of the source (data: the dataset of a file, for the short names of the preview). Master data
  * changed in Dispofold without keeping them: the question with its buttons, as importSteps asks it. blockers: what
  * blocks the planning (the short form of the flow): the button is off until "Trotzdem übernehmen" next to it is ticked.
- * onDone(summary) after the import; the button stays off then. Returns the element to place on the page.
+ * onDone(summary) after the import; the button stays off then. corrections: the source is an extension, whose import
+ * applies a loaded corrections file (the fold to load one). Returns the element to place on the page.
  */
-export function takeOverStep(ctx, { via, current = null, blockers = [], onDone = null }) {
+export function takeOverStep(ctx, { via, current = null, blockers = [], onDone = null, corrections = false }) {
   const result = h('div', { id: 'take-over-result', 'aria-live': 'polite' });
   const steps = importSteps(ctx, result, () => current);
   const keep = h('input', { id: 'take-over-keep', type: 'checkbox', checked: Boolean(current?.changedSinceImport) });
@@ -267,7 +250,19 @@ export function takeOverStep(ctx, { via, current = null, blockers = [], onDone =
   }, true);
   run.id = 'take-over-run';
   showPreview();
-  return h('div', {}, correctionsHint(ctx), shown,
+  // the corrections changed before the import: a question or preview shown before goes, and the preview is asked
+  // again a moment later if the page still stands (a source may lead elsewhere on the same event, its read no longer
+  // holding)
+  const changed = () => {
+    if (imported) return;
+    result.replaceChildren();
+    preview.replaceChildren();
+    previewShown = false;
+    sync();
+    const at = location.hash;
+    setTimeout(() => { if (location.hash === at && !imported) showPreview(); }, 0);
+  };
+  return h('div', {}, corrections && correctionsFold(ctx, current, steps, changed), shown,
     h('div.toolbar', {}, h('label.check-inline', {}, keep, t('data.import.keep')), info(t('help.import.keep'), t('data.import.keep')), run,
       anyway && h('label.check-inline', {}, anyway, t('takeOver.anywayTake'))),
     preview, result);

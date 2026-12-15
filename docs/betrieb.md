@@ -16,6 +16,7 @@ der Download braucht kein GitHub-Konto.
 | Linux (arm64) | `Dispofold-<version>-linux-arm64.deb`, `Dispofold-<version>-linux-aarch64.rpm` | ein Arbeitsplatz mit ARM-Prozessor | verschlüsselte Datei im Benutzerordner |
 | Linux AppImage (x86_64, aarch64) | `Dispofold-<version>-linux-x86_64.AppImage`, `Dispofold-<version>-linux-aarch64.AppImage` | ein Arbeitsplatz, ohne Installation und ohne Adminrechte | verschlüsselte Datei im Benutzerordner |
 | Arch Linux (x86_64, aarch64) | Paket `dispofold-bin` im AUR, aus den deb-Dateien des Release | ein Arbeitsplatz | verschlüsselte Datei im Benutzerordner |
+| Snap (amd64, arm64) | `dispofold_<version>_amd64.snap`, `dispofold_<version>_arm64.snap` | ein Arbeitsplatz, abgeschottet ([Snap](snap.md)) | verschlüsselte Datei im Ordner des Snaps |
 | macOS (Apple Silicon) | `Dispofold-<version>-macos.dmg` | ein Mac mit M-Prozessor | verschlüsselte Datei im Benutzerordner |
 | Update für alle Desktop-Varianten | `dispofold-<version>-update.zip` (signiert) | Updates ohne neuen Installer | |
 
@@ -465,6 +466,7 @@ und `versionen\` mit eingespielten Updates):
 | Windows-Setup | `%LOCALAPPDATA%\Dispofold` (derselbe Ordner wie das Programm) |
 | Windows portabel | der entpackte Programmordner (Datei `PORTABLE` darin) |
 | Linux | `~/.local/share/dispofold` (bzw. `$XDG_DATA_HOME/dispofold`) |
+| Snap | `~/snap/dispofold/common/.local/share/dispofold` (siehe [Snap](snap.md#daten)) |
 | macOS | `~/Library/Application Support/Dispofold` |
 
 Daneben legt das Programmfenster einen Ordner für den Zwischenspeicher der Webansicht an (unter Windows
@@ -575,6 +577,24 @@ Eine einzelne Datei, die ohne Installation und ohne Adminrechte läuft und GTK u
   die installierte Version und dieser Befehl.
 - **Deinstallieren:** `sudo pacman -R dispofold-bin`. Die Daten in `~/.local/share/dispofold` bleiben.
 
+### Linux: Snap
+
+- **Installieren:** `sudo snap install --dangerous ./dispofold_<version>_amd64.snap` (ARM: `_arm64.snap`), nach der
+  Prüfung mit `dispofold-<version>-snap-SHA256SUMS.txt`. Aus dem Snap Store gibt es Dispofold noch nicht. Die Basis
+  `core24` und die Laufzeiten `gnome-46-2404`, `mesa-2404` und `gtk-common-themes` lädt snapd auch dann aus dem
+  Store; ohne Netz siehe [Snap](snap.md#installieren).
+- **Oberfläche:** immer das Programmfenster, auch ohne Grafikbeschleunigung und mit `--browser`.
+- **Ordner:** Der Snap liest ohne Weiteres nur im Benutzerordner. Ordner woanders wählt man mit **Ordner wählen** in
+  der Dateiauswahl des Desktops (Portal); Ordner unter `/media` und `/mnt` gehen nach
+  `sudo snap connect dispofold:removable-media`. Ob ein Ordner außerhalb des Benutzerordners über das Portal lesbar
+  ist, prüft die CI nicht, dort gibt es keine Desktop-Sitzung mit Portal; das ist auf einem echten Desktop zu prüfen.
+- **Update:** aus der Datei installiert die neue Datei genauso installieren, aus dem Store `snap refresh dispofold`.
+  Das Programm aktualisiert sich im Snap nicht selbst; **Einstellungen > Updates** nennt beide Wege.
+- **Zweiter Start:** Läuft Dispofold schon, zeigt ein zweiter Start den Dialog „Dispofold läuft bereits mit diesem
+  Datenordner“ und endet; das offene Fenster kommt dabei nicht nach vorn.
+- **Deinstallieren:** `sudo snap remove dispofold`. snapd legt dabei einen Schnappschuss der Daten an (`snap saved`);
+  mit `--purge` nicht, dann sind die Daten weg. Einzelheiten, auch zu `snap revert`: [Snap](snap.md#daten).
+
 ### macOS: .dmg
 
 Für Macs mit Apple Silicon (M-Prozessor). Ältere Macs mit Intel-Prozessor werden nicht unterstützt.
@@ -613,8 +633,8 @@ Systeme.
 - Vor dem ersten Start einer neuen Version sichert das Programm die Datenbank. Wird die neue Version nicht
   innerhalb von 3 Minuten bereit, kehrt es mit dieser Sicherung zur vorigen Version zurück und meldet das.
 - Java-Laufzeit, Launcher und Programmfenster werden nur mit einem neuen Setup, ZIP, Paket oder dmg erneuert.
-- **Flatpak und AUR-Paket** aktualisiert Flatpak bzw. die Paketverwaltung, nicht das Programm (siehe
-  [Flatpak](flatpak.md#aktualisieren) und [Arch Linux](#arch-linux-aur)). Dort gibt es weder die Frage noch die
+- **Flatpak, AUR-Paket und Snap** aktualisiert Flatpak, die Paketverwaltung bzw. snapd, nicht das Programm (siehe
+  [Flatpak](flatpak.md#aktualisieren), [Arch Linux](#arch-linux-aur) und [Snap](#linux-snap)). Dort gibt es weder die Frage noch die
   Suche, und Update-Dateien lassen sich nicht einspielen.
 - **Zurück zur vorigen Version von Hand:** Ein Update lässt sich nicht mit einer älteren Update-Datei
   zurücknehmen, ältere Versionen lehnt das Programm ab. Wer zurück will, weil die neue Version zwar startet, aber
@@ -683,6 +703,7 @@ Ende, das Programm kürzt oder löscht die Dateien nicht.
 | Windows-Setup | `%LOCALAPPDATA%\Dispofold\daten\logs` |
 | Windows portabel | `<Programmordner>\daten\logs` |
 | Linux | `~/.local/share/dispofold/daten/logs` (bzw. `$XDG_DATA_HOME/dispofold/daten/logs`) |
+| Snap | `~/snap/dispofold/common/.local/share/dispofold/daten/logs` |
 | macOS | `~/Library/Application Support/Dispofold/daten/logs` |
 
 Das Format ist dasselbe wie beim Server: `Datum Zeit Stufe [Klasse] Meldung`. Worauf achten: Zeilen mit `ERROR`,

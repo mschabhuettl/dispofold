@@ -4,9 +4,9 @@ Das Menü **Daten übernehmen** ist für die Arbeit jeden Monat:
 
 - **Übernehmen** liest die Daten für die Planung ein und übernimmt sie, siehe [Übernehmen](#übernehmen).
 - **Zuordnung** gibt es nur mit einer Erweiterung, die sie braucht (siehe [Erweiterungen](erweiterungen.md)).
-- **Sichern** exportiert und holt Sicherungen zurück, siehe [Sichern](#sichern).
 
-Unter **Ausgeben**, **Monate** stehen die Monate, offen oder abgeschlossen, siehe [Monate](#monate).
+Unter **Ausgeben**, **Monate** stehen die Monate, offen oder abgeschlossen, siehe [Monate](#monate). Dateien zum
+Sichern und Weitergeben stehen unter **Einstellungen → Für Fachleute**, siehe [Dateien](#dateien).
 
 Die Rolle „nur lesen“ sieht diese Menüs nicht.
 
@@ -71,10 +71,11 @@ ist, würde das Übernehmen diese Änderungen überschreiben. Das Programm fragt
 - **Trotzdem übernehmen** ersetzt die Stammdaten; die Änderungen gehen verloren.
 - **Abbrechen** übernimmt nichts.
 
-**Demodaten** sind keine Quelle von **Daten übernehmen**. Es gibt sie auf dem leeren Start, solange Dispofold keine
-Daten hat: **Demodaten zum Ausprobieren laden** lädt 150 erfundene Personen in fünf Bereichen mit Eingaben für
-Jänner 2027 (siehe [Schnellstart](schnellstart.md#3-demodaten-laden)). Die Demodaten ersetzen alle Stammdaten; nie
-in einer Installation mit echten Daten laden.
+**Demodaten** sind keine Quelle von **Daten übernehmen**. Es gibt sie nur, solange Dispofold keine echten Daten hat:
+auf dem leeren Start **Demodaten zum Ausprobieren laden** (siehe [Schnellstart](schnellstart.md#3-demodaten-laden))
+und über den Demodaten unter [Dateien](#dateien) **Demodaten laden (Jänner 2027)**. Sie laden 150 erfundene Personen
+in fünf Bereichen mit Eingaben für Jänner 2027, ersetzen alle Stammdaten und löschen die Pläne und Eingaben der
+offenen Monate. Sind echte Daten da, gibt es den Knopf nicht, und Dispofold lehnt die Demodaten ab.
 
 ## Neuer Datensatz, Änderungen aus Dispofold behalten
 
@@ -129,11 +130,17 @@ Unter **Ausgeben**, **Monate** stehen die Monate mit Daten oder Plan, je Zeile d
 **Monat wieder öffnen** öffnet einen abgeschlossenen Monat nach einer Rückfrage. Ein Klick auf den Monat wählt ihn und
 öffnet den Dienstplan. Mehr dazu unter [Monat abschließen](monatsabschluss.md).
 
-## Sichern
+<!-- the former heading "Sichern": links to daten#sichern still land here -->
+<a id="sichern"></a>
 
-Sicherungen und Dateien, für den gewählten Monat: einen Datensatz zurückholen (dieselben zwei Schritte wie unter
-Übernehmen), exportieren, die Korrekturdatei, pseudonymisieren und einen Plan zurückholen. Eine Erweiterung kann
-unter **Für Fachleute** eigene Dateien anbieten.
+## Dateien
+
+Unter **Einstellungen → Für Fachleute** stehen die Dateien zum Sichern und Weitergeben, für den
+gewählten Monat: exportieren, die Korrekturdatei, pseudonymisieren und einen Plan zurückholen. Einen Datensatz holt
+**Datensatz-Datei übernehmen** zurück, mit den Schritten unter **Daten übernehmen** (siehe [Übernehmen](#übernehmen)).
+Ohne Daten oder über den Demodaten lädt **Demodaten laden (Jänner 2027)** nach einer Rückfrage die Demodaten neu; mit
+echten Daten gibt es den Knopf nicht (siehe [Übernehmen](#übernehmen)).
+Eine Erweiterung kann darunter eigene Dateien anbieten (siehe [Erweiterungen](erweiterungen.md)).
 
 ### Was die Dateien enthalten
 
@@ -154,7 +161,7 @@ IT die Datenbank ([betrieb.md](../betrieb.md#sicherung-und-wiederherstellung)). 
 Version bringt die neue Version beim Start selbst auf den aktuellen Stand; danach zeigen geplante Monate einmal
 **Plan veraltet: neu planen**, wenn die neue Version Pläne anders bewertet.
 
-Wer nur die Dateien hat: zuerst den Datensatz unter **Import** einlesen und übernehmen, dann je Monat den Monat
+Wer nur die Dateien hat: zuerst den Datensatz unter **Daten übernehmen** einlesen und übernehmen, dann je Monat den Monat
 wählen und dessen Plan unter **Plan importieren** zurückholen.
 
 ### Exportieren
@@ -205,7 +212,9 @@ Quellsystem. Die Datei bekommt die IT oder wer das Exportprogramm betreut.
 Wer bisher mit einem Exportprogramm und einer Korrekturdatei gearbeitet hat und nun direkt aus einer Erweiterung
 übernimmt (siehe [Erweiterungen](erweiterungen.md)), bringt diese Datei einmal nach Dispofold, am besten vor der
 ersten Übernahme. Ohne sie fehlen der Übernahme die Korrekturen daraus (Einschränkungen, Ausschlüsse, Wochenstunden
-und so weiter), und der Plan gibt Personen Dienste, die sie nie machen.
+und so weiter), und der Plan gibt Personen Dienste, die sie nie machen. Laden lässt sie sich hier und unter **Daten
+übernehmen** im Schritt **Übernehmen** einer Erweiterung, in der zugeklappten Klappe **Korrekturdatei laden**; ist
+eine Datei geladen, nennt die Klappe das Datum.
 
 ![Die Zusammenfassung vor dem Laden einer Korrekturdatei](../screenshots/korrekturdatei-laden.png)
 
@@ -239,8 +248,9 @@ So wirkt die geladene Datei:
   Datei mit den Änderungen aus Dispofold darüber, auch auf einer leeren Datenbank.
 
 Gibt es gar keine Korrekturen (keine geladene Datei, keine Änderung in Dispofold und keine Korrektur aus der letzten
-Übernahme), steht über jeder Übernahme aus einer Erweiterung ein Hinweis mit dem Weg hierher, auf dieser Seite und
-auf den Seiten einer Erweiterung, die Daten liefert. Wer bisher mit einer Korrekturdatei exportiert hat, lädt sie
+Übernahme), steht über jeder Übernahme aus einer Erweiterung ein Hinweis; sein Link öffnet die Klappe **Korrekturdatei
+laden** direkt darunter. Bei einer Datensatz-Datei gibt es weder Hinweis noch Klappe, weil sie die geladene Datei
+nicht anwendet. Wer bisher mit einer Korrekturdatei exportiert hat, lädt sie
 vor dem ersten Übernehmen: Sonst fehlen Einschränkungen, Ausschlüsse und Wochenstunden daraus, und der Plan gibt
 Personen Dienste, die sie nie machen.
 

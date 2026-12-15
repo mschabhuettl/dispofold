@@ -223,17 +223,40 @@ test('the titles and the count of proposals', () => {
   assert.equal(m.proposalCount(null), 0);
 });
 
-test('no area with a minimum demand: a warning before taking over, with the setting and its value', async () => {
-  const { FOLDER_DEMAND, noDemand } = await import('../../plugins/sp5/frontend/take-over.js');
-  const run = (counts, options) => ({ counts, request: { options } });
-  assert.equal(noDemand(run({ areas: 3, areasWithoutDemand: 2 }, { demand: 'history', historyMonths: 12 })), null);
-  assert.equal(noDemand(run({ areas: 0, areasWithoutDemand: 0 }, {})), null);
-  const history = noDemand(run({ areas: 3, areasWithoutDemand: 3 }, { demand: 'history', historyMonths: 6 }));
-  assert.match(history, /„Bedarf: aus der Historie“ und „Monate Historie: 6“/);
-  assert.match(history, /„Bedarf: aus [^“]+“ wählen.*höher als 6/);
-  assert.match(noDemand(run({ areas: 2, areasWithoutDemand: 2 }, { demand: 'history', historyMonths: 0 })), /„Monate Historie“ auf 12 stellen/);
-  assert.match(noDemand(run({ areas: 2, areasWithoutDemand: 2 }, { demand: FOLDER_DEMAND, historyMonths: 12 })),
-    /„Bedarf: aus (?!der Historie)[^“]+“ und .*„Bedarf: aus der Historie“ wählen/);
+test('in the guided flow: what blocks the planning after a run, each with the step that fixes it, and when a run fits', async () => {
+  const { blockersOf, runFits, source } = await import('../../plugins/sp5/frontend/take-over.js');
+  const report = {
+    columns: ['pruefung', 'person', 'schicht', 'status'],
+    rows: [{ pruefung: 'nicht_zugeordnet', schicht: 'X1' }, { pruefung: 'korrektur', person: 'E1', status: 'ungueltig' }],
+    warnings: [],
+    newAreas: [{ areaId: 'DR', name: 'Disposition', days: ['MO'], months: 3, taken: false }],
+  };
+  const run = { id: 'r1', counts: { areas: 3, areasWithoutDemand: 2, newAreasWithoutDemand: 1 }, request: { options: { demand: 'history', historyMonths: 12 } } };
+  // the notices are no blockers; areas without demand and new areas lead to their option, codes without a rule to Zuordnung
+  assert.deepEqual(m.blockerItems(report, run).map((i) => i.kind), ['noDemand', 'newAreas', 'unmapped']);
+  const blockers = blockersOf(report, run);
+  const step = (id) => `#/uebernehmen/${plugin.id}/${id}`;
+  assert.deepEqual(blockers.map((b) => b.href), [step('monat/demand'), step('monat/newAreaDemand'), step('zuordnung')]);
+  assert.match(blockers[0].text, /Mindestbedarf.*Option „Bedarf“ im Schritt Monat einlesen/);
+  assert.match(blockers[1].text, /Option „Bedarf neuer Bereiche aus den letzten Monaten“/);
+  assert.doesNotMatch(blockers[2].text, /Option/);
+  // a blocker starts as a sentence and names its option once; without any history the months, not the demand
+  assert.match(blockers[0].text, /^Für /);
+  assert.equal(blockers[0].text.match(/Option/g).length, 1);
+  const noHistory = blockersOf(report, { ...run, request: { options: { demand: 'history', historyMonths: 0 } } })[0];
+  assert.match(noHistory.text, /Option „Monate Historie“/);
+  assert.doesNotMatch(noHistory.text, /Bedarf/);
+  assert.equal(noHistory.href, step('monat/historyMonths'));
+  assert.deepEqual(blockersOf({ columns: [], rows: [], warnings: [] }, { counts: { areas: 2 } }), []);
+  // a run fits while the server says it is current and the options shown are those it was read with
+  const settings = { options: { demand: 'history', historyMonths: 12 } };
+  assert.equal(runFits({ ...run, current: true }, settings), true);
+  assert.equal(runFits({ ...run, current: true }, { options: { demand: 'history', historyMonths: 6 } }), false);
+  assert.equal(runFits({ ...run, current: false }, settings), false);
+  assert.equal(runFits({ ...run, current: null }, settings), false, 'the folder did not answer in time');
+  assert.equal(runFits(run, settings), false);
+  // the steps up to Ergebnis, Ordner and Zuordnung as the setup
+  assert.deepEqual(source.steps.map((s) => [s.id, Boolean(s.setup)]), [['ordner', true], ['zuordnung', true], ['monat', false], ['ergebnis', false]]);
 });
 
 test('what to look at first after a run: the blockers first, each with the option that changes it, then the rest', () => {

@@ -93,8 +93,8 @@ rechts steht die Rolle). Die Rolle vergibt die IT. Siehe [Rolle „nur lesen“]
 
 **Wie sichere ich meine Daten?** Am Server ist die Sicherung der Datenbank Sache der IT (siehe
 [betrieb.md](../betrieb.md#sicherung-und-wiederherstellung)); im Programm am eigenen Rechner die Ordner `daten` und
-`versionen` kopieren, während Dispofold geschlossen ist. Zusätzlich speichert **Datensatz exportieren** unter **Daten
-übernehmen**, **Sichern** alle Stammdaten und Eingaben als Datei; Pläne exportiert man je Monat als JSON. Was diese
+`versionen` kopieren, während Dispofold geschlossen ist. Zusätzlich speichert **Datensatz exportieren** unter
+**Einstellungen → Für Fachleute** alle Stammdaten und Eingaben als Datei; Pläne exportiert man je Monat als JSON. Was diese
 Dateien nicht enthalten, steht unter [Was die Dateien enthalten](daten.md#was-die-dateien-enthalten).
 
 ## Anmeldung

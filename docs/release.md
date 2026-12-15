@@ -60,6 +60,9 @@ Auf GitHub unter **Settings**, **Secrets and variables**, **Actions**:
      `latest` setzt.
    - `.env.example`: Kommentar über `REGISTRY`.
    - README und Anleitung: Liste der Bezugswege.
+10. Für den Snap Store (siehe [Snap](#snap)) die Variable `SNAP_PUBLISH` = `edge` oder `candidate` und das Secret
+    `SNAPCRAFT_STORE_CREDENTIALS`. Ohne die Variable lädt das Release nichts in den Store; die Snap-Dateien hängen
+    trotzdem am Release.
 
 `RELEASE_TOKEN` und `API_URL` braucht es auf GitHub nicht: Das automatische Job-Token darf Releases anlegen und
 Images nach `ghcr.io` pushen, und die Uploads gehen an die Standardadresse der API. Neue Pakete in `ghcr.io` sind
@@ -159,6 +162,10 @@ Vorher die Version in `CHANGELOG.md` als Abschnitt `## MAJOR.MINOR.PATCH (Datum)
 in die Liste der Releases der Metainfo-Datei des Flatpaks (alles committen). Der Abschnitt wird der Text des
 Releases.
 
+Bekannte Lücke, bis ein Release mit Snap einmal durchgelaufen ist: Die Snap-Jobs des Release (`desktop-snap` mit den
+debs dieses Laufs, `snap-upload`, `snap-store`) lassen sich ohne Tag nicht ausprobieren. Den Lauf bei diesen Jobs
+beobachten (siehe [Snap](#snap)).
+
 Der Release-Workflow macht dann:
 
 1. **Versionsprüfung** des Tags und **die ganze CI** (`ci.yml`). Erst wenn beides grün ist, geht es weiter;
@@ -196,6 +203,10 @@ Der Release-Workflow macht dann:
      installiert und mit dem Selbsttest des Programms geprüft, bevor sie hochgeladen werden. macOS verlangt eine
      Version, die nicht mit 0 beginnt; eine Version `0.y.z` wird dort als `1.y.z` verpackt, die Anwendung darin
      behält `0.y.z`.
+   - **Snap** (Workflow `snap.yml`, Job `desktop-snap`): `dispofold_<version>_amd64.snap` und
+     `dispofold_<version>_arm64.snap`, je Architektur auf einem eigenen Runner aus dem deb dieses Release gebaut,
+     ohne Store installiert und mit dem Selbsttest gestartet. Hochgeladen werden sie vom Job `snap-upload`, der
+     keinen Code des Baus ausführt (siehe [Snap](#snap)).
    - **Flatpak:** `dispofold-<version>-x86_64.flatpak` und `dispofold-<version>-aarch64.flatpak`. Gebaut hat sie
      schon die CI dieses Tags (Workflow `flatpak.yml`): je Architektur auf einem eigenen Runner aus den Quellen
      ohne Netz, mit `flatpak-builder-lint` geprüft, in eine leere Installation installiert und mit dem Selbsttest
@@ -286,6 +297,61 @@ Nicht getestet: echte Desktop-Umgebungen (der Test läuft unter einem X-Server-E
 FUSE (alle Tests entpacken), der Browsermodus (der Browser des Systems erbt Variablen wie `GTK_PATH` oder
 `GIO_MODULE_DIR`, die ins AppImage zeigen), Systeme ohne FUSE mit anderem Aufbau als den genannten. AppImageUpdate und
 `.zsync`-Dateien gibt es nicht; das Programm aktualisiert sich über den eingebauten Updater.
+
+## Snap
+
+Der Snap (`packaging/snap/snapcraft.yaml`, Anleitung für Nutzer: [Snap](snap.md)) nimmt das deb des Release
+unverändert und legt die Datei `PACKAGE_MANAGER` mit `snap refresh dispofold` dazu. Strikt abgeschottet, auf
+`core24` mit der GNOME-Erweiterung (GTK und WebKitGTK aus `gnome-46-2404`), amd64 und arm64. Gebaut wird nur in der
+CI (`snap.yml`): bei Änderungen unter `packaging/snap/` oder `scripts/desktop/` auf einem Branch aus dem deb des
+letzten veröffentlichten Release, im Release aus den debs dieses Laufs. Jeder Lauf installiert den Snap mit
+`--dangerous`, startet den Selbsttest, prüft die Update-Angabe, einen zweiten Start, `snap revert` mit den Daten
+(die ältere Revision lehnt Daten einer neueren Version ab) und das Entfernen mit und ohne Schnappschuss. Das Icon für
+den Store nimmt der Workflow aus dem deb (256x256).
+
+**Kein Tor für das Release:** Die Snaps sind keine Bedingung von `publish` und `promote-images`. Scheitert der Bau
+oder der Upload, erscheint das Release ohne Snaps, und der Job `snap-missing` warnt in der Zusammenfassung des Laufs.
+Nachholen mit „Re-run failed jobs“: Die debs liegen 7 Tage als Artefakte `deb-amd64` und `deb-arm64` im Lauf, danach
+geht das nur mit einem neuen Bau der debs. Ob die Snaps nach dem ersten echten Lauf ein Tor werden, ist offen.
+
+**Store:** Der Name `dispofold` ist im Snap Store reserviert. Hochgeladen wird nur, wenn `SNAP_PUBLISH` und das
+Secret gesetzt sind (das prüft schon der Job `version`; ohne Secret warnt er nur) und die Version das neueste Release
+ist (`scripts/release/snap-channel.sh`, Job `snap-channel`): snapd bringt alle im Kanal auf das, was dort
+freigegeben ist, und ein Patch einer älteren Minor träfe auf Daten einer neueren Version, die der Launcher ablehnt.
+`SNAP_PUBLISH` darf nur `edge` oder `candidate` sein, alles andere lässt `snap-channel` scheitern. `stable` setzt kein
+Workflow, das geht nur von Hand nach einem Test auf einem echten System.
+
+Der Job `snap-store` läuft nach dem Veröffentlichen und nur, wenn die Snaps im Release liegen. Er lädt sie aus dem
+Release, prüft sie gegen `dispofold-<version>-snap-SHA256SUMS.txt`, lädt beide ohne Freigabe hoch (ein zweiter Lauf
+überspringt, was der Store von dieser Version schon hat) und gibt danach beide Revisionen im Kanal frei (`snapcraft
+release` nimmt eine Revision je Aufruf). snapcraft ist auf `9.x/stable` festgelegt. Das Secret erzeugt
+
+```sh
+snapcraft export-login --snaps=dispofold --acls=package_upload,package_release --channels=edge,candidate -
+```
+
+und erreicht nur den Schritt, der hochlädt und freigibt; der Job führt keinen Code des Baus aus. Der Snap beantragt
+keine automatische Verbindung von `removable-media`.
+
+**Von Hand reparieren**, wenn `snap-store` mittendrin scheitert: `snapcraft revisions dispofold` zeigt, was
+hochgeladen ist; fehlt eine Architektur, den Job neu starten. Sind beide da, aber nicht beide freigegeben:
+`snapcraft release dispofold <Revision> <Kanal>` für die fehlende.
+
+**Ungeprüft:** Wie `snap-store` die Revisionen ausliest, ist nie gegen eine echte Ausgabe des Store gelaufen: die
+vierte Spalte (Version) aus `snapcraft revisions dispofold --arch <arch>` und die Nummer aus der Zeile
+`Revision <N> created for 'dispofold'` von `snapcraft upload`. Beides folgt dem Quelltext von snapcraft 9.3.0. Beim
+ersten echten Upload den Lauf beobachten; findet der Job keine Revision, bricht er ab, bevor er etwas freigibt.
+
+**Kein Probelauf ohne Tag:** Die Wege, die nur das Release nimmt, lassen sich vorher nicht ausprobieren: die debs
+als Artefakte `deb-amd64`/`deb-arm64` an `snap.yml` (`release: true`), `snap-upload` in den Entwurf, `snap-missing`
+und `snap-store`. Jeder Lauf auf einem Branch prüft nur den Bau aus dem deb des letzten Release, die Installation und
+den Selbsttest; `snap-channel.sh` prüft die CI mit `test-snap-channel.sh`. Beim ersten Release mit Snap deshalb den Lauf bei
+den Snap-Jobs beobachten. Scheitern sie, erscheint das Release trotzdem,
+ohne Snaps (siehe oben). Die Lücke steht auch am Anfang von [Release](#release).
+
+**Nach der ersten Veröffentlichung im Store** die Doku nachziehen: in `docs/snap.md` und `docs/betrieb.md` (Abschnitt
+„Linux: Snap“) `sudo snap install dispofold` als Weg nennen, mit Kanal und „ab Version X.Y.Z“; README und Anleitung:
+Liste der Bezugswege.
 
 ## Flatpak-Repository
 

@@ -1,7 +1,8 @@
 // Playwright check of the plugin system with the test-only example plugin (plugins/beispiel), on the dev server's
 // mock API: Einstellungen → Erweiterungen lists it off, switching it on after a confirmation shows its menu entry,
 // page (with intro and help link), settings (saved, refused with the plugin's own error text) and its import source
-// on Daten übernehmen (step Quelle, then its step) with the folder picker; readers see its page but neither the switch nor the
+// on Daten übernehmen (step Quelle, then its step) with the folder picker, then the same source in steps (Weiter,
+// a blocker with "Trotzdem weiter", the core's Übernehmen); readers see its page but neither the switch nor the
 // settings; a build
 // without test plugins has none. Desktop: the folder dialog of the window and the plugin's page in the built-in guide.
 //   node scripts/build.mjs && node scripts/build.mjs --test-plugins --out dist-plugins && node scripts/check-plugins.mjs
@@ -125,6 +126,68 @@ try {
   await planner.waitForSelector('#main .alert strong');
   check('the import runs and shows its summary', (await text(planner, '#main .alert strong'))?.includes('Übernahme'), await text(planner, '#main .alert'));
   if (shots) await planner.screenshot({ path: join(shots, 'beispiel-import.png'), fullPage: true });
+  // the same import source in steps (its switch read when the page loads, a new query loads it anew)
+  await planner.evaluate(() => localStorage.setItem('beispiel-schritte', '1'));
+  await planner.goto(`${s.base}/?schritte=1#/uebernehmen/beispiel`);
+  await planner.waitForSelector('#beispiel-take-file');
+  const bar = () => planner.$$eval('#take-over-steps li', (ls) => ls.map((l) => l.textContent).join('|'));
+  check('in steps: its steps after Quelle, the first at its address', (await bar()) === '1 Quelle ✓|2 Datei wählen|3 Prüfen|4 Übernehmen'
+    && planner.url().endsWith('#/uebernehmen/beispiel/wahl'), `${await bar()} ${planner.url()}`);
+  check('in steps: Weiter off until the step is done, saying why', await planner.isDisabled('#take-over-next')
+    && (await text(planner, '#take-over-missing')) === 'Zuerst eine Datei wählen.');
+  await planner.waitForFunction(() => document.querySelector('#beispiel-file option')?.value === '/srv/dispofold/quellen');
+  await planner.click('.folder-picker button:text("2027/")');
+  await planner.click('.folder-picker button:text("daten.json")');
+  await planner.waitForFunction(() => document.querySelector('.folder-picker p')?.textContent.includes('2027/daten.json'));
+  await planner.click('#beispiel-take-file');
+  await planner.waitForFunction(() => !document.querySelector('#take-over-next')?.disabled);
+  await planner.click('#take-over-next');
+  await planner.waitForSelector('#beispiel-chosen');
+  check('in steps: Weiter leads to the next step, the one before done', planner.url().endsWith('#/uebernehmen/beispiel/pruefen')
+    && (await bar()).startsWith('1 Quelle ✓|2 Datei wählen ✓|3 Prüfen'), await bar());
+  await planner.waitForSelector('#take-over-blockers li');
+  check('in steps: a blocker is listed with its link, Weiter only with "Trotzdem weiter"', (await text(planner, '#take-over-blockers li'))
+    === 'Die Korrekturdatei ist nicht als angewendet mitgegeben' && await planner.isDisabled('#take-over-next')
+    && (await planner.getAttribute('#take-over-blockers li a', 'href')) === '#/uebernehmen/beispiel/pruefen', await text(planner, '#take-over-blockers'));
+  await planner.check('#take-over-anyway');
+  await planner.waitForFunction(() => !document.querySelector('#take-over-next')?.disabled);
+  await planner.click('#take-over-next');
+  await planner.waitForSelector('#take-over-run');
+  check('in steps: the core\'s Übernehmen names the blocker passed over', (await text(planner, '#take-over-skipped'))?.includes('nicht als angewendet'),
+    await text(planner, '#take-over-skipped'));
+  // the corrections fold in the core's Übernehmen: the note opens it with the focus in its file field, the address stays
+  const at = planner.url();
+  await planner.click('.corrections-hint a');
+  await planner.waitForFunction(() => document.activeElement?.id === 'corrections-file', null, { timeout: 5000 }).catch(() => {});
+  check('the note opens the corrections fold, the focus in its file field', await planner.$eval('#corrections-fold', (f) => f.open)
+    && (await planner.evaluate(() => document.activeElement?.id)) === 'corrections-file' && planner.url() === at,
+    `${await planner.evaluate(() => document.activeElement?.tagName)} ${planner.url()}`);
+  // a file loaded there: the preview shown before goes, Übernehmen waits for the new one (asked again, held back here)
+  if (!(await planner.isChecked('#take-over-keep'))) await planner.check('#take-over-keep');
+  await planner.waitForSelector('#take-over-preview .alert');
+  await planner.waitForFunction(() => !document.querySelector('#take-over-run')?.disabled);
+  let asked = 0;
+  await planner.route('**/api/import/plugin/beispiel/preview', async (route) => {
+    asked++;
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  await planner.setInputFiles('#corrections-file', { name: 'korrekturen.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ format: 'dispofold/corrections', version: 2, people: {} })) });
+  await planner.locator('#corrections-fold').getByRole('button', { name: 'Korrekturdatei laden', exact: true }).click();
+  await planner.locator('#corrections-confirm').getByRole('button', { name: 'Laden', exact: true }).click();
+  await planner.waitForFunction(() => !document.querySelector('#take-over-preview .alert'));
+  check('a corrections file loaded in the fold drops the preview, Übernehmen off until the new one', await planner.isDisabled('#take-over-run'));
+  await planner.waitForSelector('#take-over-preview .alert');
+  check('then the preview is asked again and Übernehmen is free', asked === 1 && await planner.isEnabled('#take-over-run'), `asked ${asked}`);
+  await planner.unroute('**/api/import/plugin/beispiel/preview');
+  await planner.evaluate(() => fetch('/api/data/corrections/loaded', { method: 'DELETE' }));
+  if (await planner.isChecked('#take-over-keep')) await planner.uncheck('#take-over-keep');
+  await planner.click('#take-over-run');
+  await planner.waitForSelector('#take-over-result .alert strong');
+  check('in steps: the import runs with the request of the source', (await text(planner, '#take-over-result .alert strong'))?.includes('Übernahme'),
+    await text(planner, '#take-over-result'));
+  await planner.evaluate(() => localStorage.removeItem('beispiel-schritte'));
 
   const reader = await session(s.base, 'ansicht');
   await open(reader, s.base, 'plugin/beispiel/start');

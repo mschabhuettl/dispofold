@@ -45,6 +45,7 @@ function setup({ changed = false, fail = null } = {}) {
       return { changed: true, kept: 1, conflicts: [{ personId: 'P1', field: 'weeklyHours' }], notes: [] };
     },
     exportDataset: async () => null,
+    correctionsState: async () => ({ none: false, loaded: null }),
   };
   let invalidated = 0;
   const ctx = { api, month: '2027-01', setMonth() {}, invalidateDataset: () => { invalidated++; },
@@ -140,6 +141,19 @@ test('an error shows with all its messages in a shared result region', async () 
   await el.button('Übernehmen').click();
   assert.equal(el.tagName, 'DIV');
   assert.match(result.textContent, /Ungültig.*Erster.*Zweiter/);
+});
+
+test('an error that names where to fix it (an address in the program) links there; another address is no link', async () => {
+  const shown = (params) => {
+    const result = document.createElement('div');
+    const steps = importSteps(setup().ctx, result);
+    return steps.errorAlert(new ApiError(409, 'Neu einlesen', 'plugin.demo.stale', params));
+  };
+  const link = shown({ href: '#/uebernehmen/demo/monat' }).all().find((e) => e.tagName === 'A');
+  assert.equal(link?.getAttribute('href'), '#/uebernehmen/demo/monat');
+  assert.equal(link.textContent, 'Zum Schritt, der das behebt');
+  assert.equal(shown({ href: 'https://example.org' }).all().some((e) => e.tagName === 'A'), false);
+  assert.equal(shown({}).all().some((e) => e.tagName === 'A'), false);
 });
 
 // the step Übernehmen of the guided flow: the button is the confirmation
@@ -283,4 +297,40 @@ test('a button made locked and unlocked by its form later is usable again after 
   take.disabled = false;
   await take.click().catch(() => {});
   assert.equal(take.disabled, false);
+});
+
+test('a corrections file loaded or removed in the fold: the preview shown is asked again, the question shown before goes', async () => {
+  const listeners = {};
+  const saved = globalThis.document;
+  globalThis.document = { ...saved, addEventListener: (type, fn) => { (listeners[type] ??= []).push(fn); } };
+  const connected = Object.getOwnPropertyDescriptor(FakeElement.prototype, 'isConnected');
+  Object.defineProperty(FakeElement.prototype, 'isConnected', { configurable: true, get: () => true });
+  globalThis.location = { hash: '#/uebernehmen/xx/uebernehmen' };
+  try {
+    const { ctx, calls } = setup();
+    const current = { changedSinceImport: true, people: [] };
+    const el = takeOverStep(ctx, { via: viaOf(ctx), current, corrections: true });
+    await tick();
+    assert.equal(calls.filter((c) => c[0] === 'preview').length, 1);
+    await Promise.all((listeners['corrections-changed'] ?? []).map((f) => f()));
+    await tick();
+    assert.equal(calls.filter((c) => c[0] === 'preview').length, 2, 'the preview follows the corrections now in effect');
+    // a source that leads elsewhere on the same event (its read no longer holds): no preview with the old read
+    await Promise.all([...(listeners['corrections-changed'] ?? []).map((f) => f()), (async () => { location.hash = '#/uebernehmen/xx/monat'; })()]);
+    await tick();
+    assert.equal(calls.filter((c) => c[0] === 'preview').length, 2, 'the page was left: nothing asked');
+    // the import through a plugin's own page: the preview with its confirmation goes
+    const flow = importFlow(ctx, 'xx', () => ({ month: '2027-01' }), { current });
+    await flow.button('Übernehmen').click();
+    assert.ok(flow.button('Jetzt übernehmen'), 'the preview with its confirmation is shown');
+    await Promise.all((listeners['corrections-changed'] ?? []).map((f) => f()));
+    await tick();
+    assert.equal(flow.button('Jetzt übernehmen'), undefined);
+    assert.ok(el.button('Übernehmen'));
+  } finally {
+    delete globalThis.location;
+    globalThis.document = saved;
+    if (connected) Object.defineProperty(FakeElement.prototype, 'isConnected', connected);
+    else delete FakeElement.prototype.isConnected;
+  }
 });

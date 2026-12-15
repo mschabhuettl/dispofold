@@ -205,12 +205,14 @@ class Sp5PluginTest {
     @Test
     void importNeedsAFolderAndAMapping() throws IOException {
         json().body("{\"month\":\"2027-01\"}").post("/api/import/plugin/sp5/preview").then().statusCode(400)
-                .body("code", equalTo("plugin.sp5.noMapping"));
+                .body("code", equalTo("plugin.sp5.noMapping"))
+                .body("error", equalTo("Die Zuordnung fehlt (Daten übernehmen → Zuordnung)"));
         ObjectNode s = settings("ordner");
         s.put("root", "");
         json().body(s).put("/api/plugins/sp5/einstellungen").then().statusCode(200);
         json().body("{\"month\":\"2027-01\"}").post("/api/import/plugin/sp5/preview").then().statusCode(400)
-                .body("code", equalTo("plugin.sp5.noFolder"));
+                .body("code", equalTo("plugin.sp5.noFolder"))
+                .body("error", equalTo("Der Ordner fehlt (Daten übernehmen → Ordner)"));
         json().body(settings("ordner")).put("/api/plugins/sp5/einstellungen").then().statusCode(200);
         json().body("{\"month\":\"2027-13\"}").post("/api/import/plugin/sp5/preview").then().statusCode(400)
                 .body("code", equalTo("plugin.sp5.failed"))

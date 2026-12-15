@@ -17,7 +17,8 @@ die ganze Seite.
 
 ## 1. Demodaten laden
 
-Die Demodaten gibt es auf einer leeren Installation: Der **Dienstplan** zeigt dort **Noch keine Daten**.
+Die Demodaten gibt es nur ohne echte Daten: auf einer leeren Installation, deren **Dienstplan** **Noch keine Daten**
+zeigt, und über den Demodaten zum Neuladen unter **Einstellungen → Für Fachleute**.
 
 1. **Demodaten zum Ausprobieren laden** klicken.
 2. Der Dienstplan wechselt von selbst in den Monat der Demodaten, Jänner 2027 (1), und zeigt die 150 Personen (2).
@@ -244,10 +245,10 @@ nach dem Häkchen **Trotzdem abschließen** (siehe [Monat abschließen](monatsab
 Die Wochenstunden von Waltraud Erlenhuber und der Bedarf der Notrufannahme wurden in Dispofold geändert. Damit der
 nächste Datensatz aus dem Quellsystem sie schon enthält, bekommt das Exportprogramm eine Korrekturdatei:
 
-1. **Daten übernehmen**, Reiter **Sichern**, Abschnitt **Korrekturdatei**.
+1. **Einstellungen → Für Fachleute**, Abschnitt **Korrekturdatei**.
 2. **Änderungen als Korrekturdatei exportieren** klicken. Der Browser speichert `korrekturen.json`.
 
-![Daten, Sichern mit dem Abschnitt Korrekturdatei](../screenshots/beispiel-korrekturdatei-ganz.png)
+![Für Fachleute mit dem Abschnitt Korrekturdatei](../screenshots/beispiel-korrekturdatei-ganz.png)
 
 ![Die Meldung nach dem Speichern der Korrekturdatei](../screenshots/beispiel-korrekturdatei.png)
 

@@ -67,6 +67,8 @@ public class ImportResource {
 
     /** Synthetic demo dataset (150 invented people, January 2027), bundled at build time. */
     static final String DEMO_RESOURCE = "/demo/demo-dataset-2027-01.synthetic.json";
+    /** The source of the demo data (frontend/src/lib/demo.js). */
+    static final String DEMO_SOURCE = "synthetic";
 
     /**
      * @param kept fields, exclusions and demand areas carried over from Dispofold
@@ -117,7 +119,16 @@ public class ImportResource {
                 throw ApiErrors.error(Status.INTERNAL_SERVER_ERROR, "import.demoMissing",
                         "Demodaten fehlen im Programm");
             }
-            return save(mapper.readValue(in, Dataset.class), null, replace, false, false);
+            Dataset demo = mapper.readValue(in, Dataset.class);
+            // Only over no data or the demo data: over real data it would drop their plans and inputs, which no
+            // dataset file brings back. Checked under the lock of the save, so no import of real data comes between.
+            synchronized (Store.DATASET_LOCK) {
+                if (store.dataset().filter(d -> !DEMO_SOURCE.equals(d.source()) && !d.people().isEmpty()).isPresent()) {
+                    throw ApiErrors.error(Status.CONFLICT, "import.demoRealData",
+                            "Die Demodaten ersetzen keine echten Daten");
+                }
+                return save(demo, null, replace, false, false);
+            }
         }
     }
 

@@ -669,6 +669,12 @@ fn in_flatpak() -> bool {
     Path::new("/.flatpak-info").is_file()
 }
 
+/// snapd names the snap in its environment. A strict snap starts no program of the host, and its xdg-open hands the
+/// host only web addresses, not the launch file, so there too the program window is the front end.
+fn in_snap(env: impl Fn(&str) -> Option<String>) -> bool {
+    env("SNAP_NAME").is_some_and(|n| n == "dispofold")
+}
+
 /// Evidence that WebKitGTK would render in software on this Linux machine, as a reason for the user, or None. Only
 /// what is demonstrable counts: Mesa forced to software by the environment, or no render node of a GPU that the
 /// user may open (and no NVIDIA device). In doubt the answer is None, which means the window.
@@ -709,11 +715,11 @@ enum Front {
     Browser { software: Option<String> },
 }
 
-/// Front end of the interface. Windows, macOS, the Flatpak (whose loopback the host's browser cannot reach) and the self-test
-/// always use the window. On Linux `--window` and `--browser` decide, else the browser only when software rendering
+/// Front end of the interface. Windows, macOS, the Flatpak (whose loopback the host's browser cannot reach), the snap
+/// (which cannot start the host's browser) and the self-test always use the window. On Linux `--window` and `--browser` decide, else the browser only when software rendering
 /// is demonstrable (`software`, the reason; WebKitGTK is not fluent without a GPU).
-fn front_end(linux: bool, flatpak: bool, selftest: bool, args: &Args, software: Option<&str>) -> Front {
-    if !linux || flatpak || selftest || args.window {
+fn front_end(linux: bool, sandbox: bool, selftest: bool, args: &Args, software: Option<&str>) -> Front {
+    if !linux || sandbox || selftest || args.window {
         return Front::Window;
     }
     if args.browser {
@@ -780,7 +786,7 @@ fn main() {
     let core = Arc::new(Core::new(protocol::random_bytes::<32>(), downloads, selftest));
     let linux = cfg!(target_os = "linux");
     let software = if linux { software_rendering(Path::new("/dev"), |k| std::env::var(k).ok()) } else { None };
-    let front = front_end(linux, in_flatpak(), core.selftest.is_some(), &args, software.as_deref());
+    let front = front_end(linux, in_flatpak() || in_snap(|k| std::env::var(k).ok()), core.selftest.is_some(), &args, software.as_deref());
     if let Front::Browser { software: Some(why) } = &front {
         eprintln!("dispofold: software rendering ({why}), the interface opens in the browser; --window opens the program window");
     }
@@ -993,6 +999,14 @@ mod tests {
                 assert_eq!(front(linux, flatpak, selftest, v, Some("x")), Front::Window);
             }
         }
+    }
+
+    #[test]
+    fn the_snap_is_recognized_by_its_name() {
+        let env = |name: Option<&'static str>| move |k: &str| (k == "SNAP_NAME").then_some(name).flatten().map(String::from);
+        assert!(in_snap(env(Some("dispofold"))));
+        assert!(!in_snap(env(Some("firefox"))));
+        assert!(!in_snap(env(None)));
     }
 
     fn dev(tag: &str, entries: &[&str]) -> PathBuf {

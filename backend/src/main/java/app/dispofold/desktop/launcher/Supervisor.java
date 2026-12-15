@@ -51,6 +51,8 @@ final class Supervisor {
      * Flatpak or the package manager updates the program.
      */
     boolean managed = Sandbox.flatpak() || Sandbox.packageManager(Sandbox.packageMarker()).isPresent();
+    /** The update command of a package with the marker (null without one): named when the data are newer. */
+    String packageCommand = Sandbox.packageManager(Sandbox.packageMarker()).filter(c -> !c.isEmpty()).orElse(null);
     private volatile boolean quitting;
     private volatile AppRunner.Child current;
     /** Versions backed up before their first start during this run of the launcher. */
@@ -105,6 +107,17 @@ final class Supervisor {
             String version = choice.version().toString();
             if (!choice.trial()) {
                 VersionState state = state();
+                if (state.lastStarted != null && Version.parse(state.lastStarted).isNewerThan(choice.version())
+                        && packageCommand != null) {
+                    // for example after snap revert: the package manager brings the newer version back
+                    ui.fail("desktop.version.dataNewerPackage", Map.of("version", version,
+                            "lastStarted", state.lastStarted, "command", packageCommand),
+                            "Dispofold kann Version " + version + " nicht starten: Die Daten wurden zuletzt mit der"
+                            + " neueren Version " + state.lastStarted + " verwendet. Bitte mindestens Version "
+                            + state.lastStarted + " wieder installieren, mit \"" + packageCommand + "\". Die Daten"
+                            + " bleiben unverändert.");
+                    return 1;
+                }
                 if (state.lastStarted != null && Version.parse(state.lastStarted).isNewerThan(choice.version())) {
                     ui.fail("desktop.version.dataNewer", Map.of("version", version, "lastStarted", state.lastStarted),
                             "Dispofold kann Version " + version + " nicht starten: Die Daten wurden zuletzt"
