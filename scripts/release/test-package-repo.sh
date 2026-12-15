@@ -40,7 +40,7 @@ if [ -z "${GPG_KEY_ID:-}" ]; then
   mkdir -m 700 "$GPG_HOMEDIR"
   gpg --homedir "$GPG_HOMEDIR" --batch --quiet --passphrase '' \
     --quick-gen-key "Dispofold throwaway test key <test@dispofold.invalid>" rsa4096 sign never
-  GPG_KEY_ID=$(gpg --homedir "$GPG_HOMEDIR" --list-secret-keys --with-colons | awk -F: '/^fpr/ {print $10; exit}')
+  GPG_KEY_ID=$(gpg --homedir "$GPG_HOMEDIR" --list-secret-keys --with-colons | awk -F: '/^fpr/ && !f {f = $10} END {print f}')
   export GPG_KEY_ID
   gpg --homedir "$GPG_HOMEDIR" --armor --export "$GPG_KEY_ID" > "$PUBLIC_KEY"
 fi
@@ -115,11 +115,12 @@ case $kind in
       docker cp "$WORK/dispofold.repo" "$NAME:/etc/yum.repos.d/dispofold.repo"
       install='dnf -y -q install dispofold'
       update='dnf -y -q --refresh upgrade dispofold'
-      refresh='dnf clean all > /dev/null && dnf -y makecache --repo dispofold'
+      # without skip_if_unavailable=False dnf only skips a source whose metadata fail the check
+      refresh='dnf clean all > /dev/null && dnf -y --setopt=skip_if_unavailable=False makecache --repo dispofold'
     else
       docker cp "$WORK/dispofold.repo" "$NAME:/etc/zypp/repos.d/dispofold.repo"
-      install='zypper -n --gpg-auto-import-keys install dispofold > /dev/null'
-      update='zypper -n refresh -f dispofold && zypper -n update dispofold > /dev/null'
+      install='zypper -n -q --gpg-auto-import-keys install dispofold'
+      update='zypper -n refresh -f dispofold && zypper -n -q update dispofold'
       refresh='zypper -n refresh -f dispofold'
     fi
     version="rpm -q --qf '%{VERSION}' dispofold"
