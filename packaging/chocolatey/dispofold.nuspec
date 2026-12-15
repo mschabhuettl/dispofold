@@ -32,7 +32,7 @@ licence key, no account, no internet connection needed.
 - **Install:** the package downloads the Windows setup of the release from GitHub, checks its SHA-256 and runs it
   silently. The setup installs for the account that runs Chocolatey, into `%LOCALAPPDATA%\Dispofold`. If Chocolatey
   runs under another account than the one that uses Dispofold (a separate administrator account or SYSTEM), the
-  program lands in that account's profile.
+  program lands in that account's profile. The install then says so in a warning, naming both accounts.
 - **Updates:** with `choco upgrade dispofold`. The package tells the program so; it then neither looks for nor
   installs updates of its own.
 - **Uninstall:** `choco uninstall dispofold` removes the program; the user's data (folders `daten` and `versionen`)

@@ -205,10 +205,22 @@ jobs:
 
   release-images:
     # Only in the check: the image steps of the release (amd64, then arm64 with the last stage emulated, both
-    # archives with their SHA-256 file), without pushing or uploading
+    # archives with their SHA-256 file), without uploading; the registry steps (push, copy to Docker Hub, test of
+    # the pushed images, then latest and <major>.<minor>) against two registries on the runner standing in for
+    # REGISTRY and Docker Hub. Nothing leaves the runner; no variable or secret of the release is read.
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+    services:
+      registry:
+        image: registry:2.8.3@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373
+        ports: ["5000:5000"]
+      hub:
+        image: registry:2.8.3@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373
+        ports: ["5001:5000"]
+    env:
+      REG: localhost:5000/ci
+      HUB: localhost:5001/ci
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
@@ -236,9 +248,43 @@ jobs:
             docker image inspect -f '{{.Architecture}}' dispofold.invalid/dispofold-backend:0.0.0 | grep -qx "$arch"
             docker image inspect -f '{{.Architecture}}' dispofold.invalid/dispofold-frontend:0.0.0 | grep -qx "$arch"
             ARCH=$arch scripts/release/save-images.sh 0.0.0 images-out
+            scripts/release/push-images.sh 0.0.0 "$REG" "$arch"
           done
           cat images-out/dispofold-0.0.0-SHA256SUMS.txt
           (cd images-out && sha256sum -c dispofold-0.0.0-SHA256SUMS.txt)
           # each archive holds the images of its platform only, the database included
           scripts/release/image-platforms.py images-out/dispofold-0.0.0-images.tar.gz amd64
           scripts/release/image-platforms.py images-out/dispofold-0.0.0-images-arm64.tar.gz arm64
+      - name: Registry steps of the release
+        run: |
+          digest() { docker buildx imagetools inspect "$1" | awk '$1 == "Digest:" && !d { d = $2 } END { print d }'; }
+          tags() { curl -fsS "http://${1%%/*}/v2/${1#*/}/dispofold-$2/tags/list" | jq -r '.tags | sort | join(" ")'; }
+          expect() { [ "$1" = "$2" ] || { echo "expected '$2', got '$1'" >&2; exit 1; }; }
+          scripts/release/push-images.sh 0.0.0 "$REG" manifest
+          scripts/release/push-images.sh 0.0.0 "$HUB" copy "$REG"
+          for s in backend frontend; do
+            # before the test only <version>: latest and <major>.<minor> wait for it
+            expect "$(tags "$REG" "$s")" "0.0.0 0.0.0-amd64 0.0.0-arm64"
+            expect "$(tags "$HUB" "$s")" "0.0.0"
+            docker buildx imagetools inspect --raw "$HUB/dispofold-$s:0.0.0" \
+              | jq -e '[.manifests[].platform.architecture] | sort == ["amd64", "arm64"]'
+          done
+          scripts/release/check-registry-images.sh 0.0.0 "$REG" "$HUB"
+          scripts/release/check-registry-images.sh 0.0.0 "$HUB"
+          # a checkout without tags: 0.0.0 counts as the newest version
+          export ALLOW_UNTAGGED=1 # the version 0.0.0 of this check has no tag
+          expect "$(scripts/release/image-tags.sh 0.0.0 | tr '\n' ' ')" "0.0.0 0.0 latest "
+          PER_ARCH=1 scripts/release/push-images.sh 0.0.0 "$REG" promote
+          scripts/release/push-images.sh 0.0.0 "$HUB" promote
+          for s in backend frontend; do
+            expect "$(tags "$REG" "$s")" "0.0 0.0.0 0.0.0-amd64 0.0.0-arm64 latest latest-amd64 latest-arm64"
+            expect "$(tags "$HUB" "$s")" "0.0 0.0.0 latest"
+            v=$(digest "$REG/dispofold-$s:0.0.0")
+            for ref in "$REG/dispofold-$s:0.0" "$REG/dispofold-$s:latest" "$HUB/dispofold-$s:0.0" "$HUB/dispofold-$s:latest"; do
+              expect "$(digest "$ref")" "$v"
+            done
+            for arch in amd64 arm64; do
+              expect "$(digest "$REG/dispofold-$s:latest-$arch")" "$(digest "$REG/dispofold-$s:0.0.0-$arch")"
+            done
+          done
+          echo "registry steps passed"
