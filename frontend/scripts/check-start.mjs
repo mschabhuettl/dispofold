@@ -136,10 +136,12 @@ try {
     page.once('dialog', (d) => d.accept());
     await page.click('#take-over-next');
     await page.waitForURL((u) => u.hash === `#/uebernehmen/${offSource.id}`);
-    await page.locator('#take-over-steps [aria-current="step"]').waitFor();
+    // a source already set up (its settings kept while it was off) shows the short form, without the step bar
+    await page.locator('#take-over-steps [aria-current="step"], #take-over-setup').first().waitFor();
     const on = (await page.evaluate(async () => (await fetch('/api/extensions')).json())).find((x) => x.id === offSource.id)?.enabled;
-    const current = await page.locator('#take-over-steps [aria-current="step"]').innerText();
-    check('Weiter switches it on and opens its step after Quelle', on === true && current.startsWith('2 '), current);
+    const short = await page.locator('#take-over-setup').count() === 1;
+    const current = short ? 'Kurzform' : await page.locator('#take-over-steps [aria-current="step"]').innerText();
+    check('Weiter switches it on and opens its step after Quelle, or its short form', on === true && (short || current.startsWith('2 ')), current);
     await page.evaluate((id) => fetch(`/api/extensions/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ enabled: false }) }), offSource.id);
   }
