@@ -28,6 +28,10 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
 - Chocolatey-Paket für das Windows-Setup (siehe [docs/release.md](docs/release.md)). Läuft die Installation erhöht
   unter einem anderen Konto als dem angemeldeten, warnt sie davor und nennt beide Konten, denn das Programm landet
   dann im Profil des anderen Kontos.
+- Daten übernehmen: Bei einer Übernahme aus einer Erweiterung lässt sich die Korrekturdatei jetzt direkt im Schritt
+  **Übernehmen** laden, in der Klappe **Korrekturdatei laden**; der Hinweis, solange es keine Korrekturen gibt, öffnet
+  sie. Eine Vorschau von vorher fällt nach dem Laden weg und wird neu gezeigt. Die Datensatz-Datei hat weder Hinweis
+  noch Klappe (siehe [Daten](docs/anleitung/daten.md#korrekturdatei-laden)).
 
 ## 0.57.0 (2026-12-15)
 
