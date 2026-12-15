@@ -94,7 +94,9 @@ case "$TARGET" in
     ;;
   appimage)
     "$ROOT/scripts/desktop/appimage-tools.sh"
-    tauri --bundles appimage --verbose # the output of linuxdeploy, otherwise hidden
+    # libjvm.so is part of the bundled Java runtime (runtime/lib/server), loaded by its java launcher; linuxdeploy,
+    # which follows the dependencies of every ELF file in the AppImage, would look for it on the system
+    LINUXDEPLOY_EXCLUDED_LIBRARIES='libjvm.so' tauri --bundles appimage --verbose # --verbose: linuxdeploy's output
     "$ROOT/scripts/desktop/appimage-tools.sh" --check
     no_build_paths target/release/dispofold
     images=(target/release/bundle/appimage/Dispofold_"${VERSION}"_*.AppImage)
