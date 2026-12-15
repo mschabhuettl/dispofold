@@ -23,6 +23,8 @@ Wo die Oberfläche erscheint:
   "Beenden", sein Schließen beendet Dispofold ebenfalls. Einzelheiten: `desktop-shell/`.
 - **Flatpak:** immer im Programmfenster, auch mit `--browser`. Die Sandbox hat kein Netz, der Browser des Rechners erreicht ihren
   Loopback-Proxy also nicht (siehe [Flatpak](flatpak.md)).
+- **Snap:** ebenso immer im Programmfenster, auch mit `--browser`. Ein strikter Snap startet kein Programm des Rechners,
+  und sein `xdg-open` reicht nur Webadressen weiter, nicht die Startdatei (siehe [Snap](snap.md)).
 
 In beiden Fällen ist das Programm der einzige Client der App: dasselbe Zeilenprotokoll, derselbe Beweis, dieselbe
 Challenge und derselbe Header `X-Dispofold-Session` (siehe unten). Der Browser bekommt das Geheimnis der App nie
@@ -59,7 +61,7 @@ Aufbau, wie ihn das Programmfenster ausliefert (Packaging: siehe `scripts/deskto
   app/bundle.json          Version der mitgelieferten App (unsigniert, siehe unten)
   app/app/quarkus-run.jar  die Quarkus-App aus backend/target/quarkus-app
   LICENSE, THIRD_PARTY.md, PORTABLE (nur portabel)
-  PACKAGE_MANAGER          nur aus einem Paket, das die Paketverwaltung aktualisiert (AUR, MSIX, Chocolatey)
+  PACKAGE_MANAGER          nur aus einem Paket, das die Paketverwaltung aktualisiert (AUR, MSIX, Chocolatey, Snap)
 ```
 
 Das Fenster startet `runtime/bin/java[w] -jar app/dispofold-launcher.jar --shell --program-dir <Programmordner>`.
@@ -78,7 +80,7 @@ Programmordner bringt Flatpak oder die Paketverwaltung die Updates. Dann startet
 App, nie eine selbst installierte aus `versionen/`, und übernimmt nichts aus `versionen/eingang/`. Die App fragt nicht
 nach der Update-Suche, prüft keine Quelle und lehnt alle Update-Aufrufe ab (`desktop.update.flatpak` bzw.
 `desktop.update.packageManager`). Die erste Zeile von `PACKAGE_MANAGER` ist der Befehl, den Einstellungen > Updates
-nennt (im AUR-Paket `yay -Syu dispofold-bin`, im Chocolatey-Paket `choco upgrade dispofold`, das die Datei nach dem
+nennt (im AUR-Paket `yay -Syu dispofold-bin`, im Snap `snap refresh dispofold`, im Chocolatey-Paket `choco upgrade dispofold`, das die Datei nach dem
 Setup schreibt und dessen Uninstaller sie wieder entfernt; im MSIX-Paket für den Microsoft Store leer: der Store bringt
 die Updates). Launcher und App finden die Datei neben `runtime/`, also neben
 `java.home` der mitgelieferten Laufzeit. Im Flatpak gilt nur das Flatpak.
@@ -216,6 +218,7 @@ dessen Parameter), `desktop.update.rolledBack` (`version`), `desktop.version.dam
 `failed`: `desktop.protocol.invalid`, `desktop.launcher.usage`, `desktop.launcher.programDirMissing`,
 `desktop.launcher.error` (`type`),
 `desktop.translocated`, `desktop.dataFolder.unsafe`, `desktop.version.dataNewer` (`version`, `lastStarted`),
+`desktop.version.dataNewerPackage` (`version`, `lastStarted`, `command`: die erste Zeile von `PACKAGE_MANAGER`),
 `desktop.app.startFailed` (`version`), `desktop.app.crashed` (`version`, `code`).
 
 ### Passwort und Datenbank
@@ -378,7 +381,8 @@ mit, gewinnt diese.
 - **Ältere Version:** Eine Version, die älter ist als `lastStarted`, startet nicht. Das kann passieren, wenn
   `current` beschädigt ist und nur eine ältere übrig bleibt. Dann erscheint eine Meldung, man soll mindestens
   `lastStarted` neu installieren. Die Daten bleiben unverändert, eine ältere Version läuft also nie auf einem
-  neueren Schema.
+  neueren Schema. In einem Paket mit `PACKAGE_MANAGER` (etwa nach `snap revert`) nennt die Meldung dessen Befehl
+  (`desktop.version.dataNewerPackage`).
 
 `state.json` und `einstellungen.json` werden atomar geschrieben: temporäre Datei, `fsync`, dann Umbenennen. Ist
 `state.json` trotzdem unlesbar, legt der Launcher sie als `state.json.beschaedigt` beiseite und meldet das. Er

@@ -103,7 +103,8 @@ pub fn unique_path(dir: &Path, name: &str, exists: impl Fn(&Path) -> bool) -> Pa
 }
 
 /// German text for a code from the launcher or the window itself; None for an unknown code.
-/// Parameters are ids, versions and numbers (never names or paths) and are filled in as they come.
+/// Parameters are ids, versions, numbers and a package's update command (never names or paths) and are filled in as
+/// they come.
 pub fn known_text(code: &str, params: &serde_json::Map<String, serde_json::Value>) -> Option<String> {
     let text = match code {
         "desktop.password.wrong" => "Das Passwort ist falsch.",
@@ -137,6 +138,9 @@ pub fn known_text(code: &str, params: &serde_json::Map<String, serde_json::Value
             (\";\" oder \"${\"). Bitte einen anderen Ordner verwenden.",
         "desktop.version.dataNewer" => "Die Daten wurden zuletzt mit der neueren Version {lastStarted} geöffnet. \
             Version {version} kann sie nicht verwenden. Bitte die neuere Version installieren.",
+        "desktop.version.dataNewerPackage" => "Die Daten wurden zuletzt mit der neueren Version {lastStarted} \
+            geöffnet. Version {version} kann sie nicht verwenden. Bitte mindestens Version {lastStarted} wieder \
+            installieren, mit \u{201e}{command}\u{201c}. Die Daten bleiben unverändert.",
         "desktop.app.startFailed" => "Dispofold {version} konnte nicht gestartet werden.",
         "desktop.app.crashed" => "Dispofold {version} wurde unerwartet beendet (Code {code}).",
         _ => return None,
