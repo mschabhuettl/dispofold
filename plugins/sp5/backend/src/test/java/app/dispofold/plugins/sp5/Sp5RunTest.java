@@ -215,6 +215,18 @@ class Sp5RunTest {
         assertThat(get("lauf").path("current").asBoolean()).isFalse();
         assertThat(post("lauf", RUN).path("current").asBoolean()).isTrue();
 
+        // a corrections file loaded since (Daten übernehmen, Sichern)
+        byte[] file = "{\"format\": \"dispofold/corrections\", \"version\": 2, \"people\": {\"E999999\": {\"weeklyHours\": 20}}}"
+                .getBytes(StandardCharsets.UTF_8);
+        json().body(file).put("/api/data/corrections/loaded").then().statusCode(200);
+        try {
+            assertThat(get("lauf").path("current").asBoolean()).isFalse();
+            assertThat(post("lauf", RUN).path("current").asBoolean()).isTrue();
+        } finally {
+            given().delete("/api/data/corrections/loaded").then().statusCode(204);
+        }
+        assertThat(get("lauf").path("current").asBoolean()).isFalse();
+
         // the folder gone: not current, and still the run to show
         s.put("path", "nicht-da");
         store.savePluginSettings(Sp5Plugin.ID, 1, mapper.writeValueAsString(s));

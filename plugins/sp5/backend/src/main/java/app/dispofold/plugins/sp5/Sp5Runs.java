@@ -97,6 +97,23 @@ public class Sp5Runs {
             return withoutCorrections;
         }
 
+        /**
+         * Whether the stored settings (with their options), the folder and the corrections still read what the run
+         * showed: else Daten übernehmen asks to read again. Settings that cannot be read are no longer the run's.
+         */
+        boolean current() {
+            ObjectNode asked = mapper.createObjectNode();
+            asked.set("month", request.get("month"));
+            asked.set("to", request.get("to"));
+            try {
+                Fingerprint now = fingerprint(plugin.inputs(asked));
+                return Arrays.equals(fingerprint.base(), now.base())
+                        && Arrays.equals(fingerprint.corrections(), now.corrections());
+            } catch (RuntimeException e) {
+                return false;
+            }
+        }
+
         Map<String, Object> summary() {
             Map<String, Object> counts = new LinkedHashMap<>();
             counts.put("people", size(dataset.people()));
@@ -123,6 +140,7 @@ public class Sp5Runs {
             s.put("ranAt", ranAt.toString());
             s.put("counts", counts);
             s.put("corrections", inputs.correctionsFile() != null);
+            s.put("current", current());
             return s;
         }
 
