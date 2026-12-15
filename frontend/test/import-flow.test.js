@@ -27,7 +27,7 @@ class FakeElement extends FakeNode {
 globalThis.Node = FakeNode;
 globalThis.document = { createElement: (tag) => new FakeElement(tag), addEventListener() {}, removeEventListener() {}, getElementById: () => null };
 
-const { importFlow, takeOverStep } = await import('../src/lib/import-flow.js');
+const { importFlow, importSteps, takeOverStep } = await import('../src/lib/import-flow.js');
 const { ApiError } = await import('../src/lib/api.js');
 
 const SUMMARY = { source: 'Quelle', people: 3, areas: 2, shifts: 4, months: ['2027-01'], warnings: [], kept: 0 };
@@ -274,4 +274,13 @@ test('step Übernehmen: while "Trotzdem übernehmen" of the question runs, the o
     el.all().find((e) => e.attributes.id === 'take-over-keep').disabled], [true, true, true]);
   release({ people: 3, shifts: 2, months: ['2027-01'], kept: 0 });
   await replace;
+});
+
+test('a button made locked and unlocked by its form later is usable again after a failed try', async () => {
+  const { ctx } = setup();
+  const steps = importSteps(ctx, document.createElement('div'));
+  const take = steps.button('Übernehmen', async () => { throw new Error('nein'); }, true, true);
+  take.disabled = false;
+  await take.click().catch(() => {});
+  assert.equal(take.disabled, false);
 });

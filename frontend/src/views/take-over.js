@@ -198,7 +198,9 @@ function shortForm(root, ctx, source, current) {
   const take = h('section.step', { id: 'take-over-short-take' });
   root.append(...boxes, take);
   let drawing = false;
+  const failed = new Set(); // steps that could not draw themselves: no Übernehmen past them
   const drawTake = async () => {
+    if (failed.size) return take.replaceChildren();
     const ready = await Promise.all(steps.map((s) => readyOf(s, ctx)));
     const open = steps.find((_s, i) => !ready[i]);
     if (open) return take.replaceChildren(h('p.muted', { id: 'take-over-missing' }, open.missing ?? t('takeOver.missing.step', { step: open.label })));
@@ -214,8 +216,10 @@ function shortForm(root, ctx, source, current) {
       boxes[i].replaceChildren(h('h2', {}, s.label));
       try {
         s.render(boxes[i], ctx, () => (drawing ? undefined : drawFrom(i + 1)));
+        failed.delete(s.id);
       } catch (e) {
         boxes[i].append(failure(e));
+        failed.add(s.id);
       }
     });
     drawing = false;

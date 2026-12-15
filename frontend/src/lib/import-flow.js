@@ -28,7 +28,6 @@ export function importSteps(ctx, result, current = () => null) {
   };
   const button = (label, fn, primary = false, disabled = false) => {
     const b = h(`button.btn.${primary ? 'btn-primary' : 'btn-secondary'}`, { type: 'button', disabled }, label);
-    if (disabled) b.off = true;
     b.addEventListener('click', busy(b, fn));
     made.add(b);
     return b;

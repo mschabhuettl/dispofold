@@ -289,3 +289,11 @@ test('a second file chosen before the first is read: the second one counts, with
   assert.match(load.byId('dataset-read').textContent, /zweite\.json mit 2 Personen/);
   assert.match((await page(ctx, ['datei', 'ergebnis'])).byId('dataset-result').textContent, /2 Personen.*zweite\.json|zweite\.json.*2 Personen/);
 });
+
+test('short form: a step that cannot draw itself leaves no Übernehmen', async () => {
+  const { p } = plugin('rr', { setUp: true });
+  p.importSource.steps[1].render = () => { throw new Error('kaputt'); };
+  const root = await page(ctxOf([p]).ctx, ['rr']);
+  assert.match(root.byId('take-over-failed').textContent, /kaputt/);
+  assert.equal(root.all().find((e) => e.tagName === 'BUTTON' && e.textContent === 'Übernehmen'), undefined);
+});
