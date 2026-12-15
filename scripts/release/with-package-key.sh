@@ -13,9 +13,12 @@ set -euo pipefail
 PUBLIC_KEY=$(cd "$(dirname "$0")/../.." && pwd)/packaging/repo/dispofold-packages.asc
 GPG_HOMEDIR=$(mktemp -d)
 trap 'gpgconf --homedir "$GPG_HOMEDIR" --kill all; rm -rf "${GPG_HOMEDIR:?}"' EXIT
-# errors of the import are shown (gpg prints no key material there)
-printf '%s\n' "$PACKAGES_GPG_KEY" | gpg --homedir "$GPG_HOMEDIR" --batch --quiet --import
+# out of the environment before the first gpg starts (gpg-agent and every later process inherit it); printf is a
+# builtin, so the key reaches no other process than gpg's input. Errors of the import are shown (no key material).
+key=$PACKAGES_GPG_KEY
 unset PACKAGES_GPG_KEY
+printf '%s\n' "$key" | gpg --homedir "$GPG_HOMEDIR" --batch --quiet --import
+unset key
 GPG_KEY_IDS=
 # primary keys of the file, in its order (a "fpr" line right after a "pub" line)
 keys=$(gpg --show-keys --with-colons "$PUBLIC_KEY")

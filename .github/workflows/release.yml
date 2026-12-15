@@ -329,6 +329,10 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: write
+    outputs:
+      # the SHA-256 of the packages as built here: package-repo signs and publishes only exactly these
+      deb-sha256: ${{ steps.packages.outputs.deb-sha256 }}
+      rpm-sha256: ${{ steps.packages.outputs.rpm-sha256 }}
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
@@ -366,15 +370,19 @@ jobs:
           $SUDO apt-get install -y -qq libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev \
             patchelf rpm file zip
       - name: deb and rpm
-        run: scripts/desktop/package.sh "$VERSION" linux release-assets
+        id: packages
+        run: |
+          scripts/desktop/package.sh "$VERSION" linux release-assets
+          echo "deb-sha256=$(sha256sum "release-assets/Dispofold-$VERSION-linux-amd64.deb" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "rpm-sha256=$(sha256sum "release-assets/Dispofold-$VERSION-linux-x86_64.rpm" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - name: rpm handed to package-repo for signing (only with packaging/repo/dispofold-packages.asc)
         # This job runs build code and never gets the signing key: the rpm leaves the files of this job (and its
-        # checksum file) with a list of its SHA-256; package-repo checks it against the list, signs and uploads it.
+        # checksum file); package-repo takes it from this artefact by name, checks it against the SHA-256 of the
+        # job output above, signs and uploads it.
         if: hashFiles('packaging/repo/dispofold-packages.asc') != ''
         run: |
           mkdir rpm-unsigned
           mv release-assets/*.rpm rpm-unsigned/
-          (cd rpm-unsigned && sha256sum -- *.rpm > rpm.sha256)
       - if: hashFiles('packaging/repo/dispofold-packages.asc') != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -382,6 +390,7 @@ jobs:
           path: rpm-unsigned
           if-no-files-found: error
           retention-days: 1
+          overwrite: true # a rerun replaces it; package-repo checks it against the job output
       - name: Signed update bundle
         # Required: a release without an update bundle fails. The key reaches only this step.
         env:
@@ -538,7 +547,8 @@ jobs:
     with:
       version: ${{ needs.version.outputs.version }}
       publish: true
-    secrets: inherit
+    secrets:
+      RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
 
   desktop-snap:
     # The snaps for amd64 and arm64 from the debs above (snap.yml): built, installed and self-tested on their own
@@ -774,7 +784,7 @@ jobs:
     # on the site, it fails, so that a deploy never drops a live source.
     needs: [version, desktop-linux, desktop-arm]
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     permissions:
       contents: write
     outputs:
@@ -805,28 +815,56 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq apt-utils createrepo-c rpm
-      - name: Packages of this release (draft)
+      - name: debs of this release (draft)
         if: steps.gate.outputs.enabled == 'true'
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
         run: |
-          gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -D packages -p "Dispofold-$VERSION-linux-*.deb"
-          ls -l packages
+          gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -D debs \
+            -p "Dispofold-$VERSION-linux-amd64.deb" -p "Dispofold-$VERSION-linux-arm64.deb"
+      # the unsigned rpm files, each from the artefact of its build job by name
       - if: steps.gate.outputs.enabled == 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          pattern: rpm-unsigned-*
-          path: rpm-unsigned
-      - name: rpm signed, sources signed
-        # The only steps with the key; this job runs no build code (scripts/release/check-key-jobs.py)
+          name: rpm-unsigned-x86_64
+          path: rpm-x86_64
+      - if: steps.gate.outputs.enabled == 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: rpm-unsigned-aarch64
+          path: rpm-aarch64
+      - name: Exactly the packages the build jobs made (SHA-256 of their job outputs, name, version, architecture)
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          SHA256_DEB_AMD64: ${{ needs.desktop-linux.outputs.deb-sha256 }}
+          SHA256_RPM_X86_64: ${{ needs.desktop-linux.outputs.rpm-sha256 }}
+          SHA256_DEB_ARM64: ${{ needs.desktop-arm.outputs.linux-arm64-deb-sha256 }}
+          SHA256_RPM_AARCH64: ${{ needs.desktop-arm.outputs.linux-arm64-rpm-sha256 }}
+        run: scripts/release/check-release-packages.sh "$VERSION" debs rpm-x86_64 rpm-aarch64 packages
+      - name: rpm signed
+        # One of the two steps with the key: only rpmsign runs with it (scripts/release/check-key-jobs.py)
         if: steps.gate.outputs.enabled == 'true'
         env:
           PACKAGES_GPG_KEY: ${{ secrets.PACKAGES_GPG_KEY }}
+        run: scripts/release/with-package-key.sh scripts/release/sign-rpm.sh packages/*.rpm
+      - name: Lists of the sources, unsigned
+        if: steps.gate.outputs.enabled == 'true'
         run: |
-          scripts/release/with-package-key.sh scripts/release/sign-release-rpms.sh rpm-signed "$VERSION" rpm-unsigned/*/
-          cp rpm-signed/*.rpm packages/
-          scripts/release/with-package-key.sh scripts/release/package-sources.sh packages apt-source site-packages/rpm \
-            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/" "$VERSION"
+          mkdir rpm-signed
+          cp packages/*.rpm rpm-signed/
+          (cd rpm-signed && sha256sum -- *.rpm > "dispofold-$VERSION-rpm-SHA256SUMS.txt")
+          scripts/release/package-sources.sh build packages apt-source site-packages/rpm \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/"
+      - name: Lists signed
+        # The other step with the key: only gpg runs with it
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          PACKAGES_GPG_KEY: ${{ secrets.PACKAGES_GPG_KEY }}
+        run: scripts/release/with-package-key.sh scripts/release/sign-sources.sh apt-source site-packages/rpm
+      - name: Signatures checked with the public key alone
+        if: steps.gate.outputs.enabled == 'true'
+        run: |
+          scripts/release/package-sources.sh verify apt-source site-packages/rpm "$VERSION"
           cp packaging/repo/dispofold-packages.asc site-packages/dispofold.asc
           cp packaging/repo/dispofold.repo packaging/repo/dispofold.sources site-packages/
       - name: rpm source of the newest version kept (only for a patch of an older minor)

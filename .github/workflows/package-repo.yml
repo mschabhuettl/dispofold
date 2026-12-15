@@ -18,7 +18,9 @@ on:
       - scripts/release/check-release-sources.sh
       - scripts/release/test-release-upload.sh
       - scripts/release/publish-release.sh
-      - scripts/release/sign-release-rpms.sh
+      - scripts/release/check-release-packages.sh
+      - scripts/release/test-release-packages.sh
+      - scripts/release/sign-sources.sh
       - scripts/release/check-key-jobs.py
       - .github/workflows/release.yml
       - .github/workflows/desktop-packages.yml
@@ -87,29 +89,35 @@ jobs:
           gpg --armor --export-secret-keys > "$RUNNER_TEMP/throwaway.asc"
       - name: The key only in package-repo, which runs no build code
         run: scripts/release/check-key-jobs.py
-      - name: rpm handed over (the release's step of desktop-linux and linux-arm64) and signed (package-repo)
+      - name: Only the packages the build jobs made (red without the check, docs/release.md); refusals
+        run: scripts/release/test-release-packages.sh "$VER" release-assets
+      - name: The release's steps of package-repo in their order, the throwaway key in the two signing steps
         run: |
-          for arch in x86_64 aarch64; do
-            mkdir -p "rpm-unsigned/rpm-unsigned-$arch"
-            mv release-assets/*-"$arch".rpm "rpm-unsigned/rpm-unsigned-$arch/"
-            (cd "rpm-unsigned/rpm-unsigned-$arch" && sha256sum -- *.rpm > rpm.sha256)
-          done
-          # a changed rpm is refused
-          cp -r rpm-unsigned changed
-          echo x >> changed/rpm-unsigned-x86_64/*.rpm
-          if PACKAGES_GPG_KEY=$(cat "$RUNNER_TEMP/throwaway.asc") scripts/release/with-package-key.sh \
-            scripts/release/sign-release-rpms.sh refused "$VER" changed/*/; then echo "a changed rpm was signed"; exit 1; fi
+          mkdir debs rpm-x86_64 rpm-aarch64
+          mv release-assets/*.deb debs/
+          mv release-assets/*-x86_64.rpm rpm-x86_64/
+          mv release-assets/*-aarch64.rpm rpm-aarch64/
+          # stand-ins for the job outputs of desktop-linux and linux-arm64
+          SHA256_DEB_AMD64=$(sha256sum debs/*-amd64.deb | cut -d' ' -f1)
+          SHA256_DEB_ARM64=$(sha256sum debs/*-arm64.deb | cut -d' ' -f1)
+          SHA256_RPM_X86_64=$(sha256sum rpm-x86_64/*.rpm | cut -d' ' -f1)
+          SHA256_RPM_AARCH64=$(sha256sum rpm-aarch64/*.rpm | cut -d' ' -f1)
+          export SHA256_DEB_AMD64 SHA256_DEB_ARM64 SHA256_RPM_X86_64 SHA256_RPM_AARCH64
+          scripts/release/check-release-packages.sh "$VER" debs rpm-x86_64 rpm-aarch64 packages
           PACKAGES_GPG_KEY=$(cat "$RUNNER_TEMP/throwaway.asc") scripts/release/with-package-key.sh \
-            scripts/release/sign-release-rpms.sh rpm-signed "$VER" rpm-unsigned/*/
-          (cd rpm-signed && sha256sum -c "dispofold-$VER-rpm-SHA256SUMS.txt")
-          cp rpm-signed/*.rpm release-assets/
-      - name: Sources, signed (the release's step of package-repo)
-        run: |
-          PACKAGES_GPG_KEY=$(cat "$RUNNER_TEMP/throwaway.asc") \
-            scripts/release/with-package-key.sh scripts/release/package-sources.sh release-assets apt-source site-packages/rpm \
-            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/" "$VER"
+            scripts/release/sign-rpm.sh packages/*.rpm
+          mkdir rpm-signed
+          cp packages/*.rpm rpm-signed/
+          (cd rpm-signed && sha256sum -- *.rpm > "dispofold-$VER-rpm-SHA256SUMS.txt")
+          scripts/release/package-sources.sh build packages apt-source site-packages/rpm \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/"
+          [ ! -e apt-source/InRelease ] || { echo "the lists were signed without the key step"; exit 1; }
+          PACKAGES_GPG_KEY=$(cat "$RUNNER_TEMP/throwaway.asc") scripts/release/with-package-key.sh \
+            scripts/release/sign-sources.sh apt-source site-packages/rpm
+          scripts/release/package-sources.sh verify apt-source site-packages/rpm "$VER"
           cp packaging/repo/dispofold-packages.asc site-packages/dispofold.asc
           cp packaging/repo/dispofold.repo packaging/repo/dispofold.sources site-packages/
+          cp packages/* release-assets/
           ls apt-source site-packages/rpm/repodata
       - name: rpm and apt parts uploaded (the release's step), against a stand-in of the releases API
         run: |
