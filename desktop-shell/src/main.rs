@@ -804,7 +804,7 @@ fn gl_missing_text(missing: &[&str], os_release: &str) -> String {
     };
     format!(
         "Dispofold braucht die Grafikbibliothek {}. Sie fehlt auf diesem Computer.\n\nBitte {what} installieren oder die IT \
-         fragen und Dispofold danach neu starten.",
+         fragen und Dispofold danach neu starten. Dispofold versucht trotzdem zu starten.",
         missing.join(" und ")
     )
 }
@@ -814,6 +814,13 @@ fn gl_missing_text(missing: &[&str], os_release: &str) -> String {
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 fn dmabuf_renderer(value: Option<&std::ffi::OsStr>) -> bool {
     value.is_none_or(|v| v == "0")
+}
+
+/// Whether the program checks the libraries of [`GL_LIBRARIES`]: not with `DISPOFOLD_GL_CHECK=false` (`value`), for a
+/// system on which the check is wrong (libraries outside the paths of dlopen, a later WebKitGTK).
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn gl_check(value: Option<&std::ffi::OsStr>) -> bool {
+    !value.is_some_and(|v| v.eq_ignore_ascii_case("false"))
 }
 
 /// The libraries of [`GL_LIBRARIES`] that WebKitGTK needs, with or without its DMA-BUF renderer (`dmabuf`).
@@ -904,22 +911,30 @@ fn main() {
     #[cfg(target_os = "linux")]
     {
         // WebKitGTK without EGL or OpenGL ES (an AppImage on a system without them): libepoxy would abort without a
-        // word for someone who started it from the file manager, so a German message with the package
+        // word for someone who started it from the file manager, so first a German message with the package. Then the
+        // start goes on: the check follows WebKitGTK's source, a system it is wrong about still works
         let dmabuf = dmabuf_renderer(std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").as_deref());
-        let missing = missing_gl_libraries(gl_needed(dmabuf));
+        let missing = if gl_check(std::env::var_os("DISPOFOLD_GL_CHECK").as_deref()) {
+            missing_gl_libraries(gl_needed(dmabuf))
+        } else {
+            Vec::new()
+        };
         if !missing.is_empty() {
             let text = gl_missing_text(&missing, &std::fs::read_to_string("/etc/os-release").unwrap_or_default());
-            if core.selftest.is_some() {
-                eprintln!("dispofold: {text}");
-            } else {
-                rfd::MessageDialog::new()
-                    .set_level(rfd::MessageLevel::Error)
-                    .set_title("Dispofold")
-                    .set_description(text)
-                    .set_buttons(rfd::MessageButtons::Ok)
-                    .show();
+            eprintln!("dispofold: {text}");
+            // on the main thread, where the window library then finds GTK set up (a dialog of rfd would set up GTK on
+            // a thread of its own, next to the window's)
+            if core.selftest.is_none() && gtk::init().is_ok() {
+                use gtk::prelude::*;
+                let dialog = gtk::MessageDialog::new(None::<&gtk::Window>, gtk::DialogFlags::MODAL, gtk::MessageType::Warning,
+                    gtk::ButtonsType::Ok, &text);
+                dialog.set_title("Dispofold");
+                dialog.run();
+                dialog.close();
+                while gtk::events_pending() {
+                    gtk::main_iteration();
+                }
             }
-            std::process::exit(1);
         }
     }
 
@@ -1145,6 +1160,17 @@ mod tests {
         assert!(text.contains("das Paket libglvnd installieren"), "{text}");
         let text = gl_missing_text(&["libGLESv2.so.2"], "ID=arch\n");
         assert!(text.contains("das Paket mit dieser Bibliothek"), "{text}");
+        // a hint, not a stop: the check may be wrong on a system that works
+        assert!(text.ends_with("Dispofold versucht trotzdem zu starten."), "{text}");
+    }
+
+    #[test]
+    fn the_check_of_the_gl_libraries_is_off_with_dispofold_gl_check_false() {
+        use std::ffi::OsStr;
+        assert!(gl_check(None));
+        assert!(gl_check(Some(OsStr::new("true"))));
+        assert!(!gl_check(Some(OsStr::new("false"))));
+        assert!(!gl_check(Some(OsStr::new("FALSE"))));
     }
 
     #[test]

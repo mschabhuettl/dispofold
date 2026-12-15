@@ -43,12 +43,15 @@ Wo die Oberfläche erscheint:
   der Snap bringen sie mit, das AppImage nimmt sie vom System. Vor dem Fenster versucht das Programm unter Linux
   deshalb, sie zu laden; fehlt eine, zeigt es einen Hinweis mit dem Paket (Debian und Ubuntu `libegl1` bzw.
   `libgles2`, Fedora `libglvnd-egl` bzw. `libglvnd-gles`, openSUSE `libglvnd`, nach `/etc/os-release`; mit
-  `--selftest` auf stderr) und endet mit 1. `libGLESv2.so.2` braucht nur der DMA-BUF-Renderer, also das Fenster mit
+  `--selftest` nur auf stderr) und startet dann trotzdem weiter: Fehlt die Bibliothek wirklich, bricht WebKitGTK danach
+  ab wie zuvor, aber der Grund ist genannt; irrt die Prüfung (Bibliotheken außerhalb der Suchpfade von `dlopen`, ein
+  späteres WebKitGTK), läuft das Programm. `DISPOFOLD_GL_CHECK=false` schaltet die Prüfung und den Hinweis ab.
+  `libGLESv2.so.2` braucht nur der DMA-BUF-Renderer, also das Fenster mit
   GPU (oder mit `WEBKIT_DISABLE_DMABUF_RENDERER=0`); ohne ihn, im Browsermodus und im Fenster mit Software-Rendering,
   wird nur `libEGL.so.1` geprüft. Das stützt sich auf den Quelltext von WebKitGTK 2.48 bis 2.50: Mit der Variablen
   schaltet WebKitGTK die beschleunigte Darstellung ab, der Webprozess legt dann für eine Seite ohne WebGL keine
   EGL-Anzeige an, nach EGL fragt der UI-Prozess aber weiter (nach dem Render-Gerät). Bewiesen ist es erst mit dem
-  Host-Test des AppImage ohne `libgles2`. Siehe `gl_needed` und `gl_missing_text` in `desktop-shell/src/main.rs`.
+  Host-Test des AppImage ohne `libgles2`. Siehe `gl_needed`, `gl_check` und `gl_missing_text` in `desktop-shell/src/main.rs`.
 
 In beiden Fällen ist das Programm der einzige Client der App: dasselbe Zeilenprotokoll, derselbe Beweis, dieselbe
 Challenge und derselbe Header `X-Dispofold-Session` (siehe unten). Der Browser bekommt das Geheimnis der App nie

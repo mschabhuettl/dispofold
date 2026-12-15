@@ -546,7 +546,8 @@ Start, startet aber trotzdem. Das portable ZIP gehört deshalb auf ein lokales L
   `127.0.0.1`. `dispofold --window` erzwingt das Programmfenster, `dispofold --browser` den Browser. Bleibt das
   Fenster leer (manche Grafiktreiber), mit `WEBKIT_DISABLE_DMABUF_RENDERER=1 dispofold` starten. Das AppImage nimmt
   die Grafikbibliotheken `libEGL.so.1` und `libGLESv2.so.2` vom System; fehlt eine, nennt ein Hinweis beim Start das
-  Paket (unter Debian und Ubuntu etwa `libgles2`), siehe [Desktop-Programm](desktop.md).
+  Paket (unter Debian und Ubuntu etwa `libgles2`), danach startet es trotzdem. Irrt der Hinweis auf einem System, das
+  läuft, schaltet ihn `DISPOFOLD_GL_CHECK=false dispofold` ab; siehe [Desktop-Programm](desktop.md).
 - **Update:** siehe [Updates](#updates). Für eine neue Laufzeit das neue Paket genauso installieren.
 - **Deinstallieren:** `sudo apt remove dispofold` oder `sudo dnf remove dispofold`. Die Daten in
   `~/.local/share/dispofold` bleiben.

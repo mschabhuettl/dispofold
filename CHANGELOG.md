@@ -38,8 +38,8 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
 - Desktop-Programm unter Linux ohne Grafikbeschleunigung: Auch das kleine Fenster „Dispofold läuft“ des Browsermodus
   zeichnet ohne den DMA-BUF-Renderer von WebKitGTK, wie schon das Programmfenster. Ohne die Bibliothek
   `libGLESv2.so.2` (ein AppImage auf einem System ohne `libgles2`) brach es bisher ohne Meldung ab. Fehlt eine
-  Bibliothek, die WebKitGTK dann noch braucht, nennt ein Hinweis das Paket und das Programm endet, statt wortlos
-  abzubrechen (siehe [docs/desktop.md](docs/desktop.md)).
+  Bibliothek, die WebKitGTK dann noch braucht, nennt vor dem Start ein Hinweis das Paket; das Programm startet danach
+  trotzdem, abschaltbar mit `DISPOFOLD_GL_CHECK=false` (siehe [docs/desktop.md](docs/desktop.md)).
 - Desktop-Programm unter Windows: ein MSIX-Paket für den Microsoft Store (Release-Job `desktop-msix`, nur mit der
   Paketidentität; siehe [docs/release.md](docs/release.md), „Microsoft Store (MSIX)“). Fehlt die WebView2-Laufzeit,
   sagt das Programm das auf Deutsch.

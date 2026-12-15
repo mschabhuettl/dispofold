@@ -29,9 +29,9 @@ dirs = "6"
 dunce = "1"
 
 [target.'cfg(target_os = "linux")'.dependencies]
-# the message about missing libraries of OpenGL ES, before Tauri starts (the versions and features already in the build,
-# from tauri-plugin-dialog and the window library)
-rfd = { version = "0.17", default-features = false, features = ["gtk3"] }
+# the message about missing libraries of EGL and OpenGL ES, before Tauri starts, on its main thread (the versions
+# already in the build, from the window library)
+gtk = "0.18"
 libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
