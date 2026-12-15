@@ -264,45 +264,66 @@ Der Release-Workflow macht dann:
 
 ### Probelauf
 
-Vor einem Release, wenn sich am Release-Workflow oder an den Bauskripten etwas geändert hat: unter **Actions**,
-**Release**, **Run workflow** auf `main`. Der Lauf nimmt die Version, die auf `main` steht (`backend/pom.xml`),
-und geht den Weg des Release in einen Entwurf `probe-<Lauf-Nummer>`, den der Job `probe-cleanup` am Ende löscht,
-auch wenn etwas scheitert. Aus einem anderen Zweig bricht er im ersten Job ab.
+Vor einem Release, wenn sich am Release-Workflow oder an den Bauskripten etwas geändert hat: **nach** dem Commit,
+der die neue Version schreibt (`set-version.sh`, CHANGELOG), und vor dem Tag, unter **Actions**, **Release**,
+**Run workflow** auf `main`. Der Lauf nimmt die Version, die auf `main` steht (`backend/pom.xml`), und geht den Weg
+des Release in einen Entwurf `probe-<Lauf-Nummer>`, den der Job `probe-cleanup` am Ende löscht, auch wenn etwas
+scheitert. Aus einem anderen Zweig bricht er im ersten Job ab. Steht auf `main` noch eine schon veröffentlichte
+Version, nimmt er den Weg einer schon getaggten Version und die Schritte, die das Tag nur im Checkout setzen, laufen
+nicht. Bestanden ist er, wenn alle Jobs grün sind, `probe-cleanup` eingeschlossen.
+
+Der Entwurf ist eine Vorabversion („pre-release“, wird also nie das neueste Release) mit dem Namen
+„Probelauf <Nummer>: nicht veröffentlichen“ und einem Text, der das sagt. Nie veröffentlichen: Seine Dateien sind
+mit Wegwerf-Schlüsseln signiert, die apt-Liste darin würde den Nutzern Pakete mit fremder Signatur anbieten.
 
 Anders als ein Release: Nichts verlässt den Lauf. Kein Push in die Registry und zu Docker Hub (`REGISTRY` und
 `DOCKERHUB_NAMESPACE` sind leer), kein Snap Store, kein Flatpak-Repository, keine Website, kein Veröffentlichen,
-kein Tag (ein Entwurf legt keinen an; `probe-cleanup` prüft das und dass das neueste Release ein echtes bleibt),
-keine SignPath-Anfrage. Statt der Schlüssel für Updates und Paketquellen erzeugt der Lauf Wegwerf-Schlüssel
-(`desktop-linux` baut das Programm mit dem öffentlichen Wegwerf-Schlüssel, `package-repo` signiert damit, und
-`package-repo-check` prüft mit dessen öffentlichem Teil). Außer dem Job-Token und der Paket-Identität des
-Microsoft Store bekommt kein Schritt ein Secret. Ist die Version noch nicht getaggt, setzt der Lauf das Tag
-`v<version>` nur im Checkout von `package-repo` und `package-repo-check`, damit er den Weg der neuesten Version
-nimmt; gepusht wird es nie. `package-sources-live.yml` läuft nach einem Probelauf nicht.
+kein Tag, keine SignPath-Anfrage. `probe-cleanup` prüft am Ende, dass es kein Tag `probe-<Nummer>` gibt, dass das
+Tag `v<version>` auf GitHub dasselbe ist wie beim Start und dass das neueste Release ein echtes `vX.Y.Z` bleibt.
+Statt der Schlüssel für Updates und Paketquellen erzeugt der Lauf Wegwerf-Schlüssel (`desktop-linux` baut das
+Programm mit dem öffentlichen Wegwerf-Schlüssel, `package-repo` signiert damit, und `package-repo-check` prüft mit
+dessen öffentlichem Teil). Die MSIX entsteht mit der Test-Identität der CI (`msix-test`), nicht mit der des Store.
+Kein Schritt bekommt ein Secret außer dem Job-Token. Ist die Version noch nicht getaggt, setzt der Lauf das Tag
+`v<version>` nur im Checkout von `promote-images`, `package-repo` und `package-repo-check`, damit er den Weg der
+neuesten Version nimmt; gepusht wird es nie (die Checkouts haben keine Anmeldung). `package-sources-live.yml` läuft
+nach einem Probelauf nicht.
 
 Was er zeigt: alle Bau-, Test- und Upload-Jobs mit dem Entwurf, die Übergabe der SHA-256 der Pakete von
 `desktop-linux` und aus `desktop-packages.yml` (Ausgabe eines Schritts, eines Jobs, des aufgerufenen Workflows) an
 `package-repo`, die Snaps aus den debs des Laufs und `snap-upload`, die MSIX aus der portablen ZIP des Laufs. Was er
-nicht zeigt: alles, was nach außen geht (siehe oben), die echten Schlüssel und `pages`.
+nicht zeigt: alles, was nach außen geht (siehe oben), `pages`, die echten Schlüssel (das Release-Token statt des
+Job-Tokens, die Signatur mit SignPath, die Schritte, die nur mit `REGISTRY` laufen, `snap-channel` und
+`snap-store`, die Prüfung des Tag-Namens im Job `version`). Die Pakete für arm64, macOS, Windows und das Flatpak
+baut auch der Probelauf mit dem echten öffentlichen Update-Schlüssel, nur `desktop-linux` mit dem Wegwerf-Schlüssel.
+Die CI des Laufs (`ci`) läuft wie bei einem Push auf `main`, also mit Teilen, die ein Tag überspringt (der Test des
+Flatpak-Repositorys, die strenge WACK-Prüfung der MSIX); scheitert sie, bricht der Probelauf vor dem Entwurf ab.
 
-Ein Tag-Lauf bleibt, wie er war: Der Modus steht nur in festen Formen, die bei einem Tag den alten Ausdruck
-ergeben (`... && github.event_name != 'workflow_dispatch'` am Ende einer Bedingung, `$RELEASE_TAG` ist dort der Tag).
-`scripts/release/check-probe-paths.py` prüft das in der CI, dazu: kein Secret und nichts nach außen im Probelauf,
-die Jobs, die nie im Probelauf laufen dürfen, und die Liste `scripts/release/probe-paths.txt`, welcher Job und
-Schritt in welchem Modus läuft (nach einer Änderung am Workflow mit `--write` neu schreiben und die Änderung
-lesen). In aufgerufenen Workflows ist `github.event_name` der des Aufrufers, also auch im Probelauf
-`workflow_dispatch`; dort unterscheidet ein Lauf von Hand sich deshalb an den eigenen Eingaben. `probe-cleanup`
-(`scripts/release/probe-cleanup.sh`) löscht nur ein Release mit genau dem Tag `probe-<Lauf-Nummer>`, das ein Entwurf
-ist, zweimal geprüft und über seine Nummer (Test gegen eine Attrappe der API: `test-probe-cleanup.sh`). Bleibt
-trotzdem ein Entwurf `probe-*` stehen, ihn unter **Releases** von Hand löschen.
+Ein Tag-Lauf soll bleiben, wie er war. Der Modus steht nur in festen Formen, die bei einem Tag den alten Ausdruck
+ergeben (`... && github.event_name != 'workflow_dispatch'` am Ende einer Bedingung, `$RELEASE_TAG` ist dort der
+Tag). `scripts/release/check-probe-paths.py` prüft in der CI diese Formen, dass im Probelauf kein Secret und nichts
+nach außen geht (auch in den aufgerufenen Workflows), die Jobs, die nie im Probelauf laufen dürfen, und zwei
+eingecheckte Dateien: `scripts/release/probe-paths.txt` (welcher Job und Schritt nur im Tag-Lauf, nur im Probelauf
+oder unabhängig vom Modus läuft) und `scripts/release/release-tag-path.txt` (der Tag-Pfad: `release.yml`,
+`desktop-packages.yml` und `msix.yml` ohne die Teile des Probelaufs, die festen Formen durch ihren Wert im Tag-Lauf
+ersetzt). Jede Änderung am Workflow ändert eine der beiden; nach einer Änderung mit `--write` neu schreiben und den
+Diff lesen, ein Diff an `release-tag-path.txt` ist eine Änderung des Release selbst. Das Skript prüft Formen und
+macht Änderungen sichtbar, es beweist nicht, dass ein Tag-Lauf gleich bleibt: Das leistet nur das Lesen dieses
+Diffs. In aufgerufenen Workflows ist `github.event_name` der des Aufrufers, also auch im Probelauf
+`workflow_dispatch`; dort unterscheidet ein Lauf von Hand sich deshalb an den eigenen Eingaben.
 
-Dateien aus einem Probelauf sind mit Wegwerf-Schlüsseln signiert und nicht weiterzugeben. Sie tragen die echte
-Versionsnummer; deshalb löscht `probe-cleanup` am Ende auch alle Artefakte des Laufs
-(`scripts/release/probe-artifacts.sh`), bis auf die Diagnose der Selbsttests (Ergebnis, Log, Bildschirmfotos von
-macOS, Linux arm64 und Flatpak), und prüft, dass nichts anderes übrig ist. Die Artefakte, die nur `release.yml`
-erzeugt und liest, heißen im Probelauf `probe-...` und bleiben höchstens einen Tag. Einen gescheiterten Probelauf
-nicht mit „Re-run failed jobs“ wiederholen (der Entwurf ist dann schon gelöscht), sondern neu starten. Die CI des
-Laufs (`ci`) läuft wie bei einem Push auf `main`, also mit den Teilen, die ein Tag auslässt (etwa der Test des
-Flatpak-Repositorys); scheitert sie, bricht der Probelauf vor dem Entwurf ab.
+Aufräumen: `probe-cleanup` (`scripts/release/probe-cleanup.sh`) löscht nur ein Release mit genau dem Tag
+`probe-<Nummer>`, das ein Entwurf ist, zweimal geprüft und über seine Nummer. Danach löscht
+`scripts/release/probe-artifacts.sh` alle Artefakte des Laufs (auch wenn der erste Schritt gescheitert ist), bis
+auf die Diagnose der Selbsttests (Ergebnis, Log, Bildschirmfotos von macOS, Linux arm64 und Flatpak), und prüft,
+dass nichts anderes übrig ist; das schließt die Diagnose der CI des Laufs ein. Beides ist gegen eine Attrappe der
+API getestet (`test-probe-cleanup.sh`). Die Artefakte, die nur `release.yml` erzeugt und liest, heißen im
+Probelauf `probe-...` und bleiben höchstens einen Tag. Bleibt trotzdem etwas stehen, von Hand löschen: den
+Entwurf unter **Releases**, die Artefakte auf der Seite des Laufs.
+
+Dateien aus einem Probelauf sind mit Wegwerf-Schlüsseln signiert und nicht weiterzugeben. Solange der Lauf läuft,
+kann jeder mit Zugriff auf das Repository seine Artefakte laden; sie tragen die echte Versionsnummer und das
+Programm aus `desktop-linux` den öffentlichen Wegwerf-Schlüssel für Updates. Einen gescheiterten Probelauf nicht mit
+„Re-run failed jobs“ wiederholen (der Entwurf ist dann schon gelöscht), sondern neu starten.
 
 ## Snap
 
