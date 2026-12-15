@@ -240,6 +240,13 @@ test('in the guided flow: what blocks the planning after a run, each with the st
   assert.match(blockers[0].text, /Mindestbedarf.*Option „Bedarf“ im Schritt Monat einlesen/);
   assert.match(blockers[1].text, /Option „Bedarf neuer Bereiche aus den letzten Monaten“/);
   assert.doesNotMatch(blockers[2].text, /Option/);
+  // a blocker starts as a sentence and names its option once; without any history the months, not the demand
+  assert.match(blockers[0].text, /^Für /);
+  assert.equal(blockers[0].text.match(/Option/g).length, 1);
+  const noHistory = blockersOf(report, { ...run, request: { options: { demand: 'history', historyMonths: 0 } } })[0];
+  assert.match(noHistory.text, /Option „Monate Historie“/);
+  assert.doesNotMatch(noHistory.text, /Bedarf/);
+  assert.equal(noHistory.href, step('monat/historyMonths'));
   assert.deepEqual(blockersOf({ columns: [], rows: [], warnings: [] }, { counts: { areas: 2 } }), []);
   // a run fits while the server says it is current and the options shown are those it was read with
   const settings = { options: { demand: 'history', historyMonths: 12 } };

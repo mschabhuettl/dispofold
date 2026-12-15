@@ -325,8 +325,8 @@ export default async function run({ base, browser, check, shots }) {
   const stored0 = (await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body;
   const blockerList = () => text(page, '#take-over-blockers');
   // (each run differs from the one before in the options it names: the wait is for the new one)
-  for (const [options, expected, named] of [[{ demand: 'sp5' }, 'für keinen Bereich gibt es einen Mindestbedarf', 'Bedarf: aus Schichtplaner 5'],
-    [{ historyMonths: 1 }, 'für 1 Bereich gibt es keinen Mindestbedarf', 'Monate Historie: 1;'], [{}, null, 'Monate Historie: 6;']]) {
+  for (const [options, expected, named] of [[{ demand: 'sp5' }, 'Für keinen Bereich gibt es einen Mindestbedarf, niemand würde eingeteilt (Option „Bedarf“ im Schritt Monat einlesen)', 'Bedarf: aus Schichtplaner 5'],
+    [{ historyMonths: 1 }, 'Für 1 Bereich gibt es keinen Mindestbedarf, dort würde niemand eingeteilt (Option „Bedarf“ im Schritt Monat einlesen)', 'Monate Historie: 1;'], [{}, null, 'Monate Historie: 6;']]) {
     await api(page, 'PUT', '/api/plugins/sp5/einstellungen', { ...stored0, options: { ...stored0.options, ...options } });
     await open(page, T, '#sp5-run');
     await page.click('#sp5-run');
