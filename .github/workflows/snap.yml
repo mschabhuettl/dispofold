@@ -31,7 +31,15 @@ jobs:
       - name: Tools of the checks
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq squashfs-tools xvfb xauth dbus-x11 jq imagemagick
+          sudo apt-get install -y -qq squashfs-tools xvfb xauth dbus-x11 dbus-user-session jq imagemagick
+      - name: A user session, as on a desktop (snapd tracks a program in a scope of the user's systemd)
+        run: |
+          sudo loginctl enable-linger "$USER"
+          uid=$(id -u)
+          for _ in $(seq 1 30); do [ -S "/run/user/$uid/bus" ] && break; sleep 1; done
+          ls -l "/run/user/$uid/bus"
+          echo "XDG_RUNTIME_DIR=/run/user/$uid" >> "$GITHUB_ENV"
+          echo "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus" >> "$GITHUB_ENV"
       - name: The deb of the latest release, checked against its SHA-256 file
         env:
           GH_TOKEN: ${{ github.token }}
@@ -64,13 +72,43 @@ jobs:
           sudo snap install --dangerous out/*.snap
           snap list dispofold
           snap connections dispofold
-          # the script works in $HOME for a snap (it sees neither /tmp of the runner nor hidden folders)
-          scripts/desktop/selftest-package.sh /snap/bin/dispofold "$HOME/snap-selftest"
+          # in the user session; the script works in $HOME for a snap (it sees neither /tmp of the runner nor hidden
+          # folders)
+          systemd-run --user --wait --pipe --quiet --collect --same-dir -E HOME -E PATH \
+            scripts/desktop/selftest-package.sh /snap/bin/dispofold "$HOME/snap-selftest"
       - name: Settings > Updates names snap refresh, the program never asks for updates
         run: |
           detail=$(jq -r '.steps[] | select(.name == "update question") | .detail' "$HOME/snap-selftest/selftest.json")
           echo "update question: $detail"
           [ "$detail" = 'package manager: not asked (snap refresh dispofold)' ]
+      - name: snap revert brings back the data of the revision before
+        # the program's data in the snap's folder of revision 1 (the self-test writes its database there), revision 2
+        # installed (snapd copies the folder), the copy changed in 2, back to 1: its data as they were
+        run: |
+          base=$HOME/snap/dispofold
+          r1=$(readlink "$base/current")
+          data=$base/$r1/.local/share/dispofold
+          mkdir -p "$data" "$HOME/snap-revert" "$HOME/selftest-work"
+          # xvfb-run's authority file where the snap can read it (not in /tmp)
+          systemd-run --user --wait --pipe --quiet --collect --same-dir -E HOME -E PATH -E TMPDIR="$HOME/selftest-work" \
+            xvfb-run -a -s "-screen 0 1440x900x24" \
+            /snap/bin/dispofold --selftest "$HOME/snap-revert/r1.json" --data "$data" > "$HOME/snap-revert/r1.log" 2>&1
+          jq -e '.ok' "$HOME/snap-revert/r1.json" > /dev/null
+          test -e "$data/daten/db" || { echo "no database in $data"; ls -R "$data"; exit 1; }
+          sums() { (cd "$base/$1/.local/share/dispofold" && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum); }
+          before=$(sums "$r1")
+          sudo snap install --dangerous out/*.snap
+          r2=$(readlink "$base/current")
+          echo "revisions: $r1 then $r2"
+          [ "$r2" != "$r1" ]
+          [ "$(sums "$r2")" = "$before" ] || { echo "the data were not copied to $r2"; exit 1; }
+          echo 'changed in revision 2' > "$base/$r2/.local/share/dispofold/changed-in-2"
+          [ "$(sums "$r2")" != "$before" ]
+          sudo snap revert dispofold
+          [ "$(readlink "$base/current")" = "$r1" ]
+          [ "$(sums "$r1")" = "$before" ] || { echo "the data of $r1 differ after the revert"; exit 1; }
+          echo "revert to $r1: its data as before revision $r2 (database included)"
+          snap list --all dispofold
       - name: Removed, snapd keeps a snapshot of the data; purged, it keeps none
         run: |
           sudo snap remove dispofold
