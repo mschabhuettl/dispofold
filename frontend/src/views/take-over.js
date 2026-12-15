@@ -37,61 +37,6 @@ const refusalOf = (d) => (d?.format !== DATASET_FORMAT || !Array.isArray(d.peopl
 const countsOf = (d) => ({ people: d.people.length, areas: d.areas?.length ?? 0, shifts: d.shifts?.length ?? 0,
   months: (d.periods ?? []).map((p) => p.month).filter(Boolean).map(monthLabel).join(', ') || '–' });
 
-/**
- * A dataset file in two steps on Sichern: Einlesen (read, counts, nothing changes), then Übernehmen (the import,
- * keeping the changes made in Dispofold if chosen).
- */
-export function fileSource(ctx, current, { level = 'h2' } = {}) {
-  const { api } = ctx;
-  const result = h('div', { 'aria-live': 'polite' });
-  const { button, runImport, previewKeep, showSummary } = importSteps(ctx, result, () => current);
-  const input = h('input', { id: 'dataset-file', type: 'file', accept: '.json,application/json' });
-  const keep = h('input', { id: 'dataset-keep', type: 'checkbox', checked: Boolean(current?.changedSinceImport) });
-  const read = h('div', { id: 'dataset-read', 'aria-live': 'polite' });
-  let data = null;
-  const take = button(t('takeOver.run'), async () => {
-    if (!data) return;
-    if (keep.checked) return previewKeep(data);
-    showSummary(await runImport((replace) => api.importDataset(data, replace), false, () => previewKeep(data)));
-  }, true, true);
-  take.id = 'dataset-take';
-  const what = h('p.muted', { id: 'dataset-take-what' }, t('takeOver.firstRead'));
-  // another file: read again first
-  input.addEventListener('change', () => {
-    data = null;
-    take.disabled = true;
-    read.replaceChildren();
-    what.textContent = t('takeOver.firstRead');
-  });
-  const readButton = button(t('takeOver.read'), async () => {
-    const d = await guarded(() => readJson(input));
-    if (!d) return;
-    // what the import refuses anyway, told here already (the server still decides)
-    const refusal = refusalOf(d);
-    if (refusal) {
-      data = null;
-      take.disabled = true;
-      read.replaceChildren(h('p.alert.alert-error', { role: 'alert' }, refusal));
-      return;
-    }
-    data = d;
-    const counts = countsOf(d);
-    read.replaceChildren(h('div.alert', { id: 'dataset-read-result' }, h('p', {}, h('strong', {}, t('takeOver.file.read', counts))),
-      d.source ? h('p', {}, t('takeOver.file.source', { source: d.source })) : null));
-    what.textContent = `${t('takeOver.file.what', counts)}; ${replacesText(current)}`;
-    take.disabled = false;
-  });
-  readButton.id = 'dataset-read-run';
-  return h('div', {},
-    h('div.steps', {},
-      h('section.step', {}, h(level, {}, t('takeOver.step1')),
-        h('div.toolbar', {}, h('div.field', {}, h('label', { for: 'dataset-file' }, t('import.dataset.label')), input), readButton),
-        h('p.muted', {}, t('takeOver.read.note')), read),
-      h('section.step', {}, h(level, {}, t('takeOver.step2')), what,
-        h('div.toolbar', {}, h('label.check-inline', {}, keep, t('data.import.keep')), info(t('help.import.keep'), t('data.import.keep')), take))),
-    result);
-}
-
 /** The dataset file of the flow, kept between its steps (each step draws the page anew) until it is imported. */
 const file = { data: null, name: '' };
 /** "Trotzdem weiter" by source: the key of the blockers passed over (lib/take-over-steps.js, blockerKey). */

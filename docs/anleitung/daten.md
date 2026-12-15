@@ -4,9 +4,9 @@ Das Menü **Daten übernehmen** ist für die Arbeit jeden Monat:
 
 - **Übernehmen** liest die Daten für die Planung ein und übernimmt sie, siehe [Übernehmen](#übernehmen).
 - **Zuordnung** gibt es nur mit einer Erweiterung, die sie braucht (siehe [Erweiterungen](erweiterungen.md)).
-- **Sichern** exportiert und holt Sicherungen zurück, siehe [Sichern](#sichern).
 
-Unter **Ausgeben**, **Monate** stehen die Monate, offen oder abgeschlossen, siehe [Monate](#monate).
+Unter **Ausgeben**, **Monate** stehen die Monate, offen oder abgeschlossen, siehe [Monate](#monate). Dateien zum
+Sichern und Weitergeben stehen unter **Einstellungen → Für Fachleute**, siehe [Dateien](#dateien).
 
 Die Rolle „nur lesen“ sieht diese Menüs nicht.
 
@@ -129,11 +129,13 @@ Unter **Ausgeben**, **Monate** stehen die Monate mit Daten oder Plan, je Zeile d
 **Monat wieder öffnen** öffnet einen abgeschlossenen Monat nach einer Rückfrage. Ein Klick auf den Monat wählt ihn und
 öffnet den Dienstplan. Mehr dazu unter [Monat abschließen](monatsabschluss.md).
 
-## Sichern
+## Dateien
 
-Sicherungen und Dateien, für den gewählten Monat: einen Datensatz zurückholen (dieselben zwei Schritte wie unter
-Übernehmen), exportieren, die Korrekturdatei, pseudonymisieren und einen Plan zurückholen. Eine Erweiterung kann
-unter **Für Fachleute** eigene Dateien anbieten.
+Unter **Einstellungen → Für Fachleute** stehen die Dateien zum Sichern und Weitergeben, für den
+gewählten Monat: exportieren, die Korrekturdatei, pseudonymisieren und einen Plan zurückholen. Einen Datensatz holt
+**Datensatz-Datei übernehmen** zurück, mit den Schritten unter **Daten übernehmen** (siehe [Übernehmen](#übernehmen)).
+**Demodaten laden (Jänner 2027)** ersetzt nach einer Rückfrage alle Stammdaten durch erfundene Daten zum Ausprobieren.
+Eine Erweiterung kann darunter eigene Dateien anbieten (siehe [Erweiterungen](erweiterungen.md)).
 
 ### Was die Dateien enthalten
 
@@ -154,7 +156,7 @@ IT die Datenbank ([betrieb.md](../betrieb.md#sicherung-und-wiederherstellung)). 
 Version bringt die neue Version beim Start selbst auf den aktuellen Stand; danach zeigen geplante Monate einmal
 **Plan veraltet: neu planen**, wenn die neue Version Pläne anders bewertet.
 
-Wer nur die Dateien hat: zuerst den Datensatz unter **Import** einlesen und übernehmen, dann je Monat den Monat
+Wer nur die Dateien hat: zuerst den Datensatz unter **Daten übernehmen** einlesen und übernehmen, dann je Monat den Monat
 wählen und dessen Plan unter **Plan importieren** zurückholen.
 
 ### Exportieren

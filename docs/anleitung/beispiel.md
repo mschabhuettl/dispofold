@@ -244,10 +244,10 @@ nach dem Häkchen **Trotzdem abschließen** (siehe [Monat abschließen](monatsab
 Die Wochenstunden von Waltraud Erlenhuber und der Bedarf der Notrufannahme wurden in Dispofold geändert. Damit der
 nächste Datensatz aus dem Quellsystem sie schon enthält, bekommt das Exportprogramm eine Korrekturdatei:
 
-1. **Daten übernehmen**, Reiter **Sichern**, Abschnitt **Korrekturdatei**.
+1. **Einstellungen → Für Fachleute**, Abschnitt **Korrekturdatei**.
 2. **Änderungen als Korrekturdatei exportieren** klicken. Der Browser speichert `korrekturen.json`.
 
-![Daten, Sichern mit dem Abschnitt Korrekturdatei](../screenshots/beispiel-korrekturdatei-ganz.png)
+![Für Fachleute mit dem Abschnitt Korrekturdatei](../screenshots/beispiel-korrekturdatei-ganz.png)
 
 ![Die Meldung nach dem Speichern der Korrekturdatei](../screenshots/beispiel-korrekturdatei.png)
 

@@ -95,13 +95,13 @@ try {
     await page.waitForTimeout(500);
   }
   const routes = await pages(page);
-  check('planner navigation has data pages', ['uebernehmen', 'monate', 'sichern'].every((x) => routes.includes(x))
+  check('planner navigation has data pages', ['uebernehmen', 'monate', 'fachleute'].every((x) => routes.includes(x))
     && !routes.includes('import'), routes.join(' '));
   check('planner menu', (await page.locator('#nav a').allTextContents()).join('|')
     === 'Daten übernehmen|Planen|Ausgeben|Personen|Stammdaten|Einstellungen',
     await page.locator('#nav').innerText());
   // the month picker shows on month pages only
-  for (const [path, shown] of [['plan', true], ['eingaben', true], ['regeln', false], ['stammdaten', false], ['uebernehmen', false], ['monate', false], ['sichern', true]]) {
+  for (const [path, shown] of [['plan', true], ['eingaben', true], ['regeln', false], ['stammdaten', false], ['uebernehmen', false], ['monate', false], ['fachleute', true]]) {
     await open(page, path);
     check(`month picker on ${path}: ${shown}`, await page.locator('.month-picker').isVisible() === shown);
   }
@@ -164,7 +164,7 @@ try {
   const viewer = await login('ansicht');
   const viewerRoutes = await pages(viewer);
   check('viewer navigation: Planen, Personen',
-    !viewerRoutes.includes('uebernehmen') && !viewerRoutes.includes('sichern')
+    !viewerRoutes.includes('uebernehmen') && !viewerRoutes.includes('fachleute')
     && (await viewer.locator('#nav a').allTextContents()).join('|') === 'Planen|Personen', viewerRoutes.join(' '));
   await open(viewer, 'import');
   check('viewer address of Import/Export shows the Dienstplan', viewer.url().endsWith('#/plan')

@@ -1,5 +1,5 @@
 // The corrections file loaded into Dispofold for the next import from an extension: its summary, the loading (on the
-// Sichern page and in a fold of the step Übernehmen) and the note before such an import when there are no corrections.
+// page Für Fachleute, Dateien and in a fold of the step Übernehmen) and the note before such an import when there are no corrections.
 import { disclosure } from './disclosure.js';
 import { guarded, h, toast } from './dom.js';
 import { fieldLabel, noteText, shortNames } from './data-files.js';
@@ -87,7 +87,7 @@ export function loadCorrections(ctx, current, { button, errorAlert }, { heading 
 /**
  * Before an import from an extension: a note when there are no corrections at all (nothing loaded, nothing changed or
  * applied), and the fold Korrekturdatei laden, closed, naming a loaded file that waits. The note's link opens the fold
- * (its address leads to the Sichern page where the fold is not). Filled once the state is known and again when a file
+ * (its address leads to Für Fachleute, Dateien where the fold is not). Filled once the state is known and again when a file
  * is loaded or removed; then changed() too (a preview or question shown before no longer holds).
  */
 export function correctionsFold(ctx, current, helpers, changed = () => {}) {

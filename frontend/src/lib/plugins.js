@@ -17,7 +17,7 @@
 //     result, each an address #/uebernehmen/<id>/<step>; the core draws the step bar, Zurück and Weiter, and adds its
 //     step Übernehmen), request(ctx) (the request of that step), setUp(ctx) (set up: the short form) and
 //     blockers(ctx) ([{ text, href }]: "Trotzdem weiter"); ready, request, setUp and blockers may return a promise,
-//   backup: { label, render(root, ctx) } (Daten → Sichern, under "Für Fachleute"),
+//   backup: { label, render(root, ctx) } (Einstellungen → Für Fachleute → Dateien, in a fold "Von Erweiterungen"),
 //   help: [{ page, title }] (plugins/<id>/docs/<page>.md, in the guide as plugin-<id>-<page>) }
 import { OLD_GROUPS } from './nav.js';
 import { CORE_SOURCES, CORE_STEPS, STEP_ID } from './take-over-steps.js';
