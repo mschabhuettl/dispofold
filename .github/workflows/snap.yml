@@ -67,6 +67,12 @@ jobs:
           echo "size: $((size / 1024 / 1024)) MB"
           unsquashfs -cat out/*.snap usr/lib/Dispofold/PACKAGE_MANAGER | tee marker.txt
           [ "$(cat marker.txt)" = 'snap refresh dispofold' ]
+          # the menu entry's icon: snapcraft points Icon= to the file in the snap
+          icon=$(unsquashfs -cat out/*.snap meta/gui/dispofold.desktop | sed -n 's/^Icon=//p')
+          echo "icon: $icon"
+          rel=${icon#"\${SNAP}/"}
+          [ "$rel" != "$icon" ] || { echo "the menu entry names no icon in the snap"; exit 1; }
+          unsquashfs -l out/*.snap | grep -qxF "squashfs-root/$rel"
       - name: Install without the Store and run the self-test
         run: |
           sudo snap install --dangerous out/*.snap
