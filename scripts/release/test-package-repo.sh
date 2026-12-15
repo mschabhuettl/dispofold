@@ -3,7 +3,9 @@
 # distribution: builds the apt and the rpm source for two versions, serves them on this machine (with the redirect
 # of .../releases/latest/download/ like GitHub), adds the source with packaging/repo/dispofold.sources or
 # dispofold.repo, installs the older version, updates to the newer one, and checks that a changed index or signed
-# file is refused. Without a key in the environment it makes a throwaway one.
+# file is refused. Without a key in the environment it makes a throwaway one, and then also a second throwaway key
+# for a change of key: lists signed with both, with the other key only, a client with both keys, an rpm signed with
+# the other key.
 # Usage: scripts/release/test-package-repo.sh <image> <old-version> <old-dir> <new-version> <new-dir>
 #   image: a debian, ubuntu or fedora image (zypper of openSUSE ignores xml:base, the rpm source is for dnf);
 #   the dirs hold the release's .deb and .rpm of this machine
@@ -43,6 +45,12 @@ if [ -z "${GPG_KEY_ID:-}" ]; then
   GPG_KEY_ID=$(gpg --homedir "$GPG_HOMEDIR" --list-secret-keys --with-colons | awk -F: '/^fpr/ && !f {f = $10} END {print f}')
   export GPG_KEY_ID
   gpg --homedir "$GPG_HOMEDIR" --armor --export "$GPG_KEY_ID" > "$PUBLIC_KEY"
+  gpg --homedir "$GPG_HOMEDIR" --batch --quiet --passphrase '' \
+    --quick-gen-key "Dispofold second throwaway key <second@dispofold.invalid>" rsa4096 sign never
+  KEY_B=$(gpg --homedir "$GPG_HOMEDIR" --list-secret-keys --with-colons second@dispofold.invalid \
+    | awk -F: '/^fpr/ && !f {f = $10} END {print f}')
+  gpg --homedir "$GPG_HOMEDIR" --armor --export "$KEY_B" > "$WORK/key-b.asc"
+  gpg --homedir "$GPG_HOMEDIR" --armor --export "$GPG_KEY_ID" "$KEY_B" > "$WORK/key-ab.asc"
 fi
 : "${GPG_HOMEDIR:?}" "${PUBLIC_KEY:?}"
 
@@ -91,10 +99,17 @@ for _ in $(seq 50); do curl -fsS -o /dev/null "$URL/pages/packages/dispofold.asc
 
 docker run -d --name "$NAME" --network host "$IMAGE" sleep infinity > /dev/null
 run() { docker exec "$NAME" sh -c "$1"; }
-fails() { # <what> <command>: the command must fail
-  if run "$2" > "$WORK/out" 2>&1; then cat "$WORK/out"; echo "FAIL: $1 was accepted" >&2; exit 1; fi
-  echo "ok: $1 refused ($(grep -m1 -iE 'sign|hash|mismatch|verif|gpg|key' "$WORK/out" || tail -n 1 "$WORK/out"))"
+fails() { # <what> <pattern> <command>: the command must fail, for the reason the pattern (grep -E) names
+  if run "$3" > "$WORK/out" 2>&1; then cat "$WORK/out"; echo "FAIL: $1 was accepted" >&2; exit 1; fi
+  grep -qE "$2" "$WORK/out" || { cat "$WORK/out"; echo "FAIL: $1 refused, but not for '$2'" >&2; exit 1; }
+  echo "ok: $1 refused ($(grep -m1 -E "$2" "$WORK/out"))"
 }
+works() { # <what> <command>
+  run "$2" > "$WORK/out" 2>&1 || { cat "$WORK/out"; echo "FAIL: $1" >&2; exit 1; }
+  echo "ok: $1"
+}
+# a changed file gets a later time, so that no client is told "not modified" within the same second
+later() { sleep 1.1; touch "$@"; }
 case $kind in
   apt)
     sed "s|^URIs: .*|URIs: $URL/latest/download/|" "$ROOT/packaging/repo/dispofold.sources" > "$WORK/dispofold.sources"
@@ -132,13 +147,84 @@ echo "ok: updated to $NEW"
 run "$refresh" > /dev/null
 echo "ok: source refreshes cleanly"
 
-# a changed index (its hash no longer matches the signed list), then a changed signed list
-for f in $index; do cp "$f" "$f.bak"; printf 'x' >> "$f"; done
-fails "changed index" "$refresh"
-for f in $index; do mv "$f.bak" "$f"; done
-cp "$signed" "$WORK/signed.bak"
-sed -i '0,/[0-9a-f]\{64\}/s/[0-9a-f]\{64\}/'"$(printf '0%.0s' $(seq 64))"'/' "$signed"
-fails "changed signed list" "$refresh"
+# a changed index (a field changed, so only its hash no longer matches the signed list), then a changed signed
+# list (a field outside the hashes changed, so only its signature no longer matches)
+read -r -a idx <<<"$index"
+for f in "${idx[@]}"; do cp -p "$f" "$f.bak"; done
+case $kind in
+  apt)
+    sed -i 's/^Maintainer: /Maintainer: changed /' "$SRV/download/v$NEW/Packages"
+    gzip -9n < "$SRV/download/v$NEW/Packages" > "$SRV/download/v$NEW/Packages.gz"
+    index_error='Hash Sum mismatch|Hashes of expected file'
+    signed_error='BADSIG'
+    ;;
+  dnf)
+    zcat "${idx[0]}.bak" | sed 's|<summary>|<summary>changed |' | gzip -9n > "${idx[0]}"
+    index_error='[Cc]hecksum'
+    signed_error='Bad PGP signature|signature verification'
+    ;;
+esac
+later "${idx[@]}"
+fails "changed index" "$index_error" "$refresh"
+for f in "${idx[@]}"; do cp "$f.bak" "$f"; done
+later "${idx[@]}"
+cp -p "$signed" "$WORK/signed.bak"
+case $kind in
+  apt) sed -i 's/^Label: Dispofold$/Label: Changed/' "$signed" ;;
+  dnf) sed -i 's|<revision>\([0-9]*\)</revision>|<revision>1\1</revision>|' "$signed" ;;
+esac
+cmp -s "$signed" "$WORK/signed.bak" && { echo "FAIL: the signed list was not changed" >&2; exit 1; }
+later "$signed"
+fails "changed signed list" "$signed_error" "$refresh"
 cp "$WORK/signed.bak" "$signed"
-run "$refresh" > /dev/null
+later "$signed"
+works "source refreshes cleanly again" "$refresh"
+
+if [ -n "${OWN_KEY:-}" ]; then
+  # a change of key (docs/release.md, "Paketquellen"): A is the key of the client, B the other one
+  sign_with() { # <key ids>: the signed lists of the newer version anew
+    case $kind in
+      apt) GPG_KEY_IDS=$1 "$HERE/apt-repo.sh" "$SRV/download/v$NEW" "$SRV/download/v$NEW" > /dev/null ;;
+      dnf) gpg --homedir "$GPG_HOMEDIR" --batch --yes --quiet --local-user "$1" --armor --detach-sign \
+             -o "$signed.asc" "$signed" ;;
+    esac
+    later "$SRV/download/v$NEW" "$WORK/rpm-$NEW/repodata"/*
+  }
+  client_keys() { # <armored key file>: the client's key file
+    case $kind in
+      apt) docker cp "$1" "$NAME:/etc/apt/keyrings/dispofold.asc" ;;
+      dnf) cp "$1" "$SRV/pages/packages/dispofold.asc"; later "$SRV/pages/packages/dispofold.asc" ;;
+    esac
+  }
+  case $kind in
+    apt)
+      sign_with "$GPG_KEY_ID $KEY_B"
+      works "lists signed with both keys, client with the old key" "$refresh"
+      sign_with "$KEY_B"
+      fails "lists signed with the other key only" 'NO_PUBKEY|not signed' "$refresh"
+      client_keys "$WORK/key-ab.asc"
+      works "lists signed with the new key only, client with both keys" "$refresh"
+      client_keys "$PUBLIC_KEY"
+      sign_with "$GPG_KEY_ID"
+      ;;
+    dnf)
+      # an rpm signed with the other key, in a source signed with the client's key
+      rpm=$(ls "$SRV/download/v$NEW"/*.rpm)
+      cp -p "$rpm" "$WORK/rpm.bak"
+      GPG_KEY_ID=$KEY_B PUBLIC_KEY=$WORK/key-b.asc "$HERE/sign-rpm.sh" "$rpm" > /dev/null
+      "$HERE/rpm-repo.sh" "$SRV/download/v$NEW" "$WORK/rpm-$NEW" "$URL/download/v$NEW/" > /dev/null
+      later "$WORK/rpm-$NEW/repodata"/*
+      fails "rpm signed with the other key" 'GPG|[Ss]ignature|[Pp]ublic key|not installed' \
+        "dnf clean all > /dev/null && dnf -y reinstall dispofold"
+      cp -p "$WORK/rpm.bak" "$rpm"
+      "$HERE/rpm-repo.sh" "$SRV/download/v$NEW" "$WORK/rpm-$NEW" "$URL/download/v$NEW/" > /dev/null
+      later "$WORK/rpm-$NEW/repodata"/*
+      sign_with "$KEY_B"
+      fails "source signed with the other key only" 'signature|[Kk]ey' "$refresh"
+      client_keys "$WORK/key-ab.asc"
+      works "source signed with the new key only, key file with both keys" "$refresh"
+      echo "keys in the rpm database: $(run "rpm -qa 'gpg-pubkey*'" | tr '\n' ' ')"
+      ;;
+  esac
+fi
 echo "package source on $IMAGE: install, update and refusals passed"

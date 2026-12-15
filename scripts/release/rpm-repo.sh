@@ -13,7 +13,8 @@ ls "$RPMS"/*.rpm > /dev/null
 mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
 rm -rf "${OUT:?}/repodata"
-createrepo_c --quiet --baseurl "${BASE%/}/" --outputdir "$OUT" "$RPMS"
+# gzip: read by every dnf and yum, and by the checks of the release
+createrepo_c --quiet --general-compress-type gz --baseurl "${BASE%/}/" --outputdir "$OUT" "$RPMS"
 gpg --homedir "$GPG_HOMEDIR" --batch --yes --quiet --local-user "$GPG_KEY_ID" --digest-algo SHA512 \
   --armor --detach-sign -o "$OUT/repodata/repomd.xml.asc" "$OUT/repodata/repomd.xml"
 echo "rpm repository in $OUT, packages from $BASE"
