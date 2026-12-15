@@ -8,6 +8,7 @@ import { addMonths, disclosure, folderPicker, guarded, h, info, monthLabel, t } 
 import * as compare from './compare.js';
 import { blockerItems, isObject, proposalCount, sectionList, takeEvery, unmatched, unmatchedText } from './model.js';
 import * as report from './report.js';
+import { saving } from './expert.js';
 import { ID, TAKE_OVER, expertHref, monthFields, optionsText, orNoRun, problem, stepHref } from './shared.js';
 
 const COUNTS = ['people', 'areas', 'shifts'];
@@ -30,8 +31,8 @@ export function runMatches(run, settings) {
 
 /**
  * Whether the last run fits: the server says the stored settings, the folder and the corrections still read what it
- * showed (current; null when the folder did not answer in time), and the options shown here are still those it was
- * read with (changed here before the next request). Else Übernehmen waits for a new Einlesen or for the folder.
+ * showed (current; null when the folder did not answer in time), and the stored options are still those it was read
+ * with. Else Übernehmen waits for a new Einlesen or for the folder.
  */
 export const runFits = (run, settings) => runMatches(run, settings) && run.current === true;
 
@@ -224,7 +225,8 @@ function renderMapping(root, ctx, next) {
 function renderMonth(root, ctx, next) {
   const result = h('div', { id: 'sp5-run-state', 'aria-live': 'polite' });
   const latest = drawn(root);
-  Promise.all([settingsOf(ctx), lastRun(ctx), ctx.api.months().catch(() => [])]).then(async ([settings, last, months]) => {
+  // an option changed under Für Fachleute → Einlesen right before: saved first
+  saving.then(() => Promise.all([settingsOf(ctx), lastRun(ctx), ctx.api.months().catch(() => [])])).then(async ([settings, last, months]) => {
     if (!latest()) return;
     const current = settings;
     const fields = monthFields(ctx, 'sp5-run', startMonths(last, months, ctx.month));

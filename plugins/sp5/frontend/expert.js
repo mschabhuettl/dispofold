@@ -4,25 +4,20 @@
 import { guarded, h, openAndFocus, t } from '../../../frontend/src/lib/plugin-api.js';
 import { ID, expertHref, optionFields, problem, stepHref } from './shared.js';
 
+/** The options being saved; the step Monat einlesen waits for them before it reads the settings. */
+export let saving = Promise.resolve();
+
 /**
- * Opens fold and focuses field in it (the core's openAndFocus: once its content can take the focus, never away from
- * where the user went); once more if the core then focuses the page's heading, as it does when it placed the page,
- * which may come after this section's request answered. Not after the user clicked or typed.
+ * Focuses field once the core placed the section (it is drawn before that, when focus() does nothing), with the
+ * core's openAndFocus: a fold around it opened, never away from where the user went meanwhile.
  */
 function focusOption(fold, field) {
-  const onHeading = (e) => {
-    if (e.target?.matches?.('h1[tabindex="-1"], h2[tabindex="-1"]')) openAndFocus(fold, field);
+  const end = Date.now() + 2000;
+  const placed = () => {
+    if (field.isConnected) openAndFocus(fold ?? {}, field);
+    else if (Date.now() < end) requestAnimationFrame(placed);
   };
-  const stop = () => {
-    document.removeEventListener('focusin', onHeading);
-    document.removeEventListener('pointerdown', stop, true);
-    document.removeEventListener('keydown', stop, true);
-  };
-  document.addEventListener('focusin', onHeading);
-  document.addEventListener('pointerdown', stop, true);
-  document.addEventListener('keydown', stop, true);
-  setTimeout(stop, 5000);
-  openAndFocus(fold, field);
+  placed();
 }
 
 export async function renderOptions(root, ctx, params = []) {
@@ -36,28 +31,27 @@ export async function renderOptions(root, ctx, params = []) {
   root.append(h('p.muted', {}, t('plugin.sp5.options.stored'), ' ', saved), box, status,
     h('p', { id: 'sp5-options-next' }, t('plugin.sp5.options.next'), ' ', h('a', { href: stepHref('monat') }, t('plugin.sp5.options.toRun'))));
 
-  let saving = null;
+  // each change saved at once, one after the other, so that leaving right after it (to Monat einlesen) finds it saved
   box.addEventListener('change', () => {
-    clearTimeout(saving);
     saved.textContent = '';
-    saving = setTimeout(async () => {
+    const value = options.value();
+    saving = saving.then(async () => {
       // on top of the settings as they are now (folder or mapping may have been saved meanwhile elsewhere)
       const fresh = await api.get('einstellungen').catch((e) => { status.replaceChildren(problem(e)); return null; });
       if (!fresh) return;
-      const r = await guarded(() => api.put('einstellungen', { ...fresh, options: options.value() }));
+      const r = await guarded(() => api.put('einstellungen', { ...fresh, options: value }));
       if (r) {
         status.replaceChildren();
         saved.textContent = t('plugin.sp5.options.saved');
       }
-    }, 150);
+    });
   });
 
   // the link of a blocker: its option focused, once (a reload of the section leaves the options as they are)
   const key = params[0];
   const field = key && /^[A-Za-z]+$/.test(key) ? box.querySelector(`#sp5-${key}`) : null;
-  if (!field) return;
+  // left meanwhile (the settings answered late): the address is another page's now
+  if (!field || !location.hash.startsWith(`${expertHref('einlesen')}/`)) return;
   history.replaceState(null, '', expertHref('einlesen'));
-  const fold = field.closest('details');
-  if (fold) focusOption(fold, field);
-  else field.focus();
+  focusOption(field.closest('details'), field);
 }

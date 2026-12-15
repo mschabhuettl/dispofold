@@ -221,7 +221,6 @@ export const TEXTS = {
   'plugin.sp5.day.HOL': 'Feiertag',
 
   // Zuordnung
-  'plugin.sp5.map.title': 'Zuordnung',
   'plugin.sp5.map.jump': 'Abschnitte der Zuordnung',
   'plugin.sp5.map.none': 'Noch keine Zuordnung gespeichert. Am einfachsten: oben bei „Vorschläge“ die Bereiche kurz prüfen und „Alle Vorschläge annehmen und speichern“ wählen. Wer schon eine mapping.json hat, lädt sie stattdessen.',
   'plugin.sp5.map.save': 'Zuordnung speichern',
