@@ -1,4 +1,4 @@
-// Import and mapping tabs belong to Daten übernehmen.
+// The flow is under Daten übernehmen; the options and the editor of the mapping under Einstellungen → Für Fachleute.
 // Takes the screenshots of the plugin's help pages (plugins/sp5/docs/img/) with Playwright, from synthetic data only:
 // a fresh instance of the Docker build whose allowed folder (DISPOFOLD_PLUGIN_ROOTS) holds, as "ordner", a folder
 // written by the generator of the comparison job (python3 -m tools.sp5writer --month 2027-01 --people 40, from the
@@ -136,8 +136,8 @@ try {
   await page.locator('#sp5-mapping-status p').waitFor();
   await page.evaluate(() => scrollTo(0, 0));
   await shot('echte-daten-03-quelle', ['#take-over-steps', '#sp5-mapping-accept']);
-  // the assistant of the tab Zuordnung, for its page (nothing saved there)
-  await open('plugin/sp5/zuordnung');
+  // the assistant of the editor under Für Fachleute → Zuordnung, for its page (nothing saved there)
+  await open('fachleute/zuordnung');
   await page.locator('#sp5-assistant-take').waitFor();
   await clip('assistent', ['#sp5-assistant']);
   await open('uebernehmen/sp5/zuordnung');
@@ -146,9 +146,9 @@ try {
   await page.click('#sp5-mapping-accept');
   await page.locator('#sp5-mapping-accepted').waitFor();
   await shot('echte-daten-04-assistent', await present(['#sp5-mapping-accepted', '#sp5-mapping-areas']), true);
-  // 5. a choice left is taken with its first area on the tab and saved too; then the step says the mapping is saved
+  // 5. a choice left is taken with its first area in the editor and saved too; then the step says the mapping is saved
   if (await page.locator('#sp5-mapping-accepted', { hasText: 'Wahl' }).count()) {
-    await open('plugin/sp5/zuordnung');
+    await open('fachleute/zuordnung');
     await page.click('#sp5-propose');
     await page.locator('#sp5-proposals-summary, #sp5-proposals-none').first().waitFor();
     const choice = page.locator('#sp5-proposals button', { hasText: /^Annehmen: / });
@@ -163,11 +163,14 @@ try {
   // 6. Weiter: the month, Einlesen (nothing changes yet)
   await page.click('#take-over-next');
   await page.locator('#sp5-run-month').waitFor();
-  // the synthetic folder has no months before January: the demand as entered in Schichtplaner 5 (echte-daten.md, step 6)
-  await page.locator('#sp5-options-box').evaluate((x) => { x.open = true; });
+  // the synthetic folder has no months before January: the demand as entered in Schichtplaner 5 (echte-daten.md,
+  // step 6), set under Für Fachleute → Einlesen, then back to the step
+  await page.click('#sp5-run-options-link');
+  await page.locator('#sp5-options').waitFor();
   await page.selectOption('#sp5-demand', 'sp5');
   await page.locator('#sp5-options-saved', { hasText: 'gespeichert' }).waitFor();
-  await page.locator('#sp5-options-box').evaluate((x) => { x.open = false; });
+  await page.click('#sp5-options-next a');
+  await page.locator('#sp5-run-month').waitFor();
   await page.selectOption('#sp5-run-month', month);
   await shot('echte-daten-06-einlesen', ['#sp5-run-month', '#sp5-run', '#sp5-run-note']);
   // 7. the result, on its own step after Einlesen; what blocks the planning above Weiter
@@ -225,10 +228,11 @@ try {
   await open('uebernehmen/sp5');
   await read();
   await shot('uebersicht');
-  await page.click('#sp5-options-box > summary');
+  await open('fachleute/einlesen');
   await page.click('#sp5-advanced summary');
-  await clip('optionen', ['#sp5-options-box']);
-  await page.click('#sp5-options-box > summary');
+  await clip('optionen', ['#sp5-options']);
+  await open('uebernehmen/sp5');
+  await page.locator('#sp5-run-summary').waitFor();
 
   // Übernehmen keeping the changes made in Dispofold: its preview right below
   await page.locator('#take-over-run').waitFor();
@@ -250,7 +254,7 @@ try {
   await shot('vergleich');
 
   // Zuordnung: the editor, then what it does with the folder's codes
-  await open('plugin/sp5/zuordnung');
+  await open('fachleute/zuordnung');
   await page.locator('#sp5-codes table').first().waitFor();
   await shot('zuordnung');
   await clip('zuordnung-ordner', ['#sp5-codes']);

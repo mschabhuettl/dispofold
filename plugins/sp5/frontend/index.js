@@ -1,9 +1,10 @@
 // Front end of the plugin sp5 (import from a Schichtplaner 5 folder): its source in the guided flow Daten übernehmen
-// with the steps Ordner, Zuordnung, Monat einlesen and Ergebnis (take-over.js; the core adds Übernehmen), its page
-// Zuordnung under Daten übernehmen (the editor), on Einstellungen → Erweiterungen only a link into the flow, and the
-// result of an export as files for the comparison with sp5_export.py under Einstellungen → Für Fachleute. Only
-// lib/plugin-api.js, its own files and the core's classes.
+// with the steps Ordner, Zuordnung, Monat einlesen and Ergebnis (take-over.js; the core adds Übernehmen), its sections
+// under Einstellungen → Für Fachleute: Einlesen (the options, expert.js) and Zuordnung (the editor, mapping.js), on
+// Einstellungen → Erweiterungen only a link into the flow, and the result of an export as files for the comparison
+// with sp5_export.py under Für Fachleute → Dateien. Only lib/plugin-api.js, its own files and the core's classes.
 import { guarded, h, info, saveBlob, t } from '../../../frontend/src/lib/plugin-api.js';
+import { renderOptions } from './expert.js';
 import * as mappingPage from './mapping.js';
 import { ID, TAKE_OVER, monthFields } from './shared.js';
 import * as takeOver from './take-over.js';
@@ -13,11 +14,19 @@ export default {
   id: ID,
   texts: TEXTS,
   group: 'data',
-  pages: [
-    { path: 'zuordnung', tab: 'plugin.sp5.tab.zuordnung', intro: 'plugin.sp5.page.zuordnung', help: 'zuordnung', after: 'uebernehmen', render: mappingPage.render },
+  expert: [
+    { id: 'einlesen', label: 'plugin.sp5.expert.einlesen', help: 'uebersicht#optionen', render: renderOptions },
+    {
+      id: 'zuordnung', label: 'plugin.sp5.tab.zuordnung', help: 'zuordnung',
+      render(root, ctx) {
+        root.append(h('p.muted', {}, t('plugin.sp5.page.zuordnung')));
+        return mappingPage.render(root, ctx);
+      },
+    },
   ],
-  // the pages of earlier versions: their content is in this source's steps of Daten übernehmen now
-  moved: { uebersicht: `uebernehmen/${ID}`, bericht: `uebernehmen/${ID}`, 'lauf-vergleich': `uebernehmen/${ID}` },
+  // the pages of earlier versions: their content is in this source's steps of Daten übernehmen now (the editor of
+  // the mapping under Für Fachleute, linked from the step Zuordnung)
+  moved: { uebersicht: `uebernehmen/${ID}`, bericht: `uebernehmen/${ID}`, 'lauf-vergleich': `uebernehmen/${ID}`, zuordnung: `uebernehmen/${ID}/zuordnung` },
   settings: {
     render(root) {
       root.append(h('p', {}, t('plugin.sp5.settings.where'), ' ', h('a.btn.btn-primary', { id: 'sp5-set-up', href: TAKE_OVER }, t('plugin.sp5.settings.setUp'))));

@@ -60,7 +60,7 @@ export default async function run({ base, browser, check, shots }) {
   const menu = await page.$$eval('#nav a', (as) => as.map((a) => a.textContent));
   check('no own menu group: the source is under Daten übernehmen', menu.includes('Daten übernehmen') && !menu.includes('Schichtplaner 5'), menu.join(', '));
   const tabs = await page.$$eval('.page-tabs a', (as) => as.map((a) => a.textContent));
-  check('Daten übernehmen: Übernehmen, Zuordnung', tabs.join('|') === 'Übernehmen|Zuordnung', tabs.join('|'));
+  check('Daten übernehmen: one page, no tabs (the editor of the mapping is under Für Fachleute)', tabs.length === 0, tabs.join('|'));
   check('intro with help link', (await page.locator('.page-intro a').count()) === 1);
   check('set up: the short form, the setup in one line with "ändern" to the step Ordner', (await text(page, '#take-over-setup'))?.includes('Ordner ✓ Zuordnung ✓')
     && (await page.getAttribute('#take-over-setup a', 'href')) === `${T}/ordner` && await page.locator('#take-over-steps').count() === 0, await text(page, '#take-over-setup'));
@@ -71,8 +71,14 @@ export default async function run({ base, browser, check, shots }) {
   }
   await open(page, '#/import', '#sp5-run');
   check('the old Daten page leads to Daten übernehmen, the source chosen last', page.url().endsWith('#/uebernehmen'), page.url());
-  await open(page, `${P}/zuordnung`, '#main h1');
-  check('Zuordnung: the page title is the name of its tab', (await text(page, '#main h1')) === (await text(page, '.page-tabs a[aria-current="page"]')));
+  await open(page, `${P}/zuordnung`, '#sp5-mapping-load');
+  check('the old page Zuordnung leads to the step Zuordnung', page.url().endsWith(`${T}/zuordnung`), page.url());
+  // Für Fachleute: the plugin's sections Einlesen and Zuordnung, before the core's
+  await open(page, '#/fachleute/zuordnung', '#sp5-map-editor');
+  check('Zuordnung under Für Fachleute: the editor at its address', page.url().endsWith('#/fachleute/zuordnung'), page.url());
+  await open(page, '#/fachleute/einlesen', '#sp5-options');
+  check('Einlesen under Für Fachleute: the options, with the way back to Monat einlesen', page.url().endsWith('#/fachleute/einlesen')
+    && (await page.getAttribute('#sp5-options-next a', 'href')) === `${T}/monat`, page.url());
   // the card under Erweiterungen: on/off and a link, no fields
   await open(page, '#/erweiterungen', '#sp5-set-up');
   check('the card under Erweiterungen: a button "Einrichten" into the flow', await page.locator('#sp5-set-up.btn').count() === 1
@@ -135,7 +141,7 @@ export default async function run({ base, browser, check, shots }) {
   check('Zuordnung: the next step at its address, the folder done', page.url().endsWith(`${T}/zuordnung`) && (await bar()).startsWith('1 Quelle ✓|2 Ordner ✓|3 Zuordnung|'), await bar());
   check('Zuordnung: no mapping yet, Weiter off with its reason', (await text(page, '#sp5-mapping-status'))?.includes('noch keine') && await page.isDisabled('#take-over-next')
     && (await text(page, '#take-over-missing')) === 'Zuerst eine mapping.json laden oder die Vorschläge annehmen.');
-  check('the mapping in detail: a link to the tab Zuordnung', (await page.getAttribute(`#take-over-source a[href="${P}/zuordnung"]`, 'href')) === `${P}/zuordnung`);
+  check('the mapping in detail: a link to Einstellungen → Für Fachleute → Zuordnung', await page.locator('#take-over-source a[href="#/fachleute/zuordnung"]').count() > 0);
   // the mock proposes areas for an empty mapping only in its folder with shift name families
   const settingsNow = async () => (await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body;
   await api(page, 'PUT', '/api/plugins/sp5/einstellungen', { ...await settingsNow(), path: 'familien' });
@@ -160,32 +166,42 @@ export default async function run({ base, browser, check, shots }) {
   await page.waitForFunction((m) => document.querySelector('#sp5-mapping-open')?.textContent.includes(m), '1 Schicht, 1 Gruppe ohne Regel');
   check('a loaded mapping.json is saved at once', JSON.stringify((await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body.mapping) === JSON.stringify(MAPPING));
   check('codes without a rule: a note with their number and the way to the list, Weiter stays on', (await text(page, '#sp5-mapping-open'))?.startsWith('1 Schicht, 1 Gruppe ohne Regel')
-    && (await page.getAttribute('#sp5-mapping-open a', 'href')) === `${P}/zuordnung` && await page.isEnabled('#take-over-next'), await text(page, '#sp5-mapping-open'));
+    && (await page.getAttribute('#sp5-mapping-open a', 'href')) === '#/fachleute/zuordnung' && await page.isEnabled('#take-over-next'), await text(page, '#sp5-mapping-open'));
   await shot(page, 'sp5-schritt-zuordnung');
   await page.click('#take-over-next');
   await page.waitForSelector('#sp5-run');
   check('Monat einlesen: Weiter off until read', page.url().endsWith(`${T}/monat`) && await page.isDisabled('#take-over-next')
     && (await text(page, '#take-over-missing')) === 'Zuerst mit den gespeicherten Optionen einlesen.');
-  check('the options in a closed fold, as stored', !(await page.$eval('#sp5-options-box', (d) => d.open)) && (await page.inputValue('#sp5-historyMonths')) === '12');
+  check('the options in words in a closed fold, no fields in the step', !(await page.$eval('#sp5-options-box', (d) => d.open))
+    && (await page.textContent('#sp5-options-now'))?.includes('Monate Historie: 12') && await page.locator('#sp5-historyMonths').count() === 0);
+  check('no options per run and no "Als Standard speichern"', (await page.locator('#sp5-run-historyMonths, #sp5-run-default').count()) === 0);
+  check('the way to change them: Einstellungen → Für Fachleute → Einlesen', (await page.getAttribute('#sp5-run-options-link', 'href')) === '#/fachleute/einlesen');
+  await page.click('#sp5-run-options-link');
+  await page.waitForSelector('#sp5-options');
+  check('the options under Einstellungen → Für Fachleute → Einlesen, as stored', (await page.inputValue('#sp5-historyMonths')) === '12');
   check('the areas of a person from history with the groups as a reserve, recommended', (await page.inputValue('#sp5-areaSource')) === 'reserve'
     && (await page.textContent('#sp5-areaSource option[value="reserve"]'))?.includes('(empfohlen)') && (await page.inputValue('#sp5-historyAreaDuties')) === '3');
-  await page.click('#sp5-options-box > summary');
   check('the options a beginner never needs are collapsed under Erweitert, shifts from history empty', !(await page.$eval('#sp5-advanced', (d) => d.open))
     && (await page.locator('#sp5-advanced #sp5-recentMonths').count()) === 1 && (await page.inputValue('#sp5-shiftsFromHistory')) === '');
   await page.click('#sp5-advanced summary');
-  await shotOf(page, '#sp5-options-box', 'sp5-lauf-optionen');
+  await shotOf(page, '#sp5-options', 'sp5-lauf-optionen');
   await page.click('#sp5-advanced summary');
-  check('no options per run and no "Als Standard speichern"', (await page.locator('#sp5-run-historyMonths, #sp5-run-default').count()) === 0);
   await page.fill('#sp5-historyMonths', '30');
   await page.locator('#sp5-historyMonths').dispatchEvent('change');
-  await page.waitForFunction(() => document.querySelector('#toast')?.textContent.includes('ungültig'));
-  check('a bad option is refused with its name', (await text(page, '#toast'))?.includes('ungültig: Monate Historie (0 bis 24)'), await text(page, '#toast'));
+  await page.waitForSelector('#sp5-options-refused');
+  check('a bad option is refused with its name, at its field', (await text(page, '#sp5-options-refused'))?.includes('ungültig: Monate Historie (0 bis 24)')
+    && await page.getAttribute('#sp5-historyMonths', 'aria-invalid') === 'true'
+    && await page.getAttribute('#sp5-historyMonths', 'aria-describedby') === 'sp5-options-refused', await text(page, '#sp5-options-refused'));
   await page.fill('#sp5-historyMonths', '6');
   await page.locator('#sp5-historyMonths').dispatchEvent('change');
   await page.waitForFunction(() => document.querySelector('#sp5-options-saved')?.textContent === 'gespeichert');
+  check('… corrected and saved: the mark gone', await page.locator('#sp5-options-refused, #sp5-options [aria-invalid]').count() === 0);
   const saved = await api(page, 'GET', '/api/plugins/sp5/einstellungen');
   check('a changed option is saved at once, the rest of the settings kept', saved.body.options.historyMonths === 6 && saved.body.root === '/srv/dispofold/quellen'
     && saved.body.mapping?.areas?.length === 2);
+  await page.click('#sp5-options-next a');
+  await page.waitForSelector('#sp5-run');
+  check('back in Monat einlesen, the changed option named', page.url().endsWith(`${T}/monat`) && (await page.textContent('#sp5-options-now'))?.includes('Monate Historie: 6'));
 
   // ---- Einlesen, started with the keyboard: on to Ergebnis by itself ----
   await page.focus('#sp5-run');
@@ -278,23 +294,44 @@ export default async function run({ base, browser, check, shots }) {
   await page.waitForSelector('#sp5-run-summary');
   check('read again: the new run fits, Weiter with "Trotzdem weiter"', await page.isVisible('#take-over-anyway'));
   // an option changed after Einlesen: Monat einlesen asks to read again; back as it was, the run fits again
-  await open(page, `${T}/monat`, '#sp5-run');
-  await page.click('#sp5-options-box > summary');
+  await open(page, '#/fachleute/einlesen', '#sp5-options');
   await page.fill('#sp5-historyMonths', '7');
   await page.locator('#sp5-historyMonths').dispatchEvent('change');
+  await page.waitForFunction(() => document.querySelector('#sp5-options-saved')?.textContent === 'gespeichert');
+  await open(page, `${T}/monat`, '#sp5-run');
   await page.waitForSelector('#sp5-run-stale');
   await page.waitForFunction(() => document.querySelector('#take-over-next')?.disabled);
   check('an option changed after Einlesen: read again first, Weiter off', await page.isDisabled('#take-over-next'));
   await open(page, `${T}/ergebnis`, '#take-over-steps');
   check('… and the steps after it lead back to Monat einlesen', page.url().endsWith(`${T}/monat`), page.url());
-  await page.click('#sp5-options-box > summary');
+  await open(page, '#/fachleute/einlesen', '#sp5-options');
   await page.fill('#sp5-historyMonths', '6');
   await page.locator('#sp5-historyMonths').dispatchEvent('change');
+  await page.waitForFunction(() => document.querySelector('#sp5-options-saved')?.textContent === 'gespeichert');
+  await open(page, `${T}/monat`, '#sp5-run');
   await page.waitForFunction(() => !document.querySelector('#take-over-next')?.disabled);
   check('the option as it was: the run fits again, the note gone', await page.locator('#sp5-run-stale').count() === 0 && (await text(page, '#sp5-run-last'))?.startsWith('Eingelesen am'));
   await open(page, T, '#sp5-run-summary');
-  check('set up again: the short form with the run, the option used next time too', (await page.inputValue('#sp5-historyMonths')) === '6'
+  check('set up again: the short form with the run, the option used next time too', (await page.textContent('#sp5-options-now'))?.includes('Monate Historie: 6')
     && await page.locator('#take-over-setup').count() === 1);
+  // an option changed and Daten übernehmen opened at once, its save still on the way (slow here): the run is judged by
+  // the saved option, not offered for Übernehmen with the old one (the server refuses it too, Sp5RunTest)
+  const slowSave = async (route) => {
+    if (route.request().method() === 'PUT') await new Promise((done) => { setTimeout(done, 1500); });
+    await route.continue();
+  };
+  await page.route('**/api/plugins/sp5/einstellungen', slowSave);
+  await open(page, '#/fachleute/einlesen', '#sp5-options');
+  await page.fill('#sp5-historyMonths', '7');
+  await page.locator('#sp5-historyMonths').dispatchEvent('change');
+  await page.evaluate((x) => { location.hash = x; }, T);
+  // the short form decides once the steps answered: what is missing, or Übernehmen
+  await page.waitForSelector('#take-over-missing, #take-over-run');
+  check('an option still being saved when Daten übernehmen opens: read again first, no Übernehmen with the old one',
+    await page.locator('#take-over-run').count() === 0 && await page.locator('#sp5-run-stale').count() === 1, await text(page, '#main'));
+  await page.unroute('**/api/plugins/sp5/einstellungen', slowSave);
+  await api(page, 'PUT', '/api/plugins/sp5/einstellungen', { ...(await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body,
+    options: { ...(await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body.options, historyMonths: 6 } });
 
   // ---- Vergleich before any import ----
   await page.click('#sp5-details-compare summary');
@@ -359,8 +396,8 @@ export default async function run({ base, browser, check, shots }) {
   const stored0 = (await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body;
   const blockerList = () => text(page, '#take-over-blockers');
   // (each run differs from the one before in the options it names: the wait is for the new one)
-  for (const [options, expected, named] of [[{ demand: 'sp5' }, 'Für keinen Bereich gibt es einen Mindestbedarf, niemand würde eingeteilt (Option „Bedarf“ im Schritt Monat einlesen)', 'Bedarf: aus Schichtplaner 5'],
-    [{ historyMonths: 1 }, 'Für 1 Bereich gibt es keinen Mindestbedarf, dort würde niemand eingeteilt (Option „Bedarf“ im Schritt Monat einlesen)', 'Monate Historie: 1;'], [{}, null, 'Monate Historie: 6;']]) {
+  for (const [options, expected, named] of [[{ demand: 'sp5' }, 'Für keinen Bereich gibt es einen Mindestbedarf, niemand würde eingeteilt (Option „Bedarf“ unter Einstellungen → Für Fachleute → Einlesen)', 'Bedarf: aus Schichtplaner 5'],
+    [{ historyMonths: 1 }, 'Für 1 Bereich gibt es keinen Mindestbedarf, dort würde niemand eingeteilt (Option „Bedarf“ unter Einstellungen → Für Fachleute → Einlesen)', 'Monate Historie: 1;'], [{}, null, 'Monate Historie: 6;']]) {
     await api(page, 'PUT', '/api/plugins/sp5/einstellungen', { ...stored0, options: { ...stored0.options, ...options } });
     await open(page, T, '#sp5-run');
     await page.click('#sp5-run');
@@ -368,24 +405,34 @@ export default async function run({ base, browser, check, shots }) {
     await page.waitForSelector('#take-over-blockers li');
     const listed = await blockerList();
     check(`the minimum demand as a blocker at Übernehmen: ${JSON.stringify(options)}`, expected
-      ? listed?.includes(expected) && listed.includes('Option „Bedarf“ im Schritt Monat einlesen') && !(await text(page, '#sp5-report-verdict'))?.includes('Mindestbedarf')
+      ? listed?.includes(expected) && listed.includes('Option „Bedarf“ unter Einstellungen → Für Fachleute → Einlesen') && !(await text(page, '#sp5-report-verdict'))?.includes('Mindestbedarf')
       : !listed?.includes('Mindestbedarf'), listed);
     check(`never "in Ordnung" with a blocker: ${JSON.stringify(options)}`, !(await text(page, '#sp5-report-verdict'))?.includes('in Ordnung'));
     if (shots && options.demand) await page.locator('#take-over-short-take').screenshot({ path: join(shots, 'sp5-mindestbedarf.png') });
     if (expected && options.demand) {
-      await page.click(`#take-over-blockers a[href="${T}/monat/demand"]`);
+      await page.click('#take-over-blockers a[href="#/fachleute/einlesen/demand"]');
       await page.waitForFunction(() => document.activeElement?.id === 'sp5-demand');
-      check('the blocker\'s link opens Monat einlesen with its option opened and focused, the address then names the step alone',
-        page.url().endsWith(`${T}/monat`) && await page.$eval('#sp5-options-box', (d) => d.open));
-      // a click on the step's heading right after: the focus stays there
-      await page.click('#main h2[tabindex="-1"]');
+      check('the blocker\'s link opens Einstellungen → Für Fachleute → Einlesen with its option focused, the address then names the section alone',
+        page.url().endsWith('#/fachleute/einlesen'), page.url());
+      // a click on the page's heading right after: the focus stays there (main, its focusable parent), not the option
+      await page.click('#main h1');
       await page.waitForTimeout(600);
-      check('… and leaves the focus where the user clicked', (await page.evaluate(() => document.activeElement?.tagName)) === 'H2');
-      // Monat einlesen by any other way: the options stay as they are
-      await open(page, `${T}/monat`, '#sp5-run');
+      check('… and leaves the focus where the user clicked', ['BODY', 'MAIN', 'H1'].includes(await page.evaluate(() => document.activeElement?.tagName)),
+        await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 80)));
+      // the section by any other way: nothing focused there
+      await open(page, '#/fachleute/einlesen', '#sp5-options');
       await page.waitForTimeout(600);
-      check('Monat einlesen not by the link of a blocker: the options closed, nothing focused there', !(await page.$eval('#sp5-options-box', (d) => d.open))
-        && (await page.evaluate(() => document.activeElement?.id)) !== 'sp5-demand');
+      check('Einlesen not by the link of a blocker: nothing focused there', ['BODY', 'MAIN', 'H1'].includes(await page.evaluate(() => document.activeElement?.tagName)),
+        await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 80)));
+      // an option under "Erweitert": the fold opened, the option focused
+      await open(page, '#/fachleute/einlesen/recentMonths', '#sp5-options');
+      await page.waitForFunction(() => document.activeElement?.id === 'sp5-recentMonths');
+      check('an option under "Erweitert" in the address: the fold opened, the option focused', await page.evaluate(() => document.querySelector('#sp5-advanced').open)
+        && page.url().endsWith('#/fachleute/einlesen'), page.url());
+      // an unknown option: left out of the address, nothing focused
+      await open(page, '#/fachleute/einlesen/gibtsnicht', '#sp5-options');
+      await page.waitForFunction(() => location.hash === '#/fachleute/einlesen');
+      check('an unknown option in the address: left out of it, nothing focused', ['BODY', 'MAIN', 'H1'].includes(await page.evaluate(() => document.activeElement?.tagName)));
     }
   }
   // a new area (a minimum only in the last months): a blocker with its option; with the option, taken and only named on top
@@ -393,8 +440,11 @@ export default async function run({ base, browser, check, shots }) {
     [{ historyMonths: 18, newAreaDemand: false }, '1 neuer Bereich mit Diensten erst seit 3 Monaten der Historie: Disposition (Mo, Di, Mi, Do, Fr)', 'Monate Historie: 18;', true],
     [{ historyMonths: 18, newAreaDemand: true }, 'Bedarf aus den Diensten seit 3 Monaten für 1 neuen Bereich: Disposition', 'Bedarf neuer Bereiche aus den letzten Monaten: ja', false]]) {
     await api(page, 'PUT', '/api/plugins/sp5/einstellungen', { ...stored0, options: { ...stored0.options, ...options } });
+    if (options.newAreaDemand) {
+      await open(page, '#/fachleute/einlesen', '#sp5-options');
+      check('the option of new areas as a checkbox, stored', await page.isChecked('#sp5-newAreaDemand'));
+    }
     await open(page, T, '#sp5-run');
-    if (options.newAreaDemand) check('the option of new areas as a checkbox, stored', await page.isChecked('#sp5-newAreaDemand'));
     await page.click('#sp5-run');
     await page.waitForFunction((o) => document.querySelector('#sp5-run-options')?.textContent.includes(o), named);
     await page.waitForSelector('#take-over-blockers li');
@@ -405,7 +455,7 @@ export default async function run({ base, browser, check, shots }) {
         && !verdict?.includes('neuer Bereich'), listed);
       await page.click(`#take-over-blockers li:has-text("neuer Bereich") a`);
       await page.waitForFunction(() => document.activeElement?.id === 'sp5-newAreaDemand');
-      check('its link opens the option of new areas', page.url().endsWith(`${T}/monat`) && await page.$eval('#sp5-options-box', (d) => d.open));
+      check('its link opens the option of new areas', page.url().endsWith('#/fachleute/einlesen'), page.url());
       await open(page, T, '#sp5-run-summary');
     } else {
       check('a taken new area is no blocker, named on top', verdict?.includes(expected) && !listed?.includes('neuer Bereich'), verdict);
@@ -481,7 +531,7 @@ export default async function run({ base, browser, check, shots }) {
   await shot(page, 'sp5-bericht');
 
   // ---- Zuordnung ----
-  await open(page, `${P}/zuordnung`, '#sp5-codes-summary');
+  await open(page, '#/fachleute/zuordnung', '#sp5-codes-summary');
   check('the mapping is valid, and the codes of the folder without a rule are named there too (as in the result)',
     (await text(page, '#sp5-map-problems'))?.startsWith('Keine Fehler in der Zuordnung.') && /Ohne Regel und nicht ignoriert: \d+ (Schicht|Gruppe)/.test(await text(page, '#sp5-map-problems') ?? ''),
   await text(page, '#sp5-map-problems'));
@@ -611,11 +661,11 @@ export default async function run({ base, browser, check, shots }) {
   page.removeAllListeners('dialog');
   let asked = '';
   page.once('dialog', (d) => { asked = d.message(); d.dismiss(); });
-  await page.click('.page-tabs a:text("Übernehmen")');
+  await page.click('#nav a[data-group="data"]');
   await page.waitForTimeout(300);
   check('leaving with unsaved changes asks', asked.includes('ungespeicherte Änderungen') && page.url().includes('zuordnung'), asked);
   page.on('dialog', (d) => d.accept());
-  await page.click('.page-tabs a:text("Übernehmen")');
+  await page.click('#nav a[data-group="data"]');
   await page.waitForSelector('#sp5-run-summary');
   await page.click('#sp5-details-compare summary');
   await page.waitForSelector('#sp5-cmp-against');
@@ -675,7 +725,7 @@ export default async function run({ base, browser, check, shots }) {
   }
   check('the themes differ', light.body !== dark.body);
   check('the pages bring no inline styles', !light.styled.length, light.styled.join(', '));
-  await open(page, `${P}/zuordnung`, '#sp5-codes-summary');
+  await open(page, '#/fachleute/zuordnung', '#sp5-codes-summary');
   await shot(page, 'sp5-zuordnung-dunkel');
 
   // ---- proposals: listed with their reasons in both themes, taken and discarded with the keyboard, reset ----
@@ -726,17 +776,21 @@ export default async function run({ base, browser, check, shots }) {
     && (await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body.mapping.ignoreGroups.includes('Projekt'));
 
   // ---- a page that explains itself, the areas from the shift names ----
-  await open(page, `${P}/zuordnung`, '#sp5-codes-summary');
+  await open(page, '#/fachleute/zuordnung', '#sp5-codes-summary');
   const jumps = await page.$$eval('nav.jump-links [data-jump]', (bs) => bs.map((b) => b.textContent));
   check('jump links to the sections of the long page', jumps.join('|') === 'Vorschläge aus dem Ordner|Bereiche|Schichtregeln|Gruppen|Ignorierte Schichten|Ignorierte Gruppen|Ausgeschlossene Gruppen|Ersatzruhe|Ignorierte Abwesenheiten|Krankmeldung|Im Ordner',
     jumps.join('|'));
   await page.click('nav.jump-links [data-jump="h-sp5-map-groups"]');
   check('a jump link moves the focus to its section', (await page.evaluate(() => document.activeElement?.id)) === 'h-sp5-map-groups');
   if (shots) await page.screenshot({ path: join(shots, 'sp5-zuordnung-sprung.png') });
-  check('one sentence of intro, then the actions right under the title, before the jump links', await page.locator('#sp5-map-intro').count() === 0
-    && await page.evaluate(() => document.querySelector('#main .page-intro')?.nextElementSibling?.id) === 'sp5-map-top'
-    && await page.evaluate(() => Boolean(document.querySelector('#sp5-map-top').compareDocumentPosition(document.querySelector('nav.jump-links'))
-      & Node.DOCUMENT_POSITION_FOLLOWING)), await page.evaluate(() => document.querySelector('#main .page-intro')?.nextElementSibling?.id));
+  // the section starts with its one sentence of intro (under the core's heading Für Fachleute and its parts)
+  const lead = await page.evaluate(() => {
+    const p = document.querySelector('#sp5-map-top')?.previousElementSibling;
+    return { ok: Boolean(p?.matches('p.muted') && !p.previousElementSibling), html: p?.outerHTML };
+  });
+  check('one sentence of intro, then the actions right under it, before the jump links', await page.locator('#sp5-map-intro').count() === 0
+    && lead.ok && await page.evaluate(() => Boolean(document.querySelector('#sp5-map-top').compareDocumentPosition(document.querySelector('nav.jump-links'))
+      & Node.DOCUMENT_POSITION_FOLLOWING)), lead.html);
   const intros = await page.$$eval('[data-intro]', (ps) => Object.fromEntries(ps.map((x) => [x.dataset.intro, x.textContent])));
   check('each section says what it is for', intros.areas?.startsWith('Arbeitsplätze, die getrennt besetzt werden')
     && intros.shifts?.startsWith('Zu welchem Bereich gehört dieser Code?') && intros.groups?.includes('Sammelgruppen')
@@ -769,7 +823,7 @@ export default async function run({ base, browser, check, shots }) {
   // the pictures of the guide: a folder whose groups are coarse, from an empty mapping
   const before = (await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body;
   await api(page, 'PUT', '/api/plugins/sp5/einstellungen', { ...before, path: 'familien', mapping: null });
-  await open(page, `${P}/zuordnung`, '#sp5-codes-summary');
+  await open(page, '#/fachleute/zuordnung', '#sp5-codes-summary');
   if (shots) await page.screenshot({ path: join(shots, 'sp5-zuordnung-erklaert.png') }); // the top of the page, as it opens
   await page.click('#sp5-propose');
   await page.waitForSelector('[data-proposal="shift:families:NW *"]');
@@ -785,7 +839,7 @@ export default async function run({ base, browser, check, shots }) {
   await page.emulateMedia({ colorScheme: 'light' });
   // ---- the assistant: the proposals for a check, one click takes and saves them as "Alle annehmen" in every section does ----
   await api(page, 'PUT', '/api/plugins/sp5/einstellungen', { ...before, path: 'familien', mapping: null });
-  await open(page, `${P}/zuordnung`, '#sp5-assistant-take');
+  await open(page, '#/fachleute/zuordnung', '#sp5-assistant-take');
   check('the assistant on top: the number of proposals and the areas they bring', (await text(page, '#sp5-assistant-count'))?.match(/^\d+ Vorschläge/)
     && (await page.locator('#sp5-assistant-areas li').count()) > 0
     && (await page.evaluate(() => document.querySelector('#sp5-assistant').compareDocumentPosition(document.querySelector('#sp5-map-editor')) === Node.DOCUMENT_POSITION_FOLLOWING)),
@@ -797,7 +851,7 @@ export default async function run({ base, browser, check, shots }) {
   const oneClick = (await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body.mapping;
   check('one click: taken and saved, nothing left unsaved', oneClick?.areas?.length > 0 && await page.isHidden('#sp5-map-dirty'), await text(page, '#sp5-assistant-done'));
   await api(page, 'PUT', '/api/plugins/sp5/einstellungen', { ...before, path: 'familien', mapping: null });
-  await open(page, `${P}/zuordnung`, '#sp5-codes-summary');
+  await open(page, '#/fachleute/zuordnung', '#sp5-codes-summary');
   await page.click('#sp5-propose');
   await page.waitForSelector('#sp5-proposals-summary');
   for (const section of ['areas', 'shifts', 'groups', 'compensatoryRest']) {
@@ -812,11 +866,12 @@ export default async function run({ base, browser, check, shots }) {
 
   // ---- readers ----
   const reader = await session('ansicht');
-  for (const old of [`${P}/uebersicht`, T, `${P}/zuordnung`]) {
+  for (const old of [`${P}/uebersicht`, T, `${P}/zuordnung`, '#/fachleute/zuordnung', '#/fachleute/einlesen']) {
     await reader.goto(`${base}/${old}`);
     await reader.waitForFunction(() => document.querySelector('#main h1'));
     const readerMenu = await reader.$$eval('#nav a', (as) => as.map((a) => a.textContent));
-    check(`readers see neither Daten übernehmen nor the pages: ${old}`, !readerMenu.includes('Daten übernehmen') && !reader.url().includes('plugin/sp5') && !reader.url().includes('uebernehmen'),
+    check(`readers see neither Daten übernehmen nor the pages: ${old}`, !readerMenu.includes('Daten übernehmen') && !reader.url().includes('plugin/sp5') && !reader.url().includes('uebernehmen')
+      && !reader.url().includes('fachleute'),
       `${readerMenu.join(', ')} ${reader.url()}`);
   }
   check('readers get 403 from the routes', (await api(reader, 'GET', '/api/plugins/sp5/lauf')).status === 403);
