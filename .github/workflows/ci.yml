@@ -549,8 +549,9 @@ jobs:
             Format-Table -AutoSize ProcessId, Name, ExecutablePath | Out-String -Width 300
           "virtualized copy ${virtual}: $(Test-Path $virtual)"
           "window data (WebView2) in the real %LOCALAPPDATA%\app.dispofold: $(Test-Path "$env:LOCALAPPDATA\app.dispofold")"
-          Get-Process dispofold, javaw, java -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$env:install\*" } | Stop-Process -Force
-          Start-Sleep 3
+          $procs = Get-Process dispofold, javaw, java -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$env:install\*" }
+          $procs | Stop-Process -Force
+          $procs | Wait-Process -Timeout 60 -ErrorAction SilentlyContinue
           if (-not (Test-Path "$real\daten")) { throw 'no data folder in the real %LOCALAPPDATA%\Dispofold' }
           if (Test-Path $virtual) { throw 'data written into the virtualized AppData of the package' }
           # the self-test below starts from an empty folder
@@ -592,6 +593,9 @@ jobs:
           if (Get-AppxPackage $env:MS_PACKAGE_IDENTITY_NAME) { throw 'still installed' }
           if (-not (Test-Path "$real\daten\db")) { throw 'the data went with the package' }
       - name: Windows App Certification Kit (the Store's local pre-check)
+        # a check on branches; in the CI run of a release tag it only reports, a new kit on the runner image must not
+        # hold up a release
+        continue-on-error: ${{ github.ref_type == 'tag' }}
         shell: pwsh
         run: |
           $kit = 'C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcert.exe'

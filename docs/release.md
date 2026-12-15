@@ -90,7 +90,9 @@ Die CI (`msix-test`, mit `WINDOWS_TEST`) baut das Paket mit einer Test-Identitä
 Wegwerf-Zertifikat, installiert sie, startet das Programm normal und mit dem Selbsttest über den Alias und entfernt
 es wieder. Sie prüft dabei: Daten im echten `%LOCALAPPDATA%\Dispofold`, nichts im virtualisierten Ordner des
 Pakets, keine Datei im Programmordner geschrieben, keine Update-Frage, in `versionen\` nur `state.json`, Daten nach
-dem Entfernen noch da.
+dem Entfernen noch da. Danach prüft das Windows App Certification Kit des Runners das Paket (die lokale Vorprüfung des
+Stores; der Bericht liegt als Artefakt `msix-wack-report` bei). Wie der Windows-Test gehört `msix-test` zur CI, die
+auch vor jedem Release läuft; nur das Ergebnis des Certification Kit hält dort ein Release nicht auf.
 
 Das Release (Job `desktop-msix`) baut das Paket mit der Identität aus den Secrets, unsigniert (der Store signiert
 es), und legt es als Artefakt des Laufs ab (`Dispofold-<version>-windows-x64-msix`, 30 Tage). Es hängt nicht am

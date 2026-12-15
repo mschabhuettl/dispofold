@@ -279,11 +279,14 @@ jobs:
           PY
           cp signed/* release-assets/
       - name: Portable ZIP for the MSIX package (desktop-msix)
+        # only desktop-msix needs it, which does not hold up the release
+        continue-on-error: true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: windows-portable
           path: release-assets/Dispofold-${{ env.VERSION }}-windows-portable.zip
           retention-days: 1
+          overwrite: true
       - name: SHA-256
         run: cd release-assets && sha256sum -- * > "dispofold-$VERSION-windows-SHA256SUMS.txt"
       - name: Upload to the release
@@ -296,7 +299,8 @@ jobs:
     # Store's package identity from the secrets MS_PACKAGE_IDENTITY_NAME, MS_PUBLISHER_ID and
     # MS_PUBLISHER_DISPLAY_NAME. Unsigned (the Store signs it), kept as an artifact of this run for the upload in
     # Partner Center, not attached to the release, and no condition of the publish job. Without the secrets it only
-    # says so. The CI run of the tag installs and self-tests the same package with a test identity (msix-test).
+    # says so. The CI run of the tag builds a package from the same sources with a test identity and installs and
+    # self-tests it (msix-test).
     needs: [version, desktop-windows]
     runs-on: windows-latest
     timeout-minutes: 20
