@@ -10,6 +10,11 @@ const NONE = { seed: '', timeLimit: '', moveLimit: '' };
 
 const valid = (name, v) => v !== '' && v !== null && Number.isInteger(Number(v)) && Number(v) >= MIN[name];
 
+/** The browser's localStorage, or null when the browser refuses it already on access (site data blocked). */
+export function browserStorage() {
+  try { return localStorage; } catch { return null; }
+}
+
 /** The values stored in this browser, as strings for the fields and the solve request ('' = the server's default). */
 export function readValues(storage) {
   let stored = null;

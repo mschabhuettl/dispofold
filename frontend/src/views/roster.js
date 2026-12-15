@@ -11,7 +11,7 @@ import { NEUTRAL_ABSENCE, buildGrid, cellRequest, cellSavedText, cellsEditable, 
 import { areasWithoutDemand, defaultSolveMode, finishedMessage, hasDuties, openDuties, planHeadline, planStatusWord, stopReasonText } from '../lib/plan-status.js';
 import { info } from '../lib/info.js';
 import { menuButton } from '../lib/menu.js';
-import { planningList, readValues, resetValues } from '../lib/planning-values.js';
+import { KEY as PLANNING_VALUES, browserStorage, planningList, readValues, resetValues } from '../lib/planning-values.js';
 import { printFilter, printHeader } from '../lib/print.js';
 import { needsRulesForCategories, onRequestTest } from '../lib/restrictions.js';
 import { swapProblem } from '../lib/swap.js';
@@ -79,17 +79,20 @@ export async function render(root, ctx, params = []) {
   // the way back to the defaults right there
   const planningLine = h('div', { id: 'planning-values' });
   const drawPlanningLine = () => {
-    const list = planningList(readValues(localStorage));
+    const list = planningList(readValues(browserStorage()));
     planningLine.replaceChildren(list ? h('p.alert', { role: 'note' }, t('roster.planningValues.active', { list }), ' ',
       h('a', { href: '#/fachleute/planung' }, t('roster.planningValues.change')), ' ',
       h('button.btn.btn-secondary', { type: 'button', id: 'planning-values-reset', onclick: () => {
-        resetValues(localStorage);
+        resetValues(browserStorage());
         drawPlanningLine();
         btnSolve.focus();
         toast(t('roster.planningValues.resetDone'));
       } }, t('planning.reset'))) : '');
   };
   drawPlanningLine();
+  // changed in another tab of this browser (Für Fachleute → Planung): the line follows
+  const onStorage = (e) => { if (e.key === PLANNING_VALUES || e.key === null) drawPlanningLine(); };
+  if (canEdit) addEventListener('storage', onStorage);
   // a link to the first conflict cell, else the first gap of the shown rows: the grid may have to scroll sideways
   const jump = h('div.jump-first', {});
   const sticky = stickyHeights();
@@ -718,7 +721,8 @@ export async function render(root, ctx, params = []) {
       if (!mode) return btnSolve.focus();
     }
     // the demo data plan with the moves of "schnell" (lib/demo.js)
-    const values = readValues(localStorage);
+    const values = readValues(browserStorage());
+    drawPlanningLine(); // what is sent is named
     const moveLimit = planMoveLimit(values.moveLimit, dataset, isDemo(dataset) ? await api.rules().catch(() => null) : null);
     const body = solveOptions({ ...values, moveLimit: String(moveLimit), mode: mode });
     demoRun = moveLimit !== values.moveLimit;
@@ -777,6 +781,7 @@ export async function render(root, ctx, params = []) {
   scheduleRefresh();
   return () => {
     disposed = true;
+    removeEventListener('storage', onStorage);
     document.removeEventListener('visibilitychange', onVisible);
     for (const type of ['keydown', 'pointerdown', 'wheel']) document.removeEventListener(type, onInput, { capture: true });
     undo.clear();

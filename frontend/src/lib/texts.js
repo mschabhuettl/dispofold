@@ -798,6 +798,7 @@ export const TEXTS = {
   'experts.planning.heading': 'Planung',
   'experts.planning.intro': 'Startwert, Zeitlimit und Schrittzahl für „Planen“. Sie gelten nur in diesem Browser, für alle, die hier planen; leer heißt: der Standard des Servers. Weicht ein Wert ab, steht im Dienstplan unter „Planen“ die Zeile „Eigene Planungswerte aktiv“.',
   'experts.planning.saved': 'Planungswerte gespeichert.',
+  'experts.planning.invalid': 'Ungültiger Wert verworfen: Es gilt der Standard.',
   'roster.seed': 'Startwert (Seed)',
   'roster.timeLimit': 'Zeitlimit (s)',
   'roster.solve': 'Planen',

@@ -2,19 +2,21 @@
 // (lib/planning-values.js). A change is saved at once; empty or invalid means the server's default.
 import { h, toast } from '../lib/dom.js';
 import { info } from '../lib/info.js';
-import { readValues, resetValues, saveValues } from '../lib/planning-values.js';
+import { browserStorage, readValues, resetValues, saveValues } from '../lib/planning-values.js';
 import { t } from '../lib/texts.js';
 
-export function planningSection(storage = localStorage) {
+export function planningSection(storage = browserStorage()) {
   const stored = readValues(storage);
-  const input = (id, name, min) => h('input', { id, type: 'number', min, step: 1, value: stored[name], placeholder: t('roster.serverDefault'), onchange: save });
+  const input = (id, name, min) => h('input', { id, type: 'number', min, step: 1, value: stored[name], placeholder: t('roster.serverDefault'),
+    onchange: (e) => save(name, e.target.value.trim()) });
   const fields = { seed: input('seed', 'seed', 0), timeLimit: input('limit', 'timeLimit', 5), moveLimit: input('move-limit', 'moveLimit', 1) };
   // what was stored is shown: an invalid value goes back to empty (the default)
   const show = () => { const v = readValues(storage); for (const [name, el] of Object.entries(fields)) el.value = v[name]; };
-  function save() {
-    saveValues(storage, Object.fromEntries(Object.entries(fields).map(([name, el]) => [name, el.value.trim()])));
+  // only the changed value, over what is stored now (another tab may have changed or reset the others)
+  function save(name, value) {
+    saveValues(storage, { ...readValues(storage), [name]: value });
     show();
-    toast(t('experts.planning.saved'));
+    toast(value !== '' && fields[name].value === '' ? t('experts.planning.invalid') : t('experts.planning.saved'));
   }
   const field = (el, label, help) => h('div.field', {}, h('div.with-info', {}, h('label', { for: el.id }, label), info(help, label)), el);
   return h('section.section', { id: 'experts-planning', 'aria-labelledby': 'h-planning' },

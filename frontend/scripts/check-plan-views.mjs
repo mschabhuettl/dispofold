@@ -944,6 +944,8 @@ try {
   await page.press('#seed', 'Tab');
   await page.fill('#limit', '2');
   await page.press('#limit', 'Tab');
+  await page.locator('#toast').filter({ hasText: 'Ungültiger Wert verworfen' }).waitFor({ timeout: 5000 }).catch(() => {});
+  check('Planung: an invalid value is said to be dropped, not saved', (await page.locator('#toast').innerText().catch(() => '')).includes('Ungültiger Wert verworfen'));
   check('Planung: a value is saved at once, an invalid one falls back to the default',
     await page.evaluate(() => localStorage.getItem('planning-values')) === '{"seed":7}' && await page.inputValue('#limit') === '',
     await page.evaluate(() => localStorage.getItem('planning-values')));
@@ -960,6 +962,18 @@ try {
   check('the part Dateien under its address', page.url().endsWith('#/fachleute/dateien'));
   await open(page, 'plan');
   check('no own planning values: no line again', await page.locator('#planning-values p').count() === 0);
+  // set in another tab of this browser: the open Dienstplan names it at once, without a reload
+  const otherTab = await page.context().newPage();
+  await otherTab.goto(`${base}/#/fachleute/planung`);
+  await otherTab.locator('#experts-planning').waitFor();
+  await otherTab.fill('#move-limit', '20000');
+  await otherTab.press('#move-limit', 'Tab');
+  await page.locator('#planning-values p').waitFor({ timeout: 5000 }).catch(() => {});
+  check('a value set in another tab: the line appears without a reload', (await page.locator('#planning-values p').innerText().catch(() => '')).startsWith('Eigene Planungswerte aktiv (Schrittzahl 20000).'));
+  await otherTab.click('#planning-reset');
+  await page.locator('#planning-values p').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+  check('reset in another tab: the line goes', await page.locator('#planning-values p').count() === 0);
+  await otherTab.close();
   const filled = (await api(page, `/api/plans/${month}`)).plan.assignments;
   const keptCells = cellsOf(kept);
   const filledCells = cellsOf(filled);

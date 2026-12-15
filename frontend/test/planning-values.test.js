@@ -2,7 +2,7 @@
 // kept under one key; what is not set, broken or out of range is left to the server's default.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { KEY, planningList, readValues, resetValues, saveValues } from '../src/lib/planning-values.js';
+import { KEY, browserStorage, planningList, readValues, resetValues, saveValues } from '../src/lib/planning-values.js';
 
 const storage = (init = {}) => {
   const data = { ...init };
@@ -43,4 +43,17 @@ test('the list for the line in the Dienstplan names the values set, in a fixed o
   assert.equal(planningList({ seed: '', timeLimit: '', moveLimit: '' }), '');
   assert.equal(planningList({ seed: '7', timeLimit: '60', moveLimit: '' }), 'Startwert 7, Zeitlimit 60 s');
   assert.equal(planningList({ seed: '', timeLimit: '', moveLimit: '20000' }), 'Schrittzahl 20000');
+});
+
+test('the browser refuses its storage already on access (sites data blocked): no storage, the defaults, nothing throws', () => {
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('SecurityError'); } });
+  try {
+    const storage = browserStorage();
+    assert.equal(storage, null);
+    assert.deepEqual(readValues(storage), { seed: '', timeLimit: '', moveLimit: '' });
+    assert.doesNotThrow(() => saveValues(storage, { seed: '1' }));
+    assert.doesNotThrow(() => resetValues(storage));
+  } finally {
+    delete globalThis.localStorage;
+  }
 });
