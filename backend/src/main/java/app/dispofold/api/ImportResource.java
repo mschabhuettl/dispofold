@@ -114,17 +114,21 @@ public class ImportResource {
     @POST
     @Path("demo")
     public ImportSummary demo(@QueryParam("replace") boolean replace) throws IOException {
-        // Only over no data or the demo data: over real data it would drop their plans and inputs, which no dataset
-        // file brings back.
-        if (store.dataset().filter(d -> !DEMO_SOURCE.equals(d.source()) && !d.people().isEmpty()).isPresent()) {
-            throw ApiErrors.error(Status.CONFLICT, "import.demoRealData", "Die Demodaten ersetzen keine echten Daten");
-        }
         try (InputStream in = ImportResource.class.getResourceAsStream(DEMO_RESOURCE)) {
             if (in == null) {
                 throw ApiErrors.error(Status.INTERNAL_SERVER_ERROR, "import.demoMissing",
                         "Demodaten fehlen im Programm");
             }
-            return save(mapper.readValue(in, Dataset.class), null, replace, false, false);
+            Dataset demo = mapper.readValue(in, Dataset.class);
+            // Only over no data or the demo data: over real data it would drop their plans and inputs, which no
+            // dataset file brings back. Checked under the lock of the save, so no import of real data comes between.
+            synchronized (Store.DATASET_LOCK) {
+                if (store.dataset().filter(d -> !DEMO_SOURCE.equals(d.source()) && !d.people().isEmpty()).isPresent()) {
+                    throw ApiErrors.error(Status.CONFLICT, "import.demoRealData",
+                            "Die Demodaten ersetzen keine echten Daten");
+                }
+                return save(demo, null, replace, false, false);
+            }
         }
     }
 
