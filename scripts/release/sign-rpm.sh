@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Signs .rpm files with the key of the package sources and checks each signature against the public key, as dnf
-# and zypper do with gpgcheck=1. The release signs before it writes the checksums (docs/release.md).
+# does with gpgcheck=1. The release signs before it writes the checksums (docs/release.md).
 # Usage: scripts/release/sign-rpm.sh <file.rpm>...
 # Environment: GPG_HOMEDIR and GPG_KEY_ID (the signing key), PUBLIC_KEY (its public part, armored). Needs: rpmsign.
 set -euo pipefail

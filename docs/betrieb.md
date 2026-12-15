@@ -526,12 +526,9 @@ Start, startet aber trotzdem. Das portable ZIP gehört deshalb auf ein lokales L
   # Fedora und andere mit dnf
   sudo curl -fsSL -o /etc/yum.repos.d/dispofold.repo https://mschabhuettl.github.io/dispofold/packages/dispofold.repo
   sudo dnf install dispofold
-  # openSUSE
-  sudo zypper addrepo https://mschabhuettl.github.io/dispofold/packages/dispofold.repo
-  sudo zypper install dispofold
   ```
 
-  Beim ersten Mal fragen dnf und zypper, ob sie dem Schlüssel trauen; der Fingerabdruck muss der obige sein. Das
+  Beim ersten Mal fragt dnf, ob es dem Schlüssel trauen; der Fingerabdruck muss der obige sein. Das
   eingebaute Update des Programms bleibt an.
 - **Oberfläche:** Die Oberfläche erscheint im Programmfenster. Nur ohne Grafikbeschleunigung (kein Render-Node unter
   `/dev/dri`, oder Mesa per `LIBGL_ALWAYS_SOFTWARE` bzw. `GALLIUM_DRIVER=llvmpipe` auf Software gestellt) öffnet sie

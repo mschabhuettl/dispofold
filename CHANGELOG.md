@@ -5,8 +5,8 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
-**Linux: Paketquellen für deb und rpm.** Dispofold lässt sich unter Debian und Ubuntu mit apt, unter Fedora mit dnf
-und unter openSUSE mit zypper aus einer eigenen Quelle installieren und mit dem System aktualisieren (nur die neueste
+**Linux: Paketquellen für deb und rpm.** Dispofold lässt sich unter Debian und Ubuntu mit apt und unter Fedora
+mit dnf aus einer eigenen Quelle installieren und mit dem System aktualisieren (nur die neueste
 Version, siehe [docs/betrieb.md](docs/betrieb.md), „Linux: .deb und .rpm“). Die rpm-Pakete sind ab jetzt signiert.
 **Geändert:** Ein Patch einer älteren Version wird auf GitHub nicht mehr zum neuesten Release.
 

@@ -1,4 +1,4 @@
-# rpm source of Dispofold (newest version only) for dnf and zypper (docs/betrieb.md, "Linux: .deb und .rpm")
+# rpm source of Dispofold (newest version only) for dnf (docs/betrieb.md, "Linux: .deb und .rpm")
 [dispofold]
 name=Dispofold
 baseurl=https://mschabhuettl.github.io/dispofold/packages/rpm

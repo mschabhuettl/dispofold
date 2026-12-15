@@ -5,7 +5,8 @@
 # dispofold.repo, installs the older version, updates to the newer one, and checks that a changed index or signed
 # file is refused. Without a key in the environment it makes a throwaway one.
 # Usage: scripts/release/test-package-repo.sh <image> <old-version> <old-dir> <new-version> <new-dir>
-#   image: a debian, ubuntu, fedora or opensuse image; the dirs hold the release's .deb and .rpm of this machine
+#   image: a debian, ubuntu or fedora image (zypper of openSUSE ignores xml:base, the rpm source is for dnf);
+#   the dirs hold the release's .deb and .rpm of this machine
 # Environment (optional, all three or none): GPG_HOMEDIR, GPG_KEY_ID, PUBLIC_KEY (armored). Needs: docker, gpg,
 #   apt-ftparchive, createrepo_c, rpmsign, python3.
 set -euo pipefail
@@ -21,7 +22,6 @@ URL=http://127.0.0.1:$PORT
 case "$IMAGE" in
   *debian* | *ubuntu*) kind=apt ;;
   *fedora*) kind=dnf ;;
-  *opensuse*) kind=zypper ;;
   *) echo "unknown distribution: $IMAGE" >&2; exit 1 ;;
 esac
 WORK=$(mktemp -d)
@@ -108,22 +108,14 @@ case $kind in
     index="$SRV/download/v$NEW/Packages $SRV/download/v$NEW/Packages.gz"
     signed=$SRV/download/v$NEW/InRelease
     ;;
-  dnf | zypper)
+  dnf)
     sed -e "s|^baseurl=.*|baseurl=$URL/pages/packages/rpm|" -e "s|^gpgkey=.*|gpgkey=$URL/pages/packages/dispofold.asc|" \
       "$ROOT/packaging/repo/dispofold.repo" > "$WORK/dispofold.repo"
-    if [ $kind = dnf ]; then
-      docker cp "$WORK/dispofold.repo" "$NAME:/etc/yum.repos.d/dispofold.repo"
-      install='dnf -y -q install dispofold'
-      update='dnf -y -q --refresh upgrade dispofold'
-      # without skip_if_unavailable=False dnf only skips a source whose metadata fail the check
-      refresh='dnf clean all > /dev/null && dnf -y --setopt=skip_if_unavailable=False makecache --repo dispofold'
-    else
-      docker cp "$WORK/dispofold.repo" "$NAME:/etc/zypp/repos.d/dispofold.repo"
-      install='zypper -n -v --gpg-auto-import-keys install dispofold > /tmp/zypper.out 2>&1 \
-        || { grep -v -i preload /tmp/zypper.out | tail -n 40; grep -i dispofold /var/log/zypper.log | tail -n 40; exit 1; }'
-      update='zypper -n refresh -f dispofold && zypper -n -q update dispofold'
-      refresh='zypper -n refresh -f dispofold'
-    fi
+    docker cp "$WORK/dispofold.repo" "$NAME:/etc/yum.repos.d/dispofold.repo"
+    install='dnf -y -q install dispofold'
+    update='dnf -y -q --refresh upgrade dispofold'
+    # without skip_if_unavailable=False dnf only skips a source whose metadata fail the check
+    refresh='dnf clean all > /dev/null && dnf -y --setopt=skip_if_unavailable=False makecache --repo dispofold'
     version="rpm -q --qf '%{VERSION}' dispofold"
     index=$(ls "$WORK/rpm-$NEW"/repodata/*-primary.xml.*)
     signed=$WORK/rpm-$NEW/repodata/repomd.xml

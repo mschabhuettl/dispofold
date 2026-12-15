@@ -274,7 +274,7 @@ Die Basis-Images sind in den Dockerfiles mit Digest festgelegt. Für Sicherheits
 
 ## Paketquellen
 
-Eine apt-Quelle für die `.deb` und eine rpm-Quelle für die `.rpm` (dnf und zypper), beide für amd64/x86_64 und
+Eine apt-Quelle für die `.deb` und eine rpm-Quelle für die `.rpm` (dnf; zypper von openSUSE beachtet den Verweis `xml:base` auf die Dateien im Release nicht), beide für amd64/x86_64 und
 arm64/aarch64 und beide **nur mit der neuesten Version**; ältere Versionen gibt es auf der Release-Seite. Die
 Einrichtung beim Nutzer steht in [Betrieb](betrieb.md#linux-deb-und-rpm). Das eingebaute Update des Programms
 bleibt an, wie bei einem von Hand installierten Paket.
@@ -314,7 +314,7 @@ bleibt an, wie bei einem von Hand installierten Paket.
   damit ein Deployment nie eine laufende Quelle löscht. Mit der Datei, aber ohne passendes Secret, scheitert das
   Release.
 - **Test je Release:** `package-repo-test` baut die Quellen mit den Paketen des Release und dem echten Schlüssel,
-  stellt sie im Runner bereit und installiert daraus in Debian 12, Ubuntu 24.04, Fedora 43 und openSUSE Leap 16.0
+  stellt sie im Runner bereit und installiert daraus in Debian 12, Ubuntu 24.04 und Fedora 43
   die vorige Version, aktualisiert auf die neue und prüft, dass eine veränderte Paketliste und eine veränderte
   signierte Liste abgelehnt werden (`scripts/release/test-package-repo.sh`). Erst dann wird veröffentlicht. Nach
   dem Deployment der Website installiert `package-repo-live` aus den echten Adressen; das hält das Release nicht

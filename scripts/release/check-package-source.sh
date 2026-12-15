@@ -26,11 +26,6 @@ case "$IMAGE" in
     run 'dnf -y -q install dispofold'
     got=$(run "rpm -q --qf '%{VERSION}' dispofold")
     ;;
-  *opensuse*)
-    docker cp "$ROOT/packaging/repo/dispofold.repo" "$NAME:/etc/zypp/repos.d/dispofold.repo"
-    run 'zypper -n --gpg-auto-import-keys install dispofold > /dev/null'
-    got=$(run "rpm -q --qf '%{VERSION}' dispofold")
-    ;;
   *) echo "unknown distribution: $IMAGE" >&2; exit 1 ;;
 esac
 [ "${got%%-*}" = "$VERSION" ] || { echo "installed $got from the source, expected $VERSION" >&2; exit 1; }
