@@ -6,7 +6,7 @@
 // asks to read again first.
 import { addMonths, folderPicker, guarded, h, info, monthLabel, t } from '../../../frontend/src/lib/plugin-api.js';
 import * as compare from './compare.js';
-import { blockerItems, proposalCount, takeEvery, unmatched, unmatchedText } from './model.js';
+import { blockerItems, isObject, proposalCount, sectionList, takeEvery, unmatched, unmatchedText } from './model.js';
 import * as report from './report.js';
 import { ID, monthFields, optionFields, optionsText, orNoRun, pageHref, problem, stepHref } from './shared.js';
 
@@ -178,8 +178,12 @@ function renderMapping(root, ctx, next) {
       }
       const taken = takeEvery(mapping, found);
       const left = proposalCount(taken.left);
+      // the areas the proposals brought, for a short look
+      const brought = sectionList(mapping, 'areas').filter((x) => isObject(x) && taken.areas.includes(x.id));
       done.replaceChildren(h('p.alert', { id: 'sp5-mapping-accepted' }, t('plugin.sp5.assistant.done', { count: taken.count }),
-        left ? ` ${t('plugin.sp5.mapping.left', { count: left })}` : ''));
+        left ? ` ${t('plugin.sp5.mapping.left', { count: left })}` : ''),
+      ...(brought.length ? [h('p', {}, t('plugin.sp5.mapping.areas')),
+        h('ul', { id: 'sp5-mapping-areas' }, brought.map((x) => h('li', {}, `${x.id} ${x.name ?? ''}`.trim())))] : []));
       await stored(mapping, t('plugin.sp5.assistant.saved', { count: taken.count }));
     } finally {
       accept.disabled = false;

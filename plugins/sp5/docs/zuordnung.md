@@ -2,9 +2,10 @@
 
 Der Reiter **Daten übernehmen → Zuordnung** (nur mit eingeschalteter Erweiterung) bearbeitet die Zuordnung: welche
 Schichten, Gruppen und Abwesenheiten von Schichtplaner 5 zu welchen Bereichen von Dispofold gehören. Jedes Einlesen
-unter [Daten übernehmen → Übernehmen](plugin-sp5-uebersicht.md) nutzt sie; sie hat das Format einer `mapping.json`.
-Dorthin führen **Zuordnung einrichten** und **Zuordnung bearbeiten** unter **Quelle**. Für den Anfang reicht der
-Kasten **Vorschläge** ganz oben (siehe [Vorschläge](#vorschläge)).
+unter [Daten übernehmen](plugin-sp5-uebersicht.md) nutzt sie; sie hat das Format einer `mapping.json`. Für den
+Anfang reicht der Schritt [Zuordnung](plugin-sp5-uebersicht.md#zuordnung) des Ablaufs mit **mapping.json laden**
+und **Vorschläge annehmen**; sein Link **Zuordnung bearbeiten** führt hierher. Hier oben steht der Kasten
+**Vorschläge** (siehe [Vorschläge](#vorschläge)).
 
 ![Die Zuordnung mit Bereichen und Schichtregeln](img/zuordnung.png)
 
@@ -40,7 +41,7 @@ Abwesenheit die Ersatzruhe ist. Dieselben Sätze stehen auf der Seite über jede
 - **Schichtregeln:** ordnen Schichten nach ihrem Code einem Bereich zu; die erste passende Regel gilt.
   **Schichtart** leer heißt: aus den Zeiten der Schicht; **Fair verteilen**: Dienste dieser Schicht werden über die Fairness gleichmäßig auf alle verteilt, die
   sie machen können; ohne Angabe nein, Nachtschichten nur mit der Option „Nachtschichten automatisch fair verteilen“
-  (Daten übernehmen → Übernehmen, Quelle, Optionen). Die
+  (Daten übernehmen, Schritt Monat einlesen, Optionen). Die
   Spalte **Trifft** zeigt die Codes aus dem Ordner, die die Regel trifft, oder „trifft nichts“.
 - **Ignorierte Schichten:** Schichten, die Dispofold nicht übernimmt, auch wenn eine Regel passt.
 - **Gruppen:** Wer darf in welchem Bereich arbeiten? Personen in einer Gruppe, deren Name passt, bekommen die
@@ -98,8 +99,8 @@ selbst ein.
 **Verwerfen** nimmt ihn aus der Liste, **Alle annehmen** nimmt alle eines Abschnitts. Gespeichert wird erst mit
 **Zuordnung speichern**, mit derselben Prüfung wie sonst (der Kasten **Vorschläge** oben nimmt an und speichert in
 einem Schritt). Ein verworfener Vorschlag kommt nicht wieder, bis man
-**Verworfene zurücksetzen** wählt. Nach jedem Einlesen nennt das Ergebnis unter **Daten übernehmen → Übernehmen** die
-Schichten und Gruppen ohne Regel mit einem Link hierher.
+**Verworfene zurücksetzen** wählt. Der Schritt **Zuordnung** und nach jedem Einlesen das Ergebnis unter **Daten
+übernehmen** nennen die Schichten und Gruppen ohne Regel mit einem Link hierher.
 
 ### Woraus die Bereiche kommen
 

@@ -17,84 +17,83 @@ Unter **Einstellungen → Erweiterungen** bei **Schichtplaner 5** **Eingeschalte
 **OK** bestätigen.
 
 Ohne Daten geht es auch vom leeren Start: **Daten aus Schichtplaner 5 übernehmen** fragt dasselbe, schaltet die
-Erweiterung ein und öffnet gleich **Daten übernehmen → Übernehmen**; dann weiter mit Schritt 2.
+Erweiterung ein und öffnet gleich **Daten übernehmen** im Schritt **Ordner**; dann weiter mit Schritt 2.
 
 ![Einstellungen → Erweiterungen, die Erweiterung noch aus](img/erweiterungen.png)
 
 ![Die Erweiterung eingeschaltet, mit dem Knopf Einrichten](img/echte-daten-01-einschalten.png)
 
 So sieht es aus, wenn es geklappt hat: Bei der Erweiterung steht „Ordner, Zuordnung und Optionen stehen unter
-Daten übernehmen → Übernehmen.“ mit dem Knopf **Einrichten**. **Einrichten** anklicken.
+Daten übernehmen.“ mit dem Knopf **Einrichten**. **Einrichten** anklicken.
 
 ## 2. Den Ordner wählen
 
-**Daten übernehmen → Übernehmen** ist offen, bei **Quelle** ist **Schichtplaner 5** gewählt, und der Abschnitt
-**Quelle** ist aufgeklappt. Bei **Ordner von Schichtplaner 5** den Datenordner wählen: am Server die freigegebene Stelle
-in der Liste wählen und die Unterordner anklicken, bis der Datenordner erreicht ist; am eigenen Rechner
-**Ordner wählen …** anklicken und den Ordner im Dialog wählen. Dann **Ordner speichern** anklicken.
+**Daten übernehmen** ist offen, oben die Schrittleiste mit **1 Quelle ✓** und dem Schritt **2 Ordner**. Den
+Datenordner wählen: am Server die freigegebene Stelle in der Liste wählen und die Unterordner anklicken, bis der
+Datenordner erreicht ist; am eigenen Rechner **Ordner wählen …** anklicken und den Ordner im Dialog wählen. Der
+gewählte Ordner ist gleich gespeichert.
 
-![Die Quelle aufgeklappt, der Ordner gewählt, Ordner speichern](img/echte-daten-02-ordner.png)
+![Der Schritt Ordner, der Ordner gewählt und gefunden](img/echte-daten-02-ordner.png)
 
-So sieht es aus, wenn es geklappt hat: Unten erscheint kurz **Ordner gespeichert**.
+So sieht es aus, wenn es geklappt hat: Darunter steht „✓ Ordner …: 40 Personen gefunden“, und **Weiter** ist frei.
+**Weiter** anklicken.
 
 ## 3. Zur Zuordnung
 
-Die Zeile **Quelle:** nennt jetzt den Ordner und wie viele Personen darin stehen, etwa „Ordner …: 40 Personen
-gefunden“. Darunter steht „Zuordnung: noch keine. Ohne sie kann nichts eingelesen werden.“; das ist richtig so.
-**Zuordnung einrichten** anklicken.
+Der Schritt **Zuordnung** ist offen. Dort steht „Zuordnung: noch keine. Ohne sie kann nichts eingelesen werden.“;
+das ist richtig so, und **Weiter** ist noch aus.
 
-![Die Quelle mit den gefundenen Personen und Zuordnung einrichten](img/echte-daten-03-quelle.png)
+![Der Schritt Zuordnung mit Vorschläge annehmen](img/echte-daten-03-quelle.png)
 
 Die [Zuordnung](plugin-sp5-zuordnung.md) übersetzt Schichtplaner 5 in Dispofold: welche Arbeitsplätze getrennt
 geplant werden ([Bereiche](begriffe.md#bereich)), welcher Code zu welchem Bereich gehört (Schichtregeln),
 welche Gruppe wo arbeiten darf (Gruppen) und welche Abwesenheit die Ersatzruhe ist.
 
-## 4. Die Vorschläge ansehen
+## 4. Die Vorschläge annehmen
 
-Der Reiter **Daten übernehmen → Zuordnung** ist offen. Oben steht der Kasten **Vorschläge**: „… Vorschläge für das, was
-die Zuordnung noch nicht trifft.“ und darunter „Diese Bereiche kämen dazu, bitte kurz prüfen:“ mit der Liste.
+**Vorschläge annehmen** anklicken. Dispofold liest Gruppen, Bedarf und Dienste des Ordners, nimmt die Vorschläge
+an und speichert die Zuordnung.
 
-![Der Kasten Vorschläge mit den Bereichen, die dazukämen](img/echte-daten-04-assistent.png)
+![Die Vorschläge angenommen, mit den Bereichen, die dazugekommen sind](img/echte-daten-04-assistent.png)
 
-Die Liste kurz lesen: Sind das die Arbeitsplätze, die getrennt geplant werden? Meist passt sie. Fehlt einer oder
-ist einer zu viel, hilft der Editor weiter unten (siehe
-[Vorschläge aus dem Ordner](plugin-sp5-zuordnung.md#vorschläge-aus-dem-ordner)); für die erste Übernahme ist
-das nicht nötig.
+So sieht es aus, wenn es geklappt hat: Es steht „… Vorschläge angenommen und gespeichert.“ und darunter „Diese
+Bereiche sind dazugekommen, bitte kurz prüfen:“ mit der Liste.
 
-## 5. Die Vorschläge annehmen und speichern
+## 5. Die Bereiche kurz prüfen
 
-**Alle Vorschläge annehmen und speichern** anklicken.
+Die Liste kurz lesen: Sind das die Arbeitsplätze, die getrennt geplant werden? Meist passt sie. Fehlt einer oder ist
+einer zu viel, hilft **Zuordnung bearbeiten** weiter (siehe
+[Vorschläge aus dem Ordner](plugin-sp5-zuordnung.md#vorschläge-aus-dem-ordner)); für die erste Übernahme ist das
+nicht nötig. Steht dazu „… Vorschläge brauchen eine Wahl: im Reiter Zuordnung.“, dort bei jedem den passenden
+Bereich mit **Annehmen: …** wählen und **Zuordnung speichern**.
 
-![Die Vorschläge angenommen und gespeichert](img/echte-daten-05-gespeichert.png)
+![Die Zuordnung gespeichert, Weiter ist frei](img/echte-daten-05-gespeichert.png)
 
-So sieht es aus, wenn es geklappt hat: Im Kasten steht „… Vorschläge angenommen und gespeichert.“ Steht dazu
-„… Vorschläge brauchen eine Wahl: unten unter Zuordnung vorschlagen.“, dort bei jedem den passenden Bereich mit
-**Annehmen: …** wählen und oben **Zuordnung speichern**.
+So sieht es aus, wenn es geklappt hat: Es steht „Zuordnung: gespeichert.“, und **Weiter** ist frei. Codes ohne
+Regel stehen darunter mit ihrer Zahl; sie halten nicht auf. **Weiter** anklicken.
 
 ## 6. Den Monat wählen und einlesen
 
-Den Reiter **Übernehmen** anklicken. Bei **1. Einlesen** unter **Erster Planungsmonat** den ersten Monat wählen, der in
-Dispofold geplant werden soll; **Letzter Planungsmonat** bleibt bei „nur der erste Planungsmonat“. Dann **Einlesen**
-anklicken. Das liest den Ordner und rechnet die Daten, ändert aber noch nichts in Dispofold. Gibt es vor dem ersten
-Planungsmonat noch keine Monate mit Diensten, ist aber in Schichtplaner 5 die Besetzung eingetragen, vorher **Quelle**
-aufklappen und unter **Optionen** bei **Bedarf** „aus Schichtplaner 5“ wählen; die Bilder dieser Seite zeigen diesen
-Fall.
+Im Schritt **Monat einlesen** unter **Erster Planungsmonat** den ersten Monat wählen, der in Dispofold geplant werden
+soll; **Letzter Planungsmonat** bleibt bei „nur der erste Planungsmonat“. Dann **Einlesen** anklicken. Das liest den
+Ordner und rechnet die Daten, ändert aber noch nichts in Dispofold. Gibt es vor dem ersten Planungsmonat noch keine
+Monate mit Diensten, ist aber in Schichtplaner 5 die Besetzung eingetragen, vorher **Optionen** aufklappen und bei
+**Bedarf** „aus Schichtplaner 5“ wählen; die Bilder dieser Seite zeigen diesen Fall.
 
 ![Der erste Planungsmonat gewählt und Einlesen](img/echte-daten-06-einlesen.png)
 
-So sieht es aus, wenn es geklappt hat: Darunter erscheint das Ergebnis mit „Eingelesen am …“, und der Abschnitt
-**Quelle** ist zu einer Zeile zugeklappt.
+So sieht es aus, wenn es geklappt hat: Der Schritt **Ergebnis** öffnet sich von selbst, mit „Eingelesen am …“.
 
 ## 7. Das Ergebnis ansehen
 
-Zuerst „Zuerst ansehen:“ oben im Ergebnis lesen: Es sagt, was man zuerst ansieht, das Dringende zuerst. Dann die
-Zahlen: Personen, Bereiche, Schichten und Warnungen.
+Zuerst unten „Das verhindert die Planung:“ lesen, wenn es dasteht: Bereiche ohne Mindestbedarf, in denen niemand
+eingeteilt würde, oder Schichten mit Diensten ohne Regel. Jeder Punkt hat einen Link zum Schritt, der ihn behebt;
+danach Schritt 6 wiederholen. Dann „Zuerst ansehen:“ oben und die Zahlen: Personen, Bereiche, Schichten.
 
 ![Das Ergebnis des Einlesens mit dem Satz oben und den Zahlen](img/echte-daten-07-ergebnis.png)
 
-So sieht es aus, wenn es geklappt hat: Die Zahl der Personen stimmt ungefähr mit dem Personalstand überein. Ist der
-Kasten oben gelb, weil Bereiche keinen Mindestbedarf haben, würde dort niemand eingeteilt: dann **Option „Bedarf“
-öffnen** klicken, die Option prüfen und Schritt 6 wiederholen.
+So sieht es aus, wenn es geklappt hat: Die Zahl der Personen stimmt ungefähr mit dem Personalstand überein, und
+nichts verhindert die Planung, oder das Übrige ist bekannt und soll für den Anfang so bleiben.
 
 ## 8. Den Bericht ansehen
 
@@ -108,8 +107,8 @@ einzelnen Zeilen bedeuten, steht unter [Bericht](plugin-sp5-bericht.md).
 
 ## 9. Übernehmen
 
-Bei **2. Übernehmen** steht, was sich ändert, etwa „40 Personen, 5 Bereiche, Jänner 2027; ersetzt die Daten aus
-…“. **Übernehmen** anklicken.
+**Weiter** anklicken; steht etwas unter „Das verhindert die Planung:“, vorher **Trotzdem weiter** anhaken. Im
+Schritt **Übernehmen** steht, was sich ändert, etwa „ersetzt die Daten aus …“. **Übernehmen** anklicken.
 
 **Änderungen aus Dispofold behalten** bleibt dabei leer: Bei der ersten Übernahme aus Schichtplaner 5 gibt es in
 Dispofold nichts zu behalten. Ist das Häkchen schon gesetzt, weil vorher etwa die Demodaten geändert wurden, es vor dem
@@ -133,9 +132,10 @@ Schichtplaner 5. Geplant wird wie unter [Planen](planen.md) beschrieben.
 
 ## Jeden Monat
 
-**Daten übernehmen** öffnen (die Quelle **Schichtplaner 5** ist gemerkt), bei **Erster Planungsmonat** den Monat wählen,
-**Einlesen**, den Satz oben im Ergebnis lesen und **Übernehmen**. Vorbelegt sind die Monate des letzten
-Einlesens.
+**Daten übernehmen** öffnen: Die Einrichtung ist fertig, also steht alles auf einer Seite (die
+[Kurzform](plugin-sp5-uebersicht.md#kurzform)). Bei **Erster Planungsmonat** den Monat wählen, **Einlesen**, das
+Ergebnis darunter lesen und **Übernehmen**; bei Blockern daneben **Trotzdem übernehmen** anhaken. Vorbelegt sind die
+Monate des letzten Einlesens.
 
 ## Wenn etwas nicht klappt
 
@@ -145,10 +145,10 @@ Einlesens.
 - **„Seit dem Einlesen wurden Ordner oder Optionen geändert: bitte zuerst neu einlesen.“:** Schritt 6
   wiederholen.
 - **Ein Monat ist abgeschlossen** (etwa der Monat, der vorher mit den Demodaten ausprobiert und abgeschlossen
-  wurde): Über **Übernehmen** steht ein Hinweis mit dem nächsten Schritt. Am einfachsten einen späteren ersten
+  wurde): Im Ergebnis steht ein Hinweis mit dem nächsten Schritt. Am einfachsten einen späteren ersten
   Monat wählen und Schritt 6 wiederholen, oder den Monat mit **Unter Ausgeben → Monate wieder öffnen** wieder öffnen
   (siehe auch [Ein Monat ist abgeschlossen](plugin-sp5-uebersicht.md#ein-monat-ist-abgeschlossen)).
 
-  ![Der Hinweis über Übernehmen, wenn ein Monat abgeschlossen ist](img/import-abgeschlossen.png)
+  ![Der Hinweis im Ergebnis, wenn ein Monat abgeschlossen ist](img/import-abgeschlossen.png)
 - **Weitere Runden** (Korrekturen in Dispofold, neue Monate, der Vergleich mit der letzten Übernahme) beschreibt
   [Ablauf](plugin-sp5-ablauf.md).

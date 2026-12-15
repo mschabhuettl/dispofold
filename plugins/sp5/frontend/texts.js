@@ -19,6 +19,7 @@ export const TEXTS = {
   'plugin.sp5.mapping.details': 'Die Zuordnung im Detail bearbeiten:',
   'plugin.sp5.mapping.open': '{what} ohne Regel. Haben sie Dienste, nennt sie das Ergebnis als Blocker.',
   'plugin.sp5.mapping.openList': 'Liste',
+  'plugin.sp5.mapping.areas': 'Diese Bereiche sind dazugekommen, bitte kurz prüfen:',
   'plugin.sp5.mapping.left': '{count|Vorschlag braucht|Vorschläge brauchen} eine Wahl: im Reiter Zuordnung.',
   'plugin.sp5.run.reading': 'Wird eingelesen …',
   'plugin.sp5.run.with': 'Eingelesen wird mit den gespeicherten Optionen; eine Änderung darunter gilt ab dem nächsten Einlesen.',
