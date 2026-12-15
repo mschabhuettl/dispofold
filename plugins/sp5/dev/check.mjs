@@ -311,6 +311,24 @@ export default async function run({ base, browser, check, shots }) {
   await open(page, T, '#sp5-run-summary');
   check('set up again: the short form with the run, the option used next time too', (await page.textContent('#sp5-options-now'))?.includes('Monate Historie: 6')
     && await page.locator('#take-over-setup').count() === 1);
+  // an option changed and Daten übernehmen opened at once, its save still on the way (slow here): the run is judged by
+  // the saved option, not offered for Übernehmen with the old one (the server refuses it too, Sp5RunTest)
+  const slowSave = async (route) => {
+    if (route.request().method() === 'PUT') await new Promise((done) => { setTimeout(done, 1500); });
+    await route.continue();
+  };
+  await page.route('**/api/plugins/sp5/einstellungen', slowSave);
+  await open(page, '#/fachleute/einlesen', '#sp5-options');
+  await page.fill('#sp5-historyMonths', '7');
+  await page.locator('#sp5-historyMonths').dispatchEvent('change');
+  await page.evaluate((x) => { location.hash = x; }, T);
+  // the short form decides once the steps answered: what is missing, or Übernehmen
+  await page.waitForSelector('#take-over-missing, #take-over-run');
+  check('an option still being saved when Daten übernehmen opens: read again first, no Übernehmen with the old one',
+    await page.locator('#take-over-run').count() === 0 && await page.locator('#sp5-run-stale').count() === 1, await text(page, '#main'));
+  await page.unroute('**/api/plugins/sp5/einstellungen', slowSave);
+  await api(page, 'PUT', '/api/plugins/sp5/einstellungen', { ...(await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body,
+    options: { ...(await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body.options, historyMonths: 6 } });
 
   // ---- Vergleich before any import ----
   await page.click('#sp5-details-compare summary');

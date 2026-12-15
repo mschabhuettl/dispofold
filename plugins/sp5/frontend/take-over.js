@@ -55,7 +55,9 @@ export function blockersOf(reportData, run) {
 }
 
 const api = (ctx) => ctx.api.plugin(ID);
-const settingsOf = (ctx) => api(ctx).get('einstellungen');
+// after an option still being saved under Für Fachleute → Einlesen (else a step or Übernehmen judged the last run by
+// the options before it)
+const settingsOf = (ctx) => saving.then(() => api(ctx).get('einstellungen'));
 const lastRun = (ctx) => orNoRun(() => api(ctx).get('lauf'));
 
 /**
@@ -225,8 +227,7 @@ function renderMapping(root, ctx, next) {
 function renderMonth(root, ctx, next) {
   const result = h('div', { id: 'sp5-run-state', 'aria-live': 'polite' });
   const latest = drawn(root);
-  // an option changed under Für Fachleute → Einlesen right before: saved first
-  saving.then(() => Promise.all([settingsOf(ctx), lastRun(ctx), ctx.api.months().catch(() => [])])).then(async ([settings, last, months]) => {
+  Promise.all([settingsOf(ctx), lastRun(ctx), ctx.api.months().catch(() => [])]).then(async ([settings, last, months]) => {
     if (!latest()) return;
     const current = settings;
     const fields = monthFields(ctx, 'sp5-run', startMonths(last, months, ctx.month));
