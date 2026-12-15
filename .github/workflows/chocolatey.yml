@@ -36,11 +36,22 @@ jobs:
         shell: pwsh
         run: |
           choco --version
+          # what the moderators read: the licence is the project's, VERIFICATION.txt names the sum the script checks
+          if ((Get-FileHash LICENSE).Hash -ne (Get-FileHash packaging\chocolatey\tools\LICENSE.txt).Hash) { throw 'tools\LICENSE.txt differs from LICENSE' }
+          $sum = (Select-String -Path packaging\chocolatey\tools\chocolateyInstall.ps1 -Pattern "checksum64\s*=\s*'(\w+)'").Matches[0].Groups[1].Value
+          if (-not (Select-String -Path packaging\chocolatey\tools\VERIFICATION.txt -SimpleMatch "SHA-256: $sum")) { throw 'VERIFICATION.txt names another SHA-256' }
           foreach ($p in @{ dir = 'packaging\chocolatey'; out = 'new' }, @{ dir = "$env:RUNNER_TEMP\previous"; out = 'old' }) {
-            choco pack "$($p.dir)\dispofold.nuspec" --out-directory "$env:RUNNER_TEMP\$($p.out)"
+            choco pack "$($p.dir)\dispofold.nuspec" --output-directory "$env:RUNNER_TEMP\$($p.out)"
             if ($LASTEXITCODE -ne 0) { throw "choco pack $($p.dir) exit code $LASTEXITCODE" }
           }
           Get-ChildItem "$env:RUNNER_TEMP\new", "$env:RUNNER_TEMP\old" | ForEach-Object { "$($_.Name) $($_.Length) bytes" }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [IO.Compression.ZipFile]::OpenRead((Get-ChildItem "$env:RUNNER_TEMP\new\*.nupkg").FullName)
+          $names = $zip.Entries.FullName; $zip.Dispose()
+          $names | Where-Object { $_ -like 'tools/*' }
+          foreach ($f in 'chocolateyInstall.ps1', 'chocolateyUninstall.ps1', 'VERIFICATION.txt', 'LICENSE.txt') {
+            if ("tools/$f" -notin $names) { throw "tools/$f not in the package" }
+          }
           $v = ([xml](Get-Content -Raw packaging\chocolatey\dispofold.nuspec)).package.metadata.version
           "version=$v" >> $env:GITHUB_ENV
       - name: Install the release before, upgrade, marker

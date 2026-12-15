@@ -169,8 +169,11 @@ Der Release-Workflow macht dann:
    Release, stille Installation (`/S`) und Deinstallation (`uninstall.exe /S`) als Standardbenutzer. Eingereicht wird
    das Manifest nicht automatisch.
 8. **Chocolatey-Paket** (von Hand, nach dem Veröffentlichen): `tools/chocolatey/update.sh <version>` setzt in
-   `packaging/chocolatey/dispofold.nuspec` die Version und die Links auf den Tag, in `tools/chocolateyInstall.ps1`
-   Adresse und SHA-256 des Windows-Setups (aus `dispofold-<version>-windows-SHA256SUMS.txt`); dann committen. Das
+   `packaging/chocolatey/dispofold.nuspec` die Version und die Links auf den Tag, in `tools/chocolateyInstall.ps1` und
+   `tools/VERIFICATION.txt` Adresse und SHA-256 des Windows-Setups (aus `dispofold-<version>-windows-SHA256SUMS.txt`);
+   dann committen. `tools/LICENSE.txt` ist eine Kopie von `LICENSE` (die CI vergleicht beide). `VERIFICATION.txt`
+   und `LICENSE.txt` verlangt das Community-Repository nur für eingebettete Programmdateien; sie liegen trotzdem bei,
+   damit die Moderation Bezugsquelle, Prüfsumme und Lizenz ohne Rückfrage findet. Das
    Paket enthält keine Programmdateien, es lädt das Setup des Release und installiert es still (`/S`) für das
    ausführende Konto. Danach schreibt es `PACKAGE_MANAGER` mit `choco upgrade dispofold` in den Programmordner: Das
    Programm aktualisiert sich nicht selbst (`docs/desktop.md`); der Uninstaller des Setups entfernt die Datei wieder.
