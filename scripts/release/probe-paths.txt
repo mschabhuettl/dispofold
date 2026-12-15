@@ -1,52 +1,54 @@
-# What the dry run of release.yml runs (both, tag only, dry run only), from
-# scripts/release/check-probe-paths.py --write. Steps listed only where not both.
-version: both
+# What the dry run of release.yml runs: any (not told apart by the mode), tag (only a tag
+# run), probe (only a dry run). From scripts/release/check-probe-paths.py --write; steps
+# listed only where not any.
+version: any
+  tag: Store package identity present (secrets MS_*; a job condition cannot read secrets)
   tag: Snap Store set up (vars.SNAP_PUBLISH and the secret SNAPCRAFT_STORE_CREDENTIALS)
   tag: tag
   probe: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
   probe: Dry run, only from main, the committed version
-ci: both
-draft: both
-images: both
+ci: any
+draft: any
+images: any
   tag: Registry login
   tag: One name for both platforms in the registry
   tag: Digests of the pushed images
-images-check: both
+images-check: any
   tag: Images from REGISTRY
-promote-images: both
+promote-images: any
   probe: Tag v$VERSION in this checkout only, if the version has none yet (dry run; never pushed)
   tag: REGISTRY
 dockerhub: tag
 dockerhub-arm64: tag
 dockerhub-promote: tag
-desktop-linux: both
+desktop-linux: any
   probe: Throwaway update key, built in instead of the release key (dry run)
   tag: Signed update bundle
   probe: Update bundle signed with the throwaway key (dry run)
-desktop-windows: both
+desktop-windows: any
   tag: Unsigned files for SignPath
   tag: Signing request (waits for the approval in SignPath)
   tag: Signed files replace the unsigned ones
-desktop-msix: both
-desktop-arm: both
-desktop-snap: both
-snap-upload: both
-snap-missing: both
-snap-channel: both
+desktop-msix: any
+desktop-arm: any
+desktop-snap: any
+snap-upload: any
+snap-missing: any
+snap-channel: any
 snap-store: tag
-desktop-flatpak: both
+desktop-flatpak: any
 flatpak-remote: tag
-package-repo: both
+package-repo: any
   probe: Tag v$VERSION in this checkout only, if the version has none yet (dry run; never pushed)
   probe: Throwaway package key in place of the real one, only in this checkout (dry run)
   tag: rpm signed
   probe: rpm signed with the throwaway key (dry run)
   tag: Lists signed
   probe: Lists signed with the throwaway key (dry run)
-package-repo-check: both
+package-repo-check: any
   probe: Tag v$VERSION in this checkout only, if the version has none yet (dry run; never pushed)
   probe: The throwaway public key of package-repo in place of the real one, only in this checkout (dry run)
-package-repo-test: both
+package-repo-test: any
 publish: tag
 pages: tag
 package-repo-live: tag
