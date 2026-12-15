@@ -3,33 +3,62 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
-## Unveröffentlicht
+## 0.57.0 (2026-12-15)
 
+**Ersatzruhe schützt jetzt den ganzen Tag: Ohne eigene Angabe reicht kein Dienst mehr in einen Ersatzruhetag hinein,
+auch keine Nacht vom Vortag, und das gilt auch für einen geplanten Ersatzruhetag. Nach dem Update schützt jede
+Ersatzruhe-Art den ganzen Tag, auch wenn dort vorher „nein“ gewählt war und auch bei Arten aus dem Einlesen. Wer das
+nicht will, stellt die Art nach dem Update in den Stammdaten auf „nein“.**
+**Wochenruhe 42 h: Gespeicherte Regeln mit genau 36 h wöchentlicher Ruhe stehen nach dem Update auf 42 h, einmal beim
+ersten Lesen. Jeder andere Wert bleibt, wie er gesetzt ist.**
+**Offene, bereits geplante Monate gelten nach dem Update in der Regel als veraltet (wenn die Wochenruhe auf 36 stand
+oder die Ersatzruhe-Art keine eigene Angabe hatte). Bitte neu planen oder den Plan bewusst behalten: Er bleibt, wie
+er ist, und lässt sich abschließen und exportieren; die Analyse zeigt eine Nacht vor einem Ersatzruhetag oder eine
+Woche mit weniger als 42 h Ruhe aber als Verstoß. Abgeschlossene Monate bleiben unverändert; ihre Analyse und ihr
+Export zeigen solche Dienste als Verstoß.**
+**Neue Einstellung „24. und 31. Dezember frei ab“, Standard aus: Wer sie nutzen will, schaltet sie unter Regeln ab
+einem Monat ein, bevor dieser Dezember geplant wird; ein schon geplanter Dezember ab diesem Monat gilt danach als
+veraltet. Ausgeschaltet bleiben Soll, Analyse, Export und der Stand bestehender Pläne unverändert.**
+**Import aus dem alten Planungsprogramm (Erweiterung): Eine Abwesenheit mit Zeitspanne wird nicht mehr als ganzer Tag
+übernommen; der Bericht zählt sie unter den Warnungen.**
+
+Die Datenbank bekommt keine neue Migration; neue Werte stehen in den gespeicherten Dokumenten.
+
+- **24. und 31. Dezember:** Neue Einstellung nach dem Kollektivvertrag (freie Tage). Ab dem gewählten Monat haben
+  beide Tage von Montag bis Freitag kein Soll. Wer an ihnen Dienst hat, bekommt einen Ersatztag mit den Dienststunden
+  dieses Kalendertags; die offenen Ersatztage stehen mit Datum und Stunden in der Historie und werden über eine
+  Abwesenheitsart mit der Gutschrift `FREE_DAY_HOURS` abgebaut, der älteste zuerst, ab dem Folgemonat. Prüfen nennt
+  Ersatztage ohne offenen Betrag mit ihrem Grund.
+- **Ersatzruhe schützt den ganzen Tag:** Eine Nacht vor einem Ersatzruhetag kommt in der Praxis des Betriebs nicht
+  vor; die frühere Annahme, sie sei üblich, traf nicht zu. Ausgenommen bleiben die Krankmeldung und Arten mit
+  ausdrücklicher Angabe. Die Planung legt keine Nacht mehr vor einen geplanten Ersatzruhetag.
 - **Wochenruhe 42 h:** Die wöchentliche Ruhezeit steht standardmäßig auf 42 h statt 36 h, wie es die
-  Betriebsvereinbarung vorsieht; sie bleibt eine harte Regel. Gespeicherte Regeln mit genau 36 h werden beim ersten
-  Lesen einmal auf 42 h gehoben, jeder andere Wert bleibt. Offene geplante Monate werden dadurch veraltet.
-- **Ersatzruhe schützt den ganzen Tag:** Eine Abwesenheitsart für Ersatzruhe schützt ohne eigene Angabe jetzt den
-  ganzen Kalendertag wie Urlaub; kein Dienst darf in einen Ersatzruhetag hineinreichen, auch keine Nacht vom Vortag.
-  Eine Nacht vor einem Ersatzruhetag kommt in der Praxis des Betriebs nicht vor; die frühere Annahme, sie sei üblich,
-  traf nicht zu. Ausgenommen bleiben die Krankmeldung und Arten mit ausdrücklicher Angabe. Offene geplante Monate
-  werden dadurch einmal veraltet; Analyse und Export abgeschlossener Monate zeigen eine solche Nacht als Verstoß.
-  Auch ein geplanter Ersatzruhetag schützt jetzt den Vorabend: Der Solver legt keine Nacht mehr davor, und eine von
-  Hand gesetzte zählt als Verstoß.
-- **24. und 31. Dezember:** Neue Einstellung nach dem Kollektivvertrag (freie Tage), Standard aus. Ab einem gewählten
-  Monat haben beide Tage von Montag bis Freitag kein Soll. Wer an ihnen Dienst hat, bekommt einen Ersatztag mit den
-  Dienststunden dieses Kalendertags; die offenen Ersatztage stehen mit Datum und Stunden in der Historie und werden
-  über eine Abwesenheitsart mit der Gutschrift `FREE_DAY_HOURS` abgebaut, der älteste zuerst. Bei ausgeschalteter
-  Einstellung bleiben Soll, Analyse, Export und der Stand bestehender Pläne unverändert.
+  Betriebsvereinbarung vorsieht; sie bleibt eine harte Regel.
 - **Import aus dem alten Planungsprogramm:** Eine Abwesenheit mit Zeitspanne (ein paar Stunden statt eines ganzen
-  Tages) wird in den eingelesenen Monaten nicht mehr als ganztägige Abwesenheit übernommen, also ohne Gutschrift,
-  ohne Tag vom Saldo und ohne gesperrten Tag. Eine Warnung nennt ihre Zahl. Stehen an einem Tag eine ganztägige
-  Abwesenheit und eine Zeitspanne, gilt die ganztägige, unabhängig von der Reihenfolge der Einträge.
+  Tages) gibt keine Gutschrift, keinen Tag vom Saldo und keinen gesperrten Tag mehr. Stehen an einem Tag eine
+  ganztägige Abwesenheit und eine Zeitspanne, gilt die ganztägige. Ein Dienst auf einer ignorierten Schicht an so
+  einem Tag wird jetzt wie an jedem Tag ohne Abwesenheit als Ersatz-Abwesenheit `EXT` übernommen; die Zahl der
+  `EXT`-Tage und die Warnung zu Diensten auf ignorierten Schichten können sich dadurch verschieben. Die Zahl der nicht
+  übernommenen Zeitspannen steht im Bericht unter den Warnungen und im gespeicherten Ergebnis in `warnings.txt` und
+  `anfrage.json`.
+- **Prüfen, Import und Zuordnung übersichtlicher:** Oben steht nur, was zu tun ist; Hinweise liegen in einem
+  eingeklappten Abschnitt. Das Import-Ergebnis zeigt zuerst, was zu klären ist, die Zuordnung ihre Aktionen oben.
+  Prüfen in einem Monat ohne Plan sagt das mit einem Knopf zum Dienstplan. Der leere Start bietet einen Knopf, der
+  eine Erweiterung mit Importquelle einschaltet.
+- **Einheitliche Begriffe:** Regelverstoß, Hinweis und Fehler, Code und Kürzel, Einschränkung sowie Einlesen,
+  Übernehmen und Laden bedeuten auf allen Seiten, in der Anleitung und in den Erweiterungen je eine Sache. Die
+  Gruppen der Qualitätsregeln heißen Schwerpunkte der Planung, fehlende Besetzung heißt Lücke, die Anleitung sagt
+  „die Planung“ für den Teil, der plant, Schichtart ersetzt Kategorie, und die Seiten der Erweiterung sprechen vom
+  ersten und letzten Planungsmonat.
+- **Dienstplan:** Die Zelle eines Dienstes in einen geschützten Tag ist als Regelverstoß markiert, ebenso der Erste
+  des Monats bei einem Dienst des Vormonats hinein, auch im Druck (#54).
+- **Desktop-Start:** Ein Beenden aus dem Fenster, während der Start auf ein Passwort wartet, endet mit 0 statt mit
+  dem Code für ein falsches Passwort (#52).
 - **Regeln:** Die Beschreibung nennt beim Ersatzruhetag für Feiertagsdienst die Praxis des Betriebs als Grundlage
   und sagt, dass der Wortlaut offenlässt, ob der Satz für die Disposition gilt; beim Kalenderhalbjahr der
   Durchrechnung ist die Praxis der Abrechnung die Quelle. Parameter und Standardwerte bleiben.
-- **Release-Bau:** Die Desktop-Pakete eines Releases holen die Maven-Abhängigkeiten aus dem Cache, den die CI auf
-  `main` für den Versions-Commit anlegt, statt alles neu von Maven Central zu laden, wo Anfragen zeitweise mit 429
-  abgewiesen werden (#53).
+- **Release-Bau:** Die Desktop-Pakete holen die Maven-Abhängigkeiten aus dem Cache der CI statt neu von Maven
+  Central (#53).
 
 ## 0.56.0 (2026-12-14)
 
