@@ -232,12 +232,17 @@ export default async function run({ base, browser, check, shots }) {
   await page.waitForSelector('#take-over-run');
   check('Übernehmen: the blocker passed over named once more, and what it changes', page.url().endsWith(`${T}/uebernehmen`)
     && (await text(page, '#take-over-skipped'))?.includes('1 Schicht mit Diensten ohne Regel') && (await text(page, '#take-over-what'))?.length > 0, await text(page, '#take-over-skipped'));
-  // a corrections file loaded or removed (the core's fold sends corrections-changed): back to Monat einlesen
-  await page.evaluate(() => document.dispatchEvent(new Event('corrections-changed')));
+  // a corrections file loaded in the core's fold of this step (it sends corrections-changed): back to Monat einlesen
+  // (whether the run still holds is the server's: its fingerprint covers the corrections, Sp5RunTest; the mock has none)
+  await page.click('#corrections-fold > summary');
+  await page.setInputFiles('#corrections-file', { name: 'korrekturen.json', mimeType: 'application/json',
+    buffer: Buffer.from('{"format": "dispofold/corrections", "version": 2, "people": {"E999999": {"exclude": true}}}') });
+  await page.locator('#corrections-fold').getByRole('button', { name: 'Korrekturdatei laden', exact: true }).click();
+  await page.locator('#corrections-confirm').getByRole('button', { name: 'Laden', exact: true }).click();
   await page.waitForFunction((x) => location.hash === x, `${T}/monat`);
   await page.waitForSelector('#sp5-run');
-  // (whether the run still holds is the server's: its fingerprint covers the corrections, Sp5RunTest; the mock has none)
-  check('the corrections changed after Einlesen: back to Monat einlesen', page.url().endsWith(`${T}/monat`), page.url());
+  check('a corrections file loaded in the step Übernehmen after Einlesen: back to Monat einlesen', page.url().endsWith(`${T}/monat`), page.url());
+  await api(page, 'DELETE', '/api/data/corrections/loaded');
   // folder or mapping changed after Einlesen (the tab Zuordnung, another session): the run is no longer current
   const readWith = (await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body;
   for (const [what, change] of [['the mapping', { mapping: { ...readWith.mapping, ignoreShifts: [...(readWith.mapping.ignoreShifts ?? []), 'Z9'] } }],

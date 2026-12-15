@@ -35,9 +35,9 @@ export function runMatches(run, settings) {
  */
 export const runFits = (run, settings) => runMatches(run, settings) && run.current === true;
 
-// a corrections file loaded or removed (the core's fold in Übernehmen, or Sichern): the run read before no longer is
-// what an import would read (the server says so); on Daten übernehmen the flow goes back to Monat einlesen, which
-// says to read again
+// a corrections file loaded or removed in the core's fold Korrekturdatei laden of the step Übernehmen: the run read
+// before no longer is what an import would read, so the flow goes back to Monat einlesen, which says to read again
+// (current from the server). Loaded elsewhere (Sichern), nothing happens here: the server says it at the next draw.
 if (typeof document !== 'undefined') {
   document.addEventListener('corrections-changed', () => {
     if (location.hash === TAKE_OVER || location.hash.startsWith(`${TAKE_OVER}/`)) location.hash = stepHref('monat');
