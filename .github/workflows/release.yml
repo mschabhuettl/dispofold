@@ -15,6 +15,8 @@ permissions:
 
 # Repository settings (see docs/release.md):
 #   vars.REGISTRY          registry/namespace to push the images to; without it, no push (the archive is enough)
+#   vars.DOCKERHUB_NAMESPACE  Docker Hub namespace to copy the images of REGISTRY to; without it, no Docker Hub.
+#     With it also: secrets.DOCKERHUB_USERNAME, secrets.DOCKERHUB_TOKEN (push and the repository descriptions)
 #   vars.API_URL           API address for uploads, if the default one must not be used for large files
 #   vars.MACOS_RUNNER      runner label for the macOS dmg (desktop-packages.yml); without it, GitHub's macos-15
 #   secrets.RELEASE_TOKEN  token for the registry and the release; without it, the job token is used
@@ -28,6 +30,7 @@ permissions:
 # Secrets are passed only to the single steps that need them.
 env:
   REGISTRY: ${{ vars.REGISTRY }}
+  DOCKERHUB_NAMESPACE: ${{ vars.DOCKERHUB_NAMESPACE }}
   API: ${{ vars.API_URL || github.api_url }}
   UPLOAD_ORIGIN: ${{ vars.API_URL }}
 
@@ -122,7 +125,8 @@ jobs:
         env:
           RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
         run: echo "$RELEASE_TOKEN" | docker login "${REGISTRY%%/*}" -u "${{ github.repository_owner }}" --password-stdin
-      # amd64 and arm64 one after the other: each is built, saved into its archive and pushed under its own tags
+      # amd64 and arm64 one after the other: each is built, saved into its archive and pushed as <version>-<arch>.
+      # Only <version> here: latest and <major>.<minor> follow in promote-images, after the test of the pushed images.
       - name: Images for amd64
         run: |
           MAVEN_SEED="$HOME/.m2/repository" ARCH=amd64 scripts/release/build-images.sh "$VERSION"
@@ -137,10 +141,72 @@ jobs:
       - name: One name for both platforms in the registry
         if: env.REGISTRY != ''
         run: scripts/release/push-images.sh "$VERSION" "$REGISTRY" manifest
+      - name: The same images on Docker Hub (copied, same digests)
+        if: env.REGISTRY != '' && env.DOCKERHUB_NAMESPACE != ''
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          echo "$DOCKERHUB_TOKEN" | docker login docker.io -u "$DOCKERHUB_USERNAME" --password-stdin
+          scripts/release/push-images.sh "$VERSION" "docker.io/$DOCKERHUB_NAMESPACE" copy "$REGISTRY"
       - name: Upload to the release
         env:
           RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
         run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload release-assets
+
+  images-check:
+    # The pushed images as an operator gets them: pulled without a login, natively on amd64 and on arm64, started
+    # with docker-compose.yml and the smoke test; Docker Hub also compared with REGISTRY (same digests)
+    needs: [version, images]
+    strategy:
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Images from REGISTRY
+        if: env.REGISTRY != ''
+        run: scripts/release/check-registry-images.sh "$VERSION" "$REGISTRY" ${DOCKERHUB_NAMESPACE:+"docker.io/$DOCKERHUB_NAMESPACE"}
+      - name: Images from Docker Hub
+        if: env.REGISTRY != '' && env.DOCKERHUB_NAMESPACE != ''
+        run: scripts/release/check-registry-images.sh "$VERSION" "docker.io/$DOCKERHUB_NAMESPACE"
+
+  promote-images:
+    # latest and <major>.<minor> (scripts/release/image-tags.sh) only after the pushed images passed images-check;
+    # if anything before fails, they stay where they were
+    needs: [version, images-check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # the release tags, compared by image-tags.sh
+      - name: Tags of this version
+        run: scripts/release/image-tags.sh "$VERSION"
+      - name: REGISTRY
+        if: env.REGISTRY != ''
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+        run: |
+          echo "$RELEASE_TOKEN" | docker login "${REGISTRY%%/*}" -u "${{ github.repository_owner }}" --password-stdin
+          PER_ARCH=1 scripts/release/push-images.sh "$VERSION" "$REGISTRY" promote
+      - name: Docker Hub, with the descriptions of the repositories (from docs/betrieb.md)
+        if: env.REGISTRY != '' && env.DOCKERHUB_NAMESPACE != ''
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          echo "$DOCKERHUB_TOKEN" | docker login docker.io -u "$DOCKERHUB_USERNAME" --password-stdin
+          scripts/release/push-images.sh "$VERSION" "docker.io/$DOCKERHUB_NAMESPACE" promote
+          scripts/release/hub-readme.py "$DOCKERHUB_NAMESPACE"
 
   desktop-linux:
     needs: [version, draft]
@@ -437,9 +503,10 @@ jobs:
 
   publish:
     # Publishes the draft only when every upload job succeeded.
-    needs: [images, desktop-linux, desktop-windows, desktop-arm, desktop-flatpak]
+    needs: [images, images-check, promote-images, desktop-linux, desktop-windows, desktop-arm, desktop-flatpak]
     if: >-
-      always() && needs.images.result == 'success' && needs.desktop-linux.result == 'success'
+      always() && needs.images.result == 'success' && needs.images-check.result == 'success'
+      && needs.promote-images.result == 'success' && needs.desktop-linux.result == 'success'
       && needs.desktop-windows.result == 'success' && needs.desktop-arm.result == 'success'
       && needs.desktop-flatpak.result == 'success'
     runs-on: ubuntu-latest

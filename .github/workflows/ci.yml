@@ -22,6 +22,10 @@ jobs:
         run: |
           scripts/check-repo.sh
           scripts/test-check-repo.sh
+      - name: Tags of the images and the Docker Hub description
+        run: |
+          scripts/release/test-image-tags.sh
+          scripts/release/hub-readme.py > /dev/null
       - name: MSIX manifest from the template
         run: scripts/desktop/test-msix-manifest.sh
       - name: OCR tools
