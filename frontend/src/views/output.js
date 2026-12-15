@@ -10,6 +10,19 @@ export async function render(container, ctx) {
   let view = 'plan';
   const exports = exportItems(api, month, state.solving);
   for (const button of exports) button.classList.add('btn', 'btn-secondary');
+  const closeButton = h('button.btn.btn-secondary', { type: 'button', disabled: state.solving,
+    onclick: () => closeMonth(ctx) }, t('months.close'));
+  // opened while a planning runs: asked again until it has ended, then export and closing unlock
+  let timer = null;
+  const poll = async () => {
+    const now = await api.planState(month).catch(() => null);
+    if (now && !now.solving) {
+      for (const button of [...exports, closeButton]) button.disabled = false;
+    } else {
+      timer = setTimeout(poll, 2000);
+    }
+  };
+  if (state.solving) timer = setTimeout(poll, 2000);
   container.append(
     h('h1', {}, t('output.title', { month: monthLabel(month) })),
     h('section', { 'aria-labelledby': 'output-print' },
@@ -29,6 +42,6 @@ export async function render(container, ctx) {
       h('h2', { id: 'output-close' }, t('import.finalize')),
       state.plan.status === 'CLOSED'
         ? h('p', {}, t('output.closed'), ' ', h('a', { href: '#/monate' }, t('output.months')), '.')
-        : h('button.btn.btn-secondary', { type: 'button', disabled: state.solving, onclick: () => closeMonth(ctx) },
-          t('months.close'))));
+        : closeButton));
+  return () => clearTimeout(timer);
 }

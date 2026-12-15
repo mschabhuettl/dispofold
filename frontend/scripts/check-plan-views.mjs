@@ -135,11 +135,39 @@ try {
   await page.reload();
   await page.locator('.roster-wrap table').waitFor();
   check('reloading does not print again', await page.evaluate(() => window.printCalls) === 0);
+  // the search of the Dienstplan stays for its print from Ausgeben, as when printing on the Dienstplan itself
+  await page.goto(`${base}/#/plan`);
+  await page.locator('.roster-wrap table').waitFor();
+  const term = (await page.locator('.roster-wrap tbody tr:not(.gap-row):not(.group) th.person a').first().innerText()).trim()
+    .split(/\s+/)[0];
+  await page.fill('#search', term);
+  const rows = page.locator('.roster-wrap tbody tr:not(.gap-row):not(.group)');
+  const shownRows = await rows.count();
   await page.locator('#main a[href="#/ausgeben"]').click();
   await page.getByRole('button', { name: 'Drucken', exact: true }).click();
   await page.waitForFunction(() => location.hash === '#/plan' && window.printCalls === 1);
   check('Nach Personen prints the roster once', await page.evaluate(() => window.printReady)
     && await page.evaluate(() => sessionStorage.getItem('print-on-open')) === null);
+  check('the print from Ausgeben keeps the search of the Dienstplan', await page.locator('#search').inputValue() === term
+    && await rows.count() === shownRows, `${term}: ${shownRows}`);
+  await page.fill('#search', '');
+  // opened while a planning runs: export and closing unlock once it has ended, without opening the page again
+  let solvingAnswers = 2;
+  await page.route(`**/api/plans/${month}`, async (route) => {
+    if (route.request().method() !== 'GET' || solvingAnswers <= 0) return route.continue();
+    solvingAnswers--;
+    const body = await (await route.fetch()).json();
+    return route.fulfill({ json: { ...body, solving: true } });
+  });
+  await page.goto(`${base}/#/ausgeben`);
+  const exportXlsx = page.getByRole('button', { name: 'Export XLSX', exact: true });
+  await exportXlsx.waitFor();
+  check('output while planning: export locked', await exportXlsx.isDisabled());
+  const unlocked = await page.waitForFunction(() => [...document.querySelectorAll('#main button')]
+    .filter((b) => /^Export |^Monat abschließen/.test(b.textContent)).every((b) => !b.disabled), null, { timeout: 15000 })
+    .then(() => true, () => false);
+  check('output after planning: export and closing unlocked', unlocked);
+  await page.unroute(`**/api/plans/${month}`);
 
   // A failed load consumes the print request, so a later visit does not print unexpectedly.
   for (const [view, label] of [['plan', 'Nach Personen'], ['funktionen', 'Funktionen']]) {

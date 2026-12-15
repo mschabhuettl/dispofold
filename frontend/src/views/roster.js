@@ -41,7 +41,8 @@ export async function render(root, ctx, params = []) {
     ? (await api.months().catch(() => null))?.find((m) => m.month === addMonths(month, -1) && m.status && m.status !== 'EMPTY' && m.status !== 'CLOSED') : null;
   const storedArea = sessionStorage.getItem('roster-area');
   let areaId = dataset.areas.some((a) => a.id === storedArea) ? storedArea : '';
-  let search = '';
+  // the search stays for the session like the area, so a print from Ausgeben shows the same rows
+  let search = sessionStorage.getItem('roster-search') ?? '';
   let timer = null;
   let demoRun = false; // the running planning was started here with the moves of the demo data
   let refreshTimer = null;
@@ -100,7 +101,8 @@ export async function render(root, ctx, params = []) {
           h('option', { value: '' }, t('roster.allAreas')),
           dataset.areas.map((a) => h('option', { value: a.id, selected: a.id === areaId }, a.name)))),
       h('div.field', {}, h('label', { for: 'search' }, t('roster.search')),
-        h('input', { id: 'search', type: 'search', placeholder: t('roster.searchPlaceholder'), oninput: (e) => { search = e.target.value; drawTable(); } })),
+        h('input', { id: 'search', type: 'search', value: search, placeholder: t('roster.searchPlaceholder'),
+          oninput: (e) => { search = e.target.value; sessionStorage.setItem('roster-search', search); drawTable(); } })),
       h('div.field', {}, h('label', { for: 'roster-names' }, t('functions.names')),
         h('select', { id: 'roster-names', onchange: (e) => {
           nameMode = e.target.value;
@@ -275,6 +277,7 @@ export async function render(root, ctx, params = []) {
       areaId = '';
       search = '';
       sessionStorage.setItem('roster-area', '');
+      sessionStorage.setItem('roster-search', '');
       root.querySelector('#area').value = '';
       root.querySelector('#search').value = '';
       drawTable();
