@@ -409,9 +409,10 @@ bleibt an, wie bei einem von Hand installierten Paket.
   `PACKAGES_GPG_KEY` und in der Offline-Sicherung des Eigentümers, mit Widerrufszertifikat. Das Secret ist ein
   Secret des Repositorys (noch nicht an eine Umgebung mit Tag-Regel gebunden): Erreichbar ist es für jeden
   Workflow des Repositorys, der es nennt, auch auf einem Zweig. Genannt wird es nur in den zwei signierenden
-  Schritten des Jobs `package-repo` in `release.yml`, der keinen Baucode ausführt; dort läuft mit ihm nur
-  `rpmsign` bzw. `gpg` (`scripts/release/with-package-key.sh` lädt ihn in ein Wegwerf-Verzeichnis, nimmt ihn aus
-  der Umgebung, bevor gpg startet, und prüft, dass er zu einem Schlüssel der Datei passt).
+  Schritten des Jobs `package-repo` in `release.yml`, der keinen Baucode ausführt; dort laufen nur
+  `scripts/release/with-package-key.sh` und darunter `rpmsign` bzw. `gpg`. Der Wrapper nimmt das Secret aus der
+  Umgebung, bevor er ein Programm startet, gibt es nur gpg zum Import und prüft, dass es zu einem Schlüssel der
+  Datei passt.
   `scripts/release/check-key-jobs.py` hält das in der CI fest und lehnt in jedem Workflow ab, was alle Secrets
   weitergibt (`secrets: inherit`, `toJSON(secrets)`). Erzeugt wird der Schlüssel auf einem eigenen Rechner, nie in
   der CI:
@@ -462,7 +463,8 @@ bleibt an, wie bei einem von Hand installierten Paket.
   Signier-, Quellen-, Upload- (gegen eine Attrappe der API) und Prüfschritte des Release mit einem
   Wegwerf-Schlüssel an Stelle des echten durch (Job `release-steps`), mit den Fällen, die abgelehnt werden
   müssen: ein rpm gleichen Namens mit anderem Inhalt, ein zusätzliches rpm oder deb, ein noarch-rpm unter dem
-  Namen des x86_64-rpm, ein unsigniertes rpm im Entwurf (`scripts/release/test-release-packages.sh`).
+  Namen des x86_64-rpm, das amd64-deb unter dem Namen des arm64-deb (`scripts/release/test-release-packages.sh`),
+  im Entwurf ein rpm ohne Signatur des Schlüssels und ein zusätzliches rpm (Schritt in `release-steps`).
 - **Wächter:** Der Workflow `package-sources-live.yml` prüft nach jedem Lauf des Release-Workflows und einmal am
   Tag, dass `latest/download/InRelease` und `packages/rpm/repodata/repomd.xml` erreichbar und mit dem Schlüssel
   signiert sind (`scripts/release/check-live-sources.sh`), sobald ein veröffentlichtes Release `InRelease` hat.

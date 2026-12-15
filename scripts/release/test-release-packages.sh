@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Tests scripts/release/check-release-packages.sh with the packages of a release: they pass, and each of these is
 # refused for its reason: an rpm of the same name with other content (Release 99evil), the same even with its own
-# SHA-256, an extra rpm next to it, a noarch rpm named x86_64 (with its own SHA-256), an extra deb, a missing SHA-256.
+# SHA-256, an extra rpm next to it, a noarch rpm named x86_64 (with its own SHA-256), an extra deb, the amd64 deb
+# named arm64 (with its own SHA-256), a missing SHA-256.
 # Usage: scripts/release/test-release-packages.sh <version> <dir with the two deb and two rpm files>
 # Needs: rpmbuild, dpkg-deb.
 set -euo pipefail
@@ -63,5 +64,8 @@ setup; cp "$WORK/noarch.rpm" "$WORK/c/x86_64/Dispofold-$V-linux-x86_64.rpm"; SHA
 refused "a noarch rpm named x86_64, with its own SHA-256" 'noarch, expected'
 setup; cp "$ASSETS/Dispofold-$V-linux-amd64.deb" "$WORK/c/debs/Dispofold-$V-linux-evil.deb"
 refused "an extra deb" 'must hold exactly'
+setup; cp "$ASSETS/Dispofold-$V-linux-amd64.deb" "$WORK/c/debs/Dispofold-$V-linux-arm64.deb"
+SHA256_DEB_ARM64=$(sum "$ASSETS/Dispofold-$V-linux-amd64.deb")
+refused "the amd64 deb named arm64, with its own SHA-256" 'amd64, expected dispofold'
 setup; SHA256_DEB_ARM64=
 refused "a deb without the SHA-256 of its build job" 'job output empty'

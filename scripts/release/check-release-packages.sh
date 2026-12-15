@@ -44,7 +44,7 @@ for arch in x86_64 aarch64; do
   f=${!dir}/Dispofold-$VERSION-linux-$arch.rpm
   expected=SHA256_RPM_${arch^^}
   sha "$f" "${!expected:-}" "rpm ($arch)"
-  id=$(rpm -qp --nosignature --qf '%{NAME} %{VERSION} %{RELEASE} %{ARCH}' "$f" 2>/dev/null)
+  id=$(rpm -qp --nosignature --qf '%{NAME} %{VERSION} %{RELEASE} %{ARCH}' "$f" 2>/dev/null) || fail "$f is no readable rpm"
   [ "$id" = "dispofold $VERSION 1 $arch" ] || fail "$f: $id, expected dispofold $VERSION 1 $arch"
   cp "$f" "$OUT/"
 done

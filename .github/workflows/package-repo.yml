@@ -140,17 +140,18 @@ jobs:
             "$VER" assets site-packages
       - name: The check refuses an rpm without the signature and an extra package in the release
         run: |
-          refused() {
+          refused() { # <what> <reason in the output>
             if RPM_BASE='' scripts/release/check-release-sources.sh debian:12 fedora:43 "$VER" assets site-packages > log.txt 2>&1
             then cat log.txt; echo "accepted: $1"; exit 1; fi
+            grep -q "$2" log.txt || { cat log.txt; echo "refused for another reason: $1"; exit 1; }
             echo "refused: $1 ($(tail -n 1 log.txt))"
           }
           cp "assets/Dispofold-$VER-linux-x86_64.rpm" signed.rpm
           cp rpm-x86_64/*.rpm assets/
-          refused "the unsigned rpm in place of the signed"
+          refused "the rpm as published (not signed by this run's key) in place of the signed" 'not signed with the key'
           cp signed.rpm "assets/Dispofold-$VER-linux-x86_64.rpm"
           cp signed.rpm assets/extra.rpm
-          refused "an extra rpm in the release"
+          refused "an extra rpm in the release" 'packages of the release'
           rm assets/extra.rpm
       - name: The check of the published sources (workflow Package sources live), from a server on the runner
         run: |
@@ -161,15 +162,19 @@ jobs:
           sleep 2
           live() { scripts/release/check-live-sources.sh http://127.0.0.1:8767/latest/download/ http://127.0.0.1:8767/packages/rpm; }
           live
-          refused() { if live > log.txt 2>&1; then cat log.txt; echo "accepted: $1"; exit 1; fi; echo "refused: $1 ($(tail -n 1 log.txt))"; }
+          refused() { # <what> <reason in the output>
+            if live > log.txt 2>&1; then cat log.txt; echo "accepted: $1"; exit 1; fi
+            grep -q "$2" log.txt || { cat log.txt; echo "refused for another reason: $1"; exit 1; }
+            echo "refused: $1 ($(tail -n 1 log.txt))"
+          }
           mv live/latest/download/InRelease InRelease.keep
-          refused "a latest release without InRelease"
+          refused "a latest release without InRelease" 'not reachable: .*/InRelease'
           mv InRelease.keep live/latest/download/InRelease
           mv live/packages live/packages.keep
-          refused "Pages without packages/"
+          refused "Pages without packages/" 'not reachable: .*/repomd.xml'
           mv live/packages.keep live/packages
           sed -i 's/<revision>/<revision>1/' live/packages/rpm/repodata/repomd.xml
-          refused "a changed repomd.xml"
+          refused "a changed repomd.xml" 'no valid signature'
       - name: A wrong key is refused
         run: |
           if PACKAGES_GPG_KEY=$(git show HEAD:packaging/repo/dispofold-packages.asc) \

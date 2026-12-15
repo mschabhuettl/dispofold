@@ -18,7 +18,7 @@ permissions:
 jobs:
   live:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -34,4 +34,8 @@ jobs:
           echo "armed=$([ "$n" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: Sources there and signed
         if: steps.armed.outputs.armed == 'true'
-        run: scripts/release/check-live-sources.sh
+        run: |
+          # right after a release: Pages serves cached files for about ten minutes, repomd.xml and its signature
+          # could come from different deployments
+          if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then sleep 660; fi
+          scripts/release/check-live-sources.sh

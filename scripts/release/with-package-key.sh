@@ -10,13 +10,15 @@
 # Usage: PACKAGES_GPG_KEY=... scripts/release/with-package-key.sh <command> [args...]
 set -euo pipefail
 : "${PACKAGES_GPG_KEY:?the secret PACKAGES_GPG_KEY is missing (packaging/repo/dispofold-packages.asc is there)}"
+# out of the environment before the first program starts (gpg-agent and every later process would inherit it);
+# printf is a builtin, so no child gets the key except gpg on its input. The environment this script was started
+# with (/proc/<pid>/environ) keeps it while the script runs, as for any process given a secret that way. Errors
+# of the import are shown (no key material).
+key=$PACKAGES_GPG_KEY
+unset PACKAGES_GPG_KEY
 PUBLIC_KEY=$(cd "$(dirname "$0")/../.." && pwd)/packaging/repo/dispofold-packages.asc
 GPG_HOMEDIR=$(mktemp -d)
 trap 'gpgconf --homedir "$GPG_HOMEDIR" --kill all; rm -rf "${GPG_HOMEDIR:?}"' EXIT
-# out of the environment before the first gpg starts (gpg-agent and every later process inherit it); printf is a
-# builtin, so the key reaches no other process than gpg's input. Errors of the import are shown (no key material).
-key=$PACKAGES_GPG_KEY
-unset PACKAGES_GPG_KEY
 printf '%s\n' "$key" | gpg --homedir "$GPG_HOMEDIR" --batch --quiet --import
 unset key
 GPG_KEY_IDS=
