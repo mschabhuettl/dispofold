@@ -181,3 +181,28 @@ test('step Übernehmen: master data changed since the import, the question with 
   await el.button('Trotzdem übernehmen').click();
   assert.deepEqual(calls.map((c) => [c[0], c[3], c[4]]), [['import', false, false], ['import', true, false]]);
 });
+
+test('step Übernehmen in the short form with blockers: the button is off until "Trotzdem übernehmen" is ticked', async () => {
+  const { ctx, calls } = setup();
+  const el = takeOverStep(ctx, { via: viaOf(ctx), blockers: [{ text: 'Kein Bedarf' }] });
+  const run = el.button('Übernehmen');
+  const anyway = el.all().find((e) => e.attributes.id === 'take-over-anyway-take');
+  assert.equal(run.disabled, true);
+  anyway.checked = true;
+  await Promise.all(anyway.listeners.change.map((f) => f({})));
+  assert.equal(run.disabled, false);
+  await run.click();
+  assert.equal(calls.length, 1);
+  // after the import the tick does not switch the button on again
+  anyway.checked = false;
+  await Promise.all(anyway.listeners.change.map((f) => f({})));
+  anyway.checked = true;
+  await Promise.all(anyway.listeners.change.map((f) => f({})));
+  assert.equal(run.disabled, true);
+});
+
+test('step Übernehmen without blockers has no "Trotzdem übernehmen"', () => {
+  const { ctx } = setup();
+  const el = takeOverStep(ctx, { via: viaOf(ctx) });
+  assert.equal(el.all().find((e) => e.attributes.id === 'take-over-anyway-take'), undefined);
+});

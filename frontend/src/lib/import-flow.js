@@ -175,10 +175,11 @@ export function correctionsHint(ctx) {
  * The core's step Übernehmen of the guided flow (views/take-over.js): "Änderungen aus Dispofold behalten" with its
  * preview right below, and one button that imports (the button is the confirmation). via: { run(replace, keep),
  * preview(), data } of the source (data: the dataset of a file, for the short names of the preview). Master data
- * changed in Dispofold without keeping them: the question with its buttons, as importSteps asks it. onDone(summary)
- * after the import; the button stays off then. Returns the element to place on the page.
+ * changed in Dispofold without keeping them: the question with its buttons, as importSteps asks it. blockers: what
+ * blocks the planning (the short form of the flow): the button is off until "Trotzdem übernehmen" next to it is ticked.
+ * onDone(summary) after the import; the button stays off then. Returns the element to place on the page.
  */
-export function takeOverStep(ctx, { via, current = null, onDone = null }) {
+export function takeOverStep(ctx, { via, current = null, blockers = [], onDone = null }) {
   const result = h('div', { id: 'take-over-result', 'aria-live': 'polite' });
   const steps = importSteps(ctx, result, () => current);
   const keep = h('input', { id: 'take-over-keep', type: 'checkbox', checked: Boolean(current?.changedSinceImport) });
@@ -200,8 +201,10 @@ export function takeOverStep(ctx, { via, current = null, onDone = null }) {
       p.notes.length ? [h('p', {}, t('data.preview.notes')), steps.list(p.notes.map((n) => noteText(n, names)))] : null));
   };
   keep.addEventListener('change', showPreview);
+  let imported = false;
   const done = (s) => {
     if (!s) return s;
+    imported = true;
     run.off = true;
     if (onDone) onDone(s);
     return s;
@@ -214,8 +217,19 @@ export function takeOverStep(ctx, { via, current = null, onDone = null }) {
     steps.showSummary(done(s));
   }, true);
   run.id = 'take-over-run';
+  const anyway = blockers.length ? h('input', { id: 'take-over-anyway-take', type: 'checkbox' }) : null;
+  if (anyway) {
+    run.off = true;
+    run.disabled = true;
+    anyway.addEventListener('change', () => {
+      if (imported) return;
+      run.off = !anyway.checked;
+      run.disabled = run.off;
+    });
+  }
   showPreview();
   return h('div', {}, correctionsHint(ctx),
-    h('div.toolbar', {}, h('label.check-inline', {}, keep, t('data.import.keep')), info(t('help.import.keep'), t('data.import.keep')), run),
+    h('div.toolbar', {}, h('label.check-inline', {}, keep, t('data.import.keep')), info(t('help.import.keep'), t('data.import.keep')), run,
+      anyway && h('label.check-inline', {}, anyway, t('takeOver.anywayTake'))),
     preview, result);
 }

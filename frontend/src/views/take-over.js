@@ -106,6 +106,7 @@ function pluginSource(ctx, current, p) {
     ...base,
     steps: source.steps.map((s) => ({ ...s, label: t(s.label), missing: s.missing && t(s.missing) })),
     blockers: source.blockers && (() => source.blockers(ctx)),
+    setUp: source.setUp && (() => source.setUp(ctx)),
     what: () => replacesText(current),
     via: async () => {
       const req = await source.request(ctx);
@@ -170,6 +171,44 @@ function datasetSource(ctx, current) {
   };
 }
 
+/** A step's ready, or false when it fails. */
+const readyOf = async (step, ctx) => { try { return Boolean(await step.ready(ctx)); } catch { return false; } };
+
+/**
+ * The short form once a source is set up (setUp): the steps of the setup as one line with "ändern", the other steps
+ * one below the other, then the core's step Übernehmen; with blockers its button waits for "Trotzdem übernehmen".
+ * next() of a step draws the steps after it and Übernehmen again.
+ */
+function shortForm(root, ctx, source, current) {
+  const setup = source.steps.filter((s) => s.setup);
+  const steps = source.steps.filter((s) => !s.setup);
+  root.append(h('h1', {}, t('nav.takeOver')), h('p', { id: 'take-over-setup' }, t('takeOver.setUp'), ' ',
+    setup.map((s) => `${s.label} ✓`).join(' '), ' ', h('a', { href: stepHref(source.id, source.steps[0].id) }, t('takeOver.change'))));
+  const boxes = steps.map((s) => h('section.step', { 'data-step': s.id }));
+  const take = h('section.step', { id: 'take-over-short-take' });
+  root.append(boxes, take);
+  let drawing = false;
+  const drawTake = async () => {
+    const ready = await Promise.all(steps.map((s) => readyOf(s, ctx)));
+    const open = steps.find((_s, i) => !ready[i]);
+    if (open) return take.replaceChildren(h('p.muted', { id: 'take-over-missing' }, open.missing ?? t('takeOver.missing.step', { step: open.label })));
+    const [blockers, via] = await Promise.all([blockersOf(source), source.via()]);
+    return take.replaceChildren(h('h2', {}, t('takeOver.step.take')), h('p', { id: 'take-over-what' }, source.what()),
+      via ? takeOverStep(ctx, { via, current, blockers, onDone: () => source.done() }) : h('p.alert.alert-error', { role: 'alert' }, t('data.plugin.incomplete')));
+  };
+  const drawFrom = (first) => {
+    drawing = true;
+    steps.slice(first).forEach((s, k) => {
+      const i = first + k;
+      boxes[i].replaceChildren(h('h2', {}, s.label));
+      s.render(boxes[i], ctx, () => (drawing ? undefined : drawFrom(i + 1)));
+    });
+    drawing = false;
+    return drawTake();
+  };
+  return drawFrom(0);
+}
+
 /** The label of a step of the bar. */
 function stepLabel(step, source) {
   if (step.id === 'quelle') return t('takeOver.step.source');
@@ -201,6 +240,8 @@ export async function render(root, ctx, params = []) {
   if (source && params[0] === source.id) {
     try { localStorage.setItem(SOURCE, source.id); } catch { /* not remembered */ }
   }
+  // set up and no step named: the short form
+  if (source?.setUp && picked.step == null && await Promise.resolve().then(source.setUp).catch(() => false)) return shortForm(root, ctx, source, current);
   const steps = flowSteps(source, { choice: choice || picked.step === 'quelle' });
   const blockers = await blockersOf(source);
   const done = await doneOf(steps, source, ctx, blockers);

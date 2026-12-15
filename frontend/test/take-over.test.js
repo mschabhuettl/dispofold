@@ -37,7 +37,7 @@ const { render } = await import('../src/views/take-over.js');
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 /** A made-up plugin whose import source has two steps, a request and blockers. */
-function plugin(id, { monthReady = true, blockers = [] } = {}) {
+function plugin(id, { monthReady = true, blockers = [], setUp } = {}) {
   const drawn = [];
   const texts = { [`plugin.${id}.label`]: 'Altes Programm', [`plugin.${id}.ordner`]: 'Ordner', [`plugin.${id}.monat`]: 'Monat einlesen',
     [`plugin.${id}.missing`]: 'Zuerst den Monat einlesen.' };
@@ -50,6 +50,7 @@ function plugin(id, { monthReady = true, blockers = [] } = {}) {
     ],
     request: async () => ({ month: '2027-01' }),
     blockers: async () => blockers,
+    ...(setUp === undefined ? {} : { setUp: () => setUp }),
   } });
   return { p, drawn };
 }
@@ -125,4 +126,38 @@ test('without blockers there is no "Trotzdem weiter" and no line of passed block
   assert.equal(last.byId('take-over-next').disabled, false);
   const take = await page(ctx, ['dd', 'uebernehmen']);
   assert.equal(take.byId('take-over-skipped'), undefined);
+});
+
+test('set up: the short form with the setup in one line, the other steps and Übernehmen below', async () => {
+  const { p, drawn } = plugin('ee', { setUp: true });
+  const { ctx } = ctxOf([p]);
+  const root = await page(ctx, ['ee']);
+  assert.equal(root.byId('take-over-steps'), undefined, 'no step bar');
+  const line = root.byId('take-over-setup');
+  assert.ok(line.textContent.startsWith('Einrichtung: Ordner ✓'), line.textContent);
+  assert.equal(line.all().find((e) => e.tagName === 'A').attributes.href, '#/uebernehmen/ee/ordner');
+  assert.deepEqual(drawn, ['monat'], 'only the steps after the setup');
+  const run = root.all().find((e) => e.tagName === 'BUTTON' && e.textContent === 'Übernehmen');
+  assert.equal(run.disabled, false);
+  assert.equal(root.byId('take-over-anyway-take'), undefined);
+  // a step named: the flow, not the short form
+  assert.ok((await page(ctx, ['ee', 'ordner'])).byId('take-over-steps'));
+});
+
+test('short form with blockers: "Trotzdem übernehmen" next to the button; a step not ready: no Übernehmen yet', async () => {
+  const { p } = plugin('ff', { setUp: true, blockers: [{ text: 'Kein Mindestbedarf' }] });
+  const root = await page(ctxOf([p]).ctx, ['ff']);
+  assert.equal(root.all().find((e) => e.tagName === 'BUTTON' && e.textContent === 'Übernehmen').disabled, true);
+  assert.ok(root.byId('take-over-anyway-take'));
+  const { p: q } = plugin('gg', { setUp: true, monthReady: false });
+  const open = await page(ctxOf([q]).ctx, ['gg']);
+  assert.equal(open.all().find((e) => e.tagName === 'BUTTON' && e.textContent === 'Übernehmen'), undefined);
+  assert.equal(open.byId('take-over-missing').textContent, 'Zuerst den Monat einlesen.');
+});
+
+test('not set up: the flow at its first open step', async () => {
+  const { p } = plugin('hh', { setUp: false, monthReady: false });
+  const root = await page(ctxOf([p]).ctx, ['hh']);
+  assert.ok(root.byId('take-over-steps'));
+  assert.equal(root.all().find((e) => e.attributes['aria-current'] === 'step').textContent, '3 Monat einlesen');
 });
