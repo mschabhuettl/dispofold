@@ -76,8 +76,9 @@ pwd > "$dir/pwd.txt"
 mv "$dir/env.txt.part" "$dir/env.txt"
 SH
   chmod +x "$dir/browser.sh"
+  # a session bus as on a desktop: the program's single-instance check needs one (as in check-browser-mode.sh)
   (cd "$dir/start" && exec setsid env "$@" HOME="$dir/home" BROWSER="$dir/browser.sh" \
-    LD_LIBRARY_PATH=/opt/own-lib xvfb-run -a "$IMG" --browser > "$dir/log" 2>&1) &
+    LD_LIBRARY_PATH=/opt/own-lib dbus-run-session -- xvfb-run -a "$IMG" --browser > "$dir/log" 2>&1) &
   pid=$!
   for _ in $(seq 360); do [ -f "$dir/env.txt" ] && break; sleep 0.5; done
   kill -TERM -- "-$pid" 2> /dev/null || true
