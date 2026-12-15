@@ -34,7 +34,8 @@ echo "program folder in the AppImage: $rel, version $OLD"
   "$NEW" "$WORK/quelle" > /dev/null
 
 export HOME=$WORK/home
-unset XDG_DATA_HOME
+# Java takes user.home from the system's user list, not from HOME; the launcher follows XDG_DATA_HOME
+export XDG_DATA_HOME=$HOME/.local/share
 VERSIONS=$HOME/.local/share/dispofold/versionen
 STATE=$WORK/shell.json
 READY=0
