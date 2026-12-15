@@ -6,6 +6,9 @@
 # only what the test needs (X server stand-in, D-Bus, jq) and what a desktop has anyway: the libraries the AppImage
 # leaves to the system on purpose (OpenGL/EGL, X11, fontconfig, freetype, harfbuzz; the exclude list of
 # linuxdeploy), with Mesa and a font. Before the window starts, every library the program needs must be found.
+# On this machine also the browser mode (--browser): the system's browser, here a script given as BROWSER, gets no
+# variable of the AppImage's GTK/GIO setup, no value inside the AppImage, the user's own LD_LIBRARY_PATH entry, and
+# the folder the AppImage was started from as its working folder.
 # Usage: scripts/desktop/test-appimage.sh <AppImage> <version> <out-dir> [<image>|--fuse]
 #   (--inside in place of <image> is the part that runs in the container)
 set -euo pipefail
@@ -59,6 +62,41 @@ fuse_mount() {
   echo "AppImage mounted over FUSE 3 at $mnt, read-only"
 }
 
+# browser_mode [VAR=value...]: --browser with BROWSER set to a script that records its environment and folder
+browser_mode() {
+  local dir pid appdir
+  dir=$(mktemp -d)
+  mkdir "$dir/start" "$dir/home"
+  # the parent of the browser is the program: its APPDIR is where the AppImage is unpacked or mounted
+  cat > "$dir/browser.sh" <<SH
+#!/bin/sh
+tr '\\0' '\\n' < /proc/\$PPID/environ | sed -n 's/^APPDIR=//p' > "$dir/appdir.txt"
+env > "$dir/env.txt.part"
+pwd > "$dir/pwd.txt"
+mv "$dir/env.txt.part" "$dir/env.txt"
+SH
+  chmod +x "$dir/browser.sh"
+  (cd "$dir/start" && exec setsid env "$@" HOME="$dir/home" BROWSER="$dir/browser.sh" \
+    LD_LIBRARY_PATH=/opt/own-lib xvfb-run -a "$IMG" --browser > "$dir/log" 2>&1) &
+  pid=$!
+  for _ in $(seq 360); do [ -f "$dir/env.txt" ] && break; sleep 0.5; done
+  kill -TERM -- "-$pid" 2> /dev/null || true
+  wait "$pid" 2> /dev/null || true
+  bad() { echo "browser mode: $*"; tail -n 30 "$dir/log"; exit 1; }
+  [ -f "$dir/env.txt" ] || bad "the browser was not started within 180 s"
+  appdir=$(cat "$dir/appdir.txt")
+  [ -n "$appdir" ] || bad "the program has no APPDIR"
+  if grep -E '^(GTK_PATH|GTK_EXE_PREFIX|GTK_IM_MODULE_FILE|GIO_MODULE_DIR|GSETTINGS_SCHEMA_DIR|GDK_PIXBUF_MODULE_FILE|GTK_DATA_PREFIX|GI_TYPELIB_PATH)=' \
+    "$dir/env.txt"; then bad "variables of the AppImage's GTK/GIO setup reach the browser"; fi
+  if grep -F "$appdir" "$dir/env.txt"; then bad "values inside the AppImage ($appdir) reach the browser"; fi
+  if grep -E '^GTK_THEME=Adwaita:' "$dir/env.txt"; then bad "the GTK_THEME of the AppImage reaches the browser"; fi
+  grep -q '^APPIMAGE=' "$dir/env.txt" || bad "APPIMAGE is gone"
+  grep -Eq '^LD_LIBRARY_PATH=(.*:)?/opt/own-lib(:.*)?$' "$dir/env.txt" || bad "the user's LD_LIBRARY_PATH entry is gone"
+  [ "$(cat "$dir/pwd.txt")" = "$dir/start" ] || bad "working folder $(cat "$dir/pwd.txt"), not the start folder"
+  rm -rf "${dir:?}"
+  echo "browser mode: the system's browser starts outside the AppImage's setup (APPDIR $appdir), in the start folder"
+}
+
 if [ "$IMAGE" = --inside ]; then # in the container, after the packages
   no_fuse webkit
   libs_found
@@ -78,8 +116,10 @@ if [ -z "$IMAGE" ] || [ "$IMAGE" = --fuse ]; then
   if [ "$IMAGE" = --fuse ]; then
     fuse_mount
     env -u APPIMAGE_EXTRACT_AND_RUN "$ROOT/scripts/desktop/selftest-package.sh" "$IMG" "$OUT"
+    browser_mode -u APPIMAGE_EXTRACT_AND_RUN
   else
     APPIMAGE_EXTRACT_AND_RUN=1 "$ROOT/scripts/desktop/selftest-package.sh" "$IMG" "$OUT"
+    browser_mode APPIMAGE_EXTRACT_AND_RUN=1
   fi
   exit 0
 fi

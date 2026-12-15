@@ -298,8 +298,10 @@ mit der Version des Tags auf):
 - **Hochladen:** nur im Release, nach allen Tests, mit `dispofold-<version>-appimage-SHA256SUMS.txt`.
 
 Nicht getestet: echte Desktop-Umgebungen (der Test läuft unter einem X-Server-Ersatz), Wayland, das Einhängen über
-FUSE auf aarch64 und in den Containern, der Updater im eingehängten AppImage, der Browsermodus (der Browser des Systems erbt Variablen wie `GTK_PATH` oder
-`GIO_MODULE_DIR`, die ins AppImage zeigen), Systeme ohne FUSE mit anderem Aufbau als den genannten. AppImageUpdate und
+FUSE auf aarch64 und in den Containern, der Updater im eingehängten AppImage, der Browsermodus mit einem echten
+Browser (geprüft wird mit einem Skript als `BROWSER`, dass er keine Variablen der GTK/GIO-Einrichtung des AppImage
+und keine Werte im AppImage erbt, eigene `LD_LIBRARY_PATH`-Einträge behält und im Startordner läuft; auf Ubuntu
+24.04 entpackt und, auf x86_64, eingehängt), Systeme ohne FUSE mit anderem Aufbau als den genannten. AppImageUpdate und
 `.zsync`-Dateien gibt es nicht; das Programm aktualisiert sich über den eingebauten Updater.
 
 ## Snap
