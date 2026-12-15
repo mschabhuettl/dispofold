@@ -124,9 +124,9 @@ try {
   await page.click('#sp5-set-up');
   await page.locator('#sp5-folder option').first().waitFor({ state: 'attached' });
   await page.locator('.folder-picker .folder-list button', { hasText: 'ordner/' }).click();
-  await page.locator('.folder-picker p.muted', { hasText: 'ordner' }).waitFor();
+  await page.locator('.folder-picker p.muted[aria-live]', { hasText: 'ordner' }).waitFor();
   await scrollTo('.folder-picker');
-  await shot('echte-daten-02-ordner', ['.folder-picker p.muted', '#sp5-folder-save']);
+  await shot('echte-daten-02-ordner', ['.folder-picker p.muted[aria-live]', '#sp5-folder-save']);
   // 3. saved: the people found, the mapping still missing
   await page.click('#sp5-folder-save');
   await toastSays('Ordner gespeichert');
@@ -145,7 +145,7 @@ try {
   if (await page.locator('#sp5-assistant-done', { hasText: 'Wahl' }).count()) {
     await page.click('#sp5-propose');
     await page.locator('#sp5-proposals-summary, #sp5-proposals-none').first().waitFor();
-    const choice = page.locator('#sp5-proposals button', { hasText: /^Übernehmen: / });
+    const choice = page.locator('#sp5-proposals button', { hasText: /^Annehmen: / });
     while (await choice.count()) await choice.first().click();
     await page.click('#sp5-map-save');
     await toastSays('Zuordnung gespeichert');
@@ -171,7 +171,7 @@ try {
   await page.click('#sp5-details-report summary');
   await page.uncheck('#plugin-keep-sp5');
   await page.click('[data-import-run="sp5"]');
-  const summary = page.locator('#take-over-source .alert', { hasText: 'Import aus' });
+  const summary = page.locator('#take-over-source .alert', { hasText: 'Übernahme aus' });
   await summary.waitFor({ timeout: 60000 });
   console.log('import result:', (await summary.innerText()).replace(/\s+/g, ' '));
   await scrollTo('#import-check-areas');
