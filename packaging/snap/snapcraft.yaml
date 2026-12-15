@@ -1,0 +1,56 @@
+# Snap of the desktop program (docs/snap.md): the deb of a release, unchanged, in a strictly confined snap with the
+# GNOME extension (GTK 3 and WebKitGTK 4.1 for the program window, the portals for the file chooser). Built in the
+# CI only (.github/workflows/snap.yml), on the machine of each architecture, from the deb that the workflow puts
+# next to this file as dispofold.deb. The version is the one of the bundled application.
+name: dispofold
+title: Dispofold
+summary: Dienstplanung für Leitstellen
+description: |
+  Dispofold plant den Monatsdienstplan der hauptberuflichen Mitarbeiterinnen und Mitarbeiter einer Leitstelle. Ein
+  Solver berechnet den Plan aus dem Bedarf je Bereich und Tageszeit, den Personen mit Qualifikationen, Stunden,
+  Abwesenheiten und Wünschen und den Regeln zu Arbeitszeit und Ruhe. Die Dienstplanung prüft, ändert, fixiert,
+  schließt ab und exportiert ihn. Die Daten bleiben auf dem Rechner, in einer verschlüsselten Datenbank. Die
+  Oberfläche ist deutsch.
+license: AGPL-3.0-only
+website: https://mschabhuettl.github.io/dispofold/
+source-code: https://github.com/mschabhuettl/dispofold
+issues: https://github.com/mschabhuettl/dispofold/issues
+contact: https://github.com/mschabhuettl/dispofold/issues
+adopt-info: dispofold
+base: core24
+grade: stable
+confinement: strict
+
+platforms:
+  amd64:
+  arm64:
+
+apps:
+  dispofold:
+    command: usr/bin/dispofold
+    desktop: usr/share/applications/Dispofold.desktop
+    extensions: [gnome]
+    environment:
+      # the folder chooser through the desktop portal: a folder chosen there is readable inside the snap
+      GTK_USE_PORTAL: "1"
+    plugs:
+      # the window talks to its backend on 127.0.0.1 on a free port
+      - network-bind
+      - network
+      # exports and folders in the home folder; folders under /media and /mnt only after
+      # "snap connect dispofold:removable-media" (or chosen through the portal)
+      - home
+      - removable-media
+
+parts:
+  dispofold:
+    plugin: dump
+    source: dispofold.deb
+    source-type: deb
+    override-build: |
+      craftctl default
+      # the package manager brings the updates: the program never updates itself (docs/desktop.md, "Updates von
+      # außen"); Settings > Updates names this command
+      printf 'snap refresh dispofold\n' > "$CRAFT_PART_INSTALL/usr/lib/Dispofold/PACKAGE_MANAGER"
+      craftctl set version="$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' \
+        "$CRAFT_PART_INSTALL/usr/lib/Dispofold/app/bundle.json" | head -n 1)"
