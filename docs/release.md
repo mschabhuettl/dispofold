@@ -164,7 +164,9 @@ git push origin v1.0.0   # GitHub; danach dasselbe Tag auch zur Kopie auf Gitea 
 Vorher die Version in `CHANGELOG.md` als Abschnitt `## MAJOR.MINOR.PATCH (Datum)` beschreiben und mit
 `scripts/release/set-version.sh vMAJOR.MINOR.PATCH` in alle Builds schreiben, dann mit `flatpak/releases.py --write`
 in die Liste der Releases der Metainfo-Datei des Flatpaks (alles committen). Der Abschnitt wird der Text des
-Releases.
+Releases. Ein Tag auf einem anderen Zweig als `main` (Patch einer älteren Minor): Der Zweig muss die Release-Skripte
+mit den Paketquellen enthalten, sonst sind apt- und rpm-Quelle danach für alle weg (siehe
+[Paketquellen](#paketquellen), „Patch-Release von einem Zweig“).
 
 Der Release-Workflow macht dann:
 
@@ -197,12 +199,12 @@ Der Release-Workflow macht dann:
    - **Linux:** `.deb` und `.rpm`, dazu das signierte Update-Paket `dispofold-<version>-update.zip`. Das
      Update-Paket wird gleich danach gegen den eingebauten öffentlichen Schlüssel geprüft. Fehlt der Schlüssel
      oder scheitert die Prüfung, scheitert das Release. Sind die [Paketquellen](#paketquellen) an, geben die
-     Bau-Jobs (auch der arm64-Job) die `.rpm` nicht selbst ins Release: Sie reichen sie mit einer Liste ihrer
-     SHA-256 an `package-repo` weiter, das sie signiert und mit einer eigenen Prüfsummendatei
-     (`dispofold-<version>-rpm-SHA256SUMS.txt`) hochlädt. Ohne Paketquellen bleiben sie unsigniert in der
-     Prüfsummendatei des Bau-Jobs.
-   - **Paketquellen** (Jobs `package-repo` und `package-repo-test`, nach Linux und arm64): siehe
-     [Paketquellen](#paketquellen).
+     Bau-Jobs (auch der arm64-Job) die `.rpm` nicht selbst ins Release: Sie reichen sie als Artefakt an
+     `package-repo` weiter und geben die SHA-256 von deb und rpm als Ausgabe des Jobs an; `package-repo` signiert
+     die rpm und lädt sie mit einer eigenen Prüfsummendatei (`dispofold-<version>-rpm-SHA256SUMS.txt`) hoch. Ohne
+     Paketquellen bleiben sie unsigniert in der Prüfsummendatei des Bau-Jobs.
+   - **Paketquellen** (Jobs `package-repo`, `package-repo-check` und `package-repo-test`, nach Linux und arm64):
+     siehe [Paketquellen](#paketquellen).
    - **Windows:** Setup und portables ZIP, auf dem Linux-Runner gebaut. Ist SignPath eingerichtet, werden sie
      vor den Prüfsummen signiert (siehe [Windows-Signatur mit SignPath](#windows-signatur-mit-signpath)).
    - **macOS und Linux arm64** (Workflow `desktop-packages.yml`): das dmg und die arm64-Pakete, jeweils
@@ -382,23 +384,37 @@ bleibt an, wie bei einem von Hand installierten Paket.
   sie nicht auf die ältere Version zurücksetzt (Signatur und die SHA-256 jeder geholten Datei geprüft). Dafür muss
   der Zweig des Patches diesen Stand der Release-Skripte haben (bei Bedarf zurückportieren). openSUSE (zypper) beachtet `xml:base` nicht und holt die Pakete
   relativ zu `packages/rpm/`, wo sie nicht liegen; die rpm-Quelle ist darum nur für dnf.
-- **Signieren und Prüfung im Release:** `package-repo` prüft jedes rpm gegen die Liste seines Bau-Jobs, signiert es
-  (`scripts/release/sign-release-rpms.sh`), prüft, dass jedes rpm die Signatur des Schlüssels trägt, und danach `InRelease`, `Release.gpg` und `repomd.xml.asc` gegen den öffentlichen Schlüssel allein. Die
-  apt-Dateien bekommen wie jeder Teil des Release eine eigene Prüfsummendatei
-  (`dispofold-<version>-apt-SHA256SUMS.txt`). Danach prüft `package-repo-check` ohne Secret, nur mit der Datei
-  `packaging/repo/dispofold-packages.asc`, genau das, was veröffentlicht wird: die Signaturen, dass jedes Paket der
-  rpm-Quelle (`xml:base` und Dateiname) eine Datei des Entwurfs mit derselben SHA-256 ist, eine Installation mit
-  apt aus den Dateien des Entwurfs (Debian 12) und das Laden der rpm-Quelle mit dnf und `repo_gpgcheck` (Fedora
-  43; installieren kann dnf vor dem Veröffentlichen nicht, die Dateien des Entwurfs sind unter `xml:base` noch
-  nicht abrufbar) (`scripts/release/check-release-sources.sh`).
+- **Signieren und Prüfung im Release:** `package-repo` holt die zwei deb aus dem Entwurf und die zwei rpm aus
+  den Artefakten `rpm-unsigned-x86_64` und `rpm-unsigned-aarch64` (je beim Namen, nicht „alle Artefakte des
+  Laufs“) und nimmt nur genau diese vier Dateien `Dispofold-<version>-linux-{amd64,arm64}.deb` und
+  `-{x86_64,aarch64}.rpm` an, jede mit der SHA-256, die `desktop-linux` bzw. der arm64-Job als Ausgabe des Jobs
+  angegeben hat, und mit Name, Version, Release und Architektur, die sie haben muss (`dpkg-deb -f`, `rpm -qp`;
+  `scripts/release/check-release-packages.sh`). Eine Liste aus demselben Artefakt oder dem Entwurf würde nur den
+  Transport belegen: Beide kann jeder Job des Laufs ändern, die Ausgabe eines Jobs nur dieser Job. Danach
+  signiert ein Schritt nur die rpm (`scripts/release/sign-rpm.sh`), die Listen der Quellen entstehen ohne
+  Schlüssel (`scripts/release/package-sources.sh build`, prüft vorher die Signatur jedes rpm), ein zweiter
+  Schritt signiert nur sie (`scripts/release/sign-sources.sh`), und ein dritter prüft `InRelease`, `Release.gpg`
+  und `repomd.xml.asc` gegen den öffentlichen Schlüssel allein. Die apt-Dateien bekommen wie jeder Teil des
+  Release eine eigene Prüfsummendatei (`dispofold-<version>-apt-SHA256SUMS.txt`). Danach prüft
+  `package-repo-check` ohne Secret, nur mit der Datei `packaging/repo/dispofold-packages.asc`, genau das, was
+  veröffentlicht wird: die Signaturen, dass der Entwurf genau die vier Pakete der Version hat und jedes rpm die
+  Signatur des Schlüssels trägt (auch beim Patch einer älteren Minor), dass jedes Paket der rpm-Quelle
+  (`xml:base` und Dateiname) eine Datei des Entwurfs mit derselben SHA-256 ist, eine Installation mit apt aus den
+  Dateien des Entwurfs (Debian 12) und das Laden der rpm-Quelle mit dnf und `repo_gpgcheck` (Fedora 43;
+  installieren kann dnf vor dem Veröffentlichen nicht, die Dateien des Entwurfs sind unter `xml:base` noch nicht
+  abrufbar) (`scripts/release/check-release-sources.sh`).
 - **Schlüssel:** „Dispofold Packages“, RSA 4096, ohne Ablaufdatum, Fingerabdruck
   `B96E 3482 E993 0E39 4189 9575 570B 515E 97C2 C294`. Der öffentliche Teil liegt in
   `packaging/repo/dispofold-packages.asc` und auf Pages unter `packages/dispofold.asc`, der private nur im Secret
-  `PACKAGES_GPG_KEY` und in der Offline-Sicherung des Eigentümers, mit Widerrufszertifikat. Nur die Schritte, die
-  signieren, bekommen das Secret, und nur in Läufen eines Tags (`scripts/release/with-package-key.sh` lädt ihn in
-  ein Wegwerf-Verzeichnis und prüft, dass er zu einem Schlüssel der Datei passt). Das Secret erreicht nur den Job
-  `package-repo`, der keinen Baucode ausführt; `scripts/release/check-key-jobs.py` hält das fest. Erzeugt wird der
-  Schlüssel auf einem eigenen Rechner, nie in der CI:
+  `PACKAGES_GPG_KEY` und in der Offline-Sicherung des Eigentümers, mit Widerrufszertifikat. Das Secret ist ein
+  Secret des Repositorys (noch nicht an eine Umgebung mit Tag-Regel gebunden): Erreichbar ist es für jeden
+  Workflow des Repositorys, der es nennt, auch auf einem Zweig. Genannt wird es nur in den zwei signierenden
+  Schritten des Jobs `package-repo` in `release.yml`, der keinen Baucode ausführt; dort läuft mit ihm nur
+  `rpmsign` bzw. `gpg` (`scripts/release/with-package-key.sh` lädt ihn in ein Wegwerf-Verzeichnis, nimmt ihn aus
+  der Umgebung, bevor gpg startet, und prüft, dass er zu einem Schlüssel der Datei passt).
+  `scripts/release/check-key-jobs.py` hält das in der CI fest und lehnt in jedem Workflow ab, was alle Secrets
+  weitergibt (`secrets: inherit`, `toJSON(secrets)`). Erzeugt wird der Schlüssel auf einem eigenen Rechner, nie in
+  der CI:
 
   ```bash
   export GNUPGHOME=$(mktemp -d)
@@ -444,7 +460,30 @@ bleibt an, wie bei einem von Hand installierten Paket.
   Release nicht mehr auf, ein Fehler ist aber rot. Der Workflow `package-repo.yml` macht den Test bei jeder
   Änderung an den Skripten mit einem Wegwerf-Schlüssel und den Paketen der zwei letzten Releases, und spielt die
   Signier-, Quellen-, Upload- (gegen eine Attrappe der API) und Prüfschritte des Release mit einem
-  Wegwerf-Schlüssel an Stelle des echten durch (Job `release-steps`).
+  Wegwerf-Schlüssel an Stelle des echten durch (Job `release-steps`), mit den Fällen, die abgelehnt werden
+  müssen: ein rpm gleichen Namens mit anderem Inhalt, ein zusätzliches rpm oder deb, ein noarch-rpm unter dem
+  Namen des x86_64-rpm, ein unsigniertes rpm im Entwurf (`scripts/release/test-release-packages.sh`).
+- **Wächter:** Der Workflow `package-sources-live.yml` prüft nach jedem Lauf des Release-Workflows und einmal am
+  Tag, dass `latest/download/InRelease` und `packages/rpm/repodata/repomd.xml` erreichbar und mit dem Schlüssel
+  signiert sind (`scripts/release/check-live-sources.sh`), sobald ein veröffentlichtes Release `InRelease` hat.
+  Er läuft immer in der Fassung von `main`, also auch nach einem Tag von einem älteren Zweig. Er meldet nur
+  (roter Lauf), er verhindert nichts.
+- **Patch-Release von einem Zweig:** Der Zweig muss diesen Stand der Release-Skripte enthalten (bei Bedarf `main`
+  hineinmergen oder zurückportieren). Ein Zweig ohne ihn macht jedes Release zum neuesten, auch einen Patch einer
+  älteren Minor, ohne apt-Listen (`latest/download/InRelease` wird 404), und sein Job `pages` stellt die Website
+  ohne `packages/` bereit: Beide Quellen sind dann für alle Nutzer weg, bis ein Release mit diesem Stand folgt.
+  Der Wächter meldet das, verhindert es aber nicht.
+- **`pages` nach mehr als einem Tag neu starten:** Die Artefakte `package-repo` (und `flatpak-remote`) hält GitHub
+  nur einen Tag, und `package-repo` lässt sich nach dem Veröffentlichen nicht neu starten (seine Uploads gingen in
+  ein veröffentlichtes Release, das `scripts/release/publish-release.sh` ablehnt). Ein Neustart von `pages` scheitert
+  dann am Download des Artefakts. Stattdessen ein neues Patch-Release taggen; bis dahin bleibt die Website, wie sie
+  ist. Scheitert `pages` innerhalb des Tages an der Artefakt-API von GitHub, die Artefakte `github-pages` des Laufs
+  löschen und `pages` neu starten.
+- **Noch nie echt gelaufen** (Stand dieses Zweigs, bis zum ersten Release mit Paketquellen): die Jobs
+  `package-repo`, `package-repo-check`, `package-repo-live` und die Ausgaben der Bau-Jobs in einem Lauf eines
+  Tags mit dem echten Secret, `pages` mit `packages/`, der Wächter `package-sources-live.yml` (läuft erst von
+  `main`) und ein Update eines Nutzers über die echten Adressen. Geprüft sind diese Schritte nur mit einem
+  Wegwerf-Schlüssel, einer Attrappe der API und einem Server im Runner (`release-steps`).
 - **Kurz nach dem Veröffentlichen:** Paketliste (Website bzw. `latest/download`) und Download können für kurze
   Zeit auseinanderlaufen (Zwischenspeicher von GitHub). Wer genau dann aktualisiert, bekommt einen 404 für das
   Paket; das nächste `apt update` bzw. `dnf upgrade` holt es.

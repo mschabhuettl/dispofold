@@ -17,6 +17,7 @@ fail() { echo "release packages: $*" >&2; exit 1; }
 # only <file> in <dir>
 only() {
   local dir=$1 want=$2 got
+  [ -d "$dir" ] || fail "$dir is missing (did the build job hand its artefact over?)"
   got=$(cd "$dir" && find . -mindepth 1 -printf '%P\n' | sort)
   [ "$got" = "$want" ] || fail "$dir must hold exactly $want, it holds: ${got//$'\n'/ }"
 }

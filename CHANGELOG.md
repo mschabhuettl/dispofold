@@ -7,7 +7,8 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 **Linux: Paketquellen für deb und rpm.** Dispofold lässt sich unter Debian und Ubuntu mit apt und unter Fedora
 mit dnf aus einer eigenen Quelle installieren und mit dem System aktualisieren (nur die neueste
-Version, siehe [docs/betrieb.md](docs/betrieb.md), „Linux: .deb und .rpm“). Die rpm-Pakete sind ab jetzt signiert.
+Version, siehe [docs/betrieb.md](docs/betrieb.md), „Linux: .deb und .rpm“). Die rpm-Pakete werden ab dieser
+Version signiert.
 **Geändert:** Ein Patch einer älteren Version wird auf GitHub nicht mehr zum neuesten Release.
 
 **Docker-Images: `latest` zieht erst nach dem Test der veröffentlichten Images um.** Bisher setzte das Release `latest`
