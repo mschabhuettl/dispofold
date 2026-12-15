@@ -145,7 +145,7 @@ try {
   if (await page.locator('#sp5-assistant-done', { hasText: 'Wahl' }).count()) {
     await page.click('#sp5-propose');
     await page.locator('#sp5-proposals-summary, #sp5-proposals-none').first().waitFor();
-    const choice = page.locator('#sp5-proposals button', { hasText: /^Übernehmen: / });
+    const choice = page.locator('#sp5-proposals button', { hasText: /^Annehmen: / });
     while (await choice.count()) await choice.first().click();
     await page.click('#sp5-map-save');
     await toastSays('Zuordnung gespeichert');
@@ -171,7 +171,7 @@ try {
   await page.click('#sp5-details-report summary');
   await page.uncheck('#plugin-keep-sp5');
   await page.click('[data-import-run="sp5"]');
-  const summary = page.locator('#take-over-source .alert', { hasText: 'Import aus' });
+  const summary = page.locator('#take-over-source .alert', { hasText: 'Übernahme aus' });
   await summary.waitFor({ timeout: 60000 });
   console.log('import result:', (await summary.innerText()).replace(/\s+/g, ' '));
   await scrollTo('#import-check-areas');
