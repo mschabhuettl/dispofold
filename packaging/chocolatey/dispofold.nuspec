@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chocolatey package of the Windows setup (docs/release.md, Chocolatey). tools/chocolatey/update.sh points it at a
+     release: the version and the links to its tag here, URL and SHA-256 of the setup in tools/chocolateyInstall.ps1. -->
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>dispofold</id>
+    <version>0.57.0</version>
+    <title>Dispofold</title>
+    <authors>Matthias Schabhüttl</authors>
+    <owners>Matthias Schabhüttl</owners>
+    <projectUrl>https://github.com/mschabhuettl/dispofold</projectUrl>
+    <projectSourceUrl>https://github.com/mschabhuettl/dispofold</projectSourceUrl>
+    <packageSourceUrl>https://github.com/mschabhuettl/dispofold/tree/main/packaging/chocolatey</packageSourceUrl>
+    <docsUrl>https://github.com/mschabhuettl/dispofold/blob/main/docs/anleitung/index.md</docsUrl>
+    <bugTrackerUrl>https://github.com/mschabhuettl/dispofold/issues</bugTrackerUrl>
+    <iconUrl>https://raw.githubusercontent.com/mschabhuettl/dispofold/v0.57.0/branding/png/icon-256.png</iconUrl>
+    <licenseUrl>https://github.com/mschabhuettl/dispofold/blob/v0.57.0/LICENSE</licenseUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <copyright>Copyright (c) 2026 Matthias Schabhüttl</copyright>
+    <tags>dispofold dienstplan schichtplanung planung roster scheduling foss</tags>
+    <summary>Dienstplanung für Leitstellen mit automatischer Planung (Desktop-Programm)</summary>
+    <description><![CDATA[Dispofold plant Dienste für Leitstellen: Dienstplan, Wünsche, Abwesenheiten und automatische Planung auf einem
+Rechner, ohne Server. Die Daten liegen verschlüsselt mit einem Passwort im Benutzerprofil. Die Oberfläche ist deutsch.
+
+Duty rostering for dispatch centres with automatic planning, on one computer, without a server. The interface is in
+German.
+
+**Installation:** Das Paket installiert das Windows-Setup des Release für das ausführende Konto, nach
+`%LOCALAPPDATA%\Dispofold` (installs for the account that runs Chocolatey). Läuft Chocolatey unter einem anderen
+Konto als dem, das Dispofold benutzt (etwa einem eigenen Administrator-Konto oder SYSTEM), landet das Programm in
+dessen Profil.
+
+**Updates:** über `choco upgrade dispofold`; das Programm sucht und installiert dann keine eigenen Updates.
+
+**Deinstallation:** `choco uninstall dispofold` entfernt das Programm; die Daten (`daten`, `versionen`) bleiben im
+Ordner.]]></description>
+    <releaseNotes>https://github.com/mschabhuettl/dispofold/releases/tag/v0.57.0</releaseNotes>
+  </metadata>
+  <files>
+    <file src="tools\**" target="tools" />
+  </files>
+</package>

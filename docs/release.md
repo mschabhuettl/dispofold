@@ -168,6 +168,16 @@ Der Release-Workflow macht dann:
    anpassen. Der Workflow `winget.yml` prüft es beim Push: `winget validate`, die Prüfsumme gegen die Datei des
    Release, stille Installation (`/S`) und Deinstallation (`uninstall.exe /S`) als Standardbenutzer. Eingereicht wird
    das Manifest nicht automatisch.
+8. **Chocolatey-Paket** (von Hand, nach dem Veröffentlichen): `tools/chocolatey/update.sh <version>` setzt in
+   `packaging/chocolatey/dispofold.nuspec` die Version und die Links auf den Tag, in `tools/chocolateyInstall.ps1`
+   Adresse und SHA-256 des Windows-Setups (aus `dispofold-<version>-windows-SHA256SUMS.txt`); dann committen. Das
+   Paket enthält keine Programmdateien, es lädt das Setup des Release und installiert es still (`/S`) für das
+   ausführende Konto. Danach schreibt es `PACKAGE_MANAGER` mit `choco upgrade dispofold` in den Programmordner: Das
+   Programm aktualisiert sich nicht selbst (`docs/desktop.md`); der Uninstaller des Setups entfernt die Datei wieder.
+   Der Workflow `chocolatey.yml` prüft es beim Push: `choco pack` für diese und die vorige Version (mit
+   `update.sh` erzeugt), Installation der vorigen, `choco upgrade`, die Datei `PACKAGE_MANAGER` auch nach einem
+   erneuten Lauf des Setups, Selbsttest des Programms, `choco uninstall` und was übrig bleibt. Hochgeladen
+   (`choco push`) wird das Paket nicht automatisch.
 
 ## Flatpak-Repository
 
