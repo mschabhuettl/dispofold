@@ -157,6 +157,8 @@ jobs:
         # after the switch; the self-test (which needs --data and an empty folder) fills that folder. Revision 2 is
         # the same program declared as version 99.0.0 (app/bundle.json); after it ran, the launcher of revision 1 (the
         # release's version) must refuse the data and leave them as they were.
+        env:
+          RELEASE: ${{ inputs.release }}
         run: |
           rev() { snap list dispofold | awk 'NR == 2 {print $3}'; }
           data=$HOME/snap/dispofold/common/.local/share/dispofold
@@ -216,11 +218,13 @@ jobs:
           echo "launcher of revision $r1 on the data of 99.0.0: exit code $code"
           cat "$out/r1-launcher.out"
           [ "$code" = 1 ]
-          [ "$(jq -r 'select(.type == "failed") | .code' "$out/r1-launcher.out")" = desktop.version.dataNewer ]
-          # the release's 0.57.0 has the message without the update command; from the next release on (the launcher of
-          # this branch) it is desktop.version.dataNewerPackage, see SupervisorTest
+          # the code of the launcher the snap is built from: the debs of this run have the message with the update
+          # command (desktop.version.dataNewerPackage, see SupervisorTest), the published 0.57.0 not yet
+          # (desktop.version.dataNewer). Once 0.58.0 is published, both ways have the new one: then only that.
+          if [ "$RELEASE" = true ]; then want=desktop.version.dataNewerPackage; else want=desktop.version.dataNewer; fi
+          [ "$(jq -r 'select(.type == "failed") | .code' "$out/r1-launcher.out")" = "$want" ]
           [ "$(sums)" = "$before" ] || { echo "revision $r1 changed the data"; exit 1; }
-          echo "revert to $r1: the data stay as $r2 left them, and $r1 refuses them with desktop.version.dataNewer"
+          echo "revert to $r1: the data stay as $r2 left them, and $r1 refuses them with $want"
           snap list --all dispofold
           systemctl --user stop snap-xvfb
       - name: Removed, snapd keeps a snapshot of the data; purged, it keeps none
