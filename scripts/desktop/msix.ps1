@@ -28,7 +28,7 @@ try {
   $pkg = Join-Path $work 'Dispofold'
   if (-not (Test-Path "$pkg\PORTABLE")) { throw "no PORTABLE marker in ${Zip}: not the portable ZIP?" }
   Remove-Item "$pkg\PORTABLE"
-  Set-Content -NoNewline "$pkg\PACKAGE_MANAGER" "`r`n"
+  [IO.File]::WriteAllText("$pkg\PACKAGE_MANAGER", "`r`n")
   Copy-Item -Recurse "$root\branding\msix\Assets" "$pkg\Assets"
   python "$root\scripts\desktop\msix-manifest.py" "$root\desktop-shell\windows\AppxManifest.xml" $Version "$pkg\AppxManifest.xml"
   if ($LASTEXITCODE -ne 0) { throw 'manifest not filled' }
