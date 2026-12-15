@@ -49,7 +49,8 @@ Auf GitHub unter **Settings**, **Secrets and variables**, **Actions**:
    `DOCKERHUB_USERNAME` und `DOCKERHUB_TOKEN` (Zugriffstoken mit Lesen, Schreiben und Löschen; Löschen braucht die
    API für die Beschreibung der Repositories). Das Release kopiert die Images aus `REGISTRY` nach
    `docker.io/<namespace>/dispofold-backend` und `-frontend`; der erste Push legt diese Repositories an, wenn es sie
-   noch nicht gibt (Sichtbarkeit nach der Einstellung des Kontos, gebraucht wird öffentlich). Ohne die Variable
+   noch nicht gibt (Sichtbarkeit nach der Einstellung des Kontos, gebraucht wird öffentlich; der Job `dockerhub`
+   prüft das). Ohne die Variable
    läuft das Release ohne Docker Hub.
 
 `RELEASE_TOKEN` und `API_URL` braucht es auf GitHub nicht: Das automatische Job-Token darf Releases anlegen und
@@ -161,14 +162,18 @@ Der Release-Workflow macht dann:
      `dispofold-<version>-images-arm64.tar.gz` (jeweils mit dem PostgreSQL-Image der Plattform), die
      SHA-256-Datei, `docker-compose.yml` und `env.example` an das Release und pusht die Images in die Registry,
      wenn `REGISTRY` gesetzt ist: je Plattform als `<version>-amd64` und `<version>-arm64`, dazu `<version>` für
-     beide. Mit `DOCKERHUB_NAMESPACE` kopiert es `<version>` unverändert nach Docker Hub (gleiche Digests).
-     Danach prüft **images-check** die gepushten Images so, wie ein Betreiber sie bekommt: ohne Anmeldung gezogen,
-     nativ auf amd64 und auf arm64, mit `docker-compose.yml` gestartet und mit dem Rauchtest geprüft, aus
-     `REGISTRY` und von Docker Hub, dazu der Vergleich der Digests. Erst dann setzt **promote-images** `latest` und
-     `<major>.<minor>` (in `REGISTRY` auch `latest-amd64` und `latest-arm64`), und zwar nur, wenn die Version die
-     höchste ist bzw. der höchste Patch ihrer Minor (`scripts/release/image-tags.sh`): Ein Patch einer älteren
-     Minor verschiebt `latest` nicht. Mit Docker Hub setzt der Job auch die Beschreibung der Repositories (Auszug
-     aus `docs/betrieb.md`, `scripts/release/hub-readme.py`).
+     beide. Danach prüft **images-check** die gepushten Images so, wie ein Betreiber sie bekommt: ohne Anmeldung
+     gezogen, nativ auf amd64 und auf arm64, mit `docker-compose.yml` gestartet und mit dem Rauchtest geprüft. Erst
+     dann setzt **promote-images** `latest`, `latest-amd64`, `latest-arm64` und `<major>.<minor>`, und zwar nur,
+     wenn die Version die höchste ist bzw. der höchste Patch ihrer Minor (`scripts/release/image-tags.sh`): Ein
+     Patch einer älteren Minor verschiebt `latest` nicht. Beide Jobs braucht die Veröffentlichung.
+   - **Docker Hub** (nur mit `DOCKERHUB_NAMESPACE`, Jobs `dockerhub`, `dockerhub-arm64`, `dockerhub-promote`,
+     nach `promote-images`): kopiert `<version>` unverändert aus `REGISTRY` (gleiche Digests), prüft, dass beide
+     Repositories öffentlich sind, testet die Images wie oben auf amd64 (mit Vergleich der Digests) und arm64 und
+     setzt dann dieselben Tags und die Beschreibung der Repositories (Auszug aus `docs/betrieb.md`,
+     `scripts/release/hub-readme.py`). Docker Hub hält das Release nie auf: Die Veröffentlichung wartet nicht auf
+     diese Jobs, und ein Fehler bleibt eine Warnung im Protokoll des Laufs. Danach den Job neu starten; ein
+     privates Repository vorher auf Docker Hub öffentlich stellen.
      **Geändert gegenüber Version 0.57.0:** Bis dahin setzte der Job `images` `latest` gleich beim Push, vor
      jedem Test. Jetzt bleibt `latest` stehen, wenn etwas vor `promote-images` scheitert.
    - **Linux:** `.deb` und `.rpm`, dazu das signierte Update-Paket `dispofold-<version>-update.zip`. Das

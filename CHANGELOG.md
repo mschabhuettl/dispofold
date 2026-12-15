@@ -3,6 +3,17 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## Unveröffentlicht
+
+**Docker-Images: `latest` zieht erst nach dem Test der veröffentlichten Images um.** Bisher setzte das Release `latest`
+gleich beim Push, jetzt erst, wenn die Images aus der Registry ohne Anmeldung gezogen, auf amd64 und arm64 gestartet
+und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt `latest` nicht mehr.
+
+- Docker-Images: neuer Tag `<major>.<minor>` (zum Beispiel `0.58`) für den neuesten Patch einer Version. Dieselben
+  Images, sobald eingerichtet, auch auf Docker Hub unter `docker.io/mschabhuettl` (siehe
+  [docs/betrieb.md](docs/betrieb.md), „Erstinstallation aus der Registry“). Die Images tragen die Angaben der Open
+  Container Initiative (Version, Commit, Lizenz, Quelle).
+
 ## 0.57.0 (2026-12-15)
 
 **Ersatzruhe schützt jetzt den ganzen Tag: Ohne eigene Angabe reicht kein Dienst mehr in einen Ersatzruhetag hinein,

@@ -16,7 +16,8 @@ permissions:
 # Repository settings (see docs/release.md):
 #   vars.REGISTRY          registry/namespace to push the images to; without it, no push (the archive is enough)
 #   vars.DOCKERHUB_NAMESPACE  Docker Hub namespace to copy the images of REGISTRY to; without it, no Docker Hub.
-#     With it also: secrets.DOCKERHUB_USERNAME, secrets.DOCKERHUB_TOKEN (push and the repository descriptions)
+#     With it also: secrets.DOCKERHUB_USERNAME, secrets.DOCKERHUB_TOKEN (push and the repository descriptions).
+#     Docker Hub never holds up the release (jobs dockerhub*: not needed by publish, failures are warnings).
 #   vars.API_URL           API address for uploads, if the default one must not be used for large files
 #   vars.MACOS_RUNNER      runner label for the macOS dmg (desktop-packages.yml); without it, GitHub's macos-15
 #   secrets.RELEASE_TOKEN  token for the registry and the release; without it, the job token is used
@@ -141,14 +142,6 @@ jobs:
       - name: One name for both platforms in the registry
         if: env.REGISTRY != ''
         run: scripts/release/push-images.sh "$VERSION" "$REGISTRY" manifest
-      - name: The same images on Docker Hub (copied, same digests)
-        if: env.REGISTRY != '' && env.DOCKERHUB_NAMESPACE != ''
-        env:
-          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-        run: |
-          echo "$DOCKERHUB_TOKEN" | docker login docker.io -u "$DOCKERHUB_USERNAME" --password-stdin
-          scripts/release/push-images.sh "$VERSION" "docker.io/$DOCKERHUB_NAMESPACE" copy "$REGISTRY"
       - name: Upload to the release
         env:
           RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
@@ -156,7 +149,7 @@ jobs:
 
   images-check:
     # The pushed images as an operator gets them: pulled without a login, natively on amd64 and on arm64, started
-    # with docker-compose.yml and the smoke test; Docker Hub also compared with REGISTRY (same digests)
+    # with docker-compose.yml and the smoke test
     needs: [version, images]
     strategy:
       matrix:
@@ -169,10 +162,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Images from REGISTRY
         if: env.REGISTRY != ''
-        run: scripts/release/check-registry-images.sh "$VERSION" "$REGISTRY" ${DOCKERHUB_NAMESPACE:+"docker.io/$DOCKERHUB_NAMESPACE"}
-      - name: Images from Docker Hub
-        if: env.REGISTRY != '' && env.DOCKERHUB_NAMESPACE != ''
-        run: scripts/release/check-registry-images.sh "$VERSION" "docker.io/$DOCKERHUB_NAMESPACE"
+        run: scripts/release/check-registry-images.sh "$VERSION" "$REGISTRY"
 
   promote-images:
     # latest and <major>.<minor> (scripts/release/image-tags.sh) only after the pushed images passed images-check;
@@ -198,8 +188,78 @@ jobs:
         run: |
           echo "$RELEASE_TOKEN" | docker login "${REGISTRY%%/*}" -u "${{ github.repository_owner }}" --password-stdin
           PER_ARCH=1 scripts/release/push-images.sh "$VERSION" "$REGISTRY" promote
-      - name: Docker Hub, with the descriptions of the repositories (from docs/betrieb.md)
-        if: env.REGISTRY != '' && env.DOCKERHUB_NAMESPACE != ''
+
+  # Docker Hub: a copy of the tested images of REGISTRY (same digests). Never holds up the release: not needed by
+  # publish, and a failure stays a warning of the run (continue-on-error). Each job hands on only when it succeeded.
+  dockerhub:
+    needs: [version, promote-images]
+    if: vars.REGISTRY != '' && vars.DOCKERHUB_NAMESPACE != ''
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      ok: ${{ steps.done.outputs.ok }}
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      HUB: docker.io/${{ vars.DOCKERHUB_NAMESPACE }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Copy of <version> from REGISTRY
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          echo "$DOCKERHUB_TOKEN" | docker login docker.io -u "$DOCKERHUB_USERNAME" --password-stdin
+          scripts/release/push-images.sh "$VERSION" "$HUB" copy "$REGISTRY"
+          docker logout docker.io
+      - name: The repositories are public
+        # A private repository answers 404 without a login (the first push creates it with the account's default)
+        run: |
+          for s in backend frontend; do
+            if ! curl -fsS "https://hub.docker.com/v2/repositories/$DOCKERHUB_NAMESPACE/dispofold-$s/" | jq -e '.is_private == false' >/dev/null; then
+              echo "::error::Docker Hub: $HUB/dispofold-$s is not public; set it to public on Docker Hub and rerun the job"
+              exit 1
+            fi
+          done
+      - name: Images from Docker Hub on amd64, same digests as in REGISTRY
+        run: scripts/release/check-registry-images.sh "$VERSION" "$HUB" "$REGISTRY"
+      - id: done
+        run: echo "ok=true" >> "$GITHUB_OUTPUT"
+      - if: failure()
+        run: echo "::warning::Docker Hub not updated (job dockerhub); the release itself is not affected"
+
+  dockerhub-arm64:
+    needs: [version, dockerhub]
+    if: needs.dockerhub.outputs.ok == 'true'
+    continue-on-error: true
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    outputs:
+      ok: ${{ steps.done.outputs.ok }}
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Images from Docker Hub on arm64
+        run: scripts/release/check-registry-images.sh "$VERSION" "docker.io/$DOCKERHUB_NAMESPACE"
+      - id: done
+        run: echo "ok=true" >> "$GITHUB_OUTPUT"
+      - if: failure()
+        run: echo "::warning::Docker Hub, the images failed on arm64 (job dockerhub-arm64); latest stays; the release itself is not affected"
+
+  dockerhub-promote:
+    needs: [version, dockerhub-arm64]
+    if: needs.dockerhub-arm64.outputs.ok == 'true'
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # the release tags, compared by image-tags.sh
+      - name: latest and <major>.<minor>, the descriptions of the repositories (from docs/betrieb.md)
         env:
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
@@ -207,6 +267,8 @@ jobs:
           echo "$DOCKERHUB_TOKEN" | docker login docker.io -u "$DOCKERHUB_USERNAME" --password-stdin
           scripts/release/push-images.sh "$VERSION" "docker.io/$DOCKERHUB_NAMESPACE" promote
           scripts/release/hub-readme.py "$DOCKERHUB_NAMESPACE"
+      - if: failure()
+        run: echo "::warning::Docker Hub, latest or the descriptions not set (job dockerhub-promote); the release itself is not affected"
 
   desktop-linux:
     needs: [version, draft]
