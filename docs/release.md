@@ -9,7 +9,7 @@ GitHub Actions führt die Workflows in `.github/workflows/` aus:
   Wegwerf-Schlüssel je Lauf), Start des ganzen Stacks mit Rauchtest. Mit `WINDOWS_TEST` zusätzlich der Windows-Test (siehe unten).
   Dazu baut die CI die Dokumentations-Website (mit Zensical, `python tools/docs/build.py`, siehe `mkdocs.yml`); eine fehlende Seite,
   ein fehlender Anker oder ein fehlendes Bild lässt sie scheitern.
-- **Release** (`release.yml`) bei einem Tag `v*`, siehe [Release](#release).
+- **Release** (`release.yml`) bei einem Tag `v*`, siehe [Release](#release); von Hand als [Probelauf](#probelauf).
 
 Die Workflows enthalten keine Adressen. Was je Installation verschieden ist, kommt aus den Einstellungen des
 Repositorys (siehe unten).
@@ -168,9 +168,9 @@ Releases. Ein Tag auf einem anderen Zweig als `main` (Patch einer älteren Minor
 mit den Paketquellen enthalten, sonst sind apt- und rpm-Quelle danach für alle weg (siehe
 [Paketquellen](#paketquellen), „Patch-Release von einem Zweig“).
 
-Bekannte Lücke, bis ein Release mit Snap einmal durchgelaufen ist: Die Snap-Jobs des Release (`desktop-snap` mit den
-debs dieses Laufs, `snap-upload`, `snap-store`) lassen sich ohne Tag nicht ausprobieren. Den Lauf bei diesen Jobs
-beobachten (siehe [Snap](#snap)).
+Bekannte Lücke, bis ein Release mit Snap einmal durchgelaufen ist: `snap-store` lässt sich ohne Tag nicht
+ausprobieren (`desktop-snap` mit den debs des Laufs und `snap-upload` zeigt der [Probelauf](#probelauf)). Den Lauf bei
+diesem Job beobachten (siehe [Snap](#snap)).
 
 Der Release-Workflow macht dann:
 
@@ -262,6 +262,69 @@ Der Release-Workflow macht dann:
    erneuten Lauf des Setups, Selbsttest des Programms, `choco uninstall` und was übrig bleibt. Hochgeladen
    (`choco push`) wird das Paket nicht automatisch.
 
+### Probelauf
+
+Vor einem Release, wenn sich am Release-Workflow oder an den Bauskripten etwas geändert hat: **nach** dem Commit,
+der die neue Version schreibt (`set-version.sh`, CHANGELOG), und vor dem Tag, unter **Actions**, **Release**,
+**Run workflow** auf `main`. Der Lauf nimmt die Version, die auf `main` steht (`backend/pom.xml`), und geht den Weg
+des Release in einen Entwurf `probe-<Lauf-Nummer>`, den der Job `probe-cleanup` am Ende löscht, auch wenn etwas
+scheitert. Aus einem anderen Zweig bricht er im ersten Job ab. Steht auf `main` noch eine schon veröffentlichte
+Version, nimmt er den Weg einer schon getaggten Version und die Schritte, die das Tag nur im Checkout setzen, laufen
+nicht. Bestanden ist er, wenn alle Jobs grün sind, `probe-cleanup` eingeschlossen.
+
+Der Entwurf ist eine Vorabversion („pre-release“, wird also nie das neueste Release) mit dem Namen
+„Probelauf <Nummer>: nicht veröffentlichen“ und einem Text, der das sagt. Nie veröffentlichen: Seine Dateien sind
+mit Wegwerf-Schlüsseln signiert, die apt-Liste darin würde den Nutzern Pakete mit fremder Signatur anbieten.
+
+Anders als ein Release: Nichts verlässt den Lauf. Kein Push in die Registry und zu Docker Hub (`REGISTRY` und
+`DOCKERHUB_NAMESPACE` sind leer), kein Snap Store, kein Flatpak-Repository, keine Website, kein Veröffentlichen,
+kein Tag, keine SignPath-Anfrage. `probe-cleanup` prüft am Ende, dass es kein Tag `probe-<Nummer>` gibt, dass das
+Tag `v<version>` auf GitHub dasselbe ist wie beim Start und dass das neueste Release ein echtes `vX.Y.Z` bleibt.
+Statt der Schlüssel für Updates und Paketquellen erzeugt der Lauf Wegwerf-Schlüssel (`desktop-linux` baut das
+Programm mit dem öffentlichen Wegwerf-Schlüssel, `package-repo` signiert damit, und `package-repo-check` prüft mit
+dessen öffentlichem Teil). Die MSIX entsteht mit der Test-Identität der CI (`msix-test`), nicht mit der des Store.
+Kein Schritt bekommt ein Secret außer dem Job-Token. Ist die Version noch nicht getaggt, setzt der Lauf das Tag
+`v<version>` nur im Checkout von `promote-images`, `package-repo` und `package-repo-check`, damit er den Weg der
+neuesten Version nimmt; gepusht wird es nie (die Checkouts haben keine Anmeldung). `package-sources-live.yml` läuft
+nach einem Probelauf nicht.
+
+Was er zeigt: alle Bau-, Test- und Upload-Jobs mit dem Entwurf, die Übergabe der SHA-256 der Pakete von
+`desktop-linux` und aus `desktop-packages.yml` (Ausgabe eines Schritts, eines Jobs, des aufgerufenen Workflows) an
+`package-repo`, die Snaps aus den debs des Laufs und `snap-upload`, die MSIX aus der portablen ZIP des Laufs. Was er
+nicht zeigt: alles, was nach außen geht (siehe oben), `pages`, die echten Schlüssel (das Release-Token statt des
+Job-Tokens, die Signatur mit SignPath, die Schritte, die nur mit `REGISTRY` laufen, `snap-channel` und
+`snap-store`, die Prüfung des Tag-Namens im Job `version`). Die Pakete für arm64, macOS, Windows und das Flatpak
+baut auch der Probelauf mit dem echten öffentlichen Update-Schlüssel, nur `desktop-linux` mit dem Wegwerf-Schlüssel.
+Die CI des Laufs (`ci`) läuft wie bei einem Push auf `main`, also mit Teilen, die ein Tag überspringt (der Test des
+Flatpak-Repositorys, die strenge WACK-Prüfung der MSIX); scheitert sie, bricht der Probelauf vor dem Entwurf ab.
+
+Ein Tag-Lauf soll bleiben, wie er war. Der Modus steht nur in festen Formen, die bei einem Tag den alten Ausdruck
+ergeben (`... && github.event_name != 'workflow_dispatch'` am Ende einer Bedingung, `$RELEASE_TAG` ist dort der
+Tag). `scripts/release/check-probe-paths.py` prüft in der CI diese Formen, dass im Probelauf kein Secret und nichts
+nach außen geht (auch in den aufgerufenen Workflows), die Jobs, die nie im Probelauf laufen dürfen, und zwei
+eingecheckte Dateien: `scripts/release/probe-paths.txt` (welcher Job und Schritt nur im Tag-Lauf, nur im Probelauf
+oder unabhängig vom Modus läuft) und `scripts/release/release-tag-path.txt` (der Tag-Pfad: `release.yml`,
+`desktop-packages.yml` und `msix.yml` ohne die Teile des Probelaufs, die festen Formen durch ihren Wert im Tag-Lauf
+ersetzt). Jede Änderung am Workflow ändert eine der beiden; nach einer Änderung mit `--write` neu schreiben und den
+Diff lesen, ein Diff an `release-tag-path.txt` ist eine Änderung des Release selbst. Das Skript prüft Formen und
+macht Änderungen sichtbar, es beweist nicht, dass ein Tag-Lauf gleich bleibt: Das leistet nur das Lesen dieses
+Diffs. In aufgerufenen Workflows ist `github.event_name` der des Aufrufers, also auch im Probelauf
+`workflow_dispatch`; dort unterscheidet ein Lauf von Hand sich deshalb an den eigenen Eingaben.
+
+Aufräumen: `probe-cleanup` (`scripts/release/probe-cleanup.sh`) löscht nur ein Release mit genau dem Tag
+`probe-<Nummer>`, das ein Entwurf ist, zweimal geprüft und über seine Nummer. Danach löscht
+`scripts/release/probe-artifacts.sh` alle Artefakte des Laufs (auch wenn der erste Schritt gescheitert ist), bis
+auf die Diagnose der Selbsttests (Ergebnis, Log, Bildschirmfotos von macOS, Linux arm64 und Flatpak), und prüft,
+dass nichts anderes übrig ist; das schließt die Diagnose der CI des Laufs ein. Beides ist gegen eine Attrappe der
+API getestet (`test-probe-cleanup.sh`). Die Artefakte, die nur `release.yml` erzeugt und liest, heißen im
+Probelauf `probe-...` und bleiben höchstens einen Tag. Bleibt trotzdem etwas stehen, von Hand löschen: den
+Entwurf unter **Releases**, die Artefakte auf der Seite des Laufs.
+
+Dateien aus einem Probelauf sind mit Wegwerf-Schlüsseln signiert und nicht weiterzugeben. Solange der Lauf läuft,
+kann jeder mit Zugriff auf das Repository seine Artefakte laden; sie tragen die echte Versionsnummer und das
+Programm aus `desktop-linux` den öffentlichen Wegwerf-Schlüssel für Updates. Einen gescheiterten Probelauf nicht mit
+„Re-run failed jobs“ wiederholen (der Entwurf ist dann schon gelöscht), sondern neu starten.
+
 ## Snap
 
 Der Snap (`packaging/snap/snapcraft.yaml`, Anleitung für Nutzer: [Snap](snap.md)) nimmt das deb des Release
@@ -306,9 +369,8 @@ vierte Spalte (Version) aus `snapcraft revisions dispofold --arch <arch>` und di
 `Revision <N> created for 'dispofold'` von `snapcraft upload`. Beides folgt dem Quelltext von snapcraft 9.3.0. Beim
 ersten echten Upload den Lauf beobachten; findet der Job keine Revision, bricht er ab, bevor er etwas freigibt.
 
-**Kein Probelauf ohne Tag:** Die Wege, die nur das Release nimmt, lassen sich vorher nicht ausprobieren: die debs
-als Artefakte `deb-amd64`/`deb-arm64` an `snap.yml` (`release: true`), `snap-upload` in den Entwurf, `snap-missing`
-und `snap-store`. Jeder Lauf auf einem Branch prüft nur den Bau aus dem deb des letzten Release, die Installation und
+**Probelauf:** Die debs als Artefakte `deb-amd64`/`deb-arm64` an `snap.yml` (`release: true`), `snap-upload` in
+den Entwurf und `snap-missing` zeigt der [Probelauf](#probelauf), `snap-store` nur ein Release. Jeder Lauf auf einem Branch prüft nur den Bau aus dem deb des letzten Release, die Installation und
 den Selbsttest; `snap-channel.sh` prüft die CI mit `test-snap-channel.sh`. Beim ersten Release mit Snap deshalb den Lauf bei
 den Snap-Jobs beobachten. Scheitern sie, erscheint das Release trotzdem,
 ohne Snaps (siehe oben). Die Lücke steht auch am Anfang von [Release](#release).
@@ -501,7 +563,8 @@ bleibt an, wie bei einem von Hand installierten Paket.
   `package-repo`, `package-repo-check`, `package-repo-live` und die Ausgaben der Bau-Jobs in einem Lauf eines
   Tags mit dem echten Secret, `pages` mit `packages/`, der Wächter `package-sources-live.yml` (läuft erst von
   `main`) und ein Update eines Nutzers über die echten Adressen. Geprüft sind diese Schritte nur mit einem
-  Wegwerf-Schlüssel, einer Attrappe der API und einem Server im Runner (`release-steps`).
+  Wegwerf-Schlüssel, einer Attrappe der API und einem Server im Runner (`release-steps`), und im
+  [Probelauf](#probelauf) mit den Ausgaben der Bau-Jobs und einem Wegwerf-Schlüssel.
 - **Kurz nach dem Veröffentlichen:** Paketliste (Website bzw. `latest/download`) und Download können für kurze
   Zeit auseinanderlaufen (Zwischenspeicher von GitHub). Wer genau dann aktualisiert, bekommt einen 404 für das
   Paket; das nächste `apt update` bzw. `dnf upgrade` holt es.

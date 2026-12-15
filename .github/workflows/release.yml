@@ -3,10 +3,14 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  # Dry run (docs/release.md, "Probelauf"): from main only, with the version committed there, into a draft
+  # probe-<run id> that probe-cleanup deletes at the end. Nothing leaves the run: no registry, no Docker Hub, no
+  # Snap Store, no Pages, no publish, no tag; throwaway keys in place of the update and package keys.
+  workflow_dispatch:
 
-# One release run at a time per repository; a second tag waits.
+# One release run at a time per repository; a second tag waits. A dry run never takes the place of a waiting tag.
 concurrency:
-  group: release
+  group: ${{ github.event_name == 'workflow_dispatch' && 'release-probe' || 'release' }}
   cancel-in-progress: false
 
 # Read only by default; the publishing jobs ask for more.
@@ -35,10 +39,13 @@ permissions:
 #     it, nothing goes to the Store. With it also: secrets.SNAPCRAFT_STORE_CREDENTIALS (snapcraft export-login, only
 #     upload and release, edge and candidate); without the secret a warning and no upload. stable is never set here.
 #     The snaps are no condition of the publish job: without them the release appears without snaps and a warning.
-# Secrets are passed only to the single steps that need them.
+# Secrets are passed only to the single steps that need them; in a dry run none but the job token
+# (scripts/release/check-probe-paths.py).
 env:
-  REGISTRY: ${{ vars.REGISTRY }}
-  DOCKERHUB_NAMESPACE: ${{ vars.DOCKERHUB_NAMESPACE }}
+  REGISTRY: ${{ github.event_name != 'workflow_dispatch' && vars.REGISTRY || '' }}
+  DOCKERHUB_NAMESPACE: ${{ github.event_name != 'workflow_dispatch' && vars.DOCKERHUB_NAMESPACE || '' }}
+  # the release's tag; in a dry run the draft's probe-<run id>
+  RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && format('probe-{0}', github.run_id) || github.ref_name }}
   API: ${{ vars.API_URL || github.api_url }}
   UPLOAD_ORIGIN: ${{ vars.API_URL }}
 
@@ -48,12 +55,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      version: ${{ steps.tag.outputs.version }}
-      msix: ${{ steps.store.outputs.msix }}
+      version: ${{ steps.tag.outputs.version || steps.probe.outputs.version }}
+      tag: ${{ steps.probe.outputs.tag || github.ref_name }}
+      msix: ${{ steps.store.outputs.msix || steps.probe.outputs.msix }}
+      vtag: ${{ steps.probe.outputs.vtag }}
       snap-store: ${{ steps.snap.outputs.store }}
     steps:
       - name: Store package identity present (secrets MS_*; a job condition cannot read secrets)
         id: store
+        if: github.event_name != 'workflow_dispatch'
         env:
           MS_PACKAGE_IDENTITY_NAME: ${{ secrets.MS_PACKAGE_IDENTITY_NAME }}
           MS_PUBLISHER_ID: ${{ secrets.MS_PUBLISHER_ID }}
@@ -66,6 +76,7 @@ jobs:
           fi
       - name: Snap Store set up (vars.SNAP_PUBLISH and the secret SNAPCRAFT_STORE_CREDENTIALS)
         id: snap
+        if: github.event_name != 'workflow_dispatch'
         env:
           SNAP_PUBLISH: ${{ vars.SNAP_PUBLISH }}
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
@@ -78,11 +89,23 @@ jobs:
             echo "store=true" >> "$GITHUB_OUTPUT"
           fi
       - id: tag
+        if: github.event_name != 'workflow_dispatch'
         run: |
           if ! [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
             echo "Tag $GITHUB_REF_NAME is not vMAJOR.MINOR.PATCH"; exit 1
           fi
           echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+      - if: github.event_name == 'workflow_dispatch'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - id: probe
+        name: Dry run, only from main, the committed version
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          scripts/release/probe-version.sh
+          # the MSIX package with the test identity of the CI (msix-test), not the Store's
+          echo "msix=true" >> "$GITHUB_OUTPUT"
 
   # All checks of the CI must pass before anything is published.
   ci:
@@ -99,8 +122,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Draft release
         env:
-          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
-        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" create
+          RELEASE_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || github.token }}
+        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$RELEASE_TAG" create
 
   images:
     needs: [version, draft]
@@ -145,11 +168,11 @@ jobs:
           platforms: arm64
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
       - name: Version into the builds
-        run: scripts/release/set-version.sh "$GITHUB_REF_NAME"
+        run: scripts/release/set-version.sh "v$VERSION"
       - name: Registry login
         if: env.REGISTRY != ''
         env:
-          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+          RELEASE_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || github.token }}
         run: echo "$RELEASE_TOKEN" | docker login "${REGISTRY%%/*}" -u "${{ github.repository_owner }}" --password-stdin
       # amd64 and arm64 one after the other: each is built, saved into its archive and pushed as <version>-<arch>.
       # Only <version> here: latest and <major>.<minor> follow in promote-images, after the test of the pushed images.
@@ -178,8 +201,8 @@ jobs:
           done
       - name: Upload to the release
         env:
-          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
-        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload release-assets
+          RELEASE_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || github.token }}
+        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$RELEASE_TAG" upload release-assets
 
   images-check:
     # The pushed images as an operator gets them: pulled without a login, natively on amd64 and on arm64, started
@@ -221,12 +244,15 @@ jobs:
           fetch-depth: 0 # the release tags, compared by image-tags.sh
       # the buildx of the check run (imagetools create --prefer-index=false)
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - name: Tag v$VERSION in this checkout only, if the version has none yet (dry run; never pushed)
+        if: github.event_name == 'workflow_dispatch'
+        run: git rev-parse -q --verify "refs/tags/v$VERSION" > /dev/null || git tag "v$VERSION"
       - name: Tags of this version
         run: scripts/release/image-tags.sh "$VERSION"
       - name: REGISTRY
         if: env.REGISTRY != ''
         env:
-          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+          RELEASE_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || github.token }}
         run: |
           echo "$RELEASE_TOKEN" | docker login "${REGISTRY%%/*}" -u "${{ github.repository_owner }}" --password-stdin
           PER_ARCH=1 scripts/release/push-images.sh "$VERSION" "$REGISTRY" promote
@@ -235,7 +261,7 @@ jobs:
   # publish, and a failure stays a warning of the run (continue-on-error). Each job hands on only when it succeeded.
   dockerhub:
     needs: [version, images, promote-images]
-    if: vars.REGISTRY != '' && vars.DOCKERHUB_NAMESPACE != ''
+    if: vars.REGISTRY != '' && vars.DOCKERHUB_NAMESPACE != '' && github.event_name != 'workflow_dispatch'
     continue-on-error: true
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -362,7 +388,24 @@ jobs:
           command -v cargo >/dev/null || curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       - name: Version into the builds
-        run: scripts/release/set-version.sh "$GITHUB_REF_NAME"
+        run: scripts/release/set-version.sh "v$VERSION"
+      - name: Throwaway update key, built in instead of the release key (dry run)
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          mkdir -m 700 "$RUNNER_TEMP/key"
+          cat > "$RUNNER_TEMP/key/KeyGen.java" <<'JAVA'
+          import java.nio.file.*;
+          import java.security.*;
+          import java.util.Base64;
+          public class KeyGen {
+              public static void main(String[] args) throws Exception {
+                  KeyPair pair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+                  Files.writeString(Path.of(args[0]), Base64.getEncoder().encodeToString(pair.getPrivate().getEncoded()) + "\n");
+                  System.out.println(Base64.getEncoder().encodeToString(pair.getPublic().getEncoded()));
+              }
+          }
+          JAVA
+          echo "DISPOFOLD_UPDATE_PUBLIC_KEY=$(java "$RUNNER_TEMP/key/KeyGen.java" "$RUNNER_TEMP/key/update.key")" >> "$GITHUB_ENV"
       - name: Packaging tools
         run: |
           SUDO=$(command -v sudo || true)
@@ -386,24 +429,28 @@ jobs:
       - if: hashFiles('packaging/repo/dispofold-packages.asc') != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: rpm-unsigned-x86_64
+          name: ${{ github.event_name == 'workflow_dispatch' && 'probe-' || '' }}rpm-unsigned-x86_64
           path: rpm-unsigned
           if-no-files-found: error
           retention-days: 1
           overwrite: true # a rerun replaces it; package-repo checks it against the job output
       - name: Signed update bundle
         # Required: a release without an update bundle fails. The key reaches only this step.
+        if: github.event_name != 'workflow_dispatch'
         env:
           UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
         run: scripts/desktop/update-bundle.sh "$VERSION" release-assets
+      - name: Update bundle signed with the throwaway key (dry run)
+        if: github.event_name == 'workflow_dispatch'
+        run: scripts/desktop/update-bundle.sh "$VERSION" release-assets "$RUNNER_TEMP/key/update.key"
       - name: Update bundle verifies against the key compiled into the program
         run: scripts/desktop/verify-bundle.sh "release-assets/dispofold-$VERSION-update.zip"
       - name: SHA-256
         run: cd release-assets && sha256sum -- * > "dispofold-$VERSION-linux-SHA256SUMS.txt"
       - name: Upload to the release
         env:
-          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
-        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload release-assets
+          RELEASE_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || github.token }}
+        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$RELEASE_TAG" upload release-assets
       - name: The deb for the snap (snap.yml)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -420,7 +467,7 @@ jobs:
     needs: [version, draft]
     runs-on: ubuntu-latest
     # With SignPath the job waits for the approval of the signing request
-    timeout-minutes: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' && 180 || 60 }}
+    timeout-minutes: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' && github.event_name != 'workflow_dispatch' && 180 || 60 }}
     permissions:
       contents: write
       actions: read # SignPath reads the unsigned files of this run (only with signing)
@@ -453,7 +500,7 @@ jobs:
           command -v cargo >/dev/null || curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       - name: Version into the builds
-        run: scripts/release/set-version.sh "$GITHUB_REF_NAME"
+        run: scripts/release/set-version.sh "v$VERSION"
       - name: Cross-build tools
         run: |
           SUDO=$(command -v sudo || true)
@@ -467,7 +514,7 @@ jobs:
       # are skipped. The update bundle holds no Windows programs and keeps its own signature (desktop-linux).
       - name: Unsigned files for SignPath
         id: unsigned
-        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        if: vars.SIGNPATH_ORGANIZATION_ID != '' && github.event_name != 'workflow_dispatch'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: windows-unsigned
@@ -476,7 +523,7 @@ jobs:
           retention-days: 1
           overwrite: true
       - name: Signing request (waits for the approval in SignPath)
-        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        if: vars.SIGNPATH_ORGANIZATION_ID != '' && github.event_name != 'workflow_dispatch'
         uses: signpath/github-action-submit-signing-request@f6d04783b4569d051e0c80105fe66e82819d0092 # v3.0
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -490,7 +537,7 @@ jobs:
           wait-for-completion-timeout-in-seconds: 7200
           output-artifact-directory: signed
       - name: Signed files replace the unsigned ones
-        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        if: vars.SIGNPATH_ORGANIZATION_ID != '' && github.event_name != 'workflow_dispatch'
         run: |
           [ "$(ls signed)" = "$(ls release-assets)" ] || { echo "SignPath returned other files:"; ls signed; exit 1; }
           python3 -I - "signed/Dispofold-$VERSION-windows-setup.exe" "signed/Dispofold-$VERSION-windows-portable.zip" <<'PY'
@@ -520,23 +567,25 @@ jobs:
         run: cd release-assets && sha256sum -- * > "dispofold-$VERSION-windows-SHA256SUMS.txt"
       - name: Upload to the release
         env:
-          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
-        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload release-assets
+          RELEASE_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || github.token }}
+        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$RELEASE_TAG" upload release-assets
 
   desktop-msix:
     # The MSIX package for the Microsoft Store (msix.yml) from the portable ZIP above, kept as an artifact of this run
     # for the upload in Partner Center; not attached to the release and no condition of the publish job. Skipped
     # without the Store's package identity (secrets MS_*). The CI run of the tag builds a package from the same
-    # sources with a test identity and installs and self-tests it (msix-test).
+    # sources with a test identity and installs and self-tests it (msix-test). A dry run packages with that test
+    # identity too and reads no secret MS_*.
     needs: [version, desktop-windows]
     if: needs.version.outputs.msix == 'true'
     uses: ./.github/workflows/msix.yml
     with:
       version: ${{ needs.version.outputs.version }}
+      test_identity: ${{ github.event_name == 'workflow_dispatch' }}
     secrets:
-      MS_PACKAGE_IDENTITY_NAME: ${{ secrets.MS_PACKAGE_IDENTITY_NAME }}
-      MS_PUBLISHER_ID: ${{ secrets.MS_PUBLISHER_ID }}
-      MS_PUBLISHER_DISPLAY_NAME: ${{ secrets.MS_PUBLISHER_DISPLAY_NAME }}
+      MS_PACKAGE_IDENTITY_NAME: ${{ github.event_name != 'workflow_dispatch' && secrets.MS_PACKAGE_IDENTITY_NAME || '' }}
+      MS_PUBLISHER_ID: ${{ github.event_name != 'workflow_dispatch' && secrets.MS_PUBLISHER_ID || '' }}
+      MS_PUBLISHER_DISPLAY_NAME: ${{ github.event_name != 'workflow_dispatch' && secrets.MS_PUBLISHER_DISPLAY_NAME || '' }}
 
   desktop-arm:
     # macOS for Apple Silicon and Linux arm64: built, installed and self-tested on their own runners
@@ -546,9 +595,10 @@ jobs:
     uses: ./.github/workflows/desktop-packages.yml
     with:
       version: ${{ needs.version.outputs.version }}
+      tag: ${{ needs.version.outputs.tag }}
       publish: true
     secrets:
-      RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+      RELEASE_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || '' }}
 
   desktop-snap:
     # The snaps for amd64 and arm64 from the debs above (snap.yml): built, installed and self-tested on their own
@@ -588,9 +638,9 @@ jobs:
       - name: Upload to the release
         # also after publish, as the snaps are no condition of it (the only upload with --allow-published)
         env:
-          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+          RELEASE_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || github.token }}
         run: |
-          scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload release-assets \
+          scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$RELEASE_TAG" upload release-assets \
             --allow-published
 
   snap-missing:
@@ -634,7 +684,7 @@ jobs:
     # release is published and holds them. Both are uploaded first (a rerun skips what the Store has), then both
     # revisions are released. The credentials reach only that step; the job runs none of the build's code.
     needs: [version, publish, snap-upload, snap-channel]
-    if: needs.snap-upload.result == 'success' && needs.snap-channel.outputs.channel != ''
+    if: needs.snap-upload.result == 'success' && needs.snap-channel.outputs.channel != '' && github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -647,7 +697,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -D snaps -p '*.snap' -p "dispofold-$VERSION-snap-SHA256SUMS.txt"
+          gh release download "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" -D snaps -p '*.snap' -p "dispofold-$VERSION-snap-SHA256SUMS.txt"
           cd snaps
           sha256sum -c "dispofold-$VERSION-snap-SHA256SUMS.txt"
           test -f "dispofold_${VERSION}_amd64.snap" && test -f "dispofold_${VERSION}_arm64.snap"
@@ -702,8 +752,8 @@ jobs:
           cat "dispofold-$VERSION-flatpak-SHA256SUMS.txt"
       - name: Upload to the release
         env:
-          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
-        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload release-assets
+          RELEASE_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || github.token }}
+        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$RELEASE_TAG" upload release-assets
 
   flatpak-remote:
     # The project's own Flatpak repository on GitHub Pages (docs/release.md, flatpak/publish-remote.sh): the bundles
@@ -713,6 +763,7 @@ jobs:
     # with a repository on the site but no key file, it fails, and so does the Pages job, so that a deploy never
     # drops a repository that is live.
     needs: [version, draft]
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -810,6 +861,18 @@ jobs:
           fi
           echo "Package sources skipped: there is no public key packaging/repo/dispofold-packages.asc yet (docs/release.md)"
           echo "enabled=false" >> "$GITHUB_OUTPUT"
+      - name: Tag v$VERSION in this checkout only, if the version has none yet (dry run; never pushed)
+        if: steps.gate.outputs.enabled == 'true' && github.event_name == 'workflow_dispatch'
+        run: git rev-parse -q --verify "refs/tags/v$VERSION" > /dev/null || git tag "v$VERSION"
+      - name: Throwaway package key in place of the real one, only in this checkout (dry run)
+        if: steps.gate.outputs.enabled == 'true' && github.event_name == 'workflow_dispatch'
+        run: |
+          export GNUPGHOME=$RUNNER_TEMP/throwaway
+          mkdir -m 700 "$GNUPGHOME"
+          gpg --batch --quiet --passphrase '' --quick-gen-key "Throwaway <throwaway@dispofold.invalid>" rsa4096 sign never
+          gpg --armor --export > packaging/repo/dispofold-packages.asc
+          # a file, not the environment of the job: no private key block in the log, not even a throwaway one
+          gpg --armor --export-secret-keys > "$RUNNER_TEMP/throwaway.asc"
       - name: Tools
         if: steps.gate.outputs.enabled == 'true'
         run: |
@@ -818,15 +881,15 @@ jobs:
       - name: debs of this release (draft)
         if: steps.gate.outputs.enabled == 'true'
         env:
-          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+          GH_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || github.token }}
         run: |
-          gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -D debs \
+          gh release download "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" -D debs \
             -p "Dispofold-$VERSION-linux-amd64.deb" -p "Dispofold-$VERSION-linux-arm64.deb"
       # the unsigned rpm files, each from the artefact of its build job by name
       - if: steps.gate.outputs.enabled == 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: rpm-unsigned-x86_64
+          name: ${{ github.event_name == 'workflow_dispatch' && 'probe-' || '' }}rpm-unsigned-x86_64
           path: rpm-x86_64
       - if: steps.gate.outputs.enabled == 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -843,10 +906,15 @@ jobs:
         run: scripts/release/check-release-packages.sh "$VERSION" debs rpm-x86_64 rpm-aarch64 packages
       - name: rpm signed
         # One of the two steps with the key: only rpmsign runs with it (scripts/release/check-key-jobs.py)
-        if: steps.gate.outputs.enabled == 'true'
+        if: steps.gate.outputs.enabled == 'true' && github.event_name != 'workflow_dispatch'
         env:
           PACKAGES_GPG_KEY: ${{ secrets.PACKAGES_GPG_KEY }}
         run: scripts/release/with-package-key.sh scripts/release/sign-rpm.sh packages/*.rpm
+      - name: rpm signed with the throwaway key (dry run)
+        if: steps.gate.outputs.enabled == 'true' && github.event_name == 'workflow_dispatch'
+        run: |
+          PACKAGES_GPG_KEY=$(cat "$RUNNER_TEMP/throwaway.asc") scripts/release/with-package-key.sh \
+            scripts/release/sign-rpm.sh packages/*.rpm
       - name: Lists of the sources, unsigned
         if: steps.gate.outputs.enabled == 'true'
         run: |
@@ -854,13 +922,18 @@ jobs:
           cp packages/*.rpm rpm-signed/
           (cd rpm-signed && sha256sum -- *.rpm > "dispofold-$VERSION-rpm-SHA256SUMS.txt")
           scripts/release/package-sources.sh build packages apt-source site-packages/rpm \
-            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/"
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG/"
       - name: Lists signed
         # The other step with the key: only gpg runs with it
-        if: steps.gate.outputs.enabled == 'true'
+        if: steps.gate.outputs.enabled == 'true' && github.event_name != 'workflow_dispatch'
         env:
           PACKAGES_GPG_KEY: ${{ secrets.PACKAGES_GPG_KEY }}
         run: scripts/release/with-package-key.sh scripts/release/sign-sources.sh apt-source site-packages/rpm
+      - name: Lists signed with the throwaway key (dry run)
+        if: steps.gate.outputs.enabled == 'true' && github.event_name == 'workflow_dispatch'
+        run: |
+          PACKAGES_GPG_KEY=$(cat "$RUNNER_TEMP/throwaway.asc") scripts/release/with-package-key.sh \
+            scripts/release/sign-sources.sh apt-source site-packages/rpm
       - name: Signatures checked with the public key alone
         if: steps.gate.outputs.enabled == 'true'
         run: |
@@ -881,14 +954,14 @@ jobs:
       - name: Signed rpm files and apt metadata to the release
         if: steps.gate.outputs.enabled == 'true'
         env:
-          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+          RELEASE_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || github.token }}
         run: |
-          scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload rpm-signed
-          scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload apt-source
+          scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$RELEASE_TAG" upload rpm-signed
+          scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$RELEASE_TAG" upload apt-source
       - if: steps.gate.outputs.enabled == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: package-repo
+          name: ${{ github.event_name == 'workflow_dispatch' && 'probe-' || '' }}package-repo
           path: site-packages
           if-no-files-found: error
           retention-days: 1
@@ -913,16 +986,22 @@ jobs:
       - name: Files of the draft
         if: env.ENABLED == 'true'
         env:
-          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+          GH_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || github.token }}
         run: |
           # every deb and rpm of the draft: the check wants exactly the release's four
-          gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -D assets -p '*.deb' -p '*.rpm' \
+          gh release download "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" -D assets -p '*.deb' -p '*.rpm' \
             -p Packages -p Packages.gz -p Release -p InRelease -p Release.gpg
       - if: env.ENABLED == 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: package-repo
+          name: ${{ github.event_name == 'workflow_dispatch' && 'probe-' || '' }}package-repo
           path: site-packages
+      - name: Tag v$VERSION in this checkout only, if the version has none yet (dry run; never pushed)
+        if: env.ENABLED == 'true' && github.event_name == 'workflow_dispatch'
+        run: git rev-parse -q --verify "refs/tags/v$VERSION" > /dev/null || git tag "v$VERSION"
+      - name: The throwaway public key of package-repo in place of the real one, only in this checkout (dry run)
+        if: env.ENABLED == 'true' && github.event_name == 'workflow_dispatch'
+        run: cp site-packages/dispofold.asc packaging/repo/dispofold-packages.asc
       - name: Tools
         if: env.ENABLED == 'true'
         run: |
@@ -933,7 +1012,7 @@ jobs:
         run: |
           newest=$(git tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
           RPM_BASE=
-          [ "$newest" != "v$VERSION" ] || RPM_BASE="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/"
+          [ "$newest" != "v$VERSION" ] || RPM_BASE="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG/"
           RPM_BASE=$RPM_BASE scripts/release/check-release-sources.sh \
             debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75 \
             fedora:43@sha256:f01112b9a1f1d0504ad962d9adfa401425033f8ab067e0a821904ebdde5b8ca5 \
@@ -971,9 +1050,9 @@ jobs:
       - name: Packages of this release and of the previous one
         if: env.ENABLED == 'true'
         env:
-          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+          GH_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || github.token }}
         run: |
-          gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -D new \
+          gh release download "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" -D new \
             -p "Dispofold-$VERSION-linux-amd64.deb" -p "Dispofold-$VERSION-linux-x86_64.rpm"
           # the highest published version below this one
           old=$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases -L 100 --json tagName \
@@ -997,6 +1076,7 @@ jobs:
       && needs.desktop-windows.result == 'success' && needs.desktop-arm.result == 'success'
       && needs.desktop-flatpak.result == 'success' && needs.package-repo.result == 'success'
       && needs.package-repo-check.result == 'success' && needs.package-repo-test.result == 'success'
+      && github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -1007,15 +1087,15 @@ jobs:
           fetch-depth: 0 # the release tags: only the highest version becomes the latest release
       - name: Publish the release
         env:
-          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
-        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" publish
+          RELEASE_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || github.token }}
+        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$RELEASE_TAG" publish
 
   pages:
     # The documentation site of the released version on GitHub Pages, only after the release is published.
     # Needs Settings, Pages, Source "GitHub Actions" (see docs/release.md).
     # With the Flatpak repository (flatpak-remote) under flatpak/ once it is live; never without it then.
     needs: [publish, flatpak-remote, package-repo]
-    if: always() && needs.publish.result == 'success' && needs.flatpak-remote.result == 'success'
+    if: always() && needs.publish.result == 'success' && needs.flatpak-remote.result == 'success' && github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -1044,7 +1124,7 @@ jobs:
         if: needs.package-repo.outputs.enabled == 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: package-repo
+          name: ${{ github.event_name == 'workflow_dispatch' && 'probe-' || '' }}package-repo
           path: site/packages
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
@@ -1057,7 +1137,7 @@ jobs:
     # Cannot hold up the release any more; red when a source does not deliver this version. Skipped for a release that
     # is not the latest (a patch of an older minor): the sources serve the newest version.
     needs: [version, package-repo, pages]
-    if: needs.package-repo.outputs.enabled == 'true'
+    if: needs.package-repo.outputs.enabled == 'true' && github.event_name != 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
@@ -1078,3 +1158,33 @@ jobs:
           newest=$(git tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
           if [ "$newest" != "v$VERSION" ]; then echo "not the newest version ($newest): the sources serve that one"; exit 0; fi
           scripts/release/check-package-source.sh "${{ matrix.image }}" "$VERSION"
+
+  probe-cleanup:
+    # Dry run only, also after a failure: deletes its draft probe-<run id> and nothing else and checks that nothing of
+    # the run is outside: no tag probe-<run id>, the tag v<version> as at the start, the latest release still a
+    # vMAJOR.MINOR.PATCH one (scripts/release/probe-cleanup.sh); deletes its artefacts but the self-test diagnostics
+    # (scripts/release/probe-artifacts.sh), also when the first step failed.
+    needs: [version, ci, draft, images, images-check, promote-images, desktop-linux, desktop-windows, desktop-msix,
+      desktop-arm, desktop-snap, snap-upload, snap-missing, desktop-flatpak, package-repo, package-repo-check,
+      package-repo-test]
+    if: always() && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Draft of the dry run deleted; no tag of it, v<version> as at the start, the latest release a real one
+        env:
+          RELEASE_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+          VTAG: ${{ needs.version.outputs.vtag }}
+        run: scripts/release/probe-cleanup.sh "$API" "${{ github.repository }}" "$RELEASE_TAG" "$VERSION" "${VTAG:-unknown}"
+      - name: Artefacts of the dry run deleted but the self-test diagnostics, none left
+        if: always()
+        env:
+          RELEASE_TOKEN: ${{ github.token }}
+        run: scripts/release/probe-artifacts.sh "${{ github.api_url }}" "${{ github.repository }}" "${{ github.run_id }}"
