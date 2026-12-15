@@ -421,3 +421,37 @@ test('a source of one step that gives its request: the core\'s Übernehmen below
   await tick();
   assert.deepEqual([asked, calls.length], [0, 1]);
 });
+
+test('a tick while new blockers are asked for does not drop that question: Weiter waits for it', async () => {
+  let release;
+  const answers2 = [[{ text: 'A' }], new Promise((r) => { release = r; })];
+  const { p, drawn } = plugin('ab', { blockers: () => (answers2.length > 1 ? answers2.shift() : answers2[0]) });
+  const root = await page(ctxOf([p]).ctx, ['ab', 'monat']);
+  const asking = drawn.next();
+  await tick();
+  const anyway = root.byId('take-over-anyway');
+  anyway.checked = true;
+  await anyway.fire('change');
+  assert.equal(root.byId('take-over-next').disabled, true, 'off while the blockers are asked for');
+  release([{ text: 'A' }, { text: 'B' }]);
+  await asking;
+  await tick();
+  assert.equal(root.byId('take-over-next').disabled, true, 'the new blocker B is not passed over');
+  assert.match(root.byId('take-over-blockers').textContent, /B/);
+});
+
+test('a step drawn later: its heading takes the focus once the page is drawn, not before', async () => {
+  const { p } = plugin('ac');
+  p.importSource.steps[1].render = async (root) => { await new Promise((r) => setTimeout(r, 30)); root.append('Monat'); };
+  const { ctx } = ctxOf([p]);
+  location.hash = '#/uebernehmen/ac/ordner';
+  (await render(document.createElement('div'), ctx, ['ac', 'ordner']))();
+  location.hash = '#/uebernehmen/ac/monat';
+  globalThis.focused = null;
+  const pending = render(document.createElement('div'), ctx, ['ac', 'monat']);
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(globalThis.focused, null, 'not while the step still draws');
+  await pending;
+  await tick();
+  assert.equal(globalThis.focused?.tagName, 'H2');
+});

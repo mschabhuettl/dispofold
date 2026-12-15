@@ -254,20 +254,25 @@ async function doneOf(steps, source, ctx, blockers) {
 
 /** Leaving the page drops the file loaded; a step of the flow keeps it (the page is drawn anew for each step). */
 let within = false; // the page is drawn for a step of the flow after another one (not when opened)
+let heading = null; // the heading of the step drawn, focused once the page is placed
 const leave = () => {
   within = location.hash.startsWith('#/uebernehmen');
   if (!within) Object.assign(file, { data: null, name: '' });
 };
 
-/** The heading of a step; after a step change it takes the focus (once the page is placed), for keyboard and reader. */
+/** The heading of a step; after a step change it takes the focus once the page is placed (render), for keyboard and reader. */
 function stepHeading(text, tag = 'h2') {
   const el = h(tag, { tabindex: '-1' }, text);
-  if (within) setTimeout(() => el.focus?.(), 0);
+  heading = el;
   return el;
 }
 
 export async function render(root, ctx, params = []) {
+  heading = null;
   await draw(root, ctx, params);
+  // main.js places the page right after this: then the focus can move to it
+  const target = within ? heading : null;
+  if (target) setTimeout(() => target.focus?.(), 0);
   return leave;
 }
 
@@ -424,23 +429,33 @@ async function draw(root, ctx, params) {
   };
   showAnyway();
   // next() of the step: asks ready again and, after the last step, the blockers (a new result may have others)
-  let refreshes = 0; // of two next() one after the other only the later answer counts
+  // next() asks again (again: true); of two one after the other only the later answer counts, and Weiter waits for
+  // it. A tick only draws anew with what is known: it neither drops a question on its way nor a Weiter asked for.
+  let asks = 0;
+  let asking = false;
+  let wantGo = false;
   const refresh = async ({ go = false, again = true } = {}) => {
-    const mine = ++refreshes;
+    if (go) wantGo = true;
+    const mine = again ? ++asks : asks;
+    if (again) asking = true;
     let ready = false;
     try { ready = await step.step.ready(ctx); } catch { /* not ready */ }
-    if (mine !== refreshes) return;
+    if (mine !== asks) return;
     if (last && again) {
       const now = await blockersOf(source);
-      if (mine !== refreshes) return;
+      if (mine !== asks) return;
       own = now;
       showAnyway();
     }
+    if (again) asking = false;
     done[index] = isDone(ready, own, passed.get(source.id));
-    weiter.disabled = !done[index];
+    weiter.disabled = !done[index] || asking;
     missing.textContent = done[index] ? '' : ready ? t('takeOver.missing.blockers') : step.step.missing ?? '';
     drawBar(steps, index);
-    if (done[index] && go) location.hash = stepHref(source.id, next.id);
+    if (done[index] && wantGo && !asking) {
+      wantGo = false;
+      location.hash = stepHref(source.id, next.id);
+    }
   };
   anyway?.addEventListener('change', () => {
     if (anyway.checked) passed.set(source.id, blockerKey(own));
