@@ -14,6 +14,6 @@ for f in "$@"; do
     --addsign "$f" > /dev/null
   out=$(rpmkeys --dbpath "$DB" --checksig -v "$f")
   # the header signature of the key must be there and OK, not only the digests
-  grep -qiE "signature, key id ${GPG_KEY_ID: -8}: OK" <<<"$out" || { echo "$out" >&2; echo "no valid signature: $f" >&2; exit 1; }
+  grep -qiE "signature, key id [0-9a-f]*${GPG_KEY_ID: -8}: OK" <<<"$out" || { echo "$out" >&2; echo "no valid signature: $f" >&2; exit 1; }
   echo "signed: $(basename "$f")"
 done
