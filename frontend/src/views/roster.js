@@ -80,14 +80,17 @@ export async function render(root, ctx, params = []) {
   const planningLine = h('div', { id: 'planning-values' });
   const drawPlanningLine = () => {
     const list = planningList(readValues(browserStorage()));
+    // drawn again (a change in another tab): the focus on its link or button stays there
+    const focused = planningLine.contains(document.activeElement) ? document.activeElement.id : null;
     planningLine.replaceChildren(list ? h('p.alert', { role: 'note' }, t('roster.planningValues.active', { list }), ' ',
-      h('a', { href: '#/fachleute/planung' }, t('roster.planningValues.change')), ' ',
+      h('a', { href: '#/fachleute/planung', id: 'planning-values-change' }, t('roster.planningValues.change')), ' ',
       h('button.btn.btn-secondary', { type: 'button', id: 'planning-values-reset', onclick: () => {
         resetValues(browserStorage());
         drawPlanningLine();
         btnSolve.focus();
         toast(t('roster.planningValues.resetDone'));
       } }, t('planning.reset'))) : '');
+    if (focused) (document.getElementById(focused) ?? btnSolve).focus();
   };
   drawPlanningLine();
   // changed in another tab of this browser (Für Fachleute → Planung): the line follows

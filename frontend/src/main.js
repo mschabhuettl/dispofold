@@ -8,7 +8,8 @@ import { guarded, h, toast } from './lib/dom.js';
 import { EXTRA_PAGES, guideHref, SECTIONS } from './lib/guide.js';
 import { dismissMenuNotice, menuNotice } from './lib/menu-notice.js';
 import { menuEntries, movedAddress, pageTabs, pageViews } from './lib/nav.js';
-import { expertSections, helpPages, pagePath, register, routes as pluginRoutes } from './lib/plugins.js';
+import { extensionParts } from './lib/expert-parts.js';
+import { helpPages, pagePath, register, routes as pluginRoutes } from './lib/plugins.js';
 import { askForChecks, showReleaseNotice } from './lib/release.js';
 import { applyTexts, t } from './lib/texts.js';
 import { initThemeToggle } from './lib/theme.js';
@@ -298,8 +299,8 @@ async function start() {
   }
   EXTRA_PAGES.push(...helpPages(PLUGINS, enabled));
   ctx.plugins = PLUGINS.filter((p) => enabled.has(p.id));
-  // the parts of Für Fachleute from the switched on extensions (views/experts.js)
-  ctx.expertSections = expertSections(PLUGINS, enabled);
+  // the parts of Für Fachleute from the switched on extensions (views/experts.js); a clash of two leaves theirs out
+  ({ sections: ctx.expertSections, problem: ctx.expertProblem } = extensionParts(PLUGINS, enabled));
   ctx.importSourcesOff = PLUGINS.filter((p) => p.importSource && listed.some((x) => x.id === p.id && !x.enabled));
   if (!ctx.canEdit) {
     const order = ['plan', 'people'];

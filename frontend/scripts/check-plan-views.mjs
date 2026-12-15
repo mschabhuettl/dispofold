@@ -970,9 +970,33 @@ try {
   await otherTab.press('#move-limit', 'Tab');
   await page.locator('#planning-values p').waitFor({ timeout: 5000 }).catch(() => {});
   check('a value set in another tab: the line appears without a reload', (await page.locator('#planning-values p').innerText().catch(() => '')).startsWith('Eigene Planungswerte aktiv (Schrittzahl 20000).'));
+  // drawn again for a change in another tab: the focus on Ändern stays there
+  await page.locator('#planning-values').getByRole('link', { name: 'Ändern' }).focus();
+  await otherTab.fill('#move-limit', '30000');
+  await otherTab.press('#move-limit', 'Tab');
+  await page.locator('#planning-values p', { hasText: '30000' }).waitFor({ timeout: 5000 }).catch(() => {});
+  const onChange = () => page.evaluate(() => Boolean(document.activeElement?.closest('#planning-values')) && document.activeElement.textContent === 'Ändern');
+  check('a change in another tab keeps the focus on Ändern', await onChange(), await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 80)));
   await otherTab.click('#planning-reset');
   await page.locator('#planning-values p').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
   check('reset in another tab: the line goes', await page.locator('#planning-values p').count() === 0);
+  // Planung open in two tabs: a change saves only its field, the value the other tab set stays
+  await page.goto(`${base}/#/fachleute/planung`);
+  await page.locator('#experts-planning').waitFor();
+  await otherTab.fill('#move-limit', '20000');
+  await otherTab.press('#move-limit', 'Tab');
+  await page.fill('#seed', '7');
+  await page.press('#seed', 'Tab');
+  const both = await page.evaluate(() => JSON.parse(localStorage.getItem('planning-values') ?? 'null'));
+  check('Planung in an older tab keeps the value set in the other one', both?.seed === 7 && both?.moveLimit === 20000, JSON.stringify(both));
+  // what the browser cannot read as a number is invalid as well, not an emptied field
+  await page.click('#seed', { clickCount: 3 });
+  await page.keyboard.type('7e');
+  await page.press('#seed', 'Tab');
+  await page.locator('#toast').filter({ hasText: 'Ungültiger Wert verworfen' }).waitFor({ timeout: 5000 }).catch(() => {});
+  check('Planung: a value the browser cannot read is said to be dropped', (await page.locator('#toast').innerText().catch(() => '')).includes('Ungültiger Wert verworfen'),
+    await page.locator('#toast').innerText().catch(() => ''));
+  await page.click('#planning-reset');
   await otherTab.close();
   const filled = (await api(page, `/api/plans/${month}`)).plan.assignments;
   const keptCells = cellsOf(kept);

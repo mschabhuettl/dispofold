@@ -8,7 +8,8 @@ export const KEY = 'planning-values';
 const MIN = { seed: 0, timeLimit: 5, moveLimit: 1 };
 const NONE = { seed: '', timeLimit: '', moveLimit: '' };
 
-const valid = (name, v) => v !== '' && v !== null && Number.isInteger(Number(v)) && Number(v) >= MIN[name];
+/** Whether a value counts (else the default): a whole number from the smallest one of its field. */
+export const valid = (name, v) => v !== '' && v !== null && Number.isInteger(Number(v)) && Number(v) >= MIN[name];
 
 /** The browser's localStorage, or null when the browser refuses it already on access (site data blocked). */
 export function browserStorage() {

@@ -35,7 +35,9 @@ export async function render(root, ctx, params = []) {
   if (params[0] !== part.id) history.replaceState(null, '', `#/fachleute/${part.id}`);
   const body = h('div', {});
   root.append(h('h1', {}, t('nav.experts')),
-    parts.length > 1 && h('nav.page-views', { 'aria-label': t('experts.parts') }, parts.map((p) =>
+    // two extensions with the same part: theirs are left out (lib/expert-parts.js), said here
+    ctx.expertProblem ? h('p.alert.alert-error', { role: 'alert' }, t('experts.conflict'), ' ', h('code', {}, ctx.expertProblem)) : '',
+    h('nav.page-views', { 'aria-label': t('experts.parts') }, parts.map((p) =>
       h('a', { href: `#/fachleute/${p.id}`, 'aria-current': p.id === part.id ? 'page' : null }, p.label))),
     body);
   return part.render(body, ctx, params[0] === part.id ? params.slice(1) : []);
