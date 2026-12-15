@@ -13,13 +13,18 @@ on:
       version:
         type: string
         required: true
+      test_identity:
+        description: the test identity of the CI (msix-test) in place of the Store's (a dry run of the release)
+        type: boolean
+        default: false
     secrets:
+      # not needed with test_identity
       MS_PACKAGE_IDENTITY_NAME:
-        required: true
+        required: false
       MS_PUBLISHER_ID:
-        required: true
+        required: false
       MS_PUBLISHER_DISPLAY_NAME:
-        required: true
+        required: false
   workflow_dispatch:
     inputs:
       version:
@@ -53,9 +58,9 @@ jobs:
       - name: Package
         shell: pwsh
         env:
-          MS_PACKAGE_IDENTITY_NAME: ${{ secrets.MS_PACKAGE_IDENTITY_NAME }}
-          MS_PUBLISHER_ID: ${{ secrets.MS_PUBLISHER_ID }}
-          MS_PUBLISHER_DISPLAY_NAME: ${{ secrets.MS_PUBLISHER_DISPLAY_NAME }}
+          MS_PACKAGE_IDENTITY_NAME: ${{ inputs.test_identity && 'Dispofold.TestPackageNameOfFiftyCharactersForPaths' || secrets.MS_PACKAGE_IDENTITY_NAME }}
+          MS_PUBLISHER_ID: ${{ inputs.test_identity && 'CN=Dispofold Test' || secrets.MS_PUBLISHER_ID }}
+          MS_PUBLISHER_DISPLAY_NAME: ${{ inputs.test_identity && 'Dispofold Test' || secrets.MS_PUBLISHER_DISPLAY_NAME }}
           MSIX_VARIANT: ${{ vars.MSIX_VARIANT || 'V' }}
         run: ./scripts/desktop/msix.ps1 -Zip "windows-out\Dispofold-$env:VERSION-windows-portable.zip" -Version $env:VERSION -Out "store\Dispofold-$env:VERSION-windows-x64.msix" -Variant $env:MSIX_VARIANT
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

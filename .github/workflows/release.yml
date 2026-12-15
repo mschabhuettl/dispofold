@@ -39,8 +39,8 @@ permissions:
 #     it, nothing goes to the Store. With it also: secrets.SNAPCRAFT_STORE_CREDENTIALS (snapcraft export-login, only
 #     upload and release, edge and candidate); without the secret a warning and no upload. stable is never set here.
 #     The snaps are no condition of the publish job: without them the release appears without snaps and a warning.
-# Secrets are passed only to the single steps that need them; in a dry run none but the job token and the Store
-# package identity (scripts/release/check-probe-paths.py).
+# Secrets are passed only to the single steps that need them; in a dry run none but the job token
+# (scripts/release/check-probe-paths.py).
 env:
   REGISTRY: ${{ github.event_name != 'workflow_dispatch' && vars.REGISTRY || '' }}
   DOCKERHUB_NAMESPACE: ${{ github.event_name != 'workflow_dispatch' && vars.DOCKERHUB_NAMESPACE || '' }}
@@ -57,11 +57,13 @@ jobs:
     outputs:
       version: ${{ steps.tag.outputs.version || steps.probe.outputs.version }}
       tag: ${{ steps.probe.outputs.tag || github.ref_name }}
-      msix: ${{ steps.store.outputs.msix }}
+      msix: ${{ steps.store.outputs.msix || steps.probe.outputs.msix }}
+      vtag: ${{ steps.probe.outputs.vtag }}
       snap-store: ${{ steps.snap.outputs.store }}
     steps:
       - name: Store package identity present (secrets MS_*; a job condition cannot read secrets)
         id: store
+        if: github.event_name != 'workflow_dispatch'
         env:
           MS_PACKAGE_IDENTITY_NAME: ${{ secrets.MS_PACKAGE_IDENTITY_NAME }}
           MS_PUBLISHER_ID: ${{ secrets.MS_PUBLISHER_ID }}
@@ -100,7 +102,10 @@ jobs:
       - id: probe
         name: Dry run, only from main, the committed version
         if: github.event_name == 'workflow_dispatch'
-        run: scripts/release/probe-version.sh
+        run: |
+          scripts/release/probe-version.sh
+          # the MSIX package with the test identity of the CI (msix-test), not the Store's
+          echo "msix=true" >> "$GITHUB_OUTPUT"
 
   # All checks of the CI must pass before anything is published.
   ci:
@@ -569,16 +574,18 @@ jobs:
     # The MSIX package for the Microsoft Store (msix.yml) from the portable ZIP above, kept as an artifact of this run
     # for the upload in Partner Center; not attached to the release and no condition of the publish job. Skipped
     # without the Store's package identity (secrets MS_*). The CI run of the tag builds a package from the same
-    # sources with a test identity and installs and self-tests it (msix-test).
+    # sources with a test identity and installs and self-tests it (msix-test). A dry run packages with that test
+    # identity too and reads no secret MS_*.
     needs: [version, desktop-windows]
     if: needs.version.outputs.msix == 'true'
     uses: ./.github/workflows/msix.yml
     with:
       version: ${{ needs.version.outputs.version }}
+      test_identity: ${{ github.event_name == 'workflow_dispatch' }}
     secrets:
-      MS_PACKAGE_IDENTITY_NAME: ${{ secrets.MS_PACKAGE_IDENTITY_NAME }}
-      MS_PUBLISHER_ID: ${{ secrets.MS_PUBLISHER_ID }}
-      MS_PUBLISHER_DISPLAY_NAME: ${{ secrets.MS_PUBLISHER_DISPLAY_NAME }}
+      MS_PACKAGE_IDENTITY_NAME: ${{ github.event_name != 'workflow_dispatch' && secrets.MS_PACKAGE_IDENTITY_NAME || '' }}
+      MS_PUBLISHER_ID: ${{ github.event_name != 'workflow_dispatch' && secrets.MS_PUBLISHER_ID || '' }}
+      MS_PUBLISHER_DISPLAY_NAME: ${{ github.event_name != 'workflow_dispatch' && secrets.MS_PUBLISHER_DISPLAY_NAME || '' }}
 
   desktop-arm:
     # macOS for Apple Silicon and Linux arm64: built, installed and self-tested on their own runners
@@ -1153,12 +1160,13 @@ jobs:
           scripts/release/check-package-source.sh "${{ matrix.image }}" "$VERSION"
 
   probe-cleanup:
-    # Dry run only, also after a failure: deletes its draft probe-<run id> and nothing else
-    # (scripts/release/probe-cleanup.sh) and its artefacts but the self-test diagnostics
-    # (scripts/release/probe-artifacts.sh), then checks that nothing of the run is outside: no tag probe-<run id>, the
-    # latest release still a vMAJOR.MINOR.PATCH one.
-    needs: [draft, images, images-check, promote-images, desktop-linux, desktop-windows, desktop-msix, desktop-arm,
-      desktop-snap, snap-upload, snap-missing, desktop-flatpak, package-repo, package-repo-check, package-repo-test]
+    # Dry run only, also after a failure: deletes its draft probe-<run id> and nothing else and checks that nothing of
+    # the run is outside: no tag probe-<run id>, the tag v<version> as at the start, the latest release still a
+    # vMAJOR.MINOR.PATCH one (scripts/release/probe-cleanup.sh); deletes its artefacts but the self-test diagnostics
+    # (scripts/release/probe-artifacts.sh), also when the first step failed.
+    needs: [version, ci, draft, images, images-check, promote-images, desktop-linux, desktop-windows, desktop-msix,
+      desktop-arm, desktop-snap, snap-upload, snap-missing, desktop-flatpak, package-repo, package-repo-check,
+      package-repo-test]
     if: always() && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -1169,18 +1177,14 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - name: Draft of the dry run deleted, no tag of it
+      - name: Draft of the dry run deleted; no tag of it, v<version> as at the start, the latest release a real one
         env:
           RELEASE_TOKEN: ${{ github.token }}
-        run: scripts/release/probe-cleanup.sh "$API" "${{ github.repository }}" "$RELEASE_TAG"
+          VERSION: ${{ needs.version.outputs.version }}
+          VTAG: ${{ needs.version.outputs.vtag }}
+        run: scripts/release/probe-cleanup.sh "$API" "${{ github.repository }}" "$RELEASE_TAG" "$VERSION" "${VTAG:-unknown}"
       - name: Artefacts of the dry run deleted but the self-test diagnostics, none left
+        if: always()
         env:
           RELEASE_TOKEN: ${{ github.token }}
         run: scripts/release/probe-artifacts.sh "${{ github.api_url }}" "${{ github.repository }}" "${{ github.run_id }}"
-      - name: The latest release is a real one
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
-          [[ "$latest" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "latest release: $latest"; exit 1; }
-          echo "latest release: $latest"
