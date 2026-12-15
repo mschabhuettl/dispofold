@@ -3,7 +3,8 @@ name: Package sources
 # The apt and rpm sources (docs/release.md, "Paketquellen") with a throwaway key per run: built from the packages
 # of the two newest releases, served on the runner and used from a container per distribution (install the older
 # version, update to the newer, refuse a changed index or signed list). The release runs the same test with its own
-# packages and the real key (job package-repo in release.yml). Publishes nothing.
+# packages (job package-repo-test in release.yml). The job release-steps runs the command lines of the release's
+# signing and source steps with a throwaway key in place of the real one. Publishes nothing.
 on:
   push:
     paths:
@@ -11,6 +12,9 @@ on:
       - scripts/release/rpm-repo.sh
       - scripts/release/sign-rpm.sh
       - scripts/release/test-package-repo.sh
+      - scripts/release/with-package-key.sh
+      - scripts/release/package-sources.sh
+      - scripts/release/mirror-rpm-source.sh
       - packaging/repo/**
       - .github/workflows/package-repo.yml
   workflow_dispatch:
@@ -48,3 +52,49 @@ jobs:
           { echo "NEW=${tags[0]#v}"; echo "OLD=${tags[1]#v}"; } >> "$GITHUB_ENV"
       - name: Install, update and refusals
         run: scripts/release/test-package-repo.sh "${{ matrix.image }}" "$OLD" pkg-1 "$NEW" pkg-0
+
+  release-steps:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq apt-utils createrepo-c rpm
+      - name: Packages of the newest release (x86_64 and aarch64)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases -L 1 --json tagName --jq '.[0].tagName')
+          gh release download "$tag" -R "$GITHUB_REPOSITORY" -D release-assets -p 'Dispofold-*-linux-*.deb' -p 'Dispofold-*-linux-*.rpm'
+          ls release-assets
+      - name: Throwaway key in place of the real one (only in this runner's checkout)
+        run: |
+          export GNUPGHOME=$RUNNER_TEMP/throwaway
+          mkdir -m 700 "$GNUPGHOME"
+          gpg --batch --quiet --passphrase '' --quick-gen-key "Throwaway <throwaway@dispofold.invalid>" rsa4096 sign never
+          gpg --armor --export > packaging/repo/dispofold-packages.asc
+          {
+            echo "PACKAGES_GPG_KEY<<KEY_END"
+            gpg --armor --export-secret-keys
+            echo "KEY_END"
+          } >> "$GITHUB_ENV"
+      - name: rpm signed (the release's step of desktop-linux and linux-arm64)
+        run: scripts/release/with-package-key.sh scripts/release/sign-rpm.sh release-assets/*.rpm
+      - name: Sources, signed (the release's step of package-repo)
+        run: |
+          scripts/release/with-package-key.sh scripts/release/package-sources.sh release-assets apt-source site-packages/rpm \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/v0.0.0/"
+          ls apt-source site-packages/rpm/repodata
+      - name: A wrong key is refused
+        run: |
+          if PACKAGES_GPG_KEY=$(git show HEAD:packaging/repo/dispofold-packages.asc) \
+            scripts/release/with-package-key.sh true 2> err.txt; then echo "a wrong key was accepted"; exit 1; fi
+          cat err.txt
+      - name: rpm source kept from the site (a patch of an older minor), from a server on the runner
+        run: |
+          python3 -m http.server 8766 -d site-packages > /dev/null 2>&1 &
+          sleep 2
+          scripts/release/mirror-rpm-source.sh http://127.0.0.1:8766/rpm mirror packaging/repo/dispofold-packages.asc
+          diff -r site-packages/rpm mirror

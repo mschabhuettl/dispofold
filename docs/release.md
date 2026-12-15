@@ -306,7 +306,7 @@ Die Basis-Images sind in den Dockerfiles mit Digest festgelegt. Für Sicherheits
 
 ## Paketquellen
 
-Eine apt-Quelle für die `.deb` und eine rpm-Quelle für die `.rpm` (dnf; zypper von openSUSE beachtet den Verweis `xml:base` auf die Dateien im Release nicht), beide für amd64/x86_64 und
+Eine apt-Quelle für die `.deb` und eine rpm-Quelle für die `.rpm` (dnf, siehe unten zu openSUSE), beide für amd64/x86_64 und
 arm64/aarch64 und beide **nur mit der neuesten Version**; ältere Versionen gibt es auf der Release-Seite. Die
 Einrichtung beim Nutzer steht in [Betrieb](betrieb.md#linux-deb-und-rpm). Das eingebaute Update des Programms
 bleibt an, wie bei einem von Hand installierten Paket.
@@ -319,6 +319,12 @@ bleibt an, wie bei einem von Hand installierten Paket.
   `packages/rpm/`; jede Datei verweist mit `xml:base` auf die Download-Adresse im Release (Vorlage
   `packaging/repo/dispofold.repo` mit `gpgcheck=1` und `repo_gpgcheck=1`, `scripts/release/rpm-repo.sh`). Die
   Pakete selbst liegen nicht auf Pages: Das Flatpak-Repository braucht dort schon den größten Teil des Platzes.
+  Ein Patch einer älteren Minor übernimmt die rpm-Quelle der neuesten Version von der Website
+  (`scripts/release/mirror-rpm-source.sh`, Signatur gegen den öffentlichen Schlüssel geprüft), damit das Deployment
+  sie nicht auf die ältere Version zurücksetzt. openSUSE (zypper) beachtet `xml:base` nicht und holt die Pakete
+  relativ zu `packages/rpm/`, wo sie nicht liegen; die rpm-Quelle ist darum nur für dnf.
+- **Prüfung im Release:** `package-repo` prüft vor dem Bau der Quellen, dass jedes rpm die Signatur des Schlüssels
+  trägt, und danach `InRelease`, `Release.gpg` und `repomd.xml.asc` gegen den öffentlichen Schlüssel allein.
 - **Schlüssel:** „Dispofold Packages“, RSA 4096, ohne Ablaufdatum, Fingerabdruck
   `B96E 3482 E993 0E39 4189 9575 570B 515E 97C2 C294`. Der öffentliche Teil liegt in
   `packaging/repo/dispofold-packages.asc` und auf Pages unter `packages/dispofold.asc`, der private nur im Secret
@@ -345,13 +351,15 @@ bleibt an, wie bei einem von Hand installierten Paket.
   und die rpm-Pakete bleiben unsigniert. Ohne die Datei, aber mit einer Quelle auf der Website, scheitert der Job,
   damit ein Deployment nie eine laufende Quelle löscht. Mit der Datei, aber ohne passendes Secret, scheitert das
   Release.
-- **Test je Release:** `package-repo-test` baut die Quellen mit den Paketen des Release und dem echten Schlüssel,
-  stellt sie im Runner bereit und installiert daraus in Debian 12, Ubuntu 24.04 und Fedora 43
+- **Test je Release:** `package-repo-test` baut die Quellen mit den Paketen des Release und einem
+  Wegwerf-Schlüssel (der echte erreicht nur die Signierschritte), stellt sie im Runner bereit und installiert daraus in Debian 12, Ubuntu 24.04 und Fedora 43
   die vorige Version, aktualisiert auf die neue und prüft, dass eine veränderte Paketliste und eine veränderte
   signierte Liste abgelehnt werden (`scripts/release/test-package-repo.sh`). Erst dann wird veröffentlicht. Nach
   dem Deployment der Website installiert `package-repo-live` aus den echten Adressen; das hält das Release nicht
-  mehr auf, ein Fehler ist aber rot. Der Workflow `package-repo.yml` macht den Test bei jeder Änderung an den
-  Skripten mit einem Wegwerf-Schlüssel und den Paketen der zwei letzten Releases.
+  mehr auf, ein Fehler ist aber rot. `latest` der Images zieht erst nach `package-repo-test` um. Der Workflow
+  `package-repo.yml` macht den Test bei jeder Änderung an den Skripten mit einem Wegwerf-Schlüssel und den Paketen
+  der zwei letzten Releases, und spielt die Signier- und Quellenschritte des Release mit einem Wegwerf-Schlüssel
+  an Stelle des echten durch (Job `release-steps`).
 
 ## Windows-Signatur mit SignPath
 
