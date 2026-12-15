@@ -8,6 +8,7 @@
 #   promote:      points the further tags of scripts/release/image-tags.sh (<major>.<minor>, latest) at <version>;
 #                 the release does this only after the pushed images passed their test. With PER_ARCH=1 also
 #                 latest-amd64 and latest-arm64 (the registry that has the <version>-<arch> tags).
+# A single source is copied as it is (--prefer-index=false), so that every tag has the digest of its source.
 set -euo pipefail
 VERSION=${1:?version}
 TARGET=${2:?registry}
@@ -27,14 +28,14 @@ for service in backend frontend; do
       docker buildx imagetools create -t "$image:$VERSION" "$image:$VERSION-amd64" "$image:$VERSION-arm64"
       ;;
     copy)
-      docker buildx imagetools create -t "$image:$VERSION" "${4:?source registry}/dispofold-$service:$VERSION"
+      docker buildx imagetools create --prefer-index=false -t "$image:$VERSION" "${4:?source registry}/dispofold-$service:$VERSION"
       ;;
     promote)
       for tag in "${TAGS[@]}"; do
-        docker buildx imagetools create -t "$image:$tag" "$image:$VERSION"
+        docker buildx imagetools create --prefer-index=false -t "$image:$tag" "$image:$VERSION"
         if [ "$tag" = latest ] && [ "${PER_ARCH:-}" = 1 ]; then
           for arch in amd64 arm64; do
-            docker buildx imagetools create -t "$image:latest-$arch" "$image:$VERSION-$arch"
+            docker buildx imagetools create --prefer-index=false -t "$image:latest-$arch" "$image:$VERSION-$arch"
           done
         fi
       done
