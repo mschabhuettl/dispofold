@@ -60,6 +60,9 @@ Auf GitHub unter **Settings**, **Secrets and variables**, **Actions**:
      `latest` setzt.
    - `.env.example`: Kommentar über `REGISTRY`.
    - README und Anleitung: Liste der Bezugswege.
+10. Für den Snap Store (siehe [Snap](#snap)) die Variable `SNAP_PUBLISH` = `edge` oder `candidate` und das Secret
+    `SNAPCRAFT_STORE_CREDENTIALS`. Ohne die Variable lädt das Release nichts in den Store; die Snap-Dateien hängen
+    trotzdem am Release.
 
 `RELEASE_TOKEN` und `API_URL` braucht es auf GitHub nicht: Das automatische Job-Token darf Releases anlegen und
 Images nach `ghcr.io` pushen, und die Uploads gehen an die Standardadresse der API. Neue Pakete in `ghcr.io` sind
@@ -196,6 +199,10 @@ Der Release-Workflow macht dann:
      installiert und mit dem Selbsttest des Programms geprüft, bevor sie hochgeladen werden. macOS verlangt eine
      Version, die nicht mit 0 beginnt; eine Version `0.y.z` wird dort als `1.y.z` verpackt, die Anwendung darin
      behält `0.y.z`.
+   - **Snap** (Workflow `snap.yml`, Job `desktop-snap`): `dispofold_<version>_amd64.snap` und
+     `dispofold_<version>_arm64.snap`, je Architektur auf einem eigenen Runner aus dem deb dieses Release gebaut,
+     ohne Store installiert und mit dem Selbsttest gestartet. Hochgeladen werden sie vom Job `snap-upload`, der
+     keinen Code des Baus ausführt (siehe [Snap](#snap)).
    - **Flatpak:** `dispofold-<version>-x86_64.flatpak` und `dispofold-<version>-aarch64.flatpak`. Gebaut hat sie
      schon die CI dieses Tags (Workflow `flatpak.yml`): je Architektur auf einem eigenen Runner aus den Quellen
      ohne Netz, mit `flatpak-builder-lint` geprüft, in eine leere Installation installiert und mit dem Selbsttest
@@ -235,6 +242,33 @@ Der Release-Workflow macht dann:
    `update.sh` erzeugt), Installation der vorigen, `choco upgrade`, die Datei `PACKAGE_MANAGER` auch nach einem
    erneuten Lauf des Setups, Selbsttest des Programms, `choco uninstall` und was übrig bleibt. Hochgeladen
    (`choco push`) wird das Paket nicht automatisch.
+
+## Snap
+
+Der Snap (`packaging/snap/snapcraft.yaml`, Anleitung für Nutzer: [Snap](snap.md)) nimmt das deb des Release
+unverändert und legt die Datei `PACKAGE_MANAGER` mit `snap refresh dispofold` dazu. Strikt abgeschottet, auf
+`core24` mit der GNOME-Erweiterung (GTK und WebKitGTK aus `gnome-46-2404`), amd64 und arm64. Gebaut wird nur in der
+CI (`snap.yml`): bei Änderungen unter `packaging/snap/` oder `scripts/desktop/` auf einem Branch aus dem deb des
+letzten veröffentlichten Release, im Release aus den debs dieses Laufs. Jeder Lauf installiert den Snap mit
+`--dangerous`, startet den Selbsttest, prüft die Update-Angabe, `snap revert` mit den Daten und das Entfernen mit
+und ohne Schnappschuss.
+
+**Store:** Der Name `dispofold` ist im Snap Store reserviert. Der Job `snap-store` lädt die Snaps des Release erst
+nach dem Veröffentlichen hoch und gibt sie im Kanal aus `SNAP_PUBLISH` frei: nur `edge` oder `candidate`, alles
+andere lässt den Job scheitern. `stable` setzt kein Workflow, das geht nur von Hand nach einem Test auf einem echten
+System. Ist die Variable gesetzt, das Secret aber nicht, scheitert der Job ebenfalls. Das Secret erzeugt
+
+```sh
+snapcraft export-login --snaps=dispofold --acls=package_upload,package_release --channels=edge,candidate -
+```
+
+und erreicht nur die zwei Schritte, die prüfen, ob es gesetzt ist, und hochladen; der Job führt keinen Code des Baus aus und nimmt die Snaps aus dem
+Release, geprüft gegen dessen `dispofold-<version>-snap-SHA256SUMS.txt`. Der Snap beantragt keine automatische
+Verbindung von `removable-media`.
+
+**Nach der ersten Veröffentlichung im Store** die Doku nachziehen: in `docs/snap.md` und `docs/betrieb.md` (Abschnitt
+„Linux: Snap“) `sudo snap install dispofold` als Weg nennen, mit Kanal und „ab Version X.Y.Z“; README und Anleitung:
+Liste der Bezugswege.
 
 ## Flatpak-Repository
 

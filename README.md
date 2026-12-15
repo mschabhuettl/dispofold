@@ -54,6 +54,7 @@ Anleitung ist eingebaut, am Server wie im Programm am eigenen Rechner. Ins Inter
 | Linux-Pakete (x86_64) | `Dispofold-<version>-linux-amd64.deb`, `Dispofold-<version>-linux-x86_64.rpm` | ein Arbeitsplatz |
 | Linux-Pakete (arm64) | `Dispofold-<version>-linux-arm64.deb`, `Dispofold-<version>-linux-aarch64.rpm` | ein Arbeitsplatz mit ARM-Prozessor |
 | Arch Linux (x86_64, aarch64) | AUR-Paket `dispofold-bin`: `yay -S dispofold-bin`, Updates mit `yay -Syu` ([Arch Linux](docs/betrieb.md#arch-linux-aur)) | ein Arbeitsplatz |
+| Snap (amd64, arm64) | `dispofold_<version>_amd64.snap`, `dispofold_<version>_arm64.snap`, installiert mit `sudo snap install --dangerous`; noch nicht im Snap Store ([Snap](docs/snap.md)) | ein Arbeitsplatz, abgeschottet |
 | macOS (Apple Silicon) | `Dispofold-<version>-macos.dmg` | ein Mac mit M-Prozessor |
 
 Die Desktop-Varianten bringen ihre eigene Java-Laufzeit mit, laufen ohne Server in einem eigenen Programmfenster

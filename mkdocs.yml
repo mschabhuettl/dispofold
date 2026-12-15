@@ -38,6 +38,7 @@ nav:
   - Betrieb: betrieb.md
   - Desktop: desktop.md
   - Flatpak: flatpak.md
+  - Snap: snap.md
   - Datenformat: datenformat.md
   - Pläne, Fehler und Wünsche: mitmachen.md
   - Entwicklung:

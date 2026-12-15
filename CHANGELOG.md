@@ -22,6 +22,9 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   nach dem Einlesen, auch auf einer anderen Seite, verlangt der Ablauf ein neues Einlesen und führt zu diesem Schritt.
 - Erweiterungen: Die Klappen der Seiten des Kerns stehen auch Erweiterungen zur Verfügung, und ein Fehler beim
   Übernehmen kann zum Schritt verlinken, der ihn behebt (siehe [docs/plugins.md](docs/plugins.md)).
+- Desktop-Programm unter Linux als Snap für amd64 und arm64 (`dispofold_<version>_<arch>.snap` am Release, mit
+  `sudo snap install --dangerous`; noch nicht im Snap Store): streng abgeschottet, Daten im Ordner des Snaps, Updates
+  mit `snap refresh dispofold`, immer im Programmfenster. Siehe [docs/snap.md](docs/snap.md).
 - Desktop-Programm unter Windows: ein MSIX-Paket für den Microsoft Store (Release-Job `desktop-msix`, nur mit der
   Paketidentität; siehe [docs/release.md](docs/release.md), „Microsoft Store (MSIX)“). Fehlt die WebView2-Laufzeit,
   sagt das Programm das auf Deutsch.
