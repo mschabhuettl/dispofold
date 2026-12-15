@@ -783,6 +783,10 @@ export const TEXTS = {
   'roster.allAreas': 'Alle Bereiche',
   'roster.search': 'Suche',
   'roster.searchPlaceholder': 'Name oder Kürzel',
+  // the planning values of this browser (lib/planning-values.js), named in the line of the Dienstplan
+  'planning.seed': 'Startwert {n}',
+  'planning.timeLimit': 'Zeitlimit {n} s',
+  'planning.moveLimit': 'Schrittzahl {n}',
   'roster.seed': 'Startwert (Seed)',
   'roster.timeLimit': 'Zeitlimit (s)',
   'roster.solve': 'Planen',
