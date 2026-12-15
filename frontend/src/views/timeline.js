@@ -114,6 +114,9 @@ export async function render(root, ctx, [linkArea, linkDate] = []) {
   }
 
   function drawCoverage(start, end) {
+    const focusIndex = [...gapList.querySelectorAll('.candidate-button')]
+      .findIndex((button) => button === document.activeElement || button.getAttribute('aria-expanded') === 'true');
+    popover.close();
     const model = coverageModel(segments, start, end);
     const box = timeline?.axisBox() ?? { left: LABEL_WIDTH, width: Math.max(300, host.clientWidth - LABEL_WIDTH) };
     chartHost.replaceChildren(coverageChart(model, { ...box, mode }));
@@ -128,6 +131,7 @@ export async function render(root, ctx, [linkArea, linkDate] = []) {
           h('td.num', {}, String(g.maxShortfall)), h('td.num', {}, fmt.num(g.missingMinutes / 60, 1)),
           ask && h('td', {}, askButton(g))))))
       : h('p.muted', {}, segments.length ? t('timeline.noGaps') : ''));
+    if (focusIndex >= 0) gapList.querySelectorAll('.candidate-button')[focusIndex]?.focus();
   }
 
   /** Opens the candidate list at the gap button. */

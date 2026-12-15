@@ -243,6 +243,22 @@ try {
   await page.keyboard.press('Escape');
   check('Zeitachse: Escape restores the gap button', await timelineAsk.evaluate((b) => document.activeElement === b)
     && await page.locator('.popover').count() === 0);
+  let releaseCandidates;
+  const pendingCandidates = new Promise((resolve) => { releaseCandidates = resolve; });
+  await page.route('**/candidates?*', async (route) => { await pendingCandidates; await route.continue(); });
+  await timelineAsk.click();
+  const oldGapButton = await timelineAsk.elementHandle();
+  await page.setViewportSize({ width: 1300, height: 900 });
+  await page.waitForFunction((button) => !button.isConnected, oldGapButton);
+  check('Zeitachse: resizing closes candidates and focuses the replacement gap button', await page.locator('.popover').count() === 0
+    && await timelineAsk.evaluate((b) => document.activeElement === b));
+  releaseCandidates();
+  await page.unrouteAll({ behavior: 'wait' });
+  await page.keyboard.press('Enter');
+  await page.locator('.popover .candidates[data-loaded]').first().waitFor();
+  await page.keyboard.press('Escape');
+  check('Zeitachse: the replacement button opens candidates and receives focus after Escape',
+    await timelineAsk.evaluate((b) => document.activeElement === b) && await page.locator('.popover').count() === 0);
   await timelineAsk.click();
   await page.locator('.popover .candidates[data-loaded]').first().waitFor();
   await page.selectOption('#tl-date', `${month}-02`);
