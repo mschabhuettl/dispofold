@@ -1,27 +1,25 @@
-// Bericht (inside the result of Einlesen on Daten → Übernehmen): the report of the last run (GET lauf/bericht), one section per row type with its own columns, a search
+// Bericht (a fold of the step Ergebnis under Daten übernehmen): the report of the last run (GET lauf/bericht), one section per row type with its own columns, a search
 // over all columns, filters by row type, person and area, sorting by a click on a header. "Bericht als CSV" saves the
 // file as the export writes it. The warnings of the run have their own fold above it (renderWarnings).
 import { guarded, h, info, matchesTerms, saveBlob, searchTerms, sortableTable, t } from '../../../frontend/src/lib/plugin-api.js';
-import { NOTICE_STATUSES, cellText, columnLabel, firstItems, isNumberColumn, newAreasText, reportGroups, rowAreas, rowMatches, rowPeople, sortValue,
+import { NOTICE_STATUSES, cellText, columnLabel, firstItems, isBlocker, isNumberColumn, newAreasText, reportGroups, rowAreas, rowMatches, rowPeople, sortValue,
   typeHelp, typeLabel, names, warningKind } from './model.js';
-import { ID, noRun, orNoRun, pageHref } from './shared.js';
+import { ID, noRun, orNoRun } from './shared.js';
 
 /**
- * In plain words, for the top of a run's result: whether the run looks fine and what to look at first (firstItems),
- * a blocker with a button that opens its option (openOption(key)), shifts without an area with the way to Zuordnung;
- * blockers are never "in Ordnung".
+ * In plain words, for the top of a run's result: whether the run looks fine and what else to look at first
+ * (firstItems without the blockers: those the guided flow lists at its tick "Trotzdem weiter"); with blockers it is
+ * never "in Ordnung", and without anything else it says nothing.
  */
-export function verdict(report, run, openOption) {
-  const items = firstItems(report, run);
+export function verdict(report, run) {
+  const all = firstItems(report, run);
+  const items = all.filter((i) => !isBlocker(i));
   const warned = (report.warnings ?? []).length;
-  const blocked = items.some((i) => i.option);
-  if (!items.length) return h('p.alert', { id: 'sp5-report-verdict', role: 'note' }, t('plugin.sp5.report.fine', { warnings: warned }));
-  return h(blocked ? 'div.alert.alert-warn' : 'div.alert', { id: 'sp5-report-verdict', role: 'note' },
+  if (!all.length) return h('p.alert', { id: 'sp5-report-verdict', role: 'note' }, t('plugin.sp5.report.fine', { warnings: warned }));
+  if (!items.length) return '';
+  return h('div.alert', { id: 'sp5-report-verdict', role: 'note' },
     h('p', {}, t('plugin.sp5.report.firstTitle')),
-    h('ul', {}, items.map((i) => h('li', { 'data-kind': i.kind }, i.text,
-      i.option ? [' ', h('button.btn.btn-secondary.btn-small', { type: 'button', 'data-option': i.option, onclick: () => openOption(i.option) },
-        t('plugin.sp5.report.openOption', { option: t(`plugin.sp5.option.${i.option}`) }))] : '',
-      i.kind === 'unmapped' ? [' ', h('a', { href: pageHref('zuordnung') }, t('plugin.sp5.mapping.editor'))] : ''))),
+    h('ul', {}, items.map((i) => h('li', { 'data-kind': i.kind }, i.text))),
     h('p', {}, t('plugin.sp5.report.then', { warnings: warned })));
 }
 

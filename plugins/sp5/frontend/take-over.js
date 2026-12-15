@@ -1,13 +1,14 @@
-// The source on Daten → Übernehmen (the core's page; this is the plugin's importSource): the folder, the mapping's
-// state and the options in "Quelle" (always the stored ones: a change is saved at once), then two steps. "Einlesen"
-// runs the export (POST lauf, with the stored options; nothing changes in Dispofold) and shows its result in plain
-// words on top with the report, the comparison and the codes without a rule below; "Übernehmen" imports exactly that
-// run with the core's import. A change of the folder or an option after Einlesen asks to read again first.
-import { addMonths, folderPicker, guarded, h, importFlow, info, monthLabel, t, toast } from '../../../frontend/src/lib/plugin-api.js';
+// The plugin's source in the core's guided flow Daten übernehmen (importSource.steps, docs/plugins.md): Ordner and
+// Zuordnung are the setup, then Monat einlesen (POST lauf with the stored options; nothing changes in Dispofold) and
+// Ergebnis (counts, what to look at, warnings, report and comparison as folds). The core draws the step bar, Weiter,
+// "Trotzdem weiter" for the blockers of a run (blockers) and its step Übernehmen with the run (request). Each step is
+// drawn anew from the server: settings and the last run live there; a folder or an option changed after Einlesen
+// asks to read again first.
+import { addMonths, folderPicker, guarded, h, info, monthLabel, t } from '../../../frontend/src/lib/plugin-api.js';
 import * as compare from './compare.js';
-import { unmatched, unmatchedText } from './model.js';
+import { blockerItems, proposalCount, takeEvery, unmatched, unmatchedText } from './model.js';
 import * as report from './report.js';
-import { ID, monthFields, optionFields, optionsText, orNoRun, pageHref, problem } from './shared.js';
+import { ID, monthFields, optionFields, optionsText, orNoRun, pageHref, problem, stepHref } from './shared.js';
 
 const COUNTS = ['people', 'areas', 'shifts'];
 /** The other counts of a run: at the top of its report. */
@@ -20,24 +21,6 @@ export function startMonths(last, months, current) {
   return { month: closed.length ? addMonths(closed.at(-1), 1) : current, to: '' };
 }
 
-/** The value of the option "Bedarf" for the demand entered in the folder (the other is "history"). */
-export const FOLDER_DEMAND = 'sp5';
-
-/**
- * When no area of a run has any minimum demand (Dispofold would plan nobody): what to change, with the setting and
- * its value as the run used them; else null.
- */
-export function noDemand(run) {
-  const counts = run?.counts ?? {};
-  if (!counts.areas || (counts.areasWithoutDemand ?? 0) < counts.areas) return null;
-  const options = run.request?.options ?? {};
-  const demand = options.demand === FOLDER_DEMAND ? FOLDER_DEMAND : 'history';
-  const months = options.historyMonths ?? 12;
-  const fix = demand === FOLDER_DEMAND ? t('plugin.sp5.take.noDemand.toHistory')
-    : months === 0 ? t('plugin.sp5.take.noDemand.months') : t('plugin.sp5.take.noDemand.toSp5', { months });
-  return t('plugin.sp5.take.noDemand', { demand: t(`plugin.sp5.option.demand.${demand}`), months, fix });
-}
-
 /** Whether a run was made with these options; else Übernehmen waits for a new Einlesen. */
 export function runMatches(run, settings) {
   const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -45,195 +28,310 @@ export function runMatches(run, settings) {
   return Boolean(run) && Object.keys(settings.options ?? {}).every((k) => same(options[k], settings.options[k]));
 }
 
-export function render(root, ctx) {
-  const api = ctx.api.plugin(ID);
-  const sourceBox = h('div', {});
-  const stepsBox = h('div', {});
-  root.append(sourceBox, stepsBox);
-  Promise.all([api.get('einstellungen'), orNoRun(() => api.get('lauf')), ctx.api.months().catch(() => [])])
-    .then(([settings, last, months]) => draw(root, ctx, api, { settings, last, months, sourceBox, stepsBox }),
-      (e) => root.append(problem(e)));
+/** The run that was the last one when the folder was saved on this page: made from another folder. */
+let otherFolder = null;
+
+/** Whether the last run fits the stored settings: same options, not made before the folder was saved here. */
+export const runFits = (run, settings, before = otherFolder) => runMatches(run, settings) && run.id !== before;
+
+/**
+ * What blocks the planning after a run, for the core's tick "Trotzdem weiter" (blockerItems): one with an option leads
+ * to Monat einlesen, where its option is opened, codes without a rule to Zuordnung.
+ */
+export function blockersOf(reportData, run) {
+  return blockerItems(reportData, run).map((i) => ({ text: i.option ? `${i.text} (${t('plugin.sp5.blocker.option', { option: t(`plugin.sp5.option.${i.option}`) })})` : i.text,
+    href: stepHref(i.option ? 'monat' : 'zuordnung') }));
 }
 
-function draw(root, ctx, api, { settings: stored, last: lastRun, months: knownMonths, sourceBox, stepsBox }) {
-  let settings = stored;
-  let last = lastRun;
-  let codes = null;
-  let folderChanged = false; // the folder was saved after the run shown
+const api = (ctx) => ctx.api.plugin(ID);
+const settingsOf = (ctx) => api(ctx).get('einstellungen');
+const lastRun = (ctx) => orNoRun(() => api(ctx).get('lauf'));
 
-  // --- Quelle: folder, mapping, options; collapsed once folder and mapping are set ---
-  const sourceLine = h('span', { id: 'sp5-source-line' });
-  const picker = folderPicker(ctx, { id: 'sp5-folder', start: { root: settings.root, path: settings.path } });
-  const options = optionFields('sp5', settings.options ?? {});
-  const mappingLine = h('p', { id: 'sp5-mapping-line' });
-  const saved = h('span.muted', { id: 'sp5-options-saved', 'aria-live': 'polite' });
-  // saved on top of the settings as they are now: the mapping may have been saved meanwhile on Zuordnung
-  const save = async (change, done) => {
-    const fresh = await guarded(() => api.get('einstellungen'));
-    if (!fresh) return false;
-    const result = await guarded(() => api.put('einstellungen', { ...fresh, ...change }), done);
-    if (!result) return false;
-    settings = result;
-    if ('root' in change) folderChanged = true;
-    refreshSource();
-    stale();
-    return true;
+/** The codes of the folder against the mapping (POST zuordnung/codes), once per folder and mapping until saved. */
+let codesCache = { key: null, promise: null };
+function codesOf(ctx, settings) {
+  const key = JSON.stringify([settings.root, settings.path, settings.mapping ?? {}]);
+  if (codesCache.key !== key) codesCache = { key, promise: api(ctx).post('zuordnung/codes', settings.mapping ?? {}) };
+  codesCache.promise.catch(() => { if (codesCache.key === key) codesCache = { key: null, promise: null }; });
+  return codesCache.promise;
+}
+
+/** Whether a folder is saved and readable. */
+async function readable(ctx, settings) {
+  if (!settings.root) return false;
+  try { await codesOf(ctx, settings); return true; } catch { return false; }
+}
+
+/** Saved on top of the settings as they are now (the mapping may have been saved meanwhile on Zuordnung). */
+async function save(ctx, change, done) {
+  const fresh = await guarded(() => settingsOf(ctx));
+  if (!fresh) return null;
+  return guarded(() => api(ctx).put('einstellungen', { ...fresh, ...change }), done);
+}
+
+// --- Ordner ---
+function renderFolder(root, ctx, next) {
+  const status = h('div', { id: 'sp5-folder-status', 'aria-live': 'polite' });
+  root.append(h('div.with-info', {}, h('strong', {}, t('plugin.sp5.folder')), info(t('plugin.sp5.folder.help'), t('plugin.sp5.folder'))));
+  settingsOf(ctx).then((settings) => {
+    let saved = { root: settings.root ?? '', path: settings.path ?? '' };
+    const picker = folderPicker(ctx, { id: 'sp5-folder', start: saved });
+    const show = async (s) => {
+      if (!s.root) return status.replaceChildren(h('p.muted', {}, t('plugin.sp5.source.noFolder')));
+      const folder = [s.root, s.path].filter(Boolean).join('/');
+      try {
+        const c = await codesOf(ctx, s);
+        return status.replaceChildren(h('p.alert', { id: 'sp5-folder-found' }, '✓ ', t('plugin.sp5.source.found', { folder, count: c.people ?? 0 })));
+      } catch (e) {
+        return status.replaceChildren(problem(e));
+      }
+    };
+    // the folder chosen is the folder saved: the picker has no event of its own, its line of the folder chosen
+    // changes with each choice; only after a choice here (not the first folder it shows by itself)
+    let chose = false;
+    let timer = null;
+    picker.element.addEventListener('click', () => { chose = true; }, true);
+    picker.element.addEventListener('change', () => { chose = true; }, true);
+    new MutationObserver(() => {
+      clearTimeout(timer);
+      timer = setTimeout(async () => {
+        const v = picker.value() ?? { root: '', path: '' };
+        if (!chose || (v.root === saved.root && v.path === saved.path)) return;
+        const before = await lastRun(ctx).catch(() => null);
+        const result = await save(ctx, { root: v.root, path: v.path }, t('plugin.sp5.folder.saved'));
+        if (!result) return;
+        saved = { root: result.root ?? '', path: result.path ?? '' };
+        if (before) otherFolder = before.id;
+        await show(result);
+        next();
+      }, 300);
+    }).observe(picker.element, { subtree: true, childList: true, characterData: true });
+    root.append(picker.element, status);
+    show(settings);
+  }, (e) => root.append(problem(e)));
+}
+
+// --- Zuordnung ---
+function renderMapping(root, ctx, next) {
+  const status = h('div', { id: 'sp5-mapping-status', 'aria-live': 'polite' });
+  const done = h('div', { id: 'sp5-mapping-done', 'aria-live': 'polite' });
+  const file = h('input', { id: 'sp5-mapping-file', type: 'file', accept: '.json,application/json', hidden: true });
+  const load = h('button.btn.btn-secondary', { id: 'sp5-mapping-load', type: 'button', onclick: () => file.click() }, t('plugin.sp5.map.file'));
+  const accept = h('button.btn.btn-secondary', { id: 'sp5-mapping-accept', type: 'button' }, t('plugin.sp5.mapping.accept'));
+  root.append(h('div.toolbar', {}, load, file, accept), done, status,
+    h('p.muted', {}, t('plugin.sp5.mapping.details'), ' ', h('a', { href: pageHref('zuordnung') }, t('plugin.sp5.mapping.editor'))));
+
+  const show = async () => {
+    const settings = await settingsOf(ctx).catch((e) => { status.replaceChildren(problem(e)); return null; });
+    if (!settings) return;
+    if (!settings.mapping) return status.replaceChildren(h('p.muted', {}, t('plugin.sp5.source.noMapping')));
+    const c = await codesOf(ctx, settings).catch(() => null);
+    const u = c ? unmatched(c) : { shifts: [], groups: [] };
+    const open = u.shifts.length + u.groups.length;
+    return status.replaceChildren(h('p.alert', { id: 'sp5-mapping-saved' }, '✓ ', t('plugin.sp5.source.mapping')),
+      open ? h('p', { id: 'sp5-mapping-open' }, t('plugin.sp5.mapping.open', { what: unmatchedText(u) }), ' ',
+        h('a', { href: pageHref('zuordnung') }, t('plugin.sp5.mapping.openList'))) : null);
   };
-  const saveFolder = h('button.btn.btn-secondary', { id: 'sp5-folder-save', type: 'button' }, t('plugin.sp5.folder.save'));
-  saveFolder.addEventListener('click', () => {
-    const folder = picker.value() ?? { root: '', path: '' };
-    return save({ root: folder.root, path: folder.path }, t('plugin.sp5.folder.saved'));
-  });
-  const optionsBox = h('div.settings', { id: 'sp5-options' }, ...options.elements);
-  let saving = null;
-  optionsBox.addEventListener('change', () => {
-    clearTimeout(saving);
-    saving = setTimeout(async () => {
-      if (await save({ options: options.value() })) saved.textContent = t('plugin.sp5.options.saved');
-    }, 150);
-  });
-  const source = h('details.source', { id: 'sp5-source', open: !settings.root || !settings.mapping },
-    h('summary', {}, h('strong', {}, t('plugin.sp5.source')), ' ', sourceLine),
-    h('div.with-info', {}, h('strong', {}, t('plugin.sp5.folder')), info(t('plugin.sp5.folder.help'), t('plugin.sp5.folder'))),
-    picker.element, h('div.row', {}, saveFolder),
-    mappingLine,
-    h('h4', {}, t('plugin.sp5.options'), ' ', saved),
-    h('p.muted', {}, t('plugin.sp5.options.stored')),
-    optionsBox);
-  sourceBox.append(source);
+  const stored = async (mapping, text) => {
+    if (!await save(ctx, { mapping }, text)) return;
+    await show();
+    next();
+  };
 
-  function refreshSource() {
-    const folder = settings.root ? [settings.root, settings.path].filter(Boolean).join('/') : null;
-    sourceLine.textContent = folder ? t('plugin.sp5.source.folder', { folder }) : t('plugin.sp5.source.noFolder');
-    mappingLine.replaceChildren(settings.mapping
-      ? h('span', {}, t('plugin.sp5.source.mapping'), ' ', h('a', { href: pageHref('zuordnung') }, t('plugin.sp5.mapping.editor')))
-      : h('span', {}, t('plugin.sp5.source.noMapping'), ' ', h('a', { href: pageHref('zuordnung') }, t('plugin.sp5.source.setUp'))));
-    codes = null;
-    if (!settings.root) return;
-    api.post('zuordnung/codes', settings.mapping ?? {}).then((c) => {
-      codes = c;
-      if (c.people != null) sourceLine.textContent = t('plugin.sp5.source.found', { folder, count: c.people });
-    }, () => {});
-  }
-  refreshSource();
-
-  // --- 1. Einlesen ---
-  const months = monthFields(ctx, 'sp5-run', startMonths(last, knownMonths, ctx.month));
-  const result = h('div', { id: 'sp5-summary', 'aria-live': 'polite' });
-  const readButton = h('button.btn.btn-primary', { id: 'sp5-run', type: 'button' }, t('plugin.sp5.run.start'));
-  readButton.addEventListener('click', async () => {
-    const body = months.value();
-    if (!body) return toast(t('plugin.sp5.run.noMonth'), true);
-    readButton.disabled = true;
-    // nothing to take over while reading (or after reading failed): the run shown before is not what was asked for
-    flow.setEnabled(false);
-    what.textContent = t('plugin.sp5.take.first');
-    noDemandBox.replaceChildren();
-    try {
-      // the stored options: the run names them
-      last = await api.post('lauf', body);
-      folderChanged = false;
-    } catch (e) {
-      result.replaceChildren(problem(e));
-      return undefined;
-    } finally {
-      readButton.disabled = false;
-    }
-    await showRun();
-    return undefined;
-  });
-
-  // --- 2. Übernehmen ---
-  const what = h('p', { id: 'sp5-take-what' });
-  const closedBox = h('div', { id: 'sp5-import-closed' });
-  const noDemandBox = h('div');
-  const flow = importFlow(ctx, ID, () => (last ? { ...last.request, run: last.id } : null),
-    { label: t('plugin.sp5.take'), confirmFirst: false, warnFirst: () => (noDemand(last) ? `${noDemand(last)} ${t('plugin.sp5.take.noDemand.confirm')}` : null) });
-  stepsBox.append(
-    h('div.steps', {},
-      h('section.step', {}, h('h2', {}, t('plugin.sp5.step1')), months.element,
-        h('div.toolbar', {}, readButton, h('span.muted', { id: 'sp5-run-note' }, t('plugin.sp5.run.note'))), result),
-      h('section.step', {}, h('h2', { id: 'h-sp5-import', tabindex: '-1' }, t('plugin.sp5.step2')), what, noDemandBox, closedBox, flow)));
-
-  /** An option named on top of a run's result: the source opened at it (and Erweitert, if it stands there), focused. */
-  function openOption(key) {
-    const field = document.getElementById(`sp5-${key}`);
-    if (!field) return;
-    source.open = true;
-    const fold = field.closest('details');
-    if (fold && fold !== source) fold.open = true;
-    field.scrollIntoView({ block: 'center' });
-    field.focus();
-  }
-
-  /** After a change of the folder or an option: the run shown was made otherwise; read again first. */
-  let whatText = '';
-  function stale() {
-    if (!last || !whatText) return;
-    const fits = runMatches(last, settings) && !folderChanged;
-    flow.setEnabled(fits);
-    if (fits) what.textContent = whatText;
-    else what.replaceChildren(h('span.alert.alert-warn', { id: 'sp5-run-stale', role: 'note' }, t('plugin.sp5.run.stale')));
-  }
-
-  async function showRun() {
-    if (!last) {
-      result.replaceChildren();
-      what.textContent = t('plugin.sp5.take.first');
-      flow.setEnabled(false);
+  file.addEventListener('change', async () => {
+    const chosen = file.files[0];
+    if (!chosen) return;
+    let value;
+    try { value = JSON.parse(await chosen.text()); } catch { value = undefined; }
+    file.value = '';
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+      done.replaceChildren(h('p.alert.alert-error', { role: 'alert' }, t('plugin.sp5.mapping.invalidJson')));
       return;
     }
-    const r = last;
-    const time = new Date(r.ranAt).toLocaleString('de-AT', { dateStyle: 'medium', timeStyle: 'short' });
-    const monthText = r.request.to && r.request.to !== r.request.month
-      ? t('plugin.sp5.import.range', { from: monthLabel(r.request.month), to: monthLabel(r.request.to) }) : monthLabel(r.request.month);
-    const reportData = await orNoRun(() => api.get('lauf/bericht')).catch(() => null);
-    const lazy = (id, label, fill) => {
-      const box = h('div', {});
-      const d = h('details.advanced', { id }, h('summary', {}, label), box);
-      d.addEventListener('toggle', () => { if (d.open && !box.childElementCount) fill(box); });
-      return d;
+    const settings = await guarded(() => settingsOf(ctx));
+    if (!settings || (settings.mapping && !confirm(t('plugin.sp5.map.replaceConfirm')))) return;
+    // the check of saving first (the server checks again when saving): a refused file keeps the list of its problems
+    const found = await guarded(() => api(ctx).post('zuordnung/pruefen', value));
+    if (!found) return;
+    const errors = found.errors ?? [];
+    if (errors.length) {
+      done.replaceChildren(h('div.alert.alert-error', { role: 'alert' }, h('strong', {}, t('plugin.sp5.map.loadRefused', { count: errors.length })),
+        h('ul', {}, errors.map((e) => h('li', {}, e)))));
+      return;
+    }
+    done.replaceChildren();
+    await stored(value, t('plugin.sp5.map.saved'));
+  });
+
+  // all proposals for what the mapping does not meet yet, taken and saved with one click (choices are left out)
+  accept.addEventListener('click', async () => {
+    accept.disabled = true;
+    try {
+      const settings = await guarded(() => settingsOf(ctx));
+      if (!settings) return;
+      const mapping = structuredClone(settings.mapping ?? {});
+      const found = await guarded(() => api(ctx).post('zuordnung/vorschlaege', mapping));
+      if (!found) return;
+      if (!proposalCount(found)) {
+        done.replaceChildren(h('p.alert', { id: 'sp5-mapping-accepted' }, t('plugin.sp5.propose.none')));
+        return;
+      }
+      const taken = takeEvery(mapping, found);
+      const left = proposalCount(taken.left);
+      done.replaceChildren(h('p.alert', { id: 'sp5-mapping-accepted' }, t('plugin.sp5.assistant.done', { count: taken.count }),
+        left ? ` ${t('plugin.sp5.mapping.left', { count: left })}` : ''));
+      await stored(mapping, t('plugin.sp5.assistant.saved', { count: taken.count }));
+    } finally {
+      accept.disabled = false;
+    }
+  });
+  show();
+}
+
+// --- Monat einlesen ---
+function renderMonth(root, ctx, next) {
+  const result = h('div', { id: 'sp5-run-state', 'aria-live': 'polite' });
+  Promise.all([settingsOf(ctx), lastRun(ctx), ctx.api.months().catch(() => [])]).then(async ([settings, last, months]) => {
+    let current = settings;
+    const fields = monthFields(ctx, 'sp5-run', startMonths(last, months, ctx.month));
+    const options = optionFields('sp5', settings.options ?? {});
+    const saved = h('span.muted', { id: 'sp5-options-saved', 'aria-live': 'polite' });
+    const optionsBox = h('div.settings', { id: 'sp5-options' }, ...options.elements);
+    const fold = h('details.advanced', { id: 'sp5-options-box' }, h('summary', {}, t('plugin.sp5.options'), ' ', saved),
+      h('p.muted', {}, t('plugin.sp5.options.stored')), optionsBox);
+    const state = () => {
+      if (!last) return result.replaceChildren();
+      if (!runFits(last, current)) return result.replaceChildren(h('p.alert.alert-warn', { id: 'sp5-run-stale', role: 'note' }, t('plugin.sp5.run.stale')));
+      return result.replaceChildren(h('p', { id: 'sp5-run-last' }, t('plugin.sp5.run.done', { time: timeOf(last) }), ' ',
+        t('plugin.sp5.run.months', { months: last.months.map(monthLabel).join(', ') })));
     };
-    const mappingDetails = h('details.advanced', { id: 'sp5-details-mapping', hidden: true });
+    let saving = null;
+    optionsBox.addEventListener('change', () => {
+      clearTimeout(saving);
+      saving = setTimeout(async () => {
+        const r = await save(ctx, { options: options.value() });
+        if (!r) return;
+        current = r;
+        saved.textContent = t('plugin.sp5.options.saved');
+        state();
+        next();
+      }, 150);
+    });
+    const read = h('button.btn.btn-primary', { id: 'sp5-run', type: 'button' }, t('plugin.sp5.run.start'));
+    read.addEventListener('click', async () => {
+      const body = fields.value();
+      if (!body) return result.replaceChildren(h('p.alert.alert-error', { role: 'alert' }, t('plugin.sp5.run.noMonth')));
+      read.disabled = true;
+      result.replaceChildren(h('p.muted', {}, t('plugin.sp5.run.reading')));
+      try {
+        // the stored options: the run names them
+        last = await api(ctx).post('lauf', body);
+      } catch (e) {
+        result.replaceChildren(problem(e));
+        return undefined;
+      } finally {
+        read.disabled = false;
+      }
+      state();
+      next({ go: true });
+      return undefined;
+    });
+    root.append(fields.element, h('p.muted', { id: 'sp5-run-with' }, t('plugin.sp5.run.with')), fold,
+      h('div.toolbar', {}, read, h('span.muted', { id: 'sp5-run-note' }, t('plugin.sp5.run.note'))), result);
+    state();
+    // a blocker of the run that an option changes: the options opened at it
+    if (last && runFits(last, current)) {
+      const data = await orNoRun(() => api(ctx).get('lauf/bericht')).catch(() => null);
+      const key = data && blockerItems(data, last).find((i) => i.option)?.option;
+      const field = key && document.getElementById(`sp5-${key}`);
+      if (field) {
+        fold.open = true;
+        const inner = field.closest('details');
+        if (inner && inner !== fold) inner.open = true;
+        field.scrollIntoView?.({ block: 'center' });
+        field.focus();
+      }
+    }
+  }, (e) => root.append(problem(e)));
+}
+
+const timeOf = (run) => new Date(run.ranAt).toLocaleString('de-AT', { dateStyle: 'medium', timeStyle: 'short' });
+
+/** A fold of the result that fills itself when first opened. */
+function lazy(id, label, fill) {
+  const box = h('div', {});
+  const d = h('details.advanced', { id }, h('summary', {}, label), box);
+  d.addEventListener('toggle', () => { if (d.open && !box.childElementCount) fill(box); });
+  return d;
+}
+
+// --- Ergebnis ---
+function renderResult(root, ctx) {
+  Promise.all([settingsOf(ctx), lastRun(ctx), ctx.api.months().catch(() => [])]).then(async ([settings, r, knownMonths]) => {
+    if (!r) return root.append(h('p.muted', {}, t('plugin.sp5.take.first')));
+    const reportData = await orNoRun(() => api(ctx).get('lauf/bericht')).catch(() => null);
     const warned = reportData?.warnings?.length ?? r.counts?.warnings ?? 0;
-    result.replaceChildren(h('div', { id: 'sp5-run-summary' },
-      reportData ? report.verdict(reportData, r, openOption) : '',
-      h('p', {}, h('strong', {}, t('plugin.sp5.run.done', { time })), ' ', t('plugin.sp5.run.months', { months: r.months.map(monthLabel).join(', ') })),
-      h('details.advanced', { id: 'sp5-run-options-box' }, h('summary', {}, t('plugin.sp5.run.optionsTitle')),
-        h('p.muted', { id: 'sp5-run-options' }, t('plugin.sp5.run.options', { options: optionsText(r.request.options ?? {}) }))),
+    const c = settings.mapping ? await codesOf(ctx, settings).catch(() => null) : null;
+    const u = c ? unmatched(c) : { shifts: [], groups: [] };
+    const open = u.shifts.length + u.groups.length;
+    // a closed month of the run: the import would be refused if it changed it; the way on before trying
+    const shut = r.months.filter((m) => (knownMonths ?? []).some((x) => x.month === m && x.status === 'CLOSED'));
+    root.append(h('div', { id: 'sp5-run-summary' },
+      reportData ? report.verdict(reportData, r) : '',
+      h('p', {}, h('strong', {}, t('plugin.sp5.run.done', { time: timeOf(r) })), ' ', t('plugin.sp5.run.months', { months: r.months.map(monthLabel).join(', ') })),
       h('div.kpis', {}, COUNTS.map((k) => h('div.kpi', { 'data-count': k }, h('div.label', {}, t(`plugin.sp5.count.${k}`)),
         h('div.value', {}, String(r.counts?.[k] ?? '–'))))),
       r.corrections && r.counts?.corrections ? h('p', { id: 'sp5-run-corrections' }, t('plugin.sp5.run.corrections.applied', { count: r.counts.corrections })) : '',
+      shut.length ? h('div.alert', { id: 'sp5-import-closed', role: 'note' }, h('p', {}, t('plugin.sp5.import.closed', { months: shut.map(monthLabel).join(', ') })),
+        h('p', {}, h('a', { href: '#/monate' }, t('plugin.sp5.import.toMonths')))) : '',
       reportData ? lazy('sp5-details-warnings', t('plugin.sp5.details.warnings', { count: warned }), (box) => report.renderWarnings(box, reportData)) : '',
       lazy('sp5-details-report', t('plugin.sp5.details.report'), (box) => {
         box.append(h('p.muted', { id: 'sp5-run-counts' }, MORE_COUNTS.map((k) => `${t(`plugin.sp5.count.${k}`)}: ${r.counts?.[k] ?? '–'}`).join('; ')));
         return report.render(box, ctx);
       }),
       lazy('sp5-details-compare', t('plugin.sp5.details.compare'), (box) => compare.render(box, ctx)),
-      mappingDetails));
-    // shifts or groups of the folder without a rule: named, with the way to the mapping
-    const named = codes ?? (settings.mapping ? await api.post('zuordnung/codes', settings.mapping).catch(() => null) : null);
-    const u = named ? unmatched(named) : { shifts: [], groups: [] };
-    const count = u.shifts.length + u.groups.length;
-    if (count) {
-      mappingDetails.hidden = false;
-      mappingDetails.replaceChildren(h('summary', {}, t('plugin.sp5.run.toMapping', { what: unmatchedText(u) })),
+      h('details.advanced', { id: 'sp5-run-options-box' }, h('summary', {}, t('plugin.sp5.run.optionsTitle')),
+        h('p.muted', { id: 'sp5-run-options' }, t('plugin.sp5.run.options', { options: optionsText(r.request.options ?? {}) }))),
+      // shifts or groups of the folder without a rule: named, with the way to the mapping
+      open ? h('details.advanced', { id: 'sp5-details-mapping' }, h('summary', {}, t('plugin.sp5.run.toMapping', { what: unmatchedText(u) })),
         h('ul', { id: 'sp5-unmatched' }, u.shifts.map((code) => h('li', {}, t('plugin.sp5.details.shift', { code }))),
           u.groups.map((name) => h('li', {}, t('plugin.sp5.details.group', { name })))),
-        h('p', {}, h('a', { href: pageHref('zuordnung') }, t('plugin.sp5.mapping.editor'))));
-    }
-    // what Übernehmen will change
-    const current = await ctx.dataset().catch(() => null);
-    whatText = t('plugin.sp5.take.what', { people: r.counts?.people ?? 0, areas: r.counts?.areas ?? 0, months: monthText,
-      replaces: current?.people?.length ? t('plugin.sp5.take.replaces', { source: current.source || '–' }) : t('plugin.sp5.take.empty') });
-    what.textContent = whatText;
-    noDemandBox.replaceChildren(noDemand(r) ? h('p.alert.alert-warn', { id: 'sp5-take-no-demand', role: 'note' }, noDemand(r)) : '');
-    flow.setEnabled(true);
-    stale();
-    // a closed month of the run: the import would be refused if it changed it; the way on before trying
-    const shut = r.months.filter((m) => (knownMonths ?? []).some((x) => x.month === m && x.status === 'CLOSED'));
-    closedBox.replaceChildren(shut.length ? h('div.alert', { role: 'note' }, h('p', {}, t('plugin.sp5.import.closed', { months: shut.map(monthLabel).join(', ') })),
-      h('p', {}, h('a', { href: '#/monate' }, t('plugin.sp5.import.toMonths')))) : '');
-  }
-  showRun();
+        h('p', {}, h('a', { href: pageHref('zuordnung') }, t('plugin.sp5.mapping.editor')))) : ''));
+    return undefined;
+  }, (e) => root.append(problem(e)));
 }
+
+/** The last run if it fits the settings, else null. */
+async function fittingRun(ctx) {
+  const [settings, last] = await Promise.all([settingsOf(ctx), lastRun(ctx)]);
+  return last && runFits(last, settings) ? last : null;
+}
+
+/** The plugin's importSource: its steps up to Ergebnis, the run for the core's Übernehmen, setup and blockers. */
+export const source = {
+  label: 'plugin.sp5.source.label',
+  steps: [
+    { id: 'ordner', label: 'plugin.sp5.step.ordner', missing: 'plugin.sp5.step.ordner.missing', setup: true,
+      ready: async (ctx) => readable(ctx, await settingsOf(ctx)), render: renderFolder },
+    { id: 'zuordnung', label: 'plugin.sp5.step.zuordnung', missing: 'plugin.sp5.step.zuordnung.missing', setup: true,
+      ready: async (ctx) => Boolean((await settingsOf(ctx)).mapping), render: renderMapping },
+    { id: 'monat', label: 'plugin.sp5.step.monat', missing: 'plugin.sp5.step.monat.missing',
+      ready: async (ctx) => Boolean(await fittingRun(ctx)), render: renderMonth },
+    { id: 'ergebnis', label: 'plugin.sp5.step.ergebnis', missing: 'plugin.sp5.step.monat.missing',
+      ready: async (ctx) => Boolean(await fittingRun(ctx)), render: renderResult },
+  ],
+  async request(ctx) {
+    const last = await fittingRun(ctx);
+    return last ? { ...last.request, run: last.id } : null;
+  },
+  async setUp(ctx) {
+    const settings = await settingsOf(ctx);
+    return Boolean(settings.mapping) && readable(ctx, settings);
+  },
+  async blockers(ctx) {
+    const last = await fittingRun(ctx);
+    if (!last) return [];
+    const data = await orNoRun(() => api(ctx).get('lauf/bericht'));
+    return data ? blockersOf(data, last) : [];
+  },
+};

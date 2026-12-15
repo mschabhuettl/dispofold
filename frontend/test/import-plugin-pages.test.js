@@ -223,17 +223,32 @@ test('the titles and the count of proposals', () => {
   assert.equal(m.proposalCount(null), 0);
 });
 
-test('no area with a minimum demand: a warning before taking over, with the setting and its value', async () => {
-  const { FOLDER_DEMAND, noDemand } = await import('../../plugins/sp5/frontend/take-over.js');
-  const run = (counts, options) => ({ counts, request: { options } });
-  assert.equal(noDemand(run({ areas: 3, areasWithoutDemand: 2 }, { demand: 'history', historyMonths: 12 })), null);
-  assert.equal(noDemand(run({ areas: 0, areasWithoutDemand: 0 }, {})), null);
-  const history = noDemand(run({ areas: 3, areasWithoutDemand: 3 }, { demand: 'history', historyMonths: 6 }));
-  assert.match(history, /„Bedarf: aus der Historie“ und „Monate Historie: 6“/);
-  assert.match(history, /„Bedarf: aus [^“]+“ wählen.*höher als 6/);
-  assert.match(noDemand(run({ areas: 2, areasWithoutDemand: 2 }, { demand: 'history', historyMonths: 0 })), /„Monate Historie“ auf 12 stellen/);
-  assert.match(noDemand(run({ areas: 2, areasWithoutDemand: 2 }, { demand: FOLDER_DEMAND, historyMonths: 12 })),
-    /„Bedarf: aus (?!der Historie)[^“]+“ und .*„Bedarf: aus der Historie“ wählen/);
+test('in the guided flow: what blocks the planning after a run, each with the step that fixes it, and when a run fits', async () => {
+  const { blockersOf, runFits, source } = await import('../../plugins/sp5/frontend/take-over.js');
+  const report = {
+    columns: ['pruefung', 'person', 'schicht', 'status'],
+    rows: [{ pruefung: 'nicht_zugeordnet', schicht: 'X1' }, { pruefung: 'korrektur', person: 'E1', status: 'ungueltig' }],
+    warnings: [],
+    newAreas: [{ areaId: 'DR', name: 'Disposition', days: ['MO'], months: 3, taken: false }],
+  };
+  const run = { id: 'r1', counts: { areas: 3, areasWithoutDemand: 2, newAreasWithoutDemand: 1 }, request: { options: { demand: 'history', historyMonths: 12 } } };
+  // the notices are no blockers; areas without demand and new areas lead to their option, codes without a rule to Zuordnung
+  assert.deepEqual(m.blockerItems(report, run).map((i) => i.kind), ['noDemand', 'newAreas', 'unmapped']);
+  const blockers = blockersOf(report, run);
+  const step = (id) => `#/uebernehmen/${plugin.id}/${id}`;
+  assert.deepEqual(blockers.map((b) => b.href), [step('monat'), step('monat'), step('zuordnung')]);
+  assert.match(blockers[0].text, /Mindestbedarf.*Option „Bedarf“ im Schritt Monat einlesen/);
+  assert.match(blockers[1].text, /Option „Bedarf neuer Bereiche aus den letzten Monaten“/);
+  assert.doesNotMatch(blockers[2].text, /Option/);
+  assert.deepEqual(blockersOf({ columns: [], rows: [], warnings: [] }, { counts: { areas: 2 } }), []);
+  // a run fits with the stored options, and not when it was the last one as the folder was saved
+  const settings = { options: { demand: 'history', historyMonths: 12 } };
+  assert.equal(runFits(run, settings, null), true);
+  assert.equal(runFits(run, { options: { demand: 'history', historyMonths: 6 } }, null), false);
+  assert.equal(runFits(run, settings, 'r1'), false);
+  assert.equal(runFits(run, settings, 'r0'), true);
+  // the steps up to Ergebnis, Ordner and Zuordnung as the setup
+  assert.deepEqual(source.steps.map((s) => [s.id, Boolean(s.setup)]), [['ordner', true], ['zuordnung', true], ['monat', false], ['ergebnis', false]]);
 });
 
 test('what to look at first after a run: the blockers first, each with the option that changes it, then the rest', () => {

@@ -1,5 +1,5 @@
-// What the plugin's settings and pages share: the month fields, the options of an export, errors with the way to fix
-// them, the empty state without a run.
+// What the plugin's steps under Daten übernehmen, its page Zuordnung and its section under Sichern share: the month
+// fields, the options of an export, errors with the way to the step that fixes them, the empty state without a run.
 import { addMonths, h, info, monthLabel, t } from '../../../frontend/src/lib/plugin-api.js';
 
 export const ID = 'sp5';
@@ -7,8 +7,11 @@ export const ID = 'sp5';
 /** Address of one of the plugin's pages. */
 export const pageHref = (path) => `#/plugin/${ID}/${path}`;
 
-/** Daten → Übernehmen with this source chosen: where folder, options and the run are. */
+/** Daten übernehmen with this source chosen: the short form once set up, else its first open step. */
 export const TAKE_OVER = `#/uebernehmen/${ID}`;
+
+/** A step of this source in the guided flow: ordner, zuordnung, monat or ergebnis. */
+export const stepHref = (step) => `${TAKE_OVER}/${step}`;
 
 /**
  * The options of an export: [key, kind] (number, optional number, a choice of values); newAreaDemand, shiftMix and
@@ -98,10 +101,10 @@ export function optionFields(prefix, options = {}) {
 
 const SETTINGS_ERRORS = new Set(['plugin.sp5.noFolder', 'plugin.sp5.setting']);
 
-/** An error as an alert; a missing folder links to the settings, a missing mapping to the page Zuordnung. */
+/** An error as an alert; a missing folder links to the step Ordner, a missing mapping to the step Zuordnung. */
 export function problem(e) {
-  const link = e.code === 'plugin.sp5.noMapping' ? h('a', { href: pageHref('zuordnung') }, t('plugin.sp5.toMapping'))
-    : SETTINGS_ERRORS.has(e.code) ? h('a', { href: TAKE_OVER }, t('plugin.sp5.toSettings')) : null;
+  const link = e.code === 'plugin.sp5.noMapping' ? h('a', { href: stepHref('zuordnung') }, t('plugin.sp5.toMapping'))
+    : SETTINGS_ERRORS.has(e.code) ? h('a', { href: stepHref('ordner') }, t('plugin.sp5.toSettings')) : null;
   return h('div.alert.alert-error', { role: 'alert' }, h('strong', {}, e.message), link ? [' ', link] : null);
 }
 
