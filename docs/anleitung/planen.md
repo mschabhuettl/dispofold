@@ -173,28 +173,30 @@ Rolle „nur lesen“ hat statt **Prüfen** den Menüpunkt **Fairness**.
 
 Die Seite steht in der Reihenfolge, in der man arbeitet. Oben steht nur, was zu tun ist: das Urteil, dann die
 Regelverstöße und die Lücken, jeweils nur, wenn es welche gibt. Darunter eine Klappe mit den Hinweisen zur
-Qualität, zuletzt die Stammdaten. Jede Gruppe einer Liste ist zugeklappt; ein Klick auf ihre Überschrift öffnet
-sie. Was die Zahlen bedeuten, steht auch unter [Was die Zahlen bedeuten](zahlen.md#prüfen).
+Qualität, zuletzt die Stammdaten. Regelverstöße und Lücken stehen offen. Die Hinweise haben eine gemeinsame
+Kopfzeile mit Anzahl und den drei häufigsten Regeln. Was die Zahlen bedeuten, steht auch unter [Was die Zahlen bedeuten](zahlen.md#prüfen).
 
 - **Das Urteil** oben: „Nichts zu tun: 0 Regelverstöße, 0 offene Dienste“ oder „Zuerst: …“ mit dem, was zuerst zu
   tun ist: neu planen, wenn der Plan veraltet ist, dann die Regelverstöße beheben, dann die offenen Dienste
-  besetzen, etwa „Zuerst: 2 offene Dienste besetzen (17 Stunden unbesetzt)“.
+  besetzen, etwa „Zuerst: 2 offene Dienste besetzen“. Darunter stehen die unbesetzten Stunden und der Status.
+  Ein Knopf führt zum ersten Regelverstoß, sonst zur ersten Lücke. Sind beide erledigt, entfällt der Knopf.
 - **Regelverstöße:** jeder Verstoß gegen eine Regel, die der Plan einhalten muss, nach Regel gruppiert, mit der
-  Zahl der Einträge in Klammern; darüber je Regel ein roter Knopf, der Person und Tag listet.
+  Zahl der Einträge in einer kleinen Überschrift; alle Einträge sind sichtbar. Darüber je Regel ein roter
+  Knopf, der Person und Tag listet.
 - **Lücken**, siehe [unten](#lücken).
 - **Hinweise zur Qualität** (mit der Zahl der Hinweise), zugeklappt. Der Plan ist trotzdem
   verwendbar; hier lässt er sich noch verbessern. Aufgeklappt:
   - „Am häufigsten“: die drei Regeln mit den meisten Hinweisen; ein Klick auf eine zeigt unter **Alle Hinweise**
     nur ihre Einträge.
-  - **Kennzahlen des Plans**, siehe [unten](#kennzahlen-des-plans).
   - **Alle Hinweise:** jede Überbesetzung, jeder Dienst ohne Bedarf und die Qualitätsregeln mit großem Anteil an
     den Abzügen der Planqualität (dieselben wie die Knöpfe unter **Kennzahlen des Plans**), ein Eintrag je Treffer:
 
   1. **Gruppieren nach** ordnet die Liste nach **Regel** (Standard), **Person** oder **Tag**.
   2. Die drei Auswahlen daneben zeigen nur eine **Regel**, eine **Person** oder einen **Tag** (Standard: alle).
      Darunter steht die Zahl der Einträge.
-  3. Jede Gruppe klappt mit einem Klick auf ihre Überschrift auf und zu. Die Überschrift nennt die Regel, ihre
-     Gruppe und die Zahl der Treffer.
+  3. Jede Gruppe steht offen unter einer kleinen Überschrift mit Namen und Anzahl. Es gibt keine weiteren
+     Klappen innerhalb der Hinweise.
+- **Kennzahlen des Plans**, nach der Hinweisliste in derselben Klappe, siehe [unten](#kennzahlen-des-plans).
 - **Stundenkonto: Rest passt nicht in den Monat**, in derselben Klappe, wenn es Personen betrifft, siehe
   [Stunden treffen](einstellungen.md#schwerpunkte-der-planung).
 - **Ersatztag 24./31.12. ohne Gutschrift**, in derselben Klappe, wenn eine Abwesenheit an einem Tag 0 h gutschreibt,
@@ -222,10 +224,11 @@ wo eine Zahl auffällt (eine Person mit vielen Treffern). Typische Regelverstö�
 
 ![Lücken mit der Liste Wer kann einspringen?](../screenshots/pruefen-bedarf.png)
 
-Die Lücken nach Tagen, darüber die Zahl der offenen Dienste wie in der Zeile über dem Plan. Je Lücke stehen
-Bereich, Uhrzeit, wie viele Personen fehlen, welche Funktionen des Bereichs in diese Zeit fallen und ein Link zur
-**Zeitachse** auf Bereich und Tag. **Wer kann einspringen?** klappt die Personen auf, die den Dienst übernehmen
-können; ein Klick auf einen Namen setzt den Dienst. Siehe
+Die offene Tabelle enthält eine Zeile je Lücke mit Tag, Bereich, Zeit und der Zahl fehlender Personen. Darüber
+steht die Zahl der offenen Dienste wie in der Zeile über dem Plan. Der Bereich verlinkt auf die **Zeitachse**
+für diesen Tag; das Info-Symbol daneben nennt die betroffenen Funktionen. **Wer kann einspringen?** öffnet die Personen
+in einem Popover über der Seite; ein Klick auf einen Namen setzt den Dienst. Escape schließt den Popover und
+setzt den Fokus zurück auf den Knopf. Siehe
 [Wer kann einspringen?](plan-bearbeiten.md#wer-kann-einspringen). Während einer Planung und in einem
 abgeschlossenen Monat fehlt dieser Knopf.
 

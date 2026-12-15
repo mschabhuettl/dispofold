@@ -1,5 +1,6 @@
 // "Wer kann einspringen?" for gaps (planners only): loads the candidates, a click on a name sets the duty fixed.
-import { candidateRows, gapLabel } from '../lib/candidates.js';
+import { candidateRows, gapLabel, gapTime } from '../lib/candidates.js';
+import { dayLabel } from '../lib/dates.js';
 import { tintStyle } from '../lib/colors.js';
 import { guarded, h } from '../lib/dom.js';
 import { t } from '../lib/texts.js';
@@ -45,4 +46,17 @@ export function gapsWithCandidates({ api, month, gaps, dataset, onSet }) {
     h('p', {}, h('strong', {}, gapLabel(g, areaName.get(g.areaId)))),
     h('p.muted', {}, t('candidates.title')),
     candidateList({ api, month, gap: g, dataset, onSet })));
+}
+
+/** The same candidate list and popover interaction on Prüfen and Zeitachse. */
+export function candidateButton(popover, options) {
+  const { gap, dataset } = options;
+  const area = dataset.areas.find((a) => a.id === gap.areaId)?.name ?? gap.areaId;
+  return h('button.btn.btn-secondary.btn-small.candidate-button', { type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false',
+    onclick: (e) => {
+      if (e.currentTarget.getAttribute('aria-expanded') === 'true') return popover.close();
+      const box = popover.open(e.currentTarget, `${dayLabel(gap.from.slice(0, 10))}, ${area} ${gapTime(gap)}`, candidateList(options));
+      box.tabIndex = -1;
+      box.focus();
+    } }, t('candidates.title'));
 }

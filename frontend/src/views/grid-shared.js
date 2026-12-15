@@ -24,28 +24,39 @@ export function dayHeader(d) {
  */
 export function createPopover(keepOpen) {
   let el = null;
+  let trigger = null;
+  let resize = null;
 
   function onDocClick(e) {
     if (el && !el.contains(e.target) && !e.target.closest(keepOpen)) close();
   }
 
   function close() {
+    resize?.disconnect();
+    resize = null;
+    trigger?.setAttribute('aria-expanded', 'false');
+    trigger = null;
     el?.remove();
     el = null;
     document.removeEventListener('click', onDocClick, true);
+    window.removeEventListener('hashchange', close);
   }
 
-  function open(anchor, title, content) {
+  function open(anchor, title, content, className = '') {
     close();
-    el = h('div.popover', { role: 'dialog', 'aria-label': title }, h('h3', {}, title), content);
+    trigger = anchor;
+    trigger.setAttribute('aria-expanded', 'true');
+    el = h('div.popover', { role: 'dialog', 'aria-label': title, tabindex: -1, class: className }, h('h3', {}, title), content,
+      h('button.btn-icon.popover-close', { type: 'button', 'aria-label': t('common.close'), onclick: () => { close(); anchor.focus(); } }, '×'));
     const popover = el;
     popover.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         close();
         anchor.focus();
       } else if (e.key === 'Tab' || ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.target.tagName === 'BUTTON')) {
-        // keep focus inside the dialog; the arrow keys move through it as Tab does
-        const items = [...popover.querySelectorAll('button')];
+        // Tab includes the close button; arrows cycle through the choices.
+        const items = [...popover.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), [tabindex="0"]')]
+          .filter((item) => e.key === 'Tab' || !item.classList.contains('popover-close'));
         if (!items.length) return;
         const i = items.indexOf(document.activeElement);
         const back = e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey);
@@ -55,17 +66,24 @@ export function createPopover(keepOpen) {
       }
     });
     document.body.append(popover);
-    const r = anchor.getBoundingClientRect();
-    const left = Math.min(r.left + window.scrollX, window.scrollX + document.documentElement.clientWidth - popover.offsetWidth - 8);
-    popover.style.left = `${Math.max(8, left)}px`;
-    // below the cell; above it where the window ends first (a low window, a projector at 150 %); where neither
-    // fits, below and the page scrolls to it
-    const below = r.bottom + 4 + popover.offsetHeight <= window.innerHeight;
-    const above = !below && r.top - 4 - popover.offsetHeight >= 0;
-    popover.style.top = `${(above ? r.top - 4 - popover.offsetHeight : r.bottom + 4) + window.scrollY}px`;
-    if (!below && !above) popover.scrollIntoView({ block: 'nearest' });
+    function position() {
+      if (!popover.isConnected) return;
+      const r = anchor.getBoundingClientRect();
+      const left = Math.min(r.left + window.scrollX, window.scrollX + document.documentElement.clientWidth - popover.offsetWidth - 8);
+      popover.style.left = `${Math.max(8, left)}px`;
+      // Below the anchor, above it when there is more room; otherwise scroll the popover into view.
+      const below = r.bottom + 4 + popover.offsetHeight <= window.innerHeight;
+      const above = !below && r.top - 4 - popover.offsetHeight >= 0;
+      popover.style.top = `${(above ? r.top - 4 - popover.offsetHeight : r.bottom + 4) + window.scrollY}px`;
+      if (!below && !above) popover.scrollIntoView({ block: 'nearest' });
+    }
+    position();
+    // Candidate lists load after opening and can change both dimensions.
+    resize = new ResizeObserver(position);
+    resize.observe(popover);
     (popover.querySelector('button[aria-current="true"]') ?? popover.querySelector('button'))?.focus();
     document.addEventListener('click', onDocClick, true);
+    window.addEventListener('hashchange', close);
     return popover;
   }
 
@@ -136,15 +154,12 @@ export function rovingGrid(container) {
   };
 }
 
-/** The legend on screen: collapsed until opened; open or closed is remembered for both plan views. */
-export function legendBox(legend) {
-  let open = false;
-  try { open = localStorage.getItem('plan-legend') === 'open'; } catch { /* no storage */ }
-  const box = h('details.legend-box', { open }, h('summary', {}, t('roster.legend')), legend);
-  box.addEventListener('toggle', () => {
-    try { localStorage.setItem('plan-legend', box.open ? 'open' : 'closed'); } catch { /* no storage */ }
-  });
-  return box;
+/** The screen legend is a transient popover shared with the view's other popovers. */
+export function legendBox(legend, popover) {
+  return h('button.btn.btn-secondary.legend-button', { type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', onclick: (e) => {
+    if (e.currentTarget.getAttribute('aria-expanded') === 'true') return popover.close();
+    popover.open(e.currentTarget, t('roster.legend'), legend, 'legend-popover');
+  } }, t('roster.legend'));
 }
 
 /**

@@ -43,7 +43,7 @@ export async function render(root, ctx, params = []) {
   let timer = null;
   let demoRun = false; // the running planning was started here with the moves of the demo data
   let refreshTimer = null;
-  const popover = createPopover('.cell-btn, .gap-btn');
+  const popover = createPopover('.cell-btn, .gap-btn, .legend-button');
   let disposed = false;
   let polling = false;
   let pollFailures = 0;
@@ -106,6 +106,7 @@ export async function render(root, ctx, params = []) {
           drawTable();
         } }, NAME_MODES.map((m) => h('option', { value: m, selected: m === nameMode }, NAME_LABELS[m])))),
       h('span.spacer', {}),
+      dataset.people.length > 0 && legendBox(legend(dataset, canEdit), popover),
       // all wishes of the month with their result, for planners (viewers get no wishes)
       canEdit && h('button.btn.btn-secondary', { type: 'button', id: 'wish-overview-open', onclick: () => openWishes() }, t('roster.wishes')),
       outputMenu(() => [printItem(), canEdit && exportItems(api, month, state.solving),
@@ -123,7 +124,7 @@ export async function render(root, ctx, params = []) {
     // without data: what to do first (planners), and no empty grid
     !dataset.people.length && (canEdit ? emptyStart(ctx) : h('p.alert', {}, t('common.noMasterdataReadonly'))),
     status,
-    dataset.people.length > 0 && [jump, legendBox(legend(dataset, canEdit)), swapBar, table],
+    dataset.people.length > 0 && [jump, swapBar, table],
     print,
   ]);
 

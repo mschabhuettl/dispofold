@@ -1,11 +1,12 @@
 // Prüfen: what is wrong with the plan of the month and with the master data, in the order to work on it. On top only
 // what is to be done: a verdict, the rule violations (with their chips) and the open demand, each only when there is
-// some. Then one collapsed fold with what is no error, said once on it: the largest notes first, the figures of the
-// plan (score, overstaffing, the quality rules as chips), the list of notes and the hours accounts. The master data
-// last. Every group of a list starts collapsed. Planners only.
+// some. Then one collapsed fold for quality: the largest notes, the flat list, the figures of the plan
+// (score, overstaffing, the quality rules as chips) and the hours accounts. The master data
+// last. Groups are flat lists with small headings. Planners only.
 import { demandFigures, scoreFigures } from '../lib/api.js';
 import { wishResults } from '../lib/wish-result.js';
-import { gapLabel } from '../lib/candidates.js';
+import { gapTime } from '../lib/candidates.js';
+import { disclosure } from '../lib/disclosure.js';
 import { constraintLabel, hitText, shiftCodes } from '../lib/codes.js';
 import { dataChecks } from '../lib/data-checks.js';
 import { accountRestText } from '../lib/fairness.js';
@@ -17,13 +18,13 @@ import { info } from '../lib/info.js';
 import { chipCount, openDuties, planHeadline, problemConstraints, qualityDeductions, qualityShares, scoreWords } from '../lib/plan-status.js';
 import { filterProblems, groupKey, groupProblems, problemEntries } from '../lib/problems.js';
 import { t } from '../lib/texts.js';
-import { candidateList } from './candidate-list.js';
+import { candidateButton } from './candidate-list.js';
 import { createPopover } from './grid-shared.js';
 
 const LEVEL = { HARD: t('person.level.hard'), MEDIUM: t('person.level.medium'), SOFT: t('person.level.soft') };
 const BY = { rule: t('check.by.rule'), person: t('check.by.person'), day: t('check.by.day') };
-/** A group that folds, collapsed: the heading opens and closes its list. */
-const fold = (heading, list) => h('details.check-group', {}, h('summary', {}, heading), list);
+/** Flat groups keep every entry visible. */
+const group = (heading, list) => h('div.check-group', {}, h('h3.check-subheading', {}, heading), list);
 
 export async function render(root, ctx) {
   const { api, month } = ctx;
@@ -32,7 +33,7 @@ export async function render(root, ctx) {
   const [analysis, problems] = planned
     ? await Promise.all([api.analysis(month).catch(() => null), api.problems(month).catch(() => null)])
     : [null, null];
-  const popover = createPopover('.chip');
+  const popover = createPopover('.chip, .candidate-button');
   root.append(h('h1', {}, t('check.title', { month: monthLabel(month) })));
   if (!planned) root.append(h('p.alert', { id: 'check-no-plan' }, t('common.noPlan'), ' ', h('a.btn.btn-primary', { href: '#/plan' }, t('check.toPlan'))));
   else {
@@ -51,9 +52,9 @@ export async function render(root, ctx) {
     const hardChips = chips(ctx, dataset, ruleChips.filter((c) => c.level === 'HARD'), popover);
     const notes = entries?.filter((e) => e.hit.level !== 'HARD');
     const [largest, list] = qualitySection(dataset, notes, ctx.month);
-    append(root, [verdict(state, analysis, dataset.shifts), problemSection(dataset, entries, ctx.month, hardChips), gapSection(ctx, dataset, analysis, ask),
-      notesFold(notes, [largest, figuresSection(ctx, dataset, state, analysis, popover, wishFigure(ctx, state, period, rules), ruleChips.filter((c) => c.level !== 'HARD')),
-        list, accountSection(dataset, analysis), freeDaysSection(dataset, analysis)])]);
+    append(root, [verdict(state, analysis, dataset.shifts), problemSection(dataset, entries, ctx.month, hardChips), gapSection(ctx, dataset, analysis, ask, popover),
+      notesFold(notes, [largest, list, figuresSection(ctx, dataset, state, analysis, popover, wishFigure(ctx, state, period, rules), ruleChips.filter((c) => c.level !== 'HARD')),
+        accountSection(dataset, analysis), freeDaysSection(dataset, analysis)])]);
   }
   root.append(dataSection(dataset, month, rules, period?.absences ?? []));
   return () => popover.close();
@@ -75,9 +76,11 @@ function wishFigure(ctx, state, period, rules) {
 function notesFold(notes, sections) {
   const parts = sections.filter(Boolean);
   if (!parts.length) return null;
-  return h('details.check-notes', { id: 'check-notes' },
-    h('summary', {}, notes ? `${t('check.notes.title')} (${notes.length})` : t('check.notes.title')),
-    h('p.muted', {}, t('check.notes.help')), parts);
+  const frequent = groupProblems(notes ?? [], 'rule').sort((a, b) => b.entries.length - a.entries.length).slice(0, 3)
+    .map((g) => constraintLabel({ id: g.key })).join(', ');
+  return disclosure({ id: 'check-notes', title: t('check.notes.title'), count: notes?.length,
+    info: frequent ? t('check.notes.frequent', { rules: frequent }) : '' },
+  h('p.muted', {}, t('check.notes.help')), parts);
 }
 
 /**
@@ -206,10 +209,19 @@ function verdict(state, analysis, shifts) {
   const gaps = openDuties(analysis.gaps ?? [], shifts);
   const stale = Boolean(state.stale || state.previousMonthChanged || analysis.previousMonthChanged);
   const todo = [stale && t('check.verdict.stale'), hard > 0 && t('check.verdict.hard', { count: hard }),
-    gaps > 0 && t('check.verdict.gaps', { count: gaps, hours: Number(analysis.uncoveredHours ?? 0).toLocaleString('de-AT', { maximumFractionDigits: 1 }) })].filter(Boolean);
+    gaps > 0 && t('check.verdict.gaps', { count: gaps })].filter(Boolean);
   const level = hard > 0 ? 'bad' : todo.length ? 'warn' : 'good';
-  return h('div.statusbar.check-verdict', { id: 'check-verdict', class: `status-${level}` },
-    h('p.plan-headline', { class: `headline-${level}` }, todo.length ? t('check.verdict.first', { todo: todo.join(t('check.verdict.then')) }) : t('check.verdict.none')));
+  const target = hard > 0 ? '#check-problems' : gaps > 0 ? '#check-gaps' : null;
+  return h('div.status-card.check-verdict', { id: 'check-verdict', class: `status-${level}` },
+    h('span.status-icon', { 'aria-hidden': 'true' }, level === 'good' ? '✓' : '⚠'),
+    h('p.plan-headline', {}, todo.length ? t('check.verdict.first', { todo: todo.join(t('check.verdict.then')) }) : t('check.verdict.none')),
+    h('div.status-facts', {}, h('span', {}, t('check.verdict.hours', { hours: fmt.num(analysis.uncoveredHours ?? 0, 1) })),
+      h('span', {}, t('check.verdict.status', { status: t(state.plan.status === 'CLOSED' ? 'print.status.closed' : 'print.status.draft') }))),
+    target && h('button.btn.btn-primary.status-action', { type: 'button', onclick: () => {
+      const first = document.querySelector(`${target} ${hard > 0 ? '.check-list > li' : 'tbody tr'}`) ?? document.querySelector(target);
+      if (first) { first.tabIndex = -1; first.focus(); first.scrollIntoView({ block: 'center' }); }
+    } }, hard > 0 ? t('check.verdict.toViolation') : t('check.verdict.toGap')));
+
 }
 
 /** The rule violations by rule, with the chips of their rules; nothing without any. */
@@ -220,8 +232,8 @@ function problemSection(dataset, entries, month, hardChips) {
   if (!entries) return append(section, [h('p.alert.alert-error', {}, t('check.problems.failed'))]);
   const hard = entries.filter((e) => e.hit.level === 'HARD');
   if (!hard.length) return hardChips ? section : null;
-  return append(section, [h('p.muted', {}, t('check.problems.count', { count: hard.length })), groupProblems(hard, 'rule').map((g) => fold(
-    [groupLabel('rule', g), ' ', h('span.muted', {}, `(${g.entries.length})`)], h('ul.check-list', {}, g.entries.map((e) => entryItem(e, 'rule', areaName, shiftCodes(dataset), month)))))]);
+  return append(section, [h('p.muted', {}, t('check.problems.count', { count: hard.length })), groupProblems(hard, 'rule').map((g) => group(
+    [groupLabel('rule', g), ' · ', h('span.muted', {}, String(g.entries.length))], h('ul.check-list', {}, g.entries.map((e) => entryItem(e, 'rule', areaName, shiftCodes(dataset), month)))))]);
 }
 
 /**
@@ -256,16 +268,16 @@ function qualitySection(dataset, entries, month) {
   function draw() {
     const shown = filterProblems(entries, filter);
     list.replaceChildren(h('p.muted', {}, t('check.problems.count', { count: shown.length })),
-      ...groupProblems(shown, by).map((g) => fold([groupLabel(by, g), ' ', h('span.muted', {}, `(${g.entries.length})`)],
+      ...groupProblems(shown, by).map((g) => group([groupLabel(by, g), ' · ', h('span.muted', {}, String(g.entries.length))],
         h('ul.check-list', {}, g.entries.map((e) => entryItem(e, by, areaName, shiftCodes(dataset), month))))));
   }
   draw();
   return [top, section];
 }
 
-/** Heading of a group: the rule with its level, the person or "ohne Person", the day or "ganzer Monat". */
+/** Heading of a group: the rule, the person or "ohne Person", the day or "ganzer Monat". */
 function groupLabel(by, g) {
-  if (by === 'rule') return `${constraintLabel({ id: g.key })} · ${LEVEL[g.level] ?? g.level}`;
+  if (by === 'rule') return constraintLabel({ id: g.key });
   if (by === 'person') return g.person ? personName(g.person) : t('check.noPerson');
   return g.key ? dayLabel(g.key) : t('roster.chipMonth');
 }
@@ -291,7 +303,7 @@ function entryItem(e, by, areaName, shiftCode, month) {
 const timelineLink = (areaId, date) => (areaId && date ? `#/zeitachse/${encodeURIComponent(areaId)}/${date}` : '#/zeitachse');
 
 /** Open demand of the month by day: area, time, missing count, the functions of the area and who could be asked; nothing without any. */
-function gapSection(ctx, dataset, analysis, ask) {
+function gapSection(ctx, dataset, analysis, ask, popover) {
   const section = h('section.check-section', { id: 'check-gaps' }, h('h2', {}, t('check.gaps.title'), info(t('help.check.gaps'), t('check.gaps.title'))));
   if (!analysis) return append(section, [h('p.alert.alert-error', {}, t('check.problems.failed'))]);
   const gaps = analysis.gaps ?? [];
@@ -299,34 +311,27 @@ function gapSection(ctx, dataset, analysis, ask) {
   // the same words as the headline of the Dienstplan
   section.append(h('p.check-headline', {}, planHeadline({ open: openDuties(gaps, dataset.shifts), uncoveredHours: analysis.uncoveredHours }).text));
   const areaName = new Map(dataset.areas.map((a) => [a.id, a.name]));
-  const days = new Map();
-  for (const g of [...gaps].sort((a, b) => a.from.localeCompare(b.from) || a.areaId.localeCompare(b.areaId))) {
-    const day = g.from.slice(0, 10);
-    if (!days.has(day)) days.set(day, []);
-    days.get(day).push(g);
-  }
-  [...days].forEach(([day, list]) => section.append(fold([dayLabel(day), ' ', h('span.muted', {}, `(${list.length})`)], h('ul.check-list', {}, list.map((g) => gapItem(ctx, dataset, areaName, g, ask))))));
+  section.append(h('div.check-gap-wrap', {}, h('table.data.check-gap-table', {},
+    h('thead', {}, h('tr', {}, [t('check.by.day'), t('timeline.area'), t('check.gaps.time'), t('check.gaps.missing'), ask && t('timeline.gaps.ask')].filter(Boolean)
+      .map((label) => h('th', { scope: 'col' }, label)))),
+    h('tbody', {}, [...gaps].sort((a, b) => a.from.localeCompare(b.from) || a.areaId.localeCompare(b.areaId))
+      .map((g) => gapItem(ctx, dataset, areaName, g, ask, popover))))));
   return section;
 }
 
-/** One gap with the functions (shifts) of its area at that time and, on demand, who could be asked. */
-function gapItem(ctx, dataset, areaName, g, ask) {
-  // a gap of a day or more (gaps over several days are merged) concerns every shift of the area
+/** One row per gap, including the shifts of its area and a candidate popover on demand. */
+function gapItem(ctx, dataset, areaName, g, ask, popover) {
   const window = { from: g.from.slice(11, 16), to: g.to.slice(11, 16) };
   const whole = parseLocalDateTime(g.to) - parseLocalDateTime(g.from) >= 1440;
   const codes = dataset.shifts.filter((s) => s.areaId === g.areaId && (whole || windowOverlapsShift(window, s))).map((s) => s.code);
-  const item = h('li.gap-item', {}, h('strong', {}, gapLabel(g, areaName.get(g.areaId))),
-    codes.length > 0 && h('span.muted', {}, t('check.gaps.functions', { codes: codes.join(', ') })),
-    h('a', { href: timelineLink(g.areaId, g.from.slice(0, 10)) }, t('check.toTimeline')));
-  // loaded on demand: one request per gap
-  const toggle = h('button.btn-link', { type: 'button', 'aria-expanded': 'false', onclick: () => {
-    const open = item.querySelector('.candidates');
-    toggle.setAttribute('aria-expanded', String(!open));
-    if (open) open.remove();
-    else item.append(candidateList({ api: ctx.api, month: ctx.month, gap: g, dataset, onSet: () => ctx.setMonth(ctx.month) }));
-  } }, t('check.gaps.candidates'));
-  if (ask) item.append(toggle);
-  return item;
+  return h('tr.gap-item', {},
+    h('td', {}, dayLabel(g.from.slice(0, 10))),
+    h('td', {},
+      h('a', { href: timelineLink(g.areaId, g.from.slice(0, 10)), 'aria-label': `${areaName.get(g.areaId) ?? g.areaId}: ${t('check.toTimeline')}` }, areaName.get(g.areaId) ?? g.areaId),
+      codes.length > 0 && info(t('check.gaps.functions', { codes: codes.join(', ') }), areaName.get(g.areaId) ?? g.areaId)),
+    h('td', {}, gapTime(g)), h('td', {}, String(g.required - g.planned)),
+    ask && h('td', {}, candidateButton(popover, { api: ctx.api, month: ctx.month, gap: g, dataset,
+      onSet: () => { popover.close(); ctx.setMonth(ctx.month); } })));
 }
 
 /** Findings on the master data with what to do and where. */

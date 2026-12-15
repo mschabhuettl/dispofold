@@ -6,7 +6,8 @@ import { addDays, dayLabel, epochMinutes, formatLocalDateTime, monthDates, weekd
 import { fmt, h } from '../lib/dom.js';
 import { cellsEditable, personName } from '../lib/grid-model.js';
 import { t } from '../lib/texts.js';
-import { candidateList } from './candidate-list.js';
+import { candidateButton } from './candidate-list.js';
+import { createPopover } from './grid-shared.js';
 import { coverageChart, coverageLegend } from './coverage-chart.js';
 
 const LABEL_WIDTH = 200;
@@ -15,6 +16,7 @@ const LABEL_WIDTH = 200;
 export async function render(root, ctx, [linkArea, linkDate] = []) {
   const { api, month, canEdit } = ctx;
   const [dataset, initialState, period] = await Promise.all([ctx.dataset(), api.planState(month), api.period(month).catch(() => null)]);
+  const popover = createPopover('.candidate-button');
   let state = initialState;
   const dates = monthDates(month);
   const known = (id) => dataset.areas.some((a) => a.id === id);
@@ -77,6 +79,7 @@ export async function render(root, ctx, [linkArea, linkDate] = []) {
   }
 
   async function draw() {
+    popover.close();
     const gen = ++generation;
     const { start, end } = range();
     const events = [];
@@ -127,17 +130,10 @@ export async function render(root, ctx, [linkArea, linkDate] = []) {
       : h('p.muted', {}, segments.length ? t('timeline.noGaps') : ''));
   }
 
-  /** Shows or hides a row below the gap with the list of who could be asked. */
+  /** Opens the candidate list at the gap button. */
   function askButton(g) {
     const gap = { areaId, from: formatLocalDateTime(g.from), to: formatLocalDateTime(g.to) };
-    const button = h('button.btn.btn-secondary.btn-small', { type: 'button', 'aria-expanded': 'false', onclick: () => {
-      const row = button.closest('tr');
-      const open = row.nextElementSibling?.classList.contains('candidates-row');
-      if (open) row.nextElementSibling.remove();
-      else row.after(h('tr.candidates-row', {}, h('td', { colspan: 5 }, candidateList({ api, month, gap, dataset, onSet: afterSet }))));
-      button.setAttribute('aria-expanded', String(!open));
-    } }, t('candidates.title'));
-    return button;
+    return candidateButton(popover, { api, month, gap, dataset, onSet: afterSet });
   }
 
   /** A duty was set from the list: new plan, coverage and drawing. */
@@ -157,6 +153,7 @@ export async function render(root, ctx, [linkArea, linkDate] = []) {
   setTimeout(draw, 0);
   return () => {
     disposed = true;
+    popover.close();
     window.removeEventListener('resize', onResize);
     document.removeEventListener('themechange', draw);
     timeline?.destroy();

@@ -14,7 +14,8 @@ Krankmeldungen ein, besetzt offene Dienste und druckt den Plan. Planen und das E
 2. **Suche:** zeigt nur Personen, deren Name oder Kürzel den Text enthält.
 3. **Anzeige:** „Nachname Vorname“ (Standard) oder „Kürzel“ in der ersten Spalte; der Browser merkt sich die Wahl.
 4. **Ausgabe:** **Drucken**, der Export als XLSX, CSV und JSON und **Monat abschließen**.
-5. **Legende:** zugeklappt; ein Klick öffnet sie, der Browser merkt sich die Wahl.
+5. **Legende:** ein Knopf öffnet die Zeichen und Farben in einem zweispaltigen Popover über dem Plan.
+   Escape oder der Schließen-Knopf schließt ihn und setzt den Fokus zurück. Beim nächsten Laden ist er geschlossen.
 6. **Lücken:** die Zahl der Lücken je Tag. Die Zeile bleibt beim Scrollen unter den Tagen stehen; ein Klick
    auf eine Zahl listet die Lücken des Tages, jede mit der Liste
    [Wer kann einspringen?](#wer-kann-einspringen).
@@ -142,7 +143,7 @@ neu (siehe [Planen](planen.md#wie-soll-geplant-werden)). Ein Beispiel mit Bilder
 
 ![Wer kann einspringen? bei einer Lücke](../screenshots/anfrage.png)
 
-Diese Liste steht bei jeder Lücke: im **Dienstplan** nach einem Klick auf die Zahl in der Zeile **Lücken**,
+Diese Liste öffnet sich als Popover über der Seite bei jeder Lücke: im **Dienstplan** nach einem Klick auf die Zahl in der Zeile **Lücken**,
 unter **Funktionen** nach einem Klick auf eine Zelle der Zeile „offen“, in der Lückenliste der **Zeitachse** und
 unter **Prüfen**, **Lücken**. Sie nennt alle Personen des Bereichs, die an dem Tag frei sind (kein Dienst,
 keine Abwesenheit, nicht fixiert) und eine Schicht des Bereichs in dieser Lücke übernehmen können, ohne dass ein
@@ -213,10 +214,10 @@ auf einer Zeitachse. Sie beantwortet die Frage „Wann genau fehlt jemand, und w
 4. **Besetzung gegen Bedarf:** die Mindestbesetzung (gestrichelt), die Höchstbesetzung und die geplante Besetzung
    als Fläche. Wo die Fläche unter der Mindestbesetzung liegt, ist die Lücke rot schraffiert.
 5. **Lücken im Zeitraum:** jede Lücke mit Von, Bis, der größten Zahl fehlender Personen und den Personenstunden.
-   **Wer kann einspringen?** in einer Zeile (Spalte **Anfrage**) klappt darunter die Personen auf, die diese Lücke
-   übernehmen können.
+   **Wer kann einspringen?** in einer Zeile (Spalte **Anfrage**) öffnet einen Popover mit den Personen, die diese
+   Lücke übernehmen können. Escape schließt ihn und setzt den Fokus zurück auf den Knopf.
 
-Die Links **Zeitachse** unter **Prüfen** öffnen diesen Reiter gleich auf Bereich und Tag des Eintrags.
+Die Bereichslinks in den Lücken und die Links **Zeitachse** unter **Prüfen** öffnen diesen Reiter gleich auf Bereich und Tag des Eintrags.
 
 ![Die Zeitachse im dunklen Design](../screenshots/zeitachse-dunkel.png)
 

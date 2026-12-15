@@ -1,6 +1,6 @@
 // Playwright check of the header and status line of "Dienstplan" (#/plan) and "Plan nach Funktion" (#/funktionen):
 // Planen and Stopp in one row, solver options, Plan fixieren and Fixierungen lösen under a collapsed "Erweitert", the
-// "Ausgabe" menu (Drucken, exports, Monat abschließen), the legend collapsed and remembered, the coloured headline with
+// "Ausgabe" menu (Drucken, exports, Monat abschließen), the legend in a transient popover, the coloured headline with
 // one verdict and one number and without the raw score; on the Prüfen page the score in words, the figures that are no
 // errors said so and the rule chips with their list; the sticky gap rows, the checklist before closing the month with
 // its second confirm and what follows, and what viewers see (no chips). "Planen" with duties asks how (gaps only once
@@ -69,7 +69,7 @@ async function menuItems(page) {
   return items;
 }
 
-const legendOpen = (page) => page.locator('details.legend-box').evaluate((d) => d.open);
+const legendOpen = (page) => page.locator('.legend-popover').count().then((n) => n > 0);
 
 /** Top of an element relative to the visible area of the grid below the day header. */
 const belowHeader = (page, selector) => page.evaluate((sel) => {
@@ -119,15 +119,20 @@ try {
   await page.keyboard.press('Tab');
   check('Tab closes the menu', await page.locator('#output-menu').isHidden() && await toggle.getAttribute('aria-expanded') === 'false');
 
-  // legend: collapsed by default, remembered after a reload
-  check('legend collapsed', !(await legendOpen(page)));
-  await page.locator('details.legend-box > summary').click();
-  await page.reload();
-  await page.locator('.roster-wrap table').waitFor();
-  check('legend open after reload', await legendOpen(page));
-  check('planner legend: on request and absence types', await page.locator('.legend-box .cell-code.on-request').count() === 1
-    && await page.locator('.legend-box .cell-code.absence.tinted').count() > 0);
-  await page.locator('details.legend-box > summary').click();
+  // The legend overlays the grid and forgets its open state on reload.
+  check('legend initially closed', !(await legendOpen(page)));
+  const gridTop = await page.locator('.roster-wrap').evaluate((e) => e.getBoundingClientRect().top);
+  await page.locator('.legend-button').focus();
+  await page.keyboard.press('Enter');
+  check('legend opens without moving the grid', await legendOpen(page)
+    && await page.locator('.roster-wrap').evaluate((e) => e.getBoundingClientRect().top) === gridTop);
+  check('planner legend: on request and absence types', await page.locator('.legend-popover .cell-code.on-request').count() === 1
+    && await page.locator('.legend-popover .cell-code.absence.tinted').count() > 0);
+  check('legend uses two columns', (await page.locator('.legend-popover .legend').evaluate((e) => getComputedStyle(e).gridTemplateColumns)).split(' ').length === 2);
+  await page.keyboard.press('Escape');
+  check('legend Escape restores button focus', !(await legendOpen(page)) && await page.locator('.legend-button').evaluate((b) => document.activeElement === b));
+  await page.keyboard.press('Space');
+  check('Space opens the legend', await legendOpen(page));
   await page.reload();
   await page.locator('.roster-wrap table').waitFor();
   check('legend closed after reload', !(await legendOpen(page)));
@@ -701,10 +706,14 @@ try {
   const gapCell = page.locator(`[data-cell="gaps|${sick.date}"]`);
   await gapCell.click();
   await page.locator('.popover .candidates[data-loaded]').first().waitFor({ timeout: 10000 });
+  // All lists of this day are requested together; finish loading before testing the separate write.
+  await page.waitForFunction(() => [...document.querySelectorAll('.popover .candidates')].every((list) => list.dataset.loaded === 'true'));
   const offered = await page.locator('.popover .candidates li').count();
   check('sick note: the gap lists who can take it', offered > 0, String(offered));
   const taker = await page.locator('.popover .candidates li button').first().getAttribute('aria-label');
+  const setResponse = page.waitForResponse((response) => response.url().endsWith(`/api/plans/${month}/cells`) && response.request().method() === 'PUT');
   await page.locator('.popover .candidates li button').first().click();
+  check('the candidate duty is saved', (await setResponse).status() === 200);
   await page.locator('#toast').filter({ hasText: 'gesetzt und fixiert' }).waitFor({ timeout: 30000 });
   const gapsFilled = (await api(page, `/api/plans/${month}/analysis`)).gaps.filter((g) => g.from.slice(0, 10) === sick.date && g.areaId === sickShift.areaId);
   check('a click in the list fills the gap', gapsFilled.length < gapsNow.length
@@ -770,11 +779,11 @@ try {
     && await viewer.locator('.roster-wrap .cell-btn[aria-haspopup]').count() === 0);
   const viewerItems = await menuItems(viewer);
   check('viewer: menu only Drucken', viewerItems.length === 1 && viewerItems[0] === 'Drucken', viewerItems.join(', '));
-  await viewer.locator('details.legend-box > summary').click();
+  await viewer.locator('.legend-button').click();
   check('viewer legend: no on-request marker, no absence types, ABW',
-    await viewer.locator('.legend-box .cell-code.on-request').count() === 0
-    && await viewer.locator('.legend-box .cell-code.absence.tinted').count() === 0
-    && await viewer.locator('.legend-box .cell-code.absence').filter({ hasText: 'ABW' }).count() === 1);
+    await viewer.locator('.legend-popover .cell-code.on-request').count() === 0
+    && await viewer.locator('.legend-popover .cell-code.absence.tinted').count() === 0
+    && await viewer.locator('.legend-popover .cell-code.absence').filter({ hasText: 'ABW' }).count() === 1);
   check('viewer print legend: no absence types', await viewer.locator('.print-only .legend .cell-code.absence.tinted').count() === 0);
   await open(viewer, 'funktionen');
   check('viewer function legend: no on-request marker', await viewer.locator('.legend .cell-code.on-request').count() === 0);

@@ -31,11 +31,14 @@ export function candidateRequest(c) {
 }
 
 /** One line for a gap of the analysis: area, time and how many are missing. */
-export function gapLabel(gap, areaName) {
+export function gapTime(gap) {
   const from = parseLocalDateTime(gap.from);
   const to = parseLocalDateTime(gap.to);
   const sameDay = gap.from.slice(0, 10) === gap.to.slice(0, 10) || (to - from <= 1440 && formatTime(to) === '00:00');
-  const time = sameDay ? `${formatTime(from)}-${formatTime(to)}`
+  return sameDay ? `${formatTime(from)}-${formatTime(to)}`
     : `${formatTime(from)}-${dayLabel(gap.to.slice(0, 10))} ${formatTime(to)}`;
-  return t('candidates.gap', { area: areaName ?? gap.areaId, time, count: gap.required - gap.planned });
+}
+
+export function gapLabel(gap, areaName) {
+  return t('candidates.gap', { area: areaName ?? gap.areaId, time: gapTime(gap), count: gap.required - gap.planned });
 }
