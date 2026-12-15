@@ -354,7 +354,7 @@ export function mock() {
       return ok(settings);
     }
     if (is('POST', 'zuordnung/vorschlaege')) {
-      if (!settings.root) return error(400, 'plugin.sp5.noFolder', {}, 'Der Ordner fehlt (Einstellungen der Erweiterung)');
+      if (!settings.root) return error(400, 'plugin.sp5.noFolder', {}, 'Der Ordner fehlt (Daten übernehmen → Ordner)');
       const basis = query?.get('basis') || null;
       if (basis && !['groups', 'families'].includes(basis)) return error(400, 'plugin.sp5.failed', {}, `Grundlage der Vorschläge unbekannt: ${basis}`);
       return ok(proposals(body, settings.proposals.discarded, basis, settings.path === 'familien'));
@@ -399,7 +399,7 @@ export function mock() {
       return { status: 200, raw: Buffer.from(`${csv}\r\n`, 'utf8'), type: 'text/csv; charset=utf-8', download: `dispofold-sp5-bericht-${run.request.month}.csv` };
     }
     if (is('POST', 'zuordnung/pruefen')) return ok({ errors: mappingErrors(body) });
-    if (is('POST', 'zuordnung/codes')) return ok(codes(body));
+    if (is('POST', 'zuordnung/codes')) return settings.root ? ok(codes(body)) : error(400, 'plugin.sp5.noFolder', {}, 'Der Ordner fehlt');
     if (path === 'vergleich' && (method === 'GET' || method === 'POST')) {
       if (!run) return noRun();
       const corrections = query?.get('korrekturen') !== 'false';
