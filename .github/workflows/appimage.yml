@@ -1,11 +1,26 @@
 name: AppImage
 
 # The AppImage (docs/release.md, "AppImage") of this commit, built for x86_64 and aarch64 on Ubuntu 22.04 (glibc
-# 2.35) with a throwaway update key, and tested: the built-in updater from inside the AppImage, the window self-test
-# without FUSE on Ubuntu 24.04, and in containers of other distributions without WebKitGTK. Publishes nothing; the
-# release builds the same with its own key (release.yml).
+# 2.35) and tested: the built-in updater from inside an AppImage built with a throwaway update key, the window
+# self-test without FUSE on Ubuntu 24.04 and in containers of other distributions without WebKitGTK. Called by the
+# release (publish): the same build once more with the release's update key compiled in (checked), that file
+# self-tested and uploaded with its SHA-256 file. On a branch push it publishes nothing.
 on:
+  workflow_call:
+    inputs:
+      version:
+        description: version x.y.z of the AppImage
+        required: true
+        type: string
+      publish:
+        description: build with the release's update key and upload to the release of the tag
+        required: true
+        type: boolean
+    secrets:
+      RELEASE_TOKEN:
+        required: false
   push:
+    branches: ["**"] # not for tags: the release calls this workflow itself
     paths:
       - scripts/desktop/appimage-tools.sh
       - scripts/desktop/check-appimage-runtime.py
@@ -18,6 +33,11 @@ on:
 
 permissions:
   contents: read
+
+env:
+  API: ${{ vars.API_URL || github.api_url }}
+  UPLOAD_ORIGIN: ${{ vars.API_URL }}
+  VERSION: ${{ inputs.version || '0.0.0' }}
 
 jobs:
   build:
@@ -43,6 +63,9 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
+      - name: Version into the builds
+        if: inputs.publish
+        run: scripts/release/set-version.sh "$GITHUB_REF_NAME"
       - name: Rust
         run: |
           command -v cargo >/dev/null || curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
@@ -68,23 +91,44 @@ jobs:
           }
           JAVA
           echo "DISPOFOLD_UPDATE_PUBLIC_KEY=$(java "$RUNNER_TEMP/key/KeyGen.java" "$RUNNER_TEMP/key/test-signing.key")" >> "$GITHUB_ENV"
-      - name: AppImage
-        run: scripts/desktop/package.sh 0.0.0 appimage appimage-out
+      - name: AppImage with the throwaway key
+        run: scripts/desktop/package.sh "$VERSION" appimage appimage-out
       - name: Size
         run: ls -l appimage-out
-      - name: The application of a newer version 0.0.1, with the same key
+      - name: The application of a newer version, with the same key
         run: |
-          (cd backend && ./mvnw -B -q package -DskipTests -Dquarkus.profile=desktop -Dquarkus.application.version=0.0.1 \
-            -Ddispofold.update.public-key="$DISPOFOLD_UPDATE_PUBLIC_KEY")
-          cp -r backend/target/quarkus-app "$RUNNER_TEMP/app-0.0.1"
+          IFS=. read -r major minor patch <<<"$VERSION"
+          echo "NEXT=$major.$minor.$((patch + 1))" >> "$GITHUB_ENV"
+          (cd backend && ./mvnw -B -q package -DskipTests -Dquarkus.profile=desktop \
+            -Dquarkus.application.version="$major.$minor.$((patch + 1))" -Ddispofold.update.public-key="$DISPOFOLD_UPDATE_PUBLIC_KEY")
+          cp -r backend/target/quarkus-app "$RUNNER_TEMP/app-next"
       - name: Built-in updater from inside the AppImage
         run: |
           scripts/desktop/test-appimage-update.sh appimage-out/*.AppImage "$RUNNER_TEMP/key/test-signing.key" \
-            "$RUNNER_TEMP/app-0.0.1" 0.0.1
+            "$RUNNER_TEMP/app-next" "$NEXT"
+      - name: AppImage of the release, with the release's update key
+        if: inputs.publish
+        run: |
+          DISPOFOLD_UPDATE_PUBLIC_KEY='' scripts/desktop/package.sh "$VERSION" appimage appimage-release
+          ls -l appimage-release
+      - name: The release's AppImage holds the update key of backend/pom.xml, not the throwaway one
+        if: inputs.publish
+        run: |
+          work=$(mktemp -d)
+          img=$(realpath appimage-release/Dispofold-"$VERSION"-linux-*.AppImage)
+          (cd "$work" && "$img" --appimage-extract > /dev/null)
+          jar=$(find "$work/squashfs-root" -path '*/app/dispofold-launcher.jar' | head -n 1)
+          printf '%s\n' 'class Key { public static void main(String[] a) {' \
+            '  System.out.println(app.dispofold.desktop.update.BundleVerifier.PUBLIC_KEY); } }' > "$work/Key.java"
+          got=$(java -cp "$jar" "$work/Key.java") # the JDK of the job: the bundled runtime has no compiler
+          want=$(sed -n 's:.*<dispofold.update.public-key>\(.*\)</dispofold.update.public-key>.*:\1:p' backend/pom.xml)
+          [ -n "$want" ] && [ "$got" = "$want" ] || { echo "update key in the AppImage: $got, expected $want"; exit 1; }
+          echo "update key in the AppImage: the release's ($got)"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: appimage-${{ matrix.runner }}
-          path: appimage-out/*.AppImage
+          # in the release the file that is shipped (the throwaway build only for the updater test)
+          path: ${{ inputs.publish && 'appimage-release' || 'appimage-out' }}/*.AppImage
           if-no-files-found: error
           retention-days: 3
 
@@ -122,7 +166,7 @@ jobs:
       - name: Self-test
         run: |
           chmod +x appimage/*.AppImage
-          scripts/desktop/test-appimage.sh appimage/*.AppImage 0.0.0 selftest "${{ matrix.image }}"
+          scripts/desktop/test-appimage.sh appimage/*.AppImage "$VERSION" selftest "${{ matrix.image }}"
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -134,3 +178,32 @@ jobs:
             selftest/window-*.png
           if-no-files-found: ignore
           retention-days: 3
+
+  upload:
+    # only in the release: the tested AppImage files with their SHA-256 file
+    if: inputs.publish
+    needs: [build, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: appimage-ubuntu-22.04*
+          path: release-assets
+          merge-multiple: true
+      - name: SHA-256
+        run: |
+          cd release-assets
+          ls -l
+          test -f "Dispofold-$VERSION-linux-x86_64.AppImage" && test -f "Dispofold-$VERSION-linux-aarch64.AppImage"
+          sha256sum -- *.AppImage > "dispofold-$VERSION-appimage-SHA256SUMS.txt"
+          cat "dispofold-$VERSION-appimage-SHA256SUMS.txt"
+      - name: Upload to the release
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload release-assets
