@@ -731,6 +731,15 @@ fn front_end(linux: bool, sandbox: bool, selftest: bool, args: &Args, software: 
     }
 }
 
+/// Whether the program sets `WEBKIT_DISABLE_DMABUF_RENDERER=1`: with software rendering (`software`, the reason) for
+/// every window, the program window and the small window "Dispofold läuft" of the browser front end, unless the
+/// variable is set already (`set`). There it is the faster renderer (A7 measurement), and without it WebKitGTK's
+/// DMA-BUF renderer opens a GLES context, whose library (`libGLESv2.so.2`) a system without a GPU may lack: libepoxy
+/// then aborts. Not with a GPU, because it also turns off hardware acceleration (WebKitGTK 2.52: policy "never").
+fn dmabuf_off(software: Option<&str>, set: bool) -> bool {
+    software.is_some() && !set
+}
+
 /// Environment variables that open WebKit's remote inspector (an unauthenticated loopback port).
 fn inspector_vars(keys: impl Iterator<Item = std::ffi::OsString>) -> Vec<std::ffi::OsString> {
     keys.filter(|k| k.to_string_lossy().to_ascii_uppercase().starts_with("WEBKIT_INSPECTOR")).collect()
@@ -748,6 +757,88 @@ const WEBVIEW2_MISSING: &str = "Dispofold braucht die Microsoft Edge WebView2-La
 #[cfg_attr(not(windows), allow(dead_code))]
 fn webview_missing<E>(window: bool, version: Result<String, E>) -> Option<&'static str> {
     (window && version.is_err()).then_some(WEBVIEW2_MISSING)
+}
+
+/// Linux: the libraries of EGL and OpenGL ES that WebKitGTK loads through libepoxy at run time (libepoxy aborts the
+/// program without them), each with its package as `[Debian/Ubuntu, Fedora, openSUSE]` and whether only the DMA-BUF
+/// renderer needs it. libEGL: WebKitGTK also asks EGL for the render device without that renderer (UI process,
+/// WebProcessPoolGLib.cpp, drmMainDevice). libGLESv2: only the GL context of the accelerated drawing (with
+/// WEBKIT_DISABLE_DMABUF_RENDERER WebKitGTK 2.48 to 2.50 turns accelerated compositing off, and the web process
+/// creates no EGL display for a page without WebGL). A deb or rpm brings both along, the Flatpak and the snap their
+/// own; an AppImage takes them from the system.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+const GL_LIBRARIES: [(&str, [&str; 3], bool); 2] = [
+    ("libEGL.so.1", ["libegl1", "libglvnd-egl", "libglvnd"], false),
+    ("libGLESv2.so.2", ["libgles2", "libglvnd-gles", "libglvnd"], true),
+];
+
+/// The family of the distribution in `os_release` (the content of /etc/os-release, its ID and then ID_LIKE): the
+/// index into the packages of [`GL_LIBRARIES`]; None for another one.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn os_family(os_release: &str) -> Option<usize> {
+    let value = |key: &str| {
+        os_release.lines().find_map(|l| l.trim().strip_prefix(key)?.strip_prefix('=')).map(|v| v.trim().trim_matches(['"', '\'']))
+    };
+    let ids = value("ID").into_iter().chain(value("ID_LIKE").into_iter().flat_map(str::split_whitespace));
+    ids.map(str::to_ascii_lowercase).find_map(|id| match id.as_str() {
+        "debian" | "ubuntu" => Some(0),
+        "fedora" | "rhel" | "centos" => Some(1),
+        "suse" | "opensuse" | "sles" => Some(2),
+        _ if id.starts_with("opensuse") => Some(2),
+        _ => None,
+    })
+}
+
+/// The message about the missing libraries `missing` (names from [`GL_LIBRARIES`]), with their packages on the
+/// distribution of `os_release` when it is a known one.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn gl_missing_text(missing: &[&str], os_release: &str) -> String {
+    let family = os_family(os_release);
+    let mut packages: Vec<&str> =
+        GL_LIBRARIES.iter().filter(|(l, ..)| missing.contains(l)).filter_map(|(_, p, _)| Some(p[family?])).collect();
+    packages.dedup();
+    let what = if packages.is_empty() {
+        "das Paket mit dieser Bibliothek".to_string()
+    } else {
+        format!("{} {}", if packages.len() == 1 { "das Paket" } else { "die Pakete" }, packages.join(" und "))
+    };
+    format!(
+        "Dispofold braucht die Grafikbibliothek {}. Sie fehlt auf diesem Computer.\n\nBitte {what} installieren oder die IT \
+         fragen und Dispofold danach neu starten.",
+        missing.join(" und ")
+    )
+}
+
+/// Whether WebKitGTK draws with its DMA-BUF renderer, so with EGL and OpenGL ES: `WEBKIT_DISABLE_DMABUF_RENDERER`
+/// (`value`) unset or "0", as WebKit reads it.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn dmabuf_renderer(value: Option<&std::ffi::OsStr>) -> bool {
+    value.is_none_or(|v| v == "0")
+}
+
+/// The libraries of [`GL_LIBRARIES`] that WebKitGTK needs, with or without its DMA-BUF renderer (`dmabuf`).
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn gl_needed(dmabuf: bool) -> Vec<&'static str> {
+    GL_LIBRARIES.iter().filter(|(.., only_dmabuf)| dmabuf || !only_dmabuf).map(|(name, ..)| *name).collect()
+}
+
+/// Linux: the libraries of `names` that the system cannot load.
+#[cfg(target_os = "linux")]
+fn missing_gl_libraries(names: Vec<&'static str>) -> Vec<&'static str> {
+    names
+        .into_iter()
+        .filter(|name| {
+            let c = std::ffi::CString::new(*name).expect("no NUL in the name");
+            // SAFETY: dlopen with a valid C string; the handle is only closed again
+            let handle = unsafe { libc::dlopen(c.as_ptr(), libc::RTLD_LAZY | libc::RTLD_LOCAL) };
+            if handle.is_null() {
+                return true;
+            }
+            // SAFETY: a handle dlopen returned, closed once
+            unsafe { libc::dlclose(handle) };
+            false
+        })
+        .collect()
 }
 
 fn main() {
@@ -807,10 +898,29 @@ fn main() {
             std::process::exit(1);
         }
     }
-    if software.is_some() && !use_browser && std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
-        // the fastest WebKitGTK renderer for software rendering (A7 measurement); only then, because it also turns off
-        // hardware acceleration (WebKitGTK 2.52: policy "never"), which a window with a GPU needs
+    if dmabuf_off(software.as_deref(), std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_some()) {
         std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    }
+    #[cfg(target_os = "linux")]
+    {
+        // WebKitGTK without EGL or OpenGL ES (an AppImage on a system without them): libepoxy would abort without a
+        // word for someone who started it from the file manager, so a German message with the package
+        let dmabuf = dmabuf_renderer(std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").as_deref());
+        let missing = missing_gl_libraries(gl_needed(dmabuf));
+        if !missing.is_empty() {
+            let text = gl_missing_text(&missing, &std::fs::read_to_string("/etc/os-release").unwrap_or_default());
+            if core.selftest.is_some() {
+                eprintln!("dispofold: {text}");
+            } else {
+                rfd::MessageDialog::new()
+                    .set_level(rfd::MessageLevel::Error)
+                    .set_title("Dispofold")
+                    .set_description(text)
+                    .set_buttons(rfd::MessageButtons::Ok)
+                    .show();
+            }
+            std::process::exit(1);
+        }
     }
 
     let mut builder = tauri::Builder::default();
@@ -990,6 +1100,51 @@ mod tests {
         assert_eq!(front(true, false, false, &["--window"], Some("x")), Front::Window);
         assert_eq!(front(true, false, false, &["--browser"], None), Front::Browser { software: None });
         assert_eq!(front(true, false, false, &["--browser"], Some("x")), Front::Browser { software: None });
+    }
+
+    #[test]
+    fn software_rendering_turns_the_dmabuf_renderer_off_also_for_the_window_of_the_browser_front_end() {
+        // no GPU: the program chooses the browser, its small window draws in software like the program window
+        assert_eq!(front(true, false, false, &[], Some("no GPU")), Front::Browser { software: Some("no GPU".into()) });
+        assert!(dmabuf_off(Some("no GPU"), false));
+        // with a GPU, also with --browser, WebKitGTK keeps its accelerated renderer
+        assert!(!dmabuf_off(None, false));
+        // a value of the user's own stays as it is
+        assert!(!dmabuf_off(Some("no GPU"), true));
+    }
+
+    #[test]
+    fn the_dmabuf_renderer_unless_the_variable_says_otherwise_as_webkit_reads_it() {
+        use std::ffi::OsStr;
+        assert!(dmabuf_renderer(None));
+        assert!(dmabuf_renderer(Some(OsStr::new("0"))));
+        assert!(!dmabuf_renderer(Some(OsStr::new("1"))));
+        assert!(!dmabuf_renderer(Some(OsStr::new("yes"))));
+        // libGLESv2 only for that renderer, libEGL always
+        assert_eq!(gl_needed(true), ["libEGL.so.1", "libGLESv2.so.2"]);
+        assert_eq!(gl_needed(false), ["libEGL.so.1"]);
+    }
+
+    #[test]
+    fn the_packages_of_the_gl_libraries_by_the_family_in_os_release() {
+        let ubuntu = "NAME=\"Ubuntu\"\nID=ubuntu\nID_LIKE=debian\nVERSION_ID=\"24.04\"\n";
+        let mint = "ID=linuxmint\nID_LIKE=\"ubuntu debian\"\n";
+        let rocky = "ID=\"rocky\"\nID_LIKE=\"rhel centos fedora\"\n";
+        let tumbleweed = "ID=\"opensuse-tumbleweed\"\nID_LIKE=\"opensuse suse\"\n";
+        let leap = "ID=\"opensuse-leap\"\nID_LIKE=\"suse opensuse\"\n";
+        let families = ["ID=debian\n", ubuntu, mint, "ID=fedora\n", rocky, tumbleweed, leap, "ID=arch\n", ""].map(os_family);
+        assert_eq!(families, [Some(0), Some(0), Some(0), Some(1), Some(1), Some(2), Some(2), None, None]);
+        // VERSION_ID is no ID
+        assert_eq!(os_family("VERSION_ID=fedora\n"), None);
+        let text = gl_missing_text(&["libGLESv2.so.2"], ubuntu);
+        assert!(text.contains("libGLESv2.so.2") && text.contains("das Paket libgles2 installieren"), "{text}");
+        let text = gl_missing_text(&["libEGL.so.1", "libGLESv2.so.2"], "ID=fedora\n");
+        assert!(text.contains("die Pakete libglvnd-egl und libglvnd-gles"), "{text}");
+        // openSUSE: one package for both
+        let text = gl_missing_text(&["libEGL.so.1", "libGLESv2.so.2"], tumbleweed);
+        assert!(text.contains("das Paket libglvnd installieren"), "{text}");
+        let text = gl_missing_text(&["libGLESv2.so.2"], "ID=arch\n");
+        assert!(text.contains("das Paket mit dieser Bibliothek"), "{text}");
     }
 
     #[test]
