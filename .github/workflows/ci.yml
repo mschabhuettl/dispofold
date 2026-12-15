@@ -496,7 +496,7 @@ jobs:
     if: vars.WINDOWS_TEST == 'true'
     needs: [windows-build]
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     env:
       MS_PACKAGE_IDENTITY_NAME: Dispofold.Test
       MS_PUBLISHER_ID: CN=Dispofold Test
@@ -541,7 +541,9 @@ jobs:
           if (Test-Path $real) { throw "$real exists before the start" }
           Start-Process "shell:AppsFolder\$env:pfn!Dispofold"
           for ($i = 0; $i -lt 120 -and -not (Test-Path "$real\daten"); $i++) { Start-Sleep 1 }
-          "data folder after about $i s:"
+          # the program now waits for the password; whatever it writes until then is written
+          Start-Sleep 15
+          "data folder after about $i + 15 s:"
           Get-ChildItem -Recurse $real -ErrorAction SilentlyContinue | ForEach-Object FullName
           Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -like "$env:install\*" } |
             Format-Table -AutoSize ProcessId, Name, ExecutablePath | Out-String -Width 300
@@ -570,6 +572,9 @@ jobs:
           $extra = Get-ChildItem "$real\versionen" -ErrorAction SilentlyContinue | Where-Object Name -ne 'state.json'
           if ($extra) { throw "versionen holds more than state.json: $($extra.Name)" }
           if (-not (Test-Path "$real\daten\db")) { throw 'no database in the real data folder' }
+          $virtual = Join-Path $env:LOCALAPPDATA "Packages\$env:pfn\LocalCache\Local\Dispofold"
+          "virtualized copy ${virtual}: $(Test-Path $virtual)"
+          if (Test-Path $virtual) { throw 'data written into the virtualized AppData of the package' }
           $after = (Get-ChildItem -Recurse -File $env:install | Measure-Object).Count
           $before = [int](Get-Content "$env:RUNNER_TEMP\files-before.txt")
           "files in the program folder before/after: $before / $after"
@@ -586,6 +591,24 @@ jobs:
           "data left in ${real}:"; Get-ChildItem $real -ErrorAction SilentlyContinue | ForEach-Object Name
           if (Get-AppxPackage $env:MS_PACKAGE_IDENTITY_NAME) { throw 'still installed' }
           if (-not (Test-Path "$real\daten\db")) { throw 'the data went with the package' }
+      - name: Windows App Certification Kit (report only, the Store runs its own)
+        shell: pwsh
+        run: |
+          $kit = 'C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcert.exe'
+          if (-not (Test-Path $kit)) { 'App Certification Kit not on this runner'; exit 0 }
+          New-Item -ItemType Directory wack | Out-Null
+          & $kit reset | Out-Null
+          & $kit test -appxpackagepath "$env:RUNNER_TEMP\Dispofold-test-signed.msix" -reportoutputpath "$pwd\wack\report.xml"
+          "appcert exit code $LASTEXITCODE"
+          Get-Content wack\report.xml -ErrorAction SilentlyContinue | Select-Object -First 400
+          Remove-AppxPackage (Get-AppxPackage $env:MS_PACKAGE_IDENTITY_NAME -ErrorAction SilentlyContinue).PackageFullName -ErrorAction SilentlyContinue
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: msix-wack-report
+          path: wack
+          if-no-files-found: ignore
+          retention-days: 7
 
   compose:
     runs-on: ubuntu-latest
