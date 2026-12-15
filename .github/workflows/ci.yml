@@ -478,6 +478,8 @@ jobs:
           $quiet = (Get-ItemProperty $key).QuietUninstallString
           "QuietUninstallString: $quiet"
           if ($quiet -notmatch 'uninstall\.exe" /S$') { throw 'no silent uninstall command in the uninstall entry' }
+          # a package manager's marker (Chocolatey writes it after the setup): the uninstaller removes it with the folder
+          [IO.File]::WriteAllText((Join-Path $env:LOCALAPPDATA 'Dispofold\PACKAGE_MANAGER'), "choco upgrade dispofold`r`n")
           winget uninstall --product-code Dispofold --silent --accept-source-agreements --disable-interactivity
           if ($LASTEXITCODE -ne 0) { throw "winget uninstall exit code $LASTEXITCODE" }
           # the NSIS uninstaller copies itself to the temporary folder and goes on from there; the entry goes last
