@@ -288,6 +288,22 @@ class SupervisorTest {
     }
 
     @Test
+    void inAPackageTheBundledVersionRefusesDataOfANewerOne() throws IOException {
+        // snap revert with the data outside the revisions: the older revision's bundled 1.0.0 finds data of 1.1.0
+        supervisor.managed = true;
+        VersionState state = state();
+        state.lastStarted = "1.1.0";
+        Files.createDirectories(folders.stateFile().getParent());
+        state.write(folders.stateFile());
+        assertThat(supervisor.run("pw")).isEqualTo(1);
+        assertThat(runner.started).isEmpty();
+        assertThat(ui.events).containsExactly("failed desktop.version.dataNewer");
+        assertThat(ui.messages).anyMatch(m -> m.contains("mindestens Version 1.1.0"));
+        assertThat(Files.readString(folders.db().resolve("dispofold.mv.db"))).isEqualTo("data before update");
+        assertThat(state().lastStarted).isEqualTo("1.1.0");
+    }
+
+    @Test
     void undeletableOldVersionDoesNotStopTheNewOne() throws IOException {
         // 1.1.0, then 1.2.0, then 1.3.0: committing 1.3.0 removes 1.1.0, which is locked (Windows file lock).
         supervisor.deleter = dir -> {
