@@ -292,6 +292,7 @@ test('a corrections file loaded or removed in the fold: the preview shown is ask
   globalThis.document = { ...saved, addEventListener: (type, fn) => { (listeners[type] ??= []).push(fn); } };
   const connected = Object.getOwnPropertyDescriptor(FakeElement.prototype, 'isConnected');
   Object.defineProperty(FakeElement.prototype, 'isConnected', { configurable: true, get: () => true });
+  globalThis.location = { hash: '#/uebernehmen/xx/uebernehmen' };
   try {
     const { ctx, calls } = setup();
     const current = { changedSinceImport: true, people: [] };
@@ -301,6 +302,10 @@ test('a corrections file loaded or removed in the fold: the preview shown is ask
     await Promise.all((listeners['corrections-changed'] ?? []).map((f) => f()));
     await tick();
     assert.equal(calls.filter((c) => c[0] === 'preview').length, 2, 'the preview follows the corrections now in effect');
+    // a source that leads elsewhere on the same event (its read no longer holds): no preview with the old read
+    await Promise.all([...(listeners['corrections-changed'] ?? []).map((f) => f()), (async () => { location.hash = '#/uebernehmen/xx/monat'; })()]);
+    await tick();
+    assert.equal(calls.filter((c) => c[0] === 'preview').length, 2, 'the page was left: nothing asked');
     // the import through a plugin's own page: the preview with its confirmation goes
     const flow = importFlow(ctx, 'xx', () => ({ month: '2027-01' }), { current });
     await flow.button('Übernehmen').click();
@@ -310,6 +315,7 @@ test('a corrections file loaded or removed in the fold: the preview shown is ask
     assert.equal(flow.button('Jetzt übernehmen'), undefined);
     assert.ok(el.button('Übernehmen'));
   } finally {
+    delete globalThis.location;
     globalThis.document = saved;
     if (connected) Object.defineProperty(FakeElement.prototype, 'isConnected', connected);
     else delete FakeElement.prototype.isConnected;

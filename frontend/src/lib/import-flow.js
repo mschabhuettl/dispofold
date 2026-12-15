@@ -248,11 +248,17 @@ export function takeOverStep(ctx, { via, current = null, blockers = [], onDone =
   }, true);
   run.id = 'take-over-run';
   showPreview();
-  // the corrections changed before the import: the preview is asked again, a question shown before goes
+  // the corrections changed before the import: a question or preview shown before goes, and the preview is asked
+  // again a moment later if the page still stands (a source may lead elsewhere on the same event, its read no longer
+  // holding)
   const changed = () => {
     if (imported) return;
     result.replaceChildren();
-    showPreview();
+    preview.replaceChildren();
+    previewShown = false;
+    sync();
+    const at = location.hash;
+    setTimeout(() => { if (location.hash === at && !imported) showPreview(); }, 0);
   };
   return h('div', {}, corrections && correctionsFold(ctx, current, steps, changed), shown,
     h('div.toolbar', {}, h('label.check-inline', {}, keep, t('data.import.keep')), info(t('help.import.keep'), t('data.import.keep')), run,
