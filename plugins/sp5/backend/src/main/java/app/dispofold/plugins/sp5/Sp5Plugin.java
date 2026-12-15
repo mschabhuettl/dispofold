@@ -156,7 +156,7 @@ public class Sp5Plugin implements Plugin, ImportSource {
         String to = request == null || request.path("to").isNull() ? null : request.path("to").asText(null);
         if (!s.path("mapping").isObject()) {
             throw PluginErrors.error(Status.BAD_REQUEST, "plugin.sp5.noMapping", Map.of(),
-                    "Die Zuordnung fehlt (Einstellungen der Erweiterung)");
+                    "Die Zuordnung fehlt (Daten übernehmen → Zuordnung)");
         }
         byte[] mappingFile = bytes(s.path("mapping"));
         Map<String, Object> mapping = mapping(mappingFile);
@@ -249,12 +249,12 @@ public class Sp5Plugin implements Plugin, ImportSource {
         String path = settings.path("path").asText("");
         if (root == null || root.isEmpty()) {
             throw PluginErrors.error(Status.BAD_REQUEST, "plugin.sp5.noFolder", Map.of(),
-                    "Der Ordner fehlt (Einstellungen der Erweiterung)");
+                    "Der Ordner fehlt (Daten übernehmen → Ordner)");
         }
         Path folder = host.files().resolve(root, path);
         if (!Files.isDirectory(folder)) {
             throw PluginErrors.error(Status.BAD_REQUEST, "plugin.sp5.noFolder", Map.of(),
-                    "Der Ordner fehlt (Einstellungen der Erweiterung)");
+                    "Der Ordner fehlt (Daten übernehmen → Ordner)");
         }
         try (Stream<Path> files = Files.list(folder)) {
             for (Path f : files.toList()) {
