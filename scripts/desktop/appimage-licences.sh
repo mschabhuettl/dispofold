@@ -41,6 +41,10 @@ owner() {
 
 declare -A packages=()
 while IFS= read -r lib; do
+  # a copy of a library of the bundled Java runtime (linuxdeploy follows its dependencies): its licence is the
+  # runtime's (usr/lib/Dispofold/runtime/legal), only an identical copy counts
+  copy=$(cd "$ROOT" && find usr/lib/Dispofold/runtime -type f -name "${lib##*/}" -print -quit)
+  if [ -n "$copy" ] && cmp -s "$ROOT/$copy" "$ROOT/$lib"; then continue; fi
   pkg=$(owner "$lib") || fail "no single package owns $lib (looked under /usr/lib and /lib, then by its name)"
   for p in ${pkg//,/ }; do packages[$p]=$lib; done
 done < <(cd "$ROOT" && find usr/lib -path usr/lib/Dispofold -prune -o -type f -name '*.so*' -print | sort)
