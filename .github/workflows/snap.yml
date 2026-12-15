@@ -86,7 +86,9 @@ jobs:
         # installed (snapd copies the folder), the copy changed in 2, back to 1: its data as they were
         run: |
           base=$HOME/snap/dispofold
-          r1=$(readlink "$base/current")
+          # the revision snapd runs (the link current in the user's folder follows only at the next start)
+          rev() { snap list dispofold | awk 'NR == 2 {print $3}'; }
+          r1=$(rev)
           # the folder the program takes without --data: $XDG_DATA_HOME/dispofold inside the snap
           # shellcheck disable=SC2016 # expanded inside the snap
           inside=$(systemd-run --user --wait --pipe --quiet --collect -E HOME snap run --shell dispofold -c 'printf %s "$XDG_DATA_HOME"')
@@ -107,14 +109,15 @@ jobs:
           echo 'revision 2 of the revert check' | sudo tee r2/revert-check > /dev/null
           sudo snap pack r2 r2-out
           sudo snap install --dangerous r2-out/*.snap
-          r2=$(readlink "$base/current")
+          r2=$(rev)
           echo "revisions: $r1 then $r2"
+          ls -la "$base"
           [ "$r2" != "$r1" ]
           [ "$(sums "$r2")" = "$before" ] || { echo "the data were not copied to $r2"; exit 1; }
           echo 'changed in revision 2' > "$base/$r2/.local/share/dispofold/changed-in-2"
           [ "$(sums "$r2")" != "$before" ]
           sudo snap revert dispofold
-          [ "$(readlink "$base/current")" = "$r1" ]
+          [ "$(rev)" = "$r1" ]
           [ "$(sums "$r1")" = "$before" ] || { echo "the data of $r1 differ after the revert"; exit 1; }
           echo "revert to $r1: its data as before revision $r2 (database included)"
           snap list --all dispofold
