@@ -24,7 +24,7 @@ class FakeElement extends FakeNode {
   all() { return this.children.flatMap((c) => (c instanceof FakeElement ? [c, ...c.all()] : [])); }
   byId(id) { return this.all().find((e) => (e.attributes.id ?? e.id) === id); }
   async fire(type, event = {}) { await Promise.all((this.listeners[type] ?? []).map((f) => f(event))); }
-  focus() { globalThis.focused = this; }
+  focus() { globalThis.focused = this; document.activeElement = this; }
 }
 globalThis.Node = FakeNode;
 globalThis.document = { createElement: (tag) => new FakeElement(tag), addEventListener() {}, removeEventListener() {}, getElementById: () => null };
