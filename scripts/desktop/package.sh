@@ -96,12 +96,17 @@ case "$TARGET" in
     "$ROOT/scripts/desktop/appimage-tools.sh"
     # libjvm.so is part of the bundled Java runtime (runtime/lib/server), loaded by its java launcher; linuxdeploy,
     # which follows the dependencies of every ELF file in the AppImage, would look for it on the system
-    LINUXDEPLOY_EXCLUDED_LIBRARIES='libjvm.so' tauri --bundles appimage --verbose # --verbose: linuxdeploy's output
+    # the pinned AppImage runtime of appimage-tools.sh, instead of the newest download of appimagetool
+    LDAI_RUNTIME_FILE=${XDG_CACHE_HOME:-$HOME/.cache}/dispofold/appimage-runtime-$(uname -m) \
+      LINUXDEPLOY_EXCLUDED_LIBRARIES='libjvm.so' tauri --bundles appimage --verbose # --verbose: linuxdeploy's output
     "$ROOT/scripts/desktop/appimage-tools.sh" --check
     no_build_paths target/release/dispofold
     images=(target/release/bundle/appimage/Dispofold_"${VERSION}"_*.AppImage)
     [ "${#images[@]}" = 1 ] || { echo "expected one AppImage: ${images[*]}"; exit 1; }
     cp "${images[0]}" "$OUT/Dispofold-$VERSION-linux-$(uname -m).AppImage"
+    runtime=${XDG_CACHE_HOME:-$HOME/.cache}/dispofold/appimage-runtime-$(uname -m)
+    if cmp -s -n "$(stat -c %s "$runtime")" "$runtime" "${images[0]}"; then echo "AppImage runtime: the pinned one"
+    else echo "AppImage runtime: differs from the pinned file (sections written by appimagetool?)"; fi
     ;;
   windows)
     # Windows SDK and CRT pinned; the cache is reused between builds
