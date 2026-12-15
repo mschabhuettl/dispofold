@@ -134,7 +134,9 @@ docker compose pull
 docker compose up -d
 ```
 
-Die Registry hat die Images für amd64 und arm64 unter demselben Namen; Docker holt die des Servers.
+Die Registry hat die Images für amd64 und arm64 unter demselben Namen; Docker holt die des Servers. Tags: die
+Version (`1.2.3`), `1.2` für den neuesten Patch dieser Version und `latest` für die neueste Version. Für `TAG`
+in `.env` die Version eintragen: Ein Update ist dann ein bewusster Schritt (siehe [Update](#update)).
 
 ### Reverse Proxy, HTTPS und Anmeldebegrenzung
 
