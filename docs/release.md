@@ -285,7 +285,7 @@ Was er zeigt: alle Bau-, Test- und Upload-Jobs mit dem Entwurf, die Übergabe de
 nicht zeigt: alles, was nach außen geht (siehe oben), die echten Schlüssel und `pages`.
 
 Ein Tag-Lauf bleibt, wie er war: Der Modus steht nur in festen Formen, die bei einem Tag den alten Ausdruck
-ergeben (`... && github.event_name != 'workflow_dispatch'` am Ende einer Bedingung, `$TAG` ist dort der Tag).
+ergeben (`... && github.event_name != 'workflow_dispatch'` am Ende einer Bedingung, `$RELEASE_TAG` ist dort der Tag).
 `scripts/release/check-probe-paths.py` prüft das in der CI, dazu: kein Secret und nichts nach außen im Probelauf,
 die Jobs, die nie im Probelauf laufen dürfen, und die Liste `scripts/release/probe-paths.txt`, welcher Job und
 Schritt in welchem Modus läuft (nach einer Änderung am Workflow mit `--write` neu schreiben und die Änderung
@@ -294,6 +294,15 @@ lesen). In aufgerufenen Workflows ist `github.event_name` der des Aufrufers, als
 (`scripts/release/probe-cleanup.sh`) löscht nur ein Release mit genau dem Tag `probe-<Lauf-Nummer>`, das ein Entwurf
 ist, zweimal geprüft und über seine Nummer (Test gegen eine Attrappe der API: `test-probe-cleanup.sh`). Bleibt
 trotzdem ein Entwurf `probe-*` stehen, ihn unter **Releases** von Hand löschen.
+
+Dateien aus einem Probelauf sind mit Wegwerf-Schlüsseln signiert und nicht weiterzugeben. Sie tragen die echte
+Versionsnummer; deshalb löscht `probe-cleanup` am Ende auch alle Artefakte des Laufs
+(`scripts/release/probe-artifacts.sh`), bis auf die Diagnose der Selbsttests (Ergebnis, Log, Bildschirmfotos von
+macOS, Linux arm64 und Flatpak), und prüft, dass nichts anderes übrig ist. Die Artefakte, die nur `release.yml`
+erzeugt und liest, heißen im Probelauf `probe-...` und bleiben höchstens einen Tag. Einen gescheiterten Probelauf
+nicht mit „Re-run failed jobs“ wiederholen (der Entwurf ist dann schon gelöscht), sondern neu starten. Die CI des
+Laufs (`ci`) läuft wie bei einem Push auf `main`, also mit den Teilen, die ein Tag auslässt (etwa der Test des
+Flatpak-Repositorys); scheitert sie, bricht der Probelauf vor dem Entwurf ab.
 
 ## Snap
 
