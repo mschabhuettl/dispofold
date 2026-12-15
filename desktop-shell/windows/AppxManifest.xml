@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Manifest of the MSIX package for the Microsoft Store (scripts/desktop/msix.ps1, docs/release.md).
+     The placeholders are filled by scripts/desktop/msix-manifest.py at build time: the identity from the environment
+     (MS_PACKAGE_IDENTITY_NAME, MS_PUBLISHER_ID, MS_PUBLISHER_DISPLAY_NAME), the version from the release.
+     Variant U (default): the lines marked U turn file system write virtualization off. The program keeps its data in the
+     real %LOCALAPPDATA%\Dispofold as the setup does (they stay when the package is removed), and the JDK's Unix domain
+     sockets in the temporary folder work. Variant V (fallback, msix.ps1 -Variant V) leaves the marked lines out. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap3 desktop desktop6 rescap">
+  <Identity Name="{{IDENTITY_NAME}}" Publisher="{{PUBLISHER}}" Version="{{VERSION}}" ProcessorArchitecture="x64"/>
+  <Properties>
+    <DisplayName>Dispofold</DisplayName>
+    <PublisherDisplayName>{{PUBLISHER_DISPLAY_NAME}}</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization><!--U-->
+  </Properties>
+  <Dependencies>
+    <!-- 1903: the first build that honours FileSystemWriteVirtualization -->
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.18362.0" MaxVersionTested="10.0.26100.0"/>
+  </Dependencies>
+  <Resources>
+    <Resource Language="de-DE"/>
+  </Resources>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust"/>
+    <rescap:Capability Name="unvirtualizedResources"/><!--U-->
+  </Capabilities>
+  <Applications>
+    <Application Id="Dispofold" Executable="dispofold.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Dispofold" Description="Dienstplanung für Leitstellen"
+        BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" Square71x71Logo="Assets\SmallTile.png"
+          Square310x310Logo="Assets\LargeTile.png" ShortName="Dispofold"/>
+      </uap:VisualElements>
+      <Extensions>
+        <!-- "dispofold" on the command line starts the packaged program with its options (docs/desktop.md) -->
+        <uap3:Extension Category="windows.appExecutionAlias" Executable="dispofold.exe"
+          EntryPoint="Windows.FullTrustApplication">
+          <uap3:AppExecutionAlias>
+            <desktop:ExecutionAlias Alias="dispofold.exe"/>
+          </uap3:AppExecutionAlias>
+        </uap3:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+</Package>
