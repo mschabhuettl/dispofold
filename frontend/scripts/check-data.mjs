@@ -1,5 +1,5 @@
-// Playwright check of Daten übernehmen and Ausgeben (mock API): the menus of planners and viewers, the tabs, old
-// addresses, Einstellungen
+// Playwright check of Daten übernehmen and Ausgeben (mock API): planner and viewer menus, the Ausgeben and Monate
+// tabs, old addresses, Einstellungen
 // opening on its first tab, whichever was used last; Übernehmen with a dataset file in two steps (Einlesen changes nothing) and the month of
 // the data chosen after it; Monate closing and opening a month; Sichern: sections with intros, corrections file of the corrections in effect
 // (earlier ones and the changes made in Dispofold), loading a corrections file with its summary, import keeping those changes (preview with conflicts, also from
@@ -78,7 +78,8 @@ try {
   for (const [hash, expected] of [
     ['#/plan', 'Dienstplan|Eingaben|Prüfen|Fairness'], ['#/pruefen', 'Dienstplan|Eingaben|Prüfen|Fairness'],
     ['#/person', 'Liste|Bereiche'], ['#/uebernehmen', 'Übernehmen|Sichern'],
-    ['#/monate', ''], ['#/stammdaten', ''], ['#/regeln', 'Regeln|Erweiterungen'],
+    ['#/ausgeben', 'Ausgeben|Monate'], ['#/monate', 'Ausgeben|Monate'],
+    ['#/stammdaten', ''], ['#/regeln', 'Regeln|Erweiterungen'],
   ]) {
     const tabs = await tabsOf(hash);
     check(`the tabs of ${hash}`, tabs === expected, tabs);
@@ -306,7 +307,7 @@ try {
   const viewer = await login('ansicht');
   const viewerMenu = await viewer.$$eval('#nav a', (as) => as.map((a) => a.textContent));
   check('the menu of viewers', viewerMenu.join('|') === 'Planen|Personen', viewerMenu.join('|'));
-  for (const hash of ['#/uebernehmen', '#/monate', '#/sichern', '#/import']) {
+  for (const hash of ['#/uebernehmen', '#/ausgeben', '#/monate', '#/sichern', '#/import']) {
     await viewer.goto(`${base}/?v=${Math.random()}${hash}`);
     await viewer.waitForSelector('#main h1');
     check(`viewers: ${hash} leads to the first page`, viewer.url().endsWith('#/plan'), viewer.url());

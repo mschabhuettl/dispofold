@@ -14,7 +14,7 @@ Dienste und druckt den Plan. Planen und das Ergebnis lesen: [Planen und Prüfen]
    Browser geschlossen wird.
 2. **Suche:** zeigt nur Personen, deren Name oder Kürzel den Text enthält.
 3. **Anzeige:** „Nachname Vorname“ (Standard) oder „Kürzel“ in der ersten Spalte; der Browser merkt sich die Wahl.
-4. **Ausgabe:** **Drucken**, der Export als XLSX, CSV und JSON und **Monat abschließen**.
+4. **Ausgeben:** öffnet die Seite zum Drucken, Exportieren und Abschließen des Monats.
 5. **Legende:** ein Knopf öffnet die Zeichen und Farben in einem zweispaltigen Popover über dem Plan.
    Escape oder der Schließen-Knopf schließt ihn und setzt den Fokus zurück. Beim nächsten Laden ist er geschlossen.
 6. **Lücken:** die Zahl der Lücken je Tag. Die Zeile bleibt beim Scrollen unter den Tagen stehen; ein Klick
@@ -46,7 +46,7 @@ der Zeile (mit Strg an den Anfang oder das Ende des Plans), **Bild auf** und **B
 
 ## Wünsche ansehen
 
-**Wünsche ansehen** (oben neben **Ausgabe**; die Rolle „nur lesen“ sieht keine Wünsche) listet alle Wünsche des
+**Wünsche ansehen** (oben neben **Ausgeben**; die Rolle „nur lesen“ sieht keine Wünsche) listet alle Wünsche des
 Monats mit dem, was der Plan daraus gemacht hat: **erfüllt**, **nicht erfüllt** mit dem Grund oder **nicht gezählt**.
 Die Gründe erklärt [Was daraus wurde](eingaben.md#was-daraus-wurde). Darüber steht die Zahl der erfüllten von den
 gezählten Wünschen. **Person** zeigt nur die Wünsche einer Person, die Zahl in Klammern ist die ihrer Wünsche.
@@ -197,7 +197,7 @@ Frage „Wer macht am 12. die Frühschicht in der Notrufannahme?“.
   **Ein Klick auf eine Zelle der Zeile „offen“** öffnet die Liste [Wer kann einspringen?](#wer-kann-einspringen)
   für die Lücken dieses Tages.
 - Mit den Pfeiltasten bewegt man sich wie im Dienstplan durch die Zellen, Enter öffnet die Auswahl.
-- Das Menü **Ausgabe** hat hier **Drucken** und den Export.
+- **Ausgeben** öffnet die Seite zum Drucken, Exportieren und Abschließen des Monats.
 - Bereich und Suche gibt es hier nicht; die Ansicht zeigt immer alle Bereiche.
 
 ## Bereichs-Zeitachse
@@ -223,13 +223,25 @@ Tag des Eintrags.
 
 ![Die Zeitachse im dunklen Design](../screenshots/zeitachse-dunkel.png)
 
+## Ausgeben
+
+Die Seite **Ausgeben** gilt für den oben gewählten Monat und hat drei Teile:
+
+- **Drucken:** **Nach Personen** oder **Funktionen** wählen und **Drucken** klicken. Die gewählte Ansicht öffnet
+  sich mit dem Druckdialog.
+- **Export:** **Export XLSX**, **Export CSV** oder **Export JSON** speichert den Plan als Datei. Während einer
+  Planung sind die Knöpfe gesperrt.
+- **Monat abschließen:** **Monat abschließen …** öffnet die Prüfliste. Ist der Monat abgeschlossen, führt ein Link
+  zu **Ausgeben**, **Monate**, um ihn wieder zu öffnen.
+
 ## Drucken
 
-![Das Menü Ausgabe](../screenshots/ausgabe.png)
+![Die Seite Ausgeben](../screenshots/ausgabe.png)
 
-**Ausgabe**, **Drucken** in den Ansichten **Nach Personen** und **Funktionen** öffnet den Druckdialog des Browsers (im
-Desktop-Programm den Druckdialog des Systems) mit einer eigenen Druckansicht; die Druckfunktion des Browsers (Strg+P)
-liefert dasselbe. Im Dialog lässt sich auch „Als PDF speichern“ wählen.
+Für Planer liegt **Drucken** auf **Ausgeben**: **Nach Personen** oder **Funktionen** wählen und **Drucken** klicken.
+Die Rolle „nur lesen“ hat den Knopf **Drucken** direkt im **Dienstplan** in beiden Ansichten. Er öffnet den Druckdialog
+des Browsers (im Desktop-Programm den Druckdialog des Systems) mit einer eigenen Druckansicht. Die Druckfunktion des
+Browsers (Strg+P) liefert in der Planansicht dasselbe. Im Dialog lässt sich auch „Als PDF speichern“ wählen.
 
 ![Druckansicht Dienstplan, erste Seite](../screenshots/druck-dienstplan.png)
 
@@ -257,5 +269,5 @@ liefert dasselbe. Im Dialog lässt sich auch „Als PDF speichern“ wählen.
 
 ## Exportieren
 
-Der Export als XLSX (Excel), CSV oder JSON im Menü **Ausgabe** speichert den Plan des Monats als Datei. Einzelheiten,
-auch zum Dateinamen bei Regelverstößen: [Daten und Korrekturdatei](daten.md#exportieren).
+Der Export als XLSX (Excel), CSV oder JSON auf **Ausgeben** speichert für Planer den Plan des Monats als Datei.
+Einzelheiten, auch zum Dateinamen bei Regelverstößen: [Daten und Korrekturdatei](daten.md#exportieren).

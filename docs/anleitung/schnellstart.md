@@ -179,13 +179,13 @@ werden?“; **Nur Lücken füllen** lässt alle anderen Dienste, wie sie sind. A
 
 ## 10. Drucken und den Monat abschließen
 
-Im **Dienstplan** **Ausgabe** (1) öffnen und **Drucken** (2) wählen. Danach **Ausgabe**, **Monat abschließen** (3)
+Unter **Ausgeben** (1) die Ansicht wählen und **Drucken** (2) klicken. Danach **Ausgeben**, **Monat abschließen …** (3)
 und im Fenster noch einmal **Monat abschließen** klicken.
 
-![Das Menü Ausgabe im Dienstplan](../screenshots/schnellstart-10-abschliessen.png)
+![Die Seite Ausgeben](../screenshots/schnellstart-10-abschliessen.png)
 
-So sieht es aus, wenn es geklappt hat: Neben **Status:** steht **abgeschlossen**, und der Plan ist nur noch lesbar. Zum
-Üben lässt sich der Monat unter **Ausgeben**, **Monate** mit **Monat wieder öffnen** wieder öffnen.
+So sieht es aus, wenn es geklappt hat: Im **Dienstplan** steht neben **Status:** **abgeschlossen**, und der Plan ist nur
+noch lesbar. Zum Üben lässt sich der Monat unter **Ausgeben**, **Monate** mit **Monat wieder öffnen** wieder öffnen.
 
 ## Wie es weitergeht
 

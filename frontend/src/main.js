@@ -23,6 +23,7 @@ import * as inputs from './views/inputs.js';
 import * as masterdata from './views/masterdata.js';
 import * as backup from './views/backup.js';
 import * as months from './views/months.js';
+import * as output from './views/output.js';
 import * as takeOver from './views/take-over.js';
 import * as settings from './views/settings.js';
 import * as guide from './views/guide.js';
@@ -49,6 +50,8 @@ const ROUTES = [
   { path: 'pruefen', group: 'plan', label: t('nav.check'), tab: t('nav.tab.problems'), view: check, month: true },
   { path: 'fairness', group: 'plan', label: t('nav.fairness'), tab: t('nav.tab.fairness'),
     view: fairness, month: true, viewer: 'plan' },
+  { path: 'ausgeben', group: 'output', label: t('nav.group.output'), tab: t('nav.group.output'),
+    view: output, month: true },
   { path: 'monate', group: 'output', label: t('nav.months'), tab: t('nav.tab.months'), view: months },
   { path: 'person', group: 'people', label: t('nav.person'), tab: t('nav.tab.peopleList'),
     view: person, month: true, viewer: 'people' },
@@ -70,7 +73,7 @@ const GUIDE_ROUTE = { path: 'anleitung', group: 'guide', label: t('nav.guide'), 
 const INTROS = { plan: t('help.page.plan'), funktionen: t('help.page.funktionen'), zeitachse: t('help.page.zeitachse'),
   pruefen: t('help.page.pruefen'), fairness: t('help.page.fairness'), eingaben: t('help.page.eingaben'), person: t('help.page.person'), bereiche: t('help.page.bereiche'),
   regeln: t('help.page.regeln'), stammdaten: t('help.page.stammdaten'), uebernehmen: t('help.page.uebernehmen'), monate: t('help.page.monate'),
-  sichern: t('help.page.sichern'), einstellungen: t('help.page.einstellungen'),
+  ausgeben: t('help.page.ausgeben'), sichern: t('help.page.sichern'), einstellungen: t('help.page.einstellungen'),
   erweiterungen: t('help.page.erweiterungen'), anleitung: t('help.page.anleitung') };
 const GROUPS = { data: t('nav.group.data'), plan: t('nav.group.plan'), output: t('nav.group.output'),
   people: t('nav.group.people'), masterdata: t('nav.group.masterdata'), settings: t('nav.group.settings') };

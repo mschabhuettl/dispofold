@@ -1,7 +1,7 @@
-// Planen tabs and the secondary view switch stay out of print.
 // Playwright check of the print layouts of "Dienstplan" (#/plan) and "Plan nach Funktion" (#/funktionen): the
-// "Drucken" item of the "Ausgabe" menu exists, and with print media the app chrome is hidden, a header line names month, status and print
-// date, and the month is split into days 1-15 and 16 to the end, each starting a new page. Also for the viewer role.
+// Ausgeben link or viewer Drucken button exists, and print hides the app chrome, tabs and view switch; a header names
+// month, status and print date. The month is split into days 1-15 and 16 to the end, each starting a new page,
+// also for the viewer role.
 // Demo data of the dev server (mock API). With an output folder as argument, it also saves a PDF of each layout.
 //   npm run build && node scripts/check-print.mjs [output folder]     (Chromium via `npx playwright install chromium`)
 import { spawn } from 'node:child_process';
@@ -57,10 +57,11 @@ try {
       await page.emulateMedia({ media: 'screen' });
       await page.goto(`${base}/#/${view}`);
       await page.locator('.roster-wrap table').waitFor();
-      // "Drucken" is in the "Ausgabe" menu
-      await page.getByRole('button', { name: 'Ausgabe' }).click();
-      check(`${name}: button "Drucken"`, await page.locator('button[data-print]').filter({ hasText: 'Drucken' }).isVisible());
-      await page.keyboard.press('Escape');
+      const action = user === 'planung'
+        ? page.locator('#main a.btn-secondary[href="#/ausgeben"]')
+        : page.locator('button[data-print]').filter({ hasText: 'Drucken' });
+      check(`${name}: output action`, await action.isVisible());
+      if (user === 'ansicht') check(`${name}: print help`, Boolean(await action.getAttribute('title')));
       check(`${name}: print layout hidden on screen`, await page.locator('.print-only').isHidden());
       await page.emulateMedia({ media: 'print' });
       for (const chrome of ['.sidebar', '.topbar', '.toolbar', '.page-tabs', '.page-views',

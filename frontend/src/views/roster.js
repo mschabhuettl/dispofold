@@ -17,7 +17,7 @@ import { t } from '../lib/texts.js';
 import { createUndo } from '../lib/undo.js';
 import { gapsWithCandidates } from './candidate-list.js';
 import { cellChoice, createPopover, dayClass, dayHeader, legendBox, lightThemeWhilePrinting, rovingGrid, stickyHeights } from './grid-shared.js';
-import { closeMonth, exportItems, outputMenu, printItem } from './plan-output.js';
+import { printItem } from './plan-output.js';
 import { emptyStart } from './empty-start.js';
 import { openWishOverview } from './wish-overview.js';
 
@@ -30,6 +30,8 @@ const NAME_LABELS = { short: t('functions.names.short'), full: t('functions.name
 
 export async function render(root, ctx, params = []) {
   const { api, month, canEdit } = ctx;
+  const printOnOpen = sessionStorage.getItem('print-on-open') === 'plan';
+  if (printOnOpen) sessionStorage.removeItem('print-on-open');
   const [dataset, initialPeriod, initialState] = await Promise.all([ctx.dataset(), api.period(month), api.planState(month)]);
   let period = initialPeriod;
   let state = initialState;
@@ -109,9 +111,7 @@ export async function render(root, ctx, params = []) {
       dataset.people.length > 0 && legendBox(legend(dataset, canEdit), popover),
       // all wishes of the month with their result, for planners (viewers get no wishes)
       canEdit && h('button.btn.btn-secondary', { type: 'button', id: 'wish-overview-open', onclick: () => openWishes() }, t('roster.wishes')),
-      outputMenu(() => [printItem(), canEdit && exportItems(api, month, state.solving),
-        // planners close the month here as well as under Daten → Monate
-        canEdit && !closed() && h('button', { type: 'button', disabled: state.solving, onclick: () => closeMonth(ctx) }, t('import.finalize'))])),
+      canEdit ? h('a.btn.btn-secondary', { href: '#/ausgeben' }, t('nav.group.output')) : printItem()),
     canEdit && h('div.toolbar.plan-actions', {},
       h('div.btn-row', {}, btnSolve, btnStop),
       // solver options and fixing the whole plan: rarely needed, collapsed
@@ -752,6 +752,9 @@ export async function render(root, ctx, params = []) {
   });
   drawTable();
   drawStatus();
+  requestAnimationFrame(() => {
+    if (!disposed && root.isConnected && printOnOpen) window.print();
+  });
   // #/plan/<person>/<day> (cellHref): the cell another page links to
   if (params[0] && params[1]) requestAnimationFrame(() => { if (!disposed) showCell(params[0], params[1]); });
   if (state.solving) timer = setTimeout(poll, POLL_INTERVAL_MS);

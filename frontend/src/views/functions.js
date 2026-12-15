@@ -9,7 +9,7 @@ import { needsRulesForCategories, onRequestTest } from '../lib/restrictions.js';
 import { t } from '../lib/texts.js';
 import { gapsWithCandidates } from './candidate-list.js';
 import { cellChoice, createPopover, dayClass, dayHeader, legendBox, lightThemeWhilePrinting, rovingGrid, stickyHeights } from './grid-shared.js';
-import { exportItems, outputMenu, printItem } from './plan-output.js';
+import { printItem } from './plan-output.js';
 
 const NAME_LABELS = { short: t('functions.names.short'), full: t('functions.names.full') };
 /** Lines of gaps a cell of the "offen" row shows on screen; more are summarised (print shows them all). */
@@ -17,6 +17,8 @@ const GAP_LINES = 3;
 
 export async function render(root, ctx) {
   const { api, month, canEdit } = ctx;
+  const printOnOpen = sessionStorage.getItem('print-on-open') === 'funktionen';
+  if (printOnOpen) sessionStorage.removeItem('print-on-open');
   const [dataset, period, initialState] = await Promise.all([ctx.dataset(), api.period(month), api.planState(month)]);
   let state = initialState;
   let analysis = state.plan.assignments.length && !state.solving ? await api.analysis(month).catch(() => null) : null;
@@ -49,7 +51,7 @@ export async function render(root, ctx) {
     state.plan.status === 'CLOSED' && h('p.alert', {}, canEdit ? t('roster.closedHint') : t('common.closedReadonly')),
     h('div.toolbar', {}, h('div.field', {}, h('label', { for: 'fn-names' }, t('functions.names')), nameSelect), h('span.spacer', {}),
       legendBox(legend(canEdit), popover),
-      outputMenu(() => [printItem(), canEdit && exportItems(api, month, state.solving)])),
+      canEdit ? h('a.btn.btn-secondary', { href: '#/ausgeben' }, t('nav.group.output')) : printItem()),
     table,
     print,
   ]);
@@ -225,6 +227,9 @@ export async function render(root, ctx) {
     if (canEdit && state.plan.assignments.length) api.markIssued(month).catch(() => {});
   });
   draw();
+  requestAnimationFrame(() => {
+    if (!disposed && root.isConnected && printOnOpen) window.print();
+  });
   return () => {
     disposed = true;
     popover.close();

@@ -108,7 +108,7 @@ Feiertagen.
 ![Daten, Monate](../screenshots/daten-monate.png)
 
 Unter **Ausgeben**, **Monate** stehen die Monate mit Daten oder Plan, je Zeile der Zustand (**offen** oder
-**abgeschlossen**) und der Stand des Plans. **Monat abschließen …** zeigt dieselbe Prüfliste wie auf dem Dienstplan,
+**abgeschlossen**) und der Stand des Plans. **Monat abschließen …** zeigt dieselbe Prüfliste wie auf **Ausgeben**,
 **Monat wieder öffnen** öffnet einen abgeschlossenen Monat nach einer Rückfrage. Ein Klick auf den Monat wählt ihn und
 öffnet den Dienstplan. Mehr dazu unter [Monat abschließen](monatsabschluss.md).
 
@@ -146,8 +146,8 @@ wählen und dessen Plan unter **Plan importieren** zurückholen.
   [datenformat.md](../datenformat.md). Die Datei lässt sich später wieder einlesen und übernehmen. Sie enthält
   personenbezogene Daten (auch Stundenkonten, Einschränkungen und Familienregeln) und ist entsprechend sicher
   aufzubewahren.
-- **Plan Jänner 2027 exportieren** (mit dem gewählten Monat) als XLSX (Excel), CSV oder JSON, hier oder im Menü
-  **Ausgabe** des Dienstplans. XLSX ist zum Weiterbearbeiten in einer Tabellenkalkulation, CSV für andere
+- **Plan Jänner 2027 exportieren** (mit dem gewählten Monat) als XLSX (Excel), CSV oder JSON, hier oder auf der Seite
+  **Ausgeben**. XLSX ist zum Weiterbearbeiten in einer Tabellenkalkulation, CSV für andere
   Programme, JSON zum späteren **Plan importieren**. Im Programmfenster der Desktop-Version landet die Datei im
   Ordner Downloads, eine Meldung nennt den Namen.
 - Während einer Planung ist der Export gesperrt.

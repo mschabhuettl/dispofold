@@ -1,4 +1,3 @@
-// Uses the Planen menu for Prüfen and Fairness; Monate is under Ausgeben.
 // Takes the PNG screenshots of the guide (docs/anleitung/) and the README with Playwright (dev dependency, Chromium via
 // `npx playwright install chromium`), synthetic demo data only:
 //   npm run build && SEED_DEMO=1 BASE_URL=http://localhost:8080 APP_USER=planer APP_PASSWORD=... \
@@ -10,7 +9,7 @@
 //    the empty start, demo data from there and again from Daten übernehmen, a person, demand, inputs, planning,
 //    a sick note after
 //    planning from a cell, who can take the open duty, planning again with "Nur Lücken füllen", closing the month, the
-//    corrections file and the summary of one to load),
+//    corrections file and the summary of one to load, with print and closing on Ausgeben),
 //    then the month is opened again and the screens and dialogs of every page are taken, a few with numbered marks
 //    (the guide refers to the numbers). A release notice is answered in the browser (GET /api/release), the instance
 //    checks nothing. The person and days of the sick note are SICK below if that person has duties on both days, else
@@ -485,12 +484,13 @@ async function serverPhase() {
   await both(page, 'beispiel-neu-geplant-ganz', 'beispiel-neu-geplant', [['.statusbar .plan-headline', 1], [cell(sick.from), 2, 'top', true]],
     ['.statusbar', cell(sick.from), cell(sick.to)]);
 
-  // 10. print and close the month (Schnellstart 10: the menu Ausgabe)
-  await page.locator('[aria-controls="output-menu"]').click();
-  await mark(page, [['[aria-controls="output-menu"]', 1], [page.locator('#output-menu').getByRole('button', { name: 'Drucken', exact: true }), 2, 'left'],
-    [page.locator('#output-menu').getByRole('button', { name: 'Monat abschließen', exact: true }), 3, 'left']]);
+  // 10. print and close the month on Ausgeben (Schnellstart 10)
+  await open(page, base, 'ausgeben', '#output-print');
+  await mark(page, [['#nav a[data-group="output"]', 1],
+    [page.getByRole('button', { name: 'Drucken', exact: true }), 2, 'left'],
+    [page.getByRole('button', { name: 'Monat abschließen …', exact: true }), 3, 'left']]);
   await shot(page, 'schnellstart-10-abschliessen');
-  await page.locator('#output-menu').getByRole('button', { name: 'Monat abschließen', exact: true }).click();
+  await page.getByRole('button', { name: 'Monat abschließen …', exact: true }).click();
   await page.locator('dialog.dialog').waitFor();
   await clip(page, 'beispiel-abschluss', ['dialog.dialog']);
   await page.locator('dialog.dialog .btn-primary').click();
@@ -553,8 +553,8 @@ async function serverPhase() {
   }
   await page.emulateMedia({ colorScheme: 'light' });
   await open(page, base, 'plan', 'table.roster');
-  await mark(page, [['#area', 1], ['#search', 2], ['#roster-names', 3], ['[aria-controls="output-menu"]', 4], ['.legend-button', 5],
-    ['tr.sticky-gaps th', 6]]);
+  await mark(page, [['#area', 1], ['#search', 2], ['#roster-names', 3], ['#main a[href="#/ausgeben"]', 4],
+    ['.legend-button', 5], ['tr.sticky-gaps th', 6]]);
   await shot(page, 'dienstplan-teile');
   await page.locator('.legend-button').click();
   await clip(page, 'legende', ['.legend-popover']);
@@ -564,10 +564,10 @@ async function serverPhase() {
   await page.locator('.popover').waitFor();
   await clip(page, 'zelle', ['.popover', anyCell]);
   await page.keyboard.press('Escape');
-  await page.locator('[aria-controls="output-menu"]').click();
-  await clip(page, 'ausgabe', ['[aria-controls="output-menu"]', '#output-menu']);
+  await open(page, base, 'ausgeben', '#output-print');
+  await clip(page, 'ausgabe', ['#main']);
   // the close dialog with open points (the gaps of the 12th): closing only after "Trotzdem abschließen"
-  await page.locator('#output-menu').getByRole('button', { name: 'Monat abschließen', exact: true }).click();
+  await page.getByRole('button', { name: 'Monat abschließen …', exact: true }).click();
   await page.locator('dialog.dialog #close-anyway').waitFor();
   await clip(page, 'abschluss-offen', ['dialog.dialog']);
   await page.locator('dialog.dialog').getByRole('button', { name: 'Abbrechen', exact: true }).click();
@@ -795,7 +795,7 @@ async function serverPhase() {
   await login(viewer, base, viewerUser, viewerPassword);
   await open(viewer, base, 'plan', 'table.roster');
   await mark(viewer, [['#nav a[data-group="plan"]', 1, 'end'], ['#user-role', 2, 'bottom'],
-    ['[aria-controls="output-menu"]', 3]]);
+    ['button[data-print]', 3]]);
   await shot(viewer, 'nur-lesen');
   await viewer.context().close();
 }

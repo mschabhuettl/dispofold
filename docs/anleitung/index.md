@@ -32,10 +32,10 @@ Bildern.
    **Planen** (die von Hand gesetzten Zellen bleiben dabei fixiert). Ist der Plan schon ausgehängt, bei der Frage
    „Wie soll geplant werden?“ **Nur Lücken füllen** wählen. Siehe
    [Von Hand ändern und fixieren](plan-bearbeiten.md#von-hand-ändern-und-fixieren).
-6. **Drucken und exportieren:** im **Dienstplan** das Menü **Ausgabe**: **Drucken** oder Export als XLSX, CSV
+6. **Drucken und exportieren:** unter **Ausgeben**, **Drucken** oder Export als XLSX, CSV
    oder JSON. Siehe [Drucken](plan-bearbeiten.md#drucken) und [Exportieren](daten.md#exportieren).
-7. **Monat abschließen:** im Menü **Ausgabe** oder unter **Ausgeben**, **Monate**. Die Zahlen des Monats kommen in die
-   Historie, der nächste Monat baut darauf auf. Siehe [Monat abschließen](monatsabschluss.md).
+7. **Monat abschließen:** unter **Ausgeben**, **Monat abschließen …** oder **Ausgeben**, **Monate**. Die Zahlen
+   des Monats kommen in die Historie, der nächste Monat baut darauf auf. Siehe [Monat abschließen](monatsabschluss.md).
 8. **Änderungen zurückgeben:** Wurden Personen oder Bedarf in Dispofold geändert, die Korrekturdatei für das
    Exportprogramm speichern. Siehe [Korrekturdatei](daten.md#korrekturdatei).
 

@@ -224,10 +224,10 @@ anderer Personen.
 
 ## 10. Den Monat abschließen
 
-1. **Dienstplan**, **Ausgabe** (1), **Monat abschließen** (3). **Drucken** (2) im selben Menü öffnet vorher die
+1. **Ausgeben** (1), **Monat abschließen …** (3). **Drucken** (2) auf derselben Seite öffnet vorher die
    Druckansicht (siehe [Drucken](plan-bearbeiten.md#drucken)).
 
-![Das Menü Ausgabe im Dienstplan](../screenshots/schnellstart-10-abschliessen.png)
+![Die Seite Ausgeben](../screenshots/schnellstart-10-abschliessen.png)
 
 2. Das Fenster prüft den Plan: keine Regelverstöße, keine offenen Lücken, Plan aktuell. Alles hat einen Haken. Darunter
    steht, was danach gilt: Der Monat ist nur noch lesbar, und wieder öffnen lässt er sich unter „Ausgeben → Monate“.
@@ -235,8 +235,8 @@ anderer Personen.
 
 ![Das Fenster vor dem Abschluss](../screenshots/beispiel-abschluss.png)
 
-Danach steht im Status **abgeschlossen** (1). Die Zahlen des Monats sind in der Historie, Plan und Eingaben sind nur
-noch lesbar.
+Danach steht im **Dienstplan** im Status **abgeschlossen** (1). Die Zahlen des Monats sind in der Historie, Plan und
+Eingaben sind nur noch lesbar.
 
 ![Der Status nach dem Abschluss](../screenshots/beispiel-abgeschlossen.png)
 

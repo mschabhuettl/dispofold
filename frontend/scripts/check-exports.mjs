@@ -1,6 +1,6 @@
 // Playwright check: the three exports (XLSX, CSV, JSON) save a file through the blob download path.
 // Starts the dev server (mock API) on a free port, logs in, loads demo data, plans and clicks every export button,
-// under Import/Export and in the "Ausgabe" menu of the Dienstplan.
+// under Sichern and on Ausgeben, including solve locks and the close checklist without a plan.
 //   npm run build && node scripts/check-exports.mjs     (Chromium via `npx playwright install chromium`)
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -36,14 +36,12 @@ try {
     await fetch(`/api/plans/${m}/solve`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"seed":1,"timeLimitSeconds":1}' });
   }, month);
   await page.waitForTimeout(1500);
-  for (const view of ['sichern', 'plan']) {
+  for (const view of ['sichern', 'ausgeben']) {
     await page.goto(`${base}/#/${view}`);
     for (const format of ['xlsx', 'csv', 'json']) {
-      let button = page.getByRole('button', { name: format.toUpperCase(), exact: true });
-      if (view === 'plan') {
-        await page.getByRole('button', { name: 'Ausgabe' }).click();
-        button = page.locator('#output-menu').getByRole('button', { name: `Export ${format.toUpperCase()}` });
-      }
+      const button = page.getByRole('button', {
+        name: view === 'ausgeben' ? `Export ${format.toUpperCase()}` : format.toUpperCase(), exact: true,
+      });
       const [download] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), button.click()]);
       const path = await download.path();
       const size = readFileSync(path).length;
@@ -53,6 +51,30 @@ try {
       if (!ok) failed = true;
     }
   }
+  await page.route(`**/api/plans/${month}`, async (route) => {
+    const state = await (await route.fetch()).json();
+    await route.fulfill({ json: { ...state, solving: true } });
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Export XLSX', exact: true }).waitFor();
+  for (const format of ['XLSX', 'CSV', 'JSON']) {
+    const disabled = await page.getByRole('button', { name: `Export ${format}`, exact: true }).isDisabled();
+    console.log(`${disabled ? 'ok  ' : 'FAIL'} ${format} disabled while solving`);
+    if (!disabled) failed = true;
+  }
+  await page.unroute(`**/api/plans/${month}`);
+  await page.route(`**/api/plans/${month}`, async (route) => {
+    const state = await (await route.fetch()).json();
+    await route.fulfill({ json: { ...state, plan: { ...state.plan, assignments: [] } } });
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Monat abschließen …', exact: true }).click();
+  const noPlan = await page.locator('dialog .checklist').innerText();
+  const missing = noPlan.includes('Lücken nicht geprüft: keine Auswertung verfügbar')
+    && await page.locator('#close-anyway').isVisible();
+  console.log(`${missing ? 'ok  ' : 'FAIL'} closing without a plan keeps the checklist`);
+  if (!missing) failed = true;
+
 } finally {
   await browser.close();
   server.kill();

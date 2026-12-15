@@ -41,7 +41,8 @@ export const guideFile = (page) => `anleitung/${page}.html`;
 
 /** Section of the guide for each page of the program: "<page>" or "<page>#<anchor of a heading on it>". */
 export const SECTIONS = { plan: 'plan-bearbeiten', funktionen: 'plan-bearbeiten#plan-nach-funktion',
-  zeitachse: 'plan-bearbeiten#bereichs-zeitachse', pruefen: 'planen#probleme', fairness: 'auswertungen#fairness',
+  ausgeben: 'plan-bearbeiten#ausgeben', zeitachse: 'plan-bearbeiten#bereichs-zeitachse',
+  pruefen: 'planen#probleme', fairness: 'auswertungen#fairness',
   eingaben: 'eingaben', person: 'personen', bereiche: 'personen#bereiche-aller-personen', regeln: 'einstellungen', stammdaten: 'stammdaten', uebernehmen: 'daten#übernehmen', monate: 'daten#monate', sichern: 'daten#sichern',
   einstellungen: 'updates#updates-im-programm-am-eigenen-rechner', erweiterungen: 'erweiterungen' };
 

@@ -1,17 +1,16 @@
-// The close-month dialog points to Ausgeben → Monate.
 // Playwright check of the header and status line of "Dienstplan" (#/plan) and "Plan nach Funktion" (#/funktionen):
 // Planen and Stopp in one row, solver options, Plan fixieren and Fixierungen lösen under a collapsed "Erweitert", the
-// "Ausgabe" menu (Drucken, exports, Monat abschließen), the legend in a transient popover, the coloured headline with
-// one verdict and one number and without the raw score; on the Prüfen page the score in words, the figures that are no
-// errors said so and the rule chips with their list; the sticky gap rows, the checklist before closing the month with
-// its second confirm and what follows, and what viewers see (no chips). "Planen" with duties asks how (gaps only once
-// the plan was exported). For the sick note: "Abwesenheit eintragen" in a cell removes the duty, the gap lists who can
-// take it, the toast undoes it, a fixed duty is named before; "Plan fixieren" pins every duty and compensatory rest
-// day but no free day, the link to the first conflict or gap scrolls the grid to it, and the list of who could take a
-// gap says what a click does and the hours with their meaning. "Tauschen" by keyboard: both cells in one step, one
-// undo, Escape, a pick that cannot be swapped, a cell changed meanwhile. A second open page refreshes on its own every
-// 30 s while visible, not while a popover is open, the tab is hidden or after 15 minutes without input. Demo data of
-// the dev server (mock API).
+// Ausgeben page (one-shot printing, exports, closing and reopening under Ausgeben → Monate), the legend popover, the
+// coloured headline with one verdict and one number without the raw score; on Prüfen the score in words, the figures
+// that are no errors said so and the rule chips with their list; the sticky gap rows, the checklist before closing the
+// month with its second confirm and what follows, and what viewers see (no chips). "Planen" with duties asks how (gaps
+// only once the plan was exported). For the sick note: "Abwesenheit eintragen" in a cell removes the duty, the gap
+// lists who can take it, the toast undoes it, a fixed duty is named before; "Plan fixieren" pins every duty and
+// compensatory rest day but no free day, the link to the first conflict or gap scrolls the grid to it, and the list of
+// who could take a gap says what a click does and the hours with their meaning. "Tauschen" by keyboard: both cells in
+// one step, one undo, Escape, a pick that cannot be swapped, a cell changed meanwhile. A second open page refreshes on
+// its own every 30 s while visible, not while a popover is open, the tab is hidden or after 15 minutes without input.
+// Demo data of the dev server (mock API).
 //   npm run build && node scripts/check-plan-views.mjs     (Chromium via `npx playwright install chromium`)
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
@@ -42,6 +41,13 @@ async function login(user) {
   const context = await browser.newContext({ locale: 'de-DE', viewport: { width: 1280, height: 900 } });
   await context.addInitScript((m) => sessionStorage.setItem('month', m), month);
   const page = await context.newPage();
+  await page.addInitScript(() => {
+    window.printCalls = 0;
+    window.print = () => {
+      window.printCalls++;
+      window.printReady = document.querySelectorAll('.print-only table').length === 2;
+    };
+  });
   page.on('pageerror', (e) => check(`${user}: no page error`, false, e.message));
   await page.goto(`${base}/login.html`);
   await page.fill('#j_username', user);
@@ -61,14 +67,6 @@ const api = (page, path, init) => page.evaluate(async ([p, i]) => {
   const res = await fetch(p, i);
   return res.status === 204 ? null : res.json();
 }, [path, init]);
-
-/** Texts of the "Ausgabe" menu items; the menu is closed again with Escape. */
-async function menuItems(page) {
-  await page.getByRole('button', { name: 'Ausgabe' }).click();
-  const items = await page.locator('#output-menu button').allTextContents();
-  await page.keyboard.press('Escape');
-  return items;
-}
 
 const legendOpen = (page) => page.locator('.legend-popover').count().then((n) => n > 0);
 
@@ -102,23 +100,63 @@ try {
   const tops = await Promise.all(['Planen', 'Stopp'].map(async (name) => (await page.getByRole('button', { name, exact: true }).boundingBox()).y));
   check('Planen and Stopp in one row', tops[0] === tops[1], tops.join(', '));
 
-  // the "Ausgabe" menu: aria-expanded, items, arrow keys, Escape back to the button
-  const toggle = page.getByRole('button', { name: 'Ausgabe' });
-  check('menu closed', await toggle.getAttribute('aria-expanded') === 'false');
-  await toggle.click();
-  check('menu open', await toggle.getAttribute('aria-expanded') === 'true' && await page.locator('#output-menu').isVisible());
-  const items = await page.locator('#output-menu button').allTextContents();
-  check('menu items (planner)', ['Drucken', 'Export XLSX', 'Export CSV', 'Export JSON', 'Monat abschließen'].every((x) => items.includes(x)), items.join(', '));
-  check('Drucken keeps data-print', await page.locator('#output-menu button[data-print]').textContent() === 'Drucken');
-  check('focus on the first item', await page.evaluate(() => document.activeElement.textContent) === 'Drucken');
-  await page.keyboard.press('ArrowDown');
-  check('arrow down moves', await page.evaluate(() => document.activeElement.textContent) === 'Export XLSX');
-  await page.keyboard.press('Escape');
-  check('Escape closes the menu', await page.locator('#output-menu').isHidden() && await toggle.getAttribute('aria-expanded') === 'false');
-  check('focus back on the menu button', await page.evaluate(() => document.activeElement.getAttribute('aria-controls')) === 'output-menu');
-  await toggle.click();
+  // Output is a page, reached from the plan and the main menu.
+  check('planner: Ausgeben link, no output menu or closing button',
+    await page.locator('#main a.btn-secondary[href="#/ausgeben"]').count() === 1
+    && await page.locator('#output-menu, [aria-controls="output-menu"]').count() === 0
+    && await page.getByRole('button', { name: 'Monat abschließen' }).count() === 0);
+  await page.locator('#nav a[data-group="output"]').click();
+  await page.getByRole('heading', { name: 'Ausgeben Jänner 2027', exact: true }).waitFor();
+  check('Ausgeben menu opens the output page', page.url().endsWith('#/ausgeben'));
+  check('output shows the month picker and its guide section',
+    await page.locator('.month-picker').isVisible()
+    && await page.locator('#main h1 + .page-intro a').getAttribute('href') === '#/anleitung/plan-bearbeiten/ausgeben');
+  check('output tabs Ausgeben and Monate',
+    (await page.locator('.page-tabs a').allTextContents()).join('|') === 'Ausgeben|Monate');
+  check('output page has three parts',
+    (await page.locator('#main h2').allTextContents()).join('|') === 'Drucken|Export|Monat abschließen');
+  check('output actions (planner)', (await page.locator('#main button').allTextContents()).join('|')
+    === 'Drucken|Export XLSX|Export CSV|Export JSON|Monat abschließen …');
+  check('default print view is Nach Personen',
+    await page.getByRole('radio', { name: 'Nach Personen', exact: true }).isChecked());
+  await page.getByRole('radio', { name: 'Nach Personen', exact: true }).focus();
+  await page.keyboard.press('ArrowRight');
+  check('keyboard selects Funktionen', await page.getByRole('radio', { name: 'Funktionen', exact: true }).isChecked());
   await page.keyboard.press('Tab');
-  check('Tab closes the menu', await page.locator('#output-menu').isHidden() && await toggle.getAttribute('aria-expanded') === 'false');
+  check('Tab reaches Drucken', await page.getByRole('button', { name: 'Drucken', exact: true })
+    .evaluate((button) => button === document.activeElement));
+  check('Drucken keeps data-print', await page.locator('button[data-print]').textContent() === 'Drucken');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => location.hash === '#/funktionen' && window.printCalls === 1);
+  check('Funktionen printed once after rendering', await page.evaluate(() => window.printReady)
+    && await page.evaluate(() => sessionStorage.getItem('print-on-open')) === null);
+  await page.selectOption('#fn-names', 'full');
+  check('redrawing does not print again', await page.evaluate(() => window.printCalls) === 1);
+  await page.reload();
+  await page.locator('.roster-wrap table').waitFor();
+  check('reloading does not print again', await page.evaluate(() => window.printCalls) === 0);
+  await page.locator('#main a[href="#/ausgeben"]').click();
+  await page.getByRole('button', { name: 'Drucken', exact: true }).click();
+  await page.waitForFunction(() => location.hash === '#/plan' && window.printCalls === 1);
+  check('Nach Personen prints the roster once', await page.evaluate(() => window.printReady)
+    && await page.evaluate(() => sessionStorage.getItem('print-on-open')) === null);
+
+  // A failed load consumes the print request, so a later visit does not print unexpectedly.
+  for (const [view, label] of [['plan', 'Nach Personen'], ['funktionen', 'Funktionen']]) {
+    await page.goto(`${base}/#/ausgeben`);
+    await page.getByRole('radio', { name: label, exact: true }).check();
+    await page.route(`**/api/plans/${month}`, (route) => route.fulfill({ status: 500, json: {} }));
+    await page.getByRole('button', { name: 'Drucken', exact: true }).click();
+    await page.locator('#main .alert-error').waitFor();
+    check(`${view}: failed load consumes the print request`,
+      await page.evaluate(() => sessionStorage.getItem('print-on-open')) === null);
+    await page.unroute(`**/api/plans/${month}`);
+    await page.reload();
+    await page.locator('.roster-wrap table').waitFor();
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+    check(`${view}: retry does not print`, await page.evaluate(() => window.printCalls) === 0);
+  }
+  await open(page, 'plan');
 
   // The legend overlays the grid and forgets its open state on reload.
   check('legend initially closed', !(await legendOpen(page)));
@@ -617,7 +655,7 @@ try {
     await fetch('/api/import/dataset?replace=true', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...dataset, version: 2 }) });
   }, [month, manyGapsDay]);
 
-  // Plan nach Funktion: menu without closing, legend state shared, "offen" row of the area at the top sticks
+  // Plan nach Funktion: output link without closing, legend state shared, "offen" row of the area at the top sticks
   await open(page, 'funktionen');
   // the "offen" row stays low on a day with many gaps: a few lines and "+N weitere", every gap in the title
   const manyGaps = await page.evaluate((day) => {
@@ -628,9 +666,10 @@ try {
   }, manyGapsDay);
   check('"offen" row capped on a day with many gaps', manyGaps.height < 80 && /\+\d+ weitere/.test(manyGaps.text)
     && (manyGaps.title.match(/\d+ · \d\d:\d\d-\d\d:\d\d/g) ?? []).length >= 12, JSON.stringify(manyGaps));
-  const fnItems = await menuItems(page);
-  check('function view menu', ['Drucken', 'Export XLSX', 'Export CSV', 'Export JSON'].every((x) => fnItems.includes(x))
-    && !fnItems.includes('Monat abschließen'), fnItems.join(', '));
+  check('function view links to output, no menu or closing',
+    await page.locator('#main a.btn-secondary[href="#/ausgeben"]').count() === 1
+    && await page.locator('#output-menu').count() === 0
+    && await page.getByRole('button', { name: 'Monat abschließen' }).count() === 0);
   check('function view legend collapsed', !(await legendOpen(page)));
   // the last area after the first with an "offen" row whose middle row can be scrolled to the top of the grid
   const target = await page.evaluate(() => {
@@ -778,8 +817,16 @@ try {
     && await viewer.getByRole('button', { name: 'Planen', exact: true }).count() === 0);
   check('viewer: no rule chips and no cell menu', await viewer.locator('.chips, .chip').count() === 0
     && await viewer.locator('.roster-wrap .cell-btn[aria-haspopup]').count() === 0);
-  const viewerItems = await menuItems(viewer);
-  check('viewer: menu only Drucken', viewerItems.length === 1 && viewerItems[0] === 'Drucken', viewerItems.join(', '));
+  check('viewer: only Drucken, no output link, exports or closing',
+    await viewer.locator('button[data-print]').textContent() === 'Drucken'
+    && await viewer.locator('a[href="#/ausgeben"], #output-menu').count() === 0
+    && await viewer.getByRole('button', { name: /Export|Monat abschließen/ }).count() === 0);
+  await viewer.locator('button[data-print]').click();
+  check('viewer prints directly', await viewer.evaluate(() => window.printCalls) === 1);
+  await viewer.goto(`${base}/#/ausgeben`);
+  await viewer.getByRole('heading', { name: 'Dienstplan Jänner 2027', exact: true }).waitFor();
+  check('viewer output route shows Dienstplan', viewer.url().endsWith('#/plan')
+    && await viewer.locator('.roster-wrap table').count() === 1);
   await viewer.locator('.legend-button').click();
   check('viewer legend: no on-request marker, no absence types, ABW',
     await viewer.locator('.legend-popover .cell-code.on-request').count() === 0
@@ -788,7 +835,13 @@ try {
   check('viewer print legend: no absence types', await viewer.locator('.print-only .legend .cell-code.absence.tinted').count() === 0);
   await open(viewer, 'funktionen');
   check('viewer function legend: no on-request marker', await viewer.locator('.legend .cell-code.on-request').count() === 0);
-  check('viewer function menu only Drucken', (await menuItems(viewer)).join() === 'Drucken');
+  check('viewer functions: only Drucken, no output link, exports or closing',
+    await viewer.locator('button[data-print]').textContent() === 'Drucken'
+    && await viewer.locator('a[href="#/ausgeben"], #output-menu').count() === 0
+    && await viewer.getByRole('button', { name: /Export|Monat abschließen/ }).count() === 0);
+  const printedBefore = await viewer.evaluate(() => window.printCalls);
+  await viewer.locator('button[data-print]').click();
+  check('viewer prints functions directly', await viewer.evaluate(() => window.printCalls) === printedBefore + 1);
   await viewer.context().close();
 
   // Several planners: a second open page shows on its own (every 30 s while visible) what someone else changed, but not
@@ -874,8 +927,8 @@ try {
     && (await staleBox.innerText()).includes('nach dieser Planung geändert'), await staleBox.innerText().catch(() => 'no help text'));
   await page.keyboard.press('Escape');
   const closeDialog = async () => {
-    await page.getByRole('button', { name: 'Ausgabe' }).click();
-    await page.locator('#output-menu').getByRole('button', { name: 'Monat abschließen' }).click();
+    await page.goto(`${base}/#/ausgeben`);
+    await page.getByRole('button', { name: 'Monat abschließen …', exact: true }).click();
     await page.locator('dialog.dialog[open]').waitFor();
   };
   await closeDialog();
@@ -890,15 +943,24 @@ try {
   await page.locator('#close-anyway').check();
   check('"Trotzdem abschließen" enables closing', await confirmButton.isEnabled());
   await page.keyboard.press('Escape');
+  await page.locator('dialog').waitFor({ state: 'detached' });
   check('Escape cancels', await page.locator('dialog').count() === 0
     && (await api(page, `/api/plans/${month}`)).plan.status !== 'CLOSED');
+  check('Escape restores closing button focus', await page.getByRole('button', { name: 'Monat abschließen …' })
+    .evaluate((button) => button === document.activeElement));
   await closeDialog();
   await page.locator('#close-anyway').check();
   await confirmButton.click();
-  await page.locator('.status-details').filter({ hasText: 'abgeschlossen' }).waitFor({ timeout: 10000 }).catch(() => {});
+  await page.locator('#main p a[href="#/monate"]').waitFor();
+  check('closed month: explanation and reopening link replace closing',
+    (await page.locator('#main').innerText()).includes('Der Monat ist abgeschlossen.')
+    && await page.locator('#main p a[href="#/monate"]').textContent() === 'Ausgeben → Monate'
+    && await page.getByRole('button', { name: 'Monat abschließen …' }).count() === 0);
+  await open(page, 'plan');
   check('month closed', (await api(page, `/api/plans/${month}`)).plan.status === 'CLOSED'
     && (await page.locator('.status-details').innerText()).includes('Status: abgeschlossen'));
-  check('closed month: no closing in the menu', !(await menuItems(page)).includes('Monat abschließen'));
+  check('closed roster has no closing action',
+    await page.getByRole('button', { name: 'Monat abschließen' }).count() === 0);
   await other.clock.fastForward(31000);
   // the refresh loads the figures of the plan too: up to 10 s of real time, as in afterRefresh
   await other.locator('.status-details').filter({ hasText: 'abgeschlossen' }).waitFor({ timeout: 10000 }).catch(() => {});

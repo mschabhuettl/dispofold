@@ -8,7 +8,7 @@ Monat ist danach nur noch lesbar.
 
 1. Den Plan prüfen: keine Regelverstöße, Lücken geklärt, kein Hinweis „Plan veraltet“ (siehe
    [Planen und Prüfen](planen.md)).
-2. Im **Dienstplan** **Ausgabe**, **Monat abschließen** wählen, oder unter **Ausgeben**, **Monate** in der Zeile des
+2. Auf der Seite **Ausgeben**, **Monat abschließen …** wählen, oder unter **Ausgeben**, **Monate** in der Zeile des
    Monats **Monat abschließen …**.
 3. Ein Fenster prüft den Plan in einer Liste: Regelverstöße, offene Lücken, Plan aktuell oder veraltet. Ein Haken heißt
    erfüllt, ein Ausrufezeichen offen. Darunter steht, was danach gilt: Der Monat ist nur noch lesbar, Kennzahlen,
@@ -26,7 +26,7 @@ gewollt ist.“; der Knopf geht dann erst nach dem Häkchen **Trotzdem abschlie�
 Das ist für bewusste Entscheidungen gedacht, etwa eine Lücke, die außerhalb von Dispofold besetzt wurde. Während
 einer Planung lässt sich kein Monat abschließen.
 
-Danach steht im Status **abgeschlossen**:
+Danach steht im **Dienstplan** im Status **abgeschlossen**:
 
 ![Der Status nach dem Abschluss](../screenshots/beispiel-abgeschlossen.png)
 
