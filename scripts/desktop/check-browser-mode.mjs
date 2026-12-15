@@ -54,9 +54,14 @@ try {
   await page.click('#submit');
   await page.waitForFunction(() => document.getElementById('user-name')?.textContent, null, { timeout: 180000 });
   check(true, 'unlocked, interface loaded');
-  // first start: asked once whether to check for new versions; "Nein" keeps the run offline
+  // first start: asked once whether to check for new versions; "Nein" keeps the run offline. The answer is saved after
+  // the question closed: wait for that request, not for the question (its answer held back here, as on a busy machine)
+  await page.route('**/api/desktop/update/settings', async (route) => { await sleep(1500); await route.continue(); });
+  const saved = page.waitForResponse((r) => r.url().endsWith('/api/desktop/update/settings') && r.request().method() === 'PUT', { timeout: 30000 });
   await page.locator('#update-consent').getByRole('button', { name: 'Nein' }).click({ timeout: 30000 });
   await page.locator('#update-consent').waitFor({ state: 'detached' });
+  check((await saved).ok(), 'the answer to the first start question saved');
+  await page.unroute('**/api/desktop/update/settings');
   const settings = await page.evaluate(() => fetch('/api/desktop/update?check=false').then((r) => r.json()));
   check(!settings.ask && settings.source === '', 'first start asked about update checks, "Nein" saved');
   const cookies = await ctx.cookies();
