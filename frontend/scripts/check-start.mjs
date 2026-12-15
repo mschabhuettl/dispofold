@@ -123,6 +123,25 @@ try {
       body: JSON.stringify({ enabled: false }) }), offSource.id);
   }
 
+  if (offSource) {
+    // Daten übernehmen, step Quelle: the plugin that is off is offered and switched on at Weiter, after the same question
+    await page.goto(`${base}/#/uebernehmen/quelle`);
+    await page.reload();
+    await page.locator('#take-over-sources').waitFor();
+    const label = await page.locator(`label[for="source-${offSource.id}"]`).innerText();
+    check('step Quelle offers the plugin that is off, with a note', label.includes('wird beim Weiter eingeschaltet'), label);
+    await page.check(`#source-${offSource.id}`);
+    page.once('dialog', (d) => d.accept());
+    await page.click('#take-over-next');
+    await page.waitForURL((u) => u.hash === `#/uebernehmen/${offSource.id}`);
+    await page.locator('#take-over-steps [aria-current="step"]').waitFor();
+    const on = (await page.evaluate(async () => (await fetch('/api/extensions')).json())).find((x) => x.id === offSource.id)?.enabled;
+    const current = await page.locator('#take-over-steps [aria-current="step"]').innerText();
+    check('Weiter switches it on and opens its step after Quelle', on === true && current.startsWith('2 '), current);
+    await page.evaluate((id) => fetch(`/api/extensions/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled: false }) }), offSource.id);
+  }
+
   // a switched on plugin with pages: its first page instead of the link to Erweiterungen
   const plugin = (await page.evaluate(async () => (await fetch('/api/extensions')).json()))[0];
   check('a shipped plugin to switch on', Boolean(plugin?.id));

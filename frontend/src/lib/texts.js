@@ -1444,6 +1444,7 @@ export const TEXTS = {
   'takeOver.step.result': 'Ergebnis',
   'takeOver.step.take': 'Übernehmen',
   'takeOver.source.question': 'Woher kommen die Daten?',
+  'takeOver.source.off': '(eine Erweiterung, wird beim Weiter eingeschaltet)',
   'takeOver.next': 'Weiter',
   'takeOver.back': 'Zurück',
   'takeOver.missing.source': 'Zuerst eine Quelle wählen.',

@@ -26,7 +26,8 @@ class FakeElement extends FakeNode {
 }
 globalThis.Node = FakeNode;
 globalThis.document = { createElement: (tag) => new FakeElement(tag), addEventListener() {}, removeEventListener() {}, getElementById: () => null };
-globalThis.location = { hash: '' };
+let reloads = 0;
+globalThis.location = { hash: '', reload: () => { reloads++; } };
 const replaced = [];
 globalThis.history = { replaceState: (_s, _t, url) => replaced.push(url) };
 const store = new Map();
@@ -160,4 +161,25 @@ test('not set up: the flow at its first open step', async () => {
   const root = await page(ctxOf([p]).ctx, ['hh']);
   assert.ok(root.byId('take-over-steps'));
   assert.equal(root.all().find((e) => e.attributes['aria-current'] === 'step').textContent, '3 Monat einlesen');
+});
+
+test('a plugin with an import source that is off: offered in step 1, switched on at Weiter after the question', async () => {
+  const { p } = plugin('ii');
+  const { ctx } = ctxOf([]);
+  const switched = [];
+  ctx.importSourcesOff = [p];
+  ctx.api.setExtension = async (id, on) => { switched.push([id, on]); return {}; };
+  const root = await page(ctx, ['quelle']);
+  const radio = root.byId('source-ii');
+  assert.ok(root.byId('take-over-sources').textContent.includes('Altes Programm (eine Erweiterung, wird beim Weiter eingeschaltet)'));
+  radio.checked = true;
+  await radio.fire('change');
+  assert.equal(root.byId('take-over-steps').all().filter((e) => e.tagName === 'A').length, 0, 'no step of a plugin still off is a link');
+  globalThis.confirm = () => false;
+  await root.byId('take-over-next').fire('click');
+  assert.deepEqual([switched, reloads], [[], 0]);
+  globalThis.confirm = () => true;
+  replaced.length = 0;
+  await root.byId('take-over-next').fire('click');
+  assert.deepEqual([switched, replaced, reloads], [[['ii', true]], ['#/uebernehmen/ii'], 1]);
 });

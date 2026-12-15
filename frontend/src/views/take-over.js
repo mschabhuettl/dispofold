@@ -232,7 +232,9 @@ async function doneOf(steps, source, ctx, blockers) {
 export async function render(root, ctx, params = []) {
   const current = await ctx.dataset().catch(() => null);
   const sources = [...ctx.plugins.filter((p) => p.importSource).map((p) => pluginSource(ctx, current, p)), datasetSource(ctx, current)];
-  const choice = sources.length > 1;
+  // a plugin with an import source that is off: offered in step 1, switched on at Weiter
+  const off = (ctx.importSourcesOff ?? []).map((p) => ({ ...pluginSource(ctx, current, p), off: true }));
+  const choice = sources.length + off.length > 1;
   let stored = null;
   try { stored = localStorage.getItem(SOURCE); } catch { /* the first one then */ }
   const picked = pickSource(sources, params, stored);
@@ -250,14 +252,14 @@ export async function render(root, ctx, params = []) {
   if (redirected) history.replaceState(null, '', step.id === 'quelle' ? '#/uebernehmen/quelle' : stepHref(source.id, step.id));
 
   const bar = h('ol.take-over-steps', { id: 'take-over-steps', 'aria-label': t('takeOver.steps') });
-  // done steps have a check mark; a step up to the first open one is a link
+  // done steps have a check mark; a step up to the first open one is a link (none of a plugin still off)
   const drawBar = (shown, at, doneList = done) => {
     const open = reachable(shown, doneList, null).index;
     bar.replaceChildren(...shown.map((s, i) => {
       const text = `${i + 1} ${stepLabel(s, source)}${doneList[i] && i !== at ? ' ✓' : ''}`;
       const href = s.id === 'quelle' ? '#/uebernehmen/quelle' : stepHref(source.id, s.id);
       return h('li', { 'data-step': s.id ?? source.id, class: doneList[i] && i !== at ? 'done' : null },
-        i === at ? h('span', { 'aria-current': 'step' }, text) : i <= open ? h('a', { href }, text) : h('span.muted', {}, text));
+        i === at ? h('span', { 'aria-current': 'step' }, text) : i <= open && !source?.off ? h('a', { href }, text) : h('span.muted', {}, text));
     }));
   };
   drawBar(steps, index);
@@ -275,7 +277,7 @@ export async function render(root, ctx, params = []) {
     const weiter = h('button.btn.btn-primary', { type: 'button', id: 'take-over-next', disabled: !source }, t('takeOver.next'));
     const missing = h('span.muted', { id: 'take-over-missing' }, source ? '' : t('takeOver.missing.source'));
     body.append(h('fieldset.source-choice', { id: 'take-over-sources' }, h('legend', {}, t('takeOver.source.question')),
-      sources.map((s) => {
+      [...sources, ...off].map((s) => {
         const radio = h('input', { type: 'radio', name: 'take-over-source', id: `source-${s.id}`, value: s.id, checked: s === source });
         radio.addEventListener('change', () => {
           if (!radio.checked) return;
@@ -284,11 +286,22 @@ export async function render(root, ctx, params = []) {
           missing.textContent = '';
           drawBar(flowSteps(s, { choice: true }), 0, [true]);
         });
-        return h('label.check-inline', { for: `source-${s.id}` }, radio, ' ', s.label);
+        return h('label.check-inline', { for: `source-${s.id}` }, radio, ' ', s.label, s.off && h('span.muted', {}, ' ', t('takeOver.source.off')));
       })));
-    weiter.addEventListener('click', () => {
+    weiter.addEventListener('click', async () => {
+      if (source.off) {
+        // the question of Erweiterungen: a plugin sees all planning data
+        if (!confirm(t('extensions.confirmOn', { name: source.label }))) return;
+        if (!await guarded(() => ctx.api.setExtension(source.id, true))) return;
+      }
       try { localStorage.setItem(SOURCE, source.id); } catch { /* not remembered */ }
-      location.hash = stepHref(source.id);
+      if (!source.off) {
+        location.hash = stepHref(source.id);
+        return;
+      }
+      // the program anew, with the plugin's pages, at its step after Quelle (no hash change: the route is not there before)
+      history.replaceState(null, '', stepHref(source.id));
+      location.reload();
     });
     nav.append(weiter, missing);
     return;

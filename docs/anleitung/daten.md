@@ -20,9 +20,11 @@ ist aus, bis der Schritt fertig ist; daneben steht, was noch fehlt. Jeder Schrit
 ein Lesezeichen und das Zurück des Browsers dorthin. Ein Lesezeichen auf einen späteren Schritt öffnet den ersten,
 der noch fehlt. Der Planungsmonat der Kopfzeile ist auf dieser Seite ausgeblendet.
 
-1. **Quelle**: nur mit einer Erweiterung, die eine Quelle hat: deren Quelle oder eine **Datensatz-Datei**. Die Wahl
-   bleibt für das nächste Mal: **Daten übernehmen** öffnet dann gleich diese Quelle. Ohne solche Erweiterung beginnt
-   der Ablauf bei **Datei laden**.
+1. **Quelle**: nur mit einer Erweiterung, die eine Quelle hat: deren Quelle oder eine **Datensatz-Datei**. Ist die
+   Erweiterung noch ausgeschaltet, steht sie trotzdem hier; **Weiter** schaltet sie nach derselben Rückfrage wie unter
+   [Erweiterungen](erweiterungen.md) ein und öffnet ihren nächsten Schritt. Die Wahl bleibt für das nächste Mal:
+   **Daten übernehmen** öffnet dann gleich diese Quelle. Ohne solche Erweiterung beginnt der Ablauf bei **Datei
+   laden**.
 2. **Datei laden**: die Datei wählen, im Format von [datenformat.md](../datenformat.md) (vom Exportprogramm oder aus
    **Datensatz exportieren**). Sie wird gleich geprüft; das ändert noch nichts in Dispofold. Eine Datei, die kein
    Datensatz ist oder aus einer anderen Version stammt, wird hier schon abgelehnt.
