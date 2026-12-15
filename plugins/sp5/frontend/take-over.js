@@ -83,6 +83,16 @@ async function save(ctx, change, done) {
   return guarded(() => api(ctx).put('einstellungen', { ...fresh, ...change }), done);
 }
 
+/**
+ * A draw into root (a step's box): whether it is still the latest. The short form draws a box again at each next(); a
+ * draw whose requests answer after a later one started adds nothing.
+ */
+function drawn(root) {
+  const n = String(Number(root.dataset.sp5Draw ?? 0) + 1);
+  root.dataset.sp5Draw = n;
+  return () => root.dataset.sp5Draw === n;
+}
+
 // --- Ordner ---
 function renderFolder(root, ctx, next) {
   const status = h('div', { id: 'sp5-folder-status', 'aria-live': 'polite' });
@@ -147,7 +157,10 @@ function renderMapping(root, ctx, next) {
         h('a', { href: pageHref('zuordnung') }, t('plugin.sp5.mapping.openList'))) : null);
   };
   const stored = async (mapping, text) => {
+    // the server refuses a run made with another mapping: dropped as after a changed folder
+    const before = await lastRun(ctx).catch(() => null);
     if (!await save(ctx, { mapping }, text)) return;
+    if (before) dropped = before.id;
     await show();
     next();
   };
@@ -209,7 +222,9 @@ function renderMapping(root, ctx, next) {
 // --- Monat einlesen ---
 function renderMonth(root, ctx, next) {
   const result = h('div', { id: 'sp5-run-state', 'aria-live': 'polite' });
+  const latest = drawn(root);
   Promise.all([settingsOf(ctx), lastRun(ctx), ctx.api.months().catch(() => [])]).then(async ([settings, last, months]) => {
+    if (!latest()) return;
     let current = settings;
     const fields = monthFields(ctx, 'sp5-run', startMonths(last, months, ctx.month));
     const options = optionFields('sp5', settings.options ?? {});
@@ -285,7 +300,9 @@ function lazy(id, title, fill, count = null) {
 
 // --- Ergebnis ---
 function renderResult(root, ctx) {
+  const latest = drawn(root);
   Promise.all([settingsOf(ctx), lastRun(ctx), ctx.api.months().catch(() => [])]).then(async ([settings, r, knownMonths]) => {
+    if (!latest()) return undefined;
     if (!r) return root.append(h('p.muted', {}, t('plugin.sp5.take.first')));
     const reportData = await orNoRun(() => api(ctx).get('lauf/bericht')).catch(() => null);
     const warned = reportData?.warnings?.length ?? r.counts?.warnings ?? 0;
@@ -294,6 +311,7 @@ function renderResult(root, ctx) {
     const open = u.shifts.length + u.groups.length;
     // a closed month of the run: the import would be refused if it changed it; the way on before trying
     const shut = r.months.filter((m) => (knownMonths ?? []).some((x) => x.month === m && x.status === 'CLOSED'));
+    if (!latest()) return undefined;
     root.append(h('div', { id: 'sp5-run-summary' },
       reportData ? report.verdict(reportData, r) : '',
       h('p', {}, h('strong', {}, t('plugin.sp5.run.done', { time: timeOf(r) })), ' ', t('plugin.sp5.run.months', { months: r.months.map(monthLabel).join(', ') })),

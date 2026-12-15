@@ -84,8 +84,8 @@ Unten über **Weiter** steht „Das verhindert die Planung:“ mit einer Zeile j
 - **Schichten mit Diensten ohne Regel:** Ihre Dienste fehlen im Plan, bis die Zuordnung sie trifft. Der Link führt
   zum Schritt **Zuordnung**.
 
-Mit Blockern ist **Weiter** erst frei, wenn **Trotzdem weiter** angehakt ist; das Häkchen gilt bis zum nächsten
-Einlesen. Ohne Blocker gibt es kein Häkchen.
+Mit Blockern ist **Weiter** erst frei, wenn **Trotzdem weiter** angehakt ist; das Häkchen gilt, solange die Seite
+offen ist und dieselben Blocker dastehen. Ohne Blocker gibt es kein Häkchen.
 
 Das Eingelesene bleibt, bis jemand neu einliest oder der Server neu startet. Danach fehlt der Schritt **Monat
 einlesen** wieder; dann einfach noch einmal **Einlesen**.
