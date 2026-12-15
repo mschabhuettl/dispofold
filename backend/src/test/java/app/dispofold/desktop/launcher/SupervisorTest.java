@@ -166,6 +166,7 @@ class SupervisorTest {
         supervisor = new Supervisor(folders, new BundleVerifier(keys.getPublic()), runner, ui, Duration.ofSeconds(1),
                 SECRET);
         supervisor.managed = false; // as outside a Flatpak or package, also when the tests run in one
+        supervisor.packageCommand = null;
         Files.createDirectories(folders.db());
         Files.writeString(folders.db().resolve("dispofold.mv.db"), "data before update");
     }
@@ -288,8 +289,26 @@ class SupervisorTest {
     }
 
     @Test
-    void inAPackageTheBundledVersionRefusesDataOfANewerOne() throws IOException {
+    void inAPackageTheBundledVersionRefusesDataOfANewerOneAndNamesTheUpdateCommand() throws IOException {
         // snap revert with the data outside the revisions: the older revision's bundled 1.0.0 finds data of 1.1.0
+        supervisor.managed = true;
+        supervisor.packageCommand = "snap refresh dispofold";
+        VersionState state = state();
+        state.lastStarted = "1.1.0";
+        Files.createDirectories(folders.stateFile().getParent());
+        state.write(folders.stateFile());
+        assertThat(supervisor.run("pw")).isEqualTo(1);
+        assertThat(runner.started).isEmpty();
+        assertThat(ui.events).containsExactly("failed desktop.version.dataNewerPackage");
+        assertThat(ui.messages).anyMatch(m -> m.contains("mindestens Version 1.1.0")
+                && m.contains("\"snap refresh dispofold\""));
+        assertThat(Files.readString(folders.db().resolve("dispofold.mv.db"))).isEqualTo("data before update");
+        assertThat(state().lastStarted).isEqualTo("1.1.0");
+    }
+
+    @Test
+    void withoutAPackageCommandTheBundledVersionRefusesNewerDataAsBefore() throws IOException {
+        // the MSIX package names no command (the Store brings the updates)
         supervisor.managed = true;
         VersionState state = state();
         state.lastStarted = "1.1.0";
@@ -298,9 +317,7 @@ class SupervisorTest {
         assertThat(supervisor.run("pw")).isEqualTo(1);
         assertThat(runner.started).isEmpty();
         assertThat(ui.events).containsExactly("failed desktop.version.dataNewer");
-        assertThat(ui.messages).anyMatch(m -> m.contains("mindestens Version 1.1.0"));
         assertThat(Files.readString(folders.db().resolve("dispofold.mv.db"))).isEqualTo("data before update");
-        assertThat(state().lastStarted).isEqualTo("1.1.0");
     }
 
     @Test

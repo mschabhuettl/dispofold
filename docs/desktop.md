@@ -218,6 +218,7 @@ dessen Parameter), `desktop.update.rolledBack` (`version`), `desktop.version.dam
 `failed`: `desktop.protocol.invalid`, `desktop.launcher.usage`, `desktop.launcher.programDirMissing`,
 `desktop.launcher.error` (`type`),
 `desktop.translocated`, `desktop.dataFolder.unsafe`, `desktop.version.dataNewer` (`version`, `lastStarted`),
+`desktop.version.dataNewerPackage` (`version`, `lastStarted`, `command`: die erste Zeile von `PACKAGE_MANAGER`),
 `desktop.app.startFailed` (`version`), `desktop.app.crashed` (`version`, `code`).
 
 ### Passwort und Datenbank
@@ -380,7 +381,8 @@ mit, gewinnt diese.
 - **Ältere Version:** Eine Version, die älter ist als `lastStarted`, startet nicht. Das kann passieren, wenn
   `current` beschädigt ist und nur eine ältere übrig bleibt. Dann erscheint eine Meldung, man soll mindestens
   `lastStarted` neu installieren. Die Daten bleiben unverändert, eine ältere Version läuft also nie auf einem
-  neueren Schema.
+  neueren Schema. In einem Paket mit `PACKAGE_MANAGER` (etwa nach `snap revert`) nennt die Meldung dessen Befehl
+  (`desktop.version.dataNewerPackage`).
 
 `state.json` und `einstellungen.json` werden atomar geschrieben: temporäre Datei, `fsync`, dann Umbenennen. Ist
 `state.json` trotzdem unlesbar, legt der Launcher sie als `state.json.beschaedigt` beiseite und meldet das. Er
