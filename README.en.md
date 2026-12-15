@@ -5,32 +5,31 @@
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue)](LICENSE)
 [![Platforms](https://img.shields.io/badge/Platforms-Docker%20%7C%20Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)](#install)
 
-Dispofold plans the monthly duty roster of an emergency dispatch centre: a solver computes the roster under the
-rules of the collective agreement and the staff's qualifications, the planners check, change and close it.
+Dispofold is a free, open source program for the duty planning of emergency dispatch centres, for your own computer
+or your own server: it computes the monthly roster under the collective agreement and the staff's qualifications,
+the planners check, change and close it.
 [Deutsch](README.md)
 
 The program, its guide and its documentation are in German; this page is a short English summary.
 
 ![The roster of one month](docs/screenshots/dienstplan.png)
 
-- **Rules before demand before wishes:** rule violations, gaps and quality count strictly in this order; if there
-  are too few people, a gap stays visible instead of a rule violation ([how it plans](docs/anleitung/wie-plant.md#wie-die-planung-abwägt), [planning rules](docs/regeln.md)).
-- **Traceable:** for every shift the roster shows which rules applied ([Warum dieser Dienst?](docs/anleitung/auswertungen.md#warum-dieser-dienst)), and fairness over the previous months.
-- **No cloud:** runs on your own computer or server; the data do not leave it ([Braucht Dispofold Internet?](docs/anleitung/fragen.md#häufige-fragen)).
-- **Data in and out:** a dataset in the [documented JSON format](docs/datenformat.md) or through an extension;
-  output as print, Excel, CSV and JSON ([Daten](docs/anleitung/daten.md)).
+- **Rules before demand:** with too few people, a [gap stays visible instead of a rule violation](docs/anleitung/wie-plant.md#wie-die-planung-abwägt).
+- **Traceable:** every shift shows [which rules applied](docs/anleitung/auswertungen.md#warum-dieser-dienst).
+- **No cloud:** the data [do not leave your own computer or server](docs/anleitung/fragen.md#häufige-fragen).
+- **Data in and out:** import in the [documented JSON format](docs/datenformat.md), output as print, Excel, CSV and JSON.
 
 ## Install
 
 | System | Simplest way | More (German) |
 |---|---|---|
-| Server (Linux with Docker) | images from the release or from `ghcr.io/mschabhuettl`, see [Quick start](#quick-start) | [Betrieb](docs/betrieb.md#server-mit-docker) |
 | Windows 10 and 11 | run `Dispofold-<version>-windows-setup.exe` (no admin rights); without installing: `Dispofold-<version>-windows-portable.zip` | [Windows](docs/betrieb.md#windows-setup) |
 | Debian, Ubuntu | `sudo apt install ./Dispofold-<version>-linux-amd64.deb` | [Linux](docs/betrieb.md#linux-deb-und-rpm) |
 | Fedora and other rpm systems | `sudo dnf install ./Dispofold-<version>-linux-x86_64.rpm` | [Linux](docs/betrieb.md#linux-deb-und-rpm) |
 | Linux with Flatpak | `flatpak install --user https://mschabhuettl.github.io/dispofold/flatpak/dispofold.flatpakref` | [Flatpak](docs/flatpak.md) |
 | Arch Linux | `yay -S dispofold-bin` | [AUR](docs/betrieb.md#arch-linux-aur) |
 | macOS (Apple Silicon) | open `Dispofold-<version>-macos.dmg`, drag Dispofold to Applications | [macOS](docs/betrieb.md#macos-dmg) |
+| Server (Linux with Docker) | images from the release or from `ghcr.io/mschabhuettl`, see [Quick start](#quick-start) | [Betrieb](docs/betrieb.md#server-mit-docker) |
 
 The files are in the [latest release](https://github.com/mschabhuettl/dispofold/releases/latest); deb, rpm, Flatpak
 and the server images also exist for arm64. The desktop programs bring their own Java runtime and keep the data

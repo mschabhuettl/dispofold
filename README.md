@@ -5,30 +5,29 @@
 [![Lizenz: AGPL-3.0](https://img.shields.io/badge/Lizenz-AGPL--3.0-blue)](LICENSE)
 [![Plattformen](https://img.shields.io/badge/Plattformen-Docker%20%7C%20Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)](#installieren)
 
-Dispofold plant den Monatsdienstplan einer Leitstelle: Ein Solver rechnet den Plan nach den Regeln aus
-Kollektivvertrag und Qualifikation, die Dienstplanung prüft, ändert und schließt ihn ab.
+Dispofold ist ein kostenloses, quelloffenes Programm für die Dienstplanung von Leitstellen, für den eigenen Rechner
+oder den eigenen Server: Es rechnet den Monatsdienstplan nach Kollektivvertrag und Qualifikation, die Dienstplanung
+prüft, ändert und schließt ihn ab.
 [In English](README.en.md)
 
 ![Der Dienstplan eines Monats](docs/screenshots/dienstplan.png)
 
-- **Regeln vor Bedarf vor Wünschen:** Regelverstöße, Lücken und Qualität zählen streng nacheinander; reicht das
-  Personal nicht, bleibt eine Lücke sichtbar statt eines Regelverstoßes ([Wie das Programm plant](docs/anleitung/wie-plant.md#wie-die-planung-abwägt), [Planungsregeln](docs/regeln.md)).
-- **Nachvollziehbar:** Für jeden Dienst steht, welche Regeln gegriffen haben ([Warum dieser Dienst?](docs/anleitung/auswertungen.md#warum-dieser-dienst)), dazu Fairness über die Vormonate.
-- **Ohne Cloud:** auf dem eigenen Rechner oder Server, die Daten verlassen ihn nicht ([Braucht Dispofold Internet?](docs/anleitung/fragen.md#häufige-fragen)).
-- **Daten übernehmen und ausgeben:** Datensatz im [dokumentierten JSON-Format](docs/datenformat.md) oder über eine
-  Erweiterung, Ausgabe als Druck, Excel, CSV und JSON ([Daten](docs/anleitung/daten.md)).
+- **Regeln vor Bedarf:** Reicht das Personal nicht, bleibt eine [Lücke sichtbar statt eines Regelverstoßes](docs/anleitung/wie-plant.md#wie-die-planung-abwägt).
+- **Nachvollziehbar:** Zu jedem Dienst steht, [welche Regeln gegriffen haben](docs/anleitung/auswertungen.md#warum-dieser-dienst).
+- **Ohne Cloud:** Die Daten [verlassen den eigenen Rechner oder Server nicht](docs/anleitung/fragen.md#häufige-fragen).
+- **Daten rein und raus:** Übernahme im [dokumentierten JSON-Format](docs/datenformat.md), Ausgabe als Druck, Excel, CSV und JSON.
 
 ## Installieren
 
 | System | Einfachster Weg | Mehr |
 |---|---|---|
-| Server (Linux mit Docker) | Images aus dem Release oder aus `ghcr.io/mschabhuettl`, siehe [Schnellstart](#schnellstart) | [Betrieb](docs/betrieb.md#server-mit-docker) |
 | Windows 10 und 11 | `Dispofold-<version>-windows-setup.exe` ausführen (ohne Adminrechte); ohne Installation: `Dispofold-<version>-windows-portable.zip` | [Windows](docs/betrieb.md#windows-setup) |
 | Debian, Ubuntu | `sudo apt install ./Dispofold-<version>-linux-amd64.deb` | [Linux](docs/betrieb.md#linux-deb-und-rpm) |
 | Fedora und andere mit rpm | `sudo dnf install ./Dispofold-<version>-linux-x86_64.rpm` | [Linux](docs/betrieb.md#linux-deb-und-rpm) |
 | Linux mit Flatpak | `flatpak install --user https://mschabhuettl.github.io/dispofold/flatpak/dispofold.flatpakref` | [Flatpak](docs/flatpak.md) |
 | Arch Linux | `yay -S dispofold-bin` | [AUR](docs/betrieb.md#arch-linux-aur) |
 | macOS (Apple Silicon) | `Dispofold-<version>-macos.dmg` öffnen, Dispofold nach „Programme“ ziehen | [macOS](docs/betrieb.md#macos-dmg) |
+| Server (Linux mit Docker) | Images aus dem Release oder aus `ghcr.io/mschabhuettl`, siehe [Schnellstart](#schnellstart) | [Betrieb](docs/betrieb.md#server-mit-docker) |
 
 Die Dateien liegen beim [neuesten Release](https://github.com/mschabhuettl/dispofold/releases/latest), für arm64
 gibt es deb, rpm, Flatpak und die Server-Images ebenfalls. Die Programme für den eigenen Rechner bringen ihre
