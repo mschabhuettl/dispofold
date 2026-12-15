@@ -217,12 +217,24 @@ export default async function run({ base, browser, check, shots }) {
   await page.waitForSelector('#take-over-run');
   check('Übernehmen: the blocker passed over named once more, and what it changes', page.url().endsWith(`${T}/uebernehmen`)
     && (await text(page, '#take-over-skipped'))?.includes('1 Schicht mit Diensten ohne Regel') && (await text(page, '#take-over-what'))?.length > 0, await text(page, '#take-over-skipped'));
-  // a corrections file loaded or removed (the core's fold sends corrections-changed): the run dropped, back to Monat einlesen
+  // a corrections file loaded or removed (the core's fold sends corrections-changed): back to Monat einlesen
   await page.evaluate(() => document.dispatchEvent(new Event('corrections-changed')));
   await page.waitForFunction((x) => location.hash === x, `${T}/monat`);
-  await page.waitForSelector('#sp5-run-stale');
-  check('the corrections changed after Einlesen: back to Monat einlesen, to read again first', await page.isDisabled('#take-over-next')
-    && (await text(page, '#sp5-run-stale'))?.includes('Korrekturdatei'), await text(page, '#sp5-run-stale'));
+  await page.waitForSelector('#sp5-run');
+  // (whether the run still holds is the server's: its fingerprint covers the corrections, Sp5RunTest; the mock has none)
+  check('the corrections changed after Einlesen: back to Monat einlesen', page.url().endsWith(`${T}/monat`), page.url());
+  // folder or mapping changed after Einlesen (the tab Zuordnung, another session): the run is no longer current
+  const readWith = (await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body;
+  for (const [what, change] of [['the mapping', { mapping: { ...readWith.mapping, ignoreShifts: [...(readWith.mapping.ignoreShifts ?? []), 'Z9'] } }],
+    ['the folder', { path: 'familien' }]]) {
+    await api(page, 'PUT', '/api/plugins/sp5/einstellungen', { ...readWith, ...change });
+    await open(page, `${T}/ergebnis`, '#sp5-run');
+    await page.waitForSelector('#sp5-run-stale');
+    check(`${what} changed after Einlesen: back to Monat einlesen, read again first, Weiter off`, page.url().endsWith(`${T}/monat`)
+      && await page.isDisabled('#take-over-next') && (await text(page, '#sp5-run-stale'))?.includes('neu einlesen'), page.url());
+    await api(page, 'PUT', '/api/plugins/sp5/einstellungen', readWith);
+  }
+  await open(page, `${T}/monat`, '#sp5-run');
   await page.click('#sp5-run');
   await page.waitForFunction((x) => location.hash === x, `${T}/ergebnis`);
   await page.waitForSelector('#sp5-run-summary');

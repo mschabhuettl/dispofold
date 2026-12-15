@@ -2,8 +2,8 @@
 // Zuordnung are the setup, then Monat einlesen (POST lauf with the stored options; nothing changes in Dispofold) and
 // Ergebnis (counts, what to look at, warnings, report and comparison as folds). The core draws the step bar, Weiter,
 // "Trotzdem weiter" for the blockers of a run (blockers) and its step Übernehmen with the run (request). Each step is
-// drawn anew from the server: settings and the last run live there; a folder or an option changed after Einlesen
-// asks to read again first.
+// drawn anew from the server: settings and the last run live there; folder, mapping, options or corrections changed
+// after Einlesen (the server says the run is no longer current) ask to read again first.
 import { addMonths, disclosure, folderPicker, guarded, h, info, monthLabel, t } from '../../../frontend/src/lib/plugin-api.js';
 import * as compare from './compare.js';
 import { blockerItems, isObject, proposalCount, sectionList, takeEvery, unmatched, unmatchedText } from './model.js';
@@ -28,22 +28,18 @@ export function runMatches(run, settings) {
   return Boolean(run) && Object.keys(settings.options ?? {}).every((k) => same(options[k], settings.options[k]));
 }
 
-/** The run that was the last one when the folder was saved on this page or the corrections changed: dropped. */
-let dropped = null;
-/** The last run that fitted, as the flow saw it last. */
-let fitted = null;
+/**
+ * Whether the last run fits: the server says the stored settings, the folder and the corrections still read what it
+ * showed (current), and the options shown here are still those it was read with (changed here before the next
+ * request). Else Übernehmen waits for a new Einlesen.
+ */
+export const runFits = (run, settings) => runMatches(run, settings) && run.current === true;
 
-/** Whether the last run fits the stored settings: same options, not dropped since (folder or corrections changed). */
-export const runFits = (run, settings, before = dropped) => runMatches(run, settings) && run.id !== before;
-
-// a corrections file loaded or removed (the core's fold in Übernehmen, or Sichern): the import would refuse the run
-// read before (its corrections differ), so it is dropped as after a changed folder; on Daten übernehmen the flow goes
-// back to Monat einlesen, where it says to read again
+// a corrections file loaded or removed (the core's fold in Übernehmen, or Sichern): the run read before no longer is
+// what an import would read (the server says so); on Daten übernehmen the flow goes back to Monat einlesen, which
+// says to read again
 if (typeof document !== 'undefined') {
   document.addEventListener('corrections-changed', () => {
-    if (fitted == null) return;
-    dropped = fitted;
-    fitted = null;
     if (location.hash === TAKE_OVER || location.hash.startsWith(`${TAKE_OVER}/`)) location.hash = stepHref('monat');
   });
 }
@@ -140,11 +136,9 @@ function renderFolder(root, ctx, next) {
       timer = setTimeout(async () => {
         const v = picker.value() ?? { root: '', path: '' };
         if (!chose || (v.root === saved.root && v.path === saved.path)) return;
-        const before = await lastRun(ctx).catch(() => null);
         const result = await save(ctx, { root: v.root, path: v.path }, t('plugin.sp5.folder.saved'));
         if (!result) return;
         saved = { root: result.root ?? '', path: result.path ?? '' };
-        if (before) dropped = before.id;
         await show(result);
         next();
       }, 300);
@@ -176,10 +170,7 @@ function renderMapping(root, ctx, next) {
         h('a', { href: pageHref('zuordnung') }, t('plugin.sp5.mapping.openList'))) : null);
   };
   const stored = async (mapping, text) => {
-    // the server refuses a run made with another mapping: dropped as after a changed folder
-    const before = await lastRun(ctx).catch(() => null);
     if (!await save(ctx, { mapping }, text)) return;
-    if (before) dropped = before.id;
     await show();
     next();
   };
@@ -264,6 +255,8 @@ function renderMonth(root, ctx, next) {
         const r = await save(ctx, { options: options.value() });
         if (!r) return;
         current = r;
+        // whether the run holds with the options now is the server's (back as they were: it holds again)
+        if (last) last = await lastRun(ctx).catch(() => last);
         saved.textContent = t('plugin.sp5.options.saved');
         state();
         next();
@@ -359,9 +352,7 @@ function renderResult(root, ctx) {
 /** The last run if it fits the settings, else null. */
 async function fittingRun(ctx) {
   const [settings, last] = await Promise.all([settingsOf(ctx), lastRun(ctx)]);
-  const fits = last && runFits(last, settings);
-  if (fits) fitted = last.id;
-  return fits ? last : null;
+  return last && runFits(last, settings) ? last : null;
 }
 
 /** The plugin's importSource: its steps up to Ergebnis, the run for the core's Übernehmen, setup and blockers. */

@@ -319,6 +319,8 @@ export function mock() {
     proposals: structuredClone(PROPOSAL_SETTINGS) };
   let run = null;
   let runs = 0; // the id of a run, as the server gives one
+  let readFrom = ''; // what the last run was read from: folder, mapping and options (the server's fingerprint)
+  const inputsNow = () => JSON.stringify([settings.root, settings.path, settings.mapping, settings.options]);
   let newAreas = [];
   let imported = false;
 
@@ -390,10 +392,11 @@ export function mock() {
       newAreas = o.demand === 'history' && o.historyMonths === 18 && o.newAreaMonths > 0
         ? [{ areaId: 'DR', name: 'Disposition', days: ['MON', 'TUE', 'WED', 'THU', 'FRI'], months: o.newAreaMonths, taken: o.newAreaDemand }] : [];
       if (newAreas.length && !o.newAreaDemand) Object.assign(run.counts, { areasWithoutDemand: 1, newAreasWithoutDemand: 1 });
-      return ok(run);
+      readFrom = inputsNow();
+      return ok({ ...run, current: true });
     }
     const noRun = () => error(404, 'plugin.sp5.noRun', {}, 'Noch kein Lauf seit dem Start des Servers');
-    if (is('GET', 'lauf')) return run ? ok(run) : noRun();
+    if (is('GET', 'lauf')) return run ? ok({ ...run, current: readFrom === inputsNow() }) : noRun();
     if (is('GET', 'lauf/bericht')) return run ? ok({ columns: COLUMNS, rows: ROWS, warnings: WARNINGS, newAreas }) : noRun();
     if (is('GET', 'lauf/bericht.csv')) {
       if (!run) return noRun();

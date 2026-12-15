@@ -241,12 +241,12 @@ test('in the guided flow: what blocks the planning after a run, each with the st
   assert.match(blockers[1].text, /Option „Bedarf neuer Bereiche aus den letzten Monaten“/);
   assert.doesNotMatch(blockers[2].text, /Option/);
   assert.deepEqual(blockersOf({ columns: [], rows: [], warnings: [] }, { counts: { areas: 2 } }), []);
-  // a run fits with the stored options, and not when it was the last one as the folder was saved
+  // a run fits while the server says it is current and the options shown are those it was read with
   const settings = { options: { demand: 'history', historyMonths: 12 } };
-  assert.equal(runFits(run, settings, null), true);
-  assert.equal(runFits(run, { options: { demand: 'history', historyMonths: 6 } }, null), false);
-  assert.equal(runFits(run, settings, 'r1'), false);
-  assert.equal(runFits(run, settings, 'r0'), true);
+  assert.equal(runFits({ ...run, current: true }, settings), true);
+  assert.equal(runFits({ ...run, current: true }, { options: { demand: 'history', historyMonths: 6 } }), false);
+  assert.equal(runFits({ ...run, current: false }, settings), false);
+  assert.equal(runFits(run, settings), false);
   // the steps up to Ergebnis, Ordner and Zuordnung as the setup
   assert.deepEqual(source.steps.map((s) => [s.id, Boolean(s.setup)]), [['ordner', true], ['zuordnung', true], ['monat', false], ['ergebnis', false]]);
 });
