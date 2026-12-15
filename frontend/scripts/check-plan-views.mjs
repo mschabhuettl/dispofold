@@ -441,7 +441,7 @@ try {
   await page.locator('.roster-wrap table').waitFor();
   const valuesLine = page.locator('#planning-values p');
   check('own planning values: the line names them', await valuesLine.innerText().catch(() => '')
-    === 'Eigene Planungswerte aktiv (Startwert 7, Zeitlimit 60 s). Ändern Auf Standard zurücksetzen', await valuesLine.innerText().catch(() => 'no line'));
+    === 'Eigene Planungswerte aktiv (Startwert 7, Zeitlimit 60 s). Sie gelten in diesem Browser für jede Anmeldung, auch nach dem Abmelden. Ändern Auf Standard zurücksetzen', await valuesLine.innerText().catch(() => 'no line'));
   check('the line leads to Für Fachleute, Planung', await valuesLine.getByRole('link', { name: 'Ändern' }).getAttribute('href') === '#/fachleute/planung');
   await page.click('#logout');
   await page.waitForURL((u) => u.pathname.endsWith('login.html'));

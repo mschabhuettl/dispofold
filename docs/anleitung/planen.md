@@ -70,8 +70,9 @@ Startwert, Zeitlimit und Schrittzahl stehen unter **Einstellungen → Für Fachl
 nur in diesem Browser, für alle, die an diesem Rechner planen. Alle Felder sind optional; ein leeres Feld
 („Standard“) nimmt den Wert, den die IT eingestellt hat (siehe [betrieb.md](../betrieb.md)). Weicht ein Wert ab,
 steht im Dienstplan unter **Planen** die Zeile **Eigene Planungswerte aktiv** mit den Werten, auch nach dem
-Neuladen und für jede andere Person, die im selben Browser plant. **Ändern** führt zu den Feldern,
-**Auf Standard zurücksetzen** löscht alle drei Werte.
+Neuladen und für jede andere Person, die im selben Browser plant. Die Werte hängen nicht an der Anmeldung: Sie
+bleiben nach dem Abmelden, und am gemeinsamen Rechner der Leitstelle plant die nächste Person mit ihnen, bis
+jemand sie zurücksetzt. **Ändern** führt zu den Feldern, **Auf Standard zurücksetzen** löscht alle drei Werte.
 
 - **Startwert (Seed):** der Startwert für den Zufall der Planung, Standard 1. Gleiche Daten, gleicher
   Ausgangsplan, gleicher Startwert und gleiche Schrittzahl ergeben denselben Plan, sofern die Planung vor dem
