@@ -1,0 +1,37 @@
+name: Package sources live
+
+# The published apt and rpm sources after every run of the release workflow and once a day
+# (scripts/release/check-live-sources.sh). These triggers always run this file as it is on the default branch, so a
+# tag from a branch without the package sources (whose release workflow would break them) is checked too. It
+# notices, it does not prevent: docs/release.md, "Paketquellen". Armed once a published release carries InRelease.
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Armed once a published release carries the apt lists
+        id: armed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '[.[] | select(.draft | not) | .assets[] | select(.name == "InRelease")] | length')
+          echo "published releases with InRelease: $n"
+          echo "armed=$([ "$n" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - name: Sources there and signed
+        if: steps.armed.outputs.armed == 'true'
+        run: scripts/release/check-live-sources.sh

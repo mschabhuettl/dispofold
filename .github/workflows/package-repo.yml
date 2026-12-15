@@ -21,6 +21,7 @@ on:
       - scripts/release/check-release-packages.sh
       - scripts/release/test-release-packages.sh
       - scripts/release/sign-sources.sh
+      - scripts/release/check-live-sources.sh
       - scripts/release/check-key-jobs.py
       - .github/workflows/release.yml
       - .github/workflows/desktop-packages.yml
@@ -151,6 +152,24 @@ jobs:
           cp signed.rpm assets/extra.rpm
           refused "an extra rpm in the release"
           rm assets/extra.rpm
+      - name: The check of the published sources (workflow Package sources live), from a server on the runner
+        run: |
+          mkdir -p live/latest
+          cp -r apt-source live/latest/download
+          cp -r site-packages live/packages
+          python3 -m http.server 8767 -d live > /dev/null 2>&1 &
+          sleep 2
+          live() { scripts/release/check-live-sources.sh http://127.0.0.1:8767/latest/download/ http://127.0.0.1:8767/packages/rpm; }
+          live
+          refused() { if live > log.txt 2>&1; then cat log.txt; echo "accepted: $1"; exit 1; fi; echo "refused: $1 ($(tail -n 1 log.txt))"; }
+          mv live/latest/download/InRelease InRelease.keep
+          refused "a latest release without InRelease"
+          mv InRelease.keep live/latest/download/InRelease
+          mv live/packages live/packages.keep
+          refused "Pages without packages/"
+          mv live/packages.keep live/packages
+          sed -i 's/<revision>/<revision>1/' live/packages/rpm/repodata/repomd.xml
+          refused "a changed repomd.xml"
       - name: A wrong key is refused
         run: |
           if PACKAGES_GPG_KEY=$(git show HEAD:packaging/repo/dispofold-packages.asc) \
