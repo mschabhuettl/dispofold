@@ -26,6 +26,11 @@ The update packages of the desktop program (`dispofold-<version>-update.zip`) ar
 project's own Ed25519 key. The program checks that signature against the public key built into it before
 installing an update.
 
+The Linux `.rpm` files and the package sources (apt lists, rpm metadata) are signed with the project's OpenPGP
+key of the package sources. That key reaches only the release job `package-repo`, which runs no build code: the
+build jobs hand their unsigned `.rpm` files over with a list of their SHA-256, `package-repo` checks them against
+that list, signs them and uploads them with their own checksum file `dispofold-<version>-rpm-SHA256SUMS.txt`.
+
 ## Team
 
 | Role | Member |

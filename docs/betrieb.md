@@ -4,7 +4,7 @@ Dieses Dokument beschreibt Installation, Update, Sicherung, Wiederherstellung, U
 Deinstallation jeder Auslieferung. Alle Dateien kommen aus dem Release einer Version auf GitHub
 (<https://github.com/mschabhuettl/dispofold/releases>), zusammen mit SHA-256-Prüfsummen
 (`dispofold-<version>-SHA256SUMS.txt` für die Images, `dispofold-<version>-linux-SHA256SUMS.txt`,
-`-windows-SHA256SUMS.txt` und, falls gebaut, `-macos-SHA256SUMS.txt`). Repository und Releases sind öffentlich;
+`-windows-SHA256SUMS.txt`, `-rpm-SHA256SUMS.txt` für die signierten `.rpm` und, falls gebaut, `-macos-SHA256SUMS.txt`). Repository und Releases sind öffentlich;
 der Download braucht kein GitHub-Konto.
 
 | Auslieferung | Dateien im Release | Für | Daten |
@@ -750,7 +750,9 @@ Für Benutzerinnen und Benutzer:
 
 Die Prüfsummen der übrigen Dateien stehen in `dispofold-<version>-linux-SHA256SUMS.txt`,
 `dispofold-<version>-linux-arm64-SHA256SUMS.txt`, `dispofold-<version>-macos-SHA256SUMS.txt` und (Server)
-`dispofold-<version>-SHA256SUMS.txt`; geprüft wird genauso.
+`dispofold-<version>-SHA256SUMS.txt`; geprüft wird genauso. Die signierten `.rpm` (beide Architekturen) stehen,
+sobald es die [Paketquellen](#linux-deb-und-rpm) gibt, in `dispofold-<version>-rpm-SHA256SUMS.txt`, die
+apt-Dateien der Quelle in `dispofold-<version>-apt-SHA256SUMS.txt`.
 
 Für die IT (Freigabe per Richtlinie, zum Beispiel mit AppLocker oder App Control for Business):
 
