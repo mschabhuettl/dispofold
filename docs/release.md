@@ -373,7 +373,9 @@ bleibt an, wie bei einem von Hand installierten Paket.
   Den Ablauf testet `package-repo.yml` mit zwei Wegwerf-Schlüsseln (Listen mit beiden, nur mit dem neuen, Client
   mit beiden, rpm mit dem anderen Schlüssel). **Gerät der private Schlüssel in fremde Hände:** neuen Schlüssel
   erzeugen, Datei und Secret nur noch mit ihm, sofort ein Release, und die Nutzer informieren: Schlüsseldatei neu
-  laden (apt), unter dnf zusätzlich den alten Schlüssel entfernen (`sudo rpm -e gpg-pubkey-97c2c294-*`). Ein
+  laden (apt), unter dnf zusätzlich den alten Schlüssel entfernen: `rpm -qa 'gpg-pubkey*'` zeigt ihn mit dem Ende
+  seines Fingerabdrucks (ältere rpm: `gpg-pubkey-97c2c294-…`, ab rpm 6 wie in Fedora 43 mit dem ganzen
+  Fingerabdruck `gpg-pubkey-b96e3482…97c2c294-…`), `sudo rpm -e <dieser Name>`. Ein
   Widerruf nur in der Datei auf Pages erreicht niemanden: apt liest die lokale Datei, dnf holt einen schon
   importierten Schlüssel nicht neu.
 - **Ein- und Ausschalten:** Ohne die Datei `packaging/repo/dispofold-packages.asc` überspringt `package-repo` alles,

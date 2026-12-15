@@ -68,9 +68,13 @@ for v in "$OLD" "$NEW"; do
   "$HERE/apt-repo.sh" "$dir" "$dir"
   "$HERE/rpm-repo.sh" "$dir" "$WORK/rpm-$v" "$URL/download/v$v/"
 done
+# a changed file gets a later time, so that no client is told "not modified" within the same second
+later() { sleep 1.1; touch "$@"; }
 serve() { # <version>: the version that latest/download and the rpm source point at
   echo "$1" > "$WORK/latest"
   ln -sfn "$WORK/rpm-$1" "$SRV/pages/packages/rpm"
+  # newer than anything a client fetched before (all versions were written within the same few seconds)
+  later "$SRV/download/v$1"/* "$WORK/rpm-$1/repodata"/*
 }
 serve "$OLD"
 python3 -I - "$SRV" "$WORK/latest" "$PORT" <<'PY' &
@@ -108,8 +112,6 @@ works() { # <what> <command>
   run "$2" > "$WORK/out" 2>&1 || { cat "$WORK/out"; echo "FAIL: $1" >&2; exit 1; }
   echo "ok: $1"
 }
-# a changed file gets a later time, so that no client is told "not modified" within the same second
-later() { sleep 1.1; touch "$@"; }
 case $kind in
   apt)
     sed "s|^URIs: .*|URIs: $URL/latest/download/|" "$ROOT/packaging/repo/dispofold.sources" > "$WORK/dispofold.sources"
