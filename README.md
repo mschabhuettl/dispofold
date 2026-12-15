@@ -1,206 +1,96 @@
 # Dispofold
 
-Dienstplanung für Leitstellen. Ein Solver (Timefold) berechnet den Monatsdienstplan der hauptberuflichen
-Mitarbeiterinnen und Mitarbeiter. Die Dienstplanung prüft, ändert, fixiert, schließt ab und exportiert ihn.
+[![Release](https://img.shields.io/github/v/release/mschabhuettl/dispofold?label=Release)](https://github.com/mschabhuettl/dispofold/releases/latest)
+[![CI](https://github.com/mschabhuettl/dispofold/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mschabhuettl/dispofold/actions/workflows/ci.yml)
+[![Lizenz: AGPL-3.0](https://img.shields.io/badge/Lizenz-AGPL--3.0-blue)](LICENSE)
+[![Plattformen](https://img.shields.io/badge/Plattformen-Docker%20%7C%20Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)](#installieren)
 
-**Neu hier?** Der [Schnellstart in 10 Schritten](docs/anleitung/schnellstart.md) führt mit Demodaten durch einen
-ganzen Monat, ein Bild je Schritt. Die ganze [Anleitung](docs/anleitung/index.md) ist auch in das Programm
-eingebaut und geht ohne Internet.
+Dispofold plant den Monatsdienstplan einer Leitstelle: Ein Solver rechnet den Plan nach den Regeln aus
+Kollektivvertrag und Qualifikation, die Dienstplanung prüft, ändert und schließt ihn ab.
+[In English](README.en.md)
 
-- Regeln aus Kollektivvertrag und Qualifikation, jede Abweichung ein Regelverstoß: 11 h tägliche und 42 h wöchentliche Ruhe, höchstens
-  12 h je Dienst, 60 h je Woche und im Durchschnitt des Durchrechnungszeitraums die eigenen Wochenstunden plus
-  Spielraum (Standard 10 %, höchstens 46,16 h), nur qualifizierte Personen, Abwesenheiten und Sperren.
-- Bedarf je Bereich und Tageszeit. Der Solver wählt unter den Schichtvarianten des Bereichs. Ist der Bedarf
-  nicht erfüllbar, zeigt das Programm die Lücken genau an.
-- Qualitätsregeln mit sichtbaren Gewichten: Stunden treffen, Fairness (Nächte, Wochenenden, Feiertage, fair verteilte
-  Dienste, auch über die Vormonate), Wünsche mit gleicher Quote je Person, Blöcke von 2 bis 4 Diensten,
-  Vorwärtsrotation, ganze Wochenenden, Ersatzruhe abbauen, Abwechslung, Familienregeln.
-- Für jeden Dienst lässt sich nachlesen, welche Regeln gegriffen haben.
-- Import eines Datensatzes im eigenen, dokumentierten JSON-Format. Export als Excel, CSV und JSON.
+![Der Dienstplan eines Monats](docs/screenshots/dienstplan.png)
 
-## Was ist Dispofold?
+- **Regeln vor Bedarf vor Wünschen:** Regelverstöße, Lücken und Qualität zählen streng nacheinander; reicht das
+  Personal nicht, bleibt eine Lücke sichtbar statt eines Regelverstoßes ([Wie das Programm plant](docs/anleitung/wie-plant.md#wie-die-planung-abwägt), [Planungsregeln](docs/regeln.md)).
+- **Nachvollziehbar:** Für jeden Dienst steht, welche Regeln gegriffen haben ([Warum dieser Dienst?](docs/anleitung/auswertungen.md#warum-dieser-dienst)), dazu Fairness über die Vormonate.
+- **Ohne Cloud:** auf dem eigenen Rechner oder Server, die Daten verlassen ihn nicht ([Braucht Dispofold Internet?](docs/anleitung/fragen.md#häufige-fragen)).
+- **Daten übernehmen und ausgeben:** Datensatz im [dokumentierten JSON-Format](docs/datenformat.md) oder über eine
+  Erweiterung, Ausgabe als Druck, Excel, CSV und JSON ([Daten](docs/anleitung/daten.md)).
 
-**Timefold Solver** ist eine freie Planungs-Engine (eine Java-Bibliothek, Community Edition, Lizenz Apache 2.0,
-Version 2.8.0). Sie sucht unter sehr vielen möglichen Plänen einen guten, indem sie Pläne ausprobiert und nach
-Regeln bewertet. Von Dienstplänen weiß sie von sich aus nichts.
+## Installieren
 
-**Dispofold** ist das Dienstplanungsprogramm, das um diese Engine herum gebaut ist:
-
-- die Regeln aus dem Kollektivvertrag und die Planungsregeln, geschrieben als Regeln für Timefold, mit sichtbaren
-  Gewichten;
-- die Daten: Personen, Bereiche, Schichten, Bedarf, Abwesenheiten, Wünsche, Historie und Stundenkonto;
-- Import und Export;
-- die Oberfläche zum Planen, Prüfen, Ändern und Abschließen eines Monats;
-- die Auswertungen und „Warum dieser Dienst?“.
-
-Kurz gesagt: Timefold rechnet, Dispofold sagt, was zu rechnen ist, und zeigt das Ergebnis.
-
-**Offline:** Timefold läuft in Dispofold, auf dem eigenen Rechner oder dem eigenen Server. Dispofold nutzt keinen
-Cloud-Dienst und nicht die kommerzielle Plattform von Timefold, und keine Daten verlassen den Rechner. Die
-Anleitung ist eingebaut, am Server wie im Programm am eigenen Rechner. Ins Internet gehen nur:
-
-- die Suche nach einer neuen Version: am Server einmal beim Start und einmal am Tag eine anonyme Anfrage an GitHub,
-  abschaltbar mit `DISPOFOLD_UPDATE_CHECK=false`; das Programm am eigenen Rechner fragt beim ersten Start, ob es
-  suchen soll, und geht nach „Nein“ nie ins Netz;
-- unter Windows das Setup, wenn die WebView2-Runtime von Microsoft fehlt: Dann lädt es sie herunter.
-
-## Auslieferungen
-
-| Auslieferung | Datei im Release | Für |
+| System | Einfachster Weg | Mehr |
 |---|---|---|
-| Docker-Server | `dispofold-<version>-images.tar.gz` (amd64), `dispofold-<version>-images-arm64.tar.gz` (arm64) oder Registry (beide Plattformen), dazu `docker-compose.yml` und `env.example` | mehrere Planerinnen und Planer im Netz, Betrieb durch die IT, Anmeldung mit Benutzer und Rolle |
-| Windows-Setup | `Dispofold-<version>-windows-setup.exe` | ein Arbeitsplatz, Installation je Benutzer ohne Adminrechte |
-| Windows portabel | `Dispofold-<version>-windows-portable.zip` | ein Arbeitsplatz ohne Installation, Daten im Ordner neben dem Programm |
-| Linux-Pakete (x86_64) | `Dispofold-<version>-linux-amd64.deb`, `Dispofold-<version>-linux-x86_64.rpm` | ein Arbeitsplatz |
-| Linux-Pakete (arm64) | `Dispofold-<version>-linux-arm64.deb`, `Dispofold-<version>-linux-aarch64.rpm` | ein Arbeitsplatz mit ARM-Prozessor |
-| Arch Linux (x86_64, aarch64) | AUR-Paket `dispofold-bin`: `yay -S dispofold-bin`, Updates mit `yay -Syu` ([Arch Linux](docs/betrieb.md#arch-linux-aur)) | ein Arbeitsplatz |
-| macOS (Apple Silicon) | `Dispofold-<version>-macos.dmg` | ein Mac mit M-Prozessor |
+| Server (Linux mit Docker) | Images aus dem Release oder aus `ghcr.io/mschabhuettl`, siehe [Schnellstart](#schnellstart) | [Betrieb](docs/betrieb.md#server-mit-docker) |
+| Windows 10 und 11 | `Dispofold-<version>-windows-setup.exe` ausführen (ohne Adminrechte); ohne Installation: `Dispofold-<version>-windows-portable.zip` | [Windows](docs/betrieb.md#windows-setup) |
+| Debian, Ubuntu | `sudo apt install ./Dispofold-<version>-linux-amd64.deb` | [Linux](docs/betrieb.md#linux-deb-und-rpm) |
+| Fedora und andere mit rpm | `sudo dnf install ./Dispofold-<version>-linux-x86_64.rpm` | [Linux](docs/betrieb.md#linux-deb-und-rpm) |
+| Linux mit Flatpak | `flatpak install --user https://mschabhuettl.github.io/dispofold/flatpak/dispofold.flatpakref` | [Flatpak](docs/flatpak.md) |
+| Arch Linux | `yay -S dispofold-bin` | [AUR](docs/betrieb.md#arch-linux-aur) |
+| macOS (Apple Silicon) | `Dispofold-<version>-macos.dmg` öffnen, Dispofold nach „Programme“ ziehen | [macOS](docs/betrieb.md#macos-dmg) |
 
-Die Desktop-Varianten bringen ihre eigene Java-Laufzeit mit, laufen ohne Server in einem eigenen Programmfenster
-(unter Linux ohne Grafikbeschleunigung im Standardbrowser) und speichern die Daten verschlüsselt mit einem Passwort. Updates
-kommen als signierte Update-Pakete; ob das Programm danach sucht, fragt es beim ersten Start, ohne Zustimmung
-greift es nie aufs Netz zu. Die Programme sind nicht mit einem Code-Signing-Zertifikat signiert. Was bei den
-Warnungen von Windows und macOS zu tun ist, steht in [docs/betrieb.md](docs/betrieb.md#unsignierte-programme).
+Die Dateien liegen beim [neuesten Release](https://github.com/mschabhuettl/dispofold/releases/latest), für arm64
+gibt es deb, rpm, Flatpak und die Server-Images ebenfalls. Die Programme für den eigenen Rechner bringen ihre
+Java-Laufzeit mit und speichern die Daten verschlüsselt mit einem Passwort.
 
-Den ersten Antrag auf eine Signatur der Windows-Programme über die SignPath Foundation hat diese abgelehnt, weil
-das Projekt noch jung ist; ein neuer Antrag folgt später. Wie die Programme gebaut werden und wie man Downloads
-prüft, steht in der [Code signing policy](docs/code-signing-policy.md).
+## Schnellstart
 
-## Dokumentation
-
-Als Website mit Suche: <https://mschabhuettl.github.io/dispofold/> (Stand des neuesten Releases). Dieselben Texte
-liegen als Markdown in `docs/`.
-
-| Für | Dokument |
-|---|---|
-| Dienstplanung | [docs/anleitung/](docs/anleitung/index.md): Anleitung in Seiten je Aufgabe, ein Monat Schritt für Schritt mit Bildern, jede Seite und Einstellung, häufige Fragen, Begriffe |
-| Vorführung | [docs/vorfuehren.md](docs/vorfuehren.md): Dispofold in 15 Minuten vorführen, mit den Demodaten, und die drei häufigsten Fragen |
-| IT | [docs/betrieb.md](docs/betrieb.md): Installation, Update, Sicherung, Deinstallation jeder Auslieferung |
-| Betreuung und Releases | [docs/release.md](docs/release.md): CI, Repository-Einstellungen, Release |
-| Technik Desktop | [docs/desktop.md](docs/desktop.md): Programmfenster, Launcher, Datenordner, Updates |
-| Schnittstelle | [docs/api.md](docs/api.md) |
-| Erweiterungen | [docs/plugins.md](docs/plugins.md): Erweiterungen (Plugins) entwickeln, ihre Erweiterungspunkte und Regeln |
-| Planungsregeln | [docs/regeln.md](docs/regeln.md) |
-| Datenformat | [docs/datenformat.md](docs/datenformat.md) |
-| Codesignatur | [Code signing policy](docs/code-signing-policy.md) |
-| Pläne und Mitmachen | [docs/roadmap.md](docs/roadmap.md): Roadmap (englisch); [docs/mitmachen.md](docs/mitmachen.md): Fehler melden und Wünsche; [CONTRIBUTING.md](CONTRIBUTING.md): Issues und Pull Requests |
-
-## Schnellstart mit Docker
-
-Voraussetzung: Linux mit Docker Engine 24 oder neuer und dem Compose-Plugin, 2 CPU-Kerne, 4 GB RAM. Mit fertigen
-Images aus dem Release (empfohlen) siehe [docs/betrieb.md](docs/betrieb.md). Aus dem Quellcode:
+Server mit Docker, in einem Ordner mit `docker-compose.yml`, `env.example` und dem Images-Archiv aus dem Release:
 
 ```bash
-git clone https://github.com/mschabhuettl/dispofold.git
-cd dispofold
-cp .env.example .env && chmod 600 .env
-echo "COMPOSE_FILE=docker-compose.yml:docker-compose.build.yml" >> .env   # Images selbst bauen
+docker load -i dispofold-<version>-images.tar.gz
+cp env.example .env && chmod 600 .env
+nano .env            # Geheimnisse und Benutzer eintragen
+docker compose up -d
 ```
 
-In `.env` echte Geheimnisse eintragen. Das Backend startet nicht mit leeren, zu kurzen oder nach Platzhalter
-aussehenden Werten.
-
-```bash
-openssl rand -hex 24      # DB_PASSWORD
-openssl rand -base64 48   # SESSION_ENCRYPTION_KEY
-docker run --rm -it httpd:2.4-alpine htpasswd -nBC 10 planer   # bcrypt-Hash für APP_USERS
-```
-
-`APP_USERS` in einfachen Anführungszeichen, `TAG` beliebig (zum Beispiel `dev`):
-
-```bash
-TAG=dev
-APP_USERS='planer:$2y$10$....:planner,leitung:$2y$10$....:viewer'
-```
-
-```bash
-docker compose up -d --build
-docker compose ps    # nach ein bis zwei Minuten alle Dienste "healthy"
-```
-
-Die Oberfläche ist dann unter `http://<server>:8080` erreichbar. Für den Zugriff im Netz gehört ein Reverse Proxy
-mit HTTPS davor. Erster Test: anmelden, auf der leeren Startseite **Demodaten zum Ausprobieren laden**, dann im
-**Dienstplan** auf **Planen** klicken. Die Demodaten beschreiben eine erfundene Leitstelle: 150 erfundene Personen in fünf
-Bereichen, Jänner 2027.
-
-`scripts/make-env.sh` füllt eine `.env` mit Zufallswerten. Es ist für Teststacks gedacht (CI), nicht für den
-Betrieb.
+Was in `.env` gehört, steht unter [Geheimnisse und Benutzer](docs/betrieb.md#geheimnisse-und-benutzer). Danach unter
+`http://<server>:8080` anmelden, **Demodaten zum Ausprobieren laden** und **Planen**. Weiter geht es mit dem
+[Schnellstart in 10 Schritten](docs/anleitung/schnellstart.md); die ganze [Anleitung](docs/anleitung/index.md) ist
+auch in das Programm eingebaut.
 
 ## Bilder
 
-![Dienstplan](docs/screenshots/dienstplan.png)
+| Daten übernehmen | Bereichs-Zeitachse | Person |
+|---|---|---|
+| ![Daten übernehmen](docs/screenshots/daten.png) | ![Bereichs-Zeitachse](docs/screenshots/zeitachse.png) | ![Person](docs/screenshots/person.png) |
 
-| Bereichs-Zeitachse | Person |
-|---|---|
-| ![Zeitachse](docs/screenshots/zeitachse.png) | ![Person](docs/screenshots/person.png) |
+Alle Bilder zeigen synthetische Daten. Mehr Bilder, auch im dunklen Design, stehen in der [Anleitung](docs/anleitung/index.md).
 
-| Fairness | Regeln |
-|---|---|
-| ![Fairness](docs/screenshots/fairness.png) | ![Regeln](docs/screenshots/regeln.png) |
+## Dokumentation
 
-| Stammdaten bearbeiten | Plan nach Funktion |
-|---|---|
-| ![Stammdaten](docs/screenshots/stammdaten.png) | ![Plan nach Funktion](docs/screenshots/funktionen.png) |
-
-| Wer kann einspringen? |
-|---|
-| ![Wer kann einspringen?](docs/screenshots/anfrage.png) |
-
-| Dienstplan, dunkel | Bereichs-Zeitachse, dunkel |
-|---|---|
-| ![Dienstplan dunkel](docs/screenshots/dienstplan-dunkel.png) | ![Zeitachse dunkel](docs/screenshots/zeitachse-dunkel.png) |
-
-| Programmfenster | Programmfenster, dunkel |
-|---|---|
-| ![Programmfenster](docs/screenshots/fenster.png) | ![Programmfenster dunkel](docs/screenshots/fenster-dunkel.png) |
-
-Alle Bilder zeigen synthetische Daten.
+Als Website mit Suche: <https://mschabhuettl.github.io/dispofold/>. Dieselben Texte liegen in `docs/`:
+[Anleitung](docs/anleitung/index.md), [Vorführen](docs/vorfuehren.md), [Betrieb](docs/betrieb.md),
+[Desktop](docs/desktop.md), [Erweiterungen](docs/plugins.md), [Planungsregeln](docs/regeln.md),
+[Datenformat](docs/datenformat.md), [Schnittstelle](docs/api.md), [Releases](docs/release.md),
+[Roadmap](docs/roadmap.md) und [Mitmachen](docs/mitmachen.md).
 
 ## Datenschutz
 
-- Echte Daten liegen nur in der Datenbank: am Server in PostgreSQL, am Arbeitsplatz verschlüsselt im
-  Datenordner. Sie sind nie Teil des Repositorys. Die CI bricht ab, wenn Datendateien (Datenbanktabellen,
-  Sicherungen, Excel, CSV) eingecheckt werden.
-- Logs und Fehlermeldungen nennen nur Ids und Codes, keine Namen und keine Pfade.
-- Die Rolle `viewer` sieht keine Wünsche, keine Einschränkungen, keine Familienregeln und keinen Grund einer
-  Abwesenheit. Exportieren kann nur die Rolle `planner`.
-- Keine externen Dienste. Die einzige Verbindung ins Internet zur Laufzeit ist die Suche nach einer neuen
-  Version: eine anonyme Anfrage an die Releases-API von GitHub, gesendet werden keine Daten, GitHub sieht nur die
-  IP-Adresse. Der Server sucht beim Start und einmal am Tag, abschaltbar mit `DISPOFOLD_UPDATE_CHECK=false`. Die
-  Desktop-Version fragt beim ersten Start, ob sie suchen soll, und greift nur mit Zustimmung oder einer selbst
-  eingetragenen Update-Quelle aufs Netz zu.
+Echte Daten liegen nur in der Datenbank, am Server in PostgreSQL, am Arbeitsplatz verschlüsselt im Datenordner; die
+CI bricht ab, wenn Datendateien eingecheckt werden. Logs nennen nur Ids und Codes. Die Rolle `viewer` sieht keine
+Wünsche, Einschränkungen und Abwesenheitsgründe, exportieren kann nur `planner`. Ins Netz geht zur Laufzeit nur die
+Suche nach einer neuen Version, am Server abschaltbar mit `DISPOFOLD_UPDATE_CHECK=false`, am eigenen Rechner nur
+nach Zustimmung ([Braucht Dispofold Internet?](docs/anleitung/fragen.md#häufige-fragen)).
 
-## Entwicklung und Tests
+## Signatur
 
-Die CI (`.github/workflows/ci.yml`, ausgeführt von GitHub Actions) führt bei jedem Push alle Prüfungen dieser
-Tabelle aus, außer den Screenshots:
+Setup, ZIP und dmg sind nicht mit einem Code-Signing-Zertifikat signiert, die Betriebssysteme warnen beim ersten
+Start. Die Echtheit lässt sich mit den SHA-256-Prüfsummen aus dem Release prüfen; die Update-Pakete sind mit einem
+eigenen Schlüssel signiert. Was bei den Warnungen zu tun ist: [Unsignierte Programme](docs/betrieb.md#unsignierte-programme);
+wie gebaut wird: [Code signing policy](docs/code-signing-policy.md).
 
-| Teil | Befehle |
-|---|---|
-| Backend | `cd backend && ./mvnw -B test` (braucht Docker für die Test-Datenbank) |
-| Backend auf H2 (wie Desktop) | siehe Job `backend-h2` in `.github/workflows/ci.yml` |
-| Solver mit 150 Personen | `cd backend && ./mvnw -B test -Dtest=DemoSolveTest -Dsolver.longTest=true` |
-| Frontend | `cd frontend && npm ci && npm test && npm run build`; `npm run dev` startet einen Mock-Server |
-| Demodaten-Generator | `cd tools/demodata && pip install -r requirements-dev.txt && ruff check . && python -m pytest -q` |
-| Programmfenster | `cd desktop-shell && cargo test --locked` (braucht die Entwicklungspakete von WebKitGTK 4.1) |
-| Desktop Ende-zu-Ende | `backend/src/test/desktop/e2e.sh`: Selbsttest des Programmfensters aus dem gebauten deb, dazu Update, verändertes Update, Rollback und Passwortwechsel mit Wegwerf-Schlüssel (braucht ein gebautes `frontend/dist`; `DISPOFOLD_E2E_DEB=<deb>` nimmt ein fertiges Paket) |
-| Desktop-Pakete | `scripts/desktop/package.sh <version> linux\|windows\|macos <ordner>` (Windows wird unter Linux gebaut) |
-| Dokumentations-Website | `pip install -r tools/docs/requirements.txt && python tools/docs/build.py` (Zensical, Ausgabe in `site/`) |
-| Repository-Prüfung | `scripts/check-repo.sh` (Text) und `scripts/check-images.sh` (Text in Bildern per OCR, braucht `tesseract-ocr` mit Deutsch und Englisch, `librsvg2-bin`, Pillow); Selbsttest `scripts/test-check-images.sh` |
-| Screenshots | auf einem frischen Stack (`docker compose up -d --build --wait`, leere Datenbank, zweiter Benutzer mit Rolle `viewer`): `cd frontend && npx playwright install chromium && npm run build && SEED_DEMO=1 BASE_URL=http://localhost:8080 APP_USER=planer APP_PASSWORD=... VIEWER_USER=leser VIEWER_PASSWORD=... node scripts/screenshots.mjs ../docs/screenshots` (spielt das Beispiel der Anleitung mit Demodaten durch, nimmt alle Bilder der Anleitung und verkleinert sie mit `scripts/optimize-png.py`, braucht `pdftoppm` und Pillow; die Desktop-Bilder kommen vom Dev-Server, `fenster*.png` aus dem echten Programmfenster) |
-| Stack mit Rauchtest | `docker compose up -d --build --wait`, dann `scripts/smoke-test.sh http://localhost:8080 planer <passwort>` (ersetzt die Stammdaten durch Demodaten) |
+## Entwicklung
 
-Synthetische Daten erzeugt der Generator in `tools/demodata` (nur für Entwicklung und Tests):
-`cd tools/demodata && python -m demodata.generator --month 2027-01 --seed 1 --out demo.json`. Die Demodaten der
-Oberfläche sind `tests/fixtures/synthetic/demo-dataset-2027-01.synthetic.json` (erzeugt mit `--habits`: dazu die
-Dienste der Historienmonate je Schicht, damit Gewohnheiten zählen); das Backend bringt sie mit.
+Backend in Java mit Quarkus und [Timefold Solver](docs/anleitung/wie-plant.md#wer-rechnet), Oberfläche ohne
+Framework, Programmfenster in Rust. Die CI prüft jeden Push; die Befehle für jeden Teil stehen unter
+[Entwicklung und Tests](docs/mitmachen.md#entwicklung-und-tests), Issues und Pull Requests in
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Lizenz
 
 Copyright (c) 2026 Matthias Schabhüttl. Dispofold steht unter der GNU Affero General Public License, Version 3
-(`AGPL-3.0-only`), Volltext in [LICENSE](LICENSE). Wer Dispofold verändert und anderen über ein Netzwerk
-zur Verfügung stellt, muss ihnen den Quellcode der veränderten Fassung anbieten (Abschnitt 13). Dafür verweist
-die Oberfläche auf der Anmeldeseite und in der Seitenleiste auf den Quellcode; eine veränderte Fassung muss
-den Verweis auf ihren eigenen Quellcode richten (`frontend/public/index.html` und `login.html`).
-
-Fremdkomponenten behalten ihre eigenen Lizenzen, alle vereinbar mit der AGPL-3.0: [THIRD_PARTY.md](THIRD_PARTY.md).
+(`AGPL-3.0-only`, [LICENSE](LICENSE)). Wer eine veränderte Fassung über ein Netzwerk anbietet, muss deren Quellcode
+anbieten; die Oberfläche verweist dafür auf der Anmeldeseite und in der Seitenleiste auf den Quellcode
+(`frontend/public/index.html` und `login.html`). Fremdkomponenten: [THIRD_PARTY.md](THIRD_PARTY.md).

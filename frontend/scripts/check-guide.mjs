@@ -2,7 +2,7 @@
 // names current groups (no former groups), tabs and sections, and every term in bold that is no run-in heading
 // (ending in ":") or question is a text of the interface (lib/texts.js, the extensions' texts) or listed below as a word of the
 // guide itself; a term in bold after "Reiter" is a tab. A renamed button, tab or setting then fails here until the
-// guide follows. Other documents that lead through the menu (README.md, docs/vorfuehren.md, docs/datenformat.md) are
+// guide follows. Other documents that lead through the menu (README.md, README.en.md, docs/vorfuehren.md, docs/datenformat.md) are
 // checked for menu paths and former menu names only: their other words in bold are no texts of the interface.
 //   node scripts/check-guide.mjs [folder of the guide]
 import { readFileSync, readdirSync } from 'node:fs';
@@ -46,7 +46,7 @@ const GUIDE_WORDS = new Set(JSON.parse(readFileSync(join(dirname(fileURLToPath(i
 
 /** Menu entries of earlier versions, which are no menu entry now ("Daten übernehmen" and "Ausgeben" took their place). */
 const FORMER_MENU = new Set(['Daten', 'Ausgabe']);
-const OTHERS = ['README.md', join('docs', 'vorfuehren.md'), join('docs', 'datenformat.md')].map((f) => join(root, f));
+const OTHERS = ['README.md', 'README.en.md', join('docs', 'vorfuehren.md'), join('docs', 'datenformat.md')].map((f) => join(root, f));
 
 const problems = [];
 let paths = 0;
