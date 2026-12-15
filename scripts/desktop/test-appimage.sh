@@ -81,9 +81,23 @@ SH
     LD_LIBRARY_PATH=/opt/own-lib dbus-run-session -- xvfb-run -a "$IMG" --browser > "$dir/log" 2>&1) &
   pid=$!
   for _ in $(seq 360); do [ -f "$dir/env.txt" ] && break; sleep 0.5; done
+  if [ ! -f "$dir/env.txt" ]; then # what hangs: the processes of the run, the program's threads, xdg-settings alone
+    {
+      echo "--- processes of the run"
+      ps -o pid,ppid,stat,etimes,wchan:32,args -s "$pid" || true
+      for p in $(pgrep -s "$pid" -x dispofold); do
+        echo "--- threads of dispofold $p"
+        for t in /proc/"$p"/task/*; do echo "$(cat "$t/comm") $(cat "$t/wchan" 2> /dev/null)"; done
+      done
+      echo "--- xdg-settings get default-web-browser with this BROWSER and HOME"
+      start=$(date +%s)
+      timeout 30 env HOME="$dir/home" BROWSER="$dir/browser.sh" xdg-settings get default-web-browser && rc=0 || rc=$?
+      echo "exit $rc after $(($(date +%s) - start)) s"
+    } > "$dir/diag" 2>&1
+  fi
   kill -TERM -- "-$pid" 2> /dev/null || true
   wait "$pid" 2> /dev/null || true
-  bad() { echo "browser mode: $*"; tail -n 30 "$dir/log"; exit 1; }
+  bad() { echo "browser mode: $*"; tail -n 30 "$dir/log"; [ ! -f "$dir/diag" ] || cat "$dir/diag"; exit 1; }
   [ -f "$dir/env.txt" ] || bad "the browser was not started within 180 s"
   appdir=$(cat "$dir/appdir.txt")
   [ -n "$appdir" ] || bad "the program has no APPDIR"
