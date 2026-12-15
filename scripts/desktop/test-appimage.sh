@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Tests an AppImage without FUSE (docs/release.md, "AppImage"): its version file, then the window self-test of
-# scripts/desktop/selftest-package.sh with APPIMAGE_EXTRACT_AND_RUN=1 (the AppImage unpacks itself instead of
-# mounting). On this machine, or with <image> in a container of that distribution that has no WebKitGTK and no GTK,
+# Tests an AppImage (docs/release.md, "AppImage"): its version file, then the window self-test of
+# scripts/desktop/selftest-package.sh. Without FUSE with APPIMAGE_EXTRACT_AND_RUN=1 (the AppImage unpacks itself
+# instead of mounting); with --fuse the usual start, mounted over FUSE 3 (fusermount3, /dev/fuse) without libfuse 2.
+# On this machine, or with <image> in a container of that distribution that has no WebKitGTK and no GTK,
 # only what the test needs (X server stand-in, D-Bus, jq) and what a desktop has anyway: the libraries the AppImage
 # leaves to the system on purpose (OpenGL/EGL, X11, fontconfig, freetype, harfbuzz; the exclude list of
 # linuxdeploy), with Mesa and a font. Before the window starts, every library the program needs must be found.
-# Usage: scripts/desktop/test-appimage.sh <AppImage> <version> <out-dir> [<image>]
+# Usage: scripts/desktop/test-appimage.sh <AppImage> <version> <out-dir> [<image>|--fuse]
 #   (--inside in place of <image> is the part that runs in the container)
 set -euo pipefail
 IMG=$(realpath "${1:?AppImage}")
@@ -40,6 +41,24 @@ libs_found() {
   [ -z "$missing" ] || { echo "libraries the system must have, missing here: ${missing//$'\n'/ }"; exit 1; }
 }
 
+# the AppImage mounts itself over FUSE (no libfuse.so.2 here), read-only
+fuse_mount() {
+  local log pid mnt
+  [ -c /dev/fuse ] || { echo "no /dev/fuse: not a test with FUSE"; exit 1; }
+  command -v fusermount3 > /dev/null || { echo "no fusermount3"; exit 1; }
+  log=$(mktemp)
+  "$IMG" --appimage-mount > "$log" &
+  pid=$!
+  for _ in $(seq 100); do [ -s "$log" ] && break; sleep 0.2; done
+  mnt=$(head -n 1 "$log")
+  grep -q " $mnt fuse" /proc/mounts || { echo "the AppImage is not mounted over FUSE: $(cat "$log")"; exit 1; }
+  if touch "$mnt/write-test" 2> /dev/null; then echo "the mount of the AppImage is writable"; exit 1; fi
+  kill "$pid"
+  wait "$pid" || true
+  rm -f "$log"
+  echo "AppImage mounted over FUSE 3 at $mnt, read-only"
+}
+
 if [ "$IMAGE" = --inside ]; then # in the container, after the packages
   no_fuse webkit
   libs_found
@@ -47,7 +66,7 @@ if [ "$IMAGE" = --inside ]; then # in the container, after the packages
   exit 0
 fi
 
-if [ -z "$IMAGE" ]; then
+if [ -z "$IMAGE" ] || [ "$IMAGE" = --fuse ]; then
   no_fuse
   WORK=$(mktemp -d)
   trap 'rm -rf "${WORK:?}"' EXIT
@@ -56,7 +75,12 @@ if [ -z "$IMAGE" ]; then
   [ "$got" = "$VERSION" ] || { echo "the AppImage holds version $got, not $VERSION"; exit 1; }
   echo "AppImage $VERSION, $(du -m "$IMG" | cut -f1) MB, no libfuse.so.2 on this machine"
   libs_found
-  APPIMAGE_EXTRACT_AND_RUN=1 "$ROOT/scripts/desktop/selftest-package.sh" "$IMG" "$OUT"
+  if [ "$IMAGE" = --fuse ]; then
+    fuse_mount
+    env -u APPIMAGE_EXTRACT_AND_RUN "$ROOT/scripts/desktop/selftest-package.sh" "$IMG" "$OUT"
+  else
+    APPIMAGE_EXTRACT_AND_RUN=1 "$ROOT/scripts/desktop/selftest-package.sh" "$IMG" "$OUT"
+  fi
   exit 0
 fi
 

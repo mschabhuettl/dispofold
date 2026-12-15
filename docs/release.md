@@ -277,13 +277,14 @@ Geprüft wird bei jedem Push, der diese Dateien ändert, und in jedem Release (d
 mit der Version des Tags auf):
 
 - **Updater:** Zuerst entsteht ein AppImage mit einem Wegwerf-Schlüssel für Updates.
-  `scripts/desktop/test-appimage-update.sh` startet daraus das Programm mit Launcher und Java-Laufzeit des
-  AppImage, lässt den eingebauten Updater ein mit diesem Schlüssel signiertes Update der nächsten Version aus einer
-  Ordner-Quelle nach `~/.local/share/dispofold/versionen` holen, prüft, dass der nächste Start (von einem anderen
-  Pfad, wie bei einem neuen Einhängen) die neue Version nimmt und dass die AppImage-Datei unverändert ist.
+  `scripts/desktop/test-appimage-update.sh` entpackt es, macht den Programmordner wie ein Einhängen schreibgeschützt,
+  startet daraus Launcher und Java-Laufzeit des AppImage direkt (nicht über AppRun und das Programmfenster, das ein
+  Testtreiber spielt), lässt den eingebauten Updater ein mit diesem Schlüssel signiertes Update der nächsten Version
+  aus einer Ordner-Quelle nach `~/.local/share/dispofold/versionen` holen und prüft, dass der nächste Start (von
+  einem anderen Pfad, wie bei einem neuen Einhängen) die neue Version nimmt.
 - **Release-Schlüssel:** Danach wird dasselbe noch einmal ohne den Wegwerf-Schlüssel gebaut. Ein Schritt
-  prüft, dass der Launcher darin den öffentlichen Update-Schlüssel aus `backend/pom.xml` trägt. Nur diese Datei
-  geht in die Tests ohne FUSE und ins Release; der Updater-Test lief mit ihrem Zwilling, der sich nur im
+  prüft, dass Launcher und Anwendung darin den öffentlichen Update-Schlüssel aus `backend/pom.xml` tragen. Nur
+  diese Datei geht in die Fenster-Tests und ins Release; der Updater-Test lief mit ihrem Zwilling, der sich nur im
   Schlüssel unterscheidet.
 - **Ohne FUSE:** `scripts/desktop/test-appimage.sh` führt den Fenster-Selbsttest mit `APPIMAGE_EXTRACT_AND_RUN=1`
   aus, auf Ubuntu 24.04 (x86_64 und arm64, `libfuse2` entfernt) und in Containern von Debian 12, Ubuntu 22.04,
@@ -291,10 +292,13 @@ mit der Version des Tags auf):
   installiert ist, nur die Bibliotheken, die ein Desktop ohnehin hat (Liste in
   [betrieb.md](betrieb.md#linux-appimage)). Vor dem Fensterstart muss jede Bibliothek gefunden werden, die das
   Programm braucht.
+- **Mit FUSE:** derselbe Selbsttest ohne `APPIMAGE_EXTRACT_AND_RUN` auf Ubuntu 24.04 x86_64 mit `fuse3` und ohne
+  `libfuse2`: Das AppImage hängt sich über FUSE 3 schreibgeschützt ein (geprüft in `/proc/mounts`), so wie es ein
+  Nutzer startet.
 - **Hochladen:** nur im Release, nach allen Tests, mit `dispofold-<version>-appimage-SHA256SUMS.txt`.
 
 Nicht getestet: echte Desktop-Umgebungen (der Test läuft unter einem X-Server-Ersatz), Wayland, das Einhängen über
-FUSE (alle Tests entpacken), der Browsermodus (der Browser des Systems erbt Variablen wie `GTK_PATH` oder
+FUSE auf aarch64 und in den Containern, der Updater im eingehängten AppImage, der Browsermodus (der Browser des Systems erbt Variablen wie `GTK_PATH` oder
 `GIO_MODULE_DIR`, die ins AppImage zeigen), Systeme ohne FUSE mit anderem Aufbau als den genannten. AppImageUpdate und
 `.zsync`-Dateien gibt es nicht; das Programm aktualisiert sich über den eingebauten Updater.
 

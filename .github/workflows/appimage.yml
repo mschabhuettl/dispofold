@@ -3,7 +3,8 @@ name: AppImage
 # The AppImage (docs/release.md, "AppImage") of this commit, built for x86_64 and aarch64 on Ubuntu 22.04 (glibc
 # 2.35) and tested: the built-in updater from inside an AppImage built with a throwaway update key; then the same
 # build with the release's update key compiled in (checked), the file that is shipped, with the window self-test
-# without FUSE on Ubuntu 24.04 and in containers of other distributions without WebKitGTK. Called by the release
+# without FUSE on Ubuntu 24.04 and in containers of other distributions without WebKitGTK, and mounted over FUSE 3
+# (the usual start) on Ubuntu 24.04. Called by the release
 # (publish), which also uploads it with its SHA-256 file; on a branch push it publishes nothing.
 on:
   workflow_call:
@@ -155,7 +156,8 @@ jobs:
           overwrite: true # a rerun replaces it
 
   test:
-    # without FUSE: on Ubuntu 24.04 (libfuse2 removed if the runner has it) and in containers without WebKitGTK
+    # without FUSE: on Ubuntu 24.04 (libfuse2 removed if the runner has it) and in containers without WebKitGTK;
+    # image --fuse: the usual start, mounted over FUSE 3, still without libfuse2
     needs: build
     strategy:
       fail-fast: false
@@ -163,6 +165,7 @@ jobs:
         include:
           - { runner: ubuntu-24.04, from: ubuntu-22.04, image: "" }
           - { runner: ubuntu-24.04-arm, from: ubuntu-22.04-arm, image: "" }
+          - { runner: ubuntu-24.04, from: ubuntu-22.04, image: --fuse }
           - { runner: ubuntu-24.04, from: ubuntu-22.04, image: "debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75" }
           - { runner: ubuntu-24.04, from: ubuntu-22.04, image: "ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb" }
           - { runner: ubuntu-24.04, from: ubuntu-22.04, image: "fedora:43@sha256:f01112b9a1f1d0504ad962d9adfa401425033f8ab067e0a821904ebdde5b8ca5" }
@@ -177,14 +180,15 @@ jobs:
         with:
           name: appimage-${{ matrix.from }}
           path: appimage
-      - name: Test tools, no FUSE
-        if: matrix.image == ''
+      - name: Test tools, no libfuse2 (FUSE 3 only for --fuse)
+        if: matrix.image == '' || matrix.image == '--fuse'
         run: |
           sudo apt-get update -qq
           # and what a desktop has (scripts/desktop/test-appimage.sh, DESKTOP_DEB)
           sudo apt-get install -y -qq xvfb xauth dbus-x11 jq libegl1 libgl1 libgl1-mesa-dri libgbm1 libfontconfig1 \
             libfreetype6 libharfbuzz0b libfribidi0 libx11-xcb1 libsm6
           sudo apt-get remove -y -qq libfuse2t64 libfuse2 2>/dev/null || true
+          if [ "${{ matrix.image }}" = --fuse ]; then sudo apt-get install -y -qq fuse3; fi
       - name: Self-test
         run: |
           chmod +x appimage/*.AppImage

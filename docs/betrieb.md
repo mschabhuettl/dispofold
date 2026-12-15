@@ -563,7 +563,7 @@ AlmaLinux und Rocky Linux 9 startet es nicht (dort das Flatpak nehmen).
   selbst auf eine neuere Version aktualisiert, verweigert das AUR-Paket den Start („Daten neuer“), bis es selbst
   auf dieselbe Version nachgezogen ist.
 - **Nicht getestet:** echte Desktop-Umgebungen und Wayland (geprüft wird unter einem X-Server-Ersatz), das
-  Einhängen über FUSE (die Tests entpacken), der Browser statt des Programmfensters (ohne Grafikbeschleunigung oder
+  Einhängen über FUSE außer auf Ubuntu 24.04 x86_64, der Browser statt des Programmfensters (ohne Grafikbeschleunigung oder
   mit `--browser`; der Browser des Systems erbt die Umgebung des AppImage) und Systeme ohne FUSE mit anderem Aufbau
   als die Testsysteme (Ubuntu 24.04 und Container mit Debian 12, Ubuntu 22.04, Fedora 43, openSUSE Leap 16.0). Einzelheiten in
   [release.md](release.md#appimage).
