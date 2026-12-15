@@ -7,7 +7,7 @@ import { monthLabel } from '../lib/dates.js';
 import { guarded, h } from '../lib/dom.js';
 import { importFlow, importSteps, takeOverStep } from '../lib/import-flow.js';
 import { info } from '../lib/info.js';
-import { flowSteps, isDone, pickSource, reachable, stepHref } from '../lib/take-over-steps.js';
+import { blockerKey, flowSteps, isDone, pickSource, reachable, stepHref } from '../lib/take-over-steps.js';
 import { t } from '../lib/texts.js';
 
 const SOURCE = 'importSource';
@@ -94,6 +94,32 @@ export function fileSource(ctx, current, { level = 'h2' } = {}) {
 
 /** The dataset file of the flow, kept between its steps (each step draws the page anew) until it is imported. */
 const file = { data: null, name: '' };
+/** "Trotzdem weiter" by source: the key of the blockers passed over (lib/take-over-steps.js, blockerKey). */
+const passed = new Map();
+
+/** A plugin's source with steps: its texts (it gives text keys) and the core's step Übernehmen with its request. */
+function pluginSource(ctx, current, p) {
+  const source = p.importSource;
+  const base = { id: p.id, label: t(source.label), plugin: p };
+  if (!source.steps) return base;
+  return {
+    ...base,
+    steps: source.steps.map((s) => ({ ...s, label: t(s.label), missing: s.missing && t(s.missing) })),
+    blockers: source.blockers && (() => source.blockers(ctx)),
+    what: () => replacesText(current),
+    via: async () => {
+      const req = await source.request(ctx);
+      return req && { run: (replace, keep) => ctx.api.pluginImport(p.id, req, replace, keep), preview: () => ctx.api.pluginImportPreview(p.id, req) };
+    },
+    done: () => passed.delete(p.id),
+  };
+}
+
+/** What blocks the planning by the source (none without blockers; one that fails counts as none). */
+async function blockersOf(source) {
+  if (!source?.blockers) return [];
+  try { return (await source.blockers()) ?? []; } catch { return []; }
+}
 
 /** The core's source: a dataset file in the steps Datei laden and Ergebnis, then the core's step Übernehmen. */
 function datasetSource(ctx, current) {
@@ -151,21 +177,22 @@ function stepLabel(step, source) {
   return step.step ? step.step.label : source.label;
 }
 
-/** Whether each step is done (a step's ready may be a promise; one that fails counts as not done). */
-async function doneOf(steps, source, ctx) {
-  return Promise.all(steps.map(async (s) => {
+/**
+ * Whether each step is done (a step's ready may be a promise; one that fails counts as not done). The last step of the
+ * source is done with blockers only when they were passed over.
+ */
+async function doneOf(steps, source, ctx, blockers) {
+  const last = steps.findLastIndex((s) => s.step);
+  return Promise.all(steps.map(async (s, i) => {
     if (s.id === 'quelle') return Boolean(source);
     if (!s.step) return false;
-    try { return isDone(await s.step.ready(ctx)); } catch { return false; }
+    try { return isDone(await s.step.ready(ctx), i === last ? blockers : [], passed.get(source.id)); } catch { return false; }
   }));
 }
 
 export async function render(root, ctx, params = []) {
   const current = await ctx.dataset().catch(() => null);
-  // a plugin's steps with their texts (it gives text keys)
-  const sources = [...ctx.plugins.filter((p) => p.importSource).map((p) => ({ id: p.id, label: t(p.importSource.label), plugin: p,
-    steps: p.importSource.steps?.map((s) => ({ ...s, label: t(s.label), missing: s.missing && t(s.missing) })) })),
-  datasetSource(ctx, current)];
+  const sources = [...ctx.plugins.filter((p) => p.importSource).map((p) => pluginSource(ctx, current, p)), datasetSource(ctx, current)];
   const choice = sources.length > 1;
   let stored = null;
   try { stored = localStorage.getItem(SOURCE); } catch { /* the first one then */ }
@@ -175,7 +202,8 @@ export async function render(root, ctx, params = []) {
     try { localStorage.setItem(SOURCE, source.id); } catch { /* not remembered */ }
   }
   const steps = flowSteps(source, { choice: choice || picked.step === 'quelle' });
-  const done = await doneOf(steps, source, ctx);
+  const blockers = await blockersOf(source);
+  const done = await doneOf(steps, source, ctx, blockers);
   const { index, redirected } = reachable(steps, done, picked.step);
   const step = steps[index];
   if (redirected) history.replaceState(null, '', step.id === 'quelle' ? '#/uebernehmen/quelle' : stepHref(source.id, step.id));
@@ -239,31 +267,41 @@ export async function render(root, ctx, params = []) {
     return;
   }
 
-  // the core's step Übernehmen
+  // the core's step Übernehmen; the blockers passed over named once more
   if (step.id === 'uebernehmen') {
-    body.append(h('h2', {}, t('takeOver.step.take')), h('p', { id: 'take-over-what' }, source.what()),
-      takeOverStep(ctx, { via: source.via(), current, onDone: () => source.done() }));
+    const via = await source.via();
+    body.append(h('h2', {}, t('takeOver.step.take')),
+      blockers.length ? h('p.alert', { id: 'take-over-skipped', role: 'note' }, t('takeOver.skipped', { list: blockers.map((b) => b.text).join('; ') })) : null,
+      h('p', { id: 'take-over-what' }, source.what()),
+      via ? takeOverStep(ctx, { via, current, onDone: () => source.done() }) : h('p.alert.alert-error', { role: 'alert' }, t('data.plugin.incomplete')));
     nav.append(back);
     return;
   }
 
-  // a step of the source: Weiter once it is ready
+  // a step of the source: Weiter once it is ready; after the last one with blockers only with "Trotzdem weiter"
   const next = steps[index + 1];
+  const own = next.id === 'uebernehmen' ? blockers : [];
   const weiter = h('button.btn.btn-primary', { type: 'button', id: 'take-over-next', disabled: !done[index] }, t('takeOver.next'));
   const missing = h('span.muted', { id: 'take-over-missing' });
+  const anyway = own.length ? h('input', { type: 'checkbox', id: 'take-over-anyway', checked: passed.get(source.id) === blockerKey(own) }) : null;
   const refresh = async ({ go = false } = {}) => {
     let ready = false;
-    try { ready = isDone(await step.step.ready(ctx)); } catch { /* not ready */ }
-    done[index] = ready;
-    weiter.disabled = !ready;
-    missing.textContent = ready ? '' : step.step.missing ?? '';
+    try { ready = await step.step.ready(ctx); } catch { /* not ready */ }
+    done[index] = isDone(ready, own, passed.get(source.id));
+    weiter.disabled = !done[index];
+    missing.textContent = done[index] ? '' : ready ? t('takeOver.missing.blockers') : step.step.missing ?? '';
     drawBar(steps, index);
-    if (ready && go) location.hash = stepHref(source.id, next.id);
+    if (done[index] && go) location.hash = stepHref(source.id, next.id);
   };
+  anyway?.addEventListener('change', () => {
+    if (anyway.checked) passed.set(source.id, blockerKey(own));
+    else passed.delete(source.id);
+    refresh();
+  });
   weiter.addEventListener('click', () => { location.hash = stepHref(source.id, next.id); });
   body.append(h('h2', {}, step.step.label));
   step.step.render(body, ctx, (o) => refresh(o));
   if (back) nav.append(back);
-  nav.append(weiter, missing);
+  nav.append(anyway && h('label.check-inline', {}, anyway, t('takeOver.anyway')), weiter, missing);
   refresh();
 }
