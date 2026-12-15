@@ -231,7 +231,13 @@ async function serverPhase() {
   await open(fresh, base, 'plan', '#empty-start');
   const solveButton = (p) => p.getByRole('button', { name: 'Planen', exact: true });
   await mark(fresh, [['#nav a[data-group="plan"]', 1, 'end'], ['#empty-start h2', 2], [solveButton(fresh), 3, 'bottom']]);
-  await shot(fresh, 'schnellstart-02-leerer-start');
+  // the window down to the text of the empty start, without its buttons: they name the plugins that are there, and a
+  // guide picture outside a plugin's help may not show the old program's name (scripts/check-images.sh)
+  const textEnd = await fresh.locator('#empty-start > p').first().evaluate((e) => e.getBoundingClientRect().bottom + scrollY);
+  await fresh.waitForTimeout(400);
+  await quiet(fresh);
+  await fresh.screenshot({ path: await file('schnellstart-02-leerer-start'), clip: { x: 0, y: 0, width: VIEWPORT.width, height: Math.ceil(textEnd) + 14 } });
+  await unmark(fresh);
   // Schnellstart 3: demo data from the empty start, which changes to their month by itself
   await fresh.getByRole('button', { name: 'Demodaten zum Ausprobieren laden', exact: true }).click();
   await fresh.locator('.roster-wrap table.roster').waitFor({ timeout: 60000 });
