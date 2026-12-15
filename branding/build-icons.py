@@ -10,6 +10,9 @@ Writes:
   branding/icon.icns             macOS (16 ... 1024)
   branding/wordmark.svg          logo plus "Dispofold" as outlines (IBM Plex Sans SemiBold)
   frontend/public/favicon.svg, favicon.ico, img/logo.svg  copies for the web interface
+  branding/msix/Assets/*.png     logos inside the MSIX package (scale-100/200/400, the app list icon also per
+                                 target size, plated and unplated; resources.pri maps them, see scripts/desktop/msix.ps1)
+  branding/msix/store/*.png      images for the Store listing: 1:1 box art 2160x2160, 2:3 poster art 1440x2160
 
 The repository check also scans binary files, so every generated binary is searched for the
 forbidden byte sequences; on a hit the file is encoded again with a different (invisible) salt.
@@ -91,6 +94,42 @@ def multi_bytes(fmt: str, images: dict[int, Image.Image], salt: int) -> bytes:
     return buf.getvalue()
 
 
+def canvas(width: int, height: int, art: Image.Image, background=(0, 0, 0, 0), top=None) -> Image.Image:
+    """art centred on a canvas of the given size (or at the given top)."""
+    out = Image.new("RGBA", (width, height), background)
+    y = (height - art.height) // 2 if top is None else top
+    out.alpha_composite(art, ((width - art.width) // 2, y))
+    return out
+
+
+def msix() -> None:
+    icon = HERE / "icon.svg"
+    assets = HERE / "msix" / "Assets"
+    # name: (width, height at scale 100, share of the height the icon takes)
+    logos = {"StoreLogo": (50, 50, 1.0), "Square44x44Logo": (44, 44, 1.0), "Square150x150Logo": (150, 150, 0.66),
+             "Wide310x150Logo": (310, 150, 0.66), "SmallTile": (71, 71, 0.7), "LargeTile": (310, 310, 0.5)}
+    for name, (w, h, share) in logos.items():
+        for scale in (100, 200, 400):
+            W, H = w * scale // 100, h * scale // 100
+            img = canvas(W, H, render(icon, round(H * share)))
+            write_clean(assets / f"{name}.scale-{scale}.png", lambda salt, img=img: png_bytes(salted(img, salt)))
+    # the app list and taskbar icon per target size; the unplated variant is the same icon (it has its own plate)
+    for size in (16, 24, 32, 48, 256):
+        img = render(icon, size)
+        for suffix in ("", "_altform-unplated"):
+            write_clean(assets / f"Square44x44Logo.targetsize-{size}{suffix}.png",
+                        lambda salt, img=img: png_bytes(salted(img, salt)))
+    store = HERE / "msix" / "store"
+    white = (255, 255, 255, 255)
+    box = canvas(2160, 2160, render(icon, 1080), white)
+    write_clean(store / "box-art-2160x2160.png", lambda salt: png_bytes(salted(box, salt)))
+    words = subprocess.run(["rsvg-convert", "-w", "1100", str(HERE / "wordmark.svg")],
+                           check=True, capture_output=True).stdout
+    poster = canvas(1440, 2160, render(icon, 720), white, top=560)
+    poster.alpha_composite(canvas(1440, 400, Image.open(io.BytesIO(words)).convert("RGBA")), (0, 1380))
+    write_clean(store / "poster-art-1440x2160.png", lambda salt: png_bytes(salted(poster, salt)))
+
+
 def wordmark() -> None:
     try:
         from fontTools.pens.svgPathPen import SVGPathPen
@@ -138,6 +177,7 @@ def main() -> None:
     (PUBLIC / "img").mkdir(exist_ok=True)
     shutil.copyfile(HERE / "logo.svg", PUBLIC / "img" / "logo.svg")
     wordmark()
+    msix()
 
 
 if __name__ == "__main__":
