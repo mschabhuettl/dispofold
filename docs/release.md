@@ -270,7 +270,7 @@ mit der Version des Tags auf):
   AppImage, lässt den eingebauten Updater ein mit diesem Schlüssel signiertes Update der nächsten Version aus einer
   Ordner-Quelle nach `~/.local/share/dispofold/versionen` holen, prüft, dass der nächste Start (von einem anderen
   Pfad, wie bei einem neuen Einhängen) die neue Version nimmt und dass die AppImage-Datei unverändert ist.
-- **Release-Schlüssel:** Im Release wird danach dasselbe noch einmal ohne den Wegwerf-Schlüssel gebaut. Ein Schritt
+- **Release-Schlüssel:** Danach wird dasselbe noch einmal ohne den Wegwerf-Schlüssel gebaut. Ein Schritt
   prüft, dass der Launcher darin den öffentlichen Update-Schlüssel aus `backend/pom.xml` trägt. Nur diese Datei
   geht in die Tests ohne FUSE und ins Release; der Updater-Test lief mit ihrem Zwilling, der sich nur im
   Schlüssel unterscheidet.
