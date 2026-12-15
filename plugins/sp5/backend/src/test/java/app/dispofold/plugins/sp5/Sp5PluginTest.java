@@ -77,6 +77,9 @@ class Sp5PluginTest {
         }
         Files.delete(linked.resolve("5EMPL.DBF"));
         Files.createSymbolicLink(linked.resolve("5EMPL.DBF"), Sp5Profile.OUTSIDE.resolve("5EMPL.DBF"));
+        Path spans = Sp5Profile.ROOT.resolve("zeitspanne");
+        Files.createDirectories(spans);
+        app.dispofold.plugins.sp5.port.Sp5TimeSpanTest.folder(spans);
     }
 
     @BeforeEach
@@ -97,6 +100,23 @@ class Sp5PluginTest {
         // the areas from the groups, as the command line computes them
         s.putObject("options").put("historyMonths", 1).put("mixMinDuties", 1).put("areaSource", "groups");
         return s;
+    }
+
+    @Test
+    void thePluginTakesNoAbsenceWithATimeSpanAndSaysHowMany() throws Exception {
+        // unlike the command line: the absences and the warnings differ from sp5_export.py, anfrage.json says so
+        json().body(settings("zeitspanne")).put("/api/plugins/sp5/einstellungen").then().statusCode(200);
+        Map<String, byte[]> zip = unzip(json().body("{\"month\":\"2027-01\",\"to\":null}")
+                .post("/api/plugins/sp5/ergebnis").then().statusCode(200).extract().asByteArray());
+        JsonNode question = mapper.readTree(zip.get("anfrage.json"));
+        assertThat(question.path("skipTimeSpans").asBoolean()).isTrue();
+        assertThat(question.path("timeSpanAbsences").asInt()).isEqualTo(3);
+        assertThat(new String(zip.get("warnings.txt"), StandardCharsets.UTF_8))
+                .contains(app.dispofold.plugins.sp5.port.Sp5TimeSpanTest.SPANS + "\n");
+        List<String> absences = new ArrayList<>();
+        mapper.readTree(zip.get("dataset.json")).path("periods").get(0).path("absences").forEach(a -> absences.add(
+                a.path("personId").asText() + " " + a.path("date").asText() + " " + a.path("typeCode").asText()));
+        assertThat(absences).containsExactly("E1 2027-01-10 U", "E2 2027-01-15 U", "E2 2027-01-20 U");
     }
 
     @Test
@@ -326,5 +346,31 @@ class Sp5PluginTest {
             json().body(b).put("/api/plugins/sp5/einstellungen").then().statusCode(400)
                     .body("params.field", equalTo("proposals." + bad[0]));
         }
+    }
+
+    @Test
+    void aNoSetByHandForACompensatoryRestTypeOfTheFolderSurvivesTheNextTakeOver() throws Exception {
+        ObjectNode s = settings("ordner");
+        ((ObjectNode) s.get("mapping")).set("compensatoryRestAbsences", mapper.readTree("[\"U\"]"));
+        json().body(s).put("/api/plugins/sp5/einstellungen").then().statusCode(200);
+        json().body("{\"month\":\"2027-01\",\"to\":null}").post("/api/import/plugin/sp5?replace=true").then()
+                .statusCode(200);
+        given().get("/api/dataset").then().body("absenceTypes.find { it.code == 'U' }.compensatoryRest", equalTo(true))
+                .body("absenceTypes.find { it.code == 'U' }.wholeDay", equalTo(null));
+        long revision = given().get("/api/dataset").then().extract().jsonPath().getLong("revision");
+        Map<String, Object> type = new java.util.LinkedHashMap<>(given().get("/api/dataset").then().extract()
+                .jsonPath().getMap("absenceTypes.find { it.code == 'U' }"));
+        type.put("wholeDay", false);
+        json().header("If-Match", revision).body(type).put("/api/dataset/absenceTypes/U").then().statusCode(200);
+        for (String mode : List.of("keep", "replace")) {
+            json().body("{\"month\":\"2027-01\",\"to\":null}").post("/api/import/plugin/sp5?" + mode + "=true")
+                    .then().statusCode(200);
+            given().get("/api/dataset").then().body("absenceTypes.find { it.code == 'U' }.wholeDay", equalTo(false));
+        }
+        // back to the type without a setting, which later take overs in this database keep
+        type.remove("wholeDay");
+        revision = given().get("/api/dataset").then().extract().jsonPath().getLong("revision");
+        json().header("If-Match", revision).body(type).put("/api/dataset/absenceTypes/U").then().statusCode(200);
+        given().get("/api/dataset").then().body("absenceTypes.find { it.code == 'U' }.wholeDay", equalTo(null));
     }
 }

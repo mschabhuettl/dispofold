@@ -111,7 +111,7 @@ public final class ConstraintCatalog {
      */
     public static final int RULES_VERSION = 1;
     /** The version of the stored weights that the current defaults belong to. */
-    public static final int WEIGHTS_VERSION = 6;
+    public static final int WEIGHTS_VERSION = 7;
     /** The planning goals with a Wichtigkeit (frontend lib/rule-groups.js) whose weights changed in a version. */
     private static final List<List<String>> GOALS = List.of(List.of(BLOCK_LENGTH, ISOLATED_DAY_OFF),
             List.of(DAY_NIGHT_SWITCH, DAY_NIGHT_SWITCHES, NIGHT_BLOCK), List.of(OVER_MINIMUM));
@@ -153,12 +153,15 @@ public final class ConstraintCatalog {
     /**
      * Rules stored with an older version of the weights with the new defaults: the weights as {@link #upgradeWeights},
      * and before 0.30 a tolerance around the target at the old default 0 (the rules page saves every value) becomes
-     * the new default.
+     * the new default; before 0.57 a weekly rest at the old default 36 h becomes the new 42 h.
      */
     public static Rules upgradeRules(Rules stored, int version) {
         Rules rules = stored.withWeights(upgradeWeights(stored.weights(), version));
         if (version < 4 && Integer.valueOf(Rules.TARGET_TOLERANCE_HOURS_BEFORE_0_30).equals(rules.targetToleranceHours())) {
             rules = rules.withTargetToleranceHours(null);
+        }
+        if (version < 7 && rules.minWeeklyRestHours() == Rules.WEEKLY_REST_HOURS_BEFORE_0_57) {
+            rules = rules.withMinWeeklyRestHours(Rules.defaults().minWeeklyRestHours());
         }
         return rules;
     }

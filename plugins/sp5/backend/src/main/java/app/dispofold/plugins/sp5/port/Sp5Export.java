@@ -66,12 +66,25 @@ public final class Sp5Export {
      * @param newAreaMonths the last months of the history that find new areas (Dispofold only, 0: none; see
      *        {@link #newAreas}); sp5_export.py knows no such check
      * @param newAreaDemand a new area takes its demand from those months (Dispofold only, see {@link #newAreas})
+     * @param skipTimeSpans an absence with a time span (5ABSEN INTERVAL) in the months is no absence, only counted
+     *        (Dispofold only, see {@link Result#timeSpanAbsences}); sp5_export.py takes it as a whole-day absence
      */
     public record Request(Path folder, String month, String to, int historyMonths, Integer areasFromHistory,
             Integer shiftsFromHistory, String demand, Integer mixMinDuties, int hiddenShiftsMonths, int recentMonths,
             Map<String, Object> mapping, Map<String, Object> corrections, boolean nightsFair, String areaSource,
             int historyAreaDuties, String demandMax, boolean shiftUsage, boolean dutyHistory, int newAreaMonths,
-            boolean newAreaDemand) {
+            boolean newAreaDemand, boolean skipTimeSpans) {
+
+        /** Absences with a time span as whole days, as sp5_export.py. */
+        public Request(Path folder, String month, String to, int historyMonths, Integer areasFromHistory,
+                Integer shiftsFromHistory, String demand, Integer mixMinDuties, int hiddenShiftsMonths,
+                int recentMonths, Map<String, Object> mapping, Map<String, Object> corrections, boolean nightsFair,
+                String areaSource, int historyAreaDuties, String demandMax, boolean shiftUsage, boolean dutyHistory,
+                int newAreaMonths, boolean newAreaDemand) {
+            this(folder, month, to, historyMonths, areasFromHistory, shiftsFromHistory, demand, mixMinDuties,
+                    hiddenShiftsMonths, recentMonths, mapping, corrections, nightsFair, areaSource, historyAreaDuties,
+                    demandMax, shiftUsage, dutyHistory, newAreaMonths, newAreaDemand, false);
+        }
 
         /** Without the check for new areas, as sp5_export.py. */
         public Request(Path folder, String month, String to, int historyMonths, Integer areasFromHistory,
@@ -125,7 +138,8 @@ public final class Sp5Export {
     /**
      * The dataset (with appliedCorrections), the report rows (29 columns each, sorted) and the warnings; besides, for
      * Dispofold only and not in the files: where each person's areas come from (person id -> area -> text), the
-     * counts of the areas by their source and the new areas (see {@link #newAreas}).
+     * counts of the areas by their source, the new areas (see {@link #newAreas}) and the absences with a time span
+     * not taken (see {@link Request#skipTimeSpans}).
      */
     /** The absence type for duties on ignored shifts, as sp5_export.py writes it. */
     public static Map<String, Object> ignoredShiftAbsence() {
@@ -133,10 +147,11 @@ public final class Sp5Export {
     }
 
     public record Result(Map<String, Object> dataset, List<List<Object>> reportRows, List<String> warnings,
-            Map<String, Map<String, String>> areaSources, Map<String, Integer> areaCounts, List<NewArea> newAreas) {
+            Map<String, Map<String, String>> areaSources, Map<String, Integer> areaCounts, List<NewArea> newAreas,
+            int timeSpanAbsences) {
 
         public Result(Map<String, Object> dataset, List<List<Object>> reportRows, List<String> warnings) {
-            this(dataset, reportRows, warnings, Map.of(), Map.of(), List.of());
+            this(dataset, reportRows, warnings, Map.of(), Map.of(), List.of(), 0);
         }
     }
 
@@ -389,6 +404,7 @@ public final class Sp5Export {
         job.areaSource = q.areaSource();
         job.historyAreaDuties = q.historyAreaDuties();
         job.newAreaMonths = q.newAreaMonths();
+        job.skipTimeSpans = q.skipTimeSpans();
         Map<String, Object> dataset = job.run();
         List<List<Object>> rows = new ArrayList<>();
         if (q.corrections() != null) {
@@ -450,7 +466,8 @@ public final class Sp5Export {
                 .thenComparing(person::get)
                 .thenComparing(r -> (String) r.get(2), Py::compareStr)
                 .thenComparing(r -> (String) r.get(3), Py::compareStr));
-        return new Result(dataset, report, job.warnings, job.areaSources, job.areaCounts, newAreas);
+        return new Result(dataset, report, job.warnings, job.areaSources, job.areaCounts, newAreas,
+                job.timeSpanAbsences);
     }
 
     /**

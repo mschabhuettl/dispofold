@@ -5,11 +5,25 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
+- **Wochenruhe 42 h:** Die wöchentliche Ruhezeit steht standardmäßig auf 42 h statt 36 h, wie es die
+  Betriebsvereinbarung vorsieht; sie bleibt eine harte Regel. Gespeicherte Regeln mit genau 36 h werden beim ersten
+  Lesen einmal auf 42 h gehoben, jeder andere Wert bleibt. Offene geplante Monate werden dadurch veraltet.
+- **Ersatzruhe schützt den ganzen Tag:** Eine Abwesenheitsart für Ersatzruhe schützt ohne eigene Angabe jetzt den
+  ganzen Kalendertag wie Urlaub; kein Dienst darf in einen Ersatzruhetag hineinreichen, auch keine Nacht vom Vortag.
+  Eine Nacht vor einem Ersatzruhetag kommt in der Praxis des Betriebs nicht vor; die frühere Annahme, sie sei üblich,
+  traf nicht zu. Ausgenommen bleiben die Krankmeldung und Arten mit ausdrücklicher Angabe. Offene geplante Monate
+  werden dadurch einmal veraltet; Analyse und Export abgeschlossener Monate zeigen eine solche Nacht als Verstoß.
+  Auch ein geplanter Ersatzruhetag schützt jetzt den Vorabend: Der Solver legt keine Nacht mehr davor, und eine von
+  Hand gesetzte zählt als Verstoß.
 - **24. und 31. Dezember:** Neue Einstellung nach dem Kollektivvertrag (freie Tage), Standard aus. Ab einem gewählten
   Monat haben beide Tage von Montag bis Freitag kein Soll. Wer an ihnen Dienst hat, bekommt einen Ersatztag mit den
   Dienststunden dieses Kalendertags; die offenen Ersatztage stehen mit Datum und Stunden in der Historie und werden
   über eine Abwesenheitsart mit der Gutschrift `FREE_DAY_HOURS` abgebaut, der älteste zuerst. Bei ausgeschalteter
   Einstellung bleiben Soll, Analyse, Export und der Stand bestehender Pläne unverändert.
+- **Import aus dem alten Planungsprogramm:** Eine Abwesenheit mit Zeitspanne (ein paar Stunden statt eines ganzen
+  Tages) wird in den eingelesenen Monaten nicht mehr als ganztägige Abwesenheit übernommen, also ohne Gutschrift,
+  ohne Tag vom Saldo und ohne gesperrten Tag. Eine Warnung nennt ihre Zahl. Stehen an einem Tag eine ganztägige
+  Abwesenheit und eine Zeitspanne, gilt die ganztägige, unabhängig von der Reihenfolge der Einträge.
 - **Regeln:** Die Beschreibung nennt beim Ersatzruhetag für Feiertagsdienst die Praxis des Betriebs als Grundlage
   und sagt, dass der Wortlaut offenlässt, ob der Satz für die Disposition gilt; beim Kalenderhalbjahr der
   Durchrechnung ist die Praxis der Abrechnung die Quelle. Parameter und Standardwerte bleiben.

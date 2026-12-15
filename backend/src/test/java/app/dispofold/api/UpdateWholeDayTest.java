@@ -84,9 +84,9 @@ class UpdateWholeDayTest {
         // vacation without a setting still protects: the fingerprint stays
         withoutSetting("U");
         assertThat(stale(month)).isFalse();
-        // compensatory rest without a setting no longer protects: the plan is stale, though nothing in it changes
+        // compensatory rest without a setting protects too (since 0.57.0): the fingerprint stays
         withoutSetting("ER");
-        assertThat(stale(month)).isTrue();
+        assertThat(stale(month)).isFalse();
 
         // kept as it is with a duty into a protected day: a hard violation, but the month closes and exports
         long revision = given().get("/api/periods/" + month).then().extract().jsonPath().getLong("revision");

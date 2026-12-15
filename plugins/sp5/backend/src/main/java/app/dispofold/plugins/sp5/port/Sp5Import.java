@@ -120,6 +120,10 @@ final class Sp5Import {
      * the demand of those months alone (see Sp5Export#newAreas).
      */
     int newAreaMonths;
+    /** Absences with a time span are no absences (Dispofold only, see {@link Sp5Export.Request#skipTimeSpans}). */
+    boolean skipTimeSpans;
+    /** The absences with a time span in the months that {@link #absences} did not take. */
+    int timeSpanAbsences;
     List<Map<String, Object>> recentDemand;
     /** Per person (E…) and area: where it comes from, as the person page shows it ("Gruppe …; Historie: 14 Dienste"). */
     final Map<String, Map<String, String>> areaSources = new LinkedHashMap<>();
@@ -950,6 +954,11 @@ final class Sp5Import {
             if ((se[0] != null && day.isBefore(se[0])) || (se[1] != null && day.isAfter(se[1]))) {
                 continue;
             }
+            // Dispofold only: a time span is no absence, so a whole day of the same day wins in either order
+            if (skipTimeSpans && Py.truthy(a.get("INTERVAL"))) {
+                timeSpanAbsences++;
+                continue;
+            }
             List<Object> key = t(person.get("id"), day.toString());
             if (seen.contains(key)) {
                 doubled++;
@@ -960,6 +969,10 @@ final class Sp5Import {
         }
         if (doubled != 0) {
             warn(doubled + " weitere Abwesenheiten am selben Tag ignoriert");
+        }
+        if (timeSpanAbsences != 0) {
+            warn(timeSpanAbsences + " Abwesenheiten mit Zeitspanne (5ABSEN INTERVAL) nicht als Abwesenheit "
+                    + "übernommen");
         }
         result.sort(ABSENCE_ORDER);
         return result;

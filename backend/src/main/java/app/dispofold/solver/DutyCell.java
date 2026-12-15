@@ -39,6 +39,8 @@ public class DutyCell {
     private boolean insideAbsence;
     /** The next day is protected as a whole calendar day: an absence of such a type, or after the exit. */
     private boolean nextDayProtected;
+    /** Compensatory rest planned on this day protects it as a whole calendar day. */
+    private boolean compRestProtects;
     private String missingShiftId;
     private boolean absenceCredits;
     /** The credit of the absence when it is the replaced duty's (any day); null: weekly hours / 5 on workdays. */
@@ -241,6 +243,14 @@ public class DutyCell {
 
     public void setNextDayProtected(boolean nextDayProtected) {
         this.nextDayProtected = nextDayProtected;
+    }
+
+    public boolean isCompRestProtects() {
+        return compRestProtects;
+    }
+
+    public void setCompRestProtects(boolean compRestProtects) {
+        this.compRestProtects = compRestProtects;
     }
 
     /** A duty that reaches into the next day while that day is protected as a whole calendar day. */

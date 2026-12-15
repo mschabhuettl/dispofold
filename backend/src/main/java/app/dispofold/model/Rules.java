@@ -11,7 +11,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  * agreement ("Betriebsvereinbarung") decides are parameters. See docs/regeln.md.
  *
  * @param minDailyRestHours collective agreement, rest periods; a shortened rest is for operations, never for planning
- * @param minWeeklyRestHours collective agreement, rest periods, checked per calendar week (Monday to Sunday)
+ * @param minWeeklyRestHours works agreement, checked per calendar week (Monday to Sunday)
  * @param maxDutyHours collective agreement, averaging rule
  * @param maxWeekHours collective agreement, averaging rule, per calendar week
  * @param maxAverageWeekHours collective agreement, averaging rule: the full-time average over the averaging period and
@@ -112,6 +112,8 @@ public record Rules(double minDailyRestHours, double minWeeklyRestHours, double 
     public static final int DEFAULT_TARGET_TOLERANCE_HOURS = 8;
     /** The default before version 0.30 (rules saved then hold it when it was not changed). */
     public static final int TARGET_TOLERANCE_HOURS_BEFORE_0_30 = 0;
+    /** The default weekly rest before version 0.57 (rules saved then hold it when it was not changed). */
+    public static final double WEEKLY_REST_HOURS_BEFORE_0_57 = 36;
     public static final int DEFAULT_USUAL_SHIFT_PERCENT = 5;
     public static final int MAX_USUAL_SHIFT_PERCENT = 50;
     public static final int DEFAULT_HABIT_MONTHS = 4;
@@ -246,6 +248,17 @@ public record Rules(double minDailyRestHours, double minWeeklyRestHours, double 
         return new Rules(minDailyRestHours, minWeeklyRestHours, maxDutyHours, maxWeekHours, maxAverageWeekHours,
                 minBlock, maxBlock, maxWishesPerPerson, holidayWorkEarnsCompRest, nightStart, nightEnd,
                 nightMinHours, accountCarryShare, historyMonths, newWeights, timeZone, averagingWeeks,
+                maxOverTargetPercent, minFreeSundays, nightDistribution, averageTolerancePercent, freeInsideAbsence,
+                averagingPeriod, accountBalancing, carryMinusRest, nightRestDays, dayToNightDays, nightBlockMin,
+                nightBlockMax, nightMixMonths, thoroughness, nightMixTolerance, nightMixFloor, targetToleranceHours,
+                usualShiftPercent, habitMonths, christmasEveNewYearsEveFrom);
+    }
+
+    /** These rules with another weekly rest. */
+    public Rules withMinWeeklyRestHours(double weeklyRest) {
+        return new Rules(minDailyRestHours, weeklyRest, maxDutyHours, maxWeekHours, maxAverageWeekHours,
+                minBlock, maxBlock, maxWishesPerPerson, holidayWorkEarnsCompRest, nightStart, nightEnd,
+                nightMinHours, accountCarryShare, historyMonths, weights, timeZone, averagingWeeks,
                 maxOverTargetPercent, minFreeSundays, nightDistribution, averageTolerancePercent, freeInsideAbsence,
                 averagingPeriod, accountBalancing, carryMinusRest, nightRestDays, dayToNightDays, nightBlockMin,
                 nightBlockMax, nightMixMonths, thoroughness, nightMixTolerance, nightMixFloor, targetToleranceHours,
@@ -405,7 +418,7 @@ public record Rules(double minDailyRestHours, double minWeeklyRestHours, double 
     /** The defaults; the parameters added later stay null (their defaults), so that the input fingerprint of plans
      * made before them stays the same. */
     public static Rules defaults() {
-        return new Rules(11, 36, 12, 60, 46.16, 2, 4, 6, true, LocalTime.of(22, 0), LocalTime.of(6, 0), 2, 0.25, 3,
+        return new Rules(11, 42, 12, 60, 46.16, 2, 4, 6, true, LocalTime.of(22, 0), LocalTime.of(6, 0), 2, 0.25, 3,
                 Map.of(), DEFAULT_TIME_ZONE, 52, DEFAULT_OVER_TARGET_PERCENT,
                 DEFAULT_FREE_SUNDAYS, NightDistribution.HABIT, null, null, null, null, null);
     }

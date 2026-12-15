@@ -139,7 +139,18 @@ eingetragen wird. Die Erweiterung übernimmt solche Dienste nicht (der Bericht n
 an der Abwesenheit auch keine Stunden mit. Die Gutschrift „Stunden des geplanten Dienstes“ einer Abwesenheitsart
 (Seite Stammdaten) gilt deshalb nur für Abwesenheiten, die nach der Planung in Dispofold eingetragen werden;
 übernommene Abwesenheiten zählen mit Wochenstunden / 5, und die Personenseite sagt das. Die Erweiterung lässt die
-Gutschrift aller Arten beim Standard.
+Gutschrift aller Arten beim Standard. Name, Farbe, **Senkt das Soll** und **Belastet das Stundenkonto** einer
+eingelesenen Art, auch einer Ersatzruhe-Art, kommen bei jeder Übernahme aus dem Ordner; **Ganzer Kalendertag
+geschützt** und **Gutschrift** bleiben, wie sie in Dispofold gesetzt sind.
+
+Eine Abwesenheit mit Zeitspanne (`5ABSEN` mit `INTERVAL`, etwa ein paar Stunden Ersatzruhe oder Zeitausgleich) ist
+kein freier Tag. In den eingelesenen Monaten übernimmt die Erweiterung sie deshalb nicht als Abwesenheit: keine
+Gutschrift, kein Tag vom Saldo, kein gesperrter Tag. Eine Warnung nennt ihre Zahl („… Abwesenheiten mit Zeitspanne
+(5ABSEN INTERVAL) nicht als Abwesenheit übernommen“), ohne Namen. Stehen an einem Tag eine ganztägige Abwesenheit und
+eine Zeitspanne, gilt die ganztägige, gleich in welcher Reihenfolge. In der Historie war eine Zeitspanne schon immer
+keine Abwesenheit: der Dienst des Tages zählt dort mit. Ein Dienst auf einer ignorierten Schicht an so einem Tag wird
+wie an jedem Tag ohne Abwesenheit zur Abwesenheit `EXT`. Der Kommandozeilen-Import rechnet wie `sp5_export.py` mit
+einer ganztägigen Abwesenheit (siehe [Technik](plugin-sp5-technik.md)).
 
 ## Istplan und Sonderdienste
 

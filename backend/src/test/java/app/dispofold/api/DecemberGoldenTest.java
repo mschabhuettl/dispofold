@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import app.dispofold.model.Absence;
+import app.dispofold.model.AbsenceType;
 import app.dispofold.model.Dataset;
 import app.dispofold.model.Holiday;
 import app.dispofold.model.Period;
@@ -57,7 +58,10 @@ class DecemberGoldenTest {
 
     @Test
     void aDecemberIsAsIn0560() throws Exception {
-        store.saveRules(Rules.defaults());
+        // the test checks that the setting for 24 and 31 December, off, changes nothing, not the other defaults: the
+        // weekly rest of 36 h is set explicitly, as the 0.56.0 default (written as JSON, so that 0.56.0 runs it too)
+        store.saveRules(mapper.readValue(mapper.writeValueAsString(Rules.defaults())
+                .replaceFirst("\"minWeeklyRestHours\":[0-9.]+", "\"minWeeklyRestHours\":36.0"), Rules.class));
         Dataset d = TestData.dataset(MONTH);
         Period p = d.periods().get(0);
         List<Absence> absences = new ArrayList<>(p.absences());
@@ -67,7 +71,12 @@ class DecemberGoldenTest {
         Dataset dataset = new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), d.demand(),
                 List.of(new Holiday(MONTH.atDay(8), "Mariä Empfängnis"), new Holiday(MONTH.atDay(25), "Christtag"),
                         new Holiday(MONTH.atDay(26), "Stefanitag")),
-                d.absenceTypes(), d.people(), d.restrictions(), d.history(), List.of(period));
+                // the test checks that the setting for 24 and 31 December, off, changes nothing, not the other defaults:
+                // compensatory rest without whole day protection is set explicitly, as the 0.56.0 default
+                d.absenceTypes().stream().map(t -> t.compensatoryRest() ? new AbsenceType(t.code(), t.name(),
+                        t.reducesTarget(), t.chargesAccount(), true, t.color(), t.credit(), t.sick(), false) : t)
+                        .toList(),
+                d.people(), d.restrictions(), d.history(), List.of(period));
         given().contentType(ContentType.JSON).body(mapper.writeValueAsString(dataset))
                 .post("/api/import/dataset?replace=true").then().statusCode(200);
         cell("P0002", 23, "DR-N"); // into the 24th

@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import app.dispofold.model.AbsenceType;
 import app.dispofold.model.Dataset;
 import app.dispofold.model.DemandRule;
 import app.dispofold.model.DutyHistory;
@@ -52,14 +53,19 @@ class PersonShiftsTest {
                         ? new DutyHistory(Map.of("AN-Z", 30), Map.of("10", 30))
                         : new DutyHistory(Map.of("AN-T", 30), Map.of("12", 30)))).toList();
         Set<String> ids = new java.util.HashSet<>(shifts.stream().map(ShiftType::id).toList());
+        // compensatory rest does not protect the whole day, as in the input this test was tuned on (before 0.57.0)
+        List<AbsenceType> types = d.absenceTypes().stream().map(t -> !t.compensatoryRest() ? t
+                : new AbsenceType(t.code(), t.name(), t.reducesTarget(), t.chargesAccount(), true, t.color(),
+                        t.credit(), t.sick(), false)).toList();
         Dataset changed = new Dataset(d.format(), d.version(), d.source(), d.areas(), shifts, demand, d.holidays(),
-                d.absenceTypes(), people, d.restrictions().stream()
+                types, people, d.restrictions().stream()
                         .filter(x -> x.shiftId() == null || ids.contains(x.shiftId())).toList(),
                 d.history(), d.periods());
         return new PlanningInput(changed, new app.dispofold.model.Period(base.period().month(),
                 base.period().absences(), List.of(), List.of(), base.period().previousDuties().stream()
                         .filter(p -> ids.contains(p.shiftId())).toList()),
-                base.rules().withWeights(Map.of()), List.of());
+                // the weekly rest of 36 h, as the input this test was tuned on (before 0.57.0)
+                base.rules().withWeights(Map.of()).withMinWeeklyRestHours(36), List.of());
     }
 
     /** Duties of the people with 10-hour histories on AN-T and on AN-Z in a solved month. */

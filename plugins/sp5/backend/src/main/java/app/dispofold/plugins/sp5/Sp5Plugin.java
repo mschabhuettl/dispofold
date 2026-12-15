@@ -170,7 +170,7 @@ public class Sp5Plugin implements Plugin, ImportSource {
                 options.path("hiddenShiftsMonths").asInt(), options.path("recentMonths").asInt(), mapping,
                 corrections, options.path("nightsFair").asBoolean(), options.path("areaSource").asText(),
                 options.path("historyAreaDuties").asInt(), options.path("demandMax").asText(), true, true,
-                options.path("newAreaMonths").asInt(), options.path("newAreaDemand").asBoolean()),
+                options.path("newAreaMonths").asInt(), options.path("newAreaDemand").asBoolean(), true),
                 mappingFile,
                 correctionsFile, options);
     }
