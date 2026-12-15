@@ -2,7 +2,9 @@
 # Tests an AppImage without FUSE (docs/release.md, "AppImage"): its version file, then the window self-test of
 # scripts/desktop/selftest-package.sh with APPIMAGE_EXTRACT_AND_RUN=1 (the AppImage unpacks itself instead of
 # mounting). On this machine, or with <image> in a container of that distribution that has no WebKitGTK and no GTK,
-# only what the test needs (X server stand-in, D-Bus, jq) and what a desktop has anyway (Mesa, a font).
+# only what the test needs (X server stand-in, D-Bus, jq) and what a desktop has anyway: the libraries the AppImage
+# leaves to the system on purpose (OpenGL/EGL, X11, fontconfig, freetype, harfbuzz; the exclude list of
+# linuxdeploy), with Mesa and a font. Before the window starts, every library the program needs must be found.
 # Usage: scripts/desktop/test-appimage.sh <AppImage> <version> <out-dir> [<image>]
 #   (--inside in place of <image> is the part that runs in the container)
 set -euo pipefail
@@ -23,8 +25,20 @@ no_fuse() {
   fi
 }
 
+# every library of the program and of the libraries in the AppImage is found (the Java runtime loads its own)
+libs_found() {
+  local work missing
+  work=$(mktemp -d)
+  (cd "$work" && "$IMG" --appimage-extract > /dev/null)
+  missing=$(find "$work/squashfs-root/usr/bin" "$work/squashfs-root/usr/lib" -path '*/usr/lib/Dispofold' -prune -o \
+    -type f \( -name '*.so*' -o -perm -u+x \) -print0 | { xargs -0 ldd 2>/dev/null || true; } | awk '/not found/ {print $1}' | sort -u)
+  rm -rf "${work:?}"
+  [ -z "$missing" ] || { echo "libraries the system must have, missing here: ${missing//$'\n'/ }"; exit 1; }
+}
+
 if [ "$IMAGE" = --inside ]; then # in the container, after the packages
   no_fuse webkit
+  libs_found
   APPIMAGE_EXTRACT_AND_RUN=1 "$ROOT/scripts/desktop/selftest-package.sh" "$IMG" "$OUT"
   exit 0
 fi
@@ -37,17 +51,25 @@ if [ -z "$IMAGE" ]; then
   got=$(jq -r .version "$(find "$WORK/squashfs-root" -path '*/app/bundle.json' | head -n 1)")
   [ "$got" = "$VERSION" ] || { echo "the AppImage holds version $got, not $VERSION"; exit 1; }
   echo "AppImage $VERSION, $(du -m "$IMG" | cut -f1) MB, no libfuse.so.2 on this machine"
+  libs_found
   APPIMAGE_EXTRACT_AND_RUN=1 "$ROOT/scripts/desktop/selftest-package.sh" "$IMG" "$OUT"
   exit 0
 fi
 
+# what a desktop system has and the AppImage leaves to it (see the top)
+DESKTOP_DEB="libegl1 libgl1 libgl1-mesa-dri libgbm1 libdrm2 libx11-6 libx11-xcb1 libxcb1 libsm6 libice6 libexpat1"
+DESKTOP_DEB+=" libfontconfig1 libfreetype6 libharfbuzz0b libfribidi0"
+DESKTOP_RPM=$(for so in libEGL.so.1 libGL.so.1 libgbm.so.1 libdrm.so.2 libX11.so.6 libX11-xcb.so.1 libxcb.so.1 \
+  libSM.so.6 libICE.so.6 libexpat.so.1 libfontconfig.so.1 libfreetype.so.6 libharfbuzz.so.0 libfribidi.so.0; do
+  printf "'%s()(64bit)' " "$so"; done)
 case "$IMAGE" in
-  debian* | ubuntu*) deps='apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
-      --no-install-recommends xvfb xauth dbus jq libegl1 libgl1-mesa-dri fonts-dejavu-core > /dev/null' ;;
-  fedora*) deps='dnf -y -q install xorg-x11-server-Xvfb xorg-x11-xauth util-linux dbus-daemon jq mesa-dri-drivers \
-      mesa-libEGL dejavu-sans-fonts > /dev/null' ;;
-  opensuse*) deps='zypper -n -q install --no-recommends xvfb-run xauth dbus-1 jq Mesa-dri Mesa-libEGL1 dejavu-fonts \
-      > /dev/null' ;;
+  debian* | ubuntu*) deps="apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+      --no-install-recommends xvfb xauth dbus jq fonts-dejavu-core $DESKTOP_DEB > /dev/null" ;;
+  # rpm systems: the desktop libraries by the name they provide, the same on x86_64 and aarch64
+  fedora*) deps="dnf -y -q install xorg-x11-server-Xvfb xorg-x11-xauth util-linux dbus-daemon jq dejavu-sans-fonts \
+      mesa-dri-drivers $DESKTOP_RPM > /dev/null" ;;
+  opensuse*) deps="zypper -n -q install --no-recommends xvfb-run xauth /usr/bin/dbus-run-session jq dejavu-fonts \
+      Mesa-dri $DESKTOP_RPM > /dev/null" ;;
   *) echo "unknown image $IMAGE"; exit 1 ;;
 esac
 docker run --rm -v "$ROOT:/src:ro" -v "$IMG:/opt/Dispofold.AppImage:ro" -v "$OUT:/out" "$IMAGE" bash -c \

@@ -115,7 +115,9 @@ jobs:
         if: matrix.image == ''
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xauth dbus-x11 jq
+          # and what a desktop has (scripts/desktop/test-appimage.sh, DESKTOP_DEB)
+          sudo apt-get install -y -qq xvfb xauth dbus-x11 jq libegl1 libgl1 libgl1-mesa-dri libgbm1 libfontconfig1 \
+            libfreetype6 libharfbuzz0b libfribidi0 libx11-xcb1 libsm6
           sudo apt-get remove -y -qq libfuse2t64 libfuse2 2>/dev/null || true
       - name: Self-test
         run: |
