@@ -49,6 +49,9 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   **Einstellungen → Für Fachleute**, Teil **Planung**, und gelten je Browser. Weicht ein Wert ab, steht im
   Dienstplan die Zeile **Eigene Planungswerte aktiv**, auch nach dem Neuladen und für andere im selben Browser, mit
   **Auf Standard zurücksetzen** (siehe [Planen](docs/anleitung/planen.md#eigene-planungswerte)).
+- Einstellungen: **Für Fachleute** zeigt seine Teile über eine Zeile mit Links: zuerst die Teile eingeschalteter
+  Erweiterungen, dann **Planung** und **Dateien**. Bringen zwei Erweiterungen einen Teil mit demselben Namen mit,
+  fehlen deren Teile und die Seite nennt den Grund.
 
 ## 0.57.0 (2026-12-15)
 
