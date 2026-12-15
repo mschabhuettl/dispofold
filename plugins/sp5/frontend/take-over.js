@@ -84,17 +84,22 @@ async function save(ctx, change, done) {
 }
 
 /**
- * Focuses el once the page is placed, after the core focused the step's heading there (a timer it starts before
- * placing the page); gives up after a few seconds off the page.
+ * Focuses el in a fold just opened: its content takes the focus only once the fold's opening (a transition) let it,
+ * so tried again for a moment; and again when the core focuses the step's heading after it placed the page, which
+ * may come after this step's requests answered.
  */
-function focusPlaced(el, tries = 150) {
-  if (el.isConnected) {
-    setTimeout(() => {
-      el.scrollIntoView?.({ block: 'center' });
-      el.focus();
-    }, 0);
-  }
-  else if (tries > 0) setTimeout(() => focusPlaced(el, tries - 1), 20);
+function focusPlaced(el) {
+  const take = (tries = 40) => {
+    el.scrollIntoView?.({ block: 'center' });
+    el.focus();
+    if (document.activeElement !== el && tries > 0) setTimeout(() => take(tries - 1), 50);
+  };
+  const onHeading = (e) => {
+    if (/^H[12]$/.test(e.target?.tagName ?? '') && e.target.getAttribute('tabindex') === '-1') take();
+  };
+  take();
+  document.addEventListener('focusin', onHeading);
+  setTimeout(() => document.removeEventListener('focusin', onHeading), 5000);
 }
 
 /**
