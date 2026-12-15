@@ -17,6 +17,30 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
 - Docker-Images: neuer Tag `<major>.<minor>` (zum Beispiel `0.58`) für den neuesten Patch einer Version (siehe
   [docs/betrieb.md](docs/betrieb.md), „Erstinstallation aus der Registry“). Die Images tragen die Angaben der Open
   Container Initiative (Version, Commit, Lizenz, Quelle).
+- Import aus dem alten Planungsprogramm (Erweiterung): **Daten übernehmen** führt in Schritten durch Ordner,
+  Zuordnung, Monat einlesen, Ergebnis und Übernehmen, jeder Schritt mit eigener Adresse; ist alles eingerichtet,
+  steht es auf einer Seite. Der gewählte Ordner ist gleich gespeichert, **Vorschläge annehmen** nimmt die Vorschläge
+  der Zuordnung an und nennt die neuen Bereiche. Was die Planung verhindert (Bereiche ohne Mindestbedarf, Schichten
+  mit Diensten ohne Regel), steht als Liste mit einem Link zum Schritt, der es behebt; weiter geht es dann mit
+  **Trotzdem weiter** oder **Trotzdem übernehmen** statt einer Rückfrage. Das Ergebnis zeigt Warnungen, Bericht,
+  Vergleich und die Optionen des Einlesens in Klappen. Ändern sich Ordner, Zuordnung, Optionen oder Korrekturdatei
+  nach dem Einlesen, auch auf einer anderen Seite, verlangt der Ablauf ein neues Einlesen und führt zu diesem Schritt.
+- Erweiterungen: Die Klappen der Seiten des Kerns stehen auch Erweiterungen zur Verfügung, und ein Fehler beim
+  Übernehmen kann zum Schritt verlinken, der ihn behebt (siehe [docs/plugins.md](docs/plugins.md)).
+- Desktop-Programm unter Linux als Snap für amd64 und arm64 (`dispofold_<version>_<arch>.snap` am Release, mit
+  `sudo snap install --dangerous`; noch nicht im Snap Store): streng abgeschottet, Daten im gemeinsamen Ordner des
+  Snaps (`snap revert` nimmt sie nicht zurück, die ältere Version lehnt Daten einer neueren ab und nennt den Befehl
+  zum Aktualisieren), Updates über snapd, immer im Programmfenster. Siehe [docs/snap.md](docs/snap.md).
+- Desktop-Programm unter Windows: ein MSIX-Paket für den Microsoft Store (Release-Job `desktop-msix`, nur mit der
+  Paketidentität; siehe [docs/release.md](docs/release.md), „Microsoft Store (MSIX)“). Fehlt die WebView2-Laufzeit,
+  sagt das Programm das auf Deutsch.
+- Chocolatey-Paket für das Windows-Setup (siehe [docs/release.md](docs/release.md)). Läuft die Installation erhöht
+  unter einem anderen Konto als dem angemeldeten, warnt sie davor und nennt beide Konten, denn das Programm landet
+  dann im Profil des anderen Kontos.
+- Daten übernehmen: Bei einer Übernahme aus einer Erweiterung lässt sich die Korrekturdatei jetzt direkt im Schritt
+  **Übernehmen** laden, in der Klappe **Korrekturdatei laden**; der Hinweis, solange es keine Korrekturen gibt, öffnet
+  sie. Eine Vorschau von vorher fällt nach dem Laden weg und wird neu gezeigt. Die Datensatz-Datei hat weder Hinweis
+  noch Klappe (siehe [Daten](docs/anleitung/daten.md#korrekturdatei-laden)).
 
 ## 0.57.0 (2026-12-15)
 

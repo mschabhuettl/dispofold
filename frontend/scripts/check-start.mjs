@@ -136,10 +136,12 @@ try {
     page.once('dialog', (d) => d.accept());
     await page.click('#take-over-next');
     await page.waitForURL((u) => u.hash === `#/uebernehmen/${offSource.id}`);
-    await page.locator('#take-over-steps [aria-current="step"]').waitFor();
+    // the source of the mock is set up (its settings kept while it was off): its short form, without the step bar
+    await page.locator('#take-over-short-take').waitFor();
     const on = (await page.evaluate(async () => (await fetch('/api/extensions')).json())).find((x) => x.id === offSource.id)?.enabled;
-    const current = await page.locator('#take-over-steps [aria-current="step"]').innerText();
-    check('Weiter switches it on and opens its step after Quelle', on === true && current.startsWith('2 '), current);
+    check('Weiter switches it on and opens it, set up: the short form with Übernehmen, no step bar, no error', on === true
+      && await page.locator('#take-over-steps').count() === 0 && await page.locator('#take-over-setup').count() === 1
+      && await page.locator('#take-over-failed').count() === 0, await page.locator('#main').innerText());
     await page.evaluate((id) => fetch(`/api/extensions/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ enabled: false }) }), offSource.id);
   }

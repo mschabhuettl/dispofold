@@ -30,6 +30,11 @@ permissions:
 #   vars.MSIX_VARIANT      V (default) or U: the MSIX package with (V) or without (U) write virtualization (msix.yml)
 #   secrets.PACKAGES_GPG_KEY  signing key of the apt and rpm sources and of the rpm files; needed once the public key
 #     packaging/repo/dispofold-packages.asc is in the repository, without that file the sources are skipped
+#   vars.SNAP_PUBLISH      edge or candidate: the snaps go to this channel of the Snap Store after the release is
+#     published (job snap-store), if the version is the newest release (scripts/release/snap-channel.sh); without
+#     it, nothing goes to the Store. With it also: secrets.SNAPCRAFT_STORE_CREDENTIALS (snapcraft export-login, only
+#     upload and release, edge and candidate); without the secret a warning and no upload. stable is never set here.
+#     The snaps are no condition of the publish job: without them the release appears without snaps and a warning.
 # Secrets are passed only to the single steps that need them.
 env:
   REGISTRY: ${{ vars.REGISTRY }}
@@ -45,6 +50,7 @@ jobs:
     outputs:
       version: ${{ steps.tag.outputs.version }}
       msix: ${{ steps.store.outputs.msix }}
+      snap-store: ${{ steps.snap.outputs.store }}
     steps:
       - name: Store package identity present (secrets MS_*; a job condition cannot read secrets)
         id: store
@@ -57,6 +63,19 @@ jobs:
             echo "msix=true" >> "$GITHUB_OUTPUT"
           else
             echo "No package identity for the Store (secrets MS_*): no MSIX package."
+          fi
+      - name: Snap Store set up (vars.SNAP_PUBLISH and the secret SNAPCRAFT_STORE_CREDENTIALS)
+        id: snap
+        env:
+          SNAP_PUBLISH: ${{ vars.SNAP_PUBLISH }}
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        run: |
+          if [ -z "$SNAP_PUBLISH" ]; then
+            echo "No SNAP_PUBLISH: the snaps go to the release only."
+          elif [ -z "$SNAPCRAFT_STORE_CREDENTIALS" ]; then
+            echo "::warning::SNAP_PUBLISH is set, the secret SNAPCRAFT_STORE_CREDENTIALS is not: nothing goes to the Snap Store"
+          else
+            echo "store=true" >> "$GITHUB_OUTPUT"
           fi
       - id: tag
         run: |
@@ -376,6 +395,16 @@ jobs:
         env:
           RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
         run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload release-assets
+      - name: The deb for the snap (snap.yml)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: deb-amd64
+          path: |
+            release-assets/Dispofold-${{ env.VERSION }}-linux-amd64.deb
+            release-assets/dispofold-${{ env.VERSION }}-linux-SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
 
   desktop-windows:
     # Cross-built on Linux, so every platform's Linux runner builds the same artefacts.
@@ -510,6 +539,129 @@ jobs:
       version: ${{ needs.version.outputs.version }}
       publish: true
     secrets: inherit
+
+  desktop-snap:
+    # The snaps for amd64 and arm64 from the debs above (snap.yml): built, installed and self-tested on their own
+    # runners, kept as artifacts snap-package-*. No secret here: uploads happen in snap-upload and snap-store.
+    needs: [version, desktop-linux, desktop-arm]
+    uses: ./.github/workflows/snap.yml
+    with:
+      release: true
+
+  snap-upload:
+    # The snaps of desktop-snap to the release, checked against the SHA-256 files of their build jobs, with one
+    # SHA-256 file of their own. Runs none of the build's code. No condition of publish: it may upload after it.
+    needs: [version, draft, desktop-snap]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: snap-package-*
+          path: snaps
+          merge-multiple: true
+      - name: SHA-256
+        run: |
+          cd snaps
+          ls -l
+          cat dispofold-snap-*-SHA256SUMS.txt | sha256sum -c
+          mkdir ../release-assets
+          mv "dispofold_${VERSION}_amd64.snap" "dispofold_${VERSION}_arm64.snap" ../release-assets/
+          cd ../release-assets
+          sha256sum -- *.snap > "dispofold-$VERSION-snap-SHA256SUMS.txt"
+          cat "dispofold-$VERSION-snap-SHA256SUMS.txt"
+      - name: Upload to the release
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload release-assets
+
+  snap-missing:
+    # The release does not wait for the snaps (see snap-upload); if they fail, it says so plainly.
+    needs: [desktop-snap, snap-upload]
+    if: always() && needs.snap-upload.result != 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Warning
+        run: |
+          msg="The snaps are not in the release (desktop-snap: ${{ needs.desktop-snap.result }}, snap-upload: ${{ needs.snap-upload.result }}); nothing goes to the Snap Store. Rerun the failed jobs (the debs stay 7 days as artifacts, docs/release.md)."
+          echo "::warning::$msg"
+          echo "### Snap: $msg" >> "$GITHUB_STEP_SUMMARY"
+
+  snap-channel:
+    # The Store's channel only for the newest release (scripts/release/snap-channel.sh): snapd moves everybody on the
+    # channel to it, and a patch of an older minor would meet data of a newer version. Needs the release tags.
+    needs: version
+    if: needs.version.outputs.snap-store == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      channel: ${{ steps.channel.outputs.channel }}
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # the release tags, compared by image-tags.sh
+      - id: channel
+        env:
+          SNAP_PUBLISH: ${{ vars.SNAP_PUBLISH }}
+        run: |
+          channel=$(scripts/release/snap-channel.sh "$VERSION" "$SNAP_PUBLISH")
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+          [ -n "$channel" ] || echo "::warning::$VERSION is not the newest release: the snaps stay in the release, nothing goes to the Snap Store"
+
+  snap-store:
+    # The snaps of the release to the Snap Store channel of snap-channel (edge or candidate, never stable), once the
+    # release is published and holds them. Both are uploaded first (a rerun skips what the Store has), then both
+    # revisions are released. The credentials reach only that step; the job runs none of the build's code.
+    needs: [version, publish, snap-upload, snap-channel]
+    if: needs.snap-upload.result == 'success' && needs.snap-channel.outputs.channel != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      CHANNEL: ${{ needs.snap-channel.outputs.channel }}
+    steps:
+      - name: The snaps of the release, checked against its SHA-256 file
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -D snaps -p '*.snap' -p "dispofold-$VERSION-snap-SHA256SUMS.txt"
+          cd snaps
+          sha256sum -c "dispofold-$VERSION-snap-SHA256SUMS.txt"
+          test -f "dispofold_${VERSION}_amd64.snap" && test -f "dispofold_${VERSION}_arm64.snap"
+      - name: snapcraft
+        run: sudo snap install snapcraft --classic --channel=9.x/stable
+      - name: Upload, then release both revisions to the channel
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        run: |
+          revs=()
+          for arch in amd64 arm64; do
+            # a revision of this version and architecture that an earlier run uploaded
+            rev=$(snapcraft revisions dispofold --arch "$arch" | awk -v v="$VERSION" 'NR > 1 && $4 == v {print $1; exit}')
+            if [ -n "$rev" ]; then
+              echo "$arch: revision $rev of $VERSION is in the Store already"
+            else
+              out=$(snapcraft upload "snaps/dispofold_${VERSION}_$arch.snap" 2>&1)
+              echo "$out"
+              rev=$(sed -n 's/.*Revision \([0-9][0-9]*\) created for.*/\1/p' <<<"$out" | head -n 1)
+            fi
+            [ -n "$rev" ] || { echo "no revision of $VERSION for $arch"; exit 1; }
+            revs+=("$rev")
+          done
+          # snapcraft release takes one revision per call
+          for rev in "${revs[@]}"; do
+            snapcraft release dispofold "$rev" "$CHANNEL"
+          done
 
   desktop-flatpak:
     # The Flatpak bundles that the CI run of this tag built, linted and self-tested (flatpak.yml): uploaded with their

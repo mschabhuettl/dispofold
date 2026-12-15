@@ -211,7 +211,7 @@ function shortForm(root, ctx, source, current) {
     if (mine !== drawn) return undefined;
     if (via?.failed) return take.replaceChildren(failure(via.failed));
     return take.replaceChildren(h('h2', {}, t('takeOver.step.take')), h('p', { id: 'take-over-what' }, source.what()),
-      via ? takeOverStep(ctx, { via, current, blockers, onDone: () => source.done() }) : h('p.alert.alert-error', { role: 'alert' }, t('data.plugin.incomplete')));
+      via ? takeOverStep(ctx, { via, current, blockers, onDone: () => source.done(), corrections: Boolean(source.plugin) }) : h('p.alert.alert-error', { role: 'alert' }, t('data.plugin.incomplete')));
   };
   const drawFrom = (first) => {
     drawing = true;
@@ -405,7 +405,7 @@ async function draw(root, ctx, params) {
     append(body, [stepHeading(t('takeOver.step.take')),
       blockers.length ? h('p.alert', { id: 'take-over-skipped', role: 'note' }, t('takeOver.skipped', { list: blockers.map((b) => b.text).join('; ') })) : null,
       h('p', { id: 'take-over-what' }, source.what()),
-      via ? takeOverStep(ctx, { via, current, onDone: () => source.done() }) : h('p.alert.alert-error', { role: 'alert' }, t('data.plugin.incomplete'))]);
+      via ? takeOverStep(ctx, { via, current, onDone: () => source.done(), corrections: Boolean(source.plugin) }) : h('p.alert.alert-error', { role: 'alert' }, t('data.plugin.incomplete'))]);
     nav.append(back);
     return;
   }
@@ -452,7 +452,8 @@ async function draw(root, ctx, params) {
     weiter.disabled = !done[index] || asking;
     missing.textContent = done[index] ? '' : ready ? t('takeOver.missing.blockers') : step.step.missing ?? '';
     drawBar(steps, index);
-    if (done[index] && wantGo && !asking) {
+    // a step answering after its page was left (an Einlesen still running) leads nowhere
+    if (done[index] && wantGo && !asking && body.isConnected) {
       wantGo = false;
       location.hash = stepHref(source.id, next.id);
     }
