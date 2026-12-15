@@ -101,9 +101,12 @@ One or two lines per version; the details are in the
 - **0.56.0** A duty must not reach into a day protected as a whole calendar day (an absence or the day after the exit),
   with a setting per absence type; fixes around clock changes, averaging and fixed duties.
 
-## Next release (0.57.0)
+- **0.57.0** 24 and 31 December as free days from a month on, compensatory rest protects the whole day, a weekly
+  rest of 42 hours, absences with a time span no longer taken over as whole days, and clearer words on every page.
 
-Nothing is planned for it yet; the [milestone 0.57.0](https://github.com/mschabhuettl/dispofold/milestone/12) collects
+## Next release (0.58.0)
+
+Nothing is planned for it yet; the [milestone 0.58.0](https://github.com/mschabhuettl/dispofold/milestone/13) collects
 what goes in.
 
 ## 1.0
