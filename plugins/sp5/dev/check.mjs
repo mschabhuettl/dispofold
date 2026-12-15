@@ -122,12 +122,20 @@ export default async function run({ base, browser, check, shots }) {
   check('Zuordnung: no mapping yet, Weiter off with its reason', (await text(page, '#sp5-mapping-status'))?.includes('noch keine') && await page.isDisabled('#take-over-next')
     && (await text(page, '#take-over-missing')) === 'Zuerst eine mapping.json laden oder die Vorschläge annehmen.');
   check('the mapping in detail: a link to the tab Zuordnung', (await page.getAttribute(`#take-over-source a[href="${P}/zuordnung"]`, 'href')) === `${P}/zuordnung`);
+  // the mock proposes areas for an empty mapping only in its folder with shift name families
+  const settingsNow = async () => (await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body;
+  await api(page, 'PUT', '/api/plugins/sp5/einstellungen', { ...await settingsNow(), path: 'familien' });
+  await page.reload();
+  await page.waitForSelector('#sp5-mapping-status p');
   await page.click('#sp5-mapping-accept');
   await page.waitForSelector('#sp5-mapping-saved');
-  check('"Vorschläge annehmen": all of them taken and saved at once', (await text(page, '#sp5-mapping-accepted'))?.includes('angenommen und gespeichert')
-    && Boolean((await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body.mapping), await text(page, '#sp5-mapping-accepted'));
+  check('"Vorschläge annehmen": all of them taken and saved at once, the areas they brought listed', (await text(page, '#sp5-mapping-accepted'))?.includes('angenommen und gespeichert')
+    && Boolean((await settingsNow()).mapping) && await page.locator('#sp5-mapping-areas li').count() > 0, await text(page, '#sp5-mapping-done'));
   await page.waitForFunction(() => !document.querySelector('#take-over-next')?.disabled);
   check('a saved mapping: Weiter', await page.isEnabled('#take-over-next'));
+  await api(page, 'PUT', '/api/plugins/sp5/einstellungen', { ...await settingsNow(), path: '2027' });
+  await page.reload();
+  await page.waitForSelector('#sp5-mapping-saved');
   // mapping.json: a refused file saves nothing and lists why; a good one replaces the mapping after the question
   const proposed = JSON.stringify((await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body.mapping);
   await page.setInputFiles('#sp5-mapping-file', { name: 'mapping.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...MAPPING, areas: [] })) });
