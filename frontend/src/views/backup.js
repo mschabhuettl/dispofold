@@ -2,6 +2,7 @@
 // Daten übernehmen), plan export and import, corrections file, pseudonymised export, the demo data, and what plugins
 // offer for experts (backup slots).
 import { monthLabel } from '../lib/dates.js';
+import { isDemo } from '../lib/demo.js';
 import { guarded, h, saveBlob, toast } from '../lib/dom.js';
 import { loadCorrections } from '../lib/corrections.js';
 import { CORRECTIONS_FILE, anonymizedFiles, correctionsBlob, noteText, shortNames } from '../lib/data-files.js';
@@ -42,14 +43,16 @@ export async function render(root, ctx, params = []) {
         ? h('button.btn.btn-secondary', { type: 'button', disabled: true }, f.toUpperCase())
         : button(f.toUpperCase(), () => exportPlanFile(api, month, f)))))));
 
-    // a dataset file back (a backup) is taken over under Daten übernehmen; the demo data replace the data as well
+    // a dataset file back (a backup) is taken over under Daten übernehmen; the demo data only over no data or the demo
+    // data: over real data they would drop the plans and inputs of the open months (the server refuses it too)
+    const demoAllowed = !current?.people?.length || isDemo(current);
     root.append(h('section.section', { 'aria-labelledby': 'h-import' }, h('h2', { id: 'h-import' }, t('data.import.heading'), info(t('help.import.dataset'), t('data.import.heading'))),
       h('p.muted', {}, t('backup.import.intro')),
       h('div.toolbar', {}, h('a.btn.btn-secondary', { href: '#/uebernehmen/datei' }, t('backup.import.link')),
-        button(t('import.demo'), async () => {
+        demoAllowed && [button(t('import.demo'), async () => {
           if (!confirm(t('import.demo.confirm'))) return;
           showSummary(await runImport((replace) => api.importDemo(replace)));
-        }), info(t('help.import.demo'), t('import.demo')))));
+        }), info(t('help.import.demo'), t('import.demo'))])));
 
     root.append(h('section.section', { 'aria-labelledby': 'h-corrections' }, h('h2', { id: 'h-corrections' }, t('data.corrections.heading'), info(t('help.import.corrections'), t('data.corrections.heading'))),
       h('p.muted', {}, t('data.corrections.intro')),

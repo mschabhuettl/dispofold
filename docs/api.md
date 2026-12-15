@@ -524,6 +524,7 @@ Import:
 | `import.solving`, `import.closed` | 409 | `month` |
 | `import.masterChanged` | 409 | |
 | `import.demoMissing` | 500 | |
+| `import.demoRealData` | 409 | (es sind echte Daten da: die Demodaten nur ohne Daten oder über den Demodaten) |
 | `corrections.noBaseline` | 409 | |
 | `corrections.load.unreadable` | 400 | (kein JSON-Objekt, Zeichen nach dem Objekt, kein UTF-8 oder mit Byte-Order-Mark) |
 | `corrections.load.format`, `corrections.load.version`, `corrections.load.people`, `corrections.load.demand` | 400 | |

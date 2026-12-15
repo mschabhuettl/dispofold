@@ -101,7 +101,19 @@ try {
   page.once('dialog', (d) => { demoAsked = d.message(); });
   await main.getByRole('button', { name: 'Demodaten laden (Jänner 2027)', exact: true }).click();
   await main.getByText('Übernahme aus').waitFor();
-  check('Dateien: the demo data, after the question that they replace all master data', demoAsked.includes('ersetzen alle Stammdaten'), demoAsked);
+  check('Dateien: the demo data, after the question that names what they replace', demoAsked.includes('ersetzen alle Stammdaten')
+    && demoAsked.includes('Pläne') && demoAsked.includes('erfundene') && !demoAsked.includes('synthetische'), demoAsked);
+  // over real data (another source) there is no demo button, and the server refuses the demo import: it would drop the
+  // plans and inputs of the open months
+  check('real data imported', (await api(page, 'POST', '/api/import/dataset?replace=true', { ...fixture, source: 'Beispielquelle' })).status === 200);
+  await go('#/fachleute/dateien', '#h-anonymize');
+  check('Dateien over real data: no demo button', await main.getByRole('button', { name: 'Demodaten laden (Jänner 2027)', exact: true }).count() === 0
+    && await page.locator('#main a[href="#/uebernehmen/datei"]').count() === 1);
+  const demoRefused = await api(page, 'POST', '/api/import/demo?replace=true');
+  check('the demo import over real data is refused', demoRefused.status === 409 && demoRefused.body?.code === 'import.demoRealData', JSON.stringify(demoRefused));
+  check('the real data stay', (await api(page, 'GET', '/api/dataset')).body.source === 'Beispielquelle');
+  check('back to the demo data', (await api(page, 'POST', '/api/import/dataset?replace=true', fixture)).status === 200
+    && (await api(page, 'POST', '/api/import/demo?replace=true')).status === 200);
   // Einstellungen always opens on its first tab, not on the one used last, also after a new start and from another tab
   await go('#/erweiterungen');
   check('Einstellungen leads to its first tab while another one is open', (await page.getAttribute('#nav a[data-group="settings"]', 'href')) === '#/regeln');

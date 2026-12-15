@@ -1489,8 +1489,8 @@ export const TEXTS = {
   'backup.import.intro': 'Einen exportierten Datensatz zurückspielen: unter Daten übernehmen mit der Quelle Datensatz-Datei. Die Pläne der Monate danach einzeln unter „Plan importieren“ zurückholen.',
   'backup.import.link': 'Datensatz-Datei übernehmen',
   'import.demo': 'Demodaten laden (Jänner 2027)',
-  'import.demo.confirm': 'Demodaten ersetzen alle Stammdaten durch synthetische Daten. Fortfahren?',
-  'help.import.demo': 'Lädt erfundene Beispieldaten zum Ausprobieren. Sie ersetzen alle Stammdaten.',
+  'import.demo.confirm': 'Die Demodaten ersetzen alle Stammdaten durch erfundene Daten und löschen die Pläne, Abwesenheiten, Wünsche und Vorgaben aller offenen Monate. Fortfahren?',
+  'help.import.demo': 'Lädt erfundene Beispieldaten zum Ausprobieren. Sie ersetzen alle Stammdaten und löschen die Pläne und Eingaben der offenen Monate. Nur ohne Daten oder über den Demodaten: Sind echte Daten da, gibt es den Knopf nicht.',
   'backup.experts': 'Von Erweiterungen',
   'import.pickFile': 'Bitte eine Datei wählen',
   'import.invalidJson': 'Die Datei ist kein gültiges JSON',
@@ -1680,6 +1680,7 @@ export const TEXTS = {
   'error.files.notFound': 'Ordner oder Datei nicht gefunden oder nicht freigegeben.',
   'error.files.pickInWindow': 'Ordner lassen sich nur im Ordnerdialog des Programms freigeben.',
   'error.import.demoMissing': 'Die Demodaten sind in diesem Programm nicht enthalten.',
+  'error.import.demoRealData': 'Die Demodaten ersetzen keine echten Daten. Sie lassen sich nur ohne Daten oder über den Demodaten laden.',
   'error.import.solving': 'Während der Planung von {month} lässt sich nichts übernehmen.',
   'error.import.closed': 'Der Monat {month} ist abgeschlossen; die Übernahme würde ihn ändern. Zuerst unter „Ausgeben → Monate“ wieder öffnen, dann erneut übernehmen.',
 
