@@ -86,7 +86,7 @@ try {
   }
   // old addresses lead to the new pages
   await go('#/import', '#main h1');
-  check('the old Daten page leads to Übernehmen', page.url().endsWith('#/uebernehmen') && (await page.locator('#main h1').innerText()) === 'Daten übernehmen', page.url());
+  check('the old Daten page leads to Daten übernehmen, at the step shown', page.url().endsWith('#/uebernehmen/datei/laden') && (await page.locator('#main h1').innerText()) === 'Daten übernehmen', page.url());
   // Einstellungen always opens on its first tab, not on the one used last, also after a new start and from another tab
   await go('#/erweiterungen');
   check('Einstellungen leads to its first tab while another one is open', (await page.getAttribute('#nav a[data-group="settings"]', 'href')) === '#/regeln');
@@ -105,6 +105,7 @@ try {
   check('Weiter is off until a file is loaded, with a sentence what is missing', await page.isDisabled('#take-over-next')
     && (await page.locator('#take-over-missing').innerText()) === 'Zuerst eine Datensatz-Datei wählen.');
   check('the month picker is hidden on the page', await page.isHidden('.month-picker'));
+  check('opened without a step, the address names the step shown', page.url().endsWith('#/uebernehmen/datei/laden'), page.url());
   await go('#/uebernehmen/datei/uebernehmen', '#dataset-file');
   check('a later step by address opens the first open one, with a sentence', page.url().endsWith('#/uebernehmen/datei/laden')
     && (await page.locator('#take-over-first').innerText()).includes('Datei laden'), page.url());

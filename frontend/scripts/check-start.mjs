@@ -98,7 +98,7 @@ try {
   await page.goto(`${base}/#/plan`);
   await start.waitFor();
   await start.getByRole('link', { name: 'Datensatz laden' }).click();
-  await page.waitForURL((u) => u.hash === '#/uebernehmen/datei');
+  await page.waitForURL((u) => u.hash.startsWith('#/uebernehmen/datei'));
   await page.locator('#dataset-file').waitFor();
   check('"Datensatz laden" opens Daten übernehmen', true);
   await page.goto(`${base}/#/plan`);

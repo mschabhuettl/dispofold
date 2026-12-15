@@ -184,49 +184,55 @@ export function takeOverStep(ctx, { via, current = null, blockers = [], onDone =
   const steps = importSteps(ctx, result, () => current);
   const keep = h('input', { id: 'take-over-keep', type: 'checkbox', checked: Boolean(current?.changedSinceImport) });
   const preview = h('div', { id: 'take-over-preview', 'aria-live': 'polite' });
+  const anyway = blockers.length ? h('input', { id: 'take-over-anyway-take', type: 'checkbox' }) : null;
+  // the button: off after the import, with blockers until "Trotzdem übernehmen", keeping the changes until the
+  // preview of exactly this choice is shown
+  let imported = false;
+  let previewShown = false;
+  const sync = () => {
+    run.off = imported || Boolean(anyway && !anyway.checked) || (keep.checked && !previewShown);
+    run.disabled = run.off;
+  };
+  let asked = 0;
   const showPreview = async () => {
+    const mine = ++asked;
+    previewShown = false;
     preview.replaceChildren();
+    sync();
     if (!keep.checked) return;
     let p;
     try {
       p = await via.preview();
     } catch (e) {
-      preview.replaceChildren(steps.errorAlert(e));
+      if (mine === asked) preview.replaceChildren(steps.errorAlert(e));
       return;
     }
-    if (!keep.checked) return;
+    if (mine !== asked || !keep.checked) return;
     const names = shortNames(current, via.data ?? null);
     preview.replaceChildren(h('div.alert', {}, h('p', {}, p.changed ? t('data.preview.kept', { count: p.kept }) : t('data.preview.none')),
       p.conflicts.length ? [h('p', {}, t('data.preview.conflicts')), steps.list(p.conflicts.map((c) => conflictText(c, names)))] : null,
       p.notes.length ? [h('p', {}, t('data.preview.notes')), steps.list(p.notes.map((n) => noteText(n, names)))] : null));
+    previewShown = true;
+    sync();
   };
   keep.addEventListener('change', showPreview);
-  let imported = false;
+  anyway?.addEventListener('change', sync);
+  // every way that imports (also from the question about changed master data) ends here
   const done = (s) => {
     if (!s) return s;
     imported = true;
-    run.off = true;
+    sync();
     if (onDone) onDone(s);
     return s;
   };
+  const load = async (replace) => done(await via.run(replace, false));
   const run = steps.button(t('takeOver.run'), async () => {
-    preview.replaceChildren();
-    const s = keep.checked ? await steps.runImport(() => via.run(false, true))
-      : await steps.runImport((replace) => via.run(replace, false), false,
+    const s = keep.checked ? await steps.runImport(async () => done(await via.run(false, true)))
+      : await steps.runImport(load, false,
         () => steps.previewKeep(via.data ?? null, { preview: via.preview, run: async () => done(await via.run(false, true)) }));
-    steps.showSummary(done(s));
+    steps.showSummary(s);
   }, true);
   run.id = 'take-over-run';
-  const anyway = blockers.length ? h('input', { id: 'take-over-anyway-take', type: 'checkbox' }) : null;
-  if (anyway) {
-    run.off = true;
-    run.disabled = true;
-    anyway.addEventListener('change', () => {
-      if (imported) return;
-      run.off = !anyway.checked;
-      run.disabled = run.off;
-    });
-  }
   showPreview();
   return h('div', {}, correctionsHint(ctx),
     h('div.toolbar', {}, h('label.check-inline', {}, keep, t('data.import.keep')), info(t('help.import.keep'), t('data.import.keep')), run,

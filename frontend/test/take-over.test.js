@@ -188,3 +188,10 @@ test('a plugin with an import source that is off: offered in step 1, switched on
   await root.byId('take-over-next').fire('click');
   assert.deepEqual([switched, replaced, reloads], [[['ii', true]], ['#/uebernehmen/ii'], 1]);
 });
+
+test('opened without a step: the address names the step shown, so the browser\'s Zurück leads back to it', async () => {
+  const { p } = plugin('jj', { monthReady: false });
+  replaced.length = 0;
+  await page(ctxOf([p]).ctx, ['jj']);
+  assert.deepEqual(replaced, ['#/uebernehmen/jj/monat']);
+});

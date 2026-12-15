@@ -206,3 +206,31 @@ test('step Übernehmen without blockers has no "Trotzdem übernehmen"', () => {
   const el = takeOverStep(ctx, { via: viaOf(ctx) });
   assert.equal(el.all().find((e) => e.attributes.id === 'take-over-anyway-take'), undefined);
 });
+
+test('step Übernehmen keeping the changes: the button waits for the preview and stays off when it fails', async () => {
+  const { ctx, calls } = setup();
+  let release;
+  const via = { ...viaOf(ctx), preview: () => new Promise((r) => { release = r; }) };
+  const el = takeOverStep(ctx, { via, current: { changedSinceImport: true, people: [] } });
+  const run = el.button('Übernehmen');
+  assert.equal(run.disabled, true, 'off while the preview loads');
+  release({ changed: false, kept: 0, conflicts: [], notes: [] });
+  await tick();
+  assert.equal(run.disabled, false);
+  const failing = takeOverStep(ctx, { via: { ...viaOf(ctx), preview: async () => { throw new Error('kaputt'); } }, current: { changedSinceImport: true, people: [] } });
+  await tick();
+  assert.equal(failing.button('Übernehmen').disabled, true);
+  assert.deepEqual(calls, []);
+});
+
+test('step Übernehmen: an import from the question about changed master data also ends the step', async () => {
+  const fail = new ApiError(409, 'geändert', 'import.masterChanged', {});
+  const { ctx } = setup({ fail });
+  let done = 0;
+  const el = takeOverStep(ctx, { via: viaOf(ctx), onDone: () => { done++; } });
+  const run = el.button('Übernehmen');
+  await run.click();
+  await el.button('Trotzdem übernehmen').click();
+  assert.equal(done, 1);
+  assert.equal(run.disabled, true);
+});
