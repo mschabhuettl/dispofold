@@ -18,10 +18,10 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   der Zuordnung an und nennt die neuen Bereiche. Was die Planung verhindert (Bereiche ohne Mindestbedarf, Schichten
   mit Diensten ohne Regel), steht als Liste mit einem Link zum Schritt, der es behebt; weiter geht es dann mit
   **Trotzdem weiter** oder **Trotzdem übernehmen** statt einer Rückfrage. Das Ergebnis zeigt Warnungen, Bericht,
-  Vergleich und die Optionen des Einlesens in Klappen. Ändern sich Ordner, Zuordnung oder Korrekturdatei nach dem
-  Einlesen, verlangt der Ablauf ein neues Einlesen.
-- Erweiterungen: Die Klappen der Seiten des Kerns stehen auch Erweiterungen zur Verfügung (siehe
-  [docs/plugins.md](docs/plugins.md)).
+  Vergleich und die Optionen des Einlesens in Klappen. Ändern sich Ordner, Zuordnung, Optionen oder Korrekturdatei
+  nach dem Einlesen, auch auf einer anderen Seite, verlangt der Ablauf ein neues Einlesen und führt zu diesem Schritt.
+- Erweiterungen: Die Klappen der Seiten des Kerns stehen auch Erweiterungen zur Verfügung, und ein Fehler beim
+  Übernehmen kann zum Schritt verlinken, der ihn behebt (siehe [docs/plugins.md](docs/plugins.md)).
 - Desktop-Programm unter Windows: ein MSIX-Paket für den Microsoft Store (Release-Job `desktop-msix`, nur mit der
   Paketidentität; siehe [docs/release.md](docs/release.md), „Microsoft Store (MSIX)“). Fehlt die WebView2-Laufzeit,
   sagt das Programm das auf Deutsch.
