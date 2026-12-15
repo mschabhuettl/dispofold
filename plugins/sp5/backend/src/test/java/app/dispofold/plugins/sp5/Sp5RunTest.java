@@ -198,6 +198,32 @@ class Sp5RunTest {
     }
 
     @Test
+    void theLastRunSaysWhetherTheStoredSettingsStillReadWhatItShowed() throws Exception {
+        assertThat(post("lauf", RUN).path("current").asBoolean()).isTrue();
+        assertThat(get("lauf").path("current").asBoolean()).isTrue();
+
+        // the mapping saved since (the tab Zuordnung, another session): no longer current, until read again
+        ObjectNode s = (ObjectNode) mapper.readTree(store.plugin(Sp5Plugin.ID).orElseThrow().settings());
+        ((ArrayNode) s.get("mapping").get("ignoreShifts")).add("Z9");
+        store.savePluginSettings(Sp5Plugin.ID, 1, mapper.writeValueAsString(s));
+        assertThat(get("lauf").path("current").asBoolean()).isFalse();
+        assertThat(post("lauf", RUN).path("current").asBoolean()).isTrue();
+
+        // an option saved since
+        ((ObjectNode) s.get("options")).put("historyMonths", 2);
+        store.savePluginSettings(Sp5Plugin.ID, 1, mapper.writeValueAsString(s));
+        assertThat(get("lauf").path("current").asBoolean()).isFalse();
+        assertThat(post("lauf", RUN).path("current").asBoolean()).isTrue();
+
+        // the folder gone: not current, and still the run to show
+        s.put("path", "nicht-da");
+        store.savePluginSettings(Sp5Plugin.ID, 1, mapper.writeValueAsString(s));
+        JsonNode gone = get("lauf");
+        assertThat(gone.path("current").asBoolean(true)).isFalse();
+        assertThat(gone.path("id").asText()).isNotEmpty();
+    }
+
+    @Test
     void theImportOfARunLoadsWhatTheRunShowedThoughAFileChangedInPlace() throws Exception {
         sql("delete from dataset");
         Path people = Sp5Profile.ROOT.resolve("lauf/5EMPL.DBF");
