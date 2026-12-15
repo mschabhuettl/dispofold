@@ -14,6 +14,7 @@ images: both
 images-check: both
   tag: Images from REGISTRY
 promote-images: both
+  probe: Tag v$VERSION in this checkout only, if the version has none yet (dry run; never pushed)
   tag: REGISTRY
 dockerhub: tag
 dockerhub-arm64: tag
