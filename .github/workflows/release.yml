@@ -186,7 +186,7 @@ jobs:
     # and every other part of the release succeeded (the jobs publish needs); if anything fails, they stay where
     # they were and the release stays a draft
     needs: [version, images, images-check, desktop-linux, desktop-windows, desktop-arm, desktop-flatpak,
-      package-repo, package-repo-test]
+      package-repo, package-repo-check, package-repo-test]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -621,6 +621,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0 # the release tags: a patch of an older minor keeps the live rpm source
+          persist-credentials: false
       - id: gate
         name: Public key there?
         env:
@@ -654,7 +655,7 @@ jobs:
           PACKAGES_GPG_KEY: ${{ secrets.PACKAGES_GPG_KEY }}
         run: |
           scripts/release/with-package-key.sh scripts/release/package-sources.sh packages apt-source site-packages/rpm \
-            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/"
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/" "$VERSION"
           cp packaging/repo/dispofold-packages.asc site-packages/dispofold.asc
           cp packaging/repo/dispofold.repo packaging/repo/dispofold.sources site-packages/
       - name: rpm source of the newest version kept (only for a patch of an older minor)
@@ -682,6 +683,45 @@ jobs:
           retention-days: 1
           overwrite: true
 
+  package-repo-check:
+    # The sources this release built, with its real files and the public key of the repository only (no secret),
+    # before they are published (scripts/release/check-release-sources.sh). Never skipped (its steps are).
+    needs: [version, package-repo]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write # the files of the draft
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      ENABLED: ${{ needs.package-repo.outputs.enabled }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # the release tags: a patch of an older minor keeps the newest version's rpm source
+          persist-credentials: false
+      - name: Files of the draft
+        if: env.ENABLED == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -D assets -p "Dispofold-$VERSION-linux-*.deb" \
+            -p "Dispofold-$VERSION-linux-*.rpm" -p Packages -p Packages.gz -p Release -p InRelease -p Release.gpg
+      - if: env.ENABLED == 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: package-repo
+          path: site-packages
+      - name: Signatures, files and clients
+        if: env.ENABLED == 'true'
+        run: |
+          newest=$(git tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+          RPM_BASE=
+          [ "$newest" != "v$VERSION" ] || RPM_BASE="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/"
+          RPM_BASE=$RPM_BASE scripts/release/check-release-sources.sh \
+            debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75 \
+            fedora:43@sha256:f01112b9a1f1d0504ad962d9adfa401425033f8ab067e0a821904ebdde5b8ca5 \
+            "$VERSION" assets site-packages
+
   package-repo-test:
     # The sources with the packages of this release, from a container per distribution: install the previous
     # version, update to this one, refuse a changed index or signed list (scripts/release/test-package-repo.sh).
@@ -704,6 +744,8 @@ jobs:
       ENABLED: ${{ needs.package-repo.outputs.enabled }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Tools
         if: env.ENABLED == 'true'
         run: |
@@ -731,13 +773,13 @@ jobs:
   publish:
     # Publishes the draft only when every upload job succeeded.
     needs: [images, images-check, promote-images, desktop-linux, desktop-windows, desktop-arm, desktop-flatpak,
-      package-repo, package-repo-test]
+      package-repo, package-repo-check, package-repo-test]
     if: >-
       always() && needs.images.result == 'success' && needs.images-check.result == 'success'
       && needs.promote-images.result == 'success' && needs.desktop-linux.result == 'success'
       && needs.desktop-windows.result == 'success' && needs.desktop-arm.result == 'success'
       && needs.desktop-flatpak.result == 'success' && needs.package-repo.result == 'success'
-      && needs.package-repo-test.result == 'success'
+      && needs.package-repo-check.result == 'success' && needs.package-repo-test.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

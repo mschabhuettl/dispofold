@@ -15,6 +15,9 @@ on:
       - scripts/release/with-package-key.sh
       - scripts/release/package-sources.sh
       - scripts/release/mirror-rpm-source.sh
+      - scripts/release/check-release-sources.sh
+      - scripts/release/test-release-upload.sh
+      - scripts/release/publish-release.sh
       - packaging/repo/**
       - .github/workflows/package-repo.yml
   workflow_dispatch:
@@ -69,6 +72,7 @@ jobs:
           tag=$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases -L 1 --json tagName --jq '.[0].tagName')
           gh release download "$tag" -R "$GITHUB_REPOSITORY" -D release-assets -p 'Dispofold-*-linux-*.deb' -p 'Dispofold-*-linux-*.rpm'
           ls release-assets
+          { echo "TAG=$tag"; echo "VER=${tag#v}"; } >> "$GITHUB_ENV"
       - name: Throwaway key in place of the real one (only in this runner's checkout)
         run: |
           export GNUPGHOME=$RUNNER_TEMP/throwaway
@@ -85,8 +89,21 @@ jobs:
         run: |
           PACKAGES_GPG_KEY=$(cat "$RUNNER_TEMP/throwaway.asc") \
             scripts/release/with-package-key.sh scripts/release/package-sources.sh release-assets apt-source site-packages/rpm \
-            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/v0.0.0/"
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/" "$VER"
+          cp packaging/repo/dispofold-packages.asc site-packages/dispofold.asc
+          cp packaging/repo/dispofold.repo packaging/repo/dispofold.sources site-packages/
           ls apt-source site-packages/rpm/repodata
+      - name: apt part uploaded (the release's step), against a stand-in of the releases API
+        run: scripts/release/test-release-upload.sh apt-source
+      - name: The sources checked as before publishing (the release's job package-repo-check)
+        run: |
+          mkdir assets
+          cp release-assets/* apt-source/Packages apt-source/Packages.gz apt-source/Release apt-source/InRelease \
+            apt-source/Release.gpg assets/
+          RPM_BASE="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/" scripts/release/check-release-sources.sh \
+            debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75 \
+            fedora:43@sha256:f01112b9a1f1d0504ad962d9adfa401425033f8ab067e0a821904ebdde5b8ca5 \
+            "$VER" assets site-packages
       - name: A wrong key is refused
         run: |
           if PACKAGES_GPG_KEY=$(git show HEAD:packaging/repo/dispofold-packages.asc) \
@@ -98,3 +115,26 @@ jobs:
           sleep 2
           scripts/release/mirror-rpm-source.sh http://127.0.0.1:8766/rpm mirror packaging/repo/dispofold-packages.asc
           diff -r site-packages/rpm mirror
+      - name: Two keys (a change of key, docs/release.md), the apt lists signed by both
+        run: |
+          export GNUPGHOME=$RUNNER_TEMP/throwaway
+          gpg --batch --quiet --passphrase '' --quick-gen-key "Second <second@dispofold.invalid>" rsa4096 sign never
+          gpg --armor --export second@dispofold.invalid > "$RUNNER_TEMP/b.asc"
+          cat packaging/repo/dispofold-packages.asc "$RUNNER_TEMP/b.asc" > "$RUNNER_TEMP/ab.asc"
+          cp "$RUNNER_TEMP/ab.asc" packaging/repo/dispofold-packages.asc
+          gpg --armor --export-secret-keys > "$RUNNER_TEMP/both.asc"
+          # shellcheck disable=SC2016 # expanded by the inner shell, with the variables of the wrapper
+          PACKAGES_GPG_KEY=$(cat "$RUNNER_TEMP/both.asc") scripts/release/with-package-key.sh bash -c \
+            '[ "$(wc -w <<<"$GPG_KEY_IDS")" = 2 ] && scripts/release/apt-repo.sh release-assets two-keys'
+          gpg --dearmor < "$RUNNER_TEMP/ab.asc" > "$RUNNER_TEMP/ab.gpg"
+          for f in "two-keys/InRelease" "two-keys/Release.gpg two-keys/Release"; do
+            # shellcheck disable=SC2086 # signature and data file
+            good=$(gpgv --status-fd 1 --keyring "$RUNNER_TEMP/ab.gpg" $f 2> /dev/null | grep -c GOODSIG)
+            [ "$good" = 2 ] || { echo "$f: $good good signatures, expected 2"; exit 1; }
+          done
+          # only the second key in the secret: it alone signs
+          gpg --armor --export-secret-keys second@dispofold.invalid > "$RUNNER_TEMP/b-secret.asc"
+          # shellcheck disable=SC2016 # expanded by the inner shell, with the variables of the wrapper
+          PACKAGES_GPG_KEY=$(cat "$RUNNER_TEMP/b-secret.asc") scripts/release/with-package-key.sh bash -c \
+            '[ "$GPG_KEY_IDS" = "$GPG_KEY_ID" ]'
+          echo "two keys: both sign the apt lists; with one key in the secret, that one alone"
