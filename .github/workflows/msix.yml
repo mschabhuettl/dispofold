@@ -2,8 +2,8 @@ name: MSIX package
 
 # The MSIX package for the Microsoft Store (docs/release.md, Microsoft Store) from the portable ZIP of a version, with
 # the Store's package identity from the secrets MS_PACKAGE_IDENTITY_NAME, MS_PUBLISHER_ID and
-# MS_PUBLISHER_DISPLAY_NAME; variant from vars.MSIX_VARIANT (U or V, default U). Unsigned (the Store signs it) and
-# kept as an artifact of the run for the upload in Partner Center, never attached to the release.
+# MS_PUBLISHER_DISPLAY_NAME; variant from vars.MSIX_VARIANT (V or U, default V, the Store package). Unsigned (the
+# Store signs it) and kept as an artifact of the run for the upload in Partner Center, never attached to the release.
 # - release.yml calls it with the portable ZIP of its own run (artifact windows-portable).
 # - Run by hand (Actions, MSIX package, Run workflow) it packages the portable ZIP of the published release, for
 #   example when the artifact of the release has expired; it changes nothing at the release.
@@ -54,7 +54,7 @@ jobs:
           MS_PACKAGE_IDENTITY_NAME: ${{ secrets.MS_PACKAGE_IDENTITY_NAME }}
           MS_PUBLISHER_ID: ${{ secrets.MS_PUBLISHER_ID }}
           MS_PUBLISHER_DISPLAY_NAME: ${{ secrets.MS_PUBLISHER_DISPLAY_NAME }}
-          MSIX_VARIANT: ${{ vars.MSIX_VARIANT || 'U' }}
+          MSIX_VARIANT: ${{ vars.MSIX_VARIANT || 'V' }}
         run: ./scripts/desktop/msix.ps1 -Zip "windows-out\Dispofold-$env:VERSION-windows-portable.zip" -Version $env:VERSION -Out "store\Dispofold-$env:VERSION-windows-x64.msix" -Variant $env:MSIX_VARIANT
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

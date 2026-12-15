@@ -44,7 +44,7 @@ Auf GitHub unter **Settings**, **Secrets and variables**, **Actions**:
 8. Für das MSIX-Paket für den Microsoft Store (siehe [Microsoft Store (MSIX)](#microsoft-store-msix)) die
    Secrets `MS_PACKAGE_IDENTITY_NAME`, `MS_PUBLISHER_ID` (`CN=...`) und `MS_PUBLISHER_DISPLAY_NAME`: die
    Paketidentität aus Partner Center (**Produktidentität**). Ohne sie überspringt das Release den Job
-   `desktop-msix`. Dazu die Variable `MSIX_VARIANT` mit `V` (Variante des Store-Pakets; ohne sie `U`).
+   `desktop-msix`. Die Variable `MSIX_VARIANT` (`V` oder `U`, ohne sie `V`) wählt die Variante des Pakets.
 
 `RELEASE_TOKEN` und `API_URL` braucht es auf GitHub nicht: Das automatische Job-Token darf Releases anlegen und
 Images nach `ghcr.io` pushen, und die Uploads gehen an die Standardadresse der API. Neue Pakete in `ghcr.io` sind
@@ -116,8 +116,9 @@ neben dem installierten Setup: in beiden Reihenfolgen läuft nur das zuerst geö
 gleichzeitig enden erfolgreich (Bildschirmfotos als Artefakt `msix-parallel-<Variante>`); nach dem Entfernen die
 Daten in U noch da und in V weg. Danach prüft das Windows App Certification Kit des Runners das Paket (die lokale Vorprüfung des
 Stores; der Bericht liegt als Artefakt `msix-wack-report-<Variante>` bei). Wie der Windows-Test gehört `msix-test` zur
-CI, die auch vor jedem Release läuft; nur das Certification Kit hält dort ein Release nicht auf (fehlt es auf dem
-Runner oder besteht das Paket nicht, steht das als Warnung im Lauf).
+CI, die auch vor jedem Release läuft; nur das Certification Kit hält dort ein Release nicht auf: Im Lauf eines
+Release-Tags ist sein Schritt bei einem Fehlschlag nur markiert, auf Branches schlägt er fehl, auch wenn das Kit auf dem
+Runner fehlt.
 
 Das Release (Job `desktop-msix`, Workflow `msix.yml`) baut das Paket mit der Identität aus den Secrets, unsigniert
 (der Store signiert es), und legt es als Artefakt des Laufs ab (`Dispofold-<version>-windows-x64-msix`). Es hängt
