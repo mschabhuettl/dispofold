@@ -147,7 +147,7 @@ try {
     && (await bar()).startsWith('1 Quelle ✓|2 Datei wählen ✓|3 Prüfen'), await bar());
   await planner.waitForSelector('#take-over-blockers li');
   check('in steps: a blocker is listed with its link, Weiter only with "Trotzdem weiter"', (await text(planner, '#take-over-blockers li'))
-    === 'Die Korrekturdatei ist nicht als angewendet mitgegeben.' && await planner.isDisabled('#take-over-next')
+    === 'Die Korrekturdatei ist nicht als angewendet mitgegeben' && await planner.isDisabled('#take-over-next')
     && (await planner.getAttribute('#take-over-blockers li a', 'href')) === '#/uebernehmen/beispiel/pruefen', await text(planner, '#take-over-blockers'));
   await planner.check('#take-over-anyway');
   await planner.waitForFunction(() => !document.querySelector('#take-over-next')?.disabled);

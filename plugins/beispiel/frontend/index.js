@@ -51,7 +51,7 @@ export default {
     'plugin.beispiel.step.wahl.missing': 'Zuerst eine Datei wählen.',
     'plugin.beispiel.step.pruefen': 'Prüfen',
     'plugin.beispiel.takeFile': 'Diese Datei nehmen',
-    'plugin.beispiel.blocker': 'Die Korrekturdatei ist nicht als angewendet mitgegeben.',
+    'plugin.beispiel.blocker': 'Die Korrekturdatei ist nicht als angewendet mitgegeben',
     'error.plugin.beispiel.greeting': 'Der Gruß braucht 1 bis {max} Zeichen.',
     'error.plugin.beispiel.unreadable': 'Die Datei ist kein Datensatz.',
   },
