@@ -380,3 +380,30 @@ test('Weiter names its reason for screen readers, the reason is read when it cha
   assert.equal(globalThis.focused?.tagName, 'H2', 'the heading of the new step has the focus');
   assert.equal(globalThis.focused.textContent, 'Monat einlesen');
 });
+
+test('the dataset file: a refused file opens nothing; a good one goes through Ergebnis to the import and is then dropped', async () => {
+  const { ctx } = ctxOf([]);
+  const imported = [];
+  ctx.api.importDataset = async (data, replace, keep) => { imported.push([data.people.length, replace, keep]); return { source: 'x', people: 4, areas: 0, shifts: 0, months: [], warnings: [] }; };
+  location.hash = '#/plan';
+  (await render(document.createElement('div'), ctx, ['datei', 'laden']))();
+  location.hash = '#/uebernehmen/datei/laden';
+  const load = document.createElement('div');
+  await render(load, ctx, ['datei', 'laden']);
+  await choose(load, fileOf('plan.json', { ...dataset(1), format: 'dispofold/plan' }));
+  assert.match(load.byId('dataset-read').textContent, /kein Datensatz/);
+  assert.equal(load.byId('take-over-next').disabled, true);
+  replaced.length = 0;
+  await page(ctx, ['datei', 'ergebnis']);
+  assert.deepEqual(replaced, ['#/uebernehmen/datei/laden'], 'nothing loaded: back at Datei laden');
+  await choose(load, fileOf('gut.json', dataset(4)));
+  await until(() => !load.byId('take-over-next').disabled);
+  const result = await page(ctx, ['datei', 'ergebnis']);
+  assert.match(result.byId('dataset-result').textContent, /4 Personen/);
+  const take = await page(ctx, ['datei', 'uebernehmen']);
+  await take.all().find((e) => e.tagName === 'BUTTON' && e.textContent === 'Übernehmen').fire('click');
+  assert.deepEqual(imported, [[4, false, false]]);
+  replaced.length = 0;
+  await page(ctx, ['datei', 'ergebnis']);
+  assert.deepEqual(replaced, ['#/uebernehmen/datei/laden'], 'imported: the file is gone');
+});
