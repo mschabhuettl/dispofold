@@ -1,0 +1,103 @@
+name: Snap
+
+# The snap of the desktop program (packaging/snap/snapcraft.yaml, docs/snap.md): built from the deb of a release on
+# the machine of its architecture with snapcraft in LXD, installed with --dangerous (no Store involved), self-tested
+# like the deb, kept as an artifact. On a push only when the snap's files or the desktop scripts change, from the
+# debs of the latest published release.
+on:
+  push:
+    paths:
+      - packaging/snap/**
+      - scripts/desktop/**
+      - .github/workflows/snap.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Tools of the checks
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq squashfs-tools xvfb xauth dbus-x11 jq imagemagick
+      - name: The deb of the latest release, checked against its SHA-256 file
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          gh release download -R "$GITHUB_REPOSITORY" -D debs -p "Dispofold-*-linux-$ARCH.deb" -p 'dispofold-*-linux*-SHA256SUMS.txt'
+          cd debs
+          ls -l
+          cat dispofold-*-SHA256SUMS.txt | sha256sum -c --ignore-missing
+          debs=(Dispofold-*-linux-"$ARCH".deb)
+          [ "${#debs[@]}" = 1 ] || { echo "one deb expected: ${debs[*]}"; exit 1; }
+          cp "${debs[0]}" ../packaging/snap/dispofold.deb
+      - name: Snap
+        id: snap
+        uses: snapcore/action-build@3bdaa03e1ba6bf59a65f84a751d943d549a54e79 # v1.3.0
+        with:
+          path: packaging/snap
+      - name: The snap, its size and its updater marker
+        run: |
+          snap=$(ls packaging/snap/dispofold_*_"${{ matrix.arch }}".snap)
+          mkdir -p out
+          mv "$snap" out/
+          ls -l out
+          size=$(stat -c %s out/*.snap)
+          echo "size: $((size / 1024 / 1024)) MB"
+          unsquashfs -cat out/*.snap usr/lib/Dispofold/PACKAGE_MANAGER | tee marker.txt
+          [ "$(cat marker.txt)" = 'snap refresh dispofold' ]
+      - name: Install without the Store and run the self-test
+        run: |
+          sudo snap install --dangerous out/*.snap
+          snap list dispofold
+          snap connections dispofold
+          # a strict snap sees neither the runner's /tmp nor hidden folders: the work and result folders in $HOME
+          export TMPDIR=$HOME/snap-selftest-work
+          mkdir -p "$TMPDIR"
+          scripts/desktop/selftest-package.sh /snap/bin/dispofold "$HOME/snap-selftest"
+      - name: Settings > Updates names snap refresh, the program never asks for updates
+        run: |
+          detail=$(jq -r '.steps[] | select(.name == "update question") | .detail' "$HOME/snap-selftest/selftest.json")
+          echo "update question: $detail"
+          [ "$detail" = 'package manager: not asked (snap refresh dispofold)' ]
+      - name: Removed, snapd keeps a snapshot of the data; purged, it keeps none
+        run: |
+          sudo snap remove dispofold
+          snap saved | tee saved.txt
+          grep -q '^[0-9]\+ \+dispofold ' saved.txt
+          set=$(awk '$2 == "dispofold" {print $1; exit}' saved.txt)
+          sudo snap forget "$set"
+          sudo snap install --dangerous out/*.snap
+          sudo snap remove --purge dispofold
+          if snap saved dispofold 2>/dev/null | grep -q dispofold; then echo "a snapshot after --purge"; exit 1; fi
+      - name: SHA-256
+        run: cd out && sha256sum -- *.snap > "dispofold-snap-${{ matrix.arch }}-SHA256SUMS.txt" && cat ./*SHA256SUMS.txt
+      - name: The snap
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: snap-${{ matrix.arch }}
+          path: out/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Result and screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: snap-${{ matrix.arch }}-selftest
+          path: |
+            ~/snap-selftest/selftest.json
+            ~/snap-selftest/selftest.log
+            ~/snap-selftest/window-*.png
+          if-no-files-found: warn
+          retention-days: 30
