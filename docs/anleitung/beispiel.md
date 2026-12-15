@@ -127,18 +127,18 @@ scrollt (Wischen, Umschalt und Mausrad oder die Bildlaufleiste unten).
 
 ## 7. Das Ergebnis prüfen
 
-**Prüfen**, Reiter **Probleme**, steht in der Reihenfolge, in der man arbeitet; alle Gruppen sind zugeklappt:
+**Prüfen**, Reiter **Probleme**, steht in der Reihenfolge, in der man arbeitet. Nur die Hinweise zur Qualität sind zugeklappt:
 
 ![Prüfen nach dem Planen](../screenshots/beispiel-pruefen.png)
 
 1. **Das Urteil:** „Nichts zu tun: 0 Regelverstöße, 0 offene Dienste“. Regelverstöße und Lücken fehlen,
    denn es gibt keine.
 2. **Hinweise zur Qualität** (mit der Zahl der Hinweise), zugeklappt. Aufgeklappt zuerst die drei
-   häufigsten Regeln, dann die **Kennzahlen des Plans** mit der [Bewertung](begriffe.md#bewertung) in Worten, der
+   häufigsten Regeln und **Alle Hinweise**, dann die **Kennzahlen des Plans** mit der [Bewertung](begriffe.md#bewertung) in Worten, der
    [Überbesetzung](begriffe.md#überbesetzung) in [Personenstunden](begriffe.md#personenstunden) und den
    Qualitätsregeln mit den meisten Treffern, etwa **Dienstblöcke**, **Wechsel zwischen Tag und Nacht** und
-   **Wünsche**; sie sind ein Maß für die Güte, ein Klick listet Person und Tag. Darunter **Alle Hinweise**. Hier
-   stehen viele Einträge, auch bei diesem grünen Plan, etwa **Überbesetzung · Bedarf**: Zeiten, in denen mehr Personen
+   **Wünsche**; sie sind ein Maß für die Güte, ein Klick listet Person und Tag. Unter **Alle Hinweise**
+   stehen viele Einträge, auch bei diesem grünen Plan, etwa **Überbesetzung**: Zeiten, in denen mehr Personen
    da sind als vorgesehen. Das entsteht, wo eine Schicht über mehrere Abschnitte des Bedarfs reicht.
 3. **Stammdaten:** keine Auffälligkeiten.
 

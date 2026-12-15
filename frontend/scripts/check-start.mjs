@@ -58,7 +58,7 @@ try {
   check('empty start: no plugin on, a button for the import from the other program', Boolean(offSource) && await switchOn.count() === 1
     && await start.locator('a[data-plugin]').count() === 0 && await start.locator('a[href="#/erweiterungen"]').count() === 0,
   await start.innerText());
-  check('empty start: no grid and no legend', await page.locator('.roster-wrap').count() === 0 && await page.locator('details.legend-box').count() === 0);
+  check('empty start: no grid and no legend', await page.locator('.roster-wrap').count() === 0 && await page.locator('.legend-button').count() === 0);
   check('"Planen" disabled without data', await page.getByRole('button', { name: 'Planen', exact: true }).isDisabled());
   const status = await page.locator('.status-details strong').first().innerText();
   check('status "noch kein Plan" instead of Entwurf', status === 'noch kein Plan', status);

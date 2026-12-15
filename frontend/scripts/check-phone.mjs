@@ -103,6 +103,54 @@ try {
       check(`${who} ${path}: no sideways scrolling of the page`, o.scroll <= WIDTH && o.main >= WIDTH - 2 && !o.error, JSON.stringify(o));
     }
   }
+  // The new disclosure headers and popovers remain usable at phone width, including their open content.
+  for (const path of ['plan', 'funktionen']) {
+    await open(page, path);
+    await page.locator('.legend-button').click();
+    const o = await overflow(page);
+    check(`${path}: open legend fits the phone`, o.scroll <= WIDTH && o.out.length === 0, JSON.stringify(o));
+    await page.keyboard.press('Escape');
+  }
+  await open(page, 'pruefen');
+  await page.locator('#check-notes > summary').click();
+  let expanded = await overflow(page);
+  check('Prüfen: expanded notes fit the phone', expanded.scroll <= WIDTH && expanded.out.length === 0, JSON.stringify(expanded));
+  await page.locator('#check-gaps .candidate-button').first().click();
+  await page.locator('.popover .candidates[data-loaded]').first().waitFor();
+  expanded = await overflow(page);
+  check('Prüfen: candidate popover fits the phone', expanded.scroll <= WIDTH && expanded.out.length === 0, JSON.stringify(expanded));
+  await page.keyboard.press('Escape');
+  for (const [path, selector] of [['fairness', '#fairness-table'], ['regeln', '#rules-advanced']]) {
+    await open(page, path);
+    await page.locator(`${selector} > summary`).click();
+    expanded = await overflow(page);
+    check(`${path}: expanded section fits the phone`, expanded.scroll <= WIDTH && expanded.out.length === 0, JSON.stringify(expanded));
+    await page.locator(`${selector} > summary`).click();
+    const printed = await page.evaluate((id) => {
+      const details = document.querySelector(id);
+      window.dispatchEvent(new Event('beforeprint'));
+      const opened = details.open;
+      window.dispatchEvent(new Event('afterprint'));
+      return opened && !details.open;
+    }, selector);
+    check(`${path}: printing opens and then restores a closed section`, printed);
+
+  }
+
+  await page.setViewportSize({ width: WIDTH, height: 1000 });
+  const firstGap = await page.evaluate(async (m) => (await (await fetch(`/api/plans/${m}/analysis`)).json()).gaps[0], month);
+  await open(page, `zeitachse/${encodeURIComponent(firstGap.areaId)}/${firstGap.from.slice(0, 10)}`);
+  await page.locator('.gap-list .candidate-button').first().click();
+  await page.locator('.popover .candidates[data-loaded]').first().waitFor();
+  await page.waitForTimeout(100); // allow the size observer to place the loaded list
+  const loadedFit = await page.locator('.popover').evaluate((p) => {
+    const r = p.getBoundingClientRect();
+    return { top: r.top, bottom: r.bottom, right: r.right, fits: r.top >= 0 && r.bottom <= innerHeight + 1 && r.right <= innerWidth - 7 };
+  });
+  check('Zeitachse: loaded candidates fit the viewport', loadedFit.fits, JSON.stringify(loadedFit));
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: WIDTH, height: 844 });
+
   // the plan itself scrolls in its own box
   await open(page, 'plan');
   const wrap = await page.locator('.roster-wrap').evaluate((w) => ({ scroll: w.scrollWidth, width: w.clientWidth }));
@@ -118,6 +166,14 @@ try {
   await lp.fill('#j_password', 'x');
   await Promise.all([lp.waitForURL((u) => !u.pathname.endsWith('login.html')), lp.click('button[type=submit]')]);
   await open(lp, 'plan');
+  await lp.locator('.legend-button').click();
+  const legendFit = await lp.locator('.legend-popover').evaluate((p) => {
+    const r = p.getBoundingClientRect();
+    return { top: r.top, bottom: r.bottom, viewport: innerHeight, fits: r.top >= 0 && r.bottom <= innerHeight + 1 };
+  });
+  check('low window: legend is placed using its final size', legendFit.fits, JSON.stringify(legendFit));
+  await lp.keyboard.press('Escape');
+
   /** The open selection and its cell in window coordinates; the selection scrolls inside itself when it is taller
    * than its maximum height. */
   const fits = (cell) => cell.evaluate((c) => {

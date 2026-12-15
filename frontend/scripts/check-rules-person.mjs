@@ -83,7 +83,7 @@ try {
   const importance = (group, label) => page.locator(`.goal[data-group="${group}"] label`).filter({ hasText: new RegExp(`^${label}$`) });
   const checkedLevel = (group) => page.locator(`.goal[data-group="${group}"] .importance input:checked`).getAttribute('value');
   const nightMode = () => page.locator('input[name=nightDistribution]:checked').getAttribute('value');
-  const advanced = page.locator('details.rules-advanced');
+  const advanced = page.locator('details#rules-advanced');
   /** Opens the rules page, loaded again from the server; with unlock, also the law fields. */
   const openRules = async (unlock = false) => {
     if (page.url().endsWith('#/regeln')) await page.reload();
@@ -124,6 +124,13 @@ try {
 
   // Erweitert: every tunable weight with its default and reset, the night window, the rule catalogue.
   await advanced.locator('summary').click();
+  // Measure only once the entire body fits inside the opened disclosure, including its bottom margin.
+  await page.waitForFunction(() => {
+    const details = document.querySelector('#rules-advanced');
+    const body = details.querySelector('.fold-body');
+    const bottom = body.getBoundingClientRect().bottom + parseFloat(getComputedStyle(body).marginBottom);
+    return details.open && details.getBoundingClientRect().bottom >= bottom;
+  });
   const catalogue = await page.evaluate(async () => (await (await fetch('/api/constraints')).json()));
   const tunable = catalogue.filter((c) => c.tunable).map((c) => c.id);
   const inAdvanced = await advanced.locator('input[id^="w-"]').evaluateAll((els) => els.map((e) => e.id.slice(2)));
@@ -449,7 +456,7 @@ try {
     && freeItems[0].includes('2 Abwesenheitstage ohne offenen Ersatztag') && freeItems[0].includes('1 Abwesenheitstag im selben Monat erworben, ab dem Folgemonat eintragbar')
     && freeItems[1].includes('3 Abwesenheitstage im selben Monat erworben, ab dem Folgemonat eintragbar') && !freeItems[1].includes('ohne offenen'), freeItems.join(' | '));
   check('the account rest and the days off for 24 and 31 December are both notes: in the closed fold, the account first, each a sub-heading',
-    await page.locator('#check-notes:not([open]) > #check-account + #check-free-days').count() === 1
+    await page.locator('#check-notes:not([open]) > .fold-body > #check-account + #check-free-days').count() === 1
     && await page.locator('#main #check-free-days').count() === 1 && await page.locator('#check-free-days > h3, #check-account > h3').count() === 2);
   await page.unroute(analysisPath);
 

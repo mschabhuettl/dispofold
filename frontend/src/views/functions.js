@@ -22,7 +22,7 @@ export async function render(root, ctx) {
   let analysis = state.plan.assignments.length && !state.solving ? await api.analysis(month).catch(() => null) : null;
   let focusKey = null;
   let disposed = false;
-  const popover = createPopover('.cell-btn');
+  const popover = createPopover('.cell-btn, .legend-button');
   /** Same as the roster: planners, no solve running, month not closed. */
   const editable = () => cellsEditable({ canEdit, solving: state.solving, closed: state.plan.status === 'CLOSED' });
   const rules = needsRulesForCategories(dataset) ? await api.rules().catch(() => null) : null;
@@ -48,8 +48,8 @@ export async function render(root, ctx) {
     state.solving && h('p.alert', {}, t('roster.lockedWhileSolving')),
     state.plan.status === 'CLOSED' && h('p.alert', {}, canEdit ? t('roster.closedHint') : t('common.closedReadonly')),
     h('div.toolbar', {}, h('div.field', {}, h('label', { for: 'fn-names' }, t('functions.names')), nameSelect), h('span.spacer', {}),
+      legendBox(legend(canEdit), popover),
       outputMenu(() => [printItem(), canEdit && exportItems(api, month, state.solving)])),
-    legendBox(legend(canEdit)),
     table,
     print,
   ]);

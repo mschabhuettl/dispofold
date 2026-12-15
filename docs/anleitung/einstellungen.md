@@ -178,6 +178,8 @@ beim Ziel **Stunden treffen**.
 
 ## Erweitert
 
+Der Abschnitt öffnet sich über **anzeigen** und schließt sich über **ausblenden**. Im Druck ist er offen.
+
 > **Für den Anfang überspringen:** Die Schwerpunkte der Planung oben reichen fast immer; die einzelnen Gewichte sind für
 > Fortgeschrittene.
 

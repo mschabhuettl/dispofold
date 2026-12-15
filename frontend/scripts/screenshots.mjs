@@ -367,7 +367,7 @@ async function serverPhase() {
   await mark(page, [[solveButton(page), 1, 'top'], ['.statusbar .plan-headline', 2], [toCheck, 3, 'right']]);
   await shot(page, 'schnellstart-08-planen');
   await mark(page, statusMarks);
-  await clip(page, 'beispiel-plan', ['.plan-actions', '.statusbar', 'details.legend-box']);
+  await clip(page, 'beispiel-plan', ['.plan-actions', '.statusbar', '.legend-button']);
   await mark(page, statusMarks);
   await clip(page, 'statuszeile', ['.statusbar']);
   const usable = await page.locator('.statusbar .plan-headline').innerText();
@@ -550,12 +550,12 @@ async function serverPhase() {
   }
   await page.emulateMedia({ colorScheme: 'light' });
   await open(page, base, 'plan', 'table.roster');
-  await mark(page, [['#area', 1], ['#search', 2], ['#roster-names', 3], ['[aria-controls="output-menu"]', 4], ['details.legend-box summary', 5],
+  await mark(page, [['#area', 1], ['#search', 2], ['#roster-names', 3], ['[aria-controls="output-menu"]', 4], ['.legend-button', 5],
     ['tr.sticky-gaps th', 6]]);
   await shot(page, 'dienstplan-teile');
-  await page.locator('details.legend-box summary').click();
-  await clip(page, 'legende', ['details.legend-box']);
-  await page.locator('details.legend-box summary').click();
+  await page.locator('.legend-button').click();
+  await clip(page, 'legende', ['.legend-popover']);
+  await page.locator('.legend-button').click();
   const anyCell = page.locator(`button.cell-btn[data-cell="${someone}|${month}-05"]`);
   await anyCell.click();
   await page.locator('.popover').waitFor();
@@ -623,15 +623,13 @@ async function serverPhase() {
   await open(page, base, 'pruefen', '#check-data');
   await page.locator('#check-notes > summary').click();
   await page.locator('#check-quality').evaluate((e) => { e.scrollIntoView(); scrollBy(0, -20); });
-  await mark(page, [['#check-group', 1], ['#check-filter-rule', 2, 'bottom'], ['#check-quality details.check-group > summary', 3]]);
+  await mark(page, [['#check-group', 1], ['#check-filter-rule', 2, 'bottom'], ['#check-quality .check-subheading', 3]]);
   await shot(page, 'pruefen');
-  // the first day of open demand unfolded, then who could be asked
-  const firstDay = page.locator('#check-gaps details.check-group > summary').first();
-  if (await firstDay.count()) await firstDay.click();
-  const ask = page.locator('#check-gaps .gap-item button').first();
+  // The gap table with its candidate popover.
+  const ask = page.locator('#check-gaps .candidate-button').first();
   if (await ask.count()) {
     await ask.click();
-    await page.locator('#check-gaps .candidates[data-loaded]').first().waitFor({ timeout: 30000 });
+    await page.locator('.popover .candidates[data-loaded]').first().waitFor({ timeout: 30000 });
     await page.locator('#check-gaps').evaluate((el) => { el.scrollIntoView(); window.scrollBy(0, -20); });
     await shot(page, 'pruefen-bedarf');
   }
@@ -697,7 +695,7 @@ async function serverPhase() {
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await clip(page, 'regeln-gesetz', ['section[aria-labelledby="h-law"]']);
   await open(page, base, 'regeln', '#h-goals');
-  await page.locator('details.rules-advanced > summary').click();
+  await page.locator('details#rules-advanced > summary').click();
   await page.locator('.rule-row').first().evaluate((e) => e.scrollIntoView({ block: 'center' }));
   await shot(page, 'regeln-erweitert');
 

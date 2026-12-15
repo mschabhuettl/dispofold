@@ -4,7 +4,7 @@ import { parseLocalDateTime, parseTime } from './dates.js';
 import { t } from './texts.js';
 
 /** Person hours with at most one decimal: "16", "7,5". */
-const hours = (v) => (v == null ? '–' : Number(v).toLocaleString('de-AT', { maximumFractionDigits: 1 }));
+export const hours = (v) => (v == null ? '–' : Number(v).toLocaleString('de-AT', { maximumFractionDigits: 1 }));
 
 /**
  * Headline of the status line, one verdict with one number: { level, text } with level 'good', 'warn' (open

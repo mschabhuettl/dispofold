@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { candidateRequest, candidateRows, gapLabel } from '../src/lib/candidates.js';
+import { candidateRequest, candidateRows, gapLabel, gapTime } from '../src/lib/candidates.js';
 import { cellRequest, cellsEditable } from '../src/lib/grid-model.js';
 
 const people = new Map([['P1', { id: 'P1', firstName: 'Anna', lastName: 'Erste', shortName: 'AER' }]]);
@@ -56,4 +56,9 @@ test('only planners may change cells and ask for candidates, not while solving, 
   assert.equal(cellsEditable({ canEdit: false }), false);
   assert.equal(cellsEditable({ canEdit: true, solving: true }), false);
   assert.equal(cellsEditable({ canEdit: true, closed: true }), false);
+});
+
+test('gap table and popover preserve the end date of a multi-day gap', () => {
+  assert.equal(gapTime({ from: '2027-01-04T07:00', to: '2027-01-06T07:00' }), '07:00-Mi 06.01. 07:00');
+  assert.equal(gapTime({ from: '2027-01-04T07:00', to: '2027-01-05T00:00' }), '07:00-00:00');
 });

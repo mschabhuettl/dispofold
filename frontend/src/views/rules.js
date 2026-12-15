@@ -1,5 +1,6 @@
 // Regeln & Gewichte: planning goals with one Wichtigkeit each and the night setting, the limits of law and works
 // agreement (locked until "Ändern"), and under "Erweitert" every weight, the night window and the rule catalogue.
+import { disclosure } from '../lib/disclosure.js';
 import { guarded, h, toast } from '../lib/dom.js';
 import { isDemo } from '../lib/demo.js';
 import { constraintDescription, constraintLabel } from '../lib/codes.js';
@@ -166,7 +167,7 @@ export async function render(root, ctx, route = [], kept = null) {
     h('p.muted', {}, t('rules.law.help')), lawText, canEdit && unlock, canEdit && lawFields));
 
   // 3. Advanced, collapsed: night window, all weights and the rule catalogue
-  const advanced = h('details.rules-advanced', {}, h('summary', {}, h('h2', { id: 'h-advanced' }, t('rules.advanced.title'))),
+  const advanced = disclosure({ id: 'rules-advanced', variant: 'b', title: h('h2.fold-title', { id: 'h-advanced' }, t('rules.advanced.title')) },
     h('p.muted', {}, t('rules.advanced.help')),
     h('section', { 'aria-labelledby': 'h-night-window' }, h('h3', { id: 'h-night-window' }, t('rules.nightWindow')),
       h('div.params', {}, ['nightStart', 'nightEnd', 'nightMinHours'].map(paramField))),
@@ -175,7 +176,7 @@ export async function render(root, ctx, route = [], kept = null) {
   for (const [level, title, help] of LEVELS) {
     const list = constraints.filter((c) => c.level === level);
     if (!list.length) continue;
-    advanced.append(h('section', { 'aria-labelledby': `lvl-${level}` },
+    advanced.querySelector('.fold-body').append(h('section', { 'aria-labelledby': `lvl-${level}` },
       h('h3', { id: `lvl-${level}` }, title), h('p.muted', {}, help),
       list.map((c) => h('div.rule-row', {},
         h('div', {}, h('strong', {}, constraintLabel(c)), hasText(`help.constraint.${c.id}`) && info(t(`help.constraint.${c.id}`), constraintLabel(c)), description(c),
