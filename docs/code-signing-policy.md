@@ -11,7 +11,8 @@ new application is planned once the project is better known. [docs/betrieb.md](b
 describes what to do about the warnings of Windows and macOS.
 
 Until then, verify a download against the checksums published with each release: every release has a file
-`dispofold-<version>-windows-SHA256SUMS.txt` (and one each for Linux, macOS and the images). On Windows,
+`dispofold-<version>-windows-SHA256SUMS.txt` (and one each for Linux, Linux arm64, macOS, the images and, once the
+package sources are live, the signed `.rpm` files and the apt lists). On Windows,
 compare the output of `Get-FileHash -Algorithm SHA256 .\Dispofold-<version>-windows-setup.exe` with the line for
 that file; on Linux and macOS, run `sha256sum -c --ignore-missing dispofold-<version>-windows-SHA256SUMS.txt` in
 the download folder.
@@ -25,6 +26,13 @@ Microsoft, which their makers have signed already; they are not signed again.
 The update packages of the desktop program (`dispofold-<version>-update.zip`) are signed separately with the
 project's own Ed25519 key. The program checks that signature against the public key built into it before
 installing an update.
+
+The Linux `.rpm` files and the package sources (apt lists, rpm metadata) are signed with the project's OpenPGP
+key of the package sources. Only two steps of the release job `package-repo` name that key, and that job runs no
+build code: the build jobs hand their unsigned `.rpm` files over as artifacts and give the SHA-256 of their `.deb`
+and `.rpm` files as job outputs; `package-repo` accepts exactly the expected files with exactly these checksums,
+names, versions and architectures, signs the `.rpm` files and uploads them with their own checksum file
+`dispofold-<version>-rpm-SHA256SUMS.txt`.
 
 ## Team
 
