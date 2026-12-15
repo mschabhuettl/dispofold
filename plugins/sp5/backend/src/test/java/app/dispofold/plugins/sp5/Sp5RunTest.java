@@ -198,6 +198,23 @@ class Sp5RunTest {
     }
 
     @Test
+    void theImportOfARunWithOlderSettingsThatLackOptionsIsNotTakenForChangedOptions() throws Exception {
+        sql("delete from dataset");
+        // settings saved by an older version: options, but none of the later ones (filled with their defaults on reading)
+        ObjectNode s = (ObjectNode) mapper.readTree(store.plugin(Sp5Plugin.ID).orElseThrow().settings());
+        s.putObject("options").put("historyMonths", 1).put("mixMinDuties", 1).put("shiftMix", true).put("nightsFair", false);
+        store.savePluginSettings(Sp5Plugin.ID, 1, mapper.writeValueAsString(s));
+        JsonNode stored = mapper.readTree(store.plugin(Sp5Plugin.ID).orElseThrow().settings()).path("options");
+        assertThat(stored.has("areaSource") || stored.has("demandMax") || stored.has("newAreaDemand")).isFalse();
+        JsonNode run = post("lauf", RUN);
+        assertThat(run.path("request").path("options").has("areaSource")).isTrue();
+        ObjectNode request = ((ObjectNode) run.path("request").deepCopy()).put("run", run.path("id").asText());
+        json().body(request).post("/api/import/plugin/sp5/preview").then().statusCode(200);
+        json().body(request).post("/api/import/plugin/sp5?replace=true").then().statusCode(200);
+        sql("delete from dataset");
+    }
+
+    @Test
     void theImportOfARunIsRefusedWhenAnOptionWasSavedSinceThoughTheRequestCarriesTheRunsOwnOptions() throws Exception {
         sql("delete from dataset");
         JsonNode run = post("lauf", RUN);
