@@ -545,14 +545,18 @@ Start, startet aber trotzdem. Das portable ZIP gehört deshalb auf ein lokales L
 ### Linux: Snap
 
 - **Installieren:** `sudo snap install --dangerous ./dispofold_<version>_amd64.snap` (ARM: `_arm64.snap`), nach der
-  Prüfung mit `dispofold-<version>-snap-SHA256SUMS.txt`. Aus dem Snap Store gibt es Dispofold noch nicht.
+  Prüfung mit `dispofold-<version>-snap-SHA256SUMS.txt`. Aus dem Snap Store gibt es Dispofold noch nicht. Die Basis
+  `core24` und die Laufzeiten `gnome-46-2404`, `mesa-2404` und `gtk-common-themes` lädt snapd auch dann aus dem
+  Store; ohne Netz siehe [Snap](snap.md#installieren).
 - **Oberfläche:** immer das Programmfenster, auch ohne Grafikbeschleunigung und mit `--browser`.
 - **Ordner:** Der Snap liest ohne Weiteres nur im Benutzerordner. Ordner woanders wählt man mit **Ordner wählen** in
   der Dateiauswahl des Desktops (Portal); Ordner unter `/media` und `/mnt` gehen nach
   `sudo snap connect dispofold:removable-media`. Ob ein Ordner außerhalb des Benutzerordners über das Portal lesbar
   ist, prüft die CI nicht, dort gibt es keine Desktop-Sitzung mit Portal; das ist auf einem echten Desktop zu prüfen.
-- **Update:** neue Datei genauso installieren, aus dem Store `snap refresh dispofold`. Das Programm aktualisiert sich
-  im Snap nicht selbst, unter **Einstellungen > Updates** steht `snap refresh dispofold`.
+- **Update:** aus der Datei installiert die neue Datei genauso installieren, aus dem Store `snap refresh dispofold`.
+  Das Programm aktualisiert sich im Snap nicht selbst; **Einstellungen > Updates** nennt beide Wege.
+- **Zweiter Start:** Läuft Dispofold schon, zeigt ein zweiter Start den Dialog „Dispofold läuft bereits mit diesem
+  Datenordner“ und endet; das offene Fenster kommt dabei nicht nach vorn.
 - **Deinstallieren:** `sudo snap remove dispofold`. snapd legt dabei einen Schnappschuss der Daten an (`snap saved`);
   mit `--purge` nicht, dann sind die Daten weg. Einzelheiten, auch zu `snap revert`: [Snap](snap.md#daten).
 

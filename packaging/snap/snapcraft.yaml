@@ -38,9 +38,9 @@ apps:
       # the folder chooser through the desktop portal: a folder chosen there is readable inside the snap
       GTK_USE_PORTAL: "1"
     plugs:
-      # the window talks to its backend on 127.0.0.1 on a free port
+      # the window talks to its backend on 127.0.0.1 on a free port; no plug network: the snap never goes out (no
+      # update search, no other address)
       - network-bind
-      - network
       # exports and folders in the home folder; folders under /media and /mnt only after
       # "snap connect dispofold:removable-media" (or chosen through the portal)
       - home
@@ -55,7 +55,8 @@ parts:
       craftctl default
       # the package manager brings the updates: the program never updates itself (docs/desktop.md, "Updates von
       # außen"); Settings > Updates names this command
-      printf 'snap refresh dispofold\n' > "$CRAFT_PART_INSTALL/usr/lib/Dispofold/PACKAGE_MANAGER"
+      # (snap refresh only for a snap from the Store; one installed from the file with --dangerous gets no updates)
+      printf 'snap refresh dispofold (aus dem Snap Store), sonst die neue Snap-Datei installieren\n' > "$CRAFT_PART_INSTALL/usr/lib/Dispofold/PACKAGE_MANAGER"
       # The data in $SNAP_USER_COMMON, which snapd neither copies to a new revision nor takes back with snap revert.
       # desktop-launch points XDG_DATA_HOME into the revision's folder; without XDG_DATA_HOME the launcher would take
       # Java's user.home, the real home folder, whose hidden folders the snap may not use.

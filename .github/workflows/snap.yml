@@ -71,13 +71,14 @@ jobs:
           [ "${#debs[@]}" = 1 ] || { echo "one deb expected: ${debs[*]}"; exit 1; }
           cp "${debs[0]}" ../packaging/snap/dispofold.deb
           # the program icon for the Store (icon: in snapcraft.yaml)
-          dpkg-deb --fsys-tarfile "${debs[0]}" | tar -xO ./usr/share/icons/hicolor/256x256/apps/dispofold.png > ../packaging/snap/dispofold.png
+          dpkg-deb --fsys-tarfile "${debs[0]}" | tar -xO usr/share/icons/hicolor/256x256/apps/dispofold.png > ../packaging/snap/dispofold.png
           file ../packaging/snap/dispofold.png
       - name: Snap
         id: snap
         uses: snapcore/action-build@3bdaa03e1ba6bf59a65f84a751d943d549a54e79 # v1.3.0
         with:
           path: packaging/snap
+          snapcraft-channel: 9.x/stable
       - name: The snap, its size and its updater marker
         run: |
           snap=$(ls packaging/snap/dispofold_*_"${{ matrix.arch }}".snap)
@@ -87,7 +88,7 @@ jobs:
           size=$(stat -c %s out/*.snap)
           echo "size: $((size / 1024 / 1024)) MB"
           unsquashfs -cat out/*.snap usr/lib/Dispofold/PACKAGE_MANAGER | tee marker.txt
-          [ "$(cat marker.txt)" = 'snap refresh dispofold' ]
+          [ "$(cat marker.txt)" = 'snap refresh dispofold (aus dem Snap Store), sonst die neue Snap-Datei installieren' ]
           # the menu entry's icon: snapcraft points Icon= to the file in the snap
           icon=$(unsquashfs -cat out/*.snap meta/gui/dispofold.desktop | sed -n 's/^Icon=//p')
           echo "icon: $icon"
@@ -107,11 +108,11 @@ jobs:
           # folders)
           systemd-run --user --wait --pipe --quiet --collect --same-dir -E HOME -E PATH \
             scripts/desktop/selftest-package.sh /snap/bin/dispofold "$HOME/snap-selftest"
-      - name: Settings > Updates names snap refresh, the program never asks for updates
+      - name: The self-test's update question names the snap's update command, the program never asks for updates
         run: |
           detail=$(jq -r '.steps[] | select(.name == "update question") | .detail' "$HOME/snap-selftest/selftest.json")
           echo "update question: $detail"
-          [ "$detail" = 'package manager: not asked (snap refresh dispofold)' ]
+          [ "$detail" = 'package manager: not asked (snap refresh dispofold (aus dem Snap Store), sonst die neue Snap-Datei installieren)' ]
       - name: A second start says that Dispofold is already running, the data folder lies outside the revisions
         # a normal start (no self-test), as from the menu: the first instance holds the lock in the program's default
         # data folder; a second start ends at the lock with a dialog (or hands over to the first instance)
@@ -148,12 +149,14 @@ jobs:
           if sudo journalctl -k --since '-10 min' | grep 'apparmor="DENIED"' | grep -i dbus | tail -n 5 > denied.txt; then
             echo "D-Bus denials of AppArmor:"; cat denied.txt
           fi
-          systemctl --user stop snap-second snap-first snap-xvfb
+          systemctl --user stop snap-second snap-first
           rm -rf "$HOME/snap/dispofold/common/.local/share/dispofold"
       - name: snap revert leaves the data alone, and the older revision refuses data of a newer version
-        # The data in $SNAP_USER_COMMON, which snapd neither copies to a new revision nor takes back. Revision 2 is the
-        # same program declared as version 99.0.0 (app/bundle.json); after it ran, revision 1 (the release's version)
-        # must refuse the data (desktop.version.dataNewer) and leave them as they were.
+        # The data in $SNAP_USER_COMMON, which snapd neither copies to a new revision nor takes back. A normal start
+        # (without --data, as from the menu) of each revision shows that this is its default data folder, before and
+        # after the switch; the self-test (which needs --data) runs on that folder. Revision 2 is the same program
+        # declared as version 99.0.0 (app/bundle.json); after it ran, revision 1 (the release's version) must refuse
+        # the data and leave them as they were.
         run: |
           rev() { snap list dispofold | awk 'NR == 2 {print $3}'; }
           data=$HOME/snap/dispofold/common/.local/share/dispofold
@@ -166,6 +169,18 @@ jobs:
               /snap/bin/dispofold --selftest "$out/$1.json" --data "$data" > "$out/$1.log" 2>&1
           }
           sums() { (cd "$data" && find daten/db versionen/state.json -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum); }
+          # a normal start: the lock it takes shows the data folder; none in a revision's folder
+          default_folder() {
+            rm -f "$data/daten/dispofold.lock"
+            systemd-run --user --unit=snap-normal --collect -E HOME -E PATH -E DISPLAY=:77 /snap/bin/dispofold
+            for _ in $(seq 1 60); do [ -e "$data/daten/dispofold.lock" ] && break; sleep 1; done
+            systemctl --user stop snap-normal
+            [ -e "$data/daten/dispofold.lock" ] || { echo "no lock in $data"; find "$HOME/snap" -name dispofold.lock; exit 1; }
+            if find "$HOME/snap/dispofold" -path "$HOME/snap/dispofold/x*" -name dispofold.lock | grep -q .; then
+              echo "a lock in a revision's folder"; exit 1
+            fi
+            echo "normal start of revision $(rev): data folder $data"
+          }
           r1=$(rev)
           sudo unsquashfs -q -d r2 out/*.snap
           jq '.version = "99.0.0"' r2/usr/lib/Dispofold/app/bundle.json > bundle.json
@@ -179,19 +194,24 @@ jobs:
           jq -e '.ok' "$out/r2.json" > /dev/null
           echo "database after the demo data (150 people, 5 areas, one planned month): $(du -sb "$data/daten/db" | cut -f1) bytes"
           [ "$(jq -r .lastStarted "$data/versionen/state.json")" = 99.0.0 ]
+          default_folder
           before=$(sums)
           sudo snap revert dispofold
           [ "$(rev)" = "$r1" ]
           [ "$(sums)" = "$before" ] || { echo "snap revert changed the data"; exit 1; }
+          default_folder
           code=0
           selftest r1 || code=$?
           echo "revision $r1 on the data of 99.0.0: exit code $code"
           jq -r '.steps[] | .name + ": " + .detail' "$out/r1.json"
           [ "$code" != 0 ]
           [ "$(jq -r '.steps[] | select(.name == "launcher") | .detail' "$out/r1.json")" = desktop.version.dataNewer ]
+          # the release's 0.57.0 has the message without the update command; from the next release on (the launcher of
+          # this branch) it is desktop.version.dataNewerPackage, see SupervisorTest
           [ "$(sums)" = "$before" ] || { echo "revision $r1 changed the data"; exit 1; }
           echo "revert to $r1: the data stay as $r2 left them, and $r1 refuses them with desktop.version.dataNewer"
           snap list --all dispofold
+          systemctl --user stop snap-xvfb
       - name: Removed, snapd keeps a snapshot of the data; purged, it keeps none
         run: |
           sudo snap remove dispofold
@@ -211,6 +231,7 @@ jobs:
           path: out/
           if-no-files-found: error
           retention-days: 7
+          overwrite: true
       - name: Result and screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -225,3 +246,4 @@ jobs:
             ~/snap-revert/*.log
           if-no-files-found: warn
           retention-days: 30
+          overwrite: true
