@@ -23,6 +23,7 @@ class FakeElement extends FakeNode {
   all() { return this.children.flatMap((c) => (c instanceof FakeElement ? [c, ...c.all()] : [])); }
   byId(id) { return this.all().find((e) => (e.attributes.id ?? e.id) === id); }
   async fire(type) { await Promise.all((this.listeners[type] ?? []).map((f) => f({}))); }
+  focus() { globalThis.focused = this; }
 }
 globalThis.Node = FakeNode;
 globalThis.document = { createElement: (tag) => new FakeElement(tag), addEventListener() {}, removeEventListener() {}, getElementById: () => null };
@@ -360,4 +361,22 @@ test('opened without an address and nothing remembered: the address names the st
   const root = await page(ctxOf([p]).ctx, []);
   assert.ok(root.byId('take-over-sources'));
   assert.deepEqual(replaced, ['#/uebernehmen/quelle']);
+});
+
+test('Weiter names its reason for screen readers, the reason is read when it changes, and the focus moves to a new step', async () => {
+  const { p } = plugin('yy', { monthReady: false });
+  const { ctx } = ctxOf([p]);
+  location.hash = '#/plan';
+  globalThis.focused = null;
+  const first = document.createElement('div');
+  const leave = await render(first, ctx, ['yy', 'ordner']);
+  assert.equal(globalThis.focused, null, 'coming from another page: the focus stays');
+  location.hash = '#/uebernehmen/yy/monat';
+  leave();
+  const root = await page(ctx, ['yy', 'monat']);
+  const weiter = root.byId('take-over-next');
+  assert.equal(weiter.attributes['aria-describedby'], 'take-over-missing');
+  assert.equal(root.byId('take-over-missing').attributes['aria-live'], 'polite');
+  assert.equal(globalThis.focused?.tagName, 'H2', 'the heading of the new step has the focus');
+  assert.equal(globalThis.focused.textContent, 'Monat einlesen');
 });

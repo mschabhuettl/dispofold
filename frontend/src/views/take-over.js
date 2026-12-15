@@ -253,9 +253,18 @@ async function doneOf(steps, source, ctx, blockers) {
 }
 
 /** Leaving the page drops the file loaded; a step of the flow keeps it (the page is drawn anew for each step). */
+let within = false; // the page is drawn for a step of the flow after another one (not when opened)
 const leave = () => {
-  if (!location.hash.startsWith('#/uebernehmen')) Object.assign(file, { data: null, name: '' });
+  within = location.hash.startsWith('#/uebernehmen');
+  if (!within) Object.assign(file, { data: null, name: '' });
 };
+
+/** The heading of a step; after a step change it takes the focus (once the page is placed), for keyboard and reader. */
+function stepHeading(text, tag = 'h2') {
+  const el = h(tag, { tabindex: '-1' }, text);
+  if (within) setTimeout(() => el.focus?.(), 0);
+  return el;
+}
 
 export async function render(root, ctx, params = []) {
   await draw(root, ctx, params);
@@ -324,8 +333,9 @@ async function draw(root, ctx, params) {
   // step 1: the source; before the choice the bar shows only this step, then the steps of the chosen source
   if (step.id === 'quelle') {
     const weiter = h('button.btn.btn-primary', { type: 'button', id: 'take-over-next', disabled: !source }, t('takeOver.next'));
-    const missing = h('span.muted', { id: 'take-over-missing' }, source ? '' : t('takeOver.missing.source'));
-    body.append(h('fieldset.source-choice', { id: 'take-over-sources' }, h('legend', {}, t('takeOver.source.question')),
+    weiter.setAttribute('aria-describedby', 'take-over-missing');
+    const missing = h('span.muted', { id: 'take-over-missing', 'aria-live': 'polite' }, source ? '' : t('takeOver.missing.source'));
+    body.append(h('fieldset.source-choice', { id: 'take-over-sources' }, stepHeading(t('takeOver.source.question'), 'legend'),
       [...sources, ...off].map((s) => {
         const radio = h('input', { type: 'radio', name: 'take-over-source', id: `source-${s.id}`, value: s.id, checked: s === source,
           disabled: Boolean(s.failed) });
@@ -370,7 +380,7 @@ async function draw(root, ctx, params) {
     }
     // a source that only gives its request: the core's step Übernehmen below its form
     if (typeof request === 'function') {
-      body.append(h('h2', {}, t('takeOver.step.take')), h('p.muted', {}, replacesText(current)),
+      body.append(stepHeading(t('takeOver.step.take')), h('p.muted', {}, replacesText(current)),
         importFlow(ctx, source.id, request, { current }));
     }
     if (back) nav.append(back);
@@ -383,11 +393,11 @@ async function draw(root, ctx, params) {
     try {
       via = await source.via();
     } catch (e) {
-      body.append(h('h2', {}, t('takeOver.step.take')), failure(e));
+      body.append(stepHeading(t('takeOver.step.take')), failure(e));
       nav.append(back);
       return;
     }
-    append(body, [h('h2', {}, t('takeOver.step.take')),
+    append(body, [stepHeading(t('takeOver.step.take')),
       blockers.length ? h('p.alert', { id: 'take-over-skipped', role: 'note' }, t('takeOver.skipped', { list: blockers.map((b) => b.text).join('; ') })) : null,
       h('p', { id: 'take-over-what' }, source.what()),
       via ? takeOverStep(ctx, { via, current, onDone: () => source.done() }) : h('p.alert.alert-error', { role: 'alert' }, t('data.plugin.incomplete'))]);
@@ -399,8 +409,9 @@ async function draw(root, ctx, params) {
   const next = steps[index + 1];
   const last = next.id === 'uebernehmen';
   let own = last ? blockers : [];
-  const weiter = h('button.btn.btn-primary', { type: 'button', id: 'take-over-next', disabled: !done[index] }, t('takeOver.next'));
-  const missing = h('span.muted', { id: 'take-over-missing' });
+  const weiter = h('button.btn.btn-primary', { type: 'button', id: 'take-over-next', disabled: !done[index],
+    'aria-describedby': 'take-over-missing' }, t('takeOver.next'));
+  const missing = h('span.muted', { id: 'take-over-missing', 'aria-live': 'polite' });
   const anyway = last && source.blockers ? h('input', { type: 'checkbox', id: 'take-over-anyway' }) : null;
   const anywayLabel = anyway && h('label.check-inline', {}, anyway, t('takeOver.anyway'));
   const shown = anyway && h('div.take-over-blockers', { id: 'take-over-blockers' });
@@ -437,7 +448,7 @@ async function draw(root, ctx, params) {
     refresh({ again: false });
   });
   weiter.addEventListener('click', () => { location.hash = stepHref(source.id, next.id); });
-  body.append(h('h2', {}, step.step.label));
+  body.append(stepHeading(step.step.label));
   try {
     await step.step.render(body, ctx, (o) => refresh(o));
   } catch (e) {
