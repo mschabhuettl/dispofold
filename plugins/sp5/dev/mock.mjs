@@ -379,6 +379,8 @@ export function mock() {
     if (is('POST', 'lauf')) {
       const x = inputs(body);
       if (x.refused) return x.refused;
+      // invented: the folder "weg" is gone since it was checked
+      if (settings.path === 'weg') return error(404, 'files.notFound', {}, 'Ordner oder Datei nicht gefunden oder nicht freigegeben');
       const months = [x.request.month, ...(x.request.to && x.request.to > x.request.month ? [x.request.to] : [])];
       runs += 1;
       run = { id: `lauf-${runs}`, request: x.request, months, ranAt: new Date().toISOString().replace(/\.\d+Z$/, 'Z'),

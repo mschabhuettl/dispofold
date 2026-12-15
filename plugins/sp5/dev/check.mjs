@@ -234,6 +234,14 @@ export default async function run({ base, browser, check, shots }) {
       && await page.isDisabled('#take-over-next') && (await text(page, '#sp5-run-stale'))?.includes('neu einlesen'), page.url());
     await api(page, 'PUT', '/api/plugins/sp5/einstellungen', readWith);
   }
+  // the folder gone since it was checked: Einlesen says so, with the way to the step Ordner
+  await api(page, 'PUT', '/api/plugins/sp5/einstellungen', { ...readWith, path: 'weg' });
+  await open(page, `${T}/monat`, '#sp5-run');
+  await page.click('#sp5-run');
+  await page.waitForSelector('#sp5-run-state .alert-error');
+  check('the folder gone at Einlesen: the error with the way to the step Ordner', (await page.getAttribute('#sp5-run-state .alert-error a', 'href')) === `${T}/ordner`,
+    await text(page, '#sp5-run-state'));
+  await api(page, 'PUT', '/api/plugins/sp5/einstellungen', readWith);
   await open(page, `${T}/monat`, '#sp5-run');
   await page.click('#sp5-run');
   await page.waitForFunction((x) => location.hash === x, `${T}/ergebnis`);

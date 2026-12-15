@@ -99,7 +99,8 @@ export function optionFields(prefix, options = {}) {
   };
 }
 
-const SETTINGS_ERRORS = new Set(['plugin.sp5.noFolder', 'plugin.sp5.setting']);
+// the folder: missing, unreadable or gone since it was chosen (files.notFound); a bad setting
+const SETTINGS_ERRORS = new Set(['plugin.sp5.noFolder', 'files.notFound', 'plugin.sp5.setting']);
 
 /** An error as an alert; a missing folder links to the step Ordner, a missing mapping to the step Zuordnung. */
 export function problem(e) {

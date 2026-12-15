@@ -57,8 +57,12 @@ const api = (ctx) => ctx.api.plugin(ID);
 const settingsOf = (ctx) => api(ctx).get('einstellungen');
 const lastRun = (ctx) => orNoRun(() => api(ctx).get('lauf'));
 
-/** The codes of the folder against the mapping (POST zuordnung/codes), once per folder and mapping until saved. */
+/**
+ * The codes of the folder against the mapping (POST zuordnung/codes), once per folder and mapping until saved; asked
+ * again when the step Ordner is drawn or an Einlesen failed (the folder may be gone meanwhile).
+ */
 let codesCache = { key: null, promise: null };
+const forgetCodes = () => { codesCache = { key: null, promise: null }; };
 function codesOf(ctx, settings) {
   const key = JSON.stringify([settings.root, settings.path, settings.mapping ?? {}]);
   if (codesCache.key !== key) codesCache = { key, promise: api(ctx).post('zuordnung/codes', settings.mapping ?? {}) };
@@ -121,6 +125,7 @@ function drawn(root) {
 
 // --- Ordner ---
 function renderFolder(root, ctx, next) {
+  forgetCodes();
   const status = h('div', { id: 'sp5-folder-status', 'aria-live': 'polite' });
   root.append(h('div.with-info', {}, h('strong', {}, t('plugin.sp5.folder')), info(t('plugin.sp5.folder.help'), t('plugin.sp5.folder'))));
   settingsOf(ctx).then((settings) => {
@@ -283,6 +288,7 @@ function renderMonth(root, ctx, next) {
         // the stored options: the run names them
         last = await api(ctx).post('lauf', body);
       } catch (e) {
+        forgetCodes();
         result.replaceChildren(problem(e));
         return undefined;
       } finally {
