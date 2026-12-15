@@ -124,9 +124,9 @@ try {
   await page.click('#sp5-set-up');
   await page.locator('#sp5-folder option').first().waitFor({ state: 'attached' });
   await page.locator('.folder-picker .folder-list button', { hasText: 'ordner/' }).click();
-  await page.locator('.folder-picker p.muted', { hasText: 'ordner' }).waitFor();
+  await page.locator('.folder-picker p.muted[aria-live]', { hasText: 'ordner' }).waitFor();
   await scrollTo('.folder-picker');
-  await shot('echte-daten-02-ordner', ['.folder-picker p.muted', '#sp5-folder-save']);
+  await shot('echte-daten-02-ordner', ['.folder-picker p.muted[aria-live]', '#sp5-folder-save']);
   // 3. saved: the people found, the mapping still missing
   await page.click('#sp5-folder-save');
   await toastSays('Ordner gespeichert');
