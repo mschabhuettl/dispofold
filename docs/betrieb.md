@@ -763,7 +763,8 @@ Für Benutzerinnen und Benutzer:
 
 Die Prüfsummen der übrigen Dateien stehen in `dispofold-<version>-linux-SHA256SUMS.txt`,
 `dispofold-<version>-linux-arm64-SHA256SUMS.txt`, `dispofold-<version>-macos-SHA256SUMS.txt` und (Server)
-`dispofold-<version>-SHA256SUMS.txt`; geprüft wird genauso.
+`dispofold-<version>-SHA256SUMS.txt`, die der AppImage-Dateien in `dispofold-<version>-appimage-SHA256SUMS.txt`;
+geprüft wird genauso.
 
 Für die IT (Freigabe per Richtlinie, zum Beispiel mit AppLocker oder App Control for Business):
 

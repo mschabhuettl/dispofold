@@ -200,6 +200,9 @@ Der Release-Workflow macht dann:
      schon die CI dieses Tags (Workflow `flatpak.yml`): je Architektur auf einem eigenen Runner aus den Quellen
      ohne Netz, mit `flatpak-builder-lint` geprüft, in eine leere Installation installiert und mit dem Selbsttest
      gestartet (siehe [Flatpak](flatpak.md)). Der Release-Job lädt diese Bundles hoch.
+   - **AppImage** (Job `desktop-appimage`, Workflow `appimage.yml`): `Dispofold-<version>-linux-x86_64.AppImage`
+     und `Dispofold-<version>-linux-aarch64.AppImage` mit `dispofold-<version>-appimage-SHA256SUMS.txt`, gebaut,
+     geprüft und hochgeladen wie unter [AppImage](#appimage) beschrieben.
 
    Jeder dieser Teile lädt seine Dateien mit einer eigenen `*-SHA256SUMS.txt` hoch.
 4. Erst wenn alle Teile erfolgreich waren, wird der Entwurf **veröffentlicht**. Scheitert ein
@@ -259,18 +262,25 @@ läuft; `appimagetool` bekommt sie über `LDAI_RUNTIME_FILE`, statt die neueste 
 (abgesehen von den Abschnitten, die `appimagetool` füllt). `libjvm.so` ist für linuxdeploy ausgenommen, weil die
 Java-Laufzeit sie selbst lädt.
 
-Geprüft wird je Bau:
+Geprüft wird bei jedem Push, der diese Dateien ändert, und in jedem Release (dort ruft `release.yml` den Workflow
+mit der Version des Tags auf):
 
-- **Updater:** `scripts/desktop/test-appimage-update.sh` startet das Programm mit Launcher und Java-Laufzeit aus dem
-  AppImage, lässt den eingebauten Updater ein mit einem Wegwerf-Schlüssel signiertes Update einer neueren Version
-  aus einer Ordner-Quelle nach `~/.local/share/dispofold/versionen` holen, prüft, dass der nächste Start (von einem
-  anderen Pfad, wie bei einem neuen Einhängen) die neue Version nimmt und dass die AppImage-Datei unverändert ist.
+- **Updater:** Zuerst entsteht ein AppImage mit einem Wegwerf-Schlüssel für Updates.
+  `scripts/desktop/test-appimage-update.sh` startet daraus das Programm mit Launcher und Java-Laufzeit des
+  AppImage, lässt den eingebauten Updater ein mit diesem Schlüssel signiertes Update der nächsten Version aus einer
+  Ordner-Quelle nach `~/.local/share/dispofold/versionen` holen, prüft, dass der nächste Start (von einem anderen
+  Pfad, wie bei einem neuen Einhängen) die neue Version nimmt und dass die AppImage-Datei unverändert ist.
+- **Release-Schlüssel:** Im Release wird danach dasselbe noch einmal ohne den Wegwerf-Schlüssel gebaut. Ein Schritt
+  prüft, dass der Launcher darin den öffentlichen Update-Schlüssel aus `backend/pom.xml` trägt. Nur diese Datei
+  geht in die Tests ohne FUSE und ins Release; der Updater-Test lief mit ihrem Zwilling, der sich nur im
+  Schlüssel unterscheidet.
 - **Ohne FUSE:** `scripts/desktop/test-appimage.sh` führt den Fenster-Selbsttest mit `APPIMAGE_EXTRACT_AND_RUN=1`
   aus, auf Ubuntu 24.04 (x86_64 und arm64, `libfuse2` entfernt) und in Containern von Debian 12, Ubuntu 22.04,
   Fedora 43 und openSUSE Leap 16.0 (aarch64: Debian 12 und Fedora 43), in denen weder FUSE noch GTK oder WebKitGTK
   installiert ist, nur die Bibliotheken, die ein Desktop ohnehin hat (Liste in
   [betrieb.md](betrieb.md#linux-appimage)). Vor dem Fensterstart muss jede Bibliothek gefunden werden, die das
   Programm braucht.
+- **Hochladen:** nur im Release, nach allen Tests, mit `dispofold-<version>-appimage-SHA256SUMS.txt`.
 
 Nicht getestet: echte Desktop-Umgebungen (der Test läuft unter einem X-Server-Ersatz), Wayland, das Einhängen über
 FUSE (alle Tests entpacken), Systeme ohne FUSE mit anderem Aufbau als den genannten Containern. AppImageUpdate und
