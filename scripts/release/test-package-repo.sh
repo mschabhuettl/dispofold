@@ -119,8 +119,8 @@ case $kind in
       refresh='dnf clean all > /dev/null && dnf -y --setopt=skip_if_unavailable=False makecache --repo dispofold'
     else
       docker cp "$WORK/dispofold.repo" "$NAME:/etc/zypp/repos.d/dispofold.repo"
-      install='zypper -n --gpg-auto-import-keys install dispofold > /tmp/zypper.out 2>&1 \
-        || { tail -n 30 /tmp/zypper.out; grep -iE "error|fail|signature" /var/log/zypper.log | tail -n 40; exit 1; }'
+      install='zypper -n -v --gpg-auto-import-keys install dispofold > /tmp/zypper.out 2>&1 \
+        || { grep -v -i preload /tmp/zypper.out | tail -n 40; grep -i dispofold /var/log/zypper.log | tail -n 40; exit 1; }'
       update='zypper -n refresh -f dispofold && zypper -n -q update dispofold'
       refresh='zypper -n refresh -f dispofold'
     fi
