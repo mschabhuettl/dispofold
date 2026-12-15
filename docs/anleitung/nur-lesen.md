@@ -29,7 +29,7 @@ Rechner gibt es diese Rolle nicht.
   Planung sagt.
 
 Sie kann nichts ändern, nicht planen, nicht abschließen und nicht exportieren. Die Zellen und die Zahlen der
-Lücken lassen sich nicht anklicken, und Seiten der Planung (Prüfen, Eingaben, Daten, Einstellungen) gibt es
+Lücken lassen sich nicht anklicken, und Seiten der Planung (Eingaben, Prüfen, Daten übernehmen, Ausgeben, Stammdaten, Einstellungen) gibt es
 nicht; wer ihre Adresse eingibt, landet im Dienstplan. Den Hinweis auf eine neue Version sieht sie nie.
 
 ## Was die Rolle nicht sieht
