@@ -4,7 +4,7 @@
      (MS_PACKAGE_IDENTITY_NAME, MS_PUBLISHER_ID, MS_PUBLISHER_DISPLAY_NAME), the version from the release.
      Variant U (default): the lines marked U turn file system write virtualization off. The program keeps its data in the
      real %LOCALAPPDATA%\Dispofold as the setup does (they stay when the package is removed), and the JDK's Unix domain
-     sockets in the temporary folder work. Variant V (fallback, msix.ps1 -Variant V) leaves the marked lines out. -->
+     sockets in the temporary folder work. Variant V (msix.ps1 -Variant V) leaves the marked lines out. -->
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"

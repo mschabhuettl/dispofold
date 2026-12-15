@@ -3,7 +3,7 @@
 # Usage: scripts/desktop/msix.ps1 -Zip <Dispofold-x.y.z-windows-portable.zip> -Version <x.y.z> -Out <file.msix>
 #          [-Variant U|V]
 # Variant U (default): file system write virtualization off, data in the real %LOCALAPPDATA%\Dispofold, kept when the
-# package is removed. Variant V (fallback if the Store refuses the restricted capability unvirtualizedResources):
+# package is removed. Variant V (no restricted capability for the file system):
 # virtualization on, the data in the package's private copy of AppData, removed with the package. In V the JDK's
 # selector would wake itself through a Unix domain socket in the virtualized %TEMP%, whose connect fails; an invalid
 # socket folder in runtime\conf\net.properties makes the bind fail instead, and the JDK falls back to a loopback TCP
@@ -13,6 +13,7 @@
 # the Store signs it. The program folder is the one of the ZIP, without the PORTABLE marker (the data go to
 # %LOCALAPPDATA%\Dispofold) and with the PACKAGE_MANAGER marker (empty first line: the Store brings the updates, the
 # program never updates itself, docs/desktop.md).
+#Requires -Version 7
 param(
   [Parameter(Mandatory)] [string] $Zip,
   [Parameter(Mandatory)] [string] $Version,
@@ -21,6 +22,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = Resolve-Path "$PSScriptRoot\..\.."
+# a bare file name has no parent folder for Split-Path
+$Out = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Out)
 function Run($exe) { # Run <exe> <args...>: the last lines of its output, all of them when it fails
   $out = & $exe @args 2>&1
   if ($LASTEXITCODE -ne 0) { $out | Write-Host; throw "$(Split-Path -Leaf $exe) exit code $LASTEXITCODE" }
@@ -51,7 +54,14 @@ try {
   New-Item -ItemType Directory $pri | Out-Null
   Copy-Item -Recurse "$pkg\Assets", "$pkg\AppxManifest.xml" $pri
   Run "$sdk\makepri.exe" createconfig /cf "$work\priconfig.xml" /dq de-DE /o
+  # one resources.pri with every scale: the split into resources.scale-*.pri is for resource packages of a bundle
+  [xml]$cfg = Get-Content -Raw "$work\priconfig.xml"
+  $cfg.SelectNodes('/resources/packaging') | ForEach-Object { [void]$_.ParentNode.RemoveChild($_) }
+  $cfg.Save("$work\priconfig.xml")
   Run "$sdk\makepri.exe" new /pr $pri /cf "$work\priconfig.xml" /mn "$pri\AppxManifest.xml" /of "$pkg\resources.pri" /o
+  $pris = @(Get-ChildItem $pkg -Filter '*.pri')
+  "PRI files in the package: $($pris.Name -join ', ')"
+  if ($pris.Count -ne 1) { throw 'more than resources.pri' }
 
   New-Item -ItemType Directory -Force (Split-Path $Out) | Out-Null
   Run "$sdk\makeappx.exe" pack /d $pkg /p $Out /o
