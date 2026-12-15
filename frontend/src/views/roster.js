@@ -182,7 +182,7 @@ export async function render(root, ctx, params = []) {
 
   function drawTable() {
     const active = document.activeElement?.dataset?.cell ?? null;
-    closePopover();
+    if (!legendOpen()) closePopover();
     const marks = protectedMarks(analysis?.protectedHits, state.previousIntoProtectedDay, month);
     const grid = buildGrid({ dataset, period, plan: state.plan, month, areaId: areaId || null, search, onRequest, marks });
     const gapDays = new Map();
@@ -620,7 +620,8 @@ export async function render(root, ctx, params = []) {
    * Something the planner is in the middle of: an open cell popover or dialog, picking the second cell of a swap, or
    * typing in a field. A refresh then waits, so that nothing is closed or redrawn under the planner's hands.
    */
-  const busy = () => popover.isOpen() || swapFrom != null || swapAsking || document.querySelector('dialog[open]') != null
+  const legendOpen = () => root.querySelector('.legend-button')?.getAttribute('aria-expanded') === 'true';
+  const busy = () => (popover.isOpen() && !legendOpen()) || swapFrom != null || swapAsking || document.querySelector('dialog[open]') != null
     || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
 
   /** Every REFRESH_INTERVAL_MS while visible and nothing is being solved (polling covers that) or done meanwhile. */

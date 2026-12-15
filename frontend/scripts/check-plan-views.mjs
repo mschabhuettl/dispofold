@@ -820,6 +820,14 @@ try {
   check('auto refresh: waits while a cell popover is open', await other.locator('.popover').count() === 1 && !whilePopover.includes('fixiert'), whilePopover);
   await other.keyboard.press('Escape');
   check('auto refresh: after the popover closed it shows', (await afterRefresh(freeCells[2])).includes('fixiert'));
+  await other.locator('.legend-button').click();
+  await setElsewhere(freeCells[3]);
+  check('auto refresh: an open legend does not pause updates', (await afterRefresh(freeCells[3])).includes('fixiert'));
+  await other.locator('#roster-names').evaluate((select) => select.dispatchEvent(new Event('change')));
+  check('table redraw keeps the legend and its keyboard focus', await legendOpen(other)
+    && await other.locator('.legend-popover').evaluate((box) => box.contains(document.activeElement)));
+  await other.keyboard.press('Escape');
+  check('legend Escape after redraw restores the toolbar button', await other.locator('.legend-button').evaluate((button) => document.activeElement === button));
   await other.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
     document.dispatchEvent(new Event('visibilitychange'));
@@ -846,7 +854,7 @@ try {
   await other.clock.fastForward(31000);
   await new Promise((r) => setTimeout(r, 500));
   check('auto refresh: stops after 15 minutes without input, a key resumes it', idleAsked === 0 && stateAsked.length > 0, `${idleAsked} / ${stateAsked.length}`);
-  for (const cell of [freeCells[0], freeCells[2]]) {
+  for (const cell of [freeCells[0], freeCells[2], freeCells[3]]) {
     await api(page, `/api/plans/${month}/cells`, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...cell, shiftId: null, compRest: false, pinned: false }) });
   }
