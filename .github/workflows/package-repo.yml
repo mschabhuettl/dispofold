@@ -1,0 +1,51 @@
+name: Package sources
+
+# The apt and rpm sources (docs/release.md, "Paketquellen") with a throwaway key per run: built from the packages
+# of the two newest releases, served on the runner and used from a container per distribution (install the older
+# version, update to the newer, refuse a changed index or signed list). The release runs the same test with its own
+# packages and the real key (job package-repo in release.yml). Publishes nothing.
+on:
+  push:
+    paths:
+      - scripts/release/apt-repo.sh
+      - scripts/release/rpm-repo.sh
+      - scripts/release/sign-rpm.sh
+      - scripts/release/test-package-repo.sh
+      - packaging/repo/**
+      - .github/workflows/package-repo.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75
+          - ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+          - fedora:43@sha256:f01112b9a1f1d0504ad962d9adfa401425033f8ab067e0a821904ebdde5b8ca5
+          - opensuse/leap:16.0@sha256:4aabe81160354b70500ec91944ae99f8cbc6686a1846b58691e10995baeda9f8
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq apt-utils createrepo-c rpm
+      - name: Packages of the two newest releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mapfile -t tags < <(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases -L 2 \
+            --json tagName --jq '.[].tagName')
+          for i in 0 1; do
+            gh release download "${tags[$i]}" -R "$GITHUB_REPOSITORY" -D "pkg-$i" \
+              -p 'Dispofold-*-linux-amd64.deb' -p 'Dispofold-*-linux-x86_64.rpm'
+          done
+          { echo "NEW=${tags[0]#v}"; echo "OLD=${tags[1]#v}"; } >> "$GITHUB_ENV"
+      - name: Install, update and refusals
+        run: scripts/release/test-package-repo.sh "${{ matrix.image }}" "$OLD" pkg-1 "$NEW" pkg-0
