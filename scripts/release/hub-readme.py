@@ -12,6 +12,7 @@ import json
 import os
 import re
 import sys
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -22,6 +23,12 @@ SHORT = {
     "frontend": "Dispofold, Dienstplanung für Leitstellen: Weboberfläche (nginx), mit dispofold-backend.",
 }
 HUB = "https://hub.docker.com/v2"
+# References that point outside the excerpt, made to stand on their own; each must still be in the text, so that a
+# change of docs/betrieb.md is noticed here
+REWORD = [
+    (".env anlegen wie oben,", ".env anlegen wie unter „Geheimnisse und Benutzer“,"),
+    ("`docs/api.md`, Leser-Rolle", "[API]({site}api/), Leser-Rolle"),
+]
 
 
 def site_url():
@@ -40,16 +47,30 @@ def page_url(target, site):
     return site + path + ("#" + anchor if anchor else "")
 
 
+def section(lines, title):
+    """The body of '### <title>' up to the next heading of level 1 to 3 outside a code block."""
+    try:
+        start = lines.index(f"### {title}") + 1
+    except ValueError:
+        sys.exit(f"section '{title}' missing in docs/betrieb.md")
+    body, fence = [], False
+    for line in lines[start:]:
+        if line.startswith("```"):
+            fence = not fence
+        elif not fence and re.match(r"#{1,3} ", line):
+            break
+        body.append(line)
+    return "\n".join(body).rstrip()
+
+
 def readme():
-    text = (ROOT / "docs" / "betrieb.md").read_text(encoding="utf-8")
+    lines = (ROOT / "docs" / "betrieb.md").read_text(encoding="utf-8").splitlines()
     site = site_url()
-    parts = []
-    for title in SECTIONS:
-        m = re.search(rf"^### {re.escape(title)}\n(.*?)(?=^##+ |\Z)", text, re.M | re.S)
-        if not m:
-            sys.exit(f"section '{title}' missing in docs/betrieb.md")
-        parts.append(f"## {title}\n{m.group(1).rstrip()}\n")
-    body = "\n".join(parts)
+    body = "\n".join(f"## {title}\n{section(lines, title)}\n" for title in SECTIONS)
+    for old, new in REWORD:
+        if old not in body:
+            sys.exit(f"'{old}' no longer in the excerpt of docs/betrieb.md: adjust REWORD in {Path(__file__).name}")
+        body = body.replace(old, new.format(site=site))
     body = re.sub(r"\]\((?!https?://)([^)]+)\)", lambda m: f"]({page_url(m.group(1), site)})", body)
     head = (
         "# Dispofold\n\n"
@@ -80,8 +101,12 @@ def call(method, url, data, token=None):
                                  headers={"Content-Type": "application/json"})
     if token:
         req.add_header("Authorization", f"Bearer {token}")
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        return json.load(resp)
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            return json.load(resp)
+    except urllib.error.HTTPError as e:
+        # the answer of Docker Hub, never the request (it holds the token)
+        sys.exit(f"{method} {url}: HTTP {e.code}: {e.read().decode(errors='replace')[:500]}")
 
 
 def push(namespace, text):

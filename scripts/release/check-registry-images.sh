@@ -2,7 +2,8 @@
 # Tests the images of a version as an operator gets them from a registry: pulls both without a login, checks that
 # Docker took the ones of this machine's platform, starts the stack from docker-compose.yml with them (PostgreSQL
 # from its default image) and runs the smoke test against it. With a second registry, also checks that both hold
-# the very same images (same digests).
+# the very same images (same digests). With DIGEST_BACKEND and DIGEST_FRONTEND (sha256:...), <version> must be
+# exactly these images (the ones the release pushed).
 # Usage: scripts/release/check-registry-images.sh <version> <registry/namespace> [<second registry/namespace>]
 set -euo pipefail
 VERSION=${1:?version}
@@ -16,6 +17,11 @@ case "$(uname -m)" in
 esac
 digest() { docker buildx imagetools inspect "$1" | awk '$1 == "Digest:" && !d { d = $2 } END { print d }'; }
 for service in backend frontend; do
+  digest_var="DIGEST_${service^^}"
+  if [ -n "${!digest_var:-}" ]; then
+    got=$(digest "$REG/dispofold-$service:$VERSION")
+    [ "$got" = "${!digest_var}" ] || { echo "dispofold-$service:$VERSION is $got, not the pushed ${!digest_var}" >&2; exit 1; }
+  fi
   if [ -n "$SECOND" ]; then
     a=$(digest "$REG/dispofold-$service:$VERSION")
     b=$(digest "$SECOND/dispofold-$service:$VERSION")
