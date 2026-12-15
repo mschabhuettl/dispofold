@@ -250,8 +250,9 @@ unverändert und legt die Datei `PACKAGE_MANAGER` mit `snap refresh dispofold` d
 `core24` mit der GNOME-Erweiterung (GTK und WebKitGTK aus `gnome-46-2404`), amd64 und arm64. Gebaut wird nur in der
 CI (`snap.yml`): bei Änderungen unter `packaging/snap/` oder `scripts/desktop/` auf einem Branch aus dem deb des
 letzten veröffentlichten Release, im Release aus den debs dieses Laufs. Jeder Lauf installiert den Snap mit
-`--dangerous`, startet den Selbsttest, prüft die Update-Angabe, `snap revert` mit den Daten und das Entfernen mit
-und ohne Schnappschuss.
+`--dangerous`, startet den Selbsttest, prüft die Update-Angabe, einen zweiten Start, `snap revert` mit den Daten
+(die ältere Revision lehnt Daten einer neueren Version ab) und das Entfernen mit und ohne Schnappschuss. Das Icon für
+den Store nimmt der Workflow aus dem deb (256x256).
 
 **Store:** Der Name `dispofold` ist im Snap Store reserviert. Der Job `snap-store` lädt die Snaps des Release erst
 nach dem Veröffentlichen hoch und gibt sie im Kanal aus `SNAP_PUBLISH` frei: nur `edge` oder `candidate`, alles

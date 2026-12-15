@@ -39,21 +39,33 @@ genauso installieren.
 
 ## Daten
 
-Die Daten liegen im Ordner des Snaps, je Revision:
-`~/snap/dispofold/<Revision>/.local/share/dispofold` (der Ordner `current` zeigt auf die laufende Revision). Darin
-wie bei den anderen Linux-Varianten `daten/` (verschlüsselte Datenbank, Sicherungen, Protokolle unter
-`daten/logs`) und `versionen/`.
+Die Daten liegen im gemeinsamen Ordner des Snaps, für alle Revisionen derselbe:
+`~/snap/dispofold/common/.local/share/dispofold`. Darin wie bei den anderen Linux-Varianten `daten/` (verschlüsselte
+Datenbank, Sicherungen, Protokolle unter `daten/logs`) und `versionen/`.
 
-- **Neue Revision** (Update oder neue Datei): snapd kopiert den Ordner der bisherigen Revision in den der neuen und
-  behält die vorige Revision mit ihrem Ordner (wie viele, legt `refresh.retain` fest).
-- **Zurück:** `sudo snap revert dispofold` startet wieder die vorige Revision mit ihrem Ordner, also mit dem
-  Datenstand vom Zeitpunkt des Updates. Was danach in der neuen Revision eingegeben wurde, ist dort nicht enthalten;
-  es liegt noch im Ordner der neueren Revision, solange snapd sie behält. Die CI prüft das: Daten in der ersten
-  Revision anlegen, die zweite installieren, dort ändern, zurück, der Stand der ersten ist unverändert.
-- **Entfernen:** `sudo snap remove dispofold` löscht die Ordner, legt aber vorher eine Sicherung an
+- **Neue Revision** (Update oder neue Datei): Die Daten bleiben, wo sie sind; snapd kopiert sie nicht. Vor dem ersten
+  Start einer neuen Version sichert das Programm die Datenbank nach `daten/sicherungen/vor-<version>-<zeit>/` (die
+  neuesten 5 bleiben), wie bei den anderen Varianten.
+- **Zurück:** `sudo snap revert dispofold` startet wieder die vorige Revision, nimmt die Daten aber nicht zurück. Hat
+  die neuere Version sie schon geöffnet, startet die ältere nicht, sondern meldet, dass die Daten zuletzt mit der
+  neueren Version verwendet wurden; die Daten bleiben unverändert. Weiter geht es dann mit der neueren Version
+  (`sudo snap revert dispofold` noch einmal oder `snap refresh dispofold`). Wer wirklich mit dem alten Stand weiter
+  will, braucht eine Kopie von `daten` und `versionen` von vor dem Update (siehe
+  [Zurück zur vorigen Version von Hand](betrieb.md#updates)); Eingaben seit der Kopie fehlen dann. Die CI prüft
+  beides: snapd lässt die Daten beim Zurückgehen unverändert, und die ältere Revision lehnt sie ab.
+- **Warum nicht je Revision:** snapd kann die Daten auch je Revision halten (`~/snap/dispofold/<Revision>`). Dann
+  kopiert es bei jedem Update den ganzen Ordner, behält eine Kopie je Revision, und `snap revert` setzt still auf den
+  Stand vor dem Update zurück: Ein danach erstellter oder ausgegebener Plan wäre ohne Hinweis weg. Mit den
+  Demodaten (150 Personen, 5 Bereiche, ein geplanter Monat) ist die Datenbank wenige MB groß, mit jedem geplanten
+  Monat kommt etwas dazu; die Größe ist also nicht der Hauptgrund, das stille Zurücksetzen schon.
+- **Entfernen:** `sudo snap remove dispofold` löscht den Ordner, legt aber vorher eine Sicherung an
   (Schnappschuss). `snap saved` zeigt sie, `sudo snap restore <Nummer>` holt sie nach einer neuen Installation
   zurück, `sudo snap forget <Nummer>` löscht sie. snapd behält solche Schnappschüsse standardmäßig 31 Tage.
   `sudo snap remove --purge dispofold` entfernt ohne Schnappschuss, die Daten sind dann weg. Die CI prüft beides.
+
+Ein zweiter Start, während Dispofold schon läuft, holt das offene Fenster nicht nach vorn, sondern zeigt die
+Meldung „Dispofold läuft bereits mit diesem Datenordner. Bitte das schon geöffnete Fenster verwenden.“ (die CI prüft
+das mit einem Bildschirmfoto).
 
 ## Ordner und Dateien
 

@@ -17,6 +17,8 @@ source-code: https://github.com/mschabhuettl/dispofold
 issues: https://github.com/mschabhuettl/dispofold/issues
 contact: https://github.com/mschabhuettl/dispofold/issues
 adopt-info: dispofold
+# the program icon of the deb (256x256), put next to this file by the workflow like the deb; the Store shows it
+icon: dispofold.png
 base: core24
 grade: stable
 confinement: strict
@@ -30,12 +32,11 @@ apps:
     command: usr/bin/dispofold
     desktop: usr/share/applications/Dispofold.desktop
     extensions: [gnome]
+    # after the extension's desktop-launch: the data folder outside the revisions (docs/snap.md, "Daten")
+    command-chain: [bin/data-home]
     environment:
       # the folder chooser through the desktop portal: a folder chosen there is readable inside the snap
       GTK_USE_PORTAL: "1"
-      # the data in the snap's folder of the revision (copied by snapd to a new one, back with snap revert); without
-      # it the launcher would take Java's user.home, the real home folder, whose hidden folders the snap may not use
-      XDG_DATA_HOME: $SNAP_USER_DATA/.local/share
     plugs:
       # the window talks to its backend on 127.0.0.1 on a free port
       - network-bind
@@ -55,5 +56,15 @@ parts:
       # the package manager brings the updates: the program never updates itself (docs/desktop.md, "Updates von
       # außen"); Settings > Updates names this command
       printf 'snap refresh dispofold\n' > "$CRAFT_PART_INSTALL/usr/lib/Dispofold/PACKAGE_MANAGER"
+      # The data in $SNAP_USER_COMMON, which snapd neither copies to a new revision nor takes back with snap revert.
+      # desktop-launch points XDG_DATA_HOME into the revision's folder; without XDG_DATA_HOME the launcher would take
+      # Java's user.home, the real home folder, whose hidden folders the snap may not use.
+      install -d "$CRAFT_PART_INSTALL/bin"
+      cat > "$CRAFT_PART_INSTALL/bin/data-home" <<'EOF'
+      #!/bin/sh
+      export XDG_DATA_HOME="$SNAP_USER_COMMON/.local/share"
+      exec "$@"
+      EOF
+      chmod 755 "$CRAFT_PART_INSTALL/bin/data-home"
       craftctl set version="$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' \
         "$CRAFT_PART_INSTALL/usr/lib/Dispofold/app/bundle.json" | head -n 1)"

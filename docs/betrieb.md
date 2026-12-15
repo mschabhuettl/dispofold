@@ -465,7 +465,7 @@ und `versionen\` mit eingespielten Updates):
 | Windows-Setup | `%LOCALAPPDATA%\Dispofold` (derselbe Ordner wie das Programm) |
 | Windows portabel | der entpackte Programmordner (Datei `PORTABLE` darin) |
 | Linux | `~/.local/share/dispofold` (bzw. `$XDG_DATA_HOME/dispofold`) |
-| Snap | `~/snap/dispofold/<Revision>/.local/share/dispofold` (siehe [Snap](snap.md#daten)) |
+| Snap | `~/snap/dispofold/common/.local/share/dispofold` (siehe [Snap](snap.md#daten)) |
 | macOS | `~/Library/Application Support/Dispofold` |
 
 Daneben legt das Programmfenster einen Ordner für den Zwischenspeicher der Webansicht an (unter Windows
@@ -664,7 +664,7 @@ Ende, das Programm kürzt oder löscht die Dateien nicht.
 | Windows-Setup | `%LOCALAPPDATA%\Dispofold\daten\logs` |
 | Windows portabel | `<Programmordner>\daten\logs` |
 | Linux | `~/.local/share/dispofold/daten/logs` (bzw. `$XDG_DATA_HOME/dispofold/daten/logs`) |
-| Snap | `~/snap/dispofold/current/.local/share/dispofold/daten/logs` |
+| Snap | `~/snap/dispofold/common/.local/share/dispofold/daten/logs` |
 | macOS | `~/Library/Application Support/Dispofold/daten/logs` |
 
 Das Format ist dasselbe wie beim Server: `Datum Zeit Stufe [Klasse] Meldung`. Worauf achten: Zeilen mit `ERROR`,
