@@ -32,7 +32,7 @@ Welche Schichten, Gruppen und Abwesenheiten wohin gehören (siehe [Zuordnung](pl
 - **mapping.json laden:** Die Datei ersetzt die gespeicherte Zuordnung (mit Rückfrage, wenn es schon eine gibt)
   und ist gleich gespeichert. Hat sie Fehler, bleibt die Zuordnung, wie sie war, und die Fehler stehen darunter.
 - **Vorschläge annehmen:** nimmt alle Vorschläge aus dem Ordner an und speichert sie. Vorschläge mit zwei Bereichen
-  zur Wahl bleiben aus; der Satz danach nennt ihre Zahl, gewählt wird unter **Für Fachleute → Zuordnung**.
+  zur Wahl bleiben aus; der Satz danach nennt ihre Zahl, gewählt wird unter **Einstellungen → Für Fachleute → Zuordnung**.
 - Darunter steht „Zuordnung: gespeichert.“ und, wenn Codes des Ordners keine Regel haben, ihre Zahl, etwa
   „1 Schicht, 1 Gruppe ohne Regel“, mit dem Link **Liste**. Sie sperren **Weiter** nicht; haben sie Dienste, nennt
   sie das Ergebnis als Blocker. Im Ergebnis steht dieselbe Zahl.
@@ -48,7 +48,7 @@ Welche Schichten, Gruppen und Abwesenheiten wohin gehören (siehe [Zuordnung](pl
   Monate des letzten Einlesens; gab es noch keines, der Monat nach dem letzten abgeschlossenen Monat, ohne
   abgeschlossenen Monat der gewählte.
 - **Optionen** (zugeklappt): mit welchen Optionen eingelesen wird, in Worten. Geändert werden sie unter
-  [Für Fachleute → Einlesen](#optionen); der Link **Optionen ändern** führt dorthin.
+  [Einstellungen → Für Fachleute → Einlesen](#optionen); der Link **Optionen ändern** führt dorthin.
 - **Einlesen:** liest den Ordner, wendet die Korrekturdatei von Dispofold an und rechnet den Datensatz, mit den
   gespeicherten Optionen. Das ändert noch nichts in Dispofold. Danach geht es von selbst zum Ergebnis.
 
@@ -62,7 +62,7 @@ nicht prüfen: Dann steht hier „Der Ordner antwortet gerade nicht …“ mit d
 
 ## Optionen
 
-![Die Optionen unter Für Fachleute → Einlesen, mit Erweitert](img/optionen.png)
+![Die Optionen unter Einstellungen → Für Fachleute → Einlesen, mit Erweitert](img/optionen.png)
 
 Unter **Einstellungen → Für Fachleute → Einlesen** stehen die Optionen: wie das Einlesen rechnet. Sie gelten für jedes
 Einlesen, bis man sie ändert; eine Änderung wird gleich gespeichert, daneben steht kurz „gespeichert“. Sie gilt ab

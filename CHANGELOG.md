@@ -27,11 +27,11 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   Vergleich und die Optionen des Einlesens in Klappen. Ändern sich Ordner, Zuordnung, Optionen oder Korrekturdatei
   nach dem Einlesen, auch auf einer anderen Seite, verlangt der Ablauf ein neues Einlesen und führt zu diesem Schritt.
 - Import aus dem alten Planungsprogramm: Die Optionen des Einlesens stehen jetzt unter **Einstellungen → Für Fachleute
-  → Einlesen**, der Editor der Zuordnung unter **Für Fachleute → Zuordnung**. Der Schritt **Monat einlesen** nennt die
+  → Einlesen**, der Editor der Zuordnung unter **Einstellungen → Für Fachleute → Zuordnung**. Der Schritt **Monat einlesen** nennt die
   Optionen in Worten und verlinkt dorthin, ein Blocker, den eine Option behebt, führt direkt zu ihr. Die alte Adresse
   des Reiters Zuordnung führt in den Schritt Zuordnung.
 - Erweiterungen: Die Klappen der Seiten des Kerns stehen auch Erweiterungen zur Verfügung, und ein Fehler beim
-  Übernehmen kann zum Schritt verlinken, der ihn behebt. Mit `expert` bringt eine Erweiterung eigene Abschnitte unter
+  Übernehmen kann zum Schritt verlinken, der ihn behebt. Mit `expert` bringt eine Erweiterung eigene Teile unter
   **Einstellungen → Für Fachleute** mit (siehe [docs/plugins.md](docs/plugins.md)).
 - Desktop-Programm unter Linux als Snap für amd64 und arm64 (`dispofold_<version>_<arch>.snap` am Release, mit
   `sudo snap install --dangerous`; noch nicht im Snap Store): streng abgeschottet, Daten im gemeinsamen Ordner des

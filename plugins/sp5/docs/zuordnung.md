@@ -1,6 +1,6 @@
 # Schichtplaner 5: Zuordnung
 
-Der Abschnitt **Einstellungen → Für Fachleute → Zuordnung** (nur mit eingeschalteter Erweiterung) bearbeitet die Zuordnung: welche
+Der Teil **Einstellungen → Für Fachleute → Zuordnung** (nur mit eingeschalteter Erweiterung) bearbeitet die Zuordnung: welche
 Schichten, Gruppen und Abwesenheiten von Schichtplaner 5 zu welchen Bereichen von Dispofold gehören. Jedes Einlesen
 unter [Daten übernehmen](plugin-sp5-uebersicht.md) nutzt sie; sie hat das Format einer `mapping.json`. Für den
 Anfang reicht der Schritt [Zuordnung](plugin-sp5-uebersicht.md#zuordnung) des Ablaufs mit **mapping.json laden**

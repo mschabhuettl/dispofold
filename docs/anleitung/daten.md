@@ -2,8 +2,9 @@
 
 Das Menü **Daten übernehmen** ist für die Arbeit jeden Monat:
 
-- **Übernehmen** liest die Daten für die Planung ein und übernimmt sie, siehe [Übernehmen](#übernehmen).
-- **Zuordnung** gibt es nur mit einer Erweiterung, die sie braucht (siehe [Erweiterungen](erweiterungen.md)).
+- **Übernehmen** liest die Daten für die Planung ein und übernimmt sie, siehe [Übernehmen](#übernehmen). Eine
+  Erweiterung, die Daten liefert, richtet man hier in ihren Schritten ein; was sie im Detail einstellt, steht unter
+  **Einstellungen → Für Fachleute** (siehe [Erweiterungen](erweiterungen.md)).
 
 Unter **Ausgeben**, **Monate** stehen die Monate, offen oder abgeschlossen, siehe [Monate](#monate). Dateien zum
 Sichern und Weitergeben stehen unter **Einstellungen → Für Fachleute**, siehe [Dateien](#dateien).

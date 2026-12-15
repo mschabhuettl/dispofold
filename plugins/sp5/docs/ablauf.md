@@ -15,7 +15,7 @@ Alle Beispiele sind erfunden: die Bereiche und Codes (`AN`, `DR`, `A1`, `R1` usw
 
 1. Unter [Einstellungen → Erweiterungen](erweiterungen.md#einschalten-und-ausschalten) die Erweiterung
    **Schichtplaner 5** einschalten und **Einrichten** wählen. Das öffnet **Daten übernehmen** im Schritt **Ordner**
-   der Quelle **Schichtplaner 5**; unter **Einstellungen → Für Fachleute** kommen die Abschnitte **Einlesen** (die
+   der Quelle **Schichtplaner 5**; unter **Einstellungen → Für Fachleute** kommen die Teile **Einlesen** (die
    Optionen) und **Zuordnung** dazu. Die Rolle **nur lesen** sieht **Daten übernehmen** nicht.
 2. Im Schritt **Ordner** den Datenordner von Schichtplaner 5 wählen (siehe
    [Ordner](plugin-sp5-uebersicht.md#ordner)); er ist gleich gespeichert, darunter steht, wie viele Personen darin
@@ -24,7 +24,7 @@ Alle Beispiele sind erfunden: die Bereiche und Codes (`AN`, `DR`, `A1`, `R1` usw
 3. Im Schritt **Zuordnung** die Zuordnung anlegen: **Vorschläge annehmen** nimmt alle Vorschläge aus Gruppen,
    Bedarf und Diensten des Ordners an, die keine Wahl brauchen, und speichert. Wer schon eine `mapping.json` hat,
    lädt sie stattdessen mit **mapping.json laden**. Wer genauer prüfen will, öffnet mit **Zuordnung bearbeiten** den
-   Abschnitt [Einstellungen → Für Fachleute → Zuordnung](plugin-sp5-zuordnung.md): Dort stehen die Vorschläge einzeln mit ihren
+   Teil [Einstellungen → Für Fachleute → Zuordnung](plugin-sp5-zuordnung.md): Dort stehen die Vorschläge einzeln mit ihren
    Gründen ([Vorschläge aus dem Ordner](plugin-sp5-zuordnung.md#vorschläge-aus-dem-ordner)), und die Tabelle **Im
    Ordner** zeigt, welche Schicht und welche Gruppe des Ordners noch keine Regel hat. Dann **Weiter**.
 
