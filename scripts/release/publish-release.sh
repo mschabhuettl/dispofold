@@ -8,7 +8,7 @@
 #                   (the apt source), at the newest version.
 # The upload address is the release's upload_url. UPLOAD_ORIGIN (optional, any URL) replaces its scheme and host, for
 # a hosting whose public name must not be used for large uploads.
-# Re-running a job replaces assets of the same name instead of failing.
+# Re-running a job replaces assets of the same name instead of failing; uploads go only into a draft.
 # If an upload is rejected as too large (HTTP 413), the file is uploaded in parts of 90 MB and the parts are
 # added to the SHA-256 file. Join them with: cat <file>.part-* > <file>
 # Usage: RELEASE_TOKEN=... scripts/release/publish-release.sh <api-url> <owner/repo> <tag> create|upload <dir>|publish
@@ -82,6 +82,8 @@ esac
 release=$(find_release)
 [ -n "$release" ] || { echo "release $TAG not found; run create first"; exit 1; }
 release_id=$(echo "$release" | field id)
+# only into the draft: a published release keeps the files that were checked (docs/release.md, rerunning jobs)
+[ "$(echo "$release" | field draft)" = True ] || { echo "release $TAG is not a draft any more: nothing uploaded"; exit 1; }
 upload=$(echo "$release" | field upload_url)
 upload=${upload%%\{*}
 if [ -n "${UPLOAD_ORIGIN:-}" ]; then
