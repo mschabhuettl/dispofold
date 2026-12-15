@@ -16,7 +16,7 @@ export default {
   pages: [
     { path: 'zuordnung', tab: 'plugin.sp5.tab.zuordnung', intro: 'plugin.sp5.page.zuordnung', help: 'zuordnung', after: 'uebernehmen', render: mappingPage.render },
   ],
-  // the pages of earlier versions: their content is on Daten übernehmen → Übernehmen now
+  // the pages of earlier versions: their content is in this source's steps of Daten übernehmen now
   moved: { uebersicht: `uebernehmen/${ID}`, bericht: `uebernehmen/${ID}`, 'lauf-vergleich': `uebernehmen/${ID}` },
   settings: {
     render(root) {

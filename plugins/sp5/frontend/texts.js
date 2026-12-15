@@ -122,7 +122,6 @@ export const TEXTS = {
   'plugin.sp5.count.demandRules': 'Bedarfsregeln',
   'plugin.sp5.count.reportRows': 'Berichtszeilen',
   'plugin.sp5.count.corrections': 'Zeilen der Korrekturdatei',
-  'plugin.sp5.import.range': '{from} bis {to}',
   'plugin.sp5.import.closed': 'Abgeschlossen: {months}. Ändert die Übernahme einen abgeschlossenen Monat, lehnt Dispofold sie ab. Nächster Schritt: einen späteren ersten Planungsmonat wählen und neu einlesen, oder den Monat unter Ausgeben → Monate wieder öffnen (mehrere: den neuesten zuerst) und dann übernehmen.',
 
   // Bericht
