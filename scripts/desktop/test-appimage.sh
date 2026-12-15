@@ -10,8 +10,8 @@
 # variable of the AppImage's GTK/GIO setup, no value inside the AppImage, the user's own LD_LIBRARY_PATH entry, and
 # the folder the AppImage was started from as its working folder. EGL and OpenGL ES, which the window opens only at
 # run time and only over DMA-BUF (with a GPU), on this machine in two runs, GLES=without and GLES=with in the
-# environment: without libGLESv2.so.2 the window self-test (software rendering) and the browser mode, and the window
-# over DMA-BUF (WEBKIT_DISABLE_DMABUF_RENDERER=0) ends with 1 and names the package; with it the window over DMA-BUF
+# environment: without libGLESv2.so.2 the window self-test (software rendering) and the browser mode, and before the
+# window over DMA-BUF (WEBKIT_DISABLE_DMABUF_RENDERER=0) the program names the package; with it the window over DMA-BUF
 # (EGL of Mesa on the X server stand-in) and the browser mode.
 # Usage: [GLES=without|with] scripts/desktop/test-appimage.sh <AppImage> <version> <out-dir> [<image>|--fuse]
 #   (--inside in place of <image> is the part that runs in the container)
@@ -79,21 +79,22 @@ gles() {
   esac
 }
 
-# gles_missing [VAR=value...]: without libGLESv2.so.2 the window over DMA-BUF (as with a GPU) does not start: the
-# program names the library and the package (this machine: Ubuntu) on stderr and ends with 1, no crash
+# gles_missing [VAR=value...]: without libGLESv2.so.2, before the window over DMA-BUF (as with a GPU), the program
+# names the library and the package (this machine: Ubuntu) on stderr and still tries to start; the window itself then
+# fails without the library, so its exit code says nothing here
 gles_missing() {
   local dir code=0
   dir=$(mktemp -d)
   env "$@" HOME="$dir" WEBKIT_DISABLE_DMABUF_RENDERER=0 timeout 120 dbus-run-session -- xvfb-run -a \
     "$IMG" --selftest "$dir/selftest.json" --data "$dir/data" > "$dir/log" 2>&1 || code=$?
-  if [ "$code" != 1 ] || ! grep -q '^dispofold: ' "$dir/log" || ! grep -qF 'libGLESv2.so.2' "$dir/log" ||
-    ! grep -qF 'das Paket libgles2 installieren' "$dir/log"; then
-    echo "without libGLESv2.so.2: exit code $code, not 1 with the library and the package libgles2"
+  if ! grep -q '^dispofold: ' "$dir/log" || ! grep -qF 'libGLESv2.so.2' "$dir/log" ||
+    ! grep -qF 'das Paket libgles2 installieren' "$dir/log" || ! grep -qF 'Dispofold versucht trotzdem zu starten.' "$dir/log"; then
+    echo "without libGLESv2.so.2: no message with the library and the package libgles2 (exit code $code)"
     tail -n 40 "$dir/log"
     exit 1
   fi
   rm -rf "${dir:?}"
-  echo "without libGLESv2.so.2: the window over DMA-BUF ends with 1 and names the package libgles2"
+  echo "without libGLESv2.so.2: before the window over DMA-BUF the program names the package libgles2 (exit code $code)"
 }
 
 # the AppImage mounts itself over FUSE (no libfuse.so.2 here), read-only

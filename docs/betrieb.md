@@ -574,7 +574,7 @@ AlmaLinux und Rocky Linux 9 startet es nicht (dort das Flatpak nehmen).
 
   Dazu mindestens eine Schrift (etwa DejaVu). Fehlt eine Bibliothek, bricht der Start mit „error while loading
   shared libraries: …“ ab. EGL und OpenGL ES (`libEGL.so.1`, `libGLESv2.so.2`) lädt das Fenster erst beim Start,
-  und nur mit Grafikbeschleunigung; fehlt eine davon, nennt das Programm das Paket und startet nicht.
+  und nur mit Grafikbeschleunigung; fehlt eine davon, nennt das Programm vor dem Fenster das Paket, das sie bringt.
 - **Oberfläche:** wie beim deb das Programmfenster, ohne Grafikbeschleunigung der Browser; `--window` und
   `--browser` legen es fest.
 - **Update:** siehe [Updates](#updates). Der eingebaute Updater erneuert nur die Anwendung im Nutzerordner
