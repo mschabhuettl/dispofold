@@ -351,3 +351,13 @@ test('two next() one after the other: the later answer counts, also when the ear
   await tick();
   assert.equal(flow.byId('take-over-next').disabled, false);
 });
+
+test('opened without an address and nothing remembered: the address names the step Quelle, so Zurück from a source leads back to it', async () => {
+  const { p } = plugin('xx');
+  store.clear();
+  replaced.length = 0;
+  location.hash = '#/uebernehmen';
+  const root = await page(ctxOf([p]).ctx, []);
+  assert.ok(root.byId('take-over-sources'));
+  assert.deepEqual(replaced, ['#/uebernehmen/quelle']);
+});

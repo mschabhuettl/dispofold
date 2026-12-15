@@ -295,9 +295,10 @@ async function draw(root, ctx, params) {
   const done = await doneOf(steps, source, ctx, blockers);
   const { index, redirected } = reachable(steps, done, picked.step);
   const step = steps[index];
-  // the address names the step shown (also when none was named), so the browser's Zurück leads back to it; a source
-  // without steps keeps its own address
-  if ((redirected || (picked.step == null && step.id)) && location.hash === asked) history.replaceState(null, '', step.id === 'quelle' ? '#/uebernehmen/quelle' : stepHref(source.id, step.id));
+  // the address names the step shown (also when none was named, and the step Quelle shown for a bare address, which
+  // would lead to the source remembered later), so the browser's Zurück leads back to it; a source without steps keeps
+  // its own address
+  if ((redirected || (picked.step == null && step.id) || (step.id === 'quelle' && params[0] !== 'quelle')) && location.hash === asked) history.replaceState(null, '', step.id === 'quelle' ? '#/uebernehmen/quelle' : stepHref(source.id, step.id));
 
   const bar = h('ol.take-over-steps', { id: 'take-over-steps', 'aria-label': t('takeOver.steps') });
   // done steps have a check mark; a step up to the first open one is a link (none of a plugin still off)

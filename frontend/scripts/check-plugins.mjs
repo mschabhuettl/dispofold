@@ -93,7 +93,11 @@ try {
   if (shots) await planner.screenshot({ path: join(shots, 'beispiel-seite.png'), fullPage: true });
   // the import source: a source of the flow Daten übernehmen, one step (no steps of its own); folder picker below the
   // allowed folder, then the core's step
-  await open(planner, s.base, 'uebernehmen/quelle');
+  // nothing remembered: the bare address shows the step Quelle and names it
+  await planner.evaluate(() => localStorage.removeItem('importSource'));
+  await open(planner, s.base, 'uebernehmen');
+  await planner.waitForSelector('#take-over-sources');
+  check('a bare address with nothing remembered names the step Quelle', planner.url().endsWith('#/uebernehmen/quelle'), planner.url());
   check('Daten übernehmen, step Quelle: its import source and the dataset file', (await text(planner, 'label[for="source-beispiel"]'))?.trim() === 'Aus der Beispiel-Erweiterung'
     && await planner.locator('#source-datei').count() === 1, await text(planner, '#take-over-sources'));
   await planner.check('#source-beispiel');
@@ -102,6 +106,12 @@ try {
   await planner.waitForSelector('#beispiel-file');
   const steps = await planner.$$eval('#take-over-steps li', (ls) => ls.map((l) => l.textContent));
   check('Weiter: its import source as the step after Quelle', steps.join('|') === '1 Quelle ✓|2 Aus der Beispiel-Erweiterung', steps.join('|'));
+  // the browser's Zurück leads to the step Quelle, not to the source remembered meanwhile
+  await planner.goBack();
+  await planner.waitForSelector('#take-over-sources');
+  check('Zurück from the source shows the step Quelle again', planner.url().endsWith('#/uebernehmen/quelle'), planner.url());
+  await planner.goForward();
+  await planner.waitForSelector('#beispiel-file');
   await planner.waitForFunction(() => document.querySelector('#beispiel-file option')?.value === '/srv/dispofold/quellen');
   // a double click opens the folder once (the second click acts on the folder its button was shown in)
   await planner.dblclick('.folder-picker button:text("2027/")');
