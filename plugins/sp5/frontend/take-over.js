@@ -118,7 +118,9 @@ function focusOption(fold, field) {
     take();
     if (document.activeElement === field) field.scrollIntoView?.({ block: 'nearest' });
   };
-  fold.addEventListener('toggle', take, { once: true });
+  // without a transition (reduced motion, an older engine) there is no transitionend: the content can take the
+  // focus a frame or two after the fold opened
+  fold.addEventListener('toggle', () => requestAnimationFrame(() => requestAnimationFrame(take)), { once: true });
   fold.addEventListener('transitionend', opened);
   document.addEventListener('focusin', onHeading);
   document.addEventListener('pointerdown', stop, true);
