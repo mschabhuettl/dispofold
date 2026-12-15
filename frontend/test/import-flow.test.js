@@ -45,6 +45,7 @@ function setup({ changed = false, fail = null } = {}) {
       return { changed: true, kept: 1, conflicts: [{ personId: 'P1', field: 'weeklyHours' }], notes: [] };
     },
     exportDataset: async () => null,
+    correctionsState: async () => ({ none: false, loaded: null }),
   };
   let invalidated = 0;
   const ctx = { api, month: '2027-01', setMonth() {}, invalidateDataset: () => { invalidated++; },

@@ -2,7 +2,8 @@
 // export, and what plugins offer for experts (backup slots).
 import { monthLabel } from '../lib/dates.js';
 import { guarded, h, saveBlob, toast } from '../lib/dom.js';
-import { CORRECTIONS_FILE, anonymizedFiles, correctionsBlob, fieldLabel, noteText, shortNames } from '../lib/data-files.js';
+import { loadCorrections } from '../lib/corrections.js';
+import { CORRECTIONS_FILE, anonymizedFiles, correctionsBlob, noteText, shortNames } from '../lib/data-files.js';
 import { importSteps } from '../lib/import-flow.js';
 import { info } from '../lib/info.js';
 import { t } from '../lib/texts.js';
@@ -120,81 +121,4 @@ export async function render(root, ctx, params = []) {
     const target = document.getElementById('corrections-file') ?? root.querySelector('#corrections-file');
     setTimeout(() => { target?.scrollIntoView({ block: 'center' }); target?.focus(); }, 0);
   }
-}
-
-/** The summary of a corrections file to load ({ version, people, existing, fields, skipped, overridden, replaced }). */
-export function correctionsSummary(s, names) {
-  const fields = Object.entries(s.fields).filter(([, n]) => n > 0);
-  const note = (n) => noteText(n.params?.personId === '' ? { ...n, params: { ...n.params, personId: t('data.corrections.unknownId') } } : n, names);
-  return h('div.corrections-summary', {},
-    h('h3', {}, t('data.corrections.summary.title')),
-    h('p', {}, t('data.corrections.summary.people', { version: s.version, people: s.people }), ' ',
-      s.existing == null ? t('data.corrections.summary.noData') : t('data.corrections.summary.existing', { existing: s.existing })),
-    fields.length ? [h('p', {}, t('data.corrections.summary.fields')), h('ul', {}, fields.map(([f, n]) => h('li', { 'data-field': f },
-      `${f === 'exclude' ? t('data.corrections.summary.exclude') : f === 'demand' ? t('data.corrections.summary.demand') : fieldLabel(f)}: ${n}`)))]
-      : h('p', {}, t('data.corrections.summary.noFields')),
-    s.skipped.length ? [h('p', {}, t('data.corrections.summary.skipped')), h('ul.corrections-skipped', {}, s.skipped.map((n) => h('li', {}, note(n))))] : null,
-    s.overridden ? h('p', {}, t('data.corrections.summary.overridden', { count: s.overridden })) : null,
-    s.replaced ? h('p', {}, t('data.corrections.summary.replaced', { count: s.replaced })) : null,
-    h('p.muted', {}, t('data.corrections.summary.later')));
-}
-
-/** Loading a corrections file: pick, see its summary, confirm; the loaded one with remove. */
-function loadCorrections(ctx, current, { button, errorAlert }) {
-  const { api } = ctx;
-  const input = h('input', { id: 'corrections-file', type: 'file', accept: '.json,application/json' });
-  const out = h('div', { 'aria-live': 'polite' });
-  const names = shortNames(current);
-  const loadedBox = h('div', {});
-  const showLoaded = async () => {
-    const s = await api.correctionsState().catch(() => null);
-    loadedBox.replaceChildren(s?.loaded ? h('div.alert', { id: 'corrections-loaded' },
-      h('p', {}, t('data.corrections.loaded', { date: new Date(s.loaded).toLocaleString('de-DE') })),
-      correctionsSummary(s.summary, names),
-      h('div.toolbar', {}, button(t('data.corrections.remove'), async () => {
-        if (!confirm(t('data.corrections.removeConfirm'))) return;
-        if (await guarded(() => api.removeCorrections()) === undefined) return;
-        toast(t('data.corrections.removed'));
-        document.dispatchEvent(new Event('corrections-changed'));
-        out.replaceChildren();
-        await showLoaded();
-      }))) : '');
-    return s;
-  };
-  showLoaded();
-  return h('div', {},
-    h('h3', {}, t('data.corrections.load')),
-    h('p.muted', {}, t('data.corrections.loadIntro')),
-    h('div.toolbar', {}, h('div.field', {}, h('label', { for: 'corrections-file' }, t('data.corrections.loadLabel')), input),
-      button(t('data.corrections.load'), async () => {
-        const file = input.files[0];
-        if (!file) return guarded(() => Promise.reject(new Error(t('import.pickFile'))));
-        // the bytes as they are: checked and read on the server as the export program reads the file
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        let summary;
-        try {
-          summary = await api.checkCorrections(bytes);
-        } catch (e) {
-          out.replaceChildren(errorAlert(e));
-          return undefined;
-        }
-        const waiting = Boolean((await api.correctionsState().catch(() => null))?.loaded);
-        out.replaceChildren(h('div.alert', { id: 'corrections-confirm' }, correctionsSummary(summary, names),
-          h('div.toolbar', {},
-            button(waiting ? t('data.corrections.confirmReplace') : t('data.corrections.confirm'), async () => {
-              try {
-                await api.loadCorrections(bytes);
-              } catch (e) {
-                out.replaceChildren(errorAlert(e));
-                return;
-              }
-              out.replaceChildren(h('div.alert', {}, h('p', {}, t('data.corrections.loadedDone'))));
-              input.value = '';
-              await showLoaded();
-              document.dispatchEvent(new Event('corrections-changed'));
-            }, true),
-            h('button.btn.btn-secondary', { type: 'button', onclick: () => out.replaceChildren() }, t('data.corrections.cancel')))));
-        return undefined;
-      })),
-    out, loadedBox);
 }

@@ -371,6 +371,7 @@ export const TEXTS = {
   'data.corrections.removed': 'Geladene Korrekturdatei entfernt.',
   'data.corrections.hint': 'Noch keine Korrekturen geladen; wer bisher mit einer Korrekturdatei exportiert hat, lädt sie vor dem Übernehmen.',
   'data.corrections.hintLink': 'Korrekturdatei laden',
+  'data.corrections.foldLoaded': 'geladen vom {date}, wartet auf die Übernahme',
   'data.anonymize.heading': 'Pseudonymisieren',
   'data.anonymize.intro': 'Erstellt den Datensatz und den Plan von {month} mit Pseudonymen statt Namen zum Weitergeben, dazu einen Schlüssel, der in der Planung bleibt.',
   'data.anonymize.run': 'Pseudonymisierte Kopie erstellen',

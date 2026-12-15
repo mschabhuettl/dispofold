@@ -205,7 +205,9 @@ Quellsystem. Die Datei bekommt die IT oder wer das Exportprogramm betreut.
 Wer bisher mit einem Exportprogramm und einer Korrekturdatei gearbeitet hat und nun direkt aus einer Erweiterung
 übernimmt (siehe [Erweiterungen](erweiterungen.md)), bringt diese Datei einmal nach Dispofold, am besten vor der
 ersten Übernahme. Ohne sie fehlen der Übernahme die Korrekturen daraus (Einschränkungen, Ausschlüsse, Wochenstunden
-und so weiter), und der Plan gibt Personen Dienste, die sie nie machen.
+und so weiter), und der Plan gibt Personen Dienste, die sie nie machen. Laden lässt sie sich hier und unter **Daten
+übernehmen** im Schritt **Übernehmen** einer Erweiterung, in der zugeklappten Klappe **Korrekturdatei laden**; ist
+eine Datei geladen, nennt die Klappe das Datum.
 
 ![Die Zusammenfassung vor dem Laden einer Korrekturdatei](../screenshots/korrekturdatei-laden.png)
 
@@ -239,8 +241,9 @@ So wirkt die geladene Datei:
   Datei mit den Änderungen aus Dispofold darüber, auch auf einer leeren Datenbank.
 
 Gibt es gar keine Korrekturen (keine geladene Datei, keine Änderung in Dispofold und keine Korrektur aus der letzten
-Übernahme), steht über jeder Übernahme aus einer Erweiterung ein Hinweis mit dem Weg hierher, auf dieser Seite und
-auf den Seiten einer Erweiterung, die Daten liefert. Wer bisher mit einer Korrekturdatei exportiert hat, lädt sie
+Übernahme), steht über jeder Übernahme aus einer Erweiterung ein Hinweis; sein Link öffnet die Klappe **Korrekturdatei
+laden** direkt darunter. Bei einer Datensatz-Datei gibt es weder Hinweis noch Klappe, weil sie die geladene Datei
+nicht anwendet. Wer bisher mit einer Korrekturdatei exportiert hat, lädt sie
 vor dem ersten Übernehmen: Sonst fehlen Einschränkungen, Ausschlüsse und Wochenstunden daraus, und der Plan gibt
 Personen Dienste, die sie nie machen.
 
