@@ -4,12 +4,19 @@
 import { t } from './texts.js';
 
 export const KEY = 'planning-values';
-/** The smallest value of each, as the fields allowed it: whole numbers only. */
+/** The smallest and largest value of each, as the server takes them (PlanService): whole numbers only. */
 const MIN = { seed: 0, timeLimit: 5, moveLimit: 1 };
+const MAX = { seed: Number.MAX_SAFE_INTEGER, timeLimit: 86400, moveLimit: Number.MAX_SAFE_INTEGER };
 const NONE = { seed: '', timeLimit: '', moveLimit: '' };
+/** The server's start value when none is sent (app.solver.seed): not an own value. */
+const DEFAULT_SEED = '1';
 
-/** Whether a value counts (else the default): a whole number from the smallest one of its field. */
-export const valid = (name, v) => v !== '' && v !== null && Number.isInteger(Number(v)) && Number(v) >= MIN[name];
+/** Whether a value counts (else the default): a number, or digits only, whole and within the bounds of its field. */
+export function valid(name, v) {
+  if (typeof v !== 'number' && !(typeof v === 'string' && /^\s*\d+\s*$/.test(v))) return false;
+  const n = Number(v);
+  return Number.isSafeInteger(n) && n >= MIN[name] && n <= MAX[name];
+}
 
 /** The browser's localStorage, or null when the browser refuses it already on access (site data blocked). */
 export function browserStorage() {
@@ -25,13 +32,16 @@ export function readValues(storage) {
   return values;
 }
 
-/** Stores the valid values; nothing valid left removes the key (the defaults again). */
+/** Stores the valid values; nothing valid left removes the key (the defaults again). False: the browser kept nothing. */
 export function saveValues(storage, values) {
   const kept = Object.fromEntries(Object.keys(MIN).filter((name) => valid(name, values[name] ?? '')).map((name) => [name, Number(values[name])]));
   try {
     if (Object.keys(kept).length) storage.setItem(KEY, JSON.stringify(kept));
     else storage.removeItem(KEY);
-  } catch { /* no storage: the defaults stay */ }
+    return true;
+  } catch {
+    return false; // no storage or full: the defaults stay
+  }
 }
 
 /** Back to the server's defaults. */
@@ -39,8 +49,14 @@ export function resetValues(storage) {
   try { storage.removeItem(KEY); } catch { /* no storage: nothing stored */ }
 }
 
-/** The values set, for the line in the Dienstplan ('' when none is set). */
+/** The message after Planen started: with the own values, unless the question before named them already (asked). */
+export function startedText(values, asked) {
+  const list = planningList(values);
+  return list && !asked ? t('roster.startedWith', { list }) : t('roster.started');
+}
+
+/** The values that differ from the default, for the line in the Dienstplan ('' when none does). */
 export function planningList(values) {
-  return [values.seed !== '' && t('planning.seed', { n: values.seed }), values.timeLimit !== '' && t('planning.timeLimit', { n: values.timeLimit }),
+  return [values.seed !== '' && values.seed !== DEFAULT_SEED && t('planning.seed', { n: values.seed }), values.timeLimit !== '' && t('planning.timeLimit', { n: values.timeLimit }),
     values.moveLimit !== '' && t('planning.moveLimit', { n: values.moveLimit })].filter(Boolean).join(', ');
 }

@@ -67,18 +67,20 @@ Das Menü **Plan** neben **Planen** fixiert den ganzen Plan oder löst ihn:
 > oder einen schnellen Entwurf.
 
 Startwert, Zeitlimit und Schrittzahl stehen unter **Einstellungen → Für Fachleute**, Teil **Planung**. Sie gelten
-nur in diesem Browser, für alle, die an diesem Rechner planen. Alle Felder sind optional; ein leeres Feld
+nur in diesem Browser und bis zum Abmelden. Alle Felder sind optional; ein leeres Feld
 („Standard“) nimmt den Wert, den die IT eingestellt hat (siehe [betrieb.md](../betrieb.md)). Weicht ein Wert ab,
 steht im Dienstplan unter **Planen** die Zeile **Eigene Planungswerte aktiv** mit den Werten, auch nach dem
-Neuladen und für jede andere Person, die im selben Browser plant. Die Werte hängen nicht an der Anmeldung: Sie
-bleiben nach dem Abmelden, und am gemeinsamen Rechner der Leitstelle plant die nächste Person mit ihnen, bis
-jemand sie zurücksetzt. **Ändern** führt zu den Feldern, **Auf Standard zurücksetzen** löscht alle drei Werte.
+Neuladen und in anderen Tabs; auch die Frage vor dem Planen nennt sie. Ein Startwert 1 ist der Standard und
+keine Abweichung. Beim Abmelden und bei jeder neuen Anmeldung, auch nach einer abgelaufenen
+Sitzung, gelten wieder die Standardwerte: Am gemeinsamen Rechner der Leitstelle plant niemand mit den Werten
+einer anderen Person. Im Desktop-Programm ohne Anmeldung bleiben sie bis zum Zurücksetzen. **Ändern** führt zu
+den Feldern, **Auf Standard zurücksetzen** löscht alle drei Werte.
 
 - **Startwert (Seed):** der Startwert für den Zufall der Planung, Standard 1. Gleiche Daten, gleicher
   Ausgangsplan, gleicher Startwert und gleiche Schrittzahl ergeben denselben Plan, sofern die Planung vor dem
   Zeitlimit endet. Ein anderer Startwert ergibt einen anderen, ähnlich guten Plan. **Wann ändern:** wenn man
   eine zweite Variante sehen will.
-- **Zeitlimit (s):** wie viele Sekunden die Planung höchstens rechnet, mindestens 5; leer nach der
+- **Zeitlimit (s):** wie viele Sekunden die Planung höchstens rechnet, mindestens 5, höchstens 86 400 (ein Tag); leer nach der
   Gründlichkeit (normal 3600). Ein Sicherheitsnetz für langsame Rechner.
 - **Schrittzahl:** nach wie vielen geprüften Änderungen die Planung aufhört; leer nach der Gründlichkeit (normal
   1 000 000). Unabhängig von der

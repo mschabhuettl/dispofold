@@ -145,8 +145,7 @@ erwirbt einen Ersatzruhetag; offene Ersatzruhetage plant das Programm in den Fol
 ## Erweitert
 
 Ein zugeklappter Abschnitt mit Einstellungen, die man für den Anfang nicht braucht. Es gibt ihn unter
-**Regeln** (Nachtzeit, die [Gewichte](#gewicht) und alle Regeln mit Beschreibung) und unter **Daten übernehmen**,
-**Übernehmen** (die Demodaten).
+**Regeln** (Nachtzeit, die [Gewichte](#gewicht) und alle Regeln mit Beschreibung).
 
 ## Exportprogramm
 

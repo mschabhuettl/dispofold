@@ -2,6 +2,9 @@
 import { dayLabel } from './dates.js';
 import { codeText, formatParams, t } from './texts.js';
 
+/** The solve options (request.solveOptionRange, param "option"): the labels of their fields. */
+const SOLVE_OPTION = { seed: 'roster.seed', timeLimitSeconds: 'roster.timeLimit', moveLimit: 'roster.moveLimit' };
+
 /** Entry kinds named in import messages (param "kind"). */
 const KIND = {
   area: t('kind.area'), areas: t('kind.areas'), shift: t('kind.shift'), shifts: t('kind.shifts'),
@@ -29,6 +32,7 @@ export function displayParams(params) {
   for (const [k, v] of Object.entries(params ?? {})) {
     if (k === 'kind') out.kind = KIND[v] ?? v;
     else if (k === 'category') out.category = CATEGORY[v] ?? v;
+    else if (k === 'option' && SOLVE_OPTION[v]) out.option = t(SOLVE_OPTION[v]);
     else if (k === 'minutes' && typeof v === 'number') out.hours = hours(v);
     else if (/Minutes$/.test(k) && typeof v === 'number') out[k.replace(/Minutes$/, 'Hours')] = hours(v);
     else if ((k === 'load' || k === 'mean') && typeof v === 'number') out[k] = v / 1000;

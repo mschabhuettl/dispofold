@@ -123,8 +123,11 @@ try {
   await open(page, 'plan');
   await page.locator('button[aria-controls="plan-menu"]').click();
   const planMenu = await overflow(page);
+  // also not past the left edge (a list placed from the right end of its button)
+  const lefts = await page.locator('#plan-menu, #planning-values p').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
   check('Dienstplan: the open menu Plan and the planning values line fit the phone', await page.locator('#planning-values p').isVisible()
-    && await page.locator('#plan-menu').isVisible() && planMenu.scroll <= WIDTH && planMenu.out.length === 0, JSON.stringify(planMenu));
+    && await page.locator('#plan-menu').isVisible() && planMenu.scroll <= WIDTH && planMenu.out.length === 0 && lefts.every((l) => l >= 0),
+    JSON.stringify({ ...planMenu, lefts }));
   await page.keyboard.press('Escape');
   await page.evaluate(() => localStorage.removeItem('planning-values'));
   await open(page, 'pruefen');

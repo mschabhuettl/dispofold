@@ -428,28 +428,63 @@ try {
     && cellsNow.some((a) => !a.shiftId && !a.compRest && !a.pinned), String(cellsNow.filter((a) => a.pinned).length));
   check('Plan fixieren: every duty in the grid framed', await page.locator('.roster-wrap .cell-shift').count() > 0
     && await page.locator('.roster-wrap .cell-shift:not(.cell-pinned)').count() === 0);
+  // Fixierungen lösen asks first: it also empties Rückgängig; cancelled, every pin stays
+  let unpinAsked = null;
+  page.once('dialog', (d) => { unpinAsked = d.message(); d.dismiss(); });
+  await planMenu.click();
+  await page.locator('#plan-menu').getByRole('button', { name: 'Fixierungen lösen', exact: true }).click();
+  await page.waitForTimeout(300);
+  check('Fixierungen lösen asks first; cancelled, the pins stay', unpinAsked?.includes('Rückgängig') && (await api(page, `/api/plans/${month}`)).plan.assignments
+    .filter((a) => a.shiftId || a.compRest).every((a) => a.pinned), unpinAsked);
+  page.once('dialog', (d) => d.accept());
   await planMenu.click();
   await page.locator('#plan-menu').getByRole('button', { name: 'Fixierungen lösen', exact: true }).click();
   await page.locator('#toast').filter({ hasText: 'gelöst' }).waitFor({ timeout: 10000 }).catch(() => {});
   cellsNow = (await api(page, `/api/plans/${month}`)).plan.assignments;
   check('Fixierungen lösen undoes it', cellsNow.every((a) => !a.pinned || fixed.has(`${a.personId}|${a.date}`)));
 
-  // own planning values of this browser: the line names them whenever one differs from the default, also after a reload
-  // and for a second planner at the same computer, with the way back to the defaults right there
+  // own planning values of this browser: the line names them whenever one differs from the default, also after a reload,
+  // with the way back to the defaults right there; they end with the login (logging out, logging in)
   await page.evaluate(() => localStorage.setItem('planning-values', JSON.stringify({ seed: 7, timeLimit: 60 })));
   await page.reload();
   await page.locator('.roster-wrap table').waitFor();
   const valuesLine = page.locator('#planning-values p');
   check('own planning values: the line names them', await valuesLine.innerText().catch(() => '')
-    === 'Eigene Planungswerte aktiv (Startwert 7, Zeitlimit 60 s). Sie gelten in diesem Browser für jede Anmeldung, auch nach dem Abmelden. Ändern Auf Standard zurücksetzen', await valuesLine.innerText().catch(() => 'no line'));
+    === 'Eigene Planungswerte aktiv (Startwert 7, Zeitlimit 60 s). Sie gelten bis zum Abmelden bzw. bis zum Zurücksetzen. Ändern Auf Standard zurücksetzen', await valuesLine.innerText().catch(() => 'no line'));
   check('the line leads to Für Fachleute, Planung', await valuesLine.getByRole('link', { name: 'Ändern' }).getAttribute('href') === '#/fachleute/planung');
+  check('the line is a warning', await valuesLine.evaluate((p) => p.classList.contains('alert-warn')));
+  // start value 1 is the server's default: no own value, no line
+  await page.evaluate(() => localStorage.setItem('planning-values', JSON.stringify({ seed: 1 })));
+  await page.reload();
+  await page.locator('.roster-wrap table').waitFor();
+  check('start value 1 is the default: no line', await valuesLine.count() === 0);
+  await page.evaluate(() => localStorage.setItem('planning-values', JSON.stringify({ seed: 7, timeLimit: 60 })));
+  await page.reload();
+  await page.locator('#planning-values p').waitFor();
+  const loginAgain = async (user) => {
+    await page.fill('#j_username', user);
+    await page.fill('#j_password', 'x');
+    await Promise.all([page.waitForURL((u) => !u.pathname.endsWith('login.html')), page.click('button[type=submit]')]);
+    await open(page, 'plan');
+  };
+  const stored = () => page.evaluate(() => localStorage.getItem('planning-values'));
+  const seenThere = await page.context().newPage();
+  await seenThere.goto(`${base}/#/plan`);
+  await seenThere.locator('#planning-values p').waitFor();
   await page.click('#logout');
   await page.waitForURL((u) => u.pathname.endsWith('login.html'));
-  await page.fill('#j_username', 'zweite');
-  await page.fill('#j_password', 'x');
-  await Promise.all([page.waitForURL((u) => !u.pathname.endsWith('login.html')), page.click('button[type=submit]')]);
-  await open(page, 'plan');
-  check('a second planner in the same browser sees the line too', (await valuesLine.innerText().catch(() => '')).startsWith('Eigene Planungswerte aktiv (Startwert 7, Zeitlimit 60 s)'));
+  await seenThere.locator('#planning-values p').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+  check('Abmelden ends the planning values, also in another tab', await stored() === null && await seenThere.locator('#planning-values p').count() === 0, await stored());
+  await seenThere.close();
+  await loginAgain('zweite');
+  check('the next planner in the same browser plans with the defaults', await valuesLine.count() === 0);
+  // the session ends without Abmelden (it expired): the next login starts with the defaults as well
+  await page.evaluate(() => localStorage.setItem('planning-values', JSON.stringify({ seed: 7 })));
+  await page.context().clearCookies();
+  await page.reload();
+  await page.waitForURL((u) => u.pathname.endsWith('login.html'));
+  await loginAgain('dritte');
+  check('a new login after an expired session: no values of the one before', await stored() === null && await valuesLine.count() === 0, await stored());
 
   // Two planners: someone else changed a cell this page still shows as it was. The change made here is refused with a
   // message, nothing of theirs is overwritten, and the page shows what the server has.
@@ -913,7 +948,21 @@ try {
   await page.keyboard.press('Escape');
   check('cancel plans nothing', !(await api(page, `/api/plans/${month}`)).solving);
   await api(page, `/api/plans/${month}/export?format=json`);
+  // own planning values set in this login: Planen names them in its question and sends them; a value the server
+  // refuses is said with the way to the own values
+  await page.evaluate(() => localStorage.setItem('planning-values', JSON.stringify({ seed: 7, timeLimit: 60 })));
+  await page.route(`**/api/plans/${month}/solve`, (r) => r.fulfill({ status: 400, contentType: 'application/json',
+    body: JSON.stringify({ code: 'request.solveOptionRange', params: { option: 'timeLimitSeconds', min: 1, max: 86400 }, error: 'x' }) }));
   await solveDialog();
+  await page.locator('dialog').getByRole('button', { name: 'Planen', exact: true }).click();
+  await page.locator('#toast.error').waitFor({ timeout: 5000 }).catch(() => {});
+  const refused = await page.locator('#toast').innerText().catch(() => '');
+  check('a refused planning value: the message names it and leads to the own values', refused.includes('Ungültiger Planungswert Zeitlimit (s)')
+    && refused.includes('Einstellungen → Für Fachleute → Planung'), refused);
+  await page.unroute(`**/api/plans/${month}/solve`);
+  await solveDialog();
+  check('Planen names the own values in its question', (await page.locator('dialog .alert-warn').innerText().catch(() => '')).includes('Startwert 7, Zeitlimit 60 s'),
+    await page.locator('dialog').innerText());
   check('after an export: Nur Lücken füllen preset, with the reason', await page.locator('dialog input[value="gaps"]').isChecked()
     && (await page.locator('dialog').innerText()).includes('schon gedruckt oder exportiert'));
   const kept = (await api(page, `/api/plans/${month}`)).plan.assignments;
@@ -922,6 +971,12 @@ try {
   const sent = JSON.parse((await solveBody).postData() ?? '{}');
   check('Nur Lücken füllen sends gapsOnly', sent.gapsOnly === true);
   check('Planen sends the own planning values', sent.seed === 7 && sent.timeLimitSeconds === 60, JSON.stringify(sent));
+  // while it plans the menu Plan says why its actions are off (once the answer to Planen is there: Stopp on)
+  await page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent === 'Stopp' && !b.disabled));
+  await planMenu.click();
+  check('the menu Plan while planning: the reason', (await page.locator('#plan-menu').innerText()).includes('Während der Planung gesperrt'),
+    await page.locator('#plan-menu').innerText());
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Stopp', exact: true }).click();
   await page.locator('#toast').filter({ hasText: 'Planung beendet' }).waitFor({ timeout: 20000 }).catch(() => {});
   const stoppedWord = await page.locator('.status-details strong').first().innerText();
@@ -994,8 +1049,9 @@ try {
   await page.keyboard.type('7e');
   await page.press('#seed', 'Tab');
   await page.locator('#toast').filter({ hasText: 'Ungültiger Wert verworfen' }).waitFor({ timeout: 5000 }).catch(() => {});
-  check('Planung: a value the browser cannot read is said to be dropped', (await page.locator('#toast').innerText().catch(() => '')).includes('Ungültiger Wert verworfen'),
-    await page.locator('#toast').innerText().catch(() => ''));
+  check('Planung: a value the browser cannot read is said to be dropped, the start value with it, the other value stays',
+    (await page.locator('#toast').innerText().catch(() => '')).includes('Ungültiger Wert verworfen') && await stored() === '{"moveLimit":20000}',
+    `${await page.locator('#toast').innerText().catch(() => '')} ${await stored()}`);
   await page.click('#planning-reset');
   await otherTab.close();
   const filled = (await api(page, `/api/plans/${month}`)).plan.assignments;

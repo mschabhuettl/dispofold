@@ -53,9 +53,9 @@ test('an unknown or missing part leads to the first', async () => {
 });
 
 test('a clash of two extensions: Planung and Dateien stay, the page says why', async () => {
-  const root = await page({ expertSections: [], expertProblem: 'plugins a and b: section einlesen twice' }, ['planung']);
+  const root = await page({ expertSections: [], expertProblem: 'Die Erweiterungen „Erste“ und „Zweite“ bringen beide den Teil „einlesen“ mit.' }, ['planung']);
   assert.deepEqual(links(root).map(([href]) => href), ['#/fachleute/planung', '#/fachleute/dateien']);
   const alert = root.all().find((e) => e.attributes.role === 'alert');
   assert.ok(alert, 'no message on the page');
-  assert.match(alert.textContent, /Zwei Erweiterungen.*plugins a and b: section einlesen twice/);
+  assert.equal(alert.textContent, 'Die Erweiterungen „Erste“ und „Zweite“ bringen beide den Teil „einlesen“ mit.');
 });

@@ -13,9 +13,17 @@ test('the parts of the switched on extensions, in their order', () => {
   assert.equal(problem, null);
 });
 
-test('two extensions with the same part: none of their parts, no error, the reason kept for the page', () => {
+test('two extensions with the same part: only theirs are left out, the others stay, the page names both in German', () => {
+  const plugins = [{ id: 'a', expert: [part('einlesen'), part('nur-a')] }, { id: 'b', expert: [part('einlesen')] },
+    { id: 'c', expert: [part('zuordnung')] }];
+  const { sections, problem } = extensionParts(plugins, new Set(['a', 'b', 'c']), { a: 'Erste', b: 'Zweite' });
+  assert.deepEqual(sections.map((s) => [s.plugin, s.id]), [['c', 'zuordnung']]);
+  assert.equal(problem, 'Die Erweiterungen „Erste“ und „Zweite“ bringen beide den Teil „einlesen“ mit. Ihre Teile fehlen hier, bis eine von beiden unter Einstellungen → Erweiterungen ausgeschaltet ist.');
+});
+
+test('a switched off extension does not clash', () => {
   const plugins = [{ id: 'a', expert: [part('einlesen')] }, { id: 'b', expert: [part('einlesen')] }];
-  const { sections, problem } = extensionParts(plugins, new Set(['a', 'b']));
-  assert.deepEqual(sections, []);
-  assert.match(problem, /\ba\b.*\bb\b.*einlesen/);
+  const { sections, problem } = extensionParts(plugins, new Set(['a']));
+  assert.deepEqual(sections.map((s) => s.plugin), ['a']);
+  assert.equal(problem, null);
 });

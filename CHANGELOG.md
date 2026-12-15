@@ -46,12 +46,15 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   [Daten](docs/anleitung/daten.md#dateien)).
 - Dienstplan: **Plan fixieren** und **Fixierungen lösen** stehen jetzt im Menü **Plan** neben **Planen**, der
   Abschnitt **Erweitert** fällt dort weg. Startwert, Zeitlimit und Schrittzahl stehen unter
-  **Einstellungen → Für Fachleute**, Teil **Planung**, und gelten je Browser, nicht je Anmeldung. Weicht ein Wert ab, steht im
-  Dienstplan die Zeile **Eigene Planungswerte aktiv**, auch nach dem Neuladen und für andere im selben Browser, mit
-  **Auf Standard zurücksetzen** (siehe [Planen](docs/anleitung/planen.md#eigene-planungswerte)).
+  **Einstellungen → Für Fachleute**, Teil **Planung**, und gelten im Browser bis zum Abmelden, im
+  Desktop-Programm bis zum Zurücksetzen. Weicht ein Wert ab, steht im Dienstplan die Warnung
+  **Eigene Planungswerte aktiv**, auch nach dem Neuladen, mit **Auf Standard zurücksetzen**; die Frage vor dem
+  Planen nennt die Werte ebenfalls (siehe [Planen](docs/anleitung/planen.md#eigene-planungswerte)). Negative
+  Startwerte, ein Zeitlimit unter 5 oder über 86 400 Sekunden und Dezimalzahlen gelten nicht mehr: Es gilt der
+  Standard. Der Server lehnt Werte außerhalb ihres Bereichs mit einer Meldung ab, die den Wert nennt.
 - Einstellungen: **Für Fachleute** zeigt seine Teile über eine Zeile mit Links: zuerst die Teile eingeschalteter
   Erweiterungen, dann **Planung** und **Dateien**. Bringen zwei Erweiterungen einen Teil mit demselben Namen mit,
-  fehlen deren Teile und die Seite nennt den Grund.
+  fehlen nur die Teile dieser beiden, und die Seite nennt sie; die übrigen Erweiterungen behalten ihre Teile.
 
 ## 0.57.0 (2026-12-15)
 

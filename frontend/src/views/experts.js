@@ -8,19 +8,23 @@ import { t } from '../lib/texts.js';
 import { render as files } from './backup.js';
 import { planningSection } from './expert-planning.js';
 
+// month: whether the month picker counts for the part (Dateien exports a month, Planung holds for every month)
 const CORE = {
-  planung: { label: () => t('experts.part.planning'), render: (root) => { root.append(planningSection()); } },
-  dateien: { label: () => t('experts.part.files'), render: files },
+  planung: { label: () => t('experts.part.planning'), intro: () => t('help.page.fachleute.planung'), month: false,
+    render: (root) => { root.append(planningSection()); } },
+  dateien: { label: () => t('experts.part.files'), intro: () => t('help.page.fachleute'), month: true, render: files },
 };
 
 /**
- * The parts in their order: { id, label, section (of the guide), render(root, ctx, params) }. First the extensions'
- * parts, ctx.expertSections as main.js gets them once at the start (lib/plugins.js, expertSections: { id, label (a text
- * key), section, render }).
+ * The parts in their order: { id, label, section (of the guide), intro, month, render(root, ctx, params) }. First the
+ * extensions' parts, ctx.expertSections as main.js gets them once at the start (lib/plugins.js, expertSections:
+ * { id, label (a text key), section, render }), with the month picker as before.
  */
 export function expertParts(ctx) {
-  return [...(ctx.expertSections ?? []).map((s) => ({ id: s.id, label: t(s.label), section: s.section, render: s.render })),
-    ...CORE_EXPERT.map((id) => ({ id, label: CORE[id].label(), section: SECTIONS[`fachleute/${id}`], render: CORE[id].render }))];
+  return [...(ctx.expertSections ?? []).map((s) => ({ id: s.id, label: t(s.label), section: s.section,
+    intro: t('help.page.fachleute.extension'), month: true, render: s.render })),
+  ...CORE_EXPERT.map((id) => ({ id, label: CORE[id].label(), section: SECTIONS[`fachleute/${id}`], intro: CORE[id].intro(),
+    month: CORE[id].month, render: CORE[id].render }))];
 }
 
 /** The part an address shows: the one named, else the first. */
@@ -36,7 +40,7 @@ export async function render(root, ctx, params = []) {
   const body = h('div', {});
   root.append(h('h1', {}, t('nav.experts')),
     // two extensions with the same part: theirs are left out (lib/expert-parts.js), said here
-    ctx.expertProblem ? h('p.alert.alert-error', { role: 'alert' }, t('experts.conflict'), ' ', h('code', {}, ctx.expertProblem)) : '',
+    ctx.expertProblem ? h('p.alert.alert-error', { role: 'alert' }, ctx.expertProblem) : '',
     h('nav.page-views', { 'aria-label': t('experts.parts') }, parts.map((p) =>
       h('a', { href: `#/fachleute/${p.id}`, 'aria-current': p.id === part.id ? 'page' : null }, p.label))),
     body);

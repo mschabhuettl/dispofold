@@ -555,18 +555,6 @@ async function serverPhase() {
   await clip(page, 'abschluss-offen', ['dialog.dialog']);
   await page.locator('dialog.dialog').getByRole('button', { name: 'Abbrechen', exact: true }).click();
   await open(page, base, 'plan', 'table.roster');
-  // the menu Plan open, with its two items
-  await page.locator('button[aria-controls="plan-menu"]').click();
-  const planMenu = page.locator('#plan-menu');
-  await mark(page, [[planMenu.getByRole('button', { name: 'Plan fixieren', exact: true }), 1, 'end'],
-    [planMenu.getByRole('button', { name: 'Fixierungen lösen', exact: true }), 2, 'end']]);
-  await clip(page, 'planen-menue', ['.plan-actions', '#plan-menu']);
-  await page.keyboard.press('Escape');
-  // Für Fachleute, part Planung, with an own start value: the fields of the planning values of this browser
-  await page.evaluate(() => localStorage.setItem('planning-values', JSON.stringify({ seed: 7 })));
-  await open(page, base, 'fachleute/planung', '#experts-planning');
-  await clip(page, 'fachleute-planung', ['#main nav.page-views', '#experts-planning']);
-  await page.evaluate(() => localStorage.removeItem('planning-values'));
   // the status line with the open duties of the 12th
   await open(page, base, 'plan', 'table.roster');
   await mark(page, [['.statusbar .plan-headline', 1], ['.jump-first button', 2, 'right']]);

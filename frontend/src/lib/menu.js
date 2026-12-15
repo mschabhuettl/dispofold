@@ -11,7 +11,8 @@ export function menuButton(label, id, items) {
   const toggle = h('button.btn.btn-secondary', { type: 'button', 'aria-expanded': 'false', 'aria-controls': id,
     onclick: () => (list.hidden ? open() : close()) }, label, h('span', { 'aria-hidden': 'true' }, ' ▾'));
   const box = h('div.menu', {}, toggle, list);
-  const onDocClick = (e) => { if (!box.contains(e.target)) close(); };
+  // a click elsewhere closes it; the page left while it is open: the listener goes with the next click
+  const onDocClick = (e) => { if (!box.isConnected || !box.contains(e.target)) close(); };
 
   function open() {
     list.replaceChildren(...items().flat().filter(Boolean).map((b) => h('li', {}, b)));

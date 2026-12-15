@@ -11,7 +11,7 @@ import { NEUTRAL_ABSENCE, buildGrid, cellRequest, cellSavedText, cellsEditable, 
 import { areasWithoutDemand, defaultSolveMode, finishedMessage, hasDuties, openDuties, planHeadline, planStatusWord, stopReasonText } from '../lib/plan-status.js';
 import { info } from '../lib/info.js';
 import { menuButton } from '../lib/menu.js';
-import { KEY as PLANNING_VALUES, browserStorage, planningList, readValues, resetValues } from '../lib/planning-values.js';
+import { KEY as PLANNING_VALUES, browserStorage, planningList, readValues, resetValues, startedText } from '../lib/planning-values.js';
 import { printFilter, printHeader } from '../lib/print.js';
 import { needsRulesForCategories, onRequestTest } from '../lib/restrictions.js';
 import { swapProblem } from '../lib/swap.js';
@@ -75,6 +75,11 @@ export async function render(root, ctx, params = []) {
   const btnStop = h('button.btn.btn-secondary', { type: 'button', onclick: stop }, t('roster.stop'));
   const btnUnpin = h('button', { type: 'button', onclick: unpin }, t('roster.unpinAll'));
   const btnPin = h('button', { type: 'button', onclick: pinAll }, t('roster.pinAll'));
+  // the menu Plan: its actions, and while they are off the reason
+  const planMenu = menuButton(t('roster.planMenu'), 'plan-menu', () => [btnPin, btnUnpin, btnPin.disabled
+    && h('p.muted', {}, state.solving ? t('roster.planMenu.solving') : closed() ? t('roster.closedHint') : t('roster.planMenu.noPlan'))]);
+  // after the line of the planning values: Planen, or the menu while Planen is off
+  const focusPlan = () => (btnSolve.disabled ? planMenu.querySelector('button') : btnSolve).focus();
   // the planning values of this browser (Für Fachleute → Planung): named whenever one differs from the default, with
   // the way back to the defaults right there
   const planningLine = h('div', { id: 'planning-values' });
@@ -82,15 +87,15 @@ export async function render(root, ctx, params = []) {
     const list = planningList(readValues(browserStorage()));
     // drawn again (a change in another tab): the focus on its link or button stays there
     const focused = planningLine.contains(document.activeElement) ? document.activeElement.id : null;
-    planningLine.replaceChildren(list ? h('p.alert', { role: 'note' }, t('roster.planningValues.active', { list }), ' ',
+    planningLine.replaceChildren(list ? h('p.alert.alert-warn', { role: 'note' }, t('roster.planningValues.active', { list }), ' ', ctx.desktop ? t('roster.planningValues.untilReset') : t('roster.planningValues.untilLogout'), ' ',
       h('a', { href: '#/fachleute/planung', id: 'planning-values-change' }, t('roster.planningValues.change')), ' ',
       h('button.btn.btn-secondary', { type: 'button', id: 'planning-values-reset', onclick: () => {
         resetValues(browserStorage());
         drawPlanningLine();
-        btnSolve.focus();
+        focusPlan();
         toast(t('roster.planningValues.resetDone'));
       } }, t('planning.reset'))) : '');
-    if (focused) (document.getElementById(focused) ?? btnSolve).focus();
+    if (focused) { const again = document.getElementById(focused); if (again) again.focus(); else focusPlan(); }
   };
   drawPlanningLine();
   // changed in another tab of this browser (Für Fachleute → Planung): the line follows
@@ -139,7 +144,7 @@ export async function render(root, ctx, params = []) {
     canEdit && h('div.toolbar.plan-actions', {},
       h('div.btn-row', {}, btnSolve, btnStop),
       // fixing the whole plan or loosening it: plan work, in a menu next to Planen
-      h('div.btn-row', {}, menuButton(t('roster.planMenu'), 'plan-menu', () => [btnPin, btnUnpin]), info(t('help.plan.pinAll'), t('roster.pinAll')))),
+      h('div.btn-row', {}, planMenu, info(t('help.plan.pinAll'), t('roster.pinAll')))),
     canEdit && planningLine,
     // without data: what to do first (planners), and no empty grid
     !dataset.people.length && (canEdit ? emptyStart(ctx) : h('p.alert', {}, t('common.noMasterdataReadonly'))),
@@ -714,22 +719,32 @@ export async function render(root, ctx, params = []) {
    */
   async function solve() {
     let mode = 'improve';
-    if (hasDuties(state.plan.assignments, dataset.people)) {
+    // the own values of this browser, named in the question and in the line
+    const values = readValues(browserStorage());
+    drawPlanningLine();
+    const asked = hasDuties(state.plan.assignments, dataset.people);
+    if (asked) {
       // the printed or exported mark as stored now
       const now = await guarded(() => api.planState(month));
       if (!now) return;
       const d = new Date();
       const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      mode = await askSolveMode(defaultSolveMode({ issued: now.issued, month, today }));
+      mode = await askSolveMode(defaultSolveMode({ issued: now.issued, month, today }), planningList(values));
       if (!mode) return btnSolve.focus();
     }
     // the demo data plan with the moves of "schnell" (lib/demo.js)
-    const values = readValues(browserStorage());
-    drawPlanningLine(); // what is sent is named
     const moveLimit = planMoveLimit(values.moveLimit, dataset, isDemo(dataset) ? await api.rules().catch(() => null) : null);
     const body = solveOptions({ ...values, moveLimit: String(moveLimit), mode: mode });
     demoRun = moveLimit !== values.moveLimit;
-    const res = await guarded(() => api.solve(month, body), t('roster.started'));
+    let res;
+    try {
+      res = await api.solve(month, body);
+      toast(startedText(values, asked));
+    } catch (e) {
+      // refused with own values set: the way to them
+      const own = Object.values(values).some((v) => v !== '');
+      toast(own && e.status === 400 ? `${e.message} ${t('roster.planningValues.refused')}` : e.message || String(e), true);
+    }
     if (res) {
       undo.clear();
       version++;
@@ -759,6 +774,8 @@ export async function render(root, ctx, params = []) {
   }
 
   async function unpin() {
+    // it also empties Rückgängig: asked first
+    if (!confirm(t('roster.unpinConfirm'))) return;
     const plan = await guarded(() => api.unpin(month), t('roster.unpinned'));
     if (plan) {
       undo.clear();
@@ -831,8 +848,11 @@ function modal(title, content, confirmLabel, value) {
   });
 }
 
-/** The question of "Planen" for a plan with duties: 'gaps', 'improve' or 'fresh', null when cancelled. */
-function askSolveMode(preset) {
+/**
+ * The question of "Planen" for a plan with duties: 'gaps', 'improve' or 'fresh', null when cancelled; ownValues: the
+ * own planning values of this browser ('' none), named as a warning.
+ */
+function askSolveMode(preset, ownValues) {
   const modes = [['gaps', t('roster.mode.gaps'), t('roster.mode.gapsHint')], ['improve', t('roster.mode.improve'), t('roster.mode.improveHint')],
     ['fresh', t('roster.mode.fresh'), t('roster.mode.freshHint')]];
   return modal(t('roster.mode.title'), [
@@ -841,7 +861,8 @@ function askSolveMode(preset) {
       modes.map(([value, label, hint]) => h('label.solve-mode', {},
         h('input', { type: 'radio', name: 'solve-mode', value, checked: value === preset }),
         h('span', {}, h('strong', {}, label), h('br', {}), h('span.muted', {}, hint))))),
-    preset === 'gaps' && h('p.muted', {}, t('roster.mode.gapsWhy'))],
+    preset === 'gaps' && h('p.muted', {}, t('roster.mode.gapsWhy')),
+    ownValues && h('p.alert.alert-warn', { role: 'note' }, t('roster.mode.ownValues', { list: ownValues }))],
   t('roster.solve'), (dialog) => dialog.querySelector('input[name="solve-mode"]:checked')?.value ?? null);
 }
 

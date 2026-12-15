@@ -2,7 +2,7 @@
 // kept under one key; what is not set, broken or out of range is left to the server's default.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { KEY, browserStorage, planningList, readValues, resetValues, saveValues } from '../src/lib/planning-values.js';
+import { KEY, browserStorage, planningList, readValues, resetValues, saveValues, startedText } from '../src/lib/planning-values.js';
 
 const storage = (init = {}) => {
   const data = { ...init };
@@ -56,4 +56,37 @@ test('the browser refuses its storage already on access (sites data blocked): no
   } finally {
     delete globalThis.localStorage;
   }
+});
+
+test('only whole numbers in digits and within the bounds the server takes count', () => {
+  const read = (v) => readValues(storage({ [KEY]: JSON.stringify(v) }));
+  // too big for the server (time limit over a day) or for exact numbers in the browser
+  assert.deepEqual(read({ seed: 1e21, timeLimit: 86401, moveLimit: 2 ** 53 }), { seed: '', timeLimit: '', moveLimit: '' });
+  assert.deepEqual(read({ seed: 2 ** 53 - 1, timeLimit: 86400, moveLimit: 2 ** 53 - 1 }),
+    { seed: String(2 ** 53 - 1), timeLimit: '86400', moveLimit: String(2 ** 53 - 1) });
+  // what only looks like a number
+  assert.deepEqual(read({ seed: true, timeLimit: [5], moveLimit: ' ' }), { seed: '', timeLimit: '', moveLimit: '' });
+  const s = storage();
+  saveValues(s, { seed: '1e3', timeLimit: '60.0', moveLimit: ' 20000 ' });
+  assert.deepEqual(JSON.parse(s.data[KEY]), { moveLimit: 20000 });
+});
+
+test('saving says whether the browser kept it', () => {
+  const blocked = { getItem: () => null, setItem: () => { throw new Error('quota'); }, removeItem: () => { throw new Error('quota'); } };
+  assert.equal(saveValues(storage(), { seed: '7' }), true);
+  assert.equal(saveValues(storage({ [KEY]: '{"seed":7}' }), { seed: '' }), true);
+  assert.equal(saveValues(blocked, { seed: '7' }), false);
+  assert.equal(saveValues(null, { seed: '7' }), false);
+});
+
+test('the line names only values that differ from the default: start value 1 is the default', () => {
+  assert.equal(planningList({ seed: '1', timeLimit: '', moveLimit: '' }), '');
+  assert.equal(planningList({ seed: '1', timeLimit: '60', moveLimit: '' }), 'Zeitlimit 60 s');
+});
+
+test('the start message names the own values when no question named them before', () => {
+  const own = { seed: '7', timeLimit: '', moveLimit: '' };
+  assert.equal(startedText(own, false), 'Planung gestartet, mit eigenen Planungswerten: Startwert 7');
+  assert.equal(startedText(own, true), 'Planung gestartet');
+  assert.equal(startedText({ seed: '1', timeLimit: '', moveLimit: '' }, false), 'Planung gestartet');
 });
