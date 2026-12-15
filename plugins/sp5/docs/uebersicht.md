@@ -32,27 +32,23 @@ Welche Schichten, Gruppen und Abwesenheiten wohin gehören (siehe [Zuordnung](pl
 - **mapping.json laden:** Die Datei ersetzt die gespeicherte Zuordnung (mit Rückfrage, wenn es schon eine gibt)
   und ist gleich gespeichert. Hat sie Fehler, bleibt die Zuordnung, wie sie war, und die Fehler stehen darunter.
 - **Vorschläge annehmen:** nimmt alle Vorschläge aus dem Ordner an und speichert sie. Vorschläge mit zwei Bereichen
-  zur Wahl bleiben aus; der Satz danach nennt ihre Zahl, gewählt wird im Reiter **Zuordnung**.
+  zur Wahl bleiben aus; der Satz danach nennt ihre Zahl, gewählt wird unter **Für Fachleute → Zuordnung**.
 - Darunter steht „Zuordnung: gespeichert.“ und, wenn Codes des Ordners keine Regel haben, ihre Zahl, etwa
   „1 Schicht, 1 Gruppe ohne Regel“, mit dem Link **Liste**. Sie sperren **Weiter** nicht; haben sie Dienste, nennt
   sie das Ergebnis als Blocker. Im Ergebnis steht dieselbe Zahl.
-- **Zuordnung bearbeiten** führt zum Reiter **Zuordnung** mit dem ganzen Editor.
+- **Zuordnung bearbeiten** führt zu **Einstellungen → Für Fachleute → Zuordnung** mit dem ganzen Editor. Die alte
+  Adresse des Reiters Zuordnung führt in diesen Schritt.
 
 **Weiter** geht, sobald eine Zuordnung gespeichert ist.
 
 ## Monat einlesen
 
-![Die Optionen im Schritt Monat einlesen, mit Erweitert](img/optionen.png)
-
 - **Erster Planungsmonat** und **Letzter Planungsmonat:** der Zeitraum, als Monate mit Namen (Jänner 2027).
   **Letzter Planungsmonat** ist „nur der erste Planungsmonat“ oder bis zu 12 Monate danach. Vorbelegt sind die
   Monate des letzten Einlesens; gab es noch keines, der Monat nach dem letzten abgeschlossenen Monat, ohne
   abgeschlossenen Monat der gewählte.
-- **Optionen** (zugeklappt): wie das Einlesen rechnet. Sie gelten für jedes Einlesen, bis man sie ändert; eine
-  Änderung wird gleich gespeichert, daneben steht kurz „gespeichert“. Was jede Option tut, sagt ihr „i“ mit einem
-  Beispiel und die Tabelle unter [Übernahme aus Schichtplaner 5](plugin-sp5-sp5.md#einschalten-und-einstellen).
-  Was man selten braucht, steht unter **Erweitert**. Verhindert eine Option des letzten Einlesens die Planung
-  (siehe [Ergebnis](#ergebnis)), ist die Klappe offen und der Cursor steht in dieser Option.
+- **Optionen** (zugeklappt): mit welchen Optionen eingelesen wird, in Worten. Geändert werden sie unter
+  [Für Fachleute → Einlesen](#optionen); der Link **Optionen ändern** führt dorthin.
 - **Einlesen:** liest den Ordner, wendet die Korrekturdatei von Dispofold an und rechnet den Datensatz, mit den
   gespeicherten Optionen. Das ändert noch nichts in Dispofold. Danach geht es von selbst zum Ergebnis.
 
@@ -63,6 +59,18 @@ ist. Wird die Korrekturdatei im Schritt **Übernehmen** in der Klappe **Korrektu
 geht der Ablauf von selbst hierher zurück. Antwortet der Ordner nicht binnen weniger Sekunden (etwa eine nicht erreichbare Netzfreigabe), lässt sich das
 nicht prüfen: Dann steht hier „Der Ordner antwortet gerade nicht …“ mit dem Link zum Schritt **Ordner**, und
 **Weiter** und **Übernehmen** bleiben aus, bis er wieder antwortet.
+
+## Optionen
+
+![Die Optionen unter Für Fachleute → Einlesen, mit Erweitert](img/optionen.png)
+
+Unter **Einstellungen → Für Fachleute → Einlesen** stehen die Optionen: wie das Einlesen rechnet. Sie gelten für jedes
+Einlesen, bis man sie ändert; eine Änderung wird gleich gespeichert, daneben steht kurz „gespeichert“. Sie gilt ab
+dem nächsten Einlesen; der Link **Daten übernehmen → Monat einlesen** führt zurück. Was jede Option tut, sagt ihr „i“
+mit einem Beispiel und die Tabelle unter
+[Übernahme aus Schichtplaner 5](plugin-sp5-sp5.md#einschalten-und-einstellen). Was man selten braucht, steht unter
+**Erweitert**. Verhindert eine Option des letzten Einlesens die Planung (siehe [Ergebnis](#ergebnis)), führt der
+Link des Blockers hierher, und der Cursor steht in dieser Option.
 
 ## Ergebnis
 

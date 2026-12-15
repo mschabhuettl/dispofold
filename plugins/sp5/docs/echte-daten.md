@@ -64,7 +64,7 @@ Bereiche sind dazugekommen, bitte kurz prüfen:“ mit der Liste.
 Die Liste kurz lesen: Sind das die Arbeitsplätze, die getrennt geplant werden? Meist passt sie. Fehlt einer oder ist
 einer zu viel, hilft **Zuordnung bearbeiten** weiter (siehe
 [Vorschläge aus dem Ordner](plugin-sp5-zuordnung.md#vorschläge-aus-dem-ordner)); für die erste Übernahme ist das
-nicht nötig. Steht dazu „… Vorschläge brauchen eine Wahl: im Reiter Zuordnung.“, dort bei jedem den passenden
+nicht nötig. Steht dazu „… Vorschläge brauchen eine Wahl: unter Für Fachleute → Zuordnung.“, dort bei jedem den passenden
 Bereich mit **Annehmen: …** wählen und **Zuordnung speichern**.
 
 ![Die Zuordnung gespeichert, Weiter ist frei](img/echte-daten-05-gespeichert.png)
@@ -77,8 +77,9 @@ Regel stehen darunter mit ihrer Zahl; sie halten nicht auf. **Weiter** anklicken
 Im Schritt **Monat einlesen** unter **Erster Planungsmonat** den ersten Monat wählen, der in Dispofold geplant werden
 soll; **Letzter Planungsmonat** bleibt bei „nur der erste Planungsmonat“. Dann **Einlesen** anklicken. Das liest den
 Ordner und rechnet die Daten, ändert aber noch nichts in Dispofold. Gibt es vor dem ersten Planungsmonat noch keine
-Monate mit Diensten, ist aber in Schichtplaner 5 die Besetzung eingetragen, vorher **Optionen** aufklappen und bei
-**Bedarf** „aus Schichtplaner 5“ wählen; die Bilder dieser Seite zeigen diesen Fall.
+Monate mit Diensten, ist aber in Schichtplaner 5 die Besetzung eingetragen, vorher mit **Optionen ändern** unter
+**Einstellungen → Für Fachleute → Einlesen** bei **Bedarf** „aus Schichtplaner 5“ wählen und zurück zu **Monat
+einlesen**; die Bilder dieser Seite zeigen diesen Fall.
 
 ![Der erste Planungsmonat gewählt und Einlesen](img/echte-daten-06-einlesen.png)
 

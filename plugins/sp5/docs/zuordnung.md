@@ -1,6 +1,6 @@
 # Schichtplaner 5: Zuordnung
 
-Der Reiter **Daten übernehmen → Zuordnung** (nur mit eingeschalteter Erweiterung) bearbeitet die Zuordnung: welche
+Der Abschnitt **Einstellungen → Für Fachleute → Zuordnung** (nur mit eingeschalteter Erweiterung) bearbeitet die Zuordnung: welche
 Schichten, Gruppen und Abwesenheiten von Schichtplaner 5 zu welchen Bereichen von Dispofold gehören. Jedes Einlesen
 unter [Daten übernehmen](plugin-sp5-uebersicht.md) nutzt sie; sie hat das Format einer `mapping.json`. Für den
 Anfang reicht der Schritt [Zuordnung](plugin-sp5-uebersicht.md#zuordnung) des Ablaufs mit **mapping.json laden**
@@ -41,7 +41,7 @@ Abwesenheit die Ersatzruhe ist. Dieselben Sätze stehen auf der Seite über jede
 - **Schichtregeln:** ordnen Schichten nach ihrem Code einem Bereich zu; die erste passende Regel gilt.
   **Schichtart** leer heißt: aus den Zeiten der Schicht; **Fair verteilen**: Dienste dieser Schicht werden über die Fairness gleichmäßig auf alle verteilt, die
   sie machen können; ohne Angabe nein, Nachtschichten nur mit der Option „Nachtschichten automatisch fair verteilen“
-  (Daten übernehmen, Schritt Monat einlesen, Optionen). Die
+  (Einstellungen → Für Fachleute → Einlesen). Die
   Spalte **Trifft** zeigt die Codes aus dem Ordner, die die Regel trifft, oder „trifft nichts“.
 - **Ignorierte Schichten:** Schichten, die Dispofold nicht übernimmt, auch wenn eine Regel passt.
 - **Gruppen:** Wer darf in welchem Bereich arbeiten? Personen in einer Gruppe, deren Name passt, bekommen die

@@ -3,7 +3,7 @@
 Diese Seite beschreibt den ganzen Weg in der Reihenfolge, in der man ihn geht: die Erweiterung einrichten,
 einlesen, Bericht und Warnungen lesen, die Zuordnung anpassen, mit der letzten Übernahme vergleichen, übernehmen und in
 Dispofold bereinigen. Alles geschieht in Dispofold, unter **Daten übernehmen** mit der Quelle **Schichtplaner 5**
-und im Reiter **Daten übernehmen → Zuordnung**; eine Kommandozeile, eine `mapping.json` von Hand oder
+und unter **Einstellungen → Für Fachleute**; eine Kommandozeile, eine `mapping.json` von Hand oder
 eine `korrekturen.json` braucht es nicht. Wer von `sp5_export.py` kommt und dort eine `korrekturen.json` hatte, lädt sie
 einmal (Einrichten, Schritt 5), danach nur noch Dispofold. Den kürzesten Weg für die erste Übernahme zeigt
 [Echte Daten aus Schichtplaner 5](plugin-sp5-echte-daten.md).
@@ -15,8 +15,8 @@ Alle Beispiele sind erfunden: die Bereiche und Codes (`AN`, `DR`, `A1`, `R1` usw
 
 1. Unter [Einstellungen → Erweiterungen](erweiterungen.md#einschalten-und-ausschalten) die Erweiterung
    **Schichtplaner 5** einschalten und **Einrichten** wählen. Das öffnet **Daten übernehmen** im Schritt **Ordner**
-   der Quelle **Schichtplaner 5**; unter **Daten übernehmen** kommt der Reiter **Zuordnung** dazu. Die Rolle **nur
-   lesen** sieht **Daten übernehmen** nicht.
+   der Quelle **Schichtplaner 5**; unter **Einstellungen → Für Fachleute** kommen die Abschnitte **Einlesen** (die
+   Optionen) und **Zuordnung** dazu. Die Rolle **nur lesen** sieht **Daten übernehmen** nicht.
 2. Im Schritt **Ordner** den Datenordner von Schichtplaner 5 wählen (siehe
    [Ordner](plugin-sp5-uebersicht.md#ordner)); er ist gleich gespeichert, darunter steht, wie viele Personen darin
    stehen. Am Server sind nur die Ordner wählbar, die die IT freigegeben hat; am eigenen Rechner öffnet **Ordner
@@ -24,12 +24,13 @@ Alle Beispiele sind erfunden: die Bereiche und Codes (`AN`, `DR`, `A1`, `R1` usw
 3. Im Schritt **Zuordnung** die Zuordnung anlegen: **Vorschläge annehmen** nimmt alle Vorschläge aus Gruppen,
    Bedarf und Diensten des Ordners an, die keine Wahl brauchen, und speichert. Wer schon eine `mapping.json` hat,
    lädt sie stattdessen mit **mapping.json laden**. Wer genauer prüfen will, öffnet mit **Zuordnung bearbeiten** den
-   Reiter [Daten übernehmen → Zuordnung](plugin-sp5-zuordnung.md): Dort stehen die Vorschläge einzeln mit ihren
+   Abschnitt [Einstellungen → Für Fachleute → Zuordnung](plugin-sp5-zuordnung.md): Dort stehen die Vorschläge einzeln mit ihren
    Gründen ([Vorschläge aus dem Ordner](plugin-sp5-zuordnung.md#vorschläge-aus-dem-ordner)), und die Tabelle **Im
    Ordner** zeigt, welche Schicht und welche Gruppe des Ordners noch keine Regel hat. Dann **Weiter**.
 
    ![Vorschläge für Schichten und Gruppen mit ihren Gründen](img/zuordnung-vorschlaege.png)
-4. Die **Optionen** im Schritt **Monat einlesen** passen meist mit ihren Standardwerten; eine Änderung wird gleich gespeichert.
+4. Die **Optionen** unter **Einstellungen → Für Fachleute → Einlesen** passen meist mit ihren Standardwerten; eine
+   Änderung wird gleich gespeichert.
    **Bereiche einer Person aus** steht auf „Historie, Gruppen als Reserve“: Eine Person bekommt die Bereiche, in
    denen sie gearbeitet hat, ganz, und die übrigen Bereiche ihrer Gruppen nur von Hand. Die Option **Schichten
    seltener als … Dienste nur von Hand** unter **Erweitert** braucht es dazu meist nicht (siehe
@@ -71,7 +72,7 @@ Alle Beispiele sind erfunden: die Bereiche und Codes (`AN`, `DR`, `A1`, `R1` usw
 ## 3. Zuordnung anpassen
 
 Was der Bericht, die Zeile **Zuordnung: … ohne Regel** im Ergebnis (etwa „1 Schicht, 1 Gruppe“) oder die Tabelle **Im Ordner** als
-„keine Regel“ zeigt, unter **Daten übernehmen → Zuordnung** ergänzen: mit **Alle Vorschläge annehmen und speichern**
+„keine Regel“ zeigt, unter **Einstellungen → Für Fachleute → Zuordnung** ergänzen: mit **Alle Vorschläge annehmen und speichern**
 oder **Zuordnung vorschlagen**, oder von Hand mit einer Schichtregel mit Muster und Bereich, einer Gruppenregel mit
 ihren Bereichen, oder dem Code in einer der Listen zum Ignorieren. Die Prüfung unter der Zuordnung meldet jeden
 Fehler mit dem Eintrag, etwa „Schichtregel 2: Das Muster fehlt.“ **Zuordnung speichern**, dann unter **Daten
