@@ -40,7 +40,7 @@ approach can be agreed before you write the code.
 
 1. Fork the repository and create a branch from `main`.
 2. Make the change and add or adjust tests for it.
-3. Run the checks of the part you changed (the table in [README.md](README.md#entwicklung-und-tests) lists them all):
+3. Run the checks of the part you changed (the table in [docs/mitmachen.md](docs/mitmachen.md#entwicklung-und-tests) lists them all):
 
    ```sh
    cd backend && ./mvnw -B test                        # needs Docker for the test database
