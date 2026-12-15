@@ -52,30 +52,37 @@ füllen** nicht. Eine Krankmeldung trägt man deshalb besser in der Zelle ein (s
 [„Plan veraltet: neu planen“](#hinweis-plan-veraltet-neu-planen) bringt, und wenn der Plan Regelverstöße oder
 offene Dienste hat, die ein neuer Lauf beheben kann. Von Hand gesetzte Zellen bleiben dabei.
 
-### Erweitert
+### Plan fixieren und Fixierungen lösen
 
-> **Für den Anfang überspringen:** Die Standardwerte passen; diese Felder braucht man nur für eine zweite Variante
+Das Menü **Plan** neben **Planen** fixiert den ganzen Plan oder löst ihn:
+
+- **Plan fixieren:** fixiert alle Dienste und Ersatzruhetage des Monats. Eine spätere Planung ändert sie nicht
+  mehr; freie Tage bleiben offen. Meist reicht stattdessen **Nur Lücken füllen**.
+- **Fixierungen lösen:** löst alle Fixierungen des Monats, auch die einzeln gesetzten, damit die nächste Planung
+  auch diese Zellen ändern darf. Vorgaben aus den **Eingaben** bleiben.
+
+### Eigene Planungswerte
+
+> **Für den Anfang überspringen:** Die Standardwerte passen; diese Werte braucht man nur für eine zweite Variante
 > oder einen schnellen Entwurf.
 
-![Die Felder unter Erweitert, nummeriert](../screenshots/planen-erweitert.png)
+Startwert, Zeitlimit und Schrittzahl stehen unter **Einstellungen → Für Fachleute**, Teil **Planung**. Sie gelten
+nur in diesem Browser, für alle, die an diesem Rechner planen. Alle Felder sind optional; ein leeres Feld
+(„Standard“) nimmt den Wert, den die IT eingestellt hat (siehe [betrieb.md](../betrieb.md)). Weicht ein Wert ab,
+steht im Dienstplan unter **Planen** die Zeile **Eigene Planungswerte aktiv** mit den Werten, auch nach dem
+Neuladen und für jede andere Person, die im selben Browser plant. **Ändern** führt zu den Feldern,
+**Auf Standard zurücksetzen** löscht alle drei Werte.
 
-Unter **Erweitert** (zugeklappt) steuert man einen einzelnen Lauf und fixiert den ganzen Plan. Alle Felder sind
-optional; ein leeres Feld („Standard“) nimmt den Wert, den die IT eingestellt hat (siehe [betrieb.md](../betrieb.md)).
-
-1. **Startwert (Seed):** der Startwert für den Zufall der Planung, Standard 1. Gleiche Daten, gleicher
-   Ausgangsplan, gleicher Startwert und gleiche Schrittzahl ergeben denselben Plan, sofern die Planung vor dem
-   Zeitlimit endet. Ein anderer Startwert ergibt einen anderen, ähnlich guten Plan. **Wann ändern:** wenn man
-   eine zweite Variante sehen will.
-2. **Zeitlimit (s):** wie viele Sekunden die Planung höchstens rechnet, mindestens 5; leer nach der
-   Gründlichkeit (normal 3600). Ein Sicherheitsnetz für langsame Rechner.
-3. **Schrittzahl:** nach wie vielen geprüften Änderungen die Planung aufhört; leer nach der Gründlichkeit (normal
-   1 000 000). Unabhängig von der
-   Geschwindigkeit des Rechners, deshalb wiederholbar. **Wann ändern:** mehr Schritte für einen etwas besseren
-   Plan, wenn die Zeit da ist; weniger für einen schnellen Entwurf.
-4. **Plan fixieren:** fixiert alle Dienste und Ersatzruhetage des Monats. Eine spätere Planung ändert sie nicht
-   mehr; freie Tage bleiben offen. Meist reicht stattdessen **Nur Lücken füllen**.
-5. **Fixierungen lösen:** löst alle Fixierungen des Monats, auch die einzeln gesetzten, damit die nächste Planung
-   auch diese Zellen ändern darf. Vorgaben aus den **Eingaben** bleiben.
+- **Startwert (Seed):** der Startwert für den Zufall der Planung, Standard 1. Gleiche Daten, gleicher
+  Ausgangsplan, gleicher Startwert und gleiche Schrittzahl ergeben denselben Plan, sofern die Planung vor dem
+  Zeitlimit endet. Ein anderer Startwert ergibt einen anderen, ähnlich guten Plan. **Wann ändern:** wenn man
+  eine zweite Variante sehen will.
+- **Zeitlimit (s):** wie viele Sekunden die Planung höchstens rechnet, mindestens 5; leer nach der
+  Gründlichkeit (normal 3600). Ein Sicherheitsnetz für langsame Rechner.
+- **Schrittzahl:** nach wie vielen geprüften Änderungen die Planung aufhört; leer nach der Gründlichkeit (normal
+  1 000 000). Unabhängig von der
+  Geschwindigkeit des Rechners, deshalb wiederholbar. **Wann ändern:** mehr Schritte für einen etwas besseren
+  Plan, wenn die Zeit da ist; weniger für einen schnellen Entwurf.
 
 Die **Bewertung** des Plans in Worten steht unter **Prüfen**, siehe [Kennzahlen des Plans](#kennzahlen-des-plans).
 

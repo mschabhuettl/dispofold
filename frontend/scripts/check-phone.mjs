@@ -118,6 +118,15 @@ try {
     check(`${path}: open legend fits the phone`, o.scroll <= WIDTH && o.out.length === 0, JSON.stringify(o));
     await page.keyboard.press('Escape');
   }
+  // the open menu Plan and the line of own planning values fit the phone
+  await page.evaluate(() => localStorage.setItem('planning-values', JSON.stringify({ seed: 7, timeLimit: 60, moveLimit: 20000 })));
+  await open(page, 'plan');
+  await page.locator('button[aria-controls="plan-menu"]').click();
+  const planMenu = await overflow(page);
+  check('Dienstplan: the open menu Plan and the planning values line fit the phone', await page.locator('#planning-values p').isVisible()
+    && await page.locator('#plan-menu').isVisible() && planMenu.scroll <= WIDTH && planMenu.out.length === 0, JSON.stringify(planMenu));
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => localStorage.removeItem('planning-values'));
   await open(page, 'pruefen');
   await page.locator('#check-notes > summary').click();
   let expanded = await overflow(page);

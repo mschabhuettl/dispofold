@@ -197,8 +197,8 @@ Zugeklappt. Darin:
 | sehr gründlich | 10 000 000 | etwa 35 bis 80 Minuten | für den endgültigen Plan eines Monats |
 
 Ausnahme Demodaten: Solange „normal“ eingestellt ist, plant **Planen** die mitgelieferten Demodaten mit den
-250 000 Schritten von „schnell“, damit eine Vorführung nicht sieben Minuten wartet; eine **Schrittzahl**
-unter **Erweitert** beim Planen oder eine andere Gründlichkeit gilt wie sonst. Eigene Daten plant es immer mit der eingestellten
+250 000 Schritten von „schnell“, damit eine Vorführung nicht sieben Minuten wartet; eine eigene
+**Schrittzahl** (siehe [Eigene Planungswerte](planen.md#eigene-planungswerte)) oder eine andere Gründlichkeit gilt wie sonst. Eigene Daten plant es immer mit der eingestellten
 Gründlichkeit.
 
 Die Dauer hängt vom Rechner und von der Größe des Monats ab, mit weniger Personen ist sie kürzer. Die Zahl der

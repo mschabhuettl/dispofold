@@ -32,6 +32,11 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   **Übernehmen** laden, in der Klappe **Korrekturdatei laden**; der Hinweis, solange es keine Korrekturen gibt, öffnet
   sie. Eine Vorschau von vorher fällt nach dem Laden weg und wird neu gezeigt. Die Datensatz-Datei hat weder Hinweis
   noch Klappe (siehe [Daten](docs/anleitung/daten.md#korrekturdatei-laden)).
+- Dienstplan: **Plan fixieren** und **Fixierungen lösen** stehen jetzt im Menü **Plan** neben **Planen**, der
+  Abschnitt **Erweitert** fällt dort weg. Startwert, Zeitlimit und Schrittzahl stehen unter
+  **Einstellungen → Für Fachleute**, Teil **Planung**, und gelten je Browser. Weicht ein Wert ab, steht im
+  Dienstplan die Zeile **Eigene Planungswerte aktiv**, auch nach dem Neuladen und für andere im selben Browser, mit
+  **Auf Standard zurücksetzen** (siehe [Planen](docs/anleitung/planen.md#eigene-planungswerte)).
 
 ## 0.57.0 (2026-12-15)
 
