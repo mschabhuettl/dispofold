@@ -257,7 +257,7 @@ jobs:
           scripts/release/image-platforms.py images-out/dispofold-0.0.0-images-arm64.tar.gz arm64
       - name: Registry steps of the release
         run: |
-          digest() { docker buildx imagetools inspect "$1" | awk '$1 == "Digest:" { print $2; exit }'; }
+          digest() { docker buildx imagetools inspect "$1" | awk '$1 == "Digest:" && !d { d = $2 } END { print d }'; }
           tags() { curl -fsS "http://${1%%/*}/v2/${1#*/}/dispofold-$2/tags/list" | jq -r '.tags | sort | join(" ")'; }
           expect() { [ "$1" = "$2" ] || { echo "expected '$2', got '$1'" >&2; exit 1; }; }
           scripts/release/push-images.sh 0.0.0 "$REG" manifest
@@ -272,6 +272,7 @@ jobs:
           scripts/release/check-registry-images.sh 0.0.0 "$REG" "$HUB"
           scripts/release/check-registry-images.sh 0.0.0 "$HUB"
           # a checkout without tags: 0.0.0 counts as the newest version
+          export ALLOW_UNTAGGED=1 # the version 0.0.0 of this check has no tag
           expect "$(scripts/release/image-tags.sh 0.0.0 | tr '\n' ' ')" "0.0.0 0.0 latest "
           PER_ARCH=1 scripts/release/push-images.sh 0.0.0 "$REG" promote
           scripts/release/push-images.sh 0.0.0 "$HUB" promote

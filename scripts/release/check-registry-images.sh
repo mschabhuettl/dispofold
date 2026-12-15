@@ -14,7 +14,7 @@ case "$(uname -m)" in
   aarch64) arch=arm64 ;;
   *) echo "unknown machine $(uname -m)" >&2; exit 1 ;;
 esac
-digest() { docker buildx imagetools inspect "$1" | awk '$1 == "Digest:" { print $2; exit }'; }
+digest() { docker buildx imagetools inspect "$1" | awk '$1 == "Digest:" && !d { d = $2 } END { print d }'; }
 for service in backend frontend; do
   if [ -n "$SECOND" ]; then
     a=$(digest "$REG/dispofold-$service:$VERSION")
