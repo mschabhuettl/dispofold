@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # The built-in updater with an AppImage (docs/release.md, "AppImage"): the launcher and Java runtime from inside the
 # AppImage take a signed update from a folder source into ~/.local/share/dispofold/versionen, and the next start,
-# from another path (an AppImage is mounted at a new place each time), runs the newer version. The AppImage file
-# itself stays unchanged. The program window is played by backend/src/test/desktop/ShellDriver.java.
+# from another path (an AppImage is mounted at a new place each time), runs the newer version. The program folder is
+# made read-only before the first start, as the mount of an AppImage is: the update must land in the user folder.
+# The launcher is started directly, not through AppRun and the shell; the program window is played by
+# backend/src/test/desktop/ShellDriver.java. The usual start over FUSE is tested by scripts/desktop/test-appimage.sh.
 # Usage: scripts/desktop/test-appimage-update.sh <AppImage> <signing key> <quarkus-app of the newer version> <newer version>
 #   The AppImage must be built with the public key of <signing key> (DISPOFOLD_UPDATE_PUBLIC_KEY of
 #   scripts/desktop/package.sh); the release key is never used. Needs: java 21 (for ShellDriver), curl, jq.
@@ -17,12 +19,11 @@ WORK=$(mktemp -d)
 PID=
 cleanup() {
   if [ -n "$PID" ] && kill -0 "$PID" 2>/dev/null; then kill "$PID"; wait "$PID" || true; fi
+  chmod -R u+w "${WORK:?}"
   rm -rf "${WORK:?}"
 }
 trap cleanup EXIT
 fail() { echo "appimage update: FAILED, $*"; [ -f "$WORK/launcher.log" ] && tail -n 40 "$WORK/launcher.log"; exit 1; }
-before=$(sha256sum "$IMG" | cut -d' ' -f1)
-
 (cd "$WORK" && "$IMG" --appimage-extract > /dev/null)
 jar=$(find "$WORK/squashfs-root" -path '*/app/dispofold-launcher.jar' | head -n 1)
 [ -n "$jar" ] || fail "no launcher in the AppImage"
@@ -64,6 +65,8 @@ api() { # api <method> <path> [curl args...]: the body
 }
 quit() { touch "$STATE.quit"; wait "$PID" || true; PID=; }
 
+# read-only like a mount; a write into it would fail the test
+chmod -R a-w "$WORK/squashfs-root"
 start "$WORK/squashfs-root/$rel"
 wait_ready "$OLD" || fail "first start of $OLD"
 api PUT /api/desktop/update/settings -H 'Content-Type: application/json' \
@@ -80,8 +83,5 @@ quit
 mv "$WORK/squashfs-root" "$WORK/second-mount"
 start "$WORK/second-mount/$rel"
 wait_ready "$NEW" || fail "the next start did not run $NEW"
-echo "ok: the next start runs $NEW"
+echo "ok: the next start runs $NEW, the program folder read-only throughout (application renewed in the user folder)"
 quit
-
-[ "$(sha256sum "$IMG" | cut -d' ' -f1)" = "$before" ] || fail "the AppImage file changed"
-echo "ok: the AppImage file is unchanged (application renewed in the user folder only)"
