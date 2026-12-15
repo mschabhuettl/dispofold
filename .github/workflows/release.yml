@@ -183,7 +183,7 @@ jobs:
     # latest and <major>.<minor> (scripts/release/image-tags.sh) only after the pushed images passed images-check
     # and every other part of the release succeeded (the jobs publish needs); if anything fails, they stay where
     # they were and the release stays a draft
-    needs: [version, images, images-check, desktop-linux, desktop-windows, desktop-arm, desktop-flatpak]
+    needs: [version, images, images-check, desktop-linux, desktop-windows, desktop-arm, desktop-flatpak, desktop-appimage]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -609,12 +609,13 @@ jobs:
 
   publish:
     # Publishes the draft only when every upload job succeeded.
-    needs: [images, images-check, promote-images, desktop-linux, desktop-windows, desktop-arm, desktop-flatpak]
+    needs: [images, images-check, promote-images, desktop-linux, desktop-windows, desktop-arm, desktop-flatpak,
+      desktop-appimage]
     if: >-
       always() && needs.images.result == 'success' && needs.images-check.result == 'success'
       && needs.promote-images.result == 'success' && needs.desktop-linux.result == 'success'
       && needs.desktop-windows.result == 'success' && needs.desktop-arm.result == 'success'
-      && needs.desktop-flatpak.result == 'success'
+      && needs.desktop-flatpak.result == 'success' && needs.desktop-appimage.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
