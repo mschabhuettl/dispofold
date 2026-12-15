@@ -54,7 +54,7 @@ Dispofold steht unter `AGPL-3.0-only`. Die Lizenzen unten sind damit vereinbar:
 | Eclipse Temurin (Docker-Images) | 21 | GPL 2.0 mit Classpath Exception | Java-Laufzeit |
 | Apache httpd (Docker-Image `httpd:2.4-alpine`, nur `htpasswd`) | 2.4 | Apache 2.0 | nur `scripts/make-env.sh` für Test-Stacks, nicht ausgeliefert |
 | pytest, ruff | siehe `tools/demodata/requirements-dev.txt` | MIT | nur Tests und Lint des Demodaten-Generators |
-| GTK 3, WebKitGTK 4.1, GLib, libsoup 3 und ihre Abhängigkeiten (Pakete von Ubuntu 22.04) | Ubuntu 22.04 | überwiegend LGPL 2.1 oder später, dazu BSD, MIT und weitere freie Lizenzen der Pakete | im AppImage (`usr/lib`), von linuxdeploy mitgenommen; die Copyright-Dateien der Pakete liegen im AppImage unter `usr/share/doc/` |
+| GTK 3, WebKitGTK 4.1, GLib, libsoup 3 und ihre Abhängigkeiten (Pakete von Ubuntu 22.04) | Ubuntu 22.04 | überwiegend LGPL 2.1 oder später, dazu BSD, MIT und weitere freie Lizenzen der Pakete | im AppImage (`usr/lib`), von linuxdeploy mitgenommen; die Copyright-Datei jedes Pakets, dessen Bibliotheken es mitbringt, liegt im AppImage unter `usr/share/doc/<Paket>/copyright`, die Pakete mit ihren Versionen in `usr/share/doc/PACKAGES.txt` (der Bau scheitert, wenn eine fehlt) |
 | AppImage type2-runtime (statisch gelinkt mit libfuse 3, squashfuse, zstd, zlib und musl) | 20251108 | MIT; libfuse LGPL 2.1, squashfuse BSD-2-Clause, zstd BSD-3-Clause, zlib zlib-Lizenz, musl MIT | Laufzeit am Anfang jeder AppImage-Datei; Quelltext mit Bauanleitung der statischen Bibliotheken: <https://github.com/AppImage/type2-runtime/tree/20251108> |
 | AppRun (aus `tauri-apps/binary-releases`, Release `apprun-old`) | apprun-old | MIT | Startprogramm im AppImage |
 

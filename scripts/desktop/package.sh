@@ -98,12 +98,21 @@ case "$TARGET" in
     # appimagetool. LINUXDEPLOY_EXCLUDED_LIBRARIES: libjvm.so is part of the bundled Java runtime
     # (runtime/lib/server), loaded by its java launcher; linuxdeploy, which follows the dependencies of every ELF
     # file in the AppImage, would look for it on the system.
-    LDAI_RUNTIME_FILE=${XDG_CACHE_HOME:-$HOME/.cache}/dispofold/appimage-runtime-$(uname -m) \
-      LINUXDEPLOY_EXCLUDED_LIBRARIES='libjvm.so' tauri --bundles appimage --verbose # --verbose: linuxdeploy's output
+    # (--verbose: the output of linuxdeploy in the log)
+    appimage() {
+      LDAI_RUNTIME_FILE=${XDG_CACHE_HOME:-$HOME/.cache}/dispofold/appimage-runtime-$(uname -m) \
+        LINUXDEPLOY_EXCLUDED_LIBRARIES='libjvm.so' tauri --bundles appimage --verbose "$@"
+      images=(target/release/bundle/appimage/Dispofold_"${VERSION}"_*.AppImage)
+      [ "${#images[@]}" = 1 ] || { echo "expected one AppImage: ${images[*]}"; exit 1; }
+    }
+    appimage
+    # a second time with the copyright file of each Ubuntu package whose libraries the first one bundles, and the
+    # list of these packages with their versions (THIRD_PARTY.md); the build fails if one is missing
+    "$ROOT/scripts/desktop/appimage-licences.sh" config "${images[0]}" "$STAGE/appimage-licences"
+    appimage --config "$STAGE/appimage-licences/tauri.json"
+    "$ROOT/scripts/desktop/appimage-licences.sh" check "${images[0]}"
     "$ROOT/scripts/desktop/appimage-tools.sh" --check
     no_build_paths target/release/dispofold
-    images=(target/release/bundle/appimage/Dispofold_"${VERSION}"_*.AppImage)
-    [ "${#images[@]}" = 1 ] || { echo "expected one AppImage: ${images[*]}"; exit 1; }
     cp "${images[0]}" "$OUT/Dispofold-$VERSION-linux-$(uname -m).AppImage"
     "$ROOT/scripts/desktop/check-appimage-runtime.py" \
       "${XDG_CACHE_HOME:-$HOME/.cache}/dispofold/appimage-runtime-$(uname -m)" "${images[0]}"

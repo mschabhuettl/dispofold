@@ -25,6 +25,7 @@ on:
     paths:
       - scripts/desktop/appimage-tools.sh
       - scripts/desktop/check-appimage-runtime.py
+      - scripts/desktop/appimage-licences.sh
       - scripts/desktop/package.sh
       - scripts/desktop/selftest-package.sh
       - scripts/desktop/test-appimage.sh
