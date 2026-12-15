@@ -60,7 +60,7 @@ export default async function run({ base, browser, check, shots }) {
   const tabs = await page.$$eval('.page-tabs a', (as) => as.map((a) => a.textContent));
   check('Daten übernehmen: Übernehmen, Zuordnung, Sichern', tabs.join('|') === 'Übernehmen|Zuordnung|Sichern', tabs.join('|'));
   check('intro with help link', (await page.locator('.page-intro a').count()) === 1);
-  check('the source is chosen', await page.isChecked('#source-sp5'));
+  check('the source is chosen', (await text(page, '#take-over-steps li[data-step="quelle"]'))?.endsWith('✓'));
   // the pages of earlier versions lead here
   for (const path of ['uebersicht', 'bericht', 'lauf-vergleich']) {
     await open(page, `${P}/${path}`, '#sp5-run');
