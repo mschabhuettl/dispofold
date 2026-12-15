@@ -980,8 +980,24 @@ try {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
     document.dispatchEvent(new Event('visibilitychange'));
   });
+  // A question asked while the page clock jumps is answered later in real time. Counted after the reset, or still out
+  // when the key is pressed (the page then asks only after the next interval), it made the idle checks fail now and
+  // then on a busy runner ("0 / 0"); so each count starts with nothing on its way, and the question after the key is
+  // awaited for up to one interval of the page clock.
   const stateAsked = [];
-  other.on('request', (r) => { if (r.url().endsWith(`/api/plans/${month}`)) stateAsked.push(r.url()); });
+  const stateOut = new Set();
+  other.on('request', (r) => { if (r.url().endsWith(`/api/plans/${month}`)) { stateAsked.push(r.url()); stateOut.add(r); } });
+  for (const event of ['requestfinished', 'requestfailed']) other.on(event, (r) => stateOut.delete(r));
+  /** Until every question asked has its answer, at most 10 s of real time. */
+  const settled = async () => {
+    for (let i = 0; i < 100 && stateOut.size; i++) await new Promise((r) => setTimeout(r, 100));
+  };
+  /** Whether a question comes after the page clock ran the given time, waiting up to 5 s of real time for it. */
+  const askedAfter = async (ms) => {
+    await other.clock.fastForward(ms);
+    for (let i = 0; i < 50 && !stateAsked.length; i++) await new Promise((r) => setTimeout(r, 100));
+    return stateAsked.length > 0;
+  };
   await other.clock.fastForward(95000);
   await new Promise((r) => setTimeout(r, 500));
   check('auto refresh: nothing asked while the tab is hidden', stateAsked.length === 0, String(stateAsked.length));
@@ -993,16 +1009,21 @@ try {
   check('auto refresh: asked right away when the tab is shown again', stateAsked.length > 0, String(stateAsked.length));
   // 15 minutes without input: no more requests on its own (the login still ends after inactivity); a key resumes
   await other.clock.fastForward(16 * 60 * 1000);
-  await new Promise((r) => setTimeout(r, 300));
+  await settled();
   stateAsked.length = 0;
   await other.clock.fastForward(61000);
   await new Promise((r) => setTimeout(r, 500));
+  await settled();
   const idleAsked = stateAsked.length;
   await other.keyboard.press('Shift');
-  await other.clock.fastForward(31000);
-  await new Promise((r) => setTimeout(r, 500));
-  check('auto refresh: stops after 15 minutes without input, a key resumes it', idleAsked === 0 && stateAsked.length > 0, `${idleAsked} / ${stateAsked.length}`);
-  // Ausgeben asks the same way: not while hidden, not after 15 minutes without input (the login can then end)
+  const idleResumed = await askedAfter(31000);
+  check('auto refresh: stops after 15 minutes without input, a key resumes it', idleAsked === 0 && idleResumed, `${idleAsked} / ${stateAsked.length}`);
+  // Ausgeben asks the same way: not while hidden, not after 15 minutes without input (the login can then end); its
+  // answers come late here, as from a busy server
+  await other.route(`**/api/plans/${month}`, async (route) => {
+    if (route.request().method() === 'GET') await new Promise((r) => setTimeout(r, 1500));
+    await route.continue().catch(() => {});
+  });
   await other.goto(`${base}/#/ausgeben`);
   await other.locator('#output-print').waitFor();
   const setVisible = (visible) => other.evaluate((v) => {
@@ -1010,23 +1031,24 @@ try {
     document.dispatchEvent(new Event('visibilitychange'));
   }, visible);
   await setVisible(false);
-  await new Promise((r) => setTimeout(r, 300));
+  await settled();
   stateAsked.length = 0;
   await other.clock.fastForward(95000);
   await new Promise((r) => setTimeout(r, 500));
   const outputHidden = stateAsked.length;
   await setVisible(true);
-  await new Promise((r) => setTimeout(r, 500));
+  await askedAfter(0);
   check('output: nothing asked while the tab is hidden, asked again when shown', outputHidden === 0 && stateAsked.length > 0,
     `${outputHidden} / ${stateAsked.length}`);
   await other.clock.fastForward(16 * 60 * 1000);
-  await new Promise((r) => setTimeout(r, 300));
+  await settled();
   stateAsked.length = 0;
   await other.clock.fastForward(61000);
   await new Promise((r) => setTimeout(r, 500));
+  await settled();
   const outputIdle = stateAsked.length;
   await other.keyboard.press('Shift');
-  await new Promise((r) => setTimeout(r, 500));
+  await askedAfter(11000);
   check('output: stops asking after 15 minutes without input, a key resumes it', outputIdle === 0 && stateAsked.length > 0,
     `${outputIdle} / ${stateAsked.length}`);
   await other.goto(`${base}/#/plan`);
