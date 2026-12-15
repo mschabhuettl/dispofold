@@ -25,6 +25,11 @@ Wo die Oberfläche erscheint:
   Loopback-Proxy also nicht (siehe [Flatpak](flatpak.md)).
 - **Snap:** ebenso immer im Programmfenster, auch mit `--browser`. Ein strikter Snap startet kein Programm des Rechners,
   und sein `xdg-open` reicht nur Webadressen weiter, nicht die Startdatei (siehe [Snap](snap.md)).
+- **AppImage:** wie Linux oben. Den Browser (und `xdg-settings`, das ihn nennt) startet das Programm ohne die
+  Variablen, die das AppImage auf sich selbst stellt (`GTK_PATH`, `GTK_EXE_PREFIX`, `GTK_IM_MODULE_FILE`,
+  `GIO_MODULE_DIR`, `GSETTINGS_SCHEMA_DIR`, `GDK_PIXBUF_MODULE_FILE`, `LD_LIBRARY_PATH` und jede andere, die in
+  `$APPDIR` zeigt) und ohne die `$APPDIR`-Einträge in `PATH` und `XDG_DATA_DIRS`: Der Browser des Systems lädt sonst
+  Module und Bibliotheken des AppImage. Siehe `appimage_free_env` in `desktop-shell/src/browser.rs`.
 
 In beiden Fällen ist das Programm der einzige Client der App: dasselbe Zeilenprotokoll, derselbe Beweis, dieselbe
 Challenge und derselbe Header `X-Dispofold-Session` (siehe unten). Der Browser bekommt das Geheimnis der App nie
