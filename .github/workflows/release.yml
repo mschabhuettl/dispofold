@@ -45,7 +45,7 @@ env:
   REGISTRY: ${{ github.event_name != 'workflow_dispatch' && vars.REGISTRY || '' }}
   DOCKERHUB_NAMESPACE: ${{ github.event_name != 'workflow_dispatch' && vars.DOCKERHUB_NAMESPACE || '' }}
   # the release's tag; in a dry run the draft's probe-<run id>
-  TAG: ${{ github.event_name == 'workflow_dispatch' && format('probe-{0}', github.run_id) || github.ref_name }}
+  RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && format('probe-{0}', github.run_id) || github.ref_name }}
   API: ${{ vars.API_URL || github.api_url }}
   UPLOAD_ORIGIN: ${{ vars.API_URL }}
 
@@ -118,7 +118,7 @@ jobs:
       - name: Draft release
         env:
           RELEASE_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || github.token }}
-        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$TAG" create
+        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$RELEASE_TAG" create
 
   images:
     needs: [version, draft]
@@ -197,7 +197,7 @@ jobs:
       - name: Upload to the release
         env:
           RELEASE_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || github.token }}
-        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$TAG" upload release-assets
+        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$RELEASE_TAG" upload release-assets
 
   images-check:
     # The pushed images as an operator gets them: pulled without a login, natively on amd64 and on arm64, started
@@ -239,6 +239,9 @@ jobs:
           fetch-depth: 0 # the release tags, compared by image-tags.sh
       # the buildx of the check run (imagetools create --prefer-index=false)
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - name: Tag v$VERSION in this checkout only, if the version has none yet (dry run; never pushed)
+        if: github.event_name == 'workflow_dispatch'
+        run: git rev-parse -q --verify "refs/tags/v$VERSION" > /dev/null || git tag "v$VERSION"
       - name: Tags of this version
         run: scripts/release/image-tags.sh "$VERSION"
       - name: REGISTRY
@@ -421,7 +424,7 @@ jobs:
       - if: hashFiles('packaging/repo/dispofold-packages.asc') != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: rpm-unsigned-x86_64
+          name: ${{ github.event_name == 'workflow_dispatch' && 'probe-' || '' }}rpm-unsigned-x86_64
           path: rpm-unsigned
           if-no-files-found: error
           retention-days: 1
@@ -442,7 +445,7 @@ jobs:
       - name: Upload to the release
         env:
           RELEASE_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || github.token }}
-        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$TAG" upload release-assets
+        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$RELEASE_TAG" upload release-assets
       - name: The deb for the snap (snap.yml)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -560,7 +563,7 @@ jobs:
       - name: Upload to the release
         env:
           RELEASE_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || github.token }}
-        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$TAG" upload release-assets
+        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$RELEASE_TAG" upload release-assets
 
   desktop-msix:
     # The MSIX package for the Microsoft Store (msix.yml) from the portable ZIP above, kept as an artifact of this run
@@ -630,7 +633,7 @@ jobs:
         env:
           RELEASE_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || github.token }}
         run: |
-          scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$TAG" upload release-assets \
+          scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$RELEASE_TAG" upload release-assets \
             --allow-published
 
   snap-missing:
@@ -687,7 +690,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D snaps -p '*.snap' -p "dispofold-$VERSION-snap-SHA256SUMS.txt"
+          gh release download "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" -D snaps -p '*.snap' -p "dispofold-$VERSION-snap-SHA256SUMS.txt"
           cd snaps
           sha256sum -c "dispofold-$VERSION-snap-SHA256SUMS.txt"
           test -f "dispofold_${VERSION}_amd64.snap" && test -f "dispofold_${VERSION}_arm64.snap"
@@ -743,7 +746,7 @@ jobs:
       - name: Upload to the release
         env:
           RELEASE_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || github.token }}
-        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$TAG" upload release-assets
+        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$RELEASE_TAG" upload release-assets
 
   flatpak-remote:
     # The project's own Flatpak repository on GitHub Pages (docs/release.md, flatpak/publish-remote.sh): the bundles
@@ -873,13 +876,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || github.token }}
         run: |
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D debs \
+          gh release download "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" -D debs \
             -p "Dispofold-$VERSION-linux-amd64.deb" -p "Dispofold-$VERSION-linux-arm64.deb"
       # the unsigned rpm files, each from the artefact of its build job by name
       - if: steps.gate.outputs.enabled == 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: rpm-unsigned-x86_64
+          name: ${{ github.event_name == 'workflow_dispatch' && 'probe-' || '' }}rpm-unsigned-x86_64
           path: rpm-x86_64
       - if: steps.gate.outputs.enabled == 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -912,7 +915,7 @@ jobs:
           cp packages/*.rpm rpm-signed/
           (cd rpm-signed && sha256sum -- *.rpm > "dispofold-$VERSION-rpm-SHA256SUMS.txt")
           scripts/release/package-sources.sh build packages apt-source site-packages/rpm \
-            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/"
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG/"
       - name: Lists signed
         # The other step with the key: only gpg runs with it
         if: steps.gate.outputs.enabled == 'true' && github.event_name != 'workflow_dispatch'
@@ -946,12 +949,12 @@ jobs:
         env:
           RELEASE_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || github.token }}
         run: |
-          scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$TAG" upload rpm-signed
-          scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$TAG" upload apt-source
+          scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$RELEASE_TAG" upload rpm-signed
+          scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$RELEASE_TAG" upload apt-source
       - if: steps.gate.outputs.enabled == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: package-repo
+          name: ${{ github.event_name == 'workflow_dispatch' && 'probe-' || '' }}package-repo
           path: site-packages
           if-no-files-found: error
           retention-days: 1
@@ -979,12 +982,12 @@ jobs:
           GH_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || github.token }}
         run: |
           # every deb and rpm of the draft: the check wants exactly the release's four
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D assets -p '*.deb' -p '*.rpm' \
+          gh release download "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" -D assets -p '*.deb' -p '*.rpm' \
             -p Packages -p Packages.gz -p Release -p InRelease -p Release.gpg
       - if: env.ENABLED == 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: package-repo
+          name: ${{ github.event_name == 'workflow_dispatch' && 'probe-' || '' }}package-repo
           path: site-packages
       - name: Tag v$VERSION in this checkout only, if the version has none yet (dry run; never pushed)
         if: env.ENABLED == 'true' && github.event_name == 'workflow_dispatch'
@@ -1002,7 +1005,7 @@ jobs:
         run: |
           newest=$(git tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
           RPM_BASE=
-          [ "$newest" != "v$VERSION" ] || RPM_BASE="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/"
+          [ "$newest" != "v$VERSION" ] || RPM_BASE="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG/"
           RPM_BASE=$RPM_BASE scripts/release/check-release-sources.sh \
             debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75 \
             fedora:43@sha256:f01112b9a1f1d0504ad962d9adfa401425033f8ab067e0a821904ebdde5b8ca5 \
@@ -1042,7 +1045,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || github.token }}
         run: |
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D new \
+          gh release download "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" -D new \
             -p "Dispofold-$VERSION-linux-amd64.deb" -p "Dispofold-$VERSION-linux-x86_64.rpm"
           # the highest published version below this one
           old=$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases -L 100 --json tagName \
@@ -1078,7 +1081,7 @@ jobs:
       - name: Publish the release
         env:
           RELEASE_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || github.token }}
-        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$TAG" publish
+        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$RELEASE_TAG" publish
 
   pages:
     # The documentation site of the released version on GitHub Pages, only after the release is published.
@@ -1114,7 +1117,7 @@ jobs:
         if: needs.package-repo.outputs.enabled == 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: package-repo
+          name: ${{ github.event_name == 'workflow_dispatch' && 'probe-' || '' }}package-repo
           path: site/packages
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
@@ -1151,7 +1154,8 @@ jobs:
 
   probe-cleanup:
     # Dry run only, also after a failure: deletes its draft probe-<run id> and nothing else
-    # (scripts/release/probe-cleanup.sh), then checks that nothing of the run is outside: no tag probe-<run id>, the
+    # (scripts/release/probe-cleanup.sh) and its artefacts but the self-test diagnostics
+    # (scripts/release/probe-artifacts.sh), then checks that nothing of the run is outside: no tag probe-<run id>, the
     # latest release still a vMAJOR.MINOR.PATCH one.
     needs: [draft, images, images-check, promote-images, desktop-linux, desktop-windows, desktop-msix, desktop-arm,
       desktop-snap, snap-upload, snap-missing, desktop-flatpak, package-repo, package-repo-check, package-repo-test]
@@ -1160,6 +1164,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write
+      actions: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -1167,7 +1172,11 @@ jobs:
       - name: Draft of the dry run deleted, no tag of it
         env:
           RELEASE_TOKEN: ${{ github.token }}
-        run: scripts/release/probe-cleanup.sh "${{ github.api_url }}" "${{ github.repository }}" "$TAG"
+        run: scripts/release/probe-cleanup.sh "$API" "${{ github.repository }}" "$RELEASE_TAG"
+      - name: Artefacts of the dry run deleted but the self-test diagnostics, none left
+        env:
+          RELEASE_TOKEN: ${{ github.token }}
+        run: scripts/release/probe-artifacts.sh "${{ github.api_url }}" "${{ github.repository }}" "${{ github.run_id }}"
       - name: The latest release is a real one
         env:
           GH_TOKEN: ${{ github.token }}
