@@ -28,6 +28,12 @@ on:
       - scripts/desktop/selftest-package.sh
       - scripts/desktop/test-appimage.sh
       - scripts/desktop/test-appimage-update.sh
+      - scripts/desktop/build-runtime.sh
+      - scripts/release/set-version.sh
+      - desktop-shell/**
+      - backend/pom.xml
+      - backend/src/main/java/app/dispofold/desktop/**
+      - backend/src/test/desktop/ShellDriver.java
       - .github/workflows/appimage.yml
   workflow_dispatch:
 
@@ -58,6 +64,11 @@ jobs:
         with:
           path: ~/.m2/wrapper/dists
           key: maven-wrapper-${{ runner.os }}-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Maven repository of the desktop builds (read only; a download per build failed now and then)
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.m2/repository
+          key: maven-desktop-${{ runner.os }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties', 'scripts/desktop/package.sh') }}
       - name: Maven of the wrapper (with retries)
         run: scripts/fetch-maven.sh
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -122,6 +133,10 @@ jobs:
           want=$(sed -n 's:.*<dispofold.update.public-key>\(.*\)</dispofold.update.public-key>.*:\1:p' backend/pom.xml)
           [ -n "$want" ] && [ "$got" = "$want" ] || { echo "update key in the AppImage: $got, expected $want"; exit 1; }
           echo "update key in the AppImage: the release's ($got)"
+          # the copyright files of the bundled Ubuntu packages (THIRD_PARTY.md)
+          n=$(find "$work/squashfs-root/usr/share/doc" -name copyright 2>/dev/null | wc -l)
+          echo "copyright files of bundled packages: $n"
+          [ "$n" -gt 0 ]
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: appimage-${{ matrix.runner }}
@@ -129,6 +144,7 @@ jobs:
           path: appimage-release/*.AppImage
           if-no-files-found: error
           retention-days: 3
+          overwrite: true # a rerun replaces it
 
   test:
     # without FUSE: on Ubuntu 24.04 (libfuse2 removed if the runner has it) and in containers without WebKitGTK
@@ -176,6 +192,7 @@ jobs:
             selftest/window-*.png
           if-no-files-found: ignore
           retention-days: 3
+          overwrite: true # a rerun replaces it
 
   upload:
     # only in the release: the tested AppImage files with their SHA-256 file
@@ -198,7 +215,8 @@ jobs:
         run: |
           cd release-assets
           ls -l
-          test -f "Dispofold-$VERSION-linux-x86_64.AppImage" && test -f "Dispofold-$VERSION-linux-aarch64.AppImage"
+          test -f "Dispofold-$VERSION-linux-x86_64.AppImage"
+          test -f "Dispofold-$VERSION-linux-aarch64.AppImage"
           sha256sum -- *.AppImage > "dispofold-$VERSION-appimage-SHA256SUMS.txt"
           cat "dispofold-$VERSION-appimage-SHA256SUMS.txt"
       - name: Upload to the release
