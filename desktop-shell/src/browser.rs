@@ -231,19 +231,19 @@ pub fn launch_dir(desktop_id: Option<&str>) -> PathBuf {
 }
 
 /// Variables that an AppImage's AppRun and its GTK hook point into the image.
-const APPIMAGE_VARS: [&str; 7] = [
+const APPIMAGE_VARS: [&str; 6] = [
     "GTK_PATH",
     "GTK_EXE_PREFIX",
     "GTK_IM_MODULE_FILE",
     "GIO_MODULE_DIR",
     "GSETTINGS_SCHEMA_DIR",
     "GDK_PIXBUF_MODULE_FILE",
-    "LD_LIBRARY_PATH",
 ];
 
 /// Environment for a program of the system started from an AppImage (`APPIMAGE` set), so that the system's browser
 /// loads no GTK or GIO modules and libraries of the image: without the variables above and any other variable that
-/// points into `$APPDIR`, and without the `$APPDIR` entries of `PATH` and `XDG_DATA_DIRS`. None outside an AppImage.
+/// points into `$APPDIR`, and without the `$APPDIR` entries of `PATH`, `XDG_DATA_DIRS` and `LD_LIBRARY_PATH` (the
+/// user's own entries stay; a list left empty goes). None outside an AppImage.
 pub fn appimage_free_env(env: Vec<(OsString, OsString)>) -> Option<Vec<(OsString, OsString)>> {
     if !env.iter().any(|(k, _)| k == "APPIMAGE") {
         return None;
@@ -256,7 +256,7 @@ pub fn appimage_free_env(env: Vec<(OsString, OsString)>) -> Option<Vec<(OsString
                 if APPIMAGE_VARS.iter().any(|n| k == n) {
                     return None;
                 }
-                if k == "PATH" || k == "XDG_DATA_DIRS" {
+                if k == "PATH" || k == "XDG_DATA_DIRS" || k == "LD_LIBRARY_PATH" {
                     let kept: Vec<_> =
                         std::env::split_paths(v).filter(|p| !p.as_os_str().is_empty() && !inside(p)).collect();
                     if kept.is_empty() {
@@ -555,6 +555,8 @@ mod tests {
                 ("HOME", "/home/u"),
                 ("PATH", "/usr/local/bin:/usr/bin"),
                 ("XDG_DATA_DIRS", "/usr/share:/usr/local/share"),
+                // the user's own library folder stays
+                ("LD_LIBRARY_PATH", "/opt/mine/lib"),
                 ("LANG", "de_AT.UTF-8"),
             ])
         );
@@ -566,6 +568,7 @@ mod tests {
             ("APPIMAGE", "/a/D.AppImage"),
             ("APPDIR", "/tmp/.mount_D"),
             ("XDG_DATA_DIRS", "/tmp/.mount_D/usr/share"),
+            ("LD_LIBRARY_PATH", "/tmp/.mount_D/usr/lib:/tmp/.mount_D/usr/lib64"),
             ("PATH", "/tmp/.mount_Dother/bin:/usr/bin"),
         ]))
         .unwrap();
