@@ -12,12 +12,17 @@ cd "$(git rev-parse --show-toplevel)"
 SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct)}
 export SOURCE_DATE_EPOCH
 # Rewriting timestamps needs a BuildKit container builder; the default Docker builder cannot do it.
+# Labels of the Open Container Initiative; the source address only in a CI run (the scripts hold no addresses).
+LABELS=(--label "org.opencontainers.image.version=$VERSION" --label "org.opencontainers.image.revision=$(git rev-parse HEAD)"
+  --label org.opencontainers.image.licenses=AGPL-3.0-only)
+[ -z "${GITHUB_REPOSITORY:-}" ] || LABELS+=(--label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY")
 docker buildx inspect dispofold-release >/dev/null 2>&1 || docker buildx create --name dispofold-release --driver docker-container >/dev/null
 build() {
   local service=$1
   shift
   docker buildx build --builder dispofold-release --build-arg SOURCE_DATE_EPOCH --provenance=false \
     --output type=docker,rewrite-timestamp=true ${ARCH:+--platform "linux/$ARCH"} \
+    --label "org.opencontainers.image.title=dispofold-$service" "${LABELS[@]}" \
     -t "$PREFIX/dispofold-$service:$VERSION" -t "$PREFIX/dispofold-$service:latest" "$@"
 }
 # Both are built from the repository root (demo dataset, LICENSE, THIRD_PARTY.md). MAVEN_SEED, if set, is a Maven
