@@ -606,6 +606,19 @@ jobs:
           echo "::warning::$msg"
           echo "### Snap: $msg" >> "$GITHUB_STEP_SUMMARY"
 
+  appimage-missing:
+    # The release does not wait for the AppImage files either; if they fail, it says so plainly.
+    needs: [desktop-appimage]
+    if: always() && needs.desktop-appimage.result != 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Warning
+        run: |
+          msg="The AppImage files are not in the release (desktop-appimage: ${{ needs.desktop-appimage.result }}). Rerun the failed jobs (docs/release.md, AppImage)."
+          echo "::warning::$msg"
+          echo "### AppImage: $msg" >> "$GITHUB_STEP_SUMMARY"
+
   snap-channel:
     # The Store's channel only for the newest release (scripts/release/snap-channel.sh): snapd moves everybody on the
     # channel to it, and a patch of an older minor would meet data of a newer version. Needs the release tags.
@@ -707,7 +720,8 @@ jobs:
 
   desktop-appimage:
     # The AppImage for x86_64 and aarch64 (appimage.yml): built with the release's update key, self-tested without
-    # FUSE, its updater tested on a twin with a throwaway key, uploaded with its SHA-256 file
+    # FUSE, its updater tested on a twin with a throwaway key, uploaded with its SHA-256 file. No condition of
+    # publish and promote-images, like the snaps: if it fails, appimage-missing warns.
     needs: [version, draft]
     permissions:
       contents: write

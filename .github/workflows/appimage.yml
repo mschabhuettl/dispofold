@@ -208,7 +208,8 @@ jobs:
           overwrite: true # a rerun replaces it
 
   upload:
-    # only in the release: the tested AppImage files with their SHA-256 file
+    # only in the release: the tested AppImage files with their SHA-256 file. No condition of publish (release.yml,
+    # appimage-missing), so it may come after the release is published.
     if: inputs.publish
     needs: [build, test]
     runs-on: ubuntu-latest
@@ -235,4 +236,6 @@ jobs:
       - name: Upload to the release
         env:
           RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
-        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload release-assets
+        run: |
+          scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload release-assets \
+            --allow-published

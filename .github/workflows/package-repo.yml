@@ -124,11 +124,11 @@ jobs:
         run: |
           scripts/release/test-release-upload.sh rpm-signed
           scripts/release/test-release-upload.sh apt-source
-          # an upload after publish only in snap-upload, nowhere else
+          # an upload after publish only for the parts that are no condition of publish: the AppImage and the snaps
           used=$(awk '/^  [a-z0-9-]+:$/ {job = $1} /^[^#]*--allow-published *$/ {print FILENAME " " job}' \
             .github/workflows/*.yml)
           echo "uploads after publish: $used"
-          [ "$used" = ".github/workflows/release.yml snap-upload:" ] || exit 1
+          [ "$used" = $'.github/workflows/appimage.yml upload:\n.github/workflows/release.yml snap-upload:' ] || exit 1
       - name: The sources checked as before publishing (the release's job package-repo-check)
         run: |
           mkdir assets

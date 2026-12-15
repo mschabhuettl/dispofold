@@ -225,7 +225,8 @@ Der Release-Workflow macht dann:
      gestartet (siehe [Flatpak](flatpak.md)). Der Release-Job lädt diese Bundles hoch.
    - **AppImage** (Job `desktop-appimage`, Workflow `appimage.yml`): `Dispofold-<version>-linux-x86_64.AppImage`
      und `Dispofold-<version>-linux-aarch64.AppImage` mit `dispofold-<version>-appimage-SHA256SUMS.txt`, gebaut,
-     geprüft und hochgeladen wie unter [AppImage](#appimage) beschrieben.
+     geprüft und hochgeladen wie unter [AppImage](#appimage) beschrieben; kein Tor für das Release (Job
+     `appimage-missing` warnt).
 
    Jeder dieser Teile lädt seine Dateien mit einer eigenen `*-SHA256SUMS.txt` hoch.
 4. Erst wenn alle Teile erfolgreich waren, wird der Entwurf **veröffentlicht**. Scheitert ein
@@ -311,6 +312,10 @@ mit der Version des Tags auf):
   `libfuse2`: Das AppImage hängt sich über FUSE 3 schreibgeschützt ein (geprüft in `/proc/mounts`), so wie es ein
   Nutzer startet.
 - **Hochladen:** nur im Release, nach allen Tests, mit `dispofold-<version>-appimage-SHA256SUMS.txt`.
+
+**Kein Tor für das Release:** Das AppImage ist wie die Snaps keine Bedingung von `publish` und `promote-images`.
+Scheitert es, erscheint das Release ohne AppImage, und der Job `appimage-missing` warnt in der Zusammenfassung des
+Laufs; der Upload darf deshalb nach dem Veröffentlichen kommen. Nachholen mit „Re-run failed jobs“.
 
 Nicht getestet: echte Desktop-Umgebungen (der Test läuft unter einem X-Server-Ersatz), Wayland, das Einhängen über
 FUSE auf aarch64 und in den Containern, der Updater im eingehängten AppImage, der Browsermodus mit einem echten
