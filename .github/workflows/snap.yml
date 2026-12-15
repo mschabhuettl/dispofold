@@ -172,11 +172,25 @@ jobs:
           }
           sums() { (cd "$data" && find daten/db versionen/state.json -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum); }
           # a normal start: the lock it takes shows the data folder; none in a revision's folder
+          # snap run moves the program into a scope of the snap's own (snap.dispofold.dispofold-<id>.scope), which
+          # stopping snap-normal leaves running, and snap revert refuses while it runs: stop those scopes as well and
+          # wait until none is active
+          snap_apps() {
+            systemctl --user list-units 'snap.dispofold.*.scope' --state=active --no-legend
+            systemctl list-units 'snap.dispofold.*.scope' --state=active --no-legend
+          }
+          stop_snap_apps() {
+            systemctl --user stop 'snap.dispofold.*.scope'
+            sudo systemctl stop 'snap.dispofold.*.scope'
+            for _ in $(seq 1 30); do [ -z "$(snap_apps)" ] && return; sleep 1; done
+            echo "the snap's apps still run:"; snap_apps; exit 1
+          }
           default_folder() {
             rm -f "$data/daten/dispofold.lock"
             systemd-run --user --unit=snap-normal --collect -E HOME -E PATH -E DISPLAY=:77 /snap/bin/dispofold
             for _ in $(seq 1 60); do [ -e "$data/daten/dispofold.lock" ] && break; sleep 1; done
             systemctl --user stop snap-normal
+            stop_snap_apps
             [ -e "$data/daten/dispofold.lock" ] || { echo "no lock in $data"; find "$HOME/snap" -name dispofold.lock; exit 1; }
             if find "$HOME/snap/dispofold" -path "$HOME/snap/dispofold/x*" -name dispofold.lock | grep -q .; then
               echo "a lock in a revision's folder"; exit 1
