@@ -171,11 +171,13 @@ Der Release-Workflow macht dann:
      SHA-256-Datei, `docker-compose.yml` und `env.example` an das Release und pusht die Images in die Registry,
      wenn `REGISTRY` gesetzt ist: je Plattform als `<version>-amd64` und `<version>-arm64`, dazu `<version>` für
      beide. Danach prüft **images-check** die gepushten Images so, wie ein Betreiber sie bekommt: ohne Anmeldung
-     gezogen, nativ auf amd64 und auf arm64, mit `docker-compose.yml` gestartet und mit dem Rauchtest geprüft. Erst
+     gezogen, nativ auf amd64 und auf arm64, mit `docker-compose.yml` gestartet und mit dem Rauchtest geprüft, und
+     zwar genau die Images, die `images` gepusht hat (ihre Digests gehen an alle folgenden Image-Jobs). Erst
      dann, und erst wenn auch alle anderen Teile des Releases (Linux, Windows, macOS und arm64, Flatpak) erfolgreich
      waren, setzt **promote-images** `latest`, `latest-amd64`, `latest-arm64` und `<major>.<minor>`, und zwar nur,
      wenn die Version die höchste ist bzw. der höchste Patch ihrer Minor (`scripts/release/image-tags.sh`): Ein
-     Patch einer älteren Minor verschiebt `latest` nicht. Beide Jobs braucht die Veröffentlichung.
+     Patch einer älteren Minor verschiebt `latest` nicht. Die Tags zeigen auf die geprüften Digests, Tag für Tag
+     für beide Images, `latest` zuletzt. Beide Jobs braucht die Veröffentlichung.
    - **Docker Hub** (nur mit `DOCKERHUB_NAMESPACE`, Jobs `dockerhub`, `dockerhub-arm64`, `dockerhub-promote`,
      nach `promote-images`): kopiert `<version>` unverändert aus `REGISTRY` (gleiche Digests), prüft, dass beide
      Repositories öffentlich sind, testet die Images wie oben auf amd64 (mit Vergleich der Digests) und arm64 und
@@ -274,6 +276,10 @@ Fedora-, Debian- und Ubuntu-Containern und auf aarch64.
 neu starten. Das ist sicher: Ein Upload ersetzt eine vorhandene Datei gleichen Namens im Release, statt zu scheitern.
 Mit SignPath gilt für den Windows-Teil die Einschränkung unter
 [Was sich am Release ändert](#was-sich-am-release-ändert).
+**Nicht den ganzen Lauf eines schon veröffentlichten Releases neu starten**, nur die fehlgeschlagenen Jobs: Der Job
+`images` würde `<version>` neu bauen und in die Registry pushen (das `backend`-Image ist nicht bitgleich), und die
+Images unter `<version>` wären andere als die geprüften. `promote-images` und `dockerhub-promote` lassen sich
+dagegen gefahrlos wiederholen: Sie setzen die Tags erneut auf die geprüften Images.
 Muss der Code geändert werden, das Tag auf dem alten Commit lassen und eine neue Version taggen (zum Beispiel
 `v1.0.1`). Ein schon veröffentlichtes Tag nicht verschieben.
 
