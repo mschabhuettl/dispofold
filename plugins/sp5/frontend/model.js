@@ -73,6 +73,12 @@ export function firstItems(report, run) {
   ].filter(Boolean);
 }
 
+/** What blocks the planning, of what to look at first: an option to change, or shifts with duties without a rule. */
+export const isBlocker = (item) => Boolean(item.option) || item.kind === 'unmapped';
+
+/** The blockers of a run (firstItems): for the tick "Trotzdem weiter" of the guided flow. */
+export const blockerItems = (report, run) => firstItems(report, run).filter(isBlocker);
+
 /**
  * The rows grouped by row type, in the order of ROW_TYPES, then unknown types in the order they come: [{ type, columns,
  * rows }]. columns: the type's columns that one of its rows fills, then any other filled column (in the order of the

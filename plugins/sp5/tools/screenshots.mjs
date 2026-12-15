@@ -5,14 +5,14 @@
 // pinned commit of sp5-export), and that generator's example mapping:
 //   cd frontend && BASE_URL=http://localhost:8080 APP_USER=planer APP_PASSWORD=... \
 //     node ../plugins/sp5/tools/screenshots.mjs <mapping.json> ../plugins/sp5/docs/img
-// First the ten steps of the beginner page (echte-daten-*.png, echte-daten.md) through the interface as a planner does
-// them, in the month a fresh instance shows first: switch the plugin on, Einrichten, choose and save the folder, the
-// mapping by the assistant in one click, Einlesen of January 2027 (with the note above Übernehmen of a first run
-// without any corrections), its report, Übernehmen and its month in the plan. Then the generator's mapping is set and
-// January imported again, a person and a person's exclusion are changed in Dispofold, January is read again and the
-// pages are taken as a planner sees them, with the proposals for an empty mapping; last the note above Übernehmen when
-// January is closed. It replaces the master data: never against production. Every request to another host is blocked. At the end
-// scripts/optimize-png.py shrinks the files.
+// First the ten steps of the beginner page (echte-daten-*.png, echte-daten.md) through the guided flow as a planner
+// goes it, in the month a fresh instance shows first: switch the plugin on, Einrichten, the step Ordner, the step
+// Zuordnung with "Vorschläge annehmen", Monat einlesen of January 2027, its result and report, Übernehmen past the
+// blockers (with the note of a first import without any corrections) and its month in the plan. Then the generator's
+// mapping is set and January imported again, a person and a person's exclusion are changed in Dispofold, January is
+// read again in the short form and the pages are taken as a planner sees them, with the proposals for an empty
+// mapping; last the note in the result when January is closed. It replaces the master data: never against
+// production. Every request to another host is blocked. At the end scripts/optimize-png.py shrinks the files.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -86,6 +86,9 @@ async function shot(name, outlined = [], toast = false) {
   console.log('saved', path);
 }
 
+/** Of the selectors, those on the page now (for frames around what a run may or may not show). */
+const present = async (list) => (await Promise.all(list.map(async (sel) => ((await page.locator(sel).count()) ? sel : null)))).filter(Boolean);
+
 const scrollTo = (selector) => page.locator(selector).first().evaluate((e) => e.scrollIntoView({ block: 'center' }));
 const toastSays = (text) => page.locator('#toast', { hasText: text }).waitFor();
 
@@ -114,70 +117,82 @@ try {
   await page.locator('#nav a').first().waitFor();
 
   // the beginner page, step by step in the month a fresh instance shows first
-  const tab = (name) => page.locator('.page-tabs a', { hasText: name }).click();
   // 1. Einstellungen → Erweiterungen: switched on (the confirmation is accepted), the program shows itself again
   await open('erweiterungen');
   await shot('erweiterungen', ['.page-tabs a[aria-current="page"]', 'section.extension label.check']);
   await page.check('#ext-sp5');
   await page.locator('#sp5-set-up').waitFor();
   await shot('echte-daten-01-einschalten', ['#sp5-set-up']);
-  // 2. Einrichten: Daten übernehmen → Übernehmen with this source; the allowed place, then its subfolder
+  // 2. Einrichten: Daten übernehmen at the step Ordner; the allowed place, then its subfolder (saved at once)
   await page.click('#sp5-set-up');
   await page.locator('#sp5-folder option').first().waitFor({ state: 'attached' });
   await page.locator('.folder-picker .folder-list button', { hasText: 'ordner/' }).click();
-  await page.locator('.folder-picker p.muted[aria-live]', { hasText: 'ordner' }).waitFor();
+  await page.locator('#sp5-folder-found').waitFor();
   await scrollTo('.folder-picker');
-  await shot('echte-daten-02-ordner', ['.folder-picker p.muted[aria-live]', '#sp5-folder-save']);
-  // 3. saved: the people found, the mapping still missing
-  await page.click('#sp5-folder-save');
-  await toastSays('Ordner gespeichert');
-  await page.locator('#sp5-source-line', { hasText: 'gefunden' }).waitFor();
+  await shot('echte-daten-02-ordner', ['.folder-picker p.muted[aria-live]', '#sp5-folder-found']);
+  // 3. Weiter: the step Zuordnung, the mapping still missing
+  await page.locator('#take-over-next:not([disabled])').waitFor();
+  await page.click('#take-over-next');
+  await page.locator('#sp5-mapping-status p').waitFor();
   await page.evaluate(() => scrollTo(0, 0));
-  await shot('echte-daten-03-quelle', ['#sp5-source-line', '#sp5-mapping-line a']);
-  // 4. Zuordnung einrichten: the assistant with the proposals and the areas they bring
-  await page.click('#sp5-mapping-line a');
+  await shot('echte-daten-03-quelle', ['#take-over-steps', '#sp5-mapping-accept']);
+  // the assistant of the tab Zuordnung, for its page (nothing saved there)
+  await open('plugin/sp5/zuordnung');
   await page.locator('#sp5-assistant-take').waitFor();
-  await shot('echte-daten-04-assistent', ['#sp5-assistant-count', '#sp5-assistant-take']);
   await clip('assistent', ['#sp5-assistant']);
-  // 5. taken and saved with one click; a choice left is taken with its first area and saved too
-  await page.click('#sp5-assistant-take');
-  await page.locator('#sp5-assistant-done').waitFor();
-  await shot('echte-daten-05-gespeichert', ['#sp5-assistant-done'], true);
-  if (await page.locator('#sp5-assistant-done', { hasText: 'Wahl' }).count()) {
+  await open('uebernehmen/sp5/zuordnung');
+  await page.locator('#sp5-mapping-accept').waitFor();
+  // 4. Vorschläge annehmen: taken and saved with one click, the areas they brought named
+  await page.click('#sp5-mapping-accept');
+  await page.locator('#sp5-mapping-accepted').waitFor();
+  await shot('echte-daten-04-assistent', await present(['#sp5-mapping-accepted', '#sp5-mapping-areas']), true);
+  // 5. a choice left is taken with its first area on the tab and saved too; then the step says the mapping is saved
+  if (await page.locator('#sp5-mapping-accepted', { hasText: 'Wahl' }).count()) {
+    await open('plugin/sp5/zuordnung');
     await page.click('#sp5-propose');
     await page.locator('#sp5-proposals-summary, #sp5-proposals-none').first().waitFor();
     const choice = page.locator('#sp5-proposals button', { hasText: /^Annehmen: / });
     while (await choice.count()) await choice.first().click();
     await page.click('#sp5-map-save');
     await toastSays('Zuordnung gespeichert');
+    await open('uebernehmen/sp5/zuordnung');
   }
-  // 6. Übernehmen: the month, Einlesen (nothing changes yet)
-  await tab('Übernehmen');
+  await page.locator('#sp5-mapping-saved').waitFor();
+  await page.locator('#take-over-next:not([disabled])').waitFor();
+  await shot('echte-daten-05-gespeichert', ['#sp5-mapping-saved', '#take-over-next']);
+  // 6. Weiter: the month, Einlesen (nothing changes yet)
+  await page.click('#take-over-next');
   await page.locator('#sp5-run-month').waitFor();
   // the synthetic folder has no months before January: the demand as entered in Schichtplaner 5 (echte-daten.md, step 6)
-  await page.locator('#sp5-source').evaluate((d) => { d.open = true; });
+  await page.locator('#sp5-options-box').evaluate((x) => { x.open = true; });
   await page.selectOption('#sp5-demand', 'sp5');
   await page.locator('#sp5-options-saved', { hasText: 'gespeichert' }).waitFor();
-  await page.locator('#sp5-source').evaluate((d) => { d.open = false; });
+  await page.locator('#sp5-options-box').evaluate((x) => { x.open = false; });
   await page.selectOption('#sp5-run-month', month);
   await shot('echte-daten-06-einlesen', ['#sp5-run-month', '#sp5-run', '#sp5-run-note']);
-  // 7. the result; before the first import, with no corrections at all: the note above Übernehmen
+  // 7. the result, on its own step after Einlesen; what blocks the planning above Weiter
   await page.click('#sp5-run');
   await page.locator('#sp5-run-summary').waitFor();
-  await page.locator('#take-over-source .corrections-hint .alert').waitFor();
+  await page.locator('#take-over-next').waitFor();
   await scrollTo('#sp5-run-summary');
-  await shot('echte-daten-07-ergebnis', ['#sp5-report-verdict', '#sp5-run-summary .kpis', '#sp5-take-what']);
-  await clip('hinweis', ['#h-sp5-import', '#take-over-source .corrections-hint']);
+  await shot('echte-daten-07-ergebnis', await present(['#sp5-report-verdict', '#sp5-run-summary .kpis', '#take-over-blockers:not([hidden])']));
   // 8. the report, in the result
   await page.click('#sp5-details-report summary');
   await page.locator('#sp5-report-count').waitFor();
   await scrollTo('#sp5-details-report');
   await shot('echte-daten-08-bericht', ['#sp5-details-report summary', '#sp5-report-count']);
-  // 9. Übernehmen, without keeping anything: the month of the run is chosen
+  // 9. Weiter (past the blockers), Übernehmen without keeping anything: the month of the run is chosen; before the
+  // first import, with no corrections at all, the note above Übernehmen
   await page.click('#sp5-details-report summary');
-  await page.uncheck('#plugin-keep-sp5');
-  await page.click('[data-import-run="sp5"]');
-  const summary = page.locator('#take-over-source .alert', { hasText: 'Übernahme aus' });
+  if (await page.locator('#take-over-anyway').isVisible()) await page.check('#take-over-anyway');
+  await page.locator('#take-over-next:not([disabled])').waitFor();
+  await page.click('#take-over-next');
+  await page.locator('#take-over-run').waitFor();
+  await page.locator('.corrections-hint .alert').waitFor();
+  await clip('hinweis', ['#take-over-what', '.corrections-hint']);
+  await page.uncheck('#take-over-keep');
+  await page.click('#take-over-run');
+  const summary = page.locator('#take-over-result .alert', { hasText: 'Übernahme aus' });
   await summary.waitFor({ timeout: 60000 });
   console.log('import result:', (await summary.innerText()).replace(/\s+/g, ' '));
   await scrollTo('#import-check-areas');
@@ -200,7 +215,7 @@ try {
   d = await api('GET', '/api/dataset');
   await api('PUT', `/api/dataset/people/${second.id}/excluded`, true, { 'If-Match': String(d.revision) });
 
-  // Übernehmen: January read, the page as a whole; the source with its options
+  // Daten übernehmen, set up: the short form; January read, the page as a whole; the options
   const read = async () => {
     await page.selectOption('#sp5-run-month', month);
     await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/plugins/sp5/lauf') && r.request().method() === 'POST'), page.click('#sp5-run')]);
@@ -210,16 +225,16 @@ try {
   await open('uebernehmen/sp5');
   await read();
   await shot('uebersicht');
-  await page.click('#sp5-source summary');
+  await page.click('#sp5-options-box > summary');
   await page.click('#sp5-advanced summary');
-  await clip('optionen', ['#sp5-source']);
-  await page.click('#sp5-source summary');
+  await clip('optionen', ['#sp5-options-box']);
+  await page.click('#sp5-options-box > summary');
 
-  // Übernehmen keeping the changes made in Dispofold: its preview
-  await page.check('#plugin-keep-sp5');
-  await page.click('[data-import-run="sp5"]');
-  await page.locator('#import-preview').waitFor();
-  await clip('import', ['#h-sp5-import', '#import-preview']);
+  // Übernehmen keeping the changes made in Dispofold: its preview right below
+  await page.locator('#take-over-run').waitFor();
+  if (!await page.isChecked('#take-over-keep')) await page.check('#take-over-keep');
+  await page.locator('#take-over-preview .alert').waitFor();
+  await clip('import', ['#take-over-keep', '#take-over-preview']);
 
   // Bericht and Vergleich: the fold-outs of the result
   await open('uebernehmen/sp5');
@@ -247,7 +262,7 @@ try {
   await page.locator('#sp5-proposals-summary').waitFor();
   await clip('zuordnung-vorschlaege', ['#h-sp5-propose', '#sp5-proposals']);
 
-  // January closed (a plan of one duty): the note above Übernehmen of a run of it, with the next step
+  // January closed (a plan of one duty): the note in the result of a run of it, with the next step
   d = await api('GET', '/api/dataset');
   const day = await api('GET', `/api/plans/${month}`);
   if (!day.plan?.assignments?.length) {
@@ -259,8 +274,8 @@ try {
   page.on('dialog', (x) => x.accept()); // leaving the mapping not saved
   await open('uebernehmen/sp5');
   await read();
-  await page.locator('#sp5-import-closed .alert').waitFor();
-  await clip('import-abgeschlossen', ['#h-sp5-import', '#sp5-import-closed']);
+  await page.locator('#sp5-import-closed').waitFor();
+  await clip('import-abgeschlossen', ['#sp5-import-closed']);
 } finally {
   await browser.close();
 }

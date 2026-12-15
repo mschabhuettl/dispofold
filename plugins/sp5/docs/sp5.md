@@ -12,15 +12,15 @@ sie nur; in Schichtplaner 5 ändert sich nichts. Den Weg Schritt für Schritt be
 
 1. Unter [Einstellungen → Erweiterungen](erweiterungen.md#einschalten-und-ausschalten) die Erweiterung
    **Schichtplaner 5** einschalten. Ihre Karte sagt dann „Ordner, Zuordnung und Optionen stehen unter
-   Daten übernehmen → Übernehmen.“; **Einrichten** öffnet **Daten übernehmen → Übernehmen** mit der Quelle
-   **Schichtplaner 5**.
-2. Dort unter **Quelle** (siehe [Quelle](plugin-sp5-uebersicht.md#quelle)):
-   - **Ordner von Schichtplaner 5:** der Datenordner (mit `5EMPL.DBF` und den anderen Tabellen), dann **Ordner
-     speichern**. Am Server sind nur die Ordner wählbar, die die IT freigegeben hat (siehe
-     [Betrieb](../betrieb.md#erweiterungen)); am eigenen Rechner öffnet **Ordner wählen …** den Ordnerdialog.
-   - **Zuordnung:** welche Schichten, Gruppen und Abwesenheiten zu welchen Bereichen gehören. **Zuordnung
-     einrichten** führt zu [Daten übernehmen → Zuordnung](plugin-sp5-zuordnung.md), mit Vorschlägen aus dem Ordner.
-   - **Optionen:** wie das Einlesen rechnet. Jede hat ein „i“ mit der Erklärung und einem Beispiel; die
+   Daten übernehmen.“; **Einrichten** öffnet **Daten übernehmen** mit der Quelle **Schichtplaner 5**.
+2. Dort in den Schritten (siehe [Einlesen und Übernehmen](plugin-sp5-uebersicht.md)):
+   - **Ordner:** der Datenordner (mit `5EMPL.DBF` und den anderen Tabellen); gewählt ist er gleich gespeichert. Am
+     Server sind nur die Ordner wählbar, die die IT freigegeben hat (siehe [Betrieb](../betrieb.md#erweiterungen));
+     am eigenen Rechner öffnet **Ordner wählen …** den Ordnerdialog.
+   - **Zuordnung:** welche Schichten, Gruppen und Abwesenheiten zu welchen Bereichen gehören. **Vorschläge
+     annehmen** nimmt die Vorschläge aus dem Ordner an; den ganzen Editor hat der Reiter
+     [Daten übernehmen → Zuordnung](plugin-sp5-zuordnung.md).
+   - **Optionen** im Schritt **Monat einlesen**: wie das Einlesen rechnet. Jede hat ein „i“ mit der Erklärung und einem Beispiel; die
      Standardwerte passen meist. Oben stehen die, die man kennen sollte; die übrigen stehen unter **Erweitert**.
      Die wichtigste ist **Bereiche einer Person aus** (siehe unten). Eine Änderung wird gleich gespeichert und
      gilt für jedes weitere Einlesen.
@@ -121,9 +121,10 @@ so.
 
 ## Übernehmen
 
-Übernommen wird an einer Stelle: unter [Daten übernehmen → Übernehmen](plugin-sp5-uebersicht.md) mit der Quelle
-**Schichtplaner 5**. Jeden Monat: **Daten übernehmen** öffnen (die Quelle ist gemerkt), den Monat wählen, **Einlesen**,
-den Satz oben im Ergebnis lesen, dann **Übernehmen**. **Änderungen aus Dispofold behalten** anhaken, wenn seit der
+Übernommen wird an einer Stelle: unter [Daten übernehmen](plugin-sp5-uebersicht.md) mit der Quelle
+**Schichtplaner 5**. Jeden Monat: **Daten übernehmen** öffnen (die Quelle ist gemerkt, die Einrichtung fertig: die
+[Kurzform](plugin-sp5-uebersicht.md#kurzform)), den Monat wählen, **Einlesen**, das Ergebnis und was die Planung
+verhindert lesen, dann **Übernehmen**. **Änderungen aus Dispofold behalten** anhaken, wenn seit der
 letzten Übernahme in Dispofold etwas an den Stammdaten geändert wurde; die Vorschau zeigt, was übernommen wird und wo
 es Konflikte gibt (siehe [Daten und Korrekturdatei](daten.md#neuer-datensatz-änderungen-aus-dispofold-behalten)).
 

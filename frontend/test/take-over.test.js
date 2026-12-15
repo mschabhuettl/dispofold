@@ -11,7 +11,8 @@ class FakeText extends FakeNode {
 class FakeElement extends FakeNode {
   constructor(tag) {
     super();
-    Object.assign(this, { tagName: tag.toUpperCase(), children: [], attributes: {}, listeners: {}, style: {}, className: '', disabled: false, checked: false });
+    Object.assign(this, { tagName: tag.toUpperCase(), children: [], attributes: {}, listeners: {}, style: {}, className: '', disabled: false, checked: false,
+      isConnected: true });
   }
   setAttribute(k, v) { this.attributes[k] = String(v); }
   getAttribute(k) { return this.attributes[k] ?? null; }
@@ -351,6 +352,22 @@ test('two next() one after the other: the later answer counts, also when the ear
   await a;
   await tick();
   assert.equal(flow.byId('take-over-next').disabled, false);
+});
+
+test('a step done after its page was left (an Einlesen still running) does not lead back into the flow', async () => {
+  const { p, drawn } = plugin('xy');
+  const root = await page(ctxOf([p]).ctx, ['xy', 'monat']);
+  location.hash = '#/plan';
+  for (const e of root.all()) e.isConnected = false;
+  await drawn.next({ go: true });
+  await tick();
+  assert.equal(location.hash, '#/plan');
+  // on the page: on to the next step
+  const again = await page(ctxOf([p]).ctx, ['xy', 'monat']);
+  assert.ok(again);
+  await drawn.next({ go: true });
+  await tick();
+  assert.equal(location.hash, '#/uebernehmen/xy/uebernehmen');
 });
 
 test('opened without an address and nothing remembered: the address names the step Quelle, so Zurück from a source leads back to it', async () => {
