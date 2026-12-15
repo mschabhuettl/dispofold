@@ -629,11 +629,11 @@ export default async function run({ base, browser, check, shots }) {
   page.removeAllListeners('dialog');
   let asked = '';
   page.once('dialog', (d) => { asked = d.message(); d.dismiss(); });
-  await page.click('.page-tabs a:text("Übernehmen")');
+  await page.click('#nav a[data-group="data"]');
   await page.waitForTimeout(300);
   check('leaving with unsaved changes asks', asked.includes('ungespeicherte Änderungen') && page.url().includes('zuordnung'), asked);
   page.on('dialog', (d) => d.accept());
-  await page.click('.page-tabs a:text("Übernehmen")');
+  await page.click('#nav a[data-group="data"]');
   await page.waitForSelector('#sp5-run-summary');
   await page.click('#sp5-details-compare summary');
   await page.waitForSelector('#sp5-cmp-against');

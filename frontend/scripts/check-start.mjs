@@ -120,7 +120,7 @@ try {
     await page.locator('#main h1').waitFor();
     const on = (await page.evaluate(async () => (await fetch('/api/extensions')).json())).find((x) => x.id === offSource.id)?.enabled;
     check('the button switches the plugin on and opens its source', on === true
-      && await page.locator(`.page-tabs a[aria-current="page"]`).count() === 1, page.url());
+      && await page.locator('#main h1').innerText() === 'Daten übernehmen', page.url());
     await page.evaluate((id) => fetch(`/api/extensions/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ enabled: false }) }), offSource.id);
   }
