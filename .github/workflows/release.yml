@@ -25,6 +25,8 @@ permissions:
 #   secrets.MS_PACKAGE_IDENTITY_NAME, secrets.MS_PUBLISHER_ID, secrets.MS_PUBLISHER_DISPLAY_NAME  package identity of
 #     the Microsoft Store (Partner Center, Product identity); without them desktop-msix is skipped
 #   vars.MSIX_VARIANT      V (default) or U: the MSIX package with (V) or without (U) write virtualization (msix.yml)
+#   secrets.PACKAGES_GPG_KEY  signing key of the apt and rpm sources and of the rpm files; needed once the public key
+#     packaging/repo/dispofold-packages.asc is in the repository, without that file the sources are skipped
 # Secrets are passed only to the single steps that need them.
 env:
   REGISTRY: ${{ vars.REGISTRY }}
@@ -186,6 +188,12 @@ jobs:
             patchelf rpm file zip
       - name: deb and rpm
         run: scripts/desktop/package.sh "$VERSION" linux release-assets
+      - name: rpm signed with the key of the package sources, checked against its public key
+        # Before the checksums. Only with packaging/repo/dispofold-packages.asc; the secret reaches only this step.
+        if: hashFiles('packaging/repo/dispofold-packages.asc') != ''
+        env:
+          PACKAGES_GPG_KEY: ${{ secrets.PACKAGES_GPG_KEY }}
+        run: scripts/release/with-package-key.sh scripts/release/sign-rpm.sh release-assets/*.rpm
       - name: Signed update bundle
         # Required: a release without an update bundle fails. The key reaches only this step.
         env:
@@ -435,19 +443,135 @@ jobs:
           retention-days: 1
           overwrite: true
 
+  package-repo:
+    # The apt and rpm sources of this release (docs/release.md, "Paketquellen"): the apt metadata attached to the
+    # draft (a source under .../releases/latest/download/), the rpm repodata kept for the Pages job. Inert until
+    # the public key packaging/repo/dispofold-packages.asc is in the repository; without it, but with a source live
+    # on the site, it fails, so that a deploy never drops a live source.
+    needs: [version, desktop-linux, desktop-arm]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      enabled: ${{ steps.gate.outputs.enabled }}
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - id: gate
+        name: Public key there?
+        env:
+          OWNER: ${{ github.repository_owner }}
+          NAME: ${{ github.event.repository.name }}
+        run: |
+          if [ -f packaging/repo/dispofold-packages.asc ]; then echo "enabled=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          status=$(curl -sS -o /dev/null -w '%{http_code}' "https://${OWNER,,}.github.io/$NAME/packages/rpm/repodata/repomd.xml" || true)
+          if [ "$status" != 404 ]; then
+            echo "Package sources: packaging/repo/dispofold-packages.asc is missing, but the site answers $status for the rpm source; the site stays as it is"
+            exit 1
+          fi
+          echo "Package sources skipped: there is no public key packaging/repo/dispofold-packages.asc yet (docs/release.md)"
+          echo "enabled=false" >> "$GITHUB_OUTPUT"
+      - name: Tools
+        if: steps.gate.outputs.enabled == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq apt-utils createrepo-c rpm
+      - name: Packages of this release (draft)
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -D packages \
+            -p "Dispofold-$VERSION-linux-*.deb" -p "Dispofold-$VERSION-linux-*.rpm"
+          ls -l packages
+      - name: Sources, signed
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          PACKAGES_GPG_KEY: ${{ secrets.PACKAGES_GPG_KEY }}
+        run: |
+          scripts/release/with-package-key.sh scripts/release/package-sources.sh packages apt-source site-packages/rpm \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/"
+          cp packaging/repo/dispofold-packages.asc site-packages/dispofold.asc
+          cp packaging/repo/dispofold.repo packaging/repo/dispofold.sources site-packages/
+      - name: apt metadata to the release
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload apt-source
+      - if: steps.gate.outputs.enabled == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: package-repo
+          path: site-packages
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+  package-repo-test:
+    # The sources with the packages of this release and the real key, from a container per distribution: install
+    # the previous version, update to this one, refuse a changed index or signed list (scripts/release/test-package-repo.sh)
+    needs: [version, package-repo]
+    if: needs.package-repo.outputs.enabled == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75
+          - ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+          - fedora:43@sha256:f01112b9a1f1d0504ad962d9adfa401425033f8ab067e0a821904ebdde5b8ca5
+          - opensuse/leap:16.0@sha256:4aabe81160354b70500ec91944ae99f8cbc6686a1846b58691e10995baeda9f8
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq apt-utils createrepo-c rpm
+      - name: Packages of this release and of the previous one
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -D new \
+            -p "Dispofold-$VERSION-linux-amd64.deb" -p "Dispofold-$VERSION-linux-x86_64.rpm"
+          # the highest published version below this one
+          old=$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases -L 100 --json tagName \
+            --jq '.[].tagName' | sed -n 's/^v\([0-9]*\.[0-9]*\.[0-9]*\)$/\1/p' | { cat; echo "$VERSION"; } | sort -uV \
+            | awk -v v="$VERSION" '$0 == v && !d { print prev; d = 1 } { prev = $0 }')
+          [ -n "$old" ] || { echo "no published version below $VERSION"; exit 1; }
+          gh release download "v$old" -R "$GITHUB_REPOSITORY" -D old \
+            -p "Dispofold-$old-linux-amd64.deb" -p "Dispofold-$old-linux-x86_64.rpm"
+          echo "OLD=$old" >> "$GITHUB_ENV"
+      - name: Install, update and refusals
+        env:
+          PACKAGES_GPG_KEY: ${{ secrets.PACKAGES_GPG_KEY }}
+        run: |
+          scripts/release/with-package-key.sh \
+            scripts/release/test-package-repo.sh "${{ matrix.image }}" "$OLD" old "$VERSION" new
+
   publish:
     # Publishes the draft only when every upload job succeeded.
-    needs: [images, desktop-linux, desktop-windows, desktop-arm, desktop-flatpak]
+    needs: [images, desktop-linux, desktop-windows, desktop-arm, desktop-flatpak, package-repo, package-repo-test]
     if: >-
       always() && needs.images.result == 'success' && needs.desktop-linux.result == 'success'
       && needs.desktop-windows.result == 'success' && needs.desktop-arm.result == 'success'
-      && needs.desktop-flatpak.result == 'success'
+      && needs.desktop-flatpak.result == 'success' && needs.package-repo.result == 'success'
+      && (needs.package-repo-test.result == 'success'
+        || (needs.package-repo-test.result == 'skipped' && needs.package-repo.outputs.enabled == 'false'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # the release tags: only the highest version becomes the latest release
       - name: Publish the release
         env:
           RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
@@ -457,7 +581,7 @@ jobs:
     # The documentation site of the released version on GitHub Pages, only after the release is published.
     # Needs Settings, Pages, Source "GitHub Actions" (see docs/release.md).
     # With the Flatpak repository (flatpak-remote) under flatpak/ once it is live; never without it then.
-    needs: [publish, flatpak-remote]
+    needs: [publish, flatpak-remote, package-repo]
     if: always() && needs.publish.result == 'success' && needs.flatpak-remote.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -483,8 +607,42 @@ jobs:
         with:
           name: flatpak-remote
           path: site/flatpak
+      - name: The rpm source, key and source files (package-repo)
+        if: needs.package-repo.outputs.enabled == 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: package-repo
+          path: site/packages
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  package-repo-live:
+    # After the site is up: the live sources as the documentation tells a user (scripts/release/check-package-source.sh).
+    # Cannot hold up the release any more; red when a source does not deliver this version. Skipped for a release that
+    # is not the latest (a patch of an older minor): the sources serve the newest version.
+    needs: [version, package-repo, pages]
+    if: needs.package-repo.outputs.enabled == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75
+          - ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+          - fedora:43@sha256:f01112b9a1f1d0504ad962d9adfa401425033f8ab067e0a821904ebdde5b8ca5
+          - opensuse/leap:16.0@sha256:4aabe81160354b70500ec91944ae99f8cbc6686a1846b58691e10995baeda9f8
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # the release tags
+      - name: Install from the live source
+        run: |
+          newest=$(git tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+          if [ "$newest" != "v$VERSION" ]; then echo "not the newest version ($newest): the sources serve that one"; exit 0; fi
+          scripts/release/check-package-source.sh "${{ matrix.image }}" "$VERSION"
