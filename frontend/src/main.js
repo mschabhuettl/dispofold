@@ -184,6 +184,9 @@ async function render() {
   serverRelease();
   const token = ++renderCount;
   const { route, params } = parseHash();
+  // the guide section of the page: the header's "?" and the link in the intro open it
+  const section = route.section ?? SECTIONS[route.path];
+  document.getElementById('help-link').href = guideHref(true, section);
   for (const a of document.querySelectorAll('#nav a')) {
     if (a.dataset.group === route.group) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -205,7 +208,6 @@ async function render() {
       return;
     }
     // the short intro of the page under its title, again after a view draws itself anew
-    const section = route.section ?? SECTIONS[route.path];
     // one person's page has its own intro, the list the general one
     const text = route.intro ?? (route.path === 'person' && params[0] && params[0] !== 'neu' ? t('help.page.personOne') : INTROS[route.path]);
     const intro = h('p.page-intro.muted', {}, text, section && [' ', h('a', guideLink(section), t('help.guideLink'))]);

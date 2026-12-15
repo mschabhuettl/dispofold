@@ -2,6 +2,7 @@
 // or open the pages of a switched on plugin (an import from another program), or switch on a plugin with an import
 // source and open it; without any, where plugins are switched on.
 import { guarded, h, toast } from '../lib/dom.js';
+import { guideHref } from '../lib/guide.js';
 import { importSteps } from '../lib/import-flow.js';
 import { pagePath } from '../lib/plugins.js';
 import { t } from '../lib/texts.js';
@@ -35,6 +36,7 @@ export function emptyStart(ctx) {
         history.replaceState(null, '', `#/uebernehmen/${p.id}`);
         location.reload();
       } }, t('start.empty.pluginOn', { name: t(p.importSource.label) })))),
+    h('p', {}, h('a', { href: guideHref(true, 'erste-schritte') }, t('start.empty.firstSteps'))),
     !withPages.length && !ctx.importSourcesOff.length && h('p.muted', {}, t('start.empty.plugins'), ' ', h('a', { href: '#/erweiterungen' }, t('start.empty.pluginsLink'))),
     result);
 }

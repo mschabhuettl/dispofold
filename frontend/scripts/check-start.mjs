@@ -2,7 +2,7 @@
 // planners see on the Dienstplan what to do first ("Demodaten zum Ausprobieren laden", "Datensatz laden" to the
 // Daten page, a link to Erweiterungen, or the first page of a switched on plugin), no empty grid, "Planen" disabled and
 // "noch kein Plan" as status; viewers only the note. The demo button loads the demo data and shows their month, where
-// "Planen" works and the status still says that there is no plan yet.
+// "Planen" works and the status still says that there is no plan yet. Below the buttons a link to "Erste Schritte".
 //   npm run build && node scripts/check-start.mjs     (Chromium via `npx playwright install chromium`)
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
@@ -45,6 +45,11 @@ try {
   const start = page.locator('#empty-start');
   await start.waitFor();
   check('the data are empty', (await page.evaluate(async () => (await (await fetch('/api/dataset')).json()).people.length)) === 0);
+  const firstSteps = start.getByRole('link', { name: 'Erste Schritte', exact: true });
+  check('empty start: first steps link after the buttons', await firstSteps.count() === 1
+    && await firstSteps.getAttribute('href') === '#/anleitung/erste-schritte'
+    && await firstSteps.evaluate((a) => a.parentElement.matches('p')
+      && a.parentElement.previousElementSibling?.matches('.toolbar')));
   check('empty start: demo button', await start.getByRole('button', { name: 'Demodaten zum Ausprobieren laden' }).count() === 1);
   check('empty start: import links to Daten', await start.getByRole('link', { name: 'Datensatz laden' }).getAttribute('href') === '#/uebernehmen');
   // a shipped plugin with an import source, off: a button that switches it on and leads to its source

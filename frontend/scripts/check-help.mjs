@@ -5,7 +5,8 @@
 // solving; every page has its intro under the title, also after a view draws itself anew. Planners and viewers have the
 // menu entry Anleitung and a link in each intro, both to the guide built into the program, also on the server: its
 // pages show their own content (not the program's page a web server falls back to) with their images, and the
-// documentation site only as a link at the bottom.
+// documentation site only as a link at the bottom. The "?" in the header opens the guide section of the page; every
+// guide page but the start has "Alle Seiten der Anleitung" above its title.
 // Demo data of the dev server (mock API), month 2027-01 planned.
 //   npm run build && node scripts/check-help.mjs     (Chromium via `npx playwright install chromium`)
 import { spawn } from 'node:child_process';
@@ -134,7 +135,24 @@ try {
   const outside = [];
   for (const p of [page, viewer]) p.on('request', (r) => { if (new URL(r.url()).hostname !== 'localhost') outside.push(r.url()); });
   for (const [who, p] of [['planner', page], ['viewer', viewer]]) {
+    // a page of each role with its own section: Prüfen for planners, Fairness for viewers (they have no Prüfen)
+    const [helpPage, helpHref, helpTitle] = who === 'planner' ? ['pruefen', '#/anleitung/planen/probleme', 'Planen und Prüfen']
+      : ['fairness', '#/anleitung/auswertungen/fairness', 'Auswertungen'];
+    await open(p, helpPage);
+    const help = p.locator('#help-link');
+    check(`${who}: header help exists`, await help.count() === 1 && await help.isVisible());
+    check(`${who}: header help links to the section of ${helpPage}`, await help.count() === 1
+      && await help.getAttribute('href') === helpHref);
+    if (await help.count()) {
+      check(`${who}: header help label`, await help.innerText() === '?'
+        && await help.getAttribute('aria-label') === 'Hilfe zu dieser Seite');
+      await help.click();
+      await p.locator('#main .guide').waitFor();
+      check(`${who}: header help opens the guide page ${helpTitle}`, await p.locator('#main h1').innerText() === helpTitle);
+    }
     await open(p, 'plan');
+    check(`${who}: header help links to editing`, await help.count() === 1
+      && await help.getAttribute('href') === '#/anleitung/plan-bearbeiten');
     const entry = p.locator('#nav a', { hasText: 'Anleitung' });
     check(`${who}: menu entry Anleitung to the built-in guide`, await entry.count() === 1
       && await entry.getAttribute('href') === '#/anleitung' && await entry.getAttribute('target') === null);
@@ -162,8 +180,27 @@ try {
       await open(p, `anleitung/${id}`);
       const h1 = await p.locator('#main h1').textContent();
       if (h1 !== title) check(`${who}: guide page ${id} with its title`, false, h1);
+      const allPages = p.getByRole('link', { name: 'Alle Seiten der Anleitung', exact: true });
+      if (id === 'index') {
+        check(`${who}: no overview link on guide start`, await allPages.count() === 0);
+      } else {
+        check(`${who}: guide ${id} overview link above title`, await allPages.count() === 1
+          && await allPages.getAttribute('href') === '#/anleitung'
+          && await allPages.evaluate((a) => Boolean(a.compareDocumentPosition(document.querySelector('#main h1'))
+            & Node.DOCUMENT_POSITION_FOLLOWING)));
+      }
+      check(`${who}: header help on guide links to start`, await help.count() === 1
+        && await help.getAttribute('href') === '#/anleitung');
     }
     check(`${who}: every guide page with its title`, true);
+    const allPages = p.getByRole('link', { name: 'Alle Seiten der Anleitung', exact: true });
+    if (await allPages.count()) {
+      await allPages.click();
+      await p.waitForFunction(() => location.hash === '#/anleitung' && document.querySelector('#main .guide'));
+      check(`${who}: overview link opens guide start`,
+        await p.locator('#main h1').innerText() === 'Anleitung für die Dienstplanung'
+        && await allPages.count() === 0);
+    }
   }
   const sections = { funktionen: 'plan-bearbeiten/plan-nach-funktion', zeitachse: 'plan-bearbeiten/bereichs-zeitachse',
     pruefen: 'planen/probleme', fairness: 'auswertungen/fairness', eingaben: 'eingaben', person: 'personen',
