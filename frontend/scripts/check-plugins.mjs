@@ -155,6 +155,33 @@ try {
   await planner.waitForSelector('#take-over-run');
   check('in steps: the core\'s Übernehmen names the blocker passed over', (await text(planner, '#take-over-skipped'))?.includes('nicht als angewendet'),
     await text(planner, '#take-over-skipped'));
+  // the corrections fold in the core's Übernehmen: the note opens it with the focus in its file field, the address stays
+  const at = planner.url();
+  await planner.click('.corrections-hint a');
+  await planner.waitForFunction(() => document.activeElement?.id === 'corrections-file', null, { timeout: 5000 }).catch(() => {});
+  check('the note opens the corrections fold, the focus in its file field', await planner.$eval('#corrections-fold', (f) => f.open)
+    && (await planner.evaluate(() => document.activeElement?.id)) === 'corrections-file' && planner.url() === at,
+    `${await planner.evaluate(() => document.activeElement?.tagName)} ${planner.url()}`);
+  // a file loaded there: the preview shown before goes, Übernehmen waits for the new one (asked again, held back here)
+  if (!(await planner.isChecked('#take-over-keep'))) await planner.check('#take-over-keep');
+  await planner.waitForSelector('#take-over-preview .alert');
+  await planner.waitForFunction(() => !document.querySelector('#take-over-run')?.disabled);
+  let asked = 0;
+  await planner.route('**/api/import/plugin/beispiel/preview', async (route) => {
+    asked++;
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  await planner.setInputFiles('#corrections-file', { name: 'korrekturen.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ format: 'dispofold/corrections', version: 2, people: {} })) });
+  await planner.locator('#corrections-fold').getByRole('button', { name: 'Korrekturdatei laden', exact: true }).click();
+  await planner.locator('#corrections-confirm').getByRole('button', { name: 'Laden', exact: true }).click();
+  await planner.waitForFunction(() => !document.querySelector('#take-over-preview .alert'));
+  check('a corrections file loaded in the fold drops the preview, Übernehmen off until the new one', await planner.isDisabled('#take-over-run'));
+  await planner.waitForSelector('#take-over-preview .alert');
+  check('then the preview is asked again and Übernehmen is free', asked === 1 && await planner.isEnabled('#take-over-run'), `asked ${asked}`);
+  await planner.unroute('**/api/import/plugin/beispiel/preview');
+  await planner.evaluate(() => fetch('/api/data/corrections/loaded', { method: 'DELETE' }));
   if (await planner.isChecked('#take-over-keep')) await planner.uncheck('#take-over-keep');
   await planner.click('#take-over-run');
   await planner.waitForSelector('#take-over-result .alert strong');

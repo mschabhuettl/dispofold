@@ -1,6 +1,6 @@
 // The corrections file loaded into Dispofold for the next import from an extension: its summary, the loading (on the
 // page Für Fachleute, Dateien and in a fold of the step Übernehmen) and the note before such an import when there are no corrections.
-import { disclosure } from './disclosure.js';
+import { disclosure, openAndFocus } from './disclosure.js';
 import { guarded, h, toast } from './dom.js';
 import { fieldLabel, noteText, shortNames } from './data-files.js';
 import { t } from './texts.js';
@@ -86,7 +86,7 @@ export function loadCorrections(ctx, current, { button, errorAlert }, { heading 
         return undefined;
       })),
     out, loadedBox);
-  box.focusFile = () => input.focus();
+  box.fileInput = input;
   return box;
 }
 
@@ -103,8 +103,7 @@ export function correctionsFold(ctx, current, helpers, changed = () => {}) {
   const note = h('div.corrections-hint', {});
   const open = (e) => {
     e.preventDefault();
-    fold.open = true;
-    loader.focusFile();
+    openAndFocus(fold, loader.fileInput);
   };
   const fill = () => ctx.api.correctionsState?.().then((s) => {
     if (s?.loaded) state.replaceChildren(loadedDate(s.loaded) ? t('data.corrections.foldLoaded', { date: loadedDate(s.loaded) }) : t('data.corrections.foldLoadedUndated'));
