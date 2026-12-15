@@ -9,6 +9,7 @@ import { CONSTRAINTS, DEFAULT_RULES } from '../dev/mock-data.mjs';
 import { METRICS } from '../src/lib/fairness.js';
 import { GROUPS } from '../src/lib/rule-groups.js';
 import { MIX_CATEGORIES } from '../src/lib/shift-mix.js';
+import { readValues } from '../src/lib/planning-values.js';
 import { TEXTS } from '../src/lib/texts.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -104,10 +105,10 @@ test('Wichtigkeit and every planning goal have a help text', () => {
   assert.deepEqual(missing(['help.rules.importance', 'help.rules.importance.fairness', ...Object.keys(GROUPS).map((g) => `help.goal.${g}`)]), []);
 });
 
-test('every solver option of the Dienstplan has a help text', () => {
-  const options = source('views/roster.js').match(/solveOptions\(\{([^}]*)\}/)[1];
-  const keys = [...options.matchAll(/(\w+):/g)].map((m) => m[1]);
-  assert.ok(keys.length >= 4, keys.join());
+test('every solver option has a help text: the planning values of Für Fachleute and the mode of Planen', () => {
+  const keys = [...Object.keys(readValues({ getItem: () => null })), ...source('views/roster.js').match(/solveOptions\(\{([^}]*)\}/)[1]
+    .matchAll(/(\w+):/g)].map((k) => (typeof k === 'string' ? k : k[1]));
+  assert.ok(['seed', 'timeLimit', 'moveLimit', 'mode'].every((k) => keys.includes(k)), keys.join());
   assert.deepEqual(missing(keys.map((k) => `help.solve.${k}`)), []);
 });
 

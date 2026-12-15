@@ -10,6 +10,8 @@ import { NAME_MODES, personLabel, printParts } from '../lib/functions-model.js';
 import { NEUTRAL_ABSENCE, buildGrid, cellRequest, cellSavedText, cellsEditable, personName, protectedMarks } from '../lib/grid-model.js';
 import { areasWithoutDemand, defaultSolveMode, finishedMessage, hasDuties, openDuties, planHeadline, planStatusWord, stopReasonText } from '../lib/plan-status.js';
 import { info } from '../lib/info.js';
+import { menuButton } from '../lib/menu.js';
+import { planningList, readValues, resetValues } from '../lib/planning-values.js';
 import { printFilter, printHeader } from '../lib/print.js';
 import { needsRulesForCategories, onRequestTest } from '../lib/restrictions.js';
 import { swapProblem } from '../lib/swap.js';
@@ -69,14 +71,25 @@ export async function render(root, ctx, params = []) {
   let nameMode = 'full';
   try { nameMode = NAME_MODES.includes(localStorage.getItem('roster-names')) ? localStorage.getItem('roster-names') : 'full'; } catch { /* no storage */ }
   const nav = rovingGrid(table);
-  // empty fields leave seed, time and move limit to the server's reproducible defaults
-  const seedInput = h('input', { id: 'seed', type: 'number', min: 0, placeholder: t('roster.serverDefault') });
-  const limitInput = h('input', { id: 'limit', type: 'number', min: 5, placeholder: t('roster.serverDefault') });
-  const moveLimitInput = h('input', { id: 'move-limit', type: 'number', min: 1, placeholder: t('roster.serverDefault') });
   const btnSolve = h('button.btn.btn-primary', { type: 'button', onclick: solve }, t('roster.solve'));
   const btnStop = h('button.btn.btn-secondary', { type: 'button', onclick: stop }, t('roster.stop'));
-  const btnUnpin = h('button.btn.btn-secondary', { type: 'button', onclick: unpin }, t('roster.unpinAll'));
-  const btnPin = h('button.btn.btn-secondary', { type: 'button', onclick: pinAll }, t('roster.pinAll'));
+  const btnUnpin = h('button', { type: 'button', onclick: unpin }, t('roster.unpinAll'));
+  const btnPin = h('button', { type: 'button', onclick: pinAll }, t('roster.pinAll'));
+  // the planning values of this browser (Für Fachleute → Planung): named whenever one differs from the default, with
+  // the way back to the defaults right there
+  const planningLine = h('div', { id: 'planning-values' });
+  const drawPlanningLine = () => {
+    const list = planningList(readValues(localStorage));
+    planningLine.replaceChildren(list ? h('p.alert', { role: 'note' }, t('roster.planningValues.active', { list }), ' ',
+      h('a', { href: '#/fachleute/planung' }, t('roster.planningValues.change')), ' ',
+      h('button.btn.btn-secondary', { type: 'button', id: 'planning-values-reset', onclick: () => {
+        resetValues(localStorage);
+        drawPlanningLine();
+        btnSolve.focus();
+        toast(t('roster.planningValues.resetDone'));
+      } }, t('planning.reset'))) : '');
+  };
+  drawPlanningLine();
   // a link to the first conflict cell, else the first gap of the shown rows: the grid may have to scroll sideways
   const jump = h('div.jump-first', {});
   const sticky = stickyHeights();
@@ -119,13 +132,9 @@ export async function render(root, ctx, params = []) {
       canEdit ? h('a.btn.btn-secondary', { href: '#/ausgeben' }, t('nav.group.output')) : printItem()),
     canEdit && h('div.toolbar.plan-actions', {},
       h('div.btn-row', {}, btnSolve, btnStop),
-      // solver options and fixing the whole plan: rarely needed, collapsed
-      h('details.advanced', {}, h('summary', {}, t('roster.advanced')),
-        h('div.advanced-body', {},
-          h('div.field', {}, h('div.with-info', {}, h('label', { for: 'seed' }, t('roster.seed')), info(t('help.solve.seed'), t('roster.seed'))), seedInput),
-          h('div.field', {}, h('div.with-info', {}, h('label', { for: 'limit' }, t('roster.timeLimit')), info(t('help.solve.timeLimit'), t('roster.timeLimit'))), limitInput),
-          h('div.field', {}, h('div.with-info', {}, h('label', { for: 'move-limit' }, t('roster.moveLimit')), info(t('help.solve.moveLimit'), t('roster.moveLimit'))), moveLimitInput),
-          h('div.btn-row', {}, btnPin, btnUnpin, info(t('help.plan.pinAll'), t('roster.pinAll')))))),
+      // fixing the whole plan or loosening it: plan work, in a menu next to Planen
+      h('div.btn-row', {}, menuButton(t('roster.planMenu'), 'plan-menu', () => [btnPin, btnUnpin]), info(t('help.plan.pinAll'), t('roster.pinAll')))),
+    canEdit && planningLine,
     // without data: what to do first (planners), and no empty grid
     !dataset.people.length && (canEdit ? emptyStart(ctx) : h('p.alert', {}, t('common.noMasterdataReadonly'))),
     status,
@@ -709,9 +718,10 @@ export async function render(root, ctx, params = []) {
       if (!mode) return btnSolve.focus();
     }
     // the demo data plan with the moves of "schnell" (lib/demo.js)
-    const moveLimit = planMoveLimit(moveLimitInput.value, dataset, isDemo(dataset) ? await api.rules().catch(() => null) : null);
-    const body = solveOptions({ seed: seedInput.value, timeLimit: limitInput.value, moveLimit: String(moveLimit), mode: mode });
-    demoRun = moveLimit !== moveLimitInput.value;
+    const values = readValues(localStorage);
+    const moveLimit = planMoveLimit(values.moveLimit, dataset, isDemo(dataset) ? await api.rules().catch(() => null) : null);
+    const body = solveOptions({ ...values, moveLimit: String(moveLimit), mode: mode });
+    demoRun = moveLimit !== values.moveLimit;
     const res = await guarded(() => api.solve(month, body), t('roster.started'));
     if (res) {
       undo.clear();

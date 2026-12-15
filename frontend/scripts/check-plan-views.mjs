@@ -1,5 +1,5 @@
 // Playwright check of the header and status line of "Dienstplan" (#/plan) and "Plan nach Funktion" (#/funktionen):
-// Planen and Stopp in one row, solver options, Plan fixieren and Fixierungen lösen under a collapsed "Erweitert", the
+// Planen and Stopp in one row, Plan fixieren and Fixierungen lösen in the menu Plan, the line of own planning values, the
 // Ausgeben page (one-shot printing, exports, closing and reopening under Ausgeben → Monate), the legend popover, the
 // coloured headline with one verdict and one number without the raw score; on Prüfen the score in words, the figures
 // that are no errors said so and the rule chips with their list; the sticky gap rows, the checklist before closing the
@@ -89,14 +89,23 @@ try {
   await page.waitForTimeout(1500);
   await open(page, 'plan');
 
-  // header: Planen and Stopp in one row; solver options and fixing the whole plan under "Erweitert", collapsed
-  const advanced = page.locator('details.advanced');
-  check('Erweitert collapsed', !(await advanced.evaluate((d) => d.open)));
-  check('Erweitert holds the solver options, no "Neu beginnen"', await advanced.locator('#seed, #limit, #move-limit').count() === 3
-    && await page.locator('#cold-start').count() === 0);
-  check('Erweitert holds Plan fixieren and Fixierungen lösen', await advanced.getByRole('button', { name: 'Plan fixieren', exact: true, includeHidden: true }).count() === 1
-    && await advanced.getByRole('button', { name: 'Fixierungen lösen', exact: true, includeHidden: true }).count() === 1);
-  check('solver options hidden', await page.locator('#seed').isHidden());
+  // header: Planen and Stopp in one row; fixing the whole plan in the menu Plan next to them; the planning values are
+  // set under Einstellungen → Für Fachleute → Planung, not here
+  const planMenu = page.locator('button[aria-controls="plan-menu"]');
+  check('no Erweitert, no solver options, no "Neu beginnen" on the Dienstplan', await page.locator('details.advanced').count() === 0
+    && await page.locator('#seed, #limit, #move-limit, #cold-start').count() === 0);
+  check('the menu Plan, closed', await planMenu.innerText() === 'Plan ▾' && await planMenu.getAttribute('aria-expanded') === 'false'
+    && await page.locator('#plan-menu').isHidden());
+  await planMenu.click();
+  check('the menu Plan holds Plan fixieren and Fixierungen lösen, the first one focused',
+    (await page.locator('#plan-menu button').allTextContents()).join('|') === 'Plan fixieren|Fixierungen lösen'
+    && await page.locator('#plan-menu button').first().evaluate((b) => b === document.activeElement));
+  await page.keyboard.press('ArrowDown');
+  check('the arrow keys move in the menu', await page.locator('#plan-menu button').nth(1).evaluate((b) => b === document.activeElement));
+  await page.keyboard.press('Escape');
+  check('Escape closes the menu, the focus back on Plan', await page.locator('#plan-menu').isHidden()
+    && await planMenu.evaluate((b) => b === document.activeElement) && await planMenu.getAttribute('aria-expanded') === 'false');
+  check('no own planning values: no line', await page.locator('#planning-values p').count() === 0);
   const tops = await Promise.all(['Planen', 'Stopp'].map(async (name) => (await page.getByRole('button', { name, exact: true }).boundingBox()).y));
   check('Planen and Stopp in one row', tops[0] === tops[1], tops.join(', '));
 
@@ -410,18 +419,37 @@ try {
 
   // "Plan fixieren": every duty and compensatory rest day pinned, free days stay open; "Fixierungen lösen" undoes it
   const fixed = new Set((await api(page, `/api/periods/${month}`)).fixed.map((f) => `${f.personId}|${f.date}`));
-  await page.locator('details.advanced > summary').click();
-  await page.getByRole('button', { name: 'Plan fixieren', exact: true }).click();
+  await planMenu.click();
+  await page.locator('#plan-menu').getByRole('button', { name: 'Plan fixieren', exact: true }).click();
+  check('an item closes the menu', await page.locator('#plan-menu').isHidden());
   await page.locator('#toast').filter({ hasText: 'fixiert' }).waitFor({ timeout: 10000 }).catch(() => {});
   let cellsNow = (await api(page, `/api/plans/${month}`)).plan.assignments;
   check('Plan fixieren pins every duty and compensatory rest day', cellsNow.filter((a) => a.shiftId || a.compRest).every((a) => a.pinned)
     && cellsNow.some((a) => !a.shiftId && !a.compRest && !a.pinned), String(cellsNow.filter((a) => a.pinned).length));
   check('Plan fixieren: every duty in the grid framed', await page.locator('.roster-wrap .cell-shift').count() > 0
     && await page.locator('.roster-wrap .cell-shift:not(.cell-pinned)').count() === 0);
-  await page.getByRole('button', { name: 'Fixierungen lösen', exact: true }).click();
+  await planMenu.click();
+  await page.locator('#plan-menu').getByRole('button', { name: 'Fixierungen lösen', exact: true }).click();
   await page.locator('#toast').filter({ hasText: 'gelöst' }).waitFor({ timeout: 10000 }).catch(() => {});
   cellsNow = (await api(page, `/api/plans/${month}`)).plan.assignments;
   check('Fixierungen lösen undoes it', cellsNow.every((a) => !a.pinned || fixed.has(`${a.personId}|${a.date}`)));
+
+  // own planning values of this browser: the line names them whenever one differs from the default, also after a reload
+  // and for a second planner at the same computer, with the way back to the defaults right there
+  await page.evaluate(() => localStorage.setItem('planning-values', JSON.stringify({ seed: 7, timeLimit: 60 })));
+  await page.reload();
+  await page.locator('.roster-wrap table').waitFor();
+  const valuesLine = page.locator('#planning-values p');
+  check('own planning values: the line names them', await valuesLine.innerText().catch(() => '')
+    === 'Eigene Planungswerte aktiv (Startwert 7, Zeitlimit 60 s). Ändern Auf Standard zurücksetzen', await valuesLine.innerText().catch(() => 'no line'));
+  check('the line leads to Für Fachleute, Planung', await valuesLine.getByRole('link', { name: 'Ändern' }).getAttribute('href') === '#/fachleute/planung');
+  await page.click('#logout');
+  await page.waitForURL((u) => u.pathname.endsWith('login.html'));
+  await page.fill('#j_username', 'zweite');
+  await page.fill('#j_password', 'x');
+  await Promise.all([page.waitForURL((u) => !u.pathname.endsWith('login.html')), page.click('button[type=submit]')]);
+  await open(page, 'plan');
+  check('a second planner in the same browser sees the line too', (await valuesLine.innerText().catch(() => '')).startsWith('Eigene Planungswerte aktiv (Startwert 7, Zeitlimit 60 s)'));
 
   // Two planners: someone else changed a cell this page still shows as it was. The change made here is refused with a
   // message, nothing of theirs is overwritten, and the page shows what the server has.
@@ -891,13 +919,19 @@ try {
   const kept = (await api(page, `/api/plans/${month}`)).plan.assignments;
   const solveBody = page.waitForRequest((r) => r.url().endsWith(`/api/plans/${month}/solve`));
   await page.locator('dialog').getByRole('button', { name: 'Planen', exact: true }).click();
-  check('Nur Lücken füllen sends gapsOnly', JSON.parse((await solveBody).postData() ?? '{}').gapsOnly === true);
+  const sent = JSON.parse((await solveBody).postData() ?? '{}');
+  check('Nur Lücken füllen sends gapsOnly', sent.gapsOnly === true);
+  check('Planen sends the own planning values', sent.seed === 7 && sent.timeLimitSeconds === 60, JSON.stringify(sent));
   await page.getByRole('button', { name: 'Stopp', exact: true }).click();
   await page.locator('#toast').filter({ hasText: 'Planung beendet' }).waitFor({ timeout: 20000 }).catch(() => {});
   const stoppedWord = await page.locator('.status-details strong').first().innerText();
   check('a stopped run: the status says "Entwurf (abgebrochen)"', stoppedWord === 'Entwurf (abgebrochen)', stoppedWord);
   const stoppedReason = await page.locator('.status-details .stop-reason').innerText().catch(() => 'no reason');
   check('a stopped run: next to it the reason "mit „Stopp“ beendet"', stoppedReason === 'mit „Stopp“ beendet', stoppedReason);
+  await page.locator('#planning-values').getByRole('button', { name: 'Auf Standard zurücksetzen', exact: true }).click();
+  check('Auf Standard zurücksetzen: the line goes, the values are the defaults, the focus on Planen',
+    await page.locator('#planning-values p').count() === 0 && await page.evaluate(() => localStorage.getItem('planning-values')) === null
+    && await page.getByRole('button', { name: 'Planen', exact: true }).evaluate((b) => b === document.activeElement));
   const filled = (await api(page, `/api/plans/${month}`)).plan.assignments;
   const keptCells = cellsOf(kept);
   const filledCells = cellsOf(filled);
@@ -907,7 +941,10 @@ try {
   // viewers: no solver options, no exports, no closing; the legend without planner-only items
   const viewer = await login('ansicht');
   await open(viewer, 'plan');
-  check('viewer: no Erweitert, no Planen', await viewer.locator('details.advanced').count() === 0
+  await viewer.evaluate(() => localStorage.setItem('planning-values', JSON.stringify({ seed: 7 })));
+  await viewer.reload();
+  await viewer.locator('.roster-wrap table').waitFor();
+  check('viewer: no menu Plan, no planning values line, no Planen', await viewer.locator('button[aria-controls="plan-menu"], #planning-values').count() === 0
     && await viewer.getByRole('button', { name: 'Planen', exact: true }).count() === 0);
   check('viewer: no rule chips and no cell menu', await viewer.locator('.chips, .chip').count() === 0
     && await viewer.locator('.roster-wrap .cell-btn[aria-haspopup]').count() === 0);
