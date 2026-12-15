@@ -531,7 +531,9 @@ Start, startet aber trotzdem. Das portable ZIP gehört deshalb auf ein lokales L
 
 ### Linux: AppImage
 
-Eine einzelne Datei, die ohne Installation und ohne Adminrechte läuft und GTK und WebKitGTK mitbringt.
+Eine einzelne Datei, die ohne Installation und ohne Adminrechte läuft und GTK und WebKitGTK mitbringt. Gebaut
+auf Ubuntu 22.04, braucht es mindestens glibc 2.35: Auf älteren Systemen wie Debian 11, Ubuntu 20.04 oder RHEL,
+AlmaLinux und Rocky Linux 9 startet es nicht (dort das Flatpak nehmen).
 
 - **Starten:** `chmod +x Dispofold-<version>-linux-x86_64.AppImage`, dann `./Dispofold-<version>-linux-x86_64.AppImage`
   (auf einem Rechner mit ARM-Prozessor die Datei mit `aarch64`). Das AppImage hängt sich dabei über FUSE ein (das
@@ -557,6 +559,9 @@ Eine einzelne Datei, die ohne Installation und ohne Adminrechte läuft und GTK u
   (`~/.local/share/dispofold/versionen`); die AppImage-Datei selbst bleibt alt. Eine neue Laufzeit (Java, Fenster,
   GTK/WebKitGTK) braucht eine neue AppImage-Datei: herunterladen und statt der alten starten, die Daten bleiben.
 - **Deinstallieren:** die Datei löschen. Die Daten in `~/.local/share/dispofold` bleiben.
+- **Neben dem AUR-Paket:** Beide nutzen dieselben Daten in `~/.local/share/dispofold`. Hat sich das AppImage
+  selbst auf eine neuere Version aktualisiert, verweigert das AUR-Paket den Start („Daten neuer“), bis es selbst
+  auf dieselbe Version nachgezogen ist.
 - **Nicht getestet:** echte Desktop-Umgebungen und Wayland (geprüft wird unter einem X-Server-Ersatz), das
   Einhängen über FUSE (die Tests entpacken), der Browser statt des Programmfensters (ohne Grafikbeschleunigung oder
   mit `--browser`; der Browser des Systems erbt die Umgebung des AppImage) und Systeme ohne FUSE mit anderem Aufbau

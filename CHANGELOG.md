@@ -5,6 +5,11 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
+**Linux: AppImage.** Neu je eine AppImage-Datei für x86_64 und aarch64 (`Dispofold-<version>-linux-x86_64.AppImage`,
+`-aarch64.AppImage`): eine Datei ohne Installation und ohne Adminrechte, mit GTK und WebKitGTK, ab glibc 2.35 (siehe
+[docs/betrieb.md](docs/betrieb.md), „Linux: AppImage“). Der eingebaute Updater erneuert die Anwendung im
+Nutzerordner, die AppImage-Datei selbst bleibt alt.
+
 **Docker-Images: `latest` zieht erst nach dem Test der veröffentlichten Images um.** Bisher setzte das Release `latest`
 gleich beim Push, jetzt erst, wenn die Images aus der Registry ohne Anmeldung gezogen, auf amd64 und arm64 gestartet
 und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt `latest` nicht mehr.
