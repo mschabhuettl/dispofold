@@ -736,11 +736,12 @@ const WEBVIEW2_MISSING: &str = "Dispofold braucht die Microsoft Edge WebView2-La
     und Dispofold danach neu starten.";
 
 /// Windows: the program window needs the WebView2 runtime; without it a German message instead of the English one of
-/// the window library, before the launcher starts. None for the browser front end or with the runtime there (the
-/// loader may also answer success with no version string).
+/// the window library, before the launcher starts. None for the browser front end or with the runtime there. Missing
+/// means the same as for Tauri, whose English message this replaces: webview_version() fails
+/// (tauri-runtime-wry: webview_runtime_installed = wry::webview_version().is_ok()).
 #[cfg_attr(not(windows), allow(dead_code))]
 fn webview_missing<E>(window: bool, version: Result<String, E>) -> Option<&'static str> {
-    (window && version.map_or(true, |v| v.is_empty())).then_some(WEBVIEW2_MISSING)
+    (window && version.is_err()).then_some(WEBVIEW2_MISSING)
 }
 
 fn main() {
@@ -1201,7 +1202,7 @@ mod tests {
     #[test]
     fn webview2_message_only_for_the_window_without_the_runtime() {
         assert_eq!(webview_missing(true, Err::<String, ()>(())), Some(WEBVIEW2_MISSING));
-        assert_eq!(webview_missing(true, Ok::<String, ()>(String::new())), Some(WEBVIEW2_MISSING));
+        assert_eq!(webview_missing(true, Ok::<String, ()>(String::new())), None);
         assert_eq!(webview_missing(true, Ok::<String, ()>("131.0.2903.70".into())), None);
         assert_eq!(webview_missing(false, Err::<String, ()>(())), None);
     }
