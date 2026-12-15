@@ -318,6 +318,7 @@ export function mock() {
   let settings = { root: '/srv/dispofold/quellen', path: '2027', mapping: structuredClone(MAPPING), options: { ...OPTIONS },
     proposals: structuredClone(PROPOSAL_SETTINGS) };
   let run = null;
+  let runs = 0; // the id of a run, as the server gives one
   let newAreas = [];
   let imported = false;
 
@@ -377,7 +378,8 @@ export function mock() {
       const x = inputs(body);
       if (x.refused) return x.refused;
       const months = [x.request.month, ...(x.request.to && x.request.to > x.request.month ? [x.request.to] : [])];
-      run = { request: x.request, months, ranAt: new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
+      runs += 1;
+      run = { id: `lauf-${runs}`, request: x.request, months, ranAt: new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
         counts: { people: 150, areas: 2, shifts: 5, demandRules: 17, duties: 812, previousDuties: 40, absences: 300,
           warnings: WARNINGS.length, reportRows: ROWS.length, corrections: ROWS.filter((r) => r.pruefung === 'korrektur').length,
           // invented: demand from SP5 leaves both areas without minimum demand, one month of history one of them

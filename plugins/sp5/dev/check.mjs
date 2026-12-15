@@ -215,6 +215,16 @@ export default async function run({ base, browser, check, shots }) {
   await page.waitForSelector('#take-over-run');
   check('Übernehmen: the blocker passed over named once more, and what it changes', page.url().endsWith(`${T}/uebernehmen`)
     && (await text(page, '#take-over-skipped'))?.includes('1 Schicht mit Diensten ohne Regel') && (await text(page, '#take-over-what'))?.length > 0, await text(page, '#take-over-skipped'));
+  // a corrections file loaded or removed (the core's fold sends corrections-changed): the run dropped, back to Monat einlesen
+  await page.evaluate(() => document.dispatchEvent(new Event('corrections-changed')));
+  await page.waitForFunction((x) => location.hash === x, `${T}/monat`);
+  await page.waitForSelector('#sp5-run-stale');
+  check('the corrections changed after Einlesen: back to Monat einlesen, to read again first', await page.isDisabled('#take-over-next')
+    && (await text(page, '#sp5-run-stale'))?.includes('Korrekturdatei'), await text(page, '#sp5-run-stale'));
+  await page.click('#sp5-run');
+  await page.waitForFunction((x) => location.hash === x, `${T}/ergebnis`);
+  await page.waitForSelector('#sp5-run-summary');
+  check('read again: the new run fits, Weiter with "Trotzdem weiter"', await page.isVisible('#take-over-anyway'));
   // an option changed after Einlesen: Monat einlesen asks to read again; back as it was, the run fits again
   await open(page, `${T}/monat`, '#sp5-run');
   await page.click('#sp5-options-box > summary');

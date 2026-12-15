@@ -142,7 +142,7 @@ Monate des letzten Einlesens.
 - **„Der Ordner von Schichtplaner 5 fehlt oder ist nicht lesbar“:** Schritt 2 wiederholen; am Server die IT
   fragen, ob der Ordner freigegeben ist.
 - **„Zuordnung: noch keine.“** oder **„Die Zuordnung fehlt“:** Schritt 3 bis 5.
-- **„Seit dem Einlesen wurden Ordner oder Optionen geändert: bitte zuerst neu einlesen.“:** Schritt 6
+- **„Seit dem Einlesen wurden Ordner, Optionen oder die Korrekturdatei geändert: bitte zuerst neu einlesen.“:** Schritt 6
   wiederholen.
 - **Ein Monat ist abgeschlossen** (etwa der Monat, der vorher mit den Demodaten ausprobiert und abgeschlossen
   wurde): Im Ergebnis steht ein Hinweis mit dem nächsten Schritt. Am einfachsten einen späteren ersten

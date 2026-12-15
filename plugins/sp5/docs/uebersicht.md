@@ -56,8 +56,10 @@ Welche Schichten, Gruppen und Abwesenheiten wohin gehören (siehe [Zuordnung](pl
 - **Einlesen:** liest den Ordner, wendet die Korrekturdatei von Dispofold an und rechnet den Datensatz, mit den
   gespeicherten Optionen. Das ändert noch nichts in Dispofold. Danach geht es von selbst zum Ergebnis.
 
-Werden Ordner oder Optionen nach dem Einlesen geändert, steht hier „Seit dem Einlesen wurden Ordner oder Optionen
-geändert: bitte zuerst neu einlesen.“, und **Weiter** ist aus, bis neu eingelesen ist.
+Werden Ordner oder Optionen nach dem Einlesen geändert oder eine Korrekturdatei geladen oder entfernt, steht hier
+„Seit dem Einlesen wurden Ordner, Optionen oder die Korrekturdatei geändert: bitte zuerst neu einlesen.“, und
+**Weiter** ist aus, bis neu eingelesen ist. Geschieht das im Schritt **Übernehmen**, geht der Ablauf von selbst
+hierher zurück.
 
 ## Ergebnis
 

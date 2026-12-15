@@ -8,7 +8,7 @@ import { addMonths, disclosure, folderPicker, guarded, h, info, monthLabel, t } 
 import * as compare from './compare.js';
 import { blockerItems, isObject, proposalCount, sectionList, takeEvery, unmatched, unmatchedText } from './model.js';
 import * as report from './report.js';
-import { ID, monthFields, optionFields, optionsText, orNoRun, pageHref, problem, stepHref } from './shared.js';
+import { ID, TAKE_OVER, monthFields, optionFields, optionsText, orNoRun, pageHref, problem, stepHref } from './shared.js';
 
 const COUNTS = ['people', 'areas', 'shifts'];
 /** The other counts of a run: at the top of its report. */
@@ -28,11 +28,25 @@ export function runMatches(run, settings) {
   return Boolean(run) && Object.keys(settings.options ?? {}).every((k) => same(options[k], settings.options[k]));
 }
 
-/** The run that was the last one when the folder was saved on this page: made from another folder. */
-let otherFolder = null;
+/** The run that was the last one when the folder was saved on this page or the corrections changed: dropped. */
+let dropped = null;
+/** The last run that fitted, as the flow saw it last. */
+let fitted = null;
 
-/** Whether the last run fits the stored settings: same options, not made before the folder was saved here. */
-export const runFits = (run, settings, before = otherFolder) => runMatches(run, settings) && run.id !== before;
+/** Whether the last run fits the stored settings: same options, not dropped since (folder or corrections changed). */
+export const runFits = (run, settings, before = dropped) => runMatches(run, settings) && run.id !== before;
+
+// a corrections file loaded or removed (the core's fold in Übernehmen, or Sichern): the import would refuse the run
+// read before (its corrections differ), so it is dropped as after a changed folder; on Daten übernehmen the flow goes
+// back to Monat einlesen, where it says to read again
+if (typeof document !== 'undefined') {
+  document.addEventListener('corrections-changed', () => {
+    if (fitted == null) return;
+    dropped = fitted;
+    fitted = null;
+    if (location.hash === TAKE_OVER || location.hash.startsWith(`${TAKE_OVER}/`)) location.hash = stepHref('monat');
+  });
+}
 
 /**
  * What blocks the planning after a run, for the core's tick "Trotzdem weiter" (blockerItems): one with an option leads
@@ -101,7 +115,7 @@ function renderFolder(root, ctx, next) {
         const result = await save(ctx, { root: v.root, path: v.path }, t('plugin.sp5.folder.saved'));
         if (!result) return;
         saved = { root: result.root ?? '', path: result.path ?? '' };
-        if (before) otherFolder = before.id;
+        if (before) dropped = before.id;
         await show(result);
         next();
       }, 300);
@@ -308,7 +322,9 @@ function renderResult(root, ctx) {
 /** The last run if it fits the settings, else null. */
 async function fittingRun(ctx) {
   const [settings, last] = await Promise.all([settingsOf(ctx), lastRun(ctx)]);
-  return last && runFits(last, settings) ? last : null;
+  const fits = last && runFits(last, settings);
+  if (fits) fitted = last.id;
+  return fits ? last : null;
 }
 
 /** The plugin's importSource: its steps up to Ergebnis, the run for the core's Übernehmen, setup and blockers. */
