@@ -7,17 +7,19 @@ Rechner gibt es diese Rolle nicht.
 
 ![Der Dienstplan in der Rolle „nur lesen“, nummeriert](../screenshots/nur-lesen.png)
 
-1. **Menü:** **Dienstplan** (mit den Reitern Nach Personen, Funktionen und Zeitachse), **Personen**, **Fairness** und
-   **Anleitung**.
+1. **Menü:** **Planen** mit den Reitern **Dienstplan** und **Fairness** sowie **Personen** mit **Liste** und
+   **Bereiche**. Im **Dienstplan** wechselt **Ansicht** zwischen **Nach Personen**, **Funktionen** und **Zeitachse**.
+   Das **?** oben rechts in der Kopfzeile öffnet die Anleitung zur aktuellen Seite. **Alle Seiten der Anleitung** führt
+   oben auf jeder Anleitungsseite außer der Startseite zur Übersicht.
 2. Oben rechts steht die Rolle **nur lesen**.
-3. Im Menü **Ausgabe** steht nur **Drucken**.
+3. Im **Dienstplan** steht der Knopf **Drucken**.
 
 ## Was die Rolle kann
 
 - Den Plan jedes Monats ansehen, in allen drei Ansichten: [Dienstplan, Funktionen und Zeitachse](plan-bearbeiten.md).
   **Bereich**, **Suche** und **Anzeige** gehen wie für die Planung; mit **Suche** und dem eigenen Namen sieht man
   nur die eigene Zeile.
-- Den Plan drucken oder als PDF speichern (**Ausgabe**, **Drucken**), so wie er am Bildschirm steht.
+- Den Plan drucken oder als PDF speichern (im **Dienstplan** mit **Drucken**), so wie er am Bildschirm steht.
 - Die Seite jeder Person mit ihren Diensten, Stunden und Soll und der Antwort auf „Warum dieser Dienst?“.
 - Die Tabelle **Personen → Bereiche**: je Person und Bereich nur „dabei“ oder „nicht dabei“, ohne Ändern und ohne
   „nur von Hand“, „nie“, Einschränkungen und Herkunft.

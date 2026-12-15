@@ -1,4 +1,5 @@
-// Playwright check of the menu Daten (mock API): the menus of planners and viewers, the tabs, old addresses, Einstellungen
+// Playwright check of Daten übernehmen and Ausgeben (mock API): planner and viewer menus, the Ausgeben and Monate
+// tabs, old addresses, Einstellungen
 // opening on its first tab, whichever was used last; Übernehmen with a dataset file in two steps (Einlesen changes nothing) and the month of
 // the data chosen after it; Monate closing and opening a month; Sichern: sections with intros, corrections file of the corrections in effect
 // (earlier ones and the changes made in Dispofold), loading a corrections file with its summary, import keeping those changes (preview with conflicts, also from
@@ -61,20 +62,25 @@ try {
   await api(page, 'POST', '/api/import/demo');
   const main = page.locator('#main');
 
-  // ---- the menu: Daten for the monthly work, Einstellungen for the rare things ----
+  // ---- the menu groups and their tabs ----
   const go = async (hash, ready = '#main h1') => {
     await page.goto(`${base}/?n=${Math.random()}${hash}`);
     await page.waitForSelector(ready);
   };
   await go('#/plan');
   const menu = await page.$$eval('#nav a', (as) => as.map((a) => a.textContent));
-  check('the menu of planners', menu.join('|') === 'Dienstplan|Eingaben|Prüfen|Personen|Daten|Einstellungen|Anleitung', menu.join('|'));
+  check('the menu of planners', menu.join('|')
+    === 'Daten übernehmen|Planen|Ausgeben|Personen|Stammdaten|Einstellungen', menu.join('|'));
   const tabsOf = async (hash) => {
     await go(hash);
     return (await page.$$eval('.page-tabs a', (as) => as.map((a) => a.textContent))).join('|');
   };
-  for (const [hash, expected] of [['#/plan', 'Nach Personen|Funktionen|Zeitachse'], ['#/pruefen', 'Probleme|Fairness'], ['#/person', 'Liste|Bereiche'],
-    ['#/uebernehmen', 'Übernehmen|Monate|Sichern'], ['#/regeln', 'Regeln|Stammdaten|Erweiterungen']]) {
+  for (const [hash, expected] of [
+    ['#/plan', 'Dienstplan|Eingaben|Prüfen|Fairness'], ['#/pruefen', 'Dienstplan|Eingaben|Prüfen|Fairness'],
+    ['#/person', 'Liste|Bereiche'], ['#/uebernehmen', 'Übernehmen|Sichern'],
+    ['#/ausgeben', 'Ausgeben|Monate'], ['#/monate', 'Ausgeben|Monate'],
+    ['#/stammdaten', ''], ['#/regeln', 'Regeln|Erweiterungen'],
+  ]) {
     const tabs = await tabsOf(hash);
     check(`the tabs of ${hash}`, tabs === expected, tabs);
   }
@@ -82,7 +88,7 @@ try {
   await go('#/import', '#main h1');
   check('the old Daten page leads to Übernehmen', page.url().endsWith('#/uebernehmen') && (await page.locator('#main h1').innerText()) === 'Daten übernehmen', page.url());
   // Einstellungen always opens on its first tab, not on the one used last, also after a new start and from another tab
-  await go('#/stammdaten');
+  await go('#/erweiterungen');
   check('Einstellungen leads to its first tab while another one is open', (await page.getAttribute('#nav a[data-group="settings"]', 'href')) === '#/regeln');
   await go('#/plan');
   check('Einstellungen opens on its first tab, not on the one used last', (await page.getAttribute('#nav a[data-group="settings"]', 'href')) === '#/regeln');
@@ -297,11 +303,11 @@ try {
   check('taken back: a file without entries replaces it', Object.keys(empty.people).length === 0
     && await main.getByText('Korrekturdatei ohne Einträge gespeichert').count() === 1, JSON.stringify(empty.people));
 
-  // viewers: refused by the server, no menu Daten, its pages lead to the first page
+  // Viewers: refused by the server; hidden pages show the Dienstplan.
   const viewer = await login('ansicht');
   const viewerMenu = await viewer.$$eval('#nav a', (as) => as.map((a) => a.textContent));
-  check('the menu of viewers', !viewerMenu.includes('Daten') && !viewerMenu.includes('Einstellungen'), viewerMenu.join('|'));
-  for (const hash of ['#/uebernehmen', '#/monate', '#/sichern', '#/import']) {
+  check('the menu of viewers', viewerMenu.join('|') === 'Planen|Personen', viewerMenu.join('|'));
+  for (const hash of ['#/uebernehmen', '#/ausgeben', '#/monate', '#/sichern', '#/import']) {
     await viewer.goto(`${base}/?v=${Math.random()}${hash}`);
     await viewer.waitForSelector('#main h1');
     check(`viewers: ${hash} leads to the first page`, viewer.url().endsWith('#/plan'), viewer.url());

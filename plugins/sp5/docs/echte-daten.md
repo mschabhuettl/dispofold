@@ -9,7 +9,7 @@ Was man braucht: die Rolle Planung und den Datenordner von Schichtplaner 5 (der 
 anderen Tabellen). Am Server muss die IT ihn vorher freigeben (siehe [Betrieb](../betrieb.md#erweiterungen)).
 
 Wer bisher mit dem Exportprogramm und einer Korrekturdatei `korrekturen.json` gearbeitet hat, lädt diese Datei vor
-Schritt 9 einmal unter **Daten → Sichern**, [Korrekturdatei laden](daten.md#korrekturdatei-laden).
+Schritt 9 einmal unter **Daten übernehmen → Sichern**, [Korrekturdatei laden](daten.md#korrekturdatei-laden).
 
 ## 1. Die Erweiterung einschalten
 
@@ -17,21 +17,21 @@ Unter **Einstellungen → Erweiterungen** bei **Schichtplaner 5** **Eingeschalte
 **OK** bestätigen.
 
 Ohne Daten geht es auch vom leeren Start: **Daten aus Schichtplaner 5 übernehmen** fragt dasselbe, schaltet die
-Erweiterung ein und öffnet gleich **Daten → Übernehmen**; dann weiter mit Schritt 2.
+Erweiterung ein und öffnet gleich **Daten übernehmen → Übernehmen**; dann weiter mit Schritt 2.
 
 ![Einstellungen → Erweiterungen, die Erweiterung noch aus](img/erweiterungen.png)
 
 ![Die Erweiterung eingeschaltet, mit dem Knopf Einrichten](img/echte-daten-01-einschalten.png)
 
 So sieht es aus, wenn es geklappt hat: Bei der Erweiterung steht „Ordner, Zuordnung und Optionen stehen unter
-Daten → Übernehmen.“ mit dem Knopf **Einrichten**. **Einrichten** anklicken.
+Daten übernehmen → Übernehmen.“ mit dem Knopf **Einrichten**. **Einrichten** anklicken.
 
 ## 2. Den Ordner wählen
 
-**Daten → Übernehmen** ist offen, bei **Quelle** ist **Schichtplaner 5** gewählt, und der Abschnitt **Quelle** ist
-aufgeklappt. Bei **Ordner von Schichtplaner 5** den Datenordner wählen: am Server die freigegebene Stelle in der
-Liste wählen und die Unterordner anklicken, bis der Datenordner erreicht ist; am eigenen Rechner **Ordner wählen …**
-anklicken und den Ordner im Dialog wählen. Dann **Ordner speichern** anklicken.
+**Daten übernehmen → Übernehmen** ist offen, bei **Quelle** ist **Schichtplaner 5** gewählt, und der Abschnitt
+**Quelle** ist aufgeklappt. Bei **Ordner von Schichtplaner 5** den Datenordner wählen: am Server die freigegebene Stelle
+in der Liste wählen und die Unterordner anklicken, bis der Datenordner erreicht ist; am eigenen Rechner
+**Ordner wählen …** anklicken und den Ordner im Dialog wählen. Dann **Ordner speichern** anklicken.
 
 ![Die Quelle aufgeklappt, der Ordner gewählt, Ordner speichern](img/echte-daten-02-ordner.png)
 
@@ -51,8 +51,8 @@ welche Gruppe wo arbeiten darf (Gruppen) und welche Abwesenheit die Ersatzruhe i
 
 ## 4. Die Vorschläge ansehen
 
-Der Reiter **Daten → Zuordnung** ist offen. Oben steht der Kasten **Vorschläge**: „… Vorschläge für das, was die
-Zuordnung noch nicht trifft.“ und darunter „Diese Bereiche kämen dazu, bitte kurz prüfen:“ mit der Liste.
+Der Reiter **Daten übernehmen → Zuordnung** ist offen. Oben steht der Kasten **Vorschläge**: „… Vorschläge für das, was
+die Zuordnung noch nicht trifft.“ und darunter „Diese Bereiche kämen dazu, bitte kurz prüfen:“ mit der Liste.
 
 ![Der Kasten Vorschläge mit den Bereichen, die dazukämen](img/echte-daten-04-assistent.png)
 
@@ -133,7 +133,7 @@ Schichtplaner 5. Geplant wird wie unter [Planen](planen.md) beschrieben.
 
 ## Jeden Monat
 
-**Daten** öffnen (die Quelle **Schichtplaner 5** ist gemerkt), bei **Erster Planungsmonat** den Monat wählen,
+**Daten übernehmen** öffnen (die Quelle **Schichtplaner 5** ist gemerkt), bei **Erster Planungsmonat** den Monat wählen,
 **Einlesen**, den Satz oben im Ergebnis lesen und **Übernehmen**. Vorbelegt sind die Monate des letzten
 Einlesens.
 
@@ -146,7 +146,7 @@ Einlesens.
   wiederholen.
 - **Ein Monat ist abgeschlossen** (etwa der Monat, der vorher mit den Demodaten ausprobiert und abgeschlossen
   wurde): Über **Übernehmen** steht ein Hinweis mit dem nächsten Schritt. Am einfachsten einen späteren ersten
-  Monat wählen und Schritt 6 wiederholen, oder den Monat mit **Unter Daten → Monate wieder öffnen** wieder öffnen
+  Monat wählen und Schritt 6 wiederholen, oder den Monat mit **Unter Ausgeben → Monate wieder öffnen** wieder öffnen
   (siehe auch [Ein Monat ist abgeschlossen](plugin-sp5-uebersicht.md#ein-monat-ist-abgeschlossen)).
 
   ![Der Hinweis über Übernehmen, wenn ein Monat abgeschlossen ist](img/import-abgeschlossen.png)

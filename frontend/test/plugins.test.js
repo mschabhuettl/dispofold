@@ -75,6 +75,10 @@ test('only switched on plugins get routes and help pages, in their group, for re
   assert.equal(groups['plugin-eigen'], 'Eigen');
   assert.throws(() => routes([{ id: 'zz', group: 'nirgends', pages: [{ path: 'a', tab: 'x', render }] }], new Set(['zz']), groups, tt),
     /unknown menu group/);
+  // a group of an earlier version, when the menu has it no more: the group that has its pages now
+  const old = { id: 'alt', texts: { 'plugin.alt.a': 'Alt' }, group: 'check', pages: [{ path: 'a', tab: 'plugin.alt.a', viewer: true, render }] };
+  assert.deepEqual(routes([old], new Set(['alt']), { plan: 'Planen' }, tt).map((x) => [x.group, x.viewer]), [['plan', 'plan']]);
+  assert.deepEqual(routes([old], new Set(['alt']), { check: 'Prüfen', plan: 'Planen' }, tt).map((x) => x.group), ['check']);
   // settings, an import source or help only: no menu group needed, no route
   assert.deepEqual(routes([{ id: 'ohne', help: [{ page: 'h', title: 'H' }] }], new Set(['ohne']), groups, tt), []);
   assert.deepEqual(helpPages([own, core], new Set(['eigen'])), [['plugin-eigen-hilfe', 'Hilfe']]);

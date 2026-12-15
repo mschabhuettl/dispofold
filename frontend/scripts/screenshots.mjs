@@ -6,9 +6,10 @@
 //    empty start; SEED_DEMO=1 confirms that its master data may be replaced, so never use it against production): the
 //    quick start (schnellstart-*.png, full window, at most three marks) and the worked example of the guide
 //    (beispiel-*.png, the full window first, then the detail) done through the interface as a planner would (login,
-//    the empty start, demo data from there and again from Daten, a person, demand, inputs, planning, a sick note after
+//    the empty start, demo data from there and again from Daten übernehmen, a person, demand, inputs, planning,
+//    a sick note after
 //    planning from a cell, who can take the open duty, planning again with "Nur Lücken füllen", closing the month, the
-//    corrections file and the summary of one to load),
+//    corrections file and the summary of one to load, with print and closing on Ausgeben),
 //    then the month is opened again and the screens and dialogs of every page are taken, a few with numbered marks
 //    (the guide refers to the numbers). A release notice is answered in the browser (GET /api/release), the instance
 //    checks nothing. The person and days of the sick note are SICK below if that person has duties on both days, else
@@ -247,7 +248,7 @@ async function serverPhase() {
   // Schnellstart 4: menu, link to the guide, the line above the plan
   await mark(fresh, [['#nav a[data-group="plan"]', 1, 'end'], ['#main h1 + p.page-intro a', 2, 'right'], ['.statusbar', 3]]);
   await shot(fresh, 'schnellstart-04-rundgang');
-  // 1. demo data from Daten, Übernehmen, Erweitert, in a month without data: their month is chosen after it
+  // 1. demo data from Daten übernehmen, Übernehmen, Erweitert, in a month without data: their month is chosen after it
   await fresh.evaluate((m) => sessionStorage.setItem('month', m), startMonth);
   await fresh.reload();
   await open(fresh, base, 'uebernehmen', '#dataset-read-run');
@@ -274,7 +275,7 @@ async function serverPhase() {
 
   // 2. Prüfen without a plan: only the check of the master data (Schnellstart 5: the whole window)
   await open(page, base, 'pruefen', '#check-data');
-  await mark(page, [['#nav a[data-group="check"]', 1, 'end'], ['#main p.alert', 2], ['#check-data h2', 3]]);
+  await mark(page, [['#nav a[data-group="plan"]', 1, 'end'], ['#main p.alert', 2], ['#check-data h2', 3]]);
   await shot(page, 'schnellstart-05-pruefen');
   await mark(page, [['#check-data h2', 1]]);
   await clip(page, 'beispiel-stammdaten-pruefen', ['#main h1', '#check-data']);
@@ -483,12 +484,13 @@ async function serverPhase() {
   await both(page, 'beispiel-neu-geplant-ganz', 'beispiel-neu-geplant', [['.statusbar .plan-headline', 1], [cell(sick.from), 2, 'top', true]],
     ['.statusbar', cell(sick.from), cell(sick.to)]);
 
-  // 10. print and close the month (Schnellstart 10: the menu Ausgabe)
-  await page.locator('[aria-controls="output-menu"]').click();
-  await mark(page, [['[aria-controls="output-menu"]', 1], [page.locator('#output-menu').getByRole('button', { name: 'Drucken', exact: true }), 2, 'left'],
-    [page.locator('#output-menu').getByRole('button', { name: 'Monat abschließen', exact: true }), 3, 'left']]);
+  // 10. print and close the month on Ausgeben (Schnellstart 10)
+  await open(page, base, 'ausgeben', '#output-print');
+  await mark(page, [['#nav a[data-group="output"]', 1],
+    [page.getByRole('button', { name: 'Drucken', exact: true }), 2, 'left'],
+    [page.getByRole('button', { name: 'Monat abschließen …', exact: true }), 3, 'left']]);
   await shot(page, 'schnellstart-10-abschliessen');
-  await page.locator('#output-menu').getByRole('button', { name: 'Monat abschließen', exact: true }).click();
+  await page.getByRole('button', { name: 'Monat abschließen …', exact: true }).click();
   await page.locator('dialog.dialog').waitFor();
   await clip(page, 'beispiel-abschluss', ['dialog.dialog']);
   await page.locator('dialog.dialog .btn-primary').click();
@@ -515,7 +517,7 @@ async function serverPhase() {
   await clip(page, 'korrekturdatei-laden', ['#corrections-confirm']);
   await page.locator('#corrections-confirm').getByRole('button', { name: 'Abbrechen' }).click();
 
-  // Daten, Monate with the closed month; open the month again for the screens below
+  // Ausgeben, Monate with the closed month; open the month again for the screens below
   await open(page, base, 'monate', '#months-table');
   await shot(page, 'daten-monate');
   await clip(page, 'monat-oeffnen', ['#months-table']);
@@ -535,7 +537,8 @@ async function serverPhase() {
 
   // Überblick: the parts of every page
   await open(page, base, 'plan', 'table.roster');
-  await mark(page, [['#nav a[data-group="check"]', 1, 'end'], ['.month-picker', 2, 'left'], ['.page-tabs', 3], ['#main h1 + p.page-intro a', 4, 'right'],
+  await mark(page, [['#nav a[data-group="plan"]', 1, 'end'], ['.month-picker', 2, 'left'], ['.page-tabs', 3],
+    ['#main h1 + p.page-intro a', 4, 'right'],
     ['.statusbar .info-btn', 5, 'right'], ['#user-role', 6, 'bottom'], ['.theme-toggle', 7, 'bottom']]);
   await shot(page, 'uebersicht');
   await page.locator('.statusbar .with-info .info-btn').first().click();
@@ -550,8 +553,8 @@ async function serverPhase() {
   }
   await page.emulateMedia({ colorScheme: 'light' });
   await open(page, base, 'plan', 'table.roster');
-  await mark(page, [['#area', 1], ['#search', 2], ['#roster-names', 3], ['[aria-controls="output-menu"]', 4], ['.legend-button', 5],
-    ['tr.sticky-gaps th', 6]]);
+  await mark(page, [['#area', 1], ['#search', 2], ['#roster-names', 3], ['#main a[href="#/ausgeben"]', 4],
+    ['.legend-button', 5], ['tr.sticky-gaps th', 6]]);
   await shot(page, 'dienstplan-teile');
   await page.locator('.legend-button').click();
   await clip(page, 'legende', ['.legend-popover']);
@@ -561,10 +564,10 @@ async function serverPhase() {
   await page.locator('.popover').waitFor();
   await clip(page, 'zelle', ['.popover', anyCell]);
   await page.keyboard.press('Escape');
-  await page.locator('[aria-controls="output-menu"]').click();
-  await clip(page, 'ausgabe', ['[aria-controls="output-menu"]', '#output-menu']);
+  await open(page, base, 'ausgeben', '#output-print');
+  await clip(page, 'ausgabe', ['#main']);
   // the close dialog with open points (the gaps of the 12th): closing only after "Trotzdem abschließen"
-  await page.locator('#output-menu').getByRole('button', { name: 'Monat abschließen', exact: true }).click();
+  await page.getByRole('button', { name: 'Monat abschließen …', exact: true }).click();
   await page.locator('dialog.dialog #close-anyway').waitFor();
   await clip(page, 'abschluss-offen', ['dialog.dialog']);
   await page.locator('dialog.dialog').getByRole('button', { name: 'Abbrechen', exact: true }).click();
@@ -699,7 +702,7 @@ async function serverPhase() {
   await page.locator('.rule-row').first().evaluate((e) => e.scrollIntoView({ block: 'center' }));
   await shot(page, 'regeln-erweitert');
 
-  // Daten, Übernehmen: a file read (Einlesen), the preview of an import keeping the changes, the question before
+  // Daten übernehmen, Übernehmen: a file read (Einlesen), the preview keeping changes, the question before
   // replacing them, an error list
   await open(page, base, 'uebernehmen', '#dataset-read-run');
   const exported = await page.evaluate(async () => (await fetch('/api/dataset/export')).text());
@@ -791,7 +794,8 @@ async function serverPhase() {
   const viewer = await newPage(origin);
   await login(viewer, base, viewerUser, viewerPassword);
   await open(viewer, base, 'plan', 'table.roster');
-  await mark(viewer, [['#nav a[data-group="fairness"]', 1, 'end'], ['#user-role', 2, 'bottom'], ['[aria-controls="output-menu"]', 3]]);
+  await mark(viewer, [['#nav a[data-group="plan"]', 1, 'end'], ['#user-role', 2, 'bottom'],
+    ['button[data-print]', 3]]);
   await shot(viewer, 'nur-lesen');
   await viewer.context().close();
 }

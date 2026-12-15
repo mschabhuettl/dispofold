@@ -1,3 +1,4 @@
+// Import and mapping tabs belong to Daten übernehmen.
 // Takes the screenshots of the plugin's help pages (plugins/sp5/docs/img/) with Playwright, from synthetic data only:
 // a fresh instance of the Docker build whose allowed folder (DISPOFOLD_PLUGIN_ROOTS) holds, as "ordner", a folder
 // written by the generator of the comparison job (python3 -m tools.sp5writer --month 2027-01 --people 40, from the
@@ -120,7 +121,7 @@ try {
   await page.check('#ext-sp5');
   await page.locator('#sp5-set-up').waitFor();
   await shot('echte-daten-01-einschalten', ['#sp5-set-up']);
-  // 2. Einrichten: Daten → Übernehmen with this source; the allowed place, then its subfolder
+  // 2. Einrichten: Daten übernehmen → Übernehmen with this source; the allowed place, then its subfolder
   await page.click('#sp5-set-up');
   await page.locator('#sp5-folder option').first().waitFor({ state: 'attached' });
   await page.locator('.folder-picker .folder-list button', { hasText: 'ordner/' }).click();

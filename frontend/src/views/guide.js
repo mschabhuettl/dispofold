@@ -35,6 +35,8 @@ export async function render(container, ctx, [page = 'index', anchor] = []) {
     id !== 'index' && link(overview, t('guide.overview')),
     neighbour(index - 1) && link(index - 1, t('guide.previous', { page: PAGES[index - 1][1] })),
     neighbour(index + 1) && link(index + 1, t('guide.next', { page: PAGES[index + 1][1] })));
+  // above the title of every page but the start page: the way to all pages of the guide
+  if (id !== 'index') container.append(h('p.guide-all', {}, h('a', { href: guideHref(true, 'index') }, t('guide.allPages'))));
   container.append(body.querySelector('h1'), body, pages, h('p.muted.guide-online', {}, t('guide.online'), ' ', online));
   // the same for the links of the guide to the other documents on the site
   if (!browser) {

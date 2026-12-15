@@ -9,8 +9,8 @@ export const TEXTS = {
   'plugin.sp5.assistant.left': '{count|Vorschlag braucht|Vorschläge brauchen} eine Wahl: unten unter Zuordnung vorschlagen.',
   'plugin.sp5.assistant.experts': 'Wer es genauer will: Unten lassen sich Vorschläge einzeln annehmen und alle Regeln bearbeiten.',
   'plugin.sp5.settings.setUp': 'Einrichten',
-  'plugin.sp5.settings.where': 'Ordner, Zuordnung und Optionen stehen unter Daten → Übernehmen.',
-  'plugin.sp5.import.toMonths': 'Unter Daten → Monate wieder öffnen',
+  'plugin.sp5.settings.where': 'Ordner, Zuordnung und Optionen stehen unter Daten übernehmen → Übernehmen.',
+  'plugin.sp5.import.toMonths': 'Unter Ausgeben → Monate wieder öffnen',
   'plugin.sp5.take.empty': 'Dispofold hat noch keine Daten',
   'plugin.sp5.take.replaces': 'ersetzt die Daten aus {source}',
   'plugin.sp5.take.what': '{people} Personen, {areas} Bereiche, {months}; {replaces}',
@@ -98,8 +98,8 @@ export const TEXTS = {
   'plugin.sp5.result': 'Ergebnis als Dateien speichern',
   'plugin.sp5.result.help': 'Speichert Datensatz, Bericht und Warnungen eines Exports als ZIP-Datei, mit allem, womit er gemacht wurde, für den Vergleich mit sp5_export.py (siehe Hilfe). Die Datei enthält personenbezogene Daten.',
   'plugin.sp5.result.run': 'Ergebnis speichern',
-  'plugin.sp5.toSettings': 'Zu Daten → Übernehmen',
-  'plugin.sp5.toOverview': 'Zu Daten → Übernehmen',
+  'plugin.sp5.toSettings': 'Zu Daten übernehmen → Übernehmen',
+  'plugin.sp5.toOverview': 'Zu Daten übernehmen → Übernehmen',
   'plugin.sp5.toMapping': 'Zur Zuordnung',
 
   // Lauf und Import
@@ -122,7 +122,7 @@ export const TEXTS = {
   'plugin.sp5.count.reportRows': 'Berichtszeilen',
   'plugin.sp5.count.corrections': 'Zeilen der Korrekturdatei',
   'plugin.sp5.import.range': '{from} bis {to}',
-  'plugin.sp5.import.closed': 'Abgeschlossen: {months}. Ändert die Übernahme einen abgeschlossenen Monat, lehnt Dispofold sie ab. Nächster Schritt: einen späteren ersten Planungsmonat wählen und neu einlesen, oder den Monat unter Daten → Monate wieder öffnen (mehrere: den neuesten zuerst) und dann übernehmen.',
+  'plugin.sp5.import.closed': 'Abgeschlossen: {months}. Ändert die Übernahme einen abgeschlossenen Monat, lehnt Dispofold sie ab. Nächster Schritt: einen späteren ersten Planungsmonat wählen und neu einlesen, oder den Monat unter Ausgeben → Monate wieder öffnen (mehrere: den neuesten zuerst) und dann übernehmen.',
 
   // Bericht
   'plugin.sp5.report.fine': 'Der Lauf sieht in Ordnung aus: jede Schicht mit Diensten hat einen Bereich, keine Korrektur ist ungültig. Zuerst die {warnings|Warnung|Warnungen} in der Klappe „Warnungen“ darunter überfliegen.',
@@ -400,7 +400,7 @@ export const TEXTS = {
   'plugin.sp5.compare.againstImport': 'der letzten Übernahme',
   'plugin.sp5.compare.againstFile': 'einer Datensatz-Datei',
   'plugin.sp5.compare.file': 'Frühere Datensatz-Datei',
-  'plugin.sp5.compare.file.help': 'Ein Datensatz (dispofold/dataset), etwa aus Daten → Export oder aus einem gespeicherten Ergebnis.',
+  'plugin.sp5.compare.file.help': 'Ein Datensatz (dispofold/dataset), etwa aus Daten übernehmen → Sichern oder aus einem gespeicherten Ergebnis.',
   'plugin.sp5.compare.pickFile': 'Bitte eine Datensatz-Datei wählen.',
   'plugin.sp5.compare.invalidJson': 'Die Datei ist kein gültiges JSON.',
   'plugin.sp5.compare.offerFile': 'Mit einer Datensatz-Datei vergleichen',
@@ -451,9 +451,9 @@ export const TEXTS = {
   'plugin.sp5.field.id': 'Id',
 
   'error.plugin.sp5.noMapping': 'Die Zuordnung fehlt: auf der Seite Zuordnung „Zuordnung vorschlagen“ wählen, die Vorschläge annehmen und speichern.',
-  'error.plugin.sp5.noFolder': 'Der Ordner von Schichtplaner 5 fehlt oder ist nicht lesbar: unter Einstellungen → Erweiterungen wählen.',
+  'error.plugin.sp5.noFolder': 'Der Ordner von Schichtplaner 5 fehlt oder ist nicht lesbar: unter Daten übernehmen → Übernehmen bei Quelle wählen.',
   'error.plugin.sp5.setting': 'Eine Einstellung ist ungültig: {label}.',
-  'error.plugin.sp5.noRun': 'Seit dem Start des Servers wurde noch nichts eingelesen. Unter Daten → Übernehmen zuerst einlesen.',
+  'error.plugin.sp5.noRun': 'Seit dem Start des Servers wurde noch nichts eingelesen. Unter Daten übernehmen → Übernehmen zuerst einlesen.',
   'error.plugin.sp5.staleRun': 'Seit dem Lauf hat sich etwas geändert (ein neuer Lauf, die Zuordnung, die Korrekturen, die Optionen oder der Ordner): bitte noch einmal ausführen.',
   'error.plugin.sp5.noBaseline': 'Noch nichts übernommen: es gibt keine Übernahme zum Vergleichen.',
   'error.plugin.sp5.dataset': 'Die Datei ist kein Datensatz von Dispofold.',

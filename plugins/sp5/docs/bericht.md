@@ -1,7 +1,7 @@
 # Schichtplaner 5: Bericht
 
 Der aufklappbare Abschnitt **Bericht** im Ergebnis von **1. Einlesen** unter
-[Daten → Übernehmen](plugin-sp5-uebersicht.md#1-einlesen) zeigt den Bericht und die Warnungen des letzten
+[Daten übernehmen → Übernehmen](plugin-sp5-uebersicht.md#1-einlesen) zeigt den Bericht und die Warnungen des letzten
 Einlesens. Früher war das die Seite **Bericht**; sie führt jetzt dorthin. Der Bericht enthält keine Namen, nur Personen-Ids (`E` und die Id aus
 Schichtplaner 5, wie in Dispofold), Bereichs- und Schicht-Codes und Zahlen.
 

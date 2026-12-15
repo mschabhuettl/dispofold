@@ -4,8 +4,9 @@ Diese Seite führt in zehn kurzen Schritten durch einen Probemonat mit erfundene
 zum abgeschlossenen Monat. Jeder Schritt ist eine Handlung mit einem Bild. Die roten Zahlen im Bild zeigen, wohin
 man klickt oder schaut. Erklärungen kommen später; die Wörter in Links erklärt [Begriffe](begriffe.md).
 
-Diese Anleitung ist in jede Form von Dispofold eingebaut, am Server wie im Programm am eigenen Rechner, und geht
-auch ohne Internet: im Menü **Anleitung** und über **Mehr dazu in der Anleitung** unter jedem Seitentitel.
+Diese Anleitung ist in jede Form von Dispofold eingebaut, am Server wie im Programm am eigenen Rechner, und geht auch
+ohne Internet: über das **?** oben rechts in der Kopfzeile und über **Mehr dazu in der Anleitung** unter jedem
+Seitentitel.
 
 Wer gleich mit echten Daten anfangen will: [Echte Daten aus dem bisherigen Planungsprogramm
 übernehmen](plugin-sp5-echte-daten.md) oder einen [Datensatz übernehmen](daten.md#übernehmen). Der Probemonat hier
@@ -67,7 +68,7 @@ So sieht es aus, wenn es geklappt hat: Links steht das Menü, oben rechts die Ro
 
 ## 2. Den leeren Start ansehen
 
-Im Menü **Dienstplan** (1) anklicken; beim ersten Öffnen ist er schon offen.
+Im Menü **Planen** (1) anklicken; der **Dienstplan** öffnet sich zuerst und ist beim ersten Öffnen schon offen.
 
 ![Der Dienstplan ohne Daten](../screenshots/schnellstart-02-leerer-start.png)
 
@@ -84,9 +85,9 @@ So sieht es aus, wenn es geklappt hat: Oben steht der [Planungsmonat](begriffe.m
 (1). Der Dienstplan zeigt 150 erfundene Personen (2), schon mit Urlauben und anderen
 [Abwesenheiten](begriffe.md#abwesenheit), aber noch ohne Dienste. **Planen** (3) ist nicht mehr grau.
 
-Dasselbe geht auch unter **Daten**, **Übernehmen**, Quelle **Datensatz-Datei**, **Erweitert** mit **Demodaten
-laden (Jänner 2027)**; danach ist der Monat der Demodaten gewählt. Die Demodaten ersetzen alle Stammdaten: nie
-laden, wenn schon echte Daten da sind.
+Dasselbe geht auch unter **Daten übernehmen**, **Übernehmen**, Quelle **Datensatz-Datei**, **Erweitert** mit **Demodaten
+laden (Jänner 2027)**; danach ist der Monat der Demodaten gewählt. Die Demodaten ersetzen alle Stammdaten: nie laden,
+wenn schon echte Daten da sind.
 
 ## 4. Einen kurzen Rundgang machen
 
@@ -94,21 +95,21 @@ Die drei Stellen ansehen, die auf jeder Seite gleich sind.
 
 ![Die wichtigsten Stellen jeder Seite](../screenshots/schnellstart-04-rundgang.png)
 
-1. **Menü:** **Dienstplan**, **Eingaben**, **Prüfen**, **Personen**, **Daten**, **Einstellungen** und
-   **Anleitung**. Auf einem schmalen Bildschirm, etwa am Telefon, steckt das Menü hinter dem Knopf mit den drei
-   Strichen (☰) oben. Auf einem breiten Bildschirm klappt derselbe Knopf das Menü zu einem schmalen Streifen ein, damit
-   der Dienstplan mehr Platz hat.
+1. **Menü:** **Daten übernehmen**, **Planen**, **Ausgeben**, **Personen**, **Stammdaten** und **Einstellungen**. Auf
+   einem schmalen Bildschirm, etwa am Telefon, steckt das Menü hinter dem Knopf mit den drei Strichen (☰) oben. Auf
+   einem breiten Bildschirm klappt derselbe Knopf das Menü zu einem schmalen Streifen ein, damit der Dienstplan mehr
+   Platz hat.
 2. **Mehr dazu in der Anleitung:** Unter jedem Seitentitel sagt ein kurzer Text, wozu die Seite da ist; der Link
    öffnet den passenden Abschnitt dieser Anleitung. Ein **i** neben einer Zahl oder einem Feld erklärt sie.
 3. **Die Zeile über dem Plan:** Sie sagt nach dem Planen in Farbe, ob der Plan verwendbar ist. Jetzt steht dort
    „Für diesen Monat gibt es noch keinen Plan.“
 
-So sieht es aus, wenn es geklappt hat: Ein Klick auf **Anleitung** im Menü öffnet diese Anleitung im Programm; der
-Planungsmonat bleibt dabei Jänner 2027.
+So sieht es aus, wenn es geklappt hat: Ein Klick auf das **?** oben rechts in der Kopfzeile öffnet die Anleitung zur
+aktuellen Seite. Oben führt **Alle Seiten der Anleitung** zur Übersicht. Der Planungsmonat bleibt dabei Jänner 2027.
 
 ## 5. Die Stammdaten prüfen lassen
 
-Im Menü **Prüfen** (1) anklicken.
+Unter **Planen**, **Prüfen** (1) anklicken.
 
 ![Prüfen vor dem Planen](../screenshots/schnellstart-05-pruefen.png)
 
@@ -118,8 +119,8 @@ Daten steht hier, was fehlt oder nicht zusammenpasst, jeweils mit dem nächsten 
 
 ## 6. Einen Urlaub eintragen
 
-Im Menü **Eingaben** oben bei **Person für Abwesenheiten, Frei und Vorgaben** „Ahornbichler Anna“ wählen. Unter **Abwesenheiten** (1) **Von** 25.01.,
-**Bis** 29.01. und **Art** „U Urlaub“ eingeben und **Hinzufügen** klicken.
+Unter **Planen**, **Eingaben** oben bei **Person für Abwesenheiten, Frei und Vorgaben** „Ahornbichler Anna“ wählen.
+Unter **Abwesenheiten** (1) **Von** 25.01., **Bis** 29.01. und **Art** „U Urlaub“ eingeben und **Hinzufügen** klicken.
 
 ![Eingaben mit dem neuen Urlaub](../screenshots/schnellstart-06-urlaub.png)
 
@@ -142,7 +143,9 @@ So sieht es aus, wenn es geklappt hat: Unter **Wünsche** steht der 15. als „f
 
 ## 8. Planen
 
-Im Menü **Dienstplan**, dann **Planen** (1) klicken und warten. Das dauert mit den Demodaten je nach Rechner ein bis zwei Minuten (sie planen so kurz wie die [Gründlichkeit](einstellungen.md#erweitert) „schnell“); die Zeile über dem Plan zählt die Sekunden mit und sagt, wann der Plan zuletzt besser wurde.
+Unter **Planen**, **Dienstplan**, dann auf **Planen** (1) klicken und warten. Das dauert mit den Demodaten je nach
+Rechner ein bis zwei Minuten (sie planen so kurz wie die [Gründlichkeit](einstellungen.md#erweitert) „schnell“); die
+Zeile über dem Plan zählt die Sekunden mit und sagt, wann der Plan zuletzt besser wurde.
 
 ![Der Dienstplan nach dem Planen](../screenshots/schnellstart-08-planen.png)
 
@@ -176,13 +179,13 @@ werden?“; **Nur Lücken füllen** lässt alle anderen Dienste, wie sie sind. A
 
 ## 10. Drucken und den Monat abschließen
 
-Im **Dienstplan** **Ausgabe** (1) öffnen und **Drucken** (2) wählen. Danach **Ausgabe**, **Monat abschließen** (3)
+Unter **Ausgeben** (1) die Ansicht wählen und **Drucken** (2) klicken. Danach **Ausgeben**, **Monat abschließen …** (3)
 und im Fenster noch einmal **Monat abschließen** klicken.
 
-![Das Menü Ausgabe im Dienstplan](../screenshots/schnellstart-10-abschliessen.png)
+![Die Seite Ausgeben](../screenshots/schnellstart-10-abschliessen.png)
 
-So sieht es aus, wenn es geklappt hat: Neben **Status:** steht **abgeschlossen**, und der Plan ist nur noch
-lesbar. Zum Üben lässt sich der Monat unter **Daten**, **Monate** mit **Monat wieder öffnen** wieder öffnen.
+So sieht es aus, wenn es geklappt hat: Im **Dienstplan** steht neben **Status:** **abgeschlossen**, und der Plan ist nur
+noch lesbar. Zum Üben lässt sich der Monat unter **Ausgeben**, **Monate** mit **Monat wieder öffnen** wieder öffnen.
 
 ## Wie es weitergeht
 

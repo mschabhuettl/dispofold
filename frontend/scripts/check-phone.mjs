@@ -1,11 +1,10 @@
-// Playwright check at phone width (390 x 844): the menu is folded into a bar at the top and opens with its button,
-// a choice folds it again; no page scrolls sideways, for planners and viewers, on every page and tab of the menu, a
-// person's page and the guide; wide tables and the plan scroll inside their own box. In a low window (911 x 442, a
-// 1366 x 768 screen at 150 %) the selection of a plan cell fits the window without covering the cell, above a cell
-// near the bottom, and every button is reached by Tab, after a click and after Enter; the menu button narrows the menu
-// to a bar, remembered after a reload. At 1280 x 720 (1920 x 1080 at 150 %) with the menu as a bar the whole month
-// fits without scrolling sideways. Demo data of the dev server (mock API), month
-// 2027-01 planned.
+// Playwright check at phone width (390 x 844): the menu is folded into a bar at the top and opens with its button, a
+// choice folds it again; no page scrolls sideways, for planners and viewers, on every page, tab and view of the menu, a
+// person's page, Ausgeben with its close dialog and the guide; wide tables and the plan scroll inside their own box. In
+// a low window (911 x 442, a 1366 x 768 screen at 150 %) a plan cell selection fits without covering the cell, above a
+// cell near the bottom, and every button is reached by Tab, after a click and after Enter; the menu button narrows the
+// menu to a bar, remembered after a reload. At 1280 x 720 (1920 x 1080 at 150 %) with the menu as a bar the whole month
+// fits without scrolling sideways. Demo data of the dev server (mock API), month 2027-01 planned.
 //   npm run build && node scripts/check-phone.mjs     (Chromium via `npx playwright install chromium`)
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
@@ -93,16 +92,24 @@ try {
     const paths = [];
     for (const g of groups) {
       await open(p, g);
-      const tabs = await p.locator('.page-tabs a').evaluateAll((as) => as.map((a) => a.getAttribute('href').slice(2)));
+      const tabs = await p.locator('.page-tabs a, nav[aria-label="Ansicht"] a')
+        .evaluateAll((as) => as.map((a) => a.getAttribute('href').slice(2)));
       paths.push(...(tabs.length ? tabs : [g]));
     }
-    paths.push(`person/${encodeURIComponent(personId)}`, 'anleitung/plan-bearbeiten');
+    paths.push(`person/${encodeURIComponent(personId)}`, 'anleitung', 'anleitung/plan-bearbeiten');
     for (const path of [...new Set(paths)]) {
       await open(p, path);
       const o = await overflow(p);
       check(`${who} ${path}: no sideways scrolling of the page`, o.scroll <= WIDTH && o.main >= WIDTH - 2 && !o.error, JSON.stringify(o));
     }
   }
+  await open(page, 'ausgeben');
+  await page.getByRole('button', { name: 'Monat abschließen …', exact: true }).click();
+  await page.locator('dialog[open] .checklist').waitFor();
+  const closing = await overflow(page);
+  check('Ausgeben: close dialog fits the phone', closing.scroll <= WIDTH && closing.out.length === 0,
+    JSON.stringify(closing));
+  await page.keyboard.press('Escape');
   // The new disclosure headers and popovers remain usable at phone width, including their open content.
   for (const path of ['plan', 'funktionen']) {
     await open(page, path);

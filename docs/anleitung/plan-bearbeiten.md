@@ -1,9 +1,10 @@
 # Plan bearbeiten
 
-Der **Dienstplan** zeigt den Plan des gewählten Monats auf drei Reitern: **Nach Personen** (eine Zeile je Person, eine
-Spalte je Tag), **Funktionen** (derselbe Plan je Schicht, siehe [Plan nach Funktion](#plan-nach-funktion)) und
-**Zeitachse** (siehe [Bereichs-Zeitachse](#bereichs-zeitachse)). Hier ändert man einzelne Zellen, trägt
-Krankmeldungen ein, besetzt offene Dienste und druckt den Plan. Planen und das Ergebnis lesen: [Planen und Prüfen](planen.md).
+Der Reiter **Dienstplan** unter **Planen** zeigt den Plan des gewählten Monats in drei Ansichten, die man oben unter
+**Ansicht** wählt: **Nach Personen** (eine Zeile je Person, eine Spalte je Tag), **Funktionen** (derselbe Plan je
+Schicht, siehe [Plan nach Funktion](#plan-nach-funktion)) und **Zeitachse** (siehe
+[Bereichs-Zeitachse](#bereichs-zeitachse)). Hier ändert man einzelne Zellen, trägt Krankmeldungen ein, besetzt offene
+Dienste und druckt den Plan. Planen und das Ergebnis lesen: [Planen und Prüfen](planen.md).
 
 ## Dienstplan
 
@@ -13,7 +14,7 @@ Krankmeldungen ein, besetzt offene Dienste und druckt den Plan. Planen und das E
    Browser geschlossen wird.
 2. **Suche:** zeigt nur Personen, deren Name oder Kürzel den Text enthält.
 3. **Anzeige:** „Nachname Vorname“ (Standard) oder „Kürzel“ in der ersten Spalte; der Browser merkt sich die Wahl.
-4. **Ausgabe:** **Drucken**, der Export als XLSX, CSV und JSON und **Monat abschließen**.
+4. **Ausgeben:** öffnet die Seite zum Drucken, Exportieren und Abschließen des Monats.
 5. **Legende:** ein Knopf öffnet die Zeichen und Farben in einem zweispaltigen Popover über dem Plan.
    Escape oder der Schließen-Knopf schließt ihn und setzt den Fokus zurück. Beim nächsten Laden ist er geschlossen.
 6. **Lücken:** die Zahl der Lücken je Tag. Die Zeile bleibt beim Scrollen unter den Tagen stehen; ein Klick
@@ -45,7 +46,7 @@ der Zeile (mit Strg an den Anfang oder das Ende des Plans), **Bild auf** und **B
 
 ## Wünsche ansehen
 
-**Wünsche ansehen** (oben neben **Ausgabe**; die Rolle „nur lesen“ sieht keine Wünsche) listet alle Wünsche des
+**Wünsche ansehen** (oben neben **Ausgeben**; die Rolle „nur lesen“ sieht keine Wünsche) listet alle Wünsche des
 Monats mit dem, was der Plan daraus gemacht hat: **erfüllt**, **nicht erfüllt** mit dem Grund oder **nicht gezählt**.
 Die Gründe erklärt [Was daraus wurde](eingaben.md#was-daraus-wurde). Darüber steht die Zahl der erfüllten von den
 gezählten Wünschen. **Person** zeigt nur die Wünsche einer Person, die Zahl in Klammern ist die ihrer Wünsche.
@@ -75,9 +76,9 @@ Schichten der Bereiche der Person, **frei** und **Ersatzruhe**; die jetzige Wahl
 - **Fixieren** oder **Fixierung lösen** schaltet die Fixierung einer Zelle um, ohne den Dienst zu ändern.
 - Eine Vorgabe aus den **Eingaben** bleibt auch beim Lösen der Fixierungen bestehen und wird nur dort entfernt; die
   Auswahl sagt das.
-- **Tauschen …** (nur im Reiter **Nach Personen**) tauscht den Dienst mit einer anderen Person, siehe
+- **Tauschen …** (nur in der Ansicht **Nach Personen**) tauscht den Dienst mit einer anderen Person, siehe
   [unten](#dienste-tauschen).
-- **Abwesenheit eintragen …** (nur im Reiter **Nach Personen**) trägt ab diesem Tag eine Abwesenheit ein, etwa eine
+- **Abwesenheit eintragen …** (nur in der Ansicht **Nach Personen**) trägt ab diesem Tag eine Abwesenheit ein, etwa eine
   Krankmeldung, siehe [unten](#abwesenheit-im-plan-eintragen). Geändert oder entfernt werden Abwesenheiten unter
   **Eingaben**; die Auswahl einer Abwesenheit sagt nur, welche es ist.
 - Bei einem **Konflikt** (Dienst trotz Abwesenheit, etwa nach einer Abwesenheit, die unter **Eingaben** auf einen
@@ -176,10 +177,10 @@ Person mit **nur von Hand** markiert ist.
 
 ![Plan nach Funktion](../screenshots/funktionen.png)
 
-Der Reiter **Funktionen** zeigt denselben Monat je Funktion: Eine Funktion ist eine Schicht eines Bereichs. Die
-Spalten sind die Tage des Monats, die Zeilen die Funktionen, nach Bereichen gruppiert. Gezeigt werden Schichten
-mit mindestens einem Dienst im Monat und Schichten, deren Zeit ein Bedarf des Bereichs überschneidet. Diese
-Ansicht beantwortet die Frage „Wer macht am 12. die Frühschicht in der Notrufannahme?“.
+Die Ansicht **Funktionen** zeigt denselben Monat je Funktion: Eine Funktion ist eine Schicht eines Bereichs. Die Spalten
+sind die Tage des Monats, die Zeilen die Funktionen, nach Bereichen gruppiert. Gezeigt werden Schichten mit mindestens
+einem Dienst im Monat und Schichten, deren Zeit ein Bedarf des Bereichs überschneidet. Diese Ansicht beantwortet die
+Frage „Wer macht am 12. die Frühschicht in der Notrufannahme?“.
 
 - **Eine Zeile je Position:** Arbeiten an einem Tag zwei Personen in derselben Schicht, stehen sie in zwei
   Zeilen untereinander (nach Namen sortiert). Eine Schicht hat so viele Zeilen, wie an ihrem vollsten Tag
@@ -196,15 +197,15 @@ Ansicht beantwortet die Frage „Wer macht am 12. die Frühschicht in der Notruf
   **Ein Klick auf eine Zelle der Zeile „offen“** öffnet die Liste [Wer kann einspringen?](#wer-kann-einspringen)
   für die Lücken dieses Tages.
 - Mit den Pfeiltasten bewegt man sich wie im Dienstplan durch die Zellen, Enter öffnet die Auswahl.
-- Das Menü **Ausgabe** hat hier **Drucken** und den Export.
-- Bereich und Suche gibt es hier nicht; der Reiter zeigt immer alle Bereiche.
+- **Ausgeben** öffnet die Seite zum Drucken, Exportieren und Abschließen des Monats.
+- Bereich und Suche gibt es hier nicht; die Ansicht zeigt immer alle Bereiche.
 
 ## Bereichs-Zeitachse
 
 ![Bereichs-Zeitachse, nummeriert](../screenshots/zeitachse-teile.png)
 
-Der Reiter **Zeitachse** zeigt die Besetzung gegen den Bedarf eines Bereichs und darunter seine Dienste als Balken
-auf einer Zeitachse. Sie beantwortet die Frage „Wann genau fehlt jemand, und wie lange?“.
+Die Ansicht **Zeitachse** zeigt die Besetzung gegen den Bedarf eines Bereichs und darunter seine Dienste als Balken auf
+einer Zeitachse. Sie beantwortet die Frage „Wann genau fehlt jemand, und wie lange?“.
 
 1. **Bereich:** welcher Bereich (Standard: der erste, danach der zuletzt gewählte).
 2. **Ansicht:** **Tag** (Standard) oder **Woche**.
@@ -217,17 +218,30 @@ auf einer Zeitachse. Sie beantwortet die Frage „Wann genau fehlt jemand, und w
    **Wer kann einspringen?** in einer Zeile (Spalte **Anfrage**) öffnet einen Popover mit den Personen, die diese
    Lücke übernehmen können. Escape schließt ihn und setzt den Fokus zurück auf den Knopf.
 
-Die Bereichslinks in den Lücken und die Links **Zeitachse** unter **Prüfen** öffnen diesen Reiter gleich auf Bereich und Tag des Eintrags.
+Die Bereichslinks in den Lücken und die Links **Zeitachse** unter **Prüfen** öffnen diese Ansicht gleich auf Bereich und
+Tag des Eintrags.
 
 ![Die Zeitachse im dunklen Design](../screenshots/zeitachse-dunkel.png)
 
+## Ausgeben
+
+Die Seite **Ausgeben** gilt für den oben gewählten Monat und hat drei Teile:
+
+- **Drucken:** **Nach Personen** oder **Funktionen** wählen und **Drucken** klicken. Die gewählte Ansicht öffnet
+  sich mit dem Druckdialog.
+- **Export:** **Export XLSX**, **Export CSV** oder **Export JSON** speichert den Plan als Datei. Während einer
+  Planung sind die Knöpfe gesperrt.
+- **Monat abschließen:** **Monat abschließen …** öffnet die Prüfliste. Ist der Monat abgeschlossen, führt ein Link
+  zu **Ausgeben**, **Monate**, um ihn wieder zu öffnen.
+
 ## Drucken
 
-![Das Menü Ausgabe](../screenshots/ausgabe.png)
+![Die Seite Ausgeben](../screenshots/ausgabe.png)
 
-**Ausgabe**, **Drucken** in den Reitern **Nach Personen** und **Funktionen** öffnet den Druckdialog des Browsers (im
-Desktop-Programm den Druckdialog des Systems) mit einer eigenen Druckansicht; die Druckfunktion des Browsers
-(Strg+P) liefert dasselbe. Im Dialog lässt sich auch „Als PDF speichern“ wählen.
+Für Planer liegt **Drucken** auf **Ausgeben**: **Nach Personen** oder **Funktionen** wählen und **Drucken** klicken.
+Die Rolle „nur lesen“ hat den Knopf **Drucken** direkt im **Dienstplan** in beiden Ansichten. Er öffnet den Druckdialog
+des Browsers (im Desktop-Programm den Druckdialog des Systems) mit einer eigenen Druckansicht. Die Druckfunktion des
+Browsers (Strg+P) liefert in der Planansicht dasselbe. Im Dialog lässt sich auch „Als PDF speichern“ wählen.
 
 ![Druckansicht Dienstplan, erste Seite](../screenshots/druck-dienstplan.png)
 
@@ -247,13 +261,13 @@ Desktop-Programm den Druckdialog des Systems) mit einer eigenen Druckansicht; di
   unten die Zeile **Lücken** mit der Zahl der Lücken je Tag.
 - **Plan nach Funktion:** die Funktionen nach Bereichen wie am Bildschirm, die Zeile „offen“ mit den Lücken
   wird mitgedruckt.
-- **Anzeige:** Der Druck zeigt die Namen so, wie unter **Anzeige** gewählt. Im Reiter **Nach Personen** ist
-  „Nachname Vorname“ voreingestellt, im Reiter **Funktionen** „Kürzel“.
+- **Anzeige:** Der Druck zeigt die Namen so, wie unter **Anzeige** gewählt. In der Ansicht **Nach Personen** ist
+  „Nachname Vorname“ voreingestellt, in der Ansicht **Funktionen** „Kürzel“.
 - **Rolle „nur lesen“:** gedruckt wird nur, was diese Rolle auch am Bildschirm sieht (Abwesenheiten als „ABW“).
 
 **Tipp:** Für einen Aushang je Bereich unter **Bereich** den Bereich wählen und dann drucken.
 
 ## Exportieren
 
-Der Export als XLSX (Excel), CSV oder JSON im Menü **Ausgabe** speichert den Plan des Monats als Datei. Einzelheiten,
-auch zum Dateinamen bei Regelverstößen: [Daten und Korrekturdatei](daten.md#exportieren).
+Der Export als XLSX (Excel), CSV oder JSON auf **Ausgeben** speichert für Planer den Plan des Monats als Datei.
+Einzelheiten, auch zum Dateinamen bei Regelverstößen: [Daten und Korrekturdatei](daten.md#exportieren).

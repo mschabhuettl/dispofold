@@ -1,7 +1,8 @@
 // Playwright check of the plugin system with the test-only example plugin (plugins/beispiel), on the dev server's
 // mock API: Einstellungen → Erweiterungen lists it off, switching it on after a confirmation shows its menu entry,
 // page (with intro and help link), settings (saved, refused with the plugin's own error text) and its import source
-// on Daten → Übernehmen with the folder picker; readers see its page but neither the switch nor the settings; a build
+// on Daten übernehmen → Übernehmen with the folder picker; readers see its page but neither the switch nor the
+// settings; a build
 // without test plugins has none. Desktop: the folder dialog of the window and the plugin's page in the built-in guide.
 //   node scripts/build.mjs && node scripts/build.mjs --test-plugins --out dist-plugins && node scripts/check-plugins.mjs
 // SHOTS=<folder> also saves screenshots of the Erweiterungen page and the example page there.
@@ -90,9 +91,11 @@ try {
   const help = await planner.$eval('.page-intro a', (a) => a.getAttribute('href')).catch(() => '');
   check('its help link opens its page of the built-in guide', help === '#/anleitung/plugin-beispiel-beispiel', help);
   if (shots) await planner.screenshot({ path: join(shots, 'beispiel-seite.png'), fullPage: true });
-  // the import source: a source on Daten → Übernehmen; folder picker below the allowed folder, then the core's step
+  // the import source: a source on Daten übernehmen → Übernehmen; folder picker below the allowed folder, then the
+  // core's step
   await open(planner, s.base, 'uebernehmen/beispiel');
-  check('Daten → Übernehmen has its import source, chosen', (await text(planner, 'label[for="source-beispiel"]'))?.trim() === 'Aus der Beispiel-Erweiterung'
+  check('Daten übernehmen → Übernehmen has its import source, chosen',
+    (await text(planner, 'label[for="source-beispiel"]'))?.trim() === 'Aus der Beispiel-Erweiterung'
     && await planner.isChecked('#source-beispiel'), await text(planner, '#take-over-sources'));
   await planner.waitForFunction(() => document.querySelector('#beispiel-file option')?.value === '/srv/dispofold/quellen');
   // a double click opens the folder once (the second click acts on the folder its button was shown in)

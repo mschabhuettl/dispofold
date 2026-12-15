@@ -1,5 +1,4 @@
-// Daten → Monate: the months with data or a plan, each open or closed; closing and opening again here (the plan page
-// keeps its own "Monat abschließen …").
+// Ausgeben → Monate: months with data or a plan; closing here or on Ausgeben, reopening here.
 import { monthLabel } from '../lib/dates.js';
 import { guarded, h, toast } from '../lib/dom.js';
 import { info } from '../lib/info.js';
@@ -34,7 +33,7 @@ export async function render(root, ctx) {
         await again();
         return;
       }
-      // the checklist of the plan page; it chooses the month and draws this page again
+      // the checklist of the output page; it chooses the month and draws this page again
       await closeMonth({ ...ctx, month: m.month, setMonth: (month) => { ctx.setMonth(month, { quiet: true }); again(); } });
     });
     const open = h('a', { href: '#/plan', onclick: () => ctx.setMonth(m.month, { quiet: true }) }, monthLabel(m.month));

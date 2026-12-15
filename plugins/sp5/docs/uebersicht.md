@@ -1,16 +1,16 @@
 # Schichtplaner 5: Einlesen und Übernehmen
 
-Unter **Daten → Übernehmen** mit der Quelle **Schichtplaner 5** wird aus Schichtplaner 5 eingelesen und
+Unter **Daten übernehmen → Übernehmen** mit der Quelle **Schichtplaner 5** wird aus Schichtplaner 5 eingelesen und
 übernommen. Das ist die einzige Stelle dafür. Die Seite hat drei Teile: **Quelle** (Ordner, Zuordnung, Optionen),
 **1. Einlesen** (rechnet die Daten und zeigt sie, ändert aber nichts) und **2. Übernehmen** (übernimmt genau das
 Eingelesene). Den ganzen Weg beschreibt [Ablauf](plugin-sp5-ablauf.md), den kurzen Weg für den Anfang
 [Echte Daten aus Schichtplaner 5](plugin-sp5-echte-daten.md).
 
-![Daten → Übernehmen mit der Quelle Schichtplaner 5 nach dem Einlesen](img/uebersicht.png)
+![Daten übernehmen → Übernehmen mit der Quelle Schichtplaner 5 nach dem Einlesen](img/uebersicht.png)
 
-Dispofold merkt sich die Quelle: Das nächste Mal öffnet **Daten** gleich hier. Die Seiten **Lauf und Import**,
-**Bericht** und **Vergleich** früherer Versionen führen ebenfalls hierher; Bericht und Vergleich stehen jetzt im
-Ergebnis des Einlesens.
+Dispofold merkt sich die Quelle: Das nächste Mal öffnet **Daten übernehmen** gleich hier. Die Seiten
+**Lauf und Import**, **Bericht** und **Vergleich** früherer Versionen führen ebenfalls hierher; Bericht und
+Vergleich stehen jetzt im Ergebnis des Einlesens.
 
 ## Quelle
 
@@ -24,7 +24,7 @@ zugeklappt, etwa „Quelle: Ordner /srv/dispofold/quellen/ordner: 40 Personen ge
   Rechner öffnet **Ordner wählen …** den Ordnerdialog. **Ordner speichern** speichert ihn.
 - **Zuordnung:** Die Zeile darunter sagt, ob es eine gibt: „Zuordnung: gespeichert.“ mit dem Link **Zuordnung
   bearbeiten**, oder „Zuordnung: noch keine. Ohne sie kann nichts eingelesen werden.“ mit dem Link **Zuordnung
-  einrichten**. Beide führen zu [Daten → Zuordnung](plugin-sp5-zuordnung.md).
+  einrichten**. Beide führen zu [Daten übernehmen → Zuordnung](plugin-sp5-zuordnung.md).
 - **Optionen:** wie das Einlesen rechnet. Sie gelten für jedes Einlesen, bis man sie ändert; eine Änderung wird
   gleich gespeichert, daneben steht kurz „gespeichert“. Was jede Option tut, sagt ihr „i“ mit einem Beispiel und
   die Tabelle unter [Übernahme aus Schichtplaner 5](plugin-sp5-sp5.md#einschalten-und-einstellen). Was man selten
@@ -86,8 +86,8 @@ nur von Hand oder nie ist, und ändert es für viele auf einmal.
 
 Ist ein Monat des Eingelesenen schon abgeschlossen, steht über **Übernehmen** ein Hinweis mit dem nächsten
 Schritt: Ändert die Übernahme einen abgeschlossenen Monat, lehnt Dispofold sie ab. Dann einen späteren ersten
-Planungsmonat wählen und neu einlesen, oder den Monat unter **Daten → Monate** wieder öffnen (mehrere: den neuesten
-zuerst) und dann übernehmen. Der Link **Unter Daten → Monate wieder öffnen** führt dorthin (siehe
+Planungsmonat wählen und neu einlesen, oder den Monat unter **Ausgeben → Monate** wieder öffnen (mehrere: den neuesten
+zuerst) und dann übernehmen. Der Link **Unter Ausgeben → Monate wieder öffnen** führt dorthin (siehe
 [Monate](daten.md#monate)).
 
 ![Der Hinweis über Übernehmen, wenn ein Monat abgeschlossen ist](img/import-abgeschlossen.png)
@@ -95,7 +95,7 @@ zuerst) und dann übernehmen. Der Link **Unter Daten → Monate wieder öffnen**
 ### Noch keine Korrekturen
 
 Gibt es noch gar keine Korrekturen (keine geladene Korrekturdatei, keine Änderung in Dispofold), steht über
-**Übernehmen** ein Hinweis mit dem Weg zu **Daten → Sichern**,
+**Übernehmen** ein Hinweis mit dem Weg zu **Daten übernehmen → Sichern**,
 [Korrekturdatei laden](daten.md#korrekturdatei-laden). Wer bisher mit `sp5_export.py --corrections` exportiert
 hat, lädt seine `korrekturen.json` dort einmal vor dem ersten Übernehmen.
 
@@ -103,8 +103,8 @@ hat, lädt seine `korrekturen.json` dort einmal vor dem ersten Übernehmen.
 
 ## Ergebnis als Dateien speichern
 
-Unter **Daten → Sichern**, **Für Fachleute** speichert **Ergebnis als Dateien speichern** (mit eigenem ersten und
-letztem Monat, Knopf **Ergebnis speichern**) Datensatz, Bericht und Warnungen eines Exports als ZIP-Datei, für den
+Unter **Daten übernehmen → Sichern**, **Für Fachleute** speichert **Ergebnis als Dateien speichern** (mit eigenem ersten
+und letztem Monat, Knopf **Ergebnis speichern**) Datensatz, Bericht und Warnungen eines Exports als ZIP-Datei, für den
 Vergleich mit dem früheren Exportprogramm (siehe
 [Technik und Vergleich mit sp5-export](plugin-sp5-technik.md#vergleich-mit-echten-daten)). Die Datei enthält
 personenbezogene Daten.

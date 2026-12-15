@@ -1,13 +1,14 @@
 # Daten und Korrekturdatei
 
-Das Menü **Daten** ist für die Arbeit jeden Monat:
+Das Menü **Daten übernehmen** ist für die Arbeit jeden Monat:
 
 - **Übernehmen** liest die Daten für die Planung ein und übernimmt sie, siehe [Übernehmen](#übernehmen).
 - **Zuordnung** gibt es nur mit einer Erweiterung, die sie braucht (siehe [Erweiterungen](erweiterungen.md)).
-- **Monate** zeigt die Monate, offen oder abgeschlossen, siehe [Monate](#monate).
 - **Sichern** exportiert und holt Sicherungen zurück, siehe [Sichern](#sichern).
 
-Die Rolle „nur lesen“ sieht das Menü nicht.
+Unter **Ausgeben**, **Monate** stehen die Monate, offen oder abgeschlossen, siehe [Monate](#monate).
+
+Die Rolle „nur lesen“ sieht diese Menüs nicht.
 
 ## Übernehmen
 
@@ -67,12 +68,12 @@ Wer Personen, Einschränkungen oder Bedarf in Dispofold ändert und später eine
 Quellsystem übernimmt, würde diese Änderungen überschreiben. Dafür gibt es zwei Wege, die man auch zusammen
 verwenden kann:
 
-1. **Beim Übernehmen behalten:** unter **Daten**, **Übernehmen** den neuen Datensatz einlesen, das Häkchen
-   **Änderungen aus Dispofold behalten** setzen (es ist gesetzt, sobald seit der letzten Übernahme etwas geändert
-   wurde) und **Übernehmen**. Eine Vorschau nennt, wie viele Änderungen übernommen werden, wo auch der
-   neue Datensatz etwas geändert hat (dort gilt der Wert aus Dispofold; hat der neue Datensatz schon denselben
-   Wert, etwa über die Korrekturdatei, steht das Feld nicht dort) und was nicht übernommen werden kann.
-   **Jetzt übernehmen** führt die Übernahme aus.
+1. **Beim Übernehmen behalten:** unter **Daten übernehmen**, **Übernehmen** den neuen Datensatz einlesen, das Häkchen
+   **Änderungen aus Dispofold behalten** setzen (es ist gesetzt, sobald seit der letzten Übernahme etwas geändert wurde)
+   und **Übernehmen**. Eine Vorschau nennt, wie viele Änderungen übernommen werden, wo auch der neue Datensatz etwas
+   geändert hat (dort gilt der Wert aus Dispofold; hat der neue Datensatz schon denselben Wert, etwa über die
+   Korrekturdatei, steht das Feld nicht dort) und was nicht übernommen werden kann. **Jetzt übernehmen** führt die
+   Übernahme aus.
 
    ![Die Vorschau einer Übernahme mit den Änderungen aus Dispofold](../screenshots/daten-vorschau.png)
 2. **Im Quellsystem nachtragen:** **Änderungen als Korrekturdatei exportieren** speichert alle geltenden
@@ -106,10 +107,10 @@ Feiertagen.
 
 ![Daten, Monate](../screenshots/daten-monate.png)
 
-Die Monate mit Daten oder Plan, je Zeile der Zustand (**offen** oder **abgeschlossen**) und der Stand des Plans.
-**Monat abschließen …** zeigt dieselbe Prüfliste wie auf dem Dienstplan, **Monat wieder öffnen** öffnet einen
-abgeschlossenen Monat nach einer Rückfrage. Ein Klick auf den Monat wählt ihn und öffnet den Dienstplan. Mehr dazu
-unter [Monat abschließen](monatsabschluss.md).
+Unter **Ausgeben**, **Monate** stehen die Monate mit Daten oder Plan, je Zeile der Zustand (**offen** oder
+**abgeschlossen**) und der Stand des Plans. **Monat abschließen …** zeigt dieselbe Prüfliste wie auf **Ausgeben**,
+**Monat wieder öffnen** öffnet einen abgeschlossenen Monat nach einer Rückfrage. Ein Klick auf den Monat wählt ihn und
+öffnet den Dienstplan. Mehr dazu unter [Monat abschließen](monatsabschluss.md).
 
 ## Sichern
 
@@ -145,8 +146,8 @@ wählen und dessen Plan unter **Plan importieren** zurückholen.
   [datenformat.md](../datenformat.md). Die Datei lässt sich später wieder einlesen und übernehmen. Sie enthält
   personenbezogene Daten (auch Stundenkonten, Einschränkungen und Familienregeln) und ist entsprechend sicher
   aufzubewahren.
-- **Plan Jänner 2027 exportieren** (mit dem gewählten Monat) als XLSX (Excel), CSV oder JSON, hier oder im Menü
-  **Ausgabe** des Dienstplans. XLSX ist zum Weiterbearbeiten in einer Tabellenkalkulation, CSV für andere
+- **Plan Jänner 2027 exportieren** (mit dem gewählten Monat) als XLSX (Excel), CSV oder JSON, hier oder auf der Seite
+  **Ausgeben**. XLSX ist zum Weiterbearbeiten in einer Tabellenkalkulation, CSV für andere
   Programme, JSON zum späteren **Plan importieren**. Im Programmfenster der Desktop-Version landet die Datei im
   Ordner Downloads, eine Meldung nennt den Namen.
 - Während einer Planung ist der Export gesperrt.

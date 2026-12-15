@@ -14,11 +14,11 @@ ohne Internet.
 Ein Monat, von den Daten bis zum Abschluss. [Ein Monat Schritt für Schritt](beispiel.md) zeigt denselben Ablauf mit
 Bildern.
 
-1. **Daten laden** (einmal und nach jedem neuen Export aus dem Quellsystem): unter **Daten**, **Übernehmen** die
-   Quelle wählen, **Einlesen** und **Übernehmen**, mit einem Datensatz oder über die Erweiterung für das bisherige
-   Planungsprogramm (siehe [Echte Daten übernehmen](plugin-sp5-echte-daten.md)). Was sich selten ändert
-   (Schichten, Bedarf, Feiertage), pflegt man unter **Einstellungen**, **Stammdaten**, die Personen unter
-   **Personen**. Siehe [Daten](daten.md#übernehmen).
+1. **Daten laden** (einmal und nach jedem neuen Export aus dem Quellsystem): unter **Daten übernehmen**, **Übernehmen**
+   die Quelle wählen, **Einlesen** und **Übernehmen**, mit einem Datensatz oder über die Erweiterung für das bisherige
+   Planungsprogramm (siehe [Echte Daten übernehmen](plugin-sp5-echte-daten.md)). Was sich selten ändert (Schichten,
+   Bedarf, Feiertage), pflegt man unter **Stammdaten**, die Personen unter **Personen**. Siehe
+   [Daten](daten.md#übernehmen).
 2. **Eingaben erfassen:** unter **Eingaben** die Abwesenheiten (Urlaub, Krankenstand), die Wünsche und die
    Vorgaben des Monats eintragen; jeder Eintrag ist sofort gespeichert. Siehe [Eingaben](eingaben.md).
 3. **Planen:** im **Dienstplan** auf **Planen** klicken. Die Planung rechnet im Hintergrund, mit den Demodaten ein bis
@@ -32,10 +32,10 @@ Bildern.
    **Planen** (die von Hand gesetzten Zellen bleiben dabei fixiert). Ist der Plan schon ausgehängt, bei der Frage
    „Wie soll geplant werden?“ **Nur Lücken füllen** wählen. Siehe
    [Von Hand ändern und fixieren](plan-bearbeiten.md#von-hand-ändern-und-fixieren).
-6. **Drucken und exportieren:** im **Dienstplan** das Menü **Ausgabe**: **Drucken** oder Export als XLSX, CSV
+6. **Drucken und exportieren:** unter **Ausgeben**, **Drucken** oder Export als XLSX, CSV
    oder JSON. Siehe [Drucken](plan-bearbeiten.md#drucken) und [Exportieren](daten.md#exportieren).
-7. **Monat abschließen:** im Menü **Ausgabe** oder unter **Daten**, **Monate**. Die Zahlen des Monats
-   kommen in die Historie, der nächste Monat baut darauf auf. Siehe [Monat abschließen](monatsabschluss.md).
+7. **Monat abschließen:** unter **Ausgeben**, **Monat abschließen …** oder **Ausgeben**, **Monate**. Die Zahlen
+   des Monats kommen in die Historie, der nächste Monat baut darauf auf. Siehe [Monat abschließen](monatsabschluss.md).
 8. **Änderungen zurückgeben:** Wurden Personen oder Bedarf in Dispofold geändert, die Korrekturdatei für das
    Exportprogramm speichern. Siehe [Korrekturdatei](daten.md#korrekturdatei).
 
@@ -43,20 +43,20 @@ Bildern.
 
 ![Die Teile jeder Seite, nummeriert](../screenshots/uebersicht.png)
 
-1. **Menü:** **Dienstplan**, **Eingaben**, **Prüfen**, **Personen**, **Daten**, **Einstellungen** und
-   **Anleitung**. Die Rolle „nur lesen“ sieht weniger, siehe [Rolle „nur lesen“](nur-lesen.md). Darunter führt
-   **Quellcode (AGPL-3.0)** zum Quellcode des Programms. Auf einem schmalen Bildschirm, etwa am Telefon, steckt das
-   Menü hinter dem Knopf mit den drei Strichen (☰) oben und klappt nach der Wahl wieder zu. Auf einem breiten
-   Bildschirm klappt derselbe Knopf neben dem Namen das Menü zu einem schmalen Streifen ein und wieder auf; das
-   Programm merkt sich die Wahl. Bei 1920 × 1080 mit 150 % Zoom passt so der ganze Monat des Dienstplans ohne seitliches
-   Blättern.
+1. **Menü:** **Daten übernehmen**, **Planen**, **Ausgeben**, **Personen**, **Stammdaten** und **Einstellungen**. Die
+   Rolle „nur lesen“ sieht weniger, siehe [Rolle „nur lesen“](nur-lesen.md). Darunter führt **Quellcode (AGPL-3.0)** zum
+   Quellcode des Programms. Auf einem schmalen Bildschirm, etwa am Telefon, steckt das Menü hinter dem Knopf mit den
+   drei Strichen (☰) oben und klappt nach der Wahl wieder zu. Auf einem breiten Bildschirm klappt derselbe Knopf neben
+   dem Namen das Menü zu einem schmalen Streifen ein und wieder auf; das Programm merkt sich die Wahl. Bei 1920 × 1080
+   mit 150 % Zoom passt so der ganze Monat des Dienstplans ohne seitliches Blättern.
 2. **Planungsmonat:** Auf den Seiten eines Monats steht oben der Monat, um den es geht. Die Pfeile daneben wechseln
    einen Monat zurück oder vor, die Auswahl reicht ein Jahr zurück und eines voraus. Beim ersten Öffnen ist der
    nächste Monat gewählt, wenn es für ihn Daten gibt, sonst der letzte Monat mit Daten; danach merkt sich der
    Browser die Wahl, bis er geschlossen wird. Seiten, die nicht von einem Monat abhängen (Regeln, Stammdaten,
    Updates), zeigen die Auswahl nicht.
-3. **Reiter:** Hat ein Menüpunkt mehrere Seiten, stehen sie als Reiter oben, zum Beispiel **Nach Personen**,
-   **Funktionen** und **Zeitachse** im Dienstplan.
+3. **Reiter:** Hat ein Menüpunkt mehrere Seiten, stehen sie als Reiter oben. Unter **Planen** sind das **Dienstplan**,
+   **Eingaben**, **Prüfen** und **Fairness**. Im Reiter **Dienstplan** wechselt **Ansicht** zwischen **Nach Personen**,
+   **Funktionen** und **Zeitachse**. Unter **Personen** stehen **Liste** und **Bereiche**.
 4. **Seitentext:** Unter jedem Seitentitel sagt ein kurzer Text, wozu die Seite da ist. **Mehr dazu in der
    Anleitung** führt zum passenden Abschnitt dieser Anleitung.
 5. **Erklärungen:** Ein **i** neben einer Regel, einer Einstellung, einer Zahl oder einem Formularfeld öffnet eine
@@ -75,10 +75,11 @@ mit **Rückgängig** (etwa „Hinzugefügt und gespeichert.“) nach zehn Sekund
 schließt. Was eine Meldung bedeutet, steht unter
 [Häufige Fragen und Fehlerbehebung](fragen.md).
 
-Der Menüpunkt **Anleitung** und die Links „Mehr dazu in der Anleitung“ führen zu dieser Anleitung, und zwar zur
-eingebauten Anleitung genau dieser Version, die auch ohne Internet geht: am Server wie im Programm am eigenen
-Rechner. Unter jeder Seite führen Links zur Übersicht und zur vorigen und nächsten Seite; darunter steht die
-Adresse derselben Seite auf der Website (mit Suche, Stand des neuesten Releases).
+Das **?** oben rechts in der Kopfzeile öffnet die Anleitung zur aktuellen Seite. Die Links „Mehr dazu in der Anleitung“
+führen ebenfalls zum passenden Abschnitt der eingebauten Anleitung genau dieser Version. Sie geht auch ohne Internet: am
+Server wie im Programm am eigenen Rechner. Auf jeder Anleitungsseite außer der Startseite steht oben **Alle Seiten der
+Anleitung**. Unter jeder Seite führen Links zur Übersicht und zur vorigen und nächsten Seite; darunter steht die Adresse
+derselben Seite auf der Website (mit Suche, Stand des neuesten Releases).
 
 ## Seiten dieser Anleitung
 

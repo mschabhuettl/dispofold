@@ -1,7 +1,7 @@
 # Schichtplaner 5: Vergleich mit der letzten Übernahme
 
 Der aufklappbare Abschnitt **Vergleich mit der letzten Übernahme** im Ergebnis von **1. Einlesen** unter
-[Daten → Übernehmen](plugin-sp5-uebersicht.md#1-einlesen) zeigt, was das Eingelesene gegenüber der letzten
+[Daten übernehmen → Übernehmen](plugin-sp5-uebersicht.md#1-einlesen) zeigt, was das Eingelesene gegenüber der letzten
 Übernahme ändern würde, bevor man übernimmt. Früher war das die Seite **Vergleich**; sie führt jetzt dorthin.
 
 ![Der aufgeklappte Vergleich mit der letzten Übernahme](img/vergleich.png)
@@ -12,8 +12,9 @@ Der aufklappbare Abschnitt **Vergleich mit der letzten Übernahme** im Ergebnis 
   den Monaten des Eingelesenen, wie Dispofold sie jetzt hat. Personen, die schon bei der letzten Übernahme mit **Aus
   dem Quellsystem nicht mehr übernehmen** ausgeschlossen waren und im Eingelesenen fehlen, zählen nicht als
   Unterschied: Die Übernahme behält sie.
-- **Vergleichen mit einer Datensatz-Datei:** mit einem früheren Datensatz, etwa aus **Daten → Sichern**, **Datensatz exportieren**, oder aus
-  einem gespeicherten Ergebnis. Vor der ersten Übernahme ist das der einzige Vergleich.
+- **Vergleichen mit einer Datensatz-Datei:** mit einem früheren Datensatz, etwa aus **Daten übernehmen → Sichern**,
+  **Datensatz exportieren**, oder aus einem gespeicherten Ergebnis. Vor der ersten Übernahme ist das der einzige
+  Vergleich.
 - **Korrekturen anwenden** (Standard an): Das Eingelesene ist dann genau das, was **Übernehmen** schreiben würde. Ohne
   zeigt der Vergleich auch die Unterschiede, die die Korrekturen ausmachen.
 
