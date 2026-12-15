@@ -60,20 +60,21 @@ if [ -z "$IMAGE" ]; then
   exit 0
 fi
 
-# what a desktop system has and the AppImage leaves to it (see the top)
+# what a desktop system has and the AppImage leaves to it (see the top); the same lists are in docs/betrieb.md,
+# "Linux: AppImage"
 DESKTOP_DEB="libegl1 libgl1 libgl1-mesa-dri libgbm1 libdrm2 libx11-6 libx11-xcb1 libxcb1 libsm6 libice6 libexpat1"
 DESKTOP_DEB+=" libfontconfig1 libfreetype6 libharfbuzz0b libfribidi0"
-DESKTOP_RPM=$(for so in libEGL.so.1 libGL.so.1 libgbm.so.1 libdrm.so.2 libX11.so.6 libX11-xcb.so.1 libxcb.so.1 \
-  libSM.so.6 libICE.so.6 libexpat.so.1 libfontconfig.so.1 libfreetype.so.6 libharfbuzz.so.0 libfribidi.so.0; do
-  printf "'%s()(64bit)' " "$so"; done)
+DESKTOP_FEDORA="mesa-libEGL mesa-libGL mesa-dri-drivers mesa-libgbm libdrm libX11 libX11-xcb libxcb libSM libICE expat"
+DESKTOP_FEDORA+=" fontconfig freetype harfbuzz fribidi"
+DESKTOP_SUSE="Mesa-libEGL1 Mesa-libGL1 Mesa-dri libgbm1 libdrm2 libX11-6 libX11-xcb1 libxcb1 libSM6 libICE6 libexpat1"
+DESKTOP_SUSE+=" fontconfig libfreetype6 libharfbuzz0 libfribidi0"
 case "$IMAGE" in
   debian* | ubuntu*) deps="apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
       --no-install-recommends xvfb xauth dbus jq fonts-dejavu-core $DESKTOP_DEB > /dev/null" ;;
-  # rpm systems: the desktop libraries by the name they provide, the same on x86_64 and aarch64
-  fedora*) deps="dnf -y -q install xorg-x11-server-Xvfb xorg-x11-xauth util-linux findutils dbus-daemon jq dejavu-sans-fonts \
-      mesa-dri-drivers $DESKTOP_RPM > /dev/null" ;;
-  opensuse*) deps="zypper -n -q install --no-recommends xvfb-run xauth /usr/bin/dbus-run-session jq dejavu-fonts \
-      Mesa-dri $DESKTOP_RPM > /dev/null" ;;
+  fedora*) deps="dnf -y -q install xorg-x11-server-Xvfb xorg-x11-xauth util-linux findutils dbus-daemon jq \
+      dejavu-sans-fonts $DESKTOP_FEDORA > /dev/null" ;;
+  opensuse*) deps="zypper -n -q install --no-recommends xvfb-run xauth /usr/bin/dbus-run-session findutils jq \
+      dejavu-fonts $DESKTOP_SUSE > /dev/null" ;;
   *) echo "unknown image $IMAGE"; exit 1 ;;
 esac
 docker run --rm -v "$ROOT:/src:ro" -v "$IMG:/opt/Dispofold.AppImage:ro" -v "$OUT:/out" "$IMAGE" bash -c \
