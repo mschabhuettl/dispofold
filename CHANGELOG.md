@@ -22,6 +22,10 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   nach dem Einlesen, auch auf einer anderen Seite, verlangt der Ablauf ein neues Einlesen und führt zu diesem Schritt.
 - Erweiterungen: Die Klappen der Seiten des Kerns stehen auch Erweiterungen zur Verfügung, und ein Fehler beim
   Übernehmen kann zum Schritt verlinken, der ihn behebt (siehe [docs/plugins.md](docs/plugins.md)).
+- Desktop-Programm unter Linux als Snap für amd64 und arm64 (`dispofold_<version>_<arch>.snap` am Release, mit
+  `sudo snap install --dangerous`; noch nicht im Snap Store): streng abgeschottet, Daten im gemeinsamen Ordner des
+  Snaps (`snap revert` nimmt sie nicht zurück, die ältere Version lehnt Daten einer neueren ab und nennt den Befehl
+  zum Aktualisieren), Updates über snapd, immer im Programmfenster. Siehe [docs/snap.md](docs/snap.md).
 - Desktop-Programm unter Windows: ein MSIX-Paket für den Microsoft Store (Release-Job `desktop-msix`, nur mit der
   Paketidentität; siehe [docs/release.md](docs/release.md), „Microsoft Store (MSIX)“). Fehlt die WebView2-Laufzeit,
   sagt das Programm das auf Deutsch.
@@ -32,6 +36,12 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   **Übernehmen** laden, in der Klappe **Korrekturdatei laden**; der Hinweis, solange es keine Korrekturen gibt, öffnet
   sie. Eine Vorschau von vorher fällt nach dem Laden weg und wird neu gezeigt. Die Datensatz-Datei hat weder Hinweis
   noch Klappe (siehe [Daten](docs/anleitung/daten.md#korrekturdatei-laden)).
+- Einstellungen: Die Seite **Sichern** ist jetzt der Reiter **Für Fachleute** unter **Einstellungen**, mit Export,
+  Korrekturdatei, Pseudonymisieren, Plan importieren und den Dateien von Erweiterungen. Der Knopf
+  **Datensatz-Datei übernehmen** auf dieser Seite führt zu **Daten übernehmen**, das eine Datensatz-Datei zurückholt.
+  Ohne Daten oder über den Demodaten lädt dort **Demodaten laden (Jänner 2027)** die Demodaten nach einer Rückfrage
+  neu; mit echten Daten gibt es den Knopf nicht, und Dispofold lehnt die Demodaten dann ab. Alte Adressen und Lesezeichen führen auf die neue Seite, auch die zur Korrekturdatei (siehe
+  [Daten](docs/anleitung/daten.md#dateien)).
 - Dienstplan: **Plan fixieren** und **Fixierungen lösen** stehen jetzt im Menü **Plan** neben **Planen**, der
   Abschnitt **Erweitert** fällt dort weg. Startwert, Zeitlimit und Schrittzahl stehen unter
   **Einstellungen → Für Fachleute**, Teil **Planung**, und gelten je Browser. Weicht ein Wert ab, steht im

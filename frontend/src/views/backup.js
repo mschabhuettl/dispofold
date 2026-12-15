@@ -1,6 +1,8 @@
-// Daten → Sichern: dataset export and import (a backup back), plan export and import, corrections file, pseudonymised
-// export, and what plugins offer for experts (backup slots).
+// Einstellungen → Für Fachleute, Dateien (#/fachleute/dateien): dataset export (a dataset back is taken over under
+// Daten übernehmen), plan export and import, corrections file, pseudonymised export, the demo data, and what plugins
+// offer for experts (backup slots).
 import { monthLabel } from '../lib/dates.js';
+import { isDemo } from '../lib/demo.js';
 import { guarded, h, saveBlob, toast } from '../lib/dom.js';
 import { loadCorrections } from '../lib/corrections.js';
 import { CORRECTIONS_FILE, anonymizedFiles, correctionsBlob, noteText, shortNames } from '../lib/data-files.js';
@@ -8,23 +10,27 @@ import { importSteps } from '../lib/import-flow.js';
 import { info } from '../lib/info.js';
 import { t } from '../lib/texts.js';
 import { EXPORT_FORMATS, exportPlanFile } from './plan-output.js';
-import { fileSource, readJson } from './take-over.js';
+import { readJson } from './take-over.js';
 
 export async function render(root, ctx, params = []) {
   const { api, month, canEdit } = ctx;
+  // the only part so far: Dateien, also under #/fachleute and an unknown part
+  if (params[0] !== 'dateien') history.replaceState(null, '', '#/fachleute/dateien');
   const result = h('div', { 'aria-live': 'polite' });
   const state = await api.planState(month).catch(() => null);
   const solving = Boolean(state?.solving);
   const current = canEdit ? await ctx.dataset().catch(() => null) : null;
 
-  const { button, errorAlert, list, exportDataset } = importSteps(ctx, result, () => current);
+  const { button, errorAlert, list, exportDataset, runImport, showSummary } = importSteps(ctx, result, () => current);
 
   const planFile = h('input', { id: 'plan-file', type: 'file', accept: '.json,application/json' });
-  root.append(h('h1', {}, t('nav.backup')), result);
+  let corrections = null; // loading a corrections file (planners)
+  root.append(h('h1', {}, t('nav.experts')), result);
 
   // exports are for planners only (viewers get 403) and blocked while a solve runs
   if (canEdit) {
     const correctionsResult = h('div', { 'aria-live': 'polite' });
+    corrections = loadCorrections(ctx, current, { button, errorAlert, list });
     const anonymizeResult = h('div', { 'aria-live': 'polite' });
     root.append(h('section.section', { 'aria-labelledby': 'h-export' }, h('h2', { id: 'h-export' }, t('data.export.heading')),
       h('p.muted', {}, t('data.export.intro')),
@@ -37,10 +43,16 @@ export async function render(root, ctx, params = []) {
         ? h('button.btn.btn-secondary', { type: 'button', disabled: true }, f.toUpperCase())
         : button(f.toUpperCase(), () => exportPlanFile(api, month, f)))))));
 
-    // a dataset file back (a backup): the same two steps as on Übernehmen
+    // a dataset file back (a backup) is taken over under Daten übernehmen; the demo data only over no data or the demo
+    // data: over real data they would drop the plans and inputs of the open months (the server refuses it too)
+    const demoAllowed = !current?.people?.length || isDemo(current);
     root.append(h('section.section', { 'aria-labelledby': 'h-import' }, h('h2', { id: 'h-import' }, t('data.import.heading'), info(t('help.import.dataset'), t('data.import.heading'))),
       h('p.muted', {}, t('backup.import.intro')),
-      fileSource(ctx, current, { level: 'h3' })));
+      h('div.toolbar', {}, h('a.btn.btn-secondary', { href: '#/uebernehmen/datei' }, t('backup.import.link')),
+        demoAllowed && [button(t('import.demo'), async () => {
+          if (!confirm(t('import.demo.confirm'))) return;
+          showSummary(await runImport((replace) => api.importDemo(replace)));
+        }), info(t('help.import.demo'), t('import.demo'))])));
 
     root.append(h('section.section', { 'aria-labelledby': 'h-corrections' }, h('h2', { id: 'h-corrections' }, t('data.corrections.heading'), info(t('help.import.corrections'), t('data.corrections.heading'))),
       h('p.muted', {}, t('data.corrections.intro')),
@@ -65,7 +77,7 @@ export async function render(root, ctx, params = []) {
           r.notes.length ? [h('p', {}, t('data.corrections.notes')), list(r.notes.map((n) => noteText(n, names)))] : null));
       })),
       correctionsResult,
-      loadCorrections(ctx, current, { button, errorAlert, list })));
+      corrections));
 
     root.append(h('section.section', { 'aria-labelledby': 'h-anonymize' }, h('h2', { id: 'h-anonymize' }, t('data.anonymize.heading'), info(t('help.import.anonymize'), t('data.anonymize.heading'))),
       h('p.muted', {}, t('data.anonymize.intro', { month: monthLabel(month) })),
@@ -116,9 +128,11 @@ export async function render(root, ctx, params = []) {
           }))));
     }
   }
-  // from a link to the corrections file (e.g. the note before an import): there
-  if (params[0] === 'korrekturen') {
-    const target = document.getElementById('corrections-file') ?? root.querySelector('#corrections-file');
-    setTimeout(() => { target?.scrollIntoView({ block: 'center' }); target?.focus(); }, 0);
+  // from a link to the corrections file (e.g. the note before an import): there, once; the address goes back to the
+  // page, so that drawing it again leaves the focus where it is. Not when another page was opened while this one loaded.
+  if (params[1] === 'korrekturen' && corrections && location.hash === '#/fachleute/dateien/korrekturen') {
+    history.replaceState(null, '', '#/fachleute/dateien');
+    const target = corrections.fileInput;
+    setTimeout(() => { target.scrollIntoView({ block: 'center' }); target.focus(); }, 0);
   }
 }

@@ -7,7 +7,7 @@ import { mayInstall, restartAndReload, frontEndMode, showPage } from './lib/desk
 import { guarded, h, toast } from './lib/dom.js';
 import { EXTRA_PAGES, guideHref, SECTIONS } from './lib/guide.js';
 import { dismissMenuNotice, menuNotice } from './lib/menu-notice.js';
-import { menuEntries, pageTabs, pageViews } from './lib/nav.js';
+import { menuEntries, movedAddress, pageTabs, pageViews } from './lib/nav.js';
 import { helpPages, pagePath, register, routes as pluginRoutes } from './lib/plugins.js';
 import { askForChecks, showReleaseNotice } from './lib/release.js';
 import { applyTexts, t } from './lib/texts.js';
@@ -40,7 +40,6 @@ const PLUGINS = BUILT_IN.map((p) => register(p));
 // the group it has for them.
 const ROUTES = [
   { path: 'uebernehmen', group: 'data', label: t('nav.takeOver'), tab: t('nav.tab.takeOver'), view: takeOver },
-  { path: 'sichern', group: 'data', label: t('nav.backup'), tab: t('nav.tab.backup'), view: backup, month: true },
   { path: 'plan', group: 'plan', label: t('nav.plan'), tab: t('nav.tab.plan'), viewLabel: t('nav.tab.people'),
     view: roster, month: true, viewer: 'plan' },
   { path: 'funktionen', group: 'plan', label: t('nav.functions'), tab: t('nav.tab.functions'), tabOf: 'plan',
@@ -63,18 +62,20 @@ const ROUTES = [
   { path: 'regeln', group: 'settings', label: t('nav.rules'), tab: t('nav.tab.rules'), view: rules },
 ];
 /** Old addresses (bookmarks, links of older versions) and where they lead now; plugins add their own (moved). */
-const MOVED = { import: 'uebernehmen' };
+const MOVED = { import: 'uebernehmen', sichern: 'fachleute/dateien' };
 const SETTINGS_ROUTE = { path: 'einstellungen', group: 'settings', label: t('nav.settings'), tab: t('nav.tab.updates'), view: settings };
 // planners: the plugins, switched on and off; a change shows the program anew with the plugin's pages or without
 const EXTENSIONS_ROUTE = { path: 'erweiterungen', group: 'settings', label: t('nav.extensions'), tab: t('nav.tab.extensions'),
   view: extensionsView(PLUGINS, () => location.reload()) };
+// planners: files for backups and for passing on, the demo data (Dateien; later more parts for experts)
+const EXPERTS_ROUTE = { path: 'fachleute', href: '#/fachleute/dateien', group: 'settings', label: t('nav.experts'), tab: t('nav.tab.experts'), view: backup, month: true };
 // the guide built into the program (every form, also for viewers); the documentation site is only a fallback
 const GUIDE_ROUTE = { path: 'anleitung', group: 'guide', label: t('nav.guide'), view: guide };
 /** The intro under the title of each page, by path. */
 const INTROS = { plan: t('help.page.plan'), funktionen: t('help.page.funktionen'), zeitachse: t('help.page.zeitachse'),
   pruefen: t('help.page.pruefen'), fairness: t('help.page.fairness'), eingaben: t('help.page.eingaben'), person: t('help.page.person'), bereiche: t('help.page.bereiche'),
   regeln: t('help.page.regeln'), stammdaten: t('help.page.stammdaten'), uebernehmen: t('help.page.uebernehmen'), monate: t('help.page.monate'),
-  ausgeben: t('help.page.ausgeben'), sichern: t('help.page.sichern'), einstellungen: t('help.page.einstellungen'),
+  ausgeben: t('help.page.ausgeben'), fachleute: t('help.page.fachleute'), einstellungen: t('help.page.einstellungen'),
   erweiterungen: t('help.page.erweiterungen'), anleitung: t('help.page.anleitung') };
 const GROUPS = { data: t('nav.group.data'), plan: t('nav.group.plan'), output: t('nav.group.output'),
   people: t('nav.group.people'), masterdata: t('nav.group.masterdata'), settings: t('nav.group.settings') };
@@ -167,7 +168,7 @@ function parseHash() {
   // a plugin page: #/plugin/<id>/<page>/<params>
   let [path, ...rest] = parts[0] === 'plugin' ? [parts.slice(0, 3).join('/'), ...parts.slice(3)] : parts;
   // an old address: the page it moved to, under that page's address
-  const moved = Object.hasOwn(MOVED, path) ? MOVED[path].split('/') : null;
+  const moved = movedAddress(MOVED, [path, ...rest]);
   if (moved && ROUTES.some((r) => r.path === moved[0])) {
     [path, ...rest] = moved;
     history.replaceState(null, '', `#/${moved.join('/')}`);
@@ -246,7 +247,7 @@ function tabs(route) {
   const elements = [];
   if (tabs.length) elements.push(h('nav.page-tabs', { 'aria-label': GROUPS[route.group] },
     tabs.map(({ route: r, current }) =>
-      h('a', { href: `#/${r.path}`, 'aria-current': current ? 'page' : null }, r.tab ?? r.label))));
+      h('a', { href: r.href ?? `#/${r.path}`, 'aria-current': current ? 'page' : null }, r.tab ?? r.label))));
   // the views under the tab, with a visible label (the nav already has it as its accessible name)
   if (views.length) elements.push(h('nav.page-views', { 'aria-label': t('nav.views') },
     h('span.muted', { 'aria-hidden': 'true' }, t('nav.views')), views.map(({ route: r, current }) =>
@@ -283,11 +284,11 @@ async function start() {
   // the pages of the switched on plugins, each after the pages of its menu group (own groups at the end)
   const listed = (await api.extensions().catch(() => null)) ?? [];
   const enabled = new Set(listed.filter((x) => x.enabled).map((x) => x.id));
-  if (ctx.canEdit) ROUTES.push(EXTENSIONS_ROUTE);
+  if (ctx.canEdit) ROUTES.push(EXTENSIONS_ROUTE, EXPERTS_ROUTE);
   for (const r of pluginRoutes(PLUGINS, enabled, GROUPS, t)) {
-    // after the page it names, else after the last page of its group but before Sichern
+    // after the page it names, else after the last page of its group but before Für Fachleute
     const after = r.after ? ROUTES.findIndex((x) => x.path === r.after && x.group === r.group) : -1;
-    const last = after >= 0 ? after : ROUTES.findLastIndex((x) => x.group === r.group && x.path !== 'sichern');
+    const last = after >= 0 ? after : ROUTES.findLastIndex((x) => x.group === r.group && x !== EXPERTS_ROUTE);
     if (last < 0) ROUTES.push(r);
     else ROUTES.splice(last + 1, 0, r);
   }
@@ -310,7 +311,7 @@ async function start() {
     frontEnd = await frontEndMode();
     ctx.frontEnd = frontEnd;
     // Updates with the other settings, before Erweiterungen
-    const settingsEnd = ROUTES.findLastIndex((r) => r.group === 'settings' && r !== EXTENSIONS_ROUTE);
+    const settingsEnd = ROUTES.findLastIndex((r) => r.group === 'settings' && r !== EXTENSIONS_ROUTE && r !== EXPERTS_ROUTE);
     ROUTES.splice(settingsEnd + 1, 0, SETTINGS_ROUTE);
     const quitButton = document.getElementById('quit');
     quitButton.hidden = false;

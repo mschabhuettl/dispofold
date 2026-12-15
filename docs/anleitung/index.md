@@ -97,7 +97,7 @@ derselben Seite auf der Website (mit Suche, Stand des neuesten Releases).
 | [Plan bearbeiten](plan-bearbeiten.md) | Dienstplan, Funktionen, Zeitachse, Zellen von Hand ändern, Dienste nur von Hand, drucken |
 | [Auswertungen](auswertungen.md) | Fairness, die Zahlen einer Person, „Warum dieser Dienst?“ |
 | [Monat abschließen](monatsabschluss.md) | Abschluss, Historie, wieder öffnen |
-| [Daten und Korrekturdatei](daten.md) | Übernehmen, Änderungen behalten, Monate, Sichern: Export, Korrekturdatei, Pseudonymisieren |
+| [Daten und Korrekturdatei](daten.md) | Übernehmen, Änderungen behalten, Monate, Dateien: Export, Korrekturdatei, Pseudonymisieren |
 | [Regeln einstellen](einstellungen.md) | Schwerpunkte der Planung, Gesetz und Betriebsvereinbarung, Gewichte, mit allen Standardwerten |
 | [Updates](updates.md) | Hinweis auf neue Versionen, Update am Server und am eigenen Rechner |
 | [Erweiterungen](erweiterungen.md) | Erweiterungen ein- und ausschalten, was sie zeigen |

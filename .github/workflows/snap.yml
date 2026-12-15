@@ -1,0 +1,262 @@
+name: Snap
+
+# The snap of the desktop program (packaging/snap/snapcraft.yaml, docs/snap.md): built from the deb of a release on
+# the machine of its architecture with snapcraft in LXD, installed with --dangerous (no Store involved), self-tested
+# like the deb, kept as an artifact. On a push only when the snap's files or the desktop scripts change, from the
+# debs of the latest published release; in the release (release.yml) from the debs its jobs built (artifacts deb-*).
+# Nothing here uploads: the release's jobs snap-upload and snap-store take the artifacts snap-package-*.
+on:
+  push:
+    # branches only: GitHub does not apply the paths to a tag, and the release calls this workflow itself
+    branches: ["**"]
+    paths:
+      - packaging/snap/**
+      - scripts/desktop/**
+      - .github/workflows/snap.yml
+  workflow_call:
+    inputs:
+      release:
+        description: the debs of this run (artifacts deb-amd64, deb-arm64) instead of the latest published release
+        required: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Tools of the checks
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq squashfs-tools xvfb xauth dbus-x11 dbus-user-session jq imagemagick
+      - name: A user session, as on a desktop (snapd tracks a program in a scope of the user's systemd)
+        run: |
+          sudo loginctl enable-linger "$USER"
+          uid=$(id -u)
+          for _ in $(seq 1 30); do [ -S "/run/user/$uid/bus" ] && break; sleep 1; done
+          ls -l "/run/user/$uid/bus"
+          echo "XDG_RUNTIME_DIR=/run/user/$uid" >> "$GITHUB_ENV"
+          echo "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus" >> "$GITHUB_ENV"
+      - name: The deb of this release run
+        if: inputs.release
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: deb-${{ matrix.arch }}
+          path: debs
+      - name: The deb, from the latest published release unless this release run brought it, checked against its SHA-256 file
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCH: ${{ matrix.arch }}
+          RELEASE: ${{ inputs.release }}
+        run: |
+          if [ "$RELEASE" != true ]; then
+            gh release download -R "$GITHUB_REPOSITORY" -D debs -p "Dispofold-*-linux-$ARCH.deb" -p 'dispofold-*-linux*-SHA256SUMS.txt'
+          fi
+          cd debs
+          ls -l
+          cat dispofold-*-SHA256SUMS.txt | sha256sum -c --ignore-missing
+          debs=(Dispofold-*-linux-"$ARCH".deb)
+          [ "${#debs[@]}" = 1 ] || { echo "one deb expected: ${debs[*]}"; exit 1; }
+          cp "${debs[0]}" ../packaging/snap/dispofold.deb
+          # the program icon for the Store (icon: in snapcraft.yaml)
+          dpkg-deb --fsys-tarfile "${debs[0]}" | tar -xO usr/share/icons/hicolor/256x256/apps/dispofold.png > ../packaging/snap/dispofold.png
+          file ../packaging/snap/dispofold.png
+      - name: Snap
+        id: snap
+        uses: snapcore/action-build@3bdaa03e1ba6bf59a65f84a751d943d549a54e79 # v1.3.0
+        with:
+          path: packaging/snap
+          snapcraft-channel: 9.x/stable
+      - name: The snap, its size and its updater marker
+        run: |
+          snap=$(ls packaging/snap/dispofold_*_"${{ matrix.arch }}".snap)
+          mkdir -p out
+          mv "$snap" out/
+          ls -l out
+          size=$(stat -c %s out/*.snap)
+          echo "size: $((size / 1024 / 1024)) MB"
+          unsquashfs -cat out/*.snap usr/lib/Dispofold/PACKAGE_MANAGER | tee marker.txt
+          [ "$(cat marker.txt)" = 'snap refresh dispofold (aus dem Snap Store), sonst die neue Snap-Datei installieren' ]
+          # the menu entry's icon: snapcraft points Icon= to the file in the snap
+          icon=$(unsquashfs -cat out/*.snap meta/gui/dispofold.desktop | sed -n 's/^Icon=//p')
+          echo "icon: $icon"
+          rel=${icon#"\${SNAP}/"}
+          [ "$rel" != "$icon" ] || { echo "the menu entry names no icon in the snap"; exit 1; }
+          unsquashfs -l out/*.snap | grep -qxF "squashfs-root/$rel"
+          # the Store's icon
+          unsquashfs -cat out/*.snap meta/gui/icon.png > store-icon.png
+          file store-icon.png | tee store-icon.txt
+          grep -q '256 x 256' store-icon.txt
+      - name: Install without the Store and run the self-test
+        run: |
+          sudo snap install --dangerous out/*.snap
+          snap list dispofold
+          snap connections dispofold
+          # in the user session; the script works in $HOME for a snap (it sees neither /tmp of the runner nor hidden
+          # folders)
+          systemd-run --user --wait --pipe --quiet --collect --same-dir -E HOME -E PATH \
+            scripts/desktop/selftest-package.sh /snap/bin/dispofold "$HOME/snap-selftest"
+      - name: The self-test's update question names the snap's update command, the program never asks for updates
+        run: |
+          detail=$(jq -r '.steps[] | select(.name == "update question") | .detail' "$HOME/snap-selftest/selftest.json")
+          echo "update question: $detail"
+          [ "$detail" = 'package manager: not asked (snap refresh dispofold (aus dem Snap Store), sonst die neue Snap-Datei installieren)' ]
+      - name: A second start says that Dispofold is already running, the data folder lies outside the revisions
+        # a normal start (no self-test), as from the menu: the first instance holds the lock in the program's default
+        # data folder; a second start ends at the lock with a dialog (or hands over to the first instance)
+        run: |
+          shot=$HOME/snap-second
+          mkdir -p "$shot"
+          systemd-run --user --unit=snap-xvfb --collect Xvfb :77 -screen 0 1440x900x24 -nolisten tcp
+          for _ in $(seq 1 20); do [ -S /tmp/.X11-unix/X77 ] && break; sleep 0.5; done
+          systemd-run --user --unit=snap-first --collect -E HOME -E PATH -E DISPLAY=:77 /snap/bin/dispofold
+          lock=$HOME/snap/dispofold/common/.local/share/dispofold/daten/dispofold.lock
+          for _ in $(seq 1 60); do [ -e "$lock" ] && break; sleep 1; done
+          [ -e "$lock" ] || { echo "no lock in the data folder outside the revisions:"; find "$HOME/snap" -name dispofold.lock; exit 1; }
+          echo "data folder of a normal start: ${lock%/daten/dispofold.lock}"
+          # shellcheck disable=SC2016 # expanded by the shell of the unit
+          systemd-run --user --unit=snap-second --collect -E HOME -E PATH -E DISPLAY=:77 \
+            sh -c 'exec /snap/bin/dispofold > "$HOME/snap-second/second.log" 2>&1'
+          for _ in $(seq 1 60); do
+            grep -q 'fatal: desktop.lock.held' "$shot/second.log" 2>/dev/null && break
+            systemctl --user -q is-active snap-second || break
+            sleep 1
+          done
+          sleep 3
+          DISPLAY=:77 import -window root "$shot/second.png"
+          cat "$shot/second.log"
+          if grep -q 'fatal: desktop.lock.held' "$shot/second.log"; then
+            # the dialog blocks until it is closed, then the program ends with exit code 1
+            systemctl --user -q is-active snap-second
+            echo "second start: dialog 'Dispofold läuft bereits mit diesem Datenordner' (screenshot second.png)"
+          else
+            systemctl --user show snap-second -p ExecMainStatus | tee second-status.txt
+            grep -qx 'ExecMainStatus=0' second-status.txt
+            echo "second start: handed over to the running instance"
+          fi
+          if sudo journalctl -k --since '-10 min' | grep 'apparmor="DENIED"' | grep -i dbus | tail -n 5 > denied.txt; then
+            echo "D-Bus denials of AppArmor:"; cat denied.txt
+          fi
+          systemctl --user stop snap-second snap-first
+          rm -rf "$HOME/snap/dispofold/common/.local/share/dispofold"
+      - name: snap revert leaves the data alone, and the older revision refuses data of a newer version
+        # The data in $SNAP_USER_COMMON, which snapd neither copies to a new revision nor takes back. A normal start
+        # (without --data, as from the menu) of each revision shows that this is its default data folder, before and
+        # after the switch; the self-test (which needs --data and an empty folder) fills that folder. Revision 2 is
+        # the same program declared as version 99.0.0 (app/bundle.json); after it ran, the launcher of revision 1 (the
+        # release's version) must refuse the data and leave them as they were.
+        run: |
+          rev() { snap list dispofold | awk 'NR == 2 {print $3}'; }
+          data=$HOME/snap/dispofold/common/.local/share/dispofold
+          out=$HOME/snap-revert
+          mkdir -p "$data" "$out" "$HOME/selftest-work"
+          # xvfb-run's authority file where the snap can read it (not in /tmp)
+          selftest() {
+            systemd-run --user --wait --pipe --quiet --collect --same-dir -E HOME -E PATH -E TMPDIR="$HOME/selftest-work" \
+              xvfb-run -a -s "-screen 0 1440x900x24" \
+              /snap/bin/dispofold --selftest "$out/$1.json" --data "$data" > "$out/$1.log" 2>&1
+          }
+          sums() { (cd "$data" && find daten/db versionen/state.json -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum); }
+          # a normal start: the lock it takes shows the data folder; none in a revision's folder
+          default_folder() {
+            rm -f "$data/daten/dispofold.lock"
+            systemd-run --user --unit=snap-normal --collect -E HOME -E PATH -E DISPLAY=:77 /snap/bin/dispofold
+            for _ in $(seq 1 60); do [ -e "$data/daten/dispofold.lock" ] && break; sleep 1; done
+            systemctl --user stop snap-normal
+            [ -e "$data/daten/dispofold.lock" ] || { echo "no lock in $data"; find "$HOME/snap" -name dispofold.lock; exit 1; }
+            if find "$HOME/snap/dispofold" -path "$HOME/snap/dispofold/x*" -name dispofold.lock | grep -q .; then
+              echo "a lock in a revision's folder"; exit 1
+            fi
+            echo "normal start of revision $(rev): data folder $data"
+          }
+          r1=$(rev)
+          sudo unsquashfs -q -d r2 out/*.snap
+          jq '.version = "99.0.0"' r2/usr/lib/Dispofold/app/bundle.json > bundle.json
+          sudo cp bundle.json r2/usr/lib/Dispofold/app/bundle.json
+          sudo snap pack r2 r2-out
+          sudo snap install --dangerous r2-out/*.snap
+          r2=$(rev)
+          echo "revisions: $r1 then $r2"
+          [ "$r2" != "$r1" ]
+          selftest r2
+          jq -e '.ok' "$out/r2.json" > /dev/null
+          echo "database after the demo data (150 people, 5 areas, one planned month): $(du -sb "$data/daten/db" | cut -f1) bytes"
+          [ "$(jq -r .lastStarted "$data/versionen/state.json")" = 99.0.0 ]
+          default_folder
+          before=$(sums)
+          sudo snap revert dispofold
+          [ "$(rev)" = "$r1" ]
+          [ "$(sums)" = "$before" ] || { echo "snap revert changed the data"; exit 1; }
+          default_folder
+          # revision 1's launcher, driven as the program window does it: hello with a session secret, then a password
+          # (the version is checked before the password); stdin stays open, its end would mean quit
+          cat > "$out/launcher.sh" <<'EOF'
+          #!/bin/sh
+          exec "$SNAP/usr/lib/Dispofold/runtime/bin/java" -jar "$SNAP/usr/lib/Dispofold/app/dispofold-launcher.jar" \
+            --shell --program-dir "$SNAP/usr/lib/Dispofold" --data "$DATA"
+          EOF
+          secret=$(head -c 32 /dev/urandom | base64 -w0)
+          code=0
+          { printf '{"type":"hello","protocol":1,"secret":"%s"}\n{"type":"unlock","password":"not-checked-before-the-version"}\n' "$secret"
+            sleep 30; } |
+            systemd-run --user --wait --pipe --quiet --collect -E HOME -E DATA="$data" \
+              snap run --shell dispofold -c "sh $out/launcher.sh" > "$out/r1-launcher.out" 2> "$out/r1-launcher.err" || code=$?
+          echo "launcher of revision $r1 on the data of 99.0.0: exit code $code"
+          cat "$out/r1-launcher.out"
+          [ "$code" = 1 ]
+          [ "$(jq -r 'select(.type == "failed") | .code' "$out/r1-launcher.out")" = desktop.version.dataNewer ]
+          # the release's 0.57.0 has the message without the update command; from the next release on (the launcher of
+          # this branch) it is desktop.version.dataNewerPackage, see SupervisorTest
+          [ "$(sums)" = "$before" ] || { echo "revision $r1 changed the data"; exit 1; }
+          echo "revert to $r1: the data stay as $r2 left them, and $r1 refuses them with desktop.version.dataNewer"
+          snap list --all dispofold
+          systemctl --user stop snap-xvfb
+      - name: Removed, snapd keeps a snapshot of the data; purged, it keeps none
+        run: |
+          sudo snap remove dispofold
+          snap saved | tee saved.txt
+          grep -q '^[0-9]\+ \+dispofold ' saved.txt
+          set=$(awk '$2 == "dispofold" {print $1; exit}' saved.txt)
+          sudo snap forget "$set"
+          sudo snap install --dangerous out/*.snap
+          sudo snap remove --purge dispofold
+          if snap saved dispofold 2>/dev/null | grep -q dispofold; then echo "a snapshot after --purge"; exit 1; fi
+      - name: SHA-256
+        run: cd out && sha256sum -- *.snap > "dispofold-snap-${{ matrix.arch }}-SHA256SUMS.txt" && cat ./*SHA256SUMS.txt
+      - name: The snap
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: snap-package-${{ matrix.arch }}
+          path: out/
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+      - name: Result and screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: snap-${{ matrix.arch }}-selftest
+          path: |
+            ~/snap-selftest/selftest.json
+            ~/snap-selftest/selftest.log
+            ~/snap-selftest/window-*.png
+            ~/snap-second/
+            ~/snap-revert/*.json
+            ~/snap-revert/*.log
+            ~/snap-revert/*.out
+            ~/snap-revert/*.err
+          if-no-files-found: warn
+          retention-days: 30
+          overwrite: true

@@ -36,7 +36,7 @@ Alle Beispiele sind erfunden: die Bereiche und Codes (`AN`, `DR`, `A1`, `R1` usw
    [Übernahme aus Schichtplaner 5](plugin-sp5-sp5.md#einschalten-und-einstellen)).
 
 5. **Umstieg von `sp5_export.py`:** Wer bisher `sp5_export.py --corrections korrekturen.json` aufgerufen hat, lädt
-   diese `korrekturen.json` einmal unter **Daten übernehmen → Sichern**,
+   diese `korrekturen.json` einmal unter **Einstellungen → Für Fachleute**,
    [Korrekturdatei laden](daten.md#korrekturdatei-laden), vor dem ersten Übernehmen. Die Übernahme wendet sie genau
    so an wie `sp5_export.py` mit `--corrections`; danach enthält Dispofold die Korrekturen selbst, und die Datei
    wird nicht mehr gebraucht. Ohne die Datei steht über **Übernehmen** ein Hinweis, solange es gar keine
@@ -153,5 +153,5 @@ Dispofold angelegte Personen und geänderte Namen kann die Korrekturdatei nicht 
   einlesen**. Einfach noch einmal **Einlesen**.
 
 Bericht und Warnungen enthalten keine Namen, aber die Ids und Codes des Betriebs; Datensatz und Ergebnis-ZIP
-enthalten personenbezogene Daten. Für eine Fehlersuche die pseudonymisierten Dateien von **Daten übernehmen → Sichern**
+enthalten personenbezogene Daten. Für eine Fehlersuche die pseudonymisierten Dateien von **Einstellungen → Für Fachleute**
 weitergeben.

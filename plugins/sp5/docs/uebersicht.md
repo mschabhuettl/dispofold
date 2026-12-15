@@ -59,8 +59,8 @@ Welche Schichten, Gruppen und Abwesenheiten wohin gehören (siehe [Zuordnung](pl
 Werden nach dem Einlesen Ordner, Zuordnung oder Optionen geändert oder eine Korrekturdatei geladen oder entfernt
 (auch auf einer anderen Seite oder in einer anderen Sitzung), steht hier „Seit dem Einlesen wurden Ordner, Zuordnung,
 Optionen oder die Korrekturdatei geändert: bitte zuerst neu einlesen.“, und **Weiter** ist aus, bis neu eingelesen
-ist. Wird die Korrekturdatei im Schritt **Übernehmen** geladen oder entfernt, geht der Ablauf von selbst hierher
-zurück. Antwortet der Ordner nicht binnen weniger Sekunden (etwa eine nicht erreichbare Netzfreigabe), lässt sich das
+ist. Wird die Korrekturdatei im Schritt **Übernehmen** in der Klappe **Korrekturdatei laden** geladen oder entfernt,
+geht der Ablauf von selbst hierher zurück. Antwortet der Ordner nicht binnen weniger Sekunden (etwa eine nicht erreichbare Netzfreigabe), lässt sich das
 nicht prüfen: Dann steht hier „Der Ordner antwortet gerade nicht …“ mit dem Link zum Schritt **Ordner**, und
 **Weiter** und **Übernehmen** bleiben aus, bis er wieder antwortet.
 
@@ -141,7 +141,7 @@ Schritt.
 
 ## Ergebnis als Dateien speichern
 
-Unter **Daten übernehmen → Sichern**, **Für Fachleute** speichert **Ergebnis als Dateien speichern** (mit eigenem ersten
+Unter **Einstellungen → Für Fachleute**, **Von Erweiterungen** speichert **Ergebnis als Dateien speichern** (mit eigenem ersten
 und letztem Monat, Knopf **Ergebnis speichern**) Datensatz, Bericht und Warnungen eines Exports als ZIP-Datei, für den
 Vergleich mit dem früheren Exportprogramm (siehe
 [Technik und Vergleich mit sp5-export](plugin-sp5-technik.md#vergleich-mit-echten-daten)). Die Datei enthält

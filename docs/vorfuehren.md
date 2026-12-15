@@ -183,7 +183,7 @@ dem Export nicht mehr neu planen, oder bewusst **Verbessern** wählen.
 
 ### 13. Sichern
 
-**Klicken:** **Daten übernehmen**, Reiter **Sichern**, **Datensatz exportieren**.
+**Klicken:** **Einstellungen → Für Fachleute**, **Datensatz exportieren**.
 
 **Sagen:** „Der Datensatz enthält Stammdaten und Eingaben zum Weitergeben oder Zurückholen. Die vollständige
 Sicherung ist am eigenen Rechner eine Kopie zweier Ordner, am Server sichert die IT die Datenbank.“
@@ -228,7 +228,7 @@ Server mit 4 Kernen dauerte mit den Demodaten etwa so lange wie am eigenen Rechn
 - **Ins Internet** geht Dispofold nur für die Suche nach einer neuen Version auf GitHub, wenn man es erlaubt
   (am Server abschaltbar). Dabei werden keine Daten gesendet. Es gibt keine Cloud, keine Telemetrie und kein Konto
   beim Hersteller.
-- **Weitergeben** etwa für eine Fehlersuche: unter **Daten übernehmen**, **Sichern**, **Pseudonymisieren** mit Pseudonymen
+- **Weitergeben** etwa für eine Fehlersuche: unter **Einstellungen → Für Fachleute**, **Pseudonymisieren** mit Pseudonymen
   statt Namen.
 
 Ob das den Vorgaben des eigenen Betriebs genügt, entscheidet der Betrieb (Datenschutz, IT); das Programm sagt nur,
