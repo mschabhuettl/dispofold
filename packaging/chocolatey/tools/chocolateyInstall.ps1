@@ -1,6 +1,10 @@
 # Installs the Windows setup of the release (docs/release.md, Chocolatey); tools/chocolatey/update.sh sets URL and
 # SHA-256 for each release.
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'account.ps1')
+# elevated with another account than the one signed in: said before and after the install, where it lands
+$otherAccount = Get-InstallAccountWarning
+if ($otherAccount) { Write-Warning $otherAccount }
 $packageArgs = @{
   packageName    = $env:ChocolateyPackageName
   fileType       = 'exe'
@@ -20,3 +24,4 @@ if (-not $entry) { throw 'no uninstall entry of the Dispofold setup after the in
 $dir = Split-Path ($entry.UninstallString -replace '"', '')
 if (-not (Test-Path (Join-Path $dir 'runtime'))) { throw "no Dispofold program in $dir" }
 [IO.File]::WriteAllText((Join-Path $dir 'PACKAGE_MANAGER'), "choco upgrade dispofold`r`n")
+if ($otherAccount) { Write-Warning $otherAccount }

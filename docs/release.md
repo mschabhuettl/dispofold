@@ -194,7 +194,8 @@ Der Release-Workflow macht dann:
    und `LICENSE.txt` verlangt das Community-Repository nur für eingebettete Programmdateien; sie liegen trotzdem bei,
    damit die Moderation Bezugsquelle, Prüfsumme und Lizenz ohne Rückfrage findet. Das
    Paket enthält keine Programmdateien, es lädt das Setup des Release und installiert es still (`/S`) für das
-   ausführende Konto. Danach schreibt es `PACKAGE_MANAGER` mit `choco upgrade dispofold` in den Programmordner: Das
+   ausführende Konto. Läuft es erhöht unter einem anderen Konto als dem in der Sitzung angemeldeten (eigenes
+   Administratorkonto), warnt es mit beiden Namen (`tools/account.ps1`; die CI prüft die Entscheidung). Danach schreibt es `PACKAGE_MANAGER` mit `choco upgrade dispofold` in den Programmordner: Das
    Programm aktualisiert sich nicht selbst (`docs/desktop.md`); der Uninstaller des Setups entfernt die Datei wieder.
    Der Workflow `chocolatey.yml` prüft es beim Push: `choco pack` für diese und die vorige Version (mit
    `update.sh` erzeugt), Installation der vorigen, `choco upgrade`, die Datei `PACKAGE_MANAGER` auch nach einem
