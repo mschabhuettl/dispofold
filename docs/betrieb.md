@@ -538,14 +538,14 @@ Eine einzelne Datei, die ohne Installation und ohne Adminrechte läuft und GTK u
   in einen temporären Ordner. Einen Eintrag im Anwendungsmenü legt das AppImage selbst nicht an.
 - **Was das System haben muss:** Einige Bibliotheken bringt das AppImage absichtlich nicht mit, weil sie zum
   Grafiktreiber oder zur Schriftdarstellung des Systems passen müssen: OpenGL/EGL und GBM (Mesa), DRM, X11 und xcb
-  (auch libSM, libICE), expat, fontconfig, freetype, harfbuzz und fribidi. Jeder Desktop hat sie; ein
+  (auch libSM, libICE), expat, fontconfig, freetype, harfbuzz, fribidi und com_err. Jeder Desktop hat sie; ein
   Minimal-System ohne Desktop muss sie nachinstallieren:
   - Debian/Ubuntu: `sudo apt install libegl1 libgl1 libgl1-mesa-dri libgbm1 libdrm2 libx11-6 libx11-xcb1 libxcb1
     libsm6 libice6 libexpat1 libfontconfig1 libfreetype6 libharfbuzz0b libfribidi0`
   - Fedora: `sudo dnf install mesa-libEGL mesa-libGL mesa-dri-drivers mesa-libgbm libdrm libX11 libX11-xcb libxcb
     libSM libICE expat fontconfig freetype harfbuzz fribidi`
   - openSUSE: `sudo zypper install Mesa-libEGL1 Mesa-libGL1 Mesa-dri libgbm1 libdrm2 libX11-6 libX11-xcb1 libxcb1
-    libSM6 libICE6 libexpat1 fontconfig libfreetype6 libharfbuzz0 libfribidi0`
+    libSM6 libICE6 libexpat1 fontconfig libfreetype6 libharfbuzz0 libfribidi0 libcom_err2`
 
   Dazu mindestens eine Schrift (etwa DejaVu). Fehlt eine Bibliothek, bricht der Start mit „error while loading
   shared libraries: …“ ab.

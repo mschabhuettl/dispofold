@@ -67,7 +67,7 @@ DESKTOP_DEB+=" libfontconfig1 libfreetype6 libharfbuzz0b libfribidi0"
 DESKTOP_FEDORA="mesa-libEGL mesa-libGL mesa-dri-drivers mesa-libgbm libdrm libX11 libX11-xcb libxcb libSM libICE expat"
 DESKTOP_FEDORA+=" fontconfig freetype harfbuzz fribidi"
 DESKTOP_SUSE="Mesa-libEGL1 Mesa-libGL1 Mesa-dri libgbm1 libdrm2 libX11-6 libX11-xcb1 libxcb1 libSM6 libICE6 libexpat1"
-DESKTOP_SUSE+=" fontconfig libfreetype6 libharfbuzz0 libfribidi0"
+DESKTOP_SUSE+=" fontconfig libfreetype6 libharfbuzz0 libfribidi0 libcom_err2"
 case "$IMAGE" in
   debian* | ubuntu*) deps="apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
       --no-install-recommends xvfb xauth dbus jq fonts-dejavu-core $DESKTOP_DEB > /dev/null" ;;
