@@ -751,10 +751,14 @@ export default async function run({ base, browser, check, shots }) {
   await page.click('nav.jump-links [data-jump="h-sp5-map-groups"]');
   check('a jump link moves the focus to its section', (await page.evaluate(() => document.activeElement?.id)) === 'h-sp5-map-groups');
   if (shots) await page.screenshot({ path: join(shots, 'sp5-zuordnung-sprung.png') });
-  check('one sentence of intro, then the actions right under the title, before the jump links', await page.locator('#sp5-map-intro').count() === 0
-    && await page.evaluate(() => document.querySelector('#main .page-intro')?.nextElementSibling?.id) === 'sp5-map-top'
-    && await page.evaluate(() => Boolean(document.querySelector('#sp5-map-top').compareDocumentPosition(document.querySelector('nav.jump-links'))
-      & Node.DOCUMENT_POSITION_FOLLOWING)), await page.evaluate(() => document.querySelector('#main .page-intro')?.nextElementSibling?.id));
+  // the section starts with its one sentence of intro (under the core's heading Für Fachleute and its parts)
+  const lead = await page.evaluate(() => {
+    const p = document.querySelector('#sp5-map-top')?.previousElementSibling;
+    return { ok: Boolean(p?.matches('p.muted') && !p.previousElementSibling), html: p?.outerHTML };
+  });
+  check('one sentence of intro, then the actions right under it, before the jump links', await page.locator('#sp5-map-intro').count() === 0
+    && lead.ok && await page.evaluate(() => Boolean(document.querySelector('#sp5-map-top').compareDocumentPosition(document.querySelector('nav.jump-links'))
+      & Node.DOCUMENT_POSITION_FOLLOWING)), lead.html);
   const intros = await page.$$eval('[data-intro]', (ps) => Object.fromEntries(ps.map((x) => [x.dataset.intro, x.textContent])));
   check('each section says what it is for', intros.areas?.startsWith('Arbeitsplätze, die getrennt besetzt werden')
     && intros.shifts?.startsWith('Zu welchem Bereich gehört dieser Code?') && intros.groups?.includes('Sammelgruppen')
