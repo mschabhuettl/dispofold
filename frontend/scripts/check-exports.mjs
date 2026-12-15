@@ -1,6 +1,6 @@
 // Playwright check: the three exports (XLSX, CSV, JSON) save a file through the blob download path.
 // Starts the dev server (mock API) on a free port, logs in, loads demo data, plans and clicks every export button,
-// under Sichern and on Ausgeben, including solve locks and the close checklist without a plan.
+// under Für Fachleute, Dateien and on Ausgeben, including solve locks and the close checklist without a plan.
 //   npm run build && node scripts/check-exports.mjs     (Chromium via `npx playwright install chromium`)
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -36,7 +36,7 @@ try {
     await fetch(`/api/plans/${m}/solve`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"seed":1,"timeLimitSeconds":1}' });
   }, month);
   await page.waitForTimeout(1500);
-  for (const view of ['sichern', 'ausgeben']) {
+  for (const view of ['fachleute/dateien', 'ausgeben']) {
     await page.goto(`${base}/#/${view}`);
     for (const format of ['xlsx', 'csv', 'json']) {
       const button = page.getByRole('button', {

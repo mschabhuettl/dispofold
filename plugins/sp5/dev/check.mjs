@@ -1,6 +1,6 @@
 // Browser check of the plugin's pages on the dev server with dev/mock.mjs (run by frontend/scripts/check-plugin-pages.mjs):
 // the source in the guided flow Daten übernehmen (old addresses lead there, the card under Erweiterungen only links to
-// it, the result as files under Sichern): set up, the short form; from the start, the steps Ordner (a folder chosen is
+// it, the result as files under Für Fachleute): set up, the short form; from the start, the steps Ordner (a folder chosen is
 // saved and checked), Zuordnung (proposals taken, mapping.json loaded or refused, codes without a rule as a note),
 // Monat einlesen (the stored options saved at once, a bad one refused, on to Ergebnis by itself) and Ergebnis (counts,
 // what to look at, the folds, the blockers with "Trotzdem weiter" and their way to the step that fixes them), a
@@ -60,7 +60,7 @@ export default async function run({ base, browser, check, shots }) {
   const menu = await page.$$eval('#nav a', (as) => as.map((a) => a.textContent));
   check('no own menu group: the source is under Daten übernehmen', menu.includes('Daten übernehmen') && !menu.includes('Schichtplaner 5'), menu.join(', '));
   const tabs = await page.$$eval('.page-tabs a', (as) => as.map((a) => a.textContent));
-  check('Daten übernehmen: Übernehmen, Zuordnung, Sichern', tabs.join('|') === 'Übernehmen|Zuordnung|Sichern', tabs.join('|'));
+  check('Daten übernehmen: Übernehmen, Zuordnung', tabs.join('|') === 'Übernehmen|Zuordnung', tabs.join('|'));
   check('intro with help link', (await page.locator('.page-intro a').count()) === 1);
   check('set up: the short form, the setup in one line with "ändern" to the step Ordner', (await text(page, '#take-over-setup'))?.includes('Ordner ✓ Zuordnung ✓')
     && (await page.getAttribute('#take-over-setup a', 'href')) === `${T}/ordner` && await page.locator('#take-over-steps').count() === 0, await text(page, '#take-over-setup'));
@@ -79,9 +79,9 @@ export default async function run({ base, browser, check, shots }) {
     && (await text(page, '#sp5-set-up')) === 'Einrichten');
   check('the card under Erweiterungen only links into the flow', (await page.getAttribute('#sp5-set-up', 'href')) === T
     && (await page.locator('.extension-settings input, .extension-settings select, .extension-settings textarea').count()) === 0);
-  // Sichern: the result as files, for experts
-  await open(page, '#/sichern', '#backup-experts');
-  check('the result as files is under Sichern → Für Fachleute', !(await page.$eval('#backup-experts', (d) => d.open)) && (await page.locator('#backup-experts #sp5-result').count()) === 1);
+  // Für Fachleute: the result as files, for experts
+  await open(page, '#/fachleute/dateien', '#backup-experts');
+  check('the result as files is under Für Fachleute → Von Erweiterungen', !(await page.$eval('#backup-experts', (d) => d.open)) && (await page.locator('#backup-experts #sp5-result').count()) === 1);
   await page.click('#backup-experts summary');
   const zip = await download(page, () => page.click('#sp5-result'));
   check('"Ergebnis speichern" downloads the ZIP', zip.name === 'dispofold-sp5-ergebnis-2027-01.zip', zip.name);
@@ -313,7 +313,7 @@ export default async function run({ base, browser, check, shots }) {
     && (await text(page, '#take-over-blockers li'))?.startsWith('1 Schicht mit Diensten ohne Regel'));
   await page.waitForSelector('.corrections-hint .alert');
   check('without any corrections the step says so, with the way to load a file', (await text(page, '.corrections-hint'))?.includes('keine Korrekturen')
-    && (await page.getAttribute('.corrections-hint a', 'href')) === '#/sichern/korrekturen');
+    && (await page.getAttribute('.corrections-hint a', 'href')) === '#/fachleute/dateien/korrekturen');
   await page.check('#take-over-anyway-take');
   await page.click('#take-over-run');
   await page.waitForSelector('#import-check-areas');
@@ -611,7 +611,7 @@ export default async function run({ base, browser, check, shots }) {
   page.removeAllListeners('dialog');
   let asked = '';
   page.once('dialog', (d) => { asked = d.message(); d.dismiss(); });
-  await page.click('.page-tabs a:text("Sichern")');
+  await page.click('.page-tabs a:text("Übernehmen")');
   await page.waitForTimeout(300);
   check('leaving with unsaved changes asks', asked.includes('ungespeicherte Änderungen') && page.url().includes('zuordnung'), asked);
   page.on('dialog', (d) => d.accept());

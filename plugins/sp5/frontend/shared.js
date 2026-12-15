@@ -1,4 +1,4 @@
-// What the plugin's steps under Daten übernehmen, its page Zuordnung and its section under Sichern share: the month
+// What the plugin's steps under Daten übernehmen, its page Zuordnung and its section under Für Fachleute share: the month
 // fields, the options of an export, errors with the way to the step that fixes them, the empty state without a run.
 import { addMonths, h, info, monthLabel, t } from '../../../frontend/src/lib/plugin-api.js';
 

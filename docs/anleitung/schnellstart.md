@@ -85,8 +85,9 @@ So sieht es aus, wenn es geklappt hat: Oben steht der [Planungsmonat](begriffe.m
 (1). Der Dienstplan zeigt 150 erfundene Personen (2), schon mit Urlauben und anderen
 [Abwesenheiten](begriffe.md#abwesenheit), aber noch ohne Dienste. **Planen** (3) ist nicht mehr grau.
 
-Die Demodaten gibt es nur hier auf dem leeren Start, nicht unter **Daten übernehmen**. Sie ersetzen alle Stammdaten:
-nie laden, wenn schon echte Daten da sind.
+Die Demodaten gibt es nur, solange keine echten Daten da sind: hier auf dem leeren Start und, um sie neu zu laden,
+unter **Einstellungen → Für Fachleute**. Sie ersetzen alle Stammdaten und löschen die Pläne und Eingaben der offenen
+Monate; mit echten Daten bietet Dispofold sie nicht an.
 
 ## 4. Einen kurzen Rundgang machen
 

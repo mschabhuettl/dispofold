@@ -133,14 +133,16 @@ try {
       && await help.getAttribute('target') === null);
     check(`${mode}: no Anleitung menu entry`, await g.locator('#nav a', { hasText: 'Anleitung' }).count() === 0);
     check(`${mode}: settings tabs`, (await g.locator('.page-tabs a').allTextContents()).join('|')
-      === 'Regeln|Updates|Erweiterungen');
+      === 'Regeln|Updates|Erweiterungen|Für Fachleute');
     check(`${mode}: intro links to its page`,
       await g.locator('#main h1 + p.page-intro a').getAttribute('href') === '#/anleitung/einstellungen');
     await help.click();
     await g.waitForFunction(() => location.hash === '#/anleitung/einstellungen'
       && document.querySelector('#main .guide'));
+    // the page of the section is drawn already: wait for the overview to replace it
+    const sectionPage = await g.$('#main .guide');
     await help.click();
-    await g.waitForFunction(() => location.hash === '#/anleitung' && document.querySelector('#main .guide'));
+    await g.waitForFunction((old) => location.hash === '#/anleitung' && document.querySelector('#main .guide') && !old.isConnected, sectionPage);
     check(`${mode}: guide title`, await g.locator('#main h1').innerText() === 'Anleitung für die Dienstplanung');
     check(`${mode}: guide leaves the menu unselected`, await g.locator('#nav a[aria-current="page"]').count() === 0);
     const online = g.locator('.guide-online').locator(mode === 'browser' ? 'a' : 'code');

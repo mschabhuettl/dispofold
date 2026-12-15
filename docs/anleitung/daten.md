@@ -4,9 +4,9 @@ Das Menü **Daten übernehmen** ist für die Arbeit jeden Monat:
 
 - **Übernehmen** liest die Daten für die Planung ein und übernimmt sie, siehe [Übernehmen](#übernehmen).
 - **Zuordnung** gibt es nur mit einer Erweiterung, die sie braucht (siehe [Erweiterungen](erweiterungen.md)).
-- **Sichern** exportiert und holt Sicherungen zurück, siehe [Sichern](#sichern).
 
-Unter **Ausgeben**, **Monate** stehen die Monate, offen oder abgeschlossen, siehe [Monate](#monate).
+Unter **Ausgeben**, **Monate** stehen die Monate, offen oder abgeschlossen, siehe [Monate](#monate). Dateien zum
+Sichern und Weitergeben stehen unter **Einstellungen → Für Fachleute**, siehe [Dateien](#dateien).
 
 Die Rolle „nur lesen“ sieht diese Menüs nicht.
 
@@ -71,10 +71,11 @@ ist, würde das Übernehmen diese Änderungen überschreiben. Das Programm fragt
 - **Trotzdem übernehmen** ersetzt die Stammdaten; die Änderungen gehen verloren.
 - **Abbrechen** übernimmt nichts.
 
-**Demodaten** sind keine Quelle von **Daten übernehmen**. Es gibt sie auf dem leeren Start, solange Dispofold keine
-Daten hat: **Demodaten zum Ausprobieren laden** lädt 150 erfundene Personen in fünf Bereichen mit Eingaben für
-Jänner 2027 (siehe [Schnellstart](schnellstart.md#3-demodaten-laden)). Die Demodaten ersetzen alle Stammdaten; nie
-in einer Installation mit echten Daten laden.
+**Demodaten** sind keine Quelle von **Daten übernehmen**. Es gibt sie nur, solange Dispofold keine echten Daten hat:
+auf dem leeren Start **Demodaten zum Ausprobieren laden** (siehe [Schnellstart](schnellstart.md#3-demodaten-laden))
+und über den Demodaten unter [Dateien](#dateien) **Demodaten laden (Jänner 2027)**. Sie laden 150 erfundene Personen
+in fünf Bereichen mit Eingaben für Jänner 2027, ersetzen alle Stammdaten und löschen die Pläne und Eingaben der
+offenen Monate. Sind echte Daten da, gibt es den Knopf nicht, und Dispofold lehnt die Demodaten ab.
 
 ## Neuer Datensatz, Änderungen aus Dispofold behalten
 
@@ -129,11 +130,17 @@ Unter **Ausgeben**, **Monate** stehen die Monate mit Daten oder Plan, je Zeile d
 **Monat wieder öffnen** öffnet einen abgeschlossenen Monat nach einer Rückfrage. Ein Klick auf den Monat wählt ihn und
 öffnet den Dienstplan. Mehr dazu unter [Monat abschließen](monatsabschluss.md).
 
-## Sichern
+<!-- the former heading "Sichern": links to daten#sichern still land here -->
+<a id="sichern"></a>
 
-Sicherungen und Dateien, für den gewählten Monat: einen Datensatz zurückholen (dieselben zwei Schritte wie unter
-Übernehmen), exportieren, die Korrekturdatei, pseudonymisieren und einen Plan zurückholen. Eine Erweiterung kann
-unter **Für Fachleute** eigene Dateien anbieten.
+## Dateien
+
+Unter **Einstellungen → Für Fachleute** stehen die Dateien zum Sichern und Weitergeben, für den
+gewählten Monat: exportieren, die Korrekturdatei, pseudonymisieren und einen Plan zurückholen. Einen Datensatz holt
+**Datensatz-Datei übernehmen** zurück, mit den Schritten unter **Daten übernehmen** (siehe [Übernehmen](#übernehmen)).
+Ohne Daten oder über den Demodaten lädt **Demodaten laden (Jänner 2027)** nach einer Rückfrage die Demodaten neu; mit
+echten Daten gibt es den Knopf nicht (siehe [Übernehmen](#übernehmen)).
+Eine Erweiterung kann darunter eigene Dateien anbieten (siehe [Erweiterungen](erweiterungen.md)).
 
 ### Was die Dateien enthalten
 
@@ -154,7 +161,7 @@ IT die Datenbank ([betrieb.md](../betrieb.md#sicherung-und-wiederherstellung)). 
 Version bringt die neue Version beim Start selbst auf den aktuellen Stand; danach zeigen geplante Monate einmal
 **Plan veraltet: neu planen**, wenn die neue Version Pläne anders bewertet.
 
-Wer nur die Dateien hat: zuerst den Datensatz unter **Import** einlesen und übernehmen, dann je Monat den Monat
+Wer nur die Dateien hat: zuerst den Datensatz unter **Daten übernehmen** einlesen und übernehmen, dann je Monat den Monat
 wählen und dessen Plan unter **Plan importieren** zurückholen.
 
 ### Exportieren

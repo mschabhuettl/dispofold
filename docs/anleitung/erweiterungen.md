@@ -35,7 +35,7 @@ kann die IT eine Erweiterung ganz ausblenden; sie erscheint dann auch hier nicht
 - **Quelle:** Eine Erweiterung, die Daten liefert, steht unter **Daten übernehmen** im Schritt **Quelle** neben der
   Datensatz-Datei. Danach zeigt sie ihre eigenen Schritte; übernommen wird wie bei der Datei, mit der Wahl, die
   Änderungen aus Dispofold zu behalten, und mit derselben Vorschau (siehe [Übernehmen](daten.md#übernehmen)).
-- **Sichern:** Eine Erweiterung kann unter **Daten übernehmen**, **Sichern**, **Für Fachleute** eigene Dateien anbieten.
+- **Dateien:** Eine Erweiterung kann unter **Einstellungen → Für Fachleute** eigene Dateien anbieten.
 - **Ordner:** Liest eine Erweiterung Dateien, wählt man den Ordner im Programm. Am Server sind nur die Ordner
   wählbar, die die IT freigegeben hat. Am eigenen Rechner öffnet **Ordner wählen …** den Ordnerdialog; der gewählte
   Ordner bleibt danach freigegeben.

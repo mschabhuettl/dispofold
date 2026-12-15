@@ -12,7 +12,7 @@ Der aufklappbare Abschnitt **Vergleich mit der letzten Übernahme** im Schritt
   den Monaten des Eingelesenen, wie Dispofold sie jetzt hat. Personen, die schon bei der letzten Übernahme mit **Aus
   dem Quellsystem nicht mehr übernehmen** ausgeschlossen waren und im Eingelesenen fehlen, zählen nicht als
   Unterschied: Die Übernahme behält sie.
-- **Vergleichen mit einer Datensatz-Datei:** mit einem früheren Datensatz, etwa aus **Daten übernehmen → Sichern**,
+- **Vergleichen mit einer Datensatz-Datei:** mit einem früheren Datensatz, etwa aus **Einstellungen → Für Fachleute**,
   **Datensatz exportieren**, oder aus einem gespeicherten Ergebnis. Vor der ersten Übernahme ist das der einzige
   Vergleich.
 - **Korrekturen anwenden** (Standard an): Das Eingelesene ist dann genau das, was **Übernehmen** schreiben würde. Ohne

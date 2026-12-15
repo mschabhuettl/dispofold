@@ -63,15 +63,19 @@ for (const [file, all] of [...readdirSync(guide).filter((f) => f.endsWith('.md')
   });
   paragraphs.forEach(({ line: start, text: line }) => {
     const where = `${name}:${start}`;
-    // a menu path starts at a menu group; each further step is one word (a tab or a section)
+    // a menu path starts at a menu group; each further step is a tab or a section: one word or a text of the interface
+    // of several (Für Fachleute); the last step ends where the words stop being one
     for (const [group] of line.replace(/\*\*/g, '').matchAll(/(?<![\wäöüßÄÖÜ-]| > | → )(?:Dienstplan|Eingaben|Prüfen|Daten)(?= > | → )/g)) {
       problems.push(`${where}: menu path starts with former group "${group}"`);
     }
-    for (const [path] of line.replace(/\*\*/g, '').matchAll(/(?:Daten übernehmen|Planen|Ausgeben|Personen|Stammdaten|Einstellungen)(?:(?: > | → )[A-ZÄÖÜ][\wäöüßÄÖÜ-]*)+/g)) {
+    for (const [path] of line.replace(/\*\*/g, '').matchAll(/(?:Daten übernehmen|Planen|Ausgeben|Personen|Stammdaten|Einstellungen)(?:(?: > | → )[A-ZÄÖÜ][\wäöüßÄÖÜ-]*(?: [A-ZÄÖÜ][\wäöüßÄÖÜ-]*)*)+/g)) {
       paths++;
-      for (const part of path.split(/ > | → /).map((p) => p.trim())) {
-        if (!exact.has(part)) problems.push(`${where}: menu path "${path}": "${part}" is no text of the interface`);
-      }
+      const parts = path.split(/ > | → /).map((p) => p.trim());
+      parts.forEach((part, i) => {
+        const words = part.split(' ');
+        const known = i < parts.length - 1 ? exact.has(part) : words.some((_, n) => exact.has(words.slice(0, n + 1).join(' ')));
+        if (!known) problems.push(`${where}: menu path "${path}": "${part}" is no text of the interface`);
+      });
     }
     for (const [, bold] of line.matchAll(/\*\*([^*]+)\*\*/g)) {
       if (FORMER_MENU.has(bold.trim())) problems.push(`${where}: **${bold}** is a menu entry of an earlier version`);

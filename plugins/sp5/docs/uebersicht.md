@@ -141,7 +141,7 @@ Schritt.
 
 ## Ergebnis als Dateien speichern
 
-Unter **Daten übernehmen → Sichern**, **Für Fachleute** speichert **Ergebnis als Dateien speichern** (mit eigenem ersten
+Unter **Einstellungen → Für Fachleute**, **Von Erweiterungen** speichert **Ergebnis als Dateien speichern** (mit eigenem ersten
 und letztem Monat, Knopf **Ergebnis speichern**) Datensatz, Bericht und Warnungen eines Exports als ZIP-Datei, für den
 Vergleich mit dem früheren Exportprogramm (siehe
 [Technik und Vergleich mit sp5-export](plugin-sp5-technik.md#vergleich-mit-echten-daten)). Die Datei enthält

@@ -733,6 +733,10 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
         const k = keepChanges(body);
         return json({ changed: true, kept: k.kept, conflicts: k.conflicts, notes: k.notes });
       }
+      // like the backend: the demo data only over no data or the demo data
+      if (b === 'demo' && dataset.people.length && dataset.source !== 'synthetic') {
+        return err(409, 'Die Demodaten ersetzen keine echten Daten', 'import.demoRealData');
+      }
       const keep = b === 'dataset' && query.get('keep') === 'true' && changedSinceImport;
       if (changedSinceImport && !keep && query.get('replace') !== 'true') {
         return err(409, 'Die Stammdaten wurden seit dem letzten Import in Dispofold geändert', 'import.masterChanged');

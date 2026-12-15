@@ -43,7 +43,7 @@ export const guideFile = (page) => `anleitung/${page}.html`;
 export const SECTIONS = { plan: 'plan-bearbeiten', funktionen: 'plan-bearbeiten#plan-nach-funktion',
   ausgeben: 'plan-bearbeiten#ausgeben', zeitachse: 'plan-bearbeiten#bereichs-zeitachse',
   pruefen: 'planen#probleme', fairness: 'auswertungen#fairness',
-  eingaben: 'eingaben', person: 'personen', bereiche: 'personen#bereiche-aller-personen', regeln: 'einstellungen', stammdaten: 'stammdaten', uebernehmen: 'daten#übernehmen', monate: 'daten#monate', sichern: 'daten#sichern',
+  eingaben: 'eingaben', person: 'personen', bereiche: 'personen#bereiche-aller-personen', regeln: 'einstellungen', stammdaten: 'stammdaten', uebernehmen: 'daten#übernehmen', monate: 'daten#monate', fachleute: 'daten#dateien',
   einstellungen: 'updates#updates-im-programm-am-eigenen-rechner', erweiterungen: 'erweiterungen' };
 
 /** Anchor of a heading as on GitHub and on the site: lower case, punctuation removed, spaces to hyphens. */

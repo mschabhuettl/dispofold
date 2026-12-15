@@ -266,6 +266,9 @@ jobs:
       - name: Labels, intros and order for beginners (browser)
         working-directory: frontend
         run: node scripts/check-beginner.mjs
+      - name: Program window on the dev server, restarts, updates, the built-in guide, passwords (browser)
+        working-directory: frontend
+        run: node scripts/check-desktop.mjs
       - name: Plugin system with the test-only example plugin, server and desktop (browser)
         working-directory: frontend
         run: |

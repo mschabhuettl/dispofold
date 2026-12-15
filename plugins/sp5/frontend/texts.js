@@ -400,7 +400,7 @@ export const TEXTS = {
   'plugin.sp5.compare.againstImport': 'der letzten Übernahme',
   'plugin.sp5.compare.againstFile': 'einer Datensatz-Datei',
   'plugin.sp5.compare.file': 'Frühere Datensatz-Datei',
-  'plugin.sp5.compare.file.help': 'Ein Datensatz (dispofold/dataset), etwa aus Daten übernehmen → Sichern oder aus einem gespeicherten Ergebnis.',
+  'plugin.sp5.compare.file.help': 'Ein Datensatz (dispofold/dataset), etwa aus Einstellungen → Für Fachleute oder aus einem gespeicherten Ergebnis.',
   'plugin.sp5.compare.pickFile': 'Bitte eine Datensatz-Datei wählen.',
   'plugin.sp5.compare.invalidJson': 'Die Datei ist kein gültiges JSON.',
   'plugin.sp5.compare.offerFile': 'Mit einer Datensatz-Datei vergleichen',

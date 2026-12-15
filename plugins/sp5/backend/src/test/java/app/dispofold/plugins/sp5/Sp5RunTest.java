@@ -215,7 +215,7 @@ class Sp5RunTest {
         assertThat(get("lauf").path("current").asBoolean()).isFalse();
         assertThat(post("lauf", RUN).path("current").asBoolean()).isTrue();
 
-        // a corrections file loaded since (Daten übernehmen, Sichern)
+        // a corrections file loaded since (Daten übernehmen, Für Fachleute)
         byte[] file = "{\"format\": \"dispofold/corrections\", \"version\": 2, \"people\": {\"E999999\": {\"weeklyHours\": 20}}}"
                 .getBytes(StandardCharsets.UTF_8);
         json().body(file).put("/api/data/corrections/loaded").then().statusCode(200);
