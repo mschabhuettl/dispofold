@@ -316,3 +316,38 @@ test('the blockers are shown before their tick: texts, a link where they give on
   const clear = await page(ctxOf([none]).ctx, ['uu', 'monat']);
   assert.ok(!clear.byId('take-over-blockers') || clear.byId('take-over-blockers').hidden);
 });
+
+/** ready() answering from a list: a promise to hold an answer back, or a value. */
+function answers(p, list) {
+  p.importSource.steps[1].ready = () => (list.length > 1 ? list.shift() : list[0]);
+}
+
+test('two next() one after the other: the later answer counts, also when the earlier one comes last', async () => {
+  const runButton = (root) => root.all().find((e) => e.tagName === 'BUTTON' && e.textContent === 'Übernehmen');
+  // the short form
+  const { p, drawn } = plugin('vv', { setUp: true });
+  let release;
+  const held = new Promise((r) => { release = r; });
+  answers(p, [true, held, true]);
+  const root = await page(ctxOf([p]).ctx, ['vv']);
+  const first = drawn.next();
+  const second = drawn.next();
+  await second;
+  release(false);
+  await first;
+  await tick();
+  assert.ok(runButton(root), 'Übernehmen from the later answer');
+  // a step of the flow
+  const { p: q, drawn: steps } = plugin('ww');
+  let free;
+  const later = new Promise((r) => { free = r; });
+  answers(q, [true, true, later, true]);
+  const flow = await page(ctxOf([q]).ctx, ['ww', 'monat']);
+  const a = steps.next();
+  const b = steps.next();
+  await b;
+  free(false);
+  await a;
+  await tick();
+  assert.equal(flow.byId('take-over-next').disabled, false);
+});

@@ -199,12 +199,16 @@ function shortForm(root, ctx, source, current) {
   root.append(...boxes, take);
   let drawing = false;
   const failed = new Set(); // steps that could not draw themselves: no Übernehmen past them
+  let drawn = 0; // of two draws one after the other only the later one counts
   const drawTake = async () => {
+    const mine = ++drawn;
     if (failed.size) return take.replaceChildren();
     const ready = await Promise.all(steps.map((s) => readyOf(s, ctx)));
+    if (mine !== drawn) return undefined;
     const open = steps.find((_s, i) => !ready[i]);
     if (open) return take.replaceChildren(h('p.muted', { id: 'take-over-missing' }, open.missing ?? t('takeOver.missing.step', { step: open.label })));
     const [blockers, via] = await Promise.all([blockersOf(source), source.via().catch((e) => ({ failed: e }))]);
+    if (mine !== drawn) return undefined;
     if (via?.failed) return take.replaceChildren(failure(via.failed));
     return take.replaceChildren(h('h2', {}, t('takeOver.step.take')), h('p', { id: 'take-over-what' }, source.what()),
       via ? takeOverStep(ctx, { via, current, blockers, onDone: () => source.done() }) : h('p.alert.alert-error', { role: 'alert' }, t('data.plugin.incomplete')));
@@ -408,11 +412,16 @@ async function draw(root, ctx, params) {
   };
   showAnyway();
   // next() of the step: asks ready again and, after the last step, the blockers (a new result may have others)
+  let refreshes = 0; // of two next() one after the other only the later answer counts
   const refresh = async ({ go = false, again = true } = {}) => {
+    const mine = ++refreshes;
     let ready = false;
     try { ready = await step.step.ready(ctx); } catch { /* not ready */ }
+    if (mine !== refreshes) return;
     if (last && again) {
-      own = await blockersOf(source);
+      const now = await blockersOf(source);
+      if (mine !== refreshes) return;
+      own = now;
       showAnyway();
     }
     done[index] = isDone(ready, own, passed.get(source.id));
