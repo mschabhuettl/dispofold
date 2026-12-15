@@ -185,15 +185,25 @@ jobs:
         if: matrix.image == '' || matrix.image == '--fuse'
         run: |
           sudo apt-get update -qq
-          # and what a desktop has (scripts/desktop/test-appimage.sh, DESKTOP_DEB)
+          # and what a desktop has (scripts/desktop/test-appimage.sh, DESKTOP_DEB) but libgles2: the first run is
+          # without libGLESv2.so.2, the second with it
           sudo apt-get install -y -qq xvfb xauth dbus-x11 jq libegl1 libgl1 libgl1-mesa-dri libgbm1 libfontconfig1 \
             libfreetype6 libharfbuzz0b libfribidi0 libx11-xcb1 libsm6
           sudo apt-get remove -y -qq libfuse2t64 libfuse2 2>/dev/null || true
           if [ "${{ matrix.image }}" = --fuse ]; then sudo apt-get install -y -qq fuse3; fi
       - name: Self-test
+        env:
+          GLES: without
         run: |
           chmod +x appimage/*.AppImage
           scripts/desktop/test-appimage.sh appimage/*.AppImage "$VERSION" selftest "${{ matrix.image }}"
+      - name: Self-test with libGLESv2.so.2, the window over DMA-BUF
+        if: matrix.image == '' || matrix.image == '--fuse'
+        env:
+          GLES: with
+        run: |
+          sudo apt-get install -y -qq libgles2
+          scripts/desktop/test-appimage.sh appimage/*.AppImage "$VERSION" selftest-gles "${{ matrix.image }}"
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -203,6 +213,9 @@ jobs:
             selftest/selftest.json
             selftest/selftest.log
             selftest/window-*.png
+            selftest-gles/selftest.json
+            selftest-gles/selftest.log
+            selftest-gles/window-*.png
           if-no-files-found: ignore
           retention-days: 3
           overwrite: true # a rerun replaces it

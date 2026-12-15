@@ -8,8 +8,12 @@
 # linuxdeploy), with Mesa and a font. Before the window starts, every library the program needs must be found.
 # On this machine also the browser mode (--browser): the system's browser, here a script given as BROWSER, gets no
 # variable of the AppImage's GTK/GIO setup, no value inside the AppImage, the user's own LD_LIBRARY_PATH entry, and
-# the folder the AppImage was started from as its working folder.
-# Usage: scripts/desktop/test-appimage.sh <AppImage> <version> <out-dir> [<image>|--fuse]
+# the folder the AppImage was started from as its working folder. EGL and OpenGL ES, which the window opens only at
+# run time and only over DMA-BUF (with a GPU), on this machine in two runs, GLES=without and GLES=with in the
+# environment: without libGLESv2.so.2 the window self-test (software rendering) and the browser mode, and the window
+# over DMA-BUF (WEBKIT_DISABLE_DMABUF_RENDERER=0) ends with 1 and names the package; with it the window over DMA-BUF
+# (EGL of Mesa on the X server stand-in) and the browser mode.
+# Usage: [GLES=without|with] scripts/desktop/test-appimage.sh <AppImage> <version> <out-dir> [<image>|--fuse]
 #   (--inside in place of <image> is the part that runs in the container)
 set -euo pipefail
 IMG=$(realpath "${1:?AppImage}")
@@ -42,6 +46,54 @@ libs_found() {
     awk '/not found/ && $1 != "libjvm.so" {print $1}' | sort -u)
   rm -rf "${work:?}"
   [ -z "$missing" ] || { echo "libraries the system must have, missing here: ${missing//$'\n'/ }"; exit 1; }
+}
+
+# EGL and OpenGL ES, which libepoxy in the AppImage opens at run time (no ldd finds them missing): there, with the
+# package that has them (the names of the lists below and of the program's message)
+gl_found() {
+  local libs lib path
+  libs=$(ldconfig -p)
+  for lib in libEGL.so.1 libGLESv2.so.2; do
+    path=$(awk -v l="$lib" '$1 == l {print $NF; exit}' <<<"$libs")
+    [ -n "$path" ] || { echo "$lib missing: not what a desktop has"; exit 1; }
+    path=$(realpath "$path")
+    if command -v dpkg > /dev/null; then
+      echo "$lib: $(dpkg -S "${path##*/}" | head -n 1)"
+    else
+      echo "$lib: $(rpm -qf "$path")"
+    fi
+  done
+  # shellcheck source=/dev/null
+  (. /etc/os-release && echo "os-release: ID=$ID ID_LIKE=${ID_LIKE:-}")
+}
+
+# gles [present|absent]: libGLESv2.so.2 on this machine as the run wants it
+gles() {
+  local libs
+  libs=$(ldconfig -p)
+  case "$1" in
+    absent)
+      if grep -q 'libGLESv2\.so\.2 ' <<<"$libs"; then echo "libGLESv2.so.2 is there: not a run without it"; exit 1; fi
+      ;;
+    present) grep -q 'libGLESv2\.so\.2 ' <<<"$libs" || { echo "no libGLESv2.so.2: not a run with it"; exit 1; } ;;
+  esac
+}
+
+# gles_missing [VAR=value...]: without libGLESv2.so.2 the window over DMA-BUF (as with a GPU) does not start: the
+# program names the library and the package (this machine: Ubuntu) on stderr and ends with 1, no crash
+gles_missing() {
+  local dir code=0
+  dir=$(mktemp -d)
+  env "$@" HOME="$dir" WEBKIT_DISABLE_DMABUF_RENDERER=0 timeout 120 dbus-run-session -- xvfb-run -a \
+    "$IMG" --selftest "$dir/selftest.json" --data "$dir/data" > "$dir/log" 2>&1 || code=$?
+  if [ "$code" != 1 ] || ! grep -q '^dispofold: ' "$dir/log" || ! grep -qF 'libGLESv2.so.2' "$dir/log" ||
+    ! grep -qF 'das Paket libgles2 installieren' "$dir/log"; then
+    echo "without libGLESv2.so.2: exit code $code, not 1 with the library and the package libgles2"
+    tail -n 40 "$dir/log"
+    exit 1
+  fi
+  rm -rf "${dir:?}"
+  echo "without libGLESv2.so.2: the window over DMA-BUF ends with 1 and names the package libgles2"
 }
 
 # the AppImage mounts itself over FUSE (no libfuse.so.2 here), read-only
@@ -97,7 +149,7 @@ SH
   fi
   kill -TERM -- "-$pid" 2> /dev/null || true
   wait "$pid" 2> /dev/null || true
-  bad() { echo "browser mode: $*"; tail -n 30 "$dir/log"; [ ! -f "$dir/diag" ] || cat "$dir/diag"; exit 1; }
+  bad() { echo "browser mode: $*"; tail -n 40 "$dir/log"; [ ! -f "$dir/diag" ] || cat "$dir/diag"; exit 1; }
   [ -f "$dir/env.txt" ] || bad "the browser was not started within 180 s"
   appdir=$(cat "$dir/appdir.txt")
   [ -n "$appdir" ] || bad "the program has no APPDIR"
@@ -115,6 +167,7 @@ SH
 if [ "$IMAGE" = --inside ]; then # in the container, after the packages
   no_fuse webkit
   libs_found
+  gl_found
   APPIMAGE_EXTRACT_AND_RUN=1 "$ROOT/scripts/desktop/selftest-package.sh" "$IMG" "$OUT"
   exit 0
 fi
@@ -130,22 +183,33 @@ if [ -z "$IMAGE" ] || [ "$IMAGE" = --fuse ]; then
   libs_found
   if [ "$IMAGE" = --fuse ]; then
     fuse_mount
-    env -u APPIMAGE_EXTRACT_AND_RUN "$ROOT/scripts/desktop/selftest-package.sh" "$IMG" "$OUT"
-    browser_mode -u APPIMAGE_EXTRACT_AND_RUN
+    run=(-u APPIMAGE_EXTRACT_AND_RUN)
   else
-    APPIMAGE_EXTRACT_AND_RUN=1 "$ROOT/scripts/desktop/selftest-package.sh" "$IMG" "$OUT"
-    browser_mode APPIMAGE_EXTRACT_AND_RUN=1
+    run=(APPIMAGE_EXTRACT_AND_RUN=1)
   fi
+  case "${GLES:-}" in
+    without)
+      gles absent
+      env "${run[@]}" "$ROOT/scripts/desktop/selftest-package.sh" "$IMG" "$OUT"
+      gles_missing "${run[@]}"
+      ;;
+    with)
+      gles present
+      env "${run[@]}" WEBKIT_DISABLE_DMABUF_RENDERER=0 "$ROOT/scripts/desktop/selftest-package.sh" "$IMG" "$OUT"
+      ;;
+    *) echo "GLES=without or GLES=with on this machine"; exit 1 ;;
+  esac
+  browser_mode "${run[@]}"
   exit 0
 fi
 
 # what a desktop system has and the AppImage leaves to it (see the top); the same lists are in docs/betrieb.md,
 # "Linux: AppImage"
-DESKTOP_DEB="libegl1 libgl1 libgl1-mesa-dri libgbm1 libdrm2 libx11-6 libx11-xcb1 libxcb1 libsm6 libice6 libexpat1"
+DESKTOP_DEB="libegl1 libgles2 libgl1 libgl1-mesa-dri libgbm1 libdrm2 libx11-6 libx11-xcb1 libxcb1 libsm6 libice6 libexpat1"
 DESKTOP_DEB+=" libfontconfig1 libfreetype6 libharfbuzz0b libfribidi0"
-DESKTOP_FEDORA="mesa-libEGL mesa-libGL mesa-dri-drivers mesa-libgbm libdrm libX11 libX11-xcb libxcb libSM libICE expat"
+DESKTOP_FEDORA="mesa-libEGL libglvnd-gles mesa-libGL mesa-dri-drivers mesa-libgbm libdrm libX11 libX11-xcb libxcb libSM libICE expat"
 DESKTOP_FEDORA+=" fontconfig freetype harfbuzz fribidi"
-DESKTOP_SUSE="Mesa-libEGL1 Mesa-libGL1 Mesa-dri libgbm1 libdrm2 libX11-6 libX11-xcb1 libxcb1 libSM6 libICE6 libexpat1"
+DESKTOP_SUSE="Mesa-libEGL1 libglvnd Mesa-libGL1 Mesa-dri libgbm1 libdrm2 libX11-6 libX11-xcb1 libxcb1 libSM6 libICE6 libexpat1"
 DESKTOP_SUSE+=" fontconfig libfreetype6 libharfbuzz0 libfribidi0 libcom_err2"
 case "$IMAGE" in
   debian* | ubuntu*) deps="apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
