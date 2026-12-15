@@ -33,6 +33,7 @@ export const TEXTS = {
   'plugin.sp5.details.compare': 'Vergleich mit der letzten Übernahme',
   'plugin.sp5.details.report': 'Bericht',
   'plugin.sp5.details.warnings': 'Warnungen',
+  'plugin.sp5.run.unchecked': 'Der Ordner antwortet gerade nicht (etwa eine nicht erreichbare Netzfreigabe): ob das Eingelesene noch stimmt, lässt sich nicht prüfen. Übernehmen geht erst wieder, wenn der Ordner antwortet.',
   'plugin.sp5.run.stale': 'Seit dem Einlesen wurden Ordner, Zuordnung, Optionen oder die Korrekturdatei geändert: bitte zuerst neu einlesen.',
   'plugin.sp5.run.note': 'ändert noch nichts in Dispofold',
   'plugin.sp5.to.none': 'nur der erste Planungsmonat',

@@ -398,7 +398,8 @@ export function mock() {
       return ok({ ...run, current: true });
     }
     const noRun = () => error(404, 'plugin.sp5.noRun', {}, 'Noch kein Lauf seit dem Start des Servers');
-    if (is('GET', 'lauf')) return run ? ok({ ...run, current: readFrom === inputsNow() }) : noRun();
+    // invented: the folder "langsam" does not answer in time, as a share out of reach
+    if (is('GET', 'lauf')) return run ? ok({ ...run, current: settings.path === 'langsam' ? null : readFrom === inputsNow() }) : noRun();
     if (is('GET', 'lauf/bericht')) return run ? ok({ columns: COLUMNS, rows: ROWS, warnings: WARNINGS, newAreas }) : noRun();
     if (is('GET', 'lauf/bericht.csv')) {
       if (!run) return noRun();

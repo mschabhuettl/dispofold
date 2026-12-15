@@ -30,8 +30,8 @@ export function runMatches(run, settings) {
 
 /**
  * Whether the last run fits: the server says the stored settings, the folder and the corrections still read what it
- * showed (current), and the options shown here are still those it was read with (changed here before the next
- * request). Else Übernehmen waits for a new Einlesen.
+ * showed (current; null when the folder did not answer in time), and the options shown here are still those it was
+ * read with (changed here before the next request). Else Übernehmen waits for a new Einlesen or for the folder.
  */
 export const runFits = (run, settings) => runMatches(run, settings) && run.current === true;
 
@@ -277,6 +277,11 @@ function renderMonth(root, ctx, next) {
       h('p.muted', {}, t('plugin.sp5.options.stored')), optionsBox);
     const state = () => {
       if (!last) return result.replaceChildren();
+      // the folder did not answer in time (a share out of reach): neither current nor stale, Übernehmen waits
+      if (runMatches(last, current) && last.current === null) {
+        return result.replaceChildren(h('p.alert.alert-warn', { id: 'sp5-run-unchecked', role: 'note' }, t('plugin.sp5.run.unchecked'), ' ',
+          h('a', { href: stepHref('ordner') }, t('plugin.sp5.toSettings'))));
+      }
       if (!runFits(last, current)) return result.replaceChildren(h('p.alert.alert-warn', { id: 'sp5-run-stale', role: 'note' }, t('plugin.sp5.run.stale')));
       return result.replaceChildren(h('p', { id: 'sp5-run-last' }, t('plugin.sp5.run.done', { time: timeOf(last) }), ' ',
         t('plugin.sp5.run.months', { months: last.months.map(monthLabel).join(', ') })));

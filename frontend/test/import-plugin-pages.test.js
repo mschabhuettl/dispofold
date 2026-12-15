@@ -253,6 +253,7 @@ test('in the guided flow: what blocks the planning after a run, each with the st
   assert.equal(runFits({ ...run, current: true }, settings), true);
   assert.equal(runFits({ ...run, current: true }, { options: { demand: 'history', historyMonths: 6 } }), false);
   assert.equal(runFits({ ...run, current: false }, settings), false);
+  assert.equal(runFits({ ...run, current: null }, settings), false, 'the folder did not answer in time');
   assert.equal(runFits(run, settings), false);
   // the steps up to Ergebnis, Ordner and Zuordnung as the setup
   assert.deepEqual(source.steps.map((s) => [s.id, Boolean(s.setup)]), [['ordner', true], ['zuordnung', true], ['monat', false], ['ergebnis', false]]);

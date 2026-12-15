@@ -15,6 +15,13 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
@@ -49,6 +56,18 @@ public class Sp5Runs {
 
     /** How long GET lauf waits for the folder to say whether the last run is still current. */
     Duration deadline = Duration.ofSeconds(3);
+
+    /** How long that answer holds for the same run and the same settings: the requests of one page read once. */
+    Duration fresh = Duration.ofSeconds(3);
+
+    /** The last such check: its run and settings, when it started, its answer (maybe still being read). */
+    private record Probe(String key, Instant at, Future<Boolean> answer) {
+    }
+
+    private Probe probe;
+
+    /** Reads the folder off the requests' threads: a share that hangs keeps only its own thread. */
+    private final ExecutorService probes = Executors.newVirtualThreadPerTaskExecutor();
 
     /** Reads the inputs of a request now, the folder included ({@link Sp5Plugin#inputs} unless a test hangs it). */
     Function<JsonNode, Sp5Plugin.Inputs> readNow;
@@ -107,9 +126,37 @@ public class Sp5Runs {
 
         /**
          * Whether the stored settings (with their options), the folder and the corrections still read what the run
-         * showed: else Daten übernehmen asks to read again. Settings that cannot be read are no longer the run's.
+         * showed: else Daten übernehmen asks to read again. Null when the folder does not answer within the deadline
+         * (a share out of reach): Daten übernehmen then says so. One reading for the same run and settings for a few
+         * seconds; a reading that hangs is not started again while it hangs.
          */
-        boolean current() {
+        Boolean current() {
+            String key = id + "\n" + plugin.state();
+            Future<Boolean> answer;
+            synchronized (Sp5Runs.this) {
+                Probe p = probe;
+                if (p == null || !p.key().equals(key)
+                        || (p.answer().isDone() && p.at().plus(fresh).isBefore(Instant.now()))) {
+                    Callable<Boolean> read = this::readsAsShown;
+                    p = new Probe(key, Instant.now(), probes.submit(read));
+                    probe = p;
+                }
+                answer = p.answer();
+            }
+            try {
+                return answer.get(deadline.toMillis(), TimeUnit.MILLISECONDS);
+            } catch (TimeoutException e) {
+                return null;
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return null;
+            } catch (ExecutionException e) {
+                return false;
+            }
+        }
+
+        /** Whether the settings, the folder and the corrections read now give the run's fingerprint. */
+        private Boolean readsAsShown() {
             ObjectNode asked = mapper.createObjectNode();
             asked.set("month", request.get("month"));
             asked.set("to", request.get("to"));

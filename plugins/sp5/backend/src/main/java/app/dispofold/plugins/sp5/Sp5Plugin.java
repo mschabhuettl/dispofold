@@ -197,6 +197,11 @@ public class Sp5Plugin implements Plugin, ImportSource {
         return Sp5Settings.withDefaults(mapper, host.settings(ID));
     }
 
+    /** The stored settings and the corrections as they are now, without reading the folder: they key a check. */
+    String state() {
+        return settings() + "\n" + host.corrections().map(JsonNode::toString).orElse("");
+    }
+
     private byte[] bytes(JsonNode node) {
         try {
             return mapper.writeValueAsBytes(node);

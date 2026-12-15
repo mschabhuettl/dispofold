@@ -60,7 +60,9 @@ Werden nach dem Einlesen Ordner, Zuordnung oder Optionen geändert oder eine Kor
 (auch auf einer anderen Seite oder in einer anderen Sitzung), steht hier „Seit dem Einlesen wurden Ordner, Zuordnung,
 Optionen oder die Korrekturdatei geändert: bitte zuerst neu einlesen.“, und **Weiter** ist aus, bis neu eingelesen
 ist. Wird die Korrekturdatei im Schritt **Übernehmen** geladen oder entfernt, geht der Ablauf von selbst hierher
-zurück.
+zurück. Antwortet der Ordner nicht binnen weniger Sekunden (etwa eine nicht erreichbare Netzfreigabe), lässt sich das
+nicht prüfen: Dann steht hier „Der Ordner antwortet gerade nicht …“ mit dem Link zum Schritt **Ordner**, und
+**Weiter** und **Übernehmen** bleiben aus, bis er wieder antwortet.
 
 ## Ergebnis
 

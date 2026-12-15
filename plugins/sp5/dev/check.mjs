@@ -235,6 +235,16 @@ export default async function run({ base, browser, check, shots }) {
       && await page.isDisabled('#take-over-next') && (await text(page, '#sp5-run-stale'))?.includes('neu einlesen'), page.url());
     await api(page, 'PUT', '/api/plugins/sp5/einstellungen', readWith);
   }
+  // the folder not answering in time (a share out of reach): neither current nor stale, the way to the step Ordner
+  await api(page, 'PUT', '/api/plugins/sp5/einstellungen', { ...readWith, path: 'langsam' });
+  await open(page, `${T}/ergebnis`, '#sp5-run');
+  await page.waitForSelector('#sp5-run-unchecked');
+  check('the folder not answering after Einlesen: back to Monat einlesen, said so with the way to Ordner, Weiter off', page.url().endsWith(`${T}/monat`)
+    && await page.isDisabled('#take-over-next') && await page.locator('#sp5-run-stale').count() === 0
+    && (await page.getAttribute('#sp5-run-unchecked a', 'href')) === `${T}/ordner`, await text(page, '#sp5-run-unchecked'));
+  await open(page, T, '#take-over-short-take');
+  check('… and the short form has no Übernehmen', await page.locator('#take-over-run').count() === 0 || await page.isDisabled('#take-over-run'));
+  await api(page, 'PUT', '/api/plugins/sp5/einstellungen', readWith);
   // the folder gone since it was checked: Einlesen says so, with the way to the step Ordner
   await api(page, 'PUT', '/api/plugins/sp5/einstellungen', { ...readWith, path: 'weg' });
   await open(page, `${T}/monat`, '#sp5-run');
