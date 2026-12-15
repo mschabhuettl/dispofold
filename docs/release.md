@@ -41,6 +41,10 @@ Auf GitHub unter **Settings**, **Secrets and variables**, **Actions**:
    `FLATPAK_GPG_KEY`: der private GPG-Signaturschlüssel ohne Passphrase, ASCII-armored. Dazu gehört der
    öffentliche Schlüssel als Datei `flatpak/dispofold.gpg` im Repository. Ohne beides läuft das Release wie bisher.
 
+8. Für das MSIX-Paket für den Microsoft Store (siehe [Microsoft Store (MSIX)](#microsoft-store-msix)) die
+   Secrets `MS_PACKAGE_IDENTITY_NAME`, `MS_PUBLISHER_ID` (`CN=...`) und `MS_PUBLISHER_DISPLAY_NAME`: die
+   Paketidentität aus Partner Center (**Produktidentität**). Ohne sie baut das Release kein MSIX-Paket.
+
 `RELEASE_TOKEN` und `API_URL` braucht es auf GitHub nicht: Das automatische Job-Token darf Releases anlegen und
 Images nach `ghcr.io` pushen, und die Uploads gehen an die Standardadresse der API. Neue Pakete in `ghcr.io` sind
 zunächst privat; die Sichtbarkeit stellt man unter **Packages** des Kontos ein.
@@ -59,6 +63,38 @@ Gitea hält nur eine Kopie des Codes (`main` und Tags per Push) und führt keine
   installiert sie, startet jeweils den Selbsttest des Programms (Fenster, Laufzeit, Backend: Demodaten, Planen,
   Export) und legt Ergebnis und Bildschirmfotos als Artefakte ab; dazu den Docker-Stack nativ auf arm64 mit dem
   Smoke-Test und die Image-Schritte des Releases für beide Plattformen. Veröffentlicht nichts.
+
+## Microsoft Store (MSIX)
+
+Das MSIX-Paket (x64) entsteht aus dem portablen ZIP derselben Version auf einem Windows-Runner
+(`scripts/desktop/msix.ps1`, Manifest-Vorlage `desktop-shell/windows/AppxManifest.xml`, Logos aus
+`branding/build-icons.py` unter `branding/msix/`):
+
+- **Paketidentität** (Name, Herausgeber, Anzeigename des Herausgebers) kommt beim Bauen aus der Umgebung
+  (`scripts/desktop/msix-manifest.py`), im Release aus den Secrets oben; im Repository steht sie nicht.
+- **Version:** Der Store lehnt eine erste Stelle 0 ab und verwendet die vierte selbst. Aus `x.y.z` wird daher
+  `(x+1).y.z.0`, aus 0.57.0 also 1.57.0.0 und aus einem späteren 1.0.0 dann 2.0.0.0, immer höher als das Paket davor.
+- **Programmordner** wie im ZIP, ohne `PORTABLE` und mit der Datei `PACKAGE_MANAGER` (erste Zeile leer): Das
+  Programm aktualisiert sich nicht selbst, die Updates kommen über den Store (siehe `docs/desktop.md`).
+- **Datenordner:** Die Schreib-Virtualisierung des Dateisystems ist aus
+  (`desktop6:FileSystemWriteVirtualization`, eingeschränkte Fähigkeit `unvirtualizedResources`). Die Daten liegen
+  wie beim Setup im echten `%LOCALAPPDATA%\Dispofold` und bleiben beim Entfernen des Pakets. Mit Virtualisierung
+  startet das Backend nicht: Java legt die Sockets, mit denen es sich selbst weckt, im virtualisierten Temp-Ordner an.
+- **Fähigkeiten:** `runFullTrust` (Desktop-Programm mit eigenem Backend auf `127.0.0.1`) und
+  `unvirtualizedResources`. Beide sind eingeschränkt; Partner Center fragt bei der Einreichung nach einer Begründung.
+- **Aufruf:** Der Ausführungsalias `dispofold` startet das Programm aus dem Paket mit Optionen (etwa `--data`).
+- **WebView2:** Das Setup installiert die WebView2-Laufzeit bei Bedarf nach, das MSIX-Paket kann das nicht. Windows 11
+  bringt sie mit, Windows 10 in aller Regel über Windows Update.
+
+Die CI (`msix-test`, mit `WINDOWS_TEST`) baut das Paket mit einer Test-Identität, signiert eine Kopie mit einem
+Wegwerf-Zertifikat, installiert sie, startet das Programm normal und mit dem Selbsttest über den Alias und entfernt
+es wieder. Sie prüft dabei: Daten im echten `%LOCALAPPDATA%\Dispofold`, nichts im virtualisierten Ordner des
+Pakets, keine Datei im Programmordner geschrieben, keine Update-Frage, in `versionen\` nur `state.json`, Daten nach
+dem Entfernen noch da.
+
+Das Release (Job `desktop-msix`) baut das Paket mit der Identität aus den Secrets, unsigniert (der Store signiert
+es), und legt es als Artefakt des Laufs ab (`Dispofold-<version>-windows-x64-msix`, 30 Tage). Es hängt nicht am
+Release und hält die Veröffentlichung nicht auf. Hochladen und Einreichen in Partner Center macht der Eigentümer.
 
 ## Release
 

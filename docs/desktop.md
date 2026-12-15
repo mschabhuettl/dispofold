@@ -59,7 +59,7 @@ Aufbau, wie ihn das Programmfenster ausliefert (Packaging: siehe `scripts/deskto
   app/bundle.json          Version der mitgelieferten App (unsigniert, siehe unten)
   app/app/quarkus-run.jar  die Quarkus-App aus backend/target/quarkus-app
   LICENSE, THIRD_PARTY.md, PORTABLE (nur portabel)
-  PACKAGE_MANAGER          nur aus einem Paket, das die Paketverwaltung aktualisiert (AUR)
+  PACKAGE_MANAGER          nur aus einem Paket, das die Paketverwaltung aktualisiert (AUR, MSIX)
 ```
 
 Das Fenster startet `runtime/bin/java[w] -jar app/dispofold-launcher.jar --shell --program-dir <Programmordner>`.
@@ -78,7 +78,8 @@ Programmordner bringt Flatpak oder die Paketverwaltung die Updates. Dann startet
 App, nie eine selbst installierte aus `versionen/`, und übernimmt nichts aus `versionen/eingang/`. Die App fragt nicht
 nach der Update-Suche, prüft keine Quelle und lehnt alle Update-Aufrufe ab (`desktop.update.flatpak` bzw.
 `desktop.update.packageManager`). Die erste Zeile von `PACKAGE_MANAGER` ist der Befehl, den Einstellungen > Updates
-nennt (im AUR-Paket `yay -Syu dispofold-bin`). Launcher und App finden die Datei neben `runtime/`, also neben
+nennt (im AUR-Paket `yay -Syu dispofold-bin`, im MSIX-Paket für den Microsoft Store leer: der Store bringt die
+Updates). Launcher und App finden die Datei neben `runtime/`, also neben
 `java.home` der mitgelieferten Laufzeit. Im Flatpak gilt nur das Flatpak.
 
 Ohne `--shell` startet der Launcher Dispofold nicht ("Dispofold wird über das Programm geöffnet", Code 2). Übrig
@@ -101,7 +102,7 @@ enthalten, darf daher nicht mit `--strip-native-commands` gebaut werden. Sie bra
 | Fall | Basisordner |
 |---|---|
 | Portabel: Datei `PORTABLE` im Programmordner | der Programmordner |
-| Windows | `%LOCALAPPDATA%\Dispofold` |
+| Windows (Setup und MSIX-Paket) | `%LOCALAPPDATA%\Dispofold` |
 | macOS | `~/Library/Application Support/Dispofold` |
 | Linux | `${XDG_DATA_HOME:-~/.local/share}/dispofold` |
 | `--data <Ordner>` (Tests, Netzlaufwerke) | dieser Ordner |
