@@ -16,7 +16,7 @@ permissions:
 # Repository settings (see docs/release.md):
 #   vars.REGISTRY          registry/namespace to push the images to; without it, no push (the archive is enough)
 #   vars.DOCKERHUB_NAMESPACE  Docker Hub namespace to copy the images of REGISTRY to; without it, no Docker Hub.
-#     With it also: secrets.DOCKERHUB_USERNAME, secrets.DOCKERHUB_TOKEN (push and the repository descriptions).
+#     With it also: vars.DOCKERHUB_USERNAME, secrets.DOCKERHUB_TOKEN (push and the repository descriptions).
 #     Docker Hub never holds up the release (jobs dockerhub*: not needed by publish, failures are warnings).
 #   vars.API_URL           API address for uploads, if the default one must not be used for large files
 #   vars.MACOS_RUNNER      runner label for the macOS dmg (desktop-packages.yml); without it, GitHub's macos-15
@@ -165,9 +165,10 @@ jobs:
         run: scripts/release/check-registry-images.sh "$VERSION" "$REGISTRY"
 
   promote-images:
-    # latest and <major>.<minor> (scripts/release/image-tags.sh) only after the pushed images passed images-check;
-    # if anything before fails, they stay where they were
-    needs: [version, images-check]
+    # latest and <major>.<minor> (scripts/release/image-tags.sh) only after the pushed images passed images-check
+    # and every other part of the release succeeded (the jobs publish needs); if anything fails, they stay where
+    # they were and the release stays a draft
+    needs: [version, images-check, desktop-linux, desktop-windows, desktop-arm, desktop-flatpak]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -209,7 +210,7 @@ jobs:
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
       - name: Copy of <version> from REGISTRY
         env:
-          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: |
           echo "$DOCKERHUB_TOKEN" | docker login docker.io -u "$DOCKERHUB_USERNAME" --password-stdin
@@ -264,14 +265,16 @@ jobs:
           fetch-depth: 0 # the release tags, compared by image-tags.sh
       # the buildx of the check run (imagetools create --prefer-index=false)
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
-      - name: latest and <major>.<minor>, the descriptions of the repositories (from docs/betrieb.md)
+      - name: latest and <major>.<minor>; the descriptions of the repositories (from docs/betrieb.md) only for latest
         env:
-          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: |
           echo "$DOCKERHUB_TOKEN" | docker login docker.io -u "$DOCKERHUB_USERNAME" --password-stdin
           scripts/release/push-images.sh "$VERSION" "docker.io/$DOCKERHUB_NAMESPACE" promote
-          scripts/release/hub-readme.py "$DOCKERHUB_NAMESPACE"
+          # a patch of an older minor keeps the description of the newest version
+          tags=$(scripts/release/image-tags.sh "$VERSION")
+          if grep -qx latest <<<"$tags"; then scripts/release/hub-readme.py "$DOCKERHUB_NAMESPACE"; fi
       - if: failure()
         run: echo "::warning::Docker Hub, latest or the descriptions not set (job dockerhub-promote); the release itself is not affected"
 
