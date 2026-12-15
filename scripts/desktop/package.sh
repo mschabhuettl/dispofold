@@ -10,6 +10,7 @@
 # Needs: JDK 21 (java on PATH, for Maven and the manifest), Node.js 22, Rust with cargo; Linux: the WebKitGTK 4.1
 # development packages, rpmbuild; windows: the x86_64-pc-windows-msvc target, cargo-xwin 0.23.1, clang, lld,
 # llvm, nsis, zip. Downloads (JDKs, Windows SDK) are cached in $DISPOFOLD_CACHE (default ~/.cache/dispofold).
+# DISPOFOLD_UPDATE_PUBLIC_KEY (optional, tests only): the public update key built in instead of the release key.
 # The version of the program window, the application and the packages is <version>; macOS refuses a bundle version
 # starting with 0, so 0.y.z is packaged there as 1.y.z (the application inside keeps 0.y.z).
 set -euo pipefail
@@ -37,7 +38,8 @@ esac
 for try in 1 2 3; do
   code=0
   (cd "$ROOT/backend" && ./mvnw -B -q package -DskipTests -Dquarkus.profile=desktop \
-    -Dquarkus.application.version="$VERSION") || code=$?
+    -Dquarkus.application.version="$VERSION" \
+    ${DISPOFOLD_UPDATE_PUBLIC_KEY:+-Ddispofold.update.public-key="$DISPOFOLD_UPDATE_PUBLIC_KEY"}) || code=$?
   [ "$code" = 0 ] && break
   [ "$try" = 3 ] && exit "$code"
   echo "Maven failed (try $try of 3), again in $((try * 30)) s"
