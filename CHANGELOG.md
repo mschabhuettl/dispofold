@@ -58,7 +58,10 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   **Eigene Planungswerte aktiv**, auch nach dem Neuladen, mit **Auf Standard zurücksetzen**; die Frage vor dem
   Planen nennt die Werte ebenfalls (siehe [Planen](docs/anleitung/planen.md#eigene-planungswerte)). Negative
   Startwerte, ein Zeitlimit unter 5 oder über 86 400 Sekunden und Dezimalzahlen gelten nicht mehr: Es gilt der
-  Standard. Der Server lehnt Werte außerhalb ihres Bereichs mit einer Meldung ab, die den Wert nennt.
+  Standard. Der Server lehnt Werte außerhalb ihres Bereichs mit einer Meldung ab, die den Wert nennt. Das ist
+  strenger als bisher: Ein Zeitlimit oder eine Schrittzahl von 0 oder darunter fiel früher still auf den Standard,
+  ein negativer Startwert wurde angenommen; beides beantwortet der Server jetzt mit einem Fehler (siehe
+  [API](docs/api.md)).
 - Einstellungen: **Für Fachleute** zeigt seine Teile über eine Zeile mit Links: zuerst die Teile eingeschalteter
   Erweiterungen, dann **Planung** und **Dateien**. Bringen zwei Erweiterungen einen Teil mit demselben Namen mit,
   fehlen nur die Teile dieser beiden, und die Seite nennt sie; die übrigen Erweiterungen behalten ihre Teile.
