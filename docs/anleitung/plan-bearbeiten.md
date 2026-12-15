@@ -231,7 +231,8 @@ Die Seite **Ausgeben** gilt für den oben gewählten Monat und hat drei Teile:
   sich mit dem Druckdialog. Sind im **Dienstplan** ein Bereich oder eine Suche gewählt, druckt **Nach Personen** nur
   diese Zeilen; die Seite sagt das, und **Filter lösen** druckt wieder alle. Der Kopf des Ausdrucks nennt den Filter.
 - **Export:** **Export XLSX**, **Export CSV** oder **Export JSON** speichert den Plan als Datei. Während einer
-  Planung sind die Knöpfe gesperrt, auch wenn sie erst nach dem Öffnen der Seite beginnt.
+  Planung sind die Knöpfe gesperrt, auch wenn sie erst nach dem Öffnen der Seite beginnt (die Seite fragt das wie der
+  **Dienstplan** nicht, solange der Browser-Tab im Hintergrund liegt oder 15 Minuten lang keine Eingabe kam).
 - **Monat abschließen:** **Monat abschließen …** öffnet die Prüfliste. Während einer Planung und für einen Monat ohne
   Planungszeitraum ist der Knopf gesperrt. Ist der Monat abgeschlossen, führt ein Link zu **Ausgeben**, **Monate**,
   um ihn wieder zu öffnen.

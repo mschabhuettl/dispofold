@@ -6,6 +6,8 @@ import { t } from '../lib/texts.js';
 import { closeMonth, exportItems } from './plan-output.js';
 
 const POLL_INTERVAL_MS = 2000;
+const REFRESH_INTERVAL_MS = 10000;
+const IDLE_MS = 15 * 60 * 1000;
 
 export async function render(container, ctx) {
   const { api, month } = ctx;
@@ -52,11 +54,22 @@ export async function render(container, ctx) {
   }
   sync();
   // asked again and again whether a planning runs: export and closing lock while one does, also one started later;
-  // a failed answer is asked again later, slower each time, as on the Dienstplan
+  // as on the Dienstplan not while the tab is hidden and not after 15 minutes without input (the login can then end),
+  // again at once when shown or on input; a failed answer is asked again later, slower each time
   let timer = null;
+  let asking = false;
   let left = false;
   let failures = 0;
+  let lastInput = Date.now();
+  const schedule = () => {
+    clearTimeout(timer);
+    timer = null;
+    if (left || asking || document.visibilityState !== 'visible' || Date.now() - lastInput >= IDLE_MS) return;
+    timer = setTimeout(poll, (solving ? POLL_INTERVAL_MS : REFRESH_INTERVAL_MS) * Math.min(failures + 1, 5));
+  };
   const poll = async () => {
+    timer = null;
+    asking = true;
     let now = null;
     try {
       now = await api.planState(month);
@@ -65,14 +78,26 @@ export async function render(container, ctx) {
       failures++;
       if (failures === 3 && !left) toast(t('roster.pollFailed', { message: e.message }), true);
     }
+    asking = false;
     if (left) return;
     if (now) {
       solving = now.solving;
       sync();
     }
-    timer = setTimeout(poll, POLL_INTERVAL_MS * Math.min(failures + 1, 5));
+    schedule();
   };
-  timer = setTimeout(poll, POLL_INTERVAL_MS);
+  // back after a pause (shown again, or input after the idle time): ask at once
+  const resume = () => {
+    if (!timer && !asking && !left && document.visibilityState === 'visible') poll();
+  };
+  const onVisible = () => (document.visibilityState === 'visible' ? resume() : schedule());
+  const onInput = () => {
+    lastInput = Date.now();
+    resume();
+  };
+  document.addEventListener('visibilitychange', onVisible);
+  for (const type of ['keydown', 'pointerdown', 'wheel']) document.addEventListener(type, onInput, { capture: true, passive: true });
+  schedule();
   container.append(
     h('h1', {}, t('output.title', { month: monthLabel(month) })),
     h('section.output-part', { 'aria-labelledby': 'output-print' },
@@ -97,5 +122,7 @@ export async function render(container, ctx) {
   return () => {
     left = true;
     clearTimeout(timer);
+    document.removeEventListener('visibilitychange', onVisible);
+    for (const type of ['keydown', 'pointerdown', 'wheel']) document.removeEventListener(type, onInput, { capture: true });
   };
 }

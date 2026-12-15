@@ -1002,6 +1002,35 @@ try {
   await other.clock.fastForward(31000);
   await new Promise((r) => setTimeout(r, 500));
   check('auto refresh: stops after 15 minutes without input, a key resumes it', idleAsked === 0 && stateAsked.length > 0, `${idleAsked} / ${stateAsked.length}`);
+  // Ausgeben asks the same way: not while hidden, not after 15 minutes without input (the login can then end)
+  await other.goto(`${base}/#/ausgeben`);
+  await other.locator('#output-print').waitFor();
+  const setVisible = (visible) => other.evaluate((v) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (v ? 'visible' : 'hidden') });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, visible);
+  await setVisible(false);
+  await new Promise((r) => setTimeout(r, 300));
+  stateAsked.length = 0;
+  await other.clock.fastForward(95000);
+  await new Promise((r) => setTimeout(r, 500));
+  const outputHidden = stateAsked.length;
+  await setVisible(true);
+  await new Promise((r) => setTimeout(r, 500));
+  check('output: nothing asked while the tab is hidden, asked again when shown', outputHidden === 0 && stateAsked.length > 0,
+    `${outputHidden} / ${stateAsked.length}`);
+  await other.clock.fastForward(16 * 60 * 1000);
+  await new Promise((r) => setTimeout(r, 300));
+  stateAsked.length = 0;
+  await other.clock.fastForward(61000);
+  await new Promise((r) => setTimeout(r, 500));
+  const outputIdle = stateAsked.length;
+  await other.keyboard.press('Shift');
+  await new Promise((r) => setTimeout(r, 500));
+  check('output: stops asking after 15 minutes without input, a key resumes it', outputIdle === 0 && stateAsked.length > 0,
+    `${outputIdle} / ${stateAsked.length}`);
+  await other.goto(`${base}/#/plan`);
+  await other.locator('.roster-wrap table').waitFor();
   for (const cell of [freeCells[0], freeCells[2], freeCells[3]]) {
     await api(page, `/api/plans/${month}/cells`, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...cell, shiftId: null, compRest: false, pinned: false }) });
