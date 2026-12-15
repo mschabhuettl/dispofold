@@ -153,6 +153,11 @@ try {
   // 6. Übernehmen: the month, Einlesen (nothing changes yet)
   await tab('Übernehmen');
   await page.locator('#sp5-run-month').waitFor();
+  // the synthetic folder has no months before January: the demand as entered in Schichtplaner 5 (echte-daten.md, step 6)
+  await page.locator('#sp5-source').evaluate((d) => { d.open = true; });
+  await page.selectOption('#sp5-demand', 'sp5');
+  await page.locator('#sp5-options-saved', { hasText: 'gespeichert' }).waitFor();
+  await page.locator('#sp5-source').evaluate((d) => { d.open = false; });
   await page.selectOption('#sp5-run-month', month);
   await shot('echte-daten-06-einlesen', ['#sp5-run-month', '#sp5-run', '#sp5-run-note']);
   // 7. the result; before the first import, with no corrections at all: the note above Übernehmen

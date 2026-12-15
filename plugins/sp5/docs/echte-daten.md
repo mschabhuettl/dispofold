@@ -73,9 +73,12 @@ So sieht es aus, wenn es geklappt hat: Im Kasten steht „… Vorschläge angeno
 
 ## 6. Den Monat wählen und einlesen
 
-Den Reiter **Übernehmen** anklicken. Bei **1. Einlesen** unter **Erster Planungsmonat** den ersten Monat wählen, der
-in Dispofold geplant werden soll; **Letzter Planungsmonat** bleibt bei „nur der erste Planungsmonat“. Dann
-**Einlesen** anklicken. Das liest den Ordner und rechnet die Daten, ändert aber noch nichts in Dispofold.
+Den Reiter **Übernehmen** anklicken. Bei **1. Einlesen** unter **Erster Planungsmonat** den ersten Monat wählen, der in
+Dispofold geplant werden soll; **Letzter Planungsmonat** bleibt bei „nur der erste Planungsmonat“. Dann **Einlesen**
+anklicken. Das liest den Ordner und rechnet die Daten, ändert aber noch nichts in Dispofold. Gibt es vor dem ersten
+Planungsmonat noch keine Monate mit Diensten, ist aber in Schichtplaner 5 die Besetzung eingetragen, vorher **Quelle**
+aufklappen und unter **Optionen** bei **Bedarf** „aus Schichtplaner 5“ wählen; die Bilder dieser Seite zeigen diesen
+Fall.
 
 ![Der erste Planungsmonat gewählt und Einlesen](img/echte-daten-06-einlesen.png)
 
