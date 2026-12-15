@@ -201,8 +201,9 @@ export default async function run({ base, browser, check, shots }) {
   check('the codes without a rule, named by kind as in the step Zuordnung', (await text(page, '#sp5-details-mapping .fold-title')) === 'Zuordnung: 1 Schicht, 1 Gruppe ohne Regel',
     await text(page, '#sp5-details-mapping summary'));
   await page.click('#sp5-details-mapping summary');
-  // (the text as it is in the page: the fold opens with a transition)
-  const unmatchedList = await page.textContent('#sp5-unmatched');
+  // the visible text, once the fold's opening (a transition) shows it
+  await page.waitForFunction(() => document.querySelector('#sp5-unmatched')?.innerText.includes('T1'));
+  const unmatchedList = await text(page, '#sp5-unmatched');
   check('… T1 and the group Projekt', unmatchedList?.includes('T1') && unmatchedList.includes('Gruppe Projekt'), unmatchedList);
   // the blocker of the run: listed at the tick, with the way to Zuordnung; Weiter only with "Trotzdem weiter"
   await page.waitForSelector('#take-over-blockers li');
@@ -295,11 +296,15 @@ export default async function run({ base, browser, check, shots }) {
     && (await text(page, '#import-month a.btn')) === 'Zum Dienstplan');
   const p1 = (await api(page, 'GET', '/api/dataset')).body.people[0];
   await api(page, 'PUT', `/api/dataset/people/${p1.id}`, { ...p1, weeklyHours: 30 });
+  // the answer about the corrections waited for, so that "no note" is the drawn answer, not one not come yet
+  const correctionsState = page.waitForResponse((r) => r.url().endsWith('/api/data/corrections/state'));
   await open(page, T, '#take-over-run');
+  const changedState = await (await correctionsState).json();
   await page.waitForFunction(() => document.querySelector('#take-over-keep')?.checked);
   check('keep changes is on after a change in Dispofold', true);
   await page.waitForSelector('#take-over-preview .alert');
-  check('the preview right below', (await text(page, '#take-over-preview'))?.length > 0 && await page.locator('.corrections-hint .alert').count() === 0);
+  check('the preview right below; with a change in Dispofold no note about missing corrections', changedState.none === false
+    && (await text(page, '#take-over-preview'))?.length > 0 && await page.locator('.corrections-hint .alert').count() === 0, JSON.stringify(changedState));
   await page.check('#take-over-anyway-take');
   await page.click('#take-over-run');
   await page.waitForFunction(() => document.querySelector('#take-over-result')?.textContent.includes('aus Dispofold übernommen'));
