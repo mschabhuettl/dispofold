@@ -7,7 +7,7 @@ export { guarded, h, saveBlob, toast } from './dom.js';
 export { info } from './info.js';
 export { t } from './texts.js';
 export { folderPicker } from './folder-picker.js';
-export { disclosure } from './disclosure.js';
+export { disclosure, openAndFocus } from './disclosure.js';
 export { compareValues, matchesTerms, searchTerms, sortRows, sortableTable } from './table.js';
 export { importFlow } from './import-flow.js';
 export { WEEKDAY_SHORT, addMonths, monthLabel } from './dates.js';

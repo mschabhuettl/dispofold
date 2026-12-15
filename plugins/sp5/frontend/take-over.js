@@ -4,7 +4,7 @@
 // "Trotzdem weiter" for the blockers of a run (blockers) and its step Übernehmen with the run (request). Each step is
 // drawn anew from the server: settings and the last run live there; folder, mapping, options or corrections changed
 // after Einlesen (the server says the run is no longer current) ask to read again first.
-import { addMonths, disclosure, folderPicker, guarded, h, info, monthLabel, t } from '../../../frontend/src/lib/plugin-api.js';
+import { addMonths, disclosure, folderPicker, guarded, h, info, monthLabel, openAndFocus, t } from '../../../frontend/src/lib/plugin-api.js';
 import * as compare from './compare.js';
 import { blockerItems, isObject, proposalCount, sectionList, takeEvery, unmatched, unmatchedText } from './model.js';
 import * as report from './report.js';
@@ -35,9 +35,9 @@ export function runMatches(run, settings) {
  */
 export const runFits = (run, settings) => runMatches(run, settings) && run.current === true;
 
-// a corrections file loaded or removed (the core's fold in Übernehmen, or Für Fachleute): the run read before no longer is
-// what an import would read (the server says so); on Daten übernehmen the flow goes back to Monat einlesen, which
-// says to read again
+// a corrections file loaded or removed in the core's fold Korrekturdatei laden of the step Übernehmen: the run read
+// before no longer is what an import would read, so the flow goes back to Monat einlesen, which says to read again
+// (current from the server). Loaded elsewhere (Für Fachleute), nothing happens here: the server says it at the next draw.
 if (typeof document !== 'undefined') {
   document.addEventListener('corrections-changed', () => {
     if (location.hash === TAKE_OVER || location.hash.startsWith(`${TAKE_OVER}/`)) location.hash = stepHref('monat');
@@ -92,41 +92,24 @@ const linkedOption = () => {
 };
 
 /**
- * Focuses field in fold, opened for it: once its content can take the focus (the fold opens with a transition) and
- * again if the core then focuses the step's heading; scrolled into view once the fold is open. Never away from what
- * the user focused meanwhile, and not after the user clicked or typed.
+ * Opens fold and focuses field in it (the core's openAndFocus: once its content can take the focus, never away from
+ * where the user went); once more if the core then focuses the step's heading, as it does when it placed the page,
+ * which may come after this step's requests answered. Not after the user clicked or typed.
  */
 function focusOption(fold, field) {
-  const free = () => {
-    const a = document.activeElement;
-    return !a || a === document.body || a.id === 'main' || (/^H[12]$/.test(a.tagName) && a.getAttribute('tabindex') === '-1');
-  };
-  const take = () => {
-    if (document.activeElement !== field && free()) field.focus();
-  };
   const onHeading = (e) => {
-    if (/^H[12]$/.test(e.target?.tagName ?? '') && e.target.getAttribute('tabindex') === '-1') take();
+    if (e.target?.matches?.('h1[tabindex="-1"], h2[tabindex="-1"]')) openAndFocus(fold, field);
   };
   const stop = () => {
     document.removeEventListener('focusin', onHeading);
     document.removeEventListener('pointerdown', stop, true);
     document.removeEventListener('keydown', stop, true);
   };
-  const opened = (e) => {
-    if (e.target !== fold) return;
-    fold.removeEventListener('transitionend', opened);
-    take();
-    if (document.activeElement === field) field.scrollIntoView?.({ block: 'nearest' });
-  };
-  // without a transition (reduced motion, an older engine) there is no transitionend: the content can take the
-  // focus a frame or two after the fold opened
-  fold.addEventListener('toggle', () => requestAnimationFrame(() => requestAnimationFrame(take)), { once: true });
-  fold.addEventListener('transitionend', opened);
   document.addEventListener('focusin', onHeading);
   document.addEventListener('pointerdown', stop, true);
   document.addEventListener('keydown', stop, true);
   setTimeout(stop, 5000);
-  fold.open = true;
+  openAndFocus(fold, field);
 }
 
 /**
@@ -161,18 +144,22 @@ function renderFolder(root, ctx, next) {
     // changes with each choice; only after a choice here (not the first folder it shows by itself)
     let chose = false;
     let timer = null;
+    // one saving after the other, each with the folder chosen when it starts: the last choice is the one saved
+    let saving = Promise.resolve();
     picker.element.addEventListener('click', () => { chose = true; }, true);
     picker.element.addEventListener('change', () => { chose = true; }, true);
     new MutationObserver(() => {
       clearTimeout(timer);
-      timer = setTimeout(async () => {
-        const v = picker.value() ?? { root: '', path: '' };
-        if (!chose || (v.root === saved.root && v.path === saved.path)) return;
-        const result = await save(ctx, { root: v.root, path: v.path }, t('plugin.sp5.folder.saved'));
-        if (!result) return;
-        saved = { root: result.root ?? '', path: result.path ?? '' };
-        await show(result);
-        next();
+      timer = setTimeout(() => {
+        saving = saving.then(async () => {
+          const v = picker.value() ?? { root: '', path: '' };
+          if (!chose || (v.root === saved.root && v.path === saved.path)) return;
+          const result = await save(ctx, { root: v.root, path: v.path }, t('plugin.sp5.folder.saved'));
+          if (!result) return;
+          saved = { root: result.root ?? '', path: result.path ?? '' };
+          await show(result);
+          next();
+        });
       }, 300);
     }).observe(picker.element, { subtree: true, childList: true, characterData: true });
     root.append(picker.element, status);

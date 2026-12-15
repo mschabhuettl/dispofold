@@ -113,6 +113,20 @@ export default async function run({ base, browser, check, shots }) {
   await page.waitForSelector('#sp5-folder-found');
   check('a folder chosen is saved at once and checked: the people found', (await text(page, '#sp5-folder-found')) === '✓ Ordner /srv/dispofold/quellen/2027: 150 Personen gefunden'
     && (await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body.path === '2027', await text(page, '#sp5-folder-found'));
+  // two choices, the first one's saving slow: the folder chosen last is the one saved and shown
+  let held = 0;
+  await page.route('**/api/plugins/sp5/einstellungen', async (route) => {
+    if (route.request().method() === 'PUT' && held++ === 0) await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  await page.click('.folder-list button:text("Eine Ebene höher")');
+  await page.waitForTimeout(600);
+  await page.click('.folder-list button:text("2027/")');
+  await page.waitForTimeout(2500);
+  await page.unroute('**/api/plugins/sp5/einstellungen');
+  check('two folders chosen one after the other, the first saving slowly: the last one saved and shown', held === 2
+    && (await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body.path === '2027'
+    && (await text(page, '#sp5-folder-found'))?.includes('/2027:'), `${held} ${(await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body.path} ${await text(page, '#sp5-folder-status')}`);
   await page.waitForFunction(() => !document.querySelector('#take-over-next')?.disabled);
   check('a readable folder: Weiter', await page.isEnabled('#take-over-next'));
   await shot(page, 'sp5-schritt-ordner');
@@ -218,12 +232,17 @@ export default async function run({ base, browser, check, shots }) {
   await page.waitForSelector('#take-over-run');
   check('Übernehmen: the blocker passed over named once more, and what it changes', page.url().endsWith(`${T}/uebernehmen`)
     && (await text(page, '#take-over-skipped'))?.includes('1 Schicht mit Diensten ohne Regel') && (await text(page, '#take-over-what'))?.length > 0, await text(page, '#take-over-skipped'));
-  // a corrections file loaded or removed (the core's fold sends corrections-changed): back to Monat einlesen
-  await page.evaluate(() => document.dispatchEvent(new Event('corrections-changed')));
+  // a corrections file loaded in the core's fold of this step (it sends corrections-changed): back to Monat einlesen
+  // (whether the run still holds is the server's: its fingerprint covers the corrections, Sp5RunTest; the mock has none)
+  await page.click('#corrections-fold > summary');
+  await page.setInputFiles('#corrections-file', { name: 'korrekturen.json', mimeType: 'application/json',
+    buffer: Buffer.from('{"format": "dispofold/corrections", "version": 2, "people": {"E999999": {"exclude": true}}}') });
+  await page.locator('#corrections-fold').getByRole('button', { name: 'Korrekturdatei laden', exact: true }).click();
+  await page.locator('#corrections-confirm').getByRole('button', { name: 'Laden', exact: true }).click();
   await page.waitForFunction((x) => location.hash === x, `${T}/monat`);
   await page.waitForSelector('#sp5-run');
-  // (whether the run still holds is the server's: its fingerprint covers the corrections, Sp5RunTest; the mock has none)
-  check('the corrections changed after Einlesen: back to Monat einlesen', page.url().endsWith(`${T}/monat`), page.url());
+  check('a corrections file loaded in the step Übernehmen after Einlesen: back to Monat einlesen', page.url().endsWith(`${T}/monat`), page.url());
+  await api(page, 'DELETE', '/api/data/corrections/loaded');
   // folder or mapping changed after Einlesen (the tab Zuordnung, another session): the run is no longer current
   const readWith = (await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body;
   for (const [what, change] of [['the mapping', { mapping: { ...readWith.mapping, ignoreShifts: [...(readWith.mapping.ignoreShifts ?? []), 'Z9'] } }],
