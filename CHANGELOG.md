@@ -33,9 +33,10 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   sie. Eine Vorschau von vorher fällt nach dem Laden weg und wird neu gezeigt. Die Datensatz-Datei hat weder Hinweis
   noch Klappe (siehe [Daten](docs/anleitung/daten.md#korrekturdatei-laden)).
 - Einstellungen: Die Seite **Sichern** ist jetzt der Reiter **Für Fachleute** unter **Einstellungen**, mit Export,
-  Korrekturdatei, Pseudonymisieren, Plan importieren und den Dateien von Erweiterungen. Einen Datensatz holt
-  **Datensatz-Datei übernehmen** unter **Daten übernehmen** zurück; **Demodaten laden** steht dort nach einer
-  Rückfrage. Alte Adressen und Lesezeichen führen auf die neue Seite, auch die zur Korrekturdatei (siehe
+  Korrekturdatei, Pseudonymisieren, Plan importieren und den Dateien von Erweiterungen. Der Knopf
+  **Datensatz-Datei übernehmen** auf dieser Seite führt zu **Daten übernehmen**, das eine Datensatz-Datei zurückholt.
+  Ohne Daten oder über den Demodaten lädt dort **Demodaten laden (Jänner 2027)** die Demodaten nach einer Rückfrage
+  neu; mit echten Daten gibt es den Knopf nicht, und Dispofold lehnt die Demodaten dann ab. Alte Adressen und Lesezeichen führen auf die neue Seite, auch die zur Korrekturdatei (siehe
   [Daten](docs/anleitung/daten.md#dateien)).
 
 ## 0.57.0 (2026-12-15)

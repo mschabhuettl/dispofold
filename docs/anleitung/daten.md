@@ -130,6 +130,9 @@ Unter **Ausgeben**, **Monate** stehen die Monate mit Daten oder Plan, je Zeile d
 **Monat wieder öffnen** öffnet einen abgeschlossenen Monat nach einer Rückfrage. Ein Klick auf den Monat wählt ihn und
 öffnet den Dienstplan. Mehr dazu unter [Monat abschließen](monatsabschluss.md).
 
+<!-- the former heading "Sichern": links to daten#sichern still land here -->
+<a id="sichern"></a>
+
 ## Dateien
 
 Unter **Einstellungen → Für Fachleute** stehen die Dateien zum Sichern und Weitergeben, für den
