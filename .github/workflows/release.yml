@@ -28,6 +28,10 @@ permissions:
 #   secrets.MS_PACKAGE_IDENTITY_NAME, secrets.MS_PUBLISHER_ID, secrets.MS_PUBLISHER_DISPLAY_NAME  package identity of
 #     the Microsoft Store (Partner Center, Product identity); without them desktop-msix is skipped
 #   vars.MSIX_VARIANT      V (default) or U: the MSIX package with (V) or without (U) write virtualization (msix.yml)
+#   vars.SNAP_PUBLISH      edge or candidate: the snap goes to this channel of the Snap Store after the release is
+#     published (job snap-store); without it, nothing goes to the Store. With it also:
+#     secrets.SNAPCRAFT_STORE_CREDENTIALS (snapcraft export-login, only upload and release, edge and candidate).
+#     stable is never set here.
 # Secrets are passed only to the single steps that need them.
 env:
   REGISTRY: ${{ vars.REGISTRY }}
@@ -183,7 +187,7 @@ jobs:
     # latest and <major>.<minor> (scripts/release/image-tags.sh) only after the pushed images passed images-check
     # and every other part of the release succeeded (the jobs publish needs); if anything fails, they stay where
     # they were and the release stays a draft
-    needs: [version, images, images-check, desktop-linux, desktop-windows, desktop-arm, desktop-flatpak]
+    needs: [version, images, images-check, desktop-linux, desktop-windows, desktop-arm, desktop-flatpak, snap-upload]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -358,6 +362,15 @@ jobs:
         env:
           RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
         run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload release-assets
+      - name: The deb for the snap (snap.yml)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: deb-amd64
+          path: |
+            release-assets/Dispofold-${{ env.VERSION }}-linux-amd64.deb
+            release-assets/dispofold-${{ env.VERSION }}-linux-SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
 
   desktop-windows:
     # Cross-built on Linux, so every platform's Linux runner builds the same artefacts.
@@ -493,6 +506,87 @@ jobs:
       publish: true
     secrets: inherit
 
+  desktop-snap:
+    # The snaps for amd64 and arm64 from the debs above (snap.yml): built, installed and self-tested on their own
+    # runners, kept as artifacts snap-package-*. No secret here: uploads happen in snap-upload and snap-store.
+    needs: [version, desktop-linux, desktop-arm]
+    uses: ./.github/workflows/snap.yml
+    with:
+      release: true
+
+  snap-upload:
+    # The snaps of desktop-snap to the release, checked against the SHA-256 files of their build jobs, with one
+    # SHA-256 file of their own. Runs none of the build's code.
+    needs: [version, draft, desktop-snap]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: snap-package-*
+          path: snaps
+          merge-multiple: true
+      - name: SHA-256
+        run: |
+          cd snaps
+          ls -l
+          cat dispofold-snap-*-SHA256SUMS.txt | sha256sum -c
+          mkdir ../release-assets
+          mv "dispofold_${VERSION}_amd64.snap" "dispofold_${VERSION}_arm64.snap" ../release-assets/
+          cd ../release-assets
+          sha256sum -- *.snap > "dispofold-$VERSION-snap-SHA256SUMS.txt"
+          cat "dispofold-$VERSION-snap-SHA256SUMS.txt"
+      - name: Upload to the release
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload release-assets
+
+  snap-store:
+    # The snaps to the Snap Store, channel vars.SNAP_PUBLISH (edge or candidate, never stable), once the release is
+    # published. Without the variable the job is skipped; with it but without the secret it fails. The credentials
+    # reach only the step that checks for them and the upload step; the job runs none of the build's code and takes the snaps that the release holds.
+    needs: [version, publish]
+    if: vars.SNAP_PUBLISH != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      CHANNEL: ${{ vars.SNAP_PUBLISH }}
+    steps:
+      - name: Channel and credentials
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        run: |
+          case "$CHANNEL" in
+            edge|candidate) ;;
+            *) echo "SNAP_PUBLISH is '$CHANNEL': only edge or candidate"; exit 1 ;;
+          esac
+          [ -n "$SNAPCRAFT_STORE_CREDENTIALS" ] || { echo "SNAP_PUBLISH is set, the secret SNAPCRAFT_STORE_CREDENTIALS is not"; exit 1; }
+      - name: The snaps of the release, checked against its SHA-256 file
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -D snaps -p '*.snap' -p "dispofold-$VERSION-snap-SHA256SUMS.txt"
+          cd snaps
+          sha256sum -c "dispofold-$VERSION-snap-SHA256SUMS.txt"
+          test -f "dispofold_${VERSION}_amd64.snap" && test -f "dispofold_${VERSION}_arm64.snap"
+      - name: snapcraft
+        run: sudo snap install snapcraft --classic
+      - name: Upload and release to the channel
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        run: |
+          for arch in amd64 arm64; do
+            snapcraft upload --release="$CHANNEL" "snaps/dispofold_${VERSION}_$arch.snap"
+          done
+
   desktop-flatpak:
     # The Flatpak bundles that the CI run of this tag built, linted and self-tested (flatpak.yml): uploaded with their
     # SHA-256 file. Built once per release; the tag's commit carries the version (scripts/release/set-version.sh).
@@ -596,12 +690,12 @@ jobs:
 
   publish:
     # Publishes the draft only when every upload job succeeded.
-    needs: [images, images-check, promote-images, desktop-linux, desktop-windows, desktop-arm, desktop-flatpak]
+    needs: [images, images-check, promote-images, desktop-linux, desktop-windows, desktop-arm, desktop-flatpak, snap-upload]
     if: >-
       always() && needs.images.result == 'success' && needs.images-check.result == 'success'
       && needs.promote-images.result == 'success' && needs.desktop-linux.result == 'success'
       && needs.desktop-windows.result == 'success' && needs.desktop-arm.result == 'success'
-      && needs.desktop-flatpak.result == 'success'
+      && needs.desktop-flatpak.result == 'success' && needs.snap-upload.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

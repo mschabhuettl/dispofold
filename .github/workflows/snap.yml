@@ -3,13 +3,22 @@ name: Snap
 # The snap of the desktop program (packaging/snap/snapcraft.yaml, docs/snap.md): built from the deb of a release on
 # the machine of its architecture with snapcraft in LXD, installed with --dangerous (no Store involved), self-tested
 # like the deb, kept as an artifact. On a push only when the snap's files or the desktop scripts change, from the
-# debs of the latest published release.
+# debs of the latest published release; in the release (release.yml) from the debs its jobs built (artifacts deb-*).
+# Nothing here uploads: the release's jobs snap-upload and snap-store take the artifacts snap-package-*.
 on:
   push:
+    # branches only: GitHub does not apply the paths to a tag, and the release calls this workflow itself
+    branches: ["**"]
     paths:
       - packaging/snap/**
       - scripts/desktop/**
       - .github/workflows/snap.yml
+  workflow_call:
+    inputs:
+      release:
+        description: the debs of this run (artifacts deb-amd64, deb-arm64) instead of the latest published release
+        required: true
+        type: boolean
 
 permissions:
   contents: read
@@ -40,12 +49,21 @@ jobs:
           ls -l "/run/user/$uid/bus"
           echo "XDG_RUNTIME_DIR=/run/user/$uid" >> "$GITHUB_ENV"
           echo "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus" >> "$GITHUB_ENV"
-      - name: The deb of the latest release, checked against its SHA-256 file
+      - name: The deb of this release run
+        if: inputs.release
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: deb-${{ matrix.arch }}
+          path: debs
+      - name: The deb, from the latest published release unless this release run brought it, checked against its SHA-256 file
         env:
           GH_TOKEN: ${{ github.token }}
           ARCH: ${{ matrix.arch }}
+          RELEASE: ${{ inputs.release }}
         run: |
-          gh release download -R "$GITHUB_REPOSITORY" -D debs -p "Dispofold-*-linux-$ARCH.deb" -p 'dispofold-*-linux*-SHA256SUMS.txt'
+          if [ "$RELEASE" != true ]; then
+            gh release download -R "$GITHUB_REPOSITORY" -D debs -p "Dispofold-*-linux-$ARCH.deb" -p 'dispofold-*-linux*-SHA256SUMS.txt'
+          fi
           cd debs
           ls -l
           cat dispofold-*-SHA256SUMS.txt | sha256sum -c --ignore-missing
@@ -142,7 +160,7 @@ jobs:
       - name: The snap
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: snap-${{ matrix.arch }}
+          name: snap-package-${{ matrix.arch }}
           path: out/
           if-no-files-found: error
           retention-days: 7
