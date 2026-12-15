@@ -611,7 +611,7 @@ jobs:
           if ($diff) { $diff | Format-Table -AutoSize | Out-String -Width 300; throw 'program folder changed' }
       - name: Next to the setup on the same computer
         # the setup installs into %LOCALAPPDATA%\Dispofold and keeps its data there: which program starts when both are
-        # opened, and what a second program does with the data the first one holds open
+        # opened, and whether both can run at once
         timeout-minutes: 10
         shell: pwsh
         run: |
@@ -655,6 +655,7 @@ jobs:
           }
           $failed = @()
           foreach ($first in 'setup', 'package') {
+            # both programs are one application to Windows: a second start brings the open window to the front
             "== opened one after the other: $first first"
             $openSetup = { Start-Process $setup }
             $openPackage = { Start-Process "shell:AppsFolder\$env:pfn!Dispofold" }
@@ -664,29 +665,35 @@ jobs:
             Shot "$first-first"
             $launchers = @(Procs | Where-Object Part -eq 'launcher')
             "launchers running: $($launchers.From -join ', ')"
-            if ($env:VARIANT -eq 'U' -and $launchers.Count -gt 1) { $failed += "$first first: two launchers on the same data folder" }
+            if ($launchers.Count -ne 1 -or $launchers[0].From -ne $first) { $failed += "$first first: launchers $($launchers.From -join ', ')" }
             StopAll
           }
-          # data of the setup's program (a database), held open by it while it waits for the password
-          $shared = Join-Path $env:LOCALAPPDATA 'DispofoldShared'
-          $p = Start-Process -Wait -PassThru $setup -ArgumentList "--selftest `"$pwd\setup-result.json`" --data `"$shared`""
-          "self-test of the setup's program on ${shared}: exit code $($p.ExitCode)"
-          if ($p.ExitCode -ne 0) { throw 'self-test of the setup failed' }
-          Start-Process $setup -ArgumentList "--data `"$shared`""
-          Settle
-          "== self-test of the package on the same data, the setup's program open"
-          $p = Start-Process -Wait -PassThru $alias -ArgumentList "--selftest `"$pwd\shared-result.json`" --data `"$shared`""
-          "exit code $($p.ExitCode)"
-          $raw = Get-Content -Raw shared-result.json -ErrorAction SilentlyContinue
-          ($raw | ConvertFrom-Json).steps | ForEach-Object { "  $($_.ok) $($_.name) $($_.ms) ms $($_.detail)" }
-          $copy = Join-Path $env:LOCALAPPDATA "Packages\$env:pfn\LocalCache\Local\DispofoldShared"
-          "private copy of the package ${copy}:"
-          Get-ChildItem -Recurse $copy -ErrorAction SilentlyContinue | ForEach-Object FullName
-          Procs | Format-Table -AutoSize | Out-String -Width 300
-          StopAll
-          if ($env:VARIANT -eq 'U' -and ($p.ExitCode -eq 0 -or $raw -notmatch 'desktop\.lock\.held')) {
-            $failed += 'the package ran on the data the setup holds open'
+          # the self-test skips that rule: both programs at once, each with its own data, must not get in each other's
+          # way (port of the backend, lock of the data folder)
+          "== both self-tests at the same time"
+          $runs = @{
+            setup = @($setup, "$env:RUNNER_TEMP\par-setup", "$env:RUNNER_TEMP\par-setup-data")
+            package = @($alias, "$env:RUNNER_TEMP\par-package", (Join-Path $env:LOCALAPPDATA 'DispofoldPar'))
           }
+          $started = @{}
+          foreach ($k in $runs.Keys) {
+            $exe, $dir, $dataDir = $runs[$k]
+            $started[$k] = Start-Process -PassThru $exe -ArgumentList "--selftest `"$dir\result.json`" --data `"$dataDir`""
+            $null = $started[$k].Handle # keeps the exit code readable after the process ended
+          }
+          $most = 0
+          while ($started.Values | Where-Object { -not $_.HasExited }) {
+            $most = [math]::Max($most, @(Procs | Where-Object Part -eq 'backend').Count)
+            Start-Sleep 1
+          }
+          "most backends running at once: $most"
+          foreach ($k in $runs.Keys) {
+            $r = Get-Content -Raw "$($runs[$k][1])\result.json" -ErrorAction SilentlyContinue | ConvertFrom-Json
+            "$k self-test: exit code $($started[$k].ExitCode)"
+            $r.steps | ForEach-Object { "  $($_.ok) $($_.name) $($_.ms) ms $($_.detail)" }
+            if ($started[$k].ExitCode -ne 0) { $failed += "$k self-test exit code $($started[$k].ExitCode)" }
+          }
+          if ($most -lt 2) { $failed += 'the two backends did not run at the same time' }
           if ($failed) { throw ($failed -join '; ') }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
