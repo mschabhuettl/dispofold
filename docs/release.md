@@ -506,9 +506,13 @@ Muss der Code geändert werden, das Tag auf dem alten Commit lassen und eine neu
 `v1.0.1`). Ein schon veröffentlichtes Tag nicht verschieben.
 
 **Schreibrechte:** Ein Job, der baut, darf nichts schreiben (`contents: read`). Die Dateien gehen als Artefakte
-mit der SHA-256 ihrer Liste in der Ausgabe des Jobs an einen eigenen Upload-Job (`linux-upload`, `windows-upload`,
-`images-upload`, `upload` in `desktop-packages.yml` und `appimage.yml`, `snap-upload`), der sie prüft und mit dem
-Release-Token hochlädt, ohne Baucode auszuführen. `publish` und `promote-images` warten auf jeden dieser Jobs. Noch
+mit ihrer SHA-256 in der Ausgabe des Jobs (bei zwei Architekturen ein Schlüssel je Architektur) an einen eigenen
+Upload-Job (`linux-upload`, `windows-upload`, `images-upload`, `upload` in `desktop-packages.yml` und
+`appimage.yml`, `snap-upload`, `desktop-flatpak`). Der nimmt nur die erwarteten Dateinamen, prüft die SHA-256 und
+lädt mit dem Release-Token hoch, ohne Baucode auszuführen; `flatpak-remote` signiert ebenso nur die geprüften
+Bundles. `publish` und `promote-images` warten auf jeden dieser Jobs außer `snap-upload` und dem AppImage-Upload:
+Diese beiden dürfen auch nach dem Veröffentlichen hochladen (`--allow-published`), dann in ein schon
+veröffentlichtes Release. Noch
 eine Ausnahme: `images` baut die Images und pusht `<version>` mit `packages: write` und dem Release-Token in der
 Anmeldung an die Registry. Kein Checkout behält das Token in `.git/config` (`persist-credentials: false`).
 `scripts/release/check-key-jobs.py` hält das in der CI fest: Jeder Job von `release.yml` nennt seine Rechte, ein

@@ -19,6 +19,12 @@ on:
         description: the debs of this run (artifacts deb-amd64, deb-arm64) instead of the latest published release
         required: true
         type: boolean
+    outputs:
+      # the SHA-256 of each snap as its build leg made it: snap-upload of the release takes only these
+      amd64-sha256:
+        value: ${{ jobs.build.outputs.amd64-sha256 }}
+      arm64-sha256:
+        value: ${{ jobs.build.outputs.arm64-sha256 }}
 
 permissions:
   contents: read
@@ -35,6 +41,10 @@ jobs:
             runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
+    outputs:
+      # one key per architecture (each leg sets its own)
+      amd64-sha256: ${{ steps.sha.outputs.amd64-sha256 }}
+      arm64-sha256: ${{ steps.sha.outputs.arm64-sha256 }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -255,7 +265,12 @@ jobs:
           sudo snap remove --purge dispofold
           if snap saved dispofold 2>/dev/null | grep -q dispofold; then echo "a snapshot after --purge"; exit 1; fi
       - name: SHA-256
-        run: cd out && sha256sum -- *.snap > "dispofold-snap-${{ matrix.arch }}-SHA256SUMS.txt" && cat ./*SHA256SUMS.txt
+        id: sha
+        run: |
+          cd out && sha256sum -- *.snap > "dispofold-snap-${{ matrix.arch }}-SHA256SUMS.txt" && cat ./*SHA256SUMS.txt
+          snaps=(*.snap)
+          [ "${#snaps[@]}" = 1 ] || { echo "one snap expected: ${snaps[*]}"; exit 1; }
+          echo "${{ matrix.arch }}-sha256=$(sha256sum "${snaps[0]}" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - name: The snap
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

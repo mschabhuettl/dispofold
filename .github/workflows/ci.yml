@@ -12,6 +12,11 @@ on:
         required: false
         type: boolean
         default: false
+    outputs:
+      flatpak-x86_64-sha256:
+        value: ${{ jobs.flatpak.outputs.bundle-x86_64-sha256 }}
+      flatpak-aarch64-sha256:
+        value: ${{ jobs.flatpak.outputs.bundle-aarch64-sha256 }}
 
 permissions:
   contents: read

@@ -382,7 +382,7 @@ def self_test():
             "      - uses: actions/deploy-pages@v5\n      - name: Artefacts of the dry run deleted but the self-test diagnostics, none left\n"),
             "reaches outside in a dry run"),
         "the Flatpak repository in a dry run": (lambda s: s.replace(
-            "    needs: [version, draft]\n    if: github.event_name != 'workflow_dispatch'\n", "    needs: [version, draft]\n"),
+            "    needs: [version, ci, draft]\n    if: github.event_name != 'workflow_dispatch'\n", "    needs: [version, ci, draft]\n"),
             "flatpak-remote: runs in a dry run"),
         "cleanup not after a failure": (lambda s: s.replace(
             "if: always() && github.event_name == 'workflow_dispatch'", "if: github.event_name == 'workflow_dispatch'"),

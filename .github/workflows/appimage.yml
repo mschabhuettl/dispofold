@@ -64,6 +64,10 @@ jobs:
         runner: [ubuntu-22.04, ubuntu-22.04-arm]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
+    outputs:
+      # one key per architecture (each leg sets its own): the upload job takes only these files
+      x86_64-sha256: ${{ steps.sha.outputs.x86_64-sha256 }}
+      aarch64-sha256: ${{ steps.sha.outputs.aarch64-sha256 }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -155,6 +159,12 @@ jobs:
             [ "$got" = "$want" ] || { echo "update key in ${jar#"$work/"}: $got, expected $want"; exit 1; }
             echo "update key in ${jar#"$work/"}: the release's ($got)"
           done
+      - name: SHA-256 of the shipped file into the job output
+        id: sha
+        run: |
+          file=Dispofold-$VERSION-linux-$(uname -m).AppImage
+          [ "$(ls appimage-release)" = "$file" ] || { echo "only $file expected:"; ls -l appimage-release; exit 1; }
+          echo "$(uname -m)-sha256=$(sha256sum "appimage-release/$file" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: appimage-${{ matrix.runner }}
@@ -246,15 +256,26 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          pattern: appimage-ubuntu-22.04*
-          path: release-assets
-          merge-multiple: true
+          name: appimage-ubuntu-22.04
+          path: x86_64
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: appimage-ubuntu-22.04-arm
+          path: aarch64
       - name: SHA-256
+        # only the two files, with the SHA-256 their build legs gave: this job uploads also into a published release
+        env:
+          X86_64_SHA256: ${{ needs.build.outputs.x86_64-sha256 }}
+          AARCH64_SHA256: ${{ needs.build.outputs.aarch64-sha256 }}
         run: |
+          mkdir release-assets
+          for arch in x86_64:"$X86_64_SHA256" aarch64:"$AARCH64_SHA256"; do
+            file=Dispofold-$VERSION-linux-${arch%%:*}.AppImage
+            [ "$(ls "${arch%%:*}")" = "$file" ] || { echo "only $file expected:"; ls -l "${arch%%:*}"; exit 1; }
+            echo "${arch#*:}  ${arch%%:*}/$file" | sha256sum -c
+            mv "${arch%%:*}/$file" release-assets/
+          done
           cd release-assets
-          ls -l
-          test -f "Dispofold-$VERSION-linux-x86_64.AppImage"
-          test -f "Dispofold-$VERSION-linux-aarch64.AppImage"
           sha256sum -- *.AppImage > "dispofold-$VERSION-appimage-SHA256SUMS.txt"
           cat "dispofold-$VERSION-appimage-SHA256SUMS.txt"
       - name: Upload to the release

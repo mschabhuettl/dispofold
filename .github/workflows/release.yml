@@ -974,8 +974,8 @@ jobs:
       release: true
 
   snap-upload:
-    # The snaps of desktop-snap to the release, checked against the SHA-256 files of their build jobs, with one
-    # SHA-256 file of their own. Runs none of the build's code. No condition of publish: it may upload after it.
+    # The snaps of desktop-snap to the release, checked against the SHA-256 their build legs gave as job outputs,
+    # with one SHA-256 file of their own. Runs none of the build's code. No condition of publish: it may upload after it.
     needs: [version, draft, desktop-snap]
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -989,17 +989,30 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          pattern: snap-package-*
-          path: snaps
-          merge-multiple: true
+          name: snap-package-amd64
+          path: snap-amd64
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: snap-package-arm64
+          path: snap-arm64
       - name: SHA-256
+        # only the two snaps, with the SHA-256 their build legs gave (snap.yml): this job uploads also into a
+        # published release
+        env:
+          AMD64_SHA256: ${{ needs.desktop-snap.outputs.amd64-sha256 }}
+          ARM64_SHA256: ${{ needs.desktop-snap.outputs.arm64-sha256 }}
         run: |
-          cd snaps
-          ls -l
-          cat dispofold-snap-*-SHA256SUMS.txt | sha256sum -c
-          mkdir ../release-assets
-          mv "dispofold_${VERSION}_amd64.snap" "dispofold_${VERSION}_arm64.snap" ../release-assets/
-          cd ../release-assets
+          mkdir release-assets
+          for arch in amd64:"$AMD64_SHA256" arm64:"$ARM64_SHA256"; do
+            a=${arch%%:*}
+            files=("snap-$a"/*)
+            [ "${#files[@]}" = 2 ] && [ -f "snap-$a/dispofold_${VERSION}_$a.snap" ] \
+              && [ -f "snap-$a/dispofold-snap-$a-SHA256SUMS.txt" ] \
+              || { echo "only the snap of $a and its SHA-256 file expected:"; ls -l "snap-$a"; exit 1; }
+            echo "${arch#*:}  snap-$a/dispofold_${VERSION}_$a.snap" | sha256sum -c
+            mv "snap-$a/dispofold_${VERSION}_$a.snap" release-assets/
+          done
+          cd release-assets
           sha256sum -- *.snap > "dispofold-$VERSION-snap-SHA256SUMS.txt"
           cat "dispofold-$VERSION-snap-SHA256SUMS.txt"
       - name: Upload to the release
@@ -1116,7 +1129,7 @@ jobs:
   desktop-flatpak:
     # The Flatpak bundles that the CI run of this tag built, linted and self-tested (flatpak.yml): uploaded with their
     # SHA-256 file. Built once per release; the tag's commit carries the version (scripts/release/set-version.sh).
-    needs: [version, draft]
+    needs: [version, ci, draft]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -1129,14 +1142,26 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          pattern: bundle-flatpak-*
-          path: release-assets
-          merge-multiple: true
+          name: bundle-flatpak-x86_64
+          path: flatpak-x86_64
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: bundle-flatpak-aarch64
+          path: flatpak-aarch64
       - name: SHA-256
+        # only the two bundles, with the SHA-256 their build legs gave (flatpak.yml through ci.yml)
+        env:
+          X86_64_SHA256: ${{ needs.ci.outputs.flatpak-x86_64-sha256 }}
+          AARCH64_SHA256: ${{ needs.ci.outputs.flatpak-aarch64-sha256 }}
         run: |
+          mkdir release-assets
+          for arch in x86_64:"$X86_64_SHA256" aarch64:"$AARCH64_SHA256"; do
+            file=dispofold-$VERSION-${arch%%:*}.flatpak
+            [ "$(ls "flatpak-${arch%%:*}")" = "$file" ] || { echo "only $file expected:"; ls -l "flatpak-${arch%%:*}"; exit 1; }
+            echo "${arch#*:}  flatpak-${arch%%:*}/$file" | sha256sum -c
+            mv "flatpak-${arch%%:*}/$file" release-assets/
+          done
           cd release-assets
-          ls -l
-          test -f "dispofold-$VERSION-x86_64.flatpak" && test -f "dispofold-$VERSION-aarch64.flatpak"
           sha256sum -- *.flatpak > "dispofold-$VERSION-flatpak-SHA256SUMS.txt"
           cat "dispofold-$VERSION-flatpak-SHA256SUMS.txt"
       - name: Upload to the release
@@ -1166,10 +1191,12 @@ jobs:
     # so and the Pages job deploys the site as before; with the key file but without the secret FLATPAK_GPG_KEY, or
     # with a repository on the site but no key file, it fails, and so does the Pages job, so that a deploy never
     # drops a repository that is live.
-    needs: [version, draft]
+    needs: [version, ci, draft]
     if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
     permissions:
       contents: read
     outputs:
@@ -1203,9 +1230,26 @@ jobs:
       - if: steps.gate.outputs.enabled == 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          pattern: bundle-flatpak-*
-          path: bundles
-          merge-multiple: true
+          name: bundle-flatpak-x86_64
+          path: flatpak-x86_64
+      - if: steps.gate.outputs.enabled == 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: bundle-flatpak-aarch64
+          path: flatpak-aarch64
+      - name: Only the two bundles of the CI run, with the SHA-256 their build legs gave
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          X86_64_SHA256: ${{ needs.ci.outputs.flatpak-x86_64-sha256 }}
+          AARCH64_SHA256: ${{ needs.ci.outputs.flatpak-aarch64-sha256 }}
+        run: |
+          mkdir bundles
+          for arch in x86_64:"$X86_64_SHA256" aarch64:"$AARCH64_SHA256"; do
+            file=dispofold-$VERSION-${arch%%:*}.flatpak
+            [ "$(ls "flatpak-${arch%%:*}")" = "$file" ] || { echo "only $file expected:"; ls -l "flatpak-${arch%%:*}"; exit 1; }
+            echo "${arch#*:}  flatpak-${arch%%:*}/$file" | sha256sum -c
+            mv "flatpak-${arch%%:*}/$file" bundles/
+          done
       - name: Tools
         if: steps.gate.outputs.enabled == 'true'
         run: |

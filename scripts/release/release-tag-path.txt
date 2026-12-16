@@ -811,17 +811,28 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          pattern: snap-package-*
-          path: snaps
-          merge-multiple: true
+          name: snap-package-amd64
+          path: snap-amd64
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: snap-package-arm64
+          path: snap-arm64
       - name: SHA-256
+        env:
+          AMD64_SHA256: ${{ needs.desktop-snap.outputs.amd64-sha256 }}
+          ARM64_SHA256: ${{ needs.desktop-snap.outputs.arm64-sha256 }}
         run: |
-          cd snaps
-          ls -l
-          cat dispofold-snap-*-SHA256SUMS.txt | sha256sum -c
-          mkdir ../release-assets
-          mv "dispofold_${VERSION}_amd64.snap" "dispofold_${VERSION}_arm64.snap" ../release-assets/
-          cd ../release-assets
+          mkdir release-assets
+          for arch in amd64:"$AMD64_SHA256" arm64:"$ARM64_SHA256"; do
+            a=${arch%%:*}
+            files=("snap-$a"/*)
+            [ "${#files[@]}" = 2 ] && [ -f "snap-$a/dispofold_${VERSION}_$a.snap" ] \
+              && [ -f "snap-$a/dispofold-snap-$a-SHA256SUMS.txt" ] \
+              || { echo "only the snap of $a and its SHA-256 file expected:"; ls -l "snap-$a"; exit 1; }
+            echo "${arch#*:}  snap-$a/dispofold_${VERSION}_$a.snap" | sha256sum -c
+            mv "snap-$a/dispofold_${VERSION}_$a.snap" release-assets/
+          done
+          cd release-assets
           sha256sum -- *.snap > "dispofold-$VERSION-snap-SHA256SUMS.txt"
           cat "dispofold-$VERSION-snap-SHA256SUMS.txt"
       - name: Upload to the release
@@ -921,7 +932,7 @@ jobs:
             snapcraft release dispofold "$rev" "$CHANNEL"
           done
   desktop-flatpak:
-    needs: [version, draft]
+    needs: [version, ci, draft]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -934,14 +945,25 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          pattern: bundle-flatpak-*
-          path: release-assets
-          merge-multiple: true
+          name: bundle-flatpak-x86_64
+          path: flatpak-x86_64
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: bundle-flatpak-aarch64
+          path: flatpak-aarch64
       - name: SHA-256
+        env:
+          X86_64_SHA256: ${{ needs.ci.outputs.flatpak-x86_64-sha256 }}
+          AARCH64_SHA256: ${{ needs.ci.outputs.flatpak-aarch64-sha256 }}
         run: |
+          mkdir release-assets
+          for arch in x86_64:"$X86_64_SHA256" aarch64:"$AARCH64_SHA256"; do
+            file=dispofold-$VERSION-${arch%%:*}.flatpak
+            [ "$(ls "flatpak-${arch%%:*}")" = "$file" ] || { echo "only $file expected:"; ls -l "flatpak-${arch%%:*}"; exit 1; }
+            echo "${arch#*:}  flatpak-${arch%%:*}/$file" | sha256sum -c
+            mv "flatpak-${arch%%:*}/$file" release-assets/
+          done
           cd release-assets
-          ls -l
-          test -f "dispofold-$VERSION-x86_64.flatpak" && test -f "dispofold-$VERSION-aarch64.flatpak"
           sha256sum -- *.flatpak > "dispofold-$VERSION-flatpak-SHA256SUMS.txt"
           cat "dispofold-$VERSION-flatpak-SHA256SUMS.txt"
       - name: Upload to the release
@@ -960,9 +982,11 @@ jobs:
     secrets:
       RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
   flatpak-remote:
-    needs: [version, draft]
+    needs: [version, ci, draft]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
     permissions:
       contents: read
     outputs:
@@ -995,9 +1019,26 @@ jobs:
       - if: steps.gate.outputs.enabled == 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          pattern: bundle-flatpak-*
-          path: bundles
-          merge-multiple: true
+          name: bundle-flatpak-x86_64
+          path: flatpak-x86_64
+      - if: steps.gate.outputs.enabled == 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: bundle-flatpak-aarch64
+          path: flatpak-aarch64
+      - name: Only the two bundles of the CI run, with the SHA-256 their build legs gave
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          X86_64_SHA256: ${{ needs.ci.outputs.flatpak-x86_64-sha256 }}
+          AARCH64_SHA256: ${{ needs.ci.outputs.flatpak-aarch64-sha256 }}
+        run: |
+          mkdir bundles
+          for arch in x86_64:"$X86_64_SHA256" aarch64:"$AARCH64_SHA256"; do
+            file=dispofold-$VERSION-${arch%%:*}.flatpak
+            [ "$(ls "flatpak-${arch%%:*}")" = "$file" ] || { echo "only $file expected:"; ls -l "flatpak-${arch%%:*}"; exit 1; }
+            echo "${arch#*:}  flatpak-${arch%%:*}/$file" | sha256sum -c
+            mv "flatpak-${arch%%:*}/$file" bundles/
+          done
       - name: Tools
         if: steps.gate.outputs.enabled == 'true'
         run: |
@@ -1822,6 +1863,9 @@ jobs:
         runner: [ubuntu-22.04, ubuntu-22.04-arm]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
+    outputs:
+      x86_64-sha256: ${{ steps.sha.outputs.x86_64-sha256 }}
+      aarch64-sha256: ${{ steps.sha.outputs.aarch64-sha256 }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -1912,6 +1956,12 @@ jobs:
             [ "$got" = "$want" ] || { echo "update key in ${jar#"$work/"}: $got, expected $want"; exit 1; }
             echo "update key in ${jar#"$work/"}: the release's ($got)"
           done
+      - name: SHA-256 of the shipped file into the job output
+        id: sha
+        run: |
+          file=Dispofold-$VERSION-linux-$(uname -m).AppImage
+          [ "$(ls appimage-release)" = "$file" ] || { echo "only $file expected:"; ls -l appimage-release; exit 1; }
+          echo "$(uname -m)-sha256=$(sha256sum "appimage-release/$file" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: appimage-${{ matrix.runner }}
@@ -1993,15 +2043,25 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          pattern: appimage-ubuntu-22.04*
-          path: release-assets
-          merge-multiple: true
+          name: appimage-ubuntu-22.04
+          path: x86_64
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: appimage-ubuntu-22.04-arm
+          path: aarch64
       - name: SHA-256
+        env:
+          X86_64_SHA256: ${{ needs.build.outputs.x86_64-sha256 }}
+          AARCH64_SHA256: ${{ needs.build.outputs.aarch64-sha256 }}
         run: |
+          mkdir release-assets
+          for arch in x86_64:"$X86_64_SHA256" aarch64:"$AARCH64_SHA256"; do
+            file=Dispofold-$VERSION-linux-${arch%%:*}.AppImage
+            [ "$(ls "${arch%%:*}")" = "$file" ] || { echo "only $file expected:"; ls -l "${arch%%:*}"; exit 1; }
+            echo "${arch#*:}  ${arch%%:*}/$file" | sha256sum -c
+            mv "${arch%%:*}/$file" release-assets/
+          done
           cd release-assets
-          ls -l
-          test -f "Dispofold-$VERSION-linux-x86_64.AppImage"
-          test -f "Dispofold-$VERSION-linux-aarch64.AppImage"
           sha256sum -- *.AppImage > "dispofold-$VERSION-appimage-SHA256SUMS.txt"
           cat "dispofold-$VERSION-appimage-SHA256SUMS.txt"
       - name: Upload to the release
