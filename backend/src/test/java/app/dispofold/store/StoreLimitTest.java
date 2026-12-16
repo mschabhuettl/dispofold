@@ -147,11 +147,12 @@ class StoreLimitTest {
     @Test
     void whateverTheStoreHoldsFitsIntoABackup() throws Exception {
         // the program as it is used: an import (data), changes, and a backup, with a limit just above the data
-        int longest = longest();
-        Store.maxValue = longest + 50;
+        // (above the longest value and at least a little above the master data, which the changes below make longer)
+        int doc = text("select doc from dataset where id = 1").length();
+        Store.maxValue = Math.max(longest(), doc + 100);
         JsonNode d = mapper.readTree(given().get("/api/dataset").then().statusCode(200).extract().asString());
         ObjectNode person = (ObjectNode) d.path("people").get(0);
-        person.put("lastName", "y".repeat(500));
+        person.put("lastName", "y".repeat(Store.maxValue - doc + 200));
         given().contentType(ContentType.JSON).header("If-Match", d.path("revision").asText()).body(person)
                 .put("/api/dataset/people/" + person.path("id").asText()).then().statusCode(422);
         given().contentType(ContentType.JSON).header("If-Match", d.path("revision").asText())
