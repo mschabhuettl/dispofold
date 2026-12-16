@@ -66,7 +66,7 @@ Bedarf hinaus sammeln. Die Seite einer Person sagt, warum Ziel und Soll sich unt
 - **[Vorgaben](begriffe.md#vorgabe)** (unter **Eingaben**) sind Dienste oder freie Tage, die fest gelten. Die
   Planung ändert sie nicht.
 - **[Fixiert](begriffe.md#fixiert)** ist eine Zelle im Plan, die die nächste Planung beibehält. Jede von Hand
-  gesetzte Zelle ist fixiert; **Plan fixieren** (unter **Erweitert**) fixiert alle Dienste des Monats auf einmal.
+  gesetzte Zelle ist fixiert; **Plan fixieren** (im Menü **Plan**) fixiert alle Dienste des Monats auf einmal.
   Fixierungen lassen sich lösen, Vorgaben nicht (sie werden nur unter **Eingaben** entfernt).
 - **Nur Lücken füllen:** Bei dieser Art zu planen bleiben alle Dienste, freien Tage und Ersatzruhetage des
   gespeicherten Plans; die Planung setzt nur dort Dienste, wo Besetzung fehlt (siehe

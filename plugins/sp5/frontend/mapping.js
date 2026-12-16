@@ -577,8 +577,8 @@ export async function render(root, ctx) {
   } }, label);
   const jumps = h('nav.jump-links', { 'aria-label': t('plugin.sp5.map.jump') }, jumpTo('h-sp5-propose', t('plugin.sp5.propose.title')),
     ...[...ENTRY_LISTS, ...PATTERN_LISTS].map((s) => jumpTo(`h-sp5-map-${s}`, t(`plugin.sp5.map.${s}`))), jumpTo('h-sp5-codes', t('plugin.sp5.codes.title')));
-  // the actions right under the title and its one sentence of intro, before the jump links
-  root.append(h('h1', {}, t('plugin.sp5.map.title')),
+  // the actions right under the intro (the section's heading is the core's, Für Fachleute), before the jump links
+  root.append(
     h('div.toolbar', { id: 'sp5-map-top' }, load, file, save, marker, next),
     loadProblems,
     none ?? '',

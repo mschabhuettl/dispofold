@@ -1,6 +1,6 @@
 // Einstellungen → Für Fachleute, Dateien (#/fachleute/dateien): dataset export (a dataset back is taken over under
 // Daten übernehmen), plan export and import, corrections file, pseudonymised export, the demo data, and what plugins
-// offer for experts (backup slots).
+// offer for experts (backup slots). A part of Für Fachleute (views/experts.js); params: the address after dateien.
 import { monthLabel } from '../lib/dates.js';
 import { isDemo } from '../lib/demo.js';
 import { guarded, h, saveBlob, toast } from '../lib/dom.js';
@@ -14,8 +14,6 @@ import { readJson } from './take-over.js';
 
 export async function render(root, ctx, params = []) {
   const { api, month, canEdit } = ctx;
-  // the only part so far: Dateien, also under #/fachleute and an unknown part
-  if (params[0] !== 'dateien') history.replaceState(null, '', '#/fachleute/dateien');
   const result = h('div', { 'aria-live': 'polite' });
   const state = await api.planState(month).catch(() => null);
   const solving = Boolean(state?.solving);
@@ -25,7 +23,7 @@ export async function render(root, ctx, params = []) {
 
   const planFile = h('input', { id: 'plan-file', type: 'file', accept: '.json,application/json' });
   let corrections = null; // loading a corrections file (planners)
-  root.append(h('h1', {}, t('nav.experts')), result);
+  root.append(result);
 
   // exports are for planners only (viewers get 403) and blocked while a solve runs
   if (canEdit) {
@@ -130,7 +128,7 @@ export async function render(root, ctx, params = []) {
   }
   // from a link to the corrections file (e.g. the note before an import): there, once; the address goes back to the
   // page, so that drawing it again leaves the focus where it is. Not when another page was opened while this one loaded.
-  if (params[1] === 'korrekturen' && corrections && location.hash === '#/fachleute/dateien/korrekturen') {
+  if (params[0] === 'korrekturen' && corrections && location.hash === '#/fachleute/dateien/korrekturen') {
     history.replaceState(null, '', '#/fachleute/dateien');
     const target = corrections.fileInput;
     setTimeout(() => { target.scrollIntoView({ block: 'center' }); target.focus(); }, 0);

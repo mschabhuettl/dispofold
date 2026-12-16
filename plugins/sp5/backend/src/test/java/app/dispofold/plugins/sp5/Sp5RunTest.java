@@ -198,6 +198,45 @@ class Sp5RunTest {
     }
 
     @Test
+    void theImportOfARunWithOlderSettingsThatLackOptionsIsNotTakenForChangedOptions() throws Exception {
+        sql("delete from dataset");
+        // settings saved by an older version: options, but none of the later ones (filled with their defaults on reading)
+        ObjectNode s = (ObjectNode) mapper.readTree(store.plugin(Sp5Plugin.ID).orElseThrow().settings());
+        s.putObject("options").put("historyMonths", 1).put("mixMinDuties", 1).put("shiftMix", true).put("nightsFair", false);
+        store.savePluginSettings(Sp5Plugin.ID, 1, mapper.writeValueAsString(s));
+        JsonNode stored = mapper.readTree(store.plugin(Sp5Plugin.ID).orElseThrow().settings()).path("options");
+        assertThat(stored.has("areaSource") || stored.has("demandMax") || stored.has("newAreaDemand")).isFalse();
+        JsonNode run = post("lauf", RUN);
+        assertThat(run.path("request").path("options").has("areaSource")).isTrue();
+        ObjectNode request = ((ObjectNode) run.path("request").deepCopy()).put("run", run.path("id").asText());
+        json().body(request).post("/api/import/plugin/sp5/preview").then().statusCode(200);
+        json().body(request).post("/api/import/plugin/sp5?replace=true").then().statusCode(200);
+        sql("delete from dataset");
+    }
+
+    @Test
+    void theImportOfARunIsRefusedWhenAnOptionWasSavedSinceThoughTheRequestCarriesTheRunsOwnOptions() throws Exception {
+        sql("delete from dataset");
+        JsonNode run = post("lauf", RUN);
+        ObjectNode request = ((ObjectNode) run.path("request").deepCopy()).put("run", run.path("id").asText());
+        // an option saved under Für Fachleute → Einlesen after the browser asked for the run (its save still on the
+        // way then): the request has the run's options, the stored ones are others now
+        ObjectNode s = (ObjectNode) mapper.readTree(store.plugin(Sp5Plugin.ID).orElseThrow().settings());
+        int months = run.path("request").path("options").path("historyMonths").asInt();
+        ((ObjectNode) s.get("options")).put("historyMonths", months == 2 ? 3 : 2);
+        store.savePluginSettings(Sp5Plugin.ID, 1, mapper.writeValueAsString(s));
+        json().body(request).post("/api/import/plugin/sp5/preview").then().statusCode(409)
+                .body("code", equalTo("plugin.sp5.optionsChanged")).body("params.href", equalTo("#/uebernehmen/sp5/monat"));
+        json().body(request).post("/api/import/plugin/sp5?replace=true").then().statusCode(409)
+                .body("code", equalTo("plugin.sp5.optionsChanged"));
+        // read again with the stored options: imported
+        JsonNode again = post("lauf", RUN);
+        ObjectNode latest = ((ObjectNode) again.path("request").deepCopy()).put("run", again.path("id").asText());
+        json().body(latest).post("/api/import/plugin/sp5/preview").then().statusCode(200);
+        sql("delete from dataset");
+    }
+
+    @Test
     void theLastRunSaysWhetherTheStoredSettingsStillReadWhatItShowed() throws Exception {
         assertThat(post("lauf", RUN).path("current").asBoolean()).isTrue();
         assertThat(get("lauf").path("current").asBoolean()).isTrue();

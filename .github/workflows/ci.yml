@@ -31,6 +31,11 @@ jobs:
         run: |
           scripts/release/check-key-jobs.py --self-test
           scripts/release/check-key-jobs.py
+      - name: Dry run of the release, no secret and nothing outside in it; its cleanup against a stand-in of the API
+        run: |
+          scripts/release/check-probe-paths.py --self-test
+          scripts/release/check-probe-paths.py
+          scripts/release/test-probe-cleanup.sh
       - name: MSIX manifest from the template
         run: scripts/desktop/test-msix-manifest.sh
       - name: OCR tools

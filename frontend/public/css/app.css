@@ -260,11 +260,10 @@ table.data th button { font: inherit; font-weight: 600; background: none; border
 .hit-list li button { flex-wrap: wrap; column-gap: .6rem; row-gap: 0; }
 .hit-list .hit-text { flex-basis: 100%; font-size: .8rem; }
 
-/* Header of the plan views: plan actions in one row, solver options under "Erweitert", the "Ausgabe" menu */
+/* Header of the plan views: plan actions in one row, the menu Plan */
 .plan-actions { align-items: flex-start; }
 .btn-row { display: flex; gap: .5rem; white-space: nowrap; }
 details.advanced > summary { cursor: pointer; font-weight: 600; padding: .35rem 0; width: max-content; }
-.advanced-body { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; margin-top: .3rem; }
 /* "Planen" asks how for a plan with duties */
 .solve-modes { border: 0; margin: 0; padding: 0; display: grid; gap: .6rem; }
 .solve-mode { display: flex; gap: .5rem; align-items: flex-start; cursor: pointer; }

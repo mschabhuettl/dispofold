@@ -95,18 +95,19 @@ try {
     await page.waitForTimeout(500);
   }
   const routes = await pages(page);
-  check('planner navigation has data pages', ['uebernehmen', 'monate', 'fachleute/dateien'].every((x) => routes.includes(x))
+  check('planner navigation has data pages', ['uebernehmen', 'monate', 'fachleute'].every((x) => routes.includes(x))
     && !routes.includes('import'), routes.join(' '));
   check('planner menu', (await page.locator('#nav a').allTextContents()).join('|')
     === 'Daten übernehmen|Planen|Ausgeben|Personen|Stammdaten|Einstellungen',
     await page.locator('#nav').innerText());
   // the month picker shows on month pages only
-  for (const [path, shown] of [['plan', true], ['eingaben', true], ['regeln', false], ['stammdaten', false], ['uebernehmen', false], ['monate', false], ['fachleute', true]]) {
+  for (const [path, shown] of [['plan', true], ['eingaben', true], ['regeln', false], ['stammdaten', false], ['uebernehmen', false], ['monate', false], ['fachleute/planung', false], ['fachleute/dateien', true]]) {
     await open(page, path);
     check(`month picker on ${path}: ${shown}`, await page.locator('.month-picker').isVisible() === shown);
   }
 
-  for (const path of routes) {
+  // the tab Für Fachleute opens its first part: Dateien as well
+  for (const path of [...routes, 'fachleute/dateien']) {
     await open(page, path === 'person' ? `person/${encodeURIComponent(personId)}` : path);
     await scan(page, `planner ${path}`);
   }

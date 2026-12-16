@@ -90,12 +90,35 @@ try {
   // Sichern moved to Einstellungen → Für Fachleute → Dateien; its old addresses lead there, also to the corrections file
   await go('#/sichern', '#h-anonymize');
   check('the old Sichern page leads to Für Fachleute, Dateien', page.url().endsWith('#/fachleute/dateien'), page.url());
-  await go('#/fachleute', '#h-anonymize');
-  check('Für Fachleute opens on Dateien under its address', page.url().endsWith('#/fachleute/dateien'), page.url());
+  // without a part or with an unknown one: the first part (without extensions Planung) under its address
+  for (const hash of ['#/fachleute', '#/fachleute/gibt-es-nicht']) {
+    await go(hash, '#experts-planning');
+    check(`${hash} opens the first part under its address`, page.url().endsWith('#/fachleute/planung')
+      && await page.locator('#main nav.page-views a[aria-current="page"]').innerText() === 'Planung', page.url());
+  }
+  await go('#/fachleute/dateien', '#h-anonymize');
+  check('the part Dateien: the guide help leads to its section', (await page.getAttribute('#help-link', 'href')).endsWith('/daten/dateien'));
+  // each part has its own title and intro; the month only where it counts (Dateien exports a month, Planung not)
+  const partPage = async () => ({ title: await page.title(), intro: await page.locator('#main h1 + p.page-intro').innerText(),
+    month: await page.locator('.month-picker').isVisible() });
+  const files = await partPage();
+  check('the part Dateien: its title, intro and the month', files.title.startsWith('Für Fachleute: Dateien') && files.intro.startsWith('Dateien für Sicherung')
+    && files.month, JSON.stringify(files));
+  await go('#/fachleute/planung', '#experts-planning');
+  check('the part Planung: the guide help leads to the planning values', (await page.getAttribute('#help-link', 'href')).endsWith('/planen/eigene-planungswerte'),
+    await page.getAttribute('#help-link', 'href'));
+  const planning = await partPage();
+  check('the part Planung: its title, intro and no month', planning.title.startsWith('Für Fachleute: Planung') && planning.intro.startsWith('Startwert, Zeitlimit und Schrittzahl')
+    && !planning.month, JSON.stringify(planning));
+  // the menu entry and the bare address lead to the same part
+  await go('#/stammdaten', '#main h1');
+  await page.locator('#nav a[data-group="settings"]').click();
+  await page.locator('.page-tabs a', { hasText: 'Für Fachleute' }).click();
+  await page.locator('#experts-planning').waitFor({ timeout: 10000 }).catch(() => {});
+  check('the tab Für Fachleute leads to the first part, like the bare address', page.url().endsWith('#/fachleute/planung'), page.url());
   await go('#/sichern/korrekturen', '#corrections-file');
   await page.waitForFunction(() => document.activeElement?.id === 'corrections-file');
   check('the old address of the corrections file leads to it on Dateien, once: the address is the page again', page.url().endsWith('#/fachleute/dateien'), page.url());
-  check('the tab Für Fachleute links to the full address', await page.getAttribute('.page-tabs a[aria-current="page"]', 'href') === '#/fachleute/dateien');
   // a page opened while the one of the corrections file still loads keeps its own address
   const slowDataset = async (route) => { await new Promise((r) => setTimeout(r, 1500)); await route.continue(); };
   await page.route('**/api/dataset', slowDataset);

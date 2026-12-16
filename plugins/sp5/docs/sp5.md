@@ -11,16 +11,17 @@ sie nur; in Schichtplaner 5 ändert sich nichts. Den Weg Schritt für Schritt be
 ## Einschalten und einstellen
 
 1. Unter [Einstellungen → Erweiterungen](erweiterungen.md#einschalten-und-ausschalten) die Erweiterung
-   **Schichtplaner 5** einschalten. Ihre Karte sagt dann „Ordner, Zuordnung und Optionen stehen unter
-   Daten übernehmen.“; **Einrichten** öffnet **Daten übernehmen** mit der Quelle **Schichtplaner 5**.
+   **Schichtplaner 5** einschalten. Ihre Karte sagt dann „Ordner und Zuordnung stehen unter Daten übernehmen, die
+   Optionen und die Zuordnung im Detail unter Einstellungen → Für Fachleute.“; **Einrichten** öffnet **Daten
+   übernehmen** mit der Quelle **Schichtplaner 5**.
 2. Dort in den Schritten (siehe [Einlesen und Übernehmen](plugin-sp5-uebersicht.md)):
    - **Ordner:** der Datenordner (mit `5EMPL.DBF` und den anderen Tabellen); gewählt ist er gleich gespeichert. Am
      Server sind nur die Ordner wählbar, die die IT freigegeben hat (siehe [Betrieb](../betrieb.md#erweiterungen));
      am eigenen Rechner öffnet **Ordner wählen …** den Ordnerdialog.
    - **Zuordnung:** welche Schichten, Gruppen und Abwesenheiten zu welchen Bereichen gehören. **Vorschläge
-     annehmen** nimmt die Vorschläge aus dem Ordner an; den ganzen Editor hat der Reiter
-     [Daten übernehmen → Zuordnung](plugin-sp5-zuordnung.md).
-   - **Optionen** im Schritt **Monat einlesen**: wie das Einlesen rechnet. Jede hat ein „i“ mit der Erklärung und einem Beispiel; die
+     annehmen** nimmt die Vorschläge aus dem Ordner an; den ganzen Editor hat
+     [Einstellungen → Für Fachleute → Zuordnung](plugin-sp5-zuordnung.md).
+   - **Optionen** unter **Einstellungen → Für Fachleute → Einlesen**: wie das Einlesen rechnet. Jede hat ein „i“ mit der Erklärung und einem Beispiel; die
      Standardwerte passen meist. Oben stehen die, die man kennen sollte; die übrigen stehen unter **Erweitert**.
      Die wichtigste ist **Bereiche einer Person aus** (siehe unten). Eine Änderung wird gleich gespeichert und
      gilt für jedes weitere Einlesen.

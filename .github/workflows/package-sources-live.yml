@@ -17,6 +17,8 @@ permissions:
 
 jobs:
   live:
+    # not after a dry run of the release (workflow_dispatch, docs/release.md, "Probelauf"): it publishes nothing
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

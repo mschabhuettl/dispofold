@@ -85,8 +85,8 @@ Fehlt der Austritt im Quellsystem und lässt sich die Person nicht entfernen, **
 **Die Planung dauert lange.** Mit der Gründlichkeit normal endet sie nach 1 000 000 Schritten, spätestens nach
 3600 Sekunden; mit etwa 150 Personen dauert das etwa 7 Minuten. Man kann in der Zwischenzeit weiterarbeiten oder
 mit **Stopp** den bisher besten Stand behalten. Für einen schnellen Entwurf unter
-**Einstellungen > Regeln > Erweitert** die Gründlichkeit „schnell“ wählen oder über dem Plan unter **Erweitert**
-eine kleinere Schrittzahl eintragen.
+**Einstellungen > Regeln > Erweitert** die Gründlichkeit „schnell“ wählen oder unter
+**Einstellungen → Für Fachleute**, Teil **Planung**, eine kleinere Schrittzahl eintragen.
 
 **Ich sehe Prüfen, Eingaben oder Einstellungen nicht.** Dann ist man mit der Rolle „nur lesen“ angemeldet (oben
 rechts steht die Rolle). Die Rolle vergibt die IT. Siehe [Rolle „nur lesen“](nur-lesen.md).

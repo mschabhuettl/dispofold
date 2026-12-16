@@ -1,5 +1,5 @@
-// Front end of the example plugin (only in test builds): a page readers see too, a setting, an import source and a
-// help page. It uses only lib/plugin-api.js and the core's classes. The import source is one step; with
+// Front end of the example plugin (only in test builds): a page readers see too, a setting, an import source, a
+// section under Für Fachleute and a help page. It uses only lib/plugin-api.js and the core's classes. The import source is one step; with
 // localStorage "beispiel-schritte" set (frontend/scripts/check-plugins.mjs) it has steps instead: Datei wählen,
 // Prüfen (with a blocker until the corrections are ticked), then the core's Übernehmen.
 import { folderPicker, guarded, h, info, t } from '../../../frontend/src/lib/plugin-api.js';
@@ -51,6 +51,7 @@ export default {
     'plugin.beispiel.step.wahl.missing': 'Zuerst eine Datei wählen.',
     'plugin.beispiel.step.pruefen': 'Prüfen',
     'plugin.beispiel.takeFile': 'Diese Datei nehmen',
+    'plugin.beispiel.expert': 'Beispiel für Fachleute',
     'plugin.beispiel.blocker': 'Die Korrekturdatei ist nicht als angewendet mitgegeben',
     'error.plugin.beispiel.greeting': 'Der Gruß braucht 1 bis {max} Zeichen.',
     'error.plugin.beispiel.unreadable': 'Die Datei ist kein Datensatz.',
@@ -61,6 +62,14 @@ export default {
     async render(root, ctx) {
       const { gruss } = await ctx.api.plugin(ID).get('gruss');
       root.append(h('h1', {}, t('plugin.beispiel.title')), h('p', { id: 'beispiel-gruss' }, gruss));
+    },
+  }],
+  // a section under Einstellungen → Für Fachleute; it shows the parts of its address after its id
+  expert: [{
+    id: 'beispiel-gruss', label: 'plugin.beispiel.expert', help: 'beispiel',
+    async render(root, ctx, params) {
+      const { gruss } = await ctx.api.plugin(ID).get('gruss');
+      root.append(h('p', { id: 'beispiel-expert' }, gruss), h('p', { id: 'beispiel-expert-params' }, params.join('/')));
     },
   }],
   settings: {

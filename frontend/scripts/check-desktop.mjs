@@ -50,6 +50,17 @@ try {
   page.on('pageerror', (e) => check('no page error', false, e.message));
   await page.goto(`${base}/#/stammdaten`);
   await page.locator('h1').waitFor();
+  // without a login the planning values of the browser hold until they are reset
+  await page.evaluate(() => localStorage.setItem('planning-values', JSON.stringify({ seed: 7 })));
+  await page.goto(`${base}/#/plan`);
+  await page.reload();
+  await page.locator('#planning-values p').waitFor({ timeout: 10000 }).catch(() => {});
+  check('without a login the planning values stay over a reload', await page.evaluate(() => localStorage.getItem('planning-values')) === '{"seed":7}'
+    && (await page.locator('#planning-values p').innerText().catch(() => '')).startsWith('Eigene Planungswerte aktiv (Startwert 7). Sie gelten bis zum Zurücksetzen.'),
+    await page.locator('#planning-values p').innerText().catch(() => 'no line'));
+  await page.evaluate(() => localStorage.removeItem('planning-values'));
+  await page.goto(`${base}/#/stammdaten`);
+  await page.locator('h1').waitFor();
 
   // 1. backend restart: status shown, requests repeated, no error toast, view loaded again afterwards
   await page.evaluate(() => fetch('/api/dev/restart?ms=3000', { method: 'POST' }));

@@ -262,7 +262,7 @@ Gespeichert werden Planungsmonat und Plan nur zusammen: scheitert die Bewertung 
 | Methode | Pfad | Antwort |
 |---|---|---|
 | `GET` | `/api/plans/{month}` | `PlanState`: `{ "plan", "solving", "elapsedMillis", "hardViolations", "stale", "previousMonthChanged", "previousFromPlan", "improvedMillis", "issued", "timeLimitReached", "previousUnknownShifts", "previousIntoProtectedDay" }`; `improvedMillis`: während der Planung die Zeit in der Planung, zu der zuletzt ein besserer Plan gefunden wurde (0: noch keiner, ebenso wenn nicht geplant wird); `issued`: wann der Plan zuletzt gedruckt oder exportiert wurde (ISO-Zeitpunkt, `null`: nie); `timeLimitReached`: die letzte Planung endete an ihrem Zeitlimit, bevor sie ihre Schrittzahl erreichte oder ihre Schlussrunde beendete (der Plan hängt dann vom Rechner ab; ohne Schrittzahl immer `false`); `previousUnknownShifts`: Dienste des Vormonats in der Woche vor dem Monat, deren Schicht die Stammdaten nicht mehr haben (etwa nach einem Import ohne sie); die Regeln am Monatsanfang (Ruhezeit, Wochenruhe, Blöcke) sehen sie nicht; `previousIntoProtectedDay`: Dienste des Vormonats (`[{ "personId", "date", "shiftId" }]`), die in den ganz geschützten Ersten des Monats reichen; hart zählen sie im Vormonat, wo sie sich ändern lassen, hier nur als Hinweis; `plan.stopReason`: warum ein Plan `STOPPED` ist, siehe [Datenformat](datenformat.md#plan) |
-| `POST` | `/api/plans/{month}/solve` | startet die Planung im Hintergrund, Antwort sofort `202` mit `PlanState`. Body optional: `{ "seed", "timeLimitSeconds", "moveLimit", "coldStart", "gapsOnly" }` |
+| `POST` | `/api/plans/{month}/solve` | startet die Planung im Hintergrund, Antwort sofort `202` mit `PlanState`. Body optional: `{ "seed", "timeLimitSeconds", "moveLimit", "coldStart", "gapsOnly" }`; `seed` 0 bis 2^53-1, `timeLimitSeconds` 1 bis 86 400, `moveLimit` 1 bis 2^53-1, sonst `400` `request.solveOptionRange` |
 | `POST` | `/api/plans/{month}/stop` | beendet die Planung, der beste Stand bleibt |
 | `PUT` | `/api/plans/{month}/cells` | ändert eine Zelle, Body `PlanAssignment`; eine von Hand gesetzte Zelle ist normalerweise `pinned: true`. Optional `expected` `{ shiftId, compRest, pinned }`: so sah der Absender die Zelle; hat sie sich inzwischen geändert, `409` `plan.cellConflict` und nichts wird geändert. Antwort `Plan` |
 | `POST` | `/api/plans/{month}/pin` | fixiert alle Zellen mit Dienst oder Ersatzruhe („Plan fixieren“); freie Tage bleiben offen. Antwort `Plan` |
@@ -492,6 +492,7 @@ Anfrage und Daten:
 | `security.forbidden` | 403 | |
 | `security.foreignOrigin` | 403 | |
 | `request.month`, `request.solveOptions`, `request.noCell`, `request.periodMissing`, `request.periodFormat` | 400 | |
+| `request.solveOptionRange` | 400 | `option` (`seed`, `timeLimitSeconds`, `moveLimit`), `min`, `max` |
 | `dataset.missing` | 409 | |
 | `person.unknown` | 404 | `personId` |
 | `masterdata.kind` | 404 | `kind` |

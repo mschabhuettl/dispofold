@@ -4,11 +4,12 @@
 // "Trotzdem weiter" for the blockers of a run (blockers) and its step Übernehmen with the run (request). Each step is
 // drawn anew from the server: settings and the last run live there; folder, mapping, options or corrections changed
 // after Einlesen (the server says the run is no longer current) ask to read again first.
-import { addMonths, disclosure, folderPicker, guarded, h, info, monthLabel, openAndFocus, t } from '../../../frontend/src/lib/plugin-api.js';
+import { addMonths, disclosure, folderPicker, guarded, h, info, monthLabel, t } from '../../../frontend/src/lib/plugin-api.js';
 import * as compare from './compare.js';
 import { blockerItems, isObject, proposalCount, sectionList, takeEvery, unmatched, unmatchedText } from './model.js';
 import * as report from './report.js';
-import { ID, TAKE_OVER, monthFields, optionFields, optionsText, orNoRun, pageHref, problem, stepHref } from './shared.js';
+import { saving } from './expert.js';
+import { ID, TAKE_OVER, expertHref, monthFields, optionsText, orNoRun, problem, stepHref } from './shared.js';
 
 const COUNTS = ['people', 'areas', 'shifts'];
 /** The other counts of a run: at the top of its report. */
@@ -30,8 +31,8 @@ export function runMatches(run, settings) {
 
 /**
  * Whether the last run fits: the server says the stored settings, the folder and the corrections still read what it
- * showed (current; null when the folder did not answer in time), and the options shown here are still those it was
- * read with (changed here before the next request). Else Übernehmen waits for a new Einlesen or for the folder.
+ * showed (current; null when the folder did not answer in time), and the stored options are still those it was read
+ * with. Else Übernehmen waits for a new Einlesen or for the folder.
  */
 export const runFits = (run, settings) => runMatches(run, settings) && run.current === true;
 
@@ -46,15 +47,17 @@ if (typeof document !== 'undefined') {
 
 /**
  * What blocks the planning after a run, for the core's tick "Trotzdem weiter" (blockerItems): one with an option leads
- * to Monat einlesen with that option opened (its address names it), codes without a rule to Zuordnung.
+ * to Einstellungen → Für Fachleute → Einlesen with that option focused (its address names it), codes without a rule to Zuordnung.
  */
 export function blockersOf(reportData, run) {
   return blockerItems(reportData, run).map((i) => ({ text: i.option ? `${i.text} (${t('plugin.sp5.blocker.option', { option: t(`plugin.sp5.option.${i.option}`) })})` : i.text,
-    href: i.option ? `${stepHref('monat')}/${i.option}` : stepHref('zuordnung') }));
+    href: i.option ? `${expertHref('einlesen')}/${i.option}` : stepHref('zuordnung') }));
 }
 
 const api = (ctx) => ctx.api.plugin(ID);
-const settingsOf = (ctx) => api(ctx).get('einstellungen');
+// after an option still being saved under Einstellungen → Für Fachleute → Einlesen (else a step or Übernehmen judged the last run by
+// the options before it)
+const settingsOf = (ctx) => saving.then(() => api(ctx).get('einstellungen'));
 const lastRun = (ctx) => orNoRun(() => api(ctx).get('lauf'));
 
 /**
@@ -81,35 +84,6 @@ async function save(ctx, change, done) {
   const fresh = await guarded(() => settingsOf(ctx));
   if (!fresh) return null;
   return guarded(() => api(ctx).put('einstellungen', { ...fresh, ...change }), done);
-}
-
-/**
- * The option a blocker's link names (#/uebernehmen/<id>/monat/<option>, the core reads only the step), or null.
- */
-const linkedOption = () => {
-  const at = `${stepHref('monat')}/`;
-  return location.hash.startsWith(at) ? location.hash.slice(at.length) : null;
-};
-
-/**
- * Opens fold and focuses field in it (the core's openAndFocus: once its content can take the focus, never away from
- * where the user went); once more if the core then focuses the step's heading, as it does when it placed the page,
- * which may come after this step's requests answered. Not after the user clicked or typed.
- */
-function focusOption(fold, field) {
-  const onHeading = (e) => {
-    if (e.target?.matches?.('h1[tabindex="-1"], h2[tabindex="-1"]')) openAndFocus(fold, field);
-  };
-  const stop = () => {
-    document.removeEventListener('focusin', onHeading);
-    document.removeEventListener('pointerdown', stop, true);
-    document.removeEventListener('keydown', stop, true);
-  };
-  document.addEventListener('focusin', onHeading);
-  document.addEventListener('pointerdown', stop, true);
-  document.addEventListener('keydown', stop, true);
-  setTimeout(stop, 5000);
-  openAndFocus(fold, field);
 }
 
 /**
@@ -176,7 +150,7 @@ function renderMapping(root, ctx, next) {
   const load = h('button.btn.btn-secondary', { id: 'sp5-mapping-load', type: 'button', onclick: () => file.click() }, t('plugin.sp5.map.file'));
   const accept = h('button.btn.btn-secondary', { id: 'sp5-mapping-accept', type: 'button' }, t('plugin.sp5.mapping.accept'));
   root.append(h('div.toolbar', {}, load, file, accept), done, status,
-    h('p.muted', {}, t('plugin.sp5.mapping.details'), ' ', h('a', { href: pageHref('zuordnung') }, t('plugin.sp5.mapping.editor'))));
+    h('p.muted', {}, t('plugin.sp5.mapping.details'), ' ', h('a', { href: expertHref('zuordnung') }, t('plugin.sp5.mapping.editor'))));
 
   const show = async () => {
     const settings = await settingsOf(ctx).catch((e) => { status.replaceChildren(problem(e)); return null; });
@@ -187,7 +161,7 @@ function renderMapping(root, ctx, next) {
     const open = u.shifts.length + u.groups.length;
     return status.replaceChildren(h('p.alert', { id: 'sp5-mapping-saved' }, '✓ ', t('plugin.sp5.source.mapping')),
       open ? h('p', { id: 'sp5-mapping-open' }, t('plugin.sp5.mapping.open', { what: unmatchedText(u) }), ' ',
-        h('a', { href: pageHref('zuordnung') }, t('plugin.sp5.mapping.openList'))) : null);
+        h('a', { href: expertHref('zuordnung') }, t('plugin.sp5.mapping.openList'))) : null);
   };
   const stored = async (mapping, text) => {
     if (!await save(ctx, { mapping }, text)) return;
@@ -255,13 +229,8 @@ function renderMonth(root, ctx, next) {
   const latest = drawn(root);
   Promise.all([settingsOf(ctx), lastRun(ctx), ctx.api.months().catch(() => [])]).then(async ([settings, last, months]) => {
     if (!latest()) return;
-    let current = settings;
+    const current = settings;
     const fields = monthFields(ctx, 'sp5-run', startMonths(last, months, ctx.month));
-    const options = optionFields('sp5', settings.options ?? {});
-    const saved = h('span.muted', { id: 'sp5-options-saved', 'aria-live': 'polite' });
-    const optionsBox = h('div.settings', { id: 'sp5-options' }, ...options.elements);
-    const fold = disclosure({ title: t('plugin.sp5.options'), info: saved, id: 'sp5-options-box' },
-      h('p.muted', {}, t('plugin.sp5.options.stored')), optionsBox);
     const state = () => {
       if (!last) return result.replaceChildren();
       // the folder did not answer in time (a share out of reach): neither current nor stale, Übernehmen waits
@@ -273,20 +242,6 @@ function renderMonth(root, ctx, next) {
       return result.replaceChildren(h('p', { id: 'sp5-run-last' }, t('plugin.sp5.run.done', { time: timeOf(last) }), ' ',
         t('plugin.sp5.run.months', { months: last.months.map(monthLabel).join(', ') })));
     };
-    let saving = null;
-    optionsBox.addEventListener('change', () => {
-      clearTimeout(saving);
-      saving = setTimeout(async () => {
-        const r = await save(ctx, { options: options.value() });
-        if (!r) return;
-        current = r;
-        // whether the run holds with the options now is the server's (back as they were: it holds again)
-        if (last) last = await lastRun(ctx).catch(() => last);
-        saved.textContent = t('plugin.sp5.options.saved');
-        state();
-        next();
-      }, 150);
-    });
     const read = h('button.btn.btn-primary', { id: 'sp5-run', type: 'button' }, t('plugin.sp5.run.start'));
     read.addEventListener('click', async () => {
       const body = fields.value();
@@ -309,21 +264,13 @@ function renderMonth(root, ctx, next) {
       next({ go: true });
       return undefined;
     });
-    root.append(fields.element, h('p.muted', { id: 'sp5-run-with' }, t('plugin.sp5.run.with')), fold,
-      h('div.toolbar', {}, read, h('span.muted', { id: 'sp5-run-note' }, t('plugin.sp5.run.note'))), result);
+    // the options are set under Einstellungen → Für Fachleute → Einlesen; here only which ones, in words
+    root.append(fields.element, h('p.muted', { id: 'sp5-run-with' }, t('plugin.sp5.run.with'), ' ',
+      h('a', { id: 'sp5-run-options-link', href: expertHref('einlesen') }, t('plugin.sp5.run.optionsLink'))),
+    disclosure({ title: t('plugin.sp5.options'), id: 'sp5-options-box' },
+      h('p.muted', { id: 'sp5-options-now' }, t('plugin.sp5.run.options', { options: optionsText(current.options ?? {}) }))),
+    h('div.toolbar', {}, read, h('span.muted', { id: 'sp5-run-note' }, t('plugin.sp5.run.note'))), result);
     state();
-    // the link of a blocker that an option changes: its option opened and focused (the address names it, so only
-    // that link does this, and only for the option it names)
-    const key = linkedOption();
-    // in the step's box: the page may not be placed yet
-    const field = key && /^[A-Za-z]+$/.test(key) ? root.querySelector(`#sp5-${key}`) : null;
-    if (field) {
-      // once: Zurück or a reload to this step leaves the options as they are
-      history.replaceState(null, '', stepHref('monat'));
-      const inner = field.closest('details');
-      if (inner && inner !== fold) inner.open = true;
-      focusOption(fold, field);
-    }
   }, (e) => root.append(problem(e)));
 }
 
@@ -371,7 +318,7 @@ function renderResult(root, ctx) {
       open ? disclosure({ title: t('plugin.sp5.run.toMapping', { what: unmatchedText(u) }), id: 'sp5-details-mapping' },
         h('ul', { id: 'sp5-unmatched' }, u.shifts.map((code) => h('li', {}, t('plugin.sp5.details.shift', { code }))),
           u.groups.map((name) => h('li', {}, t('plugin.sp5.details.group', { name })))),
-        h('p', {}, h('a', { href: pageHref('zuordnung') }, t('plugin.sp5.mapping.editor')))) : ''));
+        h('p', {}, h('a', { href: expertHref('zuordnung') }, t('plugin.sp5.mapping.editor')))) : ''));
     return undefined;
   }, (e) => root.append(problem(e)));
 }

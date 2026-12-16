@@ -31,8 +31,13 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   **Trotzdem weiter** oder **Trotzdem übernehmen** statt einer Rückfrage. Das Ergebnis zeigt Warnungen, Bericht,
   Vergleich und die Optionen des Einlesens in Klappen. Ändern sich Ordner, Zuordnung, Optionen oder Korrekturdatei
   nach dem Einlesen, auch auf einer anderen Seite, verlangt der Ablauf ein neues Einlesen und führt zu diesem Schritt.
+- Import aus dem alten Planungsprogramm: Die Optionen des Einlesens stehen jetzt unter **Einstellungen → Für Fachleute
+  → Einlesen**, der Editor der Zuordnung unter **Einstellungen → Für Fachleute → Zuordnung**. Der Schritt **Monat einlesen** nennt die
+  Optionen in Worten und verlinkt dorthin, ein Blocker, den eine Option behebt, führt direkt zu ihr. Die alte Adresse
+  des Reiters Zuordnung führt in den Schritt Zuordnung.
 - Erweiterungen: Die Klappen der Seiten des Kerns stehen auch Erweiterungen zur Verfügung, und ein Fehler beim
-  Übernehmen kann zum Schritt verlinken, der ihn behebt (siehe [docs/plugins.md](docs/plugins.md)).
+  Übernehmen kann zum Schritt verlinken, der ihn behebt. Mit `expert` bringt eine Erweiterung eigene Teile unter
+  **Einstellungen → Für Fachleute** mit (siehe [docs/plugins.md](docs/plugins.md)).
 - Desktop-Programm unter Linux als Snap für amd64 und arm64 (`dispofold_<version>_<arch>.snap` am Release, mit
   `sudo snap install --dangerous`; noch nicht im Snap Store): streng abgeschottet, Daten im gemeinsamen Ordner des
   Snaps (`snap revert` nimmt sie nicht zurück, die ältere Version lehnt Daten einer neueren ab und nennt den Befehl
@@ -40,6 +45,11 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
 - Desktop-Programm unter Linux, als AppImage gestartet: Im Browsermodus bekommen der Browser des Systems und
   `xdg-settings` nicht mehr die GTK-, GIO- und Bibliothekspfade und das GTK-Thema des AppImage, und sie starten im
   Ordner, aus dem das AppImage gestartet wurde, statt in dessen Mount (siehe [docs/desktop.md](docs/desktop.md)).
+- Desktop-Programm unter Linux ohne Grafikbeschleunigung: Auch das kleine Fenster „Dispofold läuft“ des Browsermodus
+  zeichnet ohne den DMA-BUF-Renderer von WebKitGTK, wie schon das Programmfenster. Ohne die Bibliothek
+  `libGLESv2.so.2` (ein AppImage auf einem System ohne `libgles2`) brach es bisher ohne Meldung ab. Fehlt eine
+  Bibliothek, die WebKitGTK dann noch braucht, nennt vor dem Start ein Hinweis das Paket; das Programm startet danach
+  trotzdem, abschaltbar mit `DISPOFOLD_GL_CHECK=false` (siehe [docs/desktop.md](docs/desktop.md)).
 - Desktop-Programm unter Windows: ein MSIX-Paket für den Microsoft Store (Release-Job `desktop-msix`, nur mit der
   Paketidentität; siehe [docs/release.md](docs/release.md), „Microsoft Store (MSIX)“). Fehlt die WebView2-Laufzeit,
   sagt das Programm das auf Deutsch.
@@ -56,6 +66,20 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   Ohne Daten oder über den Demodaten lädt dort **Demodaten laden (Jänner 2027)** die Demodaten nach einer Rückfrage
   neu; mit echten Daten gibt es den Knopf nicht, und Dispofold lehnt die Demodaten dann ab. Alte Adressen und Lesezeichen führen auf die neue Seite, auch die zur Korrekturdatei (siehe
   [Daten](docs/anleitung/daten.md#dateien)).
+- Dienstplan: **Plan fixieren** und **Fixierungen lösen** stehen jetzt im Menü **Plan** neben **Planen**, der
+  Abschnitt **Erweitert** fällt dort weg. Startwert, Zeitlimit und Schrittzahl stehen unter
+  **Einstellungen → Für Fachleute**, Teil **Planung**, und gelten im Browser bis zum Abmelden, im
+  Desktop-Programm bis zum Zurücksetzen. Weicht ein Wert ab, steht im Dienstplan die Warnung
+  **Eigene Planungswerte aktiv**, auch nach dem Neuladen, mit **Auf Standard zurücksetzen**; die Frage vor dem
+  Planen nennt die Werte ebenfalls (siehe [Planen](docs/anleitung/planen.md#eigene-planungswerte)). Negative
+  Startwerte, ein Zeitlimit unter 5 oder über 86 400 Sekunden und Dezimalzahlen gelten nicht mehr: Es gilt der
+  Standard. Der Server lehnt Werte außerhalb ihres Bereichs mit einer Meldung ab, die den Wert nennt. Das ist
+  strenger als bisher: Ein Zeitlimit oder eine Schrittzahl von 0 oder darunter fiel früher still auf den Standard,
+  ein negativer Startwert wurde angenommen; beides beantwortet der Server jetzt mit einem Fehler (siehe
+  [API](docs/api.md)).
+- Einstellungen: **Für Fachleute** zeigt seine Teile über eine Zeile mit Links: zuerst die Teile eingeschalteter
+  Erweiterungen, dann **Planung** und **Dateien**. Bringen zwei Erweiterungen einen Teil mit demselben Namen mit,
+  fehlen nur die Teile dieser beiden, und die Seite nennt sie; die übrigen Erweiterungen behalten ihre Teile.
 
 ## 0.57.0 (2026-12-15)
 

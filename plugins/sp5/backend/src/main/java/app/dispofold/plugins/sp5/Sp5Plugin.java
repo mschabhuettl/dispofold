@@ -70,12 +70,18 @@ public class Sp5Plugin implements Plugin, ImportSource {
     /**
      * Request {@code {"month": "YYYY-MM", "to": "YYYY-MM" | null, "options": {…} (optional), "run": id (optional)}}.
      * With {@code run} (the Übersicht imports its run) only that run, unchanged (see {@link Sp5Runs#check}), and its
-     * own result: what the run showed, not the folder read again.
+     * own result: what the run showed, not the folder read again. Only while its options are the stored ones: an
+     * option saved since (Für Fachleute → Einlesen, also while the browser still offered the run) is 409
+     * {@code plugin.sp5.optionsChanged}, whatever the request says.
      */
     @Override
     public Data load(JsonNode request) {
         Inputs inputs = inputs(request);
         if (request != null && request.hasNonNull("run")) {
+            if (!storedOptions(inputs.options())) {
+                throw PluginErrors.error(Status.CONFLICT, "plugin.sp5.optionsChanged", Map.of("href", "#/uebernehmen/sp5/monat"),
+                        "Die Optionen wurden seit dem Einlesen geändert: bitte im Schritt Monat einlesen neu einlesen");
+            }
             return data(runs.check(request.path("run").asText(), inputs).result);
         }
         return data(export(inputs.request()));
@@ -190,6 +196,14 @@ public class Sp5Plugin implements Plugin, ImportSource {
         ObjectNode merged = settings.deepCopy();
         ((ObjectNode) merged.get("options")).setAll((ObjectNode) given);
         return (ObjectNode) Sp5Settings.checked(mapper, merged).get("options");
+    }
+
+    /** Whether {@code options} are the stored ones, option by option. */
+    private boolean storedOptions(ObjectNode options) {
+        JsonNode stored = settings().get("options");
+        List<String> keys = new ArrayList<>();
+        Sp5Settings.defaults(mapper).get("options").fieldNames().forEachRemaining(keys::add);
+        return keys.stream().noneMatch(k -> !String.valueOf(stored.get(k)).equals(String.valueOf(options.get(k))));
     }
 
     /** The stored settings, every missing key at its default. */

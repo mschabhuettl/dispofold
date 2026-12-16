@@ -600,6 +600,28 @@ class PlanAbsenceTest {
     }
 
     @Test
+    void solveOptionsOutsideTheirRangeAreNamed() {
+        String[][] cases = {
+            {"{\"seed\": -1}", "seed"},
+            {"{\"seed\": 9007199254740992}", "seed"},
+            {"{\"timeLimitSeconds\": 86401}", "timeLimitSeconds"},
+            {"{\"timeLimitSeconds\": 0}", "timeLimitSeconds"},
+            {"{\"timeLimitSeconds\": 3000000000}", "timeLimitSeconds"},
+            {"{\"moveLimit\": 0}", "moveLimit"},
+        };
+        for (String[] c : cases) {
+            given().contentType(ContentType.JSON).body(c[0]).post("/api/plans/" + MONTH + "/solve").then()
+                    .statusCode(400).body("code", equalTo("request.solveOptionRange"))
+                    .body("params.option", equalTo(c[1]));
+        }
+        // a value of another kind is no range
+        given().contentType(ContentType.JSON).body("{\"seed\": \"abc\"}").post("/api/plans/" + MONTH + "/solve").then()
+                .statusCode(400).body("code", equalTo("request.solveOptions"));
+        given().contentType(ContentType.JSON).body("{\"timeLimitSeconds\": 86400}")
+                .post("/api/plans/" + MONTH + "/solve").then().statusCode(202);
+    }
+
+    @Test
     void gapsOnlyReachesTheSolverAndNotWithAColdStart() {
         given().contentType(ContentType.JSON).body("{\"gapsOnly\": true, \"coldStart\": true}")
                 .post("/api/plans/" + MONTH + "/solve").then().statusCode(400)

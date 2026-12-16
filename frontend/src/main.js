@@ -8,6 +8,8 @@ import { guarded, h, toast } from './lib/dom.js';
 import { EXTRA_PAGES, guideHref, SECTIONS } from './lib/guide.js';
 import { dismissMenuNotice, menuNotice } from './lib/menu-notice.js';
 import { menuEntries, movedAddress, pageTabs, pageViews } from './lib/nav.js';
+import { extensionParts } from './lib/expert-parts.js';
+import { browserStorage, resetValues } from './lib/planning-values.js';
 import { helpPages, pagePath, register, routes as pluginRoutes } from './lib/plugins.js';
 import { askForChecks, showReleaseNotice } from './lib/release.js';
 import { applyTexts, t } from './lib/texts.js';
@@ -22,7 +24,7 @@ import * as check from './views/check.js';
 import * as rules from './views/rules.js';
 import * as inputs from './views/inputs.js';
 import * as masterdata from './views/masterdata.js';
-import * as backup from './views/backup.js';
+import * as experts from './views/experts.js';
 import * as months from './views/months.js';
 import * as output from './views/output.js';
 import * as takeOver from './views/take-over.js';
@@ -67,8 +69,9 @@ const SETTINGS_ROUTE = { path: 'einstellungen', group: 'settings', label: t('nav
 // planners: the plugins, switched on and off; a change shows the program anew with the plugin's pages or without
 const EXTENSIONS_ROUTE = { path: 'erweiterungen', group: 'settings', label: t('nav.extensions'), tab: t('nav.tab.extensions'),
   view: extensionsView(PLUGINS, () => location.reload()) };
-// planners: files for backups and for passing on, the demo data (Dateien; later more parts for experts)
-const EXPERTS_ROUTE = { path: 'fachleute', href: '#/fachleute/dateien', group: 'settings', label: t('nav.experts'), tab: t('nav.tab.experts'), view: backup, month: true };
+// planners: the parts for experts (views/experts.js); title, intro, guide section and month picker of the part shown
+const EXPERTS_ROUTE = { path: 'fachleute', group: 'settings', label: t('nav.experts'), tab: t('nav.tab.experts'), view: experts,
+  month: true, partOf: (params) => experts.expertPart(ctx, params) };
 // the guide built into the program (every form, also for viewers); the documentation site is only a fallback
 const GUIDE_ROUTE = { path: 'anleitung', group: 'guide', label: t('nav.guide'), view: guide };
 /** The intro under the title of each page, by path. */
@@ -137,6 +140,8 @@ const ctx = {
   stop: () => stopView(),
   /** Desktop only: 'window' or 'browser', see frontEnd. */
   frontEnd: 'window',
+  /** The desktop program: no login, the planning values of the browser hold until they are reset. */
+  desktop: false,
   /** The front ends of the switched on plugins (lib/plugins.js). */
   plugins: [],
   /** Planners: the plugins with an import source that are switched off (offered on the empty start). */
@@ -198,7 +203,8 @@ async function render() {
   const token = ++renderCount;
   const { route, params } = parseHash();
   // the guide section of the page: the header's "?" and the link in the intro open it
-  const section = route.section ?? SECTIONS[route.path];
+  const part = route.partOf?.(params);
+  const section = part?.section ?? route.section ?? SECTIONS[route.path];
   document.getElementById('help-link').href = guideHref(true, section);
   for (const a of document.querySelectorAll('#nav a')) {
     if (a.dataset.group === route.group) a.setAttribute('aria-current', 'page');
@@ -206,14 +212,14 @@ async function render() {
   }
   if (route.path === 'anleitung') document.getElementById('help-link').setAttribute('aria-current', 'page');
   else document.getElementById('help-link').removeAttribute('aria-current');
-  document.querySelector('.month-picker').hidden = !route.month;
+  document.querySelector('.month-picker').hidden = !(part?.month ?? route.month);
   currentHash = location.hash;
   if (cleanup) cleanup();
   cleanup = null;
   ctx.isDirty = null;
   datasetCache.invalidate(); // master data may have changed elsewhere since the last view
   main.replaceChildren(h('p.muted', {}, t('common.loading')));
-  document.title = t('app.title', { page: route.label });
+  document.title = t('app.title', { page: part ? `${route.label}: ${part.label}` : route.label });
   try {
     const container = h('div', {});
     const result = await route.view.render(container, ctx, params);
@@ -224,7 +230,7 @@ async function render() {
     }
     // the short intro of the page under its title, again after a view draws itself anew
     // one person's page has its own intro, the list the general one
-    const text = route.intro ?? (route.path === 'person' && params[0] && params[0] !== 'neu' ? t('help.page.personOne') : INTROS[route.path]);
+    const text = part?.intro ?? route.intro ?? (route.path === 'person' && params[0] && params[0] !== 'neu' ? t('help.page.personOne') : INTROS[route.path]);
     const intro = h('p.page-intro.muted', {}, text, section && [' ', h('a', guideLink(section), t('help.guideLink'))]);
     const placeIntro = () => {
       const title = container.querySelector('h1');
@@ -262,7 +268,8 @@ function renderMonthOptions(center) {
 }
 
 function setMonth(month, quiet = false) {
-  if (quiet && parseHash().route.month) return false;
+  const shown = parseHash();
+  if (quiet && (shown.route.partOf?.(shown.params)?.month ?? shown.route.month)) return false;
   if (!MONTH_RE.test(month ?? '') || (ctx.month && month !== ctx.month && !quiet && !mayLeave())) {
     monthInput.value = ctx.month ?? '';
     return;
@@ -297,6 +304,9 @@ async function start() {
   }
   EXTRA_PAGES.push(...helpPages(PLUGINS, enabled));
   ctx.plugins = PLUGINS.filter((p) => enabled.has(p.id));
+  // the parts of Für Fachleute from the switched on extensions (views/experts.js); a clash of two leaves theirs out
+  ({ sections: ctx.expertSections, problem: ctx.expertProblem } = extensionParts(PLUGINS, enabled,
+    Object.fromEntries(listed.map((x) => [x.id, x.name ?? x.id]))));
   ctx.importSourcesOff = PLUGINS.filter((p) => p.importSource && listed.some((x) => x.id === p.id && !x.enabled));
   if (!ctx.canEdit) {
     const order = ['plan', 'people'];
@@ -307,6 +317,7 @@ async function start() {
   document.getElementById('user-name').textContent = me.username;
   document.getElementById('user-role').textContent = ctx.canEdit ? t('app.role.planner') : t('app.role.readonly');
   desktop = me.desktop === true;
+  ctx.desktop = desktop;
   if (desktop) {
     frontEnd = await frontEndMode();
     ctx.frontEnd = frontEnd;
@@ -321,6 +332,8 @@ async function start() {
     const logout = document.getElementById('logout');
     logout.hidden = false;
     logout.addEventListener('click', async () => {
+      // the planning values end with the login (also lib/login.js, for an expired session)
+      resetValues(browserStorage());
       await guarded(() => api.logout());
       location.href = 'login.html';
     });

@@ -2,8 +2,9 @@
 
 Das Menü **Daten übernehmen** ist für die Arbeit jeden Monat:
 
-- **Übernehmen** liest die Daten für die Planung ein und übernimmt sie, siehe [Übernehmen](#übernehmen).
-- **Zuordnung** gibt es nur mit einer Erweiterung, die sie braucht (siehe [Erweiterungen](erweiterungen.md)).
+- **Übernehmen** liest die Daten für die Planung ein und übernimmt sie, siehe [Übernehmen](#übernehmen). Eine
+  Erweiterung, die Daten liefert, richtet man hier in ihren Schritten ein; was sie im Detail einstellt, steht unter
+  **Einstellungen → Für Fachleute** (siehe [Erweiterungen](erweiterungen.md)).
 
 Unter **Ausgeben**, **Monate** stehen die Monate, offen oder abgeschlossen, siehe [Monate](#monate). Dateien zum
 Sichern und Weitergeben stehen unter **Einstellungen → Für Fachleute**, siehe [Dateien](#dateien).
@@ -135,8 +136,9 @@ Unter **Ausgeben**, **Monate** stehen die Monate mit Daten oder Plan, je Zeile d
 
 ## Dateien
 
-Unter **Einstellungen → Für Fachleute** stehen die Dateien zum Sichern und Weitergeben, für den
-gewählten Monat: exportieren, die Korrekturdatei, pseudonymisieren und einen Plan zurückholen. Einen Datensatz holt
+Unter **Einstellungen → Für Fachleute** stehen zwei Teile, davor die Teile eingeschalteter Erweiterungen. **Planung** hält Startwert, Zeitlimit und Schrittzahl
+für **Planen** in diesem Browser (siehe [Eigene Planungswerte](planen.md#eigene-planungswerte)). **Dateien** hat die
+Dateien zum Sichern und Weitergeben, für den gewählten Monat: exportieren, die Korrekturdatei, pseudonymisieren und einen Plan zurückholen. Einen Datensatz holt
 **Datensatz-Datei übernehmen** zurück, mit den Schritten unter **Daten übernehmen** (siehe [Übernehmen](#übernehmen)).
 Ohne Daten oder über den Demodaten lädt **Demodaten laden (Jänner 2027)** nach einer Rückfrage die Demodaten neu; mit
 echten Daten gibt es den Knopf nicht (siehe [Übernehmen](#übernehmen)).

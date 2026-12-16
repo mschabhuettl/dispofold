@@ -555,12 +555,6 @@ async function serverPhase() {
   await clip(page, 'abschluss-offen', ['dialog.dialog']);
   await page.locator('dialog.dialog').getByRole('button', { name: 'Abbrechen', exact: true }).click();
   await open(page, base, 'plan', 'table.roster');
-  await page.locator('.plan-actions details.advanced summary, details.advanced summary').first().click();
-  const advanced = page.locator('.plan-actions details.advanced');
-  await mark(page, [['#seed', 1, 'end'], ['#limit', 2, 'end'], ['#move-limit', 3, 'end'],
-    [advanced.getByRole('button', { name: 'Plan fixieren', exact: true }), 4, 'top'],
-    [advanced.getByRole('button', { name: 'Fixierungen lösen', exact: true }), 5, 'top']]);
-  await clip(page, 'planen-erweitert', ['.plan-actions', 'details.advanced']);
   // the status line with the open duties of the 12th
   await open(page, base, 'plan', 'table.roster');
   await mark(page, [['.statusbar .plan-headline', 1], ['.jump-first button', 2, 'right']]);

@@ -21,8 +21,8 @@ Dienste und druckt den Plan. Planen und das Ergebnis lesen: [Planen und Prüfen]
    auf eine Zahl listet die Lücken des Tages, jede mit der Liste
    [Wer kann einspringen?](#wer-kann-einspringen).
 
-Darüber stehen **Planen**, **Stopp** und **Erweitert** (mit **Plan fixieren** und **Fixierungen lösen**) und die
-Zeile mit dem Ergebnis; beides beschreibt [Planen und Prüfen](planen.md). Hat der Plan einen Konflikt oder eine Lücke, führt
+Darüber stehen **Planen**, **Stopp** und das Menü **Plan** (mit **Plan fixieren** und **Fixierungen lösen**), bei
+eigenen Planungswerten die Zeile **Eigene Planungswerte aktiv**, und die Zeile mit dem Ergebnis; beides beschreibt [Planen und Prüfen](planen.md). Hat der Plan einen Konflikt oder eine Lücke, führt
 **Zum ersten Konflikt springen** (oder **Zur ersten Lücke springen**) unter dieser Zeile zur ersten solchen Zelle,
 auch wenn der Plan dafür seitlich scrollen muss. Sonst erreicht man die Tage am Monatsende, indem man den Plan
 seitlich scrollt (Wischen, Umschalt und Mausrad oder die Bildlaufleiste unten).
