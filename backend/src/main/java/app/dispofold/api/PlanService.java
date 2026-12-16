@@ -529,7 +529,10 @@ public class PlanService {
                 // the count of the plan as it was last saved: the run's may belong to a newer, unsaved one
                 StoredPlan saved = store.plan(month).orElse(null);
                 Plan p = saved == null ? plan(month) : saved.plan();
-                store.savePlan(with(p, PlanStatus.FAILED, p.score(), p.assignments()),
+                // with the time as stored: a new one may be longer and push a plan at the limit over it
+                Instant updated = saved == null ? Instant.now() : p.updated();
+                store.savePlan(new Plan(Plan.FORMAT, 1, p.month(), PlanStatus.FAILED, p.score(), p.seed(), updated,
+                        sorted(p.assignments()), p.stopReason()),
                         saved == null ? 0 : saved.hardViolations(), run.elapsedMillis);
             } finally {
                 runs.remove(month, run);

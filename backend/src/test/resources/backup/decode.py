@@ -103,7 +103,9 @@ def refuse(case):
     sys.exit(2)
 
 def main():
-    # the password exactly as given: its UTF-8 bytes in NFC, nothing stripped
+    # the password exactly as given: its UTF-8 bytes in NFC, nothing stripped. The format means NFC of Unicode 15.0;
+    # Python's own version may differ, which changes nothing for the characters Unicode 15.0 assigns (Dispofold
+    # takes no other in a new password)
     password = unicodedata.normalize('NFC', sys.stdin.buffer.read().decode('utf-8')).encode('utf-8')
     with zipfile.ZipFile(sys.argv[1]) as z:
         if [i.filename for i in z.infolist()] != ['manifest.json', 'payload.bin']:

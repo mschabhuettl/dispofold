@@ -119,7 +119,17 @@ public final class BackupFile {
     /** The limits of the program. */
     public static final BackupFile LIMITS = new BackupFile(MAX_FILE, MAX_PLAIN);
 
-    private static final ObjectMapper MAPPER = new ObjectMapper()
+    /**
+     * The envelope of the manifest, fixed for every version of the format (docs/datenformat.md): strict JSON, at most
+     * 1000 digits per number and 1000 levels of nesting; names, strings and the whole bound only by
+     * {@link #MAX_MANIFEST}. Set here, not taken from the library's defaults, so that an upgrade cannot change what a
+     * released reader takes.
+     */
+    private static final ObjectMapper MAPPER = new ObjectMapper(com.fasterxml.jackson.core.JsonFactory.builder()
+            .streamReadConstraints(com.fasterxml.jackson.core.StreamReadConstraints.builder().maxNumberLength(1000)
+                    .maxNestingDepth(1000).maxNameLength(MAX_MANIFEST).maxStringLength(MAX_MANIFEST)
+                    .maxDocumentLength(-1).maxTokenCount(-1).build())
+            .build())
             .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
             .enable(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     private static final SecureRandom RANDOM = new SecureRandom();

@@ -14,21 +14,21 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import app.dispofold.security.BodyLimit;
+import app.dispofold.store.Store;
 import io.quarkus.test.junit.QuarkusTest;
 
 /**
  * Large values on the database of the test run (PostgreSQL, or H2 in a file as in the desktop program), each in a
  * JVM of its own: the limit of a value in a backup exactly, and the memory the largest row the program can store
  * needs when it is restored and backed up: the row of the data set with both its values ({@code doc} and
- * {@code baseline}) as large as an import can make them, {@link BodyLimit#SMALL} bytes each.
+ * {@code baseline}) as long as the store takes a value, {@link Store#MAX_VALUE} characters each.
  */
 @QuarkusTest
 class LargeValueTest {
 
     /** The heaps tried in turn; the first that suffices is the measured need. */
-    static final List<String> HEAPS = List.of("128m", "192m", "256m", "320m", "384m", "448m", "512m", "640m",
-            "768m", "1024m", "1536m");
+    static final List<String> HEAPS = List.of("384m", "512m", "640m", "768m", "1024m", "1280m", "1536m", "2048m",
+            "2560m", "3072m");
 
     @TempDir
     Path folder;
@@ -60,11 +60,10 @@ class LargeValueTest {
 
     @Test
     void theLargestValueTheProgramCanStoreIsMeasured() throws Exception {
-        // the server with PostgreSQL in a container of 2 GB (75 % for Java), the desktop program with H2 on a
-        // computer of 4 GiB (a quarter for Java): the largest value has to fit there
-        String bound = kind.startsWith("postgres") ? "1536m" : "1024m";
+        // measured up to 3 GiB; docs/betrieb.md names what the server and the desktop program need for it
+        String bound = "3072m";
         for (String character : List.of("a", "€")) {
-            int chars = (int) (BodyLimit.SMALL / character.getBytes(StandardCharsets.UTF_8).length);
+            int chars = Store.MAX_VALUE;
             List<String> failed = new ArrayList<>();
             String fits = null;
             for (String heap : HEAPS) {
@@ -78,8 +77,9 @@ class LargeValueTest {
                     break;
                 }
             }
-            System.out.println("LargeValueTest (" + kind + "): two values of " + BodyLimit.SMALL
-                    + " bytes in UTF-8, " + chars + " characters '" + character + "': fits with -Xmx" + fits + ", not with " + failed);
+            System.out.println("LargeValueTest (" + kind + "): two values of " + chars + " characters '" + character
+                    + "' (" + (long) chars * character.getBytes(StandardCharsets.UTF_8).length
+                    + " bytes in UTF-8 each): fits with -Xmx" + fits + ", not with " + failed);
             assertThat(fits).as(kind + ", '" + character + "', up to -Xmx" + bound).isNotNull();
         }
     }

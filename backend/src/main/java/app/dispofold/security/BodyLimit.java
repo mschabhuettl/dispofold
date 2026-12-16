@@ -35,15 +35,18 @@ public class BodyLimit {
     final Set<String> large = ConfigUtils.isProfileActive("desktop") ? Set.of(UPDATE_FILE, BackupResource.CHECK)
             : Set.of(BackupResource.CHECK);
 
+    static final java.util.regex.Pattern MATRIX = java.util.regex.Pattern.compile(";[^/]*");
+
     void install(@Observes Router router) {
         // Right after Quarkus' own check of the global limit (order -2).
         router.route().order(-1).handler(ctx -> {
-            boolean upload = large.contains(ctx.normalizedPath()) && ctx.request().method() == HttpMethod.POST;
+            // without the matrix part of each segment (";x=1"), which the routing of Quarkus REST drops
+            String path = MATRIX.matcher(ctx.normalizedPath()).replaceAll("");
+            boolean upload = large.contains(path) && ctx.request().method() == HttpMethod.POST;
             if (upload) {
                 ctx.next();
                 return;
             }
-            String path = ctx.normalizedPath();
             long limit = path.equals(BackupResource.BACKUP) || path.equals(BackupResource.BACKUP + "/") ? BACKUP_REQUEST
                     : SMALL;
             // Also caps bodies that are read as a stream (VertxInputStream honours this key).

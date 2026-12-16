@@ -91,10 +91,18 @@ public class BackupService {
             throw new BackupException("backup.passwordShort", Map.of("min", MIN_PASSWORD),
                     "Das Passwort der Sicherung muss mindestens 12 Zeichen lang sein");
         }
-        if (!wellFormed(password)) {
+        if (!wellFormed(password) || !assigned(password)) {
             throw passwordInvalid();
         }
         checkLength(password.getBytes(StandardCharsets.UTF_8).length);
+    }
+
+    /**
+     * Only characters assigned in Unicode 15.0, the version of Java 21 (a test fails on a runtime of another): NFC
+     * changes no assigned character in a later version, an unassigned one it may (docs/datenformat.md).
+     */
+    static boolean assigned(String s) {
+        return s.codePoints().noneMatch(cp -> Character.getType(cp) == Character.UNASSIGNED);
     }
 
     /** Well-formed Unicode: no surrogate without its partner (PBKDF2 would take it as "?"). */
@@ -334,6 +342,11 @@ public class BackupService {
                             "Das Hochladen der Sicherung dauert zu lange");
                 }
                 out.write(buffer, 0, n);
+            }
+            // also when the end came late (a read that waited past the time)
+            if (System.nanoTime() - deadline > 0) {
+                throw new BackupException("backup.uploadTimeout", Map.of("seconds", uploadMillis / 1000),
+                        "Das Hochladen der Sicherung dauert zu lange");
             }
         } catch (BackupFile.Refused e) {
             throw e.refusal;

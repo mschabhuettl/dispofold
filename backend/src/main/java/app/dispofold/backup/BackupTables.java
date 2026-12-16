@@ -370,7 +370,7 @@ public final class BackupTables {
                 if (v == null) {
                     g.writeNull();
                 } else if (v.length() > maxValue) {
-                    // not to happen (the limit is above what the program stores): named, so that it can be reported
+                    // only from an older version (the store writes nothing longer): named, so that it can be dealt with
                     String column = rs.getMetaData().getColumnName(i).toLowerCase(Locale.ROOT);
                     throw new BackupFile.Refused(new BackupException("backup.valueTooLarge",
                             Map.of("table", table, "column", column, "length", v.length(), "maxValue", maxValue),
