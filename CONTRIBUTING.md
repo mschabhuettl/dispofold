@@ -64,6 +64,12 @@ Conventions:
 - **Texts for users** are German and plain, and the guide in `docs/anleitung/` changes together with the interface.
   New user-facing behaviour gets a line in `CHANGELOG.md` (German).
 - Match the style of the surrounding code; no reformatting of code you do not otherwise change.
+- **A new Maven version** for the wrapper changes `distributionUrl` and `distributionSha256Sum` in
+  `backend/.mvn/wrapper/maven-wrapper.properties` together: the SHA-256 of the `-bin.zip` of Maven Central, taken only
+  after the zip matched the SHA-512 of archive.apache.org, the SHA-1 of Maven Central and its signature (`.asc`) by a
+  key of the Apache Maven `KEYS`; version, date and these checks go into the comment above it. CI checks the archive
+  against this sum on every run (`scripts/fetch-maven.sh`). Without `unzip`, `./mvnw` fetches the `.tar.gz` instead
+  and refuses it for its other sum.
 
 By contributing you agree that your contribution is licensed under the
 [GNU Affero General Public License v3.0](LICENSE) like the rest of the project.
