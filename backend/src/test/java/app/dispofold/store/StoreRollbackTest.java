@@ -1,0 +1,131 @@
+package app.dispofold.store;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
+
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.YearMonth;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+import javax.sql.DataSource;
+
+import jakarta.inject.Inject;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import app.dispofold.model.Period;
+import app.dispofold.model.Plan;
+import app.dispofold.model.PlanStatus;
+import app.dispofold.store.FailingConnections.Fault;
+import io.quarkus.arc.ClientProxy;
+import io.quarkus.test.junit.QuarkusTest;
+
+/**
+ * A transaction of the store whose rollback fails leaves nothing half written: given back to the pool as it is, the
+ * connection would get its auto-commit again, which commits what is open.
+ */
+@QuarkusTest
+class StoreRollbackTest {
+
+    @Inject
+    Store store;
+
+    final List<Long> broken = new CopyOnWriteArrayList<>();
+
+    DataSource was;
+
+    @BeforeEach
+    void keep() {
+        was = ClientProxy.unwrap(store).dataSource;
+    }
+
+    @AfterEach
+    void leaveAsFound() throws SQLException {
+        ClientProxy.unwrap(store).dataSource = was;
+        try (Connection c = FailingConnections.fresh(); Statement s = c.createStatement()) {
+            s.executeUpdate("delete from plan where ym like '2041-%'");
+            s.executeUpdate("delete from period where ym like '2041-%'");
+            s.executeUpdate("delete from history where ym like '2041-%'");
+        }
+    }
+
+    void fail(Fault... faults) {
+        ClientProxy.unwrap(store).dataSource = FailingConnections.failing(was, broken, faults);
+    }
+
+    static Period period(String month) {
+        return new Period(YearMonth.parse(month), List.of(), List.of(), List.of(), List.of());
+    }
+
+    static Plan plan(String month) {
+        return new Plan("dispofold-plan", 1, YearMonth.parse(month), PlanStatus.SOLVED, "0hard/0medium/0soft", 1,
+                Instant.parse("2041-01-01T00:00:00Z"), List.of(), null);
+    }
+
+    /** The connections whose rollback failed are gone, their sessions too. */
+    void dropped() {
+        assertThat(broken).isNotEmpty();
+        for (long s : broken) {
+            await("session " + s).atMost(Duration.ofSeconds(10)).until(() -> !FailingConnections.alive(s));
+        }
+    }
+
+    @Test
+    void aTransactionWhoseRollbackFailsCommitsNothingHalf() throws Exception {
+        fail(Fault.ROLLBACK_BEFORE);
+        assertThatThrownBy(() -> store.transaction(() -> {
+            store.savePeriod(period("2041-10"));
+            throw new IllegalStateException("after the first write");
+        })).hasMessage("after the first write");
+        assertThat(FailingConnections.freshCount("select count(*) from period where ym = '2041-10'")).isZero();
+        dropped();
+    }
+
+    @Test
+    void aMonthWhosePlanAndRollbackFailIsNotSavedWithoutIt() throws Exception {
+        fail(Fault.PLAN_WRITE, Fault.ROLLBACK_BEFORE);
+        assertThatThrownBy(() -> store.savePeriod(period("2041-11"), null, plan("2041-11"), 0, 0))
+                .isInstanceOf(RuntimeException.class);
+        assertThat(FailingConnections.freshCount("select count(*) from period where ym = '2041-11'")).isZero();
+        dropped();
+    }
+
+    @Test
+    void historyWhosePlanAndRollbackFailIsNotReplacedWithoutIt() throws Exception {
+        try (Connection c = FailingConnections.fresh(); Statement s = c.createStatement()) {
+            s.executeUpdate("insert into history (person_id, ym, doc) values ('P-T', '2041-12', '{}')");
+        }
+        fail(Fault.PLAN_WRITE, Fault.ROLLBACK_BEFORE);
+        assertThatThrownBy(() -> store.saveHistoryAndPlan(List.of(), plan("2041-12"), 0, 0))
+                .isInstanceOf(RuntimeException.class);
+        // its history was deleted first: still there
+        assertThat(FailingConnections.freshCount("select count(*) from history where ym = '2041-12'")).isOne();
+        dropped();
+    }
+
+    @Test
+    void fiftyDroppedConnectionsLeaveThePoolWorkingAndNoSessionBehind() throws Exception {
+        store.savePeriod(period("2041-09"));
+        long before = FailingConnections.sessions();
+        fail(Fault.ROLLBACK_BEFORE);
+        for (int i = 0; i < 50; i++) {
+            assertThatThrownBy(() -> store.transaction(() -> {
+                store.savePeriod(period("2041-09"));
+                throw new IllegalStateException("forced");
+            })).hasMessage("forced");
+        }
+        ClientProxy.unwrap(store).dataSource = was;
+        // more than the pool holds: none of them is still taken, the next call gets a connection
+        store.savePeriod(period("2041-09"));
+        assertThat(broken).hasSize(50);
+        await().atMost(Duration.ofSeconds(10)).until(() -> FailingConnections.sessions() <= before);
+    }
+}

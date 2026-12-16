@@ -43,6 +43,8 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 
 import app.dispofold.api.FakeFacadeProfile;
 import app.dispofold.api.FakePlanningFacade;
+import app.dispofold.store.FailingConnections;
+import app.dispofold.store.FailingConnections.Fault;
 import app.dispofold.store.Store;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.TestProfile;
@@ -973,115 +975,22 @@ class RestoreTest {
         }
     }
 
-    /** What the connections of {@link #failing} do wrong. */
-    enum Fault {
-        /** The rollback takes back, then fails. */
-        ROLLBACK_AFTER,
-        /** The rollback fails before it takes anything back. */
-        ROLLBACK_BEFORE,
-        /** Closing the driver's own connection and aborting fail, and nothing is closed or aborted. */
-        DISCARD,
-        /** Every INSERT fails, as when the connection breaks while copying. */
-        INSERT,
-        /** A drop of a schema fails, all but the first one. */
-        DROP_AFTER_FIRST
-    }
-
     /** The database sessions of the connections whose rollback failed before taking back (see {@link #failing}). */
     final java.util.List<Long> broken = new java.util.concurrent.CopyOnWriteArrayList<>();
 
-    /** {@code real}, but its connections do the {@code faults}. */
     DataSource failing(DataSource real, Fault... faults) {
-        java.util.Set<Fault> f = java.util.Set.of(faults);
-        java.util.concurrent.atomic.AtomicInteger dropped = new java.util.concurrent.atomic.AtomicInteger();
-        return proxy(DataSource.class, (p, m, a) -> {
-            Object r = call(real, m, a);
-            if (!m.getName().equals("getConnection")) {
-                return r;
-            }
-            Connection c = (Connection) r;
-            return proxy(Connection.class, (cp, cm, ca) -> {
-                boolean plain = ca == null || ca.length == 0;
-                if (cm.getName().equals("createStatement")) {
-                    Statement s = (Statement) call(c, cm, ca);
-                    return proxy(Statement.class, (sp, sm, sa) -> {
-                        String sql = sa != null && sa.length > 0 ? String.valueOf(sa[0]) : "";
-                        if (f.contains(Fault.DROP_AFTER_FIRST) && sql.startsWith("drop schema")
-                                && dropped.incrementAndGet() > 1) {
-                            throw new java.sql.SQLException("drop fails for the test");
-                        }
-                        if (f.contains(Fault.INSERT) && sql.startsWith("insert into")) {
-                            throw new java.sql.SQLException("the connection fails for the test");
-                        }
-                        return call(s, sm, sa);
-                    });
-                }
-                if (cm.getName().equals("rollback") && plain && f.contains(Fault.ROLLBACK_BEFORE)) {
-                    broken.add(session(c));
-                    throw new java.sql.SQLException("rollback fails for the test");
-                }
-                if (cm.getName().equals("abort") && f.contains(Fault.DISCARD)) {
-                    throw new java.sql.SQLException("abort fails for the test");
-                }
-                if (cm.getName().equals("unwrap") && f.contains(Fault.DISCARD)) {
-                    Connection own = (Connection) call(c, cm, ca);
-                    return proxy(Connection.class, (op, om, oa) -> {
-                        if (om.getName().equals("close")) {
-                            throw new java.sql.SQLException("close fails for the test");
-                        }
-                        return call(own, om, oa);
-                    });
-                }
-                Object cr = call(c, cm, ca);
-                if (cm.getName().equals("rollback") && plain && f.contains(Fault.ROLLBACK_AFTER)) {
-                    throw new java.sql.SQLException("rollback fails for the test");
-                }
-                return cr;
-            });
-        });
+        return FailingConnections.failing(real, broken, faults);
     }
 
-    static boolean h2(Connection c) throws java.sql.SQLException {
-        return "H2".equals(c.getMetaData().getDatabaseProductName());
-    }
-
-    /** The database session of {@code c}. */
-    static long session(Connection c) throws java.sql.SQLException {
-        try (Statement s = c.createStatement();
-                ResultSet rs = s.executeQuery(h2(c) ? "select session_id()" : "select pg_backend_pid()")) {
-            rs.next();
-            return rs.getLong(1);
-        }
-    }
-
-    /** Whether the database still has the session {@code id}. */
     boolean alive(long id) throws Exception {
-        try (Connection c = fresh(); Statement s = c.createStatement(); ResultSet rs = s.executeQuery(h2(c)
-                ? "select count(*) from information_schema.sessions where session_id = " + id
-                : "select count(*) from pg_stat_activity where pid = " + id)) {
-            rs.next();
-            return rs.getLong(1) > 0;
-        }
+        return FailingConnections.alive(id);
     }
 
-    /** A connection of its own to the database, not from the pool of the program. */
-    static Connection fresh() throws java.sql.SQLException {
-        org.eclipse.microprofile.config.Config config = org.eclipse.microprofile.config.ConfigProvider.getConfig();
-        return java.sql.DriverManager.getConnection(config.getValue("quarkus.datasource.jdbc.url", String.class),
-                config.getOptionalValue("quarkus.datasource.username", String.class).orElse(null),
-                config.getOptionalValue("quarkus.datasource.password", String.class).orElse(null));
-    }
-
-    /** The rows of the tables with revisions and of the plans, counted over {@link #fresh}. */
+    /** The rows of the tables with revisions and of the plans, counted over a connection of its own. */
     static java.util.List<Long> freshCounts() throws java.sql.SQLException {
         java.util.List<Long> counts = new java.util.ArrayList<>();
-        try (Connection c = fresh(); Statement s = c.createStatement()) {
-            for (String table : java.util.List.of("period", "rules", "dataset", "plan")) {
-                try (ResultSet rs = s.executeQuery("select count(*) from " + table)) {
-                    rs.next();
-                    counts.add(rs.getLong(1));
-                }
-            }
+        for (String table : java.util.List.of("period", "rules", "dataset", "plan")) {
+            counts.add(FailingConnections.freshCount("select count(*) from " + table));
         }
         return counts;
     }
@@ -1153,19 +1062,6 @@ class RestoreTest {
         } finally {
             real.dataSource = was;
             RestoreService.failpoint = null;
-        }
-    }
-
-    static <T> T proxy(Class<T> type, java.lang.reflect.InvocationHandler handler) {
-        return type.cast(java.lang.reflect.Proxy.newProxyInstance(RestoreTest.class.getClassLoader(),
-                new Class<?>[] { type }, handler));
-    }
-
-    static Object call(Object target, java.lang.reflect.Method m, Object[] a) throws Throwable {
-        try {
-            return m.invoke(target, a);
-        } catch (java.lang.reflect.InvocationTargetException e) {
-            throw e.getCause();
         }
     }
 
