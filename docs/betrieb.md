@@ -536,7 +536,9 @@ Start, startet aber trotzdem. Das portable ZIP gehört deshalb auf ein lokales L
 
   Beim ersten Mal fragt dnf, ob es dem Schlüssel traut; der Fingerabdruck muss der obige sein. Die apt-Liste hat
   kein Ablaufdatum (`Valid-Until`): Wer eine ältere Liste untergeschoben bekommt, sieht keine neue Version, aber
-  auch nichts Falsches, denn jede Liste ist signiert. Das eingebaute Update des Programms bleibt an. openSUSE: Die Quelle geht mit zypper nicht (zypper holt die Pakete an
+  auch nichts Falsches, denn jede Liste ist signiert. Das eingebaute Update des Programms bleibt an: Beide Wege
+  bringen dieselbe signierte Version, und der Starter nimmt die neuere. Wer nur über die Paketverwaltung
+  aktualisieren will, schaltet unter Einstellungen > Updates „Beim Start nach Updates suchen“ ab. openSUSE: Die Quelle geht mit zypper nicht (zypper holt die Pakete an
   einem Ort, an dem sie nicht liegen); dort das `.rpm` von Hand installieren (`sudo zypper install
   ./Dispofold-<version>-linux-x86_64.rpm`) oder das [Flatpak](flatpak.md) nehmen.
 - **Oberfläche:** Die Oberfläche erscheint im Programmfenster. Nur ohne Grafikbeschleunigung (kein Render-Node unter
@@ -548,9 +550,7 @@ Start, startet aber trotzdem. Das portable ZIP gehört deshalb auf ein lokales L
   Fenster leer (manche Grafiktreiber), mit `WEBKIT_DISABLE_DMABUF_RENDERER=1 dispofold` starten. Das AppImage nimmt
   die Grafikbibliotheken `libEGL.so.1` und `libGLESv2.so.2` vom System; fehlt eine, nennt ein Hinweis beim Start das
   Paket (unter Debian und Ubuntu etwa `libgles2`), danach startet es trotzdem. Irrt der Hinweis auf einem System, das
-  läuft, schaltet ihn `DISPOFOLD_GL_CHECK=false dispofold` ab; siehe [Desktop-Programm](desktop.md). Den Browser
-  startet das AppImage im Ordner, aus dem es gestartet wurde; ohne FUSE (entpackt mit `APPIMAGE_EXTRACT_AND_RUN=1`)
-  im Benutzerordner.
+  läuft, schaltet ihn `DISPOFOLD_GL_CHECK=false dispofold` ab; siehe [Desktop-Programm](desktop.md).
 - **Update:** siehe [Updates](#updates). Für eine neue Laufzeit das neue Paket genauso installieren.
 - **Deinstallieren:** `sudo apt remove dispofold` oder `sudo dnf remove dispofold`. Die Daten in
   `~/.local/share/dispofold` bleiben.
@@ -584,7 +584,8 @@ AlmaLinux und Rocky Linux 9 startet es nicht (dort das Flatpak nehmen).
   shared libraries: …“ ab. EGL und OpenGL ES (`libEGL.so.1`, `libGLESv2.so.2`) lädt das Fenster erst beim Start,
   und nur mit Grafikbeschleunigung; fehlt eine davon, nennt das Programm vor dem Fenster das Paket, das sie bringt.
 - **Oberfläche:** wie beim deb das Programmfenster, ohne Grafikbeschleunigung der Browser; `--window` und
-  `--browser` legen es fest.
+  `--browser` legen es fest. Den Browser startet das AppImage im Ordner, aus dem es gestartet wurde; ohne FUSE
+  (entpackt mit `--appimage-extract-and-run` bzw. `APPIMAGE_EXTRACT_AND_RUN=1`) im Benutzerordner.
 - **Update:** siehe [Updates](#updates). Der eingebaute Updater erneuert nur die Anwendung im Nutzerordner
   (`~/.local/share/dispofold/versionen`); die AppImage-Datei selbst bleibt alt. Eine neue Laufzeit (Java, Fenster,
   GTK/WebKitGTK) braucht eine neue AppImage-Datei: herunterladen und statt der alten starten, die Daten bleiben.
