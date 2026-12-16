@@ -38,8 +38,14 @@ final class TestContent {
     /** A backup of {@code content} under {@code password}, its header naming {@code tables} with no rows each. */
     static byte[] file(String password, String schemaVersion, Map<String, List<String>> tables, byte[] content)
             throws IOException, BackupException {
-        Map<String, Long> rows = new TreeMap<>();
+        TreeMap<String, Long> rows = new TreeMap<>();
         tables.keySet().forEach(t -> rows.put(t, 0L));
+        return file(password, schemaVersion, rows, content);
+    }
+
+    /** A backup of {@code content} under {@code password}, its header naming {@code rows} per table. */
+    static byte[] file(String password, String schemaVersion, TreeMap<String, Long> rows, byte[] content)
+            throws IOException, BackupException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         BackupFile.LIMITS.write(out, password, new BackupFile.Header(Instant.parse("2027-01-02T08:00:00Z"), "0.1.0",
                 schemaVersion, "server", rows), o -> o.write(content));
