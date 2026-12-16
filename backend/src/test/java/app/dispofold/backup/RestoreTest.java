@@ -1072,20 +1072,36 @@ class RestoreTest {
 
     @Test
     void aRevisionBelowZeroOrAbove2To53Minus1IsInvalid() throws Exception {
-        given().contentType(ContentType.JSON).header("If-Match", revision("/api/periods/" + MONTH))
-                .body(periodBody()).put("/api/periods/" + MONTH).then().statusCode(200);
-        java.util.List<byte[]> files = new java.util.ArrayList<>();
+        // files of another writer: this program writes no such revision (aBackupOfARevisionAboveTheLimitIsRefused)
         for (long wrong : new long[] { -1, RestoreSchema.MAX_REVISION + 1 }) {
-            sql("update period set revision = " + wrong + " where ym = '" + MONTH + "'");
-            files.add(backup());
+            check(monthAt(wrong), PASSWORD).then().statusCode(400).body("code", equalTo("backup.invalid"));
         }
-        sql("update period set revision = " + RestoreSchema.MAX_REVISION + " where ym = '" + MONTH + "'");
-        byte[] highest = backup();
-        sql("update period set revision = 1 where ym = '" + MONTH + "'");
-        for (byte[] file : files) {
-            check(file, PASSWORD).then().statusCode(400).body("code", equalTo("backup.invalid"));
+        check(monthAt(RestoreSchema.MAX_REVISION), PASSWORD).then().statusCode(200).body("verified", is(true));
+    }
+
+    /** A backup of the month {@link #MONTH} alone at {@code revision}, written without the program's writer. */
+    byte[] monthAt(long revision) throws Exception {
+        try (Connection c = dataSource.getConnection()) {
+            Map<String, java.util.List<String>> tables = TestContent.tables(c, c.getSchema());
+            String period = tables.get("period").stream().map(column -> switch (column) {
+                case "ym" -> "\"" + MONTH + "\"";
+                case "doc" -> "\"{}\"";
+                case "revision" -> String.valueOf(revision);
+                default -> "null";
+            }).collect(java.util.stream.Collectors.joining(",", "[", "]"));
+            String content = TestContent.empty(tables).replace(
+                    "{\"name\":\"period\",\"columns\":" + columns(tables.get("period")) + ",\"rows\":[]}",
+                    "{\"name\":\"period\",\"columns\":" + columns(tables.get("period")) + ",\"rows\":[" + period
+                            + "]}");
+            TreeMap<String, Long> rows = new TreeMap<>();
+            tables.keySet().forEach(t -> rows.put(t, t.equals("period") ? 1L : 0L));
+            return TestContent.file(PASSWORD, schema.programVersion(), rows,
+                    content.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }
-        check(highest, PASSWORD).then().statusCode(200).body("verified", is(true));
+    }
+
+    static String columns(java.util.List<String> columns) {
+        return columns.stream().map(x -> "\"" + x + "\"").collect(java.util.stream.Collectors.joining(",", "[", "]"));
     }
 
     @Test
