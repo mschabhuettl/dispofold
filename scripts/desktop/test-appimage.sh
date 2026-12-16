@@ -94,15 +94,17 @@ gles_missing() {
     tail -n 40 "$dir/log"
     exit 1
   fi
+  echo "without libGLESv2.so.2: before the window over DMA-BUF the program names the package libgles2:"
+  grep -F 'dispofold: ' "$dir/log"
+  echo "exit code $code"
   rm -rf "${dir:?}"
-  echo "without libGLESv2.so.2: before the window over DMA-BUF the program names the package libgles2 (exit code $code)"
 }
 
 # gles_dialog [VAR=value...]: the same as a user starts it (no --selftest): the notice is also a dialog "Dispofold"
 # (a GTK message dialog) before the window; the start waits for it, goes on after Enter, and then ends at the missing
 # library (libepoxy aborts), as expected without it. Needs xdotool and xprop.
 gles_dialog() {
-  local dir disp xvfb pid win type code=0
+  local dir disp xvfb pid win name type code=0
   dir=$(mktemp -d)
   Xvfb -displayfd 3 -screen 0 1280x800x24 3> "$dir/display" 2> "$dir/xvfb.log" &
   xvfb=$!
@@ -118,6 +120,7 @@ gles_dialog() {
   }
   win=$(DISPLAY=$disp timeout 60 xdotool search --sync --onlyvisible --name '^Dispofold$' | head -n 1) || win=
   [ -n "$win" ] || bad "no window Dispofold within 60 s"
+  name=$(DISPLAY=$disp xdotool getwindowname "$win")
   type=$(DISPLAY=$disp xprop -id "$win" _NET_WM_WINDOW_TYPE)
   [[ $type == *_NET_WM_WINDOW_TYPE_DIALOG* ]] || bad "the window Dispofold is not a dialog ($type)"
   grep -qF 'das Paket libgles2 installieren' "$dir/log" || bad "the dialog without the notice on stderr"
@@ -130,9 +133,11 @@ gles_dialog() {
   kill -0 "$pid" 2> /dev/null && bad "the program still runs without the library"
   wait "$pid" || code=$?
   kill "$xvfb"
+  echo "without libGLESv2.so.2: the dialog before the window, Enter, then the start went on and ended at the missing" \
+    "library. Window name: $name; $type; the notice and the line after Enter:"
+  grep -F -e 'dispofold: ' -e "Couldn't open libGLESv2.so.2" "$dir/log"
+  echo "exit code $code"
   rm -rf "${dir:?}"
-  echo "without libGLESv2.so.2: the dialog Dispofold before the window, Enter, then the start went on and ended at" \
-    "the missing library (exit code $code)"
 }
 
 # the AppImage mounts itself over FUSE (no libfuse.so.2 here), read-only
