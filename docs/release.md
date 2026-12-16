@@ -517,7 +517,7 @@ veröffentlichtes Release. Noch
 eine Ausnahme: `images` baut die Images und pusht `<version>` mit `packages: write` an die Registry, angemeldet mit
 dem Job-Token, nie mit dem Release-Token. Kein Checkout behält das Token in `.git/config` (`persist-credentials: false`).
 `scripts/release/check-key-jobs.py` hält das in der CI fest: Jeder Job von `release.yml` nennt seine Rechte, ein
-Job mit Schreibrecht steht mit seinen Rechten in der Liste `WRITE` und baut nicht (außer `images`), das
+Job mit Schreibrecht steht mit seinen Rechten in der Liste `WRITE` und baut nicht (außer `images` und `pages`), das
 Release-Token steht nur in diesen Jobs, und jeder Signaturschlüssel nur in einem Schritt seines einen Jobs
 (`UPDATE_SIGNING_KEY` in `update-sign`, `PACKAGES_GPG_KEY` in `package-repo`, `FLATPAK_GPG_KEY` in
 `flatpak-remote`, je nur im `env:` eines Schritts). Jobs mit Schlüssel oder Schreibrecht rufen nur die dort

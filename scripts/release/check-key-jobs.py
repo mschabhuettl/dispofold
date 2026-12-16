@@ -78,8 +78,13 @@ FILES = {
 }
 REPO_PATH = re.compile(r"(?<![\w./$-])((?:scripts|flatpak|packaging|tools|backend|frontend|desktop-shell|plugins|docs"
                        r"|\.github)/[A-Za-z0-9_./*-]+)")
-RUNS_FILE = re.compile(r"\bchmod\b|(^|[;&|(]\s*)(\.|source)\s+\S|(^|[;&|(]\s*)\./|"
-                       r"(^|[\s;&|(])(bash|sh|zsh|python3?|perl|node|ruby)\s+(?!-)")
+# a file run in a way the checks cannot follow: chmod, eval, sourcing, a ./ command, an interpreter (but python3 -I
+# with inline code); inline shell is not parsed beyond these forms
+RUNS_FILE = re.compile(r"\b(chmod|eval|exec)\b|(^|[;&|(`]|\$\()\s*(\.|source)\s+\S|(^|[;&|(`]|\$\()\s*\./|"
+                       r"(^|[\s;&|(`]|\$\()(bash|sh|zsh|dash|python3?|perl|node|ruby)\b(?!\s+-I\s+-c\b)")
+# the shells a step of a job with a key or write access may name
+SHELLS = {"bash", "/usr/bin/env -u BASH_ENV -u ENV -u LD_PRELOAD -u LD_LIBRARY_PATH -u LD_AUDIT "
+          "PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/bash --noprofile --norc -e -o pipefail {0}"}
 BUILD = re.compile(r"mvnw|\bmvn\b|fetch-maven|scripts/desktop/package\.sh|\bnpm\b|\bnpx\b|\byarn\b|\bpnpm\b|"
                    r"\bcargo\b|\bgradle|\bmake\b|pip install|\bjava\b|JAVA_HOME|\.jar\b|docker (buildx )?build|"
                    r"buildx bake|build-push-action|flatpak-builder|snapcraft|setup-(java|node|python)")
@@ -262,7 +267,11 @@ def entry_points(where, wf, job, body):
         for path in REPO_PATH.findall(line):
             if path.rstrip(".") not in FILES:
                 problems.append(f"{where}: names {path}, not a file of FILES")
-        if not structure and RUNS_FILE.search(line):
+        key = KEY.match(line) if structure else None
+        if key and key.group(3) == "shell" and value(line) not in SHELLS:
+            problems.append(f"{where}: a shell not of SHELLS ({value(line)})")
+        shell = line.strip() if not structure else value(line) if key and key.group(3) == "run" else ""
+        if RUNS_FILE.search(shell):
             problems.append(f"{where}: runs a file in a way not checked here ({line.strip()})")
     return problems
 
@@ -479,6 +488,22 @@ def self_test():
         "a file of an artefact run through an interpreter in a job of WRITE": ("release.yml", ok_job +
             "  linux-upload:\n" + W + "    steps:\n      - run: |\n          bash update/run.sh\n",
             "runs a file in a way not checked here"),
+        "an interpreter in a one-line run of a job of WRITE": ("release.yml", ok_job + "  linux-upload:\n" + W +
+            "    steps:\n      - run: bash update/x.sh\n", "runs a file in a way not checked here"),
+        "chmod in a one-line run": ("release.yml", ok_job + "  linux-upload:\n" + W + "    steps:\n"
+            "      - run: chmod +x a && a\n", "runs a file in a way not checked here"),
+        "an indented ./ command": ("release.yml", ok_job + "  linux-upload:\n" + W + "    steps:\n"
+            "      - run: |\n          if true; then\n            ./x\n          fi\n", "runs a file in a way not checked here"),
+        "a file piped into a shell": ("release.yml", ok_job + "  linux-upload:\n" + W + "    steps:\n"
+            "      - run: |\n          cat x | bash\n", "runs a file in a way not checked here"),
+        "bash -c with a file": ("release.yml", ok_job + "  linux-upload:\n" + W + "    steps:\n"
+            "      - run: |\n          bash -c \"$(cat x)\"\n", "runs a file in a way not checked here"),
+        "eval": ("release.yml", ok_job + "  linux-upload:\n" + W + "    steps:\n"
+            "      - run: eval \"$(cat x)\"\n", "runs a file in a way not checked here"),
+        "another shell in a job of WRITE": ("release.yml", ok_job + "  linux-upload:\n" + W + "    steps:\n"
+            "      - shell: bash update/x.sh {0}\n        run: x\n", "a shell not of SHELLS"),
+        "python3 -I with inline code": ("release.yml", ok_job + "  linux-upload:\n" + W + "    steps:\n"
+            "      - run: python3 -I -c 'print(1)'\n", False),
         "a ./ command in a job of WRITE": ("release.yml", ok_job + "  linux-upload:\n" + W + "    steps:\n"
             "      - run: |\n          cd app && ./run\n", "runs a file in a way not checked here"),
         "a quoted uses": ("ci.yml", "jobs:\n  b:\n    steps:\n      - uses: \"actions/checkout@abc\"\n"

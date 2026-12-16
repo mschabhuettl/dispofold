@@ -2,7 +2,7 @@
 # Runs "scripts/release/publish-release.sh upload <dir>" against a stand-in of the releases API on this machine:
 # every file of <dir> must arrive, the SHA-256 file last; an upload into a release that is no longer a draft must
 # be refused, and with --allow-published (snap-upload) go through; a directory with two SHA-256 files is refused
-# before anything is uploaded.
+# before anything is uploaded; two folders one after the other each arrive with their own SHA-256 file last.
 # Usage: scripts/release/test-release-upload.sh <dir>   Needs: python3, curl.
 set -euo pipefail
 DIR=$(cd "${1:?directory}" && pwd)
@@ -66,3 +66,17 @@ fi
 grep -q 'one SHA-256 file expected' "$WORK/out" || { cat "$WORK/out"; echo "FAIL: refused for another reason"; exit 1; }
 [ ! -e "$WORK/uploaded" ] || { echo "FAIL: uploaded before refusing:"; cat "$WORK/uploaded"; exit 1; }
 echo "ok: a directory with two SHA-256 files is refused before any upload"
+# two folders one after the other (the ARM upload: macOS and linux-arm64), each with its own SHA-256 file last
+mkdir "$WORK/one" "$WORK/other"
+echo a > "$WORK/one/Dispofold-0.0.0-a.bin"
+echo b > "$WORK/other/Dispofold-0.0.0-b.bin"
+(cd "$WORK/one" && sha256sum -- *.bin > dispofold-0.0.0-one-SHA256SUMS.txt)
+(cd "$WORK/other" && sha256sum -- *.bin > dispofold-0.0.0-other-SHA256SUMS.txt)
+for d in one other; do
+  RELEASE_TOKEN="test" "$HERE/publish-release.sh" "http://127.0.0.1:$PORT" o/r v0.0.0 upload "$WORK/$d" > "$WORK/out" 2>&1 \
+    || { cat "$WORK/out"; echo "FAIL: upload of the folder $d"; exit 1; }
+done
+want=$(printf '%s\n' Dispofold-0.0.0-a.bin dispofold-0.0.0-one-SHA256SUMS.txt Dispofold-0.0.0-b.bin \
+  dispofold-0.0.0-other-SHA256SUMS.txt)
+[ "$(cat "$WORK/uploaded")" = "$want" ] || { echo "uploaded:"; cat "$WORK/uploaded"; exit 1; }
+echo "ok: two folders uploaded one after the other, each with its SHA-256 file last"

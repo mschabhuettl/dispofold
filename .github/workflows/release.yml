@@ -1285,7 +1285,7 @@ jobs:
         if: steps.gate.outputs.enabled == 'true'
         id: site
         run: |
-          sums=$(cd flatpak-site && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          sums=$(cd flatpak-site && find . -type f -not -path '*/.*' -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
           echo "site-sha256=$sums" >> "$GITHUB_OUTPUT"
       - if: steps.gate.outputs.enabled == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -1436,7 +1436,7 @@ jobs:
         if: steps.gate.outputs.enabled == 'true'
         id: site
         run: |
-          sums=$(cd site-packages && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          sums=$(cd site-packages && find . -type f -not -path '*/.*' -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
           echo "site-sha256=$sums" >> "$GITHUB_OUTPUT"
       - if: steps.gate.outputs.enabled == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -1481,7 +1481,7 @@ jobs:
         env:
           SITE_SHA256: ${{ needs.package-repo.outputs.site-sha256 }}
         run: |
-          sums=$(cd site-packages && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          sums=$(cd site-packages && find . -type f -not -path '*/.*' -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
           [ "$sums" = "$SITE_SHA256" ] || { echo "site-packages is not what package-repo made"; exit 1; }
       - name: Tag v$VERSION in this checkout only, if the version has none yet (dry run; never pushed)
         if: env.ENABLED == 'true' && github.event_name == 'workflow_dispatch'
@@ -1619,7 +1619,7 @@ jobs:
         env:
           SITE_SHA256: ${{ needs.flatpak-remote.outputs.site-sha256 }}
         run: |
-          sums=$(cd site/flatpak && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          sums=$(cd site/flatpak && find . -type f -not -path '*/.*' -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
           [ "$sums" = "$SITE_SHA256" ] || { echo "site/flatpak is not what flatpak-remote made"; exit 1; }
       - name: The rpm source, key and source files (package-repo)
         if: needs.package-repo.outputs.enabled == 'true'
@@ -1632,7 +1632,7 @@ jobs:
         env:
           SITE_SHA256: ${{ needs.package-repo.outputs.site-sha256 }}
         run: |
-          sums=$(cd site/packages && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          sums=$(cd site/packages && find . -type f -not -path '*/.*' -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
           [ "$sums" = "$SITE_SHA256" ] || { echo "site/packages is not what package-repo made"; exit 1; }
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
