@@ -1782,7 +1782,7 @@ export const TEXTS = {
   'error.backup.noTempDir': 'Im Ordner für Sicherungen ({path}) lässt sich keine Datei anlegen. Bei Docker fehlt wohl das Volume dispofold-tmp (siehe Betriebsanleitung, Update).',
   'error.backup.solving': 'Ein Plan wird gerade berechnet. Erst danach lässt sich wiederherstellen.',
   'error.backup.autoFailed': 'Die Sicherung der bisherigen Daten ließ sich nicht schreiben. Es wurde nichts geändert.',
-  'error.backup.noSpace': 'Im Ordner für Sicherungen ({path}) ist kein Platz mehr. Bitte Platz schaffen und noch einmal versuchen.',
+  'error.backup.noSpace': 'Im Ordner {path} ist kein Platz mehr. Bitte Platz schaffen und noch einmal versuchen.',
   'error.backup.uploadTimeout': 'Das Hochladen der Sicherung hat zu lange gedauert (höchstens {seconds} Sekunden). Bitte noch einmal versuchen.',
   'error.backup.busy': 'Gerade läuft eine andere Sicherung, Prüfung oder Änderung der Daten. Bitte gleich noch einmal versuchen.',
   'error.rules.missing': 'Die Regeln fehlen.',
