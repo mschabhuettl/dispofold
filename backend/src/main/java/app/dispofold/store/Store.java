@@ -263,7 +263,9 @@ public class Store {
                         throw e;
                     } finally {
                         transaction.remove();
-                        // a dropped connection is closed
+                        // a dropped connection is closed. Left open: a failed rollback, a connection that did not
+                        // close and then this failing too would answer with a general error instead of
+                        // data.outcomeUnknown; three failures at once, accepted.
                         if (!c.isClosed()) {
                             c.setAutoCommit(true);
                         }

@@ -129,6 +129,10 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   zeigen wollen; zu jedem Schritt steht, was man dabei sieht. Die alte Adresse `vorfuehren/` der Website leitet
   dorthin weiter.
 
+**Behoben:** Sehr seltener Fall: Scheiterte nach einem Fehler beim Speichern auch das Zurücknehmen, konnte ein halber
+Stand festgeschrieben werden (beim Wiederherstellen sogar leere Tabellen). Jetzt wird die Verbindung zur Datenbank
+dann geschlossen und verworfen, und nichts Halbes bleibt.
+
 ## 0.57.0 (2026-12-15)
 
 **Ersatzruhe schützt jetzt den ganzen Tag: Ohne eigene Angabe reicht kein Dienst mehr in einen Ersatzruhetag hinein,
