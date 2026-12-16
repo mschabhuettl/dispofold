@@ -16,8 +16,8 @@ $RELEASE_TAG; REGISTRY, DOCKERHUB_NAMESPACE, RELEASE_TAG and API are never set a
 - the workflows a dry run calls (found by their uses:, also in turn) reach nothing outside either, and read github.event_name (the caller's there,
   workflow_dispatch in a dry run) only next to `&& inputs.version == ''`, in jobs that do not run when called;
 - scripts/release/probe-paths.txt lists what each mode runs ("any": not told apart by the mode);
-- scripts/release/release-tag-path.txt is the tag path: release.yml, desktop-packages.yml and msix.yml without the
-  dry run's jobs and steps, the fixed forms replaced by what they are in a tag run (TAG_RULES). Every change of the
+- scripts/release/release-tag-path.txt is the tag path: release.yml, desktop-packages.yml, msix.yml and appimage.yml
+  without the dry run's jobs and steps, the fixed forms replaced by what they are in a tag run (TAG_RULES). Every change of the
   tag path, wanted or not, shows as a change of that file (--write updates both files after a change; read the diff).
 This checks fixed forms and makes changes visible; it does not prove that a tag run is the same as before: that is
 what the review of the diff of release-tag-path.txt is for.
@@ -31,7 +31,9 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 LIST = "scripts/release/probe-paths.txt"
 SNAPSHOT = "scripts/release/release-tag-path.txt"
-TAG_PATH = ["release.yml", "desktop-packages.yml", "msix.yml"]
+TAG_PATH = ["release.yml", "desktop-packages.yml", "msix.yml", "appimage.yml"]
+# called workflows that upload to the release: the tag only through RELEASE_TAG (inputs.tag in a dry run)
+UPLOADERS = {"desktop-packages.yml", "appimage.yml"}
 TAGONLY = "github.event_name != 'workflow_dispatch'"
 PROBE = "github.event_name == 'workflow_dispatch'"
 TAG_ONLY = {"publish", "pages", "package-repo-live", "dockerhub", "dockerhub-arm64", "dockerhub-promote",
@@ -275,7 +277,7 @@ def check(root):
         for line in code(text.splitlines()):
             if "github.event_name" in line and "&& inputs.version == ''" not in line:
                 problems.append(f"{name}: github.event_name in a workflow the dry run calls ({line.strip()})")
-            if name == "desktop-packages.yml" and REF.search(line) and not line.startswith("  RELEASE_TAG: "):
+            if name in UPLOADERS and REF.search(line) and not line.startswith("  RELEASE_TAG: "):
                 problems.append(f"{name}: the ref of the run in place of $RELEASE_TAG ({line.strip()})")
             if INHERIT.search(line):
                 problems.append(f"{name}: secrets: inherit ({line.strip()})")

@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Builds the desktop delivery of Dispofold: the Tauri program window (desktop-shell/) with the bundled Java runtime
 # and the Java application next to it.
-# Usage: scripts/desktop/package.sh <version> linux|windows|macos <output-dir>
+# Usage: scripts/desktop/package.sh <version> linux|appimage|windows|macos <output-dir>
 #   linux:   Dispofold-<version>-linux-amd64.deb and Dispofold-<version>-linux-x86_64.rpm (built on x86_64 Linux),
 #            Dispofold-<version>-linux-arm64.deb and Dispofold-<version>-linux-aarch64.rpm (built on arm64 Linux)
+#   appimage: Dispofold-<version>-linux-x86_64.AppImage or -aarch64.AppImage (the machine's architecture), with
+#            WebKitGTK and GTK inside; the bundler's tools pinned by scripts/desktop/appimage-tools.sh
 #   windows: Dispofold-<version>-windows-setup.exe (NSIS, per user) and Dispofold-<version>-windows-portable.zip,
 #            cross-built on Linux with cargo-xwin
 #   macos:   Dispofold-<version>-macos.dmg (built on a mac)
@@ -15,7 +17,7 @@
 # starting with 0, so 0.y.z is packaged there as 1.y.z (the application inside keeps 0.y.z).
 set -euo pipefail
 VERSION=${1:?version x.y.z}
-TARGET=${2:?linux|windows|macos}
+TARGET=${2:?linux|appimage|windows|macos}
 OUT=${3:?output directory}
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "version must be x.y.z"; exit 1; }
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -26,7 +28,7 @@ mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
 
 case "$TARGET" in
-  linux|windows) [ "$(uname -s)" = Linux ] || { echo "$TARGET packages are built on Linux"; exit 1; } ;;
+  linux|appimage|windows) [ "$(uname -s)" = Linux ] || { echo "$TARGET packages are built on Linux"; exit 1; } ;;
   macos) [ "$(uname -s)" = Darwin ] || { echo "macos packages are built on a mac"; exit 1; } ;;
   *) echo "unknown target $TARGET"; exit 1 ;;
 esac
@@ -54,7 +56,7 @@ cp -r "$ROOT/backend/target/quarkus-app" "$STAGE/app/app"
 # Version file of the bundled application (unsigned: the installed program is trusted)
 java -cp "$STAGE/app/dispofold-launcher.jar" app.dispofold.desktop.update.SignTool manifest "$STAGE/app/app" "$VERSION" \
   "$STAGE/app/bundle.json"
-"$ROOT/scripts/desktop/build-runtime.sh" "$TARGET" "$STAGE/runtime"
+"$ROOT/scripts/desktop/build-runtime.sh" "${TARGET/appimage/linux}" "$STAGE/runtime"
 
 # 3. Package configuration: version and the files that go next to the program
 bundle_version=$VERSION
@@ -89,6 +91,31 @@ case "$TARGET" in
     case "$(uname -m)" in aarch64) deb=arm64 rpm=aarch64 ;; *) deb=amd64 rpm=x86_64 ;; esac
     cp target/release/bundle/deb/Dispofold_"${VERSION}_$deb".deb "$OUT/Dispofold-$VERSION-linux-$deb.deb"
     cp target/release/bundle/rpm/Dispofold-"${VERSION}-1.$rpm".rpm "$OUT/Dispofold-$VERSION-linux-$rpm.rpm"
+    ;;
+  appimage)
+    "$ROOT/scripts/desktop/appimage-tools.sh"
+    # LDAI_RUNTIME_FILE: the pinned AppImage runtime of appimage-tools.sh, instead of the newest download of
+    # appimagetool. LINUXDEPLOY_EXCLUDED_LIBRARIES: libjvm.so is part of the bundled Java runtime
+    # (runtime/lib/server), loaded by its java launcher; linuxdeploy, which follows the dependencies of every ELF
+    # file in the AppImage, would look for it on the system.
+    # (--verbose: the output of linuxdeploy in the log)
+    appimage() {
+      LDAI_RUNTIME_FILE=${XDG_CACHE_HOME:-$HOME/.cache}/dispofold/appimage-runtime-$(uname -m) \
+        LINUXDEPLOY_EXCLUDED_LIBRARIES='libjvm.so' tauri --bundles appimage --verbose "$@"
+      images=(target/release/bundle/appimage/Dispofold_"${VERSION}"_*.AppImage)
+      [ "${#images[@]}" = 1 ] || { echo "expected one AppImage: ${images[*]}"; exit 1; }
+    }
+    appimage
+    # a second time with the copyright file of each Ubuntu package whose libraries the first one bundles, and the
+    # list of these packages with their versions (THIRD_PARTY.md); the build fails if one is missing
+    "$ROOT/scripts/desktop/appimage-licences.sh" config "${images[0]}" "$STAGE/appimage-licences"
+    appimage --config "$STAGE/appimage-licences/tauri.json"
+    "$ROOT/scripts/desktop/appimage-licences.sh" check "${images[0]}"
+    "$ROOT/scripts/desktop/appimage-tools.sh" --check
+    no_build_paths target/release/dispofold
+    cp "${images[0]}" "$OUT/Dispofold-$VERSION-linux-$(uname -m).AppImage"
+    "$ROOT/scripts/desktop/check-appimage-runtime.py" \
+      "${XDG_CACHE_HOME:-$HOME/.cache}/dispofold/appimage-runtime-$(uname -m)" "${images[0]}"
     ;;
   windows)
     # Windows SDK and CRT pinned; the cache is reused between builds

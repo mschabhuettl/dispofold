@@ -223,6 +223,10 @@ Der Release-Workflow macht dann:
      schon die CI dieses Tags (Workflow `flatpak.yml`): je Architektur auf einem eigenen Runner aus den Quellen
      ohne Netz, mit `flatpak-builder-lint` geprüft, in eine leere Installation installiert und mit dem Selbsttest
      gestartet (siehe [Flatpak](flatpak.md)). Der Release-Job lädt diese Bundles hoch.
+   - **AppImage** (Job `desktop-appimage`, Workflow `appimage.yml`): `Dispofold-<version>-linux-x86_64.AppImage`
+     und `Dispofold-<version>-linux-aarch64.AppImage` mit `dispofold-<version>-appimage-SHA256SUMS.txt`, gebaut,
+     geprüft und hochgeladen wie unter [AppImage](#appimage) beschrieben; kein Tor für das Release (Job
+     `appimage-missing` warnt).
 
    Jeder dieser Teile lädt seine Dateien mit einer eigenen `*-SHA256SUMS.txt` hoch.
 4. Erst wenn alle Teile erfolgreich waren, wird der Entwurf **veröffentlicht**. Scheitert ein
@@ -304,7 +308,7 @@ Tag). `scripts/release/check-probe-paths.py` prüft in der CI diese Formen, dass
 nach außen geht (auch in den aufgerufenen Workflows), die Jobs, die nie im Probelauf laufen dürfen, und zwei
 eingecheckte Dateien: `scripts/release/probe-paths.txt` (welcher Job und Schritt nur im Tag-Lauf, nur im Probelauf
 oder unabhängig vom Modus läuft) und `scripts/release/release-tag-path.txt` (der Tag-Pfad: `release.yml`,
-`desktop-packages.yml` und `msix.yml` ohne die Teile des Probelaufs, die festen Formen durch ihren Wert im Tag-Lauf
+`desktop-packages.yml`, `msix.yml` und `appimage.yml` ohne die Teile des Probelaufs, die festen Formen durch ihren Wert im Tag-Lauf
 ersetzt). Jede Änderung am Workflow ändert eine der beiden; nach einer Änderung mit `--write` neu schreiben und den
 Diff lesen, ein Diff an `release-tag-path.txt` ist eine Änderung des Release selbst. Das Skript prüft Formen und
 macht Änderungen sichtbar, es beweist nicht, dass ein Tag-Lauf gleich bleibt: Das leistet nur das Lesen dieses
@@ -324,6 +328,73 @@ Dateien aus einem Probelauf sind mit Wegwerf-Schlüsseln signiert und nicht weit
 kann jeder mit Zugriff auf das Repository seine Artefakte laden; sie tragen die echte Versionsnummer und das
 Programm aus `desktop-linux` den öffentlichen Wegwerf-Schlüssel für Updates. Einen gescheiterten Probelauf nicht mit
 „Re-run failed jobs“ wiederholen (der Entwurf ist dann schon gelöscht), sondern neu starten.
+
+## AppImage
+
+`.github/workflows/appimage.yml` baut das AppImage für x86_64 und aarch64 auf Ubuntu 22.04 (damit es ab glibc 2.35
+läuft) mit `scripts/desktop/package.sh <version> appimage`. Der AppImage-Bauschritt der Tauri-CLI lädt seine
+Werkzeuge sonst beim Bau herunter, teils als „continuous“. `scripts/desktop/appimage-tools.sh` holt sie vorher in
+festen Versionen, prüft die SHA-256 und legt sie in den Werkzeugordner (`~/.cache/tauri`); stimmt eine Prüfsumme
+nicht, bricht der Bau ab. Nach dem Bau prüft `appimage-tools.sh --check`, dass dort kein anderes Werkzeug liegt
+(etwa weil eine neuere CLI ein anderes linuxdeploy erwartet und ungeprüft geladen hat).
+
+| Werkzeug | Quelle | SHA-256 x86_64 / aarch64 |
+|---|---|---|
+| AppRun | `tauri-apps/binary-releases`, Release `apprun-old` | `f30140a43a0a59e46db21bdefdf749b9e9f2c6946e92afabbacf98b8ae73fb4f` / `072f17c0895a85c490282fe5395c5007e5fc75da727e553b3b8fb680feb11578` |
+| linuxdeploy | `tauri-apps/binary-releases`, Release `linuxdeploy-07333c6` | `36a2d7e274d12e1050d0e9ecfe11d339ed54720b2bec464c286d53f8b07f5c62` / `556ab80baa98e600aa80f0dcedfb70bca0e1ce7e9f147fb345be3fcc3e91b2b1` |
+| linuxdeploy-plugin-appimage | `linuxdeploy/linuxdeploy-plugin-appimage`, Release `1-alpha-20250213-1` | `992d502a248e14ab185448ddf6f6e7d25558cb84d4623c354c3af350c25fccb3` / `83c292149274965a865dcd44c135cfca8ba28c6b7de3eb628d4b8b5f248af17c` |
+| AppImage-Laufzeit (type2-runtime) | `AppImage/type2-runtime`, Release `20251108` | `2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d` / `00cbdfcf917cc6c0ff6d3347d59e0ca1f7f45a6df1a428a0d6d8a78664d87444` |
+
+Die Plugin-Skripte für GTK und GStreamer sind in die Tauri-CLI eingebaut, deren npm-Paket fest in
+`desktop-shell/package-lock.json` steht. Die Laufzeit ist der Teil des AppImage, der auf dem Rechner der Nutzer
+läuft; `appimagetool` bekommt sie über `LDAI_RUNTIME_FILE`, statt die neueste zu laden, und
+`scripts/desktop/check-appimage-runtime.py` prüft nach dem Bau, dass die Datei mit genau dieser Laufzeit beginnt
+(abgesehen von den Abschnitten, die `appimagetool` füllt). `libjvm.so` ist für linuxdeploy ausgenommen, weil die
+Java-Laufzeit sie selbst lädt.
+
+Geprüft wird bei jedem Push, der diese Dateien ändert, und in jedem Release (dort ruft `release.yml` den Workflow
+mit der Version des Tags auf):
+
+- **Updater:** Zuerst entsteht ein AppImage mit einem Wegwerf-Schlüssel für Updates.
+  `scripts/desktop/test-appimage-update.sh` entpackt es, macht den Programmordner wie ein Einhängen schreibgeschützt,
+  startet daraus Launcher und Java-Laufzeit des AppImage direkt (nicht über AppRun und das Programmfenster, das ein
+  Testtreiber spielt), lässt den eingebauten Updater ein mit diesem Schlüssel signiertes Update der nächsten Version
+  aus einer Ordner-Quelle nach `~/.local/share/dispofold/versionen` holen und prüft, dass der nächste Start (von
+  einem anderen Pfad, wie bei einem neuen Einhängen) die neue Version nimmt.
+- **Release-Schlüssel:** Danach wird dasselbe noch einmal ohne den Wegwerf-Schlüssel gebaut. Ein Schritt
+  prüft, dass Launcher und Anwendung darin den öffentlichen Update-Schlüssel aus `backend/pom.xml` tragen. Nur
+  diese Datei geht in die Fenster-Tests und ins Release; der Updater-Test lief mit ihrem Zwilling, der sich nur im
+  Schlüssel unterscheidet.
+- **Ohne FUSE:** `scripts/desktop/test-appimage.sh` führt den Fenster-Selbsttest mit `APPIMAGE_EXTRACT_AND_RUN=1`
+  aus, auf Ubuntu 24.04 (x86_64 und arm64, `libfuse2` entfernt) und in Containern von Debian 12, Ubuntu 22.04,
+  Fedora 43 und openSUSE Leap 16.0 (aarch64: Debian 12 und Fedora 43), in denen weder FUSE noch GTK oder WebKitGTK
+  installiert ist, nur die Bibliotheken, die ein Desktop ohnehin hat (Liste in
+  [betrieb.md](betrieb.md#linux-appimage)). Vor dem Fensterstart muss jede Bibliothek gefunden werden, die das
+  Programm braucht; EGL und OpenGL ES, die erst zur Laufzeit geladen werden, prüft der Test mit ihrem Paket. In den
+  Containern zuerst der gewöhnliche Start ohne `APPIMAGE_EXTRACT_AND_RUN`: Ohne `/dev/fuse` muss die Laufzeit mit
+  ihrer Meldung „Cannot mount AppImage, please check your FUSE setup.“ abbrechen, die das Log festhält.
+- **Ohne und mit OpenGL ES:** Auf Ubuntu 24.04 zuerst ohne `libgles2`: der Selbsttest mit Software-Rendering, der
+  Browsermodus, und mit dem Weg einer Grafikkarte (`WEBKIT_DISABLE_DMABUF_RENDERER=0`) die Meldung mit dem Paket,
+  im Selbsttest auf stderr und beim Start wie aus dem Menü als Dialog „Dispofold“, nach dem der Start weitergeht
+  (und an der fehlenden Bibliothek endet, nicht mit 0; entpackt gibt die Laufzeit für ein durch ein Signal beendetes
+  Programm 127 zurück, eingehängt kommt der Code des Programms). Danach mit `libgles2`: der Selbsttest auf dem Weg der Grafikkarte (EGL
+  von Mesa) und der Browsermodus.
+- **Mit FUSE:** derselbe Selbsttest ohne `APPIMAGE_EXTRACT_AND_RUN` auf Ubuntu 24.04 x86_64 mit `fuse3` und ohne
+  `libfuse2`: Das AppImage hängt sich über FUSE 3 schreibgeschützt ein (geprüft in `/proc/mounts`), so wie es ein
+  Nutzer startet.
+- **Hochladen:** nur im Release, nach allen Tests, mit `dispofold-<version>-appimage-SHA256SUMS.txt`.
+
+**Kein Tor für das Release:** Das AppImage ist wie die Snaps keine Bedingung von `publish` und `promote-images`.
+Scheitert es, erscheint das Release ohne AppImage, und der Job `appimage-missing` warnt in der Zusammenfassung des
+Laufs; der Upload darf deshalb nach dem Veröffentlichen kommen. Nachholen mit „Re-run failed jobs“.
+
+Nicht getestet: echte Desktop-Umgebungen (der Test läuft unter einem X-Server-Ersatz), Wayland, das Einhängen über
+FUSE auf aarch64 und in den Containern, der Updater im eingehängten AppImage, der Browsermodus mit einem echten
+Browser (geprüft wird mit einem Skript als `BROWSER`, dass er keine Variablen der GTK/GIO-Einrichtung des AppImage
+und keine Werte im AppImage erbt, eigene `LD_LIBRARY_PATH`-Einträge behält und eingehängt im Startordner läuft,
+entpackt im Home-Ordner, weil das Programm dort im entpackten Image läuft und es kein `OWD` gibt; auf Ubuntu
+24.04 entpackt und, auf x86_64, eingehängt), Systeme ohne FUSE mit anderem Aufbau als den genannten. AppImageUpdate und
+`.zsync`-Dateien gibt es nicht; das Programm aktualisiert sich über den eingebauten Updater.
 
 ## Snap
 

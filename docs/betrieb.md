@@ -14,6 +14,7 @@ der Download braucht kein GitHub-Konto.
 | Windows portabel | `Dispofold-<version>-windows-portable.zip` | ohne Installation | verschlüsselte Datei im Ordner `daten\` neben dem Programm |
 | Linux (x86_64) | `Dispofold-<version>-linux-amd64.deb`, `Dispofold-<version>-linux-x86_64.rpm` | ein Arbeitsplatz | verschlüsselte Datei im Benutzerordner |
 | Linux (arm64) | `Dispofold-<version>-linux-arm64.deb`, `Dispofold-<version>-linux-aarch64.rpm` | ein Arbeitsplatz mit ARM-Prozessor | verschlüsselte Datei im Benutzerordner |
+| Linux AppImage (x86_64, aarch64) | `Dispofold-<version>-linux-x86_64.AppImage`, `Dispofold-<version>-linux-aarch64.AppImage` | ein Arbeitsplatz, ohne Installation und ohne Adminrechte | verschlüsselte Datei im Benutzerordner |
 | Arch Linux (x86_64, aarch64) | Paket `dispofold-bin` im AUR, aus den deb-Dateien des Release | ein Arbeitsplatz | verschlüsselte Datei im Benutzerordner |
 | Snap (amd64, arm64) | `dispofold_<version>_amd64.snap`, `dispofold_<version>_arm64.snap` | ein Arbeitsplatz, abgeschottet ([Snap](snap.md)) | verschlüsselte Datei im Ordner des Snaps |
 | macOS (Apple Silicon) | `Dispofold-<version>-macos.dmg` | ein Mac mit M-Prozessor | verschlüsselte Datei im Benutzerordner |
@@ -552,6 +553,50 @@ Start, startet aber trotzdem. Das portable ZIP gehört deshalb auf ein lokales L
 - **Deinstallieren:** `sudo apt remove dispofold` oder `sudo dnf remove dispofold`. Die Daten in
   `~/.local/share/dispofold` bleiben.
 
+### Linux: AppImage
+
+Eine einzelne Datei, die ohne Installation und ohne Adminrechte läuft und GTK und WebKitGTK mitbringt. Gebaut
+auf Ubuntu 22.04, braucht es mindestens glibc 2.35: Auf älteren Systemen wie Debian 11, Ubuntu 20.04 oder RHEL,
+AlmaLinux und Rocky Linux 9 startet es nicht (dort das Flatpak nehmen).
+
+- **Starten:** `chmod +x Dispofold-<version>-linux-x86_64.AppImage`, dann `./Dispofold-<version>-linux-x86_64.AppImage`
+  (auf einem Rechner mit ARM-Prozessor die Datei mit `aarch64`). Das AppImage hängt sich dabei über FUSE ein (das
+  Programm `fusermount` aus dem Paket `fuse3` oder `fuse`, auf den meisten Desktops vorhanden). Ohne FUSE:
+  `./Dispofold-<version>-linux-x86_64.AppImage --appimage-extract-and-run`, dann entpackt es sich bei jedem Start
+  in einen temporären Ordner. Fehlt FUSE, bricht der gewöhnliche Start mit der englischen Meldung der Laufzeit ab:
+  „Cannot mount AppImage, please check your FUSE setup.“ (davor etwa „Error: No suitable fusermount binary found on
+  the $PATH“). Dann entweder das Paket `fuse3` installieren (`libfuse2` braucht dieses AppImage nicht, auch wenn die
+  verlinkte Seite es nennt) oder wie oben mit `--appimage-extract-and-run` starten. Einen Eintrag im Anwendungsmenü legt das AppImage selbst nicht an.
+- **Was das System haben muss:** Einige Bibliotheken bringt das AppImage absichtlich nicht mit, weil sie zum
+  Grafiktreiber oder zur Schriftdarstellung des Systems passen müssen: OpenGL, OpenGL ES und EGL, GBM (Mesa), DRM,
+  X11 und xcb (auch libSM, libICE), expat, fontconfig, freetype, harfbuzz, fribidi und com_err. Jeder Desktop hat
+  sie; ein Minimal-System ohne Desktop muss sie nachinstallieren:
+  - Debian/Ubuntu: `sudo apt install libegl1 libgles2 libgl1 libgl1-mesa-dri libgbm1 libdrm2 libx11-6 libx11-xcb1
+    libxcb1 libsm6 libice6 libexpat1 libfontconfig1 libfreetype6 libharfbuzz0b libfribidi0`
+  - Fedora: `sudo dnf install mesa-libEGL libglvnd-gles mesa-libGL mesa-dri-drivers mesa-libgbm libdrm libX11
+    libX11-xcb libxcb libSM libICE expat fontconfig freetype harfbuzz fribidi`
+  - openSUSE: `sudo zypper install Mesa-libEGL1 libglvnd Mesa-libGL1 Mesa-dri libgbm1 libdrm2 libX11-6 libX11-xcb1
+    libxcb1 libSM6 libICE6 libexpat1 fontconfig libfreetype6 libharfbuzz0 libfribidi0 libcom_err2`
+
+  Dazu mindestens eine Schrift (etwa DejaVu). Fehlt eine Bibliothek, bricht der Start mit „error while loading
+  shared libraries: …“ ab. EGL und OpenGL ES (`libEGL.so.1`, `libGLESv2.so.2`) lädt das Fenster erst beim Start,
+  und nur mit Grafikbeschleunigung; fehlt eine davon, nennt das Programm vor dem Fenster das Paket, das sie bringt.
+- **Oberfläche:** wie beim deb das Programmfenster, ohne Grafikbeschleunigung der Browser; `--window` und
+  `--browser` legen es fest.
+- **Update:** siehe [Updates](#updates). Der eingebaute Updater erneuert nur die Anwendung im Nutzerordner
+  (`~/.local/share/dispofold/versionen`); die AppImage-Datei selbst bleibt alt. Eine neue Laufzeit (Java, Fenster,
+  GTK/WebKitGTK) braucht eine neue AppImage-Datei: herunterladen und statt der alten starten, die Daten bleiben.
+- **Deinstallieren:** die Datei löschen. Die Daten in `~/.local/share/dispofold` bleiben.
+- **Neben dem AUR-Paket:** Beide nutzen dieselben Daten in `~/.local/share/dispofold`. Hat sich das AppImage
+  selbst auf eine neuere Version aktualisiert, verweigert das AUR-Paket den Start („Daten neuer“), bis es selbst
+  auf dieselbe Version nachgezogen ist.
+- **Nicht getestet:** echte Desktop-Umgebungen und Wayland (geprüft wird unter einem X-Server-Ersatz), das
+  Einhängen über FUSE außer auf Ubuntu 24.04 x86_64, ein echter Browser statt des Programmfensters (ohne
+  Grafikbeschleunigung oder mit `--browser`; geprüft ist nur, dass er ohne die Einrichtung des AppImage startet) und
+  Systeme ohne FUSE mit anderem Aufbau
+  als die Testsysteme (Ubuntu 24.04 und Container mit Debian 12, Ubuntu 22.04, Fedora 43, openSUSE Leap 16.0). Einzelheiten in
+  [release.md](release.md#appimage).
+
 ### Arch Linux: AUR
 
 - **Installieren:** `yay -S dispofold-bin` (oder ein anderes AUR-Hilfsprogramm; von Hand: `git clone
@@ -774,7 +819,8 @@ Für Benutzerinnen und Benutzer:
 
 Die Prüfsummen der übrigen Dateien stehen in `dispofold-<version>-linux-SHA256SUMS.txt`,
 `dispofold-<version>-linux-arm64-SHA256SUMS.txt`, `dispofold-<version>-macos-SHA256SUMS.txt` und (Server)
-`dispofold-<version>-SHA256SUMS.txt`; geprüft wird genauso. Die signierten `.rpm` (beide Architekturen) stehen,
+`dispofold-<version>-SHA256SUMS.txt`, die der AppImage-Dateien in `dispofold-<version>-appimage-SHA256SUMS.txt`;
+geprüft wird genauso. Die signierten `.rpm` (beide Architekturen) stehen,
 sobald es die [Paketquellen](#linux-deb-und-rpm) gibt, in `dispofold-<version>-rpm-SHA256SUMS.txt`, die
 apt-Dateien der Quelle in `dispofold-<version>-apt-SHA256SUMS.txt`.
 
