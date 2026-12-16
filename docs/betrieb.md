@@ -524,6 +524,10 @@ und `versionen\` mit eingespielten Updates):
 | Snap | `~/snap/dispofold/common/.local/share/dispofold` (siehe [Snap](snap.md#daten)) |
 | macOS | `~/Library/Application Support/Dispofold` |
 
+Welche Variante läuft und wo ihre Daten liegen, steht im Programm unter **Einstellungen > Updates**, „Dieses
+Programm“; beim Paket aus dem Microsoft Store der Ordner, in den Windows die Daten tatsächlich schreibt. Zwei
+Varianten auf demselben Rechner (etwa Setup und Store-Paket) haben getrennte Daten.
+
 Daneben legt das Programmfenster einen Ordner für den Zwischenspeicher der Webansicht an (unter Windows
 `%LOCALAPPDATA%\app.dispofold`). Er enthält keine Planungsdaten.
 

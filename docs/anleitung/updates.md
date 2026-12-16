@@ -68,6 +68,11 @@ installierte Version.
    (`dispofold-…-update.zip`) wählen, **Update einspielen**, die Rückfrage bestätigen. Dispofold startet danach
    neu.
 
+Ganz unten steht unter **Dieses Programm**, welche Ausgabe von Dispofold läuft (installiert, portabel, aus dem
+Microsoft Store, über eine Paketverwaltung, Flatpak oder AppImage) und in welchem Ordner ihre Daten liegen. Zwei
+Ausgaben auf demselben Rechner, etwa die installierte und die aus dem Microsoft Store, haben getrennte Daten: Was in
+der einen geplant ist, fehlt in der anderen.
+
 Jedes Update-Paket ist signiert; ein verändertes oder fremdes Paket lehnt das Programm ab und arbeitet mit der
 bisherigen Version weiter. Startet eine neue Version nicht, kehrt Dispofold von selbst zur vorigen zurück und sagt
 das beim nächsten Start. Die Meldungen dazu stehen unter
