@@ -817,6 +817,79 @@ class RestoreTest {
                 .statusCode(409).body("code", equalTo("masterdata.conflict"));
     }
 
+    /** The rules stored as they are read (on a new database: stored at all). */
+    void saveRules() {
+        given().contentType(ContentType.JSON).body(given().get("/api/rules").then().extract().asString())
+                .put("/api/rules").then().statusCode(200);
+    }
+
+    @Test
+    void aSaveReachesTheLimitItself() throws Exception {
+        month();
+        try {
+            sql("update period set revision = " + (RestoreSchema.MAX_REVISION - 1) + " where ym = '" + MONTH + "'");
+            assertThat(put(MONTH, RestoreSchema.MAX_REVISION - 1, 200)).isEqualTo(RestoreSchema.MAX_REVISION);
+        } finally {
+            sql("update period set revision = 1 where ym = '" + MONTH + "'");
+        }
+    }
+
+    @Test
+    void aFloorAtTheLimitAloneRefusesARestore() throws Exception {
+        byte[] file = backup();
+        long floor = floor();
+        try {
+            sql("update revision_floor set revision = " + RestoreSchema.MAX_REVISION + " where id = 1");
+            JsonNode before = rows();
+            long kept = autoBackups();
+            restore(file, PASSWORD).then().statusCode(409).body("code", equalTo("data.revisionLimit"));
+            assertThat(rows()).isEqualTo(before);
+            assertThat(autoBackups()).isEqualTo(kept);
+        } finally {
+            sql("update revision_floor set revision = " + floor + " where id = 1");
+        }
+    }
+
+    @Test
+    void rulesAndMasterDataAtTheLimitAreNotSaved() throws Exception {
+        saveRules();
+        try {
+            sql("update rules set revision = " + RestoreSchema.MAX_REVISION + " where id = 1");
+            given().contentType(ContentType.JSON).body(given().get("/api/rules").then().extract().asString())
+                    .put("/api/rules").then().statusCode(409).body("code", equalTo("data.revisionLimit"));
+            sql("update dataset set revision = " + RestoreSchema.MAX_REVISION);
+            JsonNode before = rows();
+            // the edit of master data and the import
+            given().contentType(ContentType.JSON).header("If-Match", RestoreSchema.MAX_REVISION)
+                    .body(Map.of("id", "AN", "name", "Anders", "color", "#0F766E")).put("/api/dataset/areas/AN")
+                    .then().statusCode(409).body("code", equalTo("data.revisionLimit"));
+            given().post("/api/import/demo?replace=true").then().statusCode(409)
+                    .body("code", equalTo("data.revisionLimit"));
+            assertThat(rows()).isEqualTo(before);
+        } finally {
+            sql("update rules set revision = 1 where id = 1");
+            sql("update dataset set revision = 1, imported_revision = 1");
+        }
+    }
+
+    @Test
+    void aRestoreWhoseAuxiliarySchemaCannotBeDroppedStillAnswersAndTheNextOneWorks() throws Exception {
+        byte[] file = backup();
+        RestoreSchema real = io.quarkus.arc.ClientProxy.unwrap(schema);
+        DataSource was = real.dataSource;
+        try {
+            // the drop before loading works, the one after the restore fails
+            real.dataSource = failing(was, false, 1);
+            restore(file, PASSWORD).then().statusCode(200);
+        } finally {
+            real.dataSource = was;
+        }
+        assertThat(auxSchemas()).isOne();
+        // the next one drops what was left before it loads
+        restore(file, PASSWORD).then().statusCode(200);
+        assertThat(auxSchemas()).isZero();
+    }
+
     /** The month {@link #MONTH} stored, whatever ran before. */
     void month() {
         put(MONTH, revision("/api/periods/" + MONTH), 200);
@@ -951,7 +1024,9 @@ class RestoreTest {
 
     @Test
     void twoRestoresInARowRaiseTheRevisionsByOneEach() throws Exception {
+        // a month and stored rules, as on a new database: whatever ran before
         month();
+        saveRules();
         byte[] file = backup();
         restore(file, PASSWORD).then().statusCode(200);
         long first = revision("/api/periods/" + MONTH);
