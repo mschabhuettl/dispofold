@@ -132,7 +132,7 @@ class StoreRollbackTest {
                     .isPresent();
         }
         ClientProxy.unwrap(store).dataSource = was;
-        // more than the pool holds (20): had one of them stayed taken, the pool would have run dry
+        // fifty: more than the 20 connections of the pool (max-size by default)
         store.savePeriod(period("2041-09"));
         assertThat(broken).hasSize(50);
         await().atMost(Duration.ofSeconds(10)).until(() -> FailingConnections.sessions() <= before);

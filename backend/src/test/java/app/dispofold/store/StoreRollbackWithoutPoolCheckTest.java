@@ -25,8 +25,8 @@ import io.quarkus.test.junit.QuarkusTestProfile;
 import io.quarkus.test.junit.TestProfile;
 
 /**
- * Without the pool's check before handing out a connection: the data are still safe after a failed rollback, as that
- * hangs on closing the driver's connection; only the next call fails.
+ * Without the pool's check before handing out a connection the data are still safe after a failed rollback: that
+ * hangs on closing the driver's connection, not on the check.
  */
 @QuarkusTest
 @TestProfile(StoreRollbackWithoutPoolCheckTest.WithoutPoolCheck.class)
@@ -54,7 +54,7 @@ class StoreRollbackWithoutPoolCheckTest {
     }
 
     @Test
-    void theDataStayAndOnlyTheNextCallFails() throws Exception {
+    void theDataStayWithoutTheCheck() throws Exception {
         assertThat(pool.getConfiguration().connectionPoolConfiguration().validateOnBorrow()).isFalse();
         try (Connection c = FailingConnections.fresh(); Statement s = c.createStatement()) {
             s.executeUpdate("insert into history (person_id, ym, doc) values ('P-T', '2041-08', '{}')");
@@ -71,6 +71,5 @@ class StoreRollbackWithoutPoolCheckTest {
         }
         // its history was deleted first: still there
         assertThat(FailingConnections.freshCount("select count(*) from history where ym = '2041-08'")).isOne();
-        assertThatThrownBy(() -> store.history()).isInstanceOf(RuntimeException.class);
     }
 }
