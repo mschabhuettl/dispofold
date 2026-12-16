@@ -335,7 +335,7 @@ höchstens 64 KiB.
 
 **Kopf** (`manifest.json`, UTF-8, ohne Passwort lesbar, aber erst nach dem ersten geprüften Block verwendet):
 
-```json
+```text
 {
   "format": "dispofold/backup", "version": 1,
   "created": "2027-01-02T08:00:00Z", "program": "0.58.0", "schema": "10", "edition": "server",
@@ -372,7 +372,7 @@ Tag nicht passen (`backup.unreadable`); beides ist nicht zu unterscheiden. Entpa
 **Klartext:** ein JSON-Dokument (UTF-8) mit den Zeilen aller Tabellen, nach Namen geordnet, die Zeilen nach
 dem Primärschlüssel:
 
-```json
+```text
 { "tables": [
   { "name": "dataset", "columns": ["id", "doc", "updated", "revision", "imported_revision", "ids", "baseline"],
     "rows": [[1, "{…}", "2027-01-02T08:00:00Z", 3, 2, null, "{…}"]] },

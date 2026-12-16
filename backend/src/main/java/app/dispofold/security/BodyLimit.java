@@ -48,7 +48,13 @@ public class BodyLimit {
                 status = 411;
             }
             if (status != 0) {
-                ctx.response().putHeader("Connection", "close").setStatusCode(status).end();
+                if (ctx.request().version() == HttpVersion.HTTP_2) {
+                    // no Connection header in HTTP/2 (a client refuses such an answer); after the answer the stream
+                    // is reset with NO_ERROR, so the client stops sending the body (RFC 9113, 8.1)
+                    ctx.response().setStatusCode(status).end().onSuccess(v -> ctx.response().reset(0));
+                } else {
+                    ctx.response().putHeader("Connection", "close").setStatusCode(status).end();
+                }
                 return;
             }
             ctx.next();
