@@ -394,8 +394,12 @@ die Datenbank wieder schließen):
 | PostgreSQL (Server) | 384 MiB Heap | 320 MiB Heap |
 | H2 (Desktop-Programm) | 384 MiB Heap | 192 MiB Heap |
 
-Mit H2 und knapp zu wenig Speicher (320 MiB im ASCII-Fall) endete der Lauf nicht mit einem Fehler, sondern blieb
-beim Schließen der Datenbank hängen.
+Gemessen mit H2: Bei knappem Speicher scheiterten Wiederherstellen und Sichern nicht sauber mit einer
+Fehlermeldung, sondern wurden sehr langsam. Im Build war der Lauf mit 320 MiB (ASCII) nach 2 Minuten nicht fertig und
+wurde abgebrochen; auf einem anderen Rechner blieb er auch mit 384 MiB nach dem Laden und Schreiben beim Schließen der
+Datenbank hängen. Bei knappem Speicher kann die Desktop-Datenbank also sehr langsam werden, statt sauber zu scheitern.
+Nur Speichern und Lesen derselben Zeile, ohne Sicherung, scheiterte bei zu wenig Speicher dagegen sofort mit einem
+Fehler.
 
 Der Container des Backends braucht für so große Datenbestände mindestens so viel Speicher für Java zusätzlich zum
 gewöhnlichen Bedarf des Programms; Java bekommt dort 75 % des Speichers des Containers (`JAVA_OPTS`). Das

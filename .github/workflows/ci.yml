@@ -827,7 +827,8 @@ jobs:
       - name: Smoke test
         # Runs inside the stack's network: on a runner whose jobs are containers, localhost is not the host.
         run: |
-          docker run --rm -i -e CI_USER -e CI_PASSWORD --network "${COMPOSE_PROJECT_NAME}_default" \
+          docker run --rm -i -e CI_USER -e CI_PASSWORD -e SMOKE_BACKEND=http://backend:8080 \
+            --network "${COMPOSE_PROJECT_NAME}_default" \
             alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f \
             sh -c 'apk add -q --no-cache bash curl && bash -s http://frontend:8080 "$CI_USER" "$CI_PASSWORD"' < scripts/smoke-test.sh
       - name: Logs on failure

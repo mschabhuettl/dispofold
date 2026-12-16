@@ -11,7 +11,7 @@ MONTH=${4:-2027-01}
 LIMIT=${SMOKE_TIME_LIMIT:-60}
 JAR=$(mktemp)
 OUT=$(mktemp -d)
-trap 'rm -f "$JAR"; rm -rf "${OUT:?}"' EXIT
+trap 'rm -f "$JAR" "$JAR.backend"; rm -rf "${OUT:?}"' EXIT
 
 anonymous=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/me")
 echo "without login: $anonymous"
@@ -54,6 +54,17 @@ checked=$(curl -fsS -b "$JAR" -H 'Content-Type: application/octet-stream' \
   --data-binary @"$OUT/sicherung.dfsicherung" "$BASE/api/backup/check")
 echo "backup: $(wc -c < "$OUT/sicherung.dfsicherung") bytes, check: $(echo "$checked" | head -c 120)"
 echo "$checked" | grep -q '"verified":true' || { echo "FAILED: the backup does not check"; exit 1; }
+# the backend's download asks a proxy not to buffer it (the web server hides the header from the client, so this
+# asks the backend itself, at SMOKE_BACKEND such as http://backend:8080 in the stack's network)
+if [ -n "${SMOKE_BACKEND:-}" ]; then
+  curl -fsS -c "$JAR.backend" -o /dev/null -d "j_username=$USER_NAME&j_password=$PASSWORD" \
+    "$SMOKE_BACKEND/j_security_check"
+  buffering=$(curl -fsS -b "$JAR.backend" -H 'Content-Type: application/json' -D - -o /dev/null \
+    -d '{"password":"ein Passwort des Rauchtests"}' "$SMOKE_BACKEND/api/backup" | tr -d '\r' \
+    | grep -i '^x-accel-buffering:' || true)
+  echo "backup download from the backend: $buffering"
+  [ "${buffering,,}" = "x-accel-buffering: no" ] || { echo "FAILED: the backup download may be buffered"; exit 1; }
+fi
 api -X POST -d "{\"seed\":1,\"timeLimitSeconds\":$LIMIT}" "$BASE/api/plans/$MONTH/solve" >/dev/null
 
 for _ in $(seq 1 $((LIMIT + 120))); do
