@@ -117,7 +117,8 @@ public final class BackupFile {
     public static final BackupFile LIMITS = new BackupFile(MAX_FILE, MAX_PLAIN);
 
     private static final ObjectMapper MAPPER = new ObjectMapper()
-            .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION);
+            .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
+            .enable(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     private static final SecureRandom RANDOM = new SecureRandom();
 
     final long maxFile;
@@ -255,7 +256,11 @@ public final class BackupFile {
                 CountingInput counted = new CountingInput(content, maxPlain);
                 sink.read(o.header, counted);
                 counted.transferTo(OutputStream.nullOutputStream());
-                // one zlib stream and nothing after it; every block to the end mark
+                // one whole zlib stream (not one that stopped for a dictionary) and nothing after it; every block
+                // to the end mark
+                if (!inflater.finished()) {
+                    throw new Refused(unreadable());
+                }
                 if (inflater.getRemaining() != 0 || blocks.read() >= 0) {
                     throw invalid("Inhalt");
                 }

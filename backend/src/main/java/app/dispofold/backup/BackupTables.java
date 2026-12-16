@@ -63,7 +63,8 @@ public final class BackupTables {
     /** Columns per table at most. */
     static final int MAX_COLUMNS = 256;
     /** Rows fetched per step from the database while writing. */
-    static final int FETCH = 100;
+    /** Rows per step of the cursor: one, as a single row may carry values of up to {@link #MAX_VALUE} each. */
+    static final int FETCH = 1;
 
     /** A factory whose parsers take strings of up to {@code maxValue} UTF-16 units. */
     static JsonFactory factory(int maxValue) {

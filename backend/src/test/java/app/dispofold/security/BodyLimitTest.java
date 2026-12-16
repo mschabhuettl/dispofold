@@ -129,7 +129,8 @@ class BodyLimitTest {
                             || m.isAnnotationPresent(jakarta.ws.rs.DELETE.class)
                             || m.isAnnotationPresent(jakarta.ws.rs.OPTIONS.class);
                     for (java.lang.reflect.Parameter p : m.getParameters()) {
-                        if (noBody && p.getAnnotations().length == 0 && !CONTEXT.contains(p.getType())) {
+                        if (noBody && !CONTEXT.contains(p.getType()) && java.util.Arrays.stream(p.getAnnotations())
+                                .noneMatch(a -> NOT_BODY.contains(a.annotationType().getSimpleName()))) {
                             found.add(type.getSimpleName() + "." + m.getName());
                         }
                     }
@@ -138,6 +139,14 @@ class BodyLimitTest {
         }
         assertThat(found).isEmpty();
     }
+
+    /**
+     * Annotations of parameters that are no body (of JAX-RS and RESTEasy Reactive); any other parameter, also one
+     * with only {@code @Valid}, {@code @FormParam} or {@code @RestForm}, is the body.
+     */
+    static final java.util.Set<String> NOT_BODY = java.util.Set.of("PathParam", "QueryParam", "HeaderParam",
+            "CookieParam", "MatrixParam", "BeanParam", "Context", "RestPath", "RestQuery",
+            "RestHeader", "RestCookie", "RestMatrix");
 
     /** Parameters that are no body. */
     static final java.util.Set<Class<?>> CONTEXT = java.util.Set.of(jakarta.ws.rs.core.SecurityContext.class,

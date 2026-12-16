@@ -5,6 +5,8 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -59,14 +61,27 @@ public class BackupResource {
     @Consumes(MediaType.APPLICATION_JSON)
     @jakarta.ws.rs.Produces(MediaType.APPLICATION_OCTET_STREAM)
     public Response backup(Request request) throws IOException, SQLException {
+        // the file goes and the turn is free when the response ends, also if it never reaches the writer and if the
+        // client left while the backup was written (the handler comes first: an end before it is not told again)
+        AtomicReference<BackupService.Download> written = new AtomicReference<>();
+        AtomicBoolean ended = new AtomicBoolean();
+        context.addEndHandler(done -> {
+            ended.set(true);
+            BackupService.Download d = written.get();
+            if (d != null) {
+                d.close();
+            }
+        });
         BackupService.Download download;
         try {
             download = service.backup(request == null ? null : request.password());
         } catch (BackupException e) {
             throw error(e);
         }
-        // the file goes and the turn is free when the response ends, also if it never reaches the writer
-        context.addEndHandler(done -> download.close());
+        written.set(download);
+        if (ended.get()) {
+            download.close();
+        }
         StreamingOutput body = out -> {
             try (download) {
                 Files.copy(download.file(), out);

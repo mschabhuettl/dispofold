@@ -54,6 +54,9 @@ public class BackupService {
     static final List<String> PREFIXES = List.of("sichern-", "pruefen-", "wiederherstellen-");
     private static final Logger LOG = Logger.getLogger(BackupService.class);
 
+    /** Tests only: runs after a backup was written, before it is handed over. */
+    static volatile Runnable afterWrite;
+
     /**
      * One backup, check or restore at a time in the whole program (backup.busy), so at most one temporary file and one
      * auxiliary schema.
@@ -97,17 +100,25 @@ public class BackupService {
         checkPassword(password);
         take();
         Download download = null;
+        boolean done = false;
         try {
             download = new Download(tempFile("sichern-"));
             download.created = write(download.file, password).created();
-            return download;
-        } catch (IOException | BackupException | SQLException | RuntimeException e) {
-            if (download != null) {
-                download.close();
-            } else {
-                turn.release();
+            Runnable after = afterWrite;
+            if (after != null) {
+                after.run();
             }
-            throw e;
+            done = true;
+            return download;
+        } finally {
+            // whatever went wrong, an Error too: the file goes, the turn is free
+            if (!done) {
+                if (download != null) {
+                    download.close();
+                } else {
+                    turn.release();
+                }
+            }
         }
     }
 
@@ -207,22 +218,29 @@ public class BackupService {
     }
 
     /** At start: removes what an earlier run left in the folder of the temporary files (only its own files). */
-    void onStart(@Observes StartupEvent event) throws IOException {
+    void onStart(@Observes StartupEvent event) {
         cleanTemporary();
     }
 
-    void cleanTemporary() throws IOException {
+    void cleanTemporary() {
         if (!Files.isDirectory(temp)) {
             return;
         }
+        // what cannot be removed stays; the start goes on
         try (DirectoryStream<Path> files = Files.newDirectoryStream(temp, "*.dfsicherung")) {
             for (Path f : files) {
                 String name = f.getFileName().toString();
                 if (PREFIXES.stream().anyMatch(name::startsWith)
                         && Files.isRegularFile(f, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
-                    Files.delete(f);
+                    try {
+                        Files.delete(f);
+                    } catch (IOException e) {
+                        LOG.warnf("Temporary backup file %s not removed: %s", f, e.getMessage());
+                    }
                 }
             }
+        } catch (IOException | java.nio.file.DirectoryIteratorException e) {
+            LOG.warnf("Folder of temporary backup files %s not cleared: %s", temp, e.getMessage());
         }
     }
 
@@ -273,6 +291,10 @@ public class BackupService {
         byte[] bytes = null;
         try {
             bytes = Base64.getDecoder().decode(header);
+            // with its padding and nothing else: the one form of these bytes
+            if (!Base64.getEncoder().encodeToString(bytes).equals(header)) {
+                throw BackupFile.invalid("Passwort");
+            }
             return StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
                     .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString();
         } catch (IllegalArgumentException | CharacterCodingException e) {

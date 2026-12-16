@@ -229,7 +229,8 @@ class BackupTablesTest {
             BackupTables.dump(counting, "a", g);
         }
         assertThat(queries.get()).isEqualTo(2);
-        assertThat(sizes).allSatisfy(n -> assertThat(n).isBetween(1, 1000));
+        // one row at a time: a single row may carry values of up to 32 Mi characters each
+        assertThat(sizes).allSatisfy(n -> assertThat(n).isEqualTo(1));
     }
 
     byte[] dump(String schema, int maxValue) throws Exception {

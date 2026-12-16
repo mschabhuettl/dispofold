@@ -143,6 +143,14 @@ def main():
         counter += 1
         if last:
             break
-    sys.stdout.buffer.write(zlib.decompress(bytes(plain)))
+    # exactly one complete zlib stream, nothing after it
+    z = zlib.decompressobj()
+    try:
+        content = z.decompress(bytes(plain)) + z.flush()
+    except zlib.error:
+        refuse('zlib')
+    if not z.eof or z.unused_data:
+        refuse('zlib')
+    sys.stdout.buffer.write(content)
 
 main()
