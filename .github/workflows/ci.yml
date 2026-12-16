@@ -37,6 +37,7 @@ jobs:
           scripts/check-repo.sh
           scripts/test-check-repo.sh
           scripts/ci/test-apt-sources.sh
+          scripts/ci/test-retry.sh
           scripts/test-fetch-maven.sh
       - name: Tags of the images and the Docker Hub description
         run: |

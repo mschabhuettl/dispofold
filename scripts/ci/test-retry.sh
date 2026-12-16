@@ -1,0 +1,195 @@
+#!/usr/bin/env bash
+# Self-test of the retries against outside servers, with stand-ins for the commands and no pauses:
+# scripts/ci/retry.sh (tries, exit code, the try's number) and scripts/ci/container-packages.sh with apt-get and with
+# dnf (a fresh list before each install, the lists emptied before each try, red with the message after the third
+# failure; for Ubuntu on amd64 the third try from one mirror: the runner's, or the fixed one) and
+# flatpak/lint.sh (again only when appid-url-not-reachable is the only error); the pauses of Maven in
+# flatpak/generate-sources.sh, a fourth try only in the release run, which flatpak.yml tells it.
+# shellcheck disable=SC2016,SC2034,SC2329 # the conditions in single quotes are evaluated by check()
+set -euo pipefail
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+WORK=$(mktemp -d)
+trap 'rm -rf "${WORK:?}"' EXIT
+fail=0
+check() { if eval "$2"; then echo "ok    $1"; else echo "FAIL  $1"; fail=1; fi; }
+calls() { if [ -f "$WORK/calls" ]; then wc -l < "$WORK/calls"; else echo 0; fi; }
+
+# a command that fails until its call number reaches $SUCCEED_AT (0: never), with exit code 7
+cat > "$WORK/flaky" <<'SH'
+#!/usr/bin/env bash
+echo "$* try=$RETRY_TRY" >> "$CALLS"
+n=$(wc -l < "$CALLS")
+[ "$SUCCEED_AT" != 0 ] && [ "$n" -ge "$SUCCEED_AT" ] && exit 0
+exit 7
+SH
+chmod +x "$WORK/flaky"
+export CALLS=$WORK/calls
+retry() {
+  rm -f "$WORK/calls"
+  code=0
+  SUCCEED_AT=$1 "$ROOT/scripts/ci/retry.sh" "$2" "$WORK/flaky" x 2> "$WORK/err" || code=$?
+}
+retry 1 "0 0"
+check "retry: success at once, one try" '[ "$code" = 0 ] && [ "$(calls)" = 1 ]'
+retry 3 "0 0"
+check "retry: success at the third of three tries, each told its number" \
+  '[ "$code" = 0 ] && [ "$(calls)" = 3 ] && [ "$(cut -d= -f2 "$WORK/calls" | paste -sd,)" = 1,2,3 ]'
+retry 0 "0 0"
+check "retry: three failures, the last exit code" '[ "$code" = 7 ] && [ "$(calls)" = 3 ] && grep -q "try 2 of 3" "$WORK/err"'
+retry 4 "0 0 0"
+check "retry: four pauses given, success at the fourth try" '[ "$code" = 0 ] && [ "$(calls)" = 4 ]'
+
+# container-packages.sh: only stand-ins of the package tools in PATH, next to the few commands it needs
+mkdir -p "$WORK/tools"
+for c in bash rm sleep dirname wc ls grep touch awk sed paste; do ln -s "$(command -v "$c")" "$WORK/tools/$c"; done
+stand_in() { # <name> <fail until call>: logs "<name> <arguments>" and the files in the lists
+  mkdir -p "$WORK/bin-$1"
+  cat > "$WORK/bin-$1/$1" <<SH
+#!/usr/bin/env bash
+uris=
+[ ! -f "\$APT_SOURCES/ubuntu.sources" ] || uris=" uris=\$(grep '^URIs:' "\$APT_SOURCES/ubuntu.sources" | sed 's/^URIs: //' | paste -sd,)"
+echo "$1 \$* lists=\$(ls -A "\$APT_LISTS" | wc -l)\$uris" >> "\$CALLS"
+case "\$*" in *install*) n=\$(grep -c install "\$CALLS"); [ "\$n" -ge "\$SUCCEED_AT" ] && [ "\$SUCCEED_AT" != 0 ] || exit 100 ;; esac
+[ "$1" != apt-get ] || [ "\$*" = "\${*#*update}" ] || touch "\$APT_LISTS/list-\$RANDOM"
+exit 0
+SH
+  chmod +x "$WORK/bin-$1/$1"
+}
+stand_in apt-get
+stand_in dnf
+printf '#!/usr/bin/env bash\necho "$ARCH"\n' > "$WORK/bin-apt-get/dpkg"
+chmod +x "$WORK/bin-apt-get/dpkg"
+packages() { # <tool> <install succeeds at try>
+  rm -f "$WORK/calls"
+  rm -rf "$WORK/lists"
+  mkdir "$WORK/lists"
+  touch "$WORK/lists/old"
+  code=0
+  PATH="$WORK/bin-$1:$WORK/tools" APT_LISTS=$WORK/lists PACKAGE_PAUSES="0 0" SUCCEED_AT=$2 \
+    "$ROOT/scripts/ci/container-packages.sh" flatpak ostree > "$WORK/out" 2>&1 || code=$?
+}
+packages apt-get 1
+check "apt: update with emptied lists, then install, once" \
+  '[ "$code" = 0 ] && [ "$(calls)" = 2 ] && grep -q "^apt-get -o Acquire::Retries=3 update -qq lists=0$" "$WORK/calls" && grep -q "^apt-get -o Acquire::Retries=3 install -y -qq flatpak ostree lists=1$" "$WORK/calls"'
+packages apt-get 3
+check "apt: install fails twice, three updates each on emptied lists, green" \
+  '[ "$code" = 0 ] && [ "$(grep -c "update -qq lists=0$" "$WORK/calls")" = 3 ] && [ "$(grep -c install "$WORK/calls")" = 3 ]'
+packages apt-get 0
+check "apt: three failures, red with the message" \
+  '[ "$code" = 1 ] && [ "$(grep -c install "$WORK/calls")" = 3 ] && grep -qx "::error::package mirror not in sync after 3 attempts; external, re-run later" "$WORK/out"'
+packages dnf 2
+check "dnf: clean, install; again after a failure, green" \
+  '[ "$code" = 0 ] && [ "$(grep -c "^dnf clean all" "$WORK/calls")" = 2 ] && [ "$(grep -c "^dnf -y -q install flatpak ostree" "$WORK/calls")" = 2 ]'
+packages dnf 0
+check "dnf: three failures, red with the message" \
+  '[ "$code" = 1 ] && [ "$(grep -c install "$WORK/calls")" = 3 ] && grep -q "package mirror not in sync after 3 attempts" "$WORK/out"'
+rm -f "$WORK/calls"
+code=0
+PATH="$WORK/tools" PACKAGE_PAUSES="0 0" "$ROOT/scripts/ci/container-packages.sh" flatpak > "$WORK/out" 2>&1 || code=$?
+check "neither apt-get nor dnf: red" '[ "$code" = 1 ] && grep -q "neither apt-get nor dnf" "$WORK/out"'
+
+# Ubuntu: the third try from one mirror (the sources of the image ubuntu:24.04)
+ubuntu() { # <install succeeds at try> <mirror file content, or "missing"> <architecture>
+  rm -rf "$WORK/sources"
+  mkdir "$WORK/sources"
+  cat > "$WORK/sources/ubuntu.sources" <<'SRC'
+Types: deb
+URIs: http://archive.ubuntu.com/ubuntu/
+Suites: noble noble-updates noble-backports
+Components: main universe restricted multiverse
+Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+
+Types: deb
+URIs: http://security.ubuntu.com/ubuntu/
+Suites: noble-security
+Components: main universe restricted multiverse
+Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+SRC
+  rm -f "$WORK/mirrors.txt"
+  [ "$2" = missing ] || printf '%b' "$2" > "$WORK/mirrors.txt"
+  export APT_SOURCES=$WORK/sources PACKAGE_MIRRORS=$WORK/mirrors.txt ARCH=$3
+  packages apt-get "$1"
+  unset APT_SOURCES PACKAGE_MIRRORS ARCH
+}
+standard=http://archive.ubuntu.com/ubuntu/,http://security.ubuntu.com/ubuntu/
+ubuntu 3 'http://azure.archive.ubuntu.com/ubuntu/\tpriority:1\nhttps://archive.ubuntu.com/ubuntu/\tpriority:2\n' amd64
+check "ubuntu: tries 1 and 2 from the standard sources, the third from the runner's first mirror, logged" \
+  '[ "$code" = 0 ] && [ "$(grep -c "install.*uris=$standard$" "$WORK/calls")" = 2 ] && grep -q "install.*uris=http://azure.archive.ubuntu.com/ubuntu/,http://azure.archive.ubuntu.com/ubuntu/$" "$WORK/calls" && grep -qx "container-packages: installed at try 3 of 3, from the mirror http://azure.archive.ubuntu.com/ubuntu/" "$WORK/out"'
+check "ubuntu: the signatures stay checked (Signed-By kept, nothing trusted)" \
+  '[ "$(grep -c "^Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg$" "$WORK/sources/ubuntu.sources")" = 2 ] && ! grep -qi trusted "$WORK/sources/ubuntu.sources"'
+ubuntu 1 'http://azure.archive.ubuntu.com/ubuntu/\tpriority:1\n' amd64
+check "ubuntu: green at once, from the standard sources, logged" \
+  '[ "$code" = 0 ] && grep -q "uris=$standard$" "$WORK/calls" && grep -qx "container-packages: installed at try 1 of 3, from the standard sources" "$WORK/out"'
+ubuntu 3 missing amd64
+check "ubuntu: no mirror file, amd64: Azure's mirror" 'grep -q "from the mirror http://azure.archive.ubuntu.com/ubuntu/$" "$WORK/out"'
+ubuntu 3 '' amd64
+check "ubuntu: empty mirror file: the fixed mirror" 'grep -q "from the mirror http://azure.archive.ubuntu.com/ubuntu/$" "$WORK/out"'
+ubuntu 3 '# comment\nnot a url\n' amd64
+check "ubuntu: no URL in the file: the fixed mirror" 'grep -q "from the mirror http://azure.archive.ubuntu.com/ubuntu/$" "$WORK/out"'
+ubuntu 3 'https://mirror.example/ubuntu/\tpriority:1\n' amd64
+check "ubuntu: https first (no certificates yet in the image): the fixed http mirror" \
+  'grep -q "from the mirror http://azure.archive.ubuntu.com/ubuntu/$" "$WORK/out"'
+ubuntu 3 'http://azure.archive.ubuntu.com/ubuntu/\tpriority:1\n' arm64
+check "ubuntu on arm64: no mirror, the third try from the standard sources" \
+  'grep -qx "container-packages: installed at try 3 of 3, from the standard sources" "$WORK/out" && [ "$(grep -c "uris=$standard$" "$WORK/calls")" = 6 ]'
+export PACKAGE_MIRRORS=$WORK/mirrors.txt ARCH=amd64
+APT_SOURCES=$WORK/none packages apt-get 3
+unset PACKAGE_MIRRORS ARCH
+check "ubuntu without ubuntu.sources: the third try unchanged, not red" \
+  '[ "$code" = 0 ] && grep -qx "container-packages: installed at try 3 of 3, from the standard sources" "$WORK/out"'
+check "remote-test-container.sh mounts the runner's file where PACKAGE_MIRRORS points" \
+  'grep -q "PACKAGE_MIRRORS=/run/runner-apt-mirrors.txt" "$ROOT/flatpak/remote-test-container.sh" && grep -q "/etc/apt/apt-mirrors.txt:/run/runner-apt-mirrors.txt:ro" "$ROOT/flatpak/remote-test-container.sh"'
+
+ubuntu 0 'http://azure.archive.ubuntu.com/ubuntu/\n' amd64
+check "ubuntu: the mirror fails too, red with the message" \
+  '[ "$code" = 1 ] && grep -qx "::error::package mirror not in sync after 3 attempts; external, re-run later" "$WORK/out"'
+mkdir -p "$WORK/sources"
+printf 'URIs: http://deb.debian.org/debian\n' > "$WORK/sources/ubuntu.sources"
+APT_SOURCES=$WORK/sources packages apt-get 3
+check "without PACKAGE_MIRRORS (Debian): the third try unchanged" \
+  'grep -qx "container-packages: installed at try 3 of 3, from the standard sources" "$WORK/out" && [ "$(grep -c "uris=http://deb.debian.org/debian$" "$WORK/calls")" = 6 ]'
+
+# flatpak/lint.sh: a stand-in of flatpak that prints the linter's answer for its call number (LINT_1, LINT_2, ...;
+# an empty one is a clean lint) and fails with it
+mkdir -p "$WORK/bin-lint"
+cat > "$WORK/bin-lint/flatpak" <<'SH'
+#!/usr/bin/env bash
+echo "$*" >> "$CALLS"
+n=$(wc -l < "$CALLS")
+var=LINT_$n
+[ -n "${!var:-}" ] || exit 0
+printf '%s\n' "${!var}"
+exit 1
+SH
+chmod +x "$WORK/bin-lint/flatpak"
+url='{"errors": ["appid-url-not-reachable"], "info": ["appid-url-not-reachable: Tried https://github.com/x | Status: 504"]}'
+other='{"errors": ["appstream-missing-screenshots"]}'
+both='{"errors": ["appid-url-not-reachable", "appstream-missing-screenshots"]}'
+lint() {
+  rm -f "$WORK/calls"
+  code=0
+  env "$@" PATH="$WORK/bin-lint:$PATH" LINT_PAUSE=0 "$ROOT/flatpak/lint.sh" repo flatpak/repo > "$WORK/out" 2> "$WORK/err" || code=$?
+}
+lint LINT_1="$url" LINT_2="$url" LINT_3="$url" LINT_4="$url"
+check "lint: only appid-url-not-reachable, three tries, red" '[ "$code" = 1 ] && [ "$(calls)" = 3 ] && grep -q "try 2 of 3" "$WORK/err"'
+lint LINT_1="$url"
+check "lint: only appid-url-not-reachable, clean at the second try, green" '[ "$code" = 0 ] && [ "$(calls)" = 2 ]'
+lint LINT_1="$both" LINT_2=
+check "lint: appid-url-not-reachable and another error, red at once" '[ "$code" = 1 ] && [ "$(calls)" = 1 ] && grep -q appstream-missing-screenshots "$WORK/out"'
+lint LINT_1="$other" LINT_2=
+check "lint: another error alone, red at once" '[ "$code" = 1 ] && [ "$(calls)" = 1 ]'
+lint LINT_1="not json" LINT_2=
+check "lint: an answer that is not JSON, red at once" '[ "$code" = 1 ] && [ "$(calls)" = 1 ]'
+lint LINT_1=
+check "lint: clean, once" '[ "$code" = 0 ] && [ "$(calls)" = 1 ] && grep -q "^run --command=flatpak-builder-lint org.flatpak.Builder repo flatpak/repo$" "$WORK/calls"'
+
+# the pauses of Maven: the lines of flatpak/generate-sources.sh that choose them, run on their own
+maven_pauses() { FLATPAK_RELEASE=$1 bash -c "$(grep -E '^(pauses=|if \[ "\$\{FLATPAK_RELEASE)' "$ROOT/flatpak/generate-sources.sh")"'; echo "$pauses"'; }
+check "maven: three tries outside the release" '[ "$(maven_pauses "")" = "60 180" ] && [ "$(maven_pauses false)" = "60 180" ]'
+check "maven: four tries in the release run" '[ "$(maven_pauses true)" = "60 180 300" ]'
+check "maven: generate-sources.sh runs Maven with these pauses" \
+  'grep -q "scripts/ci/retry.sh\" \"\$pauses\" ./mvnw" "$ROOT/flatpak/generate-sources.sh"'
+check "maven: flatpak.yml hands the release input to the lists" \
+  'grep -B3 "run: MAVEN_REPO=~/flatpak-m2 flatpak/generate-sources.sh" "$ROOT/.github/workflows/flatpak.yml" | grep -qF "FLATPAK_RELEASE: \${{ inputs.release }}"'
+
+exit "$fail"
