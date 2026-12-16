@@ -85,14 +85,14 @@ solche Bereiche nennt der Bericht nicht. Mit der Höchstbesetzung „wie Minimum
 das Maximum das Minimum. Ohne die Option bleibt der Bedarf, wie er war. Datensatz, Bericht als CSV und Warnungen nennen neue Bereiche nicht;
 der Abschnitt im Bericht und der Satz oben stehen nur auf der Seite.
 
-**Anteil jeder Schicht in der Historie** (ab 0.30.0, ohne Option): Die Erweiterung zählt die Dienste der
+**Anteil jeder Schicht in der Historie:** (ab 0.30.0, ohne Option) Die Erweiterung zählt die Dienste der
 Personen in den Monaten der Historie je Schicht (wie für die Bereiche aus der Historie, auch derer ohne Gruppe mit
 Bereich) und schreibt jeder Schicht ihren Anteil an den Diensten
 ihres Bereichs (`usage`, unter **Stammdaten → Schichten** in der Spalte „Anteil in der Historie“). Die Regel
 **Gewohnte Schichten** meidet damit Schichten, die selten vorkamen. Ohne Historie oder in einem Bereich ohne solchen
 Dienst bekommt keine Schicht einen Anteil; sie gelten dann alle als gewohnt.
 
-**Dienste je Person in der Historie** (ab 0.31.0, ohne Option): Aus denselben Diensten schreibt die Erweiterung
+**Dienste je Person in der Historie:** (ab 0.31.0, ohne Option) Aus denselben Diensten schreibt die Erweiterung
 jeder Person mit Diensten in den Monaten der Historie, wie viele sie je Schicht und je Dienstlänge hatte
 (`dutyHistory`, auf der Seite der Person unter **Gewohnte Schichten der Person**), ab 0.35.0 auch je Monat. Die Regeln
 **Ungewohnte Schicht** und **Ungewohnte Dienstlänge** halten jede Person damit bei den Schichten und Längen der

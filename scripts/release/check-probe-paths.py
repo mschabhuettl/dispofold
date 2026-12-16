@@ -7,7 +7,8 @@
   github.token` (or `|| ''`), nothing that reaches outside the run (OUTWARD, on lines joined at a trailing backslash):
   no registry, Docker Hub, Snap Store, Pages, publish, tag, push, issue or pull request, no gh api; actions only from
   actions/ and docker/, pinned to a commit; no `secrets: inherit`; REGISTRY and DOCKERHUB_NAMESPACE are empty;
-- the jobs in TAG_ONLY never run in a dry run, probe-cleanup only there and also after a failure;
+- the jobs in TAG_ONLY never run in a dry run, probe-cleanup only there and also after a failure, after every job
+  that runs in a dry run (needs);
 - the ref of the run (GITHUB_REF, GITHUB_REF_NAME, GITHUB_REF_TYPE and github.ref*) only in RELEASE_TAG and the
   version job; the uploads go to
 $RELEASE_TAG; REGISTRY, DOCKERHUB_NAMESPACE, RELEASE_TAG and API are never set again in a job;
@@ -267,6 +268,10 @@ def check(root):
     for name in sorted(PROBE_ONLY):
         if modes.get(name) != "probe" or not jobs[name]["if"].startswith("always() "):
             problems.append(f"{name}: not a job of the dry run only, also after a failure")
+        # it cleans up after every job of the dry run: one still running could upload into the deleted draft
+        for other in sorted(set(modes) - {name} - set(jobs.get(name, {}).get("needs", []))):
+            if modes[other] != "tag":
+                problems.append(f"{name}: does not wait for {other}, which runs in a dry run")
     for name in called:  # and what they call in turn
         text = (wf / name).read_text(encoding="utf-8")
         for m in re.finditer(r"^    uses: (\S+)", text, re.M):
@@ -328,6 +333,9 @@ def self_test():
             "        env:\n          K: ${{ Secrets['update_signing_key'] }}\n"
             "        run: scripts/desktop/update-bundle.sh \"$VERSION\" release-assets \"$RUNNER_TEMP/key/update.key\"\n"),
             "a secret in a dry run"),
+        "the cleanup not after a job of the dry run": (lambda s: s.replace(
+            " desktop-appimage,\n      appimage-missing,", "\n      appimage-missing,"),
+            "probe-cleanup: does not wait for desktop-appimage, which runs in a dry run"),
         "all secrets handed on": (lambda s: s.replace(
             "  probe-cleanup:\n", "  probe-cleanup:\n    env:\n      ALL: ${{ toJSON(secrets) }}\n"),
             "a secret in a dry run"),

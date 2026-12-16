@@ -52,7 +52,8 @@ class DesktopPackageManagerTest {
                 .body("releases", nullValue());
         DesktopProfile.local().contentType(ContentType.JSON).body("{\"source\":\"\",\"checkOnStart\":true}")
                 .put("/api/desktop/update/settings").then().statusCode(400)
-                .body("code", equalTo("desktop.update.packageManager"));
+                .body("code", equalTo("desktop.update.packageManager"))
+                .body("params.command", equalTo("yay -Syu dispofold-bin"));
         DesktopProfile.local().post("/api/desktop/update/install").then().statusCode(400)
                 .body("code", equalTo("desktop.update.packageManager"));
         DesktopProfile.local().contentType("application/octet-stream").body(new byte[] { 'P', 'K', 3, 4 })

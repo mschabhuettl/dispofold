@@ -1199,8 +1199,8 @@ jobs:
     # vMAJOR.MINOR.PATCH one (scripts/release/probe-cleanup.sh); deletes its artefacts but the self-test diagnostics
     # (scripts/release/probe-artifacts.sh), also when the first step failed.
     needs: [version, ci, draft, images, images-check, promote-images, desktop-linux, desktop-windows, desktop-msix,
-      desktop-arm, desktop-snap, snap-upload, snap-missing, desktop-flatpak, package-repo, package-repo-check,
-      package-repo-test]
+      desktop-arm, desktop-snap, snap-upload, snap-missing, snap-channel, desktop-flatpak, desktop-appimage,
+      appimage-missing, package-repo, package-repo-check, package-repo-test]
     if: always() && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5

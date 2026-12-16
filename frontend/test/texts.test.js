@@ -167,3 +167,14 @@ test('hit targetHours names the scaled goal only when it differs', async () => {
   assert.equal(hitText({ code: 'hit.targetHours', params: { minutes: 7842, targetMinutes: 7947, scaledMinutes: 7800 } }),
     'Geplant und angerechnet 130,7 h, Ziel 130,0 h (verkleinert von 132,5 h, weil der Bedarf weniger Arbeit braucht).');
 });
+
+test('an update refused in a package names the command of its marker, not one package manager', () => {
+  // the marker's first line per edition: AUR, Chocolatey and Snap name their command, the Store package none
+  for (const command of ['yay -Syu dispofold-bin', 'choco upgrade dispofold', 'snap refresh dispofold']) {
+    const text = codeText('error.desktop.update.packageManager', { command });
+    assert.ok(text.includes(command), text);
+    assert.doesNotMatch(text.replace(command, ''), /yay|choco|snap|apt|dnf|zypper/);
+  }
+  assert.doesNotMatch(codeText('error.desktop.update.packageSource', {}), /yay|choco|snap|apt|dnf|zypper|\{/);
+  assert.doesNotMatch(t('settings.packageManager'), /des Systems/);
+});
