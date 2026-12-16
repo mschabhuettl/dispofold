@@ -496,7 +496,12 @@ Fedora-, Debian- und Ubuntu-Containern und auf aarch64. Scheitert dort oder in e
 apt mit „404 Not Found“ oder „Mirror sync in progress“ von einem Server 91.189.91.x, oder endet der Job mit
 „package mirror not in sync after 3 attempts; external, re-run later“ (drei Versuche, auf x86_64 der dritte
 über den Spiegel des Runners: `scripts/ci/container-packages.sh`), sind die Server des Ubuntu-Archivs nicht im
-Gleichstand: kein Fehler in Dispofold, den Job später neu starten.
+Gleichstand: kein Fehler in Dispofold, den Job später neu starten. Ähnlich bei Docker Hub: Die Runner von GitHub
+bringen eine eigene Anmeldung bei Docker Hub mit, und lehnt Docker Hub sie ab („unauthorized: incorrect username or
+password“, „toomanyrequests“, „failed to fetch oauth token“), zieht `scripts/ci/pull-image.sh` die Images der Tests
+(Jobs `compose` und `backend`, die Container von `flatpak-remote`) gleich ohne Anmeldung und im dritten Versuch über den Spiegel
+`mirror.gcr.io`. Endet der Job mit „Docker Hub refused the runner after 3 attempts; external, re-run later“, den Job
+später neu starten.
 
 **Wenn ein Release scheitert:** Ursache beheben und den fehlgeschlagenen Lauf (oder einzelne Jobs) auf GitHub
 neu starten. Das ist sicher: Ein Upload ersetzt eine vorhandene Datei gleichen Namens im Release, statt zu scheitern.
