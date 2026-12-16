@@ -320,6 +320,9 @@ jobs:
       - name: Daten page, corrections file, import keeping changes, anonymised export (browser)
         working-directory: frontend
         run: node scripts/check-data.mjs
+      - name: Full backup, check and restore with summary and confirmation, their error states (browser)
+        working-directory: frontend
+        run: node scripts/check-backup.mjs
       - name: Help buttons by click, keyboard and touch, the built-in guide on the server (browser)
         working-directory: frontend
         run: node scripts/check-help.mjs

@@ -91,6 +91,7 @@ test('register checks the sections for experts; a plugin without them is unchang
   // the core's own sections keep their addresses
   assert.throws(() => register({ id: 'e3', expert: [section('dateien')] }, texts), /section id/);
   assert.throws(() => register({ id: 'e3', expert: [section('planung')] }, texts), /section id/);
+  assert.throws(() => register({ id: 'e3', expert: [section('sicherung')] }, texts), /section id/);
 });
 
 test('the sections for experts of the switched on plugins, in their order, with the guide section of their help', () => {

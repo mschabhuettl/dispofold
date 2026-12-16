@@ -99,6 +99,12 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify(handle.pickFolder()));
   }
+  if (url.pathname === '/api/dev/backup-error' && req.method === 'POST') {
+    // dev only: the next requests (times) of the full backup fail with this code (params as JSON)
+    handle.backupError(url.searchParams.get('code'), JSON.parse(url.searchParams.get('params') ?? '{}'), Number(url.searchParams.get('times') ?? 1));
+    res.writeHead(204);
+    return res.end();
+  }
   if (desktop && url.pathname === '/api/dev/restart' && req.method === 'POST') {
     // dev only: imitate a backend restart in the desktop window for some seconds
     handle.restartFor(Number(url.searchParams.get('ms') ?? 4000));
@@ -126,8 +132,11 @@ const server = http.createServer(async (req, res) => {
     let body = null;
     const octets = (req.headers['content-type'] ?? '').startsWith('application/octet-stream');
     try { body = octets ? raw : raw.length ? JSON.parse(raw.toString('utf8')) : null; } catch { res.writeHead(400); return res.end('{"error":"Ungültiges JSON"}'); }
-    const out = handle(req.method, url.pathname, url.searchParams, body, r);
+    const out = handle(req.method, url.pathname, url.searchParams, body, r, req.headers);
+    if (out.delay) await new Promise((done) => { setTimeout(done, out.delay); });
     const headers = {};
+    // a 408 closes the connection, as a server does
+    if (out.status === 408) headers.Connection = 'close';
     if (out.download) headers['Content-Disposition'] = `attachment; filename="${out.download}"`;
     if (out.raw != null) {
       res.writeHead(out.status, { ...headers, 'Content-Type': out.type });
