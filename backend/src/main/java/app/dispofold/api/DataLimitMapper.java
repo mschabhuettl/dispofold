@@ -25,7 +25,7 @@ public class DataLimitMapper {
     public Response outcomeUnknown(Store.OutcomeUnknownException e) {
         return Response.status(500).type(MediaType.APPLICATION_JSON)
                 .entity(new ApiErrors.Error("data.outcomeUnknown", Map.of(),
-                        "Ob die letzte Änderung gespeichert wurde, ist unklar. Bitte Dispofold neu starten und die"
+                        "Ob die letzte Änderung gespeichert wurde, ist unklar. Bitte die Seite neu laden und die"
                                 + " Daten prüfen."))
                 .build();
     }

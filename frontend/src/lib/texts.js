@@ -1768,7 +1768,7 @@ export const TEXTS = {
   'error.candidates.span': 'Zeitraum ungültig: Von und Bis als Zeitpunkte erwartet, Bis nach Von.',
   'error.export.format': 'Unbekanntes Exportformat.',
   'error.data.revisionLimit': 'Die Revisionen der Daten haben ihre Höchstgrenze erreicht ({max}). Es wurde nichts gespeichert; bitte an den Betrieb melden.',
-  'error.data.outcomeUnknown': 'Ob die letzte Änderung gespeichert wurde, ist unklar. Bitte Dispofold neu starten und prüfen, ob die Daten stimmen.',
+  'error.data.outcomeUnknown': 'Ob die letzte Änderung gespeichert wurde, ist unklar. Bitte die Seite neu laden und prüfen, ob die Daten stimmen. Kommt die Meldung wieder: Dispofold neu starten, auf dem Server an den Betrieb melden.',
   'error.data.restoring': 'Gerade werden Daten aus einer Sicherung wiederhergestellt. Es wurde nichts gespeichert; bitte die Seite neu laden.',
   'error.data.tooLarge': 'Die Daten wären mit {length} Zeichen zu groß zum Speichern (höchstens {maxValue}, Tabelle {table}). Es wurde nichts gespeichert.',
   'error.backup.passwordShort': 'Das Passwort der Sicherung muss mindestens {min} Zeichen lang sein.',
