@@ -47,6 +47,13 @@ for manifest in "$(dirname "$0")"/../plugins/*/plugin.json; do
   echo "$extensions" | grep -q "\"id\":\"$id\"" || { echo "shipped plugin $id missing: $extensions"; exit 1; }
 done
 echo "import: $(api -X POST "$BASE/api/import/demo" | head -c 300)"
+# a full backup and its check: the backend writes it to its folder on disk (a volume in Compose) and reads it back
+api -o "$OUT/sicherung.dfsicherung" -d '{"password":"ein Passwort des Rauchtests"}' "$BASE/api/backup"
+checked=$(curl -fsS -b "$JAR" -H 'Content-Type: application/octet-stream' \
+  -H "Dispofold-Password: $(printf '%s' 'ein Passwort des Rauchtests' | base64)" \
+  --data-binary @"$OUT/sicherung.dfsicherung" "$BASE/api/backup/check")
+echo "backup: $(wc -c < "$OUT/sicherung.dfsicherung") bytes, check: $(echo "$checked" | head -c 120)"
+echo "$checked" | grep -q '"verified":true' || { echo "FAILED: the backup does not check"; exit 1; }
 api -X POST -d "{\"seed\":1,\"timeLimitSeconds\":$LIMIT}" "$BASE/api/plans/$MONTH/solve" >/dev/null
 
 for _ in $(seq 1 $((LIMIT + 120))); do

@@ -5,7 +5,6 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
-import java.time.Instant;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -20,12 +19,14 @@ import jakarta.ws.rs.core.StreamingOutput;
 
 import app.dispofold.api.ApiErrors;
 import io.smallrye.common.annotation.Blocking;
+import io.vertx.ext.web.RoutingContext;
 
 /**
  * Full backup (docs/api.md): {@code POST /api/backup} with {@code {"password"}} answers the file
  * ({@code Dispofold-Sicherung-<JJJJ-MM-TT-HHMM>.dfsicherung}); {@code POST /api/backup/check} with the file as the
  * body and optionally the password (header {@value #PASSWORD}, Base64 of its UTF-8 bytes) checks it and changes
- * nothing. Planners only; the role is checked before the body is read, which goes into a temporary file.
+ * nothing. Planners only; the role is checked before the body is read, which goes into a temporary file. One
+ * backup or check at a time (409 backup.busy).
  */
 @jakarta.ws.rs.Path("/api/backup")
 @RolesAllowed("planner")
@@ -40,6 +41,9 @@ public class BackupResource {
     @Inject
     BackupService service;
 
+    @Inject
+    RoutingContext context;
+
     public record Request(String password) {
     }
 
@@ -47,22 +51,23 @@ public class BackupResource {
     @Consumes(MediaType.APPLICATION_JSON)
     @jakarta.ws.rs.Produces(MediaType.APPLICATION_OCTET_STREAM)
     public Response backup(Request request) throws IOException, SQLException {
-        Path file;
+        BackupService.Download download;
         try {
-            file = service.backup(request == null ? null : request.password());
+            download = service.backup(request == null ? null : request.password());
         } catch (BackupException e) {
             throw error(e);
         }
+        // the file goes and the turn is free when the response ends, also if it never reaches the writer
+        context.addEndHandler(done -> download.close());
         StreamingOutput body = out -> {
-            try {
-                Files.copy(file, out);
-            } finally {
-                Files.deleteIfExists(file);
+            try (download) {
+                Files.copy(download.file(), out);
             }
         };
         return Response.ok(body, MediaType.APPLICATION_OCTET_STREAM)
-                .header("Content-Disposition", "attachment; filename=\"" + BackupService.fileName(Instant.now()) + "\"")
-                .build();
+                .header("Content-Disposition",
+                        "attachment; filename=\"" + BackupService.fileName(download.created()) + "\"")
+                .header("Cache-Control", "no-store").build();
     }
 
     @POST
@@ -78,7 +83,11 @@ public class BackupResource {
     }
 
     static WebApplicationException error(BackupException e) {
-        Status status = "backup.tooLarge".equals(e.code()) ? Status.REQUEST_ENTITY_TOO_LARGE : Status.BAD_REQUEST;
+        Status status = switch (e.code()) {
+            case "backup.tooLarge" -> Status.REQUEST_ENTITY_TOO_LARGE;
+            case "backup.busy" -> Status.CONFLICT;
+            default -> Status.BAD_REQUEST;
+        };
         return ApiErrors.error(status, e.code(), e.params(), e.getMessage());
     }
 }

@@ -5,36 +5,44 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.channels.FileChannel;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.text.Normalizer;
 import java.time.Instant;
-import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.regex.Pattern;
+import java.util.zip.CRC32;
+import java.util.zip.DataFormatException;
 import java.util.zip.Deflater;
 import java.util.zip.DeflaterOutputStream;
+import java.util.zip.Inflater;
 import java.util.zip.InflaterInputStream;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipException;
-import java.util.zip.ZipFile;
-import java.util.zip.ZipOutputStream;
 
 import javax.crypto.AEADBadTagException;
 import javax.crypto.Cipher;
+import javax.crypto.Mac;
+import javax.crypto.SecretKey;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.spec.SecretKeySpec;
+import javax.security.auth.DestroyFailedException;
 
 import org.flywaydb.core.api.MigrationVersion;
 
@@ -47,7 +55,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * The file of a full backup, format {@value #FORMAT} version {@value #VERSION} (docs/datenformat.md, "Vollsicherung"):
  * a ZIP with exactly {@value #MANIFEST} (the header, readable without the password) and {@value #PAYLOAD} (the
  * content, zlib-compressed, in blocks of {@value #BLOCK} bytes, each sealed with AES-256-GCM under a key from the
- * password; the raw bytes of the manifest are part of every block's associated data).
+ * password; the raw bytes of the manifest are part of every block's associated data). The ZIP is read only in the
+ * exact form the writer gives it, without a ZIP library.
  */
 public final class BackupFile {
 
@@ -66,7 +75,7 @@ public final class BackupFile {
     /** PBKDF2 iterations written; a file is read with as many as {@link #MIN_ITERATIONS} to {@link #MAX_ITERATIONS}. */
     public static final int ITERATIONS = 600_000;
     public static final int MIN_ITERATIONS = 600_000;
-    public static final int MAX_ITERATIONS = 5_000_000;
+    public static final int MAX_ITERATIONS = 2_000_000;
     public static final int SALT = 16;
     public static final int NONCE_PREFIX = 8;
 
@@ -75,6 +84,34 @@ public final class BackupFile {
     static final int TAG = 16;
     /** Blocks are counted in 4 bytes of the nonce; the file limit keeps far below. */
     static final long MAX_BLOCKS = 0xFFFF_FFFFL;
+    /** The labels the two keys are derived with from the PBKDF2 output (HMAC-SHA256), and the one of the check. */
+    static final byte[] AES_LABEL = "dispofold/backup 1 encryption".getBytes(StandardCharsets.US_ASCII);
+    static final byte[] CHECK_KEY_LABEL = "dispofold/backup 1 check key".getBytes(StandardCharsets.US_ASCII);
+    static final byte[] CHECK_LABEL = "dispofold/backup 1 password check".getBytes(StandardCharsets.US_ASCII);
+
+    /** Names of tables and columns. */
+    static final Pattern NAME = Pattern.compile("[a-z][a-z0-9_]{0,62}");
+    /** At most so many tables in a manifest. */
+    static final int MAX_TABLES = 64;
+    static final Pattern PROGRAM = Pattern.compile("[0-9A-Za-z][0-9A-Za-z.+-]{0,63}");
+    static final Pattern SCHEMA = Pattern.compile("\\d{1,9}(\\.\\d{1,9}){0,3}");
+    static final Pattern CREATED = Pattern.compile("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z");
+    static final Set<String> EDITIONS = Set.of("server", "desktop");
+    static final List<String> FIELDS = List.of("format", "version", "created", "program", "schema", "edition",
+            "tables", "kdf", "cipher");
+    static final List<String> KDF_FIELDS = List.of("name", "iterations", "salt", "check");
+    static final List<String> CIPHER_FIELDS = List.of("name", "noncePrefix", "blockSize");
+
+    /** The ZIP as the writer gives it: local header, data descriptor, central directory entry, end record. */
+    static final int LOCAL = 30;
+    static final int DESCRIPTOR = 16;
+    static final int CENTRAL = 46;
+    static final int END = 22;
+    static final int CENTRAL_SIZE = 2 * CENTRAL + MANIFEST.length() + PAYLOAD.length();
+    /** ZIP version 2.0 (deflate), the flags for UTF-8 names and a data descriptor, the method deflate. */
+    static final int ZIP_VERSION = 20;
+    static final int ZIP_FLAGS = 0x0808;
+    static final int DEFLATED = 8;
 
     /** The limits of the program. */
     public static final BackupFile LIMITS = new BackupFile(MAX_FILE, MAX_PLAIN);
@@ -100,7 +137,10 @@ public final class BackupFile {
         void write(OutputStream content) throws IOException;
     }
 
-    /** Reads the content of a backup; every byte it gets comes from a block whose tag was checked. */
+    /**
+     * Reads the content of a backup; every byte it gets comes from a block whose tag was checked, and it is called
+     * only after the first block was checked (so the header it gets may be used).
+     */
     public interface Sink {
         void read(Header header, InputStream content) throws IOException, BackupException;
     }
@@ -128,27 +168,32 @@ public final class BackupFile {
         return new BackupException("backup.invalid", "Die Datei ist keine Sicherung von Dispofold (" + why + ")");
     }
 
+    static BackupException password() {
+        return new BackupException("backup.password", "Das Passwort der Sicherung ist falsch");
+    }
+
     static BackupException unreadable() {
-        return new BackupException("backup.unreadable",
-                "Die Sicherung lässt sich nicht lesen: Das Passwort ist falsch oder die Datei beschädigt");
+        return new BackupException("backup.unreadable", "Die Sicherung ist beschädigt und lässt sich nicht lesen");
     }
 
     /** Writes a backup with {@code header} and the content {@code body} writes, under {@code password}. */
     public void write(OutputStream out, String password, Header header, Body body) throws IOException, BackupException {
         byte[] salt = random(SALT);
         byte[] prefix = random(NONCE_PREFIX);
-        byte[] manifest = manifest(header, salt, prefix);
-        SecretKeySpec key = key(password, salt, ITERATIONS);
+        Keys keys = keys(password, salt, ITERATIONS);
+        byte[] manifest = manifest(header, salt, prefix, keys.check());
+        SecretKeySpec key = new SecretKeySpec(keys.aes(), "AES");
+        Arrays.fill(keys.aes(), (byte) 0);
+        Deflater deflater = new Deflater(Deflater.BEST_SPEED);
+        ZipWriter zip = new ZipWriter(new Limited(out, maxFile), header.created());
         try {
-            ZipOutputStream zip = new ZipOutputStream(new Limited(out, maxFile));
-            zip.putNextEntry(new ZipEntry(MANIFEST));
+            zip.start(MANIFEST, Deflater.DEFAULT_COMPRESSION);
             zip.write(manifest);
-            zip.closeEntry();
+            zip.end();
             // the payload is encrypted, compressing it again gains nothing
-            zip.setLevel(Deflater.NO_COMPRESSION);
-            zip.putNextEntry(new ZipEntry(PAYLOAD));
+            zip.start(PAYLOAD, Deflater.NO_COMPRESSION);
             Sealer sealer = new Sealer(zip, key, prefix, digest(manifest));
-            DeflaterOutputStream content = new DeflaterOutputStream(sealer, new Deflater(Deflater.BEST_SPEED), 1 << 16);
+            DeflaterOutputStream content = new DeflaterOutputStream(sealer, deflater, 1 << 16);
             body.write(new Limited(content, maxPlain) {
                 @Override
                 public void close() {
@@ -157,48 +202,69 @@ public final class BackupFile {
             });
             content.finish();
             sealer.end();
-            zip.closeEntry();
+            zip.end();
             zip.finish();
+        } catch (Refused e) {
+            throw e.refusal;
+        } finally {
+            deflater.end();
+            zip.close();
+        }
+    }
+
+    /**
+     * The header of {@code file}, checked without the password: the ZIP exactly as written, sizes, KDF and cipher
+     * parameters within their bounds, and not newer than the program ({@code programSchema}, code backup.newer). Not
+     * authenticated: only for the early refusal.
+     */
+    public Header header(Path file, String programSchema) throws IOException, BackupException {
+        try (Opened o = open(file, programSchema)) {
+            return o.header;
         } catch (Refused e) {
             throw e.refusal;
         }
     }
 
     /**
-     * The header of {@code file}, checked without the password: a ZIP with the two entries, sizes, KDF and cipher
-     * parameters within their bounds, and not newer than the program ({@code programSchema}, code backup.newer). Not
-     * authenticated: only for the early refusal and to show the date before the password is asked.
-     */
-    public Header header(Path file, String programSchema) throws IOException, BackupException {
-        try (Opened o = open(file, programSchema)) {
-            return o.header;
-        }
-    }
-
-    /**
      * Decrypts {@code file} with {@code password}, checks every block and hands the content to {@code sink} as it is
-     * checked; nothing of the header is used before the first block is checked. Ends normally only after the last
-     * block (with its end mark) was checked.
+     * checked; the password is checked against the manifest first (backup.password), and nothing of the header is
+     * used before the first block is checked. Ends normally only after the last block (with its end mark) was
+     * checked and nothing followed the end of the compressed content. Damage below the blocks (ZIP layer,
+     * compression) is backup.unreadable like a block that does not fit its tag.
      */
     public Header read(Path file, String password, String programSchema, Sink sink)
             throws IOException, BackupException {
         try (Opened o = open(file, programSchema)) {
-            SecretKeySpec key = key(password, o.salt, o.iterations);
-            try (InputStream payload = o.zip.getInputStream(o.payload)) {
+            Keys keys = keys(password, o.salt, o.iterations);
+            SecretKeySpec key;
+            try {
+                if (!MessageDigest.isEqual(keys.check(), o.check)) {
+                    throw password();
+                }
+                key = new SecretKeySpec(keys.aes(), "AES");
+            } finally {
+                Arrays.fill(keys.aes(), (byte) 0);
+                Arrays.fill(keys.check(), (byte) 0);
+            }
+            Inflater inflater = new Inflater();
+            try (Entry payload = o.entry(o.payload)) {
                 Opener blocks = new Opener(payload, key, o.prefix, digest(o.raw));
                 // the first block, checked before anything of the header is used
                 blocks.fill();
-                InputStream content = new InflaterInputStream(blocks);
+                InflaterInputStream content = new InflaterInputStream(blocks, inflater, 1 << 16);
                 CountingInput counted = new CountingInput(content, maxPlain);
-                try {
-                    sink.read(o.header, counted);
-                    counted.transferTo(OutputStream.nullOutputStream());
-                    // every block to the end mark, also after the end of the compressed content
-                    blocks.transferTo(OutputStream.nullOutputStream());
-                } catch (ZipException e) {
-                    // checked blocks that do not decompress: not written by Dispofold
+                sink.read(o.header, counted);
+                counted.transferTo(OutputStream.nullOutputStream());
+                // one zlib stream and nothing after it; every block to the end mark
+                if (inflater.getRemaining() != 0 || blocks.read() >= 0) {
                     throw invalid("Inhalt");
                 }
+            } catch (Refused e) {
+                throw e;
+            } catch (IOException e) {
+                throw unreadable();
+            } finally {
+                inflater.end();
             }
             return o.header;
         } catch (Refused e) {
@@ -209,10 +275,6 @@ public final class BackupFile {
     // --- writing ---
 
     static byte[] manifest(Header header, byte[] salt, byte[] prefix, byte[] check) throws IOException {
-        return manifest(header, salt, prefix);
-    }
-
-    static byte[] manifest(Header header, byte[] salt, byte[] prefix) throws IOException {
         ObjectNode m = MAPPER.createObjectNode();
         m.put("format", FORMAT);
         m.put("version", VERSION);
@@ -226,6 +288,7 @@ public final class BackupFile {
         kdf.put("name", KDF);
         kdf.put("iterations", ITERATIONS);
         kdf.put("salt", Base64.getEncoder().encodeToString(salt));
+        kdf.put("check", Base64.getEncoder().encodeToString(check));
         ObjectNode cipher = m.putObject("cipher");
         cipher.put("name", CIPHER);
         cipher.put("noncePrefix", Base64.getEncoder().encodeToString(prefix));
@@ -321,67 +384,300 @@ public final class BackupFile {
         }
     }
 
+    /**
+     * Writes the ZIP exactly as the reader takes it: per entry a local header, the deflated data and a data
+     * descriptor, then the central directory and the end record. Closing frees the compressor, not the stream below.
+     */
+    static final class ZipWriter extends OutputStream {
+        private final OutputStream out;
+        private final int dosTime;
+        private final Deflater deflater = new Deflater(Deflater.DEFAULT_COMPRESSION, true);
+        private final CRC32 crc = new CRC32();
+        private final byte[] buffer = new byte[1 << 16];
+        private final java.io.ByteArrayOutputStream central = new java.io.ByteArrayOutputStream();
+        private long offset;
+        private long entryOffset;
+        private long size;
+        private long compressed;
+        private byte[] name;
+        private int entries;
+
+        ZipWriter(OutputStream out, Instant time) {
+            this.out = out;
+            java.time.LocalDateTime t = java.time.LocalDateTime.ofInstant(time, java.time.ZoneOffset.UTC);
+            this.dosTime = (t.getYear() - 1980) << 25 | t.getMonthValue() << 21 | t.getDayOfMonth() << 16
+                    | t.getHour() << 11 | t.getMinute() << 5 | t.getSecond() >> 1;
+        }
+
+        void start(String entry, int level) throws IOException {
+            name = entry.getBytes(StandardCharsets.US_ASCII);
+            entryOffset = offset;
+            size = 0;
+            compressed = 0;
+            crc.reset();
+            deflater.reset();
+            deflater.setLevel(level);
+            ByteBuffer h = ByteBuffer.allocate(LOCAL).order(ByteOrder.LITTLE_ENDIAN);
+            h.putInt(0x04034b50).putShort((short) ZIP_VERSION).putShort((short) ZIP_FLAGS)
+                    .putShort((short) DEFLATED).putInt(dosTime).putInt(0).putInt(0).putInt(0)
+                    .putShort((short) name.length).putShort((short) 0);
+            raw(h.array());
+            raw(name);
+        }
+
+        @Override
+        public void write(int b) throws IOException {
+            write(new byte[] { (byte) b }, 0, 1);
+        }
+
+        @Override
+        public void write(byte[] b, int off, int len) throws IOException {
+            crc.update(b, off, len);
+            size += len;
+            deflater.setInput(b, off, len);
+            while (!deflater.needsInput()) {
+                deflate();
+            }
+        }
+
+        void end() throws IOException {
+            deflater.finish();
+            while (!deflater.finished()) {
+                deflate();
+            }
+            ByteBuffer d = ByteBuffer.allocate(DESCRIPTOR).order(ByteOrder.LITTLE_ENDIAN);
+            d.putInt(0x08074b50).putInt((int) crc.getValue()).putInt((int) compressed).putInt((int) size);
+            raw(d.array());
+            ByteBuffer c = ByteBuffer.allocate(CENTRAL).order(ByteOrder.LITTLE_ENDIAN);
+            c.putInt(0x02014b50).putShort((short) ZIP_VERSION).putShort((short) ZIP_VERSION)
+                    .putShort((short) ZIP_FLAGS).putShort((short) DEFLATED).putInt(dosTime)
+                    .putInt((int) crc.getValue()).putInt((int) compressed).putInt((int) size)
+                    .putShort((short) name.length).putShort((short) 0).putShort((short) 0).putShort((short) 0)
+                    .putShort((short) 0).putInt(0).putInt((int) entryOffset);
+            central.write(c.array());
+            central.write(name);
+            entries++;
+        }
+
+        void finish() throws IOException {
+            long at = offset;
+            raw(central.toByteArray());
+            ByteBuffer e = ByteBuffer.allocate(END).order(ByteOrder.LITTLE_ENDIAN);
+            e.putInt(0x06054b50).putShort((short) 0).putShort((short) 0).putShort((short) entries)
+                    .putShort((short) entries).putInt(central.size()).putInt((int) at).putShort((short) 0);
+            raw(e.array());
+            out.flush();
+        }
+
+        private void deflate() throws IOException {
+            int n = deflater.deflate(buffer);
+            compressed += n;
+            out.write(buffer, 0, n);
+            offset += n;
+        }
+
+        private void raw(byte[] b) throws IOException {
+            out.write(b);
+            offset += b.length;
+        }
+
+        @Override
+        public void close() {
+            deflater.end();
+        }
+    }
+
     // --- reading ---
+
+    /** An entry of the ZIP: where its compressed data start, their size, its size and checksum. */
+    record ZipPart(long data, long compressed, long size, long crc) {
+    }
 
     /** An opened backup file with its checked header. */
     private static final class Opened implements AutoCloseable {
-        ZipFile zip;
-        ZipEntry payload;
+        FileChannel channel;
+        ZipPart payload;
         byte[] raw;
         Header header;
         byte[] salt;
         byte[] prefix;
+        byte[] check;
         int iterations;
+
+        Entry entry(ZipPart part) {
+            return new Entry(channel, part);
+        }
 
         @Override
         public void close() throws IOException {
-            if (zip != null) {
-                zip.close();
+            if (channel != null) {
+                channel.close();
             }
         }
     }
 
     private Opened open(Path file, String programSchema) throws IOException, BackupException {
-        if (Files.size(file) > maxFile) {
+        long size = Files.size(file);
+        if (size > maxFile) {
             throw tooLarge();
         }
         Opened o = new Opened();
         try {
-            try {
-                o.zip = new ZipFile(file.toFile());
-            } catch (ZipException e) {
-                throw invalid("kein ZIP");
+            o.channel = FileChannel.open(file, StandardOpenOption.READ);
+            // the end record and the central directory, both of fixed size, at the end of the file
+            if (size < 2L * (LOCAL + DESCRIPTOR) + MANIFEST.length() + PAYLOAD.length() + CENTRAL_SIZE + END) {
+                throw invalid("ZIP");
             }
-            List<ZipEntry> entries = new ArrayList<>();
-            for (Iterator<? extends ZipEntry> it = o.zip.entries().asIterator(); it.hasNext();) {
-                entries.add(it.next());
-                if (entries.size() > 2) {
-                    throw invalid("Einträge");
-                }
+            long central = size - END - CENTRAL_SIZE;
+            ByteBuffer end = read(o.channel, size - END, END);
+            if (end.getInt(0) != 0x06054b50 || end.getShort(4) != 0 || end.getShort(6) != 0 || end.getShort(8) != 2
+                    || end.getShort(10) != 2 || end.getInt(12) != CENTRAL_SIZE || end.getInt(16) != central
+                    || end.getShort(20) != 0) {
+                throw invalid("ZIP");
             }
-            ZipEntry manifest = entries.stream().filter(e -> e.getName().equals(MANIFEST)).findFirst().orElse(null);
-            o.payload = entries.stream().filter(e -> e.getName().equals(PAYLOAD)).findFirst().orElse(null);
-            if (entries.size() != 2 || manifest == null || o.payload == null || manifest.isDirectory()
-                    || o.payload.isDirectory()) {
-                throw invalid("Einträge");
+            ByteBuffer directory = read(o.channel, central, CENTRAL_SIZE);
+            ZipPart manifest = part(o.channel, directory, 0, MANIFEST, 0);
+            o.payload = part(o.channel, directory, CENTRAL + MANIFEST.length(), PAYLOAD,
+                    manifest.data() + manifest.compressed() + DESCRIPTOR);
+            if (o.payload.data() + o.payload.compressed() + DESCRIPTOR != central) {
+                throw invalid("ZIP");
             }
-            if (o.payload.getSize() > maxFile) {
-                throw tooLarge();
-            }
-            try (InputStream in = o.zip.getInputStream(manifest)) {
-                o.raw = in.readNBytes(MAX_MANIFEST + 1);
-            }
-            if (o.raw.length > MAX_MANIFEST) {
+            if (manifest.size() > MAX_MANIFEST) {
                 throw invalid("Kopf zu groß");
+            }
+            try (Entry in = o.entry(manifest)) {
+                o.raw = in.readAllBytes();
             }
             parse(o, programSchema);
             return o;
         } catch (BackupException | IOException | RuntimeException e) {
             o.close();
-            if (e instanceof ZipException) {
-                throw invalid("ZIP");
-            }
             throw e;
+        }
+    }
+
+    /**
+     * The entry {@code name} of the central directory at {@code at}, with its local header at {@code local} and its
+     * data descriptor; every field as the writer sets it (times aside).
+     */
+    private static ZipPart part(FileChannel channel, ByteBuffer d, int at, String name, long local)
+            throws IOException, BackupException {
+        byte[] bytes = name.getBytes(StandardCharsets.US_ASCII);
+        if (d.getInt(at) != 0x02014b50 || d.getShort(at + 4) != ZIP_VERSION || d.getShort(at + 6) != ZIP_VERSION
+                || d.getShort(at + 8) != ZIP_FLAGS || d.getShort(at + 10) != DEFLATED
+                || d.getShort(at + 28) != bytes.length || d.getShort(at + 30) != 0 || d.getShort(at + 32) != 0
+                || d.getShort(at + 34) != 0 || d.getShort(at + 36) != 0 || d.getInt(at + 38) != 0
+                || Integer.toUnsignedLong(d.getInt(at + 42)) != local
+                || !Arrays.equals(bytes, 0, bytes.length, d.array(), at + CENTRAL, at + CENTRAL + bytes.length)) {
+            throw invalid("Einträge");
+        }
+        long crc = Integer.toUnsignedLong(d.getInt(at + 16));
+        long compressed = Integer.toUnsignedLong(d.getInt(at + 20));
+        long size = Integer.toUnsignedLong(d.getInt(at + 24));
+        long data = local + LOCAL + bytes.length;
+        if (data + compressed + DESCRIPTOR > channel.size()) {
+            throw invalid("ZIP");
+        }
+        ByteBuffer h = read(channel, local, LOCAL + bytes.length);
+        if (h.getInt(0) != 0x04034b50 || h.getShort(4) != ZIP_VERSION || h.getShort(6) != ZIP_FLAGS
+                || h.getShort(8) != DEFLATED || h.getInt(14) != 0 || h.getInt(18) != 0 || h.getInt(22) != 0
+                || h.getShort(26) != bytes.length || h.getShort(28) != 0
+                || !Arrays.equals(bytes, 0, bytes.length, h.array(), LOCAL, LOCAL + bytes.length)) {
+            throw invalid("Einträge");
+        }
+        ByteBuffer descriptor = read(channel, data + compressed, DESCRIPTOR);
+        if (descriptor.getInt(0) != 0x08074b50 || Integer.toUnsignedLong(descriptor.getInt(4)) != crc
+                || Integer.toUnsignedLong(descriptor.getInt(8)) != compressed
+                || Integer.toUnsignedLong(descriptor.getInt(12)) != size) {
+            throw invalid("ZIP");
+        }
+        return new ZipPart(data, compressed, size, crc);
+    }
+
+    private static ByteBuffer read(FileChannel channel, long at, int length) throws IOException {
+        ByteBuffer b = ByteBuffer.allocate(length).order(ByteOrder.LITTLE_ENDIAN);
+        while (b.hasRemaining()) {
+            if (channel.read(b, at + b.position()) < 0) {
+                throw new java.io.EOFException();
+            }
+        }
+        return b;
+    }
+
+    /**
+     * The decompressed data of an entry; at their end the size, the checksum and the use of exactly the compressed
+     * bytes are checked (otherwise backup.unreadable).
+     */
+    static final class Entry extends InputStream {
+        private final FileChannel channel;
+        private final ZipPart part;
+        private final Inflater inflater = new Inflater(true);
+        private final CRC32 crc = new CRC32();
+        private final ByteBuffer input = ByteBuffer.allocate(1 << 16);
+        private long position;
+        private long produced;
+        private boolean ended;
+
+        Entry(FileChannel channel, ZipPart part) {
+            this.channel = channel;
+            this.part = part;
+        }
+
+        @Override
+        public int read() throws IOException {
+            byte[] b = new byte[1];
+            return read(b, 0, 1) < 0 ? -1 : b[0] & 0xFF;
+        }
+
+        @Override
+        public int read(byte[] b, int off, int len) throws IOException {
+            if (len == 0) {
+                return 0;
+            }
+            while (!ended) {
+                int n;
+                try {
+                    n = inflater.inflate(b, off, len);
+                } catch (DataFormatException e) {
+                    throw new Refused(unreadable());
+                }
+                if (n > 0) {
+                    crc.update(b, off, n);
+                    produced += n;
+                    if (produced > part.size()) {
+                        throw new Refused(unreadable());
+                    }
+                    return n;
+                }
+                if (inflater.finished()) {
+                    ended = true;
+                    if (produced != part.size() || crc.getValue() != part.crc() || inflater.getRemaining() != 0
+                            || position != part.compressed()) {
+                        throw new Refused(unreadable());
+                    }
+                } else if (inflater.needsInput()) {
+                    long left = part.compressed() - position;
+                    if (left == 0) {
+                        throw new Refused(unreadable());
+                    }
+                    input.clear().limit((int) Math.min(input.capacity(), left));
+                    int r = channel.read(input, part.data() + position);
+                    if (r <= 0) {
+                        throw new Refused(unreadable());
+                    }
+                    position += r;
+                    inflater.setInput(input.array(), 0, r);
+                } else {
+                    // a preset dictionary: not written by Dispofold
+                    throw new Refused(unreadable());
+                }
+            }
+            return -1;
+        }
+
+        @Override
+        public void close() {
+            inflater.end();
         }
     }
 
@@ -396,6 +692,9 @@ public final class BackupFile {
             throw invalid("Format");
         }
         String program = text(m, "program");
+        if (!PROGRAM.matcher(program).matches()) {
+            throw invalid("program");
+        }
         JsonNode version = m.path("version");
         if (!version.isInt() || version.asInt() < 1) {
             throw invalid("Version");
@@ -403,40 +702,46 @@ public final class BackupFile {
         if (version.asInt() > VERSION) {
             throw newer(program);
         }
+        fields(m, FIELDS);
         String schema = text(m, "schema");
-        MigrationVersion schemaVersion;
-        try {
-            if (!schema.matches("\\d+(\\.\\d+)*")) {
-                throw invalid("Schema");
-            }
-            schemaVersion = MigrationVersion.fromVersion(schema);
-        } catch (RuntimeException e) {
+        if (!SCHEMA.matcher(schema).matches()) {
             throw invalid("Schema");
         }
-        if (schemaVersion.isNewerThan(programSchema)) {
+        if (MigrationVersion.fromVersion(schema).isNewerThan(programSchema)) {
             throw newer(program);
         }
-        Instant created;
+        String created = text(m, "created");
+        if (!CREATED.matcher(created).matches()) {
+            throw invalid("Zeitpunkt");
+        }
+        Instant at;
         try {
-            created = Instant.parse(text(m, "created"));
-        } catch (DateTimeParseException e) {
+            at = Instant.parse(created);
+        } catch (java.time.format.DateTimeParseException e) {
             throw invalid("Zeitpunkt");
         }
         String edition = text(m, "edition");
+        if (!EDITIONS.contains(edition)) {
+            throw invalid("edition");
+        }
         JsonNode tables = m.path("tables");
-        if (!tables.isObject()) {
+        if (!tables.isObject() || tables.size() > MAX_TABLES) {
             throw invalid("Tabellen");
         }
         Map<String, Long> counts = new LinkedHashMap<>();
         for (Iterator<Map.Entry<String, JsonNode>> it = tables.fields(); it.hasNext();) {
             Map.Entry<String, JsonNode> e = it.next();
-            if (!e.getValue().canConvertToExactIntegral() || e.getValue().asLong() < 0) {
+            JsonNode n = e.getValue();
+            if (!NAME.matcher(e.getKey()).matches() || !n.isIntegralNumber() || !n.canConvertToLong()
+                    || n.asLong() < 0) {
                 throw invalid("Tabellen");
             }
-            counts.put(e.getKey(), e.getValue().asLong());
+            counts.put(e.getKey(), n.asLong());
         }
         JsonNode kdf = m.path("kdf");
         JsonNode cipher = m.path("cipher");
+        fields(kdf, KDF_FIELDS);
+        fields(cipher, CIPHER_FIELDS);
         if (!KDF.equals(kdf.path("name").asText(null)) || !kdf.path("iterations").isInt()
                 || kdf.path("iterations").asInt() < MIN_ITERATIONS || kdf.path("iterations").asInt() > MAX_ITERATIONS
                 || !CIPHER.equals(cipher.path("name").asText(null)) || !cipher.path("blockSize").isInt()
@@ -444,9 +749,22 @@ public final class BackupFile {
             throw invalid("Verschlüsselung");
         }
         o.salt = bytes(kdf, "salt", SALT);
+        o.check = bytes(kdf, "check", 32);
         o.prefix = bytes(cipher, "noncePrefix", NONCE_PREFIX);
         o.iterations = kdf.path("iterations").asInt();
-        o.header = new Header(created, program, schema, edition, Collections.unmodifiableMap(counts));
+        o.header = new Header(at, program, schema, edition, Collections.unmodifiableMap(counts));
+    }
+
+    /** Exactly the fields {@code names}, in any order. */
+    private static void fields(JsonNode m, List<String> names) throws BackupException {
+        if (!m.isObject()) {
+            throw invalid("Kopf");
+        }
+        Set<String> found = new TreeSet<>();
+        m.fieldNames().forEachRemaining(found::add);
+        if (!found.equals(new TreeSet<>(names))) {
+            throw invalid("Kopf");
+        }
     }
 
     private static BackupException newer(String program) {
@@ -463,10 +781,12 @@ public final class BackupFile {
         return v.asText();
     }
 
+    /** Base64 with padding (RFC 4648), exactly {@code length} bytes. */
     private static byte[] bytes(JsonNode m, String field, int length) throws BackupException {
+        String text = text(m, field);
         try {
-            byte[] b = Base64.getDecoder().decode(text(m, field));
-            if (b.length != length) {
+            byte[] b = Base64.getDecoder().decode(text);
+            if (b.length != length || !Base64.getEncoder().encodeToString(b).equals(text)) {
                 throw invalid(field);
             }
             return b;
@@ -581,23 +901,44 @@ public final class BackupFile {
 
     // --- shared ---
 
-    static SecretKeySpec key(String password, byte[] salt, int iterations) {
-        // the UTF-8 bytes of the password in its NFC form, so that the same password typed elsewhere fits
+    /**
+     * The keys from {@code password}: PBKDF2-HMAC-SHA256 over the UTF-8 bytes of its NFC form (32 bytes), from that
+     * the AES key and a check key with HMAC-SHA256 and fixed labels, and the check value under the check key.
+     */
+    static Keys keys(String password, byte[] salt, int iterations) {
+        // the NFC form, so that the same password typed elsewhere fits
         char[] chars = Normalizer.normalize(password, Normalizer.Form.NFC).toCharArray();
         PBEKeySpec spec = new PBEKeySpec(chars, salt, iterations, 256);
+        byte[] master = null;
+        byte[] checkKey = null;
         try {
-            return new SecretKeySpec(SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec)
-                    .getEncoded(), "AES");
+            SecretKey derived = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec);
+            master = derived.getEncoded();
+            try {
+                derived.destroy();
+            } catch (DestroyFailedException e) {
+                // not every provider's key can be destroyed; its copy is cleared below
+            }
+            checkKey = hmac(master, CHECK_KEY_LABEL);
+            return new Keys(hmac(master, AES_LABEL), hmac(checkKey, CHECK_LABEL));
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException("PBKDF2 not available", e);
         } finally {
             spec.clearPassword();
-            java.util.Arrays.fill(chars, '\0');
+            Arrays.fill(chars, '\0');
+            if (master != null) {
+                Arrays.fill(master, (byte) 0);
+            }
+            if (checkKey != null) {
+                Arrays.fill(checkKey, (byte) 0);
+            }
         }
     }
 
-    static Keys keys(String password, byte[] salt, int iterations) {
-        return new Keys(key(password, salt, iterations).getEncoded(), new byte[32]);
+    static byte[] hmac(byte[] key, byte[] message) throws GeneralSecurityException {
+        Mac mac = Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec(key, "HmacSHA256"));
+        return mac.doFinal(message);
     }
 
     static byte[] nonce(byte[] prefix, long counter) {

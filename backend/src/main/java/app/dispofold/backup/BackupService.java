@@ -4,7 +4,11 @@ import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -17,20 +21,25 @@ import java.time.format.DateTimeFormatter;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.List;
 import java.util.TreeMap;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.sql.DataSource;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.jboss.logging.Logger;
 
 import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 import app.dispofold.backup.BackupFile.Header;
+import io.quarkus.runtime.StartupEvent;
 import io.quarkus.runtime.configuration.ConfigUtils;
 
 /** Writes and checks full backups (docs/datenformat.md, "Vollsicherung"); restoring follows in its own step. */
@@ -42,15 +51,18 @@ public class BackupService {
     static final DateTimeFormatter NAME = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm");
     /** H2's own isolation level: one snapshot of the whole database for the transaction. */
     static final int H2_SNAPSHOT = 6;
+    /** The names of the temporary files begin so. */
+    static final List<String> PREFIXES = List.of("sichern-", "pruefen-");
+    private static final Logger LOG = Logger.getLogger(BackupService.class);
+
+    /** One backup or check at a time in the whole program (backup.busy), so at most one temporary file. */
+    private final Semaphore turn = new Semaphore(1);
 
     @Inject
     DataSource dataSource;
 
     @Inject
     RestoreSchema schema;
-
-    @Inject
-    ObjectMapper mapper;
 
     @ConfigProperty(name = "quarkus.application.version")
     String program;
@@ -75,69 +87,150 @@ public class BackupService {
     }
 
     /**
-     * A backup of the current data under {@code password}, in a temporary file the caller deletes: the counts and
-     * the rows come from one snapshot of the database, so the program keeps running meanwhile.
+     * A backup of the current data under {@code password}, in a temporary file: the counts and the rows come from
+     * one snapshot of the database, so the program keeps running meanwhile. Holds the turn until the caller closes
+     * the download.
      */
-    public Path backup(String password) throws IOException, BackupException, SQLException {
+    public Download backup(String password) throws IOException, BackupException, SQLException {
         checkPassword(password);
-        Path file = tempFile("sichern-");
-        try (Connection c = dataSource.getConnection(); OutputStream out = Files.newOutputStream(file)) {
-            snapshot(c);
-            try {
-                String tables = c.getSchema();
-                Header header = new Header(Instant.now(), program, schema.programVersion(), edition(),
-                        counts(c, tables));
-                BackupFile.LIMITS.write(out, password, header, content -> {
-                    try (JsonGenerator g = mapper.getFactory().createGenerator(content)) {
-                        BackupTables.dump(c, tables, g);
-                    } catch (SQLException e) {
-                        throw new IOException(e);
-                    }
-                });
-            } finally {
-                c.rollback();
+        take();
+        Download download = null;
+        try {
+            Path file = tempFile("sichern-");
+            Header header;
+            try (Connection c = dataSource.getConnection(); OutputStream out = Files.newOutputStream(file)) {
+                download = new Download(file);
+                snapshot(c);
+                try {
+                    String tables = c.getSchema();
+                    header = new Header(Instant.now(), program, schema.programVersion(), edition(),
+                            counts(c, tables));
+                    BackupFile.LIMITS.write(out, password, header, content -> {
+                        try (JsonGenerator g = BackupTables.FACTORY.createGenerator(content)) {
+                            BackupTables.dump(c, tables, g);
+                        } catch (SQLException e) {
+                            throw new IOException(e);
+                        }
+                    });
+                } finally {
+                    c.rollback();
+                }
             }
-            return file;
+            download.created = header.created();
+            return download;
         } catch (IOException | BackupException | SQLException | RuntimeException e) {
-            Files.deleteIfExists(file);
+            if (download != null) {
+                download.close();
+            } else {
+                turn.release();
+            }
             throw e;
         }
     }
 
-    /**
-     * Checks an uploaded backup and changes nothing: without the password its header (not verified), with it every
-     * block and the rows per table against the header.
-     */
-    public Map<String, Object> check(String passwordHeader, InputStream body) throws IOException, BackupException {
-        String password = password(passwordHeader);
-        Path file = tempFile("pruefen-");
-        try {
-            receive(body, file);
-            if (password == null) {
-                return result(BackupFile.LIMITS.header(file, schema.programVersion()), false);
-            }
-            Map<String, Long> rows = new TreeMap<>();
-            Header header = BackupFile.LIMITS.read(file, password, schema.programVersion(), (h, in) -> {
-                try (JsonParser p = mapper.getFactory().createParser(unclosed(in))) {
-                    rows.putAll(BackupTables.count(p));
-                } catch (IllegalArgumentException | com.fasterxml.jackson.core.JsonProcessingException e) {
-                    // checked blocks with content of another shape: not written by Dispofold
-                    throw BackupFile.invalid("Inhalt");
+    /** A backup in its temporary file; closing it (once) deletes the file and frees the turn. */
+    public final class Download implements AutoCloseable {
+        private final Path file;
+        private final AtomicBoolean closed = new AtomicBoolean();
+        private Instant created;
+
+        Download(Path file) {
+            this.file = file;
+        }
+
+        public Path file() {
+            return file;
+        }
+
+        /** The time in the manifest. */
+        public Instant created() {
+            return created;
+        }
+
+        @Override
+        public void close() {
+            if (closed.compareAndSet(false, true)) {
+                try {
+                    Files.deleteIfExists(file);
+                } catch (IOException e) {
+                    LOG.warnf("Temporary backup file %s not removed: %s", file, e.getMessage());
+                } finally {
+                    turn.release();
                 }
-            });
-            if (!rows.equals(new TreeMap<>(header.tables()))) {
-                throw BackupFile.invalid("Zeilenzahl");
             }
-            Map<String, Object> result = result(header, true);
-            result.put("tables", rows);
-            return result;
-        } finally {
-            Files.deleteIfExists(file);
         }
     }
 
-    /** Removes what an earlier run left in the folder of the temporary files. */
+    /**
+     * Checks an uploaded backup and changes nothing: without the password only whether this program can read it,
+     * with it every block and the rows per table against the header. Takes the turn before the upload.
+     */
+    public Map<String, Object> check(String passwordHeader, InputStream body) throws IOException, BackupException {
+        String password = password(passwordHeader);
+        take();
+        try {
+            Path file = tempFile("pruefen-");
+            try {
+                receive(body, file);
+                if (password == null) {
+                    // refuses what this program cannot read (backup.newer, backup.invalid); nothing of the manifest
+                    // is shown before a block is verified
+                    BackupFile.LIMITS.header(file, schema.programVersion());
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    m.put("format", BackupFile.FORMAT);
+                    m.put("version", BackupFile.VERSION);
+                    m.put("verified", false);
+                    return m;
+                }
+                Map<String, Long> rows = new TreeMap<>();
+                Header header = BackupFile.LIMITS.read(file, password, schema.programVersion(), (h, in) -> {
+                    try (JsonParser p = BackupTables.FACTORY.createParser(unclosed(in))) {
+                        rows.putAll(BackupTables.count(p, h.tables().keySet()));
+                    } catch (IllegalArgumentException | com.fasterxml.jackson.core.JsonProcessingException e) {
+                        // checked blocks with content of another shape: not written by Dispofold
+                        throw BackupFile.invalid("Inhalt");
+                    }
+                });
+                if (!rows.equals(new TreeMap<>(header.tables()))) {
+                    throw BackupFile.invalid("Zeilenzahl");
+                }
+                Map<String, Object> result = result(header, true);
+                result.put("tables", rows);
+                return result;
+            } finally {
+                Files.deleteIfExists(file);
+            }
+        } finally {
+            turn.release();
+        }
+    }
+
+    /** At start: removes what an earlier run left in the folder of the temporary files (only its own files). */
+    void onStart(@Observes StartupEvent event) throws IOException {
+        cleanTemporary();
+    }
+
     void cleanTemporary() throws IOException {
+        if (!Files.isDirectory(temp)) {
+            return;
+        }
+        try (DirectoryStream<Path> files = Files.newDirectoryStream(temp, "*.dfsicherung")) {
+            for (Path f : files) {
+                String name = f.getFileName().toString();
+                if (PREFIXES.stream().anyMatch(name::startsWith)
+                        && Files.isRegularFile(f, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+                    Files.delete(f);
+                }
+            }
+        }
+    }
+
+    /** The turn of a backup, check or restore; taken, backup.busy. */
+    private void take() throws BackupException {
+        if (!turn.tryAcquire()) {
+            throw new BackupException("backup.busy",
+                    "Gerade läuft eine andere Sicherung oder Prüfung: bitte gleich noch einmal versuchen");
+        }
     }
 
     private static Map<String, Object> result(Header header, boolean verified) {
@@ -167,14 +260,22 @@ public class BackupService {
         }
     }
 
-    private static String password(String header) throws BackupException {
+    /** The password from its header: Base64 of UTF-8 bytes, both strict. */
+    static String password(String header) throws BackupException {
         if (header == null || header.isEmpty()) {
             return null;
         }
+        byte[] bytes = null;
         try {
-            return new String(Base64.getDecoder().decode(header), StandardCharsets.UTF_8);
-        } catch (IllegalArgumentException e) {
+            bytes = Base64.getDecoder().decode(header);
+            return StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString();
+        } catch (IllegalArgumentException | CharacterCodingException e) {
             throw BackupFile.invalid("Passwort");
+        } finally {
+            if (bytes != null) {
+                java.util.Arrays.fill(bytes, (byte) 0);
+            }
         }
     }
 

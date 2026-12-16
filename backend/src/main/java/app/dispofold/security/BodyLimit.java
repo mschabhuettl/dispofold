@@ -6,6 +6,7 @@ import jakarta.enterprise.event.Observes;
 import java.util.Set;
 
 import app.dispofold.backup.BackupResource;
+import io.quarkus.runtime.configuration.ConfigUtils;
 import io.vertx.core.http.HttpMethod;
 import io.vertx.core.http.HttpVersion;
 import io.vertx.ext.web.Router;
@@ -20,13 +21,21 @@ public class BodyLimit {
 
     public static final String UPDATE_FILE = "/api/desktop/update/file";
     public static final long SMALL = 50L << 20;
-    static final Set<String> LARGE = Set.of(UPDATE_FILE, BackupResource.CHECK);
+    /**
+     * The methods whose bodies are refused over HTTP/2 without a length. Quarkus pauses a request before the end of
+     * its stream is seen, so a GET without body looks open here too; no endpoint of the other methods reads a body
+     * (BodyLimitTest checks that).
+     */
     static final Set<HttpMethod> BODY_METHODS = Set.of(HttpMethod.POST, HttpMethod.PUT, HttpMethod.PATCH);
+
+    /** The uploads up to 1 GiB: the backup's, and the update's in the desktop build only. */
+    final Set<String> large = ConfigUtils.isProfileActive("desktop") ? Set.of(UPDATE_FILE, BackupResource.CHECK)
+            : Set.of(BackupResource.CHECK);
 
     void install(@Observes Router router) {
         // Right after Quarkus' own check of the global limit (order -2).
         router.route().order(-1).handler(ctx -> {
-            boolean upload = LARGE.contains(ctx.normalizedPath()) && ctx.request().method() == HttpMethod.POST;
+            boolean upload = large.contains(ctx.normalizedPath()) && ctx.request().method() == HttpMethod.POST;
             if (upload) {
                 ctx.next();
                 return;
