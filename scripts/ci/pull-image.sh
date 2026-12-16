@@ -8,8 +8,9 @@
 # as registry mirror of dockerd (set here, dockerd restarted; images pulled before stay). Once a way failed, the
 # further images start at the next one. Only an error of Docker Hub's registry or login counts (unauthorized,
 # authentication required, toomanyrequests, failed to fetch the oauth token, 5xx, timeouts, refused connections); any
-# other error (manifest unknown, ...) fails at once. One line of the log per image says the try and the way. If it ended past try 1, the later steps of the job
-# (GITHUB_ENV) get the empty DOCKER_CONFIG too, so that a build's FROM lines do not send the refused login again.
+# other error (manifest unknown, ...) fails at once. One line of the log per image says the try and the way. If it
+# ended past try 1, the later steps of the job (GITHUB_ENV) get the empty DOCKER_CONFIG too, so that a build's FROM
+# lines do not send the refused login again.
 # After the third failure:
 # "Docker Hub refused the runner after 3 attempts; external, re-run later".
 # An image with a digest is the same over every way (docker checks the digest); a tag without one (ubuntu:24.04, ...)
