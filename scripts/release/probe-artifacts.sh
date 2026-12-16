@@ -9,7 +9,7 @@ set -euo pipefail
 API=${1:?api url}
 REPO=${2:?owner/repo}
 RUN=${3:?run id}
-KEEP='^(macos-selftest|linux-arm64-selftest|flatpak-(x86_64|aarch64)-selftest)$'
+KEEP='^(macos-selftest|linux-arm64-selftest|flatpak-(x86_64|aarch64)-selftest|appimage-selftest-[0-9]+)$'
 TRIES=${TRIES:-6}
 WAIT=${WAIT:-5}
 HDR=$(mktemp)

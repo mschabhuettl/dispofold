@@ -116,16 +116,17 @@ arts() {
 names='"deb-amd64", "deb-arm64", "rpm-unsigned-aarch64", "probe-rpm-unsigned-x86_64", "probe-package-repo",
   "windows-portable", "windows-setup", "snap-package-amd64", "snap-amd64-selftest", "bundle-flatpak-x86_64",
   "Dispofold-0.57.0-windows-x64-msix", "macos-selftest", "linux-arm64-selftest", "flatpak-x86_64-selftest",
-  "flatpak-aarch64-selftest"'
+  "flatpak-aarch64-selftest", "appimage-selftest-0", "appimage-ubuntu-22.04"'
 list=$(python3 -I -c 'import json, sys; print(json.dumps([{"id": i + 1, "name": n} for i, n in enumerate(json.loads("[" + sys.argv[1] + "]"))]))' "$names")
 echo "{\"releases\": [], \"artifacts\": $list}" > "$WORK/state.json"
 arts || { cat "$WORK/out"; echo "FAIL: artefacts of the dry run not deleted"; exit 1; }
-[ "$(deleted | wc -l)" = 11 ] || { deleted; echo "FAIL: not the 11 package artefacts deleted"; exit 1; }
-for keep in 12 13 14 15; do
+[ "$(deleted | wc -l)" = 12 ] || { deleted; echo "FAIL: not the 12 package artefacts deleted"; exit 1; }
+grep -qx /repos/o/r/actions/artifacts/17 "$WORK/deleted" || { echo "FAIL: the AppImage kept"; exit 1; }
+for keep in 12 13 14 15 16; do
   ! grep -qx "/repos/o/r/actions/artifacts/$keep" "$WORK/deleted" || { echo "FAIL: diagnostics $keep deleted"; exit 1; }
 done
 grep -qx /repos/o/r/actions/artifacts/9 "$WORK/deleted" || { echo "FAIL: the snap self-test (a folder of unknown files) kept"; exit 1; }
-echo "ok: 11 artefacts of the dry run deleted (packages, snap self-test), the 4 self-test diagnostics kept"
+echo "ok: 12 artefacts of the dry run deleted (packages, the AppImage, snap self-test), the 5 self-test diagnostics kept"
 echo "{\"releases\": [], \"artifacts\": $list, \"stuck\": true}" > "$WORK/state.json"
 if arts; then cat "$WORK/out"; echo "FAIL: an artefact that stays went unnoticed"; exit 1; fi
 grep -q 'still there after 3 checks: deb-amd64' "$WORK/out" || { cat "$WORK/out"; echo "FAIL: another reason"; exit 1; }
