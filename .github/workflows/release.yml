@@ -751,14 +751,16 @@ jobs:
         env:
           BUNDLE_SHA256: ${{ needs.desktop-linux.outputs.bundle-sha256 }}
           SIG_SHA256: ${{ needs.update-sign.outputs.sig-sha256 }}
+          ZIP_SHA256: ${{ needs.update-bundle.outputs.zip-sha256 }}
         run: |
-          printf '%s  %s\n' "$BUNDLE_SHA256" signed/bundle.json "$SIG_SHA256" signed/bundle.json.sig | sha256sum -c
+          # the files as their jobs gave them, before anything reads them
+          printf '%s  %s\n' "$BUNDLE_SHA256" signed/bundle.json "$SIG_SHA256" signed/bundle.json.sig \
+            "$ZIP_SHA256" "update-bundle/dispofold-$VERSION-update.zip" | sha256sum -c
           scripts/release/check-update-zip.py "update-bundle/dispofold-$VERSION-update.zip" signed/bundle.json \
             signed/bundle.json.sig "$UPDATE_PUBLIC_KEY"
       - name: SHA-256
         env:
           ASSETS_SHA256: ${{ needs.desktop-linux.outputs.assets-sha256 }}
-          ZIP_SHA256: ${{ needs.update-bundle.outputs.zip-sha256 }}
         run: |
           sums=$(cd release-assets && sha256sum -- * | LC_ALL=C sort | sha256sum | cut -d' ' -f1)
           [ "$sums" = "$ASSETS_SHA256" ] \
@@ -770,7 +772,6 @@ jobs:
               *) echo "not a file of desktop-linux: $f"; exit 1 ;;
             esac
           done
-          echo "$ZIP_SHA256  update-bundle/dispofold-$VERSION-update.zip" | sha256sum -c
           mv "update-bundle/dispofold-$VERSION-update.zip" release-assets/
           cd release-assets && sha256sum -- * > "dispofold-$VERSION-linux-SHA256SUMS.txt"
           cat "dispofold-$VERSION-linux-SHA256SUMS.txt"
@@ -1293,7 +1294,7 @@ jobs:
           name: flatpak-remote
           path: flatpak-site
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7
           overwrite: true
 
   package-repo:
@@ -1444,7 +1445,7 @@ jobs:
           name: ${{ github.event_name == 'workflow_dispatch' && 'probe-' || '' }}package-repo
           path: site-packages
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7
           overwrite: true
 
   package-repo-check:

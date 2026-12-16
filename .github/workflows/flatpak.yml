@@ -128,7 +128,7 @@ jobs:
           name: bundle-flatpak-${{ matrix.arch }}
           path: flatpak/out/*.flatpak
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 7
 
   remote:
     # The project's own Flatpak repository (flatpak/publish-remote.sh, as the release builds it) in a staging setup

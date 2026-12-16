@@ -173,7 +173,7 @@ jobs:
           # the file that is shipped (the throwaway build only for the updater test)
           path: appimage-release/*.AppImage
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 7
           overwrite: true # a rerun replaces it
 
   test:

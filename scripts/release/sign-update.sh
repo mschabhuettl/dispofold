@@ -22,8 +22,9 @@ fi
 unset UPDATE_SIGNING_KEY
 WORK=$(mktemp -d)
 trap 'rm -rf "${WORK:?}"' EXIT
-# white space dropped, as the program's own decoder does (a secret pasted with CRLF or spaces)
-(umask 077 && printf '%s' "$key" | tr -d '[:space:]' | base64 -d > "$WORK/key.der") \
+# every character outside the Base64 alphabet dropped, as the program's own (MIME) decoder does (a secret pasted
+# with CRLF, spaces or quotes)
+(umask 077 && printf '%s' "$key" | tr -cd 'A-Za-z0-9+/=' | base64 -d > "$WORK/key.der") \
   || { echo "the update key is not Base64" >&2; exit 1; }
 unset key
 printf '%s' "$public" | base64 -d > "$WORK/public.der" || { echo "the public key is not Base64" >&2; exit 1; }
