@@ -328,7 +328,7 @@ Aufräumen: `probe-cleanup` (`scripts/release/probe-cleanup.sh`) löscht nur ein
 auf die Diagnose der Selbsttests (Ergebnis, Log, Bildschirmfotos von macOS, Linux arm64 und Flatpak), und prüft,
 dass nichts anderes übrig ist; das schließt die Diagnose der CI des Laufs ein. Beides ist gegen eine Attrappe der
 API getestet (`test-probe-cleanup.sh`). Die Artefakte, die nur `release.yml` erzeugt und liest, heißen im
-Probelauf `probe-...` und bleiben höchstens einen Tag. Bleibt trotzdem etwas stehen, von Hand löschen: den
+Probelauf `probe-...` und bleiben auch ohne Aufräumen höchstens 7 Tage (der Wegwerf-Schlüssel einen). Bleibt trotzdem etwas stehen, von Hand löschen: den
 Entwurf unter **Releases**, die Artefakte auf der Seite des Laufs.
 
 Dateien aus einem Probelauf sind mit Wegwerf-Schlüsseln signiert und nicht weiterzugeben. Solange der Lauf läuft,
@@ -480,7 +480,7 @@ und das Secret `FLATPAK_GPG_KEY`; das erste Release mit dem Repository ist 0.53.
 Jedes Deployment ersetzt die ganze Website. **Darum den Job `pages` eines älteren Releases nicht neu starten,
 wenn das Repository live ist:** Dessen Workflow kennt das Repository vielleicht nicht und würde es löschen. Neu
 starten nur im letzten Release-Lauf, und dann `flatpak-remote` und `pages` zusammen (das Repository dazwischen hält
-GitHub nur einen Tag), oder ein neues Release taggen.
+GitHub 7 Tage), oder ein neues Release taggen.
 
 **Probelauf:** Der Workflow `flatpak-remote-check.yml` (unter **Actions** von Hand starten) macht den signierenden
 Schritt auf den Bundles des letzten Releases, mit einem Wegwerf-Schlüssel aus dem Runner statt des Secrets (ein Lauf
@@ -496,8 +496,8 @@ Fedora-, Debian- und Ubuntu-Containern und auf aarch64.
 
 **Wenn ein Release scheitert:** Ursache beheben und den fehlgeschlagenen Lauf (oder einzelne Jobs) auf GitHub
 neu starten. Das ist sicher: Ein Upload ersetzt eine vorhandene Datei gleichen Namens im Release, statt zu scheitern.
-Die Übergaben zwischen Bau-, Signier- und Upload-Jobs liegen 7 Tage als Artefakte im Lauf; einzelne Jobs lassen sich
-so lange neu starten, danach nur der ganze Lauf. Mit SignPath gilt für den Windows-Teil die Einschränkung unter
+Die Übergaben zwischen Bau-, Signier- und Upload-Jobs liegen 7 Tage als Artefakte im Lauf (die Zwischenstände
+innerhalb von `desktop-windows` einen Tag); einzelne Jobs lassen sich so lange neu starten, danach nur der ganze Lauf. Mit SignPath gilt für den Windows-Teil die Einschränkung unter
 [Was sich am Release ändert](#was-sich-am-release-ändert).
 **Nicht den ganzen Lauf eines schon veröffentlichten Releases neu starten**, nur die fehlgeschlagenen Jobs: Der Job
 `images` würde `<version>` neu bauen und in die Registry pushen (das `backend`-Image ist nicht bitgleich), und die
@@ -523,7 +523,10 @@ Release-Token steht nur in diesen Jobs, und jeder Signaturschlüssel nur in eine
 `flatpak-remote`, je nur im `env:` eines Schritts). Jobs mit Schlüssel oder Schreibrecht rufen nur die dort
 benannten Aktionen, Workflows und Dateien des Repositorys auf (`ACTIONS`, `CALLS`, `FILES`). Was das Skript als
 Zeilenleser nicht beurteilen kann (Anker, Aliasse, Schlüssel in Anführungszeichen, `permissions`, `secrets`, `with`
-und `env` nicht als einfacher Block, ein Ausdruck über mehrere Zeilen), lehnt es ab. Welche Jobs hochladen und auf
+und `env` nicht als einfacher Block, ein Ausdruck über mehrere Zeilen, Flow-Stil, `defaults`), lehnt es ab. Das ist
+ein Stolperdraht für die bekannten, in der Datei benannten Formen, keine Grenze: Shell-Code liest das Skript nicht
+weiter als diese Formen. Die Grenze ist, dass jede Änderung am Tag-Pfad in `scripts/release/release-tag-path.txt`
+sichtbar wird und eine zweite Person sie vor dem Merge liest. Welche Jobs hochladen und auf
 welche `publish` und `promote-images` warten, steht benannt in `scripts/release/check-probe-paths.py` (`WAITED`,
 `AFTER`, `OWN`). Der Schutz ist, dass diese Jobs keinen Baucode ausführen; zusätzlich laufen die Schritte mit
 einem Schlüssel in einer Shell mit festem `PATH` und ohne `BASH_ENV` und `LD_PRELOAD` (Zeile `shell:`), und die
@@ -656,8 +659,8 @@ bleibt an, wie bei einem von Hand installierten Paket.
   älteren Minor, ohne apt-Listen (`latest/download/InRelease` wird 404), und sein Job `pages` stellt die Website
   ohne `packages/` bereit: Beide Quellen sind dann für alle Nutzer weg, bis ein Release mit diesem Stand folgt.
   Der Wächter meldet das, verhindert es aber nicht.
-- **`pages` nach mehr als einem Tag neu starten:** Die Artefakte `package-repo` (und `flatpak-remote`) hält GitHub
-  nur einen Tag, und `package-repo` lässt sich nach dem Veröffentlichen nicht neu starten (seine Uploads gingen in
+- **`pages` nach mehr als 7 Tagen neu starten:** Die Artefakte `package-repo` (und `flatpak-remote`) hält GitHub
+  7 Tage, und `package-repo` lässt sich nach dem Veröffentlichen nicht neu starten (seine Uploads gingen in
   ein veröffentlichtes Release, das `scripts/release/publish-release.sh` ablehnt). Ein Neustart von `pages` scheitert
   dann am Download des Artefakts. Stattdessen ein neues Patch-Release taggen; bis dahin bleibt die Website, wie sie
   ist. Scheitert `pages` innerhalb des Tages an der Artefakt-API von GitHub, die Artefakte `github-pages` des Laufs

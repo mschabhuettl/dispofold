@@ -13,10 +13,16 @@ workflow grants write access to all its jobs. Every checkout in every workflow w
 persist-credentials: false, so no step finds the token in .git/config.
 The checks read lines, not YAML, so whatever a line reader cannot judge is refused: anchors, aliases and merge keys,
 quoted keys, an expression over more than one line, permissions, secrets, with and env not as a plain block, a
-quoted uses. A signing key only in the env of a step of its job; a job with a key calls no workflow; a secrets: map
+quoted uses, a mapping or nested list in flow style, defaults for the whole workflow. A signing key only in the env of a step of its job; a job with a key calls no workflow; a secrets: map
 of a call hands each secret on under its own name; every job of a called workflow writes out its permissions. The
 jobs with a key or write access (but where WRITE names "build") run only the actions of ACTIONS, the workflows of
-CALLS and the files of the repository in FILES, no file through an interpreter, no ./ command, no chmod.
+CALLS (actions pinned to a commit) and the files of the repository in FILES (also after $GITHUB_WORKSPACE/; every
+script a script of FILES calls is in FILES), no other relative path as a command, no file through an interpreter, no
+./ command, no chmod, no cd into the repository, no defaults, no BASH_ENV, ENV, PATH, LD_* in an env map, nothing to
+$GITHUB_PATH and to $GITHUB_ENV only the variables of ENV_WRITES.
+This is a tripwire for the forms named here, not a boundary: inline shell is not parsed beyond them. The boundary is
+that every change of the tag path shows in scripts/release/release-tag-path.txt and a second person reads it before
+the merge.
 No cache of a Maven repository (~/.m2/repository, the Flatpak lists' ~/flatpak-m2, setup-java's cache: maven or
 gradle) in the workflows that build
 what a release ships (SHIPPING): other runs fill such a cache, so a release builds from fresh downloads. Only where it
@@ -70,14 +76,27 @@ FILES = {
     "backend/pom.xml", "docs/release.md", "flatpak/dispofold.gpg", "flatpak/publish-remote.sh",
     "packaging/repo/dispofold-packages.asc", "packaging/repo/dispofold.repo", "packaging/repo/dispofold.sources",
     "scripts/ci/apt-sources.sh", "scripts/release/check-release-packages.sh",
-    "scripts/release/check-release-sources.sh", "scripts/release/check-update-zip.py", "scripts/release/image-tags.sh",
+    "scripts/release/apt-repo.sh", "scripts/release/rpm-repo.sh", "scripts/release/check-release-sources.sh", "scripts/release/check-update-zip.py", "scripts/release/image-tags.sh",
     "scripts/release/mirror-rpm-source.sh", "scripts/release/package-sources.sh",
     "scripts/release/probe-artifacts.sh", "scripts/release/probe-cleanup.sh", "scripts/release/publish-release.sh",
     "scripts/release/push-images.sh", "scripts/release/sign-rpm.sh", "scripts/release/sign-sources.sh",
     "scripts/release/sign-update.sh", "scripts/release/test-package-repo.sh", "scripts/release/with-package-key.sh",
 }
-REPO_PATH = re.compile(r"(?<![\w./$-])((?:scripts|flatpak|packaging|tools|backend|frontend|desktop-shell|plugins|docs"
-                       r"|\.github)/[A-Za-z0-9_./*-]+)")
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+# the folders of the repository (a path into one, also after $GITHUB_WORKSPACE/, is matched against FILES)
+REPO_DIRS = sorted(p.name for p in ROOT.iterdir() if p.is_dir() and p.name != ".git")
+REPO_PATH = re.compile(r"(?<![\w.-])((?:" + "|".join(map(re.escape, REPO_DIRS)) + r")/[A-Za-z0-9_./*-]+)")
+# a relative path run as a command, whatever its folder; cd into the repository or a folder of it
+COMMAND = re.compile(r"""(?:^|[;&|(]|\b(?:then|do|else)\s)\s*["']?([A-Za-z0-9_.-]+/[^\s;&|)"']*)""")
+CD_REPO = re.compile(r"""\bcd\s+["']?(\$\{?GITHUB_WORKSPACE|\$\{\{\s*github\.workspace|\.\.?(\s|/|$)|(""" +
+                     "|".join(map(re.escape, REPO_DIRS)) + r""")(/|\s|["']|$))""")
+# variables that change what a shell runs, refused in an env: map of a job with a key or write access
+HOOK_VARS = re.compile(r"^(BASH_ENV|ENV|PATH|LD_[A-Z_]*|BASH_FUNC_.*|SHELLOPTS|BASHOPTS|PS4|IFS)$")
+# the variables a job with a key or write access may write to $GITHUB_ENV (none to $GITHUB_PATH)
+ENV_WRITES = {"UPDATE_PUBLIC_KEY", "OLD"}
+PIN = re.compile(r"@[0-9a-f]{40}$")
+# scripts of FILES call others next to them like this
+SIBLING = re.compile(r"""(?:\$\{?HERE\}?|\$\(dirname "\$0"\))"?/([A-Za-z0-9_.-]+\.(?:sh|py))""")
 # a file run in a way the checks cannot follow: chmod, eval, sourcing, a ./ command, an interpreter (but python3 -I
 # with inline code); inline shell is not parsed beyond these forms
 RUNS_FILE = re.compile(r"\b(chmod|eval|exec)\b|(^|[;&|(`]|\$\()\s*(\.|source)\s+\S|(^|[;&|(`]|\$\()\s*\./|"
@@ -156,6 +175,12 @@ def forms(wf, lines):
             problems.append(f"{where}: a permission not as name: read|write|none")
         if m and m.group(3) == "uses" and re.match(r"""\s*["']""", line.split(":", 1)[1]):
             problems.append(f"{where}: a quoted uses")
+        flow = value(line) if m else re.sub(r"^\s*-\s*", "", line) if re.match(r"^\s*-\s*[\[{]", line) else ""
+        if flow.startswith("{") and not (m and m.group(3) == "permissions" and flow == "{}") and "matrix" not in \
+                ctx.values() or flow.startswith("[") and not re.match(r"\[[^\[\]{}]*\]?\Z", flow):
+            problems.append(f"{where}: a mapping or a nested list in flow style")
+        if m and m.group(3) == "defaults" and not m.group(1):
+            problems.append(f"{where}: defaults for every job of the workflow")
     return problems
 
 
@@ -253,10 +278,11 @@ def write_access(wf):
 
 def entry_points(where, wf, job, body):
     """What a job with a key or write access runs, against ACTIONS, CALLS and FILES."""
-    problems = []
+    problems, continued = [], False
     for i, line, structure, ctx in scan(body):
         if line.lstrip().startswith("#"):
             continue
+        after, continued = continued, line.rstrip().endswith("\\")
         if structure and (m := KEY.match(line)) and m.group(3) == "uses":
             target = value(line)
             if len(m.group(1)) + len(m.group(2) or "") == 4:
@@ -264,16 +290,48 @@ def entry_points(where, wf, job, body):
                     problems.append(f"{where}: calls {target}, not the workflow CALLS names for it")
             elif target.split("@")[0] not in ACTIONS:
                 problems.append(f"{where}: runs {target}, not an action of ACTIONS")
+            elif not PIN.search(target):
+                problems.append(f"{where}: {target} not pinned to a commit")
             continue
-        for path in REPO_PATH.findall(line):
+        for path in REPO_PATH.findall(re.sub(r"https?://\S+", "", line)):
             if path.rstrip(".") not in FILES:
                 problems.append(f"{where}: names {path}, not a file of FILES")
         key = KEY.match(line) if structure else None
+        if key and key.group(3) == "defaults":
+            problems.append(f"{where}: defaults in a job with a key or write access")
+        if key and ctx.get(len(key.group(1)) - 2) == "env" and HOOK_VARS.match(key.group(3)):
+            problems.append(f"{where}: {key.group(3)} in an env map")
         if key and key.group(3) == "shell" and value(line) not in SHELLS:
             problems.append(f"{where}: a shell not of SHELLS ({value(line)})")
         shell = line.strip() if not structure else value(line) if key and key.group(3) == "run" else ""
         if RUNS_FILE.search(shell):
             problems.append(f"{where}: runs a file in a way not checked here ({line.strip()})")
+        # the patterns of a case branch (a | b) ...) are no commands
+        for path in [] if after else COMMAND.findall(re.sub(r"^[^()\s][^()]*\)(?=\s|;;|$)", "", shell)):
+            if path not in FILES:
+                problems.append(f"{where}: runs {path}, not a file of FILES")
+        if CD_REPO.search(shell):
+            problems.append(f"{where}: cd into the repository ({line.strip()})")
+        if "GITHUB_PATH" in shell:
+            problems.append(f"{where}: writes to $GITHUB_PATH")
+        if "GITHUB_ENV" in shell and not (set(re.findall(r"\b([A-Z_][A-Z0-9_]*)=", shell)) or {""}) <= ENV_WRITES:
+            problems.append(f"{where}: writes to $GITHUB_ENV, not only the variables of ENV_WRITES")
+    return problems
+
+
+def files_closed(root):
+    """Every repository script a script of FILES calls is in FILES too."""
+    problems = []
+    for f in sorted(FILES):
+        path = root / f
+        if not path.is_file() or path.suffix not in (".sh", ".py"):
+            continue
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.lstrip().startswith("#"):
+                continue
+            called = {str(path.parent.relative_to(root) / m) for m in SIBLING.findall(line)}
+            called |= {p for p in REPO_PATH.findall(line) if p.endswith((".sh", ".py"))}
+            problems += [f"{f}: calls {c}, not a file of FILES" for c in sorted(called - FILES - {f})]
     return problems
 
 
@@ -522,6 +580,43 @@ def self_test():
         "the release token in the job that builds the images": ("release.yml", ok_job + "  images:\n"
             "    permissions:\n      packages: write\n    steps:\n      - env:\n"
             "          T: ${{ secrets.RELEASE_TOKEN || github.token }}\n        run: x\n", "a job that builds"),
+        # the forms named in the second review, one each
+        "a job in flow style": ("release.yml", ok_job + "  extra: {runs-on: x, steps: [{run: mvn package}]}\n",
+            "flow style"),
+        "a step in flow style": ("release.yml", ok_job + "  b:\n" + read + "    steps:\n      - {run: mvn package}\n",
+            "flow style"),
+        "defaults for the workflow": ("release.yml", "defaults:\n  run:\n    shell: bash update/x.sh {0}\n" + ok_job,
+            "defaults for every job"),
+        "defaults in a job of WRITE": ("release.yml", ok_job + "  linux-upload:\n" + W + "    defaults:\n"
+            "      run:\n        working-directory: x\n    steps:\n      - run: x\n", "defaults in a job"),
+        "a script after $GITHUB_WORKSPACE": ("release.yml", ok_job + "  linux-upload:\n" + W + "    steps:\n"
+            "      - run: '\"$GITHUB_WORKSPACE\"/scripts/build.sh'\n", "names scripts/build.sh"),
+        "a script after github.workspace": ("release.yml", ok_job + "  linux-upload:\n" + W + "    steps:\n"
+            "      - run: ${{ github.workspace }}/tools/x.sh\n", "names tools/x.sh"),
+        "a relative command outside FILES": ("release.yml", ok_job + "  linux-upload:\n" + W + "    steps:\n"
+            "      - run: |\n          if true; then bin/x.sh; fi\n", "runs bin/x.sh"),
+        "cd into a folder of the repository": ("release.yml", ok_job + "  linux-upload:\n" + W + "    steps:\n"
+            "      - run: |\n          cd scripts/release && x\n", "cd into the repository"),
+        "cd into the workspace": ("release.yml", ok_job + "  linux-upload:\n" + W + "    steps:\n"
+            "      - run: cd \"$GITHUB_WORKSPACE\"\n", "cd into the repository"),
+        "BASH_ENV in the env of a step": ("release.yml", ok_job + "  linux-upload:\n" + W + "    steps:\n"
+            "      - env:\n          BASH_ENV: x\n        run: x\n", "BASH_ENV in an env map"),
+        "PATH in the env of the job": ("release.yml", ok_job + "  linux-upload:\n" + W + "    env:\n"
+            "      PATH: /tmp/x\n    steps:\n      - run: x\n", "PATH in an env map"),
+        "LD_PRELOAD in the env of the job with a key": ("release.yml", ok_job.replace("      - env:\n",
+            "      - env:\n          LD_PRELOAD: x\n"), "LD_PRELOAD in an env map"),
+        "another variable written to GITHUB_ENV": ("release.yml", ok_job + "  linux-upload:\n" + W + "    steps:\n"
+            "      - run: echo \"BASH_ENV=x\" >> \"$GITHUB_ENV\"\n", "writes to $GITHUB_ENV"),
+        "GITHUB_ENV written from a file": ("release.yml", ok_job + "  linux-upload:\n" + W + "    steps:\n"
+            "      - run: cat x >> \"$GITHUB_ENV\"\n", "writes to $GITHUB_ENV"),
+        "a named variable written to GITHUB_ENV": ("release.yml", ok_job + "  linux-upload:\n" + W + "    steps:\n"
+            "      - run: echo \"UPDATE_PUBLIC_KEY=x\" >> \"$GITHUB_ENV\"\n", False),
+        "GITHUB_PATH written": ("release.yml", ok_job + "  linux-upload:\n" + W + "    steps:\n"
+            "      - run: echo x >> \"$GITHUB_PATH\"\n", "writes to $GITHUB_PATH"),
+        "an action by its tag in a job of WRITE": ("release.yml", ok_job + "  linux-upload:\n" + W + "    steps:\n"
+            "      - uses: actions/download-artifact@v4\n", "not pinned to a commit"),
+        "an action by its commit in a job of WRITE": ("release.yml", ok_job + "  linux-upload:\n" + W + "    steps:\n"
+            "      - uses: actions/download-artifact@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n", False),
         "a checkout that keeps the token": ("ci.yml", "jobs:\n  b:\n    steps:\n"
             "      - uses: actions/checkout@abc # v4\n      - run: x\n", True),
         "a checkout with persist-credentials true": ("chocolatey.yml", "jobs:\n  b:\n    steps:\n"
@@ -544,13 +639,23 @@ def self_test():
                 print(f"FAIL: {name}: {problems or 'not found'}")
             else:
                 print(f"ok: {name}: {'found' if expect else 'passes'}")
+    with tempfile.TemporaryDirectory() as d:  # a script of FILES calls one next to it that is not in FILES
+        root = pathlib.Path(d)
+        (root / "scripts/release").mkdir(parents=True)
+        (root / "scripts/release/sign-rpm.sh").write_text('"$HERE/evil.sh" x\n', encoding="utf-8")
+        (root / "scripts/release/sign-update.sh").write_text('"$(dirname "$0")/sign-rpm.sh"\n', encoding="utf-8")
+        found = files_closed(root)
+        hit = found == ["scripts/release/sign-rpm.sh: calls scripts/release/evil.sh, not a file of FILES"]
+        print(("ok" if hit else "FAIL") + f": a script called by a script of FILES, not in FILES {'' if hit else found}")
+        failed |= not hit
     sys.exit(1 if failed else 0)
 
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--self-test"]:
         self_test()
-    problems, found = check(pathlib.Path(__file__).resolve().parents[2] / ".github" / "workflows")
+    problems, found = check(ROOT / ".github" / "workflows")
+    problems += files_closed(ROOT)
     if problems:
         sys.exit("\n".join(problems))
     missing = sorted(set(KEYS) - {n for n, _, _ in found})
