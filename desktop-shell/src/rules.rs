@@ -140,7 +140,7 @@ pub fn known_text(code: &str, params: &serde_json::Map<String, serde_json::Value
             Version {version} kann sie nicht verwenden. Bitte die neuere Version installieren.",
         "desktop.version.dataNewerPackage" => "Die Daten wurden zuletzt mit der neueren Version {lastStarted} \
             geöffnet. Version {version} kann sie nicht verwenden. Bitte mindestens Version {lastStarted} wieder \
-            installieren, mit \u{201e}{command}\u{201c}. Die Daten bleiben unverändert.",
+            installieren: {command}. Die Daten bleiben unverändert.",
         "desktop.app.startFailed" => "Dispofold {version} konnte nicht gestartet werden.",
         "desktop.app.crashed" => "Dispofold {version} wurde unerwartet beendet (Code {code}).",
         _ => return None,
@@ -253,6 +253,17 @@ mod tests {
         assert_eq!(message("desktop.app.crashed", &p), "Dispofold 1.2.3 wurde unerwartet beendet (Code 137).");
         assert_eq!(message("desktop.something.new", &p), "Dispofold konnte nicht gestartet werden (Fehlercode desktop.something.new).");
         assert!(!message("desktop.translocated", &p).contains('{'));
+        // the command or the sentence of the package's marker as it is, without quotes
+        let snap: serde_json::Map<String, serde_json::Value> = serde_json::from_str(
+            r#"{"version":"1.0.0","lastStarted":"1.1.0","command":"snap refresh dispofold (aus dem Snap Store), sonst die neue Snap-Datei installieren"}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            message("desktop.version.dataNewerPackage", &snap),
+            "Die Daten wurden zuletzt mit der neueren Version 1.1.0 geöffnet. Version 1.0.0 kann sie nicht verwenden. \
+             Bitte mindestens Version 1.1.0 wieder installieren: snap refresh dispofold (aus dem Snap Store), sonst die \
+             neue Snap-Datei installieren. Die Daten bleiben unverändert."
+        );
     }
 
     #[test]

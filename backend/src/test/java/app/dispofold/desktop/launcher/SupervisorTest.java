@@ -300,8 +300,9 @@ class SupervisorTest {
         assertThat(supervisor.run("pw")).isEqualTo(1);
         assertThat(runner.started).isEmpty();
         assertThat(ui.events).containsExactly("failed desktop.version.dataNewerPackage");
-        assertThat(ui.messages).anyMatch(m -> m.contains("mindestens Version 1.1.0")
-                && m.contains("\"snap refresh dispofold\""));
+        // the command or the sentence of the marker as it is, without quotes (as in the refusal of an update)
+        assertThat(ui.messages).anyMatch(m -> m.contains("mindestens Version 1.1.0 wieder installieren: snap refresh"
+                + " dispofold. Die Daten bleiben unverändert.") && !m.contains("\""));
         assertThat(Files.readString(folders.db().resolve("dispofold.mv.db"))).isEqualTo("data before update");
         assertThat(state().lastStarted).isEqualTo("1.1.0");
     }
