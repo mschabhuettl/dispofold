@@ -44,6 +44,9 @@ public class RestoreService {
     /** Tests only: runs after the real tables are emptied and before the restored rows are in. */
     static volatile Runnable failpoint;
 
+    /** Tests only: runs after the backup is loaded into the auxiliary schema and before the store is taken. */
+    static volatile Runnable staged;
+
     private static final Logger LOG = Logger.getLogger(RestoreService.class);
 
     @Inject
@@ -103,6 +106,10 @@ public class RestoreService {
                 // does not assign (only in a file of another writer) that one would not stay readable
                 if (!BackupService.assigned(password)) {
                     throw BackupService.passwordInvalid();
+                }
+                Runnable hook = staged;
+                if (hook != null) {
+                    hook.run();
                 }
                 // a solve holds the lock only at its start and end: in between it is refused by name
                 try (Store.Exclusive alone = store.exclusive()

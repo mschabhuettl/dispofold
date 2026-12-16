@@ -121,6 +121,12 @@ public class Store {
         }
     }
 
+    /** How long a write waits for a restore to end. */
+    public static final java.time.Duration WRITER_WAIT = java.time.Duration.ofSeconds(30);
+
+    /** The wait of a write for a restore: {@link #WRITER_WAIT}, shorter in tests. */
+    public static volatile java.time.Duration writerWait = WRITER_WAIT;
+
     /** Runs a write under the shared lock that a restore takes exclusively; waits while a restore runs. */
     public <T> T writing(Supplier<T> action) {
         restoreLock.readLock().lock();
