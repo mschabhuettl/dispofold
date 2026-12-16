@@ -60,8 +60,8 @@ ist.
 2. Vor dem Ersetzen werden die jetzigen Daten gesichert:
    - Im Programm am eigenen Rechner macht Dispofold das selbst: Es sichert die jetzigen Daten mit demselben
      Passwort im Datenordner, im Ordner `daten/vollsicherungen`, als
-     `Dispofold-Sicherung-JJJJ-MM-TT-HHMM-vor-Wiederherstellen.dfsicherung`. Von dort lassen sie sich genauso
-     wiederherstellen.
+     `Dispofold-Sicherung-JJJJ-MM-TT-HHMM-vor-Wiederherstellen.dfsicherung`. Dispofold behält davon die neuesten 5.
+     Von dort lassen sie sich genauso wiederherstellen.
    - Am Server legt Dispofold vorher keine Sicherung an. Deshalb zuerst oben auf derselben Seite eine Sicherung
      der jetzigen Daten erstellen, herunterladen und die Datei aufbewahren. Bis diese Sicherung heruntergeladen ist,
      steht da „Erst die jetzigen Daten sichern und herunterladen“, und das Häkchen lässt sich nicht setzen.
@@ -87,6 +87,8 @@ Sicherung aus einer älteren Version bringt Dispofold beim Wiederherstellen auf 
 | Das Passwort der Sicherung ist falsch. | Das Passwort passt nicht zu dieser Datei | das Passwort eingeben, mit dem die Sicherung erstellt wurde; Groß- und Kleinschreibung zählen |
 | Die Sicherung stammt von einer neueren Version von Dispofold (…). | Ein neueres Programm hat die Sicherung erstellt | zuerst Dispofold aktualisieren (siehe [Updates](updates.md)), dann noch einmal |
 | Die Datei ist keine Sicherung von Dispofold oder unvollständig. | Eine andere Datei oder ein abgebrochener Download | die Datei mit der Endung `.dfsicherung` wählen, so wie Dispofold sie erstellt hat |
+| Die Datei ließ sich nicht lesen oder die Verbindung brach ab. | Der Browser konnte die Datei nicht lesen, oder das Hochladen wurde unterbrochen | die Datei noch einmal wählen und noch einmal versuchen |
+| Das Passwort der Sicherung enthält ein ungültiges Zeichen … | Beim Sichern: ein Zeichen, das Dispofold nicht annimmt. Beim Wiederherstellen: die Sicherung stammt nicht von Dispofold | beim Sichern ein Passwort ohne dieses Zeichen wählen; beim Prüfen das Passwort noch einmal eingeben; zum Wiederherstellen eine Sicherung nehmen, die Dispofold erstellt hat |
 | Die Sicherung ist beschädigt und lässt sich nicht lesen. | Die Datei wurde verändert oder beim Kopieren beschädigt | eine andere Kopie dieser Sicherung oder eine andere Sicherung nehmen |
 | Die Datei ist zu groß für eine Sicherung (höchstens 1 GiB). | Eine Sicherung ist nie größer | die richtige Datei wählen |
 | Gerade läuft eine andere Sicherung, Prüfung oder Änderung der Daten. | Es läuft immer nur eine Sicherung, Prüfung oder Wiederherstellung | gleich noch einmal versuchen |
