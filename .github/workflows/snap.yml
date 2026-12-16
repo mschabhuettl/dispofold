@@ -157,6 +157,8 @@ jobs:
         # after the switch; the self-test (which needs --data and an empty folder) fills that folder. Revision 2 is
         # the same program declared as version 99.0.0 (app/bundle.json); after it ran, the launcher of revision 1 (the
         # release's version) must refuse the data and leave them as they were.
+        env:
+          RELEASE: ${{ inputs.release }}
         run: |
           rev() { snap list dispofold | awk 'NR == 2 {print $3}'; }
           data=$HOME/snap/dispofold/common/.local/share/dispofold
@@ -170,11 +172,25 @@ jobs:
           }
           sums() { (cd "$data" && find daten/db versionen/state.json -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum); }
           # a normal start: the lock it takes shows the data folder; none in a revision's folder
+          # snap run moves the program into a scope of the snap's own (snap.dispofold.dispofold-<id>.scope), which
+          # stopping snap-normal leaves running, and snap revert refuses while it runs: stop those scopes as well and
+          # wait until none is active
+          snap_apps() {
+            systemctl --user list-units 'snap.dispofold.*.scope' --state=active --no-legend
+            systemctl list-units 'snap.dispofold.*.scope' --state=active --no-legend
+          }
+          stop_snap_apps() {
+            systemctl --user stop 'snap.dispofold.*.scope'
+            sudo systemctl stop 'snap.dispofold.*.scope'
+            for _ in $(seq 1 30); do [ -z "$(snap_apps)" ] && return; sleep 1; done
+            echo "the snap's apps still run:"; snap_apps; exit 1
+          }
           default_folder() {
             rm -f "$data/daten/dispofold.lock"
             systemd-run --user --unit=snap-normal --collect -E HOME -E PATH -E DISPLAY=:77 /snap/bin/dispofold
             for _ in $(seq 1 60); do [ -e "$data/daten/dispofold.lock" ] && break; sleep 1; done
             systemctl --user stop snap-normal
+            stop_snap_apps
             [ -e "$data/daten/dispofold.lock" ] || { echo "no lock in $data"; find "$HOME/snap" -name dispofold.lock; exit 1; }
             if find "$HOME/snap/dispofold" -path "$HOME/snap/dispofold/x*" -name dispofold.lock | grep -q .; then
               echo "a lock in a revision's folder"; exit 1
@@ -216,11 +232,13 @@ jobs:
           echo "launcher of revision $r1 on the data of 99.0.0: exit code $code"
           cat "$out/r1-launcher.out"
           [ "$code" = 1 ]
-          [ "$(jq -r 'select(.type == "failed") | .code' "$out/r1-launcher.out")" = desktop.version.dataNewer ]
-          # the release's 0.57.0 has the message without the update command; from the next release on (the launcher of
-          # this branch) it is desktop.version.dataNewerPackage, see SupervisorTest
+          # the code of the launcher the snap is built from: the debs of this run have the message with the update
+          # command (desktop.version.dataNewerPackage, see SupervisorTest), the published 0.57.0 not yet
+          # (desktop.version.dataNewer). Once 0.58.0 is published, both ways have the new one: then only that.
+          if [ "$RELEASE" = true ]; then want=desktop.version.dataNewerPackage; else want=desktop.version.dataNewer; fi
+          [ "$(jq -r 'select(.type == "failed") | .code' "$out/r1-launcher.out")" = "$want" ]
           [ "$(sums)" = "$before" ] || { echo "revision $r1 changed the data"; exit 1; }
-          echo "revert to $r1: the data stay as $r2 left them, and $r1 refuses them with desktop.version.dataNewer"
+          echo "revert to $r1: the data stay as $r2 left them, and $r1 refuses them with $want"
           snap list --all dispofold
           systemctl --user stop snap-xvfb
       - name: Removed, snapd keeps a snapshot of the data; purged, it keeps none
