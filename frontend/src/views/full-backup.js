@@ -175,15 +175,25 @@ export async function render(root, ctx) {
     async function restore() {
       if (!confirmBox.checked) return;
       const { file: f, password } = checked;
-      const result = await run(status, (seconds) => t('fullBackup.restore.running', { seconds }),
-        async () => api.restoreBackup(new Uint8Array(await f.arrayBuffer()), password));
+      const result = await run(status, (seconds) => t('fullBackup.restore.running', { seconds }), async () => {
+        const bytes = new Uint8Array(await f.arrayBuffer());
+        try {
+          return await api.restoreBackup(bytes, password);
+        } catch (e) {
+          // no answer of Dispofold (the connection broken off, a proxy giving up, an unexpected fault): whether the data
+          // were replaced is open, so look at them instead of a second run (503 without a code is refused at the door)
+          if (e instanceof ApiError && !e.code && [0, 500, 502, 504].includes(e.status)) return { unknown: true };
+          throw e;
+        }
+      });
       if (!result) return;
       // nothing on the page is current any more: only the way to load it anew
       buttons.forEach((b) => { b.dataset.off = '1'; b.disabled = true; });
       fields.forEach((f) => { f.disabled = true; });
       confirmBox.disabled = true;
       const reload = h('button.btn', { type: 'button', id: 'backup-reload', onclick: () => location.reload() }, t('fullBackup.restore.reload'));
-      const done = h('div.alert', { id: 'backup-restored', role: 'status' },
+      const done = result.unknown ? h('div.alert.alert-warn', { id: 'backup-restore-unknown', role: 'alert' },
+        h('p', {}, t('fullBackup.restore.unknown')), h('div.toolbar', {}, reload)) : h('div.alert', { id: 'backup-restored', role: 'status' },
         h('p', {}, t('fullBackup.restore.done', { duration: duration(result.millis ?? 0), created: createdText(result.created) })),
         result.autoBackup && h('p', {}, t('fullBackup.restore.autoBackup', { file: result.autoBackup })),
         h('p', {}, desktop ? t('fullBackup.restore.otherPages.desktop') : t('fullBackup.restore.otherPages.server')),
