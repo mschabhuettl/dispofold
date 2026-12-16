@@ -893,7 +893,8 @@ jobs:
       # Own step: if Docker Hub refuses the runner's login, the later steps get the way that worked (GITHUB_ENV).
       - name: Images from Docker Hub
         run: |
-          mapfile -t images < <(scripts/ci/hub-images.sh)
+          list=$(scripts/ci/hub-images.sh)
+          mapfile -t images <<<"$list"
           scripts/ci/pull-image.sh "${images[@]}" "$SMOKE_IMAGE"
       - name: Build and start the stack
         run: |

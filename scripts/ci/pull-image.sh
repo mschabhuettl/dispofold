@@ -23,12 +23,15 @@ sudo=
 [ "$(id -u)" = 0 ] || sudo=sudo
 anon=${RUNNER_TEMP:-/tmp}/docker-anonymous
 mkdir -p "$anon"
-external='unauthorized|toomanyrequests|failed to fetch oauth token|failed to authorize|HTTP status: 5[0-9][0-9]|HTTP 5[0-9][0-9]|status code 5[0-9][0-9]|Internal Server Error|Service Unavailable|Bad Gateway|Gateway Time-?out|timeout|timed out|connection reset|unexpected EOF'
+external='unauthorized|toomanyrequests|failed to fetch oauth token|failed to authorize|HTTP status: 5[0-9][0-9]|HTTP 5[0-9][0-9]|status code 5[0-9][0-9]|Internal Server Error|Service Unavailable|Bad Gateway|Gateway Time-?out|timeout|timed out|context deadline exceeded|connection reset|connection refused|no such host|unexpected EOF'
 ways=("" "via the runner's login" "anonymously" "anonymously over the mirror mirror.gcr.io")
 mirror() {
-  if [ -f "$daemon" ]; then base=$($sudo cat "$daemon"); else base='{}'; fi
-  jq '. + {"registry-mirrors": ["https://mirror.gcr.io"]}' <<<"$base" | $sudo tee "$daemon" > /dev/null
-  $sudo systemctl restart docker
+  base='{}'
+  [ ! -s "$daemon" ] || base=$($sudo cat "$daemon")
+  new=$(jq '."registry-mirrors" = ((."registry-mirrors" // []) + ["https://mirror.gcr.io"] | unique)' <<<"$base") \
+    || { echo "pull-image: $daemon is no JSON, no mirror"; exit 1; }
+  printf '%s\n' "$new" | $sudo tee "$daemon" > /dev/null
+  $sudo systemctl restart docker || { echo "pull-image: dockerd not restarted, no mirror"; exit 1; }
   for _ in $(seq 30); do docker info > /dev/null 2>&1 && return 0; sleep 1; done
   echo "pull-image: dockerd did not come back after the restart"
   exit 1

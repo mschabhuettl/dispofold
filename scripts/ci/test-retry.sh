@@ -209,7 +209,7 @@ n=$(grep -c '^pull ' "$CALLS")
 var=PULL_$n
 [ -n "${!var:-}" ] || exit 0
 printf '%s\n' "${!var}" >&2
-exit 1
+exit "${PULL_RC:-1}"
 SH
 printf '#!/usr/bin/env bash\nexec "$@"\n' > "$WORK/bin-docker/sudo"
 printf '#!/usr/bin/env bash\necho "systemctl $*" >> "$CALLS"\n' > "$WORK/bin-docker/systemctl"
@@ -220,10 +220,11 @@ oauth='failed to resolve reference "docker.io/library/postgres@sha256:e5d2": fai
 unknown='Error response from daemon: manifest for ubuntu:99.99 not found: manifest unknown: manifest unknown'
 pull() {
   rm -f "$WORK/calls" "$WORK/env"
-  printf '{"log-level": "warn"}\n' > "$WORK/daemon.json"
+  printf '%s\n' "${DAEMON:-{\"log-level\": \"warn\"\}}" > "$WORK/daemon.json"
+  [ "${DAEMON-x}" != none ] || rm "$WORK/daemon.json"
   read -r -a images <<<"$1"
   code=0
-  env "${@:2}" PATH="$WORK/bin-docker:$PATH" DOCKER_DAEMON_JSON="$WORK/daemon.json" RUNNER_TEMP="$WORK" \
+  env -u DOCKER_CONFIG "${@:2}" PATH="$WORK/bin-docker:$PATH" DOCKER_DAEMON_JSON="$WORK/daemon.json" RUNNER_TEMP="$WORK" \
     GITHUB_ENV="$WORK/env" "$ROOT/scripts/ci/pull-image.sh" "${images[@]}" > "$WORK/out" 2>&1 || code=$?
 }
 pull "ubuntu:24.04"
@@ -238,9 +239,9 @@ check "pull: locked twice, the third anonymously over the mirror, dockerd restar
 pull "ubuntu:24.04" PULL_1="$oauth" PULL_2="$locked" PULL_3="$oauth"
 check "pull: three failures, red with the message" \
   '[ "$code" = 1 ] && [ "$(grep -c "^pull " "$WORK/calls")" = 3 ] && grep -qx "::error::Docker Hub refused the runner after 3 attempts; external, re-run later" "$WORK/out"'
-pull "ubuntu:99.99" PULL_1="$unknown" PULL_2=
-check "pull: manifest unknown, red at once with docker's message" \
-  '[ "$code" = 1 ] && [ "$(grep -c "^pull " "$WORK/calls")" = 1 ] && grep -q "manifest unknown" "$WORK/out" && ! grep -q "refused the runner" "$WORK/out"'
+pull "ubuntu:99.99" PULL_1="$unknown" PULL_RC=18
+check "pull: manifest unknown, red at once with docker's message and exit code" \
+  '[ "$code" = 18 ] && [ "$(grep -c "^pull " "$WORK/calls")" = 1 ] && grep -q "manifest unknown" "$WORK/out" && ! grep -q "refused the runner" "$WORK/out"'
 pull "alpine:3.22 postgres:17-alpine" PULL_1="$refused"
 check "pull: after a refused login the next image starts anonymously (no further login)" \
   '[ "$code" = 0 ] && [ "$(grep -c "config=login" "$WORK/calls")" = 1 ] && grep -qx "pull postgres:17-alpine config=anonymous mirror=no" "$WORK/calls"'
@@ -249,12 +250,36 @@ check "pull: once over the mirror, the next image too, dockerd restarted once" \
   '[ "$code" = 0 ] && grep -qx "pull postgres:17-alpine config=anonymous mirror=yes" "$WORK/calls" && [ "$(grep -c "systemctl restart" "$WORK/calls")" = 1 ]'
 
 check "pull: remote-test-container.sh and the job compose pull through pull-image.sh before they start" \
-  'grep -q "scripts/ci/pull-image.sh\" \"\$IMAGE\"" "$ROOT/flatpak/remote-test-container.sh" && awk "/^  compose:/{c=1} c && /pull-image.sh/{p=1} c && /docker compose up/{exit !p}" "$ROOT/.github/workflows/ci.yml"'
+  'awk "/pull-image.sh\" \"\\\$IMAGE\"/{p=1} /^docker run/{f=1; exit !p} END{if (!f) exit 1}" "$ROOT/flatpak/remote-test-container.sh" && awk "/^  compose:/{c=1} c && /pull-image.sh/{p=1} c && /docker compose up/{f=1; exit !p} END{if (!f) exit 1}" "$ROOT/.github/workflows/ci.yml"'
 
 check "pull: the job backend pulls the image of the Dev Services before the tests, and application.properties names one" \
-  'awk "/^  backend:/{c=1} c && /pull-image.sh/{p=1} c && /mvnw -B test/{exit !p}" "$ROOT/.github/workflows/ci.yml" && [ -n "$(sed -n "s/^quarkus.datasource.devservices.image-name=//p" "$ROOT/backend/src/main/resources/application.properties")" ]'
+  'awk "/^  backend:/{c=1} c && /pull-image.sh/{p=1} c && /mvnw -B test/{f=1; exit !p} END{if (!f) exit 1}" "$ROOT/.github/workflows/ci.yml" && [ -n "$(sed -n "s/^quarkus.datasource.devservices.image-name=//p" "$ROOT/backend/src/main/resources/application.properties")" ]'
+
+pull "alpine:3.22" PULL_1='received unexpected HTTP status: 503 Service Unavailable'
+check "pull: 503 of Docker Hub counts, anonymous next" '[ "$code" = 0 ] && grep -q "at try 2 of 3, anonymously" "$WORK/out"'
+pull "alpine:3.22" PULL_1='Get "https://registry-1.docker.io/v2/": dial tcp 0.0.0.0:443: connect: connection refused' \
+  PULL_2='Get "https://registry-1.docker.io/v2/": context deadline exceeded'
+check "pull: refused connection and deadline count, over the mirror next" '[ "$code" = 0 ] && grep -q "at try 3 of 3" "$WORK/out"'
+pull "alpine:3.22" PULL_1='write /var/lib/docker/tmp/x: no space left on device'
+check "pull: a full disk is no error of Docker Hub, red at once" '[ "$code" = 1 ] && [ "$(grep -c "^pull " "$WORK/calls")" = 1 ]'
+DAEMON=none pull "alpine:3.22" PULL_1="$refused" PULL_2="$locked"
+check "pull: without daemon.json the mirror goes into a new one" \
+  '[ "$code" = 0 ] && [ "$(jq -c . "$WORK/daemon.json")" = "{\"registry-mirrors\":[\"https://mirror.gcr.io\"]}" ]'
+DAEMON='{"registry-mirrors": ["https://mirror.example"]}' pull "alpine:3.22" PULL_1="$refused" PULL_2="$locked"
+check "pull: a mirror that was there stays" \
+  '[ "$code" = 0 ] && [ "$(jq -c "[.\"registry-mirrors\"[]]" "$WORK/daemon.json")" = "[\"https://mirror.example\",\"https://mirror.gcr.io\"]" ]'
+DAEMON='{"log-level": ' pull "alpine:3.22" PULL_1="$refused" PULL_2="$locked"
+check "pull: a daemon.json that is no JSON stays as it was, red with a message" \
+  '[ "$code" = 1 ] && [ "$(cat "$WORK/daemon.json")" = "{\"log-level\": " ] && grep -q "is no JSON, no mirror" "$WORK/out"'
 
 # scripts/ci/hub-images.sh: what compose builds and starts from Docker Hub
+mkdir -p "$WORK/hub/backend" "$WORK/hub/frontend" "$WORK/hub/scripts/ci"
+cp "$ROOT/scripts/ci/hub-images.sh" "$WORK/hub/scripts/ci/"
+printf '    image: ${POSTGRES_IMAGE:-postgres:17}\n' > "$WORK/hub/docker-compose.yml"
+printf 'FROM --platform=$BUILDPLATFORM maven:3 AS build\nfrom build as test\nFROM ${BASE}\nFROM scratch\n' > "$WORK/hub/backend/Dockerfile"
+printf 'FROM node:22 AS build\nFROM nginx:1 AS final\nCOPY --from=build /a /b\n' > "$WORK/hub/frontend/Dockerfile"
+check "hub-images: platform flag, stages, variables, scratch and lower case" \
+  '[ "$("$WORK/hub/scripts/ci/hub-images.sh" | paste -sd" ")" = "postgres:17 maven:3 node:22 nginx:1" ]'
 check "hub-images: the database and the FROM lines, without scratch" \
   '[ "$("$ROOT/scripts/ci/hub-images.sh" | cut -d@ -f1 | paste -sd" ")" = "postgres:17-alpine maven:3.9-eclipse-temurin-21 eclipse-temurin:21-jre-alpine node:22-alpine nginxinc/nginx-unprivileged:1.30-alpine" ] && [ "$("$ROOT/scripts/ci/hub-images.sh" | grep -c "@sha256:")" = 5 ]'
 
