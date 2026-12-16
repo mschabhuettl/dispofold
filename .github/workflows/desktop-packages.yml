@@ -239,6 +239,8 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
+    env:
+      VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -260,6 +262,15 @@ jobs:
             sums=$(cd "${d%%:*}" && sha256sum -- * | LC_ALL=C sort | sha256sum | cut -d' ' -f1)
             [ "$sums" = "${d#*:}" ] \
               || { echo "the files are not those of ${d%%:*}:"; ls -l "${d%%:*}"; exit 1; }
+          done
+          # only their own names: an upload replaces a file of the same name another job uploaded
+          for f in macos/* linux-arm64/*; do
+            case "$f" in
+              macos/Dispofold-"$VERSION"-macos.dmg | macos/dispofold-"$VERSION"-macos-SHA256SUMS.txt) ;;
+              linux-arm64/Dispofold-"$VERSION"-linux-arm64.deb | linux-arm64/Dispofold-"$VERSION"-linux-aarch64.rpm) ;;
+              linux-arm64/dispofold-"$VERSION"-linux-arm64-SHA256SUMS.txt) ;;
+              *) echo "not a file of its job: $f"; exit 1 ;;
+            esac
           done
           mkdir release-assets
           mv macos/* linux-arm64/* release-assets/

@@ -512,8 +512,8 @@ Anmeldung an die Registry. Kein Checkout behält das Token in `.git/config` (`pe
 Job mit Schreibrecht steht mit seinen Rechten in der Liste `WRITE` und baut nicht (außer `images`), das
 Release-Token steht nur in diesen Jobs, und jeder Signaturschlüssel nur in einem Schritt seines einen Jobs
 (`UPDATE_SIGNING_KEY` in `update-sign`, `PACKAGES_GPG_KEY` in `package-repo`, `FLATPAK_GPG_KEY` in
-`flatpak-remote`). Die Schritte mit einem Schlüssel setzen einen festen `PATH` und löschen Umgebungshaken wie
-`BASH_ENV` und `LD_PRELOAD`, bevor etwas läuft.
+`flatpak-remote`). Der Schutz ist, dass diese Jobs keinen Baucode ausführen; zusätzlich setzen die Skripte mit
+einem Schlüssel einen festen `PATH` und löschen Umgebungshaken wie `LD_PRELOAD`, bevor sie Programme starten.
 
 **Signaturschlüssel:** Der öffentliche Gegenschlüssel zu `UPDATE_SIGNING_KEY` ist in jedes Programm
 eingebaut. Geht der private Schlüssel verloren, kann kein installiertes Programm mehr ein Update annehmen. Dann

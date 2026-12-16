@@ -168,6 +168,8 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -184,6 +186,14 @@ jobs:
           [ "$sums" = "$ASSETS_SHA256" ] \
             || { echo "the files are not those of images:"; ls -l release-assets; exit 1; }
           ls -l release-assets
+          cd release-assets
+          for f in *; do
+            case "$f" in
+              dispofold-"$VERSION"-images.tar.gz | dispofold-"$VERSION"-images-arm64.tar.gz | dispofold-"$VERSION"-SHA256SUMS.txt \
+                | docker-compose.yml | env.example) ;;
+              *) echo "not a file of images: $f"; exit 1 ;;
+            esac
+          done
       - name: Upload to the release
         env:
           RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
@@ -457,10 +467,16 @@ jobs:
         with:
           name: update-manifest
           path: sign
-      - name: bundle.json as desktop-linux wrote it
+      - name: bundle.json as desktop-linux wrote it, of this version
         env:
           BUNDLE_SHA256: ${{ needs.desktop-linux.outputs.bundle-sha256 }}
-        run: echo "$BUNDLE_SHA256  sign/bundle.json" | sha256sum -c
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          echo "$BUNDLE_SHA256  sign/bundle.json" | sha256sum -c
+          python3 -I -c 'import json, os, sys; b = json.load(open(sys.argv[1], encoding="utf-8"));
+          sys.exit(None if isinstance(b, dict) and b.get("version") == os.environ["VERSION"]
+                   and isinstance(b.get("files"), dict) else "bundle.json is not one of this version")' \
+            sign/bundle.json
       - name: Signed
         env:
           UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
@@ -560,6 +576,12 @@ jobs:
           sums=$(cd release-assets && sha256sum -- * | LC_ALL=C sort | sha256sum | cut -d' ' -f1)
           [ "$sums" = "$ASSETS_SHA256" ] \
             || { echo "the packages are not those of desktop-linux:"; ls -l release-assets; exit 1; }
+          for f in release-assets/*; do
+            case "${f#release-assets/}" in
+              Dispofold-"$VERSION"-linux-amd64.deb | Dispofold-"$VERSION"-linux-x86_64.rpm) ;;
+              *) echo "not a file of desktop-linux: $f"; exit 1 ;;
+            esac
+          done
           echo "$ZIP_SHA256  update-bundle/dispofold-$VERSION-update.zip" | sha256sum -c
           mv "update-bundle/dispofold-$VERSION-update.zip" release-assets/
           cd release-assets && sha256sum -- * > "dispofold-$VERSION-linux-SHA256SUMS.txt"
@@ -683,6 +705,8 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -699,6 +723,14 @@ jobs:
           [ "$sums" = "$ASSETS_SHA256" ] \
             || { echo "the files are not those of desktop-windows:"; ls -l release-assets; exit 1; }
           ls -l release-assets
+          cd release-assets
+          for f in *; do
+            case "$f" in
+              Dispofold-"$VERSION"-windows-setup.exe | Dispofold-"$VERSION"-windows-portable.zip \
+                | dispofold-"$VERSION"-windows-SHA256SUMS.txt) ;;
+              *) echo "not a file of desktop-windows: $f"; exit 1 ;;
+            esac
+          done
       - name: Upload to the release
         env:
           RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
@@ -1169,6 +1201,8 @@ jobs:
     if: >-
       always() && needs.images.result == 'success' && needs.images-check.result == 'success'
       && needs.promote-images.result == 'success' && needs.desktop-linux.result == 'success'
+      && needs.images-upload.result == 'success' && needs.linux-upload.result == 'success'
+      && needs.windows-upload.result == 'success'
       && needs.desktop-windows.result == 'success' && needs.desktop-arm.result == 'success'
       && needs.desktop-flatpak.result == 'success' && needs.package-repo.result == 'success'
       && needs.package-repo-check.result == 'success' && needs.package-repo-test.result == 'success'
@@ -1474,6 +1508,8 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
+    env:
+      VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -1495,6 +1531,14 @@ jobs:
             sums=$(cd "${d%%:*}" && sha256sum -- * | LC_ALL=C sort | sha256sum | cut -d' ' -f1)
             [ "$sums" = "${d#*:}" ] \
               || { echo "the files are not those of ${d%%:*}:"; ls -l "${d%%:*}"; exit 1; }
+          done
+          for f in macos/* linux-arm64/*; do
+            case "$f" in
+              macos/Dispofold-"$VERSION"-macos.dmg | macos/dispofold-"$VERSION"-macos-SHA256SUMS.txt) ;;
+              linux-arm64/Dispofold-"$VERSION"-linux-arm64.deb | linux-arm64/Dispofold-"$VERSION"-linux-aarch64.rpm) ;;
+              linux-arm64/dispofold-"$VERSION"-linux-arm64-SHA256SUMS.txt) ;;
+              *) echo "not a file of its job: $f"; exit 1 ;;
+            esac
           done
           mkdir release-assets
           mv macos/* linux-arm64/* release-assets/

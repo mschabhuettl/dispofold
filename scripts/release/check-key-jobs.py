@@ -7,7 +7,8 @@ expression `secrets` not followed by .NAME or ['NAME'] (toJSON(secrets), secrets
 secrets).
 Write access (issues #62, #65): every job of release.yml writes out its permissions; a job that may write anything
 (a scope `write`, write-all) is named in WRITE with the scopes it may write, and runs no build command (BUILD) but
-where WRITE says so; RELEASE_TOKEN only in the jobs of WRITE. Every checkout in every workflow with
+where WRITE says so, and neither does a job with a key of KEYS; RELEASE_TOKEN only in the jobs of WRITE; no
+workflow grants write access to all its jobs. Every checkout in every workflow with
 persist-credentials: false, so no step finds the token in .git/config.
 No cache of a Maven repository (~/.m2/repository, the Flatpak lists' ~/flatpak-m2, setup-java's cache: maven or
 gradle) in the workflows that build
@@ -42,7 +43,8 @@ WRITE = {
     ("release.yml", "package-repo-check"): {"contents"},
     ("release.yml", "package-repo-test"): {"contents"},
     ("release.yml", "publish"): {"contents"},
-    ("release.yml", "pages"): {"pages", "id-token"},
+    # exception (left for later): pages builds the documentation (pip, tools/docs) in the job that deploys it
+    ("release.yml", "pages"): {"pages", "id-token", "build"},
     ("release.yml", "probe-cleanup"): {"contents", "actions"},
     # exception (issue #65, left for later): images builds and pushes <version> to REGISTRY in one job
     ("release.yml", "images"): {"packages", "build"},
@@ -53,8 +55,9 @@ WRITE = {
     ("desktop-packages.yml", "upload"): {"contents"},
     ("appimage.yml", "upload"): {"contents"},
 }
-BUILD = re.compile(r"mvnw|fetch-maven|scripts/desktop/package\.sh|update-bundle\.sh|\bnpm\b|\bcargo\b|\bgradle|"
-                   r"docker (buildx )?build|buildx bake|build-push-action|flatpak-builder|snapcraft|setup-(java|node)")
+BUILD = re.compile(r"mvnw|\bmvn\b|fetch-maven|scripts/desktop/package\.sh|\bnpm\b|\bnpx\b|\byarn\b|\bpnpm\b|"
+                   r"\bcargo\b|\bgradle|\bmake\b|pip install|\bjava\b|JAVA_HOME|\.jar\b|docker (buildx )?build|"
+                   r"buildx bake|build-push-action|flatpak-builder|snapcraft|setup-(java|node|python)")
 SHIPPING = {"release.yml", "desktop-packages.yml", "appimage.yml", "msix.yml", "snap.yml", "flatpak.yml"}
 BRANCH_ONLY = ("!inputs.publish", "!inputs.release")
 NOT_CALLED = "inputs.version == ''"
@@ -94,8 +97,9 @@ def check(root):
                     found.add((name, wf.name, job))
                     if in_jobs and key4 == "env":
                         problems.append(f"{wf.name}:{n}: {name} in the env of the job {job}, not of its step")
-                if name == TOKEN and in_jobs and (wf.name, job) not in WRITE:
-                    problems.append(f"{wf.name}:{n}: {TOKEN} in {job}, which is not a job of WRITE")
+                if name == TOKEN and (wf.name, job if in_jobs else None) not in WRITE:
+                    where = job if in_jobs else "the workflow"
+                    problems.append(f"{wf.name}:{n}: {TOKEN} in {where}, not a job of WRITE")
         problems += maven_caches(wf, wf.name in SHIPPING) + write_access(wf)
     wrong = sorted((n, w, j) for n, w, j in found if KEYS[n] != (w, j))
     if wrong:
@@ -111,31 +115,41 @@ def jobs_of(lines):
     return [(name, i, lines[i:nxt]) for (name, i), nxt in zip(heads, [i for _, i in heads[1:]] + [end])]
 
 
+def writes(lines, at, indent):
+    """The scopes a permissions key at lines[at] (indented by indent) grants write, in block or flow style."""
+    scopes = set(re.findall(r"([a-z-]+):\s*write\b", lines[at].split(":", 1)[1]))
+    if re.search(r"write-all", lines[at]):
+        scopes.add("write-all")
+    for l in lines[at + 1:]:
+        if l.strip() and not l.startswith(indent + "  "):
+            break
+        if s := re.match(r"^\s+([a-z-]+):\s*write\b", l):
+            scopes.add(s.group(1))
+    return scopes
+
+
 def write_access(wf):
     """Permissions, write access, build commands of writing jobs and checkouts of wf against the rules above."""
     problems, lines = [], wf.read_text(encoding="utf-8").splitlines()
+    top = next((i for i, l in enumerate(lines) if re.match(r"^permissions:", l)), None)
+    if top is not None and writes(lines, top, ""):
+        problems.append(f"{wf.name}:{top + 1}: write access for every job of the workflow")
+    signing = {j for w, j in KEYS.values() if w == wf.name}
     for name, first, body in jobs_of(lines):
         code = [l for l in body if not l.lstrip().startswith("#")]
         where = f"{wf.name}:{first + 1}: {name}"
         perm = next((i for i, l in enumerate(code) if re.match(r"^    permissions:", l)), None)
         if perm is None and wf.name == "release.yml":
             problems.append(f"{where} without permissions of its own")
-        scopes = set()
-        if perm is not None:
-            if re.search(r"write-all", code[perm]):
-                scopes.add("write-all")
-            for l in code[perm + 1:]:
-                if not re.match(r"^      ", l):
-                    break
-                if s := re.match(r"^\s+([a-z-]+):\s*write\b", l):
-                    scopes.add(s.group(1))
+        scopes = writes(code, perm, "    ") if perm is not None else set()
         allowed = WRITE.get((wf.name, name))
         if scopes and allowed is None:
             problems.append(f"{where} may write ({', '.join(sorted(scopes))}) but is not a job of WRITE")
         elif scopes - (allowed or set()):
             problems.append(f"{where} may write {', '.join(sorted(scopes - allowed))} beyond WRITE")
-        if allowed is not None and "build" not in allowed and any(BUILD.search(l) for l in code):
-            problems.append(f"{where} may write and builds: " +
+        if (name in signing or allowed is not None and "build" not in (allowed or set())) \
+                and any(BUILD.search(l) for l in code):
+            problems.append(f"{where} may write or has a key, and builds: " +
                             next(l.strip() for l in code if BUILD.search(l)))
         for i, l in enumerate(code):
             if m := re.match(r"^(\s*)- ", l):
@@ -299,6 +313,18 @@ def self_test():
             "    steps:\n      - env:\n          T: ${{ secrets.RELEASE_TOKEN || github.token }}\n", True),
         "the release token declared by a called workflow": ("appimage.yml", "on:\n  workflow_call:\n    secrets:\n"
             "      RELEASE_TOKEN:\n        required: false\njobs:\n  build:\n    steps:\n      - run: x\n", False),
+        "a build step next to the update key": ("release.yml", ok_job + "  update-sign:\n" + read + "    steps:\n"
+            "      - run: ./mvnw -B package\n      - env:\n          K: ${{ secrets.UPDATE_SIGNING_KEY }}\n", True),
+        "the preinstalled java in a job of WRITE": ("release.yml", ok_job + "  linux-upload:\n    permissions:\n"
+            "      contents: write\n    steps:\n      - run: \"$JAVA_HOME_21_X64/bin/java\" -cp x.jar Main\n", True),
+        "the release token in the env of the workflow": ("release.yml", "env:\n  T: ${{ secrets.RELEASE_TOKEN }}\n"
+            + ok_job, True),
+        "write access in flow style": ("release.yml", ok_job + "  b:\n    permissions: { contents: write }\n"
+            "    steps:\n      - run: x\n", True),
+        "write access for the whole workflow": ("desktop-packages.yml", "permissions:\n  contents: write\n"
+            "jobs:\n  macos:\n    steps:\n      - run: x\n", True),
+        "read access for the whole workflow": ("desktop-packages.yml", "permissions:\n  contents: read\n"
+            "jobs:\n  macos:\n    steps:\n      - run: x\n", False),
         "a checkout that keeps the token": ("ci.yml", "jobs:\n  b:\n    steps:\n"
             "      - uses: actions/checkout@abc # v4\n      - run: x\n", True),
         "a checkout with persist-credentials true": ("chocolatey.yml", "jobs:\n  b:\n    steps:\n"
