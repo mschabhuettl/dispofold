@@ -196,7 +196,12 @@ public class PlanService {
     void resetInterrupted(@Observes StartupEvent event) {
         for (StoredPlan p : store.plans()) {
             if (p.plan().status() == PlanStatus.SOLVING) {
-                store.savePlan(stopped(p.plan(), StopReason.RESTART), p.hardViolations(), p.elapsedMillis());
+                try {
+                    store.savePlan(stopped(p.plan(), StopReason.RESTART), p.hardViolations(), p.elapsedMillis());
+                } catch (Store.TooLargeException e) {
+                    // longer than the store writes (from an older version): it stays as it is, the start goes on
+                    LOG.errorf("The interrupted plan of %s is too long to be marked as stopped", p.plan().month());
+                }
             }
         }
     }

@@ -379,8 +379,9 @@ Schritt 1, dann Schritt 3 mit `.env` und `docker-compose.yml` aus der Sicherung 
 ### Speicherbedarf beim Sichern und Wiederherstellen sehr großer Datenbestände
 
 Sichern, Prüfen und Wiederherstellen lesen die Daten Zeile für Zeile. Im Arbeitsspeicher liegt dabei eine Zeile
-ganz; das Wiederherstellen schickt die Zeilen in Stapeln an die Datenbank, höchstens 100 Zeilen und Werte von
-höchstens 1 Mi Zeichen je Stapel, eine Zeile mit größeren Werten geht allein. Die größte Zeile ist die der
+ganz; das Wiederherstellen schickt die Zeilen in Stapeln an die Datenbank: ein Stapel endet nach 100 Zeilen oder
+mit der Zeile, mit der seine Werte 1 Mi Zeichen erreichen. Er hält also höchstens knapp 1 Mi Zeichen und dazu die
+größte Zeile. Die größte Zeile ist die der
 Stammdaten (`dataset`): Sie trägt die Stammdaten wie in Dispofold (`doc`) und wie zuletzt importiert (`baseline`)
 zusammen, gewöhnlich je 5 bis 11 MB. Ein Import darf höchstens 50 MiB groß sein, beide Werte kommen aus ihm;
 Änderungen in Dispofold können `doc` danach noch wachsen lassen, höchstens bis zur Grenze von 64 Mi Zeichen je

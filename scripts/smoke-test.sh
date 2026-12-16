@@ -57,13 +57,16 @@ echo "$checked" | grep -q '"verified":true' || { echo "FAILED: the backup does n
 # the backend's download asks a proxy not to buffer it (the web server hides the header from the client, so this
 # asks the backend itself, at SMOKE_BACKEND such as http://backend:8080 in the stack's network)
 if [ -n "${SMOKE_BACKEND:-}" ]; then
-  curl -fsS -c "$JAR.backend" -o /dev/null -d "j_username=$USER_NAME&j_password=$PASSWORD" \
-    "$SMOKE_BACKEND/j_security_check"
-  buffering=$(curl -fsS -b "$JAR.backend" -H 'Content-Type: application/json' -D - -o /dev/null \
-    -d '{"password":"ein Passwort des Rauchtests"}' "$SMOKE_BACKEND/api/backup" | tr -d '\r' \
-    | grep -i '^x-accel-buffering:' || true)
+  location=$(curl -fsS -c "$JAR.backend" -o /dev/null -w '%{redirect_url}' \
+    -d "j_username=$USER_NAME&j_password=$PASSWORD" "$SMOKE_BACKEND/j_security_check")
+  [ "$location" = "$SMOKE_BACKEND/" ] || { echo "FAILED: login at the backend redirects to $location"; exit 1; }
+  headers=$(curl -fsS -b "$JAR.backend" -H 'Content-Type: application/json' -D - -o /dev/null \
+    -d '{"password":"ein Passwort des Rauchtests"}' "$SMOKE_BACKEND/api/backup" | tr -d '\r')
+  buffering=$(grep -i '^x-accel-buffering:' <<< "$headers" || true)
   echo "backup download from the backend: $buffering"
   [ "${buffering,,}" = "x-accel-buffering: no" ] || { echo "FAILED: the backup download may be buffered"; exit 1; }
+else
+  echo "backup download from the backend: not checked (SMOKE_BACKEND not set)"
 fi
 api -X POST -d "{\"seed\":1,\"timeLimitSeconds\":$LIMIT}" "$BASE/api/plans/$MONTH/solve" >/dev/null
 
