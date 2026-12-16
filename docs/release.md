@@ -476,9 +476,10 @@ starten nur im letzten Release-Lauf, und dann `flatpak-remote` und `pages` zusam
 GitHub nur einen Tag), oder ein neues Release taggen.
 
 **Probelauf:** Der Workflow `flatpak-remote-check.yml` (unter **Actions** von Hand starten) macht den signierenden
-Schritt mit dem echten Secret auf den Bundles des letzten Releases, stellt das Repository nur im Runner bereit und
-installiert daraus über die `.flatpakref`. Er veröffentlicht nichts. Nach einer Änderung an Schlüssel oder Secret
-zuerst ihn laufen lassen.
+Schritt auf den Bundles des letzten Releases, mit einem Wegwerf-Schlüssel aus dem Runner statt des Secrets (ein Lauf
+von Hand kann von jedem Branch kommen), stellt das Repository nur im Runner bereit und installiert daraus über die
+`.flatpakref`. Er veröffentlicht nichts. Ob das Secret zu `flatpak/dispofold.gpg` passt, prüft erst der Job
+`flatpak-remote` des Releases, bevor er etwas signiert.
 
 Der private Schlüssel gehört zusätzlich offline gesichert. Geht er verloren, braucht es einen neuen Schlüssel, und
 alle Nutzer müssen die Quelle neu hinzufügen. Die CI prüft das Repository bei jedem Push in einer Testumgebung mit
