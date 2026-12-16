@@ -769,9 +769,10 @@ public class Store {
         writing(() -> {
             synchronized (this) {
                 String doc = json(rules);
-                // new rules start above the floor of the revisions
-                long current = storedRules().revision();
-                long next = next(current == 0 ? revisionFloor() : current);
+                // new rules start above the floor of the revisions (read here: storedRules() may save the rules)
+                long[] current = { 0 };
+                query("select revision from rules where id = 1", rs -> current[0] = rs.getLong(1));
+                long next = next(current[0] == 0 ? revisionFloor() : current[0]);
                 upsert2("update rules set doc = ?, revision = ?, weights_version = "
                         + app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION + " where id = 1",
                         new Object[] { doc, next }, "insert into rules (id, doc, revision, weights_version)"
