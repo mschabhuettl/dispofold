@@ -23,6 +23,7 @@ import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
 
+import app.dispofold.api.ClosedMonths;
 import app.dispofold.plugin.FileRoots;
 import app.dispofold.store.Store;
 
@@ -153,6 +154,8 @@ class BeispielPluginTest {
 
     @Test
     void importSourceGoesThroughTheImportPath() {
+        // a month another test closed would keep its people, who are not in the file
+        ClosedMonths.reopenAll(store);
         switchTo(true);
         json().body(request("unter/daten.json", false)).post("/api/import/plugin/beispiel?replace=true").then()
                 .statusCode(200).body("people", equalTo(20)).body("months", equalTo(List.of("2027-01")));

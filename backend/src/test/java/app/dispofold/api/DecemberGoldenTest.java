@@ -58,6 +58,8 @@ class DecemberGoldenTest {
 
     @Test
     void aDecemberIsAsIn0560() throws Exception {
+        // 0.56.0 wrote the files without a closed month: the closing entries of another test's month would count
+        ClosedMonths.reopenAll(store);
         // the test checks that the setting for 24 and 31 December, off, changes nothing, not the other defaults: the
         // weekly rest of 36 h is set explicitly, as the 0.56.0 default (written as JSON, so that 0.56.0 runs it too)
         store.saveRules(mapper.readValue(mapper.writeValueAsString(Rules.defaults())
