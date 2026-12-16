@@ -12,7 +12,8 @@
 # run time and only over DMA-BUF (with a GPU), on this machine in two runs, GLES=without and GLES=with in the
 # environment: without libGLESv2.so.2 the window self-test (software rendering) and the browser mode, and before the
 # window over DMA-BUF (WEBKIT_DISABLE_DMABUF_RENDERER=0) the program names the package; with it the window over DMA-BUF
-# (EGL of Mesa on the X server stand-in) and the browser mode.
+# (EGL of Mesa on the X server stand-in) and the browser mode. Without it also the start as from the menu: the
+# notice is a dialog, after Enter the start goes on.
 # Usage: [GLES=without|with] scripts/desktop/test-appimage.sh <AppImage> <version> <out-dir> [<image>|--fuse]
 #   (--inside in place of <image> is the part that runs in the container)
 set -euo pipefail
@@ -95,6 +96,43 @@ gles_missing() {
   fi
   rm -rf "${dir:?}"
   echo "without libGLESv2.so.2: before the window over DMA-BUF the program names the package libgles2 (exit code $code)"
+}
+
+# gles_dialog [VAR=value...]: the same as a user starts it (no --selftest): the notice is also a dialog "Dispofold"
+# (a GTK message dialog) before the window; the start waits for it, goes on after Enter, and then ends at the missing
+# library (libepoxy aborts), as expected without it. Needs xdotool and xprop.
+gles_dialog() {
+  local dir disp xvfb pid win type code=0
+  dir=$(mktemp -d)
+  Xvfb -displayfd 3 -screen 0 1280x800x24 3> "$dir/display" 2> "$dir/xvfb.log" &
+  xvfb=$!
+  for _ in $(seq 50); do [ -s "$dir/display" ] && break; sleep 0.1; done
+  disp=:$(cat "$dir/display")
+  (cd "$dir" && exec setsid env "$@" HOME="$dir" DISPLAY="$disp" WEBKIT_DISABLE_DMABUF_RENDERER=0 \
+    dbus-run-session -- "$IMG" --data "$dir/data" > "$dir/log" 2>&1) &
+  pid=$!
+  bad() {
+    echo "dialog without libGLESv2.so.2: $*"; tail -n 40 "$dir/log"
+    kill -TERM -- "-$pid" "$xvfb" 2> /dev/null || true
+    exit 1
+  }
+  win=$(DISPLAY=$disp timeout 60 xdotool search --sync --onlyvisible --name '^Dispofold$' | head -n 1) || win=
+  [ -n "$win" ] || bad "no window Dispofold within 60 s"
+  type=$(DISPLAY=$disp xprop -id "$win" _NET_WM_WINDOW_TYPE)
+  [[ $type == *_NET_WM_WINDOW_TYPE_DIALOG* ]] || bad "the window Dispofold is not a dialog ($type)"
+  grep -qF 'das Paket libgles2 installieren' "$dir/log" || bad "the dialog without the notice on stderr"
+  sleep 3 # the start waits while the dialog is open
+  if grep -qF "Couldn't open libGLESv2.so.2" "$dir/log"; then bad "the start went on with the dialog still open"; fi
+  DISPLAY=$disp xdotool windowfocus "$win" key Return
+  for _ in $(seq 120); do grep -qF "Couldn't open libGLESv2.so.2" "$dir/log" && break; sleep 0.5; done
+  grep -qF "Couldn't open libGLESv2.so.2" "$dir/log" || bad "after Enter the start did not go on to the window"
+  for _ in $(seq 60); do kill -0 "$pid" 2> /dev/null || break; sleep 0.5; done
+  kill -0 "$pid" 2> /dev/null && bad "the program still runs without the library"
+  wait "$pid" || code=$?
+  kill "$xvfb"
+  rm -rf "${dir:?}"
+  echo "without libGLESv2.so.2: the dialog Dispofold before the window, Enter, then the start went on and ended at" \
+    "the missing library (exit code $code)"
 }
 
 # the AppImage mounts itself over FUSE (no libfuse.so.2 here), read-only
@@ -193,6 +231,7 @@ if [ -z "$IMAGE" ] || [ "$IMAGE" = --fuse ]; then
       gles absent
       env "${run[@]}" "$ROOT/scripts/desktop/selftest-package.sh" "$IMG" "$OUT"
       gles_missing "${run[@]}"
+      gles_dialog "${run[@]}"
       ;;
     with)
       gles present
