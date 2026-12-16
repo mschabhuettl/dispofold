@@ -113,8 +113,9 @@ try {
   // a server keeps no backup of the replaced data: only after one made on the page
   await open();
   await checkFile(PASSWORD);
-  check('server, no backup made on the page: asked for one first, confirmation and button off',
-    await page.locator('#backup-restore-need').isVisible() && await page.locator('#backup-restore-confirm').isDisabled()
+  check('server, no backup made on the page: asked for one first, downloaded, confirmation and button off',
+    /heruntergeladen/.test(await text('#backup-restore')) && /herunterladen/.test(await text('#backup-restore-need'))
+    && await page.locator('#backup-restore-need').isVisible() && await page.locator('#backup-restore-confirm').isDisabled()
     && await page.locator('#backup-restore-run').isDisabled());
   await shot('8-zuerst-sichern');
   const again = page.waitForEvent('download');
@@ -131,6 +132,7 @@ try {
   await shot('10-wird-wiederhergestellt');
   await page.waitForSelector('#backup-restored');
   check('restored: duration, the way to load anew, everything else off', /Wiederhergestellt in 2,3 s/.test(await text('#backup-restored'))
+    && /auch andere Nutzer, arbeiten weiter mit dem alten Stand/.test(await text('#backup-restored'))
     && await page.locator('#backup-reload').isVisible() && await page.locator('#backup-create').isDisabled() && await page.locator('#backup-check').isDisabled());
   await shot('11-wiederhergestellt');
 
