@@ -1,0 +1,23 @@
+package app.dispofold.api;
+
+import java.util.Map;
+
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+
+import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
+
+import app.dispofold.store.Store;
+
+/** A value longer than the store writes: 422 data.tooLarge, whichever request it comes from; nothing was stored. */
+public class DataLimitMapper {
+
+    @ServerExceptionMapper
+    public Response tooLarge(Store.TooLargeException e) {
+        return Response.status(422).type(MediaType.APPLICATION_JSON)
+                .entity(new ApiErrors.Error("data.tooLarge",
+                        Map.of("table", e.table(), "length", e.length(), "maxValue", Store.maxValue()),
+                        "Die Daten wären zu groß zum Speichern. Es wurde nichts gespeichert."))
+                .build();
+    }
+}

@@ -631,7 +631,7 @@ Vollsicherung:
 | `backup.unreadable` | 400 | |
 | `backup.newer` | 400 | `program` |
 | `backup.tooLarge` | 413 | `maxFile` |
-| `backup.valueTooLarge` | 500 | `table`, `column`, `length`, `maxValue` (ein Wert der Daten, beim Sichern; ein Fehler des Programms) |
+| `backup.valueTooLarge` | 409 | `table`, `column`, `length`, `maxValue`: ein gespeicherter Wert ist zu lang für eine Sicherung; er stammt aus einer älteren Version, die solche Werte noch speicherte (siehe `docs/betrieb.md`) |
 | `backup.noTempDir` | 503 | `path`: der Ordner für die temporäre Datei, in dem sich keine anlegen lässt |
 | `backup.noSpace` | 503 | `path`: der Ordner für die temporäre Datei, in dem kein Platz mehr ist |
 | `backup.uploadTimeout` | 408 | `seconds`: so lange darf das Hochladen dauern (1024, die größte Datei mit 1 MiB/s) |

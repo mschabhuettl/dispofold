@@ -35,11 +35,8 @@ import com.fasterxml.jackson.core.StreamReadConstraints;
  */
 public final class BackupTables {
 
-    /**
-     * The longest value, in UTF-16 units: above anything the program stores itself (an import may have 50 MB, and
-     * lands whole in one value of the dataset).
-     */
-    public static final int MAX_VALUE = 64 << 20;
+    /** The longest value, in UTF-16 units: the longest the store writes, so that every stored value fits. */
+    public static final int MAX_VALUE = app.dispofold.store.Store.MAX_VALUE;
     /** Reads and writes the content of a backup. */
     static final JsonFactory FACTORY = factory(MAX_VALUE);
 

@@ -153,9 +153,12 @@ class BackupResourceTest {
 
     @Test
     void aMalformedPasswordHeaderIsRefused() {
-        // Base64 of bytes that are no UTF-8
+        // Base64 of bytes that are no UTF-8: a password that is no Unicode; no Base64 at all: no password header
         given().contentType("application/octet-stream")
                 .header(BackupResource.PASSWORD, Base64.getEncoder().encodeToString(new byte[] { 'a', (byte) 0xFF }))
+                .body(backup()).post("/api/backup/check").then().statusCode(400)
+                .body("code", equalTo("backup.passwordInvalid"));
+        given().contentType("application/octet-stream").header(BackupResource.PASSWORD, "kein Base64!")
                 .body(backup()).post("/api/backup/check").then().statusCode(400)
                 .body("code", equalTo("backup.invalid"));
     }

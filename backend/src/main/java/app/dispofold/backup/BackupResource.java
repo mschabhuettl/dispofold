@@ -133,7 +133,7 @@ public class BackupResource {
         Status status = switch (e.code()) {
             case "backup.tooLarge" -> Status.REQUEST_ENTITY_TOO_LARGE;
             case "backup.busy" -> Status.CONFLICT;
-            case "backup.valueTooLarge" -> Status.INTERNAL_SERVER_ERROR;
+            case "backup.valueTooLarge" -> Status.CONFLICT;
             case "backup.noTempDir", "backup.noSpace" -> Status.SERVICE_UNAVAILABLE;
             case "backup.uploadTimeout" -> Status.REQUEST_TIMEOUT;
             default -> Status.BAD_REQUEST;

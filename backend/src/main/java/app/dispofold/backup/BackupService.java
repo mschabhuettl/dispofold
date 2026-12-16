@@ -167,7 +167,7 @@ public class BackupService {
                         counts(c, tables));
                 BackupFile.LIMITS.write(out, password, header, content -> {
                     try (JsonGenerator g = BackupTables.FACTORY.createGenerator(content)) {
-                        BackupTables.dump(c, tables, g);
+                        BackupTables.dump(c, tables, g, maxValue);
                     } catch (SQLException e) {
                         throw new IOException(e);
                     }

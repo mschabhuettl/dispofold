@@ -378,20 +378,38 @@ Schritt 1, dann Schritt 3 mit `.env` und `docker-compose.yml` aus der Sicherung 
 
 ### Speicherbedarf beim Sichern und Wiederherstellen sehr großer Datenbestände
 
-Sichern, Prüfen und Wiederherstellen lesen die Daten Zeile für Zeile; im Arbeitsspeicher liegt immer nur ein Wert
-ganz (der größte ist in der Regel `dataset.doc`, die Stammdaten, 5 bis 11 MB; so hält das Programm ihn auch im
-gewöhnlichen Betrieb). Der größte Wert, den Dispofold speichern kann, kommt aus einem Import und hat höchstens
-50 MiB in UTF-8. Für einen solchen Wert brauchen Wiederherstellen und Sichern zusammen (gemessen bei jedem Build in
-einer eigenen JVM, in Schritten von 64 MiB):
+Sichern, Prüfen und Wiederherstellen lesen die Daten Zeile für Zeile. Im Arbeitsspeicher liegt dabei eine Zeile
+ganz; das Wiederherstellen schickt die Zeilen in Stapeln an die Datenbank, höchstens 100 Zeilen und Werte von
+höchstens 1 Mi Zeichen je Stapel, eine Zeile mit größeren Werten geht allein. Die größte Zeile ist die der
+Stammdaten (`dataset`): Sie trägt die Stammdaten wie in Dispofold (`doc`) und wie zuletzt importiert (`baseline`)
+zusammen, gewöhnlich je 5 bis 11 MB. Ein Import darf höchstens 50 MiB groß sein, beide Werte kommen aus ihm;
+Änderungen in Dispofold können `doc` danach noch wachsen lassen, höchstens bis zur Grenze von 64 Mi Zeichen je
+Wert (siehe unten). Für eine Zeile mit beiden Werten so groß, wie ein Import sie macht, brauchen Wiederherstellen und
+Sichern zusammen
+(gemessen bei jedem Build in einer eigenen JVM, Heap in Schritten von 64 MiB; „passt“ heißt: laden, schreiben und
+die Datenbank wieder schließen):
 
-| Datenbank | 52 428 800 Zeichen aus einem Byte (ASCII) | 17 476 266 Zeichen aus drei Byte (etwa `€`) |
+| Datenbank | zweimal 52 428 800 Zeichen aus einem Byte (ASCII) | zweimal 17 476 266 Zeichen aus drei Byte (etwa `€`) |
 |---|---|---|
-| PostgreSQL (Server) | 256 MiB Heap | 256 MiB Heap |
-| H2 (Desktop-Programm) | 256 MiB Heap | 128 MiB Heap |
+| PostgreSQL (Server) | 384 MiB Heap | 320 MiB Heap |
+| H2 (Desktop-Programm) | 384 MiB Heap | 192 MiB Heap |
+
+Mit H2 und knapp zu wenig Speicher (320 MiB im ASCII-Fall) endete der Lauf nicht mit einem Fehler, sondern blieb
+beim Schließen der Datenbank hängen.
 
 Der Container des Backends braucht für so große Datenbestände mindestens so viel Speicher für Java zusätzlich zum
 gewöhnlichen Bedarf des Programms; Java bekommt dort 75 % des Speichers des Containers (`JAVA_OPTS`). Das
 Desktop-Programm startet Java ohne Grenze, also mit einem Viertel des Arbeitsspeichers.
+
+### Ein Wert zu lang für eine Sicherung
+
+Dispofold speichert keinen einzelnen Wert über 64 Mi Zeichen (67 108 864): Eine Änderung oder ein Import, die einen
+längeren ergäben, enden mit `422` `data.tooLarge`, und es wird nichts davon gespeichert. So passt alles Gespeicherte
+in eine Vollsicherung. Ein längerer Wert kann nur aus einer älteren Version stammen; dann lehnt das Sichern mit
+`409` `backup.valueTooLarge` ab und nennt Tabelle und Spalte. Abhilfe: den Inhalt dieser Tabelle kleiner machen (bei
+`dataset` etwa die Stammdaten aus einer kleineren Datei neu übernehmen, bei `plugin_state` die Einstellungen der
+Erweiterung neu speichern) oder den Fehler mit Tabelle und Spalte melden. Die Sicherung der Datenbank selbst (oben)
+geht unabhängig davon.
 
 ### Mehrere Planerinnen und Planer gleichzeitig
 
