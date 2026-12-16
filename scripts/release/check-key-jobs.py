@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""The signing key of the package sources only in the job that runs no build code (docs/release.md,
-"Paketquellen"): secrets.PACKAGES_GPG_KEY (also written secrets['PACKAGES_GPG_KEY'], in any case, as GitHub
-ignores the case of secret names) may appear in .github/workflows/release.yml in the job package-repo only, and in
-no other workflow (*.yml, *.yaml). Anything that hands more than named secrets to code is refused everywhere:
-`secrets: inherit`, and in an expression `secrets` not followed by .NAME or ['NAME'] (toJSON(secrets),
-secrets[<expression>], secrets.*, a bare secrets).
-No cache of a Maven repository (~/.m2/repository, the Flatpak lists' ~/flatpak-m2) in the workflows that build
+"""The signing keys only in the jobs that run no build code (docs/release.md): each secret of KEYS (also written
+secrets['NAME'], in any case, as GitHub ignores the case of secret names) may appear only in its job of
+.github/workflows/release.yml, and in no other workflow (*.yml, *.yaml), and there only in a step, not in the env of
+the job. Anything that hands more than named secrets to code is refused everywhere: `secrets: inherit`, and in an
+expression `secrets` not followed by .NAME or ['NAME'] (toJSON(secrets), secrets[<expression>], secrets.*, a bare
+secrets).
+Write access (issues #62, #65): every job of release.yml writes out its permissions; a job that may write anything
+(a scope `write`, write-all) is named in WRITE with the scopes it may write, and runs no build command (BUILD) but
+where WRITE says so; RELEASE_TOKEN only in the jobs of WRITE. Every checkout in every workflow with
+persist-credentials: false, so no step finds the token in .git/config.
+No cache of a Maven repository (~/.m2/repository, the Flatpak lists' ~/flatpak-m2, setup-java's cache: maven or
+gradle) in the workflows that build
 what a release ships (SHIPPING): other runs fill such a cache, so a release builds from fresh downloads. Only where it
 is off in the release: the step with `if: ${{ !inputs.publish }}` or `if: ${{ !inputs.release }}` (the release calls
 with publish, the CI and the Flatpak with release), or a job that does not run when called (`inputs.version == ''` in
@@ -14,17 +19,46 @@ The Maven of the wrapper: in no workflow a cache of the unpacked folder (~/.m2/w
 unchecked; only the cache of its archive (~/.cache/dispofold-maven) with the key ZIP_KEY and no restore-keys, also in
 a release, as scripts/fetch-maven.sh checks the archive against the sum of the properties on every run.
 Usage: scripts/release/check-key-jobs.py [--self-test]"""
+import itertools
 import pathlib
 import re
 import sys
 import tempfile
 
-KEY = "PACKAGES_GPG_KEY"
+# each signing key and the one job that may read it
+KEYS = {"PACKAGES_GPG_KEY": ("release.yml", "package-repo"), "UPDATE_SIGNING_KEY": ("release.yml", "update-sign"),
+        "FLATPAK_GPG_KEY": ("release.yml", "flatpak-remote")}
+TOKEN = "RELEASE_TOKEN"
+# the jobs that may write, with what they may write and whether they may build (the exceptions say why)
+WRITE = {
+    ("release.yml", "draft"): {"contents"},
+    ("release.yml", "images-upload"): {"contents"},
+    ("release.yml", "linux-upload"): {"contents"},
+    ("release.yml", "windows-upload"): {"contents"},
+    ("release.yml", "snap-upload"): {"contents"},
+    ("release.yml", "desktop-flatpak"): {"contents"},
+    ("release.yml", "package-repo"): {"contents"},
+    # read the draft (a draft only with write access); package-repo-test runs the packages in containers
+    ("release.yml", "package-repo-check"): {"contents"},
+    ("release.yml", "package-repo-test"): {"contents"},
+    ("release.yml", "publish"): {"contents"},
+    ("release.yml", "pages"): {"pages", "id-token"},
+    ("release.yml", "probe-cleanup"): {"contents", "actions"},
+    # exception (issue #65, left for later): images builds and pushes <version> to REGISTRY in one job
+    ("release.yml", "images"): {"packages", "build"},
+    ("release.yml", "promote-images"): {"packages"},
+    # calls: the most the called workflow may have; there only its job upload writes
+    ("release.yml", "desktop-arm"): {"contents"},
+    ("release.yml", "desktop-appimage"): {"contents"},
+    ("desktop-packages.yml", "upload"): {"contents"},
+    ("appimage.yml", "upload"): {"contents"},
+}
+BUILD = re.compile(r"mvnw|fetch-maven|scripts/desktop/package\.sh|update-bundle\.sh|\bnpm\b|\bcargo\b|\bgradle|"
+                   r"docker (buildx )?build|buildx bake|build-push-action|flatpak-builder|snapcraft|setup-(java|node)")
 SHIPPING = {"release.yml", "desktop-packages.yml", "appimage.yml", "msix.yml", "snap.yml", "flatpak.yml"}
 BRANCH_ONLY = ("!inputs.publish", "!inputs.release")
 NOT_CALLED = "inputs.version == ''"
 ZIP_KEY = "maven-zip-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}"
-ALLOWED = {("release.yml", "package-repo")}
 JOB = re.compile(r"""^  (["']?)([A-Za-z0-9_-]+)\1:\s*(#.*)?$""")
 NAMED = re.compile(r"""\bsecrets\s*(?:\.\s*([A-Za-z0-9_]+)|\[\s*(['"])([A-Za-z0-9_]+)\2\s*\])""", re.IGNORECASE)
 INHERIT = re.compile(r"\bsecrets\s*:\s*inherit\b", re.IGNORECASE)
@@ -34,10 +68,10 @@ EVERY = re.compile(r"""\bsecrets\b(?!\s*\.\s*[A-Za-z_]|\s*\[\s*['"][A-Za-z0-9_]+
 
 
 def check(root):
-    """Problems of the workflows in root, and where the key is used."""
+    """Problems of the workflows in root, and where the keys are used."""
     problems, found = [], set()
     for wf in sorted(list(root.glob("*.yml")) + list(root.glob("*.yaml"))):
-        job, in_jobs = None, False
+        job, in_jobs, key4 = None, False, None
         for n, line in enumerate(wf.read_text(encoding="utf-8").splitlines(), 1):
             if line.lstrip().startswith("#"):
                 continue
@@ -50,16 +84,67 @@ def check(root):
             m = JOB.match(line)
             if in_jobs and m:
                 job = m.group(2)
+            if k := re.match(r"^    ([A-Za-z-]+):", line):
+                key4 = k.group(1)
             if INHERIT.search(code) or any(EVERY.search(e) for e in EXPRESSION.findall(code)):
                 problems.append(f"{wf.name}:{n}: hands more than named secrets on ({code.strip()})")
             for m in NAMED.finditer(code):
-                if (m.group(1) or m.group(3)).upper() == KEY:
-                    found.add((wf.name, job))
-        problems += maven_caches(wf, wf.name in SHIPPING)
-    wrong = sorted(found - ALLOWED, key=str)
+                name = (m.group(1) or m.group(3)).upper()
+                if name in KEYS:
+                    found.add((name, wf.name, job))
+                    if in_jobs and key4 == "env":
+                        problems.append(f"{wf.name}:{n}: {name} in the env of the job {job}, not of its step")
+                if name == TOKEN and in_jobs and (wf.name, job) not in WRITE:
+                    problems.append(f"{wf.name}:{n}: {TOKEN} in {job}, which is not a job of WRITE")
+        problems += maven_caches(wf, wf.name in SHIPPING) + write_access(wf)
+    wrong = sorted((n, w, j) for n, w, j in found if KEYS[n] != (w, j))
     if wrong:
-        problems.append(f"{KEY} in jobs that build: " + ", ".join(f"{w}/{j}" for w, j in wrong))
+        problems.append("signing keys in jobs that build: " + ", ".join(f"{n} in {w}/{j}" for n, w, j in wrong))
     return problems, found
+
+
+def jobs_of(lines):
+    """(name, first line, lines) of each job."""
+    start = next((i for i, l in enumerate(lines) if re.match(r"^jobs:\s*(#.*)?$", l)), len(lines))
+    end = next((i for i in range(start + 1, len(lines)) if re.match(r"^[^\s#]", lines[i])), len(lines))
+    heads = [(m.group(2), i) for i in range(start + 1, end) if (m := JOB.match(lines[i]))]
+    return [(name, i, lines[i:nxt]) for (name, i), nxt in zip(heads, [i for _, i in heads[1:]] + [end])]
+
+
+def write_access(wf):
+    """Permissions, write access, build commands of writing jobs and checkouts of wf against the rules above."""
+    problems, lines = [], wf.read_text(encoding="utf-8").splitlines()
+    for name, first, body in jobs_of(lines):
+        code = [l for l in body if not l.lstrip().startswith("#")]
+        where = f"{wf.name}:{first + 1}: {name}"
+        perm = next((i for i, l in enumerate(code) if re.match(r"^    permissions:", l)), None)
+        if perm is None and wf.name == "release.yml":
+            problems.append(f"{where} without permissions of its own")
+        scopes = set()
+        if perm is not None:
+            if re.search(r"write-all", code[perm]):
+                scopes.add("write-all")
+            for l in code[perm + 1:]:
+                if not re.match(r"^      ", l):
+                    break
+                if s := re.match(r"^\s+([a-z-]+):\s*write\b", l):
+                    scopes.add(s.group(1))
+        allowed = WRITE.get((wf.name, name))
+        if scopes and allowed is None:
+            problems.append(f"{where} may write ({', '.join(sorted(scopes))}) but is not a job of WRITE")
+        elif scopes - (allowed or set()):
+            problems.append(f"{where} may write {', '.join(sorted(scopes - allowed))} beyond WRITE")
+        if allowed is not None and "build" not in allowed and any(BUILD.search(l) for l in code):
+            problems.append(f"{where} may write and builds: " +
+                            next(l.strip() for l in code if BUILD.search(l)))
+        for i, l in enumerate(code):
+            if m := re.match(r"^(\s*)- ", l):
+                step = [l] + list(itertools.takewhile(
+                    lambda x: not x.strip() or len(x) - len(x.lstrip()) > len(m.group(1)), code[i + 1:]))
+                if any(re.search(r"\buses:\s*[\"']?actions/checkout@", x) for x in step) and \
+                        not any(re.match(r"^\s*persist-credentials:\s*false\b", x) for x in step):
+                    problems.append(f"{where}: a checkout without persist-credentials: false")
+    return problems
 
 
 def maven_caches(wf, shipping):
@@ -79,10 +164,12 @@ def maven_caches(wf, shipping):
                 break
             step.append(nxt)
         code = [l for l in step if not l.lstrip().startswith("#")]
+        java = any(re.search(r"\buses:\s*[\"']?actions/setup-java\b", l) for l in code) and \
+            any(re.match(r"""^\s*cache:\s*["']?(maven|gradle)\b""", l) for l in code)
         cache = any(re.search(r"\buses:\s*[\"']?actions/cache\b", l) for l in code)
-        if not cache:
+        if not cache and not java:
             continue
-        repo = any(re.search(r"\.m2/repository|flatpak-m2", l) for l in code)
+        repo = java or any(re.search(r"\.m2/repository|flatpak-m2", l) for l in code)
         off = not called or any(re.match(r"^\s*(- )?if:", l) and any(b in l for b in BRANCH_ONLY) for l in code)
         keys = [k.group(2) for l in code if (k := re.match(r"""^\s*key:\s*(["']?)(.*?)\1\s*(#.*)?$""", l))]
         if shipping and repo and not off:
@@ -96,7 +183,9 @@ def maven_caches(wf, shipping):
 
 def self_test():
     """Each planted use is found; the allowed one passes."""
-    ok_job = "jobs:\n  package-repo:\n    steps:\n      - env:\n          K: ${{ secrets.PACKAGES_GPG_KEY }}\n"
+    ok_job = ("jobs:\n  package-repo:\n    permissions:\n      contents: write\n    steps:\n      - env:\n"
+              "          K: ${{ secrets.PACKAGES_GPG_KEY }}\n")
+    read = "    permissions:\n      contents: read\n"
     cases = {
         "allowed": ("release.yml", ok_job, False),
         "dot in another job": ("release.yml", ok_job + "  desktop-linux:\n    steps:\n      - env:\n"
@@ -149,12 +238,12 @@ def self_test():
             "      - id: m2\n        uses: actions/cache/restore@abc\n        with:\n          path: ~/flatpak-m2\n", True),
         "the whole ~/.m2 in the CI, quoted uses": ("ci.yml", "jobs:\n  b:\n    steps:\n"
             "      - uses: 'actions/cache@abc'\n        with:\n          path: ~/.m2\n", True),
-        "the Maven archive's cache, quoted key and a comment": ("release.yml", ok_job + "  b:\n    steps:\n"
+        "the Maven archive's cache, quoted key and a comment": ("release.yml", ok_job + "  b:\n" + read + "    steps:\n"
             "      - uses: actions/cache@abc\n        with:\n          path: ~/.cache/dispofold-maven\n"
             f"          key: \"{ZIP_KEY}\" # the sum is in the properties\n", False),
         "the wrapper's unpacked cache in the CI": ("ci.yml", "jobs:\n  b:\n    steps:\n"
             "      - uses: actions/cache@abc\n        with:\n          path: ~/.m2/wrapper/dists\n", True),
-        "the Maven archive's cache in the release": ("release.yml", ok_job + "  b:\n    steps:\n"
+        "the Maven archive's cache in the release": ("release.yml", ok_job + "  b:\n" + read + "    steps:\n"
             "      - uses: actions/cache@abc\n        with:\n          path: ~/.cache/dispofold-maven\n"
             f"          key: {ZIP_KEY}\n", False),
         "the Maven archive's cache with another key": ("ci.yml", "jobs:\n  b:\n    steps:\n"
@@ -165,8 +254,58 @@ def self_test():
             f"          key: {ZIP_KEY}\n          restore-keys: maven-zip-\n", True),
         "a Maven repository cache in the CI": ("ci.yml", "jobs:\n  b:\n    steps:\n"
             "      - uses: actions/cache@abc\n        with:\n          path: ~/.m2/repository\n", False),
-        "other named secret": ("release.yml", ok_job + "  b:\n    secrets:\n      T: ${{ secrets.RELEASE_TOKEN }}\n"
-                               "    steps:\n      - run: echo secrets are named\n", False),
+        "other named secret": ("release.yml", ok_job + "  b:\n" + read + "    secrets:\n"
+                               "      T: ${{ secrets.SIGNPATH_API_TOKEN }}\n    steps:\n      - run: x\n", False),
+        "setup-java's Maven cache in the release": ("release.yml", ok_job + "  b:\n" + read + "    steps:\n"
+            "      - uses: actions/setup-java@abc\n        with:\n          distribution: temurin\n"
+            "          cache: 'maven'\n", True),
+        "setup-java's Gradle cache in a called workflow that ships": ("msix.yml", "jobs:\n  b:\n    steps:\n"
+            "      - uses: \"actions/setup-java@abc\"\n        with:\n          cache: gradle # faster\n", True),
+        "setup-java's Maven cache, off in the release": ("appimage.yml", "jobs:\n  b:\n    steps:\n"
+            "      - if: ${{ !inputs.publish }}\n        uses: actions/setup-java@abc\n        with:\n"
+            "          cache: maven\n", False),
+        "setup-java's Maven cache in the CI": ("ci.yml", "jobs:\n  b:\n    steps:\n"
+            "      - uses: actions/setup-java@abc\n        with:\n          cache: maven\n", False),
+        "the update key in its job and step": ("release.yml", ok_job + "  update-sign:\n" + read + "    steps:\n"
+            "      - env:\n          K: ${{ secrets.UPDATE_SIGNING_KEY }}\n", False),
+        "the update key in a job that builds": ("release.yml", ok_job + "  desktop-linux:\n" + read +
+            "    steps:\n      - env:\n          K: ${{ secrets.UPDATE_SIGNING_KEY }}\n", True),
+        "the update key in another workflow": ("desktop-packages.yml", "jobs:\n  update-sign:\n    steps:\n"
+            "      - env:\n          K: ${{ secrets['update_signing_key'] }}\n", True),
+        "the update key in the env of its job": ("release.yml", ok_job + "  update-sign:\n" + read +
+            "    env:\n      K: ${{ secrets.UPDATE_SIGNING_KEY }}\n    steps:\n      - run: x\n", True),
+        "the Flatpak key in a workflow started by hand": ("flatpak-remote-check.yml", "jobs:\n  check:\n"
+            "    steps:\n      - env:\n          K: ${{ secrets.FLATPAK_GPG_KEY }}\n", True),
+        "a job of release.yml without permissions": ("release.yml", ok_job + "  b:\n    steps:\n"
+            "      - run: x\n", True),
+        "a call of release.yml without permissions": ("release.yml", ok_job + "  b:\n"
+            "    uses: ./.github/workflows/x.yml\n", True),
+        "a new job that writes": ("release.yml", ok_job + "  b:\n    permissions:\n      contents: write\n"
+            "    steps:\n      - run: x\n", True),
+        "a new job with write-all": ("release.yml", ok_job + "  b:\n    permissions: write-all\n"
+            "    steps:\n      - run: x\n", True),
+        "a job of WRITE that writes more": ("release.yml", ok_job + "  linux-upload:\n    permissions:\n"
+            "      contents: write\n      packages: write\n    steps:\n      - run: x\n", True),
+        "a job of WRITE that builds": ("release.yml", ok_job + "  linux-upload:\n    permissions:\n"
+            "      contents: write\n    steps:\n      - run: scripts/desktop/package.sh 1.0.0 linux out\n", True),
+        "a job of WRITE that sets up Java": ("release.yml", ok_job + "  windows-upload:\n    permissions:\n"
+            "      contents: write\n    steps:\n      - uses: actions/setup-java@abc\n", True),
+        "a job that writes in a called workflow": ("desktop-packages.yml", "jobs:\n  macos:\n    permissions:\n"
+            "      contents: write\n    steps:\n      - run: x\n", True),
+        "the upload job of a called workflow": ("desktop-packages.yml", "jobs:\n  upload:\n    permissions:\n"
+            "      contents: write\n    steps:\n      - env:\n          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}\n"
+            "        run: x\n", False),
+        "the release token in a job that builds": ("release.yml", ok_job + "  desktop-linux:\n" + read +
+            "    steps:\n      - env:\n          T: ${{ secrets.RELEASE_TOKEN || github.token }}\n", True),
+        "the release token declared by a called workflow": ("appimage.yml", "on:\n  workflow_call:\n    secrets:\n"
+            "      RELEASE_TOKEN:\n        required: false\njobs:\n  build:\n    steps:\n      - run: x\n", False),
+        "a checkout that keeps the token": ("ci.yml", "jobs:\n  b:\n    steps:\n"
+            "      - uses: actions/checkout@abc # v4\n      - run: x\n", True),
+        "a checkout with persist-credentials true": ("chocolatey.yml", "jobs:\n  b:\n    steps:\n"
+            "      - uses: actions/checkout@abc\n        with:\n          persist-credentials: true\n", True),
+        "a checkout below its condition, without the token": ("release.yml", ok_job + "  b:\n" + read +
+            "    steps:\n      - if: always()\n        uses: actions/checkout@abc\n        with:\n"
+            "          fetch-depth: 0\n          persist-credentials: false\n      - run: x\n", False),
     }
     failed = False
     for name, (file, text, expect) in cases.items():
@@ -190,7 +329,10 @@ if __name__ == "__main__":
     problems, found = check(pathlib.Path(__file__).resolve().parents[2] / ".github" / "workflows")
     if problems:
         sys.exit("\n".join(problems))
-    if not found:
-        sys.exit(f"{KEY} is used nowhere: the job package-repo cannot sign")
-    print(f"{KEY} only in: " + ", ".join(f"{w}/{j}" for w, j in sorted(found)) + "; no workflow hands every secret on;"
-          " no cache of Maven in a release build; the Maven of the wrapper only as its checked archive")
+    missing = sorted(set(KEYS) - {n for n, _, _ in found})
+    if missing:
+        sys.exit(f"{', '.join(missing)} used nowhere: its job cannot sign")
+    print("signing keys only in: " + ", ".join(f"{n} in {w}/{j}" for n, w, j in sorted(found)) +
+          "; no workflow hands every secret on; write access only in the jobs of WRITE, which do not build (but where"
+          " named); every checkout without the token; no cache of Maven in a release build; the Maven of the wrapper"
+          " only as its checked archive")
