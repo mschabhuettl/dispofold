@@ -140,9 +140,14 @@ public class RestoreSchema {
             schema = BackupTables.identifier(c.getMetaData(), SCHEMA);
         }
         // the program's configuration (with the migrations found at build time), on the auxiliary schema
+        var config = Flyway.configure(flyway.getConfiguration().getClassLoader())
+                .configuration(flyway.getConfiguration());
+        String[] login = migrationLogin;
+        if (login != null) {
+            config.dataSource(login[0], login[1], login[2]);
+        }
         try {
-            Flyway.configure(flyway.getConfiguration().getClassLoader()).configuration(flyway.getConfiguration())
-                    .schemas(schema).defaultSchema(schema).createSchemas(true).target(target).load().migrate();
+            config.schemas(schema).defaultSchema(schema).createSchemas(true).target(target).load().migrate();
         } catch (FlywayException e) {
             if (noCreateRight(e)) {
                 // a database of its own whose user may not create a schema: docs/betrieb.md names the GRANT
@@ -152,5 +157,13 @@ public class RestoreSchema {
             }
             throw e;
         }
+    }
+
+    /** Tests only: the URL, user and password the migrations of the auxiliary schema connect with. */
+    static volatile String[] migrationLogin;
+
+    /** A name as PostgreSQL writes it in SQL: quoted unless it is a plain lower-case name. */
+    static String ident(String name) {
+        return name.matches("[a-z_][a-z0-9_$]*") ? name : '"' + name.replace("\"", "\"\"") + '"';
     }
 }

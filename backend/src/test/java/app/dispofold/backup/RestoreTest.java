@@ -405,6 +405,39 @@ class RestoreTest {
     }
 
     @Test
+    void aDatabaseUserWithoutTheRightToCreateASchemaIsAnsweredWithTheGrant() throws Exception {
+        var config = org.eclipse.microprofile.config.ConfigProvider.getConfig();
+        org.junit.jupiter.api.Assumptions.assumeTrue(
+                config.getValue("quarkus.datasource.db-kind", String.class).startsWith("postgres"),
+                "a right of PostgreSQL");
+        byte[] file = backup();
+        String role = "dispofold_nocreate_check";
+        String database;
+        try (Connection c = dataSource.getConnection(); Statement s = c.createStatement()) {
+            database = c.getCatalog();
+            s.execute("drop role if exists " + role);
+            s.execute("create role " + role + " login password 'synthetic-test-role'");
+        }
+        // the migrations of the auxiliary schema as a user of a database of its own who may only connect
+        RestoreSchema.migrationLogin = new String[] { config.getValue("quarkus.datasource.jdbc.url", String.class),
+                role, "synthetic-test-role" };
+        try {
+            given().contentType("application/octet-stream").header(BackupResource.PASSWORD,
+                    BackupResourceTest.header(PASSWORD)).body(file).post(BackupResource.CHECK).then().statusCode(503)
+                    .body("code", equalTo("backup.noCreateRight"))
+                    .body("params.grant", equalTo("GRANT CREATE ON DATABASE " + RestoreSchema.ident(database)
+                            + " TO " + role + ";"))
+                    .body("error", org.hamcrest.Matchers.containsString("GRANT CREATE ON DATABASE"));
+            assertThat(auxSchemas()).isZero();
+        } finally {
+            RestoreSchema.migrationLogin = null;
+            try (Connection c = dataSource.getConnection(); Statement s = c.createStatement()) {
+                s.execute("drop role " + role);
+            }
+        }
+    }
+
+    @Test
     void aCheckReadsIntoTheAuxiliarySchemaAndLeavesTheRealTablesAsTheyWere() throws Exception {
         byte[] file = backup();
         long periods = count("select count(*) from period");
