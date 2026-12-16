@@ -566,6 +566,9 @@ jobs:
           $p = Start-Process -Wait -PassThru $exe -ArgumentList '--selftest',"$pwd\result.json",'--data',"$pwd\data"
           Get-Content result.json -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { throw "self-test exit code $($p.ExitCode)" }
+          # the setup names itself and the data folder given with --data
+          $e = ((Get-Content -Raw result.json | ConvertFrom-Json).steps | Where-Object name -eq 'edition').detail
+          if ($e -ne "installer $pwd\data\daten") { throw "edition: $e" }
       - name: Uninstall with winget (silent command of the uninstall entry)
         shell: pwsh
         run: |
@@ -699,6 +702,9 @@ jobs:
           # the program never asks about or looks for updates: the Store brings them
           $u = $r.steps | Where-Object name -eq 'update question'
           if ($u.detail -notmatch '^package manager: not asked') { throw "update question: $($u.detail)" }
+          # the Store package names itself and the folder its data really are in (in V the package's own copy)
+          $e = ($r.steps | Where-Object name -eq 'edition').detail
+          if ($e -ne "store $env:data\daten") { throw "edition: $e" }
           'versionen:'; Get-ChildItem -Recurse "$env:data\versionen" -ErrorAction SilentlyContinue | ForEach-Object FullName
           $extra = Get-ChildItem "$env:data\versionen" -ErrorAction SilentlyContinue | Where-Object Name -ne 'state.json'
           if ($extra) { throw "versionen holds more than state.json: $($extra.Name)" }

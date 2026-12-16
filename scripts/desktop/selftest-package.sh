@@ -10,6 +10,7 @@
 #          the machine nor hidden folders, so the work folder (TMPDIR, also of xvfb-run) is then $HOME/selftest-work
 #          unless TMPDIR is set, and <out-dir> must be in $HOME; run it inside a user session (systemd --user and its
 #          session bus, e.g. through systemd-run --user), as snapd tracks the program in a scope of the user's systemd
+# EXPECT_EDITION: the edition the program must name (GET /api/desktop/info), when set.
 # Needs: jq. Ends with 0 only when the program ends with 0 and its result is ok.
 set -euo pipefail
 case "${1:-}" in
@@ -56,6 +57,11 @@ wait "$PID" || code=$?
 cat "$OUT/selftest.log"
 echo "selftest: exit code $code"
 jq -c '{ok, steps: [.steps[] | {name, ms, ok}]}' "$OUT/selftest.json" 2>/dev/null || echo "selftest: no result file"
+if [ -n "${EXPECT_EDITION:-}" ]; then
+  edition=$(jq -r '.steps[] | select(.name == "edition") | .detail' "$OUT/selftest.json" 2>/dev/null | cut -d' ' -f1)
+  echo "selftest: edition ${edition:-none}"
+  [ "$edition" = "$EXPECT_EDITION" ] || { echo "selftest: FAILED, edition not $EXPECT_EDITION"; exit 1; }
+fi
 [ "$code" = 0 ] && jq -e '.ok == true' "$OUT/selftest.json" >/dev/null && echo "selftest: OK" && exit 0
 echo "selftest: FAILED"
 exit 1
