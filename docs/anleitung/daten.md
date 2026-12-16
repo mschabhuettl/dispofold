@@ -136,9 +136,10 @@ Unter **Ausgeben**, **Monate** stehen die Monate mit Daten oder Plan, je Zeile d
 
 ## Dateien
 
-Unter **Einstellungen → Für Fachleute** stehen zwei Teile, davor die Teile eingeschalteter Erweiterungen. **Planung** hält Startwert, Zeitlimit und Schrittzahl
+Unter **Einstellungen → Für Fachleute** stehen drei Teile, davor die Teile eingeschalteter Erweiterungen. **Planung** hält Startwert, Zeitlimit und Schrittzahl
 für **Planen** in diesem Browser (siehe [Eigene Planungswerte](planen.md#eigene-planungswerte)). **Dateien** hat die
-Dateien zum Sichern und Weitergeben, für den gewählten Monat: exportieren, die Korrekturdatei, pseudonymisieren und einen Plan zurückholen. Einen Datensatz holt
+Dateien zum Sichern und Weitergeben, für den gewählten Monat: exportieren, die Korrekturdatei, pseudonymisieren und einen Plan zurückholen.
+**Sicherung** sichert alle Daten in einer verschlüsselten Datei und stellt sie wieder her (siehe [Sicherung](sicherung.md)). Einen Datensatz holt
 **Datensatz-Datei übernehmen** zurück, mit den Schritten unter **Daten übernehmen** (siehe [Übernehmen](#übernehmen)).
 Ohne Daten oder über den Demodaten lädt **Demodaten laden (Jänner 2027)** nach einer Rückfrage die Demodaten neu; mit
 echten Daten gibt es den Knopf nicht (siehe [Übernehmen](#übernehmen)).
@@ -156,10 +157,12 @@ Datensatz und Plan sind Dateien zum Zurückholen oder Weitergeben, keine vollst�
 | Abgeschlossene Monate und ihre Zahlen für die Historie | nein | nein | ja |
 | Regeln und Gewichte, Einstellungen von Erweiterungen | nein | nein | ja |
 
-Die vollständige Sicherung ist im Programm am eigenen Rechner eine Kopie der Ordner `daten` und `versionen`,
-während Dispofold geschlossen ist; zurückholen heißt, beide Ordner durch die Kopie ersetzen (Einzelheiten in
-[betrieb.md](../betrieb.md#desktop-programm), Abschnitt „Sicherung und Wiederherstellung“). Am Server sichert die
-IT die Datenbank ([betrieb.md](../betrieb.md#sicherung-und-wiederherstellung)). Eine Sicherung aus einer älteren
+Die vollständige Sicherung ist die Vollsicherung: alle Daten in einer verschlüsselten Datei, erstellt und
+wiederhergestellt unter **Einstellungen → Für Fachleute → Sicherung** (siehe [Sicherung](sicherung.md)), im Programm
+am eigenen Rechner wie am Server. Daneben bleibt im Programm am eigenen Rechner die Kopie der Ordner `daten` und
+`versionen`, während Dispofold geschlossen ist (Einzelheiten in [betrieb.md](../betrieb.md#desktop-programm),
+Abschnitt „Sicherung und Wiederherstellung“), und am Server die Sicherung der Datenbank durch die IT
+([betrieb.md](../betrieb.md#sicherung-und-wiederherstellung)). Eine Sicherung aus einer älteren
 Version bringt die neue Version beim Start selbst auf den aktuellen Stand; danach zeigen geplante Monate einmal
 **Plan veraltet: neu planen**, wenn die neue Version Pläne anders bewertet.
 

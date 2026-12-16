@@ -98,6 +98,7 @@ derselben Seite auf der Website (mit Suche, Stand des neuesten Releases).
 | [Auswertungen](auswertungen.md) | Fairness, die Zahlen einer Person, „Warum dieser Dienst?“ |
 | [Monat abschließen](monatsabschluss.md) | Abschluss, Historie, wieder öffnen |
 | [Daten und Korrekturdatei](daten.md) | Übernehmen, Änderungen behalten, Monate, Dateien: Export, Korrekturdatei, Pseudonymisieren |
+| [Sicherung](sicherung.md) | alle Daten in einer verschlüsselten Datei sichern, prüfen und wiederherstellen; vom Installer zum Store-Paket wechseln |
 | [Regeln einstellen](einstellungen.md) | Schwerpunkte der Planung, Gesetz und Betriebsvereinbarung, Gewichte, mit allen Standardwerten |
 | [Updates](updates.md) | Hinweis auf neue Versionen, Update am Server und am eigenen Rechner |
 | [Erweiterungen](erweiterungen.md) | Erweiterungen ein- und ausschalten, was sie zeigen |

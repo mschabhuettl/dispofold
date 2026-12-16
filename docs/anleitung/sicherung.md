@@ -1,0 +1,116 @@
+# Sicherung
+
+Eine Vollsicherung hält alle Daten von Dispofold in einer einzigen, verschlüsselten Datei: Stammdaten, Eingaben und
+Pläne aller Monate, die Zahlen abgeschlossener Monate, Regeln, geladene Korrekturen und die Einstellungen der
+Erweiterungen. Nicht darin sind Passwörter und Anmeldedaten, die auf diesem Rechner gewählten Ordner der
+Erweiterungen und die Update-Einstellungen. Mit der Datei und ihrem Passwort lässt sich der ganze Stand später
+wiederherstellen, im Programm am eigenen Rechner wie am Server, auch auf einem anderen Rechner.
+
+Die Seite liegt unter **Einstellungen → Für Fachleute → Sicherung**. Sie steht nur der Rolle Planung zur Verfügung. Die
+Seite hat zwei Teile: **Sicherung erstellen** und **Sicherung prüfen oder wiederherstellen**.
+
+## Sicherung erstellen
+
+1. Unter **Passwort der Sicherung** ein Passwort mit mindestens 12 Zeichen eingeben. Ein Satz aus mehreren Wörtern
+   lässt sich gut merken.
+2. Dasselbe Passwort unter **Passwort wiederholen** noch einmal eingeben.
+3. **Sicherung erstellen** wählen. Während die Sicherung entsteht, läuft das Programm weiter; die Seite zeigt, seit
+   wie vielen Sekunden.
+4. Der Browser lädt die Datei herunter, im Programmfenster am eigenen Rechner landet sie im Ordner Downloads. Sie
+   heißt `Dispofold-Sicherung-JJJJ-MM-TT-HHMM.dfsicherung` (Datum und Uhrzeit der Sicherung), etwa
+   `Dispofold-Sicherung-2027-01-31-1745.dfsicherung`. Die Meldung danach nennt Name, Größe und Dauer.
+
+!!! warning "Das Passwort nicht verlieren"
+    Dispofold speichert das Passwort nirgends. Ohne das Passwort lässt sich die Sicherung weder prüfen noch
+    wiederherstellen. Ist es verloren, ist die Sicherung unbrauchbar: Niemand kann es zurückholen. Das Passwort
+    getrennt von der Datei aufbewahren.
+
+Die Datei enthält Personaldaten. Sie gehört an einen sicheren Ort, am besten zusätzlich auf einen anderen Rechner oder
+ein anderes Laufwerk: Eine Sicherung auf demselben Rechner hilft nicht, wenn dieser ausfällt.
+
+## Sicherung prüfen
+
+Prüfen ändert nichts an den Daten. Unter **Sicherung prüfen oder wiederherstellen**:
+
+1. Unter **Sicherung (Datei mit der Endung .dfsicherung)** die Datei wählen.
+2. Unter **Passwort der Sicherung** das Passwort eingeben, mit dem die Sicherung erstellt wurde. Hier gibt es keine
+   Mindestlänge; Groß- und Kleinschreibung zählen.
+3. **Prüfen** wählen. Die Seite zeigt, seit wie vielen Sekunden die Datei hochgeladen und gelesen wird.
+
+Ohne Passwort sagt die Prüfung nur, ob dieses Programm die Datei lesen kann. Mit dem Passwort liest sie die ganze
+Sicherung so wie beim Wiederherstellen; bei einer großen Sicherung dauert das genauso lange. Danach steht da „Die
+Sicherung ist in Ordnung und lässt sich wiederherstellen“, und eine Übersicht zeigt:
+
+- **Erstellt am**: Datum und Uhrzeit der Sicherung;
+- **Programmversion**: die Version von Dispofold, die sie erstellt hat;
+- **Erstellt mit**: **Desktop-Programm** oder **Server**;
+- eine Tabelle mit **Inhalt** und **Zeilen**: wie viele Zeilen je Art von Daten die Sicherung hat (etwa **Pläne**,
+  **Eingaben der Monate**, **Regeln**).
+
+Eine Sicherung, die die Prüfung mit Passwort besteht, lässt sich wiederherstellen. Es lohnt sich, eine neue Sicherung
+gleich einmal zu prüfen, solange das Passwort noch frisch ist.
+
+## Wiederherstellen
+
+Wiederherstellen ersetzt alle Daten von Dispofold durch die der Sicherung. Was seit der Sicherung geändert wurde,
+ist danach nicht mehr da. Der Teil **Wiederherstellen** erscheint erst, wenn die Sicherung mit ihrem Passwort geprüft
+ist.
+
+1. Die Sicherung wie oben mit ihrem Passwort prüfen und die Übersicht lesen: Stimmt das Datum unter **Erstellt am**?
+2. Vor dem Ersetzen werden die jetzigen Daten gesichert:
+   - Im Programm am eigenen Rechner macht Dispofold das selbst: Es sichert die jetzigen Daten mit demselben
+     Passwort im Datenordner, im Ordner `daten/vollsicherungen`, als
+     `Dispofold-Sicherung-JJJJ-MM-TT-HHMM-vor-Wiederherstellen.dfsicherung`. Von dort lassen sie sich genauso
+     wiederherstellen.
+   - Am Server legt Dispofold vorher keine Sicherung an. Deshalb zuerst oben auf derselben Seite eine Sicherung
+     der jetzigen Daten erstellen und die Datei aufbewahren. Bis dahin steht da „Erst die jetzigen Daten sichern“, und
+     das Häkchen lässt sich nicht setzen.
+3. Das Häkchen „Ja, alle Daten durch diese Sicherung vom … ersetzen“ setzen (mit dem Datum der Sicherung).
+4. **Alle Daten ersetzen** wählen. Die Seite zeigt, seit wie vielen Sekunden es läuft. Bitte warten und Dispofold
+   nicht schließen.
+5. Danach meldet die Seite, von welchem Tag die Daten jetzt sind, und im Programm am eigenen Rechner, wo die
+   bisherigen Daten liegen. **Neu laden** wählen, ebenso in anderen offenen Fenstern oder Tabs mit Dispofold: Dort noch
+   nicht Gespeichertes nimmt Dispofold nicht mehr an.
+
+Scheitert etwas beim Wiederherstellen, bleiben die bisherigen Daten unverändert. Ein Plan, der gerade berechnet wird,
+verhindert das Wiederherstellen; Pläne, die in der Sicherung gerade berechnet wurden, sind danach angehalten. Eine
+Sicherung aus einer älteren Version bringt Dispofold beim Wiederherstellen auf den eigenen Stand.
+
+## Wenn etwas nicht klappt
+
+| Meldung (gekürzt) | Bedeutung | Was tun |
+|---|---|---|
+| Das Passwort der Sicherung ist falsch. | Das Passwort passt nicht zu dieser Datei | das Passwort eingeben, mit dem die Sicherung erstellt wurde; Groß- und Kleinschreibung zählen |
+| Die Sicherung stammt von einer neueren Version von Dispofold (…). | Ein neueres Programm hat die Sicherung erstellt | zuerst Dispofold aktualisieren (siehe [Updates](updates.md)), dann noch einmal |
+| Die Datei ist keine Sicherung von Dispofold oder unvollständig. | Eine andere Datei oder ein abgebrochener Download | die Datei mit der Endung `.dfsicherung` wählen, so wie Dispofold sie erstellt hat |
+| Die Sicherung ist beschädigt und lässt sich nicht lesen. | Die Datei wurde verändert oder beim Kopieren beschädigt | eine andere Kopie dieser Sicherung oder eine andere Sicherung nehmen |
+| Die Datei ist zu groß für eine Sicherung (höchstens 1 GiB). | Eine Sicherung ist nie größer | die richtige Datei wählen |
+| Gerade läuft eine andere Sicherung, Prüfung oder Änderung der Daten. | Es läuft immer nur eine Sicherung, Prüfung oder Wiederherstellung | gleich noch einmal versuchen |
+| Ein Plan wird gerade berechnet. … | Während einer Planung lässt sich nicht wiederherstellen | die Planung abwarten oder im Dienstplan stoppen, dann noch einmal |
+| Im Ordner für Sicherungen (…) ist kein Platz mehr. | Für die Datei ist auf dem Rechner oder Server kein Platz | Platz schaffen (eine Sicherung braucht bis 1 GiB) und noch einmal versuchen; am Server die IT fragen |
+| Die Sicherung der bisherigen Daten ließ sich nicht schreiben. | Im Programm am eigenen Rechner: der Datenordner ist voll oder schreibgeschützt; geändert wurde nichts | im Datenordner Platz schaffen oder seine Schreibrechte prüfen, dann noch einmal |
+| Der Benutzer der Datenbank darf kein Schema anlegen. … | Nur am Server mit eigener Datenbank: Prüfen und Wiederherstellen brauchen das Recht `CREATE` auf die Datenbank | die angezeigte Anweisung (etwa `GRANT CREATE ON DATABASE dienstplanung TO dienstplanung;`) mit **Anweisung kopieren** an die IT geben, die die Datenbank verwaltet; danach noch einmal (siehe [Betrieb](../betrieb.md)) |
+| Die Daten wären mit … Zeichen zu groß zum Speichern … | Ein einzelner Teil der Daten ist zu groß; es wurde nichts gespeichert | in kleineren Teilen speichern, etwa einen Datensatz mit weniger Monaten übernehmen; sonst die IT mit dieser Meldung fragen |
+
+Weitere Meldungen nennen selbst, was zu tun ist. Für die IT stehen die Einzelheiten zu Speicherort, Größe und Rechten
+in [betrieb.md](../betrieb.md).
+
+## Vom Installer zum Store-Paket wechseln
+
+Unter Windows gibt es Dispofold als Installer (Setup) und als Paket aus dem Microsoft Store. Beide lassen sich
+nebeneinander installieren, teilen aber keine Daten. Die Daten kommen mit der
+Vollsicherung hinüber. Beide Programme brauchen dafür mindestens die Version 0.58.0.
+
+1. Im alten Programm (Installer) eine Sicherung erstellen, siehe [Sicherung erstellen](#sicherung-erstellen).
+   Die Datei an einen sicheren Ort kopieren und das Passwort getrennt davon aufbewahren.
+2. Das Store-Paket aus dem Microsoft Store installieren und starten.
+3. Im Store-Paket unter **Einstellungen → Für Fachleute → Sicherung** die Datei mit ihrem Passwort prüfen, siehe
+   [Sicherung prüfen](#sicherung-prüfen). Die Übersicht sollte das Datum der Sicherung und **Desktop-Programm** zeigen.
+4. Im Store-Paket wiederherstellen, siehe [Wiederherstellen](#wiederherstellen), und danach **Neu laden**. Jetzt
+   prüfen, ob Personen, Monate und Pläne da sind.
+5. Erst danach den alten Installer deinstallieren (Windows: Einstellungen, Apps). Bis dahin bleiben seine Daten
+   unberührt.
+
+Im Store-Paket gehören die Daten zum Paket: Windows löscht sie, wenn das Store-Paket deinstalliert wird. Vor dem
+Deinstallieren oder einem Wechsel des Rechners deshalb immer zuerst eine Sicherung erstellen und die Datei außerhalb
+des Programms aufbewahren.
