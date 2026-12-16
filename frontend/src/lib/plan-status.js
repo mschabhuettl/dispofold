@@ -10,7 +10,8 @@ export const hours = (v) => (v == null ? '–' : Number(v).toLocaleString('de-AT
  * Headline of the status line, one verdict with one number: { level, text } with level 'good', 'warn' (open
  * duties, no demand), 'bad' (rule violations, said first), 'solving' (the running time and when the last better plan
  * came) or 'none' (no plan yet, or no analysis to judge it). open is the number of open duties (openDuties), null
- * without an analysis (then only the uncovered person hours of the score may be known).
+ * without an analysis (then only the uncovered person hours of the score may be known); hard null: the violations are
+ * not known (no analysis, and the state gives no current count), so nothing can be judged.
  */
 export function planHeadline({ solving = false, seconds = 0, improvedSeconds = null, planned = true, hard = 0, open = null, uncoveredHours = null,
   duties = null, areas = 0, areasWithoutDemand = 0 }) {
@@ -19,6 +20,7 @@ export function planHeadline({ solving = false, seconds = 0, improvedSeconds = n
       ? t('roster.headline.improving', { seconds, ago: Math.max(0, seconds - improvedSeconds) }) : t('roster.headline.solving', { seconds }) };
   }
   if (!planned) return { level: 'none', text: t('common.noPlan') };
+  if (hard == null) return { level: 'none', text: t('roster.headline.unknown') };
   if (hard > 0) return { level: 'bad', text: t('roster.headline.hard', { count: hard }) };
   const warn = (text) => ({ level: 'warn', text });
   // no gap is no reassurance where no area asks for anyone: an empty plan or areas without minimum demand
