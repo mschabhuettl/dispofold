@@ -59,7 +59,9 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   Passwort verschlüsselte Datei (`.dfsicherung`, Format in [docs/datenformat.md](docs/datenformat.md)),
   `POST /api/backup/check` prüft eine solche Datei so, wie das Wiederherstellen sie liest, ohne etwas zu ändern;
   ein falsches Passwort ist von einer beschädigten Datei zu unterscheiden (nur ein gezielt ersetzter Prüfwert im
-  Kopf sieht aus wie ein falsches Passwort). `POST /api/backup/restore` ersetzt alle Daten durch die einer
+  Kopf sieht aus wie ein falsches Passwort). Das Hochladen darf höchstens 1024 Sekunden dauern
+  (`backup.uploadTimeout` mit Status 400, nicht 408: eine Antwort 408 schicken Browser von selbst noch einmal).
+  `POST /api/backup/restore` ersetzt alle Daten durch die einer
   Sicherung. Vor dem Wiederherstellen schreibt das Desktop-Programm die bisherigen Daten als Sicherung mit demselben
   Passwort nach `daten/vollsicherungen/`. Es läuft immer nur eine Sicherung, Prüfung oder Wiederherstellung. Die
   Datei liegt solange auf der Platte: in Docker im neuen Volume `dispofold-tmp` des Backends, im Desktop-Programm in

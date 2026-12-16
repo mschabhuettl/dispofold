@@ -155,7 +155,6 @@ public class BackupResource {
             case "backup.busy", "backup.solving", "backup.valueTooLarge" -> Status.CONFLICT;
             case "backup.autoFailed" -> Status.INTERNAL_SERVER_ERROR;
             case "backup.noTempDir", "backup.noSpace", "backup.noCreateRight" -> Status.SERVICE_UNAVAILABLE;
-            case "backup.uploadTimeout" -> Status.REQUEST_TIMEOUT;
             default -> Status.BAD_REQUEST;
         };
         return ApiErrors.error(status, e.code(), e.params(), e.getMessage());

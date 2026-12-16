@@ -374,7 +374,7 @@ class BackupResourceTest {
             stop.set(true);
             try {
                 var r = running.get(10, java.util.concurrent.TimeUnit.SECONDS);
-                assertThat(r.statusCode()).isEqualTo(408);
+                assertThat(r.statusCode()).isEqualTo(400);
                 assertThat(r.body()).contains("backup.uploadTimeout");
             } catch (java.util.concurrent.ExecutionException e) {
                 // the server may close the connection while the client still sends
@@ -409,9 +409,21 @@ class BackupResourceTest {
     }
 
     @Test
+    void anUploadThatTookTooLongIsABadRequestWhichNoBrowserSendsAgain() {
+        // a browser sends a request answered with 408 again (Chromium up to six times): each a whole upload
+        assertThat(BackupResource.error(new BackupException("backup.uploadTimeout", Map.of("seconds", 1024L),
+                "Das Hochladen der Sicherung dauert zu lange")).getResponse().getStatus()).isEqualTo(400);
+    }
+
+    @Test
     void aContentInAnotherEncodingThanUtf8IsRefused() throws Exception {
-        BackupFile.Header h = new BackupFile.Header(Instant.parse("2027-01-02T08:00:00Z"), "0.1.0", "1", "server",
-                Map.of());
+        // a check loads into the auxiliary schema: the schema of this program, every table with no rows
+        Map<String, Long> empty = new java.util.TreeMap<>();
+        try (java.sql.Connection c = dataSource.getConnection()) {
+            BackupTables.tables(c, c.getSchema()).forEach(t -> empty.put(t, 0L));
+        }
+        BackupFile.Header h = new BackupFile.Header(Instant.parse("2027-01-02T08:00:00Z"), "0.1.0",
+                schema.programVersion(), "server", empty);
         String json = "{\"tables\":[]}";
         byte[] bom = { (byte) 0xEF, (byte) 0xBB, (byte) 0xBF };
         Map<String, byte[]> contents = new java.util.LinkedHashMap<>();
