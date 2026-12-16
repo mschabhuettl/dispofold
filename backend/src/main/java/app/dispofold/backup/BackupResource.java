@@ -36,9 +36,14 @@ public class BackupResource {
     public static final String PASSWORD = "Dispofold-Password";
     /** The path of the upload to check; {@code BodyLimit} lets it through up to {@link BackupFile#MAX_FILE}. */
     public static final String CHECK = "/api/backup/check";
+    /** The path of the upload to restore; like {@link #CHECK} up to {@link BackupFile#MAX_FILE}. */
+    public static final String RESTORE = "/api/backup/restore";
 
     @Inject
     BackupService service;
+
+    @Inject
+    RestoreService restorer;
 
     public record Request(String password) {
     }
@@ -75,6 +80,14 @@ public class BackupResource {
         } catch (BackupException e) {
             throw error(e);
         }
+    }
+
+    @POST
+    @jakarta.ws.rs.Path("restore")
+    @Consumes(MediaType.APPLICATION_OCTET_STREAM)
+    @jakarta.ws.rs.Produces(MediaType.APPLICATION_JSON)
+    public Object restore(@HeaderParam(PASSWORD) String password, InputStream body) {
+        return restorer.restore(password, body);
     }
 
     static WebApplicationException error(BackupException e) {

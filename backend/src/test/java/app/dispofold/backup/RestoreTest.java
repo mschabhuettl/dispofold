@@ -1,0 +1,386 @@
+package app.dispofold.backup;
+
+import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+import static org.hamcrest.Matchers.anyOf;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.matchesPattern;
+import static org.hamcrest.Matchers.nullValue;
+
+import java.io.ByteArrayOutputStream;
+import java.io.StringWriter;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.Statement;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Map;
+import java.util.Optional;
+import java.util.TreeMap;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
+
+import javax.sql.DataSource;
+
+import jakarta.inject.Inject;
+
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+
+import app.dispofold.api.FakeFacadeProfile;
+import app.dispofold.api.FakePlanningFacade;
+import app.dispofold.store.Store;
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.TestProfile;
+import io.quarkus.test.security.TestSecurity;
+import io.restassured.http.ContentType;
+import io.restassured.response.Response;
+
+/**
+ * Restoring a full backup over the API, on the database of the test run (the CI runs it on PostgreSQL and on H2).
+ * Every test leaves the data as it found them: it restores the backup taken before it.
+ */
+@QuarkusTest
+@TestProfile(FakeFacadeProfile.class)
+@TestSecurity(user = "planer", roles = "planner")
+class RestoreTest {
+
+    static final String PASSWORD = "ein langes Passwort für die Sicherung";
+    static final String MONTH = "2027-01";
+
+    @Inject
+    DataSource dataSource;
+
+    @Inject
+    ObjectMapper mapper;
+
+    @Inject
+    Store store;
+
+    @Inject
+    RestoreSchema schema;
+
+    @ConfigProperty(name = "dispofold.backup.temp-dir")
+    Path temp;
+
+    @ConfigProperty(name = "dispofold.backup.auto-dir")
+    Optional<Path> autoDir;
+
+    byte[] initial;
+
+    @BeforeEach
+    void start() {
+        given().post("/api/import/demo?replace=true").then().statusCode(anyOf(is(200), is(409)));
+        initial = backup();
+    }
+
+    @AfterEach
+    void leaveAsFound() throws Exception {
+        RestoreService.failpoint = null;
+        FakePlanningFacade.solveMillis = 100;
+        FakePlanningFacade.analyzeMillis = 0;
+        await().atMost(Duration.ofSeconds(20)).until(() -> !solving());
+        restore(initial, PASSWORD).then().statusCode(200);
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+            if (Files.isDirectory(temp)) {
+                try (Stream<Path> s = Files.list(temp)) {
+                    assertThat(s.toList()).isEmpty();
+                }
+            }
+        });
+        assertThat(auxSchemas()).isZero();
+        // every restore keeps the data it replaces; these are the test's own
+        if (autoDir.isPresent() && Files.isDirectory(autoDir.get())) {
+            try (Stream<Path> s = Files.list(autoDir.get())) {
+                for (Path f : s.toList()) {
+                    Files.delete(f);
+                }
+            }
+        }
+    }
+
+    byte[] backup() {
+        return given().contentType(ContentType.JSON).body(Map.of("password", PASSWORD)).post("/api/backup").then()
+                .statusCode(200).extract().asByteArray();
+    }
+
+    static Response restore(byte[] file, String password) {
+        var request = given().contentType("application/octet-stream").body(file);
+        if (password != null) {
+            request = request.header(BackupResource.PASSWORD, BackupResourceTest.header(password));
+        }
+        return request.post("/api/backup/restore");
+    }
+
+    boolean solving() {
+        return given().get("/api/plans/" + MONTH).then().extract().<Boolean> path("solving");
+    }
+
+    long revision(String path) {
+        return given().get(path).then().statusCode(200).extract().jsonPath().getLong("revision");
+    }
+
+    /** The rows of the real tables, the revisions left out (a restore raises them). */
+    JsonNode tables() throws Exception {
+        StringWriter out = new StringWriter();
+        try (Connection c = dataSource.getConnection(); JsonGenerator g = mapper.createGenerator(out)) {
+            BackupTables.dump(c, c.getSchema(), g);
+        }
+        JsonNode content = mapper.readTree(out.toString());
+        for (JsonNode table : content.path("tables")) {
+            ArrayNode columns = (ArrayNode) table.path("columns");
+            for (int i = 0; i < columns.size(); i++) {
+                if (columns.get(i).asText().endsWith("revision")) {
+                    for (JsonNode row : table.path("rows")) {
+                        ((ArrayNode) row).set(i, com.fasterxml.jackson.databind.node.NullNode.getInstance());
+                    }
+                }
+            }
+        }
+        return content;
+    }
+
+    long count(String sql) throws Exception {
+        try (Connection c = dataSource.getConnection(); Statement s = c.createStatement();
+                ResultSet rs = s.executeQuery(sql)) {
+            rs.next();
+            return rs.getLong(1);
+        }
+    }
+
+    long auxSchemas() throws Exception {
+        return count("select count(*) from information_schema.schemata where lower(schema_name) = '"
+                + RestoreSchema.SCHEMA + "'");
+    }
+
+    String periodBody() {
+        String body = given().get("/api/periods/" + MONTH).then().statusCode(200).extract().asString();
+        return body.replaceAll(",?\"revision\":[0-9]+", "");
+    }
+
+    @Test
+    void restoresTheDataOfTheBackup() throws Exception {
+        JsonNode saved = tables();
+        byte[] file = backup();
+        long flyway = count("select count(*) from flyway_schema_history");
+        // changes after the backup
+        String rules = given().get("/api/rules").then().extract().asString();
+        given().contentType(ContentType.JSON).body(rules.replace("\"minDailyRestHours\":11.0",
+                "\"minDailyRestHours\":12.0")).put("/api/rules").then().statusCode(200);
+        given().contentType(ContentType.JSON).header("If-Match", revision("/api/periods/" + MONTH))
+                .body(periodBody()).put("/api/periods/" + MONTH).then().statusCode(200);
+        store.addPickedRoot("/restore-test/folder");
+        assertThat(tables()).isNotEqualTo(saved);
+
+        restore(file, PASSWORD).then().statusCode(200).body("format", equalTo(BackupFile.FORMAT))
+                .body("verified", is(true)).body("schema", equalTo(schema.programVersion()))
+                .body("tables.dataset", is(1)).body("tables.period", is(1));
+
+        assertThat(tables()).isEqualTo(saved);
+        given().get("/api/rules").then().body("minDailyRestHours", equalTo(11.0f));
+        // what belongs to this computer and to the database itself stays
+        assertThat(store.pickedRoots()).contains("/restore-test/folder");
+        assertThat(count("select count(*) from flyway_schema_history")).isEqualTo(flyway);
+    }
+
+    @Test
+    void pagesOpenBeforeTheRestoreConflictWhenTheySave() throws Exception {
+        byte[] file = backup();
+        String rules = given().get("/api/rules").then().extract().asString();
+        long rulesRevision = revision("/api/rules");
+        long periodRevision = revision("/api/periods/" + MONTH);
+        long datasetRevision = revision("/api/dataset");
+        String period = periodBody();
+
+        restore(file, PASSWORD).then().statusCode(200);
+
+        // the restored revisions are above every revision a page can know
+        assertThat(revision("/api/rules")).isGreaterThan(rulesRevision);
+        assertThat(revision("/api/periods/" + MONTH)).isGreaterThan(periodRevision);
+        assertThat(revision("/api/dataset")).isGreaterThan(datasetRevision);
+        given().contentType(ContentType.JSON).body(rules).put("/api/rules").then().statusCode(409)
+                .body("code", equalTo("rules.conflict"));
+        given().contentType(ContentType.JSON).header("If-Match", periodRevision).body(period)
+                .put("/api/periods/" + MONTH).then().statusCode(409).body("code", equalTo("period.conflict"));
+        given().contentType(ContentType.JSON).header("If-Match", datasetRevision)
+                .body(Map.of("id", "AN", "name", "Anders", "color", "#0F766E")).put("/api/dataset/areas/AN").then()
+                .statusCode(409).body("code", equalTo("masterdata.conflict"));
+        // "changed since the import" is kept
+        JsonNode state = mapper.readTree(given().get("/api/dataset").then().extract().asString());
+        assertThat(state.path("revision").asLong()).isGreaterThan(0);
+    }
+
+    @Test
+    void aMonthThatComesBackConflictsWithAPageThatSawNone() {
+        byte[] without = backup();
+        String next = "2027-02";
+        String empty = "{\"absences\":[],\"wishes\":[],\"fixed\":[],\"previousDuties\":[]}";
+        given().contentType(ContentType.JSON).header("If-Match", 0).body(empty).put("/api/periods/" + next).then()
+                .statusCode(200);
+        byte[] with = backup();
+        restore(without, PASSWORD).then().statusCode(200);
+        given().get("/api/periods/" + next).then().statusCode(404);
+        // a page opened now sees no month (revision 0)
+        restore(with, PASSWORD).then().statusCode(200);
+        given().contentType(ContentType.JSON).header("If-Match", 0).body(empty).put("/api/periods/" + next).then()
+                .statusCode(409);
+    }
+
+    @Test
+    void anAbortedRestoreLeavesTheOldState() throws Exception {
+        byte[] file = backup();
+        given().contentType(ContentType.JSON).header("If-Match", revision("/api/periods/" + MONTH))
+                .body(periodBody()).put("/api/periods/" + MONTH).then().statusCode(200);
+        JsonNode before = tables();
+        long revision = revision("/api/periods/" + MONTH);
+        // after the old rows are deleted and before the new ones are in
+        RestoreService.failpoint = () -> {
+            throw new IllegalStateException("abort for the test");
+        };
+        restore(file, PASSWORD).then().statusCode(500);
+        RestoreService.failpoint = null;
+        assertThat(tables()).isEqualTo(before);
+        assertThat(revision("/api/periods/" + MONTH)).isEqualTo(revision);
+        assertThat(auxSchemas()).isZero();
+    }
+
+    @Test
+    void aWrongPasswordChangesNothing() throws Exception {
+        byte[] file = backup();
+        JsonNode before = tables();
+        restore(file, "ein anderes langes Passwort").then().statusCode(400).body("code", equalTo("backup.unreadable"));
+        restore(file, null).then().statusCode(400).body("code", equalTo("backup.passwordShort"));
+        restore("keine Sicherung".getBytes(), PASSWORD).then().statusCode(400).body("code", equalTo("backup.invalid"));
+        assertThat(tables()).isEqualTo(before);
+        assertThat(auxSchemas()).isZero();
+    }
+
+    @Test
+    void rowCountsOtherThanTheHeaderSaysAreRefused() throws Exception {
+        JsonNode before = tables();
+        Map<String, Long> counts = new TreeMap<>();
+        for (JsonNode table : before.path("tables")) {
+            counts.put(table.path("name").asText(), (long) table.path("rows").size());
+        }
+        counts.put("dataset", 2L);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        BackupFile.LIMITS.write(out, PASSWORD, new BackupFile.Header(Instant.now(), "0.0.1", schema.programVersion(),
+                "server", counts), content -> {
+                    try (Connection c = dataSource.getConnection();
+                            JsonGenerator g = mapper.getFactory().createGenerator(content)) {
+                        BackupTables.dump(c, c.getSchema(), g);
+                    } catch (java.sql.SQLException e) {
+                        throw new java.io.IOException(e);
+                    }
+                });
+        restore(out.toByteArray(), PASSWORD).then().statusCode(400).body("code", equalTo("backup.invalid"));
+        assertThat(tables()).isEqualTo(before);
+    }
+
+    @Test
+    void aRestoreWaitsForNoRequestThatChangesDataButIsRefused() throws Exception {
+        byte[] file = backup();
+        // a solve start reads the month, analyses it (slowly here) and saves: a request holding the lock
+        FakePlanningFacade.analyzeMillis = 1500;
+        CompletableFuture<Integer> solve = CompletableFuture.supplyAsync(() -> given().contentType(ContentType.JSON)
+                .body("{}").post("/api/plans/" + MONTH + "/solve").statusCode());
+        Thread.sleep(400);
+        restore(file, PASSWORD).then().statusCode(409).body("code", equalTo("backup.busy"));
+        assertThat(solve.get(10, TimeUnit.SECONDS)).isEqualTo(202);
+    }
+
+    @Test
+    void requestsThatChangeDataWaitWhileARestoreHoldsTheLock() throws Exception {
+        String rules = given().get("/api/rules").then().extract().asString();
+        CompletableFuture<Integer> save;
+        try (Store.Exclusive restore = store.exclusive().orElseThrow()) {
+            save = CompletableFuture.supplyAsync(() -> given().contentType(ContentType.JSON).body(rules)
+                    .put("/api/rules").statusCode());
+            Thread.sleep(400);
+            assertThat(save.isDone()).isFalse();
+            // reading does not wait
+            given().get("/api/rules").then().statusCode(200);
+        }
+        assertThat(save.get(10, TimeUnit.SECONDS)).isEqualTo(200);
+    }
+
+    @Test
+    void aRestoreIsRefusedWhileAPlanIsSolved() throws Exception {
+        byte[] file = backup();
+        JsonNode before = tables();
+        FakePlanningFacade.solveMillis = 20_000;
+        given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
+                .statusCode(202);
+        restore(file, PASSWORD).then().statusCode(409).body("code", equalTo("backup.solving"));
+        given().post("/api/plans/" + MONTH + "/stop").then().statusCode(200);
+        await().atMost(Duration.ofSeconds(20)).until(() -> !solving());
+        assertThat(tables().path("tables").size()).isEqualTo(before.path("tables").size());
+    }
+
+    @Test
+    void aPlanStillSolvedInTheBackupComesBackStopped() {
+        FakePlanningFacade.solveMillis = 20_000;
+        given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
+                .statusCode(202);
+        byte[] during = backup();
+        given().post("/api/plans/" + MONTH + "/stop").then().statusCode(200);
+        await().atMost(Duration.ofSeconds(20)).until(() -> !solving());
+
+        restore(during, PASSWORD).then().statusCode(200);
+        given().get("/api/plans/" + MONTH).then().body("solving", is(false)).body("plan.status", equalTo("STOPPED"))
+                .body("plan.stopReason", equalTo("RESTART"));
+    }
+
+    @Test
+    void theDataBeforeARestoreAreKeptInABackupWithTheSamePassword() throws Exception {
+        byte[] file = backup();
+        given().contentType(ContentType.JSON).header("If-Match", revision("/api/periods/" + MONTH))
+                .body(periodBody()).put("/api/periods/" + MONTH).then().statusCode(200);
+        JsonNode before = tables();
+        assertThat(autoDir).isPresent();
+
+        String name = restore(file, PASSWORD).then().statusCode(200)
+                .body("autoBackup", matchesPattern(
+                        "Dispofold-Sicherung-\\d{4}-\\d{2}-\\d{2}-\\d{4}-vor-Wiederherstellen(-\\d+)?\\.dfsicherung"))
+                .extract().path("autoBackup");
+        Path kept = autoDir.get().resolve(name);
+        try {
+            assertThat(kept).exists();
+            // it holds the data the restore replaced, under the password of the restored file
+            restore(Files.readAllBytes(kept), PASSWORD).then().statusCode(200);
+            assertThat(tables()).isEqualTo(before);
+        } finally {
+            Files.deleteIfExists(kept);
+        }
+    }
+
+    @Test
+    @TestSecurity(user = "leser", roles = "viewer")
+    void viewersMayNotRestoreAndTheBodyIsNotTaken() throws Exception {
+        java.net.http.HttpRequest request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(
+                "http://localhost:" + io.restassured.RestAssured.port + BackupResource.RESTORE))
+                .header("Content-Type", "application/octet-stream").expectContinue(true)
+                .POST(java.net.http.HttpRequest.BodyPublishers.ofByteArray(new byte[60 << 20])).build();
+        assertThat(java.net.http.HttpClient.newBuilder().version(java.net.http.HttpClient.Version.HTTP_1_1).build()
+                .send(request, java.net.http.HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(403);
+    }
+
+    @Test
+    void theAutomaticBackupIsNamedOnlyWhereThereIsAFolderForIt() {
+        // the server's container has no writable data folder: there the answer names none
+        restore(backup(), PASSWORD).then().statusCode(200).body("autoBackup", autoDir.isPresent()
+                ? matchesPattern(".+\\.dfsicherung") : nullValue());
+    }
+}

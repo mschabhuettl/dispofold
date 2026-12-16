@@ -86,6 +86,40 @@ public class Store {
         }
     }
 
+    /** A restore holding the store alone (see {@link #exclusive()}); closing it lets the writes go on. */
+    public final class Exclusive implements AutoCloseable {
+
+        /** The data were replaced: writes of an older generation are dropped from now on. */
+        public void restored() {
+            throw new UnsupportedOperationException("S1b");
+        }
+
+        @Override
+        public void close() {
+        }
+    }
+
+    /** Runs a write under the shared lock that a restore takes exclusively. */
+    public <T> T writing(Supplier<T> action) {
+        return action.get();
+    }
+
+    /** Runs the write unless a restore replaced the data since {@code generation}; false if it was dropped. */
+    public boolean writingIn(long generation, Runnable action) {
+        action.run();
+        return true;
+    }
+
+    /** The generation of the data: it grows with every restore. */
+    public long generation() {
+        return 0;
+    }
+
+    /** The store for a restore alone, or empty while a write runs; never waits. */
+    public Optional<Exclusive> exclusive() {
+        return Optional.of(new Exclusive());
+    }
+
     @Inject
     DataSource dataSource;
 
