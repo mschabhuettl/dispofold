@@ -91,8 +91,9 @@ public class Store {
     /**
      * Shared by every write (the store's own write methods and every request that changes data, {@link Writes}),
      * exclusive for a restore. It comes first: a write takes it before {@link #DATASET_LOCK}, the lock of a month and
-     * the store's monitor. A restore only tries it ({@link #exclusive()}), so no write ever waits behind a waiting
-     * restore, and the restore takes none of the other locks.
+     * the store's monitor. A restore waits for it a few seconds at most ({@link #exclusive()}); writes that arrive
+     * meanwhile wait behind it, also one that holds another of these locks (it then holds up the writes waiting for
+     * that one, until the restore gives up). The restore takes none of the other locks.
      */
     private final ReentrantReadWriteLock restoreLock = new ReentrantReadWriteLock();
 
@@ -121,9 +122,30 @@ public class Store {
         }
     }
 
-    /** Runs a write under the shared lock that a restore takes exclusively; waits while a restore runs. */
+    /** How long a write waits for a restore to end. */
+    public static final java.time.Duration WRITER_WAIT = java.time.Duration.ofSeconds(30);
+
+    /** The wait of a write for a restore: {@link #WRITER_WAIT}, shorter in tests. */
+    public static volatile java.time.Duration writerWait = WRITER_WAIT;
+
+    /** How long a restore waits for the writes that run (they hold the store only briefly). */
+    static final java.time.Duration RESTORE_WAIT = java.time.Duration.ofSeconds(5);
+
+    /** A write that waited {@link #writerWait} for a restore to end; nothing of it ran (409 data.restoring). */
+    public static final class RestoringException extends RuntimeException {
+        public RestoringException() {
+            super("a restore holds the store");
+        }
+    }
+
+    /**
+     * Runs a write under the shared lock that a restore takes exclusively; waits while a restore runs, at most
+     * {@link #writerWait}, else {@link RestoringException}.
+     */
     public <T> T writing(Supplier<T> action) {
-        restoreLock.readLock().lock();
+        if (!acquire(restoreLock.readLock(), writerWait)) {
+            throw new RestoringException();
+        }
         try {
             return action.get();
         } finally {
@@ -154,10 +176,23 @@ public class Store {
 
     /**
      * The store for a restore alone, or empty while a write runs (also one of the calling thread: a restore never
-     * runs inside a write). Never waits.
+     * runs inside a write). Waits {@link #RESTORE_WAIT} for running writes to end; writes that arrive meanwhile wait
+     * behind it.
      */
     public Optional<Exclusive> exclusive() {
-        return restoreLock.writeLock().tryLock() ? Optional.of(new Exclusive()) : Optional.empty();
+        if (restoreLock.getReadHoldCount() > 0) {
+            return Optional.empty();
+        }
+        return acquire(restoreLock.writeLock(), RESTORE_WAIT) ? Optional.of(new Exclusive()) : Optional.empty();
+    }
+
+    private static boolean acquire(java.util.concurrent.locks.Lock lock, java.time.Duration wait) {
+        try {
+            return lock.tryLock(wait.toMillis(), java.util.concurrent.TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
     }
 
     @Inject
@@ -287,7 +322,7 @@ public class Store {
             String doc = json(dataset);
             String idState = json(ids);
             DatasetState before = datasetState();
-            long next = before.revision() + 1;
+            long next = (before.revision() == 0 ? revisionFloor() : before.revision()) + 1;
             long importedRevision = imported ? next : before.importedRevision();
             upsert2("update dataset set doc = ?, revision = ?, imported_revision = ?, ids = ?,"
                     + " updated = current_timestamp where id = 1",
@@ -316,7 +351,7 @@ public class Store {
                     : json(((ObjectNode) mapper.valueToTree(baseline)).set(APPLIED_CORRECTIONS, applied));
             String idState = json(ids);
             DatasetState before = datasetState();
-            long next = before.revision() + 1;
+            long next = (before.revision() == 0 ? revisionFloor() : before.revision()) + 1;
             long importedRevision = unchanged ? next : before.importedRevision();
             upsert2("update dataset set doc = ?, revision = ?, imported_revision = ?, ids = ?, baseline = ?,"
                     + " updated = current_timestamp where id = 1",
@@ -434,8 +469,9 @@ public class Store {
                         try (PreparedStatement ps = c.prepareStatement(current < 0
                                 ? "insert into period (doc, revision, ym) values (?, ?, ?)"
                                 : "update period set doc = ?, revision = ? where ym = ?")) {
-                            // A new month starts at revision 1, so that two saves based on "no month yet" (0) conflict.
-                            long next = Math.max(0, current) + 1;
+                            // A new month starts above the floor (at least 1), so that two saves based on "no month
+                            // yet" (0) conflict and a page from before a restore never matches it.
+                            long next = (current < 0 ? revisionFloor(c) : current) + 1;
                             bind(ps, doc, next, month);
                             ps.executeUpdate();
                             if (planParams != null) {
@@ -466,6 +502,13 @@ public class Store {
         query("select doc, hard_violations, elapsed_millis, input_hash, previous_hash, issued, time_limit_reached from plan where ym = ?",
                 rs -> plans.add(storedPlan(rs)), month.toString());
         return plans.stream().findFirst();
+    }
+
+    /** The months that have a plan, in order. */
+    public List<YearMonth> planMonths() {
+        List<YearMonth> months = new ArrayList<>();
+        query("select ym from plan order by ym", rs -> months.add(YearMonth.parse(rs.getString(1))));
+        return months;
     }
 
     public List<StoredPlan> plans() {
@@ -716,7 +759,7 @@ public class Store {
                     throw new ConflictException();
                 }
                 saveRules(rules);
-                return current + 1;
+                return storedRules().revision();
             }
         });
     }
@@ -725,10 +768,13 @@ public class Store {
     public void saveRules(Rules rules) {
         writing(() -> {
             synchronized (this) {
-                upsert("update rules set doc = ?, revision = revision + 1, weights_version = "
+                String doc = json(rules);
+                // new rules start above the floor of the revisions
+                upsert2("update rules set doc = ?, revision = revision + 1, weights_version = "
                         + app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION + " where id = 1",
-                        "insert into rules (id, doc, revision, weights_version) values (1, ?, 1, "
-                        + app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION + ")", json(rules));
+                        new Object[] { doc }, "insert into rules (id, doc, revision, weights_version) values (1, ?, ?, "
+                        + app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION + ")",
+                        new Object[] { doc, revisionFloor() + 1 });
             }
             return null;
         });
@@ -802,9 +848,20 @@ public class Store {
     }
 
 
-    /** Update of a single-row table, or insert when the row does not exist yet. */
-    private void upsert(String updateSql, String insertSql, String doc) {
-        upsert2(updateSql, new Object[] { doc }, insertSql, new Object[] { doc });
+    /** The floor of the revisions: a row created now starts above it (see V11__revision_floor.sql). */
+    private long revisionFloor() {
+        try (Connection c = connection()) {
+            return revisionFloor(c);
+        } catch (SQLException e) {
+            throw new IllegalStateException("reading the floor of the revisions failed", e);
+        }
+    }
+
+    private static long revisionFloor(Connection c) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("select revision from revision_floor where id = 1");
+                ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? rs.getLong(1) : 0;
+        }
     }
 
     /** Portable upsert (PostgreSQL and H2): update, and insert when nothing was updated, in one transaction. */

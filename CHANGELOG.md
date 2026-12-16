@@ -63,7 +63,13 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   (`backup.uploadTimeout` mit Status 400, nicht 408: eine Antwort 408 schicken Browser von selbst noch einmal).
   `POST /api/backup/restore` ersetzt alle Daten durch die einer
   Sicherung. Vor dem Wiederherstellen schreibt das Desktop-Programm die bisherigen Daten als Sicherung mit demselben
-  Passwort nach `daten/vollsicherungen/`. Es läuft immer nur eine Sicherung, Prüfung oder Wiederherstellung. Die
+  Passwort nach `daten/vollsicherungen/` und behält dort die neuesten 5 davon. Nach dem Wiederherstellen liegen alle
+  Revisionen über jeder vorher vergebenen, auch nach mehreren Wiederherstellungen hintereinander; eine Seite von
+  vorher kann nichts überschreiben, was eine Revision trägt. Eine Sicherung muss jede Tabelle ihrer Schemaversion mit allen Spalten
+  enthalten; eine Sicherung eines neueren Programms mit höherer Version der Gewichte oder der Einstellungen einer
+  Erweiterung lehnt es ab (`backup.newer`). Das Wiederherstellen wartet bis zu 5 Sekunden auf laufende Änderungen;
+  Änderungen, die währenddessen kommen, warten bis zu 30 Sekunden und bekommen danach `409` `data.restoring`. Ein
+  leerer Passwort-Header ist ein falsches Passwort. Es läuft immer nur eine Sicherung, Prüfung oder Wiederherstellung. Die
   Datei liegt solange auf der Platte: in Docker im neuen Volume `dispofold-tmp` des Backends, im Desktop-Programm in
   `daten/tmp-sicherung`. **Beim Aktualisieren** mit einer eigenen Compose-Datei das Volume ergänzen (siehe
   [docs/betrieb.md](docs/betrieb.md), „Update“); ohne es lehnt das Programm jede Sicherung mit einem Hinweis auf den

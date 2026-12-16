@@ -3,6 +3,7 @@ package app.dispofold.backup;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.sql.Connection;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Map;
@@ -39,6 +40,9 @@ public class RestoreSchema {
 
     @Inject
     DataSource dataSource;
+
+    @Inject
+    app.dispofold.plugin.Plugins plugins;
 
     /** The schema version of the program's database: its newest applied migration. */
     public String programVersion() {
@@ -110,7 +114,61 @@ public class RestoreSchema {
         if (!loaded.equals(new TreeMap<>(header.tables()))) {
             throw BackupFile.invalid("Zeilenzahl");
         }
+        revisions();
+        newerContent(header);
         return header;
+    }
+
+    /** The highest revision a backup holds: the largest integer a page (JavaScript) keeps exactly, 2^53 - 1. */
+    static final long MAX_REVISION = (1L << 53) - 1;
+
+    /**
+     * Every revision of the backup from 0 to {@link #MAX_REVISION}, else backup.invalid: a restore raises them above
+     * every revision in use (see RestoreService), a negative one would come out below it.
+     */
+    private void revisions() throws SQLException, BackupException {
+        try (Connection c = dataSource.getConnection(); Statement s = c.createStatement()) {
+            for (String table : BackupTables.tables(c, SCHEMA)) {
+                for (String column : BackupTables.columnKinds(c, SCHEMA, table).keySet()) {
+                    if (!RestoreService.REVISIONS.contains(column)) {
+                        continue;
+                    }
+                    try (ResultSet rs = s.executeQuery("select count(*) from " + SCHEMA + "." + table + " where "
+                            + column + " < 0 or " + column + " > " + MAX_REVISION)) {
+                        rs.next();
+                        if (rs.getLong(1) > 0) {
+                            throw BackupFile.invalid("Revision");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * A later version may keep its schema and still write its documents in a form this program does not know: the
+     * weights of the rules, or the settings of a plugin this program has, of a higher version than it knows. Saving
+     * them here would lose what it does not know (backup.newer). The settings of a plugin it does not have stay as
+     * they are.
+     */
+    private void newerContent(Header header) throws SQLException, BackupException {
+        try (Connection c = dataSource.getConnection(); Statement s = c.createStatement()) {
+            try (ResultSet rs = s.executeQuery("select weights_version from " + SCHEMA + ".rules")) {
+                while (rs.next()) {
+                    if (rs.getInt(1) > app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION) {
+                        throw BackupFile.newer(header.program());
+                    }
+                }
+            }
+            try (ResultSet rs = s.executeQuery("select id, settings_version from " + SCHEMA + ".plugin_state")) {
+                while (rs.next()) {
+                    java.util.OptionalInt known = plugins.settingsVersion(rs.getString(1));
+                    if (known.isPresent() && rs.getInt(2) > known.getAsInt()) {
+                        throw BackupFile.newer(header.program());
+                    }
+                }
+            }
+        }
     }
 
     /** Carries a failure of the database through the reader, which takes every IOException for a damaged file. */

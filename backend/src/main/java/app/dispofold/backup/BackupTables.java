@@ -39,8 +39,11 @@ public final class BackupTables {
     /** Reads and writes the content of a backup. */
     static final JsonFactory FACTORY = factory(MAX_VALUE);
 
-    /** Not in a backup: the bookkeeping of the migrations, and folders picked on this machine. */
-    static final Set<String> EXCLUDED = Set.of("flyway_schema_history", "picked_root");
+    /**
+     * Not in a backup: the bookkeeping of the migrations, folders picked on this machine, and the floor of the
+     * revisions, which a restore raises and never replaces.
+     */
+    static final Set<String> EXCLUDED = Set.of("flyway_schema_history", "picked_root", "revision_floor");
 
     private BackupTables() {
     }
@@ -159,9 +162,10 @@ public final class BackupTables {
     }
 
     /**
-     * Inserts the rows {@code p} stands before (see the class) into the tables of {@code schema}. A table or column
-     * the schema does not have, a value of the wrong kind, a missing part or anything after the document is refused
-     * with an {@link IllegalArgumentException} as soon as it is read; the caller rolls back.
+     * Inserts the rows {@code p} stands before (see the class) into the tables of {@code schema}: every table of the
+     * schema once, each with all its columns (in any order). A table or column the schema does not have, one it has
+     * that is missing, a value of the wrong kind, a missing part or anything after the document is refused with an
+     * {@link IllegalArgumentException} as soon as it is read; the caller rolls back.
      */
     public static void load(Connection c, String schema, JsonParser p) throws SQLException, IOException {
         load(c, schema, p, BATCH_CHARACTERS);
@@ -215,6 +219,9 @@ public final class BackupTables {
             expect(p, JsonToken.END_OBJECT);
         }
         current(p, JsonToken.END_ARRAY);
+        if (seen.size() != known.size()) {
+            throw new IllegalArgumentException("tables of the schema missing");
+        }
         expect(p, JsonToken.END_OBJECT);
         end(p);
     }
@@ -232,6 +239,10 @@ public final class BackupTables {
             columns.add(name);
         }
         current(p, JsonToken.END_ARRAY);
+        // each of allowed once: all of them
+        if (columns.size() != allowed.size()) {
+            throw new IllegalArgumentException("columns of the table missing");
+        }
         return columns;
     }
 

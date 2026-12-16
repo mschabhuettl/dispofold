@@ -149,7 +149,12 @@ die Werte des Browsers durchreichen) und den `Host` des Browsers unverändert we
 sie zwischenzuspeichern: bei nginx `proxy_request_buffering off` zusammen mit `proxy_http_version 1.1` (vor nginx
 1.29.7 nicht Standard) und `proxy_set_header Connection ""` (mit HTTP/1.0 zum nächsten Server puffert nginx einen
 Upload ohne Längenangabe doch ganz) und am besten `limit_conn` für diese Pfade, wie nginx im Container (2 gleichzeitige je
-Client-Adresse; hinter einem Proxy teilen sich alle diese 2). Den Download einer Vollsicherung (`/api/backup`)
+Client-Adresse; hinter einem Proxy teilen sich alle diese 2). Auf die Antwort dieser beiden Pfade wartet er lange
+(nginx im Container: `proxy_read_timeout 3600s`): Das Backend antwortet erst, wenn alles fertig ist, nach dem
+Hochladen (bis 1024 Sekunden) also auch nach Laden, Prüfen und Kopieren einer großen Sicherung. Ein kürzeres
+Zeitlimit meldet dem Browser einen Fehler (`504`), während das Wiederherstellen weiterläuft. Bricht die Verbindung
+ab, während das Wiederherstellen die Tabellen ersetzt, ist der Ausgang offen, auch wenn der Browser einen Fehler
+zeigt: dann die Daten neu laden und ansehen, statt es zu wiederholen. Den Download einer Vollsicherung (`/api/backup`)
 reicht er weiter, wie er kommt: bei nginx `proxy_buffering off` für diesen Pfad (das Backend schickt dazu
 `X-Accel-Buffering: no`, das nginx ohne eigene Einstellung beachtet); sonst nimmt der Proxy bis zu 1 GiB auf und
 das Backend gibt die nächste Sicherung frei, bevor der Browser die Datei hat. Der Port `HTTP_PORT`
@@ -167,9 +172,12 @@ eine Begrenzung je Benutzeradresse braucht, richtet sie im Proxy ein.
 - `backend` und `frontend` laufen schreibgeschützt (`read_only`), ohne Linux-Capabilities (`cap_drop: [ALL]`),
   mit `no-new-privileges` und als unprivilegierter Benutzer (nginx in der Variante „unprivileged“). Beschreibbar
   sind nur `tmpfs`-Ordner und im `backend` das Volume `dispofold-tmp` unter `/var/tmp/dispofold`: Dort liegt eine
-  Vollsicherung, während sie heruntergeladen oder geprüft wird (immer nur eine, bis 1 GiB, verschlüsselt), auf
-  der Platte des Docker-Hosts statt im Arbeitsspeicher. Jeder Start des Backends leert den Ordner. Auf dem
-  Docker-Host dafür rund 1 GiB frei halten.
+  Vollsicherung, während sie heruntergeladen, geprüft oder wiederhergestellt wird (immer nur eine, bis 1 GiB,
+  verschlüsselt), auf der Platte des Docker-Hosts statt im Arbeitsspeicher. Jeder Start des Backends leert den
+  Ordner. Auf dem Docker-Host dafür rund 1 GiB frei halten. Während eines Wiederherstellens braucht es mehr: die
+  hochgeladene Datei, in der Datenbank das Hilfsschema mit allen Zeilen der Sicherung (entpackt, bis 4 GiB) und
+  danach dieselben Zeilen noch einmal in den echten Tabellen, bis die Datenbank den Platz der ersetzten freigibt;
+  im Desktop-Programm dazu die Sicherung der bisherigen Daten in `daten/vollsicherungen/`.
 - `db` ist das offizielle PostgreSQL-Image ohne diese Einschränkungen; es ist von außen nicht erreichbar.
 - Prüfen und Wiederherstellen einer Vollsicherung legen in der Datenbank kurz das Schema `dispofold_restore` an und
   entfernen es wieder; die echten Tabellen berührt eine Prüfung nicht. Mit einer eigenen PostgreSQL-Datenbank statt
@@ -408,8 +416,9 @@ mit einem Fehler.
 
 Die Zahlen gelten ebenso für das Laden einer Vollsicherung in das Hilfsschema `dispofold_restore`, das Prüfen mit
 Passwort und Wiederherstellen tun: Es liest die Zeilen genauso. Das Wiederherstellen überträgt sie danach innerhalb
-der Datenbank in die echten Tabellen; mit H2 läuft die Datenbank im Programm selbst, diesen Schritt misst der Build
-nicht eigens.
+der Datenbank in die echten Tabellen; mit H2 läuft die Datenbank im Programm selbst. Diesen Schritt misst der Build
+nicht eigens. Allein, an H2 ohne Dispofold gemessen, brauchte er 512 MiB (ASCII) bzw. 1024 MiB (`€`), nicht mehr
+als die Tabelle nennt; im Programm, zusammen mit dem Laden davor, ist er nicht gemessen.
 
 Der Container des Backends braucht für so große Datenbestände mindestens so viel Speicher für Java zusätzlich zum
 gewöhnlichen Bedarf des Programms; Java bekommt dort 75 % des Speichers des Containers (`JAVA_OPTS`). Das
@@ -432,7 +441,8 @@ geht unabhängig davon.
 Prüfen und Wiederherstellen nehmen das Passwort, wie es eingegeben wird, ohne Mindestlänge: Eine Sicherung, deren
 Passwort mit zerlegten Zeichen (etwa `e` und ein eigener Akzent) erstellt wurde, öffnet sich auch mit den
 zusammengesetzten (`é`). Das Desktop-Programm sichert vor dem Wiederherstellen die bisherigen Daten mit demselben
-Passwort. Enthält das Passwort einer Datei, die nicht Dispofold geschrieben hat, ein Zeichen, das Unicode 15.0 nicht
+Passwort nach `daten/vollsicherungen/` und behält dort die neuesten 5 dieser Sicherungen; ältere löscht es, andere
+Dateien im Ordner nicht. Ist dafür kein Platz, lehnt es mit `backup.noSpace` ab, bevor sich etwas ändert. Enthält das Passwort einer Datei, die nicht Dispofold geschrieben hat, ein Zeichen, das Unicode 15.0 nicht
 vergibt, lehnt das Wiederherstellen ab (`backup.passwordInvalid`), bevor sich etwas ändert: Die Sicherung der
 bisherigen Daten wäre damit nicht dauerhaft lesbar. Prüfen lässt sich eine solche Datei.
 

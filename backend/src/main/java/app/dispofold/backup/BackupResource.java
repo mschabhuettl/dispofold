@@ -11,7 +11,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
-import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;
@@ -109,9 +108,9 @@ public class BackupResource {
     @jakarta.ws.rs.Path("check")
     @Consumes(MediaType.APPLICATION_OCTET_STREAM)
     @jakarta.ws.rs.Produces(MediaType.APPLICATION_JSON)
-    public Object check(@HeaderParam(PASSWORD) String password, InputStream body) throws IOException, SQLException {
+    public Object check(InputStream body) throws IOException, SQLException {
         try {
-            return service.check(password, body);
+            return service.check(passwordHeader(), body);
         } catch (BackupException e) {
             throw error(e);
         }
@@ -121,12 +120,17 @@ public class BackupResource {
     @jakarta.ws.rs.Path("restore")
     @Consumes(MediaType.APPLICATION_OCTET_STREAM)
     @jakarta.ws.rs.Produces(MediaType.APPLICATION_JSON)
-    public Object restore(@HeaderParam(PASSWORD) String password, InputStream body) throws IOException, SQLException {
+    public Object restore(InputStream body) throws IOException, SQLException {
         try {
-            return restorer.restore(password, body);
+            return restorer.restore(passwordHeader(), body);
         } catch (BackupException e) {
             throw error(e);
         }
+    }
+
+    /** The password header as sent: empty if given without a value (a header parameter would make that null). */
+    private String passwordHeader() {
+        return context.request().getHeader(PASSWORD);
     }
 
     /**

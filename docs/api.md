@@ -440,11 +440,14 @@ Nur für `planner`. Format der Datei: `docs/datenformat.md`, „Vollsicherung“
 | Methode | Pfad | Beschreibung |
 |---|---|---|
 | `POST` | `/api/backup` | Body `{ "password" }` (bis 16 KiB; das Passwort mindestens 12 Zeichen, höchstens 1024 Byte in UTF-8, gültiges Unicode): Datei-Download `Dispofold-Sicherung-<JJJJ-MM-TT-HHMM>.dfsicherung` (Zeitpunkt aus dem Kopf der Sicherung, Ortszeit des Programms; `Cache-Control: no-store`, `X-Accel-Buffering: no`) mit allen Daten, aus einem Stand der Datenbank (das Programm läuft weiter); das Passwort speichert Dispofold nirgends |
-| `POST` | `/api/backup/check` | prüft eine Sicherung und ändert an den Daten nichts. Body: die Datei (`application/octet-stream`, bis 1 GiB); Header `Dispofold-Password`: das Passwort als Base64 seiner UTF-8-Bytes (beides streng: anderes ist `backup.invalid`, mehr als 1024 Byte `backup.passwordLong`, kein UTF-8 `backup.passwordInvalid`). Das Hochladen darf höchstens 1024 Sekunden dauern (`400` `backup.uploadTimeout`, geprüft bei jedem gelesenen Stück und am Ende; nicht `408`, das Browser still noch einmal senden); ein Upload, der ganz stehen bleibt, endet schon am Lesezeitlimit des Servers (`quarkus.http.read-timeout`) ohne diese Antwort. Mit Passwort: `{ "format", "version", "created", "program", "schema", "edition", "verified": true, "tables": { "<Tabelle>": n }, "millis" }`, nachdem die Sicherung so gelesen wurde wie beim Wiederherstellen: Dafür schreibt die Prüfung in die Datenbank, in das Hilfsschema (siehe unten), das danach wieder entfernt wird; die echten Tabellen bleiben unberührt. Was die Prüfung besteht, lässt sich wiederherstellen. Bei einer großen Sicherung dauert das so lange wie das Wiederherstellen; `millis` nennt die Dauer. Wie das Wiederherstellen nur für Planerinnen und Planer. Ohne Passwort nur, ob dieses Programm die Datei lesen kann: `{ "format", "version", "verified": false }` (`version` aus der Datei) oder `backup.newer`, `backup.invalid` bzw. `backup.unreadable` (der Kopf lässt sich nicht entpacken oder passt nicht zu seiner Prüfsumme); nichts aus dem Kopf, solange kein Block geprüft ist |
-| `POST` | `/api/backup/restore` | ersetzt alle Daten durch die einer Sicherung. Body und Header wie bei `check`, das Passwort ist Pflicht (ohne: `backup.password`), ohne Mindestlänge wie bei `check`. Öffnet es die Datei und enthält es ein Zeichen, das Unicode 15.0 nicht vergibt (nur in einer Datei, die nicht Dispofold geschrieben hat), ist die Antwort `backup.passwordInvalid`, bevor sich etwas ändert (siehe docs/datenformat.md, „Passwort“). Antwort wie bei `check` (immer `verified: true`), dazu `autoBackup`: der Name der Sicherung der ersetzten Daten oder `null` (siehe unten) |
+| `POST` | `/api/backup/check` | prüft eine Sicherung und ändert an den Daten nichts. Body: die Datei (`application/octet-stream`, bis 1 GiB); Header `Dispofold-Password`: das Passwort als Base64 seiner UTF-8-Bytes (beides streng: anderes ist `backup.invalid`, mehr als 1024 Byte `backup.passwordLong`, kein UTF-8 `backup.passwordInvalid`). Das Hochladen darf höchstens 1024 Sekunden dauern (`400` `backup.uploadTimeout`, geprüft bei jedem gelesenen Stück und am Ende; nicht `408`, das Browser still noch einmal senden); ein Upload, der ganz stehen bleibt, endet schon am Lesezeitlimit des Servers (`quarkus.http.read-timeout`) ohne diese Antwort. Mit Passwort: `{ "format", "version", "created", "program", "schema", "edition", "verified": true, "tables": { "<Tabelle>": n }, "millis" }`, nachdem die Sicherung so gelesen wurde wie beim Wiederherstellen: Dafür schreibt die Prüfung in die Datenbank, in das Hilfsschema (siehe unten), das danach wieder entfernt wird; die echten Tabellen bleiben unberührt. Was die Prüfung besteht, hat dieselben Prüfungen bestanden wie das Wiederherstellen bis zum Ersetzen, außer der des Passworts auf Zeichen, die Unicode 15.0 nicht vergibt (siehe unten); scheitern kann dieses noch an dem, was erst dort geschieht (die Sicherung der bisherigen Daten, Platz und Speicher beim Kopieren). Bei einer großen Sicherung dauert das so lange wie das Wiederherstellen; `millis` nennt die Dauer. Wie das Wiederherstellen nur für Planerinnen und Planer. Ein leerer Header gilt als falsches Passwort (`backup.password`). Ohne den Header nur, ob dieses Programm die Datei lesen kann: `{ "format", "version", "verified": false }` (`version` aus der Datei) oder `backup.newer`, `backup.invalid` bzw. `backup.unreadable` (der Kopf lässt sich nicht entpacken oder passt nicht zu seiner Prüfsumme); nichts aus dem Kopf, solange kein Block geprüft ist |
+| `POST` | `/api/backup/restore` | ersetzt alle Daten durch die einer Sicherung. Body und Header wie bei `check`, das Passwort ist Pflicht (ohne: `backup.password`), ohne Mindestlänge wie bei `check`. Öffnet es die Datei und enthält es ein Zeichen, das Unicode 15.0 nicht vergibt (nur in einer Datei, die nicht Dispofold geschrieben hat), ist die Antwort `backup.passwordInvalid`, bevor sich etwas ändert (siehe docs/datenformat.md, „Passwort“). Antwort wie bei `check` (immer `verified: true`, mit `millis`), dazu `autoBackup`: der Name der Sicherung der ersetzten Daten oder `null` (siehe unten) |
 
 Die Rolle wird geprüft, bevor der Body angenommen wird. Es läuft immer nur eine Sicherung, Prüfung oder
-Wiederherstellung im ganzen Programm; eine zweite bekommt sofort `409` `backup.busy`. Ihre Datei liegt solange in
+Wiederherstellung im ganzen Programm; eine zweite bekommt sofort `409` `backup.busy`. Ausgenommen ist das Sichern
+(`POST /api/backup`), während ein Wiederherstellen gerade die Tabellen ersetzt: Es wartet wie jede Änderung (bis zu
+30 Sekunden, sonst `409` `data.restoring`) und bekommt danach `backup.busy`, solange das Wiederherstellen noch
+aufräumt. Ihre Datei liegt solange in
 `dispofold.backup.temp-dir` (Server-Image: `/var/tmp/dispofold`, Desktop: `tmp-sicherung` im Datenordner);
 das Ende der Anfrage löscht sie, auch ein abgebrochener Download oder Upload, und jeder Start löscht, was ein
 früherer Lauf dort hinterließ. Beides geschieht so gut es geht: was sich nicht löschen lässt (etwa wegen fehlender
@@ -454,23 +457,37 @@ Wiederherstellen:
 
 - Jede Sicherung geht erst in ein Hilfsschema (`dispofold_restore`): die Migrationen bis zu ihrer Version, ihre
   Zeilen, dann die Migrationen bis zur Version des Programms. Erst wenn alle Blöcke bis zum letzten geprüft sind und
-  die Zeilen je Tabelle zum Kopf passen, ersetzt eine Transaktion die echten Tabellen; scheitert etwas, bleibt der
-  alte Stand. Die auf diesem Rechner gewählten Ordner der Erweiterungen bleiben. Das Hilfsschema wird nach jeder
-  Prüfung und jedem Wiederherstellen entfernt, nach einem Absturz beim nächsten Start.
-- Jede Revision (Monate, Regeln, Stammdaten) der Sicherung wird über alle bisherigen gehoben: Eine Seite, die vor
-  dem Wiederherstellen geöffnet war, bekommt beim Speichern mit `If-Match` `409`. Ausgenommen ist nur, was weder
-  vorher noch in der Sicherung gespeichert war (Revision 0): Dort ersetzt das Speichern nichts Wiederhergestelltes.
-  Änderungen am Plan (Tauschen, Fixieren, Abwesenheit im Plan) tragen keine Revision und prüfen das nicht. Die Seite,
+  die Zeilen je Tabelle zum Kopf passen, ersetzt eine Transaktion die echten Tabellen; scheitert sie, bleibt der
+  alte Stand, solange die Datenbank das Zurückrollen schafft (scheitert auch das, steht im Protokoll, dass ein
+  Neustart nötig ist: H2 bleibt nach einem vollen Datenträger bis dahin geschlossen). Die auf diesem Rechner
+  gewählten Ordner der Erweiterungen bleiben. Das Hilfsschema wird nach jeder Prüfung und jedem Wiederherstellen
+  entfernt; was sich dabei nicht entfernen lässt, steht im Protokoll und geht beim nächsten Start.
+- Eine Sicherung eines neueren Programms mit demselben Schema lehnt es ab (`backup.newer`), wenn ihre Gewichte der
+  Regeln oder die Einstellungen einer Erweiterung, die dieses Programm hat, eine höhere Version tragen, als es
+  kennt: Beim nächsten Speichern ginge verloren, was es nicht kennt. Die Programmversion allein ist kein Grund.
+- Jede Revision (Monate, Regeln, Stammdaten) der Sicherung wird über alle bisher vergebenen gehoben, auch über die
+  vor einem früheren Wiederherstellen; was danach neu angelegt wird, beginnt ebenfalls darüber (siehe
+  docs/datenformat.md, `revision_floor`): Eine Seite, die vor dem Wiederherstellen geöffnet war, bekommt beim
+  Speichern mit `If-Match` `409`. Ausgenommen ist nur, was weder vorher noch in der Sicherung gespeichert war
+  (Revision 0): Dort ersetzt das Speichern nichts Wiederhergestelltes.
+  Änderungen am Plan (Tauschen, Fixieren) tragen keine Revision und prüfen das nicht; eine Abwesenheit im Plan
+  prüft die Revision des Monats. Die Seite,
   die wiederhergestellt hat, lädt neu.
 - Pläne, die in der Sicherung gerade berechnet wurden, sind danach angehalten (wie nach einem Neustart).
 - Vorher werden die bisherigen Daten als Sicherung mit demselben Passwort in den Datenordner geschrieben
   (`dispofold.backup.auto-dir`, im Desktop-Programm `daten/vollsicherungen/`), Name
   `Dispofold-Sicherung-<JJJJ-MM-TT-HHMM>-vor-Wiederherstellen.dfsicherung`. Der Server-Container hat keinen
   beschreibbaren Datenordner: dort gibt es diese Sicherung nicht (`autoBackup: null`), die Oberfläche verlangt
-  vorher den Download einer Sicherung.
-- Abgelehnt mit `409`, solange eine Änderung läuft (`backup.busy`, auch eine Sicherung, Prüfung oder ein zweites
-  Wiederherstellen) oder ein Plan berechnet wird (`backup.solving`, schon vor dem Hochladen). Änderungen, die während des Wiederherstellens kommen, warten, bis es fertig
-  ist; Lesen wartet nicht.
+  vorher den Download einer Sicherung. Von diesen Sicherungen bleiben die neuesten 5 (nach Zeit; andere Dateien im
+  Ordner bleiben unberührt). Scheitert diese Sicherung, ändert sich nichts: mit `backup.noSpace` (kein Platz für
+  die Datei, auch im Ordner selbst geprüft, bevor sie dort hinkommt) oder
+  `backup.valueTooLarge` (ein Wert zu lang für eine Sicherung), sonst `backup.autoFailed`.
+- Abgelehnt mit `409`, solange eine Änderung länger als 5 Sekunden läuft (`backup.busy`; ebenso sofort bei einer
+  Sicherung, Prüfung oder einem zweiten Wiederherstellen) oder ein Plan berechnet wird (`backup.solving`, schon
+  vor dem Hochladen). Änderungen, die während des Wiederherstellens kommen, warten bis zu 30 Sekunden auf sein
+  Ende, danach `409` `data.restoring` ohne etwas zu speichern. Lesen wartet nicht, außer ein Lesen, das dabei
+  schreibt (gespeicherte Regeln mit alten Gewichten oder alte Einstellungen einer Erweiterung, einmal umgeschrieben):
+  Es wartet wie eine Änderung.
 
 ## Erweiterungen
 
@@ -641,6 +658,7 @@ Speichern (jede Änderung):
 | Code | Status | Parameter |
 |---|---|---|
 | `data.tooLarge` | 422 | `table`, `length`, `maxValue`: ein Wert wäre länger, als Dispofold speichert (64 Mi Zeichen); es wurde nichts gespeichert |
+| `data.restoring` | 409 | `seconds`: eine Änderung hat so lange auf das Ende einer Wiederherstellung gewartet; es wurde nichts gespeichert, die Seite muss neu geladen werden |
 
 Vollsicherung:
 

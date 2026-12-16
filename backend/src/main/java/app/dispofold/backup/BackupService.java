@@ -258,10 +258,20 @@ public class BackupService {
                     result.put("millis", (System.nanoTime() - start) / 1_000_000);
                     return result;
                 } finally {
-                    schema.drop();
+                    // neither hides the failure that brought us here (a wrong password, say); a schema left
+                    // behind is dropped at the next start
+                    try {
+                        schema.drop();
+                    } catch (SQLException | RuntimeException e) {
+                        LOG.warn("the auxiliary schema of a check was not dropped", e);
+                    }
                 }
             } finally {
-                Files.deleteIfExists(file);
+                try {
+                    Files.deleteIfExists(file);
+                } catch (IOException e) {
+                    LOG.warn("the temporary file of a check was not deleted", e);
+                }
             }
         } finally {
             turn.release();
@@ -408,8 +418,12 @@ public class BackupService {
 
     /** The password from its header: Base64 of UTF-8 bytes, both strict. */
     static String password(String header) throws BackupException {
-        if (header == null || header.isEmpty()) {
+        if (header == null) {
             return null;
+        }
+        // given, but empty: no password opens a backup
+        if (header.isEmpty()) {
+            throw BackupFile.password();
         }
         byte[] bytes = null;
         try {

@@ -58,6 +58,9 @@ class PlanFlowTest {
     @Inject
     PlanService plans;
 
+    @Inject
+    javax.sql.DataSource dataSource;
+
     /** The budget of the default thoroughness (no limits in the configuration). */
     static final app.dispofold.planning.SolveBudget BUDGET =
             app.dispofold.planning.SolveBudget.of(app.dispofold.model.Thoroughness.NORMAL);
@@ -383,12 +386,19 @@ class PlanFlowTest {
     }
 
     @Test
-    void aNewMonthSavedTwiceFromTheSameStateConflicts() {
+    void aNewMonthSavedTwiceFromTheSameStateConflicts() throws Exception {
         YearMonth empty = YearMonth.of(2040, 2);
         given().get("/api/periods/" + empty).then().body("revision", equalTo(0));
         String period = "{\"month\":null,\"absences\":[],\"wishes\":[],\"fixed\":[],\"previousDuties\":[]}";
+        // a new month starts just above the floor of the revisions (0 until a restore raises it)
+        long floor;
+        try (java.sql.Connection c = dataSource.getConnection(); java.sql.Statement s = c.createStatement();
+                java.sql.ResultSet rs = s.executeQuery("select revision from revision_floor where id = 1")) {
+            rs.next();
+            floor = rs.getLong(1);
+        }
         given().contentType(ContentType.JSON).header("If-Match", 0).body(period).put("/api/periods/" + empty).then()
-                .statusCode(200).body("revision", equalTo(1));
+                .statusCode(200).body("revision", equalTo((int) floor + 1));
         given().contentType(ContentType.JSON).header("If-Match", 0).body(period).put("/api/periods/" + empty).then()
                 .statusCode(409).body("code", equalTo("period.conflict"));
     }

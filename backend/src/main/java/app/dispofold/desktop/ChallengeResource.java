@@ -18,7 +18,6 @@ import io.vertx.core.http.HttpServerRequest;
 
 import app.dispofold.api.ApiErrors;
 import app.dispofold.desktop.update.SessionKeys;
-import app.dispofold.store.Writes;
 
 /**
  * The window's identity check before it routes pages here: it sends 16 random bytes, the app answers
@@ -26,7 +25,6 @@ import app.dispofold.store.Writes;
  * Host, Origin and Sec-Fetch-Site).
  */
 @IfBuildProfile("desktop")
-@Writes
 @Path("/api/desktop/challenge")
 @PermitAll
 public class ChallengeResource {
