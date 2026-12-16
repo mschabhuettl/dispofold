@@ -632,6 +632,35 @@ class BackupFileTest {
     }
 
     @Test
+    void anyZipToolReadsTheFile() throws Exception {
+        Path file = write(random(1000));
+        String manifest = new String(entries(file).get(BackupFile.MANIFEST), StandardCharsets.UTF_8);
+        // Python's zipfile: both entries, their checksums, the manifest as written
+        Process python = new ProcessBuilder("python3", "-c", "import sys, zipfile\n"
+                + "z = zipfile.ZipFile(sys.argv[1])\n"
+                + "assert z.namelist() == ['manifest.json', 'payload.bin'], z.namelist()\n"
+                + "assert z.testzip() is None\n"
+                + "sys.stdout.buffer.write(z.read('manifest.json'))", file.toString()).start();
+        byte[][] out = new byte[1][];
+        String err = finish(python, out);
+        assertThat(python.exitValue()).as(err).isZero();
+        assertThat(new String(out[0], StandardCharsets.UTF_8)).isEqualTo(manifest);
+        // and unzip, where there is one
+        boolean unzip;
+        try {
+            unzip = new ProcessBuilder("unzip", "-v").start().waitFor() == 0;
+        } catch (IOException e) {
+            unzip = false;
+        }
+        if (unzip) {
+            Process p = new ProcessBuilder("unzip", "-p", file.toString(), BackupFile.MANIFEST).start();
+            err = finish(p, out);
+            assertThat(p.exitValue()).as(err).isZero();
+            assertThat(new String(out[0], StandardCharsets.UTF_8)).isEqualTo(manifest);
+        }
+    }
+
+    @Test
     void theDecoderTakesThePasswordByteForByte() throws Exception {
         // a password that ends in a line break is that password
         String password = "ein Passwort mit Zeilenende\n";

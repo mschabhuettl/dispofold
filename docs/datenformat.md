@@ -335,7 +335,8 @@ Vollsicherung nicht. Jede Änderung an Schlüsselableitung, Verschlüsselung, Au
 der Werte bekommt eine neue `version`, damit ältere Programme sie mit `backup.newer` ablehnen statt mit
 `backup.invalid`.
 
-**Datei:** höchstens 1 GiB (`BackupFile.MAX_FILE`). Ein ZIP mit genau den Einträgen `manifest.json` und
+**Datei:** höchstens 1 GiB (`BackupFile.MAX_FILE`). Ein gewöhnliches ZIP, das jedes ZIP-Werkzeug liest (etwa
+`unzip -p <datei> manifest.json` für den Kopf), mit genau den Einträgen `manifest.json` und
 `payload.bin` in dieser Reihenfolge, beide mit dem Verfahren Deflate (8), Version 2.0 (20, auch als „erstellt
 von“), den Flags `0x0808` (Namen in UTF-8, Größen und Prüfsumme in einem Datendeskriptor mit Signatur hinter den
 Daten; im lokalen Kopf stehen Prüfsumme und Größen auf 0), ohne Extrafelder, Kommentare, Verschlüsselung und ZIP64;
@@ -402,8 +403,8 @@ folgt nichts mehr. Block `i` (ab 0) wird mit dem AES-Schlüssel AES-256-GCM-vers
 
 Ein geänderter Kopf, ein vertauschter, fehlender, angehängter oder abgeschnittener Block, Blöcke aus einer anderen
 Sicherung, Daten eines Eintrags, die nicht zu ihrer Prüfsumme passen, oder ein unvollständiger zlib-Strom lassen
-die Datei als beschädigt gelten (`backup.unreadable`). Entpackt höchstens 4096 MiB (`BackupFile.MAX_PLAIN`, sonst `backup.tooLarge`,
-beim Schreiben wie beim Lesen).
+die Datei als beschädigt gelten (`backup.unreadable`). Entpackt höchstens 4096 MiB (`BackupFile.MAX_PLAIN`, sonst
+`backup.tooLarge`, beim Schreiben wie beim Lesen).
 
 **Klartext:** ein JSON-Dokument (UTF-8) mit den Zeilen aller Tabellen. Die Tabellen stehen nach Namen geordnet, die
 Zeilen aufsteigend nach dem Primärschlüssel in der Ordnung der Datenbank; ein Leser darf sich auf die Reihenfolge
@@ -421,9 +422,10 @@ nicht verlassen.
   schließenden Klammer nichts, auch kein Leerraum.
 - Nur Tabellen aus `tables` im Kopf, jede einmal; Spaltennamen wie Tabellennamen, jeder einmal, höchstens 256 je
   Tabelle; jede Zeile hat so viele Werte wie Spalten.
-- Ein einzelner Wert ist höchstens 33 554 432 Zeichen lang (32 Mi, gezählt in UTF-16-Einheiten wie Java;
-  `BackupTables.MAX_VALUE`). Längere schreibt Dispofold nicht (`backup.tooLarge` mit `maxValue`), die Prüfung liest
-  jeden Wert so wie das Wiederherstellen.
+- Ein einzelner Wert ist höchstens 67 108 864 Zeichen lang (64 Mi, gezählt in UTF-16-Einheiten wie Java;
+  `BackupTables.MAX_VALUE`), mehr als alles, was Dispofold selbst speichert (ein Import hat höchstens 50 MB). Ein
+  längerer Wert wäre ein Fehler des Programms: Dispofold schreibt ihn nicht und nennt Tabelle, Spalte und Länge
+  (`backup.valueTooLarge`). Die Prüfung liest jeden Wert so wie das Wiederherstellen.
 
 Werte sind nur `null`, Wahrheitswerte, ganze Zahlen (64 Bit) und Zeichenketten; ein Zeitpunkt mit Zeitzone ist
 eine ISO-8601-Zeichenkette in UTC, einer ohne eine lokale (`2027-01-03T10:00:00`). Eine Spalte einer anderen

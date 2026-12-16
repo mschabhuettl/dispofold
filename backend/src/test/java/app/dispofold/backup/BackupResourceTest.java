@@ -323,6 +323,25 @@ class BackupResourceTest {
     }
 
     @Test
+    void aFolderForTheTemporaryFileThatTakesNoneIsNamed() throws Exception {
+        // as after an update with an own Compose file without the volume: the folder of the image is read-only
+        Files.createDirectories(temp);
+        java.util.Set<java.nio.file.attribute.PosixFilePermission> before = Files.getPosixFilePermissions(temp);
+        Files.setPosixFilePermissions(temp, java.nio.file.attribute.PosixFilePermissions.fromString("r-x------"));
+        try {
+            org.junit.jupiter.api.Assumptions.assumeFalse(Files.isWritable(temp), "runs as root");
+            given().contentType(ContentType.JSON).body(Map.of("password", PASSWORD)).post("/api/backup").then()
+                    .statusCode(503).body("code", equalTo("backup.noTempDir"))
+                    .body("params.path", equalTo(temp.toString()));
+            given().contentType("application/octet-stream").body(new byte[10]).post("/api/backup/check").then()
+                    .statusCode(503).body("code", equalTo("backup.noTempDir"));
+        } finally {
+            Files.setPosixFilePermissions(temp, before);
+        }
+        free();
+    }
+
+    @Test
     void temporaryFilesOfAnEarlierRunAreRemovedAtStartAndNothingElse() throws Exception {
         Files.createDirectories(temp);
         Path left = Files.writeString(temp.resolve("pruefen-1234.dfsicherung"), "x");

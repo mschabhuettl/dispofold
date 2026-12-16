@@ -163,7 +163,7 @@ eine Begrenzung je Benutzeradresse braucht, richtet sie im Proxy ein.
 
 - `backend` und `frontend` laufen schreibgeschützt (`read_only`), ohne Linux-Capabilities (`cap_drop: [ALL]`),
   mit `no-new-privileges` und als unprivilegierter Benutzer (nginx in der Variante „unprivileged“). Beschreibbar
-  sind nur `tmpfs`-Ordner und im `backend` das Volume `backup-tmp` unter `/var/tmp/dispofold`: Dort liegt eine
+  sind nur `tmpfs`-Ordner und im `backend` das Volume `dispofold-tmp` unter `/var/tmp/dispofold`: Dort liegt eine
   Vollsicherung, während sie heruntergeladen oder geprüft wird (immer nur eine, bis 1 GiB, verschlüsselt), auf
   der Platte des Docker-Hosts statt im Arbeitsspeicher. Jeder Start des Backends leert den Ordner. Auf dem
   Docker-Host dafür rund 1 GiB frei halten.
@@ -234,7 +234,11 @@ nie von allein.
    `docker-compose.yml` aus dem Release übernehmen; neue Einträge aus `env.example` in die eigene `.env`
    übertragen. Ab 0.28: `SOLVER_TIME_LIMIT_SECONDS=300` und `SOLVER_MOVE_LIMIT=250000` aus älteren Vorlagen leeren
    (`SOLVER_TIME_LIMIT_SECONDS=` und `SOLVER_MOVE_LIMIT=`), sonst gelten sie für jede Planung und die Gründlichkeit
-   unter Regeln wirkt nicht.
+   unter Regeln wirkt nicht. Mit der Vollsicherung braucht das Backend das Volume `dispofold-tmp` unter
+   `/var/tmp/dispofold` (in der `docker-compose.yml` aus dem Release enthalten). Wer eine eigene Compose-Datei
+   weiterführt, ergänzt beim `backend` unter `volumes:` die Zeile `- dispofold-tmp:/var/tmp/dispofold` und unten
+   unter `volumes:` den Eintrag `dispofold-tmp:`. Ohne das Volume lehnt das Programm jede Sicherung mit
+   `backup.noTempDir` und dem Pfad ab; alles andere läuft.
 4. `docker compose up -d` (in Portainer: den Stack neu bereitstellen). Das Backend spielt Datenbankänderungen beim
    Start selbst ein.
 5. Prüfen: `docker compose ps` zeigt alle Dienste „healthy“, `docker compose logs backend` enthält die Zeile
@@ -371,6 +375,16 @@ geprüft ist.
 
 Eine Datei aus einer Sicherung lässt sich genauso auf einem neuen Server einspielen, etwa nach einem Ausfall: ab
 Schritt 1, dann Schritt 3 mit `.env` und `docker-compose.yml` aus der Sicherung und Schritt 4 mit dem Dump.
+
+### Speicherbedarf einer Vollsicherung
+
+Sichern, Prüfen und Wiederherstellen lesen die Daten Zeile für Zeile; im Arbeitsspeicher liegt immer nur ein Wert
+ganz (der größte ist in der Regel `dataset.doc`, die Stammdaten, 5 bis 11 MB; so hält das Programm ihn auch im
+gewöhnlichen Betrieb). Für einen Wert an der Grenze von 67 108 864 Zeichen gemessen: mit H2 in einer Datei (wie im
+Desktop-Programm) reichen 300 MiB Heap bei Zeichen aus Latin-1 und 448 MiB bei anderen (etwa `€`, je drei Byte
+in UTF-8); ein Test lässt ihn bei jedem Build mit PostgreSQL und mit H2 in 640 MiB laufen. Das Desktop-Programm
+startet Java ohne Grenze, also mit einem Viertel des Arbeitsspeichers (1 GiB bei 4 GiB), der Server mit 75 % des
+Speichers des Containers (`JAVA_OPTS`).
 
 ### Mehrere Planerinnen und Planer gleichzeitig
 

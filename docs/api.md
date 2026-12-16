@@ -519,9 +519,11 @@ Fehlerantwort. Während das Programm neu startet, antwortet das Fenster mit `503
 Jede Fehlerantwort hat die Form `{ "code": "<code>", "params": { ... }, "error": "<deutscher Ersatztext>" }`.
 Die Oberfläche zeigt den Text zu `error.<code>` aus `frontend/src/lib/texts.js` und setzt die Parameter ein;
 `error` gilt nur, wenn sie den Code nicht kennt. Parameter enthalten nur Ids, Zahlen und Datumsangaben, nie
-Namen, Pfade oder Meldungen von Ausnahmen. Anfragen über 50 MB enden mit `413`, Anfragen ohne Längenangabe mit
-`411`, beide ohne Body (Ausnahmen bis 1 GiB: `/api/backup/check`, `/api/backup/restore` und im Desktop-Modus
-`/api/desktop/update/file`).
+Namen, Pfade oder Meldungen von Ausnahmen (einzige Ausnahme: `backup.noTempDir` nennt den eingestellten Ordner).
+Anfragen über 50 MB enden mit `413`, Anfragen ohne Längenangabe mit `411`, beide ohne Body (Ausnahmen bis 1 GiB:
+`/api/backup/check`, `/api/backup/restore` und im Desktop-Modus `/api/desktop/update/file`). Die `411` ohne
+Längenangabe gilt über HTTP/2 nur für `POST`, `PUT` und `PATCH` (kein Endpunkt einer anderen Methode liest einen
+Body); für jede Methode zählt außerdem beim Lesen mit, dass ein Body nicht über 50 MB wächst.
 
 Anfrage und Daten:
 
@@ -641,7 +643,9 @@ Vollsicherung:
 | `backup.password` | 400 | |
 | `backup.unreadable` | 400 | |
 | `backup.newer` | 400 | `program` |
-| `backup.tooLarge` | 413 | `maxFile` (die Datei) oder `maxValue` (ein Wert der Daten, beim Sichern) |
+| `backup.tooLarge` | 413 | `maxFile` |
+| `backup.valueTooLarge` | 500 | `table`, `column`, `length`, `maxValue` (ein Wert der Daten, beim Sichern; ein Fehler des Programms) |
+| `backup.noTempDir` | 503 | `path`: der Ordner für die temporäre Datei, in dem sich keine anlegen lässt |
 | `backup.busy`, `backup.solving` | 409 | |
 | `backup.autoFailed` | 500 | |
 
