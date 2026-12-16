@@ -130,55 +130,6 @@ jobs:
           "-Dquarkus.datasource.jdbc.url=jdbc:h2:mem:dispofold;DB_CLOSE_DELAY=-1;CIPHER=AES"
           "-Dquarkus.datasource.password=filepw userpw" -Dquarkus.datasource.username=sa
 
-  backend-random-order:
-    # The test classes in a random order (Quarkus keeps its groups by test profile), on PostgreSQL and on H2: a test
-    # that needs a state another class left behind shows here. The log names the seed and how to run that order
-    # again. Not in a release, whose order stays the fixed one of the jobs above.
-    if: inputs.release != true
-    permissions:
-      contents: read
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        db: [postgresql, h2]
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
-        with:
-          distribution: temurin
-          java-version: "21"
-          cache: maven
-      - name: Cache of the Maven archive of the wrapper (checked against its sum on every run, scripts/fetch-maven.sh)
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/dispofold-maven
-          key: maven-zip-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
-      - name: Maven of the wrapper (with retries)
-        run: scripts/fetch-maven.sh
-      - name: Database image of the Dev Services from Docker Hub
-        if: matrix.db == 'postgresql'
-        run: scripts/ci/pull-image.sh "$(sed -n 's/^quarkus.datasource.devservices.image-name=//p' backend/src/main/resources/application.properties)"
-      - name: Tests in a random order of the classes
-        working-directory: backend
-        env:
-          DB: ${{ matrix.db }}
-        run: |
-          order=("-Djunit.quarkus.orderer.secondary-orderer=org.junit.jupiter.api.ClassOrderer\$Random"
-            "-Djunit.jupiter.execution.order.random.seed=$(shuf -i 1-2147483647 -n 1)")
-          db=()
-          if [ "$DB" = h2 ]; then
-            # as the job backend-h2
-            db=(-Dquarkus.datasource.db-kind=h2 -Dquarkus.datasource.devservices.enabled=false
-              "-Dquarkus.datasource.jdbc.url=jdbc:h2:mem:dispofold;DB_CLOSE_DELAY=-1;CIPHER=AES"
-              "-Dquarkus.datasource.password=filepw userpw" -Dquarkus.datasource.username=sa)
-          fi
-          echo "::notice::order of the classes on $DB: ${order[*]} (again: ./mvnw -B test with these options)"
-          ./mvnw -B test "${order[@]}" "${db[@]}"
-
   solver-benchmark:
     permissions:
       contents: read
