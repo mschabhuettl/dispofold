@@ -79,8 +79,8 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
 - API: `GET /api/plans/{month}` gibt `hardViolations` nur noch, solange die gespeicherte Zahl zum Stand passt. Nach
   einer Änderung der Daten, Regeln oder des Vormonats seit der letzten Planung, auch für einen abgeschlossenen
   Monat, und für einen nie geplanten Plan ist das Feld `null`; die Zahl auf dem Stand von jetzt gibt die Analyse.
-  Bisher stand dort etwa 0, während die Analyse Verstöße zählte. Die Seiten lasen schon die Analyse (siehe
-  [API](docs/api.md)).
+  Bisher stand dort etwa 0, während die Analyse Verstöße zählte. Die Seiten lesen die Analyse; ohne sie nennt die
+  Liste vor dem Abschließen die Regelverstöße jetzt „nicht geprüft“ (siehe [API](docs/api.md)).
 
 ## 0.57.0 (2026-12-15)
 

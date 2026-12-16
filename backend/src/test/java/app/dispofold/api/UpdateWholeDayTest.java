@@ -144,7 +144,8 @@ class UpdateWholeDayTest {
 
     @Test
     void theStateGivesTheStoredCountOfHardViolationsOnlyWhileItIsTheCurrentOne() throws Exception {
-        YearMonth month = YearMonth.of(2052, 9);
+        // a month whose previous month has no plan: closing it needs no other month closed first
+        YearMonth month = YearMonth.of(2052, 11);
         // no type protecting the whole day; the vacation is there before the plan, so the planning inputs stay
         load(month, false, false);
         long revision = given().get("/api/periods/" + month).then().extract().jsonPath().getLong("revision");

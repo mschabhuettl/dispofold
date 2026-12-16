@@ -896,6 +896,7 @@ export const TEXTS = {
   'output.months': 'Ausgeben → Monate',
   'output.export': 'Export {format}',
   'closeMonth.hardNone': 'Keine Regelverstöße',
+  'closeMonth.hardUnknown': 'Regelverstöße nicht geprüft: keine Auswertung verfügbar',
   'closeMonth.gapsNone': 'Keine offenen Lücken',
   'closeMonth.noAnalysis': 'Lücken nicht geprüft: keine Auswertung verfügbar',
   'closeMonth.current': 'Plan aktuell',
