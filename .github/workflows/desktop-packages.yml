@@ -108,7 +108,8 @@ jobs:
         if: inputs.publish
         id: assets
         run: |
-          echo "assets-sha256=$(cd release-assets && shasum -a 256 -- * | shasum -a 256 | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          sums=$(cd release-assets && shasum -a 256 -- * | LC_ALL=C sort | shasum -a 256 | cut -d' ' -f1)
+          echo "assets-sha256=$sums" >> "$GITHUB_OUTPUT"
       - if: inputs.publish
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -206,7 +207,9 @@ jobs:
       - name: The files for the upload job (the SHA-256 of their list into the job output)
         if: inputs.publish
         id: assets
-        run: echo "assets-sha256=$(cd release-assets && sha256sum -- * | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+        run: |
+          sums=$(cd release-assets && sha256sum -- * | LC_ALL=C sort | sha256sum | cut -d' ' -f1)
+          echo "assets-sha256=$sums" >> "$GITHUB_OUTPUT"
       - if: inputs.publish
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -254,7 +257,8 @@ jobs:
           LINUX_ARM64_SHA256: ${{ needs.linux-arm64.outputs.assets-sha256 }}
         run: |
           for d in macos:"$MACOS_SHA256" linux-arm64:"$LINUX_ARM64_SHA256"; do
-            [ "$(cd "${d%%:*}" && sha256sum -- * | sha256sum | cut -d' ' -f1)" = "${d#*:}" ] \
+            sums=$(cd "${d%%:*}" && sha256sum -- * | LC_ALL=C sort | sha256sum | cut -d' ' -f1)
+            [ "$sums" = "${d#*:}" ] \
               || { echo "the files are not those of ${d%%:*}:"; ls -l "${d%%:*}"; exit 1; }
           done
           mkdir release-assets
