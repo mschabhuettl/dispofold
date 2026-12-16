@@ -325,7 +325,8 @@ Eine Vollsicherung (`dispofold/backup`, Version 1) enthält alle Daten einer Ins
 des letzten Imports, Eingaben der Monate, Pläne, die Zähler geschlossener Monate, Regeln, geladene Korrekturen
 und die Einstellungen der Erweiterungen. Nicht enthalten sind Passwörter und Anmeldedaten (die Server-Logins
 stehen in `APP_USERS`, das Desktop-Passwort steckt nur im Schlüssel der Datenbank), die auf diesem Rechner
-gewählten Ordner der Erweiterungen (`picked_root`), die Update-Einstellungen und Protokolle des Desktop-Programms.
+gewählten Ordner der Erweiterungen (`picked_root`), die Untergrenze der Revisionen (`revision_floor`, siehe unten),
+die Update-Einstellungen und Protokolle des Desktop-Programms.
 Dispofold schreibt und liest sie selbst; die Beschreibung hier reicht, um eine Sicherung ohne Dispofold zu lesen
 (`backend/src/test/resources/backup/decode.py` zeigt das, nur mit der Standardbibliothek von Python; es ist eine
 Hilfe, kein vollständiger Leser: es lehnt nicht alles ab, was Dispofold ablehnt).
@@ -455,13 +456,23 @@ nicht verlassen.
 
 - Auf oberster Ebene genau `tables`; je Tabelle genau `name`, `columns`, `rows` in dieser Reihenfolge; nach der
   schließenden Klammer nichts, auch kein Leerraum.
-- Nur Tabellen aus `tables` im Kopf, jede einmal; Spaltennamen wie Tabellennamen, jeder einmal, höchstens 256 je
-  Tabelle; jede Zeile hat so viele Werte wie Spalten.
+- Genau die Tabellen des Schemas der Sicherung (`schema` im Kopf), jede einmal, jede mit genau ihren Spalten, jede
+  Spalte einmal, die Reihenfolge der Spalten ist frei; höchstens 256 Spalten je Tabelle; jede Zeile hat so viele
+  Werte wie Spalten. Die Tabellen des Schemas sind alle Tabellen der Datenbank in dieser Schemaversion außer
+  `flyway_schema_history`, `picked_root` und `revision_floor`. Fehlt eine Tabelle oder eine Spalte, ist die Datei
+  `backup.invalid`, auch wenn der Kopf für die Tabelle 0 Zeilen nennt. Diese Regel gilt für Schreiber und Leser jeder
+  Version.
 - Ein einzelner Wert ist höchstens 67 108 864 Zeichen lang (64 Mi, gezählt in UTF-16-Einheiten wie Java;
   `BackupTables.MAX_VALUE`), dieselbe Grenze, bis zu der Dispofold überhaupt einen Wert speichert
   (`Store.MAX_VALUE`, sonst `data.tooLarge`). Einen längeren kann nur eine ältere Version gespeichert haben:
   Dispofold schreibt ihn nicht in eine Sicherung und nennt Tabelle, Spalte und Länge (`backup.valueTooLarge`). Die
   Prüfung liest jeden Wert so wie das Wiederherstellen.
+
+Nach dem Wiederherstellen liegen alle Revisionen (`revision`, `imported_revision`) über jeder Revision, die
+vorher vergeben war, auch über denen eines früheren Wiederherstellens; eine Zeile, die danach neu angelegt wird,
+beginnt ebenfalls darüber. Die Untergrenze dafür steht in der Tabelle `revision_floor`, die keine Sicherung enthält
+und kein Wiederherstellen ersetzt. So passt eine Seite, die vor dem Wiederherstellen geöffnet wurde, nie zu einer
+Revision danach und kann nichts überschreiben.
 
 Werte sind nur `null`, Wahrheitswerte, ganze Zahlen (64 Bit) und Zeichenketten; ein Zeitpunkt mit Zeitzone ist
 eine ISO-8601-Zeichenkette in UTC, einer ohne eine lokale (`2027-01-03T10:00:00`). Eine Spalte einer anderen

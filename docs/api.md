@@ -457,9 +457,11 @@ Wiederherstellen:
   die Zeilen je Tabelle zum Kopf passen, ersetzt eine Transaktion die echten Tabellen; scheitert etwas, bleibt der
   alte Stand. Die auf diesem Rechner gewählten Ordner der Erweiterungen bleiben. Das Hilfsschema wird nach jeder
   Prüfung und jedem Wiederherstellen entfernt, nach einem Absturz beim nächsten Start.
-- Jede Revision (Monate, Regeln, Stammdaten) der Sicherung wird über alle bisherigen gehoben: Eine Seite, die vor
-  dem Wiederherstellen geöffnet war, bekommt beim Speichern mit `If-Match` `409`. Ausgenommen ist nur, was weder
-  vorher noch in der Sicherung gespeichert war (Revision 0): Dort ersetzt das Speichern nichts Wiederhergestelltes.
+- Jede Revision (Monate, Regeln, Stammdaten) der Sicherung wird über alle bisher vergebenen gehoben, auch über die
+  vor einem früheren Wiederherstellen; was danach neu angelegt wird, beginnt ebenfalls darüber (siehe
+  docs/datenformat.md, `revision_floor`): Eine Seite, die vor dem Wiederherstellen geöffnet war, bekommt beim
+  Speichern mit `If-Match` `409`. Ausgenommen ist nur, was weder vorher noch in der Sicherung gespeichert war
+  (Revision 0): Dort ersetzt das Speichern nichts Wiederhergestelltes.
   Änderungen am Plan (Tauschen, Fixieren, Abwesenheit im Plan) tragen keine Revision und prüfen das nicht. Die Seite,
   die wiederhergestellt hat, lädt neu.
 - Pläne, die in der Sicherung gerade berechnet wurden, sind danach angehalten (wie nach einem Neustart).
@@ -467,7 +469,9 @@ Wiederherstellen:
   (`dispofold.backup.auto-dir`, im Desktop-Programm `daten/vollsicherungen/`), Name
   `Dispofold-Sicherung-<JJJJ-MM-TT-HHMM>-vor-Wiederherstellen.dfsicherung`. Der Server-Container hat keinen
   beschreibbaren Datenordner: dort gibt es diese Sicherung nicht (`autoBackup: null`), die Oberfläche verlangt
-  vorher den Download einer Sicherung.
+  vorher den Download einer Sicherung. Von diesen Sicherungen bleiben die neuesten 5 (nach Zeit; andere Dateien im
+  Ordner bleiben unberührt). Scheitert diese Sicherung, ändert sich nichts: mit `backup.noSpace` (kein Platz) oder
+  `backup.valueTooLarge` (ein Wert zu lang für eine Sicherung), sonst `backup.autoFailed`.
 - Abgelehnt mit `409`, solange eine Änderung läuft (`backup.busy`, auch eine Sicherung, Prüfung oder ein zweites
   Wiederherstellen) oder ein Plan berechnet wird (`backup.solving`, schon vor dem Hochladen). Änderungen, die während des Wiederherstellens kommen, warten, bis es fertig
   ist; Lesen wartet nicht.

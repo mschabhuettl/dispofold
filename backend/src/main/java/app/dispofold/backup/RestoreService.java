@@ -151,9 +151,18 @@ public class RestoreService {
         }
     }
 
+    /** The backups before a restore kept in their folder: the newest this many. */
+    static final int KEPT = 5;
+
+    /** The names this program gives the backups before a restore (see {@link #keep}). */
+    static final java.util.regex.Pattern KEPT_NAME = java.util.regex.Pattern.compile(
+            "Dispofold-Sicherung-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{4}-vor-Wiederherstellen(-[0-9]+)?\\.dfsicherung");
+
     /**
-     * The current data as a backup with {@code password} in the folder for it; null without one. Any failure is
-     * backup.autoFailed, before anything was changed.
+     * The current data as a backup with {@code password} in the folder for it; null without one. A failure the
+     * backup names (a value too long for it, backup.valueTooLarge; a full disk, backup.noSpace) keeps its code, any
+     * other is backup.autoFailed; either before anything was changed. Of the backups before a restore the newest
+     * {@value #KEPT} stay.
      */
     private String keep(String password) throws BackupException {
         if (autoDir.isEmpty()) {
@@ -170,8 +179,12 @@ public class RestoreService {
                 target = autoDir.get().resolve(base + "-" + i + ".dfsicherung");
             }
             Files.move(made, target);
+            prune(target);
             return target.getFileName().toString();
-        } catch (IOException | SQLException | BackupException | RuntimeException e) {
+        } catch (BackupException e) {
+            LOG.warn("the backup before a restore failed", e);
+            throw e;
+        } catch (IOException | SQLException | RuntimeException e) {
             LOG.warn("the backup before a restore failed", e);
             throw new BackupException("backup.autoFailed", Map.of(),
                     "Die Sicherung der bisherigen Daten ließ sich nicht schreiben; nichts wurde geändert");
@@ -187,9 +200,36 @@ public class RestoreService {
     }
 
     /**
+     * Removes the backups before a restore beyond the newest {@value #KEPT}, by time (the name of a minute may carry
+     * a number): only files named as {@link #keep} names them, never {@code newest}. What cannot be removed stays.
+     */
+    private void prune(Path newest) {
+        try (java.util.stream.Stream<Path> files = Files.list(newest.getParent())) {
+            List<Path> kept = files.filter(f -> KEPT_NAME.matcher(f.getFileName().toString()).matches()
+                    && Files.isRegularFile(f, java.nio.file.LinkOption.NOFOLLOW_LINKS) && !f.equals(newest))
+                    .sorted(java.util.Comparator.comparing(RestoreService::modified).reversed()).toList();
+            for (Path old : kept.subList(Math.min(kept.size(), KEPT - 1), kept.size())) {
+                Files.deleteIfExists(old);
+            }
+        } catch (IOException | RuntimeException e) {
+            LOG.warn("older backups before a restore were not removed", e);
+        }
+    }
+
+    private static java.nio.file.attribute.FileTime modified(Path f) {
+        try {
+            return Files.getLastModifiedTime(f, java.nio.file.LinkOption.NOFOLLOW_LINKS);
+        } catch (IOException e) {
+            return java.nio.file.attribute.FileTime.fromMillis(0);
+        }
+    }
+
+    /**
      * Replaces the rows of the real tables with those of the auxiliary schema in one transaction (DELETE, not
      * TRUNCATE: on H2 that commits, see H2TransactionTest). Every revision gets {@code 1 +} the highest revision in
-     * use, so that a page opened before the restore conflicts when it saves.
+     * use or the floor of the revisions, whichever is higher, so that a page opened before the restore conflicts
+     * when it saves; the floor rises to every revision handed out so far, so that a row created later starts above
+     * them (see V11__revision_floor.sql).
      */
     void copy() throws SQLException {
         try (Connection c = dataSource.getConnection()) {
@@ -197,7 +237,7 @@ public class RestoreService {
             try (Statement s = c.createStatement()) {
                 String real = c.getSchema();
                 List<String> tables = BackupTables.tables(c, real);
-                long offset = 1 + highestRevision(s);
+                long offset = 1 + Math.max(highestRevision(s), floor(s));
                 for (String table : tables) {
                     s.executeUpdate("delete from " + real + "." + table);
                 }
@@ -212,11 +252,19 @@ public class RestoreService {
                     s.executeUpdate("insert into " + real + "." + table + " (" + String.join(", ", columns)
                             + ") select " + values + " from " + RestoreSchema.SCHEMA + "." + table);
                 }
+                s.executeUpdate("update revision_floor set revision = " + Math.max(offset - 1, highestRevision(s))
+                        + " where id = 1");
                 c.commit();
             } catch (SQLException | RuntimeException e) {
                 c.rollback();
                 throw e;
             }
+        }
+    }
+
+    private static long floor(Statement s) throws SQLException {
+        try (ResultSet rs = s.executeQuery("select revision from revision_floor where id = 1")) {
+            return rs.next() ? rs.getLong(1) : 0;
         }
     }
 
