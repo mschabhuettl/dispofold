@@ -34,8 +34,9 @@ Wo die Oberfläche erscheint:
   weg, wenn es vom GTK-Hook des AppImage kommt (`Adwaita:dark`, `Adwaita:light` oder der Wert von
   `APPIMAGE_GTK_THEME`): Der Hook überschreibt damit ein eigenes `GTK_THEME`, das sich so nicht zurückholen lässt;
   der Browser nimmt dann das Thema des Desktops. Ein eigenes `GTK_THEME` mit genau diesen Werten fällt deshalb
-  ebenfalls weg. Gestartet werden beide im Ordner, aus dem das AppImage gestartet wurde (`OWD`), sonst im
-  Benutzerordner, nie in `$APPDIR`: Ein Browser dort hielte den Mount des AppImage fest, und nach dem Ende des
+  ebenfalls weg. Gestartet werden beide im Ordner, aus dem das AppImage gestartet wurde: `OWD`, das die Laufzeit des
+  AppImage nur beim Einhängen mit FUSE setzt, sonst der Arbeitsordner des Programms (ohne FUSE, mit
+  `APPIMAGE_EXTRACT_AND_RUN=1` entpackt), sonst der Benutzerordner; nie in `$APPDIR`: Ein Browser dort hielte den Mount des AppImage fest, und nach dem Ende des
   Programms gäbe es den Ordner nicht mehr. Siehe `appimage_free_env` und `appimage_work_dirs` in
   `desktop-shell/src/browser.rs`.
 - **Grafikbibliotheken (AppImage):** WebKitGTK lädt `libEGL.so.1` und `libGLESv2.so.2` erst zur Laufzeit über
