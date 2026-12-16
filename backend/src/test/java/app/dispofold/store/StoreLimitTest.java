@@ -83,10 +83,10 @@ class StoreLimitTest {
         }
     }
 
-    /** The data set with the name of its first person {@code length} characters long. */
+    /** The data set with the last name of its first person {@code length} characters long. */
     Dataset longName(Dataset d, int length) throws Exception {
         ObjectNode tree = mapper.valueToTree(d);
-        ((ObjectNode) tree.path("people").get(0)).put("name", "x".repeat(length));
+        ((ObjectNode) tree.path("people").get(0)).put("lastName", "x".repeat(length));
         return mapper.treeToValue(tree, Dataset.class);
     }
 
@@ -136,7 +136,7 @@ class StoreLimitTest {
         String doc = text("select doc from dataset where id = 1");
         Store.maxValue = doc.length() + 100;
         ObjectNode person = (ObjectNode) d.path("people").get(0);
-        person.put("name", "x".repeat(1000));
+        person.put("lastName", "x".repeat(1000));
         given().contentType(ContentType.JSON).header("If-Match", d.path("revision").asText()).body(person)
                 .put("/api/dataset/people/" + person.path("id").asText()).then().statusCode(422)
                 .body("code", equalTo("data.tooLarge")).body("params.table", equalTo("dataset"))
@@ -151,7 +151,7 @@ class StoreLimitTest {
         Store.maxValue = longest + 50;
         JsonNode d = mapper.readTree(given().get("/api/dataset").then().statusCode(200).extract().asString());
         ObjectNode person = (ObjectNode) d.path("people").get(0);
-        person.put("name", "y".repeat(500));
+        person.put("lastName", "y".repeat(500));
         given().contentType(ContentType.JSON).header("If-Match", d.path("revision").asText()).body(person)
                 .put("/api/dataset/people/" + person.path("id").asText()).then().statusCode(422);
         given().contentType(ContentType.JSON).header("If-Match", d.path("revision").asText())
