@@ -50,9 +50,10 @@ class LargeValueTest {
             assertThat(p.waitFor(10, TimeUnit.MINUTES)).isTrue();
             String output = new String(out, StandardCharsets.UTF_8);
             boolean ok = p.exitValue() == 0 && output.contains("loaded and written");
+            String reason = output.lines().filter(l -> l.contains("Exception") || l.contains("Error")).findFirst()
+                    .orElse(output.strip());
             System.out.println("LargeValueTest (" + kind + ") -Xmx" + heap + ": "
-                    + (ok ? "fits" : "does not fit: " + output.lines().filter(l -> l.contains("Error")).findFirst()
-                            .orElse(output.strip())));
+                    + (ok ? "fits" : "does not fit: " + reason));
             result = ok ? null : output;
         }
         assertThat(result).as("with -Xmx" + HEAP).isNull();
