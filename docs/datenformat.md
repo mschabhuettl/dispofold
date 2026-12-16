@@ -478,16 +478,19 @@ Revisionen sind Marken der Nebenläufigkeit: Nur ob zwei gleich sind, hat eine B
 Stammdaten `revision` gleich `imported_revision`, also nicht seit dem Import geändert). Ihre Größe und ihre
 Reihenfolge bedeuten nichts. **Pflicht für Schreiber:** eine Sicherung enthält die gespeicherten Werte, so wie sie
 sind. **Verbot für Leser und Erweiterungen:** kein Leser, keine Erweiterung und keine Seite leitet aus der Größe
-oder der Reihenfolge von Revisionen etwas ab (welche neuer ist, wie viele Änderungen dazwischen lagen); ein
-Architekturtest (`RevisionOrderArchitectureTest`) lehnt solche Vergleiche in Programm, Erweiterungen und Seiten ab.
+oder der Reihenfolge von Revisionen etwas ab (welche neuer ist, wie viele Änderungen dazwischen lagen). Ein
+Architekturtest (`RevisionOrderArchitectureTest`) sucht solche Vergleiche in Programm, Erweiterungen und Seiten
+nach Mustern (Vergleichszeichen, Maximum und Minimum, Sortieren, SQL `max`/`order by`): ein Wächter nach Muster,
+kein Beweis; ein Vergleich über eine Hilfsmethode fällt ihm nicht auf.
 
 Beim Wiederherstellen bekommen alle Zeilen der Sicherung dieselbe neue Revision B: 1 über der höchsten Revision,
 die vorher vergeben war, und über der Untergrenze (Tabelle `revision_floor`, die keine Sicherung enthält und kein
 Wiederherstellen ersetzt). `imported_revision` wird B, wo sie in der Sicherung gleich `revision` war, sonst B − 1;
 so bleibt erhalten, ob die Stammdaten seit dem Import geändert sind. Die Untergrenze wird B; eine Zeile, die danach
 neu angelegt wird, beginnt darüber. Zwei Wiederherstellungen hintereinander heben die Revisionen also um je 1. So
-passt eine Seite, die vor dem Wiederherstellen geöffnet wurde, nie zu einer Revision danach und kann nichts
-überschreiben. Läge B über 2^53 − 1, lehnt das Wiederherstellen mit `409` `data.revisionLimit` ab, bevor sich etwas
+passt eine Seite, die vor dem Wiederherstellen geöffnet wurde, nie zu einer Revision (`revision`) danach und kann
+nichts überschreiben. Ausgenommen ist `imported_revision` = B − 1: Sie kann einer früher vergebenen Revision
+gleichen. Das schadet nicht, weil eine Seite nur mit `revision` verglichen wird. Läge B über 2^53 − 1, lehnt das Wiederherstellen mit `409` `data.revisionLimit` ab, bevor sich etwas
 ändert; ebenso jedes Speichern, dessen neue Revision die Grenze überschritte. Ein Schreiber schreibt keine Revision
 außerhalb von 0 bis 2^53 − 1 (Dispofold: `data.revisionLimit` statt einer Datei, die kein Leser annimmt).
 
