@@ -276,19 +276,19 @@ pub fn appimage_free_env(env: Vec<(OsString, OsString)>) -> Option<Vec<(OsString
 }
 
 /// Working folders for a program of the system started from an AppImage, the first that exists: the folder the
-/// AppImage was started from (`OWD`, which its runtime sets only when it mounts the image with FUSE), else the
-/// program's own working folder `cwd` (the start folder when the image was extracted, APPIMAGE_EXTRACT_AND_RUN), else
-/// the home folder; never one in `$APPDIR` (the image's mount, which a browser working there would keep busy, and which
-/// is gone when the program ends), nor a relative one. Empty outside an AppImage: the working folder stays as it is.
-pub fn appimage_work_dirs(env: &[(OsString, OsString)], cwd: Option<&Path>) -> Vec<PathBuf> {
+/// AppImage was started from (`OWD`, which its runtime sets only when it mounts the image with FUSE; extracted, AppRun
+/// works in `$APPDIR/usr`), else the home folder; never one in `$APPDIR` (the image's
+/// mount, which a browser working there would keep busy, and which is gone when the program ends). Empty outside an
+/// AppImage: the working folder stays as it is.
+pub fn appimage_work_dirs(env: &[(OsString, OsString)]) -> Vec<PathBuf> {
     if !env.iter().any(|(k, _)| k == "APPIMAGE") {
         return Vec::new();
     }
     let get = |name: &str| env.iter().find(|(k, v)| k == name && !v.is_empty()).map(|(_, v)| PathBuf::from(v));
     let appdir = get("APPDIR");
-    [get("OWD"), cwd.map(Path::to_path_buf), get("HOME")]
+    ["OWD", "HOME"]
         .into_iter()
-        .flatten()
+        .filter_map(get)
         .filter(|d| d.is_absolute() && !appdir.as_deref().is_some_and(|a| d.starts_with(a)))
         .collect()
 }
@@ -297,8 +297,7 @@ pub fn appimage_work_dirs(env: &[(OsString, OsString)], cwd: Option<&Path>) -> V
 fn system_command(program: &str) -> Command {
     let mut cmd = Command::new(program);
     let vars: Vec<_> = std::env::vars_os().collect();
-    let cwd = std::env::current_dir().ok();
-    if let Some(dir) = appimage_work_dirs(&vars, cwd.as_deref()).into_iter().find(|d| d.is_dir()) {
+    if let Some(dir) = appimage_work_dirs(&vars).into_iter().find(|d| d.is_dir()) {
         cmd.current_dir(dir);
     }
     if let Some(env) = appimage_free_env(vars) {
@@ -631,20 +630,18 @@ mod tests {
         let paths = |v: &[&str]| v.iter().map(PathBuf::from).collect::<Vec<_>>();
         let base = [("APPIMAGE", "/a/D.AppImage"), ("APPDIR", "/tmp/.mount_D"), ("HOME", "/home/u")];
         let owd = env(&[&base[..], &[("OWD", "/home/u/Dienstplan")]].concat());
-        let here = Some(Path::new("/home/u/Dienstplan"));
-        // mounted with FUSE: the runtime names the start folder in OWD
-        assert_eq!(appimage_work_dirs(&owd, None), paths(&["/home/u/Dienstplan", "/home/u"]));
-        // extracted (APPIMAGE_EXTRACT_AND_RUN, no FUSE): no OWD, the program's own working folder
-        assert_eq!(appimage_work_dirs(&env(&base), here), paths(&["/home/u/Dienstplan", "/home/u"]));
-        // a working folder in the image falls back to home
-        assert_eq!(appimage_work_dirs(&env(&base), Some(Path::new("/tmp/.mount_D/usr"))), paths(&["/home/u"]));
-        assert_eq!(appimage_work_dirs(&env(&base), None), paths(&["/home/u"]));
+        assert_eq!(appimage_work_dirs(&owd), paths(&["/home/u/Dienstplan", "/home/u"]));
+        // extracted (APPIMAGE_EXTRACT_AND_RUN, no FUSE): the runtime sets no OWD and AppRun works in the extracted
+        // image, so the browser starts at home
+        let extracted =
+            env(&[("APPIMAGE", "/a/D.AppImage"), ("APPDIR", "/tmp/appimage_extracted_1"), ("HOME", "/home/u")]);
+        assert_eq!(appimage_work_dirs(&extracted), paths(&["/home/u"]));
+        assert_eq!(appimage_work_dirs(&env(&base)), paths(&["/home/u"]));
         // never a folder in the image (its mount ends with the program), nor a relative or empty one
         let inside = env(&[&base[..], &[("OWD", "/tmp/.mount_D/usr")]].concat());
-        assert_eq!(appimage_work_dirs(&inside, None), paths(&["/home/u"]));
-        let relative = env(&[base[0], ("OWD", "rel"), ("HOME", "")]);
-        assert_eq!(appimage_work_dirs(&relative, Some(Path::new("rel"))), paths(&[]));
+        assert_eq!(appimage_work_dirs(&inside), paths(&["/home/u"]));
+        assert_eq!(appimage_work_dirs(&env(&[base[0], ("OWD", "rel"), ("HOME", "")])), paths(&[]));
         // outside an AppImage: the working folder as it is
-        assert_eq!(appimage_work_dirs(&env(&[("OWD", "/x"), ("HOME", "/home/u")]), here), paths(&[]));
+        assert_eq!(appimage_work_dirs(&env(&[("OWD", "/x"), ("HOME", "/home/u")])), paths(&[]));
     }
 }

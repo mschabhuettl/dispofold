@@ -47,7 +47,7 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   aus dem Microsoft Store keinen; Einstellungen > Updates spricht von einer Paketverwaltung oder einem Store (#57).
 - Desktop-Programm unter Linux, als AppImage gestartet: Im Browsermodus bekommen der Browser des Systems und
   `xdg-settings` nicht mehr die GTK-, GIO- und Bibliothekspfade und das GTK-Thema des AppImage, und sie starten im
-  Ordner, aus dem das AppImage gestartet wurde, auch entpackt ohne FUSE, statt in dessen Mount (siehe
+  Ordner, aus dem das AppImage gestartet wurde, statt in dessen Mount; entpackt ohne FUSE im Benutzerordner (siehe
   [docs/desktop.md](docs/desktop.md)).
 - Desktop-Programm unter Linux ohne Grafikbeschleunigung: Auch das kleine Fenster „Dispofold läuft“ des Browsermodus
   zeichnet ohne den DMA-BUF-Renderer von WebKitGTK, wie schon das Programmfenster. Ohne die Bibliothek
