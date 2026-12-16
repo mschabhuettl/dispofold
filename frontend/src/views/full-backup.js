@@ -180,9 +180,11 @@ export async function render(root, ctx) {
         try {
           return await api.restoreBackup(bytes, password);
         } catch (e) {
-          // no answer of Dispofold (the connection broken off, a proxy giving up, an unexpected fault): whether the data
-          // were replaced is open, so look at them instead of a second run (503 without a code is refused at the door)
-          if (e instanceof ApiError && !e.code && [0, 500, 502, 504].includes(e.status)) return { unknown: true };
+          // no answer of Dispofold (the connection broken off, a proxy giving up, an unexpected fault) or one that does not
+          // know either (data.outcomeUnknown): whether the data were replaced is open, so look at them instead of a second
+          // run (503 without a code is refused at the door)
+          const lost = !e.code && [0, 500, 502, 504].includes(e.status);
+          if (e instanceof ApiError && (lost || e.code === 'data.outcomeUnknown')) return { unknown: true };
           throw e;
         }
       });

@@ -847,7 +847,7 @@ export const TEXTS = {
   'fullBackup.restore.auto.server': 'Auf dem Server legt Dispofold vorher keine Sicherung der jetzigen Daten an. Deshalb zuerst oben eine Sicherung erstellen, herunterladen und die Datei aufbewahren. Das Häkchen wird erst frei, wenn diese Sicherung heruntergeladen ist.',
   'fullBackup.restore.needBackup': 'Erst die jetzigen Daten sichern und herunterladen:',
   'fullBackup.restore.needBackup.link': 'oben unter „Sicherung erstellen“',
-  'fullBackup.restore.unknown': 'Die Verbindung brach ab, während Dispofold die Daten ersetzte. Ob das Wiederherstellen fertig wurde, ist offen. Bitte nicht noch einmal starten, sondern die Seite neu laden und nachsehen, welche Daten da sind; erst wenn noch die alten da sind, noch einmal wiederherstellen.',
+  'fullBackup.restore.unknown': 'Auf das Wiederherstellen kam keine eindeutige Antwort, etwa weil die Verbindung abbrach. Ob das Wiederherstellen fertig wurde, ist offen. Bitte nicht noch einmal starten, sondern die Seite neu laden und nachsehen, welche Daten da sind; erst wenn noch die alten da sind, noch einmal wiederherstellen.',
   'fullBackup.failed': 'Die Datei ließ sich nicht lesen oder die Verbindung brach ab. Bitte die Datei noch einmal wählen und noch einmal versuchen.',
   'fullBackup.restore.needPassword': 'Zum Wiederherstellen die Sicherung mit ihrem Passwort prüfen.',
   'fullBackup.restore.confirm': 'Ja, alle Daten durch diese Sicherung vom {created} ersetzen',
