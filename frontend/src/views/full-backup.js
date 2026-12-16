@@ -3,8 +3,9 @@
 // with it what it holds and how long that took) and restore one after its summary and an explicit confirmation. One
 // thing at a time: while one runs the buttons wait. Progress is the time running, never a percentage (no step of the
 // server is known in advance). Planners only (the route); docs/api.md, "Vollsicherung".
+import { ApiError } from '../lib/api.js';
 import { h, saveBlob } from '../lib/dom.js';
-import { MAX_FILE, MIN_PASSWORD, createdText, duration, passwordProblem, sizeText, tableRows } from '../lib/full-backup.js';
+import { MAX_FILE, MIN_PASSWORD, createdText, duration, passwordProblem, sizeText, tableRows, tooLong } from '../lib/full-backup.js';
 import { t } from '../lib/texts.js';
 
 // the tables of a backup (docs/datenformat.md, "Vollsicherung") in words; an unknown one by its name
@@ -19,6 +20,7 @@ export async function render(root, ctx) {
   const { api } = ctx;
   const desktop = Boolean(ctx.me?.desktop);
   const buttons = [];
+  const fields = []; // the password fields and the file: they wait too, so a result belongs to what they show
   let running = false;
   // a backup of the data as they are was downloaded on this page (needed before a restore on a server): creating is
   // downloading, the file is the answer, so this is set once all of it has arrived and is handed to the browser to save
@@ -28,6 +30,7 @@ export async function render(root, ctx) {
   async function run(status, runningText, action) {
     running = true;
     buttons.forEach((b) => { b.disabled = true; });
+    fields.forEach((f) => { f.disabled = true; });
     const started = Date.now();
     const line = h('p.backup-running', { role: 'status' }, runningText(0));
     status.replaceChildren(line);
@@ -35,12 +38,15 @@ export async function render(root, ctx) {
     try {
       return await action(started);
     } catch (e) {
-      status.replaceChildren(errorBox(e));
+      const box = errorBox(e);
+      status.replaceChildren(box);
+      box.scrollIntoView?.({ block: 'nearest' });
       return undefined;
     } finally {
       clearInterval(timer);
       running = false;
       buttons.forEach((b) => { b.disabled = Boolean(b.dataset.off); });
+      fields.forEach((f) => { f.disabled = false; });
     }
   }
   const button = (label, onclick, primary = false, id = null) => {
@@ -92,6 +98,7 @@ export async function render(root, ctx) {
     checkStatus.replaceChildren();
     restoreBox.replaceChildren();
   };
+  fields.push(pw, repeat, file, checkPw);
   file.addEventListener('change', reset);
   checkPw.addEventListener('input', reset);
   const chosen = () => {
@@ -110,7 +117,13 @@ export async function render(root, ctx) {
   async function check() {
     const f = chosen();
     if (!f) return;
+    reset();
     const password = checkPw.value;
+    if (tooLong(password)) {
+      checkStatus.replaceChildren(h('p.alert.alert-error', { role: 'alert' }, PROBLEMS.long()));
+      checkPw.focus();
+      return;
+    }
     const result = await run(checkStatus, (seconds) => t('fullBackup.check.running', { seconds }),
       async () => api.checkBackup(new Uint8Array(await f.arrayBuffer()), password));
     if (!result) return;
@@ -152,7 +165,10 @@ export async function render(root, ctx) {
       h('h3', {}, t('fullBackup.restore.heading')),
       h('p', {}, t('fullBackup.restore.warning')),
       h('p', {}, desktop ? t('fullBackup.restore.auto.desktop') : t('fullBackup.restore.auto.server')),
-      needBackup && h('p', { id: 'backup-restore-need' }, h('strong', {}, t('fullBackup.restore.needBackup'))),
+      // up to the creating (a hash of its own would leave the page: the address is the route)
+      needBackup && h('p', { id: 'backup-restore-need' }, h('strong', {}, t('fullBackup.restore.needBackup'), ' ',
+        h('a', { href: '#/fachleute/sicherung', onclick: (e) => { e.preventDefault(); pw.scrollIntoView?.({ block: 'center' }); pw.focus(); } },
+          t('fullBackup.restore.needBackup.link')))),
       h('label.check', { for: 'backup-restore-confirm' }, confirmBox, ' ', t('fullBackup.restore.confirm', { created })),
       h('div.toolbar', {}, go)), status);
 
@@ -164,14 +180,18 @@ export async function render(root, ctx) {
       if (!result) return;
       // nothing on the page is current any more: only the way to load it anew
       buttons.forEach((b) => { b.dataset.off = '1'; b.disabled = true; });
+      fields.forEach((f) => { f.disabled = true; });
       confirmBox.disabled = true;
+      const reload = h('button.btn', { type: 'button', id: 'backup-reload', onclick: () => location.reload() }, t('fullBackup.restore.reload'));
       const done = h('div.alert', { id: 'backup-restored', role: 'status' },
         h('p', {}, t('fullBackup.restore.done', { duration: duration(result.millis ?? 0), created: createdText(result.created) })),
         result.autoBackup && h('p', {}, t('fullBackup.restore.autoBackup', { file: result.autoBackup })),
         h('p', {}, desktop ? t('fullBackup.restore.otherPages.desktop') : t('fullBackup.restore.otherPages.server')),
-        h('div.toolbar', {}, h('button.btn', { type: 'button', id: 'backup-reload', onclick: () => location.reload() }, t('fullBackup.restore.reload'))));
+        h('div.toolbar', {}, reload));
       status.replaceChildren(done);
+      // the clicked button is off now: the focus on the next step, the message in the window
       done.scrollIntoView?.({ block: 'nearest' });
+      reload.focus({ preventScroll: true });
     }
   }
 
@@ -198,7 +218,9 @@ export async function render(root, ctx) {
 function errorBox(e) {
   const grant = e.code === 'backup.noCreateRight' ? e.params?.grant : null;
   // the GRANT below, to copy, instead of inside the sentence
-  const box = h('div.alert.alert-error', { role: 'alert' }, h('p', {}, grant ? t('fullBackup.grant.reason') : e.message || String(e)));
+  // not an answer of the server (the chosen file gone or changed before it was read, a download broken off): what to do
+  const text = grant ? t('fullBackup.grant.reason') : e instanceof ApiError ? e.message : t('fullBackup.failed');
+  const box = h('div.alert.alert-error', { role: 'alert' }, h('p', {}, text));
   if (grant) {
     const code = h('pre.backup-grant', { id: 'backup-grant' }, grant);
     const copy = h('button.btn.btn-secondary', { type: 'button', id: 'backup-grant-copy', onclick: async () => {
