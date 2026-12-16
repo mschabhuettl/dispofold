@@ -397,8 +397,9 @@ class PlanFlowTest {
             rs.next();
             floor = rs.getLong(1);
         }
-        given().contentType(ContentType.JSON).header("If-Match", 0).body(period).put("/api/periods/" + empty).then()
-                .statusCode(200).body("revision", equalTo((int) floor + 1));
+        long created = given().contentType(ContentType.JSON).header("If-Match", 0).body(period)
+                .put("/api/periods/" + empty).then().statusCode(200).extract().jsonPath().getLong("revision");
+        assertThat(created).isEqualTo(floor + 1);
         given().contentType(ContentType.JSON).header("If-Match", 0).body(period).put("/api/periods/" + empty).then()
                 .statusCode(409).body("code", equalTo("period.conflict"));
     }

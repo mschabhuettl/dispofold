@@ -156,7 +156,7 @@ public class BackupResource {
     static WebApplicationException error(BackupException e) {
         Status status = switch (e.code()) {
             case "backup.tooLarge" -> Status.REQUEST_ENTITY_TOO_LARGE;
-            case "backup.busy", "backup.solving", "backup.valueTooLarge" -> Status.CONFLICT;
+            case "backup.busy", "backup.solving", "backup.valueTooLarge", "data.revisionLimit" -> Status.CONFLICT;
             case "backup.autoFailed" -> Status.INTERNAL_SERVER_ERROR;
             case "backup.noTempDir", "backup.noSpace", "backup.noCreateRight" -> Status.SERVICE_UNAVAILABLE;
             default -> Status.BAD_REQUEST;

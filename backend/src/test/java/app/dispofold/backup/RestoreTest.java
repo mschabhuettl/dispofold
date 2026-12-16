@@ -308,6 +308,10 @@ class RestoreTest {
 
     @Test
     void pagesOpenBeforeTheRestoreConflictWhenTheySave() throws Exception {
+        // as on a new database, whatever ran before: no rules stored yet; the test stores them before its backup
+        sql("delete from rules");
+        given().contentType(ContentType.JSON).body(given().get("/api/rules").then().extract().asString())
+                .put("/api/rules").then().statusCode(200);
         byte[] file = backup();
         String rules = given().get("/api/rules").then().extract().asString();
         long rulesRevision = revision("/api/rules");
@@ -699,15 +703,15 @@ class RestoreTest {
     @Test
     void aBackupBeforeTheRestoreThatCannotBeWrittenChangesNothing() throws Exception {
         byte[] file = backup();
-        given().contentType(ContentType.JSON).header("If-Match", revision("/api/periods/" + MONTH))
-                .body(periodBody()).put("/api/periods/" + MONTH).then().statusCode(200);
-        JsonNode before = tables();
+        // a value the backup does not have, and the revisions with the floor: all of it stays
+        changeRules();
+        JsonNode before = rows();
         // its folder is a file
         Path notAFolder = Files.createTempFile(temp.getParent(), "kein-ordner-", ".txt");
         try {
             io.quarkus.arc.ClientProxy.unwrap(restoreService).autoDir = Optional.of(notAFolder);
             restore(file, PASSWORD).then().statusCode(500).body("code", equalTo("backup.autoFailed"));
-            assertThat(tables()).isEqualTo(before);
+            assertThat(rows()).isEqualTo(before);
             assertThat(auxSchemas()).isZero();
         } finally {
             io.quarkus.arc.ClientProxy.unwrap(restoreService).autoDir = autoDir;
@@ -739,6 +743,300 @@ class RestoreTest {
         given().post("/api/plans/" + MONTH + "/stop").then().statusCode(200);
         await().atMost(Duration.ofSeconds(20)).until(() -> !solving());
         assertThat(tables().path("tables").size()).isEqualTo(before.path("tables").size());
+    }
+
+    /** The rows of the real tables with their revisions, and the floor of the revisions. */
+    JsonNode rows() throws Exception {
+        StringWriter out = new StringWriter();
+        try (Connection c = dataSource.getConnection(); JsonGenerator g = mapper.createGenerator(out)) {
+            BackupTables.dump(c, c.getSchema(), g);
+        }
+        com.fasterxml.jackson.databind.node.ObjectNode rows = (com.fasterxml.jackson.databind.node.ObjectNode) mapper
+                .readTree(out.toString());
+        rows.put("floor", count("select revision from revision_floor where id = 1"));
+        return rows;
+    }
+
+    /** Saves the rules with one more hour of daily rest than stored; returns the hours saved. */
+    double changeRules() throws Exception {
+        com.fasterxml.jackson.databind.node.ObjectNode rules = (com.fasterxml.jackson.databind.node.ObjectNode) mapper
+                .readTree(given().get("/api/rules").then().extract().asString());
+        double changed = rules.path("minDailyRestHours").asDouble() + 1;
+        rules.put("minDailyRestHours", changed);
+        given().contentType(ContentType.JSON).body(rules.toString()).put("/api/rules").then().statusCode(200);
+        return changed;
+    }
+
+    @Test
+    void aBackupBeforeTheRestoreWithoutSpaceInItsFolderChangesNothing() throws Exception {
+        // a folder on another file system without any space left (on Linux /proc takes nothing)
+        org.junit.jupiter.api.Assumptions.assumeTrue(Files.isDirectory(Path.of("/proc/self")), "Linux");
+        byte[] file = backup();
+        changeRules();
+        JsonNode before = rows();
+        try {
+            io.quarkus.arc.ClientProxy.unwrap(restoreService).autoDir = Optional.of(Path.of("/proc/self"));
+            restore(file, PASSWORD).then().statusCode(503).body("code", equalTo("backup.noSpace"))
+                    .body("params.path", equalTo("/proc/self"));
+            assertThat(rows()).isEqualTo(before);
+            assertThat(auxSchemas()).isZero();
+        } finally {
+            io.quarkus.arc.ClientProxy.unwrap(restoreService).autoDir = autoDir;
+        }
+    }
+
+    @Test
+    void rulesCreatedAgainAfterARestoreStartAboveEveryRevisionBefore() throws Exception {
+        sql("delete from rules");
+        byte[] without = backup();
+        String rules = given().get("/api/rules").then().extract().asString();
+        given().contentType(ContentType.JSON).body(rules).put("/api/rules").then().statusCode(200);
+        long held = revision("/api/rules");
+        String page = given().get("/api/rules").then().extract().asString();
+        restore(without, PASSWORD).then().statusCode(200);
+        assertThat(revision("/api/rules")).isZero();
+        given().contentType(ContentType.JSON).body(rules).put("/api/rules").then().statusCode(200);
+        assertThat(revision("/api/rules")).isGreaterThan(held);
+        // the page that saw the first rules does not match the new ones
+        given().contentType(ContentType.JSON).body(page).put("/api/rules").then().statusCode(409)
+                .body("code", equalTo("rules.conflict"));
+    }
+
+    @Test
+    void masterDataCreatedAgainAfterARestoreStartAboveEveryRevisionBefore() throws Exception {
+        sql("delete from dataset");
+        byte[] without = backup();
+        given().post("/api/import/demo?replace=true").then().statusCode(200);
+        long held = revision("/api/dataset");
+        restore(without, PASSWORD).then().statusCode(200);
+        assertThat(revision("/api/dataset")).isZero();
+        given().post("/api/import/demo?replace=true").then().statusCode(200);
+        assertThat(revision("/api/dataset")).isGreaterThan(held);
+        given().contentType(ContentType.JSON).header("If-Match", held)
+                .body(Map.of("id", "AN", "name", "Anders", "color", "#0F766E")).put("/api/dataset/areas/AN").then()
+                .statusCode(409).body("code", equalTo("masterdata.conflict"));
+    }
+
+    /** The month {@link #MONTH} stored, whatever ran before. */
+    void month() {
+        put(MONTH, revision("/api/periods/" + MONTH), 200);
+    }
+
+    @Test
+    void aBackupOfARevisionAboveTheLimitIsRefused() throws Exception {
+        month();
+        try {
+            sql("update period set revision = " + (RestoreSchema.MAX_REVISION + 1) + " where ym = '" + MONTH + "'");
+            given().contentType(ContentType.JSON).body(Map.of("password", PASSWORD)).post("/api/backup").then()
+                    .statusCode(409).body("code", equalTo("data.revisionLimit"))
+                    .body("params.max", equalTo(RestoreSchema.MAX_REVISION));
+        } finally {
+            sql("update period set revision = 1 where ym = '" + MONTH + "'");
+        }
+    }
+
+    @Test
+    void olderBackupsBeforeARestoreStayWhenItFails() throws Exception {
+        Path dir = autoDir.get();
+        Files.createDirectories(dir);
+        try (Stream<Path> s = Files.list(dir)) {
+            for (Path f : s.toList()) {
+                Files.delete(f);
+            }
+        }
+        java.util.List<Path> older = new java.util.ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            Path f = dir.resolve("Dispofold-Sicherung-2020-01-0" + (i + 1) + "-1200-vor-Wiederherstellen.dfsicherung");
+            Files.writeString(f, "alt " + i);
+            Files.setLastModifiedTime(f, java.nio.file.attribute.FileTime
+                    .from(Instant.parse("2020-02-01T00:00:00Z").minus(Duration.ofDays(i))));
+            older.add(f);
+        }
+        RestoreService.failpoint = () -> {
+            throw new IllegalStateException("abort for the test");
+        };
+        restore(backup(), PASSWORD).then().statusCode(500);
+        RestoreService.failpoint = null;
+        // the data did not change: no older state goes for a copy of them
+        for (Path f : older) {
+            assertThat(f).exists();
+        }
+        assertThat(autoBackups()).isEqualTo(6);
+    }
+
+    @Test
+    void aRestoreWhoseRollbackFailsAnswersWithItsOwnFailureAndChangesNothing() throws Exception {
+        byte[] file = backup();
+        changeRules();
+        JsonNode before = rows();
+        RestoreService real = io.quarkus.arc.ClientProxy.unwrap(restoreService);
+        DataSource was = real.dataSource;
+        try {
+            real.dataSource = failing(was, true, Integer.MAX_VALUE);
+            // a failure with an answer of its own, so that the answer shows which failure it is
+            RestoreService.failpoint = () -> {
+                throw new Store.RestoringException();
+            };
+            restore(file, PASSWORD).then().statusCode(409).body("code", equalTo("data.restoring"));
+        } finally {
+            real.dataSource = was;
+            RestoreService.failpoint = null;
+        }
+        assertThat(rows()).isEqualTo(before);
+    }
+
+    @Test
+    void aCheckWhoseAuxiliarySchemaCannotBeDroppedStillAnswers() throws Exception {
+        byte[] file = backup();
+        RestoreSchema real = io.quarkus.arc.ClientProxy.unwrap(schema);
+        DataSource was = real.dataSource;
+        try {
+            // the drop before loading works, the one after it fails
+            real.dataSource = failing(was, false, 1);
+            check(file, PASSWORD).then().statusCode(200).body("verified", is(true));
+        } finally {
+            real.dataSource = was;
+            schema.drop();
+        }
+    }
+
+    /**
+     * {@code real}, but a rollback of its connections fails after it is done ({@code rollback}), and a drop of a
+     * schema fails after {@code drops} of them.
+     */
+    static DataSource failing(DataSource real, boolean rollback, int drops) {
+        java.util.concurrent.atomic.AtomicInteger dropped = new java.util.concurrent.atomic.AtomicInteger();
+        return proxy(DataSource.class, (p, m, a) -> {
+            Object r = call(real, m, a);
+            if (!m.getName().equals("getConnection")) {
+                return r;
+            }
+            Connection c = (Connection) r;
+            return proxy(Connection.class, (cp, cm, ca) -> {
+                if (cm.getName().equals("createStatement")) {
+                    Statement s = (Statement) call(c, cm, ca);
+                    return proxy(Statement.class, (sp, sm, sa) -> {
+                        if (sa != null && sa.length > 0 && String.valueOf(sa[0]).startsWith("drop schema")
+                                && dropped.incrementAndGet() > drops) {
+                            throw new java.sql.SQLException("drop fails for the test");
+                        }
+                        return call(s, sm, sa);
+                    });
+                }
+                Object cr = call(c, cm, ca);
+                if (rollback && cm.getName().equals("rollback") && (ca == null || ca.length == 0)) {
+                    throw new java.sql.SQLException("rollback fails for the test");
+                }
+                return cr;
+            });
+        });
+    }
+
+    static <T> T proxy(Class<T> type, java.lang.reflect.InvocationHandler handler) {
+        return type.cast(java.lang.reflect.Proxy.newProxyInstance(RestoreTest.class.getClassLoader(),
+                new Class<?>[] { type }, handler));
+    }
+
+    static Object call(Object target, java.lang.reflect.Method m, Object[] a) throws Throwable {
+        try {
+            return m.invoke(target, a);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            throw e.getCause();
+        }
+    }
+
+    long floor() throws Exception {
+        return count("select revision from revision_floor where id = 1");
+    }
+
+    @Test
+    void twoRestoresInARowRaiseTheRevisionsByOneEach() throws Exception {
+        month();
+        byte[] file = backup();
+        restore(file, PASSWORD).then().statusCode(200);
+        long first = revision("/api/periods/" + MONTH);
+        // every restored row has the one new revision, which is the floor now
+        assertThat(revision("/api/rules")).isEqualTo(first);
+        assertThat(revision("/api/dataset")).isEqualTo(first);
+        assertThat(floor()).isEqualTo(first);
+        restore(file, PASSWORD).then().statusCode(200);
+        long second = revision("/api/periods/" + MONTH);
+        assertThat(second).isEqualTo(first + 1);
+        assertThat(revision("/api/rules")).isEqualTo(second);
+        assertThat(revision("/api/dataset")).isEqualTo(second);
+        assertThat(floor()).isEqualTo(second);
+        // a month created after it starts above it
+        assertThat(put("2041-03", 0, 200)).isEqualTo(second + 1);
+    }
+
+    @Test
+    void masterDataKeepWhetherTheyChangedSinceTheImport() throws Exception {
+        // the demo data as imported, whatever ran before
+        sql("delete from dataset");
+        given().post("/api/import/demo?replace=true").then().statusCode(200);
+        given().get("/api/dataset").then().body("changedSinceImport", is(false));
+        byte[] unchanged = backup();
+        given().contentType(ContentType.JSON).header("If-Match", revision("/api/dataset"))
+                .body(Map.of("id", "AN", "name", "Anders", "color", "#0F766E")).put("/api/dataset/areas/AN").then()
+                .statusCode(200);
+        given().get("/api/dataset").then().body("changedSinceImport", is(true));
+        byte[] changed = backup();
+        restore(unchanged, PASSWORD).then().statusCode(200);
+        given().get("/api/dataset").then().body("changedSinceImport", is(false));
+        assertThat(count("select imported_revision from dataset")).isEqualTo(floor());
+        restore(changed, PASSWORD).then().statusCode(200);
+        given().get("/api/dataset").then().body("changedSinceImport", is(true));
+        assertThat(count("select imported_revision from dataset")).isEqualTo(floor() - 1);
+    }
+
+    @Test
+    void aBackupWithRevisionsAtTheLimitIsRestoredBelowIt() throws Exception {
+        month();
+        long before = floor();
+        sql("update period set revision = " + RestoreSchema.MAX_REVISION + " where ym = '" + MONTH + "'");
+        byte[] highest = backup();
+        sql("update period set revision = 1 where ym = '" + MONTH + "'");
+        restore(highest, PASSWORD).then().statusCode(200);
+        long restored = revision("/api/periods/" + MONTH);
+        assertThat(restored).isGreaterThan(before).isLessThan(RestoreSchema.MAX_REVISION);
+        assertThat(restored).isEqualTo(floor());
+    }
+
+    @Test
+    void aRestoreWhoseRevisionWouldPassTheLimitChangesNothing() throws Exception {
+        month();
+        byte[] file = backup();
+        long floor = floor();
+        try {
+            sql("update period set revision = " + RestoreSchema.MAX_REVISION + " where ym = '" + MONTH + "'");
+            JsonNode before = rows();
+            long kept = autoBackups();
+            restore(file, PASSWORD).then().statusCode(409).body("code", equalTo("data.revisionLimit"))
+                    .body("params.max", equalTo(RestoreSchema.MAX_REVISION));
+            assertThat(rows()).isEqualTo(before);
+            assertThat(autoBackups()).isEqualTo(kept);
+        } finally {
+            sql("update period set revision = 1 where ym = '" + MONTH + "'");
+            sql("update revision_floor set revision = " + floor + " where id = 1");
+        }
+    }
+
+    @Test
+    void aSaveWhoseRevisionWouldPassTheLimitIsRefused() throws Exception {
+        month();
+        long floor = floor();
+        try {
+            sql("update period set revision = " + RestoreSchema.MAX_REVISION + " where ym = '" + MONTH + "'");
+            given().contentType(ContentType.JSON).header("If-Match", RestoreSchema.MAX_REVISION).body(periodBody())
+                    .put("/api/periods/" + MONTH).then().statusCode(409).body("code", equalTo("data.revisionLimit"));
+            sql("update revision_floor set revision = " + RestoreSchema.MAX_REVISION + " where id = 1");
+            given().contentType(ContentType.JSON).header("If-Match", 0).body(EMPTY_PERIOD).put("/api/periods/2041-04")
+                    .then().statusCode(409).body("code", equalTo("data.revisionLimit"));
+            given().get("/api/periods/2041-04").then().body("revision", equalTo(0));
+        } finally {
+            sql("update period set revision = 1 where ym = '" + MONTH + "'");
+            sql("update revision_floor set revision = " + floor + " where id = 1");
+        }
     }
 
     void sql(String statement) throws Exception {

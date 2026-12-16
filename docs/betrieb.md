@@ -441,8 +441,11 @@ geht unabhängig davon.
 Prüfen und Wiederherstellen nehmen das Passwort, wie es eingegeben wird, ohne Mindestlänge: Eine Sicherung, deren
 Passwort mit zerlegten Zeichen (etwa `e` und ein eigener Akzent) erstellt wurde, öffnet sich auch mit den
 zusammengesetzten (`é`). Das Desktop-Programm sichert vor dem Wiederherstellen die bisherigen Daten mit demselben
-Passwort nach `daten/vollsicherungen/` und behält dort die neuesten 5 dieser Sicherungen; ältere löscht es, andere
-Dateien im Ordner nicht. Ist dafür kein Platz, lehnt es mit `backup.noSpace` ab, bevor sich etwas ändert. Enthält das Passwort einer Datei, die nicht Dispofold geschrieben hat, ein Zeichen, das Unicode 15.0 nicht
+Passwort nach `daten/vollsicherungen/` und löscht dort danach die älteren dieser Sicherungen, bis die 5 mit der
+jüngsten Änderungszeit bleiben. Dazu zählt jede Datei mit dem reservierten Namensmuster
+`Dispofold-Sicherung-JJJJ-MM-TT-HHMM-vor-Wiederherstellen(-n).dfsicherung`, auch eine selbst so genannte; andere
+Dateien bleiben. Was sich nicht löschen lässt, bleibt liegen und steht im Protokoll. Gelöscht wird erst nach einem gelungenen
+Wiederherstellen; eine Datei mit einer Änderungszeit in der Zukunft bleibt, bis sie jemand entfernt. Ist dafür kein Platz, lehnt es mit `backup.noSpace` ab, bevor sich etwas ändert. Enthält das Passwort einer Datei, die nicht Dispofold geschrieben hat, ein Zeichen, das Unicode 15.0 nicht
 vergibt, lehnt das Wiederherstellen ab (`backup.passwordInvalid`), bevor sich etwas ändert: Die Sicherung der
 bisherigen Daten wäre damit nicht dauerhaft lesbar. Prüfen lässt sich eine solche Datei.
 

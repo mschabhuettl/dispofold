@@ -1829,6 +1829,7 @@ export const TEXTS = {
   'error.area.unknown': 'Unbekannter Bereich {areaId}.',
   'error.candidates.span': 'Zeitraum ungültig: Von und Bis als Zeitpunkte erwartet, Bis nach Von.',
   'error.export.format': 'Unbekanntes Exportformat.',
+  'error.data.revisionLimit': 'Die Revisionen der Daten haben ihre Höchstgrenze erreicht ({max}). Es wurde nichts gespeichert; bitte an den Betrieb melden.',
   'error.data.restoring': 'Gerade werden Daten aus einer Sicherung wiederhergestellt. Es wurde nichts gespeichert; bitte die Seite neu laden.',
   'error.data.tooLarge': 'Die Daten wären mit {length} Zeichen zu groß zum Speichern (höchstens {maxValue}, Tabelle {table}). Es wurde nichts gespeichert. Bitte in kleineren Teilen speichern, etwa einen Datensatz mit weniger Monaten übernehmen; hilft das nicht, die IT mit dieser Meldung fragen.',
   'error.backup.passwordShort': 'Das Passwort der Sicherung muss mindestens {min} Zeichen lang sein. Bitte ein längeres wählen.',

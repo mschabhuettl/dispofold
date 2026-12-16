@@ -446,6 +446,10 @@ die Datei als beschädigt gelten (`backup.unreadable`). Entpackt höchstens 4096
 Zeilen aufsteigend nach dem Primärschlüssel in der Ordnung der Datenbank; ein Leser darf sich auf die Reihenfolge
 nicht verlassen.
 
+Gekürzt, nur zwei Tabellen (eine echte Sicherung enthält jede Tabelle ihres Schemas, siehe unten; welche Tabellen und
+Spalten eine Schemaversion hat, legen die Migrationen in `backend/src/main/resources/db/migration` fest, `V<n>__…sql`
+für Schemaversion n):
+
 ```text
 { "tables": [
   { "name": "dataset", "columns": ["id", "doc", "updated", "revision", "imported_revision", "ids", "baseline"],
@@ -470,11 +474,22 @@ nicht verlassen.
 
 Revisionen (`revision`, `imported_revision`) sind ganze Zahlen von 0 bis 2^53 − 1 (9 007 199 254 740 991, die
 größte ganze Zahl, die eine Seite in JavaScript genau hält); eine andere macht die Datei `backup.invalid`.
-Nach dem Wiederherstellen liegen alle Revisionen (`revision`, `imported_revision`) über jeder Revision, die
-vorher vergeben war, auch über denen eines früheren Wiederherstellens; eine Zeile, die danach neu angelegt wird,
-beginnt ebenfalls darüber. Die Untergrenze dafür steht in der Tabelle `revision_floor`, die keine Sicherung enthält
-und kein Wiederherstellen ersetzt. So passt eine Seite, die vor dem Wiederherstellen geöffnet wurde, nie zu einer
-Revision danach und kann nichts überschreiben.
+Revisionen sind Marken der Nebenläufigkeit: Nur ob zwei gleich sind, hat eine Bedeutung (`If-Match`; bei den
+Stammdaten `revision` gleich `imported_revision`, also nicht seit dem Import geändert). Ihre Größe und ihre
+Reihenfolge bedeuten nichts. **Pflicht für Schreiber:** eine Sicherung enthält die gespeicherten Werte, so wie sie
+sind. **Verbot für Leser und Erweiterungen:** kein Leser, keine Erweiterung und keine Seite leitet aus der Größe
+oder der Reihenfolge von Revisionen etwas ab (welche neuer ist, wie viele Änderungen dazwischen lagen); ein
+Architekturtest (`RevisionOrderArchitectureTest`) lehnt solche Vergleiche in Programm, Erweiterungen und Seiten ab.
+
+Beim Wiederherstellen bekommen alle Zeilen der Sicherung dieselbe neue Revision B: 1 über der höchsten Revision,
+die vorher vergeben war, und über der Untergrenze (Tabelle `revision_floor`, die keine Sicherung enthält und kein
+Wiederherstellen ersetzt). `imported_revision` wird B, wo sie in der Sicherung gleich `revision` war, sonst B − 1;
+so bleibt erhalten, ob die Stammdaten seit dem Import geändert sind. Die Untergrenze wird B; eine Zeile, die danach
+neu angelegt wird, beginnt darüber. Zwei Wiederherstellungen hintereinander heben die Revisionen also um je 1. So
+passt eine Seite, die vor dem Wiederherstellen geöffnet wurde, nie zu einer Revision danach und kann nichts
+überschreiben. Läge B über 2^53 − 1, lehnt das Wiederherstellen mit `409` `data.revisionLimit` ab, bevor sich etwas
+ändert; ebenso jedes Speichern, dessen neue Revision die Grenze überschritte. Ein Schreiber schreibt keine Revision
+außerhalb von 0 bis 2^53 − 1 (Dispofold: `data.revisionLimit` statt einer Datei, die kein Leser annimmt).
 
 Werte sind nur `null`, Wahrheitswerte, ganze Zahlen (64 Bit) und Zeichenketten; ein Zeitpunkt mit Zeitzone ist
 eine ISO-8601-Zeichenkette in UTC, einer ohne eine lokale (`2027-01-03T10:00:00`). Eine Spalte einer anderen

@@ -29,7 +29,7 @@ class SqlWritesArchitectureTest {
 
     /** Files that may write in one method only: the restore's copy into the real tables. */
     static final Map<String, String> ALLOWED_METHOD = Map.of("app/dispofold/backup/RestoreService.java",
-            "void copy() throws SQLException {");
+            "void copy() throws SQLException, BackupException {");
 
     /** The text without the method that begins with {@code head}, its comment and up to its closing brace. */
     static String without(String text, String head) {

@@ -322,7 +322,7 @@ public class Store {
             String doc = json(dataset);
             String idState = json(ids);
             DatasetState before = datasetState();
-            long next = (before.revision() == 0 ? revisionFloor() : before.revision()) + 1;
+            long next = next(before.revision() == 0 ? revisionFloor() : before.revision());
             long importedRevision = imported ? next : before.importedRevision();
             upsert2("update dataset set doc = ?, revision = ?, imported_revision = ?, ids = ?,"
                     + " updated = current_timestamp where id = 1",
@@ -351,7 +351,7 @@ public class Store {
                     : json(((ObjectNode) mapper.valueToTree(baseline)).set(APPLIED_CORRECTIONS, applied));
             String idState = json(ids);
             DatasetState before = datasetState();
-            long next = (before.revision() == 0 ? revisionFloor() : before.revision()) + 1;
+            long next = next(before.revision() == 0 ? revisionFloor() : before.revision());
             long importedRevision = unchanged ? next : before.importedRevision();
             upsert2("update dataset set doc = ?, revision = ?, imported_revision = ?, ids = ?, baseline = ?,"
                     + " updated = current_timestamp where id = 1",
@@ -471,7 +471,7 @@ public class Store {
                                 : "update period set doc = ?, revision = ? where ym = ?")) {
                             // A new month starts above the floor (at least 1), so that two saves based on "no month
                             // yet" (0) conflict and a page from before a restore never matches it.
-                            long next = (current < 0 ? revisionFloor(c) : current) + 1;
+                            long next = next(current < 0 ? revisionFloor(c) : current);
                             bind(ps, doc, next, month);
                             ps.executeUpdate();
                             if (planParams != null) {
@@ -770,11 +770,13 @@ public class Store {
             synchronized (this) {
                 String doc = json(rules);
                 // new rules start above the floor of the revisions
-                upsert2("update rules set doc = ?, revision = revision + 1, weights_version = "
+                long current = storedRules().revision();
+                long next = next(current == 0 ? revisionFloor() : current);
+                upsert2("update rules set doc = ?, revision = ?, weights_version = "
                         + app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION + " where id = 1",
-                        new Object[] { doc }, "insert into rules (id, doc, revision, weights_version) values (1, ?, ?, "
-                        + app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION + ")",
-                        new Object[] { doc, revisionFloor() + 1 });
+                        new Object[] { doc, next }, "insert into rules (id, doc, revision, weights_version)"
+                        + " values (1, ?, ?, " + app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION + ")",
+                        new Object[] { doc, next });
             }
             return null;
         });
@@ -847,6 +849,24 @@ public class Store {
         return result.stream().findFirst();
     }
 
+
+    /** The highest revision: the largest integer a page (JavaScript) keeps exactly, 2^53 - 1. */
+    public static final long MAX_REVISION = (1L << 53) - 1;
+
+    /** A revision would pass {@link #MAX_REVISION}; nothing was stored (409 data.revisionLimit). */
+    public static final class RevisionLimitException extends RuntimeException {
+        public RevisionLimitException() {
+            super("a revision would pass " + MAX_REVISION);
+        }
+    }
+
+    /** The revision after {@code revision}, or {@link RevisionLimitException} beyond {@link #MAX_REVISION}. */
+    public static long next(long revision) {
+        if (revision >= MAX_REVISION) {
+            throw new RevisionLimitException();
+        }
+        return revision + 1;
+    }
 
     /** The floor of the revisions: a row created now starts above it (see V11__revision_floor.sql). */
     private long revisionFloor() {

@@ -63,9 +63,11 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   (`backup.uploadTimeout` mit Status 400, nicht 408: eine Antwort 408 schicken Browser von selbst noch einmal).
   `POST /api/backup/restore` ersetzt alle Daten durch die einer
   Sicherung. Vor dem Wiederherstellen schreibt das Desktop-Programm die bisherigen Daten als Sicherung mit demselben
-  Passwort nach `daten/vollsicherungen/` und behält dort die neuesten 5 davon. Nach dem Wiederherstellen liegen alle
-  Revisionen über jeder vorher vergebenen, auch nach mehreren Wiederherstellungen hintereinander; eine Seite von
-  vorher kann nichts überschreiben, was eine Revision trägt. Eine Sicherung muss jede Tabelle ihrer Schemaversion mit allen Spalten
+  Passwort nach `daten/vollsicherungen/` und behält dort die neuesten 5 davon. Nach dem Wiederherstellen tragen alle
+  wiederhergestellten Daten eine neue Revision über jeder vorher vergebenen, auch nach mehreren Wiederherstellungen
+  hintereinander; eine Seite von vorher kann nichts überschreiben, was eine Revision trägt, und „seit Import
+  geändert“ bleibt erhalten. Würde eine Revision über 2^53 − 1 wachsen, ändert sich nichts (`409`
+  `data.revisionLimit`). Eine Sicherung muss jede Tabelle ihrer Schemaversion mit allen Spalten
   enthalten; eine Sicherung eines neueren Programms mit höherer Version der Gewichte oder der Einstellungen einer
   Erweiterung lehnt es ab (`backup.newer`). Das Wiederherstellen wartet bis zu 5 Sekunden auf laufende Änderungen;
   Änderungen, die währenddessen kommen, warten bis zu 30 Sekunden und bekommen danach `409` `data.restoring`. Ein

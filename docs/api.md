@@ -465,9 +465,10 @@ Wiederherstellen:
 - Eine Sicherung eines neueren Programms mit demselben Schema lehnt es ab (`backup.newer`), wenn ihre Gewichte der
   Regeln oder die Einstellungen einer Erweiterung, die dieses Programm hat, eine höhere Version tragen, als es
   kennt: Beim nächsten Speichern ginge verloren, was es nicht kennt. Die Programmversion allein ist kein Grund.
-- Jede Revision (Monate, Regeln, Stammdaten) der Sicherung wird über alle bisher vergebenen gehoben, auch über die
-  vor einem früheren Wiederherstellen; was danach neu angelegt wird, beginnt ebenfalls darüber (siehe
-  docs/datenformat.md, `revision_floor`): Eine Seite, die vor dem Wiederherstellen geöffnet war, bekommt beim
+- Alle wiederhergestellten Monate, Regeln und Stammdaten bekommen dieselbe neue Revision, 1 über allen bisher
+  vergebenen, auch über denen vor einem früheren Wiederherstellen; was danach neu angelegt wird, beginnt darüber
+  (siehe docs/datenformat.md: Revisionen zählen nur nach Gleichheit, „seit Import geändert“ bleibt erhalten). Läge
+  sie über 2^53 − 1, ist es `409` `data.revisionLimit`, bevor sich etwas ändert, auch ohne Sicherung vorher: Eine Seite, die vor dem Wiederherstellen geöffnet war, bekommt beim
   Speichern mit `If-Match` `409`. Ausgenommen ist nur, was weder vorher noch in der Sicherung gespeichert war
   (Revision 0): Dort ersetzt das Speichern nichts Wiederhergestelltes.
   Änderungen am Plan (Tauschen, Fixieren) tragen keine Revision und prüfen das nicht; eine Abwesenheit im Plan
@@ -478,8 +479,14 @@ Wiederherstellen:
   (`dispofold.backup.auto-dir`, im Desktop-Programm `daten/vollsicherungen/`), Name
   `Dispofold-Sicherung-<JJJJ-MM-TT-HHMM>-vor-Wiederherstellen.dfsicherung`. Der Server-Container hat keinen
   beschreibbaren Datenordner: dort gibt es diese Sicherung nicht (`autoBackup: null`), die Oberfläche verlangt
-  vorher den Download einer Sicherung. Von diesen Sicherungen bleiben die neuesten 5 (nach Zeit; andere Dateien im
-  Ordner bleiben unberührt). Scheitert diese Sicherung, ändert sich nichts: mit `backup.noSpace` (kein Platz für
+  vorher den Download einer Sicherung. Danach löscht das Programm im Ordner die
+  älteren dieser Sicherungen, bis die 5 mit der jüngsten Änderungszeit bleiben. Dazu zählt jede gewöhnliche Datei,
+  deren Name dem Muster `Dispofold-Sicherung-JJJJ-MM-TT-HHMM-vor-Wiederherstellen(-n).dfsicherung` folgt, auch eine,
+  die jemand selbst so genannt hat; dieses Muster ist reserviert. Andere Dateien (etwa heruntergeladene Sicherungen
+  ohne `-vor-Wiederherstellen`) und Verknüpfungen bleiben. Das Löschen geschieht so gut es geht: was sich nicht
+  löschen lässt, bleibt liegen (dann auch mehr als 5) und steht im Protokoll. Gelöscht wird erst nach einem
+  gelungenen Wiederherstellen; scheitert es, bleiben alle älteren. Eine Datei mit einer Änderungszeit in der Zukunft
+  gilt als neueste und bleibt, bis sie jemand entfernt. Scheitert diese Sicherung, ändert sich nichts: mit `backup.noSpace` (kein Platz für
   die Datei, auch im Ordner selbst geprüft, bevor sie dort hinkommt) oder
   `backup.valueTooLarge` (ein Wert zu lang für eine Sicherung), sonst `backup.autoFailed`.
 - Abgelehnt mit `409`, solange eine Änderung länger als 5 Sekunden läuft (`backup.busy`; ebenso sofort bei einer
@@ -658,6 +665,7 @@ Speichern (jede Änderung):
 | Code | Status | Parameter |
 |---|---|---|
 | `data.tooLarge` | 422 | `table`, `length`, `maxValue`: ein Wert wäre länger, als Dispofold speichert (64 Mi Zeichen); es wurde nichts gespeichert |
+| `data.revisionLimit` | 409 | `max`: eine Revision würde über 2^53 − 1 wachsen (beim Speichern oder Wiederherstellen) oder liegt außerhalb von 0 bis 2^53 − 1 (beim Schreiben einer Sicherung); es wurde nichts geändert |
 | `data.restoring` | 409 | `seconds`: eine Änderung hat so lange auf das Ende einer Wiederherstellung gewartet; es wurde nichts gespeichert, die Seite muss neu geladen werden |
 
 Vollsicherung:
