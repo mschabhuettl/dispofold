@@ -55,6 +55,9 @@ public class BackupService {
             .compile("(sichern|pruefen)-[0-9]+\\.dfsicherung");
     private static final Logger LOG = Logger.getLogger(BackupService.class);
 
+    /** The longest an upload may take: the largest file at 1 MiB/s. */
+    static volatile long uploadMillis = BackupFile.MAX_FILE / (1 << 20) * 1000;
+
     /** Tests only: runs after a backup was written, before it is handed over. */
     static volatile Runnable afterWrite;
 

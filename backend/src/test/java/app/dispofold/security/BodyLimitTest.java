@@ -114,29 +114,39 @@ class BodyLimitTest {
     void noEndpointReadsABodyOfAMethodWithoutBody() throws Exception {
         // so a body sent with GET, HEAD, DELETE or OPTIONS (HTTP/2, without a length) is never taken into memory
         java.util.List<String> found = new java.util.ArrayList<>();
-        java.nio.file.Path classes = java.nio.file.Path.of("target/classes");
-        try (java.util.stream.Stream<java.nio.file.Path> files = java.nio.file.Files.walk(classes)) {
-            for (java.nio.file.Path f : files.filter(x -> x.toString().endsWith(".class")).toList()) {
-                String name = classes.relativize(f).toString().replace(java.io.File.separatorChar, '.')
-                        .replaceAll("\\.class$", "");
-                Class<?> type = Class.forName(name, false, getClass().getClassLoader());
-                if (!type.isAnnotationPresent(jakarta.ws.rs.Path.class)) {
-                    continue;
-                }
-                for (java.lang.reflect.Method m : type.getDeclaredMethods()) {
-                    boolean noBody = m.isAnnotationPresent(jakarta.ws.rs.GET.class)
-                            || m.isAnnotationPresent(jakarta.ws.rs.HEAD.class)
-                            || m.isAnnotationPresent(jakarta.ws.rs.DELETE.class)
-                            || m.isAnnotationPresent(jakarta.ws.rs.OPTIONS.class);
-                    for (java.lang.reflect.Parameter p : m.getParameters()) {
-                        if (noBody && !CONTEXT.contains(p.getType()) && java.util.Arrays.stream(p.getAnnotations())
-                                .noneMatch(a -> NOT_BODY.contains(a.annotationType().getSimpleName()))) {
-                            found.add(type.getSimpleName() + "." + m.getName());
+        java.util.Set<String> resources = new java.util.TreeSet<>();
+        // the program with its shipped extensions, and the example extension the tests build
+        for (String folder : java.util.List.of("target/classes", "target/test-classes")) {
+            java.nio.file.Path classes = java.nio.file.Path.of(folder);
+            try (java.util.stream.Stream<java.nio.file.Path> files = java.nio.file.Files.walk(classes)) {
+                for (java.nio.file.Path f : files.filter(x -> x.toString().endsWith(".class"))
+                        .filter(x -> folder.equals("target/classes")
+                                || classes.relativize(x).startsWith(java.nio.file.Path.of("app/dispofold/plugins")))
+                        .toList()) {
+                    String name = classes.relativize(f).toString().replace(java.io.File.separatorChar, '.')
+                            .replaceAll("\\.class$", "");
+                    Class<?> type = Class.forName(name, false, getClass().getClassLoader());
+                    if (!type.isAnnotationPresent(jakarta.ws.rs.Path.class)) {
+                        continue;
+                    }
+                    resources.add(type.getSimpleName());
+                    for (java.lang.reflect.Method m : type.getDeclaredMethods()) {
+                        boolean noBody = m.isAnnotationPresent(jakarta.ws.rs.GET.class)
+                                || m.isAnnotationPresent(jakarta.ws.rs.HEAD.class)
+                                || m.isAnnotationPresent(jakarta.ws.rs.DELETE.class)
+                                || m.isAnnotationPresent(jakarta.ws.rs.OPTIONS.class);
+                        for (java.lang.reflect.Parameter p : m.getParameters()) {
+                            if (noBody && !CONTEXT.contains(p.getType()) && java.util.Arrays.stream(
+                                    p.getAnnotations()).noneMatch(a -> NOT_BODY.contains(a.annotationType()
+                                            .getSimpleName()))) {
+                                found.add(type.getSimpleName() + "." + m.getName());
+                            }
                         }
                     }
                 }
             }
         }
+        assertThat(resources).contains("BackupResource", "BeispielResource");
         assertThat(found).isEmpty();
     }
 

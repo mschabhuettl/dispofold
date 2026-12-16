@@ -604,13 +604,118 @@ class BackupFileTest {
         sealer.counter = BackupFile.MAX_BLOCKS;
         assertThatThrownBy(sealer::end).isInstanceOf(BackupFile.Refused.class)
                 .satisfies(e -> assertThat(((BackupFile.Refused) e).refusal.code()).isEqualTo("backup.tooLarge"));
-        BackupFile.Opener opener = new BackupFile.Opener(new java.io.ByteArrayInputStream(new byte[16]),
+        // a correctly sealed last block at the counter that is refused: only the counter stops it
+        javax.crypto.Cipher gcm = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+        gcm.init(javax.crypto.Cipher.ENCRYPT_MODE, new javax.crypto.spec.SecretKeySpec(new byte[32], "AES"),
+                new javax.crypto.spec.GCMParameterSpec(BackupFile.TAG * 8,
+                        BackupFile.nonce(new byte[8], BackupFile.MAX_BLOCKS)));
+        gcm.updateAAD(BackupFile.aad(new byte[32], BackupFile.MAX_BLOCKS, true));
+        byte[] block = gcm.doFinal(new byte[] { 1, 2, 3 });
+        BackupFile.Opener opener = new BackupFile.Opener(new java.io.ByteArrayInputStream(block),
                 new javax.crypto.spec.SecretKeySpec(new byte[32], "AES"), new byte[8], new byte[32]);
         opener.counter = BackupFile.MAX_BLOCKS;
         assertThatThrownBy(opener::read).isInstanceOf(BackupFile.Refused.class)
                 .satisfies(e -> assertThat(((BackupFile.Refused) e).refusal.code()).isEqualTo("backup.unreadable"));
         // and the limits keep the counter below 2^32
         assertThat(BackupFile.MAX_BLOCKS).isLessThanOrEqualTo(1L << 32);
+    }
+
+    @Test
+    void zip64MarkersAreNotTakenAsSizesWithoutThePassword() throws Exception {
+        Path file = write(random(5000));
+        byte[] b = Files.readAllBytes(file);
+        int central = b.length - BackupFile.END - BackupFile.CENTRAL_SIZE;
+        java.nio.ByteBuffer.wrap(b).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                .putInt(central + BackupFile.CENTRAL + BackupFile.MANIFEST.length() + 24, -1)
+                .putInt(central - BackupFile.DESCRIPTOR + 12, -1);
+        Path changed = Files.write(dir.resolve("zip64.dfsicherung"), b);
+        refused("backup.invalid", () -> BackupFile.LIMITS.header(changed, "10"));
+    }
+
+    @Test
+    void aManifestInAnotherEncodingThanUtf8OrAfterSpaceIsRefused() throws Exception {
+        Path file = write(random(100));
+        byte[] m = entries(file).get(BackupFile.MANIFEST);
+        String text = new String(m, StandardCharsets.UTF_8);
+        byte[] bom = { (byte) 0xEF, (byte) 0xBB, (byte) 0xBF };
+        byte[] withBom = Arrays.copyOf(bom, bom.length + m.length);
+        System.arraycopy(m, 0, withBom, bom.length, m.length);
+        for (byte[] other : java.util.List.of(withBom, text.getBytes(StandardCharsets.UTF_16LE),
+                text.getBytes(StandardCharsets.UTF_16), text.getBytes(java.nio.charset.Charset.forName("UTF-32BE")),
+                (" " + text).getBytes(StandardCharsets.UTF_8))) {
+            Map<String, byte[]> e = entries(file);
+            e.put(BackupFile.MANIFEST, other);
+            Path changed = zip(e);
+            refused("backup.invalid", () -> BackupFile.LIMITS.header(changed, "10"));
+        }
+    }
+
+    @Test
+    void aManifestOfALaterVersionIsNewerWhateverElseItChanges() throws Exception {
+        Path file = write(random(100));
+        java.util.List<java.util.function.Consumer<ObjectNode>> later = java.util.List.of(
+                m -> m.put("version", 2),
+                m -> ((ObjectNode) m.put("version", 2).path("kdf")).put("name", "Argon2id"),
+                m -> m.put("version", 2).remove("cipher"),
+                m -> m.put("version", 2).put("extra", true).remove("tables"),
+                m -> m.put("version", 2).put("program", "?").put("schema", "x").put("created", "gestern"),
+                m -> m.put("version", new java.math.BigInteger("2147483648")),
+                m -> m.put("version", new java.math.BigInteger("99999999999999999999")));
+        for (java.util.function.Consumer<ObjectNode> change : later) {
+            Path changed = manifest(file, change);
+            refused("backup.newer", () -> BackupFile.LIMITS.header(changed, "10"));
+            refused("backup.newer", () -> BackupFile.LIMITS.read(changed, PASSWORD, "10", DRAIN));
+        }
+        java.util.List<java.util.function.Consumer<ObjectNode>> invalid = java.util.List.of(
+                m -> m.put("version", 0), m -> m.put("version", -1), m -> m.put("version", "2"),
+                m -> m.put("version", 1.5), m -> m.remove("version"), m -> m.put("format", "x").put("version", 2));
+        for (java.util.function.Consumer<ObjectNode> change : invalid) {
+            Path changed = manifest(file, change);
+            refused("backup.invalid", () -> BackupFile.LIMITS.header(changed, "10"));
+        }
+    }
+
+    @Test
+    void aPasswordIsWellFormedUnicodeOfAtMost1024BytesInUtf8() throws Exception {
+        String max = "\u00e9".repeat(512);
+        BackupService.checkPassword(max);
+        refused("backup.passwordLong", () -> BackupService.checkPassword(max + "a"));
+        refused("backup.passwordInvalid", () -> BackupService.checkPassword("ein langes Passwort\uD800"));
+        refused("backup.passwordInvalid", () -> BackupService.checkPassword("\uDC00ein langes Passwort"));
+        java.util.Base64.Encoder b64 = java.util.Base64.getEncoder();
+        assertThat(BackupService.password(b64.encodeToString(max.getBytes(StandardCharsets.UTF_8)))).isEqualTo(max);
+        refused("backup.passwordLong",
+                () -> BackupService.password(b64.encodeToString((max + "a").getBytes(StandardCharsets.UTF_8))));
+        // a lone surrogate in UTF-8 form (CESU) is no UTF-8
+        byte[] lone = "ein langes Passwort".getBytes(StandardCharsets.UTF_8);
+        byte[] cesu = Arrays.copyOf(lone, lone.length + 3);
+        cesu[lone.length] = (byte) 0xED;
+        cesu[lone.length + 1] = (byte) 0xA0;
+        cesu[lone.length + 2] = (byte) 0x80;
+        refused("backup.passwordInvalid", () -> BackupService.password(b64.encodeToString(cesu)));
+    }
+
+    @Test
+    void theWriterRefusesWhatItsOwnReaderWouldRefuse() {
+        java.util.Map<String, Long> many = new java.util.TreeMap<>();
+        for (int i = 0; i <= BackupFile.MAX_TABLES; i++) {
+            many.put("t" + i, 0L);
+        }
+        for (Header h : java.util.List.of(
+                new Header(HEADER.created(), "0.58 0", "10", "server", Map.of()),
+                new Header(HEADER.created(), "0.58.0", "10", "server", Map.of("Dataset", 1L)),
+                new Header(HEADER.created(), "0.58.0", "10", "server", many),
+                new Header(HEADER.created(), "0.58.0", "10.x", "server", Map.of()))) {
+            assertThatThrownBy(() -> write(BackupFile.LIMITS, PASSWORD, h, new byte[0])).as(h.toString())
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Test
+    void aFullDiskIsNamedWhenAnUploadIsReceived() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(Files.exists(Path.of("/dev/full")), "Linux");
+        refused("backup.noSpace", () -> BackupService.receive(new java.io.ByteArrayInputStream(new byte[100_000]),
+                Path.of("/dev/full")));
     }
 
     /** Runs the independent decoder on {@code file} with {@code password} as its exact input. */
@@ -686,6 +791,13 @@ class BackupFileTest {
         renamed.put(BackupFile.MANIFEST, e.get(BackupFile.MANIFEST));
         renamed.put("payload.dat", e.get(BackupFile.PAYLOAD));
         cases.put("entries", zip(renamed));
+        Map<String, byte[]> swapped = new LinkedHashMap<>();
+        swapped.put(BackupFile.PAYLOAD, e.get(BackupFile.PAYLOAD));
+        swapped.put(BackupFile.MANIFEST, e.get(BackupFile.MANIFEST));
+        Path other = zip(swapped);
+        refused("backup.invalid", () -> BackupFile.LIMITS.header(other, "10"));
+        Process swappedRun = decode(other, password);
+        assertThat(finish(swappedRun, new byte[1][])).contains("refused: entries");
         // checked blocks with more after the end of the zlib stream
         byte[] stream = zlib("{}".getBytes(StandardCharsets.UTF_8));
         cases.put("zlib", sealed(Arrays.copyOf(stream, stream.length + 1)));

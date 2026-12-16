@@ -66,6 +66,8 @@ public final class BackupTables {
 
     /** Columns per table at most. */
     static final int MAX_COLUMNS = 256;
+    /** The characters of the values a batch of the load holds before it is sent. */
+    static final long BATCH_CHARACTERS = MAX_VALUE;
     /** Rows fetched per step from the database while writing. */
     /** Rows per step of the cursor: one, as a single row may carry values of up to {@link #MAX_VALUE} each. */
     static final int FETCH = 1;
@@ -141,6 +143,11 @@ public final class BackupTables {
      * with an {@link IllegalArgumentException} as soon as it is read; the caller rolls back.
      */
     public static void load(Connection c, String schema, JsonParser p) throws SQLException, IOException {
+        load(c, schema, p, BATCH_CHARACTERS);
+    }
+
+    /** As {@link #load(Connection, String, JsonParser)}, a batch sent once its values reach {@code batchCharacters}. */
+    static void load(Connection c, String schema, JsonParser p, long batchCharacters) throws SQLException, IOException {
         List<String> known = tables(c, schema);
         expect(p, JsonToken.START_OBJECT);
         expectField(p, "tables");

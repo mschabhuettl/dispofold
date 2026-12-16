@@ -49,12 +49,19 @@ public class BackupResource {
     public record Request(String password) {
     }
 
+    /** Tests only: runs when a backup request reaches this method, before anything else. */
+    static volatile Runnable beforeHandler;
+
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
     @jakarta.ws.rs.Produces(MediaType.APPLICATION_OCTET_STREAM)
     public Response backup(Request request) throws IOException, SQLException {
         // the file goes and the turn is free when the response ends, also if it never reaches the writer and if the
         // client left while the backup was written (the handler comes first: an end before it is not told again)
+        Runnable before = beforeHandler;
+        if (before != null) {
+            before.run();
+        }
         AtomicReference<BackupService.Download> written = new AtomicReference<>();
         AtomicBoolean ended = new AtomicBoolean();
         context.addEndHandler(done -> {
