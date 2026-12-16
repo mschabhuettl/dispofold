@@ -499,7 +499,7 @@ apt mit „404 Not Found“ oder „Mirror sync in progress“ von einem Server 
 Gleichstand: kein Fehler in Dispofold, den Job später neu starten. Ähnlich bei Docker Hub: Die Runner von GitHub
 bringen eine eigene Anmeldung bei Docker Hub mit, und lehnt Docker Hub sie ab („unauthorized: incorrect username or
 password“, „toomanyrequests“, „failed to fetch oauth token“), zieht `scripts/ci/pull-image.sh` die Images der Tests
-(Job `compose`, die Container von `flatpak-remote`) gleich ohne Anmeldung und im dritten Versuch über den Spiegel
+(Jobs `compose` und `backend`, die Container von `flatpak-remote`) gleich ohne Anmeldung und im dritten Versuch über den Spiegel
 `mirror.gcr.io`. Endet der Job mit „Docker Hub refused the runner after 3 attempts; external, re-run later“, den Job
 später neu starten.
 

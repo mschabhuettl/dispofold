@@ -251,6 +251,9 @@ check "pull: once over the mirror, the next image too, dockerd restarted once" \
 check "pull: remote-test-container.sh and the job compose pull through pull-image.sh before they start" \
   'grep -q "scripts/ci/pull-image.sh\" \"\$IMAGE\"" "$ROOT/flatpak/remote-test-container.sh" && awk "/^  compose:/{c=1} c && /pull-image.sh/{p=1} c && /docker compose up/{exit !p}" "$ROOT/.github/workflows/ci.yml"'
 
+check "pull: the job backend pulls the image of the Dev Services before the tests, and application.properties names one" \
+  'awk "/^  backend:/{c=1} c && /pull-image.sh/{p=1} c && /mvnw -B test/{exit !p}" "$ROOT/.github/workflows/ci.yml" && [ -n "$(sed -n "s/^quarkus.datasource.devservices.image-name=//p" "$ROOT/backend/src/main/resources/application.properties")" ]'
+
 # scripts/ci/hub-images.sh: what compose builds and starts from Docker Hub
 check "hub-images: the database and the FROM lines, without scratch" \
   '[ "$("$ROOT/scripts/ci/hub-images.sh" | cut -d@ -f1 | paste -sd" ")" = "postgres:17-alpine maven:3.9-eclipse-temurin-21 eclipse-temurin:21-jre-alpine node:22-alpine nginxinc/nginx-unprivileged:1.30-alpine" ] && [ "$("$ROOT/scripts/ci/hub-images.sh" | grep -c "@sha256:")" = 5 ]'
