@@ -98,40 +98,47 @@ public class BackupService {
         checkPassword(password);
         take();
         Download download = null;
+        boolean done = false;
         try {
-            Path file = tempFile("sichern-");
-            Header header;
-            try (Connection c = dataSource.getConnection(); OutputStream out = Files.newOutputStream(file)) {
-                download = new Download(file);
-                snapshot(c);
-                try {
-                    String tables = c.getSchema();
-                    header = new Header(Instant.now(), program, schema.programVersion(), edition(),
-                            counts(c, tables));
-                    BackupFile.LIMITS.write(out, password, header, content -> {
-                        try (JsonGenerator g = BackupTables.FACTORY.createGenerator(content)) {
-                            BackupTables.dump(c, tables, g);
-                        } catch (SQLException e) {
-                            throw new IOException(e);
-                        }
-                    });
-                } finally {
-                    c.rollback();
-                }
-            }
-            download.created = header.created();
+            download = new Download(tempFile("sichern-"));
+            download.created = write(download.file, password).created();
             Runnable after = afterWrite;
             if (after != null) {
                 after.run();
             }
+            done = true;
             return download;
-        } catch (IOException | BackupException | SQLException | RuntimeException e) {
-            if (download != null) {
-                download.close();
-            } else {
-                turn.release();
+        } finally {
+            // whatever went wrong, an Error too: the file goes, the turn is free
+            if (!done) {
+                if (download != null) {
+                    download.close();
+                } else {
+                    turn.release();
+                }
             }
-            throw e;
+        }
+    }
+
+    /** Writes a backup of the current data under {@code password} into {@code file}; the caller holds the turn. */
+    Header write(Path file, String password) throws IOException, BackupException, SQLException {
+        try (Connection c = dataSource.getConnection(); OutputStream out = Files.newOutputStream(file)) {
+            snapshot(c);
+            try {
+                String tables = c.getSchema();
+                Header header = new Header(Instant.now(), program, schema.programVersion(), edition(),
+                        counts(c, tables));
+                BackupFile.LIMITS.write(out, password, header, content -> {
+                    try (JsonGenerator g = BackupTables.FACTORY.createGenerator(content)) {
+                        BackupTables.dump(c, tables, g);
+                    } catch (SQLException e) {
+                        throw new IOException(e);
+                    }
+                });
+                return header;
+            } finally {
+                c.rollback();
+            }
         }
     }
 
@@ -213,22 +220,29 @@ public class BackupService {
     }
 
     /** At start: removes what an earlier run left in the folder of the temporary files (only its own files). */
-    void onStart(@Observes StartupEvent event) throws IOException {
+    void onStart(@Observes StartupEvent event) {
         cleanTemporary();
     }
 
-    void cleanTemporary() throws IOException {
+    void cleanTemporary() {
         if (!Files.isDirectory(temp)) {
             return;
         }
+        // what cannot be removed stays; the start goes on
         try (DirectoryStream<Path> files = Files.newDirectoryStream(temp, "*.dfsicherung")) {
             for (Path f : files) {
                 String name = f.getFileName().toString();
                 if (PREFIXES.stream().anyMatch(name::startsWith)
                         && Files.isRegularFile(f, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
-                    Files.delete(f);
+                    try {
+                        Files.delete(f);
+                    } catch (IOException e) {
+                        LOG.warnf("Temporary backup file %s not removed: %s", f, e.getMessage());
+                    }
                 }
             }
+        } catch (IOException | java.nio.file.DirectoryIteratorException e) {
+            LOG.warnf("Folder of temporary backup files %s not cleared: %s", temp, e.getMessage());
         }
     }
 
@@ -275,6 +289,10 @@ public class BackupService {
         byte[] bytes = null;
         try {
             bytes = Base64.getDecoder().decode(header);
+            // with its padding and nothing else: the one form of these bytes
+            if (!Base64.getEncoder().encodeToString(bytes).equals(header)) {
+                throw BackupFile.invalid("Passwort");
+            }
             return StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
                     .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString();
         } catch (IllegalArgumentException | CharacterCodingException e) {

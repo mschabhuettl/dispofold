@@ -338,10 +338,12 @@ der Werte bekommt eine neue `version`, damit ältere Programme sie mit `backup.n
 **Datei:** höchstens 1 GiB (`BackupFile.MAX_FILE`). Ein ZIP mit genau den Einträgen `manifest.json` und
 `payload.bin` in dieser Reihenfolge, beide mit dem Verfahren Deflate (8), Version 2.0 (20, auch als „erstellt
 von“), den Flags `0x0808` (Namen in UTF-8, Größen und Prüfsumme in einem Datendeskriptor mit Signatur hinter den
-Daten; im lokalen Kopf stehen Prüfsumme und Größen auf 0), ohne Extrafelder, Kommentare, Verschlüsselung und ZIP64.
+Daten; im lokalen Kopf stehen Prüfsumme und Größen auf 0), ohne Extrafelder, Kommentare, Verschlüsselung und ZIP64;
+Datei-Attribute (intern und extern) und Nummer der Disk sind 0, Datum und Uhrzeit werden nicht geprüft.
 Der erste lokale Kopf steht am Anfang der Datei, die Einträge folgen lückenlos, danach das zentrale Verzeichnis (zwei
 Einträge, 116 Byte) und der Endsatz ohne Kommentar am Ende der Datei. Namen, Größen und Prüfsummen von lokalem Kopf,
-Datendeskriptor und zentralem Verzeichnis stimmen überein, die Prüfsumme (CRC-32) passt zu den entpackten Daten.
+Datendeskriptor und zentralem Verzeichnis stimmen überein (sonst `backup.invalid`), die Prüfsumme (CRC-32) passt zu
+den entpackten Daten.
 Der Kopf ist entpackt höchstens 64 KiB groß.
 
 **Kopf** (`manifest.json`, UTF-8, ohne Passwort lesbar, aber erst nach dem ersten geprüften Block verwendet):
@@ -399,8 +401,8 @@ folgt nichts mehr. Block `i` (ab 0) wird mit dem AES-Schlüssel AES-256-GCM-vers
   Trennzeichen; jeder volle Block ist also `blockSize + 16` Byte lang, der letzte ist der Rest (mindestens 16 Byte).
 
 Ein geänderter Kopf, ein vertauschter, fehlender, angehängter oder abgeschnittener Block, Blöcke aus einer anderen
-Sicherung, eine falsche Prüfsumme im ZIP oder ein unvollständiger zlib-Strom lassen die Datei als beschädigt
-gelten (`backup.unreadable`). Entpackt höchstens 4096 MiB (`BackupFile.MAX_PLAIN`, sonst `backup.tooLarge`,
+Sicherung, Daten eines Eintrags, die nicht zu ihrer Prüfsumme passen, oder ein unvollständiger zlib-Strom lassen
+die Datei als beschädigt gelten (`backup.unreadable`). Entpackt höchstens 4096 MiB (`BackupFile.MAX_PLAIN`, sonst `backup.tooLarge`,
 beim Schreiben wie beim Lesen).
 
 **Klartext:** ein JSON-Dokument (UTF-8) mit den Zeilen aller Tabellen. Die Tabellen stehen nach Namen geordnet, die
