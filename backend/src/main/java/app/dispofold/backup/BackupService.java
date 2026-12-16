@@ -187,6 +187,7 @@ public class BackupService {
             throws IOException, BackupException, SQLException {
         String password = password(passwordHeader);
         take();
+        long start = System.nanoTime();
         try {
             Path file = tempFile("pruefen-");
             try {
@@ -205,6 +206,8 @@ public class BackupService {
                     Header header = schema.stage(file, password);
                     Map<String, Object> result = result(header, true);
                     result.put("tables", new TreeMap<>(header.tables()));
+                    // a large backup takes a while: the answer says how long
+                    result.put("millis", (System.nanoTime() - start) / 1_000_000);
                     return result;
                 } finally {
                     schema.drop();

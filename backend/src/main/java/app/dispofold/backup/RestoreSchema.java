@@ -14,6 +14,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
 import org.flywaydb.core.Flyway;
+import org.flywaydb.core.api.FlywayException;
 import org.flywaydb.core.api.MigrationVersion;
 
 import com.fasterxml.jackson.core.JsonParser;
@@ -122,14 +123,34 @@ public class RestoreSchema {
         }
     }
 
-    private void migrate(MigrationVersion target) throws SQLException {
+    /** Whether {@code e} comes from a database user without the right to create a schema (PostgreSQL 42501). */
+    static boolean noCreateRight(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof SQLException s && "42501".equals(s.getSQLState())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void migrate(MigrationVersion target) throws SQLException, IOException {
         String schema;
         try (Connection c = dataSource.getConnection()) {
             // Flyway quotes the name: as the database stores the unquoted one used everywhere else
             schema = BackupTables.identifier(c.getMetaData(), SCHEMA);
         }
         // the program's configuration (with the migrations found at build time), on the auxiliary schema
-        Flyway.configure(flyway.getConfiguration().getClassLoader()).configuration(flyway.getConfiguration())
-                .schemas(schema).defaultSchema(schema).createSchemas(true).target(target).load().migrate();
+        try {
+            Flyway.configure(flyway.getConfiguration().getClassLoader()).configuration(flyway.getConfiguration())
+                    .schemas(schema).defaultSchema(schema).createSchemas(true).target(target).load().migrate();
+        } catch (FlywayException e) {
+            if (noCreateRight(e)) {
+                // a database of its own whose user may not create a schema: docs/betrieb.md names the GRANT
+                throw new BackupFile.Refused(new BackupException("backup.noCreateRight", Map.of(),
+                        "Der Benutzer der Datenbank darf kein Schema anlegen (Recht CREATE), das Prüfen und"
+                                + " Wiederherstellen brauchen es"));
+            }
+            throw e;
+        }
     }
 }

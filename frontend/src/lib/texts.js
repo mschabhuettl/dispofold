@@ -1774,6 +1774,7 @@ export const TEXTS = {
   'error.backup.newer': 'Die Sicherung stammt von einer neueren Version von Dispofold ({program}). Bitte zuerst Dispofold aktualisieren.',
   'error.backup.tooLarge': 'Die Sicherung ist zu groß (höchstens 1 GiB).',
   'error.backup.valueTooLarge': 'Ein Wert in {table}.{column} ist mit {length} Zeichen zu lang für eine Sicherung (höchstens {maxValue}). Bitte melden Sie das.',
+  'error.backup.noCreateRight': 'Der Benutzer der Datenbank darf kein Schema anlegen. Prüfen und Wiederherstellen brauchen das Recht CREATE auf die Datenbank (siehe Betriebsanleitung).',
   'error.backup.noTempDir': 'Im Ordner für Sicherungen ({path}) lässt sich keine Datei anlegen. Bei Docker fehlt wohl das Volume dispofold-tmp (siehe Betriebsanleitung, Update).',
   'error.backup.busy': 'Gerade läuft eine andere Sicherung, Prüfung oder Änderung der Daten. Bitte gleich noch einmal versuchen.',
   'error.backup.solving': 'Ein Plan wird gerade berechnet. Erst danach lässt sich wiederherstellen.',

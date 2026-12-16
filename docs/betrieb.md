@@ -169,8 +169,10 @@ eine Begrenzung je Benutzeradresse braucht, richtet sie im Proxy ein.
   Docker-Host dafür rund 1 GiB frei halten.
 - `db` ist das offizielle PostgreSQL-Image ohne diese Einschränkungen; es ist von außen nicht erreichbar.
 - Prüfen und Wiederherstellen einer Vollsicherung legen in der Datenbank kurz das Schema `dispofold_restore` an und
-  entfernen es wieder. Mit einer eigenen PostgreSQL-Datenbank statt `db` braucht der Benutzer des Backends dafür das
-  Recht `CREATE` auf die Datenbank (der Besitzer der Datenbank hat es).
+  entfernen es wieder; die echten Tabellen berührt eine Prüfung nicht. Mit einer eigenen PostgreSQL-Datenbank statt
+  `db` braucht der Benutzer des Backends dafür das Recht `CREATE` auf die Datenbank (der Besitzer der Datenbank hat
+  es), sonst lehnt das Programm beides mit `backup.noCreateRight` ab. Erteilen, als Besitzer oder Administrator der
+  Datenbank: `GRANT CREATE ON DATABASE dienstplanung TO dienstplanung;` (mit den eigenen Namen).
 - nginx setzt eine Content-Security-Policy, `X-Frame-Options: DENY` und `X-Content-Type-Options: nosniff`.
 - Die Images sind an die Version (`TAG`) gebunden, die Basis-Images mit Digest.
 

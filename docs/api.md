@@ -440,7 +440,7 @@ Nur für `planner`. Format der Datei: `docs/datenformat.md`, „Vollsicherung“
 | Methode | Pfad | Beschreibung |
 |---|---|---|
 | `POST` | `/api/backup` | Body `{ "password" }` (mindestens 12 Zeichen): Datei-Download `Dispofold-Sicherung-<JJJJ-MM-TT-HHMM>.dfsicherung` (Zeitpunkt aus dem Kopf der Sicherung, Ortszeit des Programms; `Cache-Control: no-store`) mit allen Daten, aus einem Stand der Datenbank (das Programm läuft weiter); das Passwort speichert Dispofold nirgends |
-| `POST` | `/api/backup/check` | prüft eine Sicherung und ändert nichts. Body: die Datei (`application/octet-stream`, bis 1 GiB); Header `Dispofold-Password`: das Passwort als Base64 seiner UTF-8-Bytes (beides streng: anderes ist `backup.invalid`). Mit Passwort: `{ "format", "version", "created", "program", "schema", "edition", "verified": true, "tables": { "<Tabelle>": n } }`, nachdem die Sicherung so gelesen wurde wie beim Wiederherstellen (ins Hilfsschema, siehe unten, das danach wieder entfernt wird): Was die Prüfung besteht, lässt sich wiederherstellen. Ohne Passwort nur, ob dieses Programm die Datei lesen kann: `{ "format", "version", "verified": false }` oder `backup.newer` bzw. `backup.invalid`; nichts aus dem Kopf, solange kein Block geprüft ist |
+| `POST` | `/api/backup/check` | prüft eine Sicherung und ändert an den Daten nichts. Body: die Datei (`application/octet-stream`, bis 1 GiB); Header `Dispofold-Password`: das Passwort als Base64 seiner UTF-8-Bytes (beides streng: anderes ist `backup.invalid`). Mit Passwort: `{ "format", "version", "created", "program", "schema", "edition", "verified": true, "tables": { "<Tabelle>": n }, "millis" }`, nachdem die Sicherung so gelesen wurde wie beim Wiederherstellen: Dafür schreibt die Prüfung in die Datenbank, in das Hilfsschema (siehe unten), das danach wieder entfernt wird; die echten Tabellen bleiben unberührt. Was die Prüfung besteht, lässt sich wiederherstellen. Bei einer großen Sicherung dauert das so lange wie das Wiederherstellen; `millis` nennt die Dauer. Wie das Wiederherstellen nur für Planerinnen und Planer. Ohne Passwort nur, ob dieses Programm die Datei lesen kann: `{ "format", "version", "verified": false }` oder `backup.newer` bzw. `backup.invalid`; nichts aus dem Kopf, solange kein Block geprüft ist |
 | `POST` | `/api/backup/restore` | ersetzt alle Daten durch die einer Sicherung. Body und Header wie bei `check`, das Passwort ist Pflicht. Antwort wie bei `check` (immer `verified: true`), dazu `autoBackup`: der Name der Sicherung der ersetzten Daten oder `null` (siehe unten) |
 
 Die Rolle wird geprüft, bevor der Body angenommen wird. Es läuft immer nur eine Sicherung, Prüfung oder
@@ -646,6 +646,7 @@ Vollsicherung:
 | `backup.tooLarge` | 413 | `maxFile` |
 | `backup.valueTooLarge` | 500 | `table`, `column`, `length`, `maxValue` (ein Wert der Daten, beim Sichern; ein Fehler des Programms) |
 | `backup.noTempDir` | 503 | `path`: der Ordner für die temporäre Datei, in dem sich keine anlegen lässt |
+| `backup.noCreateRight` | 503 | (der Benutzer der Datenbank darf das Hilfsschema nicht anlegen, siehe docs/betrieb.md) |
 | `backup.busy`, `backup.solving` | 409 | |
 | `backup.autoFailed` | 500 | |
 
