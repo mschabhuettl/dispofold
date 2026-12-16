@@ -222,6 +222,21 @@ try {
     && await page.evaluate(() => document.activeElement?.id) === 'backup-reload');
   await shot('15-verbindung-abgebrochen');
   await page.unroute('**/api/backup/restore');
+  // the server itself does not know whether the change was kept (data.outcomeUnknown): open as well
+  await open();
+  const fourth = page.waitForEvent('download');
+  await create(PASSWORD);
+  await fourth;
+  await page.waitForSelector('#backup-create-status .alert:not(.alert-error)');
+  await checkFile(PASSWORD);
+  await page.check('#backup-restore-confirm');
+  await page.route('**/api/backup/restore', (r) => r.fulfill({ status: 500, contentType: 'application/json',
+    body: JSON.stringify({ code: 'data.outcomeUnknown', params: {}, error: 'unknown' }) }));
+  await page.click('#backup-restore-run');
+  await page.waitForSelector('#backup-restore-unknown, #backup-restore-status .alert-error');
+  check('restore, data.outcomeUnknown: the outcome open, nothing to start again', await page.locator('#backup-restore-unknown').count() === 1
+    && await page.locator('#backup-restore-run').isDisabled());
+  await page.unroute('**/api/backup/restore');
   await context.close();
 
   // the desktop program: the backup of the replaced data, no backup needed first
