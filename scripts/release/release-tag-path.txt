@@ -1436,6 +1436,7 @@ jobs:
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       - name: Build dependencies
         run: |
+          "$GITHUB_WORKSPACE"/scripts/ci/apt-sources.sh
           sudo apt-get update -qq
           sudo apt-get install -y -qq libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev \
             patchelf file jq
@@ -1525,6 +1526,7 @@ jobs:
       - name: Test tools, no libfuse2 (FUSE 3 only for --fuse)
         if: matrix.image == '' || matrix.image == '--fuse'
         run: |
+          "$GITHUB_WORKSPACE"/scripts/ci/apt-sources.sh
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb xauth dbus-x11 jq xdotool x11-utils libegl1 libgl1 libgl1-mesa-dri libgbm1 libfontconfig1 \
             libfreetype6 libharfbuzz0b libfribidi0 libx11-xcb1 libsm6
