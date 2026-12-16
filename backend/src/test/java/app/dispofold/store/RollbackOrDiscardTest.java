@@ -36,22 +36,12 @@ class RollbackOrDiscardTest {
     }
 
     @Test
-    void aRollbackThatFailsClosesAndDropsTheConnectionAndTheCauseStays() {
+    void aRollbackThatFailsClosesTheDriversConnectionAndTheCauseStays() {
         List<String> calls = new ArrayList<>();
         Exception cause = new IllegalStateException("cause");
         Store.rollbackOrDiscard(connection(calls, "rollback"), cause);
-        assertThat(calls).containsExactly("rollback", "unwrap", "close", "abort");
+        assertThat(calls).containsExactly("rollback", "unwrap", "close");
         assertThat(cause.getSuppressed()).extracting(Throwable::getMessage).containsExactly("rollback fails");
-    }
-
-    @Test
-    void closedTheConnectionIsAlsoWhenAbortingFails() {
-        List<String> calls = new ArrayList<>();
-        Exception cause = new IllegalStateException("cause");
-        Store.rollbackOrDiscard(connection(calls, "rollback", "abort"), cause);
-        assertThat(calls).containsExactly("rollback", "unwrap", "close", "abort");
-        assertThat(cause.getSuppressed()).extracting(Throwable::getMessage)
-                .containsExactly("rollback fails", "abort fails");
     }
 
     @Test

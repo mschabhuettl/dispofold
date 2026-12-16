@@ -31,7 +31,7 @@ public final class FailingConnections {
         ROLLBACK_AFTER,
         /** The rollback fails before it takes anything back. */
         ROLLBACK_BEFORE,
-        /** Closing the driver's own connection and aborting fail, and nothing is closed or aborted. */
+        /** Closing the driver's own connection fails, and nothing is closed. */
         DISCARD,
         /** Every INSERT of a statement fails, as when the connection breaks while copying. */
         INSERT,
@@ -84,9 +84,6 @@ public final class FailingConnections {
                 if (cm.getName().equals("rollback") && plain && f.contains(Fault.ROLLBACK_BEFORE)) {
                     broken.add(session(c));
                     throw new SQLException("rollback fails for the test");
-                }
-                if (cm.getName().equals("abort") && f.contains(Fault.DISCARD)) {
-                    throw new SQLException("abort fails for the test");
                 }
                 if (cm.getName().equals("unwrap") && f.contains(Fault.DISCARD)) {
                     Connection own = (Connection) call(c, cm, ca);

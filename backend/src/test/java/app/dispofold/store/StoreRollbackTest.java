@@ -112,7 +112,7 @@ class StoreRollbackTest {
     }
 
     @Test
-    void fiftyDroppedConnectionsLeaveThePoolWorkingAndNoSessionBehind() throws Exception {
+    void fiftyClosedConnectionsLeaveThePoolWorkingAndNoSessionBehind() throws Exception {
         store.savePeriod(period("2041-09"));
         long before = FailingConnections.sessions();
         fail(Fault.ROLLBACK_BEFORE);
@@ -121,9 +121,11 @@ class StoreRollbackTest {
                 store.savePeriod(period("2041-09"));
                 throw new IllegalStateException("forced");
             })).hasMessage("forced");
+            // the next call on the same thread gets a working connection, not the closed one
+            assertThat(store.period(YearMonth.parse("2041-09"))).isPresent();
         }
         ClientProxy.unwrap(store).dataSource = was;
-        // more than the pool holds: none of them is still taken, the next call gets a connection
+        // more than the pool holds (20): had one of them stayed taken, the pool would have run dry
         store.savePeriod(period("2041-09"));
         assertThat(broken).hasSize(50);
         await().atMost(Duration.ofSeconds(10)).until(() -> FailingConnections.sessions() <= before);
