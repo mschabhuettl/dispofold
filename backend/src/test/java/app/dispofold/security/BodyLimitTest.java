@@ -77,4 +77,81 @@ class BodyLimitTest {
             vertx.close().toCompletionStage().toCompletableFuture().get(20, TimeUnit.SECONDS);
         }
     }
+
+    /** The status of an HTTP/2 request; {@code body} null sends none (the stream ends with the headers). */
+    static int http2(HttpMethod method, String path, byte[] body) throws Exception {
+        Vertx vertx = Vertx.vertx();
+        try {
+            return vertx.createHttpClient(new HttpClientOptions().setProtocolVersion(HttpVersion.HTTP_2)
+                    .setHttp2ClearTextUpgrade(false)).request(method, RestAssured.port, "127.0.0.1", path)
+                    .compose(req -> {
+                        if (body == null) {
+                            req.end();
+                        } else {
+                            req.putHeader("Content-Type", "application/octet-stream");
+                            req.setChunked(true);
+                            req.end(Buffer.buffer(body));
+                        }
+                        return req.response();
+                    }).map(r -> {
+                        assertThat(r.version()).isEqualTo(HttpVersion.HTTP_2);
+                        return r.statusCode();
+                    }).toCompletionStage().toCompletableFuture().get(60, TimeUnit.SECONDS);
+        } finally {
+            vertx.close().toCompletionStage().toCompletableFuture().get(20, TimeUnit.SECONDS);
+        }
+    }
+
+    @Test
+    void overHttp2ARequestWithoutBodyIsFine() throws Exception {
+        // Quarkus pauses every request before the end of its stream is seen: a GET without body is not ended yet
+        // when the limit looks at it, so the refusal without a length is kept to the methods that carry bodies
+        assertThat(http2(HttpMethod.GET, "/api/me", null)).isEqualTo(200);
+        assertThat(http2(HttpMethod.POST, ORDINARY, new byte[1000])).isEqualTo(411);
+    }
+
+    @Test
+    void noEndpointReadsABodyOfAMethodWithoutBody() throws Exception {
+        // so a body sent with GET, HEAD, DELETE or OPTIONS (HTTP/2, without a length) is never taken into memory
+        java.util.List<String> found = new java.util.ArrayList<>();
+        java.nio.file.Path classes = java.nio.file.Path.of("target/classes");
+        try (java.util.stream.Stream<java.nio.file.Path> files = java.nio.file.Files.walk(classes)) {
+            for (java.nio.file.Path f : files.filter(x -> x.toString().endsWith(".class")).toList()) {
+                String name = classes.relativize(f).toString().replace(java.io.File.separatorChar, '.')
+                        .replaceAll("\\.class$", "");
+                Class<?> type = Class.forName(name, false, getClass().getClassLoader());
+                if (!type.isAnnotationPresent(jakarta.ws.rs.Path.class)) {
+                    continue;
+                }
+                for (java.lang.reflect.Method m : type.getDeclaredMethods()) {
+                    boolean noBody = m.isAnnotationPresent(jakarta.ws.rs.GET.class)
+                            || m.isAnnotationPresent(jakarta.ws.rs.HEAD.class)
+                            || m.isAnnotationPresent(jakarta.ws.rs.DELETE.class)
+                            || m.isAnnotationPresent(jakarta.ws.rs.OPTIONS.class);
+                    for (java.lang.reflect.Parameter p : m.getParameters()) {
+                        if (noBody && p.getAnnotations().length == 0 && !CONTEXT.contains(p.getType())) {
+                            found.add(type.getSimpleName() + "." + m.getName());
+                        }
+                    }
+                }
+            }
+        }
+        assertThat(found).isEmpty();
+    }
+
+    /** Parameters that are no body. */
+    static final java.util.Set<Class<?>> CONTEXT = java.util.Set.of(jakarta.ws.rs.core.SecurityContext.class,
+            jakarta.ws.rs.core.UriInfo.class, jakarta.ws.rs.core.HttpHeaders.class, jakarta.ws.rs.core.Request.class,
+            io.vertx.ext.web.RoutingContext.class, io.vertx.core.http.HttpServerRequest.class,
+            io.vertx.core.http.HttpServerResponse.class);
+
+    @Test
+    void theUpdateUploadHasTheUsualLimitInTheServerBuild() throws Exception {
+        // the update of the desktop program does not exist here: no exception from the 50 MB
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + RestAssured.port
+                + BodyLimit.UPDATE_FILE)).header("Content-Type", "application/octet-stream").expectContinue(true)
+                .POST(HttpRequest.BodyPublishers.ofByteArray(BIG)).build();
+        assertThat(HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build()
+                .send(request, HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(413);
+    }
 }

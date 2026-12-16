@@ -96,22 +96,41 @@ def gcm_open(keys, nonce, ciphertext, tag, aad):
         counter += 1
     return bytes(out)
 
+def refuse(case):
+    sys.stderr.write('refused: ' + case + '\n')
+    sys.exit(2)
+
 def main():
-    password = unicodedata.normalize('NFC', sys.stdin.read().rstrip('\n')).encode('utf-8')
+    # the password exactly as given: its UTF-8 bytes in NFC, nothing stripped
+    password = unicodedata.normalize('NFC', sys.stdin.buffer.read().decode('utf-8')).encode('utf-8')
     with zipfile.ZipFile(sys.argv[1]) as z:
-        assert sorted(z.namelist()) == ['manifest.json', 'payload.bin'], z.namelist()
+        if [i.filename for i in z.infolist()] != ['manifest.json', 'payload.bin']:
+            refuse('entries')
         raw = z.read('manifest.json')
         payload = z.read('payload.bin')
     manifest = json.loads(raw)
     assert manifest['format'] == 'dispofold/backup' and manifest['version'] == 1
     kdf, cipher = manifest['kdf'], manifest['cipher']
     assert kdf['name'] == 'PBKDF2-HMAC-SHA256' and cipher['name'] == 'AES-256-GCM'
+    if not 600000 <= kdf['iterations'] <= 2000000 or cipher['blockSize'] != 1048576:
+        refuse('iterations')
     import base64
-    key = hashlib.pbkdf2_hmac('sha256', password, base64.b64decode(kdf['salt']), kdf['iterations'], 32)
+    import hmac
+    master = hashlib.pbkdf2_hmac('sha256', password, base64.b64decode(kdf['salt'], validate=True),
+                                 kdf['iterations'], 32)
+    key = hmac.new(master, b'dispofold/backup 1 encryption', 'sha256').digest()
+    check_key = hmac.new(master, b'dispofold/backup 1 check key', 'sha256').digest()
+    check = hmac.new(check_key, b'dispofold/backup 1 password check', 'sha256').digest()
+    if not hmac.compare_digest(check, base64.b64decode(kdf['check'], validate=True)):
+        refuse('password')
     keys = expand_key(key)
-    prefix = base64.b64decode(cipher['noncePrefix'])
+    prefix = base64.b64decode(cipher['noncePrefix'], validate=True)
     block = cipher['blockSize']
     digest = hashlib.sha256(raw).digest()
+    # every block but the last is full (blockSize + 16 bytes); the last holds at least its tag
+    rest = len(payload) % (block + 16)
+    if not payload or 0 < rest < 16:
+        refuse('block')
     plain = bytearray()
     offset = 0
     counter = 0

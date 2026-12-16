@@ -5,7 +5,6 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
-import java.time.Instant;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -21,12 +20,15 @@ import jakarta.ws.rs.core.StreamingOutput;
 import app.dispofold.api.ApiErrors;
 import app.dispofold.store.Writes;
 import io.smallrye.common.annotation.Blocking;
+import io.vertx.ext.web.RoutingContext;
 
 /**
  * Full backup (docs/api.md): {@code POST /api/backup} with {@code {"password"}} answers the file
  * ({@code Dispofold-Sicherung-<JJJJ-MM-TT-HHMM>.dfsicherung}); {@code POST /api/backup/check} with the file as the
  * body and optionally the password (header {@value #PASSWORD}, Base64 of its UTF-8 bytes) checks it and changes
- * nothing. Planners only; the role is checked before the body is read, which goes into a temporary file.
+ * nothing; {@code POST /api/backup/restore} likewise, with the password, replaces all data with those of the file.
+ * Planners only; the role is checked before the body is read, which goes into a temporary file. One backup, check
+ * or restore at a time (409 backup.busy).
  */
 @jakarta.ws.rs.Path("/api/backup")
 @RolesAllowed("planner")
@@ -46,6 +48,9 @@ public class BackupResource {
     @Inject
     RestoreService restorer;
 
+    @Inject
+    RoutingContext context;
+
     public record Request(String password) {
     }
 
@@ -54,29 +59,30 @@ public class BackupResource {
     @Consumes(MediaType.APPLICATION_JSON)
     @jakarta.ws.rs.Produces(MediaType.APPLICATION_OCTET_STREAM)
     public Response backup(Request request) throws IOException, SQLException {
-        Path file;
+        BackupService.Download download;
         try {
-            file = service.backup(request == null ? null : request.password());
+            download = service.backup(request == null ? null : request.password());
         } catch (BackupException e) {
             throw error(e);
         }
+        // the file goes and the turn is free when the response ends, also if it never reaches the writer
+        context.addEndHandler(done -> download.close());
         StreamingOutput body = out -> {
-            try {
-                Files.copy(file, out);
-            } finally {
-                Files.deleteIfExists(file);
+            try (download) {
+                Files.copy(download.file(), out);
             }
         };
         return Response.ok(body, MediaType.APPLICATION_OCTET_STREAM)
-                .header("Content-Disposition", "attachment; filename=\"" + BackupService.fileName(Instant.now()) + "\"")
-                .build();
+                .header("Content-Disposition",
+                        "attachment; filename=\"" + BackupService.fileName(download.created()) + "\"")
+                .header("Cache-Control", "no-store").build();
     }
 
     @POST
     @jakarta.ws.rs.Path("check")
     @Consumes(MediaType.APPLICATION_OCTET_STREAM)
     @jakarta.ws.rs.Produces(MediaType.APPLICATION_JSON)
-    public Object check(@HeaderParam(PASSWORD) String password, InputStream body) throws IOException {
+    public Object check(@HeaderParam(PASSWORD) String password, InputStream body) throws IOException, SQLException {
         try {
             return service.check(password, body);
         } catch (BackupException e) {

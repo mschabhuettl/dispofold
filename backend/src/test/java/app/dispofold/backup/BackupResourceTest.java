@@ -2,6 +2,7 @@ package app.dispofold.backup;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.anyOf;
 import static org.hamcrest.Matchers.is;
@@ -49,6 +50,9 @@ class BackupResourceTest {
 
     @Inject
     RestoreSchema schema;
+
+    @Inject
+    BackupService service;
 
     @ConfigProperty(name = "dispofold.backup.temp-dir")
     Path temp;
@@ -109,20 +113,20 @@ class BackupResourceTest {
     }
 
     @Test
-    void withoutThePasswordTheCheckShowsTheUnverifiedHeaderOnly() throws Exception {
+    void withoutThePasswordTheCheckAnswersOnlyThatTheProgramCanReadTheFile() throws Exception {
         byte[] file = backup();
         JsonNode checked = mapper.readTree(given().contentType("application/octet-stream").body(file)
                 .post("/api/backup/check").then().statusCode(200).extract().asString());
-        assertThat(checked.path("verified").asBoolean()).isFalse();
-        assertThat(checked.has("created")).isTrue();
-        assertThat(checked.has("tables")).isFalse();
+        // nothing of the manifest is verified yet: no date, program, schema, edition or tables
+        assertThat(checked).isEqualTo(mapper.readTree("{\"format\":\"dispofold/backup\",\"version\":1,"
+                + "\"verified\":false}"));
     }
 
     @Test
     void aWrongPasswordAGarbageFileAndANewerBackupAreRefused() throws Exception {
         byte[] file = backup();
         given().contentType("application/octet-stream").header(BackupResource.PASSWORD, header(PASSWORD + "x"))
-                .body(file).post("/api/backup/check").then().statusCode(400).body("code", equalTo("backup.unreadable"));
+                .body(file).post("/api/backup/check").then().statusCode(400).body("code", equalTo("backup.password"));
         given().contentType("application/octet-stream").header(BackupResource.PASSWORD, header(PASSWORD))
                 .body("kein ZIP".getBytes(StandardCharsets.UTF_8)).post("/api/backup/check").then().statusCode(400)
                 .body("code", equalTo("backup.invalid"));
@@ -148,17 +152,182 @@ class BackupResourceTest {
     }
 
     @Test
+    void aMalformedPasswordHeaderIsRefused() {
+        // Base64 of bytes that are no UTF-8
+        given().contentType("application/octet-stream")
+                .header(BackupResource.PASSWORD, Base64.getEncoder().encodeToString(new byte[] { 'a', (byte) 0xFF }))
+                .body(backup()).post("/api/backup/check").then().statusCode(400)
+                .body("code", equalTo("backup.invalid"));
+    }
+
+    @Test
+    void theDownloadIsNotCachedAndNamedAfterTheTimeInItsManifest() throws Exception {
+        io.restassured.response.Response r = given().contentType(ContentType.JSON)
+                .body(Map.of("password", PASSWORD)).post("/api/backup");
+        r.then().statusCode(200).header("Cache-Control", "no-store");
+        JsonNode checked = mapper.readTree(given().contentType("application/octet-stream")
+                .header(BackupResource.PASSWORD, header(PASSWORD)).body(r.asByteArray()).post("/api/backup/check")
+                .then().statusCode(200).extract().asString());
+        assertThat(r.header("Content-Disposition")).isEqualTo("attachment; filename=\""
+                + BackupService.fileName(Instant.parse(checked.path("created").asText())) + "\"");
+    }
+
+    /** An upload that sends a little and then waits for {@code go}; {@code fail} lets it break off instead. */
+    static java.util.concurrent.CompletableFuture<java.net.http.HttpResponse<String>> upload(
+            java.util.concurrent.CountDownLatch go, boolean fail) {
+        java.io.InputStream body = new java.io.InputStream() {
+            int sent;
+
+            @Override
+            public int read() throws java.io.IOException {
+                byte[] b = new byte[1];
+                return read(b, 0, 1) < 0 ? -1 : b[0];
+            }
+
+            @Override
+            public int read(byte[] b, int off, int len) throws java.io.IOException {
+                if (sent < 4096) {
+                    // what is there now, so that the client sends it before the wait
+                    int n = Math.min(len, 4096 - sent);
+                    java.util.Arrays.fill(b, off, off + n, (byte) 'P');
+                    sent += n;
+                    return n;
+                }
+                try {
+                    go.await();
+                } catch (InterruptedException e) {
+                    throw new java.io.IOException(e);
+                }
+                if (fail) {
+                    throw new java.io.IOException("broken off");
+                }
+                return -1;
+            }
+        };
+        java.net.http.HttpRequest request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(
+                "http://localhost:" + io.restassured.RestAssured.port + BackupResource.CHECK))
+                .header("Content-Type", "application/octet-stream")
+                .POST(java.net.http.HttpRequest.BodyPublishers.ofInputStream(() -> body)).build();
+        return java.net.http.HttpClient.newBuilder().version(java.net.http.HttpClient.Version.HTTP_1_1).build()
+                .sendAsync(request, java.net.http.HttpResponse.BodyHandlers.ofString());
+    }
+
+    void busy() {
+        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(20)).untilAsserted(() -> given()
+                .contentType(ContentType.JSON).body(Map.of("password", PASSWORD)).post("/api/backup").then()
+                .statusCode(409).body("code", equalTo("backup.busy")));
+        given().contentType("application/octet-stream").body(new byte[10]).post("/api/backup/check").then()
+                .statusCode(409).body("code", equalTo("backup.busy"));
+    }
+
+    void free() {
+        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(90)).untilAsserted(() -> given()
+                .contentType(ContentType.JSON).body(Map.of("password", PASSWORD)).post("/api/backup").then()
+                .statusCode(200));
+    }
+
+    @Test
+    void oneBackupOrCheckAtATimeAndABrokenOffUploadFreesTheTurn() throws Exception {
+        java.util.concurrent.CountDownLatch go = new java.util.concurrent.CountDownLatch(1);
+        var running = upload(go, false);
+        busy();
+        go.countDown();
+        assertThat(running.get(60, java.util.concurrent.TimeUnit.SECONDS).statusCode()).isEqualTo(400);
+        free();
+        java.util.concurrent.CountDownLatch breakOff = new java.util.concurrent.CountDownLatch(1);
+        var broken = upload(breakOff, true);
+        busy();
+        breakOff.countDown();
+        assertThatThrownBy(() -> broken.get(60, java.util.concurrent.TimeUnit.SECONDS))
+                .isInstanceOf(java.util.concurrent.ExecutionException.class);
+        free();
+    }
+
+    @Test
+    void aBrokenOffDownloadFreesTheTurn() throws Exception {
+        java.net.http.HttpRequest request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(
+                "http://localhost:" + io.restassured.RestAssured.port + "/api/backup"))
+                .header("Content-Type", "application/json")
+                .POST(java.net.http.HttpRequest.BodyPublishers.ofString("{\"password\":\"" + PASSWORD + "\"}"))
+                .build();
+        java.net.http.HttpResponse<java.io.InputStream> r = java.net.http.HttpClient.newBuilder()
+                .version(java.net.http.HttpClient.Version.HTTP_1_1).build()
+                .send(request, java.net.http.HttpResponse.BodyHandlers.ofInputStream());
+        assertThat(r.statusCode()).isEqualTo(200);
+        try (java.io.InputStream in = r.body()) {
+            assertThat(in.read()).isEqualTo('P');
+        }
+        free();
+    }
+
+    @Test
+    void temporaryFilesOfAnEarlierRunAreRemovedAtStartAndNothingElse() throws Exception {
+        Files.createDirectories(temp);
+        Path left = Files.writeString(temp.resolve("pruefen-1234.dfsicherung"), "x");
+        Path sub = Files.createDirectories(temp.resolve("sichern-ordner.dfsicherung"));
+        Path foreign = Files.writeString(temp.resolve("notiz.txt"), "x");
+        try {
+            service.cleanTemporary();
+            assertThat(left).doesNotExist();
+            assertThat(sub).exists();
+            assertThat(foreign).exists();
+        } finally {
+            Files.deleteIfExists(sub);
+            Files.deleteIfExists(foreign);
+        }
+    }
+
+    @Test
+    void theBackupKnowsEveryTableAndColumnOfTheSchema() throws Exception {
+        // written out, not taken from the program: a migration that adds a table or a column fails here until the
+        // format is checked for it (a new kind of value needs a new version of the format)
+        Map<String, String> expected = new java.util.TreeMap<>(Map.of(
+                "dataset", "id:NUMBER doc:TEXT updated:TIMESTAMP_UTC revision:NUMBER imported_revision:NUMBER"
+                        + " ids:TEXT baseline:TEXT",
+                "history", "person_id:TEXT ym:TEXT doc:TEXT",
+                "loaded_corrections", "id:NUMBER doc:TEXT loaded:TIMESTAMP",
+                "period", "ym:TEXT doc:TEXT revision:NUMBER",
+                "plan", "ym:TEXT doc:TEXT hard_violations:NUMBER elapsed_millis:NUMBER input_hash:TEXT"
+                        + " previous_hash:TEXT issued:TIMESTAMP time_limit_reached:BOOLEAN",
+                "plugin_state", "id:TEXT enabled:BOOLEAN settings_version:NUMBER settings:TEXT",
+                "rules", "id:NUMBER doc:TEXT weights_version:NUMBER revision:NUMBER"));
+        Map<String, String> actual = new java.util.TreeMap<>();
+        try (Connection c = dataSource.getConnection()) {
+            for (String table : BackupTables.tables(c, "public")) {
+                actual.put(table, String.join(" ", BackupTables.columnKinds(c, "public", table).entrySet().stream()
+                        .map(e -> e.getKey() + ":" + e.getValue()).toList()));
+            }
+        }
+        assertThat(actual).isEqualTo(expected);
+    }
+
+    @Test
     @TestSecurity(user = "leser", roles = "viewer")
     void viewersMayNeitherBackUpNorCheckAndTheBodyIsNotTaken() throws Exception {
         given().contentType(ContentType.JSON).body(Map.of("password", PASSWORD)).post("/api/backup").then()
                 .statusCode(403);
         // with "Expect: 100-continue" the client sends the body only if the server asks for it: the refusal comes
-        // from the role, before any of the body is taken
+        // from the role, before any of the body is taken; the publisher counts what the client took of it
+        java.util.concurrent.atomic.AtomicLong taken = new java.util.concurrent.atomic.AtomicLong();
+        java.net.http.HttpRequest.BodyPublisher counting = java.net.http.HttpRequest.BodyPublishers
+                .ofInputStream(() -> new java.io.InputStream() {
+                    long left = 60L << 20;
+
+                    @Override
+                    public int read() {
+                        if (left == 0) {
+                            return -1;
+                        }
+                        left--;
+                        taken.incrementAndGet();
+                        return 0;
+                    }
+                });
         java.net.http.HttpRequest request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(
                 "http://localhost:" + io.restassured.RestAssured.port + BackupResource.CHECK))
-                .header("Content-Type", "application/octet-stream").expectContinue(true)
-                .POST(java.net.http.HttpRequest.BodyPublishers.ofByteArray(new byte[60 << 20])).build();
+                .header("Content-Type", "application/octet-stream").expectContinue(true).POST(counting).build();
         assertThat(java.net.http.HttpClient.newBuilder().version(java.net.http.HttpClient.Version.HTTP_1_1).build()
                 .send(request, java.net.http.HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(403);
+        assertThat(taken.get()).as("bytes of the body taken").isZero();
     }
 }

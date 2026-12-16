@@ -439,19 +439,23 @@ Nur für `planner`. Format der Datei: `docs/datenformat.md`, „Vollsicherung“
 
 | Methode | Pfad | Beschreibung |
 |---|---|---|
-| `POST` | `/api/backup` | Body `{ "password" }` (mindestens 12 Zeichen): Datei-Download `Dispofold-Sicherung-<JJJJ-MM-TT-HHMM>.dfsicherung` mit allen Daten, aus einem Stand der Datenbank (das Programm läuft weiter); das Passwort speichert Dispofold nirgends |
-| `POST` | `/api/backup/check` | prüft eine Sicherung und ändert nichts. Body: die Datei (`application/octet-stream`, bis 1 GiB); Header `Dispofold-Password`: das Passwort als Base64 seiner UTF-8-Bytes, ohne ihn nur der Kopf. Antwort `{ "format", "version", "created", "program", "schema", "edition", "verified", "tables": { "<Tabelle>": n } }`; `verified`: mit Passwort alle Blöcke geprüft, nur dann mit `tables` |
+| `POST` | `/api/backup` | Body `{ "password" }` (mindestens 12 Zeichen): Datei-Download `Dispofold-Sicherung-<JJJJ-MM-TT-HHMM>.dfsicherung` (Zeitpunkt aus dem Kopf der Sicherung, Ortszeit des Programms; `Cache-Control: no-store`) mit allen Daten, aus einem Stand der Datenbank (das Programm läuft weiter); das Passwort speichert Dispofold nirgends |
+| `POST` | `/api/backup/check` | prüft eine Sicherung und ändert nichts. Body: die Datei (`application/octet-stream`, bis 1 GiB); Header `Dispofold-Password`: das Passwort als Base64 seiner UTF-8-Bytes (beides streng: anderes ist `backup.invalid`). Mit Passwort: `{ "format", "version", "created", "program", "schema", "edition", "verified": true, "tables": { "<Tabelle>": n } }`, nachdem die Sicherung so gelesen wurde wie beim Wiederherstellen (ins Hilfsschema, siehe unten, das danach wieder entfernt wird): Was die Prüfung besteht, lässt sich wiederherstellen. Ohne Passwort nur, ob dieses Programm die Datei lesen kann: `{ "format", "version", "verified": false }` oder `backup.newer` bzw. `backup.invalid`; nichts aus dem Kopf, solange kein Block geprüft ist |
 | `POST` | `/api/backup/restore` | ersetzt alle Daten durch die einer Sicherung. Body und Header wie bei `check`, das Passwort ist Pflicht. Antwort wie bei `check` (immer `verified: true`), dazu `autoBackup`: der Name der Sicherung der ersetzten Daten oder `null` (siehe unten) |
 
-Die Rolle wird geprüft, bevor der Body angenommen wird; der Body geht in eine temporäre Datei
-(`dispofold.backup.temp-dir`, im Server-Container das `tmpfs` unter `/tmp`), die jede Anfrage wieder löscht.
+Die Rolle wird geprüft, bevor der Body angenommen wird. Es läuft immer nur eine Sicherung, Prüfung oder
+Wiederherstellung im ganzen Programm; eine zweite bekommt sofort `409` `backup.busy`. Ihre Datei liegt solange in
+`dispofold.backup.temp-dir` (Server-Image: `/var/tmp/dispofold`, Desktop: `tmp-sicherung` im Datenordner);
+das Ende der Anfrage löscht sie, auch ein abgebrochener Download oder Upload, und jeder Start löscht, was ein
+früherer Lauf dort hinterließ.
 
 Wiederherstellen:
 
 - Jede Sicherung geht erst in ein Hilfsschema (`dispofold_restore`): die Migrationen bis zu ihrer Version, ihre
   Zeilen, dann die Migrationen bis zur Version des Programms. Erst wenn alle Blöcke bis zum letzten geprüft sind und
   die Zeilen je Tabelle zum Kopf passen, ersetzt eine Transaktion die echten Tabellen; scheitert etwas, bleibt der
-  alte Stand. Die auf diesem Rechner gewählten Ordner der Erweiterungen bleiben.
+  alte Stand. Die auf diesem Rechner gewählten Ordner der Erweiterungen bleiben. Das Hilfsschema wird nach jeder
+  Prüfung und jedem Wiederherstellen entfernt, nach einem Absturz beim nächsten Start.
 - Jede Revision (Monate, Regeln, Stammdaten) der Sicherung wird über alle bisherigen gehoben: Eine Seite, die vor
   dem Wiederherstellen geöffnet war, bekommt beim Speichern mit `If-Match` `409`. Ausgenommen ist nur, was weder
   vorher noch in der Sicherung gespeichert war (Revision 0): Dort ersetzt das Speichern nichts Wiederhergestelltes.
@@ -463,8 +467,8 @@ Wiederherstellen:
   `Dispofold-Sicherung-<JJJJ-MM-TT-HHMM>-vor-Wiederherstellen.dfsicherung`. Der Server-Container hat keinen
   beschreibbaren Datenordner: dort gibt es diese Sicherung nicht (`autoBackup: null`), die Oberfläche verlangt
   vorher den Download einer Sicherung.
-- Abgelehnt mit `409`, solange eine Änderung läuft (`backup.busy`, auch ein zweites Wiederherstellen) oder ein Plan
-  berechnet wird (`backup.solving`). Änderungen, die während des Wiederherstellens kommen, warten, bis es fertig
+- Abgelehnt mit `409`, solange eine Änderung läuft (`backup.busy`, auch eine Sicherung, Prüfung oder ein zweites
+  Wiederherstellen) oder ein Plan berechnet wird (`backup.solving`, schon vor dem Hochladen). Änderungen, die während des Wiederherstellens kommen, warten, bis es fertig
   ist; Lesen wartet nicht.
 
 ## Erweiterungen
@@ -634,9 +638,10 @@ Vollsicherung:
 |---|---|---|
 | `backup.passwordShort` | 400 | `min` |
 | `backup.invalid` | 400 | |
+| `backup.password` | 400 | |
 | `backup.unreadable` | 400 | |
 | `backup.newer` | 400 | `program` |
-| `backup.tooLarge` | 413 | `maxFile` |
+| `backup.tooLarge` | 413 | `maxFile` (die Datei) oder `maxValue` (ein Wert der Daten, beim Sichern) |
 | `backup.busy`, `backup.solving` | 409 | |
 | `backup.autoFailed` | 500 | |
 

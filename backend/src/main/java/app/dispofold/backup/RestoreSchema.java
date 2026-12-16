@@ -1,10 +1,12 @@
 package app.dispofold.backup;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Map;
+import java.util.TreeMap;
 
 import javax.sql.DataSource;
 
@@ -15,6 +17,9 @@ import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationVersion;
 
 import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.core.JsonProcessingException;
+
+import app.dispofold.backup.BackupFile.Header;
 
 /**
  * The auxiliary schema every restore goes through: the migrations up to the schema version of the backup, its rows,
@@ -70,6 +75,51 @@ public class RestoreSchema {
         }
         migrate(MigrationVersion.LATEST);
         return loaded;
+    }
+
+    /**
+     * Reads the backup in {@code file} into the auxiliary schema (see {@link #build}), every block checked, and
+     * compares the rows per table with its header; the caller holds the turn of {@link BackupService} and drops the
+     * schema afterwards. Content that does not fit the schema of its version is refused as {@code backup.invalid}.
+     */
+    public Header stage(Path file, String password) throws IOException, BackupException, SQLException {
+        Map<String, Long> loaded = new TreeMap<>();
+        Header header;
+        try {
+            header = BackupFile.LIMITS.read(file, password, programVersion(), (h, in) -> {
+                // the header's schema version reaches the migrations only here, after the first block was checked
+                try (JsonParser p = BackupTables.FACTORY.createParser(BackupService.unclosed(in))) {
+                    loaded.putAll(build(h.schema(), p));
+                } catch (IllegalArgumentException | JsonProcessingException e) {
+                    // checked blocks with content of another shape: not written by Dispofold
+                    throw BackupFile.invalid("Inhalt");
+                } catch (SQLException e) {
+                    // rows the schema refuses (class 22: data, 23: constraints); anything else is the database's
+                    if (e.getSQLState() != null && (e.getSQLState().startsWith("22") || e.getSQLState().startsWith("23"))) {
+                        throw BackupFile.invalid("Inhalt");
+                    }
+                    throw new DatabaseFailure(e);
+                }
+            });
+        } catch (DatabaseFailure e) {
+            throw e.cause;
+        }
+        // every block to the end mark is checked
+        if (!loaded.equals(new TreeMap<>(header.tables()))) {
+            throw BackupFile.invalid("Zeilenzahl");
+        }
+        return header;
+    }
+
+    /** Carries a failure of the database through the reader, which takes every IOException for a damaged file. */
+    private static final class DatabaseFailure extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+        final transient SQLException cause;
+
+        DatabaseFailure(SQLException cause) {
+            super(cause);
+            this.cause = cause;
+        }
     }
 
     private void migrate(MigrationVersion target) throws SQLException {

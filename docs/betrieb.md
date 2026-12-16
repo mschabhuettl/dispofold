@@ -145,8 +145,12 @@ in `.env` die Version eintragen: Ein Update ist dann ein bewusster Schritt (sieh
 Die Oberfläche spricht nur HTTP auf `HTTP_PORT`. Für den Zugriff im Netz gehört ein Reverse Proxy mit HTTPS
 davor (zum Beispiel der vorhandene der IT). Er soll `X-Forwarded-Proto` und `X-Forwarded-For` selbst setzen (nicht
 die Werte des Browsers durchreichen) und den `Host` des Browsers unverändert weitergeben. Anfragen lässt er bis
-50 MB durch, nur `/api/backup/check` und `/api/backup/restore` (das Hochladen einer Vollsicherung) bis 1 GiB, am
-besten ohne sie zwischenzuspeichern (bei nginx `proxy_request_buffering off`). Der Port `HTTP_PORT` sollte dann nur für den Proxy erreichbar sein: nginx im Container gibt ein mitgeschicktes `X-Forwarded-Proto` an
+50 MB durch, nur `/api/backup/check` und `/api/backup/restore` (das Hochladen einer Vollsicherung) bis 1 GiB, ohne
+sie zwischenzuspeichern: bei nginx `proxy_request_buffering off` zusammen mit `proxy_http_version 1.1` und
+`proxy_set_header Connection ""` (mit HTTP/1.0 zum nächsten Server puffert nginx einen Upload ohne Längenangabe
+doch ganz) und am besten `limit_conn` für diese Pfade, wie nginx im Container (2 gleichzeitige je
+Client-Adresse; hinter einem Proxy teilen sich alle diese 2). Der Port `HTTP_PORT`
+sollte dann nur für den Proxy erreichbar sein: nginx im Container gibt ein mitgeschicktes `X-Forwarded-Proto` an
 das Backend weiter, ohne Proxy davor bestimmt es also der Browser.
 
 nginx im Container begrenzt Anmeldeversuche auf 10 je Minute (kurz bis zu 5 mehr) je Client-Adresse, danach
@@ -159,8 +163,14 @@ eine Begrenzung je Benutzeradresse braucht, richtet sie im Proxy ein.
 
 - `backend` und `frontend` laufen schreibgeschützt (`read_only`), ohne Linux-Capabilities (`cap_drop: [ALL]`),
   mit `no-new-privileges` und als unprivilegierter Benutzer (nginx in der Variante „unprivileged“). Beschreibbar
-  sind nur `tmpfs`-Ordner.
+  sind nur `tmpfs`-Ordner und im `backend` das Volume `backup-tmp` unter `/var/tmp/dispofold`: Dort liegt eine
+  Vollsicherung, während sie heruntergeladen oder geprüft wird (immer nur eine, bis 1 GiB, verschlüsselt), auf
+  der Platte des Docker-Hosts statt im Arbeitsspeicher. Jeder Start des Backends leert den Ordner. Auf dem
+  Docker-Host dafür rund 1 GiB frei halten.
 - `db` ist das offizielle PostgreSQL-Image ohne diese Einschränkungen; es ist von außen nicht erreichbar.
+- Prüfen und Wiederherstellen einer Vollsicherung legen in der Datenbank kurz das Schema `dispofold_restore` an und
+  entfernen es wieder. Mit einer eigenen PostgreSQL-Datenbank statt `db` braucht der Benutzer des Backends dafür das
+  Recht `CREATE` auf die Datenbank (der Besitzer der Datenbank hat es).
 - nginx setzt eine Content-Security-Policy, `X-Frame-Options: DENY` und `X-Content-Type-Options: nosniff`.
 - Die Images sind an die Version (`TAG`) gebunden, die Basis-Images mit Digest.
 
@@ -366,8 +376,8 @@ Schritt 1, dann Schritt 3 mit `.env` und `docker-compose.yml` aus der Sicherung 
 
 Am Server können mehrere Personen in der Rolle Planung zugleich arbeiten, auch am selben Monat. Dispofold läuft
 dafür als **eine** Instanz je Datenbank: Die Sperren je Monat, für die Stammdaten und für das Wiederherstellen einer
-Vollsicherung liegen im Speicher des Programms. Zwei Backends an derselben Datenbank sind nicht vorgesehen. Echtes gemeinsames
-Bearbeiten in Echtzeit gibt es nicht: Jede Seite zeigt den Stand vom Laden und holt den neuen Stand beim nächsten
+Vollsicherung liegen im Speicher des Programms. Zwei Backends an derselben Datenbank sind nicht vorgesehen. Echtes
+gemeinsames Bearbeiten in Echtzeit gibt es nicht: Jede Seite zeigt den Stand vom Laden und holt den neuen Stand beim nächsten
 eigenen Speichern, beim Zurückkehren in den Browser-Tab und nach einer Ablehnung. Der **Dienstplan** und die Seite
 **Eingaben** holen den Stand des Monats außerdem von selbst etwa alle 30 Sekunden, solange die Seite im Vordergrund
 ist; so sieht man ohne eigenes Zutun, dass jemand anderes geplant, Zellen geändert, Eingaben gespeichert oder (im

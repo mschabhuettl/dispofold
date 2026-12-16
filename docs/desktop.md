@@ -164,6 +164,7 @@ daten/
   instanz.json             laufende Instanz ohne Geheimnis: { "host", "pid", "version", "started" }
   dispofold.lock           Sperre: nur ein Launcher pro Datenordner
   sicherungen/             vor-<version>-<zeit>/ (vor einer neuen Version), fehlgeschlagen-<version>-<zeit>/
+  tmp-sicherung/           eine Vollsicherung, während sie heruntergeladen oder geprüft wird; beim Start geleert
   logs/app-<version>.log   Ausgabe der App (nur Ids, keine Namen)
 versionen/
   <version>/               installierte Updates (bundle.json, bundle.json.sig, app/)

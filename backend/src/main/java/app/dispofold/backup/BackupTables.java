@@ -18,12 +18,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.TreeSet;
 
+import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonToken;
+import com.fasterxml.jackson.core.StreamReadConstraints;
 
 /**
  * The rows of the tables of one schema as the content of a backup:
@@ -32,6 +33,11 @@ import com.fasterxml.jackson.core.JsonToken;
  * ({@code 2027-01-02T08:00:00Z}), one without a local ISO-8601 string ({@code 2027-01-03T10:00:00}).
  */
 public final class BackupTables {
+
+    /** The longest value, in UTF-16 units. */
+    static final int MAX_VALUE = 32 << 20;
+    /** Reads and writes the content of a backup. */
+    static final JsonFactory FACTORY = factory(MAX_VALUE);
 
     /** Not in a backup: the bookkeeping of the migrations, and folders picked on this machine. */
     static final Set<String> EXCLUDED = Set.of("flyway_schema_history", "picked_root");
@@ -54,55 +60,80 @@ public final class BackupTables {
         return new ArrayList<>(names);
     }
 
-    /** The columns of a table, in their order (lower case). */
-    static List<String> columns(Connection c, String schema, String table) throws SQLException {
-        DatabaseMetaData meta = c.getMetaData();
-        java.util.SortedMap<Integer, String> columns = new java.util.TreeMap<>();
-        try (ResultSet rs = meta.getColumns(null, identifier(meta, schema), identifier(meta, table), "%")) {
-            while (rs.next()) {
-                columns.put(rs.getInt("ORDINAL_POSITION"), rs.getString("COLUMN_NAME").toLowerCase(Locale.ROOT));
-            }
-        }
-        return new ArrayList<>(columns.values());
+    /** Columns per table at most. */
+    static final int MAX_COLUMNS = 256;
+    /** Rows fetched per step from the database while writing. */
+    static final int FETCH = 100;
+
+    /** A factory whose parsers take strings of up to {@code maxValue} UTF-16 units. */
+    static JsonFactory factory(int maxValue) {
+        return JsonFactory.builder()
+                .streamReadConstraints(StreamReadConstraints.builder().maxStringLength(maxValue).build()).build();
     }
 
-    /** Writes the rows of all tables of {@code schema} (see the class). */
-    public static void dump(Connection c, String schema, JsonGenerator g) throws SQLException, IOException {
+    /** The columns of {@code table} with the kinds of their values, in the table's order. */
+    static Map<String, Kind> columnKinds(Connection c, String schema, String table) throws SQLException {
+        try (Statement s = c.createStatement();
+                ResultSet rs = s.executeQuery("select * from " + schema + "." + table + " where 1 = 0")) {
+            ResultSetMetaData meta = rs.getMetaData();
+            Map<String, Kind> kinds = new java.util.LinkedHashMap<>();
+            for (int i = 1; i <= meta.getColumnCount(); i++) {
+                kinds.put(meta.getColumnName(i).toLowerCase(Locale.ROOT), kind(meta, i));
+            }
+            return kinds;
+        }
+    }
+
+    /**
+     * Writes the rows of all tables of {@code schema} (see the class), with a cursor in steps of {@value #FETCH}
+     * rows (autocommit is off); a value longer than {@code maxValue} is refused (backup.tooLarge), a column of a
+     * type the format does not know stops the writer.
+     */
+    static void dump(Connection c, String schema, JsonGenerator g, int maxValue) throws SQLException, IOException {
         g.writeStartObject();
         g.writeArrayFieldStart("tables");
         for (String table : tables(c, schema)) {
             List<String> key = primaryKey(c, schema, table);
-            try (Statement s = c.createStatement();
-                    ResultSet rs = s.executeQuery("select * from " + schema + "." + table
-                            + (key.isEmpty() ? "" : " order by " + String.join(", ", key)))) {
-                ResultSetMetaData meta = rs.getMetaData();
-                g.writeStartObject();
-                g.writeStringField("name", table);
-                g.writeArrayFieldStart("columns");
-                for (int i = 1; i <= meta.getColumnCount(); i++) {
-                    g.writeString(meta.getColumnName(i).toLowerCase(Locale.ROOT));
-                }
-                g.writeEndArray();
-                g.writeArrayFieldStart("rows");
-                while (rs.next()) {
-                    g.writeStartArray();
+            try (Statement s = c.createStatement(ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY)) {
+                s.setFetchSize(FETCH);
+                try (ResultSet rs = s.executeQuery("select * from " + schema + "." + table
+                        + (key.isEmpty() ? "" : " order by " + String.join(", ", key)))) {
+                    ResultSetMetaData meta = rs.getMetaData();
+                    List<Kind> kinds = new ArrayList<>();
+                    g.writeStartObject();
+                    g.writeStringField("name", table);
+                    g.writeArrayFieldStart("columns");
                     for (int i = 1; i <= meta.getColumnCount(); i++) {
-                        write(g, rs, i, kind(meta, i));
+                        g.writeString(meta.getColumnName(i).toLowerCase(Locale.ROOT));
+                        kinds.add(kind(meta, i));
                     }
                     g.writeEndArray();
+                    g.writeArrayFieldStart("rows");
+                    while (rs.next()) {
+                        g.writeStartArray();
+                        for (int i = 1; i <= kinds.size(); i++) {
+                            write(g, rs, i, kinds.get(i - 1), maxValue);
+                        }
+                        g.writeEndArray();
+                    }
+                    g.writeEndArray();
+                    g.writeEndObject();
                 }
-                g.writeEndArray();
-                g.writeEndObject();
             }
         }
         g.writeEndArray();
         g.writeEndObject();
     }
 
+    /** Writes the rows of all tables of {@code schema} (see the class). */
+    public static void dump(Connection c, String schema, JsonGenerator g) throws SQLException, IOException {
+        dump(c, schema, g, MAX_VALUE);
+    }
+
     /**
      * Inserts the rows {@code p} stands before (see the class) into the tables of {@code schema}. A table or column
-     * the schema does not have, a value of the wrong kind or a missing part is refused with an
-     * {@link IllegalArgumentException}; the caller rolls back.
+     * the schema does not have, a value of the wrong kind, a missing part or anything after the document is refused
+     * with an {@link IllegalArgumentException} as soon as it is read; the caller rolls back.
      */
     public static void load(Connection c, String schema, JsonParser p) throws SQLException, IOException {
         List<String> known = tables(c, schema);
@@ -116,14 +147,10 @@ public final class BackupTables {
             if (!known.contains(table) || !seen.add(table)) {
                 throw new IllegalArgumentException("unknown or repeated table " + table);
             }
+            Map<String, Kind> schemaColumns = columnKinds(c, schema, table);
             expectField(p, "columns");
-            expect(p, JsonToken.START_ARRAY);
-            List<String> columns = new ArrayList<>();
-            while (p.nextToken() == JsonToken.VALUE_STRING) {
-                columns.add(p.getText());
-            }
-            current(p, JsonToken.END_ARRAY);
-            List<Kind> kinds = kinds(c, schema, table, columns);
+            List<String> columns = columns(p, schemaColumns.keySet());
+            List<Kind> kinds = columns.stream().map(schemaColumns::get).toList();
             String insert = "insert into " + schema + "." + table + " (" + String.join(", ", columns) + ") values ("
                     + String.join(", ", columns.stream().map(x -> "?").toList()) + ")";
             expectField(p, "rows");
@@ -151,39 +178,43 @@ public final class BackupTables {
         }
         current(p, JsonToken.END_ARRAY);
         expect(p, JsonToken.END_OBJECT);
+        end(p);
     }
 
-    /**
-     * The rows per table of the content {@code p} stands before (see the class), without a database; a content of
-     * another shape is refused with an {@link IllegalArgumentException}.
-     */
-    public static Map<String, Long> count(JsonParser p) throws IOException {
-        Map<String, Long> rows = new TreeMap<>();
-        expect(p, JsonToken.START_OBJECT);
-        expectField(p, "tables");
+    /** The column names, each checked as it is read: the short pattern, once each, of {@code allowed}. */
+    private static List<String> columns(JsonParser p, Set<String> allowed) throws IOException {
         expect(p, JsonToken.START_ARRAY);
-        while (p.nextToken() == JsonToken.START_OBJECT) {
-            expectField(p, "name");
-            String table = text(p);
-            expectField(p, "columns");
-            expect(p, JsonToken.START_ARRAY);
-            p.skipChildren();
-            expectField(p, "rows");
-            expect(p, JsonToken.START_ARRAY);
-            long n = 0;
-            while (p.nextToken() == JsonToken.START_ARRAY) {
-                p.skipChildren();
-                n++;
+        List<String> columns = new ArrayList<>();
+        while (p.nextToken() == JsonToken.VALUE_STRING) {
+            String name = p.getText();
+            if (!BackupFile.NAME.matcher(name).matches() || columns.contains(name) || columns.size() == MAX_COLUMNS
+                    || !allowed.contains(name)) {
+                throw new IllegalArgumentException("unknown, repeated or too many columns: " + name);
             }
-            current(p, JsonToken.END_ARRAY);
-            if (rows.put(table, n) != null) {
-                throw new IllegalArgumentException("repeated table " + table);
-            }
-            expect(p, JsonToken.END_OBJECT);
+            columns.add(name);
         }
         current(p, JsonToken.END_ARRAY);
-        expect(p, JsonToken.END_OBJECT);
-        return rows;
+        return columns;
+    }
+
+    private static void wholeNumber(JsonParser p) throws IOException {
+        JsonParser.NumberType type = p.getNumberType();
+        if (type != JsonParser.NumberType.INT && type != JsonParser.NumberType.LONG) {
+            throw new IllegalArgumentException("whole number of 64 bits expected");
+        }
+    }
+
+    /** Nothing after the document, not even white space. */
+    private static void end(JsonParser p) throws IOException {
+        long at = offset(p);
+        if (p.nextToken() != null || offset(p) != at) {
+            throw new IllegalArgumentException("content after the end of the document");
+        }
+    }
+
+    private static long offset(JsonParser p) {
+        com.fasterxml.jackson.core.JsonLocation l = p.currentLocation();
+        return l.getByteOffset() >= 0 ? l.getByteOffset() : l.getCharOffset();
     }
 
     /** How a column's values are written and read. */
@@ -200,32 +231,16 @@ public final class BackupTables {
             // PostgreSQL reports timestamptz as TIMESTAMP
             case Types.TIMESTAMP -> name.contains("tz") || name.contains("time zone") ? Kind.TIMESTAMP_UTC
                     : Kind.TIMESTAMP;
-            default -> Kind.TEXT;
+            case Types.CHAR, Types.VARCHAR, Types.LONGVARCHAR, Types.CLOB, Types.NCHAR, Types.NVARCHAR,
+                    Types.LONGNVARCHAR, Types.NCLOB -> Kind.TEXT;
+            // a new kind of value needs a new version of the format
+            default -> throw new IllegalStateException("column " + meta.getColumnName(i) + " of type " + name
+                    + " is not in the format of a backup");
         };
     }
 
-    private static List<Kind> kinds(Connection c, String schema, String table, List<String> columns)
-            throws SQLException {
-        try (Statement s = c.createStatement();
-                ResultSet rs = s.executeQuery("select * from " + schema + "." + table + " where 1 = 0")) {
-            ResultSetMetaData meta = rs.getMetaData();
-            List<String> names = new ArrayList<>();
-            for (int i = 1; i <= meta.getColumnCount(); i++) {
-                names.add(meta.getColumnName(i).toLowerCase(Locale.ROOT));
-            }
-            List<Kind> kinds = new ArrayList<>();
-            for (String column : columns) {
-                int i = names.indexOf(column);
-                if (i < 0 || columns.indexOf(column) != columns.lastIndexOf(column)) {
-                    throw new IllegalArgumentException("unknown or repeated column " + table + "." + column);
-                }
-                kinds.add(kind(meta, i + 1));
-            }
-            return kinds;
-        }
-    }
-
-    private static void write(JsonGenerator g, ResultSet rs, int i, Kind kind) throws SQLException, IOException {
+    private static void write(JsonGenerator g, ResultSet rs, int i, Kind kind, int maxValue)
+            throws SQLException, IOException {
         switch (kind) {
             case BOOLEAN -> {
                 boolean v = rs.getBoolean(i);
@@ -264,6 +279,9 @@ public final class BackupTables {
                 String v = rs.getString(i);
                 if (v == null) {
                     g.writeNull();
+                } else if (v.length() > maxValue) {
+                    throw new BackupFile.Refused(new BackupException("backup.tooLarge", Map.of("maxValue", maxValue),
+                            "Ein Wert der Daten ist zu lang für eine Sicherung (höchstens " + maxValue + " Zeichen)"));
                 } else {
                     g.writeString(v);
                 }
@@ -288,6 +306,7 @@ public final class BackupTables {
                 if (t != JsonToken.VALUE_NUMBER_INT) {
                     throw new IllegalArgumentException("whole number expected");
                 }
+                wholeNumber(p);
                 ps.setLong(i, p.getLongValue());
             }
             case TIMESTAMP_UTC -> ps.setObject(i, OffsetDateTime.parse(text(t, p)));

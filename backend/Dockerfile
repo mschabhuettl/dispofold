@@ -29,6 +29,10 @@ RUN --mount=type=cache,target=/root/.m2,sharing=locked mvn -B -q package -DskipT
 
 FROM eclipse-temurin:21-jre-alpine@sha256:ac05c3c42b7c2f1a52c9bd52f01041fa1958231b15ebeae7420429cbc5baf474
 RUN addgroup -S app && adduser -S -G app app
+# Backups wait here while they are downloaded or checked (up to 1 GiB): on disk, not in the memory of a tmpfs; the
+# Compose file mounts a volume here, which takes this folder's owner.
+RUN mkdir -p /var/tmp/dispofold && chown app:app /var/tmp/dispofold
+ENV DISPOFOLD_BACKUP_TEMP_DIR=/var/tmp/dispofold
 WORKDIR /app
 # The application belongs to root, so the running user cannot change it.
 COPY --from=build /src/backend/target/quarkus-app/ /app/

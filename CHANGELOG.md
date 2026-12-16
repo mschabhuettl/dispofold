@@ -49,9 +49,12 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   zum Aktualisieren), Updates über snapd, immer im Programmfenster. Siehe [docs/snap.md](docs/snap.md).
 - Vollsicherung, Schnittstelle (#10): `POST /api/backup` schreibt alle Daten einer Instanz in eine mit einem
   Passwort verschlüsselte Datei (`.dfsicherung`, Format in [docs/datenformat.md](docs/datenformat.md)),
-  `POST /api/backup/check` prüft eine solche Datei, ohne etwas zu ändern, `POST /api/backup/restore` ersetzt alle
+  `POST /api/backup/check` prüft eine solche Datei so, wie das Wiederherstellen sie liest, ohne etwas zu ändern;
+  ein falsches Passwort ist von einer beschädigten Datei zu unterscheiden. `POST /api/backup/restore` ersetzt alle
   Daten durch die einer Sicherung. Vor dem Wiederherstellen schreibt das Desktop-Programm die bisherigen Daten als
-  Sicherung mit demselben Passwort nach `daten/vollsicherungen/`. Die Oberfläche folgt.
+  Sicherung mit demselben Passwort nach `daten/vollsicherungen/`. Es läuft immer nur eine Sicherung, Prüfung oder
+  Wiederherstellung. Die Datei liegt solange auf der Platte: in Docker im neuen Volume `backup-tmp` des Backends,
+  im Desktop-Programm in `daten/tmp-sicherung`. Die Oberfläche folgt.
 - Desktop-Programm aus einem Paket, das die Paketverwaltung oder ein Store aktualisiert: Lehnt das Programm ein
   Update ab, nennt es den Befehl des Pakets (AUR, Chocolatey, Snap) statt immer `yay -Syu dispofold-bin`, beim Paket
   aus dem Microsoft Store keinen; Einstellungen > Updates spricht von einer Paketverwaltung oder einem Store (#57).

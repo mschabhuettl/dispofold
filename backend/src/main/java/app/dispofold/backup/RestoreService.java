@@ -14,24 +14,21 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.concurrent.locks.ReentrantLock;
 import java.util.stream.Collectors;
 
 import javax.sql.DataSource;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
 import app.dispofold.api.PlanService;
 import app.dispofold.backup.BackupFile.Header;
 import app.dispofold.store.Store;
+import io.quarkus.runtime.StartupEvent;
 
 /**
  * Restores a full backup (docs/datenformat.md, "Vollsicherung"): the upload into a temporary file, every block
@@ -49,9 +46,6 @@ public class RestoreService {
 
     private static final Logger LOG = Logger.getLogger(RestoreService.class);
 
-    /** One restore at a time: there is one auxiliary schema. */
-    private final ReentrantLock restoring = new ReentrantLock();
-
     @Inject
     BackupService backups;
 
@@ -66,9 +60,6 @@ public class RestoreService {
 
     @Inject
     DataSource dataSource;
-
-    @Inject
-    ObjectMapper mapper;
 
     @ConfigProperty(name = "dispofold.backup.auto-dir")
     Optional<Path> autoDir;
@@ -92,33 +83,18 @@ public class RestoreService {
             throws IOException, BackupException, SQLException {
         String password = BackupService.password(passwordHeader);
         BackupService.checkPassword(password);
-        if (!restoring.tryLock()) {
-            throw busy();
+        // before the upload: a running solve would refuse it only at the end
+        if (plans.solvingAny()) {
+            throw solving();
         }
+        // the turn of every backup, check and restore: one temporary file, one auxiliary schema
+        backups.take();
         try {
-            // before the upload: a running solve would refuse it only at the end
-            if (plans.solvingAny()) {
-                throw solving();
-            }
             Path file = backups.tempFile("wiederherstellen-");
             try {
                 BackupService.receive(body, file);
-                Map<String, Long> loaded = new TreeMap<>();
-                // the header's schema version reaches the migrations only here, after the first block was checked
-                Header header = BackupFile.LIMITS.read(file, password, schema.programVersion(), (h, in) -> {
-                    try (JsonParser p = mapper.getFactory().createParser(BackupService.unclosed(in))) {
-                        loaded.putAll(schema.build(h.schema(), p));
-                    } catch (IllegalArgumentException | JsonProcessingException e) {
-                        // checked blocks with content of another shape: not written by Dispofold
-                        throw BackupFile.invalid("Inhalt");
-                    } catch (SQLException e) {
-                        throw new IOException(e);
-                    }
-                });
                 // every block to the end mark is checked: only now the real tables
-                if (!loaded.equals(new TreeMap<>(header.tables()))) {
-                    throw BackupFile.invalid("Zeilenzahl");
-                }
+                Header header = schema.stage(file, password);
                 // a solve holds the lock only at its start and end: in between it is refused by name
                 try (Store.Exclusive alone = store.exclusive()
                         .orElseThrow(() -> plans.solvingAny() ? solving() : busy())) {
@@ -146,18 +122,30 @@ public class RestoreService {
                 } catch (IOException e) {
                     LOG.warn("the temporary file of a restore was not deleted", e);
                 }
-                try {
-                    schema.drop();
-                } catch (SQLException | RuntimeException e) {
-                    LOG.warn("the auxiliary schema of a restore was not dropped", e);
-                }
+                dropSchema();
             }
         } finally {
-            restoring.unlock();
+            backups.release();
         }
     }
 
-    /** The current data as a backup with {@code password} in the folder for it; null without one. */
+    /** At start: the auxiliary schema of a restore or check that a crash or stop broke off, with its data. */
+    void onStart(@Observes StartupEvent event) {
+        dropSchema();
+    }
+
+    private void dropSchema() {
+        try {
+            schema.drop();
+        } catch (SQLException | RuntimeException e) {
+            LOG.warn("the auxiliary schema of a restore was not dropped", e);
+        }
+    }
+
+    /**
+     * The current data as a backup with {@code password} in the folder for it; null without one. Any failure is
+     * backup.autoFailed, before anything was changed.
+     */
     private String keep(String password) throws BackupException {
         if (autoDir.isEmpty()) {
             return null;
@@ -165,7 +153,8 @@ public class RestoreService {
         Path made = null;
         try {
             Files.createDirectories(autoDir.get());
-            made = backups.backup(password);
+            made = backups.tempFile("sichern-");
+            backups.write(made, password);
             String base = BackupService.fileName(Instant.now()).replace(".dfsicherung", "-vor-Wiederherstellen");
             Path target = autoDir.get().resolve(base + ".dfsicherung");
             for (int i = 2; Files.exists(target); i++) {
@@ -173,7 +162,8 @@ public class RestoreService {
             }
             Files.move(made, target);
             return target.getFileName().toString();
-        } catch (IOException | SQLException e) {
+        } catch (IOException | SQLException | BackupException | RuntimeException e) {
+            LOG.warn("the backup before a restore failed", e);
             throw new BackupException("backup.autoFailed", Map.of(),
                     "Die Sicherung der bisherigen Daten ließ sich nicht schreiben; nichts wurde geändert");
         } finally {
@@ -181,7 +171,7 @@ public class RestoreService {
                 try {
                     Files.deleteIfExists(made);
                 } catch (IOException e) {
-                    // the temporary folder is cleared with the program's
+                    // the start clears the temporary folder
                 }
             }
         }
@@ -207,7 +197,7 @@ public class RestoreService {
                     fail.run();
                 }
                 for (String table : tables) {
-                    List<String> columns = BackupTables.columns(c, real, table);
+                    List<String> columns = List.copyOf(BackupTables.columnKinds(c, real, table).keySet());
                     String values = columns.stream().map(col -> REVISIONS.contains(col) ? col + " + " + offset : col)
                             .collect(Collectors.joining(", "));
                     s.executeUpdate("insert into " + real + "." + table + " (" + String.join(", ", columns)

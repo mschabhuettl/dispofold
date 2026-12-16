@@ -72,6 +72,35 @@ class RestoreSchemaTest {
         }
     }
 
+    static ArrayNode columns(JsonNode tables, String table) {
+        for (JsonNode t : tables.path("tables")) {
+            if (t.path("name").asText().equals(table)) {
+                return (ArrayNode) t.path("columns");
+            }
+        }
+        throw new AssertionError("no table " + table);
+    }
+
+    static List<String> names(ArrayNode columns) {
+        List<String> names = new java.util.ArrayList<>();
+        columns.forEach(c -> names.add(c.asText()));
+        return names;
+    }
+
+    /** The applied migrations of the real tables: rank, version, checksum, success. */
+    List<List<Object>> migrations() throws Exception {
+        List<List<Object>> rows = new java.util.ArrayList<>();
+        try (Connection c = dataSource.getConnection(); java.sql.Statement s = c.createStatement();
+                java.sql.ResultSet rs = s.executeQuery("select \"installed_rank\", \"version\", \"checksum\","
+                        + " \"success\" from public.\"flyway_schema_history\" order by \"installed_rank\"")) {
+            while (rs.next()) {
+                rows.add(java.util.Arrays.asList(rs.getInt(1), rs.getString(2), rs.getObject(3), rs.getBoolean(4)));
+            }
+        }
+        assertThat(rows).isNotEmpty();
+        return rows;
+    }
+
     static ArrayNode rows(JsonNode tables, String table) {
         for (JsonNode t : tables.path("tables")) {
             if (t.path("name").asText().equals(table)) {
@@ -100,17 +129,30 @@ class RestoreSchemaTest {
     @Test
     void aBackupOfSchema10GoesThroughTheAuxiliarySchemaUnchangedAndLeavesTheRealTablesAlone() throws Exception {
         JsonNode before = dump("public");
+        List<List<Object>> history = migrations();
         build("10", fixture());
         if (schema.programVersion().equals("10")) {
             assertThat(dump(RestoreSchema.SCHEMA)).isEqualTo(fixture());
         } else {
-            // later migrations may add columns: every value of the fixture is still there
+            // later migrations may add columns: every value of the fixture is still there, in its column
             JsonNode out = dump(RestoreSchema.SCHEMA);
             for (JsonNode t : fixture().path("tables")) {
-                assertThat(rows(out, t.path("name").asText()).size()).isEqualTo(t.path("rows").size());
+                String table = t.path("name").asText();
+                List<String> columns = names(columns(out, table));
+                ArrayNode got = rows(out, table);
+                assertThat(got.size()).as(table).isEqualTo(t.path("rows").size());
+                for (int r = 0; r < got.size(); r++) {
+                    int c = 0;
+                    for (JsonNode column : t.path("columns")) {
+                        assertThat(got.get(r).get(columns.indexOf(column.asText())))
+                                .as(table + "." + column.asText()).isEqualTo(t.path("rows").get(r).get(c++));
+                    }
+                }
             }
         }
         assertThat(dump("public")).isEqualTo(before);
+        // the bookkeeping of the real migrations, too, which a backup does not hold
+        assertThat(migrations()).isEqualTo(history);
     }
 
     @Test

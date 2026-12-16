@@ -150,9 +150,24 @@ class BackupFileTest {
     }
 
     @Test
-    void aWrongPasswordIsRefused() throws Exception {
+    void aWrongPasswordIsToldApartFromADamagedFileBeforeAnyBlockIsRead() throws Exception {
         Path file = write(random(1000));
-        refused("backup.unreadable", () -> read(file, PASSWORD + "x"));
+        refused("backup.password", () -> read(file, PASSWORD + "x"));
+        // the check value does not depend on the blocks: with every block damaged, still the password
+        refused("backup.password", () -> read(payload(file, p -> new byte[p.length]), PASSWORD + "x"));
+        // a changed check value is a wrong password, too
+        refused("backup.password", () -> read(manifest(file, m -> ((ObjectNode) m.path("kdf")).put("check",
+                java.util.Base64.getEncoder().encodeToString(new byte[32]))), PASSWORD));
+    }
+
+    @Test
+    void theKeysFollowTheDocumentedDerivation() {
+        // computed with Python's hashlib and hmac from the description in docs/datenformat.md
+        BackupFile.Keys k = BackupFile.keys("Gru\u0308\u00dfe, ein Passwort", bytes(16), 600_000);
+        assertThat(java.util.HexFormat.of().formatHex(k.aes()))
+                .isEqualTo("6664edc163fd2b0ea874c8044b9227ad5470fa60814b2a0cb6dd849215a42020");
+        assertThat(java.util.HexFormat.of().formatHex(k.check()))
+                .isEqualTo("655f298a0d28bf8c034cabed4f86d47924f6dbb04523e4bf85fa1e962249a4dd");
     }
 
     @Test
@@ -212,7 +227,31 @@ class BackupFileTest {
                 m -> ((ObjectNode) m.path("cipher")).put("blockSize", 4096),
                 m -> ((ObjectNode) m.path("cipher")).put("name", "AES-128-GCM"),
                 m -> m.put("format", "dispofold/dataset"),
-                m -> m.remove("created"));
+                m -> m.remove("created"),
+                // the bounds written out: what the program writes up to about three times that
+                m -> ((ObjectNode) m.path("kdf")).put("iterations", 599_999),
+                m -> ((ObjectNode) m.path("kdf")).put("iterations", 2_000_001),
+                // Base64 with padding only
+                m -> ((ObjectNode) m.path("kdf")).put("salt", m.path("kdf").path("salt").asText().replace("=", "")),
+                m -> ((ObjectNode) m.path("kdf")).remove("check"),
+                m -> ((ObjectNode) m.path("kdf")).put("check",
+                        java.util.Base64.getEncoder().encodeToString(new byte[31])),
+                // exactly the documented fields, with their types
+                m -> m.put("comment", "x"),
+                m -> ((ObjectNode) m.path("kdf")).put("hash", "x"),
+                m -> ((ObjectNode) m.path("cipher")).put("tagSize", 16),
+                m -> m.put("version", 1.0),
+                m -> ((ObjectNode) m.path("cipher")).put("blockSize", 1048576.0),
+                m -> ((ObjectNode) m.path("tables")).put("dataset", 1.0),
+                m -> ((ObjectNode) m.path("tables")).put("Dataset", 1),
+                m -> ((ObjectNode) m.path("tables")).put("data set", 1),
+                m -> m.put("created", "2027-01-02 08:00:00"),
+                m -> m.put("created", "2027-01-02T08:00:00+01:00"),
+                m -> m.put("program", "0.58.0 <b>"),
+                m -> m.put("program", "1".repeat(65)),
+                m -> m.put("edition", "cloud"),
+                m -> m.put("schema", "10.a"),
+                m -> m.put("schema", "1".repeat(20)));
         for (java.util.function.Consumer<ObjectNode> change : changes) {
             Path changed = manifest(file, change);
             refused("backup.invalid", () -> BackupFile.LIMITS.header(changed, "10"));
@@ -297,6 +336,320 @@ class BackupFileTest {
         assertThat(p.waitFor(120, TimeUnit.SECONDS)).isTrue();
         assertThat(p.exitValue()).as(new String(p.getErrorStream().readAllBytes(), StandardCharsets.UTF_8)).isZero();
         assertThat(out).isEqualTo(content);
+    }
+
+    static byte[] bytes(int n) {
+        byte[] b = new byte[n];
+        for (int i = 0; i < n; i++) {
+            b[i] = (byte) i;
+        }
+        return b;
+    }
+
+    /** The file with the raw text of its manifest changed by {@code change}, the payload as it was. */
+    Path rawManifest(Path file, java.util.function.UnaryOperator<String> change) throws IOException {
+        Map<String, byte[]> e = entries(file);
+        e.put(BackupFile.MANIFEST, change.apply(new String(e.get(BackupFile.MANIFEST), StandardCharsets.UTF_8))
+                .getBytes(StandardCharsets.UTF_8));
+        return zip(e);
+    }
+
+    /** A file whose blocks hold {@code plain} as it is (not necessarily zlib), sealed under {@link #PASSWORD}. */
+    Path sealed(byte[] plain) throws IOException {
+        byte[] salt = random(BackupFile.SALT);
+        byte[] prefix = Arrays.copyOf(random(BackupFile.SALT), BackupFile.NONCE_PREFIX);
+        BackupFile.Keys k = BackupFile.keys(PASSWORD, salt, BackupFile.ITERATIONS);
+        byte[] manifest = BackupFile.manifest(HEADER, salt, prefix, k.check());
+        ByteArrayOutputStream payload = new ByteArrayOutputStream();
+        BackupFile.Sealer sealer = new BackupFile.Sealer(payload,
+                new javax.crypto.spec.SecretKeySpec(k.aes(), "AES"), prefix, BackupFile.digest(manifest));
+        sealer.write(plain, 0, plain.length);
+        sealer.end();
+        Map<String, byte[]> e = new LinkedHashMap<>();
+        e.put(BackupFile.MANIFEST, manifest);
+        e.put(BackupFile.PAYLOAD, payload.toByteArray());
+        return zip(e);
+    }
+
+    static byte[] zlib(byte[] data) {
+        java.util.zip.Deflater d = new java.util.zip.Deflater();
+        try {
+            d.setInput(data);
+            d.finish();
+            byte[] out = new byte[data.length + 1024];
+            int n = d.deflate(out);
+            return Arrays.copyOf(out, n);
+        } finally {
+            d.end();
+        }
+    }
+
+    /** The file's bytes with {@code change} applied, under a new name. */
+    Path bytes(Path file, java.util.function.UnaryOperator<byte[]> change) throws IOException {
+        return Files.write(Files.createTempFile(dir, "b", ".dfsicherung"), change.apply(Files.readAllBytes(file)));
+    }
+
+    static int find(byte[] all, String text, int from) {
+        byte[] part = text.getBytes(StandardCharsets.US_ASCII);
+        for (int i = from; i + part.length <= all.length; i++) {
+            if (Arrays.equals(all, i, i + part.length, part, 0, part.length)) {
+                return i;
+            }
+        }
+        throw new AssertionError("not found: " + text);
+    }
+
+    static void put(byte[] all, int at, String text) {
+        byte[] part = text.getBytes(StandardCharsets.US_ASCII);
+        System.arraycopy(part, 0, all, at, part.length);
+    }
+
+    @Test
+    void theZipIsExactlyWhatTheWriterProduces() throws Exception {
+        Path file = write(random(100));
+        java.util.List<java.util.function.UnaryOperator<byte[]>> changes = java.util.List.of(
+                // a comment after the end record
+                b -> {
+                    byte[] c = Arrays.copyOf(b, b.length + 3);
+                    c[b.length - 2] = 3;
+                    return c;
+                },
+                // bytes after the end record, or before the first entry
+                b -> Arrays.copyOf(b, b.length + 1),
+                b -> {
+                    byte[] c = new byte[b.length + 4];
+                    System.arraycopy(b, 0, c, 4, b.length);
+                    return c;
+                },
+                // the name in the local header differs from the central directory's (same length)
+                b -> {
+                    byte[] c = b.clone();
+                    put(c, find(c, BackupFile.PAYLOAD, 0), "payload.bim");
+                    return c;
+                },
+                // a damaged checksum, in the data descriptor or in the central directory
+                b -> {
+                    byte[] c = b.clone();
+                    int dd = find(c, "PK\u0007\u0008", 0);
+                    c[dd + 4] ^= 1;
+                    return c;
+                },
+                b -> {
+                    byte[] c = b.clone();
+                    int cen = find(c, "PK\u0001\u0002", 0);
+                    c[cen + 16] ^= 1;
+                    return c;
+                },
+                // a central directory that claims more than it has
+                b -> {
+                    byte[] c = b.clone();
+                    java.nio.ByteBuffer.wrap(c).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(c.length - 22 + 12,
+                            Integer.MAX_VALUE);
+                    return c;
+                },
+                // cut off
+                b -> Arrays.copyOf(b, b.length / 2),
+                b -> Arrays.copyOf(b, b.length - 1));
+        for (java.util.function.UnaryOperator<byte[]> change : changes) {
+            Path changed = bytes(file, change);
+            assertThatThrownBy(() -> BackupFile.LIMITS.header(changed, "10")).isInstanceOf(BackupException.class);
+            assertThatThrownBy(() -> read(changed, PASSWORD)).isInstanceOf(BackupException.class)
+                    .satisfies(e -> assertThat(((BackupException) e).code()).isIn("backup.invalid",
+                            "backup.unreadable"));
+        }
+        // the same name twice (written under another name, then renamed in place)
+        Map<String, byte[]> e = entries(file);
+        Map<String, byte[]> twice = new LinkedHashMap<>();
+        twice.put(BackupFile.MANIFEST, e.get(BackupFile.MANIFEST));
+        twice.put("manifest.jsox", e.get(BackupFile.MANIFEST));
+        Path dup = bytes(zip(twice), b -> {
+            // in the local header and in the central directory
+            byte[] c = b.clone();
+            put(c, find(c, "manifest.jsox", 0), BackupFile.MANIFEST);
+            put(c, find(c, "manifest.jsox", 0), BackupFile.MANIFEST);
+            return c;
+        });
+        refused("backup.invalid", () -> BackupFile.LIMITS.header(dup, "10"));
+        // entries stored instead of compressed, or in a folder
+        Path stored = Files.createTempFile(dir, "s", ".dfsicherung");
+        try (ZipOutputStream z = new ZipOutputStream(Files.newOutputStream(stored))) {
+            for (Map.Entry<String, byte[]> en : e.entrySet()) {
+                ZipEntry entry = new ZipEntry(en.getKey());
+                entry.setMethod(ZipEntry.STORED);
+                entry.setSize(en.getValue().length);
+                java.util.zip.CRC32 crc = new java.util.zip.CRC32();
+                crc.update(en.getValue());
+                entry.setCrc(crc.getValue());
+                z.putNextEntry(entry);
+                z.write(en.getValue());
+                z.closeEntry();
+            }
+        }
+        refused("backup.invalid", () -> BackupFile.LIMITS.header(stored, "10"));
+        Map<String, byte[]> nested = new LinkedHashMap<>();
+        nested.put("a/" + BackupFile.MANIFEST, e.get(BackupFile.MANIFEST));
+        nested.put(BackupFile.PAYLOAD, e.get(BackupFile.PAYLOAD));
+        Path folder = zip(nested);
+        refused("backup.invalid", () -> BackupFile.LIMITS.header(folder, "10"));
+    }
+
+    @Test
+    void aHugeCentralDirectoryIsRefusedWithoutReadingIt() throws Exception {
+        // 60 000 entries with long names: about 21 MB of central directory, which a ZIP library loads whole
+        int entries = 60_000;
+        byte[] name = new byte[300];
+        Arrays.fill(name, (byte) 'a');
+        Path file = dir.resolve("gross.dfsicherung");
+        long cdSize;
+        try (OutputStream out = new java.io.BufferedOutputStream(Files.newOutputStream(file))) {
+            java.nio.ByteBuffer cen = java.nio.ByteBuffer.allocate(46).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+            for (int i = 0; i < entries; i++) {
+                cen.clear();
+                cen.putInt(0x02014b50).putShort((short) 20).putShort((short) 20).putShort((short) 0)
+                        .putShort((short) 0).putInt(0).putInt(0).putInt(0).putInt(0).putShort((short) name.length)
+                        .putShort((short) 0).putShort((short) 0).putShort((short) 0).putShort((short) 0).putInt(0)
+                        .putInt(0);
+                out.write(cen.array());
+                out.write(name);
+            }
+            cdSize = (long) entries * (46 + name.length);
+            java.nio.ByteBuffer end = java.nio.ByteBuffer.allocate(22).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+            end.putInt(0x06054b50).putShort((short) 0).putShort((short) 0).putShort((short) entries)
+                    .putShort((short) entries).putInt((int) cdSize).putInt(0).putShort((short) 0);
+            out.write(end.array());
+        }
+        com.sun.management.ThreadMXBean threads = (com.sun.management.ThreadMXBean) java.lang.management
+                .ManagementFactory.getThreadMXBean();
+        long before = threads.getCurrentThreadAllocatedBytes();
+        refused("backup.invalid", () -> BackupFile.LIMITS.header(file, "10"));
+        refused("backup.invalid", () -> read(file, PASSWORD));
+        assertThat(threads.getCurrentThreadAllocatedBytes() - before).as("bytes allocated").isLessThan(4L << 20);
+    }
+
+    @Test
+    void damageInTheZipLayerOrTheCompressionOfThePayloadIsADamagedFile() throws Exception {
+        // checked blocks whose content ends in the middle of the zlib stream
+        byte[] stream = zlib(random(5000));
+        refused("backup.unreadable", () -> read(sealed(Arrays.copyOf(stream, stream.length / 2)), PASSWORD));
+        // checked blocks that are no zlib stream at all
+        refused("backup.unreadable", () -> read(sealed(random(300)), PASSWORD));
+        // and the stream as it is reads
+        assertThat(read(sealed(stream), PASSWORD)).isEqualTo(random(5000));
+    }
+
+    @Test
+    void nothingMayFollowTheEndOfTheCompressedContent() throws Exception {
+        byte[] stream = zlib("{}".getBytes(StandardCharsets.UTF_8));
+        byte[] more = Arrays.copyOf(stream, stream.length + 1);
+        refused("backup.invalid", () -> read(sealed(more), PASSWORD));
+        byte[] twice = new byte[stream.length * 2];
+        System.arraycopy(stream, 0, twice, 0, stream.length);
+        System.arraycopy(stream, 0, twice, stream.length, stream.length);
+        refused("backup.invalid", () -> read(sealed(twice), PASSWORD));
+    }
+
+    @Test
+    void aManifestWithDuplicateKeysOrChangedOnlyInWhitespaceIsRefused() throws Exception {
+        Path file = write(random(100));
+        refused("backup.invalid", () -> BackupFile.LIMITS.header(rawManifest(file,
+                m -> m.replaceFirst("\\{", "{\"edition\":\"server\",")), "10"));
+        // the same JSON, other bytes: the blocks belong to the bytes
+        Path spaced = rawManifest(file, m -> m.replace(",", ", "));
+        assertThat(BackupFile.LIMITS.header(spaced, "10")).isEqualTo(HEADER);
+        refused("backup.unreadable", () -> read(spaced, PASSWORD));
+    }
+
+    @Test
+    void blocksAppendedOrTakenFromAnotherFileWithTheSamePasswordAreRefused() throws Exception {
+        int sealed = BackupFile.BLOCK + 16;
+        Path a = write(random(BackupFile.BLOCK * 2 + 100));
+        Path b = write(random(BackupFile.BLOCK * 2 + 100));
+        byte[] other = entries(b).get(BackupFile.PAYLOAD);
+        // the first block of the other file in place of this one's
+        refused("backup.unreadable", () -> read(payload(a, p -> {
+            byte[] q = p.clone();
+            System.arraycopy(other, 0, q, 0, sealed);
+            return q;
+        }), PASSWORD));
+        // the whole payload of the other file
+        refused("backup.unreadable", () -> read(payload(a, p -> other), PASSWORD));
+        // the last block once more, or a byte more
+        refused("backup.unreadable", () -> read(payload(a, p -> {
+            byte[] q = Arrays.copyOf(p, p.length + (p.length - 2 * sealed));
+            System.arraycopy(p, 2 * sealed, q, p.length, p.length - 2 * sealed);
+            return q;
+        }), PASSWORD));
+        refused("backup.unreadable", () -> read(payload(a, p -> Arrays.copyOf(p, p.length + 1)), PASSWORD));
+    }
+
+    @Test
+    void theBlockCounterDoesNotRunOver() throws Exception {
+        BackupFile.Sealer sealer = new BackupFile.Sealer(OutputStream.nullOutputStream(),
+                new javax.crypto.spec.SecretKeySpec(new byte[32], "AES"), new byte[8], new byte[32]);
+        sealer.counter = BackupFile.MAX_BLOCKS;
+        assertThatThrownBy(sealer::end).isInstanceOf(BackupFile.Refused.class)
+                .satisfies(e -> assertThat(((BackupFile.Refused) e).refusal.code()).isEqualTo("backup.tooLarge"));
+        BackupFile.Opener opener = new BackupFile.Opener(new java.io.ByteArrayInputStream(new byte[16]),
+                new javax.crypto.spec.SecretKeySpec(new byte[32], "AES"), new byte[8], new byte[32]);
+        opener.counter = BackupFile.MAX_BLOCKS;
+        assertThatThrownBy(opener::read).isInstanceOf(BackupFile.Refused.class)
+                .satisfies(e -> assertThat(((BackupFile.Refused) e).refusal.code()).isEqualTo("backup.unreadable"));
+        // and the limits keep the counter below 2^32
+        assertThat(BackupFile.MAX_BLOCKS).isLessThanOrEqualTo(1L << 32);
+    }
+
+    /** Runs the independent decoder on {@code file} with {@code password} as its exact input. */
+    static Process decode(Path file, byte[] password) throws Exception {
+        Path script = Path.of("src/test/resources/backup/decode.py").toAbsolutePath();
+        Process p = new ProcessBuilder("python3", script.toString(), file.toString()).start();
+        try (OutputStream in = p.getOutputStream()) {
+            in.write(password);
+        }
+        return p;
+    }
+
+    static String finish(Process p, byte[][] out) throws Exception {
+        try (InputStream o = p.getInputStream()) {
+            out[0] = o.readAllBytes();
+        }
+        assertThat(p.waitFor(120, TimeUnit.SECONDS)).isTrue();
+        return new String(p.getErrorStream().readAllBytes(), StandardCharsets.UTF_8);
+    }
+
+    @Test
+    void theDecoderTakesThePasswordByteForByte() throws Exception {
+        // a password that ends in a line break is that password
+        String password = "ein Passwort mit Zeilenende\n";
+        Path file = write(BackupFile.LIMITS, password, HEADER, random(1000));
+        byte[][] out = new byte[1][];
+        Process p = decode(file, password.getBytes(StandardCharsets.UTF_8));
+        String err = finish(p, out);
+        assertThat(p.exitValue()).as(err).isZero();
+        assertThat(out[0]).isEqualTo(random(1000));
+    }
+
+    @Test
+    void theDecoderRefusesWhatTheReaderRefuses() throws Exception {
+        byte[] password = PASSWORD.getBytes(StandardCharsets.UTF_8);
+        Path file = write(random(BackupFile.BLOCK + 100));
+        Map<String, Path> cases = new LinkedHashMap<>();
+        cases.put("password", file);
+        cases.put("iterations", manifest(file, m -> ((ObjectNode) m.path("kdf")).put("iterations", 2_000_001)));
+        // after the full blocks a rest too short for a tag
+        cases.put("block", payload(file, p -> Arrays.copyOf(p, (BackupFile.BLOCK + 16) * 2 + 5)));
+        Map<String, byte[]> e = entries(file);
+        Map<String, byte[]> renamed = new LinkedHashMap<>();
+        renamed.put(BackupFile.MANIFEST, e.get(BackupFile.MANIFEST));
+        renamed.put("payload.dat", e.get(BackupFile.PAYLOAD));
+        cases.put("entries", zip(renamed));
+        for (Map.Entry<String, Path> c : cases.entrySet()) {
+            byte[] input = c.getKey().equals("password") ? "ein anderes Passwort".getBytes(StandardCharsets.UTF_8)
+                    : password;
+            Process p = decode(c.getValue(), input);
+            String err = finish(p, new byte[1][]);
+            assertThat(p.exitValue()).as(c.getKey()).isNotZero();
+            assertThat(err).as(c.getKey()).contains("refused: " + c.getKey());
+        }
     }
 
     static int indexOf(byte[] all, byte[] part) {

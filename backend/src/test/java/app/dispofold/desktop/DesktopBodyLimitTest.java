@@ -20,6 +20,17 @@ import io.restassured.RestAssured;
 @TestProfile(DesktopProfile.class)
 class DesktopBodyLimitTest {
 
+    @org.eclipse.microprofile.config.inject.ConfigProperty(name = "dispofold.backup.temp-dir")
+    java.nio.file.Path temp;
+
+    @org.eclipse.microprofile.config.inject.ConfigProperty(name = "dispofold.data-dir")
+    java.nio.file.Path data;
+
+    @Test
+    void uploadedBackupsWaitInTheDataFolderNotInASharedTemporaryFolder() {
+        assertThat(temp).isEqualTo(data.resolve("tmp-sicherung"));
+    }
+
     static final byte[] BIG = new byte[(int) BodyLimit.SMALL + 1];
 
     static int post(String path, HttpRequest.BodyPublisher body, String type) throws Exception {
