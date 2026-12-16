@@ -95,6 +95,32 @@ public class Store {
     @Inject
     ObjectMapper mapper;
 
+    /** The longest value (UTF-16 units) the store writes. */
+    public static final int MAX_VALUE = 64 << 20;
+
+    /** Tests only: the limit in force. */
+    static volatile int maxValue = MAX_VALUE;
+
+    /** A value longer than the store writes. */
+    public static final class TooLargeException extends RuntimeException {
+        private final String table;
+        private final int length;
+
+        public TooLargeException(String table, int length) {
+            super("a value of " + table + " is too long");
+            this.table = table;
+            this.length = length;
+        }
+
+        public String table() {
+            return table;
+        }
+
+        public int length() {
+            return length;
+        }
+    }
+
     /**
      * Runs the action in one database transaction: every call of this store on this thread uses its connection, so
      * the action reads its own writes, other threads read the last committed state, and an exception rolls back all

@@ -84,23 +84,34 @@ public class FakePlanningFacade implements PlanningFacade {
         lastInput = input;
         stopFlags.put(month, false);
         Thread.ofVirtual().start(() -> {
-            long start = System.currentTimeMillis();
-            List<PlanAssignment> cells = solution(input);
-            while (System.currentTimeMillis() - start < solveMillis && !stopFlags.get(month)) {
-                onProgress.accept(new SolveProgress("0hard/-10medium/-5soft", 1,
-                        System.currentTimeMillis() - start, false, cells));
-                sleep(20);
-            }
-            if (fail) {
+            // as the real facade: whatever the run throws, also from a save of its progress, is its failure
+            try {
+                run(month, input, onProgress, onError);
+            } catch (Throwable e) {
                 stopFlags.remove(month);
-                onError.accept(new IllegalStateException("synthetic failure"));
-                return;
+                onError.accept(e);
             }
-            stopFlags.remove(month);
-            onProgress.accept(new SolveProgress(finalHardViolations == 0 ? "0hard/0medium/-5soft"
-                    : -finalHardViolations + "hard/0medium/-5soft", finalHardViolations,
-                    System.currentTimeMillis() - start, true, cells, timeLimitReached));
         });
+    }
+
+    private void run(YearMonth month, PlanningInput input, Consumer<SolveProgress> onProgress,
+            Consumer<Throwable> onError) {
+        long start = System.currentTimeMillis();
+        List<PlanAssignment> cells = solution(input);
+        while (System.currentTimeMillis() - start < solveMillis && !stopFlags.get(month)) {
+            onProgress.accept(new SolveProgress("0hard/-10medium/-5soft", 1,
+                    System.currentTimeMillis() - start, false, cells));
+            sleep(20);
+        }
+        if (fail) {
+            stopFlags.remove(month);
+            onError.accept(new IllegalStateException("synthetic failure"));
+            return;
+        }
+        stopFlags.remove(month);
+        onProgress.accept(new SolveProgress(finalHardViolations == 0 ? "0hard/0medium/-5soft"
+                : -finalHardViolations + "hard/0medium/-5soft", finalHardViolations,
+                System.currentTimeMillis() - start, true, cells, timeLimitReached));
     }
 
     private static List<PlanAssignment> solution(PlanningInput input) {

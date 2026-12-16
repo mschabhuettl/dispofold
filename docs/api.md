@@ -613,6 +613,12 @@ Planungsmonate und Pläne:
 | `planImport.row` | 400 | `personId`, `date`, `shiftId` |
 | `export.format` | 400 | |
 
+Speichern (jede Änderung):
+
+| Code | Status | Parameter |
+|---|---|---|
+| `data.tooLarge` | 422 | `table`, `length`, `maxValue`: ein Wert wäre länger, als Dispofold speichert (64 Mi Zeichen); es wurde nichts gespeichert |
+
 Vollsicherung:
 
 | Code | Status | Parameter |

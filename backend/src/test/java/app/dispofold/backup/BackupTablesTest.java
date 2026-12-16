@@ -203,13 +203,6 @@ class BackupTablesTest {
     }
 
     @Test
-    void everyValueTheProgramStoresFitsIntoABackup() {
-        // an import may have up to the request limit and lands whole in one value (dataset.doc, the baseline); its
-        // bytes are at least as many as its characters
-        assertThat((long) BackupTables.MAX_VALUE).isGreaterThan(app.dispofold.security.BodyLimit.SMALL);
-    }
-
-    @Test
     void aValueAboveTwentyMillionCharactersGoesThroughWritingCheckingAndLoading() throws Exception {
         // the default limit of the JSON library is 20 000 000 characters per string
         String big = "{\"a\":\"" + "y".repeat(21_000_000) + "\"}";

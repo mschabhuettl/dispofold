@@ -430,6 +430,22 @@ class BackupResourceTest {
     }
 
     @Test
+    void aStoredValueLongerThanABackupTakesIsAConflictNamingItsTableAndColumn() {
+        // one stored by an older version, before the store refused such values
+        int before = BackupService.maxValue;
+        BackupService.maxValue = 10;
+        try {
+            given().contentType(ContentType.JSON).body(Map.of("password", PASSWORD)).post("/api/backup").then()
+                    .statusCode(409).body("code", equalTo("backup.valueTooLarge"))
+                    .body("params.table", matchesPattern("[a-z_]+")).body("params.column", matchesPattern("[a-z_]+"))
+                    .body("params.maxValue", is(10));
+        } finally {
+            BackupService.maxValue = before;
+        }
+        free();
+    }
+
+    @Test
     void aFullDiskIsNamedWhenABackupIsWritten() {
         org.junit.jupiter.api.Assumptions.assumeTrue(Files.exists(Path.of("/dev/full")), "Linux");
         assertThatThrownBy(() -> service.write(Path.of("/dev/full"), PASSWORD)).isInstanceOf(BackupException.class)

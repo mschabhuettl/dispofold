@@ -39,7 +39,7 @@ public final class BackupTables {
      * The longest value, in UTF-16 units: above anything the program stores itself (an import may have 50 MB, and
      * lands whole in one value of the dataset).
      */
-    static final int MAX_VALUE = 64 << 20;
+    public static final int MAX_VALUE = 64 << 20;
     /** Reads and writes the content of a backup. */
     static final JsonFactory FACTORY = factory(MAX_VALUE);
 
