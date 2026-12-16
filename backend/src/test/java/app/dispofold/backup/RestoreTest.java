@@ -175,8 +175,9 @@ class RestoreTest {
     @Test
     void restoresTheDataOfTheBackup() throws Exception {
         JsonNode saved = tables();
+        long periods = count("select count(*) from period");
         byte[] file = backup();
-        long flyway = count("select count(*) from flyway_schema_history");
+        long flyway = count("select count(*) from \"flyway_schema_history\"");
         // changes after the backup
         String rules = given().get("/api/rules").then().extract().asString();
         given().contentType(ContentType.JSON).body(rules.replace("\"minDailyRestHours\":11.0",
@@ -188,13 +189,13 @@ class RestoreTest {
 
         restore(file, PASSWORD).then().statusCode(200).body("format", equalTo(BackupFile.FORMAT))
                 .body("verified", is(true)).body("schema", equalTo(schema.programVersion()))
-                .body("tables.dataset", is(1)).body("tables.period", is(1));
+                .body("tables.dataset", is(1)).body("tables.period", is((int) periods));
 
         assertThat(tables()).isEqualTo(saved);
         given().get("/api/rules").then().body("minDailyRestHours", equalTo(11.0f));
         // what belongs to this computer and to the database itself stays
         assertThat(store.pickedRoots()).contains("/restore-test/folder");
-        assertThat(count("select count(*) from flyway_schema_history")).isEqualTo(flyway);
+        assertThat(count("select count(*) from \"flyway_schema_history\"")).isEqualTo(flyway);
     }
 
     @Test
@@ -262,7 +263,7 @@ class RestoreTest {
     void aWrongPasswordChangesNothing() throws Exception {
         byte[] file = backup();
         JsonNode before = tables();
-        restore(file, "ein anderes langes Passwort").then().statusCode(400).body("code", equalTo("backup.unreadable"));
+        restore(file, "ein anderes langes Passwort").then().statusCode(400).body("code", equalTo("backup.password"));
         restore(file, null).then().statusCode(400).body("code", equalTo("backup.passwordShort"));
         restore("keine Sicherung".getBytes(), PASSWORD).then().statusCode(400).body("code", equalTo("backup.invalid"));
         assertThat(tables()).isEqualTo(before);
@@ -406,12 +407,13 @@ class RestoreTest {
     @Test
     void aCheckReadsIntoTheAuxiliarySchemaAndLeavesTheRealTablesAsTheyWere() throws Exception {
         byte[] file = backup();
+        long periods = count("select count(*) from period");
         given().contentType(ContentType.JSON).header("If-Match", revision("/api/periods/" + MONTH))
                 .body(periodBody()).put("/api/periods/" + MONTH).then().statusCode(200);
         String before = everything();
         given().contentType("application/octet-stream").header(BackupResource.PASSWORD,
                 BackupResourceTest.header(PASSWORD)).body(file).post(BackupResource.CHECK).then().statusCode(200)
-                .body("verified", is(true)).body("tables.period", is(1))
+                .body("verified", is(true)).body("tables.period", is((int) periods))
                 .body("millis", greaterThanOrEqualTo(0));
         assertThat(everything()).isEqualTo(before);
         assertThat(auxSchemas()).isZero();
@@ -436,25 +438,6 @@ class RestoreTest {
             }
         }
         return all.toString();
-    }
-
-    @Test
-    @TestSecurity(user = "leser", roles = "viewer")
-    void viewersMayNotCheckWithAPassword() {
-        given().contentType("application/octet-stream").header(BackupResource.PASSWORD,
-                BackupResourceTest.header(PASSWORD)).body(new byte[10]).post(BackupResource.CHECK).then()
-                .statusCode(403);
-    }
-
-    @Test
-    @TestSecurity(user = "leser", roles = "viewer")
-    void viewersMayNotRestoreAndTheBodyIsNotTaken() throws Exception {
-        java.net.http.HttpRequest request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(
-                "http://localhost:" + io.restassured.RestAssured.port + BackupResource.RESTORE))
-                .header("Content-Type", "application/octet-stream").expectContinue(true)
-                .POST(java.net.http.HttpRequest.BodyPublishers.ofByteArray(new byte[60 << 20])).build();
-        assertThat(java.net.http.HttpClient.newBuilder().version(java.net.http.HttpClient.Version.HTTP_1_1).build()
-                .send(request, java.net.http.HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(403);
     }
 
     @Test

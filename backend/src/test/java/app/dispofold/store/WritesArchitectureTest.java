@@ -19,10 +19,12 @@ import jakarta.ws.rs.PATCH;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 
+import app.dispofold.plugin.api.ChangesData;
+
 /**
  * Every request that may change data holds the store's shared lock from its first read to its last write
- * ({@link Writes}), so that a restore never lands between them; only the restore itself, which takes the lock
- * exclusively, and the check of a backup, which changes nothing, go without it.
+ * ({@link Writes}, on a plugin's resource {@link ChangesData}), so that a restore never lands between them; only the
+ * restore itself, which takes the lock exclusively, and the check of a backup, which changes nothing, go without it.
  */
 class WritesArchitectureTest {
 
@@ -63,7 +65,8 @@ class WritesArchitectureTest {
                     continue;
                 }
                 String name = type.getSimpleName() + "." + m.getName();
-                boolean held = type.isAnnotationPresent(Writes.class) || m.isAnnotationPresent(Writes.class);
+                boolean held = type.isAnnotationPresent(Writes.class) || m.isAnnotationPresent(Writes.class)
+                        || type.isAnnotationPresent(ChangesData.class);
                 if (WITHOUT.contains(name) ? held : !held) {
                     (held ? wrong : missing).add(name);
                 }
