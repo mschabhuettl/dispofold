@@ -77,6 +77,9 @@ class RestoreTest {
     @Inject
     BackupService service;
 
+    @Inject
+    RestoreService restoreService;
+
     @ConfigProperty(name = "dispofold.backup.temp-dir")
     Path temp;
 
@@ -94,6 +97,9 @@ class RestoreTest {
     @AfterEach
     void leaveAsFound() throws Exception {
         RestoreService.failpoint = null;
+        RestoreService.staged = null;
+        io.quarkus.arc.ClientProxy.unwrap(restoreService).autoDir = autoDir;
+        Store.writerWait = Store.WRITER_WAIT;
         BackupService.maxValue = BackupTables.MAX_VALUE;
         FakePlanningFacade.solveMillis = 100;
         FakePlanningFacade.analyzeMillis = 0;
@@ -270,6 +276,11 @@ class RestoreTest {
 
     @Test
     void restoresTheDataOfTheBackup() throws Exception {
+        // the rules stored with the value the test changes, whatever ran before (or nothing, on a new database)
+        com.fasterxml.jackson.databind.node.ObjectNode stored = (com.fasterxml.jackson.databind.node.ObjectNode) mapper
+                .readTree(given().get("/api/rules").then().extract().asString());
+        stored.put("minDailyRestHours", 11.0);
+        given().contentType(ContentType.JSON).body(stored.toString()).put("/api/rules").then().statusCode(200);
         JsonNode saved = tables();
         long periods = count("select count(*) from period");
         byte[] file = backup();
@@ -285,7 +296,8 @@ class RestoreTest {
 
         restore(file, PASSWORD).then().statusCode(200).body("format", equalTo(BackupFile.FORMAT))
                 .body("verified", is(true)).body("schema", equalTo(schema.programVersion()))
-                .body("tables.dataset", is(1)).body("tables.period", is((int) periods));
+                .body("tables.dataset", is(1)).body("tables.period", is((int) periods))
+                .body("millis", greaterThanOrEqualTo(0));
 
         assertThat(tables()).isEqualTo(saved);
         given().get("/api/rules").then().body("minDailyRestHours", equalTo(11.0f));
@@ -396,17 +408,54 @@ class RestoreTest {
     }
 
     @Test
-    void aRestoreWaitsForNoRequestThatChangesDataButIsRefused() throws Exception {
+    void aRestoreWaitsOnlyAFewSecondsForARequestThatChangesData() throws Exception {
         byte[] file = backup();
-        // a solve start reads the month, analyses it (slowly here) and saves: a request holding the lock
-        FakePlanningFacade.analyzeMillis = 8000;
+        // a solve start reads the month, analyses it (slowly here) and saves: a request holding the lock longer than
+        // a restore waits for it
+        FakePlanningFacade.analyzeMillis = 15_000;
         FakePlanningFacade.analyzing = new CountDownLatch(1);
         CompletableFuture<Integer> solve = CompletableFuture.supplyAsync(() -> given().contentType(ContentType.JSON)
                 .body("{}").post("/api/plans/" + MONTH + "/solve").statusCode());
         assertThat(FakePlanningFacade.analyzing.await(10, TimeUnit.SECONDS)).isTrue();
         restore(file, PASSWORD).then().statusCode(409).body("code", equalTo("backup.busy"));
-        assertThat(solve.get(20, TimeUnit.SECONDS)).isEqualTo(202);
+        assertThat(solve.get(30, TimeUnit.SECONDS)).isEqualTo(202);
         FakePlanningFacade.analyzeMillis = 0;
+    }
+
+    @Test
+    void aRestoreWaitsForAShortRequestThatChangesData() throws Exception {
+        byte[] file = backup();
+        CountDownLatch writing = new CountDownLatch(1);
+        CompletableFuture<Boolean> write = CompletableFuture.supplyAsync(() -> store.writingIn(store.generation(),
+                () -> {
+                    writing.countDown();
+                    try {
+                        Thread.sleep(1500);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                }));
+        assertThat(writing.await(10, TimeUnit.SECONDS)).isTrue();
+        // the write ends within the wait: the restore goes on after it, not refused with busy
+        restore(file, PASSWORD).then().statusCode(200);
+        assertThat(write.get(10, TimeUnit.SECONDS)).isTrue();
+    }
+
+    @Test
+    void aRequestThatChangesDataWaitsForARestoreOnlySoLongThenItIsAConflict() throws Exception {
+        String rules = given().get("/api/rules").then().extract().asString();
+        Store.writerWait = Duration.ofSeconds(1);
+        CompletableFuture<io.restassured.response.ExtractableResponse<Response>> save;
+        try (Store.Exclusive restore = store.exclusive().orElseThrow()) {
+            save = CompletableFuture.supplyAsync(() -> given().contentType(ContentType.JSON).body(rules)
+                    .put("/api/rules").then().extract());
+            var answer = save.get(10, TimeUnit.SECONDS);
+            assertThat(answer.statusCode()).isEqualTo(409);
+            assertThat(answer.<String> path("code")).isEqualTo("data.restoring");
+        }
+        // nothing was saved: the revision is as before
+        Store.writerWait = Store.WRITER_WAIT;
+        given().contentType(ContentType.JSON).body(rules).put("/api/rules").then().statusCode(200);
     }
 
     @Test
@@ -551,8 +600,12 @@ class RestoreTest {
     @Test
     void theDataBeforeARestoreAreKeptInABackupWithTheSamePassword() throws Exception {
         byte[] file = backup();
-        given().contentType(ContentType.JSON).header("If-Match", revision("/api/periods/" + MONTH))
-                .body(periodBody()).put("/api/periods/" + MONTH).then().statusCode(200);
+        // a value the backup does not have: the backup before the restore must hold it (written before the copy)
+        com.fasterxml.jackson.databind.node.ObjectNode rules = (com.fasterxml.jackson.databind.node.ObjectNode) mapper
+                .readTree(given().get("/api/rules").then().extract().asString());
+        double changed = rules.path("minDailyRestHours").asDouble() + 1;
+        rules.put("minDailyRestHours", changed);
+        given().contentType(ContentType.JSON).body(rules.toString()).put("/api/rules").then().statusCode(200);
         JsonNode before = tables();
         assertThat(autoDir).isPresent();
 
@@ -564,8 +617,11 @@ class RestoreTest {
         try {
             assertThat(kept).exists();
             // it holds the data the restore replaced, under the password of the restored file
+            restore(file, PASSWORD).then().statusCode(200);
+            given().get("/api/rules").then().body("minDailyRestHours", equalTo((float) changed - 1));
             restore(Files.readAllBytes(kept), PASSWORD).then().statusCode(200);
             assertThat(tables()).isEqualTo(before);
+            given().get("/api/rules").then().body("minDailyRestHours", equalTo((float) changed));
         } finally {
             Files.deleteIfExists(kept);
         }
@@ -638,6 +694,82 @@ class RestoreTest {
             }
         }
         return all.toString();
+    }
+
+    @Test
+    void aBackupBeforeTheRestoreThatCannotBeWrittenChangesNothing() throws Exception {
+        byte[] file = backup();
+        given().contentType(ContentType.JSON).header("If-Match", revision("/api/periods/" + MONTH))
+                .body(periodBody()).put("/api/periods/" + MONTH).then().statusCode(200);
+        JsonNode before = tables();
+        // its folder is a file
+        Path notAFolder = Files.createTempFile(temp.getParent(), "kein-ordner-", ".txt");
+        try {
+            io.quarkus.arc.ClientProxy.unwrap(restoreService).autoDir = Optional.of(notAFolder);
+            restore(file, PASSWORD).then().statusCode(500).body("code", equalTo("backup.autoFailed"));
+            assertThat(tables()).isEqualTo(before);
+            assertThat(auxSchemas()).isZero();
+        } finally {
+            io.quarkus.arc.ClientProxy.unwrap(restoreService).autoDir = autoDir;
+            Files.deleteIfExists(notAFolder);
+        }
+    }
+
+    @Test
+    void withoutAFolderForItARestoreRunsWithoutABackupBefore() throws Exception {
+        // the server's container: no writable data folder
+        byte[] file = backup();
+        long kept = autoBackups();
+        io.quarkus.arc.ClientProxy.unwrap(restoreService).autoDir = Optional.empty();
+        restore(file, PASSWORD).then().statusCode(200).body("autoBackup", nullValue());
+        io.quarkus.arc.ClientProxy.unwrap(restoreService).autoDir = autoDir;
+        assertThat(autoBackups()).isEqualTo(kept);
+    }
+
+    @Test
+    void aSolveStartedWhileTheBackupIsLoadedRefusesTheRestore() throws Exception {
+        byte[] file = backup();
+        JsonNode before = tables();
+        FakePlanningFacade.solveMillis = 20_000;
+        // the solve starts after the first look at running solves and before the lock
+        RestoreService.staged = () -> given().contentType(ContentType.JSON).body("{}")
+                .post("/api/plans/" + MONTH + "/solve").then().statusCode(202);
+        restore(file, PASSWORD).then().statusCode(409).body("code", equalTo("backup.solving"));
+        RestoreService.staged = null;
+        given().post("/api/plans/" + MONTH + "/stop").then().statusCode(200);
+        await().atMost(Duration.ofSeconds(20)).until(() -> !solving());
+        assertThat(tables().path("tables").size()).isEqualTo(before.path("tables").size());
+    }
+
+    void sql(String statement) throws Exception {
+        try (Connection c = dataSource.getConnection(); Statement s = c.createStatement()) {
+            s.executeUpdate(statement);
+        }
+    }
+
+    @Test
+    void aBackupWithWeightsOrPluginSettingsNewerThanThisProgramKnowsIsRefused() throws Exception {
+        given().contentType(ContentType.JSON).body(given().get("/api/rules").then().extract().asString())
+                .put("/api/rules").then().statusCode(200);
+        int weights = app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION;
+        sql("update rules set weights_version = " + (weights + 1));
+        byte[] newerWeights = backup();
+        sql("update rules set weights_version = " + weights);
+        sql("delete from plugin_state where id = 'beispiel'");
+        sql("insert into plugin_state (id, enabled, settings_version, settings) values ('beispiel', false, 99, '{}')");
+        byte[] newerSettings = backup();
+        // a plugin this program does not have: its settings stay as they are, whatever their version
+        sql("delete from plugin_state where id = 'beispiel'");
+        sql("insert into plugin_state (id, enabled, settings_version, settings) values ('unbekannt', false, 99, '{}')");
+        byte[] unknownPlugin = backup();
+        sql("delete from plugin_state where id = 'unbekannt'");
+        JsonNode before = tables();
+        for (byte[] file : java.util.List.of(newerWeights, newerSettings)) {
+            check(file, PASSWORD).then().statusCode(400).body("code", equalTo("backup.newer"));
+            restore(file, PASSWORD).then().statusCode(400).body("code", equalTo("backup.newer"));
+        }
+        assertThat(tables()).isEqualTo(before);
+        check(unknownPlugin, PASSWORD).then().statusCode(200).body("verified", is(true));
     }
 
     @Test

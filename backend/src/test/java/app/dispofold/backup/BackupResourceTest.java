@@ -138,6 +138,19 @@ class BackupResourceTest {
     }
 
     @Test
+    void anEmptyPasswordIsAWrongOneForCheckAndRestore() {
+        byte[] file = given().contentType(ContentType.JSON).body(Map.of("password", PASSWORD)).post("/api/backup")
+                .then().statusCode(200).extract().asByteArray();
+        for (String path : java.util.List.of(BackupResource.CHECK, "/api/backup/restore")) {
+            given().contentType("application/octet-stream").header(BackupResource.PASSWORD, "").body(file).post(path)
+                    .then().statusCode(400).body("code", equalTo("backup.password"));
+        }
+        // without the header a check still shows what it can without one
+        given().contentType("application/octet-stream").body(file).post(BackupResource.CHECK).then().statusCode(200)
+                .body("verified", is(false));
+    }
+
+    @Test
     void aShortPasswordIsRefused() {
         given().contentType(ContentType.JSON).body(Map.of("password", "zu kurz")).post("/api/backup").then()
                 .statusCode(400).body("code", equalTo("backup.passwordShort"));
