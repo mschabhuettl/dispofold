@@ -85,6 +85,9 @@ test('register checks the sections for experts; a plugin without them is unchang
   assert.throws(() => register({ id: 'e3', expert: [section('a1'), section('a1')] }, texts), /twice/);
   assert.throws(() => register({ id: 'e3', expert: [section('a1', { render: null })] }, texts), /render/);
   assert.throws(() => register({ id: 'e3', expert: [section('a1', { label: 'plugin.e3.weg' })] }, texts), /text plugin.e3.weg/);
+  // without the month picker: month false; anything but true or false is refused
+  register({ id: 'e4', expert: [section('ohne-monat', { month: false }), section('mit-monat', { month: true })] }, texts);
+  assert.throws(() => register({ id: 'e3', expert: [section('a1', { month: 'nein' })] }, texts), /month/);
   // the core's own sections keep their addresses
   assert.throws(() => register({ id: 'e3', expert: [section('dateien')] }, texts), /section id/);
   assert.throws(() => register({ id: 'e3', expert: [section('planung')] }, texts), /section id/);
@@ -93,13 +96,13 @@ test('register checks the sections for experts; a plugin without them is unchang
 test('the sections for experts of the switched on plugins, in their order, with the guide section of their help', () => {
   const render = () => {};
   const a = { id: 'aa', expert: [{ id: 'einlesen', label: 'plugin.aa.e', help: 'hilfe#optionen', render }, { id: 'zuordnung', label: 'plugin.aa.z', render }] };
-  const b = { id: 'bb', expert: [{ id: 'mehr', label: 'plugin.bb.m', help: 'mehr', render }] };
+  const b = { id: 'bb', expert: [{ id: 'mehr', label: 'plugin.bb.m', help: 'mehr', month: false, render }] };
   const c = { id: 'cc', pages: [] };
   assert.deepEqual(expertSections([a, b, c], new Set()), []);
-  assert.deepEqual(expertSections([a, b, c], new Set(['bb', 'aa', 'cc'])).map((x) => [x.id, x.label, x.section, x.plugin, x.render === render]), [
-    ['einlesen', 'plugin.aa.e', 'plugin-aa-hilfe#optionen', 'aa', true],
-    ['zuordnung', 'plugin.aa.z', null, 'aa', true],
-    ['mehr', 'plugin.bb.m', 'plugin-bb-mehr', 'bb', true]]);
+  assert.deepEqual(expertSections([a, b, c], new Set(['bb', 'aa', 'cc'])).map((x) => [x.id, x.label, x.section, x.plugin, x.render === render, x.month]), [
+    ['einlesen', 'plugin.aa.e', 'plugin-aa-hilfe#optionen', 'aa', true, undefined],
+    ['zuordnung', 'plugin.aa.z', null, 'aa', true, undefined],
+    ['mehr', 'plugin.bb.m', 'plugin-bb-mehr', 'bb', true, false]]);
   // two plugins with the same section: one address, so refused
   assert.throws(() => expertSections([a, { id: 'dd', expert: [{ id: 'einlesen', label: 'x', render }] }], new Set(['aa', 'dd'])),
     /section einlesen twice/);

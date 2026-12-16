@@ -100,6 +100,11 @@ try {
   await planner.waitForSelector('#beispiel-expert');
   check('its section under Für Fachleute shows at its address, with the parts after its id', (await text(planner, '#beispiel-expert')) === 'Servus'
     && (await text(planner, '#beispiel-expert-params')) === 'eins/zwei', await text(planner, '#beispiel-expert-params'));
+  // it needs no month (month: false): no month picker; the core's part Dateien exports a month and has it
+  check('its section under Für Fachleute has no month picker', await planner.locator('.month-picker').isHidden());
+  await open(planner, s.base, 'fachleute/dateien');
+  await planner.waitForSelector('.month-picker', { state: 'visible' });
+  check('the part Dateien keeps the month picker', await planner.locator('.month-picker').isVisible());
   // the import source: a source of the flow Daten übernehmen, one step (no steps of its own); folder picker below the
   // allowed folder, then the core's step
   // nothing remembered: the bare address shows the step Quelle and names it
