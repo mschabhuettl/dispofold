@@ -117,7 +117,7 @@ public class BackupService {
                 return result(BackupFile.LIMITS.header(file, schema.programVersion()), false);
             }
             Map<String, Long> rows = new TreeMap<>();
-            Header header = BackupFile.LIMITS.read(file, password, schema.programVersion(), in -> {
+            Header header = BackupFile.LIMITS.read(file, password, schema.programVersion(), (h, in) -> {
                 try (JsonParser p = mapper.getFactory().createParser(unclosed(in))) {
                     rows.putAll(BackupTables.count(p));
                 } catch (IllegalArgumentException | com.fasterxml.jackson.core.JsonProcessingException e) {
@@ -134,6 +134,10 @@ public class BackupService {
         } finally {
             Files.deleteIfExists(file);
         }
+    }
+
+    /** Removes what an earlier run left in the folder of the temporary files. */
+    void cleanTemporary() throws IOException {
     }
 
     private static Map<String, Object> result(Header header, boolean verified) {

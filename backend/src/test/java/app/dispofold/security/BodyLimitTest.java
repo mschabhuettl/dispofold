@@ -77,4 +77,45 @@ class BodyLimitTest {
             vertx.close().toCompletionStage().toCompletableFuture().get(20, TimeUnit.SECONDS);
         }
     }
+
+    /** The status of an HTTP/2 request; {@code body} null sends none (the stream ends with the headers). */
+    static int http2(HttpMethod method, String path, byte[] body) throws Exception {
+        Vertx vertx = Vertx.vertx();
+        try {
+            return vertx.createHttpClient(new HttpClientOptions().setProtocolVersion(HttpVersion.HTTP_2)
+                    .setHttp2ClearTextUpgrade(false)).request(method, RestAssured.port, "127.0.0.1", path)
+                    .compose(req -> {
+                        if (body == null) {
+                            req.end();
+                        } else {
+                            req.putHeader("Content-Type", "application/octet-stream");
+                            req.setChunked(true);
+                            req.end(Buffer.buffer(body));
+                        }
+                        return req.response();
+                    }).map(r -> {
+                        assertThat(r.version()).isEqualTo(HttpVersion.HTTP_2);
+                        return r.statusCode();
+                    }).toCompletionStage().toCompletableFuture().get(60, TimeUnit.SECONDS);
+        } finally {
+            vertx.close().toCompletionStage().toCompletableFuture().get(20, TimeUnit.SECONDS);
+        }
+    }
+
+    @Test
+    void overHttp2ABodyWithoutLengthIs411WhateverTheMethodAndNoBodyIsFine() throws Exception {
+        assertThat(http2(HttpMethod.DELETE, ORDINARY, new byte[1000])).isEqualTo(411);
+        assertThat(http2(HttpMethod.GET, "/api/me", new byte[1000])).isEqualTo(411);
+        assertThat(http2(HttpMethod.GET, "/api/me", null)).isEqualTo(200);
+    }
+
+    @Test
+    void theUpdateUploadHasTheUsualLimitInTheServerBuild() throws Exception {
+        // the update of the desktop program does not exist here: no exception from the 50 MB
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + RestAssured.port
+                + BodyLimit.UPDATE_FILE)).header("Content-Type", "application/octet-stream").expectContinue(true)
+                .POST(HttpRequest.BodyPublishers.ofByteArray(BIG)).build();
+        assertThat(HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build()
+                .send(request, HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(413);
+    }
 }

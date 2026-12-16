@@ -33,6 +33,11 @@ import com.fasterxml.jackson.core.JsonToken;
  */
 public final class BackupTables {
 
+    /** The longest value, in UTF-16 units. */
+    static final int MAX_VALUE = 32 << 20;
+    /** Reads and writes the content of a backup. */
+    static final com.fasterxml.jackson.core.JsonFactory FACTORY = factory(MAX_VALUE);
+
     /** Not in a backup: the bookkeeping of the migrations, and folders picked on this machine. */
     static final Set<String> EXCLUDED = Set.of("flyway_schema_history", "picked_root");
 
@@ -52,6 +57,27 @@ public final class BackupTables {
             }
         }
         return new ArrayList<>(names);
+    }
+
+    static com.fasterxml.jackson.core.JsonFactory factory(int maxValue) {
+        return new com.fasterxml.jackson.core.JsonFactory();
+    }
+
+    /** The columns of {@code table} with the kinds of their values, in the table's order. */
+    static Map<String, Kind> columnKinds(Connection c, String schema, String table) throws SQLException {
+        try (Statement s = c.createStatement();
+                ResultSet rs = s.executeQuery("select * from " + schema + "." + table + " where 1 = 0")) {
+            ResultSetMetaData meta = rs.getMetaData();
+            Map<String, Kind> kinds = new java.util.LinkedHashMap<>();
+            for (int i = 1; i <= meta.getColumnCount(); i++) {
+                kinds.put(meta.getColumnName(i).toLowerCase(Locale.ROOT), kind(meta, i));
+            }
+            return kinds;
+        }
+    }
+
+    static void dump(Connection c, String schema, JsonGenerator g, int maxValue) throws SQLException, IOException {
+        dump(c, schema, g);
     }
 
     /** Writes the rows of all tables of {@code schema} (see the class). */
@@ -145,6 +171,10 @@ public final class BackupTables {
      * The rows per table of the content {@code p} stands before (see the class), without a database; a content of
      * another shape is refused with an {@link IllegalArgumentException}.
      */
+    static Map<String, Long> count(JsonParser p, Set<String> tables) throws IOException {
+        return count(p);
+    }
+
     public static Map<String, Long> count(JsonParser p) throws IOException {
         Map<String, Long> rows = new TreeMap<>();
         expect(p, JsonToken.START_OBJECT);

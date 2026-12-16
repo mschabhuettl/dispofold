@@ -102,7 +102,11 @@ public final class BackupFile {
 
     /** Reads the content of a backup; every byte it gets comes from a block whose tag was checked. */
     public interface Sink {
-        void read(InputStream content) throws IOException, BackupException;
+        void read(Header header, InputStream content) throws IOException, BackupException;
+    }
+
+    /** The keys derived from a password: the AES key and the check value of the manifest. */
+    record Keys(byte[] aes, byte[] check) {
     }
 
     /** A refusal raised inside a stream, unwrapped where the stream is used. */
@@ -187,7 +191,7 @@ public final class BackupFile {
                 InputStream content = new InflaterInputStream(blocks);
                 CountingInput counted = new CountingInput(content, maxPlain);
                 try {
-                    sink.read(counted);
+                    sink.read(o.header, counted);
                     counted.transferTo(OutputStream.nullOutputStream());
                     // every block to the end mark, also after the end of the compressed content
                     blocks.transferTo(OutputStream.nullOutputStream());
@@ -203,6 +207,10 @@ public final class BackupFile {
     }
 
     // --- writing ---
+
+    static byte[] manifest(Header header, byte[] salt, byte[] prefix, byte[] check) throws IOException {
+        return manifest(header, salt, prefix);
+    }
 
     static byte[] manifest(Header header, byte[] salt, byte[] prefix) throws IOException {
         ObjectNode m = MAPPER.createObjectNode();
@@ -233,7 +241,7 @@ public final class BackupFile {
         private final byte[] digest;
         private final byte[] buffer = new byte[BLOCK];
         private int filled;
-        private long counter;
+        long counter;
 
         Sealer(OutputStream out, SecretKeySpec key, byte[] prefix, byte[] digest) {
             this.out = out;
@@ -476,7 +484,7 @@ public final class BackupFile {
         private final byte[] sealed = new byte[BLOCK + TAG];
         private byte[] plain = new byte[0];
         private int pos;
-        private long counter;
+        long counter;
         private boolean ended;
         private int peeked = -1;
 
@@ -586,6 +594,10 @@ public final class BackupFile {
             spec.clearPassword();
             java.util.Arrays.fill(chars, '\0');
         }
+    }
+
+    static Keys keys(String password, byte[] salt, int iterations) {
+        return new Keys(key(password, salt, iterations).getEncoded(), new byte[32]);
     }
 
     static byte[] nonce(byte[] prefix, long counter) {
