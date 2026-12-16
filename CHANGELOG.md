@@ -76,6 +76,11 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
 - Einstellungen: **Für Fachleute** zeigt seine Teile über eine Zeile mit Links: zuerst die Teile eingeschalteter
   Erweiterungen, dann **Planung** und **Dateien**. Bringen zwei Erweiterungen einen Teil mit demselben Namen mit,
   fehlen nur die Teile dieser beiden, und die Seite nennt sie; die übrigen Erweiterungen behalten ihre Teile.
+- API: `GET /api/plans/{month}` gibt `hardViolations` nur noch, solange die gespeicherte Zahl zum Stand passt. Nach
+  einer Änderung der Daten, Regeln oder des Vormonats seit der letzten Planung, auch für einen abgeschlossenen
+  Monat, und für einen nie geplanten Plan ist das Feld `null`; die Zahl auf dem Stand von jetzt gibt die Analyse.
+  Bisher stand dort etwa 0, während die Analyse Verstöße zählte. Die Seiten lasen schon die Analyse (siehe
+  [API](docs/api.md)).
 
 ## 0.57.0 (2026-12-15)
 

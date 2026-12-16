@@ -87,7 +87,7 @@ public class PlanService {
      * @param previousIntoProtectedDay the previous month's duties into the first day of the month protected as a whole
      *        day: hard in the previous month, named here without counting them
      */
-    public record PlanState(Plan plan, boolean solving, long elapsedMillis, int hardViolations, boolean stale,
+    public record PlanState(Plan plan, boolean solving, long elapsedMillis, Integer hardViolations, boolean stale,
             boolean previousMonthChanged, boolean previousFromPlan, long improvedMillis, Instant issued,
             boolean timeLimitReached, int previousUnknownShifts, List<PreviousDuty> previousIntoProtectedDay) {
     }
@@ -235,10 +235,15 @@ public class PlanService {
         StoredPlan stored = store.plan(month).orElse(null);
         Plan plan = stored == null ? plan(month) : stored.plan();
         boolean planned = stored != null && stored.inputHash() != null;
-        boolean stale = planned && plan.status() != PlanStatus.CLOSED && store.dataset().isPresent()
-                && !stored.inputHash().equals(inputHash(month));
+        boolean sameInputs = planned && store.dataset().isPresent() && stored.inputHash().equals(inputHash(month));
+        boolean stale = planned && plan.status() != PlanStatus.CLOSED && store.dataset().isPresent() && !sameInputs;
         boolean previousChanged = planned && stored.previousHash() != null
                 && !stored.previousHash().equals(previousHash(month));
+        // The stored count is the one of the plan as it was saved: given as the current count only while nothing it
+        // depends on changed since the last planning (inputs, rules, previous month), also for a closed month; else
+        // null (the analysis counts on the inputs as they are now). Never planned: no way to tell, null as well.
+        Integer hardViolations = stored == null ? Integer.valueOf(0)
+                : sameInputs && !previousChanged ? Integer.valueOf(stored.hardViolations()) : null;
         boolean fromPlan = previousPlan(month) != null;
         Instant issued = stored == null ? null : stored.issued();
         int unknown = previousUnknownShifts(month);
@@ -249,7 +254,7 @@ public class PlanService {
                     intoProtected);
         }
         return new PlanState(plan, isSolving(month), stored == null ? 0 : stored.elapsedMillis(),
-                stored == null ? 0 : stored.hardViolations(), stale, previousChanged, fromPlan, 0, issued,
+                hardViolations, stale, previousChanged, fromPlan, 0, issued,
                 stored != null && stored.timeLimitReached(), unknown, intoProtected);
     }
 
