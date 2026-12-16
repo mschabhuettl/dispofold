@@ -35,8 +35,11 @@ import com.fasterxml.jackson.core.StreamReadConstraints;
  */
 public final class BackupTables {
 
-    /** The longest value, in UTF-16 units. */
-    static final int MAX_VALUE = 32 << 20;
+    /**
+     * The longest value, in UTF-16 units: above anything the program stores itself (an import may have 50 MB, and
+     * lands whole in one value of the dataset).
+     */
+    static final int MAX_VALUE = 64 << 20;
     /** Reads and writes the content of a backup. */
     static final JsonFactory FACTORY = factory(MAX_VALUE);
 
@@ -114,7 +117,7 @@ public final class BackupTables {
                     while (rs.next()) {
                         g.writeStartArray();
                         for (int i = 1; i <= kinds.size(); i++) {
-                            write(g, rs, i, kinds.get(i - 1), maxValue);
+                            write(g, rs, i, kinds.get(i - 1), maxValue, table);
                         }
                         g.writeEndArray();
                     }
@@ -292,7 +295,7 @@ public final class BackupTables {
         };
     }
 
-    private static void write(JsonGenerator g, ResultSet rs, int i, Kind kind, int maxValue)
+    private static void write(JsonGenerator g, ResultSet rs, int i, Kind kind, int maxValue, String table)
             throws SQLException, IOException {
         switch (kind) {
             case BOOLEAN -> {
@@ -333,8 +336,12 @@ public final class BackupTables {
                 if (v == null) {
                     g.writeNull();
                 } else if (v.length() > maxValue) {
-                    throw new BackupFile.Refused(new BackupException("backup.tooLarge", Map.of("maxValue", maxValue),
-                            "Ein Wert der Daten ist zu lang für eine Sicherung (höchstens " + maxValue + " Zeichen)"));
+                    // not to happen (the limit is above what the program stores): named, so that it can be reported
+                    String column = rs.getMetaData().getColumnName(i).toLowerCase(Locale.ROOT);
+                    throw new BackupFile.Refused(new BackupException("backup.valueTooLarge",
+                            Map.of("table", table, "column", column, "length", v.length(), "maxValue", maxValue),
+                            "Ein Wert in " + table + "." + column + " ist mit " + v.length()
+                                    + " Zeichen zu lang für eine Sicherung (höchstens " + maxValue + ")"));
                 } else {
                     g.writeString(v);
                 }

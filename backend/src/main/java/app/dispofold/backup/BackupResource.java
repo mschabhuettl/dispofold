@@ -101,6 +101,8 @@ public class BackupResource {
         Status status = switch (e.code()) {
             case "backup.tooLarge" -> Status.REQUEST_ENTITY_TOO_LARGE;
             case "backup.busy" -> Status.CONFLICT;
+            case "backup.valueTooLarge" -> Status.INTERNAL_SERVER_ERROR;
+            case "backup.noTempDir" -> Status.SERVICE_UNAVAILABLE;
             default -> Status.BAD_REQUEST;
         };
         return ApiErrors.error(status, e.code(), e.params(), e.getMessage());

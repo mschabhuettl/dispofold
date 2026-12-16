@@ -21,7 +21,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.List;
 import java.util.TreeMap;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -51,8 +50,9 @@ public class BackupService {
     static final DateTimeFormatter NAME = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm");
     /** H2's own isolation level: one snapshot of the whole database for the transaction. */
     static final int H2_SNAPSHOT = 6;
-    /** The names of the temporary files begin so. */
-    static final List<String> PREFIXES = List.of("sichern-", "pruefen-");
+    /** The names of the temporary files: a prefix, the digits {@link Files#createTempFile} adds, the ending. */
+    static final java.util.regex.Pattern TEMPORARY = java.util.regex.Pattern
+            .compile("(sichern|pruefen)-[0-9]+\\.dfsicherung");
     private static final Logger LOG = Logger.getLogger(BackupService.class);
 
     /** Tests only: runs after a backup was written, before it is handed over. */
@@ -225,14 +225,21 @@ public class BackupService {
     }
 
     void cleanTemporary() {
-        if (!Files.isDirectory(temp)) {
+        cleanTemporary(temp);
+    }
+
+    /**
+     * Removes the temporary files of this program in {@code folder}: regular files named exactly as
+     * {@link #tempFile} names them, nothing else, nothing in subfolders, no link followed. So a folder set to one
+     * with other files in it loses none of them. What cannot be removed stays; the start goes on.
+     */
+    static void cleanTemporary(Path folder) {
+        if (!Files.isDirectory(folder, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
             return;
         }
-        // what cannot be removed stays; the start goes on
-        try (DirectoryStream<Path> files = Files.newDirectoryStream(temp, "*.dfsicherung")) {
+        try (DirectoryStream<Path> files = Files.newDirectoryStream(folder)) {
             for (Path f : files) {
-                String name = f.getFileName().toString();
-                if (PREFIXES.stream().anyMatch(name::startsWith)
+                if (TEMPORARY.matcher(f.getFileName().toString()).matches()
                         && Files.isRegularFile(f, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
                     try {
                         Files.delete(f);
@@ -242,7 +249,7 @@ public class BackupService {
                 }
             }
         } catch (IOException | java.nio.file.DirectoryIteratorException e) {
-            LOG.warnf("Folder of temporary backup files %s not cleared: %s", temp, e.getMessage());
+            LOG.warnf("Folder of temporary backup files %s not cleared: %s", folder, e.getMessage());
         }
     }
 
@@ -304,9 +311,16 @@ public class BackupService {
         }
     }
 
-    private Path tempFile(String prefix) throws IOException {
-        Files.createDirectories(temp);
-        return Files.createTempFile(temp, prefix, ".dfsicherung");
+    /** A new temporary file; a folder that cannot take it (no volume after an update, say) is backup.noTempDir. */
+    private Path tempFile(String prefix) throws BackupException {
+        try {
+            Files.createDirectories(temp);
+            return Files.createTempFile(temp, prefix, ".dfsicherung");
+        } catch (IOException e) {
+            LOG.warnf("No temporary backup file in %s: %s", temp, e.getMessage());
+            throw new BackupException("backup.noTempDir", Map.of("path", temp.toString()),
+                    "Im Ordner für Sicherungen " + temp + " lässt sich keine Datei anlegen");
+        }
     }
 
     /** One read-only snapshot for the whole transaction. */
