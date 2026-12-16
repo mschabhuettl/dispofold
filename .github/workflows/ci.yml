@@ -12,17 +12,25 @@ on:
         required: false
         type: boolean
         default: false
+    outputs:
+      flatpak-x86_64-sha256:
+        value: ${{ jobs.flatpak.outputs.bundle-x86_64-sha256 }}
+      flatpak-aarch64-sha256:
+        value: ${{ jobs.flatpak.outputs.bundle-aarch64-sha256 }}
 
 permissions:
   contents: read
 
 jobs:
   repo-checks:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: Data files and repository hygiene
         run: |
@@ -39,6 +47,12 @@ jobs:
         run: |
           scripts/release/check-key-jobs.py --self-test
           scripts/release/check-key-jobs.py
+      - name: Upload to a release against a stand-in of the API (one SHA-256 file per folder)
+        run: |
+          upload=$(mktemp -d)
+          echo test > "$upload/Dispofold-0.0.0-test.bin"
+          (cd "$upload" && sha256sum -- *.bin > dispofold-0.0.0-test-SHA256SUMS.txt)
+          scripts/release/test-release-upload.sh "$upload"
       - name: Dry run of the release, no secret and nothing outside in it; its cleanup against a stand-in of the API
         run: |
           scripts/release/check-probe-paths.py --self-test
@@ -58,10 +72,14 @@ jobs:
           scripts/check-images.sh
 
   backend:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
@@ -80,10 +98,14 @@ jobs:
 
   backend-h2:
     # The desktop build uses an encrypted H2 file database; the same suite runs against it.
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
@@ -104,10 +126,14 @@ jobs:
           "-Dquarkus.datasource.password=filepw userpw" -Dquarkus.datasource.username=sa
 
   solver-benchmark:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
@@ -125,10 +151,14 @@ jobs:
         run: ./mvnw -B test -Dtest=DemoSolveTest -Dsolver.longTest=true
 
   demo-data:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
@@ -147,10 +177,14 @@ jobs:
     # that program's own tests at the pinned commit, each of its runs also done by the Java port (see
     # plugins/sp5/tools/ci/compare.sh), and a corrections file loaded on a fresh database against the program with the
     # same file. Synthetic data only, written by those tests at run time.
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
@@ -191,10 +225,14 @@ jobs:
 
   docs:
     # The documentation site in strict mode: a missing page, anchor or image fails. Published only by the release.
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
@@ -221,10 +259,14 @@ jobs:
           rm docs/gibt-es-nicht.md
 
   frontend:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
@@ -302,10 +344,14 @@ jobs:
 
   desktop-shell:
     # Unit tests of the program window (protocol, proof, proxy rules).
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
@@ -331,10 +377,14 @@ jobs:
 
   desktop-linux:
     # Builds the Linux packages, then the desktop end-to-end check and the browser front end check on them.
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
@@ -370,6 +420,8 @@ jobs:
             patchelf rpm file zip xvfb xauth dbus-x11
       - name: deb and rpm
         run: scripts/desktop/package.sh 0.0.0 linux desktop-out
+      - name: Signature of the update bundle with openssl, as the release makes it (throwaway key)
+        run: scripts/release/test-sign-update.sh
       - name: Maven repository into the cache (main only)
         if: github.ref == 'refs/heads/main' && steps.m2.outputs.cache-hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
@@ -396,10 +448,14 @@ jobs:
     # Only where hosted Windows runners exist (variable WINDOWS_TEST): the Windows setup is cross-built on Linux as in the release, then tested
     # on a hosted Windows runner. Nothing is published.
     if: vars.WINDOWS_TEST == 'true'
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
@@ -453,6 +509,8 @@ jobs:
   windows-test:
     if: vars.WINDOWS_TEST == 'true'
     needs: [windows-build]
+    permissions:
+      contents: read
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -531,6 +589,8 @@ jobs:
     # version, the package next to the setup on the same computer; then the Windows App Certification Kit.
     if: vars.WINDOWS_TEST == 'true'
     needs: [windows-build]
+    permissions:
+      contents: read
     runs-on: windows-latest
     timeout-minutes: 50
     strategy:
@@ -544,6 +604,8 @@ jobs:
       MS_PUBLISHER_DISPLAY_NAME: Dispofold Test
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: windows-setup
@@ -785,6 +847,8 @@ jobs:
           retention-days: 7
 
   compose:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: [backend, demo-data, frontend]
@@ -795,6 +859,8 @@ jobs:
       HTTP_PORT: "0"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
@@ -827,7 +893,8 @@ jobs:
       - name: Smoke test
         # Runs inside the stack's network: on a runner whose jobs are containers, localhost is not the host.
         run: |
-          docker run --rm -i -e CI_USER -e CI_PASSWORD --network "${COMPOSE_PROJECT_NAME}_default" \
+          docker run --rm -i -e CI_USER -e CI_PASSWORD -e SMOKE_BACKEND=http://backend:8080 \
+            --network "${COMPOSE_PROJECT_NAME}_default" \
             alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f \
             sh -c 'apk add -q --no-cache bash curl && bash -s http://frontend:8080 "$CI_USER" "$CI_PASSWORD"' < scripts/smoke-test.sh
       - name: Logs on failure
@@ -842,6 +909,8 @@ jobs:
 
   flatpak:
     # The Flatpak built from source without network, linted and self-tested (flatpak.yml; the release publishes it)
+    permissions:
+      contents: read
     uses: ./.github/workflows/flatpak.yml
     with:
       release: ${{ inputs.release == true }}

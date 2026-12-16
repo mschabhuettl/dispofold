@@ -438,6 +438,9 @@ Exit-Codes der App: 0 beendet, 3 Update abgelegt (Neustart), 4 falsches Passwort
 
 Der private Schlüssel liegt nie im Repository. Lokal liegt er unter `~/.config/dispofold/update-signing.key`
 (Base64 von PKCS#8-DER, Modus 600), im Release-Workflow im Secret `UPDATE_SIGNING_KEY`. Tests brauchen ihn nie.
+Das Release signiert nur die `bundle.json` (`SignTool manifest`) in einem eigenen Job mit openssl
+(`scripts/release/sign-update.sh`) und setzt das Paket danach ohne Schlüssel zusammen (`SignTool assemble`,
+docs/release.md).
 
 Der öffentliche Schlüssel kommt beim Bauen aus der Maven-Eigenschaft `dispofold.update.public-key` (Vorgabe in
 `backend/pom.xml`: der echte Release-Schlüssel). Testbuilds setzen einen eigenen:
@@ -450,6 +453,10 @@ Der öffentliche Schlüssel kommt beim Bauen aus der Maven-Eigenschaft `dispofol
 java -cp dispofold-launcher.jar app.dispofold.desktop.update.SignTool bundle <keyfile> backend/target/quarkus-app <version> <ausgabeordner>
 # bundle.json einzeln signieren (schreibt bundle.json.sig daneben)
 java -cp dispofold-launcher.jar app.dispofold.desktop.update.SignTool sign <keyfile> <bundle.json>
+# dasselbe mit openssl, geprüft gegen den öffentlichen Schlüssel (Schlüssel aus der Datei oder UPDATE_SIGNING_KEY)
+scripts/release/sign-update.sh <bundle.json> <öffentlicher Schlüssel> [<keyfile>]
+# Update-Datei aus bundle.json, Signatur und App-Ordner, ohne Schlüssel (der Ordner muss genau bundle.json ergeben)
+java -cp dispofold-launcher.jar app.dispofold.desktop.update.SignTool assemble <bundle.json> <signaturdatei> backend/target/quarkus-app <ausgabeordner>
 # prüfen, mit dem einkompilierten Schlüssel oder --key <öffentlicher Schlüssel>
 java -cp dispofold-launcher.jar app.dispofold.desktop.update.SignTool verify <update.zip>
 # Schlüsselpaar für Tests

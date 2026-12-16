@@ -56,6 +56,36 @@ class BackupTablesTest {
         return BackupTables.FACTORY.createParser(json.getBytes(StandardCharsets.UTF_8));
     }
 
+    /** {@code head}, then {@code part(0)}, {@code part(1)} and so on; reading more than 1 MiB of it fails the test. */
+    static InputStream endless(String head, java.util.function.IntFunction<String> part) {
+        java.io.SequenceInputStream all = new java.io.SequenceInputStream(new java.util.Enumeration<InputStream>() {
+            int i = -1;
+
+            @Override
+            public boolean hasMoreElements() {
+                return true;
+            }
+
+            @Override
+            public InputStream nextElement() {
+                String next = i < 0 ? head : part.apply(i);
+                i++;
+                return new java.io.ByteArrayInputStream(next.getBytes(StandardCharsets.UTF_8));
+            }
+        });
+        return new InputStream() {
+            long pos;
+
+            @Override
+            public int read() throws IOException {
+                if (pos++ >= 1 << 20) {
+                    throw new IOException("read more than 1 MiB: not refused at once");
+                }
+                return all.read();
+            }
+        };
+    }
+
     /** {@code head}, then {@code repeated} again and again; reading more than 10 MB of it fails the test. */
     static InputStream endless(String head, String repeated) {
         byte[] start = head.getBytes(StandardCharsets.UTF_8);
@@ -112,16 +142,16 @@ class BackupTablesTest {
 
     @Test
     void endlessNamesAreRefusedAtOnce() {
-        // a crafted content: millions of tables or columns in a few compressed bytes
+        // a crafted content: millions of distinct tables or columns in a few compressed bytes, refused within 1 MiB
         assertThatThrownBy(() -> {
             try (JsonParser p = BackupTables.FACTORY.createParser(endless("{\"tables\":[",
-                    "{\"name\":\"t\",\"columns\":[],\"rows\":[]},"))) {
+                    i -> "{\"name\":\"t" + i + "\",\"columns\":[],\"rows\":[]},"))) {
                 BackupTables.load(c, "b", p);
             }
         }).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> {
             try (JsonParser p = BackupTables.FACTORY.createParser(endless(
-                    "{\"tables\":[{\"name\":\"dataset\",\"columns\":[", "\"c\","))) {
+                    "{\"tables\":[{\"name\":\"dataset\",\"columns\":[", i -> "\"c" + i + "\","))) {
                 BackupTables.load(c, "b", p);
             }
         }).isInstanceOf(IllegalArgumentException.class);
@@ -174,14 +204,7 @@ class BackupTablesTest {
     }
 
     @Test
-    void everyValueTheProgramStoresFitsIntoABackup() {
-        // an import may have up to the request limit and lands whole in one value (dataset.doc, the baseline); its
-        // bytes are at least as many as its characters
-        assertThat((long) BackupTables.MAX_VALUE).isGreaterThan(app.dispofold.security.BodyLimit.SMALL);
-    }
-
-    @Test
-    void aValueAboveTwentyMillionCharactersGoesThroughWritingAndLoading() throws Exception {
+    void aValueAboveTwentyMillionCharactersGoesThroughWritingCheckingAndLoading() throws Exception {
         // the default limit of the JSON library is 20 000 000 characters per string
         String big = "{\"a\":\"" + "y".repeat(21_000_000) + "\"}";
         try (PreparedStatement ps = c.prepareStatement("insert into a.dataset values (1, ?)")) {
@@ -205,6 +228,58 @@ class BackupTablesTest {
             s.execute("insert into a.period values ('2027-01', '{}', 1, 0.5)");
         }
         assertThatThrownBy(() -> dump("a", BackupTables.MAX_VALUE)).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void theWriterRefusesNamesAndColumnsItsReaderWouldRefuse() throws Exception {
+        try (Statement s = c.createStatement()) {
+            s.execute("create schema c");
+            s.execute("create table c.\"Gross\" (id int primary key)");
+        }
+        assertThatThrownBy(() -> dump("c", BackupTables.MAX_VALUE)).isInstanceOf(IllegalArgumentException.class);
+        try (Statement s = c.createStatement()) {
+            s.execute("drop table c.\"Gross\"");
+            StringBuilder columns = new StringBuilder("id int primary key");
+            for (int i = 0; i < BackupTables.MAX_COLUMNS; i++) {
+                columns.append(", c").append(i).append(" int");
+            }
+            s.execute("create table c.wide (" + columns + ")");
+        }
+        assertThatThrownBy(() -> dump("c", BackupTables.MAX_VALUE)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void theLoadSendsItsRowsInBatchesBoundedByTheirCharacters() throws Exception {
+        // a batch holds its values until it is sent: rows of large values go in small batches
+        AtomicInteger batches = new AtomicInteger();
+        Connection counting = (Connection) Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[] { Connection.class }, (proxy, m, args) -> {
+                    Object result = m.invoke(c, args);
+                    if (result instanceof PreparedStatement s) {
+                        return Proxy.newProxyInstance(getClass().getClassLoader(),
+                                new Class<?>[] { PreparedStatement.class }, (sp, sm, sargs) -> {
+                                    if (sm.getName().equals("executeBatch")) {
+                                        batches.incrementAndGet();
+                                    }
+                                    return sm.invoke(s, sargs);
+                                });
+                    }
+                    return result;
+                });
+        StringBuilder rows = new StringBuilder();
+        for (int i = 1; i <= 5; i++) {
+            rows.append(i > 1 ? "," : "").append("[").append(i).append(",\"abcdef\"]");
+        }
+        try (JsonParser p = parser("{\"tables\":[{\"name\":\"dataset\",\"columns\":[\"id\",\"doc\"],\"rows\":["
+                + rows + "]}]}")) {
+            BackupTables.load(counting, "b", p, 10);
+        }
+        // 12 characters after two rows reach the bound of 10: [1, 2], [3, 4], [5]
+        assertThat(batches.get()).isEqualTo(3);
+        try (Statement s = c.createStatement(); ResultSet rs = s.executeQuery("select count(*) from b.dataset")) {
+            rs.next();
+            assertThat(rs.getInt(1)).isEqualTo(5);
+        }
     }
 
     @Test

@@ -153,9 +153,12 @@ class BackupResourceTest {
 
     @Test
     void aMalformedPasswordHeaderIsRefused() {
-        // Base64 of bytes that are no UTF-8
+        // Base64 of bytes that are no UTF-8: a password that is no Unicode; no Base64 at all: no password header
         given().contentType("application/octet-stream")
                 .header(BackupResource.PASSWORD, Base64.getEncoder().encodeToString(new byte[] { 'a', (byte) 0xFF }))
+                .body(backup()).post("/api/backup/check").then().statusCode(400)
+                .body("code", equalTo("backup.passwordInvalid"));
+        given().contentType("application/octet-stream").header(BackupResource.PASSWORD, "kein Base64!")
                 .body(backup()).post("/api/backup/check").then().statusCode(400)
                 .body("code", equalTo("backup.invalid"));
     }
@@ -250,6 +253,27 @@ class BackupResourceTest {
 
     @Test
     void aBrokenOffDownloadFreesTheTurn() throws Exception {
+        try {
+            brokenOffDownload();
+        } finally {
+            BackupService.afterWrite = null;
+        }
+        free();
+    }
+
+    void brokenOffDownload() throws Exception {
+        // far more than the buffers between server and client take
+        BackupService.afterWrite = () -> {
+            try (Stream<Path> s = Files.list(temp)) {
+                for (Path f : s.filter(f -> f.getFileName().toString().startsWith("sichern-")).toList()) {
+                    try (var out = Files.newOutputStream(f, java.nio.file.StandardOpenOption.APPEND)) {
+                        out.write(new byte[64 << 20]);
+                    }
+                }
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        };
         java.net.http.HttpRequest request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(
                 "http://localhost:" + io.restassured.RestAssured.port + "/api/backup"))
                 .header("Content-Type", "application/json")
@@ -261,8 +285,178 @@ class BackupResourceTest {
         assertThat(r.statusCode()).isEqualTo(200);
         try (java.io.InputStream in = r.body()) {
             assertThat(in.read()).isEqualTo('P');
+            // the rest waits in the server under backpressure: the turn stays taken while the client holds it
+            busy();
+        }
+    }
+
+    @Test
+    void aClientThatLeftBeforeTheEndHandlerWasRegisteredFreesTheTurn() throws Exception {
+        java.util.concurrent.CountDownLatch entered = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch go = new java.util.concurrent.CountDownLatch(1);
+        BackupResource.beforeHandler = () -> {
+            entered.countDown();
+            try {
+                go.await(30, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        };
+        try {
+            try (java.net.Socket socket = new java.net.Socket("localhost", io.restassured.RestAssured.port)) {
+                String body = "{\"password\":\"" + PASSWORD + "\"}";
+                socket.getOutputStream().write(("POST /api/backup HTTP/1.1\r\nHost: localhost\r\n"
+                        + "Content-Type: application/json\r\nContent-Length: "
+                        + body.getBytes(StandardCharsets.UTF_8).length + "\r\n\r\n" + body)
+                        .getBytes(StandardCharsets.UTF_8));
+                socket.getOutputStream().flush();
+                assertThat(entered.await(30, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+            }
+            // the connection's close has reached the server before the handler is there
+            Thread.sleep(500);
+            go.countDown();
+            free();
+        } finally {
+            BackupResource.beforeHandler = null;
+            go.countDown();
+        }
+    }
+
+    @Test
+    void anUploadThatDoesNotEndInTimeIsRefusedAndFreesTheTurn() throws Exception {
+        long before = BackupService.uploadMillis;
+        BackupService.uploadMillis = 2000;
+        java.util.concurrent.atomic.AtomicBoolean stop = new java.util.concurrent.atomic.AtomicBoolean();
+        try {
+            // 64 KiB, then a byte every 200 ms for a minute
+            java.io.InputStream trickle = new java.io.InputStream() {
+                int sent;
+
+                @Override
+                public int read() throws java.io.IOException {
+                    byte[] b = new byte[1];
+                    return read(b, 0, 1) < 0 ? -1 : b[0];
+                }
+
+                @Override
+                public int read(byte[] b, int off, int len) throws java.io.IOException {
+                    if (stop.get() || sent > SENT_FIRST + 300) {
+                        return -1;
+                    }
+                    if (sent < SENT_FIRST) {
+                        int n = Math.min(len, SENT_FIRST - sent);
+                        java.util.Arrays.fill(b, off, off + n, (byte) 'P');
+                        sent += n;
+                        return n;
+                    }
+                    try {
+                        Thread.sleep(200);
+                    } catch (InterruptedException e) {
+                        throw new java.io.IOException(e);
+                    }
+                    b[off] = 'P';
+                    sent++;
+                    return 1;
+                }
+            };
+            java.net.http.HttpRequest request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(
+                    "http://localhost:" + io.restassured.RestAssured.port + BackupResource.CHECK))
+                    .header("Content-Type", "application/octet-stream")
+                    .POST(java.net.http.HttpRequest.BodyPublishers.ofInputStream(() -> trickle)).build();
+            var running = java.net.http.HttpClient.newBuilder().version(java.net.http.HttpClient.Version.HTTP_1_1)
+                    .build().sendAsync(request, java.net.http.HttpResponse.BodyHandlers.ofString());
+            busy();
+            // long before the upload would end, the turn is free again
+            org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(8)).untilAsserted(() -> given()
+                    .contentType(ContentType.JSON).body(Map.of("password", PASSWORD)).post("/api/backup").then()
+                    .statusCode(200));
+            // the client sends no more, so that it takes the answer
+            stop.set(true);
+            try {
+                var r = running.get(10, java.util.concurrent.TimeUnit.SECONDS);
+                assertThat(r.statusCode()).isEqualTo(408);
+                assertThat(r.body()).contains("backup.uploadTimeout");
+            } catch (java.util.concurrent.ExecutionException e) {
+                // the server may close the connection while the client still sends
+            }
+        } finally {
+            stop.set(true);
+            BackupService.uploadMillis = before;
+        }
+    }
+
+    @Test
+    void theBodyOfABackupRequestIsSmall() {
+        // also with a matrix part (sent as it is, not encoded), which the routing of Quarkus REST drops
+        for (String path : java.util.List.of("/api/backup", "/api/backup/", "/api/backup;x=1", "/api/backup/;x=1")) {
+            given().urlEncodingEnabled(false).contentType(ContentType.JSON)
+                    .body("{\"password\":\"" + "a".repeat(20 << 10) + "\"}").post(path).then().statusCode(413);
+        }
+        // the request with a matrix part reaches the backup: a short password is its answer
+        given().urlEncodingEnabled(false).contentType(ContentType.JSON).body("{\"password\":\"kurz\"}")
+                .post("/api/backup;x=1").then().statusCode(400).body("code", equalTo("backup.passwordShort"));
+    }
+
+    @Test
+    void aPasswordThatIsNotWellFormedOrTooLongIsRefused() {
+        given().contentType(ContentType.JSON).body("{\"password\":\"ein langes Passwort\\uD800\"}")
+                .post("/api/backup").then().statusCode(400).body("code", equalTo("backup.passwordInvalid"));
+        given().contentType(ContentType.JSON).body(Map.of("password", "a".repeat(1025))).post("/api/backup").then()
+                .statusCode(400).body("code", equalTo("backup.passwordLong")).body("params.max", is(1024));
+        given().contentType("application/octet-stream").header(BackupResource.PASSWORD, header("a".repeat(1025)))
+                .body(new byte[10]).post(BackupResource.CHECK).then().statusCode(400)
+                .body("code", equalTo("backup.passwordLong"));
+    }
+
+    @Test
+    void aContentInAnotherEncodingThanUtf8IsRefused() throws Exception {
+        BackupFile.Header h = new BackupFile.Header(Instant.parse("2027-01-02T08:00:00Z"), "0.1.0", "1", "server",
+                Map.of());
+        String json = "{\"tables\":[]}";
+        byte[] bom = { (byte) 0xEF, (byte) 0xBB, (byte) 0xBF };
+        Map<String, byte[]> contents = new java.util.LinkedHashMap<>();
+        contents.put("UTF-8 with BOM", (new String(bom, StandardCharsets.ISO_8859_1) + json)
+                .getBytes(StandardCharsets.ISO_8859_1));
+        contents.put("UTF-16LE", json.getBytes(StandardCharsets.UTF_16LE));
+        contents.put("UTF-16 with BOM", json.getBytes(StandardCharsets.UTF_16));
+        contents.put("UTF-32BE", json.getBytes(java.nio.charset.Charset.forName("UTF-32BE")));
+        contents.put("space before", (" " + json).getBytes(StandardCharsets.UTF_8));
+        contents.put("UTF-8", json.getBytes(StandardCharsets.UTF_8));
+        for (Map.Entry<String, byte[]> c : contents.entrySet()) {
+            ByteArrayOutputStream file = new ByteArrayOutputStream();
+            BackupFile.LIMITS.write(file, PASSWORD, h, out -> out.write(c.getValue()));
+            var answer = given().contentType("application/octet-stream")
+                    .header(BackupResource.PASSWORD, header(PASSWORD)).body(file.toByteArray())
+                    .post(BackupResource.CHECK).then();
+            if (c.getKey().equals("UTF-8")) {
+                answer.statusCode(200).body("verified", is(true));
+            } else {
+                answer.statusCode(400).body("code", equalTo("backup.invalid"));
+            }
+        }
+    }
+
+    @Test
+    void aStoredValueLongerThanABackupTakesIsAConflictNamingItsTableAndColumn() {
+        // one stored by an older version, before the store refused such values
+        int before = BackupService.maxValue;
+        BackupService.maxValue = 10;
+        try {
+            given().contentType(ContentType.JSON).body(Map.of("password", PASSWORD)).post("/api/backup").then()
+                    .statusCode(409).body("code", equalTo("backup.valueTooLarge"))
+                    .body("params.table", matchesPattern("[a-z_]+")).body("params.column", matchesPattern("[a-z_]+"))
+                    .body("params.maxValue", is(10));
+        } finally {
+            BackupService.maxValue = before;
         }
         free();
+    }
+
+    @Test
+    void aFullDiskIsNamedWhenABackupIsWritten() {
+        org.junit.jupiter.api.Assumptions.assumeTrue(Files.exists(Path.of("/dev/full")), "Linux");
+        assertThatThrownBy(() -> service.write(Path.of("/dev/full"), PASSWORD)).isInstanceOf(BackupException.class)
+                .satisfies(e -> assertThat(((BackupException) e).code()).isEqualTo("backup.noSpace"));
     }
 
     @Test

@@ -170,6 +170,40 @@ public class Store {
     ObjectMapper mapper;
 
     /**
+     * The longest value (UTF-16 units) the store writes: a longer one is refused before anything of its write is
+     * stored ({@link TooLargeException}, 422 data.tooLarge), so that every stored value fits into a backup.
+     */
+    public static final int MAX_VALUE = 64 << 20;
+
+    /** Tests only: the limit in force. */
+    static volatile int maxValue = MAX_VALUE;
+
+    /** The limit in force: {@link #MAX_VALUE} but in tests. */
+    public static int maxValue() {
+        return maxValue;
+    }
+
+    /** A value longer than the store writes; nothing of the write is stored. */
+    public static final class TooLargeException extends RuntimeException {
+        private final String table;
+        private final int length;
+
+        public TooLargeException(String table, int length) {
+            super("a value of " + table + " is too long");
+            this.table = table;
+            this.length = length;
+        }
+
+        public String table() {
+            return table;
+        }
+
+        public int length() {
+            return length;
+        }
+    }
+
+    /**
      * Runs the action in one database transaction: every call of this store on this thread uses its connection, so
      * the action reads its own writes, other threads read the last committed state, and an exception rolls back all
      * of it. A transaction inside another one joins it. The store's lock is held throughout, so that no other writer
@@ -377,6 +411,10 @@ public class Store {
                 String month = period.month().toString();
                 String doc = json(period);
                 Object[][] planParams = plan == null ? null : planParams(plan, hardViolations, elapsedMillis);
+                limit("period", doc);
+                if (planParams != null) {
+                    limit("plan", planParams[0]);
+                }
                 try (Connection c = connection()) {
                     c.setAutoCommit(false);
                     try {
@@ -406,7 +444,7 @@ public class Store {
                             c.commit();
                             return next;
                         }
-                    } catch (SQLException e) {
+                    } catch (SQLException | RuntimeException e) {
                         c.rollback();
                         throw e;
                     }
@@ -484,6 +522,7 @@ public class Store {
     public void savePlanInputs(YearMonth month, String inputHash, String previousHash) {
         writing(() -> {
             synchronized (this) {
+                limit("plan", inputHash, previousHash);
                 try (Connection c = connection();
                         PreparedStatement ps = c.prepareStatement(
                                 "update plan set input_hash = ?, previous_hash = ? where ym = ?")) {
@@ -535,13 +574,14 @@ public class Store {
         writing(() -> {
             synchronized (this) {
                 Object[][] params = planParams(plan, hardViolations, elapsedMillis);
+                limit("plan", params[0]);
                 try (Connection c = connection()) {
                     c.setAutoCommit(false);
                     try {
                         writeHistory(c, plan.month().toString(), entries);
                         upsert(c, PLAN_UPDATE, params[0], PLAN_INSERT, params[1]);
                         c.commit();
-                    } catch (SQLException e) {
+                    } catch (SQLException | RuntimeException e) {
                         c.rollback();
                         throw e;
                     }
@@ -555,15 +595,17 @@ public class Store {
 
     /** Replaces the finalized history of one month in the caller's transaction. */
     private void writeHistory(Connection c, String month, List<HistoryEntry> entries) throws SQLException {
+        List<String> docs = entries.stream().map(this::json).toList();
+        limit("history", docs.toArray());
         try (PreparedStatement delete = c.prepareStatement("delete from history where ym = ?");
                 PreparedStatement insert = c.prepareStatement(
                         "insert into history (person_id, ym, doc) values (?, ?, ?)")) {
             delete.setString(1, month);
             delete.executeUpdate();
-            for (HistoryEntry e : entries) {
-                insert.setString(1, e.personId());
+            for (int i = 0; i < entries.size(); i++) {
+                insert.setString(1, entries.get(i).personId());
                 insert.setString(2, month);
-                insert.setString(3, json(e));
+                insert.setString(3, docs.get(i));
                 insert.addBatch();
             }
             insert.executeBatch();
@@ -773,7 +815,7 @@ public class Store {
             try {
                 upsert(c, updateSql, updateParams, insertSql, insertParams);
                 c.commit();
-            } catch (SQLException e) {
+            } catch (SQLException | RuntimeException e) {
                 c.rollback();
                 throw e;
             }
@@ -785,6 +827,8 @@ public class Store {
     /** Update, and insert when nothing was updated, in the caller's transaction. */
     private static void upsert(Connection c, String updateSql, Object[] updateParams, String insertSql,
             Object[] insertParams) throws SQLException {
+        limit(table(updateSql), updateParams);
+        limit(table(insertSql), insertParams);
         try (PreparedStatement update = c.prepareStatement(updateSql)) {
             bind(update, updateParams);
             if (update.executeUpdate() == 0) {
@@ -792,6 +836,25 @@ public class Store {
                     bind(insert, insertParams);
                     insert.executeUpdate();
                 }
+            }
+        }
+    }
+
+    private static final java.util.regex.Pattern TABLE = java.util.regex.Pattern
+            .compile("(?:update|insert into) (\\w+)");
+
+    /** The table a write of {@code sql} (an update or an insert) goes to. */
+    private static String table(String sql) {
+        java.util.regex.Matcher m = TABLE.matcher(sql);
+        m.lookingAt();
+        return m.group(1);
+    }
+
+    /** Refuses a value of {@code values} longer than the store writes, before anything of the write is sent. */
+    private static void limit(String table, Object... values) {
+        for (Object v : values) {
+            if (v instanceof String s && s.length() > maxValue) {
+                throw new TooLargeException(table, s.length());
             }
         }
     }

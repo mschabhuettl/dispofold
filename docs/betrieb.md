@@ -149,7 +149,10 @@ die Werte des Browsers durchreichen) und den `Host` des Browsers unverändert we
 sie zwischenzuspeichern: bei nginx `proxy_request_buffering off` zusammen mit `proxy_http_version 1.1` (vor nginx
 1.29.7 nicht Standard) und `proxy_set_header Connection ""` (mit HTTP/1.0 zum nächsten Server puffert nginx einen
 Upload ohne Längenangabe doch ganz) und am besten `limit_conn` für diese Pfade, wie nginx im Container (2 gleichzeitige je
-Client-Adresse; hinter einem Proxy teilen sich alle diese 2). Der Port `HTTP_PORT`
+Client-Adresse; hinter einem Proxy teilen sich alle diese 2). Den Download einer Vollsicherung (`/api/backup`)
+reicht er weiter, wie er kommt: bei nginx `proxy_buffering off` für diesen Pfad (das Backend schickt dazu
+`X-Accel-Buffering: no`, das nginx ohne eigene Einstellung beachtet); sonst nimmt der Proxy bis zu 1 GiB auf und
+das Backend gibt die nächste Sicherung frei, bevor der Browser die Datei hat. Der Port `HTTP_PORT`
 sollte dann nur für den Proxy erreichbar sein: nginx im Container gibt ein mitgeschicktes `X-Forwarded-Proto` an
 das Backend weiter, ohne Proxy davor bestimmt es also der Browser.
 
@@ -381,20 +384,43 @@ Schritt 1, dann Schritt 3 mit `.env` und `docker-compose.yml` aus der Sicherung 
 
 ### Speicherbedarf beim Sichern und Wiederherstellen sehr großer Datenbestände
 
-Sichern, Prüfen und Wiederherstellen lesen die Daten Zeile für Zeile; im Arbeitsspeicher liegt immer nur ein Wert
-ganz (der größte ist in der Regel `dataset.doc`, die Stammdaten, 5 bis 11 MB; so hält das Programm ihn auch im
-gewöhnlichen Betrieb). Der größte Wert, den Dispofold speichern kann, kommt aus einem Import und hat höchstens
-50 MiB in UTF-8. Für einen solchen Wert brauchen Wiederherstellen und Sichern zusammen (gemessen bei jedem Build in
-einer eigenen JVM, in Schritten von 64 MiB):
+Sichern, Prüfen und Wiederherstellen lesen die Daten Zeile für Zeile. Im Arbeitsspeicher liegt dabei eine Zeile
+ganz; das Wiederherstellen schickt die Zeilen in Stapeln an die Datenbank: ein Stapel endet nach 100 Zeilen oder
+mit der Zeile, mit der seine Werte 1 Mi Zeichen erreichen. Er hält also höchstens knapp 1 Mi Zeichen und dazu die
+größte Zeile. Die größte Zeile ist die der
+Stammdaten (`dataset`): Sie trägt die Stammdaten wie in Dispofold (`doc`) und wie zuletzt importiert (`baseline`)
+zusammen, gewöhnlich je 5 bis 11 MB. Dispofold speichert keinen Wert über 64 Mi Zeichen (siehe unten); für eine
+Zeile mit beiden Werten an dieser Grenze brauchen Wiederherstellen und Sichern zusammen (gemessen bei jedem Build in
+einer eigenen JVM, Heap in Stufen von 384 MiB bis 3 GiB; „passt“ heißt: laden, schreiben und die Datenbank wieder
+schließen):
 
-| Datenbank | 52 428 800 Zeichen aus einem Byte (ASCII) | 17 476 266 Zeichen aus drei Byte (etwa `€`) |
+| Datenbank | zweimal 67 108 864 Zeichen aus einem Byte (ASCII, je 64 MiB) | zweimal 67 108 864 Zeichen aus drei Byte (etwa `€`, je 192 MiB) |
 |---|---|---|
-| PostgreSQL (Server) | 256 MiB Heap | 256 MiB Heap |
-| H2 (Desktop-Programm) | 256 MiB Heap | 128 MiB Heap |
+| PostgreSQL (Server) | 512 MiB Heap | 1024 MiB Heap |
+| H2 (Desktop-Programm) | 640 MiB Heap | 1024 MiB Heap |
+
+Mit H2 stimmten die Zahlen im Build und auf einem anderen Rechner überein. Bei knappem Speicher scheiterten
+Wiederherstellen und Sichern dort aber nicht immer sauber mit einer Fehlermeldung: Mit 384 und 512 MiB (ASCII) und
+mit 768 MiB (`€`, auf dem anderen Rechner auch mit 640 MiB) blieb der Lauf nach dem Laden und Schreiben beim Schließen der Datenbank hängen und wurde nach
+2 Minuten abgebrochen. Bei knappem Speicher kann die Desktop-Datenbank also sehr langsam werden, statt sauber zu
+scheitern. Nur Speichern und Lesen derselben Zeile, ohne Sicherung, scheiterte bei zu wenig Speicher dagegen sofort
+mit einem Fehler.
 
 Der Container des Backends braucht für so große Datenbestände mindestens so viel Speicher für Java zusätzlich zum
 gewöhnlichen Bedarf des Programms; Java bekommt dort 75 % des Speichers des Containers (`JAVA_OPTS`). Das
-Desktop-Programm startet Java ohne Grenze, also mit einem Viertel des Arbeitsspeichers.
+Desktop-Programm startet Java ohne Grenze, also mit einem Viertel des Arbeitsspeichers: Auf einem Rechner mit 8 GiB
+(2 GiB für Java) passt eine Zeile an der Grenze; mit 4 GiB (1 GiB für Java) bliebe neben einer solchen Zeile aus
+Zeichen wie `€` nichts für den gewöhnlichen Bedarf.
+
+### Ein Wert zu lang für eine Sicherung
+
+Dispofold speichert keinen einzelnen Wert über 64 Mi Zeichen (67 108 864): Eine Änderung oder ein Import, die einen
+längeren ergäben, enden mit `422` `data.tooLarge`, und es wird nichts davon gespeichert. So passt alles Gespeicherte
+in eine Vollsicherung. Ein längerer Wert kann nur aus einer älteren Version stammen; dann lehnt das Sichern mit
+`409` `backup.valueTooLarge` ab und nennt Tabelle und Spalte. Abhilfe: den Inhalt dieser Tabelle kleiner machen (bei
+`dataset` etwa die Stammdaten aus einer kleineren Datei neu übernehmen, bei `plugin_state` die Einstellungen der
+Erweiterung neu speichern) oder den Fehler mit Tabelle und Spalte melden. Die Sicherung der Datenbank selbst (oben)
+geht unabhängig davon.
 
 ### Mehrere Planerinnen und Planer gleichzeitig
 

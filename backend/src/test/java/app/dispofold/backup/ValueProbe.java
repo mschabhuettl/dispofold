@@ -14,46 +14,59 @@ import com.fasterxml.jackson.core.JsonParser;
 
 /**
  * Run in its own JVM with a given heap by {@link LargeValueTest}. Arguments: JDBC URL, user, password, then either
- * {@code measure <chars> <character>}: one value of that many characters loaded as a restore loads it and written
- * as a backup writes it; or {@code limit}: a value of exactly {@link BackupTables#MAX_VALUE} characters goes
+ * {@code measure <chars> <character>}: a row of the stored data set, its two values ({@code doc} and
+ * {@code baseline}) of that many characters each, loaded as a restore loads it and written as a backup writes it; or
+ * {@code limit}: a value of exactly {@link BackupTables#MAX_VALUE} characters goes
  * through, one more is refused when loading and when writing.
  */
 public final class ValueProbe {
 
     static final String SCHEMA = "dispofold_probe";
 
-    public static void main(String[] args) throws Exception {
-        try (Connection c = DriverManager.getConnection(args[0], args[1], args[2])) {
-            try (Statement s = c.createStatement()) {
-                s.execute("drop schema if exists " + SCHEMA + " cascade");
-                s.execute("create schema " + SCHEMA);
-                s.execute("create table " + SCHEMA + ".dataset (id int primary key, doc text not null)");
-            }
-            try {
-                c.setAutoCommit(false);
-                if (args[3].equals("measure")) {
-                    int chars = Integer.parseInt(args[4]);
-                    loadAndWrite(c, chars, args[5]);
-                    System.out.println("value of " + chars + " characters '" + args[5]
-                            + "': loaded and written with a heap of " + (Runtime.getRuntime().maxMemory() >> 20)
-                            + " MiB");
-                } else {
-                    limit(c);
-                    System.out.println("limit as stated: " + BackupTables.MAX_VALUE + " characters go through, "
-                            + (BackupTables.MAX_VALUE + 1) + " are refused when loading and when writing");
-                }
-            } finally {
-                c.rollback();
-                c.setAutoCommit(true);
-                try (Statement s = c.createStatement()) {
-                    s.execute("drop schema " + SCHEMA + " cascade");
-                }
-            }
+    public static void main(String[] args) {
+        try {
+            run(args);
+        } catch (Throwable e) {
+            // ends at once: after running out of memory H2 may not finish closing its file
+            e.printStackTrace();
+            System.out.flush();
+            Runtime.getRuntime().halt(1);
         }
     }
 
+    static void run(String[] args) throws Exception {
+        // closed only after a success: on a failure main ends the JVM at once (the next run drops the schema)
+        Connection c = DriverManager.getConnection(args[0], args[1], args[2]);
+        try (Statement s = c.createStatement()) {
+            s.execute("drop schema if exists " + SCHEMA + " cascade");
+            s.execute("create schema " + SCHEMA);
+            s.execute("create table " + SCHEMA + ".dataset (id int primary key, doc text not null, baseline text)");
+        }
+        c.setAutoCommit(false);
+        if (args[3].equals("measure")) {
+            int chars = Integer.parseInt(args[4]);
+            loadAndWrite(c, chars, args[5]);
+            System.out.println("row of two values of " + chars + " characters '" + args[5]
+                    + "': loaded and written with a heap of " + (Runtime.getRuntime().maxMemory() >> 20) + " MiB");
+        } else {
+            limit(c);
+            System.out.println("limit as stated: " + BackupTables.MAX_VALUE + " characters go through, "
+                    + (BackupTables.MAX_VALUE + 1) + " are refused when loading and when writing");
+        }
+        c.rollback();
+        c.setAutoCommit(true);
+        try (Statement s = c.createStatement()) {
+            s.execute("drop schema " + SCHEMA + " cascade");
+        }
+        c.close();
+    }
+
     static void loadAndWrite(Connection c, int chars, String character) throws Exception {
-        try (JsonParser p = BackupTables.FACTORY.createParser(content(chars, character))) {
+        loadAndWrite(c, chars, character, 2);
+    }
+
+    static void loadAndWrite(Connection c, int chars, String character, int values) throws Exception {
+        try (JsonParser p = BackupTables.parser(content(chars, character, values))) {
             BackupTables.load(c, SCHEMA, p);
         }
         try (JsonGenerator g = BackupTables.FACTORY.createGenerator(OutputStream.nullOutputStream())) {
@@ -62,16 +75,16 @@ public final class ValueProbe {
     }
 
     static void limit(Connection c) throws Exception {
-        loadAndWrite(c, BackupTables.MAX_VALUE, "a");
+        loadAndWrite(c, BackupTables.MAX_VALUE, "a", 1);
         clear(c);
-        try (JsonParser p = BackupTables.FACTORY.createParser(content(BackupTables.MAX_VALUE + 1, "a"))) {
+        try (JsonParser p = BackupTables.parser(content(BackupTables.MAX_VALUE + 1, "a", 1))) {
             BackupTables.load(c, SCHEMA, p);
             throw new AssertionError("a value of one character more was loaded");
         } catch (com.fasterxml.jackson.core.exc.StreamConstraintsException expected) {
             // the parser stops at the limit
         }
         clear(c);
-        try (PreparedStatement s = c.prepareStatement("insert into " + SCHEMA + ".dataset values (1, ?)")) {
+        try (PreparedStatement s = c.prepareStatement("insert into " + SCHEMA + ".dataset (id, doc) values (1, ?)")) {
             s.setString(1, "a".repeat(BackupTables.MAX_VALUE + 1));
             s.executeUpdate();
         }
@@ -93,13 +106,18 @@ public final class ValueProbe {
         }
     }
 
-    /** The content of a backup with the one value, produced as it is read. */
-    static InputStream content(int chars, String character) {
-        byte[] head = "{\"tables\":[{\"name\":\"dataset\",\"columns\":[\"id\",\"doc\"],\"rows\":[[1,\""
-                .getBytes(StandardCharsets.UTF_8);
+    /**
+     * The content of a backup with one row of {@code values} values ({@code doc}, then {@code baseline}) of
+     * {@code chars} characters each, produced as it is read.
+     */
+    static InputStream content(int chars, String character, int values) {
+        byte[] head = ("{\"tables\":[{\"name\":\"dataset\",\"columns\":[\"id\",\"doc\""
+                + (values == 2 ? ",\"baseline\"" : "") + "],\"rows\":[[1,\"").getBytes(StandardCharsets.UTF_8);
         byte[] unit = character.getBytes(StandardCharsets.UTF_8);
+        byte[] between = "\",\"".getBytes(StandardCharsets.UTF_8);
         byte[] tail = "\"]]}]}".getBytes(StandardCharsets.UTF_8);
-        long middle = (long) chars * unit.length;
+        long one = (long) chars * unit.length;
+        long middle = one * values + (long) between.length * (values - 1);
         long total = head.length + middle + tail.length;
         return new InputStream() {
             long pos;
@@ -114,7 +132,11 @@ public final class ValueProbe {
                     return head[(int) p] & 0xFF;
                 }
                 p -= head.length;
-                return (p < middle ? unit[(int) (p % unit.length)] : tail[(int) (p - middle)]) & 0xFF;
+                if (p >= middle) {
+                    return tail[(int) (p - middle)] & 0xFF;
+                }
+                long in = p % (one + between.length);
+                return (in < one ? unit[(int) (in % unit.length)] : between[(int) (in - one)]) & 0xFF;
             }
 
             @Override

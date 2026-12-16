@@ -39,3 +39,10 @@ test('a solve option out of range is named in the words of the fields, with its 
   assert.equal(messageText({ code: 'request.solveOptionRange', params: { option: 'seed', min: 0, max: 9007199254740991 } }),
     'Ungültiger Planungswert Startwert (Seed): erlaubt sind 0 bis 9 007 199 254 740 991.');
 });
+
+test('a write refused as too large to store reads as a message, not as its code', () => {
+  const text = messageText({ code: 'data.tooLarge', params: { table: 'dataset', length: 70000000, maxValue: 67108864 },
+    error: 'Die Daten wären zu groß zum Speichern. Es wurde nichts gespeichert.' });
+  assert.match(text, /mit .+ Zeichen zu groß zum Speichern \(höchstens .+, Tabelle dataset\)/);
+  assert.doesNotMatch(text, /data\.tooLarge|\{/);
+});

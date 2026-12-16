@@ -43,6 +43,8 @@ public class BackupResource {
     public static final String CHECK = "/api/backup/check";
     /** The path of the upload to restore; like {@link #CHECK} up to {@link BackupFile#MAX_FILE}. */
     public static final String RESTORE = "/api/backup/restore";
+    /** The request for a backup: only a password; {@code BodyLimit} lets through 16 KiB. */
+    public static final String BACKUP = "/api/backup";
 
     @Inject
     BackupService service;
@@ -56,6 +58,9 @@ public class BackupResource {
     public record Request(String password) {
     }
 
+    /** Tests only: runs when a backup request reaches this method, before anything else. */
+    static volatile Runnable beforeHandler;
+
     @POST
     @Writes
     @Consumes(MediaType.APPLICATION_JSON)
@@ -63,9 +68,13 @@ public class BackupResource {
     public Response backup(Request request) throws IOException, SQLException {
         // the file goes and the turn is free when the response ends, also if it never reaches the writer and if the
         // client left while the backup was written (the handler comes first: an end before it is not told again)
+        Runnable before = beforeHandler;
+        if (before != null) {
+            before.run();
+        }
         AtomicReference<BackupService.Download> written = new AtomicReference<>();
         AtomicBoolean ended = new AtomicBoolean();
-        context.addEndHandler(done -> {
+        onEnd(() -> {
             ended.set(true);
             BackupService.Download d = written.get();
             if (d != null) {
@@ -79,7 +88,8 @@ public class BackupResource {
             throw error(e);
         }
         written.set(download);
-        if (ended.get()) {
+        // ended before the handler was there (it is not told again), or meanwhile
+        if (ended.get() || context.response().closed() || context.response().ended()) {
             download.close();
         }
         StreamingOutput body = out -> {
@@ -90,7 +100,9 @@ public class BackupResource {
         return Response.ok(body, MediaType.APPLICATION_OCTET_STREAM)
                 .header("Content-Disposition",
                         "attachment; filename=\"" + BackupService.fileName(download.created()) + "\"")
-                .header("Cache-Control", "no-store").build();
+                .header("Cache-Control", "no-store")
+                // a proxy (nginx) passes it on as it comes: once it took all, the turn would be free
+                .header("X-Accel-Buffering", "no").build();
     }
 
     @POST
@@ -117,12 +129,33 @@ public class BackupResource {
         }
     }
 
+    /**
+     * Registers {@code then} for the end of the response on the request's event loop (the handlers of a routing
+     * context are not safe for other threads), and waits until it is registered.
+     */
+    private void onEnd(Runnable then) {
+        java.util.concurrent.CountDownLatch registered = new java.util.concurrent.CountDownLatch(1);
+        ((io.vertx.core.http.impl.HttpServerRequestInternal) context.request()).context().runOnContext(v -> {
+            context.addEndHandler(done -> then.run());
+            registered.countDown();
+        });
+        try {
+            if (!registered.await(10, java.util.concurrent.TimeUnit.SECONDS)) {
+                throw new IllegalStateException("the event loop did not register the end handler");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+    }
+
     static WebApplicationException error(BackupException e) {
         Status status = switch (e.code()) {
             case "backup.tooLarge" -> Status.REQUEST_ENTITY_TOO_LARGE;
-            case "backup.busy", "backup.solving" -> Status.CONFLICT;
-            case "backup.autoFailed", "backup.valueTooLarge" -> Status.INTERNAL_SERVER_ERROR;
-            case "backup.noTempDir", "backup.noCreateRight" -> Status.SERVICE_UNAVAILABLE;
+            case "backup.busy", "backup.solving", "backup.valueTooLarge" -> Status.CONFLICT;
+            case "backup.autoFailed" -> Status.INTERNAL_SERVER_ERROR;
+            case "backup.noTempDir", "backup.noSpace", "backup.noCreateRight" -> Status.SERVICE_UNAVAILABLE;
+            case "backup.uploadTimeout" -> Status.REQUEST_TIMEOUT;
             default -> Status.BAD_REQUEST;
         };
         return ApiErrors.error(status, e.code(), e.params(), e.getMessage());

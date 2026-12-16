@@ -62,10 +62,18 @@ jobs:
       fail-fast: false
       matrix:
         runner: [ubuntu-22.04, ubuntu-22.04-arm]
+    permissions:
+      contents: read
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
+    outputs:
+      # one key per architecture (each leg sets its own): the upload job takes only these files
+      x86_64-sha256: ${{ steps.sha.outputs.x86_64-sha256 }}
+      aarch64-sha256: ${{ steps.sha.outputs.aarch64-sha256 }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
@@ -153,13 +161,19 @@ jobs:
             [ "$got" = "$want" ] || { echo "update key in ${jar#"$work/"}: $got, expected $want"; exit 1; }
             echo "update key in ${jar#"$work/"}: the release's ($got)"
           done
+      - name: SHA-256 of the shipped file into the job output
+        id: sha
+        run: |
+          file=Dispofold-$VERSION-linux-$(uname -m).AppImage
+          [ "$(ls appimage-release)" = "$file" ] || { echo "only $file expected:"; ls -l appimage-release; exit 1; }
+          echo "$(uname -m)-sha256=$(sha256sum "appimage-release/$file" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: appimage-${{ matrix.runner }}
           # the file that is shipped (the throwaway build only for the updater test)
           path: appimage-release/*.AppImage
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 7
           overwrite: true # a rerun replaces it
 
   test:
@@ -179,10 +193,14 @@ jobs:
           - { runner: ubuntu-24.04, from: ubuntu-22.04, image: "opensuse/leap:16.0@sha256:4aabe81160354b70500ec91944ae99f8cbc6686a1846b58691e10995baeda9f8" }
           - { runner: ubuntu-24.04-arm, from: ubuntu-22.04-arm, image: "debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75" }
           - { runner: ubuntu-24.04-arm, from: ubuntu-22.04-arm, image: "fedora:43@sha256:f01112b9a1f1d0504ad962d9adfa401425033f8ab067e0a821904ebdde5b8ca5" }
+    permissions:
+      contents: read
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: appimage-${{ matrix.from }}
@@ -242,15 +260,26 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          pattern: appimage-ubuntu-22.04*
-          path: release-assets
-          merge-multiple: true
+          name: appimage-ubuntu-22.04
+          path: x86_64
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: appimage-ubuntu-22.04-arm
+          path: aarch64
       - name: SHA-256
+        # only the two files, with the SHA-256 their build legs gave: this job uploads also into a published release
+        env:
+          X86_64_SHA256: ${{ needs.build.outputs.x86_64-sha256 }}
+          AARCH64_SHA256: ${{ needs.build.outputs.aarch64-sha256 }}
         run: |
+          mkdir release-assets
+          for arch in x86_64:"$X86_64_SHA256" aarch64:"$AARCH64_SHA256"; do
+            file=Dispofold-$VERSION-linux-${arch%%:*}.AppImage
+            [ "$(ls "${arch%%:*}")" = "$file" ] || { echo "only $file expected:"; ls -l "${arch%%:*}"; exit 1; }
+            echo "${arch#*:}  ${arch%%:*}/$file" | sha256sum -c
+            mv "${arch%%:*}/$file" release-assets/
+          done
           cd release-assets
-          ls -l
-          test -f "Dispofold-$VERSION-linux-x86_64.AppImage"
-          test -f "Dispofold-$VERSION-linux-aarch64.AppImage"
           sha256sum -- *.AppImage > "dispofold-$VERSION-appimage-SHA256SUMS.txt"
           cat "dispofold-$VERSION-appimage-SHA256SUMS.txt"
       - name: Upload to the release

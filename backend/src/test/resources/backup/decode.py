@@ -2,7 +2,9 @@
 """Reads a Dispofold backup (.dfsicherung, format dispofold/backup version 1) without Dispofold's code, from the
 description in docs/datenformat.md ("Vollsicherung") alone: only the Python standard library, AES-256-GCM written out here.
 Usage: decode.py <file>, the password on standard input; writes the decrypted content to standard output.
-Used by the backend tests only."""
+Used by the backend tests only. An aid to show the format can be read without Dispofold, not a conforming reader:
+it refuses much of what Dispofold refuses (the tests check some of it), but not all, and it holds the whole file
+and its content in memory."""
 import hashlib
 import json
 import struct
@@ -101,7 +103,9 @@ def refuse(case):
     sys.exit(2)
 
 def main():
-    # the password exactly as given: its UTF-8 bytes in NFC, nothing stripped
+    # the password exactly as given: its UTF-8 bytes in NFC, nothing stripped. The format means NFC of Unicode 15.0;
+    # Python's own version may differ, which changes nothing for the characters Unicode 15.0 assigns (Dispofold
+    # takes no other in a new password)
     password = unicodedata.normalize('NFC', sys.stdin.buffer.read().decode('utf-8')).encode('utf-8')
     with zipfile.ZipFile(sys.argv[1]) as z:
         if [i.filename for i in z.infolist()] != ['manifest.json', 'payload.bin']:

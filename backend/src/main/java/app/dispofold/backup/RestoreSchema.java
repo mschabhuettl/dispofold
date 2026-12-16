@@ -89,9 +89,10 @@ public class RestoreSchema {
         try {
             header = BackupFile.LIMITS.read(file, password, programVersion(), (h, in) -> {
                 // the header's schema version reaches the migrations only here, after the first block was checked
-                try (JsonParser p = BackupTables.FACTORY.createParser(BackupService.unclosed(in))) {
+                try (JsonParser p = BackupTables.parser(BackupService.unclosed(in))) {
                     loaded.putAll(build(h.schema(), p));
-                } catch (IllegalArgumentException | JsonProcessingException e) {
+                } catch (IllegalArgumentException | JsonProcessingException
+                        | java.nio.charset.CharacterCodingException e) {
                     // checked blocks with content of another shape: not written by Dispofold
                     throw BackupFile.invalid("Inhalt");
                 } catch (SQLException e) {

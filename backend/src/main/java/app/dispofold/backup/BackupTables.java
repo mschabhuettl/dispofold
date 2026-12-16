@@ -34,11 +34,8 @@ import com.fasterxml.jackson.core.StreamReadConstraints;
  */
 public final class BackupTables {
 
-    /**
-     * The longest value, in UTF-16 units: above anything the program stores itself (an import may have 50 MB, and
-     * lands whole in one value of the dataset).
-     */
-    static final int MAX_VALUE = 64 << 20;
+    /** The longest value, in UTF-16 units: the longest the store writes, so that every stored value fits. */
+    public static final int MAX_VALUE = app.dispofold.store.Store.MAX_VALUE;
     /** Reads and writes the content of a backup. */
     static final JsonFactory FACTORY = factory(MAX_VALUE);
 
@@ -54,9 +51,10 @@ public final class BackupTables {
         Set<String> names = new TreeSet<>();
         try (ResultSet rs = meta.getTables(null, identifier(meta, schema), "%", new String[] { "TABLE" })) {
             while (rs.next()) {
-                String name = rs.getString("TABLE_NAME").toLowerCase(Locale.ROOT);
+                String stored = rs.getString("TABLE_NAME");
+                String name = stored.toLowerCase(Locale.ROOT);
                 if (!EXCLUDED.contains(name)) {
-                    names.add(name);
+                    names.add(plain(meta, stored, "table"));
                 }
             }
         }
@@ -65,9 +63,31 @@ public final class BackupTables {
 
     /** Columns per table at most. */
     static final int MAX_COLUMNS = 256;
+    /**
+     * The characters of the values a batch of the load holds before it is sent: at most this much and the row that
+     * goes beyond it, so the memory holds the largest row and up to this much besides.
+     */
+    static final long BATCH_CHARACTERS = 1 << 20;
     /** Rows fetched per step from the database while writing. */
     /** Rows per step of the cursor: one, as a single row may carry values of up to {@link #MAX_VALUE} each. */
     static final int FETCH = 1;
+
+    /**
+     * A parser of the content {@code in}: UTF-8 only, starting with the object (no byte order mark, no space); what
+     * Jackson would detect by itself otherwise (UTF-16, UTF-32) is refused, malformed UTF-8 too
+     * ({@link java.nio.charset.CharacterCodingException}).
+     */
+    static JsonParser parser(java.io.InputStream in) throws IOException {
+        java.io.PushbackInputStream start = new java.io.PushbackInputStream(in, 1);
+        int first = start.read();
+        if (first != '{') {
+            throw new IllegalArgumentException("content does not start with {");
+        }
+        start.unread(first);
+        return FACTORY.createParser(new java.io.InputStreamReader(start, java.nio.charset.StandardCharsets.UTF_8
+                .newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)));
+    }
 
     /** A factory whose parsers take strings of up to {@code maxValue} UTF-16 units. */
     static JsonFactory factory(int maxValue) {
@@ -93,7 +113,8 @@ public final class BackupTables {
      * rows (autocommit is off); a value longer than {@code maxValue} is refused (backup.valueTooLarge), a column of a
      * type the format does not know stops the writer.
      */
-    static void dump(Connection c, String schema, JsonGenerator g, int maxValue) throws SQLException, IOException {
+    public static void dump(Connection c, String schema, JsonGenerator g, int maxValue)
+            throws SQLException, IOException {
         g.writeStartObject();
         g.writeArrayFieldStart("tables");
         for (String table : tables(c, schema)) {
@@ -107,8 +128,11 @@ public final class BackupTables {
                     g.writeStartObject();
                     g.writeStringField("name", table);
                     g.writeArrayFieldStart("columns");
+                    if (meta.getColumnCount() > MAX_COLUMNS) {
+                        throw new IllegalArgumentException("more columns than the format holds in " + table);
+                    }
                     for (int i = 1; i <= meta.getColumnCount(); i++) {
-                        g.writeString(meta.getColumnName(i).toLowerCase(Locale.ROOT));
+                        g.writeString(plain(c.getMetaData(), meta.getColumnName(i), "column"));
                         kinds.add(kind(meta, i));
                     }
                     g.writeEndArray();
@@ -140,6 +164,11 @@ public final class BackupTables {
      * with an {@link IllegalArgumentException} as soon as it is read; the caller rolls back.
      */
     public static void load(Connection c, String schema, JsonParser p) throws SQLException, IOException {
+        load(c, schema, p, BATCH_CHARACTERS);
+    }
+
+    /** As {@link #load(Connection, String, JsonParser)}, a batch sent once its values reach {@code batchCharacters}. */
+    static void load(Connection c, String schema, JsonParser p, long batchCharacters) throws SQLException, IOException {
         List<String> known = tables(c, schema);
         expect(p, JsonToken.START_OBJECT);
         expectField(p, "tables");
@@ -161,16 +190,21 @@ public final class BackupTables {
             expect(p, JsonToken.START_ARRAY);
             try (PreparedStatement ps = c.prepareStatement(insert)) {
                 int batch = 0;
+                long held = 0;
                 while (p.nextToken() == JsonToken.START_ARRAY) {
                     for (int i = 0; i < columns.size(); i++) {
-                        p.nextToken();
+                        if (p.nextToken() == JsonToken.VALUE_STRING) {
+                            held += p.getTextLength();
+                        }
                         set(ps, i + 1, kinds.get(i), p);
                     }
                     expect(p, JsonToken.END_ARRAY);
                     ps.addBatch();
-                    if (++batch == 100) {
+                    // a batch keeps its values until it is sent: at most 100 rows, and few rows of large values
+                    if (++batch == 100 || held >= batchCharacters) {
                         ps.executeBatch();
                         batch = 0;
+                        held = 0;
                     }
                 }
                 current(p, JsonToken.END_ARRAY);
@@ -284,7 +318,7 @@ public final class BackupTables {
                 if (v == null) {
                     g.writeNull();
                 } else if (v.length() > maxValue) {
-                    // not to happen (the limit is above what the program stores): named, so that it can be reported
+                    // only from an older version (the store writes nothing longer): named, so that it can be dealt with
                     String column = rs.getMetaData().getColumnName(i).toLowerCase(Locale.ROOT);
                     throw new BackupFile.Refused(new BackupException("backup.valueTooLarge",
                             Map.of("table", table, "column", column, "length", v.length(), "maxValue", maxValue),
@@ -339,6 +373,18 @@ public final class BackupTables {
     }
 
     /** An unquoted name as the database stores it (H2 upper case, PostgreSQL lower case). */
+    /**
+     * The name {@code stored} as the format holds it: an unquoted name of the short pattern. Another (quoted, mixed
+     * case, too long) is a fault of the program; the reader would refuse it.
+     */
+    static String plain(DatabaseMetaData meta, String stored, String what) throws SQLException {
+        String name = stored.toLowerCase(Locale.ROOT);
+        if (!BackupFile.NAME.matcher(name).matches() || !identifier(meta, name).equals(stored)) {
+            throw new IllegalArgumentException("a " + what + " name the format cannot hold: " + stored);
+        }
+        return name;
+    }
+
     static String identifier(DatabaseMetaData meta, String name) throws SQLException {
         return meta.storesUpperCaseIdentifiers() ? name.toUpperCase(Locale.ROOT) : name.toLowerCase(Locale.ROOT);
     }

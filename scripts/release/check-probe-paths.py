@@ -40,6 +40,12 @@ PROBE = "github.event_name == 'workflow_dispatch'"
 TAG_ONLY = {"publish", "pages", "package-repo-live", "dockerhub", "dockerhub-arm64", "dockerhub-promote",
             "snap-store", "flatpak-remote"}
 PROBE_ONLY = {"probe-cleanup"}
+# the jobs that run publish-release.sh (also in a workflow they call), by name: WAITED upload into the draft and
+# publish and promote-images wait for each (publish also in its condition); AFTER may upload after publication
+# (--allow-published, only there); OWN create and publish the release
+WAITED = {"images-upload", "linux-upload", "windows-upload", "desktop-arm", "desktop-flatpak", "package-repo"}
+AFTER = {"snap-upload", "desktop-appimage"}
+OWN = {"draft", "publish"}
 ON = "on:\n  push:\n    tags: [\"v*\"]\n  workflow_dispatch:"
 # the expressions that may name the mode; each is in a tag run what stood there before
 FORMS = [re.compile(f + r"\Z") for f in (
@@ -272,6 +278,27 @@ def check(root):
         for other in sorted(set(modes) - {name} - set(jobs.get(name, {}).get("needs", []))):
             if modes[other] != "tag":
                 problems.append(f"{name}: does not wait for {other}, which runs in a dry run")
+    # the release is published, and the images promoted, only once every file is in the draft (WAITED, AFTER, OWN)
+    for name, job in jobs.items():
+        lines = logical(job["head"] + [l for st in job["steps"] for l in st["lines"]])
+        uses = [m.group(1) for l in lines if (m := re.match(r"^    uses: \./\.github/workflows/(\S+)", l))]
+        lines += [l for u in uses for l in logical((wf / u).read_text(encoding="utf-8").splitlines())]
+        if any("publish-release" in l for l in lines) and name not in WAITED | AFTER | OWN:
+            problems.append(f"{name}: runs publish-release.sh, but is in no list of uploaders (WAITED, AFTER, OWN)")
+        if any("allow-published" in l for l in lines) and name not in AFTER:
+            problems.append(f"{name}: --allow-published outside the jobs of AFTER")
+        if any(re.search(r"gh\s+release\s+(upload|create|edit|delete)|uploads\.github|/assets\b", l) for l in lines):
+            problems.append(f"{name}: writes to a release other than through publish-release.sh")
+    for name in sorted((WAITED | AFTER | OWN) - set(jobs)):
+        problems.append(f"{name}: an uploader of the lists that release.yml does not have")
+    for name in sorted(WAITED & set(jobs)):
+        for waiting in ("publish", "promote-images"):
+            if waiting in jobs and name not in jobs[waiting]["needs"]:
+                problems.append(f"{waiting}: does not wait for {name}, which uploads to the draft")
+        for waiting in ("publish", "promote-images"):
+            cond = jobs.get(waiting, {}).get("if", "")
+            if cond and f"needs.{name}.result == 'success'" not in cond:
+                problems.append(f"{waiting}: its condition does not ask for the success of {name}")
     for name in called:  # and what they call in turn
         text = (wf / name).read_text(encoding="utf-8")
         for m in re.finditer(r"^    uses: (\S+)", text, re.M):
@@ -309,17 +336,19 @@ def check(root):
 def self_test():
     """The real workflow passes; each planted break is found."""
     real = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+    sh = next(l for l in real.splitlines() if l.startswith("        shell: /usr/bin/env -u BASH_ENV")) + "\n"
     cases = {
         "the workflow as it is": (lambda s: s, None),
         "publish without the mode": (lambda s: s.replace("\n      && github.event_name != 'workflow_dispatch'\n", "\n"),
                                      "publish: runs in a dry run"),
         "the real package key in a dry run": (lambda s: s.replace(
-            "if: steps.gate.outputs.enabled == 'true' && github.event_name != 'workflow_dispatch'\n        env:\n"
-            "          PACKAGES_GPG_KEY", "if: steps.gate.outputs.enabled == 'true'\n        env:\n          PACKAGES_GPG_KEY", 1),
+            "if: steps.gate.outputs.enabled == 'true' && github.event_name != 'workflow_dispatch'\n" + sh + "        env:\n"
+            "          PACKAGES_GPG_KEY", "if: steps.gate.outputs.enabled == 'true'\n" + sh + "        env:\n"
+            "          PACKAGES_GPG_KEY", 1),
             "a secret in a dry run"),
         "the real update key in a dry run": (lambda s: s.replace(
-            "        if: github.event_name != 'workflow_dispatch'\n        env:\n          UPDATE_SIGNING_KEY",
-            "        env:\n          UPDATE_SIGNING_KEY"), "a secret in a dry run"),
+            "        if: github.event_name != 'workflow_dispatch'\n" + sh + "        env:\n          UPDATE_SIGNING_KEY",
+            sh + "        env:\n          UPDATE_SIGNING_KEY"), "a secret in a dry run"),
         "the registry in a dry run": (lambda s: s.replace(
             "REGISTRY: ${{ github.event_name != 'workflow_dispatch' && vars.REGISTRY || '' }}",
             "REGISTRY: ${{ vars.REGISTRY }}"), "env REGISTRY not in its fixed form"),
@@ -329,13 +358,36 @@ def self_test():
         "an upload to the tag of the run": (lambda s: s.replace('"$RELEASE_TAG" upload', '"$GITHUB_REF_NAME" upload', 1),
                                             "the ref of the run in place of $RELEASE_TAG"),
         "a secret in brackets and another case": (lambda s: s.replace(
-            "        run: scripts/desktop/update-bundle.sh \"$VERSION\" release-assets \"$RUNNER_TEMP/key/update.key\"\n",
+            "        run: scripts/release/sign-update.sh sign/bundle.json \"$(cat",
             "        env:\n          K: ${{ Secrets['update_signing_key'] }}\n"
-            "        run: scripts/desktop/update-bundle.sh \"$VERSION\" release-assets \"$RUNNER_TEMP/key/update.key\"\n"),
+            "        run: scripts/release/sign-update.sh sign/bundle.json \"$(cat"),
             "a secret in a dry run"),
         "the cleanup not after a job of the dry run": (lambda s: s.replace(
-            " desktop-appimage,\n      appimage-missing,", "\n      appimage-missing,"),
+            " desktop-appimage, appimage-missing,", " appimage-missing,"),
             "probe-cleanup: does not wait for desktop-appimage, which runs in a dry run"),
+        "publish before the Windows files are in the draft": (lambda s: s.replace(
+            "      windows-upload, desktop-arm, desktop-flatpak,", "      desktop-arm, desktop-flatpak,"),
+            "publish: does not wait for windows-upload, which uploads to the draft"),
+        "images promoted before the Linux files are in the draft": (lambda s: s.replace(
+            "desktop-linux, linux-upload, desktop-windows, windows-upload,\n      desktop-arm,",
+            "desktop-linux, desktop-windows, windows-upload,\n      desktop-arm,"),
+            "promote-images: does not wait for linux-upload, which uploads to the draft"),
+        "publish before a called workflow uploads": (lambda s: s.replace(
+            "promote-images, desktop-linux, linux-upload, desktop-windows,\n      windows-upload, desktop-arm,",
+            "promote-images, desktop-linux, linux-upload, desktop-windows,\n      windows-upload,"),
+            "publish: does not wait for desktop-arm, which uploads to the draft"),
+        "publish without the success of an upload job in its condition": (lambda s: s.replace(
+            "      && needs.windows-upload.result == 'success'\n", ""),
+            "publish: its condition does not ask for the success of windows-upload"),
+        "a new upload job, quoted": (lambda s: s.replace("\n  probe-cleanup:\n", "\n  extra:\n    needs: [draft]\n"
+            "    runs-on: ubuntu-latest\n    steps:\n      - run: scripts/release/publish-release.sh x y z \"upload\" d\n"
+            "\n  probe-cleanup:\n", 1), "extra: runs publish-release.sh, but is in no list of uploaders"),
+        "an upload job that may come after publication": (lambda s: s.replace(
+            '"$RELEASE_TAG" upload release-assets\n', '"$RELEASE_TAG" upload release-assets --allow-published\n', 1),
+            "--allow-published outside the jobs of AFTER"),
+        "an upload with gh": (lambda s: s.replace(
+            '"$RELEASE_TAG" upload release-assets\n', '"$RELEASE_TAG" upload release-assets\n'
+            '          gh release upload "$RELEASE_TAG" x\n', 1), "writes to a release other than through"),
         "all secrets handed on": (lambda s: s.replace(
             "  probe-cleanup:\n", "  probe-cleanup:\n    env:\n      ALL: ${{ toJSON(secrets) }}\n"),
             "a secret in a dry run"),
@@ -361,7 +413,7 @@ def self_test():
             "      - uses: actions/deploy-pages@v5\n      - name: Artefacts of the dry run deleted but the self-test diagnostics, none left\n"),
             "reaches outside in a dry run"),
         "the Flatpak repository in a dry run": (lambda s: s.replace(
-            "    needs: [version, draft]\n    if: github.event_name != 'workflow_dispatch'\n", "    needs: [version, draft]\n"),
+            "    needs: [version, ci, draft]\n    if: github.event_name != 'workflow_dispatch'\n", "    needs: [version, ci, draft]\n"),
             "flatpak-remote: runs in a dry run"),
         "cleanup not after a failure": (lambda s: s.replace(
             "if: always() && github.event_name == 'workflow_dispatch'", "if: github.event_name == 'workflow_dispatch'"),
@@ -395,7 +447,7 @@ def self_test():
             "      - name: Artefacts of the dry run deleted but the self-test diagnostics, none left\n", "      - uses: softprops/action-gh-release@v2\n        with:\n          tag_name: v9.9.9\n      - name: Artefacts of the dry run deleted but the self-test diagnostics, none left\n"),
             "an action not pinned or not from actions/ or docker/"),
         "a tag-only step changed": (lambda s: s.replace(
-            "        run: scripts/desktop/update-bundle.sh \"$VERSION\" release-assets\n", "        run: echo skipped\n", 1),
+            '          scripts/release/sign-update.sh sign/bundle.json "$public"\n', "          echo skipped\n", 1),
             "tag path changed"),
         "a tag deleted in the publish step": (lambda s: s.replace(
             '"$RELEASE_TAG" publish\n', '"$RELEASE_TAG" publish; git push origin --delete v0.1.0\n'), "tag path changed"),
@@ -419,7 +471,7 @@ def self_test():
             "if: github.event_name == 'workflow_dispatch' && inputs.version == ''", "if: inputs.publish == false"),
             "reaches outside, and the dry run calls it"),
         "publish from a called workflow": ("desktop-packages.yml", lambda s: s.replace(
-            '"$RELEASE_TAG" upload release-assets', '"$RELEASE_TAG" publish', 1),
+            '"$RELEASE_TAG" upload macos', '"$RELEASE_TAG" publish', 1),
             "reaches outside, and the dry run calls it"),
         "the tag path of a called workflow changed": ("msix.yml", lambda s: s.replace(
             "inputs.test_identity && 'CN=Dispofold Test' || secrets.MS_PUBLISHER_ID", "'CN=Someone'"),

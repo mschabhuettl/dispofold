@@ -13,6 +13,7 @@ images: any
   tag: Registry login
   tag: One name for both platforms in the registry
   tag: Digests of the pushed images
+images-upload: any
 images-check: any
   tag: Images from REGISTRY
 promote-images: any
@@ -23,12 +24,21 @@ dockerhub-arm64: tag
 dockerhub-promote: tag
 desktop-linux: any
   probe: Throwaway update key, built in instead of the release key (dry run)
-  tag: Signed update bundle
-  probe: Update bundle signed with the throwaway key (dry run)
+  probe: The throwaway update key for update-sign (dry run; probe-cleanup deletes it)
+update-sign: any
+  probe: The throwaway update key of desktop-linux (dry run)
+  tag: Signed
+  probe: Signed with the throwaway key (dry run)
+update-bundle: any
+linux-upload: any
+  probe: The throwaway update key of desktop-linux (dry run)
+  tag: Public key of the program (backend/pom.xml)
+  probe: Public key of the throwaway key (dry run)
 desktop-windows: any
   tag: Unsigned files for SignPath
   tag: Signing request (waits for the approval in SignPath)
   tag: Signed files replace the unsigned ones
+windows-upload: any
 desktop-msix: any
 desktop-arm: any
 desktop-snap: any

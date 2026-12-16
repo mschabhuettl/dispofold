@@ -13,6 +13,7 @@ import java.security.KeyFactory;
 import java.security.PrivateKey;
 import java.security.Signature;
 import java.security.spec.PKCS8EncodedKeySpec;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -78,7 +79,36 @@ public final class BundleMaker {
     /** Writes {@code outDir/dispofold-<version>-update.zip} and returns its path. */
     public static Path make(Path appDir, Version version, PrivateKey key, Path outDir) throws IOException {
         byte[] json = manifest(appDir, version);
-        String sig = sign(key, json);
+        return write(appDir, version, json, sign(key, json), outDir);
+    }
+
+    /**
+     * Writes the bundle from a bundle.json and its signature (Base64) made elsewhere: the release signs bundle.json
+     * in a job without build code. The app folder must give exactly this bundle.json; the zip has the same bytes as
+     * {@link #make} with the same key.
+     */
+    public static Path assemble(Path appDir, byte[] json, String sig, Path outDir) throws IOException {
+        Version version;
+        try {
+            version = Version.parse((String) Json.parseObject(new String(json, StandardCharsets.UTF_8)).get("version"));
+        } catch (IllegalArgumentException | ClassCastException e) {
+            throw new IOException("bundle.json without a valid version");
+        }
+        if (!Arrays.equals(manifest(appDir, version), json)) {
+            throw new IOException("The app folder does not match bundle.json: " + appDir);
+        }
+        String signature = sig.trim();
+        try {
+            if (Base64.getDecoder().decode(signature).length != 64) {
+                throw new IllegalArgumentException();
+            }
+        } catch (IllegalArgumentException e) {
+            throw new IOException("Not an Ed25519 signature (Base64 of 64 bytes)");
+        }
+        return write(appDir, version, json, signature, outDir);
+    }
+
+    private static Path write(Path appDir, Version version, byte[] json, String sig, Path outDir) throws IOException {
         Files.createDirectories(outDir);
         Path zip = outDir.resolve("dispofold-" + version + "-update.zip");
         Map<String, String> files = new TreeMap<>();
