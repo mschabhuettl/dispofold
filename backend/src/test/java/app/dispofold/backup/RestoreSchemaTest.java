@@ -52,6 +52,38 @@ class RestoreSchemaTest {
         schema.drop();
     }
 
+    @Inject
+    org.flywaydb.core.Flyway flyway;
+
+    @Test
+    void aDatabaseUserWithoutTheRightToCreateASchemaIsToldSo() throws Exception {
+        var config = org.eclipse.microprofile.config.ConfigProvider.getConfig();
+        org.junit.jupiter.api.Assumptions.assumeTrue(
+                config.getValue("quarkus.datasource.db-kind", String.class).startsWith("postgres"),
+                "a right of PostgreSQL");
+        String url = config.getValue("quarkus.datasource.jdbc.url", String.class);
+        String role = "dispofold_nocreate";
+        String password = "synthetic-test-role";
+        try (Connection c = dataSource.getConnection(); java.sql.Statement s = c.createStatement()) {
+            s.execute("drop role if exists " + role);
+            s.execute("create role " + role + " login password '" + password + "'");
+        }
+        try {
+            // as RestoreSchema runs the migrations, as a user of a database of its own who may only connect
+            var e = org.assertj.core.api.Assertions.catchThrowable(() -> org.flywaydb.core.Flyway
+                    .configure(flyway.getConfiguration().getClassLoader()).configuration(flyway.getConfiguration())
+                    .dataSource(url, role, password).schemas(RestoreSchema.SCHEMA)
+                    .defaultSchema(RestoreSchema.SCHEMA).createSchemas(true).load().migrate());
+            assertThat(e).isInstanceOf(org.flywaydb.core.api.FlywayException.class);
+            assertThat(RestoreSchema.noCreateRight(e)).as(String.valueOf(e)).isTrue();
+            assertThat(RestoreSchema.noCreateRight(new java.sql.SQLException("other", "08006"))).isFalse();
+        } finally {
+            try (Connection c = dataSource.getConnection(); java.sql.Statement s = c.createStatement()) {
+                s.execute("drop role " + role);
+            }
+        }
+    }
+
     JsonNode fixture() throws Exception {
         try (InputStream in = getClass().getResourceAsStream(FIXTURE)) {
             return mapper.readTree(in);

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.anyOf;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.nullValue;
@@ -400,6 +401,49 @@ class RestoreTest {
         } finally {
             Files.deleteIfExists(kept);
         }
+    }
+
+    @Test
+    void aCheckReadsIntoTheAuxiliarySchemaAndLeavesTheRealTablesAsTheyWere() throws Exception {
+        byte[] file = backup();
+        given().contentType(ContentType.JSON).header("If-Match", revision("/api/periods/" + MONTH))
+                .body(periodBody()).put("/api/periods/" + MONTH).then().statusCode(200);
+        String before = everything();
+        given().contentType("application/octet-stream").header(BackupResource.PASSWORD,
+                BackupResourceTest.header(PASSWORD)).body(file).post(BackupResource.CHECK).then().statusCode(200)
+                .body("verified", is(true)).body("tables.period", is(1))
+                .body("millis", greaterThanOrEqualTo(0));
+        assertThat(everything()).isEqualTo(before);
+        assertThat(auxSchemas()).isZero();
+    }
+
+    /** Every row of the real tables with their revisions, and every column of the applied migrations. */
+    String everything() throws Exception {
+        StringWriter out = new StringWriter();
+        try (Connection c = dataSource.getConnection(); JsonGenerator g = mapper.createGenerator(out)) {
+            BackupTables.dump(c, c.getSchema(), g);
+        }
+        StringBuilder all = new StringBuilder(out.toString());
+        try (Connection c = dataSource.getConnection(); Statement s = c.createStatement();
+                ResultSet rs = s.executeQuery(
+                        "select * from public.\"flyway_schema_history\" order by \"installed_rank\"")) {
+            int n = rs.getMetaData().getColumnCount();
+            while (rs.next()) {
+                all.append('\n');
+                for (int i = 1; i <= n; i++) {
+                    all.append(rs.getString(i)).append('|');
+                }
+            }
+        }
+        return all.toString();
+    }
+
+    @Test
+    @TestSecurity(user = "leser", roles = "viewer")
+    void viewersMayNotCheckWithAPassword() {
+        given().contentType("application/octet-stream").header(BackupResource.PASSWORD,
+                BackupResourceTest.header(PASSWORD)).body(new byte[10]).post(BackupResource.CHECK).then()
+                .statusCode(403);
     }
 
     @Test
