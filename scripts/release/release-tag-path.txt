@@ -525,6 +525,17 @@ jobs:
           msg="The snaps are not in the release (desktop-snap: ${{ needs.desktop-snap.result }}, snap-upload: ${{ needs.snap-upload.result }}); nothing goes to the Snap Store. Rerun the failed jobs (the debs stay 7 days as artifacts, docs/release.md)."
           echo "::warning::$msg"
           echo "### Snap: $msg" >> "$GITHUB_STEP_SUMMARY"
+  appimage-missing:
+    needs: [desktop-appimage]
+    if: always() && needs.desktop-appimage.result != 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Warning
+        run: |
+          msg="The AppImage files are not in the release (desktop-appimage: ${{ needs.desktop-appimage.result }}). Rerun the failed jobs (docs/release.md, AppImage)."
+          echo "::warning::$msg"
+          echo "### AppImage: $msg" >> "$GITHUB_STEP_SUMMARY"
   snap-channel:
     needs: version
     if: needs.version.outputs.snap-store == 'true'
@@ -612,6 +623,17 @@ jobs:
         env:
           RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
         run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload release-assets
+  desktop-appimage:
+    needs: [version, draft]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/appimage.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      publish: true
+      tag: ${{ needs.version.outputs.tag }}
+    secrets:
+      RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
   flatpak-remote:
     needs: [version, draft]
     runs-on: ubuntu-24.04
@@ -1326,3 +1348,244 @@ jobs:
           name: Dispofold-${{ env.VERSION }}-windows-x64-msix
           path: store/Dispofold-${{ env.VERSION }}-windows-x64.msix
           retention-days: 30
+# The tag path of appimage.yml (scripts/release/check-probe-paths.py --write)
+name: AppImage
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: version x.y.z of the AppImage
+        required: true
+        type: string
+      publish:
+        description: build with the release's update key and upload to the release of the tag
+        required: true
+        type: boolean
+      tag:
+        description: tag of the release to upload to (default the tag of the run; a dry run's draft probe-<run id>)
+        required: false
+        type: string
+    secrets:
+      RELEASE_TOKEN:
+        required: false
+  push:
+    branches: ["**"] # not for tags: the release calls this workflow itself
+    paths:
+      - scripts/desktop/appimage-tools.sh
+      - scripts/desktop/check-appimage-runtime.py
+      - scripts/desktop/appimage-licences.sh
+      - scripts/desktop/package.sh
+      - scripts/desktop/selftest-package.sh
+      - scripts/desktop/test-appimage.sh
+      - scripts/desktop/test-appimage-update.sh
+      - scripts/desktop/build-runtime.sh
+      - scripts/release/set-version.sh
+      - scripts/release/publish-release.sh
+      - scripts/fetch-maven.sh
+      - desktop-shell/**
+      - frontend/**
+      - backend/pom.xml
+      - backend/.mvn/**
+      - backend/src/main/**
+      - backend/src/test/desktop/ShellDriver.java
+      - .github/workflows/appimage.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  API: ${{ vars.API_URL || github.api_url }}
+  UPLOAD_ORIGIN: ${{ vars.API_URL }}
+  VERSION: ${{ inputs.version || '0.0.0' }}
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-22.04, ubuntu-22.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Cache of the Maven of the wrapper (a download per job failed now and then)
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.m2/wrapper/dists
+          key: maven-wrapper-${{ runner.os }}-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Maven repository of the desktop builds (read only; a download per build failed now and then)
+        if: ${{ !inputs.publish }} # the release builds from fresh downloads, as its other jobs
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.m2/repository
+          key: maven-desktop-${{ runner.os }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties', 'scripts/desktop/package.sh') }}
+      - name: Maven of the wrapper (with retries)
+        run: scripts/fetch-maven.sh
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+      - name: Version into the builds
+        if: inputs.publish
+        run: scripts/release/set-version.sh "$GITHUB_REF_NAME"
+      - name: Rust
+        run: |
+          command -v cargo >/dev/null || curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - name: Build dependencies
+        run: |
+          "$GITHUB_WORKSPACE"/scripts/ci/apt-sources.sh
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev \
+            patchelf file jq
+      - name: Throwaway update key (never the release key)
+        run: |
+          mkdir -p "$RUNNER_TEMP/key"
+          cat > "$RUNNER_TEMP/key/KeyGen.java" <<'JAVA'
+          import java.nio.file.*;
+          import java.security.*;
+          import java.util.Base64;
+          public class KeyGen {
+              public static void main(String[] args) throws Exception {
+                  KeyPair pair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+                  Files.writeString(Path.of(args[0]), Base64.getEncoder().encodeToString(pair.getPrivate().getEncoded()) + "\n");
+                  System.out.println(Base64.getEncoder().encodeToString(pair.getPublic().getEncoded()));
+              }
+          }
+          JAVA
+          echo "DISPOFOLD_UPDATE_PUBLIC_KEY=$(java "$RUNNER_TEMP/key/KeyGen.java" "$RUNNER_TEMP/key/test-signing.key")" >> "$GITHUB_ENV"
+      - name: AppImage with the throwaway key
+        run: scripts/desktop/package.sh "$VERSION" appimage appimage-out
+      - name: Size
+        run: ls -l appimage-out
+      - name: The application of a newer version, with the same key
+        run: |
+          IFS=. read -r major minor patch <<<"$VERSION"
+          echo "NEXT=$major.$minor.$((patch + 1))" >> "$GITHUB_ENV"
+          (cd backend && ./mvnw -B -q package -DskipTests -Dquarkus.profile=desktop \
+            -Dquarkus.application.version="$major.$minor.$((patch + 1))" -Ddispofold.update.public-key="$DISPOFOLD_UPDATE_PUBLIC_KEY")
+          cp -r backend/target/quarkus-app "$RUNNER_TEMP/app-next"
+      - name: Built-in updater from inside the AppImage
+        run: |
+          scripts/desktop/test-appimage-update.sh appimage-out/*.AppImage "$RUNNER_TEMP/key/test-signing.key" \
+            "$RUNNER_TEMP/app-next" "$NEXT"
+      - name: AppImage of the release, with the release's update key
+        run: |
+          DISPOFOLD_UPDATE_PUBLIC_KEY='' scripts/desktop/package.sh "$VERSION" appimage appimage-release
+          ls -l appimage-release
+      - name: The release's AppImage holds the update key of backend/pom.xml, not the throwaway one
+        run: |
+          work=$(mktemp -d)
+          img=$(realpath appimage-release/Dispofold-"$VERSION"-linux-*.AppImage)
+          (cd "$work" && "$img" --appimage-extract > /dev/null)
+          printf '%s\n' 'class Key { public static void main(String[] a) {' \
+            '  System.out.println(app.dispofold.desktop.update.BundleVerifier.PUBLIC_KEY); } }' > "$work/Key.java"
+          want=$(sed -n 's:.*<dispofold.update.public-key>\(.*\)</dispofold.update.public-key>.*:\1:p' backend/pom.xml)
+          [ -n "$want" ] || { echo "no update key in backend/pom.xml"; exit 1; }
+          launcher=$(find "$work/squashfs-root" -path '*/app/dispofold-launcher.jar')
+          application=$(find "$work/squashfs-root" -path '*/app/app/app/*.jar')
+          [ "$(wc -l <<<"$launcher")" = 1 ] && [ "$(wc -l <<<"$application")" = 1 ] ||
+            { echo "expected one launcher and one application jar: $launcher $application"; exit 1; }
+          for jar in "$launcher" "$application"; do
+            got=$(java -cp "$jar" "$work/Key.java") # the JDK of the job: the bundled runtime has no compiler
+            [ "$got" = "$want" ] || { echo "update key in ${jar#"$work/"}: $got, expected $want"; exit 1; }
+            echo "update key in ${jar#"$work/"}: the release's ($got)"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: appimage-${{ matrix.runner }}
+          path: appimage-release/*.AppImage
+          if-no-files-found: error
+          retention-days: 3
+          overwrite: true # a rerun replaces it
+  test:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, from: ubuntu-22.04, image: "" }
+          - { runner: ubuntu-24.04-arm, from: ubuntu-22.04-arm, image: "" }
+          - { runner: ubuntu-24.04, from: ubuntu-22.04, image: --fuse }
+          - { runner: ubuntu-24.04, from: ubuntu-22.04, image: "debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75" }
+          - { runner: ubuntu-24.04, from: ubuntu-22.04, image: "ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb" }
+          - { runner: ubuntu-24.04, from: ubuntu-22.04, image: "fedora:43@sha256:f01112b9a1f1d0504ad962d9adfa401425033f8ab067e0a821904ebdde5b8ca5" }
+          - { runner: ubuntu-24.04, from: ubuntu-22.04, image: "opensuse/leap:16.0@sha256:4aabe81160354b70500ec91944ae99f8cbc6686a1846b58691e10995baeda9f8" }
+          - { runner: ubuntu-24.04-arm, from: ubuntu-22.04-arm, image: "debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75" }
+          - { runner: ubuntu-24.04-arm, from: ubuntu-22.04-arm, image: "fedora:43@sha256:f01112b9a1f1d0504ad962d9adfa401425033f8ab067e0a821904ebdde5b8ca5" }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: appimage-${{ matrix.from }}
+          path: appimage
+      - name: Test tools, no libfuse2 (FUSE 3 only for --fuse)
+        if: matrix.image == '' || matrix.image == '--fuse'
+        run: |
+          "$GITHUB_WORKSPACE"/scripts/ci/apt-sources.sh
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth dbus-x11 jq xdotool x11-utils libegl1 libgl1 libgl1-mesa-dri libgbm1 libfontconfig1 \
+            libfreetype6 libharfbuzz0b libfribidi0 libx11-xcb1 libsm6
+          sudo apt-get remove -y -qq libfuse2t64 libfuse2 2>/dev/null || true
+          if [ "${{ matrix.image }}" = --fuse ]; then sudo apt-get install -y -qq fuse3; fi
+      - name: Self-test
+        env:
+          GLES: without
+        run: |
+          chmod +x appimage/*.AppImage
+          scripts/desktop/test-appimage.sh appimage/*.AppImage "$VERSION" selftest "${{ matrix.image }}"
+      - name: Self-test with libGLESv2.so.2, the window over DMA-BUF
+        if: matrix.image == '' || matrix.image == '--fuse'
+        env:
+          GLES: with
+        run: |
+          sudo apt-get install -y -qq libgles2
+          scripts/desktop/test-appimage.sh appimage/*.AppImage "$VERSION" selftest-gles "${{ matrix.image }}"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: appimage-selftest-${{ strategy.job-index }}
+          path: |
+            selftest/selftest.json
+            selftest/selftest.log
+            selftest/window-*.png
+            selftest-gles/selftest.json
+            selftest-gles/selftest.log
+            selftest-gles/window-*.png
+          if-no-files-found: ignore
+          retention-days: 3
+          overwrite: true # a rerun replaces it
+  upload:
+    if: inputs.publish
+    needs: [build, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: appimage-ubuntu-22.04*
+          path: release-assets
+          merge-multiple: true
+      - name: SHA-256
+        run: |
+          cd release-assets
+          ls -l
+          test -f "Dispofold-$VERSION-linux-x86_64.AppImage"
+          test -f "Dispofold-$VERSION-linux-aarch64.AppImage"
+          sha256sum -- *.AppImage > "dispofold-$VERSION-appimage-SHA256SUMS.txt"
+          cat "dispofold-$VERSION-appimage-SHA256SUMS.txt"
+      - name: Upload to the release
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+        run: |
+          scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload release-assets \
+            --allow-published

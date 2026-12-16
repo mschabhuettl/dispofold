@@ -34,9 +34,11 @@ desktop-arm: any
 desktop-snap: any
 snap-upload: any
 snap-missing: any
+appimage-missing: any
 snap-channel: any
 snap-store: tag
 desktop-flatpak: any
+desktop-appimage: any
 flatpak-remote: tag
 package-repo: any
   probe: Tag v$VERSION in this checkout only, if the version has none yet (dry run; never pushed)
