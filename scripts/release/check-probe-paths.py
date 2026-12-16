@@ -440,7 +440,7 @@ def self_test():
             "if: github.event_name == 'workflow_dispatch' && inputs.version == ''", "if: inputs.publish == false"),
             "reaches outside, and the dry run calls it"),
         "publish from a called workflow": ("desktop-packages.yml", lambda s: s.replace(
-            '"$RELEASE_TAG" upload release-assets', '"$RELEASE_TAG" publish', 1),
+            '"$RELEASE_TAG" upload macos', '"$RELEASE_TAG" publish', 1),
             "reaches outside, and the dry run calls it"),
         "the tag path of a called workflow changed": ("msix.yml", lambda s: s.replace(
             "inputs.test_identity && 'CN=Dispofold Test' || secrets.MS_PUBLISHER_ID", "'CN=Someone'"),

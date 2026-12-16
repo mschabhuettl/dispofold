@@ -142,7 +142,10 @@ send() {
   echo "$status"
 }
 
-sums=$(ls "$DIR"/*SHA256SUMS.txt)
+found=("$DIR"/*SHA256SUMS.txt)
+[ "${#found[@]}" = 1 ] && [ -f "${found[0]}" ] \
+  || { echo "one SHA-256 file expected in $DIR, found: ${found[*]}"; exit 1; }
+sums=${found[0]}
 for file in "$DIR"/*; do
   [ "$file" = "$sums" ] && continue
   status=$(send "$file")

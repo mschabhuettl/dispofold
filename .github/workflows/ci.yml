@@ -40,6 +40,12 @@ jobs:
         run: |
           scripts/release/check-key-jobs.py --self-test
           scripts/release/check-key-jobs.py
+      - name: Upload to a release against a stand-in of the API (one SHA-256 file per folder)
+        run: |
+          upload=$(mktemp -d)
+          echo test > "$upload/Dispofold-0.0.0-test.bin"
+          (cd "$upload" && sha256sum -- *.bin > dispofold-0.0.0-test-SHA256SUMS.txt)
+          scripts/release/test-release-upload.sh "$upload"
       - name: Dry run of the release, no secret and nothing outside in it; its cleanup against a stand-in of the API
         run: |
           scripts/release/check-probe-paths.py --self-test

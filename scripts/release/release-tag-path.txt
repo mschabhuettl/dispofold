@@ -1540,13 +1540,13 @@ jobs:
               *) echo "not a file of its job: $f"; exit 1 ;;
             esac
           done
-          mkdir release-assets
-          mv macos/* linux-arm64/* release-assets/
-          ls -l release-assets
+          ls -l macos linux-arm64
       - name: Upload to the release
         env:
           RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
-        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload release-assets
+        run: |
+          scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload macos
+          scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload linux-arm64
   images-arm64:
     if: github.event_name == 'workflow_dispatch' && inputs.version == ''
     runs-on: ubuntu-24.04-arm

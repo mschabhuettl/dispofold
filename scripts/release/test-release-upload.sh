@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs "scripts/release/publish-release.sh upload <dir>" against a stand-in of the releases API on this machine:
 # every file of <dir> must arrive, the SHA-256 file last; an upload into a release that is no longer a draft must
-# be refused, and with --allow-published (snap-upload) go through.
+# be refused, and with --allow-published (snap-upload) go through; a directory with two SHA-256 files is refused
+# before anything is uploaded.
 # Usage: scripts/release/test-release-upload.sh <dir>   Needs: python3, curl.
 set -euo pipefail
 DIR=$(cd "${1:?directory}" && pwd)
@@ -53,3 +54,15 @@ rm "$WORK/uploaded"
 up --allow-published > "$WORK/out" 2>&1 || { cat "$WORK/out"; echo "FAIL: --allow-published was refused"; exit 1; }
 [ "$(cat "$WORK/uploaded")" = "$expected" ] || { echo "uploaded:"; cat "$WORK/uploaded"; exit 1; }
 echo "ok: with --allow-published the upload into the published release goes through, the SHA-256 file last"
+rm "$WORK/uploaded"
+rm "$WORK/published"
+mkdir "$WORK/two"
+cp "$DIR"/* "$WORK/two/"
+echo x > "$WORK/two/other-SHA256SUMS.txt"
+if RELEASE_TOKEN="test" "$HERE/publish-release.sh" "http://127.0.0.1:$PORT" o/r v0.0.0 upload "$WORK/two" \
+    > "$WORK/out" 2>&1; then
+  cat "$WORK/out"; echo "FAIL: a directory with two SHA-256 files was uploaded"; exit 1
+fi
+grep -q 'one SHA-256 file expected' "$WORK/out" || { cat "$WORK/out"; echo "FAIL: refused for another reason"; exit 1; }
+[ ! -e "$WORK/uploaded" ] || { echo "FAIL: uploaded before refusing:"; cat "$WORK/uploaded"; exit 1; }
+echo "ok: a directory with two SHA-256 files is refused before any upload"

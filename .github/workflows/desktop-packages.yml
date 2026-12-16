@@ -272,13 +272,14 @@ jobs:
               *) echo "not a file of its job: $f"; exit 1 ;;
             esac
           done
-          mkdir release-assets
-          mv macos/* linux-arm64/* release-assets/
-          ls -l release-assets
+          ls -l macos linux-arm64
       - name: Upload to the release
+        # one folder at a time: each has its own SHA-256 file, which publish-release.sh uploads last
         env:
           RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
-        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$RELEASE_TAG" upload release-assets
+        run: |
+          scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$RELEASE_TAG" upload macos
+          scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$RELEASE_TAG" upload linux-arm64
 
   images-arm64:
     # Only in the check: the stack built and started natively on arm64, with the smoke test (the release builds the
