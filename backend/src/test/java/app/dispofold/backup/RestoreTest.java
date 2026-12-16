@@ -817,12 +817,141 @@ class RestoreTest {
                 .statusCode(409).body("code", equalTo("masterdata.conflict"));
     }
 
+    /** The month {@link #MONTH} stored, whatever ran before. */
+    void month() {
+        put(MONTH, revision("/api/periods/" + MONTH), 200);
+    }
+
+    @Test
+    void aBackupOfARevisionAboveTheLimitIsRefused() throws Exception {
+        month();
+        try {
+            sql("update period set revision = " + (RestoreSchema.MAX_REVISION + 1) + " where ym = '" + MONTH + "'");
+            given().contentType(ContentType.JSON).body(Map.of("password", PASSWORD)).post("/api/backup").then()
+                    .statusCode(409).body("code", equalTo("data.revisionLimit"))
+                    .body("params.max", equalTo(RestoreSchema.MAX_REVISION));
+        } finally {
+            sql("update period set revision = 1 where ym = '" + MONTH + "'");
+        }
+    }
+
+    @Test
+    void olderBackupsBeforeARestoreStayWhenItFails() throws Exception {
+        Path dir = autoDir.get();
+        Files.createDirectories(dir);
+        try (Stream<Path> s = Files.list(dir)) {
+            for (Path f : s.toList()) {
+                Files.delete(f);
+            }
+        }
+        java.util.List<Path> older = new java.util.ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            Path f = dir.resolve("Dispofold-Sicherung-2020-01-0" + (i + 1) + "-1200-vor-Wiederherstellen.dfsicherung");
+            Files.writeString(f, "alt " + i);
+            Files.setLastModifiedTime(f, java.nio.file.attribute.FileTime
+                    .from(Instant.parse("2020-02-01T00:00:00Z").minus(Duration.ofDays(i))));
+            older.add(f);
+        }
+        RestoreService.failpoint = () -> {
+            throw new IllegalStateException("abort for the test");
+        };
+        restore(backup(), PASSWORD).then().statusCode(500);
+        RestoreService.failpoint = null;
+        // the data did not change: no older state goes for a copy of them
+        for (Path f : older) {
+            assertThat(f).exists();
+        }
+        assertThat(autoBackups()).isEqualTo(6);
+    }
+
+    @Test
+    void aRestoreWhoseRollbackFailsAnswersWithItsOwnFailureAndChangesNothing() throws Exception {
+        byte[] file = backup();
+        changeRules();
+        JsonNode before = rows();
+        RestoreService real = io.quarkus.arc.ClientProxy.unwrap(restoreService);
+        DataSource was = real.dataSource;
+        try {
+            real.dataSource = failing(was, true, Integer.MAX_VALUE);
+            // a failure with an answer of its own, so that the answer shows which failure it is
+            RestoreService.failpoint = () -> {
+                throw new Store.RestoringException();
+            };
+            restore(file, PASSWORD).then().statusCode(409).body("code", equalTo("data.restoring"));
+        } finally {
+            real.dataSource = was;
+            RestoreService.failpoint = null;
+        }
+        assertThat(rows()).isEqualTo(before);
+    }
+
+    @Test
+    void aCheckWhoseAuxiliarySchemaCannotBeDroppedStillAnswers() throws Exception {
+        byte[] file = backup();
+        RestoreSchema real = io.quarkus.arc.ClientProxy.unwrap(schema);
+        DataSource was = real.dataSource;
+        try {
+            // the drop before loading works, the one after it fails
+            real.dataSource = failing(was, false, 1);
+            check(file, PASSWORD).then().statusCode(200).body("verified", is(true));
+        } finally {
+            real.dataSource = was;
+            schema.drop();
+        }
+    }
+
+    /**
+     * {@code real}, but a rollback of its connections fails after it is done ({@code rollback}), and a drop of a
+     * schema fails after {@code drops} of them.
+     */
+    static DataSource failing(DataSource real, boolean rollback, int drops) {
+        java.util.concurrent.atomic.AtomicInteger dropped = new java.util.concurrent.atomic.AtomicInteger();
+        return proxy(DataSource.class, (p, m, a) -> {
+            Object r = call(real, m, a);
+            if (!m.getName().equals("getConnection")) {
+                return r;
+            }
+            Connection c = (Connection) r;
+            return proxy(Connection.class, (cp, cm, ca) -> {
+                if (cm.getName().equals("createStatement")) {
+                    Statement s = (Statement) call(c, cm, ca);
+                    return proxy(Statement.class, (sp, sm, sa) -> {
+                        if (sa != null && sa.length > 0 && String.valueOf(sa[0]).startsWith("drop schema")
+                                && dropped.incrementAndGet() > drops) {
+                            throw new java.sql.SQLException("drop fails for the test");
+                        }
+                        return call(s, sm, sa);
+                    });
+                }
+                Object cr = call(c, cm, ca);
+                if (rollback && cm.getName().equals("rollback") && (ca == null || ca.length == 0)) {
+                    throw new java.sql.SQLException("rollback fails for the test");
+                }
+                return cr;
+            });
+        });
+    }
+
+    static <T> T proxy(Class<T> type, java.lang.reflect.InvocationHandler handler) {
+        return type.cast(java.lang.reflect.Proxy.newProxyInstance(RestoreTest.class.getClassLoader(),
+                new Class<?>[] { type }, handler));
+    }
+
+    static Object call(Object target, java.lang.reflect.Method m, Object[] a) throws Throwable {
+        try {
+            return m.invoke(target, a);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            throw e.getCause();
+        }
+    }
+
     long floor() throws Exception {
         return count("select revision from revision_floor where id = 1");
     }
 
     @Test
     void twoRestoresInARowRaiseTheRevisionsByOneEach() throws Exception {
+        month();
         byte[] file = backup();
         restore(file, PASSWORD).then().statusCode(200);
         long first = revision("/api/periods/" + MONTH);
@@ -862,6 +991,7 @@ class RestoreTest {
 
     @Test
     void aBackupWithRevisionsAtTheLimitIsRestoredBelowIt() throws Exception {
+        month();
         long before = floor();
         sql("update period set revision = " + RestoreSchema.MAX_REVISION + " where ym = '" + MONTH + "'");
         byte[] highest = backup();
@@ -874,6 +1004,7 @@ class RestoreTest {
 
     @Test
     void aRestoreWhoseRevisionWouldPassTheLimitChangesNothing() throws Exception {
+        month();
         byte[] file = backup();
         long floor = floor();
         try {
@@ -892,6 +1023,7 @@ class RestoreTest {
 
     @Test
     void aSaveWhoseRevisionWouldPassTheLimitIsRefused() throws Exception {
+        month();
         long floor = floor();
         try {
             sql("update period set revision = " + RestoreSchema.MAX_REVISION + " where ym = '" + MONTH + "'");
