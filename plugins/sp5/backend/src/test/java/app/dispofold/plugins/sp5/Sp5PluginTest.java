@@ -375,4 +375,26 @@ class Sp5PluginTest {
         json().header("If-Match", revision).body(type).put("/api/dataset/absenceTypes/U").then().statusCode(200);
         given().get("/api/dataset").then().body("absenceTypes.find { it.code == 'U' }.wholeDay", equalTo(null));
     }
+
+    @Test
+    void aChangeOfTheSettingsWaitsForARestoreAndReadsWhatItBrought() throws Exception {
+        json().body(settings("ordner")).put("/api/plugins/sp5/einstellungen").then().statusCode(200);
+        ObjectNode change = settings("ordner");
+        java.util.concurrent.CompletableFuture<Integer> save;
+        try (Store.Exclusive restore = store.exclusive().orElseThrow()) {
+            save = java.util.concurrent.CompletableFuture
+                    .supplyAsync(() -> json().body(change).put("/api/plugins/sp5/einstellungen").statusCode());
+            Thread.sleep(400);
+            assertThat(save.isDone()).isFalse();
+            // what the restore brings: a discarded proposal the change keeps (it reads the stored settings)
+            Store.PluginRow row = store.plugin(Sp5Plugin.ID).orElseThrow();
+            ObjectNode restored = (ObjectNode) mapper.readTree(row.settings());
+            ((ObjectNode) restored.path("proposals")).putArray("discarded").add("aus-der-sicherung");
+            store.savePluginSettings(Sp5Plugin.ID, row.settingsVersion(), mapper.writeValueAsString(restored));
+        }
+        assertThat(save.get(10, java.util.concurrent.TimeUnit.SECONDS)).isEqualTo(200);
+        // read after the restore, not before it: nothing of the old state written over the new one
+        assertThat(mapper.readTree(store.plugin(Sp5Plugin.ID).orElseThrow().settings()).path("proposals")
+                .path("discarded").toString()).isEqualTo("[\"aus-der-sicherung\"]");
+    }
 }

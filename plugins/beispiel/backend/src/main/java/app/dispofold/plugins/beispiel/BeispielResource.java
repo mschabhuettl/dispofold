@@ -15,6 +15,7 @@ import jakarta.ws.rs.core.Response.Status;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
+import app.dispofold.plugin.api.ChangesData;
 import app.dispofold.plugin.api.PluginErrors;
 import app.dispofold.plugin.api.PluginHost;
 
@@ -22,6 +23,7 @@ import app.dispofold.plugin.api.PluginHost;
 @Path("/api/plugins/beispiel")
 @Produces(MediaType.APPLICATION_JSON)
 @RolesAllowed("planner")
+@ChangesData
 public class BeispielResource {
 
     @Inject

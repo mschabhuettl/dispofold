@@ -33,15 +33,20 @@ class WritesArchitectureTest {
     /** Reads ({@code GET}) that also write: they carry {@link Writes} on the method, which the interceptor honours. */
     static final Set<String> WRITING_READS = Set.of("PlanResource.export");
 
+    /** The program's resources and those of every plugin, also the example plugin the tests build. */
     static List<Class<?>> resources() throws IOException, ClassNotFoundException {
-        Path root = Path.of("target/classes");
         List<Class<?>> found = new ArrayList<>();
-        try (Stream<Path> files = Files.walk(root.resolve("app/dispofold"))) {
-            for (Path f : files.filter(f -> f.toString().endsWith(".class") && !f.toString().contains("$")).toList()) {
-                String name = root.relativize(f).toString().replace('/', '.').replaceAll("\\.class$", "");
-                Class<?> type = Class.forName(name, false, WritesArchitectureTest.class.getClassLoader());
-                if (type.isAnnotationPresent(jakarta.ws.rs.Path.class)) {
-                    found.add(type);
+        for (String[] where : new String[][] { { "target/classes", "app/dispofold" },
+                { "target/test-classes", "app/dispofold/plugins" } }) {
+            Path root = Path.of(where[0]);
+            try (Stream<Path> files = Files.walk(root.resolve(where[1]))) {
+                for (Path f : files.filter(f -> f.toString().endsWith(".class") && !f.toString().contains("$"))
+                        .toList()) {
+                    String name = root.relativize(f).toString().replace('/', '.').replaceAll("\\.class$", "");
+                    Class<?> type = Class.forName(name, false, WritesArchitectureTest.class.getClassLoader());
+                    if (type.isAnnotationPresent(jakarta.ws.rs.Path.class)) {
+                        found.add(type);
+                    }
                 }
             }
         }
@@ -57,6 +62,7 @@ class WritesArchitectureTest {
     void everyChangingRequestHoldsTheLock() throws Exception {
         List<Class<?>> resources = resources();
         assertThat(resources).hasSizeGreaterThan(10);
+        assertThat(resources.stream().map(Class::getSimpleName)).contains("BeispielResource");
         List<String> missing = new ArrayList<>();
         List<String> wrong = new ArrayList<>();
         for (Class<?> type : resources) {
