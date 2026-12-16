@@ -5,6 +5,9 @@ ignores the case of secret names) may appear in .github/workflows/release.yml in
 no other workflow (*.yml, *.yaml). Anything that hands more than named secrets to code is refused everywhere:
 `secrets: inherit`, and in an expression `secrets` not followed by .NAME or ['NAME'] (toJSON(secrets),
 secrets[<expression>], secrets.*, a bare secrets).
+No cache of the Maven repository (~/.m2/repository) in the workflows that build what a release ships (SHIPPING):
+other runs fill such a cache, so a release builds from fresh downloads. Only where the step is off in the release
+(`if: ${{ !inputs.publish }}`, the AppImage's branch runs).
 Usage: scripts/release/check-key-jobs.py [--self-test]"""
 import pathlib
 import re
@@ -12,6 +15,8 @@ import sys
 import tempfile
 
 KEY = "PACKAGES_GPG_KEY"
+SHIPPING = {"release.yml", "desktop-packages.yml", "appimage.yml", "msix.yml", "snap.yml"}
+BRANCH_ONLY = "!inputs.publish"
 ALLOWED = {("release.yml", "package-repo")}
 JOB = re.compile(r"""^  (["']?)([A-Za-z0-9_-]+)\1:\s*(#.*)?$""")
 NAMED = re.compile(r"""\bsecrets\s*(?:\.\s*([A-Za-z0-9_]+)|\[\s*(['"])([A-Za-z0-9_]+)\2\s*\])""", re.IGNORECASE)
@@ -43,10 +48,33 @@ def check(root):
             for m in NAMED.finditer(code):
                 if (m.group(1) or m.group(3)).upper() == KEY:
                     found.add((wf.name, job))
+        if wf.name in SHIPPING:
+            problems += maven_caches(wf)
     wrong = sorted(found - ALLOWED, key=str)
     if wrong:
         problems.append(f"{KEY} in jobs that build: " + ", ".join(f"{w}/{j}" for w, j in wrong))
     return problems, found
+
+
+def maven_caches(wf):
+    """Steps of wf that restore or save ~/.m2/repository and are not off in the release."""
+    problems, lines = [], wf.read_text(encoding="utf-8").splitlines()
+    for n, line in enumerate(lines):
+        m = re.match(r"^(\s*)- ", line)
+        if not m:
+            continue
+        step, indent = [line], len(m.group(1))
+        for nxt in lines[n + 1:]:
+            if nxt.strip() and (len(nxt) - len(nxt.lstrip()) <= indent):
+                break
+            step.append(nxt)
+        code = [l for l in step if not l.lstrip().startswith("#")]
+        cache = any(re.search(r"\buses:\s*actions/cache\b", l) for l in code)
+        repo = any(re.search(r"\.m2/repository", l) for l in code)
+        off = any(re.match(r"^\s*(- )?if:", l) and BRANCH_ONLY in l for l in code)
+        if cache and repo and not off:
+            problems.append(f"{wf.name}:{n + 1}: a cache of the Maven repository in a workflow that builds for the release")
+    return problems
 
 
 def self_test():
@@ -72,6 +100,21 @@ def self_test():
         "object filter": ("release.yml", ok_job + "  b:\n    steps:\n      - run: echo '${{ join(secrets.*, ',') }}'\n",
                           True),
         "bare secrets": ("release.yml", ok_job + "  b:\n    steps:\n      - env:\n          K: ${{ secrets }}\n", True),
+        "a Maven repository cache in the release": ("release.yml", ok_job + "  b:\n    steps:\n"
+            "      - uses: actions/cache/restore@abc # v4\n        with:\n          path: ~/.m2/repository\n", True),
+        "a Maven repository cache in a called workflow that ships": ("snap.yml", "jobs:\n  b:\n    steps:\n"
+            "      - name: cache\n        uses: actions/cache@abc\n        with:\n          path: |\n"
+            "            ~/.m2/repository\n", True),
+        "the AppImage's cache, off in the release": ("appimage.yml", "jobs:\n  b:\n    steps:\n"
+            "      - name: cache\n        if: ${{ !inputs.publish }}\n        uses: actions/cache/restore@abc\n"
+            "        with:\n          path: ~/.m2/repository\n", False),
+        "the same cache on in the release": ("appimage.yml", "jobs:\n  b:\n    steps:\n"
+            "      - name: cache\n        uses: actions/cache/restore@abc\n"
+            "        with:\n          path: ~/.m2/repository\n", True),
+        "the wrapper's cache": ("release.yml", ok_job + "  b:\n    steps:\n"
+            "      - uses: actions/cache@abc\n        with:\n          path: ~/.m2/wrapper/dists\n", False),
+        "a Maven repository cache in the CI": ("ci.yml", "jobs:\n  b:\n    steps:\n"
+            "      - uses: actions/cache@abc\n        with:\n          path: ~/.m2/repository\n", False),
         "other named secret": ("release.yml", ok_job + "  b:\n    secrets:\n      T: ${{ secrets.RELEASE_TOKEN }}\n"
                                "    steps:\n      - run: echo secrets are named\n", False),
     }
@@ -99,4 +142,5 @@ if __name__ == "__main__":
         sys.exit("\n".join(problems))
     if not found:
         sys.exit(f"{KEY} is used nowhere: the job package-repo cannot sign")
-    print(f"{KEY} only in: " + ", ".join(f"{w}/{j}" for w, j in sorted(found)) + "; no workflow hands every secret on")
+    print(f"{KEY} only in: " + ", ".join(f"{w}/{j}" for w, j in sorted(found)) + "; no workflow hands every secret on;"
+          " no Maven repository cache in a release build")

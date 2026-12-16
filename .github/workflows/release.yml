@@ -144,12 +144,6 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      # The cache of the CI job compose. Before the version is written into pom.xml, so that the key matches.
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.m2/repository
-          key: maven-image-seed-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
-          restore-keys: setup-java-${{ runner.os }}-
       - name: Cache of the Maven of the wrapper (a download per job failed now and then)
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
@@ -159,9 +153,16 @@ jobs:
         run: scripts/fetch-maven.sh
       - name: Maven repository for the image build
         # The backend image build starts from it (MAVEN_SEED): Maven Central limits the requests per address, and
-        # the image build on a fresh runner would fetch the whole tree. Resolves what that build does.
+        # the image build on a fresh runner would fetch the whole tree. Resolves what that build does, fresh from Maven
+        # Central (a release builds without a cache that other runs fill): up to five tries, as scripts/desktop/package.sh.
         working-directory: backend
-        run: ./mvnw -B dependency:go-offline package -DskipTests
+        run: |
+          for try in 1 2 3 4 5; do
+            ./mvnw -B dependency:go-offline package -DskipTests && exit 0
+            [ "$try" = 5 ] && exit 1
+            echo "Maven failed (try $try of 5), again in $((try * 30)) s"
+            sleep $((try * 30))
+          done
       # arm64: only the last stage of the images runs emulated (the application is built natively)
       - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
         with:
@@ -372,12 +373,6 @@ jobs:
         with:
           path: ~/.m2/wrapper/dists
           key: maven-wrapper-${{ runner.os }}-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
-      - name: Maven repository from the cache (Maven Central answered 429 now and then)
-        # the one CI's desktop jobs keep, only read: main writes it when it builds the version commit before the tag
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.m2/repository
-          key: maven-desktop-${{ runner.os }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties', 'scripts/desktop/package.sh') }}
       - name: Maven of the wrapper (with retries)
         run: scripts/fetch-maven.sh
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -485,12 +480,6 @@ jobs:
         with:
           path: ~/.m2/wrapper/dists
           key: maven-wrapper-${{ runner.os }}-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
-      - name: Maven repository from the cache (Maven Central answered 429 now and then)
-        # the one CI's desktop jobs keep, only read: main writes it when it builds the version commit before the tag
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.m2/repository
-          key: maven-desktop-${{ runner.os }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties', 'scripts/desktop/package.sh') }}
       - name: Maven of the wrapper (with retries)
         run: scripts/fetch-maven.sh
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
