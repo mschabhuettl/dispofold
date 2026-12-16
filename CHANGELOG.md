@@ -38,13 +38,18 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
 - Erweiterungen: Die Klappen der Seiten des Kerns stehen auch Erweiterungen zur Verfügung, und ein Fehler beim
   Übernehmen kann zum Schritt verlinken, der ihn behebt. Mit `expert` bringt eine Erweiterung eigene Teile unter
   **Einstellungen → Für Fachleute** mit (siehe [docs/plugins.md](docs/plugins.md)).
+- Anleitung des Imports aus dem alten Planungsprogramm (Erweiterung): Die Seiten nennen Knöpfe, Optionen und
+  Meldungen so, wie die Oberfläche sie heute zeigt; die CI prüft sie wie die Anleitung des Kerns.
 - Desktop-Programm unter Linux als Snap für amd64 und arm64 (`dispofold_<version>_<arch>.snap` am Release, mit
   `sudo snap install --dangerous`; noch nicht im Snap Store): streng abgeschottet, Daten im gemeinsamen Ordner des
   Snaps (`snap revert` nimmt sie nicht zurück, die ältere Version lehnt Daten einer neueren ab und nennt den Befehl
   zum Aktualisieren), Updates über snapd, immer im Programmfenster. Siehe [docs/snap.md](docs/snap.md).
+- Desktop-Programm aus einem Paket, das die Paketverwaltung oder ein Store aktualisiert: Lehnt das Programm ein
+  Update ab, nennt es den Befehl des Pakets (AUR, Chocolatey, Snap) statt immer `yay -Syu dispofold-bin`, beim Paket
+  aus dem Microsoft Store keinen; Einstellungen > Updates spricht von einer Paketverwaltung oder einem Store (#57).
 - Desktop-Programm unter Linux, als AppImage gestartet: Im Browsermodus bekommen der Browser des Systems und
   `xdg-settings` nicht mehr die GTK-, GIO- und Bibliothekspfade und das GTK-Thema des AppImage, und sie starten im
-  Ordner, aus dem das AppImage gestartet wurde, auch entpackt ohne FUSE, statt in dessen Mount (siehe
+  Ordner, aus dem das AppImage gestartet wurde, statt in dessen Mount; entpackt ohne FUSE im Benutzerordner (siehe
   [docs/desktop.md](docs/desktop.md)).
 - Desktop-Programm unter Linux ohne Grafikbeschleunigung: Auch das kleine Fenster „Dispofold läuft“ des Browsermodus
   zeichnet ohne den DMA-BUF-Renderer von WebKitGTK, wie schon das Programmfenster. Ohne die Bibliothek
@@ -81,6 +86,11 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
 - Einstellungen: **Für Fachleute** zeigt seine Teile über eine Zeile mit Links: zuerst die Teile eingeschalteter
   Erweiterungen, dann **Planung** und **Dateien**. Bringen zwei Erweiterungen einen Teil mit demselben Namen mit,
   fehlen nur die Teile dieser beiden, und die Seite nennt sie; die übrigen Erweiterungen behalten ihre Teile.
+- API: `GET /api/plans/{month}` gibt `hardViolations` nur noch, solange die gespeicherte Zahl zum Stand passt. Nach
+  einer Änderung der Daten, Regeln oder des Vormonats seit der letzten Planung, auch für einen abgeschlossenen
+  Monat, und für einen nie geplanten Plan ist das Feld `null`; die Zahl auf dem Stand von jetzt gibt die Analyse.
+  Bisher stand dort etwa 0, während die Analyse Verstöße zählte. Die Seiten lesen die Analyse; ohne sie nennt die
+  Liste vor dem Abschließen die Regelverstöße jetzt „nicht geprüft“ (siehe [API](docs/api.md)).
 
 ## 0.57.0 (2026-12-15)
 

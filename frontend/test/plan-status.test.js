@@ -69,6 +69,10 @@ test('close checklist: violations, gaps, plan out of date; no analysis counts as
   assert.deepEqual(open.map((i) => i.ok), [false, false, false]);
   assert.deepEqual(open.map((i) => i.text), ['2 Regelverstöße', '3 Dienste offen (36 Stunden unbesetzt)', 'Plan veraltet: neu planen']);
   assert.deepEqual(closeChecklist({ hardViolations: 0, previousMonthChanged: true }, null).map((i) => i.ok), [true, false, false]);
+  // a stored count that may be out of date comes as null: without an analysis the violations are not known
+  const unknown = closeChecklist({ hardViolations: null, stale: true }, null);
+  assert.deepEqual(unknown.map((i) => i.ok), [false, false, false]);
+  assert.equal(unknown[0].text, 'Regelverstöße nicht geprüft: keine Auswertung verfügbar');
 });
 
 test('score in words: violations counted, staff in person hours, the quality deductions without sign', () => {

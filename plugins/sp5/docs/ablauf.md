@@ -36,7 +36,7 @@ Alle Beispiele sind erfunden: die Bereiche und Codes (`AN`, `DR`, `A1`, `R1` usw
    seltener als … Dienste nur von Hand** unter **Erweitert** braucht es dazu meist nicht (siehe
    [Übernahme aus Schichtplaner 5](plugin-sp5-sp5.md#einschalten-und-einstellen)).
 
-5. **Umstieg von `sp5_export.py`:** Wer bisher `sp5_export.py --corrections korrekturen.json` aufgerufen hat, lädt
+5. Umstieg von `sp5_export.py`: Wer bisher `sp5_export.py --corrections korrekturen.json` aufgerufen hat, lädt
    diese `korrekturen.json` einmal unter **Einstellungen → Für Fachleute**,
    [Korrekturdatei laden](daten.md#korrekturdatei-laden), vor dem ersten Übernehmen. Die Übernahme wendet sie genau
    so an wie `sp5_export.py` mit `--corrections`; danach enthält Dispofold die Korrekturen selbst, und die Datei
@@ -45,8 +45,8 @@ Alle Beispiele sind erfunden: die Bereiche und Codes (`AN`, `DR`, `A1`, `R1` usw
 
 ## 2. Einlesen und lesen
 
-1. Im Schritt [Monat einlesen](plugin-sp5-uebersicht.md#monat-einlesen) den **Ersten Planungsmonat** und, für
-   mehrere Monate, den **Letzten Planungsmonat** wählen und **Einlesen**. Das rechnet den Datensatz genau so, wie
+1. Im Schritt [Monat einlesen](plugin-sp5-uebersicht.md#monat-einlesen) **Erster Planungsmonat** und, für
+   mehrere Monate, **Letzter Planungsmonat** wählen und **Einlesen**. Das rechnet den Datensatz genau so, wie
    ihn **Übernehmen** schreiben würde, mit der Korrekturdatei von Dispofold, ändert aber nichts. Danach steht das
    [Ergebnis](plugin-sp5-uebersicht.md#ergebnis) da.
 2. Zuerst unten „Das verhindert die Planung:“ lesen: Bereiche ohne Mindestbedarf, neue Bereiche ohne ihren
@@ -97,7 +97,7 @@ Mit **Weiter** nach dem Ergebnis (bei Blockern erst mit **Trotzdem weiter**) kom
 den Bericht und Vergleich zeigen. Darüber steht, was es ändert. Die Schritte sind dieselben wie bei einer
 Datensatz-Datei (siehe [Übernehmen](daten.md#übernehmen)):
 
-- **Ohne Änderungen in Dispofold** seit der letzten Übernahme: **Übernehmen**. Ist etwas falsch, wird nichts
+- Ohne Änderungen in Dispofold seit der letzten Übernahme: **Übernehmen**. Ist etwas falsch, wird nichts
   übernommen und die Fehler erscheinen.
 - **Mit Änderungen in Dispofold:** **Änderungen aus Dispofold behalten** anhaken. Die Vorschau zeigt, was
   übernommen wird, wo die eingelesenen Daten dasselbe Feld geändert haben (es gilt der Wert aus Dispofold) und was
@@ -135,12 +135,12 @@ Dispofold angelegte Personen und geänderte Namen kann die Korrekturdatei nicht 
 
 ## 7. Fehlerbehebung
 
-- **„Die Zuordnung fehlt“** oder „Zuordnung: noch keine.“: im Schritt **Zuordnung** **Vorschläge annehmen**.
+- „Die Zuordnung fehlt: …“ oder „Zuordnung: noch keine.“: im Schritt **Zuordnung** **Vorschläge annehmen**.
 - **„Der Ordner … fehlt“:** im Schritt **Ordner** den Ordner wählen.
-- **Ein Fehler beim Einlesen** nennt die Tabelle oder den Eintrag der Zuordnung. Mehr für die IT steht unter
+- Ein Fehler beim Einlesen nennt die Tabelle oder den Eintrag der Zuordnung. Mehr für die IT steht unter
   [Technik](plugin-sp5-technik.md#fehlermeldungen).
 - **Bereich ohne Bedarf:** Schon das Ergebnis des Einlesens nennt ihn unter „Das verhindert die Planung:“. Nach dem Übernehmen
-  meldet Dispofold unter **Prüfen → Stammdaten** einen Bereich ohne Bedarf. Im Bericht
+  meldet der Dienstplan „1 Bereich ohne Bedarf: dort niemand eingeteilt“. Im Bericht
   zeigen die Zeilen **Bedarf**, dass dort in der Historie nie jemand gleichzeitig im Dienst war. Den Bedarf unter
   **Stammdaten → Bedarf** anlegen (er wird zur Korrektur) oder die Option **Bedarf** auf „aus Schichtplaner 5“
   stellen.
@@ -150,7 +150,7 @@ Dispofold angelegte Personen und geänderte Namen kann die Korrekturdatei nicht 
 - **Wochenstunden:** Die Zeilen **Wochenstunden** nennen Personen, bei denen HRSWEEK vom Wert nach CALCBASE
   abweicht. Ist der Wert im Datensatz falsch, in Schichtplaner 5 die Grundlage berichtigen oder die Wochenstunden
   in Dispofold korrigieren.
-- **Nach einem Neustart des Servers** ist das Eingelesene weg: Der Ablauf beginnt wieder bei **Monat
+- Nach einem Neustart des Servers ist das Eingelesene weg: Der Ablauf beginnt wieder bei **Monat
   einlesen**. Einfach noch einmal **Einlesen**.
 
 Bericht und Warnungen enthalten keine Namen, aber die Ids und Codes des Betriebs; Datensatz und Ergebnis-ZIP

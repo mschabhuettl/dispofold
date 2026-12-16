@@ -14,7 +14,7 @@ der Schritt fertig ist; daneben steht, was noch fehlt. Die Adresse nennt den Sch
 diesen mit einem Satz dazu.
 
 Dispofold merkt sich die Quelle. Ist die Einrichtung fertig, zeigt **Daten übernehmen** die
-[Kurzform](#kurzform). Die Seiten **Lauf und Import**, **Bericht** und **Vergleich** früherer Versionen führen
+[Kurzform](#kurzform). Die Seiten „Lauf und Import“, „Bericht“ und „Vergleich“ früherer Versionen führen
 ebenfalls hierher; Bericht und Vergleich stehen jetzt im Schritt **Ergebnis**.
 
 ## Ordner
@@ -84,11 +84,11 @@ Link des Blockers hierher, und der Cursor steht in dieser Option.
    Zahlen: Dienste, Bedarfsregeln, Berichtszeilen und Zeilen der Korrekturdatei; siehe
    [Bericht](plugin-sp5-bericht.md)), **Vergleich mit der letzten Übernahme** (siehe
    [Vergleich](plugin-sp5-lauf-vergleich.md)), **Eingelesen mit diesen Optionen** und, wenn Codes des Ordners keine
-   Regel haben, **Zuordnung: 1 Schicht, 1 Gruppe ohne Regel** mit der Liste (etwa „Schicht T1“, „Gruppe Projekt“).
+   Regel haben, „Zuordnung: 1 Schicht, 1 Gruppe ohne Regel“ mit der Liste (etwa „Schicht T1“, „Gruppe Projekt“).
 
 Unten über **Weiter** steht „Das verhindert die Planung:“ mit einer Zeile je Blocker:
 
-- **Bereiche ohne Mindestbedarf:** Dort würde der Plan niemanden einteilen. Der Link führt zu **Monat einlesen**,
+- Bereiche ohne Mindestbedarf: Dort würde der Plan niemanden einteilen. Der Link führt zu **Monat einlesen**,
   mit der Option **Bedarf** (ohne Historie **Monate Historie**) offen; danach neu einlesen.
 - **Neue Bereiche** mit Diensten erst in den letzten Monaten der Historie: Ohne ihren jüngsten Bedarf hätten sie
   keinen Mindestbedarf. Der Link öffnet die Option **Bedarf neuer Bereiche aus den letzten Monaten**.
@@ -107,7 +107,7 @@ Wurden Blocker übergangen, nennt sie die Zeile „Übergangen: …“ noch einm
 Übernommen wird genau das Eingelesene, mit seinen Monaten und Optionen, also der Datensatz, den Bericht und
 Vergleich zeigen. Der Knopf **Übernehmen** ist die Bestätigung, eine eigene Rückfrage gibt es nicht.
 
-- **Sonst etwas geändert** (jemand hat neu eingelesen, die Zuordnung oder eine Korrektur in Dispofold): Dispofold
+- Sonst etwas geändert (jemand hat neu eingelesen, die Zuordnung oder eine Korrektur in Dispofold): Dispofold
   lehnt das Übernehmen ab; dann neu einlesen, damit Bericht und Vergleich zeigen, was übernommen wird.
 - **Änderungen aus Dispofold behalten** anhaken, wenn seit der letzten Übernahme in Dispofold etwas geändert wurde.
   Die Vorschau steht gleich darunter: was übernommen wird, Konflikte und was sich nicht übertragen lässt (siehe
