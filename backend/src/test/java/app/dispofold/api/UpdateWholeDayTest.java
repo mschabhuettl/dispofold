@@ -159,7 +159,9 @@ class UpdateWholeDayTest {
         // a night into the vacation, counted on the rules as they are: no hit, the stored count is the current one
         cell(month, new PlanAssignment("P0002", month.atDay(10), "DR-N", false, true));
         assertThat(matches(month)).isZero();
-        given().get("/api/plans/" + month).then().body("hardViolations", equalTo(0));
+        int counted = given().get("/api/plans/" + month + "/analysis").then().extract().path("hardViolations");
+        given().get("/api/plans/" + month).then().body("stale", equalTo(false))
+                .body("hardViolations", equalTo(counted));
 
         // the update: vacation protects the whole day; the analysis counts the hit, the state gives no stale 0
         withoutSetting("U");
