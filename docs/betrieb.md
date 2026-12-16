@@ -427,6 +427,15 @@ in eine Vollsicherung. Ein längerer Wert kann nur aus einer älteren Version st
 Erweiterung neu speichern) oder den Fehler mit Tabelle und Spalte melden. Die Sicherung der Datenbank selbst (oben)
 geht unabhängig davon.
 
+### Das Passwort beim Prüfen und Wiederherstellen
+
+Prüfen und Wiederherstellen nehmen das Passwort, wie es eingegeben wird, ohne Mindestlänge: Eine Sicherung, deren
+Passwort mit zerlegten Zeichen (etwa `e` und ein eigener Akzent) erstellt wurde, öffnet sich auch mit den
+zusammengesetzten (`é`). Das Desktop-Programm sichert vor dem Wiederherstellen die bisherigen Daten mit demselben
+Passwort. Enthält das Passwort einer Datei, die nicht Dispofold geschrieben hat, ein Zeichen, das Unicode 15.0 nicht
+vergibt, lehnt das Wiederherstellen ab (`backup.passwordInvalid`), bevor sich etwas ändert: Die Sicherung der
+bisherigen Daten wäre damit nicht dauerhaft lesbar. Prüfen lässt sich eine solche Datei.
+
 ### Mehrere Planerinnen und Planer gleichzeitig
 
 Am Server können mehrere Personen in der Rolle Planung zugleich arbeiten, auch am selben Monat. Dispofold läuft

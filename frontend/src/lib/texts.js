@@ -1770,7 +1770,7 @@ export const TEXTS = {
   'error.data.tooLarge': 'Die Daten wären mit {length} Zeichen zu groß zum Speichern (höchstens {maxValue}, Tabelle {table}). Es wurde nichts gespeichert.',
   'error.backup.passwordShort': 'Das Passwort der Sicherung muss mindestens {min} Zeichen lang sein.',
   'error.backup.passwordLong': 'Das Passwort der Sicherung darf höchstens {max} Byte lang sein (in UTF-8; ein Umlaut zählt zwei).',
-  'error.backup.passwordInvalid': 'Das Passwort der Sicherung enthält ein ungültiges Zeichen.',
+  'error.backup.passwordInvalid': 'Das Passwort der Sicherung enthält ein ungültiges Zeichen oder eines, das diese Version von Dispofold nicht kennt.',
   'error.backup.invalid': 'Die Datei ist keine Sicherung von Dispofold.',
   'error.backup.password': 'Das Passwort der Sicherung ist falsch.',
   'error.backup.unreadable': 'Die Sicherung ist beschädigt und lässt sich nicht lesen.',

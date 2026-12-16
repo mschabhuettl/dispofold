@@ -89,18 +89,14 @@ public class BackupService {
     }
 
     static void checkPassword(String password) throws BackupException {
-        checkShort(password);
-        if (!wellFormed(password) || !assigned(password)) {
-            throw passwordInvalid();
-        }
-        checkLength(password.getBytes(StandardCharsets.UTF_8).length);
-    }
-
-    static void checkShort(String password) throws BackupException {
         if (password == null || password.codePointCount(0, password.length()) < MIN_PASSWORD) {
             throw new BackupException("backup.passwordShort", Map.of("min", MIN_PASSWORD),
                     "Das Passwort der Sicherung muss mindestens 12 Zeichen lang sein");
         }
+        if (!wellFormed(password) || !assigned(password)) {
+            throw passwordInvalid();
+        }
+        checkLength(password.getBytes(StandardCharsets.UTF_8).length);
     }
 
     /**

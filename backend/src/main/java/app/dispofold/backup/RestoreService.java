@@ -81,10 +81,12 @@ public class RestoreService {
      */
     public Map<String, Object> restore(String passwordHeader, InputStream body)
             throws IOException, BackupException, SQLException {
-        // the backup's password as given (well-formed and not too long, see password): unlike a new backup's also
-        // with characters a later Unicode assigns, since the backup may come from a runtime that knows them
+        // the backup's password as given (well-formed and not too long, see password), without a minimum: one made
+        // with decomposed characters may be entered with composed ones
         String password = BackupService.password(passwordHeader);
-        BackupService.checkShort(password);
+        if (password == null) {
+            throw BackupFile.password();
+        }
         // before the upload: a running solve would refuse it only at the end
         if (plans.solvingAny()) {
             throw solving();
@@ -97,6 +99,11 @@ public class RestoreService {
                 BackupService.receive(body, file);
                 // every block to the end mark is checked: only now the real tables
                 Header header = schema.stage(file, password);
+                // it opens the file; the backup before the restore takes it too, and with a character Unicode 15.0
+                // does not assign (only in a file of another writer) that one would not stay readable
+                if (!BackupService.assigned(password)) {
+                    throw BackupService.passwordInvalid();
+                }
                 // a solve holds the lock only at its start and end: in between it is refused by name
                 try (Store.Exclusive alone = store.exclusive()
                         .orElseThrow(() -> plans.solvingAny() ? solving() : busy())) {
