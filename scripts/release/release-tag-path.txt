@@ -17,6 +17,8 @@ env:
   UPLOAD_ORIGIN: ${{ vars.API_URL }}
 jobs:
   version:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -58,6 +60,8 @@ jobs:
           fi
           echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
   ci:
+    permissions:
+      contents: read
     uses: ./.github/workflows/ci.yml
     with:
       release: true
@@ -69,6 +73,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Draft release
         env:
           RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
@@ -88,6 +94,8 @@ jobs:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
@@ -160,6 +168,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: image-archives
@@ -180,6 +190,8 @@ jobs:
     strategy:
       matrix:
         runner: [ubuntu-latest, ubuntu-24.04-arm]
+    permissions:
+      contents: read
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     env:
@@ -188,6 +200,8 @@ jobs:
       DIGEST_FRONTEND: ${{ needs.images.outputs.digest-frontend }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Images from REGISTRY
         if: env.REGISTRY != ''
         run: scripts/release/check-registry-images.sh "$VERSION" "$REGISTRY"
@@ -206,6 +220,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           fetch-depth: 0 # the release tags, compared by image-tags.sh
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
       - name: Tags of this version
@@ -221,6 +236,8 @@ jobs:
     needs: [version, images, promote-images]
     if: vars.REGISTRY != '' && vars.DOCKERHUB_NAMESPACE != ''
     continue-on-error: true
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
@@ -232,6 +249,8 @@ jobs:
       DIGEST_FRONTEND: ${{ needs.images.outputs.digest-frontend }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
       - name: Copy of <version> from REGISTRY
         env:
@@ -259,6 +278,8 @@ jobs:
     needs: [version, images, dockerhub]
     if: needs.dockerhub.outputs.ok == 'true'
     continue-on-error: true
+    permissions:
+      contents: read
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     outputs:
@@ -269,6 +290,8 @@ jobs:
       DIGEST_FRONTEND: ${{ needs.images.outputs.digest-frontend }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Images from Docker Hub on arm64
         run: scripts/release/check-registry-images.sh "$VERSION" "docker.io/$DOCKERHUB_NAMESPACE"
       - id: done
@@ -279,6 +302,8 @@ jobs:
     needs: [version, images, dockerhub-arm64]
     if: needs.dockerhub-arm64.outputs.ok == 'true'
     continue-on-error: true
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -288,6 +313,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           fetch-depth: 0 # the release tags, compared by image-tags.sh
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
       - name: latest and <major>.<minor>; the descriptions of the repositories (from docs/betrieb.md) only for latest
@@ -317,6 +343,8 @@ jobs:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
@@ -418,6 +446,8 @@ jobs:
       sig-sha256: ${{ steps.sig.outputs.sig-sha256 }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: update-manifest
@@ -454,6 +484,8 @@ jobs:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
@@ -505,6 +537,8 @@ jobs:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: linux-assets
@@ -541,6 +575,8 @@ jobs:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
@@ -641,6 +677,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: windows-assets
@@ -659,6 +697,8 @@ jobs:
   desktop-msix:
     needs: [version, desktop-windows]
     if: needs.version.outputs.msix == 'true'
+    permissions:
+      contents: read
     uses: ./.github/workflows/msix.yml
     with:
       version: ${{ needs.version.outputs.version }}
@@ -680,6 +720,8 @@ jobs:
       RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
   desktop-snap:
     needs: [version, desktop-linux, desktop-arm]
+    permissions:
+      contents: read
     uses: ./.github/workflows/snap.yml
     with:
       release: true
@@ -693,6 +735,8 @@ jobs:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: snap-package-*
@@ -717,6 +761,8 @@ jobs:
   snap-missing:
     needs: [desktop-snap, snap-upload]
     if: always() && needs.snap-upload.result != 'success'
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -728,6 +774,8 @@ jobs:
   appimage-missing:
     needs: [desktop-appimage]
     if: always() && needs.desktop-appimage.result != 'success'
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -739,6 +787,8 @@ jobs:
   snap-channel:
     needs: version
     if: needs.version.outputs.snap-store == 'true'
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -748,6 +798,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           fetch-depth: 0 # the release tags, compared by image-tags.sh
       - id: channel
         env:
@@ -807,6 +858,8 @@ jobs:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: bundle-flatpak-*
@@ -844,6 +897,8 @@ jobs:
       enabled: ${{ steps.gate.outputs.enabled }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - id: gate
         name: Signing key there?
         env:
@@ -1115,6 +1170,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           fetch-depth: 0 # the release tags: only the highest version becomes the latest release
       - name: Publish the release
         env:
@@ -1134,6 +1190,8 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
@@ -1168,6 +1226,8 @@ jobs:
           - debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75
           - ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
           - fedora:43@sha256:f01112b9a1f1d0504ad962d9adfa401425033f8ab067e0a821904ebdde5b8ca5
+    permissions:
+      contents: read
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -1175,6 +1235,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           fetch-depth: 0 # the release tags
       - name: Install from the live source
         run: |
@@ -1225,6 +1286,8 @@ jobs:
       VERSION: ${{ inputs.version || '0.0.0' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
@@ -1298,6 +1361,8 @@ jobs:
       VERSION: ${{ inputs.version || '0.0.0' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
@@ -1399,6 +1464,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: macos-assets
@@ -1433,6 +1500,8 @@ jobs:
       HTTP_PORT: "0"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
@@ -1481,6 +1550,8 @@ jobs:
       HUB: localhost:5001/ci
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
@@ -1580,6 +1651,8 @@ jobs:
       VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         if: ${{ !github.event.inputs.version }}
         with:
@@ -1663,6 +1736,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
@@ -1775,6 +1850,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: appimage-${{ matrix.from }}
