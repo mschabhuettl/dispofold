@@ -70,8 +70,8 @@ Diensten der letzten Monate.
 Schichten der Person**, was sie in den letzten Monaten gearbeitet hat. Dann
 **Einstellungen**, Reiter **Stammdaten**: **Bereiche**, **Schichten** und **Bedarf**.
 
-**Was man hier sieht:** Bereiche, Schichten, Bedarf und Regeln sind Daten, nicht Programmcode. Jede Leitstelle
-trägt ihre eigenen ein, oder sie kommen mit dem Import aus dem bisherigen System.
+**Was man hier sieht:** Bereiche, Schichten, Bedarf und Regeln sind Daten, nicht Programmcode. Jeder Betrieb
+trägt seine eigenen ein, oder sie kommen mit dem Import aus dem bisherigen System.
 
 „Personen“ heißt auch ein Reiter im **Dienstplan**; das ist die Ansicht des Plans nach Personen, nicht die Liste.
 
