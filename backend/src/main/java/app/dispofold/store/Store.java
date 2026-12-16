@@ -864,10 +864,12 @@ public class Store {
     }
 
     /**
-     * Takes back the open transaction of {@code c} after {@code cause}; when that fails, aborts the connection, so
-     * that the pool drops it: given back, it would get its auto-commit again, which commits what is open (JDBC).
-     * {@code cause} stays the failure, those of the rollback and the abort hang on it. When the abort fails as well,
-     * nobody knows what happens to the transaction: {@link OutcomeUnknownException}.
+     * Takes back the open transaction of {@code c} after {@code cause}; when that fails, closes the driver's own
+     * connection, which takes back what is open (or the database does, as the session ends), and aborts {@code c}, so
+     * that the pool drops it: given back as it is, it would get its auto-commit again, which commits what is open
+     * (JDBC). Aborting alone is not enough: H2 2.4 does nothing on abort. {@code cause} stays the failure, the others
+     * hang on it. When the driver's connection does not close either, nobody knows what happens to the transaction:
+     * {@link OutcomeUnknownException}.
      */
     public static void rollbackOrDiscard(Connection c, Throwable cause) {
         try {
@@ -875,15 +877,21 @@ public class Store {
         } catch (SQLException | RuntimeException rollback) {
             cause.addSuppressed(rollback);
             try {
-                c.abort(Runnable::run);
-                LOG.error("a transaction failed and its rollback too; its connection was dropped", cause);
-            } catch (SQLException | RuntimeException abort) {
-                cause.addSuppressed(abort);
-                LOG.error("a transaction failed, its rollback and dropping its connection too: whether it was"
+                c.unwrap(Connection.class).close();
+            } catch (SQLException | RuntimeException close) {
+                cause.addSuppressed(close);
+                LOG.error("a transaction failed, its rollback and closing its connection too: whether it was"
                         + " committed is unknown (H2 after a full disk keeps the database closed); restart Dispofold"
                         + " and check the data", cause);
                 throw new OutcomeUnknownException(cause);
             }
+            try {
+                c.abort(Runnable::run);
+            } catch (SQLException | RuntimeException abort) {
+                // closed, the pool finds it so when it is given back and drops it then
+                cause.addSuppressed(abort);
+            }
+            LOG.error("a transaction failed and its rollback too; its connection was closed and dropped", cause);
         }
     }
 

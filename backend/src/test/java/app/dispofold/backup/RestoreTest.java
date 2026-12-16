@@ -979,8 +979,8 @@ class RestoreTest {
         ROLLBACK_AFTER,
         /** The rollback fails before it takes anything back. */
         ROLLBACK_BEFORE,
-        /** Aborting the connection fails, and nothing is aborted. */
-        ABORT,
+        /** Closing the driver's own connection and aborting fail, and nothing is closed or aborted. */
+        DISCARD,
         /** Every INSERT fails, as when the connection breaks while copying. */
         INSERT,
         /** A drop of a schema fails, all but the first one. */
@@ -1020,8 +1020,17 @@ class RestoreTest {
                     broken.add(session(c));
                     throw new java.sql.SQLException("rollback fails for the test");
                 }
-                if (cm.getName().equals("abort") && f.contains(Fault.ABORT)) {
+                if (cm.getName().equals("abort") && f.contains(Fault.DISCARD)) {
                     throw new java.sql.SQLException("abort fails for the test");
+                }
+                if (cm.getName().equals("unwrap") && f.contains(Fault.DISCARD)) {
+                    Connection own = (Connection) call(c, cm, ca);
+                    return proxy(Connection.class, (op, om, oa) -> {
+                        if (om.getName().equals("close")) {
+                            throw new java.sql.SQLException("close fails for the test");
+                        }
+                        return call(own, om, oa);
+                    });
                 }
                 Object cr = call(c, cm, ca);
                 if (cm.getName().equals("rollback") && plain && f.contains(Fault.ROLLBACK_AFTER)) {
@@ -1100,7 +1109,9 @@ class RestoreTest {
         assertThat(rows()).isEqualTo(before);
         assertThat(broken).isNotEmpty();
         for (long s : broken) {
-            assertThat(alive(s)).as("session " + s + " of the connection whose rollback failed").isFalse();
+            // a closed connection's session ends on the server soon after
+            await("session " + s + " of the connection whose rollback failed").atMost(Duration.ofSeconds(10))
+                    .until(() -> !alive(s));
         }
     }
 
@@ -1122,17 +1133,19 @@ class RestoreTest {
         assertThat(rows()).isEqualTo(before);
         assertThat(broken).isNotEmpty();
         for (long s : broken) {
-            assertThat(alive(s)).as("session " + s + " of the connection whose rollback failed").isFalse();
+            // a closed connection's session ends on the server soon after
+            await("session " + s + " of the connection whose rollback failed").atMost(Duration.ofSeconds(10))
+                    .until(() -> !alive(s));
         }
     }
 
     @Test
-    void whenAbortingFailsTooTheAnswerSaysTheOutcomeIsUnknown() throws Exception {
+    void whenClosingTheConnectionFailsTooTheAnswerSaysTheOutcomeIsUnknown() throws Exception {
         byte[] file = backup();
         RestoreService real = io.quarkus.arc.ClientProxy.unwrap(restoreService);
         DataSource was = real.dataSource;
         try {
-            real.dataSource = failing(was, Fault.ROLLBACK_BEFORE, Fault.ABORT);
+            real.dataSource = failing(was, Fault.ROLLBACK_BEFORE, Fault.DISCARD);
             RestoreService.failpoint = () -> {
                 throw new Store.RestoringException();
             };

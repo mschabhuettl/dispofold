@@ -21,7 +21,8 @@ class RollbackOrDiscardTest {
                     if (List.of(failing).contains(m.getName())) {
                         throw new SQLException(m.getName() + " fails");
                     }
-                    return null;
+                    // the driver's own connection is this one
+                    return m.getName().equals("unwrap") ? p : null;
                 });
     }
 
@@ -35,21 +36,32 @@ class RollbackOrDiscardTest {
     }
 
     @Test
-    void aRollbackThatFailsDropsTheConnectionAndTheCauseStays() {
+    void aRollbackThatFailsClosesAndDropsTheConnectionAndTheCauseStays() {
         List<String> calls = new ArrayList<>();
         Exception cause = new IllegalStateException("cause");
         Store.rollbackOrDiscard(connection(calls, "rollback"), cause);
-        assertThat(calls).containsExactly("rollback", "abort");
+        assertThat(calls).containsExactly("rollback", "unwrap", "close", "abort");
         assertThat(cause.getSuppressed()).extracting(Throwable::getMessage).containsExactly("rollback fails");
     }
 
     @Test
-    void whenDroppingFailsTooTheOutcomeIsUnknown() {
+    void closedTheConnectionIsAlsoWhenAbortingFails() {
         List<String> calls = new ArrayList<>();
         Exception cause = new IllegalStateException("cause");
-        assertThatThrownBy(() -> Store.rollbackOrDiscard(connection(calls, "rollback", "abort"), cause))
-                .isInstanceOf(Store.OutcomeUnknownException.class).hasCause(cause);
+        Store.rollbackOrDiscard(connection(calls, "rollback", "abort"), cause);
+        assertThat(calls).containsExactly("rollback", "unwrap", "close", "abort");
         assertThat(cause.getSuppressed()).extracting(Throwable::getMessage)
                 .containsExactly("rollback fails", "abort fails");
+    }
+
+    @Test
+    void whenClosingFailsTooTheOutcomeIsUnknown() {
+        List<String> calls = new ArrayList<>();
+        Exception cause = new IllegalStateException("cause");
+        assertThatThrownBy(() -> Store.rollbackOrDiscard(connection(calls, "rollback", "close"), cause))
+                .isInstanceOf(Store.OutcomeUnknownException.class).hasCause(cause);
+        assertThat(calls).containsExactly("rollback", "unwrap", "close");
+        assertThat(cause.getSuppressed()).extracting(Throwable::getMessage)
+                .containsExactly("rollback fails", "close fails");
     }
 }
