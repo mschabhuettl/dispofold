@@ -78,11 +78,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
-      contents: write
-      packages: write
+      contents: read
+      packages: write # the push of <version> to REGISTRY (tag run), in the job that builds (issue #65: left for later)
     outputs:
       digest-backend: ${{ steps.digests.outputs.backend }}
       digest-frontend: ${{ steps.digests.outputs.frontend }}
+      assets-sha256: ${{ steps.assets.outputs.assets-sha256 }}
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
@@ -141,6 +142,35 @@ jobs:
             [[ "$d" == sha256:* ]] || { echo "no digest for dispofold-$s"; exit 1; }
             echo "$s=$d" | tee -a "$GITHUB_OUTPUT"
           done
+      - name: The image archives for the upload job (the SHA-256 of their list into the job output)
+        id: assets
+        run: echo "assets-sha256=$(cd release-assets && sha256sum -- * | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: image-archives
+          path: release-assets
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+  images-upload:
+    needs: [version, draft, images]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: image-archives
+          path: release-assets
+      - name: SHA-256
+        env:
+          ASSETS_SHA256: ${{ needs.images.outputs.assets-sha256 }}
+        run: |
+          [ "$(cd release-assets && sha256sum -- * | sha256sum | cut -d' ' -f1)" = "$ASSETS_SHA256" ] \
+            || { echo "the files are not those of images:"; ls -l release-assets; exit 1; }
+          ls -l release-assets
       - name: Upload to the release
         env:
           RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
@@ -162,8 +192,8 @@ jobs:
         if: env.REGISTRY != ''
         run: scripts/release/check-registry-images.sh "$VERSION" "$REGISTRY"
   promote-images:
-    needs: [version, images, images-check, desktop-linux, linux-upload, desktop-windows, desktop-arm, desktop-flatpak,
-      package-repo, package-repo-check, package-repo-test]
+    needs: [version, images, images-upload, images-check, desktop-linux, linux-upload, desktop-windows, windows-upload,
+      desktop-arm, desktop-flatpak, package-repo, package-repo-check, package-repo-test]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -503,8 +533,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' && 180 || 60 }}
     permissions:
-      contents: write
+      contents: read
       actions: read # SignPath reads the unsigned files of this run (only with signing)
+    outputs:
+      assets-sha256: ${{ steps.assets.outputs.assets-sha256 }}
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
@@ -591,6 +623,35 @@ jobs:
           overwrite: true
       - name: SHA-256
         run: cd release-assets && sha256sum -- * > "dispofold-$VERSION-windows-SHA256SUMS.txt"
+      - name: Setup, portable ZIP and SHA-256 file for the upload job (the SHA-256 of their list into the job output)
+        id: assets
+        run: echo "assets-sha256=$(cd release-assets && sha256sum -- * | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-assets
+          path: release-assets
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+  windows-upload:
+    needs: [version, draft, desktop-windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: windows-assets
+          path: release-assets
+      - name: SHA-256
+        env:
+          ASSETS_SHA256: ${{ needs.desktop-windows.outputs.assets-sha256 }}
+        run: |
+          [ "$(cd release-assets && sha256sum -- * | sha256sum | cut -d' ' -f1)" = "$ASSETS_SHA256" ] \
+            || { echo "the files are not those of desktop-windows:"; ls -l release-assets; exit 1; }
+          ls -l release-assets
       - name: Upload to the release
         env:
           RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
@@ -1039,8 +1100,8 @@ jobs:
         if: env.ENABLED == 'true'
         run: scripts/release/test-package-repo.sh "${{ matrix.image }}" "$OLD" old "$VERSION" new
   publish:
-    needs: [images, images-check, promote-images, desktop-linux, linux-upload, desktop-windows, desktop-arm,
-      desktop-flatpak, package-repo, package-repo-check, package-repo-test]
+    needs: [images, images-upload, images-check, promote-images, desktop-linux, linux-upload, desktop-windows,
+      windows-upload, desktop-arm, desktop-flatpak, package-repo, package-repo-check, package-repo-test]
     if: >-
       always() && needs.images.result == 'success' && needs.images-check.result == 'success'
       && needs.promote-images.result == 'success' && needs.desktop-linux.result == 'success'
@@ -1157,7 +1218,9 @@ jobs:
     runs-on: ${{ vars.MACOS_RUNNER || 'macos-15' }}
     timeout-minutes: 75
     permissions:
-      contents: write
+      contents: read
+    outputs:
+      assets-sha256: ${{ steps.assets.outputs.assets-sha256 }}
     env:
       VERSION: ${{ inputs.version || '0.0.0' }}
     steps:
@@ -1209,17 +1272,26 @@ jobs:
       - name: SHA-256
         if: inputs.publish
         run: cd release-assets && shasum -a 256 -- * > "dispofold-$VERSION-macos-SHA256SUMS.txt"
-      - name: Upload to the release
+      - name: The files for the upload job (the SHA-256 of their list into the job output)
         if: inputs.publish
-        env:
-          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
-        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload release-assets
+        id: assets
+        run: |
+          echo "assets-sha256=$(cd release-assets && shasum -a 256 -- * | shasum -a 256 | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - if: inputs.publish
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: macos-assets
+          path: release-assets
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
   linux-arm64:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 75
     permissions:
-      contents: write
+      contents: read
     outputs:
+      assets-sha256: ${{ steps.assets.outputs.assets-sha256 }}
       deb-sha256: ${{ steps.packages.outputs.deb-sha256 }}
       rpm-sha256: ${{ steps.packages.outputs.rpm-sha256 }}
     env:
@@ -1295,11 +1367,18 @@ jobs:
       - name: SHA-256
         if: inputs.publish
         run: cd release-assets && sha256sum -- * > "dispofold-$VERSION-linux-arm64-SHA256SUMS.txt"
-      - name: Upload to the release
+      - name: The files for the upload job (the SHA-256 of their list into the job output)
         if: inputs.publish
-        env:
-          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
-        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload release-assets
+        id: assets
+        run: echo "assets-sha256=$(cd release-assets && sha256sum -- * | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - if: inputs.publish
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: linux-arm64-assets
+          path: release-assets
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
       - name: The deb for the snap (snap.yml)
         if: inputs.publish
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -1311,6 +1390,39 @@ jobs:
           if-no-files-found: error
           retention-days: 7
           overwrite: true
+  upload:
+    if: inputs.publish
+    needs: [macos, linux-arm64]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: macos-assets
+          path: macos
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: linux-arm64-assets
+          path: linux-arm64
+      - name: SHA-256
+        env:
+          MACOS_SHA256: ${{ needs.macos.outputs.assets-sha256 }}
+          LINUX_ARM64_SHA256: ${{ needs.linux-arm64.outputs.assets-sha256 }}
+        run: |
+          for d in macos:"$MACOS_SHA256" linux-arm64:"$LINUX_ARM64_SHA256"; do
+            [ "$(cd "${d%%:*}" && sha256sum -- * | sha256sum | cut -d' ' -f1)" = "${d#*:}" ] \
+              || { echo "the files are not those of ${d%%:*}:"; ls -l "${d%%:*}"; exit 1; }
+          done
+          mkdir release-assets
+          mv macos/* linux-arm64/* release-assets/
+          ls -l release-assets
+      - name: Upload to the release
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$GITHUB_REF_NAME" upload release-assets
   images-arm64:
     if: github.event_name == 'workflow_dispatch' && inputs.version == ''
     runs-on: ubuntu-24.04-arm

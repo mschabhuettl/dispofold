@@ -13,6 +13,7 @@ images: any
   tag: Registry login
   tag: One name for both platforms in the registry
   tag: Digests of the pushed images
+images-upload: any
 images-check: any
   tag: Images from REGISTRY
 promote-images: any
@@ -34,6 +35,7 @@ desktop-windows: any
   tag: Unsigned files for SignPath
   tag: Signing request (waits for the approval in SignPath)
   tag: Signed files replace the unsigned ones
+windows-upload: any
 desktop-msix: any
 desktop-arm: any
 desktop-snap: any

@@ -132,12 +132,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
-      contents: write
-      packages: write
+      contents: read
+      packages: write # the push of <version> to REGISTRY (tag run), in the job that builds (issue #65: left for later)
     outputs:
       # the pushed <version> in REGISTRY; images-check tests exactly these, promote-images and Docker Hub tag them
       digest-backend: ${{ steps.digests.outputs.backend }}
       digest-frontend: ${{ steps.digests.outputs.frontend }}
+      assets-sha256: ${{ steps.assets.outputs.assets-sha256 }}
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
@@ -202,6 +203,38 @@ jobs:
             [[ "$d" == sha256:* ]] || { echo "no digest for dispofold-$s"; exit 1; }
             echo "$s=$d" | tee -a "$GITHUB_OUTPUT"
           done
+      - name: The image archives for the upload job (the SHA-256 of their list into the job output)
+        id: assets
+        run: echo "assets-sha256=$(cd release-assets && sha256sum -- * | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: image-archives
+          path: release-assets
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+  images-upload:
+    # The image archives of images to the release, checked against the SHA-256 of their list. Runs none of the
+    # build's code.
+    needs: [version, draft, images]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: image-archives
+          path: release-assets
+      - name: SHA-256
+        env:
+          ASSETS_SHA256: ${{ needs.images.outputs.assets-sha256 }}
+        run: |
+          [ "$(cd release-assets && sha256sum -- * | sha256sum | cut -d' ' -f1)" = "$ASSETS_SHA256" ] \
+            || { echo "the files are not those of images:"; ls -l release-assets; exit 1; }
+          ls -l release-assets
       - name: Upload to the release
         env:
           RELEASE_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || github.token }}
@@ -230,8 +263,8 @@ jobs:
     # latest and <major>.<minor> (scripts/release/image-tags.sh) only after the pushed images passed images-check
     # and every other part of the release succeeded (the jobs publish needs); if anything fails, they stay where
     # they were and the release stays a draft
-    needs: [version, images, images-check, desktop-linux, linux-upload, desktop-windows, desktop-arm, desktop-flatpak,
-      package-repo, package-repo-check, package-repo-test]
+    needs: [version, images, images-upload, images-check, desktop-linux, linux-upload, desktop-windows, windows-upload,
+      desktop-arm, desktop-flatpak, package-repo, package-repo-check, package-repo-test]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -645,8 +678,10 @@ jobs:
     # With SignPath the job waits for the approval of the signing request
     timeout-minutes: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' && github.event_name != 'workflow_dispatch' && 180 || 60 }}
     permissions:
-      contents: write
+      contents: read
       actions: read # SignPath reads the unsigned files of this run (only with signing)
+    outputs:
+      assets-sha256: ${{ steps.assets.outputs.assets-sha256 }}
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
@@ -736,6 +771,38 @@ jobs:
           overwrite: true
       - name: SHA-256
         run: cd release-assets && sha256sum -- * > "dispofold-$VERSION-windows-SHA256SUMS.txt"
+      - name: Setup, portable ZIP and SHA-256 file for the upload job (the SHA-256 of their list into the job output)
+        id: assets
+        run: echo "assets-sha256=$(cd release-assets && sha256sum -- * | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-assets
+          path: release-assets
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+  windows-upload:
+    # Setup, portable ZIP and the Windows SHA-256 file to the release, checked against the SHA-256 of their list.
+    # Runs none of the build's code.
+    needs: [version, draft, desktop-windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: windows-assets
+          path: release-assets
+      - name: SHA-256
+        env:
+          ASSETS_SHA256: ${{ needs.desktop-windows.outputs.assets-sha256 }}
+        run: |
+          [ "$(cd release-assets && sha256sum -- * | sha256sum | cut -d' ' -f1)" = "$ASSETS_SHA256" ] \
+            || { echo "the files are not those of desktop-windows:"; ls -l release-assets; exit 1; }
+          ls -l release-assets
       - name: Upload to the release
         env:
           RELEASE_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || github.token }}
@@ -1277,8 +1344,8 @@ jobs:
 
   publish:
     # Publishes the draft only when every upload job succeeded.
-    needs: [images, images-check, promote-images, desktop-linux, linux-upload, desktop-windows, desktop-arm,
-      desktop-flatpak, package-repo, package-repo-check, package-repo-test]
+    needs: [images, images-upload, images-check, promote-images, desktop-linux, linux-upload, desktop-windows,
+      windows-upload, desktop-arm, desktop-flatpak, package-repo, package-repo-check, package-repo-test]
     if: >-
       always() && needs.images.result == 'success' && needs.images-check.result == 'success'
       && needs.promote-images.result == 'success' && needs.desktop-linux.result == 'success'
@@ -1373,9 +1440,10 @@ jobs:
     # the run is outside: no tag probe-<run id>, the tag v<version> as at the start, the latest release still a
     # vMAJOR.MINOR.PATCH one (scripts/release/probe-cleanup.sh); deletes its artefacts but the self-test diagnostics
     # (scripts/release/probe-artifacts.sh), also when the first step failed.
-    needs: [version, ci, draft, images, images-check, promote-images, desktop-linux, update-sign, update-bundle,
-      linux-upload, desktop-windows, desktop-msix, desktop-arm, desktop-snap, snap-upload, snap-missing, snap-channel,
-      desktop-flatpak, desktop-appimage, appimage-missing, package-repo, package-repo-check, package-repo-test]
+    needs: [version, ci, draft, images, images-upload, images-check, promote-images, desktop-linux, update-sign,
+      update-bundle, linux-upload, desktop-windows, windows-upload, desktop-msix, desktop-arm, desktop-snap,
+      snap-upload, snap-missing, snap-channel, desktop-flatpak, desktop-appimage, appimage-missing, package-repo,
+      package-repo-check, package-repo-test]
     if: always() && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
