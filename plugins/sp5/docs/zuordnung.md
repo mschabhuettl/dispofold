@@ -61,7 +61,7 @@ am Anfang des Codes passen muss.
 
 ## Bearbeiten
 
-- Jeder Abschnitt hat **… hinzufügen**; jede Zeile hat Knöpfe zum Verschieben nach oben und unten und zum
+- Jeder Abschnitt hat einen Knopf zum Hinzufügen, etwa **Bereich hinzufügen**; jede Zeile hat Knöpfe zum Verschieben nach oben und unten und zum
   Entfernen, auch mit der Tastatur erreichbar.
 - **Prüfung:** Nach jeder Änderung prüft der Server die Zuordnung wie der Export und nennt jeden Fehler mit dem
   Eintrag, wie ihn die Seite nennt, etwa „Es ist noch kein Bereich eingetragen.“ oder „Schichtregel 2: Das Muster
@@ -107,10 +107,10 @@ einem Schritt). Ein verworfener Vorschlag kommt nicht wieder, bis man
 Über den Vorschlägen steht die Wahl **Bereiche aus Gruppen** oder **Bereiche aus Schichtnamen**, die passende als
 „(empfohlen)“ markiert und darunter der Grund:
 
-- **Aus Gruppen** passt, wenn die Gruppen in Schichtplaner 5 die Arbeitsplätze trennen (Team Annahme, Team
+- **Bereiche aus Gruppen** passt, wenn die Gruppen in Schichtplaner 5 die Arbeitsplätze trennen (Team Annahme, Team
   Disposition …): Eine Gruppe mit eigenen Schichten wird ein Bereich. So entstehen die Vorschläge im nächsten
   Abschnitt.
-- **Aus Schichtnamen** passt, wenn wenige Sammelgruppen fast alle enthalten und die Arbeitsplätze nur an den Namen
+- **Bereiche aus Schichtnamen** passt, wenn wenige Sammelgruppen fast alle enthalten und die Arbeitsplätze nur an den Namen
   der Schichten zu erkennen sind: `NW 7-19` und `NW 19-7` gehören zu NW. Siehe
   [Bereiche aus Schichtnamen](#bereiche-aus-schichtnamen).
 

@@ -27,7 +27,7 @@ So sieht es aus, wenn es geklappt hat: Bei der Erweiterung steht „Ordner und Z
 
 ## 2. Den Ordner wählen
 
-**Daten übernehmen** ist offen, oben die Schrittleiste mit **1 Quelle ✓** und dem Schritt **2 Ordner**. Den
+**Daten übernehmen** ist offen, oben die Schrittleiste mit dem erledigten Schritt **Quelle** und dem Schritt **Ordner**. Den
 Datenordner wählen: am Server die freigegebene Stelle in der Liste wählen und die Unterordner anklicken, bis der
 Datenordner erreicht ist; am eigenen Rechner **Ordner wählen …** anklicken und den Ordner im Dialog wählen. Der
 gewählte Ordner ist gleich gespeichert.
@@ -142,7 +142,7 @@ Monate des letzten Einlesens.
 
 - **„Der Ordner von Schichtplaner 5 fehlt oder ist nicht lesbar“:** Schritt 2 wiederholen; am Server die IT
   fragen, ob der Ordner freigegeben ist.
-- **„Zuordnung: noch keine.“** oder **„Die Zuordnung fehlt“:** Schritt 3 bis 5.
+- **„Zuordnung: noch keine.“** oder **„Die Zuordnung fehlt: …“:** Schritt 3 bis 5.
 - **„Seit dem Einlesen wurden Ordner, Zuordnung, Optionen oder die Korrekturdatei geändert: bitte zuerst neu einlesen.“:** Schritt 6
   wiederholen.
 - **Ein Monat ist abgeschlossen** (etwa der Monat, der vorher mit den Demodaten ausprobiert und abgeschlossen
@@ -151,5 +151,5 @@ Monate des letzten Einlesens.
   (siehe auch [Ein Monat ist abgeschlossen](plugin-sp5-uebersicht.md#ein-monat-ist-abgeschlossen)).
 
   ![Der Hinweis im Ergebnis, wenn ein Monat abgeschlossen ist](img/import-abgeschlossen.png)
-- **Weitere Runden** (Korrekturen in Dispofold, neue Monate, der Vergleich mit der letzten Übernahme) beschreibt
+- Weitere Runden (Korrekturen in Dispofold, neue Monate, der Vergleich mit der letzten Übernahme) beschreibt
   [Ablauf](plugin-sp5-ablauf.md).

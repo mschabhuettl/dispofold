@@ -14,7 +14,7 @@ Byte für Byte, ohne die Dateien vorher zu vereinheitlichen. Für synthetische D
 
 Es gibt zwei gewollte Unterschiede:
 
-- **Nachtschichten fair verteilen:** `sp5_export.py` markiert jede Nachtschicht als „Fair verteilen“, wenn ihre
+- **Nachtschichten automatisch fair verteilen:** `sp5_export.py` markiert jede Nachtschicht als „Fair verteilen“, wenn ihre
   Schichtregel in der Zuordnung dazu nichts sagt. Die Erweiterung tut das nur mit der Option **Nachtschichten
   automatisch fair verteilen**, die standardmäßig aus ist; Nächte haben in Dispofold ohnehin ihre eigene
   Fairness-Regel. Ist die Option aus, gibt `sp5-vergleich.py` dem Python-Programm eine Zuordnung, in der jede
@@ -119,7 +119,7 @@ pseudonymisierten Dateien von **Einstellungen → Für Fachleute** weitergeben.
    Berichts und Anzahlen, keine Namen, Codes, Ids, Daten oder Werte.
 4. Die ZIP-Datei danach löschen.
 
-Steht am Ende **ERGEBNIS: alles identisch**, liefert die Erweiterung mit diesen Daten dasselbe wie `sp5_export.py`.
+Steht am Ende `ERGEBNIS: alles identisch`, liefert die Erweiterung mit diesen Daten dasselbe wie `sp5_export.py`.
 Eine Zyklus-Zuordnung ohne Ende im Ordner zeigt sich dagegen als Unterschied (siehe oben).
 
 ### Vorschläge gegen die eigene Zuordnung
