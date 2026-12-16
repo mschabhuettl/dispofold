@@ -58,6 +58,9 @@ public class BackupService {
     @ConfigProperty(name = "dispofold.backup.temp-dir")
     Path temp;
 
+    /** Tests only: runs after a backup was written, before it is handed over. */
+    static volatile Runnable afterWrite;
+
     /** The name of a backup made at {@code at}, in the local time of the program. */
     public static String fileName(Instant at) {
         return "Dispofold-Sicherung-" + NAME.format(at.atZone(ZoneId.systemDefault())) + ".dfsicherung";
@@ -96,6 +99,10 @@ public class BackupService {
                 });
             } finally {
                 c.rollback();
+            }
+            Runnable after = afterWrite;
+            if (after != null) {
+                after.run();
             }
             return file;
         } catch (IOException | BackupException | SQLException | RuntimeException e) {
@@ -140,6 +147,10 @@ public class BackupService {
     void cleanTemporary() throws IOException {
     }
 
+    /** Removes the temporary files of this program in {@code folder}. */
+    static void cleanTemporary(Path folder) {
+    }
+
     private static Map<String, Object> result(Header header, boolean verified) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("format", BackupFile.FORMAT);
@@ -167,7 +178,7 @@ public class BackupService {
         }
     }
 
-    private static String password(String header) throws BackupException {
+    static String password(String header) throws BackupException {
         if (header == null || header.isEmpty()) {
             return null;
         }
