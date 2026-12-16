@@ -145,8 +145,11 @@ in `.env` die Version eintragen: Ein Update ist dann ein bewusster Schritt (sieh
 Die Oberfläche spricht nur HTTP auf `HTTP_PORT`. Für den Zugriff im Netz gehört ein Reverse Proxy mit HTTPS
 davor (zum Beispiel der vorhandene der IT). Er soll `X-Forwarded-Proto` und `X-Forwarded-For` selbst setzen (nicht
 die Werte des Browsers durchreichen) und den `Host` des Browsers unverändert weitergeben. Anfragen lässt er bis
-50 MB durch, nur `/api/backup/check` (das Hochladen einer Vollsicherung) bis 1 GiB, am besten ohne sie
-zwischenzuspeichern (bei nginx `proxy_request_buffering off`). Der Port `HTTP_PORT`
+50 MB durch, nur `/api/backup/check` (das Hochladen einer Vollsicherung) bis 1 GiB, ohne sie
+zwischenzuspeichern: bei nginx `proxy_request_buffering off` zusammen mit `proxy_http_version 1.1` und
+`proxy_set_header Connection ""` (mit HTTP/1.0 zum nächsten Server puffert nginx einen Upload ohne Längenangabe
+doch ganz) und am besten `limit_conn` für diesen Pfad, wie nginx im Container (2 gleichzeitige je
+Client-Adresse; hinter einem Proxy teilen sich alle diese 2). Der Port `HTTP_PORT`
 sollte dann nur für den Proxy erreichbar sein: nginx im Container gibt ein mitgeschicktes `X-Forwarded-Proto` an
 das Backend weiter, ohne Proxy davor bestimmt es also der Browser.
 
@@ -160,7 +163,10 @@ eine Begrenzung je Benutzeradresse braucht, richtet sie im Proxy ein.
 
 - `backend` und `frontend` laufen schreibgeschützt (`read_only`), ohne Linux-Capabilities (`cap_drop: [ALL]`),
   mit `no-new-privileges` und als unprivilegierter Benutzer (nginx in der Variante „unprivileged“). Beschreibbar
-  sind nur `tmpfs`-Ordner.
+  sind nur `tmpfs`-Ordner und im `backend` das Volume `backup-tmp` unter `/var/tmp/dispofold`: Dort liegt eine
+  Vollsicherung, während sie heruntergeladen oder geprüft wird (immer nur eine, bis 1 GiB, verschlüsselt), auf
+  der Platte des Docker-Hosts statt im Arbeitsspeicher. Jeder Start des Backends leert den Ordner. Auf dem
+  Docker-Host dafür rund 1 GiB frei halten.
 - `db` ist das offizielle PostgreSQL-Image ohne diese Einschränkungen; es ist von außen nicht erreichbar.
 - nginx setzt eine Content-Security-Policy, `X-Frame-Options: DENY` und `X-Content-Type-Options: nosniff`.
 - Die Images sind an die Version (`TAG`) gebunden, die Basis-Images mit Digest.

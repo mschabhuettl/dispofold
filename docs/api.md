@@ -439,11 +439,14 @@ Nur für `planner`. Format der Datei: `docs/datenformat.md`, „Vollsicherung“
 
 | Methode | Pfad | Beschreibung |
 |---|---|---|
-| `POST` | `/api/backup` | Body `{ "password" }` (mindestens 12 Zeichen): Datei-Download `Dispofold-Sicherung-<JJJJ-MM-TT-HHMM>.dfsicherung` mit allen Daten, aus einem Stand der Datenbank (das Programm läuft weiter); das Passwort speichert Dispofold nirgends |
-| `POST` | `/api/backup/check` | prüft eine Sicherung und ändert nichts. Body: die Datei (`application/octet-stream`, bis 1 GiB); Header `Dispofold-Password`: das Passwort als Base64 seiner UTF-8-Bytes, ohne ihn nur der Kopf. Antwort `{ "format", "version", "created", "program", "schema", "edition", "verified", "tables": { "<Tabelle>": n } }`; `verified`: mit Passwort alle Blöcke geprüft, nur dann mit `tables` |
+| `POST` | `/api/backup` | Body `{ "password" }` (mindestens 12 Zeichen): Datei-Download `Dispofold-Sicherung-<JJJJ-MM-TT-HHMM>.dfsicherung` (Zeitpunkt aus dem Kopf der Sicherung, Ortszeit des Programms; `Cache-Control: no-store`) mit allen Daten, aus einem Stand der Datenbank (das Programm läuft weiter); das Passwort speichert Dispofold nirgends |
+| `POST` | `/api/backup/check` | prüft eine Sicherung und ändert nichts. Body: die Datei (`application/octet-stream`, bis 1 GiB); Header `Dispofold-Password`: das Passwort als Base64 seiner UTF-8-Bytes (beides streng: anderes ist `backup.invalid`). Mit Passwort: `{ "format", "version", "created", "program", "schema", "edition", "verified": true, "tables": { "<Tabelle>": n } }`, nach der Prüfung aller Blöcke und der Zeilen je Tabelle. Ohne Passwort nur, ob dieses Programm die Datei lesen kann: `{ "format", "version", "verified": false }` oder `backup.newer` bzw. `backup.invalid`; nichts aus dem Kopf, solange kein Block geprüft ist |
 
-Die Rolle wird geprüft, bevor der Body angenommen wird; der Body geht in eine temporäre Datei
-(`dispofold.backup.temp-dir`, im Server-Container das `tmpfs` unter `/tmp`), die jede Anfrage wieder löscht.
+Die Rolle wird geprüft, bevor der Body angenommen wird. Es läuft immer nur eine Sicherung oder Prüfung im ganzen
+Programm; eine zweite bekommt sofort `409` `backup.busy`. Ihre Datei liegt solange in
+`dispofold.backup.temp-dir` (Server-Image: `/var/tmp/dispofold`, Desktop: `tmp-sicherung` im Datenordner);
+das Ende der Anfrage löscht sie, auch ein abgebrochener Download oder Upload, und jeder Start löscht, was ein
+früherer Lauf dort hinterließ.
 
 ## Erweiterungen
 
@@ -611,9 +614,11 @@ Vollsicherung:
 |---|---|---|
 | `backup.passwordShort` | 400 | `min` |
 | `backup.invalid` | 400 | |
+| `backup.password` | 400 | |
 | `backup.unreadable` | 400 | |
 | `backup.newer` | 400 | `program` |
-| `backup.tooLarge` | 413 | `maxFile` |
+| `backup.tooLarge` | 413 | `maxFile` (die Datei) oder `maxValue` (ein Wert der Daten, beim Sichern) |
+| `backup.busy` | 409 | |
 
 Regel-Treffer (`ConstraintHit`: `{ constraintId, level, date, score, code, params }`) tragen den Code
 `hit.<constraintId>`; die Oberfläche zeigt den Text zu diesem Schlüssel.
