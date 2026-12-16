@@ -91,8 +91,9 @@ public class Store {
     /**
      * Shared by every write (the store's own write methods and every request that changes data, {@link Writes}),
      * exclusive for a restore. It comes first: a write takes it before {@link #DATASET_LOCK}, the lock of a month and
-     * the store's monitor. A restore only tries it ({@link #exclusive()}), so no write ever waits behind a waiting
-     * restore, and the restore takes none of the other locks.
+     * the store's monitor. A restore waits for it a few seconds at most ({@link #exclusive()}); writes that arrive
+     * meanwhile wait behind it, also one that holds another of these locks (it then holds up the writes waiting for
+     * that one, until the restore gives up). The restore takes none of the other locks.
      */
     private final ReentrantReadWriteLock restoreLock = new ReentrantReadWriteLock();
 

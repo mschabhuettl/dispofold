@@ -114,8 +114,35 @@ public class RestoreSchema {
         if (!loaded.equals(new TreeMap<>(header.tables()))) {
             throw BackupFile.invalid("Zeilenzahl");
         }
+        revisions();
         newerContent(header);
         return header;
+    }
+
+    /** The highest revision a backup holds: the largest integer a page (JavaScript) keeps exactly, 2^53 - 1. */
+    static final long MAX_REVISION = (1L << 53) - 1;
+
+    /**
+     * Every revision of the backup from 0 to {@link #MAX_REVISION}, else backup.invalid: a restore raises them above
+     * every revision in use (see RestoreService), a negative one would come out below it.
+     */
+    private void revisions() throws SQLException, BackupException {
+        try (Connection c = dataSource.getConnection(); Statement s = c.createStatement()) {
+            for (String table : BackupTables.tables(c, SCHEMA)) {
+                for (String column : BackupTables.columnKinds(c, SCHEMA, table).keySet()) {
+                    if (!RestoreService.REVISIONS.contains(column)) {
+                        continue;
+                    }
+                    try (ResultSet rs = s.executeQuery("select count(*) from " + SCHEMA + "." + table + " where "
+                            + column + " < 0 or " + column + " > " + MAX_REVISION)) {
+                        rs.next();
+                        if (rs.getLong(1) > 0) {
+                            throw BackupFile.invalid("Revision");
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /**

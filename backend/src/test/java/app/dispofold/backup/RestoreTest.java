@@ -773,6 +773,24 @@ class RestoreTest {
     }
 
     @Test
+    void aRevisionBelowZeroOrAbove2To53Minus1IsInvalid() throws Exception {
+        given().contentType(ContentType.JSON).header("If-Match", revision("/api/periods/" + MONTH))
+                .body(periodBody()).put("/api/periods/" + MONTH).then().statusCode(200);
+        java.util.List<byte[]> files = new java.util.ArrayList<>();
+        for (long wrong : new long[] { -1, RestoreSchema.MAX_REVISION + 1 }) {
+            sql("update period set revision = " + wrong + " where ym = '" + MONTH + "'");
+            files.add(backup());
+        }
+        sql("update period set revision = " + RestoreSchema.MAX_REVISION + " where ym = '" + MONTH + "'");
+        byte[] highest = backup();
+        sql("update period set revision = 1 where ym = '" + MONTH + "'");
+        for (byte[] file : files) {
+            check(file, PASSWORD).then().statusCode(400).body("code", equalTo("backup.invalid"));
+        }
+        check(highest, PASSWORD).then().statusCode(200).body("verified", is(true));
+    }
+
+    @Test
     void theAutomaticBackupIsNamedOnlyWhereThereIsAFolderForIt() {
         // the server's container has no writable data folder: there the answer names none
         restore(backup(), PASSWORD).then().statusCode(200).body("autoBackup", autoDir.isPresent()

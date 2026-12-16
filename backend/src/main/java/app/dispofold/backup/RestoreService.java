@@ -160,6 +160,9 @@ public class RestoreService {
         }
     }
 
+    /** The failures of the backup before a restore that keep their own code (see {@link #keep}). */
+    static final Set<String> KEPT_CODES = Set.of("backup.valueTooLarge", "backup.noSpace");
+
     /** The backups before a restore kept in their folder: the newest this many. */
     static final int KEPT = 5;
 
@@ -182,9 +185,10 @@ public class RestoreService {
             Files.createDirectories(autoDir.get());
             made = backups.tempFile("sichern-");
             backups.write(made, password);
-            // the folder takes it, or nothing changes (it may be on another disk than the temporary file)
+            // the folder takes it, or nothing changes: on another disk than the temporary file the move is a copy
             long size = Files.size(made);
-            if (Files.getFileStore(autoDir.get()).getUsableSpace() < size) {
+            if (!Files.getFileStore(made).equals(Files.getFileStore(autoDir.get()))
+                    && Files.getFileStore(autoDir.get()).getUsableSpace() < size) {
                 throw new BackupException("backup.noSpace", Map.of("path", autoDir.get().toAbsolutePath().toString()),
                         "Im Ordner für die Sicherung vor dem Wiederherstellen " + autoDir.get().toAbsolutePath()
                                 + " ist kein Platz mehr");
@@ -197,11 +201,11 @@ public class RestoreService {
             Files.move(made, target);
             prune(target);
             return target.getFileName().toString();
-        } catch (BackupException e) {
+        } catch (IOException | SQLException | BackupException | RuntimeException e) {
             LOG.warn("the backup before a restore failed", e);
-            throw e;
-        } catch (IOException | SQLException | RuntimeException e) {
-            LOG.warn("the backup before a restore failed", e);
+            if (e instanceof BackupException b && KEPT_CODES.contains(b.code())) {
+                throw b;
+            }
             throw new BackupException("backup.autoFailed", Map.of(),
                     "Die Sicherung der bisherigen Daten ließ sich nicht schreiben; nichts wurde geändert");
         } finally {
@@ -225,7 +229,11 @@ public class RestoreService {
                     && Files.isRegularFile(f, java.nio.file.LinkOption.NOFOLLOW_LINKS) && !f.equals(newest))
                     .sorted(java.util.Comparator.comparing(RestoreService::modified).reversed()).toList();
             for (Path old : kept.subList(Math.min(kept.size(), KEPT - 1), kept.size())) {
-                Files.deleteIfExists(old);
+                try {
+                    Files.deleteIfExists(old);
+                } catch (IOException | RuntimeException e) {
+                    LOG.warn("an older backup before a restore was not removed", e);
+                }
             }
         } catch (IOException | RuntimeException e) {
             LOG.warn("older backups before a restore were not removed", e);

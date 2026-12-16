@@ -183,6 +183,7 @@ class StoreLockTest {
     @Test
     void aRestoreWaitsAFewSecondsForAWriteThatRuns() throws Exception {
         CountDownLatch inside = new CountDownLatch(1);
+        AtomicBoolean ended = new AtomicBoolean();
         Future<?> write = pool.submit(() -> store.writing(() -> {
             inside.countDown();
             try {
@@ -190,12 +191,14 @@ class StoreLockTest {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
+            ended.set(true);
             return null;
         }));
         assertThat(inside.await(5, TimeUnit.SECONDS)).isTrue();
         try (Store.Exclusive restore = store.exclusive().orElseThrow()) {
-            assertThat(write.isDone()).isTrue();
+            assertThat(ended).isTrue();
         }
+        finish(write);
     }
 
     @Test

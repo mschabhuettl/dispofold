@@ -468,6 +468,8 @@ nicht verlassen.
   Dispofold schreibt ihn nicht in eine Sicherung und nennt Tabelle, Spalte und Länge (`backup.valueTooLarge`). Die
   Prüfung liest jeden Wert so wie das Wiederherstellen.
 
+Revisionen (`revision`, `imported_revision`) sind ganze Zahlen von 0 bis 2^53 − 1 (9 007 199 254 740 991, die
+größte ganze Zahl, die eine Seite in JavaScript genau hält); eine andere macht die Datei `backup.invalid`.
 Nach dem Wiederherstellen liegen alle Revisionen (`revision`, `imported_revision`) über jeder Revision, die
 vorher vergeben war, auch über denen eines früheren Wiederherstellens; eine Zeile, die danach neu angelegt wird,
 beginnt ebenfalls darüber. Die Untergrenze dafür steht in der Tabelle `revision_floor`, die keine Sicherung enthält
