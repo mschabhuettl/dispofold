@@ -464,7 +464,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
   const BACKUP_MAGIC = 'DISPOFOLD-MOCK-SICHERUNG\n';
   let backupError = null;
   const backupStatus = { 'backup.password': 400, 'backup.passwordInvalid': 400, 'backup.invalid': 400, 'backup.unreadable': 400,
-    'backup.newer': 400, 'backup.valueTooLarge': 409, 'backup.busy': 409, 'backup.solving': 409, 'backup.uploadTimeout': 408,
+    'backup.newer': 400, 'backup.valueTooLarge': 409, 'backup.busy': 409, 'backup.solving': 409, 'backup.uploadTimeout': 400,
     'backup.noSpace': 503, 'backup.noTempDir': 503, 'backup.noCreateRight': 503, 'backup.autoFailed': 500, 'data.tooLarge': 422 };
   const stamp = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}-`
     + `${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
@@ -472,7 +472,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
     if (method !== 'POST' || (what && what !== 'check' && what !== 'restore')) return err(404, 'Unbekannter Pfad');
     if (backupError) {
       const { code, params } = backupError;
-      if (--backupError.times <= 0) backupError = null;
+      backupError = null;
       return { ...err(backupStatus[code] ?? 400, code, code, params), delay: 800 };
     }
     if (!what) {
@@ -588,9 +588,8 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
   /** True while the mock program "restarts" after an update. */
   handle.restarting = () => Date.now() < downUntil;
   handle.restartFor = (ms) => { downUntil = Date.now() + ms; };
-  // dev only: the next requests (times) of the full backup fail with this code and params (pictures of the error states;
-  // Chromium sends a request answered with 408 again, six times or more in all)
-  handle.backupError = (code, params = {}, times = 1) => { backupError = code ? { code, params, times } : null; };
+  // dev only: the next request of the full backup fails with this code and params (pictures of the error states)
+  handle.backupError = (code, params = {}) => { backupError = code ? { code, params } : null; };
   /** Desktop: the folder dialog of the window picked a folder. */
   handle.pickFolder = () => {
     const id = '/home/lokal/Quellen';

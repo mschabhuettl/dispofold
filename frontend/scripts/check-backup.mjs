@@ -136,10 +136,8 @@ try {
 
   // the errors: each says what to do
   const fail = async (code, params, action) => {
-    // Chromium sends a request answered with 408 again, six times or more in all, before the page sees it
-    const times = code === 'backup.uploadTimeout' ? 20 : 1;
-    await page.evaluate(({ c, p, n }) => fetch(`/api/dev/backup-error?code=${c}&times=${n}&params=${encodeURIComponent(JSON.stringify(p))}`, { method: 'POST' }),
-      { c: code, p: params, n: times });
+    await page.evaluate(({ c, p }) => fetch(`/api/dev/backup-error?code=${c}&params=${encodeURIComponent(JSON.stringify(p))}`, { method: 'POST' }),
+      { c: code, p: params });
     await action();
   };
   const grant = 'GRANT CREATE ON DATABASE dienstplanung TO dispofold;';

@@ -100,8 +100,8 @@ const server = http.createServer(async (req, res) => {
     return res.end(JSON.stringify(handle.pickFolder()));
   }
   if (url.pathname === '/api/dev/backup-error' && req.method === 'POST') {
-    // dev only: the next requests (times) of the full backup fail with this code (params as JSON)
-    handle.backupError(url.searchParams.get('code'), JSON.parse(url.searchParams.get('params') ?? '{}'), Number(url.searchParams.get('times') ?? 1));
+    // dev only: the next request of the full backup fails with this code (params as JSON)
+    handle.backupError(url.searchParams.get('code'), JSON.parse(url.searchParams.get('params') ?? '{}'));
     res.writeHead(204);
     return res.end();
   }
@@ -135,8 +135,6 @@ const server = http.createServer(async (req, res) => {
     const out = handle(req.method, url.pathname, url.searchParams, body, r, req.headers);
     if (out.delay) await new Promise((done) => { setTimeout(done, out.delay); });
     const headers = {};
-    // a 408 closes the connection, as a server does
-    if (out.status === 408) headers.Connection = 'close';
     if (out.download) headers['Content-Disposition'] = `attachment; filename="${out.download}"`;
     if (out.raw != null) {
       res.writeHead(out.status, { ...headers, 'Content-Type': out.type });
