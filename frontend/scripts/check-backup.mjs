@@ -212,6 +212,16 @@ try {
   check('restore while a plan is computed: says what to do, the box in the window', /abwarten oder im Dienstplan stoppen/.test(await text('#backup-restore-status'))
     && await inView(page.locator('#backup-restore-status .alert-error')));
   await shot('14-fehler-planung');
+  // the connection breaks off while the data are replaced: the outcome is open, so look instead of a second run
+  await page.route('**/api/backup/restore', (r) => r.abort());
+  await page.click('#backup-restore-run');
+  await page.waitForSelector('#backup-restore-unknown');
+  check('restore broken off: the outcome open, load anew and look, nothing to start again',
+    /Ob das Wiederherstellen fertig wurde, ist offen/.test(await text('#backup-restore-unknown')) && await page.locator('#backup-restore-unknown #backup-reload').isVisible()
+    && await page.locator('#backup-restore-run').isDisabled() && await page.locator('#backup-create').isDisabled()
+    && await page.evaluate(() => document.activeElement?.id) === 'backup-reload');
+  await shot('15-verbindung-abgebrochen');
+  await page.unroute('**/api/backup/restore');
   await context.close();
 
   // the desktop program: the backup of the replaced data, no backup needed first
@@ -235,12 +245,12 @@ try {
   await dp.waitForSelector('#backup-summary');
   check('desktop: the replaced data are saved first, the confirmation needs no backup made on the page',
     /daten\/vollsicherungen\)\. Dispofold behält davon die neuesten 5\./.test(await dp.locator('#backup-restore').innerText()) && !(await dp.locator('#backup-restore-confirm').isDisabled()));
-  if (shots) await dp.screenshot({ path: join(shots, 'sicherung-15-desktop-zusammenfassung.png'), fullPage: true });
+  if (shots) await dp.screenshot({ path: join(shots, 'sicherung-16-desktop-zusammenfassung.png'), fullPage: true });
   await dp.check('#backup-restore-confirm');
   await dp.click('#backup-restore-run');
   await dp.waitForSelector('#backup-restored');
   check('desktop, restored: the name of the backup of the replaced data', /-vor-Wiederherstellen\.dfsicherung im Datenordner/.test(await dp.locator('#backup-restored').innerText()));
-  if (shots) await dp.screenshot({ path: join(shots, 'sicherung-16-desktop-wiederhergestellt.png'), fullPage: true });
+  if (shots) await dp.screenshot({ path: join(shots, 'sicherung-17-desktop-wiederhergestellt.png'), fullPage: true });
   await desk.close();
 } finally {
   await browser.close();
