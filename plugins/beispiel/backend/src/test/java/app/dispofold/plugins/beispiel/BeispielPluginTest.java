@@ -10,6 +10,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import jakarta.inject.Inject;
 
@@ -23,6 +25,9 @@ import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
 
+import app.dispofold.api.ClosedMonths;
+import app.dispofold.model.Dataset;
+import app.dispofold.model.Person;
 import app.dispofold.plugin.FileRoots;
 import app.dispofold.store.Store;
 
@@ -153,6 +158,9 @@ class BeispielPluginTest {
 
     @Test
     void importSourceGoesThroughTheImportPath() {
+        // a month another test closed would keep its people, who are not in the file
+        ClosedMonths.reopenAll(store);
+        withoutExcludedPeople();
         switchTo(true);
         json().body(request("unter/daten.json", false)).post("/api/import/plugin/beispiel?replace=true").then()
                 .statusCode(200).body("people", equalTo(20)).body("months", equalTo(List.of("2027-01")));
@@ -177,6 +185,30 @@ class BeispielPluginTest {
         // a file that is no dataset: the plugin's own error
         json().body(request("nach-innen", false)).post("/api/import/plugin/beispiel/preview").then()
                 .statusCode(400).body("code", equalTo("plugin.beispiel.unreadable"));
+    }
+
+    /**
+     * Every import keeps the people an earlier test class excluded (docs/api.md, "Stammdaten und Import"). The API
+     * cannot take them out: removing a person with history answers 409, and taking the exclusion back leaves it in the
+     * baseline, which the import keeps too. So the stored master data without them, saved as an import (so also as
+     * the baseline), through the store; test code only.
+     */
+    void withoutExcludedPeople() {
+        synchronized (Store.DATASET_LOCK) {
+            store.dataset().ifPresent(d -> {
+                List<Person> people = d.people().stream().filter(p -> p.excludedFrom() == null).toList();
+                Set<String> ids = people.stream().map(Person::id).collect(Collectors.toSet());
+                store.saveDataset(new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), d.demand(),
+                        d.holidays(), d.absenceTypes(), people,
+                        list(d.restrictions()).stream().filter(r -> ids.contains(r.personId())).toList(),
+                        list(d.history()).stream().filter(h -> ids.contains(h.personId())).toList(), List.of()),
+                        store.datasetState().ids(), true);
+            });
+        }
+    }
+
+    static <T> List<T> list(List<T> l) {
+        return l == null ? List.of() : l;
     }
 
     @Test
