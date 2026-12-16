@@ -442,8 +442,28 @@ Nur für `planner`. Format der Datei: `docs/datenformat.md`, „Vollsicherung“
 | `POST` | `/api/backup` | Body `{ "password" }` (mindestens 12 Zeichen): Datei-Download `Dispofold-Sicherung-<JJJJ-MM-TT-HHMM>.dfsicherung` mit allen Daten, aus einem Stand der Datenbank (das Programm läuft weiter); das Passwort speichert Dispofold nirgends |
 | `POST` | `/api/backup/check` | prüft eine Sicherung und ändert nichts. Body: die Datei (`application/octet-stream`, bis 1 GiB); Header `Dispofold-Password`: das Passwort als Base64 seiner UTF-8-Bytes, ohne ihn nur der Kopf. Antwort `{ "format", "version", "created", "program", "schema", "edition", "verified", "tables": { "<Tabelle>": n } }`; `verified`: mit Passwort alle Blöcke geprüft, nur dann mit `tables` |
 
+| `POST` | `/api/backup/restore` | ersetzt alle Daten durch die einer Sicherung. Body und Header wie bei `check`, das Passwort ist Pflicht. Antwort wie bei `check` (immer `verified: true`), dazu `autoBackup`: der Name der Sicherung der ersetzten Daten oder `null` (siehe unten) |
+
 Die Rolle wird geprüft, bevor der Body angenommen wird; der Body geht in eine temporäre Datei
 (`dispofold.backup.temp-dir`, im Server-Container das `tmpfs` unter `/tmp`), die jede Anfrage wieder löscht.
+
+Wiederherstellen:
+
+- Jede Sicherung geht erst in ein Hilfsschema (`dispofold_restore`): die Migrationen bis zu ihrer Version, ihre
+  Zeilen, dann die Migrationen bis zur Version des Programms. Erst wenn alle Blöcke bis zum letzten geprüft sind und
+  die Zeilen je Tabelle zum Kopf passen, ersetzt eine Transaktion die echten Tabellen; scheitert etwas, bleibt der
+  alte Stand. Die auf diesem Rechner gewählten Ordner der Erweiterungen bleiben.
+- Jede Revision (Monate, Regeln, Stammdaten) wird über alle bisherigen gehoben: Eine Seite, die vor dem
+  Wiederherstellen geöffnet war, bekommt beim Speichern `409`. Die Seite, die wiederhergestellt hat, lädt neu.
+- Pläne, die in der Sicherung gerade berechnet wurden, sind danach angehalten (wie nach einem Neustart).
+- Vorher werden die bisherigen Daten als Sicherung mit demselben Passwort in den Datenordner geschrieben
+  (`dispofold.backup.auto-dir`, im Desktop-Programm `daten/vollsicherungen/`), Name
+  `Dispofold-Sicherung-<JJJJ-MM-TT-HHMM>-vor-Wiederherstellen.dfsicherung`. Der Server-Container hat keinen
+  beschreibbaren Datenordner: dort gibt es diese Sicherung nicht (`autoBackup: null`), die Oberfläche verlangt
+  vorher den Download einer Sicherung.
+- Abgelehnt mit `409`, solange eine Änderung läuft (`backup.busy`, auch ein zweites Wiederherstellen) oder ein Plan
+  berechnet wird (`backup.solving`). Änderungen, die während des Wiederherstellens kommen, warten, bis es fertig
+  ist; Lesen wartet nicht.
 
 ## Erweiterungen
 
@@ -494,7 +514,8 @@ Jede Fehlerantwort hat die Form `{ "code": "<code>", "params": { ... }, "error":
 Die Oberfläche zeigt den Text zu `error.<code>` aus `frontend/src/lib/texts.js` und setzt die Parameter ein;
 `error` gilt nur, wenn sie den Code nicht kennt. Parameter enthalten nur Ids, Zahlen und Datumsangaben, nie
 Namen, Pfade oder Meldungen von Ausnahmen. Anfragen über 50 MB enden mit `413`, Anfragen ohne Längenangabe mit
-`411`, beide ohne Body (Ausnahmen bis 1 GiB: `/api/backup/check` und im Desktop-Modus `/api/desktop/update/file`).
+`411`, beide ohne Body (Ausnahmen bis 1 GiB: `/api/backup/check`, `/api/backup/restore` und im Desktop-Modus
+`/api/desktop/update/file`).
 
 Anfrage und Daten:
 
@@ -614,6 +635,8 @@ Vollsicherung:
 | `backup.unreadable` | 400 | |
 | `backup.newer` | 400 | `program` |
 | `backup.tooLarge` | 413 | `maxFile` |
+| `backup.busy`, `backup.solving` | 409 | |
+| `backup.autoFailed` | 500 | |
 
 Regel-Treffer (`ConstraintHit`: `{ constraintId, level, date, score, code, params }`) tragen den Code
 `hit.<constraintId>`; die Oberfläche zeigt den Text zu diesem Schlüssel.

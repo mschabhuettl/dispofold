@@ -145,9 +145,8 @@ in `.env` die Version eintragen: Ein Update ist dann ein bewusster Schritt (sieh
 Die Oberfläche spricht nur HTTP auf `HTTP_PORT`. Für den Zugriff im Netz gehört ein Reverse Proxy mit HTTPS
 davor (zum Beispiel der vorhandene der IT). Er soll `X-Forwarded-Proto` und `X-Forwarded-For` selbst setzen (nicht
 die Werte des Browsers durchreichen) und den `Host` des Browsers unverändert weitergeben. Anfragen lässt er bis
-50 MB durch, nur `/api/backup/check` (das Hochladen einer Vollsicherung) bis 1 GiB, am besten ohne sie
-zwischenzuspeichern (bei nginx `proxy_request_buffering off`). Der Port `HTTP_PORT`
-sollte dann nur für den Proxy erreichbar sein: nginx im Container gibt ein mitgeschicktes `X-Forwarded-Proto` an
+50 MB durch, nur `/api/backup/check` und `/api/backup/restore` (das Hochladen einer Vollsicherung) bis 1 GiB, am
+besten ohne sie zwischenzuspeichern (bei nginx `proxy_request_buffering off`). Der Port `HTTP_PORT` sollte dann nur für den Proxy erreichbar sein: nginx im Container gibt ein mitgeschicktes `X-Forwarded-Proto` an
 das Backend weiter, ohne Proxy davor bestimmt es also der Browser.
 
 nginx im Container begrenzt Anmeldeversuche auf 10 je Minute (kurz bis zu 5 mehr) je Client-Adresse, danach
@@ -365,7 +364,9 @@ Schritt 1, dann Schritt 3 mit `.env` und `docker-compose.yml` aus der Sicherung 
 
 ### Mehrere Planerinnen und Planer gleichzeitig
 
-Am Server können mehrere Personen in der Rolle Planung zugleich arbeiten, auch am selben Monat. Echtes gemeinsames
+Am Server können mehrere Personen in der Rolle Planung zugleich arbeiten, auch am selben Monat. Dispofold läuft
+dafür als **eine** Instanz je Datenbank: Die Sperren je Monat, für die Stammdaten und für das Wiederherstellen einer
+Vollsicherung liegen im Speicher des Programms. Zwei Backends an derselben Datenbank sind nicht vorgesehen. Echtes gemeinsames
 Bearbeiten in Echtzeit gibt es nicht: Jede Seite zeigt den Stand vom Laden und holt den neuen Stand beim nächsten
 eigenen Speichern, beim Zurückkehren in den Browser-Tab und nach einer Ablehnung. Der **Dienstplan** und die Seite
 **Eingaben** holen den Stand des Monats außerdem von selbst etwa alle 30 Sekunden, solange die Seite im Vordergrund
