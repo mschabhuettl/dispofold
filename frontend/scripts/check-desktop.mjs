@@ -82,6 +82,8 @@ try {
   writeFileSync(bad, 'not a zip');
   await page.goto(`${base}/#/einstellungen`);
   await page.locator('.settings').waitFor();
+  check('Updates: the edition and the data folder', (await page.locator('.settings').innerText()).includes('Ausgabe: installiert')
+    && (await page.locator('#data-dir').innerText()) === '/home/lokal/.local/share/dispofold/daten');
   await page.setInputFiles('#update-file', bad);
   await page.getByRole('button', { name: 'Update einspielen' }).click();
   await page.locator('#toast.error:not([hidden])').waitFor();

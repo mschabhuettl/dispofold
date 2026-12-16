@@ -139,8 +139,20 @@ public class UpdateService {
      * does: the update command the marker names (may be empty), else empty. A Flatpak keeps its own answers.
      */
     public Optional<String> packageManager() {
-        return flatpak() ? Optional.empty()
-                : Sandbox.packageManager(packageMarkerOverride.orElseGet(Sandbox::packageMarker));
+        return flatpak() ? Optional.empty() : Sandbox.packageManager(packageMarker());
+    }
+
+    private Path packageMarker() {
+        return packageMarkerOverride.orElseGet(Sandbox::packageMarker);
+    }
+
+    /** The program folder: the one of the marker (next to runtime/ and app/). */
+    Path programDir() {
+        return packageMarker().toAbsolutePath().getParent();
+    }
+
+    Path dataDir() {
+        return dataDir;
     }
 
     /** The answer to every update action in a Flatpak or a package with the marker, else empty. */

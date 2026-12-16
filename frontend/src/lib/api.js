@@ -216,6 +216,7 @@ export function createApi({ fetchImpl = (...a) => globalThis.fetch(...a), onUnau
     release: () => request('GET', '/api/release'),
     // desktop program only
     desktopQuit: () => request('POST', '/api/desktop/quit'),
+    desktopInfo: () => request('GET', '/api/desktop/info'),
     desktopUpdate: (check) => request('GET', `/api/desktop/update?check=${check ? 'true' : 'false'}`),
     desktopSettings: (settings) => request('PUT', '/api/desktop/update/settings', settings),
     desktopInstall: () => request('POST', '/api/desktop/update/install'),
