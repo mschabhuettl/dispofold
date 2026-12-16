@@ -484,7 +484,8 @@ class BackupResourceTest {
 
     @Test
     void aStoredValueLongerThanABackupTakesIsAConflictNamingItsTableAndColumn() {
-        // one stored by an older version, before the store refused such values
+        // one stored by an older version, before the store refused such values; some data at all, whatever ran before
+        given().post("/api/import/demo").then().statusCode(anyOf(is(200), is(409)));
         int before = BackupService.maxValue;
         BackupService.maxValue = 10;
         try {
