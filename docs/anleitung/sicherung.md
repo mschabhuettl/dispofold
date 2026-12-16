@@ -63,14 +63,18 @@ ist.
      `Dispofold-Sicherung-JJJJ-MM-TT-HHMM-vor-Wiederherstellen.dfsicherung`. Von dort lassen sie sich genauso
      wiederherstellen.
    - Am Server legt Dispofold vorher keine Sicherung an. Deshalb zuerst oben auf derselben Seite eine Sicherung
-     der jetzigen Daten erstellen und die Datei aufbewahren. Bis dahin steht da „Erst die jetzigen Daten sichern“, und
-     das Häkchen lässt sich nicht setzen.
+     der jetzigen Daten erstellen, herunterladen und die Datei aufbewahren. Bis diese Sicherung heruntergeladen ist,
+     steht da „Erst die jetzigen Daten sichern und herunterladen“, und das Häkchen lässt sich nicht setzen.
 3. Das Häkchen „Ja, alle Daten durch diese Sicherung vom … ersetzen“ setzen (mit dem Datum der Sicherung).
 4. **Alle Daten ersetzen** wählen. Die Seite zeigt, seit wie vielen Sekunden es läuft. Bitte warten und Dispofold
    nicht schließen.
 5. Danach meldet die Seite, von welchem Tag die Daten jetzt sind, und im Programm am eigenen Rechner, wo die
-   bisherigen Daten liegen. **Neu laden** wählen, ebenso in anderen offenen Fenstern oder Tabs mit Dispofold: Dort noch
-   nicht Gespeichertes nimmt Dispofold nicht mehr an.
+   bisherigen Daten liegen. **Neu laden** wählen.
+   - Im Programm am eigenen Rechner auch andere offene Fenster mit Dispofold neu laden: Dort noch nicht
+     Gespeichertes nimmt Dispofold nicht mehr an.
+   - Am Server arbeiten alle anderen, die gerade angemeldet sind, auch andere Nutzerinnen und Nutzer, mit dem alten
+     Stand weiter, bis sie Dispofold neu laden; was sie noch nicht gespeichert haben, nimmt Dispofold nicht mehr an.
+     Deshalb allen Bescheid geben, am besten schon vor dem Wiederherstellen.
 
 Scheitert etwas beim Wiederherstellen, bleiben die bisherigen Daten unverändert. Ein Plan, der gerade berechnet wird,
 verhindert das Wiederherstellen; Pläne, die in der Sicherung gerade berechnet wurden, sind danach angehalten. Eine
