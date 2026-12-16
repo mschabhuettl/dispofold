@@ -22,6 +22,7 @@ jobs:
         run: |
           scripts/check-repo.sh
           scripts/test-check-repo.sh
+          scripts/ci/test-apt-sources.sh
       - name: Tags of the images and the Docker Hub description
         run: |
           scripts/release/test-image-tags.sh
@@ -41,6 +42,7 @@ jobs:
       - name: OCR tools
         run: |
           SUDO=$(command -v sudo || true)
+          "$GITHUB_WORKSPACE"/scripts/ci/apt-sources.sh
           $SUDO apt-get update -qq
           $SUDO apt-get install -y -qq tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng librsvg2-bin python3-pil fonts-dejavu-core
       - name: Text in images
@@ -309,6 +311,7 @@ jobs:
       - name: Build dependencies
         run: |
           SUDO=$(command -v sudo || true)
+          "$GITHUB_WORKSPACE"/scripts/ci/apt-sources.sh
           $SUDO apt-get update -qq
           $SUDO apt-get install -y -qq libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev \
             patchelf rpm file zip xvfb xauth dbus-x11
@@ -351,6 +354,7 @@ jobs:
       - name: Build dependencies
         run: |
           SUDO=$(command -v sudo || true)
+          "$GITHUB_WORKSPACE"/scripts/ci/apt-sources.sh
           $SUDO apt-get update -qq
           $SUDO apt-get install -y -qq libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev \
             patchelf rpm file zip xvfb xauth dbus-x11
@@ -415,6 +419,7 @@ jobs:
       - name: Cross-build tools
         run: |
           SUDO=$(command -v sudo || true)
+          "$GITHUB_WORKSPACE"/scripts/ci/apt-sources.sh
           $SUDO apt-get update -qq
           $SUDO apt-get install -y -qq clang lld llvm nsis zip unzip
           rustup target add x86_64-pc-windows-msvc

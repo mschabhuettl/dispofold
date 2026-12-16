@@ -44,7 +44,8 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   zum Aktualisieren), Updates über snapd, immer im Programmfenster. Siehe [docs/snap.md](docs/snap.md).
 - Desktop-Programm unter Linux, als AppImage gestartet: Im Browsermodus bekommen der Browser des Systems und
   `xdg-settings` nicht mehr die GTK-, GIO- und Bibliothekspfade und das GTK-Thema des AppImage, und sie starten im
-  Ordner, aus dem das AppImage gestartet wurde, statt in dessen Mount (siehe [docs/desktop.md](docs/desktop.md)).
+  Ordner, aus dem das AppImage gestartet wurde, auch entpackt ohne FUSE, statt in dessen Mount (siehe
+  [docs/desktop.md](docs/desktop.md)).
 - Desktop-Programm unter Linux ohne Grafikbeschleunigung: Auch das kleine Fenster „Dispofold läuft“ des Browsermodus
   zeichnet ohne den DMA-BUF-Renderer von WebKitGTK, wie schon das Programmfenster. Ohne die Bibliothek
   `libGLESv2.so.2` (ein AppImage auf einem System ohne `libgles2`) brach es bisher ohne Meldung ab. Fehlt eine
