@@ -370,6 +370,8 @@ jobs:
             patchelf rpm file zip xvfb xauth dbus-x11
       - name: deb and rpm
         run: scripts/desktop/package.sh 0.0.0 linux desktop-out
+      - name: Signature of the update bundle with openssl, as the release makes it (throwaway key)
+        run: scripts/release/test-sign-update.sh
       - name: Maven repository into the cache (main only)
         if: github.ref == 'refs/heads/main' && steps.m2.outputs.cache-hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
