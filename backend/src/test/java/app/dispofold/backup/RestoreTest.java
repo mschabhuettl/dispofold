@@ -817,6 +817,96 @@ class RestoreTest {
                 .statusCode(409).body("code", equalTo("masterdata.conflict"));
     }
 
+    long floor() throws Exception {
+        return count("select revision from revision_floor where id = 1");
+    }
+
+    @Test
+    void twoRestoresInARowRaiseTheRevisionsByOneEach() throws Exception {
+        byte[] file = backup();
+        restore(file, PASSWORD).then().statusCode(200);
+        long first = revision("/api/periods/" + MONTH);
+        // every restored row has the one new revision, which is the floor now
+        assertThat(revision("/api/rules")).isEqualTo(first);
+        assertThat(revision("/api/dataset")).isEqualTo(first);
+        assertThat(floor()).isEqualTo(first);
+        restore(file, PASSWORD).then().statusCode(200);
+        long second = revision("/api/periods/" + MONTH);
+        assertThat(second).isEqualTo(first + 1);
+        assertThat(revision("/api/rules")).isEqualTo(second);
+        assertThat(revision("/api/dataset")).isEqualTo(second);
+        assertThat(floor()).isEqualTo(second);
+        // a month created after it starts above it
+        assertThat(put("2041-03", 0, 200)).isEqualTo(second + 1);
+    }
+
+    @Test
+    void masterDataKeepWhetherTheyChangedSinceTheImport() throws Exception {
+        // the demo data as imported, whatever ran before
+        sql("delete from dataset");
+        given().post("/api/import/demo?replace=true").then().statusCode(200);
+        given().get("/api/dataset").then().body("changedSinceImport", is(false));
+        byte[] unchanged = backup();
+        given().contentType(ContentType.JSON).header("If-Match", revision("/api/dataset"))
+                .body(Map.of("id", "AN", "name", "Anders", "color", "#0F766E")).put("/api/dataset/areas/AN").then()
+                .statusCode(200);
+        given().get("/api/dataset").then().body("changedSinceImport", is(true));
+        byte[] changed = backup();
+        restore(unchanged, PASSWORD).then().statusCode(200);
+        given().get("/api/dataset").then().body("changedSinceImport", is(false));
+        assertThat(count("select imported_revision from dataset")).isEqualTo(floor());
+        restore(changed, PASSWORD).then().statusCode(200);
+        given().get("/api/dataset").then().body("changedSinceImport", is(true));
+        assertThat(count("select imported_revision from dataset")).isEqualTo(floor() - 1);
+    }
+
+    @Test
+    void aBackupWithRevisionsAtTheLimitIsRestoredBelowIt() throws Exception {
+        long before = floor();
+        sql("update period set revision = " + RestoreSchema.MAX_REVISION + " where ym = '" + MONTH + "'");
+        byte[] highest = backup();
+        sql("update period set revision = 1 where ym = '" + MONTH + "'");
+        restore(highest, PASSWORD).then().statusCode(200);
+        long restored = revision("/api/periods/" + MONTH);
+        assertThat(restored).isGreaterThan(before).isLessThan(RestoreSchema.MAX_REVISION);
+        assertThat(restored).isEqualTo(floor());
+    }
+
+    @Test
+    void aRestoreWhoseRevisionWouldPassTheLimitChangesNothing() throws Exception {
+        byte[] file = backup();
+        long floor = floor();
+        try {
+            sql("update period set revision = " + RestoreSchema.MAX_REVISION + " where ym = '" + MONTH + "'");
+            JsonNode before = rows();
+            long kept = autoBackups();
+            restore(file, PASSWORD).then().statusCode(409).body("code", equalTo("data.revisionLimit"))
+                    .body("params.max", equalTo(RestoreSchema.MAX_REVISION));
+            assertThat(rows()).isEqualTo(before);
+            assertThat(autoBackups()).isEqualTo(kept);
+        } finally {
+            sql("update period set revision = 1 where ym = '" + MONTH + "'");
+            sql("update revision_floor set revision = " + floor + " where id = 1");
+        }
+    }
+
+    @Test
+    void aSaveWhoseRevisionWouldPassTheLimitIsRefused() throws Exception {
+        long floor = floor();
+        try {
+            sql("update period set revision = " + RestoreSchema.MAX_REVISION + " where ym = '" + MONTH + "'");
+            given().contentType(ContentType.JSON).header("If-Match", RestoreSchema.MAX_REVISION).body(periodBody())
+                    .put("/api/periods/" + MONTH).then().statusCode(409).body("code", equalTo("data.revisionLimit"));
+            sql("update revision_floor set revision = " + RestoreSchema.MAX_REVISION + " where id = 1");
+            given().contentType(ContentType.JSON).header("If-Match", 0).body(EMPTY_PERIOD).put("/api/periods/2041-04")
+                    .then().statusCode(409).body("code", equalTo("data.revisionLimit"));
+            given().get("/api/periods/2041-04").then().body("revision", equalTo(0));
+        } finally {
+            sql("update period set revision = 1 where ym = '" + MONTH + "'");
+            sql("update revision_floor set revision = " + floor + " where id = 1");
+        }
+    }
+
     void sql(String statement) throws Exception {
         try (Connection c = dataSource.getConnection(); Statement s = c.createStatement()) {
             s.executeUpdate(statement);
