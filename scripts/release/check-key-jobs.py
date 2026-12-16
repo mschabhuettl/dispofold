@@ -36,6 +36,7 @@ Usage: scripts/release/check-key-jobs.py [--self-test]"""
 import itertools
 import pathlib
 import re
+import subprocess
 import sys
 import tempfile
 
@@ -83,8 +84,10 @@ FILES = {
     "scripts/release/sign-update.sh", "scripts/release/test-package-repo.sh", "scripts/release/with-package-key.sh",
 }
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-# the folders of the repository (a path into one, also after $GITHUB_WORKSPACE/, is matched against FILES)
-REPO_DIRS = sorted(p.name for p in ROOT.iterdir() if p.is_dir() and p.name != ".git")
+# the folders of the repository, as git tracks them (not what a job made in the checkout); a path into one, also
+# after $GITHUB_WORKSPACE/, is matched against FILES
+REPO_DIRS = sorted({f.split("/")[0] for f in subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"], check=True,
+                    capture_output=True, text=True).stdout.split("\0") if "/" in f})
 REPO_PATH = re.compile(r"(?<![\w.-])((?:" + "|".join(map(re.escape, REPO_DIRS)) + r")/[A-Za-z0-9_./*-]+)")
 # a relative path run as a command, whatever its folder; cd into the repository or a folder of it
 COMMAND = re.compile(r"""(?:^|[;&|(]|\b(?:then|do|else)\s)\s*["']?([A-Za-z0-9_.-]+/[^\s;&|)"']*)""")
