@@ -392,7 +392,7 @@ die Datenbank wieder schließen):
 | Datenbank | zweimal 52 428 800 Zeichen aus einem Byte (ASCII) | zweimal 17 476 266 Zeichen aus drei Byte (etwa `€`) |
 |---|---|---|
 | PostgreSQL (Server) | 384 MiB Heap | 320 MiB Heap |
-| H2 (Desktop-Programm) | 384 MiB Heap | 192 MiB Heap |
+| H2 (Desktop-Programm) | 384 MiB Heap im Build, auf einem anderen Rechner erst 512 MiB | 192 MiB Heap |
 
 Gemessen mit H2: Bei knappem Speicher scheiterten Wiederherstellen und Sichern nicht sauber mit einer
 Fehlermeldung, sondern wurden sehr langsam. Im Build war der Lauf mit 320 MiB (ASCII) nach 2 Minuten nicht fertig und

@@ -195,12 +195,18 @@ class StoreLimitTest {
     }
 
     @Test
-    void aRefusedPlanOfTheSolverEndsTheRunAndTheNextOneStarts() {
+    void aRefusedPlanOfTheSolverEndsTheRunAndTheNextOneStarts() throws Exception {
         FakePlanningFacade.solveMillis = 3000;
+        try (Connection c = dataSource.getConnection(); Statement st = c.createStatement()) {
+            st.executeUpdate("delete from plan where ym = '" + MONTH + "'");
+        }
+        // the start stores the plan without cells (a few hundred characters); the run's, with a cell for each of six
+        // people on every day, have more than 10 000: refused, and the run ends as failed with the plan as stored
+        // (which fits), not as solved and not hanging
+        Store.maxValue = 2000;
         given().post("/api/plans/" + MONTH + "/solve").then().statusCode(202);
-        // the run's saves are refused, its failure too
-        Store.maxValue = 10;
         await().atMost(Duration.ofSeconds(20)).until(() -> !solving());
+        given().get("/api/plans/" + MONTH).then().body("solving", is(false)).body("plan.status", equalTo("FAILED"));
         Store.maxValue = Store.MAX_VALUE;
         FakePlanningFacade.solveMillis = 100;
         given().post("/api/plans/" + MONTH + "/solve").then().statusCode(202);

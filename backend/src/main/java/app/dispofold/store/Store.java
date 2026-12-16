@@ -417,6 +417,7 @@ public class Store {
 
     /** Records the fingerprints of the inputs the plan is based on. */
     public synchronized void savePlanInputs(YearMonth month, String inputHash, String previousHash) {
+        limit("plan", inputHash, previousHash);
         try (Connection c = connection();
                 PreparedStatement ps = c.prepareStatement(
                         "update plan set input_hash = ?, previous_hash = ? where ym = ?")) {
