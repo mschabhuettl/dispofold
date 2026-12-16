@@ -9,7 +9,7 @@
 # linuxdeploy), with Mesa and a font. Before the window starts, every library the program needs must be found.
 # On this machine also the browser mode (--browser): the system's browser, here a script given as BROWSER, gets no
 # variable of the AppImage's GTK/GIO setup, no value inside the AppImage, the user's own LD_LIBRARY_PATH entry, and
-# the folder the AppImage was started from as its working folder. EGL and OpenGL ES, which the window opens only at
+# as its working folder the folder the AppImage was started from (mounted) or the home folder (unpacked). EGL and OpenGL ES, which the window opens only at
 # run time and only over DMA-BUF (with a GPU), on this machine in two runs, GLES=without and GLES=with in the
 # environment: without libGLESv2.so.2 the window self-test (software rendering) and the browser mode, and before the
 # window over DMA-BUF (WEBKIT_DISABLE_DMABUF_RENDERER=0) the program names the package; with it the window over DMA-BUF
@@ -179,7 +179,7 @@ fuse_mount() {
 
 # browser_mode [VAR=value...]: --browser with BROWSER set to a script that records its environment and folder
 browser_mode() {
-  local dir pid appdir
+  local dir pid appdir want where
   dir=$(mktemp -d)
   mkdir "$dir/start" "$dir/home"
   # the parent of the browser is the program: its APPDIR is where the AppImage is unpacked or mounted
@@ -223,10 +223,15 @@ SH
   if grep -E '^GTK_THEME=Adwaita:' "$dir/env.txt"; then bad "the GTK_THEME of the AppImage reaches the browser"; fi
   grep -q '^APPIMAGE=' "$dir/env.txt" || bad "APPIMAGE is gone"
   grep -Eq '^LD_LIBRARY_PATH=(.*:)?/opt/own-lib(:.*)?$' "$dir/env.txt" || bad "the user's LD_LIBRARY_PATH entry is gone"
-  [ "$(cat "$dir/pwd.txt")" = "$dir/start" ] ||
-    bad "working folder $(cat "$dir/pwd.txt"), not the start folder (the program's: $(cat "$dir/program-cwd.txt"))"
+  # mounted, the folder the AppImage was started from (OWD); unpacked there is no OWD and the program runs in the
+  # unpacked image (AppRun changes to it), so the home folder
+  want=$dir/start where="the start folder"
+  if [[ " $* " == *" APPIMAGE_EXTRACT_AND_RUN=1 "* ]]; then want=$dir/home where="the home folder"; fi
+  [ "$(cat "$dir/pwd.txt")" = "$want" ] ||
+    bad "working folder $(cat "$dir/pwd.txt"), not $where (the program's: $(cat "$dir/program-cwd.txt"))"
+  echo "browser mode: the system's browser starts outside the AppImage's setup (APPDIR $appdir), in $where" \
+    "(the program's: $(cat "$dir/program-cwd.txt"))"
   rm -rf "${dir:?}"
-  echo "browser mode: the system's browser starts outside the AppImage's setup (APPDIR $appdir), in the start folder"
 }
 
 if [ "$IMAGE" = --inside ]; then # in the container, after the packages

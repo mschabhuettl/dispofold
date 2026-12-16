@@ -391,7 +391,8 @@ Laufs; der Upload darf deshalb nach dem Veröffentlichen kommen. Nachholen mit �
 Nicht getestet: echte Desktop-Umgebungen (der Test läuft unter einem X-Server-Ersatz), Wayland, das Einhängen über
 FUSE auf aarch64 und in den Containern, der Updater im eingehängten AppImage, der Browsermodus mit einem echten
 Browser (geprüft wird mit einem Skript als `BROWSER`, dass er keine Variablen der GTK/GIO-Einrichtung des AppImage
-und keine Werte im AppImage erbt, eigene `LD_LIBRARY_PATH`-Einträge behält und im Startordner läuft; auf Ubuntu
+und keine Werte im AppImage erbt, eigene `LD_LIBRARY_PATH`-Einträge behält und eingehängt im Startordner läuft,
+entpackt im Home-Ordner, weil das Programm dort im entpackten Image läuft und es kein `OWD` gibt; auf Ubuntu
 24.04 entpackt und, auf x86_64, eingehängt), Systeme ohne FUSE mit anderem Aufbau als den genannten. AppImageUpdate und
 `.zsync`-Dateien gibt es nicht; das Programm aktualisiert sich über den eingebauten Updater.
 
