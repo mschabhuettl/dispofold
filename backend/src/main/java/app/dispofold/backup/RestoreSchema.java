@@ -150,10 +150,15 @@ public class RestoreSchema {
             config.schemas(schema).defaultSchema(schema).createSchemas(true).target(target).load().migrate();
         } catch (FlywayException e) {
             if (noCreateRight(e)) {
-                // a database of its own whose user may not create a schema: docs/betrieb.md names the GRANT
-                throw new BackupFile.Refused(new BackupException("backup.noCreateRight", Map.of(),
-                        "Der Benutzer der Datenbank darf kein Schema anlegen (Recht CREATE), das Prüfen und"
-                                + " Wiederherstellen brauchen es"));
+                // a database of its own whose user may not create a schema: the answer names the GRANT
+                String grant;
+                try (Connection c = config.getDataSource().getConnection()) {
+                    grant = "GRANT CREATE ON DATABASE " + ident(c.getCatalog()) + " TO "
+                            + ident(c.getMetaData().getUserName()) + ";";
+                }
+                throw new BackupFile.Refused(new BackupException("backup.noCreateRight", Map.of("grant", grant),
+                        "Der Benutzer der Datenbank darf kein Schema anlegen, das Prüfen und Wiederherstellen"
+                                + " brauchen das Recht CREATE: " + grant));
             }
             throw e;
         }

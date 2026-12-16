@@ -646,7 +646,7 @@ Vollsicherung:
 | `backup.tooLarge` | 413 | `maxFile` |
 | `backup.valueTooLarge` | 500 | `table`, `column`, `length`, `maxValue` (ein Wert der Daten, beim Sichern; ein Fehler des Programms) |
 | `backup.noTempDir` | 503 | `path`: der Ordner für die temporäre Datei, in dem sich keine anlegen lässt |
-| `backup.noCreateRight` | 503 | (der Benutzer der Datenbank darf das Hilfsschema nicht anlegen, siehe docs/betrieb.md) |
+| `backup.noCreateRight` | 503 | `grant`: die Anweisung, die das fehlende Recht gibt (`GRANT CREATE ON DATABASE … TO …;`); der Benutzer der Datenbank darf das Hilfsschema nicht anlegen, siehe docs/betrieb.md |
 | `backup.busy`, `backup.solving` | 409 | |
 | `backup.autoFailed` | 500 | |
 
