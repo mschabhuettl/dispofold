@@ -480,8 +480,9 @@ Reihenfolge bedeuten nichts. **Pflicht für Schreiber:** eine Sicherung enthält
 sind. **Verbot für Leser und Erweiterungen:** kein Leser, keine Erweiterung und keine Seite leitet aus der Größe
 oder der Reihenfolge von Revisionen etwas ab (welche neuer ist, wie viele Änderungen dazwischen lagen). Ein
 Architekturtest (`RevisionOrderArchitectureTest`) sucht solche Vergleiche in Programm, Erweiterungen und Seiten
-nach Mustern (Vergleichszeichen, Maximum und Minimum, Sortieren, SQL `max`/`order by`): ein Wächter nach Muster,
-kein Beweis; ein Vergleich über eine Hilfsmethode fällt ihm nicht auf.
+nach Mustern (Vergleichszeichen, Maximum und Minimum, Sortieren, `Long.compare`, SQL `max`/`order by`): ein Wächter
+nach Muster, kein Beweis; ein Vergleich über eine Hilfsmethode, über eine Kopie der Revision in einer Variablen mit
+anderem Namen oder über zwei Zeilen fällt ihm nicht auf.
 
 Beim Wiederherstellen bekommen alle Zeilen der Sicherung dieselbe neue Revision B: 1 über der höchsten Revision,
 die vorher vergeben war, und über der Untergrenze (Tabelle `revision_floor`, die keine Sicherung enthält und kein

@@ -253,7 +253,7 @@ public class RestoreService {
         }
     }
 
-    /** The revision of the restored rows (see {@link #copy}); backup.revisionLimit if it would pass the limit. */
+    /** The revision of the restored rows (see {@link #copy}); data.revisionLimit if it would pass the limit. */
     private long base() throws SQLException, BackupException {
         try (Connection c = dataSource.getConnection(); Statement s = c.createStatement()) {
             return base(s);

@@ -31,6 +31,7 @@ class RevisionOrderArchitectureTest {
             // streams and comparators
             Pattern.compile("[rR]evision[^;\\n]*\\)\\s*\\.\\s*(max|min)\\("),
             Pattern.compile("Comparator\\.comparing(Long|Int)?\\([^;\\n]*[rR]evision"),
+            Pattern.compile("(Long|Integer)\\.compare\\([^;\\n]*[rR]evision"),
             // SQL
             Pattern.compile("(?i)\\b(max|min)\\s*\\(\\s*\\w*revision\\w*\\s*\\)|order\\s+by\\s+[\\w.]*revision"),
             // sorting by subtraction (JavaScript)
@@ -79,7 +80,7 @@ class RevisionOrderArchitectureTest {
                 "rows.stream().mapToLong(Row::revision).max()", "Comparator.comparingLong(Period::revision)",
                 "list.sorted(Comparator.comparing(Row::revision))", "select max(revision) from period",
                 "SELECT MAX(imported_revision) FROM dataset", "order by revision desc",
-                "list.sort((a, b) => a.revision - b.revision)")) {
+                "list.sort((a, b) => a.revision - b.revision)", "Long.compare(a.revision(), b.revision())")) {
             assertThat(orders(order)).as(order).isTrue();
         }
         for (String other : List.of("revision -> revision + 1", "Set<String> REVISIONS", "revision == known",

@@ -819,6 +819,20 @@ class RestoreTest {
                 .statusCode(409).body("code", equalTo("masterdata.conflict"));
     }
 
+    @Test
+    void masterDataFirstCreatedByAnEditAfterARestoreStartAboveEveryRevisionBefore() throws Exception {
+        sql("delete from dataset");
+        byte[] without = backup();
+        given().post("/api/import/demo?replace=true").then().statusCode(200);
+        long held = revision("/api/dataset");
+        restore(without, PASSWORD).then().statusCode(200);
+        assertThat(revision("/api/dataset")).isZero();
+        given().contentType(ContentType.JSON).header("If-Match", 0)
+                .body(Map.of("id", "AN", "name", "Anders", "color", "#0F766E")).post("/api/dataset/areas").then()
+                .statusCode(200);
+        assertThat(revision("/api/dataset")).isGreaterThan(held);
+    }
+
     /** The rules stored as they are read (on a new database: stored at all). */
     void saveRules() {
         given().contentType(ContentType.JSON).body(given().get("/api/rules").then().extract().asString())

@@ -468,7 +468,7 @@ Wiederherstellen:
 - Alle wiederhergestellten Monate, Regeln und Stammdaten bekommen dieselbe neue Revision, 1 über allen bisher
   vergebenen, auch über denen vor einem früheren Wiederherstellen; was danach neu angelegt wird, beginnt darüber
   (siehe docs/datenformat.md: Revisionen zählen nur nach Gleichheit, „seit Import geändert“ bleibt erhalten). Läge
-  sie über 2^53 − 1, ist es `409` `data.revisionLimit`, bevor sich etwas ändert, auch ohne Sicherung vorher: Eine Seite, die vor dem Wiederherstellen geöffnet war, bekommt beim
+  sie über 2^53 − 1, ist es `409` `data.revisionLimit`, bevor sich etwas ändert, auch ohne Sicherung vorher. Eine Seite, die vor dem Wiederherstellen geöffnet war, bekommt beim
   Speichern mit `If-Match` `409`. Ausgenommen ist nur, was weder vorher noch in der Sicherung gespeichert war
   (Revision 0): Dort ersetzt das Speichern nichts Wiederhergestelltes.
   Änderungen am Plan (Tauschen, Fixieren) tragen keine Revision und prüfen das nicht; eine Abwesenheit im Plan

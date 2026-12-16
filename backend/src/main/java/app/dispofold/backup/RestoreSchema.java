@@ -123,8 +123,9 @@ public class RestoreSchema {
     static final long MAX_REVISION = app.dispofold.store.Store.MAX_REVISION;
 
     /**
-     * Every revision of the backup from 0 to {@link #MAX_REVISION}, else backup.invalid: a restore raises them above
-     * every revision in use (see RestoreService), a negative one would come out below it.
+     * Every revision of the backup from 0 to {@link #MAX_REVISION}, else backup.invalid: a file of another writer
+     * (docs/datenformat.md). Their values matter only by equality (revision against imported_revision); every restored
+     * row gets the new revision B (see RestoreService).
      */
     private void revisions() throws SQLException, BackupException {
         try (Connection c = dataSource.getConnection(); Statement s = c.createStatement()) {
