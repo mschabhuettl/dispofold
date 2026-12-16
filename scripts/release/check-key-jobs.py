@@ -79,15 +79,15 @@ def maven_caches(wf, shipping):
                 break
             step.append(nxt)
         code = [l for l in step if not l.lstrip().startswith("#")]
-        cache = any(re.search(r"\buses:\s*actions/cache\b", l) for l in code)
+        cache = any(re.search(r"\buses:\s*[\"']?actions/cache\b", l) for l in code)
         if not cache:
             continue
         repo = any(re.search(r"\.m2/repository|flatpak-m2", l) for l in code)
         off = not called or any(re.match(r"^\s*(- )?if:", l) and any(b in l for b in BRANCH_ONLY) for l in code)
-        keys = [k.group(1) for l in code if (k := re.match(r"^\s*key:\s*(.*?)\s*$", l))]
+        keys = [k.group(2) for l in code if (k := re.match(r"""^\s*key:\s*(["']?)(.*?)\1\s*(#.*)?$""", l))]
         if shipping and repo and not off:
             problems.append(f"{wf.name}:{n + 1}: a cache of Maven in a workflow that builds for the release")
-        if any(re.search(r"\.m2/wrapper", l) for l in code):
+        if any(re.search(r"\.m2/wrapper|\.m2/?\*?[\"']?\s*$", l) for l in code):
             problems.append(f"{wf.name}:{n + 1}: a cache of the unpacked Maven of the wrapper (only its archive)")
         if any("dispofold-maven" in l for l in code) and (keys != [ZIP_KEY] or any("restore-keys" in l for l in code)):
             problems.append(f"{wf.name}:{n + 1}: the cache of the Maven archive needs the key {ZIP_KEY} alone")
@@ -147,6 +147,11 @@ def self_test():
             "          path: ~/flatpak-m2\n", False),
         "the Flatpak lists' Maven repository on in the release": ("flatpak.yml", "jobs:\n  b:\n    steps:\n"
             "      - id: m2\n        uses: actions/cache/restore@abc\n        with:\n          path: ~/flatpak-m2\n", True),
+        "the whole ~/.m2 in the CI, quoted uses": ("ci.yml", "jobs:\n  b:\n    steps:\n"
+            "      - uses: 'actions/cache@abc'\n        with:\n          path: ~/.m2\n", True),
+        "the Maven archive's cache, quoted key and a comment": ("release.yml", ok_job + "  b:\n    steps:\n"
+            "      - uses: actions/cache@abc\n        with:\n          path: ~/.cache/dispofold-maven\n"
+            f"          key: \"{ZIP_KEY}\" # the sum is in the properties\n", False),
         "the wrapper's unpacked cache in the CI": ("ci.yml", "jobs:\n  b:\n    steps:\n"
             "      - uses: actions/cache@abc\n        with:\n          path: ~/.m2/wrapper/dists\n", True),
         "the Maven archive's cache in the release": ("release.yml", ok_job + "  b:\n    steps:\n"

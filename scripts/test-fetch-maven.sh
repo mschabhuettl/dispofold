@@ -2,8 +2,10 @@
 # Test of scripts/fetch-maven.sh without network: a small Maven archive built here, curl and sleep replaced, the real
 # backend/mvnw with test properties (the archive's sum). Cases: empty cache; checked archive in the cache (no
 # download); tampered archive in the cache (discarded, fetched again); downloads with another sum (fails, no folder);
+# failed downloads (the status of the address in the message);
 # a planted folder of the wrapper (replaced, never run); properties without the sum (fails).
 set -euo pipefail
+unset MAVEN_USER_HOME MVNW_REPOURL
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 WORK=$(mktemp -d)
 trap 'rm -rf "${WORK:?}"' EXIT
@@ -25,11 +27,12 @@ EOF
 sum=$(sha256sum "$WORK/good.zip" | cut -d' ' -f1)
 props() { printf '%s\n' "distributionUrl=$url" "$@" > "$WORK/r/backend/.mvn/wrapper/maven-wrapper.properties"; }
 props "distributionSha256Sum=$sum"
-# curl: a download copies $SERVE and is counted; a status query answers 200
+# curl: a download copies $SERVE (fails without it) and is counted; a status query answers 200
 cat > "$WORK/bin/curl" <<EOF
 #!/bin/sh
 case " \$* " in *" -I "*) printf 200; exit 0 ;; esac
 echo x >> "$WORK/downloads"
+[ -f "\$SERVE" ] || exit 22
 while [ \$# -gt 0 ]; do [ "\$1" = -o ] && cp "\$SERVE" "\$2"; shift; done
 EOF
 printf '#!/bin/sh\n' > "$WORK/bin/sleep"
@@ -75,6 +78,10 @@ run bad.zip
 check "downloads with another sum: fails after 5 attempts, no folder" \
   test "$rc" != 0 -a "$(downloads)" = 5 -a ! -e "$home" -a ! -e "$cached"
 check "  ... and says why" grep -q "attempt 5 of 5; the archive has another checksum" "$WORK/out"
+
+run missing.zip
+check "failed downloads: fails after 5 attempts and says the address's status" \
+  grep -q "attempt 5 of 5; the address answers now: 200)" "$WORK/out"
 
 props
 run good.zip

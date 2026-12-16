@@ -5,8 +5,8 @@
 # download of its own. So this script deletes that folder first, keeps only the archive (~/.cache/dispofold-maven,
 # which the workflows may cache, also in a release), discards a cached archive with another checksum, and unpacks the
 # checked archive into the folder the wrapper looks for. At the end the wrapper must report exactly that folder.
-# Downloads: up to 5 attempts, waits up to 120 s (5 minutes in all); a failed attempt asks the address once more for
-# the answer's status (429: Maven Central limits the requests per address).
+# Downloads: up to 5 attempts of at most 10 minutes each, waits up to 120 s (5 minutes in all); a failed attempt asks
+# the address once more for the answer's status (429: Maven Central limits the requests per address).
 set -euo pipefail
 cd "$(dirname "$0")/../backend"
 props=.mvn/wrapper/maven-wrapper.properties
@@ -35,8 +35,8 @@ fi
 attempt=0
 while [ ! -f "$zip" ]; do
   attempt=$((attempt + 1))
-  if ! curl -fsSL -o "$zip.part" "$url"; then
-    if ! status=$(curl -sS -o /dev/null -I -w '%{http_code}' "$url" 2>&1); then status="no answer: $status"; fi
+  if ! curl -fsSL --connect-timeout 30 --max-time 600 -o "$zip.part" "$url"; then
+    if ! status=$(curl -sS --connect-timeout 30 --max-time 60 -o /dev/null -I -w '%{http_code}' "$url" 2>&1); then status="no answer: $status"; fi
     reason="the address answers now: ${status//$'\n'/ }"
   elif [ "$(sha256 "$zip.part")" != "$sum" ]; then
     reason="the archive has another checksum"
