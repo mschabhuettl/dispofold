@@ -5,7 +5,7 @@
 # any other finding fails at once, and so does the third try. No exception for it in flatpak/lint-exceptions.json:
 # the check stays.
 # Usage: flatpak/lint.sh <arguments of flatpak-builder-lint>
-# Environment (for scripts/ci/test-retry.sh): LINT_PAUSE (default 30)
+# Needs: jq. Environment (for scripts/ci/test-retry.sh): LINT_PAUSE (default 30)
 set -euo pipefail
 for try in 1 2 3; do
   code=0
