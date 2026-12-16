@@ -141,6 +141,19 @@ class BackupTablesTest {
     }
 
     @Test
+    void theLoadTakesEveryTableOfTheSchemaWithEveryColumnAndNoFewer() throws Exception {
+        String period = "{\"name\":\"period\",\"columns\":[\"ym\",\"doc\",\"revision\"],\"rows\":[]}";
+        // the columns in any order
+        assertThat(load("{\"tables\":[{\"name\":\"dataset\",\"columns\":[\"doc\",\"id\"],\"rows\":[[\"{}\",1]]},"
+                + period + "]}")).isEqualTo(Map.of("dataset", 1L, "period", 0L));
+        // a column fewer, a table fewer, no table
+        refusedByLoad("{\"tables\":[{\"name\":\"dataset\",\"columns\":[\"id\"],\"rows\":[[1]]}," + period + "]}");
+        refusedByLoad("{\"tables\":[{\"name\":\"dataset\",\"columns\":[\"id\",\"doc\"],\"rows\":[]}]}");
+        refusedByLoad("{\"tables\":[" + period + "]}");
+        refusedByLoad("{\"tables\":[]}");
+    }
+
+    @Test
     void endlessNamesAreRefusedAtOnce() {
         // a crafted content: millions of distinct tables or columns in a few compressed bytes, refused within 1 MiB
         assertThatThrownBy(() -> {
@@ -159,7 +172,8 @@ class BackupTablesTest {
 
     @Test
     void theLoadReadsEveryValueByTheKindOfItsColumn() {
-        String head = "{\"tables\":[{\"name\":\"period\",\"columns\":[\"ym\",\"doc\",\"revision\"],\"rows\":[";
+        String head = "{\"tables\":[{\"name\":\"dataset\",\"columns\":[\"id\",\"doc\"],\"rows\":[]},"
+                + "{\"name\":\"period\",\"columns\":[\"ym\",\"doc\",\"revision\"],\"rows\":[";
         // as many values as columns, each of the kind of its column
         refusedByLoad(head + "[\"2027-01\",\"{}\"]]}]}");
         refusedByLoad(head + "[\"2027-01\",\"{}\",1,2]]}]}");
@@ -271,7 +285,7 @@ class BackupTablesTest {
             rows.append(i > 1 ? "," : "").append("[").append(i).append(",\"abcdef\"]");
         }
         try (JsonParser p = parser("{\"tables\":[{\"name\":\"dataset\",\"columns\":[\"id\",\"doc\"],\"rows\":["
-                + rows + "]}]}")) {
+                + rows + "]},{\"name\":\"period\",\"columns\":[\"ym\",\"doc\",\"revision\"],\"rows\":[]}]}")) {
             BackupTables.load(counting, "b", p, 10);
         }
         // 12 characters after two rows reach the bound of 10: [1, 2], [3, 4], [5]

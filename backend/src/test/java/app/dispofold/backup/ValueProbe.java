@@ -111,11 +111,12 @@ public final class ValueProbe {
      * {@code chars} characters each, produced as it is read.
      */
     static InputStream content(int chars, String character, int values) {
-        byte[] head = ("{\"tables\":[{\"name\":\"dataset\",\"columns\":[\"id\",\"doc\""
-                + (values == 2 ? ",\"baseline\"" : "") + "],\"rows\":[[1,\"").getBytes(StandardCharsets.UTF_8);
+        // every column of the table: with one value the baseline is null
+        byte[] head = "{\"tables\":[{\"name\":\"dataset\",\"columns\":[\"id\",\"doc\",\"baseline\"],\"rows\":[[1,\""
+                .getBytes(StandardCharsets.UTF_8);
         byte[] unit = character.getBytes(StandardCharsets.UTF_8);
         byte[] between = "\",\"".getBytes(StandardCharsets.UTF_8);
-        byte[] tail = "\"]]}]}".getBytes(StandardCharsets.UTF_8);
+        byte[] tail = (values == 2 ? "\"]]}]}" : "\",null]]}]}").getBytes(StandardCharsets.UTF_8);
         long one = (long) chars * unit.length;
         long middle = one * values + (long) between.length * (values - 1);
         long total = head.length + middle + tail.length;

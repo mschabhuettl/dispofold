@@ -175,6 +175,73 @@ class RestoreTest {
         return body.replaceAll(",?\"revision\":[0-9]+", "");
     }
 
+    /** A backup of no data: every table of the program's schema, with all its columns and no rows. */
+    byte[] emptyBackup() throws Exception {
+        try (Connection c = dataSource.getConnection()) {
+            var tables = TestContent.tables(c, c.getSchema());
+            return TestContent.file(PASSWORD, schema.programVersion(), tables, TestContent.empty(tables));
+        }
+    }
+
+    static final String EMPTY_PERIOD = "{\"month\":null,\"absences\":[],\"wishes\":[],\"fixed\":[],"
+            + "\"previousDuties\":[]}";
+
+    long put(String month, long ifMatch, int status) {
+        return given().contentType(ContentType.JSON).header("If-Match", ifMatch).body(EMPTY_PERIOD)
+                .put("/api/periods/" + month).then().statusCode(status).extract().jsonPath().getLong("revision");
+    }
+
+    @Test
+    void aPageOpenedBeforeTwoRestoresConflictsEvenAfterAnEmptyOne() throws Exception {
+        byte[] file = backup();
+        // a page holds the month at the revision of one more save
+        long held = put(MONTH, revision("/api/periods/" + MONTH), 200);
+        // the empty backup leaves no revision behind; the next restore still starts above every one handed out
+        restore(emptyBackup(), PASSWORD).then().statusCode(200);
+        restore(file, PASSWORD).then().statusCode(200);
+        assertThat(revision("/api/periods/" + MONTH)).isGreaterThan(held);
+        given().contentType(ContentType.JSON).header("If-Match", held).body(EMPTY_PERIOD).put("/api/periods/" + MONTH)
+                .then().statusCode(409).body("code", equalTo("period.conflict"));
+    }
+
+    @Test
+    void aMonthCreatedAgainAfterARestoreStartsAboveEveryRevisionBefore() throws Exception {
+        String month = "2041-02";
+        byte[] without = backup();
+        long held = put(month, 0, 200);
+        restore(without, PASSWORD).then().statusCode(200);
+        given().get("/api/periods/" + month).then().body("revision", equalTo(0));
+        // created again from no month: above the revision the page of the first one holds
+        long again = put(month, 0, 200);
+        assertThat(again).isGreaterThan(held);
+        given().contentType(ContentType.JSON).header("If-Match", held).body(EMPTY_PERIOD).put("/api/periods/" + month)
+                .then().statusCode(409).body("code", equalTo("period.conflict"));
+    }
+
+    @Test
+    void onlyTheLastFiveBackupsBeforeARestoreAreKept() throws Exception {
+        Path dir = autoDir.get();
+        Files.createDirectories(dir);
+        // five of the program, by name the other way round than by time, and one of another name, older than all
+        java.util.List<Path> kept = new java.util.ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            Path f = dir.resolve("Dispofold-Sicherung-2020-01-0" + (i + 1) + "-1200-vor-Wiederherstellen.dfsicherung");
+            Files.writeString(f, "alt");
+            Files.setLastModifiedTime(f, java.nio.file.attribute.FileTime
+                    .from(Instant.parse("2020-02-01T00:00:00Z").minus(Duration.ofDays(i))));
+            kept.add(f);
+        }
+        Path other = dir.resolve("eigene-Sicherung.dfsicherung");
+        Files.writeString(other, "eigen");
+        Files.setLastModifiedTime(other, java.nio.file.attribute.FileTime.from(Instant.parse("2019-01-01T00:00:00Z")));
+        String name = restore(backup(), PASSWORD).then().statusCode(200).extract().path("autoBackup");
+        // the newest and the four next to it; the oldest by time goes, the file of another name stays
+        assertThat(dir.resolve(name)).exists();
+        assertThat(kept.get(4)).doesNotExist();
+        assertThat(kept.subList(0, 4)).allMatch(Files::exists);
+        assertThat(other).exists();
+    }
+
     @Test
     void restoresTheDataOfTheBackup() throws Exception {
         JsonNode saved = tables();
