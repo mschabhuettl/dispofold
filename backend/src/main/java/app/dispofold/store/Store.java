@@ -131,6 +131,11 @@ public class Store {
         }
     }
 
+    /** Whether this thread holds the shared lock: in a request that may change data, or in {@link #writing}. */
+    public boolean holdsWriting() {
+        return restoreLock.getReadHoldCount() > 0;
+    }
+
     /** Runs the write unless a restore replaced the data since {@code generation}; false if it was dropped. */
     public boolean writingIn(long generation, Runnable action) {
         return writing(() -> {

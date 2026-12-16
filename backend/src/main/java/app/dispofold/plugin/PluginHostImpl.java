@@ -37,8 +37,15 @@ public class PluginHostImpl implements PluginHost {
         return plugins.settings(pluginId);
     }
 
+    /**
+     * The only write of a plugin: only in a request that holds the lock against a restore (a plugin's resource with
+     * {@code ChangesData}), so that a restore never lands between what the plugin read and what it writes.
+     */
     @Override
     public void saveSettings(String pluginId, JsonNode settings) {
+        if (!store.holdsWriting()) {
+            throw new IllegalStateException("a plugin writes only in a request that changes data (ChangesData)");
+        }
         plugins.saveSettings(pluginId, settings);
     }
 

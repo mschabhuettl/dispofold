@@ -58,6 +58,9 @@ class Sp5PluginTest {
     @Inject
     Sp5Plugin plugin;
 
+    @Inject
+    app.dispofold.plugin.api.PluginHost host;
+
     @BeforeAll
     static void folders() throws Exception {
         Path folder = Sp5Profile.ROOT.resolve("ordner");
@@ -396,5 +399,20 @@ class Sp5PluginTest {
         // read after the restore, not before it: nothing of the old state written over the new one
         assertThat(mapper.readTree(store.plugin(Sp5Plugin.ID).orElseThrow().settings()).path("proposals")
                 .path("discarded").toString()).isEqualTo("[\"aus-der-sicherung\"]");
+    }
+
+    @Test
+    void aPluginWritesOnlyUnderTheLockAgainstARestore() {
+        String before = store.plugin(Sp5Plugin.ID).orElseThrow().settings();
+        ObjectNode changed = mapper.createObjectNode().put("root", "anders");
+        // outside a request that changes data, e.g. in a GET: refused, nothing written
+        assertThat(org.assertj.core.api.Assertions.catchThrowable(() -> host.saveSettings(Sp5Plugin.ID, changed)))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(store.plugin(Sp5Plugin.ID).orElseThrow().settings()).isEqualTo(before);
+        store.writing(() -> {
+            host.saveSettings(Sp5Plugin.ID, changed);
+            return null;
+        });
+        assertThat(store.plugin(Sp5Plugin.ID).orElseThrow().settings()).contains("anders");
     }
 }

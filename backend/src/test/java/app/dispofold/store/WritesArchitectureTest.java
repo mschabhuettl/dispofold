@@ -65,14 +65,20 @@ class WritesArchitectureTest {
         assertThat(resources.stream().map(Class::getSimpleName)).contains("BeispielResource");
         List<String> missing = new ArrayList<>();
         List<String> wrong = new ArrayList<>();
+        List<String> plugins = new ArrayList<>();
         for (Class<?> type : resources) {
             for (Method m : type.getDeclaredMethods()) {
                 if (!changes(m)) {
                     continue;
                 }
                 String name = type.getSimpleName() + "." + m.getName();
-                boolean held = type.isAnnotationPresent(Writes.class) || m.isAnnotationPresent(Writes.class)
-                        || type.isAnnotationPresent(ChangesData.class);
+                boolean plugin = type.getPackageName().startsWith("app.dispofold.plugins.");
+                // a plugin's resource can only carry ChangesData (the plugin API), the program's Writes
+                boolean held = plugin ? type.isAnnotationPresent(ChangesData.class)
+                        : type.isAnnotationPresent(Writes.class) || m.isAnnotationPresent(Writes.class);
+                if (plugin) {
+                    plugins.add(name);
+                }
                 if (WITHOUT.contains(name) ? held : !held) {
                     (held ? wrong : missing).add(name);
                 }
@@ -85,7 +91,10 @@ class WritesArchitectureTest {
                     .findFirst().orElseThrow();
             assertThat(m.isAnnotationPresent(GET.class) && m.isAnnotationPresent(Writes.class)).as(name).isTrue();
         }
-        assertThat(missing).as("requests that change data without @Writes").isEmpty();
+        // the methods of every plugin that may change data were checked: the example plugin's and the others'
+        assertThat(plugins).anyMatch(n -> n.startsWith("BeispielResource."))
+                .anyMatch(n -> !n.startsWith("BeispielResource."));
+        assertThat(missing).as("requests that change data without @Writes (a plugin's: @ChangesData)").isEmpty();
         assertThat(wrong).as("the restore takes the lock exclusively and may not hold it shared").isEmpty();
     }
 }
