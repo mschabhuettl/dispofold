@@ -21,10 +21,13 @@ Auf GitHub unter **Settings**, **Secrets and variables**, **Actions**:
 1. Variable `REGISTRY` = `ghcr.io/mschabhuettl`: Ziel für den Push der Images. Ohne die Variable werden keine
    Images gepusht; das Archiv im Release gibt es trotzdem.
 2. Secret `UPDATE_SIGNING_KEY`: der private Ed25519-Schlüssel für die Update-Pakete (Inhalt der
-   Schlüsseldatei, eine Zeile Base64 von PKCS#8). Ohne ihn schlägt das Release fehl. Nur der Schritt, der das
-   Update-Paket signiert, bekommt ihn; die CI braucht ihn nie. Der Workflow prüft das Update-Paket danach gegen
-   den im Programm eingebauten öffentlichen Schlüssel. Den privaten Schlüssel zusätzlich sicher außerhalb von
-   GitHub aufbewahren.
+   Schlüsseldatei, eine Zeile Base64 von PKCS#8). Ohne ihn schlägt das Release fehl. Nur ein Schritt des Jobs
+   `update-sign` bekommt ihn, der keinen Baucode ausführt: Er signiert die `bundle.json` aus `desktop-linux`
+   (geprüft gegen deren SHA-256) mit openssl (`scripts/release/sign-update.sh`) und prüft die Signatur gegen den
+   öffentlichen Schlüssel aus `backend/pom.xml`. `update-bundle` setzt das Update-Paket ohne Schlüssel daraus
+   zusammen (`SignTool assemble`, das Programm muss genau diese `bundle.json` ergeben) und prüft es gegen den im
+   Programm eingebauten öffentlichen Schlüssel; erst `linux-upload` lädt es hoch. Die CI braucht ihn nie. Den
+   privaten Schlüssel zusätzlich sicher außerhalb von GitHub aufbewahren.
 3. Variable `WINDOWS_TEST` = `true`: Die CI installiert das unter Linux gebaute Setup auf einem Windows-Runner
    (`windows-latest`) und startet den Selbsttest.
 4. Optional die Variable `MACOS_RUNNER` mit dem Label eines anderen macOS-Runners; ohne sie baut das Release das
@@ -285,14 +288,15 @@ Anders als ein Release: Nichts verlässt den Lauf. Kein Push in die Registry und
 kein Tag, keine SignPath-Anfrage. `probe-cleanup` prüft am Ende, dass es kein Tag `probe-<Nummer>` gibt, dass das
 Tag `v<version>` auf GitHub dasselbe ist wie beim Start und dass das neueste Release ein echtes `vX.Y.Z` bleibt.
 Statt der Schlüssel für Updates und Paketquellen erzeugt der Lauf Wegwerf-Schlüssel (`desktop-linux` baut das
-Programm mit dem öffentlichen Wegwerf-Schlüssel, `package-repo` signiert damit, und `package-repo-check` prüft mit
-dessen öffentlichem Teil). Die MSIX entsteht mit der Test-Identität der CI (`msix-test`), nicht mit der des Store.
+Programm mit dem öffentlichen Wegwerf-Schlüssel und gibt das Paar als Artefakt `probe-update-key` an `update-sign`,
+`package-repo` signiert mit dem eigenen, und `package-repo-check` prüft mit dessen öffentlichem Teil). Die MSIX entsteht mit der Test-Identität der CI (`msix-test`), nicht mit der des Store.
 Kein Schritt bekommt ein Secret außer dem Job-Token. Ist die Version noch nicht getaggt, setzt der Lauf das Tag
 `v<version>` nur im Checkout von `promote-images`, `package-repo` und `package-repo-check`, damit er den Weg der
 neuesten Version nimmt; gepusht wird es nie (die Checkouts haben keine Anmeldung). `package-sources-live.yml` läuft
 nach einem Probelauf nicht.
 
-Was er zeigt: alle Bau-, Test- und Upload-Jobs mit dem Entwurf, die Übergabe der SHA-256 der Pakete von
+Was er zeigt: alle Bau-, Test- und Upload-Jobs mit dem Entwurf, die Signatur des Update-Pakets in einem eigenen
+Job und seinen Zusammenbau ohne Schlüssel, die Übergabe der SHA-256 der Pakete von
 `desktop-linux` und aus `desktop-packages.yml` (Ausgabe eines Schritts, eines Jobs, des aufgerufenen Workflows) an
 `package-repo`, die Snaps aus den debs des Laufs und `snap-upload`, die MSIX aus der portablen ZIP des Laufs. Was er
 nicht zeigt: alles, was nach außen geht (siehe oben), `pages`, die echten Schlüssel (das Release-Token statt des
@@ -497,6 +501,19 @@ Images unter `<version>` wären andere als die geprüften. `promote-images` und 
 dagegen gefahrlos wiederholen: Sie setzen die Tags erneut auf die geprüften Images.
 Muss der Code geändert werden, das Tag auf dem alten Commit lassen und eine neue Version taggen (zum Beispiel
 `v1.0.1`). Ein schon veröffentlichtes Tag nicht verschieben.
+
+**Schreibrechte:** Ein Job, der baut, darf nichts schreiben (`contents: read`). Die Dateien gehen als Artefakte
+mit der SHA-256 ihrer Liste in der Ausgabe des Jobs an einen eigenen Upload-Job (`linux-upload`, `windows-upload`,
+`images-upload`, `upload` in `desktop-packages.yml` und `appimage.yml`, `snap-upload`), der sie prüft und mit dem
+Release-Token hochlädt, ohne Baucode auszuführen. `publish` und `promote-images` warten auf jeden dieser Jobs. Noch
+eine Ausnahme: `images` baut die Images und pusht `<version>` mit `packages: write` und dem Release-Token in der
+Anmeldung an die Registry. Kein Checkout behält das Token in `.git/config` (`persist-credentials: false`).
+`scripts/release/check-key-jobs.py` hält das in der CI fest: Jeder Job von `release.yml` nennt seine Rechte, ein
+Job mit Schreibrecht steht mit seinen Rechten in der Liste `WRITE` und baut nicht (außer `images`), das
+Release-Token steht nur in diesen Jobs, und jeder Signaturschlüssel nur in einem Schritt seines einen Jobs
+(`UPDATE_SIGNING_KEY` in `update-sign`, `PACKAGES_GPG_KEY` in `package-repo`, `FLATPAK_GPG_KEY` in
+`flatpak-remote`). Die Schritte mit einem Schlüssel setzen einen festen `PATH` und löschen Umgebungshaken wie
+`BASH_ENV` und `LD_PRELOAD`, bevor etwas läuft.
 
 **Signaturschlüssel:** Der öffentliche Gegenschlüssel zu `UPDATE_SIGNING_KEY` ist in jedes Programm
 eingebaut. Geht der private Schlüssel verloren, kann kein installiertes Programm mehr ein Update annehmen. Dann
