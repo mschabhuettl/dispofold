@@ -402,7 +402,10 @@ nicht vergebenes unter Umständen: So bildet jeder Leser aus dem Passwort diesel
 beim Sichern. Beim Prüfen lehnt Dispofold nur ein Passwort ab, das kein gültiges UTF-8 oder länger ist
 (`backup.passwordInvalid`, `backup.passwordLong`); sonst leitet es den Schlüssel aus dem gegebenen ab, wie lang es
 auch ist. Ein falsches ist `backup.password`; auch ein kürzeres kann passen (sechs zerlegte `é` aus `e` und U+0301
-sind 12 Codepoints und in NFC dieselben Bytes wie sechs zusammengesetzte).
+sind 12 Codepoints und in NFC dieselben Bytes wie sechs zusammengesetzte). Beim Wiederherstellen ebenso, dort aber
+mit mindestens 12 Codepoints (`backup.passwordShort`), weil das Desktop-Programm die bisherigen Daten zuvor mit
+demselben Passwort sichert; ein Zeichen, das erst eine spätere Unicode-Version vergibt, lehnt auch das
+Wiederherstellen nicht ab: Die Sicherung kann von einem Programm mit einer neueren Laufzeit stammen.
 
 **Schlüssel:** Zuerst PBKDF2-HMAC-SHA256 über die UTF-8-Bytes des Passworts in Unicode-Normalform NFC nach
 Unicode 15.0 (der Version von Java 21; genau

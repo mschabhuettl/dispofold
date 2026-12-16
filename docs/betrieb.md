@@ -406,6 +406,11 @@ mit 768 MiB (`€`, auf dem anderen Rechner auch mit 640 MiB) blieb der Lauf nac
 scheitern. Nur Speichern und Lesen derselben Zeile, ohne Sicherung, scheiterte bei zu wenig Speicher dagegen sofort
 mit einem Fehler.
 
+Die Zahlen gelten ebenso für das Laden einer Vollsicherung in das Hilfsschema `dispofold_restore`, das Prüfen mit
+Passwort und Wiederherstellen tun: Es liest die Zeilen genauso. Das Wiederherstellen überträgt sie danach innerhalb
+der Datenbank in die echten Tabellen; mit H2 läuft die Datenbank im Programm selbst, diesen Schritt misst der Build
+nicht eigens.
+
 Der Container des Backends braucht für so große Datenbestände mindestens so viel Speicher für Java zusätzlich zum
 gewöhnlichen Bedarf des Programms; Java bekommt dort 75 % des Speichers des Containers (`JAVA_OPTS`). Das
 Desktop-Programm startet Java ohne Grenze, also mit einem Viertel des Arbeitsspeichers: Auf einem Rechner mit 8 GiB

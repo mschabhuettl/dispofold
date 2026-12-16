@@ -81,8 +81,10 @@ public class RestoreService {
      */
     public Map<String, Object> restore(String passwordHeader, InputStream body)
             throws IOException, BackupException, SQLException {
+        // the backup's password as given (well-formed and not too long, see password): unlike a new backup's also
+        // with characters a later Unicode assigns, since the backup may come from a runtime that knows them
         String password = BackupService.password(passwordHeader);
-        BackupService.checkPassword(password);
+        BackupService.checkShort(password);
         // before the upload: a running solve would refuse it only at the end
         if (plans.solvingAny()) {
             throw solving();
