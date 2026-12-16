@@ -94,6 +94,7 @@ class RestoreTest {
     @AfterEach
     void leaveAsFound() throws Exception {
         RestoreService.failpoint = null;
+        BackupService.maxValue = BackupTables.MAX_VALUE;
         FakePlanningFacade.solveMillis = 100;
         FakePlanningFacade.analyzeMillis = 0;
         await().atMost(Duration.ofSeconds(20)).until(() -> !solving());
@@ -216,6 +217,23 @@ class RestoreTest {
         assertThat(again).isGreaterThan(held);
         given().contentType(ContentType.JSON).header("If-Match", held).body(EMPTY_PERIOD).put("/api/periods/" + month)
                 .then().statusCode(409).body("code", equalTo("period.conflict"));
+    }
+
+    @Test
+    void aBackupBeforeTheRestoreThatFailsNamesItsCauseAndNothingChanges() throws Exception {
+        byte[] file = backup();
+        given().contentType(ContentType.JSON).header("If-Match", revision("/api/periods/" + MONTH))
+                .body(periodBody()).put("/api/periods/" + MONTH).then().statusCode(200);
+        JsonNode before = tables();
+        long kept = autoBackups();
+        // a stored value longer than a backup takes: the backup of the replaced data says so by its own code
+        BackupService.maxValue = 10;
+        restore(file, PASSWORD).then().statusCode(409).body("code", equalTo("backup.valueTooLarge"))
+                .body("params.maxValue", is(10));
+        BackupService.maxValue = BackupTables.MAX_VALUE;
+        assertThat(tables()).isEqualTo(before);
+        assertThat(autoBackups()).isEqualTo(kept);
+        assertThat(auxSchemas()).isZero();
     }
 
     @Test
