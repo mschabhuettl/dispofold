@@ -494,9 +494,9 @@ einem Wegwerf-Schlüssel (`flatpak/remote-test.sh`, Job `remote` in `flatpak.yml
 `.flatpakref`, Updates über drei Releases, Ablehnung einer veränderten Zusammenfassung und der Selbsttest, in
 Fedora-, Debian- und Ubuntu-Containern und auf aarch64. Scheitert dort oder in einem anderen Container eines Tests
 apt mit „404 Not Found“ oder „Mirror sync in progress“ von einem Server 91.189.91.x, oder endet der Job mit
-„package mirror not in sync after 3 attempts; external, re-run later“ (drei Versuche, im dritten über den Spiegel
-des Runners: `scripts/ci/container-packages.sh`), sind die Server des Ubuntu-Archivs nicht im Gleichstand: kein
-Fehler in Dispofold, den Job später neu starten.
+„package mirror not in sync after 3 attempts; external, re-run later“ (drei Versuche, auf x86_64 der dritte
+über den Spiegel des Runners: `scripts/ci/container-packages.sh`), sind die Server des Ubuntu-Archivs nicht im
+Gleichstand: kein Fehler in Dispofold, den Job später neu starten.
 
 **Wenn ein Release scheitert:** Ursache beheben und den fehlgeschlagenen Lauf (oder einzelne Jobs) auf GitHub
 neu starten. Das ist sicher: Ein Upload ersetzt eine vorhandene Datei gleichen Namens im Release, statt zu scheitern.

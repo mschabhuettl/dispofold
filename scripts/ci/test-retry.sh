@@ -2,7 +2,7 @@
 # Self-test of the retries against outside servers, with stand-ins for the commands and no pauses:
 # scripts/ci/retry.sh (tries, exit code, the try's number) and scripts/ci/container-packages.sh with apt-get and with
 # dnf (a fresh list before each install, the lists emptied before each try, red with the message after the third
-# failure; for Ubuntu the third try from one mirror: the runner's, or the fixed one by architecture) and
+# failure; for Ubuntu on amd64 the third try from one mirror: the runner's, or the fixed one) and
 # flatpak/lint.sh (again only when appid-url-not-reachable is the only error); the pauses of Maven in
 # flatpak/generate-sources.sh, a fourth try only in the release run, which flatpak.yml tells it.
 # shellcheck disable=SC2016,SC2034,SC2329 # the conditions in single quotes are evaluated by check()
@@ -122,10 +122,24 @@ check "ubuntu: green at once, from the standard sources, logged" \
   '[ "$code" = 0 ] && grep -q "uris=$standard$" "$WORK/calls" && grep -qx "container-packages: installed at try 1 of 3, from the standard sources" "$WORK/out"'
 ubuntu 3 missing amd64
 check "ubuntu: no mirror file, amd64: Azure's mirror" 'grep -q "from the mirror http://azure.archive.ubuntu.com/ubuntu/$" "$WORK/out"'
-ubuntu 3 '' arm64
-check "ubuntu: empty mirror file, arm64: ports.ubuntu.com" 'grep -q "from the mirror http://ports.ubuntu.com/ubuntu-ports/$" "$WORK/out"'
+ubuntu 3 '' amd64
+check "ubuntu: empty mirror file: the fixed mirror" 'grep -q "from the mirror http://azure.archive.ubuntu.com/ubuntu/$" "$WORK/out"'
 ubuntu 3 '# comment\nnot a url\n' amd64
 check "ubuntu: no URL in the file: the fixed mirror" 'grep -q "from the mirror http://azure.archive.ubuntu.com/ubuntu/$" "$WORK/out"'
+ubuntu 3 'https://mirror.example/ubuntu/\tpriority:1\n' amd64
+check "ubuntu: https first (no certificates yet in the image): the fixed http mirror" \
+  'grep -q "from the mirror http://azure.archive.ubuntu.com/ubuntu/$" "$WORK/out"'
+ubuntu 3 'http://azure.archive.ubuntu.com/ubuntu/\tpriority:1\n' arm64
+check "ubuntu on arm64: no mirror, the third try from the standard sources" \
+  'grep -qx "container-packages: installed at try 3 of 3, from the standard sources" "$WORK/out" && [ "$(grep -c "uris=$standard$" "$WORK/calls")" = 6 ]'
+export PACKAGE_MIRRORS=$WORK/mirrors.txt ARCH=amd64
+APT_SOURCES=$WORK/none packages apt-get 3
+unset PACKAGE_MIRRORS ARCH
+check "ubuntu without ubuntu.sources: the third try unchanged, not red" \
+  '[ "$code" = 0 ] && grep -qx "container-packages: installed at try 3 of 3, from the standard sources" "$WORK/out"'
+check "remote-test-container.sh mounts the runner's file where PACKAGE_MIRRORS points" \
+  'grep -q "PACKAGE_MIRRORS=/run/runner-apt-mirrors.txt" "$ROOT/flatpak/remote-test-container.sh" && grep -q "/etc/apt/apt-mirrors.txt:/run/runner-apt-mirrors.txt:ro" "$ROOT/flatpak/remote-test-container.sh"'
+
 ubuntu 0 'http://azure.archive.ubuntu.com/ubuntu/\n' amd64
 check "ubuntu: the mirror fails too, red with the message" \
   '[ "$code" = 1 ] && grep -qx "::error::package mirror not in sync after 3 attempts; external, re-run later" "$WORK/out"'
