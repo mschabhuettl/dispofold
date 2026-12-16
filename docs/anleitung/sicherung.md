@@ -76,24 +76,30 @@ ist.
      Stand weiter, bis sie Dispofold neu laden; was sie noch nicht gespeichert haben, nimmt Dispofold nicht mehr an.
      Deshalb allen Bescheid geben, am besten schon vor dem Wiederherstellen.
 
-Scheitert etwas beim Wiederherstellen, bleiben die bisherigen Daten unverändert. Ein Plan, der gerade berechnet wird,
-verhindert das Wiederherstellen; Pläne, die in der Sicherung gerade berechnet wurden, sind danach angehalten. Eine
-Sicherung aus einer älteren Version bringt Dispofold beim Wiederherstellen auf den eigenen Stand.
+Scheitert etwas beim Wiederherstellen, bleiben die bisherigen Daten unverändert. Während Dispofold die Daten
+ersetzt, warten Änderungen von anderen Seiten bis zu 30 Sekunden; danach speichert Dispofold sie nicht und bittet,
+die Seite neu zu laden. Bricht die Verbindung ab, während die Daten ersetzt werden, ist offen, ob das
+Wiederherstellen fertig wurde, auch wenn der Browser einen Fehler zeigt: dann die Seite neu laden und nachsehen,
+welche Daten da sind (oder die Sicherung noch einmal prüfen), statt einfach noch einmal wiederherzustellen.
+Ein Plan, der gerade berechnet wird, verhindert das Wiederherstellen; Pläne, die in der Sicherung gerade berechnet
+wurden, sind danach angehalten. Eine Sicherung aus einer älteren Version bringt Dispofold beim
+Wiederherstellen auf den eigenen Stand.
 
 ## Wenn etwas nicht klappt
 
 | Meldung (gekürzt) | Bedeutung | Was tun |
 |---|---|---|
-| Das Passwort der Sicherung ist falsch. | Das Passwort passt nicht zu dieser Datei | das Passwort eingeben, mit dem die Sicherung erstellt wurde; Groß- und Kleinschreibung zählen |
-| Die Sicherung stammt von einer neueren Version von Dispofold (…). | Ein neueres Programm hat die Sicherung erstellt | zuerst Dispofold aktualisieren (siehe [Updates](updates.md)), dann noch einmal |
-| Die Datei ist keine Sicherung von Dispofold oder unvollständig. | Eine andere Datei oder ein abgebrochener Download | die Datei mit der Endung `.dfsicherung` wählen, so wie Dispofold sie erstellt hat |
+| Das Passwort der Sicherung ist falsch. | Das Passwort passt nicht zu dieser Datei, oder das Feld ist leer | das Passwort eingeben, mit dem die Sicherung erstellt wurde; Groß- und Kleinschreibung zählen |
+| Die Sicherung stammt von einer neueren Version von Dispofold (…). | Ein neueres Programm hat die Sicherung erstellt, oder eine neuere Fassung der Regeln oder einer Erweiterung steckt darin, die dieses Programm noch nicht kennt | zuerst Dispofold aktualisieren (siehe [Updates](updates.md)), dann noch einmal |
+| Die Datei ist keine Sicherung von Dispofold oder unvollständig. | Eine andere Datei, ein abgebrochener Download oder eine Datei, in der Teile fehlen | die Datei mit der Endung `.dfsicherung` wählen, so wie Dispofold sie erstellt hat |
 | Die Datei ließ sich nicht lesen oder die Verbindung brach ab. | Der Browser konnte die Datei nicht lesen, oder das Hochladen wurde unterbrochen | die Datei noch einmal wählen und noch einmal versuchen |
 | Das Passwort der Sicherung enthält ein ungültiges Zeichen … | Beim Sichern: ein Zeichen, das Dispofold nicht annimmt. Beim Wiederherstellen: die Sicherung stammt nicht von Dispofold | beim Sichern ein Passwort ohne dieses Zeichen wählen; beim Prüfen das Passwort noch einmal eingeben; zum Wiederherstellen eine Sicherung nehmen, die Dispofold erstellt hat |
 | Die Sicherung ist beschädigt und lässt sich nicht lesen. | Die Datei wurde verändert oder beim Kopieren beschädigt | eine andere Kopie dieser Sicherung oder eine andere Sicherung nehmen |
 | Die Datei ist zu groß für eine Sicherung (höchstens 1 GiB). | Eine Sicherung ist nie größer | die richtige Datei wählen |
 | Gerade läuft eine andere Sicherung, Prüfung oder Änderung der Daten. | Es läuft immer nur eine Sicherung, Prüfung oder Wiederherstellung | gleich noch einmal versuchen |
 | Ein Plan wird gerade berechnet. … | Während einer Planung lässt sich nicht wiederherstellen | die Planung abwarten oder im Dienstplan stoppen, dann noch einmal |
-| Im Ordner für Sicherungen (…) ist kein Platz mehr. | Für die Datei ist auf dem Rechner oder Server kein Platz | Platz schaffen (eine Sicherung braucht bis 1 GiB) und noch einmal versuchen; am Server die IT fragen |
+| Im Ordner für Sicherungen (…) ist kein Platz mehr. | Für die Datei ist auf dem Rechner oder Server kein Platz; im Programm am eigenen Rechner auch für die Sicherung der bisherigen Daten vor dem Wiederherstellen (geändert wurde dann nichts) | im genannten Ordner Platz schaffen (eine Sicherung braucht bis 1 GiB, das Wiederherstellen kurz mehr) und noch einmal versuchen; am Server die IT fragen |
+| Gerade werden Daten aus einer Sicherung wiederhergestellt. … | Eine Änderung kam, während jemand wiederherstellte; sie ist nicht gespeichert | die Seite neu laden und die Änderung danach noch einmal machen |
 | Die Sicherung der bisherigen Daten ließ sich nicht schreiben. | Im Programm am eigenen Rechner: der Datenordner ist voll oder schreibgeschützt; geändert wurde nichts | im Datenordner Platz schaffen oder seine Schreibrechte prüfen, dann noch einmal |
 | Der Benutzer der Datenbank darf kein Schema anlegen. … | Nur am Server mit eigener Datenbank: Prüfen und Wiederherstellen brauchen das Recht `CREATE` auf die Datenbank | die angezeigte Anweisung (etwa `GRANT CREATE ON DATABASE dienstplanung TO dienstplanung;`) mit **Anweisung kopieren** an die IT geben, die die Datenbank verwaltet; danach noch einmal (siehe [Betrieb](../betrieb.md)) |
 | Die Daten wären mit … Zeichen zu groß zum Speichern … | Ein einzelner Teil der Daten ist zu groß; es wurde nichts gespeichert | in kleineren Teilen speichern, etwa einen Datensatz mit weniger Monaten übernehmen; sonst die IT mit dieser Meldung fragen |
