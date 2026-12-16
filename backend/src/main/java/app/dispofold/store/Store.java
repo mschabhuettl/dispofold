@@ -869,9 +869,9 @@ public class Store {
     /**
      * Takes back the open transaction of {@code c} after {@code cause}; when that fails, closes the driver's own
      * connection, which takes back what is open (or the database does, as the session ends). Given back as it was, its
-     * open writes were committed (RestoreTest, StoreRollbackTest); aborting it instead did not keep them on H2. That
-     * the closed connection is not handed out again is the pool's check before handing one out
-     * ({@code validate-on-borrow}, StoreRollbackTest, PoolCheckConfigTest). {@code cause} stays the failure, the
+     * open writes were committed (RestoreTest, StoreRollbackTest); aborting it instead did not keep them on H2. Without
+     * the pool's check before handing out a connection ({@code validate-on-borrow}) the closed one was handed out
+     * again on H2 (CI run 49912086916); on PostgreSQL the check does no harm. {@code cause} stays the failure, the
      * others hang on it. When the driver's connection does not close either, nobody knows what happens to the
      * transaction: {@link OutcomeUnknownException}.
      */
