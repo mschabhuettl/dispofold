@@ -8,6 +8,7 @@ import static org.hamcrest.Matchers.anyOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 
 import org.junit.jupiter.api.Test;
@@ -33,6 +34,17 @@ class DesktopAuthTest {
         anonymous().redirects().follow(false).get("/").then().statusCode(401)
                 .body(containsString("Bitte Dispofold über das Programm öffnen"));
         anonymous().redirects().follow(false).get("/login.html").then().statusCode(401);
+    }
+
+    @Test
+    void theEditionAndTheDataFolderOnlyForTheWindow() {
+        anonymous().get("/api/desktop/info").then().statusCode(401).body(not(containsString("dataDir")));
+        anonymous().header(DesktopAuth.HEADER, "wrong").get("/api/desktop/info").then().statusCode(401)
+                .body(not(containsString("dataDir")));
+        local().header("Origin", "http://evil.example").get("/api/desktop/info").then().statusCode(403)
+                .body(not(containsString("dataDir")));
+        local().header("Host", "localhost:" + RestAssured.port).get("/api/desktop/info").then().statusCode(403)
+                .body(not(containsString("dataDir")));
     }
 
     @Test
