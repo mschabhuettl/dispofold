@@ -272,6 +272,16 @@ def check(root):
         for other in sorted(set(modes) - {name} - set(jobs.get(name, {}).get("needs", []))):
             if modes[other] != "tag":
                 problems.append(f"{name}: does not wait for {other}, which runs in a dry run")
+    # the release is published, and the images promoted, only once every file is in the draft: both wait for every
+    # job that uploads to it (but uploads with --allow-published, which may come after)
+    for name, job in jobs.items():
+        lines = logical(job["head"] + [l for st in job["steps"] for l in st["lines"]])
+        uses = [m.group(1) for l in lines if (m := re.match(r"^    uses: \./\.github/workflows/(\S+)", l))]
+        lines += [l for u in uses for l in logical((wf / u).read_text(encoding="utf-8").splitlines())]
+        if any(re.search(r"publish-release\.sh .* upload ", l) and "--allow-published" not in l for l in lines):
+            for waiting in ("publish", "promote-images"):
+                if waiting in jobs and name != waiting and name not in jobs[waiting]["needs"]:
+                    problems.append(f"{waiting}: does not wait for {name}, which uploads to the draft")
     for name in called:  # and what they call in turn
         text = (wf / name).read_text(encoding="utf-8")
         for m in re.finditer(r"^    uses: (\S+)", text, re.M):
@@ -329,13 +339,24 @@ def self_test():
         "an upload to the tag of the run": (lambda s: s.replace('"$RELEASE_TAG" upload', '"$GITHUB_REF_NAME" upload', 1),
                                             "the ref of the run in place of $RELEASE_TAG"),
         "a secret in brackets and another case": (lambda s: s.replace(
-            "        run: scripts/desktop/update-bundle.sh \"$VERSION\" release-assets \"$RUNNER_TEMP/key/update.key\"\n",
+            "        run: scripts/release/sign-update.sh sign/bundle.json \"$(cat",
             "        env:\n          K: ${{ Secrets['update_signing_key'] }}\n"
-            "        run: scripts/desktop/update-bundle.sh \"$VERSION\" release-assets \"$RUNNER_TEMP/key/update.key\"\n"),
+            "        run: scripts/release/sign-update.sh sign/bundle.json \"$(cat"),
             "a secret in a dry run"),
         "the cleanup not after a job of the dry run": (lambda s: s.replace(
-            " desktop-appimage,\n      appimage-missing,", "\n      appimage-missing,"),
+            " desktop-appimage, appimage-missing,", " appimage-missing,"),
             "probe-cleanup: does not wait for desktop-appimage, which runs in a dry run"),
+        "publish before the Windows files are in the draft": (lambda s: s.replace(
+            "      windows-upload, desktop-arm, desktop-flatpak,", "      desktop-arm, desktop-flatpak,"),
+            "publish: does not wait for windows-upload, which uploads to the draft"),
+        "images promoted before the Linux files are in the draft": (lambda s: s.replace(
+            "desktop-linux, linux-upload, desktop-windows, windows-upload,\n      desktop-arm,",
+            "desktop-linux, desktop-windows, windows-upload,\n      desktop-arm,"),
+            "promote-images: does not wait for linux-upload, which uploads to the draft"),
+        "publish before a called workflow uploads": (lambda s: s.replace(
+            "promote-images, desktop-linux, linux-upload, desktop-windows,\n      windows-upload, desktop-arm,",
+            "promote-images, desktop-linux, linux-upload, desktop-windows,\n      windows-upload,"),
+            "publish: does not wait for desktop-arm, which uploads to the draft"),
         "all secrets handed on": (lambda s: s.replace(
             "  probe-cleanup:\n", "  probe-cleanup:\n    env:\n      ALL: ${{ toJSON(secrets) }}\n"),
             "a secret in a dry run"),
@@ -395,7 +416,7 @@ def self_test():
             "      - name: Artefacts of the dry run deleted but the self-test diagnostics, none left\n", "      - uses: softprops/action-gh-release@v2\n        with:\n          tag_name: v9.9.9\n      - name: Artefacts of the dry run deleted but the self-test diagnostics, none left\n"),
             "an action not pinned or not from actions/ or docker/"),
         "a tag-only step changed": (lambda s: s.replace(
-            "        run: scripts/desktop/update-bundle.sh \"$VERSION\" release-assets\n", "        run: echo skipped\n", 1),
+            '          scripts/release/sign-update.sh sign/bundle.json "$public"\n', "          echo skipped\n", 1),
             "tag path changed"),
         "a tag deleted in the publish step": (lambda s: s.replace(
             '"$RELEASE_TAG" publish\n', '"$RELEASE_TAG" publish; git push origin --delete v0.1.0\n'), "tag path changed"),
