@@ -248,6 +248,9 @@ pull "alpine:3.22 postgres:17-alpine" PULL_1="$refused" PULL_2="$locked"
 check "pull: once over the mirror, the next image too, dockerd restarted once" \
   '[ "$code" = 0 ] && grep -qx "pull postgres:17-alpine config=anonymous mirror=yes" "$WORK/calls" && [ "$(grep -c "systemctl restart" "$WORK/calls")" = 1 ]'
 
+check "pull: remote-test-container.sh and the job compose pull through pull-image.sh before they start" \
+  'grep -q "scripts/ci/pull-image.sh\" \"\$IMAGE\"" "$ROOT/flatpak/remote-test-container.sh" && awk "/^  compose:/{c=1} c && /pull-image.sh/{p=1} c && /docker compose up/{exit !p}" "$ROOT/.github/workflows/ci.yml"'
+
 # scripts/ci/hub-images.sh: what compose builds and starts from Docker Hub
 check "hub-images: the database and the FROM lines, without scratch" \
   '[ "$("$ROOT/scripts/ci/hub-images.sh" | cut -d@ -f1 | paste -sd" ")" = "postgres:17-alpine maven:3.9-eclipse-temurin-21 eclipse-temurin:21-jre-alpine node:22-alpine nginxinc/nginx-unprivileged:1.30-alpine" ] && [ "$("$ROOT/scripts/ci/hub-images.sh" | grep -c "@sha256:")" = 5 ]'

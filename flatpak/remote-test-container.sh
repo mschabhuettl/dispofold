@@ -30,5 +30,7 @@ case "$IMAGE" in
     [ ! -s /etc/apt/apt-mirrors.txt ] || mirrors+=(-v /etc/apt/apt-mirrors.txt:/run/runner-apt-mirrors.txt:ro)
     ;;
 esac
+# On a CI runner the image with retries and other ways in (scripts/ci/pull-image.sh); elsewhere docker run pulls it
+[ "${GITHUB_ACTIONS:-}" != true ] || "$ROOT/scripts/ci/pull-image.sh" "$IMAGE"
 docker run --rm --privileged -e SELFTEST=1 -v "$ROOT:/src:ro" "${mounts[@]}" "${mirrors[@]}" -w /src "$IMAGE" \
   bash -c "$setup && . /etc/os-release && echo \"\$PRETTY_NAME, \$(flatpak --version), \$(ostree --version | sed -n 2p)\" && flatpak/remote-test.sh ${dirs[*]}"
