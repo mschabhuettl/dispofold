@@ -74,7 +74,7 @@ public class RestoreSchema {
                 loaded = BackupService.counts(c, SCHEMA);
                 c.commit();
             } catch (SQLException | IOException | RuntimeException e) {
-                c.rollback();
+                app.dispofold.store.Store.rollbackOrDiscard(c, e);
                 throw e;
             }
         }

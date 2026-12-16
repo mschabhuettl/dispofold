@@ -305,14 +305,8 @@ public class RestoreService {
                 s.executeUpdate("update revision_floor set revision = " + base + " where id = 1");
                 c.commit();
             } catch (SQLException | RuntimeException e) {
-                // the failure that brought us here is the answer; one of the rollback goes with it
-                try {
-                    c.rollback();
-                } catch (SQLException | RuntimeException rollback) {
-                    e.addSuppressed(rollback);
-                    LOG.error("a restore failed and its rollback too: the database may be closed (H2 after a full"
-                            + " disk keeps it closed); restart Dispofold before anything else", rollback);
-                }
+                // the failure that brought us here is the answer; the deleted rows are never committed
+                Store.rollbackOrDiscard(c, e);
                 throw e;
             }
         }

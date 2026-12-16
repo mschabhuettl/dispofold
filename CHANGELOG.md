@@ -59,7 +59,9 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   wiederhergestellten Daten eine neue Revision über jeder vorher vergebenen, auch nach mehreren Wiederherstellungen
   hintereinander; eine Seite von vorher kann nichts überschreiben, was eine Revision trägt, und „seit Import
   geändert“ bleibt erhalten. Würde eine Revision über 2^53 − 1 wachsen, ändert sich nichts (`409`
-  `data.revisionLimit`). Eine Sicherung muss jede Tabelle ihrer Schemaversion mit allen Spalten
+  `data.revisionLimit`). Scheitert eine Änderung und ihr Zurücknehmen, trennt Dispofold die Verbindung zur
+  Datenbank, statt sie weiterzugeben (sonst würde das Halbfertige gespeichert); lässt auch sie sich nicht trennen,
+  sagt die Antwort, dass der Ausgang unklar ist (`data.outcomeUnknown`). Eine Sicherung muss jede Tabelle ihrer Schemaversion mit allen Spalten
   enthalten; eine Sicherung eines neueren Programms mit höherer Version der Gewichte oder der Einstellungen einer
   Erweiterung lehnt es ab (`backup.newer`). Das Wiederherstellen wartet bis zu 5 Sekunden auf laufende Änderungen;
   Änderungen, die währenddessen kommen, warten bis zu 30 Sekunden und bekommen danach `409` `data.restoring`. Ein

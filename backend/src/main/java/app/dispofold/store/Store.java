@@ -259,11 +259,14 @@ public class Store {
                         c.commit();
                         return result;
                     } catch (RuntimeException | Error e) {
-                        c.rollback();
+                        rollbackOrDiscard(c, e);
                         throw e;
                     } finally {
                         transaction.remove();
-                        c.setAutoCommit(true);
+                        // a dropped connection is closed
+                        if (!c.isClosed()) {
+                            c.setAutoCommit(true);
+                        }
                     }
                 } catch (SQLException e) {
                     throw new IllegalStateException("transaction failed", e);
@@ -481,7 +484,7 @@ public class Store {
                             return next;
                         }
                     } catch (SQLException | RuntimeException e) {
-                        c.rollback();
+                        rollbackOrDiscard(c, e);
                         throw e;
                     }
                 } catch (SQLException e) {
@@ -625,7 +628,7 @@ public class Store {
                         upsert(c, PLAN_UPDATE, params[0], PLAN_INSERT, params[1]);
                         c.commit();
                     } catch (SQLException | RuntimeException e) {
-                        c.rollback();
+                        rollbackOrDiscard(c, e);
                         throw e;
                     }
                 } catch (SQLException e) {
@@ -851,6 +854,39 @@ public class Store {
     }
 
 
+    private static final org.jboss.logging.Logger LOG = org.jboss.logging.Logger.getLogger(Store.class);
+
+    /** A transaction failed and neither rolled back nor was its connection dropped (500 data.outcomeUnknown). */
+    public static final class OutcomeUnknownException extends RuntimeException {
+        public OutcomeUnknownException(Throwable cause) {
+            super("whether the transaction was committed is unknown", cause);
+        }
+    }
+
+    /**
+     * Takes back the open transaction of {@code c} after {@code cause}; when that fails, aborts the connection, so
+     * that the pool drops it: given back, it would get its auto-commit again, which commits what is open (JDBC).
+     * {@code cause} stays the failure, those of the rollback and the abort hang on it. When the abort fails as well,
+     * nobody knows what happens to the transaction: {@link OutcomeUnknownException}.
+     */
+    public static void rollbackOrDiscard(Connection c, Throwable cause) {
+        try {
+            c.rollback();
+        } catch (SQLException | RuntimeException rollback) {
+            cause.addSuppressed(rollback);
+            try {
+                c.abort(Runnable::run);
+                LOG.error("a transaction failed and its rollback too; its connection was dropped", cause);
+            } catch (SQLException | RuntimeException abort) {
+                cause.addSuppressed(abort);
+                LOG.error("a transaction failed, its rollback and dropping its connection too: whether it was"
+                        + " committed is unknown (H2 after a full disk keeps the database closed); restart Dispofold"
+                        + " and check the data", cause);
+                throw new OutcomeUnknownException(cause);
+            }
+        }
+    }
+
     /** The highest revision: the largest integer a page (JavaScript) keeps exactly, 2^53 - 1. */
     public static final long MAX_REVISION = (1L << 53) - 1;
 
@@ -894,7 +930,7 @@ public class Store {
                 upsert(c, updateSql, updateParams, insertSql, insertParams);
                 c.commit();
             } catch (SQLException | RuntimeException e) {
-                c.rollback();
+                rollbackOrDiscard(c, e);
                 throw e;
             }
         } catch (SQLException e) {
