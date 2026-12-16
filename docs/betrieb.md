@@ -144,7 +144,9 @@ in `.env` die Version eintragen: Ein Update ist dann ein bewusster Schritt (sieh
 
 Die Oberfläche spricht nur HTTP auf `HTTP_PORT`. Für den Zugriff im Netz gehört ein Reverse Proxy mit HTTPS
 davor (zum Beispiel der vorhandene der IT). Er soll `X-Forwarded-Proto` und `X-Forwarded-For` selbst setzen (nicht
-die Werte des Browsers durchreichen) und den `Host` des Browsers unverändert weitergeben. Der Port `HTTP_PORT`
+die Werte des Browsers durchreichen) und den `Host` des Browsers unverändert weitergeben. Anfragen lässt er bis
+50 MB durch, nur `/api/backup/check` (das Hochladen einer Vollsicherung) bis 1 GiB, am besten ohne sie
+zwischenzuspeichern (bei nginx `proxy_request_buffering off`). Der Port `HTTP_PORT`
 sollte dann nur für den Proxy erreichbar sein: nginx im Container gibt ein mitgeschicktes `X-Forwarded-Proto` an
 das Backend weiter, ohne Proxy davor bestimmt es also der Browser.
 

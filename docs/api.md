@@ -433,6 +433,18 @@ Plans gezählte Zahl: Eine Abwesenheit, ein geänderter Vormonat, eine Regel ode
 zählen mit. CSV: Semikolon, UTF-8 mit BOM, eine Zeile je Person und Tag mit
 `personId;Name;date;shiftCode;shiftId;start;end;hours;compRest;pinned;absenceCode` (Stunden mit Dezimalkomma).
 
+## Vollsicherung
+
+Nur für `planner`. Format der Datei: `docs/datenformat.md`, „Vollsicherung“.
+
+| Methode | Pfad | Beschreibung |
+|---|---|---|
+| `POST` | `/api/backup` | Body `{ "password" }` (mindestens 12 Zeichen): Datei-Download `Dispofold-Sicherung-<JJJJ-MM-TT-HHMM>.dfsicherung` mit allen Daten, aus einem Stand der Datenbank (das Programm läuft weiter); das Passwort speichert Dispofold nirgends |
+| `POST` | `/api/backup/check` | prüft eine Sicherung und ändert nichts. Body: die Datei (`application/octet-stream`, bis 1 GiB); Header `Dispofold-Password`: das Passwort als Base64 seiner UTF-8-Bytes, ohne ihn nur der Kopf. Antwort `{ "format", "version", "created", "program", "schema", "edition", "verified", "tables": { "<Tabelle>": n } }`; `verified`: mit Passwort alle Blöcke geprüft, nur dann mit `tables` |
+
+Die Rolle wird geprüft, bevor der Body angenommen wird; der Body geht in eine temporäre Datei
+(`dispofold.backup.temp-dir`, im Server-Container das `tmpfs` unter `/tmp`), die jede Anfrage wieder löscht.
+
 ## Erweiterungen
 
 Erweiterungen (Plugins) sind in das Programm eingebaut, siehe `docs/plugins.md`. Jede ist aus, bis die Planung
@@ -482,7 +494,7 @@ Jede Fehlerantwort hat die Form `{ "code": "<code>", "params": { ... }, "error":
 Die Oberfläche zeigt den Text zu `error.<code>` aus `frontend/src/lib/texts.js` und setzt die Parameter ein;
 `error` gilt nur, wenn sie den Code nicht kennt. Parameter enthalten nur Ids, Zahlen und Datumsangaben, nie
 Namen, Pfade oder Meldungen von Ausnahmen. Anfragen über 50 MB enden mit `413`, Anfragen ohne Längenangabe mit
-`411`, beide ohne Body (einzige Ausnahme: `/api/desktop/update/file`).
+`411`, beide ohne Body (Ausnahmen bis 1 GiB: `/api/backup/check` und im Desktop-Modus `/api/desktop/update/file`).
 
 Anfrage und Daten:
 
@@ -592,6 +604,16 @@ Planungsmonate und Pläne:
 | `planImport.duplicate` | 400 | |
 | `planImport.row` | 400 | `personId`, `date`, `shiftId` |
 | `export.format` | 400 | |
+
+Vollsicherung:
+
+| Code | Status | Parameter |
+|---|---|---|
+| `backup.passwordShort` | 400 | `min` |
+| `backup.invalid` | 400 | |
+| `backup.unreadable` | 400 | |
+| `backup.newer` | 400 | `program` |
+| `backup.tooLarge` | 413 | `maxFile` |
 
 Regel-Treffer (`ConstraintHit`: `{ constraintId, level, date, score, code, params }`) tragen den Code
 `hit.<constraintId>`; die Oberfläche zeigt den Text zu diesem Schlüssel.

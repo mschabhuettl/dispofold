@@ -8,6 +8,9 @@ Die Werkzeuge tauschen zwei JSON-Dokumente aus:
 - **Plan** (`dispofold/plan`): der Dienstplan eines Monats. Das ist das JSON-Exportformat; ein
   exportierter Plan lässt sich wieder importieren.
 
+Dazu kommt die **Vollsicherung** (`dispofold/backup`, Version 1, Endung `.dfsicherung`): alle Daten einer
+Instanz in einer verschlüsselten Datei, siehe [Vollsicherung](#vollsicherung) unten.
+
 Allgemeine Regeln:
 
 - Schlüssel sind englisch, Texte für Menschen deutsch.
@@ -315,3 +318,69 @@ der Monat des Eintrags.
 | `import.duplicateAbsence` | `personId`, `date` | mehrere Abwesenheiten derselben Person am selben Tag; die erste gilt |
 | `import.historyInFuture` | `personId`, `month` | Historieneintrag für einen geplanten Monat oder später |
 | `import.duplicateRestriction` | `personId`, `shiftId` oder `category`, `weekday` | mehrere Einschränkungen derselben Person für dieselbe Schicht oder Kategorie am selben Wochentag |
+
+## Vollsicherung
+
+Eine Vollsicherung (`dispofold/backup`, Version 1) enthält alle Daten einer Instanz: Stammdaten mit dem Stand
+des letzten Imports, Eingaben der Monate, Pläne, die Zähler geschlossener Monate, Regeln, geladene Korrekturen
+und die Einstellungen der Erweiterungen. Nicht enthalten sind Passwörter und Anmeldedaten (die Server-Logins
+stehen in `APP_USERS`, das Desktop-Passwort steckt nur im Schlüssel der Datenbank), die auf diesem Rechner
+gewählten Ordner der Erweiterungen (`picked_root`), die Update-Einstellungen und Protokolle des Desktop-Programms.
+Dispofold schreibt und liest sie selbst; die Beschreibung hier reicht, um eine Sicherung ohne Dispofold zu lesen
+(`backend/src/test/resources/backup/decode.py` tut genau das, nur mit der Standardbibliothek von Python).
+
+**Datei:** ein ZIP mit genau zwei Einträgen, `manifest.json` und `payload.bin`; jeder andere Eintrag, ein
+fehlender oder ein Name mit Pfad macht die Datei ungültig. Höchstens 1 GiB (`BackupFile.MAX_FILE`), der Kopf
+höchstens 64 KiB.
+
+**Kopf** (`manifest.json`, UTF-8, ohne Passwort lesbar, aber erst nach dem ersten geprüften Block verwendet):
+
+```json
+{
+  "format": "dispofold/backup", "version": 1,
+  "created": "2027-01-02T08:00:00Z", "program": "0.58.0", "schema": "10", "edition": "server",
+  "tables": { "dataset": 1, "history": 1, "loaded_corrections": 0, "period": 1, "plan": 1, "plugin_state": 1, "rules": 1 },
+  "kdf": { "name": "PBKDF2-HMAC-SHA256", "iterations": 600000, "salt": "<16 Byte, Base64>" },
+  "cipher": { "name": "AES-256-GCM", "noncePrefix": "<8 Byte, Base64>", "blockSize": 1048576 }
+}
+```
+
+- `schema`: die Version der Datenbank (Flyway), `program`: die Version von Dispofold, `edition`: `server` oder
+  `desktop`, `tables`: Zeilen je Tabelle.
+- Gelesen wird nur mit genau diesen Namen, mit 600 000 bis 5 000 000 Iterationen, Salz 16 Byte, Präfix 8 Byte
+  und Blockgröße 1 048 576; sonst ist die Datei ungültig. Salz und Präfix sind je Datei neu und zufällig.
+- Ist `version` größer als 1 oder `schema` neuer als die Datenbank des Programms, wird die Sicherung schon vor
+  der Frage nach dem Passwort abgelehnt (`backup.newer`, mit `program`).
+
+**Schlüssel:** PBKDF2-HMAC-SHA256 über die UTF-8-Bytes des Passworts in Unicode-Normalform NFC, mit `salt` und
+`iterations`, 32 Byte.
+
+**Inhalt** (`payload.bin`): der Klartext (unten), mit zlib (RFC 1950) komprimiert, aufgeteilt in Blöcke von
+`blockSize` Byte; jeder Block außer dem letzten ist voll, der letzte darf leer sein. Block `i` (ab 0) wird mit
+AES-256-GCM verschlüsselt:
+
+- Nonce (12 Byte): `noncePrefix`, dann `i` als 4 Byte big-endian.
+- Zusätzliche Daten (37 Byte): SHA-256 der rohen Bytes von `manifest.json`, `i` als 4 Byte big-endian, dann ein
+  Byte `1` für den letzten Block, sonst `0`.
+- Gespeichert: der Geheimtext, dahinter der Tag (16 Byte). `payload.bin` ist die Folge dieser Blöcke ohne
+  Trennzeichen; jeder volle Block ist also `blockSize + 16` Byte lang, der letzte ist der Rest.
+
+Ein geänderter Kopf, ein vertauschter, fehlender oder abgeschnittener Block oder ein falsches Passwort lassen den
+Tag nicht passen (`backup.unreadable`); beides ist nicht zu unterscheiden. Entpackt höchstens 4096 MiB
+(`BackupFile.MAX_PLAIN`, sonst `backup.tooLarge`, beim Schreiben wie beim Lesen).
+
+**Klartext:** ein JSON-Dokument (UTF-8) mit den Zeilen aller Tabellen, nach Namen geordnet, die Zeilen nach
+dem Primärschlüssel:
+
+```json
+{ "tables": [
+  { "name": "dataset", "columns": ["id", "doc", "updated", "revision", "imported_revision", "ids", "baseline"],
+    "rows": [[1, "{…}", "2027-01-02T08:00:00Z", 3, 2, null, "{…}"]] },
+  { "name": "period", "columns": ["ym", "doc", "revision"], "rows": [["2027-01", "{…}", 5]] }
+] }
+```
+
+Werte sind `null`, Wahrheitswerte, ganze Zahlen und Zeichenketten; ein Zeitpunkt mit Zeitzone ist eine
+ISO-8601-Zeichenkette in UTC, einer ohne eine lokale (`2027-01-03T10:00:00`). Die Spalten `doc` usw. enthalten
+die Dokumente als JSON-Text, wie die Datenbank sie speichert. Eine Beispieldatei (Schema 10, synthetische Daten)
+liegt in `backend/src/test/resources/backup/schema10.synthetic.json`.
