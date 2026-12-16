@@ -114,7 +114,8 @@ public final class BackupTables {
      * rows (autocommit is off); a value longer than {@code maxValue} is refused (backup.valueTooLarge), a column of a
      * type the format does not know stops the writer.
      */
-    static void dump(Connection c, String schema, JsonGenerator g, int maxValue) throws SQLException, IOException {
+    public static void dump(Connection c, String schema, JsonGenerator g, int maxValue)
+            throws SQLException, IOException {
         g.writeStartObject();
         g.writeArrayFieldStart("tables");
         for (String table : tables(c, schema)) {

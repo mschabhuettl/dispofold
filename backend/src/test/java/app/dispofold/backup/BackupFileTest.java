@@ -696,6 +696,90 @@ class BackupFileTest {
     }
 
     @Test
+    void theEnvelopeOfTheManifestHasFixedLimitsThatALaterVersionMeets() throws Exception {
+        Path file = write(random(100));
+        java.util.function.UnaryOperator<String> v2 = s -> {
+            assertThat(s).contains("\"version\":1,");
+            return s.replaceFirst("\"version\":1,", "\"version\":2,");
+        };
+        // a later version with fields this program does not know: newer, as long as the envelope holds
+        java.util.List<java.util.function.UnaryOperator<String>> newer = java.util.List.of(
+                // a number of 1000 digits
+                s -> v2.apply(s).replaceFirst("\\{", "{\"x\":" + "9".repeat(1000) + ","),
+                // nesting of 1000 levels, the manifest's object counted
+                s -> v2.apply(s).replaceFirst("\\{", "{\"x\":" + "[".repeat(999) + "]".repeat(999) + ","),
+                // a long name: only the 64 KiB of the manifest bound it
+                s -> v2.apply(s).replaceFirst("\\{", "{\"" + "n".repeat(60_000) + "\":1,"),
+                // white space after the object
+                s -> v2.apply(s) + " \n\t\r");
+        for (java.util.function.UnaryOperator<String> change : newer) {
+            Path changed = rawManifest(file, change);
+            refused("backup.newer", () -> BackupFile.LIMITS.header(changed, "10"));
+        }
+        java.util.List<java.util.function.UnaryOperator<String>> invalid = java.util.List.of(
+                s -> v2.apply(s).replaceFirst("\\{", "{\"x\":" + "9".repeat(1001) + ","),
+                s -> v2.apply(s).replaceFirst("\\{", "{\"x\":" + "[".repeat(1000) + "]".repeat(1000) + ","),
+                s -> s.replaceFirst("\"version\":1,", "\"version\":2e0,"),
+                s -> s.replaceFirst("\"version\":1,", "\"version\":2.0,"),
+                s -> v2.apply(s) + " x",
+                s -> v2.apply(s) + "{}");
+        for (java.util.function.UnaryOperator<String> change : invalid) {
+            Path changed = rawManifest(file, change);
+            refused("backup.invalid", () -> BackupFile.LIMITS.header(changed, "10"));
+        }
+    }
+
+    @Test
+    void aNewPasswordHasOnlyCharactersOfUnicode15WhichTheRuntimeNormalizesAsTheFormatSays() throws Exception {
+        // tripwire: Java 21 has Unicode 15.0, where NFC leaves U+113C2 U+113C2 as it is (Unicode 16 composes it);
+        // a runtime of another Unicode version fails here, before it writes passwords others read differently
+        String pair = new String(Character.toChars(0x113C2)).repeat(2);
+        assertThat(Normalizer.normalize(pair, Normalizer.Form.NFC)).isEqualTo(pair);
+        assertThat(Character.getType(0x113C2)).isEqualTo((int) Character.UNASSIGNED);
+        // creating refuses a code point unassigned in Unicode 15.0: a later reader may normalize it otherwise
+        refused("backup.passwordInvalid", () -> BackupService.checkPassword("ein langes Passwort" + pair));
+        refused("backup.passwordInvalid", () -> BackupService.checkPassword("ein langes Passwort\u0378"));
+        // assigned characters normalize the same in every later version, also those new in 15.0 and beyond the BMP
+        BackupService.checkPassword("ein langes Passwort " + new String(Character.toChars(0x11F00)) + "\u00e9\u20ac"
+                + new String(Character.toChars(0x1F600)));
+    }
+
+    @Test
+    void anUploadThatEndsAfterItsTimeIsRefusedToo() throws Exception {
+        long before = BackupService.uploadMillis;
+        BackupService.uploadMillis = 100;
+        try {
+            // one byte at once, then the end of the stream after the time
+            InputStream late = new InputStream() {
+                boolean sent;
+
+                @Override
+                public int read() {
+                    throw new UnsupportedOperationException();
+                }
+
+                @Override
+                public int read(byte[] b, int off, int len) {
+                    if (!sent) {
+                        sent = true;
+                        b[off] = 1;
+                        return 1;
+                    }
+                    try {
+                        Thread.sleep(300);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                    return -1;
+                }
+            };
+            refused("backup.uploadTimeout", () -> BackupService.receive(late, dir.resolve("spaet")));
+        } finally {
+            BackupService.uploadMillis = before;
+        }
+    }
+
+    @Test
     void aPasswordIsWellFormedUnicodeOfAtMost1024BytesInUtf8() throws Exception {
         String max = "\u00e9".repeat(512);
         BackupService.checkPassword(max);

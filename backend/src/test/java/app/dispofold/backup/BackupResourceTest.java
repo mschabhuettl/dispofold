@@ -387,7 +387,8 @@ class BackupResourceTest {
 
     @Test
     void theBodyOfABackupRequestIsSmall() {
-        for (String path : java.util.List.of("/api/backup", "/api/backup/")) {
+        // also with a matrix part, which the routing of Quarkus REST drops
+        for (String path : java.util.List.of("/api/backup", "/api/backup/", "/api/backup;x=1", "/api/backup/;x=1")) {
             given().contentType(ContentType.JSON).body("{\"password\":\"" + "a".repeat(20 << 10) + "\"}")
                     .post(path).then().statusCode(413);
         }

@@ -74,6 +74,7 @@ class StoreLimitTest {
     void limit() {
         Store.maxValue = Store.MAX_VALUE;
         FakePlanningFacade.solveMillis = 100;
+        FakePlanningFacade.fail = false;
     }
 
     String text(String sql) throws Exception {
@@ -146,28 +147,40 @@ class StoreLimitTest {
 
     @Test
     void whateverTheStoreHoldsFitsIntoABackup() throws Exception {
-        // the program as it is used: an import (data), changes, and a backup, with a limit just above the data
-        // (above the longest value and at least a little above the master data, which the changes below make longer)
-        int doc = text("select doc from dataset where id = 1").length();
-        Store.maxValue = Math.max(longest(), doc + 100);
-        JsonNode d = mapper.readTree(given().get("/api/dataset").then().statusCode(200).extract().asString());
-        ObjectNode person = (ObjectNode) d.path("people").get(0);
-        person.put("lastName", "y".repeat(Store.maxValue - doc + 200));
-        given().contentType(ContentType.JSON).header("If-Match", d.path("revision").asText()).body(person)
-                .put("/api/dataset/people/" + person.path("id").asText()).then().statusCode(422);
-        given().contentType(ContentType.JSON).header("If-Match", d.path("revision").asText())
-                .body("true").put("/api/dataset/people/" + person.path("id").asText() + "/excluded").then()
-                .statusCode(200);
-        assertThat(longest()).isLessThanOrEqualTo(Store.maxValue);
-        // the backup's own limit is the store's
-        assertThat(BackupTables.MAX_VALUE).isEqualTo(Store.MAX_VALUE);
-        try (Connection c = dataSource.getConnection(); JsonGenerator g = mapper.createGenerator(new StringWriter())) {
-            c.setAutoCommit(false);
-            try {
-                BackupTables.dump(c, c.getSchema(), g);
-            } finally {
-                c.rollback();
+        // a value of exactly the limit in UTF-16 units, with characters beyond the BMP (two units each): stored, and
+        // a backup with the same limit takes it; one unit more is refused by the store, one less by the backup
+        int max = longest() + 1000;
+        Store.maxValue = max;
+        String emoji = new String(Character.toChars(0x1F600));
+        String filler = emoji.repeat(100) + "\u20ac".repeat(100);
+        String value = "{\"x\":\"" + filler + "x".repeat(max - 8 - filler.length()) + "\"}";
+        assertThat(value.length()).isEqualTo(max);
+        assertThatThrownBy(() -> store.saveLoadedCorrections(value + " ")).isInstanceOf(Store.TooLargeException.class);
+        store.saveLoadedCorrections(value);
+        try {
+            assertThat(BackupTables.MAX_VALUE).isEqualTo(Store.MAX_VALUE);
+            try (Connection c = dataSource.getConnection();
+                    JsonGenerator g = mapper.createGenerator(new StringWriter())) {
+                c.setAutoCommit(false);
+                try {
+                    BackupTables.dump(c, c.getSchema(), g, max);
+                } finally {
+                    c.rollback();
+                }
             }
+            try (Connection c = dataSource.getConnection();
+                    JsonGenerator g = mapper.createGenerator(new StringWriter())) {
+                c.setAutoCommit(false);
+                try {
+                    assertThatThrownBy(() -> BackupTables.dump(c, c.getSchema(), g, max - 1))
+                            .isInstanceOf(java.io.IOException.class)
+                            .hasMessageContaining(".doc ist mit " + max + " ");
+                } finally {
+                    c.rollback();
+                }
+            }
+        } finally {
+            store.clearLoadedCorrections();
         }
     }
 
@@ -213,5 +226,30 @@ class StoreLimitTest {
         given().post("/api/plans/" + MONTH + "/solve").then().statusCode(202);
         await().atMost(Duration.ofSeconds(20)).until(() -> !solving());
         given().get("/api/plans/" + MONTH).then().body("plan.status", equalTo("SOLVED"));
+    }
+
+    @Test
+    void aFailedRunKeepsTheTimeOfThePlanSoThatAPlanAtTheLimitDoesNotGrow() throws Exception {
+        given().post("/api/plans/" + MONTH + "/solve").then().statusCode(202);
+        await().atMost(Duration.ofSeconds(20)).until(() -> !solving());
+        // filling gaps keeps the stored plan as the start until the end; this run fails at its end
+        FakePlanningFacade.fail = true;
+        FakePlanningFacade.solveMillis = 3000;
+        given().contentType(ContentType.JSON).body("{\"gapsOnly\":true}").post("/api/plans/" + MONTH + "/solve")
+                .then().statusCode(202);
+        // the stored start at a whole second, and exactly at the limit
+        String doc = text("select doc from plan where ym = '" + MONTH + "'");
+        String atSecond = doc.replaceFirst("\"updated\":\"[^\"]+\"", "\"updated\":\"2031-05-01T00:00:00Z\"");
+        assertThat(atSecond).isNotEqualTo(doc).contains("\"status\":\"SOLVING\"");
+        try (Connection c = dataSource.getConnection();
+                java.sql.PreparedStatement ps = c.prepareStatement("update plan set doc = ? where ym = ?")) {
+            ps.setString(1, atSecond);
+            ps.setString(2, MONTH.toString());
+            assertThat(ps.executeUpdate()).isEqualTo(1);
+        }
+        Store.maxValue = atSecond.length();
+        await().atMost(Duration.ofSeconds(20)).until(() -> !solving());
+        given().get("/api/plans/" + MONTH).then().body("solving", is(false)).body("plan.status", equalTo("FAILED"))
+                .body("plan.updated", equalTo("2031-05-01T00:00:00Z"));
     }
 }
