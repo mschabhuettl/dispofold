@@ -55,12 +55,11 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Cache of the Maven of the wrapper (a download per job failed now and then)
-        if: ${{ !inputs.publish }} # the release fetches it fresh (scripts/fetch-maven.sh, with retries)
+      - name: Cache of the Maven archive of the wrapper (checked against its sum on every run, scripts/fetch-maven.sh)
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: ~/.m2/wrapper/dists
-          key: maven-wrapper-${{ runner.os }}-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
+          path: ~/.cache/dispofold-maven
+          key: maven-zip-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
       - name: Maven of the wrapper (with retries)
         run: scripts/fetch-maven.sh
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -123,12 +122,11 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Cache of the Maven of the wrapper (a download per job failed now and then)
-        if: ${{ !inputs.publish }} # the release fetches it fresh (scripts/fetch-maven.sh, with retries)
+      - name: Cache of the Maven archive of the wrapper (checked against its sum on every run, scripts/fetch-maven.sh)
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: ~/.m2/wrapper/dists
-          key: maven-wrapper-${{ runner.os }}-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
+          path: ~/.cache/dispofold-maven
+          key: maven-zip-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
       - name: Maven of the wrapper (with retries)
         run: scripts/fetch-maven.sh
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -224,11 +222,11 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Cache of the Maven of the wrapper (a download per job failed now and then)
+      - name: Cache of the Maven archive of the wrapper (checked against its sum on every run, scripts/fetch-maven.sh)
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: ~/.m2/wrapper/dists
-          key: maven-wrapper-${{ runner.os }}-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
+          path: ~/.cache/dispofold-maven
+          key: maven-zip-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
       - name: Maven of the wrapper (with retries)
         run: scripts/fetch-maven.sh
       - name: Maven repository for the image build
@@ -278,11 +276,11 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Cache of the Maven of the wrapper (a download per job failed now and then)
+      - name: Cache of the Maven archive of the wrapper (checked against its sum on every run, scripts/fetch-maven.sh)
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: ~/.m2/wrapper/dists
-          key: maven-wrapper-${{ runner.os }}-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
+          path: ~/.cache/dispofold-maven
+          key: maven-zip-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
       - name: Maven of the wrapper (with retries)
         run: scripts/fetch-maven.sh
       - name: Maven repository for the image build
