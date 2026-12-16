@@ -264,6 +264,12 @@ class RestoreTest {
         byte[] file = backup();
         JsonNode before = tables();
         restore(file, "ein anderes langes Passwort").then().statusCode(400).body("code", equalTo("backup.password"));
+        // the password of the backup as given, as a check takes it: also with characters a later Unicode assigns
+        // (U+113C2 since 16.0; not assigned in Java 21), which a new backup refuses
+        String later = new String(Character.toChars(0x113C2));
+        assertThat(Character.getType(0x113C2)).isEqualTo(Character.UNASSIGNED);
+        restore(file, "ein anderes langes Passwort" + later).then().statusCode(400)
+                .body("code", equalTo("backup.password"));
         restore(file, null).then().statusCode(400).body("code", equalTo("backup.passwordShort"));
         restore("keine Sicherung".getBytes(), PASSWORD).then().statusCode(400).body("code", equalTo("backup.invalid"));
         assertThat(tables()).isEqualTo(before);
