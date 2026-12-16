@@ -1,28 +1,28 @@
-# Vorführen in 15 Minuten
+# Rundgang in 15 Minuten
 
-Ein Ablauf, um Dispofold Planerinnen, Planern und ihren Vorgesetzten vorzuführen: im Programm am eigenen Rechner
-mit den eingebauten Demodaten, auf einem Beamer. Jeder Schritt sagt, was man klickt, einen Satz, den man dazu
-sagen kann, und wie lange er dauert. Der Weg selbst braucht etwa 12 Minuten; der Rest bleibt für Fragen. Am Ende
-stehen die drei Fragen, die Planende meist stellen, mit Antworten aus dem, was das Programm heute kann.
+Ein Rundgang durch Dispofold mit den eingebauten Demodaten, im Programm am eigenen Rechner: für alle, die das
+Programm kennenlernen oder anderen zeigen wollen. Jeder Schritt sagt, was man klickt, was man dabei sieht und wie
+lange er dauert. Der Weg selbst braucht etwa 12 Minuten. Am Ende stehen drei Fragen, die oft kommen, mit Antworten
+aus dem, was das Programm heute kann.
 
 Die Demodaten sind erfunden: 150 Personen in fünf Bereichen, der Monat Jänner 2027 mit Urlauben, anderen
-Abwesenheiten und Wünschen, dazu die Dienste der Vormonate als Historie. Sie zeigen keine echte Leitstelle.
+Abwesenheiten und Wünschen, dazu die Dienste der Vormonate als Historie.
 
 ## Vorher vorbereiten
 
-Ohne Publikum, am Rechner der Vorführung, am besten am Tag davor:
+Am besten vorher, am Rechner für den Rundgang:
 
 1. **Einen eigenen Datenordner nehmen**, damit echte Daten unberührt bleiben. Dispofold mit `--data` und einem
    leeren Ordner starten, zum Beispiel unter Windows (Setup) eine Verknüpfung auf
-   `"%LOCALAPPDATA%\Dispofold\dispofold.exe" --data C:\Temp\dispofold-vorfuehrung` (weitere Systeme:
+   `"%LOCALAPPDATA%\Dispofold\dispofold.exe" --data C:\Temp\dispofold-rundgang` (weitere Systeme:
    [Desktop-Programm](betrieb.md#desktop-programm), Abschnitt „Sicherung und Wiederherstellung“). Läuft Dispofold
    schon, vorher beenden: Ein zweiter Start holt nur das offene Fenster nach vorn.
 2. **Erster Start:** ein Passwort mit mindestens 12 Zeichen festlegen. Gleich danach fragt das Programm einmal:
-   „Soll Dispofold automatisch nach neuen Versionen suchen?“ Diese Frage jetzt beantworten, nicht vor Publikum
+   „Soll Dispofold automatisch nach neuen Versionen suchen?“ Diese Frage gleich jetzt beantworten
    (**Nein**: Dispofold geht dann gar nicht ins Netz). Danach **Beenden**.
-3. **Den leeren Ordner kopieren**, solange Dispofold geschlossen ist, etwa nach `C:\Temp\dispofold-vorfuehrung-leer`.
+3. **Den leeren Ordner kopieren**, solange Dispofold geschlossen ist, etwa nach `C:\Temp\dispofold-rundgang-leer`.
    Mit dieser Kopie fängt man jederzeit wieder ganz von vorne an.
-4. **Einmal durchspielen**, mit Stoppuhr, und danach den Ordner wieder durch die leere Kopie ersetzen. Die Wünsche in
+4. **Einmal durchspielen** und danach den Ordner wieder durch die leere Kopie ersetzen. Die Wünsche in
    Schritt 6 kommen nur in genau dieser Reihenfolge so heraus wie beschrieben: frische Demodaten, **Planen** mit
    den Standardwerten, die zwei Wünsche, dann **Verbessern**. Zwischen dem ersten Planen und **Verbessern** nichts
    im Plan ändern (kein Tausch, kein Fixieren, keine Krankmeldung).
@@ -53,16 +53,16 @@ Ohne Publikum, am Rechner der Vorführung, am besten am Tag davor:
 
 **Klicken:** Dispofold über die vorbereitete Verknüpfung starten, das Passwort eingeben, „Entsperren“.
 
-**Sagen:** „Die Daten liegen verschlüsselt auf diesem Rechner; ohne das Passwort kommt niemand an sie heran, auch
-nicht die IT.“
+**Was man hier sieht:** Die Daten liegen verschlüsselt auf diesem Rechner; ohne das Passwort kommt niemand an sie
+heran, auch nicht die IT.
 
 ### 2. Demodaten laden
 
 **Klicken:** Im **Dienstplan** auf dem leeren Start **Demodaten zum Ausprobieren laden**. Oben steht danach der
 Monat **Jänner 2027**, der Plan zeigt 150 Personen mit Urlauben und Abwesenheiten, aber noch ohne Dienste.
 
-**Sagen:** „Das sind erfundene Daten in der Größe einer echten Leitstelle: 150 Personen, fünf Bereiche, ein Monat
-mit Urlauben, Wünschen und den Diensten der letzten Monate.“
+**Was man hier sieht:** erfundene Daten: 150 Personen in fünf Bereichen, ein Monat mit Urlauben, Wünschen und den
+Diensten der letzten Monate.
 
 ### 3. Personen, Bereiche, Bedarf
 
@@ -70,8 +70,8 @@ mit Urlauben, Wünschen und den Diensten der letzten Monate.“
 Schichten der Person**, was sie in den letzten Monaten gearbeitet hat. Dann
 **Einstellungen**, Reiter **Stammdaten**: **Bereiche**, **Schichten** und **Bedarf**.
 
-**Sagen:** „Bereiche, Schichten, Bedarf und Regeln sind Daten, nicht Programmcode. Jede Leitstelle trägt ihre
-eigenen ein, oder sie kommen mit dem Import aus dem bisherigen System.“
+**Was man hier sieht:** Bereiche, Schichten, Bedarf und Regeln sind Daten, nicht Programmcode. Jede Leitstelle
+trägt ihre eigenen ein, oder sie kommen mit dem Import aus dem bisherigen System.
 
 „Personen“ heißt auch ein Reiter im **Dienstplan**; das ist die Ansicht des Plans nach Personen, nicht die Liste.
 
@@ -82,19 +82,19 @@ besser vor 3 s“) und sagt dazu, dass die Demodaten so kurz planen wie die Grü
 zwei Minuten. Gemessen: auf einem ruhigen Rechner mit 4 Kernen etwa 45 Sekunden, auf einem ausgelasteten bis 100
 Sekunden.
 
-**Sagen,** während er rechnet: „Das Programm sucht einen Plan, der Bedarf und Arbeitszeitgesetz erfüllt, und wägt
-dann ab: Wünsche, faire Verteilung von Nächten und Wochenenden, gewohnte Schichten, Dienstblöcke. Was zählt und wie
-stark, stellt man unter Regeln ein.“ Mehr dazu: [Wie das Programm plant](anleitung/wie-plant.md).
+**Was man hier sieht,** während es rechnet: Das Programm sucht einen Plan, der Bedarf und Arbeitszeitgesetz erfüllt,
+und wägt dann ab: Wünsche, faire Verteilung von Nächten und Wochenenden, gewohnte Schichten, Dienstblöcke. Was zählt
+und wie stark, stellt man unter Regeln ein. Mehr dazu: [Wie das Programm plant](anleitung/wie-plant.md).
 
 ### 5. Das Ergebnis lesen
 
 **Klicken:** Die Überschrift über dem Plan ist grün: „Plan verwendbar“. Dann **Kennzahlen und Hinweise unter
 „Prüfen“**.
 
-**Sagen:** „Nur die Farbe entscheidet: grün ist verwendbar, gelb heißt offene Dienste, rot heißt Regelverstöße.
-Unter Prüfen steht, was zuerst zu tun ist; hier: nichts.“
+**Was man hier sieht:** Nur die Farbe entscheidet: grün ist verwendbar, gelb heißt offene Dienste, rot heißt
+Regelverstöße. Unter Prüfen steht, was zuerst zu tun ist; hier: nichts.
 
-Drei Stellen, nach denen das Publikum oft fragt:
+Drei Stellen, die oft Fragen aufwerfen:
 
 - **„Qualität: Abzüge vor allem durch …“:** Die Prozente sagen, welche Qualitätsregeln am meisten abziehen, nicht
   wie gut der Plan ist. Die Zahl dahinter (hinter dem „i“, in Millionen) dient nur dem Vergleich zweier Pläne
@@ -115,8 +115,8 @@ Drei Stellen, nach denen das Publikum oft fragt:
 Nach jedem Eintrag steht unten, was gespeichert ist, etwa „Wünsche für Lärchenauer Katharina gespeichert: Schicht
 V2 Transport spät 11:30 am 28.“
 
-**Sagen:** „Wünsche kommen oft per Mail. Eine Zeile je Person, alles mit der Tastatur, sofort gespeichert. Ein
-Wunsch heißt vielleicht, eine Vorgabe heißt sicher.“
+**Was man hier sieht:** Wünsche, die etwa per Mail kommen, gehen hier in einer Zeile je Person hinein, alles mit
+der Tastatur und sofort gespeichert. Ein Wunsch heißt vielleicht, eine Vorgabe heißt sicher.
 
 Andere Dienstwünsche gehen in den Demodaten nicht immer auf (etwa Ahornbichler Anna mit A1 am 27.): Ein Wunsch ist
 weich, Bedarf und Regeln gehen vor. Gemessen mit den Demodaten und Seed 1 (37 Schichtwünsche bleiben offen): Bei 5
@@ -124,24 +124,24 @@ widerspricht der Wunsch einer Ausnahme der Person („nie“ oder „nur von Han
 braucht der Bedarf die Person an dem Tag in einer anderen Schicht, und bei 24 ist die Person frei, die gewünschte
 Schicht aber schon voll besetzt. Dann wäre sie dort zu viel, und Überbesetzung wiegt schwerer als jeder Wunsch; ein
 Tausch mit jemandem aus der Schicht kostet mehr an Regeln (Dienstblöcke, einzelne freie Tage, Wechsel zwischen Tag
-und Nacht, Stunden), als der Wunsch bringt. Wer das zeigen will, sagt es dazu; für die Vorführung die zwei Wünsche
-oben nehmen.
+und Nacht, Stunden), als der Wunsch bringt. Für den Rundgang die zwei Wünsche oben
+nehmen.
 
 ### 7. Verbessern
 
 **Klicken:** **Dienstplan**, **Planen**. Das Fenster „Wie soll geplant werden?“ hat **Verbessern** vorgewählt; so
 lassen und **Planen**. Etwa 40 Sekunden.
 
-**Sagen:** „Verbessern beginnt beim jetzigen Plan. Ist ein Plan schon ausgehängt, nimmt man Nur Lücken füllen: Dann
-bleibt jeder Dienst, wie er ist.“
+**Was man hier sieht:** Verbessern beginnt beim jetzigen Plan. Ist ein Plan schon ausgehängt, nimmt man Nur Lücken
+füllen: Dann bleibt jeder Dienst, wie er ist.
 
 ### 8. Wünsche ansehen
 
 **Klicken:** **Wünsche ansehen** (oben neben **Ausgeben**). Bei **Person** „Steinmayr Jakob“ wählen: beide Tage
 **erfüllt**. Dann „Lärchenauer Katharina“: V2 am 28. **erfüllt**. **Im Plan zeigen** springt zur Zelle.
 
-**Sagen:** „Jeder Wunsch mit seinem Ergebnis, und wenn er nicht erfüllt ist, warum: Abwesenheit, Vorgabe, oder
-Bedarf und Regeln gingen vor.“
+**Was man hier sieht:** jeder Wunsch mit seinem Ergebnis, und wenn er nicht erfüllt ist, warum: Abwesenheit,
+Vorgabe, oder Bedarf und Regeln gingen vor.
 
 ### 9. Zwei Dienste tauschen
 
@@ -150,7 +150,8 @@ Person aus demselben Bereich am selben Tag. Das Fenster **Dienste tauschen** zei
 Stunden beider Personen gegen ihr Ziel und was an Regelverstößen oder Nachteilen dazukäme oder wegfiele.
 **Tauschen**.
 
-**Sagen:** „Ein Tausch ist ein Schritt. Bevor er gespeichert ist, sieht man, was er für beide bedeutet.“
+**Was man hier sieht:** Ein Tausch ist ein Schritt. Bevor er gespeichert ist, zeigt das Fenster, was er für beide
+bedeutet.
 
 Ein Tausch in eine Schicht, die für eine Person gesperrt ist, geht trotzdem: Die Vorschau zeigt den Verstoß rot
 (mit dem Code der Schicht, etwa A2), und die Überschrift wird danach rot. Das ist ein guter Moment für
@@ -161,8 +162,8 @@ Ein Tausch in eine Schicht, die für eine Person gesperrt ist, geht trotzdem: Di
 **Klicken:** Eine Zelle anklicken, **Fixieren**. Die Meldung unten lautet „Geändert und gespeichert: …“ (sie sagt
 nicht „fixiert“); die Zelle ist danach eingerahmt.
 
-**Sagen:** „Fixiert heißt: Jede neue Planung lässt diesen Dienst, wie er ist. Alles, was man von Hand setzt, ist
-fixiert.“
+**Was man hier sieht:** Fixiert heißt: Jede neue Planung lässt diesen Dienst, wie er ist. Alles, was man von Hand
+setzt, ist fixiert.
 
 ### 11. Prüfen
 
@@ -170,13 +171,14 @@ fixiert.“
 offene Dienste“ oder was zuerst zu tun ist), darunter Regelverstöße, Lücken mit **Wer kann einspringen?**
 und die Kennzahlen.
 
-**Sagen:** „Vor dem Aushang sagt Prüfen, ob noch etwas offen ist, und bei einer Lücke, wer einspringen kann.“
+**Was man hier sieht:** Vor dem Aushang sagt Prüfen, ob noch etwas offen ist, und bei einer Lücke, wer einspringen
+kann.
 
 ### 12. Exportieren
 
 **Klicken:** **Ausgeben**, **Export XLSX** (oder **Drucken**).
 
-**Sagen:** „Der Plan geht als Excel-Datei, CSV oder JSON hinaus, oder gedruckt auf A4 quer.“
+**Was man hier sieht:** Der Plan geht als Excel-Datei, CSV oder JSON hinaus, oder gedruckt auf A4 quer.
 
 Nach einem Export wählt **Planen** „Nur Lücken füllen“ vor, weil der Plan dann als ausgehängt gilt. Deshalb nach
 dem Export nicht mehr neu planen, oder bewusst **Verbessern** wählen.
@@ -185,8 +187,8 @@ dem Export nicht mehr neu planen, oder bewusst **Verbessern** wählen.
 
 **Klicken:** **Einstellungen → Für Fachleute**, **Datensatz exportieren**.
 
-**Sagen:** „Der Datensatz enthält Stammdaten und Eingaben zum Weitergeben oder Zurückholen. Die vollständige
-Sicherung ist am eigenen Rechner eine Kopie zweier Ordner, am Server sichert die IT die Datenbank.“
+**Was man hier sieht:** Der Datensatz enthält Stammdaten und Eingaben zum Weitergeben oder Zurückholen. Die
+vollständige Sicherung ist am eigenen Rechner eine Kopie zweier Ordner, am Server sichert die IT die Datenbank.
 
 Einen Knopf für die vollständige Sicherung gibt es noch nicht; die Seite und
 [Was die Dateien enthalten](anleitung/daten.md#was-die-dateien-enthalten) sagen, was wohin gehört.
@@ -194,10 +196,10 @@ Einen Knopf für die vollständige Sicherung gibt es noch nicht; die Seite und
 ## Wenn etwas schiefgeht
 
 - **Kein Netz:** Das Programm am eigenen Rechner braucht keines, auch die **Anleitung** hinter dem **?** oben rechts geht ohne Internet.
-  Für die Vorführung am Server braucht der Rechner Zugang zum Server; ohne ihn das Programm am eigenen Rechner
+  Für den Rundgang am Server braucht der Rechner Zugang zum Server; ohne ihn das Programm am eigenen Rechner
   zeigen, der Ablauf ist derselbe.
 - **Das Planen dauert lange:** Die Zeile über dem Plan zählt weiter; „zuletzt besser vor …“ zeigt, dass er noch
-  Fortschritte macht. Die Zeit für eine Frage aus dem Publikum nutzen. Nach zwei Minuten **Stopp**: Der beste Stand
+  Fortschritte macht. Nach zwei Minuten **Stopp**: Der beste Stand
   bis dahin bleibt, eine Lücke dabei ist dann gelb und ein guter Anlass für **Wer kann einspringen?** Wer sichergehen
   will, bereitet einen zweiten Datenordner vor, der schon bis zum Plan durchgespielt ist, und startet bei Bedarf mit
   ihm.
