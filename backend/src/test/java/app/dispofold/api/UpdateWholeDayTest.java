@@ -4,6 +4,7 @@ import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.nullValue;
 
 import java.time.Duration;
 import java.time.YearMonth;
@@ -122,14 +123,13 @@ class UpdateWholeDayTest {
         given().post("/api/plans/" + month + "/finalize").then().statusCode(200);
         try {
             Object cells = given().get("/api/plans/" + month).then().extract().path("plan.assignments");
-            int stored = given().get("/api/plans/" + month).then().extract().path("hardViolations");
             Object history = given().get("/api/dataset").then().extract().path(
                     "history.findAll { it.month == '" + month + "' }");
 
             // the update: vacation without a setting protects the whole day
             withoutSetting("U");
             given().get("/api/plans/" + month).then().body("plan.status", equalTo("CLOSED"))
-                    .body("stale", equalTo(false)).body("hardViolations", equalTo(stored));
+                    .body("stale", equalTo(false)).body("hardViolations", nullValue());
             assertThat((Object) given().get("/api/plans/" + month).then().extract().path("plan.assignments"))
                     .isEqualTo(cells);
             assertThat((Object) given().get("/api/dataset").then().extract().path(
@@ -140,5 +140,39 @@ class UpdateWholeDayTest {
         } finally {
             given().post("/api/plans/" + month + "/reopen").then().statusCode(200);
         }
+    }
+
+    @Test
+    void theStateGivesTheStoredCountOfHardViolationsOnlyWhileItIsTheCurrentOne() throws Exception {
+        YearMonth month = YearMonth.of(2052, 9);
+        // no type protecting the whole day; the vacation is there before the plan, so the planning inputs stay
+        load(month, false, false);
+        long revision = given().get("/api/periods/" + month).then().extract().jsonPath().getLong("revision");
+        String period = "{\"month\":null,\"absences\":[{\"personId\":\"P0002\",\"date\":\"" + month.atDay(11)
+                + "\",\"typeCode\":\"U\"}],\"wishes\":[],\"fixed\":[],\"previousDuties\":[]}";
+        given().contentType(ContentType.JSON).header("If-Match", revision).body(period)
+                .put("/api/periods/" + month).then().statusCode(200);
+        given().contentType(ContentType.JSON).body("{\"timeLimitSeconds\":2}").post("/api/plans/" + month + "/solve")
+                .then().statusCode(202);
+        await().atMost(Duration.ofSeconds(30))
+                .until(() -> !given().get("/api/plans/" + month).then().extract().<Boolean>path("solving"));
+        // a night into the vacation, counted on the rules as they are: no hit, the stored count is the current one
+        cell(month, new PlanAssignment("P0002", month.atDay(10), "DR-N", false, true));
+        assertThat(matches(month)).isZero();
+        given().get("/api/plans/" + month).then().body("hardViolations", equalTo(0));
+
+        // the update: vacation protects the whole day; the analysis counts the hit, the state gives no stale 0
+        withoutSetting("U");
+        assertThat(matches(month)).isPositive();
+        given().get("/api/plans/" + month).then().body("stale", equalTo(true)).body("hardViolations", nullValue());
+        // closed as it is, still no stale count; the plan keeps its stored number for the saved plan
+        given().post("/api/plans/" + month + "/finalize").then().statusCode(200);
+        try {
+            given().get("/api/plans/" + month).then().body("plan.status", equalTo("CLOSED"))
+                    .body("hardViolations", nullValue());
+        } finally {
+            given().post("/api/plans/" + month + "/reopen").then().statusCode(200);
+        }
+        given().get("/api/plans/" + month).then().body("hardViolations", nullValue());
     }
 }
