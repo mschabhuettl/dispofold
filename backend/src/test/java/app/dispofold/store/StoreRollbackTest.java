@@ -11,6 +11,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import javax.sql.DataSource;
@@ -25,6 +26,7 @@ import app.dispofold.model.Period;
 import app.dispofold.model.Plan;
 import app.dispofold.model.PlanStatus;
 import app.dispofold.store.FailingConnections.Fault;
+import io.agroal.api.AgroalDataSource;
 import io.quarkus.arc.ClientProxy;
 import io.quarkus.test.junit.QuarkusTest;
 
@@ -37,6 +39,9 @@ class StoreRollbackTest {
 
     @Inject
     Store store;
+
+    @Inject
+    AgroalDataSource pool;
 
     final List<Long> broken = new CopyOnWriteArrayList<>();
 
@@ -121,13 +126,20 @@ class StoreRollbackTest {
                 store.savePeriod(period("2041-09"));
                 throw new IllegalStateException("forced");
             })).hasMessage("forced");
-            // the next call on the same thread gets a working connection, not the closed one
+            // the next call on the same thread gets a working connection, not the closed one, and so does another
             assertThat(store.period(YearMonth.parse("2041-09"))).isPresent();
+            assertThat(CompletableFuture.supplyAsync(() -> store.period(YearMonth.parse("2041-09"))).get())
+                    .isPresent();
         }
         ClientProxy.unwrap(store).dataSource = was;
         // more than the pool holds (20): had one of them stayed taken, the pool would have run dry
         store.savePeriod(period("2041-09"));
         assertThat(broken).hasSize(50);
         await().atMost(Duration.ofSeconds(10)).until(() -> FailingConnections.sessions() <= before);
+    }
+
+    @Test
+    void thePoolChecksEveryConnectionBeforeHandingItOut() {
+        assertThat(pool.getConfiguration().connectionPoolConfiguration().validateOnBorrow()).isTrue();
     }
 }
