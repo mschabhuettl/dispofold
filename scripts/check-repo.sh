@@ -9,6 +9,8 @@
 # 7. No private domain, LAN address or account name of the owner's own hosting (only exception: the maintainer line
 #    of the AUR package, which names the commits' address; self-test: test-check-repo.sh).
 # 8. No company agreement named as the source of a value in user-facing text (self-test: test-check-repo.sh).
+# 9. Every apt-get update in .github/ comes right after scripts/ci/apt-sources.sh, which first removes the package
+#    sources of the runner image outside the Ubuntu archive (issue #69; self-test: test-check-repo.sh).
 # The search patterns use character classes so that this file does not match itself.
 set -euo pipefail
 export LC_ALL=C.UTF-8
@@ -123,6 +125,17 @@ fi
 maintainer='^packaging/aur/[^/:]+/PKGBUILD:1:# Maintainer: Matthias Schabhüttl <matthias@matthias[s]chabhuettl\.com>$'
 if git grep -I -n -i -E "$private" | grep -v -E "$maintainer"; then
   echo "Private hosts or account in tracked files"; fail=1
+fi
+
+# the line before each apt-get update (comments and blank lines skipped) runs scripts/ci/apt-sources.sh
+# shellcheck disable=SC2016 # the variables are awk's
+apt=$(git ls-files -z -- '.github/*.yml' '.github/*.yaml' | xargs -0 -r awk '
+  FNR == 1 { prev = "" }
+  /^[[:space:]]*#/ { next }
+  /apt-get +update/ && prev !~ /scripts\/ci\/apt-sources\.sh/ { print FILENAME ":" FNR ": " $0 }
+  NF { prev = $0 }')
+if [ -n "$apt" ]; then
+  echo "$apt"; echo "apt-get update without scripts/ci/apt-sources.sh right before it"; fail=1
 fi
 
 if [ "$fail" -ne 0 ]; then
