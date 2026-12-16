@@ -410,8 +410,13 @@ class BackupResourceTest {
 
     @Test
     void aContentInAnotherEncodingThanUtf8IsRefused() throws Exception {
-        BackupFile.Header h = new BackupFile.Header(Instant.parse("2027-01-02T08:00:00Z"), "0.1.0", "1", "server",
-                Map.of());
+        // a check loads into the auxiliary schema: the schema of this program, every table with no rows
+        Map<String, Long> empty = new java.util.TreeMap<>();
+        try (java.sql.Connection c = dataSource.getConnection()) {
+            BackupTables.tables(c, c.getSchema()).forEach(t -> empty.put(t, 0L));
+        }
+        BackupFile.Header h = new BackupFile.Header(Instant.parse("2027-01-02T08:00:00Z"), "0.1.0",
+                schema.programVersion(), "server", empty);
         String json = "{\"tables\":[]}";
         byte[] bom = { (byte) 0xEF, (byte) 0xBB, (byte) 0xBF };
         Map<String, byte[]> contents = new java.util.LinkedHashMap<>();
