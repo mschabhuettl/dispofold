@@ -79,8 +79,8 @@ ist.
 Scheitert etwas beim Wiederherstellen, bleiben die bisherigen Daten unverändert. Während Dispofold die Daten
 ersetzt, warten Änderungen von anderen Seiten bis zu 30 Sekunden; danach speichert Dispofold sie nicht und bittet,
 die Seite neu zu laden. Bricht die Verbindung ab, während die Daten ersetzt werden, ist offen, ob das
-Wiederherstellen fertig wurde, auch wenn der Browser einen Fehler zeigt: dann die Seite neu laden und nachsehen,
-welche Daten da sind (oder die Sicherung noch einmal prüfen), statt einfach noch einmal wiederherzustellen.
+Wiederherstellen fertig wurde: dann nicht noch einmal starten, sondern die Seite neu laden und nachsehen, welche
+Daten da sind; erst wenn noch die alten da sind, noch einmal wiederherstellen.
 Ein Plan, der gerade berechnet wird, verhindert das Wiederherstellen; Pläne, die in der Sicherung gerade berechnet
 wurden, sind danach angehalten. Eine Sicherung aus einer älteren Version bringt Dispofold beim
 Wiederherstellen auf den eigenen Stand.
@@ -99,6 +99,7 @@ Wiederherstellen auf den eigenen Stand.
 | Gerade läuft eine andere Sicherung, Prüfung oder Änderung der Daten. | Es läuft immer nur eine Sicherung, Prüfung oder Wiederherstellung | gleich noch einmal versuchen |
 | Ein Plan wird gerade berechnet. … | Während einer Planung lässt sich nicht wiederherstellen | die Planung abwarten oder im Dienstplan stoppen, dann noch einmal |
 | Im Ordner für Sicherungen (…) ist kein Platz mehr. | Für die Datei ist auf dem Rechner oder Server kein Platz; im Programm am eigenen Rechner auch für die Sicherung der bisherigen Daten vor dem Wiederherstellen (geändert wurde dann nichts) | im genannten Ordner Platz schaffen (eine Sicherung braucht bis 1 GiB, das Wiederherstellen kurz mehr) und noch einmal versuchen; am Server die IT fragen |
+| Die Verbindung brach ab, während Dispofold die Daten ersetzte. Ob das Wiederherstellen fertig wurde, ist offen. … | Beim Wiederherstellen kam keine Antwort mehr, etwa weil die Verbindung abbrach oder ein Proxy aufgab | **Neu laden** und nachsehen, welche Daten da sind; erst wenn noch die alten da sind, noch einmal wiederherstellen |
 | Gerade werden Daten aus einer Sicherung wiederhergestellt. … | Eine Änderung kam, während jemand wiederherstellte; sie ist nicht gespeichert | die Seite neu laden und die Änderung danach noch einmal machen |
 | Die Sicherung der bisherigen Daten ließ sich nicht schreiben. | Im Programm am eigenen Rechner: der Datenordner ist voll oder schreibgeschützt; geändert wurde nichts | im Datenordner Platz schaffen oder seine Schreibrechte prüfen, dann noch einmal |
 | Der Benutzer der Datenbank darf kein Schema anlegen. … | Nur am Server mit eigener Datenbank: Prüfen und Wiederherstellen brauchen das Recht `CREATE` auf die Datenbank | die angezeigte Anweisung (etwa `GRANT CREATE ON DATABASE dienstplanung TO dienstplanung;`) mit **Anweisung kopieren** an die IT geben, die die Datenbank verwaltet; danach noch einmal (siehe [Betrieb](../betrieb.md)) |
