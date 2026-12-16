@@ -59,6 +59,8 @@ jobs:
           echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
   ci:
     uses: ./.github/workflows/ci.yml
+    with:
+      release: true
   draft:
     needs: [version, ci]
     runs-on: ubuntu-latest
@@ -89,21 +91,17 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.m2/repository
-          key: maven-image-seed-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
-          restore-keys: setup-java-${{ runner.os }}-
-      - name: Cache of the Maven of the wrapper (a download per job failed now and then)
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.m2/wrapper/dists
-          key: maven-wrapper-${{ runner.os }}-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
       - name: Maven of the wrapper (with retries)
         run: scripts/fetch-maven.sh
       - name: Maven repository for the image build
         working-directory: backend
-        run: ./mvnw -B dependency:go-offline package -DskipTests
+        run: |
+          for try in 1 2 3 4 5; do
+            ./mvnw -B dependency:go-offline package -DskipTests && exit 0
+            [ "$try" = 5 ] && exit 1
+            echo "Maven failed (try $try of 5), again in $((try * 30)) s"
+            sleep $((try * 30))
+          done
       - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
         with:
           platforms: arm64
@@ -285,16 +283,6 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Cache of the Maven of the wrapper (a download per job failed now and then)
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.m2/wrapper/dists
-          key: maven-wrapper-${{ runner.os }}-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
-      - name: Maven repository from the cache (Maven Central answered 429 now and then)
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.m2/repository
-          key: maven-desktop-${{ runner.os }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties', 'scripts/desktop/package.sh') }}
       - name: Maven of the wrapper (with retries)
         run: scripts/fetch-maven.sh
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -369,16 +357,6 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Cache of the Maven of the wrapper (a download per job failed now and then)
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.m2/wrapper/dists
-          key: maven-wrapper-${{ runner.os }}-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
-      - name: Maven repository from the cache (Maven Central answered 429 now and then)
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.m2/repository
-          key: maven-desktop-${{ runner.os }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties', 'scripts/desktop/package.sh') }}
       - name: Maven of the wrapper (with retries)
         run: scripts/fetch-maven.sh
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -1023,6 +1001,7 @@ jobs:
           distribution: temurin
           java-version: "21"
       - name: Cache of the Maven of the wrapper (a download per job failed now and then)
+        if: ${{ !inputs.publish }} # the release fetches it fresh (scripts/fetch-maven.sh, with retries)
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.m2/wrapper/dists
@@ -1087,6 +1066,7 @@ jobs:
           distribution: temurin
           java-version: "21"
       - name: Cache of the Maven of the wrapper (a download per job failed now and then)
+        if: ${{ !inputs.publish }} # the release fetches it fresh (scripts/fetch-maven.sh, with retries)
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.m2/wrapper/dists
@@ -1412,6 +1392,7 @@ jobs:
           distribution: temurin
           java-version: "21"
       - name: Cache of the Maven of the wrapper (a download per job failed now and then)
+        if: ${{ !inputs.publish }} # the release fetches it fresh (scripts/fetch-maven.sh, with retries)
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.m2/wrapper/dists
@@ -1421,7 +1402,7 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.m2/repository
-          key: maven-desktop-${{ runner.os }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties', 'scripts/desktop/package.sh') }}
+          key: maven-desktop-${{ runner.os }}-${{ hashFiles('backend/pom.xml') }}
       - name: Maven of the wrapper (with retries)
         run: scripts/fetch-maven.sh
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0

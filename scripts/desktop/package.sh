@@ -35,16 +35,17 @@ esac
 
 # 1. Interface and desktop build of the backend (H2, loopback, launcher jar)
 (cd "$ROOT/frontend" && npm ci --no-audit --no-fund && npm run build)
-# Maven Central sometimes answers 429 (too many requests): up to three tries with a pause, the last one's exit code
-# counts (Maven does not keep a 429 in the local repository, so a retry downloads again)
-for try in 1 2 3; do
+# Maven Central sometimes answers 429 (too many requests) or is away for a minute or two: up to five tries, the pauses
+# growing to 120 s (5 minutes in all), the last one's exit code counts (Maven does not keep a 429 in the local
+# repository, so a retry downloads again)
+for try in 1 2 3 4 5; do
   code=0
   (cd "$ROOT/backend" && ./mvnw -B -q package -DskipTests -Dquarkus.profile=desktop \
     -Dquarkus.application.version="$VERSION" \
     ${DISPOFOLD_UPDATE_PUBLIC_KEY:+-Ddispofold.update.public-key="$DISPOFOLD_UPDATE_PUBLIC_KEY"}) || code=$?
   [ "$code" = 0 ] && break
-  [ "$try" = 3 ] && exit "$code"
-  echo "Maven failed (try $try of 3), again in $((try * 30)) s"
+  [ "$try" = 5 ] && exit "$code"
+  echo "Maven failed (try $try of 5), again in $((try * 30)) s"
   sleep $((try * 30))
 done
 
