@@ -59,6 +59,8 @@ jobs:
           echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
   ci:
     uses: ./.github/workflows/ci.yml
+    with:
+      release: true
   draft:
     needs: [version, ci]
     runs-on: ubuntu-latest

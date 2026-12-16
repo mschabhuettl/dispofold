@@ -110,6 +110,8 @@ jobs:
   # All checks of the CI must pass before anything is published.
   ci:
     uses: ./.github/workflows/ci.yml
+    with:
+      release: true
 
   draft:
     # The release exists only as a draft until every job below has uploaded its files.

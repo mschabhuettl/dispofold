@@ -5,10 +5,11 @@ ignores the case of secret names) may appear in .github/workflows/release.yml in
 no other workflow (*.yml, *.yaml). Anything that hands more than named secrets to code is refused everywhere:
 `secrets: inherit`, and in an expression `secrets` not followed by .NAME or ['NAME'] (toJSON(secrets),
 secrets[<expression>], secrets.*, a bare secrets).
-No cache of Maven (~/.m2/repository, ~/.m2/wrapper) in the workflows that build what a release ships (SHIPPING):
-other runs fill such a cache, so a release builds from fresh downloads. Only where it is off in the release: the step
-with `if: ${{ !inputs.publish }}` (the release calls with publish), or a job that does not run when called
-(`inputs.version == ''` in its condition).
+No cache of Maven (~/.m2/repository, ~/.m2/wrapper, the Flatpak lists' ~/flatpak-m2) in the workflows that build
+what a release ships (SHIPPING): other runs fill such a cache, so a release builds from fresh downloads. Only where it
+is off in the release: the step with `if: ${{ !inputs.publish }}` or `if: ${{ !inputs.release }}` (the release calls
+with publish, the CI and the Flatpak with release), or a job that does not run when called (`inputs.version == ''` in
+its condition).
 Usage: scripts/release/check-key-jobs.py [--self-test]"""
 import pathlib
 import re
@@ -16,8 +17,8 @@ import sys
 import tempfile
 
 KEY = "PACKAGES_GPG_KEY"
-SHIPPING = {"release.yml", "desktop-packages.yml", "appimage.yml", "msix.yml", "snap.yml"}
-BRANCH_ONLY = "!inputs.publish"
+SHIPPING = {"release.yml", "desktop-packages.yml", "appimage.yml", "msix.yml", "snap.yml", "flatpak.yml"}
+BRANCH_ONLY = ("!inputs.publish", "!inputs.release")
 NOT_CALLED = "inputs.version == ''"
 ALLOWED = {("release.yml", "package-repo")}
 JOB = re.compile(r"""^  (["']?)([A-Za-z0-9_-]+)\1:\s*(#.*)?$""")
@@ -76,8 +77,8 @@ def maven_caches(wf):
             step.append(nxt)
         code = [l for l in step if not l.lstrip().startswith("#")]
         cache = any(re.search(r"\buses:\s*actions/cache\b", l) for l in code)
-        repo = any(re.search(r"\.m2/(repository|wrapper)", l) for l in code)
-        off = not called or any(re.match(r"^\s*(- )?if:", l) and BRANCH_ONLY in l for l in code)
+        repo = any(re.search(r"\.m2/(repository|wrapper)|flatpak-m2", l) for l in code)
+        off = not called or any(re.match(r"^\s*(- )?if:", l) and any(b in l for b in BRANCH_ONLY) for l in code)
         if cache and repo and not off:
             problems.append(f"{wf.name}:{n + 1}: a cache of Maven in a workflow that builds for the release")
     return problems
@@ -129,6 +130,13 @@ def self_test():
             "    if: github.event_name == 'workflow_dispatch' && inputs.version == ''\n    steps:\n"
             "      - uses: actions/cache@abc\n        with:\n          path: ~/.m2/wrapper/dists\n"
             "  c:\n    steps:\n      - uses: actions/cache@abc\n        with:\n          path: ~/.m2/wrapper/dists\n", True),
+        "the Flatpak's wrapper cache on in the release": ("flatpak.yml", "jobs:\n  b:\n    steps:\n"
+            "      - uses: actions/cache@abc\n        with:\n          path: ~/.m2/wrapper/dists\n", True),
+        "the Flatpak's wrapper cache, off in the release": ("flatpak.yml", "jobs:\n  b:\n    steps:\n"
+            "      - if: ${{ !inputs.release }}\n        uses: actions/cache@abc\n        with:\n"
+            "          path: ~/.m2/wrapper/dists\n", False),
+        "the Flatpak lists' Maven repository on in the release": ("flatpak.yml", "jobs:\n  b:\n    steps:\n"
+            "      - id: m2\n        uses: actions/cache/restore@abc\n        with:\n          path: ~/flatpak-m2\n", True),
         "the wrapper's cache in the CI": ("ci.yml", "jobs:\n  b:\n    steps:\n"
             "      - uses: actions/cache@abc\n        with:\n          path: ~/.m2/wrapper/dists\n", False),
         "a Maven repository cache in the CI": ("ci.yml", "jobs:\n  b:\n    steps:\n"

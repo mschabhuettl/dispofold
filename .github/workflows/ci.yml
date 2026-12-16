@@ -6,6 +6,12 @@ on:
     branches: ["**"]
   pull_request:
   workflow_call:
+    inputs:
+      release:
+        description: called by the release (tag or dry run), whose Flatpak bundles it builds
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -836,3 +842,5 @@ jobs:
   flatpak:
     # The Flatpak built from source without network, linted and self-tested (flatpak.yml; the release publishes it)
     uses: ./.github/workflows/flatpak.yml
+    with:
+      release: ${{ inputs.release == true }}
