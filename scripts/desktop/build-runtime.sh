@@ -34,7 +34,7 @@ jdk_home() {
   if [ ! -f "$dir/.ok" ]; then
     mkdir -p "$CACHE"
     file="$CACHE/$1.$ext"
-    [ -f "$file" ] && [ "$(sha256 "$file")" = "$sum" ] || curl -fsSL -o "$file" "$BASE/$os/$arch/jdk/hotspot/normal/eclipse"
+    [ -f "$file" ] && [ "$(sha256 "$file")" = "$sum" ] || curl -fsSL --retry 3 --retry-delay 20 -o "$file" "$BASE/$os/$arch/jdk/hotspot/normal/eclipse"
     if [ "$(sha256 "$file")" != "$sum" ]; then
       echo "SHA-256 of the $1 JDK does not match the pinned value" >&2; rm -f "$file"; exit 1
     fi
