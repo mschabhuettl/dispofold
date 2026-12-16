@@ -76,6 +76,7 @@ export default async function run({ base, browser, check, shots }) {
   // Für Fachleute: the plugin's sections Einlesen and Zuordnung, before the core's
   await open(page, '#/fachleute/zuordnung', '#sp5-map-editor');
   check('Zuordnung under Für Fachleute: the editor at its address', page.url().endsWith('#/fachleute/zuordnung'), page.url());
+  check('Zuordnung and Einlesen belong to no month: no month picker', await page.locator('.month-picker').isHidden());
   await open(page, '#/fachleute/einlesen', '#sp5-options');
   check('Einlesen under Für Fachleute: the options, with the way back to Monat einlesen', page.url().endsWith('#/fachleute/einlesen')
     && (await page.getAttribute('#sp5-options-next a', 'href')) === `${T}/monat`, page.url());

@@ -15,9 +15,10 @@ export default {
   texts: TEXTS,
   group: 'data',
   expert: [
-    { id: 'einlesen', label: 'plugin.sp5.expert.einlesen', help: 'uebersicht#optionen', render: renderOptions },
+    // neither the options nor the mapping belong to a month: no month picker
+    { id: 'einlesen', label: 'plugin.sp5.expert.einlesen', help: 'uebersicht#optionen', month: false, render: renderOptions },
     {
-      id: 'zuordnung', label: 'plugin.sp5.tab.zuordnung', help: 'zuordnung',
+      id: 'zuordnung', label: 'plugin.sp5.tab.zuordnung', help: 'zuordnung', month: false,
       render(root, ctx) {
         root.append(h('p.muted', {}, t('plugin.sp5.page.zuordnung')));
         return mappingPage.render(root, ctx);
