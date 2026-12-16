@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Self-test of the company agreement check in scripts/check-repo.sh: the current tree passes, a planted hint in
-# user-facing text fails, the generic sentences stay allowed. Also of the one exception to the private address
+# user-facing text fails, the generic sentences stay allowed. Also of the apt check: apt-get update in a workflow
+# without scripts/ci/apt-sources.sh right before it fails. Also of the one exception to the private address
 # check: allowed only as the first line of an AUR PKGBUILD. Runs in a temporary worktree of HEAD, so that the
 # shared checkout is not touched. The planted words are assembled at run time, so that this file does not contain
 # them.
@@ -68,6 +69,25 @@ for file in docs/anleitung/fragen.md packaging/aur/dispofold-bin/PKGBUILD; do
   fi
   git checkout -q -- "$file"
 done
+
+# apt-get update in a workflow only right after scripts/ci/apt-sources.sh; another line in between fails too.
+apt_message="apt-get update without scripts/ci/apt-sources.sh right before it"
+# shellcheck disable=SC2016 # $GITHUB_WORKSPACE is written into the workflow as it is
+apt_sources='"$GITHUB_WORKSPACE"/scripts/ci/apt-sources.sh'
+for text in '      - run: sudo apt-get update -qq' \
+    "      - run: |\n          $apt_sources\n          echo x\n          sudo apt-get  update"; do
+  printf '%b\n' "$text" >> .github/workflows/flatpak-remote-check.yml
+  if "$ROOT/scripts/check-repo.sh" > "$WORK/out" 2>&1 || ! grep -q "$apt_message" "$WORK/out"; then
+    echo "Not caught in a workflow: $text"; fail=1
+  fi
+  git checkout -q -- .github/workflows/flatpak-remote-check.yml
+done
+printf '%s\n' '      - run: |' "          $apt_sources" '          # the lists' \
+  '          sudo apt-get update -qq' >> .github/workflows/flatpak-remote-check.yml
+if ! "$ROOT/scripts/check-repo.sh" > "$WORK/out" 2>&1; then
+  echo "apt-get update right after the script (a comment between) fails:"; cat "$WORK/out"; fail=1
+fi
+git checkout -q -- .github/workflows/flatpak-remote-check.yml
 
 if [ "$fail" -ne 0 ]; then
   echo "test-check-repo: FAILED"; exit 1

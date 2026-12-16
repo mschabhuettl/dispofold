@@ -39,6 +39,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Tools of the checks
         run: |
+          "$GITHUB_WORKSPACE"/scripts/ci/apt-sources.sh
           sudo apt-get update -qq
           sudo apt-get install -y -qq squashfs-tools xvfb xauth dbus-x11 dbus-user-session jq imagemagick
       - name: A user session, as on a desktop (snapd tracks a program in a scope of the user's systemd)
