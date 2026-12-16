@@ -23,6 +23,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.jboss.logging.Logger;
 
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -45,6 +46,8 @@ public class RestoreService {
 
     /** Tests only: runs after the real tables are emptied and before the restored rows are in. */
     static volatile Runnable failpoint;
+
+    private static final Logger LOG = Logger.getLogger(RestoreService.class);
 
     /** One restore at a time: there is one auxiliary schema. */
     private final ReentrantLock restoring = new ReentrantLock();
@@ -70,6 +73,11 @@ public class RestoreService {
     @ConfigProperty(name = "dispofold.backup.auto-dir")
     Optional<Path> autoDir;
 
+    static BackupException solving() {
+        return new BackupException("backup.solving", Map.of(),
+                "Ein Plan wird gerade berechnet; erst danach lässt sich wiederherstellen");
+    }
+
     static BackupException busy() {
         return new BackupException("backup.busy", Map.of(),
                 "Gerade werden Daten geändert; bitte gleich noch einmal wiederherstellen");
@@ -88,6 +96,10 @@ public class RestoreService {
             throw busy();
         }
         try {
+            // before the upload: a running solve would refuse it only at the end
+            if (plans.solvingAny()) {
+                throw solving();
+            }
             Path file = backups.tempFile("wiederherstellen-");
             try {
                 BackupService.receive(body, file);
@@ -107,23 +119,38 @@ public class RestoreService {
                 if (!loaded.equals(new TreeMap<>(header.tables()))) {
                     throw BackupFile.invalid("Zeilenzahl");
                 }
-                try (Store.Exclusive alone = store.exclusive().orElseThrow(RestoreService::busy)) {
+                // a solve holds the lock only at its start and end: in between it is refused by name
+                try (Store.Exclusive alone = store.exclusive()
+                        .orElseThrow(() -> plans.solvingAny() ? solving() : busy())) {
                     if (plans.solvingAny()) {
-                        throw new BackupException("backup.solving", Map.of(),
-                                "Ein Plan wird gerade berechnet; erst danach lässt sich wiederherstellen");
+                        throw solving();
                     }
                     String kept = keep(password);
                     copy();
                     alone.restored();
-                    plans.stopInterrupted();
+                    // the data are restored: what follows may not turn the answer into an error
+                    try {
+                        plans.stopInterrupted();
+                    } catch (RuntimeException e) {
+                        LOG.warn("restored, but the steps after it failed", e);
+                    }
                     Map<String, Object> result = BackupService.result(header, true);
                     result.put("tables", new TreeMap<>(header.tables()));
                     result.put("autoBackup", kept);
                     return result;
                 }
             } finally {
-                Files.deleteIfExists(file);
-                schema.drop();
+                // both always, and neither hides the failure that brought us here
+                try {
+                    Files.deleteIfExists(file);
+                } catch (IOException e) {
+                    LOG.warn("the temporary file of a restore was not deleted", e);
+                }
+                try {
+                    schema.drop();
+                } catch (SQLException | RuntimeException e) {
+                    LOG.warn("the auxiliary schema of a restore was not dropped", e);
+                }
             }
         } finally {
             restoring.unlock();

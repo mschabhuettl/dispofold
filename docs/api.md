@@ -441,7 +441,6 @@ Nur für `planner`. Format der Datei: `docs/datenformat.md`, „Vollsicherung“
 |---|---|---|
 | `POST` | `/api/backup` | Body `{ "password" }` (mindestens 12 Zeichen): Datei-Download `Dispofold-Sicherung-<JJJJ-MM-TT-HHMM>.dfsicherung` mit allen Daten, aus einem Stand der Datenbank (das Programm läuft weiter); das Passwort speichert Dispofold nirgends |
 | `POST` | `/api/backup/check` | prüft eine Sicherung und ändert nichts. Body: die Datei (`application/octet-stream`, bis 1 GiB); Header `Dispofold-Password`: das Passwort als Base64 seiner UTF-8-Bytes, ohne ihn nur der Kopf. Antwort `{ "format", "version", "created", "program", "schema", "edition", "verified", "tables": { "<Tabelle>": n } }`; `verified`: mit Passwort alle Blöcke geprüft, nur dann mit `tables` |
-
 | `POST` | `/api/backup/restore` | ersetzt alle Daten durch die einer Sicherung. Body und Header wie bei `check`, das Passwort ist Pflicht. Antwort wie bei `check` (immer `verified: true`), dazu `autoBackup`: der Name der Sicherung der ersetzten Daten oder `null` (siehe unten) |
 
 Die Rolle wird geprüft, bevor der Body angenommen wird; der Body geht in eine temporäre Datei
@@ -453,8 +452,11 @@ Wiederherstellen:
   Zeilen, dann die Migrationen bis zur Version des Programms. Erst wenn alle Blöcke bis zum letzten geprüft sind und
   die Zeilen je Tabelle zum Kopf passen, ersetzt eine Transaktion die echten Tabellen; scheitert etwas, bleibt der
   alte Stand. Die auf diesem Rechner gewählten Ordner der Erweiterungen bleiben.
-- Jede Revision (Monate, Regeln, Stammdaten) wird über alle bisherigen gehoben: Eine Seite, die vor dem
-  Wiederherstellen geöffnet war, bekommt beim Speichern `409`. Die Seite, die wiederhergestellt hat, lädt neu.
+- Jede Revision (Monate, Regeln, Stammdaten) der Sicherung wird über alle bisherigen gehoben: Eine Seite, die vor
+  dem Wiederherstellen geöffnet war, bekommt beim Speichern mit `If-Match` `409`. Ausgenommen ist nur, was weder
+  vorher noch in der Sicherung gespeichert war (Revision 0): Dort ersetzt das Speichern nichts Wiederhergestelltes.
+  Änderungen am Plan (Tauschen, Fixieren, Abwesenheit im Plan) tragen keine Revision und prüfen das nicht. Die Seite,
+  die wiederhergestellt hat, lädt neu.
 - Pläne, die in der Sicherung gerade berechnet wurden, sind danach angehalten (wie nach einem Neustart).
 - Vorher werden die bisherigen Daten als Sicherung mit demselben Passwort in den Datenordner geschrieben
   (`dispofold.backup.auto-dir`, im Desktop-Programm `daten/vollsicherungen/`), Name

@@ -378,6 +378,7 @@ public class PlanResource {
     @GET
     @Path("export")
     @RolesAllowed("planner")
+    @Writes
     @Produces({ MediaType.APPLICATION_JSON, "text/csv", PlanExporter.XLSX })
     public Response export(@PathParam("month") String month, @QueryParam("format") String format) {
         var ym = ApiErrors.month(month);

@@ -123,14 +123,21 @@ public class Plugins {
     public synchronized JsonNode settings(String id) {
         Plugin p = known(id);
         Optional<PluginRow> row = store.plugin(id);
-        int version = row.map(PluginRow::settingsVersion).orElse(0);
-        JsonNode stored = row.map(r -> read(r.settings())).orElseGet(mapper::createObjectNode);
-        if (version >= p.settingsVersion()) {
-            return stored;
+        if (row.map(PluginRow::settingsVersion).orElse(0) >= p.settingsVersion()) {
+            return row.map(r -> read(r.settings())).orElseGet(mapper::createObjectNode);
         }
-        JsonNode migrated = p.migrateSettings(version, stored);
-        store.savePluginSettings(id, p.settingsVersion(), write(migrated));
-        return migrated;
+        // read again and stored under the store's lock, so that a restore does not land between them
+        return store.writing(() -> {
+            Optional<PluginRow> now = store.plugin(id);
+            int version = now.map(PluginRow::settingsVersion).orElse(0);
+            JsonNode stored = now.map(r -> read(r.settings())).orElseGet(mapper::createObjectNode);
+            if (version >= p.settingsVersion()) {
+                return stored;
+            }
+            JsonNode migrated = p.migrateSettings(version, stored);
+            store.savePluginSettings(id, p.settingsVersion(), write(migrated));
+            return migrated;
+        });
     }
 
     public synchronized void saveSettings(String id, JsonNode settings) {
