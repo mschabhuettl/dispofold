@@ -478,8 +478,12 @@ Wiederherstellen:
   (`dispofold.backup.auto-dir`, im Desktop-Programm `daten/vollsicherungen/`), Name
   `Dispofold-Sicherung-<JJJJ-MM-TT-HHMM>-vor-Wiederherstellen.dfsicherung`. Der Server-Container hat keinen
   beschreibbaren Datenordner: dort gibt es diese Sicherung nicht (`autoBackup: null`), die Oberfläche verlangt
-  vorher den Download einer Sicherung. Von diesen Sicherungen bleiben die neuesten 5 (nach Zeit; andere Dateien im
-  Ordner bleiben unberührt). Scheitert diese Sicherung, ändert sich nichts: mit `backup.noSpace` (kein Platz für
+  vorher den Download einer Sicherung. Danach löscht das Programm im Ordner die
+  älteren dieser Sicherungen, bis die 5 mit der jüngsten Änderungszeit bleiben. Dazu zählt jede gewöhnliche Datei,
+  deren Name dem Muster `Dispofold-Sicherung-JJJJ-MM-TT-HHMM-vor-Wiederherstellen(-n).dfsicherung` folgt, auch eine,
+  die jemand selbst so genannt hat; dieses Muster ist reserviert. Andere Dateien (etwa heruntergeladene Sicherungen
+  ohne `-vor-Wiederherstellen`) und Verknüpfungen bleiben. Das Löschen geschieht so gut es geht: was sich nicht
+  löschen lässt, bleibt liegen (dann auch mehr als 5) und steht im Protokoll. Scheitert diese Sicherung, ändert sich nichts: mit `backup.noSpace` (kein Platz für
   die Datei, auch im Ordner selbst geprüft, bevor sie dort hinkommt) oder
   `backup.valueTooLarge` (ein Wert zu lang für eine Sicherung), sonst `backup.autoFailed`.
 - Abgelehnt mit `409`, solange eine Änderung länger als 5 Sekunden läuft (`backup.busy`; ebenso sofort bei einer

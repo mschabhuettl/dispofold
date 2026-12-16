@@ -308,8 +308,10 @@ class RestoreTest {
 
     @Test
     void pagesOpenBeforeTheRestoreConflictWhenTheySave() throws Exception {
-        // as on a new database, whatever ran before: no rules stored yet
+        // as on a new database, whatever ran before: no rules stored yet; the test stores them before its backup
         sql("delete from rules");
+        given().contentType(ContentType.JSON).body(given().get("/api/rules").then().extract().asString())
+                .put("/api/rules").then().statusCode(200);
         byte[] file = backup();
         String rules = given().get("/api/rules").then().extract().asString();
         long rulesRevision = revision("/api/rules");
