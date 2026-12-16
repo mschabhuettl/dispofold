@@ -114,7 +114,7 @@ final class Supervisor {
                             "lastStarted", state.lastStarted, "command", packageCommand),
                             "Dispofold kann Version " + version + " nicht starten: Die Daten wurden zuletzt mit der"
                             + " neueren Version " + state.lastStarted + " verwendet. Bitte mindestens Version "
-                            + state.lastStarted + " wieder installieren, mit \"" + packageCommand + "\". Die Daten"
+                            + state.lastStarted + " wieder installieren: " + packageCommand + ". Die Daten"
                             + " bleiben unverändert.");
                     return 1;
                 }
