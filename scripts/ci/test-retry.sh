@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Self-test of the retries against outside servers, with stand-ins for the commands and no pauses:
 # scripts/ci/retry.sh (tries and exit code) and scripts/ci/container-packages.sh with apt-get and with dnf (a fresh
-# list before each install, the lists emptied before each try, red with the message after the third failure).
+# list before each install, the lists emptied before each try, red with the message after the third failure) and
+# flatpak/lint.sh (again only when appid-url-not-reachable is the only error).
 # shellcheck disable=SC2016,SC2034,SC2329 # the conditions in single quotes are evaluated by check()
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -79,5 +80,39 @@ rm -f "$WORK/calls"
 code=0
 PATH="$WORK/tools" PACKAGE_PAUSES="0 0" "$ROOT/scripts/ci/container-packages.sh" flatpak > "$WORK/out" 2>&1 || code=$?
 check "neither apt-get nor dnf: red" '[ "$code" = 1 ] && grep -q "neither apt-get nor dnf" "$WORK/out"'
+
+# flatpak/lint.sh: a stand-in of flatpak that prints the linter's answer for its call number (LINT_1, LINT_2, ...;
+# an empty one is a clean lint) and fails with it
+mkdir -p "$WORK/bin-lint"
+cat > "$WORK/bin-lint/flatpak" <<'SH'
+#!/usr/bin/env bash
+echo "$*" >> "$CALLS"
+n=$(wc -l < "$CALLS")
+var=LINT_$n
+[ -n "${!var:-}" ] || exit 0
+printf '%s\n' "${!var}"
+exit 1
+SH
+chmod +x "$WORK/bin-lint/flatpak"
+url='{"errors": ["appid-url-not-reachable"], "info": ["appid-url-not-reachable: Tried https://github.com/x | Status: 504"]}'
+other='{"errors": ["appstream-missing-screenshots"]}'
+both='{"errors": ["appid-url-not-reachable", "appstream-missing-screenshots"]}'
+lint() {
+  rm -f "$WORK/calls"
+  code=0
+  env "$@" PATH="$WORK/bin-lint:$PATH" LINT_PAUSE=0 "$ROOT/flatpak/lint.sh" repo flatpak/repo > "$WORK/out" 2> "$WORK/err" || code=$?
+}
+lint LINT_1="$url" LINT_2="$url" LINT_3="$url" LINT_4="$url"
+check "lint: only appid-url-not-reachable, three tries, red" '[ "$code" = 1 ] && [ "$(calls)" = 3 ] && grep -q "try 2 of 3" "$WORK/err"'
+lint LINT_1="$url"
+check "lint: only appid-url-not-reachable, clean at the second try, green" '[ "$code" = 0 ] && [ "$(calls)" = 2 ]'
+lint LINT_1="$both" LINT_2=
+check "lint: appid-url-not-reachable and another error, red at once" '[ "$code" = 1 ] && [ "$(calls)" = 1 ] && grep -q appstream-missing-screenshots "$WORK/out"'
+lint LINT_1="$other" LINT_2=
+check "lint: another error alone, red at once" '[ "$code" = 1 ] && [ "$(calls)" = 1 ]'
+lint LINT_1="not json" LINT_2=
+check "lint: an answer that is not JSON, red at once" '[ "$code" = 1 ] && [ "$(calls)" = 1 ]'
+lint LINT_1=
+check "lint: clean, once" '[ "$code" = 0 ] && [ "$(calls)" = 1 ] && grep -q "^run --command=flatpak-builder-lint org.flatpak.Builder repo flatpak/repo$" "$WORK/calls"'
 
 exit "$fail"

@@ -23,7 +23,7 @@ builder() {
   flatpak run --env=FLATPAK_BINARY="$(command -v flatpak)" --env=FLATPAK_USER_DIR="$HOME/.local/share/flatpak" \
     --command=flatpak-builder org.flatpak.Builder --user --disable-rofiles-fuse --override-source-date-epoch 1321009871 "$@"
 }
-lint() { flatpak run --command=flatpak-builder-lint org.flatpak.Builder "$@"; }
+lint() { "$ROOT/flatpak/lint.sh" "$@"; }
 
 python3 flatpak/releases.py --check
 for f in maven node cargo; do
