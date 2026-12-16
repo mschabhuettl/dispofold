@@ -20,7 +20,9 @@ export async function render(root, ctx) {
   const desktop = Boolean(ctx.me?.desktop);
   const buttons = [];
   let running = false;
-  let savedHere = false; // a backup of the data as they are was created on this page (needed before a restore on a server)
+  // a backup of the data as they are was downloaded on this page (needed before a restore on a server): creating is
+  // downloading, the file is the answer, so this is set once all of it has arrived and is handed to the browser to save
+  let savedHere = false;
 
   /** Runs one action with the running time in status; the other buttons wait meanwhile. */
   async function run(status, runningText, action) {
@@ -166,7 +168,7 @@ export async function render(root, ctx) {
       const done = h('div.alert', { id: 'backup-restored', role: 'status' },
         h('p', {}, t('fullBackup.restore.done', { duration: duration(result.millis ?? 0), created: createdText(result.created) })),
         result.autoBackup && h('p', {}, t('fullBackup.restore.autoBackup', { file: result.autoBackup })),
-        h('p', {}, t('fullBackup.restore.otherPages')),
+        h('p', {}, desktop ? t('fullBackup.restore.otherPages.desktop') : t('fullBackup.restore.otherPages.server')),
         h('div.toolbar', {}, h('button.btn', { type: 'button', id: 'backup-reload', onclick: () => location.reload() }, t('fullBackup.restore.reload'))));
       status.replaceChildren(done);
       done.scrollIntoView?.({ block: 'nearest' });
