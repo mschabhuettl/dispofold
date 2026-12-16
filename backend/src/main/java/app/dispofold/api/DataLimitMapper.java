@@ -20,4 +20,12 @@ public class DataLimitMapper {
                         "Die Daten wären zu groß zum Speichern. Es wurde nichts gespeichert."))
                 .build();
     }
+
+    @ServerExceptionMapper
+    public Response restoring(Store.RestoringException e) {
+        return Response.status(409).type(MediaType.APPLICATION_JSON)
+                .entity(new ApiErrors.Error("data.restoring", Map.of("seconds", Store.writerWait.toSeconds()),
+                        "Gerade werden Daten wiederhergestellt. Es wurde nichts gespeichert; bitte neu laden."))
+                .build();
+    }
 }

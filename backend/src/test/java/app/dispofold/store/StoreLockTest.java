@@ -181,6 +181,36 @@ class StoreLockTest {
     }
 
     @Test
+    void aRestoreWaitsAFewSecondsForAWriteThatRuns() throws Exception {
+        CountDownLatch inside = new CountDownLatch(1);
+        Future<?> write = pool.submit(() -> store.writing(() -> {
+            inside.countDown();
+            try {
+                Thread.sleep(1000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return null;
+        }));
+        assertThat(inside.await(5, TimeUnit.SECONDS)).isTrue();
+        try (Store.Exclusive restore = store.exclusive().orElseThrow()) {
+            assertThat(write.isDone()).isTrue();
+        }
+    }
+
+    @Test
+    void aWriteWaitsForARestoreOnlySoLong() throws Exception {
+        Store.writerWait = java.time.Duration.ofMillis(300);
+        try (Store.Exclusive restore = store.exclusive().orElseThrow()) {
+            Future<?> write = pool.submit(() -> store.saveRules(Rules.defaults()));
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> write.get(10, TimeUnit.SECONDS))
+                    .hasCauseInstanceOf(Store.RestoringException.class);
+        } finally {
+            Store.writerWait = Store.WRITER_WAIT;
+        }
+    }
+
+    @Test
     void aRestoreCannotStartInsideAWriteOfItsOwnThread() {
         store.writing(() -> {
             assertThat(store.exclusive()).isEmpty();
@@ -192,7 +222,7 @@ class StoreLockTest {
     void theRestoringThreadWritesWhileItHoldsTheLock() throws Exception {
         try (Store.Exclusive restore = store.exclusive().orElseThrow()) {
             // e.g. the plans a backup has as still being solved become stopped
-            assertThat(pool.submit(() -> store.exclusive().isPresent()).get(5, TimeUnit.SECONDS)).isFalse();
+            assertThat(pool.submit(() -> store.exclusive().isPresent()).get(15, TimeUnit.SECONDS)).isFalse();
             store.savePlan(plan(), 0, 0);
             store.transaction(() -> store.savePeriod(period()));
         }
@@ -218,7 +248,8 @@ class StoreLockTest {
     void anExclusiveLockIsGivenOnlyOnceAndThenAgain() throws Exception {
         Optional<Store.Exclusive> first = store.exclusive();
         assertThat(first).isPresent();
-        assertThat(pool.submit(() -> store.exclusive().isPresent()).get(5, TimeUnit.SECONDS)).isFalse();
+        // the second waits its few seconds for the first, then gives up
+        assertThat(pool.submit(() -> store.exclusive().isPresent()).get(15, TimeUnit.SECONDS)).isFalse();
         first.get().close();
         assertThat(pool.submit(() -> {
             try (Store.Exclusive again = store.exclusive().orElseThrow()) {

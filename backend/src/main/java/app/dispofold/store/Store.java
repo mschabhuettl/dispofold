@@ -127,9 +127,24 @@ public class Store {
     /** The wait of a write for a restore: {@link #WRITER_WAIT}, shorter in tests. */
     public static volatile java.time.Duration writerWait = WRITER_WAIT;
 
-    /** Runs a write under the shared lock that a restore takes exclusively; waits while a restore runs. */
+    /** How long a restore waits for the writes that run (they hold the store only briefly). */
+    static final java.time.Duration RESTORE_WAIT = java.time.Duration.ofSeconds(5);
+
+    /** A write that waited {@link #writerWait} for a restore to end; nothing of it ran (409 data.restoring). */
+    public static final class RestoringException extends RuntimeException {
+        public RestoringException() {
+            super("a restore holds the store");
+        }
+    }
+
+    /**
+     * Runs a write under the shared lock that a restore takes exclusively; waits while a restore runs, at most
+     * {@link #writerWait}, else {@link RestoringException}.
+     */
     public <T> T writing(Supplier<T> action) {
-        restoreLock.readLock().lock();
+        if (!acquire(restoreLock.readLock(), writerWait)) {
+            throw new RestoringException();
+        }
         try {
             return action.get();
         } finally {
@@ -160,10 +175,23 @@ public class Store {
 
     /**
      * The store for a restore alone, or empty while a write runs (also one of the calling thread: a restore never
-     * runs inside a write). Never waits.
+     * runs inside a write). Waits {@link #RESTORE_WAIT} for running writes to end; writes that arrive meanwhile wait
+     * behind it.
      */
     public Optional<Exclusive> exclusive() {
-        return restoreLock.writeLock().tryLock() ? Optional.of(new Exclusive()) : Optional.empty();
+        if (restoreLock.getReadHoldCount() > 0) {
+            return Optional.empty();
+        }
+        return acquire(restoreLock.writeLock(), RESTORE_WAIT) ? Optional.of(new Exclusive()) : Optional.empty();
+    }
+
+    private static boolean acquire(java.util.concurrent.locks.Lock lock, java.time.Duration wait) {
+        try {
+            return lock.tryLock(wait.toMillis(), java.util.concurrent.TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
     }
 
     @Inject

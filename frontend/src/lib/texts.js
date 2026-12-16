@@ -1767,6 +1767,7 @@ export const TEXTS = {
   'error.area.unknown': 'Unbekannter Bereich {areaId}.',
   'error.candidates.span': 'Zeitraum ungültig: Von und Bis als Zeitpunkte erwartet, Bis nach Von.',
   'error.export.format': 'Unbekanntes Exportformat.',
+  'error.data.restoring': 'Gerade werden Daten aus einer Sicherung wiederhergestellt. Es wurde nichts gespeichert; bitte die Seite neu laden.',
   'error.data.tooLarge': 'Die Daten wären mit {length} Zeichen zu groß zum Speichern (höchstens {maxValue}, Tabelle {table}). Es wurde nichts gespeichert.',
   'error.backup.passwordShort': 'Das Passwort der Sicherung muss mindestens {min} Zeichen lang sein.',
   'error.backup.passwordLong': 'Das Passwort der Sicherung darf höchstens {max} Byte lang sein (in UTF-8; ein Umlaut zählt zwei).',

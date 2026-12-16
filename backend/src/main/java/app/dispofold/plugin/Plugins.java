@@ -45,6 +45,8 @@ public class Plugins {
 
     private final Map<String, Plugin> plugins = new LinkedHashMap<>();
     private final Map<String, Manifest> manifests = new LinkedHashMap<>();
+    /** The version of the settings of every plugin of this program, hidden ones too. */
+    private final Map<String, Integer> settingsVersions = new LinkedHashMap<>();
     private final Store store;
     private final ObjectMapper mapper;
 
@@ -61,6 +63,7 @@ public class Plugins {
             if (plugins.containsKey(p.id())) {
                 throw new IllegalStateException("two plugins with the id " + p.id());
             }
+            settingsVersions.put(p.id(), p.settingsVersion());
             if (!hiddenIds.contains(p.id())) {
                 plugins.put(p.id(), p);
                 manifests.put(p.id(), m);
@@ -108,6 +111,12 @@ public class Plugins {
 
     public boolean exists(String id) {
         return plugins.containsKey(id);
+    }
+
+    /** The version of the settings of a plugin this program has (hidden ones too); empty for any other id. */
+    public java.util.OptionalInt settingsVersion(String id) {
+        Integer version = settingsVersions.get(id);
+        return version == null ? java.util.OptionalInt.empty() : java.util.OptionalInt.of(version);
     }
 
     private boolean enabled(String id) {

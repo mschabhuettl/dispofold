@@ -96,6 +96,7 @@ public class RestoreService {
         }
         // the turn of every backup, check and restore: one temporary file, one auxiliary schema
         backups.take();
+        long start = System.nanoTime();
         try {
             Path file = backups.tempFile("wiederherstellen-");
             try {
@@ -129,6 +130,7 @@ public class RestoreService {
                     Map<String, Object> result = BackupService.result(header, true);
                     result.put("tables", new TreeMap<>(header.tables()));
                     result.put("autoBackup", kept);
+                    result.put("millis", (System.nanoTime() - start) / 1_000_000);
                     return result;
                 }
             } finally {
@@ -263,7 +265,14 @@ public class RestoreService {
                         + " where id = 1");
                 c.commit();
             } catch (SQLException | RuntimeException e) {
-                c.rollback();
+                // the failure that brought us here is the answer; one of the rollback goes with it
+                try {
+                    c.rollback();
+                } catch (SQLException | RuntimeException rollback) {
+                    e.addSuppressed(rollback);
+                    LOG.error("a restore failed and its rollback too: the database may be closed (H2 after a full"
+                            + " disk keeps it closed); restart Dispofold before anything else", rollback);
+                }
                 throw e;
             }
         }
