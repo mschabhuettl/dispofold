@@ -172,7 +172,12 @@ class BackupResourceTest {
                 + BackupService.fileName(Instant.parse(checked.path("created").asText())) + "\"");
     }
 
-    /** An upload that sends a little and then waits for {@code go}; {@code fail} lets it break off instead. */
+    /**
+     * An upload that sends 64 KiB (more than the 10 KiB Quarkus REST collects before it calls the method) and then
+     * waits for {@code go}; {@code fail} lets it break off instead.
+     */
+    static final int SENT_FIRST = 64 << 10;
+
     static java.util.concurrent.CompletableFuture<java.net.http.HttpResponse<String>> upload(
             java.util.concurrent.CountDownLatch go, boolean fail) {
         java.io.InputStream body = new java.io.InputStream() {
@@ -186,9 +191,9 @@ class BackupResourceTest {
 
             @Override
             public int read(byte[] b, int off, int len) throws java.io.IOException {
-                if (sent < 4096) {
+                if (sent < SENT_FIRST) {
                     // what is there now, so that the client sends it before the wait
-                    int n = Math.min(len, 4096 - sent);
+                    int n = Math.min(len, SENT_FIRST - sent);
                     java.util.Arrays.fill(b, off, off + n, (byte) 'P');
                     sent += n;
                     return n;

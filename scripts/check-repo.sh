@@ -11,6 +11,8 @@
 # 8. No company agreement named as the source of a value in user-facing text (self-test: test-check-repo.sh).
 # 9. Every apt-get update in .github/ comes right after scripts/ci/apt-sources.sh, which first removes the package
 #    sources of the runner image outside the Ubuntu archive (issue #69; self-test: test-check-repo.sh).
+# 10. The Maven of the wrapper has its SHA-256 in maven-wrapper.properties, which scripts/fetch-maven.sh checks the
+#    archive against on every run (self-test: test-check-repo.sh).
 # The search patterns use character classes so that this file does not match itself.
 set -euo pipefail
 export LC_ALL=C.UTF-8
@@ -136,6 +138,10 @@ apt=$(git ls-files -z -- '.github/*.yml' '.github/*.yaml' | xargs -0 -r awk '
   NF { prev = $0 }')
 if [ -n "$apt" ]; then
   echo "$apt"; echo "apt-get update without scripts/ci/apt-sources.sh right before it"; fail=1
+fi
+
+if ! grep -Eq '^distributionSha256Sum=[0-9a-f]{64}$' backend/.mvn/wrapper/maven-wrapper.properties; then
+  echo "backend/.mvn/wrapper/maven-wrapper.properties: no distributionSha256Sum of 64 hex digits"; fail=1
 fi
 
 if [ "$fail" -ne 0 ]; then

@@ -2,7 +2,8 @@
 # Self-test of the company agreement check in scripts/check-repo.sh: the current tree passes, a planted hint in
 # user-facing text fails, the generic sentences stay allowed. Also of the apt check: apt-get update in a workflow
 # without scripts/ci/apt-sources.sh right before it fails. Also of the one exception to the private address
-# check: allowed only as the first line of an AUR PKGBUILD. Runs in a temporary worktree of HEAD, so that the
+# check: allowed only as the first line of an AUR PKGBUILD. Also of the Maven sum: maven-wrapper.properties without
+# distributionSha256Sum fails. Runs in a temporary worktree of HEAD, so that the
 # shared checkout is not touched. The planted words are assembled at run time, so that this file does not contain
 # them.
 set -euo pipefail
@@ -88,6 +89,13 @@ if ! "$ROOT/scripts/check-repo.sh" > "$WORK/out" 2>&1; then
   echo "apt-get update right after the script (a comment between) fails:"; cat "$WORK/out"; fail=1
 fi
 git checkout -q -- .github/workflows/flatpak-remote-check.yml
+
+# maven-wrapper.properties without the SHA-256 of the Maven of the wrapper fails
+sed -i '/^distributionSha256Sum=/d' backend/.mvn/wrapper/maven-wrapper.properties
+if "$ROOT/scripts/check-repo.sh" > "$WORK/out" 2>&1 || ! grep -q "no distributionSha256Sum" "$WORK/out"; then
+  echo "Not caught: maven-wrapper.properties without distributionSha256Sum"; cat "$WORK/out"; fail=1
+fi
+git checkout -q -- backend/.mvn/wrapper/maven-wrapper.properties
 
 if [ "$fail" -ne 0 ]; then
   echo "test-check-repo: FAILED"; exit 1

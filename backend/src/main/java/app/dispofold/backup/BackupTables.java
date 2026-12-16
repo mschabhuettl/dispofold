@@ -90,7 +90,7 @@ public final class BackupTables {
 
     /**
      * Writes the rows of all tables of {@code schema} (see the class), with a cursor in steps of {@value #FETCH}
-     * rows (autocommit is off); a value longer than {@code maxValue} is refused (backup.tooLarge), a column of a
+     * rows (autocommit is off); a value longer than {@code maxValue} is refused (backup.valueTooLarge), a column of a
      * type the format does not know stops the writer.
      */
     static void dump(Connection c, String schema, JsonGenerator g, int maxValue) throws SQLException, IOException {
