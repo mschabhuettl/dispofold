@@ -200,7 +200,7 @@ try {
   await dp.click('#backup-check');
   await dp.waitForSelector('#backup-summary');
   check('desktop: the replaced data are saved first, the confirmation needs no backup made on the page',
-    /daten\/vollsicherungen/.test(await dp.locator('#backup-restore').innerText()) && !(await dp.locator('#backup-restore-confirm').isDisabled()));
+    /daten\/vollsicherungen\)\. Dispofold behält davon die neuesten 5\./.test(await dp.locator('#backup-restore').innerText()) && !(await dp.locator('#backup-restore-confirm').isDisabled()));
   if (shots) await dp.screenshot({ path: join(shots, 'sicherung-15-desktop-zusammenfassung.png'), fullPage: true });
   await dp.check('#backup-restore-confirm');
   await dp.click('#backup-restore-run');
