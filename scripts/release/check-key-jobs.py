@@ -81,7 +81,8 @@ REPO_PATH = re.compile(r"(?<![\w./$-])((?:scripts|flatpak|packaging|tools|backen
 # a file run in a way the checks cannot follow: chmod, eval, sourcing, a ./ command, an interpreter (but python3 -I
 # with inline code); inline shell is not parsed beyond these forms
 RUNS_FILE = re.compile(r"\b(chmod|eval|exec)\b|(^|[;&|(`]|\$\()\s*(\.|source)\s+\S|(^|[;&|(`]|\$\()\s*\./|"
-                       r"(^|[\s;&|(`]|\$\()(bash|sh|zsh|dash|python3?|perl|node|ruby)\b(?!\s+-I\s+-c\b)")
+                       r"(^|[\s;&|(`]|\$\()[\"']?(/usr)?(/bin/)?(bash|sh|zsh|dash|python3?|perl|node|ruby)\b[\"']?"
+                       r"(?!\s+-I\s+-c\s+')")
 # the shells a step of a job with a key or write access may name
 SHELLS = {"bash", "/usr/bin/env -u BASH_ENV -u ENV -u LD_PRELOAD -u LD_LIBRARY_PATH -u LD_AUDIT "
           "PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/bash --noprofile --norc -e -o pipefail {0}"}
@@ -502,6 +503,12 @@ def self_test():
             "      - run: eval \"$(cat x)\"\n", "runs a file in a way not checked here"),
         "another shell in a job of WRITE": ("release.yml", ok_job + "  linux-upload:\n" + W + "    steps:\n"
             "      - shell: bash update/x.sh {0}\n        run: x\n", "a shell not of SHELLS"),
+        "an interpreter by its path": ("release.yml", ok_job + "  linux-upload:\n" + W + "    steps:\n"
+            "      - run: /usr/bin/python3 x\n", "runs a file in a way not checked here"),
+        "a quoted interpreter": ("release.yml", ok_job + "  linux-upload:\n" + W + "    steps:\n"
+            "      - run: |\n          \"bash\" x\n", "runs a file in a way not checked here"),
+        "python3 -I with code from a file": ("release.yml", ok_job + "  linux-upload:\n" + W + "    steps:\n"
+            "      - run: |\n          python3 -I -c \"$(cat f)\"\n", "runs a file in a way not checked here"),
         "python3 -I with inline code": ("release.yml", ok_job + "  linux-upload:\n" + W + "    steps:\n"
             "      - run: python3 -I -c 'print(1)'\n", False),
         "a ./ command in a job of WRITE": ("release.yml", ok_job + "  linux-upload:\n" + W + "    steps:\n"

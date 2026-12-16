@@ -1344,27 +1344,31 @@ jobs:
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: flatpak-remote
-          path: site/flatpak
-      - name: The files as flatpak-remote made them
+          path: site-flatpak
+      - name: The files as flatpak-remote made them, then into the site (next to its page flatpak/index.html)
         if: needs.flatpak-remote.outputs.enabled == 'true'
         env:
           SITE_SHA256: ${{ needs.flatpak-remote.outputs.site-sha256 }}
         run: |
-          sums=$(cd site/flatpak && find . -type f -not -path '*/.*' -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
-          [ "$sums" = "$SITE_SHA256" ] || { echo "site/flatpak is not what flatpak-remote made"; exit 1; }
+          sums=$(cd site-flatpak && find . -type f -not -path '*/.*' -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          [ "$sums" = "$SITE_SHA256" ] || { echo "site-flatpak is not what flatpak-remote made"; exit 1; }
+          mkdir -p site/flatpak
+          cp -R site-flatpak/. site/flatpak/
       - name: The rpm source, key and source files (package-repo)
         if: needs.package-repo.outputs.enabled == 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: package-repo
-          path: site/packages
-      - name: The files as package-repo made them
+          path: site-packages
+      - name: The files as package-repo made them, then into the site
         if: needs.package-repo.outputs.enabled == 'true'
         env:
           SITE_SHA256: ${{ needs.package-repo.outputs.site-sha256 }}
         run: |
-          sums=$(cd site/packages && find . -type f -not -path '*/.*' -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
-          [ "$sums" = "$SITE_SHA256" ] || { echo "site/packages is not what package-repo made"; exit 1; }
+          sums=$(cd site-packages && find . -type f -not -path '*/.*' -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          [ "$sums" = "$SITE_SHA256" ] || { echo "site-packages is not what package-repo made"; exit 1; }
+          mkdir -p site/packages
+          cp -R site-packages/. site/packages/
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site
