@@ -74,6 +74,9 @@ class RestoreTest {
     @Inject
     RestoreSchema schema;
 
+    @Inject
+    BackupService service;
+
     @ConfigProperty(name = "dispofold.backup.temp-dir")
     Path temp;
 
@@ -270,7 +273,8 @@ class RestoreTest {
         assertThat(Character.getType(0x113C2)).isEqualTo(Character.UNASSIGNED);
         restore(file, "ein anderes langes Passwort" + later).then().statusCode(400)
                 .body("code", equalTo("backup.password"));
-        restore(file, null).then().statusCode(400).body("code", equalTo("backup.passwordShort"));
+        // no minimum, as in a check; without a password nothing opens the file
+        restore(file, null).then().statusCode(400).body("code", equalTo("backup.password"));
         restore("keine Sicherung".getBytes(), PASSWORD).then().statusCode(400).body("code", equalTo("backup.invalid"));
         assertThat(tables()).isEqualTo(before);
         assertThat(auxSchemas()).isZero();
@@ -385,6 +389,70 @@ class RestoreTest {
         restore(during, PASSWORD).then().statusCode(200);
         given().get("/api/plans/" + MONTH).then().body("solving", is(false)).body("plan.status", equalTo("STOPPED"))
                 .body("plan.stopReason", equalTo("RESTART"));
+    }
+
+    static Response check(byte[] file, String password) {
+        return given().contentType("application/octet-stream")
+                .header(BackupResource.PASSWORD, BackupResourceTest.header(password)).body(file)
+                .post(BackupResource.CHECK);
+    }
+
+    long autoBackups() throws Exception {
+        if (!Files.isDirectory(autoDir.get())) {
+            return 0;
+        }
+        try (Stream<Path> s = Files.list(autoDir.get())) {
+            return s.count();
+        }
+    }
+
+    @Test
+    void aBackupMadeWithDecomposedCharactersIsRestoredWithComposedOnesAndSoIsTheBackupBeforeIt() throws Exception {
+        // twelve code points, in NFC the same bytes as six: the minimum holds for a new backup only
+        String decomposed = "e\u0301".repeat(6);
+        String composed = "\u00e9".repeat(6);
+        assertThat(java.text.Normalizer.normalize(decomposed, java.text.Normalizer.Form.NFC)).isEqualTo(composed);
+        byte[] file = given().contentType(ContentType.JSON).body(Map.of("password", decomposed)).post("/api/backup")
+                .then().statusCode(200).extract().asByteArray();
+        assertThat(autoDir).isPresent();
+        String name = restore(file, composed).then().statusCode(200).extract().path("autoBackup");
+        Path kept = autoDir.get().resolve(name);
+        try {
+            // the backup of the replaced data has the same password, in either form
+            for (String password : java.util.List.of(decomposed, composed)) {
+                check(Files.readAllBytes(kept), password).then().statusCode(200).body("verified", is(true));
+            }
+        } finally {
+            Files.deleteIfExists(kept);
+        }
+    }
+
+    @Test
+    void aBackupOfAnotherWriterWithACharacterUnicode15DoesNotAssignIsRefusedBeforeAnythingChanges() throws Exception {
+        // Dispofold makes no such backup (a new password has only characters of Unicode 15.0); another writer may
+        String foreign = PASSWORD + new String(Character.toChars(0x113C2));
+        assertThat(Character.getType(0x113C2)).isEqualTo(Character.UNASSIGNED);
+        Path made = Files.createTempFile("fremd-", ".dfsicherung");
+        byte[] file;
+        try {
+            service.write(made, foreign);
+            file = Files.readAllBytes(made);
+        } finally {
+            Files.delete(made);
+        }
+        given().contentType(ContentType.JSON).header("If-Match", revision("/api/periods/" + MONTH))
+                .body(periodBody()).put("/api/periods/" + MONTH).then().statusCode(200);
+        JsonNode before = tables();
+        long kept = autoBackups();
+        // a check takes the password as given
+        check(file, foreign).then().statusCode(200).body("verified", is(true));
+        // a wrong one is wrong first; the right one opens the file, but the backup before the restore would not
+        // stay readable with it
+        restore(file, PASSWORD).then().statusCode(400).body("code", equalTo("backup.password"));
+        restore(file, foreign).then().statusCode(400).body("code", equalTo("backup.passwordInvalid"));
+        assertThat(tables()).isEqualTo(before);
+        assertThat(autoBackups()).isEqualTo(kept);
+        assertThat(auxSchemas()).isZero();
     }
 
     @Test
