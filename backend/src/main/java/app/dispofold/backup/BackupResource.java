@@ -1,47 +1,84 @@
 package app.dispofold.backup;
 
+import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.SQLException;
+import java.time.Instant;
 
 import jakarta.annotation.security.RolesAllowed;
+import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.POST;
-import jakarta.ws.rs.Path;
-import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.Response.Status;
+import jakarta.ws.rs.core.StreamingOutput;
 
+import app.dispofold.api.ApiErrors;
 import io.smallrye.common.annotation.Blocking;
 
 /**
  * Full backup (docs/api.md): {@code POST /api/backup} with {@code {"password"}} answers the file
  * ({@code Dispofold-Sicherung-<JJJJ-MM-TT-HHMM>.dfsicherung}); {@code POST /api/backup/check} with the file as the
  * body and optionally the password (header {@value #PASSWORD}, Base64 of its UTF-8 bytes) checks it and changes
- * nothing. Planners only; the role is checked before the body is read.
+ * nothing. Planners only; the role is checked before the body is read, which goes into a temporary file.
  */
-@Path("/api/backup")
+@jakarta.ws.rs.Path("/api/backup")
 @RolesAllowed("planner")
 @Blocking
 public class BackupResource {
 
     /** The header with the password of an upload: Base64 of its UTF-8 bytes. */
     public static final String PASSWORD = "Dispofold-Password";
+    /** The path of the upload to check; {@code BodyLimit} lets it through up to {@link BackupFile#MAX_FILE}. */
+    public static final String CHECK = "/api/backup/check";
+
+    @Inject
+    BackupService service;
 
     public record Request(String password) {
     }
 
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
-    @Produces(MediaType.APPLICATION_OCTET_STREAM)
-    public Response backup(Request request) {
-        throw new UnsupportedOperationException("not built yet");
+    @jakarta.ws.rs.Produces(MediaType.APPLICATION_OCTET_STREAM)
+    public Response backup(Request request) throws IOException, SQLException {
+        Path file;
+        try {
+            file = service.backup(request == null ? null : request.password());
+        } catch (BackupException e) {
+            throw error(e);
+        }
+        StreamingOutput body = out -> {
+            try {
+                Files.copy(file, out);
+            } finally {
+                Files.deleteIfExists(file);
+            }
+        };
+        return Response.ok(body, MediaType.APPLICATION_OCTET_STREAM)
+                .header("Content-Disposition", "attachment; filename=\"" + BackupService.fileName(Instant.now()) + "\"")
+                .build();
     }
 
     @POST
-    @Path("check")
+    @jakarta.ws.rs.Path("check")
     @Consumes(MediaType.APPLICATION_OCTET_STREAM)
-    @Produces(MediaType.APPLICATION_JSON)
-    public Response check(@HeaderParam(PASSWORD) String password, InputStream body) {
-        throw new UnsupportedOperationException("not built yet");
+    @jakarta.ws.rs.Produces(MediaType.APPLICATION_JSON)
+    public Object check(@HeaderParam(PASSWORD) String password, InputStream body) throws IOException {
+        try {
+            return service.check(password, body);
+        } catch (BackupException e) {
+            throw error(e);
+        }
+    }
+
+    static WebApplicationException error(BackupException e) {
+        Status status = "backup.tooLarge".equals(e.code()) ? Status.REQUEST_ENTITY_TOO_LARGE : Status.BAD_REQUEST;
+        return ApiErrors.error(status, e.code(), e.params(), e.getMessage());
     }
 }

@@ -16,7 +16,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 
 import com.fasterxml.jackson.core.JsonGenerator;
@@ -137,6 +139,39 @@ public final class BackupTables {
         }
         current(p, JsonToken.END_ARRAY);
         expect(p, JsonToken.END_OBJECT);
+    }
+
+    /**
+     * The rows per table of the content {@code p} stands before (see the class), without a database; a content of
+     * another shape is refused with an {@link IllegalArgumentException}.
+     */
+    public static Map<String, Long> count(JsonParser p) throws IOException {
+        Map<String, Long> rows = new TreeMap<>();
+        expect(p, JsonToken.START_OBJECT);
+        expectField(p, "tables");
+        expect(p, JsonToken.START_ARRAY);
+        while (p.nextToken() == JsonToken.START_OBJECT) {
+            expectField(p, "name");
+            String table = text(p);
+            expectField(p, "columns");
+            expect(p, JsonToken.START_ARRAY);
+            p.skipChildren();
+            expectField(p, "rows");
+            expect(p, JsonToken.START_ARRAY);
+            long n = 0;
+            while (p.nextToken() == JsonToken.START_ARRAY) {
+                p.skipChildren();
+                n++;
+            }
+            current(p, JsonToken.END_ARRAY);
+            if (rows.put(table, n) != null) {
+                throw new IllegalArgumentException("repeated table " + table);
+            }
+            expect(p, JsonToken.END_OBJECT);
+        }
+        current(p, JsonToken.END_ARRAY);
+        expect(p, JsonToken.END_OBJECT);
+        return rows;
     }
 
     /** How a column's values are written and read. */

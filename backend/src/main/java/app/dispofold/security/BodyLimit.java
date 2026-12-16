@@ -1,32 +1,32 @@
-package app.dispofold.desktop;
+package app.dispofold.security;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 
 import java.util.Set;
 
-import io.quarkus.arc.profile.IfBuildProfile;
+import app.dispofold.backup.BackupResource;
 import io.vertx.core.http.HttpMethod;
 import io.vertx.core.http.HttpVersion;
 import io.vertx.ext.web.Router;
 
 /**
- * The desktop build allows request bodies up to 1 GiB ({@code quarkus.http.limits.max-body-size}) because of the
- * update upload. Every other path gets the limit of the server build (50 MB): a larger {@code Content-Length} is
- * answered with 413, a body without {@code Content-Length} (chunked, or HTTP/2) with 411 before it is read.
+ * Request bodies may be up to 1 GiB ({@code quarkus.http.limits.max-body-size}) for the uploads of a full backup and,
+ * in the desktop build, of an update. Every other path gets 50 MB: a larger {@code Content-Length} is answered with
+ * 413, a body without {@code Content-Length} (chunked, or HTTP/2) with 411 before it is read.
  */
-@IfBuildProfile("desktop")
 @ApplicationScoped
 public class BodyLimit {
 
-    static final String UPDATE_FILE = "/api/desktop/update/file";
-    static final long SMALL = 50L << 20;
+    public static final String UPDATE_FILE = "/api/desktop/update/file";
+    public static final long SMALL = 50L << 20;
+    static final Set<String> LARGE = Set.of(UPDATE_FILE, BackupResource.CHECK);
     static final Set<HttpMethod> BODY_METHODS = Set.of(HttpMethod.POST, HttpMethod.PUT, HttpMethod.PATCH);
 
     void install(@Observes Router router) {
         // Right after Quarkus' own check of the global limit (order -2).
         router.route().order(-1).handler(ctx -> {
-            boolean upload = UPDATE_FILE.equals(ctx.normalizedPath()) && ctx.request().method() == HttpMethod.POST;
+            boolean upload = LARGE.contains(ctx.normalizedPath()) && ctx.request().method() == HttpMethod.POST;
             if (upload) {
                 ctx.next();
                 return;

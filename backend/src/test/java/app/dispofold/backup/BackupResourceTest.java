@@ -54,12 +54,15 @@ class BackupResourceTest {
     Path temp;
 
     @AfterEach
-    void noTemporaryFileIsLeft() throws Exception {
-        if (Files.isDirectory(temp)) {
-            try (Stream<Path> s = Files.list(temp)) {
-                assertThat(s.toList()).isEmpty();
+    void noTemporaryFileIsLeft() {
+        // a download removes its file once the last byte is sent, which may be just after the client has it
+        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(10)).untilAsserted(() -> {
+            if (Files.isDirectory(temp)) {
+                try (Stream<Path> s = Files.list(temp)) {
+                    assertThat(s.toList()).isEmpty();
+                }
             }
-        }
+        });
     }
 
     static String header(String password) {
@@ -146,10 +149,16 @@ class BackupResourceTest {
 
     @Test
     @TestSecurity(user = "leser", roles = "viewer")
-    void viewersMayNeitherBackUpNorCheckAndTheBodyIsNotTaken() {
+    void viewersMayNeitherBackUpNorCheckAndTheBodyIsNotTaken() throws Exception {
         given().contentType(ContentType.JSON).body(Map.of("password", PASSWORD)).post("/api/backup").then()
                 .statusCode(403);
-        given().contentType("application/octet-stream").body(new byte[60 << 20]).post("/api/backup/check").then()
-                .statusCode(403);
+        // with "Expect: 100-continue" the client sends the body only if the server asks for it: the refusal comes
+        // from the role, before any of the body is taken
+        java.net.http.HttpRequest request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(
+                "http://localhost:" + io.restassured.RestAssured.port + BackupResource.CHECK))
+                .header("Content-Type", "application/octet-stream").expectContinue(true)
+                .POST(java.net.http.HttpRequest.BodyPublishers.ofByteArray(new byte[60 << 20])).build();
+        assertThat(java.net.http.HttpClient.newBuilder().version(java.net.http.HttpClient.Version.HTTP_1_1).build()
+                .send(request, java.net.http.HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(403);
     }
 }

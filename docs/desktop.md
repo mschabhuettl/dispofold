@@ -69,7 +69,7 @@ zu sehen; sein Cookie gilt nur für den Proxy des Programms.
 | Netzwerk | alle Adressen, `X-Forwarded-*` vertraut | nur `127.0.0.1`, keine Weiterleitungs-Header |
 | `/api/me` | `"desktop": false` | `"desktop": true` |
 
-Die Desktop-Beans (`app.dispofold.desktop.DesktopAuth`, `ChallengeResource`, `ReadyLine`, `BodyLimit`,
+Die Desktop-Beans (`app.dispofold.desktop.DesktopAuth`, `ChallengeResource`, `ReadyLine`,
 `DesktopResource`, `UpdateService`, `DesktopExit`) tragen `@IfBuildProfile("desktop")`. Sie existieren nur im Desktop-Build. Der Server-Build lässt sich daher
 nicht über Konfiguration oder Umgebungsvariablen in den Desktop-Modus schalten (geprüft in `ServerBuildTest`).
 Die Konfiguration steht in `application.properties` unter `%desktop.`.
