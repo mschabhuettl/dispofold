@@ -188,8 +188,10 @@ class BeispielPluginTest {
     }
 
     /**
-     * Every import keeps the people an earlier test class excluded (docs/api.md, "Stammdaten und Import"), and one
-     * with history cannot be removed: the stored master data without them, saved as an import (so also the baseline).
+     * Every import keeps the people an earlier test class excluded (docs/api.md, "Stammdaten und Import"). The API
+     * cannot take them out: removing a person with history answers 409, and taking the exclusion back leaves it in the
+     * baseline, which the import keeps too. So the stored master data without them, saved as an import (so also as
+     * the baseline), through the store; test code only.
      */
     void withoutExcludedPeople() {
         synchronized (Store.DATASET_LOCK) {
