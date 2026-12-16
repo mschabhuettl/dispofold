@@ -370,11 +370,14 @@ mit der Version des Tags auf):
   Fedora 43 und openSUSE Leap 16.0 (aarch64: Debian 12 und Fedora 43), in denen weder FUSE noch GTK oder WebKitGTK
   installiert ist, nur die Bibliotheken, die ein Desktop ohnehin hat (Liste in
   [betrieb.md](betrieb.md#linux-appimage)). Vor dem Fensterstart muss jede Bibliothek gefunden werden, die das
-  Programm braucht; EGL und OpenGL ES, die erst zur Laufzeit geladen werden, prüft der Test mit ihrem Paket.
+  Programm braucht; EGL und OpenGL ES, die erst zur Laufzeit geladen werden, prüft der Test mit ihrem Paket. In den
+  Containern zuerst der gewöhnliche Start ohne `APPIMAGE_EXTRACT_AND_RUN`: Ohne `/dev/fuse` muss die Laufzeit mit
+  ihrer Meldung „Cannot mount AppImage, please check your FUSE setup.“ abbrechen, die das Log festhält.
 - **Ohne und mit OpenGL ES:** Auf Ubuntu 24.04 zuerst ohne `libgles2`: der Selbsttest mit Software-Rendering, der
   Browsermodus, und mit dem Weg einer Grafikkarte (`WEBKIT_DISABLE_DMABUF_RENDERER=0`) die Meldung mit dem Paket,
   im Selbsttest auf stderr und beim Start wie aus dem Menü als Dialog „Dispofold“, nach dem der Start weitergeht
-  (und an der fehlenden Bibliothek endet). Danach mit `libgles2`: der Selbsttest auf dem Weg der Grafikkarte (EGL
+  (und an der fehlenden Bibliothek endet, nicht mit 0; entpackt gibt die Laufzeit für ein durch ein Signal beendetes
+  Programm 127 zurück, eingehängt kommt der Code des Programms). Danach mit `libgles2`: der Selbsttest auf dem Weg der Grafikkarte (EGL
   von Mesa) und der Browsermodus.
 - **Mit FUSE:** derselbe Selbsttest ohne `APPIMAGE_EXTRACT_AND_RUN` auf Ubuntu 24.04 x86_64 mit `fuse3` und ohne
   `libfuse2`: Das AppImage hängt sich über FUSE 3 schreibgeschützt ein (geprüft in `/proc/mounts`), so wie es ein

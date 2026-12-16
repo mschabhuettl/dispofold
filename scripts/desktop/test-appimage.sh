@@ -2,7 +2,8 @@
 # Tests an AppImage (docs/release.md, "AppImage"): its version file, then the window self-test of
 # scripts/desktop/selftest-package.sh. Without FUSE with APPIMAGE_EXTRACT_AND_RUN=1 (the AppImage unpacks itself
 # instead of mounting); with --fuse the usual start, mounted over FUSE 3 (fusermount3, /dev/fuse) without libfuse 2.
-# On this machine, or with <image> in a container of that distribution that has no WebKitGTK and no GTK,
+# On this machine, or with <image> in a container of that distribution that has no WebKitGTK and no GTK (there first
+# the usual start without FUSE, which the runtime stops with its message),
 # only what the test needs (X server stand-in, D-Bus, jq) and what a desktop has anyway: the libraries the AppImage
 # leaves to the system on purpose (OpenGL/EGL, X11, fontconfig, freetype, harfbuzz; the exclude list of
 # linuxdeploy), with Mesa and a font. Before the window starts, every library the program needs must be found.
@@ -102,7 +103,8 @@ gles_missing() {
 
 # gles_dialog [VAR=value...]: the same as a user starts it (no --selftest): the notice is also a dialog "Dispofold"
 # (a GTK message dialog) before the window; the start waits for it, goes on after Enter, and then ends at the missing
-# library (libepoxy aborts), as expected without it. Needs xdotool and xprop.
+# library (libepoxy aborts), as expected without it: not with 0, the code itself is not checked (unpacked, the
+# runtime gives 127 for a program ended by a signal). Needs xdotool and xprop.
 gles_dialog() {
   local dir disp xvfb pid win name type code=0
   dir=$(mktemp -d)
@@ -132,12 +134,29 @@ gles_dialog() {
   for _ in $(seq 60); do kill -0 "$pid" 2> /dev/null || break; sleep 0.5; done
   kill -0 "$pid" 2> /dev/null && bad "the program still runs without the library"
   wait "$pid" || code=$?
+  [ "$code" != 0 ] || bad "the program ended with 0 without the library"
   kill "$xvfb"
   echo "without libGLESv2.so.2: the dialog before the window, Enter, then the start went on and ended at the missing" \
     "library. Window name: $name; $type; the notice and the line after Enter:"
   grep -F -e 'dispofold: ' -e "Couldn't open libGLESv2.so.2" "$dir/log"
   echo "exit code $code"
   rm -rf "${dir:?}"
+}
+
+# plain_start: the usual start (no APPIMAGE_EXTRACT_AND_RUN) where FUSE is missing, as in a container (no /dev/fuse):
+# the runtime of the AppImage stops with its message, which docs/betrieb.md names, and the program does not start
+plain_start() {
+  local out code=0 tools='' t
+  [ ! -c /dev/fuse ] || { echo "/dev/fuse is there: not a start without FUSE"; exit 1; }
+  for t in fusermount fusermount3; do if command -v "$t" > /dev/null; then tools+=" $t"; fi; done
+  out=$(env -u APPIMAGE_EXTRACT_AND_RUN timeout 60 "$IMG" 2>&1) || code=$?
+  if [ "$code" = 0 ] || ! grep -qF 'Cannot mount AppImage, please check your FUSE setup.' <<<"$out"; then
+    echo "without FUSE the usual start does not stop with the runtime's message (exit code $code):"; echo "$out"
+    exit 1
+  fi
+  echo "without FUSE (no /dev/fuse, fusermount:${tools:- none}) the usual start stops with the runtime's message:"
+  echo "$out"
+  echo "exit code $code"
 }
 
 # the AppImage mounts itself over FUSE (no libfuse.so.2 here), read-only
@@ -167,6 +186,7 @@ browser_mode() {
   cat > "$dir/browser.sh" <<SH
 #!/bin/sh
 tr '\\0' '\\n' < /proc/\$PPID/environ | sed -n 's/^APPDIR=//p' > "$dir/appdir.txt"
+readlink /proc/\$PPID/cwd > "$dir/program-cwd.txt"
 env > "$dir/env.txt.part"
 pwd > "$dir/pwd.txt"
 mv "$dir/env.txt.part" "$dir/env.txt"
@@ -203,13 +223,15 @@ SH
   if grep -E '^GTK_THEME=Adwaita:' "$dir/env.txt"; then bad "the GTK_THEME of the AppImage reaches the browser"; fi
   grep -q '^APPIMAGE=' "$dir/env.txt" || bad "APPIMAGE is gone"
   grep -Eq '^LD_LIBRARY_PATH=(.*:)?/opt/own-lib(:.*)?$' "$dir/env.txt" || bad "the user's LD_LIBRARY_PATH entry is gone"
-  [ "$(cat "$dir/pwd.txt")" = "$dir/start" ] || bad "working folder $(cat "$dir/pwd.txt"), not the start folder"
+  [ "$(cat "$dir/pwd.txt")" = "$dir/start" ] ||
+    bad "working folder $(cat "$dir/pwd.txt"), not the start folder (the program's: $(cat "$dir/program-cwd.txt"))"
   rm -rf "${dir:?}"
   echo "browser mode: the system's browser starts outside the AppImage's setup (APPDIR $appdir), in the start folder"
 }
 
 if [ "$IMAGE" = --inside ]; then # in the container, after the packages
   no_fuse webkit
+  plain_start
   libs_found
   gl_found
   APPIMAGE_EXTRACT_AND_RUN=1 "$ROOT/scripts/desktop/selftest-package.sh" "$IMG" "$OUT"

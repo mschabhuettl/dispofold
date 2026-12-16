@@ -563,7 +563,10 @@ AlmaLinux und Rocky Linux 9 startet es nicht (dort das Flatpak nehmen).
   (auf einem Rechner mit ARM-Prozessor die Datei mit `aarch64`). Das AppImage hängt sich dabei über FUSE ein (das
   Programm `fusermount` aus dem Paket `fuse3` oder `fuse`, auf den meisten Desktops vorhanden). Ohne FUSE:
   `./Dispofold-<version>-linux-x86_64.AppImage --appimage-extract-and-run`, dann entpackt es sich bei jedem Start
-  in einen temporären Ordner. Einen Eintrag im Anwendungsmenü legt das AppImage selbst nicht an.
+  in einen temporären Ordner. Fehlt FUSE, bricht der gewöhnliche Start mit der englischen Meldung der Laufzeit ab:
+  „Cannot mount AppImage, please check your FUSE setup.“ (davor etwa „Error: No suitable fusermount binary found on
+  the $PATH“). Dann entweder das Paket `fuse3` installieren (`libfuse2` braucht dieses AppImage nicht, auch wenn die
+  verlinkte Seite es nennt) oder wie oben mit `--appimage-extract-and-run` starten. Einen Eintrag im Anwendungsmenü legt das AppImage selbst nicht an.
 - **Was das System haben muss:** Einige Bibliotheken bringt das AppImage absichtlich nicht mit, weil sie zum
   Grafiktreiber oder zur Schriftdarstellung des Systems passen müssen: OpenGL, OpenGL ES und EGL, GBM (Mesa), DRM,
   X11 und xcb (auch libSM, libICE), expat, fontconfig, freetype, harfbuzz, fribidi und com_err. Jeder Desktop hat
