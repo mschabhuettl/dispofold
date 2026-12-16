@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApi } from '../src/lib/api.js';
-import { MAX_FILE, MIN_PASSWORD, backupFileName, duration, passwordHeader, passwordProblem, tableRows } from '../src/lib/full-backup.js';
+import { MAX_FILE, MIN_PASSWORD, backupFileName, duration, passwordHeader, passwordProblem, tableRows, tooLong } from '../src/lib/full-backup.js';
 
 test('a new backup\'s password: at least 12 characters (code points), at most 1024 bytes in UTF-8, typed twice alike', () => {
   assert.equal(MIN_PASSWORD, 12);
@@ -13,6 +13,12 @@ test('a new backup\'s password: at least 12 characters (code points), at most 10
   assert.equal(passwordProblem('ä'.repeat(513), 'ä'.repeat(513)), 'long');
   assert.equal(passwordProblem('zwölf Zeichen', 'zwölf zeichen'), 'mismatch');
   assert.equal(passwordProblem('zwölf Zeichen', 'zwölf Zeichen'), null);
+});
+
+test('the password of a check or restore: no minimum, but the same 1024 bytes at most (a longer header the server refuses)', () => {
+  assert.equal(tooLong(''), false);
+  assert.equal(tooLong('ä'.repeat(512)), false);
+  assert.equal(tooLong('ä'.repeat(513)), true);
 });
 
 test('the password travels as Base64 of its UTF-8 bytes, as typed (no normalisation)', () => {
