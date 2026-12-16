@@ -33,6 +33,8 @@ jobs:
             runner: ubuntu-24.04
           - arch: aarch64
             runner: ubuntu-24.04-arm
+    permissions:
+      contents: read
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     outputs:
@@ -152,6 +154,8 @@ jobs:
           - image: ubuntu:24.04
             arch: aarch64
             runner: ubuntu-24.04-arm
+    permissions:
+      contents: read
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     steps:

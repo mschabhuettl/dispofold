@@ -62,6 +62,8 @@ jobs:
       fail-fast: false
       matrix:
         runner: [ubuntu-22.04, ubuntu-22.04-arm]
+    permissions:
+      contents: read
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     outputs:
@@ -191,6 +193,8 @@ jobs:
           - { runner: ubuntu-24.04, from: ubuntu-22.04, image: "opensuse/leap:16.0@sha256:4aabe81160354b70500ec91944ae99f8cbc6686a1846b58691e10995baeda9f8" }
           - { runner: ubuntu-24.04-arm, from: ubuntu-22.04-arm, image: "debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75" }
           - { runner: ubuntu-24.04-arm, from: ubuntu-22.04-arm, image: "fedora:43@sha256:f01112b9a1f1d0504ad962d9adfa401425033f8ab067e0a821904ebdde5b8ca5" }
+    permissions:
+      contents: read
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     steps:

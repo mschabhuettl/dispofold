@@ -10,6 +10,12 @@ Write access (issues #62, #65): every job of release.yml writes out its permissi
 where WRITE says so, and neither does a job with a key of KEYS; RELEASE_TOKEN only in the jobs of WRITE; no
 workflow grants write access to all its jobs. Every checkout in every workflow with
 persist-credentials: false, so no step finds the token in .git/config.
+The checks read lines, not YAML, so whatever a line reader cannot judge is refused: anchors, aliases and merge keys,
+quoted keys, an expression over more than one line, permissions, secrets, with and env not as a plain block, a
+quoted uses. A signing key only in the env of a step of its job; a job with a key calls no workflow; a secrets: map
+of a call hands each secret on under its own name; every job of a called workflow writes out its permissions. The
+jobs with a key or write access (but where WRITE names "build") run only the actions of ACTIONS, the workflows of
+CALLS and the files of the repository in FILES, no file through an interpreter, no ./ command, no chmod.
 No cache of a Maven repository (~/.m2/repository, the Flatpak lists' ~/flatpak-m2, setup-java's cache: maven or
 gradle) in the workflows that build
 what a release ships (SHIPPING): other runs fill such a cache, so a release builds from fresh downloads. Only where it
@@ -55,6 +61,24 @@ WRITE = {
     ("desktop-packages.yml", "upload"): {"contents"},
     ("appimage.yml", "upload"): {"contents"},
 }
+# what the jobs with a key or write access may run or name (each reviewed): actions, called workflows, repo files
+ACTIONS = {"actions/checkout", "actions/download-artifact", "actions/upload-artifact", "docker/setup-buildx-action"}
+CALLS = {("release.yml", "desktop-arm"): "./.github/workflows/desktop-packages.yml",
+         ("release.yml", "desktop-appimage"): "./.github/workflows/appimage.yml"}
+FILES = {
+    "backend/pom.xml", "docs/release.md", "flatpak/dispofold.gpg", "flatpak/publish-remote.sh",
+    "packaging/repo/dispofold-packages.asc", "packaging/repo/dispofold.repo", "packaging/repo/dispofold.sources",
+    "scripts/ci/apt-sources.sh", "scripts/release/check-release-packages.sh",
+    "scripts/release/check-release-sources.sh", "scripts/release/check-update-zip.py", "scripts/release/image-tags.sh",
+    "scripts/release/mirror-rpm-source.sh", "scripts/release/package-sources.sh",
+    "scripts/release/probe-artifacts.sh", "scripts/release/probe-cleanup.sh", "scripts/release/publish-release.sh",
+    "scripts/release/push-images.sh", "scripts/release/sign-rpm.sh", "scripts/release/sign-sources.sh",
+    "scripts/release/sign-update.sh", "scripts/release/test-package-repo.sh", "scripts/release/with-package-key.sh",
+}
+REPO_PATH = re.compile(r"(?<![\w./$-])((?:scripts|flatpak|packaging|tools|backend|frontend|desktop-shell|plugins|docs"
+                       r"|\.github)/[A-Za-z0-9_./*-]+)")
+RUNS_FILE = re.compile(r"\bchmod\b|(^|[;&|(]\s*)(\.|source)\s+\S|(^|[;&|(]\s*)\./|"
+                       r"(^|[\s;&|(])(bash|sh|zsh|python3?|perl|node|ruby)\s+(?!-)")
 BUILD = re.compile(r"mvnw|\bmvn\b|fetch-maven|scripts/desktop/package\.sh|\bnpm\b|\bnpx\b|\byarn\b|\bpnpm\b|"
                    r"\bcargo\b|\bgradle|\bmake\b|pip install|\bjava\b|JAVA_HOME|\.jar\b|docker (buildx )?build|"
                    r"buildx bake|build-push-action|flatpak-builder|snapcraft|setup-(java|node|python)")
@@ -62,44 +86,98 @@ SHIPPING = {"release.yml", "desktop-packages.yml", "appimage.yml", "msix.yml", "
 BRANCH_ONLY = ("!inputs.publish", "!inputs.release")
 NOT_CALLED = "inputs.version == ''"
 ZIP_KEY = "maven-zip-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}"
-JOB = re.compile(r"""^  (["']?)([A-Za-z0-9_-]+)\1:\s*(#.*)?$""")
+JOB = re.compile(r"""^  ([A-Za-z0-9_-]+):\s*(#.*)?$""")
+KEY = re.compile(r"""^(\s*)(-\s+)?([A-Za-z0-9_.<-]+|"[^"]*"|'[^']*'):(\s|$)""")
 NAMED = re.compile(r"""\bsecrets\s*(?:\.\s*([A-Za-z0-9_]+)|\[\s*(['"])([A-Za-z0-9_]+)\2\s*\])""", re.IGNORECASE)
-INHERIT = re.compile(r"\bsecrets\s*:\s*inherit\b", re.IGNORECASE)
+INHERIT = re.compile(r"""\bsecrets\s*:\s*["']?\s*inherit\b""", re.IGNORECASE)
 EXPRESSION = re.compile(r"\$\{\{(.*?)\}\}")
 # secrets in an expression without a plain name after it
 EVERY = re.compile(r"""\bsecrets\b(?!\s*\.\s*[A-Za-z_]|\s*\[\s*['"][A-Za-z0-9_]+['"]\s*\])""", re.IGNORECASE)
+
+
+def scan(lines):
+    """(index, line, structure, context) of each line: structure is False for comments, blank lines and the content
+    of block scalars (run: |); context maps the column of each enclosing key to the key."""
+    out, block, stack = [], None, []
+    for i, line in enumerate(lines):
+        indent = len(line) - len(line.lstrip())
+        if block is not None and (not line.strip() or indent > block):
+            out.append((i, line, False, dict(stack)))
+            continue
+        block = None
+        if not line.strip() or line.lstrip().startswith("#"):
+            out.append((i, line, False, dict(stack)))
+            continue
+        stack = [(c, k) for c, k in stack if c < indent]
+        if m := KEY.match(line):
+            col = len(m.group(1)) + len(m.group(2) or "")
+            stack = [(c, k) for c, k in stack if c < col] + [(col, m.group(3))]
+            if re.search(r":\s*[|>][-+0-9]*\s*(#.*)?$", line):
+                block = col
+        elif re.match(r"^\s*-\s+[|>][-+0-9]*\s*(#.*)?$", line):
+            block = indent
+        out.append((i, line, True, dict(stack)))
+    return out
+
+
+def value(line):
+    """The value of a key line, without a comment."""
+    return re.sub(r"\s+#.*$", "", line.split(":", 1)[1]).strip()
+
+
+def forms(wf, lines):
+    """What a line reader cannot judge, refused (see above)."""
+    problems = []
+    for i, line, structure, ctx in scan(lines):
+        where = f"{wf.name}:{i + 1}"
+        if "${{" in line and "}}" not in line.split("${{")[-1]:
+            problems.append(f"{where}: an expression over more than one line")
+        if not structure:
+            continue
+        m = KEY.match(line)
+        if re.search(r"""(^|[\s:\[{,-])[&*][A-Za-z0-9_-]+""", re.sub(r"""(["'])(?:(?!\1).)*\1""", "", line)
+                     .split(" #")[0]) and not re.search(r"\$\{\{", line) or re.match(r"^\s*<<\s*:", line):
+            problems.append(f"{where}: an anchor, alias or merge key")
+        if m and m.group(3)[0] in "\"'":
+            problems.append(f"{where}: a quoted key")
+        if m and m.group(3) in ("permissions", "secrets", "with", "env") and value(line):
+            if not (m.group(3) == "permissions" and value(line) in ("read-all", "{}")):
+                problems.append(f"{where}: {m.group(3)} not as a plain block")
+        parent = max((c for c in ctx if c < len(line) - len(line.lstrip())), default=None)
+        if parent is not None and ctx[parent] == "permissions" and \
+                not re.match(r"^\s+[a-z-]+:\s*(read|write|none)\s*(#.*)?$", line):
+            problems.append(f"{where}: a permission not as name: read|write|none")
+        if m and m.group(3) == "uses" and re.match(r"""\s*["']""", line.split(":", 1)[1]):
+            problems.append(f"{where}: a quoted uses")
+    return problems
 
 
 def check(root):
     """Problems of the workflows in root, and where the keys are used."""
     problems, found = [], set()
     for wf in sorted(list(root.glob("*.yml")) + list(root.glob("*.yaml"))):
-        job, in_jobs, key4 = None, False, None
-        for n, line in enumerate(wf.read_text(encoding="utf-8").splitlines(), 1):
+        lines = wf.read_text(encoding="utf-8").splitlines()
+        problems += forms(wf, lines)
+        for i, line, structure, ctx in scan(lines):
             if line.lstrip().startswith("#"):
                 continue
-            code = line
-            if re.match(r"^jobs:\s*(#.*)?$", line):
-                in_jobs = True
-                continue
-            if re.match(r"^\S", line):
-                in_jobs = False
-            m = JOB.match(line)
-            if in_jobs and m:
-                job = m.group(2)
-            if k := re.match(r"^    ([A-Za-z-]+):", line):
-                key4 = k.group(1)
-            if INHERIT.search(code) or any(EVERY.search(e) for e in EXPRESSION.findall(code)):
-                problems.append(f"{wf.name}:{n}: hands more than named secrets on ({code.strip()})")
-            for m in NAMED.finditer(code):
+            n, in_jobs = i + 1, ctx.get(0) == "jobs"
+            job = ctx.get(2) if in_jobs else None
+            if INHERIT.search(line) or any(EVERY.search(e) for e in EXPRESSION.findall(line)):
+                problems.append(f"{wf.name}:{n}: hands more than named secrets on ({line.strip()})")
+            if in_jobs and ctx.get(4) == "secrets" and len(ctx) > 3 and structure:
+                key = KEY.match(line)
+                names = {(m.group(1) or m.group(3)).upper() for m in NAMED.finditer(line)}
+                if not key or names != {key.group(3).upper()}:
+                    problems.append(f"{wf.name}:{n}: a secret handed on under another name ({line.strip()})")
+            for m in NAMED.finditer(line):
                 name = (m.group(1) or m.group(3)).upper()
                 if name in KEYS:
                     found.add((name, wf.name, job))
-                    if in_jobs and key4 == "env":
-                        problems.append(f"{wf.name}:{n}: {name} in the env of the job {job}, not of its step")
-                if name == TOKEN and (wf.name, job if in_jobs else None) not in WRITE:
-                    where = job if in_jobs else "the workflow"
-                    problems.append(f"{wf.name}:{n}: {TOKEN} in {where}, not a job of WRITE")
+                    if not (in_jobs and ctx.get(4) == "steps" and ctx.get(8) == "env" and 10 in ctx):
+                        problems.append(f"{wf.name}:{n}: {name} not in the env of a step")
+                if name == TOKEN and (wf.name, job) not in WRITE:
+                    problems.append(f"{wf.name}:{n}: {TOKEN} in {job or 'the workflow'}, not a job of WRITE")
         problems += maven_caches(wf, wf.name in SHIPPING) + write_access(wf)
     wrong = sorted((n, w, j) for n, w, j in found if KEYS[n] != (w, j))
     if wrong:
@@ -111,7 +189,7 @@ def jobs_of(lines):
     """(name, first line, lines) of each job."""
     start = next((i for i, l in enumerate(lines) if re.match(r"^jobs:\s*(#.*)?$", l)), len(lines))
     end = next((i for i in range(start + 1, len(lines)) if re.match(r"^[^\s#]", lines[i])), len(lines))
-    heads = [(m.group(2), i) for i in range(start + 1, end) if (m := JOB.match(lines[i]))]
+    heads = [(m.group(1), i) for i in range(start + 1, end) if (m := JOB.match(lines[i]))]
     return [(name, i, lines[i:nxt]) for (name, i), nxt in zip(heads, [i for _, i in heads[1:]] + [end])]
 
 
@@ -135,11 +213,12 @@ def write_access(wf):
     if top is not None and writes(lines, top, ""):
         problems.append(f"{wf.name}:{top + 1}: write access for every job of the workflow")
     signing = {j for w, j in KEYS.values() if w == wf.name}
+    called = any(re.match(r"^  workflow_call:", l) for l in lines)
     for name, first, body in jobs_of(lines):
         code = [l for l in body if not l.lstrip().startswith("#")]
         where = f"{wf.name}:{first + 1}: {name}"
         perm = next((i for i, l in enumerate(code) if re.match(r"^    permissions:", l)), None)
-        if perm is None and wf.name == "release.yml":
+        if perm is None and (wf.name == "release.yml" or called):
             problems.append(f"{where} without permissions of its own")
         scopes = writes(code, perm, "    ") if perm is not None else set()
         allowed = WRITE.get((wf.name, name))
@@ -151,6 +230,8 @@ def write_access(wf):
                 and any(BUILD.search(l) for l in code):
             problems.append(f"{where} may write or has a key, and builds: " +
                             next(l.strip() for l in code if BUILD.search(l)))
+        if name in signing or allowed is not None and "build" not in allowed:
+            problems += entry_points(where, wf.name, name, body)
         for i, l in enumerate(code):
             if m := re.match(r"^(\s*)- ", l):
                 step = [l] + list(itertools.takewhile(
@@ -158,6 +239,28 @@ def write_access(wf):
                 if any(re.search(r"\buses:\s*[\"']?actions/checkout@", x) for x in step) and \
                         not any(re.match(r"^\s*persist-credentials:\s*false\b", x) for x in step):
                     problems.append(f"{where}: a checkout without persist-credentials: false")
+    return problems
+
+
+def entry_points(where, wf, job, body):
+    """What a job with a key or write access runs, against ACTIONS, CALLS and FILES."""
+    problems = []
+    for i, line, structure, ctx in scan(body):
+        if line.lstrip().startswith("#"):
+            continue
+        if structure and (m := KEY.match(line)) and m.group(3) == "uses":
+            target = value(line)
+            if len(m.group(1)) + len(m.group(2) or "") == 4:
+                if CALLS.get((wf, job)) != target:
+                    problems.append(f"{where}: calls {target}, not the workflow CALLS names for it")
+            elif target.split("@")[0] not in ACTIONS:
+                problems.append(f"{where}: runs {target}, not an action of ACTIONS")
+            continue
+        for path in REPO_PATH.findall(line):
+            if path.rstrip(".") not in FILES:
+                problems.append(f"{where}: names {path}, not a file of FILES")
+        if not structure and RUNS_FILE.search(line):
+            problems.append(f"{where}: runs a file in a way not checked here ({line.strip()})")
     return problems
 
 
@@ -200,6 +303,7 @@ def self_test():
     ok_job = ("jobs:\n  package-repo:\n    permissions:\n      contents: write\n    steps:\n      - env:\n"
               "          K: ${{ secrets.PACKAGES_GPG_KEY }}\n")
     read = "    permissions:\n      contents: read\n"
+    W = "    permissions:\n      contents: write\n"
     cases = {
         "allowed": ("release.yml", ok_job, False),
         "dot in another job": ("release.yml", ok_job + "  desktop-linux:\n    steps:\n      - env:\n"
@@ -269,7 +373,8 @@ def self_test():
         "a Maven repository cache in the CI": ("ci.yml", "jobs:\n  b:\n    steps:\n"
             "      - uses: actions/cache@abc\n        with:\n          path: ~/.m2/repository\n", False),
         "other named secret": ("release.yml", ok_job + "  b:\n" + read + "    secrets:\n"
-                               "      T: ${{ secrets.SIGNPATH_API_TOKEN }}\n    steps:\n      - run: x\n", False),
+                               "      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}\n    steps:\n      - run: x\n",
+                               False),
         "setup-java's Maven cache in the release": ("release.yml", ok_job + "  b:\n" + read + "    steps:\n"
             "      - uses: actions/setup-java@abc\n        with:\n          distribution: temurin\n"
             "          cache: 'maven'\n", True),
@@ -312,7 +417,8 @@ def self_test():
         "the release token in a job that builds": ("release.yml", ok_job + "  desktop-linux:\n" + read +
             "    steps:\n      - env:\n          T: ${{ secrets.RELEASE_TOKEN || github.token }}\n", True),
         "the release token declared by a called workflow": ("appimage.yml", "on:\n  workflow_call:\n    secrets:\n"
-            "      RELEASE_TOKEN:\n        required: false\njobs:\n  build:\n    steps:\n      - run: x\n", False),
+            "      RELEASE_TOKEN:\n        required: false\njobs:\n  build:\n" + read + "    steps:\n      - run: x\n",
+            False),
         "a build step next to the update key": ("release.yml", ok_job + "  update-sign:\n" + read + "    steps:\n"
             "      - run: ./mvnw -B package\n      - env:\n          K: ${{ secrets.UPDATE_SIGNING_KEY }}\n", True),
         "the preinstalled java in a job of WRITE": ("release.yml", ok_job + "  linux-upload:\n    permissions:\n"
@@ -325,6 +431,59 @@ def self_test():
             "jobs:\n  macos:\n    steps:\n      - run: x\n", True),
         "read access for the whole workflow": ("desktop-packages.yml", "permissions:\n  contents: read\n"
             "jobs:\n  macos:\n    steps:\n      - run: x\n", False),
+        # forms a line reader cannot judge, each one a way around the rules above
+        "write access quoted": ("release.yml", ok_job + "  b:\n    permissions:\n      contents: \"write\"\n"
+            "    steps:\n      - run: x\n", "a permission not as name: read|write|none"),
+        "a quoted permission name": ("release.yml", ok_job + "  b:\n    permissions:\n      \"contents\": write\n"
+            "    steps:\n      - run: x\n", "a quoted key"),
+        "permissions through an anchor": ("release.yml", ok_job + "  a:\n    permissions: &p\n      contents: write\n"
+            "    steps:\n      - run: x\n  b:\n    permissions: *p\n    steps:\n      - run: x\n",
+            "an anchor, alias or merge key"),
+        "a secret through an anchor": ("release.yml", ok_job + "  b:\n" + read + "    steps:\n      - env:\n"
+            "          K: &k x\n          L: *k\n        run: x\n", "an anchor, alias or merge key"),
+        "a merge key": ("release.yml", ok_job + "  b:\n" + read + "    steps:\n      - env:\n          <<: x\n"
+            "        run: x\n", "an anchor, alias or merge key"),
+        "secrets: inherit quoted": ("release.yml", ok_job + "  b:\n" + read + "    uses: ./.github/workflows/x.yml\n"
+            "    secrets: 'inherit'\n", "hands more than named secrets on"),
+        "the update key renamed for a called workflow": ("release.yml", ok_job + "  b:\n" + read +
+            "    uses: ./.github/workflows/x.yml\n    secrets:\n      FOO: ${{ secrets.UPDATE_SIGNING_KEY }}\n",
+            "a secret handed on under another name"),
+        "the release token renamed for a called workflow": ("release.yml", ok_job + "  desktop-arm:\n" + W +
+            "    uses: ./.github/workflows/desktop-packages.yml\n    secrets:\n"
+            "      T: ${{ secrets.RELEASE_TOKEN || '' }}\n", "a secret handed on under another name"),
+        "the release token in the env of the workflow after the jobs": ("release.yml", ok_job + "env:\n"
+            "  T: ${{ secrets.RELEASE_TOKEN }}\n", "RELEASE_TOKEN in the workflow, not a job of WRITE"),
+        "a called workflow with a job without permissions": ("desktop-packages.yml", "on:\n  workflow_call:\n"
+            "jobs:\n  macos:\n    steps:\n      - run: x\n", "macos without permissions of its own"),
+        "a secret expression over two lines": ("release.yml", ok_job + "  b:\n" + read + "    steps:\n"
+            "      - env:\n          K: ${{\n            secrets.UPDATE_SIGNING_KEY }}\n        run: x\n",
+            "an expression over more than one line"),
+        "setup-java's cache in flow style": ("release.yml", ok_job + "  b:\n" + read + "    steps:\n"
+            "      - uses: actions/setup-java@abc\n        with: {cache: maven}\n", "with not as a plain block"),
+        "the update key in the env of the container": ("release.yml", ok_job + "  update-sign:\n" + read +
+            "    container:\n      image: x\n      env:\n        K: ${{ secrets.UPDATE_SIGNING_KEY }}\n"
+            "    steps:\n      - run: x\n", "UPDATE_SIGNING_KEY not in the env of a step"),
+        "the update key in a run line": ("release.yml", ok_job + "  update-sign:\n" + read + "    steps:\n"
+            "      - run: echo ${{ secrets.UPDATE_SIGNING_KEY }}\n", "UPDATE_SIGNING_KEY not in the env of a step"),
+        "a script not reviewed next to the update key": ("release.yml", ok_job + "  update-sign:\n" + read +
+            "    steps:\n      - run: scripts/release/build-all.sh\n      - env:\n"
+            "          K: ${{ secrets.UPDATE_SIGNING_KEY }}\n        run: scripts/release/sign-update.sh x y\n",
+            "names scripts/release/build-all.sh, not a file of FILES"),
+        "a local action next to the update key": ("release.yml", ok_job + "  update-sign:\n" + read +
+            "    steps:\n      - uses: ./.github/actions/build\n", "not an action of ACTIONS"),
+        "a call from the job with the update key": ("release.yml", ok_job + "  update-sign:\n" + read +
+            "    uses: ./.github/workflows/x.yml\n", "not the workflow CALLS names for it"),
+        "a file of an artefact run through an interpreter in a job of WRITE": ("release.yml", ok_job +
+            "  linux-upload:\n" + W + "    steps:\n      - run: |\n          bash update/run.sh\n",
+            "runs a file in a way not checked here"),
+        "a ./ command in a job of WRITE": ("release.yml", ok_job + "  linux-upload:\n" + W + "    steps:\n"
+            "      - run: |\n          cd app && ./run\n", "runs a file in a way not checked here"),
+        "a quoted uses": ("ci.yml", "jobs:\n  b:\n    steps:\n      - uses: \"actions/checkout@abc\"\n"
+            "        with:\n          persist-credentials: false\n", "a quoted uses"),
+        "persist-credentials quoted": ("ci.yml", "jobs:\n  b:\n    steps:\n      - uses: actions/checkout@abc\n"
+            "        with:\n          persist-credentials: 'false'\n", "without persist-credentials: false"),
+        "a block scalar with YAML-like shell": ("release.yml", ok_job + "  b:\n" + read + "    steps:\n"
+            "      - run: |\n          echo \"a\": b *x &y\n          ls *\n", False),
         "a checkout that keeps the token": ("ci.yml", "jobs:\n  b:\n    steps:\n"
             "      - uses: actions/checkout@abc # v4\n      - run: x\n", True),
         "a checkout with persist-credentials true": ("chocolatey.yml", "jobs:\n  b:\n    steps:\n"
@@ -341,9 +500,10 @@ def self_test():
             if file != "release.yml":
                 (root / "release.yml").write_text(ok_job, encoding="utf-8")
             problems, _ = check(root)
-            if bool(problems) != expect:
+            hit = any(expect in p for p in problems) if isinstance(expect, str) else bool(problems) == expect
+            if not hit:
                 failed = True
-                print(f"FAIL: {name}: {'not found' if expect else problems}")
+                print(f"FAIL: {name}: {problems or 'not found'}")
             else:
                 print(f"ok: {name}: {'found' if expect else 'passes'}")
     sys.exit(1 if failed else 0)

@@ -23,6 +23,8 @@ permissions:
 
 jobs:
   repo-checks:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -70,6 +72,8 @@ jobs:
           scripts/check-images.sh
 
   backend:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -94,6 +98,8 @@ jobs:
 
   backend-h2:
     # The desktop build uses an encrypted H2 file database; the same suite runs against it.
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -120,6 +126,8 @@ jobs:
           "-Dquarkus.datasource.password=filepw userpw" -Dquarkus.datasource.username=sa
 
   solver-benchmark:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -143,6 +151,8 @@ jobs:
         run: ./mvnw -B test -Dtest=DemoSolveTest -Dsolver.longTest=true
 
   demo-data:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -167,6 +177,8 @@ jobs:
     # that program's own tests at the pinned commit, each of its runs also done by the Java port (see
     # plugins/sp5/tools/ci/compare.sh), and a corrections file loaded on a fresh database against the program with the
     # same file. Synthetic data only, written by those tests at run time.
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -213,6 +225,8 @@ jobs:
 
   docs:
     # The documentation site in strict mode: a missing page, anchor or image fails. Published only by the release.
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -245,6 +259,8 @@ jobs:
           rm docs/gibt-es-nicht.md
 
   frontend:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -328,6 +344,8 @@ jobs:
 
   desktop-shell:
     # Unit tests of the program window (protocol, proof, proxy rules).
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -359,6 +377,8 @@ jobs:
 
   desktop-linux:
     # Builds the Linux packages, then the desktop end-to-end check and the browser front end check on them.
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -428,6 +448,8 @@ jobs:
     # Only where hosted Windows runners exist (variable WINDOWS_TEST): the Windows setup is cross-built on Linux as in the release, then tested
     # on a hosted Windows runner. Nothing is published.
     if: vars.WINDOWS_TEST == 'true'
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -487,6 +509,8 @@ jobs:
   windows-test:
     if: vars.WINDOWS_TEST == 'true'
     needs: [windows-build]
+    permissions:
+      contents: read
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -565,6 +589,8 @@ jobs:
     # version, the package next to the setup on the same computer; then the Windows App Certification Kit.
     if: vars.WINDOWS_TEST == 'true'
     needs: [windows-build]
+    permissions:
+      contents: read
     runs-on: windows-latest
     timeout-minutes: 50
     strategy:
@@ -821,6 +847,8 @@ jobs:
           retention-days: 7
 
   compose:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: [backend, demo-data, frontend]
@@ -880,6 +908,8 @@ jobs:
 
   flatpak:
     # The Flatpak built from source without network, linted and self-tested (flatpak.yml; the release publishes it)
+    permissions:
+      contents: read
     uses: ./.github/workflows/flatpak.yml
     with:
       release: ${{ inputs.release == true }}

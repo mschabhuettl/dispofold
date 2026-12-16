@@ -40,6 +40,12 @@ PROBE = "github.event_name == 'workflow_dispatch'"
 TAG_ONLY = {"publish", "pages", "package-repo-live", "dockerhub", "dockerhub-arm64", "dockerhub-promote",
             "snap-store", "flatpak-remote"}
 PROBE_ONLY = {"probe-cleanup"}
+# the jobs that run publish-release.sh (also in a workflow they call), by name: WAITED upload into the draft and
+# publish and promote-images wait for each (publish also in its condition); AFTER may upload after publication
+# (--allow-published, only there); OWN create and publish the release
+WAITED = {"images-upload", "linux-upload", "windows-upload", "desktop-arm", "desktop-flatpak", "package-repo"}
+AFTER = {"snap-upload", "desktop-appimage"}
+OWN = {"draft", "publish"}
 ON = "on:\n  push:\n    tags: [\"v*\"]\n  workflow_dispatch:"
 # the expressions that may name the mode; each is in a tag run what stood there before
 FORMS = [re.compile(f + r"\Z") for f in (
@@ -272,16 +278,27 @@ def check(root):
         for other in sorted(set(modes) - {name} - set(jobs.get(name, {}).get("needs", []))):
             if modes[other] != "tag":
                 problems.append(f"{name}: does not wait for {other}, which runs in a dry run")
-    # the release is published, and the images promoted, only once every file is in the draft: both wait for every
-    # job that uploads to it (but uploads with --allow-published, which may come after)
+    # the release is published, and the images promoted, only once every file is in the draft (WAITED, AFTER, OWN)
     for name, job in jobs.items():
         lines = logical(job["head"] + [l for st in job["steps"] for l in st["lines"]])
         uses = [m.group(1) for l in lines if (m := re.match(r"^    uses: \./\.github/workflows/(\S+)", l))]
         lines += [l for u in uses for l in logical((wf / u).read_text(encoding="utf-8").splitlines())]
-        if any(re.search(r"publish-release\.sh .* upload ", l) and "--allow-published" not in l for l in lines):
-            for waiting in ("publish", "promote-images"):
-                if waiting in jobs and name != waiting and name not in jobs[waiting]["needs"]:
-                    problems.append(f"{waiting}: does not wait for {name}, which uploads to the draft")
+        if any("publish-release" in l for l in lines) and name not in WAITED | AFTER | OWN:
+            problems.append(f"{name}: runs publish-release.sh, but is in no list of uploaders (WAITED, AFTER, OWN)")
+        if any("allow-published" in l for l in lines) and name not in AFTER:
+            problems.append(f"{name}: --allow-published outside the jobs of AFTER")
+        if any(re.search(r"gh\s+release\s+(upload|create|edit|delete)|uploads\.github|/assets\b", l) for l in lines):
+            problems.append(f"{name}: writes to a release other than through publish-release.sh")
+    for name in sorted((WAITED | AFTER | OWN) - set(jobs)):
+        problems.append(f"{name}: an uploader of the lists that release.yml does not have")
+    for name in sorted(WAITED & set(jobs)):
+        for waiting in ("publish", "promote-images"):
+            if waiting in jobs and name not in jobs[waiting]["needs"]:
+                problems.append(f"{waiting}: does not wait for {name}, which uploads to the draft")
+        for waiting in ("publish", "promote-images"):
+            cond = jobs.get(waiting, {}).get("if", "")
+            if cond and f"needs.{name}.result == 'success'" not in cond:
+                problems.append(f"{waiting}: its condition does not ask for the success of {name}")
     for name in called:  # and what they call in turn
         text = (wf / name).read_text(encoding="utf-8")
         for m in re.finditer(r"^    uses: (\S+)", text, re.M):
@@ -357,6 +374,18 @@ def self_test():
             "promote-images, desktop-linux, linux-upload, desktop-windows,\n      windows-upload, desktop-arm,",
             "promote-images, desktop-linux, linux-upload, desktop-windows,\n      windows-upload,"),
             "publish: does not wait for desktop-arm, which uploads to the draft"),
+        "publish without the success of an upload job in its condition": (lambda s: s.replace(
+            "      && needs.windows-upload.result == 'success'\n", ""),
+            "publish: its condition does not ask for the success of windows-upload"),
+        "a new upload job, quoted": (lambda s: s.replace("\n  probe-cleanup:\n", "\n  extra:\n    needs: [draft]\n"
+            "    runs-on: ubuntu-latest\n    steps:\n      - run: scripts/release/publish-release.sh x y z \"upload\" d\n"
+            "\n  probe-cleanup:\n", 1), "extra: runs publish-release.sh, but is in no list of uploaders"),
+        "an upload job that may come after publication": (lambda s: s.replace(
+            '"$RELEASE_TAG" upload release-assets\n', '"$RELEASE_TAG" upload release-assets --allow-published\n', 1),
+            "--allow-published outside the jobs of AFTER"),
+        "an upload with gh": (lambda s: s.replace(
+            '"$RELEASE_TAG" upload release-assets\n', '"$RELEASE_TAG" upload release-assets\n'
+            '          gh release upload "$RELEASE_TAG" x\n', 1), "writes to a release other than through"),
         "all secrets handed on": (lambda s: s.replace(
             "  probe-cleanup:\n", "  probe-cleanup:\n    env:\n      ALL: ${{ toJSON(secrets) }}\n"),
             "a secret in a dry run"),

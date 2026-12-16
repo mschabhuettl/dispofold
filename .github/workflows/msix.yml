@@ -36,6 +36,8 @@ permissions:
 
 jobs:
   msix:
+    permissions:
+      contents: read
     runs-on: windows-latest
     timeout-minutes: 20
     env:

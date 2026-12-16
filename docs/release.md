@@ -519,7 +519,12 @@ Anmeldung an die Registry. Kein Checkout behält das Token in `.git/config` (`pe
 Job mit Schreibrecht steht mit seinen Rechten in der Liste `WRITE` und baut nicht (außer `images`), das
 Release-Token steht nur in diesen Jobs, und jeder Signaturschlüssel nur in einem Schritt seines einen Jobs
 (`UPDATE_SIGNING_KEY` in `update-sign`, `PACKAGES_GPG_KEY` in `package-repo`, `FLATPAK_GPG_KEY` in
-`flatpak-remote`). Der Schutz ist, dass diese Jobs keinen Baucode ausführen; zusätzlich setzen die Skripte mit
+`flatpak-remote`, je nur im `env:` eines Schritts). Jobs mit Schlüssel oder Schreibrecht rufen nur die dort
+benannten Aktionen, Workflows und Dateien des Repositorys auf (`ACTIONS`, `CALLS`, `FILES`). Was das Skript als
+Zeilenleser nicht beurteilen kann (Anker, Aliasse, Schlüssel in Anführungszeichen, `permissions`, `secrets`, `with`
+und `env` nicht als einfacher Block, ein Ausdruck über mehrere Zeilen), lehnt es ab. Welche Jobs hochladen und auf
+welche `publish` und `promote-images` warten, steht benannt in `scripts/release/check-probe-paths.py` (`WAITED`,
+`AFTER`, `OWN`). Der Schutz ist, dass diese Jobs keinen Baucode ausführen; zusätzlich setzen die Skripte mit
 einem Schlüssel einen festen `PATH` und löschen Umgebungshaken wie `LD_PRELOAD`, bevor sie Programme starten.
 
 **Signaturschlüssel:** Der öffentliche Gegenschlüssel zu `UPDATE_SIGNING_KEY` ist in jedes Programm
