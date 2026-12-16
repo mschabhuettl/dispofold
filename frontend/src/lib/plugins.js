@@ -18,8 +18,9 @@
 //     step Übernehmen), request(ctx) (the request of that step), setUp(ctx) (set up: the short form) and
 //     blockers(ctx) ([{ text, href }]: "Trotzdem weiter"); ready, request, setUp and blockers may return a promise,
 //   backup: { label, render(root, ctx) } (Einstellungen → Für Fachleute → Dateien, in a fold "Von Erweiterungen"),
-//   expert: [{ id, label, help, render(root, ctx, params) }] (sections under Einstellungen → Für Fachleute, before the
-//     core's, each an address #/fachleute/<id>; params: the parts after it; label a text key, help as for pages),
+//   expert: [{ id, label, help, month, render(root, ctx, params) }] (sections under Einstellungen → Für Fachleute, before
+//     the core's, each an address #/fachleute/<id>; params: the parts after it; label a text key, help as for pages;
+//     month: false without the month picker),
 //   help: [{ page, title }] (plugins/<id>/docs/<page>.md, in the guide as plugin-<id>-<page>) }
 import { CORE_EXPERT } from './expert-sections.js';
 import { OLD_GROUPS } from './nav.js';
@@ -66,6 +67,7 @@ function checkExpert(id, expert, texts) {
     if (seen.has(section.id)) throw new Error(`plugin ${id}: section ${section.id} twice`);
     seen.add(section.id);
     if (typeof section.render !== 'function') throw new Error(`plugin ${id}: section ${section.id} has no render`);
+    if ('month' in section && typeof section.month !== 'boolean') throw new Error(`plugin ${id}: section ${section.id} month is no true or false`);
     if (typeof section.label !== 'string' || !Object.hasOwn(texts, section.label)) {
       throw new Error(`plugin ${id}: section ${section.id} label is no text ${section.label}`);
     }
@@ -138,7 +140,7 @@ export function expertSections(plugins, enabled) {
     for (const x of p.expert ?? []) {
       const other = out.find((o) => o.id === x.id);
       if (other) throw new Error(`plugins ${other.plugin} and ${p.id}: section ${x.id} twice`);
-      out.push({ id: x.id, label: x.label, help: x.help, section: helpSection(p, x.help), render: x.render, plugin: p.id });
+      out.push({ id: x.id, label: x.label, help: x.help, section: helpSection(p, x.help), month: x.month, render: x.render, plugin: p.id });
     }
   }
   return out;

@@ -18,11 +18,11 @@ const CORE = {
 /**
  * The parts in their order: { id, label, section (of the guide), intro, month, render(root, ctx, params) }. First the
  * extensions' parts, ctx.expertSections as main.js gets them once at the start (lib/plugins.js, expertSections:
- * { id, label (a text key), section, render }), with the month picker as before.
+ * { id, label (a text key), section, month, render }), with the month picker unless the part says month: false.
  */
 export function expertParts(ctx) {
   return [...(ctx.expertSections ?? []).map((s) => ({ id: s.id, label: t(s.label), section: s.section,
-    intro: t('help.page.fachleute.extension'), month: true, render: s.render })),
+    intro: t('help.page.fachleute.extension'), month: s.month !== false, render: s.render })),
   ...CORE_EXPERT.map((id) => ({ id, label: CORE[id].label(), section: SECTIONS[`fachleute/${id}`], intro: CORE[id].intro(),
     month: CORE[id].month, render: CORE[id].render }))];
 }

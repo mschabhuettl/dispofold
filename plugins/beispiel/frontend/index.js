@@ -64,9 +64,9 @@ export default {
       root.append(h('h1', {}, t('plugin.beispiel.title')), h('p', { id: 'beispiel-gruss' }, gruss));
     },
   }],
-  // a section under Einstellungen → Für Fachleute; it shows the parts of its address after its id
+  // a section under Einstellungen → Für Fachleute; it shows the parts of its address after its id and needs no month
   expert: [{
-    id: 'beispiel-gruss', label: 'plugin.beispiel.expert', help: 'beispiel',
+    id: 'beispiel-gruss', label: 'plugin.beispiel.expert', help: 'beispiel', month: false,
     async render(root, ctx, params) {
       const { gruss } = await ctx.api.plugin(ID).get('gruss');
       root.append(h('p', { id: 'beispiel-expert' }, gruss), h('p', { id: 'beispiel-expert-params' }, params.join('/')));

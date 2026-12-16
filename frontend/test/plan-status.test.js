@@ -19,6 +19,8 @@ test('headline: never "usable" without a plan, while solving or without an analy
   assert.equal(planHeadline({ open: null }).level, 'none');
   assert.deepEqual(planHeadline({ solving: true, seconds: 12, hard: 3, uncoveredHours: 4 }), { level: 'solving', text: 'Planung läuft (12 s)' });
   assert.deepEqual(planHeadline({ open: null, uncoveredHours: 2 }), { level: 'warn', text: '2 Stunden unbesetzt' });
+  // the state gives no current count (null) and there is no analysis: the violations are unknown, not 0
+  assert.deepEqual(planHeadline({ hard: null, open: null, uncoveredHours: 2 }), { level: 'none', text: 'Plan noch nicht ausgewertet' });
 });
 
 test('open duties: one per missing person and stretch of at most the longest shift', () => {

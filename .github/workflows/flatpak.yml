@@ -7,6 +7,12 @@ name: Flatpak
 # release the job desktop-flatpak of release.yml takes them from the CI run of the tag and uploads them.
 on:
   workflow_call:
+    inputs:
+      release:
+        description: the release's bundles (no cache of Maven, which other runs fill)
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -30,6 +36,7 @@ jobs:
           distribution: temurin
           java-version: "21"
       - name: Cache of the Maven of the wrapper (a download per job failed now and then)
+        if: ${{ !inputs.release }} # the release fetches it fresh (scripts/fetch-maven.sh, with retries)
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.m2/wrapper/dists
@@ -51,8 +58,9 @@ jobs:
         # only an exact match: the same inputs give the same files as a fresh run, and flatpak-builder downloads
         # every file of the list again from Maven Central and checks it against the list's SHA-256. One cache for
         # both architectures, as the list is the same for both (generate-sources.sh adds the other one's native jars).
-        # Only main writes it (after the lists), branches and tags read main's
+        # Only main writes it (after the lists), branches read main's; the release generates them fresh
         id: m2
+        if: ${{ !inputs.release }}
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/flatpak-m2
@@ -60,7 +68,7 @@ jobs:
       - name: Lists of the dependencies
         run: MAVEN_REPO=~/flatpak-m2 flatpak/generate-sources.sh
       - name: Maven repository of the lists into the cache (main only)
-        if: github.ref == 'refs/heads/main' && steps.m2.outputs.cache-hit != 'true'
+        if: github.ref == 'refs/heads/main' && !inputs.release && steps.m2.outputs.cache-hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/flatpak-m2
