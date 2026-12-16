@@ -8,7 +8,7 @@ Der aufklappbare Abschnitt **Vergleich mit der letzten Übernahme** im Schritt
 
 ## Womit verglichen wird
 
-- **Vergleichen mit der letzten Übernahme** (Standard): mit den Stammdaten, wie sie zuletzt übernommen wurden, und
+- **Vergleichen mit** **der letzten Übernahme** (Standard): mit den Stammdaten, wie sie zuletzt übernommen wurden, und
   den Monaten des Eingelesenen, wie Dispofold sie jetzt hat. Personen, die schon bei der letzten Übernahme mit **Aus
   dem Quellsystem nicht mehr übernehmen** ausgeschlossen waren und im Eingelesenen fehlen, zählen nicht als
   Unterschied: Die Übernahme behält sie.

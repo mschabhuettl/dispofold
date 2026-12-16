@@ -38,6 +38,8 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
 - Erweiterungen: Die Klappen der Seiten des Kerns stehen auch Erweiterungen zur Verfügung, und ein Fehler beim
   Übernehmen kann zum Schritt verlinken, der ihn behebt. Mit `expert` bringt eine Erweiterung eigene Teile unter
   **Einstellungen → Für Fachleute** mit (siehe [docs/plugins.md](docs/plugins.md)).
+- Anleitung des Imports aus dem alten Planungsprogramm (Erweiterung): Die Seiten nennen Knöpfe, Optionen und
+  Meldungen so, wie die Oberfläche sie heute zeigt; die CI prüft sie wie die Anleitung des Kerns.
 - Desktop-Programm unter Linux als Snap für amd64 und arm64 (`dispofold_<version>_<arch>.snap` am Release, mit
   `sudo snap install --dangerous`; noch nicht im Snap Store): streng abgeschottet, Daten im gemeinsamen Ordner des
   Snaps (`snap revert` nimmt sie nicht zurück, die ältere Version lehnt Daten einer neueren ab und nennt den Befehl
