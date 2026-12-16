@@ -2,7 +2,9 @@
 # Test of scripts/release/sign-update.sh with a throwaway key (run in CI, not on a developer's machine): the
 # signature equals that of "SignTool sign" with the same key, through the environment (the tag run) and a key file
 # (the dry run); a public key of another key fails and leaves no signature; a missing secret fails; an openssl
-# earlier in PATH and an OpenSSL configuration from the environment are not used.
+# earlier in PATH and an OpenSSL configuration from the environment are not used. Then the whole chain of the
+# release (SignTool manifest, sign-update.sh, SignTool assemble) and scripts/release/check-update-zip.py on its zip:
+# it passes, and fails with the public key of another key, with a file added to the zip or one changed.
 # Usage: scripts/release/test-sign-update.sh   (LAUNCHER_JAR: default backend/target/dispofold-launcher.jar)
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -59,6 +61,39 @@ if PATH="$WORK/bin:$PATH" OPENSSL_CONF="$WORK/broken.cnf" UPDATE_SIGNING_KEY=$(c
     > "$WORK/out" 2>&1; then rc=0; else rc=$?; fi
 check "an openssl earlier in PATH and OPENSSL_CONF: not used" \
   test "$rc" = 0 -a ! -e "$WORK/fake-openssl" -a -s "$WORK/hooks/bundle.json.sig"
+
+mkdir -p "$WORK/chain/quarkus-app/lib"
+printf run > "$WORK/chain/quarkus-app/quarkus-run.jar"
+printf lib > "$WORK/chain/quarkus-app/lib/a.jar"
+java -cp "$JAR" app.dispofold.desktop.update.SignTool manifest "$WORK/chain/quarkus-app" 1.2.3 "$WORK/chain/bundle.json"
+UPDATE_SIGNING_KEY=$(cat "$WORK/a/key") "$ROOT/scripts/release/sign-update.sh" "$WORK/chain/bundle.json" \
+  "$(cat "$WORK/a/public")" > /dev/null
+java -cp "$JAR" app.dispofold.desktop.update.SignTool assemble "$WORK/chain/bundle.json" \
+  "$WORK/chain/bundle.json.sig" "$WORK/chain/quarkus-app" "$WORK/chain/out" > /dev/null
+zip=$WORK/chain/out/dispofold-1.2.3-update.zip
+zipcheck() { # zipcheck <zip> <public key file>
+  "$ROOT/scripts/release/check-update-zip.py" "$1" "$WORK/chain/bundle.json" "$WORK/chain/bundle.json.sig" \
+    "$(cat "$2")" > "$WORK/out" 2>&1
+}
+if zipcheck "$zip" "$WORK/a/public"; then rc=0; else rc=$?; fi
+check "the zip of the chain passes check-update-zip.py" test "$rc" = 0
+if zipcheck "$zip" "$WORK/b/public"; then rc=0; else rc=$?; fi
+check "  ... not with the public key of another key" test "$rc" != 0
+python3 -I - "$zip" "$WORK/chain" <<'PY'
+import sys, zipfile
+src, out = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(src) as z:
+    entries = [(i.filename, z.read(i)) for i in z.infolist()]
+for name, change in (("added", lambda e: e + [("app/evil.jar", b"x")]),
+                     ("changed", lambda e: [(n, b"other" if n == "app/lib/a.jar" else d) for n, d in e])):
+    with zipfile.ZipFile(f"{out}/{name}.zip", "w") as z:
+        for n, d in change(entries):
+            z.writestr(n, d)
+PY
+if zipcheck "$WORK/chain/added.zip" "$WORK/a/public"; then rc=0; else rc=$?; fi
+check "  ... not with a file added" test "$rc" != 0
+if zipcheck "$WORK/chain/changed.zip" "$WORK/a/public"; then rc=0; else rc=$?; fi
+check "  ... not with a file changed" test "$rc" != 0
 
 [ "$fail" = 0 ] || { echo "test-sign-update: FAILED"; exit 1; }
 echo "test-sign-update: OK"

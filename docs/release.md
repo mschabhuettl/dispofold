@@ -26,7 +26,10 @@ Auf GitHub unter **Settings**, **Secrets and variables**, **Actions**:
    (geprüft gegen deren SHA-256) mit openssl (`scripts/release/sign-update.sh`) und prüft die Signatur gegen den
    öffentlichen Schlüssel aus `backend/pom.xml`. `update-bundle` setzt das Update-Paket ohne Schlüssel daraus
    zusammen (`SignTool assemble`, das Programm muss genau diese `bundle.json` ergeben) und prüft es gegen den im
-   Programm eingebauten öffentlichen Schlüssel; erst `linux-upload` lädt es hoch. Die CI braucht ihn nie. Den
+   Programm eingebauten öffentlichen Schlüssel. `linux-upload` prüft es danach ohne Code des Programms
+   (`scripts/release/check-update-zip.py`: `bundle.json` und Signatur bytegleich mit denen aus `update-sign`, die
+   Signatur mit openssl gegen den öffentlichen Schlüssel, genau die Dateien der `bundle.json` mit ihrer SHA-256) und
+   lädt es erst dann hoch. Die CI braucht ihn nie. Den
    privaten Schlüssel zusätzlich sicher außerhalb von GitHub aufbewahren.
 3. Variable `WINDOWS_TEST` = `true`: Die CI installiert das unter Linux gebaute Setup auf einem Windows-Runner
    (`windows-latest`) und startet den Selbsttest.

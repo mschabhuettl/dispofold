@@ -531,15 +531,25 @@ jobs:
         run: |
           cd update
           printf '%s  %s\n' "$BUNDLE_SHA256" bundle.json "$APP_SHA256" app.tar "$SIG_SHA256" bundle.json.sig | sha256sum -c
-          tar -xf app.tar
+      - name: The app unpacked into a folder of its own, only files and folders of quarkus-app and the launcher
+        run: |
+          python3 -I -c 'import sys, tarfile
+          for m in tarfile.open(sys.argv[1]):
+              parts = m.name.split("/")
+              if not (m.isfile() or m.isdir()) or m.name.startswith("/") or ".." in parts \
+                      or parts[0] not in ("quarkus-app", "dispofold-launcher.jar") \
+                      or parts[0] == "dispofold-launcher.jar" and (len(parts) > 1 or not m.isfile()):
+                  sys.exit(f"not a file of the app: {m.name}")' update/app.tar
+          mkdir app
+          tar -C app --no-same-owner -xf update/app.tar
       - name: Update bundle
         run: |
-          java -cp update/dispofold-launcher.jar app.dispofold.desktop.update.SignTool assemble update/bundle.json \
-            update/bundle.json.sig update/quarkus-app update-bundle
+          java -cp app/dispofold-launcher.jar app.dispofold.desktop.update.SignTool assemble update/bundle.json \
+            update/bundle.json.sig app/quarkus-app update-bundle
       - name: Update bundle verifies against the key compiled into the program
         id: bundle
         run: |
-          LAUNCHER_JAR=update/dispofold-launcher.jar scripts/desktop/verify-bundle.sh "update-bundle/dispofold-$VERSION-update.zip"
+          LAUNCHER_JAR=app/dispofold-launcher.jar scripts/desktop/verify-bundle.sh "update-bundle/dispofold-$VERSION-update.zip"
           echo "zip-sha256=$(sha256sum "update-bundle/dispofold-$VERSION-update.zip" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -549,7 +559,7 @@ jobs:
           retention-days: 1
           overwrite: true
   linux-upload:
-    needs: [version, draft, desktop-linux, update-bundle]
+    needs: [version, draft, desktop-linux, update-sign, update-bundle]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -568,6 +578,27 @@ jobs:
         with:
           name: update-bundle
           path: update-bundle
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: update-manifest
+          path: signed
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: update-signature
+          path: signed
+      - name: Public key of the program (backend/pom.xml)
+        run: |
+          public=$(sed -n 's|.*<dispofold.update.public-key>\(.*\)</dispofold.update.public-key>.*|\1|p' backend/pom.xml)
+          [ -n "$public" ] || { echo "no dispofold.update.public-key in backend/pom.xml"; exit 1; }
+          echo "UPDATE_PUBLIC_KEY=$public" >> "$GITHUB_ENV"
+      - name: Update bundle checked without the program's code (scripts/release/check-update-zip.py)
+        env:
+          BUNDLE_SHA256: ${{ needs.desktop-linux.outputs.bundle-sha256 }}
+          SIG_SHA256: ${{ needs.update-sign.outputs.sig-sha256 }}
+        run: |
+          printf '%s  %s\n' "$BUNDLE_SHA256" signed/bundle.json "$SIG_SHA256" signed/bundle.json.sig | sha256sum -c
+          scripts/release/check-update-zip.py "update-bundle/dispofold-$VERSION-update.zip" signed/bundle.json \
+            signed/bundle.json.sig "$UPDATE_PUBLIC_KEY"
       - name: SHA-256
         env:
           ASSETS_SHA256: ${{ needs.desktop-linux.outputs.assets-sha256 }}

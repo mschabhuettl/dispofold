@@ -31,6 +31,9 @@ update-sign: any
   probe: Signed with the throwaway key (dry run)
 update-bundle: any
 linux-upload: any
+  probe: The throwaway update key of desktop-linux (dry run)
+  tag: Public key of the program (backend/pom.xml)
+  probe: Public key of the throwaway key (dry run)
 desktop-windows: any
   tag: Unsigned files for SignPath
   tag: Signing request (waits for the approval in SignPath)
