@@ -5,6 +5,11 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
+**Linux: AppImage.** Neu je eine AppImage-Datei für x86_64 und aarch64 (`Dispofold-<version>-linux-x86_64.AppImage`,
+`-aarch64.AppImage`): eine Datei ohne Installation und ohne Adminrechte, mit GTK und WebKitGTK, ab glibc 2.35 (siehe
+[docs/betrieb.md](docs/betrieb.md), „Linux: AppImage“). Der eingebaute Updater erneuert die Anwendung im
+Nutzerordner, die AppImage-Datei selbst bleibt alt.
+
 **Linux: Paketquellen für deb und rpm.** Dispofold lässt sich unter Debian und Ubuntu mit apt und unter Fedora
 mit dnf aus einer eigenen Quelle installieren und mit dem System aktualisieren (nur die neueste
 Version, siehe [docs/betrieb.md](docs/betrieb.md), „Linux: .deb und .rpm“). Die rpm-Pakete werden ab dieser
