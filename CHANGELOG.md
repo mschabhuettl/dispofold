@@ -131,7 +131,7 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
 
 **Behoben:** Sehr seltener Fall: Scheiterte nach einem Fehler beim Speichern auch das Zurücknehmen, konnte ein halber
 Stand festgeschrieben werden (beim Wiederherstellen sogar leere Tabellen). Jetzt wird die Verbindung zur Datenbank
-dann geschlossen und verworfen, und nichts Halbes bleibt.
+dann geschlossen und nicht wieder verwendet, und nichts Halbes bleibt.
 
 ## 0.57.0 (2026-12-15)
 

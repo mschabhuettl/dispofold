@@ -263,7 +263,8 @@ public class Store {
                         throw e;
                     } finally {
                         transaction.remove();
-                        // a dropped connection is closed. Left open: a failed rollback, a connection that did not
+                        // closed after a failed rollback (see rollbackOrDiscard). Left open: a failed rollback, a
+                        // connection that did not
                         // close and then this failing too would answer with a general error instead of
                         // data.outcomeUnknown; three failures at once, accepted.
                         if (!c.isClosed()) {
@@ -867,10 +868,11 @@ public class Store {
 
     /**
      * Takes back the open transaction of {@code c} after {@code cause}; when that fails, closes the driver's own
-     * connection, which takes back what is open (or the database does, as the session ends), and aborts {@code c}, so
-     * that the pool drops it: given back as it is, it would get its auto-commit again, which commits what is open
-     * (JDBC). Aborting alone is not enough: H2 2.4 does nothing on abort. {@code cause} stays the failure, the others
-     * hang on it. When the driver's connection does not close either, nobody knows what happens to the transaction:
+     * connection, which takes back what is open (or the database does, as the session ends). Given back as it is, the
+     * pool would set its auto-commit again, which commits what is open (JDBC). Closed, it does nothing more: the pool
+     * checks every connection before it hands one out ({@code validate-on-borrow}) and drops a closed one; aborting
+     * would not help, H2 2.4 does nothing on abort. {@code cause} stays the failure, the others hang on it. When the
+     * driver's connection does not close either, nobody knows what happens to the transaction:
      * {@link OutcomeUnknownException}.
      */
     public static void rollbackOrDiscard(Connection c, Throwable cause) {
@@ -887,13 +889,7 @@ public class Store {
                         + " and check the data", cause);
                 throw new OutcomeUnknownException(cause);
             }
-            try {
-                c.abort(Runnable::run);
-            } catch (SQLException | RuntimeException abort) {
-                // closed, the pool finds it so when it is given back and drops it then
-                cause.addSuppressed(abort);
-            }
-            LOG.error("a transaction failed and its rollback too; its connection was closed and dropped", cause);
+            LOG.error("a transaction failed and its rollback too; its connection was closed", cause);
         }
     }
 
