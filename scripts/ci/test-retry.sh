@@ -2,7 +2,8 @@
 # Self-test of the retries against outside servers, with stand-ins for the commands and no pauses:
 # scripts/ci/retry.sh (tries and exit code) and scripts/ci/container-packages.sh with apt-get and with dnf (a fresh
 # list before each install, the lists emptied before each try, red with the message after the third failure) and
-# flatpak/lint.sh (again only when appid-url-not-reachable is the only error).
+# flatpak/lint.sh (again only when appid-url-not-reachable is the only error); the pauses of Maven in
+# flatpak/generate-sources.sh, a fourth try only in the release run, which flatpak.yml tells it.
 # shellcheck disable=SC2016,SC2034,SC2329 # the conditions in single quotes are evaluated by check()
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -114,5 +115,14 @@ lint LINT_1="not json" LINT_2=
 check "lint: an answer that is not JSON, red at once" '[ "$code" = 1 ] && [ "$(calls)" = 1 ]'
 lint LINT_1=
 check "lint: clean, once" '[ "$code" = 0 ] && [ "$(calls)" = 1 ] && grep -q "^run --command=flatpak-builder-lint org.flatpak.Builder repo flatpak/repo$" "$WORK/calls"'
+
+# the pauses of Maven: the lines of flatpak/generate-sources.sh that choose them, run on their own
+maven_pauses() { FLATPAK_RELEASE=$1 bash -c "$(grep -E '^(pauses=|if \[ "\$\{FLATPAK_RELEASE)' "$ROOT/flatpak/generate-sources.sh")"'; echo "$pauses"'; }
+check "maven: three tries outside the release" '[ "$(maven_pauses "")" = "60 180" ] && [ "$(maven_pauses false)" = "60 180" ]'
+check "maven: four tries in the release run" '[ "$(maven_pauses true)" = "60 180 300" ]'
+check "maven: generate-sources.sh runs Maven with these pauses" \
+  'grep -q "scripts/ci/retry.sh\" \"\$pauses\" ./mvnw" "$ROOT/flatpak/generate-sources.sh"'
+check "maven: flatpak.yml hands the release input to the lists" \
+  'grep -B3 "run: MAVEN_REPO=~/flatpak-m2 flatpak/generate-sources.sh" "$ROOT/.github/workflows/flatpak.yml" | grep -qF "FLATPAK_RELEASE: \${{ inputs.release }}"'
 
 exit "$fail"

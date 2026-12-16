@@ -79,6 +79,8 @@ jobs:
           path: ~/flatpak-m2
           key: flatpak-m2-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties', 'flatpak/generate-sources.sh', 'flatpak/maven-sources.py') }}
       - name: Lists of the dependencies
+        env:
+          FLATPAK_RELEASE: ${{ inputs.release }}
         run: MAVEN_REPO=~/flatpak-m2 flatpak/generate-sources.sh
       - name: Maven repository of the lists into the cache (main only)
         if: github.ref == 'refs/heads/main' && !inputs.release && steps.m2.outputs.cache-hit != 'true'
