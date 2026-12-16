@@ -117,7 +117,7 @@ public class BackupService {
                 return result(BackupFile.LIMITS.header(file, schema.programVersion()), false);
             }
             Map<String, Long> rows = new TreeMap<>();
-            Header header = BackupFile.LIMITS.read(file, password, schema.programVersion(), in -> {
+            Header header = BackupFile.LIMITS.read(file, password, schema.programVersion(), (h, in) -> {
                 try (JsonParser p = mapper.getFactory().createParser(unclosed(in))) {
                     rows.putAll(BackupTables.count(p));
                 } catch (IllegalArgumentException | com.fasterxml.jackson.core.JsonProcessingException e) {
@@ -136,7 +136,7 @@ public class BackupService {
         }
     }
 
-    private static Map<String, Object> result(Header header, boolean verified) {
+    static Map<String, Object> result(Header header, boolean verified) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("format", BackupFile.FORMAT);
         m.put("version", BackupFile.VERSION);
@@ -163,7 +163,7 @@ public class BackupService {
         }
     }
 
-    private static String password(String header) throws BackupException {
+    static String password(String header) throws BackupException {
         if (header == null || header.isEmpty()) {
             return null;
         }
@@ -174,7 +174,7 @@ public class BackupService {
         }
     }
 
-    private Path tempFile(String prefix) throws IOException {
+    Path tempFile(String prefix) throws IOException {
         Files.createDirectories(temp);
         return Files.createTempFile(temp, prefix, ".dfsicherung");
     }
@@ -187,7 +187,7 @@ public class BackupService {
         c.setTransactionIsolation(h2 ? H2_SNAPSHOT : Connection.TRANSACTION_REPEATABLE_READ);
     }
 
-    private static Map<String, Long> counts(Connection c, String tables) throws SQLException {
+    static Map<String, Long> counts(Connection c, String tables) throws SQLException {
         Map<String, Long> counts = new TreeMap<>();
         for (String table : BackupTables.tables(c, tables)) {
             try (Statement s = c.createStatement();
@@ -199,7 +199,7 @@ public class BackupService {
         return counts;
     }
 
-    private static InputStream unclosed(InputStream in) {
+    static InputStream unclosed(InputStream in) {
         return new FilterInputStream(in) {
             @Override
             public void close() {

@@ -11,16 +11,17 @@ import io.vertx.core.http.HttpVersion;
 import io.vertx.ext.web.Router;
 
 /**
- * Request bodies may be up to 1 GiB ({@code quarkus.http.limits.max-body-size}) for the uploads of a full backup and,
- * in the desktop build, of an update. Every other path gets 50 MB: a larger {@code Content-Length} is answered with
- * 413, a body without {@code Content-Length} (chunked, or HTTP/2) with 411 before it is read.
+ * Request bodies may be up to 1 GiB ({@code quarkus.http.limits.max-body-size}) for the uploads of a full backup (to
+ * check or restore it) and, in the desktop build, of an update. Every other path gets 50 MB: a larger
+ * {@code Content-Length} is answered with 413, a body without {@code Content-Length} (chunked, or HTTP/2) with 411
+ * before it is read.
  */
 @ApplicationScoped
 public class BodyLimit {
 
     public static final String UPDATE_FILE = "/api/desktop/update/file";
     public static final long SMALL = 50L << 20;
-    static final Set<String> LARGE = Set.of(UPDATE_FILE, BackupResource.CHECK);
+    static final Set<String> LARGE = Set.of(UPDATE_FILE, BackupResource.CHECK, BackupResource.RESTORE);
     static final Set<HttpMethod> BODY_METHODS = Set.of(HttpMethod.POST, HttpMethod.PUT, HttpMethod.PATCH);
 
     void install(@Observes Router router) {

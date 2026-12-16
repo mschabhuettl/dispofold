@@ -14,7 +14,9 @@ import io.quarkus.security.Authenticated;
 import io.quarkus.security.identity.SecurityIdentity;
 
 import app.dispofold.desktop.DesktopAuth;
+import app.dispofold.store.Writes;
 
+@Writes
 @Path("/api")
 @Authenticated
 public class AuthResource {

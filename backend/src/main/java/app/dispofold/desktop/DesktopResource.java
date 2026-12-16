@@ -26,9 +26,11 @@ import app.dispofold.api.ApiErrors;
 import app.dispofold.desktop.UpdateService.Available;
 import app.dispofold.desktop.UpdateService.Settings;
 import app.dispofold.desktop.UpdateService.UpdateException;
+import app.dispofold.store.Writes;
 
 /** Desktop only: quit and updates (see docs/desktop.md). */
 @IfBuildProfile("desktop")
+@Writes
 @Path("/api/desktop")
 @Produces(MediaType.APPLICATION_JSON)
 @RolesAllowed("planner")

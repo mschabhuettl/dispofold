@@ -54,6 +54,18 @@ public final class BackupTables {
         return new ArrayList<>(names);
     }
 
+    /** The columns of a table, in their order (lower case). */
+    static List<String> columns(Connection c, String schema, String table) throws SQLException {
+        DatabaseMetaData meta = c.getMetaData();
+        java.util.SortedMap<Integer, String> columns = new java.util.TreeMap<>();
+        try (ResultSet rs = meta.getColumns(null, identifier(meta, schema), identifier(meta, table), "%")) {
+            while (rs.next()) {
+                columns.put(rs.getInt("ORDINAL_POSITION"), rs.getString("COLUMN_NAME").toLowerCase(Locale.ROOT));
+            }
+        }
+        return new ArrayList<>(columns.values());
+    }
+
     /** Writes the rows of all tables of {@code schema} (see the class). */
     public static void dump(Connection c, String schema, JsonGenerator g) throws SQLException, IOException {
         g.writeStartObject();

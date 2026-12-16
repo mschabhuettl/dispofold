@@ -19,6 +19,7 @@ import jakarta.ws.rs.core.Response.Status;
 import jakarta.ws.rs.core.StreamingOutput;
 
 import app.dispofold.api.ApiErrors;
+import app.dispofold.store.Writes;
 import io.smallrye.common.annotation.Blocking;
 
 /**
@@ -49,6 +50,7 @@ public class BackupResource {
     }
 
     @POST
+    @Writes
     @Consumes(MediaType.APPLICATION_JSON)
     @jakarta.ws.rs.Produces(MediaType.APPLICATION_OCTET_STREAM)
     public Response backup(Request request) throws IOException, SQLException {
@@ -86,12 +88,21 @@ public class BackupResource {
     @jakarta.ws.rs.Path("restore")
     @Consumes(MediaType.APPLICATION_OCTET_STREAM)
     @jakarta.ws.rs.Produces(MediaType.APPLICATION_JSON)
-    public Object restore(@HeaderParam(PASSWORD) String password, InputStream body) {
-        return restorer.restore(password, body);
+    public Object restore(@HeaderParam(PASSWORD) String password, InputStream body) throws IOException, SQLException {
+        try {
+            return restorer.restore(password, body);
+        } catch (BackupException e) {
+            throw error(e);
+        }
     }
 
     static WebApplicationException error(BackupException e) {
-        Status status = "backup.tooLarge".equals(e.code()) ? Status.REQUEST_ENTITY_TOO_LARGE : Status.BAD_REQUEST;
+        Status status = switch (e.code()) {
+            case "backup.tooLarge" -> Status.REQUEST_ENTITY_TOO_LARGE;
+            case "backup.busy", "backup.solving" -> Status.CONFLICT;
+            case "backup.autoFailed" -> Status.INTERNAL_SERVER_ERROR;
+            default -> Status.BAD_REQUEST;
+        };
         return ApiErrors.error(status, e.code(), e.params(), e.getMessage());
     }
 }

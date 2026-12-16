@@ -149,6 +149,8 @@ public class PlanService {
         /** Filling gaps: only the final plan is stored (unfinished ones still have the duties beyond the gaps). */
         final boolean gapsOnly;
         final long started = System.nanoTime();
+        /** The data's generation at the start: after a restore the run's plans are not saved. */
+        final long generation;
         volatile boolean stopRequested;
         /** Elapsed at the last progress, which comes with a better plan. */
         volatile long elapsedMillis;
@@ -156,9 +158,10 @@ public class PlanService {
         boolean finished;
         long lastSave = System.nanoTime();
 
-        Run(long seed, boolean gapsOnly) {
+        Run(long seed, boolean gapsOnly, long generation) {
             this.seed = seed;
             this.gapsOnly = gapsOnly;
+            this.generation = generation;
         }
     }
 
@@ -194,6 +197,14 @@ public class PlanService {
 
     /** Nothing solves right after a start; plans left in SOLVING by a restart become STOPPED. */
     void resetInterrupted(@Observes StartupEvent event) {
+        stopInterrupted();
+    }
+
+    /**
+     * Plans stored as SOLVING without a run (after a restart, or restored from a backup made during a solve) become
+     * STOPPED.
+     */
+    public void stopInterrupted() {
         for (StoredPlan p : store.plans()) {
             if (p.plan().status() == PlanStatus.SOLVING) {
                 store.savePlan(stopped(p.plan(), StopReason.RESTART), p.hardViolations(), p.elapsedMillis());
@@ -220,6 +231,11 @@ public class PlanService {
     public Plan plan(YearMonth month) {
         return store.plan(month).map(StoredPlan::plan)
                 .orElseGet(() -> new Plan(Plan.FORMAT, 1, month, PlanStatus.EMPTY, null, 0, null, List.of()));
+    }
+
+    /** Whether a solve runs for any month (a restore waits for none: it is refused). */
+    public boolean solvingAny() {
+        return !runs.isEmpty();
     }
 
     public boolean isSolving(YearMonth month) {
@@ -428,7 +444,8 @@ public class PlanService {
 
     public PlanState solve(YearMonth month, SolveRequest request) {
         // the previous month's lock too: its plan is part of the input and of the previous month's fingerprint
-        return withMonths(List.of(month.minusMonths(1), month), () -> {
+        // the shared lock from the first read to the run's registration: a restore comes before or after, not between
+        return store.writing(() -> withMonths(List.of(month.minusMonths(1), month), () -> {
             requireOpen(month);
             requireNotSolving(month);
             PlanningFacade facade = facade();
@@ -456,7 +473,7 @@ public class PlanService {
             // the fingerprint of the input the run plans with, not of a later read
             store.savePlanInputs(month, inputHash(input), previousHash(month));
             store.markTimeLimitReached(month, false);
-            Run run = new Run(seed, gapsOnly);
+            Run run = new Run(seed, gapsOnly, store.generation());
             runs.put(month, run);
             try {
                 // No stop on missing improvement with a move limit: it is time-based, so the plan would depend on the
@@ -470,7 +487,7 @@ public class PlanService {
                         "Die Planung konnte nicht gestartet werden");
             }
             return state(month);
-        });
+        }));
     }
 
     public PlanState stop(YearMonth month) {
@@ -501,11 +518,17 @@ public class PlanService {
                     : run.stopRequested ? PlanStatus.STOPPED : PlanStatus.SOLVED;
             run.lastSave = now;
             // If the final save fails, the exception reaches the facade, which reports it through onError.
-            store.savePlan(new Plan(Plan.FORMAT, 1, month, status, progress.score(), run.seed, Instant.now(),
-                    sorted(progress.assignments()), status == PlanStatus.STOPPED ? StopReason.STOP : null),
-                    progress.hardViolations(), progress.elapsedMillis());
-            if (progress.finished()) {
-                store.markTimeLimitReached(month, progress.timeLimitReached());
+            boolean saved = store.writingIn(run.generation, () -> {
+                store.savePlan(new Plan(Plan.FORMAT, 1, month, status, progress.score(), run.seed, Instant.now(),
+                        sorted(progress.assignments()), status == PlanStatus.STOPPED ? StopReason.STOP : null),
+                        progress.hardViolations(), progress.elapsedMillis());
+                if (progress.finished()) {
+                    store.markTimeLimitReached(month, progress.timeLimitReached());
+                }
+            });
+            if (progress.finished() || !saved) {
+                // a run on data a restore has replaced saves nothing more (a restore is refused while one runs, so
+                // this only guards against a run nobody registered in time)
                 run.finished = true;
                 runs.remove(month, run);
             }
@@ -521,11 +544,13 @@ public class PlanService {
             // Exception messages may contain data; log the month and the exception type only.
             LOG.errorf("Solving %s failed: %s", month, error.getClass().getName());
             try {
-                // the count of the plan as it was last saved: the run's may belong to a newer, unsaved one
-                StoredPlan saved = store.plan(month).orElse(null);
-                Plan p = saved == null ? plan(month) : saved.plan();
-                store.savePlan(with(p, PlanStatus.FAILED, p.score(), p.assignments()),
-                        saved == null ? 0 : saved.hardViolations(), run.elapsedMillis);
+                store.writingIn(run.generation, () -> {
+                    // the count of the plan as it was last saved: the run's may belong to a newer, unsaved one
+                    StoredPlan saved = store.plan(month).orElse(null);
+                    Plan p = saved == null ? plan(month) : saved.plan();
+                    store.savePlan(with(p, PlanStatus.FAILED, p.score(), p.assignments()),
+                            saved == null ? 0 : saved.hardViolations(), run.elapsedMillis);
+                });
             } finally {
                 runs.remove(month, run);
             }

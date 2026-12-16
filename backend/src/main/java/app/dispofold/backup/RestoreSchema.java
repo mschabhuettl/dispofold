@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.Map;
 
 import javax.sql.DataSource;
 
@@ -49,14 +50,18 @@ public class RestoreSchema {
      * Builds the auxiliary schema afresh: migrated to {@code version}, filled with the rows {@code rows} stands before
      * (see {@link BackupTables}), migrated to the program's version. On an error the schema is left for
      * {@link #drop()}.
+     *
+     * @return the rows per table as loaded, before the later migrations
      */
-    public void build(String version, JsonParser rows) throws SQLException, IOException {
+    public Map<String, Long> build(String version, JsonParser rows) throws SQLException, IOException {
         drop();
         migrate(MigrationVersion.fromVersion(version));
+        Map<String, Long> loaded;
         try (Connection c = dataSource.getConnection()) {
             c.setAutoCommit(false);
             try {
                 BackupTables.load(c, SCHEMA, rows);
+                loaded = BackupService.counts(c, SCHEMA);
                 c.commit();
             } catch (SQLException | IOException | RuntimeException e) {
                 c.rollback();
@@ -64,6 +69,7 @@ public class RestoreSchema {
             }
         }
         migrate(MigrationVersion.LATEST);
+        return loaded;
     }
 
     private void migrate(MigrationVersion target) throws SQLException {

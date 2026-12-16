@@ -37,7 +37,7 @@ class BackupFileTest {
     static final Header HEADER = new Header(Instant.parse("2027-01-02T08:00:00Z"), "0.58.0", "10", "server",
             Map.of("dataset", 1L, "period", 2L));
 
-    static final BackupFile.Sink DRAIN = in -> in.transferTo(OutputStream.nullOutputStream());
+    static final BackupFile.Sink DRAIN = (h, in) -> in.transferTo(OutputStream.nullOutputStream());
 
     @TempDir
     Path dir;
@@ -56,7 +56,7 @@ class BackupFileTest {
 
     byte[] read(Path file, String password) throws Exception {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        BackupFile.LIMITS.read(file, password, "10", in -> in.transferTo(out));
+        BackupFile.LIMITS.read(file, password, "10", (h, in) -> in.transferTo(out));
         return out.toByteArray();
     }
 

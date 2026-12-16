@@ -100,9 +100,12 @@ public final class BackupFile {
         void write(OutputStream content) throws IOException;
     }
 
-    /** Reads the content of a backup; every byte it gets comes from a block whose tag was checked. */
+    /**
+     * Reads the content of a backup; every byte it gets comes from a block whose tag was checked, and it gets the
+     * header only after the first block was checked.
+     */
     public interface Sink {
-        void read(InputStream content) throws IOException, BackupException;
+        void read(Header header, InputStream content) throws IOException, BackupException;
     }
 
     /** A refusal raised inside a stream, unwrapped where the stream is used. */
@@ -187,7 +190,7 @@ public final class BackupFile {
                 InputStream content = new InflaterInputStream(blocks);
                 CountingInput counted = new CountingInput(content, maxPlain);
                 try {
-                    sink.read(counted);
+                    sink.read(o.header, counted);
                     counted.transferTo(OutputStream.nullOutputStream());
                     // every block to the end mark, also after the end of the compressed content
                     blocks.transferTo(OutputStream.nullOutputStream());

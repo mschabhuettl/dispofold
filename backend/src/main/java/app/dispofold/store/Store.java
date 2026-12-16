@@ -12,6 +12,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Supplier;
 
 import javax.sql.DataSource;
@@ -86,38 +88,71 @@ public class Store {
         }
     }
 
+    /**
+     * Shared by every write (the store's own write methods and every request that changes data, {@link Writes}),
+     * exclusive for a restore. It comes first: a write takes it before {@link #DATASET_LOCK}, the lock of a month and
+     * the store's monitor. A restore only tries it ({@link #exclusive()}), so no write ever waits behind a waiting
+     * restore, and the restore takes none of the other locks.
+     */
+    private final ReentrantReadWriteLock restoreLock = new ReentrantReadWriteLock();
+
+    /** Grows with every restore; a write that started on older data checks it ({@link #writingIn}). */
+    private final AtomicLong generation = new AtomicLong();
+
     /** A restore holding the store alone (see {@link #exclusive()}); closing it lets the writes go on. */
     public final class Exclusive implements AutoCloseable {
 
+        private boolean closed;
+
+        private Exclusive() {
+        }
+
         /** The data were replaced: writes of an older generation are dropped from now on. */
         public void restored() {
-            throw new UnsupportedOperationException("S1b");
+            generation.incrementAndGet();
         }
 
         @Override
         public void close() {
+            if (!closed) {
+                closed = true;
+                restoreLock.writeLock().unlock();
+            }
         }
     }
 
-    /** Runs a write under the shared lock that a restore takes exclusively. */
+    /** Runs a write under the shared lock that a restore takes exclusively; waits while a restore runs. */
     public <T> T writing(Supplier<T> action) {
-        return action.get();
+        restoreLock.readLock().lock();
+        try {
+            return action.get();
+        } finally {
+            restoreLock.readLock().unlock();
+        }
     }
 
     /** Runs the write unless a restore replaced the data since {@code generation}; false if it was dropped. */
     public boolean writingIn(long generation, Runnable action) {
-        action.run();
-        return true;
+        return writing(() -> {
+            if (this.generation.get() != generation) {
+                return false;
+            }
+            action.run();
+            return true;
+        });
     }
 
     /** The generation of the data: it grows with every restore. */
     public long generation() {
-        return 0;
+        return generation.get();
     }
 
-    /** The store for a restore alone, or empty while a write runs; never waits. */
+    /**
+     * The store for a restore alone, or empty while a write runs (also one of the calling thread: a restore never
+     * runs inside a write). Never waits.
+     */
     public Optional<Exclusive> exclusive() {
-        return Optional.of(new Exclusive());
+        return restoreLock.writeLock().tryLock() ? Optional.of(new Exclusive()) : Optional.empty();
     }
 
     @Inject
@@ -137,28 +172,30 @@ public class Store {
      * it after their own locks.
      */
     public <T> T transaction(Supplier<T> action) {
-        if (transaction.get() != null) {
-            return action.get();
-        }
-        synchronized (this) {
-            try (Connection c = dataSource.getConnection()) {
-                c.setAutoCommit(false);
-                transaction.set(c);
-                try {
-                    T result = action.get();
-                    c.commit();
-                    return result;
-                } catch (RuntimeException | Error e) {
-                    c.rollback();
-                    throw e;
-                } finally {
-                    transaction.remove();
-                    c.setAutoCommit(true);
-                }
-            } catch (SQLException e) {
-                throw new IllegalStateException("transaction failed", e);
+        return writing(() -> {
+            if (transaction.get() != null) {
+                return action.get();
             }
-        }
+            synchronized (this) {
+                try (Connection c = dataSource.getConnection()) {
+                    c.setAutoCommit(false);
+                    transaction.set(c);
+                    try {
+                        T result = action.get();
+                        c.commit();
+                        return result;
+                    } catch (RuntimeException | Error e) {
+                        c.rollback();
+                        throw e;
+                    } finally {
+                        transaction.remove();
+                        c.setAutoCommit(true);
+                    }
+                } catch (SQLException e) {
+                    throw new IllegalStateException("transaction failed", e);
+                }
+            }
+        });
     }
 
     /** A connection of its own, or inside a {@link #transaction} the transaction's. */
@@ -204,19 +241,22 @@ public class Store {
      * @return the new revision
      */
     public long saveDataset(Dataset dataset, Ids ids, boolean imported) {
-        if (imported) {
-            return saveImport(dataset, ids, dataset, null, true);
-        }
-        String doc = json(dataset);
-        String idState = json(ids);
-        DatasetState before = datasetState();
-        long next = before.revision() + 1;
-        long importedRevision = imported ? next : before.importedRevision();
-        upsert2("update dataset set doc = ?, revision = ?, imported_revision = ?, ids = ?,"
-                + " updated = current_timestamp where id = 1", new Object[] { doc, next, importedRevision, idState },
-                "insert into dataset (id, doc, revision, imported_revision, ids) values (1, ?, ?, ?, ?)",
-                new Object[] { doc, next, importedRevision, idState });
-        return next;
+        return writing(() -> {
+            if (imported) {
+                return saveImport(dataset, ids, dataset, null, true);
+            }
+            String doc = json(dataset);
+            String idState = json(ids);
+            DatasetState before = datasetState();
+            long next = before.revision() + 1;
+            long importedRevision = imported ? next : before.importedRevision();
+            upsert2("update dataset set doc = ?, revision = ?, imported_revision = ?, ids = ?,"
+                    + " updated = current_timestamp where id = 1",
+                    new Object[] { doc, next, importedRevision, idState },
+                    "insert into dataset (id, doc, revision, imported_revision, ids) values (1, ?, ?, ?, ?)",
+                    new Object[] { doc, next, importedRevision, idState });
+            return next;
+        });
     }
 
     /**
@@ -231,19 +271,22 @@ public class Store {
      * @return the new revision
      */
     public long saveImport(Dataset dataset, Ids ids, Dataset baseline, JsonNode applied, boolean unchanged) {
-        String doc = json(dataset);
-        String base = applied == null ? json(baseline)
-                : json(((ObjectNode) mapper.valueToTree(baseline)).set(APPLIED_CORRECTIONS, applied));
-        String idState = json(ids);
-        DatasetState before = datasetState();
-        long next = before.revision() + 1;
-        long importedRevision = unchanged ? next : before.importedRevision();
-        upsert2("update dataset set doc = ?, revision = ?, imported_revision = ?, ids = ?, baseline = ?,"
-                + " updated = current_timestamp where id = 1",
-                new Object[] { doc, next, importedRevision, idState, base },
-                "insert into dataset (id, doc, revision, imported_revision, ids, baseline) values (1, ?, ?, ?, ?, ?)",
-                new Object[] { doc, next, importedRevision, idState, base });
-        return next;
+        return writing(() -> {
+            String doc = json(dataset);
+            String base = applied == null ? json(baseline)
+                    : json(((ObjectNode) mapper.valueToTree(baseline)).set(APPLIED_CORRECTIONS, applied));
+            String idState = json(ids);
+            DatasetState before = datasetState();
+            long next = before.revision() + 1;
+            long importedRevision = unchanged ? next : before.importedRevision();
+            upsert2("update dataset set doc = ?, revision = ?, imported_revision = ?, ids = ?, baseline = ?,"
+                    + " updated = current_timestamp where id = 1",
+                    new Object[] { doc, next, importedRevision, idState, base },
+                    "insert into dataset (id, doc, revision, imported_revision, ids, baseline)"
+                            + " values (1, ?, ?, ?, ?, ?)",
+                    new Object[] { doc, next, importedRevision, idState, base });
+            return next;
+        });
     }
 
     /** The master data as last imported; empty before the first import and after an upgrade until the next one. */
@@ -271,19 +314,25 @@ public class Store {
 
     /** Stores a loaded corrections file, replacing the one loaded before. The caller holds {@link #DATASET_LOCK}. */
     public void saveLoadedCorrections(String doc) {
-        java.sql.Timestamp now = java.sql.Timestamp.from(java.time.Instant.now());
-        upsert2("update loaded_corrections set doc = ?, loaded = ? where id = 1", new Object[] { doc, now },
-                "insert into loaded_corrections (id, doc, loaded) values (1, ?, ?)", new Object[] { doc, now });
+        writing(() -> {
+            java.sql.Timestamp now = java.sql.Timestamp.from(java.time.Instant.now());
+            upsert2("update loaded_corrections set doc = ?, loaded = ? where id = 1", new Object[] { doc, now },
+                    "insert into loaded_corrections (id, doc, loaded) values (1, ?, ?)", new Object[] { doc, now });
+            return null;
+        });
     }
 
     /** Removes the loaded corrections file. The caller holds {@link #DATASET_LOCK}. */
     public void clearLoadedCorrections() {
-        try (Connection c = connection();
-                PreparedStatement ps = c.prepareStatement("delete from loaded_corrections where id = 1")) {
-            ps.executeUpdate();
-        } catch (SQLException e) {
-            throw new IllegalStateException("removing the loaded corrections failed", e);
-        }
+        writing(() -> {
+            try (Connection c = connection();
+                    PreparedStatement ps = c.prepareStatement("delete from loaded_corrections where id = 1")) {
+                ps.executeUpdate();
+            } catch (SQLException e) {
+                throw new IllegalStateException("removing the loaded corrections failed", e);
+            }
+            return null;
+        });
     }
 
     public Optional<Period> period(YearMonth month) {
@@ -316,47 +365,51 @@ public class Store {
      * {@link #savePeriod(Period, Long)} and, unless {@code plan} is null, {@link #savePlan} in the same transaction:
      * when one of them fails, neither is stored.
      */
-    public synchronized long savePeriod(Period period, Long expectedRevision, Plan plan, int hardViolations,
+    public long savePeriod(Period period, Long expectedRevision, Plan plan, int hardViolations,
             long elapsedMillis) {
-        String month = period.month().toString();
-        String doc = json(period);
-        Object[][] planParams = plan == null ? null : planParams(plan, hardViolations, elapsedMillis);
-        try (Connection c = connection()) {
-            c.setAutoCommit(false);
-            try {
-                long current = -1;
-                try (PreparedStatement ps = c.prepareStatement("select revision from period where ym = ?")) {
-                    ps.setString(1, month);
-                    try (ResultSet rs = ps.executeQuery()) {
-                        if (rs.next()) {
-                            current = rs.getLong(1);
+        return writing(() -> {
+            synchronized (this) {
+                String month = period.month().toString();
+                String doc = json(period);
+                Object[][] planParams = plan == null ? null : planParams(plan, hardViolations, elapsedMillis);
+                try (Connection c = connection()) {
+                    c.setAutoCommit(false);
+                    try {
+                        long current = -1;
+                        try (PreparedStatement ps = c.prepareStatement("select revision from period where ym = ?")) {
+                            ps.setString(1, month);
+                            try (ResultSet rs = ps.executeQuery()) {
+                                if (rs.next()) {
+                                    current = rs.getLong(1);
+                                }
+                            }
                         }
+                        if (expectedRevision != null && expectedRevision != Math.max(0, current)) {
+                            c.rollback();
+                            throw new ConflictException();
+                        }
+                        try (PreparedStatement ps = c.prepareStatement(current < 0
+                                ? "insert into period (doc, revision, ym) values (?, ?, ?)"
+                                : "update period set doc = ?, revision = ? where ym = ?")) {
+                            // A new month starts at revision 1, so that two saves based on "no month yet" (0) conflict.
+                            long next = Math.max(0, current) + 1;
+                            bind(ps, doc, next, month);
+                            ps.executeUpdate();
+                            if (planParams != null) {
+                                upsert(c, PLAN_UPDATE, planParams[0], PLAN_INSERT, planParams[1]);
+                            }
+                            c.commit();
+                            return next;
+                        }
+                    } catch (SQLException e) {
+                        c.rollback();
+                        throw e;
                     }
+                } catch (SQLException e) {
+                    throw new IllegalStateException("saving period failed", e);
                 }
-                if (expectedRevision != null && expectedRevision != Math.max(0, current)) {
-                    c.rollback();
-                    throw new ConflictException();
-                }
-                try (PreparedStatement ps = c.prepareStatement(current < 0
-                        ? "insert into period (doc, revision, ym) values (?, ?, ?)"
-                        : "update period set doc = ?, revision = ? where ym = ?")) {
-                    // A new month starts at revision 1, so that two saves based on "no month yet" (0) conflict.
-                    long next = Math.max(0, current) + 1;
-                    bind(ps, doc, next, month);
-                    ps.executeUpdate();
-                    if (planParams != null) {
-                        upsert(c, PLAN_UPDATE, planParams[0], PLAN_INSERT, planParams[1]);
-                    }
-                    c.commit();
-                    return next;
-                }
-            } catch (SQLException e) {
-                c.rollback();
-                throw e;
             }
-        } catch (SQLException e) {
-            throw new IllegalStateException("saving period failed", e);
-        }
+        });
     }
 
     public List<YearMonth> periodMonths() {
@@ -390,42 +443,61 @@ public class Store {
      * other writes of the plan's row under the store's lock, so that it waits for a running transaction instead of
      * timing out on the row's lock.
      */
-    public synchronized void markIssued(YearMonth month) {
-        try (Connection c = connection();
-                PreparedStatement ps = c.prepareStatement("update plan set issued = ? where ym = ?")) {
-            bind(ps, java.sql.Timestamp.from(java.time.Instant.now()), month.toString());
-            ps.executeUpdate();
-        } catch (SQLException e) {
-            throw new IllegalStateException("saving the print mark failed", e);
-        }
+    public void markIssued(YearMonth month) {
+        writing(() -> {
+            synchronized (this) {
+                try (Connection c = connection();
+                        PreparedStatement ps = c.prepareStatement("update plan set issued = ? where ym = ?")) {
+                    bind(ps, java.sql.Timestamp.from(java.time.Instant.now()), month.toString());
+                    ps.executeUpdate();
+                } catch (SQLException e) {
+                    throw new IllegalStateException("saving the print mark failed", e);
+                }
+            }
+            return null;
+        });
     }
 
     /** Notes whether the last solve of the month ended at its time limit before its move limit. */
-    public synchronized void markTimeLimitReached(YearMonth month, boolean reached) {
-        try (Connection c = connection();
-                PreparedStatement ps = c.prepareStatement("update plan set time_limit_reached = ? where ym = ?")) {
-            bind(ps, reached, month.toString());
-            ps.executeUpdate();
-        } catch (SQLException e) {
-            throw new IllegalStateException("saving the time limit mark failed", e);
-        }
+    public void markTimeLimitReached(YearMonth month, boolean reached) {
+        writing(() -> {
+            synchronized (this) {
+                try (Connection c = connection();
+                        PreparedStatement ps = c.prepareStatement(
+                                "update plan set time_limit_reached = ? where ym = ?")) {
+                    bind(ps, reached, month.toString());
+                    ps.executeUpdate();
+                } catch (SQLException e) {
+                    throw new IllegalStateException("saving the time limit mark failed", e);
+                }
+            }
+            return null;
+        });
     }
 
     /** Records the fingerprints of the inputs the plan is based on. */
-    public synchronized void savePlanInputs(YearMonth month, String inputHash, String previousHash) {
-        try (Connection c = connection();
-                PreparedStatement ps = c.prepareStatement(
-                        "update plan set input_hash = ?, previous_hash = ? where ym = ?")) {
-            bind(ps, inputHash, previousHash, month.toString());
-            ps.executeUpdate();
-        } catch (SQLException e) {
-            throw new IllegalStateException("saving plan inputs failed", e);
-        }
+    public void savePlanInputs(YearMonth month, String inputHash, String previousHash) {
+        writing(() -> {
+            synchronized (this) {
+                try (Connection c = connection();
+                        PreparedStatement ps = c.prepareStatement(
+                                "update plan set input_hash = ?, previous_hash = ? where ym = ?")) {
+                    bind(ps, inputHash, previousHash, month.toString());
+                    ps.executeUpdate();
+                } catch (SQLException e) {
+                    throw new IllegalStateException("saving plan inputs failed", e);
+                }
+            }
+            return null;
+        });
     }
 
     public void savePlan(Plan plan, int hardViolations, long elapsedMillis) {
-        Object[][] params = planParams(plan, hardViolations, elapsedMillis);
-        upsert2(PLAN_UPDATE, params[0], PLAN_INSERT, params[1]);
+        writing(() -> {
+            Object[][] params = planParams(plan, hardViolations, elapsedMillis);
+            upsert2(PLAN_UPDATE, params[0], PLAN_INSERT, params[1]);
+            return null;
+        });
     }
 
     private static final String PLAN_UPDATE = "update plan set doc = ?, hard_violations = ?, elapsed_millis = ?"
@@ -453,22 +525,27 @@ public class Store {
      * Replaces the finalized history of the plan's month and stores the plan in one transaction: closing and reopening
      * a month leave both as they were when one write fails.
      */
-    public synchronized void saveHistoryAndPlan(List<HistoryEntry> entries, Plan plan, int hardViolations,
+    public void saveHistoryAndPlan(List<HistoryEntry> entries, Plan plan, int hardViolations,
             long elapsedMillis) {
-        Object[][] params = planParams(plan, hardViolations, elapsedMillis);
-        try (Connection c = connection()) {
-            c.setAutoCommit(false);
-            try {
-                writeHistory(c, plan.month().toString(), entries);
-                upsert(c, PLAN_UPDATE, params[0], PLAN_INSERT, params[1]);
-                c.commit();
-            } catch (SQLException e) {
-                c.rollback();
-                throw e;
+        writing(() -> {
+            synchronized (this) {
+                Object[][] params = planParams(plan, hardViolations, elapsedMillis);
+                try (Connection c = connection()) {
+                    c.setAutoCommit(false);
+                    try {
+                        writeHistory(c, plan.month().toString(), entries);
+                        upsert(c, PLAN_UPDATE, params[0], PLAN_INSERT, params[1]);
+                        c.commit();
+                    } catch (SQLException e) {
+                        c.rollback();
+                        throw e;
+                    }
+                } catch (SQLException e) {
+                    throw new IllegalStateException("saving history and plan failed", e);
+                }
             }
-        } catch (SQLException e) {
-            throw new IllegalStateException("saving history and plan failed", e);
-        }
+            return null;
+        });
     }
 
     /** Replaces the finalized history of one month in the caller's transaction. */
@@ -544,9 +621,11 @@ public class Store {
         Rules rules = found.get(0);
         if (version[0] < app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION) {
             if (!locked) {
-                synchronized (this) {
-                    return rules(true);
-                }
+                return writing(() -> {
+                    synchronized (this) {
+                        return rules(true);
+                    }
+                });
             }
             rules = app.dispofold.solver.ConstraintCatalog.upgradeRules(rules, version[0]);
             saveRules(rules);
@@ -566,10 +645,12 @@ public class Store {
             version[0] = rs.getInt(2);
         });
         if (version[0] < app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION) {
-            synchronized (this) {
-                rules();
-                return storedRules();
-            }
+            return writing(() -> {
+                synchronized (this) {
+                    rules();
+                    return storedRules();
+                }
+            });
         }
         return found[0];
     }
@@ -580,21 +661,30 @@ public class Store {
      * @return the new revision
      * @throws ConflictException if the stored revision differs
      */
-    public synchronized long saveRules(Rules rules, long expectedRevision) {
-        long current = storedRules().revision();
-        if (current != expectedRevision) {
-            throw new ConflictException();
-        }
-        saveRules(rules);
-        return current + 1;
+    public long saveRules(Rules rules, long expectedRevision) {
+        return writing(() -> {
+            synchronized (this) {
+                long current = storedRules().revision();
+                if (current != expectedRevision) {
+                    throw new ConflictException();
+                }
+                saveRules(rules);
+                return current + 1;
+            }
+        });
     }
 
     /** Saves without a revision check (the upgrade of old weights); the revision still increments. */
-    public synchronized void saveRules(Rules rules) {
-        upsert("update rules set doc = ?, revision = revision + 1, weights_version = "
-                + app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION + " where id = 1",
-                "insert into rules (id, doc, revision, weights_version) values (1, ?, 1, "
-                + app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION + ")", json(rules));
+    public void saveRules(Rules rules) {
+        writing(() -> {
+            synchronized (this) {
+                upsert("update rules set doc = ?, revision = revision + 1, weights_version = "
+                        + app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION + " where id = 1",
+                        "insert into rules (id, doc, revision, weights_version) values (1, ?, 1, "
+                        + app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION + ")", json(rules));
+            }
+            return null;
+        });
     }
 
     /** A plugin's state: switched on, and its own settings (JSON) with the version of their form. */
@@ -609,16 +699,22 @@ public class Store {
     }
 
     public void setPluginEnabled(String id, boolean enabled) {
-        upsert2("update plugin_state set enabled = ? where id = ?", new Object[] { enabled, id },
-                "insert into plugin_state (id, enabled, settings_version, settings) values (?, ?, 0, '{}')",
-                new Object[] { id, enabled });
+        writing(() -> {
+            upsert2("update plugin_state set enabled = ? where id = ?", new Object[] { enabled, id },
+                    "insert into plugin_state (id, enabled, settings_version, settings) values (?, ?, 0, '{}')",
+                    new Object[] { id, enabled });
+            return null;
+        });
     }
 
     public void savePluginSettings(String id, int version, String settings) {
-        upsert2("update plugin_state set settings_version = ?, settings = ? where id = ?",
-                new Object[] { version, settings, id },
-                "insert into plugin_state (id, enabled, settings_version, settings) values (?, false, ?, ?)",
-                new Object[] { id, version, settings });
+        writing(() -> {
+            upsert2("update plugin_state set settings_version = ?, settings = ? where id = ?",
+                    new Object[] { version, settings, id },
+                    "insert into plugin_state (id, enabled, settings_version, settings) values (?, false, ?, ?)",
+                    new Object[] { id, version, settings });
+            return null;
+        });
     }
 
     public List<String> pickedRoots() {
@@ -628,8 +724,11 @@ public class Store {
     }
 
     public void addPickedRoot(String path) {
-        upsert2("update picked_root set path = ? where path = ?", new Object[] { path, path },
-                "insert into picked_root (path) values (?)", new Object[] { path });
+        writing(() -> {
+            upsert2("update picked_root set path = ? where path = ?", new Object[] { path, path },
+                    "insert into picked_root (path) values (?)", new Object[] { path });
+            return null;
+        });
     }
 
     private interface RowHandler {

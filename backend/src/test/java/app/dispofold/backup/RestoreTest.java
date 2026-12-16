@@ -231,8 +231,8 @@ class RestoreTest {
                 .statusCode(200);
         byte[] with = backup();
         restore(without, PASSWORD).then().statusCode(200);
-        given().get("/api/periods/" + next).then().statusCode(404);
         // a page opened now sees no month (revision 0)
+        given().get("/api/periods/" + next).then().statusCode(200).body("revision", is(0));
         restore(with, PASSWORD).then().statusCode(200);
         given().contentType(ContentType.JSON).header("If-Match", 0).body(empty).put("/api/periods/" + next).then()
                 .statusCode(409);
@@ -293,12 +293,13 @@ class RestoreTest {
     void aRestoreWaitsForNoRequestThatChangesDataButIsRefused() throws Exception {
         byte[] file = backup();
         // a solve start reads the month, analyses it (slowly here) and saves: a request holding the lock
-        FakePlanningFacade.analyzeMillis = 1500;
+        FakePlanningFacade.analyzeMillis = 8000;
         CompletableFuture<Integer> solve = CompletableFuture.supplyAsync(() -> given().contentType(ContentType.JSON)
                 .body("{}").post("/api/plans/" + MONTH + "/solve").statusCode());
-        Thread.sleep(400);
+        Thread.sleep(500);
         restore(file, PASSWORD).then().statusCode(409).body("code", equalTo("backup.busy"));
-        assertThat(solve.get(10, TimeUnit.SECONDS)).isEqualTo(202);
+        assertThat(solve.get(20, TimeUnit.SECONDS)).isEqualTo(202);
+        FakePlanningFacade.analyzeMillis = 0;
     }
 
     @Test
