@@ -146,9 +146,9 @@ Die Oberfläche spricht nur HTTP auf `HTTP_PORT`. Für den Zugriff im Netz gehö
 davor (zum Beispiel der vorhandene der IT). Er soll `X-Forwarded-Proto` und `X-Forwarded-For` selbst setzen (nicht
 die Werte des Browsers durchreichen) und den `Host` des Browsers unverändert weitergeben. Anfragen lässt er bis
 50 MB durch, nur `/api/backup/check` (das Hochladen einer Vollsicherung) bis 1 GiB, ohne sie
-zwischenzuspeichern: bei nginx `proxy_request_buffering off` zusammen mit `proxy_http_version 1.1` und
-`proxy_set_header Connection ""` (mit HTTP/1.0 zum nächsten Server puffert nginx einen Upload ohne Längenangabe
-doch ganz) und am besten `limit_conn` für diesen Pfad, wie nginx im Container (2 gleichzeitige je
+zwischenzuspeichern: bei nginx `proxy_request_buffering off` zusammen mit `proxy_http_version 1.1` (vor nginx
+1.29.7 nicht Standard) und `proxy_set_header Connection ""` (mit HTTP/1.0 zum nächsten Server puffert nginx einen
+Upload ohne Längenangabe doch ganz) und am besten `limit_conn` für diesen Pfad, wie nginx im Container (2 gleichzeitige je
 Client-Adresse; hinter einem Proxy teilen sich alle diese 2). Der Port `HTTP_PORT`
 sollte dann nur für den Proxy erreichbar sein: nginx im Container gibt ein mitgeschicktes `X-Forwarded-Proto` an
 das Backend weiter, ohne Proxy davor bestimmt es also der Browser.
