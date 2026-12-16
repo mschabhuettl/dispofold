@@ -3,7 +3,9 @@
 # scripts/ci/retry.sh (tries, exit code, the try's number) and scripts/ci/container-packages.sh with apt-get and with
 # dnf (a fresh list before each install, the lists emptied before each try, red with the message after the third
 # failure; for Ubuntu on amd64 the third try from one mirror: the runner's, or the fixed one) and
-# flatpak/lint.sh (again only when appid-url-not-reachable is the only error); the pauses of Maven in
+# flatpak/lint.sh (again only when appid-url-not-reachable is the only error); scripts/ci/pull-image.sh (the
+# runner's login, anonymous, anonymous over the mirror; other errors at once) and scripts/ci/hub-images.sh; the
+# pauses of Maven in
 # flatpak/generate-sources.sh, a fourth try only in the release run, which flatpak.yml tells it.
 # shellcheck disable=SC2016,SC2034,SC2329 # the conditions in single quotes are evaluated by check()
 set -euo pipefail
@@ -191,5 +193,63 @@ check "maven: generate-sources.sh runs Maven with these pauses" \
   'grep -q "scripts/ci/retry.sh\" \"\$pauses\" ./mvnw" "$ROOT/flatpak/generate-sources.sh"'
 check "maven: flatpak.yml hands the release input to the lists" \
   'grep -B3 "run: MAVEN_REPO=~/flatpak-m2 flatpak/generate-sources.sh" "$ROOT/.github/workflows/flatpak.yml" | grep -qF "FLATPAK_RELEASE: \${{ inputs.release }}"'
+
+# scripts/ci/pull-image.sh: stand-ins of docker (the answer of pull number n in PULL_n, empty: pulled), sudo and
+# systemctl; the log line of each pull says with which configuration and whether dockerd had the mirror
+mkdir -p "$WORK/bin-docker"
+cat > "$WORK/bin-docker/docker" <<'SH'
+#!/usr/bin/env bash
+[ "$1" = pull ] || exit 0
+config=login
+[ -z "${DOCKER_CONFIG:-}" ] || config=anonymous
+mirror=no
+grep -q mirror.gcr.io "$DOCKER_DAEMON_JSON" 2> /dev/null && mirror=yes
+echo "pull ${*: -1} config=$config mirror=$mirror" >> "$CALLS"
+n=$(grep -c '^pull ' "$CALLS")
+var=PULL_$n
+[ -n "${!var:-}" ] || exit 0
+printf '%s\n' "${!var}" >&2
+exit 1
+SH
+printf '#!/usr/bin/env bash\nexec "$@"\n' > "$WORK/bin-docker/sudo"
+printf '#!/usr/bin/env bash\necho "systemctl $*" >> "$CALLS"\n' > "$WORK/bin-docker/systemctl"
+chmod +x "$WORK/bin-docker/docker" "$WORK/bin-docker/sudo" "$WORK/bin-docker/systemctl"
+refused='Error response from daemon: Head "https://registry-1.docker.io/v2/library/ubuntu/manifests/24.04": unauthorized: incorrect username or password'
+locked='Error response from daemon: Head "https://registry-1.docker.io/v2/library/ubuntu/manifests/24.04": toomanyrequests: too many failed login attempts for username or IP address'
+oauth='failed to resolve reference "docker.io/library/postgres@sha256:e5d2": failed to authorize: failed to fetch oauth token: unexpected status from POST request'
+unknown='Error response from daemon: manifest for ubuntu:99.99 not found: manifest unknown: manifest unknown'
+pull() {
+  rm -f "$WORK/calls" "$WORK/env"
+  printf '{"log-level": "warn"}\n' > "$WORK/daemon.json"
+  read -r -a images <<<"$1"
+  code=0
+  env "${@:2}" PATH="$WORK/bin-docker:$PATH" DOCKER_DAEMON_JSON="$WORK/daemon.json" RUNNER_TEMP="$WORK" \
+    GITHUB_ENV="$WORK/env" "$ROOT/scripts/ci/pull-image.sh" "${images[@]}" > "$WORK/out" 2>&1 || code=$?
+}
+pull "ubuntu:24.04"
+check "pull: with the runner's login at once, logged, nothing for later steps" \
+  '[ "$code" = 0 ] && [ "$(calls)" = 1 ] && grep -qx "pull-image: ubuntu:24.04 at try 1 of 3, via the runner'"'"'s login" "$WORK/out" && [ ! -s "$WORK/env" ]'
+pull "ubuntu:24.04" PULL_1="$refused"
+check "pull: login refused, at once anonymously, later steps anonymous too" \
+  '[ "$code" = 0 ] && grep -qx "pull ubuntu:24.04 config=anonymous mirror=no" "$WORK/calls" && grep -qx "pull-image: ubuntu:24.04 at try 2 of 3, anonymously" "$WORK/out" && grep -qx "DOCKER_CONFIG=$WORK/docker-anonymous" "$WORK/env"'
+pull "ubuntu:24.04" PULL_1="$locked" PULL_2="$locked"
+check "pull: locked twice, the third anonymously over the mirror, dockerd restarted, its other settings kept" \
+  '[ "$code" = 0 ] && grep -qx "pull ubuntu:24.04 config=anonymous mirror=yes" "$WORK/calls" && grep -qx "systemctl restart docker" "$WORK/calls" && grep -qx "pull-image: ubuntu:24.04 at try 3 of 3, anonymously over the mirror mirror.gcr.io" "$WORK/out" && [ "$(jq -c . "$WORK/daemon.json")" = "{\"log-level\":\"warn\",\"registry-mirrors\":[\"https://mirror.gcr.io\"]}" ]'
+pull "ubuntu:24.04" PULL_1="$oauth" PULL_2="$locked" PULL_3="$oauth"
+check "pull: three failures, red with the message" \
+  '[ "$code" = 1 ] && [ "$(grep -c "^pull " "$WORK/calls")" = 3 ] && grep -qx "::error::Docker Hub refused the runner after 3 attempts; external, re-run later" "$WORK/out"'
+pull "ubuntu:99.99" PULL_1="$unknown" PULL_2=
+check "pull: manifest unknown, red at once with docker's message" \
+  '[ "$code" = 1 ] && [ "$(grep -c "^pull " "$WORK/calls")" = 1 ] && grep -q "manifest unknown" "$WORK/out" && ! grep -q "refused the runner" "$WORK/out"'
+pull "alpine:3.22 postgres:17-alpine" PULL_1="$refused"
+check "pull: after a refused login the next image starts anonymously (no further login)" \
+  '[ "$code" = 0 ] && [ "$(grep -c "config=login" "$WORK/calls")" = 1 ] && grep -qx "pull postgres:17-alpine config=anonymous mirror=no" "$WORK/calls"'
+pull "alpine:3.22 postgres:17-alpine" PULL_1="$refused" PULL_2="$locked"
+check "pull: once over the mirror, the next image too, dockerd restarted once" \
+  '[ "$code" = 0 ] && grep -qx "pull postgres:17-alpine config=anonymous mirror=yes" "$WORK/calls" && [ "$(grep -c "systemctl restart" "$WORK/calls")" = 1 ]'
+
+# scripts/ci/hub-images.sh: what compose builds and starts from Docker Hub
+check "hub-images: the database and the FROM lines, without scratch" \
+  '[ "$("$ROOT/scripts/ci/hub-images.sh" | cut -d@ -f1 | paste -sd" ")" = "postgres:17-alpine maven:3.9-eclipse-temurin-21 eclipse-temurin:21-jre-alpine node:22-alpine nginxinc/nginx-unprivileged:1.30-alpine" ] && [ "$("$ROOT/scripts/ci/hub-images.sh" | grep -c "@sha256:")" = 5 ]'
 
 exit "$fail"
