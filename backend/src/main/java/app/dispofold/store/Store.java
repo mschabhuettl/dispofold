@@ -868,12 +868,12 @@ public class Store {
 
     /**
      * Takes back the open transaction of {@code c} after {@code cause}; when that fails, closes the driver's own
-     * connection, which takes back what is open (or the database does, as the session ends). Given back as it is, the
-     * pool would set its auto-commit again, which commits what is open (JDBC). Closed, it does nothing more: the pool
-     * checks every connection before it hands one out ({@code validate-on-borrow}) and drops a closed one; aborting
-     * would not help, H2 2.4 does nothing on abort. {@code cause} stays the failure, the others hang on it. When the
-     * driver's connection does not close either, nobody knows what happens to the transaction:
-     * {@link OutcomeUnknownException}.
+     * connection, which takes back what is open (or the database does, as the session ends). Given back as it was, its
+     * open writes were committed (RestoreTest, StoreRollbackTest); aborting it instead did not keep them on H2. That
+     * the closed connection is not handed out again is the pool's check before handing one out
+     * ({@code validate-on-borrow}, StoreRollbackTest, PoolCheckConfigTest). {@code cause} stays the failure, the
+     * others hang on it. When the driver's connection does not close either, nobody knows what happens to the
+     * transaction: {@link OutcomeUnknownException}.
      */
     public static void rollbackOrDiscard(Connection c, Throwable cause) {
         try {

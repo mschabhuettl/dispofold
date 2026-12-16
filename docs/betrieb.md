@@ -185,6 +185,9 @@ eine Begrenzung je Benutzeradresse braucht, richtet sie im Proxy ein.
   es), sonst lehnt das Programm beides mit `backup.noCreateRight` ab; die Meldung nennt die Anweisung mit den
   eigenen Namen. Erteilen, als Besitzer oder Administrator der Datenbank:
   `GRANT CREATE ON DATABASE dienstplanung TO dienstplanung;` (mit den eigenen Namen).
+- Wer das Backend mit eigener Konfiguration startet, lässt `quarkus.datasource.jdbc.validate-on-borrow` eingeschaltet
+  (Voreinstellung `true`): Sonst kann nach einem seltenen Datenbankfehler eine geschlossene Verbindung wieder
+  ausgegeben werden, und die folgenden Anfragen scheitern.
 - nginx setzt eine Content-Security-Policy, `X-Frame-Options: DENY` und `X-Content-Type-Options: nosniff`.
 - Die Images sind an die Version (`TAG`) gebunden, die Basis-Images mit Digest.
 
