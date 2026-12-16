@@ -149,7 +149,10 @@ die Werte des Browsers durchreichen) und den `Host` des Browsers unverändert we
 zwischenzuspeichern: bei nginx `proxy_request_buffering off` zusammen mit `proxy_http_version 1.1` (vor nginx
 1.29.7 nicht Standard) und `proxy_set_header Connection ""` (mit HTTP/1.0 zum nächsten Server puffert nginx einen
 Upload ohne Längenangabe doch ganz) und am besten `limit_conn` für diesen Pfad, wie nginx im Container (2 gleichzeitige je
-Client-Adresse; hinter einem Proxy teilen sich alle diese 2). Der Port `HTTP_PORT`
+Client-Adresse; hinter einem Proxy teilen sich alle diese 2). Den Download einer Vollsicherung (`/api/backup`)
+reicht er weiter, wie er kommt: bei nginx `proxy_buffering off` für diesen Pfad (das Backend schickt dazu
+`X-Accel-Buffering: no`, das nginx ohne eigene Einstellung beachtet); sonst nimmt der Proxy bis zu 1 GiB auf und
+das Backend gibt die nächste Sicherung frei, bevor der Browser die Datei hat. Der Port `HTTP_PORT`
 sollte dann nur für den Proxy erreichbar sein: nginx im Container gibt ein mitgeschicktes `X-Forwarded-Proto` an
 das Backend weiter, ohne Proxy davor bestimmt es also der Browser.
 

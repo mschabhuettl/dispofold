@@ -47,6 +47,8 @@ public class BackupService {
 
     /** Like the password of the desktop database. */
     static final int MIN_PASSWORD = 12;
+    /** Bytes of the password in UTF-8 at most. */
+    static final int MAX_PASSWORD = 1024;
     static final DateTimeFormatter NAME = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm");
     /** H2's own isolation level: one snapshot of the whole database for the transaction. */
     static final int H2_SNAPSHOT = 6;
@@ -86,6 +88,35 @@ public class BackupService {
             throw new BackupException("backup.passwordShort", Map.of("min", MIN_PASSWORD),
                     "Das Passwort der Sicherung muss mindestens 12 Zeichen lang sein");
         }
+        if (!wellFormed(password)) {
+            throw passwordInvalid();
+        }
+        checkLength(password.getBytes(StandardCharsets.UTF_8).length);
+    }
+
+    /** Well-formed Unicode: no surrogate without its partner (PBKDF2 would take it as "?"). */
+    static boolean wellFormed(String s) {
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (Character.isHighSurrogate(ch) && i + 1 < s.length() && Character.isLowSurrogate(s.charAt(i + 1))) {
+                i++;
+            } else if (Character.isSurrogate(ch)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    static void checkLength(int bytes) throws BackupException {
+        if (bytes > MAX_PASSWORD) {
+            throw new BackupException("backup.passwordLong", Map.of("max", MAX_PASSWORD),
+                    "Das Passwort der Sicherung darf höchstens " + MAX_PASSWORD + " Byte lang sein (UTF-8)");
+        }
+    }
+
+    static BackupException passwordInvalid() {
+        return new BackupException("backup.passwordInvalid",
+                "Das Passwort der Sicherung enthält ein Zeichen, das kein gültiges Unicode ist");
     }
 
     static String edition() {
@@ -125,7 +156,7 @@ public class BackupService {
 
     /** Writes a backup of the current data under {@code password} into {@code file}; the caller holds the turn. */
     Header write(Path file, String password) throws IOException, BackupException, SQLException {
-        try (Connection c = dataSource.getConnection(); OutputStream out = Files.newOutputStream(file)) {
+        try (Connection c = dataSource.getConnection(); OutputStream out = new Disk(Files.newOutputStream(file), file)) {
             snapshot(c);
             try {
                 String tables = c.getSchema();
@@ -142,6 +173,9 @@ public class BackupService {
             } finally {
                 c.rollback();
             }
+        } catch (BackupFile.Refused e) {
+            // the file could not be finished (a full disk)
+            throw e.refusal;
         }
     }
 
@@ -192,18 +226,19 @@ public class BackupService {
                 if (password == null) {
                     // refuses what this program cannot read (backup.newer, backup.invalid); nothing of the manifest
                     // is shown before a block is verified
-                    BackupFile.LIMITS.header(file, schema.programVersion());
+                    Header header = BackupFile.LIMITS.header(file, schema.programVersion());
                     Map<String, Object> m = new LinkedHashMap<>();
                     m.put("format", BackupFile.FORMAT);
-                    m.put("version", BackupFile.VERSION);
+                    m.put("version", header.version());
                     m.put("verified", false);
                     return m;
                 }
                 Map<String, Long> rows = new TreeMap<>();
                 Header header = BackupFile.LIMITS.read(file, password, schema.programVersion(), (h, in) -> {
-                    try (JsonParser p = BackupTables.FACTORY.createParser(unclosed(in))) {
+                    try (JsonParser p = BackupTables.parser(unclosed(in))) {
                         rows.putAll(BackupTables.count(p, h.tables().keySet()));
-                    } catch (IllegalArgumentException | com.fasterxml.jackson.core.JsonProcessingException e) {
+                    } catch (IllegalArgumentException | com.fasterxml.jackson.core.JsonProcessingException
+                            | CharacterCodingException e) {
                         // checked blocks with content of another shape: not written by Dispofold
                         throw BackupFile.invalid("Inhalt");
                     }
@@ -267,7 +302,7 @@ public class BackupService {
     private static Map<String, Object> result(Header header, boolean verified) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("format", BackupFile.FORMAT);
-        m.put("version", BackupFile.VERSION);
+        m.put("version", header.version());
         m.put("created", header.created().toString());
         m.put("program", header.program());
         m.put("schema", header.schema());
@@ -276,9 +311,14 @@ public class BackupService {
         return m;
     }
 
-    /** The upload into {@code file}, at most {@link BackupFile#MAX_FILE} bytes. */
+    /**
+     * The upload into {@code file}, at most {@link BackupFile#MAX_FILE} bytes within {@link #uploadMillis}
+     * (backup.uploadTimeout, checked as bytes come; an upload that stalls ends sooner with the read timeout of the
+     * server, {@code quarkus.http.read-timeout}); a disk that takes no more is backup.noSpace.
+     */
     static void receive(InputStream body, Path file) throws IOException, BackupException {
-        try (OutputStream out = Files.newOutputStream(file)) {
+        long deadline = System.nanoTime() + uploadMillis * 1_000_000;
+        try (OutputStream out = new Disk(Files.newOutputStream(file), file)) {
             byte[] buffer = new byte[1 << 16];
             long total = 0;
             for (int n; (n = body.read(buffer)) > 0;) {
@@ -286,8 +326,63 @@ public class BackupService {
                 if (total > BackupFile.MAX_FILE) {
                     throw BackupFile.tooLarge();
                 }
+                if (System.nanoTime() - deadline > 0) {
+                    throw new BackupException("backup.uploadTimeout", Map.of("seconds", uploadMillis / 1000),
+                            "Das Hochladen der Sicherung dauert zu lange");
+                }
                 out.write(buffer, 0, n);
             }
+        } catch (BackupFile.Refused e) {
+            throw e.refusal;
+        }
+    }
+
+    /** A temporary file on the disk: a write that fails (most likely a full disk) is backup.noSpace. */
+    static final class Disk extends java.io.FilterOutputStream {
+        private final Path file;
+
+        Disk(OutputStream out, Path file) {
+            super(out);
+            this.file = file;
+        }
+
+        @Override
+        public void write(int b) throws IOException {
+            write(new byte[] { (byte) b }, 0, 1);
+        }
+
+        @Override
+        public void write(byte[] b, int off, int len) throws IOException {
+            try {
+                out.write(b, off, len);
+            } catch (IOException e) {
+                throw refused(e);
+            }
+        }
+
+        @Override
+        public void flush() throws IOException {
+            try {
+                out.flush();
+            } catch (IOException e) {
+                throw refused(e);
+            }
+        }
+
+        @Override
+        public void close() throws IOException {
+            try {
+                out.close();
+            } catch (IOException e) {
+                throw refused(e);
+            }
+        }
+
+        private BackupFile.Refused refused(IOException e) {
+            Path folder = file.toAbsolutePath().getParent();
+            LOG.warnf("Temporary backup file %s not written: %s", file, e.getMessage());
+            return new BackupFile.Refused(new BackupException("backup.noSpace", Map.of("path", folder.toString()),
+                    "Im Ordner für Sicherungen " + folder + " ist kein Platz mehr"));
         }
     }
 
@@ -303,9 +398,15 @@ public class BackupService {
             if (!Base64.getEncoder().encodeToString(bytes).equals(header)) {
                 throw BackupFile.invalid("Passwort");
             }
-            return StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
-                    .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString();
-        } catch (IllegalArgumentException | CharacterCodingException e) {
+            checkLength(bytes.length);
+            try {
+                return StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
+                        .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString();
+            } catch (CharacterCodingException e) {
+                // no UTF-8 (a lone surrogate among it)
+                throw passwordInvalid();
+            }
+        } catch (IllegalArgumentException e) {
             throw BackupFile.invalid("Passwort");
         } finally {
             if (bytes != null) {

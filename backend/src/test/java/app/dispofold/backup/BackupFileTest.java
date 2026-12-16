@@ -625,11 +625,28 @@ class BackupFileTest {
         Path file = write(random(5000));
         byte[] b = Files.readAllBytes(file);
         int central = b.length - BackupFile.END - BackupFile.CENTRAL_SIZE;
-        java.nio.ByteBuffer.wrap(b).order(java.nio.ByteOrder.LITTLE_ENDIAN)
-                .putInt(central + BackupFile.CENTRAL + BackupFile.MANIFEST.length() + 24, -1)
-                .putInt(central - BackupFile.DESCRIPTOR + 12, -1);
-        Path changed = Files.write(dir.resolve("zip64.dfsicherung"), b);
-        refused("backup.invalid", () -> BackupFile.LIMITS.header(changed, "10"));
+        int end = b.length - BackupFile.END;
+        int payload = central + BackupFile.CENTRAL + BackupFile.MANIFEST.length();
+        // sizes (with the data descriptor alike), offsets and counts of entries
+        Map<String, int[]> markers = new java.util.LinkedHashMap<>();
+        markers.put("size", new int[] { payload + 24, 4, central - BackupFile.DESCRIPTOR + 12, 4 });
+        markers.put("compressed size", new int[] { payload + 20, 4, central - BackupFile.DESCRIPTOR + 8, 4 });
+        markers.put("offset of the local header", new int[] { payload + 42, 4 });
+        markers.put("offset of the directory", new int[] { end + 16, 4 });
+        markers.put("size of the directory", new int[] { end + 12, 4 });
+        markers.put("entries on this disk", new int[] { end + 8, 2 });
+        markers.put("entries", new int[] { end + 10, 2 });
+        for (Map.Entry<String, int[]> m : markers.entrySet()) {
+            byte[] c = b.clone();
+            int[] at = m.getValue();
+            for (int i = 0; i < at.length; i += 2) {
+                Arrays.fill(c, at[i], at[i] + at[i + 1], (byte) 0xFF);
+            }
+            Path changed = Files.write(dir.resolve("zip64.dfsicherung"), c);
+            assertThatThrownBy(() -> BackupFile.LIMITS.header(changed, "10")).as(m.getKey())
+                    .isInstanceOf(BackupException.class)
+                    .satisfies(e -> assertThat(((BackupException) e).code()).isEqualTo("backup.invalid"));
+        }
     }
 
     @Test
@@ -660,7 +677,9 @@ class BackupFileTest {
                 m -> m.put("version", 2).put("extra", true).remove("tables"),
                 m -> m.put("version", 2).put("program", "?").put("schema", "x").put("created", "gestern"),
                 m -> m.put("version", new java.math.BigInteger("2147483648")),
-                m -> m.put("version", new java.math.BigInteger("99999999999999999999")));
+                m -> m.put("version", new java.math.BigInteger("99999999999999999999")),
+                // the most digits a number may have in the manifest
+                m -> m.put("version", new java.math.BigInteger("9".repeat(1000))));
         for (java.util.function.Consumer<ObjectNode> change : later) {
             Path changed = manifest(file, change);
             refused("backup.newer", () -> BackupFile.LIMITS.header(changed, "10"));
@@ -668,7 +687,8 @@ class BackupFileTest {
         }
         java.util.List<java.util.function.Consumer<ObjectNode>> invalid = java.util.List.of(
                 m -> m.put("version", 0), m -> m.put("version", -1), m -> m.put("version", "2"),
-                m -> m.put("version", 1.5), m -> m.remove("version"), m -> m.put("format", "x").put("version", 2));
+                m -> m.put("version", 1.5), m -> m.remove("version"), m -> m.put("format", "x").put("version", 2),
+                m -> m.put("version", new java.math.BigInteger("9".repeat(1001))));
         for (java.util.function.Consumer<ObjectNode> change : invalid) {
             Path changed = manifest(file, change);
             refused("backup.invalid", () -> BackupFile.LIMITS.header(changed, "10"));

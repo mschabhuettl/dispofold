@@ -250,6 +250,15 @@ class BackupResourceTest {
 
     @Test
     void aBrokenOffDownloadFreesTheTurn() throws Exception {
+        try {
+            brokenOffDownload();
+        } finally {
+            BackupService.afterWrite = null;
+        }
+        free();
+    }
+
+    void brokenOffDownload() throws Exception {
         // far more than the buffers between server and client take
         BackupService.afterWrite = () -> {
             try (Stream<Path> s = Files.list(temp)) {
@@ -275,10 +284,7 @@ class BackupResourceTest {
             assertThat(in.read()).isEqualTo('P');
             // the rest waits in the server under backpressure: the turn stays taken while the client holds it
             busy();
-        } finally {
-            BackupService.afterWrite = null;
         }
-        free();
     }
 
     @Test
@@ -361,6 +367,8 @@ class BackupResourceTest {
             org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(8)).untilAsserted(() -> given()
                     .contentType(ContentType.JSON).body(Map.of("password", PASSWORD)).post("/api/backup").then()
                     .statusCode(200));
+            // the client sends no more, so that it takes the answer
+            stop.set(true);
             try {
                 var r = running.get(10, java.util.concurrent.TimeUnit.SECONDS);
                 assertThat(r.statusCode()).isEqualTo(408);
@@ -376,8 +384,10 @@ class BackupResourceTest {
 
     @Test
     void theBodyOfABackupRequestIsSmall() {
-        given().contentType(ContentType.JSON).body("{\"password\":\"" + "a".repeat(20 << 10) + "\"}")
-                .post("/api/backup").then().statusCode(413);
+        for (String path : java.util.List.of("/api/backup", "/api/backup/")) {
+            given().contentType(ContentType.JSON).body("{\"password\":\"" + "a".repeat(20 << 10) + "\"}")
+                    .post(path).then().statusCode(413);
+        }
     }
 
     @Test

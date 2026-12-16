@@ -50,11 +50,13 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
 - Vollsicherung, Schnittstelle (#10): `POST /api/backup` schreibt alle Daten einer Instanz in eine mit einem
   Passwort verschlüsselte Datei (`.dfsicherung`, Format in [docs/datenformat.md](docs/datenformat.md)),
   `POST /api/backup/check` prüft eine solche Datei, ohne etwas zu ändern; ein falsches Passwort ist von einer
-  beschädigten Datei zu unterscheiden. Es läuft immer nur eine Sicherung oder Prüfung. Die Datei liegt solange auf
+  beschädigten Datei zu unterscheiden (nur ein gezielt ersetzter Prüfwert im Kopf sieht aus wie ein falsches
+  Passwort). Es läuft immer nur eine Sicherung oder Prüfung. Die Datei liegt solange auf
   der Platte: in Docker im neuen Volume `dispofold-tmp` des Backends, im Desktop-Programm in `daten/tmp-sicherung`.
   **Beim Aktualisieren** mit einer eigenen Compose-Datei das Volume ergänzen (siehe [docs/betrieb.md](docs/betrieb.md),
-  „Update“); ohne es lehnt das Programm jede Sicherung mit einem Hinweis auf den Ordner ab. Die Oberfläche und das
-  Wiederherstellen folgen.
+  „Update“); ohne es lehnt das Programm jede Sicherung mit einem Hinweis auf den Ordner ab. Ein eigener Reverse
+  Proxy soll den Download nicht zwischenspeichern (bei nginx `proxy_buffering off` für `/api/backup`, siehe
+  [docs/betrieb.md](docs/betrieb.md)). Die Oberfläche und das Wiederherstellen folgen.
 - Desktop-Programm aus einem Paket, das die Paketverwaltung oder ein Store aktualisiert: Lehnt das Programm ein
   Update ab, nennt es den Befehl des Pakets (AUR, Chocolatey, Snap) statt immer `yay -Syu dispofold-bin`, beim Paket
   aus dem Microsoft Store keinen; Einstellungen > Updates spricht von einer Paketverwaltung oder einem Store (#57).

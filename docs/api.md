@@ -439,14 +439,15 @@ Nur für `planner`. Format der Datei: `docs/datenformat.md`, „Vollsicherung“
 
 | Methode | Pfad | Beschreibung |
 |---|---|---|
-| `POST` | `/api/backup` | Body `{ "password" }` (mindestens 12 Zeichen): Datei-Download `Dispofold-Sicherung-<JJJJ-MM-TT-HHMM>.dfsicherung` (Zeitpunkt aus dem Kopf der Sicherung, Ortszeit des Programms; `Cache-Control: no-store`) mit allen Daten, aus einem Stand der Datenbank (das Programm läuft weiter); das Passwort speichert Dispofold nirgends |
-| `POST` | `/api/backup/check` | prüft eine Sicherung und ändert nichts. Body: die Datei (`application/octet-stream`, bis 1 GiB); Header `Dispofold-Password`: das Passwort als Base64 seiner UTF-8-Bytes (beides streng: anderes ist `backup.invalid`). Mit Passwort: `{ "format", "version", "created", "program", "schema", "edition", "verified": true, "tables": { "<Tabelle>": n } }`, nach der Prüfung aller Blöcke und der Zeilen je Tabelle. Ohne Passwort nur, ob dieses Programm die Datei lesen kann: `{ "format", "version", "verified": false }` oder `backup.newer` bzw. `backup.invalid`; nichts aus dem Kopf, solange kein Block geprüft ist |
+| `POST` | `/api/backup` | Body `{ "password" }` (bis 16 KiB; das Passwort mindestens 12 Zeichen, höchstens 1024 Byte in UTF-8, gültiges Unicode): Datei-Download `Dispofold-Sicherung-<JJJJ-MM-TT-HHMM>.dfsicherung` (Zeitpunkt aus dem Kopf der Sicherung, Ortszeit des Programms; `Cache-Control: no-store`, `X-Accel-Buffering: no`) mit allen Daten, aus einem Stand der Datenbank (das Programm läuft weiter); das Passwort speichert Dispofold nirgends |
+| `POST` | `/api/backup/check` | prüft eine Sicherung und ändert nichts. Body: die Datei (`application/octet-stream`, bis 1 GiB); Header `Dispofold-Password`: das Passwort als Base64 seiner UTF-8-Bytes (beides streng: anderes ist `backup.invalid`, mehr als 1024 Byte `backup.passwordLong`, kein UTF-8 `backup.passwordInvalid`). Das Hochladen darf höchstens 1024 Sekunden dauern (`408` `backup.uploadTimeout`). Mit Passwort: `{ "format", "version", "created", "program", "schema", "edition", "verified": true, "tables": { "<Tabelle>": n } }`, nach der Prüfung aller Blöcke und der Zeilen je Tabelle. Ohne Passwort nur, ob dieses Programm die Datei lesen kann: `{ "format", "version", "verified": false }` (`version` aus der Datei) oder `backup.newer`, `backup.invalid` bzw. `backup.unreadable` (der Kopf lässt sich nicht entpacken oder passt nicht zu seiner Prüfsumme); nichts aus dem Kopf, solange kein Block geprüft ist |
 
 Die Rolle wird geprüft, bevor der Body angenommen wird. Es läuft immer nur eine Sicherung oder Prüfung im ganzen
 Programm; eine zweite bekommt sofort `409` `backup.busy`. Ihre Datei liegt solange in
 `dispofold.backup.temp-dir` (Server-Image: `/var/tmp/dispofold`, Desktop: `tmp-sicherung` im Datenordner);
 das Ende der Anfrage löscht sie, auch ein abgebrochener Download oder Upload, und jeder Start löscht, was ein
-früherer Lauf dort hinterließ.
+früherer Lauf dort hinterließ. Beides geschieht so gut es geht: was sich nicht löschen lässt (etwa wegen fehlender
+Rechte am Ordner), bleibt liegen und steht im Protokoll.
 
 ## Erweiterungen
 
@@ -496,8 +497,9 @@ Fehlerantwort. Während das Programm neu startet, antwortet das Fenster mit `503
 Jede Fehlerantwort hat die Form `{ "code": "<code>", "params": { ... }, "error": "<deutscher Ersatztext>" }`.
 Die Oberfläche zeigt den Text zu `error.<code>` aus `frontend/src/lib/texts.js` und setzt die Parameter ein;
 `error` gilt nur, wenn sie den Code nicht kennt. Parameter enthalten nur Ids, Zahlen und Datumsangaben, nie
-Namen, Pfade oder Meldungen von Ausnahmen (einzige Ausnahme: `backup.noTempDir` nennt den eingestellten Ordner).
-Anfragen über 50 MB enden mit `413`, Anfragen ohne Längenangabe mit `411`, beide ohne Body (Ausnahmen bis 1 GiB:
+Namen, Pfade oder Meldungen von Ausnahmen (Ausnahmen: `backup.noTempDir` und `backup.noSpace` nennen den
+eingestellten Ordner).
+Anfragen über 50 MB (die Anfrage einer Vollsicherung `POST /api/backup`: über 16 KiB) enden mit `413`, Anfragen ohne Längenangabe mit `411`, beide ohne Body (Ausnahmen bis 1 GiB:
 `/api/backup/check` und im Desktop-Modus `/api/desktop/update/file`). Die `411` ohne Längenangabe gilt über HTTP/2 nur
 für `POST`, `PUT` und `PATCH` (kein Endpunkt einer anderen Methode liest einen Body); für jede Methode zählt
 außerdem beim Lesen mit, dass ein Body nicht über 50 MB wächst.
@@ -616,6 +618,8 @@ Vollsicherung:
 | Code | Status | Parameter |
 |---|---|---|
 | `backup.passwordShort` | 400 | `min` |
+| `backup.passwordLong` | 400 | `max`: 1024 (Byte in UTF-8) |
+| `backup.passwordInvalid` | 400 | (kein gültiges Unicode, etwa ein einzelnes Surrogat) |
 | `backup.invalid` | 400 | |
 | `backup.password` | 400 | |
 | `backup.unreadable` | 400 | |
@@ -623,6 +627,8 @@ Vollsicherung:
 | `backup.tooLarge` | 413 | `maxFile` |
 | `backup.valueTooLarge` | 500 | `table`, `column`, `length`, `maxValue` (ein Wert der Daten, beim Sichern; ein Fehler des Programms) |
 | `backup.noTempDir` | 503 | `path`: der Ordner für die temporäre Datei, in dem sich keine anlegen lässt |
+| `backup.noSpace` | 503 | `path`: der Ordner für die temporäre Datei, in dem kein Platz mehr ist |
+| `backup.uploadTimeout` | 408 | `seconds`: so lange darf das Hochladen dauern (1024, die größte Datei mit 1 MiB/s) |
 | `backup.busy` | 409 | |
 
 Regel-Treffer (`ConstraintHit`: `{ constraintId, level, date, score, code, params }`) tragen den Code

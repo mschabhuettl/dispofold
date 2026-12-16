@@ -7,6 +7,7 @@ import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.channels.FileChannel;
+import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -108,6 +109,8 @@ public final class BackupFile {
     static final int CENTRAL = 46;
     static final int END = 22;
     static final int CENTRAL_SIZE = 2 * CENTRAL + MANIFEST.length() + PAYLOAD.length();
+    /** A size or offset of 0xFFFFFFFF says the real one is in a ZIP64 field. */
+    static final long ZIP64_MARKER = 0xFFFF_FFFFL;
     /** ZIP version 2.0 (deflate), the flags for UTF-8 names and a data descriptor, the method deflate. */
     static final int ZIP_VERSION = 20;
     static final int ZIP_FLAGS = 0x0808;
@@ -130,7 +133,13 @@ public final class BackupFile {
     }
 
     /** The header: when, by which program and schema version, from which edition, how many rows per table. */
-    public record Header(Instant created, String program, String schema, String edition, Map<String, Long> tables) {
+    public record Header(Instant created, String program, String schema, String edition, Map<String, Long> tables,
+            int version) {
+
+        /** A header of the version this program writes. */
+        public Header(Instant created, String program, String schema, String edition, Map<String, Long> tables) {
+            this(created, program, schema, edition, tables, VERSION);
+        }
     }
 
     /** Writes the content of a backup. */
@@ -179,6 +188,12 @@ public final class BackupFile {
 
     /** Writes a backup with {@code header} and the content {@code body} writes, under {@code password}. */
     public void write(OutputStream out, String password, Header header, Body body) throws IOException, BackupException {
+        // what its own reader would refuse is not written: a fault of the program, not of the data
+        if (!PROGRAM.matcher(header.program()).matches() || !SCHEMA.matcher(header.schema()).matches()
+                || !EDITIONS.contains(header.edition()) || header.tables().size() > MAX_TABLES
+                || header.tables().keySet().stream().anyMatch(t -> !NAME.matcher(t).matches())) {
+            throw new IllegalArgumentException("a header the reader refuses");
+        }
         byte[] salt = random(SALT);
         byte[] prefix = random(NONCE_PREFIX);
         Keys keys = keys(password, salt, ITERATIONS);
@@ -508,6 +523,7 @@ public final class BackupFile {
         byte[] prefix;
         byte[] check;
         int iterations;
+        int version;
 
         Entry entry(ZipPart part) {
             return new Entry(channel, part);
@@ -579,6 +595,10 @@ public final class BackupFile {
         long crc = Integer.toUnsignedLong(d.getInt(at + 16));
         long compressed = Integer.toUnsignedLong(d.getInt(at + 20));
         long size = Integer.toUnsignedLong(d.getInt(at + 24));
+        if (compressed == ZIP64_MARKER || size == ZIP64_MARKER) {
+            // the marker of ZIP64: no size, and not written by Dispofold
+            throw invalid("ZIP64");
+        }
         long data = local + LOCAL + bytes.length;
         if (data + compressed + DESCRIPTOR > channel.size()) {
             throw invalid("ZIP");
@@ -689,25 +709,35 @@ public final class BackupFile {
     private static void parse(Opened o, String programSchema) throws BackupException {
         JsonNode m;
         try {
-            m = MAPPER.readTree(o.raw);
+            // UTF-8 only, without a byte order mark and without space before the object: what else Jackson would
+            // detect by itself is refused
+            String text = StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(o.raw)).toString();
+            if (!text.startsWith("{")) {
+                throw invalid("Kopf");
+            }
+            m = MAPPER.readTree(text);
         } catch (IOException e) {
             throw invalid("Kopf");
         }
         if (m == null || !m.isObject() || !FORMAT.equals(m.path("format").asText(null))) {
             throw invalid("Format");
         }
-        String program = text(m, "program");
+        // the version before every other field: a later version may change any of them (docs/datenformat.md)
+        JsonNode version = m.path("version");
+        if (!version.isIntegralNumber() || version.bigIntegerValue().signum() <= 0) {
+            throw invalid("Version");
+        }
+        String program = m.path("program").asText("");
+        if (version.bigIntegerValue().compareTo(java.math.BigInteger.valueOf(VERSION)) > 0) {
+            throw newer(PROGRAM.matcher(program).matches() ? program : "?");
+        }
+        o.version = version.intValue();
+        fields(m, FIELDS);
+        program = text(m, "program");
         if (!PROGRAM.matcher(program).matches()) {
             throw invalid("program");
         }
-        JsonNode version = m.path("version");
-        if (!version.isInt() || version.asInt() < 1) {
-            throw invalid("Version");
-        }
-        if (version.asInt() > VERSION) {
-            throw newer(program);
-        }
-        fields(m, FIELDS);
         String schema = text(m, "schema");
         if (!SCHEMA.matcher(schema).matches()) {
             throw invalid("Schema");
@@ -757,7 +787,7 @@ public final class BackupFile {
         o.check = bytes(kdf, "check", 32);
         o.prefix = bytes(cipher, "noncePrefix", NONCE_PREFIX);
         o.iterations = kdf.path("iterations").asInt();
-        o.header = new Header(at, program, schema, edition, Collections.unmodifiableMap(counts));
+        o.header = new Header(at, program, schema, edition, Collections.unmodifiableMap(counts), o.version);
     }
 
     /** Exactly the fields {@code names}, in any order. */
