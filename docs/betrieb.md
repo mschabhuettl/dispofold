@@ -383,28 +383,28 @@ ganz; das Wiederherstellen schickt die Zeilen in Stapeln an die Datenbank: ein S
 mit der Zeile, mit der seine Werte 1 Mi Zeichen erreichen. Er hält also höchstens knapp 1 Mi Zeichen und dazu die
 größte Zeile. Die größte Zeile ist die der
 Stammdaten (`dataset`): Sie trägt die Stammdaten wie in Dispofold (`doc`) und wie zuletzt importiert (`baseline`)
-zusammen, gewöhnlich je 5 bis 11 MB. Ein Import darf höchstens 50 MiB groß sein, beide Werte kommen aus ihm;
-Änderungen in Dispofold können `doc` danach noch wachsen lassen, höchstens bis zur Grenze von 64 Mi Zeichen je
-Wert (siehe unten). Für eine Zeile mit beiden Werten so groß, wie ein Import sie macht, brauchen Wiederherstellen und
-Sichern zusammen
-(gemessen bei jedem Build in einer eigenen JVM, Heap in Schritten von 64 MiB; „passt“ heißt: laden, schreiben und
-die Datenbank wieder schließen):
+zusammen, gewöhnlich je 5 bis 11 MB. Dispofold speichert keinen Wert über 64 Mi Zeichen (siehe unten); für eine
+Zeile mit beiden Werten an dieser Grenze brauchen Wiederherstellen und Sichern zusammen (gemessen bei jedem Build in
+einer eigenen JVM, Heap in Stufen von 384 MiB bis 3 GiB; „passt“ heißt: laden, schreiben und die Datenbank wieder
+schließen):
 
-| Datenbank | zweimal 52 428 800 Zeichen aus einem Byte (ASCII) | zweimal 17 476 266 Zeichen aus drei Byte (etwa `€`) |
+| Datenbank | zweimal 67 108 864 Zeichen aus einem Byte (ASCII, je 64 MiB) | zweimal 67 108 864 Zeichen aus drei Byte (etwa `€`, je 192 MiB) |
 |---|---|---|
-| PostgreSQL (Server) | 384 MiB Heap | 320 MiB Heap |
-| H2 (Desktop-Programm) | 384 MiB Heap im Build, auf einem anderen Rechner erst 512 MiB | 192 MiB Heap |
+| PostgreSQL (Server) | 512 MiB Heap | 1024 MiB Heap |
+| H2 (Desktop-Programm) | 640 MiB Heap | 1024 MiB Heap |
 
-Gemessen mit H2: Bei knappem Speicher scheiterten Wiederherstellen und Sichern nicht sauber mit einer
-Fehlermeldung, sondern wurden sehr langsam. Im Build war der Lauf mit 320 MiB (ASCII) nach 2 Minuten nicht fertig und
-wurde abgebrochen; auf einem anderen Rechner blieb er auch mit 384 MiB nach dem Laden und Schreiben beim Schließen der
-Datenbank hängen. Bei knappem Speicher kann die Desktop-Datenbank also sehr langsam werden, statt sauber zu scheitern.
-Nur Speichern und Lesen derselben Zeile, ohne Sicherung, scheiterte bei zu wenig Speicher dagegen sofort mit einem
-Fehler.
+Mit H2 stimmten die Zahlen im Build und auf einem anderen Rechner überein. Bei knappem Speicher scheiterten
+Wiederherstellen und Sichern dort aber nicht immer sauber mit einer Fehlermeldung: Mit 384 und 512 MiB (ASCII) und
+mit 768 MiB (`€`, auf dem anderen Rechner auch mit 640 MiB) blieb der Lauf nach dem Laden und Schreiben beim Schließen der Datenbank hängen und wurde nach
+2 Minuten abgebrochen. Bei knappem Speicher kann die Desktop-Datenbank also sehr langsam werden, statt sauber zu
+scheitern. Nur Speichern und Lesen derselben Zeile, ohne Sicherung, scheiterte bei zu wenig Speicher dagegen sofort
+mit einem Fehler.
 
 Der Container des Backends braucht für so große Datenbestände mindestens so viel Speicher für Java zusätzlich zum
 gewöhnlichen Bedarf des Programms; Java bekommt dort 75 % des Speichers des Containers (`JAVA_OPTS`). Das
-Desktop-Programm startet Java ohne Grenze, also mit einem Viertel des Arbeitsspeichers.
+Desktop-Programm startet Java ohne Grenze, also mit einem Viertel des Arbeitsspeichers: Auf einem Rechner mit 8 GiB
+(2 GiB für Java) passt eine Zeile an der Grenze; mit 4 GiB (1 GiB für Java) bliebe neben einer solchen Zeile aus
+Zeichen wie `€` nichts für den gewöhnlichen Bedarf.
 
 ### Ein Wert zu lang für eine Sicherung
 

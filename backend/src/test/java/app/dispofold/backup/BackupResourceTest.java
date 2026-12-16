@@ -387,11 +387,14 @@ class BackupResourceTest {
 
     @Test
     void theBodyOfABackupRequestIsSmall() {
-        // also with a matrix part, which the routing of Quarkus REST drops
+        // also with a matrix part (sent as it is, not encoded), which the routing of Quarkus REST drops
         for (String path : java.util.List.of("/api/backup", "/api/backup/", "/api/backup;x=1", "/api/backup/;x=1")) {
-            given().contentType(ContentType.JSON).body("{\"password\":\"" + "a".repeat(20 << 10) + "\"}")
-                    .post(path).then().statusCode(413);
+            given().urlEncodingEnabled(false).contentType(ContentType.JSON)
+                    .body("{\"password\":\"" + "a".repeat(20 << 10) + "\"}").post(path).then().statusCode(413);
         }
+        // the request with a matrix part reaches the backup: a short password is its answer
+        given().urlEncodingEnabled(false).contentType(ContentType.JSON).body("{\"password\":\"kurz\"}")
+                .post("/api/backup;x=1").then().statusCode(400).body("code", equalTo("backup.passwordShort"));
     }
 
     @Test
