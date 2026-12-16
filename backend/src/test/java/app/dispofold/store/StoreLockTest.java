@@ -86,7 +86,7 @@ class StoreLockTest {
     static final Set<String> READS = Set.of("dataset()", "datasetState()", "baseline()", "appliedCorrections()",
             "loadedCorrections()", "period(YearMonth)", "storedPeriod(YearMonth)", "periodMonths()",
             "plan(YearMonth)", "plans()", "history()", "mergedHistory(List)", "rules()", "storedRules()",
-            "plugin(String)", "pickedRoots()", "generation()", "exclusive()");
+            "plugin(String)", "pickedRoots()", "generation()", "exclusive()", "holdsWriting()");
 
     /** One call of every public write of the store. A new write method fails the test until it is listed here. */
     static Map<String, Runnable> writes() {
