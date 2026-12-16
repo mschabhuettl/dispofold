@@ -843,7 +843,7 @@ export const TEXTS = {
   'fullBackup.table.rules': 'Regeln',
   'fullBackup.restore.heading': 'Wiederherstellen',
   'fullBackup.restore.warning': 'Wiederherstellen ersetzt alle Daten von Dispofold durch die dieser Sicherung. Was seit der Sicherung geändert wurde, ist danach nicht mehr da. Ein Plan, der gerade berechnet wird, verhindert das Wiederherstellen.',
-  'fullBackup.restore.auto.desktop': 'Vorher sichert Dispofold die jetzigen Daten mit demselben Passwort im Datenordner (daten/vollsicherungen). Von dort lassen sie sich genauso wiederherstellen.',
+  'fullBackup.restore.auto.desktop': 'Vorher sichert Dispofold die jetzigen Daten mit demselben Passwort im Datenordner (daten/vollsicherungen). Dispofold behält davon die neuesten 5. Von dort lassen sie sich genauso wiederherstellen.',
   'fullBackup.restore.auto.server': 'Auf dem Server legt Dispofold vorher keine Sicherung der jetzigen Daten an. Deshalb zuerst oben eine Sicherung erstellen, herunterladen und die Datei aufbewahren. Das Häkchen wird erst frei, wenn diese Sicherung heruntergeladen ist.',
   'fullBackup.restore.needBackup': 'Erst die jetzigen Daten sichern und herunterladen: oben unter „Sicherung erstellen“.',
   'fullBackup.restore.needPassword': 'Zum Wiederherstellen die Sicherung mit ihrem Passwort prüfen.',
