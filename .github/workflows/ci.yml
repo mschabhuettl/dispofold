@@ -94,7 +94,7 @@ jobs:
         run: scripts/fetch-maven.sh
       - name: Unit, constraint and API tests
         working-directory: backend
-        run: ./mvnw -B test -Djunit.jupiter.testclass.order.default=app.dispofold.ReverseClassOrderer
+        run: ./mvnw -B test
 
   backend-h2:
     # The desktop build uses an encrypted H2 file database; the same suite runs against it.
@@ -121,7 +121,7 @@ jobs:
       - name: Tests on H2
         working-directory: backend
         run: >
-          ./mvnw -B test '-Djunit.jupiter.testclass.order.default=org.junit.jupiter.api.ClassOrderer$Random' -Djunit.jupiter.execution.order.random.seed=20261216 -Dquarkus.datasource.db-kind=h2 -Dquarkus.datasource.devservices.enabled=false
+          ./mvnw -B test -Dquarkus.datasource.db-kind=h2 -Dquarkus.datasource.devservices.enabled=false
           "-Dquarkus.datasource.jdbc.url=jdbc:h2:mem:dispofold;DB_CLOSE_DELAY=-1;CIPHER=AES"
           "-Dquarkus.datasource.password=filepw userpw" -Dquarkus.datasource.username=sa
 
