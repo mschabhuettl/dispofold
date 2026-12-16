@@ -20,8 +20,8 @@ import org.junit.jupiter.api.Test;
  */
 class SqlWritesArchitectureTest {
 
-    /** A string literal (on one line) with a statement that writes or deletes rows. */
-    static final Pattern WRITE = Pattern.compile("\"[^\"\\n]*\\b(insert\\s+into|update\\s+[\\w.\"]+\\s+set"
+    /** A string with a statement that writes or deletes rows. */
+    static final Pattern WRITE = Pattern.compile("\"[^\"]*\\b(insert\\s+into|update\\s+[\\w.\"]+\\s+set"
             + "|merge\\s+into|delete\\s+from|truncate)\\b", Pattern.CASE_INSENSITIVE);
 
     static final List<String> ALLOWED = List.of("app/dispofold/store/Store.java",
@@ -31,12 +31,17 @@ class SqlWritesArchitectureTest {
     static final Map<String, String> ALLOWED_METHOD = Map.of("app/dispofold/backup/RestoreService.java",
             "void copy() throws SQLException {");
 
-    /** The text without the method that begins with {@code head}, up to its closing brace. */
+    /** The text without the method that begins with {@code head}, its comment and up to its closing brace. */
     static String without(String text, String head) {
-        int start = text.indexOf(head);
-        assertThat(start).as(head).isNotNegative();
+        int method = text.indexOf(head);
+        assertThat(method).as(head).isNotNegative();
+        int start = method;
+        int comment = text.lastIndexOf("/**", method);
+        if (comment >= 0 && text.substring(text.indexOf("*/", comment) + 2, method).isBlank()) {
+            start = comment;
+        }
         int depth = 0;
-        for (int i = text.indexOf('{', start); i < text.length(); i++) {
+        for (int i = text.indexOf('{', method); i < text.length(); i++) {
             if (text.charAt(i) == '{') {
                 depth++;
             } else if (text.charAt(i) == '}' && --depth == 0) {
@@ -48,8 +53,8 @@ class SqlWritesArchitectureTest {
 
     @Test
     void theCopyOfARestoreIsTheOnlyPlaceOfItsFileThatWrites() {
-        String file = "class A { void copy() throws SQLException { s.executeUpdate(\"delete from x\"); } "
-                + "void other() { s.executeUpdate(\"truncate table y\"); } }";
+        String file = "class A { /** DELETE, not {@code TRUNCATE} */ void copy() throws SQLException { "
+                + "s.executeUpdate(\"delete from x\"); } void other() { s.executeUpdate(\"truncate table y\"); } }";
         assertThat(WRITE.matcher(without(file, "void copy() throws SQLException {")).find()).isTrue();
         assertThat(WRITE.matcher(without(file, "void other() {")).find()).isTrue();
         assertThat(WRITE.matcher(without(without(file, "void other() {"), "void copy() throws SQLException {"))

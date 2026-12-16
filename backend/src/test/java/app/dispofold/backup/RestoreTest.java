@@ -240,6 +240,12 @@ class RestoreTest {
     void onlyTheLastFiveBackupsBeforeARestoreAreKept() throws Exception {
         Path dir = autoDir.get();
         Files.createDirectories(dir);
+        // only the files of this test, whatever ran before
+        try (Stream<Path> s = Files.list(dir)) {
+            for (Path f : s.toList()) {
+                Files.delete(f);
+            }
+        }
         // five of the program, by name the other way round than by time, and one of another name, older than all
         java.util.List<Path> kept = new java.util.ArrayList<>();
         for (int i = 0; i < 5; i++) {

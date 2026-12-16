@@ -479,12 +479,15 @@ Wiederherstellen:
   `Dispofold-Sicherung-<JJJJ-MM-TT-HHMM>-vor-Wiederherstellen.dfsicherung`. Der Server-Container hat keinen
   beschreibbaren Datenordner: dort gibt es diese Sicherung nicht (`autoBackup: null`), die Oberfläche verlangt
   vorher den Download einer Sicherung. Von diesen Sicherungen bleiben die neuesten 5 (nach Zeit; andere Dateien im
-  Ordner bleiben unberührt). Scheitert diese Sicherung, ändert sich nichts: mit `backup.noSpace` (kein Platz) oder
+  Ordner bleiben unberührt). Scheitert diese Sicherung, ändert sich nichts: mit `backup.noSpace` (kein Platz für
+  die Datei, auch im Ordner selbst geprüft, bevor sie dort hinkommt) oder
   `backup.valueTooLarge` (ein Wert zu lang für eine Sicherung), sonst `backup.autoFailed`.
 - Abgelehnt mit `409`, solange eine Änderung länger als 5 Sekunden läuft (`backup.busy`; ebenso sofort bei einer
   Sicherung, Prüfung oder einem zweiten Wiederherstellen) oder ein Plan berechnet wird (`backup.solving`, schon
   vor dem Hochladen). Änderungen, die während des Wiederherstellens kommen, warten bis zu 30 Sekunden auf sein
-  Ende, danach `409` `data.restoring` ohne etwas zu speichern; Lesen wartet nicht.
+  Ende, danach `409` `data.restoring` ohne etwas zu speichern. Lesen wartet nicht, außer ein Lesen, das dabei
+  schreibt (gespeicherte Regeln mit alten Gewichten oder alte Einstellungen einer Erweiterung, einmal umgeschrieben):
+  Es wartet wie eine Änderung.
 
 ## Erweiterungen
 

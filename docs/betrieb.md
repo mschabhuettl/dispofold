@@ -417,8 +417,8 @@ mit einem Fehler.
 Die Zahlen gelten ebenso für das Laden einer Vollsicherung in das Hilfsschema `dispofold_restore`, das Prüfen mit
 Passwort und Wiederherstellen tun: Es liest die Zeilen genauso. Das Wiederherstellen überträgt sie danach innerhalb
 der Datenbank in die echten Tabellen; mit H2 läuft die Datenbank im Programm selbst. Diesen Schritt misst der Build
-nicht eigens; allein, an H2 ohne Dispofold gemessen, brauchte er 512 MiB (ASCII) bzw. 1024 MiB (`€`), also nicht
-mehr als die Tabelle nennt.
+nicht eigens. Allein, an H2 ohne Dispofold gemessen, brauchte er 512 MiB (ASCII) bzw. 1024 MiB (`€`), nicht mehr
+als die Tabelle nennt; im Programm, zusammen mit dem Laden davor, ist er nicht gemessen.
 
 Der Container des Backends braucht für so große Datenbestände mindestens so viel Speicher für Java zusätzlich zum
 gewöhnlichen Bedarf des Programms; Java bekommt dort 75 % des Speichers des Containers (`JAVA_OPTS`). Das

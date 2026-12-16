@@ -182,6 +182,13 @@ public class RestoreService {
             Files.createDirectories(autoDir.get());
             made = backups.tempFile("sichern-");
             backups.write(made, password);
+            // the folder takes it, or nothing changes (it may be on another disk than the temporary file)
+            long size = Files.size(made);
+            if (Files.getFileStore(autoDir.get()).getUsableSpace() < size) {
+                throw new BackupException("backup.noSpace", Map.of("path", autoDir.get().toAbsolutePath().toString()),
+                        "Im Ordner für die Sicherung vor dem Wiederherstellen " + autoDir.get().toAbsolutePath()
+                                + " ist kein Platz mehr");
+            }
             String base = BackupService.fileName(Instant.now()).replace(".dfsicherung", "-vor-Wiederherstellen");
             Path target = autoDir.get().resolve(base + ".dfsicherung");
             for (int i = 2; Files.exists(target); i++) {
