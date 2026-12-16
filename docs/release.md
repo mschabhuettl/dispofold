@@ -308,7 +308,7 @@ Tag). `scripts/release/check-probe-paths.py` prüft in der CI diese Formen, dass
 nach außen geht (auch in den aufgerufenen Workflows), die Jobs, die nie im Probelauf laufen dürfen, und zwei
 eingecheckte Dateien: `scripts/release/probe-paths.txt` (welcher Job und Schritt nur im Tag-Lauf, nur im Probelauf
 oder unabhängig vom Modus läuft) und `scripts/release/release-tag-path.txt` (der Tag-Pfad: `release.yml`,
-`desktop-packages.yml` und `msix.yml` ohne die Teile des Probelaufs, die festen Formen durch ihren Wert im Tag-Lauf
+`desktop-packages.yml`, `msix.yml` und `appimage.yml` ohne die Teile des Probelaufs, die festen Formen durch ihren Wert im Tag-Lauf
 ersetzt). Jede Änderung am Workflow ändert eine der beiden; nach einer Änderung mit `--write` neu schreiben und den
 Diff lesen, ein Diff an `release-tag-path.txt` ist eine Änderung des Release selbst. Das Skript prüft Formen und
 macht Änderungen sichtbar, es beweist nicht, dass ein Tag-Lauf gleich bleibt: Das leistet nur das Lesen dieses

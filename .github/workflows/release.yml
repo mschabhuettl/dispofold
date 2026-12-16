@@ -779,8 +779,9 @@ jobs:
     with:
       version: ${{ needs.version.outputs.version }}
       publish: true
+      tag: ${{ needs.version.outputs.tag }}
     secrets:
-      RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+      RELEASE_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || '' }}
 
   flatpak-remote:
     # The project's own Flatpak repository on GitHub Pages (docs/release.md, flatpak/publish-remote.sh): the bundles
