@@ -879,7 +879,7 @@ class RestoreTest {
         DataSource was = real.dataSource;
         try {
             // the drop before loading works, the one after the restore fails
-            real.dataSource = failing(was, false, 1);
+            real.dataSource = failing(was, Fault.DROP_AFTER_FIRST);
             restore(file, PASSWORD).then().statusCode(200);
         } finally {
             real.dataSource = was;
@@ -945,7 +945,7 @@ class RestoreTest {
         RestoreService real = io.quarkus.arc.ClientProxy.unwrap(restoreService);
         DataSource was = real.dataSource;
         try {
-            real.dataSource = failing(was, true, Integer.MAX_VALUE);
+            real.dataSource = failing(was, Fault.ROLLBACK_AFTER);
             // a failure with an answer of its own, so that the answer shows which failure it is
             RestoreService.failpoint = () -> {
                 throw new Store.RestoringException();
@@ -965,7 +965,7 @@ class RestoreTest {
         DataSource was = real.dataSource;
         try {
             // the drop before loading works, the one after it fails
-            real.dataSource = failing(was, false, 1);
+            real.dataSource = failing(was, Fault.DROP_AFTER_FIRST);
             check(file, PASSWORD).then().statusCode(200).body("verified", is(true));
         } finally {
             real.dataSource = was;
@@ -973,11 +973,26 @@ class RestoreTest {
         }
     }
 
-    /**
-     * {@code real}, but a rollback of its connections fails after it is done ({@code rollback}), and a drop of a
-     * schema fails after {@code drops} of them.
-     */
-    static DataSource failing(DataSource real, boolean rollback, int drops) {
+    /** What the connections of {@link #failing} do wrong. */
+    enum Fault {
+        /** The rollback takes back, then fails. */
+        ROLLBACK_AFTER,
+        /** The rollback fails before it takes anything back. */
+        ROLLBACK_BEFORE,
+        /** Aborting the connection fails, and nothing is aborted. */
+        ABORT,
+        /** Every INSERT fails, as when the connection breaks while copying. */
+        INSERT,
+        /** A drop of a schema fails, all but the first one. */
+        DROP_AFTER_FIRST
+    }
+
+    /** The database sessions of the connections whose rollback failed before taking back (see {@link #failing}). */
+    final java.util.List<Long> broken = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** {@code real}, but its connections do the {@code faults}. */
+    DataSource failing(DataSource real, Fault... faults) {
+        java.util.Set<Fault> f = java.util.Set.of(faults);
         java.util.concurrent.atomic.AtomicInteger dropped = new java.util.concurrent.atomic.AtomicInteger();
         return proxy(DataSource.class, (p, m, a) -> {
             Object r = call(real, m, a);
@@ -986,23 +1001,146 @@ class RestoreTest {
             }
             Connection c = (Connection) r;
             return proxy(Connection.class, (cp, cm, ca) -> {
+                boolean plain = ca == null || ca.length == 0;
                 if (cm.getName().equals("createStatement")) {
                     Statement s = (Statement) call(c, cm, ca);
                     return proxy(Statement.class, (sp, sm, sa) -> {
-                        if (sa != null && sa.length > 0 && String.valueOf(sa[0]).startsWith("drop schema")
-                                && dropped.incrementAndGet() > drops) {
+                        String sql = sa != null && sa.length > 0 ? String.valueOf(sa[0]) : "";
+                        if (f.contains(Fault.DROP_AFTER_FIRST) && sql.startsWith("drop schema")
+                                && dropped.incrementAndGet() > 1) {
                             throw new java.sql.SQLException("drop fails for the test");
+                        }
+                        if (f.contains(Fault.INSERT) && sql.startsWith("insert into")) {
+                            throw new java.sql.SQLException("the connection fails for the test");
                         }
                         return call(s, sm, sa);
                     });
                 }
+                if (cm.getName().equals("rollback") && plain && f.contains(Fault.ROLLBACK_BEFORE)) {
+                    broken.add(session(c));
+                    throw new java.sql.SQLException("rollback fails for the test");
+                }
+                if (cm.getName().equals("abort") && f.contains(Fault.ABORT)) {
+                    throw new java.sql.SQLException("abort fails for the test");
+                }
                 Object cr = call(c, cm, ca);
-                if (rollback && cm.getName().equals("rollback") && (ca == null || ca.length == 0)) {
+                if (cm.getName().equals("rollback") && plain && f.contains(Fault.ROLLBACK_AFTER)) {
                     throw new java.sql.SQLException("rollback fails for the test");
                 }
                 return cr;
             });
         });
+    }
+
+    static boolean h2(Connection c) throws java.sql.SQLException {
+        return "H2".equals(c.getMetaData().getDatabaseProductName());
+    }
+
+    /** The database session of {@code c}. */
+    static long session(Connection c) throws java.sql.SQLException {
+        try (Statement s = c.createStatement();
+                ResultSet rs = s.executeQuery(h2(c) ? "select session_id()" : "select pg_backend_pid()")) {
+            rs.next();
+            return rs.getLong(1);
+        }
+    }
+
+    /** Whether the database still has the session {@code id}. */
+    boolean alive(long id) throws Exception {
+        try (Connection c = fresh(); Statement s = c.createStatement(); ResultSet rs = s.executeQuery(h2(c)
+                ? "select count(*) from information_schema.sessions where session_id = " + id
+                : "select count(*) from pg_stat_activity where pid = " + id)) {
+            rs.next();
+            return rs.getLong(1) > 0;
+        }
+    }
+
+    /** A connection of its own to the database, not from the pool of the program. */
+    static Connection fresh() throws java.sql.SQLException {
+        org.eclipse.microprofile.config.Config config = org.eclipse.microprofile.config.ConfigProvider.getConfig();
+        return java.sql.DriverManager.getConnection(config.getValue("quarkus.datasource.jdbc.url", String.class),
+                config.getOptionalValue("quarkus.datasource.username", String.class).orElse(null),
+                config.getOptionalValue("quarkus.datasource.password", String.class).orElse(null));
+    }
+
+    /** The rows of the tables with revisions and of the plans, counted over {@link #fresh}. */
+    static java.util.List<Long> freshCounts() throws java.sql.SQLException {
+        java.util.List<Long> counts = new java.util.ArrayList<>();
+        try (Connection c = fresh(); Statement s = c.createStatement()) {
+            for (String table : java.util.List.of("period", "rules", "dataset", "plan")) {
+                try (ResultSet rs = s.executeQuery("select count(*) from " + table)) {
+                    rs.next();
+                    counts.add(rs.getLong(1));
+                }
+            }
+        }
+        return counts;
+    }
+
+    @Test
+    void aRollbackThatFailsBeforeTakingBackDropsTheConnectionAndTheDataStay() throws Exception {
+        byte[] file = backup();
+        changeRules();
+        JsonNode before = rows();
+        java.util.List<Long> counts = freshCounts();
+        RestoreService real = io.quarkus.arc.ClientProxy.unwrap(restoreService);
+        DataSource was = real.dataSource;
+        try {
+            real.dataSource = failing(was, Fault.ROLLBACK_BEFORE);
+            RestoreService.failpoint = () -> {
+                throw new Store.RestoringException();
+            };
+            restore(file, PASSWORD).then().statusCode(409).body("code", equalTo("data.restoring"));
+        } finally {
+            real.dataSource = was;
+            RestoreService.failpoint = null;
+        }
+        // given back as it was, the pool would commit the deleted rows when it turns auto-commit on again
+        assertThat(freshCounts()).isEqualTo(counts);
+        assertThat(rows()).isEqualTo(before);
+        assertThat(broken).isNotEmpty();
+        for (long s : broken) {
+            assertThat(alive(s)).as("session " + s + " of the connection whose rollback failed").isFalse();
+        }
+    }
+
+    @Test
+    void aConnectionThatFailsWhileCopyingIsDroppedAndTheDataStay() throws Exception {
+        byte[] file = backup();
+        changeRules();
+        JsonNode before = rows();
+        java.util.List<Long> counts = freshCounts();
+        RestoreService real = io.quarkus.arc.ClientProxy.unwrap(restoreService);
+        DataSource was = real.dataSource;
+        try {
+            real.dataSource = failing(was, Fault.INSERT, Fault.ROLLBACK_BEFORE);
+            restore(file, PASSWORD).then().statusCode(500);
+        } finally {
+            real.dataSource = was;
+        }
+        assertThat(freshCounts()).isEqualTo(counts);
+        assertThat(rows()).isEqualTo(before);
+        assertThat(broken).isNotEmpty();
+        for (long s : broken) {
+            assertThat(alive(s)).as("session " + s + " of the connection whose rollback failed").isFalse();
+        }
+    }
+
+    @Test
+    void whenAbortingFailsTooTheAnswerSaysTheOutcomeIsUnknown() throws Exception {
+        byte[] file = backup();
+        RestoreService real = io.quarkus.arc.ClientProxy.unwrap(restoreService);
+        DataSource was = real.dataSource;
+        try {
+            real.dataSource = failing(was, Fault.ROLLBACK_BEFORE, Fault.ABORT);
+            RestoreService.failpoint = () -> {
+                throw new Store.RestoringException();
+            };
+            restore(file, PASSWORD).then().statusCode(500).body("code", equalTo("data.outcomeUnknown"));
+        } finally {
+            real.dataSource = was;
+            RestoreService.failpoint = null;
+        }
     }
 
     static <T> T proxy(Class<T> type, java.lang.reflect.InvocationHandler handler) {
