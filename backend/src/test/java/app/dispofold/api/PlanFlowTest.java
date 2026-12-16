@@ -764,9 +764,17 @@ class PlanFlowTest {
     @Test
     void failureMarksPlanFailed() {
         FakePlanningFacade.fail = true;
-        given().post("/api/plans/" + MONTH + "/solve").then().statusCode(202);
-        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
-        given().get("/api/plans/" + MONTH).then().body("plan.status", equalTo("FAILED"));
+        // the start plan counted on the inputs of the run; the run reports another count for its own, unsaved plan
+        FakePlanningFacade.analysisHardViolations = 7;
+        try {
+            given().post("/api/plans/" + MONTH + "/solve").then().statusCode(202);
+            await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+            // the plan kept is the start plan, and so is its count
+            given().get("/api/plans/" + MONTH).then().body("plan.status", equalTo("FAILED"))
+                    .body("stale", equalTo(false)).body("hardViolations", equalTo(7));
+        } finally {
+            FakePlanningFacade.analysisHardViolations = 0;
+        }
     }
 
     @Test

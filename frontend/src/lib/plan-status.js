@@ -171,14 +171,15 @@ export const chipCount = (c) => (COMPARISONS.has(c.id) ? null : c.matches);
 
 /**
  * Checklist before closing a month: rule violations, open duties (openDuties with the dataset's shifts), plan out of
- * date; each { ok, text }. Without an analysis the gaps are unknown and count as open.
+ * date; each { ok, text }. Without an analysis the gaps are unknown and count as open, and so are the violations when
+ * the state gives no current count (null).
  */
 export function closeChecklist(state, analysis, shifts = []) {
-  const hard = analysis?.hardViolations ?? state.hardViolations ?? 0;
+  const hard = analysis?.hardViolations ?? state.hardViolations;
   const gaps = analysis?.gaps ? openDuties(analysis.gaps, shifts) : null;
   const stale = Boolean(state.stale || state.previousMonthChanged || analysis?.previousMonthChanged);
   return [
-    { ok: hard === 0, text: hard ? t('roster.headline.hard', { count: hard }) : t('closeMonth.hardNone') },
+    { ok: hard === 0, text: hard == null ? t('closeMonth.hardUnknown') : hard ? t('roster.headline.hard', { count: hard }) : t('closeMonth.hardNone') },
     gaps == null ? { ok: false, text: t('closeMonth.noAnalysis') }
       : { ok: gaps === 0, text: gaps ? t('roster.headline.gaps', { count: gaps, hours: hours(analysis.uncoveredHours) }) : t('closeMonth.gapsNone') },
     { ok: !stale, text: stale ? t('closeMonth.stale') : t('closeMonth.current') },
