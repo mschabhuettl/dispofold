@@ -336,17 +336,19 @@ def check(root):
 def self_test():
     """The real workflow passes; each planted break is found."""
     real = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+    sh = next(l for l in real.splitlines() if l.startswith("        shell: /usr/bin/env -u BASH_ENV")) + "\n"
     cases = {
         "the workflow as it is": (lambda s: s, None),
         "publish without the mode": (lambda s: s.replace("\n      && github.event_name != 'workflow_dispatch'\n", "\n"),
                                      "publish: runs in a dry run"),
         "the real package key in a dry run": (lambda s: s.replace(
-            "if: steps.gate.outputs.enabled == 'true' && github.event_name != 'workflow_dispatch'\n        env:\n"
-            "          PACKAGES_GPG_KEY", "if: steps.gate.outputs.enabled == 'true'\n        env:\n          PACKAGES_GPG_KEY", 1),
+            "if: steps.gate.outputs.enabled == 'true' && github.event_name != 'workflow_dispatch'\n" + sh + "        env:\n"
+            "          PACKAGES_GPG_KEY", "if: steps.gate.outputs.enabled == 'true'\n" + sh + "        env:\n"
+            "          PACKAGES_GPG_KEY", 1),
             "a secret in a dry run"),
         "the real update key in a dry run": (lambda s: s.replace(
-            "        if: github.event_name != 'workflow_dispatch'\n        env:\n          UPDATE_SIGNING_KEY",
-            "        env:\n          UPDATE_SIGNING_KEY"), "a secret in a dry run"),
+            "        if: github.event_name != 'workflow_dispatch'\n" + sh + "        env:\n          UPDATE_SIGNING_KEY",
+            sh + "        env:\n          UPDATE_SIGNING_KEY"), "a secret in a dry run"),
         "the registry in a dry run": (lambda s: s.replace(
             "REGISTRY: ${{ github.event_name != 'workflow_dispatch' && vars.REGISTRY || '' }}",
             "REGISTRY: ${{ vars.REGISTRY }}"), "env REGISTRY not in its fixed form"),

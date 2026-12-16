@@ -7,7 +7,8 @@ expression `secrets` not followed by .NAME or ['NAME'] (toJSON(secrets), secrets
 secrets).
 Write access (issues #62, #65): every job of release.yml writes out its permissions; a job that may write anything
 (a scope `write`, write-all) is named in WRITE with the scopes it may write, and runs no build command (BUILD) but
-where WRITE says so, and neither does a job with a key of KEYS; RELEASE_TOKEN only in the jobs of WRITE; no
+where WRITE says so, and neither does a job with a key of KEYS; RELEASE_TOKEN only in the jobs of WRITE that do not
+build; no
 workflow grants write access to all its jobs. Every checkout in every workflow with
 persist-credentials: false, so no step finds the token in .git/config.
 The checks read lines, not YAML, so whatever a line reader cannot judge is refused: anchors, aliases and merge keys,
@@ -178,6 +179,8 @@ def check(root):
                         problems.append(f"{wf.name}:{n}: {name} not in the env of a step")
                 if name == TOKEN and (wf.name, job) not in WRITE:
                     problems.append(f"{wf.name}:{n}: {TOKEN} in {job or 'the workflow'}, not a job of WRITE")
+                elif name == TOKEN and "build" in WRITE[(wf.name, job)]:
+                    problems.append(f"{wf.name}:{n}: {TOKEN} in {job}, a job that builds")
         problems += maven_caches(wf, wf.name in SHIPPING) + write_access(wf)
     wrong = sorted((n, w, j) for n, w, j in found if KEYS[n] != (w, j))
     if wrong:
@@ -484,6 +487,9 @@ def self_test():
             "        with:\n          persist-credentials: 'false'\n", "without persist-credentials: false"),
         "a block scalar with YAML-like shell": ("release.yml", ok_job + "  b:\n" + read + "    steps:\n"
             "      - run: |\n          echo \"a\": b *x &y\n          ls *\n", False),
+        "the release token in the job that builds the images": ("release.yml", ok_job + "  images:\n"
+            "    permissions:\n      packages: write\n    steps:\n      - env:\n"
+            "          T: ${{ secrets.RELEASE_TOKEN || github.token }}\n        run: x\n", "a job that builds"),
         "a checkout that keeps the token": ("ci.yml", "jobs:\n  b:\n    steps:\n"
             "      - uses: actions/checkout@abc # v4\n      - run: x\n", True),
         "a checkout with persist-credentials true": ("chocolatey.yml", "jobs:\n  b:\n    steps:\n"

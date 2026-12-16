@@ -496,7 +496,8 @@ Fedora-, Debian- und Ubuntu-Containern und auf aarch64.
 
 **Wenn ein Release scheitert:** Ursache beheben und den fehlgeschlagenen Lauf (oder einzelne Jobs) auf GitHub
 neu starten. Das ist sicher: Ein Upload ersetzt eine vorhandene Datei gleichen Namens im Release, statt zu scheitern.
-Mit SignPath gilt für den Windows-Teil die Einschränkung unter
+Die Übergaben zwischen Bau-, Signier- und Upload-Jobs liegen 7 Tage als Artefakte im Lauf; einzelne Jobs lassen sich
+so lange neu starten, danach nur der ganze Lauf. Mit SignPath gilt für den Windows-Teil die Einschränkung unter
 [Was sich am Release ändert](#was-sich-am-release-ändert).
 **Nicht den ganzen Lauf eines schon veröffentlichten Releases neu starten**, nur die fehlgeschlagenen Jobs: Der Job
 `images` würde `<version>` neu bauen und in die Registry pushen (das `backend`-Image ist nicht bitgleich), und die
@@ -513,8 +514,8 @@ lädt mit dem Release-Token hoch, ohne Baucode auszuführen; `flatpak-remote` si
 Bundles. `publish` und `promote-images` warten auf jeden dieser Jobs außer `snap-upload` und dem AppImage-Upload:
 Diese beiden dürfen auch nach dem Veröffentlichen hochladen (`--allow-published`), dann in ein schon
 veröffentlichtes Release. Noch
-eine Ausnahme: `images` baut die Images und pusht `<version>` mit `packages: write` und dem Release-Token in der
-Anmeldung an die Registry. Kein Checkout behält das Token in `.git/config` (`persist-credentials: false`).
+eine Ausnahme: `images` baut die Images und pusht `<version>` mit `packages: write` an die Registry, angemeldet mit
+dem Job-Token, nie mit dem Release-Token. Kein Checkout behält das Token in `.git/config` (`persist-credentials: false`).
 `scripts/release/check-key-jobs.py` hält das in der CI fest: Jeder Job von `release.yml` nennt seine Rechte, ein
 Job mit Schreibrecht steht mit seinen Rechten in der Liste `WRITE` und baut nicht (außer `images`), das
 Release-Token steht nur in diesen Jobs, und jeder Signaturschlüssel nur in einem Schritt seines einen Jobs
@@ -524,8 +525,9 @@ benannten Aktionen, Workflows und Dateien des Repositorys auf (`ACTIONS`, `CALLS
 Zeilenleser nicht beurteilen kann (Anker, Aliasse, Schlüssel in Anführungszeichen, `permissions`, `secrets`, `with`
 und `env` nicht als einfacher Block, ein Ausdruck über mehrere Zeilen), lehnt es ab. Welche Jobs hochladen und auf
 welche `publish` und `promote-images` warten, steht benannt in `scripts/release/check-probe-paths.py` (`WAITED`,
-`AFTER`, `OWN`). Der Schutz ist, dass diese Jobs keinen Baucode ausführen; zusätzlich setzen die Skripte mit
-einem Schlüssel einen festen `PATH` und löschen Umgebungshaken wie `LD_PRELOAD`, bevor sie Programme starten.
+`AFTER`, `OWN`). Der Schutz ist, dass diese Jobs keinen Baucode ausführen; zusätzlich laufen die Schritte mit
+einem Schlüssel in einer Shell mit festem `PATH` und ohne `BASH_ENV` und `LD_PRELOAD` (Zeile `shell:`), und die
+Skripte setzen dasselbe noch einmal, bevor sie Programme starten.
 
 **Signaturschlüssel:** Der öffentliche Gegenschlüssel zu `UPDATE_SIGNING_KEY` ist in jedes Programm
 eingebaut. Geht der private Schlüssel verloren, kann kein installiertes Programm mehr ein Update annehmen. Dann

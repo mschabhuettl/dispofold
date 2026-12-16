@@ -116,7 +116,7 @@ jobs:
           name: macos-assets
           path: release-assets
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7
           overwrite: true
 
   linux-arm64:
@@ -199,7 +199,7 @@ jobs:
           name: rpm-unsigned-aarch64
           path: rpm-unsigned
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7
           overwrite: true # a rerun replaces it; package-repo checks it against the job output
       - name: SHA-256
         if: inputs.publish
@@ -216,7 +216,7 @@ jobs:
           name: linux-arm64-assets
           path: release-assets
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7
           overwrite: true
       - name: The deb for the snap (snap.yml)
         if: inputs.publish
