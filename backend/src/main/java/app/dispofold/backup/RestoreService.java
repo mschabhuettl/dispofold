@@ -38,7 +38,7 @@ import io.quarkus.runtime.StartupEvent;
 @ApplicationScoped
 public class RestoreService {
 
-    /** The revision columns a restore raises above every revision in use (see {@link #copy}). */
+    /** The revision columns: a restore gives them the one new revision of its rows (see {@link #copy}). */
     static final Set<String> REVISIONS = Set.of("revision", "imported_revision");
 
     /** Tests only: runs after the real tables are emptied and before the restored rows are in. */
@@ -118,11 +118,17 @@ public class RestoreService {
                     if (plans.solvingAny()) {
                         throw solving();
                     }
+                    // the one new revision of the restored rows fits, or nothing changes (not even a backup is kept)
+                    base();
                     String kept = keep(password);
                     copy();
                     alone.restored();
                     // the data are restored: what follows may not turn the answer into an error
                     try {
+                        // only now: a restore that fails leaves the older states, not only copies of the same data
+                        if (kept != null) {
+                            prune(autoDir.get().resolve(kept));
+                        }
                         plans.stopInterrupted();
                     } catch (RuntimeException e) {
                         LOG.warn("restored, but the steps after it failed", e);
@@ -161,7 +167,7 @@ public class RestoreService {
     }
 
     /** The failures of the backup before a restore that keep their own code (see {@link #keep}). */
-    static final Set<String> KEPT_CODES = Set.of("backup.valueTooLarge", "backup.noSpace");
+    static final Set<String> KEPT_CODES = Set.of("backup.valueTooLarge", "backup.noSpace", "data.revisionLimit");
 
     /** The backups before a restore kept in their folder: the newest this many. */
     static final int KEPT = 5;
@@ -173,8 +179,8 @@ public class RestoreService {
     /**
      * The current data as a backup with {@code password} in the folder for it; null without one. A failure the
      * backup names (a value too long for it, backup.valueTooLarge; a full disk, backup.noSpace) keeps its code, any
-     * other is backup.autoFailed; either before anything was changed. Of the backups before a restore the newest
-     * {@value #KEPT} stay.
+     * other is backup.autoFailed; either before anything was changed. The older ones go after the restore
+     * ({@link #prune}).
      */
     private String keep(String password) throws BackupException {
         if (autoDir.isEmpty()) {
@@ -199,7 +205,6 @@ public class RestoreService {
                 target = autoDir.get().resolve(base + "-" + i + ".dfsicherung");
             }
             Files.move(made, target);
-            prune(target);
             return target.getFileName().toString();
         } catch (IOException | SQLException | BackupException | RuntimeException e) {
             LOG.warn("the backup before a restore failed", e);
@@ -248,20 +253,37 @@ public class RestoreService {
         }
     }
 
+    /** The revision of the restored rows (see {@link #copy}); backup.revisionLimit if it would pass the limit. */
+    private long base() throws SQLException, BackupException {
+        try (Connection c = dataSource.getConnection(); Statement s = c.createStatement()) {
+            return base(s);
+        }
+    }
+
+    private static long base(Statement s) throws SQLException, BackupException {
+        try {
+            return Store.next(Math.max(highestRevision(s), floor(s)));
+        } catch (Store.RevisionLimitException e) {
+            throw new BackupException("data.revisionLimit", Map.of("max", Store.MAX_REVISION),
+                    "Die Revisionen der Daten haben ihre Höchstgrenze erreicht; nichts wurde geändert");
+        }
+    }
+
     /**
      * Replaces the rows of the real tables with those of the auxiliary schema in one transaction (DELETE, not
-     * TRUNCATE: on H2 that commits, see H2TransactionTest). Every revision gets {@code 1 +} the highest revision in
-     * use or the floor of the revisions, whichever is higher, so that a page opened before the restore conflicts
-     * when it saves; the floor rises to every revision handed out so far, so that a row created later starts above
-     * them (see V11__revision_floor.sql).
+     * TRUNCATE: on H2 that commits, see H2TransactionTest). Every restored row gets one new revision, the base:
+     * {@code 1 +} the highest revision in use or the floor of the revisions, whichever is higher, so that a page
+     * opened before the restore conflicts when it saves. The revisions of the backup count only by equality (docs/
+     * datenformat.md): the imported revision of the master data is the base where it equalled their revision, else
+     * one less. The floor becomes the base, so that a row created later starts above it (V11__revision_floor.sql).
      */
-    void copy() throws SQLException {
+    void copy() throws SQLException, BackupException {
         try (Connection c = dataSource.getConnection()) {
             c.setAutoCommit(false);
             try (Statement s = c.createStatement()) {
                 String real = c.getSchema();
                 List<String> tables = BackupTables.tables(c, real);
-                long offset = 1 + Math.max(highestRevision(s), floor(s));
+                long base = base(s);
                 for (String table : tables) {
                     s.executeUpdate("delete from " + real + "." + table);
                 }
@@ -271,13 +293,16 @@ public class RestoreService {
                 }
                 for (String table : tables) {
                     List<String> columns = List.copyOf(BackupTables.columnKinds(c, real, table).keySet());
-                    String values = columns.stream().map(col -> REVISIONS.contains(col) ? col + " + " + offset : col)
-                            .collect(Collectors.joining(", "));
+                    String values = columns.stream().map(col -> switch (col) {
+                        case "revision" -> String.valueOf(base);
+                        case "imported_revision" -> "case when imported_revision = revision then " + base + " else "
+                                + (base - 1) + " end";
+                        default -> col;
+                    }).collect(Collectors.joining(", "));
                     s.executeUpdate("insert into " + real + "." + table + " (" + String.join(", ", columns)
                             + ") select " + values + " from " + RestoreSchema.SCHEMA + "." + table);
                 }
-                s.executeUpdate("update revision_floor set revision = " + Math.max(offset - 1, highestRevision(s))
-                        + " where id = 1");
+                s.executeUpdate("update revision_floor set revision = " + base + " where id = 1");
                 c.commit();
             } catch (SQLException | RuntimeException e) {
                 // the failure that brought us here is the answer; one of the rollback goes with it

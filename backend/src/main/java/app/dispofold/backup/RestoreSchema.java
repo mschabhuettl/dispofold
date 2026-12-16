@@ -120,7 +120,7 @@ public class RestoreSchema {
     }
 
     /** The highest revision a backup holds: the largest integer a page (JavaScript) keeps exactly, 2^53 - 1. */
-    static final long MAX_REVISION = (1L << 53) - 1;
+    static final long MAX_REVISION = app.dispofold.store.Store.MAX_REVISION;
 
     /**
      * Every revision of the backup from 0 to {@link #MAX_REVISION}, else backup.invalid: a restore raises them above

@@ -26,6 +26,8 @@ import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonToken;
 import com.fasterxml.jackson.core.StreamReadConstraints;
 
+import app.dispofold.store.Store;
+
 /**
  * The rows of the tables of one schema as the content of a backup:
  * {@code {"tables":[{"name":…,"columns":[…],"rows":[[…],…]},…]}}, tables by name, rows by primary key. Values are
@@ -303,6 +305,12 @@ public final class BackupTables {
                 long v = rs.getLong(i);
                 if (rs.wasNull()) {
                     g.writeNull();
+                } else if ((v < 0 || v > Store.MAX_REVISION) && RestoreService.REVISIONS
+                        .contains(rs.getMetaData().getColumnName(i).toLowerCase(Locale.ROOT))) {
+                    // the reader refuses it (RestoreSchema): no file this program cannot restore
+                    throw new BackupFile.Refused(new BackupException("data.revisionLimit",
+                            Map.of("max", Store.MAX_REVISION), "Eine Revision in " + table
+                                    + " liegt außerhalb von 0 bis " + Store.MAX_REVISION));
                 } else {
                     g.writeNumber(v);
                 }

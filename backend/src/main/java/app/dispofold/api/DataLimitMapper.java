@@ -22,6 +22,14 @@ public class DataLimitMapper {
     }
 
     @ServerExceptionMapper
+    public Response revisionLimit(Store.RevisionLimitException e) {
+        return Response.status(409).type(MediaType.APPLICATION_JSON)
+                .entity(new ApiErrors.Error("data.revisionLimit", Map.of("max", Store.MAX_REVISION),
+                        "Die Revisionen der Daten haben ihre Höchstgrenze erreicht. Es wurde nichts gespeichert."))
+                .build();
+    }
+
+    @ServerExceptionMapper
     public Response restoring(Store.RestoringException e) {
         return Response.status(409).type(MediaType.APPLICATION_JSON)
                 .entity(new ApiErrors.Error("data.restoring", Map.of("seconds", Store.writerWait.toSeconds()),
