@@ -374,7 +374,7 @@ class BackupResourceTest {
             stop.set(true);
             try {
                 var r = running.get(10, java.util.concurrent.TimeUnit.SECONDS);
-                assertThat(r.statusCode()).isEqualTo(408);
+                assertThat(r.statusCode()).isEqualTo(400);
                 assertThat(r.body()).contains("backup.uploadTimeout");
             } catch (java.util.concurrent.ExecutionException e) {
                 // the server may close the connection while the client still sends
@@ -406,6 +406,13 @@ class BackupResourceTest {
         given().contentType("application/octet-stream").header(BackupResource.PASSWORD, header("a".repeat(1025)))
                 .body(new byte[10]).post(BackupResource.CHECK).then().statusCode(400)
                 .body("code", equalTo("backup.passwordLong"));
+    }
+
+    @Test
+    void anUploadThatTookTooLongIsABadRequestWhichNoBrowserSendsAgain() {
+        // a browser sends a request answered with 408 again (Chromium up to six times): each a whole upload
+        assertThat(BackupResource.error(new BackupException("backup.uploadTimeout", Map.of("seconds", 1024L),
+                "Das Hochladen der Sicherung dauert zu lange")).getResponse().getStatus()).isEqualTo(400);
     }
 
     @Test
