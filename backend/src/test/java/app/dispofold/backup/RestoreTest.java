@@ -238,7 +238,9 @@ class RestoreTest {
         // the newest and the four next to it; the oldest by time goes, the file of another name stays
         assertThat(dir.resolve(name)).exists();
         assertThat(kept.get(4)).doesNotExist();
-        assertThat(kept.subList(0, 4)).allMatch(Files::exists);
+        for (Path f : kept.subList(0, 4)) {
+            assertThat(f).exists();
+        }
         assertThat(other).exists();
     }
 
