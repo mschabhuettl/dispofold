@@ -453,9 +453,8 @@ class BackupFileTest {
         for (java.util.function.UnaryOperator<byte[]> change : changes) {
             Path changed = bytes(file, change);
             assertThatThrownBy(() -> BackupFile.LIMITS.header(changed, "10")).isInstanceOf(BackupException.class);
-            assertThatThrownBy(() -> read(changed, PASSWORD)).isInstanceOf(BackupException.class)
-                    .satisfies(e -> assertThat(((BackupException) e).code()).isIn("backup.invalid",
-                            "backup.unreadable"));
+            // the ZIP's own fields disagree: not a backup as written (data against their checksum: below)
+            refused("backup.invalid", () -> read(changed, PASSWORD));
         }
         // the same name twice (written under another name, then renamed in place)
         Map<String, byte[]> e = entries(file);
@@ -538,6 +537,20 @@ class BackupFileTest {
     }
 
     @Test
+    void aZlibStreamThatWaitsForADictionaryIsNotComplete() throws Exception {
+        // a zlib header with a preset dictionary (FDICT) and its id: the inflater stops before any data
+        byte[] header = { 0x78, 0x20, 1, 2, 3, 4 };
+        refused("backup.unreadable", () -> read(sealed(header), PASSWORD));
+    }
+
+    @Test
+    void thePasswordHeaderIsStrictBase64() throws Exception {
+        assertThat(BackupService.password("YWI=")).isEqualTo("ab");
+        refused("backup.invalid", () -> BackupService.password("YWI"));
+        refused("backup.invalid", () -> BackupService.password("YW I="));
+    }
+
+    @Test
     void nothingMayFollowTheEndOfTheCompressedContent() throws Exception {
         byte[] stream = zlib("{}".getBytes(StandardCharsets.UTF_8));
         byte[] more = Arrays.copyOf(stream, stream.length + 1);
@@ -557,6 +570,8 @@ class BackupFileTest {
         Path spaced = rawManifest(file, m -> m.replace(",", ", "));
         assertThat(BackupFile.LIMITS.header(spaced, "10")).isEqualTo(HEADER);
         refused("backup.unreadable", () -> read(spaced, PASSWORD));
+        // a second JSON value after the manifest
+        refused("backup.invalid", () -> BackupFile.LIMITS.header(rawManifest(file, m -> m + " {}"), "10"));
     }
 
     @Test
@@ -642,6 +657,9 @@ class BackupFileTest {
         renamed.put(BackupFile.MANIFEST, e.get(BackupFile.MANIFEST));
         renamed.put("payload.dat", e.get(BackupFile.PAYLOAD));
         cases.put("entries", zip(renamed));
+        // checked blocks with more after the end of the zlib stream
+        byte[] stream = zlib("{}".getBytes(StandardCharsets.UTF_8));
+        cases.put("zlib", sealed(Arrays.copyOf(stream, stream.length + 1)));
         for (Map.Entry<String, Path> c : cases.entrySet()) {
             byte[] input = c.getKey().equals("password") ? "ein anderes Passwort".getBytes(StandardCharsets.UTF_8)
                     : password;

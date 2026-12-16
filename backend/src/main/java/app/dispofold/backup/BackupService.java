@@ -55,6 +55,9 @@ public class BackupService {
     static final List<String> PREFIXES = List.of("sichern-", "pruefen-");
     private static final Logger LOG = Logger.getLogger(BackupService.class);
 
+    /** Tests only: runs after a backup was written, before it is handed over. */
+    static volatile Runnable afterWrite;
+
     /** One backup or check at a time in the whole program (backup.busy), so at most one temporary file. */
     private final Semaphore turn = new Semaphore(1);
 
@@ -117,6 +120,10 @@ public class BackupService {
                 }
             }
             download.created = header.created();
+            Runnable after = afterWrite;
+            if (after != null) {
+                after.run();
+            }
             return download;
         } catch (IOException | BackupException | SQLException | RuntimeException e) {
             if (download != null) {
