@@ -144,7 +144,15 @@ in `.env` die Version eintragen: Ein Update ist dann ein bewusster Schritt (sieh
 
 Die Oberfläche spricht nur HTTP auf `HTTP_PORT`. Für den Zugriff im Netz gehört ein Reverse Proxy mit HTTPS
 davor (zum Beispiel der vorhandene der IT). Er soll `X-Forwarded-Proto` und `X-Forwarded-For` selbst setzen (nicht
-die Werte des Browsers durchreichen) und den `Host` des Browsers unverändert weitergeben. Der Port `HTTP_PORT`
+die Werte des Browsers durchreichen) und den `Host` des Browsers unverändert weitergeben. Anfragen lässt er bis
+50 MB durch, nur `/api/backup/check` (das Hochladen einer Vollsicherung) bis 1 GiB, ohne sie
+zwischenzuspeichern: bei nginx `proxy_request_buffering off` zusammen mit `proxy_http_version 1.1` (vor nginx
+1.29.7 nicht Standard) und `proxy_set_header Connection ""` (mit HTTP/1.0 zum nächsten Server puffert nginx einen
+Upload ohne Längenangabe doch ganz) und am besten `limit_conn` für diesen Pfad, wie nginx im Container (2 gleichzeitige je
+Client-Adresse; hinter einem Proxy teilen sich alle diese 2). Den Download einer Vollsicherung (`/api/backup`)
+reicht er weiter, wie er kommt: bei nginx `proxy_buffering off` für diesen Pfad (das Backend schickt dazu
+`X-Accel-Buffering: no`, das nginx ohne eigene Einstellung beachtet); sonst nimmt der Proxy bis zu 1 GiB auf und
+das Backend gibt die nächste Sicherung frei, bevor der Browser die Datei hat. Der Port `HTTP_PORT`
 sollte dann nur für den Proxy erreichbar sein: nginx im Container gibt ein mitgeschicktes `X-Forwarded-Proto` an
 das Backend weiter, ohne Proxy davor bestimmt es also der Browser.
 
@@ -158,7 +166,10 @@ eine Begrenzung je Benutzeradresse braucht, richtet sie im Proxy ein.
 
 - `backend` und `frontend` laufen schreibgeschützt (`read_only`), ohne Linux-Capabilities (`cap_drop: [ALL]`),
   mit `no-new-privileges` und als unprivilegierter Benutzer (nginx in der Variante „unprivileged“). Beschreibbar
-  sind nur `tmpfs`-Ordner.
+  sind nur `tmpfs`-Ordner und im `backend` das Volume `dispofold-tmp` unter `/var/tmp/dispofold`: Dort liegt eine
+  Vollsicherung, während sie heruntergeladen oder geprüft wird (immer nur eine, bis 1 GiB, verschlüsselt), auf
+  der Platte des Docker-Hosts statt im Arbeitsspeicher. Jeder Start des Backends leert den Ordner. Auf dem
+  Docker-Host dafür rund 1 GiB frei halten.
 - `db` ist das offizielle PostgreSQL-Image ohne diese Einschränkungen; es ist von außen nicht erreichbar.
 - nginx setzt eine Content-Security-Policy, `X-Frame-Options: DENY` und `X-Content-Type-Options: nosniff`.
 - Die Images sind an die Version (`TAG`) gebunden, die Basis-Images mit Digest.
@@ -223,7 +234,11 @@ nie von allein.
    `docker-compose.yml` aus dem Release übernehmen; neue Einträge aus `env.example` in die eigene `.env`
    übertragen. Ab 0.28: `SOLVER_TIME_LIMIT_SECONDS=300` und `SOLVER_MOVE_LIMIT=250000` aus älteren Vorlagen leeren
    (`SOLVER_TIME_LIMIT_SECONDS=` und `SOLVER_MOVE_LIMIT=`), sonst gelten sie für jede Planung und die Gründlichkeit
-   unter Regeln wirkt nicht.
+   unter Regeln wirkt nicht. Mit der Vollsicherung braucht das Backend das Volume `dispofold-tmp` unter
+   `/var/tmp/dispofold` (in der `docker-compose.yml` aus dem Release enthalten). Wer eine eigene Compose-Datei
+   weiterführt, ergänzt beim `backend` unter `volumes:` die Zeile `- dispofold-tmp:/var/tmp/dispofold` und unten
+   unter `volumes:` den Eintrag `dispofold-tmp:`. Ohne das Volume lehnt das Programm jede Sicherung mit
+   `backup.noTempDir` und dem Pfad ab; alles andere läuft.
 4. `docker compose up -d` (in Portainer: den Stack neu bereitstellen). Das Backend spielt Datenbankänderungen beim
    Start selbst ein.
 5. Prüfen: `docker compose ps` zeigt alle Dienste „healthy“, `docker compose logs backend` enthält die Zeile
@@ -360,6 +375,46 @@ geprüft ist.
 
 Eine Datei aus einer Sicherung lässt sich genauso auf einem neuen Server einspielen, etwa nach einem Ausfall: ab
 Schritt 1, dann Schritt 3 mit `.env` und `docker-compose.yml` aus der Sicherung und Schritt 4 mit dem Dump.
+
+### Speicherbedarf beim Sichern und Wiederherstellen sehr großer Datenbestände
+
+Sichern, Prüfen und Wiederherstellen lesen die Daten Zeile für Zeile. Im Arbeitsspeicher liegt dabei eine Zeile
+ganz; das Wiederherstellen schickt die Zeilen in Stapeln an die Datenbank: ein Stapel endet nach 100 Zeilen oder
+mit der Zeile, mit der seine Werte 1 Mi Zeichen erreichen. Er hält also höchstens knapp 1 Mi Zeichen und dazu die
+größte Zeile. Die größte Zeile ist die der
+Stammdaten (`dataset`): Sie trägt die Stammdaten wie in Dispofold (`doc`) und wie zuletzt importiert (`baseline`)
+zusammen, gewöhnlich je 5 bis 11 MB. Dispofold speichert keinen Wert über 64 Mi Zeichen (siehe unten); für eine
+Zeile mit beiden Werten an dieser Grenze brauchen Wiederherstellen und Sichern zusammen (gemessen bei jedem Build in
+einer eigenen JVM, Heap in Stufen von 384 MiB bis 3 GiB; „passt“ heißt: laden, schreiben und die Datenbank wieder
+schließen):
+
+| Datenbank | zweimal 67 108 864 Zeichen aus einem Byte (ASCII, je 64 MiB) | zweimal 67 108 864 Zeichen aus drei Byte (etwa `€`, je 192 MiB) |
+|---|---|---|
+| PostgreSQL (Server) | 512 MiB Heap | 1024 MiB Heap |
+| H2 (Desktop-Programm) | 640 MiB Heap | 1024 MiB Heap |
+
+Mit H2 stimmten die Zahlen im Build und auf einem anderen Rechner überein. Bei knappem Speicher scheiterten
+Wiederherstellen und Sichern dort aber nicht immer sauber mit einer Fehlermeldung: Mit 384 und 512 MiB (ASCII) und
+mit 768 MiB (`€`, auf dem anderen Rechner auch mit 640 MiB) blieb der Lauf nach dem Laden und Schreiben beim Schließen der Datenbank hängen und wurde nach
+2 Minuten abgebrochen. Bei knappem Speicher kann die Desktop-Datenbank also sehr langsam werden, statt sauber zu
+scheitern. Nur Speichern und Lesen derselben Zeile, ohne Sicherung, scheiterte bei zu wenig Speicher dagegen sofort
+mit einem Fehler.
+
+Der Container des Backends braucht für so große Datenbestände mindestens so viel Speicher für Java zusätzlich zum
+gewöhnlichen Bedarf des Programms; Java bekommt dort 75 % des Speichers des Containers (`JAVA_OPTS`). Das
+Desktop-Programm startet Java ohne Grenze, also mit einem Viertel des Arbeitsspeichers: Auf einem Rechner mit 8 GiB
+(2 GiB für Java) passt eine Zeile an der Grenze; mit 4 GiB (1 GiB für Java) bliebe neben einer solchen Zeile aus
+Zeichen wie `€` nichts für den gewöhnlichen Bedarf.
+
+### Ein Wert zu lang für eine Sicherung
+
+Dispofold speichert keinen einzelnen Wert über 64 Mi Zeichen (67 108 864): Eine Änderung oder ein Import, die einen
+längeren ergäben, enden mit `422` `data.tooLarge`, und es wird nichts davon gespeichert. So passt alles Gespeicherte
+in eine Vollsicherung. Ein längerer Wert kann nur aus einer älteren Version stammen; dann lehnt das Sichern mit
+`409` `backup.valueTooLarge` ab und nennt Tabelle und Spalte. Abhilfe: den Inhalt dieser Tabelle kleiner machen (bei
+`dataset` etwa die Stammdaten aus einer kleineren Datei neu übernehmen, bei `plugin_state` die Einstellungen der
+Erweiterung neu speichern) oder den Fehler mit Tabelle und Spalte melden. Die Sicherung der Datenbank selbst (oben)
+geht unabhängig davon.
 
 ### Mehrere Planerinnen und Planer gleichzeitig
 

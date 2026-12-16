@@ -41,6 +41,9 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+    volumes:
+      # backups while they are downloaded or checked, one at a time (up to 1 GiB); emptied at every start
+      - dispofold-tmp:/var/tmp/dispofold
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     healthcheck:
@@ -71,3 +74,4 @@ services:
 
 volumes:
   db-data:
+  dispofold-tmp:

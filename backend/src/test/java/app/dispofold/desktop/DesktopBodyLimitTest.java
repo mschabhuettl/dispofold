@@ -10,6 +10,7 @@ import java.net.http.HttpResponse;
 
 import org.junit.jupiter.api.Test;
 
+import app.dispofold.security.BodyLimit;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.TestProfile;
 import io.restassured.RestAssured;
@@ -18,6 +19,17 @@ import io.restassured.RestAssured;
 @QuarkusTest
 @TestProfile(DesktopProfile.class)
 class DesktopBodyLimitTest {
+
+    @org.eclipse.microprofile.config.inject.ConfigProperty(name = "dispofold.backup.temp-dir")
+    java.nio.file.Path temp;
+
+    @org.eclipse.microprofile.config.inject.ConfigProperty(name = "dispofold.data-dir")
+    java.nio.file.Path data;
+
+    @Test
+    void uploadedBackupsWaitInTheDataFolderNotInASharedTemporaryFolder() {
+        assertThat(temp).isEqualTo(data.resolve("tmp-sicherung"));
+    }
 
     static final byte[] BIG = new byte[(int) BodyLimit.SMALL + 1];
 

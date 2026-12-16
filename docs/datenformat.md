@@ -8,6 +8,9 @@ Die Werkzeuge tauschen zwei JSON-Dokumente aus:
 - **Plan** (`dispofold/plan`): der Dienstplan eines Monats. Das ist das JSON-Exportformat; ein
   exportierter Plan lässt sich wieder importieren.
 
+Dazu kommt die **Vollsicherung** (`dispofold/backup`, Version 1, Endung `.dfsicherung`): alle Daten einer
+Instanz in einer verschlüsselten Datei, siehe [Vollsicherung](#vollsicherung) unten.
+
 Allgemeine Regeln:
 
 - Schlüssel sind englisch, Texte für Menschen deutsch.
@@ -315,3 +318,149 @@ der Monat des Eintrags.
 | `import.duplicateAbsence` | `personId`, `date` | mehrere Abwesenheiten derselben Person am selben Tag; die erste gilt |
 | `import.historyInFuture` | `personId`, `month` | Historieneintrag für einen geplanten Monat oder später |
 | `import.duplicateRestriction` | `personId`, `shiftId` oder `category`, `weekday` | mehrere Einschränkungen derselben Person für dieselbe Schicht oder Kategorie am selben Wochentag |
+
+## Vollsicherung
+
+Eine Vollsicherung (`dispofold/backup`, Version 1) enthält alle Daten einer Instanz: Stammdaten mit dem Stand
+des letzten Imports, Eingaben der Monate, Pläne, die Zähler geschlossener Monate, Regeln, geladene Korrekturen
+und die Einstellungen der Erweiterungen. Nicht enthalten sind Passwörter und Anmeldedaten (die Server-Logins
+stehen in `APP_USERS`, das Desktop-Passwort steckt nur im Schlüssel der Datenbank), die auf diesem Rechner
+gewählten Ordner der Erweiterungen (`picked_root`), die Update-Einstellungen und Protokolle des Desktop-Programms.
+Dispofold schreibt und liest sie selbst; die Beschreibung hier reicht, um eine Sicherung ohne Dispofold zu lesen
+(`backend/src/test/resources/backup/decode.py` zeigt das, nur mit der Standardbibliothek von Python; es ist eine
+Hilfe, kein vollständiger Leser: es lehnt nicht alles ab, was Dispofold ablehnt).
+
+Gelesen wird nur, was hier steht, in genau dieser Form; alles andere macht die Datei ungültig
+(`backup.invalid`). Die allgemeine Regel dieses Dokuments, unbekannte Felder zu übergehen, gilt für die
+Vollsicherung nicht. Jede Änderung an Schlüsselableitung, Verschlüsselung, Aufteilung in Blöcke oder an den Arten
+der Werte bekommt eine neue `version`, damit ältere Programme sie mit `backup.newer` ablehnen statt mit
+`backup.invalid`. Fest für jede Version bleiben nur die Hülle und die Felder `format` und `version` des Kopfes.
+Die Hülle ist die Datei, wie sie unter **Datei** beschrieben ist (höchstens 1 GiB, das ZIP mit genau diesen zwei
+Einträgen in genau dieser Form), und darin der Kopf: entpackt höchstens 64 KiB, passend zu seiner Prüfsumme, ein
+JSON-Objekt in UTF-8 wie unten beschrieben, ohne doppelte Namen. Der Kopf ist striktes JSON (RFC 8259) mit festen
+Grenzen: jede Zahl höchstens 1000 Ziffern, höchstens 1000 Ebenen Schachtelung (das Objekt des Kopfes mitgezählt),
+Namen und Zeichenketten nur durch die 64 KiB begrenzt; nach dem Objekt nur Leerraum (Leerzeichen, Tabulator,
+Zeilenvorschub, Wagenrücklauf). Ein Kopf außerhalb dieser Grenzen ist `backup.invalid`, auch mit einer späteren
+`version`. Jeder Leser prüft zuerst die Hülle, dann `format`, dann `version`, erst danach alles andere. Eine spätere Version darf jedes andere Feld des Kopfes ändern, weglassen
+oder ergänzen und bleibt für ältere Programme `backup.newer`.
+
+**Datei:** höchstens 1 GiB (`BackupFile.MAX_FILE`). Ein gewöhnliches ZIP, das jedes ZIP-Werkzeug liest (etwa
+`unzip -p <datei> manifest.json` für den Kopf), mit genau den Einträgen `manifest.json` und
+`payload.bin` in dieser Reihenfolge, beide mit dem Verfahren Deflate (8), Version 2.0 (20, auch als „erstellt
+von“), den Flags `0x0808` (Namen in UTF-8, Größen und Prüfsumme in einem Datendeskriptor mit Signatur hinter den
+Daten; im lokalen Kopf stehen Prüfsumme und Größen auf 0), ohne Extrafelder, Kommentare, Verschlüsselung und ZIP64;
+Datei-Attribute (intern und extern) und Nummer der Disk sind 0, Datum und Uhrzeit werden nicht geprüft.
+Der erste lokale Kopf steht am Anfang der Datei, die Einträge folgen lückenlos, danach das zentrale Verzeichnis (zwei
+Einträge, 116 Byte) und der Endsatz ohne Kommentar am Ende der Datei. Namen, Größen und Prüfsummen von lokalem Kopf,
+Datendeskriptor und zentralem Verzeichnis stimmen überein (sonst `backup.invalid`), die Prüfsumme (CRC-32) passt zu
+den entpackten Daten.
+Der Kopf ist entpackt höchstens 64 KiB groß.
+
+**Kopf** (`manifest.json`, UTF-8 ohne Byte-Order-Mark und ohne Leerraum vor der öffnenden Klammer `{`, ohne
+Passwort lesbar, aber erst nach dem ersten geprüften Block verwendet; UTF-16, UTF-32 oder fehlerhaftes UTF-8 sind
+`backup.invalid`):
+
+```text
+{
+  "format": "dispofold/backup", "version": 1,
+  "created": "2027-01-02T08:00:00Z", "program": "0.58.0", "schema": "10", "edition": "server",
+  "tables": { "dataset": 1, "history": 1, "loaded_corrections": 0, "period": 1, "plan": 1, "plugin_state": 1, "rules": 1 },
+  "kdf": { "name": "PBKDF2-HMAC-SHA256", "iterations": 600000, "salt": "<16 Byte, Base64>", "check": "<32 Byte, Base64>" },
+  "cipher": { "name": "AES-256-GCM", "noncePrefix": "<8 Byte, Base64>", "blockSize": 1048576 }
+}
+```
+
+- Genau diese Felder, jedes einmal (doppelte Namen machen die Datei ungültig), die Reihenfolge ist frei.
+- `version`, `iterations`, `blockSize` und die Zeilenzahlen sind ganze Zahlen ohne Nachkommastellen.
+- `version`: eine ganze Zahl ab 1 mit höchstens 1000 Ziffern; jede größer als 1 ist neuer (auch 2147483648 oder
+  eine noch längere), 0, negative Zahlen, Zahlen mit Nachkommastellen oder Exponent (`2.0`, `2e0`) oder mehr
+  Ziffern und Text sind ungültig.
+- Zeilenzahlen: 0 bis 9 223 372 036 854 775 807 (vorzeichenbehaftet 64 Bit, nicht negativ).
+- `created`: UTC wie `2027-01-02T08:00:00Z`, Sekundenbruchteile mit 1 bis 9 Ziffern erlaubt (`…:00.123Z`).
+- `program`: die Version von Dispofold, 1 bis 64 Zeichen aus Buchstaben, Ziffern und `.+-`, beginnend mit
+  einem Buchstaben oder einer Ziffer.
+- `schema`: die Version der Datenbank (Flyway), 1 bis 4 Zahlen aus je 1 bis 9 Ziffern mit Punkten; verglichen wird
+  wie bei Flyway Zahl für Zahl.
+- `edition`: `server` oder `desktop`.
+- `tables`: Zeilen je Tabelle, höchstens 64 Tabellen, Namen klein (`[a-z][a-z0-9_]*`, höchstens 63 Zeichen).
+  Die Zeilenzahlen stehen offen im Kopf (die Größe der Datei verrät den Umfang ohnehin); verglichen werden sie
+  erst nach den geprüften Blöcken.
+- Gelesen wird nur mit 600 000 bis 2 000 000 Iterationen (geschrieben werden 600 000), Salz 16 Byte, Präfix 8 Byte,
+  Prüfwert 32 Byte und Blockgröße 1 048 576. Base64 nach RFC 4648 mit Auffüllung (`=`); ohne sie ist der Wert
+  ungültig. Salz und Präfix sind je Datei neu und zufällig.
+- Ist `version` größer als 1 oder `schema` neuer als die Datenbank des Programms, wird die Sicherung schon vor
+  der Frage nach dem Passwort abgelehnt (`backup.newer`, mit `program`, falls es dem Muster oben entspricht, sonst
+  `?`).
+- „Die rohen Bytes von `manifest.json`“ (unten) sind der entpackte Inhalt dieses Eintrags, so wie er in der Datei
+  steht; schon eine andere Leerstelle ändert sie.
+
+**Passwort:** beim Sichern mindestens 12 Zeichen (Codepoints), gültiges Unicode (kein einzelnes Surrogat), nur
+Zeichen, die Unicode 15.0 vergibt, und höchstens 1024 Byte in UTF-8, gezählt so, wie es eingegeben wurde, vor der
+Normalform unten; anderes lehnt Dispofold ab (`backup.passwordShort`, `backup.passwordInvalid`,
+`backup.passwordLong`). Die Normalform NFC ändert ein vergebenes Zeichen in keiner späteren Unicode-Version, ein
+nicht vergebenes unter Umständen: So bildet jeder Leser aus dem Passwort dieselben Bytes. Die Mindestlänge gilt nur
+beim Sichern. Beim Prüfen lehnt Dispofold nur ein Passwort ab, das kein gültiges UTF-8 oder länger ist
+(`backup.passwordInvalid`, `backup.passwordLong`); sonst leitet es den Schlüssel aus dem gegebenen ab, wie lang es
+auch ist. Ein falsches ist `backup.password`; auch ein kürzeres kann passen (sechs zerlegte `é` aus `e` und U+0301
+sind 12 Codepoints und in NFC dieselben Bytes wie sechs zusammengesetzte).
+
+**Schlüssel:** Zuerst PBKDF2-HMAC-SHA256 über die UTF-8-Bytes des Passworts in Unicode-Normalform NFC nach
+Unicode 15.0 (der Version von Java 21; genau
+diese Bytes, ohne etwas abzuschneiden), mit `salt` und `iterations`, 32 Byte. Daraus mit HMAC-SHA256 (Schlüssel:
+diese 32 Byte) und festen ASCII-Texten ohne Zeilenende:
+
+- AES-Schlüssel = HMAC(PBKDF2, `dispofold/backup 1 encryption`)
+- Prüfschlüssel = HMAC(PBKDF2, `dispofold/backup 1 check key`)
+- `check` = HMAC(Prüfschlüssel, `dispofold/backup 1 password check`)
+
+Passt `check` nicht, ist das Passwort falsch (`backup.password`); das stellt sich vor dem ersten Block heraus.
+Ein Kopf, in dem jemand `check` ersetzt und die Prüfsumme des Eintrags neu berechnet hat, sieht deshalb genauso aus
+wie ein falsches Passwort: `backup.password` heißt „passt nicht zu diesem Kopf“, nicht sicher „falsch getippt“.
+Beispiel: Passwort `Grüße, ein Passwort`, Salz die Bytes 0 bis 15, 600 000 Iterationen ergeben den AES-Schlüssel
+`6664edc163fd2b0ea874c8044b9227ad5470fa60814b2a0cb6dd849215a42020` und `check`
+`655f298a0d28bf8c034cabed4f86d47924f6dbb04523e4bf85fa1e962249a4dd` (hexadezimal).
+
+**Inhalt** (`payload.bin`): der Klartext (unten) als genau ein zlib-Strom (RFC 1950), aufgeteilt in Blöcke von
+`blockSize` Byte; jeder Block außer dem letzten ist voll, der letzte darf leer sein. Nach dem Ende des zlib-Stroms
+folgt nichts mehr. Block `i` (ab 0) wird mit dem AES-Schlüssel AES-256-GCM-verschlüsselt:
+
+- Nonce (12 Byte): `noncePrefix`, dann `i` als 4 Byte big-endian.
+- Zusätzliche Daten (37 Byte): SHA-256 der rohen Bytes von `manifest.json`, `i` als 4 Byte big-endian, dann ein
+  Byte `1` für den letzten Block, sonst `0`.
+- Gespeichert: der Geheimtext, dahinter der Tag (16 Byte). `payload.bin` ist die Folge dieser Blöcke ohne
+  Trennzeichen; jeder volle Block ist also `blockSize + 16` Byte lang, der letzte ist der Rest (mindestens 16 Byte).
+
+Ein geänderter Kopf (außer einem ersetzten `check` mit neu berechneter Prüfsumme, siehe oben: `backup.password`),
+ein vertauschter, fehlender, angehängter oder abgeschnittener Block, Blöcke aus einer anderen
+Sicherung, Daten eines Eintrags, die nicht zu ihrer Prüfsumme passen, oder ein unvollständiger zlib-Strom lassen
+die Datei als beschädigt gelten (`backup.unreadable`). Entpackt höchstens 4096 MiB (`BackupFile.MAX_PLAIN`, sonst
+`backup.tooLarge`, beim Schreiben wie beim Lesen).
+
+**Klartext:** ein JSON-Dokument (UTF-8 wie der Kopf: ohne Byte-Order-Mark, beginnend mit `{`, sonst
+`backup.invalid`) mit den Zeilen aller Tabellen. Die Tabellen stehen nach Namen geordnet, die
+Zeilen aufsteigend nach dem Primärschlüssel in der Ordnung der Datenbank; ein Leser darf sich auf die Reihenfolge
+nicht verlassen.
+
+```text
+{ "tables": [
+  { "name": "dataset", "columns": ["id", "doc", "updated", "revision", "imported_revision", "ids", "baseline"],
+    "rows": [[1, "{…}", "2027-01-02T08:00:00Z", 3, 2, null, "{…}"]] },
+  { "name": "period", "columns": ["ym", "doc", "revision"], "rows": [["2027-01", "{…}", 5]] }
+] }
+```
+
+- Auf oberster Ebene genau `tables`; je Tabelle genau `name`, `columns`, `rows` in dieser Reihenfolge; nach der
+  schließenden Klammer nichts, auch kein Leerraum.
+- Nur Tabellen aus `tables` im Kopf, jede einmal; Spaltennamen wie Tabellennamen, jeder einmal, höchstens 256 je
+  Tabelle; jede Zeile hat so viele Werte wie Spalten.
+- Ein einzelner Wert ist höchstens 67 108 864 Zeichen lang (64 Mi, gezählt in UTF-16-Einheiten wie Java;
+  `BackupTables.MAX_VALUE`), dieselbe Grenze, bis zu der Dispofold überhaupt einen Wert speichert
+  (`Store.MAX_VALUE`, sonst `data.tooLarge`). Einen längeren kann nur eine ältere Version gespeichert haben:
+  Dispofold schreibt ihn nicht in eine Sicherung und nennt Tabelle, Spalte und Länge (`backup.valueTooLarge`). Die
+  Prüfung liest jeden Wert so wie das Wiederherstellen.
+
+Werte sind nur `null`, Wahrheitswerte, ganze Zahlen (64 Bit) und Zeichenketten; ein Zeitpunkt mit Zeitzone ist
+eine ISO-8601-Zeichenkette in UTC, einer ohne eine lokale (`2027-01-03T10:00:00`). Eine Spalte einer anderen
+Art (etwa Gleitkomma) kann Dispofold nicht sichern, bis eine neue Version des Formats sie aufnimmt. Die Spalten `doc` usw. enthalten
+die Dokumente als JSON-Text, wie die Datenbank sie speichert. Eine Beispieldatei (Schema 10, synthetische Daten)
+liegt in `backend/src/test/resources/backup/schema10.synthetic.json`.

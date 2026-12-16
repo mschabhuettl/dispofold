@@ -12,7 +12,8 @@ import jakarta.ws.rs.core.Response.Status;
 /**
  * Error bodies {@code {"code": "...", "params": {...}, "error": "..."}}. The code is a stable key for the texts
  * of the user interface ({@code error.<code>}); params hold ids, numbers and dates only, never names, paths or
- * exception messages. {@code error} is a German fallback. The codes are listed in docs/api.md.
+ * exception messages (exceptions: {@code backup.noTempDir} and {@code backup.noSpace} name the folder the operator
+ * configured, which is what has to be fixed). {@code error} is a German fallback. The codes are listed in docs/api.md.
  */
 public final class ApiErrors {
 
