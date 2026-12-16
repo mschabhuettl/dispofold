@@ -14,6 +14,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
 import jakarta.ws.rs.PATCH;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
@@ -26,6 +27,9 @@ import jakarta.ws.rs.PUT;
 class WritesArchitectureTest {
 
     static final Set<String> WITHOUT = Set.of("BackupResource.restore", "BackupResource.check");
+
+    /** Reads ({@code GET}) that also write: they carry {@link Writes} on the method, which the interceptor honours. */
+    static final Set<String> WRITING_READS = Set.of("PlanResource.export");
 
     static List<Class<?>> resources() throws IOException, ClassNotFoundException {
         Path root = Path.of("target/classes");
@@ -64,6 +68,13 @@ class WritesArchitectureTest {
                     (held ? wrong : missing).add(name);
                 }
             }
+        }
+        for (String name : WRITING_READS) {
+            Class<?> type = resources.stream().filter(t -> t.getSimpleName().equals(name.split("\\.")[0]))
+                    .findFirst().orElseThrow();
+            Method m = Stream.of(type.getDeclaredMethods()).filter(x -> x.getName().equals(name.split("\\.")[1]))
+                    .findFirst().orElseThrow();
+            assertThat(m.isAnnotationPresent(GET.class) && m.isAnnotationPresent(Writes.class)).as(name).isTrue();
         }
         assertThat(missing).as("requests that change data without @Writes").isEmpty();
         assertThat(wrong).as("the restore takes the lock exclusively and may not hold it shared").isEmpty();

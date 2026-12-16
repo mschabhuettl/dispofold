@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
@@ -294,9 +295,10 @@ class RestoreTest {
         byte[] file = backup();
         // a solve start reads the month, analyses it (slowly here) and saves: a request holding the lock
         FakePlanningFacade.analyzeMillis = 8000;
+        FakePlanningFacade.analyzing = new CountDownLatch(1);
         CompletableFuture<Integer> solve = CompletableFuture.supplyAsync(() -> given().contentType(ContentType.JSON)
                 .body("{}").post("/api/plans/" + MONTH + "/solve").statusCode());
-        Thread.sleep(500);
+        assertThat(FakePlanningFacade.analyzing.await(10, TimeUnit.SECONDS)).isTrue();
         restore(file, PASSWORD).then().statusCode(409).body("code", equalTo("backup.busy"));
         assertThat(solve.get(20, TimeUnit.SECONDS)).isEqualTo(202);
         FakePlanningFacade.analyzeMillis = 0;
@@ -315,6 +317,39 @@ class RestoreTest {
             given().get("/api/rules").then().statusCode(200);
         }
         assertThat(save.get(10, TimeUnit.SECONDS)).isEqualTo(200);
+    }
+
+    @Test
+    void anExportReadsOnlyAfterARestoreThatHoldsTheLock() throws Exception {
+        given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
+                .statusCode(202);
+        await().atMost(Duration.ofSeconds(20)).until(() -> !solving());
+        CompletableFuture<String> export;
+        try (Store.Exclusive restore = store.exclusive().orElseThrow()) {
+            export = CompletableFuture.supplyAsync(() -> given().get("/api/plans/" + MONTH + "/export?format=json")
+                    .then().statusCode(200).extract().path("status"));
+            Thread.sleep(400);
+            assertThat(export.isDone()).isFalse();
+            // what a restore brings: here no plan for the month
+            try (Connection c = dataSource.getConnection(); Statement s = c.createStatement()) {
+                s.executeUpdate("delete from plan where ym = '" + MONTH + "'");
+            }
+        }
+        // the export notes that it was issued: it reads the plan after the restore, not before
+        assertThat(export.get(10, TimeUnit.SECONDS)).isEqualTo("EMPTY");
+    }
+
+    @Test
+    void aRequestThatChangesDataWaitsEvenWhereItEndsWithoutWriting() throws Exception {
+        CompletableFuture<Integer> preview;
+        try (Store.Exclusive restore = store.exclusive().orElseThrow()) {
+            // the interceptor, not the store's write, holds it back: this request writes nothing
+            preview = CompletableFuture.supplyAsync(() -> given().contentType(ContentType.JSON).body("{}")
+                    .post("/api/plans/" + MONTH + "/swap/preview").statusCode());
+            Thread.sleep(400);
+            assertThat(preview.isDone()).isFalse();
+        }
+        assertThat(preview.get(10, TimeUnit.SECONDS)).isNotNull();
     }
 
     @Test

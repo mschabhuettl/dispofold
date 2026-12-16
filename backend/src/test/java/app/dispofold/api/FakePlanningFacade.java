@@ -50,6 +50,8 @@ public class FakePlanningFacade implements PlanningFacade {
 
     /** How long an analysis takes, in milliseconds. */
     public static volatile long analyzeMillis;
+    /** Counted down when an analysis starts, so that a test knows a request is in it. */
+    public static volatile java.util.concurrent.CountDownLatch analyzing = new java.util.concurrent.CountDownLatch(0);
     /** Hard violations the analysis reports. */
     public static volatile int analysisHardViolations = 0;
 
@@ -143,6 +145,7 @@ public class FakePlanningFacade implements PlanningFacade {
         if (failAnalysis) {
             throw new IllegalStateException("synthetic analysis failure");
         }
+        analyzing.countDown();
         if (analyzeMillis > 0) {
             try {
                 Thread.sleep(analyzeMillis);
