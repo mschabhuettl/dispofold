@@ -874,11 +874,26 @@ public class Store {
      * {@link OutcomeUnknownException}.
      */
     public static void rollbackOrDiscard(Connection c, Throwable cause) {
-        // for one run: as before, the connection goes back to the pool
         try {
             c.rollback();
         } catch (SQLException | RuntimeException rollback) {
             cause.addSuppressed(rollback);
+            try {
+                c.unwrap(Connection.class).close();
+            } catch (SQLException | RuntimeException close) {
+                cause.addSuppressed(close);
+                LOG.error("a transaction failed, its rollback and closing its connection too: whether it was"
+                        + " committed is unknown (H2 after a full disk keeps the database closed); restart Dispofold"
+                        + " and check the data", cause);
+                throw new OutcomeUnknownException(cause);
+            }
+            try {
+                c.abort(Runnable::run);
+            } catch (SQLException | RuntimeException abort) {
+                // closed, the pool finds it so when it is given back and drops it then
+                cause.addSuppressed(abort);
+            }
+            LOG.error("a transaction failed and its rollback too; its connection was closed and dropped", cause);
         }
     }
 
