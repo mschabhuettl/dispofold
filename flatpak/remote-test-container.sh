@@ -17,8 +17,9 @@ for d in "$@"; do
   i=$((i + 1))
 done
 case "$IMAGE" in
-  fedora*) setup='dnf -y -q install flatpak ostree gnupg2 python3 curl xorg-x11-server-Xvfb xorg-x11-xauth dbus-daemon jq ImageMagick >/dev/null' ;;
-  debian* | ubuntu*) setup='export DEBIAN_FRONTEND=noninteractive; apt-get update -qq >/dev/null && apt-get install -y -qq flatpak ostree gnupg python3 curl ca-certificates xvfb xauth dbus-x11 jq imagemagick >/dev/null && mkdir -p /run/dbus && dbus-daemon --system --fork' ;;
+  # packages with retries (a mirror of the archive not in sync: scripts/ci/container-packages.sh)
+  fedora*) setup='scripts/ci/container-packages.sh flatpak ostree gnupg2 python3 curl xorg-x11-server-Xvfb xorg-x11-xauth dbus-daemon jq ImageMagick' ;;
+  debian* | ubuntu*) setup='scripts/ci/container-packages.sh flatpak ostree gnupg python3 curl ca-certificates xvfb xauth dbus-x11 jq imagemagick && mkdir -p /run/dbus && dbus-daemon --system --fork' ;;
   *) echo "remote-test-container: no setup for $IMAGE"; exit 1 ;;
 esac
 docker run --rm --privileged -e SELFTEST=1 -v "$ROOT:/src:ro" "${mounts[@]}" -w /src "$IMAGE" \
