@@ -373,15 +373,22 @@ geprüft ist.
 Eine Datei aus einer Sicherung lässt sich genauso auf einem neuen Server einspielen, etwa nach einem Ausfall: ab
 Schritt 1, dann Schritt 3 mit `.env` und `docker-compose.yml` aus der Sicherung und Schritt 4 mit dem Dump.
 
-### Speicherbedarf einer Vollsicherung
+### Speicherbedarf beim Sichern und Wiederherstellen sehr großer Datenbestände
 
 Sichern, Prüfen und Wiederherstellen lesen die Daten Zeile für Zeile; im Arbeitsspeicher liegt immer nur ein Wert
 ganz (der größte ist in der Regel `dataset.doc`, die Stammdaten, 5 bis 11 MB; so hält das Programm ihn auch im
-gewöhnlichen Betrieb). Für einen Wert an der Grenze von 67 108 864 Zeichen gemessen: mit H2 in einer Datei (wie im
-Desktop-Programm) reichen 300 MiB Heap bei Zeichen aus Latin-1 und 448 MiB bei anderen (etwa `€`, je drei Byte
-in UTF-8); ein Test lässt ihn bei jedem Build mit PostgreSQL und mit H2 in 640 MiB laufen. Das Desktop-Programm
-startet Java ohne Grenze, also mit einem Viertel des Arbeitsspeichers (1 GiB bei 4 GiB), der Server mit 75 % des
-Speichers des Containers (`JAVA_OPTS`).
+gewöhnlichen Betrieb). Der größte Wert, den Dispofold speichern kann, kommt aus einem Import und hat höchstens
+50 MiB in UTF-8. Für einen solchen Wert brauchen Wiederherstellen und Sichern zusammen (gemessen bei jedem Build in
+einer eigenen JVM, in Schritten von 64 MiB):
+
+| Datenbank | 52 428 800 Zeichen aus einem Byte (ASCII) | 17 476 266 Zeichen aus drei Byte (etwa `€`) |
+|---|---|---|
+| PostgreSQL (Server) | 256 MiB Heap | 256 MiB Heap |
+| H2 (Desktop-Programm) | 256 MiB Heap | 128 MiB Heap |
+
+Der Container des Backends braucht für so große Datenbestände mindestens so viel Speicher für Java zusätzlich zum
+gewöhnlichen Bedarf des Programms; Java bekommt dort 75 % des Speichers des Containers (`JAVA_OPTS`). Das
+Desktop-Programm startet Java ohne Grenze, also mit einem Viertel des Arbeitsspeichers.
 
 ### Mehrere Planerinnen und Planer gleichzeitig
 
