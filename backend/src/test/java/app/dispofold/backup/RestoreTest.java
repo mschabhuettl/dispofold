@@ -308,6 +308,8 @@ class RestoreTest {
 
     @Test
     void pagesOpenBeforeTheRestoreConflictWhenTheySave() throws Exception {
+        // as on a new database, whatever ran before: no rules stored yet
+        sql("delete from rules");
         byte[] file = backup();
         String rules = given().get("/api/rules").then().extract().asString();
         long rulesRevision = revision("/api/rules");
@@ -699,15 +701,15 @@ class RestoreTest {
     @Test
     void aBackupBeforeTheRestoreThatCannotBeWrittenChangesNothing() throws Exception {
         byte[] file = backup();
-        given().contentType(ContentType.JSON).header("If-Match", revision("/api/periods/" + MONTH))
-                .body(periodBody()).put("/api/periods/" + MONTH).then().statusCode(200);
-        JsonNode before = tables();
+        // a value the backup does not have, and the revisions with the floor: all of it stays
+        changeRules();
+        JsonNode before = rows();
         // its folder is a file
         Path notAFolder = Files.createTempFile(temp.getParent(), "kein-ordner-", ".txt");
         try {
             io.quarkus.arc.ClientProxy.unwrap(restoreService).autoDir = Optional.of(notAFolder);
             restore(file, PASSWORD).then().statusCode(500).body("code", equalTo("backup.autoFailed"));
-            assertThat(tables()).isEqualTo(before);
+            assertThat(rows()).isEqualTo(before);
             assertThat(auxSchemas()).isZero();
         } finally {
             io.quarkus.arc.ClientProxy.unwrap(restoreService).autoDir = autoDir;
@@ -739,6 +741,78 @@ class RestoreTest {
         given().post("/api/plans/" + MONTH + "/stop").then().statusCode(200);
         await().atMost(Duration.ofSeconds(20)).until(() -> !solving());
         assertThat(tables().path("tables").size()).isEqualTo(before.path("tables").size());
+    }
+
+    /** The rows of the real tables with their revisions, and the floor of the revisions. */
+    JsonNode rows() throws Exception {
+        StringWriter out = new StringWriter();
+        try (Connection c = dataSource.getConnection(); JsonGenerator g = mapper.createGenerator(out)) {
+            BackupTables.dump(c, c.getSchema(), g);
+        }
+        com.fasterxml.jackson.databind.node.ObjectNode rows = (com.fasterxml.jackson.databind.node.ObjectNode) mapper
+                .readTree(out.toString());
+        rows.put("floor", count("select revision from revision_floor where id = 1"));
+        return rows;
+    }
+
+    /** Saves the rules with one more hour of daily rest than stored; returns the hours saved. */
+    double changeRules() throws Exception {
+        com.fasterxml.jackson.databind.node.ObjectNode rules = (com.fasterxml.jackson.databind.node.ObjectNode) mapper
+                .readTree(given().get("/api/rules").then().extract().asString());
+        double changed = rules.path("minDailyRestHours").asDouble() + 1;
+        rules.put("minDailyRestHours", changed);
+        given().contentType(ContentType.JSON).body(rules.toString()).put("/api/rules").then().statusCode(200);
+        return changed;
+    }
+
+    @Test
+    void aBackupBeforeTheRestoreWithoutSpaceInItsFolderChangesNothing() throws Exception {
+        // a folder on another file system without any space left (on Linux /proc takes nothing)
+        org.junit.jupiter.api.Assumptions.assumeTrue(Files.isDirectory(Path.of("/proc/self")), "Linux");
+        byte[] file = backup();
+        changeRules();
+        JsonNode before = rows();
+        try {
+            io.quarkus.arc.ClientProxy.unwrap(restoreService).autoDir = Optional.of(Path.of("/proc/self"));
+            restore(file, PASSWORD).then().statusCode(503).body("code", equalTo("backup.noSpace"))
+                    .body("params.path", equalTo("/proc/self"));
+            assertThat(rows()).isEqualTo(before);
+            assertThat(auxSchemas()).isZero();
+        } finally {
+            io.quarkus.arc.ClientProxy.unwrap(restoreService).autoDir = autoDir;
+        }
+    }
+
+    @Test
+    void rulesCreatedAgainAfterARestoreStartAboveEveryRevisionBefore() throws Exception {
+        sql("delete from rules");
+        byte[] without = backup();
+        String rules = given().get("/api/rules").then().extract().asString();
+        given().contentType(ContentType.JSON).body(rules).put("/api/rules").then().statusCode(200);
+        long held = revision("/api/rules");
+        String page = given().get("/api/rules").then().extract().asString();
+        restore(without, PASSWORD).then().statusCode(200);
+        assertThat(revision("/api/rules")).isZero();
+        given().contentType(ContentType.JSON).body(rules).put("/api/rules").then().statusCode(200);
+        assertThat(revision("/api/rules")).isGreaterThan(held);
+        // the page that saw the first rules does not match the new ones
+        given().contentType(ContentType.JSON).body(page).put("/api/rules").then().statusCode(409)
+                .body("code", equalTo("rules.conflict"));
+    }
+
+    @Test
+    void masterDataCreatedAgainAfterARestoreStartAboveEveryRevisionBefore() throws Exception {
+        sql("delete from dataset");
+        byte[] without = backup();
+        given().post("/api/import/demo?replace=true").then().statusCode(200);
+        long held = revision("/api/dataset");
+        restore(without, PASSWORD).then().statusCode(200);
+        assertThat(revision("/api/dataset")).isZero();
+        given().post("/api/import/demo?replace=true").then().statusCode(200);
+        assertThat(revision("/api/dataset")).isGreaterThan(held);
+        given().contentType(ContentType.JSON).header("If-Match", held)
+                .body(Map.of("id", "AN", "name", "Anders", "color", "#0F766E")).put("/api/dataset/areas/AN").then()
+                .statusCode(409).body("code", equalTo("masterdata.conflict"));
     }
 
     void sql(String statement) throws Exception {
