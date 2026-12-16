@@ -18,13 +18,16 @@ import java.util.Base64;
  * java -cp dispofold-launcher.jar app.dispofold.desktop.update.SignTool keygen &lt;private-out&gt; &lt;public-out&gt;
  * java -cp dispofold-launcher.jar app.dispofold.desktop.update.SignTool sign &lt;keyfile&gt; &lt;bundle.json&gt;
  * java -cp dispofold-launcher.jar app.dispofold.desktop.update.SignTool bundle &lt;keyfile&gt; &lt;quarkus-app&gt; &lt;version&gt; &lt;out-dir&gt;
+ * java -cp dispofold-launcher.jar app.dispofold.desktop.update.SignTool assemble &lt;bundle.json&gt; &lt;signature-file&gt; &lt;quarkus-app&gt; &lt;out-dir&gt;
  * java -cp dispofold-launcher.jar app.dispofold.desktop.update.SignTool manifest &lt;quarkus-app&gt; &lt;version&gt; &lt;out bundle.json&gt;
  * java -cp dispofold-launcher.jar app.dispofold.desktop.update.SignTool verify [--key &lt;public-keyfile&gt;] &lt;bundle.zip&gt;
  * </pre>
  *
  * Key files hold Base64 text: PKCS#8 DER for private keys, X.509 DER for public keys. {@code verify} uses the
  * compiled in release key unless {@code --key} is given. {@code manifest} writes an unsigned bundle.json, used
- * next to the bundled app of an installer so that the launcher knows its version.
+ * next to the bundled app of an installer so that the launcher knows its version. {@code assemble} builds the
+ * bundle of {@code bundle} from a bundle.json and its signature made elsewhere (the release signs in a job without
+ * build code); the app folder must match that bundle.json.
  */
 public final class SignTool {
 
@@ -65,6 +68,13 @@ public final class SignTool {
                 System.out.println(zip);
                 return 0;
             }
+            case "assemble" -> {
+                need(args, 5);
+                Path zip = BundleMaker.assemble(Path.of(args[3]), Files.readAllBytes(Path.of(args[1])),
+                        Files.readString(Path.of(args[2]), StandardCharsets.US_ASCII), Path.of(args[4]));
+                System.out.println(zip);
+                return 0;
+            }
             case "manifest" -> {
                 need(args, 4);
                 Files.write(Path.of(args[3]), BundleMaker.manifest(Path.of(args[1]), Version.parse(args[2])));
@@ -86,6 +96,7 @@ public final class SignTool {
             default -> {
                 System.err.println("Usage: SignTool keygen <private-out> <public-out> | sign <keyfile> <bundle.json>"
                         + " | bundle <keyfile> <quarkus-app> <version> <out-dir>"
+                        + " | assemble <bundle.json> <signature-file> <quarkus-app> <out-dir>"
                         + " | manifest <quarkus-app> <version> <out bundle.json>"
                         + " | verify [--key <public-keyfile>] <bundle.zip>");
                 return 2;

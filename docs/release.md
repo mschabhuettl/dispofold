@@ -21,10 +21,16 @@ Auf GitHub unter **Settings**, **Secrets and variables**, **Actions**:
 1. Variable `REGISTRY` = `ghcr.io/mschabhuettl`: Ziel für den Push der Images. Ohne die Variable werden keine
    Images gepusht; das Archiv im Release gibt es trotzdem.
 2. Secret `UPDATE_SIGNING_KEY`: der private Ed25519-Schlüssel für die Update-Pakete (Inhalt der
-   Schlüsseldatei, eine Zeile Base64 von PKCS#8). Ohne ihn schlägt das Release fehl. Nur der Schritt, der das
-   Update-Paket signiert, bekommt ihn; die CI braucht ihn nie. Der Workflow prüft das Update-Paket danach gegen
-   den im Programm eingebauten öffentlichen Schlüssel. Den privaten Schlüssel zusätzlich sicher außerhalb von
-   GitHub aufbewahren.
+   Schlüsseldatei, eine Zeile Base64 von PKCS#8). Ohne ihn schlägt das Release fehl. Nur ein Schritt des Jobs
+   `update-sign` bekommt ihn, der keinen Baucode ausführt: Er signiert die `bundle.json` aus `desktop-linux`
+   (geprüft gegen deren SHA-256) mit openssl (`scripts/release/sign-update.sh`) und prüft die Signatur gegen den
+   öffentlichen Schlüssel aus `backend/pom.xml`. `update-bundle` setzt das Update-Paket ohne Schlüssel daraus
+   zusammen (`SignTool assemble`, das Programm muss genau diese `bundle.json` ergeben) und prüft es gegen den im
+   Programm eingebauten öffentlichen Schlüssel. `linux-upload` prüft es danach ohne Code des Programms
+   (`scripts/release/check-update-zip.py`: `bundle.json` und Signatur bytegleich mit denen aus `update-sign`, die
+   Signatur mit openssl gegen den öffentlichen Schlüssel, genau die Dateien der `bundle.json` mit ihrer SHA-256) und
+   lädt es erst dann hoch. Die CI braucht ihn nie. Den
+   privaten Schlüssel zusätzlich sicher außerhalb von GitHub aufbewahren.
 3. Variable `WINDOWS_TEST` = `true`: Die CI installiert das unter Linux gebaute Setup auf einem Windows-Runner
    (`windows-latest`) und startet den Selbsttest.
 4. Optional die Variable `MACOS_RUNNER` mit dem Label eines anderen macOS-Runners; ohne sie baut das Release das
@@ -285,14 +291,15 @@ Anders als ein Release: Nichts verlässt den Lauf. Kein Push in die Registry und
 kein Tag, keine SignPath-Anfrage. `probe-cleanup` prüft am Ende, dass es kein Tag `probe-<Nummer>` gibt, dass das
 Tag `v<version>` auf GitHub dasselbe ist wie beim Start und dass das neueste Release ein echtes `vX.Y.Z` bleibt.
 Statt der Schlüssel für Updates und Paketquellen erzeugt der Lauf Wegwerf-Schlüssel (`desktop-linux` baut das
-Programm mit dem öffentlichen Wegwerf-Schlüssel, `package-repo` signiert damit, und `package-repo-check` prüft mit
-dessen öffentlichem Teil). Die MSIX entsteht mit der Test-Identität der CI (`msix-test`), nicht mit der des Store.
+Programm mit dem öffentlichen Wegwerf-Schlüssel und gibt das Paar als Artefakt `probe-update-key` an `update-sign`,
+`package-repo` signiert mit dem eigenen, und `package-repo-check` prüft mit dessen öffentlichem Teil). Die MSIX entsteht mit der Test-Identität der CI (`msix-test`), nicht mit der des Store.
 Kein Schritt bekommt ein Secret außer dem Job-Token. Ist die Version noch nicht getaggt, setzt der Lauf das Tag
 `v<version>` nur im Checkout von `promote-images`, `package-repo` und `package-repo-check`, damit er den Weg der
 neuesten Version nimmt; gepusht wird es nie (die Checkouts haben keine Anmeldung). `package-sources-live.yml` läuft
 nach einem Probelauf nicht.
 
-Was er zeigt: alle Bau-, Test- und Upload-Jobs mit dem Entwurf, die Übergabe der SHA-256 der Pakete von
+Was er zeigt: alle Bau-, Test- und Upload-Jobs mit dem Entwurf, die Signatur des Update-Pakets in einem eigenen
+Job und seinen Zusammenbau ohne Schlüssel, die Übergabe der SHA-256 der Pakete von
 `desktop-linux` und aus `desktop-packages.yml` (Ausgabe eines Schritts, eines Jobs, des aufgerufenen Workflows) an
 `package-repo`, die Snaps aus den debs des Laufs und `snap-upload`, die MSIX aus der portablen ZIP des Laufs. Was er
 nicht zeigt: alles, was nach außen geht (siehe oben), `pages`, die echten Schlüssel (das Release-Token statt des
@@ -321,7 +328,7 @@ Aufräumen: `probe-cleanup` (`scripts/release/probe-cleanup.sh`) löscht nur ein
 auf die Diagnose der Selbsttests (Ergebnis, Log, Bildschirmfotos von macOS, Linux arm64 und Flatpak), und prüft,
 dass nichts anderes übrig ist; das schließt die Diagnose der CI des Laufs ein. Beides ist gegen eine Attrappe der
 API getestet (`test-probe-cleanup.sh`). Die Artefakte, die nur `release.yml` erzeugt und liest, heißen im
-Probelauf `probe-...` und bleiben höchstens einen Tag. Bleibt trotzdem etwas stehen, von Hand löschen: den
+Probelauf `probe-...` und bleiben auch ohne Aufräumen höchstens 7 Tage (der Wegwerf-Schlüssel einen). Bleibt trotzdem etwas stehen, von Hand löschen: den
 Entwurf unter **Releases**, die Artefakte auf der Seite des Laufs.
 
 Dateien aus einem Probelauf sind mit Wegwerf-Schlüsseln signiert und nicht weiterzugeben. Solange der Lauf läuft,
@@ -473,12 +480,13 @@ und das Secret `FLATPAK_GPG_KEY`; das erste Release mit dem Repository ist 0.53.
 Jedes Deployment ersetzt die ganze Website. **Darum den Job `pages` eines älteren Releases nicht neu starten,
 wenn das Repository live ist:** Dessen Workflow kennt das Repository vielleicht nicht und würde es löschen. Neu
 starten nur im letzten Release-Lauf, und dann `flatpak-remote` und `pages` zusammen (das Repository dazwischen hält
-GitHub nur einen Tag), oder ein neues Release taggen.
+GitHub 7 Tage), oder ein neues Release taggen.
 
 **Probelauf:** Der Workflow `flatpak-remote-check.yml` (unter **Actions** von Hand starten) macht den signierenden
-Schritt mit dem echten Secret auf den Bundles des letzten Releases, stellt das Repository nur im Runner bereit und
-installiert daraus über die `.flatpakref`. Er veröffentlicht nichts. Nach einer Änderung an Schlüssel oder Secret
-zuerst ihn laufen lassen.
+Schritt auf den Bundles des letzten Releases, mit einem Wegwerf-Schlüssel aus dem Runner statt des Secrets (ein Lauf
+von Hand kann von jedem Branch kommen), stellt das Repository nur im Runner bereit und installiert daraus über die
+`.flatpakref`. Er veröffentlicht nichts. Ob das Secret zu `flatpak/dispofold.gpg` passt, prüft erst der Job
+`flatpak-remote` des Releases, bevor er etwas signiert.
 
 Der private Schlüssel gehört zusätzlich offline gesichert. Geht er verloren, braucht es einen neuen Schlüssel, und
 alle Nutzer müssen die Quelle neu hinzufügen. Die CI prüft das Repository bei jedem Push in einer Testumgebung mit
@@ -488,7 +496,8 @@ Fedora-, Debian- und Ubuntu-Containern und auf aarch64.
 
 **Wenn ein Release scheitert:** Ursache beheben und den fehlgeschlagenen Lauf (oder einzelne Jobs) auf GitHub
 neu starten. Das ist sicher: Ein Upload ersetzt eine vorhandene Datei gleichen Namens im Release, statt zu scheitern.
-Mit SignPath gilt für den Windows-Teil die Einschränkung unter
+Die Übergaben zwischen Bau-, Signier- und Upload-Jobs liegen 7 Tage als Artefakte im Lauf (die Zwischenstände
+innerhalb von `desktop-windows` einen Tag); einzelne Jobs lassen sich so lange neu starten, danach nur der ganze Lauf. Mit SignPath gilt für den Windows-Teil die Einschränkung unter
 [Was sich am Release ändert](#was-sich-am-release-ändert).
 **Nicht den ganzen Lauf eines schon veröffentlichten Releases neu starten**, nur die fehlgeschlagenen Jobs: Der Job
 `images` würde `<version>` neu bauen und in die Registry pushen (das `backend`-Image ist nicht bitgleich), und die
@@ -496,6 +505,32 @@ Images unter `<version>` wären andere als die geprüften. `promote-images` und 
 dagegen gefahrlos wiederholen: Sie setzen die Tags erneut auf die geprüften Images.
 Muss der Code geändert werden, das Tag auf dem alten Commit lassen und eine neue Version taggen (zum Beispiel
 `v1.0.1`). Ein schon veröffentlichtes Tag nicht verschieben.
+
+**Schreibrechte:** Ein Job, der baut, darf nichts schreiben (`contents: read`). Die Dateien gehen als Artefakte
+mit ihrer SHA-256 in der Ausgabe des Jobs (bei zwei Architekturen ein Schlüssel je Architektur) an einen eigenen
+Upload-Job (`linux-upload`, `windows-upload`, `images-upload`, `upload` in `desktop-packages.yml` und
+`appimage.yml`, `snap-upload`, `desktop-flatpak`). Der nimmt nur die erwarteten Dateinamen, prüft die SHA-256 und
+lädt mit dem Release-Token hoch, ohne Baucode auszuführen; `flatpak-remote` signiert ebenso nur die geprüften
+Bundles. `publish` und `promote-images` warten auf jeden dieser Jobs außer `snap-upload` und dem AppImage-Upload:
+Diese beiden dürfen auch nach dem Veröffentlichen hochladen (`--allow-published`), dann in ein schon
+veröffentlichtes Release. Noch
+eine Ausnahme: `images` baut die Images und pusht `<version>` mit `packages: write` an die Registry, angemeldet mit
+dem Job-Token, nie mit dem Release-Token. Kein Checkout behält das Token in `.git/config` (`persist-credentials: false`).
+`scripts/release/check-key-jobs.py` hält das in der CI fest: Jeder Job von `release.yml` nennt seine Rechte, ein
+Job mit Schreibrecht steht mit seinen Rechten in der Liste `WRITE` und baut nicht (außer `images` und `pages`), das
+Release-Token steht nur in diesen Jobs, und jeder Signaturschlüssel nur in einem Schritt seines einen Jobs
+(`UPDATE_SIGNING_KEY` in `update-sign`, `PACKAGES_GPG_KEY` in `package-repo`, `FLATPAK_GPG_KEY` in
+`flatpak-remote`, je nur im `env:` eines Schritts). Jobs mit Schlüssel oder Schreibrecht rufen nur die dort
+benannten Aktionen, Workflows und Dateien des Repositorys auf (`ACTIONS`, `CALLS`, `FILES`). Was das Skript als
+Zeilenleser nicht beurteilen kann (Anker, Aliasse, Schlüssel in Anführungszeichen, `permissions`, `secrets`, `with`
+und `env` nicht als einfacher Block, ein Ausdruck über mehrere Zeilen, Flow-Stil, `defaults`), lehnt es ab. Das ist
+ein Stolperdraht für die bekannten, in der Datei benannten Formen, keine Grenze: Shell-Code liest das Skript nicht
+weiter als diese Formen. Die Grenze ist, dass jede Änderung am Tag-Pfad in `scripts/release/release-tag-path.txt`
+sichtbar wird und eine zweite Person sie vor dem Merge liest. Welche Jobs hochladen und auf
+welche `publish` und `promote-images` warten, steht benannt in `scripts/release/check-probe-paths.py` (`WAITED`,
+`AFTER`, `OWN`). Der Schutz ist, dass diese Jobs keinen Baucode ausführen; zusätzlich laufen die Schritte mit
+einem Schlüssel in einer Shell mit festem `PATH` und ohne `BASH_ENV` und `LD_PRELOAD` (Zeile `shell:`), und die
+Skripte setzen dasselbe noch einmal, bevor sie Programme starten.
 
 **Signaturschlüssel:** Der öffentliche Gegenschlüssel zu `UPDATE_SIGNING_KEY` ist in jedes Programm
 eingebaut. Geht der private Schlüssel verloren, kann kein installiertes Programm mehr ein Update annehmen. Dann
@@ -624,8 +659,8 @@ bleibt an, wie bei einem von Hand installierten Paket.
   älteren Minor, ohne apt-Listen (`latest/download/InRelease` wird 404), und sein Job `pages` stellt die Website
   ohne `packages/` bereit: Beide Quellen sind dann für alle Nutzer weg, bis ein Release mit diesem Stand folgt.
   Der Wächter meldet das, verhindert es aber nicht.
-- **`pages` nach mehr als einem Tag neu starten:** Die Artefakte `package-repo` (und `flatpak-remote`) hält GitHub
-  nur einen Tag, und `package-repo` lässt sich nach dem Veröffentlichen nicht neu starten (seine Uploads gingen in
+- **`pages` nach mehr als 7 Tagen neu starten:** Die Artefakte `package-repo` (und `flatpak-remote`) hält GitHub
+  7 Tage, und `package-repo` lässt sich nach dem Veröffentlichen nicht neu starten (seine Uploads gingen in
   ein veröffentlichtes Release, das `scripts/release/publish-release.sh` ablehnt). Ein Neustart von `pages` scheitert
   dann am Download des Artefakts. Stattdessen ein neues Patch-Release taggen; bis dahin bleibt die Website, wie sie
   ist. Scheitert `pages` innerhalb des Tages an der Artefakt-API von GitHub, die Artefakte `github-pages` des Laufs

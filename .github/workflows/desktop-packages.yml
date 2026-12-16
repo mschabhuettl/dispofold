@@ -46,11 +46,15 @@ jobs:
     runs-on: ${{ vars.MACOS_RUNNER || 'macos-15' }}
     timeout-minutes: 75
     permissions:
-      contents: write
+      contents: read
+    outputs:
+      assets-sha256: ${{ steps.assets.outputs.assets-sha256 }}
     env:
       VERSION: ${{ inputs.version || '0.0.0' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
@@ -100,24 +104,36 @@ jobs:
       - name: SHA-256
         if: inputs.publish
         run: cd release-assets && shasum -a 256 -- * > "dispofold-$VERSION-macos-SHA256SUMS.txt"
-      - name: Upload to the release
+      - name: The files for the upload job (the SHA-256 of their list into the job output)
         if: inputs.publish
-        env:
-          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
-        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$RELEASE_TAG" upload release-assets
+        id: assets
+        run: |
+          sums=$(cd release-assets && shasum -a 256 -- * | LC_ALL=C sort | shasum -a 256 | cut -d' ' -f1)
+          echo "assets-sha256=$sums" >> "$GITHUB_OUTPUT"
+      - if: inputs.publish
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: macos-assets
+          path: release-assets
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
 
   linux-arm64:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 75
     permissions:
-      contents: write
+      contents: read
     outputs:
+      assets-sha256: ${{ steps.assets.outputs.assets-sha256 }}
       deb-sha256: ${{ steps.packages.outputs.deb-sha256 }}
       rpm-sha256: ${{ steps.packages.outputs.rpm-sha256 }}
     env:
       VERSION: ${{ inputs.version || '0.0.0' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
@@ -183,16 +199,25 @@ jobs:
           name: rpm-unsigned-aarch64
           path: rpm-unsigned
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7
           overwrite: true # a rerun replaces it; package-repo checks it against the job output
       - name: SHA-256
         if: inputs.publish
         run: cd release-assets && sha256sum -- * > "dispofold-$VERSION-linux-arm64-SHA256SUMS.txt"
-      - name: Upload to the release
+      - name: The files for the upload job (the SHA-256 of their list into the job output)
         if: inputs.publish
-        env:
-          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
-        run: scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$RELEASE_TAG" upload release-assets
+        id: assets
+        run: |
+          sums=$(cd release-assets && sha256sum -- * | LC_ALL=C sort | sha256sum | cut -d' ' -f1)
+          echo "assets-sha256=$sums" >> "$GITHUB_OUTPUT"
+      - if: inputs.publish
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: linux-arm64-assets
+          path: release-assets
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
       - name: The deb for the snap (snap.yml)
         if: inputs.publish
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -205,11 +230,64 @@ jobs:
           retention-days: 7
           overwrite: true
 
+  upload:
+    # only in the release: the files of macos and linux-arm64 with their SHA-256 files, checked against the SHA-256
+    # of their lists (issue #65: the build jobs read only). Runs none of the build's code.
+    if: inputs.publish
+    needs: [macos, linux-arm64]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: macos-assets
+          path: macos
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: linux-arm64-assets
+          path: linux-arm64
+      - name: SHA-256
+        env:
+          MACOS_SHA256: ${{ needs.macos.outputs.assets-sha256 }}
+          LINUX_ARM64_SHA256: ${{ needs.linux-arm64.outputs.assets-sha256 }}
+        run: |
+          for d in macos:"$MACOS_SHA256" linux-arm64:"$LINUX_ARM64_SHA256"; do
+            sums=$(cd "${d%%:*}" && sha256sum -- * | LC_ALL=C sort | sha256sum | cut -d' ' -f1)
+            [ "$sums" = "${d#*:}" ] \
+              || { echo "the files are not those of ${d%%:*}:"; ls -l "${d%%:*}"; exit 1; }
+          done
+          # only their own names: an upload replaces a file of the same name another job uploaded
+          for f in macos/* linux-arm64/*; do
+            case "$f" in
+              macos/Dispofold-"$VERSION"-macos.dmg | macos/dispofold-"$VERSION"-macos-SHA256SUMS.txt) ;;
+              linux-arm64/Dispofold-"$VERSION"-linux-arm64.deb | linux-arm64/Dispofold-"$VERSION"-linux-aarch64.rpm) ;;
+              linux-arm64/dispofold-"$VERSION"-linux-arm64-SHA256SUMS.txt) ;;
+              *) echo "not a file of its job: $f"; exit 1 ;;
+            esac
+          done
+          ls -l macos linux-arm64
+      - name: Upload to the release
+        # one folder at a time: each has its own SHA-256 file, which publish-release.sh uploads last
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+        run: |
+          scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$RELEASE_TAG" upload macos
+          scripts/release/publish-release.sh "$API" "${{ github.repository }}" "$RELEASE_TAG" upload linux-arm64
+
   images-arm64:
     # Only in the check: the stack built and started natively on arm64, with the smoke test (the release builds the
     # arm64 images on amd64, the last stage emulated). Not when called (github.event_name is then the caller's, a dry run
     # of the release is workflow_dispatch too); a caller always passes the version.
     if: github.event_name == 'workflow_dispatch' && inputs.version == ''
+    permissions:
+      contents: read
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 40
     env:
@@ -218,6 +296,8 @@ jobs:
       HTTP_PORT: "0"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
@@ -258,6 +338,8 @@ jobs:
     # REGISTRY and Docker Hub. Nothing leaves the runner; no variable or secret of the release is read. Not when
     # called, as images-arm64.
     if: github.event_name == 'workflow_dispatch' && inputs.version == ''
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 60
     services:
@@ -272,6 +354,8 @@ jobs:
       HUB: localhost:5001/ci
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin

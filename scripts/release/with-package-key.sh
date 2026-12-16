@@ -9,6 +9,10 @@
 # The home is removed afterwards.
 # Usage: PACKAGES_GPG_KEY=... scripts/release/with-package-key.sh <command> [args...]
 set -euo pipefail
+# a fixed PATH and no environment hooks: nothing an earlier step set (GITHUB_PATH, BASH_ENV, LD_PRELOAD) runs with the
+# key (the tools of package-repo come from the distribution, under /usr/bin)
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+unset BASH_ENV ENV CDPATH LD_PRELOAD LD_LIBRARY_PATH LD_AUDIT
 : "${PACKAGES_GPG_KEY:?the secret PACKAGES_GPG_KEY is missing (packaging/repo/dispofold-packages.asc is there)}"
 # out of the environment before the first program starts (gpg-agent and every later process would inherit it);
 # printf is a builtin, so no child gets the key except gpg on its input. The environment this script was started
