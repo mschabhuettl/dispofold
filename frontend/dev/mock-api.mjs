@@ -465,7 +465,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
   let backupError = null;
   const backupStatus = { 'backup.password': 400, 'backup.passwordInvalid': 400, 'backup.invalid': 400, 'backup.unreadable': 400,
     'backup.newer': 400, 'backup.valueTooLarge': 409, 'backup.busy': 409, 'backup.solving': 409, 'backup.uploadTimeout': 400,
-    'backup.noSpace': 503, 'backup.noTempDir': 503, 'backup.noCreateRight': 503, 'backup.autoFailed': 500, 'data.tooLarge': 422 };
+    'backup.tooLarge': 413, 'backup.noSpace': 503, 'backup.noTempDir': 503, 'backup.noCreateRight': 503, 'backup.autoFailed': 500, 'data.tooLarge': 422 };
   const stamp = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}-`
     + `${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
   function fullBackup(method, what, body, headers) {

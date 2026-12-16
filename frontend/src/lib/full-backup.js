@@ -9,11 +9,14 @@ export const MAX_FILE = 1024 ** 3;
 
 const utf8 = (s) => new TextEncoder().encode(s);
 
+/** Longer than the server takes (1024 bytes in UTF-8): for a new backup and in the header of a check or restore. */
+export const tooLong = (password) => utf8(password).length > MAX_PASSWORD_BYTES;
+
 /** What is wrong with the password of a new backup and its repetition: 'empty', 'short', 'long', 'mismatch' or null. */
 export function passwordProblem(password, repeat) {
   if (!password) return 'empty';
   if ([...password].length < MIN_PASSWORD) return 'short';
-  if (utf8(password).length > MAX_PASSWORD_BYTES) return 'long';
+  if (tooLong(password)) return 'long';
   return password === repeat ? null : 'mismatch';
 }
 

@@ -6,7 +6,9 @@
 //   npm run build && node scripts/check-backup.mjs     (Chromium via `npx playwright install chromium`)
 // SHOTS=<folder> saves a picture of each state there.
 import { spawn } from 'node:child_process';
+import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './browser.mjs';
@@ -14,6 +16,11 @@ import { launchBrowser } from './browser.mjs';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const shots = process.env.SHOTS;
 const PASSWORD = 'ein langer Satz als Passwort';
+// the downloads under the name the server gives, as a browser saves them (the file field shows that name)
+const saved = mkdtempSync(join(tmpdir(), 'check-backup-'));
+const keep = async (download) => { const path = join(saved, download.suggestedFilename()); await download.saveAs(path); return path; };
+// whether an element is within the window (after a scroll to it)
+const inView = (locator) => locator.evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
 let failed = false;
 const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok || !detail ? '' : `: ${detail}`}`);
@@ -76,10 +83,11 @@ try {
   await page.waitForSelector('#backup-create-status .backup-running');
   const runningText = await text('#backup-create-status');
   check('while it runs: its running time, no percentage', /Sicherung wird erstellt … seit \d+ s/.test(runningText) && !runningText.includes('%'), runningText);
-  check('while it runs the other buttons wait', await page.locator('#backup-check').isDisabled());
+  check('while it runs the other buttons and the fields wait', await page.locator('#backup-check').isDisabled()
+    && await page.locator('#backup-file').isDisabled() && await page.locator('#backup-check-password').isDisabled() && await page.locator('#backup-password').isDisabled());
   await shot('3-wird-erstellt');
   const download = await downloading;
-  const file = await download.path();
+  const file = await keep(download);
   check('the download is named as the server names it', /^Dispofold-Sicherung-\d{4}-\d{2}-\d{2}-\d{4}\.dfsicherung$/.test(download.suggestedFilename()), download.suggestedFilename());
   await page.waitForSelector('#backup-create-status .alert');
   check('done: the duration and the file', /Sicherung erstellt in [\d,]+ s: Dispofold-Sicherung-/.test(await text('#backup-create-status')));
@@ -117,7 +125,12 @@ try {
     /heruntergeladen/.test(await text('#backup-restore')) && /herunterladen/.test(await text('#backup-restore-need'))
     && await page.locator('#backup-restore-need').isVisible() && await page.locator('#backup-restore-confirm').isDisabled()
     && await page.locator('#backup-restore-run').isDisabled());
+  check('the file field shows the name of the backup', (await page.locator('#backup-file').evaluate((e) => e.files[0]?.name ?? '')).endsWith('.dfsicherung'));
   await shot('8-zuerst-sichern');
+  const route = page.url();
+  await page.click('#backup-restore-need a');
+  check('the hint leads up to Sicherung erstellen: the password field, the page stays',
+    await page.evaluate(() => document.activeElement?.id) === 'backup-password' && page.url() === route && await inView(page.locator('#backup-password')));
   const again = page.waitForEvent('download');
   await create(PASSWORD);
   await again;
@@ -134,6 +147,8 @@ try {
   check('restored: duration, the way to load anew, everything else off', /Wiederhergestellt in 2,3 s/.test(await text('#backup-restored'))
     && /auch andere Nutzer, arbeiten weiter mit dem alten Stand/.test(await text('#backup-restored'))
     && await page.locator('#backup-reload').isVisible() && await page.locator('#backup-create').isDisabled() && await page.locator('#backup-check').isDisabled());
+  check('restored: the focus on Neu laden, the box in the window', await page.evaluate(() => document.activeElement?.id) === 'backup-reload'
+    && await inView(page.locator('#backup-restored')));
   await shot('11-wiederhergestellt');
 
   // the errors: each says what to do
@@ -144,6 +159,24 @@ try {
   };
   const grant = 'GRANT CREATE ON DATABASE dienstplanung TO dispofold;';
   await open();
+  // a check again that fails: the restore of the earlier one goes
+  await checkFile(PASSWORD);
+  await fail('backup.busy', {}, () => page.click('#backup-check'));
+  await page.waitForSelector('#backup-check-status .alert-error');
+  check('a check again that fails: no restore of the earlier check left', await page.locator('#backup-restore-confirm').count() === 0);
+  // a password the server could not take in its header: said before anything is sent
+  await page.fill('#backup-check-password', 'ä'.repeat(513));
+  await page.click('#backup-check');
+  check('check, a password over 1024 bytes: said at once', /zu lang/.test(await text('#backup-check-status')));
+  // the chosen file gone before it is read: what to do, not the browser's own words
+  const gone = join(saved, 'weg.dfsicherung');
+  copyFileSync(file, gone);
+  await page.setInputFiles('#backup-file', gone);
+  rmSync(gone);
+  await page.fill('#backup-check-password', PASSWORD);
+  await page.click('#backup-check');
+  await page.waitForSelector('#backup-check-status .alert-error');
+  check('the file gone before it is read: choose it again', /noch einmal wählen/.test(await text('#backup-check-status')), await text('#backup-check-status'));
   await fail('backup.noCreateRight', { grant }, () => checkFile(PASSWORD));
   check('no right to create the schema: the GRANT to copy', (await text('#backup-grant')) === grant && await page.locator('#backup-grant-copy').isVisible());
   await shot('12-fehler-grant');
@@ -176,7 +209,8 @@ try {
   await page.check('#backup-restore-confirm');
   await fail('backup.solving', {}, () => page.click('#backup-restore-run'));
   await page.waitForSelector('#backup-restore-status .alert-error');
-  check('restore while a plan is computed: says what to do', /abwarten oder im Dienstplan stoppen/.test(await text('#backup-restore-status')));
+  check('restore while a plan is computed: says what to do, the box in the window', /abwarten oder im Dienstplan stoppen/.test(await text('#backup-restore-status'))
+    && await inView(page.locator('#backup-restore-status .alert-error')));
   await shot('14-fehler-planung');
   await context.close();
 
@@ -191,7 +225,7 @@ try {
   await dp.fill('#backup-password', PASSWORD);
   await dp.fill('#backup-password-repeat', PASSWORD);
   const [dl] = await Promise.all([dp.waitForEvent('download'), dp.click('#backup-create')]);
-  const deskFile = await dl.path();
+  const deskFile = await keep(dl);
   await dp.waitForSelector('#backup-create-status .alert');
   await dp.reload();
   await dp.waitForSelector('#backup-create');
@@ -200,7 +234,7 @@ try {
   await dp.click('#backup-check');
   await dp.waitForSelector('#backup-summary');
   check('desktop: the replaced data are saved first, the confirmation needs no backup made on the page',
-    /daten\/vollsicherungen/.test(await dp.locator('#backup-restore').innerText()) && !(await dp.locator('#backup-restore-confirm').isDisabled()));
+    /daten\/vollsicherungen\)\. Dispofold behält davon die neuesten 5\./.test(await dp.locator('#backup-restore').innerText()) && !(await dp.locator('#backup-restore-confirm').isDisabled()));
   if (shots) await dp.screenshot({ path: join(shots, 'sicherung-15-desktop-zusammenfassung.png'), fullPage: true });
   await dp.check('#backup-restore-confirm');
   await dp.click('#backup-restore-run');
@@ -210,6 +244,7 @@ try {
   await desk.close();
 } finally {
   await browser.close();
+  rmSync(saved, { recursive: true, force: true });
   servers.forEach((c) => c.kill());
 }
 console.log(failed ? 'FAIL backup page' : 'ok   backup page');
