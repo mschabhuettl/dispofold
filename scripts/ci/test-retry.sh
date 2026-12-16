@@ -255,6 +255,9 @@ check "pull: remote-test-container.sh and the job compose pull through pull-imag
 check "pull: the job backend pulls the image of the Dev Services before the tests, and application.properties names one" \
   'awk "/^  backend:/{c=1} c && /pull-image.sh/{p=1} c && /mvnw -B test/{f=1; exit !p} END{if (!f) exit 1}" "$ROOT/.github/workflows/ci.yml" && [ -n "$(sed -n "s/^quarkus.datasource.devservices.image-name=//p" "$ROOT/backend/src/main/resources/application.properties")" ]'
 
+pull "postgres:17-alpine" PULL_1='Error response from daemon: authentication required - incorrect username or password'
+check "pull: the short answer of a refused login (no word unauthorized) counts too" \
+  '[ "$code" = 0 ] && grep -q "at try 2 of 3, anonymously" "$WORK/out"'
 pull "alpine:3.22" PULL_1='received unexpected HTTP status: 503 Service Unavailable'
 check "pull: 503 of Docker Hub counts, anonymous next" '[ "$code" = 0 ] && grep -q "at try 2 of 3, anonymously" "$WORK/out"'
 pull "alpine:3.22" PULL_1='Get "https://registry-1.docker.io/v2/": dial tcp 0.0.0.0:443: connect: connection refused' \

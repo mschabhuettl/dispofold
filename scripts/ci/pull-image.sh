@@ -7,8 +7,8 @@
 # DOCKER_CONFIG, anonymous, so that no further refused login prolongs the lock), try 3 anonymously over mirror.gcr.io
 # as registry mirror of dockerd (set here, dockerd restarted; images pulled before stay). Once a way failed, the
 # further images start at the next one. Only an error of Docker Hub's registry or login counts (unauthorized,
-# toomanyrequests, failed to fetch the oauth token, 5xx, timeouts); any other error (manifest unknown, ...) fails at
-# once. One line of the log per image says the try and the way. If it ended past try 1, the later steps of the job
+# authentication required, toomanyrequests, failed to fetch the oauth token, 5xx, timeouts, refused connections); any
+# other error (manifest unknown, ...) fails at once. One line of the log per image says the try and the way. If it ended past try 1, the later steps of the job
 # (GITHUB_ENV) get the empty DOCKER_CONFIG too, so that a build's FROM lines do not send the refused login again.
 # After the third failure:
 # "Docker Hub refused the runner after 3 attempts; external, re-run later".
@@ -23,7 +23,7 @@ sudo=
 [ "$(id -u)" = 0 ] || sudo=sudo
 anon=${RUNNER_TEMP:-/tmp}/docker-anonymous
 mkdir -p "$anon"
-external='unauthorized|toomanyrequests|failed to fetch oauth token|failed to authorize|HTTP status: 5[0-9][0-9]|HTTP 5[0-9][0-9]|status code 5[0-9][0-9]|Internal Server Error|Service Unavailable|Bad Gateway|Gateway Time-?out|timeout|timed out|context deadline exceeded|connection reset|connection refused|no such host|unexpected EOF'
+external='unauthorized|authentication required|incorrect username or password|toomanyrequests|failed to fetch oauth token|failed to authorize|HTTP status: 5[0-9][0-9]|HTTP 5[0-9][0-9]|status code 5[0-9][0-9]|Internal Server Error|Service Unavailable|Bad Gateway|Gateway Time-?out|timeout|timed out|context deadline exceeded|connection reset|connection refused|no such host|unexpected EOF'
 ways=("" "via the runner's login" "anonymously" "anonymously over the mirror mirror.gcr.io")
 mirror() {
   base='{}'
