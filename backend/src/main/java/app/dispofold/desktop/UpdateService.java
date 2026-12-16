@@ -149,9 +149,21 @@ public class UpdateService {
             return Optional.of(new UpdateException("update.flatpak", "Dispofold ist als Flatpak installiert und"
                     + " aktualisiert sich nicht selbst; neue Versionen kommen über Flatpak (Einstellungen, Updates)."));
         }
-        return packageManager().map(command -> new UpdateException("update.packageManager", "Dispofold ist über die"
-                + " Paketverwaltung installiert und aktualisiert sich nicht selbst; neue Versionen kommen über die"
-                + " Paketverwaltung (z. B. yay -Syu dispofold-bin)."));
+        return packageManager().map(UpdateService::packageRefusal);
+    }
+
+    /**
+     * The refusal in a package with the marker: with the command its first line names (each package writes its own),
+     * else (empty, as in the Store package) without naming one.
+     */
+    static UpdateException packageRefusal(String command) {
+        if (command.isEmpty()) {
+            return new UpdateException("update.packageSource", "Dispofold aktualisiert sich nicht selbst; neue"
+                    + " Versionen kommen von dort, woher es installiert wurde (Paketverwaltung oder Store).");
+        }
+        return new UpdateException("update.packageManager", Map.of("command", command), "Dispofold ist über eine"
+                + " Paketverwaltung installiert und aktualisiert sich nicht selbst; neue Versionen kommen von dort: "
+                + command);
     }
 
     private void refuseWhenManaged() throws UpdateException {

@@ -42,6 +42,9 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   `sudo snap install --dangerous`; noch nicht im Snap Store): streng abgeschottet, Daten im gemeinsamen Ordner des
   Snaps (`snap revert` nimmt sie nicht zurück, die ältere Version lehnt Daten einer neueren ab und nennt den Befehl
   zum Aktualisieren), Updates über snapd, immer im Programmfenster. Siehe [docs/snap.md](docs/snap.md).
+- Desktop-Programm aus einem Paket, das die Paketverwaltung oder ein Store aktualisiert: Lehnt das Programm ein
+  Update ab, nennt es den Befehl des Pakets (AUR, Chocolatey, Snap) statt immer `yay -Syu dispofold-bin`, beim Paket
+  aus dem Microsoft Store keinen; Einstellungen > Updates spricht von einer Paketverwaltung oder einem Store (#57).
 - Desktop-Programm unter Linux, als AppImage gestartet: Im Browsermodus bekommen der Browser des Systems und
   `xdg-settings` nicht mehr die GTK-, GIO- und Bibliothekspfade und das GTK-Thema des AppImage, und sie starten im
   Ordner, aus dem das AppImage gestartet wurde, auch entpackt ohne FUSE, statt in dessen Mount (siehe
