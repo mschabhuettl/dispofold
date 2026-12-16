@@ -153,9 +153,11 @@ class BackupTablesTest {
             s.execute("insert into a.dataset values (1, '" + "x".repeat(11) + "')");
         }
         assertThatThrownBy(() -> dump("a", 10)).isInstanceOf(BackupFile.Refused.class).satisfies(e -> {
+            // named, so that it can be reported: it is not to happen
             BackupException refusal = ((BackupFile.Refused) e).refusal;
-            assertThat(refusal.code()).isEqualTo("backup.tooLarge");
-            assertThat(refusal.params()).containsEntry("maxValue", 10);
+            assertThat(refusal.code()).isEqualTo("backup.valueTooLarge");
+            assertThat(refusal.params()).containsEntry("table", "dataset").containsEntry("column", "doc")
+                    .containsEntry("length", 11).containsEntry("maxValue", 10);
         });
         byte[] json = dump("a", 11);
         assertThatThrownBy(() -> {
@@ -167,7 +169,14 @@ class BackupTablesTest {
             assertThat(BackupTables.count(p, TABLES)).containsEntry("dataset", 1L);
         }
         // counted in UTF-16 units, as Java strings
-        assertThat(BackupTables.MAX_VALUE).isEqualTo(32 << 20);
+        assertThat(BackupTables.MAX_VALUE).isEqualTo(64 << 20);
+    }
+
+    @Test
+    void everyValueTheProgramStoresFitsIntoABackup() {
+        // an import may have up to the request limit and lands whole in one value (dataset.doc, the baseline); its
+        // bytes are at least as many as its characters
+        assertThat((long) BackupTables.MAX_VALUE).isGreaterThan(app.dispofold.security.BodyLimit.SMALL);
     }
 
     @Test
