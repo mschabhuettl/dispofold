@@ -149,6 +149,17 @@ class StoreRollbackTest {
     }
 
     @Test
+    void anErrorWhoseRollbackAndCloseFailTooReachesTheCallerAsTheError() {
+        // the gap that stays, with an error: the caller gets the error, the failed cleaning up on it, and no
+        // data.outcomeUnknown (what the data are then is not asserted: the connection was given back open)
+        fail(Fault.PLAN_ERROR, Fault.ROLLBACK_BEFORE, Fault.DISCARD);
+        assertThatThrownBy(() -> store.savePeriod(period("2041-02"), null, plan("2041-02"), 0, 0))
+                .isInstanceOf(FailingConnections.InjectedError.class)
+                .satisfies(e -> assertThat(e.getSuppressed()).extracting(Throwable::getMessage)
+                        .containsExactly("rollback fails for the test", "close fails for the test"));
+    }
+
+    @Test
     void aTransactionWhoseCommitAnswerIsLostSaysTheOutcomeIsUnknown() {
         fail(Fault.COMMIT_LOST);
         assertThatThrownBy(() -> store.transaction(() -> store.savePeriod(period("2041-05"))))

@@ -447,8 +447,9 @@ Die Antwort `500` `data.outcomeUnknown` (in der Oberfläche „Ob die letzte Än
 kommt in zwei Fällen: Das Festschreiben einer Änderung scheiterte, und sie ließ sich danach nicht zurücknehmen, etwa
 weil die Verbindung zur Datenbank genau dabei abriss (dann kann die Datenbank sie schon gespeichert haben). Oder eine
 Änderung scheiterte, ließ sich nicht zurücknehmen, und auch die Verbindung zur Datenbank ließ sich nicht schließen.
-War dabei ein schwerer Fehler des Programms im Spiel (etwa zu wenig Arbeitsspeicher), kommt statt dessen eine
-allgemeine Fehlermeldung, der Fall ist aber derselbe. Die Daten können dann
+War dabei ein schwerer Laufzeitfehler im Spiel (etwa Speichermangel), kann die Antwort statt dessen ein allgemeiner
+Serverfehler (`500`) sein; dann gilt dasselbe: die Daten prüfen und bei Bedarf die Sicherung einspielen. Die Daten
+können dann
 geändert sein, auch halb: Ob die Änderung ganz, halb oder gar nicht gespeichert wurde, weiß niemand (bei einem
 Wiederherstellen können die bisherigen Daten schon gelöscht sein). Im Protokoll des Backends steht dazu eine Zeile mit
 `whether it was committed is unknown`. Vorgehen: die Ursache beheben (etwa die Datenbank wieder erreichbar machen), das Backend
