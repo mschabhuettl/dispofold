@@ -830,7 +830,8 @@ class RestoreTest {
         app.dispofold.model.Dataset demo = store.dataset().orElseThrow();
         restore(without, PASSWORD).then().statusCode(200);
         assertThat(revision("/api/dataset")).isZero();
-        // the API edits only master data there are (dataset.missing): the store's save of an edit
+        // The API edits only master data there are (409 dataset.missing), so it never reaches this case; the test
+        // calls the store's save of an edit directly.
         synchronized (Store.DATASET_LOCK) {
             assertThat(store.saveDataset(demo, Store.Ids.empty(), false)).isGreaterThan(held);
         }
@@ -856,6 +857,11 @@ class RestoreTest {
         assertThat(rows()).isEqualTo(before);
     }
 
+    /**
+     * Shows that the connection of a failed load into the auxiliary schema is closed when its rollback fails (its
+     * session ends). It does not show anything about the data, which a check does not write. Green before this round's
+     * change as after it; whether it turns red with a plain rollback in RestoreSchema.build is not measured.
+     */
     @Test
     void aCheckWhoseLoadAndRollbackFailDropsTheConnection() throws Exception {
         byte[] file = backup();

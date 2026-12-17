@@ -445,8 +445,9 @@ geht unabhängig davon.
 
 Die Antwort `500` `data.outcomeUnknown` (in der Oberfläche „Ob die letzte Änderung gespeichert wurde, ist unklar“)
 kommt, wenn eine Änderung scheiterte, sich nicht zurücknehmen ließ und auch die Verbindung zur Datenbank sich nicht
-schließen ließ, etwa weil die Datenbank nicht mehr antwortet oder ihr Datenträger voll ist. Ob die Änderung ganz,
-halb oder gar nicht gespeichert wurde, weiß dann niemand. Im Protokoll des Backends steht dazu eine Zeile mit
+schließen ließ, etwa weil die Datenbank nicht mehr antwortet oder ihr Datenträger voll ist. Die Daten können dann
+geändert sein, auch halb: Ob die Änderung ganz, halb oder gar nicht gespeichert wurde, weiß niemand (bei einem
+Wiederherstellen können die bisherigen Daten schon gelöscht sein). Im Protokoll des Backends steht dazu eine Zeile mit
 `whether it was committed is unknown`. Vorgehen: die Ursache beheben (Datenbank erreichbar, Platz frei), das Backend
 neu starten (`docker compose restart backend`, im Desktop-Programm das Programm), dann die zuletzt geänderten Daten
 prüfen. Betraf es ein Wiederherstellen und stimmen die Daten nicht, die Sicherung von vorher wiederherstellen: auf dem

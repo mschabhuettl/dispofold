@@ -144,6 +144,11 @@ class StoreRollbackTest {
         assertThat(FailingConnections.freshCount("select count(*) from period where ym = '2041-07'")).isZero();
     }
 
+    /**
+     * Shows that the connection of a one-statement write is closed when its rollback fails (its session ends). It does
+     * not show that anything half stays out: the failed statement wrote nothing. Green before this round's change as
+     * after it; whether it turns red with a plain rollback in upsert2 is not measured.
+     */
     @Test
     void aPluginStateWhoseWriteAndRollbackFailDropsTheConnection() throws Exception {
         fail(Fault.PLUGIN_STATE_WRITE, Fault.ROLLBACK_BEFORE);

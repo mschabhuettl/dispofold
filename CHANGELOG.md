@@ -134,9 +134,9 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
 Zurücknehmen (etwa weil die Datenbank nicht mehr antwortete), scheiterte das Festschreiben selbst oder brach ein
 schwerer Fehler im Programm (etwa zu wenig Arbeitsspeicher) sie ab, konnte ein halber Stand gespeichert werden.
 Jetzt wird sie in diesen Fällen zurückgenommen oder, wenn das scheitert, die Verbindung zur Datenbank geschlossen
-und nicht wieder verwendet; die Tests messen, dass dann nichts Halbes gespeichert ist. Lässt sich auch die
-Verbindung nicht schließen, sagt die Antwort, dass unklar ist, ob die Änderung gespeichert wurde
-(`data.outcomeUnknown`, siehe [Betrieb](docs/betrieb.md)).
+und nicht wieder verwendet. Lässt sich auch die Verbindung nicht schließen, können die Daten geändert sein, auch
+halb; die Antwort sagt dann, dass unklar ist, ob die Änderung gespeichert wurde (`data.outcomeUnknown`, was zu tun
+ist: [Betrieb](docs/betrieb.md)).
 
 ## 0.57.0 (2026-12-15)
 
