@@ -36,6 +36,11 @@ class DesktopFlatpakTest {
     RecordingExit exit;
 
     @Test
+    void infoNamesTheFlatpak() {
+        DesktopProfile.local().get("/api/desktop/info").then().statusCode(200).body("edition", equalTo("flatpak"));
+    }
+
+    @Test
     void everyUpdateActionIsRefusedAndNothingIsAsked() {
         DesktopProfile.local().get("/api/desktop/update?check=true").then().statusCode(200)
                 .body("flatpak", is(true)).body("ask", is(false)).body("available", nullValue())

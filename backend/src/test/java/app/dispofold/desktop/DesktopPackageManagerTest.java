@@ -45,6 +45,12 @@ class DesktopPackageManagerTest {
     RecordingExit exit;
 
     @Test
+    void infoNamesThePackageManager() {
+        DesktopProfile.local().get("/api/desktop/info").then().statusCode(200)
+                .body("edition", equalTo("packageManager"));
+    }
+
+    @Test
     void everyUpdateActionIsRefusedAndNothingIsAsked() {
         DesktopProfile.local().get("/api/desktop/update?check=true").then().statusCode(200)
                 .body("flatpak", is(false)).body("packageManager", equalTo("yay -Syu dispofold-bin"))

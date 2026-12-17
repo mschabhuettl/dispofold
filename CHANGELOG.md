@@ -5,6 +5,11 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
+**Desktop: Ausgabe und Datenordner.** Unter Einstellungen > Updates steht jetzt unter „Dieses Programm“, welche
+Ausgabe läuft (installiert, portabel, Microsoft Store, Paketverwaltung, Flatpak, AppImage) und in welchem Ordner ihre
+Daten liegen, beim Store-Paket der Ordner, in den Windows tatsächlich schreibt. Neu dazu `GET /api/desktop/info`
+(siehe [API](docs/api.md)).
+
 **Linux: AppImage.** Neu je eine AppImage-Datei für x86_64 und aarch64 (`Dispofold-<version>-linux-x86_64.AppImage`,
 `-aarch64.AppImage`): eine Datei ohne Installation und ohne Adminrechte, mit GTK und WebKitGTK, ab glibc 2.35 (siehe
 [docs/betrieb.md](docs/betrieb.md), „Linux: AppImage“). Der eingebaute Updater erneuert die Anwendung im
@@ -28,6 +33,9 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   Datenordner, auf dem Server verlangt die Seite zuerst eine Sicherung der jetzigen Daten. Jede Fehlermeldung sagt,
   was zu tun ist; fehlt dem Benutzer der Datenbank das Recht, ein Schema anzulegen, steht die Anweisung zum Kopieren
   da. Die Seite Dateien verweist für eine vollständige Sicherung dorthin.
+- Anleitung: neue Seite „Sicherung“ (#19, #59): eine Vollsicherung erstellen, prüfen und wiederherstellen, die
+  Meldungen dazu und der Wechsel vom Installer zum Store-Paket unter Windows mit der Vollsicherung. Der Verweis zur
+  Anleitung auf der Seite **Sicherung** führt dorthin.
 - Docker-Images: neuer Tag `<major>.<minor>` (zum Beispiel `0.58`) für den neuesten Patch einer Version (siehe
   [docs/betrieb.md](docs/betrieb.md), „Erstinstallation aus der Registry“). Die Images tragen die Angaben der Open
   Container Initiative (Version, Commit, Lizenz, Quelle).

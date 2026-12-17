@@ -1,7 +1,9 @@
 package app.dispofold.desktop;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
 
 import org.junit.jupiter.api.Test;
 
@@ -23,6 +25,19 @@ class ServerBuildTest {
                 .detailedCookie("quarkus-credential");
         given().cookie(login).get("/api/me").then().statusCode(200).body("desktop", is(false));
         given().cookie(login).post("/api/desktop/quit").then().statusCode(404);
+    }
+
+    @Test
+    void noEditionAndNoFolderOfTheServer() {
+        given().redirects().follow(false).get("/api/desktop/info").then().statusCode(404)
+                .body(not(containsString("dataDir")));
+        for (String[] user : new String[][] { { "planer", "planpw" }, { "leser", "geheim" } }) {
+            Cookie login = given().redirects().follow(false).formParam("j_username", user[0])
+                    .formParam("j_password", user[1]).post("/j_security_check").then().statusCode(302).extract()
+                    .detailedCookie("quarkus-credential");
+            given().cookie(login).get("/api/desktop/info").then().statusCode(404)
+                    .body(not(containsString("dataDir")));
+        }
     }
 
     @Test

@@ -32,4 +32,4 @@ cat > "$WORK/dispofold" <<SH
 exec flatpak run --user --filesystem="$TMPDIR" --filesystem="$OUT" $ID "\$@"
 SH
 chmod +x "$WORK/dispofold"
-"$ROOT/scripts/desktop/selftest-package.sh" "$WORK/dispofold" "$OUT"
+EXPECT_EDITION=flatpak "$ROOT/scripts/desktop/selftest-package.sh" "$WORK/dispofold" "$OUT"

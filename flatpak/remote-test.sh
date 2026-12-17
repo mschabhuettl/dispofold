@@ -133,7 +133,7 @@ if [ "${SELFTEST:-}" = 1 ]; then
 exec flatpak run --user --filesystem="$TMPDIR" --filesystem="$WORK/selftest" $ID "\$@"
 SH
   chmod +x "$WORK/dispofold"
-  "$ROOT/scripts/desktop/selftest-package.sh" "$WORK/dispofold" "$WORK/selftest"
+  EXPECT_EDITION=flatpak "$ROOT/scripts/desktop/selftest-package.sh" "$WORK/dispofold" "$WORK/selftest"
 fi
 
 echo "== uninstall and remove the source"

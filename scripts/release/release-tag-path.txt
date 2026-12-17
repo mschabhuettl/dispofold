@@ -1478,7 +1478,7 @@ jobs:
           cp -R "$mnt/Dispofold.app" "$RUNNER_TEMP/Programme/"
           hdiutil detach "$mnt"
           ls -l release-assets
-          scripts/desktop/selftest-package.sh "$RUNNER_TEMP/Programme/Dispofold.app/Contents/MacOS/dispofold" selftest
+          EXPECT_EDITION=installer scripts/desktop/selftest-package.sh "$RUNNER_TEMP/Programme/Dispofold.app/Contents/MacOS/dispofold" selftest
       - name: Result and screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -1559,7 +1559,7 @@ jobs:
         run: |
           ls -l release-assets
           sudo apt-get install -y -qq "./release-assets/Dispofold-$VERSION-linux-arm64.deb"
-          scripts/desktop/selftest-package.sh /usr/bin/dispofold selftest
+          EXPECT_EDITION=installer scripts/desktop/selftest-package.sh /usr/bin/dispofold selftest
       - name: The rpm holds the same program
         run: |
           rpm -qip "release-assets/Dispofold-$VERSION-linux-aarch64.rpm" | grep -E '^(Name|Version|Architecture)'

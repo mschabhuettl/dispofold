@@ -2,6 +2,7 @@ package app.dispofold.desktop;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
 import java.util.Map;
 import java.util.Optional;
 
@@ -28,7 +29,7 @@ import app.dispofold.desktop.UpdateService.Settings;
 import app.dispofold.desktop.UpdateService.UpdateException;
 import app.dispofold.store.Writes;
 
-/** Desktop only: quit and updates (see docs/desktop.md). */
+/** Desktop only: quit, edition and data folder, updates (see docs/desktop.md). */
 @IfBuildProfile("desktop")
 @Writes
 @Path("/api/desktop")
@@ -54,6 +55,10 @@ public class DesktopResource {
     public record Staged(String version) {
     }
 
+    /** {@code edition}: see {@link Edition#of}; {@code dataDir}: the folder the data really are in. */
+    public record Info(String edition, String dataDir) {
+    }
+
     @Inject
     UpdateService updates;
 
@@ -65,6 +70,17 @@ public class DesktopResource {
     public Response quit() {
         exit.exitSoon(0);
         return Response.noContent().build();
+    }
+
+    @GET
+    @Path("info")
+    public Info info() {
+        java.nio.file.Path program = updates.programDir();
+        String edition = Edition.of(updates.flatpak(), updates.packageManager(),
+                System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win"),
+                Files.isRegularFile(program.resolve("PORTABLE")), System.getenv("APPIMAGE") != null);
+        return new Info(edition,
+                Edition.dataDir(edition, updates.dataDir().toAbsolutePath(), program, System.getenv()).toString());
     }
 
     @GET
