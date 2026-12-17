@@ -18,12 +18,14 @@ import io.quarkus.runtime.configuration.ConfigUtils;
 
 import app.dispofold.api.ApiErrors;
 import app.dispofold.plugin.api.PluginFiles;
+import app.dispofold.store.Writes;
 
 /**
  * The folders plugins may read, for picking a folder in a plugin's page. In the desktop program the window adds the
  * folder the user picked in its folder dialog; the page itself cannot (the window removes {@link #PICKED} from the
  * page's requests).
  */
+@Writes
 @Path("/api/files")
 @Produces(MediaType.APPLICATION_JSON)
 @RolesAllowed("planner")

@@ -15,7 +15,10 @@ public interface PluginHost {
     /** The plugin's settings in the current form (migrated if needed); an empty object if none are stored. */
     JsonNode settings(String pluginId);
 
-    /** Stores the plugin's settings with its current {@link Plugin#settingsVersion()}. */
+    /**
+     * Stores the plugin's settings with its current {@link Plugin#settingsVersion()}; only in a request to a
+     * resource with {@link ChangesData} that is not a GET, else IllegalStateException and nothing is stored.
+     */
     void saveSettings(String pluginId, JsonNode settings);
 
     /**

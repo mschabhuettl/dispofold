@@ -18,7 +18,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.TreeSet;
 
 import com.fasterxml.jackson.core.JsonFactory;
@@ -26,6 +25,8 @@ import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonToken;
 import com.fasterxml.jackson.core.StreamReadConstraints;
+
+import app.dispofold.store.Store;
 
 /**
  * The rows of the tables of one schema as the content of a backup:
@@ -40,8 +41,11 @@ public final class BackupTables {
     /** Reads and writes the content of a backup. */
     static final JsonFactory FACTORY = factory(MAX_VALUE);
 
-    /** Not in a backup: the bookkeeping of the migrations, and folders picked on this machine. */
-    static final Set<String> EXCLUDED = Set.of("flyway_schema_history", "picked_root");
+    /**
+     * Not in a backup: the bookkeeping of the migrations, folders picked on this machine, and the floor of the
+     * revisions, which a restore raises and never replaces.
+     */
+    static final Set<String> EXCLUDED = Set.of("flyway_schema_history", "picked_root", "revision_floor");
 
     private BackupTables() {
     }
@@ -160,9 +164,10 @@ public final class BackupTables {
     }
 
     /**
-     * Inserts the rows {@code p} stands before (see the class) into the tables of {@code schema}. A table or column
-     * the schema does not have, a value of the wrong kind, a missing part or anything after the document is refused
-     * with an {@link IllegalArgumentException} as soon as it is read; the caller rolls back.
+     * Inserts the rows {@code p} stands before (see the class) into the tables of {@code schema}: every table of the
+     * schema once, each with all its columns (in any order). A table or column the schema does not have, one it has
+     * that is missing, a value of the wrong kind, a missing part or anything after the document is refused with an
+     * {@link IllegalArgumentException} as soon as it is read; the caller rolls back.
      */
     public static void load(Connection c, String schema, JsonParser p) throws SQLException, IOException {
         load(c, schema, p, BATCH_CHARACTERS);
@@ -216,75 +221,31 @@ public final class BackupTables {
             expect(p, JsonToken.END_OBJECT);
         }
         current(p, JsonToken.END_ARRAY);
-        expect(p, JsonToken.END_OBJECT);
-        end(p);
-    }
-
-    /**
-     * The rows per table of the content {@code p} stands before (see the class), without a database: only the
-     * tables of the manifest ({@code tables}), each once, column names of the short pattern, each row with a value
-     * per column, every value read as the restore reads it. Anything else is refused with an
-     * {@link IllegalArgumentException} as soon as it is read.
-     */
-    static Map<String, Long> count(JsonParser p, Set<String> tables) throws IOException {
-        Map<String, Long> rows = new TreeMap<>();
-        expect(p, JsonToken.START_OBJECT);
-        expectField(p, "tables");
-        expect(p, JsonToken.START_ARRAY);
-        while (p.nextToken() == JsonToken.START_OBJECT) {
-            expectField(p, "name");
-            String table = text(p);
-            if (!tables.contains(table) || rows.containsKey(table)) {
-                throw new IllegalArgumentException("unexpected or repeated table " + table);
-            }
-            expectField(p, "columns");
-            int columns = columns(p, null).size();
-            expectField(p, "rows");
-            expect(p, JsonToken.START_ARRAY);
-            long n = 0;
-            while (p.nextToken() == JsonToken.START_ARRAY) {
-                for (int i = 0; i < columns; i++) {
-                    value(p.nextToken(), p);
-                }
-                expect(p, JsonToken.END_ARRAY);
-                n++;
-            }
-            current(p, JsonToken.END_ARRAY);
-            rows.put(table, n);
-            expect(p, JsonToken.END_OBJECT);
+        if (seen.size() != known.size()) {
+            throw new IllegalArgumentException("tables of the schema missing");
         }
-        current(p, JsonToken.END_ARRAY);
         expect(p, JsonToken.END_OBJECT);
         end(p);
-        return rows;
     }
 
-    /** The column names, each checked as it is read: the short pattern, once each, of {@code allowed} if given. */
+    /** The column names, each checked as it is read: the short pattern, once each, of {@code allowed}. */
     private static List<String> columns(JsonParser p, Set<String> allowed) throws IOException {
         expect(p, JsonToken.START_ARRAY);
         List<String> columns = new ArrayList<>();
         while (p.nextToken() == JsonToken.VALUE_STRING) {
             String name = p.getText();
             if (!BackupFile.NAME.matcher(name).matches() || columns.contains(name) || columns.size() == MAX_COLUMNS
-                    || (allowed != null && !allowed.contains(name))) {
+                    || !allowed.contains(name)) {
                 throw new IllegalArgumentException("unknown, repeated or too many columns: " + name);
             }
             columns.add(name);
         }
         current(p, JsonToken.END_ARRAY);
-        return columns;
-    }
-
-    /** A value as the restore takes it: null, a truth value, a whole number of 64 bits or a string. */
-    private static void value(JsonToken t, JsonParser p) throws IOException {
-        if (t == JsonToken.VALUE_STRING) {
-            // decoded whole, within the limit of the factory
-            p.getText();
-        } else if (t == JsonToken.VALUE_NUMBER_INT) {
-            wholeNumber(p);
-        } else if (t != JsonToken.VALUE_NULL && t != JsonToken.VALUE_TRUE && t != JsonToken.VALUE_FALSE) {
-            throw new IllegalArgumentException("value expected, found " + t);
+        // each of allowed once: all of them
+        if (columns.size() != allowed.size()) {
+            throw new IllegalArgumentException("columns of the table missing");
         }
+        return columns;
     }
 
     private static void wholeNumber(JsonParser p) throws IOException {
@@ -344,6 +305,12 @@ public final class BackupTables {
                 long v = rs.getLong(i);
                 if (rs.wasNull()) {
                     g.writeNull();
+                } else if ((v < 0 || v > Store.MAX_REVISION) && RestoreService.REVISIONS
+                        .contains(rs.getMetaData().getColumnName(i).toLowerCase(Locale.ROOT))) {
+                    // the reader refuses it (RestoreSchema): no file this program cannot restore
+                    throw new BackupFile.Refused(new BackupException("data.revisionLimit",
+                            Map.of("max", Store.MAX_REVISION), "Eine Revision in " + table
+                                    + " liegt außerhalb von 0 bis " + Store.MAX_REVISION));
                 } else {
                     g.writeNumber(v);
                 }

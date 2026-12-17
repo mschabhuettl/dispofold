@@ -19,11 +19,13 @@ import app.dispofold.api.ImportResource.ImportPreview;
 import app.dispofold.api.ImportResource.ImportSummary;
 import app.dispofold.plugin.api.ImportSource;
 import app.dispofold.store.Store;
+import app.dispofold.store.Writes;
 
 /**
  * The import from a plugin's import source: the same as an uploaded dataset ({@link ImportResource}), with the
  * plugin's request (its own JSON) as body. 404 while the plugin is off ({@link PluginGate}) or has no import source.
  */
+@Writes
 @Path("/api/import/plugin/{id}")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)

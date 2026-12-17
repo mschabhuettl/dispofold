@@ -11,7 +11,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
-import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;
@@ -20,6 +19,7 @@ import jakarta.ws.rs.core.Response.Status;
 import jakarta.ws.rs.core.StreamingOutput;
 
 import app.dispofold.api.ApiErrors;
+import app.dispofold.store.Writes;
 import io.smallrye.common.annotation.Blocking;
 import io.vertx.ext.web.RoutingContext;
 
@@ -27,8 +27,9 @@ import io.vertx.ext.web.RoutingContext;
  * Full backup (docs/api.md): {@code POST /api/backup} with {@code {"password"}} answers the file
  * ({@code Dispofold-Sicherung-<JJJJ-MM-TT-HHMM>.dfsicherung}); {@code POST /api/backup/check} with the file as the
  * body and optionally the password (header {@value #PASSWORD}, Base64 of its UTF-8 bytes) checks it and changes
- * nothing. Planners only; the role is checked before the body is read, which goes into a temporary file. One
- * backup or check at a time (409 backup.busy).
+ * nothing; {@code POST /api/backup/restore} likewise, with the password, replaces all data with those of the file.
+ * Planners only; the role is checked before the body is read, which goes into a temporary file. One backup, check
+ * or restore at a time (409 backup.busy).
  */
 @jakarta.ws.rs.Path("/api/backup")
 @RolesAllowed("planner")
@@ -39,11 +40,16 @@ public class BackupResource {
     public static final String PASSWORD = "Dispofold-Password";
     /** The path of the upload to check; {@code BodyLimit} lets it through up to {@link BackupFile#MAX_FILE}. */
     public static final String CHECK = "/api/backup/check";
+    /** The path of the upload to restore; like {@link #CHECK} up to {@link BackupFile#MAX_FILE}. */
+    public static final String RESTORE = "/api/backup/restore";
     /** The request for a backup: only a password; {@code BodyLimit} lets through 16 KiB. */
     public static final String BACKUP = "/api/backup";
 
     @Inject
     BackupService service;
+
+    @Inject
+    RestoreService restorer;
 
     @Inject
     RoutingContext context;
@@ -55,6 +61,7 @@ public class BackupResource {
     static volatile Runnable beforeHandler;
 
     @POST
+    @Writes
     @Consumes(MediaType.APPLICATION_JSON)
     @jakarta.ws.rs.Produces(MediaType.APPLICATION_OCTET_STREAM)
     public Response backup(Request request) throws IOException, SQLException {
@@ -101,12 +108,29 @@ public class BackupResource {
     @jakarta.ws.rs.Path("check")
     @Consumes(MediaType.APPLICATION_OCTET_STREAM)
     @jakarta.ws.rs.Produces(MediaType.APPLICATION_JSON)
-    public Object check(@HeaderParam(PASSWORD) String password, InputStream body) throws IOException {
+    public Object check(InputStream body) throws IOException, SQLException {
         try {
-            return service.check(password, body);
+            return service.check(passwordHeader(), body);
         } catch (BackupException e) {
             throw error(e);
         }
+    }
+
+    @POST
+    @jakarta.ws.rs.Path("restore")
+    @Consumes(MediaType.APPLICATION_OCTET_STREAM)
+    @jakarta.ws.rs.Produces(MediaType.APPLICATION_JSON)
+    public Object restore(InputStream body) throws IOException, SQLException {
+        try {
+            return restorer.restore(passwordHeader(), body);
+        } catch (BackupException e) {
+            throw error(e);
+        }
+    }
+
+    /** The password header as sent: empty if given without a value (a header parameter would make that null). */
+    private String passwordHeader() {
+        return context.request().getHeader(PASSWORD);
     }
 
     /**
@@ -132,10 +156,9 @@ public class BackupResource {
     static WebApplicationException error(BackupException e) {
         Status status = switch (e.code()) {
             case "backup.tooLarge" -> Status.REQUEST_ENTITY_TOO_LARGE;
-            case "backup.busy" -> Status.CONFLICT;
-            case "backup.valueTooLarge" -> Status.CONFLICT;
-            case "backup.noTempDir", "backup.noSpace" -> Status.SERVICE_UNAVAILABLE;
-            case "backup.uploadTimeout" -> Status.REQUEST_TIMEOUT;
+            case "backup.busy", "backup.solving", "backup.valueTooLarge", "data.revisionLimit" -> Status.CONFLICT;
+            case "backup.autoFailed" -> Status.INTERNAL_SERVER_ERROR;
+            case "backup.noTempDir", "backup.noSpace", "backup.noCreateRight" -> Status.SERVICE_UNAVAILABLE;
             default -> Status.BAD_REQUEST;
         };
         return ApiErrors.error(status, e.code(), e.params(), e.getMessage());

@@ -20,4 +20,29 @@ public class DataLimitMapper {
                         "Die Daten wären zu groß zum Speichern. Es wurde nichts gespeichert."))
                 .build();
     }
+
+    @ServerExceptionMapper
+    public Response outcomeUnknown(Store.OutcomeUnknownException e) {
+        return Response.status(500).type(MediaType.APPLICATION_JSON)
+                .entity(new ApiErrors.Error("data.outcomeUnknown", Map.of(),
+                        "Ob die letzte Änderung gespeichert wurde, ist unklar. Bitte die Seite neu laden und die"
+                                + " Daten prüfen."))
+                .build();
+    }
+
+    @ServerExceptionMapper
+    public Response revisionLimit(Store.RevisionLimitException e) {
+        return Response.status(409).type(MediaType.APPLICATION_JSON)
+                .entity(new ApiErrors.Error("data.revisionLimit", Map.of("max", Store.MAX_REVISION),
+                        "Die Revisionen der Daten haben ihre Höchstgrenze erreicht. Es wurde nichts gespeichert."))
+                .build();
+    }
+
+    @ServerExceptionMapper
+    public Response restoring(Store.RestoringException e) {
+        return Response.status(409).type(MediaType.APPLICATION_JSON)
+                .entity(new ApiErrors.Error("data.restoring", Map.of("seconds", Store.writerWait.toSeconds()),
+                        "Gerade werden Daten wiederhergestellt. Es wurde nichts gespeichert; bitte neu laden."))
+                .build();
+    }
 }

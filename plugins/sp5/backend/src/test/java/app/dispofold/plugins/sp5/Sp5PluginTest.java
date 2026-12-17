@@ -58,6 +58,9 @@ class Sp5PluginTest {
     @Inject
     Sp5Plugin plugin;
 
+    @Inject
+    app.dispofold.plugin.api.PluginHost host;
+
     @BeforeAll
     static void folders() throws Exception {
         Path folder = Sp5Profile.ROOT.resolve("ordner");
@@ -374,5 +377,42 @@ class Sp5PluginTest {
         revision = given().get("/api/dataset").then().extract().jsonPath().getLong("revision");
         json().header("If-Match", revision).body(type).put("/api/dataset/absenceTypes/U").then().statusCode(200);
         given().get("/api/dataset").then().body("absenceTypes.find { it.code == 'U' }.wholeDay", equalTo(null));
+    }
+
+    @Test
+    void aChangeOfTheSettingsWaitsForARestoreAndReadsWhatItBrought() throws Exception {
+        json().body(settings("ordner")).put("/api/plugins/sp5/einstellungen").then().statusCode(200);
+        ObjectNode change = settings("ordner");
+        java.util.concurrent.CompletableFuture<Integer> save;
+        try (Store.Exclusive restore = store.exclusive().orElseThrow()) {
+            save = java.util.concurrent.CompletableFuture
+                    .supplyAsync(() -> json().body(change).put("/api/plugins/sp5/einstellungen").statusCode());
+            Thread.sleep(400);
+            assertThat(save.isDone()).isFalse();
+            // what the restore brings: a discarded proposal the change keeps (it reads the stored settings)
+            Store.PluginRow row = store.plugin(Sp5Plugin.ID).orElseThrow();
+            ObjectNode restored = (ObjectNode) mapper.readTree(row.settings());
+            ((ObjectNode) restored.path("proposals")).putArray("discarded").add("aus-der-sicherung");
+            store.savePluginSettings(Sp5Plugin.ID, row.settingsVersion(), mapper.writeValueAsString(restored));
+        }
+        assertThat(save.get(10, java.util.concurrent.TimeUnit.SECONDS)).isEqualTo(200);
+        // read after the restore, not before it: nothing of the old state written over the new one
+        assertThat(mapper.readTree(store.plugin(Sp5Plugin.ID).orElseThrow().settings()).path("proposals")
+                .path("discarded").toString()).isEqualTo("[\"aus-der-sicherung\"]");
+    }
+
+    @Test
+    void aPluginWritesOnlyUnderTheLockAgainstARestore() {
+        String before = store.plugin(Sp5Plugin.ID).orElseThrow().settings();
+        ObjectNode changed = mapper.createObjectNode().put("root", "anders");
+        // outside a request that changes data, e.g. in a GET: refused, nothing written
+        assertThat(org.assertj.core.api.Assertions.catchThrowable(() -> host.saveSettings(Sp5Plugin.ID, changed)))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(store.plugin(Sp5Plugin.ID).orElseThrow().settings()).isEqualTo(before);
+        store.writing(() -> {
+            host.saveSettings(Sp5Plugin.ID, changed);
+            return null;
+        });
+        assertThat(store.plugin(Sp5Plugin.ID).orElseThrow().settings()).contains("anders");
     }
 }

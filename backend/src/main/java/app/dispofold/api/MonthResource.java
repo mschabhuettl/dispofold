@@ -33,8 +33,10 @@ import app.dispofold.model.PlanAssignment;
 import app.dispofold.model.PlanStatus;
 import app.dispofold.store.Store;
 import app.dispofold.store.Store.StoredPlan;
+import app.dispofold.store.Writes;
 import io.quarkus.security.identity.SecurityIdentity;
 
+@Writes
 @Path("/api")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)

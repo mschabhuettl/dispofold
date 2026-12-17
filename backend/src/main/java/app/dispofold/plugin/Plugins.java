@@ -45,6 +45,8 @@ public class Plugins {
 
     private final Map<String, Plugin> plugins = new LinkedHashMap<>();
     private final Map<String, Manifest> manifests = new LinkedHashMap<>();
+    /** The version of the settings of every plugin of this program, hidden ones too. */
+    private final Map<String, Integer> settingsVersions = new LinkedHashMap<>();
     private final Store store;
     private final ObjectMapper mapper;
 
@@ -61,6 +63,7 @@ public class Plugins {
             if (plugins.containsKey(p.id())) {
                 throw new IllegalStateException("two plugins with the id " + p.id());
             }
+            settingsVersions.put(p.id(), p.settingsVersion());
             if (!hiddenIds.contains(p.id())) {
                 plugins.put(p.id(), p);
                 manifests.put(p.id(), m);
@@ -110,6 +113,12 @@ public class Plugins {
         return plugins.containsKey(id);
     }
 
+    /** The version of the settings of a plugin this program has (hidden ones too); empty for any other id. */
+    public java.util.OptionalInt settingsVersion(String id) {
+        Integer version = settingsVersions.get(id);
+        return version == null ? java.util.OptionalInt.empty() : java.util.OptionalInt.of(version);
+    }
+
     private boolean enabled(String id) {
         return store.plugin(id).map(PluginRow::enabled).orElse(false);
     }
@@ -123,14 +132,21 @@ public class Plugins {
     public synchronized JsonNode settings(String id) {
         Plugin p = known(id);
         Optional<PluginRow> row = store.plugin(id);
-        int version = row.map(PluginRow::settingsVersion).orElse(0);
-        JsonNode stored = row.map(r -> read(r.settings())).orElseGet(mapper::createObjectNode);
-        if (version >= p.settingsVersion()) {
-            return stored;
+        if (row.map(PluginRow::settingsVersion).orElse(0) >= p.settingsVersion()) {
+            return row.map(r -> read(r.settings())).orElseGet(mapper::createObjectNode);
         }
-        JsonNode migrated = p.migrateSettings(version, stored);
-        store.savePluginSettings(id, p.settingsVersion(), write(migrated));
-        return migrated;
+        // read again and stored under the store's lock, so that a restore does not land between them
+        return store.writing(() -> {
+            Optional<PluginRow> now = store.plugin(id);
+            int version = now.map(PluginRow::settingsVersion).orElse(0);
+            JsonNode stored = now.map(r -> read(r.settings())).orElseGet(mapper::createObjectNode);
+            if (version >= p.settingsVersion()) {
+                return stored;
+            }
+            JsonNode migrated = p.migrateSettings(version, stored);
+            store.savePluginSettings(id, p.settingsVersion(), write(migrated));
+            return migrated;
+        });
     }
 
     public synchronized void saveSettings(String id, JsonNode settings) {

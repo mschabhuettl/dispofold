@@ -83,6 +83,7 @@ public class BeispielPlugin implements Plugin {
 | Ein und aus | `PUT /api/extensions/<id>`; aus heißt: jede Route `404` `plugin.unknown` | `BeispielPluginTest.listedWithItsManifestAndOffByDefault`, `HiddenPluginTest` |
 | Routen | JAX-RS-Ressource unter `/api/plugins/<id>` | `BeispielPluginTest.routesFollowTheRolesOnceOn`, `readersSeeOnlyViewerRoutesAndNothingToSwitch`, `anonymousGets404WhileOffAnd401WhileOn`, `oddSpellingsOfThePathAreClosedToo` |
 | Einstellungen | `PluginHost.settings(id)` und `saveSettings(id, json)`; `settingsVersion()` und `migrateSettings(von, json)` | `BeispielPluginTest.settingsAreMigratedValidatedAndKeptWhenSwitchedOff` |
+| Schreiben gegen das Wiederherstellen | `@ChangesData` an der Ressource: jede Anfrage außer `GET` wartet, solange eine Sicherung eingespielt wird, und liest danach deren Stand; `saveSettings` gilt nur in einer solchen Anfrage | `WritesArchitectureTest.everyChangingRequestHoldsTheLock`; mit den Einstellungen der ausgelieferten Erweiterung die Tests in `plugins/sp5/backend/src/test` |
 | Import | `importSource()` liefert eine `ImportSource`, deren `load(anfrage)` einen `Dataset` und die angewendeten Korrekturen | `BeispielPluginTest.importSourceGoesThroughTheImportPath` |
 | Korrekturdatei | `PluginHost.corrections()`: die kumulierte Korrekturdatei, solange eine geladene Korrekturdatei wartet diese mit den Änderungen aus Dispofold darüber (auch vor dem ersten Import); leer ohne gespeicherten Import und ohne geladene Datei. Ein Import der Quelle, der die angewendeten Korrekturen nennt, übernimmt die geladene Datei | ebenda |
 | Letzter Import | `PluginHost.lastImport(monate)`: die Stammdaten des letzten Imports (mit den Korrekturen, die seine Quelle angewendet hat) und die genannten Monate, wie Dispofold sie jetzt hat; leer vor dem ersten Import | `PluginHostTest.lastImportIsTheBaselineWithThePeriodsAsTheyAreNow` |
@@ -91,7 +92,9 @@ public class BeispielPlugin implements Plugin {
 **Einstellungen** sind JSON, je Erweiterung eine Zeile in der Tabelle `plugin_state`, mit der Version ihrer Form.
 Liest die Erweiterung sie und ist die gespeicherte Version kleiner als `settingsVersion()`, ruft der Kern
 `migrateSettings` (Version 0: noch nie gespeichert, ein leeres Objekt) und speichert das Ergebnis. Ausschalten
-behält sie.
+behält sie. `saveSettings` nimmt der Kern nur in einer Anfrage an eine Ressource mit `@ChangesData` an, die nicht
+`GET` ist; sonst wirft es `IllegalStateException` und speichert nichts. So landet ein Wiederherstellen nie zwischen
+dem, was die Erweiterung gelesen hat, und dem, was sie schreibt.
 
 **Import:** Der Kern stellt `POST /api/import/plugin/<id>` und `…/preview` bereit; der Body ist die Anfrage des
 Import-Formulars der Erweiterung. Der Datensatz läuft durch denselben Weg wie ein hochgeladener: Prüfung, Vorschau,

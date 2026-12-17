@@ -25,11 +25,13 @@ import app.dispofold.importclient.Issue;
 import app.dispofold.model.Dataset;
 import app.dispofold.model.Plan;
 import app.dispofold.store.Store;
+import app.dispofold.store.Writes;
 
 /**
  * Files for outside Dispofold (planners only): the corrections in effect (those applied to the last import and the
  * master data changed since) as a corrections file, and a pseudonymised dataset and plan with a separate key.
  */
+@Writes
 @Path("/api/data")
 @Produces(MediaType.APPLICATION_JSON)
 @RolesAllowed("planner")
