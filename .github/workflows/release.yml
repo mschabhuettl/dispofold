@@ -613,7 +613,7 @@ jobs:
       - name: Signed
         # Required: a release without an update bundle fails. The key reaches only this step.
         if: github.event_name != 'workflow_dispatch'
-        shell: /usr/bin/env -u BASH_ENV -u ENV -u LD_PRELOAD -u LD_LIBRARY_PATH -u LD_AUDIT PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+        shell: /usr/bin/env -u BASH_ENV -u ENV -u LD_PRELOAD -u LD_LIBRARY_PATH -u LD_AUDIT -u GCONV_PATH -u LOCPATH LC_ALL=C PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -S scripts/release/clean-env.py {0}
         env:
           UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
         run: |
@@ -622,7 +622,7 @@ jobs:
           scripts/release/sign-update.sh sign/bundle.json "$public"
       - name: Signed with the throwaway key (dry run)
         if: github.event_name == 'workflow_dispatch'
-        shell: /usr/bin/env -u BASH_ENV -u ENV -u LD_PRELOAD -u LD_LIBRARY_PATH -u LD_AUDIT PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+        shell: /usr/bin/env -u BASH_ENV -u ENV -u LD_PRELOAD -u LD_LIBRARY_PATH -u LD_AUDIT -u GCONV_PATH -u LOCPATH LC_ALL=C PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -S scripts/release/clean-env.py {0}
         run: scripts/release/sign-update.sh sign/bundle.json "$(cat "$RUNNER_TEMP/key/update.pub")" "$RUNNER_TEMP/key/update.key"
       - id: sig
         run: echo "sig-sha256=$(sha256sum sign/bundle.json.sig | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
@@ -1212,6 +1212,7 @@ jobs:
           persist-credentials: false
       - id: gate
         name: Signing key there?
+        shell: /usr/bin/env -u BASH_ENV -u ENV -u LD_PRELOAD -u LD_LIBRARY_PATH -u LD_AUDIT -u GCONV_PATH -u LOCPATH LC_ALL=C PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -S scripts/release/clean-env.py {0}
         env:
           FLATPAK_GPG_KEY: ${{ secrets.FLATPAK_GPG_KEY }}
           OWNER: ${{ github.repository_owner }}
@@ -1263,7 +1264,7 @@ jobs:
           sudo apt-get install -y -qq flatpak ostree
       - name: Repository, signed
         if: steps.gate.outputs.enabled == 'true'
-        shell: /usr/bin/env -u BASH_ENV -u ENV -u LD_PRELOAD -u LD_LIBRARY_PATH -u LD_AUDIT PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+        shell: /usr/bin/env -u BASH_ENV -u ENV -u LD_PRELOAD -u LD_LIBRARY_PATH -u LD_AUDIT -u GCONV_PATH -u LOCPATH LC_ALL=C PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -S scripts/release/clean-env.py {0}
         env:
           FLATPAK_GPG_KEY: ${{ secrets.FLATPAK_GPG_KEY }}
           OWNER: ${{ github.repository_owner }}
@@ -1378,13 +1379,13 @@ jobs:
       - name: rpm signed
         # One of the two steps with the key: only rpmsign runs with it (scripts/release/check-key-jobs.py)
         if: steps.gate.outputs.enabled == 'true' && github.event_name != 'workflow_dispatch'
-        shell: /usr/bin/env -u BASH_ENV -u ENV -u LD_PRELOAD -u LD_LIBRARY_PATH -u LD_AUDIT PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+        shell: /usr/bin/env -u BASH_ENV -u ENV -u LD_PRELOAD -u LD_LIBRARY_PATH -u LD_AUDIT -u GCONV_PATH -u LOCPATH LC_ALL=C PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -S scripts/release/clean-env.py {0}
         env:
           PACKAGES_GPG_KEY: ${{ secrets.PACKAGES_GPG_KEY }}
         run: scripts/release/with-package-key.sh scripts/release/sign-rpm.sh packages/*.rpm
       - name: rpm signed with the throwaway key (dry run)
         if: steps.gate.outputs.enabled == 'true' && github.event_name == 'workflow_dispatch'
-        shell: /usr/bin/env -u BASH_ENV -u ENV -u LD_PRELOAD -u LD_LIBRARY_PATH -u LD_AUDIT PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+        shell: /usr/bin/env -u BASH_ENV -u ENV -u LD_PRELOAD -u LD_LIBRARY_PATH -u LD_AUDIT -u GCONV_PATH -u LOCPATH LC_ALL=C PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -S scripts/release/clean-env.py {0}
         run: |
           PACKAGES_GPG_KEY=$(cat "$RUNNER_TEMP/throwaway.asc") scripts/release/with-package-key.sh \
             scripts/release/sign-rpm.sh packages/*.rpm
@@ -1399,13 +1400,13 @@ jobs:
       - name: Lists signed
         # The other step with the key: only gpg runs with it
         if: steps.gate.outputs.enabled == 'true' && github.event_name != 'workflow_dispatch'
-        shell: /usr/bin/env -u BASH_ENV -u ENV -u LD_PRELOAD -u LD_LIBRARY_PATH -u LD_AUDIT PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+        shell: /usr/bin/env -u BASH_ENV -u ENV -u LD_PRELOAD -u LD_LIBRARY_PATH -u LD_AUDIT -u GCONV_PATH -u LOCPATH LC_ALL=C PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -S scripts/release/clean-env.py {0}
         env:
           PACKAGES_GPG_KEY: ${{ secrets.PACKAGES_GPG_KEY }}
         run: scripts/release/with-package-key.sh scripts/release/sign-sources.sh apt-source site-packages/rpm
       - name: Lists signed with the throwaway key (dry run)
         if: steps.gate.outputs.enabled == 'true' && github.event_name == 'workflow_dispatch'
-        shell: /usr/bin/env -u BASH_ENV -u ENV -u LD_PRELOAD -u LD_LIBRARY_PATH -u LD_AUDIT PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+        shell: /usr/bin/env -u BASH_ENV -u ENV -u LD_PRELOAD -u LD_LIBRARY_PATH -u LD_AUDIT -u GCONV_PATH -u LOCPATH LC_ALL=C PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -S scripts/release/clean-env.py {0}
         run: |
           PACKAGES_GPG_KEY=$(cat "$RUNNER_TEMP/throwaway.asc") scripts/release/with-package-key.sh \
             scripts/release/sign-sources.sh apt-source site-packages/rpm

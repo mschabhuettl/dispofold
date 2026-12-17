@@ -34,7 +34,7 @@ gewählte Ordner ist gleich gespeichert.
 
 ![Der Schritt Ordner, der Ordner gewählt und gefunden](img/echte-daten-02-ordner.png)
 
-So sieht es aus, wenn es geklappt hat: Darunter steht „✓ Ordner …: 40 Personen gefunden“, und **Weiter** ist frei.
+So sieht es aus, wenn es geklappt hat: Darunter steht „✓ Ordner …: 57 Personen gefunden“, und **Weiter** ist frei.
 **Weiter** anklicken.
 
 ## 3. Zur Zuordnung

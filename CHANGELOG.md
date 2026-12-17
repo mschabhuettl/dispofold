@@ -3,7 +3,7 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
-## Unveröffentlicht
+## 0.58.0 (2026-12-17)
 
 **Desktop: Ausgabe und Datenordner.** Unter Einstellungen > Updates steht jetzt unter „Dieses Programm“, welche
 Ausgabe läuft (installiert, portabel, Microsoft Store, Paketverwaltung, Flatpak, AppImage) und in welchem Ordner ihre
@@ -32,9 +32,12 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   und einer ausdrücklichen Bestätigung. Im Desktop-Programm sichert Dispofold vorher die bisherigen Daten im
   Datenordner, auf dem Server verlangt die Seite zuerst eine Sicherung der jetzigen Daten. Jede Fehlermeldung sagt,
   was zu tun ist; fehlt dem Benutzer der Datenbank das Recht, ein Schema anzulegen, steht die Anweisung zum Kopieren
-  da. Die Seite Dateien verweist für eine vollständige Sicherung dorthin.
+  da. Die Seite Dateien verweist für eine vollständige Sicherung dorthin. Im Store-Paket (#58) nennt die Seite den
+  Datenordner und rät, vor dem Deinstallieren eine Sicherung außerhalb davon aufzubewahren; liegen die Daten in der
+  Kopie, die zum Paket gehört, sagt sie dazu, dass Windows diesen Ordner beim Deinstallieren mitlöscht.
 - Anleitung: neue Seite „Sicherung“ (#19, #59): eine Vollsicherung erstellen, prüfen und wiederherstellen, die
-  Meldungen dazu und der Wechsel vom Installer zum Store-Paket unter Windows mit der Vollsicherung. Der Verweis zur
+  Meldungen dazu und der Wechsel vom Installer zum Store-Paket unter Windows mit dem Vergleich der Datenordner und,
+  wenn sie sich unterscheiden, der Vollsicherung. Der Verweis zur
   Anleitung auf der Seite **Sicherung** führt dorthin.
 - Docker-Images: neuer Tag `<major>.<minor>` (zum Beispiel `0.58`) für den neuesten Patch einer Version (siehe
   [docs/betrieb.md](docs/betrieb.md), „Erstinstallation aus der Registry“). Die Images tragen die Angaben der Open

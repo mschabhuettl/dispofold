@@ -156,7 +156,9 @@ function stopView() {
 }
 
 function mayLeave() {
-  return !ctx.isDirty?.() || confirm(t('common.unsavedChanges'));
+  // a view may name what would be lost
+  const dirty = ctx.isDirty?.();
+  return !dirty || confirm(typeof dirty === 'string' ? dirty : t('common.unsavedChanges'));
 }
 
 function defaultMonth(months) {

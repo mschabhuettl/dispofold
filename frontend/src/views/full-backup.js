@@ -5,7 +5,7 @@
 // server is known in advance). Planners only (the route); docs/api.md, "Vollsicherung".
 import { ApiError } from '../lib/api.js';
 import { h, saveBlob } from '../lib/dom.js';
-import { MAX_FILE, MIN_PASSWORD, createdText, duration, passwordProblem, sizeText, tableRows, tooLong } from '../lib/full-backup.js';
+import { MAX_FILE, MIN_PASSWORD, createdText, duration, isPackageCopy, passwordProblem, restoreOutcome, sizeText, tableRows, tooLong } from '../lib/full-backup.js';
 import { t } from '../lib/texts.js';
 
 // the tables of a backup (docs/datenformat.md, "Vollsicherung") in words; an unknown one by its name
@@ -22,9 +22,17 @@ export async function render(root, ctx) {
   const buttons = [];
   const fields = []; // the password fields and the file: they wait too, so a result belongs to what they show
   let running = false;
+  // leaving or reloading while one runs asks first (a restore's answer would be lost)
+  ctx.isDirty = () => running && t('fullBackup.leaveRunning');
   // a backup of the data as they are was downloaded on this page (needed before a restore on a server): creating is
   // downloading, the file is the answer, so this is set once all of it has arrived and is handed to the browser to save
   let savedHere = false;
+  // the store package (GET /api/desktop/info, edition store): its data folder and a backup before uninstalling; that
+  // Windows deletes the folder only for the package's own copy (not the real folder of variant U nor one given with --data)
+  const installed = desktop ? await api.desktopInfo().catch(() => null) : null;
+  const store = installed?.edition === 'store';
+  const storeText = () => (isPackageCopy(installed.dataDir) ? t('fullBackup.store', { dir: installed.dataDir })
+    : t('fullBackup.store.dir', { dir: installed.dataDir }));
 
   /** Runs one action with the running time in status; the other buttons wait meanwhile. */
   async function run(status, runningText, action) {
@@ -78,7 +86,12 @@ export async function render(root, ctx) {
       saveBlob(file.blob, file.filename);
       return { ...file, millis: Date.now() - started };
     });
-    if (!done) return;
+    if (!done) {
+      // the passwords not kept beyond the answer
+      pw.value = '';
+      repeat.value = '';
+      return;
+    }
     savedHere = true;
     pw.value = '';
     repeat.value = '';
@@ -165,6 +178,7 @@ export async function render(root, ctx) {
       h('h3', {}, t('fullBackup.restore.heading')),
       h('p', {}, t('fullBackup.restore.warning')),
       h('p', {}, desktop ? t('fullBackup.restore.auto.desktop') : t('fullBackup.restore.auto.server')),
+      h('p', {}, desktop ? t('fullBackup.restore.others.desktop') : t('fullBackup.restore.others.server')),
       // up to the creating (a hash of its own would leave the page: the address is the route)
       needBackup && h('p', { id: 'backup-restore-need' }, h('strong', {}, t('fullBackup.restore.needBackup'), ' ',
         h('a', { href: '#/fachleute/sicherung', onclick: (e) => { e.preventDefault(); pw.scrollIntoView?.({ block: 'center' }); pw.focus(); } },
@@ -176,19 +190,14 @@ export async function render(root, ctx) {
       if (!confirmBox.checked) return;
       const { file: f, password } = checked;
       const result = await run(status, (seconds) => t('fullBackup.restore.running', { seconds }), async () => {
+        // the file read first: a fault there is one to try again; after sending, no sure answer means look, not retry
         const bytes = new Uint8Array(await f.arrayBuffer());
-        try {
-          return await api.restoreBackup(bytes, password);
-        } catch (e) {
-          // no answer of Dispofold (the connection broken off, a proxy giving up, an unexpected fault): whether the data
-          // were replaced is open, so look at them instead of a second run (503 without a code is refused at the door);
-          // data.outcomeUnknown: Dispofold itself does not know, the data may be replaced in part
-          if (e instanceof ApiError && e.code === 'data.outcomeUnknown') return { unknown: 'partly' };
-          if (e instanceof ApiError && !e.code && [0, 500, 502, 504].includes(e.status)) return { unknown: 'lost' };
-          throw e;
-        }
+        return restoreOutcome(() => api.restoreBackup(bytes, password));
       });
       if (!result) return;
+      // the password not kept beyond the answer
+      checked = null;
+      checkPw.value = '';
       // nothing on the page is current any more: only the way to load it anew
       buttons.forEach((b) => { b.dataset.off = '1'; b.disabled = true; });
       fields.forEach((f) => { f.disabled = true; });
@@ -198,8 +207,12 @@ export async function render(root, ctx) {
         : desktop ? t('fullBackup.restore.outcomeUnknown.desktop') : t('fullBackup.restore.outcomeUnknown.server');
       const done = result.unknown ? h('div.alert.alert-warn', { id: 'backup-restore-unknown', role: 'alert' },
         h('p', {}, unknownText), h('div.toolbar', {}, reload)) : h('div.alert', { id: 'backup-restored', role: 'status' },
-        h('p', {}, t('fullBackup.restore.done', { duration: duration(result.millis ?? 0), created: createdText(result.created) })),
-        result.autoBackup && h('p', {}, t('fullBackup.restore.autoBackup', { file: result.autoBackup })),
+        // the date only when the answer has a readable one (the confirmation is verified and its time)
+        h('p', {}, typeof result.created === 'string' && !Number.isNaN(Date.parse(result.created))
+          ? t('fullBackup.restore.done', { duration: duration(result.millis), created: createdText(result.created) })
+          : t('fullBackup.restore.done.noDate', { duration: duration(result.millis) })),
+        result.autoBackup && h('p', {}, desktop ? t('fullBackup.restore.autoBackup', { file: result.autoBackup })
+          : t('fullBackup.restore.autoBackup.server', { file: result.autoBackup })),
         h('p', {}, desktop ? t('fullBackup.restore.otherPages.desktop') : t('fullBackup.restore.otherPages.server')),
         h('div.toolbar', {}, reload));
       status.replaceChildren(done);
@@ -211,6 +224,7 @@ export async function render(root, ctx) {
 
   root.append(h('div.settings.full-backup', {},
     h('p.muted', {}, t('fullBackup.contents')),
+    store ? h('p.alert.alert-warn', { id: 'backup-store' }, storeText()) : null,
     h('section.section', { 'aria-labelledby': 'h-backup-create' },
       h('h2', { id: 'h-backup-create' }, t('fullBackup.create.heading')),
       h('p.muted', {}, t('fullBackup.create.intro')),

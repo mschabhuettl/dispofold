@@ -76,7 +76,7 @@ CALLS = {("release.yml", "desktop-arm"): "./.github/workflows/desktop-packages.y
 FILES = {
     "backend/pom.xml", "docs/release.md", "flatpak/dispofold.gpg", "flatpak/publish-remote.sh",
     "packaging/repo/dispofold-packages.asc", "packaging/repo/dispofold.repo", "packaging/repo/dispofold.sources",
-    "scripts/ci/apt-sources.sh", "scripts/release/check-release-packages.sh",
+    "scripts/ci/apt-sources.sh", "scripts/release/check-release-packages.sh", "scripts/release/clean-env.py",
     "scripts/release/apt-repo.sh", "scripts/release/rpm-repo.sh", "scripts/release/check-release-sources.sh", "scripts/release/check-update-zip.py", "scripts/release/image-tags.sh",
     "scripts/release/mirror-rpm-source.sh", "scripts/release/package-sources.sh",
     "scripts/release/probe-artifacts.sh", "scripts/release/probe-cleanup.sh", "scripts/release/publish-release.sh",
@@ -105,9 +105,11 @@ SIBLING = re.compile(r"""(?:\$\{?HERE\}?|\$\(dirname "\$0"\))"?/([A-Za-z0-9_.-]+
 RUNS_FILE = re.compile(r"\b(chmod|eval|exec)\b|(^|[;&|(`]|\$\()\s*(\.|source)\s+\S|(^|[;&|(`]|\$\()\s*\./|"
                        r"(^|[\s;&|(`]|\$\()[\"']?(/usr)?(/bin/)?(bash|sh|zsh|dash|python3?|perl|node|ruby)\b[\"']?"
                        r"(?!\s+-I\s+-c\s+')")
+# the shell of every step with a key of KEYS: bash with only the variables of scripts/release/clean-env.py (issue #72)
+CLEAN = ("/usr/bin/env -u BASH_ENV -u ENV -u LD_PRELOAD -u LD_LIBRARY_PATH -u LD_AUDIT -u GCONV_PATH -u LOCPATH "
+         "LC_ALL=C PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -S scripts/release/clean-env.py {0}")
 # the shells a step of a job with a key or write access may name
-SHELLS = {"bash", "/usr/bin/env -u BASH_ENV -u ENV -u LD_PRELOAD -u LD_LIBRARY_PATH -u LD_AUDIT "
-          "PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/bash --noprofile --norc -e -o pipefail {0}"}
+SHELLS = {"bash", CLEAN}
 BUILD = re.compile(r"mvnw|\bmvn\b|fetch-maven|scripts/desktop/package\.sh|\bnpm\b|\bnpx\b|\byarn\b|\bpnpm\b|"
                    r"\bcargo\b|\bgradle|\bmake\b|pip install|\bjava\b|JAVA_HOME|\.jar\b|docker (buildx )?build|"
                    r"buildx bake|build-push-action|flatpak-builder|snapcraft|setup-(java|node|python)")
@@ -270,9 +272,15 @@ def write_access(wf):
         if name in signing or allowed is not None and "build" not in allowed:
             problems += entry_points(where, wf.name, name, body)
         for i, l in enumerate(code):
-            if m := re.match(r"^(\s*)- ", l):
+            if m := re.match(r"^(\s*)-(\s|$)", l):
                 step = [l] + list(itertools.takewhile(
                     lambda x: not x.strip() or len(x) - len(x.lstrip()) > len(m.group(1)), code[i + 1:]))
+                keyed = {(k.group(1) or k.group(3)).upper() for x in step for k in NAMED.finditer(x)} & set(KEYS)
+                # shell: as a key of the step itself, not deeper (the keys of a step are two columns right of its -)
+                at = len(m.group(1)) + 2
+                own = re.compile(" " * (at - 2) + r"-\s+shell:|" + " " * at + "shell:")
+                if keyed and not any(own.match(x) and value(x) == CLEAN for x in step):
+                    problems.append(f"{where}: a step with {', '.join(sorted(keyed))} without the shell CLEAN")
                 if any(re.search(r"\buses:\s*[\"']?actions/checkout@", x) for x in step) and \
                         not any(re.match(r"^\s*persist-credentials:\s*false\b", x) for x in step):
                     problems.append(f"{where}: a checkout without persist-credentials: false")
@@ -375,7 +383,7 @@ def maven_caches(wf, shipping):
 def self_test():
     """Each planted use is found; the allowed one passes."""
     ok_job = ("jobs:\n  package-repo:\n    permissions:\n      contents: write\n    steps:\n      - env:\n"
-              "          K: ${{ secrets.PACKAGES_GPG_KEY }}\n")
+              "          K: ${{ secrets.PACKAGES_GPG_KEY }}\n        shell: " + CLEAN + "\n")
     read = "    permissions:\n      contents: read\n"
     W = "    permissions:\n      contents: write\n"
     cases = {
@@ -460,7 +468,7 @@ def self_test():
         "setup-java's Maven cache in the CI": ("ci.yml", "jobs:\n  b:\n    steps:\n"
             "      - uses: actions/setup-java@abc\n        with:\n          cache: maven\n", False),
         "the update key in its job and step": ("release.yml", ok_job + "  update-sign:\n" + read + "    steps:\n"
-            "      - env:\n          K: ${{ secrets.UPDATE_SIGNING_KEY }}\n", False),
+            "      - env:\n          K: ${{ secrets.UPDATE_SIGNING_KEY }}\n        shell: " + CLEAN + "\n", False),
         "the update key in a job that builds": ("release.yml", ok_job + "  desktop-linux:\n" + read +
             "    steps:\n      - env:\n          K: ${{ secrets.UPDATE_SIGNING_KEY }}\n", True),
         "the update key in another workflow": ("desktop-packages.yml", "jobs:\n  update-sign:\n    steps:\n"
@@ -543,6 +551,18 @@ def self_test():
             "    steps:\n      - run: scripts/release/build-all.sh\n      - env:\n"
             "          K: ${{ secrets.UPDATE_SIGNING_KEY }}\n        run: scripts/release/sign-update.sh x y\n",
             "names scripts/release/build-all.sh, not a file of FILES"),
+        "the update key in a step without the shell CLEAN": ("release.yml", ok_job + "  update-sign:\n" + read +
+            "    steps:\n      - shell: bash\n        env:\n          K: ${{ secrets.UPDATE_SIGNING_KEY }}\n"
+            "        run: scripts/release/sign-update.sh x y\n",
+            "a step with UPDATE_SIGNING_KEY without the shell CLEAN"),
+        "the shell CLEAN under env of a step with the update key": ("release.yml", ok_job + "  update-sign:\n" +
+            read + "    steps:\n      - env:\n          K: ${{ secrets.UPDATE_SIGNING_KEY }}\n          shell: " + CLEAN
+            + "\n        run: scripts/release/sign-update.sh x y\n",
+            "a step with UPDATE_SIGNING_KEY without the shell CLEAN"),
+        "a step with the update key after a bare dash": ("release.yml", ok_job + "  update-sign:\n" + read +
+            "    steps:\n      -\n        env:\n          K: ${{ secrets.UPDATE_SIGNING_KEY }}\n"
+            "        run: scripts/release/sign-update.sh x y\n",
+            "a step with UPDATE_SIGNING_KEY without the shell CLEAN"),
         "a local action next to the update key": ("release.yml", ok_job + "  update-sign:\n" + read +
             "    steps:\n      - uses: ./.github/actions/build\n", "not an action of ACTIONS"),
         "a call from the job with the update key": ("release.yml", ok_job + "  update-sign:\n" + read +
