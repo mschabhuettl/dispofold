@@ -1,0 +1,214 @@
+# Measurement on this test branch: the Store package (variant V, test identity of the CI, throwaway certificate) on a
+# computer where the setup already keeps data in %LOCALAPPDATA%\Dispofold. Which data does the package see, where do
+# its writes land, what does /api/desktop/info say, and what is left after the package is removed. Demo data only;
+# the artifact holds reports and file lists, no databases and no backups.
+name: E2E store beside setup
+
+on:
+  push:
+    branches: [win81-e2e]
+    paths: [.github/workflows/e2e-store-beside-setup.yml]
+  workflow_dispatch:
+    inputs:
+      ci-run:
+        description: id of the CI run whose windows-setup (setup and portable ZIP) is used
+        required: false
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  CI_RUN: ${{ inputs.ci-run || '49992181430' }}
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  MS_PACKAGE_IDENTITY_NAME: Dispofold.TestPackageNameOfFiftyCharactersForPaths
+  MS_PUBLISHER_ID: CN=Dispofold Test
+  MS_PUBLISHER_DISPLAY_NAME: Dispofold Test
+
+jobs:
+  measure:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Setup installed silently
+        shell: pwsh
+        run: |
+          gh run download $env:CI_RUN -n windows-setup -D windows-out
+          if ($LASTEXITCODE -ne 0) { throw 'download failed' }
+          Get-ChildItem windows-out | ForEach-Object { "$($_.Name) $((Get-FileHash $_.FullName).Hash)" }
+          $p = Start-Process -Wait -PassThru windows-out\Dispofold-0.0.0-windows-setup.exe -ArgumentList '/S'
+          if ($p.ExitCode -ne 0) { throw "setup exit code $($p.ExitCode)" }
+          New-Item -ItemType Directory "$env:RUNNER_TEMP\m" | Out-Null
+      - name: Measuring script
+        shell: pwsh
+        run: |
+          @'
+          import base64, hashlib, hmac, json, os, queue, subprocess, sys, threading, time, urllib.request, urllib.error
+          P, B = "folder-password-demo-2026", "backup-password-demo-2026"
+          LOCAL = os.environ["LOCALAPPDATA"]
+
+          class App:
+              def __init__(self, program, log):
+                  self.program, self.log, self.secret, self.lines = program, log, os.urandom(32), queue.Queue()
+              def start(self):
+                  java = os.path.join(self.program, "runtime", "bin", "javaw.exe")
+                  jar = os.path.join(self.program, "app", "dispofold-launcher.jar")
+                  self.err = open(self.log, "ab")
+                  self.p = subprocess.Popen([java, "-jar", jar, "--shell", "--program-dir", self.program], cwd=self.program,
+                                            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.err)
+                  threading.Thread(target=self.read, daemon=True).start()
+                  self.send({"type": "hello", "secret": base64.b64encode(self.secret).decode(), "protocol": 1})
+                  seen = []
+                  while True:
+                      m = self.lines.get(timeout=600)
+                      seen.append({k: m.get(k) for k in ("type", "firstStart", "error", "code")})
+                      if m["type"] == "needPassword" and not m.get("error"):
+                          self.send({"type": "unlock", "password": P})
+                      elif m["type"] == "ready":
+                          self.port = m["port"]
+                          self.session = base64.b64encode(hmac.new(self.secret, ("session|" + m["nonce"]).encode(), hashlib.sha256).digest()).decode()
+                          return True, seen
+                      elif m["type"] in ("needPassword", "failed", "locked", "exit"):
+                          return False, seen
+              def read(self):
+                  for raw in self.p.stdout:
+                      try:
+                          self.lines.put(json.loads(raw))
+                      except ValueError:
+                          pass
+                  self.lines.put({"type": "exit"})
+              def send(self, m):
+                  self.p.stdin.write((json.dumps(m) + "\n").encode()); self.p.stdin.flush()
+              def req(self, method, path, body=None, headers=None, raw=False):
+                  h = {"X-Dispofold-Session": self.session}
+                  data = None
+                  if isinstance(body, bytes):
+                      data, h["Content-Type"] = body, "application/octet-stream"
+                  elif body is not None:
+                      data, h["Content-Type"] = json.dumps(body).encode(), "application/json"
+                  h.update(headers or {})
+                  r = urllib.request.Request(f"http://127.0.0.1:{self.port}{path}", data=data, headers=h, method=method)
+                  try:
+                      with urllib.request.urlopen(r, timeout=600) as resp:
+                          b = resp.read()
+                          return resp.status, b if raw else (json.loads(b) if b else None)
+                  except urllib.error.HTTPError as e:
+                      return e.code, e.read()[:300].decode(errors="replace")
+              def stop(self):
+                  try:
+                      self.send({"type": "quit"}); self.p.stdin.close()
+                  except OSError:
+                      pass
+                  code = self.p.wait(timeout=300); self.err.close(); return code
+
+          def strip(v):
+              if isinstance(v, dict):
+                  return {k: strip(x) for k, x in v.items() if k not in ("revision", "importedRevision")}
+              return [strip(x) for x in v] if isinstance(v, list) else v
+
+          def fingerprint(a):
+              _, ds = a.req("GET", "/api/dataset"); _, rules = a.req("GET", "/api/rules"); _, months = a.req("GET", "/api/months")
+              return {"people": len(ds.get("people", [])), "dataset": hashlib.sha256(json.dumps(strip(ds), sort_keys=True).encode()).hexdigest()[:16],
+                      "minFreeSundays": rules.get("minFreeSundays"), "months": months}
+
+          def files():
+              out = {}
+              for name, root in (("real", os.path.join(LOCAL, "Dispofold")), ("copy", os.path.join(LOCAL, "Packages", os.environ.get("pfn", "-"), "LocalCache", "Local", "Dispofold"))):
+                  rows = []
+                  for d, _, fs in os.walk(root):
+                      if os.path.relpath(d, root).split(os.sep)[0] in ("app", "runtime"):
+                          continue
+                      for f in fs:
+                          st = os.stat(os.path.join(d, f))
+                          rows.append([os.path.relpath(os.path.join(d, f), root), st.st_size, int(st.st_mtime), st.st_ino])
+                  out[name] = sorted(rows)
+              return out
+
+          mode, out = sys.argv[1], sys.argv[2]
+          r = {"mode": mode}
+          try:
+              if mode == "files":
+                  r["files"] = files()
+              else:
+                  a = App(sys.argv[3], out + ".launcher.log")
+                  ok, r["seen"] = a.start()
+                  if ok:
+                      r["info"] = a.req("GET", "/api/desktop/info")[1]
+                      if mode == "seed":
+                          r["demo"] = a.req("POST", "/api/import/demo?replace=true")[0]
+                          _, rules = a.req("GET", "/api/rules"); rules["minFreeSundays"] = 3
+                          r["rules"] = a.req("PUT", "/api/rules", rules)[0]
+                      r["before"] = fingerprint(a)
+                      if mode == "package":
+                          s, file = a.req("POST", "/api/backup", {"password": B}, raw=True)
+                          r["backup"] = [s, len(file) if isinstance(file, bytes) else file]
+                          s, b = a.req("POST", "/api/backup/restore", file, {"Dispofold-Password": base64.b64encode(B.encode()).decode()})
+                          r["restore"] = [s, b.get("autoBackup") if isinstance(b, dict) else b]
+                          _, rules = a.req("GET", "/api/rules"); rules["minFreeSundays"] = 4
+                          r["rules"] = a.req("PUT", "/api/rules", rules)[0]
+                          r["after"] = fingerprint(a)
+                          r["infoAfter"] = a.req("GET", "/api/desktop/info")[1]
+                  r["exit"] = a.stop()
+          except Exception as e:
+              r["error"] = repr(e)
+          json.dump(r, open(out + ".tmp", "w"), indent=1)
+          os.replace(out + ".tmp", out)
+          print(json.dumps(r)[:3000])
+          '@ | Set-Content -Encoding utf8 "$env:RUNNER_TEMP\measure.py"
+          "python=$((Get-Command python).Source)" | Add-Content $env:GITHUB_ENV
+      - name: A, the setup with demo data in its own folder
+        shell: pwsh
+        run: |
+          python "$env:RUNNER_TEMP\measure.py" seed "$env:RUNNER_TEMP\m\1-setup.json" (Join-Path $env:LOCALAPPDATA 'Dispofold')
+          python "$env:RUNNER_TEMP\measure.py" files "$env:RUNNER_TEMP\m\1-files.json"
+      - name: Store package variant V, signed with a throwaway certificate and installed
+        shell: pwsh
+        run: |
+          ./scripts/desktop/msix.ps1 -Zip windows-out\Dispofold-0.0.0-windows-portable.zip -Version 0.0.0 -Out "$env:RUNNER_TEMP\Dispofold.msix" -Variant V
+          $cert = New-SelfSignedCertificate -Type Custom -Subject $env:MS_PUBLISHER_ID -KeyUsage DigitalSignature `
+            -FriendlyName 'Dispofold MSIX test' -CertStoreLocation Cert:\CurrentUser\My `
+            -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
+          Export-Certificate -Cert $cert -FilePath "$env:RUNNER_TEMP\test.cer" | Out-Null
+          Import-Certificate -FilePath "$env:RUNNER_TEMP\test.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          $sdk = (Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\10.*\x64\signtool.exe' | Sort-Object FullName | Select-Object -Last 1).DirectoryName
+          & "$sdk\signtool.exe" sign /fd SHA256 /sha1 $cert.Thumbprint /s My "$env:RUNNER_TEMP\Dispofold.msix"
+          if ($LASTEXITCODE -ne 0) { throw "signtool exit code $LASTEXITCODE" }
+          Add-AppxPackage "$env:RUNNER_TEMP\Dispofold.msix"
+          $app = Get-AppxPackage $env:MS_PACKAGE_IDENTITY_NAME
+          if (-not $app) { throw 'not installed' }
+          "install=$($app.InstallLocation)", "pfn=$($app.PackageFamilyName)" | Add-Content $env:GITHUB_ENV
+          "$($app.PackageFullName) $($app.InstallLocation)"
+      - name: B, the package started inside its container, without --data
+        shell: pwsh
+        run: |
+          $out = "$env:RUNNER_TEMP\m\2-package.json"
+          Invoke-CommandInDesktopPackage -PackageFamilyName $env:pfn -AppId Dispofold -Command $env:python `
+            -Args "`"$env:RUNNER_TEMP\measure.py`" package `"$out`" `"$env:install`""
+          for ($i = 0; $i -lt 600 -and -not (Test-Path $out); $i++) { Start-Sleep 1 }
+          if (-not (Test-Path $out)) { throw "no result from inside the package after $i s" }
+          Get-Content -Raw $out
+          python "$env:RUNNER_TEMP\measure.py" files "$env:RUNNER_TEMP\m\2-files.json"
+      - name: C, the setup started again
+        shell: pwsh
+        run: |
+          python "$env:RUNNER_TEMP\measure.py" check "$env:RUNNER_TEMP\m\3-setup.json" (Join-Path $env:LOCALAPPDATA 'Dispofold')
+          python "$env:RUNNER_TEMP\measure.py" files "$env:RUNNER_TEMP\m\3-files.json"
+      - name: D, the package removed
+        shell: pwsh
+        run: |
+          Remove-AppxPackage (Get-AppxPackage $env:MS_PACKAGE_IDENTITY_NAME).PackageFullName
+          python "$env:RUNNER_TEMP\measure.py" files "$env:RUNNER_TEMP\m\4-files.json"
+          python "$env:RUNNER_TEMP\measure.py" check "$env:RUNNER_TEMP\m\5-setup.json" (Join-Path $env:LOCALAPPDATA 'Dispofold')
+      - name: Report and file lists (no databases, no backups)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: e2e-store-beside-setup
+          path: |
+            ${{ runner.temp }}/m/*.json
+            ${{ runner.temp }}/m/*.log
+          retention-days: 7
