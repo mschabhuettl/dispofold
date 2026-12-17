@@ -62,24 +62,27 @@ ist.
      Passwort im Datenordner, im Ordner `daten/vollsicherungen`, als
      `Dispofold-Sicherung-JJJJ-MM-TT-HHMM-vor-Wiederherstellen.dfsicherung`. Dispofold behält davon die neuesten 5.
      Von dort lassen sie sich genauso wiederherstellen.
-   - Am Server legt Dispofold vorher keine Sicherung an. Deshalb zuerst oben auf derselben Seite eine Sicherung
-     der jetzigen Daten erstellen, herunterladen und die Datei aufbewahren. Bis diese Sicherung heruntergeladen ist,
+   - Ob der Server vorher selbst eine Sicherung anlegt, hängt von seiner Einrichtung ab. Deshalb zuerst oben auf
+     derselben Seite eine Sicherung der jetzigen Daten erstellen, herunterladen und die Datei aufbewahren. Bis diese Sicherung heruntergeladen ist,
      steht da „Erst die jetzigen Daten sichern und herunterladen“, und das Häkchen lässt sich nicht setzen.
-3. Das Häkchen „Ja, alle Daten durch diese Sicherung vom … ersetzen“ setzen (mit dem Datum der Sicherung).
-4. **Alle Daten ersetzen** wählen. Die Seite zeigt, seit wie vielen Sekunden es läuft. Bitte warten und Dispofold
+3. Andere offene Fenster mit Dispofold schließen; am Server allen Bescheid geben, die gerade damit arbeiten, auch
+   anderen Nutzerinnen und Nutzern: speichern und Dispofold schließen. Änderungen aus einem Fenster, das schon vor dem
+   Wiederherstellen offen war, lehnt Dispofold danach meist ab; manche Änderungen im Dienstplan nimmt es aber an, und
+   sie ändern dann den wiederhergestellten Plan.
+4. Das Häkchen „Ja, alle Daten durch diese Sicherung vom … ersetzen“ setzen (mit dem Datum der Sicherung).
+5. **Alle Daten ersetzen** wählen. Die Seite zeigt, seit wie vielen Sekunden es läuft. Bitte warten und Dispofold
    nicht schließen.
-5. Danach meldet die Seite, von welchem Tag die Daten jetzt sind, und im Programm am eigenen Rechner, wo die
-   bisherigen Daten liegen. **Neu laden** wählen.
-   - Im Programm am eigenen Rechner auch andere offene Fenster mit Dispofold neu laden: Dort noch nicht
-     Gespeichertes nimmt Dispofold nicht mehr an.
-   - Am Server arbeiten alle anderen, die gerade angemeldet sind, auch andere Nutzerinnen und Nutzer, mit dem alten
-     Stand weiter, bis sie Dispofold neu laden; was sie noch nicht gespeichert haben, nimmt Dispofold nicht mehr an.
-     Deshalb allen Bescheid geben, am besten schon vor dem Wiederherstellen.
+6. Danach meldet die Seite, von welchem Tag die Daten jetzt sind, und wo die bisherigen Daten liegen, wenn Dispofold
+   sie selbst gesichert hat. **Neu laden** wählen.
+   - Im Programm am eigenen Rechner auch jedes andere Fenster mit Dispofold neu laden, das noch offen ist, bevor dort
+     weitergearbeitet wird.
+   - Am Server sehen alle anderen, die gerade angemeldet sind, den alten Stand, bis sie Dispofold neu laden. Deshalb
+     allen Bescheid geben: erst neu laden, dann weiterarbeiten.
 
 Scheitert etwas beim Wiederherstellen, bleiben die bisherigen Daten unverändert. Während Dispofold die Daten
 ersetzt, warten Änderungen von anderen Seiten bis zu 30 Sekunden; danach speichert Dispofold sie nicht und bittet,
-die Seite neu zu laden. Bricht die Verbindung ab, während die Daten ersetzt werden, ist offen, ob das
-Wiederherstellen fertig wurde: dann nicht noch einmal starten, sondern die Seite neu laden und nachsehen, welche
+die Seite neu zu laden. Bricht die Verbindung ab, während die Daten ersetzt werden, oder kommt keine vollständige Antwort, ist
+offen, ob das Wiederherstellen fertig wurde: dann nicht noch einmal starten, sondern die Seite neu laden und nachsehen, welche
 Daten da sind; erst wenn noch die alten da sind, noch einmal wiederherstellen. Kann Dispofold selbst nicht
 feststellen, ob gespeichert wurde, können die Daten schon teilweise ersetzt sein: die Seite neu laden und prüfen,
 ob die Daten stimmen; stimmen sie nicht, die Sicherung der bisherigen Daten aus Schritt 2 einspielen. Bis das
@@ -102,7 +105,7 @@ Wiederherstellen auf den eigenen Stand.
 | Gerade läuft eine andere Sicherung, Prüfung oder Änderung der Daten. | Es läuft immer nur eine Sicherung, Prüfung oder Wiederherstellung | gleich noch einmal versuchen |
 | Ein Plan wird gerade berechnet. … | Während einer Planung lässt sich nicht wiederherstellen | die Planung abwarten oder im Dienstplan stoppen, dann noch einmal |
 | Im Ordner für Sicherungen (…) ist kein Platz mehr. | Für die Datei ist auf dem Rechner oder Server kein Platz; im Programm am eigenen Rechner auch für die Sicherung der bisherigen Daten vor dem Wiederherstellen (geändert wurde dann nichts) | im genannten Ordner Platz schaffen (eine Sicherung braucht bis 1 GiB, das Wiederherstellen kurz mehr) und noch einmal versuchen; am Server die IT fragen |
-| Auf das Wiederherstellen kam keine eindeutige Antwort, etwa weil die Verbindung abbrach. Ob das Wiederherstellen fertig wurde, ist offen. … | Beim Wiederherstellen kam keine Antwort mehr: die Verbindung brach ab oder ein Proxy gab auf | **Neu laden** und nachsehen, welche Daten da sind; erst wenn noch die alten da sind, noch einmal wiederherstellen |
+| Auf das Wiederherstellen kam keine eindeutige Antwort, etwa weil die Verbindung abbrach. Ob das Wiederherstellen fertig wurde, ist offen. … | Beim Wiederherstellen kam keine Antwort mehr, die bestätigt, dass es fertig ist: die Verbindung brach ab, ein Proxy gab auf, die Antwort kam unvollständig an, oder im Programm am eigenen Rechner erreichte das Fenster Dispofold nicht | **Neu laden** und nachsehen, welche Daten da sind; erst wenn noch die alten da sind, noch einmal wiederherstellen |
 | Ob das Wiederherstellen gespeichert wurde, ist unklar. Die Daten können schon teilweise ersetzt sein. … | Dispofold selbst konnte nicht feststellen, ob gespeichert wurde; außer **Neu laden** ist alles aus | **Neu laden** und prüfen, ob die Daten stimmen; stimmen sie nicht, die Sicherung der bisherigen Daten einspielen (am Server die, die vor dem Wiederherstellen auf dieser Seite heruntergeladen wurde; im Programm am eigenen Rechner die, die Dispofold vor dem Wiederherstellen automatisch angelegt hat); bis das geprüft ist, nicht weiterarbeiten |
 | Gerade werden Daten aus einer Sicherung wiederhergestellt. … | Eine Änderung kam, während jemand wiederherstellte; sie ist nicht gespeichert | die Seite neu laden und die Änderung danach noch einmal machen |
 | Die Sicherung der bisherigen Daten ließ sich nicht schreiben. | Im Programm am eigenen Rechner: der Datenordner ist voll oder schreibgeschützt; geändert wurde nichts | im Datenordner Platz schaffen oder seine Schreibrechte prüfen, dann noch einmal |
@@ -128,6 +131,7 @@ Vollsicherung hinüber. Beide Programme brauchen dafür mindestens die Version 0
 5. Erst danach den alten Installer deinstallieren (Windows: Einstellungen, Apps). Bis dahin bleiben seine Daten
    unberührt.
 
-Im Store-Paket gehören die Daten zum Paket: Windows löscht sie, wenn das Store-Paket deinstalliert wird. Vor dem
+Im Store-Paket liegen die Daten in der Regel in einer Kopie, die zum Paket gehört: Windows löscht sie, wenn das
+Store-Paket deinstalliert wird. Dann nennt die Seite **Sicherung** diesen Datenordner und sagt es. Vor dem
 Deinstallieren oder einem Wechsel des Rechners deshalb immer zuerst eine Sicherung erstellen und die Datei außerhalb
 des Programms aufbewahren.

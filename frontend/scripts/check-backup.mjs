@@ -285,6 +285,14 @@ try {
   await restoreOpen('the window without the backend (502 desktop.unreachable)');
   await restoreAnswer('x', { status: 503, contentType: 'text/plain', body: 'Service Unavailable' });
   await restoreOpen('503 without a code');
+  // a server set up with a folder for its own backup before a restore (dispofold.backup.auto-dir) names that file
+  await restoreAnswer('x', { status: 200, contentType: 'application/json',
+    body: JSON.stringify({ verified: true, millis: 900, created: '2027-01-05T10:00:00Z', autoBackup: 'Dispofold-Sicherung-2027-01-06-0900-vor-Wiederherstellen.dfsicherung' }) });
+  await page.waitForSelector('#backup-restored');
+  check('restored on a server with its own backup before: that file in its folder for backups, not the desktop folder',
+    /Der Server hat die bisherigen Daten außerdem als Dispofold-Sicherung-2027-01-06-0900-vor-Wiederherstellen\.dfsicherung in seinem Ordner für Sicherungen abgelegt/.test(await text('#backup-restored'))
+    && !/daten\/vollsicherungen/.test(await text('#backup-restored')), await text('#backup-restored'));
+  await page.unroute('**/api/backup/restore');
   await context.close();
 
   // the desktop program: the backup of the replaced data, no backup needed first

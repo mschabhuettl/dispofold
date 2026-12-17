@@ -1,5 +1,6 @@
 // The full backup in one encrypted file (docs/api.md, "Vollsicherung"): the rules for the password of a new backup,
 // the password header of a check or restore, and what the page says about a result.
+import { ApiError } from './api.js';
 
 /** As the server: at least 12 characters (code points) for a new backup; a check or restore asks for no minimum. */
 export const MIN_PASSWORD = 12;
@@ -53,3 +54,29 @@ export function sizeText(bytes) {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   return `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
 }
+
+/**
+ * The outcome of a restore, sent by call (the file read before, so a fault reading it stays one to try again): the
+ * answer only if it confirms the restore (verified, with its time). Anything else after sending says nothing sure:
+ * { unknown: 'partly' } if Dispofold itself does not know (data.outcomeUnknown, the data may be replaced in part),
+ * { unknown: 'lost' } for an answer cut off or without the confirmation, a body that could not be read, no connection,
+ * the window without the backend (desktop.unreachable) or a server error without a code. A coded refusal before
+ * anything changed is thrown, to show and to try again.
+ */
+export async function restoreOutcome(call) {
+  let answer;
+  try {
+    answer = await call();
+  } catch (e) {
+    if (!(e instanceof ApiError)) return { unknown: 'lost' };
+    if (e.code === 'data.outcomeUnknown') return { unknown: 'partly' };
+    if (e.code === 'desktop.unreachable' || (!e.code && (e.status === 0 || e.status >= 500))) return { unknown: 'lost' };
+    throw e;
+  }
+  const confirmed = answer && typeof answer === 'object' && answer.verified === true && Number.isFinite(answer.millis);
+  return confirmed ? answer : { unknown: 'lost' };
+}
+
+/** The data folder is the store package's own copy (Windows deletes it with the package), as GET /api/desktop/info
+ * names it only when that copy exists; not the real folder of variant U nor a folder given with --data. */
+export const isPackageCopy = (dataDir) => /\\Packages\\[^\\]+\\LocalCache\\Local\\/i.test(dataDir ?? '');
