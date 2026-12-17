@@ -31,8 +31,9 @@ import io.quarkus.arc.ClientProxy;
 import io.quarkus.test.junit.QuarkusTest;
 
 /**
- * A transaction of the store whose rollback fails leaves nothing half written: given back to the pool as it is, the
- * connection would get its auto-commit again, which commits what is open.
+ * A write of the store that fails after its first statement: rolled back, or when the rollback fails its connection
+ * closed, as given back to the pool as it is, the connection would get its auto-commit again, which commits what is
+ * open. Each case here measures what stays in the database.
  */
 @QuarkusTest
 class StoreRollbackTest {
@@ -117,11 +118,49 @@ class StoreRollbackTest {
     }
 
     @Test
-    void fiftyClosedConnectionsLeaveThePoolWorkingAndNoSessionBehind() throws Exception {
+    void aTransactionWhoseRollbackThrowsAnErrorCommitsNothingHalfAndTheCauseStays() throws Exception {
+        fail(Fault.ROLLBACK_ERROR);
+        assertThatThrownBy(() -> store.transaction(() -> {
+            store.savePeriod(period("2041-10"));
+            throw new IllegalStateException("after the first write");
+        })).hasMessage("after the first write");
+        assertThat(FailingConnections.freshCount("select count(*) from period where ym = '2041-10'")).isZero();
+        dropped();
+    }
+
+    @Test
+    void aTransactionWhoseCommitFailsCommitsNothing() throws Exception {
+        fail(Fault.COMMIT);
+        assertThatThrownBy(() -> store.transaction(() -> store.savePeriod(period("2041-08"))))
+                .isInstanceOf(IllegalStateException.class).hasRootCauseMessage("commit fails for the test");
+        assertThat(FailingConnections.freshCount("select count(*) from period where ym = '2041-08'")).isZero();
+    }
+
+    @Test
+    void aMonthWhosePlanThrowsAnErrorIsNotSavedWithoutIt() throws Exception {
+        fail(Fault.PLAN_ERROR);
+        assertThatThrownBy(() -> store.savePeriod(period("2041-07"), null, plan("2041-07"), 0, 0))
+                .isInstanceOf(FailingConnections.InjectedError.class);
+        assertThat(FailingConnections.freshCount("select count(*) from period where ym = '2041-07'")).isZero();
+    }
+
+    @Test
+    void aPluginStateWhoseWriteAndRollbackFailDropsTheConnection() throws Exception {
+        fail(Fault.PLUGIN_STATE_WRITE, Fault.ROLLBACK_BEFORE);
+        assertThatThrownBy(() -> store.setPluginEnabled("test-rollback", true)).isInstanceOf(RuntimeException.class);
+        assertThat(FailingConnections.freshCount("select count(*) from plugin_state where id = 'test-rollback'"))
+                .isZero();
+        dropped();
+    }
+
+    @Test
+    void moreClosedConnectionsThanThePoolHoldsLeaveItWorkingAndNoSessionBehind() throws Exception {
         store.savePeriod(period("2041-09"));
         long before = FailingConnections.sessions();
+        // past the connections of the pool: a connection that did not come back would show
+        int times = pool.getConfiguration().connectionPoolConfiguration().maxSize() + 10;
         fail(Fault.ROLLBACK_BEFORE);
-        for (int i = 0; i < 50; i++) {
+        for (int i = 0; i < times; i++) {
             assertThatThrownBy(() -> store.transaction(() -> {
                 store.savePeriod(period("2041-09"));
                 throw new IllegalStateException("forced");
@@ -132,9 +171,8 @@ class StoreRollbackTest {
                     .isPresent();
         }
         ClientProxy.unwrap(store).dataSource = was;
-        // fifty: more than the 20 connections of the pool (max-size by default)
         store.savePeriod(period("2041-09"));
-        assertThat(broken).hasSize(50);
+        assertThat(broken).hasSize(times);
         await().atMost(Duration.ofSeconds(10)).until(() -> FailingConnections.sessions() <= before);
     }
 

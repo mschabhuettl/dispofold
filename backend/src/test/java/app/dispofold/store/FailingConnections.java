@@ -37,8 +37,25 @@ public final class FailingConnections {
         INSERT,
         /** Writing a plan fails. */
         PLAN_WRITE,
+        /** Writing a plan throws an {@link InjectedError}. */
+        PLAN_ERROR,
+        /** The rollback throws an {@link InjectedError} before it takes anything back. */
+        ROLLBACK_ERROR,
+        /** The commit fails before it commits anything. */
+        COMMIT,
+        /** Every batch fails, as when the connection breaks while loading a backup. */
+        BATCH,
+        /** Writing the state of a plugin fails. */
+        PLUGIN_STATE_WRITE,
         /** A drop of a schema fails, all but the first one. */
         DROP_AFTER_FIRST
+    }
+
+    /** An error (not an exception) of the tests, as an OutOfMemoryError would come. */
+    public static final class InjectedError extends Error {
+        public InjectedError(String message) {
+            super(message);
+        }
     }
 
     /**
@@ -71,15 +88,32 @@ public final class FailingConnections {
                         return call(s, sm, sa);
                     });
                 }
-                if (cm.getName().equals("prepareStatement") && f.contains(Fault.PLAN_WRITE)
-                        && (first.startsWith("update plan ") || first.startsWith("insert into plan "))) {
+                boolean plan = first.startsWith("update plan ") || first.startsWith("insert into plan ");
+                boolean pluginState = first.startsWith("update plugin_state ")
+                        || first.startsWith("insert into plugin_state ");
+                boolean writeFails = plan && (f.contains(Fault.PLAN_WRITE) || f.contains(Fault.PLAN_ERROR))
+                        || pluginState && f.contains(Fault.PLUGIN_STATE_WRITE);
+                if (cm.getName().equals("prepareStatement") && (writeFails || f.contains(Fault.BATCH))) {
                     PreparedStatement ps = (PreparedStatement) call(c, cm, ca);
                     return proxy(PreparedStatement.class, (sp, sm, sa) -> {
-                        if (sm.getName().startsWith("execute")) {
-                            throw new SQLException("writing the plan fails for the test");
+                        if (f.contains(Fault.BATCH) && sm.getName().equals("executeBatch")) {
+                            throw new SQLException("the batch fails for the test");
+                        }
+                        if (writeFails && sm.getName().startsWith("execute")) {
+                            if (f.contains(Fault.PLAN_ERROR)) {
+                                throw new InjectedError("writing the plan fails for the test");
+                            }
+                            throw new SQLException("writing fails for the test");
                         }
                         return call(ps, sm, sa);
                     });
+                }
+                if (cm.getName().equals("commit") && f.contains(Fault.COMMIT)) {
+                    throw new SQLException("commit fails for the test");
+                }
+                if (cm.getName().equals("rollback") && plain && f.contains(Fault.ROLLBACK_ERROR)) {
+                    broken.add(session(c));
+                    throw new InjectedError("rollback fails for the test");
                 }
                 if (cm.getName().equals("rollback") && plain && f.contains(Fault.ROLLBACK_BEFORE)) {
                     broken.add(session(c));

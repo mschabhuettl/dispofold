@@ -4,10 +4,12 @@ import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.anyOf;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.matchesPattern;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 
 import java.io.ByteArrayOutputStream;
@@ -831,6 +833,60 @@ class RestoreTest {
                 .body(Map.of("id", "AN", "name", "Anders", "color", "#0F766E")).post("/api/dataset/areas").then()
                 .statusCode(200);
         assertThat(revision("/api/dataset")).isGreaterThan(held);
+        // the master data as other tests expect them
+        given().post("/api/import/demo?replace=true").then().statusCode(200);
+    }
+
+    @Test
+    void anErrorAfterTheDeleteCommitsNothing() throws Exception {
+        byte[] file = backup();
+        changeRules();
+        JsonNode before = rows();
+        java.util.List<Long> counts = freshCounts();
+        try {
+            RestoreService.failpoint = () -> {
+                throw new FailingConnections.InjectedError("after the delete");
+            };
+            restore(file, PASSWORD).then().statusCode(500);
+        } finally {
+            RestoreService.failpoint = null;
+        }
+        assertThat(freshCounts()).isEqualTo(counts);
+        assertThat(rows()).isEqualTo(before);
+    }
+
+    @Test
+    void aCheckWhoseLoadAndRollbackFailDropsTheConnection() throws Exception {
+        byte[] file = backup();
+        RestoreSchema real = io.quarkus.arc.ClientProxy.unwrap(schema);
+        DataSource was = real.dataSource;
+        try {
+            real.dataSource = failing(was, Fault.BATCH, Fault.ROLLBACK_BEFORE);
+            check(file, PASSWORD).then().statusCode(500);
+        } finally {
+            real.dataSource = was;
+        }
+        assertThat(broken).isNotEmpty();
+        for (long s : broken) {
+            await("session " + s + " of the connection whose rollback failed").atMost(Duration.ofSeconds(10))
+                    .until(() -> !alive(s));
+        }
+    }
+
+    @Test
+    void aCheckWhoseLoadRollbackAndCloseFailDoesNotSayTheOutcomeOfTheDataIsUnknown() throws Exception {
+        byte[] file = backup();
+        JsonNode before = rows();
+        RestoreSchema real = io.quarkus.arc.ClientProxy.unwrap(schema);
+        DataSource was = real.dataSource;
+        try {
+            // only the auxiliary schema was written: the data are known to be as they were
+            real.dataSource = failing(was, Fault.BATCH, Fault.ROLLBACK_BEFORE, Fault.DISCARD);
+            check(file, PASSWORD).then().statusCode(500).body(not(containsString("data.outcomeUnknown")));
+        } finally {
+            real.dataSource = was;
+        }
+        assertThat(rows()).isEqualTo(before);
     }
 
     /** The rules stored as they are read (on a new database: stored at all). */
@@ -1065,6 +1121,7 @@ class RestoreTest {
     @Test
     void whenClosingTheConnectionFailsTooTheAnswerSaysTheOutcomeIsUnknown() throws Exception {
         byte[] file = backup();
+        java.util.List<Long> counts = freshCounts();
         RestoreService real = io.quarkus.arc.ClientProxy.unwrap(restoreService);
         DataSource was = real.dataSource;
         try {
@@ -1077,6 +1134,7 @@ class RestoreTest {
             real.dataSource = was;
             RestoreService.failpoint = null;
         }
+        System.out.println("MEASURE outcomeUnknown restore: rows before " + counts + ", after " + freshCounts());
     }
 
     long floor() throws Exception {
