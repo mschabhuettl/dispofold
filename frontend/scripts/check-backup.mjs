@@ -237,7 +237,7 @@ try {
   const unknownText = await page.locator('#backup-restore-unknown').innerText().catch(() => '');
   check('restore, data.outcomeUnknown: unclear, maybe partly replaced, load anew and look, else the backup downloaded before, no work till then',
     /Ob das Wiederherstellen gespeichert wurde, ist unklar\. Die Daten können schon teilweise ersetzt sein\. Bitte die Seite neu laden und prüfen/.test(unknownText)
-    && /vorher heruntergeladen/.test(unknownText) && /nicht weiterarbeiten/.test(unknownText) && !/neu starten/.test(unknownText)
+    && /die Sicherung der bisherigen Daten einspielen, die vor dem Wiederherstellen auf dieser Seite heruntergeladen wurde/.test(unknownText) && /nicht weiterarbeiten/.test(unknownText) && !/neu starten/.test(unknownText)
     && await page.locator('#backup-restore-run').isDisabled() && await page.locator('#backup-restore-unknown #backup-reload').isVisible(), unknownText);
   await shot('16-ausgang-unklar');
   await page.unroute('**/api/backup/restore');
@@ -271,7 +271,7 @@ try {
     body: JSON.stringify({ code: 'data.outcomeUnknown', params: {}, error: 'unknown' }) }));
   await dp.click('#backup-restore-run');
   await dp.waitForSelector('#backup-restore-unknown');
-  check('desktop, data.outcomeUnknown: the backup Dispofold made before the restore', /automatisch angelegt/.test(await dp.locator('#backup-restore-unknown').innerText()));
+  check('desktop, data.outcomeUnknown: the backup Dispofold made before the restore', /die Sicherung der bisherigen Daten einspielen, die Dispofold vor dem Wiederherstellen automatisch angelegt hat/.test(await dp.locator('#backup-restore-unknown').innerText()));
   await dp.unroute('**/api/backup/restore');
   await dp.reload();
   await dp.waitForSelector('#backup-create');
