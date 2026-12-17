@@ -29,7 +29,7 @@ class ServerBuildTest {
 
     @Test
     void noEditionAndNoFolderOfTheServer() {
-        given().redirects().follow(false).get("/api/desktop/info").then().statusCode(401)
+        given().redirects().follow(false).get("/api/desktop/info").then().statusCode(404)
                 .body(not(containsString("dataDir")));
         for (String[] user : new String[][] { { "planer", "planpw" }, { "leser", "geheim" } }) {
             Cookie login = given().redirects().follow(false).formParam("j_username", user[0])
