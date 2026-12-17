@@ -1,5 +1,6 @@
 // REST client for /api (see docs/api.md). fetch and the 401 handler are injectable for tests.
 import { messageText } from './codes.js';
+import { backupFileName, passwordHeader } from './full-backup.js';
 import { t } from './texts.js';
 
 export class ApiError extends Error {
@@ -51,8 +52,8 @@ export function createApi({ fetchImpl = (...a) => globalThis.fetch(...a), onUnau
   let restarting = false;
   // Only relative URLs, JSON strings or plain bytes as bodies: the desktop window (custom scheme in WebKitGTK)
   // crashes on Blob, File or FormData bodies and does not report redirects reliably.
-  async function send(method, path, body, accept, revision) {
-    const init = { method, headers: { Accept: accept }, credentials: 'same-origin' };
+  async function send(method, path, body, accept, revision, headers = {}) {
+    const init = { method, headers: { Accept: accept, ...headers }, credentials: 'same-origin' };
     // master data changes carry the revision they were made on (0 for an empty dataset)
     if (revision != null) init.headers['If-Match'] = String(revision);
     if (body instanceof Uint8Array) {
@@ -108,8 +109,8 @@ export function createApi({ fetchImpl = (...a) => globalThis.fetch(...a), onUnau
       data && typeof data === 'object' ? data : null);
   }
 
-  async function request(method, path, body, revision) {
-    const res = await send(method, path, body, 'application/json', revision);
+  async function request(method, path, body, revision, headers) {
+    const res = await send(method, path, body, 'application/json', revision, headers);
     if (!res.ok) throw await failure(res);
     const text = await res.text();
     let data = null;
@@ -148,6 +149,13 @@ export function createApi({ fetchImpl = (...a) => globalThis.fetch(...a), onUnau
     /** No longer taken over from the source (true) or again (false); the server sets the day excludedFrom */
     setExcluded: (personId, excluded, revision) => request('PUT', `/api/dataset/people/${k(personId)}/excluded`, excluded, revision),
     exportDataset: () => download('/api/dataset/export', 'dispofold-datensatz.json'),
+    /** A full backup of all data as { blob, filename }, encrypted with the password (docs/api.md, "Vollsicherung") */
+    createBackup: (password) => download('/api/backup', backupFileName(), 'POST', { password }),
+    /** What a backup (its bytes) holds; without a password only whether this program can read it */
+    checkBackup: (bytes, password) => request('POST', '/api/backup/check', bytes, null,
+      password ? { 'Dispofold-Password': passwordHeader(password) } : {}),
+    /** Replaces all data by the backup's: the check's summary with autoBackup */
+    restoreBackup: (bytes, password) => request('POST', '/api/backup/restore', bytes, null, { 'Dispofold-Password': passwordHeader(password) }),
     importDemo: (replaceChanged) => request('POST', `/api/import/demo${replace(replaceChanged)}`),
     /** keep: carry the master data changed in Dispofold since the last import over to the new dataset */
     importDataset: (dataset, replaceChanged, keep = false) => request('POST', `/api/import/dataset${keep ? '?keep=true' : replace(replaceChanged)}`, dataset),

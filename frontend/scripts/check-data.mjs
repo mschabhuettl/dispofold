@@ -273,10 +273,10 @@ try {
   for (const id of ['h-import', 'h-export', 'h-corrections', 'h-anonymize']) {
     check(`intro in ${id}`, await page.locator(`section[aria-labelledby=${id}] > p.muted`).count() >= 1);
   }
-  // the exports are no full backup: what is missing, and where the full one is made (server build: by the IT)
+  // the exports are no full backup: what is missing, and the way to the full one (Für Fachleute, Sicherung)
   const notFull = await page.locator('section[aria-labelledby=h-export] #backup-not-full').innerText();
   check('export says it is no full backup and what is missing', /Keine vollständige Sicherung.*keine Pläne.*keine Regeln/.test(notFull)
-    && notFull.includes('die IT die Datenbank'), notFull);
+    && notFull.includes('Vollsicherung') && await page.locator('#backup-not-full a[href="#/fachleute/sicherung"]').count() === 1, notFull);
 
   // a dataset file back is taken over under Daten übernehmen: a file to its step Übernehmen
   const toTake = async (data) => {

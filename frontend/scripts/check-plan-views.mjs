@@ -991,7 +991,7 @@ try {
   // falls back to the default; the line in the Dienstplan follows, and Ändern leads back to the fields
   await page.goto(`${base}/#/fachleute/planung`);
   await page.locator('#experts-planning').waitFor();
-  check('Für Fachleute: the parts Planung and Dateien, Planung shown', (await page.locator('#main nav.page-views a').allTextContents()).join('|') === 'Planung|Dateien'
+  check('Für Fachleute: the parts Planung, Dateien and Sicherung, Planung shown', (await page.locator('#main nav.page-views a').allTextContents()).join('|') === 'Planung|Dateien|Sicherung'
     && await page.locator('#main nav.page-views a[aria-current="page"]').innerText() === 'Planung' && await page.locator('#h-anonymize').count() === 0);
   check('Planung: empty fields mean the default', await page.inputValue('#seed') === '' && await page.inputValue('#limit') === ''
     && await page.inputValue('#move-limit') === '' && await page.getAttribute('#seed', 'placeholder') === 'Standard');
