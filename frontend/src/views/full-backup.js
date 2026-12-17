@@ -180,11 +180,11 @@ export async function render(root, ctx) {
         try {
           return await api.restoreBackup(bytes, password);
         } catch (e) {
-          // no answer of Dispofold (the connection broken off, a proxy giving up, an unexpected fault) or one that does not
-          // know either (data.outcomeUnknown): whether the data were replaced is open, so look at them instead of a second
-          // run (503 without a code is refused at the door)
-          const lost = !e.code && [0, 500, 502, 504].includes(e.status);
-          if (e instanceof ApiError && (lost || e.code === 'data.outcomeUnknown')) return { unknown: true };
+          // no answer of Dispofold (the connection broken off, a proxy giving up, an unexpected fault): whether the data
+          // were replaced is open, so look at them instead of a second run (503 without a code is refused at the door);
+          // data.outcomeUnknown: Dispofold itself does not know, the data may be replaced in part
+          if (e instanceof ApiError && e.code === 'data.outcomeUnknown') return { unknown: 'partly' };
+          if (e instanceof ApiError && !e.code && [0, 500, 502, 504].includes(e.status)) return { unknown: 'lost' };
           throw e;
         }
       });
@@ -194,8 +194,10 @@ export async function render(root, ctx) {
       fields.forEach((f) => { f.disabled = true; });
       confirmBox.disabled = true;
       const reload = h('button.btn', { type: 'button', id: 'backup-reload', onclick: () => location.reload() }, t('fullBackup.restore.reload'));
+      const unknownText = result.unknown !== 'partly' ? t('fullBackup.restore.unknown')
+        : desktop ? t('fullBackup.restore.outcomeUnknown.desktop') : t('fullBackup.restore.outcomeUnknown.server');
       const done = result.unknown ? h('div.alert.alert-warn', { id: 'backup-restore-unknown', role: 'alert' },
-        h('p', {}, t('fullBackup.restore.unknown')), h('div.toolbar', {}, reload)) : h('div.alert', { id: 'backup-restored', role: 'status' },
+        h('p', {}, unknownText), h('div.toolbar', {}, reload)) : h('div.alert', { id: 'backup-restored', role: 'status' },
         h('p', {}, t('fullBackup.restore.done', { duration: duration(result.millis ?? 0), created: createdText(result.created) })),
         result.autoBackup && h('p', {}, t('fullBackup.restore.autoBackup', { file: result.autoBackup })),
         h('p', {}, desktop ? t('fullBackup.restore.otherPages.desktop') : t('fullBackup.restore.otherPages.server')),
