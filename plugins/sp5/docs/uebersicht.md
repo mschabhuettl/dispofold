@@ -22,7 +22,7 @@ ebenfalls hierher; Bericht und Vergleich stehen jetzt im Schritt **Ergebnis**.
 Der Datenordner von Schichtplaner 5 (mit `5EMPL.DBF` und den anderen Tabellen). Am Server sind nur die Ordner
 wählbar, die die IT freigegeben hat (siehe [Betrieb](../betrieb.md#erweiterungen)); am eigenen Rechner öffnet
 **Ordner wählen …** den Ordnerdialog. Ein gewählter Ordner ist gleich gespeichert und geprüft: Darunter steht etwa
-„✓ Ordner /srv/dispofold/quellen/ordner: 40 Personen gefunden“, oder was nicht stimmt. **Weiter** geht, sobald der
+„✓ Ordner /quellen/ordner: 57 Personen gefunden“, oder was nicht stimmt. **Weiter** geht, sobald der
 Ordner lesbar ist.
 
 ## Zuordnung
