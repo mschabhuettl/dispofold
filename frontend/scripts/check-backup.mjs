@@ -318,7 +318,11 @@ try {
   await dp.route('**/api/desktop/info', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ edition: 'store', dataDir: 'C:\\Users\\lokal\\AppData\\Local\\Dispofold\\daten' }) }));
   await dp.reload();
   await dp.waitForSelector('#backup-create');
-  check('desktop, store package with its data outside the package copy: no note about deleting', await dp.locator('#backup-store').count() === 0);
+  await dp.waitForSelector('#backup-store');
+  const otherNote = await dp.locator('#backup-store').innerText();
+  check('desktop, store package with its data outside the package copy: the folder and a backup before, no word about deleting',
+    otherNote.includes('C:\\Users\\lokal\\AppData\\Local\\Dispofold\\daten') && /Vor dem Deinstallieren oder einem Wechsel des Rechners/.test(otherNote)
+    && !/löscht/.test(otherNote), otherNote);
   await dp.unroute('**/api/desktop/info');
   await dp.reload();
   await dp.waitForSelector('#backup-create');

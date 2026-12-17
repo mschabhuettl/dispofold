@@ -84,6 +84,10 @@ try {
   await page.locator('.settings').waitFor();
   check('Updates: the edition and the data folder', (await page.locator('.settings').innerText()).includes('Ausgabe: installiert')
     && (await page.locator('#data-dir').innerText()) === '/home/lokal/.local/share/dispofold/daten');
+  // separate data only with a folder of its own: no promise that other editions keep apart
+  const dirLine = await page.locator('#data-dir').locator('xpath=..').innerText();
+  check('Updates: other editions have their own data only with another data folder', /nur dann eigene Daten, wenn sie einen anderen Datenordner anzeigt/.test(dirLine)
+    && !/haben ihre eigenen Daten/.test(dirLine), dirLine);
   await page.setInputFiles('#update-file', bad);
   await page.getByRole('button', { name: 'Update einspielen' }).click();
   await page.locator('#toast.error:not([hidden])').waitFor();
