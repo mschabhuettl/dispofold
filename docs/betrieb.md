@@ -444,11 +444,14 @@ geht unabhängig davon.
 ### Unklar, ob die letzte Änderung gespeichert wurde (`data.outcomeUnknown`)
 
 Die Antwort `500` `data.outcomeUnknown` (in der Oberfläche „Ob die letzte Änderung gespeichert wurde, ist unklar“)
-kommt, wenn eine Änderung scheiterte, sich nicht zurücknehmen ließ und auch die Verbindung zur Datenbank sich nicht
-schließen ließ, etwa weil die Datenbank nicht mehr antwortet oder ihr Datenträger voll ist. Die Daten können dann
+kommt in zwei Fällen: Das Festschreiben einer Änderung scheiterte, und sie ließ sich danach nicht zurücknehmen, etwa
+weil die Verbindung zur Datenbank genau dabei abriss (dann kann die Datenbank sie schon gespeichert haben). Oder eine
+Änderung scheiterte, ließ sich nicht zurücknehmen, und auch die Verbindung zur Datenbank ließ sich nicht schließen.
+War dabei ein schwerer Fehler des Programms im Spiel (etwa zu wenig Arbeitsspeicher), kommt statt dessen eine
+allgemeine Fehlermeldung, der Fall ist aber derselbe. Die Daten können dann
 geändert sein, auch halb: Ob die Änderung ganz, halb oder gar nicht gespeichert wurde, weiß niemand (bei einem
 Wiederherstellen können die bisherigen Daten schon gelöscht sein). Im Protokoll des Backends steht dazu eine Zeile mit
-`whether it was committed is unknown`. Vorgehen: die Ursache beheben (Datenbank erreichbar, Platz frei), das Backend
+`whether it was committed is unknown`. Vorgehen: die Ursache beheben (etwa die Datenbank wieder erreichbar machen), das Backend
 neu starten (`docker compose restart backend`, im Desktop-Programm das Programm), dann die zuletzt geänderten Daten
 prüfen. Betraf es ein Wiederherstellen und stimmen die Daten nicht, die Sicherung von vorher wiederherstellen: auf dem
 Server eine vorher heruntergeladene (er legt selbst keine an, solange `dispofold.backup.auto-dir` nicht gesetzt ist),

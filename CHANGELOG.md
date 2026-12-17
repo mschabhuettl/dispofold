@@ -132,11 +132,12 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
 **Behoben:** Sehr seltene Fälle in den bisherigen Versionen: Scheiterte eine Änderung, die mehrere Zeilen schreibt
 (ein Monat mit seinem Plan, Stammdaten, Regeln, ein Import), nach dem ersten Schreiben und danach auch ihr
 Zurücknehmen (etwa weil die Datenbank nicht mehr antwortete), scheiterte das Festschreiben selbst oder brach ein
-schwerer Fehler im Programm (etwa zu wenig Arbeitsspeicher) sie ab, konnte ein halber Stand gespeichert werden.
-Jetzt wird sie in diesen Fällen zurückgenommen oder, wenn das scheitert, die Verbindung zur Datenbank geschlossen
-und nicht wieder verwendet. Lässt sich auch die Verbindung nicht schließen, können die Daten geändert sein, auch
-halb; die Antwort sagt dann, dass unklar ist, ob die Änderung gespeichert wurde (`data.outcomeUnknown`, was zu tun
-ist: [Betrieb](docs/betrieb.md)).
+schwerer Fehler im Programm sie ab (in den Tests mit einem eingeschleusten Fehler dieser Art nachgestellt, auch
+einem, den das Zurücknehmen noch einmal wirft), konnte ein halber
+Stand gespeichert werden. Jetzt wird sie in diesen Fällen zurückgenommen oder, wenn das scheitert, die Verbindung
+zur Datenbank geschlossen und nicht wieder verwendet. Lässt sich auch die Verbindung nicht schließen oder riss sie
+beim Festschreiben ab, können die Daten geändert sein, auch halb; die Antwort sagt dann, dass unklar ist, ob die
+Änderung gespeichert wurde (`data.outcomeUnknown`, was zu tun ist: [Betrieb](docs/betrieb.md)).
 
 ## 0.57.0 (2026-12-15)
 
