@@ -95,7 +95,7 @@ jobs:
             echo "HOME=$RUNNER_TEMP/evil"
           } >> "$GITHUB_ENV"
       - name: A step with the shell of the steps with a key sees only the allow list (names only in the log)
-        shell: /usr/bin/env -u BASH_ENV -u ENV -u LD_PRELOAD -u LD_LIBRARY_PATH -u LD_AUDIT PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -S scripts/release/clean-env.py {0}
+        shell: /usr/bin/env -u BASH_ENV -u ENV -u LD_PRELOAD -u LD_LIBRARY_PATH -u LD_AUDIT -u GCONV_PATH -u LOCPATH LC_ALL=C PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -S scripts/release/clean-env.py {0}
         env:
           UPDATE_SIGNING_KEY: |
             -----BEGIN TEST KEY-----

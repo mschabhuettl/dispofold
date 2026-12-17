@@ -106,8 +106,8 @@ RUNS_FILE = re.compile(r"\b(chmod|eval|exec)\b|(^|[;&|(`]|\$\()\s*(\.|source)\s+
                        r"(^|[\s;&|(`]|\$\()[\"']?(/usr)?(/bin/)?(bash|sh|zsh|dash|python3?|perl|node|ruby)\b[\"']?"
                        r"(?!\s+-I\s+-c\s+')")
 # the shell of every step with a key of KEYS: bash with only the variables of scripts/release/clean-env.py (issue #72)
-CLEAN = ("/usr/bin/env -u BASH_ENV -u ENV -u LD_PRELOAD -u LD_LIBRARY_PATH -u LD_AUDIT "
-         "PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -S scripts/release/clean-env.py {0}")
+CLEAN = ("/usr/bin/env -u BASH_ENV -u ENV -u LD_PRELOAD -u LD_LIBRARY_PATH -u LD_AUDIT -u GCONV_PATH -u LOCPATH "
+         "LC_ALL=C PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -S scripts/release/clean-env.py {0}")
 # the shells a step of a job with a key or write access may name
 SHELLS = {"bash", CLEAN}
 BUILD = re.compile(r"mvnw|\bmvn\b|fetch-maven|scripts/desktop/package\.sh|\bnpm\b|\bnpx\b|\byarn\b|\bpnpm\b|"
@@ -272,11 +272,14 @@ def write_access(wf):
         if name in signing or allowed is not None and "build" not in allowed:
             problems += entry_points(where, wf.name, name, body)
         for i, l in enumerate(code):
-            if m := re.match(r"^(\s*)- ", l):
+            if m := re.match(r"^(\s*)-(\s|$)", l):
                 step = [l] + list(itertools.takewhile(
                     lambda x: not x.strip() or len(x) - len(x.lstrip()) > len(m.group(1)), code[i + 1:]))
                 keyed = {(k.group(1) or k.group(3)).upper() for x in step for k in NAMED.finditer(x)} & set(KEYS)
-                if keyed and not any(re.match(r"^\s*(-\s+)?shell:", x) and value(x) == CLEAN for x in step):
+                # shell: as a key of the step itself, not deeper (the keys of a step are two columns right of its -)
+                at = len(m.group(1)) + 2
+                own = re.compile(" " * (at - 2) + r"-\s+shell:|" + " " * at + "shell:")
+                if keyed and not any(own.match(x) and value(x) == CLEAN for x in step):
                     problems.append(f"{where}: a step with {', '.join(sorted(keyed))} without the shell CLEAN")
                 if any(re.search(r"\buses:\s*[\"']?actions/checkout@", x) for x in step) and \
                         not any(re.match(r"^\s*persist-credentials:\s*false\b", x) for x in step):
@@ -550,7 +553,16 @@ def self_test():
             "names scripts/release/build-all.sh, not a file of FILES"),
         "the update key in a step without the shell CLEAN": ("release.yml", ok_job + "  update-sign:\n" + read +
             "    steps:\n      - shell: bash\n        env:\n          K: ${{ secrets.UPDATE_SIGNING_KEY }}\n"
-            "        run: scripts/release/sign-update.sh x y\n", "a step with UPDATE_SIGNING_KEY without the shell CLEAN"),
+            "        run: scripts/release/sign-update.sh x y\n",
+            "a step with UPDATE_SIGNING_KEY without the shell CLEAN"),
+        "the shell CLEAN under env of a step with the update key": ("release.yml", ok_job + "  update-sign:\n" +
+            read + "    steps:\n      - env:\n          K: ${{ secrets.UPDATE_SIGNING_KEY }}\n          shell: " + CLEAN
+            + "\n        run: scripts/release/sign-update.sh x y\n",
+            "a step with UPDATE_SIGNING_KEY without the shell CLEAN"),
+        "a step with the update key after a bare dash": ("release.yml", ok_job + "  update-sign:\n" + read +
+            "    steps:\n      -\n        env:\n          K: ${{ secrets.UPDATE_SIGNING_KEY }}\n"
+            "        run: scripts/release/sign-update.sh x y\n",
+            "a step with UPDATE_SIGNING_KEY without the shell CLEAN"),
         "a local action next to the update key": ("release.yml", ok_job + "  update-sign:\n" + read +
             "    steps:\n      - uses: ./.github/actions/build\n", "not an action of ACTIONS"),
         "a call from the job with the update key": ("release.yml", ok_job + "  update-sign:\n" + read +
