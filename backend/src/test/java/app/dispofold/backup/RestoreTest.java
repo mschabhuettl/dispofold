@@ -4,10 +4,12 @@ import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.anyOf;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.matchesPattern;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 
 import java.io.ByteArrayOutputStream;
@@ -43,6 +45,8 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 
 import app.dispofold.api.FakeFacadeProfile;
 import app.dispofold.api.FakePlanningFacade;
+import app.dispofold.store.FailingConnections;
+import app.dispofold.store.FailingConnections.Fault;
 import app.dispofold.store.Store;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.TestProfile;
@@ -817,6 +821,205 @@ class RestoreTest {
                 .statusCode(409).body("code", equalTo("masterdata.conflict"));
     }
 
+    @Test
+    void masterDataFirstSavedByAnEditAfterARestoreStartAboveEveryRevisionBefore() throws Exception {
+        sql("delete from dataset");
+        byte[] without = backup();
+        given().post("/api/import/demo?replace=true").then().statusCode(200);
+        long held = revision("/api/dataset");
+        app.dispofold.model.Dataset demo = store.dataset().orElseThrow();
+        restore(without, PASSWORD).then().statusCode(200);
+        assertThat(revision("/api/dataset")).isZero();
+        // The API edits only master data there are (409 dataset.missing), so it never reaches this case; the test
+        // calls the store's save of an edit directly.
+        synchronized (Store.DATASET_LOCK) {
+            assertThat(store.saveDataset(demo, Store.Ids.empty(), false)).isGreaterThan(held);
+        }
+        // the master data as other tests expect them
+        given().post("/api/import/demo?replace=true").then().statusCode(200);
+    }
+
+    @Test
+    void anErrorAfterTheDeleteCommitsNothing() throws Exception {
+        byte[] file = backup();
+        changeRules();
+        JsonNode before = rows();
+        java.util.List<Long> counts = freshCounts();
+        try {
+            RestoreService.failpoint = () -> {
+                throw new FailingConnections.InjectedError("after the delete");
+            };
+            restore(file, PASSWORD).then().statusCode(500);
+        } finally {
+            RestoreService.failpoint = null;
+        }
+        assertThat(freshCounts()).isEqualTo(counts);
+        assertThat(rows()).isEqualTo(before);
+    }
+
+    /**
+     * Shows that the connection of a failed load into the auxiliary schema is closed when its rollback fails (its
+     * session ends). It does not show anything about the data, which a check does not write. With a plain rollback in
+     * RestoreSchema.build it turned red (measured in a review).
+     */
+    @Test
+    void aCheckWhoseLoadAndRollbackFailDropsTheConnection() throws Exception {
+        byte[] file = backup();
+        RestoreSchema real = io.quarkus.arc.ClientProxy.unwrap(schema);
+        DataSource was = real.dataSource;
+        try {
+            real.dataSource = failing(was, Fault.BATCH, Fault.ROLLBACK_BEFORE);
+            check(file, PASSWORD).then().statusCode(500);
+        } finally {
+            real.dataSource = was;
+        }
+        assertThat(broken).isNotEmpty();
+        for (long s : broken) {
+            await("session " + s + " of the connection whose rollback failed").atMost(Duration.ofSeconds(10))
+                    .until(() -> !alive(s));
+        }
+    }
+
+    @Test
+    void aCheckWhoseLoadThrowsAnErrorRollsBack() throws Exception {
+        byte[] file = backup();
+        RestoreSchema real = io.quarkus.arc.ClientProxy.unwrap(schema);
+        DataSource was = real.dataSource;
+        int before = FailingConnections.rollbacks.get();
+        try {
+            real.dataSource = failing(was, Fault.BATCH_ERROR);
+            check(file, PASSWORD).then().statusCode(500);
+        } finally {
+            real.dataSource = was;
+        }
+        assertThat(FailingConnections.rollbacks.get()).isGreaterThan(before);
+    }
+
+    @Test
+    void anErrorThatTheRollbackThrowsAgainCommitsNothing() throws Exception {
+        byte[] file = backup();
+        changeRules();
+        JsonNode before = rows();
+        java.util.List<Long> counts = freshCounts();
+        RestoreService real = io.quarkus.arc.ClientProxy.unwrap(restoreService);
+        DataSource was = real.dataSource;
+        FailingConnections.same = new FailingConnections.InjectedError("the same");
+        try {
+            real.dataSource = failing(was, Fault.ROLLBACK_SAME);
+            RestoreService.failpoint = () -> {
+                throw FailingConnections.same;
+            };
+            restore(file, PASSWORD).then().statusCode(500);
+        } finally {
+            real.dataSource = was;
+            RestoreService.failpoint = null;
+        }
+        assertThat(freshCounts()).isEqualTo(counts);
+        assertThat(rows()).isEqualTo(before);
+    }
+
+    @Test
+    void aRestoreWhoseCommitAnswerIsLostSaysTheOutcomeIsUnknown() throws Exception {
+        byte[] file = backup();
+        RestoreService real = io.quarkus.arc.ClientProxy.unwrap(restoreService);
+        DataSource was = real.dataSource;
+        try {
+            real.dataSource = failing(was, Fault.COMMIT_LOST);
+            restore(file, PASSWORD).then().statusCode(500).body("code", equalTo("data.outcomeUnknown"));
+        } finally {
+            real.dataSource = was;
+        }
+    }
+
+    @Test
+    void aCheckWhoseLoadRollbackAndCloseFailDoesNotSayTheOutcomeOfTheDataIsUnknown() throws Exception {
+        byte[] file = backup();
+        JsonNode before = rows();
+        RestoreSchema real = io.quarkus.arc.ClientProxy.unwrap(schema);
+        DataSource was = real.dataSource;
+        try {
+            // only the auxiliary schema was written: the data are known to be as they were
+            real.dataSource = failing(was, Fault.BATCH, Fault.ROLLBACK_BEFORE, Fault.DISCARD);
+            check(file, PASSWORD).then().statusCode(500).body(not(containsString("data.outcomeUnknown")));
+        } finally {
+            real.dataSource = was;
+        }
+        assertThat(rows()).isEqualTo(before);
+    }
+
+    /** The rules stored as they are read (on a new database: stored at all). */
+    void saveRules() {
+        given().contentType(ContentType.JSON).body(given().get("/api/rules").then().extract().asString())
+                .put("/api/rules").then().statusCode(200);
+    }
+
+    @Test
+    void aSaveReachesTheLimitItself() throws Exception {
+        month();
+        try {
+            sql("update period set revision = " + (RestoreSchema.MAX_REVISION - 1) + " where ym = '" + MONTH + "'");
+            assertThat(put(MONTH, RestoreSchema.MAX_REVISION - 1, 200)).isEqualTo(RestoreSchema.MAX_REVISION);
+        } finally {
+            sql("update period set revision = 1 where ym = '" + MONTH + "'");
+        }
+    }
+
+    @Test
+    void aFloorAtTheLimitAloneRefusesARestore() throws Exception {
+        byte[] file = backup();
+        long floor = floor();
+        try {
+            sql("update revision_floor set revision = " + RestoreSchema.MAX_REVISION + " where id = 1");
+            JsonNode before = rows();
+            long kept = autoBackups();
+            restore(file, PASSWORD).then().statusCode(409).body("code", equalTo("data.revisionLimit"));
+            assertThat(rows()).isEqualTo(before);
+            assertThat(autoBackups()).isEqualTo(kept);
+        } finally {
+            sql("update revision_floor set revision = " + floor + " where id = 1");
+        }
+    }
+
+    @Test
+    void rulesAndMasterDataAtTheLimitAreNotSaved() throws Exception {
+        saveRules();
+        try {
+            sql("update rules set revision = " + RestoreSchema.MAX_REVISION + " where id = 1");
+            given().contentType(ContentType.JSON).body(given().get("/api/rules").then().extract().asString())
+                    .put("/api/rules").then().statusCode(409).body("code", equalTo("data.revisionLimit"));
+            sql("update dataset set revision = " + RestoreSchema.MAX_REVISION);
+            JsonNode before = rows();
+            // the edit of master data and the import
+            given().contentType(ContentType.JSON).header("If-Match", RestoreSchema.MAX_REVISION)
+                    .body(Map.of("id", "AN", "name", "Anders", "color", "#0F766E")).put("/api/dataset/areas/AN")
+                    .then().statusCode(409).body("code", equalTo("data.revisionLimit"));
+            given().post("/api/import/demo?replace=true").then().statusCode(409)
+                    .body("code", equalTo("data.revisionLimit"));
+            assertThat(rows()).isEqualTo(before);
+        } finally {
+            sql("update rules set revision = 1 where id = 1");
+            sql("update dataset set revision = 1, imported_revision = 1");
+        }
+    }
+
+    @Test
+    void aRestoreWhoseAuxiliarySchemaCannotBeDroppedStillAnswersAndTheNextOneWorks() throws Exception {
+        byte[] file = backup();
+        RestoreSchema real = io.quarkus.arc.ClientProxy.unwrap(schema);
+        DataSource was = real.dataSource;
+        try {
+            // the drop before loading works, the one after the restore fails
+            real.dataSource = failing(was, Fault.DROP_AFTER_FIRST);
+            restore(file, PASSWORD).then().statusCode(200);
+        } finally {
+            real.dataSource = was;
+        }
+        assertThat(auxSchemas()).isOne();
+        // the next one drops what was left before it loads
+        restore(file, PASSWORD).then().statusCode(200);
+        assertThat(auxSchemas()).isZero();
+    }
+
     /** The month {@link #MONTH} stored, whatever ran before. */
     void month() {
         put(MONTH, revision("/api/periods/" + MONTH), 200);
@@ -872,7 +1075,7 @@ class RestoreTest {
         RestoreService real = io.quarkus.arc.ClientProxy.unwrap(restoreService);
         DataSource was = real.dataSource;
         try {
-            real.dataSource = failing(was, true, Integer.MAX_VALUE);
+            real.dataSource = failing(was, Fault.ROLLBACK_AFTER);
             // a failure with an answer of its own, so that the answer shows which failure it is
             RestoreService.failpoint = () -> {
                 throw new Store.RestoringException();
@@ -892,7 +1095,7 @@ class RestoreTest {
         DataSource was = real.dataSource;
         try {
             // the drop before loading works, the one after it fails
-            real.dataSource = failing(was, false, 1);
+            real.dataSource = failing(was, Fault.DROP_AFTER_FIRST);
             check(file, PASSWORD).then().statusCode(200).body("verified", is(true));
         } finally {
             real.dataSource = was;
@@ -900,49 +1103,100 @@ class RestoreTest {
         }
     }
 
-    /**
-     * {@code real}, but a rollback of its connections fails after it is done ({@code rollback}), and a drop of a
-     * schema fails after {@code drops} of them.
-     */
-    static DataSource failing(DataSource real, boolean rollback, int drops) {
-        java.util.concurrent.atomic.AtomicInteger dropped = new java.util.concurrent.atomic.AtomicInteger();
-        return proxy(DataSource.class, (p, m, a) -> {
-            Object r = call(real, m, a);
-            if (!m.getName().equals("getConnection")) {
-                return r;
-            }
-            Connection c = (Connection) r;
-            return proxy(Connection.class, (cp, cm, ca) -> {
-                if (cm.getName().equals("createStatement")) {
-                    Statement s = (Statement) call(c, cm, ca);
-                    return proxy(Statement.class, (sp, sm, sa) -> {
-                        if (sa != null && sa.length > 0 && String.valueOf(sa[0]).startsWith("drop schema")
-                                && dropped.incrementAndGet() > drops) {
-                            throw new java.sql.SQLException("drop fails for the test");
-                        }
-                        return call(s, sm, sa);
-                    });
-                }
-                Object cr = call(c, cm, ca);
-                if (rollback && cm.getName().equals("rollback") && (ca == null || ca.length == 0)) {
-                    throw new java.sql.SQLException("rollback fails for the test");
-                }
-                return cr;
-            });
-        });
+    /** The database sessions of the connections whose rollback failed before taking back (see {@link #failing}). */
+    final java.util.List<Long> broken = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    DataSource failing(DataSource real, Fault... faults) {
+        return FailingConnections.failing(real, broken, faults);
     }
 
-    static <T> T proxy(Class<T> type, java.lang.reflect.InvocationHandler handler) {
-        return type.cast(java.lang.reflect.Proxy.newProxyInstance(RestoreTest.class.getClassLoader(),
-                new Class<?>[] { type }, handler));
+    boolean alive(long id) throws Exception {
+        return FailingConnections.alive(id);
     }
 
-    static Object call(Object target, java.lang.reflect.Method m, Object[] a) throws Throwable {
-        try {
-            return m.invoke(target, a);
-        } catch (java.lang.reflect.InvocationTargetException e) {
-            throw e.getCause();
+    /** The rows of the tables with revisions and of the plans, counted over a connection of its own. */
+    static java.util.List<Long> freshCounts() throws java.sql.SQLException {
+        java.util.List<Long> counts = new java.util.ArrayList<>();
+        for (String table : java.util.List.of("period", "rules", "dataset", "plan")) {
+            counts.add(FailingConnections.freshCount("select count(*) from " + table));
         }
+        return counts;
+    }
+
+    @Test
+    void aRollbackThatFailsBeforeTakingBackDropsTheConnectionAndTheDataStay() throws Exception {
+        byte[] file = backup();
+        changeRules();
+        JsonNode before = rows();
+        java.util.List<Long> counts = freshCounts();
+        RestoreService real = io.quarkus.arc.ClientProxy.unwrap(restoreService);
+        DataSource was = real.dataSource;
+        try {
+            real.dataSource = failing(was, Fault.ROLLBACK_BEFORE);
+            RestoreService.failpoint = () -> {
+                throw new Store.RestoringException();
+            };
+            restore(file, PASSWORD).then().statusCode(409).body("code", equalTo("data.restoring"));
+        } finally {
+            real.dataSource = was;
+            RestoreService.failpoint = null;
+        }
+        // given back as it was, the pool would commit the deleted rows when it turns auto-commit on again
+        assertThat(freshCounts()).isEqualTo(counts);
+        assertThat(rows()).isEqualTo(before);
+        assertThat(broken).isNotEmpty();
+        for (long s : broken) {
+            // a closed connection's session ends on the server soon after
+            await("session " + s + " of the connection whose rollback failed").atMost(Duration.ofSeconds(10))
+                    .until(() -> !alive(s));
+        }
+    }
+
+    @Test
+    void aConnectionThatFailsWhileCopyingIsDroppedAndTheDataStay() throws Exception {
+        byte[] file = backup();
+        changeRules();
+        JsonNode before = rows();
+        java.util.List<Long> counts = freshCounts();
+        RestoreService real = io.quarkus.arc.ClientProxy.unwrap(restoreService);
+        DataSource was = real.dataSource;
+        try {
+            real.dataSource = failing(was, Fault.INSERT, Fault.ROLLBACK_BEFORE);
+            restore(file, PASSWORD).then().statusCode(500);
+        } finally {
+            real.dataSource = was;
+        }
+        assertThat(freshCounts()).isEqualTo(counts);
+        assertThat(rows()).isEqualTo(before);
+        assertThat(broken).isNotEmpty();
+        for (long s : broken) {
+            // a closed connection's session ends on the server soon after
+            await("session " + s + " of the connection whose rollback failed").atMost(Duration.ofSeconds(10))
+                    .until(() -> !alive(s));
+        }
+    }
+
+    @Test
+    void whenClosingTheConnectionFailsTooTheAnswerSaysTheOutcomeIsUnknownAndThePoolCommitsTheDelete() throws Exception {
+        byte[] file = backup();
+        java.util.List<Long> counts = freshCounts();
+        RestoreService real = io.quarkus.arc.ClientProxy.unwrap(restoreService);
+        DataSource was = real.dataSource;
+        try {
+            real.dataSource = failing(was, Fault.ROLLBACK_BEFORE, Fault.DISCARD);
+            RestoreService.failpoint = () -> {
+                throw new Store.RestoringException();
+            };
+            restore(file, PASSWORD).then().statusCode(500).body("code", equalTo("data.outcomeUnknown"));
+        } finally {
+            real.dataSource = was;
+            RestoreService.failpoint = null;
+        }
+        // what "unknown" means here: the connection, still open, went back to the pool, which turned auto-commit on
+        // again and so committed the deleted rows (measured on H2 and PostgreSQL, CI run 49942145540); the backup
+        // from before the restore is what is left
+        assertThat(counts).isNotEqualTo(java.util.List.of(0L, 0L, 0L, 0L));
+        assertThat(freshCounts()).containsOnly(0L);
     }
 
     long floor() throws Exception {
@@ -951,7 +1205,9 @@ class RestoreTest {
 
     @Test
     void twoRestoresInARowRaiseTheRevisionsByOneEach() throws Exception {
+        // a month and stored rules, as on a new database: whatever ran before
         month();
+        saveRules();
         byte[] file = backup();
         restore(file, PASSWORD).then().statusCode(200);
         long first = revision("/api/periods/" + MONTH);

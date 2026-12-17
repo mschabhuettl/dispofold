@@ -185,6 +185,9 @@ eine Begrenzung je Benutzeradresse braucht, richtet sie im Proxy ein.
   es), sonst lehnt das Programm beides mit `backup.noCreateRight` ab; die Meldung nennt die Anweisung mit den
   eigenen Namen. Erteilen, als Besitzer oder Administrator der Datenbank:
   `GRANT CREATE ON DATABASE dienstplanung TO dienstplanung;` (mit den eigenen Namen).
+- Wer das Backend mit eigener Konfiguration startet, lässt `quarkus.datasource.jdbc.validate-on-borrow` eingeschaltet
+  (in Dispofolds `application.properties` auf `true` gesetzt; die Voreinstellung von Quarkus ist `false`): Ohne sie wurde auf H2 nach einem seltenen Datenbankfehler eine geschlossene Verbindung
+  wieder ausgegeben, und die folgenden Anfragen scheiterten; auf PostgreSQL schadet die Prüfung nicht.
 - nginx setzt eine Content-Security-Policy, `X-Frame-Options: DENY` und `X-Content-Type-Options: nosniff`.
 - Die Images sind an die Version (`TAG`) gebunden, die Basis-Images mit Digest.
 
@@ -254,7 +257,9 @@ nie von allein.
    unter `volumes:` den Eintrag `dispofold-tmp:`. Ohne das Volume lehnt das Programm jede Sicherung mit
    `backup.noTempDir` und dem Pfad ab; alles andere läuft.
 4. `docker compose up -d` (in Portainer: den Stack neu bereitstellen). Das Backend spielt Datenbankänderungen beim
-   Start selbst ein.
+   Start selbst ein. Scheitert dabei eine davon und lässt sie sich auch nicht zurücknehmen (etwa weil die Datenbank
+   währenddessen nicht mehr antwortet), kann sie halb eingespielt bleiben: dann die Sicherung aus Schritt 1
+   einspielen (siehe unten, Zurück auf die vorige Version).
 5. Prüfen: `docker compose ps` zeigt alle Dienste „healthy“, `docker compose logs backend` enthält die Zeile
    `dispofold-backend <neue Version> on JVM ... started` und keine Zeile mit `ERROR` (siehe
    [Protokolle](#protokolle)). Dann anmelden und einen Monat öffnen.
@@ -436,16 +441,33 @@ in eine Vollsicherung. Ein längerer Wert kann nur aus einer älteren Version st
 Erweiterung neu speichern) oder den Fehler mit Tabelle und Spalte melden. Die Sicherung der Datenbank selbst (oben)
 geht unabhängig davon.
 
+### Unklar, ob die letzte Änderung gespeichert wurde (`data.outcomeUnknown`)
+
+Die Antwort `500` `data.outcomeUnknown` (in der Oberfläche „Ob die letzte Änderung gespeichert wurde, ist unklar“)
+kommt in zwei Fällen: Das Festschreiben einer Änderung scheiterte, und sie ließ sich danach nicht zurücknehmen, etwa
+weil die Verbindung zur Datenbank genau dabei abriss (dann kann die Datenbank sie schon gespeichert haben). Oder eine
+Änderung scheiterte, ließ sich nicht zurücknehmen, und auch die Verbindung zur Datenbank ließ sich nicht schließen.
+War dabei ein schwerer Laufzeitfehler im Spiel (etwa Speichermangel), kann die Antwort statt dessen ein allgemeiner
+Serverfehler (`500`) sein; dann gilt dasselbe: die Daten prüfen und bei Bedarf die Sicherung einspielen. Die Daten
+können dann
+geändert sein, auch halb: Ob die Änderung ganz, halb oder gar nicht gespeichert wurde, weiß niemand (bei einem
+Wiederherstellen können die bisherigen Daten schon gelöscht sein). Im Protokoll des Backends steht dazu eine Zeile mit
+`whether it was committed is unknown`. Vorgehen: die Ursache beheben (etwa die Datenbank wieder erreichbar machen), das Backend
+neu starten (`docker compose restart backend`, im Desktop-Programm das Programm), dann die zuletzt geänderten Daten
+prüfen. Betraf es ein Wiederherstellen und stimmen die Daten nicht, die Sicherung von vorher wiederherstellen: auf dem
+Server eine vorher heruntergeladene (er legt selbst keine an, solange `dispofold.backup.auto-dir` nicht gesetzt ist),
+im Desktop-Programm die, die es vor dem Wiederherstellen in `daten/vollsicherungen/` angelegt hat. Die Fehlerantwort
+nennt diese Datei nicht.
+
 ### Das Passwort beim Prüfen und Wiederherstellen
 
 Prüfen und Wiederherstellen nehmen das Passwort, wie es eingegeben wird, ohne Mindestlänge: Eine Sicherung, deren
 Passwort mit zerlegten Zeichen (etwa `e` und ein eigener Akzent) erstellt wurde, öffnet sich auch mit den
 zusammengesetzten (`é`). Das Desktop-Programm sichert vor dem Wiederherstellen die bisherigen Daten mit demselben
-Passwort nach `daten/vollsicherungen/` und löscht dort danach die älteren dieser Sicherungen, bis die 5 mit der
-jüngsten Änderungszeit bleiben. Dazu zählt jede Datei mit dem reservierten Namensmuster
+Passwort nach `daten/vollsicherungen/`. Nach einem gelungenen Wiederherstellen behält es dort von diesen
+Sicherungen die eben angelegte und die vier zuletzt geänderten früheren und löscht die übrigen. Dazu zählt jede Datei mit dem reservierten Namensmuster
 `Dispofold-Sicherung-JJJJ-MM-TT-HHMM-vor-Wiederherstellen(-n).dfsicherung`, auch eine selbst so genannte; andere
-Dateien bleiben. Was sich nicht löschen lässt, bleibt liegen und steht im Protokoll. Gelöscht wird erst nach einem gelungenen
-Wiederherstellen; eine Datei mit einer Änderungszeit in der Zukunft bleibt, bis sie jemand entfernt. Ist dafür kein Platz, lehnt es mit `backup.noSpace` ab, bevor sich etwas ändert. Enthält das Passwort einer Datei, die nicht Dispofold geschrieben hat, ein Zeichen, das Unicode 15.0 nicht
+Dateien bleiben. Was sich nicht löschen lässt, bleibt liegen und steht im Protokoll; scheitert das Wiederherstellen, bleiben alle. Ist dafür kein Platz, lehnt es mit `backup.noSpace` ab, bevor sich etwas ändert. Enthält das Passwort einer Datei, die nicht Dispofold geschrieben hat, ein Zeichen, das Unicode 15.0 nicht
 vergibt, lehnt das Wiederherstellen ab (`backup.passwordInvalid`), bevor sich etwas ändert: Die Sicherung der
 bisherigen Daten wäre damit nicht dauerhaft lesbar. Prüfen lässt sich eine solche Datei.
 

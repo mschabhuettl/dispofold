@@ -24,17 +24,13 @@ grep -q "/$maven-bin.tar.gz$" "$ROOT/flatpak/io.github.mschabhuettl.Dispofold.ym
   || { echo "the manifest's Maven archive is not $maven of the wrapper"; exit 1; }
 
 git -C "$ROOT" archive HEAD backend | tar -x -C "$WORK"
-# Maven Central sometimes answers 429 (too many requests): up to three tries with a pause, the last one's exit code
-# counts (Maven does not keep a 429 in the local repository, so a retry downloads again).
+# Maven Central sometimes answers 429 (too many requests): again after 60 and after 180 s, in the release run
+# (FLATPAK_RELEASE=true) a fourth time after another 300 s, as a failed release costs more than the wait; the last
+# try's exit code counts (Maven does not keep a 429 in the local repository, so a retry downloads again).
 mvn=(-B -q -Dmaven.repo.local="$M2" package -DskipTests -Dquarkus.profile=desktop)
-for try in 1 2 3; do
-  code=0
-  (cd "$WORK/backend" && ./mvnw "${mvn[@]}") || code=$?
-  [ "$code" = 0 ] && break
-  [ "$try" = 3 ] && exit "$code"
-  echo "Maven failed (try $try of 3), again in $((try * 30)) s"
-  sleep $((try * 30))
-done
+pauses="60 180"
+if [ "${FLATPAK_RELEASE:-}" = true ]; then pauses="60 180 300"; fi
+(cd "$WORK/backend" && "$ROOT/scripts/ci/retry.sh" "$pauses" ./mvnw "${mvn[@]}")
 # Native libraries come in a jar per platform, chosen by the architecture of the build machine: the other
 # architecture's jar is added, so that the list builds on x86_64 and aarch64
 for pair in x86_64:aarch64 aarch64:x86_64; do

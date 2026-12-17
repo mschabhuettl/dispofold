@@ -27,6 +27,20 @@ public final class TestData {
     private TestData() {
     }
 
+    /**
+     * The dataset with the vacation {@code U} saying in the file that it protects the whole day. Test classes share
+     * one database, and an import keeps a whole day setting made in Dispofold for a type whose file says nothing about
+     * it (ImportResource.withCredits; ImportTest changes {@code U}): a test whose result depends on the vacation
+     * protecting the whole day starts from its own state with this.
+     */
+    public static Dataset withVacationProtectingTheWholeDay(Dataset d) {
+        return new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), d.demand(), d.holidays(),
+                d.absenceTypes().stream().map(t -> "U".equals(t.code()) ? new AbsenceType(t.code(), t.name(),
+                        t.reducesTarget(), t.chargesAccount(), t.compensatoryRest(), t.color(), t.credit(), t.sick(),
+                        true) : t).toList(),
+                d.people(), d.restrictions(), d.history(), d.periods());
+    }
+
     public static Dataset dataset(YearMonth month) {
         List<Area> areas = List.of(new Area("AN", "Notrufannahme", "#0F766E"),
                 new Area("DR", "Disposition Rettung", "#1F4E79"));

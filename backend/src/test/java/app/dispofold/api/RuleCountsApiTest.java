@@ -31,7 +31,8 @@ class RuleCountsApiTest {
     void everyStoredPlanIsCountedWithoutNames() throws Exception {
         YearMonth imported = YearMonth.of(2048, 2);
         YearMonth month = imported.plusMonths(1);
-        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(TestData.dataset(imported)))
+        given().contentType(ContentType.JSON)
+                .body(mapper.writeValueAsString(TestData.withVacationProtectingTheWholeDay(TestData.dataset(imported))))
                 .post("/api/import/dataset?replace=true").then().statusCode(200);
         // a night into a vacation day
         given().contentType(ContentType.JSON).header("If-Match", "0").body("{\"absences\":[{\"personId\":\"P0006\","

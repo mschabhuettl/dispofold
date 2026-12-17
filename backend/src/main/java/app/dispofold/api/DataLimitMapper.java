@@ -22,6 +22,15 @@ public class DataLimitMapper {
     }
 
     @ServerExceptionMapper
+    public Response outcomeUnknown(Store.OutcomeUnknownException e) {
+        return Response.status(500).type(MediaType.APPLICATION_JSON)
+                .entity(new ApiErrors.Error("data.outcomeUnknown", Map.of(),
+                        "Ob die letzte Änderung gespeichert wurde, ist unklar. Bitte die Seite neu laden und die"
+                                + " Daten prüfen."))
+                .build();
+    }
+
+    @ServerExceptionMapper
     public Response revisionLimit(Store.RevisionLimitException e) {
         return Response.status(409).type(MediaType.APPLICATION_JSON)
                 .entity(new ApiErrors.Error("data.revisionLimit", Map.of("max", Store.MAX_REVISION),

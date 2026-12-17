@@ -468,7 +468,7 @@ Wiederherstellen:
 - Alle wiederhergestellten Monate, Regeln und Stammdaten bekommen dieselbe neue Revision, 1 über allen bisher
   vergebenen, auch über denen vor einem früheren Wiederherstellen; was danach neu angelegt wird, beginnt darüber
   (siehe docs/datenformat.md: Revisionen zählen nur nach Gleichheit, „seit Import geändert“ bleibt erhalten). Läge
-  sie über 2^53 − 1, ist es `409` `data.revisionLimit`, bevor sich etwas ändert, auch ohne Sicherung vorher: Eine Seite, die vor dem Wiederherstellen geöffnet war, bekommt beim
+  sie über 2^53 − 1, ist es `409` `data.revisionLimit`, bevor sich etwas ändert, auch ohne Sicherung vorher. Eine Seite, die vor dem Wiederherstellen geöffnet war, bekommt beim
   Speichern mit `If-Match` `409`. Ausgenommen ist nur, was weder vorher noch in der Sicherung gespeichert war
   (Revision 0): Dort ersetzt das Speichern nichts Wiederhergestelltes.
   Änderungen am Plan (Tauschen, Fixieren) tragen keine Revision und prüfen das nicht; eine Abwesenheit im Plan
@@ -479,14 +479,14 @@ Wiederherstellen:
   (`dispofold.backup.auto-dir`, im Desktop-Programm `daten/vollsicherungen/`), Name
   `Dispofold-Sicherung-<JJJJ-MM-TT-HHMM>-vor-Wiederherstellen.dfsicherung`. Der Server-Container hat keinen
   beschreibbaren Datenordner: dort gibt es diese Sicherung nicht (`autoBackup: null`), die Oberfläche verlangt
-  vorher den Download einer Sicherung. Danach löscht das Programm im Ordner die
-  älteren dieser Sicherungen, bis die 5 mit der jüngsten Änderungszeit bleiben. Dazu zählt jede gewöhnliche Datei,
+  vorher den Download einer Sicherung. Nach einem gelungenen Wiederherstellen
+  behält das Programm von diesen Sicherungen die eben angelegte und die vier zuletzt geänderten früheren (nach
+  Änderungszeit) und löscht die übrigen. Dazu zählt jede gewöhnliche Datei,
   deren Name dem Muster `Dispofold-Sicherung-JJJJ-MM-TT-HHMM-vor-Wiederherstellen(-n).dfsicherung` folgt, auch eine,
   die jemand selbst so genannt hat; dieses Muster ist reserviert. Andere Dateien (etwa heruntergeladene Sicherungen
   ohne `-vor-Wiederherstellen`) und Verknüpfungen bleiben. Das Löschen geschieht so gut es geht: was sich nicht
-  löschen lässt, bleibt liegen (dann auch mehr als 5) und steht im Protokoll. Gelöscht wird erst nach einem
-  gelungenen Wiederherstellen; scheitert es, bleiben alle älteren. Eine Datei mit einer Änderungszeit in der Zukunft
-  gilt als neueste und bleibt, bis sie jemand entfernt. Scheitert diese Sicherung, ändert sich nichts: mit `backup.noSpace` (kein Platz für
+  löschen lässt, bleibt liegen (dann auch mehr als 5) und steht im Protokoll. Scheitert das Wiederherstellen, bleiben
+  alle. Eine frühere Datei mit einer Änderungszeit in der Zukunft zählt zu den zuletzt geänderten. Scheitert diese Sicherung, ändert sich nichts: mit `backup.noSpace` (kein Platz für
   die Datei, auch im Ordner selbst geprüft, bevor sie dort hinkommt) oder
   `backup.valueTooLarge` (ein Wert zu lang für eine Sicherung), sonst `backup.autoFailed`.
 - Abgelehnt mit `409`, solange eine Änderung länger als 5 Sekunden läuft (`backup.busy`; ebenso sofort bei einer
@@ -666,6 +666,7 @@ Speichern (jede Änderung):
 |---|---|---|
 | `data.tooLarge` | 422 | `table`, `length`, `maxValue`: ein Wert wäre länger, als Dispofold speichert (64 Mi Zeichen); es wurde nichts gespeichert |
 | `data.revisionLimit` | 409 | `max`: eine Revision würde über 2^53 − 1 wachsen (beim Speichern oder Wiederherstellen) oder liegt außerhalb von 0 bis 2^53 − 1 (beim Schreiben einer Sicherung); es wurde nichts geändert |
+| `data.outcomeUnknown` | 500 | das Festschreiben einer Änderung scheiterte, und sie ließ sich danach nicht zurücknehmen (etwa weil die Verbindung zur Datenbank genau dabei abriss: dann kann sie gespeichert sein), oder eine Änderung scheiterte, und weder ließ sie sich zurücknehmen noch die Verbindung zur Datenbank trennen: ob sie gespeichert wurde, ist unklar, und die Daten können geändert sein, auch halb (beim Wiederherstellen etwa schon gelöscht); die Seite neu laden und die Daten prüfen, beim nächsten Mal Dispofold neu starten (auf dem Server: der Betrieb, siehe docs/betrieb.md). Beim Wiederherstellen: stimmen die Daten nicht, im Desktop-Programm die Sicherung wiederherstellen, die es vorher in `daten/vollsicherungen/` angelegt hat, auf dem Server eine vorher heruntergeladene (ohne `dispofold.backup.auto-dir` legt er keine an); die Fehlerantwort nennt keine Datei. Beim Prüfen einer Sicherung kommt sie nicht: Dort wird nur das Hilfsschema geschrieben. War dabei ein schwerer Fehler des Programms im Spiel (etwa zu wenig Arbeitsspeicher), kommt statt dessen eine allgemeine `500` |
 | `data.restoring` | 409 | `seconds`: eine Änderung hat so lange auf das Ende einer Wiederherstellung gewartet; es wurde nichts gespeichert, die Seite muss neu geladen werden |
 
 Vollsicherung:

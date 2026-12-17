@@ -253,7 +253,7 @@ public class RestoreService {
         }
     }
 
-    /** The revision of the restored rows (see {@link #copy}); backup.revisionLimit if it would pass the limit. */
+    /** The revision of the restored rows (see {@link #copy}); data.revisionLimit if it would pass the limit. */
     private long base() throws SQLException, BackupException {
         try (Connection c = dataSource.getConnection(); Statement s = c.createStatement()) {
             return base(s);
@@ -280,6 +280,7 @@ public class RestoreService {
     void copy() throws SQLException, BackupException {
         try (Connection c = dataSource.getConnection()) {
             c.setAutoCommit(false);
+            boolean committing = false;
             try (Statement s = c.createStatement()) {
                 String real = c.getSchema();
                 List<String> tables = BackupTables.tables(c, real);
@@ -303,16 +304,12 @@ public class RestoreService {
                             + ") select " + values + " from " + RestoreSchema.SCHEMA + "." + table);
                 }
                 s.executeUpdate("update revision_floor set revision = " + base + " where id = 1");
+                committing = true;
                 c.commit();
-            } catch (SQLException | RuntimeException e) {
-                // the failure that brought us here is the answer; one of the rollback goes with it
-                try {
-                    c.rollback();
-                } catch (SQLException | RuntimeException rollback) {
-                    e.addSuppressed(rollback);
-                    LOG.error("a restore failed and its rollback too: the database may be closed (H2 after a full"
-                            + " disk keeps it closed); restart Dispofold before anything else", rollback);
-                }
+            } catch (SQLException | RuntimeException | Error e) {
+                // the failure that brought us here is the answer; the deleted rows are rolled back or the connection
+                // closed, else the answer is data.outcomeUnknown
+                Store.rollbackOrDiscard(c, e, committing);
                 throw e;
             }
         }

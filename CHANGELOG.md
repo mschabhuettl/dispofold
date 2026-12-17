@@ -67,7 +67,9 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   wiederhergestellten Daten eine neue Revision über jeder vorher vergebenen, auch nach mehreren Wiederherstellungen
   hintereinander; eine Seite von vorher kann nichts überschreiben, was eine Revision trägt, und „seit Import
   geändert“ bleibt erhalten. Würde eine Revision über 2^53 − 1 wachsen, ändert sich nichts (`409`
-  `data.revisionLimit`). Eine Sicherung muss jede Tabelle ihrer Schemaversion mit allen Spalten
+  `data.revisionLimit`). Scheitert eine Änderung und ihr Zurücknehmen, trennt Dispofold die Verbindung zur
+  Datenbank, statt sie weiterzugeben (sonst würde das Halbfertige gespeichert); lässt auch sie sich nicht trennen,
+  sagt die Antwort, dass der Ausgang unklar ist (`data.outcomeUnknown`). Eine Sicherung muss jede Tabelle ihrer Schemaversion mit allen Spalten
   enthalten; eine Sicherung eines neueren Programms mit höherer Version der Gewichte oder der Einstellungen einer
   Erweiterung lehnt es ab (`backup.newer`). Das Wiederherstellen wartet bis zu 5 Sekunden auf laufende Änderungen;
   Änderungen, die währenddessen kommen, warten bis zu 30 Sekunden und bekommen danach `409` `data.restoring`. Ein
@@ -130,6 +132,20 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   Bisher stand dort etwa 0, während die Analyse Verstöße zählte. Die Seiten lesen die Analyse; ohne sie nennt die
   Liste vor dem Abschließen die Regelverstöße jetzt „nicht geprüft“ und die Zeile über dem Dienstplan „Plan noch nicht
   ausgewertet“ (siehe [API](docs/api.md)).
+- Dokumentation: Die Seite heißt jetzt „Rundgang in 15 Minuten“ ([docs/rundgang.md](docs/rundgang.md)), statt
+  „Vorführen in 15 Minuten“: ein Rundgang mit den Demodaten für alle, die das Programm kennenlernen oder anderen
+  zeigen wollen; zu jedem Schritt steht, was man dabei sieht. Die alte Adresse `vorfuehren/` der Website leitet
+  dorthin weiter.
+
+**Behoben:** Sehr seltene Fälle in den bisherigen Versionen: Scheiterte eine Änderung, die mehrere Zeilen schreibt
+(ein Monat mit seinem Plan, Stammdaten, Regeln, ein Import), nach dem ersten Schreiben und danach auch ihr
+Zurücknehmen (etwa weil die Datenbank nicht mehr antwortete), scheiterte das Festschreiben selbst oder brach ein
+schwerer Fehler im Programm sie ab (in den Tests mit einem eingeschleusten Fehler dieser Art nachgestellt, auch
+einem, den das Zurücknehmen noch einmal wirft), konnte ein halber
+Stand gespeichert werden. Jetzt wird sie in diesen Fällen zurückgenommen oder, wenn das scheitert, die Verbindung
+zur Datenbank geschlossen und nicht wieder verwendet. Lässt sich auch die Verbindung nicht schließen oder riss sie
+beim Festschreiben ab, können die Daten geändert sein, auch halb; die Antwort sagt dann, dass unklar ist, ob die
+Änderung gespeichert wurde (`data.outcomeUnknown`, was zu tun ist: [Betrieb](docs/betrieb.md)).
 
 ## 0.57.0 (2026-12-15)
 
@@ -468,7 +484,7 @@ Bewertung ändert sich nichts. Nicht mit echten Daten geprüft ist der Import mi
   Regeln, als der Wunsch bringt. Die Liste der Wünsche (unter **Eingaben** und **Wünsche ansehen**) nennt jetzt
   für einen Schichtwunsch gegen eine Ausnahme der Person diesen Grund („gesperrt“ oder „nur von Hand“), der
   allgemeine Grund nennt die volle Besetzung als Beispiel, und die Seiten
-  [Eingaben](docs/anleitung/eingaben.md#was-daraus-wurde) und [Vorführen](docs/vorfuehren.md) erklären es. Grenzen:
+  [Eingaben](docs/anleitung/eingaben.md#was-daraus-wurde) und [Vorführen](docs/rundgang.md) erklären es. Grenzen:
   Die Planung und die Demodaten sind nicht geändert (die Regeln stehen bis 1.0 fest); ob die Schicht an dem Tag
   wirklich voll besetzt war, prüft die Liste nicht, deshalb „etwa“.
 - **Nach Rückgängig keine alte Zelle mehr:** Nach dem Setzen einer Zelle, einem Tausch oder deren Rückgängig zeigte
@@ -654,7 +670,7 @@ im Desktop-Programm (Linux, mit 4 Kernen) und am Server (Docker) mit der Stoppuh
 1366x768, bei 100 % und 150 %. Behoben ist, was dabei hakte. Am Solver, an den Regeln, an der Bewertung und am
 Import ändert sich nichts.
 
-- **Vorführen in 15 Minuten:** Eine neue Seite der Dokumentation ([docs/vorfuehren.md](docs/vorfuehren.md)) führt
+- **Vorführen in 15 Minuten:** Eine neue Seite der Dokumentation ([docs/rundgang.md](docs/rundgang.md)) führt
   in 13 Schritten durch die Vorführung mit den Demodaten: was man klickt, ein Satz dazu, die Dauer, was bei fehlendem
   Netz, langem Planen oder einem falschen Klick zu tun ist, und Antworten auf die drei häufigsten Fragen (wo die
   Daten liegen, wie die Wünsche hineinkommen, was bei einer Krankmeldung nach dem Abschluss geschieht).
