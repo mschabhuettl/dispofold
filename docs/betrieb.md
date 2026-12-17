@@ -582,8 +582,13 @@ und `versionen\` mit eingespielten Updates):
 | macOS | `~/Library/Application Support/Dispofold` |
 
 Welche Variante läuft und wo ihre Daten liegen, steht im Programm unter **Einstellungen > Updates**, „Dieses
-Programm“; beim Paket aus dem Microsoft Store der Ordner, in den Windows die Daten tatsächlich schreibt. Zwei
-Varianten auf demselben Rechner (etwa Setup und Store-Paket) haben getrennte Daten.
+Programm“; beim Paket aus dem Microsoft Store der Ordner, in dem seine Daten wirklich liegen (die eigene Kopie des
+Pakets oder der Ordner, den es mit einem Setup teilt). Getrennte Daten haben zwei Varianten auf demselben Rechner nur,
+wenn jede einen eigenen Datenordner hat, etwa die portable Variante, Flatpak oder Snap. Sonst teilen sie den Ordner,
+etwa das Setup unter Windows und Chocolatey, oder AppImage und das deb- oder rpm-Paket. Maßgeblich ist der angezeigte
+Datenordner. Hat das Setup (oder Chocolatey) auf dem Rechner schon Daten in `%LOCALAPPDATA%\Dispofold`, arbeitet das Paket aus dem Microsoft Store mit genau diesen Daten weiter (dasselbe Passwort, kein neuer Datenordner), und sie bleiben beim Entfernen des Pakets erhalten; eigene, getrennte Daten hat es nur auf einem Rechner ohne diesen Ordner. Für einen Wechsel, etwa vom Setup zum
+Store-Paket, eine Vollsicherung erstellen und in der neuen Variante wiederherstellen (siehe
+[Sicherung](anleitung/sicherung.md#vom-installer-zum-store-paket-wechseln)).
 
 Daneben legt das Programmfenster einen Ordner für den Zwischenspeicher der Webansicht an (unter Windows
 `%LOCALAPPDATA%\app.dispofold`). Er enthält keine Planungsdaten.

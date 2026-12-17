@@ -118,8 +118,8 @@ in [betrieb.md](../betrieb.md).
 ## Vom Installer zum Store-Paket wechseln
 
 Unter Windows gibt es Dispofold als Installer (Setup) und als Paket aus dem Microsoft Store. Beide lassen sich
-nebeneinander installieren, teilen aber keine Daten. Die Daten kommen mit der
-Vollsicherung hinüber. Beide Programme brauchen dafür mindestens die Version 0.58.0.
+nebeneinander installieren. Hat das Setup (oder Chocolatey) auf dem Rechner schon Daten in `%LOCALAPPDATA%\Dispofold`, arbeitet das Paket aus dem Microsoft Store mit genau diesen Daten weiter (dasselbe Passwort, kein neuer Datenordner), und sie bleiben beim Entfernen des Pakets erhalten; eigene, getrennte Daten hat es nur auf einem Rechner ohne diesen Ordner. Auf das eine
+wie das andere nicht verlassen: Die Daten kommen mit der Vollsicherung hinüber. Beide Programme brauchen dafür mindestens die Version 0.58.0.
 
 1. Im alten Programm (Installer) eine Sicherung erstellen, siehe [Sicherung erstellen](#sicherung-erstellen).
    Die Datei an einen sicheren Ort kopieren und das Passwort getrennt davon aufbewahren.
@@ -131,7 +131,7 @@ Vollsicherung hinüber. Beide Programme brauchen dafür mindestens die Version 0
 5. Erst danach den alten Installer deinstallieren (Windows: Einstellungen, Apps). Bis dahin bleiben seine Daten
    unberührt.
 
-Im Store-Paket liegen die Daten in der Regel in einer Kopie, die zum Paket gehört: Windows löscht sie, wenn das
-Store-Paket deinstalliert wird. Dann nennt die Seite **Sicherung** diesen Datenordner und sagt es. Vor dem
-Deinstallieren oder einem Wechsel des Rechners deshalb immer zuerst eine Sicherung erstellen und die Datei außerhalb
-des Programms aufbewahren.
+Im Store-Paket nennt die Seite **Sicherung** oben den Datenordner. Liegen die Daten in der Kopie, die zum Paket
+gehört, sagt sie dazu: Windows löscht diesen Ordner, wenn das Store-Paket deinstalliert wird. Vor dem Deinstallieren
+oder einem Wechsel des Rechners deshalb immer zuerst eine Sicherung erstellen und die Datei außerhalb des Programms
+aufbewahren.

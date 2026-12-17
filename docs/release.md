@@ -111,7 +111,7 @@ Das MSIX-Paket (x64) entsteht aus dem portablen ZIP derselben Version auf einem 
 - **Datenordner, Variante V (Store-Paket, Variable `MSIX_VARIANT` = `V`):** Die Schreib-Virtualisierung des
   Dateisystems bleibt an, das Paket braucht keine eingeschränkte Fähigkeit außer `runFullTrust`. Die Daten liegen in
   der privaten Kopie des Pakets (`%LOCALAPPDATA%\Packages\<Paketfamilie>\LocalCache\Local\Dispofold`) und gehen beim
-  Entfernen des Pakets ohne Rückfrage mit; ein MSIX-Paket führt dabei keinen Code aus. Ohne Gegenmittel startet das
+  Entfernen des Pakets ohne Rückfrage mit, wenn es keinen vorhandenen Ordner eines Setups gibt; ein MSIX-Paket führt dabei keinen Code aus. Ohne Gegenmittel startet das
   Backend dort nicht: Java weckt seinen Selektor über einen Unix-Socket im Temp-Ordner; der Bind gelingt, die
   Verbindung im virtualisierten AppData scheitert („Unable to establish loopback connection“, belegt im
   #39-Experiment, Lauf 49129524867; mit dem Socket-Ordner außerhalb von AppData lief derselbe Selbsttest durch, Lauf

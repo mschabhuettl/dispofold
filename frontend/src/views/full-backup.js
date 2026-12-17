@@ -27,10 +27,12 @@ export async function render(root, ctx) {
   // a backup of the data as they are was downloaded on this page (needed before a restore on a server): creating is
   // downloading, the file is the answer, so this is set once all of it has arrived and is handed to the browser to save
   let savedHere = false;
-  // the store package (GET /api/desktop/info, edition store) with its data in the package's own copy: that folder goes
-  // with it when it is uninstalled (not so the real folder of variant U nor a folder given with --data)
+  // the store package (GET /api/desktop/info, edition store): its data folder and a backup before uninstalling; that
+  // Windows deletes the folder only for the package's own copy (not the real folder of variant U nor one given with --data)
   const installed = desktop ? await api.desktopInfo().catch(() => null) : null;
-  const store = installed?.edition === 'store' && isPackageCopy(installed.dataDir);
+  const store = installed?.edition === 'store';
+  const storeText = () => (isPackageCopy(installed.dataDir) ? t('fullBackup.store', { dir: installed.dataDir })
+    : t('fullBackup.store.dir', { dir: installed.dataDir }));
 
   /** Runs one action with the running time in status; the other buttons wait meanwhile. */
   async function run(status, runningText, action) {
@@ -219,7 +221,7 @@ export async function render(root, ctx) {
 
   root.append(h('div.settings.full-backup', {},
     h('p.muted', {}, t('fullBackup.contents')),
-    store ? h('p.alert.alert-warn', { id: 'backup-store' }, t('fullBackup.store', { dir: installed.dataDir })) : null,
+    store ? h('p.alert.alert-warn', { id: 'backup-store' }, storeText()) : null,
     h('section.section', { 'aria-labelledby': 'h-backup-create' },
       h('h2', { id: 'h-backup-create' }, t('fullBackup.create.heading')),
       h('p.muted', {}, t('fullBackup.create.intro')),
