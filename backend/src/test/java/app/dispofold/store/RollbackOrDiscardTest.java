@@ -52,7 +52,7 @@ class RollbackOrDiscardTest {
     void aRollbackThatWorksIsAllThatHappens() {
         List<String> calls = new ArrayList<>();
         Exception cause = new IllegalStateException("cause");
-        Store.rollbackOrDiscard(connection(calls), cause);
+        Store.rollbackOrDiscard(connection(calls), cause, false);
         assertThat(calls).containsExactly("rollback");
         assertThat(cause.getSuppressed()).isEmpty();
     }
@@ -61,7 +61,7 @@ class RollbackOrDiscardTest {
     void aRollbackThatFailsClosesTheDriversConnectionAndTheCauseStays() {
         List<String> calls = new ArrayList<>();
         Exception cause = new IllegalStateException("cause");
-        Store.rollbackOrDiscard(connection(calls, "rollback"), cause);
+        Store.rollbackOrDiscard(connection(calls, "rollback"), cause, false);
         assertThat(calls).containsExactly("rollback", "isClosed", "unwrap", "close");
         assertThat(cause.getSuppressed()).extracting(Throwable::getMessage).containsExactly("rollback fails");
     }
@@ -71,7 +71,7 @@ class RollbackOrDiscardTest {
         // an error while cleaning up is passed on as such (not only hung on an ordinary failure), after closing
         List<String> calls = new ArrayList<>();
         Exception cause = new IllegalStateException("cause");
-        assertThatThrownBy(() -> Store.rollbackOrDiscard(connection(calls, "rollback!"), cause))
+        assertThatThrownBy(() -> Store.rollbackOrDiscard(connection(calls, "rollback!"), cause, false))
                 .isInstanceOf(FailingConnections.InjectedError.class).hasMessage("rollback fails")
                 .satisfies(e -> assertThat(e.getSuppressed()).containsExactly(cause));
         assertThat(calls).containsExactly("rollback", "isClosed", "unwrap", "close");
@@ -82,16 +82,35 @@ class RollbackOrDiscardTest {
         // the JVM throws one OutOfMemoryError again and again: a throwable cannot hang on itself
         List<String> calls = new ArrayList<>();
         Error cause = new FailingConnections.InjectedError("the same");
-        assertThatThrownBy(() -> Store.rollbackOrDiscard(connection(calls, false, cause), cause)).isSameAs(cause);
+        // the caller throws the cause
+        Store.rollbackOrDiscard(connection(calls, false, cause), cause, false);
         assertThat(calls).containsExactly("rollback", "isClosed", "unwrap", "close");
         assertThat(cause.getSuppressed()).isEmpty();
+    }
+
+    @Test
+    void aCommitWhoseConnectionClosedIsAnUnknownOutcome() {
+        // PostgreSQL closes the connection when the answer of the commit is lost: it may have been committed
+        List<String> calls = new ArrayList<>();
+        Exception cause = new SQLException("commit fails");
+        assertThatThrownBy(() -> Store.rollbackOrDiscard(connection(calls, true, "rollback"), cause, true))
+                .isInstanceOf(Store.OutcomeUnknownException.class).hasCause(cause);
+        assertThat(calls).containsExactly("rollback", "isClosed");
+    }
+
+    @Test
+    void aCommitThatFailedAndRolledBackIsNoUnknownOutcome() {
+        List<String> calls = new ArrayList<>();
+        Exception cause = new SQLException("commit fails");
+        Store.rollbackOrDiscard(connection(calls), cause, true);
+        assertThat(calls).containsExactly("rollback");
     }
 
     @Test
     void aCloseThatThrowsAnErrorIsPassedOnInsteadOfTheUnknownOutcome() {
         List<String> calls = new ArrayList<>();
         Exception cause = new IllegalStateException("cause");
-        assertThatThrownBy(() -> Store.rollbackOrDiscard(connection(calls, "rollback", "close!"), cause))
+        assertThatThrownBy(() -> Store.rollbackOrDiscard(connection(calls, "rollback", "close!"), cause, false))
                 .isInstanceOf(FailingConnections.InjectedError.class).hasMessage("close fails")
                 .satisfies(e -> assertThat(e.getSuppressed()).extracting(Throwable::getMessage)
                         .containsExactly("cause", "rollback fails"));
@@ -103,7 +122,7 @@ class RollbackOrDiscardTest {
         // the caller throws the error; the unknown outcome is for ordinary failures only
         List<String> calls = new ArrayList<>();
         Error cause = new FailingConnections.InjectedError("cause");
-        Store.rollbackOrDiscard(connection(calls, "rollback", "close"), cause);
+        Store.rollbackOrDiscard(connection(calls, "rollback", "close"), cause, false);
         assertThat(calls).containsExactly("rollback", "isClosed", "unwrap", "close");
         assertThat(cause.getSuppressed()).extracting(Throwable::getMessage)
                 .containsExactly("rollback fails", "close fails");
@@ -114,7 +133,7 @@ class RollbackOrDiscardTest {
         // PostgreSQL's unwrap fails on a closed connection; nothing of it can be committed any more
         List<String> calls = new ArrayList<>();
         Exception cause = new IllegalStateException("cause");
-        Store.rollbackOrDiscard(connection(calls, true, "rollback", "unwrap"), cause);
+        Store.rollbackOrDiscard(connection(calls, true, "rollback", "unwrap"), cause, false);
         assertThat(calls).containsExactly("rollback", "isClosed");
         assertThat(cause.getSuppressed()).extracting(Throwable::getMessage).containsExactly("rollback fails");
     }
@@ -123,7 +142,7 @@ class RollbackOrDiscardTest {
     void whenClosingFailsTooTheOutcomeIsUnknown() {
         List<String> calls = new ArrayList<>();
         Exception cause = new IllegalStateException("cause");
-        assertThatThrownBy(() -> Store.rollbackOrDiscard(connection(calls, "rollback", "close"), cause))
+        assertThatThrownBy(() -> Store.rollbackOrDiscard(connection(calls, "rollback", "close"), cause, false))
                 .isInstanceOf(Store.OutcomeUnknownException.class).hasCause(cause);
         assertThat(calls).containsExactly("rollback", "isClosed", "unwrap", "close");
         assertThat(cause.getSuppressed()).extracting(Throwable::getMessage)

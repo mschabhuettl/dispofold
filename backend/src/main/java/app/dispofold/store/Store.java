@@ -255,12 +255,14 @@ public class Store {
                 try (Connection c = dataSource.getConnection()) {
                     c.setAutoCommit(false);
                     transaction.set(c);
+                    boolean committing = false;
                     try {
                         T result = action.get();
+                        committing = true;
                         c.commit();
                         return result;
                     } catch (SQLException | RuntimeException | Error e) {
-                        rollbackOrDiscard(c, e);
+                        rollbackOrDiscard(c, e, committing);
                         throw e;
                     } finally {
                         transaction.remove();
@@ -452,6 +454,7 @@ public class Store {
                 }
                 try (Connection c = connection()) {
                     c.setAutoCommit(false);
+                    boolean committing = false;
                     try {
                         long current = -1;
                         try (PreparedStatement ps = c.prepareStatement("select revision from period where ym = ?")) {
@@ -477,11 +480,12 @@ public class Store {
                             if (planParams != null) {
                                 upsert(c, PLAN_UPDATE, planParams[0], PLAN_INSERT, planParams[1]);
                             }
+                            committing = true;
                             c.commit();
                             return next;
                         }
                     } catch (SQLException | RuntimeException | Error e) {
-                        rollbackOrDiscard(c, e);
+                        rollbackOrDiscard(c, e, committing);
                         throw e;
                     }
                 } catch (SQLException e) {
@@ -620,12 +624,14 @@ public class Store {
                 limit("plan", params[0]);
                 try (Connection c = connection()) {
                     c.setAutoCommit(false);
+                    boolean committing = false;
                     try {
                         writeHistory(c, plan.month().toString(), entries);
                         upsert(c, PLAN_UPDATE, params[0], PLAN_INSERT, params[1]);
+                        committing = true;
                         c.commit();
                     } catch (SQLException | RuntimeException | Error e) {
-                        rollbackOrDiscard(c, e);
+                        rollbackOrDiscard(c, e, committing);
                         throw e;
                     }
                 } catch (SQLException e) {
@@ -861,14 +867,20 @@ public class Store {
     }
 
     /**
-     * {@link #rollbackOrClose}; when that leaves the transaction open, nobody knows what happens to it:
-     * {@link OutcomeUnknownException}.
+     * {@link #rollbackOrClose}; when that leaves the transaction open, or the failure was the commit and it did not roll
+     * back (PostgreSQL closes the connection when the commit's answer is lost), nobody knows whether it was committed:
+     * {@link OutcomeUnknownException}, unless an error is involved, which is passed on (an error from cleaning up is
+     * thrown here, an error as the cause by the caller).
+     *
+     * @param commitFailed {@code cause} came from the commit
      */
-    public static void rollbackOrDiscard(Connection c, Throwable cause) {
-        if (!rollbackOrClose(c, cause)) {
-            LOG.error("a transaction failed, its rollback and closing its connection too: whether it was"
-                    + " committed is unknown (H2 after a full disk keeps the database closed); restart Dispofold"
-                    + " and check the data", cause);
+    public static void rollbackOrDiscard(Connection c, Throwable cause, boolean commitFailed) {
+        Cleanup done = cleanUp(c, cause);
+        boolean unknown = done == Cleanup.OPEN || commitFailed && done == Cleanup.CLOSED;
+        if (unknown && !(cause instanceof Error)) {
+            LOG.error("a transaction failed and was neither rolled back nor (after a failed commit) known to be"
+                    + " uncommitted: whether it was committed is unknown (H2 after a full disk keeps the database"
+                    + " closed); restart Dispofold and check the data", cause);
             throw new OutcomeUnknownException(cause);
         }
     }
@@ -879,27 +891,58 @@ public class Store {
      * already. Given back as it was, its open writes were committed (RestoreTest, StoreRollbackTest); aborting it
      * instead did not keep them on H2. Without the pool's check before handing out a connection
      * ({@code validate-on-borrow}) the closed one was handed out again on H2 (CI run 49912086916); on PostgreSQL the
-     * check does no harm. {@code cause} stays the failure, the others hang on it.
+     * check does no harm. Only after that the failures are put together: {@code cause} stays the failure and the
+     * others hang on it, unless cleaning up threw an error, which is then thrown with the others on it.
      *
      * @return false when the connection did not close either: the transaction may still be open
      */
     public static boolean rollbackOrClose(Connection c, Throwable cause) {
+        return cleanUp(c, cause) != Cleanup.OPEN;
+    }
+
+    /** How {@link #cleanUp} left the transaction. */
+    private enum Cleanup {
+        ROLLED_BACK, CLOSED, OPEN
+    }
+
+    private static Cleanup cleanUp(Connection c, Throwable cause) {
+        Throwable rollback;
         try {
             c.rollback();
-            return true;
-        } catch (SQLException | RuntimeException | Error rollback) {
-            cause.addSuppressed(rollback);
-            try {
-                // PostgreSQL's unwrap fails on a closed connection
-                if (!c.isClosed()) {
-                    c.unwrap(Connection.class).close();
-                }
-            } catch (SQLException | RuntimeException | Error close) {
-                cause.addSuppressed(close);
-                return false;
+            return Cleanup.ROLLED_BACK;
+        } catch (SQLException | RuntimeException | Error e) {
+            rollback = e;
+        }
+        // first the connection, nothing before it that could fail
+        Throwable close = null;
+        try {
+            // PostgreSQL's unwrap fails on a closed connection
+            if (!c.isClosed()) {
+                c.unwrap(Connection.class).close();
             }
+        } catch (SQLException | RuntimeException | Error e) {
+            close = e;
+        }
+        Throwable thrown = rollback instanceof Error ? rollback : close instanceof Error ? close : cause;
+        hang(thrown, cause);
+        hang(thrown, rollback);
+        hang(thrown, close);
+        if (thrown != cause) {
+            LOG.error("a transaction failed and cleaning up after it threw an error"
+                    + (close == null ? "; its connection is closed" : "; whether it was committed is unknown"), thrown);
+            throw (Error) thrown;
+        }
+        if (close == null) {
             LOG.error("a transaction failed and its rollback too; its connection is closed", cause);
-            return true;
+            return Cleanup.CLOSED;
+        }
+        return Cleanup.OPEN;
+    }
+
+    /** {@code other} on {@code on}, unless it is none or the same: the JVM throws one OutOfMemoryError again. */
+    private static void hang(Throwable on, Throwable other) {
+        if (other != null && other != on) {
+            on.addSuppressed(other);
         }
     }
 
@@ -942,11 +985,13 @@ public class Store {
             Object[] insertParams) {
         try (Connection c = connection()) {
             c.setAutoCommit(false);
+            boolean committing = false;
             try {
                 upsert(c, updateSql, updateParams, insertSql, insertParams);
+                committing = true;
                 c.commit();
             } catch (SQLException | RuntimeException | Error e) {
-                rollbackOrDiscard(c, e);
+                rollbackOrDiscard(c, e, committing);
                 throw e;
             }
         } catch (SQLException e) {

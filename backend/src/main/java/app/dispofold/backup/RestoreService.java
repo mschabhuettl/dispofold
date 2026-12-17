@@ -280,6 +280,7 @@ public class RestoreService {
     void copy() throws SQLException, BackupException {
         try (Connection c = dataSource.getConnection()) {
             c.setAutoCommit(false);
+            boolean committing = false;
             try (Statement s = c.createStatement()) {
                 String real = c.getSchema();
                 List<String> tables = BackupTables.tables(c, real);
@@ -303,11 +304,12 @@ public class RestoreService {
                             + ") select " + values + " from " + RestoreSchema.SCHEMA + "." + table);
                 }
                 s.executeUpdate("update revision_floor set revision = " + base + " where id = 1");
+                committing = true;
                 c.commit();
             } catch (SQLException | RuntimeException | Error e) {
                 // the failure that brought us here is the answer; the deleted rows are rolled back or the connection
                 // closed, else the answer is data.outcomeUnknown
-                Store.rollbackOrDiscard(c, e);
+                Store.rollbackOrDiscard(c, e, committing);
                 throw e;
             }
         }
