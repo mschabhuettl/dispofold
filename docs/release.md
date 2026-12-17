@@ -109,9 +109,11 @@ Das MSIX-Paket (x64) entsteht aus dem portablen ZIP derselben Version auf einem 
 - **Programmordner** wie im ZIP, ohne `PORTABLE` und mit der Datei `PACKAGE_MANAGER` (erste Zeile leer): Das
   Programm aktualisiert sich nicht selbst, die Updates kommen über den Store (siehe `docs/desktop.md`).
 - **Datenordner, Variante V (Store-Paket, Variable `MSIX_VARIANT` = `V`):** Die Schreib-Virtualisierung des
-  Dateisystems bleibt an, das Paket braucht keine eingeschränkte Fähigkeit außer `runFullTrust`. Die Daten liegen in
-  der privaten Kopie des Pakets (`%LOCALAPPDATA%\Packages\<Paketfamilie>\LocalCache\Local\Dispofold`) und gehen beim
-  Entfernen des Pakets ohne Rückfrage mit; ein MSIX-Paket führt dabei keinen Code aus. Ohne Gegenmittel startet das
+  Dateisystems bleibt an, das Paket braucht keine eingeschränkte Fähigkeit außer `runFullTrust`. Nur wenn es auf dem
+  Rechner noch keinen Ordner `%LOCALAPPDATA%\Dispofold` eines Setups gibt, liegen die Daten in der privaten Kopie des
+  Pakets (`%LOCALAPPDATA%\Packages\<Paketfamilie>\LocalCache\Local\Dispofold`) und gehen beim Entfernen des Pakets
+  ohne Rückfrage mit; sonst arbeitet V mit den Daten in diesem Ordner weiter, und sie bleiben (gemessen). Ein
+  MSIX-Paket führt beim Entfernen keinen Code aus. Ohne Gegenmittel startet das
   Backend dort nicht: Java weckt seinen Selektor über einen Unix-Socket im Temp-Ordner; der Bind gelingt, die
   Verbindung im virtualisierten AppData scheitert („Unable to establish loopback connection“, belegt im
   #39-Experiment, Lauf 49129524867; mit dem Socket-Ordner außerhalb von AppData lief derselbe Selbsttest durch, Lauf
@@ -124,11 +126,11 @@ Das MSIX-Paket (x64) entsteht aus dem portablen ZIP derselben Version auf einem 
   beim Setup im echten `%LOCALAPPDATA%\Dispofold` und bleiben beim Entfernen des Pakets. Microsoft beschreibt diese
   Fähigkeit als derzeit nur für bestimmte Spiele von Microsoft und seinen Partnern gedacht; eine Ablehnung bei der
   Zertifizierung ist wahrscheinlich. Ein Wechsel zwischen U und V nach der Veröffentlichung ist kein reiner
-  Bau-Schalter: Die Daten bestehender Nutzer lägen am jeweils anderen Ort.
+  Bau-Schalter: Ohne vorhandenen Ordner eines Setups lägen die Daten bestehender Nutzer am jeweils anderen Ort.
 - **Fähigkeiten:** `runFullTrust` (Desktop-Programm mit eigenem Backend auf `127.0.0.1`), in U dazu
   `unvirtualizedResources`.
 - **Neben dem Setup:** Für Windows sind Setup-Programm und Store-Paket dieselbe Anwendung. Ist eines offen, holt ein
-  Start des anderen nur dessen Fenster nach vorn, auch in V mit getrennten Daten; wer mit dem Store-Paket arbeiten
+  Start des anderen nur dessen Fenster nach vorn, auch in V mit eigenem Datenordner; wer mit dem Store-Paket arbeiten
   will, schließt vorher das Programm des Setups. Gleichzeitig laufen sie nur ohne diese Regel (Selbsttest), dann mit
   eigenem Port und eigener Sperre je Datenordner.
 - **Aufruf:** Der Ausführungsalias `dispofold` startet das Programm aus dem Paket mit Optionen (etwa `--data`).
