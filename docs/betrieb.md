@@ -186,7 +186,7 @@ eine Begrenzung je Benutzeradresse braucht, richtet sie im Proxy ein.
   eigenen Namen. Erteilen, als Besitzer oder Administrator der Datenbank:
   `GRANT CREATE ON DATABASE dienstplanung TO dienstplanung;` (mit den eigenen Namen).
 - Wer das Backend mit eigener Konfiguration startet, lässt `quarkus.datasource.jdbc.validate-on-borrow` eingeschaltet
-  (Voreinstellung `true`): Ohne sie wurde auf H2 nach einem seltenen Datenbankfehler eine geschlossene Verbindung
+  (in Dispofolds `application.properties` auf `true` gesetzt; die Voreinstellung von Quarkus ist `false`): Ohne sie wurde auf H2 nach einem seltenen Datenbankfehler eine geschlossene Verbindung
   wieder ausgegeben, und die folgenden Anfragen scheiterten; auf PostgreSQL schadet die Prüfung nicht.
 - nginx setzt eine Content-Security-Policy, `X-Frame-Options: DENY` und `X-Content-Type-Options: nosniff`.
 - Die Images sind an die Version (`TAG`) gebunden, die Basis-Images mit Digest.
@@ -257,7 +257,9 @@ nie von allein.
    unter `volumes:` den Eintrag `dispofold-tmp:`. Ohne das Volume lehnt das Programm jede Sicherung mit
    `backup.noTempDir` und dem Pfad ab; alles andere läuft.
 4. `docker compose up -d` (in Portainer: den Stack neu bereitstellen). Das Backend spielt Datenbankänderungen beim
-   Start selbst ein.
+   Start selbst ein. Scheitert dabei eine davon und lässt sie sich auch nicht zurücknehmen (etwa weil die Datenbank
+   währenddessen nicht mehr antwortet), kann sie halb eingespielt bleiben: dann die Sicherung aus Schritt 1
+   einspielen (siehe unten, Zurück auf die vorige Version).
 5. Prüfen: `docker compose ps` zeigt alle Dienste „healthy“, `docker compose logs backend` enthält die Zeile
    `dispofold-backend <neue Version> on JVM ... started` und keine Zeile mit `ERROR` (siehe
    [Protokolle](#protokolle)). Dann anmelden und einen Monat öffnen.
@@ -438,6 +440,19 @@ in eine Vollsicherung. Ein längerer Wert kann nur aus einer älteren Version st
 `dataset` etwa die Stammdaten aus einer kleineren Datei neu übernehmen, bei `plugin_state` die Einstellungen der
 Erweiterung neu speichern) oder den Fehler mit Tabelle und Spalte melden. Die Sicherung der Datenbank selbst (oben)
 geht unabhängig davon.
+
+### Unklar, ob die letzte Änderung gespeichert wurde (`data.outcomeUnknown`)
+
+Die Antwort `500` `data.outcomeUnknown` (in der Oberfläche „Ob die letzte Änderung gespeichert wurde, ist unklar“)
+kommt, wenn eine Änderung scheiterte, sich nicht zurücknehmen ließ und auch die Verbindung zur Datenbank sich nicht
+schließen ließ, etwa weil die Datenbank nicht mehr antwortet oder ihr Datenträger voll ist. Ob die Änderung ganz,
+halb oder gar nicht gespeichert wurde, weiß dann niemand. Im Protokoll des Backends steht dazu eine Zeile mit
+`whether it was committed is unknown`. Vorgehen: die Ursache beheben (Datenbank erreichbar, Platz frei), das Backend
+neu starten (`docker compose restart backend`, im Desktop-Programm das Programm), dann die zuletzt geänderten Daten
+prüfen. Betraf es ein Wiederherstellen und stimmen die Daten nicht, die Sicherung von vorher wiederherstellen: auf dem
+Server eine vorher heruntergeladene (er legt selbst keine an, solange `dispofold.backup.auto-dir` nicht gesetzt ist),
+im Desktop-Programm die, die es vor dem Wiederherstellen in `daten/vollsicherungen/` angelegt hat. Die Fehlerantwort
+nennt diese Datei nicht.
 
 ### Das Passwort beim Prüfen und Wiederherstellen
 

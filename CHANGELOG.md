@@ -129,9 +129,14 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   zeigen wollen; zu jedem Schritt steht, was man dabei sieht. Die alte Adresse `vorfuehren/` der Website leitet
   dorthin weiter.
 
-**Behoben:** Sehr seltener Fall: Scheiterte nach einem Fehler beim Speichern auch das Zurücknehmen, konnte ein halber
-Stand festgeschrieben werden (beim Wiederherstellen sogar leere Tabellen). Jetzt wird die Verbindung zur Datenbank
-dann geschlossen und nicht wieder verwendet, und nichts Halbes bleibt.
+**Behoben:** Sehr seltene Fälle in den bisherigen Versionen: Scheiterte eine Änderung, die mehrere Zeilen schreibt
+(ein Monat mit seinem Plan, Stammdaten, Regeln, ein Import), nach dem ersten Schreiben und danach auch ihr
+Zurücknehmen (etwa weil die Datenbank nicht mehr antwortete), scheiterte das Festschreiben selbst oder brach ein
+schwerer Fehler im Programm (etwa zu wenig Arbeitsspeicher) sie ab, konnte ein halber Stand gespeichert werden.
+Jetzt wird sie in diesen Fällen zurückgenommen oder, wenn das scheitert, die Verbindung zur Datenbank geschlossen
+und nicht wieder verwendet; die Tests messen, dass dann nichts Halbes gespeichert ist. Lässt sich auch die
+Verbindung nicht schließen, sagt die Antwort, dass unklar ist, ob die Änderung gespeichert wurde
+(`data.outcomeUnknown`, siehe [Betrieb](docs/betrieb.md)).
 
 ## 0.57.0 (2026-12-15)
 

@@ -666,7 +666,7 @@ Speichern (jede Änderung):
 |---|---|---|
 | `data.tooLarge` | 422 | `table`, `length`, `maxValue`: ein Wert wäre länger, als Dispofold speichert (64 Mi Zeichen); es wurde nichts gespeichert |
 | `data.revisionLimit` | 409 | `max`: eine Revision würde über 2^53 − 1 wachsen (beim Speichern oder Wiederherstellen) oder liegt außerhalb von 0 bis 2^53 − 1 (beim Schreiben einer Sicherung); es wurde nichts geändert |
-| `data.outcomeUnknown` | 500 | eine Änderung scheiterte, und weder ließ sie sich zurücknehmen noch die Verbindung zur Datenbank trennen: ob sie gespeichert wurde, ist unklar; die Seite neu laden und die Daten prüfen, beim nächsten Mal Dispofold neu starten (auf dem Server: der Betrieb). Beim Wiederherstellen: stimmen die Daten nicht, die Sicherung von vor dem Wiederherstellen (`autoBackup`, im Ordner der Sicherungen) wiederherstellen |
+| `data.outcomeUnknown` | 500 | eine Änderung scheiterte, und weder ließ sie sich zurücknehmen noch die Verbindung zur Datenbank trennen: ob sie gespeichert wurde, ist unklar; die Seite neu laden und die Daten prüfen, beim nächsten Mal Dispofold neu starten (auf dem Server: der Betrieb, siehe docs/betrieb.md). Beim Wiederherstellen: stimmen die Daten nicht, im Desktop-Programm die Sicherung wiederherstellen, die es vorher in `daten/vollsicherungen/` angelegt hat, auf dem Server eine vorher heruntergeladene (ohne `dispofold.backup.auto-dir` legt er keine an); die Fehlerantwort nennt keine Datei. Beim Prüfen einer Sicherung kommt sie nicht: Dort wird nur das Hilfsschema geschrieben |
 | `data.restoring` | 409 | `seconds`: eine Änderung hat so lange auf das Ende einer Wiederherstellung gewartet; es wurde nichts gespeichert, die Seite muss neu geladen werden |
 
 Vollsicherung:
