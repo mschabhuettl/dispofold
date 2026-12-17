@@ -22,7 +22,9 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import app.dispofold.model.Rules;
 import app.dispofold.store.Store;
+import app.dispofold.store.Writes;
 
+@Writes
 @Path("/api")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)

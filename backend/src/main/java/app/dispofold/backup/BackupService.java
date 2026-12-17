@@ -35,13 +35,12 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
 import com.fasterxml.jackson.core.JsonGenerator;
-import com.fasterxml.jackson.core.JsonParser;
 
 import app.dispofold.backup.BackupFile.Header;
 import io.quarkus.runtime.StartupEvent;
 import io.quarkus.runtime.configuration.ConfigUtils;
 
-/** Writes and checks full backups (docs/datenformat.md, "Vollsicherung"); restoring follows in its own step. */
+/** Writes and checks full backups (docs/datenformat.md, "Vollsicherung"); restoring: {@link RestoreService}. */
 @ApplicationScoped
 public class BackupService {
 
@@ -54,7 +53,7 @@ public class BackupService {
     static final int H2_SNAPSHOT = 6;
     /** The names of the temporary files: a prefix, the digits {@link Files#createTempFile} adds, the ending. */
     static final java.util.regex.Pattern TEMPORARY = java.util.regex.Pattern
-            .compile("(sichern|pruefen)-[0-9]+\\.dfsicherung");
+            .compile("(sichern|pruefen|wiederherstellen)-[0-9]+\\.dfsicherung");
     private static final Logger LOG = Logger.getLogger(BackupService.class);
 
     /** Tests only: the longest value a backup takes. */
@@ -66,7 +65,10 @@ public class BackupService {
     /** Tests only: runs after a backup was written, before it is handed over. */
     static volatile Runnable afterWrite;
 
-    /** One backup or check at a time in the whole program (backup.busy), so at most one temporary file. */
+    /**
+     * One backup, check or restore at a time in the whole program (backup.busy), so at most one temporary file and one
+     * auxiliary schema.
+     */
     private final Semaphore turn = new Semaphore(1);
 
     @Inject
@@ -225,11 +227,15 @@ public class BackupService {
 
     /**
      * Checks an uploaded backup and changes nothing: without the password only whether this program can read it,
-     * with it every block and the rows per table against the header. Takes the turn before the upload.
+     * with it the same way a restore reads it, into the auxiliary schema (and dropped again): every block, every
+     * value against the schema of the backup's version, the later migrations, the rows per table against the header.
+     * So a backup that passes can be restored. Takes the turn before the upload.
      */
-    public Map<String, Object> check(String passwordHeader, InputStream body) throws IOException, BackupException {
+    public Map<String, Object> check(String passwordHeader, InputStream body)
+            throws IOException, BackupException, SQLException {
         String password = password(passwordHeader);
         take();
+        long start = System.nanoTime();
         try {
             Path file = tempFile("pruefen-");
             try {
@@ -244,24 +250,28 @@ public class BackupService {
                     m.put("verified", false);
                     return m;
                 }
-                Map<String, Long> rows = new TreeMap<>();
-                Header header = BackupFile.LIMITS.read(file, password, schema.programVersion(), (h, in) -> {
-                    try (JsonParser p = BackupTables.parser(unclosed(in))) {
-                        rows.putAll(BackupTables.count(p, h.tables().keySet()));
-                    } catch (IllegalArgumentException | com.fasterxml.jackson.core.JsonProcessingException
-                            | CharacterCodingException e) {
-                        // checked blocks with content of another shape: not written by Dispofold
-                        throw BackupFile.invalid("Inhalt");
+                try {
+                    Header header = schema.stage(file, password);
+                    Map<String, Object> result = result(header, true);
+                    result.put("tables", new TreeMap<>(header.tables()));
+                    // a large backup takes a while: the answer says how long
+                    result.put("millis", (System.nanoTime() - start) / 1_000_000);
+                    return result;
+                } finally {
+                    // neither hides the failure that brought us here (a wrong password, say); a schema left
+                    // behind is dropped at the next start
+                    try {
+                        schema.drop();
+                    } catch (SQLException | RuntimeException e) {
+                        LOG.warn("the auxiliary schema of a check was not dropped", e);
                     }
-                });
-                if (!rows.equals(new TreeMap<>(header.tables()))) {
-                    throw BackupFile.invalid("Zeilenzahl");
                 }
-                Map<String, Object> result = result(header, true);
-                result.put("tables", rows);
-                return result;
             } finally {
-                Files.deleteIfExists(file);
+                try {
+                    Files.deleteIfExists(file);
+                } catch (IOException e) {
+                    LOG.warn("the temporary file of a check was not deleted", e);
+                }
             }
         } finally {
             turn.release();
@@ -303,14 +313,18 @@ public class BackupService {
     }
 
     /** The turn of a backup, check or restore; taken, backup.busy. */
-    private void take() throws BackupException {
+    void take() throws BackupException {
         if (!turn.tryAcquire()) {
             throw new BackupException("backup.busy",
                     "Gerade läuft eine andere Sicherung oder Prüfung: bitte gleich noch einmal versuchen");
         }
     }
 
-    private static Map<String, Object> result(Header header, boolean verified) {
+    void release() {
+        turn.release();
+    }
+
+    static Map<String, Object> result(Header header, boolean verified) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("format", BackupFile.FORMAT);
         m.put("version", header.version());
@@ -404,8 +418,12 @@ public class BackupService {
 
     /** The password from its header: Base64 of UTF-8 bytes, both strict. */
     static String password(String header) throws BackupException {
-        if (header == null || header.isEmpty()) {
+        if (header == null) {
             return null;
+        }
+        // given, but empty: no password opens a backup
+        if (header.isEmpty()) {
+            throw BackupFile.password();
         }
         byte[] bytes = null;
         try {
@@ -432,7 +450,7 @@ public class BackupService {
     }
 
     /** A new temporary file; a folder that cannot take it (no volume after an update, say) is backup.noTempDir. */
-    private Path tempFile(String prefix) throws BackupException {
+    Path tempFile(String prefix) throws BackupException {
         try {
             Files.createDirectories(temp);
             return Files.createTempFile(temp, prefix, ".dfsicherung");
@@ -451,7 +469,7 @@ public class BackupService {
         c.setTransactionIsolation(h2 ? H2_SNAPSHOT : Connection.TRANSACTION_REPEATABLE_READ);
     }
 
-    private static Map<String, Long> counts(Connection c, String tables) throws SQLException {
+    static Map<String, Long> counts(Connection c, String tables) throws SQLException {
         Map<String, Long> counts = new TreeMap<>();
         for (String table : BackupTables.tables(c, tables)) {
             try (Statement s = c.createStatement();
@@ -463,7 +481,7 @@ public class BackupService {
         return counts;
     }
 
-    private static InputStream unclosed(InputStream in) {
+    static InputStream unclosed(InputStream in) {
         return new FilterInputStream(in) {
             @Override
             public void close() {

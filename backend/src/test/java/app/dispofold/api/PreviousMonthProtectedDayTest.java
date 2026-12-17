@@ -45,7 +45,8 @@ class PreviousMonthProtectedDayTest {
 
     @Test
     void aNightBeforeAVacationDayEnteredLaterIsHardInItsMonthAndNamedInTheNext() throws Exception {
-        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(TestData.dataset(MONTH)))
+        given().contentType(ContentType.JSON)
+                .body(mapper.writeValueAsString(TestData.withVacationProtectingTheWholeDay(TestData.dataset(MONTH))))
                 .post("/api/import/dataset?replace=true").then().statusCode(200);
         cell(BEFORE, new PlanAssignment("P0002", BEFORE.atEndOfMonth(), "DR-N", false, true));
         cell(MONTH, new PlanAssignment("P0004", MONTH.atDay(5), "AN-T", false, true));

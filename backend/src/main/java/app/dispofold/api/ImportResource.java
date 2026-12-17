@@ -52,6 +52,7 @@ import app.dispofold.model.ShiftMix;
 import app.dispofold.model.ShiftType;
 import app.dispofold.store.Store;
 import app.dispofold.store.Store.StoredPlan;
+import app.dispofold.store.Writes;
 
 /**
  * Imports a dataset in the documented format (docs/datenformat.md) or the bundled synthetic demo data. Every import
@@ -60,6 +61,7 @@ import app.dispofold.store.Store.StoredPlan;
  * the last import are carried over to the new dataset (see {@link Corrections}). People excluded from the source
  * whom an uploaded dataset leaves out stay, see {@link #withExcluded}.
  */
+@Writes
 @Path("/api/import")
 @Produces(MediaType.APPLICATION_JSON)
 @RolesAllowed("planner")

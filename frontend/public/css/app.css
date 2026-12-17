@@ -483,6 +483,11 @@ html:has(.save-bar) { scroll-padding-bottom: 4rem; } /* a focused field is not h
 .settings { max-width: 46rem; }
 .settings .field { display: flex; flex-direction: column; gap: .2rem; margin-bottom: .8rem; }
 .settings .field input[type=text] { width: 100%; }
+.full-backup .field input[type=password] { width: 100%; max-width: 28rem; }
+.backup-facts { display: grid; grid-template-columns: max-content 1fr; gap: .2rem 1rem; margin: .5rem 0; }
+.backup-facts dt { color: var(--text-muted); }
+.backup-facts dd { margin: 0; }
+.backup-grant { font-family: ui-monospace, monospace; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: .4rem .6rem; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
 .settings .check { display: flex; gap: .5rem; align-items: center; font-weight: 400; margin-bottom: .8rem; }
 .settings .row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-bottom: .8rem; }
 .settings pre { white-space: pre-wrap; font: inherit; margin: .4rem 0 0; }

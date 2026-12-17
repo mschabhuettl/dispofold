@@ -37,9 +37,9 @@ const page = async (ctx, params) => {
 };
 const links = (root) => root.all().filter((e) => e.tagName === 'A').map((a) => [a.attributes.href, a.attributes['aria-current'] ?? '']);
 
-test('the parts of the extensions first, then Planung and Dateien; the chosen one drawn with the rest of the address', async () => {
+test('the parts of the extensions first, then Planung, Dateien and Sicherung; the chosen one drawn with the rest of the address', async () => {
   const root = await page({ expertSections: [extension('einlesen')], expertProblem: null }, ['einlesen', 'demand']);
-  assert.deepEqual(links(root), [['#/fachleute/einlesen', 'page'], ['#/fachleute/planung', ''], ['#/fachleute/dateien', '']]);
+  assert.deepEqual(links(root), [['#/fachleute/einlesen', 'page'], ['#/fachleute/planung', ''], ['#/fachleute/dateien', ''], ['#/fachleute/sicherung', '']]);
   assert.deepEqual(drawn.at(-1), ['einlesen', ['demand']]);
   // a condition never lands on the page as text (the DOM's append writes null as "null")
   assert.ok(!root.children.some((c) => c instanceof FakeText && /^(null|false|undefined)$/.test(c.data)), root.textContent);
@@ -52,9 +52,9 @@ test('an unknown or missing part leads to the first', async () => {
   assert.deepEqual(replaced, ['#/fachleute/einlesen', '#/fachleute/einlesen']);
 });
 
-test('a clash of two extensions: Planung and Dateien stay, the page says why', async () => {
+test('a clash of two extensions: the core\'s parts stay, the page says why', async () => {
   const root = await page({ expertSections: [], expertProblem: 'Die Erweiterungen „Erste“ und „Zweite“ bringen beide den Teil „einlesen“ mit.' }, ['planung']);
-  assert.deepEqual(links(root).map(([href]) => href), ['#/fachleute/planung', '#/fachleute/dateien']);
+  assert.deepEqual(links(root).map(([href]) => href), ['#/fachleute/planung', '#/fachleute/dateien', '#/fachleute/sicherung']);
   const alert = root.all().find((e) => e.attributes.role === 'alert');
   assert.ok(alert, 'no message on the page');
   assert.equal(alert.textContent, 'Die Erweiterungen „Erste“ und „Zweite“ bringen beide den Teil „einlesen“ mit.');

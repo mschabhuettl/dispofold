@@ -31,6 +31,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import app.dispofold.model.Dataset;
+import app.dispofold.plugin.api.ChangesData;
 import app.dispofold.plugin.api.PluginErrors;
 import app.dispofold.plugin.api.PluginHost;
 import app.dispofold.plugins.sp5.port.PyJson;
@@ -44,6 +45,7 @@ import app.dispofold.plugins.sp5.port.Sp5Export;
 @Path("/api/plugins/sp5")
 @Produces(MediaType.APPLICATION_JSON)
 @RolesAllowed("planner")
+@ChangesData
 public class Sp5Resource {
 
     @Inject

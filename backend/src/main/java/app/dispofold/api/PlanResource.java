@@ -41,8 +41,10 @@ import app.dispofold.model.PlanAnalysis;
 import app.dispofold.model.PlanAssignment;
 import app.dispofold.model.ShorterShifts;
 import app.dispofold.planning.PlanningInput;
+import app.dispofold.store.Writes;
 import io.quarkus.security.identity.SecurityIdentity;
 
+@Writes
 @Path("/api/plans/{month}")
 @Produces(MediaType.APPLICATION_JSON)
 @RolesAllowed({ "planner", "viewer" })
@@ -376,6 +378,7 @@ public class PlanResource {
     @GET
     @Path("export")
     @RolesAllowed("planner")
+    @Writes
     @Produces({ MediaType.APPLICATION_JSON, "text/csv", PlanExporter.XLSX })
     public Response export(@PathParam("month") String month, @QueryParam("format") String format) {
         var ym = ApiErrors.month(month);

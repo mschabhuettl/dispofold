@@ -44,7 +44,7 @@ export const SECTIONS = { plan: 'plan-bearbeiten', funktionen: 'plan-bearbeiten#
   ausgeben: 'plan-bearbeiten#ausgeben', zeitachse: 'plan-bearbeiten#bereichs-zeitachse',
   pruefen: 'planen#probleme', fairness: 'auswertungen#fairness',
   eingaben: 'eingaben', person: 'personen', bereiche: 'personen#bereiche-aller-personen', regeln: 'einstellungen', stammdaten: 'stammdaten', uebernehmen: 'daten#übernehmen', monate: 'daten#monate',
-  'fachleute/planung': 'planen#eigene-planungswerte', 'fachleute/dateien': 'daten#dateien',
+  'fachleute/planung': 'planen#eigene-planungswerte', 'fachleute/dateien': 'daten#dateien', 'fachleute/sicherung': 'daten#dateien',
   einstellungen: 'updates#updates-im-programm-am-eigenen-rechner', erweiterungen: 'erweiterungen' };
 
 /** Anchor of a heading as on GitHub and on the site: lower case, punctuation removed, spaces to hyphens. */

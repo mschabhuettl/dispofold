@@ -31,8 +31,6 @@ import com.fasterxml.jackson.core.exc.StreamConstraintsException;
 /** The content of a backup (docs/datenformat.md, "Vollsicherung", Klartext), on an H2 database in memory. */
 class BackupTablesTest {
 
-    static final Set<String> TABLES = Set.of("dataset", "period");
-
     Connection c;
 
     @BeforeEach
@@ -109,30 +107,50 @@ class BackupTablesTest {
         };
     }
 
-    static Map<String, Long> count(String json) throws IOException {
-        try (JsonParser p = parser(json)) {
-            return BackupTables.count(p, TABLES);
+    /** Loads {@code json} into the emptied schema b, as the check and the restore do; the rows per table. */
+    Map<String, Long> load(String json) throws IOException, SQLException {
+        try (Statement s = c.createStatement()) {
+            s.execute("delete from b.dataset");
+            s.execute("delete from b.period");
         }
+        try (JsonParser p = parser(json)) {
+            BackupTables.load(c, "b", p);
+        }
+        return BackupService.counts(c, "b");
     }
 
-    static void refusedByCount(String json) {
-        assertThatThrownBy(() -> count(json)).as(json).isInstanceOf(IllegalArgumentException.class);
+    void refusedByLoad(String json) {
+        assertThatThrownBy(() -> load(json)).as(json).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void theCountTakesTheTablesOfTheManifestAndNothingElse() throws Exception {
-        assertThat(count("{\"tables\":[{\"name\":\"dataset\",\"columns\":[\"id\",\"doc\"],\"rows\":[[1,\"{}\"]]},"
-                + "{\"name\":\"period\",\"columns\":[\"ym\"],\"rows\":[[\"2027-01\"],[null]]}]}"))
+    void theLoadTakesTheTablesOfTheSchemaAndNothingElse() throws Exception {
+        assertThat(load("{\"tables\":[{\"name\":\"dataset\",\"columns\":[\"id\",\"doc\"],\"rows\":[[1,\"{}\"]]},"
+                + "{\"name\":\"period\",\"columns\":[\"ym\",\"doc\",\"revision\"],"
+                + "\"rows\":[[\"2027-01\",\"{}\",1],[\"2027-02\",\"{}\",2]]}]}"))
                 .isEqualTo(Map.of("dataset", 1L, "period", 2L));
-        // a table the manifest does not name, a name twice, a name of another shape
-        refusedByCount("{\"tables\":[{\"name\":\"plan\",\"columns\":[],\"rows\":[]}]}");
-        refusedByCount("{\"tables\":[{\"name\":\"dataset\",\"columns\":[],\"rows\":[]},"
+        // a table the schema does not have, a name twice, a name of another shape
+        refusedByLoad("{\"tables\":[{\"name\":\"plan\",\"columns\":[],\"rows\":[]}]}");
+        refusedByLoad("{\"tables\":[{\"name\":\"dataset\",\"columns\":[],\"rows\":[]},"
                 + "{\"name\":\"dataset\",\"columns\":[],\"rows\":[]}]}");
-        refusedByCount("{\"tables\":[{\"name\":\"Dataset\",\"columns\":[],\"rows\":[]}]}");
+        refusedByLoad("{\"tables\":[{\"name\":\"Dataset\",\"columns\":[],\"rows\":[]}]}");
         // column names: the short pattern, each once
-        refusedByCount("{\"tables\":[{\"name\":\"dataset\",\"columns\":[\"Id\"],\"rows\":[]}]}");
-        refusedByCount("{\"tables\":[{\"name\":\"dataset\",\"columns\":[\"id\",\"id\"],\"rows\":[]}]}");
-        refusedByCount("{\"tables\":[{\"name\":\"dataset\",\"columns\":[\"" + "a".repeat(64) + "\"],\"rows\":[]}]}");
+        refusedByLoad("{\"tables\":[{\"name\":\"dataset\",\"columns\":[\"Id\"],\"rows\":[]}]}");
+        refusedByLoad("{\"tables\":[{\"name\":\"dataset\",\"columns\":[\"id\",\"id\"],\"rows\":[]}]}");
+        refusedByLoad("{\"tables\":[{\"name\":\"dataset\",\"columns\":[\"" + "a".repeat(64) + "\"],\"rows\":[]}]}");
+    }
+
+    @Test
+    void theLoadTakesEveryTableOfTheSchemaWithEveryColumnAndNoFewer() throws Exception {
+        String period = "{\"name\":\"period\",\"columns\":[\"ym\",\"doc\",\"revision\"],\"rows\":[]}";
+        // the columns in any order
+        assertThat(load("{\"tables\":[{\"name\":\"dataset\",\"columns\":[\"doc\",\"id\"],\"rows\":[[\"{}\",1]]},"
+                + period + "]}")).isEqualTo(Map.of("dataset", 1L, "period", 0L));
+        // a column fewer, a table fewer, no table
+        refusedByLoad("{\"tables\":[{\"name\":\"dataset\",\"columns\":[\"id\"],\"rows\":[[1]]}," + period + "]}");
+        refusedByLoad("{\"tables\":[{\"name\":\"dataset\",\"columns\":[\"id\",\"doc\"],\"rows\":[]}]}");
+        refusedByLoad("{\"tables\":[" + period + "]}");
+        refusedByLoad("{\"tables\":[]}");
     }
 
     @Test
@@ -141,13 +159,7 @@ class BackupTablesTest {
         assertThatThrownBy(() -> {
             try (JsonParser p = BackupTables.FACTORY.createParser(endless("{\"tables\":[",
                     i -> "{\"name\":\"t" + i + "\",\"columns\":[],\"rows\":[]},"))) {
-                BackupTables.count(p, TABLES);
-            }
-        }).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> {
-            try (JsonParser p = BackupTables.FACTORY.createParser(endless(
-                    "{\"tables\":[{\"name\":\"dataset\",\"columns\":[", i -> "\"c" + i + "\","))) {
-                BackupTables.count(p, TABLES);
+                BackupTables.load(c, "b", p);
             }
         }).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> {
@@ -159,22 +171,25 @@ class BackupTablesTest {
     }
 
     @Test
-    void theCountReadsTheValuesAsTheRestoreDoes() {
-        String head = "{\"tables\":[{\"name\":\"period\",\"columns\":[\"ym\",\"revision\"],\"rows\":[";
-        // as many values as columns, each null, a truth value, a whole number or a string
-        refusedByCount(head + "[\"2027-01\"]]}]}");
-        refusedByCount(head + "[\"2027-01\",1,2]]}]}");
-        refusedByCount(head + "[\"2027-01\",1.5]]}]}");
-        refusedByCount(head + "[\"2027-01\",{}]]}]}");
-        refusedByCount(head + "[\"2027-01\",[1]]]}]}");
-        refusedByCount(head + "[\"2027-01\",99999999999999999999]]}]}");
+    void theLoadReadsEveryValueByTheKindOfItsColumn() {
+        String head = "{\"tables\":[{\"name\":\"dataset\",\"columns\":[\"id\",\"doc\"],\"rows\":[]},"
+                + "{\"name\":\"period\",\"columns\":[\"ym\",\"doc\",\"revision\"],\"rows\":[";
+        // as many values as columns, each of the kind of its column
+        refusedByLoad(head + "[\"2027-01\",\"{}\"]]}]}");
+        refusedByLoad(head + "[\"2027-01\",\"{}\",1,2]]}]}");
+        refusedByLoad(head + "[\"2027-01\",\"{}\",1.5]]}]}");
+        refusedByLoad(head + "[\"2027-01\",\"{}\",{}]]}]}");
+        refusedByLoad(head + "[\"2027-01\",\"{}\",[1]]]}]}");
+        refusedByLoad(head + "[\"2027-01\",\"{}\",99999999999999999999]]}]}");
+        refusedByLoad(head + "[\"2027-01\",\"{}\",\"1\"]]}]}");
+        refusedByLoad(head + "[\"2027-01\",1,1]]}]}");
         // nothing after the document
-        refusedByCount(head + "[\"2027-01\",1]]}]} ");
-        refusedByCount(head + "[\"2027-01\",1]]}]}{}");
+        refusedByLoad(head + "[\"2027-01\",\"{}\",1]]}]} ");
+        refusedByLoad(head + "[\"2027-01\",\"{}\",1]]}]}{}");
         // the fields in their order, no others
-        refusedByCount("{\"tables\":[{\"columns\":[],\"name\":\"period\",\"rows\":[]}]}");
-        refusedByCount("{\"tables\":[{\"name\":\"period\",\"columns\":[],\"rows\":[],\"x\":1}]}");
-        refusedByCount("{\"tables\":[],\"x\":1}");
+        refusedByLoad("{\"tables\":[{\"columns\":[],\"name\":\"period\",\"rows\":[]}]}");
+        refusedByLoad("{\"tables\":[{\"name\":\"period\",\"columns\":[],\"rows\":[],\"x\":1}]}");
+        refusedByLoad("{\"tables\":[],\"x\":1}");
     }
 
     @Test
@@ -192,11 +207,11 @@ class BackupTablesTest {
         byte[] json = dump("a", 11);
         assertThatThrownBy(() -> {
             try (JsonParser p = BackupTables.factory(10).createParser(json)) {
-                BackupTables.count(p, TABLES);
+                BackupTables.load(c, "b", p);
             }
         }).isInstanceOf(StreamConstraintsException.class);
         try (JsonParser p = BackupTables.factory(11).createParser(json)) {
-            assertThat(BackupTables.count(p, TABLES)).containsEntry("dataset", 1L);
+            BackupTables.load(c, "b", p);
         }
         // counted in UTF-16 units, as Java strings
         assertThat(BackupTables.MAX_VALUE).isEqualTo(64 << 20);
@@ -211,9 +226,6 @@ class BackupTablesTest {
             ps.executeUpdate();
         }
         byte[] json = dump("a", BackupTables.MAX_VALUE);
-        try (JsonParser p = BackupTables.FACTORY.createParser(json)) {
-            assertThat(BackupTables.count(p, TABLES)).containsEntry("dataset", 1L);
-        }
         try (JsonParser p = BackupTables.FACTORY.createParser(json)) {
             BackupTables.load(c, "b", p);
         }
@@ -273,7 +285,7 @@ class BackupTablesTest {
             rows.append(i > 1 ? "," : "").append("[").append(i).append(",\"abcdef\"]");
         }
         try (JsonParser p = parser("{\"tables\":[{\"name\":\"dataset\",\"columns\":[\"id\",\"doc\"],\"rows\":["
-                + rows + "]}]}")) {
+                + rows + "]},{\"name\":\"period\",\"columns\":[\"ym\",\"doc\",\"revision\"],\"rows\":[]}]}")) {
             BackupTables.load(counting, "b", p, 10);
         }
         // 12 characters after two rows reach the bound of 10: [1, 2], [3, 4], [5]

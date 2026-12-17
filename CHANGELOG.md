@@ -25,6 +25,14 @@ Version signiert.
 gleich beim Push, jetzt erst, wenn die Images aus der Registry ohne Anmeldung gezogen, auf amd64 und arm64 gestartet
 und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt `latest` nicht mehr.
 
+- Vollsicherung im Programm: **Einstellungen → Für Fachleute → Sicherung** sichert alle Daten in einer mit einem
+  eigenen Passwort verschlüsselten Datei (das Passwort zweimal, mindestens 12 Zeichen; ein verlorenes Passwort macht
+  die Sicherung unbrauchbar), prüft eine Sicherung (ohne Passwort nur, ob dieses Programm sie lesen kann; mit dem
+  Passwort, was sie enthält, und wie lange das dauerte) und stellt sie wieder her, erst nach dieser Zusammenfassung
+  und einer ausdrücklichen Bestätigung. Im Desktop-Programm sichert Dispofold vorher die bisherigen Daten im
+  Datenordner, auf dem Server verlangt die Seite zuerst eine Sicherung der jetzigen Daten. Jede Fehlermeldung sagt,
+  was zu tun ist; fehlt dem Benutzer der Datenbank das Recht, ein Schema anzulegen, steht die Anweisung zum Kopieren
+  da. Die Seite Dateien verweist für eine vollständige Sicherung dorthin.
 - Docker-Images: neuer Tag `<major>.<minor>` (zum Beispiel `0.58`) für den neuesten Patch einer Version (siehe
   [docs/betrieb.md](docs/betrieb.md), „Erstinstallation aus der Registry“). Die Images tragen die Angaben der Open
   Container Initiative (Version, Commit, Lizenz, Quelle).
@@ -54,17 +62,31 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   zum Aktualisieren), Updates über snapd, immer im Programmfenster. Siehe [docs/snap.md](docs/snap.md).
 - Vollsicherung, Schnittstelle (#10): `POST /api/backup` schreibt alle Daten einer Instanz in eine mit einem
   Passwort verschlüsselte Datei (`.dfsicherung`, Format in [docs/datenformat.md](docs/datenformat.md)),
-  `POST /api/backup/check` prüft eine solche Datei, ohne etwas zu ändern; ein falsches Passwort ist von einer
-  beschädigten Datei zu unterscheiden (nur ein gezielt ersetzter Prüfwert im Kopf sieht aus wie ein falsches
-  Passwort). Es läuft immer nur eine Sicherung oder Prüfung. Die Datei liegt solange auf
-  der Platte: in Docker im neuen Volume `dispofold-tmp` des Backends, im Desktop-Programm in `daten/tmp-sicherung`.
-  **Beim Aktualisieren** mit einer eigenen Compose-Datei das Volume ergänzen (siehe [docs/betrieb.md](docs/betrieb.md),
-  „Update“); ohne es lehnt das Programm jede Sicherung mit einem Hinweis auf den Ordner ab. Ein eigener Reverse
-  Proxy soll den Download nicht zwischenspeichern (bei nginx `proxy_buffering off` für `/api/backup`, siehe
-  [docs/betrieb.md](docs/betrieb.md)). Damit alles Gespeicherte in eine Sicherung passt, speichert Dispofold keinen
-  einzelnen Wert über 64 Mi Zeichen mehr: Eine Änderung, die einen längeren ergäbe, endet mit „Die Daten wären …
-  zu groß zum Speichern“ (`data.tooLarge`), und es wird nichts gespeichert. Die Oberfläche und das Wiederherstellen
-  folgen.
+  `POST /api/backup/check` prüft eine solche Datei so, wie das Wiederherstellen sie liest, ohne etwas zu ändern;
+  ein falsches Passwort ist von einer beschädigten Datei zu unterscheiden (nur ein gezielt ersetzter Prüfwert im
+  Kopf sieht aus wie ein falsches Passwort). Das Hochladen darf höchstens 1024 Sekunden dauern
+  (`backup.uploadTimeout` mit Status 400, nicht 408: eine Antwort 408 schicken Browser von selbst noch einmal).
+  `POST /api/backup/restore` ersetzt alle Daten durch die einer
+  Sicherung. Vor dem Wiederherstellen schreibt das Desktop-Programm die bisherigen Daten als Sicherung mit demselben
+  Passwort nach `daten/vollsicherungen/` und behält dort die neuesten 5 davon. Nach dem Wiederherstellen tragen alle
+  wiederhergestellten Daten eine neue Revision über jeder vorher vergebenen, auch nach mehreren Wiederherstellungen
+  hintereinander; eine Seite von vorher kann nichts überschreiben, was eine Revision trägt, und „seit Import
+  geändert“ bleibt erhalten. Würde eine Revision über 2^53 − 1 wachsen, ändert sich nichts (`409`
+  `data.revisionLimit`). Scheitert eine Änderung und ihr Zurücknehmen, trennt Dispofold die Verbindung zur
+  Datenbank, statt sie weiterzugeben (sonst würde das Halbfertige gespeichert); lässt auch sie sich nicht trennen,
+  sagt die Antwort, dass der Ausgang unklar ist (`data.outcomeUnknown`). Eine Sicherung muss jede Tabelle ihrer Schemaversion mit allen Spalten
+  enthalten; eine Sicherung eines neueren Programms mit höherer Version der Gewichte oder der Einstellungen einer
+  Erweiterung lehnt es ab (`backup.newer`). Das Wiederherstellen wartet bis zu 5 Sekunden auf laufende Änderungen;
+  Änderungen, die währenddessen kommen, warten bis zu 30 Sekunden und bekommen danach `409` `data.restoring`. Ein
+  leerer Passwort-Header ist ein falsches Passwort. Es läuft immer nur eine Sicherung, Prüfung oder Wiederherstellung. Die
+  Datei liegt solange auf der Platte: in Docker im neuen Volume `dispofold-tmp` des Backends, im Desktop-Programm in
+  `daten/tmp-sicherung`. **Beim Aktualisieren** mit einer eigenen Compose-Datei das Volume ergänzen (siehe
+  [docs/betrieb.md](docs/betrieb.md), „Update“); ohne es lehnt das Programm jede Sicherung mit einem Hinweis auf den
+  Ordner ab. Ein eigener Reverse Proxy soll den Download nicht zwischenspeichern (bei nginx `proxy_buffering off`
+  für `/api/backup`, siehe [docs/betrieb.md](docs/betrieb.md)). Damit alles Gespeicherte in eine Sicherung passt,
+  speichert Dispofold keinen einzelnen Wert über 64 Mi Zeichen mehr: Eine Änderung, die einen längeren ergäbe,
+  endet mit „Die Daten wären … zu groß zum Speichern“ (`data.tooLarge`), und es wird nichts gespeichert. Die
+  Oberfläche folgt.
 - Desktop-Programm aus einem Paket, das die Paketverwaltung oder ein Store aktualisiert: Lehnt das Programm ein
   Update ab, nennt es den Befehl des Pakets (AUR, Chocolatey, Snap) statt immer `yay -Syu dispofold-bin`, beim Paket
   aus dem Microsoft Store keinen; Einstellungen > Updates spricht von einer Paketverwaltung oder einem Store (#57).
@@ -119,6 +141,16 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   „Vorführen in 15 Minuten“: ein Rundgang mit den Demodaten für alle, die das Programm kennenlernen oder anderen
   zeigen wollen; zu jedem Schritt steht, was man dabei sieht. Die alte Adresse `vorfuehren/` der Website leitet
   dorthin weiter.
+
+**Behoben:** Sehr seltene Fälle in den bisherigen Versionen: Scheiterte eine Änderung, die mehrere Zeilen schreibt
+(ein Monat mit seinem Plan, Stammdaten, Regeln, ein Import), nach dem ersten Schreiben und danach auch ihr
+Zurücknehmen (etwa weil die Datenbank nicht mehr antwortete), scheiterte das Festschreiben selbst oder brach ein
+schwerer Fehler im Programm sie ab (in den Tests mit einem eingeschleusten Fehler dieser Art nachgestellt, auch
+einem, den das Zurücknehmen noch einmal wirft), konnte ein halber
+Stand gespeichert werden. Jetzt wird sie in diesen Fällen zurückgenommen oder, wenn das scheitert, die Verbindung
+zur Datenbank geschlossen und nicht wieder verwendet. Lässt sich auch die Verbindung nicht schließen oder riss sie
+beim Festschreiben ab, können die Daten geändert sein, auch halb; die Antwort sagt dann, dass unklar ist, ob die
+Änderung gespeichert wurde (`data.outcomeUnknown`, was zu tun ist: [Betrieb](docs/betrieb.md)).
 
 ## 0.57.0 (2026-12-15)
 

@@ -16,8 +16,10 @@ import jakarta.ws.rs.core.Response.Status;
 import jakarta.ws.rs.core.SecurityContext;
 
 import app.dispofold.api.ApiErrors;
+import app.dispofold.store.Writes;
 
 /** Einstellungen → Erweiterungen: the plugins, switched on and off by a planner. */
+@Writes
 @Path("/api/extensions")
 @Produces(MediaType.APPLICATION_JSON)
 @RolesAllowed({ "planner", "viewer" })

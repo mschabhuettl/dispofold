@@ -812,7 +812,7 @@ public final class BackupFile {
         }
     }
 
-    private static BackupException newer(String program) {
+    static BackupException newer(String program) {
         return new BackupException("backup.newer", Map.of("program", program),
                 "Die Sicherung stammt von einer neueren Version (" + program
                         + "): bitte zuerst Dispofold aktualisieren");

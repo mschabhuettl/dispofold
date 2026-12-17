@@ -459,6 +459,48 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
   };
 
   const json = (body, status = 200) => ({ status, body });
+  // the full backup (docs/api.md, "Vollsicherung"): a mock file holds its password in plain text, the real one is
+  // encrypted; each request takes a moment, so that the page shows its running time
+  const BACKUP_MAGIC = 'DISPOFOLD-MOCK-SICHERUNG\n';
+  let backupError = null;
+  const backupStatus = { 'backup.password': 400, 'backup.passwordInvalid': 400, 'backup.invalid': 400, 'backup.unreadable': 400,
+    'backup.newer': 400, 'backup.valueTooLarge': 409, 'backup.busy': 409, 'backup.solving': 409, 'backup.uploadTimeout': 400,
+    'backup.tooLarge': 413, 'backup.noSpace': 503, 'backup.noTempDir': 503, 'backup.noCreateRight': 503, 'backup.autoFailed': 500, 'data.tooLarge': 422 };
+  const stamp = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}-`
+    + `${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
+  function fullBackup(method, what, body, headers) {
+    if (method !== 'POST' || (what && what !== 'check' && what !== 'restore')) return err(404, 'Unbekannter Pfad');
+    if (backupError) {
+      const { code, params } = backupError;
+      backupError = null;
+      return { ...err(backupStatus[code] ?? 400, code, code, params), delay: 800 };
+    }
+    if (!what) {
+      const password = String(body?.password ?? '');
+      if ([...password].length < 12) return err(400, 'Passwort zu kurz', 'backup.passwordShort', { min: 12 });
+      if (Buffer.byteLength(password) > 1024) return err(400, 'Passwort zu lang', 'backup.passwordLong', { max: 1024 });
+      const now = new Date();
+      const head = { password, created: now.toISOString(), program: '0.58.0', edition: desktop ? 'desktop' : 'server' };
+      return { status: 200, raw: Buffer.from(BACKUP_MAGIC + JSON.stringify(head)), type: 'application/octet-stream',
+        download: `Dispofold-Sicherung-${stamp(now)}.dfsicherung`, delay: 1500 };
+    }
+    const text = Buffer.isBuffer(body) ? body.toString('utf8') : '';
+    if (!text.startsWith(BACKUP_MAGIC)) return err(400, 'Keine Sicherung', 'backup.invalid');
+    let head;
+    try { head = JSON.parse(text.slice(BACKUP_MAGIC.length)); } catch { return err(400, 'Beschädigt', 'backup.unreadable'); }
+    const given = headers['dispofold-password'];
+    if (given == null) {
+      return what === 'check' ? { ...json({ format: 'dispofold/backup', version: 1, verified: false }), delay: 300 }
+        : err(400, 'Passwort fehlt', 'backup.password');
+    }
+    if (Buffer.from(given, 'base64').toString('utf8') !== head.password) return { ...err(400, 'Passwort falsch', 'backup.password'), delay: 800 };
+    const summary = { format: 'dispofold/backup', version: 1, created: head.created, program: head.program, schema: '10',
+      edition: head.edition, verified: true, tables: { dataset: 1, history: dataset.history.length, loaded_corrections: 0,
+        period: periods.size, plan: plans.size, plugin_state: 0, rules: 1 }, millis: 1840 };
+    if (what === 'check') return { ...json(summary), delay: 1800 };
+    return { ...json({ ...summary, millis: 2310,
+      autoBackup: desktop ? `Dispofold-Sicherung-${stamp(new Date())}-vor-Wiederherstellen.dfsicherung` : null }), delay: 2300 };
+  }
   // error scheme of docs/api.md: { code, params, error }
   const err = (status, error, code = 'mock.error', params = {}) => ({ status, body: { code, params, error } });
   const revisions = new Map(); // month -> revision of the period
@@ -546,6 +588,8 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
   /** True while the mock program "restarts" after an update. */
   handle.restarting = () => Date.now() < downUntil;
   handle.restartFor = (ms) => { downUntil = Date.now() + ms; };
+  // dev only: the next request of the full backup fails with this code and params (pictures of the error states)
+  handle.backupError = (code, params = {}) => { backupError = code ? { code, params } : null; };
   /** Desktop: the folder dialog of the window picked a folder. */
   handle.pickFolder = () => {
     const id = '/home/lokal/Quellen';
@@ -555,8 +599,11 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
 
   return handle;
 
-  /** Handles one request. path without query, query as URLSearchParams, body parsed JSON (raw Buffer for uploads) or null. */
-  function handle(method, path, query, body, role) {
+  /**
+   * Handles one request. path without query, query as URLSearchParams, body parsed JSON (raw Buffer for uploads) or
+   * null, headers as Node gives them (lower case names).
+   */
+  function handle(method, path, query, body, role, headers = {}) {
     const parts = path.split('/').filter(Boolean).slice(1); // drop 'api'
     const write = method !== 'GET';
     if (write && role !== 'planner') return err(403, 'Nur für Planung');
@@ -597,6 +644,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
         return json(null, 202);
       }
     }
+    if (a === 'backup') return fullBackup(method, b, body, headers);
     if (a === 'release' && !b && method === 'GET') {
       if (desktop) return err(404, `Unbekannter Pfad ${path}`);
       return role === 'planner' ? json(serverRelease) : err(403, 'Nur für Planung');

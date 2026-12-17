@@ -29,8 +29,10 @@ import app.dispofold.model.Dataset;
 import app.dispofold.model.Restriction;
 import app.dispofold.store.Store;
 import app.dispofold.store.Store.DatasetState;
+import app.dispofold.store.Writes;
 
 /** The master data: read, edit per object (planners), and export with all planning months (planners). */
+@Writes
 @Path("/api/dataset")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)

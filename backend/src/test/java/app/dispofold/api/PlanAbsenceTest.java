@@ -54,7 +54,8 @@ class PlanAbsenceTest {
         FakePlanningFacade.failAnalysis = false;
         FakePlanningFacade.analysisHardViolations = 0;
         FakePlanningFacade.finalHardViolations = 0;
-        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(TestData.dataset(MONTH)))
+        given().contentType(ContentType.JSON)
+                .body(mapper.writeValueAsString(TestData.withVacationProtectingTheWholeDay(TestData.dataset(MONTH))))
                 .post("/api/import/dataset?replace=true").then().statusCode(200);
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
                 .statusCode(202);
