@@ -158,4 +158,51 @@ class RollbackOrDiscardTest {
         assertThat(cause.getSuppressed()).extracting(Throwable::getMessage)
                 .containsExactly("rollback fails", "close fails");
     }
+
+    /** What the store logs while {@code r} runs: each message with the message of its throwable. */
+    static String logged(Runnable r) {
+        java.util.logging.Logger logger = java.util.logging.Logger.getLogger(Store.class.getName());
+        List<String> lines = new java.util.concurrent.CopyOnWriteArrayList<>();
+        java.util.logging.Handler handler = new java.util.logging.Handler() {
+            @Override
+            public void publish(java.util.logging.LogRecord record) {
+                lines.add(record.getMessage() + (record.getThrown() == null ? "" : " | " + record.getThrown().getMessage()));
+            }
+
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        };
+        logger.addHandler(handler);
+        try {
+            r.run();
+        } finally {
+            logger.removeHandler(handler);
+        }
+        return String.join("\n", lines);
+    }
+
+    @Test
+    void withAnErrorAsTheCauseEveryFailureIsLoggedAndTheUnknownOutcomeToo() {
+        // nothing hangs on the error: each failure is logged on its own
+        Error cause = new FailingConnections.InjectedError("the cause", false);
+        String log = logged(() -> Store.rollbackOrDiscard(connection(new ArrayList<>(), "rollback", "close"), cause,
+                false));
+        assertThat(log).contains("the cause").contains("rollback fails").contains("close fails")
+                .contains("whether it was committed is unknown");
+    }
+
+    @Test
+    void anErrorFromTheRollbackIsThrownAndTheCauseIsLoggedToo() {
+        Exception cause = new IllegalStateException("the cause");
+        Error rollback = new FailingConnections.InjectedError("rollback fails", false);
+        String log = logged(() -> assertThatThrownBy(
+                () -> Store.rollbackOrDiscard(connection(new ArrayList<>(), false, rollback), cause, false))
+                .isSameAs(rollback));
+        assertThat(log).contains("the cause").contains("rollback fails");
+    }
 }

@@ -919,6 +919,25 @@ class RestoreTest {
     }
 
     @Test
+    void aRestoreWhoseStatementDoesNotCloseChangesNothingAndSaysSo() throws Exception {
+        // committed first, the data would be restored although the answer is a failure
+        byte[] file = backup();
+        changeRules();
+        JsonNode before = rows();
+        java.util.List<Long> counts = freshCounts();
+        RestoreService real = io.quarkus.arc.ClientProxy.unwrap(restoreService);
+        DataSource was = real.dataSource;
+        try {
+            real.dataSource = failing(was, Fault.CLOSE_AFTER_WRITE);
+            restore(file, PASSWORD).then().statusCode(500);
+        } finally {
+            real.dataSource = was;
+        }
+        assertThat(freshCounts()).isEqualTo(counts);
+        assertThat(rows()).isEqualTo(before);
+    }
+
+    @Test
     void aRestoreWhoseCommitAnswerIsLostSaysTheOutcomeIsUnknown() throws Exception {
         byte[] file = backup();
         RestoreService real = io.quarkus.arc.ClientProxy.unwrap(restoreService);

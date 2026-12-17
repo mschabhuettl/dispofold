@@ -57,6 +57,8 @@ public final class FailingConnections {
         ROLLBACK_SAME,
         /** The commit goes through, then the driver's connection closes and the commit fails: its answer was lost. */
         COMMIT_LOST,
+        /** Closing a statement that wrote closes it, then fails. */
+        CLOSE_AFTER_WRITE,
         /** A drop of a schema fails, all but the first one. */
         DROP_AFTER_FIRST
     }
@@ -65,6 +67,11 @@ public final class FailingConnections {
     public static final class InjectedError extends Error {
         public InjectedError(String message) {
             super(message);
+        }
+
+        /** Without suppression: nothing hangs on it, as on the JVM's own OutOfMemoryErrors. */
+        public InjectedError(String message, boolean suppression) {
+            super(message, null, suppression, true);
         }
     }
 
@@ -93,7 +100,11 @@ public final class FailingConnections {
                 String first = ca != null && ca.length > 0 ? String.valueOf(ca[0]) : "";
                 if (cm.getName().equals("createStatement")) {
                     Statement s = (Statement) call(c, cm, ca);
+                    boolean[] wrote = { false };
                     return proxy(Statement.class, (sp, sm, sa) -> {
+                        if (closeFails(f, wrote, s, sm, sa)) {
+                            throw new SQLException("closing the statement fails for the test");
+                        }
                         String sql = sa != null && sa.length > 0 ? String.valueOf(sa[0]) : "";
                         if (f.contains(Fault.DROP_AFTER_FIRST) && sql.startsWith("drop schema")
                                 && dropped.incrementAndGet() > 1) {
@@ -112,9 +123,14 @@ public final class FailingConnections {
                         || f.contains(Fault.PLAN_SAME)) || pluginState && f.contains(Fault.PLUGIN_STATE_WRITE);
                 boolean errorAfter = pluginState && f.contains(Fault.PLUGIN_STATE_ERROR_AFTER);
                 boolean batch = f.contains(Fault.BATCH) || f.contains(Fault.BATCH_ERROR);
-                if (cm.getName().equals("prepareStatement") && (writeFails || errorAfter || batch)) {
+                boolean closeAfterWrite = f.contains(Fault.CLOSE_AFTER_WRITE);
+                if (cm.getName().equals("prepareStatement") && (writeFails || errorAfter || batch || closeAfterWrite)) {
                     PreparedStatement ps = (PreparedStatement) call(c, cm, ca);
+                    boolean[] wrote = { false };
                     return proxy(PreparedStatement.class, (sp, sm, sa) -> {
+                        if (closeFails(f, wrote, ps, sm, sa)) {
+                            throw new SQLException("closing the statement fails for the test");
+                        }
                         if (batch && sm.getName().equals("executeBatch")) {
                             if (f.contains(Fault.BATCH_ERROR)) {
                                 throw new InjectedError("the batch fails for the test");
@@ -176,6 +192,25 @@ public final class FailingConnections {
                 return cr;
             });
         });
+    }
+
+    /**
+     * For {@link Fault#CLOSE_AFTER_WRITE}: notes a write of {@code s}; on its close after one, closes it and says that
+     * the close is to fail.
+     */
+    private static boolean closeFails(Set<Fault> f, boolean[] wrote, Statement s, Method m, Object[] a)
+            throws SQLException {
+        if (!f.contains(Fault.CLOSE_AFTER_WRITE)) {
+            return false;
+        }
+        if (m.getName().equals("executeUpdate")) {
+            wrote[0] = true;
+        }
+        if (m.getName().equals("close") && wrote[0]) {
+            s.close();
+            return true;
+        }
+        return false;
     }
 
     public static boolean h2(Connection c) throws SQLException {
