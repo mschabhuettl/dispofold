@@ -20,9 +20,9 @@ permissions:
   actions: read
 
 env:
-  # the runs on main at 36b84c74 unless given
-  CI_RUN: ${{ inputs.ci-run || '49992181430' }}
-  APPIMAGE_RUN: ${{ inputs.appimage-run || '49992181037' }}
+  # the runs on main at ec4b61a3 unless given
+  CI_RUN: ${{ inputs.ci-run || '50037964946' }}
+  APPIMAGE_RUN: ${{ inputs.appimage-run || '50037964772' }}
   GH_TOKEN: ${{ github.token }}
   GH_REPO: ${{ github.repository }}
 
