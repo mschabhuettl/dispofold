@@ -72,6 +72,63 @@ jobs:
           scripts/test-check-images.sh
           scripts/check-images.sh
 
+  clean-env:
+    # The shell of the steps with a key of the release (issue #72) on the runner itself: nothing an earlier step
+    # writes to $GITHUB_ENV reaches it, and the keys arrive byte for byte; with test values, no secret
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: The allow list of the shell, off the runner
+        run: scripts/release/test-clean-env.sh
+      - name: What an earlier step could leave in GITHUB_ENV
+        run: |
+          {
+            echo 'BASH_FUNC_gpg%%=() { echo hijacked; }'
+            echo "GNUPGHOME=$RUNNER_TEMP/evil"
+            echo "PYTHONPATH=$RUNNER_TEMP/evil"
+            echo "TMPDIR=$RUNNER_TEMP/evil"
+            echo "HOME=$RUNNER_TEMP/evil"
+          } >> "$GITHUB_ENV"
+      - name: A step with the shell of the steps with a key sees only the allow list (names only in the log)
+        shell: /usr/bin/env -u BASH_ENV -u ENV -u LD_PRELOAD -u LD_LIBRARY_PATH -u LD_AUDIT PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -S scripts/release/clean-env.py {0}
+        env:
+          UPDATE_SIGNING_KEY: |
+            -----BEGIN TEST KEY-----
+
+            a "quoted" 'single' $HOME `x` \n
+            -----END TEST KEY-----
+          PACKAGES_GPG_KEY: |
+            -----BEGIN TEST KEY-----
+
+            a "quoted" 'single' $HOME `x` \n
+            -----END TEST KEY-----
+          FLATPAK_GPG_KEY: |
+            -----BEGIN TEST KEY-----
+
+            a "quoted" 'single' $HOME `x` \n
+            -----END TEST KEY-----
+          OWNER: owner
+          NAME: name
+        run: |
+          for v in UPDATE_SIGNING_KEY PACKAGES_GPG_KEY FLATPAK_GPG_KEY; do
+            [ "$(printf '%s' "${!v}" | sha256sum | cut -d' ' -f1)" = fb89f633264b90e816ab1abca4e484dc1b50e7fb1539790e0bc92d952438f63f ] \
+              || { echo "$v did not arrive byte for byte"; exit 1; }
+          done
+          names=$(env -0 | tr '\0' '\n' | sed -n 's/^\([A-Za-z_][A-Za-z0-9_%]*\)=.*/\1/p' | sort | tr '\n' ' ')
+          echo "variables: $names"
+          # bash itself sets PWD, SHLVL and _
+          [ "$names" = "FLATPAK_GPG_KEY GITHUB_OUTPUT HOME NAME OWNER PACKAGES_GPG_KEY PATH PWD RUNNER_TEMP SHLVL UPDATE_SIGNING_KEY _ " ] \
+            || { echo "not only the variables of the allow list"; exit 1; }
+          [ -z "$(declare -F)" ] || { echo "an exported function arrived"; exit 1; }
+          [ "$HOME" = "$(getent passwd "$(id -u)" | cut -d: -f6)" ] || { echo "HOME from the environment"; exit 1; }
+          [ "$PATH" = /usr/sbin:/usr/bin:/sbin:/bin ] || { echo "PATH from the environment"; exit 1; }
+          echo "only the allow list of scripts/release/clean-env.py"
+
   backend:
     permissions:
       contents: read

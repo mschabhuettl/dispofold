@@ -538,8 +538,10 @@ weiter als diese Formen. Die Grenze ist, dass jede Änderung am Tag-Pfad in `scr
 sichtbar wird und eine zweite Person sie vor dem Merge liest. Welche Jobs hochladen und auf
 welche `publish` und `promote-images` warten, steht benannt in `scripts/release/check-probe-paths.py` (`WAITED`,
 `AFTER`, `OWN`). Der Schutz ist, dass diese Jobs keinen Baucode ausführen; zusätzlich laufen die Schritte mit
-einem Schlüssel in einer Shell mit festem `PATH` und ohne `BASH_ENV` und `LD_PRELOAD` (Zeile `shell:`), und die
-Skripte setzen dasselbe noch einmal, bevor sie Programme starten.
+einem Schlüssel in einer Shell, die nur die Variablen der Liste in `scripts/release/clean-env.py` sieht, einen
+festen `PATH` und `HOME` des Kontos (Zeile `shell:`, wie `env -i` mit einer erlaubten Liste): Was ein früherer Schritt
+nach `$GITHUB_ENV` schreibt, etwa eine exportierte Funktion, `GNUPGHOME` oder `PYTHONPATH`, erreicht sie nicht. Die
+Skripte setzen `PATH` noch einmal, bevor sie Programme starten.
 
 **Signaturschlüssel:** Der öffentliche Gegenschlüssel zu `UPDATE_SIGNING_KEY` ist in jedes Programm
 eingebaut. Geht der private Schlüssel verloren, kann kein installiertes Programm mehr ein Update annehmen. Dann

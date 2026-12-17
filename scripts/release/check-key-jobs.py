@@ -76,7 +76,7 @@ CALLS = {("release.yml", "desktop-arm"): "./.github/workflows/desktop-packages.y
 FILES = {
     "backend/pom.xml", "docs/release.md", "flatpak/dispofold.gpg", "flatpak/publish-remote.sh",
     "packaging/repo/dispofold-packages.asc", "packaging/repo/dispofold.repo", "packaging/repo/dispofold.sources",
-    "scripts/ci/apt-sources.sh", "scripts/release/check-release-packages.sh",
+    "scripts/ci/apt-sources.sh", "scripts/release/check-release-packages.sh", "scripts/release/clean-env.py",
     "scripts/release/apt-repo.sh", "scripts/release/rpm-repo.sh", "scripts/release/check-release-sources.sh", "scripts/release/check-update-zip.py", "scripts/release/image-tags.sh",
     "scripts/release/mirror-rpm-source.sh", "scripts/release/package-sources.sh",
     "scripts/release/probe-artifacts.sh", "scripts/release/probe-cleanup.sh", "scripts/release/publish-release.sh",
@@ -105,9 +105,9 @@ SIBLING = re.compile(r"""(?:\$\{?HERE\}?|\$\(dirname "\$0"\))"?/([A-Za-z0-9_.-]+
 RUNS_FILE = re.compile(r"\b(chmod|eval|exec)\b|(^|[;&|(`]|\$\()\s*(\.|source)\s+\S|(^|[;&|(`]|\$\()\s*\./|"
                        r"(^|[\s;&|(`]|\$\()[\"']?(/usr)?(/bin/)?(bash|sh|zsh|dash|python3?|perl|node|ruby)\b[\"']?"
                        r"(?!\s+-I\s+-c\s+')")
-# the shell of every step with a key of KEYS
+# the shell of every step with a key of KEYS: bash with only the variables of scripts/release/clean-env.py (issue #72)
 CLEAN = ("/usr/bin/env -u BASH_ENV -u ENV -u LD_PRELOAD -u LD_LIBRARY_PATH -u LD_AUDIT "
-         "PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/bash --noprofile --norc -e -o pipefail {0}")
+         "PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -S scripts/release/clean-env.py {0}")
 # the shells a step of a job with a key or write access may name
 SHELLS = {"bash", CLEAN}
 BUILD = re.compile(r"mvnw|\bmvn\b|fetch-maven|scripts/desktop/package\.sh|\bnpm\b|\bnpx\b|\byarn\b|\bpnpm\b|"
