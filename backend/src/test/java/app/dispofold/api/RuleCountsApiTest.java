@@ -10,8 +10,6 @@ import jakarta.inject.Inject;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import app.dispofold.model.AbsenceType;
-import app.dispofold.model.Dataset;
 import app.dispofold.model.PlanAssignment;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.TestProfile;
@@ -33,15 +31,8 @@ class RuleCountsApiTest {
     void everyStoredPlanIsCountedWithoutNames() throws Exception {
         YearMonth imported = YearMonth.of(2048, 2);
         YearMonth month = imported.plusMonths(1);
-        // the vacation protects the whole day, said in the file: an import keeps a sick mark or a whole day setting
-        // made in Dispofold (by another test class in this database) for a type whose file says nothing about them
-        Dataset d = TestData.dataset(imported);
-        Dataset dataset = new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), d.demand(),
-                d.holidays(), d.absenceTypes().stream().map(t -> "U".equals(t.code()) ? new AbsenceType(t.code(),
-                        t.name(), t.reducesTarget(), t.chargesAccount(), t.compensatoryRest(), t.color(), t.credit(),
-                        false, true) : t).toList(),
-                d.people(), d.restrictions(), d.history(), d.periods());
-        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(dataset))
+        given().contentType(ContentType.JSON)
+                .body(mapper.writeValueAsString(TestData.withVacationProtectingTheWholeDay(TestData.dataset(imported))))
                 .post("/api/import/dataset?replace=true").then().statusCode(200);
         // a night into a vacation day
         given().contentType(ContentType.JSON).header("If-Match", "0").body("{\"absences\":[{\"personId\":\"P0006\","

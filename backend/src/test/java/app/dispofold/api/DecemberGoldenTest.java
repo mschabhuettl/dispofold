@@ -64,7 +64,7 @@ class DecemberGoldenTest {
         // weekly rest of 36 h is set explicitly, as the 0.56.0 default (written as JSON, so that 0.56.0 runs it too)
         store.saveRules(mapper.readValue(mapper.writeValueAsString(Rules.defaults())
                 .replaceFirst("\"minWeeklyRestHours\":[0-9.]+", "\"minWeeklyRestHours\":36.0"), Rules.class));
-        Dataset d = TestData.dataset(MONTH);
+        Dataset d = TestData.withVacationProtectingTheWholeDay(TestData.dataset(MONTH));
         Period p = d.periods().get(0);
         List<Absence> absences = new ArrayList<>(p.absences());
         absences.add(new Absence("P0005", MONTH.atDay(24), "U"));
