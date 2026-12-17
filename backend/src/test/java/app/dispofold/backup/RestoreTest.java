@@ -822,17 +822,18 @@ class RestoreTest {
     }
 
     @Test
-    void masterDataFirstCreatedByAnEditAfterARestoreStartAboveEveryRevisionBefore() throws Exception {
+    void masterDataFirstSavedByAnEditAfterARestoreStartAboveEveryRevisionBefore() throws Exception {
         sql("delete from dataset");
         byte[] without = backup();
         given().post("/api/import/demo?replace=true").then().statusCode(200);
         long held = revision("/api/dataset");
+        app.dispofold.model.Dataset demo = store.dataset().orElseThrow();
         restore(without, PASSWORD).then().statusCode(200);
         assertThat(revision("/api/dataset")).isZero();
-        given().contentType(ContentType.JSON).header("If-Match", 0)
-                .body(Map.of("id", "AN", "name", "Anders", "color", "#0F766E")).post("/api/dataset/areas").then()
-                .statusCode(200);
-        assertThat(revision("/api/dataset")).isGreaterThan(held);
+        // the API edits only master data there are (dataset.missing): the store's save of an edit
+        synchronized (Store.DATASET_LOCK) {
+            assertThat(store.saveDataset(demo, Store.Ids.empty(), false)).isGreaterThan(held);
+        }
         // the master data as other tests expect them
         given().post("/api/import/demo?replace=true").then().statusCode(200);
     }
@@ -1119,7 +1120,7 @@ class RestoreTest {
     }
 
     @Test
-    void whenClosingTheConnectionFailsTooTheAnswerSaysTheOutcomeIsUnknown() throws Exception {
+    void whenClosingTheConnectionFailsTooTheAnswerSaysTheOutcomeIsUnknownAndThePoolCommitsTheDelete() throws Exception {
         byte[] file = backup();
         java.util.List<Long> counts = freshCounts();
         RestoreService real = io.quarkus.arc.ClientProxy.unwrap(restoreService);
@@ -1134,7 +1135,11 @@ class RestoreTest {
             real.dataSource = was;
             RestoreService.failpoint = null;
         }
-        System.out.println("MEASURE outcomeUnknown restore: rows before " + counts + ", after " + freshCounts());
+        // what "unknown" means here: the connection, still open, went back to the pool, which turned auto-commit on
+        // again and so committed the deleted rows (measured on H2 and PostgreSQL, CI run 49942145540); the backup
+        // from before the restore is what is left
+        assertThat(counts).isNotEqualTo(java.util.List.of(0L, 0L, 0L, 0L));
+        assertThat(freshCounts()).containsOnly(0L);
     }
 
     long floor() throws Exception {

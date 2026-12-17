@@ -251,6 +251,7 @@ public class Store {
                 return action.get();
             }
             synchronized (this) {
+                // the pool turns auto-commit on again when the connection goes back, as for the other writes here
                 try (Connection c = dataSource.getConnection()) {
                     c.setAutoCommit(false);
                     transaction.set(c);
@@ -258,18 +259,11 @@ public class Store {
                         T result = action.get();
                         c.commit();
                         return result;
-                    } catch (RuntimeException | Error e) {
+                    } catch (SQLException | RuntimeException | Error e) {
                         rollbackOrDiscard(c, e);
                         throw e;
                     } finally {
                         transaction.remove();
-                        // closed after a failed rollback (see rollbackOrDiscard). Left open: a failed rollback, a
-                        // connection that did not
-                        // close and then this failing too would answer with a general error instead of
-                        // data.outcomeUnknown; three failures at once, accepted.
-                        if (!c.isClosed()) {
-                            c.setAutoCommit(true);
-                        }
                     }
                 } catch (SQLException e) {
                     throw new IllegalStateException("transaction failed", e);
@@ -486,7 +480,7 @@ public class Store {
                             c.commit();
                             return next;
                         }
-                    } catch (SQLException | RuntimeException e) {
+                    } catch (SQLException | RuntimeException | Error e) {
                         rollbackOrDiscard(c, e);
                         throw e;
                     }
@@ -630,7 +624,7 @@ public class Store {
                         writeHistory(c, plan.month().toString(), entries);
                         upsert(c, PLAN_UPDATE, params[0], PLAN_INSERT, params[1]);
                         c.commit();
-                    } catch (SQLException | RuntimeException e) {
+                    } catch (SQLException | RuntimeException | Error e) {
                         rollbackOrDiscard(c, e);
                         throw e;
                     }
@@ -867,29 +861,45 @@ public class Store {
     }
 
     /**
-     * Takes back the open transaction of {@code c} after {@code cause}; when that fails, closes the driver's own
-     * connection, which takes back what is open (or the database does, as the session ends). Given back as it was, its
-     * open writes were committed (RestoreTest, StoreRollbackTest); aborting it instead did not keep them on H2. Without
-     * the pool's check before handing out a connection ({@code validate-on-borrow}) the closed one was handed out
-     * again on H2 (CI run 49912086916); on PostgreSQL the check does no harm. {@code cause} stays the failure, the
-     * others hang on it. When the driver's connection does not close either, nobody knows what happens to the
-     * transaction: {@link OutcomeUnknownException}.
+     * {@link #rollbackOrClose}; when that leaves the transaction open, nobody knows what happens to it:
+     * {@link OutcomeUnknownException}.
      */
     public static void rollbackOrDiscard(Connection c, Throwable cause) {
+        if (!rollbackOrClose(c, cause)) {
+            LOG.error("a transaction failed, its rollback and closing its connection too: whether it was"
+                    + " committed is unknown (H2 after a full disk keeps the database closed); restart Dispofold"
+                    + " and check the data", cause);
+            throw new OutcomeUnknownException(cause);
+        }
+    }
+
+    /**
+     * Takes back the open transaction of {@code c} after {@code cause}; when that fails, closes the driver's own
+     * connection, which takes back what is open (or the database does, as the session ends), unless it is closed
+     * already. Given back as it was, its open writes were committed (RestoreTest, StoreRollbackTest); aborting it
+     * instead did not keep them on H2. Without the pool's check before handing out a connection
+     * ({@code validate-on-borrow}) the closed one was handed out again on H2 (CI run 49912086916); on PostgreSQL the
+     * check does no harm. {@code cause} stays the failure, the others hang on it.
+     *
+     * @return false when the connection did not close either: the transaction may still be open
+     */
+    public static boolean rollbackOrClose(Connection c, Throwable cause) {
         try {
             c.rollback();
-        } catch (SQLException | RuntimeException rollback) {
+            return true;
+        } catch (SQLException | RuntimeException | Error rollback) {
             cause.addSuppressed(rollback);
             try {
-                c.unwrap(Connection.class).close();
-            } catch (SQLException | RuntimeException close) {
+                // PostgreSQL's unwrap fails on a closed connection
+                if (!c.isClosed()) {
+                    c.unwrap(Connection.class).close();
+                }
+            } catch (SQLException | RuntimeException | Error close) {
                 cause.addSuppressed(close);
-                LOG.error("a transaction failed, its rollback and closing its connection too: whether it was"
-                        + " committed is unknown (H2 after a full disk keeps the database closed); restart Dispofold"
-                        + " and check the data", cause);
-                throw new OutcomeUnknownException(cause);
+                return false;
             }
-            LOG.error("a transaction failed and its rollback too; its connection was closed", cause);
+            LOG.error("a transaction failed and its rollback too; its connection is closed", cause);
+            return true;
         }
     }
 
@@ -935,7 +945,7 @@ public class Store {
             try {
                 upsert(c, updateSql, updateParams, insertSql, insertParams);
                 c.commit();
-            } catch (SQLException | RuntimeException e) {
+            } catch (SQLException | RuntimeException | Error e) {
                 rollbackOrDiscard(c, e);
                 throw e;
             }

@@ -17,6 +17,7 @@ import jakarta.inject.Inject;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.FlywayException;
 import org.flywaydb.core.api.MigrationVersion;
+import org.jboss.logging.Logger;
 
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -30,6 +31,8 @@ import app.dispofold.backup.BackupFile.Header;
  */
 @ApplicationScoped
 public class RestoreSchema {
+
+    private static final Logger LOG = Logger.getLogger(RestoreSchema.class);
 
     /** The auxiliary schema; unquoted, so H2 stores it upper case and PostgreSQL lower case. */
     public static final String SCHEMA = "dispofold_restore";
@@ -73,8 +76,12 @@ public class RestoreSchema {
                 BackupTables.load(c, SCHEMA, rows);
                 loaded = BackupService.counts(c, SCHEMA);
                 c.commit();
-            } catch (SQLException | IOException | RuntimeException e) {
-                app.dispofold.store.Store.rollbackOrDiscard(c, e);
+            } catch (SQLException | IOException | RuntimeException | Error e) {
+                // only the auxiliary schema was written, which is dropped: the outcome of the data is known
+                if (!app.dispofold.store.Store.rollbackOrClose(c, e)) {
+                    LOG.warn("loading the auxiliary schema failed, its rollback and closing its connection too;"
+                            + " the data are untouched", e);
+                }
                 throw e;
             }
         }

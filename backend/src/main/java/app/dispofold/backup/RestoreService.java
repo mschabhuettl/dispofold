@@ -304,8 +304,9 @@ public class RestoreService {
                 }
                 s.executeUpdate("update revision_floor set revision = " + base + " where id = 1");
                 c.commit();
-            } catch (SQLException | RuntimeException e) {
-                // the failure that brought us here is the answer; the deleted rows are never committed
+            } catch (SQLException | RuntimeException | Error e) {
+                // the failure that brought us here is the answer; the deleted rows are rolled back or the connection
+                // closed, else the answer is data.outcomeUnknown
                 Store.rollbackOrDiscard(c, e);
                 throw e;
             }

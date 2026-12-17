@@ -87,4 +87,14 @@ class RollbackOrDiscardTest {
         assertThat(cause.getSuppressed()).extracting(Throwable::getMessage)
                 .containsExactly("rollback fails", "close fails");
     }
+
+    @Test
+    void withoutTheUnknownOutcomeOnlyTheAnswerFalse() {
+        List<String> calls = new ArrayList<>();
+        Exception cause = new IllegalStateException("cause");
+        assertThat(Store.rollbackOrClose(connection(calls, "rollback", "close"), cause)).isFalse();
+        assertThat(Store.rollbackOrClose(connection(calls), cause)).isTrue();
+        assertThat(cause.getSuppressed()).extracting(Throwable::getMessage)
+                .containsExactly("rollback fails", "close fails");
+    }
 }
