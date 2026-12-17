@@ -805,6 +805,7 @@ export const TEXTS = {
   'fullBackup.contents': 'Eine Vollsicherung enthält alle Daten von Dispofold in einer Datei: Stammdaten, Eingaben und Pläne aller Monate, die Zahlen abgeschlossener Monate, Regeln, geladene Korrekturen und die Einstellungen der Erweiterungen. Nicht darin sind Passwörter und Anmeldedaten, die auf diesem Rechner gewählten Ordner der Erweiterungen und die Update-Einstellungen.',
   'fullBackup.create.heading': 'Sicherung erstellen',
   'fullBackup.create.intro': 'Die Datei ist mit einem eigenen Passwort verschlüsselt. Dispofold speichert dieses Passwort nirgends. Während die Sicherung entsteht, läuft das Programm weiter.',
+  'fullBackup.store': 'Dispofold ist aus dem Store-Paket installiert. Sein Datenordner ({dir}) gehört zu diesem Paket: Beim Deinstallieren löscht Windows ihn mit. Vor dem Deinstallieren deshalb hier eine Sicherung erstellen und außerhalb dieses Ordners aufbewahren.',
   'fullBackup.lostWarning': 'Ohne dieses Passwort lässt sich die Sicherung weder prüfen noch wiederherstellen. Ist es verloren, ist die Sicherung unbrauchbar: Niemand kann es zurückholen. Das Passwort getrennt von der Datei aufbewahren.',
   'fullBackup.password': 'Passwort der Sicherung',
   'fullBackup.password.help': 'Mindestens {min} Zeichen. Ein Satz aus mehreren Wörtern lässt sich gut merken.',

@@ -32,7 +32,9 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   und einer ausdrücklichen Bestätigung. Im Desktop-Programm sichert Dispofold vorher die bisherigen Daten im
   Datenordner, auf dem Server verlangt die Seite zuerst eine Sicherung der jetzigen Daten. Jede Fehlermeldung sagt,
   was zu tun ist; fehlt dem Benutzer der Datenbank das Recht, ein Schema anzulegen, steht die Anweisung zum Kopieren
-  da. Die Seite Dateien verweist für eine vollständige Sicherung dorthin.
+  da. Die Seite Dateien verweist für eine vollständige Sicherung dorthin. Ist Dispofold aus dem Store-Paket
+  installiert (#58), nennt die Seite den Datenordner und sagt, dass Windows ihn beim Deinstallieren mitlöscht und
+  vorher eine Sicherung außerhalb dieses Ordners nötig ist.
 - Anleitung: neue Seite „Sicherung“ (#19, #59): eine Vollsicherung erstellen, prüfen und wiederherstellen, die
   Meldungen dazu und der Wechsel vom Installer zum Store-Paket unter Windows mit der Vollsicherung. Der Verweis zur
   Anleitung auf der Seite **Sicherung** führt dorthin.
