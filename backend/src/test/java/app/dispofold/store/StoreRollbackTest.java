@@ -185,11 +185,38 @@ class StoreRollbackTest {
 
     @Test
     void aPluginStateWithAnErrorAfterItsWriteIsNotSaved() throws Exception {
+        // a row to update: the update writes, then the error comes
+        try (Connection c = FailingConnections.fresh(); Statement s = c.createStatement()) {
+            s.executeUpdate("insert into plugin_state (id, enabled, settings_version, settings)"
+                    + " values ('test-rollback', false, 0, '{}')");
+        }
         fail(Fault.PLUGIN_STATE_ERROR_AFTER);
         assertThatThrownBy(() -> store.setPluginEnabled("test-rollback", true))
                 .isInstanceOf(FailingConnections.InjectedError.class);
-        assertThat(FailingConnections.freshCount("select count(*) from plugin_state where id = 'test-rollback'"))
-                .isZero();
+        assertThat(FailingConnections.freshCount(
+                "select count(*) from plugin_state where id = 'test-rollback' and enabled = false")).isOne();
+    }
+
+    @Test
+    void historyWithAPlanWhoseCommitAnswerIsLostSaysTheOutcomeIsUnknown() {
+        fail(Fault.COMMIT_LOST);
+        assertThatThrownBy(() -> store.saveHistoryAndPlan(List.of(), plan("2041-01"), 0, 0))
+                .isInstanceOf(Store.OutcomeUnknownException.class);
+    }
+
+    @Test
+    void aPluginStateWhoseCommitAnswerIsLostSaysTheOutcomeIsUnknown() {
+        fail(Fault.COMMIT_LOST);
+        assertThatThrownBy(() -> store.setPluginEnabled("test-rollback", true))
+                .isInstanceOf(Store.OutcomeUnknownException.class);
+    }
+
+    @Test
+    void aMonthWhoseStatementDoesNotCloseIsNotSavedAndSaysSo() throws Exception {
+        // committed first, the month would be saved although the answer is a failure
+        fail(Fault.CLOSE_AFTER_WRITE);
+        assertThatThrownBy(() -> store.savePeriod(period("2041-12"))).isInstanceOf(RuntimeException.class);
+        assertThat(FailingConnections.freshCount("select count(*) from period where ym = '2041-12'")).isZero();
     }
 
     @Test

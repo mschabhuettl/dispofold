@@ -469,21 +469,23 @@ public class Store {
                             c.rollback();
                             throw new ConflictException();
                         }
+                        long next;
                         try (PreparedStatement ps = c.prepareStatement(current < 0
                                 ? "insert into period (doc, revision, ym) values (?, ?, ?)"
                                 : "update period set doc = ?, revision = ? where ym = ?")) {
                             // A new month starts above the floor (at least 1), so that two saves based on "no month
                             // yet" (0) conflict and a page from before a restore never matches it.
-                            long next = next(current < 0 ? revisionFloor(c) : current);
+                            next = next(current < 0 ? revisionFloor(c) : current);
                             bind(ps, doc, next, month);
                             ps.executeUpdate();
                             if (planParams != null) {
                                 upsert(c, PLAN_UPDATE, planParams[0], PLAN_INSERT, planParams[1]);
                             }
-                            committing = true;
-                            c.commit();
-                            return next;
                         }
+                        // after the statement is closed: a failing close then takes the month back, not after saving
+                        committing = true;
+                        c.commit();
+                        return next;
                     } catch (SQLException | RuntimeException | Error e) {
                         rollbackOrDiscard(c, e, committing);
                         throw e;
@@ -875,12 +877,14 @@ public class Store {
      * @param commitFailed {@code cause} came from the commit
      */
     public static void rollbackOrDiscard(Connection c, Throwable cause, boolean commitFailed) {
-        Cleanup done = cleanUp(c, cause);
-        boolean unknown = done == Cleanup.OPEN || commitFailed && done == Cleanup.CLOSED;
+        Cleanup done = cleanUp(c);
+        if (done == Cleanup.ROLLED_BACK) {
+            return;
+        }
+        boolean unknown = done.close() != null || commitFailed;
+        finish(cause, done, unknown ? "whether it was committed is unknown (H2 after a full disk keeps the database"
+                + " closed); restart Dispofold and check the data" : "its connection is closed");
         if (unknown && !(cause instanceof Error)) {
-            LOG.error("a transaction failed and was neither rolled back nor (after a failed commit) known to be"
-                    + " uncommitted: whether it was committed is unknown (H2 after a full disk keeps the database"
-                    + " closed); restart Dispofold and check the data", cause);
             throw new OutcomeUnknownException(cause);
         }
     }
@@ -891,21 +895,27 @@ public class Store {
      * already. Given back as it was, its open writes were committed (RestoreTest, StoreRollbackTest); aborting it
      * instead did not keep them on H2. Without the pool's check before handing out a connection
      * ({@code validate-on-borrow}) the closed one was handed out again on H2 (CI run 49912086916); on PostgreSQL the
-     * check does no harm. Only after that the failures are put together: {@code cause} stays the failure and the
-     * others hang on it, unless cleaning up threw an error, which is then thrown with the others on it.
+     * check does no harm. Only after that each failure is logged and they are put together: {@code cause} stays the
+     * failure and the others hang on it, unless cleaning up threw an error, which is then thrown with the others on
+     * it.
      *
      * @return false when the connection did not close either: the transaction may still be open
      */
     public static boolean rollbackOrClose(Connection c, Throwable cause) {
-        return cleanUp(c, cause) != Cleanup.OPEN;
+        Cleanup done = cleanUp(c);
+        if (done == Cleanup.ROLLED_BACK) {
+            return true;
+        }
+        finish(cause, done, done.close() == null ? "its connection is closed" : "its connection did not close");
+        return done.close() == null;
     }
 
-    /** How {@link #cleanUp} left the transaction. */
-    private enum Cleanup {
-        ROLLED_BACK, CLOSED, OPEN
+    /** What cleaning up failed at: nothing when rolled back, else the rollback, and the close if that failed too. */
+    private record Cleanup(Throwable rollback, Throwable close) {
+        static final Cleanup ROLLED_BACK = new Cleanup(null, null);
     }
 
-    private static Cleanup cleanUp(Connection c, Throwable cause) {
+    private static Cleanup cleanUp(Connection c) {
         Throwable rollback;
         try {
             c.rollback();
@@ -923,20 +933,27 @@ public class Store {
         } catch (SQLException | RuntimeException | Error e) {
             close = e;
         }
-        Throwable thrown = rollback instanceof Error ? rollback : close instanceof Error ? close : cause;
+        return new Cleanup(rollback, close);
+    }
+
+    /**
+     * After the cleaning up: logs each failure on its own (the JVM's own OutOfMemoryErrors take nothing that hangs on
+     * them), then hangs them on what is thrown, and throws an error of the cleaning up.
+     */
+    private static void finish(Throwable cause, Cleanup done, String outcome) {
+        LOG.error("a transaction failed and its rollback too; " + outcome, cause);
+        LOG.error("the rollback that failed", done.rollback());
+        if (done.close() != null) {
+            LOG.error("closing the connection failed too", done.close());
+        }
+        Throwable thrown = done.rollback() instanceof Error ? done.rollback()
+                : done.close() instanceof Error ? done.close() : cause;
         hang(thrown, cause);
-        hang(thrown, rollback);
-        hang(thrown, close);
+        hang(thrown, done.rollback());
+        hang(thrown, done.close());
         if (thrown != cause) {
-            LOG.error("a transaction failed and cleaning up after it threw an error"
-                    + (close == null ? "; its connection is closed" : "; whether it was committed is unknown"), thrown);
             throw (Error) thrown;
         }
-        if (close == null) {
-            LOG.error("a transaction failed and its rollback too; its connection is closed", cause);
-            return Cleanup.CLOSED;
-        }
-        return Cleanup.OPEN;
     }
 
     /** {@code other} on {@code on}, unless it is none or the same: the JVM throws one OutOfMemoryError again. */

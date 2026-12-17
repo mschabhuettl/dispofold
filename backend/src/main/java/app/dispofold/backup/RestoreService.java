@@ -281,29 +281,32 @@ public class RestoreService {
         try (Connection c = dataSource.getConnection()) {
             c.setAutoCommit(false);
             boolean committing = false;
-            try (Statement s = c.createStatement()) {
-                String real = c.getSchema();
-                List<String> tables = BackupTables.tables(c, real);
-                long base = base(s);
-                for (String table : tables) {
-                    s.executeUpdate("delete from " + real + "." + table);
+            try {
+                try (Statement s = c.createStatement()) {
+                    String real = c.getSchema();
+                    List<String> tables = BackupTables.tables(c, real);
+                    long base = base(s);
+                    for (String table : tables) {
+                        s.executeUpdate("delete from " + real + "." + table);
+                    }
+                    Runnable fail = failpoint;
+                    if (fail != null) {
+                        fail.run();
+                    }
+                    for (String table : tables) {
+                        List<String> columns = List.copyOf(BackupTables.columnKinds(c, real, table).keySet());
+                        String values = columns.stream().map(col -> switch (col) {
+                            case "revision" -> String.valueOf(base);
+                            case "imported_revision" -> "case when imported_revision = revision then " + base + " else "
+                                    + (base - 1) + " end";
+                            default -> col;
+                        }).collect(Collectors.joining(", "));
+                        s.executeUpdate("insert into " + real + "." + table + " (" + String.join(", ", columns)
+                                + ") select " + values + " from " + RestoreSchema.SCHEMA + "." + table);
+                    }
+                    s.executeUpdate("update revision_floor set revision = " + base + " where id = 1");
                 }
-                Runnable fail = failpoint;
-                if (fail != null) {
-                    fail.run();
-                }
-                for (String table : tables) {
-                    List<String> columns = List.copyOf(BackupTables.columnKinds(c, real, table).keySet());
-                    String values = columns.stream().map(col -> switch (col) {
-                        case "revision" -> String.valueOf(base);
-                        case "imported_revision" -> "case when imported_revision = revision then " + base + " else "
-                                + (base - 1) + " end";
-                        default -> col;
-                    }).collect(Collectors.joining(", "));
-                    s.executeUpdate("insert into " + real + "." + table + " (" + String.join(", ", columns)
-                            + ") select " + values + " from " + RestoreSchema.SCHEMA + "." + table);
-                }
-                s.executeUpdate("update revision_floor set revision = " + base + " where id = 1");
+                // after the statement is closed: a failing close then takes the rows back, not after replacing them
                 committing = true;
                 c.commit();
             } catch (SQLException | RuntimeException | Error e) {
