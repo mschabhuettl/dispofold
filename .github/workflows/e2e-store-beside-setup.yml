@@ -133,7 +133,13 @@ jobs:
           try:
               if mode == "files":
                   r["files"] = files()
+                  # the control: where the file written from inside the package into a new folder of AppData landed
+                  r["probe"] = {"real": os.path.exists(os.path.join(LOCAL, "DispofoldProbe", "probe.txt")),
+                                "copy": os.path.exists(os.path.join(LOCAL, "Packages", os.environ.get("pfn", "-"), "LocalCache", "Local", "DispofoldProbe", "probe.txt"))}
               else:
+                  if mode == "package":
+                      os.makedirs(os.path.join(LOCAL, "DispofoldProbe"), exist_ok=True)
+                      open(os.path.join(LOCAL, "DispofoldProbe", "probe.txt"), "w").write("probe")
                   a = App(sys.argv[3], out + ".launcher.log")
                   ok, r["seen"] = a.start()
                   if ok:
