@@ -3,7 +3,7 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
-## Unveröffentlicht
+## 0.58.0 (2026-12-17)
 
 **Desktop: Ausgabe und Datenordner.** Unter Einstellungen > Updates steht jetzt unter „Dieses Programm“, welche
 Ausgabe läuft (installiert, portabel, Microsoft Store, Paketverwaltung, Flatpak, AppImage) und in welchem Ordner ihre
