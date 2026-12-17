@@ -1,5 +1,5 @@
 // Einstellungen → Für Fachleute (#/fachleute/<part>/...): the parts of the switched on extensions, in the order of the
-// extensions, then the core's Planung and Dateien (lib/expert-sections.js). Links to the parts on top, below only the
+// extensions, then the core's Planung, Dateien and Sicherung (lib/expert-sections.js). Links to the parts on top, below only the
 // chosen one, drawn with the rest of the address; an unknown part leads to the first.
 import { h } from '../lib/dom.js';
 import { CORE_EXPERT } from '../lib/expert-sections.js';
@@ -7,12 +7,14 @@ import { SECTIONS } from '../lib/guide.js';
 import { t } from '../lib/texts.js';
 import { render as files } from './backup.js';
 import { planningSection } from './expert-planning.js';
+import { render as fullBackup } from './full-backup.js';
 
-// month: whether the month picker counts for the part (Dateien exports a month, Planung holds for every month)
+// month: whether the month picker counts for the part (Dateien exports a month, Planung and Sicherung hold for all)
 const CORE = {
   planung: { label: () => t('experts.part.planning'), intro: () => t('help.page.fachleute.planung'), month: false,
     render: (root) => { root.append(planningSection()); } },
   dateien: { label: () => t('experts.part.files'), intro: () => t('help.page.fachleute'), month: true, render: files },
+  sicherung: { label: () => t('experts.part.backup'), intro: () => t('help.page.fachleute.sicherung'), month: false, render: fullBackup },
 };
 
 /**

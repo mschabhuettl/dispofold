@@ -101,7 +101,7 @@ try {
     === 'Daten übernehmen|Planen|Ausgeben|Personen|Stammdaten|Einstellungen',
     await page.locator('#nav').innerText());
   // the month picker shows on month pages only
-  for (const [path, shown] of [['plan', true], ['eingaben', true], ['regeln', false], ['stammdaten', false], ['uebernehmen', false], ['monate', false], ['fachleute/planung', false], ['fachleute/dateien', true]]) {
+  for (const [path, shown] of [['plan', true], ['eingaben', true], ['regeln', false], ['stammdaten', false], ['uebernehmen', false], ['monate', false], ['fachleute/planung', false], ['fachleute/dateien', true], ['fachleute/sicherung', false]]) {
     await open(page, path);
     check(`month picker on ${path}: ${shown}`, await page.locator('.month-picker').isVisible() === shown);
   }

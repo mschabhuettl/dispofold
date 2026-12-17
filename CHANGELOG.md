@@ -20,6 +20,14 @@ Version signiert.
 gleich beim Push, jetzt erst, wenn die Images aus der Registry ohne Anmeldung gezogen, auf amd64 und arm64 gestartet
 und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt `latest` nicht mehr.
 
+- Vollsicherung im Programm: **Einstellungen → Für Fachleute → Sicherung** sichert alle Daten in einer mit einem
+  eigenen Passwort verschlüsselten Datei (das Passwort zweimal, mindestens 12 Zeichen; ein verlorenes Passwort macht
+  die Sicherung unbrauchbar), prüft eine Sicherung (ohne Passwort nur, ob dieses Programm sie lesen kann; mit dem
+  Passwort, was sie enthält, und wie lange das dauerte) und stellt sie wieder her, erst nach dieser Zusammenfassung
+  und einer ausdrücklichen Bestätigung. Im Desktop-Programm sichert Dispofold vorher die bisherigen Daten im
+  Datenordner, auf dem Server verlangt die Seite zuerst eine Sicherung der jetzigen Daten. Jede Fehlermeldung sagt,
+  was zu tun ist; fehlt dem Benutzer der Datenbank das Recht, ein Schema anzulegen, steht die Anweisung zum Kopieren
+  da. Die Seite Dateien verweist für eine vollständige Sicherung dorthin.
 - Docker-Images: neuer Tag `<major>.<minor>` (zum Beispiel `0.58`) für den neuesten Patch einer Version (siehe
   [docs/betrieb.md](docs/betrieb.md), „Erstinstallation aus der Registry“). Die Images tragen die Angaben der Open
   Container Initiative (Version, Commit, Lizenz, Quelle).
