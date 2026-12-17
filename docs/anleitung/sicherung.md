@@ -78,10 +78,12 @@ ist.
 
 Scheitert etwas beim Wiederherstellen, bleiben die bisherigen Daten unverändert. Während Dispofold die Daten
 ersetzt, warten Änderungen von anderen Seiten bis zu 30 Sekunden; danach speichert Dispofold sie nicht und bittet,
-die Seite neu zu laden. Bricht die Verbindung ab, während die Daten ersetzt werden, oder kann Dispofold selbst
-nicht feststellen, ob gespeichert wurde, ist offen, ob das Wiederherstellen fertig wurde: dann nicht noch einmal
-starten, sondern die Seite neu laden und nachsehen, welche Daten da sind; erst wenn noch die alten da sind, noch
-einmal wiederherstellen.
+die Seite neu zu laden. Bricht die Verbindung ab, während die Daten ersetzt werden, ist offen, ob das
+Wiederherstellen fertig wurde: dann nicht noch einmal starten, sondern die Seite neu laden und nachsehen, welche
+Daten da sind; erst wenn noch die alten da sind, noch einmal wiederherstellen. Kann Dispofold selbst nicht
+feststellen, ob gespeichert wurde, können die Daten schon teilweise ersetzt sein: die Seite neu laden und prüfen,
+ob die Daten stimmen; stimmen sie nicht, die Sicherung der bisherigen Daten aus Schritt 2 einspielen. Bis das
+geprüft ist, nicht weiterarbeiten.
 Ein Plan, der gerade berechnet wird, verhindert das Wiederherstellen; Pläne, die in der Sicherung gerade berechnet
 wurden, sind danach angehalten. Eine Sicherung aus einer älteren Version bringt Dispofold beim
 Wiederherstellen auf den eigenen Stand.
@@ -100,7 +102,8 @@ Wiederherstellen auf den eigenen Stand.
 | Gerade läuft eine andere Sicherung, Prüfung oder Änderung der Daten. | Es läuft immer nur eine Sicherung, Prüfung oder Wiederherstellung | gleich noch einmal versuchen |
 | Ein Plan wird gerade berechnet. … | Während einer Planung lässt sich nicht wiederherstellen | die Planung abwarten oder im Dienstplan stoppen, dann noch einmal |
 | Im Ordner für Sicherungen (…) ist kein Platz mehr. | Für die Datei ist auf dem Rechner oder Server kein Platz; im Programm am eigenen Rechner auch für die Sicherung der bisherigen Daten vor dem Wiederherstellen (geändert wurde dann nichts) | im genannten Ordner Platz schaffen (eine Sicherung braucht bis 1 GiB, das Wiederherstellen kurz mehr) und noch einmal versuchen; am Server die IT fragen |
-| Auf das Wiederherstellen kam keine eindeutige Antwort, etwa weil die Verbindung abbrach. Ob das Wiederherstellen fertig wurde, ist offen. … | Beim Wiederherstellen kam keine eindeutige Antwort mehr: die Verbindung brach ab, ein Proxy gab auf, oder Dispofold selbst konnte nicht feststellen, ob gespeichert wurde | **Neu laden** und nachsehen, welche Daten da sind; erst wenn noch die alten da sind, noch einmal wiederherstellen |
+| Auf das Wiederherstellen kam keine eindeutige Antwort, etwa weil die Verbindung abbrach. Ob das Wiederherstellen fertig wurde, ist offen. … | Beim Wiederherstellen kam keine Antwort mehr: die Verbindung brach ab oder ein Proxy gab auf | **Neu laden** und nachsehen, welche Daten da sind; erst wenn noch die alten da sind, noch einmal wiederherstellen |
+| Ob das Wiederherstellen gespeichert wurde, ist unklar. Die Daten können schon teilweise ersetzt sein. … | Dispofold selbst konnte nicht feststellen, ob gespeichert wurde; außer **Neu laden** ist alles aus | **Neu laden** und prüfen, ob die Daten stimmen; stimmen sie nicht, die Sicherung der bisherigen Daten einspielen (am Server die, die vor dem Wiederherstellen auf dieser Seite heruntergeladen wurde; im Programm am eigenen Rechner die, die Dispofold vor dem Wiederherstellen automatisch angelegt hat); bis das geprüft ist, nicht weiterarbeiten |
 | Gerade werden Daten aus einer Sicherung wiederhergestellt. … | Eine Änderung kam, während jemand wiederherstellte; sie ist nicht gespeichert | die Seite neu laden und die Änderung danach noch einmal machen |
 | Die Sicherung der bisherigen Daten ließ sich nicht schreiben. | Im Programm am eigenen Rechner: der Datenordner ist voll oder schreibgeschützt; geändert wurde nichts | im Datenordner Platz schaffen oder seine Schreibrechte prüfen, dann noch einmal |
 | Der Benutzer der Datenbank darf kein Schema anlegen. … | Nur am Server mit eigener Datenbank: Prüfen und Wiederherstellen brauchen das Recht `CREATE` auf die Datenbank | die angezeigte Anweisung (etwa `GRANT CREATE ON DATABASE dienstplanung TO dienstplanung;`) mit **Anweisung kopieren** an die IT geben, die die Datenbank verwaltet; danach noch einmal (siehe [Betrieb](../betrieb.md)) |
