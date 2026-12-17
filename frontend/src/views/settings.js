@@ -1,12 +1,32 @@
-// Einstellungen of the desktop program: update source, check on start, check now, install, update from a file.
+// Einstellungen of the desktop program: edition and data folder; update source, check on start, check now, install,
+// update from a file.
 import { mayInstall, restartAndReload } from '../lib/desktop.js';
 import { append, guarded, h } from '../lib/dom.js';
 import { updateProblem } from '../lib/codes.js';
 import { info as help } from '../lib/info.js';
 import { t } from '../lib/texts.js';
 
+const EDITIONS = {
+  installer: () => t('settings.edition.installer'),
+  portable: () => t('settings.edition.portable'),
+  store: () => t('settings.edition.store'),
+  packageManager: () => t('settings.edition.packageManager'),
+  flatpak: () => t('settings.edition.flatpak'),
+  appimage: () => t('settings.edition.appimage'),
+};
+
+// which edition runs and where its data are (two editions side by side keep their data apart)
+function installation(desktop) {
+  const edition = EDITIONS[desktop.edition]?.() ?? desktop.edition;
+  return h('section.section', { 'aria-labelledby': 'h-installation' },
+    h('h2', { id: 'h-installation' }, t('settings.installation')),
+    h('p', {}, t('settings.edition', { edition })),
+    h('p', {}, t('settings.dataDir'), ' ', h('code', { id: 'data-dir' }, desktop.dataDir)));
+}
+
 export async function render(root, ctx) {
   const { api } = ctx;
+  const desktop = await api.desktopInfo();
   let info = await api.desktopUpdate(false);
   if (info.flatpak || info.packageManager != null) {
     // Flatpak or the package manager brings the updates: no source, no check, no file
@@ -17,7 +37,8 @@ export async function render(root, ctx) {
           h('p', {}, t('settings.current', { version: info.current ?? '?' })),
           h('p', {}, info.flatpak ? t('settings.flatpak') : t('settings.packageManager')),
           command && !info.flatpak ? h('p', {}, t('settings.packageManager.command')) : null,
-          command ? h('pre', {}, command) : null)));
+          command ? h('pre', {}, command) : null),
+        installation(desktop)));
     return;
   }
   let checked = false; // "Kein Update verfügbar" only after a search (check=false never asks the source)
@@ -93,6 +114,7 @@ export async function render(root, ctx) {
           if (!f) return guarded(() => Promise.reject(new Error(t('settings.file.missing'))));
           if (!confirm(t('settings.file.confirm', { name: f.name }))) return undefined;
           return install(() => api.desktopUploadUpdate(f));
-        }))));
+        })),
+      installation(desktop)));
   drawStatus();
 }

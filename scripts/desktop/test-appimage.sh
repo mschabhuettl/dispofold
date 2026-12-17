@@ -239,7 +239,7 @@ if [ "$IMAGE" = --inside ]; then # in the container, after the packages
   plain_start
   libs_found
   gl_found
-  APPIMAGE_EXTRACT_AND_RUN=1 "$ROOT/scripts/desktop/selftest-package.sh" "$IMG" "$OUT"
+  EXPECT_EDITION=appimage APPIMAGE_EXTRACT_AND_RUN=1 "$ROOT/scripts/desktop/selftest-package.sh" "$IMG" "$OUT"
   exit 0
 fi
 
@@ -261,13 +261,14 @@ if [ -z "$IMAGE" ] || [ "$IMAGE" = --fuse ]; then
   case "${GLES:-}" in
     without)
       gles absent
-      env "${run[@]}" "$ROOT/scripts/desktop/selftest-package.sh" "$IMG" "$OUT"
+      env "${run[@]}" EXPECT_EDITION=appimage "$ROOT/scripts/desktop/selftest-package.sh" "$IMG" "$OUT"
       gles_missing "${run[@]}"
       gles_dialog "${run[@]}"
       ;;
     with)
       gles present
-      env "${run[@]}" WEBKIT_DISABLE_DMABUF_RENDERER=0 "$ROOT/scripts/desktop/selftest-package.sh" "$IMG" "$OUT"
+      env "${run[@]}" WEBKIT_DISABLE_DMABUF_RENDERER=0 EXPECT_EDITION=appimage \
+        "$ROOT/scripts/desktop/selftest-package.sh" "$IMG" "$OUT"
       ;;
     *) echo "GLES=without or GLES=with on this machine"; exit 1 ;;
   esac

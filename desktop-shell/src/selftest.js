@@ -82,6 +82,11 @@
         if (s.ask || s.source) throw new Error('answer not saved');
         return { detail: 'asked once, answered Nein' };
       })) &&
+      (await step('edition', async () => {
+        const info = await api('GET', '/api/desktop/info');
+        if (!info.edition || !info.dataDir) throw new Error('no edition or data folder');
+        return { detail: `${info.edition} ${info.dataDir}` };
+      })) &&
       (await step('demo data', async () => {
         const s = await api('POST', '/api/import/demo');
         return { detail: JSON.stringify(s).slice(0, 200) };

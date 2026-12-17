@@ -613,6 +613,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
     if (a === 'desktop') {
       if (!desktop) return err(404, `Unbekannter Pfad ${path}`);
       if (b === 'quit' && method === 'POST') return json(null, 204);
+      if (b === 'info' && method === 'GET') return json({ edition: 'installer', dataDir: '/home/lokal/.local/share/dispofold/daten' });
       if (b === 'update' && !c && method === 'GET') {
         // as the backend: only check=true asks the source
         if (query.get('check') === 'true') {
