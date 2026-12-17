@@ -8,8 +8,8 @@ if ($otherAccount) { Write-Warning $otherAccount }
 $packageArgs = @{
   packageName    = $env:ChocolateyPackageName
   fileType       = 'exe'
-  url64bit       = 'https://github.com/mschabhuettl/dispofold/releases/download/v0.57.0/Dispofold-0.57.0-windows-setup.exe'
-  checksum64     = 'A4686D9E772A359CF0A9C7BBCB1ACC7529E0552E50059D28DDD02D3ADB5AD131'
+  url64bit       = 'https://github.com/mschabhuettl/dispofold/releases/download/v0.58.0/Dispofold-0.58.0-windows-setup.exe'
+  checksum64     = 'FC3C30C85CBDB981A68FB5A09E8FFA49C3736B4467DCD836A9C036CB794C606C'
   checksumType64 = 'sha256'
   silentArgs     = '/S'
   validExitCodes = @(0)

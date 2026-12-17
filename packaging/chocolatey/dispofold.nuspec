@@ -5,17 +5,17 @@
 <package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
   <metadata>
     <id>dispofold</id>
-    <version>0.57.0</version>
+    <version>0.58.0</version>
     <title>Dispofold</title>
     <authors>Matthias Schabhüttl</authors>
     <owners>Matthias Schabhüttl</owners>
     <projectUrl>https://github.com/mschabhuettl/dispofold</projectUrl>
-    <projectSourceUrl>https://github.com/mschabhuettl/dispofold/tree/v0.57.0</projectSourceUrl>
+    <projectSourceUrl>https://github.com/mschabhuettl/dispofold/tree/v0.58.0</projectSourceUrl>
     <packageSourceUrl>https://github.com/mschabhuettl/dispofold/tree/main/packaging/chocolatey</packageSourceUrl>
     <docsUrl>https://mschabhuettl.github.io/dispofold/</docsUrl>
     <bugTrackerUrl>https://github.com/mschabhuettl/dispofold/issues</bugTrackerUrl>
-    <iconUrl>https://cdn.jsdelivr.net/gh/mschabhuettl/dispofold@v0.57.0/branding/png/icon-256.png</iconUrl>
-    <licenseUrl>https://github.com/mschabhuettl/dispofold/blob/v0.57.0/LICENSE</licenseUrl>
+    <iconUrl>https://cdn.jsdelivr.net/gh/mschabhuettl/dispofold@v0.58.0/branding/png/icon-256.png</iconUrl>
+    <licenseUrl>https://github.com/mschabhuettl/dispofold/blob/v0.58.0/LICENSE</licenseUrl>
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
     <copyright>Copyright (c) 2026 Matthias Schabhüttl</copyright>
     <tags>dispofold roster rostering scheduling shift-planning dispatch dienstplan schichtplanung foss</tags>
@@ -40,7 +40,7 @@ licence key, no account, no internet connection needed.
 
 Deutsch: Dienstplanung für Leitstellen mit automatischer Planung, freie Software (AGPL-3.0). Installiert für das
 ausführende Konto; Updates über `choco upgrade dispofold`.]]></description>
-    <releaseNotes>https://github.com/mschabhuettl/dispofold/releases/tag/v0.57.0</releaseNotes>
+    <releaseNotes>https://github.com/mschabhuettl/dispofold/releases/tag/v0.58.0</releaseNotes>
   </metadata>
   <files>
     <file src="tools\**" target="tools" />

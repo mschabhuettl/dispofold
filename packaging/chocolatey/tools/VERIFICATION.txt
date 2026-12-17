@@ -5,15 +5,15 @@ are trustworthy.
 This package contains no program files. tools\chocolateyInstall.ps1 downloads the Windows setup from the official
 releases of the project on GitHub and checks its SHA-256 before it runs it:
 
-  URL:     https://github.com/mschabhuettl/dispofold/releases/download/v0.57.0/Dispofold-0.57.0-windows-setup.exe
-  SHA-256: A4686D9E772A359CF0A9C7BBCB1ACC7529E0552E50059D28DDD02D3ADB5AD131
+  URL:     https://github.com/mschabhuettl/dispofold/releases/download/v0.58.0/Dispofold-0.58.0-windows-setup.exe
+  SHA-256: FC3C30C85CBDB981A68FB5A09E8FFA49C3736B4467DCD836A9C036CB794C606C
 
 The release publishes the same sum in
-  https://github.com/mschabhuettl/dispofold/releases/download/v0.57.0/dispofold-0.57.0-windows-SHA256SUMS.txt
+  https://github.com/mschabhuettl/dispofold/releases/download/v0.58.0/dispofold-0.58.0-windows-SHA256SUMS.txt
 
 To check it by hand, download the setup and run in PowerShell:
-  Get-FileHash -Algorithm SHA256 .\Dispofold-0.57.0-windows-setup.exe
+  Get-FileHash -Algorithm SHA256 .\Dispofold-0.58.0-windows-setup.exe
 
 Dispofold is free software under the GNU Affero General Public License 3.0 only: tools\LICENSE.txt, a copy of
-https://github.com/mschabhuettl/dispofold/blob/v0.57.0/LICENSE
+https://github.com/mschabhuettl/dispofold/blob/v0.58.0/LICENSE
 Source code: https://github.com/mschabhuettl/dispofold
