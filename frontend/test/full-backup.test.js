@@ -80,6 +80,8 @@ test('restore: only a valid confirmation counts as done; an answer that says not
     assert.deepEqual(await restoreOutcome(async () => { throw e; }), { unknown: 'lost' }, `${e.status} ${e.code}`);
   }
   assert.deepEqual(await restoreOutcome(async () => { throw new ApiError(500, 'x', 'data.outcomeUnknown', {}); }), { unknown: 'partly' });
+  // desktop.restarting can also come after the upload (the window lost the backend meanwhile): open, not refused
+  assert.deepEqual(await restoreOutcome(async () => { throw new ApiError(503, 'x', 'desktop.restarting', {}); }), { unknown: 'lost' });
   // a refusal before anything changed stays an error to show (and to try again)
   for (const e of [new ApiError(409, 'x', 'backup.busy', {}), new ApiError(409, 'x', 'backup.solving', {}),
     new ApiError(503, 'x', 'backup.noSpace', { path: '/x' }), new ApiError(400, 'x', 'backup.uploadTimeout', {}), new ApiError(401, 'x')]) {
@@ -93,4 +95,17 @@ test('store package: the hint only for the data folder that is the package copy'
   assert.equal(isPackageCopy('C:\\Users\\lokal\\AppData\\Local\\Dispofold\\daten'), false);
   assert.equal(isPackageCopy('D:\\Daten\\Dispofold'), false);
   assert.equal(isPackageCopy(undefined), false);
+});
+
+test('restore: never sent again by itself; desktop.restarting after it is an open outcome, sent once', async () => {
+  const calls = [];
+  const answers = [{ status: 503, body: { code: 'desktop.restarting', params: {} } }, { status: 200, body: { verified: true, millis: 5, created: '2027-01-05T10:00:00Z' } }];
+  const fetchImpl = async (path) => {
+    calls.push(path);
+    const a = answers.shift();
+    return { status: a.status, ok: a.status < 300, headers: { get: () => 'application/json' }, text: async () => JSON.stringify(a.body) };
+  };
+  const api = createApi({ fetchImpl, wait: async () => {} });
+  assert.deepEqual(await restoreOutcome(() => api.restoreBackup(new Uint8Array([1]), 'zwölf Zeichen!')), { unknown: 'lost' });
+  assert.deepEqual(calls, ['/api/backup/restore']);
 });

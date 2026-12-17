@@ -246,6 +246,7 @@ try {
   check('restore answered: the password field empty', await page.inputValue('#backup-check-password') === '');
   await page.unroute('**/api/backup/restore');
   // answers that do not say the data were replaced, after the file was sent: the outcome open as well, nothing to retry
+  let restoreCalls = 0;
   const restoreAnswer = async (name, answer, wait = 0) => {
     await open();
     const dl = page.waitForEvent('download');
@@ -254,7 +255,12 @@ try {
     await page.waitForSelector('#backup-create-status .alert:not(.alert-error)');
     await checkFile(PASSWORD);
     await page.check('#backup-restore-confirm');
-    await page.route('**/api/backup/restore', async (r) => { if (wait) await new Promise((x) => { setTimeout(x, wait); }); await r.fulfill(answer); });
+    restoreCalls = 0;
+    await page.route('**/api/backup/restore', async (r) => {
+      restoreCalls += 1;
+      if (wait) await new Promise((x) => { setTimeout(x, wait); });
+      await r.fulfill(typeof answer === 'function' ? answer(restoreCalls) : answer);
+    });
     await page.click('#backup-restore-run');
     return name;
   };
@@ -271,13 +277,15 @@ try {
   const offer = await text('#backup-restore');
   check('restore offer, server: tell everyone first, not every change of a page opened before is refused, the backup of the server depends on its setup',
     /Vorher allen Bescheid geben/.test(offer) && /lehnt Dispofold danach meist ab/.test(offer) && /hängt von seiner Einrichtung ab/.test(offer)
+    && /etwa im Dienstplan, bei Korrekturen oder bei Erweiterungen/.test(offer) && /ändern dann die wiederhergestellten Daten/.test(offer)
     && !/legt Dispofold vorher keine Sicherung/.test(offer), offer);
   // a running restore: leaving the page asks first
   let asked = '';
-  page.once('dialog', (x) => { asked = x.type(); x.dismiss(); });
+  page.once('dialog', (x) => { asked = `${x.type()}: ${x.message()}`; x.dismiss(); });
   await page.evaluate(() => { location.hash = '#/stammdaten'; });
   await page.waitForTimeout(300);
-  check('restore running: leaving the page asks first and stays', asked === 'confirm' && /fachleute\/sicherung/.test(page.url()), `${asked} ${page.url()}`);
+  check('restore running: leaving the page asks first, in its own words, and stays', /^confirm: /.test(asked) && /Wiederherstellen/.test(asked)
+    && !/ungespeicherte Änderungen/.test(asked) && /fachleute\/sicherung/.test(page.url()), `${asked} ${page.url()}`);
   await restoreOpen('a JSON answer cut off');
   await restoreAnswer('x', { status: 200, contentType: 'application/json', body: '{}' });
   await restoreOpen('an answer without the confirmation');
@@ -285,6 +293,41 @@ try {
   await restoreOpen('the window without the backend (502 desktop.unreachable)');
   await restoreAnswer('x', { status: 503, contentType: 'text/plain', body: 'Service Unavailable' });
   await restoreOpen('503 without a code');
+  // the window answers desktop.restarting also when the request broke off after the upload: never sent again
+  await restoreAnswer('x', (n) => (n === 1 ? { status: 503, contentType: 'application/json', body: JSON.stringify({ code: 'desktop.restarting', params: {} }) }
+    : { status: 200, contentType: 'application/json', body: JSON.stringify({ verified: true, millis: 900, created: '2027-01-05T10:00:00Z', autoBackup: null }) }));
+  await page.waitForSelector('#backup-restore-unknown, #backup-restored', { timeout: 15000 });
+  check('restore answered with desktop.restarting: sent once, the outcome open', restoreCalls === 1 && await page.locator('#backup-restore-unknown').count() === 1,
+    `${restoreCalls} ${await text('#backup-restore')}`);
+  await page.unroute('**/api/backup/restore');
+  // a confirmation without a readable date: done, without a date that says nothing
+  await restoreAnswer('x', { status: 200, contentType: 'application/json', body: JSON.stringify({ verified: true, millis: 1 }) });
+  await page.waitForSelector('#backup-restored, #backup-restore-unknown');
+  check('restored, the answer without its date: done, no Invalid Date', /Wiederhergestellt in/.test(await text('#backup-restore'))
+    && !/Invalid Date/.test(await text('#backup-restore')), await text('#backup-restore'));
+  await page.unroute('**/api/backup/restore');
+  // the file gone before the restore reads it: nothing sent, to try again
+  await open();
+  const fifth = page.waitForEvent('download');
+  await create(PASSWORD);
+  await fifth;
+  await page.waitForSelector('#backup-create-status .alert:not(.alert-error)');
+  const goneAgain = join(saved, 'weg-vor-wiederherstellen.dfsicherung');
+  copyFileSync(file, goneAgain);
+  await page.setInputFiles('#backup-file', goneAgain);
+  await page.fill('#backup-check-password', PASSWORD);
+  await page.click('#backup-check');
+  await page.waitForSelector('#backup-summary');
+  await page.check('#backup-restore-confirm');
+  rmSync(goneAgain);
+  restoreCalls = 0;
+  await page.route('**/api/backup/restore', async (r) => { restoreCalls += 1; await r.continue(); });
+  await page.click('#backup-restore-run');
+  await page.waitForSelector('#backup-restore-status .alert-error, #backup-restore-unknown, #backup-restored');
+  check('restore, the file gone before it is read: nothing sent, the message to choose it again, the restore still offered',
+    restoreCalls === 0 && /noch einmal wählen/.test(await text('#backup-restore-status')) && await page.locator('#backup-restore-run').isEnabled(),
+    `${restoreCalls} ${await text('#backup-restore-status')}`);
+  await page.unroute('**/api/backup/restore');
   // a server set up with a folder for its own backup before a restore (dispofold.backup.auto-dir) names that file
   await restoreAnswer('x', { status: 200, contentType: 'application/json',
     body: JSON.stringify({ verified: true, millis: 900, created: '2027-01-05T10:00:00Z', autoBackup: 'Dispofold-Sicherung-2027-01-06-0900-vor-Wiederherstellen.dfsicherung' }) });
