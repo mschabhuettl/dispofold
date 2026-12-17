@@ -251,6 +251,19 @@ try {
   dp.on('pageerror', (e) => { console.error('page error:', e.message); failed = true; });
   await dp.goto(`${d.base}/#/fachleute/sicherung`);
   await dp.waitForSelector('#backup-create');
+  check('desktop, not the store package: no note about it', await dp.locator('#backup-store').count() === 0);
+  // the store package (edition store): its data folder goes with the package when it is uninstalled
+  const storeDir = 'C:\\Users\\lokal\\AppData\\Local\\Packages\\Dispofold_abc123\\LocalCache\\Local\\Dispofold\\daten';
+  await dp.route('**/api/desktop/info', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ edition: 'store', dataDir: storeDir }) }));
+  await dp.reload();
+  await dp.waitForSelector('#backup-store');
+  const storeNote = await dp.locator('#backup-store').innerText();
+  check('desktop, store package: the data folder, deleted by Windows on uninstalling, a backup before and kept outside it',
+    storeNote.includes(storeDir) && /Beim Deinstallieren löscht Windows ihn mit/.test(storeNote) && /außerhalb dieses Ordners/.test(storeNote), storeNote);
+  if (shots) await dp.screenshot({ path: join(shots, 'sicherung-19-store-paket.png'), fullPage: true });
+  await dp.unroute('**/api/desktop/info');
+  await dp.reload();
+  await dp.waitForSelector('#backup-create');
   await dp.fill('#backup-password', PASSWORD);
   await dp.fill('#backup-password-repeat', PASSWORD);
   const [dl] = await Promise.all([dp.waitForEvent('download'), dp.click('#backup-create')]);
