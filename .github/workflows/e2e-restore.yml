@@ -1,0 +1,90 @@
+# End-to-end test of the finished packages: backup, fresh data folder, restore and its failure cases, with demo data
+# (scripts/desktop/e2e-restore.py), on the Windows setup of a CI run and the AppImage of an AppImage run. Runs on a
+# push to this test branch only, or by hand.
+name: E2E restore
+
+on:
+  push:
+    branches: [win81-e2e]
+  workflow_dispatch:
+    inputs:
+      ci-run:
+        description: id of the CI run whose windows-setup is tested
+        required: false
+      appimage-run:
+        description: id of the AppImage run whose appimage-ubuntu-22.04 is tested
+        required: false
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  # the runs on main at 36b84c74 unless given
+  CI_RUN: ${{ inputs.ci-run || '49992181430' }}
+  APPIMAGE_RUN: ${{ inputs.appimage-run || '49992181037' }}
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Install silently
+        shell: pwsh
+        run: |
+          gh run download $env:CI_RUN -n windows-setup -D setup
+          if ($LASTEXITCODE -ne 0) { throw 'download failed' }
+          $exe = Get-ChildItem setup -Filter '*-windows-setup.exe' | Select-Object -First 1
+          "package: $($exe.Name) $((Get-FileHash $exe.FullName).Hash) from CI run $env:CI_RUN"
+          $p = Start-Process -Wait -PassThru $exe.FullName -ArgumentList '/S'
+          if ($p.ExitCode -ne 0) { throw "setup exit code $($p.ExitCode)" }
+          Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Dispofold') | ForEach-Object Name
+      - name: Backup, fresh data folder, restore
+        shell: pwsh
+        env:
+          E2E_EDITION: installer
+        run: |
+          $env:E2E_DEFAULT_DATA = Join-Path $env:LOCALAPPDATA 'Dispofold'
+          python scripts/desktop/e2e-restore.py $env:E2E_DEFAULT_DATA "$env:RUNNER_TEMP\e2e"
+          if ($LASTEXITCODE -ne 0) { throw "e2e exit code $LASTEXITCODE" }
+      - name: Report and logs (no backups, no databases)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: e2e-windows
+          path: |
+            ${{ runner.temp }}/e2e/*.log
+            ${{ runner.temp }}/e2e/report.json
+            ${{ runner.temp }}/e2e/*/daten/logs/*.log
+          retention-days: 7
+
+  linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Unpack
+        run: |
+          gh run download "$APPIMAGE_RUN" -n appimage-ubuntu-22.04 -D appimage
+          f=$(ls appimage/*.AppImage)
+          echo "package: $(basename "$f") $(sha256sum "$f" | cut -d' ' -f1) from AppImage run $APPIMAGE_RUN"
+          chmod +x "$f"
+          (cd appimage && "./$(basename "$f")" --appimage-extract >/dev/null)
+          echo "APPIMAGE=$PWD/$f" >> "$GITHUB_ENV"
+      - name: Backup, fresh data folder, restore
+        env:
+          E2E_EDITION: appimage
+        run: python3 scripts/desktop/e2e-restore.py appimage/squashfs-root/usr/lib/Dispofold "$RUNNER_TEMP/e2e"
+      - name: Report and logs (no backups, no databases)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: e2e-linux
+          path: |
+            ${{ runner.temp }}/e2e/*.log
+            ${{ runner.temp }}/e2e/report.json
+            ${{ runner.temp }}/e2e/*/daten/logs/*.log
+          retention-days: 7
