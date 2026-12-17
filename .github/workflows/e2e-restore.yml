@@ -23,6 +23,8 @@ env:
   # the runs on main at ec4b61a3 unless given
   CI_RUN: ${{ inputs.ci-run || '50037964946' }}
   APPIMAGE_RUN: ${{ inputs.appimage-run || '50037964772' }}
+  # when set: the packages of this release, checked against its SHA-256 files, instead of the runs above
+  RELEASE: '0.58.0'
   GH_TOKEN: ${{ github.token }}
   GH_REPO: ${{ github.repository }}
 
@@ -37,10 +39,20 @@ jobs:
       - name: Install silently
         shell: pwsh
         run: |
-          gh run download $env:CI_RUN -n windows-setup -D setup
-          if ($LASTEXITCODE -ne 0) { throw 'download failed' }
-          $exe = Get-ChildItem setup -Filter '*-windows-setup.exe' | Select-Object -First 1
-          "package: $($exe.Name) $((Get-FileHash $exe.FullName).Hash) from CI run $env:CI_RUN"
+          if ($env:RELEASE) {
+            gh release download "v$env:RELEASE" -p "Dispofold-$env:RELEASE-windows-setup.exe" -p "dispofold-$env:RELEASE-windows-SHA256SUMS.txt" -D setup
+            if ($LASTEXITCODE -ne 0) { throw 'download failed' }
+            $exe = Get-Item "setup\Dispofold-$env:RELEASE-windows-setup.exe"
+            $want = (Select-String -Path "setup\dispofold-$env:RELEASE-windows-SHA256SUMS.txt" -Pattern " \*?$($exe.Name)$").Line.Split(' ')[0]
+            if ((Get-FileHash $exe.FullName).Hash -ne $want.ToUpper()) { throw "SHA-256 of $($exe.Name) differs from the release's file" }
+            "package: $($exe.Name) $((Get-FileHash $exe.FullName).Hash) from release v$env:RELEASE (matches its SHA-256 file)"
+            "E2E_PROGRAM=$env:RELEASE" | Add-Content $env:GITHUB_ENV
+          } else {
+            gh run download $env:CI_RUN -n windows-setup -D setup
+            if ($LASTEXITCODE -ne 0) { throw 'download failed' }
+            $exe = Get-ChildItem setup -Filter '*-windows-setup.exe' | Select-Object -First 1
+            "package: $($exe.Name) $((Get-FileHash $exe.FullName).Hash) from CI run $env:CI_RUN"
+          }
           $p = Start-Process -Wait -PassThru $exe.FullName -ArgumentList '/S'
           if ($p.ExitCode -ne 0) { throw "setup exit code $($p.ExitCode)" }
           Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Dispofold') | ForEach-Object Name
@@ -72,9 +84,17 @@ jobs:
           persist-credentials: false
       - name: Unpack
         run: |
-          gh run download "$APPIMAGE_RUN" -n appimage-ubuntu-22.04 -D appimage
+          if [ -n "$RELEASE" ]; then
+            gh release download "v$RELEASE" -p "Dispofold-$RELEASE-linux-x86_64.AppImage" -p "dispofold-$RELEASE-appimage-SHA256SUMS.txt" -D appimage
+            (cd appimage && grep " \*\?Dispofold-$RELEASE-linux-x86_64.AppImage$" "dispofold-$RELEASE-appimage-SHA256SUMS.txt" | sha256sum -c -)
+            echo "E2E_PROGRAM=$RELEASE" >> "$GITHUB_ENV"
+            src="release v$RELEASE (matches its SHA-256 file)"
+          else
+            gh run download "$APPIMAGE_RUN" -n appimage-ubuntu-22.04 -D appimage
+            src="AppImage run $APPIMAGE_RUN"
+          fi
           f=$(ls appimage/*.AppImage)
-          echo "package: $(basename "$f") $(sha256sum "$f" | cut -d' ' -f1) from AppImage run $APPIMAGE_RUN"
+          echo "package: $(basename "$f") $(sha256sum "$f" | cut -d' ' -f1) from $src"
           chmod +x "$f"
           (cd appimage && "./$(basename "$f")" --appimage-extract >/dev/null)
           echo "APPIMAGE=$PWD/$f" >> "$GITHUB_ENV"

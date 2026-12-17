@@ -226,6 +226,9 @@ for label, body, hdr in (("check, right password", file, pw(B)), ("check, wrong 
     REPORT.append({"case": "D1 " + label, "status": s, "body": b})
     if label == "check, right password":
         check("D1: " + label, s == 200 and b.get("verified") is True, json.dumps(b)[:300])
+        if os.environ.get("E2E_PROGRAM"):
+            check("D1: the backup names the program version", b.get("program") == os.environ["E2E_PROGRAM"],
+                  b.get("program"))
     elif label == "check, no password":
         check("D1: " + label + " (reads the head only)", s == 200, json.dumps(b)[:200])
     else:
