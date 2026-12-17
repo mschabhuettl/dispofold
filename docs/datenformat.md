@@ -325,7 +325,8 @@ Eine Vollsicherung (`dispofold/backup`, Version 1) enthält alle Daten einer Ins
 des letzten Imports, Eingaben der Monate, Pläne, die Zähler geschlossener Monate, Regeln, geladene Korrekturen
 und die Einstellungen der Erweiterungen. Nicht enthalten sind Passwörter und Anmeldedaten (die Server-Logins
 stehen in `APP_USERS`, das Desktop-Passwort steckt nur im Schlüssel der Datenbank), die auf diesem Rechner
-gewählten Ordner der Erweiterungen (`picked_root`), die Update-Einstellungen und Protokolle des Desktop-Programms.
+gewählten Ordner der Erweiterungen (`picked_root`), die Untergrenze der Revisionen (`revision_floor`, siehe unten),
+die Update-Einstellungen und Protokolle des Desktop-Programms.
 Dispofold schreibt und liest sie selbst; die Beschreibung hier reicht, um eine Sicherung ohne Dispofold zu lesen
 (`backend/src/test/resources/backup/decode.py` zeigt das, nur mit der Standardbibliothek von Python; es ist eine
 Hilfe, kein vollständiger Leser: es lehnt nicht alles ab, was Dispofold ablehnt).
@@ -445,6 +446,10 @@ die Datei als beschädigt gelten (`backup.unreadable`). Entpackt höchstens 4096
 Zeilen aufsteigend nach dem Primärschlüssel in der Ordnung der Datenbank; ein Leser darf sich auf die Reihenfolge
 nicht verlassen.
 
+Gekürzt, nur zwei Tabellen (eine echte Sicherung enthält jede Tabelle ihres Schemas, siehe unten; welche Tabellen und
+Spalten eine Schemaversion hat, legen die Migrationen in `backend/src/main/resources/db/migration` fest, `V<n>__…sql`
+für Schemaversion n):
+
 ```text
 { "tables": [
   { "name": "dataset", "columns": ["id", "doc", "updated", "revision", "imported_revision", "ids", "baseline"],
@@ -455,13 +460,40 @@ nicht verlassen.
 
 - Auf oberster Ebene genau `tables`; je Tabelle genau `name`, `columns`, `rows` in dieser Reihenfolge; nach der
   schließenden Klammer nichts, auch kein Leerraum.
-- Nur Tabellen aus `tables` im Kopf, jede einmal; Spaltennamen wie Tabellennamen, jeder einmal, höchstens 256 je
-  Tabelle; jede Zeile hat so viele Werte wie Spalten.
+- Genau die Tabellen des Schemas der Sicherung (`schema` im Kopf), jede einmal, jede mit genau ihren Spalten, jede
+  Spalte einmal, die Reihenfolge der Spalten ist frei; höchstens 256 Spalten je Tabelle; jede Zeile hat so viele
+  Werte wie Spalten. Die Tabellen des Schemas sind alle Tabellen der Datenbank in dieser Schemaversion außer
+  `flyway_schema_history`, `picked_root` und `revision_floor`. Fehlt eine Tabelle oder eine Spalte, ist die Datei
+  `backup.invalid`, auch wenn der Kopf für die Tabelle 0 Zeilen nennt. Diese Regel gilt für Schreiber und Leser jeder
+  Version.
 - Ein einzelner Wert ist höchstens 67 108 864 Zeichen lang (64 Mi, gezählt in UTF-16-Einheiten wie Java;
   `BackupTables.MAX_VALUE`), dieselbe Grenze, bis zu der Dispofold überhaupt einen Wert speichert
   (`Store.MAX_VALUE`, sonst `data.tooLarge`). Einen längeren kann nur eine ältere Version gespeichert haben:
   Dispofold schreibt ihn nicht in eine Sicherung und nennt Tabelle, Spalte und Länge (`backup.valueTooLarge`). Die
   Prüfung liest jeden Wert so wie das Wiederherstellen.
+
+Revisionen (`revision`, `imported_revision`) sind ganze Zahlen von 0 bis 2^53 − 1 (9 007 199 254 740 991, die
+größte ganze Zahl, die eine Seite in JavaScript genau hält); eine andere macht die Datei `backup.invalid`.
+Revisionen sind Marken der Nebenläufigkeit: Nur ob zwei gleich sind, hat eine Bedeutung (`If-Match`; bei den
+Stammdaten `revision` gleich `imported_revision`, also nicht seit dem Import geändert). Ihre Größe und ihre
+Reihenfolge bedeuten nichts. **Pflicht für Schreiber:** eine Sicherung enthält die gespeicherten Werte, so wie sie
+sind. **Verbot für Leser und Erweiterungen:** kein Leser, keine Erweiterung und keine Seite leitet aus der Größe
+oder der Reihenfolge von Revisionen etwas ab (welche neuer ist, wie viele Änderungen dazwischen lagen). Ein
+Architekturtest (`RevisionOrderArchitectureTest`) sucht solche Vergleiche in Programm, Erweiterungen und Seiten
+nach Mustern (Vergleichszeichen, Maximum und Minimum, Sortieren, `Long.compare`, SQL `max`/`order by`): ein Wächter
+nach Muster, kein Beweis; ein Vergleich über eine Hilfsmethode, über eine Kopie der Revision in einer Variablen mit
+anderem Namen oder über zwei Zeilen fällt ihm nicht auf.
+
+Beim Wiederherstellen bekommen alle Zeilen der Sicherung dieselbe neue Revision B: 1 über der höchsten Revision,
+die vorher vergeben war, und über der Untergrenze (Tabelle `revision_floor`, die keine Sicherung enthält und kein
+Wiederherstellen ersetzt). `imported_revision` wird B, wo sie in der Sicherung gleich `revision` war, sonst B − 1;
+so bleibt erhalten, ob die Stammdaten seit dem Import geändert sind. Die Untergrenze wird B; eine Zeile, die danach
+neu angelegt wird, beginnt darüber. Zwei Wiederherstellungen hintereinander heben die Revisionen also um je 1. So
+passt eine Seite, die vor dem Wiederherstellen geöffnet wurde, nie zu einer Revision (`revision`) danach und kann
+nichts überschreiben. Ausgenommen ist `imported_revision` = B − 1: Sie kann einer früher vergebenen Revision
+gleichen. Das schadet nicht, weil eine Seite nur mit `revision` verglichen wird. Läge B über 2^53 − 1, lehnt das Wiederherstellen mit `409` `data.revisionLimit` ab, bevor sich etwas
+ändert; ebenso jedes Speichern, dessen neue Revision die Grenze überschritte. Ein Schreiber schreibt keine Revision
+außerhalb von 0 bis 2^53 − 1 (Dispofold: `data.revisionLimit` statt einer Datei, die kein Leser annimmt).
 
 Werte sind nur `null`, Wahrheitswerte, ganze Zahlen (64 Bit) und Zeichenketten; ein Zeitpunkt mit Zeitzone ist
 eine ISO-8601-Zeichenkette in UTC, einer ohne eine lokale (`2027-01-03T10:00:00`). Eine Spalte einer anderen

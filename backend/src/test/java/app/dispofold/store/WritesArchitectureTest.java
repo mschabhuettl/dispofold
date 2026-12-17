@@ -28,9 +28,14 @@ import app.dispofold.plugin.api.ChangesData;
  */
 class WritesArchitectureTest {
 
-    static final Set<String> WITHOUT = Set.of("BackupResource.restore", "BackupResource.check");
+    /** Changing requests that write no data: they need not wait for a restore. */
+    static final Set<String> WITHOUT = Set.of("BackupResource.restore", "BackupResource.check", "AuthResource.logout",
+            "ChallengeResource.answer");
 
-    /** Reads ({@code GET}) that also write: they carry {@link Writes} on the method, which the interceptor honours. */
+    /**
+     * Reads ({@code GET}) that also write: they carry {@link Writes} on the method, which the interceptor honours. A
+     * known limit: a new read that writes is found only through this list, not by the test.
+     */
     static final Set<String> WRITING_READS = Set.of("PlanResource.export");
 
     /** The program's resources and those of every plugin, also the example plugin the tests build. */

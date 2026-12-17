@@ -3,6 +3,7 @@ package app.dispofold.backup;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.sql.Connection;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Map;
@@ -16,6 +17,7 @@ import jakarta.inject.Inject;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.FlywayException;
 import org.flywaydb.core.api.MigrationVersion;
+import org.jboss.logging.Logger;
 
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -30,6 +32,8 @@ import app.dispofold.backup.BackupFile.Header;
 @ApplicationScoped
 public class RestoreSchema {
 
+    private static final Logger LOG = Logger.getLogger(RestoreSchema.class);
+
     /** The auxiliary schema; unquoted, so H2 stores it upper case and PostgreSQL lower case. */
     public static final String SCHEMA = "dispofold_restore";
 
@@ -39,6 +43,9 @@ public class RestoreSchema {
 
     @Inject
     DataSource dataSource;
+
+    @Inject
+    app.dispofold.plugin.Plugins plugins;
 
     /** The schema version of the program's database: its newest applied migration. */
     public String programVersion() {
@@ -69,8 +76,12 @@ public class RestoreSchema {
                 BackupTables.load(c, SCHEMA, rows);
                 loaded = BackupService.counts(c, SCHEMA);
                 c.commit();
-            } catch (SQLException | IOException | RuntimeException e) {
-                c.rollback();
+            } catch (SQLException | IOException | RuntimeException | Error e) {
+                // only the auxiliary schema was written, which is dropped: the outcome of the data is known
+                if (!app.dispofold.store.Store.rollbackOrClose(c, e)) {
+                    LOG.warn("loading the auxiliary schema failed, its rollback and closing its connection too;"
+                            + " the data are untouched", e);
+                }
                 throw e;
             }
         }
@@ -110,7 +121,62 @@ public class RestoreSchema {
         if (!loaded.equals(new TreeMap<>(header.tables()))) {
             throw BackupFile.invalid("Zeilenzahl");
         }
+        revisions();
+        newerContent(header);
         return header;
+    }
+
+    /** The highest revision a backup holds: the largest integer a page (JavaScript) keeps exactly, 2^53 - 1. */
+    static final long MAX_REVISION = app.dispofold.store.Store.MAX_REVISION;
+
+    /**
+     * Every revision of the backup from 0 to {@link #MAX_REVISION}, else backup.invalid: a file of another writer
+     * (docs/datenformat.md). Their values matter only by equality (revision against imported_revision); every restored
+     * row gets the new revision B (see RestoreService).
+     */
+    private void revisions() throws SQLException, BackupException {
+        try (Connection c = dataSource.getConnection(); Statement s = c.createStatement()) {
+            for (String table : BackupTables.tables(c, SCHEMA)) {
+                for (String column : BackupTables.columnKinds(c, SCHEMA, table).keySet()) {
+                    if (!RestoreService.REVISIONS.contains(column)) {
+                        continue;
+                    }
+                    try (ResultSet rs = s.executeQuery("select count(*) from " + SCHEMA + "." + table + " where "
+                            + column + " < 0 or " + column + " > " + MAX_REVISION)) {
+                        rs.next();
+                        if (rs.getLong(1) > 0) {
+                            throw BackupFile.invalid("Revision");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * A later version may keep its schema and still write its documents in a form this program does not know: the
+     * weights of the rules, or the settings of a plugin this program has, of a higher version than it knows. Saving
+     * them here would lose what it does not know (backup.newer). The settings of a plugin it does not have stay as
+     * they are.
+     */
+    private void newerContent(Header header) throws SQLException, BackupException {
+        try (Connection c = dataSource.getConnection(); Statement s = c.createStatement()) {
+            try (ResultSet rs = s.executeQuery("select weights_version from " + SCHEMA + ".rules")) {
+                while (rs.next()) {
+                    if (rs.getInt(1) > app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION) {
+                        throw BackupFile.newer(header.program());
+                    }
+                }
+            }
+            try (ResultSet rs = s.executeQuery("select id, settings_version from " + SCHEMA + ".plugin_state")) {
+                while (rs.next()) {
+                    java.util.OptionalInt known = plugins.settingsVersion(rs.getString(1));
+                    if (known.isPresent() && rs.getInt(2) > known.getAsInt()) {
+                        throw BackupFile.newer(header.program());
+                    }
+                }
+            }
+        }
     }
 
     /** Carries a failure of the database through the reader, which takes every IOException for a damaged file. */

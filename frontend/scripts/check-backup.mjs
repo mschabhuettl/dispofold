@@ -212,6 +212,35 @@ try {
   check('restore while a plan is computed: says what to do, the box in the window', /abwarten oder im Dienstplan stoppen/.test(await text('#backup-restore-status'))
     && await inView(page.locator('#backup-restore-status .alert-error')));
   await shot('14-fehler-planung');
+  // the connection breaks off while the data are replaced: the outcome is open, so look instead of a second run
+  await page.route('**/api/backup/restore', (r) => r.abort());
+  await page.click('#backup-restore-run');
+  await page.waitForSelector('#backup-restore-unknown');
+  check('restore broken off: the outcome open, load anew and look, nothing to start again',
+    /Ob das Wiederherstellen fertig wurde, ist offen/.test(await text('#backup-restore-unknown')) && await page.locator('#backup-restore-unknown #backup-reload').isVisible()
+    && await page.locator('#backup-restore-run').isDisabled() && await page.locator('#backup-create').isDisabled()
+    && await page.evaluate(() => document.activeElement?.id) === 'backup-reload');
+  await shot('15-verbindung-abgebrochen');
+  await page.unroute('**/api/backup/restore');
+  // the server itself does not know whether the change was kept (data.outcomeUnknown): open as well
+  await open();
+  const fourth = page.waitForEvent('download');
+  await create(PASSWORD);
+  await fourth;
+  await page.waitForSelector('#backup-create-status .alert:not(.alert-error)');
+  await checkFile(PASSWORD);
+  await page.check('#backup-restore-confirm');
+  await page.route('**/api/backup/restore', (r) => r.fulfill({ status: 500, contentType: 'application/json',
+    body: JSON.stringify({ code: 'data.outcomeUnknown', params: {}, error: 'unknown' }) }));
+  await page.click('#backup-restore-run');
+  await page.waitForSelector('#backup-restore-unknown, #backup-restore-status .alert-error');
+  const unknownText = await page.locator('#backup-restore-unknown').innerText().catch(() => '');
+  check('restore, data.outcomeUnknown: unclear, maybe partly replaced, load anew and look, else the backup downloaded before, no work till then',
+    /Ob das Wiederherstellen gespeichert wurde, ist unklar\. Die Daten können schon teilweise ersetzt sein\. Bitte die Seite neu laden und prüfen/.test(unknownText)
+    && /die Sicherung der bisherigen Daten einspielen, die vor dem Wiederherstellen auf dieser Seite heruntergeladen wurde/.test(unknownText) && /nicht weiterarbeiten/.test(unknownText) && !/neu starten/.test(unknownText)
+    && await page.locator('#backup-restore-run').isDisabled() && await page.locator('#backup-restore-unknown #backup-reload').isVisible(), unknownText);
+  await shot('16-ausgang-unklar');
+  await page.unroute('**/api/backup/restore');
   await context.close();
 
   // the desktop program: the backup of the replaced data, no backup needed first
@@ -235,12 +264,26 @@ try {
   await dp.waitForSelector('#backup-summary');
   check('desktop: the replaced data are saved first, the confirmation needs no backup made on the page',
     /daten\/vollsicherungen\)\. Dispofold behält davon die neuesten 5\./.test(await dp.locator('#backup-restore').innerText()) && !(await dp.locator('#backup-restore-confirm').isDisabled()));
-  if (shots) await dp.screenshot({ path: join(shots, 'sicherung-15-desktop-zusammenfassung.png'), fullPage: true });
+  if (shots) await dp.screenshot({ path: join(shots, 'sicherung-17-desktop-zusammenfassung.png'), fullPage: true });
+  // an unknown outcome in the desktop program: the backup Dispofold made before is the way back
+  await dp.check('#backup-restore-confirm');
+  await dp.route('**/api/backup/restore', (r) => r.fulfill({ status: 500, contentType: 'application/json',
+    body: JSON.stringify({ code: 'data.outcomeUnknown', params: {}, error: 'unknown' }) }));
+  await dp.click('#backup-restore-run');
+  await dp.waitForSelector('#backup-restore-unknown');
+  check('desktop, data.outcomeUnknown: the backup Dispofold made before the restore', /die Sicherung der bisherigen Daten einspielen, die Dispofold vor dem Wiederherstellen automatisch angelegt hat/.test(await dp.locator('#backup-restore-unknown').innerText()));
+  await dp.unroute('**/api/backup/restore');
+  await dp.reload();
+  await dp.waitForSelector('#backup-create');
+  await dp.setInputFiles('#backup-file', deskFile);
+  await dp.fill('#backup-check-password', PASSWORD);
+  await dp.click('#backup-check');
+  await dp.waitForSelector('#backup-summary');
   await dp.check('#backup-restore-confirm');
   await dp.click('#backup-restore-run');
   await dp.waitForSelector('#backup-restored');
   check('desktop, restored: the name of the backup of the replaced data', /-vor-Wiederherstellen\.dfsicherung im Datenordner/.test(await dp.locator('#backup-restored').innerText()));
-  if (shots) await dp.screenshot({ path: join(shots, 'sicherung-16-desktop-wiederhergestellt.png'), fullPage: true });
+  if (shots) await dp.screenshot({ path: join(shots, 'sicherung-18-desktop-wiederhergestellt.png'), fullPage: true });
   await desk.close();
 } finally {
   await browser.close();

@@ -138,6 +138,19 @@ class BackupResourceTest {
     }
 
     @Test
+    void anEmptyPasswordIsAWrongOneForCheckAndRestore() {
+        byte[] file = given().contentType(ContentType.JSON).body(Map.of("password", PASSWORD)).post("/api/backup")
+                .then().statusCode(200).extract().asByteArray();
+        for (String path : java.util.List.of(BackupResource.CHECK, "/api/backup/restore")) {
+            given().contentType("application/octet-stream").header(BackupResource.PASSWORD, "").body(file).post(path)
+                    .then().statusCode(400).body("code", equalTo("backup.password"));
+        }
+        // without the header a check still shows what it can without one
+        given().contentType("application/octet-stream").body(file).post(BackupResource.CHECK).then().statusCode(200)
+                .body("verified", is(false));
+    }
+
+    @Test
     void aShortPasswordIsRefused() {
         given().contentType(ContentType.JSON).body(Map.of("password", "zu kurz")).post("/api/backup").then()
                 .statusCode(400).body("code", equalTo("backup.passwordShort"));
@@ -416,15 +429,37 @@ class BackupResourceTest {
     }
 
     @Test
+    void aContentWithoutATableOrAColumnOfItsSchemaIsInvalid() throws Exception {
+        // every table of the backup's schema version with all its columns, as the header lists them
+        Map<String, java.util.List<String>> tables;
+        try (java.sql.Connection c = dataSource.getConnection()) {
+            tables = TestContent.tables(c, c.getSchema());
+        }
+        assertThat(tables).containsKey("rules");
+        assertThat(tables.get("dataset")).contains("baseline");
+        Map<String, java.util.List<String>> withoutTable = new java.util.TreeMap<>(tables);
+        withoutTable.remove("rules");
+        Map<String, java.util.List<String>> withoutColumn = new java.util.TreeMap<>(tables);
+        withoutColumn.put("dataset", tables.get("dataset").stream().filter(x -> !x.equals("baseline")).toList());
+        for (var content : java.util.List.of(withoutTable, withoutColumn)) {
+            byte[] file = TestContent.file(PASSWORD, schema.programVersion(), tables, TestContent.empty(content));
+            given().contentType("application/octet-stream").header(BackupResource.PASSWORD, header(PASSWORD))
+                    .body(file).post(BackupResource.CHECK).then().statusCode(400)
+                    .body("code", equalTo("backup.invalid"));
+        }
+        byte[] whole = TestContent.file(PASSWORD, schema.programVersion(), tables, TestContent.empty(tables));
+        given().contentType("application/octet-stream").header(BackupResource.PASSWORD, header(PASSWORD))
+                .body(whole).post(BackupResource.CHECK).then().statusCode(200).body("verified", is(true));
+    }
+
+    @Test
     void aContentInAnotherEncodingThanUtf8IsRefused() throws Exception {
         // a check loads into the auxiliary schema: the schema of this program, every table with no rows
-        Map<String, Long> empty = new java.util.TreeMap<>();
+        Map<String, java.util.List<String>> tables;
         try (java.sql.Connection c = dataSource.getConnection()) {
-            BackupTables.tables(c, c.getSchema()).forEach(t -> empty.put(t, 0L));
+            tables = TestContent.tables(c, c.getSchema());
         }
-        BackupFile.Header h = new BackupFile.Header(Instant.parse("2027-01-02T08:00:00Z"), "0.1.0",
-                schema.programVersion(), "server", empty);
-        String json = "{\"tables\":[]}";
+        String json = TestContent.empty(tables);
         byte[] bom = { (byte) 0xEF, (byte) 0xBB, (byte) 0xBF };
         Map<String, byte[]> contents = new java.util.LinkedHashMap<>();
         contents.put("UTF-8 with BOM", (new String(bom, StandardCharsets.ISO_8859_1) + json)
@@ -435,10 +470,9 @@ class BackupResourceTest {
         contents.put("space before", (" " + json).getBytes(StandardCharsets.UTF_8));
         contents.put("UTF-8", json.getBytes(StandardCharsets.UTF_8));
         for (Map.Entry<String, byte[]> c : contents.entrySet()) {
-            ByteArrayOutputStream file = new ByteArrayOutputStream();
-            BackupFile.LIMITS.write(file, PASSWORD, h, out -> out.write(c.getValue()));
+            byte[] file = TestContent.file(PASSWORD, schema.programVersion(), tables, c.getValue());
             var answer = given().contentType("application/octet-stream")
-                    .header(BackupResource.PASSWORD, header(PASSWORD)).body(file.toByteArray())
+                    .header(BackupResource.PASSWORD, header(PASSWORD)).body(file)
                     .post(BackupResource.CHECK).then();
             if (c.getKey().equals("UTF-8")) {
                 answer.statusCode(200).body("verified", is(true));
@@ -450,7 +484,8 @@ class BackupResourceTest {
 
     @Test
     void aStoredValueLongerThanABackupTakesIsAConflictNamingItsTableAndColumn() {
-        // one stored by an older version, before the store refused such values
+        // one stored by an older version, before the store refused such values; some data at all, whatever ran before
+        given().post("/api/import/demo").then().statusCode(anyOf(is(200), is(409)));
         int before = BackupService.maxValue;
         BackupService.maxValue = 10;
         try {

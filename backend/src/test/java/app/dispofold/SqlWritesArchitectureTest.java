@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -14,15 +15,51 @@ import org.junit.jupiter.api.Test;
 /**
  * Data is written only through the store, which refuses a value longer than a backup takes (data.tooLarge), and by
  * the restore's load of a backup, which reads values of that limit only, and its copy of those rows from the
- * auxiliary schema into the real tables: no other code of the program or of its plugins writes a row.
+ * auxiliary schema into the real tables (that one method of its file): no other code of the program or of its plugins
+ * writes or deletes a row.
  */
 class SqlWritesArchitectureTest {
 
-    static final Pattern WRITE = Pattern.compile(
-            "\"[^\"]*\\b(insert\\s+into|update\\s+[\\w.\"]+\\s+set|merge\\s+into)\\b", Pattern.CASE_INSENSITIVE);
+    /** A string with a statement that writes or deletes rows. */
+    static final Pattern WRITE = Pattern.compile("\"[^\"]*\\b(insert\\s+into|update\\s+[\\w.\"]+\\s+set"
+            + "|merge\\s+into|delete\\s+from|truncate)\\b", Pattern.CASE_INSENSITIVE);
 
     static final List<String> ALLOWED = List.of("app/dispofold/store/Store.java",
-            "app/dispofold/backup/BackupTables.java", "app/dispofold/backup/RestoreService.java");
+            "app/dispofold/backup/BackupTables.java");
+
+    /** Files that may write in one method only: the restore's copy into the real tables. */
+    static final Map<String, String> ALLOWED_METHOD = Map.of("app/dispofold/backup/RestoreService.java",
+            "void copy() throws SQLException, BackupException {");
+
+    /** The text without the method that begins with {@code head}, its comment and up to its closing brace. */
+    static String without(String text, String head) {
+        int method = text.indexOf(head);
+        assertThat(method).as(head).isNotNegative();
+        int start = method;
+        int comment = text.lastIndexOf("/**", method);
+        if (comment >= 0 && text.substring(text.indexOf("*/", comment) + 2, method).isBlank()) {
+            start = comment;
+        }
+        int depth = 0;
+        for (int i = text.indexOf('{', method); i < text.length(); i++) {
+            if (text.charAt(i) == '{') {
+                depth++;
+            } else if (text.charAt(i) == '}' && --depth == 0) {
+                return text.substring(0, start) + text.substring(i + 1);
+            }
+        }
+        throw new AssertionError("no end of " + head);
+    }
+
+    @Test
+    void theCopyOfARestoreIsTheOnlyPlaceOfItsFileThatWrites() {
+        String file = "class A { /** DELETE, not {@code TRUNCATE} */ void copy() throws SQLException { "
+                + "s.executeUpdate(\"delete from x\"); } void other() { s.executeUpdate(\"truncate table y\"); } }";
+        assertThat(WRITE.matcher(without(file, "void copy() throws SQLException {")).find()).isTrue();
+        assertThat(WRITE.matcher(without(file, "void other() {")).find()).isTrue();
+        assertThat(WRITE.matcher(without(without(file, "void other() {"), "void copy() throws SQLException {"))
+                .find()).isFalse();
+    }
 
     @Test
     void onlyTheStoreAndTheLoadOfABackupWriteRows() throws Exception {
@@ -37,7 +74,11 @@ class SqlWritesArchitectureTest {
                 for (Path f : s.filter(p -> p.toString().endsWith(".java")).toList()) {
                     files++;
                     String name = root.relativize(f).toString().replace('\\', '/');
-                    if (WRITE.matcher(Files.readString(f)).find() && !ALLOWED.contains(name)) {
+                    String text = Files.readString(f);
+                    if (ALLOWED_METHOD.containsKey(name)) {
+                        text = without(text, ALLOWED_METHOD.get(name));
+                    }
+                    if (WRITE.matcher(text).find() && !ALLOWED.contains(name)) {
                         found.add(name);
                     }
                 }

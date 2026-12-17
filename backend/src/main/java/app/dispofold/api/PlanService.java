@@ -205,8 +205,10 @@ public class PlanService {
      * STOPPED.
      */
     public void stopInterrupted() {
-        for (StoredPlan p : store.plans()) {
-            if (p.plan().status() == PlanStatus.SOLVING) {
+        // one plan at a time: all of a large restored data set may not fit into memory together
+        for (YearMonth month : store.planMonths()) {
+            StoredPlan p = store.plan(month).orElse(null);
+            if (p != null && p.plan().status() == PlanStatus.SOLVING) {
                 try {
                     store.savePlan(stopped(p.plan(), StopReason.RESTART), p.hardViolations(), p.elapsedMillis());
                 } catch (Store.TooLargeException e) {

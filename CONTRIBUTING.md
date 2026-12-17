@@ -64,6 +64,10 @@ Conventions:
 - **Texts for users** are German and plain, and the guide in `docs/anleitung/` changes together with the interface.
   New user-facing behaviour gets a line in `CHANGELOG.md` (German).
 - Match the style of the surrounding code; no reformatting of code you do not otherwise change.
+- **Backend test classes share one database** and run in any order: a test sets up the state it needs itself (a month
+  another class closed: `ClosedMonths.reopenAll`). The workflow `random-order.yml` runs them in a random order each
+  night and by hand, and logs the seed that repeats it; the order goes through
+  `junit.quarkus.orderer.secondary-orderer`, as `junit.jupiter.testclass.order.default` stops Quarkus.
 - **A new Maven version** for the wrapper changes `distributionUrl` and `distributionSha256Sum` in
   `backend/.mvn/wrapper/maven-wrapper.properties` together: the SHA-256 of the `-bin.zip` of Maven Central, taken only
   after the zip matched the SHA-512 of archive.apache.org, the SHA-1 of Maven Central and its signature (`.asc`) by a
