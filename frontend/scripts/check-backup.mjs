@@ -145,7 +145,8 @@ try {
   await shot('10-wird-wiederhergestellt');
   await page.waitForSelector('#backup-restored');
   check('restored: duration, the way to load anew, everything else off', /Wiederhergestellt in 2,3 s/.test(await text('#backup-restored'))
-    && /auch andere Nutzer, arbeiten weiter mit dem alten Stand/.test(await text('#backup-restored'))
+    && /auch andere Nutzer, sehen den alten Stand, bis sie Dispofold neu laden\. Deshalb allen Bescheid geben: erst neu laden, dann weiterarbeiten\./.test(await text('#backup-restored'))
+    && !/nimmt Dispofold nicht mehr an/.test(await text('#backup-restored')) && await page.inputValue('#backup-check-password') === ''
     && await page.locator('#backup-reload').isVisible() && await page.locator('#backup-create').isDisabled() && await page.locator('#backup-check').isDisabled());
   check('restored: the focus on Neu laden, the box in the window', await page.evaluate(() => document.activeElement?.id) === 'backup-reload'
     && await inView(page.locator('#backup-restored')));
@@ -201,6 +202,8 @@ try {
     await page.waitForSelector('#backup-create-status .alert-error');
     check(`create, ${code}: says what to do`, pattern.test(await text('#backup-create-status')), await text('#backup-create-status'));
   }
+  check('create failed: both password fields empty again',
+    await page.inputValue('#backup-password') === '' && await page.inputValue('#backup-password-repeat') === '');
   const third = page.waitForEvent('download');
   await create(PASSWORD);
   await third;
@@ -240,7 +243,48 @@ try {
     && /die Sicherung der bisherigen Daten einspielen, die vor dem Wiederherstellen auf dieser Seite heruntergeladen wurde/.test(unknownText) && /nicht weiterarbeiten/.test(unknownText) && !/neu starten/.test(unknownText)
     && await page.locator('#backup-restore-run').isDisabled() && await page.locator('#backup-restore-unknown #backup-reload').isVisible(), unknownText);
   await shot('16-ausgang-unklar');
+  check('restore answered: the password field empty', await page.inputValue('#backup-check-password') === '');
   await page.unroute('**/api/backup/restore');
+  // answers that do not say the data were replaced, after the file was sent: the outcome open as well, nothing to retry
+  const restoreAnswer = async (name, answer, wait = 0) => {
+    await open();
+    const dl = page.waitForEvent('download');
+    await create(PASSWORD);
+    await dl;
+    await page.waitForSelector('#backup-create-status .alert:not(.alert-error)');
+    await checkFile(PASSWORD);
+    await page.check('#backup-restore-confirm');
+    await page.route('**/api/backup/restore', async (r) => { if (wait) await new Promise((x) => { setTimeout(x, wait); }); await r.fulfill(answer); });
+    await page.click('#backup-restore-run');
+    return name;
+  };
+  const restoreOpen = async (name) => {
+    await page.waitForSelector('#backup-restore-unknown, #backup-restored, #backup-restore-status .alert-error');
+    const all = await text('#backup-restore');
+    check(`restore, ${name}: the outcome open, only Neu laden`, await page.locator('#backup-restore-unknown').count() === 1
+      && !/Wiederhergestellt|Invalid Date|noch einmal versuchen|error\./.test(all)
+      && await page.locator('#backup-restore-run').isDisabled() && await page.locator('#backup-reload').isVisible(), all);
+    await page.unroute('**/api/backup/restore');
+  };
+  // the offer says before: other windows closed, not every change of an old page refused; the server's own backup depends on it
+  await restoreAnswer('cut off', { status: 200, contentType: 'application/json', body: '{"verified":true,"mill' }, 1500);
+  const offer = await text('#backup-restore');
+  check('restore offer, server: tell everyone first, not every change of a page opened before is refused, the backup of the server depends on its setup',
+    /Vorher allen Bescheid geben/.test(offer) && /lehnt Dispofold danach meist ab/.test(offer) && /hängt von seiner Einrichtung ab/.test(offer)
+    && !/legt Dispofold vorher keine Sicherung/.test(offer), offer);
+  // a running restore: leaving the page asks first
+  let asked = '';
+  page.once('dialog', (x) => { asked = x.type(); x.dismiss(); });
+  await page.evaluate(() => { location.hash = '#/stammdaten'; });
+  await page.waitForTimeout(300);
+  check('restore running: leaving the page asks first and stays', asked === 'confirm' && /fachleute\/sicherung/.test(page.url()), `${asked} ${page.url()}`);
+  await restoreOpen('a JSON answer cut off');
+  await restoreAnswer('x', { status: 200, contentType: 'application/json', body: '{}' });
+  await restoreOpen('an answer without the confirmation');
+  await restoreAnswer('x', { status: 502, contentType: 'application/json', body: JSON.stringify({ code: 'desktop.unreachable', params: {} }) });
+  await restoreOpen('the window without the backend (502 desktop.unreachable)');
+  await restoreAnswer('x', { status: 503, contentType: 'text/plain', body: 'Service Unavailable' });
+  await restoreOpen('503 without a code');
   await context.close();
 
   // the desktop program: the backup of the replaced data, no backup needed first
@@ -261,6 +305,12 @@ try {
   check('desktop, store package: the data folder, deleted by Windows on uninstalling, a backup before and kept outside it',
     storeNote.includes(storeDir) && /Beim Deinstallieren löscht Windows ihn mit/.test(storeNote) && /außerhalb dieses Ordners/.test(storeNote), storeNote);
   if (shots) await dp.screenshot({ path: join(shots, 'sicherung-19-store-paket.png'), fullPage: true });
+  // variant U (the real folder, kept on uninstalling) or a folder of its own: nothing is deleted with the package
+  await dp.unroute('**/api/desktop/info');
+  await dp.route('**/api/desktop/info', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ edition: 'store', dataDir: 'C:\\Users\\lokal\\AppData\\Local\\Dispofold\\daten' }) }));
+  await dp.reload();
+  await dp.waitForSelector('#backup-create');
+  check('desktop, store package with its data outside the package copy: no note about deleting', await dp.locator('#backup-store').count() === 0);
   await dp.unroute('**/api/desktop/info');
   await dp.reload();
   await dp.waitForSelector('#backup-create');
@@ -296,6 +346,9 @@ try {
   await dp.click('#backup-restore-run');
   await dp.waitForSelector('#backup-restored');
   check('desktop, restored: the name of the backup of the replaced data', /-vor-Wiederherstellen\.dfsicherung im Datenordner/.test(await dp.locator('#backup-restored').innerText()));
+  check('desktop, restored: other windows loaded anew before working on, no promise about what they save, the password field empty',
+    /ebenso jedes andere Fenster mit Dispofold, das noch offen ist, bevor dort weitergearbeitet wird/.test(await dp.locator('#backup-restored').innerText())
+    && !/nimmt Dispofold nicht mehr an/.test(await dp.locator('#backup-restored').innerText()) && await dp.inputValue('#backup-check-password') === '');
   if (shots) await dp.screenshot({ path: join(shots, 'sicherung-18-desktop-wiederhergestellt.png'), fullPage: true });
   await desk.close();
 } finally {

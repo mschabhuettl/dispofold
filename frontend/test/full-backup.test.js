@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createApi } from '../src/lib/api.js';
-import { MAX_FILE, MIN_PASSWORD, backupFileName, duration, passwordHeader, passwordProblem, tableRows, tooLong } from '../src/lib/full-backup.js';
+import { ApiError, createApi } from '../src/lib/api.js';
+import { MAX_FILE, MIN_PASSWORD, backupFileName, duration, isPackageCopy, passwordHeader, passwordProblem, restoreOutcome, tableRows, tooLong } from '../src/lib/full-backup.js';
 
 test('a new backup\'s password: at least 12 characters (code points), at most 1024 bytes in UTF-8, typed twice alike', () => {
   assert.equal(MIN_PASSWORD, 12);
@@ -65,4 +65,32 @@ test('create, check and restore: the password in the body when creating, in the 
   await api.restoreBackup(bytes, 'kurz');
   assert.equal(calls[3].path, '/api/backup/restore');
   assert.equal(calls[3].init.headers['Dispofold-Password'], 'a3Vyeg==');
+});
+
+test('restore: only a valid confirmation counts as done; an answer that says nothing sure is an open outcome', async () => {
+  const done = { verified: true, millis: 1200, created: '2027-01-05T10:00:00Z', autoBackup: null };
+  assert.deepEqual(await restoreOutcome(async () => done), done);
+  // a JSON answer cut off (request gives the text), an empty or other body: nothing confirmed
+  for (const answer of ['{"verified":true,"mill', null, {}, { verified: true }, { verified: false, millis: 3 }]) {
+    assert.deepEqual(await restoreOutcome(async () => answer), { unknown: 'lost' }, JSON.stringify(answer));
+  }
+  // after sending: the body not readable (a TypeError), no connection, the shell without the backend, 5xx without a code
+  for (const e of [new TypeError('network error'), new ApiError(0, 'x'), new ApiError(502, 'x', 'desktop.unreachable', {}),
+    new ApiError(500, 'x'), new ApiError(502, 'x'), new ApiError(503, 'x'), new ApiError(504, 'x')]) {
+    assert.deepEqual(await restoreOutcome(async () => { throw e; }), { unknown: 'lost' }, `${e.status} ${e.code}`);
+  }
+  assert.deepEqual(await restoreOutcome(async () => { throw new ApiError(500, 'x', 'data.outcomeUnknown', {}); }), { unknown: 'partly' });
+  // a refusal before anything changed stays an error to show (and to try again)
+  for (const e of [new ApiError(409, 'x', 'backup.busy', {}), new ApiError(409, 'x', 'backup.solving', {}),
+    new ApiError(503, 'x', 'backup.noSpace', { path: '/x' }), new ApiError(400, 'x', 'backup.uploadTimeout', {}), new ApiError(401, 'x')]) {
+    await assert.rejects(restoreOutcome(async () => { throw e; }), (x) => x === e);
+  }
+});
+
+test('store package: the hint only for the data folder that is the package copy', () => {
+  assert.equal(isPackageCopy('C:\\Users\\lokal\\AppData\\Local\\Packages\\Dispofold_abc123\\LocalCache\\Local\\Dispofold\\daten'), true);
+  // variant U (the real folder, kept on uninstalling), a folder given with --data, nothing known
+  assert.equal(isPackageCopy('C:\\Users\\lokal\\AppData\\Local\\Dispofold\\daten'), false);
+  assert.equal(isPackageCopy('D:\\Daten\\Dispofold'), false);
+  assert.equal(isPackageCopy(undefined), false);
 });
