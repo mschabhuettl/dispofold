@@ -185,13 +185,14 @@ dem Export nicht mehr neu planen, oder bewusst **Verbessern** wählen.
 
 ### 13. Sichern
 
-**Klicken:** **Einstellungen → Für Fachleute**, **Datensatz exportieren**.
+**Klicken:** **Einstellungen → Für Fachleute → Sicherung**, unter **Passwort der Sicherung** und **Passwort
+wiederholen** ein Passwort mit mindestens 12 Zeichen eingeben, **Sicherung erstellen**.
 
-**Was man hier sieht:** Der Datensatz enthält Stammdaten und Eingaben zum Weitergeben oder Zurückholen. Die
-vollständige Sicherung ist am eigenen Rechner eine Kopie zweier Ordner, am Server sichert die IT die Datenbank.
-
-Einen Knopf für die vollständige Sicherung gibt es noch nicht; die Seite und
-[Was die Dateien enthalten](anleitung/daten.md#was-die-dateien-enthalten) sagen, was wohin gehört.
+**Was man hier sieht:** Die Vollsicherung hält alle Daten in einer verschlüsselten Datei
+`Dispofold-Sicherung-JJJJ-MM-TT-HHMM.dfsicherung`, im Programmfenster im Ordner Downloads; die Meldung nennt Name,
+Größe und Dauer. Mit der Datei und ihrem Passwort lässt sich der ganze Stand wiederherstellen, auch am Server und
+auf einem anderen Rechner. Dispofold speichert das Passwort nirgends: ohne es ist die Sicherung unbrauchbar.
+Prüfen und Wiederherstellen erklärt [Sicherung](anleitung/sicherung.md).
 
 ## Wenn etwas schiefgeht
 
