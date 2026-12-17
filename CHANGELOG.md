@@ -137,7 +137,10 @@ einem, den das Zurücknehmen noch einmal wirft), konnte ein halber
 Stand gespeichert werden. Jetzt wird sie in diesen Fällen zurückgenommen oder, wenn das scheitert, die Verbindung
 zur Datenbank geschlossen und nicht wieder verwendet. Lässt sich auch die Verbindung nicht schließen oder riss sie
 beim Festschreiben ab, können die Daten geändert sein, auch halb; die Antwort sagt dann, dass unklar ist, ob die
-Änderung gespeichert wurde (`data.outcomeUnknown`, was zu tun ist: [Betrieb](docs/betrieb.md)).
+Änderung gespeichert wurde (`data.outcomeUnknown`, was zu tun ist: [Betrieb](docs/betrieb.md)), war dabei ein
+schwerer Fehler im Programm im Spiel, ist sie ein allgemeiner Serverfehler (`500`), für den dasselbe gilt. Ein
+Monat und ein Wiederherstellen werden erst festgeschrieben, wenn ihre Anweisung an die Datenbank geschlossen ist:
+Scheiterte bisher erst dieses Schließen, kam ein Fehler, obwohl die Daten gespeichert waren.
 
 ## 0.57.0 (2026-12-15)
 
