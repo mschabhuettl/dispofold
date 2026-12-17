@@ -23,7 +23,7 @@ export async function render(root, ctx) {
   const fields = []; // the password fields and the file: they wait too, so a result belongs to what they show
   let running = false;
   // leaving or reloading while one runs asks first (a restore's answer would be lost)
-  ctx.isDirty = () => running;
+  ctx.isDirty = () => running && t('fullBackup.leaveRunning');
   // a backup of the data as they are was downloaded on this page (needed before a restore on a server): creating is
   // downloading, the file is the answer, so this is set once all of it has arrived and is handed to the browser to save
   let savedHere = false;
@@ -207,7 +207,10 @@ export async function render(root, ctx) {
         : desktop ? t('fullBackup.restore.outcomeUnknown.desktop') : t('fullBackup.restore.outcomeUnknown.server');
       const done = result.unknown ? h('div.alert.alert-warn', { id: 'backup-restore-unknown', role: 'alert' },
         h('p', {}, unknownText), h('div.toolbar', {}, reload)) : h('div.alert', { id: 'backup-restored', role: 'status' },
-        h('p', {}, t('fullBackup.restore.done', { duration: duration(result.millis ?? 0), created: createdText(result.created) })),
+        // the date only when the answer has a readable one (the confirmation is verified and its time)
+        h('p', {}, typeof result.created === 'string' && !Number.isNaN(Date.parse(result.created))
+          ? t('fullBackup.restore.done', { duration: duration(result.millis), created: createdText(result.created) })
+          : t('fullBackup.restore.done.noDate', { duration: duration(result.millis) })),
         result.autoBackup && h('p', {}, desktop ? t('fullBackup.restore.autoBackup', { file: result.autoBackup })
           : t('fullBackup.restore.autoBackup.server', { file: result.autoBackup })),
         h('p', {}, desktop ? t('fullBackup.restore.otherPages.desktop') : t('fullBackup.restore.otherPages.server')),

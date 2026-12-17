@@ -52,7 +52,8 @@ export function createApi({ fetchImpl = (...a) => globalThis.fetch(...a), onUnau
   let restarting = false;
   // Only relative URLs, JSON strings or plain bytes as bodies: the desktop window (custom scheme in WebKitGTK)
   // crashes on Blob, File or FormData bodies and does not report redirects reliably.
-  async function send(method, path, body, accept, revision, headers = {}) {
+  // once: not sent again on desktop.restarting (the window also answers so when the backend broke off after the upload)
+  async function send(method, path, body, accept, revision, headers = {}, once = false) {
     const init = { method, headers: { Accept: accept, ...headers }, credentials: 'same-origin' };
     // master data changes carry the revision they were made on (0 for an empty dataset)
     if (revision != null) init.headers['If-Match'] = String(revision);
@@ -71,7 +72,7 @@ export function createApi({ fetchImpl = (...a) => globalThis.fetch(...a), onUnau
       } catch {
         throw new ApiError(0, t('api.unreachable'));
       }
-      if (res.status !== 503) break;
+      if (res.status !== 503 || once) break;
       // the desktop window answers 503 desktop.restarting while the backend restarts: wait and repeat
       const text = await res.text();
       let data = null;
@@ -109,8 +110,8 @@ export function createApi({ fetchImpl = (...a) => globalThis.fetch(...a), onUnau
       data && typeof data === 'object' ? data : null);
   }
 
-  async function request(method, path, body, revision, headers) {
-    const res = await send(method, path, body, 'application/json', revision, headers);
+  async function request(method, path, body, revision, headers, once = false) {
+    const res = await send(method, path, body, 'application/json', revision, headers, once);
     if (!res.ok) throw await failure(res);
     const text = await res.text();
     let data = null;
@@ -155,7 +156,8 @@ export function createApi({ fetchImpl = (...a) => globalThis.fetch(...a), onUnau
     checkBackup: (bytes, password) => request('POST', '/api/backup/check', bytes, null,
       password ? { 'Dispofold-Password': passwordHeader(password) } : {}),
     /** Replaces all data by the backup's: the check's summary with autoBackup */
-    restoreBackup: (bytes, password) => request('POST', '/api/backup/restore', bytes, null, { 'Dispofold-Password': passwordHeader(password) }),
+    // sent once: a second run after one that may have finished would replace its backup of the data before
+    restoreBackup: (bytes, password) => request('POST', '/api/backup/restore', bytes, null, { 'Dispofold-Password': passwordHeader(password) }, true),
     importDemo: (replaceChanged) => request('POST', `/api/import/demo${replace(replaceChanged)}`),
     /** keep: carry the master data changed in Dispofold since the last import over to the new dataset */
     importDataset: (dataset, replaceChanged, keep = false) => request('POST', `/api/import/dataset${keep ? '?keep=true' : replace(replaceChanged)}`, dataset),

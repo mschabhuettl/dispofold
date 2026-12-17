@@ -67,8 +67,8 @@ ist.
      steht da „Erst die jetzigen Daten sichern und herunterladen“, und das Häkchen lässt sich nicht setzen.
 3. Andere offene Fenster mit Dispofold schließen; am Server allen Bescheid geben, die gerade damit arbeiten, auch
    anderen Nutzerinnen und Nutzern: speichern und Dispofold schließen. Änderungen aus einem Fenster, das schon vor dem
-   Wiederherstellen offen war, lehnt Dispofold danach meist ab; manche Änderungen im Dienstplan nimmt es aber an, und
-   sie ändern dann den wiederhergestellten Plan.
+   Wiederherstellen offen war, lehnt Dispofold danach meist ab; manche nimmt es aber an (etwa im Dienstplan, bei
+   Korrekturen oder bei Erweiterungen), und sie ändern dann die wiederhergestellten Daten.
 4. Das Häkchen „Ja, alle Daten durch diese Sicherung vom … ersetzen“ setzen (mit dem Datum der Sicherung).
 5. **Alle Daten ersetzen** wählen. Die Seite zeigt, seit wie vielen Sekunden es läuft. Bitte warten und Dispofold
    nicht schließen.
@@ -79,7 +79,8 @@ ist.
    - Am Server sehen alle anderen, die gerade angemeldet sind, den alten Stand, bis sie Dispofold neu laden. Deshalb
      allen Bescheid geben: erst neu laden, dann weiterarbeiten.
 
-Scheitert etwas beim Wiederherstellen, bleiben die bisherigen Daten unverändert. Während Dispofold die Daten
+Meldet Dispofold beim Wiederherstellen einen Fehler, der sagt, was zu tun ist, sind die bisherigen Daten unverändert;
+anders nur in den zwei Fällen mit offenem Ausgang unten. Während Dispofold die Daten
 ersetzt, warten Änderungen von anderen Seiten bis zu 30 Sekunden; danach speichert Dispofold sie nicht und bittet,
 die Seite neu zu laden. Bricht die Verbindung ab, während die Daten ersetzt werden, oder kommt keine vollständige Antwort, ist
 offen, ob das Wiederherstellen fertig wurde: dann nicht noch einmal starten, sondern die Seite neu laden und nachsehen, welche
@@ -118,18 +119,24 @@ in [betrieb.md](../betrieb.md).
 ## Vom Installer zum Store-Paket wechseln
 
 Unter Windows gibt es Dispofold als Installer (Setup) und als Paket aus dem Microsoft Store. Beide lassen sich
-nebeneinander installieren. Hat das Setup (oder Chocolatey) auf dem Rechner schon Daten in `%LOCALAPPDATA%\Dispofold`, arbeitet das Paket aus dem Microsoft Store mit genau diesen Daten weiter (dasselbe Passwort, kein neuer Datenordner), und sie bleiben beim Entfernen des Pakets erhalten; eigene, getrennte Daten hat es nur auf einem Rechner ohne diesen Ordner. Auf das eine
-wie das andere nicht verlassen: Die Daten kommen mit der Vollsicherung hinüber. Beide Programme brauchen dafür mindestens die Version 0.58.0.
+nebeneinander installieren. Hat das Setup (oder Chocolatey) auf dem Rechner schon Daten in `%LOCALAPPDATA%\Dispofold`,
+arbeitet das Paket aus dem Microsoft Store mit genau diesen Daten weiter (dasselbe Passwort, kein neuer Datenordner),
+und sie bleiben beim Entfernen des Pakets erhalten; eigene, getrennte Daten hat es nur auf einem Rechner ohne diesen
+Ordner. Beide Programme brauchen mindestens die Version 0.58.0.
 
 1. Im alten Programm (Installer) eine Sicherung erstellen, siehe [Sicherung erstellen](#sicherung-erstellen).
    Die Datei an einen sicheren Ort kopieren und das Passwort getrennt davon aufbewahren.
 2. Das Store-Paket aus dem Microsoft Store installieren und starten.
-3. Im Store-Paket unter **Einstellungen → Für Fachleute → Sicherung** die Datei mit ihrem Passwort prüfen, siehe
-   [Sicherung prüfen](#sicherung-prüfen). Die Übersicht sollte das Datum der Sicherung und **Desktop-Programm** zeigen.
-4. Im Store-Paket wiederherstellen, siehe [Wiederherstellen](#wiederherstellen), und danach **Neu laden**. Jetzt
-   prüfen, ob Personen, Monate und Pläne da sind.
-5. Erst danach den alten Installer deinstallieren (Windows: Einstellungen, Apps). Bis dahin bleiben seine Daten
-   unberührt.
+3. Den Datenordner beider Programme vergleichen: Er steht unter **Einstellungen → Updates**, „Dieses Programm“.
+   - Ist es derselbe Ordner, gibt es nichts zu übertragen: Beide arbeiten mit denselben Daten. Im Store-Paket nur
+     prüfen, ob Personen, Monate und Pläne da sind, und nicht wiederherstellen. Die Sicherung aus Schritt 1 bleibt
+     für den Notfall.
+   - Ist es ein anderer Ordner, im Store-Paket unter **Einstellungen → Für Fachleute → Sicherung** die Datei mit
+     ihrem Passwort prüfen (siehe [Sicherung prüfen](#sicherung-prüfen); die Übersicht sollte das Datum der Sicherung
+     und **Desktop-Programm** zeigen), dann wiederherstellen (siehe [Wiederherstellen](#wiederherstellen)), danach
+     **Neu laden** und prüfen, ob Personen, Monate und Pläne da sind. Die Daten des Installers in seinem eigenen
+     Ordner bleiben dabei unberührt.
+4. Erst danach den alten Installer deinstallieren (Windows: Einstellungen, Apps).
 
 Im Store-Paket nennt die Seite **Sicherung** oben den Datenordner. Liegen die Daten in der Kopie, die zum Paket
 gehört, sagt sie dazu: Windows löscht diesen Ordner, wenn das Store-Paket deinstalliert wird. Vor dem Deinstallieren
