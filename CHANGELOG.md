@@ -36,7 +36,8 @@ und mit dem Rauchtest geprüft sind. Ein Patch einer älteren Version verschiebt
   Datenordner und rät, vor dem Deinstallieren eine Sicherung außerhalb davon aufzubewahren; liegen die Daten in der
   Kopie, die zum Paket gehört, sagt sie dazu, dass Windows diesen Ordner beim Deinstallieren mitlöscht.
 - Anleitung: neue Seite „Sicherung“ (#19, #59): eine Vollsicherung erstellen, prüfen und wiederherstellen, die
-  Meldungen dazu und der Wechsel vom Installer zum Store-Paket unter Windows mit der Vollsicherung. Der Verweis zur
+  Meldungen dazu und der Wechsel vom Installer zum Store-Paket unter Windows mit dem Vergleich der Datenordner und,
+  wenn sie sich unterscheiden, der Vollsicherung. Der Verweis zur
   Anleitung auf der Seite **Sicherung** führt dorthin.
 - Docker-Images: neuer Tag `<major>.<minor>` (zum Beispiel `0.58`) für den neuesten Patch einer Version (siehe
   [docs/betrieb.md](docs/betrieb.md), „Erstinstallation aus der Registry“). Die Images tragen die Angaben der Open

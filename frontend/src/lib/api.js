@@ -44,7 +44,7 @@ export const restartDelay = (attempt) => Math.min(5000, 500 * 2 ** attempt);
 
 /**
  * onRestarting(true|false) is called when the desktop backend starts and ends a restart (503 desktop.restarting);
- * meanwhile requests are repeated, so callers never see that error.
+ * meanwhile requests are repeated, so callers never see that error, except calls sent only once (restoreBackup).
  */
 export function createApi({ fetchImpl = (...a) => globalThis.fetch(...a), onUnauthorized = () => {
   globalThis.location.href = 'login.html';

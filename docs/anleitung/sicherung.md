@@ -72,8 +72,8 @@ ist.
 4. Das Häkchen „Ja, alle Daten durch diese Sicherung vom … ersetzen“ setzen (mit dem Datum der Sicherung).
 5. **Alle Daten ersetzen** wählen. Die Seite zeigt, seit wie vielen Sekunden es läuft. Bitte warten und Dispofold
    nicht schließen.
-6. Danach meldet die Seite, von welchem Tag die Daten jetzt sind, und wo die bisherigen Daten liegen, wenn Dispofold
-   sie selbst gesichert hat. **Neu laden** wählen.
+6. Danach meldet die Seite, dass wiederhergestellt ist, in der Regel mit dem Tag der Sicherung, und wo die bisherigen
+   Daten liegen, wenn Dispofold sie selbst gesichert hat. **Neu laden** wählen.
    - Im Programm am eigenen Rechner auch jedes andere Fenster mit Dispofold neu laden, das noch offen ist, bevor dort
      weitergearbeitet wird.
    - Am Server sehen alle anderen, die gerade angemeldet sind, den alten Stand, bis sie Dispofold neu laden. Deshalb
@@ -125,9 +125,12 @@ und sie bleiben beim Entfernen des Pakets erhalten; eigene, getrennte Daten hat 
 Ordner. Beide Programme brauchen mindestens die Version 0.58.0.
 
 1. Im alten Programm (Installer) eine Sicherung erstellen, siehe [Sicherung erstellen](#sicherung-erstellen).
-   Die Datei an einen sicheren Ort kopieren und das Passwort getrennt davon aufbewahren.
+   Die Datei an einen sicheren Ort kopieren und das Passwort getrennt davon aufbewahren. Den Datenordner notieren,
+   der unter **Einstellungen → Updates**, „Dieses Programm“ steht, und das Programm schließen: Solange es offen ist,
+   holt der Start des Store-Pakets nur sein Fenster nach vorn.
 2. Das Store-Paket aus dem Microsoft Store installieren und starten.
-3. Den Datenordner beider Programme vergleichen: Er steht unter **Einstellungen → Updates**, „Dieses Programm“.
+3. Im Store-Paket unter **Einstellungen → Updates**, „Dieses Programm“ nachsehen: Dort muss als Ausgabe das Paket aus
+   dem Microsoft Store stehen. Seinen Datenordner mit dem notierten vergleichen.
    - Ist es derselbe Ordner, gibt es nichts zu übertragen: Beide arbeiten mit denselben Daten. Im Store-Paket nur
      prüfen, ob Personen, Monate und Pläne da sind, und nicht wiederherstellen. Die Sicherung aus Schritt 1 bleibt
      für den Notfall.
