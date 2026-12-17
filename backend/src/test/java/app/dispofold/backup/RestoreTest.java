@@ -859,8 +859,8 @@ class RestoreTest {
 
     /**
      * Shows that the connection of a failed load into the auxiliary schema is closed when its rollback fails (its
-     * session ends). It does not show anything about the data, which a check does not write. Green before this round's
-     * change as after it; whether it turns red with a plain rollback in RestoreSchema.build is not measured.
+     * session ends). It does not show anything about the data, which a check does not write. With a plain rollback in
+     * RestoreSchema.build it turned red (measured in a review).
      */
     @Test
     void aCheckWhoseLoadAndRollbackFailDropsTheConnection() throws Exception {
@@ -877,6 +877,57 @@ class RestoreTest {
         for (long s : broken) {
             await("session " + s + " of the connection whose rollback failed").atMost(Duration.ofSeconds(10))
                     .until(() -> !alive(s));
+        }
+    }
+
+    @Test
+    void aCheckWhoseLoadThrowsAnErrorRollsBack() throws Exception {
+        byte[] file = backup();
+        RestoreSchema real = io.quarkus.arc.ClientProxy.unwrap(schema);
+        DataSource was = real.dataSource;
+        int before = FailingConnections.rollbacks.get();
+        try {
+            real.dataSource = failing(was, Fault.BATCH_ERROR);
+            check(file, PASSWORD).then().statusCode(500);
+        } finally {
+            real.dataSource = was;
+        }
+        assertThat(FailingConnections.rollbacks.get()).isGreaterThan(before);
+    }
+
+    @Test
+    void anErrorThatTheRollbackThrowsAgainCommitsNothing() throws Exception {
+        byte[] file = backup();
+        changeRules();
+        JsonNode before = rows();
+        java.util.List<Long> counts = freshCounts();
+        RestoreService real = io.quarkus.arc.ClientProxy.unwrap(restoreService);
+        DataSource was = real.dataSource;
+        FailingConnections.same = new FailingConnections.InjectedError("the same");
+        try {
+            real.dataSource = failing(was, Fault.ROLLBACK_SAME);
+            RestoreService.failpoint = () -> {
+                throw FailingConnections.same;
+            };
+            restore(file, PASSWORD).then().statusCode(500);
+        } finally {
+            real.dataSource = was;
+            RestoreService.failpoint = null;
+        }
+        assertThat(freshCounts()).isEqualTo(counts);
+        assertThat(rows()).isEqualTo(before);
+    }
+
+    @Test
+    void aRestoreWhoseCommitAnswerIsLostSaysTheOutcomeIsUnknown() throws Exception {
+        byte[] file = backup();
+        RestoreService real = io.quarkus.arc.ClientProxy.unwrap(restoreService);
+        DataSource was = real.dataSource;
+        try {
+            real.dataSource = failing(was, Fault.COMMIT_LOST);
+            restore(file, PASSWORD).then().statusCode(500).body("code", equalTo("data.outcomeUnknown"));
+        } finally {
+            real.dataSource = was;
         }
     }
 

@@ -47,6 +47,16 @@ public final class FailingConnections {
         BATCH,
         /** Writing the state of a plugin fails. */
         PLUGIN_STATE_WRITE,
+        /** Writing the state of a plugin is done, then throws an {@link InjectedError}. */
+        PLUGIN_STATE_ERROR_AFTER,
+        /** Every batch throws an {@link InjectedError}. */
+        BATCH_ERROR,
+        /** Writing a plan throws {@link #same}. */
+        PLAN_SAME,
+        /** The rollback throws {@link #same} before it takes anything back. */
+        ROLLBACK_SAME,
+        /** The commit goes through, then the driver's connection closes and the commit fails: its answer was lost. */
+        COMMIT_LOST,
         /** A drop of a schema fails, all but the first one. */
         DROP_AFTER_FIRST
     }
@@ -57,6 +67,13 @@ public final class FailingConnections {
             super(message);
         }
     }
+
+    /** The one error that {@link Fault#PLAN_SAME}, {@link Fault#ROLLBACK_SAME} and a test throw, as the JVM throws one
+     * OutOfMemoryError again and again. */
+    public static volatile InjectedError same;
+
+    /** The rollbacks the connections of {@link #failing} were asked for. */
+    public static final AtomicInteger rollbacks = new AtomicInteger();
 
     /**
      * {@code real}, but its connections do the {@code faults}; the database sessions of those whose rollback fails
@@ -91,25 +108,49 @@ public final class FailingConnections {
                 boolean plan = first.startsWith("update plan ") || first.startsWith("insert into plan ");
                 boolean pluginState = first.startsWith("update plugin_state ")
                         || first.startsWith("insert into plugin_state ");
-                boolean writeFails = plan && (f.contains(Fault.PLAN_WRITE) || f.contains(Fault.PLAN_ERROR))
-                        || pluginState && f.contains(Fault.PLUGIN_STATE_WRITE);
-                if (cm.getName().equals("prepareStatement") && (writeFails || f.contains(Fault.BATCH))) {
+                boolean writeFails = plan && (f.contains(Fault.PLAN_WRITE) || f.contains(Fault.PLAN_ERROR)
+                        || f.contains(Fault.PLAN_SAME)) || pluginState && f.contains(Fault.PLUGIN_STATE_WRITE);
+                boolean errorAfter = pluginState && f.contains(Fault.PLUGIN_STATE_ERROR_AFTER);
+                boolean batch = f.contains(Fault.BATCH) || f.contains(Fault.BATCH_ERROR);
+                if (cm.getName().equals("prepareStatement") && (writeFails || errorAfter || batch)) {
                     PreparedStatement ps = (PreparedStatement) call(c, cm, ca);
                     return proxy(PreparedStatement.class, (sp, sm, sa) -> {
-                        if (f.contains(Fault.BATCH) && sm.getName().equals("executeBatch")) {
+                        if (batch && sm.getName().equals("executeBatch")) {
+                            if (f.contains(Fault.BATCH_ERROR)) {
+                                throw new InjectedError("the batch fails for the test");
+                            }
                             throw new SQLException("the batch fails for the test");
                         }
                         if (writeFails && sm.getName().startsWith("execute")) {
+                            if (f.contains(Fault.PLAN_SAME)) {
+                                throw same;
+                            }
                             if (f.contains(Fault.PLAN_ERROR)) {
                                 throw new InjectedError("writing the plan fails for the test");
                             }
                             throw new SQLException("writing fails for the test");
                         }
-                        return call(ps, sm, sa);
+                        Object done = call(ps, sm, sa);
+                        if (errorAfter && sm.getName().startsWith("execute")) {
+                            throw new InjectedError("after writing the state of a plugin, for the test");
+                        }
+                        return done;
                     });
                 }
                 if (cm.getName().equals("commit") && f.contains(Fault.COMMIT)) {
                     throw new SQLException("commit fails for the test");
+                }
+                if (cm.getName().equals("commit") && f.contains(Fault.COMMIT_LOST)) {
+                    call(c, cm, ca);
+                    c.unwrap(Connection.class).close();
+                    throw new SQLException("the answer of the commit is lost for the test");
+                }
+                if (cm.getName().equals("rollback") && plain) {
+                    rollbacks.incrementAndGet();
+                }
+                if (cm.getName().equals("rollback") && plain && f.contains(Fault.ROLLBACK_SAME)) {
+                    broken.add(session(c));
+                    throw same;
                 }
                 if (cm.getName().equals("rollback") && plain && f.contains(Fault.ROLLBACK_ERROR)) {
                     broken.add(session(c));

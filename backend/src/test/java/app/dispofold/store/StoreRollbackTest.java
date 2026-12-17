@@ -60,6 +60,7 @@ class StoreRollbackTest {
             s.executeUpdate("delete from plan where ym like '2041-%'");
             s.executeUpdate("delete from period where ym like '2041-%'");
             s.executeUpdate("delete from history where ym like '2041-%'");
+            s.executeUpdate("delete from plugin_state where id = 'test-rollback'");
         }
     }
 
@@ -118,12 +119,13 @@ class StoreRollbackTest {
     }
 
     @Test
-    void aTransactionWhoseRollbackThrowsAnErrorCommitsNothingHalfAndTheCauseStays() throws Exception {
+    void aTransactionWhoseRollbackThrowsAnErrorCommitsNothingHalfAndTheErrorComesWithTheCause() throws Exception {
         fail(Fault.ROLLBACK_ERROR);
         assertThatThrownBy(() -> store.transaction(() -> {
             store.savePeriod(period("2041-10"));
             throw new IllegalStateException("after the first write");
-        })).hasMessage("after the first write");
+        })).isInstanceOf(FailingConnections.InjectedError.class).satisfies(e -> assertThat(e.getSuppressed())
+                .extracting(Throwable::getMessage).contains("after the first write"));
         assertThat(FailingConnections.freshCount("select count(*) from period where ym = '2041-10'")).isZero();
         dropped();
     }
@@ -137,6 +139,49 @@ class StoreRollbackTest {
     }
 
     @Test
+    void aMonthWhosePlanAndRollbackThrowTheSameErrorIsNotSavedWithoutIt() throws Exception {
+        FailingConnections.same = new FailingConnections.InjectedError("the same");
+        fail(Fault.PLAN_SAME, Fault.ROLLBACK_SAME);
+        assertThatThrownBy(() -> store.savePeriod(period("2041-06"), null, plan("2041-06"), 0, 0))
+                .isSameAs(FailingConnections.same);
+        assertThat(FailingConnections.freshCount("select count(*) from period where ym = '2041-06'")).isZero();
+        dropped();
+    }
+
+    @Test
+    void aTransactionWhoseCommitAnswerIsLostSaysTheOutcomeIsUnknown() {
+        fail(Fault.COMMIT_LOST);
+        assertThatThrownBy(() -> store.transaction(() -> store.savePeriod(period("2041-05"))))
+                .isInstanceOf(Store.OutcomeUnknownException.class);
+    }
+
+    @Test
+    void aMonthWhoseCommitAnswerIsLostSaysTheOutcomeIsUnknown() {
+        fail(Fault.COMMIT_LOST);
+        assertThatThrownBy(() -> store.savePeriod(period("2041-04"))).isInstanceOf(Store.OutcomeUnknownException.class);
+    }
+
+    @Test
+    void historyWhosePlanThrowsAnErrorIsNotReplacedWithoutIt() throws Exception {
+        try (Connection c = FailingConnections.fresh(); Statement s = c.createStatement()) {
+            s.executeUpdate("insert into history (person_id, ym, doc) values ('P-T', '2041-03', '{}')");
+        }
+        fail(Fault.PLAN_ERROR);
+        assertThatThrownBy(() -> store.saveHistoryAndPlan(List.of(), plan("2041-03"), 0, 0))
+                .isInstanceOf(FailingConnections.InjectedError.class);
+        assertThat(FailingConnections.freshCount("select count(*) from history where ym = '2041-03'")).isOne();
+    }
+
+    @Test
+    void aPluginStateWithAnErrorAfterItsWriteIsNotSaved() throws Exception {
+        fail(Fault.PLUGIN_STATE_ERROR_AFTER);
+        assertThatThrownBy(() -> store.setPluginEnabled("test-rollback", true))
+                .isInstanceOf(FailingConnections.InjectedError.class);
+        assertThat(FailingConnections.freshCount("select count(*) from plugin_state where id = 'test-rollback'"))
+                .isZero();
+    }
+
+    @Test
     void aMonthWhosePlanThrowsAnErrorIsNotSavedWithoutIt() throws Exception {
         fail(Fault.PLAN_ERROR);
         assertThatThrownBy(() -> store.savePeriod(period("2041-07"), null, plan("2041-07"), 0, 0))
@@ -146,8 +191,8 @@ class StoreRollbackTest {
 
     /**
      * Shows that the connection of a one-statement write is closed when its rollback fails (its session ends). It does
-     * not show that anything half stays out: the failed statement wrote nothing. Green before this round's change as
-     * after it; whether it turns red with a plain rollback in upsert2 is not measured.
+     * not show that anything half stays out: the failed statement wrote nothing. With a plain rollback in upsert2 it
+     * turned red (measured in a review).
      */
     @Test
     void aPluginStateWhoseWriteAndRollbackFailDropsTheConnection() throws Exception {
