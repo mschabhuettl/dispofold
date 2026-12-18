@@ -66,8 +66,11 @@ Conventions:
 - Match the style of the surrounding code; no reformatting of code you do not otherwise change.
 - **Backend test classes share one database** and run in any order: a test sets up the state it needs itself (a month
   another class closed: `ClosedMonths.reopenAll`). The workflow `random-order.yml` runs them in a random order each
-  night and by hand, and logs the seed that repeats it; the order goes through
-  `junit.quarkus.orderer.secondary-orderer`, as `junit.jupiter.testclass.order.default` stops Quarkus.
+  night and by hand, and logs its seed; the order goes through `junit.quarkus.orderer.secondary-orderer`, as
+  `junit.jupiter.testclass.order.default` stops Quarkus. The seed repeats the order only on the same sources, so a red
+  run is noted with its seed and the order of the classes in its log. A fix is shown in a fixed order of the classes
+  concerned, red before and green after it: on a check branch `-Dtest=A,B` with the secondary orderer
+  `org.junit.jupiter.api.ClassOrderer$ClassName` (by class name).
 - **A new Maven version** for the wrapper changes `distributionUrl` and `distributionSha256Sum` in
   `backend/.mvn/wrapper/maven-wrapper.properties` together: the SHA-256 of the `-bin.zip` of Maven Central, taken only
   after the zip matched the SHA-512 of archive.apache.org, the SHA-1 of Maven Central and its signature (`.asc`) by a

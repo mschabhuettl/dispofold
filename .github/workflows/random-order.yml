@@ -2,8 +2,10 @@ name: Random order of the test classes
 
 # The backend test classes in a random order (Quarkus keeps its groups by test profile), on PostgreSQL and on H2,
 # once a night on the default branch: a test that needs a state another class left behind shows here. The log names
-# the seed; this workflow started by hand with that seed runs the same order again. A red run is reported with its
-# seed and understood, not started again. Not part of the checks of a branch or a merge (CONTRIBUTING.md).
+# the seed; this workflow started by hand with that seed runs the same order again only on the same sources (after a
+# change the same seed gave another order, #93). A red run is reported with its seed and the order of the classes in
+# its log, understood, not started again; a fix is shown in a fixed order of the classes concerned (CONTRIBUTING.md).
+# Not part of the checks of a branch or a merge.
 on:
   schedule:
     - cron: "41 2 * * *"
