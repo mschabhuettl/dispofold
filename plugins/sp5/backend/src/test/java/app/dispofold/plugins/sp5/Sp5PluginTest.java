@@ -355,6 +355,16 @@ class Sp5PluginTest {
 
     @Test
     void aNoSetByHandForACompensatoryRestTypeOfTheFolderSurvivesTheNextTakeOver() throws Exception {
+        // its own starting state: a whole day setting of U that another class stored stays through every take over
+        // (#94), so it goes first, as at the end
+        Map<String, Object> stored = given().get("/api/dataset").then().extract().jsonPath()
+                .getMap("absenceTypes.find { it.code == 'U' }");
+        if (stored != null && stored.get("wholeDay") != null) {
+            Map<String, Object> without = new java.util.LinkedHashMap<>(stored);
+            without.remove("wholeDay");
+            long before = given().get("/api/dataset").then().extract().jsonPath().getLong("revision");
+            json().header("If-Match", before).body(without).put("/api/dataset/absenceTypes/U").then().statusCode(200);
+        }
         ObjectNode s = settings("ordner");
         ((ObjectNode) s.get("mapping")).set("compensatoryRestAbsences", mapper.readTree("[\"U\"]"));
         json().body(s).put("/api/plugins/sp5/einstellungen").then().statusCode(200);
