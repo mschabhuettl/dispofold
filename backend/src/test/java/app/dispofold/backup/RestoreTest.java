@@ -1224,6 +1224,10 @@ class RestoreTest {
 
     @Test
     void twoRestoresInARowRaiseTheRevisionsByOneEach() throws Exception {
+        // the month created at the end must not be there yet: another class may have left it (ImportTest plans
+        // 2041-03), and a backup would bring it back (#93)
+        sql("delete from plan where ym = '2041-03'");
+        sql("delete from period where ym = '2041-03'");
         // a month and stored rules, as on a new database: whatever ran before
         month();
         saveRules();
