@@ -51,6 +51,7 @@ import app.dispofold.store.Store;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.TestProfile;
 import io.quarkus.test.security.TestSecurity;
+import io.restassured.filter.log.ResponseLoggingFilter;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 
@@ -133,7 +134,9 @@ class RestoreTest {
     }
 
     static Response restore(byte[] file, String password) {
-        var request = given().contentType("application/octet-stream").body(file);
+        // a 409 with its code in the log: the random order of the classes found one whose code it did not show (#93)
+        var request = given().filter(ResponseLoggingFilter.logResponseIfStatusCodeIs(409))
+                .contentType("application/octet-stream").body(file);
         if (password != null) {
             request = request.header(BackupResource.PASSWORD, BackupResourceTest.header(password));
         }
