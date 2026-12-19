@@ -73,7 +73,9 @@ Die Meldungen des Einlesens stehen nicht im Bericht, sondern in zwei eigenen Kla
   Zahlen je Bereich (Personen mit Diensten ohne den Bereich aus Gruppen und umgekehrt, Personen mit keinem Dienst in
   einer Schicht des Bereichs, Spitze des Bedarfs und gezählte Dienste) stehen als eine Tabelle, die übrigen Hinweise
   darunter, mit einer Suche und Filtern nach ihrer Art (dem ersten Wort) und nach dem Bereich; der Bereich filtert
-  auch die Tabelle.
+  auch die Tabelle. Bei jedem Lauf steht dort „Stundenkonto und offene Ersatzruhetage werden aus SP5 nicht übernommen
+  (0)“: Beides kommt nicht aus dem Ordner, man trägt es in Dispofold bei der Person ein. Steht in dieser Zeile eine
+  andere Zahl als 0, kommt sie unter **Zu prüfen**.
 
 Oben im Bericht stehen die übrigen Zahlen des Laufs: Dienste, Bedarfsregeln, Berichtszeilen und Zeilen der
 Korrekturdatei. Meldungen nennen nur Ids, Codes und Anzahlen, nie Namen. Die Datei `warnings.txt` im Ergebnis-ZIP

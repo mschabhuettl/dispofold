@@ -92,7 +92,8 @@ verwenden kann:
    geändert wurde). Gleich darunter nennt eine Vorschau, wie viele Änderungen übernommen werden, wo auch der neue
    Datensatz etwas geändert hat (dort gilt der Wert aus Dispofold; hat der neue Datensatz schon denselben Wert, etwa
    über die Korrekturdatei, steht das Feld nicht dort) und was nicht übernommen werden kann. **Übernehmen** führt die
-   Übernahme aus.
+   Übernahme aus. Eingaben eines Monats (Abwesenheiten, Wünsche, Vorgaben) behält das Häkchen nicht: Wird ein schon
+   übernommener Monat noch einmal übernommen, kommen sie neu aus der Quelle, von Hand eingetragene gehen verloren.
 
    ![Die Vorschau einer Übernahme mit den Änderungen aus Dispofold](../screenshots/daten-vorschau.png)
 2. **Im Quellsystem nachtragen:** **Änderungen als Korrekturdatei exportieren** speichert alle geltenden

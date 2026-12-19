@@ -79,8 +79,9 @@ Schichtplaner 5“ wählen und mit dem Link **Daten übernehmen → Monat einles
 
 Dann im Schritt **Monat einlesen** unter **Erster Planungsmonat** den ersten Monat wählen, der in Dispofold geplant
 werden soll, üblich den Monat nach dem letzten, der in Schichtplaner 5 geplant ist. Darunter stehen die Dienste je
-Monat im Ordner; als geplant zählt ein Monat ab der Hälfte des Medians der letzten 12 Monate mit Diensten. Ist es
-eindeutig, ist dieser Monat schon vorbelegt („Vorbelegt ist …“). Dispofold sagt es, wenn der gewählte Monat in der Vergangenheit liegt oder im Ordner schon
+Monat im Ordner; als geplant zählt ein Monat ab der Hälfte des Medians der letzten 12 Monate mit Diensten bis heute.
+Vorbelegt ist der Monat nach dem letzten in Dispofold abgeschlossenen; ist das auch der Monat nach dem letzten im
+Ordner geplanten, steht „Vorbelegt ist …“ darunter. Dispofold sagt es, wenn der gewählte Monat in der Vergangenheit liegt oder im Ordner schon
 geplant ist (dann würde ein alter Monat nachgeplant, und Bereiche, die es
 damals noch nicht gab, hätten keinen Bedarf); **Letzter Planungsmonat** bleibt bei „nur der erste Planungsmonat“. Dann **Einlesen** anklicken. Das liest
 den Ordner und rechnet die Daten, ändert aber noch nichts in Dispofold.

@@ -13,19 +13,26 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   Option „Bedarf“ erst zuletzt, denn sie ändert den Bedarf aller Bereiche außer den in Dispofold geänderten.
   Der Bericht listet diese Bereiche mit der Zahl ihrer gezählten Dienste in der Historie.
 - Import aus dem alten Planungsprogramm (Erweiterung): Der Schritt Monat einlesen zeigt die Dienste je Monat im
-  Quellordner (die letzten 6 Monate und jeden späteren mit Diensten); als geplant zählt ein Monat mit mindestens der
-  Hälfte des Medians der letzten 12 Monate mit Diensten bis heute, ein Monat darunter steht nur mit seiner Zahl.
-  Vorbelegt wird der Monat nach dem letzten geplanten nur, wenn das eindeutig ist: nach dem letzten in Dispofold
-  abgeschlossenen Monat und vom Monat vor dem heutigen bis 12 Monate danach. Liegt der gewählte Monat in der
-  Vergangenheit oder ist er im Quellordner schon geplant, sagt der Schritt, dass Einlesen ihn nachplant und Bereiche,
-  die es damals noch nicht gab, keinen Bedarf haben; ist sein Monat davor noch nicht geplant, sagt er das auch; ist er
-  in Dispofold schon geplant, sagt er, was ein zweites Übernehmen mit seinen Vorgaben und seinem Plan macht.
-  Verboten ist es nicht.
+  Quellordner (die letzten 6 Monate, die späteren bis zum letzten mit Diensten und jeden noch späteren mit Diensten);
+  als geplant zählt ein Monat mit mindestens der Hälfte des Medians der letzten 12 Monate mit Diensten bis heute, ein
+  Monat darunter steht mit seiner Zahl und „weniger als die Hälfte von …“. Mit weniger als 3 Monaten mit Diensten
+  stehen nur die Zahlen da. Vorbelegt bleibt der Monat nach dem letzten in Dispofold abgeschlossenen; ist er auch der
+  Monat nach dem letzten im Quellordner geplanten und liegt vom Monat vor dem heutigen bis 12 Monate danach, sagt
+  der Schritt „Vorbelegt ist …“. Liegt der gewählte Monat in der Vergangenheit oder ist er im Quellordner schon
+  geplant, sagt der Schritt, dass Einlesen ihn in Dispofold plant und Bereiche, die es damals noch nicht gab, keinen
+  Bedarf haben; ist sein Monat davor noch nicht geplant, sagt er das auch; ist er in Dispofold schon übernommen oder
+  geplant, sagt er, dass ein zweites Übernehmen seine Eingaben ersetzt, auch mit „Änderungen aus Dispofold behalten“.
+  Den Monat nach dem letzten im Quellordner geplanten nennt er nur, wenn er wählbar und in Dispofold weder geplant
+  noch abgeschlossen ist. Verboten ist es nicht.
+- Hilfe zu „Änderungen aus Dispofold behalten“: Das Häkchen behält Änderungen an Personen, Einschränkungen und Bedarf,
+  keine Eingaben eines Monats; übernimmt man einen schon übernommenen Monat noch einmal, kommen diese neu aus der
+  Quelle (#111).
 - Import aus dem alten Planungsprogramm (Erweiterung): Hat der Monat vor dem ersten Planungsmonat im Quellordner
   weniger als die Hälfte der Dienste eines üblichen Monats (des Medians der letzten 12 Monate mit Diensten bis heute), während
   ein früherer Monat geplant ist, sagt das Ergebnis, dass er im Quellordner wohl noch
   nicht ganz geplant ist, nennt den Monat nach dem letzten geplanten als ersten Planungsmonat und sagt dann nicht,
-  der Lauf sehe in Ordnung aus; einen in Dispofold schon geplanten oder abgeschlossenen Monat empfiehlt es nicht. Das gilt unabhängig von „Monate Historie“. Liegen Monate der Historie ohne Dienste im
+  der Lauf sehe in Ordnung aus; einen in Dispofold schon geplanten oder abgeschlossenen Monat und einen Monat weit
+  weg von heute empfiehlt es nicht. Das gilt unabhängig von „Monate Historie“. Liegen Monate der Historie ohne Dienste im
   Quellordner (etwa vor seinem ersten Monat mit Diensten), nennt der Kasten zu Bereichen ohne Mindestbedarf sie mit
   dem Weg, „Monate Historie“ zu kürzen.
 - Import aus dem alten Planungsprogramm (Erweiterung), geändertes Verhalten für neue Installationen: Die Option
