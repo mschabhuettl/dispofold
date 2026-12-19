@@ -191,6 +191,85 @@ export function names(warning, value) {
 /** The kind of a warning for its filter: its first word ("Schicht", "Bedarf", ...). */
 export const warningKind = (warning) => String(warning).trim().split(/[\s:,]+/, 1)[0] ?? '';
 
+// The warnings that are information about the run (counts and notes, nothing to do), by their text as the import
+// writes it (port/Sp5Import.java and others, its line there); any other warning is to check, a new kind as well.
+const INFO_WARNINGS = [
+  /^Schicht ohne Bereich ignoriert: /, // 529: with duties also "Schicht '…' nicht zugeordnet: …" (to check)
+  /^Ausgeblendete Schichten: /, // 592
+  /^\d+ Mitarbeiter nur teilweise im Monat beschäftigt/, // 784
+  /^\d+ Mitarbeiter nicht übernommen \((ausgeschlossene Gruppe|nicht beschäftigt im Monat|ausgeblendet)\)$/, // 789
+  /^Wochenstunden nach CALCBASE: /, // 795
+  /^Stundenkonto und offene Ersatzruhetage /, // 797
+  /^\d+ Einschränkungen nur für Feiertage nicht übernommen$/, // 869
+  /^\d+ weitere Abwesenheiten am selben Tag ignoriert$/, // 971
+  /^Dienste auf ignorierten Schichten im /, // 1035
+  /^\d+ halbe Feiertage /, // 1099
+  /^Bereich .+: am \S+ kein Bedarf in SP5/, // 1316
+  /^Bedarf im Bereich .+, Spitze je Tagestyp /, // 1526
+  /^Bedarf aus der Historie: /, /^Bedarf aus SP5 /, // 1535, 1538
+  /^Schicht (['"]).*\1 ignoriert: \d+ Dienste/, // 1585, ignoreShifts
+  /^Schichten ohne Bereich: /, // 1596
+  /^Verworfene Dienste /, // 1651 to 1672
+  /^Bereich .+: \d+ Mitarbeiter mit Diensten in den /, // 2053
+  /^0 Mitarbeiter ohne Bereich aus Gruppen haben /, // 2059: more than 0 is to check
+  /^Bereiche aus Diensten /, // 2104
+  /^Bereiche einer Person aus der Historie /, // 2161
+  /^Bereiche aus Gruppen als Reserve: /, // 2212
+  /^Schichten im Bereich .+: /, // 2284
+  /^Schichten aus Diensten/, // 2288, 2292
+  /^Bereiche nicht mehr gearbeitet /, // 2351
+  /^Schichtmix aus der Historie: /, // 2398
+  /^Korrekturen: \d+ Mitarbeiter korrigiert/, /^Korrekturen Version 2: /, // Sp5Export.java
+];
+
+/** 'info' for a warning that is information about the run, else 'check': someone has to act or decide. */
+export const warningGroup = (warning) => (INFO_WARNINGS.some((p) => p.test(String(warning))) ? 'info' : 'check');
+
+/** The warnings of a run as { check, info }, each in their order. */
+export function splitWarnings(warnings) {
+  const all = warnings ?? [];
+  return { check: all.filter((w) => warningGroup(w) === 'check'), info: all.filter((w) => warningGroup(w) === 'info') };
+}
+
+// The counts per area among the information (2053, 2284, 1526): each pattern, its columns and their values
+const AREA_LINES = [
+  [/^Bereich (.+): (\d+) Mitarbeiter mit Diensten in den (\d+) Monaten davor ohne den Bereich aus Gruppen, (\d+) mit dem Bereich aus Gruppen ohne Dienst darin$/,
+    (x) => ({ worked: x[2], idle: x[4] })],
+  [/^Schichten im Bereich (.+): (\d+) Mitarbeiter mit (keinem Dienst|weniger als \d+ Diensten) in mindestens einer Schicht des Bereichs in den (\d+) Monaten davor, (\d+) Paare aus Mitarbeiter und Schicht$/,
+    (x) => ({ few: x[2], pairs: x[5] }), 4, 3],
+  [/^Bedarf im Bereich (.+), Spitze je Tagestyp aus der Historie\/aus SP5: (.*); (\d+) Dienste in den (\d+) Monaten davor gezählt, davon (\d+) von Mitarbeitern, die nicht übernommen werden; (\d+) nicht gezählt \(ausgeschlossene Gruppe\)$/,
+    (x) => ({ peaks: x[2], counted: x[3], notTaken: x[5], excluded: x[6] }), 4],
+];
+const AREA_COLUMNS = ['area', 'worked', 'idle', 'few', 'pairs', 'peaks', 'counted', 'notTaken', 'excluded'];
+
+/**
+ * The counts per area among the information about a run as one table: { columns: [{ key, label }] (only those of
+ * the kinds there are), rows (one per area, in the order they come), months (of the history they count), lines (the
+ * other lines, and one of those kinds that does not fit its pattern) }.
+ */
+export function areaTable(info) {
+  const rows = new Map();
+  const lines = [];
+  let months = null;
+  let few = 'keinem Dienst';
+  for (const line of info) {
+    const found = AREA_LINES.map(([pattern, values, monthAt = 3, fewAt]) => [pattern.exec(line), values, monthAt, fewAt]).find(([x]) => x);
+    if (!found) {
+      lines.push(line);
+      continue;
+    }
+    const [x, values, monthAt, fewAt] = found;
+    months ??= x[monthAt];
+    if (fewAt) few = x[fewAt];
+    if (!rows.has(x[1])) rows.set(x[1], { area: x[1] });
+    Object.assign(rows.get(x[1]), values(x));
+  }
+  const all = [...rows.values()];
+  const columns = AREA_COLUMNS.filter((key) => all.some((r) => r[key] !== undefined))
+    .map((key) => ({ key, label: t(`plugin.sp5.info.col.${key}`, { few }) }));
+  return { columns, rows: all, months, lines };
+}
+
 // ---- comparison ----
 
 /** Natural order of ids (E9 before E10), then by name. */

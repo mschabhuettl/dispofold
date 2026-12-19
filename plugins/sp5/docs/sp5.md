@@ -138,7 +138,7 @@ Den ganzen Weg mit Bericht, Zuordnung und Vergleich beschreibt [Ablauf](plugin-s
 ## Abwesenheiten auf Diensttagen
 
 In Schichtplaner 5 bleibt ein geplanter Dienst stehen, wenn an seinem Tag eine ganztägige Abwesenheit
-eingetragen wird. Die Erweiterung übernimmt solche Dienste nicht (der Bericht nennt sie, mit einer Warnung) und gibt
+eingetragen wird. Die Erweiterung übernimmt solche Dienste nicht (der Bericht nennt sie, dazu eine Meldung unter **Zu prüfen**) und gibt
 an der Abwesenheit auch keine Stunden mit. Die Gutschrift „Stunden des geplanten Dienstes“ einer Abwesenheitsart
 (Seite Stammdaten) gilt deshalb nur für Abwesenheiten, die nach der Planung in Dispofold eingetragen werden;
 übernommene Abwesenheiten zählen mit Wochenstunden / 5, und die Personenseite sagt das. Die Erweiterung lässt die
@@ -148,7 +148,7 @@ geschützt** und **Gutschrift** bleiben, wie sie in Dispofold gesetzt sind.
 
 Eine Abwesenheit mit Zeitspanne (`5ABSEN` mit `INTERVAL`, etwa ein paar Stunden Ersatzruhe oder Zeitausgleich) ist
 kein freier Tag. In den eingelesenen Monaten übernimmt die Erweiterung sie deshalb nicht als Abwesenheit: keine
-Gutschrift, kein Tag vom Saldo, kein gesperrter Tag. Eine Warnung nennt ihre Zahl („… Abwesenheiten mit Zeitspanne
+Gutschrift, kein Tag vom Saldo, kein gesperrter Tag. Eine Meldung unter **Zu prüfen** nennt ihre Zahl („… Abwesenheiten mit Zeitspanne
 (5ABSEN INTERVAL) nicht als Abwesenheit übernommen“), ohne Namen. Stehen an einem Tag eine ganztägige Abwesenheit und
 eine Zeitspanne, gilt die ganztägige, gleich in welcher Reihenfolge. In der Historie war eine Zeitspanne schon immer
 keine Abwesenheit: der Dienst des Tages zählt dort mit. Ein Dienst auf einer ignorierten Schicht an so einem Tag wird

@@ -21,6 +21,11 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   „Bereiche ohne Dienst in den letzten … Monaten nur von Hand“ steht neu auf 6 statt 3 Monaten. Gespeicherte
   Einstellungen behalten ihren Wert (jedes Speichern legt alle Optionen ab): Wo schon gespeichert wurde, bleibt es bei
   3, bis jemand die Option ändert.
+- Import aus dem alten Planungsprogramm (Erweiterung): Die Meldungen eines Einlesens stehen im Ergebnis getrennt. Unter
+  „Zu prüfen“ steht nur, worum sich jemand kümmern muss (etwa Schichten mit Diensten ohne Regel, Schichten über 12
+  Stunden, Personen ohne Bereich), und nur das zählt die Zahl im Kopf; ist nichts zu prüfen, sagt die Klappe das.
+  Zählerstände und Hinweise stehen zugeklappt unter „Auskunft zum Lauf“, die Zahlen je Bereich als eine Tabelle.
+  Die Meldungen selbst und die Datei warnings.txt im Ergebnis-ZIP bleiben unverändert.
 
 ## 0.58.0 (2026-12-17)
 

@@ -105,10 +105,11 @@ nichts verhindert die Planung, oder das Übrige ist bekannt und soll für den An
 
 ## 8. Den Bericht ansehen
 
-Im Ergebnis die Klappe **Warnungen** aufklappen und lesen. Viele Warnungen sind nur Zählerstände; wichtig ist vor
-allem, ob Personen fehlen oder Schichten ohne Bereich geblieben sind. Danach **Bericht** aufklappen.
+Im Ergebnis die Klappe **Zu prüfen** aufklappen und lesen: Dort steht nur, worum sich jemand kümmern muss, etwa ob
+Personen fehlen oder Schichten mit Diensten ohne Bereich geblieben sind. Die Zählerstände stehen zugeklappt unter
+**Auskunft zum Lauf**; zu tun ist dort nichts. Danach **Bericht** aufklappen.
 
-![Der aufgeklappte Bericht mit den Zeilen und Warnungen](img/echte-daten-08-bericht.png)
+![Der aufgeklappte Bericht mit seinen Zeilen](img/echte-daten-08-bericht.png)
 
 So sieht es aus, wenn es geklappt hat: Der Bericht zeigt die Zeilen nach Art. Was die
 einzelnen Zeilen bedeuten, steht unter [Bericht](plugin-sp5-bericht.md).

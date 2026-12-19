@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { register } from '../src/lib/plugins.js';
 import plugin from '../../plugins/sp5/frontend/index.js';
 import * as m from '../../plugins/sp5/frontend/model.js';
+import { AREA_TABLE, WARNING_KINDS } from '../../plugins/sp5/dev/warnings.mjs';
 
 register(plugin);
 
@@ -54,6 +55,29 @@ test('report values in German, filters by type, person and area, a search over r
   assert.equal(m.warningKind('Schicht ohne Bereich ignoriert: X'), 'Schicht');
   assert.equal(m.warningKind('  Bedarf: x'), 'Bedarf');
   assert.ok(m.NOTICE_STATUSES.has('person_fehlt') && m.NOTICE_STATUSES.has('ungueltig') && !m.NOTICE_STATUSES.has('angewendet'));
+});
+
+test('the warnings of a run: to check or information about the run, one example of each kind; unknown ones to check', () => {
+  for (const [group, warning] of WARNING_KINDS) assert.equal(m.warningGroup(warning), group, warning);
+  const { check, info } = m.splitWarnings(WARNING_KINDS.map(([, w]) => w));
+  assert.equal(check.length, WARNING_KINDS.filter(([g]) => g === 'check').length);
+  assert.equal(info.length, WARNING_KINDS.filter(([g]) => g === 'info').length);
+  assert.deepEqual(m.splitWarnings(undefined), { check: [], info: [] });
+});
+
+test('the counts per area of the information as one table, a line that does not fit stays a line', () => {
+  const lines = AREA_TABLE.lines;
+  const table = m.areaTable(lines);
+  assert.deepEqual(table.columns.map((c) => c.label), AREA_TABLE.labels);
+  assert.deepEqual(table.rows.map((r) => table.columns.map((c) => r[c.key] ?? '')), [
+    ['AN', '12', '3', '5', '9', '', '', '', ''],
+    ['DR', '0', '1', '', '', 'MON 1-2/2', '174', '0', '0'],
+  ]);
+  assert.equal(table.months, '12');
+  assert.deepEqual(table.lines, lines.slice(4));
+  // only the columns of the kinds there are
+  assert.deepEqual(m.areaTable(lines.slice(2, 3)).columns.map((c) => c.key), ['area', 'few', 'pairs']);
+  assert.deepEqual(m.areaTable(lines.slice(5)), { columns: [], rows: [], months: null, lines: lines.slice(5) });
 });
 
 test('comparison: natural id order, differences, field values, restrictions', () => {

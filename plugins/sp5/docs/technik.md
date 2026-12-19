@@ -82,7 +82,7 @@ Die Zuordnung hat das Format von `mapping.json` aus sp5-export. Die Korrekturdat
 ## Abwesenheiten auf Diensttagen
 
 In Schichtplaner 5 bleibt ein geplanter Dienst stehen, wenn an seinem Tag eine ganztägige Abwesenheit
-eingetragen wird. Die Erweiterung übernimmt solche Dienste nicht (der Bericht nennt sie, mit einer Warnung) und gibt
+eingetragen wird. Die Erweiterung übernimmt solche Dienste nicht (der Bericht nennt sie, dazu eine Meldung unter **Zu prüfen**) und gibt
 an der Abwesenheit auch keine Stunden mit, damit das Ergebnis Byte für Byte dem von `sp5_export.py` gleicht.
 
 ## Fehlermeldungen

@@ -6,7 +6,8 @@
 // after Einlesen (the server says the run is no longer current) ask to read again first.
 import { addMonths, disclosure, folderPicker, guarded, h, info, monthLabel, t } from '../../../frontend/src/lib/plugin-api.js';
 import * as compare from './compare.js';
-import { blockerItems, firstItems, isObject, monthNote, nextOpenText, noDemandWhy, previousMonthText, proposalCount, sectionList, takeEvery, unmatched, unmatchedText } from './model.js';
+import { blockerItems, firstItems, isObject, monthNote, nextOpenText, noDemandWhy, previousMonthText, proposalCount, sectionList, splitWarnings, takeEvery,
+  unmatched, unmatchedText } from './model.js';
 import * as report from './report.js';
 import { saving } from './expert.js';
 import { ID, TAKE_OVER, expertHref, monthFields, optionsText, orNoRun, problem, stepHref } from './shared.js';
@@ -335,7 +336,8 @@ function renderResult(root, ctx) {
     if (!latest()) return undefined;
     if (!r) return root.append(h('p.muted', {}, t('plugin.sp5.take.first')));
     const reportData = await orNoRun(() => api(ctx).get('lauf/bericht')).catch(() => null);
-    const warned = reportData?.warnings?.length ?? r.counts?.warnings ?? 0;
+    // the count of Zu prüfen: only the warnings to check
+    const warned = splitWarnings(reportData?.warnings).check.length;
     const c = settings.mapping ? await codesOf(ctx, settings).catch(() => null) : null;
     const u = c ? unmatched(c) : { shifts: [], groups: [] };
     const open = u.shifts.length + u.groups.length;
@@ -357,6 +359,7 @@ function renderResult(root, ctx) {
       shut.length ? h('div.alert', { id: 'sp5-import-closed', role: 'note' }, h('p', {}, t('plugin.sp5.import.closed', { months: shut.map(monthLabel).join(', ') })),
         h('p', {}, h('a', { href: '#/monate' }, t('plugin.sp5.import.toMonths')))) : '',
       reportData ? lazy('sp5-details-warnings', t('plugin.sp5.details.warnings'), (box) => report.renderWarnings(box, reportData), warned) : '',
+      reportData ? lazy('sp5-details-info', t('plugin.sp5.details.info'), (box) => report.renderInfo(box, reportData)) : '',
       lazy('sp5-details-report', t('plugin.sp5.details.report'), (box) => {
         box.append(h('p.muted', { id: 'sp5-run-counts' }, MORE_COUNTS.map((k) => `${t(`plugin.sp5.count.${k}`)}: ${r.counts?.[k] ?? '–'}`).join('; ')));
         return report.render(box, ctx);
