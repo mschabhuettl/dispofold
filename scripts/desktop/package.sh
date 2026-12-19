@@ -11,7 +11,7 @@
 #   macos:   Dispofold-<version>-macos.dmg (built on a mac)
 # Needs: JDK 21 (java on PATH, for Maven and the manifest), Node.js 22, Rust with cargo; Linux: the WebKitGTK 4.1
 # development packages, rpmbuild; windows: the x86_64-pc-windows-msvc target, cargo-xwin 0.23.1, clang, lld,
-# llvm, nsis, zip. Downloads (JDKs, Windows SDK) are cached in $DISPOFOLD_CACHE (default ~/.cache/dispofold).
+# llvm, nsis, zip, osslsigncode. Downloads (JDKs, Windows SDK) are cached in $DISPOFOLD_CACHE (default ~/.cache/dispofold).
 # DISPOFOLD_UPDATE_PUBLIC_KEY (optional, tests only): the public update key built in instead of the release key.
 # The version of the program window, the application and the packages is <version>; macOS refuses a bundle version
 # starting with 0, so 0.y.z is packaged there as 1.y.z (the application inside keeps 0.y.z).
@@ -121,7 +121,34 @@ case "$TARGET" in
   windows)
     # Windows SDK and CRT pinned; the cache is reused between builds
     export XWIN_CACHE_DIR=$CACHE/xwin XWIN_VERSION=17 XWIN_SDK_VERSION=10.0.26100 XWIN_CRT_VERSION=14.44.17.14
+    # The setup carries Microsoft's WebView2 bootstrapper (tauri.conf.json: bundle.windows, embedBootstrapper) and
+    # runs it where WebView2 is missing. The bundler takes it from its tools folder and downloads it from Microsoft
+    # only if it is not there: fetched here from the same address, then its Authenticode signature checked against
+    # Microsoft's root certificates (code signing 2011, time stamps 2010; from Microsoft's PKI, pinned by SHA-256),
+    # with the revocation lists; the build stops on any other file, and if the file changed during the build.
+    wv=${XDG_CACHE_HOME:-$HOME/.cache}/tauri/MicrosoftEdgeWebview2Setup.exe
+    mkdir -p "$(dirname "$wv")"
+    [ -f "$wv" ] || curl -fsSL --retry 3 -o "$wv" 'https://go.microsoft.com/fwlink/p/?LinkId=2124703'
+    roots=$(mktemp)
+    for r in MicRooCerAut2011_2011_03_22:847DF6A78497943F27FC72EB93F9A637320A02B561D0A91B09E87A7807ED7C61 \
+      MicRooCerAut_2010-06-23:DF545BF919A2439C36983B54CDFC903DFA4F37D3996D8D84B4C31EEC6F3C163E; do
+      der=$(mktemp)
+      curl -fsSL --retry 3 -o "$der" "http://www.microsoft.com/pki/certs/${r%%:*}.crt"
+      [ "$(sha256sum "$der" | cut -d' ' -f1 | tr a-f A-F)" = "${r#*:}" ] ||
+        { echo "root certificate ${r%%:*}: not the pinned one" >&2; exit 1; }
+      openssl x509 -inform DER -in "$der" >> "$roots"
+      rm -f "$der"
+    done
+    # index 0: Microsoft's signature; the second one only carries the installer's tag
+    sig=$(osslsigncode verify -in "$wv" -index 0 -CAfile "$roots" -TSA-CAfile "$roots" 2>&1) ||
+      { echo "$sig"; echo "WebView2 bootstrapper $wv: no valid signature of Microsoft" >&2; exit 1; }
+    grep -m1 'Subject: CN=Microsoft Corporation,O=Microsoft Corporation,' <<< "$sig" ||
+      { echo "$sig"; echo "WebView2 bootstrapper $wv: not signed by Microsoft Corporation" >&2; exit 1; }
+    rm -f "$roots"
+    wv_sum=$(sha256sum "$wv" | cut -d' ' -f1)
+    echo "WebView2 bootstrapper: signature of Microsoft valid, SHA-256 $wv_sum"
     tauri --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis
+    [ "$(sha256sum "$wv" | cut -d' ' -f1)" = "$wv_sum" ] || { echo "WebView2 bootstrapper changed during the build" >&2; exit 1; }
     rel=target/x86_64-pc-windows-msvc/release
     no_build_paths "$rel/dispofold.exe"
     cp "$rel/bundle/nsis/Dispofold_${VERSION}_x64-setup.exe" "$OUT/Dispofold-$VERSION-windows-setup.exe"

@@ -662,7 +662,7 @@ jobs:
           SUDO=$(command -v sudo || true)
           "$GITHUB_WORKSPACE"/scripts/ci/apt-sources.sh
           $SUDO apt-get update -qq
-          $SUDO apt-get install -y -qq clang lld llvm nsis zip unzip
+          $SUDO apt-get install -y -qq clang lld llvm nsis zip unzip osslsigncode
           rustup target add x86_64-pc-windows-msvc
           cargo install --locked cargo-xwin --version 0.23.1
       - name: Setup and portable ZIP

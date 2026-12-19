@@ -52,8 +52,10 @@ if git grep -I -n -i -E "$internal" -- . ':!scripts/check-repo.sh'; then
 fi
 # The first list is searched in binary files too (e.g. metadata in images). The others only in text files, where
 # a match cannot be chance bytes; the two-letter word only in capitals, since the solver's Java package starts
-# with its lower-case form.
-if git grep -i -n -E '[c]laude|[a]nthropic|[c]hatgpt|[o]penai|[l]lm' \
+# with its lower-case form. The Tauri configuration's key for the WebView2 install mode holds the three letters by
+# chance: that one file is searched without it.
+if git grep -i -n -E '[c]laude|[a]nthropic|[c]hatgpt|[o]penai|[l]lm' -- . ':!desktop-shell/tauri.conf.json' \
+  || sed 's/"webviewInsta[l]lMode"://' desktop-shell/tauri.conf.json | grep -i -n -E '[c]laude|[a]nthropic|[c]hatgpt|[o]penai|[l]lm' \
   || git grep -I -i -n -E '[c]odex|[c]o-authored|[g]enerated with' || git grep -I -n -E '\b[A]I\b'; then
   echo "Forbidden words in tracked files"; fail=1
 fi
