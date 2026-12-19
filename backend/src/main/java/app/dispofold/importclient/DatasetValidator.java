@@ -196,7 +196,8 @@ public final class DatasetValidator {
             if (p.shiftMix() != null && !validMix(p.shiftMix(), list(p.areaIds()))) {
                 error("import.badShiftMix", "personId", p.id());
             }
-            if (p.usualLengths() != null && (!app.dispofold.model.DutyHistory.LENGTH_BOUNDS.containsAll(p.usualLengths())
+            if (p.usualLengths() != null && (p.usualLengths().stream()
+                    .anyMatch(v -> v == null || !app.dispofold.model.DutyHistory.LENGTH_BOUNDS.contains(v))
                     || new HashSet<>(p.usualLengths()).size() != p.usualLengths().size())) {
                 error("import.usualLengths", "personId", p.id(), "lengths", p.usualLengths().toString());
             }
