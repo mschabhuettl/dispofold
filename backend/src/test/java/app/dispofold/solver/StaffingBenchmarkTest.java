@@ -112,6 +112,17 @@ class StaffingBenchmarkTest {
                 rules = rules.withUsualLengthPercent(usualLength);
             }
             input = new PlanningInput(input.dataset(), input.period(), rules, input.assignments());
+            // a group with usual lengths set: the people with the largest contracts, the most 12 hours first
+            java.util.List<String> group = usualGroup(input, Integer.getInteger("solver.staffing.usualGroup", 20));
+            String usualSet = System.getProperty("solver.staffing.usualSet", "");
+            if (!usualSet.isBlank()) {
+                java.util.List<Integer> set = java.util.Arrays.stream(usualSet.split("_")).map(Integer::valueOf).toList();
+                app.dispofold.model.Dataset d = input.dataset();
+                input = new PlanningInput(new app.dispofold.model.Dataset(d.format(), d.version(), d.source(), d.areas(),
+                        d.shifts(), d.demand(), d.holidays(), d.absenceTypes(), d.people().stream()
+                                .map(p -> group.contains(p.id()) ? p.withUsualLengths(set) : p).toList(),
+                        d.restrictions(), d.history(), d.periods()), input.period(), input.rules(), input.assignments());
+            }
             TimefoldPlanningFacade facade = new TimefoldPlanningFacade();
             com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper()
                     .registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
@@ -155,12 +166,82 @@ class StaffingBenchmarkTest {
                 LOG.infof("BOUND %s moves %d seed %d: %s", name.trim(), moves, seed, BoundArea.report(solved));
             }
             LOG.infof("TARGET %s moves %d seed %d: %s", name.trim(), moves, seed, target(solved));
+            LOG.infof("GROUP %s seed %d set %s: %s", name.trim(), seed, usualSet.isBlank() ? "none" : usualSet,
+                    groupLine(solved, facade.analyze(solved), group));
             LOG.infof("STAFFING %s moves %d seed %d weights %s tolerance %s habit months %s usual length %s:"
                     + " %s; %s; %s, wall %d s", name.trim(), moves, seed, weights, tolerance, habitMonths, usualLength,
                     line(solved, facade.analyze(solved)),
                     PlanMetrics.of(input, result.assignments()), PlanMetrics.staffing(solved),
                     result.elapsedMillis() / 1000);
         }
+    }
+
+    /** The people with a duty history, by weekly hours and then by their share of 12-hour duties, the first n. */
+    static java.util.List<String> usualGroup(PlanningInput input, int n) {
+        return input.dataset().people().stream().filter(p -> p.dutyHistory() != null && p.dutyHistory().duties() > 0)
+                .sorted(java.util.Comparator.comparingDouble((app.dispofold.model.Person p) -> -p.weeklyHours())
+                        .thenComparingDouble(p -> -twelveShare(p.dutyHistory()))
+                        .thenComparing(app.dispofold.model.Person::id))
+                .limit(n).map(app.dispofold.model.Person::id).toList();
+    }
+
+    static double twelveShare(DutyHistory h) {
+        int twelve = 0;
+        for (java.util.Map.Entry<String, Integer> e : h.hoursOrEmpty().entrySet()) {
+            if (Double.parseDouble(e.getKey()) >= 12) {
+                twelve += e.getValue();
+            }
+        }
+        return (double) twelve / Math.max(1, h.duties());
+    }
+
+    /**
+     * The group's duties by length class (under 8, 8-10, 10-12, 12+), its hours against the target and the scaled
+     * target (mean, smallest), its nights per person against the others', and the duties of 12 hours and more of the
+     * others.
+     */
+    static String groupLine(PlanningInput solved, app.dispofold.model.PlanAnalysis analysis,
+            java.util.List<String> group) {
+        java.util.Map<String, Integer> minutes = new java.util.HashMap<>();
+        for (app.dispofold.model.ShiftType t : solved.dataset().shifts()) {
+            int m = (int) java.time.Duration.between(t.start(), t.end()).toMinutes();
+            minutes.put(t.id(), m <= 0 ? m + 1440 : m);
+        }
+        int[] classes = new int[4];
+        int othersTwelve = 0;
+        for (app.dispofold.model.PlanAssignment a : solved.assignments()) {
+            Integer m = minutes.get(a.shiftId());
+            if (m == null || !a.date().getMonth().equals(solved.period().month().getMonth())) {
+                continue;
+            }
+            int c = DutyHistory.lengthClass(m);
+            if (group.contains(a.personId())) {
+                classes[c]++;
+            } else if (c == 3) {
+                othersTwelve++;
+            }
+        }
+        double sumT = 0, minT = Double.MAX_VALUE, sumS = 0, minS = Double.MAX_VALUE, nightsG = 0, nightsO = 0;
+        int g = 0, o = 0;
+        for (app.dispofold.model.PersonStats p : analysis.people()) {
+            double have = p.plannedHours() + p.creditedHours();
+            if (group.contains(p.personId())) {
+                g++;
+                sumT += have - p.targetHours();
+                minT = Math.min(minT, have - p.targetHours());
+                sumS += have - p.scaledGoalHours();
+                minS = Math.min(minS, have - p.scaledGoalHours());
+                nightsG += p.nights();
+            } else {
+                o++;
+                nightsO += p.nights();
+            }
+        }
+        return String.format(java.util.Locale.ROOT, "people %d, duties <8 %d, 8-10 %d, 10-12 %d, 12+ %d, "
+                + "hours against target mean %.1f smallest %.1f, against scaled target mean %.1f smallest %.1f, "
+                + "nights per person %.2f (others %.2f), 12+ of the others %d", g, classes[0], classes[1], classes[2],
+                classes[3], sumT / Math.max(1, g), minT, sumS / Math.max(1, g), minS, nightsG / Math.max(1, g),
+                nightsO / Math.max(1, o), othersTwelve);
     }
 
     /**
