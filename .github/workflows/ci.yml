@@ -663,11 +663,12 @@ jobs:
           }
           # removes the registration machine-wide and for the given user hive (HKCU of the runner or HKU\<sid>)
           function Unregister([string[]]$also) {
-            foreach ($k in $keys + $also) { if (Test-Path $k) { Remove-Item $k -Recurse -Force; "registration removed: $k" } }
-            foreach ($k in $keys + $also) { if ((Get-ItemProperty $k -ErrorAction SilentlyContinue).pv) { throw "WebView2 still registered: $k" } }
+            $all = @($keys) + @($also | Where-Object { $_ })
+            foreach ($k in $all) { if (Test-Path $k) { Remove-Item $k -Recurse -Force; "registration removed: $k" } }
+            foreach ($k in $all) { if ((Get-ItemProperty $k -ErrorAction SilentlyContinue).pv) { throw "WebView2 still registered: $k" } }
           }
           function Registered([string[]]$also) {
-            ($keys + $also | ForEach-Object { (Get-ItemProperty $_ -ErrorAction SilentlyContinue).pv } | Where-Object { $_ }) -join ' '
+            (@($keys) + @($also | Where-Object { $_ }) | ForEach-Object { (Get-ItemProperty $_ -ErrorAction SilentlyContinue).pv } | Where-Object { $_ }) -join ' '
           }
           $fails = @()
 
@@ -727,6 +728,23 @@ jobs:
           "WebView2 registered now (machine or the user's): [$reg]"
           if ($out -notmatch 'setup exit code 0' -or $out -notmatch 'program: True' -or -not $reg) { $fails += 'standard user' }
 
+          Write-Host '--- WebView2 cannot be installed (the policy of Edge Update forbids it, as an administrator)'
+          # the setup must stop and say why: a line on the console and in Dispofold-setup.log in the temporary folder
+          $policy = 'HKLM:\SOFTWARE\Policies\Microsoft\EdgeUpdate'
+          New-Item -Force $policy | Out-Null
+          Set-ItemProperty $policy -Name "Install$id" -Value 0 -Type DWord
+          Unregister
+          $log = Join-Path ([IO.Path]::GetTempPath()) 'Dispofold-setup.log'
+          Remove-Item $log -ErrorAction SilentlyContinue
+          $p = Start-Process -Wait -PassThru .\Dispofold-0.0.0-windows-setup.exe -ArgumentList '/S' `
+            -RedirectStandardOutput "$env:RUNNER_TEMP\setup.out" -RedirectStandardError "$env:RUNNER_TEMP\setup.err"
+          Remove-ItemProperty $policy -Name "Install$id"
+          $console = (Get-Content -Raw "$env:RUNNER_TEMP\setup.out", "$env:RUNNER_TEMP\setup.err" -ErrorAction SilentlyContinue) -join ''
+          $written = Get-Content -Raw $log -ErrorAction SilentlyContinue
+          "setup exit code $($p.ExitCode); program: $(Test-Path "$dir\dispofold.exe")"
+          "console: [$console]"; "${log}: [$written]"
+          if ($p.ExitCode -ne 3) { $fails += "exit code $($p.ExitCode), not 3, without WebView2" }
+          if ($written -notmatch 'WebView2' -or $console -notmatch 'WebView2') { $fails += 'no line on the console and in the log without WebView2' }
           if ($fails) { throw "silent install without WebView2 failed: $($fails -join ', ')" }
 
   msix-test:
