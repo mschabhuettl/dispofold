@@ -71,7 +71,7 @@ test('the counts per area of the information as one table, a line that does not 
   assert.deepEqual(table.columns.map((c) => c.label), AREA_TABLE.labels);
   assert.deepEqual(table.rows.map((r) => table.columns.map((c) => r[c.key] ?? '')), [
     ['AN', '12', '3', '5', '9', '', '', '', ''],
-    ['DR', '0', '1', '', '', 'MON 2/2', '174', '0', '0'],
+    ['DR', '0', '1', '', '', 'MON 1-2/2', '174', '0', '0'],
   ]);
   assert.equal(table.months, '12');
   assert.deepEqual(table.lines, lines.slice(4));

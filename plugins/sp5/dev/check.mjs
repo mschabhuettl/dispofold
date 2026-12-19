@@ -499,15 +499,16 @@ export default async function run({ base, browser, check, shots }) {
   check('no warnings in the report: they have their own fold', await page.locator('#sp5-details-report #sp5-warnings').count() === 0);
   await page.click('#sp5-details-warnings summary');
   await page.waitForSelector('#sp5-warnings li'); // (the fold fills when it opens)
-  check('Zu prüfen: what someone has to act on or decide', (await page.$$eval('#sp5-warnings li', (lis) => lis.map((li) => li.textContent.slice(0, 22)).join('|')))
-    === 'Gruppe ohne Zuordnung:|Mitarbeiter E1002 hat k|2 Mitarbeiter ohne Ber', await text(page, '#sp5-warnings'));
+  check('Zu prüfen: what someone has to act on or decide', (await page.$$eval('#sp5-warnings li', (lis) => lis.map((li) => li.textContent.slice(0, 21)).join('|')))
+    === 'Gruppe ohne Zuordnung|Mitarbeiter E1002 hat|2 Mitarbeiter ohne Be', await text(page, '#sp5-warnings'));
   await page.click('#sp5-details-info summary');
   await page.waitForSelector('#sp5-info-areas tbody tr');
   const areaRows = () => page.$$eval('#sp5-info-areas tbody tr', (trs) => trs.map((tr) => [...tr.cells].map((c) => c.textContent).join('|')).join(' / '));
-  check('the counts per area as one table', (await areaRows()) === 'AN|12|3|5|9|MON 4/4, SAT 2/2|900|4|0 / DR|0|1||||||', await areaRows());
+  check('the counts per area as one table', (await areaRows()) === 'AN|12|3|5|9|MON 3-4/4, SAT 2-2/2|900|4|0 / DR|0|1||||||', await areaRows());
   check('the months of the table named', (await text(page, '#sp5-info-areas-caption'))?.includes('12 Monaten'), await text(page, '#sp5-info-areas-caption'));
   check('the other lines below it, in today\'s words', (await page.$$eval('#sp5-info li', (lis) => lis.map((li) => li.textContent).join('|')))
-    .endsWith("7 Einschränkungen 'nur von Hand' ergänzt") && (await page.locator('#sp5-info li').count()) === 4, await text(page, '#sp5-info'));
+    .endsWith("7 Einschränkungen 'nur von Hand' ergänzt") && (await page.locator('#sp5-info li').count()) === 5
+    && (await text(page, '#sp5-info'))?.includes('(wie die Meldung '), await text(page, '#sp5-info'));
   check('no word Warnung in the information', !/Warnung/.test(await page.textContent('#sp5-details-info')));
   // sorting: the bedarf rows by duties, by mouse, then the other way with the keyboard
   const duties = () => page.$$eval('#sp5-type-bedarf tbody tr td:nth-child(3)', (tds) => tds.map((x) => x.textContent).join(','));

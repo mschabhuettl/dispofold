@@ -24,6 +24,10 @@ export const WARNING_KINDS = [
   ['check', '2 Mitarbeiter ohne Bereich aus Gruppen haben in den 12 Monaten davor zugeordnete Schichten gearbeitet'], // 2059, more than 0
   ['check', 'Korrektur für E1004 übersprungen: Mitarbeiter nicht im Datensatz'], // Corrections.java
   ['check', 'Korrektur E1005 exclude übersprungen: kein Wahrheitswert'], // Corrections.java
+  ['check', 'Korrektur E1006 weeklyHours übersprungen: keine Zahl'], // Corrections.java
+  ['check', 'Korrektur demand übersprungen: unbekannter Bereich'], // Corrections.java
+  ['check', '1 Sonderdienste 2027-01-01..2027-01-31 (5SPSHI) ohne Schicht nicht übernommen'], // 1753
+  ['check', '3 Dienste 2027-01-01..2027-01-31 an Tagen mit ganztägiger Abwesenheit nicht übernommen'], // 1851
   ['check', 'Eine Warnung, die es heute noch nicht gibt'], // unknown: to check, so that nothing new is hidden
   // information about the run
   ["info", "Schicht ohne Bereich ignoriert: SP5-Id 41, Kürzel 'T1'"], // 529
@@ -39,12 +43,13 @@ export const WARNING_KINDS = [
   ['info', "Dienste auf ignorierten Schichten im 2027-01: 4 Tage, 32.0 Stunden als Abwesenheit 'EXT' übernommen"], // 1035
   ['info', '2 halbe Feiertage (5HOLID INTERVAL) nicht als Feiertag übernommen'], // 1099
   ['info', 'Bereich AN: am 2027-01-06 kein Bedarf in SP5, es gilt der Wochentagsbedarf'], // 1316
-  ['info', 'Bedarf im Bereich AN, Spitze je Tagestyp aus der Historie/aus SP5: MON 4/4, SAT 2/2; 900 Dienste in den 12 Monaten davor gezählt, davon 4 von Mitarbeitern, die nicht übernommen werden; 0 nicht gezählt (ausgeschlossene Gruppe)'], // 1526
+  ['info', 'Bedarf im Bereich AN, Spitze je Tagestyp aus der Historie/aus SP5: MON 3-4/4, SAT 2-2/2; 900 Dienste in den 12 Monaten davor gezählt, davon 4 von Mitarbeitern, die nicht übernommen werden; 0 nicht gezählt (ausgeschlossene Gruppe)'], // 1526
   ['info', 'Bedarf aus der Historie: Median je Bereich und Tagestyp über die 12 Monate davor'], // 1535
   ['info', 'Bedarf aus SP5 (5SHDEM, 5SPDEM); die Historie nur zum Vergleich'], // 1538
   ['info', "Schicht 'U' ignoriert: 30 Dienste, 240.0 Stunden in den 12 Monaten davor"], // 1585, ignoreShifts
   ['info', 'Schichten ohne Bereich: 2 Schichten, 60 Dienste, 480.0 Stunden in den 12 Monaten davor'], // 1596
   ['info', 'Verworfene Dienste 2026-01-01..2026-12-31, Schicht nicht zugeordnet: 30 (240.0 Stunden)'], // 1651 to 1672
+  ['info', "Verworfene Dienste 2026-01-01..2026-12-31: zusammen 30 Dienste übernommener Mitarbeiter auf Schichten, die nicht übernommen werden (wie die Warnung '... Dienste 2026-01-01..2026-12-31 mit nicht zugeordneter Schicht ignoriert')"], // 1668
   ['info', 'Bereich AN: 12 Mitarbeiter mit Diensten in den 12 Monaten davor ohne den Bereich aus Gruppen, 3 mit dem Bereich aus Gruppen ohne Dienst darin'], // 2053
   ['info', '0 Mitarbeiter ohne Bereich aus Gruppen haben in den 12 Monaten davor zugeordnete Schichten gearbeitet'], // 2059, 0
   ['info', 'Bereiche aus Diensten (mindestens 10): 2 Bereiche ergänzt, davon für 1 Mitarbeiter ohne Bereich aus Gruppen, die damit übernommen werden'], // 2104
@@ -66,11 +71,11 @@ export const AREA_TABLE = {
     'Bereich AN: 12 Mitarbeiter mit Diensten in den 12 Monaten davor ohne den Bereich aus Gruppen, 3 mit dem Bereich aus Gruppen ohne Dienst darin',
     'Bereich DR: 0 Mitarbeiter mit Diensten in den 12 Monaten davor ohne den Bereich aus Gruppen, 1 mit dem Bereich aus Gruppen ohne Dienst darin',
     'Schichten im Bereich AN: 5 Mitarbeiter mit keinem Dienst in mindestens einer Schicht des Bereichs in den 12 Monaten davor, 9 Paare aus Mitarbeiter und Schicht',
-    'Bedarf im Bereich DR, Spitze je Tagestyp aus der Historie/aus SP5: MON 2/2; 174 Dienste in den 12 Monaten davor gezählt, davon 0 von Mitarbeitern, die nicht übernommen werden; 0 nicht gezählt (ausgeschlossene Gruppe)',
+    'Bedarf im Bereich DR, Spitze je Tagestyp aus der Historie/aus SP5: MON 1-2/2; 174 Dienste in den 12 Monaten davor gezählt, davon 0 von Mitarbeitern, die nicht übernommen werden; 0 nicht gezählt (ausgeschlossene Gruppe)',
     'Bereich AN: 12 Mitarbeiter mit Diensten in den 12 Monaten davor', // shortened: not the form of the table
     'Stundenkonto und offene Ersatzruhetage werden aus SP5 nicht übernommen (0)',
   ],
   labels: ['Bereich', 'Mit Diensten, ohne den Bereich aus Gruppen',
     'Mit dem Bereich aus Gruppen, ohne Dienst', 'Mit keinem Dienst in einer Schicht des Bereichs', 'Paare aus Mitarbeiter und Schicht',
-    'Bedarf: Spitze je Tagestyp (Historie/Schichtplaner 5)', 'Dienste gezählt', 'Davon nicht übernommener Mitarbeiter', 'Nicht gezählt (ausgeschlossene Gruppe)'],
+    'Bedarfsspitze je Tagestyp (Historie von-bis/Schichtplaner 5)', 'Dienste gezählt', 'Davon nicht übernommener Mitarbeiter', 'Nicht gezählt (ausgeschlossene Gruppe)'],
 };

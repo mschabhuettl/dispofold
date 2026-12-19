@@ -64,9 +64,9 @@ Alle Beispiele sind erfunden: die Bereiche und Codes (`AN`, `DR`, `A1`, `R1` usw
 
    Die Zählerstände und sonstigen Hinweise stehen zugeklappt unter **Auskunft zum Lauf**, die Zahlen je Bereich als
    Tabelle. Zu tun ist dort nichts; die Spalten „Mit Diensten, ohne den Bereich aus Gruppen“ und „Mit dem Bereich aus
-   Gruppen, ohne Dienst“ zeigen, ob Gruppen und Zuordnung zu dem passen, was die Leute tatsächlich arbeiten.
-   - „Bedarf im Bereich …“: die Spitzen aus der Historie je Tagestyp; ein Bereich mit lauter `0-0` bekommt
-     keinen Bedarf.
+   Gruppen, ohne Dienst“ zeigen, ob Gruppen und Zuordnung zu dem passen, was die Leute tatsächlich arbeiten. Die
+   Spalte „Bedarfsspitze je Tagestyp“ zeigt die Spitzen aus der Historie; ein Bereich mit lauter `0-0` bekommt keinen
+   Bedarf.
 4. Dann die Zeilen des Berichts nach Art: **Personen**, **Bereiche der Personen**, **Schichten der Personen**,
    **Wochenstunden**, **Verworfene Dienste** und, sobald es Korrekturen gibt, **Korrekturen**.
 

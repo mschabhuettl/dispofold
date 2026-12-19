@@ -142,7 +142,7 @@ export const TEXTS = {
   'plugin.sp5.info.col.idle': 'Mit dem Bereich aus Gruppen, ohne Dienst',
   'plugin.sp5.info.col.few': 'Mit {few} in einer Schicht des Bereichs',
   'plugin.sp5.info.col.pairs': 'Paare aus Mitarbeiter und Schicht',
-  'plugin.sp5.info.col.peaks': 'Bedarf: Spitze je Tagestyp (Historie/Schichtplaner 5)',
+  'plugin.sp5.info.col.peaks': 'Bedarfsspitze je Tagestyp (Historie von-bis/Schichtplaner 5)',
   'plugin.sp5.info.col.counted': 'Dienste gezählt',
   'plugin.sp5.info.col.notTaken': 'Davon nicht übernommener Mitarbeiter',
   'plugin.sp5.info.col.excluded': 'Nicht gezählt (ausgeschlossene Gruppe)',

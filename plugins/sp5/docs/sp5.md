@@ -138,7 +138,7 @@ Den ganzen Weg mit Bericht, Zuordnung und Vergleich beschreibt [Ablauf](plugin-s
 ## Abwesenheiten auf Diensttagen
 
 In Schichtplaner 5 bleibt ein geplanter Dienst stehen, wenn an seinem Tag eine ganztägige Abwesenheit
-eingetragen wird. Die Erweiterung übernimmt solche Dienste nicht (der Bericht nennt sie, dazu eine Zeile unter **Auskunft zum Lauf**) und gibt
+eingetragen wird. Die Erweiterung übernimmt solche Dienste nicht (der Bericht nennt sie, dazu eine Meldung unter **Zu prüfen**) und gibt
 an der Abwesenheit auch keine Stunden mit. Die Gutschrift „Stunden des geplanten Dienstes“ einer Abwesenheitsart
 (Seite Stammdaten) gilt deshalb nur für Abwesenheiten, die nach der Planung in Dispofold eingetragen werden;
 übernommene Abwesenheiten zählen mit Wochenstunden / 5, und die Personenseite sagt das. Die Erweiterung lässt die

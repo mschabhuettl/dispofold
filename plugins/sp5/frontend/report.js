@@ -34,7 +34,7 @@ const select = (id, label, all, options, onchange) => h('div.field', {}, h('labe
 const sorted = (values) => [...new Set(values)].sort((a, b) => a.localeCompare(b, 'de', { numeric: true }));
 
 // the export program's words shown with today's (the file keeps them, for the comparison byte for byte)
-const today = (w) => w.replaceAll('nur auf Anfrage', 'nur von Hand');
+const today = (w) => w.replaceAll('nur auf Anfrage', 'nur von Hand').replaceAll('wie die Warnung ', 'wie die Meldung ');
 
 /** The warnings of a run that are to check, in their own fold above the report; without any, a sentence that says so. */
 export function renderWarnings(root, report) {
@@ -57,8 +57,8 @@ export function renderInfo(root, report) {
     sorted([...(report.rows ?? []).flatMap(rowAreas), ...table.rows.map((r) => r.area)]).map((a) => [a, a]), apply);
   const body = h('tbody', {});
   const areas = table.rows.length ? h('div', {},
-    table.months ? h('p', { id: 'sp5-info-areas-caption' }, t('plugin.sp5.info.areas', { months: Number(table.months) })) : '',
-    h('table.data', { id: 'sp5-info-areas', 'aria-labelledby': table.months ? 'sp5-info-areas-caption' : null },
+    Number(table.months) > 0 ? h('p', { id: 'sp5-info-areas-caption' }, t('plugin.sp5.info.areas', { months: Number(table.months) })) : '',
+    h('table.data', { id: 'sp5-info-areas', 'aria-labelledby': Number(table.months) > 0 ? 'sp5-info-areas-caption' : null },
       h('thead', {}, h('tr', {}, table.columns.map((c) => h('th', { scope: 'col' }, c.label)))), body)) : '';
   const list = h('ul', { id: 'sp5-info' });
   function apply() {

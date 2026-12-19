@@ -73,13 +73,15 @@ const WARNINGS = [
   'Mitarbeiter E1002 hat keine Wochenstunden (CALCBASE 1) und wird nicht übernommen',
   'Schicht ohne Bereich ignoriert: SP5-Id 41, Kürzel \'T1\'',
   'Bedarf aus der Historie: Median je Bereich und Tagestyp über die 12 Monate davor',
-  'Bedarf im Bereich AN, Spitze je Tagestyp aus der Historie/aus SP5: MON 4/4, SAT 2/2; 900 Dienste in den 12 Monaten davor gezählt, '
+  'Bedarf im Bereich AN, Spitze je Tagestyp aus der Historie/aus SP5: MON 3-4/4, SAT 2-2/2; 900 Dienste in den 12 Monaten davor gezählt, '
     + 'davon 4 von Mitarbeitern, die nicht übernommen werden; 0 nicht gezählt (ausgeschlossene Gruppe)',
   'Stundenkonto und offene Ersatzruhetage werden aus SP5 nicht übernommen (0)',
   'Bereich AN: 12 Mitarbeiter mit Diensten in den 12 Monaten davor ohne den Bereich aus Gruppen, 3 mit dem Bereich aus Gruppen ohne Dienst darin',
   'Bereich DR: 0 Mitarbeiter mit Diensten in den 12 Monaten davor ohne den Bereich aus Gruppen, 1 mit dem Bereich aus Gruppen ohne Dienst darin',
   '2 Mitarbeiter ohne Bereich aus Gruppen haben in den 12 Monaten davor zugeordnete Schichten gearbeitet',
   'Schichten im Bereich AN: 5 Mitarbeiter mit keinem Dienst in mindestens einer Schicht des Bereichs in den 12 Monaten davor, 9 Paare aus Mitarbeiter und Schicht',
+  'Verworfene Dienste 2026-01-01..2026-12-31: zusammen 30 Dienste übernommener Mitarbeiter auf Schichten, die nicht übernommen werden '
+    + '(wie die Warnung \'... Dienste 2026-01-01..2026-12-31 mit nicht zugeordneter Schicht ignoriert\')',
   'Schichten aus Diensten (mindestens 3): 7 Einschränkungen \'nur auf Anfrage\' ergänzt',
 ];
 // with one month of history (invented): nothing to check
