@@ -143,8 +143,10 @@ class Sp5PluginTest {
                 .body("options.areasFromHistory", equalTo(null)).body("options.shiftsFromHistory", equalTo(null))
                 .body("options.demand", equalTo("history")).body("options.mixMinDuties", equalTo(10))
                 .body("options.shiftMix", equalTo(true)).body("options.hiddenShiftsMonths", equalTo(3))
-                .body("options.recentMonths", equalTo(3)).body("options.nightsFair", equalTo(false))
-                // Dispofold's own: new settings take the history with the groups as a reserve
+                .body("options.nightsFair", equalTo(false))
+                // Dispofold's own: new settings take the history with the groups as a reserve, and areas without a
+                // duty in the last 6 months (the program: 3) by hand
+                .body("options.recentMonths", equalTo(6))
                 .body("options.areaSource", equalTo("reserve")).body("options.historyAreaDuties", equalTo(3));
     }
 
@@ -193,7 +195,7 @@ class Sp5PluginTest {
                 .body("code", equalTo("files.notFound"));
         json().body(settings("ordner")).put("/api/plugins/sp5/einstellungen").then().statusCode(200)
                 .body("path", equalTo("ordner")).body("options.historyMonths", equalTo(1))
-                .body("options.recentMonths", equalTo(3));
+                .body("options.recentMonths", equalTo(6));
     }
 
     @Test
