@@ -1,0 +1,171 @@
+package app.dispofold.plugins.sp5;
+
+import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import javax.sql.DataSource;
+import jakarta.inject.Inject;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import app.dispofold.store.Store;
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.TestProfile;
+import io.quarkus.test.security.TestSecurity;
+import io.restassured.http.ContentType;
+
+/**
+ * The demand of chosen areas from the source again ("demandFromSource" in the run and in its import): after the
+ * demand of Annahme (A) and Disposition (B) was changed in Dispofold and a person excluded, a take-over that chooses
+ * only B gives B the demand of the history and keeps A's change and the exclusion, with and without keeping the
+ * changes made in Dispofold; without the choice both changes stay. Folder and mapping of {@link Sp5NewAreaRunTest}.
+ */
+@QuarkusTest
+@TestProfile(Sp5Profile.class)
+@TestSecurity(user = "planer", roles = "planner")
+class Sp5DemandFromSourceTest {
+
+    static final String MONTH = "\"month\":\"2027-01\",\"to\":null";
+
+    @Inject
+    Store store;
+
+    @Inject
+    ObjectMapper mapper;
+
+    @Inject
+    DataSource dataSource;
+
+    @BeforeAll
+    static void folder() throws Exception {
+        Files.createDirectories(Sp5NewAreaRunTest.FOLDER);
+        app.dispofold.plugins.sp5.port.Sp5NewAreaTest.folder(Sp5NewAreaRunTest.FOLDER);
+    }
+
+    /** The plugin on with the folder; taken over once; then A and B edited and a person excluded in Dispofold. */
+    @BeforeEach
+    void takenOverAndChanged() throws Exception {
+        Sp5NewAreaRunTest.prepare(dataSource, store, mapper);
+        ObjectNode s = (ObjectNode) mapper.readTree(given().get("/api/plugins/sp5/einstellungen").then()
+                .statusCode(200).extract().asString());
+        ((ObjectNode) s.get("options")).put("newAreaMonths", 0);
+        given().contentType(ContentType.JSON).body(s).put("/api/plugins/sp5/einstellungen").then().statusCode(200);
+        takeOver("{" + MONTH + "}", "replace=true");
+        fromHistory = rules("DR");
+        // A: another maximum in a rule with a minimum; B: a rule with minimum 1 added; a person excluded
+        JsonNode all = dataset().path("demand");
+        int index = -1;
+        for (int i = 0; i < all.size() && index < 0; i++) {
+            if (all.get(i).path("areaId").asText().equals("AN") && all.get(i).path("min").asInt() > 0) {
+                index = i;
+            }
+        }
+        assertThat(index).isNotNegative();
+        given().contentType(ContentType.JSON).header("If-Match", String.valueOf(revision()))
+                .body(((ObjectNode) all.get(index).deepCopy()).put("max", 7)).put("/api/dataset/demand/" + index)
+                .then().statusCode(200);
+        given().contentType(ContentType.JSON).header("If-Match", String.valueOf(revision()))
+                .body(Map.of("areaId", "DR", "days", List.of("MON", "TUE", "WED", "THU", "FRI"), "from", "07:00",
+                        "to", "19:00", "min", 1))
+                .post("/api/dataset/demand").then().statusCode(200);
+        person = dataset().path("people").get(0).path("id").asText();
+        given().contentType(ContentType.JSON).header("If-Match", String.valueOf(revision())).body("true")
+                .put("/api/dataset/people/" + person + "/excluded").then().statusCode(200);
+        editedA = rules("AN");
+        editedB = rules("DR");
+        assertThat(editedA).anyMatch(r -> r.endsWith(" max 7"));
+        assertThat(editedB).isNotEqualTo(fromHistory);
+    }
+
+    List<String> fromHistory;
+    List<String> editedA;
+    List<String> editedB;
+    String person;
+
+    @Test
+    void withoutTheChoiceBothChangesStay() throws Exception {
+        for (String query : List.of("keep=true", "replace=true")) {
+            takeOver("{" + MONTH + "}", query);
+            assertThat(rules("AN")).as(query).isEqualTo(editedA);
+            assertThat(rules("DR")).as(query).isEqualTo(editedB);
+            assertThat(excluded()).as(query).isTrue();
+        }
+    }
+
+    @Test
+    void theChosenAreaTakesTheDemandOfTheHistoryKeepingTheChanges() throws Exception {
+        String chosen = "{" + MONTH + ",\"demandFromSource\":[\"DR\"]}";
+        // the dry run counts A's rules and the exclusion as kept, not B's
+        JsonNode run = post(chosen);
+        JsonNode preview = mapper.readTree(given().contentType(ContentType.JSON).body(importing(run))
+                .post("/api/import/plugin/sp5/preview").then().statusCode(200).extract().asString());
+        assertThat(preview.path("kept").asInt()).isEqualTo(2);
+        given().contentType(ContentType.JSON).body(importing(run)).post("/api/import/plugin/sp5?keep=true").then()
+                .statusCode(200);
+        assertThat(rules("AN")).isEqualTo(editedA);
+        assertThat(rules("DR")).isEqualTo(fromHistory);
+        assertThat(excluded()).isTrue();
+    }
+
+    @Test
+    void theChosenAreaTakesTheDemandOfTheHistoryWithoutKeepingTheChanges() throws Exception {
+        takeOver("{" + MONTH + ",\"demandFromSource\":[\"DR\"]}", "replace=true");
+        assertThat(rules("AN")).isEqualTo(editedA);
+        assertThat(rules("DR")).isEqualTo(fromHistory);
+        assertThat(excluded()).isTrue();
+    }
+
+    JsonNode post(String body) throws Exception {
+        return mapper.readTree(given().contentType(ContentType.JSON).body(body).post("/api/plugins/sp5/lauf").then()
+                .statusCode(200).extract().asString());
+    }
+
+    /** The import of a run: its request with its id. */
+    static ObjectNode importing(JsonNode run) {
+        return ((ObjectNode) run.path("request").deepCopy()).put("run", run.path("id").asText());
+    }
+
+    void takeOver(String body, String query) throws Exception {
+        given().contentType(ContentType.JSON).body(importing(post(body))).post("/api/import/plugin/sp5?" + query)
+                .then().statusCode(200);
+    }
+
+    JsonNode dataset() throws Exception {
+        return mapper.readTree(given().get("/api/dataset").then().statusCode(200).extract().asString());
+    }
+
+    long revision() {
+        return given().get("/api/dataset").then().extract().jsonPath().getLong("revision");
+    }
+
+    boolean excluded() throws Exception {
+        for (JsonNode p : dataset().path("people")) {
+            if (p.path("id").asText().equals(person)) {
+                return p.hasNonNull("excludedFrom");
+            }
+        }
+        return false;
+    }
+
+    /** The demand rules of an area in words, sorted: "MON,TUE  07:00-19:00 min 1 max 7". */
+    List<String> rules(String area) throws Exception {
+        List<String> rules = new ArrayList<>();
+        for (JsonNode r : dataset().path("demand")) {
+            if (r.path("areaId").asText().equals(area)) {
+                List<String> days = new ArrayList<>();
+                r.path("days").forEach(d -> days.add(d.asText()));
+                rules.add(String.join(",", days) + " " + r.path("date").asText("") + " " + r.path("from").asText()
+                        + "-" + r.path("to").asText() + " min " + r.path("min").asInt() + " max "
+                        + r.path("max").asText(""));
+            }
+        }
+        return rules.stream().sorted().toList();
+    }
+}
