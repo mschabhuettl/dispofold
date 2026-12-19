@@ -67,10 +67,35 @@ final class Demand {
 
     /**
      * The windows of {@link #startDayWindows(List)}; with {@code keepMinima} (Dispofold only) after midnight without
-     * losing a minimum.
+     * losing a minimum. Those windows all start at the last segment start before midnight, so the staffing they give
+     * can only fall from there: each minimum there is raised to the highest one after it (whoever is there later
+     * started before midnight), and a maximum lowered where it would leave no room for a higher minimum before it.
+     * demand.py takes the steps as they are, and loses a higher minimum early in the night or writes a window below 0.
      */
     static List<int[]> startDayWindows(List<int[]> profile, boolean keepMinima) {
-        return startDayWindows(profile);
+        if (!keepMinima || profile.stream().noneMatch(x -> x[0] >= TimeUtil.DAY)) {
+            return startDayWindows(profile);
+        }
+        int p = profile.stream().filter(x -> x[0] < TimeUtil.DAY).mapToInt(x -> x[0]).max()
+                .orElseThrow(() -> new Py.Raised("ValueError"));
+        List<int[]> steps = new ArrayList<>();
+        for (int[] x : profile) {
+            steps.add(x.clone());
+        }
+        int first = 0;
+        while (steps.get(first)[0] < p) {
+            first++;
+        }
+        for (int k = steps.size() - 2; k >= first; k--) {
+            steps.get(k)[2] = Math.max(steps.get(k)[2], steps.get(k + 1)[2]);
+        }
+        steps.get(first)[3] = Math.max(steps.get(first)[3], steps.get(first)[2]);
+        for (int k = first + 1; k < steps.size(); k++) {
+            int[] before = steps.get(k - 1);
+            int[] x = steps.get(k);
+            x[3] = Math.min(Math.max(x[3], x[2]), before[3] - (before[2] - x[2]));
+        }
+        return startDayWindows(steps);
     }
 
     /** Demand windows (from, to, min, max) for the staffing of duties that start on one day (see demand.py). */

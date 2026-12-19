@@ -5,6 +5,12 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
+- Import aus dem alten Planungsprogramm, Bedarf aus der Historie nach Mitternacht: War früh in der Nacht eine
+  höhere Mindestbesetzung als später, ging sie verloren, wenn die Höchstbesetzung später gleich blieb (etwa zwei bis
+  01:00, danach einer, an manchen Tagen auch danach zwei: geschrieben wurde 1 bis 2 für die ganze Nacht). Jetzt
+  bleibt die Mindestbesetzung, und die Höchstbesetzung danach sinkt so weit, wie es nötig ist. Auch steht eine höhere
+  Höchstbesetzung spät in der Nacht nicht mehr schon vor Mitternacht, und ein Bedarfsfenster mit Mindestbesetzung unter
+  0 entsteht nicht mehr. Die Kommandozeile rechnet wie das alte Programm.
 - Windows-Setup: Fehlt die WebView2-Laufzeit (etwa unter Windows Server), installiert das Setup sie jetzt auch still
   (`/S`, wie Chocolatey, winget und Softwareverteilung es starten) und ohne Adminrechte. Microsofts
   WebView2-Bootstrapper liegt dafür im Setup (etwa 2 MB); der Bau prüft seine Signatur gegen Microsofts
