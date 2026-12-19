@@ -289,14 +289,20 @@ class Sp5NewAreaRunTest {
     }
 
     @Test
-    void theCodesOfTheFolderGiveItsDutiesPerMonthAndTheNextOpenMonth() throws Exception {
-        JsonNode codes = post("zuordnung/codes", Sp5NewAreaTest.MAPPING);
+    void theMonthsOfTheFolderGiveItsDutiesPerMonthThePlannedOnesAndTheNextOpenMonth() throws Exception {
+        JsonNode months = mapper.readTree(given().get("/api/plugins/sp5/monate").then().statusCode(200).extract()
+                .asString());
         // every day of 2026 two duties of Annahme, from September two of Disposition on weekdays
-        assertThat(codes.path("months").size()).isEqualTo(12);
-        assertThat(codes.path("months").path("2026-01").asInt()).isEqualTo(62);
-        assertThat(codes.path("months").path("2026-12").asInt()).isEqualTo(62 + 2 * 22);
+        assertThat(months.path("months").size()).isEqualTo(12);
+        assertThat(months.path("months").path("2026-01").asInt()).isEqualTo(62);
+        assertThat(months.path("months").path("2026-12").asInt()).isEqualTo(62 + 2 * 22);
+        assertThat(months.path("planned").size()).isEqualTo(12);
         // planned through December: January 2027 is the next open month
-        assertThat(codes.path("nextOpen").asText()).isEqualTo("2027-01");
+        assertThat(months.path("nextOpen").asText()).isEqualTo("2027-01");
+        // the codes of the mapping no longer read the duty tables
+        JsonNode codes = post("zuordnung/codes", Sp5NewAreaTest.MAPPING);
+        assertThat(codes.has("months")).isFalse();
+        assertThat(codes.has("nextOpen")).isFalse();
     }
 
     /** The duties of an area in the history: the sum over its report rows Bedarf. */
