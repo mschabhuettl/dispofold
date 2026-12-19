@@ -518,7 +518,7 @@ public final class Corrections {
                 fields.contains("exitDate") ? p.exitDate() : t.exitDate(),
                 fields.contains("shiftMix") ? p.shiftMix() : t.shiftMix(),
                 fields.contains(EXCLUDED_FROM) ? p.excludedFrom() : t.excludedFrom(), t.areaSources(), t.areaStates(),
-                t.dutyHistory());
+                t.dutyHistory(), t.usualLengths());
     }
 
     /**

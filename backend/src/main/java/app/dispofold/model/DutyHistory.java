@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.YearMonth;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -47,6 +48,9 @@ public record DutyHistory(@JsonInclude(JsonInclude.Include.NON_NULL) Map<String,
     public int duties() {
         return hoursOrEmpty().values().stream().mapToInt(Integer::intValue).sum();
     }
+
+    /** The lower bound in hours of each length class, by its index (see {@link #lengthClass}; Person#usualLengths). */
+    public static final List<Integer> LENGTH_BOUNDS = List.of(0, 8, 10, 12);
 
     /** The length class of a duty: 0 under 8 hours, 1 from 8 to under 10, 2 from 10 to under 12, 3 from 12. */
     public static int lengthClass(int minutes) {

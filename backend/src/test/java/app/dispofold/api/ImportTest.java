@@ -70,6 +70,119 @@ class ImportTest {
     }
 
     @Test
+    void usualLengthsSetInDispofoldSurviveEveryImportAsLongAsThePersonStays() throws Exception {
+        // no source delivers them: no import may drop them, with or without keeping the changes
+        String dataset = mapper.writeValueAsString(TestData.dataset(java.time.YearMonth.of(2033, 12)));
+        given().contentType(ContentType.JSON).body(dataset).post("/api/import/dataset?replace=true").then()
+                .statusCode(200);
+        setUsualLengths("P0002", List.of(12));
+        given().contentType(ContentType.JSON).body(dataset).post("/api/import/dataset?keep=true").then()
+                .statusCode(200).body("notes.findAll { it.code == 'corrections.master' }.size()", equalTo(0));
+        given().get("/api/dataset").then().body("people.find { it.id == 'P0002' }.usualLengths", equalTo(List.of(12)))
+                .body("people.find { it.id == 'P0001' }.usualLengths", equalTo(null));
+        // "Trotzdem übernehmen": the changes since the import are replaced, the usual lengths stay
+        setUsualLengths("P0002", List.of(10, 12));
+        given().contentType(ContentType.JSON).body(dataset).post("/api/import/dataset?replace=true").then()
+                .statusCode(200);
+        given().get("/api/dataset").then().body("people.find { it.id == 'P0002' }.usualLengths",
+                equalTo(List.of(10, 12)));
+        // they are part of what was taken over: the next import has nothing to ask
+        given().contentType(ContentType.JSON).body(dataset).post("/api/import/dataset").then().statusCode(200);
+        given().get("/api/dataset").then().body("people.find { it.id == 'P0002' }.usualLengths",
+                equalTo(List.of(10, 12)));
+        // a dataset with its own value: that one
+        com.fasterxml.jackson.databind.node.ObjectNode own = (com.fasterxml.jackson.databind.node.ObjectNode) mapper
+                .readTree(dataset);
+        for (com.fasterxml.jackson.databind.JsonNode person : own.path("people")) {
+            if (person.path("id").asText().equals("P0002")) {
+                ((com.fasterxml.jackson.databind.node.ObjectNode) person).putArray("usualLengths").add(8);
+            }
+        }
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(own))
+                .post("/api/import/dataset?replace=true").then().statusCode(200);
+        given().get("/api/dataset").then().body("people.find { it.id == 'P0002' }.usualLengths", equalTo(List.of(8)));
+        // a person the import leaves out is gone, and so are her usual lengths when she comes back
+        com.fasterxml.jackson.databind.node.ObjectNode without = (com.fasterxml.jackson.databind.node.ObjectNode) mapper
+                .readTree(dataset);
+        removePerson(without, "P0002");
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(without))
+                .post("/api/import/dataset?replace=true").then().statusCode(200);
+        given().contentType(ContentType.JSON).body(dataset).post("/api/import/dataset?replace=true").then()
+                .statusCode(200);
+        given().get("/api/dataset").then().body("people.find { it.id == 'P0002' }.usualLengths", equalTo(null));
+    }
+
+    @Test
+    void usualLengthsAreLengthClassesByTheirLowerBound() throws Exception {
+        com.fasterxml.jackson.databind.node.ObjectNode d = mapper.valueToTree(TestData.dataset(
+                java.time.YearMonth.of(2034, 1)));
+        ((com.fasterxml.jackson.databind.node.ObjectNode) d.path("people").get(0)).putArray("usualLengths").add(9);
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(d))
+                .post("/api/import/dataset?replace=true").then().statusCode(400)
+                .body("errors.code", hasItem("import.usualLengths"));
+        ((com.fasterxml.jackson.databind.node.ObjectNode) d.path("people").get(0)).putArray("usualLengths").add(0).add(8)
+                .add(10).add(12);
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(d))
+                .post("/api/import/dataset?replace=true").then().statusCode(200);
+    }
+
+    @Test
+    void aPersonSavedWithoutUsualLengthsKeepsThemAndAnEmptySetClearsThem() throws Exception {
+        String dataset = mapper.writeValueAsString(TestData.dataset(java.time.YearMonth.of(2034, 2)));
+        given().contentType(ContentType.JSON).body(dataset).post("/api/import/dataset?replace=true").then()
+                .statusCode(200);
+        setUsualLengths("P0003", List.of(12));
+        com.fasterxml.jackson.databind.JsonNode d = mapper.readTree(given().get("/api/dataset").then().statusCode(200)
+                .extract().asString());
+        for (com.fasterxml.jackson.databind.JsonNode p : d.path("people")) {
+            if (p.path("id").asText().equals("P0003")) {
+                com.fasterxml.jackson.databind.node.ObjectNode body = ((com.fasterxml.jackson.databind.node.ObjectNode) p)
+                        .deepCopy();
+                body.remove("usualLengths");
+                body.put("weeklyHours", 30.0);
+                given().contentType(ContentType.JSON).header("If-Match", d.path("revision").asText()).body(body)
+                        .put("/api/dataset/people/P0003").then().statusCode(200);
+            }
+        }
+        given().get("/api/dataset").then().body("people.find { it.id == 'P0003' }.usualLengths", equalTo(List.of(12)))
+                .body("people.find { it.id == 'P0003' }.weeklyHours", equalTo(30.0f));
+        setUsualLengths("P0003", List.of());
+    }
+
+    /** Sets the person's usual lengths in Dispofold, as the person page does (empty: from the history again). */
+    private void setUsualLengths(String id, List<Integer> lengths) throws Exception {
+        com.fasterxml.jackson.databind.JsonNode d = mapper.readTree(given().get("/api/dataset").then().statusCode(200)
+                .extract().asString());
+        for (com.fasterxml.jackson.databind.JsonNode p : d.path("people")) {
+            if (p.path("id").asText().equals(id)) {
+                ((com.fasterxml.jackson.databind.node.ObjectNode) p).set("usualLengths", mapper.valueToTree(lengths));
+                given().contentType(ContentType.JSON).header("If-Match", d.path("revision").asText()).body(p)
+                        .put("/api/dataset/people/" + id).then().statusCode(200);
+            }
+        }
+        given().get("/api/dataset").then().body("people.find { it.id == '" + id + "' }.usualLengths",
+                equalTo(lengths.isEmpty() ? null : lengths));
+    }
+
+    /** The dataset without the person and everything of hers (restrictions, history, absences, wishes). */
+    private static void removePerson(com.fasterxml.jackson.databind.JsonNode node, String id) {
+        if (node.isArray()) {
+            java.util.Iterator<com.fasterxml.jackson.databind.JsonNode> it = node.elements();
+            while (it.hasNext()) {
+                com.fasterxml.jackson.databind.JsonNode e = it.next();
+                if (id.equals(e.path("personId").asText(null)) || (e.has("firstName") && id.equals(e.path("id")
+                        .asText()))) {
+                    it.remove();
+                } else {
+                    removePerson(e, id);
+                }
+            }
+        } else if (node.isObject()) {
+            node.elements().forEachRemaining(e -> removePerson(e, id));
+        }
+    }
+
+    @Test
     void theSickTypeMarkedInDispofoldSurvivesAnImportWithoutOneAndIsUnique() throws Exception {
         String dataset = mapper.writeValueAsString(TestData.dataset(java.time.YearMonth.of(2033, 9)));
         given().contentType(ContentType.JSON).body(dataset).post("/api/import/dataset?replace=true").then()

@@ -310,6 +310,61 @@ class PersonShiftsTest {
         assertThat(lengthCost(anyDuty)).isZero();
     }
 
+    @Test
+    void usualLengthsSetForThePersonReplaceTheHistoryAndEveryOtherLengthIsNew() {
+        // P0001 has only 10-hour duties in the history; set to 12 hours, the 12-hour AN-T is usual and the 10-hour
+        // AN-Z costs as a length new to the person
+        PlanningInput twelve = withUsualLengths(input(true), "P0001", List.of(12));
+        assertThat(lengthCost(twelve, onTwelve())).isZero();
+        assertThat(lengthCost(twelve, onTen())).isEqualTo(2);
+        // both set: both usual
+        PlanningInput both = withUsualLengths(input(true), "P0001", List.of(10, 12));
+        assertThat(lengthCost(both, onTwelve())).isZero();
+        assertThat(lengthCost(both, onTen())).isZero();
+        // a length the history had rarely is not rare once the lengths are set: it is new
+        DutyHistory tenWithTwelves = new DutyHistory(Map.of("AN-Z", 30, "AN-T", 2), Map.of("10", 30, "12", 2),
+                Map.of("2026-12", new DutyHistory(Map.of("AN-Z", 30, "AN-T", 2), Map.of("10", 30, "12", 2))));
+        PlanningInput ten = withUsualLengths(withHistory(input(true), "P0001", tenWithTwelves), "P0001", List.of(10));
+        assertThat(lengthCost(ten, onTwelve())).isEqualTo(2);
+        // without any history too
+        assertThat(lengthCost(withUsualLengths(input(false), "P0001", List.of(10)), onTwelve())).isEqualTo(2);
+        // the hit says the lengths are set
+        List<ConstraintHit> hits = new TimefoldPlanningFacade().explain(TimefoldPlanningFacadeTest.withAssignments(
+                ten, List.of(onTwelve())), "P0001").hits().stream()
+                .filter(h -> h.constraintId().equals(ConstraintCatalog.PERSON_LENGTHS)).toList();
+        assertThat(hits).singleElement().satisfies(h -> assertThat(h.params()).containsEntry("fixed", true)
+                .doesNotContainKey("rare"));
+        // the shifts the person did not work stay from the history
+        assertThat(staff(twelve, "P0001").getUnusualShifts()).isEqualTo(staff(input(true), "P0001")
+                .getUnusualShifts());
+    }
+
+    /** The input with these usual lengths for the person. */
+    static PlanningInput withUsualLengths(PlanningInput input, String id, List<Integer> lengths) {
+        Dataset d = input.dataset();
+        Dataset changed = new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), d.demand(),
+                d.holidays(), d.absenceTypes(), d.people().stream()
+                        .map(p -> p.id().equals(id) ? p.withUsualLengths(lengths) : p).toList(),
+                d.restrictions(), d.history(), d.periods());
+        return new PlanningInput(changed, input.period(), input.rules(), input.assignments());
+    }
+
+    /** P0001 on the 10-hour AN-Z on the 5th. */
+    private static app.dispofold.model.PlanAssignment onTen() {
+        return new app.dispofold.model.PlanAssignment("P0001", input(false).period().month().atDay(5), "AN-Z", false,
+                true);
+    }
+
+    /** What this duty costs under personLengths, in multiples of the rule's weight. */
+    private static long lengthCost(PlanningInput input, app.dispofold.model.PlanAssignment duty) {
+        PlanAnalysis analysis = new TimefoldPlanningFacade().analyze(TimefoldPlanningFacadeTest.withAssignments(input,
+                List.of(duty)));
+        var c = analysis.constraints().stream().filter(x -> x.id().equals(ConstraintCatalog.PERSON_LENGTHS))
+                .findFirst().orElseThrow();
+        assertThat(c.matches()).isLessThanOrEqualTo(1);
+        return -c.score() / c.weight();
+    }
+
     /** P0001 on the 12-hour AN-T on the 5th. */
     private static app.dispofold.model.PlanAssignment onTwelve() {
         return new app.dispofold.model.PlanAssignment("P0001", input(false).period().month().atDay(5), "AN-T", false,
