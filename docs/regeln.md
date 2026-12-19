@@ -1024,7 +1024,8 @@ bevorzugt, hat daran auf dem synthetischen Monat etwas geändert.
   ihres Bereichs gedeckt werden kann (Beginn an dem Tag, am Vor- oder am Folgetag). Deckt nur sie einen Teil eines
   Mindestbedarfs, etwa eine Schicht, die die Quelle neu eingeführt hat, bleibt sie wählbar, damit keine Lücke bleibt;
   dann kostet sie wie bisher bei `usualShifts`. Von Hand bleibt sie immer möglich; wo sie nur von Hand geht, erscheint
-  sie dann als Treffer von `onRequest`, und der Plan kennzeichnet den Dienst als „nur von Hand“. So bleiben
+  sie dann als Treffer von `onRequest`, und der Plan kennzeichnet den Dienst für Bearbeiter als „nur von Hand“ (wo
+  die Ausnahme sie wählbar lässt, gibt es weder Treffer noch Kennzeichen). So bleiben
   Schichten, die es nur für Ausnahmen gab, Ausnahmen, auch wenn sie einen Tausch mit gewohnten Diensten billiger
   machten. Eine Schicht ohne Anteil zählt nicht dazu.
 - **Startplan:** Der Startplan der Suche zählt eine seltene Schicht so, als deckte sie entsprechend weniger offenen
