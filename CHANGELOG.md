@@ -9,7 +9,11 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 als gewohnt, wenn mindestens 25 % der Dienste der Person in den letzten Monaten darin lagen. Bisher genügte ein
 einziger Dienst, etwa ein 12-Stunden-Dienst in Vertretung bei einer Kraft mit 10-Stunden-Diensten. Der Anteil ist in
 den Regeln einstellbar (`usualLengthPercent`, 0 bis 25 %; 0 zählt wie bisher). Bei weniger als 10 Diensten in der
-ganzen Historie bleibt es wie bisher. Von Hand ist jede Länge weiter möglich.
+ganzen Historie bleibt es wie bisher. Von Hand ist jede Länge weiter möglich. Eine seltene Länge kostet halb so viel
+wie eine, die die Person in diesen Monaten gar nicht hatte; die Seite der Person nennt beide getrennt.
+**Das Gewicht der Regel steht jetzt auf 50000 (bisher 100000), eine Länge, die die Person nicht hatte, zählt doppelt
+und kostet also wie bisher. Ein gespeichertes eigenes Gewicht dieser Regel wird beim Update einmal halbiert, aus
+demselben Grund.**
 **Offene, bereits geplante Monate gelten nach dem Update einmal als veraltet, weil die Regel anders zählt: Der Plan
 zeigt „Plan veraltet: neu planen“, Prüfen „neu planen (der Plan ist veraltet)“. Wer den Plan behalten will, muss
 nichts tun: Er bleibt, wie er ist, und lässt sich mit „Trotzdem abschließen“ abschließen und exportieren. Neu planen
