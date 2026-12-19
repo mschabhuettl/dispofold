@@ -223,8 +223,46 @@ public class Sp5Runs {
             s.put("ranAt", ranAt.toString());
             s.put("counts", counts);
             s.put("corrections", inputs.correctionsFile() != null);
+            s.put("previousMonth", previousMonth());
             s.put("current", current());
             return s;
+        }
+
+        /**
+         * The month before the first planning month when the folder has (almost) no duties in it, fewer than a tenth
+         * of the mean of the other months of the history (by the duty history of the people taken over): not planned
+         * there yet. With its duties and the month to choose, the one after the last month of the history with more.
+         * Null otherwise, and with less than 2 months of history.
+         */
+        private Map<String, Object> previousMonth() {
+            int history = request.path("options").path("historyMonths").asInt();
+            YearMonth first = months().get(0);
+            if (history < 2) {
+                return null;
+            }
+            Map<YearMonth, Long> duties = new java.util.TreeMap<>();
+            for (int i = history; i >= 1; i--) {
+                duties.put(first.minusMonths(i), 0L);
+            }
+            for (var p : dataset.people()) {
+                if (p.dutyHistory() != null && p.dutyHistory().months() != null) {
+                    p.dutyHistory().months().forEach((m, h) -> duties.computeIfPresent(YearMonth.parse(m),
+                            (k, n) -> n + h.shifts().values().stream().mapToLong(Integer::longValue).sum()));
+                }
+            }
+            YearMonth before = first.minusMonths(1);
+            double mean = duties.entrySet().stream().filter(e -> !e.getKey().equals(before))
+                    .mapToLong(Map.Entry::getValue).average().orElse(0);
+            if (mean == 0 || duties.get(before) * 10 >= mean) {
+                return null;
+            }
+            YearMonth planned = duties.entrySet().stream().filter(e -> e.getValue() * 10 >= mean)
+                    .map(Map.Entry::getKey).reduce((a, b) -> b).orElseThrow();
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("month", before.toString());
+            m.put("duties", duties.get(before));
+            m.put("suggested", planned.plusMonths(1).toString());
+            return m;
         }
 
         /** The areas no demand rule asks anyone for: nobody would be planned there. */

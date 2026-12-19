@@ -6,7 +6,7 @@
 // after Einlesen (the server says the run is no longer current) ask to read again first.
 import { addMonths, disclosure, folderPicker, guarded, h, info, monthLabel, t } from '../../../frontend/src/lib/plugin-api.js';
 import * as compare from './compare.js';
-import { blockerItems, firstItems, isObject, noDemandWhy, proposalCount, sectionList, takeEvery, unmatched, unmatchedText } from './model.js';
+import { blockerItems, firstItems, isObject, noDemandWhy, previousMonthText, proposalCount, sectionList, takeEvery, unmatched, unmatchedText } from './model.js';
 import * as report from './report.js';
 import { saving } from './expert.js';
 import { ID, TAKE_OVER, expertHref, monthFields, optionsText, orNoRun, problem, stepHref } from './shared.js';
@@ -325,7 +325,11 @@ function renderResult(root, ctx) {
     const shut = r.months.filter((m) => (knownMonths ?? []).some((x) => x.month === m && x.status === 'CLOSED'));
     if (!latest()) return undefined;
     const noDemand = reportData ? firstItems(reportData, r).find((i) => i.kind === 'noDemand') : null;
+    const before = previousMonthText(r);
     root.append(h('div', { id: 'sp5-run-summary' },
+      // the month before not planned in the folder yet: first, it explains what follows
+      before ? h('div.alert', { id: 'sp5-previous-month', role: 'note' }, h('p', {}, before),
+        h('p', {}, h('a', { href: stepHref('monat') }, t('plugin.sp5.previousMonth.toMonth')))) : '',
       reportData ? report.verdict(reportData, r) : '',
       noDemand ? noDemandNote(noDemand, r) : '',
       h('p', {}, h('strong', {}, t('plugin.sp5.run.done', { time: timeOf(r) })), ' ', t('plugin.sp5.run.months', { months: r.months.map(monthLabel).join(', ') })),

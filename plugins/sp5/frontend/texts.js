@@ -136,6 +136,8 @@ export const TEXTS = {
   'plugin.sp5.report.then': 'Danach die {warnings|Warnung|Warnungen} in der Klappe „Warnungen“ darunter.',
   'plugin.sp5.report.first.noDemandAll': 'Für keinen Bereich gibt es einen Mindestbedarf, niemand würde eingeteilt',
   'plugin.sp5.report.first.noDemand': 'Für {count|Bereich|Bereiche} gibt es keinen Mindestbedarf, dort würde niemand eingeteilt: {areas}',
+  'plugin.sp5.previousMonth': 'Der Monat davor ({month}) hat im Ordner nur {duties|Dienst|Dienste} und ist dort wohl noch nicht geplant. Üblich ist, als ersten Planungsmonat den Monat nach dem letzten fertig geplanten zu wählen: {suggested}. Sonst fehlen die Dienste vom Tag davor, und Bedarf und neue Bereiche aus der Historie rechnen mit dem leeren Monat.',
+  'plugin.sp5.previousMonth.toMonth': 'Zum Schritt Monat einlesen',
   'plugin.sp5.noDemand.why.history': 'Der Mindestbedarf kommt aus der Historie ({months|Monat|Monate}): Dort war zu jeder Uhrzeit an mehr als der Hälfte der gleichen Tage (etwa aller Montage) niemand im Dienst.',
   'plugin.sp5.noDemand.why.sp5': 'Der Mindestbedarf kommt aus Schichtplaner 5, und dort ist dafür keiner eingetragen.',
   'plugin.sp5.noDemand.why.noHistory': 'Ohne Historie (Monate Historie: 0) kommt der Mindestbedarf aus den Wochenregeln von Schichtplaner 5, und dort ist dafür keiner eingetragen.',

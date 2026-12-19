@@ -10,6 +10,9 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   unter Stammdaten → Bedarf eintragen (er bleibt bei jeder weiteren Übernahme) oder den Bereich aus der Zuordnung
   nehmen; die Option „Bedarf“ erst zuletzt, denn sie ändert den Bedarf aller Bereiche. Der Bericht listet diese
   Bereiche mit der Zahl ihrer Dienste in der Historie.
+- Import aus dem alten Planungsprogramm (Erweiterung): Hat der Monat vor dem ersten Planungsmonat im Quellordner keine
+  oder fast keine Dienste, sagt das Ergebnis, dass er dort wohl noch nicht geplant ist, und nennt den Monat nach dem
+  letzten fertig geplanten als ersten Planungsmonat.
 - Import aus dem alten Planungsprogramm (Erweiterung), geändertes Verhalten für neue Installationen: Die Option
   „Bereiche ohne Dienst in den letzten … Monaten nur von Hand“ steht neu auf 6 statt 3 Monaten. Gespeicherte
   Einstellungen behalten ihren Wert (jedes Speichern legt alle Optionen ab): Wo schon gespeichert wurde, bleibt es bei

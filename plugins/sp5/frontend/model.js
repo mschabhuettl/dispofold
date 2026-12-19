@@ -1,7 +1,7 @@
 // The logic of the plugin's pages without DOM: the report's row types and columns, its filters, the texts of the
 // comparison (fields, restrictions, demand, differences) and the editing of the mapping. Tested in
 // frontend/test/import-plugin-pages.test.js.
-import { WEEKDAY_SHORT, compareValues, familyText, fieldLabel, matchesTerms, mixText, restrictionText, t } from '../../../frontend/src/lib/plugin-api.js';
+import { WEEKDAY_SHORT, compareValues, familyText, fieldLabel, matchesTerms, mixText, monthLabel, restrictionText, t } from '../../../frontend/src/lib/plugin-api.js';
 import { TEXTS } from './texts.js';
 
 // ---- report ----
@@ -55,6 +55,15 @@ const demandOptionOf = (options) => (options.demand !== 'sp5' && options.history
 export function noDemandWhy(options) {
   if (options.demand === 'sp5') return t('plugin.sp5.noDemand.why.sp5');
   return options.historyMonths === 0 ? t('plugin.sp5.noDemand.why.noHistory') : t('plugin.sp5.noDemand.why.history', { months: options.historyMonths });
+}
+
+/**
+ * The month before the first planning month when the folder has (almost) no duties in it (previousMonth of the run):
+ * not planned there yet, with the month to choose; null otherwise.
+ */
+export function previousMonthText(run) {
+  const p = run?.previousMonth;
+  return p ? t('plugin.sp5.previousMonth', { month: monthLabel(p.month), duties: p.duties, suggested: monthLabel(p.suggested) }) : null;
 }
 
 /** The report's list of the areas without minimum demand (new ones too) as [name, duties in the history, – without one]. */

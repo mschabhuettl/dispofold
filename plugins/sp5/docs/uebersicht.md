@@ -46,7 +46,8 @@ Welche Schichten, Gruppen und Abwesenheiten wohin gehören (siehe [Zuordnung](pl
 - **Erster Planungsmonat** und **Letzter Planungsmonat:** der Zeitraum, als Monate mit Namen (Jänner 2027).
   **Letzter Planungsmonat** ist „nur der erste Planungsmonat“ oder bis zu 12 Monate danach. Vorbelegt sind die
   Monate des letzten Einlesens; gab es noch keines, der Monat nach dem letzten abgeschlossenen Monat, ohne
-  abgeschlossenen Monat der gewählte.
+  abgeschlossenen Monat der gewählte. Üblich ist der Monat nach dem letzten Monat, der in Schichtplaner 5 fertig
+  geplant ist: Die Historie endet mit dem Monat davor, und seine Dienste geben die Dienste vom Tag davor.
 - **Optionen** (zugeklappt): mit welchen Optionen eingelesen wird, in Worten. Geändert werden sie unter
   [Einstellungen → Für Fachleute → Einlesen](#optionen); der Link **Optionen ändern** führt dorthin.
 - **Einlesen:** liest den Ordner, wendet die Korrekturdatei von Dispofold an und rechnet den Datensatz, mit den
@@ -73,6 +74,13 @@ mit einem Beispiel und die Tabelle unter
 Link des Blockers hierher, und der Cursor steht in dieser Option.
 
 ## Ergebnis
+
+Hat der Monat vor dem ersten Planungsmonat im Ordner keine oder fast keine Dienste (weniger als ein Zehntel des
+Durchschnitts der übrigen Monate der Historie), steht ganz oben, etwa: „Der Monat davor (Februar 2027) hat im Ordner nur
+4 Dienste und ist dort wohl noch nicht geplant. Üblich ist, als ersten Planungsmonat den Monat nach dem letzten fertig
+geplanten zu wählen: Jänner 2027. …“ Der Link führt zum Schritt **Monat einlesen**; dort den genannten Monat wählen und
+neu einlesen. Sonst fehlen die Dienste vom Tag davor, und Bedarf und neue Bereiche aus der Historie rechnen mit dem
+leeren Monat; das kann Bereiche ohne Mindestbedarf ergeben.
 
 1. Oben „Zuerst ansehen:“ mit einer Zeile je Punkt, etwa Zeilen mit rotem Hinweis (ungültige Korrektur oder
    fehlende Person) oder neue Bereiche, deren jüngster Bedarf übernommen wurde. Nur wenn nichts zutrifft und nichts
