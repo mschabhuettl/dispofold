@@ -228,6 +228,18 @@ class Sp5NewAreaRunTest {
                 .containsExactly("07:00-19:00 1");
     }
 
+    @Test
+    void aMonthBeforeTheFirstPlanningMonthWithoutDutiesIsNamedWithTheMonthToChoose() throws Exception {
+        // the folder has duties through December 2026: January 2027 follows the last planned month
+        assertThat(post("lauf", "{\"month\":\"2027-01\",\"to\":null}").path("previousMonth").isNull()).isTrue();
+        // February: January has no duty, so it is not planned yet in the folder and is the month to choose
+        assertThat(post("lauf", "{\"month\":\"2027-02\",\"to\":null}").path("previousMonth")).isEqualTo(
+                mapper.readTree("{\"month\": \"2027-01\", \"duties\": 0, \"suggested\": \"2027-01\"}"));
+        // March: January and February empty, the month after December is the one to choose
+        assertThat(post("lauf", "{\"month\":\"2027-03\",\"to\":null}").path("previousMonth")).isEqualTo(
+                mapper.readTree("{\"month\": \"2027-02\", \"duties\": 0, \"suggested\": \"2027-01\"}"));
+    }
+
     /** The duties of an area in the history: the sum over its report rows Bedarf. */
     static long duties(JsonNode report, String area) {
         long sum = 0;

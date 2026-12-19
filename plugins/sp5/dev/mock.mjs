@@ -395,6 +395,8 @@ export function mock() {
       newAreas = o.demand === 'history' && o.historyMonths === 18 && o.newAreaMonths > 0
         ? [{ areaId: 'DR', name: 'Disposition', days: ['MON', 'TUE', 'WED', 'THU', 'FRI'], months: o.newAreaMonths, taken: o.newAreaDemand }] : [];
       if (newAreas.length && !o.newAreaDemand) Object.assign(run.counts, { areasWithoutDemand: 1, newAreasWithoutDemand: 1 });
+      // invented: the folder is planned through January 2027, so March has a month before it without duties
+      run.previousMonth = x.request.month === '2027-03' ? { month: '2027-02', duties: 4, suggested: '2027-02' } : null;
       // by name with their duties in the history (the rows Bedarf): both areas, or Disposition alone
       const duties = (id) => ROWS.filter((r) => r.pruefung === 'bedarf' && r.bereich === id).reduce((n, r) => n + Number(r.dienste_historie), 0);
       withoutDemand = MAPPING.areas.slice(MAPPING.areas.length - run.counts.areasWithoutDemand).map((a) => ({ areaId: a.id, name: a.name, duties: duties(a.id) }));

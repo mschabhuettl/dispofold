@@ -302,6 +302,16 @@ test('areas without minimum demand: named from the run, the reason by the source
   assert.deepEqual(m.noDemandRows({ areasWithoutDemand: [{ areaId: 'AN', name: 'Annahme', duties: null }] }), [['Annahme', '–']]);
 });
 
+test('a month before the first planning month not planned in the folder: named with the month to choose', () => {
+  assert.equal(m.previousMonthText({ previousMonth: null }), null);
+  assert.equal(m.previousMonthText({}), null);
+  assert.equal(m.previousMonthText({ previousMonth: { month: '2027-02', duties: 4, suggested: '2027-01' } }),
+    'Der Monat davor (Februar 2027) hat im Ordner nur 4 Dienste und ist dort wohl noch nicht geplant. Üblich ist, als '
+    + 'ersten Planungsmonat den Monat nach dem letzten fertig geplanten zu wählen: Jänner 2027. Sonst fehlen die Dienste '
+    + 'vom Tag davor, und Bedarf und neue Bereiche aus der Historie rechnen mit dem leeren Monat.');
+  assert.match(m.previousMonthText({ previousMonth: { month: '2027-01', duties: 1, suggested: '2027-01' } }), /nur 1 Dienst und/);
+});
+
 test('codes without a rule in words, by kind, as the result and the mapping page name them', () => {
   assert.equal(m.unmatchedText({ shifts: ['T1'], groups: ['Projekt'] }), '1 Schicht, 1 Gruppe');
   assert.equal(m.unmatchedText({ shifts: ['T1', 'T2'], groups: [] }), '2 Schichten');

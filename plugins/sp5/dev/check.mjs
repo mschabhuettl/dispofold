@@ -455,6 +455,20 @@ export default async function run({ base, browser, check, shots }) {
       check('an unknown option in the address: left out of it, nothing focused', ['BODY', 'MAIN', 'H1'].includes(await page.evaluate(() => document.activeElement?.tagName)));
     }
   }
+  // ---- a month before the first planning month not planned in the folder: named in the result, with the month to choose ----
+  await open(page, T, '#sp5-run');
+  await page.selectOption('#sp5-run-month', '2027-03');
+  await page.click('#sp5-run');
+  await page.waitForSelector('#sp5-previous-month');
+  const before = await text(page, '#sp5-previous-month');
+  check('the month before not planned in the folder: said with the month to choose and the way to Monat einlesen',
+    before?.includes('Der Monat davor (Februar 2027) hat im Ordner nur 4 Dienste') && before.includes('zu wählen: Februar 2027')
+      && (await page.getAttribute('#sp5-previous-month a', 'href')) === `${T}/monat`, before);
+  await page.selectOption('#sp5-run-month', MONTH);
+  await page.click('#sp5-run');
+  await page.waitForFunction(() => document.querySelector('#sp5-run-summary') && !document.querySelector('#sp5-previous-month'));
+  check('the month after the last planned one: nothing said', await page.locator('#sp5-previous-month').count() === 0);
+
   // a new area (a minimum only in the last months): a blocker with its option; with the option, taken and only named on top
   for (const [options, expected, named, blocks] of [
     [{ historyMonths: 18, newAreaDemand: false }, '1 neuer Bereich mit Diensten erst seit 3 Monaten der Historie: Disposition (Mo, Di, Mi, Do, Fr)', 'Monate Historie: 18;', true],
