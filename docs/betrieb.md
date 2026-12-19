@@ -900,7 +900,9 @@ die Passwörter aus den Umgebungsvariablen `DISPOFOLD_PASSWORD` (bisher) und `DI
 ### Unsignierte Programme
 
 Setup, ZIP und dmg sind nicht mit einem Code-Signing-Zertifikat signiert. Die Betriebssysteme warnen deshalb beim
-ersten Start. Die Echtheit lässt sich mit den SHA-256-Prüfsummen aus dem Release prüfen. Die Update-Pakete sind
+ersten Start. Das Programm im dmg trägt nur eine Signatur ohne Zertifikat (ad hoc) über das ganze Programm, die macOS
+auf Macs mit Apple Silicon verlangt; bei Apple beglaubigt (notarisiert) ist es nicht, dafür bräuchte das Projekt ein
+Apple-Konto. Den dmg bis einschließlich 0.58.0 fehlte diese Signatur. Die Echtheit lässt sich mit den SHA-256-Prüfsummen aus dem Release prüfen. Die Update-Pakete sind
 davon unabhängig mit einem eigenen Schlüssel signiert und werden immer geprüft.
 
 Eine Signatur der Windows-Dateien über die SignPath Foundation gibt es derzeit nicht: Die Foundation hat den
@@ -934,11 +936,18 @@ Für Benutzerinnen und Benutzer:
 - **Kopie von einer Netzwerkfreigabe:** Wer Setup oder ZIP von einer Freigabe im eigenen Netz kopiert statt aus
   dem Browser herunterlädt, sieht in der Regel keine Warnung, weil die Datei keine Herkunftsmarke aus dem
   Internet trägt.
-- **macOS (Gatekeeper):** „Dispofold kann nicht geöffnet werden, da der Entwickler nicht verifiziert werden
-  kann“. Im Finder mit gedrückter Ctrl-Taste auf Dispofold klicken, **Öffnen** wählen und bestätigen. Ab macOS 15
-  gibt es diesen Weg nicht mehr, dort und immer wenn macOS ihn nicht anbietet: einmal starten, die Meldung mit
-  **Fertig** schließen, dann **Systemeinstellungen**, **Datenschutz & Sicherheit**, unten **Dennoch öffnen** und mit
-  dem Passwort des Macs bestätigen. Vorher Dispofold nach „Programme“ ziehen (siehe macOS).
+- **macOS (Gatekeeper):** Weil Dispofold nicht bei Apple beglaubigt ist, meldet macOS beim ersten Start, dass es
+  den Entwickler oder das Programm nicht prüfen kann (der Wortlaut hängt von der macOS-Version ab). Vorher
+  Dispofold nach „Programme“ ziehen (siehe macOS). Bis macOS 14: im Finder mit gedrückter Ctrl-Taste auf Dispofold
+  klicken, **Öffnen** wählen und bestätigen. Ab macOS 15 gibt es diesen Weg nicht mehr, dort und immer wenn macOS
+  ihn nicht anbietet: einmal starten, die Meldung mit **Fertig** schließen, dann **Systemeinstellungen**,
+  **Datenschutz & Sicherheit**, unten **Dennoch öffnen** und mit dem Passwort des Macs bestätigen.
+- **macOS, Dispofold sei „beschädigt“:** Diese Meldung ohne Weg zum Öffnen zeigt macOS bei einem heruntergeladenen
+  Programm, dessen Signatur fehlt oder nicht über das ganze Programm reicht, so bei den dmg bis einschließlich
+  0.58.0. Kaputt ist die Datei nicht, wenn die Prüfsumme stimmt: im Download-Ordner
+  `shasum -a 256 -c dispofold-<version>-macos-SHA256SUMS.txt`. Dann Dispofold nach „Programme“ ziehen und einmal im
+  Terminal `xattr -dr com.apple.quarantine /Applications/Dispofold.app` ausführen. Der Befehl nimmt die Marke
+  „aus dem Internet geladen“ weg; danach startet Dispofold ohne diese Prüfung.
 - **Linux:** keine Warnung.
 
 Die Prüfsummen der übrigen Dateien stehen in `dispofold-<version>-linux-SHA256SUMS.txt`,

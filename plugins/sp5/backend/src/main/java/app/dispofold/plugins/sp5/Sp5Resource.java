@@ -85,7 +85,7 @@ public class Sp5Resource {
             ObjectNode options = body.has("options") ? (ObjectNode) body.get("options")
                     : ((ObjectNode) body).putObject("options");
             for (String k : new String[] { "areaSource", "historyAreaDuties", "demandMax", "newAreaMonths",
-                    "newAreaDemand" }) {
+                    "newAreaDemand", "recentMonths" }) {
                 if (!options.has(k)) {
                     options.set(k, stored.get(k));
                 }
@@ -236,6 +236,13 @@ public class Sp5Resource {
         Object m = python(mapping);
         List<String> errors = Sp5MappingText.plain(Sp5Export.mappingErrors(m));
         return Sp5Codes.codes(plugin.folder(plugin.settings()), m, errors);
+    }
+
+    /** The duties per month of the folder in the settings, for the step Monat einlesen (see Sp5Codes.monthsOf). */
+    @GET
+    @Path("monate")
+    public Map<String, Object> months() {
+        return Sp5Codes.monthsOf(plugin.folder(plugin.settings()));
     }
 
     /**

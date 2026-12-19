@@ -190,4 +190,26 @@ public class Sp5NewAreaTest {
         assertThat(demand(taken, "DR")).singleElement().satisfies(x -> assertThat(x.get("min")).isEqualTo(1L));
         assertThat(text(Sp5Export.datasetBytes(taken))).isEqualTo(text(Sp5Export.datasetBytes(corrected)));
     }
+
+    @Test
+    void anAreaWithACorrectedDemandNoLongerTakesTheDemandOfTheSource(@TempDir Path dir) throws Exception {
+        folder(dir);
+        // the source gives Disposition another demand with 4 months of history than with 12
+        assertThat(demand(Sp5Export.run(request(dir, 4, null, Sp5Export.DEMAND_MAX_P90, 0, false)), "DR"))
+                .isNotEqualTo(demand(Sp5Export.run(request(dir, 12, null, Sp5Export.DEMAND_MAX_P90, 0, false)), "DR"));
+        // with its demand in the corrections, all its rules are those of the corrections either way
+        Map<String, Object> corrections = Corrections.load(("{\"format\": \"dispofold/corrections\", \"version\": 2, "
+                + "\"people\": {}, \"demand\": {\"DR\": [{\"days\": [\"MON\"], \"date\": null, \"from\": \"08:00\", "
+                + "\"to\": \"16:00\", \"min\": 1, \"max\": 3}]}}").getBytes(StandardCharsets.UTF_8), "k.json");
+        for (int months : new int[] { 4, 12 }) {
+            assertThat(demand(Sp5Export.run(request(dir, months, corrections, Sp5Export.DEMAND_MAX_P90, 0, false)),
+                    "DR")).singleElement().satisfies(x -> {
+                        assertThat(x.get("days")).isEqualTo(List.of("MON"));
+                        assertThat(x.get("max")).isEqualTo(3L);
+                    });
+        }
+        // only the maximum "like the minimum" (with demand from the history) applies to it too: its maximum is 1
+        assertThat(demand(Sp5Export.run(request(dir, 12, corrections, Sp5Export.DEMAND_MAX_MIN, 0, false)), "DR"))
+                .singleElement().satisfies(x -> assertThat(x.get("max")).isEqualTo(1L));
+    }
 }

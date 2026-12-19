@@ -164,6 +164,19 @@ class Sp5PluginTest {
     }
 
     @Test
+    void aSaveWithoutTheMonthsForAreasByHandKeepsTheStoredOnes() throws IOException {
+        ObjectNode s = settings("vorschlag");
+        ((ObjectNode) s.get("options")).put("recentMonths", 3);
+        json().body(s).put("/api/plugins/sp5/einstellungen").then().statusCode(200)
+                .body("options.recentMonths", equalTo(3));
+        // a client that sends only some options: the stored 3, not the default 6
+        ObjectNode partial = settings("vorschlag");
+        ((ObjectNode) partial.get("options")).remove("recentMonths");
+        json().body(partial).put("/api/plugins/sp5/einstellungen").then().statusCode(200)
+                .body("options.recentMonths", equalTo(3));
+    }
+
+    @Test
     void settingsAreChecked() throws IOException {
         for (String[] bad : List.of(new String[] { "historyMonths", "25" }, new String[] { "historyMonths", "1.5" },
                 new String[] { "areasFromHistory", "0" }, new String[] { "areasFromHistory", "4294967297" },

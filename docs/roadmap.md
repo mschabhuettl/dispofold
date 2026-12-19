@@ -107,6 +107,9 @@ One or two lines per version; the details are in the
 - **0.58.0** A full backup in one encrypted file (create, check, restore), the edition and data folder shown in the
   settings, an AppImage for Linux, apt and dnf package sources, and a clean shell for the signing steps of the release.
 
+- **0.58.1** The macOS disk image is signed over the whole app, the import extension checks the months of the source folder
+  and says what a second import of a month replaces, and the package sources check names the reason it refuses an rpm.
+
 ## Next release (0.59.0)
 
 Nothing is planned for it yet; the [milestone 0.59.0](https://github.com/mschabhuettl/dispofold/milestone/14) collects

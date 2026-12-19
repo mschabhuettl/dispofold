@@ -26,15 +26,20 @@ const ADVANCED = [['areasFromHistory', 'optional'], ['shiftsFromHistory', 'optio
 
 /**
  * First and last month as choices with the month names of the program (Jänner 2027); value() gives { month, to } or
- * null without a first month. The last month: empty (only the first) or up to 12 months after the first.
+ * null without a first month. The first month: 12 months around the start and from the month before today's to 12
+ * months after it (a month the step names is always there); the last month: empty (only the first) or up to 12 months
+ * after the first.
  */
 export function monthFields(ctx, prefix, start = {}) {
   const first = start.month ?? ctx.month ?? '';
   const month = h('select', { id: `${prefix}-month` });
   const to = h('select', { id: `${prefix}-to` });
   const center = first || ctx.month;
-  month.replaceChildren(...(center ? Array.from({ length: 25 }, (_, i) => addMonths(center, i - 12)) : [])
-    .map((m) => h('option', { value: m, selected: m === first }, monthLabel(m))));
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const offered = center ? [...new Set([...Array.from({ length: 25 }, (_, i) => addMonths(center, i - 12)),
+    ...Array.from({ length: 14 }, (_, i) => addMonths(today, i - 1))])].sort() : [];
+  month.replaceChildren(...offered.map((m) => h('option', { value: m, selected: m === first }, monthLabel(m))));
   const fillTo = (chosen) => {
     to.replaceChildren(h('option', { value: '' }, t('plugin.sp5.to.none')),
       ...(month.value ? Array.from({ length: 12 }, (_, i) => addMonths(month.value, i + 1)) : [])

@@ -662,7 +662,11 @@ bleibt an, wie bei einem von Hand installierten Paket.
   Wegwerf-Schlüssel an Stelle des echten durch (Job `release-steps`), mit den Fällen, die abgelehnt werden
   müssen: ein rpm gleichen Namens mit anderem Inhalt, ein zusätzliches rpm oder deb, ein noarch-rpm unter dem
   Namen des x86_64-rpm, das amd64-deb unter dem Namen des arm64-deb (`scripts/release/test-release-packages.sh`),
-  im Entwurf ein rpm ohne Signatur des Schlüssels und ein zusätzliches rpm (Schritt in `release-steps`).
+  im Entwurf ein rpm ohne Signatur des Schlüssels und ein zusätzliches rpm (Schritt in `release-steps`). Die
+  Signaturprüfung selbst (`scripts/release/sign-rpm.sh`) prüft `scripts/release/test-sign-rpm.sh` mit zwei
+  Wegwerf-Schlüsseln: ein mit dem Schlüssel signiertes rpm geht durch, ein unsigniertes, ein mit einem anderen
+  Schlüssel signiertes, das veröffentlichte (Signatur eines Schlüssels, der nicht angegeben ist) und ein nach dem
+  Signieren beschädigtes werden abgelehnt, jedes mit der Ausgabe von rpm und dem Grund.
 - **Wächter:** Der Workflow `package-sources-live.yml` prüft nach jedem Lauf des Release-Workflows und einmal am
   Tag, dass `latest/download/InRelease` und `packages/rpm/repodata/repomd.xml` erreichbar und mit dem Schlüssel
   signiert sind (`scripts/release/check-live-sources.sh`), sobald ein veröffentlichtes Release `InRelease` hat.

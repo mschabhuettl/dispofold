@@ -54,7 +54,7 @@ Alle Beispiele sind erfunden: die Bereiche und Codes (`AN`, `DR`, `A1`, `R1` usw
    behebt; danach neu einlesen. Dann den Satz oben im Ergebnis und die Zahlen: Personen, Bereiche, Schichten.
    Weicht die Zahl der Personen vom erwarteten Personalstand ab, zuerst im Bericht nachsehen.
 
-   ![Das Ergebnis nach dem Einlesen](img/uebersicht.png)
+   Das Bild dieser Stelle zeigte eine ältere Ansicht und kommt neu, sobald die Hilfebilder neu aufgenommen sind.
 
 3. Die Klappe **Zu prüfen** aufklappen und lesen, danach den [Bericht](plugin-sp5-bericht.md). Dort steht nur, worum
    sich jemand kümmern muss; ihre Zahl steht im Kopf. Ist nichts zu prüfen, sagt sie das. Häufig sind:
@@ -146,7 +146,7 @@ Dispofold angelegte Personen und geänderte Namen kann die Korrekturdatei nicht 
   oben im Ergebnis mit dem Grund und den Wegen. Nach dem Übernehmen meldet der Dienstplan „1 Bereich ohne Bedarf:
   dort niemand eingeteilt“. Im Bericht zeigt der Abschnitt **Bereiche ohne Mindestbedarf** seine Dienste in der
   Historie. Den Bereich so lassen und von Hand einteilen, den Bedarf unter **Stammdaten → Bedarf** anlegen (er wird
-  zur Korrektur und bleibt bei jeder weiteren Übernahme) oder den Bereich aus der Zuordnung nehmen, wenn er nicht
+  zur Korrektur und bleibt bei jeder weiteren Übernahme, bis eine Korrekturdatei ohne ihn geladen wird) oder den Bereich aus der Zuordnung nehmen, wenn er nicht
   mehr geplant wird. Erst zuletzt die Option **Bedarf**: Sie ändert den Bedarf aller Bereiche (siehe
   [Bereiche ohne Mindestbedarf](plugin-sp5-uebersicht.md#bereiche-ohne-mindestbedarf)).
 - **Ausgeblendete Schichten in Gebrauch:** Die Zeilen **Ausgeblendete Schichten** nennen je Schicht, ob sie
