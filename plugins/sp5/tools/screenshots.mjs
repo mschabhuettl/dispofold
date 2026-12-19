@@ -179,14 +179,18 @@ try {
   await page.locator('#take-over-next').waitFor();
   await scrollTo('#sp5-run-summary');
   await shot('echte-daten-07-ergebnis', await present(['#sp5-report-verdict', '#sp5-run-summary .kpis', '#take-over-blockers:not([hidden])']));
-  // 8. the report, in the result
+  // 8. Zu prüfen, Auskunft zum Lauf and the report, opened in the result
+  await page.click('#sp5-details-warnings summary');
+  await page.locator('#sp5-warnings, #sp5-nothing-to-check').first().waitFor();
+  await page.click('#sp5-details-info summary');
+  await page.locator('#sp5-info').waitFor();
   await page.click('#sp5-details-report summary');
   await page.locator('#sp5-report-count').waitFor();
-  await scrollTo('#sp5-details-report');
-  await shot('echte-daten-08-bericht', ['#sp5-details-report summary', '#sp5-report-count']);
+  await page.locator('#sp5-details-warnings').evaluate((e) => e.scrollIntoView({ block: 'start' }));
+  await shot('echte-daten-08-bericht', ['#sp5-details-warnings summary', '#sp5-details-info summary', '#sp5-details-report summary']);
   // 9. Weiter (past the blockers), Übernehmen without keeping anything: the month of the run is chosen; before the
   // first import, with no corrections at all, the note above Übernehmen
-  await page.click('#sp5-details-report summary');
+  for (const id of ['#sp5-details-warnings', '#sp5-details-info', '#sp5-details-report']) await page.click(`${id} summary`);
   if (await page.locator('#take-over-anyway').isVisible()) await page.check('#take-over-anyway');
   await page.locator('#take-over-next:not([disabled])').waitFor();
   await page.click('#take-over-next');
