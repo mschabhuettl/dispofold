@@ -500,7 +500,7 @@ export default async function run({ base, browser, check, shots }) {
     await open(dated, T, '#sp5-run');
     await dated.waitForSelector('#sp5-month-folder:not([hidden])');
     check('Monat einlesen lists the duties per month of the folder with the threshold, never "teilweise"', (await text(dated, '#sp5-month-folder p'))
-      === 'Dienste je Monat im Ordner. Als geplant zählt ein Monat ab der Hälfte des Medians der letzten 12 Monate mit Diensten (Median 795, also ab 398 Diensten):'
+      === 'Dienste je Monat im Ordner. Als geplant zählt ein Monat ab der Hälfte des Medians der letzten 12 Monate mit Diensten bis heute (Median 795, also ab 398 Diensten):'
       && (await dated.$$eval('#sp5-month-list li', (li) => li.map((x) => x.textContent))).join(' / ') === 'Juli 2026: keine Dienste / August 2026: keine Dienste / '
         + 'September 2026: keine Dienste / Oktober 2026: 790 Dienste, geplant / November 2026: 800 Dienste, geplant / Dezember 2026: 812 Dienste, geplant / '
         + 'Jänner 2027: 6 Dienste, weniger als die Hälfte von 795'

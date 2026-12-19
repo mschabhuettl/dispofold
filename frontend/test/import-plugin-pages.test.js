@@ -322,6 +322,9 @@ test('areas without minimum demand: named from the run, the reason by the source
   assert.deepEqual(item.corrected, []);
   const corrected = { ...report, rows: [{ pruefung: 'korrektur', feld: 'demand:AN', status: 'angewendet' }] };
   assert.deepEqual(m.firstItems(corrected, run)[0].corrected, ['Annahme']);
+  // a correction of the demand skipped as invalid: the demand still comes from the source
+  const skipped = { ...report, rows: [{ pruefung: 'korrektur', feld: 'demand:AN', status: 'ungueltig' }] };
+  assert.deepEqual(m.firstItems(skipped, run)[0].corrected, []);
   // the report's list: every area without a minimum (new ones too) with its duties in the history, by name
   assert.deepEqual(m.noDemandRows(report), [['Annahme', 4], ['Disposition', 12], ['LK, LK-F', 0]]);
   assert.deepEqual(m.noDemandRows({ columns: [], rows: [], warnings: [] }), []);
@@ -385,7 +388,7 @@ test('the month to read: the month of the folder proposed only where clear, a pa
   // it only as its count against the median, never as partly planned
   assert.deepEqual(m.folderList(folder, today), {
     title: 'Dienste je Monat im Ordner. Als geplant zählt ein Monat ab der Hälfte des Medians der letzten 12 Monate mit '
-      + 'Diensten (Median 806, also ab 403 Diensten):',
+      + 'Diensten bis heute (Median 806, also ab 403 Diensten):',
     items: ['Juli 2026: keine Dienste', 'August 2026: keine Dienste', 'September 2026: keine Dienste', 'Oktober 2026: keine Dienste',
       'November 2026: 800 Dienste, geplant', 'Dezember 2026: 812 Dienste, geplant', 'Jänner 2027: 100 Dienste, weniger als die Hälfte von 806'] });
   assert.equal(m.folderList({ months: {}, planned: [], median: 0, nextOpen: null }, today), null);

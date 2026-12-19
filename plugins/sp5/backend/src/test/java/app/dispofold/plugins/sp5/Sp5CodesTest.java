@@ -66,10 +66,10 @@ class Sp5CodesTest {
         assertThat(type).doesNotContainKey("sick"); // an ignored type is not imported, so not marked
     }
 
-    /** Duties per month from the month {@code from} on, one count per month. */
     /** The month the counts are measured at: the months up to it give the median. */
     static final YearMonth TODAY = YearMonth.of(2026, 12);
 
+    /** Duties per month from the month {@code from} on, one count per month. */
     static Map<String, Integer> months(String from, int... duties) {
         Map<String, Integer> m = new TreeMap<>();
         for (int i = 0; i < duties.length; i++) {

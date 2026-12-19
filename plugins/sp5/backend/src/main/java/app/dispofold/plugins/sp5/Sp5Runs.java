@@ -100,6 +100,8 @@ public class Sp5Runs {
         final Sp5Export.Result result;
         final Dataset dataset;
         final Instant ranAt;
+        /** The folder's months as the run read it (Sp5Codes#monthsOf(Path)), for the month before and empty history. */
+        final Map<String, Object> folderMonths;
         private Dataset withoutCorrections;
         private String lastReason;
 
@@ -111,6 +113,7 @@ public class Sp5Runs {
             this.result = result;
             this.dataset = dataset;
             this.ranAt = ranAt;
+            this.folderMonths = Sp5Codes.monthsOf(inputs.request().folder());
         }
 
         List<YearMonth> months() {
@@ -230,12 +233,12 @@ public class Sp5Runs {
         }
 
         /**
-         * The month before the first planning month when it is not planned in the folder, by the folder's months as
-         * the step Monat einlesen counts them (see {@link Sp5Runs#previousMonth(Map, YearMonth)}), whatever the
+         * The month before the first planning month when it is not planned in the folder, by the folder's months
+         * when the run read it, as the step Monat einlesen counts them (see {@link Sp5Runs#previousMonth(Map, YearMonth)}), whatever the
          * months of history.
          */
         private Map<String, Object> previousMonth() {
-            return Sp5Runs.previousMonth(Sp5Codes.monthsOf(inputs.request().folder()), months().get(0));
+            return Sp5Runs.previousMonth(folderMonths, months().get(0));
         }
 
         /**
@@ -245,8 +248,7 @@ public class Sp5Runs {
          */
         @SuppressWarnings("unchecked")
         private List<String> emptyHistory() {
-            Map<String, Integer> folder = (Map<String, Integer>) Sp5Codes.monthsOf(inputs.request().folder())
-                    .get("months");
+            Map<String, Integer> folder = (Map<String, Integer>) folderMonths.get("months");
             int history = request.path("options").path("historyMonths").asInt();
             YearMonth first = months().get(0);
             if (folder.isEmpty()) {

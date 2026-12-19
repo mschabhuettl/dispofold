@@ -109,15 +109,15 @@ const focusNote = (note) => {
 };
 
 // the blocker of areas without minimum demand links to the step Ergebnis and lands on its note: shown already, the
-// note is focused at once; else once the step has drawn it
-let toNote = false;
+// note is focused at once; else once the step has drawn it (within a few seconds of the click)
+let toNote = 0;
 if (typeof document !== 'undefined') {
   document.addEventListener('click', (e) => {
     const link = e.target instanceof Element ? e.target.closest('a') : null;
     if (!link || link.getAttribute('href') !== stepHref('ergebnis') || !link.closest('#take-over-blockers')) return;
     const note = document.getElementById('sp5-no-demand');
     if (!note) {
-      toNote = true;
+      toNote = Date.now();
       return;
     }
     e.preventDefault();
@@ -320,7 +320,7 @@ function renderMonth(root, ctx, next) {
     };
     const fieldsFor = (start) => {
       const f = monthFields(ctx, 'sp5-run', start);
-      f.month.addEventListener('change', () => { touched = true; showNote(); });
+      f.month.addEventListener('change', () => { touched = true; list.querySelector('#sp5-month-proposed')?.remove(); showNote(); });
       f.to.addEventListener('change', () => { touched = true; });
       return f;
     };
@@ -441,8 +441,8 @@ function renderResult(root, ctx) {
           u.groups.map((name) => h('li', {}, t('plugin.sp5.details.group', { name })))),
         h('p', {}, h('a', { href: expertHref('zuordnung') }, t('plugin.sp5.mapping.editor')))) : ''));
     const note = root.querySelector('#sp5-no-demand');
-    if (toNote && note) focusNote(note);
-    toNote = false;
+    if (Date.now() - toNote < 5000 && note) focusNote(note);
+    toNote = 0;
     return undefined;
   }, (e) => root.append(problem(e)));
 }

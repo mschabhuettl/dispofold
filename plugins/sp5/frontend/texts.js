@@ -150,7 +150,7 @@ export const TEXTS = {
   'plugin.sp5.report.then': 'Danach die {warnings|Meldung|Meldungen} unter „Zu prüfen“ darunter.',
   'plugin.sp5.report.first.noDemandAll': 'Für keinen Bereich gibt es einen Mindestbedarf, niemand würde eingeteilt',
   'plugin.sp5.report.first.noDemand': 'Für {count|Bereich|Bereiche} gibt es keinen Mindestbedarf, dort würde niemand eingeteilt: {areas}',
-  'plugin.sp5.month.list': 'Dienste je Monat im Ordner. Als geplant zählt ein Monat ab der Hälfte des Medians der letzten 12 Monate mit Diensten (Median {median}, also ab {half|Dienst|Diensten}):',
+  'plugin.sp5.month.list': 'Dienste je Monat im Ordner. Als geplant zählt ein Monat ab der Hälfte des Medians der letzten 12 Monate mit Diensten bis heute (Median {median}, also ab {half|Dienst|Diensten}):',
   'plugin.sp5.month.listPlanned': '{month}: {duties|Dienst|Dienste}, geplant',
   'plugin.sp5.month.listEmpty': '{month}: keine Dienste',
   'plugin.sp5.month.listCount': '{month}: {duties|Dienst|Dienste}, weniger als die Hälfte von {median}',
