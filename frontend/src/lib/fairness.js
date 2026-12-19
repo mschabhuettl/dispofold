@@ -1,5 +1,5 @@
 // Fairness statistics over PersonStats. Pure, no DOM.
-import { isWeekend } from './dates.js';
+import { addMonths, isWeekend } from './dates.js';
 import { restrictionAppliesOn, shiftCategory } from './restrictions.js';
 import { nightShareIgnored, sharePercent } from './shift-mix.js';
 import { t } from './texts.js';
@@ -92,6 +92,19 @@ export function monthHours(stats) {
   const expected = stats.expectedAbsenceHours ?? null;
   const available = Math.max(0, stats.targetHours - credited - (expected ?? 0));
   return { target: stats.targetHours, credited, expected, available, planned: stats.plannedHours };
+}
+
+/** The history months whose absence hours give the absences to expect (as the server counts them). */
+const EXPECTED_ABSENCE_MONTHS = 12;
+
+/**
+ * Whether the absences to expect of a person come at least in part from imported history months: the import credits
+ * them as a day of an absence is credited now (weekly hours / 5 on workdays, no time spans), so the number is approximate.
+ */
+export function expectedFromImport(history, personId, month) {
+  const from = addMonths(month, -EXPECTED_ABSENCE_MONTHS);
+  return (history ?? []).some((e) => e.personId === personId && e.source === 'import' && e.absenceHours != null
+    && e.month >= from && e.month < month);
 }
 
 /** The month's hours of all people added up, with the person hours of the minimum demand (null when unknown). */

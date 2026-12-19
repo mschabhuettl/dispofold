@@ -10,7 +10,7 @@ import { cellHref, personName } from '../lib/grid-model.js';
 import { constraintLabel, hitText, shiftCodes } from '../lib/codes.js';
 import { CATEGORIES, conflictDecision, fromForm, inUseQuestion, itemLabel, restrictionFromForm, toForm } from '../lib/masterdata-edit.js';
 import { exceptionLines } from '../lib/area-states.js';
-import { accountRestShort, monthHours, nightStatus } from '../lib/fairness.js';
+import { accountRestShort, expectedFromImport, monthHours, nightStatus } from '../lib/fairness.js';
 import { info } from '../lib/info.js';
 import { DEFAULT_HABIT_MONTHS, effectiveMix, habitNotes, MIX_CATEGORIES, mixFromForm, mixNightNote, mixRows, mixText, nightNote, recentHistory,
   sharePercent } from '../lib/shift-mix.js';
@@ -68,7 +68,8 @@ export async function render(root, ctx, [personId]) {
   if (explanation.error) root.append(h('p.alert', {}, t('person.noStats', { message: explanation.error })));
   else {
     if (!planned) root.append(h('p.alert', { id: 'person-no-plan' }, t('person.noPlan', { month: monthLabel(month) })));
-    root.append(...figures(explanation, person, areaNames, constraintLabels, nightDistribution, ctx.canEdit, planned, shiftCodes(dataset), ctx.month));
+    root.append(...figures(explanation, person, areaNames, constraintLabels, nightDistribution, ctx.canEdit, planned, shiftCodes(dataset), ctx.month,
+      expectedFromImport(dataset.history, person.id, ctx.month)));
   }
   if (person.dutyHistory) root.append(habitSection(dataset, person, month, rules?.habitMonths ?? DEFAULT_HABIT_MONTHS));
   // the switch and the form are for planners only (viewers get no restrictions, family rules or balances anyway)
@@ -172,22 +173,25 @@ async function renderList(root, ctx) {
 
 /**
  * The line of the month's hours in the hour tile (Soll and planned stand above it): credited, expected absences and
- * what is left for duties; without history months that have absence hours nothing is expected.
+ * what is left for duties; without history months that have absence hours nothing is expected. Approximate (and so
+ * marked) while imported months give the expected absences.
  */
-function monthHoursLine(s) {
+function monthHoursLine(s, approx) {
   const m = monthHours(s);
   const n = (v) => fmt.num(v, 1);
   const params = { credited: n(m.credited), expected: n(m.expected ?? 0), available: n(m.available) };
   const label = t('person.kpi.monthHours');
-  return h('p.kpi-help', { id: 'person-month-hours' }, m.expected == null ? t('person.kpi.monthHoursNoHistory', params) : t('person.kpi.monthHoursValue', params),
-    info(t('help.figure.monthHours'), label));
+  return h('p.kpi-help', { id: 'person-month-hours' }, m.expected == null ? t('person.kpi.monthHoursNoHistory', params)
+    : approx ? t('person.kpi.monthHoursApprox', params) : t('person.kpi.monthHoursValue', params),
+    info(t('help.figure.monthHours'), label),
+    m.expected != null && approx && info(t('help.figure.expectedApprox'), t('help.figure.expectedApproxLabel')));
 }
 
 /**
  * The figures of the month and "Warum dieser Dienst?"; personal ones (hours account, wishes, balances) for planners only.
  * Not planned yet: only what does not depend on a plan (Soll and Ziel, account before, available days, history).
  */
-function figures(explanation, person, areaNames, constraintLabels, nightDistribution, canEdit, planned, shiftCode, month) {
+function figures(explanation, person, areaNames, constraintLabels, nightDistribution, canEdit, planned, shiftCode, month, approx) {
   const s = explanation.stats;
   // every tile with its help: what the number counts
   const kpi = (label, value, help) => h('div.kpi', {}, h('div.label', {}, label, info(help, label)), h('div.value', {}, value));
@@ -205,7 +209,7 @@ function figures(explanation, person, areaNames, constraintLabels, nightDistribu
     // next to Ziel and Soll: why they differ (planners only, viewers get no goal)
     reasons.length > 0 && h('p.kpi-help', { id: 'person-goal-reason' }, t('person.goal.why', { reasons: reasons.join('; ') })),
     // credited, expected absences and what is left for duties: planners only (credited is personal)
-    canEdit && monthHoursLine(s));
+    canEdit && monthHoursLine(s, approx));
   return [
     h('section.section', { 'aria-labelledby': 'h-hours' }, h('h2', { id: 'h-hours' }, t('person.section.hours')),
       canEdit && s.creditFallbackDays != null && h('p.muted', { id: 'person-credit-fallback' }, t('person.creditFallback', { count: s.creditFallbackDays })),

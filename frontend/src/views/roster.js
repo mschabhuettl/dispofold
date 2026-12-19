@@ -2,7 +2,7 @@
 import { demandFigures, scoreFigures } from '../lib/api.js';
 import { hitText, shiftCodes } from '../lib/codes.js';
 import { tintStyle } from '../lib/colors.js';
-import { planHours } from '../lib/fairness.js';
+import { expectedFromImport, planHours } from '../lib/fairness.js';
 import { addMonths, dayLabel, monthDates, monthLabel } from '../lib/dates.js';
 import { isDemo, planMoveLimit } from '../lib/demo.js';
 import { append, fmt, guarded, h, toast } from '../lib/dom.js';
@@ -156,8 +156,13 @@ export async function render(root, ctx, params = []) {
 
   function hoursLine(sum) {
     const n = (v) => fmt.num(v, 0);
-    return h('span', { id: 'plan-hours' }, t('roster.hours', { target: n(sum.target), credited: n(sum.credited), expected: n(sum.expected),
-      available: n(sum.available), demand: n(sum.demand), planned: n(sum.planned) }), help('help.plan.hours', t('help.plan.hoursLabel')));
+    const params = { target: n(sum.target), credited: n(sum.credited), expected: n(sum.expected),
+      available: n(sum.available), demand: n(sum.demand), planned: n(sum.planned) };
+    // approximate while imported months give expected absences of somebody
+    const approx = dataset.people.some((p) => expectedFromImport(dataset.history, p.id, month));
+    return h('span', { id: 'plan-hours' }, approx ? t('roster.hoursApprox', params) : t('roster.hours', params),
+      help('help.plan.hours', t('help.plan.hoursLabel')),
+      approx && help('help.figure.expectedApprox', t('help.figure.expectedApproxLabel')));
   }
 
   function drawStatus() {
