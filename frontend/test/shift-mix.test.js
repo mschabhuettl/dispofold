@@ -118,6 +118,17 @@ test('habit: without a duty in the history nothing is unusual, under 10 only lon
   assert.equal(many.unusual, 'In diesen Monaten nicht gearbeitet und damit ungewohnt: unter 8 h, 10 bis unter 12 h.');
 });
 
+test('habit: usual lengths set for the person replace the history for the lengths, with or without one', () => {
+  const twelve = 'Übliche Dienstlänge fest eingetragen: 12 h und mehr. Jede andere Länge kostet voll: unter 8 h, 8 bis unter 10 h, 10 bis unter 12 h. Für die Längen zählt die Historie nicht, für die Schichten weiter.';
+  assert.equal(habitNotes({ hours: { '10.0': 30, '12.0': 2 } }, false, 25, [12]).unusual, twelve);
+  assert.equal(habitNotes({ hours: { '10.0': 4 } }, true, 25, [12]).unusual, twelve);
+  assert.equal(habitNotes(undefined, true, 25, [12]).unusual, twelve);
+  assert.match(habitNotes({}, false, 25, [0, 8, 10, 12]).unusual, /kostet voll: keine Längenklasse\./);
+  // empty: from the history as before
+  assert.equal(habitNotes({ hours: { '8.0': 6, '12.0': 6 } }, undefined, 25, []).unusual,
+    'In diesen Monaten nicht gearbeitet und damit ungewohnt: unter 8 h, 10 bis unter 12 h.');
+});
+
 test('habit: a length is usual only with the share of the duties, a short history and a share of 0 as before', () => {
   // two 12-hour duties among 30 of 10 hours (6 %): 12 hours stay unusual with the default share of 25 %
   const tenWithTwelves = { hours: { '10.0': 30, '12.0': 2 } };

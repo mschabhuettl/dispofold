@@ -33,6 +33,12 @@ test('a person round-trips through the form; empty inputs become null', () => {
   assert.throws(() => fromForm('people', { ...values, exitDate: '2026-01-01' }, person), /Austritt/);
   assert.throws(() => fromForm('people', { ...values, lastName: '' }, person), /Nachname/);
   assert.throws(() => fromForm('people', { ...values, familyRules: [{ weekdays: [], noNights: true }] }, person), /Wochentag/);
+  // the usual lengths: sorted, absent while never set, an empty set clears them
+  assert.equal('usualLengths' in fromForm('people', { ...values, usualLengths: [] }, person), false);
+  assert.deepEqual(fromForm('people', { ...values, usualLengths: [12, 10] }, person).usualLengths, [10, 12]);
+  const withUsual = { ...person, usualLengths: [12] };
+  assert.deepEqual(toForm('people', withUsual).usualLengths, [12]);
+  assert.deepEqual(fromForm('people', { ...toForm('people', withUsual), usualLengths: [] }, withUsual).usualLengths, []);
   // the usual distribution names an area by its name
   const mixValues = { ...values, areaIds: ['AN'], shiftMix: { categories: {}, areas: { AN: '120' } } };
   assert.throws(() => fromForm('people', mixValues, person, (id) => ({ AN: 'Notrufannahme' })[id]), (e) => e.message.includes('„Notrufannahme“') && !e.message.includes('„AN“'));

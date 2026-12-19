@@ -68,7 +68,9 @@ try {
   await page.goto(`${base}/#/person`);
   await page.locator('#person-search').waitFor();
   const rows = page.locator('[data-table="people"] tbody tr');
-  const visible = () => rows.evaluateAll((trs) => trs.filter((tr) => !tr.hidden).map((tr) => [...tr.children].map((td) => td.textContent)));
+  // the cells without the one to choose the person (planners only)
+  const visible = () => rows.evaluateAll((trs) => trs.filter((tr) => !tr.hidden).map((tr) => [...tr.children]
+    .filter((td) => !td.querySelector('input[data-select-person]')).map((td) => td.textContent)));
   check('list shows every person', (await visible()).length === dataset.people.length, String((await visible()).length));
   check('planners may create a person', await page.getByRole('link', { name: 'Person anlegen' }).count() === 1);
   await page.fill('#person-search', person.shortName.toLowerCase());
@@ -84,6 +86,26 @@ try {
   check('search by name (both parts)', shown.length >= 1 && shown.every((r) => r[0].includes(person.firstName) && r[0].includes(person.lastName)), shown.map((r) => r[0]).join(' | '));
   await page.fill('#person-search', 'zzzzqq');
   check('no match is said', (await visible()).length === 0 && await page.getByText('Keine Person gefunden.').isVisible());
+
+  // The usual lengths of several people in one change: those shown by the search, then back to the history.
+  await page.fill('#person-search', areaName(area2));
+  await page.check('#people-select-all');
+  const chosenIds = await rows.evaluateAll((trs) => trs.filter((tr) => !tr.hidden).map((tr) => tr.querySelector('input[data-select-person]').dataset.selectPerson));
+  check('choosing all chooses those shown', chosenIds.length > 1 && (await page.locator('#people-chosen').innerText()) === `${chosenIds.length} gewählt`,
+    await page.locator('#people-chosen').innerText());
+  await page.check('input[data-bulk-usual="12"]');
+  await page.click('#people-usual-set');
+  await page.locator(`td[data-usual="${chosenIds[0]}"]`, { hasText: '12 h und mehr' }).waitFor();
+  let stored = await getDataset(page);
+  check('the usual length is set for those chosen and no one else', stored.people.every((p) => (chosenIds.includes(p.id)
+    ? JSON.stringify(p.usualLengths) === '[12]' : !p.usualLengths)), JSON.stringify(stored.people.map((p) => p.usualLengths ?? null)));
+  check('the list shows it', (await page.locator(`td[data-usual="${chosenIds[0]}"]`).innerText()) === '12 h und mehr');
+  await page.fill('#person-search', areaName(area2));
+  await page.check('#people-select-all');
+  await page.click('#people-usual-clear');
+  await page.waitForFunction((id) => document.querySelector(`td[data-usual="${id}"]`)?.textContent === '', chosenIds[0]);
+  stored = await getDataset(page);
+  check('back to the history', stored.people.every((p) => !p.usualLengths), JSON.stringify(stored.people.map((p) => p.usualLengths ?? null)));
 
   // Open the page of the person from the list.
   await page.fill('#person-search', person.shortName);

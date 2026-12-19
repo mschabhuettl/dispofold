@@ -12,7 +12,7 @@ import { CATEGORIES, conflictDecision, fromForm, inUseQuestion, itemLabel, restr
 import { exceptionLines } from '../lib/area-states.js';
 import { accountRestShort, nightStatus } from '../lib/fairness.js';
 import { info } from '../lib/info.js';
-import { DEFAULT_HABIT_MONTHS, DEFAULT_USUAL_LENGTH_PERCENT, effectiveMix, habitNotes, MIX_CATEGORIES, mixFromForm, mixNightNote, mixRows, mixText, nightNote, recentHistory,
+import { DEFAULT_HABIT_MONTHS, DEFAULT_USUAL_LENGTH_PERCENT, USUAL_LENGTHS, effectiveMix, habitNotes, MIX_CATEGORIES, mixFromForm, mixNightNote, mixRows, mixText, nightNote, recentHistory,
   sharePercent } from '../lib/shift-mix.js';
 import { neverNightShifts } from '../lib/data-checks.js';
 import { formatParams, t } from '../lib/texts.js';
@@ -67,7 +67,7 @@ export async function render(root, ctx, [personId]) {
     if (!planned) root.append(h('p.alert', { id: 'person-no-plan' }, t('person.noPlan', { month: monthLabel(month) })));
     root.append(...figures(explanation, person, areaNames, constraintLabels, nightDistribution, ctx.canEdit, planned, shiftCodes(dataset), ctx.month));
   }
-  if (person.dutyHistory) root.append(habitSection(dataset, person, month, rules?.habitMonths ?? DEFAULT_HABIT_MONTHS,
+  if (person.dutyHistory || person.usualLengths?.length) root.append(habitSection(dataset, person, month, rules?.habitMonths ?? DEFAULT_HABIT_MONTHS,
     rules?.usualLengthPercent ?? DEFAULT_USUAL_LENGTH_PERCENT));
   // the switch and the form are for planners only (viewers get no restrictions, family rules or balances anyway)
   if (ctx.canEdit) root.append(sourceSection(root, ctx, dataset, person), editor(root, ctx, dataset, person.id, rules));
@@ -84,7 +84,7 @@ function habitSection(dataset, person, month, count, percent) {
   const recent = recentHistory(person.dutyHistory, month, count);
   const byShift = Object.entries(recent.history.shifts ?? {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
   const byHours = Object.entries(recent.history.hours ?? {}).filter(([, n]) => n > 0).sort((a, b) => Number(a[0]) - Number(b[0]));
-  const notes = habitNotes(recent.history, recent.short ?? false, percent);
+  const notes = habitNotes(recent.history, recent.short ?? false, percent, person.usualLengths);
   const span = { months: count, month: monthLabel(month), from: recent.from && monthLabel(recent.from), to: recent.to && monthLabel(recent.to) };
   const months = recent.short ? t('people.habit.shortHistory') : !recent.from ? t('people.habit.wholeHistory') : recent.older ? t('people.habit.olderMonths', span)
     : count === 1 ? t('people.habit.oneMonth', span) : t('people.habit.months', span);
@@ -136,18 +136,59 @@ function sourceSection(root, ctx, dataset, person) {
     problems);
 }
 
-/** The list of people: name, short name, areas and weekly hours, searchable by name, short name and area name. */
+/**
+ * The list of people: name, short name, areas, weekly hours and the usual lengths set, searchable by name, short name
+ * and area name; planners set the usual lengths of the people chosen in one change.
+ */
 async function renderList(root, ctx) {
   const dataset = await ctx.dataset();
   const areaNames = new Map(dataset.areas.map((a) => [a.id, a.name]));
+  const usualText = (p) => USUAL_LENGTHS.flatMap((bound, i) => ((p.usualLengths ?? []).includes(bound) ? [t(`people.habit.class${i}`)] : [])).join(', ');
   // people no longer taken over from the source: greyed out, with a note after the name
   const rows = [...dataset.people].sort(byName).map((p) => {
     const areas = p.areaIds.map((id) => areaNames.get(id) ?? id).join(', ');
-    return { text: [personName(p), p.shortName ?? '', areas].join(' ').toLocaleLowerCase('de'),
+    const box = ctx.canEdit && h('input', { type: 'checkbox', 'data-select-person': p.id, 'aria-label': t('people.select', { name: personName(p) }), onchange: () => count() });
+    return { text: [personName(p), p.shortName ?? '', areas].join(' ').toLocaleLowerCase('de'), box,
       tr: h('tr', { class: p.excludedFrom ? 'muted' : null, 'data-excluded': p.excludedFrom ? 'true' : null },
+        ctx.canEdit && h('td', {}, box),
         h('td', {}, h('a', { href: `#/person/${encodeURIComponent(p.id)}` }, personName(p)), p.excludedFrom && [' ', h('span.badge', {}, t('people.excluded.badge'))]),
-        h('td', {}, p.shortName ?? ''), h('td', {}, areas), h('td.num', {}, fmt.num(p.weeklyHours, 1))) };
+        h('td', {}, p.shortName ?? ''), h('td', {}, areas), h('td.num', {}, fmt.num(p.weeklyHours, 1)), h('td', { 'data-usual': p.id }, usualText(p))) };
   });
+  const chosen = () => rows.filter((r) => r.box && r.box.checked && !r.tr.hidden);
+  const counter = h('span.muted', { id: 'people-chosen' });
+  const all = ctx.canEdit && h('input', { type: 'checkbox', id: 'people-select-all', 'aria-label': t('people.selectShown'), onchange: () => {
+    rows.filter((r) => !r.tr.hidden).forEach((r) => { r.box.checked = all.checked; });
+    count();
+  } });
+  const problems = h('div.form-problems', { 'aria-live': 'polite' });
+  const lengths = USUAL_LENGTHS.map((bound, i) => h('label', {}, h('input', { type: 'checkbox', 'data-bulk-usual': String(bound) }), ` ${t(`people.habit.class${i}`)}`));
+  const apply = async (usualLengths) => {
+    const list = chosen().map((r) => ({ personId: r.box.dataset.selectPerson, usualLengths }));
+    if (!list.length) return problems.replaceChildren(h('p.alert', {}, t('people.usual.noneChosen')));
+    try {
+      await ctx.api.saveUsualLengths(list, dataset.revision ?? 0);
+      toast(t('people.usual.saved', { count: list.length }));
+    } catch (e) {
+      if (e.code !== 'masterdata.conflict') return problems.replaceChildren(problemAlert(e));
+      // someone else changed the data meanwhile: the list as it is now, nothing saved
+      toast(t('masterdata.conflict.reloaded'), true);
+    }
+    ctx.invalidateDataset();
+    root.replaceChildren();
+    return renderList(root, ctx);
+  };
+  const setButton = h('button.btn.btn-secondary.btn-small', { type: 'button', id: 'people-usual-set', onclick: () => {
+    const usual = lengths.map((l) => l.firstChild).filter((i) => i.checked).map((i) => Number(i.dataset.bulkUsual));
+    if (!usual.length) return problems.replaceChildren(h('p.alert', {}, t('people.usual.noneSet')));
+    return apply(usual);
+  } }, t('people.usual.set'));
+  const clearButton = h('button.btn.btn-secondary.btn-small', { type: 'button', id: 'people-usual-clear', onclick: () => apply([]) }, t('people.usual.clear'));
+  function count() {
+    const n = chosen().length;
+    counter.textContent = t('people.chosen', { count: n });
+    setButton.disabled = n === 0;
+    clearButton.disabled = n === 0;
+  }
   const excluded = dataset.people.filter((p) => p.excludedFrom).length;
   const none = h('p.muted', { hidden: true }, t('people.noMatch'));
   const search = h('input', { id: 'person-search', type: 'search', autocomplete: 'off', placeholder: t('people.searchPlaceholder'), oninput: () => {
@@ -158,14 +199,20 @@ async function renderList(root, ctx) {
       if (!r.tr.hidden) shown++;
     }
     none.hidden = shown > 0;
+    if (ctx.canEdit) count();
   } });
   root.append(h('h1', {}, t('people.title')), h('p.muted', {}, excluded ? t('people.countExcluded', { count: rows.length, excluded }) : t('people.count', { count: rows.length })),
     h('div.toolbar', {}, h('div.field', {}, h('label', { for: 'person-search' }, t('people.search')), search),
       ctx.canEdit && h('a.btn.btn-primary.btn-small', { href: `#/person/${NEW}` }, t('people.new'))),
+    ctx.canEdit && h('section.section', { 'aria-labelledby': 'h-people-usual' }, h('h2', { id: 'h-people-usual' }, t('people.usual.bulkTitle'),
+      info(t('help.field.people.usualLengths'), t('people.usual.title'))),
+    h('p.muted', {}, t('people.usual.bulkHelp')),
+    h('div.toolbar', {}, counter, ...lengths, setButton, clearButton), problems),
     h('div', { style: { overflowX: 'auto' } }, h('table.data', { 'data-table': 'people' },
-      h('thead', {}, h('tr', {}, h('th', {}, t('masterdata.col.name')), h('th', {}, t('masterdata.col.shortName')), h('th', {}, t('masterdata.col.areas')),
-        h('th.num', {}, t('masterdata.col.weeklyHours')))),
+      h('thead', {}, h('tr', {}, ctx.canEdit && h('th', {}, all), h('th', {}, t('masterdata.col.name')), h('th', {}, t('masterdata.col.shortName')), h('th', {}, t('masterdata.col.areas')),
+        h('th.num', {}, t('masterdata.col.weeklyHours')), h('th', {}, t('people.usual.title')))),
       h('tbody', {}, rows.map((r) => r.tr)))), none);
+  if (ctx.canEdit) count();
 }
 
 /**
@@ -353,7 +400,8 @@ function editor(root, ctx, initial, personId, rules) {
     master.map((f) => control(f, values[f.name])), employment.map((f) => control(f, values[f.name])),
     areasBlock,
     // the night note and the shares that apply, from the person as stored (a new person: the note of the mode)
-    mixEditor(dataset, values.shiftMix, rules?.nightDistribution, base != null && neverNightShifts(dataset, base, ctx.month, rules)), restrictionsBlock, familyEditor(values.familyRules ?? []),
+    mixEditor(dataset, values.shiftMix, rules?.nightDistribution, base != null && neverNightShifts(dataset, base, ctx.month, rules)),
+    usualEditor(values.usualLengths ?? []), restrictionsBlock, familyEditor(values.familyRules ?? []),
     h('div.toolbar', { style: wide }, h('button.btn.btn-primary', { type: 'submit' }, t('common.save')),
       h('button.btn.btn-secondary', { type: 'button', onclick: () => (key == null ? ctx.navigate('person') : draw()) }, t('common.cancel')),
       base && h('button.btn.btn-secondary', { type: 'button', onclick: remove }, t('people.remove'))),
@@ -380,7 +428,8 @@ function editor(root, ctx, initial, personId, rules) {
       areaStates: Object.fromEntries(selects.filter((x) => x.value !== 'PLAN').map((x) => [x.dataset.areaState, x.value])) };
   };
 
-  const readValues = () => ({ ...readForm(form, [...master, ...employment]), ...readAreas(), familyRules: readFamily(form), shiftMix: readMix(form) });
+  const readValues = () => ({ ...readForm(form, [...master, ...employment]), ...readAreas(), familyRules: readFamily(form), shiftMix: readMix(form),
+    usualLengths: readUsual(form) });
 
   async function submit() {
     const values = readValues();
@@ -576,6 +625,18 @@ function mixEditor(dataset, mix, nightDistribution, never) {
   return h('div', { style: wide }, h('strong', {}, t('masterdata.col.shiftMix')), info(t('help.field.people.shiftMix'), t('masterdata.col.shiftMix')),
     h('p.muted', {}, t('masterdata.shiftMix.help'), ' ', never ? t('mix.never.form') : nightNote(nightDistribution)),
     inputs, applies, clear);
+}
+
+/** The usual lengths of the person: one box per length class, by its lower bound in hours; none set: from the history. */
+function usualEditor(usual) {
+  return h('div', { style: wide, id: 'person-usual' }, h('strong', {}, t('people.usual.title')), info(t('help.field.people.usualLengths'), t('people.usual.title')),
+    h('p.muted', {}, t('people.usual.help')),
+    h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '.4rem 1rem' } }, USUAL_LENGTHS.map((bound, i) => h('label', {},
+      h('input', { type: 'checkbox', 'data-usual-length': String(bound), checked: usual.includes(bound) }), ` ${t(`people.habit.class${i}`)}`))));
+}
+
+function readUsual(form) {
+  return [...form.querySelectorAll('input[data-usual-length]')].filter((i) => i.checked).map((i) => Number(i.dataset.usualLength));
 }
 
 function readMix(form) {
