@@ -53,6 +53,8 @@ public final class RosterBuilder {
     private final Rules rules;
     private final YearMonth month;
     private final Set<LocalDate> holidays = new HashSet<>();
+    /** Shifts below this share of their area's duties in the history are only planned by hand (as on request). */
+    static final double BY_HAND_SHARE = 0.01;
     private final Set<LocalDate> withoutTarget;
     private final Map<String, ShiftOption> options = new LinkedHashMap<>();
     private final ShiftOption compRest = ShiftOption.compRest();
@@ -577,6 +579,12 @@ public final class RosterBuilder {
                         options.values().stream().filter(o -> o.getCategory() == r.category())
                                 .forEach(o -> target.add(o.getId()));
                     }
+                }
+            }
+            // a shift almost never worked in the history is on request for everybody: the usual one covers its demand
+            for (ShiftType t : list(dataset.shifts())) {
+                if (t.usage() != null && t.usage() < BY_HAND_SHARE) {
+                    onRequest.add(t.id());
                 }
             }
             // The solver never chooses a duty that is restricted or only on request; planners may set the latter.
