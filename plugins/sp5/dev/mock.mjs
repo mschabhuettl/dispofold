@@ -5,7 +5,7 @@
 
 const OPTIONS = { historyMonths: 12, areasFromHistory: null, shiftsFromHistory: null, demand: 'history', mixMinDuties: 10,
   shiftMix: true, hiddenShiftsMonths: 3, recentMonths: 6, areaSource: 'reserve', historyAreaDuties: 3, demandMax: 'p90',
-  newAreaMonths: 3, newAreaDemand: true };
+  demandMin: 'whole', newAreaMonths: 3, newAreaDemand: true };
 
 export const MAPPING = {
   areas: [{ id: 'AN', name: 'Annahme', color: '#D7E8F5' }, { id: 'DR', name: 'Disposition', color: '#F5E1C8' }],
@@ -325,7 +325,7 @@ function options(saved, given) {
       ?? (!['history', 'sp5'].includes(o.demand) ? 'demand' : !integer(o.mixMinDuties, 1) ? 'mixMinDuties'
         : ['hiddenShiftsMonths', 'recentMonths'].find((k) => !integer(o[k], 0)) ?? (typeof o.shiftMix !== 'boolean' ? 'shiftMix'
           : !['groups', 'history', 'reserve'].includes(o.areaSource) ? 'areaSource' : !integer(o.historyAreaDuties, 1) ? 'historyAreaDuties'
-            : !['p90', 'min'].includes(o.demandMax) ? 'demandMax' : !integer(o.newAreaMonths, 0) || o.newAreaMonths > 24 ? 'newAreaMonths'
+            : !['p90', 'min'].includes(o.demandMax) ? 'demandMax' : !['segment', 'whole'].includes(o.demandMin) ? 'demandMin' : !integer(o.newAreaMonths, 0) || o.newAreaMonths > 24 ? 'newAreaMonths'
               : typeof o.newAreaDemand !== 'boolean' ? 'newAreaDemand' : null));
   return bad ? { refused: invalid(bad) } : { options: o };
 }

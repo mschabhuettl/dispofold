@@ -27,7 +27,8 @@ import app.dispofold.plugin.api.PluginErrors;
  * (Dispofold only) is the maximum of the demand from the history: "p90" (as sp5_export.py) or "min" (the minimum);
  * stored settings from before the option keep "p90". {@code demandMin} (Dispofold only) is the minimum of the demand
  * from the history: "segment" (as sp5_export.py, the median of each segment on its own) or "whole" (per post only
- * where its duties covered it as a whole on at least half of the days); "segment" without one. {@code newAreaMonths} (Dispofold only, 0 to the history's
+ * where its duties covered it as a whole on at least half of the days); new settings start with "whole",
+ * stored settings from before the option keep "segment". {@code newAreaMonths} (Dispofold only, 0 to the history's
  * maximum, 0 off) are the last months of the history that find areas started within it, {@code newAreaDemand}
  * (default on since 0.43.0; settings stored before keep their value, off without one) gives such an area the demand of those months. {@code "proposals":
  * {share, minDuties, months, restWords, discarded, familyShare, familyMinDuties, familyRatio, ignoreUntimed}} are the settings of the mapping proposals ({@link Sp5Proposals});
@@ -64,7 +65,7 @@ final class Sp5Settings {
         o.put("areaSource", "reserve");
         o.put("historyAreaDuties", 3);
         o.put("demandMax", NEW_DEMAND_MAX);
-        o.put("demandMin", "segment");
+        o.put("demandMin", "whole");
         o.put("newAreaMonths", 3);
         o.put("newAreaDemand", true);
         ObjectNode p = s.putObject("proposals");
@@ -83,7 +84,7 @@ final class Sp5Settings {
     /**
      * The stored settings with every missing key at its default; settings stored before the option areaSource (any
      * saved settings: an empty object is what switching the plugin on stores) keep the areas from the groups; so
-     * do the options demandMax ("p90") and newAreaDemand (off) of settings stored before them.
+     * do the options demandMax ("p90"), demandMin ("segment") and newAreaDemand (off) of settings stored before them.
      */
     static ObjectNode withDefaults(ObjectMapper mapper, JsonNode stored) {
         ObjectNode s = defaults(mapper);
@@ -93,6 +94,9 @@ final class Sp5Settings {
             }
             if (stored.size() > 0 && !stored.path("options").has("demandMax")) {
                 ((ObjectNode) s.get("options")).put("demandMax", "p90");
+            }
+            if (stored.size() > 0 && !stored.path("options").has("demandMin")) {
+                ((ObjectNode) s.get("options")).put("demandMin", "segment");
             }
             if (stored.size() > 0 && !stored.path("options").has("newAreaDemand")) {
                 ((ObjectNode) s.get("options")).put("newAreaDemand", false);
