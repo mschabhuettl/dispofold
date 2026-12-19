@@ -204,7 +204,7 @@ class RosterBuilderTest {
         LocalDate day = LocalDate.of(2027, 1, 12);
         // P0009 works in DR only; pinned to DR-T on the 13th
         Roster r = new RosterBuilder(new PlanningInput(rare, base.period(), base.rules(),
-                List.of(new PlanAssignment("P0009", day.plusDays(1), "DR-T", true, false))), true).build();
+                List.of(new PlanAssignment("P0009", day.plusDays(1), "DR-T", false, true))), true).build();
         DutyCell free = cell(r, "P0009", day);
         assertThat(free.getOptions()).extracting(ShiftOption::getId).doesNotContain("DR-T", "DR-M")
                 .contains("DR-A", "DR-N");
