@@ -497,8 +497,14 @@ export default async function run({ base, browser, check, shots }) {
   // past, planned or premature month said with what it means ----
   {
     const dated = await session('planung', '2026-12-15T12:00:00');
+    const logs = [];
+    dated.on('console', (m) => logs.push(`${m.type()}: ${m.text()}`));
     await open(dated, T, '#sp5-run');
-    await dated.waitForSelector('#sp5-month-folder:not([hidden])');
+    await dated.waitForSelector('#sp5-month-folder:not([hidden])').catch(async (e) => {
+      const box = await dated.locator('[data-step="monat"], #main').first().innerHTML().catch(() => '?');
+      const months = await api(dated, 'GET', '/api/plugins/sp5/monate').catch((x) => x.message);
+      throw new Error(`the folder's months not shown: ${box.slice(0, 3000)}\nmonate: ${JSON.stringify(months).slice(0, 500)}\nconsole: ${logs.join(' / ')}\n${e.message}`);
+    });
     check('Monat einlesen lists the duties per month of the folder with the threshold, never "teilweise"', (await text(dated, '#sp5-month-folder p'))
       === 'Dienste je Monat im Ordner. Als geplant zählt ein Monat ab der Hälfte des Medians der letzten 12 Monate mit Diensten bis heute (Median 795, also ab 398 Diensten):'
       && (await dated.$$eval('#sp5-month-list li', (li) => li.map((x) => x.textContent))).join(' / ') === 'Juli 2026: keine Dienste / August 2026: keine Dienste / '
