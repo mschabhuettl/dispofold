@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 
 import app.dispofold.model.AbsenceType;
+import app.dispofold.model.ConstraintHit;
 import app.dispofold.model.Dataset;
 import app.dispofold.model.DemandRule;
 import app.dispofold.model.DutyHistory;
@@ -280,6 +281,49 @@ class PersonShiftsTest {
         anyDuty = new PlanningInput(anyDuty.dataset(), anyDuty.period(), anyDuty.rules().withUsualLengthPercent(0),
                 List.of());
         assertThat(staff(anyDuty, "P0001").getUnusualLengths()).doesNotContain("AN-T", "AN-Z");
+    }
+
+    @Test
+    void aLengthTheRecentMonthsHadRarelyCostsHalfALengthTheyDidNotHave() {
+        // P0001 on the 12-hour AN-T: with only 10-hour duties in the recent months the length is new (twice the
+        // weight); with two 12-hour duties among 30 of 10 hours, under the share, it is rare (once the weight)
+        assertThat(lengthCost(input(true))).isEqualTo(2);
+        DutyHistory tenWithTwelves = new DutyHistory(Map.of("AN-Z", 30, "AN-T", 2), Map.of("10", 30, "12", 2),
+                Map.of("2026-12", new DutyHistory(Map.of("AN-Z", 30, "AN-T", 2), Map.of("10", 30, "12", 2))));
+        PlanningInput rare = withHistory(input(true), "P0001", tenWithTwelves);
+        assertThat(lengthCost(rare)).isEqualTo(1);
+        // the hit says which of the two it is
+        List<ConstraintHit> hits = new TimefoldPlanningFacade().explain(TimefoldPlanningFacadeTest.withAssignments(
+                rare, List.of(onTwelve())), "P0001").hits().stream()
+                .filter(h -> h.constraintId().equals(ConstraintCatalog.PERSON_LENGTHS)).toList();
+        assertThat(hits).singleElement().satisfies(h -> assertThat(h.params()).containsEntry("rare", true));
+        // 12 hours worked long ago but not in the recent months: new
+        DutyHistory oldTwelves = new DutyHistory(Map.of("AN-Z", 30, "AN-T", 30), Map.of("10", 30, "12", 30),
+                Map.of("2026-03", new DutyHistory(Map.of("AN-T", 30), Map.of("12", 30)),
+                        "2026-12", new DutyHistory(Map.of("AN-Z", 30), Map.of("10", 30))));
+        assertThat(lengthCost(withHistory(input(true), "P0001", oldTwelves))).isEqualTo(2);
+        // a history too short for a share: a length above the longest worked is new
+        assertThat(lengthCost(thin(input(true), 10))).isEqualTo(2);
+        // a share of 0: nothing is rare, the length the recent months had is usual
+        PlanningInput anyDuty = new PlanningInput(rare.dataset(), rare.period(), rare.rules().withUsualLengthPercent(0),
+                List.of());
+        assertThat(lengthCost(anyDuty)).isZero();
+    }
+
+    /** P0001 on the 12-hour AN-T on the 5th. */
+    private static app.dispofold.model.PlanAssignment onTwelve() {
+        return new app.dispofold.model.PlanAssignment("P0001", input(false).period().month().atDay(5), "AN-T", false,
+                true);
+    }
+
+    /** What the duty of {@link #onTwelve} costs under personLengths, in multiples of the rule's weight. */
+    private static long lengthCost(PlanningInput input) {
+        PlanAnalysis analysis = new TimefoldPlanningFacade().analyze(TimefoldPlanningFacadeTest.withAssignments(input,
+                List.of(onTwelve())));
+        var c = analysis.constraints().stream().filter(x -> x.id().equals(ConstraintCatalog.PERSON_LENGTHS))
+                .findFirst().orElseThrow();
+        assertThat(c.matches()).isLessThanOrEqualTo(1);
+        return -c.score() / c.weight();
     }
 
     private static Staff staff(PlanningInput input, String id) {
