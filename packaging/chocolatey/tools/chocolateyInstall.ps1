@@ -5,6 +5,14 @@ $ErrorActionPreference = 'Stop'
 # elevated with another account than the one signed in: said before and after the install, where it lands
 $otherAccount = Get-InstallAccountWarning
 if ($otherAccount) { Write-Warning $otherAccount }
+# The program's window needs the WebView2 runtime (the dependency webview2-runtime installs it). Without it the
+# setup stops in its silent mode with exit code 2 ("Setup was cancelled"); said here in plain words instead.
+$webView2 = '{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+$registered = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients', 'HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients',
+  'HKCU:\SOFTWARE\Microsoft\EdgeUpdate\Clients' | Where-Object { (Get-ItemProperty "$_\$webView2" -ErrorAction SilentlyContinue).pv }
+if (-not $registered) {
+  throw 'The Microsoft Edge WebView2 runtime is missing; Dispofold needs it. Install it first (choco install webview2-runtime) and run this again.'
+}
 $packageArgs = @{
   packageName    = $env:ChocolateyPackageName
   fileType       = 'exe'
