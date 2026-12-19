@@ -3,6 +3,7 @@ package app.dispofold.plugins.sp5.port;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -164,8 +165,8 @@ final class Demand {
 
     /**
      * Dispofold only: the minima of a profile lowered per post of duties. The duties of a post are alternatives, so
-     * {@link #wholeMinima} of each post on its own, added up; at least {@link #wholeMinima} of all duties together and
-     * at most the minimum of the segment. A day duty and the night duty right after it are two posts, so the night
+     * {@link #wholeMinima} of each post on its own, of the duties that carry it ({@link #mainKinds}), added up; at
+     * least {@link #wholeMinima} of all duties together and at most the minimum of the segment. A day duty and the night duty right after it are two posts, so the night
      * keeps its minimum although no duty covers the day and the night as a whole. With fewer than {@link #POST_DAYS}
      * days the minimum of each segment stays.
      *
@@ -181,7 +182,8 @@ final class Demand {
         }
         List<int[]> floor = wholeMinima(profile, counts(profile, days));
         int[] total = new int[profile.size()];
-        for (Set<List<Integer>> post : posts(days)) {
+        for (Set<List<Integer>> all : posts(days)) {
+            Set<List<Integer>> post = mainKinds(all, days);
             List<List<List<int[]>>> own = new ArrayList<>();
             for (List<List<int[]>> day : days) {
                 own.add(day.stream().filter(duty -> post.contains(extent(duty))).toList());
@@ -243,6 +245,36 @@ final class Demand {
             }
         }
         return posts;
+    }
+
+    /**
+     * The duties of a post that carry it: the most frequent first until they are there on at least half of the days,
+     * and those as frequent as the last of them. A rare duty of the post neither adds to its minimum nor cuts its core.
+     */
+    static Set<List<Integer>> mainKinds(Set<List<Integer>> post, List<List<List<int[]>>> days) {
+        Map<List<Integer>, Set<Integer>> on = new HashMap<>();
+        for (int d = 0; d < days.size(); d++) {
+            for (List<int[]> duty : days.get(d)) {
+                if (post.contains(extent(duty))) {
+                    on.computeIfAbsent(extent(duty), x -> new HashSet<>()).add(d);
+                }
+            }
+        }
+        List<List<Integer>> order = new ArrayList<>(on.keySet());
+        order.sort(Comparator.<List<Integer>>comparingInt(x -> -on.get(x).size()).thenComparingInt(x -> x.get(0))
+                .thenComparingInt(x -> x.get(1)));
+        Set<List<Integer>> result = new HashSet<>();
+        Set<Integer> covered = new HashSet<>();
+        int last = -1;
+        for (List<Integer> x : order) {
+            if (covered.size() * 2 >= days.size() && on.get(x).size() != last) {
+                break;
+            }
+            result.add(x);
+            covered.addAll(on.get(x));
+            last = on.get(x).size();
+        }
+        return result;
     }
 
     /** The first start and the last end of the spans of a duty. */
