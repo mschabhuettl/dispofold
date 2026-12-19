@@ -65,7 +65,7 @@ Hinweise zur Qualität sind aufklappbar, mit Anzahl und den drei häufigsten Reg
    50 % ihrer Wochenstunden mal Wochen gearbeitet (Dienste plus angerechnete Abwesenheiten, wo die Historie sie
    hat). Das ist etwa jemand, der im Quellsystem meist anderes macht. Die Planung plant sie trotzdem nach dem vollen
    Soll. Soll das nicht sein, ihre Schichten auf **nur von Hand** setzen. Der Hinweis braucht mindestens drei
-   Historienmonate und steht auch auf der Seite der Person. Die Schwelle ist in den Regeln einstellbar.
+   Historienmonate und steht auch auf der Seite der Person.
 
 Bleibt eine Person mit dem Plusstunden-Ausgleich hängen, steht in der Klappe der Hinweise noch **Stundenkonto:
 Rest passt nicht in den Monat**; auch das ist kein Regelverstoß. Ebenso dort

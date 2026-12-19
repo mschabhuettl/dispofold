@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dataChecks, neverNightShifts, plannableShifts } from '../src/lib/data-checks.js';
+import { dataChecks, lowDuty, neverNightShifts, plannableShifts } from '../src/lib/data-checks.js';
 
 const month = '2030-03';
 const person = (id, areaIds, extra = {}) => ({ id, firstName: id, lastName: 'Test', areaIds, familyRules: [], shiftMix: null, ...extra });
@@ -280,8 +280,8 @@ test('little duty for the Soll: history hours against weekly hours times weeks, 
   assert.equal(low.severity, 'info');
   assert.equal(low.text, 'Test LOW: wenig Dienst im Verhältnis zum Soll, 25 % der Wochenstunden in den 3 Monaten der Historie.');
   assert.match(low.todo, /nur von Hand/);
-  // the threshold is a rule: at 20 % the same person is no finding; the weekly hours of the month win over today's
-  assert.deepEqual(kinds(dataChecks(d, { month, rules: { lowDutyPercent: 20 } }), 'LOW'), []);
+  // below the threshold only: at 20 % the same person has no note; the weekly hours of the month win over today's
+  assert.equal(lowDuty(d, d.people.find((p) => p.id === 'LOW'), month, 20), null);
   d.history = d.history.map((e) => (e.personId === 'LOW' ? { ...e, weeklyHours: 10 } : e));
   assert.deepEqual(kinds(dataChecks(d, { month }), 'LOW'), []);
 });

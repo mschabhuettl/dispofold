@@ -126,8 +126,8 @@ function freeInsideAbsence(dataset, dates, holidays, absences, absent) {
   return out;
 }
 
-/** Below this share of the Soll in the history months a person has little duty (rule lowDutyPercent, default). */
-export const DEFAULT_LOW_DUTY_PERCENT = 50;
+/** Below this share of the Soll in the history months a person has little duty. */
+const DEFAULT_LOW_DUTY_PERCENT = 50;
 /** The history months before the month that count, and how many of them a person needs for the note. */
 const LOW_DUTY_WINDOW = 12;
 const LOW_DUTY_MIN_MONTHS = 3;
@@ -178,7 +178,7 @@ export function dataChecks(dataset, { month, rules = null, absences = [] }) {
     if (!areas.length) add('noArea', 'warning', { personId: p.id }, { name });
     else if (!own.length) add('noShift', 'warning', { personId: p.id }, { name, count: areas.length });
     else if (!plannableShifts(dataset, p, month, rules).length) add('allNever', 'warning', { personId: p.id }, { name });
-    const low = lowDuty(dataset, p, month, rules?.lowDutyPercent ?? DEFAULT_LOW_DUTY_PERCENT);
+    const low = lowDuty(dataset, p, month);
     if (low) add('lowDuty', 'info', { personId: p.id }, { name, share: low.share, months: low.months });
 
     const mix = p.shiftMix;

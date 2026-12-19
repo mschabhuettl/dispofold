@@ -14,7 +14,7 @@ import { accountRestShort, monthHours, nightStatus } from '../lib/fairness.js';
 import { info } from '../lib/info.js';
 import { DEFAULT_HABIT_MONTHS, effectiveMix, habitNotes, MIX_CATEGORIES, mixFromForm, mixNightNote, mixRows, mixText, nightNote, recentHistory,
   sharePercent } from '../lib/shift-mix.js';
-import { DEFAULT_LOW_DUTY_PERCENT, lowDuty, neverNightShifts } from '../lib/data-checks.js';
+import { lowDuty, neverNightShifts } from '../lib/data-checks.js';
 import { formatParams, t } from '../lib/texts.js';
 import { control, de, employmentText, problemAlert, readForm } from './masterdata.js';
 
@@ -63,7 +63,7 @@ export async function render(root, ctx, [personId]) {
       } }, t('masterdata.edit'))));
   if (person.excludedFrom) root.append(h('p.alert', {}, t('people.excluded.note', { date: de(person.excludedFrom) })));
   // little duty for the Soll in the history (as on the Prüfen page): a note with what to do, planners only
-  const low = ctx.canEdit ? lowDuty(dataset, person, month, rules?.lowDutyPercent ?? DEFAULT_LOW_DUTY_PERCENT) : null;
+  const low = ctx.canEdit ? lowDuty(dataset, person, month) : null;
   if (low) root.append(h('p.alert', { id: 'person-low-duty' }, t('person.lowDuty', low)));
   if (explanation.error) root.append(h('p.alert', {}, t('person.noStats', { message: explanation.error })));
   else {

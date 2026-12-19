@@ -15,8 +15,8 @@ Monate; dazu schreibt der Monatsabschluss die Abwesenheitsstunden in die Histori
 **Hinweis „wenig Dienst im Verhältnis zum Soll“.** Unter **Prüfen** bei den Stammdaten und auf der Seite der Person
 steht jetzt als Auskunft, wer in den bis zu zwölf Monaten der Historie weniger als die Hälfte seiner Wochenstunden
 gearbeitet hat (Dienste plus angerechnete Abwesenheiten, mindestens drei Monate Historie), mit dem Vorschlag, die
-Person gegebenenfalls nur von Hand einzuplanen. Die Schwelle ist in den Regeln einstellbar (`lowDutyPercent`,
-Standard 50 %). Die Planung bleibt unverändert.
+Person gegebenenfalls nur von Hand einzuplanen. Die Schwelle liegt fest bei 50 %. Die Planung bleibt
+unverändert.
 
 - Import aus dem alten Planungsprogramm (Erweiterung): Bereiche ohne Mindestbedarf stehen im Ergebnis beim Namen,
   auch in der Kurzform, mit dem Grund und den Wegen: so lassen und von Hand einteilen, nach dem Übernehmen den Bedarf
