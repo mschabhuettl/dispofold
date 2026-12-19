@@ -186,4 +186,30 @@ class RosterBuilderTest {
         assertThat(staff(r, "P0004").previous("DR")).isEqualTo(31);
         assertThat(staff(r, "P0004").previous("DR/DAY")).isEqualTo(31);
     }
+
+    /**
+     * A shift with less than one hundredth of its area's duties in the history is only planned by hand: the solver
+     * never chooses it (as a shift on request), a planner may set it. A shift without a share, or with more, as before.
+     */
+    @Test
+    void aShiftAlmostNeverWorkedIsOnlyPlannedByHand() {
+        PlanningInput base = Fixtures.input(Fixtures.SMALL);
+        Dataset d = base.dataset();
+        java.util.Map<String, Double> shares = java.util.Map.of("DR-T", 0.004, "DR-M", 0.0, "DR-A", 0.01);
+        List<app.dispofold.model.ShiftType> shifts = d.shifts().stream().map(t -> !shares.containsKey(t.id()) ? t
+                : new app.dispofold.model.ShiftType(t.id(), t.areaId(), t.code(), t.name(), t.start(), t.end(),
+                        t.category(), t.color(), t.unpopular(), shares.get(t.id()))).toList();
+        Dataset rare = new Dataset(d.format(), d.version(), d.source(), d.areas(), shifts, d.demand(), d.holidays(),
+                d.absenceTypes(), d.people(), d.restrictions(), d.history(), d.periods());
+        LocalDate day = LocalDate.of(2027, 1, 12);
+        // P0009 works in DR only; pinned to DR-T on the 13th
+        Roster r = new RosterBuilder(new PlanningInput(rare, base.period(), base.rules(),
+                List.of(new PlanAssignment("P0009", day.plusDays(1), "DR-T", true, false))), true).build();
+        DutyCell free = cell(r, "P0009", day);
+        assertThat(free.getOptions()).extracting(ShiftOption::getId).doesNotContain("DR-T", "DR-M")
+                .contains("DR-A", "DR-N");
+        assertThat(free.getOnRequest()).contains("DR-T", "DR-M");
+        DutyCell pinned = cell(r, "P0009", day.plusDays(1));
+        assertThat(pinned.getShift().getId()).isEqualTo("DR-T");
+    }
 }
