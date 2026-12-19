@@ -296,6 +296,9 @@
         <configuration>
           <systemPropertyVariables>
             <java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
+            <!-- each test run its own folder: the start of a run clears this folder, in the shared
+                 java.io.tmpdir it would remove the files of another run at the same time -->
+            <dispofold.backup.temp-dir>${project.build.directory}/dispofold-sicherung</dispofold.backup.temp-dir>
           </systemPropertyVariables>
         </configuration>
       </plugin>
