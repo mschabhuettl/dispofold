@@ -51,28 +51,30 @@ Welche Schichten, Gruppen und Abwesenheiten wohin gehören (siehe [Zuordnung](pl
   späteren Monats bis zum letzten mit Diensten (höchstens 12 Monate voraus) und jedes noch späteren mit Diensten,
   etwa „Dezember 2026: 812 Dienste, geplant“, „Jänner 2027: 100 Dienste, weniger als die Hälfte von 806“ oder
   „Februar 2027: keine Dienste“. Als geplant zählt ein Monat mit mindestens der Hälfte des Medians der letzten 12
-  Monate mit Diensten bis heute; die Zeile darüber nennt den Median und diese Schwelle. Hat bis heute kein Monat
-  Dienste, rechnet der Median mit den späteren Monaten, und die Zeile sagt das. Ein erst begonnener Monat, ein paar
-  vorab eingetragene Dienste oder ein vertipptes Datum bleiben so darunter, eine Zeit, in der der Standort größer
-  war, zählt nicht mit. Mit weniger als 3 Monaten mit Diensten gibt es keinen Median: Dann stehen nur die Zahlen da,
-  kein Monat heißt geplant. Gezählt werden die Dienste ohne den Soll-Plan und ohne die Zyklen (5CYASS): Ein Monat,
+  Monate mit Diensten bis heute; die Zeile darüber nennt den Median und diese Schwelle. Haben bis heute weniger als
+  3 Monate Dienste, rechnet der Median mit den letzten 12 Monaten mit Diensten, auch den späteren, und die Zeile
+  sagt das. Ein erst begonnener Monat, ein paar vorab eingetragene Dienste oder ein vertipptes Datum bleiben so
+  darunter, eine Zeit, in der der Standort größer war, zählt nicht mit. Hat der Ordner insgesamt weniger als 3
+  Monate mit Diensten, gibt es keinen Median: Dann stehen nur die Zahlen da, kein Monat heißt geplant, und ein
+  gewählter Monat mit Diensten wird mit seiner Zahl genannt. Gezählt werden die Dienste ohne den Soll-Plan und ohne die Zyklen (5CYASS): Ein Monat,
   der nur über Zyklen geplant ist, steht mit „keine Dienste“ da. Die Zahlen sind ein Anhalt: Ob ein Monat fertig
   geplant ist, weiß nur, wer ihn plant. Schwankt der Betrieb stark, etwa ein Monat mit halber Besetzung oder eine
   ruhige Saison, kann ein fertig geplanter Monat unter der Schwelle liegen, bis der Median nachzieht.
 - **Vorbelegt** sind die Monate des letzten Einlesens. Gab es noch keines, ist es der Monat nach dem letzten in
   Dispofold abgeschlossenen, ohne abgeschlossenen Monat der gewählte. Ist der Monat nach dem letzten
   abgeschlossenen zugleich der Monat nach dem letzten im Ordner geplanten und liegt er vom Monat vor dem heutigen
-  bis 12 Monate danach, steht „Vorbelegt ist …“ darunter. Die Felder stehen sofort da, die Liste kommt nach; sie
-  ändert die Felder nicht.
+  bis 12 Monate danach, ohne in Dispofold schon geplant zu sein, steht „Vorbelegt ist …“ darunter. Die Felder
+  stehen sofort da, die Liste kommt nach; sie ändert die Felder nicht. Wählbar sind die 12 Monate vor und nach dem
+  vorbelegten und immer die Monate vom Monat vor dem heutigen bis 12 Monate danach.
 - Liegt der gewählte Monat in der Vergangenheit oder ist er im Ordner schon geplant, steht darunter, was das heißt,
   etwa: „März 2026 liegt in der Vergangenheit. Einlesen plant diesen Monat in Dispofold: Die Historie endet mit dem
   Monat davor, und Bereiche, die es damals noch nicht gab, haben keinen Bedarf. Der Monat nach dem letzten im
   Ordner geplanten ist Jänner 2027.“ (Den Monat nach dem letzten im Ordner geplanten nennt der Hinweis nur, wenn
   er vom Monat vor dem heutigen bis 12 Monate danach liegt und in Dispofold weder geplant noch abgeschlossen ist.) Bei einem geplanten Monat, der nicht vergangen ist: „Einlesen plant ihn in Dispofold neu“. Ist der Monat davor noch nicht geplant, ein früherer aber schon, steht dort „Der Monat davor, Jänner 2027,
   hat im Ordner erst 100 Dienste und ist dort wohl noch nicht ganz geplant: …“. Einlesen bleibt möglich, etwa um
-  einen alten Monat bewusst nachzuplanen. Ist der Monat in Dispofold schon übernommen oder geplant, sagt der
-  Hinweis, was ein zweites Übernehmen mit ihm macht: Es ersetzt seine Eingaben (Abwesenheiten, Wünsche, Vorgaben,
-  Dienste vom Vortag); von Hand eingetragene gehen verloren, auch mit „Änderungen aus Dispofold behalten“, denn das
+  einen alten Monat bewusst nachzuplanen. Hat der Monat in Dispofold schon Eingaben oder einen Plan, sagt der
+  Hinweis, was Übernehmen mit ihm macht: Es ersetzt seine Eingaben (Abwesenheiten, Wünsche, Vorgaben,
+  Vormonatsdienste); von Hand eingetragene gehen verloren, auch mit „Änderungen aus Dispofold behalten“, denn das
   Häkchen behält nur Änderungen an Personen, Einschränkungen und Bedarf. Ein Plan bleibt und wird neu bewertet;
   Zellen, deren Vorgabe wegfällt, sind nicht mehr fixiert, und Zellen von Personen und Schichten, die es nicht mehr
   gibt, fallen weg. Würde Übernehmen einen in Dispofold abgeschlossenen Monat ändern, wird die ganze Übernahme

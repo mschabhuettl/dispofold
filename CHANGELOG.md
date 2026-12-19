@@ -15,13 +15,15 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 - Import aus dem alten Planungsprogramm (Erweiterung): Der Schritt Monat einlesen zeigt die Dienste je Monat im
   Quellordner (die letzten 6 Monate, die späteren bis zum letzten mit Diensten und jeden noch späteren mit Diensten);
   als geplant zählt ein Monat mit mindestens der Hälfte des Medians der letzten 12 Monate mit Diensten bis heute, ein
-  Monat darunter steht mit seiner Zahl und „weniger als die Hälfte von …“. Mit weniger als 3 Monaten mit Diensten
-  stehen nur die Zahlen da. Vorbelegt bleibt der Monat nach dem letzten in Dispofold abgeschlossenen; ist er auch der
-  Monat nach dem letzten im Quellordner geplanten und liegt vom Monat vor dem heutigen bis 12 Monate danach, sagt
-  der Schritt „Vorbelegt ist …“. Liegt der gewählte Monat in der Vergangenheit oder ist er im Quellordner schon
+  Monat darunter steht mit seiner Zahl und „weniger als die Hälfte von …“. Haben bis heute weniger als 3 Monate
+  Dienste, rechnet der Median mit den letzten 12 Monaten mit Diensten, auch den späteren; hat der Ordner insgesamt
+  weniger als 3 Monate mit Diensten, stehen nur die Zahlen da. Vorbelegt bleibt der Monat nach dem letzten in
+  Dispofold abgeschlossenen, ohne abgeschlossenen Monat der gewählte; ist er auch der
+  Monat nach dem letzten im Quellordner geplanten, liegt vom Monat vor dem heutigen bis 12 Monate danach und ist in
+  Dispofold nicht schon geplant, sagt der Schritt „Vorbelegt ist …“. Diese Monate sind immer wählbar. Liegt der gewählte Monat in der Vergangenheit oder ist er im Quellordner schon
   geplant, sagt der Schritt, dass Einlesen ihn in Dispofold plant und Bereiche, die es damals noch nicht gab, keinen
-  Bedarf haben; ist sein Monat davor noch nicht geplant, sagt er das auch; ist er in Dispofold schon übernommen oder
-  geplant, sagt er, dass ein zweites Übernehmen seine Eingaben ersetzt, auch mit „Änderungen aus Dispofold behalten“.
+  Bedarf haben; ist sein Monat davor noch nicht geplant, sagt er das auch; hat er in Dispofold schon Eingaben oder
+  einen Plan, sagt er, dass Übernehmen seine Eingaben ersetzt, auch mit „Änderungen aus Dispofold behalten“.
   Den Monat nach dem letzten im Quellordner geplanten nennt er nur, wenn er wählbar und in Dispofold weder geplant
   noch abgeschlossen ist. Verboten ist es nicht.
 - Hilfe zu „Änderungen aus Dispofold behalten“: Das Häkchen behält Änderungen an Personen, Einschränkungen und Bedarf,
