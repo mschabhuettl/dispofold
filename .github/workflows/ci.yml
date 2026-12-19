@@ -667,8 +667,10 @@ jobs:
             foreach ($k in $all) { if (Test-Path $k) { Remove-Item $k -Recurse -Force; "registration removed: $k" } }
             foreach ($k in $all) { if ((Get-ItemProperty $k -ErrorAction SilentlyContinue).pv) { throw "WebView2 still registered: $k" } }
           }
+          # the registrations found, as key=version
           function Registered([string[]]$also) {
-            (@($keys) + @($also | Where-Object { $_ }) | ForEach-Object { (Get-ItemProperty $_ -ErrorAction SilentlyContinue).pv } | Where-Object { $_ }) -join ' '
+            (@($keys) + @($also | Where-Object { $_ }) | ForEach-Object {
+              $v = (Get-ItemProperty $_ -ErrorAction SilentlyContinue).pv; if ($v) { "$_=$v" } }) -join ' '
           }
           $fails = @()
 
@@ -684,6 +686,12 @@ jobs:
           }
 
           Write-Host '--- as a standard user'
+          # Windows Server without Edge has no Edge Update service, which could install WebView2 machine-wide for a
+          # standard user: stopped and disabled here, so the bootstrapper has to manage without
+          foreach ($s in 'edgeupdate', 'edgeupdatem') {
+            Stop-Service $s -Force -ErrorAction SilentlyContinue; Set-Service $s -StartupType Disabled -ErrorAction SilentlyContinue
+          }
+          Get-Service edgeupdate*, MicrosoftEdgeElevationService -ErrorAction SilentlyContinue | Format-Table -AutoSize Name, Status, StartType | Out-String | Write-Host
           $user = 'dfnowv'
           $pw = 'Df-' + [guid]::NewGuid().ToString('N') + '!a1'
           $sec = ConvertTo-SecureString $pw -AsPlainText -Force
@@ -728,17 +736,22 @@ jobs:
           "WebView2 registered now (machine or the user's): [$reg]"
           if ($out -notmatch 'setup exit code 0' -or $out -notmatch 'program: True' -or -not $reg) { $fails += 'standard user' }
 
-          Write-Host '--- WebView2 cannot be installed (the policy of Edge Update forbids it, as an administrator)'
-          # the setup must stop and say why: a line on the console and in Dispofold-setup.log in the temporary folder
-          $policy = 'HKLM:\SOFTWARE\Policies\Microsoft\EdgeUpdate'
-          New-Item -Force $policy | Out-Null
-          Set-ItemProperty $policy -Name "Install$id" -Value 0 -Type DWord
-          Unregister
+          Write-Host '--- the bootstrapper fails (as without a connection), as an administrator'
+          # the setup must stop and say why: a line on the console and in Dispofold-setup.log in the temporary folder.
+          # Windows starts the "debugger" of Image File Execution Options in place of the bootstrapper: it ends with 1.
+          if (Test-Path "$dir\uninstall.exe") {
+            Start-Process -Wait "$dir\uninstall.exe" -ArgumentList '/S'
+            for ($i = 0; $i -lt 120 -and (Test-Path "$dir\uninstall.exe"); $i++) { Start-Sleep 1 }
+          }
+          $ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\MicrosoftEdgeWebview2Setup.exe'
+          New-Item -Force $ifeo | Out-Null
+          Set-ItemProperty $ifeo -Name Debugger -Value 'cmd.exe /c exit 1'
+          Unregister @($userKey)
           $log = Join-Path ([IO.Path]::GetTempPath()) 'Dispofold-setup.log'
           Remove-Item $log -ErrorAction SilentlyContinue
           $p = Start-Process -Wait -PassThru .\Dispofold-0.0.0-windows-setup.exe -ArgumentList '/S' `
             -RedirectStandardOutput "$env:RUNNER_TEMP\setup.out" -RedirectStandardError "$env:RUNNER_TEMP\setup.err"
-          Remove-ItemProperty $policy -Name "Install$id"
+          Remove-Item $ifeo -Recurse
           $console = (Get-Content -Raw "$env:RUNNER_TEMP\setup.out", "$env:RUNNER_TEMP\setup.err" -ErrorAction SilentlyContinue) -join ''
           $written = Get-Content -Raw $log -ErrorAction SilentlyContinue
           "setup exit code $($p.ExitCode); program: $(Test-Path "$dir\dispofold.exe")"
