@@ -19,10 +19,12 @@ const T = '#/uebernehmen/sp5';
 let loads = 0;
 
 export default async function run({ base, browser, check, shots }) {
-  const session = async (user) => {
+  // time: a fixed date of the page's clock (for what depends on today)
+  const session = async (user, time = null) => {
     const context = await browser.newContext({ locale: 'de-DE', acceptDownloads: true, viewport: { width: 1400, height: 1000 } });
     await context.addInitScript((m) => sessionStorage.setItem('month', m), MONTH);
     const page = await context.newPage();
+    if (time) await page.clock.setFixedTime(new Date(time));
     page.on('pageerror', (e) => check('no page error', false, e.message));
     page.on('dialog', (d) => d.accept());
     await page.goto(`${base}/login.html`);
@@ -455,6 +457,27 @@ export default async function run({ base, browser, check, shots }) {
       check('an unknown option in the address: left out of it, nothing focused', ['BODY', 'MAIN', 'H1'].includes(await page.evaluate(() => document.activeElement?.tagName)));
     }
   }
+  // ---- the month to read: the folder's next open month proposed; a past or planned month said with what it means ----
+  {
+    const dated = await session('planung', '2026-12-15T12:00:00');
+    await open(dated, T, '#sp5-run');
+    await dated.waitForSelector('#sp5-month-next');
+    check('Monat einlesen names the next open month of the folder', (await text(dated, '#sp5-month-next'))
+      === 'Nächster offener Monat laut Ordner: Jänner 2027 (der Monat nach dem letzten, der dort fertig geplant ist)', await text(dated, '#sp5-month-next'));
+    const note = () => text(dated, '#sp5-month-note');
+    await dated.selectOption('#sp5-run-month', '2026-12');
+    await dated.waitForSelector('#sp5-month-note:not([hidden])');
+    check('a month already planned in the folder: said, with what reading it again means and the next open month',
+      (await note())?.startsWith('Dezember 2026 hat im Ordner schon 812 Dienste. Einlesen plant diesen Monat nach')
+        && (await note()).includes('Bereiche, die es damals noch nicht gab, haben keinen Bedarf') && (await note()).endsWith('Der nächste offene Monat ist Jänner 2027.'), await note());
+    await dated.selectOption('#sp5-run-month', '2026-03');
+    check('a past month: said, not forbidden', (await note())?.startsWith('März 2026 liegt in der Vergangenheit.')
+      && !(await dated.isDisabled('#sp5-run')), await note());
+    await dated.selectOption('#sp5-run-month', MONTH);
+    check('the next open month: nothing said', await dated.locator('#sp5-month-note:not([hidden])').count() === 0);
+    await dated.context().close();
+  }
+
   // ---- a month before the first planning month not planned in the folder: named in the result, with the month to choose ----
   await open(page, T, '#sp5-run');
   await page.selectOption('#sp5-run-month', '2027-03');

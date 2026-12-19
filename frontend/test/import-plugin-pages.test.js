@@ -312,6 +312,32 @@ test('a month before the first planning month not planned in the folder: named w
   assert.match(m.previousMonthText({ previousMonth: { month: '2027-01', duties: 1, suggested: '2027-01' } }), /nur 1 Dienst und/);
 });
 
+test('the month to read: the next open month of the folder proposed, a past or planned month said with what it means', async () => {
+  const { startMonths } = await import('../../plugins/sp5/frontend/take-over.js');
+  // the months of the last run first, then the next open month of the folder, then the month after the last closed one
+  assert.deepEqual(startMonths({ request: { month: '2026-03', to: null } }, [], '2027-01', '2027-03'), { month: '2026-03', to: '' });
+  assert.deepEqual(startMonths(null, [{ month: '2026-12', status: 'CLOSED' }], '2027-01', '2027-03'), { month: '2027-03', to: '' });
+  assert.deepEqual(startMonths(null, [{ month: '2026-12', status: 'CLOSED' }], '2027-05', null), { month: '2027-01', to: '' });
+  const codes = { months: { '2026-11': 800, '2026-12': 812, '2027-01': 30 }, nextOpen: '2027-01' };
+  const today = '2026-12';
+  assert.equal(m.monthNote('2027-01', codes, today), null, 'the next open month: nothing to say');
+  assert.equal(m.monthNote('2027-02', codes, today), null, 'a later month without duties: nothing either');
+  // a few duties entered ahead are no plan (less than a tenth of the busiest month)
+  assert.equal(m.monthNote('2027-01', { ...codes, nextOpen: '2027-01' }, today), null);
+  assert.equal(m.monthNote('2026-12', codes, today), 'Dezember 2026 hat im Ordner schon 812 Dienste. Einlesen plant diesen '
+    + 'Monat nach: Die Historie endet mit dem Monat davor, und Bereiche, die es damals noch nicht gab, haben keinen Bedarf. '
+    + 'Der nächste offene Monat ist Jänner 2027.');
+  assert.equal(m.monthNote('2026-03', codes, today), 'März 2026 liegt in der Vergangenheit. Einlesen plant diesen '
+    + 'Monat nach: Die Historie endet mit dem Monat davor, und Bereiche, die es damals noch nicht gab, haben keinen Bedarf. '
+    + 'Der nächste offene Monat ist Jänner 2027.');
+  assert.match(m.monthNote('2026-11', codes, today), /^November 2026 liegt in der Vergangenheit und hat im Ordner schon 800 Dienste\./);
+  // without the folder's months: only the past counts, and no next month is named
+  assert.equal(m.monthNote('2026-03', null, today), 'März 2026 liegt in der Vergangenheit. Einlesen plant diesen '
+    + 'Monat nach: Die Historie endet mit dem Monat davor, und Bereiche, die es damals noch nicht gab, haben keinen Bedarf.');
+  assert.equal(m.nextOpenText(codes), 'Nächster offener Monat laut Ordner: Jänner 2027 (der Monat nach dem letzten, der dort fertig geplant ist)');
+  assert.equal(m.nextOpenText({ months: {}, nextOpen: null }), null);
+});
+
 test('codes without a rule in words, by kind, as the result and the mapping page name them', () => {
   assert.equal(m.unmatchedText({ shifts: ['T1'], groups: ['Projekt'] }), '1 Schicht, 1 Gruppe');
   assert.equal(m.unmatchedText({ shifts: ['T1', 'T2'], groups: [] }), '2 Schichten');

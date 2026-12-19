@@ -240,6 +240,17 @@ class Sp5NewAreaRunTest {
                 mapper.readTree("{\"month\": \"2027-02\", \"duties\": 0, \"suggested\": \"2027-01\"}"));
     }
 
+    @Test
+    void theCodesOfTheFolderGiveItsDutiesPerMonthAndTheNextOpenMonth() throws Exception {
+        JsonNode codes = post("zuordnung/codes", Sp5NewAreaTest.MAPPING);
+        // every day of 2026 two duties of Annahme, from September two of Disposition on weekdays
+        assertThat(codes.path("months").size()).isEqualTo(12);
+        assertThat(codes.path("months").path("2026-01").asInt()).isEqualTo(62);
+        assertThat(codes.path("months").path("2026-12").asInt()).isEqualTo(62 + 2 * 22);
+        // planned through December: January 2027 is the next open month
+        assertThat(codes.path("nextOpen").asText()).isEqualTo("2027-01");
+    }
+
     /** The duties of an area in the history: the sum over its report rows Bedarf. */
     static long duties(JsonNode report, String area) {
         long sum = 0;

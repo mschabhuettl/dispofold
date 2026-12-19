@@ -183,6 +183,8 @@ function codes(m) {
   const rule = (k, value) => list(k).findIndex((r) => object(r) && matches(r.match, value));
   const pattern = (k, value) => list(k).findIndex((p) => matches(p, value));
   return {
+    // invented: the duties per month of the folder, planned through December 2026 (a few entered ahead in January)
+    months: { '2026-10': 790, '2026-11': 800, '2026-12': 812, '2027-01': 6 }, nextOpen: '2027-01',
     errors: mappingErrors(m),
     shifts: FOLDER.shifts.map((s) => {
       const ignored = pattern('ignoreShifts', s.code);
