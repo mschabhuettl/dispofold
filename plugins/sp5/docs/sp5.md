@@ -73,11 +73,14 @@ Stunden (24 % statt 21 % über dem Minimum, „schnell“), alles darüber als �
 **Mindestbesetzung aus der Historie** (ab 0.59.0) gilt ebenfalls nur für den Bedarf aus der Historie und sagt, wie
 die Mindestbesetzung gezählt wird:
 
-- **je Dienstplatz (neu)**, Standard für neue Einstellungen: Ein Dienstplatz ist ein Dienst, der an den gleichen
-  Tagen (etwa allen Montagen) zu ähnlicher Zeit besetzt war, etwa der Tagdienst oder der Nachtdienst danach. Besetzt
-  sein muss eine Uhrzeit nur so oft, wie Dienstplätze sie an der Hälfte der Tage ganz abgedeckt haben. Beginnt der
-  Tagdienst mal um 7, mal um 8 Uhr, muss von 7 bis 8 Uhr niemand da sein: Dort kann jemand Dienst haben, muss aber
-  nicht (bis zur Höchstbesetzung). Die Ränder der Dienste sind so frei, und der Plan kann früher oder später beginnen.
+- **je Dienstplatz (neu)**, Standard für neue Einstellungen: Ein Dienstplatz fasst die Dienste zusammen, die
+  einander an den gleichen Tagen (etwa allen Montagen) ablösen: zu ähnlicher Zeit und selten am selben Tag, etwa ein
+  Tagdienst, der mal um 7:00, mal um 7:20 beginnt. Der Tagdienst und der Nachtdienst danach sind zwei Dienstplätze.
+  Besetzt sein muss eine Uhrzeit nur so oft, wie Dienstplätze sie an der Hälfte der Tage ganz abgedeckt haben;
+  seltene Dienste eines Platzes zählen dabei nicht mit. Beginnt der Tagdienst mal um 7, mal um 8 Uhr, muss von 7
+  bis 8 Uhr niemand da sein: Dort kann jemand Dienst haben, muss aber nicht (bis zur Höchstbesetzung). Die Ränder der Dienste sind so frei, und der Plan kann früher oder später beginnen.
+  Die Mindestbesetzung ist nie höher als je Abschnitt, die Höchstbesetzung bleibt gleich. Bei weniger als 4 gleichen
+  Tagen in der Historie gilt je Abschnitt.
 - **je Abschnitt (alt)**, wie bis 0.58: jeder Zeitabschnitt für sich. Versetzte Dienste verschiedener Tage ergeben so
   zusammen eine Mindestbesetzung, die nur ein längerer Dienst abdeckt. Einstellungen aus einer Version davor behalten
   diese Art, bis jemand sie umstellt.
