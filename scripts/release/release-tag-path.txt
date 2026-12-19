@@ -1480,6 +1480,7 @@ jobs:
           ls -l release-assets
       - name: For information only, what Gatekeeper says about a copy marked as downloaded
         timeout-minutes: 5
+        continue-on-error: true
         run: |
           copy="$RUNNER_TEMP/Download/Dispofold.app"
           mkdir -p "$RUNNER_TEMP/Download"

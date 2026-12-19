@@ -90,8 +90,9 @@ jobs:
           ls -l release-assets
       - name: For information only, what Gatekeeper says about a copy marked as downloaded
         # nobody clicks a dialog on the runner: the verdict comes from the log; only a real Mac shows the dialog. open
-        # waits for the dialog: it gets 60 seconds
+        # waits for the dialog: it gets 60 seconds. Information only: it never fails the run
         timeout-minutes: 5
+        continue-on-error: true
         run: |
           copy="$RUNNER_TEMP/Download/Dispofold.app"
           mkdir -p "$RUNNER_TEMP/Download"
