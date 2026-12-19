@@ -88,8 +88,10 @@ die Mindestbesetzung gezählt wird:
 Beide Arten rechnet jedes Einlesen. Das Ergebnis zeigt sie unter **Mindestbesetzung aus der Historie** nebeneinander,
 je Bereich in Personenstunden über die Tagestypen (je ein Tag), etwa „Annahme: 90 je Abschnitt, 72 je Dienstplatz“
 (erfundene Zahlen), und nennt in der Spalte **auf 0 gefallen (zu prüfen)** die Zeiten, wo je Abschnitt jemand da sein
-musste, je Dienstplatz aber niemand, etwa „Sa 19:00–21:00“. Dort ist zu prüfen, ob wirklich niemand Dienst haben muss;
-sonst den Bedarf unter **Stammdaten → Bedarf** ergänzen.
+musste, je Dienstplatz aber niemand, etwa „Sa 19:00–21:00“. Dort war an etwa der Hälfte der Tage jemand da, aber kein
+Dienst lag an der Hälfte der Tage ganz darüber, meist an den Rändern versetzter Dienste oder wo an manchen Tagen nur
+ein kürzerer Dienst stand. Wer dort eine Mindestbesetzung will, setzt sie unter **Stammdaten → Bedarf** von Hand; sie
+bleibt bei jeder Übernahme erhalten, solange der Bereich nicht ausdrücklich neu aus der Historie eingelesen wird.
 
 **Bedarf neu aus der Historie für einen bestehenden Datensatz:** Unter **Einstellungen → Für Fachleute → Einlesen**
 die Option auf **je Dienstplatz (neu)** stellen, neu einlesen und im Ergebnis die beiden Arten vergleichen. Bedarf, der
