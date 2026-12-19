@@ -60,9 +60,9 @@ Tage und die Historie (siehe [Was die Zahlen bedeuten](zahlen.md#die-seite-einer
   Rolle „nur lesen“ sieht nur die geplanten Stunden und das Soll.
 - Unter der Kachel **Stunden** steht für die Planung eine Zeile mit gutgeschrieben (eingetragene Abwesenheiten und
   Ersatzruhe), erwartet abwesend und für Dienste verfügbar, zum Beispiel „Gutgeschrieben 24,0 h, erwartet abwesend
-  16,0 h, für Dienste verfügbar 120,0 h“. **Erwartet abwesend** ist der Schnitt der Abwesenheitsstunden in den bis
+  16,0 h, für Dienste verfügbar 120,0 h“. „Erwartet abwesend“ ist der Schnitt der Abwesenheitsstunden in den bis
   zu zwölf Monaten davor, weniger der schon eingetragenen. Die Zahl kommt aus der Historie: Der Monatsabschluss
-  schreibt sie, ein Import kann sie mitbringen. Ohne solche Monate fehlt sie. **Verfügbar** ist, was vom Soll
+  schreibt sie, ein Import kann sie mitbringen. Ohne solche Monate fehlt sie. „Für Dienste verfügbar“ ist, was vom Soll
   bleibt, wenn man beides abzieht. Die Zeile ist nur zur Auskunft, die Planung rechnet damit nicht.
 - **Stundenkonto vorher** und **Stundenkonto danach:** der Stand zu Beginn des Monats (nach dem abgeschlossenen
   Vormonat, sonst aus den Personendaten) und nach diesem Plan.
