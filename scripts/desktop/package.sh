@@ -11,7 +11,7 @@
 #   macos:   Dispofold-<version>-macos.dmg (built on a mac)
 # Needs: JDK 21 (java on PATH, for Maven and the manifest), Node.js 22, Rust with cargo; Linux: the WebKitGTK 4.1
 # development packages, rpmbuild; windows: the x86_64-pc-windows-msvc target, cargo-xwin 0.23.1, clang, lld,
-# llvm, nsis, zip, osslsigncode. Downloads (JDKs, Windows SDK) are cached in $DISPOFOLD_CACHE (default ~/.cache/dispofold).
+# llvm, nsis, zip, osslsigncode, 7z. Downloads (JDKs, Windows SDK) are cached in $DISPOFOLD_CACHE (default ~/.cache/dispofold).
 # DISPOFOLD_UPDATE_PUBLIC_KEY (optional, tests only): the public update key built in instead of the release key.
 # The version of the program window, the application and the packages is <version>; macOS refuses a bundle version
 # starting with 0, so 0.y.z is packaged there as 1.y.z (the application inside keeps 0.y.z).
@@ -125,7 +125,7 @@ case "$TARGET" in
     # runs it where WebView2 is missing. The bundler takes it from its tools folder and downloads it from Microsoft
     # only if it is not there: fetched here from the same address, then its Authenticode signature checked against
     # Microsoft's root certificates (code signing 2011, time stamps 2010; from Microsoft's PKI, pinned by SHA-256),
-    # with the revocation lists; the build stops on any other file, and if the file changed during the build.
+    # with the revocation lists; the build stops on any other file, and if the setup carries another one.
     wv=${XDG_CACHE_HOME:-$HOME/.cache}/tauri/MicrosoftEdgeWebview2Setup.exe
     mkdir -p "$(dirname "$wv")"
     [ -f "$wv" ] || curl -fsSL --retry 3 -o "$wv" 'https://go.microsoft.com/fwlink/p/?LinkId=2124703'
@@ -148,10 +148,11 @@ case "$TARGET" in
     wv_sum=$(sha256sum "$wv" | cut -d' ' -f1)
     echo "WebView2 bootstrapper: signature of Microsoft valid, SHA-256 $wv_sum"
     tauri --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis
-    [ "$(sha256sum "$wv" | cut -d' ' -f1)" = "$wv_sum" ] || { echo "WebView2 bootstrapper changed during the build" >&2; exit 1; }
     rel=target/x86_64-pc-windows-msvc/release
     no_build_paths "$rel/dispofold.exe"
     cp "$rel/bundle/nsis/Dispofold_${VERSION}_x64-setup.exe" "$OUT/Dispofold-$VERSION-windows-setup.exe"
+    in_setup=$(7z e -so "$OUT/Dispofold-$VERSION-windows-setup.exe" '$TEMP/MicrosoftEdgeWebview2Setup.exe' | sha256sum | cut -d' ' -f1)
+    [ "$in_setup" = "$wv_sum" ] || { echo "the setup carries another WebView2 bootstrapper ($in_setup)" >&2; exit 1; }
     # Portable: the PORTABLE marker in the program folder keeps the data in daten/ next to the program
     zipdir=$(mktemp -d)
     trap 'rm -rf "${zipdir:?}"' EXIT
