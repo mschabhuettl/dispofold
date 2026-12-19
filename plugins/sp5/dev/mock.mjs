@@ -406,7 +406,7 @@ export function mock() {
         counts: { people: 150, areas: 2, shifts: 5, demandRules: 17, duties: 812, previousDuties: 40, absences: 300,
           warnings: warningsOf(x).length, reportRows: ROWS.length, corrections: ROWS.filter((r) => r.pruefung === 'korrektur').length,
           // invented: demand from SP5 leaves both areas without minimum demand, one month of history one of them
-          areasWithoutDemand: x.request.options.demand === 'sp5' ? 2 : x.request.options.historyMonths === 1 ? 1 : 0 },
+          areasWithoutDemand: x.request.options.demand === 'sp5' ? 2 : [1, 15].includes(x.request.options.historyMonths) ? 1 : 0 },
         corrections: true };
       // invented: with 18 months of history, Disposition is new in the last months (no minimum before)
       const o = x.request.options;
@@ -415,6 +415,12 @@ export function mock() {
       if (newAreas.length && !o.newAreaDemand) Object.assign(run.counts, { areasWithoutDemand: 1, newAreasWithoutDemand: 1 });
       // invented: the folder is planned through December 2026 (FOLDER_MONTHS), so March has a month before it without duties
       run.previousMonth = x.request.month === '2027-03' ? { month: '2027-02', duties: 0, median: 800, suggested: '2027-01' } : null;
+      // the months of the history without duties in FOLDER_MONTHS (with 15 months before January 2027: October 2025 to September 2026)
+      run.emptyHistory = Array.from({ length: o.historyMonths }, (_, i) => {
+        const [y, m] = x.request.month.split('-').map(Number);
+        const d = new Date(Date.UTC(y, m - 1 - o.historyMonths + i, 1));
+        return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+      }).filter((month) => !FOLDER_MONTHS.months[month]);
       // by name with their duties in the history (the rows Bedarf): both areas, or Disposition alone
       const duties = (id) => ROWS.filter((r) => r.pruefung === 'bedarf' && r.bereich === id).reduce((n, r) => n + Number(r.dienste_historie), 0);
       withoutDemand = MAPPING.areas.slice(MAPPING.areas.length - run.counts.areasWithoutDemand).map((a) => ({ areaId: a.id, name: a.name, duties: duties(a.id) }));

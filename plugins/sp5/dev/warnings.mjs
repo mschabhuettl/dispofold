@@ -22,9 +22,9 @@ export const WARNING_KINDS = [
   ['check', "Schicht 'T1' nicht zugeordnet: 30 Dienste, 240.0 Stunden in den 12 Monaten davor"], // 1585
   ['check', '2 Dienste 2027-01-01..2027-01-31 mit nicht zugeordneter Schicht ignoriert'], // 1819
   ['check', '2 Mitarbeiter ohne Bereich aus Gruppen haben in den 12 Monaten davor zugeordnete Schichten gearbeitet'], // 2059, more than 0
-  ['check', 'Korrektur für E1004 übersprungen: Mitarbeiter nicht im Datensatz'], // Corrections.java
-  ['check', 'Korrektur E1005 exclude übersprungen: kein Wahrheitswert'], // Corrections.java
-  ['check', 'Korrektur E1006 weeklyHours übersprungen: keine Zahl'], // Corrections.java
+  ['check', 'Korrektur für E1004 übersprungen: Mitarbeiter nicht exportiert'], // Corrections.java
+  ['check', 'Korrektur E1005 exclude übersprungen: muss true oder false sein'], // Corrections.java
+  ['check', 'Korrektur E1006 weeklyHours übersprungen: muss eine Zahl größer 0 sein'], // Corrections.java
   ['check', 'Korrektur demand übersprungen: unbekannte Bereichs-Id'], // Corrections.java
   ['check', '1 Sonderdienste 2027-01-01..2027-01-31 (5SPSHI) ohne Schicht nicht übernommen'], // 1753
   ['check', '3 Dienste 2027-01-01..2027-01-31 an Tagen mit ganztägiger Abwesenheit nicht übernommen'], // 1851
