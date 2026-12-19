@@ -40,7 +40,9 @@ import io.restassured.http.ContentType;
  * as version 0.56.0. The expected files in tests/fixtures/synthetic were written by this test on v0.56.0 (system
  * property golden.write = a folder); they are not computed by the code under test. Only the fingerprint is the one of
  * 0.59.0: the version of how the rules count went from 1 to 2 there (a usual length needs a share of the duties), which
- * makes every planned month stale once, as intended; it is the fingerprint of 0.56.0 with that version.
+ * makes every planned month stale once, as intended; it is the fingerprint of 0.56.0 with that version. And in the
+ * analysis the default weight of personLengths is the one of 0.59.0, halved there (a length not worked costs twice
+ * the weight); the rule has no match in this December.
  */
 @QuarkusTest
 @TestSecurity(user = "planer", roles = "planner")

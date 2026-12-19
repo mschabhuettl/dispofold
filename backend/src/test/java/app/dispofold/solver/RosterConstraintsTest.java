@@ -540,6 +540,12 @@ class RosterConstraintsTest {
         VERIFIER.verifyThat(RosterConstraints::personShifts)
                 .given(cell(p, MON, EARLY), cell(p, MON.plusDays(1), DAY), cell(p, MON.plusDays(2), LATE))
                 .penalizesBy(2);
+        // a length not worked in the recent months: twice the weight
+        VERIFIER.verifyThat(RosterConstraints::personLengths)
+                .given(cell(p, MON, EARLY), cell(p, MON.plusDays(1), DAY), cell(p, MON.plusDays(2), LATE))
+                .penalizesBy(2);
+        // one they had rarely: once
+        p.setUnusual(Set.of("E", "D"), Set.of("D"), Set.of("D"));
         VERIFIER.verifyThat(RosterConstraints::personLengths)
                 .given(cell(p, MON, EARLY), cell(p, MON.plusDays(1), DAY), cell(p, MON.plusDays(2), LATE))
                 .penalizesBy(1);

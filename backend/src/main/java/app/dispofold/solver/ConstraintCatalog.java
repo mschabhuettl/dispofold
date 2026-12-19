@@ -83,7 +83,7 @@ public final class ConstraintCatalog {
             soft(FORWARD_ROTATION, 500), soft(DAY_NIGHT_SWITCH, 20000), soft(DAY_NIGHT_SWITCHES, 60000),
             soft(NIGHT_BLOCK, 12000), soft(SPLIT_WEEKEND, 300), soft(COMP_REST_USE, 500),
             soft(SHIFT_VARIETY, 5), soft(AREA_VARIETY, 1), soft(SHIFT_MIX, 25), soft(USUAL_SHIFTS, 300),
-            soft(PERSON_SHIFTS, 30000), soft(PERSON_LENGTHS, 100000),
+            soft(PERSON_SHIFTS, 30000), soft(PERSON_LENGTHS, 50000),
             soft(FAMILY, 800),
             // On-request duties are never chosen by the solver (see RosterBuilder); the constraint only marks
             // duties set by planners, so its weight is not a setting.
@@ -108,11 +108,12 @@ public final class ConstraintCatalog {
      * The version of how the rules count with the same weights (PlanningFacade#rulesVersion): raise it when a rule
      * counts differently or the default of a rule parameter changes (those are stored as null), so that planned months
      * show stale. 1: 0.34, after the short-history length rule of 0.33. 2: 0.59, a length is usual only with a share
-     * of the recent duties (Rules#usualLengthPercent).
+     * of the recent duties (Rules#usualLengthPercent), and one the recent months had rarely costs half of one they did
+     * not have.
      */
     public static final int RULES_VERSION = 2;
-    /** The version of the stored weights that the current defaults belong to. */
-    public static final int WEIGHTS_VERSION = 7;
+    /** The version of the stored weights that the current defaults belong to (8: 0.59, personLengths halved). */
+    public static final int WEIGHTS_VERSION = 8;
     /** The planning goals with a Wichtigkeit (frontend lib/rule-groups.js) whose weights changed in a version. */
     private static final List<List<String>> GOALS = List.of(List.of(BLOCK_LENGTH, ISOLATED_DAY_OFF),
             List.of(DAY_NIGHT_SWITCH, DAY_NIGHT_SWITCHES, NIGHT_BLOCK), List.of(OVER_MINIMUM));
@@ -154,7 +155,9 @@ public final class ConstraintCatalog {
     /**
      * Rules stored with an older version of the weights with the new defaults: the weights as {@link #upgradeWeights},
      * and before 0.30 a tolerance around the target at the old default 0 (the rules page saves every value) becomes
-     * the new default; before 0.57 a weekly rest at the old default 36 h becomes the new 42 h.
+     * the new default; before 0.57 a weekly rest at the old default 36 h becomes the new 42 h; before 0.59 the weight
+     * of personLengths is halved, whoever set it: a length not worked costs twice the weight since then, so it costs
+     * as before (a positive weight stays at least 1).
      */
     public static Rules upgradeRules(Rules stored, int version) {
         Rules rules = stored.withWeights(upgradeWeights(stored.weights(), version));
@@ -163,6 +166,12 @@ public final class ConstraintCatalog {
         }
         if (version < 7 && rules.minWeeklyRestHours() == Rules.WEEKLY_REST_HOURS_BEFORE_0_57) {
             rules = rules.withMinWeeklyRestHours(Rules.defaults().minWeeklyRestHours());
+        }
+        Long lengths = rules.weights() == null ? null : rules.weights().get(PERSON_LENGTHS);
+        if (version < 8 && lengths != null) {
+            Map<String, Long> halved = new java.util.LinkedHashMap<>(rules.weights());
+            halved.put(PERSON_LENGTHS, lengths > 0 ? Math.max(1, Math.round(lengths / 2.0)) : lengths);
+            rules = rules.withWeights(halved);
         }
         return rules;
     }
