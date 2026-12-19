@@ -272,7 +272,8 @@ Der Release-Workflow macht dann:
    Der Workflow `chocolatey.yml` prüft es beim Push: `choco pack` für diese und die vorige Version (mit
    `update.sh` erzeugt), Installation der vorigen, `choco upgrade`, die Datei `PACKAGE_MANAGER` auch nach einem
    erneuten Lauf des Setups, Selbsttest des Programms, `choco uninstall` und was übrig bleibt. Hochgeladen
-   (`choco push`) wird das Paket nicht automatisch.
+   (`choco push`) wird das Paket nicht automatisch: Das Einreichen macht die Betreuung des Releases von Hand. Seit
+   0.58.0 ist das Paket eingereicht (Stand: in der Moderation); dazu ist sonst nichts zu tun.
 
 ### Probelauf
 
