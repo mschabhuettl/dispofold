@@ -87,7 +87,7 @@ class ViewerFilterTest {
                 "compRestBalanceAfter", "compRestUsed", "compRestEarned", "accountBefore", "accountAfter",
                 "chargedHours", "creditedHours", "goalHours", "scaledGoalHours", "nightPool", "nightReason",
                 "nightLoad", "nightMean", "weekendLoad", "holidayLoad", "unpopularLoad", "shiftMix", "externalId",
-                "periodBalance", "accountRest", "accountCap" }) {
+                "periodBalance", "accountRest", "accountCap", "absenceHours", "expectedAbsenceHours" }) {
             assertThat(json).as(field).doesNotContainPattern("\"" + field + "\":(?!null)");
         }
     }

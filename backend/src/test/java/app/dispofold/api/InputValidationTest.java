@@ -137,4 +137,18 @@ class InputValidationTest {
         assertThat(valid(new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), d.demand(),
                 d.holidays(), d.absenceTypes(), people, d.restrictions(), d.history(), d.periods()))).isFalse();
     }
+
+    @Test
+    void absenceHoursOfTheHistoryAreZeroOrMore() {
+        Dataset d = TestData.dataset(YearMonth.of(2031, 3));
+        HistoryEntry h = d.history().get(0);
+        for (double good : new double[] { 0, 37.5 }) {
+            assertThat(valid(withHistory(d, TestData.with(h, "absenceHours", good)))).as("absenceHours = " + good)
+                    .isTrue();
+        }
+        for (double bad : new double[] { -1, Double.NaN, Double.POSITIVE_INFINITY }) {
+            assertThat(valid(withHistory(d, TestData.with(h, "absenceHours", bad)))).as("absenceHours = " + bad)
+                    .isFalse();
+        }
+    }
 }

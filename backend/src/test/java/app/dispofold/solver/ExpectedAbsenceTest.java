@@ -70,7 +70,7 @@ class ExpectedAbsenceTest {
         // a person with credited absences in the month: the mean less those hours, never below 0
         PlanningInput base = Fixtures.input(Fixtures.SMALL);
         String absent = base.period().absences().get(0).personId();
-        double credited = stats(absent, List.of()).get("creditedHours").asDouble();
+        double credited = stats(absent, List.of()).get("absenceHours").asDouble();
         assertThat(credited).isPositive();
         JsonNode more = stats(absent, List.of(entry(absent, "2026-12", credited + 12)));
         assertThat(more.get("expectedAbsenceHours").asDouble()).isEqualTo(12);

@@ -683,14 +683,15 @@ public class Store {
         for (HistoryEntry e : imported == null ? List.<HistoryEntry> of() : imported) {
             HistoryEntry plan = merged.get(e.personId() + "/" + e.month());
             if (plan != null && (e.hoursAccountAfter() == null || e.compRestBalanceAfter() == null
-                    || e.weeklyHours() == null || e.freeDaysOpenAfter() == null)) {
+                    || e.weeklyHours() == null || e.freeDaysOpenAfter() == null || e.absenceHours() == null)) {
                 e = new HistoryEntry(e.personId(), e.month(), e.source(), e.nights(), e.weekendsWorked(),
                         e.holidays(), e.unpopular(), e.wishes(), e.wishesMet(), e.hours(),
                         e.hoursAccountAfter() != null ? e.hoursAccountAfter() : plan.hoursAccountAfter(),
                         e.compRestBalanceAfter() != null ? e.compRestBalanceAfter() : plan.compRestBalanceAfter(),
                         e.compRestUsed(), e.compRestEarned(),
                         e.weeklyHours() != null ? e.weeklyHours() : plan.weeklyHours(),
-                        e.freeDaysOpenAfter() != null ? e.freeDaysOpenAfter() : plan.freeDaysOpenAfter());
+                        e.freeDaysOpenAfter() != null ? e.freeDaysOpenAfter() : plan.freeDaysOpenAfter(),
+                        e.absenceHours() != null ? e.absenceHours() : plan.absenceHours());
             }
             merged.put(e.personId() + "/" + e.month(), e);
         }
