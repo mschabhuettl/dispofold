@@ -155,6 +155,30 @@ final class Demand {
         return result;
     }
 
+    /**
+     * Dispofold only: the minima of a profile per post of duties; see {@link #wholeMinima}.
+     *
+     * @param days for each day of the day type its duties, each with its spans
+     */
+    static List<int[]> postMinima(List<int[]> profile, List<List<List<int[]>>> days) {
+        return wholeMinima(profile, counts(profile, days));
+    }
+
+    /** For each segment of the profile the duties covering it on each day. */
+    static List<int[]> counts(List<int[]> profile, List<List<List<int[]>>> days) {
+        List<int[]> result = new ArrayList<>();
+        for (int[] x : profile) {
+            int[] c = new int[days.size()];
+            for (int d = 0; d < days.size(); d++) {
+                for (List<int[]> duty : days.get(d)) {
+                    c[d] += duty.stream().anyMatch(s -> s[0] <= x[0] && x[1] <= s[1]) ? 1 : 0;
+                }
+            }
+            result.add(c);
+        }
+        return result;
+    }
+
     /** Whether the segments i to j had k duties each on at least half of the days. */
     private static boolean whole(List<int[]> counts, int i, int j, int k) {
         return medianUp(smallest(counts, i, j)) >= k;
