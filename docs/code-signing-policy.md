@@ -72,8 +72,9 @@ installing or operating it.
   update source the user entered earlier is kept and not asked about. The choice can be changed at any time in
   Einstellungen → Updates; clearing the update source switches the check off again.
 - The Windows setup checks whether Microsoft Edge WebView2 is installed (on Windows 10 and 11 it nearly always
-  is). Only if it is missing does the setup download Microsoft's WebView2 bootstrapper from `go.microsoft.com`
-  and run it, which installs WebView2; for that download the
+  is). Only if it is missing does the setup run Microsoft's WebView2 bootstrapper, which it carries unchanged and
+  signed by Microsoft (the build checks that signature against Microsoft's root certificates), and the
+  bootstrapper downloads WebView2 from Microsoft and installs it; for that download the
   [Microsoft Privacy Statement](https://privacy.microsoft.com/privacystatement) applies. The portable ZIP does
   not do this.
 - The server version (Docker) checks for a new release on start and once a day. This is an operator setting,
