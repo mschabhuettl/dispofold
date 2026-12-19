@@ -10,6 +10,10 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   unter Stammdaten → Bedarf eintragen (er bleibt bei jeder weiteren Übernahme) oder den Bereich aus der Zuordnung
   nehmen; die Option „Bedarf“ erst zuletzt, denn sie ändert den Bedarf aller Bereiche. Der Bericht listet diese
   Bereiche mit der Zahl ihrer Dienste in der Historie.
+- Import aus dem alten Planungsprogramm (Erweiterung), geändertes Verhalten für neue Installationen: Die Option
+  „Bereiche ohne Dienst in den letzten … Monaten nur von Hand“ steht neu auf 6 statt 3 Monaten. Gespeicherte
+  Einstellungen behalten ihren Wert (jedes Speichern legt alle Optionen ab): Wo schon gespeichert wurde, bleibt es bei
+  3, bis jemand die Option ändert.
 
 ## 0.58.0 (2026-12-17)
 

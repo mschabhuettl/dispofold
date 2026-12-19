@@ -4,7 +4,7 @@
 // evaluated here roughly as the plugin does (fnmatch, "re:" from the start); the front end never evaluates them.
 
 const OPTIONS = { historyMonths: 12, areasFromHistory: null, shiftsFromHistory: null, demand: 'history', mixMinDuties: 10,
-  shiftMix: true, hiddenShiftsMonths: 3, recentMonths: 3, areaSource: 'reserve', historyAreaDuties: 3, demandMax: 'p90',
+  shiftMix: true, hiddenShiftsMonths: 3, recentMonths: 6, areaSource: 'reserve', historyAreaDuties: 3, demandMax: 'p90',
   newAreaMonths: 3, newAreaDemand: true };
 
 export const MAPPING = {
