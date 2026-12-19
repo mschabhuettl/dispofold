@@ -107,8 +107,8 @@ die Regeln der Gruppe Regelverstoß und der Bedarf haben kein einstellbares Gewi
   seiner Auswahl an allen solchen Tagen den, mit dem der Plan am besten bewertet ist, sofern weder eine harte Regel
   noch der Bedarfswert schlechter wird (Ersatzruhe zählt nicht). Der Dienst führt also in keinem Bedarfsabschnitt
   seines Bereichs über die Höchstbesetzung und berührt mindestens einen; ein Teil seiner Stunden kann außerhalb jedes
-  Abschnitts liegen, denn dort zählt weder Überbesetzung noch `uselessDuty` (unten auf `usage~long~nofix~old` 6 von 10
-  Stunden). Die Person, die am weitesten jenseits der Toleranz liegt, kommt zuerst, so lange, bis niemand mehr
+  Abschnitts liegen, denn dort zählt weder Überbesetzung noch `uselessDuty`, ab 0.59.0 nur `overMinimum` (unten auf
+  `usage~long~nofix~old` 6 von 10 Stunden). Die Person, die am weitesten jenseits der Toleranz liegt, kommt zuerst, so lange, bis niemand mehr
   jenseits liegt oder kein solcher Dienst mehr passt. Das gilt für jede Planung außer dem Füllen von Lücken, auch wenn
   sie am Zeitlimit endet oder beendet wird, und ist ebenso reproduzierbar. Der weiche Wert wird dabei schlechter, und
   das ist gewollt: Ein Dienst zwischen Mindest- und Höchstbesetzung kostet bei „Besetzung über dem Mindestbedarf“ 8000
@@ -377,6 +377,11 @@ Beispiele, was jede Regel verhindert (Personen und Schichten erfunden, Standardw
   eine Personenstunde das Gewicht, auch wenn sie in kurzen Abschnitten liegt. Ohne die Regel füllte die Planung
   bis zur Höchstbesetzung auf, wenn das Blöcken oder Stunden half. **Beispiel:** Bereich A braucht tagsüber
   mindestens zwei Personen, höchstens drei. Eine dritte Person von 7 bis 19 Uhr kostet 12 × 8000.
+  **Ab 0.59.0** zählen auch die Minuten eines Dienstes außerhalb jedes Bedarfsfensters seines Bereichs dazu (auch der
+  Fenster des Vor- und Folgetags), zusammen mit den Minuten über dem Minimum desselben Tages. Bisher kosteten sie
+  nichts, und ein Dienst, der über die Fenster hinausreicht, war so billig wie einer, der passt. **Beispiel:** Fenster
+  7-19 Uhr, mindestens eine Person; ein Dienst 7-21 Uhr kostet 2 × 8000, einer 7-19 Uhr nichts. Ein Dienst ganz
+  außerhalb des Bedarfs zählt weiter nur bei `uselessDuty`.
   **Gemessen** am großen synthetischen Monat (150 Personen, Höchstbesetzung überall Minimum + 1, „schnell“):
   Gewicht 0 plant 22,5 % über dem Minimum, 2000 21,4 %, 8000 21,5 %, 50 000 20,5 %. Mit sehr hohem Gewicht
   steigen die Einzeldienste (50 000: 356 statt 296), deshalb war der Standard bis 0.32.0 2000. Den größeren Teil der
@@ -577,7 +582,7 @@ der Erklärung je Person.
 | Id | Regel | Wirkung | Standardgewicht |
 |---|---|---|---|
 | `targetHours` | Stunden treffen | Abweichung in Viertelstunden über der Toleranz, quadriert | 20 |
-| `overMinimum` | Besetzung über dem Mindestbedarf | je Personenstunde zwischen Mindest- und Höchstbesetzung | 8000 (bis 0.32.0: 2000) |
+| `overMinimum` | Besetzung über dem Mindestbedarf | je Personenstunde zwischen Mindest- und Höchstbesetzung und (ab 0.59.0) außerhalb jedes Bedarfs | 8000 (bis 0.32.0: 2000) |
 | `fairNights` | Fairness Nachtdienste | Abweichung der Lasten vom Mittelwert, siehe Fairness | 3 |
 | `fairWeekends` | Fairness Wochenenden | siehe Fairness | 3 |
 | `fairHolidays` | Fairness Feiertage | siehe Fairness | 3 |

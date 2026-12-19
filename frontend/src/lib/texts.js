@@ -487,7 +487,7 @@ export const TEXTS = {
   'help.constraint.forwardRotation': 'Von einem Tag zum nächsten soll der Dienst gleich bleiben oder später beginnen (Früh, Tag, Spät, Nacht), nicht früher. Höheres Gewicht: weniger Rückwärtswechsel wie Spät auf Früh. Niedrigeres Gewicht: mehr davon. 0 schaltet die Regel aus.',
   'help.constraint.dayNightSwitch': 'Nach der letzten Nacht eines Blocks sollen freie Tage kommen, bevor ein Dienst am Tag beginnt, und vor der ersten Nacht so viele wie eingestellt. Abwesenheiten und Ersatzruhe zählen als frei, der Vormonat zählt mit. Abzug je fehlendem Tag. Höheres Gewicht: der Abstand wird strenger eingehalten. Niedrigeres Gewicht: öfter zu wenig freie Tage. 0 schaltet die Regel aus.',
   'help.constraint.dayNightSwitches': 'Ein Abzug für jeden Wechsel zwischen Nacht und Dienst am Tag, auch über freie Tage hinweg, damit eine Person selten wechselt. Höheres Gewicht: weniger Wechsel, Nächte liegen bei weniger Personen. Niedrigeres Gewicht: mehr Wechsel, wenn es anderen Regeln hilft. 0 schaltet die Regel aus.',
-  'help.constraint.overMinimum': 'Abzug je Personenstunde, die über dem Mindestbedarf eingeplant ist, wo eine Höchstbesetzung mehr erlaubt. Höheres Gewicht: Besetzung näher am Mindestbedarf, Personen bleiben eher unter ihrem Soll. Niedrigeres Gewicht: bis zur Höchstbesetzung wird eher aufgefüllt, wenn es Blöcken oder Stunden hilft. 0 schaltet die Regel aus.',
+  'help.constraint.overMinimum': 'Abzug je Personenstunde, die über dem Mindestbedarf eingeplant ist, wo eine Höchstbesetzung mehr erlaubt, und je Personenstunde eines Dienstes außerhalb jedes Bedarfs seines Bereichs. Höheres Gewicht: Besetzung näher am Mindestbedarf, Personen bleiben eher unter ihrem Soll. Niedrigeres Gewicht: bis zur Höchstbesetzung wird eher aufgefüllt, wenn es Blöcken oder Stunden hilft. 0 schaltet die Regel aus.',
   'help.constraint.nightBlock': 'Nächte sollen in Blöcken aufeinanderfolgender Nächte liegen, so lang wie eingestellt. Abzug je Nacht, die ein Block zu kurz oder zu lang ist; ein Block am Monatsende darf im nächsten Monat weitergehen. Höheres Gewicht: Nachtblöcke werden strenger eingehalten. Niedrigeres Gewicht: mehr einzelne Nächte und lange Folgen. 0 schaltet die Regel aus.',
   'help.constraint.splitWeekend': 'Ein Wochenende ist ganz frei oder ganz im Dienst, nicht nur Samstag oder nur Sonntag. Höheres Gewicht: mehr ganze freie Wochenenden. Niedrigeres Gewicht: mehr halbe. 0 schaltet die Regel aus.',
   'help.constraint.compRestUse': 'Die einzige Regel mit Bonus: Jeder geplante Ersatzruhetag einer Person mit offenem Guthaben zählt als Vorteil. Höheres Gewicht: mehr Ersatzruhe wird abgebaut. Niedrigeres Gewicht: weniger. 0: Ersatzruhe nur, wenn sie aus anderen Gründen passt.',
@@ -1971,7 +1971,7 @@ export const TEXTS = {
   'hit.personShifts': 'Dienst {shiftId} auf einer Schicht, die die Person in den letzten Monaten nicht hatte.',
   'hit.personLengths': 'Dienst {shiftId} mit einer Länge, die die Person in den letzten Monaten nicht hatte.',
   'hit.overstaffing': 'Bereich {areaId}, {from} bis {to}: {planned} besetzt, vorgesehen höchstens {upper}.',
-  'hit.overMinimum': 'Bereich {areaId}: {hours} Personenstunden über dem Mindestbedarf.',
+  'hit.overMinimum': 'Bereich {areaId}: {hours} Personenstunden über dem Mindestbedarf oder außerhalb des Bedarfs.',
   'hit.uselessDuty': 'Dienst {shiftId} deckt keinen Bedarf.',
 
   // constraints added or changed with dataset version 2
@@ -2047,7 +2047,7 @@ export const TEXTS = {
   'constraint.onRequest.label': 'Dienst nur von Hand',
   'constraint.onRequest.description': 'Wird nie automatisch eingeplant. Die Planung fragt die Person und setzt den Dienst von Hand.',
   'constraint.overMinimum.label': 'Besetzung über dem Mindestbedarf',
-  'constraint.overMinimum.description': 'Abzug je Personenstunde über der Mindestbesetzung, wo die Höchstbesetzung mehr erlaubt. Über der Höchstbesetzung zählt die Überbesetzung.',
+  'constraint.overMinimum.description': 'Abzug je Personenstunde über der Mindestbesetzung, wo die Höchstbesetzung mehr erlaubt, und je Personenstunde eines Dienstes außerhalb jedes Bedarfs seines Bereichs. Über der Höchstbesetzung zählt die Überbesetzung.',
   'constraint.usualShifts.label': 'Gewohnte Schichten',
   'constraint.usualShifts.description': 'Abzug je Dienst auf einer Schicht mit weniger als {usualShiftPercent} % der Dienste ihres Bereichs in der Historie: der fehlende Teil dieses Anteils, bis 100 für eine Schicht ohne Dienst. Eine Schicht ohne Anteil zählt als gewohnt.',
   'constraint.personShifts.label': 'Ungewohnte Schicht',

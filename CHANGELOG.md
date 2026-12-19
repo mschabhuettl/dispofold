@@ -3,6 +3,14 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## Unveröffentlicht
+
+**Dienststunden außerhalb des Bedarfs kosten.** Die Regel **Besetzung über dem Mindestbedarf** zählt jetzt auch die
+Stunden eines Dienstes, die außerhalb jedes Bedarfsfensters seines Bereichs liegen, etwa die letzten zwei Stunden
+eines Dienstes bis 21 Uhr bei einem Fenster bis 19 Uhr. Bisher kosteten sie nichts, und ein langer Dienst über die
+Fenster hinaus war so billig wie ein passender. Ein Dienst ganz außerhalb des Bedarfs zählt wie bisher bei **Dienst ohne
+Bedarf**. Geplante Monate behalten ihren Plan; neu planen zählt die Stunden mit.
+
 ## 0.58.1 (2026-12-19)
 
 - macOS: Das dmg ist jetzt ad hoc signiert, über das ganze Programm. Bis 0.58.0 trug nur die Programmdatei die
