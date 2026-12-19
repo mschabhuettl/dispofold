@@ -7,7 +7,7 @@ import { isDemo, planMoveLimit } from '../lib/demo.js';
 import { append, fmt, guarded, h, toast } from '../lib/dom.js';
 import { hitEffect } from '../lib/explain.js';
 import { NAME_MODES, personLabel, printParts } from '../lib/functions-model.js';
-import { NEUTRAL_ABSENCE, buildGrid, cellRequest, cellSavedText, cellsEditable, personName, protectedMarks } from '../lib/grid-model.js';
+import { NEUTRAL_ABSENCE, buildGrid, cellRequest, cellSavedText, cellsEditable, personName, protectedMarks, withOnRequestHits } from '../lib/grid-model.js';
 import { areasWithoutDemand, defaultSolveMode, finishedMessage, hasDuties, openDuties, planHeadline, planStatusWord, stopReasonText } from '../lib/plan-status.js';
 import { info } from '../lib/info.js';
 import { menuButton } from '../lib/menu.js';
@@ -209,7 +209,8 @@ export async function render(root, ctx, params = []) {
     const active = document.activeElement?.dataset?.cell ?? null;
     if (!legendOpen()) closePopover();
     const marks = protectedMarks(analysis?.protectedHits, state.previousIntoProtectedDay, month);
-    const grid = buildGrid({ dataset, period, plan: state.plan, month, areaId: areaId || null, search, onRequest, marks });
+    const grid = buildGrid({ dataset, period, plan: state.plan, month, areaId: areaId || null, search, marks,
+      onRequest: withOnRequestHits(onRequest, canEdit ? analysis?.onRequestHits : null) });
     const gapDays = new Map();
     for (const g of analysis?.gaps ?? []) {
       if (areaId && g.areaId !== areaId) continue;
@@ -255,11 +256,16 @@ export async function render(root, ctx, params = []) {
     nav.restore(key);
   }
 
-  /** The analysis with the hits of duties into a protected day, whose cells the grid marks (it has only totals per rule). */
+  /**
+   * The analysis with the hits of duties into a protected day and of duties only by hand, whose cells the grid marks
+   * (it has only totals per rule).
+   */
   async function analyze() {
     const a = await api.analysis(month);
     const into = a.constraints?.find((c) => c.id === 'dutyIntoProtectedDay');
     a.protectedHits = into?.matches ? (await api.hits(month, 'dutyIntoProtectedDay').catch(() => null))?.dutyIntoProtectedDay ?? [] : [];
+    const byHand = a.constraints?.find((c) => c.id === 'onRequest');
+    a.onRequestHits = byHand?.matches ? (await api.hits(month, 'onRequest').catch(() => null))?.onRequest ?? [] : [];
     return a;
   }
 
