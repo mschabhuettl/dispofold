@@ -1,5 +1,8 @@
 package app.dispofold.plugin;
 
+import java.util.HashSet;
+import java.util.Set;
+
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
@@ -47,14 +50,38 @@ public class PluginImportResource {
         // the loaded corrections file as the source can see it: only that one counts as applied by this import
         String loaded = store.loadedCorrections().map(Store.LoadedCorrections::doc).orElse(null);
         ImportSource.Data data = load(id, request);
-        return imports.importDataset(data.dataset(), data.appliedCorrections(), replace, keep, loaded);
+        return imports.importDataset(data.dataset(), data.appliedCorrections(), replace, keep, loaded,
+                demandFromSource(request));
     }
 
     @POST
     @Path("preview")
     public ImportPreview preview(@PathParam("id") String id, JsonNode request) {
         ImportSource.Data data = load(id, request);
-        return imports.preview(data.dataset(), data.appliedCorrections());
+        return imports.preview(data.dataset(), data.appliedCorrections(), demandFromSource(request));
+    }
+
+    /**
+     * The areas whose demand comes from the source again ({@code "demandFromSource": [areaId, …]} in the request):
+     * keeping the changes made in Dispofold leaves out their demand. The source takes it from the same request (see
+     * {@link ImportSource#load}). 400 unless a list of area ids.
+     */
+    private static Set<String> demandFromSource(JsonNode request) {
+        JsonNode list = request == null ? null : request.get("demandFromSource");
+        Set<String> areas = new HashSet<>();
+        if (list == null || list.isNull()) {
+            return areas;
+        }
+        boolean ids = list.isArray();
+        for (JsonNode a : list) {
+            ids &= a.isTextual();
+            areas.add(a.asText());
+        }
+        if (!ids) {
+            throw ApiErrors.error(Status.BAD_REQUEST, "import.parse",
+                    "demandFromSource muss eine Liste von Bereichs-IDs sein");
+        }
+        return areas;
     }
 
     private ImportSource.Data load(String id, JsonNode request) {

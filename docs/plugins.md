@@ -100,7 +100,10 @@ dem, was die Erweiterung gelesen hat, und dem, was sie schreibt.
 Import-Formulars der Erweiterung. Der Datensatz läuft durch denselben Weg wie ein hochgeladener: Prüfung, Vorschau,
 `keep=true` mit Konflikten, Stand des Imports, `appliedCorrections`. Vorschau und Import rufen `load` je einmal;
 für dieselbe Anfrage und dieselben Dateien muss es denselben Datensatz liefern. Wendet die Quelle die
-Korrekturdatei selbst an, gibt sie sie als `appliedCorrections` mit.
+Korrekturdatei selbst an, gibt sie sie als `appliedCorrections` mit. Nennt die Anfrage `"demandFromSource":
+[<Bereichs-ID>, …]`, kommt der Bedarf dieser Bereiche wieder aus der Quelle: Die Quelle wendet für sie keine
+Korrektur des Bedarfs an, und `keep=true` übernimmt ihren in Dispofold geänderten Bedarf nicht. Alles andere bleibt
+wie ohne die Liste; etwas anderes als eine Liste von IDs ist `400`.
 
 **Dateien:** Lesen darf eine Erweiterung nur in freigegebenen Ordnern: am Server die aus
 `DISPOFOLD_PLUGIN_ROOTS`, im Programm am eigenen Rechner die, die jemand im Ordnerdialog gewählt hat. `resolve`

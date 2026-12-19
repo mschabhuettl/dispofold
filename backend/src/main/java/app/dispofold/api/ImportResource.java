@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -41,6 +42,7 @@ import app.dispofold.model.AbsenceType;
 import app.dispofold.model.Area;
 import app.dispofold.model.AreaStates;
 import app.dispofold.model.Dataset;
+import app.dispofold.model.DemandRule;
 import app.dispofold.model.HistoryEntry;
 import app.dispofold.model.Period;
 import app.dispofold.model.Person;
@@ -129,7 +131,7 @@ public class ImportResource {
                     throw ApiErrors.error(Status.CONFLICT, "import.demoRealData",
                             "Die Demodaten ersetzen keine echten Daten");
                 }
-                return save(demo, null, replace, false, false);
+                return save(demo, null, replace, false, false, Set.of());
             }
         }
     }
@@ -144,7 +146,7 @@ public class ImportResource {
     public ImportSummary dataset(@QueryParam("replace") boolean replace, @QueryParam("keep") boolean keep,
             String body) {
         Dataset dataset = parse(body);
-        return save(dataset, appliedCorrections(body), replace, keep, true);
+        return save(dataset, appliedCorrections(body), replace, keep, true, Set.of());
     }
 
     /** Dry run of an import with {@code keep}: what would be carried over and where the new import differs. */
@@ -161,19 +163,20 @@ public class ImportResource {
      * @param applied the corrections the source applied, in the form of a corrections file; ignored otherwise
      */
     public ImportSummary importDataset(Dataset dataset, JsonNode applied, boolean replace, boolean keep) {
-        return importDataset(dataset, applied, replace, keep, null);
+        return importDataset(dataset, applied, replace, keep, null, Set.of());
     }
 
     /**
      * The same, with the loaded corrections file as it was before the source made the dataset ({@code loaded}, null
      * if none): when the source lists the corrections it applied, that file is now part of the import and no longer
-     * waits; one loaded or removed in the meantime stays as it is.
+     * waits; one loaded or removed in the meantime stays as it is. With {@code keep}, the demand changed in Dispofold
+     * of the areas in {@code demandFromSource} is not carried over: theirs is the dataset's.
      */
     public ImportSummary importDataset(Dataset dataset, JsonNode applied, boolean replace, boolean keep,
-            String loaded) {
+            String loaded, Set<String> demandFromSource) {
         JsonNode checked = checkedApplied(applied);
         synchronized (Store.DATASET_LOCK) {
-            ImportSummary summary = save(dataset, checked, replace, keep, true);
+            ImportSummary summary = save(dataset, checked, replace, keep, true, demandFromSource);
             if (checked != null && loaded != null
                     && store.loadedCorrections().map(Store.LoadedCorrections::doc).filter(loaded::equals).isPresent()) {
                 store.clearLoadedCorrections();
@@ -184,6 +187,11 @@ public class ImportResource {
 
     /** The dry run of {@link #importDataset} with {@code keep}. */
     public ImportPreview preview(Dataset dataset, JsonNode applied) {
+        return preview(dataset, applied, Set.of());
+    }
+
+    /** The same, the demand of the areas in {@code demandFromSource} not carried over. */
+    public ImportPreview preview(Dataset dataset, JsonNode applied, Set<String> demandFromSource) {
         JsonNode corrections = checkedApplied(applied);
         synchronized (Store.DATASET_LOCK) {
             Dataset checked = validated(dataset).dataset();
@@ -191,7 +199,7 @@ public class ImportResource {
             if (raw != checked) {
                 validated(raw);
             }
-            Kept kept = kept(raw);
+            Kept kept = kept(raw, demandFromSource);
             if (kept != null && !kept.changes().isEmpty()) {
                 // rejected like the import would be
                 validated(Corrections.apply(kept.changes(), raw));
@@ -243,9 +251,10 @@ public class ImportResource {
      * changed in Dispofold
      * since the last import are only replaced with {@code replace}, or carried over with {@code keep}.
      */
-    private ImportSummary save(Dataset dataset, JsonNode applied, boolean replace, boolean keep, boolean upload) {
+    private ImportSummary save(Dataset dataset, JsonNode applied, boolean replace, boolean keep, boolean upload,
+            Set<String> demandFromSource) {
         synchronized (Store.DATASET_LOCK) {
-            return replace(dataset, applied, replace, keep, upload);
+            return replace(dataset, applied, replace, keep, upload, demandFromSource);
         }
     }
 
@@ -263,18 +272,25 @@ public class ImportResource {
         return result;
     }
 
-    /** The changes made in Dispofold since the last import, checked against the new import; null if unchanged. */
-    private Kept kept(Dataset incoming) {
+    /**
+     * The changes made in Dispofold since the last import, checked against the new import, without the demand of the
+     * areas in {@code demandFromSource}; null if unchanged.
+     */
+    private Kept kept(Dataset incoming, Set<String> demandFromSource) {
         if (!store.datasetState().changedSinceImport()) {
             return null;
         }
         Dataset base = store.baseline().orElseThrow(ImportResource::noBaseline);
         Dataset current = plans.dataset();
-        Changes changes = Corrections.check(Corrections.diff(base, current), incoming);
+        Changes all = Corrections.diff(base, current);
+        Map<String, List<DemandRule>> demand = new LinkedHashMap<>(all.demand());
+        demand.keySet().removeAll(demandFromSource);
+        Changes changes = Corrections.check(new Changes(all.people(), all.excluded(), demand, all.notes()), incoming);
         return new Kept(changes, Corrections.conflicts(changes, base, incoming));
     }
 
-    private ImportSummary replace(Dataset dataset, JsonNode applied, boolean replace, boolean keep, boolean upload) {
+    private ImportSummary replace(Dataset dataset, JsonNode applied, boolean replace, boolean keep, boolean upload,
+            Set<String> demandFromSource) {
         DatasetValidator.Result checked = validated(dataset);
         while (true) {
             // the locks of every month with a plan or inputs too: their cells and inputs may go with the old master
@@ -284,7 +300,7 @@ public class ImportResource {
             List<YearMonth> months = monthsToLock(checked.dataset());
             ImportSummary s = plans.withMonths(months, () -> store.transaction(
                     () -> months.containsAll(monthsToLock(checked.dataset()))
-                            ? replaceLocked(checked, applied, replace, keep, upload) : null));
+                            ? replaceLocked(checked, applied, replace, keep, upload, demandFromSource) : null));
             if (s != null) {
                 return s;
             }
@@ -299,12 +315,12 @@ public class ImportResource {
 
     /** {@link #replace} with the locks of all months held. */
     private ImportSummary replaceLocked(DatasetValidator.Result checked, JsonNode applied, boolean replace,
-            boolean keep, boolean upload) {
+            boolean keep, boolean upload, Set<String> demandFromSource) {
         Set<String> forClosed = upload ? leftForClosed(checked.dataset()) : Set.of();
         Dataset retained = withUsualLengths(withCredits(upload ? withExcluded(checked.dataset(), applied, forClosed)
                 : checked.dataset()));
         DatasetValidator.Result result = retained == checked.dataset() ? checked : validated(retained);
-        Kept kept = keep ? kept(result.dataset()) : null;
+        Kept kept = keep ? kept(result.dataset(), demandFromSource) : null;
         // Asked only for a valid file: an invalid one is rejected anyway.
         if (kept == null && !replace && store.datasetState().changedSinceImport()) {
             throw ApiErrors.error(Status.CONFLICT, "import.masterChanged",

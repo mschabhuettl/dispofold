@@ -14,6 +14,8 @@ import java.util.LinkedHashMap;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.SortedSet;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
@@ -350,6 +352,11 @@ public class Sp5Runs {
         ObjectNode options = request.putObject("options");
         Sp5Settings.defaults(mapper).get("options").fieldNames()
                 .forEachRemaining(k -> options.set(k, inputs.options().get(k)));
+        // the areas whose demand comes from the source again (Sp5Plugin#withoutDemandOf); the import names them too
+        SortedSet<String> fromSource = new TreeSet<>(Sp5Plugin.demandFromSource(body));
+        if (!fromSource.isEmpty()) {
+            request.set("demandFromSource", mapper.valueToTree(fromSource));
+        }
         Run run = new Run(request, inputs, fingerprint(inputs), result, plugin.data(result).dataset(),
                 Instant.now().truncatedTo(ChronoUnit.SECONDS));
         synchronized (this) {
@@ -362,14 +369,15 @@ public class Sp5Runs {
      * An import of the run {@code id} (the Übersicht's): only while it is the last run and the import reads what it
      * was made from, so that it loads the very dataset the run showed; else 409 {@code plugin.sp5.staleRun}.
      */
-    Run check(String id, Sp5Plugin.Inputs inputs) {
+    Run check(String id, Sp5Plugin.Inputs inputs, List<String> demandFromSource) {
         Run run;
         synchronized (this) {
             run = last;
         }
         Fingerprint now = fingerprint(inputs);
         if (run == null || !run.id.equals(id) || !Arrays.equals(run.fingerprint.base(), now.base())
-                || !Arrays.equals(run.fingerprint.corrections(), now.corrections())) {
+                || !Arrays.equals(run.fingerprint.corrections(), now.corrections())
+                || !new TreeSet<>(Sp5Plugin.demandFromSource(run.request)).equals(new TreeSet<>(demandFromSource))) {
             throw stale();
         }
         return run;

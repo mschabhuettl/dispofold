@@ -116,6 +116,10 @@ public class Sp5Resource {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces("application/zip")
     public Response result(JsonNode body) throws IOException {
+        // all corrections, as korrekturen.json gives them to the comparison: no area's demand from the source again
+        if (body instanceof ObjectNode o) {
+            o.remove("demandFromSource");
+        }
         Sp5Plugin.Inputs inputs = plugin.inputs(body);
         Sp5Export.Request request = inputs.request();
         Sp5Export.Result result = plugin.export(request);

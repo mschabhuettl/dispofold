@@ -68,7 +68,8 @@ public class Sp5Plugin implements Plugin, ImportSource {
     }
 
     /**
-     * Request {@code {"month": "YYYY-MM", "to": "YYYY-MM" | null, "options": {…} (optional), "run": id (optional)}}.
+     * Request {@code {"month": "YYYY-MM", "to": "YYYY-MM" | null, "options": {…} (optional), "run": id (optional),
+     * "demandFromSource": [areaId, …] (optional)}}.
      * With {@code run} (the Übersicht imports its run) only that run, unchanged (see {@link Sp5Runs#check}), and its
      * own result: what the run showed, not the folder read again. Only while its options are the stored ones: an
      * option saved since (Für Fachleute → Einlesen, also while the browser still offered the run) is 409
@@ -82,7 +83,7 @@ public class Sp5Plugin implements Plugin, ImportSource {
                 throw PluginErrors.error(Status.CONFLICT, "plugin.sp5.optionsChanged", Map.of("href", "#/uebernehmen/sp5/monat"),
                         "Die Optionen wurden seit dem Einlesen geändert: bitte im Schritt Monat einlesen neu einlesen");
             }
-            return data(runs.check(request.path("run").asText(), inputs).result);
+            return data(runs.check(request.path("run").asText(), inputs, demandFromSource(request)).result);
         }
         return data(export(inputs.request()));
     }
@@ -168,7 +169,9 @@ public class Sp5Plugin implements Plugin, ImportSource {
         Map<String, Object> mapping = mapping(mappingFile);
         Optional<ObjectNode> file = host.corrections();
         byte[] correctionsFile = file.isPresent() ? bytes(file.get()) : null;
-        Map<String, Object> corrections = correctionsFile == null ? null : corrections(correctionsFile);
+        List<String> fromSource = demandFromSource(request);
+        Map<String, Object> corrections = correctionsFile == null ? null
+                : withoutDemandOf(corrections(correctionsFile), fromSource);
         return new Inputs(new Sp5Export.Request(folder(s), month, to == null || to.isEmpty() ? null : to,
                 options.path("historyMonths").asInt(), optionalInt(options.path("areasFromHistory")),
                 optionalInt(options.path("shiftsFromHistory")), options.path("demand").asText(),
@@ -254,6 +257,40 @@ public class Sp5Plugin implements Plugin, ImportSource {
         } catch (Corrections.CorrectionsError e) {
             throw PluginErrors.error(Status.BAD_REQUEST, "plugin.sp5.failed", Map.of(), e.getMessage());
         }
+    }
+
+    /**
+     * The areas whose demand comes from the source again ({@code "demandFromSource": [areaId, …]} in the request,
+     * optional): 400 unless a list of area ids.
+     */
+    static List<String> demandFromSource(JsonNode request) {
+        JsonNode areas = request == null ? null : request.get("demandFromSource");
+        if (areas == null || areas.isNull()) {
+            return List.of();
+        }
+        List<String> ids = new ArrayList<>();
+        areas.forEach(a -> ids.add(a.isTextual() ? a.asText() : null));
+        if (!areas.isArray() || ids.contains(null)) {
+            throw PluginErrors.error(Status.BAD_REQUEST, "plugin.sp5.failed", Map.of(),
+                    "demandFromSource muss eine Liste von Bereichs-IDs sein");
+        }
+        return ids;
+    }
+
+    /**
+     * The corrections without the demand of the areas whose demand comes from the source again (see {@link
+     * #demandFromSource}; the import of the run leaves it out of the changes it keeps).
+     */
+    @SuppressWarnings("unchecked")
+    static Map<String, Object> withoutDemandOf(Map<String, Object> corrections, List<String> areas) {
+        if (areas.isEmpty()) {
+            return corrections;
+        }
+        Map<String, Object> demand = new LinkedHashMap<>((Map<String, Object>) corrections.get("demand"));
+        areas.forEach(demand::remove);
+        Map<String, Object> result = new LinkedHashMap<>(corrections);
+        result.put("demand", demand);
+        return result;
     }
 
     private static Integer optionalInt(JsonNode n) {
