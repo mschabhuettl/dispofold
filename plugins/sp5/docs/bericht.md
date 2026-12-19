@@ -9,8 +9,8 @@ Schichtplaner 5, wie in Dispofold), Bereichs- und Schicht-Codes und Zahlen.
 
 Was die Planung blockiert, nennt der Schritt Ergebnis über dem Haken **Trotzdem weiter** (in der Kurzform über
 **Trotzdem übernehmen**), je Punkt mit einem Link:
-Bereiche ohne Mindestbedarf (dort würde niemand eingeteilt, etwa weil die Historie zu kurz ist; der Link öffnet im
-Schritt Monat einlesen die Option **Bedarf**, ohne Historie die Option **Monate Historie**), neue Bereiche, für die nur
+Bereiche ohne Mindestbedarf, beim Namen (dort würde niemand eingeteilt; der Link führt zum Schritt Ergebnis, dessen
+Kasten oben den Grund und die Wege nennt, siehe [Bereiche ohne Mindestbedarf](plugin-sp5-uebersicht.md#bereiche-ohne-mindestbedarf)), neue Bereiche, für die nur
 die letzten Monate der Historie einen Mindestbedarf geben (der Link öffnet die Option **Bedarf neuer Bereiche aus den
 letzten Monaten**), und Schichten mit Diensten ohne Regel (ihre Dienste fehlen im Plan, bis die Zuordnung sie trifft;
 der Link führt zum Schritt Zuordnung). Neue Bereiche (ab 0.32.0, siehe [Übernahme aus Schichtplaner 5](plugin-sp5-sp5.md))
@@ -21,7 +21,9 @@ stehen dort mit ihren Wochentagen, etwa „1 neuer Bereich mit Diensten erst sei
 fehlende Person) und neue Bereiche, deren Bedarf aus den letzten Monaten kommt („Bedarf aus den Diensten seit 3 Monaten
 für 1 neuen Bereich: …“), danach die Warnungen. Solange etwas blockiert, heißt es nie, dass alles in Ordnung ist. Gibt
 es nichts davon, heißt es „Der Lauf sieht in Ordnung aus“. Der Abschnitt **Neue Bereiche** über der Suche listet die
-neuen Bereiche; in der CSV-Datei stehen sie nicht.
+neuen Bereiche, der Abschnitt **Bereiche ohne Mindestbedarf** alle Bereiche ohne Mindestbedarf (neue auch) mit der Zahl
+ihrer Dienste in der Historie: 0 heißt, dort war nie jemand im Dienst, eine kleine Zahl, selten (ohne Historie steht
+„–“). In der CSV-Datei stehen beide nicht.
 
 ## Suchen, filtern, sortieren
 

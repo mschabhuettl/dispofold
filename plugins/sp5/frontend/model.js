@@ -1,7 +1,7 @@
 // The logic of the plugin's pages without DOM: the report's row types and columns, its filters, the texts of the
 // comparison (fields, restrictions, demand, differences) and the editing of the mapping. Tested in
 // frontend/test/import-plugin-pages.test.js.
-import { WEEKDAY_SHORT, compareValues, familyText, fieldLabel, matchesTerms, mixText, restrictionText, t } from '../../../frontend/src/lib/plugin-api.js';
+import { WEEKDAY_SHORT, compareValues, familyText, fieldLabel, matchesTerms, mixText, monthLabel, restrictionText, t } from '../../../frontend/src/lib/plugin-api.js';
 import { TEXTS } from './texts.js';
 
 // ---- report ----
@@ -44,11 +44,58 @@ export const unmatchedText = (u) => [u.shifts.length && t('plugin.sp5.unmatched.
 /** The new areas of a run in words: "Disposition (Mo, Di, Mi, Do, Fr)". */
 export const newAreasText = (areas) => areas.map((a) => `${a.name} (${a.days.map((d) => cellText('tagestyp', d)).join(', ')})`).join('; ');
 
+/** Without any history only the months give a demand, else its source: the option that changes all areas' demand. */
+const demandOptionOf = (options) => (options.demand !== 'sp5' && options.historyMonths === 0 ? 'historyMonths' : 'demand');
+
 /**
- * What to look at first after a run, from its own rows and warnings, as { kind, text, option }: the blockers first, each
- * with the option that changes it (areas without minimum demand, where nobody would be planned; new areas, a minimum
- * only in the last months of the history, that keep the demand of the whole history), then shifts without an area,
- * rows with a red note and new areas whose recent demand was taken.
+ * Why an area has no minimum demand, by the options of the run: the demand of the history is the median over the same
+ * days (each time of the day on its own), so nobody there on more than half of them gives none; the folder's own demand
+ * names none; without a history read the demand is the folder's weekly rules, which name none.
+ */
+export function noDemandWhy(options) {
+  if (options.demand === 'sp5') return t('plugin.sp5.noDemand.why.sp5');
+  return options.historyMonths === 0 ? t('plugin.sp5.noDemand.why.noHistory') : t('plugin.sp5.noDemand.why.history', { months: options.historyMonths });
+}
+
+/**
+ * The month before the first planning month when the folder has (almost) no duties in it (previousMonth of the run):
+ * not planned there yet, with the month to choose; null otherwise.
+ */
+export function previousMonthText(run) {
+  const p = run?.previousMonth;
+  return p ? t('plugin.sp5.previousMonth', { month: monthLabel(p.month), duties: p.duties, suggested: monthLabel(p.suggested) }) : null;
+}
+
+/** The folder's next open month (nextOpen of zuordnung/codes) as the proposal of Monat einlesen; null without one. */
+export const nextOpenText = (codes) => (codes?.nextOpen ? t('plugin.sp5.month.nextOpen', { month: monthLabel(codes.nextOpen) }) : null);
+
+/**
+ * What reading a month means when it is past (before today's month) or already planned in the folder (with at least a
+ * tenth of the duties of its busiest month, as nextOpen counts): planned again, with the next open month; null for
+ * any other month. Not forbidden: an old month may be planned again on purpose.
+ */
+export function monthNote(month, codes, today) {
+  const months = codes?.months ?? {};
+  const most = Math.max(0, ...Object.values(months));
+  const duties = months[month] ?? 0;
+  const planned = most > 0 && duties * 10 >= most;
+  const past = month < today;
+  if (!planned && !past) return null;
+  const label = monthLabel(month);
+  const first = past && planned ? t('plugin.sp5.month.pastPlanned', { month: label, duties })
+    : past ? t('plugin.sp5.month.past', { month: label }) : t('plugin.sp5.month.planned', { month: label, duties });
+  const next = codes?.nextOpen && codes.nextOpen !== month ? ` ${t('plugin.sp5.month.next', { month: monthLabel(codes.nextOpen) })}` : '';
+  return `${first} ${t('plugin.sp5.month.again')}${next}`;
+}
+
+/** The report's list of the areas without minimum demand (new ones too) as [name, duties in the history, – without one]. */
+export const noDemandRows = (report) => (report.areasWithoutDemand ?? []).map((a) => [a.name, a.duties ?? '–']);
+
+/**
+ * What to look at first after a run, from its own rows and warnings, as { kind, text, option }: the blockers first
+ * (areas without minimum demand, where nobody would be planned, named with their option as the last way; new areas, a
+ * minimum only in the last months of the history, that keep the demand of the whole history, with the option that
+ * changes it), then shifts without an area, rows with a red note and new areas whose recent demand was taken.
  */
 export function firstItems(report, run) {
   const unmapped = reportGroups(report.columns ?? [], report.rows ?? []).find((g) => g.type === 'nicht_zugeordnet')?.rows.length ?? 0;
@@ -57,13 +104,11 @@ export function firstItems(report, run) {
   const open = newAreas.filter((a) => !a.taken);
   const taken = newAreas.filter((a) => a.taken);
   // a new area without any minimum is named as new, not twice
-  const noDemand = (run?.counts?.areasWithoutDemand ?? 0) - (run?.counts?.newAreasWithoutDemand ?? 0);
-  const options = run?.request?.options ?? {};
-  // as the note at Übernehmen: without any history only the months help, else the source of the demand
-  const demandOption = options.demand !== 'sp5' && options.historyMonths === 0 ? 'historyMonths' : 'demand';
+  const noDemand = (report.areasWithoutDemand ?? []).filter((a) => !open.some((n) => n.areaId === a.areaId)).map((a) => a.name);
   return [
-    noDemand > 0 && { kind: 'noDemand', option: demandOption, text: noDemand >= (run?.counts?.areas ?? 0)
-      ? t('plugin.sp5.report.first.noDemandAll') : t('plugin.sp5.report.first.noDemand', { count: noDemand }) },
+    noDemand.length > 0 && { kind: 'noDemand', option: demandOptionOf(run?.request?.options ?? {}), areas: noDemand,
+      text: noDemand.length >= (run?.counts?.areas ?? 0) ? t('plugin.sp5.report.first.noDemandAll')
+        : t('plugin.sp5.report.first.noDemand', { count: noDemand.length, areas: noDemand.join('; ') }) },
     open.length && { kind: 'newAreas', option: 'newAreaDemand',
       text: t('plugin.sp5.report.first.newAreas', { count: open.length, areas: newAreasText(open), months: open[0].months }) },
     unmapped && { kind: 'unmapped', text: t('plugin.sp5.report.first.unmapped', { count: unmapped }) },

@@ -34,6 +34,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
+import app.dispofold.model.Area;
 import app.dispofold.model.Dataset;
 import app.dispofold.model.Period;
 import app.dispofold.plugin.api.PluginErrors;
@@ -204,9 +205,7 @@ public class Sp5Runs {
             counts.put("areas", size(dataset.areas()));
             counts.put("shifts", size(dataset.shifts()));
             counts.put("demandRules", size(dataset.demand()));
-            // areas no demand rule asks anyone for: nobody would be planned there
-            counts.put("areasWithoutDemand", (int) dataset.areas().stream().filter(a -> dataset.demand().stream()
-                    .noneMatch(d -> a.id().equals(d.areaId()) && d.min() > 0)).count());
+            counts.put("areasWithoutDemand", withoutDemand().size());
             // of those, the new areas that keep the demand of the whole history (the report names them as new)
             counts.put("newAreasWithoutDemand", (int) result.newAreas().stream().filter(a -> !a.taken()
                     && dataset.demand().stream().noneMatch(d -> a.areaId().equals(d.areaId()) && d.min() > 0)).count());
@@ -224,8 +223,52 @@ public class Sp5Runs {
             s.put("ranAt", ranAt.toString());
             s.put("counts", counts);
             s.put("corrections", inputs.correctionsFile() != null);
+            s.put("previousMonth", previousMonth());
             s.put("current", current());
             return s;
+        }
+
+        /**
+         * The month before the first planning month when the folder has (almost) no duties in it, fewer than a tenth
+         * of the mean of the other months of the history (by the duty history of the people taken over): not planned
+         * there yet. With its duties and the month to choose, the one after the last month of the history with more.
+         * Null otherwise, and with less than 2 months of history.
+         */
+        private Map<String, Object> previousMonth() {
+            int history = request.path("options").path("historyMonths").asInt();
+            YearMonth first = months().get(0);
+            if (history < 2) {
+                return null;
+            }
+            Map<YearMonth, Long> duties = new java.util.TreeMap<>();
+            for (int i = history; i >= 1; i--) {
+                duties.put(first.minusMonths(i), 0L);
+            }
+            for (var p : dataset.people()) {
+                if (p.dutyHistory() != null && p.dutyHistory().months() != null) {
+                    p.dutyHistory().months().forEach((m, h) -> duties.computeIfPresent(YearMonth.parse(m),
+                            (k, n) -> n + h.shifts().values().stream().mapToLong(Integer::longValue).sum()));
+                }
+            }
+            YearMonth before = first.minusMonths(1);
+            double mean = duties.entrySet().stream().filter(e -> !e.getKey().equals(before))
+                    .mapToLong(Map.Entry::getValue).average().orElse(0);
+            if (mean == 0 || duties.get(before) * 10 >= mean) {
+                return null;
+            }
+            YearMonth planned = duties.entrySet().stream().filter(e -> e.getValue() * 10 >= mean)
+                    .map(Map.Entry::getKey).reduce((a, b) -> b).orElseThrow();
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("month", before.toString());
+            m.put("duties", duties.get(before));
+            m.put("suggested", planned.plusMonths(1).toString());
+            return m;
+        }
+
+        /** The areas no demand rule asks anyone for: nobody would be planned there. */
+        private List<Area> withoutDemand() {
+            return dataset.areas().stream().filter(a -> dataset.demand().stream()
+                    .noneMatch(d -> a.id().equals(d.areaId()) && d.min() > 0)).toList();
         }
 
         /** The report's rows as objects of their non-empty columns, as the CSV writes them, and the warnings. */
@@ -253,6 +296,19 @@ public class Sp5Runs {
                 area.put("days", a.days());
                 area.put("months", a.months());
                 area.put("taken", a.taken());
+                return area;
+            }).toList());
+            // not in the files either: the areas without minimum demand by name, with their duties in the history
+            // (the sum of their rows Bedarf; null without a history read, which gives no such rows), to see whether
+            // an area was seldom or never staffed
+            report.put("areasWithoutDemand", withoutDemand().stream().map(a -> {
+                List<Map<String, String>> own = rows.stream().filter(r -> "bedarf".equals(r.get("pruefung"))
+                        && a.id().equals(r.get("bereich"))).toList();
+                Map<String, Object> area = new LinkedHashMap<>();
+                area.put("areaId", a.id());
+                area.put("name", a.name());
+                area.put("duties", own.isEmpty() ? null
+                        : own.stream().mapToLong(r -> Long.parseLong(r.getOrDefault("dienste_historie", "0"))).sum());
                 return area;
             }).toList());
             return report;

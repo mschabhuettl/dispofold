@@ -78,7 +78,10 @@ eingetragen, zuerst mit **Optionen ändern** unter **Einstellungen → Für Fach
 Schichtplaner 5“ wählen und mit dem Link **Daten übernehmen → Monat einlesen** zurück; die Bilder dieser Seite zeigen diesen Fall.
 
 Dann im Schritt **Monat einlesen** unter **Erster Planungsmonat** den ersten Monat wählen, der in Dispofold geplant
-werden soll; **Letzter Planungsmonat** bleibt bei „nur der erste Planungsmonat“. Dann **Einlesen** anklicken. Das liest
+werden soll, üblich den nächsten offenen Monat: den Monat nach dem letzten, der in Schichtplaner 5 fertig geplant ist.
+Dispofold schlägt ihn vor („Nächster offener Monat laut Ordner: …“) und sagt es, wenn der gewählte Monat in der
+Vergangenheit liegt oder im Ordner schon Dienste hat (dann würde ein alter Monat nachgeplant, und Bereiche, die es
+damals noch nicht gab, hätten keinen Bedarf); **Letzter Planungsmonat** bleibt bei „nur der erste Planungsmonat“. Dann **Einlesen** anklicken. Das liest
 den Ordner und rechnet die Daten, ändert aber noch nichts in Dispofold.
 
 ![Der erste Planungsmonat gewählt und Einlesen](img/echte-daten-06-einlesen.png)
@@ -89,7 +92,11 @@ So sieht es aus, wenn es geklappt hat: Der Schritt **Ergebnis** öffnet sich von
 
 Zuerst unten „Das verhindert die Planung:“ lesen, wenn es dasteht: Bereiche ohne Mindestbedarf, in denen niemand
 eingeteilt würde, oder Schichten mit Diensten ohne Regel. Jeder Punkt hat einen Link zum Schritt, der ihn behebt;
-danach Schritt 6 wiederholen. Dann „Zuerst ansehen:“ oben und die Zahlen: Personen, Bereiche, Schichten.
+danach Schritt 6 wiederholen. Bereiche ohne Mindestbedarf stehen beim Namen, oben im Ergebnis mit dem Grund und den
+Wegen: so lassen und von Hand einteilen, nach dem Übernehmen den Bedarf unter **Stammdaten → Bedarf** eintragen (er
+bleibt bei jeder weiteren Übernahme) oder den Bereich aus der Zuordnung nehmen (siehe
+[Bereiche ohne Mindestbedarf](plugin-sp5-uebersicht.md#bereiche-ohne-mindestbedarf)). Dann „Zuerst ansehen:“ oben und
+die Zahlen: Personen, Bereiche, Schichten.
 
 ![Das Ergebnis des Einlesens mit dem Satz oben und den Zahlen](img/echte-daten-07-ergebnis.png)
 

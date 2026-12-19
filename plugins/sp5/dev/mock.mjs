@@ -4,7 +4,7 @@
 // evaluated here roughly as the plugin does (fnmatch, "re:" from the start); the front end never evaluates them.
 
 const OPTIONS = { historyMonths: 12, areasFromHistory: null, shiftsFromHistory: null, demand: 'history', mixMinDuties: 10,
-  shiftMix: true, hiddenShiftsMonths: 3, recentMonths: 3, areaSource: 'reserve', historyAreaDuties: 3, demandMax: 'p90',
+  shiftMix: true, hiddenShiftsMonths: 3, recentMonths: 6, areaSource: 'reserve', historyAreaDuties: 3, demandMax: 'p90',
   newAreaMonths: 3, newAreaDemand: true };
 
 export const MAPPING = {
@@ -183,6 +183,8 @@ function codes(m) {
   const rule = (k, value) => list(k).findIndex((r) => object(r) && matches(r.match, value));
   const pattern = (k, value) => list(k).findIndex((p) => matches(p, value));
   return {
+    // invented: the duties per month of the folder, planned through December 2026 (a few entered ahead in January)
+    months: { '2026-10': 790, '2026-11': 800, '2026-12': 812, '2027-01': 6 }, nextOpen: '2027-01',
     errors: mappingErrors(m),
     shifts: FOLDER.shifts.map((s) => {
       const ignored = pattern('ignoreShifts', s.code);
@@ -322,6 +324,7 @@ export function mock() {
   let readFrom = ''; // what the last run was read from: folder, mapping and options (the server's fingerprint)
   const inputsNow = () => JSON.stringify([settings.root, settings.path, settings.mapping, settings.options]);
   let newAreas = [];
+  let withoutDemand = []; // the areas of the last run without minimum demand, as the server names them
   let imported = false;
 
   /** What the export of a request needs: an error answer, or the request with its options. */
@@ -394,13 +397,18 @@ export function mock() {
       newAreas = o.demand === 'history' && o.historyMonths === 18 && o.newAreaMonths > 0
         ? [{ areaId: 'DR', name: 'Disposition', days: ['MON', 'TUE', 'WED', 'THU', 'FRI'], months: o.newAreaMonths, taken: o.newAreaDemand }] : [];
       if (newAreas.length && !o.newAreaDemand) Object.assign(run.counts, { areasWithoutDemand: 1, newAreasWithoutDemand: 1 });
+      // invented: the folder is planned through January 2027, so March has a month before it without duties
+      run.previousMonth = x.request.month === '2027-03' ? { month: '2027-02', duties: 4, suggested: '2027-02' } : null;
+      // by name with their duties in the history (the rows Bedarf): both areas, or Disposition alone
+      const duties = (id) => ROWS.filter((r) => r.pruefung === 'bedarf' && r.bereich === id).reduce((n, r) => n + Number(r.dienste_historie), 0);
+      withoutDemand = MAPPING.areas.slice(MAPPING.areas.length - run.counts.areasWithoutDemand).map((a) => ({ areaId: a.id, name: a.name, duties: duties(a.id) }));
       readFrom = inputsNow();
       return ok({ ...run, current: true });
     }
     const noRun = () => error(404, 'plugin.sp5.noRun', {}, 'Noch kein Lauf seit dem Start des Servers');
     // invented: the folder "langsam" does not answer in time, as a share out of reach
     if (is('GET', 'lauf')) return run ? ok({ ...run, current: settings.path === 'langsam' ? null : readFrom === inputsNow() }) : noRun();
-    if (is('GET', 'lauf/bericht')) return run ? ok({ columns: COLUMNS, rows: ROWS, warnings: WARNINGS, newAreas }) : noRun();
+    if (is('GET', 'lauf/bericht')) return run ? ok({ columns: COLUMNS, rows: ROWS, warnings: WARNINGS, newAreas, areasWithoutDemand: withoutDemand }) : noRun();
     if (is('GET', 'lauf/bericht.csv')) {
       if (!run) return noRun();
       const csv = [COLUMNS, ...ROWS.map((r) => COLUMNS.map((c) => r[c] ?? ''))].map((r) => r.join(';')).join('\r\n');
