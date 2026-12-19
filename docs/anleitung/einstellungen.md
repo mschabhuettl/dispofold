@@ -80,7 +80,7 @@ Darunter die Ziele, jedes mit seinen Werten und einer **Wichtigkeit**:
   den letzten … Monaten** (Standard 4, 1 bis 12). Ein Dienst auf einer Schicht, die die Person darin nicht hatte, kostet
   (Regel **Ungewohnte Schicht**, Gewicht 30000), ein Dienst in einer Längenklasse, die sie darin nicht oder selten
   hatte, mehr (Regel **Ungewohnte Dienstlänge**, Gewicht 100000). Selten ist eine Länge mit weniger als 25 % der
-  Dienste der Person darin (ab 0.59.0, einstellbar von 0 bis 50 %; 0: ein Dienst macht sie gewohnt). So bekommt etwa,
+  Dienste der Person darin (ab 0.59.0, einstellbar von 0 bis 25 %; 0: ein Dienst macht sie gewohnt). So bekommt etwa,
   wer zuletzt meist 10 Stunden gearbeitet hat, keine 12-Stunden-Dienste, auch wenn er vor einem Jahr welche oder
   zuletzt einen in Vertretung hatte. Personen ohne diese Zahlen betrifft das nicht; mit
   weniger als 10 Diensten in diesen Monaten kostet nur ein Dienst, der länger ist als alle darin; ohne Dienst darin

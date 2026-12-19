@@ -42,9 +42,9 @@ lassen sie sich nicht ändern; die nächste Übernahme schreibt sie neu.
 - Die Tabelle nennt die Schichten mit ihren Diensten. Eine Schicht, die es in den Stammdaten nicht mehr gibt, steht
   mit ihrer Id da und zählt über ihre Länge weiter.
 - **Dienstlängen** nennt die Längen mit ihren Diensten. Darunter steht, welche Längenklassen die Person in diesen
-  Monaten nicht gearbeitet hat: unter 8 Stunden, 8 bis unter 10, 10 bis unter 12, 12 Stunden und mehr.
+  Monaten nicht oder in weniger als 25 % ihrer Dienste gearbeitet hat (einstellbar in den Regeln): unter 8 Stunden, 8 bis unter 10, 10 bis unter 12, 12 Stunden und mehr.
 - Beim Planen kostet ein Dienst auf einer Schicht, die nicht in der Tabelle steht, etwas (Regel **Ungewohnte
-  Schicht**), ein Dienst in einer nie gearbeiteten Längenklasse mehr (Regel **Ungewohnte Dienstlänge**). Siehe
+  Schicht**), ein Dienst in einer solchen ungewohnten Längenklasse mehr (Regel **Ungewohnte Dienstlänge**). Siehe
   [Gewohnte Schichten je Person](begriffe.md#gewohnte-schichten-je-person).
 - Mit weniger als 10 Diensten in der Historie, etwa nach einem Eintritt, gilt für die Person jede Schicht als
   gewohnt, aber kein Dienst, der länger ist als alle bisherigen; der Abschnitt sagt es dann und nennt diese

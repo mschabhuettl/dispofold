@@ -1092,7 +1092,7 @@ bevorzugt, hat daran auf dem synthetischen Monat etwas geändert.
   macht geplante Monate veraltet. Die Monate zählen vom Planungsmonat zurück, die Dienste schreibt nur ein Einlesen
   (der Monatsabschluss nicht): Wer weiter vorausplant, ohne neu einzulesen, hat weniger gezählte Monate, und ohne
   Dienst darin gilt wieder die ganze Historie. Am besten vor jedem Planungsmonat neu einlesen.
-- **Anteil einer gewohnten Länge** (`usualLengthPercent`, ab 0.59.0, Standard 25 %, 0 bis 50): Eine Längenklasse ist
+- **Anteil einer gewohnten Länge** (`usualLengthPercent`, ab 0.59.0, Standard 25 %, 0 bis 25): Eine Längenklasse ist
   für die Person gewohnt, wenn mindestens dieser Anteil ihrer Dienste in den gezählten Monaten darin lag. Gilt nur
   bei mindestens 10 Diensten in der ganzen Historie; bei einer kürzeren Historie ist ein Anteil nicht aussagekräftig,
   dort zählen wie bisher nur die Längen über der längsten Klasse, die die Person hatte. Eine Änderung des Werts macht
@@ -1115,7 +1115,7 @@ bevorzugt, hat daran auf dem synthetischen Monat etwas geändert.
   von Hand dazukam, ist für niemanden ungewohnt.
 - **Regel** `personLengths` (Ungewohnte Dienstlänge, Gewicht 100000): je Dienst in einer Längenklasse, die die Person
   in den gezählten Monaten nicht hatte oder in der weniger als `usualLengthPercent` ihrer Dienste darin lagen (ab
-  0.59.0, Standard 25 %, 0 bis 50; 0: ein Dienst macht die Länge gewohnt, wie bis 0.58). Ein einzelner Dienst in
+  0.59.0, Standard 25 %, 0 bis 25; 0: ein Dienst macht die Länge gewohnt, wie bis 0.58). Ein einzelner Dienst in
   Vertretung macht eine Länge also nicht mehr gewohnt: Wer zuletzt 30 Dienste von 10 Stunden und zwei von 12 hatte,
   bekommt 12 Stunden nur, wenn es nicht anders geht; umgekehrt ebenso, wer meist 12 Stunden und selten 10 arbeitet.
   Klassen: unter 8 Stunden, 8 bis unter 10, 10 bis unter 12, 12 und mehr.

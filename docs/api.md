@@ -237,7 +237,7 @@ Einstellung zählt zum Stand, nach dem ein Plan veraltet, nur in einem Dezember 
 kein Ersatztag offen war) und `freeDaysEarnedInMonth` (solche Tage an oder nach einem im selben Dezember erworbenen
 Ersatztag, der erst ab dem Folgemonat abbaubar ist); sie fehlen, wo sie nicht gelten.
 
-Ab 0.59.0, optional: `Rules.usualLengthPercent` (fehlt = 25, 0 bis 50): die Regel `personLengths` zählt eine
+Ab 0.59.0, optional: `Rules.usualLengthPercent` (fehlt = 25, 0 bis 25): die Regel `personLengths` zählt eine
 Längenklasse als gewohnt, wenn mindestens dieser Anteil der Dienste der Person in den Monaten von `habitMonths` darin
 lag (0: ein Dienst genügt, wie bis 0.58); außerhalb `400` mit `rules.values`. Es zählt zum Stand, nach dem ein Plan
 veraltet; weil die Regel ohne gespeicherten Wert anders zählt als bis 0.58, sind geplante Monate nach dem Update
