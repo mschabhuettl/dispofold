@@ -425,8 +425,17 @@ export default async function run({ base, browser, check, shots }) {
       // on the step Ergebnis already: its blocker's link goes to the note of the result and focuses it
       await page.click('#take-over-blockers li:has-text("Mindestbedarf") a');
       await page.waitForFunction(() => document.activeElement?.id === 'sp5-no-demand', null, { timeout: 5000 }).catch(() => {});
-      check(`the blocker's link on the step Ergebnis focuses the note: ${JSON.stringify(options)}`,
-        await page.evaluate(() => document.activeElement?.id) === 'sp5-no-demand' && page.url().endsWith(`${T}/ergebnis`), page.url());
+      // the address stays the short form's (a reload shows the same page); a click with Ctrl is left to the browser
+      check(`the blocker's link in the short form focuses the note, the address kept: ${JSON.stringify(options)}`,
+        await page.evaluate(() => document.activeElement?.id) === 'sp5-no-demand' && page.url().endsWith(T), page.url());
+      const leftAlone = await page.evaluate(() => {
+        let prevented = null;
+        window.addEventListener('click', (e) => { prevented = e.defaultPrevented; e.preventDefault(); }, { once: true });
+        document.querySelector('#take-over-blockers li a[href$="/ergebnis"]')
+          .dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
+        return prevented === false;
+      });
+      check(`the blocker's link with Ctrl: left to the browser: ${JSON.stringify(options)}`, leftAlone);
     }
     if (options.historyMonths === 1) {
       // (the mock's run with one month of history has nothing to check)
@@ -441,7 +450,7 @@ export default async function run({ base, browser, check, shots }) {
     const empty = options.historyMonths === 15 ? await text(page, '#sp5-no-demand-empty') : null;
     check(`the months of the history without duties in the folder named only where there are any: ${JSON.stringify(options)}`, options.historyMonths === 15
       ? empty === 'Die Historie enthält 12 Monate ohne Dienste im Ordner (Oktober 2025, November 2025, Dezember 2025, Jänner 2026, Februar 2026, '
-        + 'März 2026, April 2026, Mai 2026, Juni 2026, Juli 2026, August 2026, September 2026); sie zählen als Tage, an denen niemand eingeteilt war. '
+        + 'März 2026, April 2026, Mai 2026, Juni 2026, Juli 2026, August 2026, September 2026). Jeder solche Monat zählt mit Tagen, an denen niemand eingeteilt war. '
         + 'Dann „Monate Historie“ kürzen oder einen späteren ersten Planungsmonat wählen.'
         && (await page.getAttribute('#sp5-no-demand-empty a', 'href')) === '#/fachleute/einlesen/historyMonths'
       : await page.locator('#sp5-no-demand-empty').count() === 0, empty);
@@ -514,20 +523,23 @@ export default async function run({ base, browser, check, shots }) {
     const note = () => text(dated, '#sp5-month-note');
     await dated.selectOption('#sp5-run-month', '2026-12');
     await dated.waitForSelector('#sp5-month-note:not([hidden])');
-    check('a month already planned in the folder: said, with what reading it again means and the next open month',
-      (await note()) === 'Dezember 2026 hat im Ordner schon 812 Dienste. Einlesen plant ihn in Dispofold neu; die Historie endet mit dem Monat davor. '
-        + 'Der Monat nach dem letzten im Ordner geplanten ist Jänner 2027.', await note());
+    // (January 2027, the month after the last planned one in the folder, has a plan in Dispofold since the import above:
+    // not named as the month to choose)
+    check('a month already planned in the folder: said, with what reading it again means, no month planned in Dispofold named',
+      (await note()) === 'Dezember 2026 hat im Ordner schon 812 Dienste. Einlesen plant ihn in Dispofold neu; die Historie endet mit dem Monat davor.',
+      await note());
     await dated.selectOption('#sp5-run-month', '2026-03');
     check('a past month: said, not forbidden', (await note())?.startsWith('März 2026 liegt in der Vergangenheit.')
       && !(await dated.isDisabled('#sp5-run')), await note());
     await dated.selectOption('#sp5-run-month', '2027-02');
-    check('a month after one not planned yet: said, with the next open month', (await note())?.startsWith('Der Monat davor, Jänner 2027, hat im Ordner erst 6 Dienste')
-      && (await note()).endsWith('Der Monat nach dem letzten im Ordner geplanten ist Jänner 2027.'), await note());
+    check('a month after one not planned yet: said, no month planned in Dispofold named', (await note())?.startsWith('Der Monat davor, Jänner 2027, hat im Ordner erst 6 Dienste')
+      && !(await note()).includes('Der Monat nach'), await note());
     // January 2027 has a plan in Dispofold since the import above: what a second import does to it
     await dated.selectOption('#sp5-run-month', MONTH);
     check('a month planned in Dispofold: what a second import does', (await note()) === 'Jänner 2027 ist in Dispofold schon geplant. Ein zweites '
-      + 'Übernehmen ersetzt seine Vorgaben (Abwesenheiten, Wünsche, feste Dienste, Vortag); Handänderungen daran gehen verloren. Der Plan bleibt, '
-      + 'verliert nur die Zellen von Personen und Schichten, die es nicht mehr gibt, und wird neu bewertet.', await note());
+      + 'Übernehmen ersetzt seine Eingaben (Abwesenheiten, Wünsche, Vorgaben, Dienste vom Vortag); von Hand eingetragene gehen verloren, auch mit '
+      + '„Änderungen aus Dispofold behalten“. Der Plan bleibt und wird neu bewertet; Zellen, deren Vorgabe wegfällt, sind nicht mehr fixiert, und '
+      + 'Zellen von Personen und Schichten, die es nicht mehr gibt, fallen weg.', await note());
     check('the note is announced when it changes', (await dated.getAttribute('#sp5-month-note', 'aria-live')) === 'polite');
     await dated.context().close();
   }

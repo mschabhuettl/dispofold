@@ -84,10 +84,9 @@ class Sp5CodesTest {
 
     @Test
     void theNextOpenMonthFollowsTheLastMonthWithAtLeastHalfTheMedianOfTheLastTwelveMonthsWithDuties() {
-        // no duties, one month, the turn of the year
+        // no duties; three months, the turn of the year
         assertThat(nextOpen(new TreeMap<>())).isNull();
-        assertThat(nextOpen(months("2026-12", 812))).isEqualTo("2027-01");
-        assertThat(nextOpen(months("2026-11", 800, 812))).isEqualTo("2027-01");
+        assertThat(nextOpen(months("2026-10", 790, 800, 812))).isEqualTo("2027-01");
         // planned through December, January begun with 100 or 400 of about 812: January is open, and partly planned
         Map<String, Integer> begun = months("2026-01", 812, 812, 812, 812, 812, 812, 812, 812, 812, 812, 812, 812, 100);
         assertThat(nextOpen(begun)).isEqualTo("2027-01");
@@ -104,8 +103,8 @@ class Sp5CodesTest {
         Map<String, Integer> typo = months("2026-01", 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20);
         typo.put("2206-01", 3);
         assertThat(nextOpen(typo)).isEqualTo("2027-01");
-        // a small site: 9 and 8 duties, one entered ahead
-        Map<String, Integer> small = months("2026-11", 9, 8);
+        // a small site: 9, 9 and 8 duties, one entered ahead
+        Map<String, Integer> small = months("2026-10", 9, 9, 8);
         small.put("2027-02", 1);
         assertThat(nextOpen(small)).isEqualTo("2027-01");
         // a gap of a month: the month after the last planned one
@@ -117,7 +116,25 @@ class Sp5CodesTest {
         assertThat(nextOpen(ahead)).isEqualTo("2027-01");
         assertThat(Sp5Codes.monthsOf(ahead, TODAY).get("median")).isEqualTo(812L);
         // only months after today: they are measured by themselves
-        assertThat(nextOpen(months("2027-02", 50, 50))).isEqualTo("2027-04");
+        assertThat(nextOpen(months("2027-02", 50, 50, 50))).isEqualTo("2027-05");
+    }
+
+    @Test
+    void withoutThreeMonthsWithDutiesNoMonthIsPlannedAndTheMedianFromLaterMonthsIsSaid() {
+        // one or two months with duties give no median: no month is called planned, the list shows only the counts
+        for (Map<String, Integer> few : List.of(months("2026-12", 3), months("2026-11", 800, 812),
+                months("2027-02", 50, 50))) {
+            Map<String, Object> folder = Sp5Codes.monthsOf(few, TODAY);
+            assertThat(folder.get("median")).isEqualTo(0L);
+            assertThat(folder.get("planned")).asInstanceOf(InstanceOfAssertFactories.LIST).isEmpty();
+            assertThat(folder.get("nextOpen")).isNull();
+            assertThat(Sp5Runs.previousMonth(folder, YearMonth.of(2027, 3))).isNull();
+        }
+        // three months up to today: measured by them; only later months: said so (no "up to today" in the list)
+        assertThat(Sp5Codes.monthsOf(months("2026-10", 790, 800, 812), TODAY).get("ahead")).isEqualTo(false);
+        Map<String, Object> later = Sp5Codes.monthsOf(months("2027-02", 50, 50, 50), TODAY);
+        assertThat(later.get("ahead")).isEqualTo(true);
+        assertThat(later.get("median")).isEqualTo(50L);
     }
 
     @Test
