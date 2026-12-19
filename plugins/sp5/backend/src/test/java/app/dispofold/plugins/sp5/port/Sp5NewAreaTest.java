@@ -160,6 +160,33 @@ public class Sp5NewAreaTest {
     }
 
     @Test
+    void theMinimumOfANewAreaInTheResultIsThatOfTheDemandItTakes(@TempDir Path dir) throws Exception {
+        folder(dir);
+        Sp5Export.Result taken = Sp5Export.run(new Sp5Export.Request(dir, "2027-01", null, 12, null, null, "history",
+                10, 3, 3, mapping(), null, false, "groups", 3, Sp5Export.DEMAND_MAX_P90, false, false, 3, true, false,
+                true));
+        Sp5Export.Result whole = Sp5Export.run(new Sp5Export.Request(dir, "2027-01", null, 12, null, null, "history",
+                10, 3, 3, mapping(), null, false, "groups", 3, Sp5Export.DEMAND_MAX_P90, false, false, 0, false, false,
+                true));
+        Sp5Export.Result recent = Sp5Export.run(new Sp5Export.Request(dir, "2027-01", null, 3, null, null, "history",
+                10, 3, 3, mapping(), null, false, "groups", 3, Sp5Export.DEMAND_MAX_P90, false, false, 0, false, false,
+                true));
+        // Disposition takes the demand of the last 3 months: its minimum and its line are those of a run over them
+        Sp5Export.DemandMinimum dr = minimum(recent, "DR");
+        assertThat(dr.minutesSegment()).isPositive();
+        assertThat(minimum(taken, "DR")).isEqualTo(dr).isNotEqualTo(minimum(whole, "DR"));
+        assertThat(taken.warnings()).contains(Sp5Import.minimumHours(dr))
+                .doesNotContain(Sp5Import.minimumHours(minimum(whole, "DR")));
+        // Annahme keeps the demand of the whole history, and its minimum
+        assertThat(minimum(taken, "AN")).isEqualTo(minimum(whole, "AN"));
+        assertThat(taken.demandMinimum()).extracting(Sp5Export.DemandMinimum::areaId).containsExactly("AN", "DR");
+    }
+
+    static Sp5Export.DemandMinimum minimum(Sp5Export.Result r, String area) {
+        return r.demandMinimum().stream().filter(m -> m.areaId().equals(area)).findFirst().orElseThrow();
+    }
+
+    @Test
     void theLastMonthsSeeTheHolidaysAsARunOverThemDoes(@TempDir Path dir) throws Exception {
         folder(dir);
         // holidays only in the year before the duties: 24 months find them, the last 3 months take the Austrian ones

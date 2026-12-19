@@ -128,6 +128,17 @@ class DemandPostMinimaTest {
     }
 
     @Test
+    void aDutyWithOverlappingSectionsDoesNotBreakTheDerivation() {
+        // a night 20:00-08:00 with a second section 07:00-09:00 on every day: the profile counts the sections (2 at
+        // 07:00-08:00), the posts the duties (1); the minimum there is that of the duty
+        List<int[]> night = new ArrayList<>(List.of(new int[] { 1200, 1920 }, new int[] { 1860, 1980 }));
+        List<List<List<int[]>>> days = repeat(4, day(night));
+        List<int[]> profile = List.of(new int[] { 1200, 1860, 1, 1 }, new int[] { 1860, 1920, 2, 2 },
+                new int[] { 1920, 1980, 1, 1 });
+        assertThat(Demand.postMinima(profile, days).stream().map(x -> x[2]).toList()).containsExactly(1, 1, 1);
+    }
+
+    @Test
     void fewDaysKeepTheMinimumOfEachSegment() {
         List<List<List<int[]>>> days = days(repeat(1, day(duty(420, 1020))), repeat(1, day(duty(540, 1140))),
                 repeat(1, day(duty(420, 1020))));

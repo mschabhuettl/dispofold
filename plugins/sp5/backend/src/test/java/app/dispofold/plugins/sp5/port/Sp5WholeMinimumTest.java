@@ -133,4 +133,27 @@ class Sp5WholeMinimumTest {
                     .satisfies(d -> assertThat(d.minutesSegment() - d.minutesPost()).isEqualTo(60));
         }
     }
+
+    @Test
+    void aFailureOfTheDerivationPerPostNeverStopsAnImportOfTheMinimumOfEachSegment(@TempDir Path dir) throws Exception {
+        chain(dir);
+        Sp5Export.Result plain = Sp5Export.run(request(dir, false));
+        var derivation = Sp5Import.postMinima;
+        Sp5Import.postMinima = (profile, days) -> {
+            throw new IllegalStateException("forced");
+        };
+        try {
+            // with the minimum of each segment the import goes on, the same demand, and says so
+            Sp5Export.Result segments = Sp5Export.run(request(dir, false));
+            assertThat(segments.dataset().get("demand")).isEqualTo(plain.dataset().get("demand"));
+            assertThat(segments.warnings()).anySatisfy(w -> assertThat(w)
+                    .startsWith("Mindestbedarf je Dienstplatz im Bereich AN nicht berechnet"));
+            assertThat(segments.demandMinimum()).isEmpty();
+            // with the minimum per post it fails
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> Sp5Export.run(request(dir, true)))
+                    .hasMessageContaining("forced");
+        } finally {
+            Sp5Import.postMinima = derivation;
+        }
+    }
 }

@@ -469,6 +469,11 @@ public final class Sp5Export {
         dataset.put("appliedCorrections", Corrections.section(q.corrections(), rows));
         // after the corrections (which compare with the demand as sp5_export.py computes it), before the maxima
         List<NewArea> newAreas = newAreas(dataset, job.recentDemand, q.newAreaMonths(), q.newAreaDemand());
+        for (NewArea a : newAreas) {
+            if (a.taken()) {
+                recentMinimum(job, a.areaId());
+            }
+        }
         // after the corrections, which compare with the demand as sp5_export.py computes it: corrected demand too
         if (q.demand().equals("history") && DEMAND_MAX_MIN.equals(q.demandMax())) {
             withMaxAtMinimum(dataset);
@@ -554,6 +559,35 @@ public final class Sp5Export {
             }
         }
         return found;
+    }
+
+    /**
+     * The minimum of the demand of an area that took the demand of the last months, and its line, as of those months
+     * (none where the derivation per post failed there).
+     */
+    private static void recentMinimum(Sp5Import job, String area) {
+        Sp5Export.DemandMinimum recent = job.recentMinimum.get(area);
+        for (int i = 0; i < job.demandMinimum.size(); i++) {
+            Sp5Export.DemandMinimum old = job.demandMinimum.get(i);
+            if (old.areaId().equals(area)) {
+                int line = job.wholeMinimum ? job.warnings.indexOf(Sp5Import.minimumHours(old)) : -1;
+                if (recent == null) {
+                    job.demandMinimum.remove(i);
+                    if (line >= 0) {
+                        job.warnings.remove(line);
+                    }
+                } else {
+                    job.demandMinimum.set(i, recent);
+                    if (line >= 0) {
+                        job.warnings.set(line, Sp5Import.minimumHours(recent));
+                    }
+                }
+                return;
+            }
+        }
+        if (recent != null) {
+            job.demandMinimum.add(recent);
+        }
     }
 
     /** A rule of the area for the day type (not for a date) with a minimum above 0. */
