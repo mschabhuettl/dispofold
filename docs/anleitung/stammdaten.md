@@ -110,7 +110,10 @@ Wichtig, damit der Bedarf so wirkt wie gedacht:
   einteilen, ohne dass es als Überbesetzung zählt. Einen Höchstwert setzt man also, wo zusätzliche Personen
   willkommen sind.
 - **Wann ändern:** wenn sich die Besetzung dauerhaft ändert. Bedarf, der in Dispofold geändert wurde, kommt in die
-  [Korrekturdatei](daten.md#korrekturdatei), sodass der nächste Datensatz ihn schon enthält.
+  [Korrekturdatei](daten.md#korrekturdatei), sodass der nächste Datensatz ihn schon enthält. Wer aus einer
+  Erweiterung übernimmt, beachtet: Ändert man den Bedarf eines Bereichs, kommt er danach nicht mehr aus dem Einlesen,
+  auch nicht mit geänderten Quelldaten oder Einlese-Optionen. Einen Weg, den Bereich wieder der Quelle folgen zu
+  lassen, gibt es noch nicht; bis dahin pflegt man den Bedarf dieses Bereichs hier.
 
 ## Feiertage
 
