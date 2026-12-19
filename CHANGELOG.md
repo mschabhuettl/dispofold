@@ -9,8 +9,11 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 als gewohnt, wenn mindestens 25 % der Dienste der Person in den letzten Monaten darin lagen. Bisher genügte ein
 einziger Dienst, etwa ein 12-Stunden-Dienst in Vertretung bei einer Kraft mit 10-Stunden-Diensten. Der Anteil ist in
 den Regeln einstellbar (`usualLengthPercent`, 0 bis 25 %; 0 zählt wie bisher). Bei weniger als 10 Diensten in der
-ganzen Historie bleibt es wie bisher. Von Hand ist jede Länge weiter möglich. **Geändert:** Geplante Monate sind nach
-dem Update einmal veraltet, weil die Regel anders zählt.
+ganzen Historie bleibt es wie bisher. Von Hand ist jede Länge weiter möglich.
+**Offene, bereits geplante Monate gelten nach dem Update einmal als veraltet, weil die Regel anders zählt: Der Plan
+zeigt „Plan veraltet: neu planen“, Prüfen „neu planen (der Plan ist veraltet)“. Wer den Plan behalten will, muss
+nichts tun: Er bleibt, wie er ist, und lässt sich mit „Trotzdem abschließen“ abschließen und exportieren. Neu planen
+zählt die Längen nach dem Anteil. Abgeschlossene Monate bleiben unverändert.**
 
 - Import aus dem alten Planungsprogramm (Erweiterung): Bereiche ohne Mindestbedarf stehen im Ergebnis beim Namen,
   auch in der Kurzform, mit dem Grund und den Wegen: so lassen und von Hand einteilen, nach dem Übernehmen den Bedarf
