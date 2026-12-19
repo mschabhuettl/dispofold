@@ -12,6 +12,12 @@ erwarteten Abwesenheiten den Bedarf nicht deckt. Die erwartete Abwesenheit ist d
 Monate; dazu schreibt der Monatsabschluss die Abwesenheitsstunden in die Historie (neues optionales Feld
 `absenceHours`, siehe [Datenformat](docs/datenformat.md)). Die Planung bleibt unverändert.
 
+**Hinweis „wenig Dienst im Verhältnis zum Soll“.** Unter **Prüfen** bei den Stammdaten und auf der Seite der Person
+steht jetzt als Auskunft, wer in den bis zu zwölf Monaten der Historie weniger als die Hälfte seiner Wochenstunden
+gearbeitet hat (Dienste plus angerechnete Abwesenheiten, mindestens drei Monate Historie), mit dem Vorschlag, die
+Person gegebenenfalls nur von Hand einzuplanen. Die Schwelle ist in den Regeln einstellbar (`lowDutyPercent`,
+Standard 50 %). Die Planung bleibt unverändert.
+
 ## 0.58.0 (2026-12-17)
 
 **Desktop: Ausgabe und Datenordner.** Unter Einstellungen > Updates steht jetzt unter „Dieses Programm“, welche

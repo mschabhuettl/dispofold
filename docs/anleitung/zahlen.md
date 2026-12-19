@@ -60,7 +60,12 @@ Hinweise zur Qualität sind aufklappbar, mit Anzahl und den drei häufigsten Reg
    Knöpfe auch. Unter **Alle Hinweise** stehen: Überbesetzung, Dienste ohne Bedarf und die Qualitätsregeln mit großem Anteil
    an den Abzügen der Planqualität. Hier stehen oft Hunderte Einträge, auch bei einem grünen Plan: Jede Abweichung von
    einer Qualitätsregel ist ein Eintrag. Man liest sie nur, wenn eine Person auffällt.
-5. **Stammdaten:** was in den Stammdaten fehlt oder nicht zusammenpasst, unabhängig vom Plan.
+5. **Stammdaten:** was in den Stammdaten fehlt oder nicht zusammenpasst, unabhängig vom Plan. Dazu als Auskunft
+   **wenig Dienst im Verhältnis zum Soll:** Eine Person hatte in den bis zu zwölf Monaten der Historie weniger als
+   50 % ihrer Wochenstunden mal Wochen gearbeitet (Dienste plus angerechnete Abwesenheiten, wo die Historie sie
+   hat). Das ist etwa jemand, der im Quellsystem meist anderes macht. Die Planung plant sie trotzdem nach dem vollen
+   Soll. Soll das nicht sein, ihre Schichten auf **nur von Hand** setzen. Der Hinweis braucht mindestens drei
+   Historienmonate und steht auch auf der Seite der Person. Die Schwelle ist in den Regeln einstellbar.
 
 Bleibt eine Person mit dem Plusstunden-Ausgleich hängen, steht in der Klappe der Hinweise noch **Stundenkonto:
 Rest passt nicht in den Monat**; auch das ist kein Regelverstoß. Ebenso dort
