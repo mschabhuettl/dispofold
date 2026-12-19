@@ -124,6 +124,9 @@ final class Sp5Import {
     boolean skipTimeSpans;
     /** The minima of the demand from the history per post of duties (Dispofold only, see Demand#postMinima). */
     boolean wholeMinimum;
+    /** The derivation per post (Demand#postMinima); tests replace it to make it fail. */
+    static java.util.function.BiFunction<List<int[]>, List<List<List<int[]>>>, List<int[]>> postMinima =
+            Demand::postMinima;
     /** The minimum of the demand from the history per area both ways (Dispofold only, see Sp5Export.DemandMinimum). */
     final List<Sp5Export.DemandMinimum> demandMinimum = new ArrayList<>();
     /** The absences with a time span in the months that {@link #absences} did not take. */
@@ -1486,7 +1489,7 @@ final class Sp5Import {
                     }
                 }
                 segmentProfiles.put(code, profile);
-                List<int[]> posts = own || wholeMinimum ? Demand.postMinima(profile, dutySamples) : profile;
+                List<int[]> posts = own || wholeMinimum ? postMinima.apply(profile, dutySamples) : profile;
                 postProfiles.put(code, posts);
                 profiles.put(code, wholeMinimum ? posts : profile);
             }
