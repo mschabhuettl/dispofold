@@ -116,6 +116,15 @@ export function protectedMarks(hits, previous, month) {
   return marks;
 }
 
+/**
+ * The test of onRequestTest, extended to the cells with a hit of the rule onRequest: also a duty on a shift almost
+ * never worked, which the planning leaves to planners for everybody (no restriction says so).
+ */
+export function withOnRequestHits(test, hits) {
+  const cells = new Set((hits ?? []).map((x) => `${x.personId}|${x.date}`));
+  return (personId, date, shiftId) => test(personId, date, shiftId) || cells.has(`${personId}|${date}`);
+}
+
 /** Choices for the cell popover: shifts of the person's areas, free, compensatory rest. */
 export function cellOptions(person, shifts) {
   const own = shifts.filter((s) => person.areaIds.includes(s.areaId));

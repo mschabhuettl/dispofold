@@ -38,6 +38,7 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
  * its minimum (see {@link BoundArea}, with its own line), each month a line TARGET with the people against the target
  * tolerance and the duties partly outside the demand (see {@link #target}),
  * {@code -Dsolver.staffing.habitMonths} the months of the habits,
+ * {@code -Dsolver.staffing.usualLengthPercent} the share of the recent duties that makes a length usual,
  * {@code -Dsolver.staffing.dump} a folder for the assignments of each solved month, {@code -Dsolver.staffing.load}
  * a folder with them to analyse instead of solving, {@code -Dsolver.staffing.drivers=true} what holds the duties
  * above the demand, {@code -Dsolver.staffing.overstaffed=true} whether one change lowers the hours above the
@@ -106,6 +107,10 @@ class StaffingBenchmarkTest {
             if (habitMonths != null) {
                 rules = rules.withHabitMonths(habitMonths);
             }
+            Integer usualLength = Integer.getInteger("solver.staffing.usualLengthPercent");
+            if (usualLength != null) {
+                rules = rules.withUsualLengthPercent(usualLength);
+            }
             input = new PlanningInput(input.dataset(), input.period(), rules, input.assignments());
             TimefoldPlanningFacade facade = new TimefoldPlanningFacade();
             com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper()
@@ -150,8 +155,9 @@ class StaffingBenchmarkTest {
                 LOG.infof("BOUND %s moves %d seed %d: %s", name.trim(), moves, seed, BoundArea.report(solved));
             }
             LOG.infof("TARGET %s moves %d seed %d: %s", name.trim(), moves, seed, target(solved));
-            LOG.infof("STAFFING %s moves %d seed %d weights %s tolerance %s habit months %s: %s; %s; %s, wall %d s",
-                    name.trim(), moves, seed, weights, tolerance, habitMonths, line(solved, facade.analyze(solved)),
+            LOG.infof("STAFFING %s moves %d seed %d weights %s tolerance %s habit months %s usual length %s:"
+                    + " %s; %s; %s, wall %d s", name.trim(), moves, seed, weights, tolerance, habitMonths, usualLength,
+                    line(solved, facade.analyze(solved)),
                     PlanMetrics.of(input, result.assignments()), PlanMetrics.staffing(solved),
                     result.elapsedMillis() / 1000);
         }
@@ -705,6 +711,8 @@ class StaffingBenchmarkTest {
         int twelveNotRecent = 0;
         int newShiftRecent = 0;
         int withRecent = 0;
+        // in a length class with under the default share of the duties of those months, whatever share the run had
+        int rareLengthRecent = 0;
         java.util.Map<String, DutyHistory> histories = new java.util.HashMap<>();
         solved.dataset().people().forEach(p -> {
             if (p.dutyHistory() != null) {
@@ -732,6 +740,8 @@ class StaffingBenchmarkTest {
                     twelveNotRecent += c.getShift().getDurationMinutes() >= 720 && !recent.lengthClasses().contains(3)
                             ? 1 : 0;
                     newShiftRecent += recent.shiftsOrEmpty().getOrDefault(c.getShift().getId(), 0) == 0 ? 1 : 0;
+                    rareLengthRecent += recent.lengthClasses(app.dispofold.model.Rules.DEFAULT_USUAL_LENGTH_PERCENT)
+                            .contains(DutyHistory.lengthClass(c.getShift().getDurationMinutes())) ? 0 : 1;
                 }
                 if (h != null && h.telling()) {
                     withHistory++;
@@ -758,12 +768,14 @@ class StaffingBenchmarkTest {
                 + " new length class %d of %d (by real minutes %d), with a history below the minimum %d (longer than ever %d),"
                 + " 12 h of people with a telling history %d (by their history shares %.0f, of people with under a"
                 + " quarter of 12 h in it %d), against the last %d months of the histories: 12 h to people without"
-                + " 12 h in them %d, on a shift new to the person %d of %d, personLengths hits %d, overMinimum %d h,"
+                + " 12 h in them %d, on a shift new to the person %d of %d, in a length under %d %% of them %d,"
+                + " personLengths hits %d, overMinimum %d h,"
                 + " uncovered %.1f h, gaps %d, hard %d, score %s",
                 100.0 * (planned - required) / required, 100.0 * between / required, 100.0 * overUpper / required,
                 100.0 * outside / required, required / 60.0, duties, twelve, newLength, withHistory, newLengthReal,
                 newLengthThin, longerThin, twelveTelling, twelveByHistory, twelveRare,
                 app.dispofold.model.Rules.DEFAULT_HABIT_MONTHS, twelveNotRecent, newShiftRecent, withRecent,
+                app.dispofold.model.Rules.DEFAULT_USUAL_LENGTH_PERCENT, rareLengthRecent,
                 matches(analysis, ConstraintCatalog.PERSON_LENGTHS),
                 -score(analysis, ConstraintCatalog.OVER_MINIMUM) / Math.max(1, ConstraintCatalog.weight(
                         ConstraintCatalog.get(ConstraintCatalog.OVER_MINIMUM), solved.rules().weights())),

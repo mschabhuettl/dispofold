@@ -107,8 +107,8 @@ die Regeln der Gruppe Regelverstoß und der Bedarf haben kein einstellbares Gewi
   seiner Auswahl an allen solchen Tagen den, mit dem der Plan am besten bewertet ist, sofern weder eine harte Regel
   noch der Bedarfswert schlechter wird (Ersatzruhe zählt nicht). Der Dienst führt also in keinem Bedarfsabschnitt
   seines Bereichs über die Höchstbesetzung und berührt mindestens einen; ein Teil seiner Stunden kann außerhalb jedes
-  Abschnitts liegen, denn dort zählt weder Überbesetzung noch `uselessDuty` (unten auf `usage~long~nofix~old` 6 von 10
-  Stunden). Die Person, die am weitesten jenseits der Toleranz liegt, kommt zuerst, so lange, bis niemand mehr
+  Abschnitts liegen, denn dort zählt weder Überbesetzung noch `uselessDuty`, ab 0.59.0 nur `overMinimum` (unten auf
+  `usage~long~nofix~old` 6 von 10 Stunden). Die Person, die am weitesten jenseits der Toleranz liegt, kommt zuerst, so lange, bis niemand mehr
   jenseits liegt oder kein solcher Dienst mehr passt. Das gilt für jede Planung außer dem Füllen von Lücken, auch wenn
   sie am Zeitlimit endet oder beendet wird, und ist ebenso reproduzierbar. Der weiche Wert wird dabei schlechter, und
   das ist gewollt: Ein Dienst zwischen Mindest- und Höchstbesetzung kostet bei „Besetzung über dem Mindestbedarf“ 8000
@@ -377,6 +377,11 @@ Beispiele, was jede Regel verhindert (Personen und Schichten erfunden, Standardw
   eine Personenstunde das Gewicht, auch wenn sie in kurzen Abschnitten liegt. Ohne die Regel füllte die Planung
   bis zur Höchstbesetzung auf, wenn das Blöcken oder Stunden half. **Beispiel:** Bereich A braucht tagsüber
   mindestens zwei Personen, höchstens drei. Eine dritte Person von 7 bis 19 Uhr kostet 12 × 8000.
+  **Ab 0.59.0** zählen auch die Minuten eines Dienstes außerhalb jedes Bedarfsfensters seines Bereichs dazu (auch der
+  Fenster des Vor- und Folgetags), zusammen mit den Minuten über dem Minimum desselben Tages. Bisher kosteten sie
+  nichts, und ein Dienst, der über die Fenster hinausreicht, war so billig wie einer, der passt. **Beispiel:** Fenster
+  7-19 Uhr, mindestens eine Person; ein Dienst 7-21 Uhr kostet 2 × 8000, einer 7-19 Uhr nichts. Ein Dienst ganz
+  außerhalb des Bedarfs zählt weiter nur bei `uselessDuty`.
   **Gemessen** am großen synthetischen Monat (150 Personen, Höchstbesetzung überall Minimum + 1, „schnell“):
   Gewicht 0 plant 22,5 % über dem Minimum, 2000 21,4 %, 8000 21,5 %, 50 000 20,5 %. Mit sehr hohem Gewicht
   steigen die Einzeldienste (50 000: 356 statt 296), deshalb war der Standard bis 0.32.0 2000. Den größeren Teil der
@@ -577,7 +582,7 @@ der Erklärung je Person.
 | Id | Regel | Wirkung | Standardgewicht |
 |---|---|---|---|
 | `targetHours` | Stunden treffen | Abweichung in Viertelstunden über der Toleranz, quadriert | 20 |
-| `overMinimum` | Besetzung über dem Mindestbedarf | je Personenstunde zwischen Mindest- und Höchstbesetzung | 8000 (bis 0.32.0: 2000) |
+| `overMinimum` | Besetzung über dem Mindestbedarf | je Personenstunde zwischen Mindest- und Höchstbesetzung und (ab 0.59.0) außerhalb jedes Bedarfs | 8000 (bis 0.32.0: 2000) |
 | `fairNights` | Fairness Nachtdienste | Abweichung der Lasten vom Mittelwert, siehe Fairness | 3 |
 | `fairWeekends` | Fairness Wochenenden | siehe Fairness | 3 |
 | `fairHolidays` | Fairness Feiertage | siehe Fairness | 3 |
@@ -596,7 +601,7 @@ der Erklärung je Person.
 | `shiftMix` | Gewohnte Verteilung | quadrierte Abweichung in Zehntel-Diensten je Kategorie und Bereich, siehe unten | 25 |
 | `usualShifts` | Gewohnte Schichten | je Dienst auf einer seltenen Schicht, 1 bis 100 nach Seltenheit, siehe unten | 300 |
 | `personShifts` | Ungewohnte Schicht | je Dienst auf einer Schicht, die die Person in den letzten Monaten der Historie nicht hatte, siehe unten | 30000 |
-| `personLengths` | Ungewohnte Dienstlänge | je Dienst in einer Längenklasse, die die Person in den letzten Monaten der Historie nicht hatte, siehe unten | 100000 |
+| `personLengths` | Ungewohnte Dienstlänge | je Dienst in einer Längenklasse, die die Person in den letzten Monaten der Historie nicht hatte (doppelt), oder mit weniger als 25 % ihrer Dienste darin (einfach), siehe unten | 50000 (bis 0.58: 100000, je Dienst gleich) |
 | `family` | Familienregel | je Dienst gegen die Regel | 800 |
 | `onRequest` | Dienst, der nur von Hand geht, von Hand gesetzt | je solchem Dienst; Gewicht fest, nicht einstellbar | 1000 |
 
@@ -612,7 +617,7 @@ Ziels setzt die Gewichte seiner Regeln auf ein Vielfaches ihres Standards, gerun
 | Stunden treffen | `targetHours` | 0,5 / 1 / 2 | 10 / 20 / 40 |
 | Besetzung nahe am Mindestbedarf | `overMinimum` | 0,5 / 1 / 2 | 4000 / 8000 / 16000 |
 | Gewohnte Schichten | `usualShifts` | 0,5 / 1 / 2 | 150 / 300 / 600 |
-| Gewohnte Schichten je Person | `personShifts`, `personLengths` | 0,5 / 1 / 2 | 15000 / 30000 / 60000 und 50000 / 100000 / 200000 |
+| Gewohnte Schichten je Person | `personShifts`, `personLengths` | 0,5 / 1 / 2 | 15000 / 30000 / 60000 und 25000 / 50000 / 100000 |
 | Familienregeln | `family` | 0,5 / 1 / 2 | 400 / 800 / 1600 |
 
 - `forwardRotation`, `splitWeekend`, `compRestUse`, `shiftVariety`, `areaVariety` und `shiftMix` gehören zu keinem
@@ -1018,6 +1023,15 @@ bevorzugt, hat daran auf dem synthetischen Monat etwas geändert.
   solchem Dienst: der fehlende Teil dieses Anteils, von 1 bis 100. Beispiel mit 5 %: eine Schicht ohne Dienst in der
   Historie kostet 100 × 300, eine mit 2,5 % 50 × 300, eine mit 5 % oder mehr nichts. Von Hand bleibt jede Schicht
   möglich; ein von Hand gesetzter Dienst auf einer seltenen Schicht erscheint nur als Treffer der Regel.
+- **Fast nie gearbeitet** (ab 0.59.0, fest): Eine Schicht mit weniger als 1 % der Dienste ihres Bereichs in der
+  Historie plant der Solver an einem Tag für niemanden mehr von selbst, wie eine Sperre „nur von Hand“ für alle
+  Personen, wenn jeder Abschnitt mit Mindestbedarf, den sie an dem Tag berührt, auch von einer nicht seltenen Schicht
+  ihres Bereichs gedeckt werden kann (Beginn an dem Tag, am Vor- oder am Folgetag). Deckt nur sie einen Teil eines
+  Mindestbedarfs, etwa eine Schicht, die die Quelle neu eingeführt hat, bleibt sie wählbar, damit keine Lücke bleibt;
+  dann kostet sie wie bisher bei `usualShifts`. Von Hand bleibt sie immer möglich; wo sie nur von Hand geht, erscheint
+  sie dann als Treffer von `onRequest`, und der Plan kennzeichnet den Dienst als „nur von Hand“. So bleiben
+  Schichten, die es nur für Ausnahmen gab, Ausnahmen, auch wenn sie einen Tausch mit gewohnten Diensten billiger
+  machten. Eine Schicht ohne Anteil zählt nicht dazu.
 - **Startplan:** Der Startplan der Suche zählt eine seltene Schicht so, als deckte sie entsprechend weniger offenen
   Bedarf (eine Schicht ohne Dienst wie eine, die nichts deckt). Er nimmt also die gewohnten Schichten, wo sie etwa so
   gut passen. Ohne Anteile ändert sich am Startplan nichts.
@@ -1092,6 +1106,29 @@ bevorzugt, hat daran auf dem synthetischen Monat etwas geändert.
   macht geplante Monate veraltet. Die Monate zählen vom Planungsmonat zurück, die Dienste schreibt nur ein Einlesen
   (der Monatsabschluss nicht): Wer weiter vorausplant, ohne neu einzulesen, hat weniger gezählte Monate, und ohne
   Dienst darin gilt wieder die ganze Historie. Am besten vor jedem Planungsmonat neu einlesen.
+- **Anteil einer gewohnten Länge** (`usualLengthPercent`, ab 0.59.0, Standard 25 %, 0 bis 25): Eine Längenklasse ist
+  für die Person gewohnt, wenn mindestens dieser Anteil ihrer Dienste in den gezählten Monaten darin lag. Gilt nur
+  bei mindestens 10 Diensten in der ganzen Historie; bei einer kürzeren Historie ist ein Anteil nicht aussagekräftig,
+  dort zählen wie bisher nur die Längen über der längsten Klasse, die die Person hatte. Eine Änderung des Werts macht
+  geplante Monate veraltet; die Pläne aus 0.58 und früher sind nach dem Update einmal veraltet.
+- **Gemessen** (0.59.0, `StaffingBenchmarkTest`, Monat mit Anteilen und Diensten der Historie, „normal“, Anteil
+  25 %, Startwert 1 / 2 / 3; „ohne Abstufung“: eine seltene Länge kostet so viel wie eine neue; zum Vergleich Anteil
+  0, Startwert 1, wie bis 0.58):
+
+  | | Anteil 0 | ohne Abstufung | mit Abstufung (0.59.0) |
+  |---|---|---|---|
+  | Dienste in einer Länge unter 25 % der Dienste der Person in den letzten 4 Monaten | 117 | 44 / 49 / 37 | 60 / 65 / 56 |
+  | Dienste in einer Länge, die die Person in der ganzen Historie nie hatte | 3 | 28 / 32 / 26 | 13 / 12 / 13 |
+  | Dienste ab 12 Stunden für Personen mit weniger als einem Viertel 12 Stunden in ihrer ganzen Historie | 61 | 7 / 4 / 3 | 26 / 17 / 12 |
+  | Einzeldienste | 63 | 71 / 93 / 85 | 87 / 84 / 69 |
+  | einzelne freie Tage | 13 | 4 / 17 / 10 | 11 / 14 / 8 |
+  | mehr als die Toleranz unter dem skalierten Soll | 3 | 3 / 4 / 10 | 7 / 5 / 2 |
+
+  Stunden über dem Minimum +0,3 bis +0,4 %, ungedeckt 0 Stunden, keine Lücke, in allen Läufen. Die Regel senkt
+  seltene Längen; die Abstufung hält dabei neue Längen nahe am Stand mit Anteil 0. Für die Dienste ab 12 Stunden bei
+  Personen mit wenig 12 Stunden verspricht sie nichts: Diese Zeile steigt mit der Abstufung gegenüber ohne sie und
+  schwankt stark mit dem Startwert. Einzeldienste, freie Tage und Soll liegen im Rahmen der
+  Streuung zwischen den Startwerten.
 - **Gemessen** (0.35.0, `StaffingBenchmarkTest`, Monat mit Anteilen und Diensten der Historie, „normal“, Startwert
   1): Der Monat des Generators hat drei Monate Historie ohne Monate; mit 4 und mit 12 ist der Plan dort derselbe.
   Sichtbar wird es mit `~old`: die Dienste jeder Person im Vormonat, und wer keine Dienste ab 12 Stunden hat, bekommt
@@ -1108,8 +1145,20 @@ bevorzugt, hat daran auf dem synthetischen Monat etwas geändert.
 - **Regel** `personShifts` (Ungewohnte Schicht, Gewicht 30000): je Dienst auf einer Schicht, die die Person in den
   gezählten Monaten nicht hatte. Nur Schichten mit einem Anteil in der Historie zählen; eine Schicht, die nach dem Einlesen
   von Hand dazukam, ist für niemanden ungewohnt.
-- **Regel** `personLengths` (Ungewohnte Dienstlänge, Gewicht 100000): je Dienst in einer Längenklasse, die die Person
-  in den gezählten Monaten nicht hatte. Klassen: unter 8 Stunden, 8 bis unter 10, 10 bis unter 12, 12 und mehr.
+- **Regel** `personLengths` (Ungewohnte Dienstlänge, Gewicht 50000): je Dienst in einer Längenklasse, die die Person
+  in den gezählten Monaten nicht hatte, das doppelte Gewicht; in einer Klasse, in der weniger als `usualLengthPercent`
+  ihrer Dienste darin lagen (selten, ab 0.59.0, Standard 25 %, 0 bis 25; 0: ein Dienst macht die Länge gewohnt, wie
+  bis 0.58), das einfache. Ein einzelner Dienst in Vertretung macht eine Länge also nicht mehr gewohnt: Wer zuletzt 30
+  Dienste von 10 Stunden und zwei von 12 hatte, bekommt 12 Stunden nur, wenn es nicht anders geht; umgekehrt ebenso,
+  wer meist 12 Stunden und selten 10 arbeitet. Eine seltene Länge kostet aber nur halb so viel wie eine, die die
+  Person gar nicht hatte: Ohne diese Abstufung gingen Dienste einer seltenen Länge an Personen, die sie nie hatten
+  (gemessen 26 bis 32 statt 12 bis 13, siehe unten). Bis 0.58 war das Gewicht 100000 je Dienst; ein neuer Dienst kostet also wie bisher,
+  und gespeicherte Gewichte dieser Regel werden beim Update einmal halbiert.
+  Klassen: unter 8 Stunden, 8 bis unter 10, 10 bis unter 12, 12 und mehr.
+  Ab 0.59.0 lässt sich die übliche Dienstlänge je Person fest eintragen (`Person.usualLengths`, Seite der Person oder
+  mehrere auf einmal in der Personenliste): Dann sind nur diese Klassen gewohnt, jede andere kostet das doppelte
+  Gewicht, keine ist selten, und die Historie zählt für die Längen dieser Person nicht, auch die Grenze von 10 Diensten
+  nicht; die gewohnten Schichten (`personShifts`) kommen weiter aus der Historie.
 - Beide gelten ganz nur für Personen mit mindestens 10 Diensten in der ganzen Historie (ab 0.35.1; in 0.35.0 in den
   gezählten Monaten); mit weniger (etwa nach einem Eintritt) wäre alles ungewohnt. Ab 10 Diensten in der ganzen
   Historie kommen Schichten und Längen aus den gezählten Monaten, auch wenn darin weniger als 10 liegen (Teilzeit,
@@ -1270,7 +1319,9 @@ Standard aus): Sie wirkt ab diesem Monat, nie auf frühere, auch nicht auf abges
   Eingaben. Ein solcher Dienst ist kein Regelverstoß; er erscheint als Treffer der Regel `onRequest`, damit
   er sichtbar bleibt. Ihr Gewicht ist fest; ein gespeichertes Gewicht für `onRequest` wird ignoriert. Ein nicht
   fixierter Anfrage-Dienst aus einem früheren Plan fällt bei der nächsten Planung weg. Zu jeder Lücke zeigt die
-  Oberfläche, wer gefragt werden kann (siehe [api.md](api.md), `candidates`).
+  Oberfläche, wer gefragt werden kann (siehe [api.md](api.md), `candidates`). Ebenso geht eine Schicht mit weniger
+  als 1 % der Dienste ihres Bereichs nur von Hand, wo gewohnte Schichten ihren Bedarf decken (siehe
+  [Gewohnte Schichten](#gewohnte-schichten)).
 - **Beispiel `onRequest`:** Für David ist Nacht 19-07 nur von Hand. Der Solver plant ihm nie eine Nacht, auch
   nicht für eine Lücke. Sagt David zu, setzt die Planung den Dienst von Hand; der Treffer zeigt dann, dass es eine
   Ausnahme ist. Das feste Gewicht ändert keinen Plan, weil der Solver solche Dienste ohnehin nie setzt.

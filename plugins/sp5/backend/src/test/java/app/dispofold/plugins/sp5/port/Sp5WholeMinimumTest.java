@@ -121,5 +121,16 @@ class Sp5WholeMinimumTest {
         assertThat(whole.warnings()).anySatisfy(w -> assertThat(w).startsWith("Mindestbedarf aus der Historie")
                 .contains("MON 06:00-06:30").contains("zu prüfen"));
         assertThat(segments.warnings()).noneMatch(w -> w.startsWith("Mindestbedarf aus der Historie"));
+        // the same in the result, either way, for a preview before the choice
+        for (Sp5Export.Result r : List.of(segments, whole)) {
+            assertThat(r.demandMinimum()).hasSize(1);
+            Sp5Export.DemandMinimum m = r.demandMinimum().get(0);
+            assertThat(m.areaId()).isEqualTo("AN");
+            assertThat(m.fellToZero()).contains(new Sp5Export.Fallen("MON", "06:00", "06:30"));
+            assertThat(m.minutesPost()).isLessThan(m.minutesSegment());
+            // on the Mondays 30 person minutes at 06:00 and 30 at 18:00 less
+            assertThat(m.dayTypes()).filteredOn(d -> d.dayType().equals("MON")).singleElement()
+                    .satisfies(d -> assertThat(d.minutesSegment() - d.minutesPost()).isEqualTo(60));
+        }
     }
 }

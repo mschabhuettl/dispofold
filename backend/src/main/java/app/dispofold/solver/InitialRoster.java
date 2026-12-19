@@ -245,8 +245,7 @@ final class InitialRoster {
 
     /** A shift unusual for the person (see RosterBuilder#unusual) counts as a duty that covers less. */
     private static double unusual(Staff staff, ShiftOption option) {
-        return (staff.getUnusualShifts().contains(option.getId()) ? 1 : 0)
-                + (staff.getUnusualLengths().contains(option.getId()) ? 2 : 0);
+        return (staff.getUnusualShifts().contains(option.getId()) ? 1 : 0) + staff.lengthCost(option.getId());
     }
 
     private long remaining(Staff staff) {

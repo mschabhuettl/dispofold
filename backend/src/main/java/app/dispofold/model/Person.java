@@ -30,6 +30,11 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  *        null; with at least {@link DutyHistory#MIN_DUTIES} duties the rules personShifts and personLengths use it
  *        (with fewer personLengths only for lengths above the longest worked);
  *        written only when set
+ * @param usualLengths the length classes usual for the person, set in Dispofold, each by its lower bound in hours (0:
+ *        under 8, 8, 10, 12: 12 and more; see DutyHistory#LENGTH_BOUNDS); set, they replace for the rule personLengths
+ *        what the history says, every other class is new to the person. Empty or null: from the history. No source
+ *        delivers it: an import takes it over from the stored person (ImportResource#withUsualLengths); written only
+ *        when set
  */
 public record Person(String id, String firstName, String lastName, String shortName, double weeklyHours,
         List<String> areaIds, double hoursAccount, int compRestBalance, List<FamilyRule> familyRules,
@@ -37,7 +42,17 @@ public record Person(String id, String firstName, String lastName, String shortN
         @JsonInclude(JsonInclude.Include.NON_NULL) LocalDate excludedFrom,
         @JsonInclude(JsonInclude.Include.NON_NULL) Map<String, String> areaSources,
         @JsonInclude(JsonInclude.Include.NON_EMPTY) Map<String, RestrictionKind> areaStates,
-        @JsonInclude(JsonInclude.Include.NON_NULL) DutyHistory dutyHistory) {
+        @JsonInclude(JsonInclude.Include.NON_NULL) DutyHistory dutyHistory,
+        @JsonInclude(JsonInclude.Include.NON_EMPTY) List<Integer> usualLengths) {
+
+    /** A person without usual lengths set in Dispofold. */
+    public Person(String id, String firstName, String lastName, String shortName, double weeklyHours,
+            List<String> areaIds, double hoursAccount, int compRestBalance, List<FamilyRule> familyRules,
+            String externalId, LocalDate entryDate, LocalDate exitDate, ShiftMix shiftMix, LocalDate excludedFrom,
+            Map<String, String> areaSources, Map<String, RestrictionKind> areaStates, DutyHistory dutyHistory) {
+        this(id, firstName, lastName, shortName, weeklyHours, areaIds, hoursAccount, compRestBalance, familyRules,
+                externalId, entryDate, exitDate, shiftMix, excludedFrom, areaSources, areaStates, dutyHistory, null);
+    }
 
     /** A person without a duty history. */
     public Person(String id, String firstName, String lastName, String shortName, double weeklyHours,
@@ -65,26 +80,37 @@ public record Person(String id, String firstName, String lastName, String shortN
     /** The same person with another {@link #excludedFrom}. */
     public Person withExcludedFrom(LocalDate from) {
         return new Person(id, firstName, lastName, shortName, weeklyHours, areaIds, hoursAccount, compRestBalance,
-                familyRules, externalId, entryDate, exitDate, shiftMix, from, areaSources, areaStates, dutyHistory);
+                familyRules, externalId, entryDate, exitDate, shiftMix, from, areaSources, areaStates, dutyHistory,
+                usualLengths);
     }
 
     /** The same person with other {@link #areaSources}. */
     public Person withAreaSources(Map<String, String> sources) {
         return new Person(id, firstName, lastName, shortName, weeklyHours, areaIds, hoursAccount, compRestBalance,
-                familyRules, externalId, entryDate, exitDate, shiftMix, excludedFrom, sources, areaStates, dutyHistory);
+                familyRules, externalId, entryDate, exitDate, shiftMix, excludedFrom, sources, areaStates, dutyHistory,
+                usualLengths);
     }
 
     /** The same person with other {@link #areaStates}. */
     public Person withAreaStates(Map<String, RestrictionKind> states) {
         return new Person(id, firstName, lastName, shortName, weeklyHours, areaIds, hoursAccount, compRestBalance,
-                familyRules, externalId, entryDate, exitDate, shiftMix, excludedFrom, areaSources, states, dutyHistory);
+                familyRules, externalId, entryDate, exitDate, shiftMix, excludedFrom, areaSources, states, dutyHistory,
+                usualLengths);
     }
 
 
     /** The same person with another {@link #dutyHistory}. */
     public Person withDutyHistory(DutyHistory history) {
         return new Person(id, firstName, lastName, shortName, weeklyHours, areaIds, hoursAccount, compRestBalance,
-                familyRules, externalId, entryDate, exitDate, shiftMix, excludedFrom, areaSources, areaStates, history);
+                familyRules, externalId, entryDate, exitDate, shiftMix, excludedFrom, areaSources, areaStates, history,
+                usualLengths);
+    }
+
+    /** The same person with other {@link #usualLengths}. */
+    public Person withUsualLengths(List<Integer> lengths) {
+        return new Person(id, firstName, lastName, shortName, weeklyHours, areaIds, hoursAccount, compRestBalance,
+                familyRules, externalId, entryDate, exitDate, shiftMix, excludedFrom, areaSources, areaStates, dutyHistory,
+                lengths);
     }
 
     public String displayName() {

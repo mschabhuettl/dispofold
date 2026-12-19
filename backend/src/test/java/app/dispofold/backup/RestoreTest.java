@@ -203,6 +203,14 @@ class RestoreTest {
     }
 
     @Test
+    void theBackupsBeforeARestoreOfATestRunLieInItsOwnBuildFolder() {
+        // not in the shared java.io.tmpdir: each test here removes them, also those of another run at the same time
+        java.util.List<String> parts = new java.util.ArrayList<>();
+        autoDir.orElseThrow().toAbsolutePath().normalize().forEach(part -> parts.add(part.toString()));
+        assertThat(parts).as(autoDir.get().toString()).contains("target");
+    }
+
+    @Test
     void aPageOpenedBeforeTwoRestoresConflictsEvenAfterAnEmptyOne() throws Exception {
         byte[] file = backup();
         // a page holds the month at the revision of one more save

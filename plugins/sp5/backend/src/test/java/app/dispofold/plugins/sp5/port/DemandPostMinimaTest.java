@@ -107,6 +107,16 @@ class DemandPostMinimaTest {
     }
 
     @Test
+    void aRareDutyOfAPostDoesNotCutItsCore() {
+        // a day duty from 07:10 or from 07:20 (ten hours) on eight days of ten, once a short one from 06:10 to 09:10:
+        // the post's core comes from the two that carry it, the rare one does not cut it to 07:20-09:10
+        List<List<List<int[]>>> days = days(repeat(4, day(duty(430, 1030))), repeat(4, day(duty(440, 1040))),
+                repeat(1, day(duty(370, 550))), repeat(1, day()));
+        assertThat(windows(days, false)).containsExactly("07:10-17:10 1/1", "17:10-17:20 0/1");
+        assertThat(windows(days, true)).containsExactly("07:10-07:20 0/1", "07:20-17:10 1/1", "17:10-17:20 0/1");
+    }
+
+    @Test
     void noDayTypeLosesAWholePost() {
         // one six-hour duty a day, at three times in turn: no post on half of the days, the minimum stays where the
         // duties covered it longest

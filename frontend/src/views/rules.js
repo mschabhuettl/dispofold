@@ -51,13 +51,15 @@ const PARAMS = [
   ['targetToleranceHours', t('rules.param.targetToleranceHours.label'), '', 'number', 1],
   ['usualShiftPercent', t('rules.param.usualShiftPercent.label'), '', 'number', 1],
   ['habitMonths', t('rules.param.habitMonths.label'), '', 'number', 1],
+  ['usualLengthPercent', t('rules.param.usualLengthPercent.label'), '', 'number', 1],
   ['thoroughness', t('rules.param.thoroughness.label'), t('rules.param.thoroughness.help'), 'choice',
     [['FAST', t('rules.param.thoroughness.fast')], ['NORMAL', t('rules.param.thoroughness.normal')], ['THOROUGH', t('rules.param.thoroughness.thorough')],
       ['VERY_THOROUGH', t('rules.param.thoroughness.veryThorough')]]],
 ];
 /** Bounds of number fields other than "at least 0". */
 const BOUNDS = { nightRestDays: [0, 4], dayToNightDays: [0, 4], nightBlockMax: [1, null], nightMixMonths: [1, 12], nightMixTolerance: [0, 10],
-  targetToleranceHours: [0, 40], usualShiftPercent: [0, 50], habitMonths: [1, 12], minFreeSundays: [0, 5] };
+  targetToleranceHours: [0, 40], usualShiftPercent: [0, 50], habitMonths: [1, 12], usualLengthPercent: [0, 25],
+  minFreeSundays: [0, 5] };
 const PARAM = Object.fromEntries(PARAMS.map((p) => [p[0], p]));
 /** Help per parameter: what it does and what raising or lowering it changes. */
 const PARAM_HELP = Object.fromEntries(PARAMS.map(([key]) => [key, t(`help.param.${key}`)]));
@@ -74,7 +76,7 @@ const GOALS = [
     t('rules.goal.hours.account'), t('rules.goal.hours.minusRest')]],
   ['staffing', t('rules.goal.staffing.title'), [t('rules.goal.staffing.text')]],
   ['usualShifts', t('rules.goal.usualShifts.title'), [t('rules.goal.usualShifts.text')]],
-  ['personShifts', t('rules.goal.personShifts.title'), [t('rules.goal.personShifts.text')]],
+  ['personShifts', t('rules.goal.personShifts.title'), [t('rules.goal.personShifts.text'), t('rules.goal.personShifts.lengths')]],
   ['family', t('rules.goal.family.title'), [t('rules.goal.family.text')]],
 ];
 const IMPORTANCE = [['less', t('rules.importance.less')], ['normal', t('rules.importance.normal')],
@@ -117,6 +119,7 @@ export async function render(root, ctx, route = [], kept = null) {
   params.targetToleranceHours ??= 8;
   params.usualShiftPercent ??= 5;
   params.habitMonths ??= 4;
+  params.usualLengthPercent ??= 25;
   params.thoroughness ??= 'NORMAL';
   params.christmasEveNewYearsEveFrom ??= null; // off: the backend leaves the field out
   const loaded = { ...params };

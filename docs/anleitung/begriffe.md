@@ -200,9 +200,10 @@ Die Schichten und Dienstlängen, die eine Person in den letzten Monaten der [His
 selbst gearbeitet hat (**Gewohnheit aus den letzten … Monaten**, Standard 4). Die Übernahme aus einer Erweiterung zählt
 sie je Person und Monat (zu sehen auf der Seite der Person unter **Gewohnte Schichten der Person**). Die Regel
 **Ungewohnte Schicht** kostet je Dienst auf einer Schicht, die die Person darin nicht hatte, die Regel **Ungewohnte
-Dienstlänge** mehr je Dienst in einer Längenklasse, die sie darin nicht hatte (etwa 12 Stunden für jemanden, der zuletzt
-nur 10 Stunden gearbeitet hat). Hat die Person darin weniger als 10 Dienste, zählt keine Schicht als ungewohnt und nur
-eine Dienstlänge über ihrer längsten darin. Siehe [Einstellungen](einstellungen.md).
+Dienstlänge** mehr je Dienst in einer Längenklasse, die sie darin nicht oder nur selten hatte (etwa 12 Stunden für
+jemanden, der zuletzt nur 10 Stunden gearbeitet hat). Selten heißt: weniger als 25 % ihrer Dienste darin; ein einzelner
+Dienst in Vertretung macht eine Länge also nicht gewohnt. Hat die Person in der ganzen Historie weniger als 10 Dienste,
+zählt keine Schicht als ungewohnt und nur eine Dienstlänge über ihrer längsten darin. Siehe [Einstellungen](einstellungen.md).
 
 ## Gewohnte Verteilung
 

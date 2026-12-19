@@ -79,8 +79,11 @@ Darunter die Ziele, jedes mit seinen Werten und einer **Wichtigkeit**:
   Person**). Gewohnt ist, was die Person in den letzten Monaten vor dem Planungsmonat gearbeitet hat: **Gewohnheit aus
   den letzten … Monaten** (Standard 4, 1 bis 12). Ein Dienst auf einer Schicht, die die Person darin nicht hatte, kostet
   (Regel **Ungewohnte Schicht**, Gewicht 30000), ein Dienst in einer Längenklasse, die sie darin nicht hatte, mehr
-  (Regel **Ungewohnte Dienstlänge**, Gewicht 100000). So bekommt etwa, wer zuletzt nur 10 Stunden gearbeitet hat, keine
-  12-Stunden-Dienste, auch wenn er vor einem Jahr welche hatte. Personen ohne diese Zahlen betrifft das nicht; mit
+  (Regel **Ungewohnte Dienstlänge**, das doppelte Gewicht 50000), in einer seltenen Länge halb so viel. Selten ist eine
+  Länge mit weniger als 25 % der Dienste der Person darin (ab 0.59.0, einstellbar von 0 bis 25 %; 0: ein Dienst macht
+  sie gewohnt). So bekommt etwa,
+  wer zuletzt meist 10 Stunden gearbeitet hat, keine 12-Stunden-Dienste, auch wenn er vor einem Jahr welche oder
+  zuletzt einen in Vertretung hatte. Personen ohne diese Zahlen betrifft das nicht; mit
   weniger als 10 Diensten in diesen Monaten kostet nur ein Dienst, der länger ist als alle darin; ohne Dienst darin
   (etwa nach einer langen Abwesenheit) zählt die ganze Historie, ebenso nach einer Übernahme vor 0.35.0, die keine
   Monate kennt. Die Dienste schreibt nur die Übernahme: Am besten vor jedem Planungsmonat neu einlesen und übernehmen,
@@ -235,7 +238,7 @@ Schwerpunkts steht, zu welchem sie gehören. Die Standardgewichte:
 | Familienregel | 800 | Familienregeln |
 | Gewohnte Schichten | 300 | Gewohnte Schichten |
 | Ungewohnte Schicht | 30000 | Gewohnte Schichten je Person |
-| Ungewohnte Dienstlänge | 100000 | Gewohnte Schichten je Person |
+| Ungewohnte Dienstlänge | 50000 (bis 0.58: 100000) | Gewohnte Schichten je Person |
 | Gewohnte Verteilung | 25 (bis 0.29.0: 100) | keines |
 | Vorwärtsrotation | 500 | keines |
 | Ganze Wochenenden frei | 300 | keines |

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildGrid, cellHref, cellOptions, cellSavedText, protectedMarks } from '../src/lib/grid-model.js';
+import { buildGrid, cellHref, cellOptions, cellSavedText, protectedMarks, withOnRequestHits } from '../src/lib/grid-model.js';
 
 const dataset = {
   holidays: [{ date: '2026-12-08', name: 'Mariä Empfängnis' }],
@@ -128,6 +128,17 @@ test('duty cells are marked when the shift is only on request for the person tha
   const p1 = rows.find((r) => r.person.id === 'P1');
   assert.deepEqual([p1.cells[0].onRequest, p1.cells[1].onRequest], [true, false]);
   assert.equal(buildGrid({ dataset, period, plan, month: '2026-12' }).rows[0].cells[0].onRequest, false);
+});
+
+test('a duty with a hit of the rule onRequest is marked like one restricted to by hand (a shift almost never worked)', () => {
+  const restricted = (personId, date, shiftId) => personId === 'P1' && date === '2026-12-01' && shiftId === 'TV-F';
+  const onRequest = withOnRequestHits(restricted, [{ personId: 'P2', date: '2026-12-02', params: { shiftId: 'DR-N' } }]);
+  const { rows } = buildGrid({ dataset, period, plan, month: '2026-12', onRequest });
+  assert.equal(rows.find((r) => r.person.id === 'P2').cells[1].onRequest, true);
+  assert.equal(rows.find((r) => r.person.id === 'P1').cells[0].onRequest, true);
+  // without hits only the restrictions
+  assert.equal(buildGrid({ dataset, period, plan, month: '2026-12', onRequest: withOnRequestHits(restricted, null) })
+    .rows.find((r) => r.person.id === 'P2').cells[1].onRequest, false);
 });
 
 test('rules: only tunable soft weights are saved, stored ones (e.g. onRequest) are kept', async () => {

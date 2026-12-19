@@ -46,6 +46,10 @@ public final class Staff {
     private Set<String> unusualShifts = Set.of();
 
     private Set<String> unusualLengths = Set.of();
+
+    private Set<String> rareLengths = Set.of();
+
+    private boolean lengthsSet;
     /** Target the soft rule aims at: the target scaled to the work the demand needs (see RosterBuilder). */
     private int scaledTargetMinutes;
 
@@ -248,14 +252,42 @@ public final class Staff {
         return unusualShifts;
     }
 
-    /** Ids of the shifts in a length class the person never worked in the history (rule personLengths). */
+    /**
+     * Ids of the shifts in a length class unusual for the person (rule personLengths): not worked in the recent months
+     * of the history, or worked rarely ({@link #getRareLengths}).
+     */
     public Set<String> getUnusualLengths() {
         return unusualLengths;
     }
 
+    /** Of {@link #getUnusualLengths}, the shifts in a length class the recent months had under the share. */
+    public Set<String> getRareLengths() {
+        return rareLengths;
+    }
+
+    /** What a duty on the shift costs under personLengths, in its weight: 2 a length not worked, 1 a rare one, else 0. */
+    public int lengthCost(String shiftId) {
+        return !unusualLengths.contains(shiftId) ? 0 : rareLengths.contains(shiftId) ? 1 : 2;
+    }
+
+    /** Whether the usual lengths are set for the person (Person#usualLengths) instead of taken from the history. */
+    public boolean isLengthsSet() {
+        return lengthsSet;
+    }
+
+    public void setLengthsSet(boolean set) {
+        this.lengthsSet = set;
+    }
+
+    /** Unusual shifts and lengths, none of the lengths rare. */
     public void setUnusual(Set<String> shifts, Set<String> lengths) {
+        setUnusual(shifts, lengths, Set.of());
+    }
+
+    public void setUnusual(Set<String> shifts, Set<String> lengths, Set<String> rare) {
         this.unusualShifts = shifts;
         this.unusualLengths = lengths;
+        this.rareLengths = rare;
     }
 
     /** The person has usual shares per area: they replace area variety. */
