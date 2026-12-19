@@ -1,9 +1,10 @@
 // Bericht (a fold of the step Ergebnis under Daten übernehmen): the report of the last run (GET lauf/bericht), one section per row type with its own columns, a search
 // over all columns, filters by row type, person and area, sorting by a click on a header. "Bericht als CSV" saves the
-// file as the export writes it. The warnings of the run have their own fold above it (renderWarnings).
+// file as the export writes it. The warnings of the run have their own folds above it: Zu prüfen (renderWarnings) and
+// Auskunft zum Lauf (renderInfo).
 import { guarded, h, info, matchesTerms, saveBlob, searchTerms, sortableTable, t } from '../../../frontend/src/lib/plugin-api.js';
 import { NOTICE_STATUSES, cellText, columnLabel, firstItems, isBlocker, isNumberColumn, newAreasText, reportGroups, rowAreas, rowMatches, rowPeople, sortValue,
-  typeHelp, typeLabel, names, warningKind } from './model.js';
+  typeHelp, typeLabel, names, warningKind, splitWarnings, areaTable } from './model.js';
 import { ID, noRun, orNoRun } from './shared.js';
 
 /**
@@ -14,13 +15,17 @@ import { ID, noRun, orNoRun } from './shared.js';
 export function verdict(report, run) {
   const all = firstItems(report, run);
   const items = all.filter((i) => !isBlocker(i));
-  const warned = (report.warnings ?? []).length;
-  if (!all.length) return h('p.alert', { id: 'sp5-report-verdict', role: 'note' }, t('plugin.sp5.report.fine', { warnings: warned }));
+  // only what is to check counts: the information about the run asks nothing
+  const warned = splitWarnings(report.warnings).check.length;
+  if (!all.length) {
+    return h('p.alert', { id: 'sp5-report-verdict', role: 'note' },
+      warned ? t('plugin.sp5.report.fine', { warnings: warned }) : t('plugin.sp5.report.fineNothing'));
+  }
   if (!items.length) return '';
   return h('div.alert', { id: 'sp5-report-verdict', role: 'note' },
     h('p', {}, t('plugin.sp5.report.firstTitle')),
     h('ul', {}, items.map((i) => h('li', { 'data-kind': i.kind }, i.text))),
-    h('p', {}, t('plugin.sp5.report.then', { warnings: warned })));
+    warned ? h('p', {}, t('plugin.sp5.report.then', { warnings: warned })) : '');
 }
 
 /** A choice of the report's filters: all, or one of the options [value, text]. */
@@ -28,26 +33,47 @@ const select = (id, label, all, options, onchange) => h('div.field', {}, h('labe
   h('select', { id, onchange }, h('option', { value: '' }, all), options.map(([v, text]) => h('option', { value: v }, text))));
 const sorted = (values) => [...new Set(values)].sort((a, b) => a.localeCompare(b, 'de', { numeric: true }));
 
-/** The warnings of a run, in their own fold above the report: a search and filters by kind and area. */
+// the export program's words shown with today's (the file keeps them, for the comparison byte for byte)
+const today = (w) => w.replaceAll('nur auf Anfrage', 'nur von Hand');
+
+/** The warnings of a run that are to check, in their own fold above the report; without any, a sentence that says so. */
 export function renderWarnings(root, report) {
-  // the export program's words shown with today's (the file keeps them, for the comparison byte for byte)
-  const warnings = (report.warnings ?? []).map((w) => w.replaceAll('nur auf Anfrage', 'nur von Hand'));
-  const search = h('input', { id: 'sp5-warning-search', type: 'search', autocomplete: 'off', oninput: apply });
-  const kindFilter = select('sp5-warning-kind', t('plugin.sp5.report.warningKind'), t('plugin.sp5.report.all'),
-    sorted(warnings.map(warningKind)).map((k) => [k, `${k} (${warnings.filter((w) => warningKind(w) === k).length})`]), apply);
-  const areaFilter = select('sp5-warning-area', t('plugin.sp5.col.bereich'), t('plugin.sp5.report.all'),
-    sorted((report.rows ?? []).flatMap(rowAreas)).map((a) => [a, a]), apply);
-  const list = h('ul', { id: 'sp5-warnings' });
+  const { check } = splitWarnings(report.warnings);
+  root.append(check.length ? h('ul', { id: 'sp5-warnings' }, check.map((w) => h('li', {}, today(w))))
+    : h('p', { id: 'sp5-nothing-to-check' }, t('plugin.sp5.report.nothingToCheck')));
+}
+
+/**
+ * The information about a run (the other warnings), in a closed fold: the counts per area as one table, the other
+ * lines below it with a search and filters by kind and area (the area also for the table).
+ */
+export function renderInfo(root, report) {
+  const table = areaTable(splitWarnings(report.warnings).info);
+  const lines = table.lines.map(today);
+  const search = h('input', { id: 'sp5-info-search', type: 'search', autocomplete: 'off', oninput: apply });
+  const kindFilter = select('sp5-info-kind', t('plugin.sp5.report.warningKind'), t('plugin.sp5.report.all'),
+    sorted(lines.map(warningKind)).map((k) => [k, `${k} (${lines.filter((w) => warningKind(w) === k).length})`]), apply);
+  const areaFilter = select('sp5-info-area', t('plugin.sp5.col.bereich'), t('plugin.sp5.report.all'),
+    sorted([...(report.rows ?? []).flatMap(rowAreas), ...table.rows.map((r) => r.area)]).map((a) => [a, a]), apply);
+  const body = h('tbody', {});
+  const areas = table.rows.length ? h('div', {},
+    table.months ? h('p', { id: 'sp5-info-areas-caption' }, t('plugin.sp5.info.areas', { months: Number(table.months) })) : '',
+    h('table.data', { id: 'sp5-info-areas', 'aria-labelledby': table.months ? 'sp5-info-areas-caption' : null },
+      h('thead', {}, h('tr', {}, table.columns.map((c) => h('th', { scope: 'col' }, c.label)))), body)) : '';
+  const list = h('ul', { id: 'sp5-info' });
   function apply() {
     const terms = searchTerms(search.value);
     const kind = kindFilter.querySelector('select').value;
     const area = areaFilter.querySelector('select').value;
-    const shown = warnings.filter((w) => (!kind || warningKind(w) === kind) && matchesTerms(w, terms) && names(w, area));
+    body.replaceChildren(...table.rows.filter((r) => !area || r.area === area).map((r) => h('tr', {},
+      table.columns.map((c) => (c.key === 'area' || c.key === 'peaks' ? h('td', {}, r[c.key] ?? '') : h('td.num', {}, r[c.key] ?? ''))))));
+    const shown = lines.filter((w) => (!kind || warningKind(w) === kind) && matchesTerms(w, terms) && names(w, area));
     list.replaceChildren(...shown.map((w) => h('li', {}, w)));
-    if (!shown.length) list.append(h('li.muted', {}, warnings.length ? t('plugin.sp5.report.noMatch') : t('plugin.sp5.report.noWarnings')));
+    if (!shown.length) list.append(h('li.muted', {}, lines.length ? t('plugin.sp5.report.noMatch') : t('plugin.sp5.report.noWarnings')));
   }
-  root.append(h('div.toolbar', {}, h('div.field', {}, h('label', { for: 'sp5-warning-search' }, t('plugin.sp5.report.search')), search),
-    kindFilter, areaFilter), list);
+  root.append(h('p.muted', {}, t('plugin.sp5.info.help')), areas,
+    h('div.toolbar', {}, h('div.field', {}, h('label', { for: 'sp5-info-search' }, t('plugin.sp5.report.search')), search),
+      kindFilter, areaFilter), list);
   apply();
 }
 
