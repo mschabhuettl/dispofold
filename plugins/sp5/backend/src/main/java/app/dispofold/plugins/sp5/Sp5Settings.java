@@ -25,7 +25,9 @@ import app.dispofold.plugin.api.PluginErrors;
  * areas below that left out or kept on request; areasFromHistory then has no effect). New settings start with
  * "reserve"; stored settings from before the option keep "groups", so that they compute as before. {@code demandMax}
  * (Dispofold only) is the maximum of the demand from the history: "p90" (as sp5_export.py) or "min" (the minimum);
- * stored settings from before the option keep "p90". {@code newAreaMonths} (Dispofold only, 0 to the history's
+ * stored settings from before the option keep "p90". {@code demandMin} (Dispofold only) is the minimum of the demand
+ * from the history: "segment" (as sp5_export.py, the median of each segment on its own) or "whole" (only where
+ * duties covered it as a whole on at least half of the days); "segment" without one. {@code newAreaMonths} (Dispofold only, 0 to the history's
  * maximum, 0 off) are the last months of the history that find areas started within it, {@code newAreaDemand}
  * (default on since 0.43.0; settings stored before keep their value, off without one) gives such an area the demand of those months. {@code "proposals":
  * {share, minDuties, months, restWords, discarded, familyShare, familyMinDuties, familyRatio, ignoreUntimed}} are the settings of the mapping proposals ({@link Sp5Proposals});
@@ -38,6 +40,7 @@ final class Sp5Settings {
     static final List<String> DEMAND_MAXIMA = List.of("p90", "min");
     /** The maximum of the demand from the history in new settings. */
     static final String NEW_DEMAND_MAX = "p90";
+    static final List<String> DEMAND_MINIMA = List.of("segment", "whole");
 
     private Sp5Settings() {
     }
@@ -61,6 +64,7 @@ final class Sp5Settings {
         o.put("areaSource", "reserve");
         o.put("historyAreaDuties", 3);
         o.put("demandMax", NEW_DEMAND_MAX);
+        o.put("demandMin", "segment");
         o.put("newAreaMonths", 3);
         o.put("newAreaDemand", true);
         ObjectNode p = s.putObject("proposals");
@@ -159,6 +163,9 @@ final class Sp5Settings {
         if (!o.get("demandMax").isTextual() || !DEMAND_MAXIMA.contains(o.get("demandMax").asText())) {
             throw invalid("demandMax");
         }
+        if (!o.get("demandMin").isTextual() || !DEMAND_MINIMA.contains(o.get("demandMin").asText())) {
+            throw invalid("demandMin");
+        }
         if (!intIn(o.get("newAreaMonths"), 0, MAX_HISTORY_MONTHS)) {
             throw invalid("newAreaMonths");
         }
@@ -233,6 +240,7 @@ final class Sp5Settings {
             Map.entry("areaSource", "Bereiche einer Person aus"),
             Map.entry("historyAreaDuties", "Bereich aus der Historie ab … Diensten (ab 1)"),
             Map.entry("demandMax", "Höchstbesetzung aus der Historie"),
+            Map.entry("demandMin", "Mindestbesetzung aus der Historie"),
             Map.entry("newAreaMonths", "Neue Bereiche: Vergleich mit den letzten … Monaten (0 bis "
                     + MAX_HISTORY_MONTHS + ")"),
             Map.entry("newAreaDemand", "Bedarf neuer Bereiche aus den letzten Monaten"),

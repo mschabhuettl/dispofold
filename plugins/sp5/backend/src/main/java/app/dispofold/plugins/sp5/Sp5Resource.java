@@ -84,8 +84,8 @@ public class Sp5Resource {
             JsonNode stored = plugin.settings().get("options");
             ObjectNode options = body.has("options") ? (ObjectNode) body.get("options")
                     : ((ObjectNode) body).putObject("options");
-            for (String k : new String[] { "areaSource", "historyAreaDuties", "demandMax", "newAreaMonths",
-                    "newAreaDemand", "recentMonths" }) {
+            for (String k : new String[] { "areaSource", "historyAreaDuties", "demandMax", "demandMin",
+                    "newAreaMonths", "newAreaDemand", "recentMonths" }) {
                 if (!options.has(k)) {
                     options.set(k, stored.get(k));
                 }
