@@ -3,6 +3,7 @@ package app.dispofold.model;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
 import java.time.YearMonth;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -54,10 +55,25 @@ public record DutyHistory(@JsonInclude(JsonInclude.Include.NON_NULL) Map<String,
 
     /** The length classes with at least one duty. */
     public Set<Integer> lengthClasses() {
-        Set<Integer> classes = new HashSet<>();
+        return lengthClasses(0);
+    }
+
+    /**
+     * The length classes with at least one duty and at least this share of all duties, in percent (0: one duty is
+     * enough): a single duty of another length (a substitution) does not make a habit.
+     */
+    public Set<Integer> lengthClasses(int percent) {
+        Map<Integer, Integer> byClass = new HashMap<>();
         hoursOrEmpty().forEach((hours, n) -> {
             if (n != null && n > 0) {
-                classes.add(lengthClass((int) Math.round(Double.parseDouble(hours) * 60)));
+                byClass.merge(lengthClass((int) Math.round(Double.parseDouble(hours) * 60)), n, Integer::sum);
+            }
+        });
+        int all = duties();
+        Set<Integer> classes = new HashSet<>();
+        byClass.forEach((length, n) -> {
+            if (100L * n >= (long) percent * all) {
+                classes.add(length);
             }
         });
         return classes;

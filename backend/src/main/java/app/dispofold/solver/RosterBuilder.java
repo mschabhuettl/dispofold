@@ -263,7 +263,8 @@ public final class RosterBuilder {
     /**
      * The shifts of the person's areas that are unusual for the person (rules personShifts and personLengths): not
      * worked in the recent months of the history (Rules#habitMonths, see DutyHistory#recent; only shifts with a share
-     * in the history, see ShiftType#usage), or in a length class the person did not work in them. A whole history too
+     * in the history, see ShiftType#usage), or in a length class with less than Rules#usualLengthPercent of the
+     * person's duties in them (a single substitution does not make a length usual). A whole history too
      * short to tell (below DutyHistory#MIN_DUTIES, for example after an entry) gives only the lengths in a class
      * above the longest the person worked in it: nobody gets a longer duty than so far unless needed. Only with a
      * weight above 0, so without a history or a weight nothing changes for the solver.
@@ -283,7 +284,8 @@ public final class RosterBuilder {
                 rules.weights()) > 0;
         boolean byLength = ConstraintCatalog.weight(ConstraintCatalog.get(ConstraintCatalog.PERSON_LENGTHS),
                 rules.weights()) > 0;
-        Set<Integer> classes = h.lengthClasses();
+        // a telling history: only a length with a share of the recent duties is usual; a short one: every length
+        Set<Integer> classes = h.lengthClasses(telling ? rules.usualLengthShare() : 0);
         int longest = classes.stream().mapToInt(Integer::intValue).max().orElse(-1);
         // a shift without a share in the history (made by hand after the import) is new to everybody: not unusual
         Set<String> usage = new HashSet<>();

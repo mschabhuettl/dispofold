@@ -107,9 +107,10 @@ public final class ConstraintCatalog {
     /**
      * The version of how the rules count with the same weights (PlanningFacade#rulesVersion): raise it when a rule
      * counts differently or the default of a rule parameter changes (those are stored as null), so that planned months
-     * show stale. 1: 0.34, after the short-history length rule of 0.33.
+     * show stale. 1: 0.34, after the short-history length rule of 0.33. 2: 0.59, a length is usual only with a share
+     * of the recent duties (Rules#usualLengthPercent).
      */
-    public static final int RULES_VERSION = 1;
+    public static final int RULES_VERSION = 2;
     /** The version of the stored weights that the current defaults belong to. */
     public static final int WEIGHTS_VERSION = 7;
     /** The planning goals with a Wichtigkeit (frontend lib/rule-groups.js) whose weights changed in a version. */

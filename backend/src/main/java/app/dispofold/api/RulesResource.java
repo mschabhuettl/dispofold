@@ -136,7 +136,8 @@ public class RulesResource {
                 || r.nightMixSlack() < 0 || r.nightMixSlack() > Rules.MAX_NIGHT_MIX_TOLERANCE
                 || r.targetTolerance() < 0 || r.targetTolerance() > Rules.MAX_TARGET_TOLERANCE_HOURS
                 || r.usualShiftShare() < 0 || r.usualShiftShare() > Rules.MAX_USUAL_SHIFT_PERCENT
-                || r.habitWindow() < 1 || r.habitWindow() > Rules.MAX_HABIT_MONTHS) {
+                || r.habitWindow() < 1 || r.habitWindow() > Rules.MAX_HABIT_MONTHS
+                || r.usualLengthShare() < 0 || r.usualLengthShare() > Rules.MAX_USUAL_LENGTH_PERCENT) {
             return "rules.values";
         }
         if (r.nightMin() < 0 || r.nightMax() < 1 || r.nightMax() < r.nightMin()) {

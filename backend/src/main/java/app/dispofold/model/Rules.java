@@ -68,6 +68,9 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  *        months before the month (see {@link DutyHistory#recent}), 1..12; null means {@link #DEFAULT_HABIT_MONTHS}
  * @param christmasEveNewYearsEveFrom collective agreement (free days): from this month on, 24 and 31 December are free
  *        days (no target from Monday to Friday) and the hours of duties on them are owed as a paid day off; null: off
+ * @param usualLengthPercent a length class with fewer than this share of a person's duties in the recent months, in
+ *        percent, is unusual for the person (soft rule personLengths; 0: one duty makes it usual); null means
+ *        {@link #DEFAULT_USUAL_LENGTH_PERCENT}
  */
 public record Rules(double minDailyRestHours, double minWeeklyRestHours, double maxDutyHours, double maxWeekHours,
         double maxAverageWeekHours, int minBlock, int maxBlock, int maxWishesPerPerson,
@@ -90,7 +93,8 @@ public record Rules(double minDailyRestHours, double minWeeklyRestHours, double 
         @JsonInclude(JsonInclude.Include.NON_NULL) Integer targetToleranceHours,
         @JsonInclude(JsonInclude.Include.NON_NULL) Integer usualShiftPercent,
         @JsonInclude(JsonInclude.Include.NON_NULL) Integer habitMonths,
-        @JsonInclude(JsonInclude.Include.NON_NULL) YearMonth christmasEveNewYearsEveFrom) {
+        @JsonInclude(JsonInclude.Include.NON_NULL) YearMonth christmasEveNewYearsEveFrom,
+        @JsonInclude(JsonInclude.Include.NON_NULL) Integer usualLengthPercent) {
 
     public static final String DEFAULT_TIME_ZONE = "Europe/Vienna";
     /** Planning never goes below this daily rest; a shortened rest is for operations only. */
@@ -118,6 +122,8 @@ public record Rules(double minDailyRestHours, double minWeeklyRestHours, double 
     public static final int MAX_USUAL_SHIFT_PERCENT = 50;
     public static final int DEFAULT_HABIT_MONTHS = 4;
     public static final int MAX_HABIT_MONTHS = 12;
+    public static final int DEFAULT_USUAL_LENGTH_PERCENT = 25;
+    public static final int MAX_USUAL_LENGTH_PERCENT = 50;
     public static final int MAX_NIGHT_MIX_TOLERANCE = 10;
     public static final int MAX_TARGET_TOLERANCE_HOURS = 40;
     /** Upper bound of the free days of the rule dayNightSwitch. */
@@ -243,6 +249,27 @@ public record Rules(double minDailyRestHours, double minWeeklyRestHours, double 
                 usualShiftPercent, habitMonths, null);
     }
 
+    /** Rules without the share of a usual length (null: the default). */
+    public Rules(double minDailyRestHours, double minWeeklyRestHours, double maxDutyHours, double maxWeekHours,
+            double maxAverageWeekHours, int minBlock, int maxBlock, int maxWishesPerPerson,
+            boolean holidayWorkEarnsCompRest, LocalTime nightStart, LocalTime nightEnd, double nightMinHours,
+            double accountCarryShare, int historyMonths, Map<String, Long> weights, String timeZone,
+            int averagingWeeks, Double maxOverTargetPercent, Integer minFreeSundays,
+            NightDistribution nightDistribution, Double averageTolerancePercent, Boolean freeInsideAbsence,
+            AveragingPeriod averagingPeriod, AccountBalancing accountBalancing, Boolean carryMinusRest,
+            Integer nightRestDays, Integer dayToNightDays, Integer nightBlockMin, Integer nightBlockMax,
+            Integer nightMixMonths, Thoroughness thoroughness, Integer nightMixTolerance, Boolean nightMixFloor,
+            Integer targetToleranceHours, Integer usualShiftPercent, Integer habitMonths,
+            YearMonth christmasEveNewYearsEveFrom) {
+        this(minDailyRestHours, minWeeklyRestHours, maxDutyHours, maxWeekHours, maxAverageWeekHours, minBlock,
+                maxBlock, maxWishesPerPerson, holidayWorkEarnsCompRest, nightStart, nightEnd, nightMinHours,
+                accountCarryShare, historyMonths, weights, timeZone, averagingWeeks, maxOverTargetPercent,
+                minFreeSundays, nightDistribution, averageTolerancePercent, freeInsideAbsence, averagingPeriod,
+                accountBalancing, carryMinusRest, nightRestDays, dayToNightDays, nightBlockMin, nightBlockMax,
+                nightMixMonths, thoroughness, nightMixTolerance, nightMixFloor, targetToleranceHours,
+                usualShiftPercent, habitMonths, christmasEveNewYearsEveFrom, null);
+    }
+
     /** These rules with other weights. */
     public Rules withWeights(Map<String, Long> newWeights) {
         return new Rules(minDailyRestHours, minWeeklyRestHours, maxDutyHours, maxWeekHours, maxAverageWeekHours,
@@ -251,7 +278,7 @@ public record Rules(double minDailyRestHours, double minWeeklyRestHours, double 
                 maxOverTargetPercent, minFreeSundays, nightDistribution, averageTolerancePercent, freeInsideAbsence,
                 averagingPeriod, accountBalancing, carryMinusRest, nightRestDays, dayToNightDays, nightBlockMin,
                 nightBlockMax, nightMixMonths, thoroughness, nightMixTolerance, nightMixFloor, targetToleranceHours,
-                usualShiftPercent, habitMonths, christmasEveNewYearsEveFrom);
+                usualShiftPercent, habitMonths, christmasEveNewYearsEveFrom, usualLengthPercent);
     }
 
     /** These rules with another weekly rest. */
@@ -262,7 +289,7 @@ public record Rules(double minDailyRestHours, double minWeeklyRestHours, double 
                 maxOverTargetPercent, minFreeSundays, nightDistribution, averageTolerancePercent, freeInsideAbsence,
                 averagingPeriod, accountBalancing, carryMinusRest, nightRestDays, dayToNightDays, nightBlockMin,
                 nightBlockMax, nightMixMonths, thoroughness, nightMixTolerance, nightMixFloor, targetToleranceHours,
-                usualShiftPercent, habitMonths, christmasEveNewYearsEveFrom);
+                usualShiftPercent, habitMonths, christmasEveNewYearsEveFrom, usualLengthPercent);
     }
 
     /** These rules with another tolerance around the target (null: the default). */
@@ -273,7 +300,7 @@ public record Rules(double minDailyRestHours, double minWeeklyRestHours, double 
                 maxOverTargetPercent, minFreeSundays, nightDistribution, averageTolerancePercent, freeInsideAbsence,
                 averagingPeriod, accountBalancing, carryMinusRest, nightRestDays, dayToNightDays, nightBlockMin,
                 nightBlockMax, nightMixMonths, thoroughness, nightMixTolerance, nightMixFloor, hours,
-                usualShiftPercent, habitMonths, christmasEveNewYearsEveFrom);
+                usualShiftPercent, habitMonths, christmasEveNewYearsEveFrom, usualLengthPercent);
     }
 
     /** These rules with another thoroughness (null: the default). */
@@ -284,7 +311,7 @@ public record Rules(double minDailyRestHours, double minWeeklyRestHours, double 
                 maxOverTargetPercent, minFreeSundays, nightDistribution, averageTolerancePercent, freeInsideAbsence,
                 averagingPeriod, accountBalancing, carryMinusRest, nightRestDays, dayToNightDays, nightBlockMin,
                 nightBlockMax, nightMixMonths, newThoroughness, nightMixTolerance, nightMixFloor,
-                targetToleranceHours, usualShiftPercent, habitMonths, christmasEveNewYearsEveFrom);
+                targetToleranceHours, usualShiftPercent, habitMonths, christmasEveNewYearsEveFrom, usualLengthPercent);
     }
 
     /** {@link #nightRestDays()} with the default for rules saved without it. */
@@ -340,7 +367,7 @@ public record Rules(double minDailyRestHours, double minWeeklyRestHours, double 
                 maxOverTargetPercent, minFreeSundays, nightDistribution, averageTolerancePercent, freeInsideAbsence,
                 averagingPeriod, accountBalancing, carryMinusRest, nightRestDays, dayToNightDays, nightBlockMin,
                 nightBlockMax, nightMixMonths, thoroughness, nightMixTolerance, nightMixFloor,
-                targetToleranceHours, usualShiftPercent, months, christmasEveNewYearsEveFrom);
+                targetToleranceHours, usualShiftPercent, months, christmasEveNewYearsEveFrom, usualLengthPercent);
     }
 
     /** These rules with the free days of 24 and 31 December from this month on (null: off). */
@@ -351,12 +378,28 @@ public record Rules(double minDailyRestHours, double minWeeklyRestHours, double 
                 maxOverTargetPercent, minFreeSundays, nightDistribution, averageTolerancePercent, freeInsideAbsence,
                 averagingPeriod, accountBalancing, carryMinusRest, nightRestDays, dayToNightDays, nightBlockMin,
                 nightBlockMax, nightMixMonths, thoroughness, nightMixTolerance, nightMixFloor,
-                targetToleranceHours, usualShiftPercent, habitMonths, from);
+                targetToleranceHours, usualShiftPercent, habitMonths, from, usualLengthPercent);
     }
 
     /** 24 and 31 December are free days in this month: the setting is on and the month is not before its start. */
     public boolean christmasEveNewYearsEveFree(YearMonth month) {
         return christmasEveNewYearsEveFrom != null && !month.isBefore(christmasEveNewYearsEveFrom);
+    }
+
+    /** {@link #usualLengthPercent()} with the default for rules saved without it. */
+    public int usualLengthShare() {
+        return usualLengthPercent != null ? usualLengthPercent : DEFAULT_USUAL_LENGTH_PERCENT;
+    }
+
+    /** These rules with another share of a usual length (null: the default). */
+    public Rules withUsualLengthPercent(Integer percent) {
+        return new Rules(minDailyRestHours, minWeeklyRestHours, maxDutyHours, maxWeekHours, maxAverageWeekHours,
+                minBlock, maxBlock, maxWishesPerPerson, holidayWorkEarnsCompRest, nightStart, nightEnd,
+                nightMinHours, accountCarryShare, historyMonths, weights, timeZone, averagingWeeks,
+                maxOverTargetPercent, minFreeSundays, nightDistribution, averageTolerancePercent, freeInsideAbsence,
+                averagingPeriod, accountBalancing, carryMinusRest, nightRestDays, dayToNightDays, nightBlockMin,
+                nightBlockMax, nightMixMonths, thoroughness, nightMixTolerance, nightMixFloor,
+                targetToleranceHours, usualShiftPercent, habitMonths, christmasEveNewYearsEveFrom, percent);
     }
 
     /** {@link #habitMonths()} with the default for rules saved without it. */

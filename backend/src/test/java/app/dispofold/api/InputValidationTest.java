@@ -78,6 +78,13 @@ class InputValidationTest {
         assertThat(RulesResource.problem(ok.withHabitMonths(12))).isNull();
         assertThat(RulesResource.problem(ok.withHabitMonths(0))).isEqualTo("rules.values");
         assertThat(RulesResource.problem(ok.withHabitMonths(13))).isEqualTo("rules.values");
+        // The share of the recent duties that makes a length usual: 0 to 50 %, null (saved before it existed) 25 %.
+        assertThat(ok.usualLengthPercent()).isNull();
+        assertThat(ok.usualLengthShare()).isEqualTo(25);
+        assertThat(RulesResource.problem(ok.withUsualLengthPercent(0))).isNull();
+        assertThat(RulesResource.problem(ok.withUsualLengthPercent(50))).isNull();
+        assertThat(RulesResource.problem(ok.withUsualLengthPercent(-1))).isEqualTo("rules.values");
+        assertThat(RulesResource.problem(ok.withUsualLengthPercent(51))).isEqualTo("rules.values");
     }
 
     @Test

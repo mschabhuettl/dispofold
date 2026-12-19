@@ -269,6 +269,11 @@ class PersonShiftsTest {
         DutyHistory entry = new DutyHistory(Map.of("AN-Z", 3, "AN-T", 1), Map.of("10", 3, "12", 1),
                 Map.of("2026-12", new DutyHistory(Map.of("AN-Z", 3, "AN-T", 1), Map.of("10", 3, "12", 1))));
         assertThat(staff(withHistory(input(true), "P0001", entry), "P0001").getUnusualLengths()).isEmpty();
+        // a share of 0: one duty makes a length usual, as before 0.59.0
+        PlanningInput anyDuty = withHistory(input(true), "P0001", tenWithTwelves);
+        anyDuty = new PlanningInput(anyDuty.dataset(), anyDuty.period(), anyDuty.rules().withUsualLengthPercent(0),
+                List.of());
+        assertThat(staff(anyDuty, "P0001").getUnusualLengths()).doesNotContain("AN-T", "AN-Z");
     }
 
     private static Staff staff(PlanningInput input, String id) {
