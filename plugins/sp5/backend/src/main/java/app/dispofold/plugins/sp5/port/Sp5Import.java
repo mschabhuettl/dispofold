@@ -1459,6 +1459,7 @@ final class Sp5Import {
             Map<String, List<int[]>> profiles = new LinkedHashMap<>();
             Map<String, List<int[]>> segmentProfiles = new LinkedHashMap<>();
             Map<String, List<int[]>> postProfiles = new LinkedHashMap<>();
+            RuntimeException postFailure = null;
             for (String code : codes) {
                 List<List<int[]>> samples = new ArrayList<>();
                 List<List<List<int[]>>> dutySamples = new ArrayList<>();
@@ -1489,7 +1490,17 @@ final class Sp5Import {
                     }
                 }
                 segmentProfiles.put(code, profile);
-                List<int[]> posts = own || wholeMinimum ? postMinima.apply(profile, dutySamples) : profile;
+                List<int[]> posts = profile;
+                if (wholeMinimum) {
+                    posts = postMinima.apply(profile, dutySamples);
+                } else if (own && postFailure == null) {
+                    // only for the comparison in the result: it never stops an import of the minimum of each segment
+                    try {
+                        posts = postMinima.apply(profile, dutySamples);
+                    } catch (RuntimeException e) {
+                        postFailure = e;
+                    }
+                }
                 postProfiles.put(code, posts);
                 profiles.put(code, wholeMinimum ? posts : profile);
             }
@@ -1514,10 +1525,16 @@ final class Sp5Import {
             if (!own) {
                 continue;
             }
-            Sp5Export.DemandMinimum minimum = demandMinimum(area, codes, segmentProfiles, postProfiles);
-            demandMinimum.add(minimum);
-            if (wholeMinimum) {
-                warn(minimumHours(minimum));
+            if (postFailure != null) {
+                warn("Mindestbedarf je Dienstplatz im Bereich " + area + " nicht berechnet (unerwarteter Fehler "
+                        + postFailure.getClass().getSimpleName() + "); der Bedarf je Abschnitt ist davon nicht"
+                        + " betroffen");
+            } else {
+                Sp5Export.DemandMinimum minimum = demandMinimum(area, codes, segmentProfiles, postProfiles);
+                demandMinimum.add(minimum);
+                if (wholeMinimum) {
+                    warn(minimumHours(minimum));
+                }
             }
             List<String> peaks = new ArrayList<>();
             for (int i = 0; i < codes.size(); i++) {
