@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -87,7 +88,8 @@ class Sp5CodesTest {
         // planned through December, January begun with 100 or 400 of about 812: January is open, and partly planned
         Map<String, Integer> begun = months("2026-01", 812, 812, 812, 812, 812, 812, 812, 812, 812, 812, 812, 812, 100);
         assertThat(nextOpen(begun)).isEqualTo("2027-01");
-        assertThat((List<?>) Sp5Codes.monthsOf(begun).get("planned")).hasSize(12).doesNotContain("2027-01");
+        assertThat(Sp5Codes.monthsOf(begun).get("planned")).asInstanceOf(InstanceOfAssertFactories.LIST).hasSize(12)
+                .doesNotContain("2027-01");
         begun.put("2027-01", 400);
         assertThat(nextOpen(begun)).isEqualTo("2027-01");
         // a site that was larger once (3000 a month in 2021, 250 now): the last twelve months with duties count
