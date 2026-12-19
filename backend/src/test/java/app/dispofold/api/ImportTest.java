@@ -69,8 +69,17 @@ class ImportTest {
                 .body("absenceTypes.find { it.code == 'U' }.credit", equalTo(null));
     }
 
+    @jakarta.inject.Inject
+    javax.sql.DataSource dataSource;
+
     @Test
     void usualLengthsSetInDispofoldSurviveEveryImportAsLongAsThePersonStays() throws Exception {
+        // a clean store: a month closed by another test would keep a person the file leaves out
+        try (java.sql.Connection c = dataSource.getConnection(); java.sql.Statement s = c.createStatement()) {
+            for (String table : List.of("period", "plan", "history", "dataset")) {
+                s.executeUpdate("delete from " + table);
+            }
+        }
         // no source delivers them: no import may drop them, with or without keeping the changes
         String dataset = mapper.writeValueAsString(TestData.dataset(java.time.YearMonth.of(2033, 12)));
         given().contentType(ContentType.JSON).body(dataset).post("/api/import/dataset?replace=true").then()
@@ -120,10 +129,23 @@ class ImportTest {
         given().contentType(ContentType.JSON).body(mapper.writeValueAsString(d))
                 .post("/api/import/dataset?replace=true").then().statusCode(400)
                 .body("errors.code", hasItem("import.usualLengths"));
+        ((com.fasterxml.jackson.databind.node.ObjectNode) d.path("people").get(0)).putArray("usualLengths").add(12)
+                .add(12);
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(d))
+                .post("/api/import/dataset?replace=true").then().statusCode(400)
+                .body("errors.code", hasItem("import.usualLengths"));
         ((com.fasterxml.jackson.databind.node.ObjectNode) d.path("people").get(0)).putArray("usualLengths").add(0).add(8)
                 .add(10).add(12);
         given().contentType(ContentType.JSON).body(mapper.writeValueAsString(d))
                 .post("/api/import/dataset?replace=true").then().statusCode(200);
+        // a missing value: rejected, not a failure of the server
+        ((com.fasterxml.jackson.databind.node.ObjectNode) d.path("people").get(0)).putArray("usualLengths").add(12)
+                .addNull();
+        given().contentType(ContentType.JSON).body(mapper.writeValueAsString(d))
+                .post("/api/import/dataset?replace=true").then().statusCode(400)
+                .body("errors.code", hasItem("import.usualLengths"));
+        // later imports of other tests would keep them
+        setUsualLengths(d.path("people").get(0).path("id").asText(), List.of());
     }
 
     @Test

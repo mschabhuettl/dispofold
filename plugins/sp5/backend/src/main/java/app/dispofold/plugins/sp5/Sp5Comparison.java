@@ -156,6 +156,7 @@ final class Sp5Comparison {
             a.fieldNames().forEachRemaining(keys::add);
             List<Object> fields = new ArrayList<>();
             keys.remove("areaSources"); // only shown on the person page, no change of the data
+            keys.remove("usualLengths"); // set in Dispofold only, every import keeps it
             for (String k : keys) {
                 JsonNode x = a.has(k) ? a.get(k) : NullNode.getInstance();
                 JsonNode y = b.has(k) ? b.get(k) : NullNode.getInstance();

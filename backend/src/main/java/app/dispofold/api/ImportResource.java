@@ -597,7 +597,8 @@ public class ImportResource {
     /**
      * The usual lengths set in Dispofold (Person#usualLengths): no source delivers them, so every import takes them
      * over from the stored person with the same id, with or without keeping the changes, unless the import brings its
-     * own. A person the import leaves out loses them. Part of what was taken over (the baseline), so no change since.
+     * own. A person the import drops loses them; one it keeps without the file (excluded in Dispofold, or for a closed
+     * month) keeps them. Part of what was taken over (the baseline), so no change since.
      */
     private Dataset withUsualLengths(Dataset raw) {
         Dataset current = store.dataset().orElse(null);
