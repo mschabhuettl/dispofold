@@ -90,10 +90,12 @@ jobs:
             if ($shown -ne $want) { throw "installed $shown, not $want" }
             if ("$m".Trim() -ne 'choco upgrade dispofold') { throw "marker: [$m]" }
           }
-          choco install dispofold --version $env:PREVIOUS --source "$env:RUNNER_TEMP\old" -y --no-progress
+          # (the community's feed too, for the dependency webview2-runtime)
+          $feed = 'https://community.chocolatey.org/api/v2/'
+          choco install dispofold --version $env:PREVIOUS --source "'$env:RUNNER_TEMP\old;$feed'" -y --no-progress
           if ($LASTEXITCODE -ne 0) { throw "choco install exit code $LASTEXITCODE" }
           Check $env:PREVIOUS
-          choco upgrade dispofold --source "$env:RUNNER_TEMP\new" -y --no-progress
+          choco upgrade dispofold --source "'$env:RUNNER_TEMP\new;$feed'" -y --no-progress
           if ($LASTEXITCODE -ne 0) { throw "choco upgrade exit code $LASTEXITCODE" }
           Check $env:version
           $list = choco list dispofold --exact
@@ -137,8 +139,8 @@ jobs:
 
   without-webview2:
     # The community's automatic check of a package: choco install -fdvy on a Windows without WebView2 (its test
-    # machine is Windows Server 2019, which has none), as an administrator. The runner has WebView2: it is uninstalled
-    # first, and its registration, which the setup looks at, removed.
+    # machine is Windows Server 2019, which has none), as an administrator. The runner has WebView2: an uninstall is
+    # tried (on these images it refuses, exit code 19), then its registration, which the setup looks at, is removed.
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
