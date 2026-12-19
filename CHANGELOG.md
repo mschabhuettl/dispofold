@@ -32,6 +32,18 @@ eines Dienstes bis 21 Uhr bei einem Fenster bis 19 Uhr. Bisher kosteten sie nich
 Fenster hinaus war so billig wie ein passender. Ein Dienst ganz außerhalb des Bedarfs zählt wie bisher bei **Dienst ohne
 Bedarf**. Geplante Monate behalten ihren Plan; neu planen zählt die Stunden mit.
 
+**Fast nie gearbeitete Schichten nur von Hand.** Eine Schicht mit weniger als 1 % der Dienste ihres Bereichs in der
+Historie plant Planen nicht mehr von selbst, für alle Personen, wie eine Sperre „nur von Hand“, wo eine nicht
+seltene Schicht desselben Bereichs jeden Mindestbedarf decken kann, den sie berührt. Bisher kostete ein solcher
+Dienst nur einen Abzug bei **Gewohnte Schichten** und konnte kommen, wenn er einen Tausch mit gewohnten Diensten
+billiger machte, etwa eine lange Nacht neben einem kurzen Tagdienst. Deckt nur die seltene Schicht einen Teil eines
+Mindestbedarfs, etwa eine, die die Quelle neu eingeführt hat und die darum noch keine Dienste hat, bleibt sie
+wählbar, damit keine Lücke bleibt. Von Hand bleibt die Schicht immer möglich; wo sie nur von Hand geht, erscheint sie
+als Treffer von **Dienst nur von Hand**, der Plan kennzeichnet den Dienst wie bei einer Sperre „nur von Hand“, und
+die Kandidaten einer Lücke nennen sie. Ein solcher Dienst aus einem früheren Plan, der nicht fixiert ist, fällt beim
+nächsten Planen weg („Nur Lücken füllen“ lässt ihn stehen). Die Schwelle ist fest und gilt auch, wenn **Gewohnte
+Schichten** ausgeschaltet ist. Eine Schicht ohne Anteil (etwa in einem Datensatz von Hand) zählt nicht dazu.
+
 ## 0.58.1 (2026-12-19)
 
 - macOS: Das dmg ist jetzt ad hoc signiert, über das ganze Programm. Bis 0.58.0 trug nur die Programmdatei die

@@ -228,4 +228,46 @@ class RosterBuilderTest {
             }
         }
     }
+
+    /**
+     * A shift with less than one hundredth of its area's duties in the history is only planned by hand: the solver
+     * never chooses it (as a shift on request), a planner may set it. A shift without a share, or with more, as before.
+     */
+    @Test
+    void aShiftAlmostNeverWorkedIsOnlyPlannedByHandWhereAUsualOneCoversItsDemand() {
+        // DR: DR-T 07-19, DR-M 09-17, DR-A 13-21, DR-N 19-07, a minimum of 1 all day
+        LocalDate day = LocalDate.of(2027, 1, 12);
+        // DR-M (none in the history) lies inside DR-T; DR-A at the share itself stays
+        Roster r = rare(java.util.Map.of("DR-M", 0.0, "DR-A", 0.01), "DR-M", day.plusDays(1));
+        DutyCell free = cell(r, "P0009", day);
+        assertThat(free.getOptions()).extracting(ShiftOption::getId).doesNotContain("DR-M")
+                .contains("DR-T", "DR-A", "DR-N");
+        assertThat(free.getOnRequest()).contains("DR-M");
+        // a planner may set it: the pinned duty stays
+        assertThat(cell(r, "P0009", day.plusDays(1)).getShift().getId()).isEqualTo("DR-M");
+    }
+
+    @Test
+    void aShiftAlmostNeverWorkedStaysWhereNoUsualOneCoversItsDemand() {
+        // DR-T 0.4 % and DR-M none: only they cover 07:00-13:00, so planning without them would leave a gap
+        LocalDate day = LocalDate.of(2027, 1, 12);
+        Roster r = rare(java.util.Map.of("DR-T", 0.004, "DR-M", 0.0), null, null);
+        DutyCell free = cell(r, "P0009", day);
+        assertThat(free.getOptions()).extracting(ShiftOption::getId).contains("DR-T", "DR-M", "DR-A", "DR-N");
+        assertThat(free.getOnRequest()).doesNotContain("DR-T", "DR-M");
+    }
+
+    /** SMALL with the given shares of the shifts; P0009 (DR only) pinned to a shift on a day, if given. */
+    private static Roster rare(java.util.Map<String, Double> shares, String pinnedShift, LocalDate pinnedDay) {
+        PlanningInput base = Fixtures.input(Fixtures.SMALL);
+        Dataset d = base.dataset();
+        List<app.dispofold.model.ShiftType> shifts = d.shifts().stream().map(t -> !shares.containsKey(t.id()) ? t
+                : new app.dispofold.model.ShiftType(t.id(), t.areaId(), t.code(), t.name(), t.start(), t.end(),
+                        t.category(), t.color(), t.unpopular(), shares.get(t.id()))).toList();
+        Dataset rare = new Dataset(d.format(), d.version(), d.source(), d.areas(), shifts, d.demand(), d.holidays(),
+                d.absenceTypes(), d.people(), d.restrictions(), d.history(), d.periods());
+        List<PlanAssignment> pinned = pinnedShift == null ? List.of()
+                : List.of(new PlanAssignment("P0009", pinnedDay, pinnedShift, false, true));
+        return new RosterBuilder(new PlanningInput(rare, base.period(), base.rules(), pinned), true).build();
+    }
 }

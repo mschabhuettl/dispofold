@@ -53,6 +53,13 @@ public final class RosterBuilder {
     private final Rules rules;
     private final YearMonth month;
     private final Set<LocalDate> holidays = new HashSet<>();
+    /**
+     * Shifts below this share of their area's duties in the history are only planned by hand (as on request) where a
+     * usual shift of their area covers their demand.
+     */
+    static final double BY_HAND_SHARE = 0.01;
+    /** For each day of the month the shifts only planned by hand; see {@link #BY_HAND_SHARE}. */
+    private Map<LocalDate, Set<String>> byHand = Map.of();
     private final Set<LocalDate> withoutTarget;
     private final Map<String, ShiftOption> options = new LinkedHashMap<>();
     private final ShiftOption compRest = ShiftOption.compRest();
@@ -128,6 +135,8 @@ public final class RosterBuilder {
         Map<String, List<Wish>> wishes = groupByPerson(list(period.wishes()), Wish::personId);
         Map<String, List<HistoryEntry>> history = groupByPerson(list(dataset.history()), HistoryEntry::personId);
 
+        List<DemandSegment> segments = segments();
+        byHand = byHand(segments);
         List<Person> people = new ArrayList<>(list(dataset.people()));
         people.sort(Comparator.comparing(Person::id));
         for (Person p : people) {
@@ -162,7 +171,6 @@ public final class RosterBuilder {
                     absenceTypes, fixed, assignments));
         }
         cells.forEach(c -> c.setTimes(timeLine));
-        List<DemandSegment> segments = segments();
         outsideMinutes();
         scaleTargets(staff, cells, segments);
         sortForConstruction(cells, staff.size());
@@ -615,6 +623,9 @@ public final class RosterBuilder {
                     }
                 }
             }
+            // a shift almost never worked in the history is on request for everybody where a usual one covers its
+            // demand
+            onRequest.addAll(byHand.getOrDefault(d, Set.of()));
             // The solver never chooses a duty that is restricted or only on request; planners may set the latter.
             List<ShiftOption> range = new ArrayList<>();
             for (ShiftOption o : options.values()) {
@@ -868,6 +879,53 @@ public final class RosterBuilder {
             weeks.add(new Week(monday.toString(), timeLine.midnight(monday), timeLine.midnight(monday.plusWeeks(1))));
         }
         return weeks;
+    }
+
+    /**
+     * For each day of the month the shifts below {@link #BY_HAND_SHARE} whose every segment with a minimum is covered
+     * by a usual shift (not below the share, or without a share) of their area on that day or the days around it.
+     * A rare shift that alone covers part of a minimum stays plannable, so that it leaves no gap.
+     */
+    private Map<LocalDate, Set<String>> byHand(List<DemandSegment> segments) {
+        Set<String> rare = new HashSet<>();
+        for (ShiftType t : list(dataset.shifts())) {
+            if (t.usage() != null && t.usage() < BY_HAND_SHARE && options.containsKey(t.id())) {
+                rare.add(t.id());
+            }
+        }
+        Map<LocalDate, Set<String>> result = new HashMap<>();
+        for (LocalDate d = month.atDay(1); !rare.isEmpty() && !d.isAfter(month.atEndOfMonth()); d = d.plusDays(1)) {
+            Set<String> day = new HashSet<>();
+            for (String id : rare) {
+                ShiftOption r = options.get(id);
+                long start = timeLine.at(d, r.getStartMinute());
+                long end = timeLine.at(d, r.getStartMinute() + r.getDurationMinutes());
+                LocalDate date = d;
+                if (segments.stream().filter(g -> g.areaId().equals(r.getAreaId()) && g.required() > 0
+                        && g.start() < end && g.end() > start)
+                        .noneMatch(g -> !usualCovers(rare, r.getAreaId(), date, g))) {
+                    day.add(id);
+                }
+            }
+            result.put(d, day);
+        }
+        return result;
+    }
+
+    /** Whether a shift of the area that is not rare covers the segment, starting on the day or the days around it. */
+    private boolean usualCovers(Set<String> rare, String area, LocalDate day, DemandSegment g) {
+        for (ShiftOption o : options.values()) {
+            if (!area.equals(o.getAreaId()) || rare.contains(o.getId())) {
+                continue;
+            }
+            for (int k = -1; k <= 1; k++) {
+                if (timeLine.at(day.plusDays(k), o.getStartMinute()) <= g.start()
+                        && g.end() <= timeLine.at(day.plusDays(k), o.getStartMinute() + o.getDurationMinutes())) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private record Window(LocalDate day, long start, long end, int min, Integer max) {
