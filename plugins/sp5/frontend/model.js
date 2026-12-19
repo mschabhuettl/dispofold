@@ -57,37 +57,49 @@ export function noDemandWhy(options) {
  * The month before the first planning month when the folder has (almost) no duties in it (previousMonth of the run):
  * not planned there yet, with the month to choose; null otherwise.
  */
-export function previousMonthText(run) {
+export function previousMonthText(run, known = []) {
   const p = run?.previousMonth;
-  return p ? t('plugin.sp5.previousMonth', { month: monthLabel(p.month), duties: p.duties, median: p.median, suggested: monthLabel(p.suggested) }) : null;
+  if (!p) return null;
+  const text = t('plugin.sp5.previousMonth', { month: monthLabel(p.month), duties: p.duties, median: p.median });
+  // a month planned or closed in Dispofold already is not the one to choose
+  return dispofoldPlanned(known).includes(p.suggested) ? text : `${text} ${t('plugin.sp5.previousMonth.suggested', { suggested: monthLabel(p.suggested) })}`;
 }
+
+/** The months with a plan in Dispofold (of any state but empty, closed ones too), from GET /api/months. */
+export const dispofoldPlanned = (known) => (known ?? []).filter((m) => m.status && m.status !== 'EMPTY').map((m) => m.month);
 
 /** The months of the history without duties in the folder (emptyHistory of the run) for the note, or null without any. */
 export const emptyHistoryOf = (run) => (run?.emptyHistory?.length
   ? { count: run.emptyHistory.length, months: run.emptyHistory.map(monthLabel).join(', ') } : null);
 
 /**
- * The folder's next open month (nextOpen of GET monate) as the proposal of Monat einlesen, with what is known: the
- * duties of the month before it and the median it is measured by, and the duties the month has already (partly
- * planned); null without one.
+ * The folder's duties per month (GET monate) for Monat einlesen: { title, items }, the title with the threshold of a
+ * planned month, an item for each of the 6 months up to today and each later month with duties: planned, without
+ * duties, or the count against the median (never called partly planned); null without duties in the folder.
  */
-export function nextOpenText(folder) {
-  const next = folder?.nextOpen;
-  if (!next) return null;
-  const months = folder.months ?? {};
-  const last = addMonths(next, -1);
-  const begun = months[next] ?? 0;
-  return t('plugin.sp5.month.nextOpen', { month: monthLabel(next), last: monthLabel(last), lastDuties: months[last] ?? 0, median: folder.median ?? 0 })
-    + (begun > 0 ? ` ${t('plugin.sp5.month.begun', { month: monthLabel(next), duties: begun })}` : '');
+export function folderList(folder, today) {
+  const months = folder?.months ?? {};
+  const median = folder?.median ?? 0;
+  if (!median) return null;
+  const shown = new Set(Array.from({ length: 6 }, (_, i) => addMonths(today, i - 5)));
+  Object.keys(months).filter((m) => m > today && months[m] > 0).forEach((m) => shown.add(m));
+  const planned = folder.planned ?? [];
+  const items = [...shown].sort().map((m) => {
+    const duties = months[m] ?? 0;
+    const key = !duties ? 'listEmpty' : planned.includes(m) ? 'listPlanned' : 'listCount';
+    return t(`plugin.sp5.month.${key}`, { month: monthLabel(m), duties, median });
+  });
+  return { title: t('plugin.sp5.month.list', { half: Math.ceil(median / 2), median }), items };
 }
 
 /**
  * What reading a month means (folder: GET monate, its planned months counted by the server): past (before today's
  * month) or planned in the folder, so planned again; or its month before not planned while an earlier one is, so the
- * history ends with a month that is not planned yet. With the next open month; null for any other month. Not
- * forbidden: an old month may be planned again on purpose.
+ * history ends with a month that is not planned yet; planned or closed in Dispofold (known: GET /api/months), what a
+ * second import does. With the month after the last planned one; null for any other month. Not forbidden: an old
+ * month may be planned again on purpose.
  */
-export function monthNote(month, folder, today) {
+export function monthNote(month, folder, today, known = []) {
   const months = folder?.months ?? {};
   const planned = folder?.planned ?? [];
   const duties = months[month] ?? 0;
@@ -103,6 +115,10 @@ export function monthNote(month, folder, today) {
   } else if (!planned.includes(before) && planned.some((m) => m < before)) {
     parts.push(t('plugin.sp5.month.beforeOpen', { month: monthLabel(before), duties: months[before] ?? 0 }));
   }
+  // planned in Dispofold already: what a second import does to it
+  const status = (known ?? []).find((m) => m.month === month)?.status;
+  if (status === 'CLOSED') parts.push(t('plugin.sp5.month.closed', { month: label }));
+  else if (status && status !== 'EMPTY') parts.push(t('plugin.sp5.month.inDispofold', { month: label }));
   if (!parts.length) return null;
   if (folder?.nextOpen && folder.nextOpen !== month) parts.push(t('plugin.sp5.month.next', { month: monthLabel(folder.nextOpen) }));
   return parts.join(' ');

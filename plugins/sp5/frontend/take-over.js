@@ -6,7 +6,7 @@
 // after Einlesen (the server says the run is no longer current) ask to read again first.
 import { addMonths, disclosure, folderPicker, guarded, h, info, monthLabel, t } from '../../../frontend/src/lib/plugin-api.js';
 import * as compare from './compare.js';
-import { blockerItems, emptyHistoryOf, firstItems, isObject, monthNote, nextOpenText, noDemandWhy, previousMonthText, proposalCount, sectionList, splitWarnings, takeEvery,
+import { blockerItems, emptyHistoryOf, firstItems, folderList, isObject, monthNote, noDemandWhy, previousMonthText, proposalCount, sectionList, splitWarnings, takeEvery,
   unmatched, unmatchedText } from './model.js';
 import * as report from './report.js';
 import { saving } from './expert.js';
@@ -23,8 +23,11 @@ const MORE_COUNTS = ['duties', 'demandRules', 'reportRows', 'corrections'];
  */
 export function startMonths(last, months, current, nextOpen = null, today = current) {
   if (last?.request?.month) return { month: last.request.month, to: last.request.to ?? '' };
-  if (nextOpen && today && nextOpen >= addMonths(today, -1) && nextOpen <= addMonths(today, 12)) return { month: nextOpen, to: '' };
   const closed = (months ?? []).filter((m) => m.status === 'CLOSED').map((m) => m.month).sort();
+  // the folder's month only when it is clear: after the last month closed in Dispofold and near today
+  if (nextOpen && today && nextOpen >= addMonths(today, -1) && nextOpen <= addMonths(today, 12) && !(closed.length && nextOpen <= closed.at(-1))) {
+    return { month: nextOpen, to: '', proposed: true };
+  }
   return { month: closed.length ? addMonths(closed.at(-1), 1) : current, to: '' };
 }
 
@@ -303,14 +306,15 @@ function renderMonth(root, ctx, next) {
     const current = settings;
     const today = new Date();
     const thisMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
-    // the fields at once; the folder's months (asked at every draw, they change while a month is planned) follow: its
-    // next open month proposed while the month was not chosen yet, a past, planned or premature month said
+    // the fields at once; the folder's duties per month (asked at every draw, they change while a month is planned)
+    // follow: the month after the last planned one proposed while the month was not chosen yet and that is clear, a
+    // past, planned or premature month said
     let folder = null;
     let touched = false;
-    const nextLine = h('p.muted', { id: 'sp5-month-next', hidden: true });
+    const list = h('div', { id: 'sp5-month-folder', hidden: true });
     const note = h('p.alert.alert-warn', { id: 'sp5-month-note', role: 'note', 'aria-live': 'polite', hidden: true });
     const showNote = () => {
-      const text = fields.month.value ? monthNote(fields.month.value, folder, thisMonth) : null;
+      const text = fields.month.value ? monthNote(fields.month.value, folder, thisMonth, months) : null;
       note.hidden = !text;
       note.textContent = text ?? '';
     };
@@ -326,15 +330,17 @@ function renderMonth(root, ctx, next) {
       folderMonths(ctx).then((answer) => {
         if (!latest() || !root.isConnected) return;
         folder = answer;
-        const text = nextOpenText(folder);
-        nextLine.hidden = !text;
-        nextLine.textContent = text ?? '';
+        const shown = folderList(folder, thisMonth);
         const start = startMonths(last, months, ctx.month, folder?.nextOpen, thisMonth);
-        if (!touched && start.month !== fields.month.value && !fields.element.contains(document.activeElement)) {
+        const proposed = start.proposed && !touched && !fields.element.contains(document.activeElement);
+        if (proposed && start.month !== fields.month.value) {
           const old = fields.element;
           fields = fieldsFor(start);
           old.replaceWith(fields.element);
         }
+        list.hidden = !shown;
+        list.replaceChildren(...(shown ? [h('p.muted', {}, shown.title), h('ul', { id: 'sp5-month-list' }, shown.items.map((x) => h('li', {}, x))),
+          proposed ? h('p.muted', { id: 'sp5-month-proposed' }, t('plugin.sp5.month.proposed', { month: monthLabel(start.month) })) : ''] : []));
         showNote();
       }, () => {});
     }
@@ -372,7 +378,7 @@ function renderMonth(root, ctx, next) {
       return undefined;
     });
     // the options are set under Einstellungen → Für Fachleute → Einlesen; here only which ones, in words
-    root.append(fields.element, nextLine, note, h('p.muted', { id: 'sp5-run-with' }, t('plugin.sp5.run.with'), ' ',
+    root.append(fields.element, list, note, h('p.muted', { id: 'sp5-run-with' }, t('plugin.sp5.run.with'), ' ',
       h('a', { id: 'sp5-run-options-link', href: expertHref('einlesen') }, t('plugin.sp5.run.optionsLink'))),
     disclosure({ title: t('plugin.sp5.options'), id: 'sp5-options-box' },
       h('p.muted', { id: 'sp5-options-now' }, t('plugin.sp5.run.options', { options: optionsText(current.options ?? {}) }))),
@@ -407,7 +413,7 @@ function renderResult(root, ctx) {
     const shut = r.months.filter((m) => (knownMonths ?? []).some((x) => x.month === m && x.status === 'CLOSED'));
     if (!latest()) return undefined;
     const noDemand = reportData ? firstItems(reportData, r).find((i) => i.kind === 'noDemand') : null;
-    const before = previousMonthText(r);
+    const before = previousMonthText(r, knownMonths);
     root.append(h('div', { id: 'sp5-run-summary' },
       // the month before not planned in the folder yet: first, it explains what follows
       before ? h('div.alert', { id: 'sp5-previous-month', role: 'note' }, h('p', {}, before),
