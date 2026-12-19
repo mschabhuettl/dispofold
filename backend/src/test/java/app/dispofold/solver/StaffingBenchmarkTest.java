@@ -185,16 +185,6 @@ class StaffingBenchmarkTest {
                 .limit(n).map(app.dispofold.model.Person::id).toList();
     }
 
-    static double twelveShare(DutyHistory h) {
-        int twelve = 0;
-        for (java.util.Map.Entry<String, Integer> e : h.hoursOrEmpty().entrySet()) {
-            if (Double.parseDouble(e.getKey()) >= 12) {
-                twelve += e.getValue();
-            }
-        }
-        return (double) twelve / Math.max(1, h.duties());
-    }
-
     /**
      * The group's duties by length class (under 8, 8-10, 10-12, 12+), its hours against the target and the scaled
      * target (mean, smallest), its nights per person against the others', and the duties of 12 hours and more of the
