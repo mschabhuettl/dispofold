@@ -493,29 +493,35 @@ export default async function run({ base, browser, check, shots }) {
       check('an unknown option in the address: left out of it, nothing focused', ['BODY', 'MAIN', 'H1'].includes(await page.evaluate(() => document.activeElement?.tagName)));
     }
   }
-  // ---- the month to read: the folder's next open month proposed with its numbers; a past, planned or premature month
-  // said with what it means ----
+  // ---- the month to read: the folder's duties per month with the threshold, a month below it only as its count; a
+  // past, planned or premature month said with what it means ----
   {
     const dated = await session('planung', '2026-12-15T12:00:00');
     await open(dated, T, '#sp5-run');
-    await dated.waitForSelector('#sp5-month-next:not([hidden])');
-    check('Monat einlesen names the next open month of the folder with what is known, partly planned', (await text(dated, '#sp5-month-next'))
-      === 'Nächster offener Monat laut Ordner: Jänner 2027. Davor hat Dezember 2026 dort 812 Dienste, ein Monat im Median 795 '
-        + '(die letzten 12 Monate mit Diensten). Jänner 2027 selbst hat schon 6 Dienste: teilweise geplant.', await text(dated, '#sp5-month-next'));
+    await dated.waitForSelector('#sp5-month-folder:not([hidden])');
+    check('Monat einlesen lists the duties per month of the folder with the threshold, never "teilweise"', (await text(dated, '#sp5-month-folder p'))
+      === 'Dienste je Monat im Ordner. Als geplant zählt ein Monat ab der Hälfte des Medians der letzten 12 Monate mit Diensten (Median 795, also ab 398 Diensten):'
+      && (await dated.$$eval('#sp5-month-list li', (li) => li.map((x) => x.textContent))).join(' / ') === 'Juli 2026: keine Dienste / August 2026: keine Dienste / '
+        + 'September 2026: keine Dienste / Oktober 2026: 790 Dienste, geplant / November 2026: 800 Dienste, geplant / Dezember 2026: 812 Dienste, geplant / '
+        + 'Jänner 2027: 6 Dienste, weniger als die Hälfte von 795'
+      && !(await text(dated, '#sp5-month-folder'))?.includes('teilweise'), await text(dated, '#sp5-month-folder'));
     const note = () => text(dated, '#sp5-month-note');
     await dated.selectOption('#sp5-run-month', '2026-12');
     await dated.waitForSelector('#sp5-month-note:not([hidden])');
     check('a month already planned in the folder: said, with what reading it again means and the next open month',
       (await note()) === 'Dezember 2026 hat im Ordner schon 812 Dienste. Einlesen plant ihn in Dispofold neu; die Historie endet mit dem Monat davor. '
-        + 'Der nächste offene Monat ist Jänner 2027.', await note());
+        + 'Der Monat nach dem letzten im Ordner geplanten ist Jänner 2027.', await note());
     await dated.selectOption('#sp5-run-month', '2026-03');
     check('a past month: said, not forbidden', (await note())?.startsWith('März 2026 liegt in der Vergangenheit.')
       && !(await dated.isDisabled('#sp5-run')), await note());
     await dated.selectOption('#sp5-run-month', '2027-02');
     check('a month after one not planned yet: said, with the next open month', (await note())?.startsWith('Der Monat davor, Jänner 2027, hat im Ordner erst 6 Dienste')
-      && (await note()).endsWith('Der nächste offene Monat ist Jänner 2027.'), await note());
+      && (await note()).endsWith('Der Monat nach dem letzten im Ordner geplanten ist Jänner 2027.'), await note());
+    // January 2027 has a plan in Dispofold since the import above: what a second import does to it
     await dated.selectOption('#sp5-run-month', MONTH);
-    check('the next open month: nothing said', await dated.locator('#sp5-month-note:not([hidden])').count() === 0);
+    check('a month planned in Dispofold: what a second import does', (await note()) === 'Jänner 2027 ist in Dispofold schon geplant. Ein zweites '
+      + 'Übernehmen ersetzt seine Vorgaben (Abwesenheiten, Wünsche, feste Dienste, Vortag); Handänderungen daran gehen verloren. Der Plan bleibt, '
+      + 'verliert nur die Zellen von Personen und Schichten, die es nicht mehr gibt, und wird neu bewertet.', await note());
     check('the note is announced when it changes', (await dated.getAttribute('#sp5-month-note', 'aria-live')) === 'polite');
     await dated.context().close();
   }
@@ -526,9 +532,12 @@ export default async function run({ base, browser, check, shots }) {
   await page.click('#sp5-run');
   await page.waitForSelector('#sp5-previous-month');
   const previous = await text(page, '#sp5-previous-month');
-  check('the month before not planned in the folder: said with the month to choose and the way to Monat einlesen',
-    previous?.includes('Der Monat davor (Februar 2027) hat im Ordner nur 0 Dienste, ein Monat dort im Median 800')
-      && previous.includes('zu wählen: Jänner 2027') && (await page.getAttribute('#sp5-previous-month a', 'href')) === `${T}/monat`, previous);
+  // (January 2027 has a plan in Dispofold since the import above, closed and opened again: not the month to choose)
+  const january = (await api(page, 'GET', '/api/months')).body.find((x) => x.month === MONTH);
+  check('the month before not planned in the folder: said with the way to Monat einlesen, no month planned in Dispofold recommended',
+    previous?.startsWith('Der Monat davor (Februar 2027) hat im Ordner nur 0 Dienste, ein Monat dort im Median 800')
+      && previous.includes('mit dem fast leeren Monat.') && !previous.includes('zu wählen') && january?.status === 'SOLVED'
+      && (await page.getAttribute('#sp5-previous-month a', 'href')) === `${T}/monat`, `${previous} (${JSON.stringify(january)})`);
   check('the month before not planned: the verdict never "in Ordnung"', !(await text(page, '#sp5-report-verdict'))?.includes('in Ordnung'),
     await text(page, '#sp5-report-verdict'));
   await page.selectOption('#sp5-run-month', MONTH);

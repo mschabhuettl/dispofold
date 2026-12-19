@@ -329,17 +329,6 @@ test('areas without minimum demand: named from the run, the reason by the source
   assert.deepEqual(m.noDemandRows({ areasWithoutDemand: [{ areaId: 'AN', name: 'Annahme', duties: null }] }), [['Annahme', '–']]);
 });
 
-test('a month before the first planning month not planned in the folder: named with the month to choose', () => {
-  assert.equal(m.previousMonthText({ previousMonth: null }), null);
-  assert.equal(m.previousMonthText({}), null);
-  assert.equal(m.previousMonthText({ previousMonth: { month: '2027-02', duties: 100, median: 812, suggested: '2027-01' } }),
-    'Der Monat davor (Februar 2027) hat im Ordner nur 100 Dienste, ein Monat dort im Median 812: Er ist wohl noch nicht '
-    + 'ganz geplant. Üblich ist, als ersten Planungsmonat den Monat nach dem letzten geplanten zu '
-    + 'wählen: Jänner 2027. Sonst fehlen die Dienste vom Tag davor, und Bedarf und neue Bereiche aus der Historie rechnen '
-    + 'mit dem fast leeren Monat.');
-  assert.match(m.previousMonthText({ previousMonth: { month: '2027-01', duties: 1, median: 50, suggested: '2027-01' } }), /nur 1 Dienst,/);
-});
-
 test('months of the history without duties in the folder: counted and named for the note on areas without demand', () => {
   assert.equal(m.emptyHistoryOf({}), null);
   assert.equal(m.emptyHistoryOf({ emptyHistory: [] }), null);
@@ -348,46 +337,75 @@ test('months of the history without duties in the folder: counted and named for 
   assert.deepEqual(empty, { count: 2, months: 'November 2025, Dezember 2025' });
 });
 
-test('the month to read: the next open month of the folder proposed, a past, planned or premature month said with what it means', async () => {
+test('the month to read: the month of the folder proposed only where clear, a past, planned or premature month said with what it means', async () => {
   const { startMonths } = await import('../../plugins/sp5/frontend/take-over.js');
-  // the months of the last run first, then the next open month of the folder, then the month after the last closed one
+  // the months of the last run first, then the month after the last planned one of the folder, then the month after
+  // the last closed one
   assert.deepEqual(startMonths({ request: { month: '2026-03', to: null } }, [], '2027-01', '2027-03'), { month: '2026-03', to: '' });
-  assert.deepEqual(startMonths(null, [{ month: '2026-12', status: 'CLOSED' }], '2027-01', '2027-03'), { month: '2027-03', to: '' });
+  assert.deepEqual(startMonths(null, [{ month: '2026-12', status: 'CLOSED' }], '2027-01', '2027-03'), { month: '2027-03', to: '', proposed: true });
   assert.deepEqual(startMonths(null, [{ month: '2026-12', status: 'CLOSED' }], '2027-05', null), { month: '2027-01', to: '' });
-  // the next open month only from the month before today's to 12 months after it: a folder not planned since June 2024,
-  // or a stray date in 2206, would put the wanted month out of the list
+  // not on or before a month closed in Dispofold: then the month after the last closed one
+  assert.deepEqual(startMonths(null, [{ month: '2027-01', status: 'CLOSED' }], '2027-01', '2027-01', '2026-12'), { month: '2027-02', to: '' });
+  assert.deepEqual(startMonths(null, [{ month: '2027-02', status: 'CLOSED' }], '2027-01', '2027-01', '2026-12'), { month: '2027-03', to: '' });
+  // only from the month before today's to 12 months after it: a folder not planned since June 2024, or a stray date
+  // in 2206, would put the wanted month out of the list
   assert.deepEqual(startMonths(null, [], '2026-12', '2024-07', '2026-12'), { month: '2026-12', to: '' });
   assert.deepEqual(startMonths(null, [], '2026-12', '2207-01', '2026-12'), { month: '2026-12', to: '' });
-  assert.deepEqual(startMonths(null, [], '2026-12', '2026-11', '2026-12'), { month: '2026-11', to: '' });
-  assert.deepEqual(startMonths(null, [], '2026-12', '2027-12', '2026-12'), { month: '2027-12', to: '' });
+  assert.deepEqual(startMonths(null, [], '2026-12', '2026-11', '2026-12'), { month: '2026-11', to: '', proposed: true });
+  assert.deepEqual(startMonths(null, [], '2026-12', '2027-12', '2026-12'), { month: '2027-12', to: '', proposed: true });
   assert.deepEqual(startMonths(null, [], '2026-12', '2026-10', '2026-12'), { month: '2026-12', to: '' });
   // the folder as GET monate gives it: planned through December, January begun with 100 duties
   const folder = { months: { '2026-11': 800, '2026-12': 812, '2027-01': 100 }, planned: ['2026-11', '2026-12'], median: 806, nextOpen: '2027-01' };
   const today = '2026-12';
-  assert.equal(m.monthNote('2027-01', folder, today), null, 'the next open month: nothing to say');
+  assert.equal(m.monthNote('2027-01', folder, today), null, 'the month after the last planned one: nothing to say');
   // a later month: its month before is not planned yet while an earlier one is
   assert.equal(m.monthNote('2027-02', folder, today), 'Der Monat davor, Jänner 2027, hat im Ordner erst 100 Dienste und ist '
     + 'dort wohl noch nicht ganz geplant: Die Historie endet mit ihm, ihm fehlen Dienste vom Tag davor, und Bedarf und neue '
-    + 'Bereiche aus der Historie rechnen mit dem fast leeren Monat. Der nächste offene Monat ist Jänner 2027.');
+    + 'Bereiche aus der Historie rechnen mit dem fast leeren Monat. Der Monat nach dem letzten im Ordner geplanten ist Jänner 2027.');
   assert.match(m.monthNote('2027-03', folder, today), /^Der Monat davor, Februar 2027, hat im Ordner erst 0 Dienste/);
   // planned, not past: planned anew; past: the areas of later get no demand
   assert.equal(m.monthNote('2026-12', folder, today), 'Dezember 2026 hat im Ordner schon 812 Dienste. Einlesen plant ihn in '
-    + 'Dispofold neu; die Historie endet mit dem Monat davor. Der nächste offene Monat ist Jänner 2027.');
+    + 'Dispofold neu; die Historie endet mit dem Monat davor. Der Monat nach dem letzten im Ordner geplanten ist Jänner 2027.');
   assert.equal(m.monthNote('2026-03', folder, today), 'März 2026 liegt in der Vergangenheit. Einlesen plant diesen '
     + 'Monat in Dispofold: Die Historie endet mit dem Monat davor, und Bereiche, die es damals noch nicht gab, haben keinen Bedarf. '
-    + 'Der nächste offene Monat ist Jänner 2027.');
+    + 'Der Monat nach dem letzten im Ordner geplanten ist Jänner 2027.');
   assert.match(m.monthNote('2026-11', folder, today), /^November 2026 liegt in der Vergangenheit und hat im Ordner schon 800 Dienste\./);
+  // planned or closed in Dispofold: what a second import does to it
+  assert.equal(m.monthNote('2027-01', folder, today, [{ month: '2027-01', status: 'SOLVED' }]), 'Jänner 2027 ist in Dispofold schon '
+    + 'geplant. Ein zweites Übernehmen ersetzt seine Vorgaben (Abwesenheiten, Wünsche, feste Dienste, Vortag); Handänderungen '
+    + 'daran gehen verloren. Der Plan bleibt, verliert nur die Zellen von Personen und Schichten, die es nicht mehr gibt, und '
+    + 'wird neu bewertet.');
+  assert.match(m.monthNote('2027-01', folder, today, [{ month: '2027-01', status: 'CLOSED' }]), /^Jänner 2027 ist in Dispofold abgeschlossen: /);
+  assert.equal(m.monthNote('2027-01', folder, today, [{ month: '2027-01', status: 'EMPTY' }]), null);
   // without the folder's months: only the past counts, and no next month is named
   assert.equal(m.monthNote('2026-03', null, today), 'März 2026 liegt in der Vergangenheit. Einlesen plant diesen '
     + 'Monat in Dispofold: Die Historie endet mit dem Monat davor, und Bereiche, die es damals noch nicht gab, haben keinen Bedarf.');
   assert.equal(m.monthNote('2027-02', null, today), null);
-  // the proposal with what is known: the month before it, the median, and the duties it has already
-  assert.equal(m.nextOpenText(folder), 'Nächster offener Monat laut Ordner: Jänner 2027. Davor hat Dezember 2026 dort 812 '
-    + 'Dienste, ein Monat im Median 806 (die letzten 12 Monate mit Diensten). Jänner 2027 selbst hat schon 100 Dienste: '
-    + 'teilweise geplant.');
-  assert.equal(m.nextOpenText({ ...folder, months: { '2026-12': 812 } }), 'Nächster offener Monat laut Ordner: Jänner 2027. '
-    + 'Davor hat Dezember 2026 dort 812 Dienste, ein Monat im Median 806 (die letzten 12 Monate mit Diensten).');
-  assert.equal(m.nextOpenText({ months: {}, planned: [], median: 0, nextOpen: null }), null);
+  // the duties per month: the 6 months up to today and each later month with duties, with the threshold; a month below
+  // it only as its count against the median, never as partly planned
+  assert.deepEqual(m.folderList(folder, today), {
+    title: 'Dienste je Monat im Ordner. Als geplant zählt ein Monat ab der Hälfte des Medians der letzten 12 Monate mit '
+      + 'Diensten (Median 806, also ab 403 Diensten):',
+    items: ['Juli 2026: keine Dienste', 'August 2026: keine Dienste', 'September 2026: keine Dienste', 'Oktober 2026: keine Dienste',
+      'November 2026: 800 Dienste, geplant', 'Dezember 2026: 812 Dienste, geplant', 'Jänner 2027: 100 Dienste, weniger als die Hälfte von 806'] });
+  assert.equal(m.folderList({ months: {}, planned: [], median: 0, nextOpen: null }, today), null);
+  assert.equal(m.folderList(null, today), null);
+});
+test('a month before the first planning month not planned in the folder: named with the month to choose', () => {
+  assert.equal(m.previousMonthText({ previousMonth: null }), null);
+  assert.equal(m.previousMonthText({}), null);
+  const run = { previousMonth: { month: '2027-02', duties: 100, median: 812, suggested: '2027-01' } };
+  const text = 'Der Monat davor (Februar 2027) hat im Ordner nur 100 Dienste, ein Monat dort im Median 812: Er ist wohl noch nicht '
+    + 'ganz geplant. Dann fehlen die Dienste vom Tag davor, und Bedarf und neue Bereiche aus der Historie rechnen mit dem fast '
+    + 'leeren Monat.';
+  assert.equal(m.previousMonthText(run), `${text} Üblich ist, als ersten Planungsmonat den Monat nach dem letzten im Ordner `
+    + 'geplanten zu wählen: Jänner 2027.');
+  // that month planned or closed in Dispofold already: not recommended
+  assert.equal(m.previousMonthText(run, [{ month: '2027-01', status: 'SOLVED' }]), text);
+  assert.equal(m.previousMonthText(run, [{ month: '2027-01', status: 'CLOSED' }]), text);
+  assert.equal(m.previousMonthText(run, [{ month: '2027-01', status: 'EMPTY' }, { month: '2026-12', status: 'CLOSED' }]),
+    `${text} Üblich ist, als ersten Planungsmonat den Monat nach dem letzten im Ordner geplanten zu wählen: Jänner 2027.`);
+  assert.match(m.previousMonthText({ previousMonth: { month: '2027-01', duties: 1, median: 50, suggested: '2027-01' } }), /nur 1 Dienst,/);
 });
 
 test('codes without a rule in words, by kind, as the result and the mapping page name them', () => {
