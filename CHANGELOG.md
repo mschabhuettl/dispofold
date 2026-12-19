@@ -9,9 +9,11 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 Historie plant Planen nicht mehr von selbst, für alle Personen, wie eine Sperre „nur von Hand“. Bisher kostete ein
 solcher Dienst nur einen Abzug bei **Gewohnte Schichten** und konnte kommen, wenn er einen Tausch mit gewohnten
 Diensten billiger machte, etwa eine lange Nacht neben einem kurzen Tagdienst. Von Hand bleibt die Schicht möglich und
-erscheint als Treffer von **Dienst nur von Hand**; ein solcher Dienst aus einem früheren Plan, der nicht fixiert ist,
-fällt bei der nächsten Planung weg. Die Schwelle ist fest. Eine Schicht ohne Anteil (etwa in einem Datensatz von
-Hand) zählt nicht dazu.
+erscheint als Treffer von **Dienst nur von Hand**; die Kandidaten einer Lücke nennen sie. Ein solcher Dienst aus
+einem früheren Plan, der nicht fixiert ist, fällt beim nächsten Planen weg („Nur Lücken füllen“ lässt ihn stehen).
+Die Schwelle ist fest und gilt auch, wenn **Gewohnte Schichten** ausgeschaltet ist. Sie trifft auch eine Schicht ohne
+Dienst in der Historie, etwa eine, die die Quelle neu eingeführt hat: Bis sie Dienste hat, setzt die Planung sie von
+Hand. Eine Schicht ohne Anteil (etwa in einem Datensatz von Hand) zählt nicht dazu.
 
 ## 0.58.1 (2026-12-19)
 
