@@ -3,6 +3,29 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## Unveröffentlicht
+
+**Gewohnte Dienstlänge erst ab einem Anteil.** Die Regel **Ungewohnte Dienstlänge** zählt eine Längenklasse jetzt nur
+als gewohnt, wenn mindestens 25 % der Dienste der Person in den letzten Monaten darin lagen. Bisher genügte ein
+einziger Dienst, etwa ein 12-Stunden-Dienst in Vertretung bei einer Kraft mit 10-Stunden-Diensten. Der Anteil ist in
+den Regeln einstellbar (`usualLengthPercent`, 0 bis 25 %; 0 zählt wie bisher). Bei weniger als 10 Diensten in der
+ganzen Historie bleibt es wie bisher. Von Hand ist jede Länge weiter möglich. Eine seltene Länge kostet halb so viel
+wie eine, die die Person in diesen Monaten gar nicht hatte; die Seite der Person nennt beide getrennt.
+**Das Gewicht der Regel steht jetzt auf 50000 (bisher 100000), eine Länge, die die Person nicht hatte, zählt doppelt
+und kostet also wie bisher. Ein gespeichertes eigenes Gewicht dieser Regel wird beim Update einmal halbiert, aus
+demselben Grund.**
+**Offene, bereits geplante Monate gelten nach dem Update einmal als veraltet, weil die Regel anders zählt: Der Plan
+zeigt „Plan veraltet: neu planen“, Prüfen „neu planen (der Plan ist veraltet)“. Wer den Plan behalten will, muss
+nichts tun: Er bleibt, wie er ist, und lässt sich mit „Trotzdem abschließen“ abschließen und exportieren. Neu planen
+zählt die Längen nach dem Anteil. Abgeschlossene Monate bleiben unverändert.**
+
+**Übliche Dienstlänge je Person.** Auf der Seite der Person lässt sich unter **Person bearbeiten** eintragen, welche
+Dienstlängen für sie üblich sind (je Längenklasse ein Häkchen), in der Personenliste auch für mehrere Personen auf
+einmal. Eingetragen sind nur diese Längen gewohnt, jede andere kostet bei **Ungewohnte Dienstlänge** den vollen Abzug,
+auch ohne Historie; was die Historie über Längen sagt, zählt für diese Person nicht mehr. Leer bleibt alles wie
+bisher. Die Quelle kennt das Feld nicht: Jede Übernahme lässt es bei der Person stehen, mit und ohne Behalten der
+Änderungen, solange die Person in der Datei bleibt (Feld `usualLengths`, Endpunkt `PUT /api/dataset/usual-lengths`).
+
 ## 0.58.1 (2026-12-19)
 
 - macOS: Das dmg ist jetzt ad hoc signiert, über das ganze Programm. Bis 0.58.0 trug nur die Programmdatei die

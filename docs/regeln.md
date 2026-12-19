@@ -596,7 +596,7 @@ der Erklärung je Person.
 | `shiftMix` | Gewohnte Verteilung | quadrierte Abweichung in Zehntel-Diensten je Kategorie und Bereich, siehe unten | 25 |
 | `usualShifts` | Gewohnte Schichten | je Dienst auf einer seltenen Schicht, 1 bis 100 nach Seltenheit, siehe unten | 300 |
 | `personShifts` | Ungewohnte Schicht | je Dienst auf einer Schicht, die die Person in den letzten Monaten der Historie nicht hatte, siehe unten | 30000 |
-| `personLengths` | Ungewohnte Dienstlänge | je Dienst in einer Längenklasse, die die Person in den letzten Monaten der Historie nicht hatte, siehe unten | 100000 |
+| `personLengths` | Ungewohnte Dienstlänge | je Dienst in einer Längenklasse, die die Person in den letzten Monaten der Historie nicht hatte (doppelt), oder mit weniger als 25 % ihrer Dienste darin (einfach), siehe unten | 50000 (bis 0.58: 100000, je Dienst gleich) |
 | `family` | Familienregel | je Dienst gegen die Regel | 800 |
 | `onRequest` | Dienst, der nur von Hand geht, von Hand gesetzt | je solchem Dienst; Gewicht fest, nicht einstellbar | 1000 |
 
@@ -612,7 +612,7 @@ Ziels setzt die Gewichte seiner Regeln auf ein Vielfaches ihres Standards, gerun
 | Stunden treffen | `targetHours` | 0,5 / 1 / 2 | 10 / 20 / 40 |
 | Besetzung nahe am Mindestbedarf | `overMinimum` | 0,5 / 1 / 2 | 4000 / 8000 / 16000 |
 | Gewohnte Schichten | `usualShifts` | 0,5 / 1 / 2 | 150 / 300 / 600 |
-| Gewohnte Schichten je Person | `personShifts`, `personLengths` | 0,5 / 1 / 2 | 15000 / 30000 / 60000 und 50000 / 100000 / 200000 |
+| Gewohnte Schichten je Person | `personShifts`, `personLengths` | 0,5 / 1 / 2 | 15000 / 30000 / 60000 und 25000 / 50000 / 100000 |
 | Familienregeln | `family` | 0,5 / 1 / 2 | 400 / 800 / 1600 |
 
 - `forwardRotation`, `splitWeekend`, `compRestUse`, `shiftVariety`, `areaVariety` und `shiftMix` gehören zu keinem
@@ -1092,6 +1092,29 @@ bevorzugt, hat daran auf dem synthetischen Monat etwas geändert.
   macht geplante Monate veraltet. Die Monate zählen vom Planungsmonat zurück, die Dienste schreibt nur ein Einlesen
   (der Monatsabschluss nicht): Wer weiter vorausplant, ohne neu einzulesen, hat weniger gezählte Monate, und ohne
   Dienst darin gilt wieder die ganze Historie. Am besten vor jedem Planungsmonat neu einlesen.
+- **Anteil einer gewohnten Länge** (`usualLengthPercent`, ab 0.59.0, Standard 25 %, 0 bis 25): Eine Längenklasse ist
+  für die Person gewohnt, wenn mindestens dieser Anteil ihrer Dienste in den gezählten Monaten darin lag. Gilt nur
+  bei mindestens 10 Diensten in der ganzen Historie; bei einer kürzeren Historie ist ein Anteil nicht aussagekräftig,
+  dort zählen wie bisher nur die Längen über der längsten Klasse, die die Person hatte. Eine Änderung des Werts macht
+  geplante Monate veraltet; die Pläne aus 0.58 und früher sind nach dem Update einmal veraltet.
+- **Gemessen** (0.59.0, `StaffingBenchmarkTest`, Monat mit Anteilen und Diensten der Historie, „normal“, Anteil
+  25 %, Startwert 1 / 2 / 3; „ohne Abstufung“: eine seltene Länge kostet so viel wie eine neue; zum Vergleich Anteil
+  0, Startwert 1, wie bis 0.58):
+
+  | | Anteil 0 | ohne Abstufung | mit Abstufung (0.59.0) |
+  |---|---|---|---|
+  | Dienste in einer Länge unter 25 % der Dienste der Person in den letzten 4 Monaten | 117 | 44 / 49 / 37 | 60 / 65 / 56 |
+  | Dienste in einer Länge, die die Person in der ganzen Historie nie hatte | 3 | 28 / 32 / 26 | 13 / 12 / 13 |
+  | Dienste ab 12 Stunden für Personen mit weniger als einem Viertel 12 Stunden in ihrer ganzen Historie | 61 | 7 / 4 / 3 | 26 / 17 / 12 |
+  | Einzeldienste | 63 | 71 / 93 / 85 | 87 / 84 / 69 |
+  | einzelne freie Tage | 13 | 4 / 17 / 10 | 11 / 14 / 8 |
+  | mehr als die Toleranz unter dem skalierten Soll | 3 | 3 / 4 / 10 | 7 / 5 / 2 |
+
+  Stunden über dem Minimum +0,3 bis +0,4 %, ungedeckt 0 Stunden, keine Lücke, in allen Läufen. Die Regel senkt
+  seltene Längen; die Abstufung hält dabei neue Längen nahe am Stand mit Anteil 0. Für die Dienste ab 12 Stunden bei
+  Personen mit wenig 12 Stunden verspricht sie nichts: Diese Zeile steigt mit der Abstufung gegenüber ohne sie und
+  schwankt stark mit dem Startwert. Einzeldienste, freie Tage und Soll liegen im Rahmen der
+  Streuung zwischen den Startwerten.
 - **Gemessen** (0.35.0, `StaffingBenchmarkTest`, Monat mit Anteilen und Diensten der Historie, „normal“, Startwert
   1): Der Monat des Generators hat drei Monate Historie ohne Monate; mit 4 und mit 12 ist der Plan dort derselbe.
   Sichtbar wird es mit `~old`: die Dienste jeder Person im Vormonat, und wer keine Dienste ab 12 Stunden hat, bekommt
@@ -1108,8 +1131,20 @@ bevorzugt, hat daran auf dem synthetischen Monat etwas geändert.
 - **Regel** `personShifts` (Ungewohnte Schicht, Gewicht 30000): je Dienst auf einer Schicht, die die Person in den
   gezählten Monaten nicht hatte. Nur Schichten mit einem Anteil in der Historie zählen; eine Schicht, die nach dem Einlesen
   von Hand dazukam, ist für niemanden ungewohnt.
-- **Regel** `personLengths` (Ungewohnte Dienstlänge, Gewicht 100000): je Dienst in einer Längenklasse, die die Person
-  in den gezählten Monaten nicht hatte. Klassen: unter 8 Stunden, 8 bis unter 10, 10 bis unter 12, 12 und mehr.
+- **Regel** `personLengths` (Ungewohnte Dienstlänge, Gewicht 50000): je Dienst in einer Längenklasse, die die Person
+  in den gezählten Monaten nicht hatte, das doppelte Gewicht; in einer Klasse, in der weniger als `usualLengthPercent`
+  ihrer Dienste darin lagen (selten, ab 0.59.0, Standard 25 %, 0 bis 25; 0: ein Dienst macht die Länge gewohnt, wie
+  bis 0.58), das einfache. Ein einzelner Dienst in Vertretung macht eine Länge also nicht mehr gewohnt: Wer zuletzt 30
+  Dienste von 10 Stunden und zwei von 12 hatte, bekommt 12 Stunden nur, wenn es nicht anders geht; umgekehrt ebenso,
+  wer meist 12 Stunden und selten 10 arbeitet. Eine seltene Länge kostet aber nur halb so viel wie eine, die die
+  Person gar nicht hatte: Ohne diese Abstufung gingen Dienste einer seltenen Länge an Personen, die sie nie hatten
+  (gemessen 26 bis 32 statt 12 bis 13, siehe unten). Bis 0.58 war das Gewicht 100000 je Dienst; ein neuer Dienst kostet also wie bisher,
+  und gespeicherte Gewichte dieser Regel werden beim Update einmal halbiert.
+  Klassen: unter 8 Stunden, 8 bis unter 10, 10 bis unter 12, 12 und mehr.
+  Ab 0.59.0 lässt sich die übliche Dienstlänge je Person fest eintragen (`Person.usualLengths`, Seite der Person oder
+  mehrere auf einmal in der Personenliste): Dann sind nur diese Klassen gewohnt, jede andere kostet das doppelte
+  Gewicht, keine ist selten, und die Historie zählt für die Längen dieser Person nicht, auch die Grenze von 10 Diensten
+  nicht; die gewohnten Schichten (`personShifts`) kommen weiter aus der Historie.
 - Beide gelten ganz nur für Personen mit mindestens 10 Diensten in der ganzen Historie (ab 0.35.1; in 0.35.0 in den
   gezählten Monaten); mit weniger (etwa nach einem Eintritt) wäre alles ungewohnt. Ab 10 Diensten in der ganzen
   Historie kommen Schichten und Längen aus den gezählten Monaten, auch wenn darin weniger als 10 liegen (Teilzeit,

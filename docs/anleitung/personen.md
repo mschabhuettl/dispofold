@@ -16,7 +16,15 @@ geändert wird, kommt in die [Korrekturdatei](daten.md#korrekturdatei).
 4. Solche Personen stehen grau mit „nicht mehr übernommen“ in der Liste (siehe
    [Nicht mehr aus dem Quellsystem übernehmen](#nicht-mehr-aus-dem-quellsystem-übernehmen)).
 
-Ein Klick auf einen Namen öffnet die Seite der Person. Die Liste zeigt Kürzel, Bereiche und Wochenstunden.
+Ein Klick auf einen Namen öffnet die Seite der Person. Die Liste zeigt Kürzel, Bereiche, Wochenstunden und (nur
+für die Planung, wie die gewohnte Verteilung) die übliche Dienstlänge, wo sie eingetragen ist.
+
+### Übliche Dienstlänge für mehrere Personen
+
+Ab 0.59.0 setzt die Planung die übliche Dienstlänge (siehe [unten](#übliche-dienstlänge)) für mehrere Personen auf
+einmal: Personen in der Liste anhaken (das Kästchen im Kopf wählt alle, die die Suche gerade zeigt), die Längen
+anhaken und **Für die Auswahl setzen**. **Aus der Historie** nimmt die eingetragenen Längen der gewählten Personen
+wieder heraus. Ansichtskonten sehen weder die Auswahl noch die Spalte.
 
 ## Seite einer Person
 
@@ -26,7 +34,8 @@ Oben stehen Kürzel, Wochenstunden, Bereiche und der Beschäftigungszeitraum; **
 Liste, **Bearbeiten** springt zum Formular. Darunter folgen die Zahlen der Person im gewählten Monat (Stunden,
 Belastung und Wünsche, Verteilung der Dienste, Historie) und **Warum dieser Dienst?**. Was die Zahlen bedeuten,
 erklärt [Auswertungen](auswertungen.md#die-zahlen-einer-person). Hat eine Übernahme die Dienste der Person in der
-Historie mitgebracht, folgt **Gewohnte Schichten der Person** (siehe unten). Ganz unten stehen
+Historie mitgebracht oder ist eine übliche Dienstlänge eingetragen, folgt **Gewohnte Schichten der Person** (siehe
+unten). Ganz unten stehen
 **Übernahme aus dem Quellsystem** und das Formular **Person bearbeiten**.
 
 ### Gewohnte Schichten der Person
@@ -42,9 +51,9 @@ lassen sie sich nicht ändern; die nächste Übernahme schreibt sie neu.
 - Die Tabelle nennt die Schichten mit ihren Diensten. Eine Schicht, die es in den Stammdaten nicht mehr gibt, steht
   mit ihrer Id da und zählt über ihre Länge weiter.
 - **Dienstlängen** nennt die Längen mit ihren Diensten. Darunter steht, welche Längenklassen die Person in diesen
-  Monaten nicht gearbeitet hat: unter 8 Stunden, 8 bis unter 10, 10 bis unter 12, 12 Stunden und mehr.
+  Monaten nicht oder in weniger als 25 % ihrer Dienste gearbeitet hat (einstellbar in den Regeln): unter 8 Stunden, 8 bis unter 10, 10 bis unter 12, 12 Stunden und mehr.
 - Beim Planen kostet ein Dienst auf einer Schicht, die nicht in der Tabelle steht, etwas (Regel **Ungewohnte
-  Schicht**), ein Dienst in einer nie gearbeiteten Längenklasse mehr (Regel **Ungewohnte Dienstlänge**). Siehe
+  Schicht**), ein Dienst in einer solchen ungewohnten Längenklasse mehr (Regel **Ungewohnte Dienstlänge**). Siehe
   [Gewohnte Schichten je Person](begriffe.md#gewohnte-schichten-je-person).
 - Mit weniger als 10 Diensten in der Historie, etwa nach einem Eintritt, gilt für die Person jede Schicht als
   gewohnt, aber kein Dienst, der länger ist als alle bisherigen; der Abschnitt sagt es dann und nennt diese
@@ -69,6 +78,7 @@ Unter **Person bearbeiten** steht alles zu einer Person in einem Formular. Geän
 | Externe Id | die Kennung im Quellsystem, zum Beispiel die Personalnummer | selten; das Exportprogramm braucht sie |
 | Eintritt, Austritt | erster und letzter Tag der Beschäftigung; davor und danach keine Dienste, das Soll zählt nur dazwischen. Leer: unbegrenzt. | bei Eintritt, Austritt oder einer Karenz über Monate |
 | Bereiche | je Bereich **planbar**, **nur von Hand**, **nie** oder **nicht dabei** (siehe unten); ohne Bereich wird sie nie eingeplant | wenn jemand neu eingeschult ist oder einen Bereich nicht mehr macht |
+| Übliche Dienstlänge | je Längenklasse ein Häkchen (siehe unten); leer: aus der Historie | wenn jemand fest bestimmte Längen arbeitet, etwa nur 12 Stunden |
 
 Über den Feldern steht die Id der Person. Neue Personen bekommen ihre Id vom Programm.
 
@@ -109,6 +119,16 @@ Feld je Schichtart und je Bereich der Person.
 - Für Personen mit Anteilen je Bereich gilt die Abwechslung der Bereiche nicht.
 - **Wann ändern:** wenn sich jemand dauerhaft anders einteilen lässt, etwa nach einer Vereinbarung über weniger
   Nachtdienste. Für einzelne Tage sind Wünsche oder Vorgaben der richtige Weg.
+
+### Übliche Dienstlänge
+
+Ab 0.59.0: je Längenklasse (unter 8 Stunden, 8 bis unter 10, 10 bis unter 12, 12 und mehr) ein Häkchen. Leer gilt
+wie bisher, was die [Historie](#gewohnte-schichten-der-person) sagt. Angehakt sind nur diese Längen für die Person
+gewohnt: Jede andere kostet bei der Regel **Ungewohnte Dienstlänge** den vollen Abzug, auch ohne Historie, und was die
+Historie über Längen sagt, zählt nicht mehr; für die gewohnten Schichten zählt sie weiter. **Gewohnte Schichten der
+Person** sagt dann „Übliche Dienstlänge fest eingetragen“. Die Quelle kennt das Feld nicht: Jede Übernahme lässt es
+bei der Person stehen, solange sie in der Datei bleibt. Für mehrere Personen auf einmal geht es in der
+[Liste](#übliche-dienstlänge-für-mehrere-personen).
 
 ### Einschränkungen
 

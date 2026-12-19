@@ -110,6 +110,15 @@ public class DatasetResource {
         return master.areaStates(rows, revision(ifMatch));
     }
 
+    /** The usual lengths of several people in one change (the list "Personen"); empty: from the history again. */
+    @PUT
+    @Path("usual-lengths")
+    @RolesAllowed("planner")
+    public MasterChange usualLengths(@HeaderParam("If-Match") String ifMatch,
+            List<MasterDataService.UsualLengthsRow> rows) {
+        return master.usualLengths(rows, revision(ifMatch));
+    }
+
     @PUT
     @Path("people/{personId}/restrictions")
     @RolesAllowed("planner")

@@ -263,12 +263,20 @@ public final class RosterBuilder {
     /**
      * The shifts of the person's areas that are unusual for the person (rules personShifts and personLengths): not
      * worked in the recent months of the history (Rules#habitMonths, see DutyHistory#recent; only shifts with a share
-     * in the history, see ShiftType#usage), or in a length class the person did not work in them. A whole history too
+     * in the history, see ShiftType#usage), or in a length class with less than Rules#usualLengthPercent of the
+     * person's duties in them (a single substitution does not make a length usual); such a rare length costs half of
+     * one not worked in those months (Staff#lengthCost). A whole history too
      * short to tell (below DutyHistory#MIN_DUTIES, for example after an entry) gives only the lengths in a class
      * above the longest the person worked in it: nobody gets a longer duty than so far unless needed. Only with a
-     * weight above 0, so without a history or a weight nothing changes for the solver.
+     * weight above 0, so without a history or a weight nothing changes for the solver. Lengths set for the person
+     * (Person#usualLengths) replace what the history says about lengths, with or without a history: every other class
+     * is new, none rare; the shifts stay from the history.
      */
     void unusual(Staff s, Person p) {
+        if (p.usualLengths() != null && !p.usualLengths().isEmpty()) {
+            usualSet(s, p);
+            return;
+        }
         if (p.dutyHistory() == null) {
             return;
         }
@@ -283,7 +291,9 @@ public final class RosterBuilder {
                 rules.weights()) > 0;
         boolean byLength = ConstraintCatalog.weight(ConstraintCatalog.get(ConstraintCatalog.PERSON_LENGTHS),
                 rules.weights()) > 0;
-        Set<Integer> classes = h.lengthClasses();
+        // a telling history: only a length with a share of the recent duties is usual; a short one: every length
+        Set<Integer> classes = h.lengthClasses(telling ? rules.usualLengthShare() : 0);
+        Set<Integer> worked = h.lengthClasses(0);
         int longest = classes.stream().mapToInt(Integer::intValue).max().orElse(-1);
         // a shift without a share in the history (made by hand after the import) is new to everybody: not unusual
         Set<String> usage = new HashSet<>();
@@ -294,6 +304,7 @@ public final class RosterBuilder {
         }
         Set<String> shifts = new HashSet<>();
         Set<String> lengths = new HashSet<>();
+        Set<String> rare = new HashSet<>();
         for (ShiftOption o : options.values()) {
             if (list(p.areaIds()).contains(o.getAreaId())) {
                 if (byShift && telling && h.shiftsOrEmpty().getOrDefault(o.getId(), 0) == 0
@@ -303,10 +314,34 @@ public final class RosterBuilder {
                 int length = DutyHistory.lengthClass(o.getDurationMinutes());
                 if (byLength && (telling ? !classes.contains(length) : length > longest)) {
                     lengths.add(o.getId());
+                    if (telling && worked.contains(length)) {
+                        rare.add(o.getId());
+                    }
                 }
             }
         }
-        s.setUnusual(Set.copyOf(shifts), Set.copyOf(lengths));
+        s.setUnusual(Set.copyOf(shifts), Set.copyOf(lengths), Set.copyOf(rare));
+    }
+
+    /** {@link #unusual} with the lengths set for the person: the shifts as the history says, the lengths as set. */
+    private void usualSet(Staff s, Person p) {
+        Set<String> shifts = Set.of();
+        if (p.dutyHistory() != null && p.dutyHistory().duties() > 0) {
+            unusual(s, p.withUsualLengths(null));
+            shifts = s.getUnusualShifts();
+        }
+        Set<String> lengths = new HashSet<>();
+        if (ConstraintCatalog.weight(ConstraintCatalog.get(ConstraintCatalog.PERSON_LENGTHS), rules.weights()) > 0) {
+            for (ShiftOption o : options.values()) {
+                int length = DutyHistory.lengthClass(o.getDurationMinutes());
+                if (list(p.areaIds()).contains(o.getAreaId())
+                        && !p.usualLengths().contains(DutyHistory.LENGTH_BOUNDS.get(length))) {
+                    lengths.add(o.getId());
+                }
+            }
+        }
+        s.setUnusual(shifts, Set.copyOf(lengths), Set.of());
+        s.setLengthsSet(true);
     }
 
     /**

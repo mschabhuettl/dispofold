@@ -545,6 +545,26 @@ class PlanFlowTest {
     }
 
     @Test
+    void savingTheDefaultShareOfAUsualLengthDoesNotMakeThePlanStale() throws Exception {
+        given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
+                .statusCode(202);
+        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        given().get("/api/plans/" + MONTH).then().body("stale", equalTo(false));
+
+        // the rules page sends the default share with every save: it is stored as no value, the plan stays current
+        Rules own = mapper.readValue(given().get("/api/rules").then().extract().asString(), Rules.class);
+        putRules(mapper.writeValueAsString(own.withUsualLengthPercent(Rules.DEFAULT_USUAL_LENGTH_PERCENT)))
+                .statusCode(200);
+        given().get("/api/plans/" + MONTH).then().body("stale", equalTo(false));
+        assertThat(mapper.readValue(given().get("/api/rules").then().extract().asString(), Rules.class)
+                .usualLengthPercent()).isNull();
+        // another share makes it stale
+        putRules(mapper.writeValueAsString(own.withUsualLengthPercent(10))).statusCode(200);
+        given().get("/api/plans/" + MONTH).then().body("stale", equalTo(true));
+        putRules(mapper.writeValueAsString(own)).statusCode(200);
+    }
+
+    @Test
     void changedFixedDutiesReachThePlan() throws Exception {
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
                 .statusCode(202);

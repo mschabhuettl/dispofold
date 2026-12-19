@@ -34,6 +34,7 @@ betroffen.
 | `PUT` | `/api/dataset/{kind}/{key}` | ändert ein Objekt (Body: das ganze Objekt), Antwort `MasterChange` |
 | `DELETE` | `/api/dataset/{kind}/{key}?confirm=true` | entfernt ein Objekt, Antwort `{ "revision": n, "removed": n }` |
 | `PUT` | `/api/dataset/people/{personId}/restrictions` | ersetzt die Ausnahmen einer Person (Body: Liste von `Restriction`), die Zustände ihrer Bereiche bleiben; Antwort `MasterChange` mit der Liste als `item` |
+| `PUT` | `/api/dataset/usual-lengths` | setzt die übliche Dienstlänge mehrerer Personen in einer Änderung (Body: `[{ "personId", "usualLengths" }]`, Werte 0, 8, 10, 12 wie `Person.usualLengths`; leer: wieder aus der Historie; Seite **Personen → Liste**); eine unbekannte Person: 404, ein falscher Wert: 400, dann ändert sich nichts; Antwort `MasterChange` |
 | `PUT` | `/api/dataset/area-states` | setzt Bereiche und ihre Zustände mehrerer Personen in einer Änderung (Body: `[{ "personId", "areaIds", "areaStates" }]`, Seite **Personen → Bereiche**); ein weggelassener Bereich verliert seinen Zustand und seinen Anteil an der gewohnten Verteilung, Ausnahmen bleiben; Antwort `MasterChange` |
 | `PUT` | `/api/dataset/people/{personId}/excluded` | Body `true`: die Person wird nicht mehr aus dem Quellsystem übernommen, `false` nimmt das zurück (siehe unten); Antwort `MasterChange` mit der Person als `item` |
 | `GET` | `/api/dataset/export` | Datei-Download: Stammdaten und alle Planungsmonate als `Dataset` (Version 2), nur für `planner` |
@@ -236,6 +237,12 @@ Einstellung zählt zum Stand, nach dem ein Plan veraltet, nur in einem Dezember 
 `hours`, älteste zuerst), `freeDaysWithoutHours` (Tage einer Abwesenheit mit `credit` `FREE_DAY_HOURS`, für die
 kein Ersatztag offen war) und `freeDaysEarnedInMonth` (solche Tage an oder nach einem im selben Dezember erworbenen
 Ersatztag, der erst ab dem Folgemonat abbaubar ist); sie fehlen, wo sie nicht gelten.
+
+Ab 0.59.0, optional: `Rules.usualLengthPercent` (fehlt = 25, 0 bis 25): die Regel `personLengths` zählt eine
+Längenklasse als gewohnt, wenn mindestens dieser Anteil der Dienste der Person in den Monaten von `habitMonths` darin
+lag (0: ein Dienst genügt, wie bis 0.58); außerhalb `400` mit `rules.values`. Es zählt zum Stand, nach dem ein Plan
+veraltet; weil die Regel ohne gespeicherten Wert anders zählt als bis 0.58, sind geplante Monate nach dem Update
+einmal veraltet.
 
 ## Planungsmonate
 
@@ -517,7 +524,8 @@ sie einschaltet; der Betrieb kann sie ganz ausblenden (`DISPOFOLD_PLUGINS_HIDDEN
 Für `viewer` enthalten `/api/dataset`, `/api/periods/{month}`, Pläne, Analyse, Personenansicht, Regel-Treffer,
 Abdeckung und `/api/months` keine Wünsche, keine Einschränkungen und keine Familienregeln; Stundenkonto,
 Ersatzruhe, gewohnte Verteilung und externe Id der Personen sind `null`, `dutyHistory` (Dienste der Vormonate je
-Schicht und Länge) und `areaStates` („nur von Hand“, „nie“ je Bereich, also Einschränkungen) fehlen; `areaIds`
+Schicht und Länge), `usualLengths` (übliche Dienstlänge, ab 0.59.0) und `areaStates` („nur von Hand“, „nie“ je
+Bereich, also Einschränkungen) fehlen; `areaIds`
 bleibt. Abwesenheiten erscheinen nur als Art `ABW` (abwesend), ohne den Grund. Treffer der
 Fairness-Regeln und des Ersatzruhe-Guthabens (`compRestBalance`) fehlen. Exporte antworten Lesern mit `403`.
 

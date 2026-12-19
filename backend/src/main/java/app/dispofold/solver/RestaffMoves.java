@@ -585,9 +585,7 @@ public class RestaffMoves implements MoveIteratorFactory<Roster, Move<Roster>> {
             if (c.getStaff().getUnusualShifts().contains(o.getId())) {
                 h += w[0];
             }
-            if (c.getStaff().getUnusualLengths().contains(o.getId())) {
-                h += w[1];
-            }
+            h += w[1] * c.getStaff().lengthCost(o.getId());
             if (c.getOnRequest().contains(o.getId())) {
                 h += w[3];
             }

@@ -9,6 +9,14 @@ test('hit texts name the area when the names are given', () => {
   assert.match(hitText(hit, new Map([['Y', 'Süd']])), /^Bereich X,/);
 });
 
+test('a duty in a length the recent months did not have and one they had rarely have their own texts', () => {
+  assert.equal(hitText({ code: 'personLengths', params: { shiftId: 'AN-T' } }), 'Dienst AN-T mit einer Länge, die die Person in den letzten Monaten nicht hatte.');
+  assert.equal(hitText({ code: 'personLengths', params: { shiftId: 'AN-T', rare: true } }),
+    'Dienst AN-T mit einer Länge, die die Person in den letzten Monaten selten hatte (halber Abzug).');
+  assert.equal(hitText({ code: 'personLengths', params: { shiftId: 'AN-T', fixed: true } }),
+    'Dienst AN-T mit einer Länge außerhalb der üblichen Dienstlänge, die für die Person eingetragen ist.');
+});
+
 test('hit texts name the shift by its code when the codes are given', () => {
   const hit = { code: 'neverRestriction', params: { shiftId: 'AN-T' } };
   const codes = shiftCodes({ shifts: [{ id: 'AN-T', code: 'A2' }, { id: 'X-1' }] });

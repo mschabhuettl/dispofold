@@ -493,4 +493,26 @@ class MasterDataTest {
         given().get("/api/dataset").then().body("changedSinceImport", equalTo(false));
         assertThat(person("P0006").path("shortName").asText()).isEqualTo("T6");
     }
+
+    @Test
+    void usualLengthsOfSeveralPeopleAreSetAndClearedInOneChange() throws Exception {
+        at(revision()).body(List.of(Map.of("personId", "P0002", "usualLengths", List.of(12)),
+                Map.of("personId", "P0004", "usualLengths", List.of(10, 12)))).put("/api/dataset/usual-lengths").then()
+                .statusCode(200);
+        assertThat(person("P0002").path("usualLengths").toString()).isEqualTo("[12]");
+        assertThat(person("P0004").path("usualLengths").toString()).isEqualTo("[10,12]");
+        assertThat(person("P0001").has("usualLengths")).isFalse();
+        // empty: from the history again
+        at(revision()).body(List.of(Map.of("personId", "P0002", "usualLengths", List.of())))
+                .put("/api/dataset/usual-lengths").then().statusCode(200);
+        assertThat(person("P0002").has("usualLengths")).isFalse();
+        assertThat(person("P0004").path("usualLengths").toString()).isEqualTo("[10,12]");
+        // not a length class, an unknown person: nothing changes
+        at(revision()).body(List.of(Map.of("personId", "P0002", "usualLengths", List.of(12)),
+                Map.of("personId", "P0004", "usualLengths", List.of(9)))).put("/api/dataset/usual-lengths").then()
+                .statusCode(400);
+        at(revision()).body(List.of(Map.of("personId", "NOPE", "usualLengths", List.of(12))))
+                .put("/api/dataset/usual-lengths").then().statusCode(404);
+        assertThat(person("P0002").has("usualLengths")).isFalse();
+    }
 }

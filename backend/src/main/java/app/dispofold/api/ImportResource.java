@@ -187,7 +187,7 @@ public class ImportResource {
         JsonNode corrections = checkedApplied(applied);
         synchronized (Store.DATASET_LOCK) {
             Dataset checked = validated(dataset).dataset();
-            Dataset raw = withCredits(withExcluded(checked, corrections, leftForClosed(checked)));
+            Dataset raw = withUsualLengths(withCredits(withExcluded(checked, corrections, leftForClosed(checked))));
             if (raw != checked) {
                 validated(raw);
             }
@@ -301,8 +301,8 @@ public class ImportResource {
     private ImportSummary replaceLocked(DatasetValidator.Result checked, JsonNode applied, boolean replace,
             boolean keep, boolean upload) {
         Set<String> forClosed = upload ? leftForClosed(checked.dataset()) : Set.of();
-        Dataset retained = withCredits(upload ? withExcluded(checked.dataset(), applied, forClosed)
-                : checked.dataset());
+        Dataset retained = withUsualLengths(withCredits(upload ? withExcluded(checked.dataset(), applied, forClosed)
+                : checked.dataset()));
         DatasetValidator.Result result = retained == checked.dataset() ? checked : validated(retained);
         Kept kept = keep ? kept(result.dataset()) : null;
         // Asked only for a valid file: an invalid one is rejected anyway.
@@ -551,7 +551,7 @@ public class ImportResource {
                     list(p.areaIds()).stream().filter(areas::contains).toList(), p.hoursAccount(),
                     p.compRestBalance(), p.familyRules(), p.externalId(), p.entryDate(), p.exitDate(), mix,
                     before.getOrDefault(p.id(), p.excludedFrom() != null ? p.excludedFrom() : start), p.areaSources(),
-                    p.areaStates(), p.dutyHistory()));
+                    p.areaStates(), p.dutyHistory(), p.usualLengths()));
         }
         list(current.restrictions()).stream().filter(r -> ids.contains(r.personId())
                 && (r.shiftId() == null || shifts.contains(r.shiftId()))).forEach(restrictions::add);
@@ -592,6 +592,30 @@ public class ImportResource {
         }).toList();
         return new Dataset(raw.format(), raw.version(), raw.source(), raw.areas(), raw.shifts(), raw.demand(),
                 raw.holidays(), types, raw.people(), raw.restrictions(), raw.history(), raw.periods());
+    }
+
+    /**
+     * The usual lengths set in Dispofold (Person#usualLengths): no source delivers them, so every import takes them
+     * over from the stored person with the same id, with or without keeping the changes, unless the import brings its
+     * own. A person the import drops loses them; one it keeps without the file (excluded in Dispofold, or for a closed
+     * month) keeps them. Part of what was taken over (the baseline), so no change since.
+     */
+    private Dataset withUsualLengths(Dataset raw) {
+        Dataset current = store.dataset().orElse(null);
+        if (current == null || raw.people() == null) {
+            return raw;
+        }
+        Map<String, List<Integer>> set = new HashMap<>();
+        list(current.people()).stream().filter(p -> p.usualLengths() != null && !p.usualLengths().isEmpty())
+                .forEach(p -> set.put(p.id(), p.usualLengths()));
+        if (set.isEmpty()) {
+            return raw;
+        }
+        List<Person> people = raw.people().stream().map(p -> p == null || !set.containsKey(p.id())
+                || (p.usualLengths() != null && !p.usualLengths().isEmpty()) ? p : p.withUsualLengths(set.get(p.id())))
+                .toList();
+        return new Dataset(raw.format(), raw.version(), raw.source(), raw.areas(), raw.shifts(), raw.demand(),
+                raw.holidays(), raw.absenceTypes(), people, raw.restrictions(), raw.history(), raw.periods());
     }
 
     /** The master data of a dataset: without periods. */

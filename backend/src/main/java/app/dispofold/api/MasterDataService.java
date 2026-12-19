@@ -327,9 +327,30 @@ public class MasterDataService {
                 }
                 master.people.set(index, new Person(p.id(), p.firstName(), p.lastName(), p.shortName(),
                         p.weeklyHours(), areas, p.hoursAccount(), p.compRestBalance(), p.familyRules(), p.externalId(),
-                        p.entryDate(), p.exitDate(), mix, p.excludedFrom(), p.areaSources(), null, p.dutyHistory()));
+                        p.entryDate(), p.exitDate(), mix, p.excludedFrom(), p.areaSources(), null, p.dutyHistory(),
+                        p.usualLengths()));
                 setStates(master, p.areaIds(), exceptionsIn(view, p.id()), p.id(), areas,
                         row.areaStates());
+            }
+            return new Result(String.valueOf(rows.size()), null, 0);
+        });
+    }
+
+    /** One person of the list "Personen" with the usual lengths to set (Person#usualLengths). */
+    public record UsualLengthsRow(String personId, List<Integer> usualLengths) {
+    }
+
+    /** Sets the usual lengths of several people in one change; an empty list clears them (from the history again). */
+    public MasterChange usualLengths(List<UsualLengthsRow> rows, Long revision) {
+        return change(revision, (master, months, ids) -> {
+            if (rows == null || rows.contains(null)) {
+                throw ApiErrors.error(Status.BAD_REQUEST, "masterdata.format",
+                        PlanService.params("kind", "usualLengths"), "Übliche Dienstlängen im falschen Format");
+            }
+            for (UsualLengthsRow row : rows) {
+                int index = indexOf(Kind.PEOPLE, master, row.personId());
+                master.people.set(index, master.people.get(index).withUsualLengths(
+                        row.usualLengths() == null || row.usualLengths().isEmpty() ? null : row.usualLengths()));
             }
             return new Result(String.valueOf(rows.size()), null, 0);
         });
@@ -351,6 +372,10 @@ public class MasterDataService {
                 Person p = ((Person) item).withExcludedFrom(master.people.get(index).excludedFrom())
                         .withAreaSources(master.people.get(index).areaSources())
                         .withDutyHistory(master.people.get(index).dutyHistory());
+                // the usual lengths: a body without them (a page that does not know them) keeps the old ones
+                if (!object(kind, body).has("usualLengths")) {
+                    p = p.withUsualLengths(master.people.get(index).usualLengths());
+                }
                 // the states of the areas: stored as restrictions; a body without them keeps the old ones
                 Dataset view = view(master);
                 Map<String, RestrictionKind> states = object(kind, body).has("areaStates") ? p.areaStates()
@@ -504,7 +529,7 @@ public class MasterDataService {
                         p.areaIds().stream().filter(a -> !id.equals(a)).toList(), p.hoursAccount(),
                         p.compRestBalance(), p.familyRules(), p.externalId(), p.entryDate(), p.exitDate(),
                         p.shiftMix() == null ? null : p.shiftMix().withoutArea(id), p.excludedFrom(), p.areaSources(),
-                        withoutKey(p.areaStates(), id), p.dutyHistory()));
+                        withoutKey(p.areaStates(), id), p.dutyHistory(), p.usualLengths()));
         return demand + people;
     }
 

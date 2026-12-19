@@ -687,12 +687,19 @@ public class RosterConstraints implements ConstraintProvider {
                 .asConstraint(ConstraintCatalog.PERSON_SHIFTS);
     }
 
-    /** A duty in a length class the person never worked in the history (see RosterBuilder#unusual). */
+    /**
+     * A duty in a length class unusual for the person (see RosterBuilder#unusual): twice the weight for a length the
+     * recent months did not have, once for one they had rarely (Staff#lengthCost).
+     */
     Constraint personLengths(ConstraintFactory f) {
         return monthWork(f)
                 .filter(c -> c.getStaff().getUnusualLengths().contains(c.getShift().getId()))
-                .penalize(SOFT)
-                .justifyWith((c, s) -> hit(c, "shiftId", c.getShift().getId()))
+                .penalize(SOFT, c -> c.getStaff().lengthCost(c.getShift().getId()))
+                .justifyWith((c, s) -> c.getStaff().isLengthsSet()
+                        ? hit(c, "shiftId", c.getShift().getId(), "fixed", true)
+                        : c.getStaff().getRareLengths().contains(c.getShift().getId())
+                                ? hit(c, "shiftId", c.getShift().getId(), "rare", true)
+                                : hit(c, "shiftId", c.getShift().getId()))
                 .asConstraint(ConstraintCatalog.PERSON_LENGTHS);
     }
 
