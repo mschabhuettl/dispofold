@@ -22,7 +22,14 @@ $packageArgs = @{
   silentArgs     = '/S'
   validExitCodes = @(0)
 }
-Install-ChocolateyPackage @packageArgs
+# If the setup stops, it says why in Dispofold-setup.log in the temporary folder (WebView2 missing, for example)
+$setupLog = Join-Path ([IO.Path]::GetTempPath()) 'Dispofold-setup.log'
+Remove-Item $setupLog -ErrorAction SilentlyContinue
+try { Install-ChocolateyPackage @packageArgs }
+catch {
+  if (Test-Path $setupLog) { Write-Warning "The setup says why, in ${setupLog}: $(Get-Content -Raw $setupLog)" }
+  throw
+}
 
 # The setup installs for the account that runs it; its uninstall entry names the program folder. The marker there,
 # next to runtime\, leaves the updates to Chocolatey: the program neither looks for nor installs its own
