@@ -16,15 +16,15 @@ geändert wird, kommt in die [Korrekturdatei](daten.md#korrekturdatei).
 4. Solche Personen stehen grau mit „nicht mehr übernommen“ in der Liste (siehe
    [Nicht mehr aus dem Quellsystem übernehmen](#nicht-mehr-aus-dem-quellsystem-übernehmen)).
 
-Ein Klick auf einen Namen öffnet die Seite der Person. Die Liste zeigt Kürzel, Bereiche, Wochenstunden und die
-übliche Dienstlänge, wo sie eingetragen ist.
+Ein Klick auf einen Namen öffnet die Seite der Person. Die Liste zeigt Kürzel, Bereiche, Wochenstunden und (nur
+für die Planung, wie die gewohnte Verteilung) die übliche Dienstlänge, wo sie eingetragen ist.
 
 ### Übliche Dienstlänge für mehrere Personen
 
 Ab 0.59.0 setzt die Planung die übliche Dienstlänge (siehe [unten](#übliche-dienstlänge)) für mehrere Personen auf
 einmal: Personen in der Liste anhaken (das Kästchen im Kopf wählt alle, die die Suche gerade zeigt), die Längen
 anhaken und **Für die Auswahl setzen**. **Aus der Historie** nimmt die eingetragenen Längen der gewählten Personen
-wieder heraus. Ansichtskonten sehen nur die Spalte.
+wieder heraus. Ansichtskonten sehen weder die Auswahl noch die Spalte.
 
 ## Seite einer Person
 

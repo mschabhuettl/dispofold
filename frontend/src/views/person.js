@@ -137,8 +137,8 @@ function sourceSection(root, ctx, dataset, person) {
 }
 
 /**
- * The list of people: name, short name, areas, weekly hours and the usual lengths set, searchable by name, short name
- * and area name; planners set the usual lengths of the people chosen in one change.
+ * The list of people: name, short name, areas, weekly hours and (planners, like the usual mix) the usual lengths set,
+ * searchable by name, short name and area name; planners set the usual lengths of the people chosen in one change.
  */
 async function renderList(root, ctx) {
   const dataset = await ctx.dataset();
@@ -152,7 +152,7 @@ async function renderList(root, ctx) {
       tr: h('tr', { class: p.excludedFrom ? 'muted' : null, 'data-excluded': p.excludedFrom ? 'true' : null },
         ctx.canEdit && h('td', {}, box),
         h('td', {}, h('a', { href: `#/person/${encodeURIComponent(p.id)}` }, personName(p)), p.excludedFrom && [' ', h('span.badge', {}, t('people.excluded.badge'))]),
-        h('td', {}, p.shortName ?? ''), h('td', {}, areas), h('td.num', {}, fmt.num(p.weeklyHours, 1)), h('td', { 'data-usual': p.id }, usualText(p))) };
+        h('td', {}, p.shortName ?? ''), h('td', {}, areas), h('td.num', {}, fmt.num(p.weeklyHours, 1)), ctx.canEdit && h('td', { 'data-usual': p.id }, usualText(p))) };
   });
   const chosen = () => rows.filter((r) => r.box && r.box.checked && !r.tr.hidden);
   const counter = h('span.muted', { id: 'people-chosen' });
@@ -210,7 +210,7 @@ async function renderList(root, ctx) {
     h('div.toolbar', {}, counter, ...lengths, setButton, clearButton), problems),
     h('div', { style: { overflowX: 'auto' } }, h('table.data', { 'data-table': 'people' },
       h('thead', {}, h('tr', {}, ctx.canEdit && h('th', {}, all), h('th', {}, t('masterdata.col.name')), h('th', {}, t('masterdata.col.shortName')), h('th', {}, t('masterdata.col.areas')),
-        h('th.num', {}, t('masterdata.col.weeklyHours')), h('th', {}, t('people.usual.title')))),
+        h('th.num', {}, t('masterdata.col.weeklyHours')), ctx.canEdit && h('th', {}, t('people.usual.title')))),
       h('tbody', {}, rows.map((r) => r.tr)))), none);
   if (ctx.canEdit) count();
 }

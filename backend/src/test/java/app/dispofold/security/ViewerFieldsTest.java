@@ -30,7 +30,7 @@ class ViewerFieldsTest {
     static final Set<String> PERSON_SHOWN = Set.of("id", "firstName", "lastName", "shortName", "weeklyHours",
             "areaIds", "entryDate", "exitDate", "excludedFrom");
     static final Set<String> PERSON_HIDDEN = Set.of("hoursAccount", "compRestBalance", "familyRules", "externalId",
-            "shiftMix", "areaSources", "areaStates", "dutyHistory");
+            "shiftMix", "areaSources", "areaStates", "dutyHistory", "usualLengths");
 
     static final Set<String> HISTORY_SHOWN = Set.of("personId", "month", "source", "nights", "weekendsWorked",
             "holidays", "unpopular", "hours", "weeklyHours");
