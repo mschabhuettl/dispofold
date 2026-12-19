@@ -264,11 +264,17 @@ class PersonShiftsTest {
         DutyHistory mixed = new DutyHistory(Map.of("AN-Z", 30, "AN-T", 10), Map.of("10", 30, "12", 10),
                 Map.of("2026-12", new DutyHistory(Map.of("AN-Z", 30, "AN-T", 10), Map.of("10", 30, "12", 10))));
         assertThat(staff(withHistory(input(true), "P0001", mixed), "P0001").getUnusualLengths()).isEmpty();
-        // a whole history below the minimum of duties is too short for a share: one 12-hour duty among three of
-        // 10 hours still makes 12 hours the longest worked, nothing is unusual
-        DutyHistory entry = new DutyHistory(Map.of("AN-Z", 3, "AN-T", 1), Map.of("10", 3, "12", 1),
-                Map.of("2026-12", new DutyHistory(Map.of("AN-Z", 3, "AN-T", 1), Map.of("10", 3, "12", 1))));
+        // a whole history below the minimum of duties is too short for a share: one 12-hour duty among eight of
+        // 10 hours (11 %) still makes 12 hours the longest worked, nothing is unusual
+        DutyHistory entry = new DutyHistory(Map.of("AN-Z", 8, "AN-T", 1), Map.of("10", 8, "12", 1),
+                Map.of("2026-12", new DutyHistory(Map.of("AN-Z", 8, "AN-T", 1), Map.of("10", 8, "12", 1))));
         assertThat(staff(withHistory(input(true), "P0001", entry), "P0001").getUnusualLengths()).isEmpty();
+        // the share counts the recent months only: 30 duties of 12 hours long ago do not make 12 hours usual
+        DutyHistory oldTwelves = new DutyHistory(Map.of("AN-Z", 30, "AN-T", 32), Map.of("10", 30, "12", 32),
+                Map.of("2026-03", new DutyHistory(Map.of("AN-T", 30), Map.of("12", 30)),
+                        "2026-12", new DutyHistory(Map.of("AN-Z", 30, "AN-T", 2), Map.of("10", 30, "12", 2))));
+        assertThat(staff(withHistory(input(true), "P0001", oldTwelves), "P0001").getUnusualLengths()).contains("AN-T")
+                .doesNotContain("AN-Z");
         // a share of 0: one duty makes a length usual, as before 0.59.0
         PlanningInput anyDuty = withHistory(input(true), "P0001", tenWithTwelves);
         anyDuty = new PlanningInput(anyDuty.dataset(), anyDuty.period(), anyDuty.rules().withUsualLengthPercent(0),

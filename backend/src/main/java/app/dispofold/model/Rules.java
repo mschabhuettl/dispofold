@@ -123,7 +123,7 @@ public record Rules(double minDailyRestHours, double minWeeklyRestHours, double 
     public static final int DEFAULT_HABIT_MONTHS = 4;
     public static final int MAX_HABIT_MONTHS = 12;
     public static final int DEFAULT_USUAL_LENGTH_PERCENT = 25;
-    public static final int MAX_USUAL_LENGTH_PERCENT = 50;
+    public static final int MAX_USUAL_LENGTH_PERCENT = 25;
     public static final int MAX_NIGHT_MIX_TOLERANCE = 10;
     public static final int MAX_TARGET_TOLERANCE_HOURS = 40;
     /** Upper bound of the free days of the rule dayNightSwitch. */

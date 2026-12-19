@@ -128,7 +128,7 @@ test('habit: a length is usual only with the share of the duties, a short histor
   // a share of 0: one duty makes a length usual
   assert.equal(habitNotes(tenWithTwelves, false, 0).unusual, 'In diesen Monaten nicht gearbeitet und damit ungewohnt: unter 8 h, 8 bis unter 10 h.');
   // fewer than ten duties: only longer lengths, whatever the share
-  assert.equal(habitNotes({ hours: { '10.0': 3, '12.0': 1 } }).unusual, 'Länger als alle Dienste der Historie und damit ungewohnt: keine Längenklasse.');
+  assert.equal(habitNotes({ hours: { '10.0': 8, '12.0': 1 } }).unusual, 'Länger als alle Dienste der Historie und damit ungewohnt: keine Längenklasse.');
 });
 
 test('habit: the months before the month count, without months all, without a duty in them all', () => {

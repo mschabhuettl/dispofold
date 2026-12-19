@@ -88,6 +88,9 @@ public class RulesResource {
         // shown by GET and sent back, or set again after another value, keeps the plans of before current.
         Rules saved = rules.habitMonths() != null && rules.habitMonths() == Rules.DEFAULT_HABIT_MONTHS
                 ? rules.withHabitMonths(null) : rules;
+        saved = saved.usualLengthPercent() != null
+                && saved.usualLengthPercent() == Rules.DEFAULT_USUAL_LENGTH_PERCENT
+                ? saved.withUsualLengthPercent(null) : saved;
         try {
             return withRevision(shown(saved), store.saveRules(saved, revision));
         } catch (Store.ConflictException e) {
