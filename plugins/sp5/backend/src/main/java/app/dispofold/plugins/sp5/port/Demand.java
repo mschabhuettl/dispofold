@@ -3,7 +3,11 @@ package app.dispofold.plugins.sp5.port;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.TreeSet;
 
 /**
@@ -155,13 +159,96 @@ final class Demand {
         return result;
     }
 
+    /** Days of a day type below which {@link #postMinima} keeps the minimum of each segment. */
+    static final int POST_DAYS = 4;
+
     /**
-     * Dispofold only: the minima of a profile per post of duties; see {@link #wholeMinima}.
+     * Dispofold only: the minima of a profile lowered per post of duties. The duties of a post are alternatives, so
+     * {@link #wholeMinima} of each post on its own, added up; at least {@link #wholeMinima} of all duties together and
+     * at most the minimum of the segment. A day duty and the night duty right after it are two posts, so the night
+     * keeps its minimum although no duty covers the day and the night as a whole. With fewer than {@link #POST_DAYS}
+     * days the minimum of each segment stays.
      *
      * @param days for each day of the day type its duties, each with its spans
      */
     static List<int[]> postMinima(List<int[]> profile, List<List<List<int[]>>> days) {
-        return wholeMinima(profile, counts(profile, days));
+        List<int[]> result = new ArrayList<>();
+        for (int[] x : profile) {
+            result.add(x.clone());
+        }
+        if (days.size() < POST_DAYS) {
+            return result;
+        }
+        List<int[]> floor = wholeMinima(profile, counts(profile, days));
+        int[] total = new int[profile.size()];
+        for (Set<List<Integer>> post : posts(days)) {
+            List<List<List<int[]>>> own = new ArrayList<>();
+            for (List<List<int[]>> day : days) {
+                own.add(day.stream().filter(duty -> post.contains(extent(duty))).toList());
+            }
+            List<int[]> counts = counts(profile, own);
+            List<int[]> rows = new ArrayList<>();
+            for (int i = 0; i < profile.size(); i++) {
+                List<Integer> c = Arrays.stream(counts.get(i)).boxed().toList();
+                rows.add(new int[] { profile.get(i)[0], profile.get(i)[1], medianUp(c), profile.get(i)[3] });
+            }
+            List<int[]> kept = wholeMinima(rows, counts);
+            for (int i = 0; i < total.length; i++) {
+                total[i] += kept.get(i)[2];
+            }
+        }
+        for (int i = 0; i < result.size(); i++) {
+            result.get(i)[2] = Math.min(result.get(i)[2], Math.max(total[i], floor.get(i)[2]));
+        }
+        return result;
+    }
+
+    /**
+     * The duties of the days grouped into posts by their extent (from, to), the most frequent first: a duty joins the
+     * post it is an alternative to (both on the same day on fewer than half of the days of the rarer one) and overlaps
+     * for more than half of the shorter, the one it overlaps most; else it starts a post.
+     */
+    static List<Set<List<Integer>>> posts(List<List<List<int[]>>> days) {
+        Map<List<Integer>, Set<Integer>> on = new LinkedHashMap<>();
+        for (int d = 0; d < days.size(); d++) {
+            for (List<int[]> duty : days.get(d)) {
+                on.computeIfAbsent(extent(duty), x -> new HashSet<>()).add(d);
+            }
+        }
+        List<List<Integer>> order = new ArrayList<>(on.keySet());
+        order.sort(Comparator.<List<Integer>>comparingInt(x -> -on.get(x).size()).thenComparingInt(x -> x.get(0))
+                .thenComparingInt(x -> x.get(1)));
+        List<Set<List<Integer>>> posts = new ArrayList<>();
+        List<Set<Integer>> postDays = new ArrayList<>();
+        for (List<Integer> x : order) {
+            int best = -1;
+            int bestOverlap = 0;
+            for (int p = 0; p < posts.size(); p++) {
+                Set<Integer> both = new HashSet<>(postDays.get(p));
+                both.retainAll(on.get(x));
+                int overlap = posts.get(p).stream().mapToInt(y -> 2 * (Math.min(x.get(1), y.get(1))
+                        - Math.max(x.get(0), y.get(0))) - Math.min(x.get(1) - x.get(0), y.get(1) - y.get(0)))
+                        .max().orElseThrow();
+                if (both.size() * 2 < Math.min(postDays.get(p).size(), on.get(x).size()) && overlap > bestOverlap) {
+                    best = p;
+                    bestOverlap = overlap;
+                }
+            }
+            if (best < 0) {
+                posts.add(new HashSet<>(List.of(x)));
+                postDays.add(new HashSet<>(on.get(x)));
+            } else {
+                posts.get(best).add(x);
+                postDays.get(best).addAll(on.get(x));
+            }
+        }
+        return posts;
+    }
+
+    /** The first start and the last end of the spans of a duty. */
+    static List<Integer> extent(List<int[]> duty) {
+        return List.of(duty.stream().mapToInt(s -> s[0]).min().orElseThrow(),
+                duty.stream().mapToInt(s -> s[1]).max().orElseThrow());
     }
 
     /** For each segment of the profile the duties covering it on each day. */

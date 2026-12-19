@@ -26,8 +26,8 @@ import app.dispofold.plugin.api.PluginErrors;
  * "reserve"; stored settings from before the option keep "groups", so that they compute as before. {@code demandMax}
  * (Dispofold only) is the maximum of the demand from the history: "p90" (as sp5_export.py) or "min" (the minimum);
  * stored settings from before the option keep "p90". {@code demandMin} (Dispofold only) is the minimum of the demand
- * from the history: "segment" (as sp5_export.py, the median of each segment on its own) or "whole" (only where
- * duties covered it as a whole on at least half of the days); "segment" without one. {@code newAreaMonths} (Dispofold only, 0 to the history's
+ * from the history: "segment" (as sp5_export.py, the median of each segment on its own) or "whole" (per post only
+ * where its duties covered it as a whole on at least half of the days); "segment" without one. {@code newAreaMonths} (Dispofold only, 0 to the history's
  * maximum, 0 off) are the last months of the history that find areas started within it, {@code newAreaDemand}
  * (default on since 0.43.0; settings stored before keep their value, off without one) gives such an area the demand of those months. {@code "proposals":
  * {share, minDuties, months, restWords, discarded, familyShare, familyMinDuties, familyRatio, ignoreUntimed}} are the settings of the mapping proposals ({@link Sp5Proposals});

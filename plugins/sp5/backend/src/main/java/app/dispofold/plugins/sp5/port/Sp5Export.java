@@ -68,9 +68,9 @@ public final class Sp5Export {
      * @param newAreaDemand a new area takes its demand from those months (Dispofold only, see {@link #newAreas})
      * @param skipTimeSpans an absence with a time span (5ABSEN INTERVAL) in the months is no absence, only counted
      *        (Dispofold only, see {@link Result#timeSpanAbsences}); sp5_export.py takes it as a whole-day absence
-     * @param wholeMinimum the minimum of the demand from the history only where duties covered it as a whole on at
-     *        least half of the days (Dispofold only, see Demand#wholeMinima); sp5_export.py takes the median of each
-     *        segment on its own
+     * @param wholeMinimum the minimum of the demand from the history per post only where its duties covered it as a
+     *        whole on at least half of the days (Dispofold only, see Demand#postMinima); sp5_export.py takes the median
+     *        of each segment on its own
      */
     public record Request(Path folder, String month, String to, int historyMonths, Integer areasFromHistory,
             Integer shiftsFromHistory, String demand, Integer mixMinDuties, int hiddenShiftsMonths, int recentMonths,
