@@ -50,8 +50,8 @@ approach can be agreed before you write the code.
    scripts/check-repo.sh
    ```
 
-   Two backend test runs at the same time need two checkouts: each run keeps the temporary files of its backups in
-   its own `backend/target/dispofold-sicherung`, and the start of a run clears that folder.
+   Two backend test runs at the same time need two checkouts: each run keeps the temporary files of its backups and
+   the backups before a restore in its own `backend/target`, and the run clears those folders.
 
 4. Open the pull request against `main` and say which issue it closes and how you tested it. CI runs every check on
    each push.

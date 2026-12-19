@@ -300,6 +300,9 @@
                  java.io.tmpdir it would remove the files of another run at the same time -->
             <dispofold.backup.temp-dir>${project.build.directory}/dispofold-sicherung</dispofold.backup.temp-dir>
           </systemPropertyVariables>
+          <!-- the same for the backups before a restore, which the tests remove; the key carries the profile of
+               application.properties and cannot be an element name -->
+          <argLine>-D%test.dispofold.backup.auto-dir=${project.build.directory}/dispofold-test-sicherungen</argLine>
         </configuration>
       </plugin>
       <plugin>
