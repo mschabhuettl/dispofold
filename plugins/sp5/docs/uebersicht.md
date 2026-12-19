@@ -129,12 +129,16 @@ steht dann ein Kasten mit den Bereichen beim Namen, dem Grund und den Wegen, in 
 - **So lassen:** nach dem Übernehmen dort von Hand einteilen, wenn der Bereich nur selten besetzt ist.
 - **Bedarf eintragen:** nach dem Übernehmen unter **Stammdaten → Bedarf**. Er bleibt erhalten: Dispofold nimmt ihn
   in die Korrekturen auf, jedes weitere Einlesen wendet ihn an, der Bereich steht dann nicht mehr hier, und die
-  nächste Übernahme behält ihn, auch ohne **Änderungen aus Dispofold behalten**. Der Link öffnet die Stammdaten ohne
-  vorgewählten Bereich: Vor dem Übernehmen gibt es den Bereich in Dispofold noch nicht.
+  nächste Übernahme behält ihn, auch ohne **Änderungen aus Dispofold behalten**. Das gilt für jede Änderung am
+  Bedarf eines Bereichs, auch für eine andere Höchstbesetzung in einer Zeile eines Bereichs mit Bedarf aus dem
+  Einlesen: Danach kommen alle Regeln dieses Bereichs aus Dispofold, Historie, Schichtplaner 5 und die Option
+  **Bedarf** ändern sie nicht mehr. Nur **Höchstbesetzung aus der Historie** „wie Minimum“ setzt auch dort die
+  Höchstbesetzung auf das Minimum; eine in Dispofold geänderte Höchstbesetzung bleibt dann nicht. Der Link öffnet
+  die Stammdaten ohne vorgewählten Bereich: Vor dem Übernehmen gibt es den Bereich in Dispofold noch nicht.
 - **Aus der Zuordnung nehmen:** Wird der Bereich nicht mehr geplant, ihn unter **Zuordnung** entfernen und seine
   Schichten unter **Ignorierte Schichten** eintragen; danach neu einlesen.
 - **Zuletzt:** die Option **Bedarf** (ohne Historie **Monate Historie**) unter Einstellungen → Für Fachleute →
-  Einlesen. Sie ändert den Bedarf aller Bereiche, nicht nur dieser.
+  Einlesen. Sie ändert den Bedarf aller Bereiche, nicht nur dieser, außer den in Dispofold geänderten.
 
 Wie oft ein solcher Bereich in der Historie besetzt war, zeigt der [Bericht](plugin-sp5-bericht.md) im Abschnitt
 **Bereiche ohne Mindestbedarf**.
