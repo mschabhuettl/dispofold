@@ -57,6 +57,14 @@ class BackupResourceTest {
     @ConfigProperty(name = "dispofold.backup.temp-dir")
     Path temp;
 
+    @Test
+    void theTemporaryFilesOfATestRunLieInItsOwnBuildFolder() {
+        // not in the shared java.io.tmpdir: the start of another run at the same time would remove them (onStart)
+        java.util.List<String> parts = new java.util.ArrayList<>();
+        temp.toAbsolutePath().normalize().forEach(part -> parts.add(part.toString()));
+        assertThat(parts).as(temp.toString()).contains("target");
+    }
+
     @AfterEach
     void noTemporaryFileIsLeft() {
         // a download removes its file once the last byte is sent, which may be just after the client has it
