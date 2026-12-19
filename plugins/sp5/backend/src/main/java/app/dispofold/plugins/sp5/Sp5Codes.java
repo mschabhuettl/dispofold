@@ -110,10 +110,79 @@ final class Sp5Codes {
         // the people of the folder (its table of employees without the hidden ones, as the import leaves those out),
         // for a line such as "86 Personen gefunden"
         codes.put("people", (int) table(folder, "5EMPL").stream().filter(e -> !Py.truthy(e.get("HIDE"))).count());
-        Map<String, Integer> months = months(folder);
-        codes.put("months", months);
-        codes.put("nextOpen", nextOpen(months));
         return codes;
+    }
+
+    /** The last answer of {@link #monthsOf}: its folder, the size and change time of both duty tables. */
+    private static volatile Map.Entry<List<Object>, Map<String, Object>> lastMonths;
+
+    /**
+     * The folder's months for the step Monat einlesen, from both duty tables (asked again only when one of them
+     * changed): {months: duties per month, planned: the months planned there, median, ahead, nextOpen}, see
+     * {@link #monthsOf(Map, java.time.YearMonth)}. A damaged duty table gives no months: the step only proposes,
+     * Einlesen names the table.
+     */
+    static Map<String, Object> monthsOf(Path folder) {
+        java.time.YearMonth today = java.time.YearMonth.now();
+        List<Object> key = new ArrayList<>(List.of(folder.toAbsolutePath().toString(), today.toString()));
+        for (String name : List.of("5MASHI", "5SPSHI")) {
+            java.io.File f = file(folder, name);
+            key.add(f == null ? List.of() : List.of(f.length(), f.lastModified()));
+        }
+        Map.Entry<List<Object>, Map<String, Object>> last = lastMonths;
+        if (last != null && last.getKey().equals(key)) {
+            return last.getValue();
+        }
+        Map<String, Integer> months;
+        try {
+            months = months(folder);
+        } catch (jakarta.ws.rs.WebApplicationException e) {
+            months = new java.util.TreeMap<>();
+        }
+        Map<String, Object> result = monthsOf(months, today);
+        lastMonths = Map.entry(key, result);
+        return result;
+    }
+
+    /**
+     * What the duties per month say: a month is planned with at least half the duties of the median of the last 12
+     * months with duties up to {@code today} (of the last 12 with duties, the later ones too, when fewer than 3 are
+     * that early: ahead), so a month begun, a few duties entered ahead or a stray date are no plan, and a past when the
+     * site was larger does not count; fewer than 3 months with duties in all give no median (0) and no month planned.
+     * The next open month is the one after the last planned one, null without one.
+     */
+    static Map<String, Object> monthsOf(Map<String, Integer> duties, java.time.YearMonth today) {
+        Map<String, Integer> months = new java.util.TreeMap<>(duties);
+        List<Integer> recent = new ArrayList<>(months.entrySet().stream()
+                .filter(e -> e.getValue() > 0 && e.getKey().compareTo(today.toString()) <= 0).map(Map.Entry::getValue).toList());
+        boolean ahead = recent.size() < 3;
+        if (ahead) {
+            recent = new ArrayList<>(months.values().stream().filter(n -> n > 0).toList());
+        }
+        recent = new ArrayList<>(recent.subList(Math.max(0, recent.size() - 12), recent.size()));
+        long median = recent.size() < 3 ? 0 : median(recent.stream().map(Integer::longValue).toList());
+        List<String> planned = months.entrySet().stream().filter(e -> e.getValue() > 0 && planned(e.getValue(), median))
+                .map(Map.Entry::getKey).toList();
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("months", months);
+        result.put("planned", planned);
+        result.put("median", median);
+        result.put("ahead", ahead);
+        result.put("nextOpen", planned.isEmpty() ? null
+                : java.time.YearMonth.parse(planned.get(planned.size() - 1)).plusMonths(1).toString());
+        return result;
+    }
+
+    /** The median of the counts, rounded down; 0 without any. */
+    static long median(List<Long> counts) {
+        List<Long> sorted = counts.stream().sorted().toList();
+        int n = sorted.size();
+        return n == 0 ? 0 : n % 2 == 1 ? sorted.get(n / 2) : (sorted.get(n / 2 - 1) + sorted.get(n / 2)) / 2;
+    }
+
+    /** Whether a month with these duties is planned: at least half of the median of the months it is measured by. */
+    static boolean planned(long duties, long median) {
+        return median > 0 && duties * 2 >= median;
     }
 
     /**
@@ -140,17 +209,6 @@ final class Sp5Codes {
         if (d != null) {
             months.merge(d.toString().substring(0, 7), 1, Integer::sum);
         }
-    }
-
-    /**
-     * The month after the last one planned in the folder (with at least a tenth of the duties of its busiest month: a
-     * few duties entered ahead are no plan); null without duties.
-     */
-    static String nextOpen(Map<String, Integer> months) {
-        int most = months.values().stream().mapToInt(Integer::intValue).max().orElse(0);
-        return months.entrySet().stream().filter(e -> e.getValue() * 10 >= most && most > 0)
-                .map(e -> java.time.YearMonth.parse(e.getKey()).plusMonths(1).toString()).reduce((a, b) -> b)
-                .orElse(null);
     }
 
     private static Map<String, Object> kind(String kind, int index) {
@@ -191,20 +249,28 @@ final class Sp5Codes {
 
     /** The table as the import finds it (the file name in any case), or no rows. */
     static List<Map<String, Object>> table(Path folder, String name) {
+        java.io.File f = file(folder, name);
+        if (f == null) {
+            return List.of();
+        }
+        try {
+            return Dbf.read(f.toPath());
+        } catch (Dbf.DbfError | Py.PyException e) {
+            throw PluginErrors.error(Status.BAD_REQUEST, "plugin.sp5.failed", Map.of(),
+                    "Tabelle " + name + ": " + (e instanceof Dbf.DbfError ? e.getMessage() : "nicht lesbar"));
+        }
+    }
+
+    /** The file of a table in the folder (its name in any case), or null. */
+    private static java.io.File file(Path folder, String name) {
         String wanted = (name + ".dbf").toLowerCase(Locale.ROOT);
         String[] entries = folder.toFile().list();
         for (String entry : entries == null ? new String[0] : entries) {
             if (entry.toLowerCase(Locale.ROOT).equals(wanted)) {
-                try {
-                    return Dbf.read(folder.resolve(entry));
-                } catch (Dbf.DbfError | Py.PyException e) {
-                    throw PluginErrors.error(Status.BAD_REQUEST, "plugin.sp5.failed", Map.of(),
-                            "Tabelle " + name + ": " + (e instanceof Dbf.DbfError ? e.getMessage()
-                                    : "nicht lesbar"));
-                }
+                return folder.resolve(entry).toFile();
             }
         }
-        return List.of();
+        return null;
     }
 
     /**

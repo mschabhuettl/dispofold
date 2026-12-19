@@ -20,10 +20,10 @@ stehen dort mit ihren Wochentagen, etwa „1 neuer Bereich mit Diensten erst sei
 Über dem Ergebnis steht „Zuerst ansehen:“ mit dem Übrigen: Zeilen mit rotem Hinweis (eine ungültige Korrektur oder eine
 fehlende Person) und neue Bereiche, deren Bedarf aus den letzten Monaten kommt („Bedarf aus den Diensten seit 3 Monaten
 für 1 neuen Bereich: …“), danach die Zahl der Meldungen unter **Zu prüfen**. Solange etwas blockiert, heißt es nie, dass alles in Ordnung ist. Gibt
-es nichts davon, heißt es „Der Lauf sieht in Ordnung aus“. Der Abschnitt **Neue Bereiche** über der Suche listet die
+es nichts davon und nennt das Ergebnis keinen ungeplanten Monat davor, heißt es „Der Lauf sieht in Ordnung aus“. Der Abschnitt **Neue Bereiche** über der Suche listet die
 neuen Bereiche, der Abschnitt **Bereiche ohne Mindestbedarf** alle Bereiche ohne Mindestbedarf (neue auch) mit der Zahl
-ihrer Dienste in der Historie: 0 heißt, dort war nie jemand im Dienst, eine kleine Zahl, selten (ohne Historie steht
-„–“). In der CSV-Datei stehen beide nicht.
+ihrer gezählten Dienste in der Historie: 0 heißt, in den Monaten der Historie wurde dort kein Dienst gezählt (auch,
+wenn seine Schichten nicht übernommen werden), eine kleine Zahl, selten (ohne Historie steht „–“). In der CSV-Datei stehen beide nicht.
 
 ## Suchen, filtern, sortieren
 
@@ -63,13 +63,19 @@ Die Meldungen des Einlesens stehen nicht im Bericht, sondern in zwei eigenen Kla
 
 - **Zu prüfen** (mit ihrer Zahl im Kopf): was jemand tun oder entscheiden muss, etwa Schichten mit Diensten ohne
   Regel, Schichten über 12 Stunden, Personen, die ohne Bereich oder ohne Wochenstunden nicht übernommen werden,
-  Abwesenheiten mit Zeitspanne oder übersprungene Korrekturen. Eine Meldung, die die Erweiterung nicht kennt, steht
-  immer hier. Ist nichts zu prüfen, steht dort „Nichts zu prüfen: …“, und die Zahl im Kopf ist 0.
+  Abwesenheiten mit Zeitspanne oder übersprungene Korrekturen, auch Daten aus Schichtplaner 5, die der Plan nicht
+  beachtet: ein Tag ohne Bedarf dort (es gilt der Bedarf des Wochentags), Einschränkungen nur für Feiertage und halbe
+  Feiertage, die nicht übernommen werden. Die Zeile „… Dienste … mit nicht zugeordneter Schicht ignoriert“ zählt auch
+  die Dienste auf Schichten unter **Ignorierte Schichten** mit; so bleibt sie auch dort, wo Schichten mit Absicht
+  ignoriert werden. Eine Meldung, die die Erweiterung nicht kennt, steht immer hier, auch eine, die nur so beginnt wie
+  eine bekannte Auskunft. Ist nichts zu prüfen, steht dort „Nichts zu prüfen: …“, und die Zahl im Kopf ist 0.
 - **Auskunft zum Lauf** (zugeklappt, ohne Zahl): Zählerstände und Hinweise, um die sich niemand kümmern muss. Die
   Zahlen je Bereich (Personen mit Diensten ohne den Bereich aus Gruppen und umgekehrt, Personen mit keinem Dienst in
   einer Schicht des Bereichs, Spitze des Bedarfs und gezählte Dienste) stehen als eine Tabelle, die übrigen Hinweise
   darunter, mit einer Suche und Filtern nach ihrer Art (dem ersten Wort) und nach dem Bereich; der Bereich filtert
-  auch die Tabelle.
+  auch die Tabelle. Bei jedem Lauf steht dort „Stundenkonto und offene Ersatzruhetage werden aus SP5 nicht übernommen
+  (0)“: Beides kommt nicht aus dem Ordner, man trägt es in Dispofold bei der Person ein. Steht in dieser Zeile eine
+  andere Zahl als 0, kommt sie unter **Zu prüfen**.
 
 Oben im Bericht stehen die übrigen Zahlen des Laufs: Dienste, Bedarfsregeln, Berichtszeilen und Zeilen der
 Korrekturdatei. Meldungen nennen nur Ids, Codes und Anzahlen, nie Namen. Die Datei `warnings.txt` im Ergebnis-ZIP

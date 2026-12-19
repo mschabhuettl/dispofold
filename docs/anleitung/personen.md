@@ -156,7 +156,10 @@ Formular. Offene Monate, die eine Änderung betrifft, zeigen danach „Plan vera
 Was in die Korrekturdatei kommt: Wochenstunden, Bereiche, Stundenkonto, Ersatzruhe, Eintritt und Austritt,
 gewohnte Verteilung, Familienregeln und Einschränkungen. Nicht dorthin kommen neu angelegte Personen und
 geänderte Namen und Kürzel; sie trägt man im Quellsystem nach (siehe
-[Daten und Korrekturdatei](daten.md#neuer-datensatz-änderungen-aus-dispofold-behalten)).
+[Daten und Korrekturdatei](daten.md#neuer-datensatz-änderungen-aus-dispofold-behalten)). Vorname, Nachname und
+Kürzel einer Person sowie der Name eines Bereichs kommen bei jeder Übernahme aus dem Quellsystem: Eine Änderung in
+Dispofold übersteht die nächste Übernahme nicht, auch nicht mit **Änderungen aus Dispofold behalten** (dessen
+Vorschau nennt sie unter „Nicht übernommen“). Solche Änderungen also im Quellsystem machen.
 
 ## Bereiche aller Personen
 

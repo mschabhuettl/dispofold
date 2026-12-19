@@ -229,6 +229,34 @@ class Sp5NewAreaRunTest {
     }
 
     @Test
+    void aDemandEnteredInDispofoldNoLongerStaysOnceACorrectionsFileWithoutItIsLoaded() throws Exception {
+        ObjectNode s = (ObjectNode) mapper.readTree(given().get("/api/plugins/sp5/einstellungen").then().statusCode(200)
+                .extract().asString());
+        ((ObjectNode) s.get("options")).put("newAreaMonths", 0);
+        given().contentType(ContentType.JSON).body(s).put("/api/plugins/sp5/einstellungen").then().statusCode(200);
+        String run = "{\"month\":\"2027-01\",\"to\":null}";
+        JsonNode first = post("lauf", run);
+        given().contentType(ContentType.JSON).body(((ObjectNode) first.path("request").deepCopy())
+                .put("run", first.path("id").asText())).post("/api/import/plugin/sp5?replace=true").then().statusCode(200);
+        given().contentType(ContentType.JSON).header("If-Match", String.valueOf(revision()))
+                .body(Map.of("areaId", "DR", "days", List.of("MON", "TUE", "WED", "THU", "FRI"), "from", "07:00",
+                        "to", "19:00", "min", 1))
+                .post("/api/dataset/demand").then().statusCode(200);
+        // the next run and its import apply and keep it
+        JsonNode second = post("lauf", run);
+        assertThat(second.path("counts").path("areasWithoutDemand").asInt()).isZero();
+        given().contentType(ContentType.JSON).body(((ObjectNode) second.path("request").deepCopy())
+                .put("run", second.path("id").asText())).post("/api/import/plugin/sp5?replace=true").then().statusCode(200);
+        // a corrections file without Disposition loaded under Daten replaces the corrections the last import applied:
+        // the next run names the area without minimum demand again (the texts say so)
+        given().contentType(ContentType.JSON).body("{\"format\": \"dispofold/corrections\", \"version\": 2, \"people\": {}}")
+                .put("/api/data/corrections/loaded").then().statusCode(200);
+        JsonNode third = post("lauf", run);
+        assertThat(third.path("counts").path("areasWithoutDemand").asInt()).isEqualTo(1);
+        assertThat(report().path("areasWithoutDemand").get(0).path("areaId").asText()).isEqualTo("DR");
+    }
+
+    @Test
     void anotherMaximumInARuleOfAnAreaWithDemandFromTheSourceStaysAtTheNextRunAndImport() throws Exception {
         ObjectNode s = (ObjectNode) mapper.readTree(given().get("/api/plugins/sp5/einstellungen").then().statusCode(200)
                 .extract().asString());
@@ -280,23 +308,57 @@ class Sp5NewAreaRunTest {
     void aMonthBeforeTheFirstPlanningMonthWithoutDutiesIsNamedWithTheMonthToChoose() throws Exception {
         // the folder has duties through December 2026: January 2027 follows the last planned month
         assertThat(post("lauf", "{\"month\":\"2027-01\",\"to\":null}").path("previousMonth").isNull()).isTrue();
-        // February: January has no duty, so it is not planned yet in the folder and is the month to choose
+        // February: January has no duty, so it is not planned yet in the folder and is the month to choose, with the
+        // median the folder's months are measured by (as the step Monat einlesen counts them)
+        long median = mapper.readTree(given().get("/api/plugins/sp5/monate").then().statusCode(200).extract().asString())
+                .path("median").asLong();
+        assertThat(median).isPositive();
         assertThat(post("lauf", "{\"month\":\"2027-02\",\"to\":null}").path("previousMonth")).isEqualTo(
-                mapper.readTree("{\"month\": \"2027-01\", \"duties\": 0, \"suggested\": \"2027-01\"}"));
+                mapper.readTree("{\"month\": \"2027-01\", \"duties\": 0, \"median\": " + median
+                        + ", \"suggested\": \"2027-01\"}"));
         // March: January and February empty, the month after December is the one to choose
         assertThat(post("lauf", "{\"month\":\"2027-03\",\"to\":null}").path("previousMonth")).isEqualTo(
-                mapper.readTree("{\"month\": \"2027-02\", \"duties\": 0, \"suggested\": \"2027-01\"}"));
+                mapper.readTree("{\"month\": \"2027-02\", \"duties\": 0, \"median\": " + median
+                        + ", \"suggested\": \"2027-01\"}"));
     }
 
     @Test
-    void theCodesOfTheFolderGiveItsDutiesPerMonthAndTheNextOpenMonth() throws Exception {
-        JsonNode codes = post("zuordnung/codes", Sp5NewAreaTest.MAPPING);
+    void theMonthBeforeAndTheEmptyMonthsOfTheHistoryAreNamedWhateverTheMonthsOfHistory() throws Exception {
+        // one month of history, February: its only month of history, January, is empty and not planned
+        ObjectNode s = (ObjectNode) mapper.readTree(given().get("/api/plugins/sp5/einstellungen").then().statusCode(200)
+                .extract().asString());
+        ((ObjectNode) s.get("options")).put("historyMonths", 1).put("newAreaMonths", 0);
+        given().contentType(ContentType.JSON).body(s).put("/api/plugins/sp5/einstellungen").then().statusCode(200);
+        JsonNode february = post("lauf", "{\"month\":\"2027-02\",\"to\":null}");
+        assertThat(february.path("previousMonth").path("suggested").asText()).isEqualTo("2027-01");
+        assertThat(february.path("emptyHistory")).isEqualTo(mapper.readTree("[\"2027-01\"]"));
+        // twelve months of history before June 2026: the folder's duties begin in January 2026, so June to December
+        // 2025 are empty; the month before is planned
+        ((ObjectNode) s.get("options")).put("historyMonths", 12);
+        given().contentType(ContentType.JSON).body(s).put("/api/plugins/sp5/einstellungen").then().statusCode(200);
+        JsonNode june = post("lauf", "{\"month\":\"2026-06\",\"to\":null}");
+        assertThat(june.path("previousMonth").isNull()).isTrue();
+        assertThat(june.path("emptyHistory")).isEqualTo(mapper.readTree(
+                "[\"2025-06\", \"2025-07\", \"2025-08\", \"2025-09\", \"2025-10\", \"2025-11\", \"2025-12\"]"));
+        // the month after the last planned one with a full history: nothing empty
+        assertThat(post("lauf", "{\"month\":\"2027-01\",\"to\":null}").path("emptyHistory").isEmpty()).isTrue();
+    }
+
+    @Test
+    void theMonthsOfTheFolderGiveItsDutiesPerMonthThePlannedOnesAndTheNextOpenMonth() throws Exception {
+        JsonNode months = mapper.readTree(given().get("/api/plugins/sp5/monate").then().statusCode(200).extract()
+                .asString());
         // every day of 2026 two duties of Annahme, from September two of Disposition on weekdays
-        assertThat(codes.path("months").size()).isEqualTo(12);
-        assertThat(codes.path("months").path("2026-01").asInt()).isEqualTo(62);
-        assertThat(codes.path("months").path("2026-12").asInt()).isEqualTo(62 + 2 * 22);
+        assertThat(months.path("months").size()).isEqualTo(12);
+        assertThat(months.path("months").path("2026-01").asInt()).isEqualTo(62);
+        assertThat(months.path("months").path("2026-12").asInt()).isEqualTo(62 + 2 * 22);
+        assertThat(months.path("planned").size()).isEqualTo(12);
         // planned through December: January 2027 is the next open month
-        assertThat(codes.path("nextOpen").asText()).isEqualTo("2027-01");
+        assertThat(months.path("nextOpen").asText()).isEqualTo("2027-01");
+        // the codes of the mapping no longer read the duty tables
+        JsonNode codes = post("zuordnung/codes", Sp5NewAreaTest.MAPPING);
+        assertThat(codes.has("months")).isFalse();
+        assertThat(codes.has("nextOpen")).isFalse();
     }
 
     /** The duties of an area in the history: the sum over its report rows Bedarf. */

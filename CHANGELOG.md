@@ -12,25 +12,47 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   heruntergeladenes dmg bis 0.58.0: Dispofold nach „Programme“ ziehen und im Terminal
   `xattr -dr com.apple.quarantine /Applications/Dispofold.app`.
 - Import aus dem alten Planungsprogramm (Erweiterung): Bereiche ohne Mindestbedarf stehen im Ergebnis beim Namen,
-  auch in der Kurzform, mit dem Grund und den Wegen: so lassen und von Hand einteilen, nach dem Übernehmen den Bedarf
-  unter Stammdaten → Bedarf eintragen (er bleibt bei jeder weiteren Übernahme, und der Bereich bekommt dann keinen
-  Bedarf mehr aus dem Einlesen) oder den Bereich aus der Zuordnung nehmen; die Option „Bedarf“ erst zuletzt, denn
-  sie ändert den Bedarf aller Bereiche außer den in Dispofold geänderten.
-  Der Bericht listet diese Bereiche mit der Zahl ihrer Dienste in der Historie.
-- Import aus dem alten Planungsprogramm (Erweiterung): Der Schritt Monat einlesen schlägt den nächsten offenen Monat
-  vor, den Monat nach dem letzten im Quellordner fertig geplanten. Liegt der gewählte Monat in der Vergangenheit oder
-  hat er im Quellordner schon Dienste, sagt der Schritt, dass Einlesen ihn nachplant und Bereiche, die es damals noch
-  nicht gab, keinen Bedarf haben; verboten ist es nicht.
-- Import aus dem alten Planungsprogramm (Erweiterung): Hat der Monat vor dem ersten Planungsmonat im Quellordner keine
-  oder fast keine Dienste, sagt das Ergebnis, dass er dort wohl noch nicht geplant ist, und nennt den Monat nach dem
-  letzten fertig geplanten als ersten Planungsmonat.
+  auch in der Kurzform, mit dem Grund (nach den gezählten Diensten: Dienste auf Schichten, die nicht übernommen
+  werden, zählen nicht) und den Wegen: zuerst die Zuordnung prüfen, so lassen und von Hand einteilen, nach dem
+  Übernehmen den Bedarf unter Stammdaten → Bedarf eintragen (er bleibt bei jeder weiteren Übernahme, bis eine
+  Korrekturdatei ohne ihn geladen wird, und der Bereich bekommt so lange keinen Bedarf aus dem Einlesen) oder den Bereich samt seinen Regeln aus der Zuordnung nehmen; die
+  Option „Bedarf“ erst zuletzt, denn sie ändert den Bedarf aller Bereiche außer den in Dispofold geänderten.
+  Der Bericht listet diese Bereiche mit der Zahl ihrer gezählten Dienste in der Historie.
+- Import aus dem alten Planungsprogramm (Erweiterung): Der Schritt Monat einlesen zeigt die Dienste je Monat im
+  Quellordner (die letzten 6 Monate, die späteren bis zum letzten mit Diensten und jeden noch späteren mit Diensten);
+  als geplant zählt ein Monat mit mindestens der Hälfte des Medians der letzten 12 Monate mit Diensten bis heute, ein
+  Monat darunter steht mit seiner Zahl und „weniger als die Hälfte von …“. Haben bis heute weniger als 3 Monate
+  Dienste, rechnet der Median mit den letzten 12 Monaten mit Diensten, auch den späteren; hat der Ordner insgesamt
+  weniger als 3 Monate mit Diensten, stehen nur die Zahlen da. Vorbelegt bleibt der Monat nach dem letzten in
+  Dispofold abgeschlossenen, ohne abgeschlossenen Monat der gewählte; ist er auch der
+  Monat nach dem letzten im Quellordner geplanten, liegt vom Monat vor dem heutigen bis 12 Monate danach und ist in
+  Dispofold nicht schon geplant, sagt der Schritt „Vorbelegt ist …“. Diese Monate sind immer wählbar. Liegt der gewählte Monat in der Vergangenheit oder ist er im Quellordner schon
+  geplant, sagt der Schritt, dass Einlesen ihn in Dispofold plant und Bereiche, die es damals noch nicht gab, keinen
+  Bedarf haben; ist sein Monat davor noch nicht geplant, sagt er das auch; hat er in Dispofold schon Eingaben oder
+  einen Plan, sagt er, dass Übernehmen seine Eingaben ersetzt, auch mit „Änderungen aus Dispofold behalten“.
+  Den Monat nach dem letzten im Quellordner geplanten nennt er nur, wenn er wählbar und in Dispofold weder geplant
+  noch abgeschlossen ist. Verboten ist es nicht.
+- Hilfe zu „Änderungen aus Dispofold behalten“: Das Häkchen behält Änderungen an Personen, Einschränkungen und Bedarf,
+  keine Eingaben eines Monats; übernimmt man einen schon übernommenen Monat noch einmal, kommen diese neu aus der
+  Quelle (#111).
+- Import aus dem alten Planungsprogramm (Erweiterung): Hat der Monat vor dem ersten Planungsmonat im Quellordner
+  weniger als die Hälfte der Dienste eines üblichen Monats (des Medians der letzten 12 Monate mit Diensten bis heute), während
+  ein früherer Monat geplant ist, sagt das Ergebnis, dass er im Quellordner wohl noch
+  nicht ganz geplant ist, nennt den Monat nach dem letzten geplanten als ersten Planungsmonat und sagt dann nicht,
+  der Lauf sehe in Ordnung aus; einen in Dispofold schon geplanten oder abgeschlossenen Monat und einen Monat weit
+  weg von heute empfiehlt es nicht. Das gilt unabhängig von „Monate Historie“. Liegen Monate der Historie ohne Dienste im
+  Quellordner (etwa vor seinem ersten Monat mit Diensten), nennt der Kasten zu Bereichen ohne Mindestbedarf sie mit
+  dem Weg, „Monate Historie“ zu kürzen.
 - Import aus dem alten Planungsprogramm (Erweiterung), geändertes Verhalten für neue Installationen: Die Option
   „Bereiche ohne Dienst in den letzten … Monaten nur von Hand“ steht neu auf 6 statt 3 Monaten. Gespeicherte
-  Einstellungen behalten ihren Wert (jedes Speichern legt alle Optionen ab): Wo schon gespeichert wurde, bleibt es bei
-  3, bis jemand die Option ändert.
+  Einstellungen behalten ihren Wert: Wo Ordner, Zuordnung oder Optionen der Erweiterung schon einmal gespeichert
+  wurden, bleibt es bei 3, bis jemand die Option ändert, auch wenn ein Programm beim Speichern nur einen
+  Teil der Optionen schickt.
 - Import aus dem alten Planungsprogramm (Erweiterung): Die Meldungen eines Einlesens stehen im Ergebnis getrennt. Unter
   „Zu prüfen“ steht nur, worum sich jemand kümmern muss (etwa Schichten mit Diensten ohne Regel, Schichten über 12
-  Stunden, Personen ohne Bereich), und nur das zählt die Zahl im Kopf; ist nichts zu prüfen, sagt die Klappe das.
+  Stunden, Personen ohne Bereich, ein Tag ohne Bedarf im Quellsystem, nicht übernommene Einschränkungen nur für
+  Feiertage und halbe Feiertage), und nur das zählt die Zahl im Kopf; ist nichts zu prüfen, sagt die Klappe das. Eine
+  unbekannte Meldung steht immer dort.
   Zählerstände und Hinweise stehen zugeklappt unter „Auskunft zum Lauf“, die Zahlen je Bereich als eine Tabelle.
   Die Meldungen selbst und die Datei warnings.txt im Ergebnis-ZIP bleiben unverändert.
 

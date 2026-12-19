@@ -191,13 +191,16 @@ export function mappingErrors(m) {
   return errors;
 }
 
+// invented: the duties per month of the folder, planned through December 2026 (a few entered ahead in January), as
+// GET monate counts them (planned: at least half the median of the last 12 months with duties)
+const FOLDER_MONTHS = { months: { '2026-10': 790, '2026-11': 800, '2026-12': 812, '2027-01': 6 }, planned: ['2026-10', '2026-11', '2026-12'],
+  median: 795, ahead: false, nextOpen: '2027-01' };
+
 function codes(m) {
   const list = (k) => (object(m) && Array.isArray(m[k]) ? m[k] : []);
   const rule = (k, value) => list(k).findIndex((r) => object(r) && matches(r.match, value));
   const pattern = (k, value) => list(k).findIndex((p) => matches(p, value));
   return {
-    // invented: the duties per month of the folder, planned through December 2026 (a few entered ahead in January)
-    months: { '2026-10': 790, '2026-11': 800, '2026-12': 812, '2027-01': 6 }, nextOpen: '2027-01',
     errors: mappingErrors(m),
     shifts: FOLDER.shifts.map((s) => {
       const ignored = pattern('ignoreShifts', s.code);
@@ -403,15 +406,21 @@ export function mock() {
         counts: { people: 150, areas: 2, shifts: 5, demandRules: 17, duties: 812, previousDuties: 40, absences: 300,
           warnings: warningsOf(x).length, reportRows: ROWS.length, corrections: ROWS.filter((r) => r.pruefung === 'korrektur').length,
           // invented: demand from SP5 leaves both areas without minimum demand, one month of history one of them
-          areasWithoutDemand: x.request.options.demand === 'sp5' ? 2 : x.request.options.historyMonths === 1 ? 1 : 0 },
+          areasWithoutDemand: x.request.options.demand === 'sp5' ? 2 : [1, 15].includes(x.request.options.historyMonths) ? 1 : 0 },
         corrections: true };
       // invented: with 18 months of history, Disposition is new in the last months (no minimum before)
       const o = x.request.options;
       newAreas = o.demand === 'history' && o.historyMonths === 18 && o.newAreaMonths > 0
         ? [{ areaId: 'DR', name: 'Disposition', days: ['MON', 'TUE', 'WED', 'THU', 'FRI'], months: o.newAreaMonths, taken: o.newAreaDemand }] : [];
       if (newAreas.length && !o.newAreaDemand) Object.assign(run.counts, { areasWithoutDemand: 1, newAreasWithoutDemand: 1 });
-      // invented: the folder is planned through January 2027, so March has a month before it without duties
-      run.previousMonth = x.request.month === '2027-03' ? { month: '2027-02', duties: 4, suggested: '2027-02' } : null;
+      // invented: the folder is planned through December 2026 (FOLDER_MONTHS), so March has a month before it without duties
+      run.previousMonth = x.request.month === '2027-03' ? { month: '2027-02', duties: 0, median: 800, suggested: '2027-01' } : null;
+      // the months of the history without duties in FOLDER_MONTHS (with 15 months before January 2027: October 2025 to September 2026)
+      run.emptyHistory = Array.from({ length: o.historyMonths }, (_, i) => {
+        const [y, m] = x.request.month.split('-').map(Number);
+        const d = new Date(Date.UTC(y, m - 1 - o.historyMonths + i, 1));
+        return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+      }).filter((month) => !FOLDER_MONTHS.months[month]);
       // by name with their duties in the history (the rows Bedarf): both areas, or Disposition alone
       const duties = (id) => ROWS.filter((r) => r.pruefung === 'bedarf' && r.bereich === id).reduce((n, r) => n + Number(r.dienste_historie), 0);
       withoutDemand = MAPPING.areas.slice(MAPPING.areas.length - run.counts.areasWithoutDemand).map((a) => ({ areaId: a.id, name: a.name, duties: duties(a.id) }));
@@ -429,6 +438,7 @@ export function mock() {
     }
     if (is('POST', 'zuordnung/pruefen')) return ok({ errors: mappingErrors(body) });
     if (is('POST', 'zuordnung/codes')) return settings.root ? ok(codes(body)) : error(400, 'plugin.sp5.noFolder', {}, 'Der Ordner fehlt');
+    if (is('GET', 'monate')) return settings.root ? ok(FOLDER_MONTHS) : error(400, 'plugin.sp5.noFolder', {}, 'Der Ordner fehlt');
     if (path === 'vergleich' && (method === 'GET' || method === 'POST')) {
       if (!run) return noRun();
       const corrections = query?.get('korrekturen') !== 'false';

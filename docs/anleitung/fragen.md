@@ -73,7 +73,9 @@ Schritt für Schritt mit Bildern: [Ein Monat Schritt für Schritt](beispiel.md#8
 
 **Ich habe in Dispofold etwas geändert. Was passiert bei der nächsten Übernahme?** Mit dem Häkchen **Änderungen aus
 Dispofold behalten** bleiben Änderungen an Personen, Einschränkungen und Bedarf erhalten. Damit sie dauerhaft
-bleiben, die [Korrekturdatei](daten.md#korrekturdatei) an das Exportprogramm geben.
+bleiben, die [Korrekturdatei](daten.md#korrekturdatei) an das Exportprogramm geben. Eingaben eines Monats
+(Abwesenheiten, Wünsche, Vorgaben) behält das Häkchen nicht: Übernimmt man einen schon übernommenen Monat noch
+einmal, kommen sie neu aus der Quelle.
 
 **Jemand ist ausgeschieden. Wie wird er nicht mehr geplant?** Den **Austritt** im Formular der Person eintragen.
 Fehlt der Austritt im Quellsystem und lässt sich die Person nicht entfernen, **Aus dem Quellsystem nicht mehr
