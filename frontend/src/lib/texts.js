@@ -570,7 +570,7 @@ export const TEXTS = {
   'help.figure.hoursViewer': 'Stunden der geplanten Dienste im Monat. Soll: die vertraglichen Stunden des Monats aus Wochenstunden und Arbeitstagen.',
   'help.figure.plannedHours': 'Stunden der geplanten Dienste im Monat, ohne angerechnete Abwesenheiten.',
   'help.figure.monthHours': 'Soll: Stunden laut Vertrag. Gutgeschrieben: eingetragene Abwesenheiten und Ersatzruhe. Erwartet abwesend: Abwesenheitsstunden im Schnitt der bis zu zwölf Monate davor, weniger der schon eingetragenen; fehlt, wenn die Historie keine Abwesenheitsstunden hat. Verfügbar: was vom Soll für Dienste bleibt. Nur zur Auskunft, die Planung rechnet damit nicht.',
-  'help.figure.expectedApprox': '„Ungefähr“: Eingelesene Monate zählen Abwesenheiten wie heute mit Wochenstunden / 5 je Werktag; Abwesenheiten mit Uhrzeit (Zeitspannen) zählen noch nicht. Die Gutschrift je Art kommt mit 0.60.0.',
+  'help.figure.expectedApprox': '„Ungefähr“: Eingelesene Monate zählen Abwesenheiten wie heute mit Wochenstunden / 5 je Werktag; Abwesenheiten mit Uhrzeit (Zeitspannen) zählen noch nicht, Dienste auf ignorierten Schichten auch nicht (der Monatsabschluss zählt sie). Wochenstunden sind die heutigen aus dem Einlesen. Die Gutschrift je Art kommt mit 0.60.0.',
   'help.figure.expectedApproxLabel': 'Warum ungefähr?',
   'help.figure.accountBefore': 'Stundenkonto zu Beginn des Monats: der Stand nach dem abgeschlossenen Vormonat, sonst der Stand aus den Personendaten. Plus: mehr gearbeitet als vereinbart.',
   'help.figure.accountAfter': 'Stundenkonto nach diesem Plan: vorher plus geplante und angerechnete Stunden, minus Soll und minus Stunden, die vom Konto gehen.',

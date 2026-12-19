@@ -64,7 +64,8 @@ Tage und die Historie (siehe [Was die Zahlen bedeuten](zahlen.md#die-seite-einer
   zu zwölf Monaten davor, weniger der schon eingetragenen. Die Zahl kommt aus der Historie: Der Monatsabschluss
   schreibt sie, ein Import kann sie mitbringen. Ohne solche Monate fehlt sie. Solange eingelesene Monate darin
   zählen, steht „erwartet abwesend (ungefähr)“ mit dem Knopf „Warum ungefähr?“: Der Import zählt die Abwesenheiten
-  wie heute mit Wochenstunden / 5 je Werktag, Abwesenheiten mit Uhrzeit (Zeitspannen) noch nicht. „Für Dienste verfügbar“ ist, was vom Soll
+  wie heute mit Wochenstunden / 5 je Werktag, Abwesenheiten mit Uhrzeit (Zeitspannen) und Dienste auf ignorierten
+  Schichten noch nicht, mit den Wochenstunden beim Einlesen. „Für Dienste verfügbar“ ist, was vom Soll
   bleibt, wenn man beides abzieht. Die Zeile ist nur zur Auskunft, die Planung rechnet damit nicht.
 - **Stundenkonto vorher** und **Stundenkonto danach:** der Stand zu Beginn des Monats (nach dem abgeschlossenen
   Vormonat, sonst aus den Personendaten) und nach diesem Plan.
