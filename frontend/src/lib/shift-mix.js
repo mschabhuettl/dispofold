@@ -104,6 +104,8 @@ const MIN_HISTORY_DUTIES = 10;
 
 /** Months of the habits when the rules have none (backend Rules.DEFAULT_HABIT_MONTHS). */
 export const DEFAULT_HABIT_MONTHS = 4;
+/** Share of the duties that makes a length usual when the rules have none (backend Rules.DEFAULT_USUAL_LENGTH_PERCENT). */
+export const DEFAULT_USUAL_LENGTH_PERCENT = 25;
 
 /**
  * The part of a duty history { shifts, hours, months: { "2026-09": { shifts, hours } } } the rules of usual shifts and
@@ -134,19 +136,23 @@ export function recentHistory(dutyHistory, month, count) {
 /**
  * What the rules of usual shifts and lengths make of a person's duty history { hours: { "10.0": n } }: intro, the
  * sentence above the table, and unusual, the length classes that cost (null without any duty). Short says whether the
- * whole history has fewer than the minimum of duties; by default this history's own count decides.
+ * whole history has fewer than the minimum of duties; by default this history's own count decides. Percent: the share of
+ * the duties a length class needs to be usual (backend DutyHistory#lengthClasses; not for a short history).
  */
-export function habitNotes(dutyHistory, short) {
+export function habitNotes(dutyHistory, short, percent = DEFAULT_USUAL_LENGTH_PERCENT) {
   const byHours = Object.entries(dutyHistory?.hours ?? {}).filter(([, n]) => n > 0);
   const total = byHours.reduce((sum, [, n]) => sum + n, 0);
   if (total === 0) return { intro: t('people.habit.noDuties'), unusual: null };
-  const worked = new Set(byHours.map(([hours]) => lengthClass(Number(hours))));
-  const longest = Math.max(-1, ...worked);
+  const byClass = new Map();
+  for (const [hours, n] of byHours) byClass.set(lengthClass(Number(hours)), (byClass.get(lengthClass(Number(hours))) ?? 0) + n);
+  const longest = Math.max(-1, ...byClass.keys());
+  const usual = (i) => byClass.has(i) && 100 * byClass.get(i) >= percent * total;
   const few = short ?? total < MIN_HISTORY_DUTIES;
   const classes = [t('people.habit.class0'), t('people.habit.class1'), t('people.habit.class2'), t('people.habit.class3')]
-    .filter((_, i) => (few ? i > longest : !worked.has(i))).join(', ') || t('people.habit.none');
+    .filter((_, i) => (few ? i > longest : !usual(i))).join(', ') || t('people.habit.none');
   return {
     intro: few ? t('people.habit.tooFew', { duties: total, min: MIN_HISTORY_DUTIES }) : t('people.habit.intro', { duties: total }),
-    unusual: few ? t('people.habit.longer', { classes }) : t('people.habit.unusual', { classes }),
+    unusual: few ? t('people.habit.longer', { classes })
+      : percent > 0 ? t('people.habit.rare', { classes, percent }) : t('people.habit.unusual', { classes }),
   };
 }
