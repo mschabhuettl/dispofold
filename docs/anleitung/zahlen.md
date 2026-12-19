@@ -26,6 +26,10 @@ Die Zeile sagt ein Urteil mit einer Zahl, mehr nicht:
    [Plan veraltet](begriffe.md#plan-veraltet).
 3. **Kennzahlen und Hinweise unter „Prüfen“:** Die Zahlen, die sagen, wie gut der Plan ist, stehen nicht hier,
    sondern unter **Prüfen**, siehe [unten](#prüfen).
+4. **Stunden:** die Summen über alle Personen, wie auf den Personenseiten (Soll, gutgeschrieben, erwartet
+   abwesend, verfügbar, geplant), dazu der **Bedarf**: die Personenstunden des Mindestbedarfs der Tage des Monats.
+   Liegt der Bedarf über „verfügbar“, reicht das Soll nach den erwarteten Abwesenheiten nicht, und die Planung plant
+   über dem Soll. Nur zur Auskunft und nur für die Planung; die Zeile erscheint, sobald der Monat geplant ist.
 
 ![Die Zeile über dem Plan mit offenen Diensten](../screenshots/statuszeile-offen.png)
 

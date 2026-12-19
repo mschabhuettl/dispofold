@@ -237,6 +237,14 @@ Einstellung zählt zum Stand, nach dem ein Plan veraltet, nur in einem Dezember 
 kein Ersatztag offen war) und `freeDaysEarnedInMonth` (solche Tage an oder nach einem im selben Dezember erworbenen
 Ersatztag, der erst ab dem Folgemonat abbaubar ist); sie fehlen, wo sie nicht gelten.
 
+Ab 0.59.0, optional: `HistoryEntry.absenceHours` (Stunden, die eingetragene Abwesenheiten im Monat gutschreiben; der
+Monatsabschluss schreibt sie, auch 0; fehlt sie im Import, gilt der Wert aus dem abgeschlossenen Plan desselben
+Monats). `PersonStats` hat dazu `absenceHours` (der Teil von `creditedHours` aus eingetragenen Abwesenheiten, ohne
+geplante Ersatzruhe) und `expectedAbsenceHours` (der Schnitt von `absenceHours` in den bis zu zwölf Historienmonaten
+vor dem Monat, weniger `absenceHours` des Monats, mindestens 0; fehlt ohne solche Monate). `PlanAnalysis` hat
+`demandHours` (Personenstunden des Mindestbedarfs der Tage des Monats). Alle drei sind nur zur Auskunft, die Planung
+rechnet nicht damit; die Rolle „nur lesen“ bekommt `absenceHours` und `expectedAbsenceHours` nicht.
+
 ## Planungsmonate
 
 | Methode | Pfad | Antwort |

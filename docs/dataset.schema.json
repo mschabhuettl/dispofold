@@ -263,7 +263,8 @@
               "hours": { "type": "number", "exclusiveMinimum": 0, "maximum": 24 }
             }
           }
-        }
+        },
+        "absenceHours": { "type": ["number", "null"], "minimum": 0 }
       }
     },
     "period": {
