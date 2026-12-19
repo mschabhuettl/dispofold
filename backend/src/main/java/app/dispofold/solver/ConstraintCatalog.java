@@ -109,7 +109,8 @@ public final class ConstraintCatalog {
      * counts differently or the default of a rule parameter changes (those are stored as null), so that planned months
      * show stale. 1: 0.34, after the short-history length rule of 0.33. 2: 0.59, a length is usual only with a share
      * of the recent duties (Rules#usualLengthPercent), and one the recent months had rarely costs half of one they did
-     * not have.
+     * not have; also the hours of a duty outside every demand window count above the minimum, and a shift almost never
+     * worked is left to planners where a usual one covers its demand (same release, one step).
      */
     public static final int RULES_VERSION = 2;
     /** The version of the stored weights that the current defaults belong to (8: 0.59, personLengths halved). */
