@@ -20,11 +20,10 @@ stehen dort mit ihren Wochentagen, etwa „1 neuer Bereich mit Diensten erst sei
 Über dem Ergebnis steht „Zuerst ansehen:“ mit dem Übrigen: Zeilen mit rotem Hinweis (eine ungültige Korrektur oder eine
 fehlende Person) und neue Bereiche, deren Bedarf aus den letzten Monaten kommt („Bedarf aus den Diensten seit 3 Monaten
 für 1 neuen Bereich: …“), danach die Zahl der Meldungen unter **Zu prüfen**. Solange etwas blockiert, heißt es nie, dass alles in Ordnung ist. Gibt
-es nichts davon und ist der Monat vor dem ersten Planungsmonat im Ordner geplant, heißt es „Der Lauf sieht in Ordnung
-aus“. Der Abschnitt **Neue Bereiche** über der Suche listet die
+es nichts davon und nennt das Ergebnis keinen ungeplanten Monat davor, heißt es „Der Lauf sieht in Ordnung aus“. Der Abschnitt **Neue Bereiche** über der Suche listet die
 neuen Bereiche, der Abschnitt **Bereiche ohne Mindestbedarf** alle Bereiche ohne Mindestbedarf (neue auch) mit der Zahl
-ihrer gezählten Dienste in der Historie: 0 heißt, dort war in den Monaten der Historie nie jemand eingeteilt (auch, wenn seine Schichten nicht
-übernommen werden), eine kleine Zahl, selten (ohne Historie steht „–“). In der CSV-Datei stehen beide nicht.
+ihrer gezählten Dienste in der Historie: 0 heißt, in den Monaten der Historie wurde dort kein Dienst gezählt (auch,
+wenn seine Schichten nicht übernommen werden), eine kleine Zahl, selten (ohne Historie steht „–“). In der CSV-Datei stehen beide nicht.
 
 ## Suchen, filtern, sortieren
 

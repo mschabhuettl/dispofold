@@ -22,7 +22,7 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   in Dispofold schon geplant, sagt er, was ein zweites Übernehmen mit seinen Vorgaben und seinem Plan macht.
   Verboten ist es nicht.
 - Import aus dem alten Planungsprogramm (Erweiterung): Hat der Monat vor dem ersten Planungsmonat im Quellordner
-  weniger als die Hälfte der Dienste eines üblichen Monats (des Medians der letzten 12 Monate mit Diensten), während
+  weniger als die Hälfte der Dienste eines üblichen Monats (des Medians der letzten 12 Monate mit Diensten bis heute), während
   ein früherer Monat geplant ist, sagt das Ergebnis, dass er im Quellordner wohl noch
   nicht ganz geplant ist, nennt den Monat nach dem letzten geplanten als ersten Planungsmonat und sagt dann nicht,
   der Lauf sehe in Ordnung aus; einen in Dispofold schon geplanten oder abgeschlossenen Monat empfiehlt es nicht. Das gilt unabhängig von „Monate Historie“. Liegen Monate der Historie ohne Dienste im
