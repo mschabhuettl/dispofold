@@ -103,7 +103,7 @@ class Sp5TakeOverLossTest {
     void aRunAfterTheChangesTakenOverWithReplaceKeepsFieldsAndDemandAsCorrections() throws Exception {
         Hand hand = changePersonAndDemand();
         // the run applies the changes as corrections (host.corrections()), so the dataset taken over has them
-        // (predicted from CorrectionsService.java:73-77, Sp5Plugin.java:169-171)
+        // (CorrectionsService.effective, Sp5Plugin.inputs)
         importRun(post("lauf", RUN), "?replace=true").statusCode(200);
         assertThat(lost(hand)).as("person fields, demand areas").containsExactly(0, 0);
     }
@@ -112,7 +112,7 @@ class Sp5TakeOverLossTest {
     void aRunAfterTheChangesTakenOverWithKeepKeepsFieldsAndDemand() throws Exception {
         Hand hand = changePersonAndDemand();
         // the run has them already, and keep applies the same values once more
-        // (predicted from ImportResource.java:267-275 and 314-315)
+        // (ImportResource.kept and replaceLocked)
         importRun(post("lauf", RUN), "?keep=true").statusCode(200);
         assertThat(lost(hand)).as("person fields, demand areas").containsExactly(0, 0);
     }
@@ -122,10 +122,10 @@ class Sp5TakeOverLossTest {
         Hand hand = changeIdentityAndAreaName();
         importRun(post("lauf", RUN), "?replace=true").statusCode(200);
         // lost today: the corrections file cannot carry names (only a note), so the source's names come back
-        // (predicted from Corrections.java:223-226 and 510-511)
+        // (Corrections.diff and merge)
         assertThat(lost(hand)).as("person fields, demand areas").containsExactly(2, 0);
         // lost today as well: a changed area is only a note (corrections.master), the mapping's name comes back
-        // (predicted from Corrections.java:251)
+        // (Corrections.diff)
         assertThat(area(dataset(), "DR").path("name").asText()).isEqualTo("Disposition");
     }
 
@@ -134,8 +134,7 @@ class Sp5TakeOverLossTest {
         Hand hand = changeIdentityAndAreaName();
         JsonNode summary = mapper.readTree(importRun(post("lauf", RUN), "?keep=true").statusCode(200).extract()
                 .asString());
-        // nothing to carry over, only notes (predicted from Corrections.java:223-226, 251 and
-        // ImportResource.java:430-432)
+        // nothing to carry over, only notes (Corrections.diff, ImportResource.saveChecked)
         assertThat(summary.path("kept").asInt()).isZero();
         List<String> notes = new ArrayList<>();
         summary.path("notes").forEach(n -> notes.add(n.path("code").asText()));
@@ -150,7 +149,7 @@ class Sp5TakeOverLossTest {
         JsonNode earlier = post("lauf", RUN);
         Hand hand = changePersonAndDemand();
         // the corrections in effect are part of the run's fingerprint and changed since
-        // (predicted from Sp5Runs.java:350-352 and 377-380, Sp5Plugin.java:79-85)
+        // (Sp5Runs.check and fingerprint, Sp5Plugin.load)
         importRun(earlier, "?replace=true").statusCode(409).body("code", equalTo("plugin.sp5.staleRun"));
         assertThat(lost(hand)).as("person fields, demand areas").containsExactly(0, 0);
     }
@@ -160,8 +159,7 @@ class Sp5TakeOverLossTest {
         JsonNode earlier = post("lauf", RUN);
         Hand hand = changeIdentityAndAreaName();
         // lost today without a word of staleness: names give no correction, so the corrections in the run's
-        // fingerprint stay the same and the earlier run is still taken (predicted from Corrections.java:223-226,
-        // Sp5Runs.java:350-352)
+        // fingerprint stay the same and the earlier run is still taken (Corrections.diff, Sp5Runs.check)
         importRun(earlier, "?replace=true").statusCode(200);
         assertThat(lost(hand)).as("person fields, demand areas").containsExactly(2, 0);
         assertThat(area(dataset(), "DR").path("name").asText()).isEqualTo("Disposition");
