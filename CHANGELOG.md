@@ -3,6 +3,15 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## Unveröffentlicht
+
+- Windows-Setup: Fehlt die WebView2-Laufzeit (etwa unter Windows Server), installiert das Setup sie jetzt auch still
+  (`/S`, wie Chocolatey, winget und Softwareverteilung es starten) und ohne Adminrechte. Microsofts
+  WebView2-Bootstrapper liegt dafür im Setup (etwa 2 MB); der Bau prüft seine Signatur gegen Microsofts
+  Stammzertifikate. Bis 0.58.1 brach das stille Setup ohne WebView2 nach einer Sekunde mit dem Exit-Code 2 ab.
+  Gelingt die Installation von WebView2 nicht (keine Internetverbindung, eine Richtlinie verbietet es), endet das
+  Setup mit dem Exit-Code 3 und nennt den Grund auf der Konsole und in `%TEMP%\Dispofold-setup.log`.
+
 ## 0.58.1 (2026-12-19)
 
 - macOS: Das dmg ist jetzt ad hoc signiert, über das ganze Programm. Bis 0.58.0 trug nur die Programmdatei die

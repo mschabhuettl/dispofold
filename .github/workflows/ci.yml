@@ -552,7 +552,7 @@ jobs:
           SUDO=$(command -v sudo || true)
           "$GITHUB_WORKSPACE"/scripts/ci/apt-sources.sh
           $SUDO apt-get update -qq
-          $SUDO apt-get install -y -qq clang lld llvm nsis zip unzip
+          $SUDO apt-get install -y -qq clang lld llvm nsis zip unzip osslsigncode p7zip-full
           rustup target add x86_64-pc-windows-msvc
           cargo install --locked cargo-xwin --version 0.23.1
       - name: Setup and portable ZIP
@@ -577,7 +577,7 @@ jobs:
     permissions:
       contents: read
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
@@ -647,6 +647,118 @@ jobs:
           "left in ${dir}:"
           if (Test-Path $dir) { Get-ChildItem -Recurse $dir | ForEach-Object FullName } else { '(folder removed)' }
           if ((Test-Path $key) -or (Test-Path $dir)) { throw 'still installed after winget uninstall' }
+      - name: Silent install on a Windows without WebView2, as an administrator and as a standard user
+        # Windows Server has no WebView2 (the Chocolatey check runs there, as an administrator; winget installs as
+        # the user). The runner has WebView2: an uninstall is tried (on these images it refuses), then its
+        # registration, which the setup looks at, is removed before each install.
+        timeout-minutes: 20
+        shell: pwsh
+        run: |
+          $id = '{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          $keys = "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\$id", "HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients\$id",
+            "HKCU:\SOFTWARE\Microsoft\EdgeUpdate\Clients\$id"
+          foreach ($s in Get-ChildItem 'C:\Program Files (x86)\Microsoft\EdgeWebView\Application\*\Installer\setup.exe' -ErrorAction SilentlyContinue) {
+            $p = Start-Process -Wait -PassThru $s.FullName -ArgumentList '--uninstall', '--msedgewebview', '--system-level', '--force-uninstall'
+            "uninstall with $($s.FullName): exit code $($p.ExitCode)"
+          }
+          # removes the registration machine-wide and for the given user hive (HKCU of the runner or HKU\<sid>)
+          function Unregister([string[]]$also) {
+            $all = @($keys) + @($also | Where-Object { $_ })
+            foreach ($k in $all) { if (Test-Path $k) { Remove-Item $k -Recurse -Force; "registration removed: $k" } }
+            foreach ($k in $all) { if ((Get-ItemProperty $k -ErrorAction SilentlyContinue).pv) { throw "WebView2 still registered: $k" } }
+          }
+          # the registrations found, as key=version
+          function Registered([string[]]$also) {
+            (@($keys) + @($also | Where-Object { $_ }) | ForEach-Object {
+              $v = (Get-ItemProperty $_ -ErrorAction SilentlyContinue).pv; if ($v) { "$_=$v" } }) -join ' '
+          }
+          $fails = @()
+
+          Write-Host '--- as an administrator'
+          Unregister
+          $p = Start-Process -Wait -PassThru .\Dispofold-0.0.0-windows-setup.exe -ArgumentList '/S'
+          $dir = Join-Path $env:LOCALAPPDATA 'Dispofold'
+          "setup exit code $($p.ExitCode); WebView2 registered now: [$(Registered)]; program: $(Test-Path "$dir\dispofold.exe")"
+          if ($p.ExitCode -ne 0 -or -not (Registered) -or -not (Test-Path "$dir\dispofold.exe")) { $fails += 'administrator' }
+          if (Test-Path "$dir\uninstall.exe") {
+            Start-Process -Wait "$dir\uninstall.exe" -ArgumentList '/S'
+            for ($i = 0; $i -lt 120 -and (Test-Path "$dir\uninstall.exe"); $i++) { Start-Sleep 1 }
+          }
+
+          Write-Host '--- as a standard user'
+          # Windows Server without Edge has no Edge Update service, which could install WebView2 machine-wide for a
+          # standard user: stopped and disabled here, so the bootstrapper has to manage without
+          foreach ($s in 'edgeupdate', 'edgeupdatem') {
+            Stop-Service $s -Force -ErrorAction SilentlyContinue; Set-Service $s -StartupType Disabled -ErrorAction SilentlyContinue
+          }
+          Get-Service edgeupdate*, MicrosoftEdgeElevationService -ErrorAction SilentlyContinue | Format-Table -AutoSize Name, Status, StartType | Out-String | Write-Host
+          $user = 'dfnowv'
+          $pw = 'Df-' + [guid]::NewGuid().ToString('N') + '!a1'
+          $sec = ConvertTo-SecureString $pw -AsPlainText -Force
+          New-LocalUser -Name $user -Password $sec -AccountNeverExpires | Out-Null
+          Add-LocalGroupMember -Group 'Users' -Member $user
+          $work = 'C:\dfnowv'
+          New-Item -ItemType Directory $work | Out-Null
+          Copy-Item .\Dispofold-0.0.0-windows-setup.exe "$work\setup.exe"
+          icacls $work /grant "${user}:(OI)(CI)M" | Out-Null
+          $cred = New-Object System.Management.Automation.PSCredential(".\$user", $sec)
+          $sid = (New-Object Security.Principal.NTAccount($user)).Translate([Security.Principal.SecurityIdentifier]).Value
+          Set-Content "$work\install.ps1" @'
+          # the profile variables of the user's own profile, as a logon would set them
+          $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+          $prof = (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\$sid").ProfileImagePath
+          $env:USERPROFILE = $prof; $env:LOCALAPPDATA = "$prof\AppData\Local"; $env:APPDATA = "$prof\AppData\Roaming"
+          $env:TEMP = "$prof\AppData\Local\Temp"; $env:TMP = $env:TEMP
+          New-Item -ItemType Directory -Force $env:LOCALAPPDATA, $env:APPDATA, $env:TEMP | Out-Null
+          whoami /groups | Select-String 'Mandatory Label|Administrators'
+          $p = Start-Process C:\dfnowv\setup.exe -ArgumentList '/S' -Wait -PassThru
+          "setup exit code $($p.ExitCode)"
+          "program: $(Test-Path "$env:LOCALAPPDATA\Dispofold\dispofold.exe")"
+          '@
+          # the user's hive is loaded while its process runs (-LoadUserProfile); a first run creates the profile
+          $p = Start-Process powershell.exe -Credential $cred -LoadUserProfile -WorkingDirectory $work -Wait -PassThru `
+            -ArgumentList '-NoProfile', '-Command', 'exit 0'
+          $userKey = "Registry::HKEY_USERS\$sid\SOFTWARE\Microsoft\EdgeUpdate\Clients\$id"
+          Unregister @($userKey)
+          $p = Start-Process powershell.exe -Credential $cred -LoadUserProfile -WorkingDirectory $work -Wait -PassThru `
+            -RedirectStandardOutput "$work\install.out" -RedirectStandardError "$work\install.err" `
+            -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "$work\install.ps1"
+          $out = (Get-Content -Raw "$work\install.out", "$work\install.err" -ErrorAction SilentlyContinue) -join ''
+          Write-Host $out
+          # the hive may already be unloaded; then read the user's registry file
+          $reg = Registered @($userKey)
+          if (-not $reg) {
+            $prof = (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\$sid").ProfileImagePath
+            reg load "HKU\dfnowv" "$prof\NTUSER.DAT" 2>&1 | Out-Null
+            $reg = Registered @("Registry::HKEY_USERS\dfnowv\SOFTWARE\Microsoft\EdgeUpdate\Clients\$id")
+            [gc]::Collect(); reg unload "HKU\dfnowv" 2>&1 | Out-Null
+          }
+          "WebView2 registered now (machine or the user's): [$reg]"
+          if ($out -notmatch 'setup exit code 0' -or $out -notmatch 'program: True' -or -not $reg) { $fails += 'standard user' }
+
+          Write-Host '--- the bootstrapper fails (as without a connection), as an administrator'
+          # the setup must stop and say why: a line on the console and in Dispofold-setup.log in the temporary folder.
+          # Windows starts the "debugger" of Image File Execution Options in place of the bootstrapper: it ends with 1.
+          if (Test-Path "$dir\uninstall.exe") {
+            Start-Process -Wait "$dir\uninstall.exe" -ArgumentList '/S'
+            for ($i = 0; $i -lt 120 -and (Test-Path "$dir\uninstall.exe"); $i++) { Start-Sleep 1 }
+          }
+          $ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\MicrosoftEdgeWebview2Setup.exe'
+          New-Item -Force $ifeo | Out-Null
+          Set-ItemProperty $ifeo -Name Debugger -Value 'cmd.exe /c exit 1'
+          Unregister @($userKey)
+          $log = Join-Path ([IO.Path]::GetTempPath()) 'Dispofold-setup.log'
+          Remove-Item $log -ErrorAction SilentlyContinue
+          $p = Start-Process -Wait -PassThru .\Dispofold-0.0.0-windows-setup.exe -ArgumentList '/S' `
+            -RedirectStandardOutput "$env:RUNNER_TEMP\setup.out" -RedirectStandardError "$env:RUNNER_TEMP\setup.err"
+          Remove-Item $ifeo -Recurse
+          $console = (Get-Content -Raw "$env:RUNNER_TEMP\setup.out", "$env:RUNNER_TEMP\setup.err" -ErrorAction SilentlyContinue) -join ''
+          $written = Get-Content -Raw $log -ErrorAction SilentlyContinue
+          "setup exit code $($p.ExitCode); program: $(Test-Path "$dir\dispofold.exe")"
+          "console: [$console]"; "${log}: [$written]"
+          if ($p.ExitCode -ne 3) { $fails += "exit code $($p.ExitCode), not 3, without WebView2" }
+          if ($written -notmatch 'WebView2' -or $console -notmatch 'WebView2') { $fails += 'no line on the console and in the log without WebView2' }
+          if ($fails) { throw "silent install without WebView2 failed: $($fails -join ', ')" }
 
   msix-test:
     # The MSIX package for the Microsoft Store (scripts/desktop/msix.ps1) from the portable ZIP of windows-build, in both
