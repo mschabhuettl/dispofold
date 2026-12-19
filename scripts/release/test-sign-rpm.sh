@@ -15,6 +15,8 @@ key() { # key <name>: generates a throwaway key, writes <name>.asc, prints its f
   gpg --armor --export "$1@dispofold.invalid" > "$WORK/$1.asc"
   gpg --list-keys --with-colons "$1@dispofold.invalid" | awk -F: '/^fpr/ && !f {f = $10} END {print f}'
 }
+# the version on the runner: rpm's output and exit codes differ between versions
+rpm --version
 A=$(key a)
 B=$(key b)
 fail=0
