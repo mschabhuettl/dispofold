@@ -327,8 +327,9 @@ function renderMonth(root, ctx, next) {
     let fields = fieldsFor(startMonths(last, months, ctx.month, null, thisMonth));
     showNote();
     if (settings.root) {
+      // (the page may not be in the document yet when the answer comes: the core attaches it once all steps drew)
       folderMonths(ctx).then((answer) => {
-        if (!latest() || !root.isConnected) return;
+        if (!latest()) return;
         folder = answer;
         const shown = folderList(folder, thisMonth);
         const start = startMonths(last, months, ctx.month, folder?.nextOpen, thisMonth);
