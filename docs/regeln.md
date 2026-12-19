@@ -378,7 +378,8 @@ Beispiele, was jede Regel verhindert (Personen und Schichten erfunden, Standardw
   bis zur Höchstbesetzung auf, wenn das Blöcken oder Stunden half. **Beispiel:** Bereich A braucht tagsüber
   mindestens zwei Personen, höchstens drei. Eine dritte Person von 7 bis 19 Uhr kostet 12 × 8000.
   **Ab 0.59.0** zählen auch die Minuten eines Dienstes außerhalb jedes Bedarfsfensters seines Bereichs dazu (auch der
-  Fenster des Vor- und Folgetags), zusammen mit den Minuten über dem Minimum desselben Tages. Bisher kosteten sie
+  Fenster des Vor- und Folgetags; ein Fenster mit Mindestbesetzung 0 ohne Höchstbesetzung ist kein Bedarf), zusammen
+  mit den Minuten über dem Minimum desselben Tages. Bisher kosteten sie
   nichts, und ein Dienst, der über die Fenster hinausreicht, war so billig wie einer, der passt. **Beispiel:** Fenster
   7-19 Uhr, mindestens eine Person; ein Dienst 7-21 Uhr kostet 2 × 8000, einer 7-19 Uhr nichts. Ein Dienst ganz
   außerhalb des Bedarfs zählt weiter nur bei `uselessDuty`.

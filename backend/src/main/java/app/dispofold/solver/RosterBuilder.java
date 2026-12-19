@@ -995,7 +995,7 @@ public final class RosterBuilder {
             for (LocalDate d = month.atDay(1); !d.isAfter(month.atEndOfMonth()); d = d.plusDays(1)) {
                 long start = timeLine.at(d, o.getStartMinute());
                 long end = Math.max(start, timeLine.at(d, o.getStartMinute() + o.getDurationMinutes()));
-                // the parts of the duty that some window covers, overlapping windows once
+                // the parts of the duty that windows make a segment of, overlapping windows once
                 TreeSet<Long> points = new TreeSet<>(List.of(start, end));
                 for (Window w : windows) {
                     if (w.start() > start && w.start() < end) {
@@ -1010,7 +1010,8 @@ public final class RosterBuilder {
                 for (long p : points) {
                     if (previous != null) {
                         long from = previous;
-                        if (windows.stream().noneMatch(w -> w.start() <= from && w.end() >= p)) {
+                        List<Window> over = windows.stream().filter(w -> w.start() <= from && w.end() >= p).toList();
+                        if (!demanded(over)) {
                             minutes += p - from;
                         }
                     }
@@ -1022,6 +1023,12 @@ public final class RosterBuilder {
             }
             o.setOutsideMinutes(outside);
         }
+    }
+
+    /** Whether windows over the same span make it a segment, as {@link #addSegment} does. */
+    private static boolean demanded(List<Window> over) {
+        return over.stream().mapToInt(Window::min).sum() > 0
+                || !over.isEmpty() && over.stream().noneMatch(w -> w.max() == null);
     }
 
     /** Overlapping windows add up. A segment without any window is not demanded. */
