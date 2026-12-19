@@ -122,6 +122,8 @@ export const TEXTS = {
   'check.data.nightNever': '{name}: Der Nachtanteil der gewohnten Verteilung zählt nicht, weil die Person nie Nacht macht. Die übrigen Anteile gelten für die Dienste außer Nächten.',
   'check.data.nightNever.todo': 'Nichts zu tun, wenn das so gewollt ist; sonst den Nachtanteil in den Stammdaten entfernen oder die Einschränkung „nie“ für Nächte aufheben.',
   'check.data.noNights': '{name} bekommt keine Nachtdienste: Die gewohnte Verteilung hat keinen Nachtanteil, und die Person ist nicht im Nachtausgleich.',
+  'check.data.lowDuty': '{name}: wenig Dienst im Verhältnis zum Soll, {share} % der Wochenstunden in den {months} Monaten der Historie.',
+  'check.data.lowDuty.todo': 'Gegebenenfalls nur von Hand einplanen: bei der Person die Schichten auf „nur von Hand“ setzen. Sonst plant die Planung sie nach dem vollen Soll.',
   'check.data.noNights.todo': 'Soll die Person Nächte machen, einen Nachtanteil eintragen oder unter Regeln „Gleichmäßig“ wählen.',
   // first steps in plain words: the empty start, the verdict of Prüfen, the notes on quality, the score in words,
   // the person page before a plan, "Fällt auf" on Fairness, what closing a month means
@@ -1449,6 +1451,7 @@ export const TEXTS = {
   'masterdata.credit.weeklyHours': 'Wochenstunden / 5 an Werktagen',
   'masterdata.credit.plannedDuty': 'Stunden des geplanten Dienstes',
   'masterdata.credit.freeDayHours': 'offener Ersatztag 24./31.12.',
+  'person.lowDuty': 'Wenig Dienst im Verhältnis zum Soll: {share} % der Wochenstunden in den {months} Monaten der Historie. Gegebenenfalls nur von Hand einplanen (Schichten unten auf „nur von Hand“), sonst plant die Planung nach dem vollen Soll.',
   'person.creditFallback': '{count|Abwesenheitstag|Abwesenheitstage} ohne Angabe zum ersetzten Dienst: angerechnet mit Wochenstunden / 5 an Werktagen.',
   'masterdata.col.area': 'Bereich',
   'masterdata.col.start': 'Beginn',
