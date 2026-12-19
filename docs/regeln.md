@@ -1018,6 +1018,11 @@ bevorzugt, hat daran auf dem synthetischen Monat etwas geändert.
   solchem Dienst: der fehlende Teil dieses Anteils, von 1 bis 100. Beispiel mit 5 %: eine Schicht ohne Dienst in der
   Historie kostet 100 × 300, eine mit 2,5 % 50 × 300, eine mit 5 % oder mehr nichts. Von Hand bleibt jede Schicht
   möglich; ein von Hand gesetzter Dienst auf einer seltenen Schicht erscheint nur als Treffer der Regel.
+- **Fast nie gearbeitet** (ab 0.59.0, fest): Eine Schicht mit weniger als 1 % der Dienste ihres Bereichs in der
+  Historie plant der Solver für niemanden mehr von selbst, wie eine Sperre „nur von Hand“ für alle Personen. Von Hand
+  bleibt sie möglich und erscheint dann als Treffer von `onRequest`. So bleiben Schichten, die es nur für Ausnahmen
+  gab, Ausnahmen, auch wenn sie einen Tausch mit gewohnten Diensten billiger machten. Eine Schicht ohne Anteil zählt
+  nicht dazu.
 - **Startplan:** Der Startplan der Suche zählt eine seltene Schicht so, als deckte sie entsprechend weniger offenen
   Bedarf (eine Schicht ohne Dienst wie eine, die nichts deckt). Er nimmt also die gewohnten Schichten, wo sie etwa so
   gut passen. Ohne Anteile ändert sich am Startplan nichts.
@@ -1270,7 +1275,8 @@ Standard aus): Sie wirkt ab diesem Monat, nie auf frühere, auch nicht auf abges
   Eingaben. Ein solcher Dienst ist kein Regelverstoß; er erscheint als Treffer der Regel `onRequest`, damit
   er sichtbar bleibt. Ihr Gewicht ist fest; ein gespeichertes Gewicht für `onRequest` wird ignoriert. Ein nicht
   fixierter Anfrage-Dienst aus einem früheren Plan fällt bei der nächsten Planung weg. Zu jeder Lücke zeigt die
-  Oberfläche, wer gefragt werden kann (siehe [api.md](api.md), `candidates`).
+  Oberfläche, wer gefragt werden kann (siehe [api.md](api.md), `candidates`). Ebenso geht eine Schicht mit weniger
+  als 1 % der Dienste ihres Bereichs nur von Hand (siehe [Gewohnte Schichten](#gewohnte-schichten)).
 - **Beispiel `onRequest`:** Für David ist Nacht 19-07 nur von Hand. Der Solver plant ihm nie eine Nacht, auch
   nicht für eine Lücke. Sagt David zu, setzt die Planung den Dienst von Hand; der Treffer zeigt dann, dass es eine
   Ausnahme ist. Das feste Gewicht ändert keinen Plan, weil der Solver solche Dienste ohnehin nie setzt.

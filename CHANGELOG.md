@@ -3,6 +3,16 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## Unveröffentlicht
+
+**Fast nie gearbeitete Schichten nur von Hand.** Eine Schicht mit weniger als 1 % der Dienste ihres Bereichs in der
+Historie plant Planen nicht mehr von selbst, für alle Personen, wie eine Sperre „nur von Hand“. Bisher kostete ein
+solcher Dienst nur einen Abzug bei **Gewohnte Schichten** und konnte kommen, wenn er einen Tausch mit gewohnten
+Diensten billiger machte, etwa eine lange Nacht neben einem kurzen Tagdienst. Von Hand bleibt die Schicht möglich und
+erscheint als Treffer von **Dienst nur von Hand**; ein solcher Dienst aus einem früheren Plan, der nicht fixiert ist,
+fällt bei der nächsten Planung weg. Die Schwelle ist fest. Eine Schicht ohne Anteil (etwa in einem Datensatz von
+Hand) zählt nicht dazu.
+
 ## 0.58.1 (2026-12-19)
 
 - macOS: Das dmg ist jetzt ad hoc signiert, über das ganze Programm. Bis 0.58.0 trug nur die Programmdatei die
