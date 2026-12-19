@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fairnessRows, metricSpreads, nightOutside, nightReasonText, nightStatus, sortRows, spread, standoutReasons, standouts, wishRate } from '../src/lib/fairness.js';
+import { fairnessRows, metricSpreads, monthHours, planHours, nightOutside, nightReasonText, nightStatus, sortRows, spread, standoutReasons, standouts, wishRate } from '../src/lib/fairness.js';
 
 const people = [
   { id: 'P1', firstName: 'A', lastName: 'Alpha', weeklyHours: 40 },
@@ -167,4 +167,22 @@ test('Fällt auf: the reasons the data give (Vorgaben, pinned duties, wishes, ne
   assert.deepEqual(standoutReasons({ person: { id: 'P1', areaIds: ['A'] }, metric: { id: 'nights' }, stats: {} }, { dataset: late, period: latePeriod, rules, dates }),
     ['1 Dienst davon als Vorgabe oder fixiert']);
   assert.equal(t('fairness.standout.reasons', { list: 'a; b' }), 'Möglicher Grund: a; b.');
+});
+
+test('the hours of a month: what is left for duties is the Soll less credited and expected absences', () => {
+  const s = { targetHours: 160, creditedHours: 24, expectedAbsenceHours: 16, plannedHours: 120 };
+  assert.deepEqual(monthHours(s), { target: 160, credited: 24, expected: 16, available: 120, planned: 120 });
+  // without history months nothing is expected; viewers get no credited hours
+  assert.deepEqual(monthHours({ targetHours: 160, creditedHours: 24, plannedHours: 0 }),
+    { target: 160, credited: 24, expected: null, available: 136, planned: 0 });
+  assert.equal(monthHours({ targetHours: 160, plannedHours: 12 }).available, 160);
+  // never below 0
+  assert.equal(monthHours({ targetHours: 40, creditedHours: 32, expectedAbsenceHours: 16, plannedHours: 0 }).available, 0);
+});
+
+test('the hours of the plan add up the people and keep the demand', () => {
+  const people = [{ targetHours: 160, creditedHours: 24, expectedAbsenceHours: 16, plannedHours: 120 },
+    { targetHours: 80, creditedHours: 0, plannedHours: 84 }];
+  assert.deepEqual(planHours(people, 300), { target: 240, credited: 24, expected: 16, available: 200, planned: 204, demand: 300 });
+  assert.equal(planHours([], undefined).demand, null);
 });

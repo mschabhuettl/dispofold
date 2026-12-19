@@ -10,7 +10,7 @@ import { cellHref, personName } from '../lib/grid-model.js';
 import { constraintLabel, hitText, shiftCodes } from '../lib/codes.js';
 import { CATEGORIES, conflictDecision, fromForm, inUseQuestion, itemLabel, restrictionFromForm, toForm } from '../lib/masterdata-edit.js';
 import { exceptionLines } from '../lib/area-states.js';
-import { accountRestShort, nightStatus } from '../lib/fairness.js';
+import { accountRestShort, monthHours, nightStatus } from '../lib/fairness.js';
 import { info } from '../lib/info.js';
 import { DEFAULT_HABIT_MONTHS, effectiveMix, habitNotes, MIX_CATEGORIES, mixFromForm, mixNightNote, mixRows, mixText, nightNote, recentHistory,
   sharePercent } from '../lib/shift-mix.js';
@@ -167,6 +167,14 @@ async function renderList(root, ctx) {
       h('tbody', {}, rows.map((r) => r.tr)))), none);
 }
 
+/** The tile of the month's hours; without history months that have absence hours nothing is expected. */
+function monthHoursTile(s, kpi) {
+  const m = monthHours(s);
+  const n = (v) => fmt.num(v, 1);
+  const params = { target: n(m.target), credited: n(m.credited), expected: n(m.expected ?? 0), available: n(m.available), planned: n(m.planned) };
+  return kpi(t('person.kpi.monthHours'), m.expected == null ? t('person.kpi.monthHoursNoHistory', params) : t('person.kpi.monthHoursValue', params), t('help.figure.monthHours'));
+}
+
 /**
  * The figures of the month and "Warum dieser Dienst?"; personal ones (hours account, wishes, balances) for planners only.
  * Not planned yet: only what does not depend on a plan (Soll and Ziel, account before, available days, history).
@@ -193,6 +201,8 @@ function figures(explanation, person, areaNames, constraintLabels, nightDistribu
       canEdit && s.creditFallbackDays != null && h('p.muted', { id: 'person-credit-fallback' }, t('person.creditFallback', { count: s.creditFallbackDays })),
       h('div.kpis', {},
         hoursTile,
+        // Soll, credited, expected absences, what is left for duties and planned: planners only (credited is personal)
+        canEdit && monthHoursTile(s, kpi),
         // the hours account is personal: planners only (viewers get null from the server)
         canEdit && kpi(t('person.kpi.accountBefore'), hours(s.accountBefore), t('help.figure.accountBefore')), canEdit && planned && kpi(t('person.kpi.accountAfter'), hours(s.accountAfter), t('help.figure.accountAfter')),
         canEdit && s.periodBalance != null && kpi(t('person.kpi.periodBalance'), hours(s.periodBalance), t('help.figure.periodBalance')),

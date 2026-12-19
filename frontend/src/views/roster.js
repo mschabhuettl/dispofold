@@ -2,6 +2,7 @@
 import { demandFigures, scoreFigures } from '../lib/api.js';
 import { hitText, shiftCodes } from '../lib/codes.js';
 import { tintStyle } from '../lib/colors.js';
+import { planHours } from '../lib/fairness.js';
 import { addMonths, dayLabel, monthDates, monthLabel } from '../lib/dates.js';
 import { isDemo, planMoveLimit } from '../lib/demo.js';
 import { append, fmt, guarded, h, toast } from '../lib/dom.js';
@@ -153,6 +154,12 @@ export async function render(root, ctx, params = []) {
     print,
   ]);
 
+  function hoursLine(sum) {
+    const n = (v) => fmt.num(v, 0);
+    return h('span', { id: 'plan-hours' }, t('roster.hours', { target: n(sum.target), credited: n(sum.credited), expected: n(sum.expected),
+      available: n(sum.available), demand: n(sum.demand), planned: n(sum.planned) }), help('help.plan.hours', t('help.plan.hoursLabel')));
+  }
+
   function drawStatus() {
     const plan = state.plan;
     // while solving there is no analysis: the medium score holds both figures exactly
@@ -186,6 +193,8 @@ export async function render(root, ctx, params = []) {
           }).join('; ') }),
         }, t('roster.previousProtected', { count: state.previousIntoProtectedDay.length })),
         canEdit && !state.solving && analysis && h('a', { href: '#/pruefen' }, t('roster.toCheck')),
+        // the month's hours of all people against the minimum demand (planners: credited hours are personal)
+        canEdit && !state.solving && analysis?.demandHours != null && hoursLine(planHours(analysis.people, analysis.demandHours)),
         canEdit && state.solving && h('span', {}, t('roster.lockedWhileSolving')),
         demoRun && state.solving && h('span', {}, t('roster.demoSolving')),
         closed() && h('span', {}, canEdit ? t('roster.closedHint') : t('common.closedReadonly')),

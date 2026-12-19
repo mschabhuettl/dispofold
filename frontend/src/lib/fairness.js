@@ -83,6 +83,31 @@ export function metricValue(stats, id) {
   return stats[id] ?? null;
 }
 
+/**
+ * The hours of a person's month: Soll, credited (absences and compensatory rest), the absences still to expect
+ * (null when the history does not say), what is left for duties (Soll less both, at least 0) and planned.
+ */
+export function monthHours(stats) {
+  const credited = stats.creditedHours ?? 0;
+  const expected = stats.expectedAbsenceHours ?? null;
+  const available = Math.max(0, stats.targetHours - credited - (expected ?? 0));
+  return { target: stats.targetHours, credited, expected, available, planned: stats.plannedHours };
+}
+
+/** The month's hours of all people added up, with the person hours of the minimum demand (null when unknown). */
+export function planHours(people, demandHours) {
+  const sum = { target: 0, credited: 0, expected: 0, available: 0, planned: 0, demand: demandHours ?? null };
+  for (const p of people) {
+    const m = monthHours(p);
+    sum.target += m.target;
+    sum.credited += m.credited;
+    sum.expected += m.expected ?? 0;
+    sum.available += m.available;
+    sum.planned += m.planned;
+  }
+  return sum;
+}
+
 /** min, max, mean, standard deviation and count of the non-null values. */
 export function spread(values) {
   const xs = values.filter((v) => v != null && Number.isFinite(v));
