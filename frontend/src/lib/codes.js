@@ -98,5 +98,7 @@ export function hitText(hit, areaNames = null, shiftCodes = null, month = null) 
   let key = hit.code.startsWith('hit.') ? hit.code : `hit.${hit.code}`;
   // the scaled goal is only named when it differs from the goal
   if (key === 'hit.targetHours' && params?.scaledMinutes != null && params.scaledMinutes !== params.targetMinutes) key = 'hit.targetHoursScaled';
+  // a length the recent months had rarely costs half of one they did not have
+  if (key === 'hit.personLengths' && params?.rare) key = 'hit.personLengthsRare';
   return codeText(key, displayParams(params), hit.text);
 }

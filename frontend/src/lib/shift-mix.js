@@ -148,11 +148,13 @@ export function habitNotes(dutyHistory, short, percent = DEFAULT_USUAL_LENGTH_PE
   const longest = Math.max(-1, ...byClass.keys());
   const usual = (i) => byClass.has(i) && 100 * byClass.get(i) >= percent * total;
   const few = short ?? total < MIN_HISTORY_DUTIES;
-  const classes = [t('people.habit.class0'), t('people.habit.class1'), t('people.habit.class2'), t('people.habit.class3')]
-    .filter((_, i) => (few ? i > longest : !usual(i))).join(', ') || t('people.habit.none');
+  const names = [t('people.habit.class0'), t('people.habit.class1'), t('people.habit.class2'), t('people.habit.class3')];
+  // not worked in these months (the whole weight) and worked under the share (half of it, backend Staff#lengthCost)
+  const classes = names.filter((_, i) => (few ? i > longest : !byClass.has(i))).join(', ') || t('people.habit.none');
+  const rare = few ? '' : names.filter((_, i) => byClass.has(i) && !usual(i)).join(', ');
   return {
     intro: few ? t('people.habit.tooFew', { duties: total, min: MIN_HISTORY_DUTIES }) : t('people.habit.intro', { duties: total }),
     unusual: few ? t('people.habit.longer', { classes })
-      : percent > 0 ? t('people.habit.rare', { classes, percent }) : t('people.habit.unusual', { classes }),
+      : [t('people.habit.unusual', { classes }), rare && t('people.habit.rare', { classes: rare, percent })].filter(Boolean).join(' '),
   };
 }
