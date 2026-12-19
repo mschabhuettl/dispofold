@@ -332,6 +332,20 @@ test('areas without minimum demand: named from the run, the reason by the source
   assert.deepEqual(m.noDemandRows({ areasWithoutDemand: [{ areaId: 'AN', name: 'Annahme', duties: null }] }), [['Annahme', '–']]);
 });
 
+test('the minimum of the demand from the history per area both ways, in person hours, with where it falls to 0', () => {
+  const report = { demandMinimum: [
+    { areaId: 'AN', name: 'Annahme', minutesSegment: 5400, minutesPost: 4290, dayTypes: [],
+      fellToZero: [{ dayType: 'SAT', from: '19:00', to: '21:00' }, { dayType: 'HOL', from: '06:00', to: '07:00' }] },
+    { areaId: 'DR', name: 'Disposition', minutesSegment: 1470, minutesPost: 1470, dayTypes: [], fellToZero: [] },
+  ] };
+  // rounded as the import's line: 71.5 hours are 72
+  assert.deepEqual(m.demandMinimumRows(report), [
+    ['Annahme', 90, 72, `${m.cellText('tagestyp', 'SAT')} 19:00–21:00, ${m.cellText('tagestyp', 'HOL')} 06:00–07:00`],
+    ['Disposition', 25, 25, ''],
+  ]);
+  assert.deepEqual(m.demandMinimumRows({}), []);
+});
+
 test('months of the history without duties in the folder: counted and named for the note on areas without demand', () => {
   assert.equal(m.emptyHistoryOf({}), null);
   assert.equal(m.emptyHistoryOf({ emptyHistory: [] }), null);

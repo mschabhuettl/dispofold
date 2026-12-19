@@ -193,6 +193,13 @@ export function mappingErrors(m) {
 
 // invented: the duties per month of the folder, planned through December 2026 (a few entered ahead in January), as
 // GET monate counts them (planned: at least half the median of the last 12 months with duties)
+/** Invented: the minimum of the demand from the history per area per segment and per post (person minutes), as the report gives it. */
+const DEMAND_MINIMUM = [
+  { areaId: 'AN', name: 'Annahme', minutesSegment: 5400, minutesPost: 4290, dayTypes: [{ dayType: 'SAT', minutesSegment: 780, minutesPost: 600 }],
+    fellToZero: [{ dayType: 'SAT', from: '19:00', to: '21:00' }] },
+  { areaId: 'DR', name: 'Disposition', minutesSegment: 1470, minutesPost: 1470, dayTypes: [], fellToZero: [] },
+];
+
 const FOLDER_MONTHS = { months: { '2026-10': 790, '2026-11': 800, '2026-12': 812, '2027-01': 6 }, planned: ['2026-10', '2026-11', '2026-12'],
   median: 795, ahead: false, nextOpen: '2027-01' };
 
@@ -349,7 +356,13 @@ export function mock() {
     if (!settings.root) return { refused: error(400, 'plugin.sp5.noFolder', {}, 'Der Ordner fehlt') };
     if (!/^\d{4}-\d{2}$/.test(body?.month ?? '')) return { refused: invalid('month') };
     const o = options(settings.options, body?.options);
-    return o.refused ? o : { request: { month: body.month, to: body.to || null, options: o.options } };
+    if (o.refused) return o;
+    // the areas whose demand comes from the folder again (in the run's request when there are any)
+    const fromSource = body?.demandFromSource ?? [];
+    if (!Array.isArray(fromSource) || fromSource.some((a) => typeof a !== 'string')) {
+      return { refused: error(400, 'plugin.sp5.failed', {}, 'demandFromSource muss eine Liste von Bereichs-IDs sein') };
+    }
+    return { request: { month: body.month, to: body.to || null, options: o.options, ...(fromSource.length ? { demandFromSource: [...fromSource].sort() } : {}) } };
   }
 
   const route = (method, path, body, role, query) => {
@@ -430,7 +443,12 @@ export function mock() {
     const noRun = () => error(404, 'plugin.sp5.noRun', {}, 'Noch kein Lauf seit dem Start des Servers');
     // invented: the folder "langsam" does not answer in time, as a share out of reach
     if (is('GET', 'lauf')) return run ? ok({ ...run, current: settings.path === 'langsam' ? null : readFrom === inputsNow() }) : noRun();
-    if (is('GET', 'lauf/bericht')) return run ? ok({ columns: COLUMNS, rows: ROWS, warnings: warningsOf(run), newAreas, areasWithoutDemand: withoutDemand }) : noRun();
+    if (is('GET', 'lauf/bericht')) {
+      return run ? ok({ columns: COLUMNS, rows: ROWS, warnings: warningsOf(run), newAreas, areasWithoutDemand: withoutDemand,
+        // invented: the minimum of both areas both ways; Annahme's demand changed in Dispofold
+        demandMinimum: DEMAND_MINIMUM,
+        demandChanged: [{ areaId: 'AN', name: 'Annahme', fromSource: (run.request.demandFromSource ?? []).includes('AN') }] }) : noRun();
+    }
     if (is('GET', 'lauf/bericht.csv')) {
       if (!run) return noRun();
       const csv = [COLUMNS, ...ROWS.map((r) => COLUMNS.map((c) => r[c] ?? ''))].map((r) => r.join(';')).join('\r\n');

@@ -150,6 +150,30 @@ class Sp5DemandFromSourceTest {
     }
 
     @Test
+    void theReportNamesTheMinimumBothWaysAndTheAreasChangedByHand() throws Exception {
+        post("{" + MONTH + "}");
+        JsonNode report = report();
+        assertThat(report.path("demandMinimum").findValuesAsText("areaId")).contains("AN", "DR");
+        assertThat(report.path("demandMinimum").get(0).path("minutesPost").isNumber()).isTrue();
+        assertThat(changed(report)).containsExactlyInAnyOrder("AN Annahme false", "DR Disposition false");
+        // chosen: still named, as from the source
+        post("{" + MONTH + ",\"demandFromSource\":[\"DR\"]}");
+        assertThat(changed(report())).containsExactlyInAnyOrder("AN Annahme false", "DR Disposition true");
+    }
+
+    static List<String> changed(JsonNode report) {
+        List<String> areas = new ArrayList<>();
+        report.path("demandChanged").forEach(a -> areas.add(a.path("areaId").asText() + " " + a.path("name").asText()
+                + " " + a.path("fromSource").asBoolean()));
+        return areas;
+    }
+
+    JsonNode report() throws Exception {
+        return mapper.readTree(given().get("/api/plugins/sp5/lauf/bericht").then().statusCode(200).extract()
+                .asString());
+    }
+
+    @Test
     void anythingButAListOfAreasIsRefused() throws Exception {
         String object = "{" + MONTH + ",\"demandFromSource\":{\"x\":\"DR\"}}";
         given().contentType(ContentType.JSON).body(object).post("/api/plugins/sp5/lauf").then().statusCode(400);

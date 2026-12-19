@@ -237,14 +237,36 @@ export default async function run({ base, browser, check, shots }) {
   check('the result in plain words on top: what to look at, the blockers left to the flow', (await page.textContent('#sp5-run-summary #sp5-report-verdict'))?.startsWith('Zuerst ansehen:')
     && (await firstKinds()) === 'notices' && (await text(page, '#sp5-report-verdict li[data-kind="notices"]'))?.includes('2 Zeilen mit rotem Hinweis'), await text(page, '#sp5-report-verdict'));
   const folds = await page.$$eval('#sp5-run-summary > details', (els) => els.map((e) => e.id).join(','));
-  check('the folds of the result: Zu prüfen, Auskunft zum Lauf, Bericht, Vergleich, the options, the codes without a rule', folds
-    === 'sp5-details-warnings,sp5-details-info,sp5-details-report,sp5-details-compare,sp5-run-options-box,sp5-details-mapping', folds);
-  check('the folds of the core', await page.locator('#sp5-run-summary > details.fold-a').count() === 6);
+  check('the folds of the result: Zu prüfen, Auskunft zum Lauf, Mindestbesetzung, Bericht, Vergleich, the options, the codes without a rule', folds
+    === 'sp5-details-warnings,sp5-details-info,sp5-details-demand,sp5-details-report,sp5-details-compare,sp5-run-options-box,sp5-details-mapping', folds);
+  check('the folds of the core', await page.locator('#sp5-run-summary > details.fold-a').count() === 7);
   check('Zu prüfen with the count of what is to check only, named on top', (await text(page, '#sp5-details-warnings .fold-count')) === '3'
     && (await page.textContent('#sp5-report-verdict'))?.includes('Danach die 3 Meldungen unter „Zu prüfen“ darunter.'), await page.textContent('#sp5-report-verdict'));
   check('the information about the run: closed, without a count, without the word Warnung', (await text(page, '#sp5-details-info .fold-title')) === 'Auskunft zum Lauf'
     && await page.locator('#sp5-details-info .fold-count').count() === 0 && !(await page.$eval('#sp5-details-info', (d) => d.open))
     && !/Warnung/.test(await page.textContent('#sp5-details-info summary')));
+  // ---- the minimum of the demand from the history both ways; demand changed by hand stays unless chosen ----
+  check('the minimum of the demand: a closed fold', (await text(page, '#sp5-details-demand .fold-title')) === 'Mindestbesetzung aus der Historie'
+    && !(await page.$eval('#sp5-details-demand', (d) => d.open)), await text(page, '#sp5-details-demand summary'));
+  await page.click('#sp5-details-demand summary');
+  await page.waitForSelector('#sp5-demand-minimum tbody tr');
+  const minimum = await page.$$eval('#sp5-demand-minimum tbody tr', (rows) => rows.map((r) => [...r.cells].map((c) => c.textContent.trim()).join('|')));
+  check('… per area in person hours per segment and per post, and where a minimum falls to 0 (to check)', minimum.length === 2
+    && /^Annahme\|90\|72\|Sa\S* 19:00–21:00$/.test(minimum[0]) && minimum[1] === 'Disposition|25|25|', minimum.join(' ; '));
+  check('… the columns say it', (await page.$$eval('#sp5-demand-minimum thead th', (els) => els.map((e) => e.textContent).join('|')))
+    === 'Bereich|je Abschnitt (alt)|je Dienstplatz (neu)|auf 0 gefallen (zu prüfen)');
+  check('… the hand-changed demand of Annahme named, kept unless chosen', (await text(page, '#sp5-demand-changed'))?.includes('Annahme')
+    && !(await page.isChecked('#sp5-demand-changed input[data-area="AN"]')), await text(page, '#sp5-demand-changed'));
+  await page.check('#sp5-demand-changed input[data-area="AN"]');
+  await page.click('#sp5-demand-replace');
+  await page.waitForFunction(async () => (await (await fetch('/api/plugins/sp5/lauf')).json()).request?.demandFromSource?.[0] === 'AN');
+  // drawn anew: the fold closed again
+  await page.waitForSelector('#sp5-details-demand:not([open])');
+  await page.click('#sp5-details-demand summary');
+  await page.waitForSelector('#sp5-demand-changed input[data-area="AN"]');
+  check('chosen and read again: the run takes the demand of Annahme from the folder, said so', await page.isChecked('#sp5-demand-changed input[data-area="AN"]')
+    && (await text(page, '#sp5-demand-chosen'))?.includes('Annahme'), await text(page, '#sp5-demand-changed'));
+  check('… the core takes it over with the list', JSON.stringify((await api(page, 'GET', '/api/plugins/sp5/lauf')).body.request.demandFromSource) === '["AN"]');
   check('the codes without a rule, named by kind as in the step Zuordnung', (await text(page, '#sp5-details-mapping .fold-title')) === 'Zuordnung: 1 Schicht, 1 Gruppe ohne Regel',
     await text(page, '#sp5-details-mapping summary'));
   await page.click('#sp5-details-mapping summary');
