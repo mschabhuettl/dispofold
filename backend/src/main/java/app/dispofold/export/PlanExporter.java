@@ -65,6 +65,9 @@ public class PlanExporter {
             "freeDaysOpenAfter", "Ersatz 24./31.12. offen danach", "freeDaysWithoutHours",
             "Ersatztage ohne offenen Betrag", "freeDaysEarnedInMonth", "Ersatztage vor dem Folgemonat");
 
+    /** Key figures only shown in the app (the month's absence hours and those to expect), not written. */
+    private static final Set<String> NOT_EXPORTED = Set.of("absenceHours", "expectedAbsenceHours");
+
     private static final List<String> WEEKDAYS = List.of("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So");
     private static final Locale DE = Locale.GERMAN;
 
@@ -199,6 +202,9 @@ public class PlanExporter {
                 Person p = people.get(s.personId());
                 row.createCell(0).setCellValue(p == null ? "" : p.displayName());
                 for (int c = 0; c < components.length; c++) {
+                    if (NOT_EXPORTED.contains(components[c].getName())) {
+                        continue;
+                    }
                     Object value = components[c].getAccessor().invoke(s);
                     if (value == null && FREE_DAY_HEADERS.containsKey(components[c].getName())) {
                         continue;
