@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dataChecks, neverNightShifts, plannableShifts } from '../src/lib/data-checks.js';
+import { dataChecks, lowDuty, neverNightShifts, plannableShifts } from '../src/lib/data-checks.js';
 
 const month = '2030-03';
 const person = (id, areaIds, extra = {}) => ({ id, firstName: id, lastName: 'Test', areaIds, familyRules: [], shiftMix: null, ...extra });
@@ -255,4 +255,33 @@ test('demand nobody can be planned for: a night shift into the morning counts on
   assert.deepEqual(demandFindings(d, [{ personId: 'P1', date: '2030-03-11', typeCode: 'U' }]), []);
   d.restrictions = [{ personId: 'P1', shiftId: 'N', weekday: 7, kind: 'NEVER' }];
   assert.equal(demandFindings(d).length, 1);
+});
+
+test('little duty for the Soll: history hours against weekly hours times weeks, only with a history long enough', () => {
+  const d = base();
+  const entry = (personId, m, hours, extra = {}) => ({ personId, month: m, source: 'import', hours, ...extra });
+  // 40 weekly hours: about 177 hours in a month of 31 days, 160 in one of 28; 25 % of that is little duty
+  d.people.push(person('LOW', ['X'], { weeklyHours: 40 }), person('FULL', ['X'], { weeklyHours: 40 }),
+    person('SHORT', ['X'], { weeklyHours: 40 }), person('AWAY', ['X'], { weeklyHours: 40 }));
+  d.history = [
+    entry('LOW', '2029-12', 44), entry('LOW', '2030-01', 44), entry('LOW', '2030-02', 40),
+    entry('FULL', '2029-12', 170), entry('FULL', '2030-01', 175), entry('FULL', '2030-02', 160),
+    // two months are too few to tell
+    entry('SHORT', '2030-01', 10), entry('SHORT', '2030-02', 10),
+    // hours credited by absences count as worked: a long holiday is not little duty
+    entry('AWAY', '2029-12', 20, { absenceHours: 150 }), entry('AWAY', '2030-01', 170), entry('AWAY', '2030-02', 30, { absenceHours: 130 }),
+  ];
+  const findings = dataChecks(d, { month });
+  assert.deepEqual(kinds(findings, 'LOW'), ['lowDuty']);
+  assert.deepEqual(kinds(findings, 'FULL'), []);
+  assert.deepEqual(kinds(findings, 'SHORT'), []);
+  assert.deepEqual(kinds(findings, 'AWAY'), []);
+  const low = findings.find((f) => f.personId === 'LOW');
+  assert.equal(low.severity, 'info');
+  assert.equal(low.text, 'Test LOW: wenig Dienst im Verhältnis zum Soll, 25 % der Wochenstunden in den 3 Monaten der Historie.');
+  assert.match(low.todo, /nur von Hand/);
+  // below the threshold only: at 20 % the same person has no note; the weekly hours of the month win over today's
+  assert.equal(lowDuty(d, d.people.find((p) => p.id === 'LOW'), month, 20), null);
+  d.history = d.history.map((e) => (e.personId === 'LOW' ? { ...e, weeklyHours: 10 } : e));
+  assert.deepEqual(kinds(dataChecks(d, { month }), 'LOW'), []);
 });

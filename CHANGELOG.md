@@ -19,6 +19,22 @@ zeigt „Plan veraltet: neu planen“, Prüfen „neu planen (der Plan ist veral
 nichts tun: Er bleibt, wie er ist, und lässt sich mit „Trotzdem abschließen“ abschließen und exportieren. Neu planen
 zählt die Längen nach dem Anteil. Abgeschlossene Monate bleiben unverändert.**
 
+**Stunden im Überblick.** Die Seite einer Person zeigt für die Planung unter Soll und geplanten Stunden auch die
+gutgeschriebenen Stunden, die noch zu erwartende Abwesenheit und die für Dienste verfügbaren Stunden. Über dem Plan stehen die
+Summen aller Personen gegen die Personenstunden des Mindestbedarfs. So ist sichtbar, wenn das Soll nach den
+erwarteten Abwesenheiten den Bedarf nicht deckt. Die erwartete Abwesenheit ist der Schnitt der letzten bis zu zwölf
+Monate; dazu schreibt der Monatsabschluss die Abwesenheitsstunden in die Historie (neues optionales Feld
+`absenceHours`, siehe [Datenformat](docs/datenformat.md)). Der Import aus dem alten Planungsprogramm (Erweiterung)
+schreibt sie für die Historienmonate gleich mit, so steht die Zeile schon nach dem Einlesen da. Solange eingelesene
+Monate darin zählen, heißt sie „erwartet abwesend (ungefähr)“: Die Abwesenheiten zählen dort wie heute mit
+Wochenstunden / 5 je Werktag, Abwesenheiten mit Uhrzeit (Zeitspannen) noch nicht. Die Planung bleibt unverändert.
+
+**Hinweis „wenig Dienst im Verhältnis zum Soll“.** Unter **Prüfen** bei den Stammdaten und auf der Seite der Person
+steht jetzt als Auskunft, wer in den bis zu zwölf Monaten der Historie weniger als die Hälfte seiner Wochenstunden
+gearbeitet hat (Dienste plus angerechnete Abwesenheiten, mindestens drei Monate Historie), mit dem Vorschlag, die
+Person gegebenenfalls nur von Hand einzuplanen. Die Schwelle liegt fest bei 50 %. Die Planung bleibt
+unverändert.
+
 - Import aus dem alten Planungsprogramm (Erweiterung): Bereiche ohne Mindestbedarf stehen im Ergebnis beim Namen,
   auch in der Kurzform, mit dem Grund und den Wegen: so lassen und von Hand einteilen, nach dem Übernehmen den Bedarf
   unter Stammdaten → Bedarf eintragen (er bleibt bei jeder weiteren Übernahme) oder den Bereich aus der Zuordnung

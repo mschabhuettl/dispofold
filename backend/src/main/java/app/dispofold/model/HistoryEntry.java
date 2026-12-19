@@ -20,12 +20,25 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  *        person's current weekly hours count); written only when set
  * @param freeDaysOpenAfter open days off for duty on 24 and 31 December after the month, null if unknown; written only
  *        when set
+ * @param absenceHours hours credited by absences and compensatory rest in the month, for the absences to expect in a
+ *        month planned later (see PersonStats#expectedAbsenceHours); null if unknown; written only when set
  */
 public record HistoryEntry(String personId, String month, String source, int nights, int weekendsWorked,
         int holidays, int unpopular, int wishes, int wishesMet, double hours, Double hoursAccountAfter,
         Integer compRestBalanceAfter, int compRestUsed, int compRestEarned,
         @JsonInclude(JsonInclude.Include.NON_NULL) Double weeklyHours,
-        @JsonInclude(JsonInclude.Include.NON_NULL) List<FreeDayHours> freeDaysOpenAfter) {
+        @JsonInclude(JsonInclude.Include.NON_NULL) List<FreeDayHours> freeDaysOpenAfter,
+        @JsonInclude(JsonInclude.Include.NON_NULL) Double absenceHours) {
+
+    /** An entry without the credited absence hours (unknown). */
+    public HistoryEntry(String personId, String month, String source, int nights, int weekendsWorked,
+            int holidays, int unpopular, int wishes, int wishesMet, double hours, Double hoursAccountAfter,
+            Integer compRestBalanceAfter, int compRestUsed, int compRestEarned, Double weeklyHours,
+            List<FreeDayHours> freeDaysOpenAfter) {
+        this(personId, month, source, nights, weekendsWorked, holidays, unpopular, wishes, wishesMet, hours,
+                hoursAccountAfter, compRestBalanceAfter, compRestUsed, compRestEarned, weeklyHours, freeDaysOpenAfter,
+                null);
+    }
 
     /** An entry without the open days off for 24 and 31 December (unknown). */
     public HistoryEntry(String personId, String month, String source, int nights, int weekendsWorked,

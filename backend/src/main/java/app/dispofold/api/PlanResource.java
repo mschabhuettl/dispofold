@@ -204,7 +204,7 @@ public class PlanResource {
         }
         return new PlanAnalysis(analysis.score(), analysis.hardViolations(), analysis.constraints(), analysis.gaps(),
                 analysis.people().stream().map(PlanResource::forViewer).toList(), analysis.uncoveredHours(),
-                analysis.overstaffedHours(), analysis.singleDaysOff(), analysis.blockDays());
+                analysis.overstaffedHours(), analysis.singleDaysOff(), analysis.blockDays(), analysis.demandHours());
     }
 
     /**
@@ -219,7 +219,7 @@ public class PlanResource {
                 s.compRestPlanned(), s.compRestEarned(), s.compRestBalanceAfter(), s.singleDays(), s.historyNights(),
                 s.historyWeekends(), s.historyHolidays(), s.historyUnpopular(), 0, 0, s.availableDays(), 0,
                 s.averageWeekHours(), s.averageComplete(), s.averageLimitHours(), 0, 0, s.plannedMix(), null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null);
     }
 
     /**

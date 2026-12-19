@@ -45,12 +45,12 @@ public class ViewerFilter implements ContainerResponseFilter {
     /** Personal balances: hours account and compensatory rest (and the absence hours and goals behind them). */
     static final Set<String> PERSON_BALANCES = Set.of("hoursAccount", "compRestBalance");
     static final Set<String> HISTORY_BALANCES = Set.of("hoursAccountAfter", "compRestBalanceAfter", "compRestUsed",
-            "compRestEarned", "freeDaysOpenAfter");
+            "compRestEarned", "freeDaysOpenAfter", "absenceHours");
     static final Set<String> STATS_BALANCES = Set.of("accountBefore", "accountAfter", "compRestBalanceAfter",
             "compRestEarned", "chargedHours", "creditedHours", "goalHours", "scaledGoalHours", "nightPool",
             "nightReason", "nightLoad", "nightMean", "weekendLoad", "holidayLoad", "unpopularLoad", "periodBalance",
             "accountRest", "accountCap", "creditFallbackDays", "freeDayHoursEarned", "freeDaysOpenAfter",
-            "freeDaysWithoutHours", "freeDaysEarnedInMonth");
+            "freeDaysWithoutHours", "freeDaysEarnedInMonth", "absenceHours", "expectedAbsenceHours");
 
     private static final Pattern PERIOD = Pattern.compile("api/periods/[^/]+");
     private static final Pattern ANALYSIS = Pattern.compile("api/plans/[^/]+/analysis");

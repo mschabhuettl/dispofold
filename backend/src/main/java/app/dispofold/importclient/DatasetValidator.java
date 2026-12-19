@@ -282,6 +282,10 @@ public final class DatasetValidator {
                 error("import.badHistoryValue", "personId", h.personId(), "month", month, "field",
                         "hoursAccountAfter", "value", h.hoursAccountAfter());
             }
+            if (h.absenceHours() != null && !(Double.isFinite(h.absenceHours()) && h.absenceHours() >= 0)) {
+                error("import.badHistoryValue", "personId", h.personId(), "month", month, "field",
+                        "absenceHours", "value", h.absenceHours());
+            }
             for (FreeDayHours open : h.freeDaysOpenAfter() == null ? List.<FreeDayHours>of() : h.freeDaysOpenAfter()) {
                 if (open == null || open.date() == null || !(open.hours() > 0 && open.hours() <= 24)) {
                     error("import.badHistoryValue", "personId", h.personId(), "month", month, "field",

@@ -1,6 +1,6 @@
 // Checks of the master data for the Prüfen page, independent of the plan: people who cannot be planned, areas
 // without demand, demand nobody can be planned for, a usual distribution that does not fit. Pure, no DOM.
-import { WEEKDAY_SHORT, addDays, dayCode, epochMinutes, monthDates, parseTime, shiftInterval } from './dates.js';
+import { WEEKDAY_SHORT, addDays, addMonths, dayCode, epochMinutes, monthDates, parseTime, shiftInterval } from './dates.js';
 import { personName } from './grid-model.js';
 import { restrictionAppliesOn, shiftCategory } from './restrictions.js';
 import { t } from './texts.js';
@@ -126,6 +126,36 @@ function freeInsideAbsence(dataset, dates, holidays, absences, absent) {
   return out;
 }
 
+/** Below this share of the Soll in the history months a person has little duty. */
+const DEFAULT_LOW_DUTY_PERCENT = 50;
+/** The history months before the month that count, and how many of them a person needs for the note. */
+const LOW_DUTY_WINDOW = 12;
+const LOW_DUTY_MIN_MONTHS = 3;
+
+/**
+ * Little duty for the Soll: the hours of the person's history months (duties plus hours credited by absences, where
+ * the history has them) against the weekly hours of each month times its weeks, over the up to 12 months before the
+ * month. { share (percent, rounded), months } below the percent, else null; null too with fewer than 3 such months
+ * (too short to tell). Only shown, the planning does not use it.
+ */
+export function lowDuty(dataset, person, month, percent = DEFAULT_LOW_DUTY_PERCENT) {
+  const from = addMonths(month, -LOW_DUTY_WINDOW);
+  let hours = 0;
+  let target = 0;
+  let months = 0;
+  for (const e of dataset.history ?? []) {
+    if (e.personId !== person.id || e.month >= month || e.month < from) continue;
+    const weekly = e.weeklyHours ?? person.weeklyHours ?? 0;
+    if (!(weekly > 0)) continue;
+    hours += (e.hours ?? 0) + (e.absenceHours ?? 0);
+    target += (weekly * monthDates(e.month).length) / 7;
+    months++;
+  }
+  if (months < LOW_DUTY_MIN_MONTHS) return null;
+  const share = (100 * hours) / target;
+  return share < percent ? { share: Math.round(share), months } : null;
+}
+
 /**
  * Findings on the master data for the month: [{ kind, severity: 'warning' | 'info', personId, areaId, demandIndex, text,
  * todo, link: 'masterdata' | 'rules' }]; demandIndex: the position of the demand rule in dataset.demand, else null.
@@ -148,6 +178,8 @@ export function dataChecks(dataset, { month, rules = null, absences = [] }) {
     if (!areas.length) add('noArea', 'warning', { personId: p.id }, { name });
     else if (!own.length) add('noShift', 'warning', { personId: p.id }, { name, count: areas.length });
     else if (!plannableShifts(dataset, p, month, rules).length) add('allNever', 'warning', { personId: p.id }, { name });
+    const low = lowDuty(dataset, p, month);
+    if (low) add('lowDuty', 'info', { personId: p.id }, { name, share: low.share, months: low.months });
 
     const mix = p.shiftMix;
     if (!mix) continue;
@@ -205,6 +237,7 @@ const TEXT = {
   nightIgnored: (p) => t('check.data.nightIgnored', p),
   nightNever: (p) => t('check.data.nightNever', p),
   noNights: (p) => t('check.data.noNights', p),
+  lowDuty: (p) => t('check.data.lowDuty', p),
 };
 
 const TODO = {
@@ -219,4 +252,5 @@ const TODO = {
   nightIgnored: () => t('check.data.nightIgnored.todo'),
   nightNever: () => t('check.data.nightNever.todo'),
   noNights: () => t('check.data.noNights.todo'),
+  lowDuty: () => t('check.data.lowDuty.todo'),
 };

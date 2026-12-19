@@ -48,7 +48,13 @@ jeder Schicht in der Historie (`usage`, ab 0.30.0) schreibt nur Dispofold; `anfr
 `shiftUsage`, und `sp5-vergleich.py` nimmt das Feld vor dem Vergleich aus dem Ergebnis von Dispofold und nennt die
 Zahl der Schichten mit Anteil. Ebenso die Dienste jeder Person in der Historie (`dutyHistory`, ab 0.31.0, das letzte Feld
 einer Person, ab 0.35.0 mit den Diensten je Monat in `months`): `anfrage.json` sagt es mit `dutyHistory`,
-`sp5-vergleich.py` nimmt das ganze Feld heraus und nennt die Zahl der Personen damit. Die neuen Bereiche (ab 0.32.0) stehen in `anfrage.json` als `newAreas` (die Ids), mit
+`sp5-vergleich.py` nimmt das ganze Feld heraus und nennt die Zahl der Personen damit. Die Abwesenheitsstunden jedes
+Historienmonats (`absenceHours`, ab 0.59.0, das letzte Feld eines Historieneintrags: ganztägige Abwesenheiten der
+Arten, die das Soll senken, an Werktagen mit Wochenstunden / 5) schreibt nur Dispofold, mit `skipTimeSpans` in
+`anfrage.json`; `sp5-vergleich.py` nimmt sie heraus und nennt die Zahl der Monate damit. Zwei Abweichungen vom
+Monatsabschluss: Die Wochenstunden sind die einer Person beim Einlesen, nicht die des jeweiligen Monats; und Tage mit
+einem Dienst auf einer ignorierten Schicht zählen nicht, während sie in den zu planenden Monaten die Abwesenheit
+`EXT` werden, die der Monatsabschluss mitzählt (Issue #106, für 0.60.0). Die neuen Bereiche (ab 0.32.0) stehen in `anfrage.json` als `newAreas` (die Ids), mit
 `newAreaMonths` und `newAreaDemand`; ohne die Option ist das Ergebnis Byte für Byte das von `sp5_export.py`, und
 `sp5-vergleich.py` nennt nur ihre Zahl. Mit der Option ruft `sp5-vergleich.py` `sp5_export.py` ein zweites Mal mit
 `--history-months` gleich `newAreaMonths` auf und setzt im Ergebnis von `sp5_export.py` die Regeln jedes neuen

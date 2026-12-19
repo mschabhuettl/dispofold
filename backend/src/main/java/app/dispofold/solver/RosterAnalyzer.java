@@ -50,7 +50,18 @@ public final class RosterAnalyzer {
         return new PlanAnalysis(score.score().toString(), hardViolations(score), constraints, gaps(roster), people,
                 personHours(score, ConstraintCatalog.DEMAND),
                 personHours(score, ConstraintCatalog.OVERSTAFFING) + personHours(score, ConstraintCatalog.USELESS_DUTY),
-                blocks[0], blocks[1]);
+                blocks[0], blocks[1], demandHours(roster, roster.getMonth()));
+    }
+
+    /** Person hours of the minimum demand of the windows of the month's days. */
+    static double demandHours(Roster roster, YearMonth month) {
+        long minutes = 0;
+        for (DemandSegment s : roster.getSegments()) {
+            if (YearMonth.from(s.day()).equals(month)) {
+                minutes += (long) s.required() * s.minutes();
+            }
+        }
+        return round(minutes / 60.0);
     }
 
     /**
@@ -320,6 +331,7 @@ public final class RosterAnalyzer {
                 .filter(c -> c.isInMonth() && c.getStaff().getId().equals(personId)).toList();
         long plannedMinutes = 0;
         long creditedMinutes = 0;
+        long absenceMinutes = 0;
         long chargedMinutes = 0;
         int available = 0;
         int duties = 0, nights = 0, holidayDuties = 0, unpopular = 0, wishes = 0, wishesMet = 0;
@@ -369,6 +381,9 @@ public final class RosterAnalyzer {
                 }
             } else {
                 creditedMinutes += c.getCountedMinutes();
+                if (c.getAbsenceCode() != null) {
+                    absenceMinutes += c.getCountedMinutes();
+                }
             }
             if (c.isCompRest() || (c.getAbsenceCode() != null && types.containsKey(c.getAbsenceCode())
                     && types.get(c.getAbsenceCode()).compensatoryRest())) {
@@ -437,7 +452,8 @@ public final class RosterAnalyzer {
                 goal.restMinutes() == 0 ? null : round(goal.restMinutes() / 60.0),
                 goal.restMinutes() == 0 ? null : round(goal.capMinutes() / 60.0), fallback == 0 ? null : fallback,
                 freeDays ? round((christmasEveMinutes + newYearsEveMinutes) / 60.0) : null, openAfter,
-                without == 0 ? null : without, earnedInMonth == 0 ? null : earnedInMonth);
+                without == 0 ? null : without, earnedInMonth == 0 ? null : earnedInMonth,
+                round(absenceMinutes / 60.0), expectedAbsence(history, personId, month, absenceMinutes / 60.0));
     }
 
     /** The person's load in one comparison (see {@link #comparisonLoads}), null when not compared. */
@@ -465,6 +481,30 @@ public final class RosterAnalyzer {
 
     private static double round(double hours) {
         return Math.round(hours * 100) / 100.0;
+    }
+
+    /** The months before the planning month whose credited absence hours give the absences to expect. */
+    static final int EXPECTED_ABSENCE_MONTHS = 12;
+
+    /**
+     * The absence hours to expect in the month beyond those already entered: the mean of the hours credited by absences
+     * in the person's history months that have them (up to {@link #EXPECTED_ABSENCE_MONTHS} before the month; written
+     * by an import or a month closing) minus the hours credited by the absences entered for the month, at least 0. Only
+     * shown, the planning does not use it. Null without such a month.
+     */
+    static Double expectedAbsence(List<HistoryEntry> history, String personId, YearMonth month, double absent) {
+        double sum = 0;
+        int months = 0;
+        for (HistoryEntry e : history) {
+            if (e.personId().equals(personId) && e.absenceHours() != null) {
+                YearMonth at = YearMonth.parse(e.month());
+                if (at.isBefore(month) && !at.isBefore(month.minusMonths(EXPECTED_ABSENCE_MONTHS))) {
+                    sum += e.absenceHours();
+                    months++;
+                }
+            }
+        }
+        return months == 0 ? null : round(Math.max(0, sum / months - absent));
     }
 
     private static Rules rules(PlanningInput input) {

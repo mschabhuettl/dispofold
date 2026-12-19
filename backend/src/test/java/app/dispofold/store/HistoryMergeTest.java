@@ -42,4 +42,20 @@ class HistoryMergeTest {
                 20.0);
         assertThat(Store.merge(List.of(plan), List.of(own))).containsExactly(own);
     }
+
+    @Test
+    void unknownImportedAbsenceHoursComeFromTheClosedPlan() throws Exception {
+        com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper()
+                .disable(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
+        HistoryEntry plan = mapper.readValue("{\"personId\":\"P1\",\"month\":\"2027-01\",\"source\":\"plan\","
+                + "\"hours\":150,\"absenceHours\":24}", HistoryEntry.class);
+        HistoryEntry imported = entry(HistoryEntry.IMPORT, 160, 7.5, 3);
+        assertThat(mapper.valueToTree(Store.merge(List.of(plan), List.of(imported)).get(0)).get("absenceHours")
+                .asDouble()).isEqualTo(24);
+        // an imported value wins
+        HistoryEntry own = mapper.readValue("{\"personId\":\"P1\",\"month\":\"2027-01\",\"source\":\"import\","
+                + "\"hours\":160,\"absenceHours\":8}", HistoryEntry.class);
+        assertThat(mapper.valueToTree(Store.merge(List.of(plan), List.of(own)).get(0)).get("absenceHours")
+                .asDouble()).isEqualTo(8);
+    }
 }
