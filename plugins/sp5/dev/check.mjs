@@ -483,10 +483,10 @@ export default async function run({ base, browser, check, shots }) {
   await page.selectOption('#sp5-run-month', '2027-03');
   await page.click('#sp5-run');
   await page.waitForSelector('#sp5-previous-month');
-  const before = await text(page, '#sp5-previous-month');
+  const previous = await text(page, '#sp5-previous-month');
   check('the month before not planned in the folder: said with the month to choose and the way to Monat einlesen',
-    before?.includes('Der Monat davor (Februar 2027) hat im Ordner nur 4 Dienste') && before.includes('zu wählen: Februar 2027')
-      && (await page.getAttribute('#sp5-previous-month a', 'href')) === `${T}/monat`, before);
+    previous?.includes('Der Monat davor (Februar 2027) hat im Ordner nur 4 Dienste') && previous.includes('zu wählen: Februar 2027')
+      && (await page.getAttribute('#sp5-previous-month a', 'href')) === `${T}/monat`, previous);
   await page.selectOption('#sp5-run-month', MONTH);
   await page.click('#sp5-run');
   await page.waitForFunction(() => document.querySelector('#sp5-run-summary') && !document.querySelector('#sp5-previous-month'));

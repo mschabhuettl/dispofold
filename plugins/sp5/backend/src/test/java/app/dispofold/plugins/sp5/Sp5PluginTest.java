@@ -257,9 +257,10 @@ class Sp5PluginTest {
         assertThat(question.path("restrictionCounts").has("statesOnRequest")).isTrue();
         List<String> args = new ArrayList<>();
         question.path("args").forEach(a -> args.add(a.asText()));
+        // (--recent-months: the plugin's default 6, the program's is 3)
         assertThat(args).containsExactly("--month", "2027-01", "--to", "2027-02", "--history-months", "1",
                 "--demand", "history", "--mix-min-duties", "1", "--hidden-shifts-months", "3", "--recent-months",
-                "3");
+                "6");
         assertThat(mapper.readTree(zip.get("korrekturen.json")).path("people").path("E2").path("exclude")
                 .asBoolean()).isTrue();
 
