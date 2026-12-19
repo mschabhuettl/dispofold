@@ -245,6 +245,32 @@ class PersonShiftsTest {
         assertThat(returned.getUnusualLengths()).contains("AN-T").doesNotContain("AN-Z");
     }
 
+    @Test
+    void aSingleDutyOfAnotherLengthDoesNotMakeAHabit() {
+        // P0001 worked 30 duties of 10 hours on AN-Z and two of 12 hours on AN-T (substitutions) in the recent
+        // months: 6 % of the duties, below the default share of 25 %, so the 12-hour length stays unusual (the shift
+        // AN-T itself was worked and is not unusual by shift)
+        DutyHistory tenWithTwelves = new DutyHistory(Map.of("AN-Z", 30, "AN-T", 2), Map.of("10", 30, "12", 2),
+                Map.of("2026-12", new DutyHistory(Map.of("AN-Z", 30, "AN-T", 2), Map.of("10", 30, "12", 2))));
+        Staff ten = staff(withHistory(input(true), "P0001", tenWithTwelves), "P0001");
+        assertThat(ten.getUnusualLengths()).contains("AN-T").doesNotContain("AN-Z");
+        assertThat(ten.getUnusualShifts()).doesNotContain("AN-T", "AN-Z");
+        // the other way round: 30 duties of 12 hours and two of 10 hours, the 10-hour length stays unusual
+        DutyHistory twelveWithTens = new DutyHistory(Map.of("AN-T", 30, "AN-Z", 2), Map.of("12", 30, "10", 2),
+                Map.of("2026-12", new DutyHistory(Map.of("AN-T", 30, "AN-Z", 2), Map.of("12", 30, "10", 2))));
+        Staff twelve = staff(withHistory(input(true), "P0001", twelveWithTens), "P0001");
+        assertThat(twelve.getUnusualLengths()).contains("AN-Z").doesNotContain("AN-T");
+        // a quarter of the duties is enough: 30 of 10 hours and 10 of 12 hours make both lengths usual
+        DutyHistory mixed = new DutyHistory(Map.of("AN-Z", 30, "AN-T", 10), Map.of("10", 30, "12", 10),
+                Map.of("2026-12", new DutyHistory(Map.of("AN-Z", 30, "AN-T", 10), Map.of("10", 30, "12", 10))));
+        assertThat(staff(withHistory(input(true), "P0001", mixed), "P0001").getUnusualLengths()).isEmpty();
+        // a whole history below the minimum of duties is too short for a share: one 12-hour duty among three of
+        // 10 hours still makes 12 hours the longest worked, nothing is unusual
+        DutyHistory entry = new DutyHistory(Map.of("AN-Z", 3, "AN-T", 1), Map.of("10", 3, "12", 1),
+                Map.of("2026-12", new DutyHistory(Map.of("AN-Z", 3, "AN-T", 1), Map.of("10", 3, "12", 1))));
+        assertThat(staff(withHistory(input(true), "P0001", entry), "P0001").getUnusualLengths()).isEmpty();
+    }
+
     private static Staff staff(PlanningInput input, String id) {
         return new RosterBuilder(input, true).build().getStaff().stream().filter(s -> s.getId().equals(id))
                 .findFirst().orElseThrow();
