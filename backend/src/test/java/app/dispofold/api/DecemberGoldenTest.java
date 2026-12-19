@@ -41,9 +41,10 @@ import io.restassured.http.ContentType;
  * property golden.write = a folder); they are not computed by the code under test. Key figures added after 0.56.0
  * (see {@link #since0560}) are taken out of the answers before they are compared. Only the fingerprint is the one of
  * 0.59.0: the version of how the rules count went from 1 to 2 there (a usual length needs a share of the duties), which
- * makes every planned month stale once, as intended; it is the fingerprint of 0.56.0 with that version. And in the
- * analysis the default weight of personLengths is the one of 0.59.0, halved there (a length not worked costs twice
- * the weight); the rule has no match in this December.
+ * makes every planned month stale once, as intended; and the default weight of personLengths was halved there (a length
+ * not worked costs twice the weight), which the fingerprint covers as every weight that applies. It is the fingerprint
+ * of 0.56.0 with that version and that weight. In the analysis the weight of personLengths is the one of 0.59.0 for the
+ * same reason; the rule has no match in this December.
  */
 @QuarkusTest
 @TestSecurity(user = "planer", roles = "planner")
