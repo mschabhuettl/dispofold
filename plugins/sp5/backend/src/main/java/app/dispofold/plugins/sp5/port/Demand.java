@@ -149,7 +149,7 @@ final class Demand {
                 if (!whole(counts, i, j, k)) {
                     int[] core = core(result, counts, i, j, k);
                     for (int m = i; m <= j; m++) {
-                        if (m < core[0] || m > core[1]) {
+                        if (core == null || m < core[0] || m > core[1]) {
                             result.get(m)[2] = k - 1;
                         }
                     }
@@ -317,7 +317,10 @@ final class Demand {
         return result;
     }
 
-    /** The segments (first, last) of the run i to j that keep the minimum k; see {@link #wholeMinima}. */
+    /**
+     * The segments (first, last) of the run i to j that keep the minimum k, see {@link #wholeMinima}; null where no
+     * segment had k duties on half of the days (counts of duties below a minimum of their sections).
+     */
     private static int[] core(List<int[]> profile, List<int[]> counts, int i, int j, int k) {
         List<int[]> valid = new ArrayList<>();
         for (int x = i; x <= j; x++) {
@@ -326,6 +329,9 @@ final class Demand {
                     valid.add(new int[] { x, y });
                 }
             }
+        }
+        if (valid.isEmpty()) {
+            return null;
         }
         List<int[]> longest = valid.stream().filter(v -> valid.stream()
                 .noneMatch(w -> w[0] <= v[0] && v[1] <= w[1] && (w[0] != v[0] || w[1] != v[1]))).toList();
