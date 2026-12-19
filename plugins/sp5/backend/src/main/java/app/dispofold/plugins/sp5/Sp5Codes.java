@@ -118,7 +118,7 @@ final class Sp5Codes {
 
     /**
      * The folder's months for the step Monat einlesen, from both duty tables (asked again only when one of them
-     * changed): {months: duties per month, planned: the months planned there, median, nextOpen}, see
+     * changed): {months: duties per month, planned: the months planned there, median, ahead, nextOpen}, see
      * {@link #monthsOf(Map, java.time.YearMonth)}. A damaged duty table gives no months: the step only proposes,
      * Einlesen names the table.
      */
@@ -146,25 +146,28 @@ final class Sp5Codes {
 
     /**
      * What the duties per month say: a month is planned with at least half the duties of the median of the last 12
-     * months with duties up to {@code today} (all of them when none is that early), so a month begun, a few duties
-     * entered ahead or a stray date are no plan, and a past when the site was larger does not count; the next open
-     * month is the one after the last planned one, null without duties.
+     * months with duties up to {@code today} (of the later ones when none is that early: ahead), so a month begun, a
+     * few duties entered ahead or a stray date are no plan, and a past when the site was larger does not count; fewer
+     * than 3 months to measure by give no median (0) and no month planned. The next open month is the one after the
+     * last planned one, null without one.
      */
     static Map<String, Object> monthsOf(Map<String, Integer> duties, java.time.YearMonth today) {
         Map<String, Integer> months = new java.util.TreeMap<>(duties);
         List<Integer> recent = new ArrayList<>(months.entrySet().stream()
                 .filter(e -> e.getValue() > 0 && e.getKey().compareTo(today.toString()) <= 0).map(Map.Entry::getValue).toList());
-        if (recent.isEmpty()) {
+        boolean ahead = recent.isEmpty();
+        if (ahead) {
             recent = new ArrayList<>(months.values().stream().filter(n -> n > 0).toList());
         }
         recent = new ArrayList<>(recent.subList(Math.max(0, recent.size() - 12), recent.size()));
-        long median = median(recent.stream().map(Integer::longValue).toList());
+        long median = recent.size() < 3 ? 0 : median(recent.stream().map(Integer::longValue).toList());
         List<String> planned = months.entrySet().stream().filter(e -> e.getValue() > 0 && planned(e.getValue(), median))
                 .map(Map.Entry::getKey).toList();
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("months", months);
         result.put("planned", planned);
         result.put("median", median);
+        result.put("ahead", ahead);
         result.put("nextOpen", planned.isEmpty() ? null
                 : java.time.YearMonth.parse(planned.get(planned.size() - 1)).plusMonths(1).toString());
         return result;

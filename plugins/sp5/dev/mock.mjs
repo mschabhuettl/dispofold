@@ -194,7 +194,7 @@ export function mappingErrors(m) {
 // invented: the duties per month of the folder, planned through December 2026 (a few entered ahead in January), as
 // GET monate counts them (planned: at least half the median of the last 12 months with duties)
 const FOLDER_MONTHS = { months: { '2026-10': 790, '2026-11': 800, '2026-12': 812, '2027-01': 6 }, planned: ['2026-10', '2026-11', '2026-12'],
-  median: 795, nextOpen: '2027-01' };
+  median: 795, ahead: false, nextOpen: '2027-01' };
 
 function codes(m) {
   const list = (k) => (object(m) && Array.isArray(m[k]) ? m[k] : []);

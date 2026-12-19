@@ -6,7 +6,7 @@
 // after Einlesen (the server says the run is no longer current) ask to read again first.
 import { addMonths, disclosure, folderPicker, guarded, h, info, monthLabel, t } from '../../../frontend/src/lib/plugin-api.js';
 import * as compare from './compare.js';
-import { blockerItems, emptyHistoryOf, firstItems, folderList, isObject, monthNote, noDemandWhy, previousMonthText, proposalCount, sectionList, splitWarnings, takeEvery,
+import { blockerItems, emptyHistoryOf, firstItems, folderList, isObject, monthNote, nearToday, noDemandWhy, previousMonthText, proposalCount, sectionList, splitWarnings, takeEvery,
   unmatched, unmatchedText } from './model.js';
 import * as report from './report.js';
 import { saving } from './expert.js';
@@ -17,18 +17,16 @@ const COUNTS = ['people', 'areas', 'shifts'];
 const MORE_COUNTS = ['duties', 'demandRules', 'reportRows', 'corrections'];
 
 /**
- * The first month to offer: the months of the last run; without one the folder's next open month (nextOpen) when it
- * lies from the month before today's to 12 months after it (a folder not planned for long, a site once larger or a
- * stray date would else put the wanted month out of the list), else the month after the last closed one, else current.
+ * The first month to offer: the months of the last run; else the month after the last one closed in Dispofold, said as
+ * proposed when the folder's next open month (nextOpen) is that very month and near today (clear only then); else the
+ * current month.
  */
 export function startMonths(last, months, current, nextOpen = null, today = current) {
   if (last?.request?.month) return { month: last.request.month, to: last.request.to ?? '' };
   const closed = (months ?? []).filter((m) => m.status === 'CLOSED').map((m) => m.month).sort();
-  // the folder's month only when it is clear: after the last month closed in Dispofold and near today
-  if (nextOpen && today && nextOpen >= addMonths(today, -1) && nextOpen <= addMonths(today, 12) && !(closed.length && nextOpen <= closed.at(-1))) {
-    return { month: nextOpen, to: '', proposed: true };
-  }
-  return { month: closed.length ? addMonths(closed.at(-1), 1) : current, to: '' };
+  if (!closed.length) return { month: current, to: '' };
+  const after = addMonths(closed.at(-1), 1);
+  return nextOpen === after && nearToday(after, today) ? { month: after, to: '', proposed: true } : { month: after, to: '' };
 }
 
 /** Whether a run was made with these options; else Übernehmen waits for a new Einlesen. */
@@ -108,20 +106,21 @@ const focusNote = (note) => {
   note.focus({ preventScroll: true });
 };
 
-// the blocker of areas without minimum demand links to the step Ergebnis and lands on its note: shown already, the
-// note is focused at once; else once the step has drawn it (within a few seconds of the click)
+// the blocker of areas without minimum demand links to the step Ergebnis and lands on its note: shown already (the
+// step Ergebnis or the short form, whose address stays), the note is focused at once; else once the step has drawn it
+// (within a few seconds of the click). A click with a modifier key is left to the browser.
 let toNote = 0;
 if (typeof document !== 'undefined') {
   document.addEventListener('click', (e) => {
     const link = e.target instanceof Element ? e.target.closest('a') : null;
     if (!link || link.getAttribute('href') !== stepHref('ergebnis') || !link.closest('#take-over-blockers')) return;
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     const note = document.getElementById('sp5-no-demand');
     if (!note) {
       toNote = Date.now();
       return;
     }
     e.preventDefault();
-    if (location.hash !== stepHref('ergebnis')) history.replaceState(null, '', stepHref('ergebnis'));
     focusNote(note);
   });
 }
@@ -307,8 +306,8 @@ function renderMonth(root, ctx, next) {
     const today = new Date();
     const thisMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
     // the fields at once; the folder's duties per month (asked at every draw, they change while a month is planned)
-    // follow: the month after the last planned one proposed while the month was not chosen yet and that is clear, a
-    // past, planned or premature month said
+    // follow: the month in the fields said as proposed while it was not chosen yet and the folder agrees, a past,
+    // planned or premature month said
     let folder = null;
     let touched = false;
     const list = h('div', { id: 'sp5-month-folder', hidden: true });
@@ -318,13 +317,9 @@ function renderMonth(root, ctx, next) {
       note.hidden = !text;
       note.textContent = text ?? '';
     };
-    const fieldsFor = (start) => {
-      const f = monthFields(ctx, 'sp5-run', start);
-      f.month.addEventListener('change', () => { touched = true; list.querySelector('#sp5-month-proposed')?.remove(); showNote(); });
-      f.to.addEventListener('change', () => { touched = true; });
-      return f;
-    };
-    let fields = fieldsFor(startMonths(last, months, ctx.month, null, thisMonth));
+    const fields = monthFields(ctx, 'sp5-run', startMonths(last, months, ctx.month, null, thisMonth));
+    fields.month.addEventListener('change', () => { touched = true; list.querySelector('#sp5-month-proposed')?.remove(); showNote(); });
+    fields.to.addEventListener('change', () => { touched = true; });
     showNote();
     if (settings.root) {
       // (the page may not be in the document yet when the answer comes: the core attaches it once all steps drew)
@@ -332,13 +327,9 @@ function renderMonth(root, ctx, next) {
         if (!latest()) return;
         folder = answer;
         const shown = folderList(folder, thisMonth);
+        // (the month proposed is the one the fields start with: only said, never put in)
         const start = startMonths(last, months, ctx.month, folder?.nextOpen, thisMonth);
-        const proposed = start.proposed && !touched && !fields.element.contains(document.activeElement);
-        if (proposed && start.month !== fields.month.value) {
-          const old = fields.element;
-          fields = fieldsFor(start);
-          old.replaceWith(fields.element);
-        }
+        const proposed = start.proposed && !touched && start.month === fields.month.value;
         list.hidden = !shown;
         list.replaceChildren(...(shown ? [h('p.muted', {}, shown.title), h('ul', { id: 'sp5-month-list' }, shown.items.map((x) => h('li', {}, x))),
           proposed ? h('p.muted', { id: 'sp5-month-proposed' }, t('plugin.sp5.month.proposed', { month: monthLabel(start.month) })) : ''] : []));
@@ -414,7 +405,8 @@ function renderResult(root, ctx) {
     const shut = r.months.filter((m) => (knownMonths ?? []).some((x) => x.month === m && x.status === 'CLOSED'));
     if (!latest()) return undefined;
     const noDemand = reportData ? firstItems(reportData, r).find((i) => i.kind === 'noDemand') : null;
-    const before = previousMonthText(r, knownMonths);
+    const now = new Date();
+    const before = previousMonthText(r, knownMonths, `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`);
     root.append(h('div', { id: 'sp5-run-summary' },
       // the month before not planned in the folder yet: first, it explains what follows
       before ? h('div.alert', { id: 'sp5-previous-month', role: 'note' }, h('p', {}, before),

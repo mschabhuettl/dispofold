@@ -3,8 +3,8 @@
 // file as the export writes it. The warnings of the run have their own folds above it: Zu prüfen (renderWarnings) and
 // Auskunft zum Lauf (renderInfo).
 import { guarded, h, info, matchesTerms, saveBlob, searchTerms, sortableTable, t } from '../../../frontend/src/lib/plugin-api.js';
-import { NOTICE_STATUSES, cellText, columnLabel, firstItems, isBlocker, isNumberColumn, newAreasText, noDemandRows, reportGroups, rowAreas, rowMatches, rowPeople, sortValue,
-  typeHelp, typeLabel, names, warningKind, splitWarnings, areaTable } from './model.js';
+import { NOTICE_STATUSES, cellText, columnLabel, isNumberColumn, newAreasText, noDemandRows, reportGroups, rowAreas, rowMatches, rowPeople, sortValue,
+  typeHelp, typeLabel, names, warningKind, splitWarnings, areaTable, verdictOf } from './model.js';
 import { ID, noRun, orNoRun } from './shared.js';
 
 /**
@@ -14,15 +14,13 @@ import { ID, noRun, orNoRun } from './shared.js';
  * without anything else it says nothing.
  */
 export function verdict(report, run) {
-  const all = firstItems(report, run);
-  const items = all.filter((i) => !isBlocker(i));
-  // only what is to check counts: the information about the run asks nothing
-  const warned = splitWarnings(report.warnings).check.length;
-  if (!all.length && !run?.previousMonth) {
+  const v = verdictOf(report, run);
+  if (!v) return '';
+  const { items, warned } = v;
+  if (v.kind === 'fine') {
     return h('p.alert', { id: 'sp5-report-verdict', role: 'note' },
       warned ? t('plugin.sp5.report.fine', { warnings: warned }) : t('plugin.sp5.report.fineNothing'));
   }
-  if (!items.length) return '';
   return h('div.alert', { id: 'sp5-report-verdict', role: 'note' },
     h('p', {}, t('plugin.sp5.report.firstTitle')),
     h('ul', {}, items.map((i) => h('li', { 'data-kind': i.kind }, i.text))),

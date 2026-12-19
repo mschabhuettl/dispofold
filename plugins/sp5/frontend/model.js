@@ -55,15 +55,23 @@ export function noDemandWhy(options) {
 
 /**
  * The month before the first planning month when the folder has (almost) no duties in it (previousMonth of the run):
- * not planned there yet, with the month to choose; null otherwise.
+ * not planned there yet, with the month to choose where it can be chosen (choosable); null otherwise.
  */
-export function previousMonthText(run, known = []) {
+export function previousMonthText(run, known = [], today = null) {
   const p = run?.previousMonth;
   if (!p) return null;
   const text = t('plugin.sp5.previousMonth', { month: monthLabel(p.month), duties: p.duties, median: p.median });
-  // a month planned or closed in Dispofold already is not the one to choose
-  return dispofoldPlanned(known).includes(p.suggested) ? text : `${text} ${t('plugin.sp5.previousMonth.suggested', { suggested: monthLabel(p.suggested) })}`;
+  return choosable(p.suggested, today, known) ? `${text} ${t('plugin.sp5.previousMonth.suggested', { suggested: monthLabel(p.suggested) })}` : text;
 }
+
+/**
+ * Whether a month lies from the month before today's to 12 months after it: a folder not planned for long, a site once
+ * larger or a stray date would else name or propose a month out of the list.
+ */
+export const nearToday = (month, today) => Boolean(month && today) && month >= addMonths(today, -1) && month <= addMonths(today, 12);
+
+/** Whether the folder's month after its last planned one is one to name: near today, not planned or closed in Dispofold. */
+const choosable = (month, today, known) => nearToday(month, today) && !dispofoldPlanned(known).includes(month);
 
 /** The months with a plan in Dispofold (of any state but empty, closed ones too), from GET /api/months. */
 export const dispofoldPlanned = (known) => (known ?? []).filter((m) => m.status && m.status !== 'EMPTY').map((m) => m.month);
@@ -74,22 +82,28 @@ export const emptyHistoryOf = (run) => (run?.emptyHistory?.length
 
 /**
  * The folder's duties per month (GET monate) for Monat einlesen: { title, items }, the title with the threshold of a
- * planned month, an item for each of the 6 months up to today and each later month with duties: planned, without
- * duties, or the count against the median (never called partly planned); null without duties in the folder.
+ * planned month (said when the median comes from later months only), an item for each of the 6 months up to today,
+ * each later month up to the last with duties (12 months on at most) and any later month with duties: planned,
+ * without duties, or the count against the median (never called partly planned). Without a median (fewer than 3
+ * months with duties) only the counts; null without duties in the folder.
  */
 export function folderList(folder, today) {
   const months = folder?.months ?? {};
-  const median = folder?.median ?? 0;
-  if (!median) return null;
+  const withDuties = Object.keys(months).filter((m) => months[m] > 0).sort();
+  if (!withDuties.length) return null;
+  const median = folder.median ?? 0;
   const shown = new Set(Array.from({ length: 6 }, (_, i) => addMonths(today, i - 5)));
-  Object.keys(months).filter((m) => m > today && months[m] > 0).forEach((m) => shown.add(m));
+  const lastNear = withDuties.filter((m) => m <= addMonths(today, 12)).at(-1);
+  for (let m = addMonths(today, 1); lastNear && m <= lastNear; m = addMonths(m, 1)) shown.add(m);
+  withDuties.filter((m) => m > today).forEach((m) => shown.add(m));
   const planned = folder.planned ?? [];
   const items = [...shown].sort().map((m) => {
     const duties = months[m] ?? 0;
-    const key = !duties ? 'listEmpty' : planned.includes(m) ? 'listPlanned' : 'listCount';
+    const key = !duties ? 'listEmpty' : !median ? 'listOnly' : planned.includes(m) ? 'listPlanned' : 'listCount';
     return t(`plugin.sp5.month.${key}`, { month: monthLabel(m), duties, median });
   });
-  return { title: t('plugin.sp5.month.list', { half: Math.ceil(median / 2), median }), items };
+  const title = !median ? 'listFew' : folder.ahead ? 'listAhead' : 'list';
+  return { title: t(`plugin.sp5.month.${title}`, { half: Math.ceil(median / 2), median }), items };
 }
 
 /**
@@ -115,12 +129,16 @@ export function monthNote(month, folder, today, known = []) {
   } else if (!planned.includes(before) && planned.some((m) => m < before)) {
     parts.push(t('plugin.sp5.month.beforeOpen', { month: monthLabel(before), duties: months[before] ?? 0 }));
   }
-  // planned in Dispofold already: what a second import does to it
-  const status = (known ?? []).find((m) => m.month === month)?.status;
+  // planned or taken over in Dispofold already: what a second import does to it
+  const inDispofold = (known ?? []).find((m) => m.month === month);
+  const status = inDispofold?.status;
   if (status === 'CLOSED') parts.push(t('plugin.sp5.month.closed', { month: label }));
   else if (status && status !== 'EMPTY') parts.push(t('plugin.sp5.month.inDispofold', { month: label }));
+  else if (inDispofold?.hasPeriod) parts.push(t('plugin.sp5.month.taken', { month: label }));
   if (!parts.length) return null;
-  if (folder?.nextOpen && folder.nextOpen !== month) parts.push(t('plugin.sp5.month.next', { month: monthLabel(folder.nextOpen) }));
+  if (folder?.nextOpen && folder.nextOpen !== month && choosable(folder.nextOpen, today, known)) {
+    parts.push(t('plugin.sp5.month.next', { month: monthLabel(folder.nextOpen) }));
+  }
   return parts.join(' ');
 }
 
@@ -162,6 +180,20 @@ export const isBlocker = (item) => Boolean(item.option) || item.kind === 'unmapp
 
 /** The blockers of a run (firstItems): for the tick "Trotzdem weiter" of the guided flow. */
 export const blockerItems = (report, run) => firstItems(report, run).filter(isBlocker);
+
+/**
+ * The verdict at the top of a run's result: fine (nothing to look at, the month before the first planning month
+ * planned in the folder) or the first things to look at without the blockers (those the guided flow lists at its tick
+ * "Trotzdem weiter"), each with the count of warnings to check; null when it says nothing.
+ */
+export function verdictOf(report, run) {
+  const all = firstItems(report, run);
+  const items = all.filter((i) => !isBlocker(i));
+  // only what is to check counts: the information about the run asks nothing
+  const warned = splitWarnings(report.warnings).check.length;
+  if (!all.length && !run?.previousMonth) return { kind: 'fine', items: [], warned };
+  return items.length ? { kind: 'first', items, warned } : null;
+}
 
 /**
  * The rows grouped by row type, in the order of ROW_TYPES, then unknown types in the order they come: [{ type, columns,
