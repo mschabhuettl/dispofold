@@ -89,7 +89,7 @@ public class Sp5TimeSpanTest {
         Sp5Export.Result skip = Sp5Export.run(request(dir, true));
         Sp5Export.Result keep = Sp5Export.run(request(dir, false));
         for (String field : List.of("history", "demand", "people", "restrictions")) {
-            assertThat(skip.dataset().get(field)).as(field).isEqualTo(keep.dataset().get(field));
+            assertThat(withoutAbsenceHours(skip.dataset().get(field))).as(field).isEqualTo(keep.dataset().get(field));
         }
         assertThat(skip.reportRows()).isEqualTo(keep.reportRows());
     }
@@ -118,5 +118,24 @@ public class Sp5TimeSpanTest {
         Sp5Export.Result keep = Sp5Export.run(request(dir, false));
         assertThat(absences(keep)).contains("E1 2027-01-12 ER").doesNotContain("E1 2027-01-12 EXT");
         assertThat(keep.warnings()).doesNotContain(ext);
+    }
+
+    /**
+     * The history entries without their absence hours: the switch is on in Dispofold only, which writes them as well
+     * (see Sp5HistoryAbsenceTest); other values unchanged.
+     */
+    @SuppressWarnings("unchecked")
+    static Object withoutAbsenceHours(Object value) {
+        if (!(value instanceof List<?> list)) {
+            return value;
+        }
+        return list.stream().map(e -> {
+            if (!(e instanceof Map<?, ?> m) || !m.containsKey("absenceHours")) {
+                return e;
+            }
+            Map<String, Object> copy = new java.util.LinkedHashMap<>((Map<String, Object>) m);
+            copy.remove("absenceHours");
+            return copy;
+        }).toList();
     }
 }

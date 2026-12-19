@@ -162,9 +162,16 @@ public class Sp5ExportTest {
     /** A person's duty history as the dataset file writes it (its last field, an object over several lines). */
     public static final String DUTY_HISTORY_FIELD = ",\n   \"dutyHistory\": \\{(?:\n    [^\n]*)*\n   \\}(?=\n  \\})";
 
-    /** The dataset file without the plugin's own fields: the shares of the shifts and the people's duty histories. */
+    /** The absence hours of a history entry as the dataset file writes them (its last field, a number). */
+    public static final String ABSENCE_HOURS_FIELD = ",\n   \"absenceHours\": [-0-9.eE+]+(?=\n  \\})";
+
+    /**
+     * The dataset file without the plugin's own fields: the shares of the shifts, the people's duty histories and the
+     * absence hours of the history entries.
+     */
     public static String withoutOwnFields(String dataset) {
-        return dataset.replaceAll(USAGE_FIELD, "").replaceAll(DUTY_HISTORY_FIELD, "");
+        return dataset.replaceAll(USAGE_FIELD, "").replaceAll(DUTY_HISTORY_FIELD, "")
+                .replaceAll(ABSENCE_HOURS_FIELD, "");
     }
 
     static Sp5Export.Request withUsage(Path dir, int historyMonths, String demand) throws Exception {
