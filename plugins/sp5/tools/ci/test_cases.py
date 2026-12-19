@@ -207,6 +207,21 @@ def test_owner_script_finds_identical_and_anonymous_differences(source, tmp_path
     assert history.returncode == 0 and "ERGEBNIS: alles identisch" in history.stdout, history.stdout + history.stderr
     assert "Dienste der Personen in der Historie: 2 Personen mit Diensten je Schicht und Länge" in history.stdout
     assert compare(_bundle(tmp_path / "historie-ohne.zip", history_out, args)).returncode == 1
+    # since 0.59.0: the absence hours of each history month (Dispofold only, with skipTimeSpans) are set aside and
+    # counted
+    with_absence = json.loads(out.read_text(encoding="utf-8"))
+    for entry in with_absence["history"]:
+        entry["absenceHours"] = 8.0
+    absence_out = tmp_path / "abwesenheit" / "dataset.json"
+    absence_out.parent.mkdir()
+    absence_out.write_text(json.dumps(with_absence, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    for suffix in (".csv", ".warnings"):
+        absence_out.with_suffix(suffix).write_bytes(out.with_suffix(suffix).read_bytes())
+    absence = compare(_bundle(tmp_path / "abwesenheit.zip", absence_out, args, extra={"skipTimeSpans": True}))
+    assert absence.returncode == 0 and "ERGEBNIS: alles identisch" in absence.stdout, absence.stdout + absence.stderr
+    assert (f"Abwesenheitsstunden der Historie: {len(with_absence['history'])} Monate von Personen"
+            in absence.stdout), absence.stdout
+    assert compare(_bundle(tmp_path / "abwesenheit-ohne.zip", absence_out, args)).returncode == 1
     # since 0.32.0: areas for which only the last months of the history give a minimum demand (Dispofold only). The
     # folder holds one month of history and the run reads 12. Without the option they are only named
     full = json.loads(out.read_text(encoding="utf-8"))

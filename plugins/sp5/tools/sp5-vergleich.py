@@ -42,7 +42,7 @@ SCHEMA_KEYS = {
     "reducesTarget", "compensatoryRest", "creditsHours", "periods", "month", "absences", "typeCode", "wishes",
     "fixed", "previousDuties", "history", "appliedCorrections", "exclude", "categories", "duties", "hours",
     "nightDuties", "weekendDuties", "holidayDuties", "sundays", "freeSundays", "unpopular", "compRestEarned",
-    "compRestUsed", "hoursAccountAfter", "compRestBalanceAfter", "wishesMet", "type", "half", "absenceHours",
+    "compRestUsed", "hoursAccountAfter", "compRestBalanceAfter", "wishesMet", "type", "half",
 }
 WARNING = "Warnung: "
 SECTIONS = {"areas": "Bereiche", "shifts": "Schichten", "groups": "Gruppen", "compensatoryRest": "Ersatzruhe"}
@@ -329,6 +329,15 @@ def main(argv: list[str] | None = None) -> int:
                 (work / "dataset.json").write_bytes(re.sub(field, b"", raw))
                 lines.append(f"Dienste der Personen in der Historie: {people} Personen mit Diensten je Schicht und "
                              "Länge; für den Vergleich aus dem Ergebnis von Dispofold entfernt")
+            if request.get("skipTimeSpans"):
+                # since 0.59.0 (Dispofold only): the hours credited by the absences of each history month, the last
+                # field of a history entry; taken out as text as well
+                raw = (work / "dataset.json").read_bytes()
+                field = rb',\n   "absenceHours": [-0-9.eE+]+(?=\n  \})'
+                entries = len(re.findall(field, raw))
+                (work / "dataset.json").write_bytes(re.sub(field, b"", raw))
+                lines.append(f"Abwesenheitsstunden der Historie: {entries} Monate von Personen; für den Vergleich aus "
+                             "dem Ergebnis von Dispofold entfernt")
             same = all([
                 compare_dataset((work / "dataset.json").read_bytes(), (py / "dataset.json").read_bytes(), lines),
                 compare_report((work / "report.csv").read_bytes(), (py / "report.csv").read_bytes(), lines),
