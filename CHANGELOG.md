@@ -6,14 +6,16 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 ## Unveröffentlicht
 
 **Fast nie gearbeitete Schichten nur von Hand.** Eine Schicht mit weniger als 1 % der Dienste ihres Bereichs in der
-Historie plant Planen nicht mehr von selbst, für alle Personen, wie eine Sperre „nur von Hand“. Bisher kostete ein
-solcher Dienst nur einen Abzug bei **Gewohnte Schichten** und konnte kommen, wenn er einen Tausch mit gewohnten
-Diensten billiger machte, etwa eine lange Nacht neben einem kurzen Tagdienst. Von Hand bleibt die Schicht möglich und
-erscheint als Treffer von **Dienst nur von Hand**; die Kandidaten einer Lücke nennen sie. Ein solcher Dienst aus
-einem früheren Plan, der nicht fixiert ist, fällt beim nächsten Planen weg („Nur Lücken füllen“ lässt ihn stehen).
-Die Schwelle ist fest und gilt auch, wenn **Gewohnte Schichten** ausgeschaltet ist. Sie trifft auch eine Schicht ohne
-Dienst in der Historie, etwa eine, die die Quelle neu eingeführt hat: Bis sie Dienste hat, setzt die Planung sie von
-Hand. Eine Schicht ohne Anteil (etwa in einem Datensatz von Hand) zählt nicht dazu.
+Historie plant Planen nicht mehr von selbst, für alle Personen, wie eine Sperre „nur von Hand“, wo eine nicht
+seltene Schicht desselben Bereichs jeden Mindestbedarf decken kann, den sie berührt. Bisher kostete ein solcher
+Dienst nur einen Abzug bei **Gewohnte Schichten** und konnte kommen, wenn er einen Tausch mit gewohnten Diensten
+billiger machte, etwa eine lange Nacht neben einem kurzen Tagdienst. Deckt nur die seltene Schicht einen Teil eines
+Mindestbedarfs, etwa eine, die die Quelle neu eingeführt hat und die darum noch keine Dienste hat, bleibt sie
+wählbar, damit keine Lücke bleibt. Von Hand bleibt die Schicht immer möglich; wo sie nur von Hand geht, erscheint sie
+als Treffer von **Dienst nur von Hand**, der Plan kennzeichnet den Dienst wie bei einer Sperre „nur von Hand“, und
+die Kandidaten einer Lücke nennen sie. Ein solcher Dienst aus einem früheren Plan, der nicht fixiert ist, fällt beim
+nächsten Planen weg („Nur Lücken füllen“ lässt ihn stehen). Die Schwelle ist fest und gilt auch, wenn **Gewohnte
+Schichten** ausgeschaltet ist. Eine Schicht ohne Anteil (etwa in einem Datensatz von Hand) zählt nicht dazu.
 
 ## 0.58.1 (2026-12-19)
 
