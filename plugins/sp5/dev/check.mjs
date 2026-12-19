@@ -184,6 +184,16 @@ export default async function run({ base, browser, check, shots }) {
   check('the options under Einstellungen → Für Fachleute → Einlesen, as stored', (await page.inputValue('#sp5-historyMonths')) === '12');
   check('the areas of a person from history with the groups as a reserve, recommended', (await page.inputValue('#sp5-areaSource')) === 'reserve'
     && (await page.textContent('#sp5-areaSource option[value="reserve"]'))?.includes('(empfohlen)') && (await page.inputValue('#sp5-historyAreaDuties')) === '3');
+  check('the minimum of the demand per post of duties for new settings, the old way per segment to choose, in plain words',
+    (await page.inputValue('#sp5-demandMin')) === 'whole'
+    && (await page.textContent('#sp5-demandMin option[value="whole"]')) === 'je Dienstplatz (neu)'
+    && (await page.textContent('#sp5-demandMin option[value="segment"]')) === 'je Abschnitt (alt)'
+    && (await page.locator('#sp5-advanced #sp5-demandMin').count()) === 0, await page.inputValue('#sp5-demandMin'));
+  await page.selectOption('#sp5-demandMin', 'segment');
+  await page.waitForFunction(() => document.querySelector('#sp5-options-saved')?.textContent === 'gespeichert');
+  check('… the old way chosen and saved', (await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body.options.demandMin === 'segment');
+  await page.selectOption('#sp5-demandMin', 'whole');
+  await page.waitForFunction(async () => (await (await fetch('/api/plugins/sp5/einstellungen')).json()).options.demandMin === 'whole');
   check('the options a beginner never needs are collapsed under Erweitert, shifts from history empty', !(await page.$eval('#sp5-advanced', (d) => d.open))
     && (await page.locator('#sp5-advanced #sp5-recentMonths').count()) === 1 && (await page.inputValue('#sp5-shiftsFromHistory')) === '');
   await page.click('#sp5-advanced summary');
@@ -205,6 +215,7 @@ export default async function run({ base, browser, check, shots }) {
   await page.click('#sp5-options-next a');
   await page.waitForSelector('#sp5-run');
   check('back in Monat einlesen, the changed option named', page.url().endsWith(`${T}/monat`) && (await page.textContent('#sp5-options-now'))?.includes('Monate Historie: 6'));
+  check('… and the minimum of the demand named in words', (await page.textContent('#sp5-options-now'))?.includes('Mindestbesetzung aus der Historie: je Dienstplatz (neu)'));
 
   // ---- Einlesen, started with the keyboard: on to Ergebnis by itself ----
   await page.focus('#sp5-run');
