@@ -312,7 +312,41 @@ public class Sp5Runs {
                         : own.stream().mapToLong(r -> Long.parseLong(r.getOrDefault("dienste_historie", "0"))).sum());
                 return area;
             }).toList());
+            // not in the files either: the minimum of the demand from the history per area both ways (per segment and
+            // per post), with where a minimum of the segments falls to 0 per post
+            report.put("demandMinimum", result.demandMinimum().stream().map(m -> {
+                Map<String, Object> area = new LinkedHashMap<>();
+                area.put("areaId", m.areaId());
+                area.put("name", areaName(m.areaId()));
+                area.put("minutesSegment", m.minutesSegment());
+                area.put("minutesPost", m.minutesPost());
+                area.put("dayTypes", m.dayTypes());
+                area.put("fellToZero", m.fellToZero());
+                return area;
+            }).toList());
+            // the areas whose demand was changed in Dispofold (the corrections' demand, also of those chosen to take
+            // it from the source again), and whether the run took theirs from the source
+            List<String> chosen = Sp5Plugin.demandFromSource(request);
+            List<Map<String, Object>> changed = new java.util.ArrayList<>();
+            if (inputs.correctionsFile() != null) {
+                try {
+                    mapper.readTree(inputs.correctionsFile()).path("demand").fieldNames().forEachRemaining(id -> {
+                        Map<String, Object> area = new LinkedHashMap<>();
+                        area.put("areaId", id);
+                        area.put("name", areaName(id));
+                        area.put("fromSource", chosen.contains(id));
+                        changed.add(area);
+                    });
+                } catch (IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+            }
+            report.put("demandChanged", changed);
             return report;
+        }
+
+        private String areaName(String id) {
+            return dataset.areas().stream().filter(x -> x.id().equals(id)).map(Area::name).findFirst().orElse(id);
         }
     }
 

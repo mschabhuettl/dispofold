@@ -6,7 +6,7 @@
 // after Einlesen (the server says the run is no longer current) ask to read again first.
 import { addMonths, disclosure, folderPicker, guarded, h, info, monthLabel, t } from '../../../frontend/src/lib/plugin-api.js';
 import * as compare from './compare.js';
-import { blockerItems, dispofoldPlanned, emptyHistoryOf, firstItems, folderList, isObject, monthNote, nearToday, noDemandWhy, previousMonthText, proposalCount, sectionList, splitWarnings, takeEvery,
+import { blockerItems, demandMinimumRows, dispofoldPlanned, emptyHistoryOf, firstItems, folderList, isObject, monthNote, nearToday, noDemandWhy, previousMonthText, proposalCount, sectionList, splitWarnings, takeEvery,
   unmatched, unmatchedText } from './model.js';
 import * as report from './report.js';
 import { saving } from './expert.js';
@@ -390,8 +390,51 @@ function lazy(id, title, fill, count = null) {
   return d;
 }
 
+/**
+ * The minimum of the demand from the history per area both ways (per segment, per post) with where it falls to 0, and
+ * the areas whose demand was changed in Dispofold: kept at the take-over unless chosen here, which reads again with
+ * those areas (demandFromSource, the core's import names them too).
+ */
+function demandFold(reportData, r, ctx, root, next) {
+  const changed = reportData.demandChanged ?? [];
+  const chosen = changed.filter((a) => a.fromSource);
+  const col = (key) => h('th', { scope: 'col' }, t(key));
+  const boxes = changed.map((a) => h('label', {}, h('input', { type: 'checkbox', 'data-area': a.areaId, checked: a.fromSource }), ' ', a.name));
+  const replace = h('button.btn', { id: 'sp5-demand-replace', type: 'button' }, t('plugin.sp5.demand.replace'));
+  const state = h('div', { 'aria-live': 'polite' });
+  replace.addEventListener('click', async () => {
+    const areas = boxes.map((b) => b.querySelector('input')).filter((x) => x.checked).map((x) => x.dataset.area);
+    replace.disabled = true;
+    state.replaceChildren(h('p.muted', {}, t('plugin.sp5.run.reading')));
+    try {
+      await api(ctx).post('lauf', { month: r.request.month, to: r.request.to, ...(areas.length ? { demandFromSource: areas } : {}) });
+    } catch (e) {
+      state.replaceChildren(problem(e));
+      replace.disabled = false;
+      return;
+    }
+    if (!root.isConnected) return;
+    root.replaceChildren();
+    renderResult(root, ctx, next);
+    next?.();
+  });
+  return lazy('sp5-details-demand', t('plugin.sp5.details.demand'), (box) => box.append(
+    h('p.muted', {}, t('plugin.sp5.demand.help', { how: t(`plugin.sp5.option.demandMin.${r.request.options?.demandMin ?? 'whole'}`) })),
+    r.request.options?.demandMin === 'segment' ? h('p', { id: 'sp5-demand-segment' }, t('plugin.sp5.demand.segmentNow'), ' ',
+      h('a', { href: expertHref('einlesen') }, t('plugin.sp5.run.optionsLink'))) : '',
+    h('table.data', { id: 'sp5-demand-minimum' },
+      h('thead', {}, h('tr', {}, col('plugin.sp5.demand.area'), col('plugin.sp5.option.demandMin.segment'), col('plugin.sp5.option.demandMin.whole'),
+        col('plugin.sp5.demand.zero'))),
+      h('tbody', {}, demandMinimumRows(reportData).map(([name, segment, post, zero]) => h('tr', {}, h('td', {}, name), h('td.num', {}, String(segment)),
+        h('td.num', {}, String(post)), h('td', {}, zero))))),
+    h('p.muted', {}, t('plugin.sp5.demand.zero.help')),
+    changed.length ? h('div', { id: 'sp5-demand-changed' }, h('p', {}, t('plugin.sp5.demand.changed')), h('div', {}, ...boxes),
+      chosen.length ? h('p', { id: 'sp5-demand-chosen' }, t('plugin.sp5.demand.chosen', { areas: chosen.map((a) => a.name).join(', ') })) : '',
+      h('div.toolbar', {}, replace), state) : ''));
+}
+
 // --- Ergebnis ---
-function renderResult(root, ctx) {
+function renderResult(root, ctx, next) {
   const latest = drawn(root);
   Promise.all([settingsOf(ctx), lastRun(ctx), ctx.api.months().catch(() => [])]).then(async ([settings, r, knownMonths]) => {
     if (!latest()) return undefined;
@@ -422,6 +465,7 @@ function renderResult(root, ctx) {
         h('p', {}, h('a', { href: '#/monate' }, t('plugin.sp5.import.toMonths')))) : '',
       reportData ? lazy('sp5-details-warnings', t('plugin.sp5.details.warnings'), (box) => report.renderWarnings(box, reportData), warned) : '',
       reportData ? lazy('sp5-details-info', t('plugin.sp5.details.info'), (box) => report.renderInfo(box, reportData)) : '',
+      reportData?.demandMinimum ? demandFold(reportData, r, ctx, root, next) : '',
       lazy('sp5-details-report', t('plugin.sp5.details.report'), (box) => {
         box.append(h('p.muted', { id: 'sp5-run-counts' }, MORE_COUNTS.map((k) => `${t(`plugin.sp5.count.${k}`)}: ${r.counts?.[k] ?? '–'}`).join('; ')));
         return report.render(box, ctx);
