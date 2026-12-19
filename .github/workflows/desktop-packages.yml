@@ -89,7 +89,9 @@ jobs:
           hdiutil detach "$mnt"
           ls -l release-assets
       - name: For information only, what Gatekeeper says about a copy marked as downloaded
-        # nobody clicks a dialog on the runner: the verdict comes from the log; only a real Mac shows the dialog
+        # nobody clicks a dialog on the runner: the verdict comes from the log; only a real Mac shows the dialog. open
+        # waits for the dialog: it gets 60 seconds
+        timeout-minutes: 5
         run: |
           copy="$RUNNER_TEMP/Download/Dispofold.app"
           mkdir -p "$RUNNER_TEMP/Download"
@@ -101,8 +103,8 @@ jobs:
             if syspolicy_check distribution "$copy"; then echo "syspolicy_check: ok"; else echo "syspolicy_check: refused"; fi
           fi
           start=$(date '+%Y-%m-%d %H:%M:%S')
-          if open "$copy"; then echo "open: started"; else echo "open: refused"; fi
-          sleep 30
+          if perl -e 'alarm 60; exec @ARGV' open "$copy"; then echo "open: started"; else echo "open: refused or no answer"; fi
+          sleep 20
           if pgrep -lf "$RUNNER_TEMP/Download"; then pkill -f "$RUNNER_TEMP/Download"; else echo "no process of the copy"; fi
           log show --start "$start" --style compact --predicate 'process == "syspolicyd"' \
             | { grep -i -E 'dispofold|damage|reject|allow|notari|ad.?hoc|unsigned|GK ' || echo "(no lines of syspolicyd)"; } | tail -80
