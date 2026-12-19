@@ -1141,6 +1141,10 @@ bevorzugt, hat daran auf dem synthetischen Monat etwas geändert.
   (gemessen 26 bis 32 statt 12 bis 13, siehe unten). Bis 0.58 war das Gewicht 100000 je Dienst; ein neuer Dienst kostet also wie bisher,
   und gespeicherte Gewichte dieser Regel werden beim Update einmal halbiert.
   Klassen: unter 8 Stunden, 8 bis unter 10, 10 bis unter 12, 12 und mehr.
+  Ab 0.59.0 lässt sich die übliche Dienstlänge je Person fest eintragen (`Person.usualLengths`, Seite der Person oder
+  mehrere auf einmal in der Personenliste): Dann sind nur diese Klassen gewohnt, jede andere kostet das doppelte
+  Gewicht, keine ist selten, und die Historie zählt für die Längen dieser Person nicht, auch die Grenze von 10 Diensten
+  nicht; die gewohnten Schichten (`personShifts`) kommen weiter aus der Historie.
 - Beide gelten ganz nur für Personen mit mindestens 10 Diensten in der ganzen Historie (ab 0.35.1; in 0.35.0 in den
   gezählten Monaten); mit weniger (etwa nach einem Eintritt) wäre alles ungewohnt. Ab 10 Diensten in der ganzen
   Historie kommen Schichten und Längen aus den gezählten Monaten, auch wenn darin weniger als 10 liegen (Teilzeit,

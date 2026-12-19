@@ -34,6 +34,7 @@ betroffen.
 | `PUT` | `/api/dataset/{kind}/{key}` | ändert ein Objekt (Body: das ganze Objekt), Antwort `MasterChange` |
 | `DELETE` | `/api/dataset/{kind}/{key}?confirm=true` | entfernt ein Objekt, Antwort `{ "revision": n, "removed": n }` |
 | `PUT` | `/api/dataset/people/{personId}/restrictions` | ersetzt die Ausnahmen einer Person (Body: Liste von `Restriction`), die Zustände ihrer Bereiche bleiben; Antwort `MasterChange` mit der Liste als `item` |
+| `PUT` | `/api/dataset/usual-lengths` | setzt die übliche Dienstlänge mehrerer Personen in einer Änderung (Body: `[{ "personId", "usualLengths" }]`, Werte 0, 8, 10, 12 wie `Person.usualLengths`; leer: wieder aus der Historie; Seite **Personen → Liste**); eine unbekannte Person: 404, ein falscher Wert: 400, dann ändert sich nichts; Antwort `MasterChange` |
 | `PUT` | `/api/dataset/area-states` | setzt Bereiche und ihre Zustände mehrerer Personen in einer Änderung (Body: `[{ "personId", "areaIds", "areaStates" }]`, Seite **Personen → Bereiche**); ein weggelassener Bereich verliert seinen Zustand und seinen Anteil an der gewohnten Verteilung, Ausnahmen bleiben; Antwort `MasterChange` |
 | `PUT` | `/api/dataset/people/{personId}/excluded` | Body `true`: die Person wird nicht mehr aus dem Quellsystem übernommen, `false` nimmt das zurück (siehe unten); Antwort `MasterChange` mit der Person als `item` |
 | `GET` | `/api/dataset/export` | Datei-Download: Stammdaten und alle Planungsmonate als `Dataset` (Version 2), nur für `planner` |

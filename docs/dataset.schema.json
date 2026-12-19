@@ -134,7 +134,13 @@
         "areaSources": { "type": ["object", "null"], "additionalProperties": { "type": "string" } },
         "areaStates": { "type": ["object", "null"], "additionalProperties": { "enum": ["ON_REQUEST", "NEVER"] } },
         "shiftMix": { "anyOf": [{ "$ref": "#/$defs/shiftMix" }, { "type": "null" }] },
-        "dutyHistory": { "anyOf": [{ "$ref": "#/$defs/dutyHistory" }, { "type": "null" }] }
+        "dutyHistory": { "anyOf": [{ "$ref": "#/$defs/dutyHistory" }, { "type": "null" }] },
+        "usualLengths": {
+          "description": "The length classes usual for the person, set in Dispofold, each by its lower bound in hours (0: under 8, 8, 10, 12: 12 and more); set, they replace the history for the rule personLengths.",
+          "type": ["array", "null"],
+          "items": { "enum": [0, 8, 10, 12] },
+          "uniqueItems": true
+        }
       }
     },
     "dutyHistory": {

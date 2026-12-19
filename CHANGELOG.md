@@ -19,6 +19,13 @@ zeigt „Plan veraltet: neu planen“, Prüfen „neu planen (der Plan ist veral
 nichts tun: Er bleibt, wie er ist, und lässt sich mit „Trotzdem abschließen“ abschließen und exportieren. Neu planen
 zählt die Längen nach dem Anteil. Abgeschlossene Monate bleiben unverändert.**
 
+**Übliche Dienstlänge je Person.** Auf der Seite der Person lässt sich unter **Person bearbeiten** eintragen, welche
+Dienstlängen für sie üblich sind (je Längenklasse ein Häkchen), in der Personenliste auch für mehrere Personen auf
+einmal. Eingetragen sind nur diese Längen gewohnt, jede andere kostet bei **Ungewohnte Dienstlänge** den vollen Abzug,
+auch ohne Historie; was die Historie über Längen sagt, zählt für diese Person nicht mehr. Leer bleibt alles wie
+bisher. Die Quelle kennt das Feld nicht: Jede Übernahme lässt es bei der Person stehen, mit und ohne Behalten der
+Änderungen, solange die Person in der Datei bleibt (Feld `usualLengths`, Endpunkt `PUT /api/dataset/usual-lengths`).
+
 - Import aus dem alten Planungsprogramm (Erweiterung): Bereiche ohne Mindestbedarf stehen im Ergebnis beim Namen,
   auch in der Kurzform, mit dem Grund und den Wegen: so lassen und von Hand einteilen, nach dem Übernehmen den Bedarf
   unter Stammdaten → Bedarf eintragen (er bleibt bei jeder weiteren Übernahme) oder den Bereich aus der Zuordnung
