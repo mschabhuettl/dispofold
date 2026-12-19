@@ -10,6 +10,10 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   unter Stammdaten → Bedarf eintragen (er bleibt bei jeder weiteren Übernahme) oder den Bereich aus der Zuordnung
   nehmen; die Option „Bedarf“ erst zuletzt, denn sie ändert den Bedarf aller Bereiche. Der Bericht listet diese
   Bereiche mit der Zahl ihrer Dienste in der Historie.
+- Import aus dem alten Planungsprogramm (Erweiterung): Der Schritt Monat einlesen schlägt den nächsten offenen Monat
+  vor, den Monat nach dem letzten im Quellordner fertig geplanten. Liegt der gewählte Monat in der Vergangenheit oder
+  hat er im Quellordner schon Dienste, sagt der Schritt, dass Einlesen ihn nachplant und Bereiche, die es damals noch
+  nicht gab, keinen Bedarf haben; verboten ist es nicht.
 - Import aus dem alten Planungsprogramm (Erweiterung): Hat der Monat vor dem ersten Planungsmonat im Quellordner keine
   oder fast keine Dienste, sagt das Ergebnis, dass er dort wohl noch nicht geplant ist, und nennt den Monat nach dem
   letzten fertig geplanten als ersten Planungsmonat.

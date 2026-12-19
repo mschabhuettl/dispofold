@@ -66,6 +66,28 @@ export function previousMonthText(run) {
   return p ? t('plugin.sp5.previousMonth', { month: monthLabel(p.month), duties: p.duties, suggested: monthLabel(p.suggested) }) : null;
 }
 
+/** The folder's next open month (nextOpen of zuordnung/codes) as the proposal of Monat einlesen; null without one. */
+export const nextOpenText = (codes) => (codes?.nextOpen ? t('plugin.sp5.month.nextOpen', { month: monthLabel(codes.nextOpen) }) : null);
+
+/**
+ * What reading a month means when it is past (before today's month) or already planned in the folder (with at least a
+ * tenth of the duties of its busiest month, as nextOpen counts): planned again, with the next open month; null for
+ * any other month. Not forbidden: an old month may be planned again on purpose.
+ */
+export function monthNote(month, codes, today) {
+  const months = codes?.months ?? {};
+  const most = Math.max(0, ...Object.values(months));
+  const duties = months[month] ?? 0;
+  const planned = most > 0 && duties * 10 >= most;
+  const past = month < today;
+  if (!planned && !past) return null;
+  const label = monthLabel(month);
+  const first = past && planned ? t('plugin.sp5.month.pastPlanned', { month: label, duties })
+    : past ? t('plugin.sp5.month.past', { month: label }) : t('plugin.sp5.month.planned', { month: label, duties });
+  const next = codes?.nextOpen && codes.nextOpen !== month ? ` ${t('plugin.sp5.month.next', { month: monthLabel(codes.nextOpen) })}` : '';
+  return `${first} ${t('plugin.sp5.month.again')}${next}`;
+}
+
 /** The report's list of the areas without minimum demand (new ones too) as [name, duties in the history, – without one]. */
 export const noDemandRows = (report) => (report.areasWithoutDemand ?? []).map((a) => [a.name, a.duties ?? '–']);
 

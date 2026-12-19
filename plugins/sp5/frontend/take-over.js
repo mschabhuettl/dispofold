@@ -6,7 +6,7 @@
 // after Einlesen (the server says the run is no longer current) ask to read again first.
 import { addMonths, disclosure, folderPicker, guarded, h, info, monthLabel, t } from '../../../frontend/src/lib/plugin-api.js';
 import * as compare from './compare.js';
-import { blockerItems, firstItems, isObject, noDemandWhy, previousMonthText, proposalCount, sectionList, takeEvery, unmatched, unmatchedText } from './model.js';
+import { blockerItems, firstItems, isObject, monthNote, nextOpenText, noDemandWhy, previousMonthText, proposalCount, sectionList, takeEvery, unmatched, unmatchedText } from './model.js';
 import * as report from './report.js';
 import { saving } from './expert.js';
 import { ID, TAKE_OVER, expertHref, monthFields, optionsText, orNoRun, problem, stepHref } from './shared.js';
@@ -15,9 +15,13 @@ const COUNTS = ['people', 'areas', 'shifts'];
 /** The other counts of a run: at the top of its report. */
 const MORE_COUNTS = ['duties', 'demandRules', 'reportRows', 'corrections'];
 
-/** The first month to offer: the months of the last run; without one the month after the last closed one. */
-export function startMonths(last, months, current) {
+/**
+ * The first month to offer: the months of the last run; without one the folder's next open month (nextOpen), else the
+ * month after the last closed one.
+ */
+export function startMonths(last, months, current, nextOpen = null) {
   if (last?.request?.month) return { month: last.request.month, to: last.request.to ?? '' };
+  if (nextOpen) return { month: nextOpen, to: '' };
   const closed = (months ?? []).filter((m) => m.status === 'CLOSED').map((m) => m.month).sort();
   return { month: closed.length ? addMonths(closed.at(-1), 1) : current, to: '' };
 }
@@ -256,7 +260,21 @@ function renderMonth(root, ctx, next) {
   Promise.all([settingsOf(ctx), lastRun(ctx), ctx.api.months().catch(() => [])]).then(async ([settings, last, months]) => {
     if (!latest()) return;
     const current = settings;
-    const fields = monthFields(ctx, 'sp5-run', startMonths(last, months, ctx.month));
+    // the folder's months (cached with its codes): its next open month proposed, a past or planned month said
+    const codes = settings.root ? await codesOf(ctx, settings).catch(() => null) : null;
+    if (!latest()) return;
+    const fields = monthFields(ctx, 'sp5-run', startMonths(last, months, ctx.month, codes?.nextOpen));
+    const today = new Date();
+    const thisMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+    const next = nextOpenText(codes);
+    const note = h('p.alert.alert-warn', { id: 'sp5-month-note', role: 'note', hidden: true });
+    const showNote = () => {
+      const text = fields.month.value ? monthNote(fields.month.value, codes, thisMonth) : null;
+      note.hidden = !text;
+      note.textContent = text ?? '';
+    };
+    fields.month.addEventListener('change', showNote);
+    showNote();
     const state = () => {
       if (!last) return result.replaceChildren();
       // the folder did not answer in time (a share out of reach): neither current nor stale, Übernehmen waits
@@ -291,7 +309,7 @@ function renderMonth(root, ctx, next) {
       return undefined;
     });
     // the options are set under Einstellungen → Für Fachleute → Einlesen; here only which ones, in words
-    root.append(fields.element, h('p.muted', { id: 'sp5-run-with' }, t('plugin.sp5.run.with'), ' ',
+    root.append(fields.element, next ? h('p.muted', { id: 'sp5-month-next' }, next) : '', note, h('p.muted', { id: 'sp5-run-with' }, t('plugin.sp5.run.with'), ' ',
       h('a', { id: 'sp5-run-options-link', href: expertHref('einlesen') }, t('plugin.sp5.run.optionsLink'))),
     disclosure({ title: t('plugin.sp5.options'), id: 'sp5-options-box' },
       h('p.muted', { id: 'sp5-options-now' }, t('plugin.sp5.run.options', { options: optionsText(current.options ?? {}) }))),

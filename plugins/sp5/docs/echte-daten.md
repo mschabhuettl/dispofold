@@ -78,8 +78,10 @@ eingetragen, zuerst mit **Optionen ändern** unter **Einstellungen → Für Fach
 Schichtplaner 5“ wählen und mit dem Link **Daten übernehmen → Monat einlesen** zurück; die Bilder dieser Seite zeigen diesen Fall.
 
 Dann im Schritt **Monat einlesen** unter **Erster Planungsmonat** den ersten Monat wählen, der in Dispofold geplant
-werden soll, üblich den Monat nach dem letzten, der in Schichtplaner 5 fertig geplant ist (ist der Monat davor dort
-noch leer, sagt das Ergebnis es und nennt den Monat); **Letzter Planungsmonat** bleibt bei „nur der erste Planungsmonat“. Dann **Einlesen** anklicken. Das liest
+werden soll, üblich den nächsten offenen Monat: den Monat nach dem letzten, der in Schichtplaner 5 fertig geplant ist.
+Dispofold schlägt ihn vor („Nächster offener Monat laut Ordner: …“) und sagt es, wenn der gewählte Monat in der
+Vergangenheit liegt oder im Ordner schon Dienste hat (dann würde ein alter Monat nachgeplant, und Bereiche, die es
+damals noch nicht gab, hätten keinen Bedarf); **Letzter Planungsmonat** bleibt bei „nur der erste Planungsmonat“. Dann **Einlesen** anklicken. Das liest
 den Ordner und rechnet die Daten, ändert aber noch nichts in Dispofold.
 
 ![Der erste Planungsmonat gewählt und Einlesen](img/echte-daten-06-einlesen.png)

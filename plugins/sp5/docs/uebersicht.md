@@ -45,9 +45,15 @@ Welche Schichten, Gruppen und Abwesenheiten wohin gehören (siehe [Zuordnung](pl
 
 - **Erster Planungsmonat** und **Letzter Planungsmonat:** der Zeitraum, als Monate mit Namen (Jänner 2027).
   **Letzter Planungsmonat** ist „nur der erste Planungsmonat“ oder bis zu 12 Monate danach. Vorbelegt sind die
-  Monate des letzten Einlesens; gab es noch keines, der Monat nach dem letzten abgeschlossenen Monat, ohne
-  abgeschlossenen Monat der gewählte. Üblich ist der Monat nach dem letzten Monat, der in Schichtplaner 5 fertig
-  geplant ist: Die Historie endet mit dem Monat davor, und seine Dienste geben die Dienste vom Tag davor.
+  Monate des letzten Einlesens; gab es noch keines, der nächste offene Monat des Ordners, sonst der Monat nach dem
+  letzten abgeschlossenen Monat, ohne abgeschlossenen Monat der gewählte. Üblich ist der nächste offene Monat: der
+  Monat nach dem letzten, der in Schichtplaner 5 fertig geplant ist (mit mindestens einem Zehntel der Dienste seines
+  dienstreichsten Monats; ein paar vorab eingetragene Dienste zählen nicht). Die Historie endet mit dem Monat davor,
+  und seine Dienste geben die Dienste vom Tag davor. Darunter steht „Nächster offener Monat laut Ordner: …“.
+- Liegt der gewählte Monat in der Vergangenheit oder hat er im Ordner schon Dienste, steht darunter, was das heißt,
+  etwa: „Dezember 2026 hat im Ordner schon 812 Dienste. Einlesen plant diesen Monat nach: Die Historie endet mit dem
+  Monat davor, und Bereiche, die es damals noch nicht gab, haben keinen Bedarf. Der nächste offene Monat ist Jänner
+  2027.“ Einlesen bleibt möglich, etwa um einen alten Monat bewusst nachzuplanen.
 - **Optionen** (zugeklappt): mit welchen Optionen eingelesen wird, in Worten. Geändert werden sie unter
   [Einstellungen → Für Fachleute → Einlesen](#optionen); der Link **Optionen ändern** führt dorthin.
 - **Einlesen:** liest den Ordner, wendet die Korrekturdatei von Dispofold an und rechnet den Datensatz, mit den
