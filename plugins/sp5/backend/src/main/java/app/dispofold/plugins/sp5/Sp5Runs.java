@@ -229,10 +229,9 @@ public class Sp5Runs {
         }
 
         /**
-         * The month before the first planning month when the folder has (almost) no duties in it, fewer than a tenth
-         * of the mean of the other months of the history (by the duty history of the people taken over): not planned
-         * there yet. With its duties and the month to choose, the one after the last month of the history with more.
-         * Null otherwise, and with less than 2 months of history.
+         * The month before the first planning month when it is not planned in the folder (by the duty history of the
+         * people taken over, see {@link Sp5Runs#previousMonth(Map, YearMonth)}). Null with less than 2 months of
+         * history.
          */
         private Map<String, Object> previousMonth() {
             int history = request.path("options").path("historyMonths").asInt();
@@ -250,19 +249,7 @@ public class Sp5Runs {
                             (k, n) -> n + h.shifts().values().stream().mapToLong(Integer::longValue).sum()));
                 }
             }
-            YearMonth before = first.minusMonths(1);
-            double mean = duties.entrySet().stream().filter(e -> !e.getKey().equals(before))
-                    .mapToLong(Map.Entry::getValue).average().orElse(0);
-            if (mean == 0 || duties.get(before) * 10 >= mean) {
-                return null;
-            }
-            YearMonth planned = duties.entrySet().stream().filter(e -> e.getValue() * 10 >= mean)
-                    .map(Map.Entry::getKey).reduce((a, b) -> b).orElseThrow();
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("month", before.toString());
-            m.put("duties", duties.get(before));
-            m.put("suggested", planned.plusMonths(1).toString());
-            return m;
+            return Sp5Runs.previousMonth(duties, first.minusMonths(1));
         }
 
         /** The areas no demand rule asks anyone for: nobody would be planned there. */
@@ -313,6 +300,30 @@ public class Sp5Runs {
             }).toList());
             return report;
         }
+    }
+
+    /**
+     * The month before the first planning month ({@code before}, the last of the history) when it is not planned:
+     * fewer than half the duties of the median of the other months of the history with duties, as the step Monat
+     * einlesen counts ({@link Sp5Codes#planned}). With its duties, that median and the month to choose, the one after
+     * the last planned month of the history; null when it is planned or the history has no other duties.
+     */
+    static Map<String, Object> previousMonth(Map<YearMonth, Long> duties, YearMonth before) {
+        long median = Sp5Codes.median(duties.entrySet().stream()
+                .filter(e -> !e.getKey().equals(before) && e.getValue() > 0).map(Map.Entry::getValue).toList());
+        long last = duties.getOrDefault(before, 0L);
+        if (median == 0 || Sp5Codes.planned(last, median)) {
+            return null;
+        }
+        YearMonth planned = new java.util.TreeMap<>(duties).entrySet().stream()
+                .filter(e -> Sp5Codes.planned(e.getValue(), median)).map(Map.Entry::getKey).reduce((a, b) -> b)
+                .orElseThrow();
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("month", before.toString());
+        m.put("duties", last);
+        m.put("median", median);
+        m.put("suggested", planned.plusMonths(1).toString());
+        return m;
     }
 
     private static int size(List<?> items) {

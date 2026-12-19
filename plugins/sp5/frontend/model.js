@@ -1,7 +1,7 @@
 // The logic of the plugin's pages without DOM: the report's row types and columns, its filters, the texts of the
 // comparison (fields, restrictions, demand, differences) and the editing of the mapping. Tested in
 // frontend/test/import-plugin-pages.test.js.
-import { WEEKDAY_SHORT, compareValues, familyText, fieldLabel, matchesTerms, mixText, monthLabel, restrictionText, t } from '../../../frontend/src/lib/plugin-api.js';
+import { WEEKDAY_SHORT, addMonths, compareValues, familyText, fieldLabel, matchesTerms, mixText, monthLabel, restrictionText, t } from '../../../frontend/src/lib/plugin-api.js';
 import { TEXTS } from './texts.js';
 
 // ---- report ----
@@ -44,17 +44,13 @@ export const unmatchedText = (u) => [u.shifts.length && t('plugin.sp5.unmatched.
 /** The new areas of a run in words: "Disposition (Mo, Di, Mi, Do, Fr)". */
 export const newAreasText = (areas) => areas.map((a) => `${a.name} (${a.days.map((d) => cellText('tagestyp', d)).join(', ')})`).join('; ');
 
-/** Without any history only the months give a demand, else its source: the option that changes all areas' demand. */
-const demandOptionOf = (options) => (options.demand !== 'sp5' && options.historyMonths === 0 ? 'historyMonths' : 'demand');
-
 /**
- * Why an area has no minimum demand, by the options of the run: the demand of the history is the median over the same
- * days (each time of the day on its own), so nobody there on more than half of them gives none; the folder's own demand
- * names none; without a history read the demand is the folder's weekly rules, which name none.
+ * Why an area has no minimum demand, by the options of the run: the demand of the history is the median of the counted
+ * duties over the same days (each time of the day on its own), so nobody counted there on more than half of them gives
+ * none; the folder's own demand names none. (A demand from the history needs a history: a run without one is refused.)
  */
 export function noDemandWhy(options) {
-  if (options.demand === 'sp5') return t('plugin.sp5.noDemand.why.sp5');
-  return options.historyMonths === 0 ? t('plugin.sp5.noDemand.why.noHistory') : t('plugin.sp5.noDemand.why.history', { months: options.historyMonths });
+  return options.demand === 'sp5' ? t('plugin.sp5.noDemand.why.sp5') : t('plugin.sp5.noDemand.why.history', { months: options.historyMonths });
 }
 
 /**
@@ -63,29 +59,48 @@ export function noDemandWhy(options) {
  */
 export function previousMonthText(run) {
   const p = run?.previousMonth;
-  return p ? t('plugin.sp5.previousMonth', { month: monthLabel(p.month), duties: p.duties, suggested: monthLabel(p.suggested) }) : null;
+  return p ? t('plugin.sp5.previousMonth', { month: monthLabel(p.month), duties: p.duties, median: p.median, suggested: monthLabel(p.suggested) }) : null;
 }
 
-/** The folder's next open month (nextOpen of zuordnung/codes) as the proposal of Monat einlesen; null without one. */
-export const nextOpenText = (codes) => (codes?.nextOpen ? t('plugin.sp5.month.nextOpen', { month: monthLabel(codes.nextOpen) }) : null);
+/**
+ * The folder's next open month (nextOpen of GET monate) as the proposal of Monat einlesen, with what is known: the
+ * duties of the month before it and the median it is measured by, and the duties the month has already (partly
+ * planned); null without one.
+ */
+export function nextOpenText(folder) {
+  const next = folder?.nextOpen;
+  if (!next) return null;
+  const months = folder.months ?? {};
+  const last = addMonths(next, -1);
+  const begun = months[next] ?? 0;
+  return t('plugin.sp5.month.nextOpen', { month: monthLabel(next), last: monthLabel(last), lastDuties: months[last] ?? 0, median: folder.median ?? 0 })
+    + (begun > 0 ? ` ${t('plugin.sp5.month.begun', { month: monthLabel(next), duties: begun })}` : '');
+}
 
 /**
- * What reading a month means when it is past (before today's month) or already planned in the folder (with at least a
- * tenth of the duties of its busiest month, as nextOpen counts): planned again, with the next open month; null for
- * any other month. Not forbidden: an old month may be planned again on purpose.
+ * What reading a month means (folder: GET monate, its planned months counted by the server): past (before today's
+ * month) or planned in the folder, so planned again; or its month before not planned while an earlier one is, so the
+ * history ends with a month that is not planned yet. With the next open month; null for any other month. Not
+ * forbidden: an old month may be planned again on purpose.
  */
-export function monthNote(month, codes, today) {
-  const months = codes?.months ?? {};
-  const most = Math.max(0, ...Object.values(months));
+export function monthNote(month, folder, today) {
+  const months = folder?.months ?? {};
+  const planned = folder?.planned ?? [];
   const duties = months[month] ?? 0;
-  const planned = most > 0 && duties * 10 >= most;
+  const isPlanned = planned.includes(month);
   const past = month < today;
-  if (!planned && !past) return null;
+  const before = addMonths(month, -1);
   const label = monthLabel(month);
-  const first = past && planned ? t('plugin.sp5.month.pastPlanned', { month: label, duties })
-    : past ? t('plugin.sp5.month.past', { month: label }) : t('plugin.sp5.month.planned', { month: label, duties });
-  const next = codes?.nextOpen && codes.nextOpen !== month ? ` ${t('plugin.sp5.month.next', { month: monthLabel(codes.nextOpen) })}` : '';
-  return `${first} ${t('plugin.sp5.month.again')}${next}`;
+  const parts = [];
+  if (isPlanned || past) {
+    parts.push(past && isPlanned ? t('plugin.sp5.month.pastPlanned', { month: label, duties })
+      : past ? t('plugin.sp5.month.past', { month: label }) : t('plugin.sp5.month.planned', { month: label, duties }), t('plugin.sp5.month.again'));
+  } else if (!planned.includes(before) && planned.some((m) => m < before)) {
+    parts.push(t('plugin.sp5.month.beforeOpen', { month: monthLabel(before), duties: months[before] ?? 0 }));
+  }
+  if (!parts.length) return null;
+  if (folder?.nextOpen && folder.nextOpen !== month) parts.push(t('plugin.sp5.month.next', { month: monthLabel(folder.nextOpen) }));
+  return parts.join(' ');
 }
 
 /** The report's list of the areas without minimum demand (new ones too) as [name, duties in the history, – without one]. */
@@ -104,9 +119,12 @@ export function firstItems(report, run) {
   const open = newAreas.filter((a) => !a.taken);
   const taken = newAreas.filter((a) => a.taken);
   // a new area without any minimum is named as new, not twice
-  const noDemand = (report.areasWithoutDemand ?? []).filter((a) => !open.some((n) => n.areaId === a.areaId)).map((a) => a.name);
+  const without = (report.areasWithoutDemand ?? []).filter((a) => !open.some((n) => n.areaId === a.areaId));
+  const noDemand = without.map((a) => a.name);
+  // an area whose demand Dispofold's corrections replaced: its missing minimum is the corrections' own
+  const corrected = without.filter((a) => (report.rows ?? []).some((r) => r.pruefung === 'korrektur' && r.feld === `demand:${a.areaId}`)).map((a) => a.name);
   return [
-    noDemand.length > 0 && { kind: 'noDemand', option: demandOptionOf(run?.request?.options ?? {}), areas: noDemand,
+    noDemand.length > 0 && { kind: 'noDemand', option: 'demand', areas: noDemand, corrected,
       text: noDemand.length >= (run?.counts?.areas ?? 0) ? t('plugin.sp5.report.first.noDemandAll')
         : t('plugin.sp5.report.first.noDemand', { count: noDemand.length, areas: noDemand.join('; ') }) },
     open.length && { kind: 'newAreas', option: 'newAreaDemand',
@@ -193,34 +211,45 @@ export const warningKind = (warning) => String(warning).trim().split(/[\s:,]+/, 
 
 // The warnings that are information about the run (counts and notes, nothing to do), by their text as the import
 // writes it (port/Sp5Import.java and others, its line there); any other warning is to check, a new kind as well.
+const D = String.raw`\d+`;
+const H = String.raw`\d+\.\d Stunden`;
+const whole = (source) => new RegExp(`^${source}$`);
+// each anchored to its full form with its numbers, so that a later wording of the same start stays to check
 const INFO_WARNINGS = [
-  /^Schicht ohne Bereich ignoriert: /, // 529: with duties also "Schicht '…' nicht zugeordnet: …" (to check)
-  /^Ausgeblendete Schichten: /, // 592
-  /^\d+ Mitarbeiter nur teilweise im Monat beschäftigt/, // 784
-  /^\d+ Mitarbeiter nicht übernommen \((ausgeschlossene Gruppe|nicht beschäftigt im Monat|ausgeblendet)\)$/, // 789
-  /^Wochenstunden nach CALCBASE: /, // 795
-  /^Stundenkonto und offene Ersatzruhetage /, // 797
-  /^\d+ Einschränkungen nur für Feiertage nicht übernommen$/, // 869
-  /^\d+ weitere Abwesenheiten am selben Tag ignoriert$/, // 971
-  /^Dienste auf ignorierten Schichten im /, // 1035
-  /^\d+ halbe Feiertage /, // 1099
-  /^Bereich .+: am \S+ kein Bedarf in SP5/, // 1316
-  /^Bedarf im Bereich .+, Spitze je Tagestyp /, // 1526
-  /^Bedarf aus der Historie: /, /^Bedarf aus SP5 /, // 1535, 1538
-  /^Schicht (['"]).*\1 ignoriert: \d+ Dienste/, // 1585, ignoreShifts
-  /^Schichten ohne Bereich: /, // 1596
-  /^Verworfene Dienste /, // 1651 to 1672
-  /^Bereich .+: \d+ Mitarbeiter mit Diensten in den /, // 2053
-  /^0 Mitarbeiter ohne Bereich aus Gruppen haben /, // 2059: more than 0 is to check
-  /^Bereiche aus Diensten /, // 2104
-  /^Bereiche einer Person aus der Historie /, // 2161
-  /^Bereiche aus Gruppen als Reserve: /, // 2212
-  /^Schichten im Bereich .+: /, // 2284
-  /^Schichten aus Diensten/, // 2288, 2292
-  /^Bereiche nicht mehr gearbeitet /, // 2351
-  /^Schichtmix aus der Historie: /, // 2398
-  /^Korrekturen: \d+ Mitarbeiter korrigiert/, /^Korrekturen Version 2: /, // Sp5Export.java
+  whole(String.raw`Schicht ohne Bereich ignoriert: SP5-Id \S+, Kürzel (['"]).*\1`), // 529: with duties also "Schicht '…' nicht zugeordnet: …" (to check)
+  whole(String.raw`Ausgeblendete Schichten: ${D} übernommen, weil in Gebrauch \(Dienste in den Planungsmonaten oder den ${D} Monaten davor\), ${D} nicht übernommen`), // 592
+  whole(`${D} Mitarbeiter nur teilweise im Monat beschäftigt; Ein- und Austritt sind übernommen`), // 784
+  whole(String.raw`${D} Mitarbeiter nicht übernommen \((ausgeschlossene Gruppe|nicht beschäftigt im Monat|ausgeblendet)\)`), // 789
+  whole(String.raw`Wochenstunden nach CALCBASE: 0 \(Tag\) ${D}, 1 \(Woche\) ${D}, 2 \(Monat\) ${D}, 3 \(gesamt\) ${D}; HRSWEEK weicht bei ${D} davon ab`), // 795
+  whole(String.raw`Stundenkonto und offene Ersatzruhetage werden aus SP5 nicht übernommen \(0\)`), // 797
+  whole(`${D} weitere Abwesenheiten am selben Tag ignoriert`), // 971
+  whole(`Dienste auf ignorierten Schichten im \\d{4}-\\d{2}: ${D} Tage, ${H} als Abwesenheit 'EXT' übernommen`), // 1035
+  whole(String.raw`Bedarf im Bereich .+, Spitze je Tagestyp aus der Historie/aus SP5: .*; ${D} Dienste in den ${D} Monaten davor gezählt, davon ${D} von Mitarbeitern, die nicht übernommen werden; ${D} nicht gezählt \(ausgeschlossene Gruppe\)`), // 1526
+  whole(`Bedarf aus der Historie: Median je Bereich und Tagestyp über die ${D} Monate davor`), // 1535
+  whole(String.raw`Bedarf aus SP5 \(5SHDEM, 5SPDEM\); die Historie nur zum Vergleich`), // 1538
+  whole(String.raw`Schicht (['"]).*\1 ignoriert: ${D} Dienste, ${H} in den ${D} Monaten davor`), // 1585, ignoreShifts
+  whole(`Schichten ohne Bereich: ${D} Schichten, ${D} Dienste, ${H} in den ${D} Monaten davor`), // 1596
+  // 1651 to 1672
+  whole(String.raw`Verworfene Dienste \S+, Schicht (nicht zugeordnet|ignoriert \(ignoreShifts\)|ausgeblendet \(HIDE\)|länger als 12 Stunden oder ohne Dienstzeit): ${D} Dienste, ${H}`),
+  whole(String.raw`Verworfene Dienste \S+, sonstige: ${D} Dienste, ${H} \(${D} ohne Schicht in 5SHIFT, ${D} an Tagen mit ganztägiger Abwesenheit, ${D} neben einem anderen Eintrag desselben Tags\)`),
+  whole(String.raw`Verworfene Dienste (\S+): zusammen ${D} Dienste übernommener Mitarbeiter auf Schichten, die nicht übernommen werden \(wie die Warnung '\.\.\. Dienste \1 mit nicht zugeordneter Schicht ignoriert'\)`),
+  whole(String.raw`Verworfene Dienste \S+, Mitarbeiter nicht übernommen: ${D} Dienste, ${H} auf übernommenen Schichten \(im Bedarf gezählt außer ausgeschlossene Gruppe\), dazu ${D} Dienste, ${H} auf Schichten, die nicht übernommen werden`),
+  whole(`Bereich .+: ${D} Mitarbeiter mit Diensten in den ${D} Monaten davor ohne den Bereich aus Gruppen, ${D} mit dem Bereich aus Gruppen ohne Dienst darin`), // 2053
+  whole(`0 Mitarbeiter ohne Bereich aus Gruppen haben in den ${D} Monaten davor zugeordnete Schichten gearbeitet`), // 2059: more than 0 is to check
+  whole(String.raw`Bereiche aus Diensten \(mindestens ${D}\): ${D} Bereiche ergänzt, davon für ${D} Mitarbeiter ohne Bereich aus Gruppen, die damit übernommen werden`), // 2104
+  whole(String.raw`Bereiche einer Person aus der Historie \(ab ${D} Diensten(, Gruppen als Reserve)?\): ${D} Bereiche aus der Historie, ${D} aus Gruppen als Reserve nur von Hand, ${D} aus Gruppen weggelassen; ${D} Mitarbeiter ohne Bereich mit ${D} Diensten behalten die Bereiche aus Gruppen`), // 2161
+  whole(`Bereiche aus Gruppen als Reserve: ${D} Einschränkungen 'nur von Hand' ergänzt`), // 2212
+  whole(`Schichten im Bereich .+: ${D} Mitarbeiter mit (keinem Dienst|weniger als ${D} Diensten) in mindestens einer Schicht des Bereichs in den ${D} Monaten davor, ${D} Paare aus Mitarbeiter und Schicht`), // 2284
+  whole(String.raw`Schichten aus Diensten: ${D} Mitarbeiter mit zu kurzer Historie \(weniger als ${D} Dienste in ihren Bereichen oder Eintritt nach \S+\) nicht bewertet, ${D} Paare aus Mitarbeiter und Schicht mit Einschränkung aus SP5 belassen`), // 2288
+  whole(String.raw`Schichten aus Diensten \(mindestens ${D}\): ${D} Einschränkungen 'nur auf Anfrage' ergänzt`), // 2292
+  whole(String.raw`Bereiche nicht mehr gearbeitet \(kein Dienst in den letzten ${D} Monaten mit Diensten\): ${D} Mitarbeiter, ${D} Paare aus Mitarbeiter und Bereich, ${D} Einschränkungen 'nur auf Anfrage' ergänzt; ${D} Mitarbeiter mit weniger als ${D} Monaten mit Diensten oder Eintritt ab \S+ nicht bewertet`), // 2351
+  whole(`Schichtmix aus der Historie: ${D} Mitarbeiter mit Mix, ${D} mit weniger als ${D} Diensten in den ${D} Monaten davor ohne Mix`), // 2398
+  whole(`Korrekturen: ${D} Mitarbeiter korrigiert, ${D} Felder angewendet, ${D} Felder übersprungen`), // Sp5Export.java
+  whole(`Korrekturen Version 2: ${D} Mitarbeiter ausgeschlossen, Bedarf in ${D} Bereichen ersetzt, ${D} Bereiche übersprungen`), // Corrections.java
 ];
+// 869 (restrictions only for holidays), 1099 (half holidays) and 1316 (a date without demand in the source) name source
+// data the plan will not respect: to check
+
 
 /** 'info' for a warning that is information about the run, else 'check': someone has to act or decide. */
 export const warningGroup = (warning) => (INFO_WARNINGS.some((p) => p.test(String(warning))) ? 'info' : 'check');

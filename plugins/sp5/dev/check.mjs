@@ -406,7 +406,7 @@ export default async function run({ base, browser, check, shots }) {
   for (const [options, expected, named, why, rows] of [
     [{ demand: 'sp5' }, 'Für keinen Bereich gibt es einen Mindestbedarf, niemand würde eingeteilt', 'Bedarf: aus Schichtplaner 5', 'aus Schichtplaner 5', 'Annahme 160|Disposition 9'],
     [{ historyMonths: 1 }, 'Für 1 Bereich gibt es keinen Mindestbedarf, dort würde niemand eingeteilt: Disposition', 'Monate Historie: 1;',
-      'Der Mindestbedarf kommt aus der Historie (1 Monat): Dort war zu jeder Uhrzeit an mehr als der Hälfte der gleichen Tage', 'Disposition 9'],
+      'Der Mindestbedarf kommt aus der Historie (1 Monat): In den gezählten Diensten war dort zu jeder Uhrzeit an mehr als der Hälfte der gleichen Tage', 'Disposition 9'],
     [{}, null, 'Monate Historie: 6;']]) {
     await api(page, 'PUT', '/api/plugins/sp5/einstellungen', { ...stored0, options: { ...stored0.options, ...options } });
     await open(page, T, '#sp5-run');
@@ -428,10 +428,11 @@ export default async function run({ base, browser, check, shots }) {
         && await page.locator('#sp5-warnings').count() === 0, await text(page, '#sp5-details-warnings'));
     }
     const note = await text(page, '#sp5-no-demand');
-    check(`the note of the result: the areas, why, three ways with their links, the option last for all areas: ${JSON.stringify(options)}`, expected
-      ? note?.includes(expected) && note.includes(why) && await page.locator('#sp5-no-demand li').count() === 3
+    check(`the note of the result: the areas, why, four ways with their links (the mapping first), the option last for all areas: ${JSON.stringify(options)}`, expected
+      ? note?.includes(expected) && note.includes(why) && await page.locator('#sp5-no-demand li').count() === 4
+        && (await text(page, '#sp5-no-demand li:first-child'))?.startsWith('Zuerst die Zuordnung prüfen')
         && await page.locator('#sp5-no-demand li a[href="#/stammdaten"]').count() === 1
-        && await page.locator('#sp5-no-demand li a[href="#/fachleute/zuordnung"]').count() === 1
+        && await page.locator('#sp5-no-demand li a[href="#/fachleute/zuordnung"]').count() === 2
         && await page.locator('#sp5-no-demand > p:last-child a[href="#/fachleute/einlesen/demand"]').count() === 1
         && /aller Bereiche, nicht nur dieser/.test(await text(page, '#sp5-no-demand > p:last-child'))
       : await page.locator('#sp5-no-demand').count() === 0, note);
@@ -468,13 +469,15 @@ export default async function run({ base, browser, check, shots }) {
       check('an unknown option in the address: left out of it, nothing focused', ['BODY', 'MAIN', 'H1'].includes(await page.evaluate(() => document.activeElement?.tagName)));
     }
   }
-  // ---- the month to read: the folder's next open month proposed; a past or planned month said with what it means ----
+  // ---- the month to read: the folder's next open month proposed with its numbers; a past, planned or premature month
+  // said with what it means ----
   {
     const dated = await session('planung', '2026-12-15T12:00:00');
     await open(dated, T, '#sp5-run');
-    await dated.waitForSelector('#sp5-month-next');
-    check('Monat einlesen names the next open month of the folder', (await text(dated, '#sp5-month-next'))
-      === 'Nächster offener Monat laut Ordner: Jänner 2027 (der Monat nach dem letzten, der dort fertig geplant ist)', await text(dated, '#sp5-month-next'));
+    await dated.waitForSelector('#sp5-month-next:not([hidden])');
+    check('Monat einlesen names the next open month of the folder with what is known, partly planned', (await text(dated, '#sp5-month-next'))
+      === 'Nächster offener Monat laut Ordner: Jänner 2027. Davor hat Dezember 2026 dort 812 Dienste, ein Monat im Median 795 '
+        + '(die letzten 12 Monate mit Diensten). Jänner 2027 selbst hat schon 6 Dienste: teilweise geplant.', await text(dated, '#sp5-month-next'));
     const note = () => text(dated, '#sp5-month-note');
     await dated.selectOption('#sp5-run-month', '2026-12');
     await dated.waitForSelector('#sp5-month-note:not([hidden])');
@@ -484,8 +487,12 @@ export default async function run({ base, browser, check, shots }) {
     await dated.selectOption('#sp5-run-month', '2026-03');
     check('a past month: said, not forbidden', (await note())?.startsWith('März 2026 liegt in der Vergangenheit.')
       && !(await dated.isDisabled('#sp5-run')), await note());
+    await dated.selectOption('#sp5-run-month', '2027-02');
+    check('a month after one not planned yet: said, with the next open month', (await note())?.startsWith('Der Monat davor, Jänner 2027, hat im Ordner erst 6 Dienste')
+      && (await note()).endsWith('Der nächste offene Monat ist Jänner 2027.'), await note());
     await dated.selectOption('#sp5-run-month', MONTH);
     check('the next open month: nothing said', await dated.locator('#sp5-month-note:not([hidden])').count() === 0);
+    check('the note is announced when it changes', (await dated.getAttribute('#sp5-month-note', 'aria-live')) === 'polite');
     await dated.context().close();
   }
 
@@ -496,8 +503,10 @@ export default async function run({ base, browser, check, shots }) {
   await page.waitForSelector('#sp5-previous-month');
   const previous = await text(page, '#sp5-previous-month');
   check('the month before not planned in the folder: said with the month to choose and the way to Monat einlesen',
-    previous?.includes('Der Monat davor (Februar 2027) hat im Ordner nur 4 Dienste') && previous.includes('zu wählen: Februar 2027')
-      && (await page.getAttribute('#sp5-previous-month a', 'href')) === `${T}/monat`, previous);
+    previous?.includes('Der Monat davor (Februar 2027) hat nur 0 gezählte Dienste, die übrigen Monate der Historie im Median 800')
+      && previous.includes('zu wählen: Jänner 2027') && (await page.getAttribute('#sp5-previous-month a', 'href')) === `${T}/monat`, previous);
+  check('the month before not planned: the verdict never "in Ordnung"', !(await text(page, '#sp5-report-verdict'))?.includes('in Ordnung'),
+    await text(page, '#sp5-report-verdict'));
   await page.selectOption('#sp5-run-month', MONTH);
   await page.click('#sp5-run');
   await page.waitForFunction(() => document.querySelector('#sp5-run-summary') && !document.querySelector('#sp5-previous-month'));

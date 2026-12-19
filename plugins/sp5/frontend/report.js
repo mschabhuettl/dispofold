@@ -9,15 +9,16 @@ import { ID, noRun, orNoRun } from './shared.js';
 
 /**
  * In plain words, for the top of a run's result: whether the run looks fine and what else to look at first
- * (firstItems without the blockers: those the guided flow lists at its tick "Trotzdem weiter"); with blockers it is
- * never "in Ordnung", and without anything else it says nothing.
+ * (firstItems without the blockers: those the guided flow lists at its tick "Trotzdem weiter"); with blockers, or with
+ * the month before the first planning month not planned (its own note stands above), it is never "in Ordnung", and
+ * without anything else it says nothing.
  */
 export function verdict(report, run) {
   const all = firstItems(report, run);
   const items = all.filter((i) => !isBlocker(i));
   // only what is to check counts: the information about the run asks nothing
   const warned = splitWarnings(report.warnings).check.length;
-  if (!all.length) {
+  if (!all.length && !run?.previousMonth) {
     return h('p.alert', { id: 'sp5-report-verdict', role: 'note' },
       warned ? t('plugin.sp5.report.fine', { warnings: warned }) : t('plugin.sp5.report.fineNothing'));
   }
@@ -66,7 +67,8 @@ export function renderInfo(root, report) {
     const kind = kindFilter.querySelector('select').value;
     const area = areaFilter.querySelector('select').value;
     body.replaceChildren(...table.rows.filter((r) => !area || r.area === area).map((r) => h('tr', {},
-      table.columns.map((c) => (c.key === 'area' || c.key === 'peaks' ? h('td', {}, r[c.key] ?? '') : h('td.num', {}, r[c.key] ?? ''))))));
+      table.columns.map((c) => (c.key === 'area' ? h('th', { scope: 'row' }, r[c.key] ?? '')
+        : c.key === 'peaks' ? h('td', {}, r[c.key] ?? '') : h('td.num', {}, r[c.key] ?? ''))))));
     const shown = lines.filter((w) => (!kind || warningKind(w) === kind) && matchesTerms(w, terms) && names(w, area));
     list.replaceChildren(...shown.map((w) => h('li', {}, w)));
     if (!shown.length) list.append(h('li.muted', {}, lines.length ? t('plugin.sp5.report.noMatch') : t('plugin.sp5.report.noWarnings')));
@@ -148,7 +150,7 @@ export async function render(root, ctx) {
     noDemand.length ? h('section.section', { id: 'sp5-report-no-demand', 'aria-labelledby': 'h-sp5-report-no-demand' },
       h('h4', { id: 'h-sp5-report-no-demand' }, t('plugin.sp5.report.noDemand'), ' ', h('span.muted', {}, `(${noDemand.length})`)),
       h('p.muted', {}, t('plugin.sp5.report.noDemand.help')),
-      h('table.data', {}, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, columnLabel('bereich')), h('th.num', { scope: 'col' }, columnLabel('dienste_historie')))),
+      h('table.data', { 'aria-labelledby': 'h-sp5-report-no-demand' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, columnLabel('bereich')), h('th.num', { scope: 'col' }, columnLabel('dienste_historie')))),
         h('tbody', {}, noDemand.map(([name, duties]) => h('tr', {}, h('td', {}, name), h('td.num', {}, String(duties))))))) : '',
     h('div.toolbar', {},
       h('div.field', {}, h('label', { for: 'sp5-report-search' }, t('plugin.sp5.report.search')), search),

@@ -17,12 +17,13 @@ const COUNTS = ['people', 'areas', 'shifts'];
 const MORE_COUNTS = ['duties', 'demandRules', 'reportRows', 'corrections'];
 
 /**
- * The first month to offer: the months of the last run; without one the folder's next open month (nextOpen), else the
- * month after the last closed one.
+ * The first month to offer: the months of the last run; without one the folder's next open month (nextOpen) when it
+ * lies from the month before today's to 12 months after it (a folder not planned for long, a site once larger or a
+ * stray date would else put the wanted month out of the list), else the month after the last closed one, else current.
  */
-export function startMonths(last, months, current, nextOpen = null) {
+export function startMonths(last, months, current, nextOpen = null, today = current) {
   if (last?.request?.month) return { month: last.request.month, to: last.request.to ?? '' };
-  if (nextOpen) return { month: nextOpen, to: '' };
+  if (nextOpen && today && nextOpen >= addMonths(today, -1) && nextOpen <= addMonths(today, 12)) return { month: nextOpen, to: '' };
   const closed = (months ?? []).filter((m) => m.status === 'CLOSED').map((m) => m.month).sort();
   return { month: closed.length ? addMonths(closed.at(-1), 1) : current, to: '' };
 }
@@ -78,8 +79,10 @@ function noDemandNote(item, run) {
   return h('div.alert', { id: 'sp5-no-demand', role: 'note' },
     h('p', {}, h('strong', {}, item.text)),
     h('p', {}, noDemandWhy(run.request?.options ?? {})),
+    item.corrected?.length ? h('p', { id: 'sp5-no-demand-corrected' }, t('plugin.sp5.noDemand.why.corrected', { areas: item.corrected.join('; ') })) : '',
     h('p', {}, t('plugin.sp5.noDemand.ways')),
-    h('ul', {}, h('li', {}, t('plugin.sp5.noDemand.manual')),
+    h('ul', {}, h('li', {}, linked('plugin.sp5.noDemand.check', expertHref('zuordnung'), t('plugin.sp5.noDemand.checkLink'))),
+      h('li', {}, t('plugin.sp5.noDemand.manual')),
       h('li', {}, linked('plugin.sp5.noDemand.demand', '#/stammdaten', t('plugin.sp5.noDemand.demandLink'))),
       h('li', {}, linked('plugin.sp5.noDemand.mapping', expertHref('zuordnung'), t('plugin.sp5.noDemand.mappingLink')))),
     h('p', {}, linked('plugin.sp5.noDemand.option', `${expertHref('einlesen')}/${item.option}`, `„${t(`plugin.sp5.option.${item.option}`)}“`)));
@@ -255,27 +258,51 @@ function renderMapping(root, ctx, next) {
 }
 
 // --- Monat einlesen ---
+const folderMonths = (ctx) => api(ctx).get('monate');
+
 function renderMonth(root, ctx, next) {
   const result = h('div', { id: 'sp5-run-state', 'aria-live': 'polite' });
   const latest = drawn(root);
   Promise.all([settingsOf(ctx), lastRun(ctx), ctx.api.months().catch(() => [])]).then(async ([settings, last, months]) => {
     if (!latest()) return;
     const current = settings;
-    // the folder's months (cached with its codes): its next open month proposed, a past or planned month said
-    const codes = settings.root ? await codesOf(ctx, settings).catch(() => null) : null;
-    if (!latest()) return;
-    const fields = monthFields(ctx, 'sp5-run', startMonths(last, months, ctx.month, codes?.nextOpen));
     const today = new Date();
     const thisMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
-    const nextOpen = nextOpenText(codes);
-    const note = h('p.alert.alert-warn', { id: 'sp5-month-note', role: 'note', hidden: true });
+    // the fields at once; the folder's months (asked at every draw, they change while a month is planned) follow: its
+    // next open month proposed while the month was not chosen yet, a past, planned or premature month said
+    let folder = null;
+    let touched = false;
+    const nextLine = h('p.muted', { id: 'sp5-month-next', hidden: true });
+    const note = h('p.alert.alert-warn', { id: 'sp5-month-note', role: 'note', 'aria-live': 'polite', hidden: true });
     const showNote = () => {
-      const text = fields.month.value ? monthNote(fields.month.value, codes, thisMonth) : null;
+      const text = fields.month.value ? monthNote(fields.month.value, folder, thisMonth) : null;
       note.hidden = !text;
       note.textContent = text ?? '';
     };
-    fields.month.addEventListener('change', showNote);
+    const fieldsFor = (start) => {
+      const f = monthFields(ctx, 'sp5-run', start);
+      f.month.addEventListener('change', () => { touched = true; showNote(); });
+      f.to.addEventListener('change', () => { touched = true; });
+      return f;
+    };
+    let fields = fieldsFor(startMonths(last, months, ctx.month, null, thisMonth));
     showNote();
+    if (settings.root) {
+      folderMonths(ctx).then((answer) => {
+        if (!latest() || !root.isConnected) return;
+        folder = answer;
+        const text = nextOpenText(folder);
+        nextLine.hidden = !text;
+        nextLine.textContent = text ?? '';
+        const start = startMonths(last, months, ctx.month, folder?.nextOpen, thisMonth);
+        if (!touched && start.month !== fields.month.value) {
+          const old = fields.element;
+          fields = fieldsFor(start);
+          old.replaceWith(fields.element);
+        }
+        showNote();
+      }, () => {});
+    }
     const state = () => {
       if (!last) return result.replaceChildren();
       // the folder did not answer in time (a share out of reach): neither current nor stale, Übernehmen waits
@@ -310,7 +337,7 @@ function renderMonth(root, ctx, next) {
       return undefined;
     });
     // the options are set under Einstellungen → Für Fachleute → Einlesen; here only which ones, in words
-    root.append(fields.element, nextOpen ? h('p.muted', { id: 'sp5-month-next' }, nextOpen) : '', note, h('p.muted', { id: 'sp5-run-with' }, t('plugin.sp5.run.with'), ' ',
+    root.append(fields.element, nextLine, note, h('p.muted', { id: 'sp5-run-with' }, t('plugin.sp5.run.with'), ' ',
       h('a', { id: 'sp5-run-options-link', href: expertHref('einlesen') }, t('plugin.sp5.run.optionsLink'))),
     disclosure({ title: t('plugin.sp5.options'), id: 'sp5-options-box' },
       h('p.muted', { id: 'sp5-options-now' }, t('plugin.sp5.run.options', { options: optionsText(current.options ?? {}) }))),

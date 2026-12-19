@@ -2,10 +2,13 @@ package app.dispofold.plugins.sp5;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -60,5 +63,80 @@ class Sp5CodesTest {
         mapping.put("ignoreAbsences", List.of("U"));
         type = ((List<Map<String, Object>>) Sp5Codes.codes(dir, mapping, new ArrayList<>()).get("absenceTypes")).get(0);
         assertThat(type).doesNotContainKey("sick"); // an ignored type is not imported, so not marked
+    }
+
+    /** Duties per month from the month {@code from} on, one count per month. */
+    static Map<String, Integer> months(String from, int... duties) {
+        Map<String, Integer> m = new TreeMap<>();
+        for (int i = 0; i < duties.length; i++) {
+            m.put(YearMonth.parse(from).plusMonths(i).toString(), duties[i]);
+        }
+        return m;
+    }
+
+    static Object nextOpen(Map<String, Integer> months) {
+        return Sp5Codes.monthsOf(months).get("nextOpen");
+    }
+
+    @Test
+    void theNextOpenMonthFollowsTheLastMonthWithAtLeastHalfTheMedianOfTheLastTwelveMonthsWithDuties() {
+        // no duties, one month, the turn of the year
+        assertThat(nextOpen(new TreeMap<>())).isNull();
+        assertThat(nextOpen(months("2026-12", 812))).isEqualTo("2027-01");
+        assertThat(nextOpen(months("2026-11", 800, 812))).isEqualTo("2027-01");
+        // planned through December, January begun with 100 or 400 of about 812: January is open, and partly planned
+        Map<String, Integer> begun = months("2026-01", 812, 812, 812, 812, 812, 812, 812, 812, 812, 812, 812, 812, 100);
+        assertThat(nextOpen(begun)).isEqualTo("2027-01");
+        assertThat((List<?>) Sp5Codes.monthsOf(begun).get("planned")).hasSize(12).doesNotContain("2027-01");
+        begun.put("2027-01", 400);
+        assertThat(nextOpen(begun)).isEqualTo("2027-01");
+        // a site that was larger once (3000 a month in 2021, 250 now): the last twelve months with duties count
+        Map<String, Integer> larger = months("2021-01", 3000, 3000, 3000, 3000, 3000, 3000, 3000, 3000, 3000, 3000,
+                3000, 3000);
+        larger.putAll(months("2026-01", 250, 250, 250, 250, 250, 250, 250, 250, 250, 250, 250, 250));
+        assertThat(nextOpen(larger)).isEqualTo("2027-01");
+        // three duties under a mistyped year: no plan
+        Map<String, Integer> typo = months("2026-01", 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20);
+        typo.put("2206-01", 3);
+        assertThat(nextOpen(typo)).isEqualTo("2027-01");
+        // a small site: 9 and 8 duties, one entered ahead
+        Map<String, Integer> small = months("2026-11", 9, 8);
+        small.put("2027-02", 1);
+        assertThat(nextOpen(small)).isEqualTo("2027-01");
+        // a gap of a month: the month after the last planned one
+        assertThat(nextOpen(months("2026-09", 800, 0, 800, 800))).isEqualTo("2027-01");
+        assertThat(Sp5Codes.monthsOf(begun).get("median")).isEqualTo(812L);
+    }
+
+    @Test
+    void aDamagedDutyTableGivesNoMonthsAndTheCodesDoNotReadIt(@TempDir Path dir) throws Exception {
+        Sp5ExportTest.folder(dir);
+        try (var files = Files.list(dir)) {
+            Path duties = files.filter(f -> f.getFileName().toString().equalsIgnoreCase("5MASHI.dbf")).findFirst()
+                    .orElseThrow();
+            Files.write(duties, new byte[] { 3, 1, 2 });
+        }
+        Map<String, Object> months = Sp5Codes.monthsOf(dir);
+        assertThat((Map<?, ?>) months.get("months")).isEmpty();
+        assertThat(months.get("nextOpen")).isNull();
+        Object mapping = new ObjectMapper().readValue(Sp5ExportTest.MAPPING, Map.class);
+        assertThat(Sp5Codes.codes(dir, mapping, new ArrayList<>())).doesNotContainKeys("months", "nextOpen");
+    }
+
+    @Test
+    void theMonthBeforeTheFirstPlanningMonthIsNamedWhenItHasLessThanHalfTheMedianOfTheHistory() {
+        Map<YearMonth, Long> duties = new TreeMap<>();
+        for (int i = 1; i <= 12; i++) {
+            duties.put(YearMonth.of(2026, i), 812L);
+        }
+        YearMonth before = YearMonth.of(2026, 12);
+        assertThat(Sp5Runs.previousMonth(duties, before)).isNull();
+        // begun with 100 of about 812: named, with November as the last planned month
+        duties.put(before, 100L);
+        assertThat(Sp5Runs.previousMonth(duties, before)).isEqualTo(Map.of("month", "2026-12", "duties", 100L,
+                "median", 812L, "suggested", "2026-12"));
+        // empty, and the months before it empty too: nothing to measure by
+        Map<YearMonth, Long> none = new TreeMap<>(Map.of(YearMonth.of(2026, 11), 0L, before, 0L));
+        assertThat(Sp5Runs.previousMonth(none, before)).isNull();
     }
 }
