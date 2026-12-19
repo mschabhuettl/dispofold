@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fairnessRows, metricSpreads, monthHours, planHours, nightOutside, nightReasonText, nightStatus, sortRows, spread, standoutReasons, standouts, wishRate } from '../src/lib/fairness.js';
+import { expectedFromImport, fairnessRows, metricSpreads, monthHours, planHours, nightOutside, nightReasonText, nightStatus, sortRows, spread, standoutReasons, standouts, wishRate } from '../src/lib/fairness.js';
 
 const people = [
   { id: 'P1', firstName: 'A', lastName: 'Alpha', weeklyHours: 40 },
@@ -178,6 +178,17 @@ test('the hours of a month: what is left for duties is the Soll less credited an
   assert.equal(monthHours({ targetHours: 160, plannedHours: 12 }).available, 160);
   // never below 0
   assert.equal(monthHours({ targetHours: 40, creditedHours: 32, expectedAbsenceHours: 16, plannedHours: 0 }).available, 0);
+});
+
+test('the absences to expect are approximate while a month of the twelve before has absence hours from the import', () => {
+  const entry = (month, source, absenceHours) => ({ personId: 'P1', month, source, absenceHours });
+  assert.equal(expectedFromImport([entry('2027-03', 'import', 24)], 'P1', '2027-04'), true);
+  assert.equal(expectedFromImport([entry('2026-04', 'import', 24)], 'P1', '2027-04'), true);
+  // not counted: more than twelve months before, the month itself or later, closed in Dispofold, without absence hours
+  assert.equal(expectedFromImport([entry('2026-03', 'import', 24), entry('2027-04', 'import', 8),
+    entry('2027-03', 'plan', 16), entry('2027-02', 'import', undefined)], 'P1', '2027-04'), false);
+  assert.equal(expectedFromImport([{ ...entry('2027-03', 'import', 24), personId: 'P2' }], 'P1', '2027-04'), false);
+  assert.equal(expectedFromImport(undefined, 'P1', '2027-04'), false);
 });
 
 test('the hours of the plan add up the people and keep the demand', () => {
