@@ -7,9 +7,10 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 - Import aus dem alten Planungsprogramm (Erweiterung): Bereiche ohne Mindestbedarf stehen im Ergebnis beim Namen,
   auch in der Kurzform, mit dem Grund und den Wegen: so lassen und von Hand einteilen, nach dem Übernehmen den Bedarf
-  unter Stammdaten → Bedarf eintragen (er bleibt bei jeder weiteren Übernahme) oder den Bereich aus der Zuordnung
-  nehmen; die Option „Bedarf“ erst zuletzt, denn sie ändert den Bedarf aller Bereiche. Der Bericht listet diese
-  Bereiche mit der Zahl ihrer Dienste in der Historie.
+  unter Stammdaten → Bedarf eintragen (er bleibt bei jeder weiteren Übernahme, und der Bereich bekommt dann keinen
+  Bedarf mehr aus dem Einlesen) oder den Bereich aus der Zuordnung nehmen; die Option „Bedarf“ erst zuletzt, denn
+  sie ändert den Bedarf aller Bereiche außer den in Dispofold geänderten.
+  Der Bericht listet diese Bereiche mit der Zahl ihrer Dienste in der Historie.
 - Import aus dem alten Planungsprogramm (Erweiterung): Der Schritt Monat einlesen schlägt den nächsten offenen Monat
   vor, den Monat nach dem letzten im Quellordner fertig geplanten. Liegt der gewählte Monat in der Vergangenheit oder
   hat er im Quellordner schon Dienste, sagt der Schritt, dass Einlesen ihn nachplant und Bereiche, die es damals noch

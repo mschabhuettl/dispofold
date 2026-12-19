@@ -229,6 +229,54 @@ class Sp5NewAreaRunTest {
     }
 
     @Test
+    void anotherMaximumInARuleOfAnAreaWithDemandFromTheSourceStaysAtTheNextRunAndImport() throws Exception {
+        ObjectNode s = (ObjectNode) mapper.readTree(given().get("/api/plugins/sp5/einstellungen").then().statusCode(200)
+                .extract().asString());
+        ((ObjectNode) s.get("options")).put("newAreaMonths", 0);
+        given().contentType(ContentType.JSON).body(s).put("/api/plugins/sp5/einstellungen").then().statusCode(200);
+        String run = "{\"month\":\"2027-01\",\"to\":null}";
+        JsonNode first = post("lauf", run);
+        given().contentType(ContentType.JSON).body(((ObjectNode) first.path("request").deepCopy())
+                .put("run", first.path("id").asText())).post("/api/import/plugin/sp5?replace=true").then().statusCode(200);
+        // Stammdaten → Bedarf: one rule of Annahme (whose demand came from the source) gets another maximum
+        JsonNode all = mapper.readTree(given().get("/api/dataset").then().statusCode(200).extract().asString())
+                .path("demand");
+        int index = -1;
+        for (int i = 0; i < all.size() && index < 0; i++) {
+            if (all.get(i).path("areaId").asText().equals("AN") && all.get(i).path("min").asInt() > 0) {
+                index = i;
+            }
+        }
+        assertThat(index).isNotNegative();
+        given().contentType(ContentType.JSON).header("If-Match", String.valueOf(revision()))
+                .body(((ObjectNode) all.get(index).deepCopy()).put("max", 7)).put("/api/dataset/demand/" + index)
+                .then().statusCode(200);
+        List<String> edited = rules(given().get("/api/dataset").then().statusCode(200).extract().asString(), "AN");
+        assertThat(edited).anyMatch(r -> r.endsWith(" max 7"));
+        // the next run applies all of Annahme's rules as a correction, and its import without keeping changes
+        // keeps them as edited
+        JsonNode again = post("lauf", run);
+        given().contentType(ContentType.JSON).body(((ObjectNode) again.path("request").deepCopy())
+                .put("run", again.path("id").asText())).post("/api/import/plugin/sp5?replace=true").then().statusCode(200);
+        assertThat(rules(given().get("/api/dataset").then().statusCode(200).extract().asString(), "AN"))
+                .isEqualTo(edited);
+    }
+
+    long revision() {
+        return given().get("/api/dataset").then().extract().jsonPath().getLong("revision");
+    }
+
+    /** The demand rules of an area in words, sorted: "MON,TUE  07:00-19:00 min 1 max 7". */
+    List<String> rules(String dataset, String area) throws Exception {
+        return demand(dataset, area).stream().map(r -> {
+            List<String> days = new ArrayList<>();
+            r.path("days").forEach(d -> days.add(d.asText()));
+            return String.join(",", days) + " " + r.path("date").asText("") + " " + r.path("from").asText() + "-"
+                    + r.path("to").asText() + " min " + r.path("min").asInt() + " max " + r.path("max").asText("");
+        }).sorted().toList();
+    }
+
+    @Test
     void aMonthBeforeTheFirstPlanningMonthWithoutDutiesIsNamedWithTheMonthToChoose() throws Exception {
         // the folder has duties through December 2026: January 2027 follows the last planned month
         assertThat(post("lauf", "{\"month\":\"2027-01\",\"to\":null}").path("previousMonth").isNull()).isTrue();
