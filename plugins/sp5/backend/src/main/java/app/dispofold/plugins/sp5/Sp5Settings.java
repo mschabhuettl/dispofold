@@ -18,7 +18,7 @@ import app.dispofold.plugin.api.PluginErrors;
  * The plugin's settings (version 1):
  * {@code {"root", "path", "mapping", "options": {historyMonths, areasFromHistory, shiftsFromHistory, demand,
  * mixMinDuties, shiftMix, hiddenShiftsMonths, recentMonths, nightsFair, areaSource, historyAreaDuties}}}. The options
- * are those of sp5_export.py with its defaults ({@code --no-shift-mix} is {@code shiftMix: false}); {@code nightsFair}
+ * are those of sp5_export.py with its defaults (but recentMonths: 6, there 3) ({@code --no-shift-mix} is {@code shiftMix: false}); {@code nightsFair}
  * (default off) marks night shifts whose mapping rule leaves {@code unpopular} empty, as sp5_export.py always does.
  * {@code areaSource} (Dispofold only) is where a person's areas come from: "groups" (as sp5_export.py, with
  * areasFromHistory adding areas), "history" or "reserve" (the areas with at least historyAreaDuties duties, the group
@@ -55,7 +55,8 @@ final class Sp5Settings {
         o.put("mixMinDuties", 10);
         o.put("shiftMix", true);
         o.put("hiddenShiftsMonths", 3);
-        o.put("recentMonths", 3);
+        // the export program: 3; here 6, since 0.58.1 (saved settings keep their value: a save stores every option)
+        o.put("recentMonths", 6);
         o.put("nightsFair", false);
         o.put("areaSource", "reserve");
         o.put("historyAreaDuties", 3);

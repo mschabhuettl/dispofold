@@ -110,7 +110,47 @@ final class Sp5Codes {
         // the people of the folder (its table of employees without the hidden ones, as the import leaves those out),
         // for a line such as "86 Personen gefunden"
         codes.put("people", (int) table(folder, "5EMPL").stream().filter(e -> !Py.truthy(e.get("HIDE"))).count());
+        Map<String, Integer> months = months(folder);
+        codes.put("months", months);
+        codes.put("nextOpen", nextOpen(months));
         return codes;
+    }
+
+    /**
+     * The duties per month ("2027-01") of the folder: 5MASHI without the target plan (TYPE 1) and 5SPSHI of the actual
+     * plan (TYPE 0) with a shift; without the cycles, which run on into any month.
+     */
+    static Map<String, Integer> months(Path folder) {
+        Map<String, Integer> months = new java.util.TreeMap<>();
+        for (Map<String, Object> r : table(folder, "5MASHI")) {
+            if (!Long.valueOf(1).equals(Py.key(r.get("TYPE")))) {
+                count(months, r.get("DATE"));
+            }
+        }
+        for (Map<String, Object> r : table(folder, "5SPSHI")) {
+            if (Py.truthy(r.get("SHIFTID")) && !Py.truthy(r.get("TYPE"))) {
+                count(months, r.get("DATE"));
+            }
+        }
+        return months;
+    }
+
+    private static void count(Map<String, Integer> months, Object date) {
+        java.time.LocalDate d = Sp5Export.date(date);
+        if (d != null) {
+            months.merge(d.toString().substring(0, 7), 1, Integer::sum);
+        }
+    }
+
+    /**
+     * The month after the last one planned in the folder (with at least a tenth of the duties of its busiest month: a
+     * few duties entered ahead are no plan); null without duties.
+     */
+    static String nextOpen(Map<String, Integer> months) {
+        int most = months.values().stream().mapToInt(Integer::intValue).max().orElse(0);
+        return months.entrySet().stream().filter(e -> e.getValue() * 10 >= most && most > 0)
+                .map(e -> java.time.YearMonth.parse(e.getKey()).plusMonths(1).toString()).reduce((a, b) -> b)
+                .orElse(null);
     }
 
     private static Map<String, Object> kind(String kind, int index) {

@@ -39,7 +39,7 @@ sie nur; in Schichtplaner 5 ändert sich nichts. Den Weg Schritt für Schritt be
 | Erweitert: Schichten seltener als … Dienste nur von Hand | leer (aus) |
 | Erweitert: Gewohnte Verteilung übernehmen, ab … Diensten | an, 10 |
 | Erweitert: Ausgeblendete Schichten mit Diensten in den … Monaten davor | 3 |
-| Erweitert: Bereiche ohne Dienst in den letzten … Monaten nur von Hand | 3 |
+| Erweitert: Bereiche ohne Dienst in den letzten … Monaten nur von Hand | 6 (bis 0.58.0: 3; gespeicherte Einstellungen behalten ihren Wert) |
 | Erweitert: Neue Bereiche: Vergleich mit den letzten … Monaten | 3 |
 | Erweitert: Nachtschichten automatisch fair verteilen | aus |
 

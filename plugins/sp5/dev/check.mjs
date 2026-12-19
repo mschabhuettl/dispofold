@@ -19,10 +19,12 @@ const T = '#/uebernehmen/sp5';
 let loads = 0;
 
 export default async function run({ base, browser, check, shots }) {
-  const session = async (user) => {
+  // time: a fixed date of the page's clock (for what depends on today)
+  const session = async (user, time = null) => {
     const context = await browser.newContext({ locale: 'de-DE', acceptDownloads: true, viewport: { width: 1400, height: 1000 } });
     await context.addInitScript((m) => sessionStorage.setItem('month', m), MONTH);
     const page = await context.newPage();
+    if (time) await page.clock.setFixedTime(new Date(time));
     page.on('pageerror', (e) => check('no page error', false, e.message));
     page.on('dialog', (d) => d.accept());
     await page.goto(`${base}/login.html`);
@@ -396,20 +398,25 @@ export default async function run({ base, browser, check, shots }) {
   await page.waitForTimeout(300);
   check('an open month: no note', (await page.locator('#sp5-import-closed').count()) === 0);
 
-  // ---- areas without minimum demand (stored options): a blocker, all or some named, its option opened in Monat einlesen ----
+  // ---- areas without minimum demand (stored options): a blocker naming them, the note of the result with the reason and the
+  // ways, the option last; the report lists them with their duties ----
   const stored0 = (await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body;
   const blockerList = () => text(page, '#take-over-blockers');
   // (each run differs from the one before in the options it names: the wait is for the new one)
-  for (const [options, expected, named] of [[{ demand: 'sp5' }, 'Für keinen Bereich gibt es einen Mindestbedarf, niemand würde eingeteilt (Option „Bedarf“ unter Einstellungen → Für Fachleute → Einlesen)', 'Bedarf: aus Schichtplaner 5'],
-    [{ historyMonths: 1 }, 'Für 1 Bereich gibt es keinen Mindestbedarf, dort würde niemand eingeteilt (Option „Bedarf“ unter Einstellungen → Für Fachleute → Einlesen)', 'Monate Historie: 1;'], [{}, null, 'Monate Historie: 6;']]) {
+  for (const [options, expected, named, why, rows] of [
+    [{ demand: 'sp5' }, 'Für keinen Bereich gibt es einen Mindestbedarf, niemand würde eingeteilt', 'Bedarf: aus Schichtplaner 5', 'aus Schichtplaner 5', 'Annahme 160|Disposition 9'],
+    [{ historyMonths: 1 }, 'Für 1 Bereich gibt es keinen Mindestbedarf, dort würde niemand eingeteilt: Disposition', 'Monate Historie: 1;',
+      'Der Mindestbedarf kommt aus der Historie (1 Monat): Dort war zu jeder Uhrzeit an mehr als der Hälfte der gleichen Tage', 'Disposition 9'],
+    [{}, null, 'Monate Historie: 6;']]) {
     await api(page, 'PUT', '/api/plugins/sp5/einstellungen', { ...stored0, options: { ...stored0.options, ...options } });
     await open(page, T, '#sp5-run');
     await page.click('#sp5-run');
     await page.waitForFunction((o) => document.querySelector('#sp5-run-options')?.textContent.includes(o), named);
     await page.waitForSelector('#take-over-blockers li');
     const listed = await blockerList();
-    check(`the minimum demand as a blocker at Übernehmen: ${JSON.stringify(options)}`, expected
-      ? listed?.includes(expected) && listed.includes('Option „Bedarf“ unter Einstellungen → Für Fachleute → Einlesen') && !(await text(page, '#sp5-report-verdict'))?.includes('Mindestbedarf')
+    check(`the minimum demand as a blocker at Übernehmen, the areas by name, no option: ${JSON.stringify(options)}`, expected
+      ? listed?.includes(expected) && !listed.includes('Option') && !(await text(page, '#sp5-report-verdict'))?.includes('Mindestbedarf')
+        && (await page.getAttribute('#take-over-blockers li:has-text("Mindestbedarf") a', 'href')) === `${T}/ergebnis`
       : !listed?.includes('Mindestbedarf'), listed);
     check(`never "in Ordnung" with a blocker: ${JSON.stringify(options)}`, !(await text(page, '#sp5-report-verdict'))?.includes('in Ordnung'));
     if (options.historyMonths === 1) {
@@ -420,11 +427,25 @@ export default async function run({ base, browser, check, shots }) {
       check('nothing to check: a clear sentence', (await text(page, '#sp5-nothing-to-check'))?.startsWith('Nichts zu prüfen:')
         && await page.locator('#sp5-warnings').count() === 0, await text(page, '#sp5-details-warnings'));
     }
+    const note = await text(page, '#sp5-no-demand');
+    check(`the note of the result: the areas, why, three ways with their links, the option last for all areas: ${JSON.stringify(options)}`, expected
+      ? note?.includes(expected) && note.includes(why) && await page.locator('#sp5-no-demand li').count() === 3
+        && await page.locator('#sp5-no-demand li a[href="#/stammdaten"]').count() === 1
+        && await page.locator('#sp5-no-demand li a[href="#/fachleute/zuordnung"]').count() === 1
+        && await page.locator('#sp5-no-demand > p:last-child a[href="#/fachleute/einlesen/demand"]').count() === 1
+        && /aller Bereiche, nicht nur dieser/.test(await text(page, '#sp5-no-demand > p:last-child'))
+      : await page.locator('#sp5-no-demand').count() === 0, note);
+    if (expected) {
+      await page.click('#sp5-details-report summary');
+      await page.waitForSelector('#sp5-report-no-demand tbody tr');
+      const listedRows = await page.$$eval('#sp5-report-no-demand tbody tr', (trs) => trs.map((tr) => [...tr.cells].map((c) => c.textContent).join(' ')));
+      check(`the report: the areas without minimum demand with their duties in the history: ${JSON.stringify(options)}`, listedRows.join('|') === rows, listedRows.join('|'));
+    }
     if (shots && options.demand) await page.locator('#take-over-short-take').screenshot({ path: join(shots, 'sp5-mindestbedarf.png') });
     if (expected && options.demand) {
-      await page.click('#take-over-blockers a[href="#/fachleute/einlesen/demand"]');
+      await page.click('#sp5-no-demand a[href="#/fachleute/einlesen/demand"]');
       await page.waitForFunction(() => document.activeElement?.id === 'sp5-demand');
-      check('the blocker\'s link opens Einstellungen → Für Fachleute → Einlesen with its option focused, the address then names the section alone',
+      check('the option\'s link opens Einstellungen → Für Fachleute → Einlesen with its option focused, the address then names the section alone',
         page.url().endsWith('#/fachleute/einlesen'), page.url());
       // a click on the page's heading right after: the focus stays there (main, its focusable parent), not the option
       await page.click('#main h1');
@@ -447,6 +468,41 @@ export default async function run({ base, browser, check, shots }) {
       check('an unknown option in the address: left out of it, nothing focused', ['BODY', 'MAIN', 'H1'].includes(await page.evaluate(() => document.activeElement?.tagName)));
     }
   }
+  // ---- the month to read: the folder's next open month proposed; a past or planned month said with what it means ----
+  {
+    const dated = await session('planung', '2026-12-15T12:00:00');
+    await open(dated, T, '#sp5-run');
+    await dated.waitForSelector('#sp5-month-next');
+    check('Monat einlesen names the next open month of the folder', (await text(dated, '#sp5-month-next'))
+      === 'Nächster offener Monat laut Ordner: Jänner 2027 (der Monat nach dem letzten, der dort fertig geplant ist)', await text(dated, '#sp5-month-next'));
+    const note = () => text(dated, '#sp5-month-note');
+    await dated.selectOption('#sp5-run-month', '2026-12');
+    await dated.waitForSelector('#sp5-month-note:not([hidden])');
+    check('a month already planned in the folder: said, with what reading it again means and the next open month',
+      (await note())?.startsWith('Dezember 2026 hat im Ordner schon 812 Dienste. Einlesen plant diesen Monat nach')
+        && (await note()).includes('Bereiche, die es damals noch nicht gab, haben keinen Bedarf') && (await note()).endsWith('Der nächste offene Monat ist Jänner 2027.'), await note());
+    await dated.selectOption('#sp5-run-month', '2026-03');
+    check('a past month: said, not forbidden', (await note())?.startsWith('März 2026 liegt in der Vergangenheit.')
+      && !(await dated.isDisabled('#sp5-run')), await note());
+    await dated.selectOption('#sp5-run-month', MONTH);
+    check('the next open month: nothing said', await dated.locator('#sp5-month-note:not([hidden])').count() === 0);
+    await dated.context().close();
+  }
+
+  // ---- a month before the first planning month not planned in the folder: named in the result, with the month to choose ----
+  await open(page, T, '#sp5-run');
+  await page.selectOption('#sp5-run-month', '2027-03');
+  await page.click('#sp5-run');
+  await page.waitForSelector('#sp5-previous-month');
+  const previous = await text(page, '#sp5-previous-month');
+  check('the month before not planned in the folder: said with the month to choose and the way to Monat einlesen',
+    previous?.includes('Der Monat davor (Februar 2027) hat im Ordner nur 4 Dienste') && previous.includes('zu wählen: Februar 2027')
+      && (await page.getAttribute('#sp5-previous-month a', 'href')) === `${T}/monat`, previous);
+  await page.selectOption('#sp5-run-month', MONTH);
+  await page.click('#sp5-run');
+  await page.waitForFunction(() => document.querySelector('#sp5-run-summary') && !document.querySelector('#sp5-previous-month'));
+  check('the month after the last planned one: nothing said', await page.locator('#sp5-previous-month').count() === 0);
+
   // a new area (a minimum only in the last months): a blocker with its option; with the option, taken and only named on top
   for (const [options, expected, named, blocks] of [
     [{ historyMonths: 18, newAreaDemand: false }, '1 neuer Bereich mit Diensten erst seit 3 Monaten der Historie: Disposition (Mo, Di, Mi, Do, Fr)', 'Monate Historie: 18;', true],

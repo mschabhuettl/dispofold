@@ -3,7 +3,7 @@
 // file as the export writes it. The warnings of the run have their own folds above it: Zu prüfen (renderWarnings) and
 // Auskunft zum Lauf (renderInfo).
 import { guarded, h, info, matchesTerms, saveBlob, searchTerms, sortableTable, t } from '../../../frontend/src/lib/plugin-api.js';
-import { NOTICE_STATUSES, cellText, columnLabel, firstItems, isBlocker, isNumberColumn, newAreasText, reportGroups, rowAreas, rowMatches, rowPeople, sortValue,
+import { NOTICE_STATUSES, cellText, columnLabel, firstItems, isBlocker, isNumberColumn, newAreasText, noDemandRows, reportGroups, rowAreas, rowMatches, rowPeople, sortValue,
   typeHelp, typeLabel, names, warningKind, splitWarnings, areaTable } from './model.js';
 import { ID, noRun, orNoRun } from './shared.js';
 
@@ -137,12 +137,19 @@ export async function render(root, ctx) {
 
   // not in the file: the areas for which only the last months of the history give a minimum demand
   const newAreas = report.newAreas ?? [];
+  // nor the areas without minimum demand with their duties in the history
+  const noDemand = noDemandRows(report);
   root.append(
     newAreas.length ? h('section.section', { id: 'sp5-new-areas', 'aria-labelledby': 'h-sp5-new-areas' },
       h('h4', { id: 'h-sp5-new-areas' }, t('plugin.sp5.report.newAreas'), ' ', h('span.muted', {}, `(${newAreas.length})`)),
       h('p.muted', {}, t('plugin.sp5.report.newAreas.help')),
       h('ul', {}, newAreas.map((a) => h('li', { 'data-area': a.areaId }, t(a.taken ? 'plugin.sp5.report.newArea.taken' : 'plugin.sp5.report.newArea.open',
         { area: newAreasText([a]), months: a.months }))))) : '',
+    noDemand.length ? h('section.section', { id: 'sp5-report-no-demand', 'aria-labelledby': 'h-sp5-report-no-demand' },
+      h('h4', { id: 'h-sp5-report-no-demand' }, t('plugin.sp5.report.noDemand'), ' ', h('span.muted', {}, `(${noDemand.length})`)),
+      h('p.muted', {}, t('plugin.sp5.report.noDemand.help')),
+      h('table.data', {}, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, columnLabel('bereich')), h('th.num', { scope: 'col' }, columnLabel('dienste_historie')))),
+        h('tbody', {}, noDemand.map(([name, duties]) => h('tr', {}, h('td', {}, name), h('td.num', {}, String(duties))))))) : '',
     h('div.toolbar', {},
       h('div.field', {}, h('label', { for: 'sp5-report-search' }, t('plugin.sp5.report.search')), search),
       info(t('plugin.sp5.report.search.help'), t('plugin.sp5.report.search')),

@@ -42,6 +42,22 @@ class Sp5SettingsTest {
     }
 
     @Test
+    void areasWithoutRecentDutiesAreByHandAfterSixMonthsAndSavedSettingsKeepTheirValue() throws Exception {
+        // new settings, and the empty object switching the plugin on stores, take 6 (the export program: 3)
+        assertThat(Sp5Settings.withDefaults(m, null).get("options").get("recentMonths").asInt()).isEqualTo(6);
+        assertThat(Sp5Settings.withDefaults(m, m.readTree("{}")).get("options").get("recentMonths").asInt())
+                .isEqualTo(6);
+        // a save stores every option with its value: settings saved with the 3 of before keep it
+        JsonNode saved = Sp5Settings.checked(m, m.readTree("""
+                {"root": "", "path": "", "options": {"recentMonths": 3}}"""));
+        assertThat(saved.get("options").get("recentMonths").asInt()).isEqualTo(3);
+        assertThat(Sp5Settings.withDefaults(m, saved).get("options").get("recentMonths").asInt()).isEqualTo(3);
+        // a save without the option stores the default
+        assertThat(Sp5Settings.checked(m, m.readTree("{\"root\": \"\", \"path\": \"\"}")).get("options")
+                .get("recentMonths").asInt()).isEqualTo(6);
+    }
+
+    @Test
     void theMaximumOfTheDemandIsTheUsualPeakUnlessChosen() throws Exception {
         assertThat(Sp5Settings.withDefaults(m, null).get("options").get("demandMax").asText()).isEqualTo("p90");
         // stored before the option: the usual peak, as computed before
