@@ -42,11 +42,6 @@ licence key, no account, no internet connection needed.
 Deutsch: Dienstplanung für Leitstellen mit automatischer Planung, freie Software (AGPL-3.0). Installiert für das
 ausführende Konto; Updates über `choco upgrade dispofold`.]]></description>
     <releaseNotes>https://github.com/mschabhuettl/dispofold/releases/tag/v0.58.1</releaseNotes>
-    <!-- the program's window needs the WebView2 runtime; the setup cannot install it in its silent mode (it stops
-         with exit code 2), so Chocolatey installs it first where it is missing (Windows Server, for example) -->
-    <dependencies>
-      <dependency id="webview2-runtime" />
-    </dependencies>
   </metadata>
   <files>
     <file src="tools\**" target="tools" />

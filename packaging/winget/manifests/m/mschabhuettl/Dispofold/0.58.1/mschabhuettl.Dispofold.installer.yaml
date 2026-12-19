@@ -6,10 +6,6 @@ Scope: user
 UpgradeBehavior: install
 ProductCode: Dispofold
 ReleaseDate: 2026-12-19
-# the program's window needs the WebView2 runtime; the setup cannot install it in its silent mode (Windows Server has none)
-Dependencies:
-  PackageDependencies:
-    - PackageIdentifier: Microsoft.EdgeWebView2Runtime
 Installers:
   - Architecture: x64
     InstallerUrl: https://github.com/mschabhuettl/dispofold/releases/download/v0.58.1/Dispofold-0.58.1-windows-setup.exe

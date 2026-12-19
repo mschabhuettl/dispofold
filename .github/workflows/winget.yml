@@ -175,6 +175,10 @@ jobs:
             $t = $t -replace 'InstallerSha256: \w+', "InstallerSha256: $sha" -replace '(?m)^ReleaseDate: .*\r?\n', ''
             [IO.File]::WriteAllText((Join-Path $old $_.Name), $t)
           }
+          # the WebView2 runtime stays a dependency in each manifest made the same way for a release
+          foreach ($m in "$new\*.installer.yaml", "$old\*.installer.yaml") {
+            if (-not (Select-String -Path $m -Pattern '^\s+- PackageIdentifier: Microsoft\.EdgeWebView2Runtime\s*$')) { throw "no dependency on WebView2 in $m" }
+          }
           winget validate --manifest $old
           if ($LASTEXITCODE -ne 0) { throw "manifest of $prev not valid" }
           $r = Step "install $prev" (@('install', '--manifest', $old) + $quiet)

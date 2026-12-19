@@ -33,6 +33,10 @@ jobs:
         run: |
           cp -r packaging/chocolatey "$RUNNER_TEMP/previous"
           tools/chocolatey/update.sh "$PREVIOUS" "$RUNNER_TEMP/previous"
+          # the WebView2 runtime stays a dependency, in the package and in each one update.sh makes for a release
+          for n in packaging/chocolatey/dispofold.nuspec "$RUNNER_TEMP/previous/dispofold.nuspec"; do
+            grep -q '<dependency id="webview2-runtime" */>' "$n" || { echo "no dependency webview2-runtime in $n" >&2; exit 1; }
+          done
       - name: choco pack
         timeout-minutes: 5
         shell: pwsh
