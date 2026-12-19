@@ -46,14 +46,22 @@ nächsten Planen weg („Nur Lücken füllen“ lässt ihn stehen). Die Schwelle
 Schichten** ausgeschaltet ist. Eine Schicht ohne Anteil (etwa in einem Datensatz von Hand) zählt nicht dazu.
 
 **Import aus dem alten Planungsprogramm: Mindestbesetzung je Dienstplatz.** Neue Option **Mindestbesetzung aus der
-Historie**: **je Dienstplatz (neu)** zählt nur, was Dienste an der Hälfte der gleichen Tage ganz abgedeckt haben, so
-dass an den Rändern eines Dienstes, der mal früher, mal später lag, jemand Dienst haben kann, aber nicht muss; **je
-Abschnitt (alt)** zählt wie bisher jeden Zeitabschnitt für sich. Neue Einstellungen stehen auf je Dienstplatz,
-gespeicherte behalten je Abschnitt, bis jemand sie umstellt. Das Ergebnis zeigt unter **Mindestbesetzung aus der
-Historie** beide Arten je Bereich in Personenstunden und die Zeiten, die je Dienstplatz **auf 0 gefallen (zu prüfen)**
-sind. Bedarf, der in Dispofold von Hand geändert wurde, bleibt bei jeder Übernahme; nur ein dort ausdrücklich
-angekreuzter Bereich bekommt nach **Mit dieser Wahl neu einlesen** den Bedarf aus der Historie, mit und ohne
-„Änderungen behalten“. Alle anderen Änderungen bleiben wie bisher.
+Historie** für den Bedarf aus der Historie. **je Dienstplatz (neu)** fasst Dienste, die einander an den gleichen Tagen
+ablösen, zu Dienstplätzen zusammen und zählt nur, was diese an der Hälfte der Tage ganz abgedeckt haben. Versetzte
+Dienste verschiedener Tage ergeben so keine Mindestbesetzung mehr, die nur ein längerer Dienst abdeckt (bisher zum
+Beispiel ein Zwölfer aus 10-Stunden-Diensten). Ein Nachtdienst direkt nach einem Tagdienst behält seine
+Mindestbesetzung. An den Rändern versetzter Dienste ist die Mindestbesetzung oft 0; bis zur Höchstbesetzung bleibt
+dort Dienst möglich. Die Mindestbesetzung ist nie höher als **je Abschnitt (alt)**, die Höchstbesetzung bleibt
+gleich, und bei weniger als 4 gleichen Tagen in der Historie gilt je Abschnitt. Neue Einstellungen stehen auf je
+Dienstplatz, gespeicherte behalten je Abschnitt, bis jemand sie umstellt; die Kommandozeile bleibt je Abschnitt, wie
+das alte Programm.
+Der Import nennt je Bereich die Personenstunden beider Arten und die Stellen, an denen eine Mindestbesetzung auf 0
+fällt; das Ergebnis zeigt sie unter **Mindestbesetzung aus der Historie** mit der Spalte **auf 0 gefallen (zu
+prüfen)**. Schlägt bei je Abschnitt die Rechnung je Dienstplatz fehl, läuft der Import weiter und meldet es in einer
+Warnzeile.
+Bedarf, der in Dispofold von Hand geändert wurde, bleibt bei jeder Übernahme; nur ein dort ausdrücklich angekreuzter
+Bereich bekommt nach **Mit dieser Wahl neu einlesen** den Bedarf aus der Historie, mit und ohne „Änderungen
+behalten“. Alle anderen Änderungen bleiben wie bisher.
 
 ## 0.58.1 (2026-12-19)
 
