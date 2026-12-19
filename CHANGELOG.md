@@ -5,6 +5,12 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
+- macOS: Das dmg ist jetzt ad hoc signiert, über das ganze Programm. Bis 0.58.0 trug nur die Programmdatei die
+  Signatur des Linkers, und macOS auf Macs mit Apple Silicon meldete ein heruntergeladenes Dispofold als beschädigt,
+  ohne Weg zum Öffnen. Bei Apple beglaubigt ist Dispofold weiterhin nicht; macOS warnt beim ersten Start, öffnen lässt
+  es sich wie in [docs/betrieb.md](docs/betrieb.md#unsignierte-programme) beschrieben. Für ein schon
+  heruntergeladenes dmg bis 0.58.0: Dispofold nach „Programme“ ziehen und im Terminal
+  `xattr -dr com.apple.quarantine /Applications/Dispofold.app`.
 - Import aus dem alten Planungsprogramm (Erweiterung): Bereiche ohne Mindestbedarf stehen im Ergebnis beim Namen,
   auch in der Kurzform, mit dem Grund und den Wegen: so lassen und von Hand einteilen, nach dem Übernehmen den Bedarf
   unter Stammdaten → Bedarf eintragen (er bleibt bei jeder weiteren Übernahme, und der Bereich bekommt dann keinen

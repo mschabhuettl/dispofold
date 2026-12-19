@@ -151,6 +151,16 @@ eingehängten dmg oder aus "Downloads"), aus einer schreibgeschützten Kopie unt
 (`--program-dir`, unter macOS `Dispofold.app/Contents/Resources`), startet nicht und erklärt auf Deutsch, was zu
 tun ist: Dispofold im Finder in "Programme" ziehen oder `xattr -dr com.apple.quarantine <Ordner>/Dispofold.app`.
 
+Unter macOS signiert der Paketbau das Bundle ad hoc (`"signingIdentity": "-"` in `desktop-shell/tauri.conf.json`),
+bevor das dmg entsteht: eine Signatur ohne Zertifikat und ohne Apple-Konto über das ganze Bundle, also Programmdatei,
+`Info.plist` und alle Ressourcen. Die Programme und Bibliotheken der Java-Laufzeit behalten die Signaturen ihres
+Herstellers. Ohne diese Signatur trägt nur die Programmdatei die Signatur des Linkers, und macOS nennt ein
+heruntergeladenes Programm auf Apple Silicon „beschädigt“, ohne Weg zum Öffnen (so bei den dmg bis einschließlich
+0.58.0). Beglaubigt (notarisiert) ist das Programm nicht, macOS warnt deshalb beim ersten Start (siehe
+[Unsignierte Programme](betrieb.md#unsignierte-programme)). Der Paketbau für macOS (`desktop-packages.yml`, im Release
+und von Hand) prüft die App aus dem dmg vor und nach dem Selbsttest mit `codesign --verify --deep --strict` und
+verlangt ein versiegeltes Bundle.
+
 Der Pfad des Datenordners darf weder `;` noch `${` enthalten. Er wird Teil der Datenbankadresse, und `;` würde
 dort H2-Einstellungen beginnen, `${` einen Konfigurationsausdruck. Der Launcher und die App lehnen solche Pfade
 mit einer Meldung ab.

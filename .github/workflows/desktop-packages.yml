@@ -78,10 +78,9 @@ jobs:
         run: scripts/release/set-version.sh "v$VERSION"
       - name: dmg
         run: scripts/desktop/package.sh "$VERSION" macos release-assets
-      - name: Install from the dmg and run the self-test
-        # as a user would: mount the dmg, copy the app into a folder of programs, start it from there
+      - name: Install from the dmg
+        # as a user would: mount the dmg, copy the app into a folder of programs
         run: |
-          brew list jq >/dev/null 2>&1 || brew install jq
           mnt=$(mktemp -d)
           # the dmg shows the licence first; "Y" agrees, as a user does in the dialog
           yes | PAGER=cat hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "release-assets/Dispofold-$VERSION-macos.dmg" > /dev/null
@@ -89,7 +88,47 @@ jobs:
           cp -R "$mnt/Dispofold.app" "$RUNNER_TEMP/Programme/"
           hdiutil detach "$mnt"
           ls -l release-assets
+      - name: For information only, what Gatekeeper says about a copy marked as downloaded
+        # nobody clicks a dialog on the runner: the verdict comes from the log; only a real Mac shows the dialog. open
+        # waits for the dialog: it gets 60 seconds. Information only: it never fails the run
+        timeout-minutes: 5
+        continue-on-error: true
+        run: |
+          copy="$RUNNER_TEMP/Download/Dispofold.app"
+          mkdir -p "$RUNNER_TEMP/Download"
+          cp -R "$RUNNER_TEMP/Programme/Dispofold.app" "$copy"
+          xattr -w -r com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;" "$copy"
+          spctl --status
+          if spctl --assess --type execute -vv "$copy"; then echo "spctl: accepted"; else echo "spctl: rejected"; fi
+          if command -v syspolicy_check > /dev/null; then
+            if syspolicy_check distribution "$copy"; then echo "syspolicy_check: ok"; else echo "syspolicy_check: refused"; fi
+          fi
+          start=$(date '+%Y-%m-%d %H:%M:%S')
+          if perl -e 'alarm 60; exec @ARGV' open "$copy"; then echo "open: started"; else echo "open: refused or no answer"; fi
+          sleep 20
+          if pgrep -lf "$RUNNER_TEMP/Download"; then pkill -f "$RUNNER_TEMP/Download"; else echo "no process of the copy"; fi
+          log show --start "$start" --style compact --predicate 'process == "syspolicyd"' \
+            | { grep -i -E 'dispofold|damage|reject|allow|notari|ad.?hoc|unsigned|GK ' || echo "(no lines of syspolicyd)"; } | tail -80
+      - name: Signature of the app from the dmg
+        # macOS on Apple Silicon calls a downloaded app "damaged" unless one valid signature covers the whole bundle; an
+        # ad hoc signature (no Apple account) does that: the program file, Info.plist and all resources sealed
+        run: |
+          app="$RUNNER_TEMP/Programme/Dispofold.app"
+          info=$(codesign -dvvv "$app" 2>&1) || { echo "$info"; echo "the bundle has no signature"; exit 1; }
+          echo "$info"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          [ -f "$app/Contents/_CodeSignature/CodeResources" ] || { echo "the bundle is not sealed (no _CodeSignature)"; exit 1; }
+          case $info in *linker-signed*) echo "only the signature of the linker on the program file"; exit 1 ;; esac
+          # the Java runtime keeps the signatures of its maker
+          java="$app/Contents/Resources/runtime/bin/java"
+          codesign --verify --strict --verbose=2 "$java"
+          codesign -dv "$java" 2>&1 | grep -E '^(Identifier|Authority|TeamIdentifier|CodeDirectory)'
+      - name: Self-test of the installed app
+        run: |
+          brew list jq >/dev/null 2>&1 || brew install jq
           EXPECT_EDITION=installer scripts/desktop/selftest-package.sh "$RUNNER_TEMP/Programme/Dispofold.app/Contents/MacOS/dispofold" selftest
+      - name: Signature after the self-test (the program changes nothing in its bundle)
+        run: codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/Programme/Dispofold.app"
       - name: Result and screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

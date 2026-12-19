@@ -17,9 +17,11 @@ ist es das Programm am eigenen Rechner.
 - **Programm am eigenen Rechner (Desktop):** Dispofold läuft auf einem einzelnen Rechner unter Windows, macOS (Mac
   mit M-Prozessor) oder Linux (auch auf ARM-Rechnern), ohne Server. Man startet es wie jedes Programm und gibt
   nur das Passwort für die Daten ein; oben rechts stehen „lokal“ und **Beenden**. Die Daten liegen verschlüsselt
-  auf diesem Rechner. Die Programme sind nicht signiert: Beim ersten Start warnt das System. Unter macOS dann mit
-  gedrückter Ctrl-Taste auf Dispofold klicken und **Öffnen** wählen, unter Windows **Weitere Informationen** und
-  **Trotzdem ausführen** (Einzelheiten in [betrieb.md](../betrieb.md#unsignierte-programme)).
+  auf diesem Rechner. Die Programme sind nicht signiert: Beim ersten Start warnt das System. Unter macOS dann die
+  Meldung mit **Fertig** schließen, **Systemeinstellungen**, **Datenschutz & Sicherheit**, unten **Dennoch öffnen**
+  (bis macOS 14 geht auch: mit gedrückter Ctrl-Taste auf Dispofold klicken und **Öffnen** wählen), unter Windows
+  **Weitere Informationen** und **Trotzdem ausführen** (Einzelheiten in
+  [betrieb.md](../betrieb.md#unsignierte-programme)).
 
 In beiden Formen ist diese Anleitung eingebaut und geht ohne Internet: über das **?** oben rechts in der Kopfzeile.
 
