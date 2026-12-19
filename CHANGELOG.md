@@ -5,8 +5,8 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
-**Stunden im Überblick.** Die Seite einer Person zeigt für die Planung Soll, gutgeschriebene Stunden, die noch zu
-erwartende Abwesenheit, die für Dienste verfügbaren Stunden und die geplanten Stunden. Über dem Plan stehen die
+**Stunden im Überblick.** Die Seite einer Person zeigt für die Planung unter Soll und geplanten Stunden auch die
+gutgeschriebenen Stunden, die noch zu erwartende Abwesenheit und die für Dienste verfügbaren Stunden. Über dem Plan stehen die
 Summen aller Personen gegen die Personenstunden des Mindestbedarfs. So ist sichtbar, wenn das Soll nach den
 erwarteten Abwesenheiten den Bedarf nicht deckt. Die erwartete Abwesenheit ist der Schnitt der letzten bis zu zwölf
 Monate; dazu schreibt der Monatsabschluss die Abwesenheitsstunden in die Historie (neues optionales Feld

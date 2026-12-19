@@ -170,12 +170,17 @@ async function renderList(root, ctx) {
       h('tbody', {}, rows.map((r) => r.tr)))), none);
 }
 
-/** The tile of the month's hours; without history months that have absence hours nothing is expected. */
-function monthHoursTile(s, kpi) {
+/**
+ * The line of the month's hours in the hour tile (Soll and planned stand above it): credited, expected absences and
+ * what is left for duties; without history months that have absence hours nothing is expected.
+ */
+function monthHoursLine(s) {
   const m = monthHours(s);
   const n = (v) => fmt.num(v, 1);
-  const params = { target: n(m.target), credited: n(m.credited), expected: n(m.expected ?? 0), available: n(m.available), planned: n(m.planned) };
-  return kpi(t('person.kpi.monthHours'), m.expected == null ? t('person.kpi.monthHoursNoHistory', params) : t('person.kpi.monthHoursValue', params), t('help.figure.monthHours'));
+  const params = { credited: n(m.credited), expected: n(m.expected ?? 0), available: n(m.available) };
+  const label = t('person.kpi.monthHours');
+  return h('p.kpi-help', { id: 'person-month-hours' }, m.expected == null ? t('person.kpi.monthHoursNoHistory', params) : t('person.kpi.monthHoursValue', params),
+    info(t('help.figure.monthHours'), label));
 }
 
 /**
@@ -198,14 +203,14 @@ function figures(explanation, person, areaNames, constraintLabels, nightDistribu
         ? t('person.kpi.hoursOfGoal', { hours: fmt.num(s.plannedHours + s.creditedHours, 1), credited: fmt.num(s.creditedHours, 1), goal: fmt.num(goal, 1), target: fmt.num(s.targetHours, 1) })
         : t('person.kpi.hoursOfTarget', { planned: fmt.num(s.plannedHours, 1), target: fmt.num(s.targetHours, 1) })),
     // next to Ziel and Soll: why they differ (planners only, viewers get no goal)
-    reasons.length > 0 && h('p.kpi-help', { id: 'person-goal-reason' }, t('person.goal.why', { reasons: reasons.join('; ') })));
+    reasons.length > 0 && h('p.kpi-help', { id: 'person-goal-reason' }, t('person.goal.why', { reasons: reasons.join('; ') })),
+    // credited, expected absences and what is left for duties: planners only (credited is personal)
+    canEdit && monthHoursLine(s));
   return [
     h('section.section', { 'aria-labelledby': 'h-hours' }, h('h2', { id: 'h-hours' }, t('person.section.hours')),
       canEdit && s.creditFallbackDays != null && h('p.muted', { id: 'person-credit-fallback' }, t('person.creditFallback', { count: s.creditFallbackDays })),
       h('div.kpis', {},
         hoursTile,
-        // Soll, credited, expected absences, what is left for duties and planned: planners only (credited is personal)
-        canEdit && monthHoursTile(s, kpi),
         // the hours account is personal: planners only (viewers get null from the server)
         canEdit && kpi(t('person.kpi.accountBefore'), hours(s.accountBefore), t('help.figure.accountBefore')), canEdit && planned && kpi(t('person.kpi.accountAfter'), hours(s.accountAfter), t('help.figure.accountAfter')),
         canEdit && s.periodBalance != null && kpi(t('person.kpi.periodBalance'), hours(s.periodBalance), t('help.figure.periodBalance')),

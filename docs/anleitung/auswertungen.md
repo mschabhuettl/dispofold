@@ -58,12 +58,12 @@ Tage und die Historie (siehe [Was die Zahlen bedeuten](zahlen.md#die-seite-einer
 - **Stunden:** geplante und angerechnete Stunden gegen Ziel und Soll in einer Kachel, zum Beispiel „96,0 h (davon
   24,0 h angerechnet) von Ziel 101,1 h (Soll 114,0 h)“. Diese Summe vergleicht die Planung mit dem Ziel. Die
   Rolle „nur lesen“ sieht nur die geplanten Stunden und das Soll.
-- **Stunden im Überblick:** Soll, gutgeschrieben (eingetragene Abwesenheiten und Ersatzruhe), erwartet abwesend,
-  verfügbar und geplant, zum Beispiel „Soll 160,0 h, gutgeschrieben 24,0 h, erwartet abwesend 16,0 h, verfügbar
-  120,0 h, geplant 120,0 h“. **Erwartet abwesend** ist der Schnitt der Abwesenheitsstunden in den bis zu zwölf
-  Monaten davor, weniger der schon eingetragenen. Die Zahl kommt aus der Historie: Der Monatsabschluss schreibt
-  sie, ein Import kann sie mitbringen. Ohne solche Monate fehlt sie. **Verfügbar** ist, was vom Soll für Dienste
-  bleibt. Die Kachel ist nur zur Auskunft, die Planung rechnet damit nicht. Nur für die Planung sichtbar.
+- Unter der Kachel **Stunden** steht für die Planung eine Zeile mit gutgeschrieben (eingetragene Abwesenheiten und
+  Ersatzruhe), erwartet abwesend und für Dienste verfügbar, zum Beispiel „Gutgeschrieben 24,0 h, erwartet abwesend
+  16,0 h, für Dienste verfügbar 120,0 h“. **Erwartet abwesend** ist der Schnitt der Abwesenheitsstunden in den bis
+  zu zwölf Monaten davor, weniger der schon eingetragenen. Die Zahl kommt aus der Historie: Der Monatsabschluss
+  schreibt sie, ein Import kann sie mitbringen. Ohne solche Monate fehlt sie. **Verfügbar** ist, was vom Soll
+  bleibt, wenn man beides abzieht. Die Zeile ist nur zur Auskunft, die Planung rechnet damit nicht.
 - **Stundenkonto vorher** und **Stundenkonto danach:** der Stand zu Beginn des Monats (nach dem abgeschlossenen
   Vormonat, sonst aus den Personendaten) und nach diesem Plan.
 - **Dienste:** die Zahl der geplanten Dienste. **Verfügbare Tage:** Tage, an denen die Person beschäftigt und
