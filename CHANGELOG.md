@@ -10,7 +10,9 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   WebView2-Bootstrapper liegt dafür im Setup (etwa 2 MB); der Bau prüft seine Signatur gegen Microsofts
   Stammzertifikate. Bis 0.58.1 brach das stille Setup ohne WebView2 nach einer Sekunde mit dem Exit-Code 2 ab.
   Gelingt die Installation von WebView2 nicht (keine Internetverbindung, eine Richtlinie verbietet es), endet das
-  Setup mit dem Exit-Code 3 und nennt den Grund auf der Konsole und in `%TEMP%\Dispofold-setup.log`.
+  Setup mit dem Exit-Code 3 und nennt den Grund auf der Konsole und in `%TEMP%\Dispofold-setup.log`. Geprüft ist das
+  auf einem Windows Server, auf dem die Registrierung von WebView2 entfernt war (als Administrator und als Benutzer ohne Adminrechte),
+  nicht auf einem Rechner, der WebView2 nie hatte.
 
 ## 0.58.1 (2026-12-19)
 
