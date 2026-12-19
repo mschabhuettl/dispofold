@@ -5,17 +5,17 @@
 <package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
   <metadata>
     <id>dispofold</id>
-    <version>0.58.0</version>
+    <version>0.58.1</version>
     <title>Dispofold</title>
     <authors>Matthias Schabhüttl</authors>
     <owners>Matthias Schabhüttl</owners>
     <projectUrl>https://github.com/mschabhuettl/dispofold</projectUrl>
-    <projectSourceUrl>https://github.com/mschabhuettl/dispofold/tree/v0.58.0</projectSourceUrl>
+    <projectSourceUrl>https://github.com/mschabhuettl/dispofold/tree/v0.58.1</projectSourceUrl>
     <packageSourceUrl>https://github.com/mschabhuettl/dispofold/tree/main/packaging/chocolatey</packageSourceUrl>
     <docsUrl>https://mschabhuettl.github.io/dispofold/</docsUrl>
     <bugTrackerUrl>https://github.com/mschabhuettl/dispofold/issues</bugTrackerUrl>
-    <iconUrl>https://cdn.jsdelivr.net/gh/mschabhuettl/dispofold@v0.58.0/branding/png/icon-256.png</iconUrl>
-    <licenseUrl>https://github.com/mschabhuettl/dispofold/blob/v0.58.0/LICENSE</licenseUrl>
+    <iconUrl>https://cdn.jsdelivr.net/gh/mschabhuettl/dispofold@v0.58.1/branding/png/icon-256.png</iconUrl>
+    <licenseUrl>https://github.com/mschabhuettl/dispofold/blob/v0.58.1/LICENSE</licenseUrl>
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
     <copyright>Copyright (c) 2026 Matthias Schabhüttl</copyright>
     <tags>dispofold roster rostering scheduling shift-planning dispatch dienstplan schichtplanung foss</tags>
@@ -25,12 +25,14 @@ planning of the month on one computer, without a server. The data stay on the co
 The user interface is in German.
 
 Free and open source software under the GNU Affero General Public License 3.0 (AGPL-3.0-only): no trial, no
-licence key, no account, no internet connection needed.
+licence key, no account. The program needs no internet connection while it runs; the install downloads the setup
+from GitHub and, where it is missing, the WebView2 runtime.
 
 ### Package notes
 
 - **Install:** the package downloads the Windows setup of the release from GitHub, checks its SHA-256 and runs it
-  silently. The setup installs for the account that runs Chocolatey, into `%LOCALAPPDATA%\Dispofold`. If Chocolatey
+  silently. It needs the Microsoft Edge WebView2 runtime (package `webview2-runtime`, a dependency): Windows 10 and
+  11 have it, Windows Server mostly not. The setup installs for the account that runs Chocolatey, into `%LOCALAPPDATA%\Dispofold`. If Chocolatey
   runs under another account than the one that uses Dispofold (a separate administrator account or SYSTEM), the
   program lands in that account's profile. The install then says so in a warning, naming both accounts.
 - **Updates:** with `choco upgrade dispofold`. The package tells the program so; it then neither looks for nor
@@ -40,7 +42,12 @@ licence key, no account, no internet connection needed.
 
 Deutsch: Dienstplanung für Leitstellen mit automatischer Planung, freie Software (AGPL-3.0). Installiert für das
 ausführende Konto; Updates über `choco upgrade dispofold`.]]></description>
-    <releaseNotes>https://github.com/mschabhuettl/dispofold/releases/tag/v0.58.0</releaseNotes>
+    <releaseNotes>https://github.com/mschabhuettl/dispofold/releases/tag/v0.58.1</releaseNotes>
+    <!-- the program's window needs the WebView2 runtime; the setup cannot install it in its silent mode (it stops
+         with exit code 2), so Chocolatey installs it first where it is missing (Windows Server, for example) -->
+    <dependencies>
+      <dependency id="webview2-runtime" />
+    </dependencies>
   </metadata>
   <files>
     <file src="tools\**" target="tools" />
