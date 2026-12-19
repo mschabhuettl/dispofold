@@ -266,7 +266,7 @@ function renderMonth(root, ctx, next) {
     const fields = monthFields(ctx, 'sp5-run', startMonths(last, months, ctx.month, codes?.nextOpen));
     const today = new Date();
     const thisMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
-    const next = nextOpenText(codes);
+    const nextOpen = nextOpenText(codes);
     const note = h('p.alert.alert-warn', { id: 'sp5-month-note', role: 'note', hidden: true });
     const showNote = () => {
       const text = fields.month.value ? monthNote(fields.month.value, codes, thisMonth) : null;
@@ -309,7 +309,7 @@ function renderMonth(root, ctx, next) {
       return undefined;
     });
     // the options are set under Einstellungen → Für Fachleute → Einlesen; here only which ones, in words
-    root.append(fields.element, next ? h('p.muted', { id: 'sp5-month-next' }, next) : '', note, h('p.muted', { id: 'sp5-run-with' }, t('plugin.sp5.run.with'), ' ',
+    root.append(fields.element, nextOpen ? h('p.muted', { id: 'sp5-month-next' }, nextOpen) : '', note, h('p.muted', { id: 'sp5-run-with' }, t('plugin.sp5.run.with'), ' ',
       h('a', { id: 'sp5-run-options-link', href: expertHref('einlesen') }, t('plugin.sp5.run.optionsLink'))),
     disclosure({ title: t('plugin.sp5.options'), id: 'sp5-options-box' },
       h('p.muted', { id: 'sp5-options-now' }, t('plugin.sp5.run.options', { options: optionsText(current.options ?? {}) }))),
