@@ -3,6 +3,14 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## Unveröffentlicht
+
+- Import aus dem alten Planungsprogramm (Erweiterung): Die Meldungen eines Einlesens stehen im Ergebnis getrennt. Unter
+  „Zu prüfen“ steht nur, worum sich jemand kümmern muss (etwa Schichten mit Diensten ohne Regel, Schichten über 12
+  Stunden, Personen ohne Bereich), und nur das zählt die Zahl im Kopf; ist nichts zu prüfen, sagt die Klappe das.
+  Zählerstände und Hinweise stehen zugeklappt unter „Auskunft zum Lauf“, die Zahlen je Bereich als eine Tabelle.
+  Die Meldungen selbst und die Datei warnings.txt im Ergebnis-ZIP bleiben unverändert.
+
 ## 0.58.0 (2026-12-17)
 
 **Desktop: Ausgabe und Datenordner.** Unter Einstellungen > Updates steht jetzt unter „Dieses Programm“, welche

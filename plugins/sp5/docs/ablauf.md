@@ -1,7 +1,7 @@
 # Ablauf: von Schichtplaner 5 zur Übernahme
 
 Diese Seite beschreibt den ganzen Weg in der Reihenfolge, in der man ihn geht: die Erweiterung einrichten,
-einlesen, Bericht und Warnungen lesen, die Zuordnung anpassen, mit der letzten Übernahme vergleichen, übernehmen und in
+einlesen, Bericht und Meldungen lesen, die Zuordnung anpassen, mit der letzten Übernahme vergleichen, übernehmen und in
 Dispofold bereinigen. Alles geschieht in Dispofold, unter **Daten übernehmen** mit der Quelle **Schichtplaner 5**
 und unter **Einstellungen → Für Fachleute**; eine Kommandozeile, eine `mapping.json` von Hand oder
 eine `korrekturen.json` braucht es nicht. Wer von `sp5_export.py` kommt und dort eine `korrekturen.json` hatte, lädt sie
@@ -56,12 +56,15 @@ Alle Beispiele sind erfunden: die Bereiche und Codes (`AN`, `DR`, `A1`, `R1` usw
 
    ![Das Ergebnis nach dem Einlesen](img/uebersicht.png)
 
-3. Die Klappe **Warnungen** aufklappen und lesen, danach den [Bericht](plugin-sp5-bericht.md). Viele kommen bei jedem
-   Einlesen und sind Zählerstände, keine Fehler. Wichtig sind vor allem:
-   - „… Mitarbeiter nicht übernommen (Grund)“: mit dem erwarteten Personalstand vergleichen;
-   - „Schicht ohne Bereich ignoriert …“ und „Gruppe ohne Zuordnung …“: in der Zuordnung ergänzen;
-   - „Bereich …: … ohne den Bereich aus Gruppen …“: passen Gruppen und Zuordnung zu dem, was die Leute
-     tatsächlich arbeiten?
+3. Die Klappe **Zu prüfen** aufklappen und lesen, danach den [Bericht](plugin-sp5-bericht.md). Dort steht nur, worum
+   sich jemand kümmern muss; ihre Zahl steht im Kopf. Ist nichts zu prüfen, sagt sie das. Häufig sind:
+   - „… Mitarbeiter nicht übernommen (ohne Bereich)“: mit dem erwarteten Personalstand vergleichen;
+   - „Schicht '…' nicht zugeordnet: … Dienste …“ und „Gruppe ohne Zuordnung …“: in der Zuordnung ergänzen;
+   - „Schicht '…' … dauert mehr als 12 Stunden …“: die Schicht in Schichtplaner 5 prüfen.
+
+   Die Zählerstände und sonstigen Hinweise stehen zugeklappt unter **Auskunft zum Lauf**, die Zahlen je Bereich als
+   Tabelle. Zu tun ist dort nichts; die Spalten „Mit Diensten, ohne den Bereich aus Gruppen“ und „Mit dem Bereich aus
+   Gruppen, ohne Dienst“ zeigen, ob Gruppen und Zuordnung zu dem passen, was die Leute tatsächlich arbeiten.
    - „Bedarf im Bereich …“: die Spitzen aus der Historie je Tagestyp; ein Bereich mit lauter `0-0` bekommt
      keinen Bedarf.
 4. Dann die Zeilen des Berichts nach Art: **Personen**, **Bereiche der Personen**, **Schichten der Personen**,
@@ -153,6 +156,6 @@ Dispofold angelegte Personen und geänderte Namen kann die Korrekturdatei nicht 
 - Nach einem Neustart des Servers ist das Eingelesene weg: Der Ablauf beginnt wieder bei **Monat
   einlesen**. Einfach noch einmal **Einlesen**.
 
-Bericht und Warnungen enthalten keine Namen, aber die Ids und Codes des Betriebs; Datensatz und Ergebnis-ZIP
+Bericht und Meldungen enthalten keine Namen, aber die Ids und Codes des Betriebs; Datensatz und Ergebnis-ZIP
 enthalten personenbezogene Daten. Für eine Fehlersuche die pseudonymisierten Dateien von **Einstellungen → Für Fachleute**
 weitergeben.

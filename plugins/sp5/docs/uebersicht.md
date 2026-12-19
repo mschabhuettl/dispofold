@@ -80,7 +80,8 @@ Link des Blockers hierher, und der Cursor steht in dieser Option.
 2. „Eingelesen am …“ mit den Monaten.
 3. Drei Zahlen: Personen, Bereiche und Schichten. Hat die Korrekturdatei Einträge, steht darunter „Die
    Korrekturdatei wurde angewendet“ mit ihrer Zahl.
-4. Zum Aufklappen: **Warnungen** (mit ihrer Zahl im Kopf) mit einer Suche und Filtern nach Art und Bereich, **Bericht** (oben die übrigen
+4. Zum Aufklappen: **Zu prüfen** (mit ihrer Zahl im Kopf: was jemand tun oder entscheiden muss), **Auskunft zum Lauf**
+   (Zählerstände, die Zahlen je Bereich als Tabelle, mit einer Suche und Filtern nach Art und Bereich), **Bericht** (oben die übrigen
    Zahlen: Dienste, Bedarfsregeln, Berichtszeilen und Zeilen der Korrekturdatei; siehe
    [Bericht](plugin-sp5-bericht.md)), **Vergleich mit der letzten Übernahme** (siehe
    [Vergleich](plugin-sp5-lauf-vergleich.md)), **Eingelesen mit diesen Optionen** und, wenn Codes des Ordners keine
