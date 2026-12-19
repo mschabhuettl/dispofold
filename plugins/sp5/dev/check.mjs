@@ -259,9 +259,10 @@ export default async function run({ base, browser, check, shots }) {
     && !(await page.isChecked('#sp5-demand-changed input[data-area="AN"]')), await text(page, '#sp5-demand-changed'));
   await page.check('#sp5-demand-changed input[data-area="AN"]');
   await page.click('#sp5-demand-replace');
-  await page.waitForFunction(async () => (await (await fetch('/api/plugins/sp5/lauf')).json()).request?.demandFromSource?.[0] === 'AN');
-  // drawn anew: the fold closed again
+  // drawn anew: the fold closed again, focused, the heading of the step kept
   await page.waitForSelector('#sp5-details-demand:not([open])');
+  check('… drawn anew below the heading of the step, back at the fold', (await text(page, '#take-over-source > h2')) === 'Ergebnis'
+    && await page.evaluate(() => document.activeElement === document.querySelector('#sp5-details-demand summary')));
   await page.click('#sp5-details-demand summary');
   await page.waitForSelector('#sp5-demand-changed input[data-area="AN"]');
   check('chosen and read again: the run takes the demand of Annahme from the folder, said so', await page.isChecked('#sp5-demand-changed input[data-area="AN"]')
