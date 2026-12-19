@@ -72,6 +72,19 @@ class Sp5SettingsTest {
     }
 
     @Test
+    void theMinimumOfTheDemandIsThatOfEachSegmentUnlessChosen() throws Exception {
+        assertThat(Sp5Settings.withDefaults(m, null).get("options").get("demandMin").asText()).isEqualTo("segment");
+        JsonNode stored = m.readTree("{\"options\": {\"historyMonths\": 12}}");
+        assertThat(Sp5Settings.withDefaults(m, stored).get("options").get("demandMin").asText()).isEqualTo("segment");
+        JsonNode chosen = m.readTree("{\"options\": {\"demandMin\": \"whole\"}}");
+        assertThat(Sp5Settings.checked(m, chosen).get("options").get("demandMin").asText()).isEqualTo("whole");
+        for (String bad : List.of("{\"demandMin\": \"p90\"}", "{\"demandMin\": true}")) {
+            JsonNode body = m.readTree("{\"options\": " + bad + "}");
+            assertThatThrownBy(() -> Sp5Settings.checked(m, body)).as(bad).isNotNull();
+        }
+    }
+
+    @Test
     void newAreasAreFoundOverThreeMonthsAndTakeTheirDemandUnlessTurnedOff() throws Exception {
         for (JsonNode stored : new JsonNode[] { null, m.readTree("{}") }) {
             JsonNode o = Sp5Settings.withDefaults(m, stored).get("options");
