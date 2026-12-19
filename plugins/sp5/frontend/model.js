@@ -1,7 +1,7 @@
 // The logic of the plugin's pages without DOM: the report's row types and columns, its filters, the texts of the
 // comparison (fields, restrictions, demand, differences) and the editing of the mapping. Tested in
 // frontend/test/import-plugin-pages.test.js.
-import { WEEKDAY_SHORT, compareValues, familyText, fieldLabel, matchesTerms, mixText, restrictionText, t } from '../../../frontend/src/lib/plugin-api.js';
+import { WEEKDAY_SHORT, compareValues, familyText, fieldLabel, matchesTerms, mixText, monthLabel, restrictionText, t } from '../../../frontend/src/lib/plugin-api.js';
 import { TEXTS } from './texts.js';
 
 // ---- report ----
@@ -44,11 +44,58 @@ export const unmatchedText = (u) => [u.shifts.length && t('plugin.sp5.unmatched.
 /** The new areas of a run in words: "Disposition (Mo, Di, Mi, Do, Fr)". */
 export const newAreasText = (areas) => areas.map((a) => `${a.name} (${a.days.map((d) => cellText('tagestyp', d)).join(', ')})`).join('; ');
 
+/** Without any history only the months give a demand, else its source: the option that changes all areas' demand. */
+const demandOptionOf = (options) => (options.demand !== 'sp5' && options.historyMonths === 0 ? 'historyMonths' : 'demand');
+
 /**
- * What to look at first after a run, from its own rows and warnings, as { kind, text, option }: the blockers first, each
- * with the option that changes it (areas without minimum demand, where nobody would be planned; new areas, a minimum
- * only in the last months of the history, that keep the demand of the whole history), then shifts without an area,
- * rows with a red note and new areas whose recent demand was taken.
+ * Why an area has no minimum demand, by the options of the run: the demand of the history is the median over the same
+ * days (each time of the day on its own), so nobody there on more than half of them gives none; the folder's own demand
+ * names none; without a history read the demand is the folder's weekly rules, which name none.
+ */
+export function noDemandWhy(options) {
+  if (options.demand === 'sp5') return t('plugin.sp5.noDemand.why.sp5');
+  return options.historyMonths === 0 ? t('plugin.sp5.noDemand.why.noHistory') : t('plugin.sp5.noDemand.why.history', { months: options.historyMonths });
+}
+
+/**
+ * The month before the first planning month when the folder has (almost) no duties in it (previousMonth of the run):
+ * not planned there yet, with the month to choose; null otherwise.
+ */
+export function previousMonthText(run) {
+  const p = run?.previousMonth;
+  return p ? t('plugin.sp5.previousMonth', { month: monthLabel(p.month), duties: p.duties, suggested: monthLabel(p.suggested) }) : null;
+}
+
+/** The folder's next open month (nextOpen of zuordnung/codes) as the proposal of Monat einlesen; null without one. */
+export const nextOpenText = (codes) => (codes?.nextOpen ? t('plugin.sp5.month.nextOpen', { month: monthLabel(codes.nextOpen) }) : null);
+
+/**
+ * What reading a month means when it is past (before today's month) or already planned in the folder (with at least a
+ * tenth of the duties of its busiest month, as nextOpen counts): planned again, with the next open month; null for
+ * any other month. Not forbidden: an old month may be planned again on purpose.
+ */
+export function monthNote(month, codes, today) {
+  const months = codes?.months ?? {};
+  const most = Math.max(0, ...Object.values(months));
+  const duties = months[month] ?? 0;
+  const planned = most > 0 && duties * 10 >= most;
+  const past = month < today;
+  if (!planned && !past) return null;
+  const label = monthLabel(month);
+  const first = past && planned ? t('plugin.sp5.month.pastPlanned', { month: label, duties })
+    : past ? t('plugin.sp5.month.past', { month: label }) : t('plugin.sp5.month.planned', { month: label, duties });
+  const next = codes?.nextOpen && codes.nextOpen !== month ? ` ${t('plugin.sp5.month.next', { month: monthLabel(codes.nextOpen) })}` : '';
+  return `${first} ${t('plugin.sp5.month.again')}${next}`;
+}
+
+/** The report's list of the areas without minimum demand (new ones too) as [name, duties in the history, – without one]. */
+export const noDemandRows = (report) => (report.areasWithoutDemand ?? []).map((a) => [a.name, a.duties ?? '–']);
+
+/**
+ * What to look at first after a run, from its own rows and warnings, as { kind, text, option }: the blockers first
+ * (areas without minimum demand, where nobody would be planned, named with their option as the last way; new areas, a
+ * minimum only in the last months of the history, that keep the demand of the whole history, with the option that
+ * changes it), then shifts without an area, rows with a red note and new areas whose recent demand was taken.
  */
 export function firstItems(report, run) {
   const unmapped = reportGroups(report.columns ?? [], report.rows ?? []).find((g) => g.type === 'nicht_zugeordnet')?.rows.length ?? 0;
@@ -57,13 +104,11 @@ export function firstItems(report, run) {
   const open = newAreas.filter((a) => !a.taken);
   const taken = newAreas.filter((a) => a.taken);
   // a new area without any minimum is named as new, not twice
-  const noDemand = (run?.counts?.areasWithoutDemand ?? 0) - (run?.counts?.newAreasWithoutDemand ?? 0);
-  const options = run?.request?.options ?? {};
-  // as the note at Übernehmen: without any history only the months help, else the source of the demand
-  const demandOption = options.demand !== 'sp5' && options.historyMonths === 0 ? 'historyMonths' : 'demand';
+  const noDemand = (report.areasWithoutDemand ?? []).filter((a) => !open.some((n) => n.areaId === a.areaId)).map((a) => a.name);
   return [
-    noDemand > 0 && { kind: 'noDemand', option: demandOption, text: noDemand >= (run?.counts?.areas ?? 0)
-      ? t('plugin.sp5.report.first.noDemandAll') : t('plugin.sp5.report.first.noDemand', { count: noDemand }) },
+    noDemand.length > 0 && { kind: 'noDemand', option: demandOptionOf(run?.request?.options ?? {}), areas: noDemand,
+      text: noDemand.length >= (run?.counts?.areas ?? 0) ? t('plugin.sp5.report.first.noDemandAll')
+        : t('plugin.sp5.report.first.noDemand', { count: noDemand.length, areas: noDemand.join('; ') }) },
     open.length && { kind: 'newAreas', option: 'newAreaDemand',
       text: t('plugin.sp5.report.first.newAreas', { count: open.length, areas: newAreasText(open), months: open[0].months }) },
     unmapped && { kind: 'unmapped', text: t('plugin.sp5.report.first.unmapped', { count: unmapped }) },
@@ -145,6 +190,85 @@ export function names(warning, value) {
 
 /** The kind of a warning for its filter: its first word ("Schicht", "Bedarf", ...). */
 export const warningKind = (warning) => String(warning).trim().split(/[\s:,]+/, 1)[0] ?? '';
+
+// The warnings that are information about the run (counts and notes, nothing to do), by their text as the import
+// writes it (port/Sp5Import.java and others, its line there); any other warning is to check, a new kind as well.
+const INFO_WARNINGS = [
+  /^Schicht ohne Bereich ignoriert: /, // 529: with duties also "Schicht '…' nicht zugeordnet: …" (to check)
+  /^Ausgeblendete Schichten: /, // 592
+  /^\d+ Mitarbeiter nur teilweise im Monat beschäftigt/, // 784
+  /^\d+ Mitarbeiter nicht übernommen \((ausgeschlossene Gruppe|nicht beschäftigt im Monat|ausgeblendet)\)$/, // 789
+  /^Wochenstunden nach CALCBASE: /, // 795
+  /^Stundenkonto und offene Ersatzruhetage /, // 797
+  /^\d+ Einschränkungen nur für Feiertage nicht übernommen$/, // 869
+  /^\d+ weitere Abwesenheiten am selben Tag ignoriert$/, // 971
+  /^Dienste auf ignorierten Schichten im /, // 1035
+  /^\d+ halbe Feiertage /, // 1099
+  /^Bereich .+: am \S+ kein Bedarf in SP5/, // 1316
+  /^Bedarf im Bereich .+, Spitze je Tagestyp /, // 1526
+  /^Bedarf aus der Historie: /, /^Bedarf aus SP5 /, // 1535, 1538
+  /^Schicht (['"]).*\1 ignoriert: \d+ Dienste/, // 1585, ignoreShifts
+  /^Schichten ohne Bereich: /, // 1596
+  /^Verworfene Dienste /, // 1651 to 1672
+  /^Bereich .+: \d+ Mitarbeiter mit Diensten in den /, // 2053
+  /^0 Mitarbeiter ohne Bereich aus Gruppen haben /, // 2059: more than 0 is to check
+  /^Bereiche aus Diensten /, // 2104
+  /^Bereiche einer Person aus der Historie /, // 2161
+  /^Bereiche aus Gruppen als Reserve: /, // 2212
+  /^Schichten im Bereich .+: /, // 2284
+  /^Schichten aus Diensten/, // 2288, 2292
+  /^Bereiche nicht mehr gearbeitet /, // 2351
+  /^Schichtmix aus der Historie: /, // 2398
+  /^Korrekturen: \d+ Mitarbeiter korrigiert/, /^Korrekturen Version 2: /, // Sp5Export.java
+];
+
+/** 'info' for a warning that is information about the run, else 'check': someone has to act or decide. */
+export const warningGroup = (warning) => (INFO_WARNINGS.some((p) => p.test(String(warning))) ? 'info' : 'check');
+
+/** The warnings of a run as { check, info }, each in their order. */
+export function splitWarnings(warnings) {
+  const all = warnings ?? [];
+  return { check: all.filter((w) => warningGroup(w) === 'check'), info: all.filter((w) => warningGroup(w) === 'info') };
+}
+
+// The counts per area among the information (2053, 2284, 1526): each pattern, its columns and their values
+const AREA_LINES = [
+  [/^Bereich (.+): (\d+) Mitarbeiter mit Diensten in den (\d+) Monaten davor ohne den Bereich aus Gruppen, (\d+) mit dem Bereich aus Gruppen ohne Dienst darin$/,
+    (x) => ({ worked: x[2], idle: x[4] })],
+  [/^Schichten im Bereich (.+): (\d+) Mitarbeiter mit (keinem Dienst|weniger als \d+ Diensten) in mindestens einer Schicht des Bereichs in den (\d+) Monaten davor, (\d+) Paare aus Mitarbeiter und Schicht$/,
+    (x) => ({ few: x[2], pairs: x[5] }), 4, 3],
+  [/^Bedarf im Bereich (.+), Spitze je Tagestyp aus der Historie\/aus SP5: (.*); (\d+) Dienste in den (\d+) Monaten davor gezählt, davon (\d+) von Mitarbeitern, die nicht übernommen werden; (\d+) nicht gezählt \(ausgeschlossene Gruppe\)$/,
+    (x) => ({ peaks: x[2], counted: x[3], notTaken: x[5], excluded: x[6] }), 4],
+];
+const AREA_COLUMNS = ['area', 'worked', 'idle', 'few', 'pairs', 'peaks', 'counted', 'notTaken', 'excluded'];
+
+/**
+ * The counts per area among the information about a run as one table: { columns: [{ key, label }] (only those of
+ * the kinds there are), rows (one per area, in the order they come), months (of the history they count), lines (the
+ * other lines, and one of those kinds that does not fit its pattern) }.
+ */
+export function areaTable(info) {
+  const rows = new Map();
+  const lines = [];
+  let months = null;
+  let few = 'keinem Dienst';
+  for (const line of info) {
+    const found = AREA_LINES.map(([pattern, values, monthAt = 3, fewAt]) => [pattern.exec(line), values, monthAt, fewAt]).find(([x]) => x);
+    if (!found) {
+      lines.push(line);
+      continue;
+    }
+    const [x, values, monthAt, fewAt] = found;
+    months ??= x[monthAt];
+    if (fewAt) few = x[fewAt];
+    if (!rows.has(x[1])) rows.set(x[1], { area: x[1] });
+    Object.assign(rows.get(x[1]), values(x));
+  }
+  const all = [...rows.values()];
+  const columns = AREA_COLUMNS.filter((key) => all.some((r) => r[key] !== undefined))
+    .map((key) => ({ key, label: t(`plugin.sp5.info.col.${key}`, { few }) }));
+  return { columns, rows: all, months, lines };
+}
 
 // ---- comparison ----
 
