@@ -295,8 +295,9 @@ public class RosterConstraints implements ConstraintProvider {
 
     /**
      * Person hours of an area's demand window day staffed above the minimum and at most at the maximum (above the
-     * maximum is overstaffing on the medium level). Summed over the day's segments before rounding to whole hours, so
-     * one person hour costs the weight.
+     * maximum is overstaffing on the medium level), and the hours of the day's duties in the area outside every demand
+     * window of it (a duty wholly outside is uselessDuty's). Summed over the day before rounding to whole hours, so
+     * one person hour costs the weight. A longer shift over the same demand is never free.
      */
     Constraint overMinimum(ConstraintFactory f) {
         return f.forEach(DemandSegment.class)
@@ -305,8 +306,12 @@ public class RosterConstraints implements ConstraintProvider {
                         overlapping(DemandSegment::start, DemandSegment::end, DutyCell::getStart, DutyCell::getEnd))
                 .groupBy((s, c) -> s, countBi())
                 .filter((s, n) -> n > s.required())
-                .groupBy((s, n) -> s.areaId(), (s, n) -> s.day(),
-                        sum(RosterConstraints::minutesAboveMinimum))
+                .map((s, n) -> s.areaId(), (s, n) -> s.day(), RosterConstraints::minutesAboveMinimum)
+                .concat(monthWork(f)
+                        .filter(c -> c.getOutsideMinutes() > 0 && c.getOutsideMinutes() < c.getDurationMinutes())
+                        .map(DutyCell::getAreaId, DutyCell::getDate, c -> (long) c.getOutsideMinutes()))
+                .groupBy((area, day, minutes) -> area, (area, day, minutes) -> day,
+                        sum((area, day, minutes) -> minutes))
                 .filter((area, day, minutes) -> personHours(minutes) > 0)
                 .penalize(SOFT, (area, day, minutes) -> personHours(minutes))
                 .justifyWith((area, day, minutes, score) -> Hit.of(null, day, "areaId", area, "hours",

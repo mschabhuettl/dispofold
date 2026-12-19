@@ -163,6 +163,7 @@ public final class RosterBuilder {
         }
         cells.forEach(c -> c.setTimes(timeLine));
         List<DemandSegment> segments = segments();
+        outsideMinutes();
         scaleTargets(staff, cells, segments);
         sortForConstruction(cells, staff.size());
         List<ShiftOption> all = new ArrayList<>(options.values());
@@ -881,16 +882,7 @@ public final class RosterBuilder {
         List<DemandSegment> result = new ArrayList<>();
         for (Map.Entry<String, List<DemandRule>> e : rulesByArea.entrySet()) {
             String area = e.getKey();
-            List<Window> windows = new ArrayList<>();
-            for (LocalDate d = month.atDay(1); !d.isAfter(month.atEndOfMonth()); d = d.plusDays(1)) {
-                for (DemandRule r : rulesFor(e.getValue(), d, holidays.contains(d))) {
-                    int from = Times.minuteOfDay(r.from());
-                    int to = Times.minuteOfDay(r.to());
-                    long start = timeLine.at(d, from);
-                    long end = timeLine.at(d, to > from ? to : to + DutyCell.DAY_MINUTES);
-                    windows.add(new Window(d, start, end, r.min(), r.max()));
-                }
-            }
+            List<Window> windows = windows(e.getValue(), month.atDay(1), month.atEndOfMonth());
             TreeSet<Long> points = new TreeSet<>();
             for (Window w : windows) {
                 points.add(w.start());
@@ -912,6 +904,66 @@ public final class RosterBuilder {
             }
         }
         return result;
+    }
+
+    /** The demand windows of an area's rules on the days from first to last. */
+    private List<Window> windows(List<DemandRule> areaRules, LocalDate first, LocalDate last) {
+        List<Window> windows = new ArrayList<>();
+        for (LocalDate d = first; !d.isAfter(last); d = d.plusDays(1)) {
+            for (DemandRule r : rulesFor(areaRules, d, holidays.contains(d))) {
+                int from = Times.minuteOfDay(r.from());
+                int to = Times.minuteOfDay(r.to());
+                long start = timeLine.at(d, from);
+                long end = timeLine.at(d, to > from ? to : to + DutyCell.DAY_MINUTES);
+                windows.add(new Window(d, start, end, r.min(), r.max()));
+            }
+        }
+        return windows;
+    }
+
+    /**
+     * Sets on each shift its minutes outside every demand window of its area on each day of the month (as a duty's
+     * start and end, see {@link DutyCell#setTimes}). The windows of the days before and after the month count too, so
+     * that a night on the last day is not outside where the next day's demand goes on.
+     */
+    private void outsideMinutes() {
+        Map<String, List<DemandRule>> rulesByArea = groupByPerson(list(dataset.demand()), DemandRule::areaId);
+        Map<String, List<Window>> byArea = new HashMap<>();
+        for (ShiftOption o : options.values()) {
+            List<Window> windows = byArea.computeIfAbsent(o.getAreaId(), a -> windows(
+                    rulesByArea.getOrDefault(a, List.of()), month.atDay(1).minusDays(1),
+                    month.atEndOfMonth().plusDays(1)));
+            Map<LocalDate, Integer> outside = new HashMap<>();
+            for (LocalDate d = month.atDay(1); !d.isAfter(month.atEndOfMonth()); d = d.plusDays(1)) {
+                long start = timeLine.at(d, o.getStartMinute());
+                long end = Math.max(start, timeLine.at(d, o.getStartMinute() + o.getDurationMinutes()));
+                // the parts of the duty that some window covers, overlapping windows once
+                TreeSet<Long> points = new TreeSet<>(List.of(start, end));
+                for (Window w : windows) {
+                    if (w.start() > start && w.start() < end) {
+                        points.add(w.start());
+                    }
+                    if (w.end() > start && w.end() < end) {
+                        points.add(w.end());
+                    }
+                }
+                long minutes = 0;
+                Long previous = null;
+                for (long p : points) {
+                    if (previous != null) {
+                        long from = previous;
+                        if (windows.stream().noneMatch(w -> w.start() <= from && w.end() >= p)) {
+                            minutes += p - from;
+                        }
+                    }
+                    previous = p;
+                }
+                if (minutes > 0) {
+                    outside.put(d, (int) minutes);
+                }
+            }
+            o.setOutsideMinutes(outside);
+        }
     }
 
     /** Overlapping windows add up. A segment without any window is not demanded. */

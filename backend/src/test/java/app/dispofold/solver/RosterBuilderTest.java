@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import app.dispofold.api.TestData;
 import app.dispofold.model.Dataset;
@@ -185,5 +186,46 @@ class RosterBuilderTest {
         // The whole previous month counts for variety.
         assertThat(staff(r, "P0004").previous("DR")).isEqualTo(31);
         assertThat(staff(r, "P0004").previous("DR/DAY")).isEqualTo(31);
+    }
+
+    /**
+     * The minutes of each shift and day outside every demand window of its area: the windows of the days around the
+     * month count, so a night on the last day is not outside where the next day's demand goes on; inside the month
+     * the same as the duty's minutes without the demand segments it overlaps.
+     */
+    @Test
+    void minutesOutsideTheDemandComeFromTheWindowsOfTheArea() {
+        Roster r = new RosterBuilder(Fixtures.input(Fixtures.SMALL), true).build();
+        Map<String, ShiftOption> options = new java.util.HashMap<>();
+        r.getShiftOptions().forEach(o -> options.put(o.getId(), o));
+        // the AN windows on workdays run 06:30-19:00: the day shift lies inside
+        assertThat(options.get("AN-T").getOutsideMinutes(LocalDate.of(2027, 1, 4))).isZero();
+        // on a Saturday from 07:00: half an hour of the early shift outside, on the holiday as well
+        assertThat(options.get("AN-F").getOutsideMinutes(LocalDate.of(2027, 1, 2))).isEqualTo(30);
+        assertThat(options.get("AN-F").getOutsideMinutes(LocalDate.of(2027, 1, 6))).isEqualTo(30);
+        // AN has no demand at night: the whole night shift
+        assertThat(options.get("AN-N").getOutsideMinutes(LocalDate.of(2027, 1, 4))).isEqualTo(540);
+        // TV has no demand at the weekend
+        assertThat(options.get("TV-F").getOutsideMinutes(LocalDate.of(2027, 1, 9))).isEqualTo(480);
+        // the night of Sunday 31 January ends in the demand of Monday 1 February
+        assertThat(options.get("DR-N").getOutsideMinutes(LocalDate.of(2027, 1, 31))).isZero();
+        // inside the month: the minutes of the duty without those of the demand segments it overlaps
+        for (int day = 2; day <= 30; day++) {
+            LocalDate date = LocalDate.of(2027, 1, day);
+            for (ShiftOption o : r.getShiftOptions()) {
+                if (o.isCompRest()) {
+                    continue;
+                }
+                long start = r.getTimeLine().at(date, o.getStartMinute());
+                long end = Math.max(start, r.getTimeLine().at(date, o.getStartMinute() + o.getDurationMinutes()));
+                long covered = 0;
+                for (DemandSegment g : r.getSegments()) {
+                    if (g.areaId().equals(o.getAreaId())) {
+                        covered += Math.max(0, Math.min(end, g.end()) - Math.max(start, g.start()));
+                    }
+                }
+                assertThat(o.getOutsideMinutes(date)).as(o.getId() + " " + date).isEqualTo(end - start - covered);
+            }
+        }
     }
 }
