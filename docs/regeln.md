@@ -1097,6 +1097,14 @@ bevorzugt, hat daran auf dem synthetischen Monat etwas geändert.
   bei mindestens 10 Diensten in der ganzen Historie; bei einer kürzeren Historie ist ein Anteil nicht aussagekräftig,
   dort zählen wie bisher nur die Längen über der längsten Klasse, die die Person hatte. Eine Änderung des Werts macht
   geplante Monate veraltet; die Pläne aus 0.58 und früher sind nach dem Update einmal veraltet.
+- **Gemessen** (0.59.0, `StaffingBenchmarkTest`, Monat mit Anteilen und Diensten der Historie, „normal“, Startwert 1,
+  Anteil 0 → 25 %, gezählt gegen die letzten 4 Monate; dahinter `~old` mit den alten 12-Stunden-Diensten): Dienste
+  in einer Länge unter 25 % der Dienste der Person 117 → 44 (`~old` ebenso); Dienste ab 12 Stunden für Personen
+  mit weniger als einem Viertel 12 Stunden in ihrer Historie 61 → 7 (`~old` 61 → 6). Dafür liegen mehr Dienste in
+  einer Länge, die die Person in den 4 Monaten gar nicht hatte, 3 → 28 (`~old` 2 → 24): Eine seltene Länge kostet
+  jetzt so viel wie eine neue, und die Planung weicht nicht mehr bevorzugt auf die seltene aus. Dienste ab 12
+  Stunden im Plan 430 → 426; Stunden über dem Minimum +0,4 % → +0,3 %; Einzeldienste 63 → 71, einzelne freie Tage
+  13 → 4; mehr als die Toleranz unter dem skalierten Soll 3 → 3; ungedeckt 0 → 0 Stunden, keine Lücke.
 - **Gemessen** (0.35.0, `StaffingBenchmarkTest`, Monat mit Anteilen und Diensten der Historie, „normal“, Startwert
   1): Der Monat des Generators hat drei Monate Historie ohne Monate; mit 4 und mit 12 ist der Plan dort derselbe.
   Sichtbar wird es mit `~old`: die Dienste jeder Person im Vormonat, und wer keine Dienste ab 12 Stunden hat, bekommt
