@@ -44,8 +44,8 @@ class Sp5WholeMinimumTest {
     }
 
     /**
-     * The folder of Sp5ExportTest with a day duty of Anna every day of December 2026, D1 06:00-18:00 to the 14th and
-     * D2 06:30-18:30 from the 15th, and the night duty N 18:00-06:00 of Ben on every day but the 7th.
+     * The folder of Sp5ExportTest with a day duty of Anna every day of December 2026, A1 06:00-18:00 to the 14th and
+     * A2 06:30-18:30 from the 15th, and the night duty N1 18:00-06:00 of Ben on every day but the 7th.
      */
     static void chain(Path dir) throws Exception {
         Sp5ExportTest.folder(dir);
@@ -54,7 +54,7 @@ class Sp5WholeMinimumTest {
         for (int i = 0; i < 8; i++) {
             shift.add(c("STARTEND" + i, 36));
         }
-        String[][] shifts = { { "D1", "06:00-18:00" }, { "D2", "06:30-18:30" }, { "N", "18:00-06:00" } };
+        String[][] shifts = { { "A1", "06:00-18:00" }, { "A2", "06:30-18:30" }, { "N1", "18:00-06:00" } };
         List<Object[]> rows = new ArrayList<>();
         for (int s = 0; s < shifts.length; s++) {
             List<Object> r = new ArrayList<>(List.of((long) s + 1, "Dienst " + shifts[s][0], shifts[s][0], 0L, 0L));
@@ -110,7 +110,7 @@ class Sp5WholeMinimumTest {
     @Test
     void theNightAfterDayDutiesOfTwoStartsKeepsItsMinimum(@TempDir Path dir) throws Exception {
         chain(dir);
-        // on the Mondays D1 twice and D2 twice, the night on three of them
+        // on the Mondays A1 twice and A2 twice, the night on three of them
         Sp5Export.Result segments = Sp5Export.run(request(dir, false));
         assertThat(windows(segments, "MON")).containsExactly("06:00-18:00 1/1", "18:00-18:30 2/2",
                 "18:30-06:00 1/1");
