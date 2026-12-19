@@ -296,13 +296,12 @@
         <configuration>
           <systemPropertyVariables>
             <java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
-            <!-- each test run its own folder: the start of a run clears this folder, in the shared
-                 java.io.tmpdir it would remove the files of another run at the same time -->
-            <dispofold.backup.temp-dir>${project.build.directory}/dispofold-sicherung</dispofold.backup.temp-dir>
           </systemPropertyVariables>
-          <!-- the same for the backups before a restore, which the tests remove; the key carries the profile of
-               application.properties and cannot be an element name -->
-          <argLine>-D%test.dispofold.backup.auto-dir=${project.build.directory}/dispofold-test-sicherungen</argLine>
+          <!-- each test run its own folders: the start of a run clears the temporary files of the backups, the tests
+               remove the backups before a restore; in the shared java.io.tmpdir they would remove those of another run
+               at the same time. Only for the profile test (other profiles, such as desktop, keep their own folders),
+               so the keys carry it and cannot be element names. -->
+          <argLine>-D%test.dispofold.backup.temp-dir=${project.build.directory}/dispofold-sicherung -D%test.dispofold.backup.auto-dir=${project.build.directory}/dispofold-test-sicherungen</argLine>
         </configuration>
       </plugin>
       <plugin>
