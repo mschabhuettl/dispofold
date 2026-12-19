@@ -30,7 +30,8 @@ bisher. Die Quelle kennt das Feld nicht: Jede Übernahme lässt es bei der Perso
 Stunden eines Dienstes, die außerhalb jedes Bedarfsfensters seines Bereichs liegen, etwa die letzten zwei Stunden
 eines Dienstes bis 21 Uhr bei einem Fenster bis 19 Uhr. Bisher kosteten sie nichts, und ein langer Dienst über die
 Fenster hinaus war so billig wie ein passender. Ein Dienst ganz außerhalb des Bedarfs zählt wie bisher bei **Dienst ohne
-Bedarf**. Geplante Monate behalten ihren Plan; neu planen zählt die Stunden mit.
+Bedarf**. Offene, bereits geplante Monate gelten nach dem Update einmal als veraltet (derselbe Schritt wie bei der
+Dienstlänge oben); neu planen zählt die Stunden mit.
 
 **Fast nie gearbeitete Schichten nur von Hand.** Eine Schicht mit weniger als 1 % der Dienste ihres Bereichs in der
 Historie plant Planen nicht mehr von selbst, für alle Personen, wie eine Sperre „nur von Hand“, wo eine nicht
