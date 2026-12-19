@@ -124,6 +124,75 @@ final class Demand {
      * @param counts for each segment of the profile the duties covering it on each day
      */
     static List<int[]> wholeMinima(List<int[]> profile, List<int[]> counts) {
-        return profile.stream().map(int[]::clone).toList();
+        List<int[]> result = new ArrayList<>();
+        for (int[] x : profile) {
+            result.add(x.clone());
+        }
+        int top = result.stream().mapToInt(x -> x[2]).max().orElse(0);
+        for (int k = 1; k <= top; k++) {
+            int i = 0;
+            while (i < result.size()) {
+                if (result.get(i)[2] < k) {
+                    i++;
+                    continue;
+                }
+                int j = i;
+                while (j + 1 < result.size() && result.get(j + 1)[2] >= k
+                        && result.get(j + 1)[0] == result.get(j)[1]) {
+                    j++;
+                }
+                if (!whole(counts, i, j, k)) {
+                    int[] core = core(result, counts, i, j, k);
+                    for (int m = i; m <= j; m++) {
+                        if (m < core[0] || m > core[1]) {
+                            result.get(m)[2] = k - 1;
+                        }
+                    }
+                }
+                i = j + 1;
+            }
+        }
+        return result;
+    }
+
+    /** Whether the segments i to j had k duties each on at least half of the days. */
+    private static boolean whole(List<int[]> counts, int i, int j, int k) {
+        return medianUp(smallest(counts, i, j)) >= k;
+    }
+
+    /** For each day the smallest count of the segments i to j. */
+    private static List<Integer> smallest(List<int[]> counts, int i, int j) {
+        List<Integer> result = new ArrayList<>();
+        for (int d = 0; d < counts.get(i).length; d++) {
+            int c = Integer.MAX_VALUE;
+            for (int m = i; m <= j; m++) {
+                c = Math.min(c, counts.get(m)[d]);
+            }
+            result.add(c);
+        }
+        return result;
+    }
+
+    /** The segments (first, last) of the run i to j that keep the minimum k; see {@link #wholeMinima}. */
+    private static int[] core(List<int[]> profile, List<int[]> counts, int i, int j, int k) {
+        List<int[]> valid = new ArrayList<>();
+        for (int x = i; x <= j; x++) {
+            for (int y = x; y <= j; y++) {
+                if (whole(counts, x, y, k)) {
+                    valid.add(new int[] { x, y });
+                }
+            }
+        }
+        List<int[]> longest = valid.stream().filter(v -> valid.stream()
+                .noneMatch(w -> w[0] <= v[0] && v[1] <= w[1] && (w[0] != v[0] || w[1] != v[1]))).toList();
+        int from = longest.stream().mapToInt(v -> v[0]).max().orElseThrow();
+        int to = longest.stream().mapToInt(v -> v[1]).min().orElseThrow();
+        if (from <= to) {
+            return new int[] { from, to };
+        }
+        Comparator<int[]> order = Comparator.<int[]>comparingInt(v -> profile.get(v[1])[1] - profile.get(v[0])[0])
+                .thenComparingLong(v -> smallest(counts, v[0], v[1]).stream().filter(c -> c >= k).count())
+                .reversed().thenComparingInt(v -> v[0]);
+        return longest.stream().min(order).orElseThrow();
     }
 }
