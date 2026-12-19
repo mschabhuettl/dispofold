@@ -70,6 +70,31 @@ Mindestbedarf“ hält sie klein. Bei **wie Minimum** ist jede Person über dem 
 Zeiten mit Minimum 0; das gilt auch für Bedarf, den eine Korrekturdatei ersetzt hat. Gemessen am großen synthetischen Monat plant „wie Minimum“ nicht weniger, sondern mehr
 Stunden (24 % statt 21 % über dem Minimum, „schnell“), alles darüber als Überbesetzung. Einstellungen aus einer Version davor behalten „übliche Spitze“.
 
+**Mindestbesetzung aus der Historie** (ab 0.59.0) gilt ebenfalls nur für den Bedarf aus der Historie und sagt, wie
+die Mindestbesetzung gezählt wird:
+
+- **je Dienstplatz (neu)**, Standard für neue Einstellungen: Ein Dienstplatz ist ein Dienst, der an den gleichen
+  Tagen (etwa allen Montagen) zu ähnlicher Zeit besetzt war, etwa der Tagdienst oder der Nachtdienst danach. Besetzt
+  sein muss eine Uhrzeit nur so oft, wie Dienstplätze sie an der Hälfte der Tage ganz abgedeckt haben. Beginnt der
+  Tagdienst mal um 7, mal um 8 Uhr, muss von 7 bis 8 Uhr niemand da sein: Dort kann jemand Dienst haben, muss aber
+  nicht (bis zur Höchstbesetzung). Die Ränder der Dienste sind so frei, und der Plan kann früher oder später beginnen.
+- **je Abschnitt (alt)**, wie bis 0.58: jeder Zeitabschnitt für sich. Versetzte Dienste verschiedener Tage ergeben so
+  zusammen eine Mindestbesetzung, die nur ein längerer Dienst abdeckt. Einstellungen aus einer Version davor behalten
+  diese Art, bis jemand sie umstellt.
+
+Beide Arten rechnet jedes Einlesen. Das Ergebnis zeigt sie unter **Mindestbesetzung aus der Historie** nebeneinander,
+je Bereich in Personenstunden über die Tagestypen (je ein Tag), etwa „Annahme: 90 je Abschnitt, 72 je Dienstplatz“
+(erfundene Zahlen), und nennt in der Spalte **auf 0 gefallen (zu prüfen)** die Zeiten, wo je Abschnitt jemand da sein
+musste, je Dienstplatz aber niemand, etwa „Sa 19:00–21:00“. Dort ist zu prüfen, ob wirklich niemand Dienst haben muss;
+sonst den Bedarf unter **Stammdaten → Bedarf** ergänzen.
+
+**Bedarf neu aus der Historie für einen bestehenden Datensatz:** Unter **Einstellungen → Für Fachleute → Einlesen**
+die Option auf **je Dienstplatz (neu)** stellen, neu einlesen und im Ergebnis die beiden Arten vergleichen. Bedarf, der
+in Dispofold von Hand geändert wurde, bleibt dabei: Das Ergebnis nennt diese Bereiche unter **Mindestbesetzung aus der
+Historie**, jeden mit einem Kästchen. Nur ein angekreuzter Bereich bekommt nach **Mit dieser Wahl neu einlesen** und
+der Übernahme den Bedarf aus der Historie, auch mit „Änderungen behalten“. Alle anderen Änderungen aus Dispofold,
+etwa an Personen, bleiben wie sonst.
+
 **Neue Bereiche** (ab 0.32.0): Ein Bereich, den es erst seit einigen Monaten gibt, hat über die ganze Historie
 gerechnet keinen Mindestbedarf. Beispiel: Die Disposition hat erst ab dem 9. von 12 Monaten Dienste, an den
 Werktagen zu zweit; an mehr als der Hälfte der gleichen Tage der Historie hatte dort niemand Dienst, der Median ist

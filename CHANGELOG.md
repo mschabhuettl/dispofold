@@ -45,6 +45,16 @@ die Kandidaten einer Lücke nennen sie. Ein solcher Dienst aus einem früheren P
 nächsten Planen weg („Nur Lücken füllen“ lässt ihn stehen). Die Schwelle ist fest und gilt auch, wenn **Gewohnte
 Schichten** ausgeschaltet ist. Eine Schicht ohne Anteil (etwa in einem Datensatz von Hand) zählt nicht dazu.
 
+**Import aus dem alten Planungsprogramm: Mindestbesetzung je Dienstplatz.** Neue Option **Mindestbesetzung aus der
+Historie**: **je Dienstplatz (neu)** zählt nur, was Dienste an der Hälfte der gleichen Tage ganz abgedeckt haben, so
+dass an den Rändern eines Dienstes, der mal früher, mal später lag, jemand Dienst haben kann, aber nicht muss; **je
+Abschnitt (alt)** zählt wie bisher jeden Zeitabschnitt für sich. Neue Einstellungen stehen auf je Dienstplatz,
+gespeicherte behalten je Abschnitt, bis jemand sie umstellt. Das Ergebnis zeigt unter **Mindestbesetzung aus der
+Historie** beide Arten je Bereich in Personenstunden und die Zeiten, die je Dienstplatz **auf 0 gefallen (zu prüfen)**
+sind. Bedarf, der in Dispofold von Hand geändert wurde, bleibt bei jeder Übernahme; nur ein dort ausdrücklich
+angekreuzter Bereich bekommt nach **Mit dieser Wahl neu einlesen** den Bedarf aus der Historie, mit und ohne
+„Änderungen behalten“. Alle anderen Änderungen bleiben wie bisher.
+
 ## 0.58.1 (2026-12-19)
 
 - macOS: Das dmg ist jetzt ad hoc signiert, über das ganze Programm. Bis 0.58.0 trug nur die Programmdatei die
