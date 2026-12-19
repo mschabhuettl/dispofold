@@ -84,6 +84,9 @@ Gitea hält nur eine Kopie des Codes (`main` und Tags per Push) und führt keine
 
 - **Windows:** braucht keinen eigenen Runner. Setup und portables ZIP entstehen auf dem Linux-Runner
   (Cross-Build mit `cargo-xwin`; dabei lädt es das Windows-SDK von Microsoft, etwa 1 GB).
+  Ins Setup kommt Microsofts WebView2-Bootstrapper (etwa 2 MB, von `go.microsoft.com`): `package.sh` prüft vor dem
+  Bau mit `osslsigncode` seine Authenticode-Signatur gegen Microsofts Stammzertifikate (aus Microsofts PKI, per
+  SHA-256 festgehalten, mit Sperrlisten) und bricht bei einer anderen Datei ab.
 - **macOS:** nur auf Apple-Hardware (Lizenzbedingung von Apple). Die gehosteten Runner von GitHub genügen
   (`macos-15`, Apple Silicon). Ein dmg für Intel-Macs bräuchte einen zweiten Job auf `macos-15-intel` mit der
   Intel-JDK (in `build-runtime.sh` schon hinterlegt) und ein eigenes dmg; das gibt es derzeit nicht.
