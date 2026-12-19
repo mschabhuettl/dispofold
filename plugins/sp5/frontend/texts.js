@@ -138,7 +138,7 @@ export const TEXTS = {
   'plugin.sp5.report.first.noDemand': 'Für {count|Bereich|Bereiche} gibt es keinen Mindestbedarf, dort würde niemand eingeteilt: {areas}',
   'plugin.sp5.noDemand.why.history': 'Der Mindestbedarf kommt aus der Historie ({months|Monat|Monate}): Dort war zu jeder Uhrzeit an mehr als der Hälfte der gleichen Tage (etwa aller Montage) niemand im Dienst.',
   'plugin.sp5.noDemand.why.sp5': 'Der Mindestbedarf kommt aus Schichtplaner 5, und dort ist dafür keiner eingetragen.',
-  'plugin.sp5.noDemand.why.noHistory': 'Der Mindestbedarf kommt aus der Historie, und es wird keine Historie gelesen (Monate Historie: 0).',
+  'plugin.sp5.noDemand.why.noHistory': 'Ohne Historie (Monate Historie: 0) kommt der Mindestbedarf aus den Wochenregeln von Schichtplaner 5, und dort ist dafür keiner eingetragen.',
   'plugin.sp5.noDemand.ways': 'Was tun:',
   'plugin.sp5.noDemand.manual': 'So lassen und dort nach dem Übernehmen von Hand einteilen, wenn der Bereich nur selten besetzt ist.',
   'plugin.sp5.noDemand.demand': 'Nach dem Übernehmen den Bedarf unter {link} eintragen. Er bleibt: Jedes weitere Einlesen wendet ihn als Korrektur an.',

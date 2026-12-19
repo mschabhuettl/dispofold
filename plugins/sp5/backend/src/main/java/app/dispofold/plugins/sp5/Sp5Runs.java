@@ -261,14 +261,16 @@ public class Sp5Runs {
                 return area;
             }).toList());
             // not in the files either: the areas without minimum demand by name, with their duties in the history
-            // (the sum of their rows Bedarf), to see whether an area was seldom or never staffed
+            // (the sum of their rows Bedarf; null without a history read, which gives no such rows), to see whether
+            // an area was seldom or never staffed
             report.put("areasWithoutDemand", withoutDemand().stream().map(a -> {
+                List<Map<String, String>> own = rows.stream().filter(r -> "bedarf".equals(r.get("pruefung"))
+                        && a.id().equals(r.get("bereich"))).toList();
                 Map<String, Object> area = new LinkedHashMap<>();
                 area.put("areaId", a.id());
                 area.put("name", a.name());
-                area.put("duties", rows.stream().filter(r -> "bedarf".equals(r.get("pruefung"))
-                        && a.id().equals(r.get("bereich")))
-                        .mapToLong(r -> Long.parseLong(r.getOrDefault("dienste_historie", "0"))).sum());
+                area.put("duties", own.isEmpty() ? null
+                        : own.stream().mapToLong(r -> Long.parseLong(r.getOrDefault("dienste_historie", "0"))).sum());
                 return area;
             }).toList());
             return report;

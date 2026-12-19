@@ -50,15 +50,15 @@ const demandOptionOf = (options) => (options.demand !== 'sp5' && options.history
 /**
  * Why an area has no minimum demand, by the options of the run: the demand of the history is the median over the same
  * days (each time of the day on its own), so nobody there on more than half of them gives none; the folder's own demand
- * names none; no history read gives none.
+ * names none; without a history read the demand is the folder's weekly rules, which name none.
  */
 export function noDemandWhy(options) {
   if (options.demand === 'sp5') return t('plugin.sp5.noDemand.why.sp5');
   return options.historyMonths === 0 ? t('plugin.sp5.noDemand.why.noHistory') : t('plugin.sp5.noDemand.why.history', { months: options.historyMonths });
 }
 
-/** The report's list of the areas without minimum demand (new ones too) as [name, duties in the history]. */
-export const noDemandRows = (report) => (report.areasWithoutDemand ?? []).map((a) => [a.name, a.duties]);
+/** The report's list of the areas without minimum demand (new ones too) as [name, duties in the history, – without one]. */
+export const noDemandRows = (report) => (report.areasWithoutDemand ?? []).map((a) => [a.name, a.duties ?? '–']);
 
 /**
  * What to look at first after a run, from its own rows and warnings, as { kind, text, option }: the blockers first

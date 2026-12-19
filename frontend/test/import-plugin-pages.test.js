@@ -294,10 +294,12 @@ test('areas without minimum demand: named from the run, the reason by the source
   assert.equal(m.noDemandWhy(run.request.options), 'Der Mindestbedarf kommt aus der Historie (12 Monate): Dort war zu jeder '
     + 'Uhrzeit an mehr als der Hälfte der gleichen Tage (etwa aller Montage) niemand im Dienst.');
   assert.match(m.noDemandWhy({ demand: 'history', historyMonths: 1 }), /\(1 Monat\)/);
-  assert.match(m.noDemandWhy({ demand: 'history', historyMonths: 0 }), /keine Historie/);
+  assert.match(m.noDemandWhy({ demand: 'history', historyMonths: 0 }), /^Ohne Historie \(Monate Historie: 0\) kommt der Mindestbedarf aus den Wochenregeln/);
   // the report's list: every area without a minimum (new ones too) with its duties in the history, by name
   assert.deepEqual(m.noDemandRows(report), [['Annahme', 4], ['Disposition', 12], ['LK, LK-F', 0]]);
   assert.deepEqual(m.noDemandRows({ columns: [], rows: [], warnings: [] }), []);
+  // without a history read there are no duties to count
+  assert.deepEqual(m.noDemandRows({ areasWithoutDemand: [{ areaId: 'AN', name: 'Annahme', duties: null }] }), [['Annahme', '–']]);
 });
 
 test('codes without a rule in words, by kind, as the result and the mapping page name them', () => {

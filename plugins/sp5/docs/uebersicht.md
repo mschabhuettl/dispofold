@@ -109,8 +109,8 @@ steht dann ein Kasten mit den Bereichen beim Namen, dem Grund und den Wegen, in 
 
 - **Grund:** Beim Bedarf aus der Historie zählt Dispofold je Uhrzeit, wie viele an den gleichen Tagen (etwa allen
   Montagen) im Dienst waren; der Mindestbedarf ist der mittlere Wert (Median). War dort an mehr als der Hälfte der
-  gleichen Tage niemand im Dienst, ergibt das 0. Beim Bedarf aus Schichtplaner 5 ist dort keiner eingetragen; ohne
-  Historie (**Monate Historie** 0) gibt es keinen.
+  gleichen Tage niemand im Dienst, ergibt das 0. Beim Bedarf aus Schichtplaner 5, und ohne Historie (**Monate
+  Historie** 0) aus seinen Wochenregeln, ist dort keiner eingetragen.
 - **So lassen:** nach dem Übernehmen dort von Hand einteilen, wenn der Bereich nur selten besetzt ist.
 - **Bedarf eintragen:** nach dem Übernehmen unter **Stammdaten → Bedarf**. Er bleibt erhalten: Dispofold nimmt ihn
   in die Korrekturen auf, jedes weitere Einlesen wendet ihn an, der Bereich steht dann nicht mehr hier, und die

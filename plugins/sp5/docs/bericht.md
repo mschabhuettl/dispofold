@@ -22,8 +22,8 @@ fehlende Person) und neue Bereiche, deren Bedarf aus den letzten Monaten kommt (
 für 1 neuen Bereich: …“), danach die Warnungen. Solange etwas blockiert, heißt es nie, dass alles in Ordnung ist. Gibt
 es nichts davon, heißt es „Der Lauf sieht in Ordnung aus“. Der Abschnitt **Neue Bereiche** über der Suche listet die
 neuen Bereiche, der Abschnitt **Bereiche ohne Mindestbedarf** alle Bereiche ohne Mindestbedarf (neue auch) mit der Zahl
-ihrer Dienste in der Historie: 0 heißt, dort war nie jemand im Dienst, eine kleine Zahl, selten. In der CSV-Datei
-stehen beide nicht.
+ihrer Dienste in der Historie: 0 heißt, dort war nie jemand im Dienst, eine kleine Zahl, selten (ohne Historie steht
+„–“). In der CSV-Datei stehen beide nicht.
 
 ## Suchen, filtern, sortieren
 
