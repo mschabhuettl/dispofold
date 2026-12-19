@@ -243,9 +243,11 @@ class Sp5PluginTest {
      */
     @Test
     void importThenTheResultIsWhatTheCommandLineWrites(@TempDir Path dir) throws Exception {
-        // the command line marks night shifts without a value in the mapping; the plugin does so with this option
+        // the command line marks night shifts without a value in the mapping; the plugin does so with this option.
+        // The command line takes the minimum of the demand of each segment, new settings per post of duties.
         ObjectNode nights = settings("ordner");
         ((ObjectNode) nights.get("options")).put("nightsFair", true);
+        ((ObjectNode) nights.get("options")).put("demandMin", "segment");
         json().body(nights).put("/api/plugins/sp5/einstellungen").then().statusCode(200);
         json().body("{\"month\":\"2027-01\",\"to\":null}").post("/api/import/plugin/sp5?replace=true").then()
                 .statusCode(200).body("months", equalTo(List.of("2027-01")));
