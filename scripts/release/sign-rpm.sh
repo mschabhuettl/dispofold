@@ -29,8 +29,12 @@ key_ok() {
 for f in "$@"; do
   [ -n "$CHECK" ] || rpmsign --define "_gpg_name $GPG_KEY_ID" --define "_gpg_path $GPG_HOMEDIR" --define "_gpg_digest_algo sha256" \
     --define "__gpg $(command -v gpg)" --addsign "$f" > /dev/null
-  out=$(rpmkeys --dbpath "$DB" --checksig -v "$f")
+  # rpm exits with 1 for a signature by a key not given (NOKEY) as for a damaged file: its output is the reason
+  rc=0
+  out=$(rpmkeys --dbpath "$DB" --checksig -v "$f" 2>&1) || rc=$?
   # the header signature of the key must be there and OK, not only the digests
   key_ok "$out" || { echo "$out" >&2; echo "not signed with the key of the package sources: $f" >&2; exit 1; }
+  # and nothing else wrong, such as a payload that does not match the signed header
+  [ "$rc" = 0 ] || { echo "$out" >&2; echo "damaged, rpm's check failed with exit code $rc: $f" >&2; exit 1; }
   echo "signed: $(basename "$f")"
 done

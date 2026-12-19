@@ -11,6 +11,7 @@ on:
       - scripts/release/apt-repo.sh
       - scripts/release/rpm-repo.sh
       - scripts/release/sign-rpm.sh
+      - scripts/release/test-sign-rpm.sh
       - scripts/release/test-package-repo.sh
       - scripts/release/with-package-key.sh
       - scripts/release/package-sources.sh
@@ -86,6 +87,8 @@ jobs:
           gh release download "$tag" -R "$GITHUB_REPOSITORY" -D release-assets -p 'Dispofold-*-linux-*.deb' -p 'Dispofold-*-linux-*.rpm'
           ls release-assets
           { echo "TAG=$tag"; echo "VER=${tag#v}"; } >> "$GITHUB_ENV"
+      - name: The rpm signature check with throwaway keys (signed, unsigned, another key, as published, damaged)
+        run: scripts/release/test-sign-rpm.sh "release-assets/Dispofold-$VER-linux-x86_64.rpm"
       - name: Throwaway key in place of the real one (only in this runner's checkout)
         run: |
           export GNUPGHOME=$RUNNER_TEMP/throwaway
