@@ -169,8 +169,16 @@ public class ImportResource {
     /**
      * The same, with the loaded corrections file as it was before the source made the dataset ({@code loaded}, null
      * if none): when the source lists the corrections it applied, that file is now part of the import and no longer
-     * waits; one loaded or removed in the meantime stays as it is. With {@code keep}, the demand changed in Dispofold
-     * of the areas in {@code demandFromSource} is not carried over: theirs is the dataset's.
+     * waits; one loaded or removed in the meantime stays as it is.
+     */
+    public ImportSummary importDataset(Dataset dataset, JsonNode applied, boolean replace, boolean keep,
+            String loaded) {
+        return importDataset(dataset, applied, replace, keep, loaded, Set.of());
+    }
+
+    /**
+     * The same; with {@code keep}, the demand changed in Dispofold of the areas in {@code demandFromSource} is not
+     * carried over: theirs is the dataset's.
      */
     public ImportSummary importDataset(Dataset dataset, JsonNode applied, boolean replace, boolean keep,
             String loaded, Set<String> demandFromSource) {
