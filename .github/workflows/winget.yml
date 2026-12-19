@@ -211,3 +211,56 @@ jobs:
           "left in ${dir}:"
           if (Test-Path $dir) { Get-ChildItem -Recurse $dir | ForEach-Object FullName } else { '(folder removed)' }
           if ((Test-Path $key) -or (Test-Path "$dir\dispofold.exe")) { throw 'still installed after the uninstall' }
+
+  without-webview2:
+    # winget's silent install of the manifest on a Windows without WebView2 (Windows Server has none): the setup's
+    # silent mode cannot install WebView2 itself. The runner has WebView2: an uninstall is tried (on these images it
+    # refuses), then its registration, which the setup looks at, is removed.
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: winget available
+        shell: pwsh
+        run: |
+          if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+            Install-PackageProvider -Name NuGet -Force | Out-Null
+            Install-Module Microsoft.WinGet.Client -Force -Scope AllUsers
+            Repair-WinGetPackageManager -AllUsers -Latest -Force
+          }
+          winget --version
+      - name: WebView2 removed
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          $id = '{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          $keys = "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\$id", "HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients\$id",
+            "HKCU:\SOFTWARE\Microsoft\EdgeUpdate\Clients\$id"
+          foreach ($s in Get-ChildItem 'C:\Program Files (x86)\Microsoft\EdgeWebView\Application\*\Installer\setup.exe' -ErrorAction SilentlyContinue) {
+            $p = Start-Process -Wait -PassThru $s.FullName -ArgumentList '--uninstall', '--msedgewebview', '--system-level', '--force-uninstall'
+            "uninstall with $($s.FullName): exit code $($p.ExitCode)"
+          }
+          foreach ($k in $keys) { if (Test-Path $k) { Remove-Item $k -Recurse -Force; "registration removed: $k" } }
+          foreach ($k in $keys) { if ((Get-ItemProperty $k -ErrorAction SilentlyContinue).pv) { throw "WebView2 still registered: $k" } }
+      - name: winget install --silent of the manifest
+        timeout-minutes: 15
+        shell: pwsh
+        run: |
+          $dir = (Get-ChildItem -Recurse -Filter '*.installer.yaml' packaging\winget | Select-Object -First 1).DirectoryName
+          winget settings --enable LocalManifestFiles | Out-Null
+          # as in the job manifest: SmartScreen and the zone warning would wait for a click on the unsigned setup
+          reg add 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System' /v EnableSmartScreen /t REG_DWORD /d 0 /f | Out-Null
+          reg add 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer' /v SmartScreenEnabled /t REG_SZ /d Off /f | Out-Null
+          reg add 'HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Associations' /v LowRiskFileTypes /t REG_SZ /d '.exe' /f | Out-Null
+          reg add 'HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Attachments' /v SaveZoneInformation /t REG_DWORD /d 1 /f | Out-Null
+          $p = Start-Process winget -PassThru -NoNewWindow -RedirectStandardOutput "$env:RUNNER_TEMP\w.out" -ArgumentList 'install', '--manifest', $dir,
+            '--silent', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity', '--verbose-logs'
+          $null = $p.Handle
+          if (-not $p.WaitForExit(600000)) { $p | Stop-Process -Force; throw 'winget install: no end after 10 minutes' }
+          (Get-Content -Raw "$env:RUNNER_TEMP\w.out") -replace '[^\x20-\x7E\r\nÀ-ſ]', ''
+          $id = '{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          "winget install exit code $($p.ExitCode); WebView2 registered now: [$((Get-ItemProperty "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\$id" -ErrorAction SilentlyContinue).pv)]"
+          if ($p.ExitCode -ne 0) { throw "winget install exit code $($p.ExitCode)" }
+          if (-not (Test-Path (Join-Path $env:LOCALAPPDATA 'Dispofold\dispofold.exe'))) { throw 'no program after the install' }
