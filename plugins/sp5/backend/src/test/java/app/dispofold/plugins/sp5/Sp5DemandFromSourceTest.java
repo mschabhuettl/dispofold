@@ -23,9 +23,10 @@ import io.restassured.http.ContentType;
 
 /**
  * The demand of chosen areas from the source again ("demandFromSource" in the run and in its import): after the
- * demand of Annahme (A) and Disposition (B) was changed in Dispofold and a person excluded, a take-over that chooses
- * only B gives B the demand of the history and keeps A's change and the exclusion, with and without keeping the
- * changes made in Dispofold; without the choice both changes stay. Folder and mapping of {@link Sp5NewAreaRunTest}.
+ * demand of Annahme (A) and Disposition (B) was changed in Dispofold, a person excluded and the usual lengths of
+ * another set, a take-over that chooses only B gives B the demand of the history and keeps A's change, the exclusion
+ * and the usual lengths, with and without keeping the changes made in Dispofold; without the choice all stay. Folder
+ * and mapping of {@link Sp5NewAreaRunTest}.
  */
 @QuarkusTest
 @TestProfile(Sp5Profile.class)
@@ -78,6 +79,12 @@ class Sp5DemandFromSourceTest {
         person = dataset().path("people").get(0).path("id").asText();
         given().contentType(ContentType.JSON).header("If-Match", String.valueOf(revision())).body("true")
                 .put("/api/dataset/people/" + person + "/excluded").then().statusCode(200);
+        // and the usual lengths of another person
+        other = dataset().path("people").get(1).path("id").asText();
+        given().contentType(ContentType.JSON).header("If-Match", String.valueOf(revision()))
+                .body(List.of(Map.of("personId", other, "usualLengths", List.of(12))))
+                .put("/api/dataset/usual-lengths").then().statusCode(200);
+        assertThat(usualLengths()).isEqualTo("[12]");
         editedA = rules("AN");
         editedB = rules("DR");
         assertThat(editedA).anyMatch(r -> r.endsWith(" max 7"));
@@ -88,6 +95,7 @@ class Sp5DemandFromSourceTest {
     List<String> editedA;
     List<String> editedB;
     String person;
+    String other;
 
     @Test
     void withoutTheChoiceBothChangesStay() throws Exception {
@@ -96,22 +104,30 @@ class Sp5DemandFromSourceTest {
             assertThat(rules("AN")).as(query).isEqualTo(editedA);
             assertThat(rules("DR")).as(query).isEqualTo(editedB);
             assertThat(excluded()).as(query).isTrue();
+            assertThat(usualLengths()).as(query).isEqualTo("[12]");
         }
     }
 
     @Test
     void theChosenAreaTakesTheDemandOfTheHistoryKeepingTheChanges() throws Exception {
-        String chosen = "{" + MONTH + ",\"demandFromSource\":[\"DR\"]}";
-        // the dry run counts A's rules and the exclusion as kept, not B's
-        JsonNode run = post(chosen);
-        JsonNode preview = mapper.readTree(given().contentType(ContentType.JSON).body(importing(run))
-                .post("/api/import/plugin/sp5/preview").then().statusCode(200).extract().asString());
-        assertThat(preview.path("kept").asInt()).isEqualTo(2);
+        // the dry run keeps one change less with the choice: B's demand
+        int all = preview(post("{" + MONTH + "}")).path("kept").asInt();
+        JsonNode run = post("{" + MONTH + ",\"demandFromSource\":[\"DR\"]}");
+        assertThat(preview(run).path("kept").asInt()).isEqualTo(all - 1);
         given().contentType(ContentType.JSON).body(importing(run)).post("/api/import/plugin/sp5?keep=true").then()
                 .statusCode(200);
         assertThat(rules("AN")).isEqualTo(editedA);
         assertThat(rules("DR")).isEqualTo(fromHistory);
         assertThat(excluded()).isTrue();
+        assertThat(usualLengths()).isEqualTo("[12]");
+        // the next take-overs without the choice do not bring B's old change back
+        for (String query : List.of("keep=true", "replace=true")) {
+            takeOver("{" + MONTH + "}", query);
+            assertThat(rules("AN")).as(query).isEqualTo(editedA);
+            assertThat(rules("DR")).as(query).isEqualTo(fromHistory);
+            assertThat(excluded()).as(query).isTrue();
+            assertThat(usualLengths()).as(query).isEqualTo("[12]");
+        }
     }
 
     @Test
@@ -120,11 +136,36 @@ class Sp5DemandFromSourceTest {
         assertThat(rules("AN")).isEqualTo(editedA);
         assertThat(rules("DR")).isEqualTo(fromHistory);
         assertThat(excluded()).isTrue();
+        assertThat(usualLengths()).isEqualTo("[12]");
+    }
+
+    @Test
+    void theImportOfARunNamesTheAreasOfTheRun() throws Exception {
+        JsonNode run = post("{" + MONTH + ",\"demandFromSource\":[\"DR\"]}");
+        ObjectNode other = importing(run);
+        other.remove("demandFromSource");
+        given().contentType(ContentType.JSON).body(other).post("/api/import/plugin/sp5?keep=true").then()
+                .statusCode(409).body("code", org.hamcrest.Matchers.equalTo("plugin.sp5.staleRun"));
+        assertThat(rules("DR")).isEqualTo(editedB);
+    }
+
+    @Test
+    void anythingButAListOfAreasIsRefused() throws Exception {
+        String object = "{" + MONTH + ",\"demandFromSource\":{\"x\":\"DR\"}}";
+        given().contentType(ContentType.JSON).body(object).post("/api/plugins/sp5/lauf").then().statusCode(400);
+        given().contentType(ContentType.JSON).body(object).post("/api/import/plugin/sp5?keep=true").then()
+                .statusCode(400);
+        assertThat(rules("DR")).isEqualTo(editedB);
     }
 
     JsonNode post(String body) throws Exception {
         return mapper.readTree(given().contentType(ContentType.JSON).body(body).post("/api/plugins/sp5/lauf").then()
                 .statusCode(200).extract().asString());
+    }
+
+    JsonNode preview(JsonNode run) throws Exception {
+        return mapper.readTree(given().contentType(ContentType.JSON).body(importing(run))
+                .post("/api/import/plugin/sp5/preview").then().statusCode(200).extract().asString());
     }
 
     /** The import of a run: its request with its id. */
@@ -152,6 +193,15 @@ class Sp5DemandFromSourceTest {
             }
         }
         return false;
+    }
+
+    String usualLengths() throws Exception {
+        for (JsonNode p : dataset().path("people")) {
+            if (p.path("id").asText().equals(other)) {
+                return p.path("usualLengths").toString();
+            }
+        }
+        return null;
     }
 
     /** The demand rules of an area in words, sorted: "MON,TUE  07:00-19:00 min 1 max 7". */
