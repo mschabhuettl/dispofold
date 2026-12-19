@@ -228,4 +228,25 @@ class RosterBuilderTest {
             }
         }
     }
+
+    @Test
+    void aWindowWithoutMinimumAndMaximumIsNoDemandForTheMinutesOutside() {
+        PlanningInput base = Fixtures.input(Fixtures.SMALL);
+        Dataset d = base.dataset();
+        List<String> workdays = List.of("MON", "TUE", "WED", "THU", "FRI");
+        List<app.dispofold.model.DemandRule> demand = new ArrayList<>(d.demand());
+        // AN from 22:00 to 02:00 at least nobody without a maximum (no segment), from 02:00 to 04:00 at most nobody
+        demand.add(new app.dispofold.model.DemandRule("AN", workdays, null, java.time.LocalTime.of(22, 0),
+                java.time.LocalTime.of(2, 0), 0, null));
+        demand.add(new app.dispofold.model.DemandRule("AN", workdays, null, java.time.LocalTime.of(2, 0),
+                java.time.LocalTime.of(4, 0), 0, 0));
+        Dataset changed = new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), demand,
+                d.holidays(), d.absenceTypes(), d.people(), d.restrictions(), d.history(), d.periods());
+        Roster r = new RosterBuilder(new PlanningInput(changed, base.period(), base.rules(), List.of()), true).build();
+        ShiftOption night = r.getShiftOptions().stream().filter(o -> o.getId().equals("AN-N")).findFirst()
+                .orElseThrow();
+        // the night 21:30-06:30 of Monday 4 January: outside but for the two hours with a maximum (a segment)
+        assertThat(night.getOutsideMinutes(LocalDate.of(2027, 1, 4))).isEqualTo(540 - 120);
+    }
 }
+
