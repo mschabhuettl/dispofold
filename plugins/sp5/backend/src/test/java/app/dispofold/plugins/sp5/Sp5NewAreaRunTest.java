@@ -145,6 +145,10 @@ class Sp5NewAreaRunTest {
         assertThat(report().path("newAreas")).isEqualTo(mapper.readTree("""
                 [{"areaId": "DR", "name": "Disposition", "days": ["MON", "TUE", "WED", "THU", "FRI"], "months": 3,
                   "taken": false}]"""));
+        // the areas without a minimum by name, new ones too, with their duties in the history (its rows Bedarf)
+        assertThat(report().path("areasWithoutDemand")).isEqualTo(mapper.readTree(
+                "[{\"areaId\": \"DR\", \"name\": \"Disposition\", \"duties\": " + duties(report(), "DR") + "}]"));
+        assertThat(duties(report(), "DR")).isPositive();
         Map<String, byte[]> zip = result(RUN);
         JsonNode question = mapper.readTree(zip.get("anfrage.json"));
         assertThat(question.path("newAreaMonths").asInt()).isEqualTo(3);
@@ -182,6 +186,50 @@ class Sp5NewAreaRunTest {
         // report and warnings stay those of the whole history
         assertThat(new String(zip.get("report.csv"), StandardCharsets.UTF_8)).isEqualTo(files.get(1));
         assertThat(new String(zip.get("warnings.txt"), StandardCharsets.UTF_8)).isEqualTo(files.get(2));
+    }
+
+    @Test
+    void anAreaWithoutDemandIsNamedAndADemandEnteredInDispofoldStaysAtTheNextRun() throws Exception {
+        // new areas not looked for: Disposition is an area without minimum demand, not a new one
+        String run = "{\"month\":\"2027-01\",\"to\":null,\"options\":{\"newAreaMonths\":0}}";
+        JsonNode summary = post("lauf", run);
+        assertThat(summary.path("counts").path("areasWithoutDemand").asInt()).isEqualTo(1);
+        assertThat(summary.path("counts").path("newAreasWithoutDemand").asInt()).isZero();
+        JsonNode report = report();
+        assertThat(report.path("newAreas").isEmpty()).isTrue();
+        assertThat(report.path("areasWithoutDemand")).isEqualTo(mapper.readTree(
+                "[{\"areaId\": \"DR\", \"name\": \"Disposition\", \"duties\": " + duties(report, "DR") + "}]"));
+        // taken over, then a demand for it entered under Stammdaten → Bedarf
+        ObjectNode importing = ((ObjectNode) summary.path("request").deepCopy()).put("run", summary.path("id").asText());
+        given().contentType(ContentType.JSON).body(importing).post("/api/import/plugin/sp5?replace=true").then()
+                .statusCode(200);
+        long revision = given().get("/api/dataset").then().extract().jsonPath().getLong("revision");
+        given().contentType(ContentType.JSON).header("If-Match", String.valueOf(revision))
+                .body(Map.of("areaId", "DR", "days", List.of("MON", "TUE", "WED", "THU", "FRI"), "from", "07:00",
+                        "to", "19:00", "min", 1))
+                .post("/api/dataset/demand").then().statusCode(200);
+        // the next run applies it as a correction: the area has its minimum and is named no more, and the import of
+        // that run (without keeping changes) keeps the rule
+        JsonNode again = post("lauf", run);
+        assertThat(again.path("counts").path("areasWithoutDemand").asInt()).isZero();
+        assertThat(report().path("areasWithoutDemand").isEmpty()).isTrue();
+        ObjectNode next = ((ObjectNode) again.path("request").deepCopy()).put("run", again.path("id").asText());
+        given().contentType(ContentType.JSON).body(next).post("/api/import/plugin/sp5?replace=true").then()
+                .statusCode(200);
+        assertThat(demand(given().get("/api/dataset").then().statusCode(200).extract().asString(), "DR"))
+                .extracting(r -> r.path("from").asText() + "-" + r.path("to").asText() + " " + r.path("min").asInt())
+                .containsExactly("07:00-19:00 1");
+    }
+
+    /** The duties of an area in the history: the sum over its report rows Bedarf. */
+    static long duties(JsonNode report, String area) {
+        long sum = 0;
+        for (JsonNode row : report.path("rows")) {
+            if (row.path("pruefung").asText().equals("bedarf") && row.path("bereich").asText().equals(area)) {
+                sum += row.path("dienste_historie").asLong(0);
+            }
+        }
+        return sum;
     }
 
     /** sp5-vergleich.py on the ZIP with the export program of the checkout: identical, with the line. */

@@ -230,25 +230,23 @@ test('in the guided flow: what blocks the planning after a run, each with the pl
     rows: [{ pruefung: 'nicht_zugeordnet', schicht: 'X1' }, { pruefung: 'korrektur', person: 'E1', status: 'ungueltig' }],
     warnings: [],
     newAreas: [{ areaId: 'DR', name: 'Disposition', days: ['MO'], months: 3, taken: false }],
+    areasWithoutDemand: [{ areaId: 'AN', name: 'Annahme', duties: 0 }, { areaId: 'DR', name: 'Disposition', duties: 12 }],
   };
   const run = { id: 'r1', counts: { areas: 3, areasWithoutDemand: 2, newAreasWithoutDemand: 1 }, request: { options: { demand: 'history', historyMonths: 12 } } };
-  // the notices are no blockers; areas without demand and new areas lead to their option under Für Fachleute →
-  // Einlesen, codes without a rule to the step Zuordnung
+  // the notices are no blockers; areas without demand lead to the step Ergebnis (its note names the ways), new
+  // areas to their option under Für Fachleute → Einlesen, codes without a rule to the step Zuordnung
   assert.deepEqual(m.blockerItems(report, run).map((i) => i.kind), ['noDemand', 'newAreas', 'unmapped']);
   const blockers = blockersOf(report, run);
   const step = (id) => `#/uebernehmen/${plugin.id}/${id}`;
   const option = (key) => `#/fachleute/einlesen/${key}`;
-  assert.deepEqual(blockers.map((b) => b.href), [option('demand'), option('newAreaDemand'), step('zuordnung')]);
-  assert.match(blockers[0].text, /Mindestbedarf.*Option „Bedarf“ unter Einstellungen → Für Fachleute → Einlesen/);
+  assert.deepEqual(blockers.map((b) => b.href), [step('ergebnis'), option('newAreaDemand'), step('zuordnung')]);
+  // the areas by name (the open new area only as new); the option is no longer the way in the blocker
+  assert.equal(blockers[0].text, 'Für 1 Bereich gibt es keinen Mindestbedarf, dort würde niemand eingeteilt: Annahme');
   assert.match(blockers[1].text, /Option „Bedarf neuer Bereiche aus den letzten Monaten“/);
   assert.doesNotMatch(blockers[2].text, /Option/);
-  // a blocker starts as a sentence and names its option once; without any history the months, not the demand
-  assert.match(blockers[0].text, /^Für /);
-  assert.equal(blockers[0].text.match(/Option/g).length, 1);
   const noHistory = blockersOf(report, { ...run, request: { options: { demand: 'history', historyMonths: 0 } } })[0];
-  assert.match(noHistory.text, /Option „Monate Historie“/);
-  assert.doesNotMatch(noHistory.text, /Bedarf/);
-  assert.equal(noHistory.href, option('historyMonths'));
+  assert.equal(noHistory.text, blockers[0].text);
+  assert.equal(noHistory.href, step('ergebnis'));
   assert.deepEqual(blockersOf({ columns: [], rows: [], warnings: [] }, { counts: { areas: 2 } }), []);
   // a run fits while the server says it is current and the options shown are those it was read with
   const settings = { options: { demand: 'history', historyMonths: 12 } };
@@ -274,6 +272,31 @@ test('what to look at first after a run: the blockers first, each with the optio
   // no history: the months are the option to change
   assert.equal(m.firstItems(report, { ...run, request: { options: { demand: 'history', historyMonths: 0 } } })[0].option, 'historyMonths');
   assert.deepEqual(m.firstItems({ columns: [], rows: [], warnings: [] }, { counts: { areas: 2 } }), []);
+});
+
+test('areas without minimum demand: named from the run, the reason by the source of the demand, the option as the last hint', () => {
+  const report = {
+    columns: [], rows: [], warnings: [],
+    newAreas: [{ areaId: 'DR', name: 'Disposition', days: ['MON'], months: 3, taken: false }],
+    areasWithoutDemand: [{ areaId: 'AN', name: 'Annahme', duties: 4 }, { areaId: 'DR', name: 'Disposition', duties: 12 },
+      { areaId: 'LK', name: 'LK, LK-F', duties: 0 }],
+  };
+  const run = { counts: { areas: 4, areasWithoutDemand: 3, newAreasWithoutDemand: 1 }, request: { options: { demand: 'history', historyMonths: 12 } } };
+  const item = m.firstItems(report, run)[0];
+  // an open new area is named as new only; names with a comma stay apart
+  assert.deepEqual(item.areas, ['Annahme', 'LK, LK-F']);
+  assert.equal(item.text, 'Für 2 Bereiche gibt es keinen Mindestbedarf, dort würde niemand eingeteilt: Annahme; LK, LK-F');
+  // a taken new area has a minimum and is not in the list; all areas without any: one sentence for all
+  const all = { ...report, newAreas: [], areasWithoutDemand: report.areasWithoutDemand.concat({ areaId: 'NW', name: 'Nord', duties: 3 }) };
+  assert.equal(m.firstItems(all, run)[0].text, 'Für keinen Bereich gibt es einen Mindestbedarf, niemand würde eingeteilt');
+  // why: the median of the history or no history read (the demand of the folder: in the browser check of the plugin)
+  assert.equal(m.noDemandWhy(run.request.options), 'Der Mindestbedarf kommt aus der Historie (12 Monate): Dort war zu jeder '
+    + 'Uhrzeit an mehr als der Hälfte der gleichen Tage (etwa aller Montage) niemand im Dienst.');
+  assert.match(m.noDemandWhy({ demand: 'history', historyMonths: 1 }), /\(1 Monat\)/);
+  assert.match(m.noDemandWhy({ demand: 'history', historyMonths: 0 }), /keine Historie/);
+  // the report's list: every area without a minimum (new ones too) with its duties in the history, by name
+  assert.deepEqual(m.noDemandRows(report), [['Annahme', 4], ['Disposition', 12], ['LK, LK-F', 0]]);
+  assert.deepEqual(m.noDemandRows({ columns: [], rows: [], warnings: [] }), []);
 });
 
 test('codes without a rule in words, by kind, as the result and the mapping page name them', () => {

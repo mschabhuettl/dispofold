@@ -393,27 +393,46 @@ export default async function run({ base, browser, check, shots }) {
   await page.waitForTimeout(300);
   check('an open month: no note', (await page.locator('#sp5-import-closed').count()) === 0);
 
-  // ---- areas without minimum demand (stored options): a blocker, all or some named, its option opened in Monat einlesen ----
+  // ---- areas without minimum demand (stored options): a blocker naming them, the note of the result with the reason and the
+  // ways, the option last; the report lists them with their duties ----
   const stored0 = (await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body;
   const blockerList = () => text(page, '#take-over-blockers');
   // (each run differs from the one before in the options it names: the wait is for the new one)
-  for (const [options, expected, named] of [[{ demand: 'sp5' }, 'Für keinen Bereich gibt es einen Mindestbedarf, niemand würde eingeteilt (Option „Bedarf“ unter Einstellungen → Für Fachleute → Einlesen)', 'Bedarf: aus Schichtplaner 5'],
-    [{ historyMonths: 1 }, 'Für 1 Bereich gibt es keinen Mindestbedarf, dort würde niemand eingeteilt (Option „Bedarf“ unter Einstellungen → Für Fachleute → Einlesen)', 'Monate Historie: 1;'], [{}, null, 'Monate Historie: 6;']]) {
+  for (const [options, expected, named, why, rows] of [
+    [{ demand: 'sp5' }, 'Für keinen Bereich gibt es einen Mindestbedarf, niemand würde eingeteilt', 'Bedarf: aus Schichtplaner 5', 'aus Schichtplaner 5', 'Annahme 160|Disposition 9'],
+    [{ historyMonths: 1 }, 'Für 1 Bereich gibt es keinen Mindestbedarf, dort würde niemand eingeteilt: Disposition', 'Monate Historie: 1;',
+      'Der Mindestbedarf kommt aus der Historie (1 Monat): Dort war zu jeder Uhrzeit an mehr als der Hälfte der gleichen Tage', 'Disposition 9'],
+    [{}, null, 'Monate Historie: 6;']]) {
     await api(page, 'PUT', '/api/plugins/sp5/einstellungen', { ...stored0, options: { ...stored0.options, ...options } });
     await open(page, T, '#sp5-run');
     await page.click('#sp5-run');
     await page.waitForFunction((o) => document.querySelector('#sp5-run-options')?.textContent.includes(o), named);
     await page.waitForSelector('#take-over-blockers li');
     const listed = await blockerList();
-    check(`the minimum demand as a blocker at Übernehmen: ${JSON.stringify(options)}`, expected
-      ? listed?.includes(expected) && listed.includes('Option „Bedarf“ unter Einstellungen → Für Fachleute → Einlesen') && !(await text(page, '#sp5-report-verdict'))?.includes('Mindestbedarf')
+    check(`the minimum demand as a blocker at Übernehmen, the areas by name, no option: ${JSON.stringify(options)}`, expected
+      ? listed?.includes(expected) && !listed.includes('Option') && !(await text(page, '#sp5-report-verdict'))?.includes('Mindestbedarf')
+        && (await page.getAttribute('#take-over-blockers li:has-text("Mindestbedarf") a', 'href')) === `${T}/ergebnis`
       : !listed?.includes('Mindestbedarf'), listed);
     check(`never "in Ordnung" with a blocker: ${JSON.stringify(options)}`, !(await text(page, '#sp5-report-verdict'))?.includes('in Ordnung'));
+    const note = await text(page, '#sp5-no-demand');
+    check(`the note of the result: the areas, why, three ways with their links, the option last for all areas: ${JSON.stringify(options)}`, expected
+      ? note?.includes(expected) && note.includes(why) && await page.locator('#sp5-no-demand li').count() === 3
+        && await page.locator('#sp5-no-demand li a[href="#/stammdaten"]').count() === 1
+        && await page.locator('#sp5-no-demand li a[href="#/fachleute/zuordnung"]').count() === 1
+        && await page.locator('#sp5-no-demand > p:last-child a[href="#/fachleute/einlesen/demand"]').count() === 1
+        && /alle Bereiche/.test(await text(page, '#sp5-no-demand > p:last-child'))
+      : await page.locator('#sp5-no-demand').count() === 0, note);
+    if (expected) {
+      await page.click('#sp5-details-report summary');
+      await page.waitForSelector('#sp5-report-no-demand tbody tr');
+      const listedRows = await page.$$eval('#sp5-report-no-demand tbody tr', (trs) => trs.map((tr) => [...tr.cells].map((c) => c.textContent).join(' ')));
+      check(`the report: the areas without minimum demand with their duties in the history: ${JSON.stringify(options)}`, listedRows.join('|') === rows, listedRows.join('|'));
+    }
     if (shots && options.demand) await page.locator('#take-over-short-take').screenshot({ path: join(shots, 'sp5-mindestbedarf.png') });
     if (expected && options.demand) {
-      await page.click('#take-over-blockers a[href="#/fachleute/einlesen/demand"]');
+      await page.click('#sp5-no-demand a[href="#/fachleute/einlesen/demand"]');
       await page.waitForFunction(() => document.activeElement?.id === 'sp5-demand');
-      check('the blocker\'s link opens Einstellungen → Für Fachleute → Einlesen with its option focused, the address then names the section alone',
+      check('the option\'s link opens Einstellungen → Für Fachleute → Einlesen with its option focused, the address then names the section alone',
         page.url().endsWith('#/fachleute/einlesen'), page.url());
       // a click on the page's heading right after: the focus stays there (main, its focusable parent), not the option
       await page.click('#main h1');
