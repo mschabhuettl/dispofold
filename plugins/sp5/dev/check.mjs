@@ -422,7 +422,7 @@ export default async function run({ base, browser, check, shots }) {
         && await page.locator('#sp5-no-demand li a[href="#/stammdaten"]').count() === 1
         && await page.locator('#sp5-no-demand li a[href="#/fachleute/zuordnung"]').count() === 1
         && await page.locator('#sp5-no-demand > p:last-child a[href="#/fachleute/einlesen/demand"]').count() === 1
-        && /alle Bereiche/.test(await text(page, '#sp5-no-demand > p:last-child'))
+        && /aller Bereiche, nicht nur dieser/.test(await text(page, '#sp5-no-demand > p:last-child'))
       : await page.locator('#sp5-no-demand').count() === 0, note);
     if (expected) {
       await page.click('#sp5-details-report summary');
