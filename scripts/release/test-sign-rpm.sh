@@ -48,8 +48,8 @@ refused "unsigned" 'not signed with the key' 'digest: OK' verify "$WORK/unsigned
 
 cp "$RPM" "$WORK/other.rpm"
 passes "signed with the other key (with its own public key)" sign "$B" "$WORK/b.asc" "$WORK/other.rpm"
-refused "signed with the other key" 'not signed with the key' 'signature.*NOKEY' verify "$WORK/other.rpm"
-refused "  ... also when signing with the key a over a public key of b" 'not signed with the key' 'signature.*NOKEY' \
+refused "signed with the other key" 'not signed with the key' '[Ss]ignature.*NOKEY' verify "$WORK/other.rpm"
+refused "  ... also when signing with the key a over a public key of b" 'not signed with the key' '[Ss]ignature.*NOKEY' \
   sign "$A" "$WORK/b.asc" "$WORK/signed.rpm"
 
 cp "$RPM" "$WORK/published.rpm"
