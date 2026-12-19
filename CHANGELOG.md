@@ -12,18 +12,20 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   Korrekturdatei ohne ihn geladen wird, und der Bereich bekommt so lange keinen Bedarf aus dem Einlesen) oder den Bereich samt seinen Regeln aus der Zuordnung nehmen; die
   Option „Bedarf“ erst zuletzt, denn sie ändert den Bedarf aller Bereiche außer den in Dispofold geänderten.
   Der Bericht listet diese Bereiche mit der Zahl ihrer gezählten Dienste in der Historie.
-- Import aus dem alten Planungsprogramm (Erweiterung): Der Schritt Monat einlesen schlägt den nächsten offenen Monat
-  vor, den Monat nach dem letzten im Quellordner geplanten, mit den Zahlen dazu; als geplant zählt ein Monat mit
-  mindestens der Hälfte der Dienste des Medians der letzten 12 Monate mit Diensten, ein begonnener Monat heißt
-  teilweise geplant. Vorbelegt wird er nur vom Monat vor dem heutigen bis 12 Monate danach. Liegt der gewählte Monat
-  in der Vergangenheit oder ist er im Quellordner schon geplant, sagt der Schritt, dass Einlesen ihn nachplant und
-  Bereiche, die es damals noch nicht gab, keinen Bedarf haben; ist sein Monat davor noch nicht geplant, sagt er das
-  auch. Verboten ist es nicht.
+- Import aus dem alten Planungsprogramm (Erweiterung): Der Schritt Monat einlesen zeigt die Dienste je Monat im
+  Quellordner (die letzten 6 Monate und jeden späteren mit Diensten); als geplant zählt ein Monat mit mindestens der
+  Hälfte des Medians der letzten 12 Monate mit Diensten bis heute, ein Monat darunter steht nur mit seiner Zahl.
+  Vorbelegt wird der Monat nach dem letzten geplanten nur, wenn das eindeutig ist: nach dem letzten in Dispofold
+  abgeschlossenen Monat und vom Monat vor dem heutigen bis 12 Monate danach. Liegt der gewählte Monat in der
+  Vergangenheit oder ist er im Quellordner schon geplant, sagt der Schritt, dass Einlesen ihn nachplant und Bereiche,
+  die es damals noch nicht gab, keinen Bedarf haben; ist sein Monat davor noch nicht geplant, sagt er das auch; ist er
+  in Dispofold schon geplant, sagt er, was ein zweites Übernehmen mit seinen Vorgaben und seinem Plan macht.
+  Verboten ist es nicht.
 - Import aus dem alten Planungsprogramm (Erweiterung): Hat der Monat vor dem ersten Planungsmonat im Quellordner
   weniger als die Hälfte der Dienste eines üblichen Monats (des Medians der letzten 12 Monate mit Diensten), während
   ein früherer Monat geplant ist, sagt das Ergebnis, dass er im Quellordner wohl noch
   nicht ganz geplant ist, nennt den Monat nach dem letzten geplanten als ersten Planungsmonat und sagt dann nicht,
-  der Lauf sehe in Ordnung aus. Das gilt unabhängig von „Monate Historie“. Liegen Monate der Historie ohne Dienste im
+  der Lauf sehe in Ordnung aus; einen in Dispofold schon geplanten oder abgeschlossenen Monat empfiehlt es nicht. Das gilt unabhängig von „Monate Historie“. Liegen Monate der Historie ohne Dienste im
   Quellordner (etwa vor seinem ersten Monat mit Diensten), nennt der Kasten zu Bereichen ohne Mindestbedarf sie mit
   dem Weg, „Monate Historie“ zu kürzen.
 - Import aus dem alten Planungsprogramm (Erweiterung), geändertes Verhalten für neue Installationen: Die Option

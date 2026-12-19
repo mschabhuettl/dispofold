@@ -6,7 +6,7 @@ Einrichtung), **Monat einlesen** (rechnet die Daten, ändert aber nichts), **Erg
 die Planung verhindert) und **Übernehmen** (übernimmt genau das Eingelesene). Den ganzen Weg beschreibt
 [Ablauf](plugin-sp5-ablauf.md), den kurzen Weg für den Anfang [Echte Daten aus Schichtplaner 5](plugin-sp5-echte-daten.md).
 
-![Daten übernehmen mit der Quelle Schichtplaner 5: das Ergebnis nach dem Einlesen](img/uebersicht.png)
+Das Bild dieser Stelle zeigte eine ältere Ansicht und kommt neu, sobald die Hilfebilder neu aufgenommen sind.
 
 Oben steht die Schrittleiste. Erledigte Schritte haben ein Häkchen und bleiben anklickbar. **Weiter** ist aus, bis
 der Schritt fertig ist; daneben steht, was noch fehlt. Die Adresse nennt den Schritt, etwa
@@ -44,25 +44,31 @@ Welche Schichten, Gruppen und Abwesenheiten wohin gehören (siehe [Zuordnung](pl
 ## Monat einlesen
 
 - **Erster Planungsmonat** und **Letzter Planungsmonat:** der Zeitraum, als Monate mit Namen (Jänner 2027).
-  **Letzter Planungsmonat** ist „nur der erste Planungsmonat“ oder bis zu 12 Monate danach. Vorbelegt sind die
-  Monate des letzten Einlesens; gab es noch keines, der nächste offene Monat des Ordners, sonst der Monat nach dem
-  letzten abgeschlossenen Monat, ohne abgeschlossenen Monat der gewählte. Üblich ist der nächste offene Monat: der
-  Monat nach dem letzten, der in Schichtplaner 5 geplant ist. Als geplant zählt ein Monat mit mindestens der Hälfte
-  der Dienste eines üblichen Monats (des Medians der letzten 12 Monate mit Diensten bis heute); ein erst begonnener
-  Monat mit weniger, ein paar vorab eingetragene Dienste oder ein vertipptes Datum zählen nicht, eine Zeit, in der der Standort größer war, auch
-  nicht. Gezählt werden die Dienste ohne den Soll-Plan und ohne die Zyklen (5CYASS). Die Historie endet mit dem Monat davor,
-  und seine Dienste geben die Dienste vom Tag davor. Darunter steht, was Dispofold weiß, etwa: „Nächster offener Monat
-  laut Ordner: Jänner 2027. Davor hat Dezember 2026 dort 812 Dienste, ein Monat im Median 806 (die letzten 12 Monate
-  mit Diensten). Jänner 2027 selbst hat schon 100 Dienste: teilweise geplant.“ Vorbelegt wird er nur, wenn er vom
-  Monat vor dem heutigen bis 12 Monate danach liegt; die Felder stehen sofort da, der Vorschlag kommt nach, solange
-  noch kein Monat gewählt ist.
+  **Letzter Planungsmonat** ist „nur der erste Planungsmonat“ oder bis zu 12 Monate danach. Üblich ist als erster
+  Planungsmonat der Monat nach dem letzten, der in Schichtplaner 5 geplant ist. Die Historie endet mit dem Monat
+  davor, und seine Dienste geben die Dienste vom Tag davor.
+- **Dienste je Monat im Ordner:** Unter den Feldern stehen die Dienste der letzten 6 Monate bis heute und jedes
+  späteren Monats mit Diensten, etwa „Dezember 2026: 812 Dienste, geplant“, „Jänner 2027: 100 Dienste, weniger als
+  die Hälfte von 806“ oder „Februar 2027: keine Dienste“. Als geplant zählt ein Monat mit mindestens der Hälfte des
+  Medians der letzten 12 Monate mit Diensten bis heute; die Zeile darüber nennt den Median und diese Schwelle. Ein
+  erst begonnener Monat, ein paar vorab eingetragene Dienste oder ein vertipptes Datum bleiben so darunter, eine
+  Zeit, in der der Standort größer war, zählt nicht mit. Gezählt werden die Dienste ohne den Soll-Plan und ohne die
+  Zyklen (5CYASS). Die Zahlen sind ein Anhalt: Ob ein Monat fertig geplant ist, weiß nur, wer ihn plant.
+- **Vorbelegt** sind die Monate des letzten Einlesens. Gab es noch keines, wird der Monat nach dem letzten geplanten
+  nur vorbelegt, wenn das eindeutig ist: nach dem letzten in Dispofold abgeschlossenen Monat und vom Monat vor dem
+  heutigen bis 12 Monate danach; dann steht „Vorbelegt ist …, der Monat nach dem letzten geplanten.“ darunter. Sonst
+  ist es der Monat nach dem letzten abgeschlossenen Monat, ohne abgeschlossenen Monat der gewählte. Die Felder stehen
+  sofort da, die Liste kommt nach; ein schon gewählter Monat wird nicht mehr ersetzt.
 - Liegt der gewählte Monat in der Vergangenheit oder ist er im Ordner schon geplant, steht darunter, was das heißt,
   etwa: „März 2026 liegt in der Vergangenheit. Einlesen plant diesen Monat in Dispofold: Die Historie endet mit dem
-  Monat davor, und Bereiche, die es damals noch nicht gab, haben keinen Bedarf. Der nächste offene Monat ist Jänner
-  2027.“ Bei einem geplanten Monat, der nicht vergangen ist: „Einlesen plant ihn in Dispofold neu“. Ist der Monat davor noch nicht geplant, ein früherer aber schon, steht dort „Der Monat davor, Jänner 2027,
+  Monat davor, und Bereiche, die es damals noch nicht gab, haben keinen Bedarf. Der Monat nach dem letzten im
+  Ordner geplanten ist Jänner 2027.“ Bei einem geplanten Monat, der nicht vergangen ist: „Einlesen plant ihn in Dispofold neu“. Ist der Monat davor noch nicht geplant, ein früherer aber schon, steht dort „Der Monat davor, Jänner 2027,
   hat im Ordner erst 100 Dienste und ist dort wohl noch nicht ganz geplant: …“. Einlesen bleibt möglich, etwa um
-  einen alten Monat bewusst nachzuplanen. Der Hinweis gilt dem ersten Planungsmonat; ob ein späterer Monat des
-  Zeitraums schon geplant ist, sagt er nicht.
+  einen alten Monat bewusst nachzuplanen. Ist der Monat in Dispofold schon geplant, sagt der Hinweis, was ein zweites
+  Übernehmen mit ihm macht: Es ersetzt seine Vorgaben (Abwesenheiten, Wünsche, feste Dienste, Vortag), Handänderungen
+  daran gehen verloren; der Plan bleibt, verliert nur die Zellen von Personen und Schichten, die es nicht mehr gibt,
+  und wird neu bewertet. Einen in Dispofold abgeschlossenen Monat verweigert Übernehmen, wenn es ihn ändern würde.
+  Der Hinweis gilt dem ersten Planungsmonat; ob ein späterer Monat des Zeitraums schon geplant ist, sagt er nicht.
 - **Optionen** (zugeklappt): mit welchen Optionen eingelesen wird, in Worten. Geändert werden sie unter
   [Einstellungen → Für Fachleute → Einlesen](#optionen); der Link **Optionen ändern** führt dorthin.
 - **Einlesen:** liest den Ordner, wendet die Korrekturdatei von Dispofold an und rechnet den Datensatz, mit den
@@ -78,7 +84,7 @@ nicht prüfen: Dann steht hier „Der Ordner antwortet gerade nicht …“ mit d
 
 ## Optionen
 
-![Die Optionen unter Für Fachleute → Einlesen](img/optionen.png)
+Das Bild dieser Stelle zeigte eine ältere Ansicht und kommt neu, sobald die Hilfebilder neu aufgenommen sind.
 
 Unter **Einstellungen → Für Fachleute → Einlesen** stehen die Optionen: wie das Einlesen rechnet. Sie gelten für jedes
 Einlesen, bis man sie ändert; eine Änderung wird gleich gespeichert, daneben steht kurz „gespeichert“. Sie gilt ab
@@ -92,9 +98,11 @@ Link des Blockers hierher, und der Cursor steht in dieser Option.
 
 Ist der Monat vor dem ersten Planungsmonat im Ordner nicht geplant, ein früherer aber schon (nach derselben Regel wie
 im Schritt **Monat einlesen**, unabhängig von **Monate Historie**), steht ganz oben, etwa: „Der Monat davor (Februar
-2027) hat im Ordner nur 100 Dienste, ein Monat dort im Median 812: Er ist wohl noch nicht ganz geplant. Üblich ist, als ersten Planungsmonat den Monat nach dem letzten geplanten zu wählen: Jänner 2027.
-…“ Der Link führt zum Schritt **Monat einlesen**; dort den genannten Monat wählen und neu einlesen. Sonst fehlen die
-Dienste vom Tag davor, und Bedarf und neue Bereiche aus der Historie rechnen mit dem fast leeren Monat; das kann
+2027) hat im Ordner nur 100 Dienste, ein Monat dort im Median 812: Er ist wohl noch nicht ganz geplant. Dann fehlen
+die Dienste vom Tag davor, und Bedarf und neue Bereiche aus der Historie rechnen mit dem fast leeren Monat. Üblich ist,
+als ersten Planungsmonat den Monat nach dem letzten im Ordner geplanten zu wählen: Jänner 2027.“ Ist dieser Monat in
+Dispofold schon geplant oder abgeschlossen, empfiehlt der Hinweis ihn nicht. Der Link führt zum Schritt **Monat
+einlesen**; dort den passenden Monat wählen und neu einlesen. Der fast leere Monat in der Historie kann
 Bereiche ohne Mindestbedarf ergeben. Das Urteil „Der Lauf sieht in Ordnung aus“ steht dann nicht.
 
 1. Oben „Zuerst ansehen:“ mit einer Zeile je Punkt, etwa Zeilen mit rotem Hinweis (ungültige Korrektur oder
