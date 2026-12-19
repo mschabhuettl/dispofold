@@ -38,7 +38,8 @@ import io.restassured.http.ContentType;
 /**
  * A December with duties on and around the 24th and the 31st shows the same target, analysis, export and fingerprint
  * as version 0.56.0. The expected files in tests/fixtures/synthetic were written by this test on v0.56.0 (system
- * property golden.write = a folder); they are not computed by the code under test.
+ * property golden.write = a folder); they are not computed by the code under test. Key figures added after 0.56.0
+ * (see {@link #since0560}) are taken out of the answers before they are compared.
  */
 @QuarkusTest
 @TestSecurity(user = "planer", roles = "planner")
@@ -91,11 +92,11 @@ class DecemberGoldenTest {
         cell("P0001", 10, "AN-T");
 
         Map<String, byte[]> actual = new LinkedHashMap<>();
-        actual.put("analysis.json", given().get("/api/plans/" + MONTH + "/analysis").then().statusCode(200)
-                .extract().asByteArray());
+        actual.put("analysis.json", since0560(given().get("/api/plans/" + MONTH + "/analysis").then()
+                .statusCode(200).extract().asByteArray()));
         for (String person : List.of("P0002", "P0004", "P0005", "P0006")) {
-            actual.put("person-" + person + ".json", given().get("/api/plans/" + MONTH + "/people/" + person)
-                    .then().statusCode(200).extract().asByteArray());
+            actual.put("person-" + person + ".json", since0560(given()
+                    .get("/api/plans/" + MONTH + "/people/" + person).then().statusCode(200).extract().asByteArray()));
         }
         actual.put("export.csv", given().get("/api/plans/" + MONTH + "/export?format=csv").then().statusCode(200)
                 .extract().asByteArray());
@@ -119,6 +120,17 @@ class DecemberGoldenTest {
             assertThat(new String(e.getValue(), StandardCharsets.UTF_8)).as(e.getKey())
                     .isEqualTo(Files.readString(expected));
         }
+    }
+
+    /**
+     * The answer without the key figures added after 0.56.0, which only add to it: the absence hours of the month and
+     * those to expect (0.59.0, per person) and the person hours of the minimum demand (0.59.0, the analysis).
+     */
+    static byte[] since0560(byte[] json) {
+        return new String(json, StandardCharsets.UTF_8)
+                .replaceAll(",\"(absenceHours|expectedAbsenceHours|demandHours)\":"
+                        + "-?[0-9]+(\\.[0-9]+)?([eE][-+]?[0-9]+)?", "")
+                .getBytes(StandardCharsets.UTF_8);
     }
 
     /** The flat file name of an output, marked synthetic as every fixture. */
