@@ -77,8 +77,8 @@ die Mindestbesetzung gezählt wird:
   einander an den gleichen Tagen (etwa allen Montagen) ablösen: zu ähnlicher Zeit und selten am selben Tag, etwa ein
   Tagdienst, der mal um 7:00, mal um 7:20 beginnt. Der Tagdienst und der Nachtdienst danach sind zwei Dienstplätze.
   Besetzt sein muss eine Uhrzeit nur so oft, wie Dienstplätze sie an der Hälfte der Tage ganz abgedeckt haben;
-  seltene Dienste eines Platzes zählen dabei nicht mit. Beginnt der Tagdienst mal um 7, mal um 8 Uhr, muss von 7
-  bis 8 Uhr niemand da sein: Dort kann jemand Dienst haben, muss aber nicht (bis zur Höchstbesetzung). Die Ränder der Dienste sind so frei, und der Plan kann früher oder später beginnen.
+  seltene Dienste eines Platzes zählen dabei nicht mit. Beginnt der Tagdienst etwa gleich oft um 7 und um 8 Uhr,
+  muss von 7 bis 8 Uhr niemand da sein: Dort kann jemand Dienst haben, muss aber nicht (bis zur Höchstbesetzung).
   Die Mindestbesetzung ist nie höher als je Abschnitt, die Höchstbesetzung bleibt gleich. Bei weniger als 4 gleichen
   Tagen in der Historie gilt je Abschnitt.
 - **je Abschnitt (alt)**, wie bis 0.58: jeder Zeitabschnitt für sich. Versetzte Dienste verschiedener Tage ergeben so
