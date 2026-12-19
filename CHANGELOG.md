@@ -6,25 +6,33 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 ## Unveröffentlicht
 
 - Import aus dem alten Planungsprogramm (Erweiterung): Bereiche ohne Mindestbedarf stehen im Ergebnis beim Namen,
-  auch in der Kurzform, mit dem Grund und den Wegen: so lassen und von Hand einteilen, nach dem Übernehmen den Bedarf
-  unter Stammdaten → Bedarf eintragen (er bleibt bei jeder weiteren Übernahme, und der Bereich bekommt dann keinen
-  Bedarf mehr aus dem Einlesen) oder den Bereich aus der Zuordnung nehmen; die Option „Bedarf“ erst zuletzt, denn
-  sie ändert den Bedarf aller Bereiche außer den in Dispofold geänderten.
-  Der Bericht listet diese Bereiche mit der Zahl ihrer Dienste in der Historie.
+  auch in der Kurzform, mit dem Grund (nach den gezählten Diensten: Dienste auf Schichten, die nicht übernommen
+  werden, zählen nicht) und den Wegen: zuerst die Zuordnung prüfen, so lassen und von Hand einteilen, nach dem
+  Übernehmen den Bedarf unter Stammdaten → Bedarf eintragen (er bleibt bei jeder weiteren Übernahme, und der Bereich
+  bekommt dann keinen Bedarf mehr aus dem Einlesen) oder den Bereich samt seinen Regeln aus der Zuordnung nehmen; die
+  Option „Bedarf“ erst zuletzt, denn sie ändert den Bedarf aller Bereiche außer den in Dispofold geänderten.
+  Der Bericht listet diese Bereiche mit der Zahl ihrer gezählten Dienste in der Historie.
 - Import aus dem alten Planungsprogramm (Erweiterung): Der Schritt Monat einlesen schlägt den nächsten offenen Monat
-  vor, den Monat nach dem letzten im Quellordner fertig geplanten. Liegt der gewählte Monat in der Vergangenheit oder
-  hat er im Quellordner schon Dienste, sagt der Schritt, dass Einlesen ihn nachplant und Bereiche, die es damals noch
-  nicht gab, keinen Bedarf haben; verboten ist es nicht.
-- Import aus dem alten Planungsprogramm (Erweiterung): Hat der Monat vor dem ersten Planungsmonat im Quellordner keine
-  oder fast keine Dienste, sagt das Ergebnis, dass er dort wohl noch nicht geplant ist, und nennt den Monat nach dem
-  letzten fertig geplanten als ersten Planungsmonat.
+  vor, den Monat nach dem letzten im Quellordner geplanten, mit den Zahlen dazu; als geplant zählt ein Monat mit
+  mindestens der Hälfte der Dienste des Medians der letzten 12 Monate mit Diensten, ein begonnener Monat heißt
+  teilweise geplant. Vorbelegt wird er nur vom Monat vor dem heutigen bis 12 Monate danach. Liegt der gewählte Monat
+  in der Vergangenheit oder ist er im Quellordner schon geplant, sagt der Schritt, dass Einlesen ihn nachplant und
+  Bereiche, die es damals noch nicht gab, keinen Bedarf haben; ist sein Monat davor noch nicht geplant, sagt er das
+  auch. Verboten ist es nicht.
+- Import aus dem alten Planungsprogramm (Erweiterung): Hat der Monat vor dem ersten Planungsmonat weniger als die
+  Hälfte der gezählten Dienste der übrigen Monate der Historie, sagt das Ergebnis, dass er im Quellordner wohl noch
+  nicht ganz geplant ist, nennt den Monat nach dem letzten geplanten als ersten Planungsmonat und sagt dann nicht,
+  der Lauf sehe in Ordnung aus.
 - Import aus dem alten Planungsprogramm (Erweiterung), geändertes Verhalten für neue Installationen: Die Option
   „Bereiche ohne Dienst in den letzten … Monaten nur von Hand“ steht neu auf 6 statt 3 Monaten. Gespeicherte
-  Einstellungen behalten ihren Wert (jedes Speichern legt alle Optionen ab): Wo schon gespeichert wurde, bleibt es bei
-  3, bis jemand die Option ändert.
+  Einstellungen behalten ihren Wert: Wo die Seiten der Erweiterung schon einmal geöffnet oder ihre Einstellungen
+  gespeichert wurden, bleibt es bei 3, bis jemand die Option ändert, auch wenn ein Programm beim Speichern nur einen
+  Teil der Optionen schickt.
 - Import aus dem alten Planungsprogramm (Erweiterung): Die Meldungen eines Einlesens stehen im Ergebnis getrennt. Unter
   „Zu prüfen“ steht nur, worum sich jemand kümmern muss (etwa Schichten mit Diensten ohne Regel, Schichten über 12
-  Stunden, Personen ohne Bereich), und nur das zählt die Zahl im Kopf; ist nichts zu prüfen, sagt die Klappe das.
+  Stunden, Personen ohne Bereich, ein Tag ohne Bedarf im Quellsystem, nicht übernommene Einschränkungen nur für
+  Feiertage und halbe Feiertage), und nur das zählt die Zahl im Kopf; ist nichts zu prüfen, sagt die Klappe das. Eine
+  unbekannte Meldung steht immer dort.
   Zählerstände und Hinweise stehen zugeklappt unter „Auskunft zum Lauf“, die Zahlen je Bereich als eine Tabelle.
   Die Meldungen selbst und die Datei warnings.txt im Ergebnis-ZIP bleiben unverändert.
 
