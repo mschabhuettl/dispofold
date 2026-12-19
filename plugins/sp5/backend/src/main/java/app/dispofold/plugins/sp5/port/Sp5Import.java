@@ -122,6 +122,10 @@ final class Sp5Import {
     int newAreaMonths;
     /** Absences with a time span are no absences (Dispofold only, see {@link Sp5Export.Request#skipTimeSpans}). */
     boolean skipTimeSpans;
+    /** The minima of the demand from the history per post of duties (Dispofold only, see Demand#postMinima). */
+    boolean wholeMinimum;
+    /** The minimum of the demand from the history per area both ways (Dispofold only, see Sp5Export.DemandMinimum). */
+    final List<Sp5Export.DemandMinimum> demandMinimum = new ArrayList<>();
     /** The absences with a time span in the months that {@link #absences} did not take. */
     int timeSpanAbsences;
     List<Map<String, Object>> recentDemand;
@@ -1397,6 +1401,7 @@ final class Sp5Import {
             exported.add(p.get("id"));
         }
         Map<Object, List<int[]>> byDay = new LinkedHashMap<>();
+        Map<Object, List<List<int[]>>> dutiesByDay = new HashMap<>();
         Counter counted = new Counter();
         Counter leftOut = new Counter();
         Counter outside = new Counter();
@@ -1428,6 +1433,10 @@ final class Sp5Import {
             // each duty of the day with its own minutes in its area (a special duty next to the planned one)
             for (Piece p : pieces.get(t(duty.pid(), duty.d()))) {
                 byDay.computeIfAbsent(t(p.shift().get("areaId"), duty.d()), x -> new ArrayList<>()).addAll(p.spans());
+                if (!p.spans().isEmpty()) {
+                    dutiesByDay.computeIfAbsent(t(p.shift().get("areaId"), duty.d()), x -> new ArrayList<>())
+                            .add(p.spans());
+                }
             }
         }
         List<Map<String, Object>> rules = new ArrayList<>();
@@ -1445,11 +1454,15 @@ final class Sp5Import {
             }
             Integer[] points = pointSet.toArray(new Integer[0]);
             Map<String, List<int[]>> profiles = new LinkedHashMap<>();
+            Map<String, List<int[]>> segmentProfiles = new LinkedHashMap<>();
+            Map<String, List<int[]>> postProfiles = new LinkedHashMap<>();
             for (String code : codes) {
                 List<List<int[]>> samples = new ArrayList<>();
+                List<List<List<int[]>>> dutySamples = new ArrayList<>();
                 for (LocalDate d : days) {
                     if (dayType.apply(d).equals(code)) {
                         samples.add(byDay.getOrDefault(t(area, d), List.of()));
+                        dutySamples.add(dutiesByDay.getOrDefault(t(area, d), List.of()));
                     }
                 }
                 List<int[]> profile = new ArrayList<>();
@@ -1472,7 +1485,10 @@ final class Sp5Import {
                         profile.add(new int[] { a, b, Demand.medianUp(counts), hi });
                     }
                 }
-                profiles.put(code, profile);
+                segmentProfiles.put(code, profile);
+                List<int[]> posts = own || wholeMinimum ? Demand.postMinima(profile, dutySamples) : profile;
+                postProfiles.put(code, posts);
+                profiles.put(code, wholeMinimum ? posts : profile);
             }
             Map<List<Object>, List<String>> groups = new LinkedHashMap<>();
             for (String code : codes) {
@@ -1494,6 +1510,11 @@ final class Sp5Import {
             }
             if (!own) {
                 continue;
+            }
+            Sp5Export.DemandMinimum minimum = demandMinimum(area, codes, segmentProfiles, postProfiles);
+            demandMinimum.add(minimum);
+            if (wholeMinimum) {
+                warn(minimumHours(minimum));
             }
             List<String> peaks = new ArrayList<>();
             for (int i = 0; i < codes.size(); i++) {
@@ -1533,11 +1554,61 @@ final class Sp5Import {
         }
         if (demandSource.equals("history")) {
             warn("Bedarf aus der Historie: Median je Bereich und Tagestyp über die " + historyMonths
-                    + " Monate davor");
+                    + " Monate davor" + (wholeMinimum
+                            ? "; Mindestbedarf je Dienstplatz nur, wo dessen Dienste ihn an der Hälfte der Tage"
+                                    + " als Ganzes deckten" : ""));
         } else {
             warn("Bedarf aus SP5 (5SHDEM, 5SPDEM); die Historie nur zum Vergleich");
         }
         return rules;
+    }
+
+    /**
+     * Dispofold only: the minimum of an area over its day types (one day each) from the segments and per post of duties
+     * ({@link Demand#postMinima}), and where a minimum falls to 0.
+     */
+    static Sp5Export.DemandMinimum demandMinimum(String area, List<String> codes, Map<String, List<int[]>> segments,
+            Map<String, List<int[]>> posts) {
+        long before = 0;
+        long after = 0;
+        List<Sp5Export.DayMinimum> dayTypes = new ArrayList<>();
+        List<Sp5Export.Fallen> zero = new ArrayList<>();
+        for (String code : codes) {
+            List<int[]> s = segments.get(code);
+            List<int[]> p = posts.get(code);
+            long dayBefore = 0;
+            long dayAfter = 0;
+            int[] open = null;
+            for (int i = 0; i < s.size(); i++) {
+                dayBefore += (long) (s.get(i)[1] - s.get(i)[0]) * s.get(i)[2];
+                dayAfter += (long) (p.get(i)[1] - p.get(i)[0]) * p.get(i)[2];
+                boolean fell = s.get(i)[2] > 0 && p.get(i)[2] == 0;
+                if (fell && open != null && open[1] == s.get(i)[0]) {
+                    open[1] = s.get(i)[1];
+                } else if (fell) {
+                    if (open != null) {
+                        zero.add(new Sp5Export.Fallen(code, TimeUtil.hhmm(open[0]), TimeUtil.hhmm(open[1])));
+                    }
+                    open = new int[] { s.get(i)[0], s.get(i)[1] };
+                }
+            }
+            if (open != null) {
+                zero.add(new Sp5Export.Fallen(code, TimeUtil.hhmm(open[0]), TimeUtil.hhmm(open[1])));
+            }
+            dayTypes.add(new Sp5Export.DayMinimum(code, dayBefore, dayAfter));
+            before += dayBefore;
+            after += dayAfter;
+        }
+        return new Sp5Export.DemandMinimum(area, before, after, dayTypes, zero);
+    }
+
+    /** The import's line on a {@link #demandMinimum}: person hours both ways and where a minimum falls to 0. */
+    static String minimumHours(Sp5Export.DemandMinimum m) {
+        List<String> zero = m.fellToZero().stream().map(f -> f.dayType() + " " + f.from() + "-" + f.to()).toList();
+        return "Mindestbedarf aus der Historie im Bereich " + m.areaId() + " über die Tagestypen (je ein Tag): "
+                + (m.minutesSegment() + 30) / 60 + " Personenstunden je Abschnitt, " + (m.minutesPost() + 30) / 60
+                + " je Dienstplatz; "
+                + (zero.isEmpty() ? "nirgends auf 0" : "auf 0 gefallen (zu prüfen): " + String.join(", ", zero));
     }
 
     /** The peak of a profile column (2: median, 3: max) over a calendar day with the night of the day before. */

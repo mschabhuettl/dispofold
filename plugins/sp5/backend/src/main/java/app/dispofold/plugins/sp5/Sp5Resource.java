@@ -84,8 +84,8 @@ public class Sp5Resource {
             JsonNode stored = plugin.settings().get("options");
             ObjectNode options = body.has("options") ? (ObjectNode) body.get("options")
                     : ((ObjectNode) body).putObject("options");
-            for (String k : new String[] { "areaSource", "historyAreaDuties", "demandMax", "newAreaMonths",
-                    "newAreaDemand", "recentMonths" }) {
+            for (String k : new String[] { "areaSource", "historyAreaDuties", "demandMax", "demandMin",
+                    "newAreaMonths", "newAreaDemand", "recentMonths" }) {
                 if (!options.has(k)) {
                     options.set(k, stored.get(k));
                 }
@@ -145,6 +145,9 @@ public class Sp5Resource {
         // nor this: an absence with a time span (5ABSEN INTERVAL) in the months is no absence; sp5_export.py takes it as
         // a whole-day absence, so the absences and the warnings differ when the count is not 0
         question.put("skipTimeSpans", request.skipTimeSpans());
+        // nor this: the minimum of the demand from the history only where duties covered it as a whole on at least
+        // half of the days; sp5_export.py takes the median of each segment on its own, so the demand differs
+        question.put("wholeMinimum", request.wholeMinimum());
         question.put("timeSpanAbsences", result.timeSpanAbsences());
         question.set("newAreas", mapper.valueToTree(result.newAreas().stream().map(Sp5Export.NewArea::areaId)
                 .toList()));
