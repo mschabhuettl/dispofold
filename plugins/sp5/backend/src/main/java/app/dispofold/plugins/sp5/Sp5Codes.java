@@ -146,16 +146,16 @@ final class Sp5Codes {
 
     /**
      * What the duties per month say: a month is planned with at least half the duties of the median of the last 12
-     * months with duties up to {@code today} (of the later ones when none is that early: ahead), so a month begun, a
-     * few duties entered ahead or a stray date are no plan, and a past when the site was larger does not count; fewer
-     * than 3 months to measure by give no median (0) and no month planned. The next open month is the one after the
-     * last planned one, null without one.
+     * months with duties up to {@code today} (of the last 12 with duties, the later ones too, when fewer than 3 are
+     * that early: ahead), so a month begun, a few duties entered ahead or a stray date are no plan, and a past when the
+     * site was larger does not count; fewer than 3 months with duties in all give no median (0) and no month planned.
+     * The next open month is the one after the last planned one, null without one.
      */
     static Map<String, Object> monthsOf(Map<String, Integer> duties, java.time.YearMonth today) {
         Map<String, Integer> months = new java.util.TreeMap<>(duties);
         List<Integer> recent = new ArrayList<>(months.entrySet().stream()
                 .filter(e -> e.getValue() > 0 && e.getKey().compareTo(today.toString()) <= 0).map(Map.Entry::getValue).toList());
-        boolean ahead = recent.isEmpty();
+        boolean ahead = recent.size() < 3;
         if (ahead) {
             recent = new ArrayList<>(months.values().stream().filter(n -> n > 0).toList());
         }

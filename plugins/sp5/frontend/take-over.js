@@ -6,7 +6,7 @@
 // after Einlesen (the server says the run is no longer current) ask to read again first.
 import { addMonths, disclosure, folderPicker, guarded, h, info, monthLabel, t } from '../../../frontend/src/lib/plugin-api.js';
 import * as compare from './compare.js';
-import { blockerItems, emptyHistoryOf, firstItems, folderList, isObject, monthNote, nearToday, noDemandWhy, previousMonthText, proposalCount, sectionList, splitWarnings, takeEvery,
+import { blockerItems, dispofoldPlanned, emptyHistoryOf, firstItems, folderList, isObject, monthNote, nearToday, noDemandWhy, previousMonthText, proposalCount, sectionList, splitWarnings, takeEvery,
   unmatched, unmatchedText } from './model.js';
 import * as report from './report.js';
 import { saving } from './expert.js';
@@ -18,15 +18,16 @@ const MORE_COUNTS = ['duties', 'demandRules', 'reportRows', 'corrections'];
 
 /**
  * The first month to offer: the months of the last run; else the month after the last one closed in Dispofold, said as
- * proposed when the folder's next open month (nextOpen) is that very month and near today (clear only then); else the
- * current month.
+ * proposed when the folder's next open month (nextOpen) is that very month, near today and not planned in Dispofold
+ * already (clear only then); else the current month.
  */
 export function startMonths(last, months, current, nextOpen = null, today = current) {
   if (last?.request?.month) return { month: last.request.month, to: last.request.to ?? '' };
   const closed = (months ?? []).filter((m) => m.status === 'CLOSED').map((m) => m.month).sort();
   if (!closed.length) return { month: current, to: '' };
   const after = addMonths(closed.at(-1), 1);
-  return nextOpen === after && nearToday(after, today) ? { month: after, to: '', proposed: true } : { month: after, to: '' };
+  return nextOpen === after && nearToday(after, today) && !dispofoldPlanned(months).includes(after)
+    ? { month: after, to: '', proposed: true } : { month: after, to: '' };
 }
 
 /** Whether a run was made with these options; else Übernehmen waits for a new Einlesen. */

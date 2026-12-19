@@ -117,7 +117,8 @@ export function monthNote(month, folder, today, known = []) {
   const months = folder?.months ?? {};
   const planned = folder?.planned ?? [];
   const duties = months[month] ?? 0;
-  const isPlanned = planned.includes(month);
+  // without a median (too few months with duties) a month with duties is said with its count all the same
+  const isPlanned = planned.includes(month) || (!folder?.median && duties > 0);
   const past = month < today;
   const before = addMonths(month, -1);
   const label = monthLabel(month);
