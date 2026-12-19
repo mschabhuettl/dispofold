@@ -422,7 +422,7 @@ export default async function run({ base, browser, check, shots }) {
       : !listed?.includes('Mindestbedarf'), listed);
     check(`never "in Ordnung" with a blocker: ${JSON.stringify(options)}`, !(await text(page, '#sp5-report-verdict'))?.includes('in Ordnung'));
     if (expected) {
-      // on the step Ergebnis already: its blocker's link goes to the note of the result and focuses it
+      // in the short form, the note of the result on the same page: the blocker's link focuses it
       await page.click('#take-over-blockers li:has-text("Mindestbedarf") a');
       await page.waitForFunction(() => document.activeElement?.id === 'sp5-no-demand', null, { timeout: 5000 }).catch(() => {});
       // the address stays the short form's (a reload shows the same page); a click with Ctrl is left to the browser
@@ -450,7 +450,7 @@ export default async function run({ base, browser, check, shots }) {
     const empty = options.historyMonths === 15 ? await text(page, '#sp5-no-demand-empty') : null;
     check(`the months of the history without duties in the folder named only where there are any: ${JSON.stringify(options)}`, options.historyMonths === 15
       ? empty === 'Die Historie enthält 12 Monate ohne Dienste im Ordner (Oktober 2025, November 2025, Dezember 2025, Jänner 2026, Februar 2026, '
-        + 'März 2026, April 2026, Mai 2026, Juni 2026, Juli 2026, August 2026, September 2026). Jeder solche Monat zählt mit Tagen, an denen niemand eingeteilt war. '
+        + 'März 2026, April 2026, Mai 2026, Juni 2026, Juli 2026, August 2026, September 2026). Jeder solche Monat zählt mit Tagen, an denen niemand eingeteilt war; ein Monat, der nur über Zyklen geplant ist, zählt mit deren Diensten. '
         + 'Dann „Monate Historie“ kürzen oder einen späteren ersten Planungsmonat wählen.'
         && (await page.getAttribute('#sp5-no-demand-empty a', 'href')) === '#/fachleute/einlesen/historyMonths'
       : await page.locator('#sp5-no-demand-empty').count() === 0, empty);
@@ -537,11 +537,32 @@ export default async function run({ base, browser, check, shots }) {
     // January 2027 has a plan in Dispofold since the import above: what a second import does to it
     await dated.selectOption('#sp5-run-month', MONTH);
     check('a month planned in Dispofold: what a second import does', (await note()) === 'Jänner 2027 ist in Dispofold schon geplant. Ein zweites '
-      + 'Übernehmen ersetzt seine Eingaben (Abwesenheiten, Wünsche, Vorgaben, Dienste vom Vortag); von Hand eingetragene gehen verloren, auch mit '
+      + 'Übernehmen ersetzt seine Eingaben (Abwesenheiten, Wünsche, Vorgaben, Vormonatsdienste); von Hand eingetragene gehen verloren, auch mit '
       + '„Änderungen aus Dispofold behalten“. Der Plan bleibt und wird neu bewertet; Zellen, deren Vorgabe wegfällt, sind nicht mehr fixiert, und '
       + 'Zellen von Personen und Schichten, die es nicht mehr gibt, fallen weg.', await note());
     check('the note is announced when it changes', (await dated.getAttribute('#sp5-month-note', 'aria-live')) === 'polite');
     await dated.context().close();
+    // no run yet (answered so for this page only): the month after the last one closed in Dispofold, said as proposed
+    // when the folder's next open month is the same; a month closed long ago starts the field there, and the months
+    // from the month before today's to 12 months after it stay choosable
+    const fresh = await session('planung', '2026-12-15T12:00:00');
+    let closed = '2026-12';
+    await fresh.route('**/api/plugins/sp5/lauf', (r) => r.fulfill({ status: 404, contentType: 'application/json',
+      body: JSON.stringify({ code: 'plugin.sp5.noRun', message: 'Noch kein Lauf' }) }));
+    await fresh.route('**/api/months', (r) => r.fulfill({ json: [{ month: closed, hasPeriod: true, status: 'CLOSED', score: null }] }));
+    await open(fresh, T, '#sp5-run-month');
+    await fresh.waitForSelector('#sp5-month-proposed').catch(() => {});
+    check('no run yet: the month after the last closed one proposed where the folder agrees', await fresh.inputValue('#sp5-run-month') === '2027-01'
+      && (await text(fresh, '#sp5-month-proposed')) === 'Vorbelegt ist Jänner 2027, der Monat nach dem letzten in Dispofold abgeschlossenen und dem '
+        + 'letzten im Ordner geplanten.', await text(fresh, '#sp5-month-folder'));
+    closed = '2024-06';
+    await open(fresh, T, '#sp5-run-month');
+    await fresh.waitForSelector('#sp5-month-folder:not([hidden])');
+    const offered = await fresh.$$eval('#sp5-run-month option', (o) => o.map((x) => x.value));
+    check('a month closed long ago: the field starts after it, today\'s months still choosable, nothing proposed',
+      await fresh.inputValue('#sp5-run-month') === '2024-07' && offered.includes('2025-07') && offered.includes('2026-11') && offered.includes('2027-12')
+        && await fresh.locator('#sp5-month-proposed').count() === 0, offered.join(' '));
+    await fresh.context().close();
   }
 
   // ---- a month before the first planning month not planned in the folder: named in the result, with the month to choose ----

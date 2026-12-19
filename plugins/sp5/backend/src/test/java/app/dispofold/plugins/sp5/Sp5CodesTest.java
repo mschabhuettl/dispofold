@@ -135,6 +135,16 @@ class Sp5CodesTest {
         Map<String, Object> later = Sp5Codes.monthsOf(months("2027-02", 50, 50, 50), TODAY);
         assertThat(later.get("ahead")).isEqualTo(true);
         assertThat(later.get("median")).isEqualTo(50L);
+        // fewer than three up to today but more with the later ones: measured by all of them, the later ones too
+        for (Map<String, Integer> some : List.of(months("2026-11", 800, 812, 800, 790), months("2026-12", 812, 800, 790, 805))) {
+            Map<String, Object> folder = Sp5Codes.monthsOf(some, TODAY);
+            assertThat(folder.get("ahead")).isEqualTo(true);
+            assertThat((Long) folder.get("median")).isBetween(790L, 812L);
+            assertThat(folder.get("planned")).asInstanceOf(InstanceOfAssertFactories.LIST).containsAll(some.keySet());
+            // so the month before a first planning month after them is named again in the result
+            assertThat(Sp5Runs.previousMonth(folder, YearMonth.parse((String) folder.get("nextOpen")).plusMonths(1)))
+                    .containsEntry("month", folder.get("nextOpen")).containsEntry("duties", 0);
+        }
     }
 
     @Test
