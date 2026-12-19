@@ -1961,6 +1961,7 @@ final class Sp5Import {
             List<?> x = (List<?>) pd;
             compRest.add(t(x.get(0), x.get(1).toString().substring(0, 7)), 1);
         }
+        Map<Object, Integer> absenceMinutes = skipTimeSpans ? absenceMinutes(start, end2, holidayDates) : Map.of();
         List<Map<String, Object>> result = new ArrayList<>();
         for (int k = historyMonths; k > 0; k--) {
             int kk = k;
@@ -1990,7 +1991,43 @@ final class Sp5Import {
                 h.put("compRestBalanceAfter", null);
                 h.put("compRestUsed", compRest.n(t(pid, m)));
                 h.put("compRestEarned", c[5]);
+                if (skipTimeSpans) {
+                    // rounded as the month closing rounds its key figures
+                    h.put("absenceHours", Math.round(absenceMinutes.getOrDefault(t(pid, m), 0) / 60.0 * 100) / 100.0);
+                }
                 result.add(h);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Dispofold only (with {@link #skipTimeSpans}): the minutes credited by the absences per (person id, month) in
+     * [start, end], as a month closing credits them: the absences of {@link #absences()} (whole days, the first of a
+     * day, within the employment) of a type that lowers the target, on workdays (Monday to Friday, no public holiday)
+     * with weekly hours / 5.
+     */
+    Map<Object, Integer> absenceMinutes(LocalDate start, LocalDate end, Set<String> holidayDates) throws Sp5Error {
+        Map<Object, Integer> result = new HashMap<>();
+        Set<Object> seen = new HashSet<>();
+        for (Map<String, Object> a : actual("5ABSEN")) {
+            Map<String, Object> person = personBySp5.get(k(a.get("EMPLOYEEID")));
+            Map<String, Object> kind = absenceBySp5.get(k(a.get("LEAVETYPID")));
+            LocalDate day = TimeUtil.parseDate(a.get("DATE"));
+            if (person == null || kind == null || day == null || day.isBefore(start) || day.isAfter(end)
+                    || Py.truthy(a.get("INTERVAL"))) {
+                continue;
+            }
+            String pid = (String) person.get("id");
+            LocalDate[] se = employment.get(pid);
+            if ((se[0] != null && day.isBefore(se[0])) || (se[1] != null && day.isAfter(se[1]))
+                    || !seen.add(t(pid, day.toString()))) {
+                continue;
+            }
+            if (Py.truthy(kind.get("reducesTarget")) && TimeUtil.weekday(day) < 5
+                    && !holidayDates.contains(day.toString())) {
+                int credit = (int) Math.round(((Number) person.get("weeklyHours")).doubleValue() / 5 * 60);
+                result.merge(t(pid, day.toString().substring(0, 7)), credit, Integer::sum);
             }
         }
         return result;

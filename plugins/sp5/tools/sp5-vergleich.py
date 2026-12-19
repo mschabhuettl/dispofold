@@ -42,7 +42,7 @@ SCHEMA_KEYS = {
     "reducesTarget", "compensatoryRest", "creditsHours", "periods", "month", "absences", "typeCode", "wishes",
     "fixed", "previousDuties", "history", "appliedCorrections", "exclude", "categories", "duties", "hours",
     "nightDuties", "weekendDuties", "holidayDuties", "sundays", "freeSundays", "unpopular", "compRestEarned",
-    "compRestUsed", "hoursAccountAfter", "compRestBalanceAfter", "wishesMet", "type", "half",
+    "compRestUsed", "hoursAccountAfter", "compRestBalanceAfter", "wishesMet", "type", "half", "absenceHours",
 }
 WARNING = "Warnung: "
 SECTIONS = {"areas": "Bereiche", "shifts": "Schichten", "groups": "Gruppen", "compensatoryRest": "Ersatzruhe"}
