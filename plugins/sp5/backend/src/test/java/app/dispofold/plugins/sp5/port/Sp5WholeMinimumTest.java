@@ -1,0 +1,75 @@
+package app.dispofold.plugins.sp5.port;
+
+import static app.dispofold.plugins.sp5.port.TestTables.c;
+import static app.dispofold.plugins.sp5.port.TestTables.d;
+import static app.dispofold.plugins.sp5.port.TestTables.n;
+import static app.dispofold.plugins.sp5.port.TestTables.row;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** The minimum of the demand from the history only where duties covered it as a whole (Dispofold only). */
+class Sp5WholeMinimumTest {
+
+    /** The folder of Sp5ExportTest with A1 06:00-16:00 on odd and A2 08:00-18:00 on even days of December 2026. */
+    static void staggered(Path dir) throws Exception {
+        Sp5ExportTest.folder(dir);
+        List<TestTables.Field> shift = new ArrayList<>(List.of(n("ID", 11), c("NAME", 40), c("SHORTNAME", 24),
+                n("HIDE", 1), n("COLORBK", 11)));
+        for (int i = 0; i < 8; i++) {
+            shift.add(c("STARTEND" + i, 36));
+        }
+        String[][] shifts = { { "A1", "06:00-16:00" }, { "A2", "08:00-18:00" } };
+        List<Object[]> rows = new ArrayList<>();
+        for (int s = 0; s < shifts.length; s++) {
+            List<Object> r = new ArrayList<>(List.of((long) s + 1, "Dienst " + shifts[s][0], shifts[s][0], 0L, 0L));
+            for (int i = 0; i < 8; i++) {
+                r.add(Sp5ExportTest.ascii(shifts[s][1]));
+            }
+            rows.add(r.toArray());
+        }
+        TestTables.write(dir, "5SHIFT", shift, rows.toArray(new Object[0][]));
+        List<Object[]> duties = new ArrayList<>();
+        for (int day = 1; day <= 31; day++) {
+            duties.add(row((long) day, 1L, day % 2 == 1 ? 1L : 2L, String.format("2026-12-%02d", day), 0L));
+        }
+        TestTables.write(dir, "5MASHI", List.of(n("ID", 11), n("EMPLOYEEID", 11), n("SHIFTID", 11), d("DATE"),
+                n("TYPE", 11)), duties.toArray(new Object[0][]));
+    }
+
+    static Sp5Export.Request request(Path dir, boolean wholeMinimum) throws Exception {
+        return new Sp5Export.Request(dir, "2027-01", null, 1, null, null, "history", 1, 3, 3, Sp5ExportTest.mapping(),
+                null, true, "groups", 3, Sp5Export.DEMAND_MAX_P90, false, false, 0, false, false, wholeMinimum);
+    }
+
+    /** The windows of the rules of a day type: from-to min/max. */
+    @SuppressWarnings("unchecked")
+    static List<String> windows(Sp5Export.Result r, String day) {
+        return ((List<Map<String, Object>>) r.dataset().get("demand")).stream()
+                .filter(x -> x.get("date") == null && ((List<Object>) x.get("days")).contains(day))
+                .map(x -> x.get("from") + "-" + x.get("to") + " " + x.get("min") + "/" + x.get("max")).toList();
+    }
+
+    @Test
+    void staggeredDutiesGiveAMinimumOnlyWhereTheyOverlap(@TempDir Path dir) throws Exception {
+        staggered(dir);
+        // on the Mondays A1 twice and A2 twice: each segment's median is 1, together a window only 12 hours cover
+        Sp5Export.Result segments = Sp5Export.run(request(dir, false));
+        assertThat(windows(segments, "MON")).containsExactly("06:00-18:00 1/1");
+        Sp5Export.Result whole = Sp5Export.run(request(dir, true));
+        assertThat(windows(whole, "MON")).containsExactly("06:00-08:00 0/1", "08:00-16:00 1/1", "16:00-18:00 0/1");
+        // on the Tuesdays A1 three times of five: its span stays
+        assertThat(windows(whole, "TUE")).isEqualTo(windows(segments, "TUE"))
+                .containsExactly("06:00-16:00 1/1", "16:00-18:00 0/1");
+        // the command line (as sp5_export.py) takes each segment on its own
+        Sp5Export.Request plain = new Sp5Export.Request(dir, "2027-01", null, 1, null, null, "history", 1, 3, 3,
+                Sp5ExportTest.mapping(), null, true);
+        assertThat(Sp5Export.run(plain).dataset().get("demand")).isEqualTo(segments.dataset().get("demand"));
+    }
+}

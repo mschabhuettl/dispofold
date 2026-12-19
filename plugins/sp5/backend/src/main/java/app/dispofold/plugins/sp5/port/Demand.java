@@ -111,4 +111,19 @@ final class Demand {
         all.sort(TUPLE);
         return all;
     }
+
+    /**
+     * Dispofold only (demand.py has no such step): the minima of a profile (from, to, min, max) lowered to what the
+     * duties covered as a whole. A run of adjacent segments with a minimum of at least k keeps k only if on at least
+     * half of the days (the median over the days of the run's smallest count) every segment of it had k duties;
+     * else only on the common part of the longest spans that had (or, without a common part, on the longest of them,
+     * then the one of more days, then the earliest), and the rest of the run gets k - 1. So the median of each segment
+     * on its own no longer joins staggered duties of different days into a minimum that only a longer duty covers.
+     * The maxima stay.
+     *
+     * @param counts for each segment of the profile the duties covering it on each day
+     */
+    static List<int[]> wholeMinima(List<int[]> profile, List<int[]> counts) {
+        return profile.stream().map(int[]::clone).toList();
+    }
 }

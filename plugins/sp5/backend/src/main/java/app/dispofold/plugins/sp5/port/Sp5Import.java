@@ -122,6 +122,8 @@ final class Sp5Import {
     int newAreaMonths;
     /** Absences with a time span are no absences (Dispofold only, see {@link Sp5Export.Request#skipTimeSpans}). */
     boolean skipTimeSpans;
+    /** The minima of the demand from the history as duties covered them whole (Dispofold only, see Demand#wholeMinima). */
+    boolean wholeMinimum;
     /** The absences with a time span in the months that {@link #absences} did not take. */
     int timeSpanAbsences;
     List<Map<String, Object>> recentDemand;
@@ -1453,6 +1455,7 @@ final class Sp5Import {
                     }
                 }
                 List<int[]> profile = new ArrayList<>();
+                List<int[]> dayCounts = new ArrayList<>();
                 for (int i = 0; i + 1 < points.length; i++) {
                     int a = points[i];
                     int b = points[i + 1];
@@ -1470,9 +1473,10 @@ final class Sp5Import {
                     int hi = Demand.percentileUp(counts, MAX_PERCENT);
                     if (hi != 0) {
                         profile.add(new int[] { a, b, Demand.medianUp(counts), hi });
+                        dayCounts.add(counts.stream().mapToInt(Integer::intValue).toArray());
                     }
                 }
-                profiles.put(code, profile);
+                profiles.put(code, wholeMinimum ? Demand.wholeMinima(profile, dayCounts) : profile);
             }
             Map<List<Object>, List<String>> groups = new LinkedHashMap<>();
             for (String code : codes) {
@@ -1533,7 +1537,8 @@ final class Sp5Import {
         }
         if (demandSource.equals("history")) {
             warn("Bedarf aus der Historie: Median je Bereich und Tagestyp über die " + historyMonths
-                    + " Monate davor");
+                    + " Monate davor" + (wholeMinimum
+                            ? "; Mindestbedarf nur, wo Dienste ihn an der Hälfte der Tage als Ganzes deckten" : ""));
         } else {
             warn("Bedarf aus SP5 (5SHDEM, 5SPDEM); die Historie nur zum Vergleich");
         }

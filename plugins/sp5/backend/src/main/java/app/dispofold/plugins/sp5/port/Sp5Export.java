@@ -68,12 +68,26 @@ public final class Sp5Export {
      * @param newAreaDemand a new area takes its demand from those months (Dispofold only, see {@link #newAreas})
      * @param skipTimeSpans an absence with a time span (5ABSEN INTERVAL) in the months is no absence, only counted
      *        (Dispofold only, see {@link Result#timeSpanAbsences}); sp5_export.py takes it as a whole-day absence
+     * @param wholeMinimum the minimum of the demand from the history only where duties covered it as a whole on at
+     *        least half of the days (Dispofold only, see Demand#wholeMinima); sp5_export.py takes the median of each
+     *        segment on its own
      */
     public record Request(Path folder, String month, String to, int historyMonths, Integer areasFromHistory,
             Integer shiftsFromHistory, String demand, Integer mixMinDuties, int hiddenShiftsMonths, int recentMonths,
             Map<String, Object> mapping, Map<String, Object> corrections, boolean nightsFair, String areaSource,
             int historyAreaDuties, String demandMax, boolean shiftUsage, boolean dutyHistory, int newAreaMonths,
-            boolean newAreaDemand, boolean skipTimeSpans) {
+            boolean newAreaDemand, boolean skipTimeSpans, boolean wholeMinimum) {
+
+        /** The minimum of each segment of the demand on its own, as sp5_export.py. */
+        public Request(Path folder, String month, String to, int historyMonths, Integer areasFromHistory,
+                Integer shiftsFromHistory, String demand, Integer mixMinDuties, int hiddenShiftsMonths,
+                int recentMonths, Map<String, Object> mapping, Map<String, Object> corrections, boolean nightsFair,
+                String areaSource, int historyAreaDuties, String demandMax, boolean shiftUsage, boolean dutyHistory,
+                int newAreaMonths, boolean newAreaDemand, boolean skipTimeSpans) {
+            this(folder, month, to, historyMonths, areasFromHistory, shiftsFromHistory, demand, mixMinDuties,
+                    hiddenShiftsMonths, recentMonths, mapping, corrections, nightsFair, areaSource, historyAreaDuties,
+                    demandMax, shiftUsage, dutyHistory, newAreaMonths, newAreaDemand, skipTimeSpans, false);
+        }
 
         /** Absences with a time span as whole days, as sp5_export.py. */
         public Request(Path folder, String month, String to, int historyMonths, Integer areasFromHistory,
@@ -405,6 +419,7 @@ public final class Sp5Export {
         job.historyAreaDuties = q.historyAreaDuties();
         job.newAreaMonths = q.newAreaMonths();
         job.skipTimeSpans = q.skipTimeSpans();
+        job.wholeMinimum = q.wholeMinimum();
         Map<String, Object> dataset = job.run();
         List<List<Object>> rows = new ArrayList<>();
         if (q.corrections() != null) {
