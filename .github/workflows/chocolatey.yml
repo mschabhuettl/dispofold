@@ -134,3 +134,49 @@ jobs:
           if (Test-Path "$dir\dispofold.exe") { throw 'program left' }
           if (Test-Path "$dir\PACKAGE_MANAGER") { throw 'marker left' }
           if ($list -match '^dispofold ') { throw 'choco still lists the package' }
+
+  without-webview2:
+    # The community's automatic check of a package: choco install -fdvy on a Windows without WebView2 (its test
+    # machine is Windows Server 2019, which has none), as an administrator. The runner has WebView2: it is uninstalled
+    # first, and its registration, which the setup looks at, removed.
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: choco pack
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          choco pack packaging\chocolatey\dispofold.nuspec --output-directory "$env:RUNNER_TEMP\new"
+          if ($LASTEXITCODE -ne 0) { throw "choco pack exit code $LASTEXITCODE" }
+      - name: WebView2 removed
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          $id = '{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          $keys = "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\$id", "HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients\$id",
+            "HKCU:\SOFTWARE\Microsoft\EdgeUpdate\Clients\$id"
+          foreach ($k in $keys) { "${k}: [$((Get-ItemProperty $k -ErrorAction SilentlyContinue).pv)]" }
+          foreach ($s in Get-ChildItem 'C:\Program Files (x86)\Microsoft\EdgeWebView\Application\*\Installer\setup.exe' -ErrorAction SilentlyContinue) {
+            $p = Start-Process -Wait -PassThru $s.FullName -ArgumentList '--uninstall', '--msedgewebview', '--system-level', '--force-uninstall'
+            "uninstall with $($s.FullName): exit code $($p.ExitCode)"
+          }
+          foreach ($k in $keys) { if (Test-Path $k) { Remove-Item $k -Recurse -Force; "registration removed: $k" } }
+          foreach ($k in $keys) { if ((Get-ItemProperty $k -ErrorAction SilentlyContinue).pv) { throw "WebView2 still registered: $k" } }
+      - name: choco install -fdvy, as the community checks
+        timeout-minutes: 15
+        shell: pwsh
+        run: |
+          $v = ([xml](Get-Content -Raw packaging\chocolatey\dispofold.nuspec)).package.metadata.version
+          $boot = Join-Path $env:TEMP 'MicrosoftEdgeWebview2Setup.exe'
+          Remove-Item $boot -ErrorAction SilentlyContinue
+          choco install dispofold --version $v -fdvy --no-progress --source "'$env:RUNNER_TEMP\new;https://community.chocolatey.org/api/v2/'"
+          $code = $LASTEXITCODE
+          "choco install exit code $code; the setup fetched the WebView2 bootstrapper: $(Test-Path $boot)"
+          $id = '{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          "WebView2 registered now: [$((Get-ItemProperty "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\$id" -ErrorAction SilentlyContinue).pv)]"
+          if ($code -ne 0) { throw "choco install exit code $code" }
+          $exe = Join-Path $env:LOCALAPPDATA 'Dispofold\dispofold.exe'
+          if (-not (Test-Path $exe)) { throw 'no program after the install' }
