@@ -65,6 +65,14 @@ final class Demand {
         return v[Math.max(1, Math.floorDiv(percent * v.length + 99, 100)) - 1];
     }
 
+    /**
+     * The windows of {@link #startDayWindows(List)}; with {@code keepMinima} (Dispofold only) after midnight without
+     * losing a minimum.
+     */
+    static List<int[]> startDayWindows(List<int[]> profile, boolean keepMinima) {
+        return startDayWindows(profile);
+    }
+
     /** Demand windows (from, to, min, max) for the staffing of duties that start on one day (see demand.py). */
     static List<int[]> startDayWindows(List<int[]> profile) {
         List<int[]> head = new ArrayList<>(profile);

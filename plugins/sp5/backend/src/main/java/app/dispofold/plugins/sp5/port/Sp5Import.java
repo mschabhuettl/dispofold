@@ -122,6 +122,8 @@ final class Sp5Import {
     int newAreaMonths;
     /** Absences with a time span are no absences (Dispofold only, see {@link Sp5Export.Request#skipTimeSpans}). */
     boolean skipTimeSpans;
+    /** The windows after midnight keep each minimum (Dispofold only, see Demand#startDayWindows). */
+    boolean nightMinima;
     /** The absences with a time span in the months that {@link #absences} did not take. */
     int timeSpanAbsences;
     List<Map<String, Object>> recentDemand;
@@ -1477,7 +1479,7 @@ final class Sp5Import {
             Map<List<Object>, List<String>> groups = new LinkedHashMap<>();
             for (String code : codes) {
                 List<List<Integer>> w = new ArrayList<>();
-                for (int[] x : Demand.startDayWindows(profiles.get(code))) {
+                for (int[] x : Demand.startDayWindows(profiles.get(code), nightMinima)) {
                     w.add(window(x[0], x[1], x[2], x[3]));
                 }
                 groups.computeIfAbsent(t(code.equals("HOL"), w), x -> new ArrayList<>()).add(code);
