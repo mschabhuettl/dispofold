@@ -18,6 +18,7 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
+import app.dispofold.model.Absence;
 import app.dispofold.model.Dataset;
 import app.dispofold.model.Period;
 import app.dispofold.model.PersonStats;
@@ -99,23 +100,54 @@ public class Sp5HistoryAbsenceTest {
         assertThat(fromHistory(r, "2026-12")).isNotEmpty().allSatisfy((person, hours) -> assertThat(hours).isNull());
     }
 
-    @Test
-    void theImportCreditsTheAbsencesOfAHistoryMonthAsClosingThatMonthDoes(@TempDir Path dir) throws Exception {
-        // the same folder read twice: December as a history month, and December as the month to plan, analysed
-        // without duties as a month closing counts its absences
-        folder(dir);
-        Map<String, Object> imported = fromHistory(Sp5Export.run(request(dir, "2027-01", true)), "2026-12");
+    /**
+     * The absence hours per person of December 2026 as a month closing counts them: the same folder read with December
+     * as the month to plan and analysed without duties. Without EXT: the absences for duties on ignored shifts left out.
+     */
+    static Map<String, Object> closed(Path dir, boolean withExt) throws Exception {
         Dataset dataset = MAPPER.convertValue(Sp5Export.run(request(dir, "2026-12", true)).dataset(), Dataset.class);
         Period december = dataset.periods().stream().filter(p -> p.month().toString().equals("2026-12")).findFirst()
                 .orElseThrow();
-        assertThat(december.absences()).isNotEmpty();
-        List<PersonStats> stats = new TimefoldPlanningFacade().analyze(new PlanningInput(dataset, december,
-                Rules.defaults(), List.of())).people();
+        assertThat(december.absences()).anySatisfy(a -> assertThat(a.typeCode()).isEqualTo("EXT"));
+        List<Absence> absences = december.absences().stream().filter(a -> withExt || !a.typeCode().equals("EXT"))
+                .toList();
+        Period period = new Period(december.month(), absences, december.wishes(), december.fixed(),
+                december.previousDuties());
         Map<String, Object> closed = new TreeMap<>();
-        for (PersonStats s : stats) {
+        for (PersonStats s : new TimefoldPlanningFacade().analyze(new PlanningInput(dataset, period, Rules.defaults(),
+                List.of())).people()) {
             closed.put(s.personId(), s.absenceHours());
         }
-        assertThat(imported).isEqualTo(closed);
+        return closed;
+    }
+
+    @Test
+    void theImportCreditsTheAbsencesOfAHistoryMonthAsClosingThatMonthDoes(@TempDir Path dir) throws Exception {
+        folder(dir);
+        Map<String, Object> imported = fromHistory(Sp5Export.run(request(dir, "2027-01", true)), "2026-12");
+        // the absences of the folder alike; duties on ignored shifts (EXT) differ, see the next test
+        assertThat(imported).isEqualTo(closed(dir, false));
         assertThat(imported.values()).anySatisfy(hours -> assertThat((Double) hours).isPositive());
+    }
+
+    /**
+     * Known difference, issue #106 (to decide for 0.60.0): a duty on an ignored shift becomes the absence EXT in the
+     * month to plan, and a month closing counts it as absence hours; the imported history month does not. Ben (E2)
+     * works the ignored shift X2 on every third day of December: closed, his month has these workdays more.
+     */
+    @Test
+    void aDutyOnAnIgnoredShiftCountsAtAClosingButNotInTheImportedHistoryMonth(@TempDir Path dir) throws Exception {
+        folder(dir);
+        Map<String, Object> imported = fromHistory(Sp5Export.run(request(dir, "2027-01", true)), "2026-12");
+        Map<String, Object> closed = closed(dir, true);
+        Map<String, Object> withoutExt = closed(dir, false);
+        assertThat((Double) closed.get("E2")).isGreaterThan((Double) imported.get("E2"));
+        closed.forEach((person, hours) -> {
+            if (hours.equals(withoutExt.get(person))) {
+                assertThat(imported.get(person)).as(person).isEqualTo(hours);
+            } else {
+                assertThat((Double) hours).as(person).isGreaterThan((Double) imported.get(person));
+            }
+        });
     }
 }
