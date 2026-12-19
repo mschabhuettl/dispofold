@@ -1097,14 +1097,24 @@ bevorzugt, hat daran auf dem synthetischen Monat etwas geändert.
   bei mindestens 10 Diensten in der ganzen Historie; bei einer kürzeren Historie ist ein Anteil nicht aussagekräftig,
   dort zählen wie bisher nur die Längen über der längsten Klasse, die die Person hatte. Eine Änderung des Werts macht
   geplante Monate veraltet; die Pläne aus 0.58 und früher sind nach dem Update einmal veraltet.
-- **Gemessen** (0.59.0, `StaffingBenchmarkTest`, Monat mit Anteilen und Diensten der Historie, „normal“, Startwert 1,
-  Anteil 0 → 25 %; dahinter `~old` mit den alten 12-Stunden-Diensten): Dienste in einer Länge unter 25 % der
-  Dienste der Person in den letzten 4 Monaten 117 → 44 (`~old` ebenso); Dienste ab 12 Stunden für Personen mit
-  weniger als einem Viertel 12 Stunden in ihrer ganzen Historie 61 → 7 (`~old` 61 → 6). Dafür liegen mehr Dienste
-  in einer Länge, die die Person in der ganzen Historie nie hatte, 3 → 28 (`~old` 2 → 24): Eine seltene Länge kostet
-  jetzt so viel wie eine neue, und die Planung weicht nicht mehr bevorzugt auf die seltene aus. Dienste ab 12
-  Stunden im Plan 430 → 426; Stunden über dem Minimum +0,4 % → +0,3 %; Einzeldienste 63 → 71, einzelne freie Tage
-  13 → 4; mehr als die Toleranz unter dem skalierten Soll 3 → 3; ungedeckt 0 → 0 Stunden, keine Lücke.
+- **Gemessen** (0.59.0, `StaffingBenchmarkTest`, Monat mit Anteilen und Diensten der Historie, „normal“, Anteil
+  25 %, Startwert 1 / 2 / 3; „ohne Abstufung“: eine seltene Länge kostet so viel wie eine neue; zum Vergleich Anteil
+  0, Startwert 1, wie bis 0.58):
+
+  | | Anteil 0 | ohne Abstufung | mit Abstufung (0.59.0) |
+  |---|---|---|---|
+  | Dienste in einer Länge unter 25 % der Dienste der Person in den letzten 4 Monaten | 117 | 44 / 49 / 37 | 60 / 65 / 56 |
+  | Dienste in einer Länge, die die Person in der ganzen Historie nie hatte | 3 | 28 / 32 / 26 | 13 / 12 / 13 |
+  | Dienste ab 12 Stunden für Personen mit weniger als einem Viertel 12 Stunden in ihrer ganzen Historie | 61 | 7 / 4 / 3 | 26 / 17 / 12 |
+  | Einzeldienste | 63 | 71 / 93 / 85 | 87 / 84 / 69 |
+  | einzelne freie Tage | 13 | 4 / 17 / 10 | 11 / 14 / 8 |
+  | mehr als die Toleranz unter dem skalierten Soll | 3 | 3 / 4 / 10 | 7 / 5 / 2 |
+
+  Stunden über dem Minimum +0,3 bis +0,4 %, ungedeckt 0 Stunden, keine Lücke, in allen Läufen. Die Regel senkt
+  seltene Längen; die Abstufung hält dabei neue Längen nahe am Stand mit Anteil 0. Für die Dienste ab 12 Stunden bei
+  Personen mit wenig 12 Stunden verspricht sie nichts: Diese Zeile steigt mit der Abstufung gegenüber ohne sie und
+  schwankt stark mit dem Startwert. Einzeldienste, freie Tage und Soll liegen im Rahmen der
+  Streuung zwischen den Startwerten.
 - **Gemessen** (0.35.0, `StaffingBenchmarkTest`, Monat mit Anteilen und Diensten der Historie, „normal“, Startwert
   1): Der Monat des Generators hat drei Monate Historie ohne Monate; mit 4 und mit 12 ist der Plan dort derselbe.
   Sichtbar wird es mit `~old`: die Dienste jeder Person im Vormonat, und wer keine Dienste ab 12 Stunden hat, bekommt
@@ -1128,7 +1138,7 @@ bevorzugt, hat daran auf dem synthetischen Monat etwas geändert.
   Dienste von 10 Stunden und zwei von 12 hatte, bekommt 12 Stunden nur, wenn es nicht anders geht; umgekehrt ebenso,
   wer meist 12 Stunden und selten 10 arbeitet. Eine seltene Länge kostet aber nur halb so viel wie eine, die die
   Person gar nicht hatte: Ohne diese Abstufung gingen Dienste einer seltenen Länge an Personen, die sie nie hatten
-  (gemessen 3 → 28, siehe unten). Bis 0.58 war das Gewicht 100000 je Dienst; ein neuer Dienst kostet also wie bisher,
+  (gemessen 26 bis 32 statt 12 bis 13, siehe unten). Bis 0.58 war das Gewicht 100000 je Dienst; ein neuer Dienst kostet also wie bisher,
   und gespeicherte Gewichte dieser Regel werden beim Update einmal halbiert.
   Klassen: unter 8 Stunden, 8 bis unter 10, 10 bis unter 12, 12 und mehr.
 - Beide gelten ganz nur für Personen mit mindestens 10 Diensten in der ganzen Historie (ab 0.35.1; in 0.35.0 in den
