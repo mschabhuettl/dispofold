@@ -119,10 +119,12 @@ final class Sp5Codes {
     /**
      * The folder's months for the step Monat einlesen, from both duty tables (asked again only when one of them
      * changed): {months: duties per month, planned: the months planned there, median, nextOpen}, see
-     * {@link #monthsOf(Map)}. A damaged duty table gives no months: the step only proposes, Einlesen names the table.
+     * {@link #monthsOf(Map, java.time.YearMonth)}. A damaged duty table gives no months: the step only proposes,
+     * Einlesen names the table.
      */
     static Map<String, Object> monthsOf(Path folder) {
-        List<Object> key = new ArrayList<>(List.of(folder.toAbsolutePath().toString()));
+        java.time.YearMonth today = java.time.YearMonth.now();
+        List<Object> key = new ArrayList<>(List.of(folder.toAbsolutePath().toString(), today.toString()));
         for (String name : List.of("5MASHI", "5SPSHI")) {
             java.io.File f = file(folder, name);
             key.add(f == null ? List.of() : List.of(f.length(), f.lastModified()));
@@ -137,20 +139,24 @@ final class Sp5Codes {
         } catch (jakarta.ws.rs.WebApplicationException e) {
             months = new java.util.TreeMap<>();
         }
-        Map<String, Object> result = monthsOf(months);
+        Map<String, Object> result = monthsOf(months, today);
         lastMonths = Map.entry(key, result);
         return result;
     }
 
     /**
      * What the duties per month say: a month is planned with at least half the duties of the median of the last 12
-     * months with duties (so a month begun, a few duties entered ahead or a stray date are no plan, and a past when
-     * the site was larger does not count); the next open month is the one after the last planned one, null without
-     * duties.
+     * months with duties up to {@code today} (all of them when none is that early), so a month begun, a few duties
+     * entered ahead or a stray date are no plan, and a past when the site was larger does not count; the next open
+     * month is the one after the last planned one, null without duties.
      */
-    static Map<String, Object> monthsOf(Map<String, Integer> duties) {
+    static Map<String, Object> monthsOf(Map<String, Integer> duties, java.time.YearMonth today) {
         Map<String, Integer> months = new java.util.TreeMap<>(duties);
-        List<Integer> recent = new ArrayList<>(months.values().stream().filter(n -> n > 0).toList());
+        List<Integer> recent = new ArrayList<>(months.entrySet().stream()
+                .filter(e -> e.getValue() > 0 && e.getKey().compareTo(today.toString()) <= 0).map(Map.Entry::getValue).toList());
+        if (recent.isEmpty()) {
+            recent = new ArrayList<>(months.values().stream().filter(n -> n > 0).toList());
+        }
         recent = new ArrayList<>(recent.subList(Math.max(0, recent.size() - 12), recent.size()));
         long median = median(recent.stream().map(Integer::longValue).toList());
         List<String> planned = months.entrySet().stream().filter(e -> e.getValue() > 0 && planned(e.getValue(), median))

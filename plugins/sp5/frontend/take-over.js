@@ -6,7 +6,7 @@
 // after Einlesen (the server says the run is no longer current) ask to read again first.
 import { addMonths, disclosure, folderPicker, guarded, h, info, monthLabel, t } from '../../../frontend/src/lib/plugin-api.js';
 import * as compare from './compare.js';
-import { blockerItems, firstItems, isObject, monthNote, nextOpenText, noDemandWhy, previousMonthText, proposalCount, sectionList, splitWarnings, takeEvery,
+import { blockerItems, emptyHistoryOf, firstItems, isObject, monthNote, nextOpenText, noDemandWhy, previousMonthText, proposalCount, sectionList, splitWarnings, takeEvery,
   unmatched, unmatchedText } from './model.js';
 import * as report from './report.js';
 import { saving } from './expert.js';
@@ -65,8 +65,8 @@ export function blockersOf(reportData, run) {
 }
 
 /** A text with a link in the place of its {link}. */
-const linked = (key, href, label) => {
-  const [before, after] = t(key).split('{link}');
+const linked = (key, href, label, params = {}) => {
+  const [before, after] = t(key, { ...params, link: '{link}' }).split('{link}');
   return [before, h('a', { href }, label), after];
 };
 
@@ -76,16 +76,51 @@ const linked = (key, href, label) => {
  * changes the demand of all areas last.
  */
 function noDemandNote(item, run) {
-  return h('div.alert', { id: 'sp5-no-demand', role: 'note' },
-    h('p', {}, h('strong', {}, item.text)),
-    h('p', {}, noDemandWhy(run.request?.options ?? {})),
-    item.corrected?.length ? h('p', { id: 'sp5-no-demand-corrected' }, t('plugin.sp5.noDemand.why.corrected', { areas: item.corrected.join('; ') })) : '',
+  const option = (key) => linked(key, `${expertHref('einlesen')}/${item.option}`, `„${t(`plugin.sp5.option.${item.option}`)}“`);
+  const options = run.request?.options ?? {};
+  const empty = options.demand !== 'sp5' ? emptyHistoryOf(run) : null;
+  const head = [h('p', {}, h('strong', {}, item.text)), h('p', {}, noDemandWhy(options)),
+    empty ? h('p', { id: 'sp5-no-demand-empty' }, linked('plugin.sp5.noDemand.emptyHistory', `${expertHref('einlesen')}/historyMonths`,
+      t('plugin.sp5.noDemand.emptyHistoryLink'), empty)) : '',
+    item.corrected?.length ? h('p', { id: 'sp5-no-demand-corrected' }, t('plugin.sp5.noDemand.why.corrected', { areas: item.corrected.join('; ') })) : ''];
+  // no area has any: the option, which changes the demand of all areas, is the way; the others in short
+  if (item.all) {
+    return h('div.alert', { id: 'sp5-no-demand', role: 'note', tabindex: '-1' }, ...head,
+      h('p', { id: 'sp5-no-demand-option' }, option('plugin.sp5.noDemand.optionFirst')),
+      h('p', {}, t('plugin.sp5.noDemand.otherwise')),
+      h('ul', {}, h('li', {}, linked('plugin.sp5.noDemand.checkAll', expertHref('zuordnung'), t('plugin.sp5.noDemand.checkLink'))),
+        h('li', {}, linked('plugin.sp5.noDemand.demandAll', '#/stammdaten', t('plugin.sp5.noDemand.demandLink')))));
+  }
+  return h('div.alert', { id: 'sp5-no-demand', role: 'note', tabindex: '-1' }, ...head,
     h('p', {}, t('plugin.sp5.noDemand.ways')),
     h('ul', {}, h('li', {}, linked('plugin.sp5.noDemand.check', expertHref('zuordnung'), t('plugin.sp5.noDemand.checkLink'))),
       h('li', {}, t('plugin.sp5.noDemand.manual')),
       h('li', {}, linked('plugin.sp5.noDemand.demand', '#/stammdaten', t('plugin.sp5.noDemand.demandLink'))),
       h('li', {}, linked('plugin.sp5.noDemand.mapping', expertHref('zuordnung'), t('plugin.sp5.noDemand.mappingLink')))),
-    h('p', {}, linked('plugin.sp5.noDemand.option', `${expertHref('einlesen')}/${item.option}`, `„${t(`plugin.sp5.option.${item.option}`)}“`)));
+    h('p', {}, option('plugin.sp5.noDemand.option')));
+}
+
+const focusNote = (note) => {
+  note.scrollIntoView({ block: 'start' });
+  note.focus({ preventScroll: true });
+};
+
+// the blocker of areas without minimum demand links to the step Ergebnis and lands on its note: shown already, the
+// note is focused at once; else once the step has drawn it
+let toNote = false;
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', (e) => {
+    const link = e.target instanceof Element ? e.target.closest('a') : null;
+    if (!link || link.getAttribute('href') !== stepHref('ergebnis') || !link.closest('#take-over-blockers')) return;
+    const note = document.getElementById('sp5-no-demand');
+    if (!note) {
+      toNote = true;
+      return;
+    }
+    e.preventDefault();
+    if (location.hash !== stepHref('ergebnis')) history.replaceState(null, '', stepHref('ergebnis'));
+    focusNote(note);
+  });
 }
 
 const api = (ctx) => ctx.api.plugin(ID);
@@ -295,7 +330,7 @@ function renderMonth(root, ctx, next) {
         nextLine.hidden = !text;
         nextLine.textContent = text ?? '';
         const start = startMonths(last, months, ctx.month, folder?.nextOpen, thisMonth);
-        if (!touched && start.month !== fields.month.value) {
+        if (!touched && start.month !== fields.month.value && !fields.element.contains(document.activeElement)) {
           const old = fields.element;
           fields = fieldsFor(start);
           old.replaceWith(fields.element);
@@ -399,6 +434,9 @@ function renderResult(root, ctx) {
         h('ul', { id: 'sp5-unmatched' }, u.shifts.map((code) => h('li', {}, t('plugin.sp5.details.shift', { code }))),
           u.groups.map((name) => h('li', {}, t('plugin.sp5.details.group', { name })))),
         h('p', {}, h('a', { href: expertHref('zuordnung') }, t('plugin.sp5.mapping.editor')))) : ''));
+    const note = root.querySelector('#sp5-no-demand');
+    if (toNote && note) focusNote(note);
+    toNote = false;
     return undefined;
   }, (e) => root.append(problem(e)));
 }

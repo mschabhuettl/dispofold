@@ -62,6 +62,10 @@ export function previousMonthText(run) {
   return p ? t('plugin.sp5.previousMonth', { month: monthLabel(p.month), duties: p.duties, median: p.median, suggested: monthLabel(p.suggested) }) : null;
 }
 
+/** The months of the history without duties in the folder (emptyHistory of the run) for the note, or null without any. */
+export const emptyHistoryOf = (run) => (run?.emptyHistory?.length
+  ? { count: run.emptyHistory.length, months: run.emptyHistory.map(monthLabel).join(', ') } : null);
+
 /**
  * The folder's next open month (nextOpen of GET monate) as the proposal of Monat einlesen, with what is known: the
  * duties of the month before it and the median it is measured by, and the duties the month has already (partly
@@ -94,7 +98,8 @@ export function monthNote(month, folder, today) {
   const parts = [];
   if (isPlanned || past) {
     parts.push(past && isPlanned ? t('plugin.sp5.month.pastPlanned', { month: label, duties })
-      : past ? t('plugin.sp5.month.past', { month: label }) : t('plugin.sp5.month.planned', { month: label, duties }), t('plugin.sp5.month.again'));
+      : past ? t('plugin.sp5.month.past', { month: label }) : t('plugin.sp5.month.planned', { month: label, duties }),
+    t(past ? 'plugin.sp5.month.again' : 'plugin.sp5.month.againPlanned'));
   } else if (!planned.includes(before) && planned.some((m) => m < before)) {
     parts.push(t('plugin.sp5.month.beforeOpen', { month: monthLabel(before), duties: months[before] ?? 0 }));
   }
@@ -122,9 +127,9 @@ export function firstItems(report, run) {
   const without = (report.areasWithoutDemand ?? []).filter((a) => !open.some((n) => n.areaId === a.areaId));
   const noDemand = without.map((a) => a.name);
   // an area whose demand Dispofold's corrections replaced: its missing minimum is the corrections' own
-  const corrected = without.filter((a) => (report.rows ?? []).some((r) => r.pruefung === 'korrektur' && r.feld === `demand:${a.areaId}`)).map((a) => a.name);
+  const corrected = without.filter((a) => (report.rows ?? []).some((r) => r.pruefung === 'korrektur' && r.feld === `demand:${a.areaId}` && r.status !== 'ungueltig')).map((a) => a.name);
   return [
-    noDemand.length > 0 && { kind: 'noDemand', option: 'demand', areas: noDemand, corrected,
+    noDemand.length > 0 && { kind: 'noDemand', option: 'demand', areas: noDemand, corrected, all: noDemand.length >= (run?.counts?.areas ?? 0),
       text: noDemand.length >= (run?.counts?.areas ?? 0) ? t('plugin.sp5.report.first.noDemandAll')
         : t('plugin.sp5.report.first.noDemand', { count: noDemand.length, areas: noDemand.join('; ') }) },
     open.length && { kind: 'newAreas', option: 'newAreaDemand',
@@ -267,7 +272,7 @@ const AREA_LINES = [
   [/^Schichten im Bereich (.+): (\d+) Mitarbeiter mit (keinem Dienst|weniger als \d+ Diensten) in mindestens einer Schicht des Bereichs in den (\d+) Monaten davor, (\d+) Paare aus Mitarbeiter und Schicht$/,
     (x) => ({ few: x[2], pairs: x[5] }), 4, 3],
   [/^Bedarf im Bereich (.+), Spitze je Tagestyp aus der Historie\/aus SP5: (.*); (\d+) Dienste in den (\d+) Monaten davor gezählt, davon (\d+) von Mitarbeitern, die nicht übernommen werden; (\d+) nicht gezählt \(ausgeschlossene Gruppe\)$/,
-    (x) => ({ peaks: x[2], counted: x[3], notTaken: x[5], excluded: x[6] }), 4],
+    (x) => ({ peaks: x[2].replace(/\b(MON|TUE|WED|THU|FRI|SAT|SUN|HOL)\b/g, dayLabel), counted: x[3], notTaken: x[5], excluded: x[6] }), 4],
 ];
 const AREA_COLUMNS = ['area', 'worked', 'idle', 'few', 'pairs', 'peaks', 'counted', 'notTaken', 'excluded'];
 

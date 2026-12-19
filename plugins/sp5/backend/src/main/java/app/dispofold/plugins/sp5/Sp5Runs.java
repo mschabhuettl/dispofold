@@ -224,32 +224,42 @@ public class Sp5Runs {
             s.put("counts", counts);
             s.put("corrections", inputs.correctionsFile() != null);
             s.put("previousMonth", previousMonth());
+            s.put("emptyHistory", emptyHistory());
             s.put("current", current());
             return s;
         }
 
         /**
-         * The month before the first planning month when it is not planned in the folder (by the duty history of the
-         * people taken over, see {@link Sp5Runs#previousMonth(Map, YearMonth)}). Null with less than 2 months of
-         * history.
+         * The month before the first planning month when it is not planned in the folder, by the folder's months as
+         * the step Monat einlesen counts them (see {@link Sp5Runs#previousMonth(Map, YearMonth)}), whatever the
+         * months of history.
          */
         private Map<String, Object> previousMonth() {
+            return Sp5Runs.previousMonth(Sp5Codes.monthsOf(inputs.request().folder()), months().get(0));
+        }
+
+        /**
+         * The months of the history without any duty in the folder (before its first month with duties, or a gap):
+         * they count as days nobody was on duty, so they press the demand of the history down. None when the folder
+         * gives no months.
+         */
+        @SuppressWarnings("unchecked")
+        private List<String> emptyHistory() {
+            Map<String, Integer> folder = (Map<String, Integer>) Sp5Codes.monthsOf(inputs.request().folder())
+                    .get("months");
             int history = request.path("options").path("historyMonths").asInt();
             YearMonth first = months().get(0);
-            if (history < 2) {
-                return null;
+            if (folder.isEmpty()) {
+                return List.of();
             }
-            Map<YearMonth, Long> duties = new java.util.TreeMap<>();
+            List<String> empty = new java.util.ArrayList<>();
             for (int i = history; i >= 1; i--) {
-                duties.put(first.minusMonths(i), 0L);
-            }
-            for (var p : dataset.people()) {
-                if (p.dutyHistory() != null && p.dutyHistory().months() != null) {
-                    p.dutyHistory().months().forEach((m, h) -> duties.computeIfPresent(YearMonth.parse(m),
-                            (k, n) -> n + h.shifts().values().stream().mapToLong(Integer::longValue).sum()));
+                String m = first.minusMonths(i).toString();
+                if (folder.getOrDefault(m, 0) == 0) {
+                    empty.add(m);
                 }
             }
-            return Sp5Runs.previousMonth(duties, first.minusMonths(1));
+            return empty;
         }
 
         /** The areas no demand rule asks anyone for: nobody would be planned there. */
@@ -303,26 +313,24 @@ public class Sp5Runs {
     }
 
     /**
-     * The month before the first planning month ({@code before}, the last of the history) when it is not planned:
-     * fewer than half the duties of the median of the other months of the history with duties, as the step Monat
-     * einlesen counts ({@link Sp5Codes#planned}). With its duties, that median and the month to choose, the one after
-     * the last planned month of the history; null when it is planned or the history has no other duties.
+     * The month before the first planning month when it is not planned in the folder ({@code folder} as
+     * {@link Sp5Codes#monthsOf(Path)} gives it) while an earlier month is: with its duties there, the median the
+     * months are measured by and the month to choose, the one after the last planned month before it. Null
+     * otherwise.
      */
-    static Map<String, Object> previousMonth(Map<YearMonth, Long> duties, YearMonth before) {
-        long median = Sp5Codes.median(duties.entrySet().stream()
-                .filter(e -> !e.getKey().equals(before) && e.getValue() > 0).map(Map.Entry::getValue).toList());
-        long last = duties.getOrDefault(before, 0L);
-        if (median == 0 || Sp5Codes.planned(last, median)) {
+    @SuppressWarnings("unchecked")
+    static Map<String, Object> previousMonth(Map<String, Object> folder, YearMonth first) {
+        String before = first.minusMonths(1).toString();
+        List<String> planned = (List<String>) folder.get("planned");
+        String last = planned.stream().filter(x -> x.compareTo(before) < 0).reduce((a, b) -> b).orElse(null);
+        if (last == null || planned.contains(before)) {
             return null;
         }
-        YearMonth planned = new java.util.TreeMap<>(duties).entrySet().stream()
-                .filter(e -> Sp5Codes.planned(e.getValue(), median)).map(Map.Entry::getKey).reduce((a, b) -> b)
-                .orElseThrow();
         Map<String, Object> m = new LinkedHashMap<>();
-        m.put("month", before.toString());
-        m.put("duties", last);
-        m.put("median", median);
-        m.put("suggested", planned.plusMonths(1).toString());
+        m.put("month", before);
+        m.put("duties", ((Map<String, Integer>) folder.get("months")).getOrDefault(before, 0));
+        m.put("median", folder.get("median"));
+        m.put("suggested", YearMonth.parse(last).plusMonths(1).toString());
         return m;
     }
 

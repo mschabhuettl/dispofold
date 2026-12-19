@@ -67,6 +67,9 @@ class Sp5CodesTest {
     }
 
     /** Duties per month from the month {@code from} on, one count per month. */
+    /** The month the counts are measured at: the months up to it give the median. */
+    static final YearMonth TODAY = YearMonth.of(2026, 12);
+
     static Map<String, Integer> months(String from, int... duties) {
         Map<String, Integer> m = new TreeMap<>();
         for (int i = 0; i < duties.length; i++) {
@@ -76,7 +79,7 @@ class Sp5CodesTest {
     }
 
     static Object nextOpen(Map<String, Integer> months) {
-        return Sp5Codes.monthsOf(months).get("nextOpen");
+        return Sp5Codes.monthsOf(months, TODAY).get("nextOpen");
     }
 
     @Test
@@ -88,7 +91,7 @@ class Sp5CodesTest {
         // planned through December, January begun with 100 or 400 of about 812: January is open, and partly planned
         Map<String, Integer> begun = months("2026-01", 812, 812, 812, 812, 812, 812, 812, 812, 812, 812, 812, 812, 100);
         assertThat(nextOpen(begun)).isEqualTo("2027-01");
-        assertThat(Sp5Codes.monthsOf(begun).get("planned")).asInstanceOf(InstanceOfAssertFactories.LIST).hasSize(12)
+        assertThat(Sp5Codes.monthsOf(begun, TODAY).get("planned")).asInstanceOf(InstanceOfAssertFactories.LIST).hasSize(12)
                 .doesNotContain("2027-01");
         begun.put("2027-01", 400);
         assertThat(nextOpen(begun)).isEqualTo("2027-01");
@@ -107,7 +110,14 @@ class Sp5CodesTest {
         assertThat(nextOpen(small)).isEqualTo("2027-01");
         // a gap of a month: the month after the last planned one
         assertThat(nextOpen(months("2026-09", 800, 0, 800, 800))).isEqualTo("2027-01");
-        assertThat(Sp5Codes.monthsOf(begun).get("median")).isEqualTo(812L);
+        assertThat(Sp5Codes.monthsOf(begun, TODAY).get("median")).isEqualTo(812L);
+        // a few duties entered ahead in each of the next twelve months: measured by the months up to today, no plan
+        Map<String, Integer> ahead = months("2026-01", 812, 812, 812, 812, 812, 812, 812, 812, 812, 812, 812, 812);
+        ahead.putAll(months("2027-01", 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30));
+        assertThat(nextOpen(ahead)).isEqualTo("2027-01");
+        assertThat(Sp5Codes.monthsOf(ahead, TODAY).get("median")).isEqualTo(812L);
+        // only months after today: they are measured by themselves
+        assertThat(nextOpen(months("2027-02", 50, 50))).isEqualTo("2027-04");
     }
 
     @Test
@@ -126,19 +136,18 @@ class Sp5CodesTest {
     }
 
     @Test
-    void theMonthBeforeTheFirstPlanningMonthIsNamedWhenItHasLessThanHalfTheMedianOfTheHistory() {
-        Map<YearMonth, Long> duties = new TreeMap<>();
-        for (int i = 1; i <= 12; i++) {
-            duties.put(YearMonth.of(2026, i), 812L);
-        }
-        YearMonth before = YearMonth.of(2026, 12);
-        assertThat(Sp5Runs.previousMonth(duties, before)).isNull();
-        // begun with 100 of about 812: named, with November as the last planned month
-        duties.put(before, 100L);
-        assertThat(Sp5Runs.previousMonth(duties, before)).isEqualTo(Map.of("month", "2026-12", "duties", 100L,
-                "median", 812L, "suggested", "2026-12"));
-        // empty, and the months before it empty too: nothing to measure by
-        Map<YearMonth, Long> none = new TreeMap<>(Map.of(YearMonth.of(2026, 11), 0L, before, 0L));
-        assertThat(Sp5Runs.previousMonth(none, before)).isNull();
+    void theMonthBeforeTheFirstPlanningMonthIsNamedWhenItIsNotPlannedInTheFolderButAnEarlierOneIs() {
+        Map<String, Object> folder = Sp5Codes.monthsOf(
+                months("2026-01", 812, 812, 812, 812, 812, 812, 812, 812, 812, 812, 812, 812, 100), TODAY);
+        // January 2027 begun with 100 of about 812: February names it, with December as the last planned month
+        assertThat(Sp5Runs.previousMonth(folder, YearMonth.of(2027, 2))).isEqualTo(Map.of("month", "2027-01",
+                "duties", 100, "median", 812L, "suggested", "2027-01"));
+        // March: February has no duties at all
+        assertThat(Sp5Runs.previousMonth(folder, YearMonth.of(2027, 3))).isEqualTo(Map.of("month", "2027-02",
+                "duties", 0, "median", 812L, "suggested", "2027-01"));
+        // January: December is planned; a month before all planned ones and an empty folder: nothing to say
+        assertThat(Sp5Runs.previousMonth(folder, YearMonth.of(2027, 1))).isNull();
+        assertThat(Sp5Runs.previousMonth(folder, YearMonth.of(2025, 6))).isNull();
+        assertThat(Sp5Runs.previousMonth(Sp5Codes.monthsOf(new TreeMap<>(), TODAY), YearMonth.of(2027, 1))).isNull();
     }
 }
