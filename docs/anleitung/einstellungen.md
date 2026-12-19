@@ -78,9 +78,11 @@ Darunter die Ziele, jedes mit seinen Werten und einer **Wichtigkeit**:
   Historie je Schicht und je Länge, ab 0.35.0 auch je Monat (auf der Seite der Person unter **Gewohnte Schichten der
   Person**). Gewohnt ist, was die Person in den letzten Monaten vor dem Planungsmonat gearbeitet hat: **Gewohnheit aus
   den letzten … Monaten** (Standard 4, 1 bis 12). Ein Dienst auf einer Schicht, die die Person darin nicht hatte, kostet
-  (Regel **Ungewohnte Schicht**, Gewicht 30000), ein Dienst in einer Längenklasse, die sie darin nicht hatte, mehr
-  (Regel **Ungewohnte Dienstlänge**, Gewicht 100000). So bekommt etwa, wer zuletzt nur 10 Stunden gearbeitet hat, keine
-  12-Stunden-Dienste, auch wenn er vor einem Jahr welche hatte. Personen ohne diese Zahlen betrifft das nicht; mit
+  (Regel **Ungewohnte Schicht**, Gewicht 30000), ein Dienst in einer Längenklasse, die sie darin nicht oder selten
+  hatte, mehr (Regel **Ungewohnte Dienstlänge**, Gewicht 100000). Selten ist eine Länge mit weniger als 25 % der
+  Dienste der Person darin (ab 0.59.0, einstellbar von 0 bis 50 %; 0: ein Dienst macht sie gewohnt). So bekommt etwa,
+  wer zuletzt meist 10 Stunden gearbeitet hat, keine 12-Stunden-Dienste, auch wenn er vor einem Jahr welche oder
+  zuletzt einen in Vertretung hatte. Personen ohne diese Zahlen betrifft das nicht; mit
   weniger als 10 Diensten in diesen Monaten kostet nur ein Dienst, der länger ist als alle darin; ohne Dienst darin
   (etwa nach einer langen Abwesenheit) zählt die ganze Historie, ebenso nach einer Übernahme vor 0.35.0, die keine
   Monate kennt. Die Dienste schreibt nur die Übernahme: Am besten vor jedem Planungsmonat neu einlesen und übernehmen,

@@ -3,6 +3,15 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## Unveröffentlicht
+
+**Gewohnte Dienstlänge erst ab einem Anteil.** Die Regel **Ungewohnte Dienstlänge** zählt eine Längenklasse jetzt nur
+als gewohnt, wenn mindestens 25 % der Dienste der Person in den letzten Monaten darin lagen. Bisher genügte ein
+einziger Dienst, etwa ein 12-Stunden-Dienst in Vertretung bei einer Kraft mit 10-Stunden-Diensten. Der Anteil ist in
+den Regeln einstellbar (`usualLengthPercent`, 0 bis 50 %; 0 zählt wie bisher). Bei weniger als 10 Diensten in der
+ganzen Historie bleibt es wie bisher. Von Hand ist jede Länge weiter möglich. **Geändert:** Geplante Monate sind nach
+dem Update einmal veraltet, weil die Regel anders zählt.
+
 ## 0.58.0 (2026-12-17)
 
 **Desktop: Ausgabe und Datenordner.** Unter Einstellungen > Updates steht jetzt unter „Dieses Programm“, welche

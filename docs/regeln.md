@@ -596,7 +596,7 @@ der Erklärung je Person.
 | `shiftMix` | Gewohnte Verteilung | quadrierte Abweichung in Zehntel-Diensten je Kategorie und Bereich, siehe unten | 25 |
 | `usualShifts` | Gewohnte Schichten | je Dienst auf einer seltenen Schicht, 1 bis 100 nach Seltenheit, siehe unten | 300 |
 | `personShifts` | Ungewohnte Schicht | je Dienst auf einer Schicht, die die Person in den letzten Monaten der Historie nicht hatte, siehe unten | 30000 |
-| `personLengths` | Ungewohnte Dienstlänge | je Dienst in einer Längenklasse, die die Person in den letzten Monaten der Historie nicht hatte, siehe unten | 100000 |
+| `personLengths` | Ungewohnte Dienstlänge | je Dienst in einer Längenklasse mit weniger als 25 % der Dienste der Person in den letzten Monaten der Historie, siehe unten | 100000 |
 | `family` | Familienregel | je Dienst gegen die Regel | 800 |
 | `onRequest` | Dienst, der nur von Hand geht, von Hand gesetzt | je solchem Dienst; Gewicht fest, nicht einstellbar | 1000 |
 
@@ -1092,6 +1092,11 @@ bevorzugt, hat daran auf dem synthetischen Monat etwas geändert.
   macht geplante Monate veraltet. Die Monate zählen vom Planungsmonat zurück, die Dienste schreibt nur ein Einlesen
   (der Monatsabschluss nicht): Wer weiter vorausplant, ohne neu einzulesen, hat weniger gezählte Monate, und ohne
   Dienst darin gilt wieder die ganze Historie. Am besten vor jedem Planungsmonat neu einlesen.
+- **Anteil einer gewohnten Länge** (`usualLengthPercent`, ab 0.59.0, Standard 25 %, 0 bis 50): Eine Längenklasse ist
+  für die Person gewohnt, wenn mindestens dieser Anteil ihrer Dienste in den gezählten Monaten darin lag. Gilt nur
+  bei mindestens 10 Diensten in der ganzen Historie; bei einer kürzeren Historie ist ein Anteil nicht aussagekräftig,
+  dort zählen wie bisher nur die Längen über der längsten Klasse, die die Person hatte. Eine Änderung des Werts macht
+  geplante Monate veraltet; die Pläne aus 0.58 und früher sind nach dem Update einmal veraltet.
 - **Gemessen** (0.35.0, `StaffingBenchmarkTest`, Monat mit Anteilen und Diensten der Historie, „normal“, Startwert
   1): Der Monat des Generators hat drei Monate Historie ohne Monate; mit 4 und mit 12 ist der Plan dort derselbe.
   Sichtbar wird es mit `~old`: die Dienste jeder Person im Vormonat, und wer keine Dienste ab 12 Stunden hat, bekommt
@@ -1109,7 +1114,11 @@ bevorzugt, hat daran auf dem synthetischen Monat etwas geändert.
   gezählten Monaten nicht hatte. Nur Schichten mit einem Anteil in der Historie zählen; eine Schicht, die nach dem Einlesen
   von Hand dazukam, ist für niemanden ungewohnt.
 - **Regel** `personLengths` (Ungewohnte Dienstlänge, Gewicht 100000): je Dienst in einer Längenklasse, die die Person
-  in den gezählten Monaten nicht hatte. Klassen: unter 8 Stunden, 8 bis unter 10, 10 bis unter 12, 12 und mehr.
+  in den gezählten Monaten nicht hatte oder in der weniger als `usualLengthPercent` ihrer Dienste darin lagen (ab
+  0.59.0, Standard 25 %, 0 bis 50; 0: ein Dienst macht die Länge gewohnt, wie bis 0.58). Ein einzelner Dienst in
+  Vertretung macht eine Länge also nicht mehr gewohnt: Wer zuletzt 30 Dienste von 10 Stunden und zwei von 12 hatte,
+  bekommt 12 Stunden nur, wenn es nicht anders geht; umgekehrt ebenso, wer meist 12 Stunden und selten 10 arbeitet.
+  Klassen: unter 8 Stunden, 8 bis unter 10, 10 bis unter 12, 12 und mehr.
 - Beide gelten ganz nur für Personen mit mindestens 10 Diensten in der ganzen Historie (ab 0.35.1; in 0.35.0 in den
   gezählten Monaten); mit weniger (etwa nach einem Eintritt) wäre alles ungewohnt. Ab 10 Diensten in der ganzen
   Historie kommen Schichten und Längen aus den gezählten Monaten, auch wenn darin weniger als 10 liegen (Teilzeit,
