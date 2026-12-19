@@ -274,6 +274,11 @@ Der Release-Workflow macht dann:
    erneuten Lauf des Setups, Selbsttest des Programms, `choco uninstall` und was übrig bleibt. Hochgeladen
    (`choco push`) wird das Paket nicht automatisch: Das Einreichen macht die Betreuung des Releases von Hand. Seit
    0.58.0 ist das Paket eingereicht (Stand: in der Moderation); dazu ist sonst nichts zu tun.
+   Die Community nimmt eine neuere Version erst an, wenn die erste Version eines neuen Pakets freigegeben ist: Der
+   Server lehnt sie sonst mit 403 ab (ohne Text). Eine Korrektur während der Moderation geht als erneuter Push
+   derselben Version. Das Paket hängt von `webview2-runtime` ab (ohne WebView2 bricht das stille Setup mit Exit-Code 2
+   ab, zum Beispiel auf Windows Server); die CI prüft, dass die Abhängigkeit auch in dem Paket bleibt, das
+   `update.sh` erzeugt.
 
 ### Probelauf
 
