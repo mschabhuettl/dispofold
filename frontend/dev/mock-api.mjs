@@ -691,7 +691,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
       const folded = foldDataset(dataset);
       if (role !== 'planner') {
         return json({ ...folded, revision: masterRevision, periods: [], restrictions: [], changedSinceImport, people: folded.people.map((p) => ({ ...p, familyRules: [], hoursAccount: null,
-          compRestBalance: null, shiftMix: null, externalId: null, areaSources: undefined, areaStates: undefined, dutyHistory: undefined })) });
+          compRestBalance: null, shiftMix: null, externalId: null, areaSources: undefined, areaStates: undefined, dutyHistory: undefined, usualLengths: undefined })) });
       }
       return json({ ...folded, revision: masterRevision, periods: [], changedSinceImport });
     }
@@ -708,6 +708,18 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
         p.areaIds = [...areas];
         setStates(view, p.id, areas, row.areaStates ?? {});
       }
+      changedSinceImport = true;
+      return json({ revision: ++masterRevision, key: String(body.length) });
+    }
+    if (a === 'dataset' && b === 'usual-lengths' && method === 'PUT') {
+      if (!Array.isArray(body)) return err(400, 'Übliche Dienstlängen im falschen Format', 'masterdata.format');
+      const people = body.map((row) => dataset.people.find((x) => x.id === row.personId));
+      const missing = body.find((row, n) => !people[n]);
+      if (missing) return err(404, `Person ${missing.personId} nicht gefunden`, 'masterdata.unknown');
+      body.forEach((row, n) => {
+        if (row.usualLengths?.length) people[n].usualLengths = [...row.usualLengths];
+        else delete people[n].usualLengths;
+      });
       changedSinceImport = true;
       return json({ revision: ++masterRevision, key: String(body.length) });
     }
@@ -754,6 +766,8 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
       // where the areas come from: only an import writes it
       delete item.areaSources;
       if (dataset.people[i].areaSources) item.areaSources = dataset.people[i].areaSources;
+      // the usual lengths: a body without them keeps the old ones
+      if (!('usualLengths' in body) && dataset.people[i].usualLengths) item.usualLengths = dataset.people[i].usualLengths;
       // the states of the areas: stored as restrictions; a body without them keeps the old ones
       const view = foldDataset(dataset);
       const states = 'areaStates' in body ? body.areaStates ?? {} : view.people.find((p) => p.id === c).areaStates ?? {};
