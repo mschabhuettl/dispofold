@@ -1,7 +1,7 @@
 # Schichtplaner 5: Bericht
 
 Der aufklappbare Abschnitt **Bericht** im Schritt [Ergebnis](plugin-sp5-uebersicht.md#ergebnis) unter
-**Daten übernehmen** zeigt den Bericht und die Warnungen des letzten
+**Daten übernehmen** zeigt den Bericht und die Meldungen des letzten
 Einlesens. Früher war das die Seite **Bericht**; sie führt jetzt dorthin. Der Bericht enthält keine Namen, nur Personen-Ids (`E` und die Id aus
 Schichtplaner 5, wie in Dispofold), Bereichs- und Schicht-Codes und Zahlen.
 
@@ -9,8 +9,8 @@ Schichtplaner 5, wie in Dispofold), Bereichs- und Schicht-Codes und Zahlen.
 
 Was die Planung blockiert, nennt der Schritt Ergebnis über dem Haken **Trotzdem weiter** (in der Kurzform über
 **Trotzdem übernehmen**), je Punkt mit einem Link:
-Bereiche ohne Mindestbedarf (dort würde niemand eingeteilt, etwa weil die Historie zu kurz ist; der Link öffnet im
-Schritt Monat einlesen die Option **Bedarf**, ohne Historie die Option **Monate Historie**), neue Bereiche, für die nur
+Bereiche ohne Mindestbedarf, beim Namen (dort würde niemand eingeteilt; der Link führt zum Schritt Ergebnis, dessen
+Kasten oben den Grund und die Wege nennt, siehe [Bereiche ohne Mindestbedarf](plugin-sp5-uebersicht.md#bereiche-ohne-mindestbedarf)), neue Bereiche, für die nur
 die letzten Monate der Historie einen Mindestbedarf geben (der Link öffnet die Option **Bedarf neuer Bereiche aus den
 letzten Monaten**), und Schichten mit Diensten ohne Regel (ihre Dienste fehlen im Plan, bis die Zuordnung sie trifft;
 der Link führt zum Schritt Zuordnung). Neue Bereiche (ab 0.32.0, siehe [Übernahme aus Schichtplaner 5](plugin-sp5-sp5.md))
@@ -19,9 +19,11 @@ stehen dort mit ihren Wochentagen, etwa „1 neuer Bereich mit Diensten erst sei
 
 Über dem Ergebnis steht „Zuerst ansehen:“ mit dem Übrigen: Zeilen mit rotem Hinweis (eine ungültige Korrektur oder eine
 fehlende Person) und neue Bereiche, deren Bedarf aus den letzten Monaten kommt („Bedarf aus den Diensten seit 3 Monaten
-für 1 neuen Bereich: …“), danach die Warnungen. Solange etwas blockiert, heißt es nie, dass alles in Ordnung ist. Gibt
+für 1 neuen Bereich: …“), danach die Zahl der Meldungen unter **Zu prüfen**. Solange etwas blockiert, heißt es nie, dass alles in Ordnung ist. Gibt
 es nichts davon, heißt es „Der Lauf sieht in Ordnung aus“. Der Abschnitt **Neue Bereiche** über der Suche listet die
-neuen Bereiche; in der CSV-Datei stehen sie nicht.
+neuen Bereiche, der Abschnitt **Bereiche ohne Mindestbedarf** alle Bereiche ohne Mindestbedarf (neue auch) mit der Zahl
+ihrer Dienste in der Historie: 0 heißt, dort war nie jemand im Dienst, eine kleine Zahl, selten (ohne Historie steht
+„–“). In der CSV-Datei stehen beide nicht.
 
 ## Suchen, filtern, sortieren
 
@@ -55,10 +57,21 @@ Korrekturen mit dem Status **ungültig** oder **Person fehlt** sind hervorgehobe
 unter [Ablauf, Bereinigen](plugin-sp5-ablauf.md#6-bereinigen-und-wiederholen). Eine Zeilenart, die die
 Seite nicht kennt, erscheint mit allen Spalten, die Werte haben.
 
-## Warnungen
+## Zu prüfen und Auskunft zum Lauf
 
-Die Warnungen des Einlesens stehen nicht im Bericht, sondern in der eigenen Klappe **Warnungen** (mit ihrer Zahl im Kopf) über ihm, mit
-einer Suche und Filtern nach ihrer Art (dem ersten Wort) und nach dem Bereich, den sie nennen. Oben im Bericht
-stehen die übrigen Zahlen des Laufs: Dienste, Bedarfsregeln, Berichtszeilen und Zeilen der Korrekturdatei.
-Warnungen nennen nur Ids, Codes und Anzahlen, nie Namen. Welche man zuerst liest, steht unter
+Die Meldungen des Einlesens stehen nicht im Bericht, sondern in zwei eigenen Klappen über ihm:
+
+- **Zu prüfen** (mit ihrer Zahl im Kopf): was jemand tun oder entscheiden muss, etwa Schichten mit Diensten ohne
+  Regel, Schichten über 12 Stunden, Personen, die ohne Bereich oder ohne Wochenstunden nicht übernommen werden,
+  Abwesenheiten mit Zeitspanne oder übersprungene Korrekturen. Eine Meldung, die die Erweiterung nicht kennt, steht
+  immer hier. Ist nichts zu prüfen, steht dort „Nichts zu prüfen: …“, und die Zahl im Kopf ist 0.
+- **Auskunft zum Lauf** (zugeklappt, ohne Zahl): Zählerstände und Hinweise, um die sich niemand kümmern muss. Die
+  Zahlen je Bereich (Personen mit Diensten ohne den Bereich aus Gruppen und umgekehrt, Personen mit keinem Dienst in
+  einer Schicht des Bereichs, Spitze des Bedarfs und gezählte Dienste) stehen als eine Tabelle, die übrigen Hinweise
+  darunter, mit einer Suche und Filtern nach ihrer Art (dem ersten Wort) und nach dem Bereich; der Bereich filtert
+  auch die Tabelle.
+
+Oben im Bericht stehen die übrigen Zahlen des Laufs: Dienste, Bedarfsregeln, Berichtszeilen und Zeilen der
+Korrekturdatei. Meldungen nennen nur Ids, Codes und Anzahlen, nie Namen. Die Datei `warnings.txt` im Ergebnis-ZIP
+enthält alle Meldungen beider Klappen unverändert. Welche man zuerst liest, steht unter
 [Ablauf, Einlesen und lesen](plugin-sp5-ablauf.md#2-einlesen-und-lesen).

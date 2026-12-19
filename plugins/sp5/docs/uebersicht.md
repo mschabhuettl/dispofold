@@ -45,8 +45,15 @@ Welche Schichten, Gruppen und Abwesenheiten wohin gehören (siehe [Zuordnung](pl
 
 - **Erster Planungsmonat** und **Letzter Planungsmonat:** der Zeitraum, als Monate mit Namen (Jänner 2027).
   **Letzter Planungsmonat** ist „nur der erste Planungsmonat“ oder bis zu 12 Monate danach. Vorbelegt sind die
-  Monate des letzten Einlesens; gab es noch keines, der Monat nach dem letzten abgeschlossenen Monat, ohne
-  abgeschlossenen Monat der gewählte.
+  Monate des letzten Einlesens; gab es noch keines, der nächste offene Monat des Ordners, sonst der Monat nach dem
+  letzten abgeschlossenen Monat, ohne abgeschlossenen Monat der gewählte. Üblich ist der nächste offene Monat: der
+  Monat nach dem letzten, der in Schichtplaner 5 fertig geplant ist (mit mindestens einem Zehntel der Dienste seines
+  dienstreichsten Monats; ein paar vorab eingetragene Dienste zählen nicht). Die Historie endet mit dem Monat davor,
+  und seine Dienste geben die Dienste vom Tag davor. Darunter steht „Nächster offener Monat laut Ordner: …“.
+- Liegt der gewählte Monat in der Vergangenheit oder hat er im Ordner schon Dienste, steht darunter, was das heißt,
+  etwa: „Dezember 2026 hat im Ordner schon 812 Dienste. Einlesen plant diesen Monat nach: Die Historie endet mit dem
+  Monat davor, und Bereiche, die es damals noch nicht gab, haben keinen Bedarf. Der nächste offene Monat ist Jänner
+  2027.“ Einlesen bleibt möglich, etwa um einen alten Monat bewusst nachzuplanen.
 - **Optionen** (zugeklappt): mit welchen Optionen eingelesen wird, in Worten. Geändert werden sie unter
   [Einstellungen → Für Fachleute → Einlesen](#optionen); der Link **Optionen ändern** führt dorthin.
 - **Einlesen:** liest den Ordner, wendet die Korrekturdatei von Dispofold an und rechnet den Datensatz, mit den
@@ -74,13 +81,21 @@ Link des Blockers hierher, und der Cursor steht in dieser Option.
 
 ## Ergebnis
 
+Hat der Monat vor dem ersten Planungsmonat im Ordner keine oder fast keine Dienste (weniger als ein Zehntel des
+Durchschnitts der übrigen Monate der Historie), steht ganz oben, etwa: „Der Monat davor (Februar 2027) hat im Ordner nur
+4 Dienste und ist dort wohl noch nicht geplant. Üblich ist, als ersten Planungsmonat den Monat nach dem letzten fertig
+geplanten zu wählen: Jänner 2027. …“ Der Link führt zum Schritt **Monat einlesen**; dort den genannten Monat wählen und
+neu einlesen. Sonst fehlen die Dienste vom Tag davor, und Bedarf und neue Bereiche aus der Historie rechnen mit dem
+leeren Monat; das kann Bereiche ohne Mindestbedarf ergeben.
+
 1. Oben „Zuerst ansehen:“ mit einer Zeile je Punkt, etwa Zeilen mit rotem Hinweis (ungültige Korrektur oder
    fehlende Person) oder neue Bereiche, deren jüngster Bedarf übernommen wurde. Nur wenn nichts zutrifft und nichts
    die Planung verhindert, heißt es „Der Lauf sieht in Ordnung aus“. Siehe [Bericht](plugin-sp5-bericht.md).
 2. „Eingelesen am …“ mit den Monaten.
 3. Drei Zahlen: Personen, Bereiche und Schichten. Hat die Korrekturdatei Einträge, steht darunter „Die
    Korrekturdatei wurde angewendet“ mit ihrer Zahl.
-4. Zum Aufklappen: **Warnungen** (mit ihrer Zahl im Kopf) mit einer Suche und Filtern nach Art und Bereich, **Bericht** (oben die übrigen
+4. Zum Aufklappen: **Zu prüfen** (mit ihrer Zahl im Kopf: was jemand tun oder entscheiden muss), **Auskunft zum Lauf**
+   (Zählerstände, die Zahlen je Bereich als Tabelle, mit einer Suche und Filtern nach Art und Bereich), **Bericht** (oben die übrigen
    Zahlen: Dienste, Bedarfsregeln, Berichtszeilen und Zeilen der Korrekturdatei; siehe
    [Bericht](plugin-sp5-bericht.md)), **Vergleich mit der letzten Übernahme** (siehe
    [Vergleich](plugin-sp5-lauf-vergleich.md)), **Eingelesen mit diesen Optionen** und, wenn Codes des Ordners keine
@@ -88,8 +103,9 @@ Link des Blockers hierher, und der Cursor steht in dieser Option.
 
 Unten über **Weiter** steht „Das verhindert die Planung:“ mit einer Zeile je Blocker:
 
-- Bereiche ohne Mindestbedarf: Dort würde der Plan niemanden einteilen. Der Link führt zu **Monat einlesen**,
-  mit der Option **Bedarf** (ohne Historie **Monate Historie**) offen; danach neu einlesen.
+- Bereiche ohne Mindestbedarf, beim Namen, etwa „Für 1 Bereich gibt es keinen Mindestbedarf, dort würde niemand
+  eingeteilt: Disposition“: Dort würde der Plan niemanden einteilen. Der Link führt zum Schritt **Ergebnis**, dessen
+  Kasten oben den Grund und die Wege nennt (siehe [Bereiche ohne Mindestbedarf](#bereiche-ohne-mindestbedarf)).
 - **Neue Bereiche** mit Diensten erst in den letzten Monaten der Historie: Ohne ihren jüngsten Bedarf hätten sie
   keinen Mindestbedarf. Der Link öffnet die Option **Bedarf neuer Bereiche aus den letzten Monaten**.
 - **Schichten mit Diensten ohne Regel:** Ihre Dienste fehlen im Plan, bis die Zuordnung sie trifft. Der Link führt
@@ -100,6 +116,28 @@ offen ist und dieselben Blocker dastehen. Ohne Blocker gibt es kein Häkchen.
 
 Das Eingelesene bleibt, bis jemand neu einliest oder der Server neu startet. Danach fehlt der Schritt **Monat
 einlesen** wieder; dann einfach noch einmal **Einlesen**.
+
+### Bereiche ohne Mindestbedarf
+
+Hat ein Bereich nach dem Einlesen keinen Mindestbedarf, würde der Plan dort niemanden einteilen. Oben im Ergebnis
+steht dann ein Kasten mit den Bereichen beim Namen, dem Grund und den Wegen, in der Kurzform genauso:
+
+- **Grund:** Beim Bedarf aus der Historie zählt Dispofold je Uhrzeit, wie viele an den gleichen Tagen (etwa allen
+  Montagen) im Dienst waren; der Mindestbedarf ist der mittlere Wert (Median). War dort an mehr als der Hälfte der
+  gleichen Tage niemand im Dienst, ergibt das 0. Beim Bedarf aus Schichtplaner 5, und ohne Historie (**Monate
+  Historie** 0) aus seinen Wochenregeln, ist dort keiner eingetragen.
+- **So lassen:** nach dem Übernehmen dort von Hand einteilen, wenn der Bereich nur selten besetzt ist.
+- **Bedarf eintragen:** nach dem Übernehmen unter **Stammdaten → Bedarf**. Er bleibt erhalten: Dispofold nimmt ihn
+  in die Korrekturen auf, jedes weitere Einlesen wendet ihn an, der Bereich steht dann nicht mehr hier, und die
+  nächste Übernahme behält ihn, auch ohne **Änderungen aus Dispofold behalten**. Der Link öffnet die Stammdaten ohne
+  vorgewählten Bereich: Vor dem Übernehmen gibt es den Bereich in Dispofold noch nicht.
+- **Aus der Zuordnung nehmen:** Wird der Bereich nicht mehr geplant, ihn unter **Zuordnung** entfernen und seine
+  Schichten unter **Ignorierte Schichten** eintragen; danach neu einlesen.
+- **Zuletzt:** die Option **Bedarf** (ohne Historie **Monate Historie**) unter Einstellungen → Für Fachleute →
+  Einlesen. Sie ändert den Bedarf aller Bereiche, nicht nur dieser.
+
+Wie oft ein solcher Bereich in der Historie besetzt war, zeigt der [Bericht](plugin-sp5-bericht.md) im Abschnitt
+**Bereiche ohne Mindestbedarf**.
 
 ## Übernehmen
 

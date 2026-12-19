@@ -4,7 +4,7 @@
 // evaluated here roughly as the plugin does (fnmatch, "re:" from the start); the front end never evaluates them.
 
 const OPTIONS = { historyMonths: 12, areasFromHistory: null, shiftsFromHistory: null, demand: 'history', mixMinDuties: 10,
-  shiftMix: true, hiddenShiftsMonths: 3, recentMonths: 3, areaSource: 'reserve', historyAreaDuties: 3, demandMax: 'p90',
+  shiftMix: true, hiddenShiftsMonths: 3, recentMonths: 6, areaSource: 'reserve', historyAreaDuties: 3, demandMax: 'p90',
   newAreaMonths: 3, newAreaDemand: true };
 
 export const MAPPING = {
@@ -66,14 +66,27 @@ const ROWS = [
   { pruefung: 'sonderfall', schicht: 'A1', grund: 'eine Zeilenart, die die Seite nicht kennt' },
 ];
 
+// the warnings of a run as the import writes them: three to check, the rest information about the run (four of them the
+// counts per area of its table)
 const WARNINGS = [
-  'Schicht ohne Bereich ignoriert: SP5-Id 41, Kürzel \'T1\'',
   'Gruppe ohne Zuordnung: SP5-Id 8, Kürzel \'Projekt\'',
-  'Mitarbeiter E1002 hat keine Wochenstunden (CALCBASE 1)',
-  'Bereich AN: 12 Mitarbeiter mit Diensten in den 12 Monaten davor',
-  'Bedarf im Bereich AN, Spitze je Tagestyp aus der Historie/aus SP5: MON 4/4, SAT 2/2',
+  'Mitarbeiter E1002 hat keine Wochenstunden (CALCBASE 1) und wird nicht übernommen',
+  'Schicht ohne Bereich ignoriert: SP5-Id 41, Kürzel \'T1\'',
+  'Bedarf aus der Historie: Median je Bereich und Tagestyp über die 12 Monate davor',
+  'Bedarf im Bereich AN, Spitze je Tagestyp aus der Historie/aus SP5: MON 3-4/4, SAT 2-2/2; 900 Dienste in den 12 Monaten davor gezählt, '
+    + 'davon 4 von Mitarbeitern, die nicht übernommen werden; 0 nicht gezählt (ausgeschlossene Gruppe)',
   'Stundenkonto und offene Ersatzruhetage werden aus SP5 nicht übernommen (0)',
+  'Bereich AN: 12 Mitarbeiter mit Diensten in den 12 Monaten davor ohne den Bereich aus Gruppen, 3 mit dem Bereich aus Gruppen ohne Dienst darin',
+  'Bereich DR: 0 Mitarbeiter mit Diensten in den 12 Monaten davor ohne den Bereich aus Gruppen, 1 mit dem Bereich aus Gruppen ohne Dienst darin',
+  '2 Mitarbeiter ohne Bereich aus Gruppen haben in den 12 Monaten davor zugeordnete Schichten gearbeitet',
+  'Schichten im Bereich AN: 5 Mitarbeiter mit keinem Dienst in mindestens einer Schicht des Bereichs in den 12 Monaten davor, 9 Paare aus Mitarbeiter und Schicht',
+  'Verworfene Dienste 2026-01-01..2026-12-31: zusammen 30 Dienste übernommener Mitarbeiter auf Schichten, die nicht übernommen werden '
+    + '(wie die Warnung \'... Dienste 2026-01-01..2026-12-31 mit nicht zugeordneter Schicht ignoriert\')',
+  'Schichten aus Diensten (mindestens 3): 7 Einschränkungen \'nur auf Anfrage\' ergänzt',
 ];
+// with one month of history (invented): nothing to check
+const TO_CHECK = new Set([0, 1, 8]);
+const warningsOf = (run) => (run.request.options.historyMonths === 1 ? WARNINGS.filter((w, i) => !TO_CHECK.has(i)) : WARNINGS);
 
 const restriction = (r) => ({ personId: 'P0001', shiftId: null, category: null, weekday: 0, kind: 'NEVER', validFrom: null, validTo: null, ...r });
 
@@ -183,6 +196,8 @@ function codes(m) {
   const rule = (k, value) => list(k).findIndex((r) => object(r) && matches(r.match, value));
   const pattern = (k, value) => list(k).findIndex((p) => matches(p, value));
   return {
+    // invented: the duties per month of the folder, planned through December 2026 (a few entered ahead in January)
+    months: { '2026-10': 790, '2026-11': 800, '2026-12': 812, '2027-01': 6 }, nextOpen: '2027-01',
     errors: mappingErrors(m),
     shifts: FOLDER.shifts.map((s) => {
       const ignored = pattern('ignoreShifts', s.code);
@@ -322,6 +337,7 @@ export function mock() {
   let readFrom = ''; // what the last run was read from: folder, mapping and options (the server's fingerprint)
   const inputsNow = () => JSON.stringify([settings.root, settings.path, settings.mapping, settings.options]);
   let newAreas = [];
+  let withoutDemand = []; // the areas of the last run without minimum demand, as the server names them
   let imported = false;
 
   /** What the export of a request needs: an error answer, or the request with its options. */
@@ -385,7 +401,7 @@ export function mock() {
       runs += 1;
       run = { id: `lauf-${runs}`, request: x.request, months, ranAt: new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
         counts: { people: 150, areas: 2, shifts: 5, demandRules: 17, duties: 812, previousDuties: 40, absences: 300,
-          warnings: WARNINGS.length, reportRows: ROWS.length, corrections: ROWS.filter((r) => r.pruefung === 'korrektur').length,
+          warnings: warningsOf(x).length, reportRows: ROWS.length, corrections: ROWS.filter((r) => r.pruefung === 'korrektur').length,
           // invented: demand from SP5 leaves both areas without minimum demand, one month of history one of them
           areasWithoutDemand: x.request.options.demand === 'sp5' ? 2 : x.request.options.historyMonths === 1 ? 1 : 0 },
         corrections: true };
@@ -394,13 +410,18 @@ export function mock() {
       newAreas = o.demand === 'history' && o.historyMonths === 18 && o.newAreaMonths > 0
         ? [{ areaId: 'DR', name: 'Disposition', days: ['MON', 'TUE', 'WED', 'THU', 'FRI'], months: o.newAreaMonths, taken: o.newAreaDemand }] : [];
       if (newAreas.length && !o.newAreaDemand) Object.assign(run.counts, { areasWithoutDemand: 1, newAreasWithoutDemand: 1 });
+      // invented: the folder is planned through January 2027, so March has a month before it without duties
+      run.previousMonth = x.request.month === '2027-03' ? { month: '2027-02', duties: 4, suggested: '2027-02' } : null;
+      // by name with their duties in the history (the rows Bedarf): both areas, or Disposition alone
+      const duties = (id) => ROWS.filter((r) => r.pruefung === 'bedarf' && r.bereich === id).reduce((n, r) => n + Number(r.dienste_historie), 0);
+      withoutDemand = MAPPING.areas.slice(MAPPING.areas.length - run.counts.areasWithoutDemand).map((a) => ({ areaId: a.id, name: a.name, duties: duties(a.id) }));
       readFrom = inputsNow();
       return ok({ ...run, current: true });
     }
     const noRun = () => error(404, 'plugin.sp5.noRun', {}, 'Noch kein Lauf seit dem Start des Servers');
     // invented: the folder "langsam" does not answer in time, as a share out of reach
     if (is('GET', 'lauf')) return run ? ok({ ...run, current: settings.path === 'langsam' ? null : readFrom === inputsNow() }) : noRun();
-    if (is('GET', 'lauf/bericht')) return run ? ok({ columns: COLUMNS, rows: ROWS, warnings: WARNINGS, newAreas }) : noRun();
+    if (is('GET', 'lauf/bericht')) return run ? ok({ columns: COLUMNS, rows: ROWS, warnings: warningsOf(run), newAreas, areasWithoutDemand: withoutDemand }) : noRun();
     if (is('GET', 'lauf/bericht.csv')) {
       if (!run) return noRun();
       const csv = [COLUMNS, ...ROWS.map((r) => COLUMNS.map((c) => r[c] ?? ''))].map((r) => r.join(';')).join('\r\n');
