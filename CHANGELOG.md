@@ -10,7 +10,10 @@ gutgeschriebenen Stunden, die noch zu erwartende Abwesenheit und die für Dienst
 Summen aller Personen gegen die Personenstunden des Mindestbedarfs. So ist sichtbar, wenn das Soll nach den
 erwarteten Abwesenheiten den Bedarf nicht deckt. Die erwartete Abwesenheit ist der Schnitt der letzten bis zu zwölf
 Monate; dazu schreibt der Monatsabschluss die Abwesenheitsstunden in die Historie (neues optionales Feld
-`absenceHours`, siehe [Datenformat](docs/datenformat.md)). Die Planung bleibt unverändert.
+`absenceHours`, siehe [Datenformat](docs/datenformat.md)). Der Import aus dem alten Planungsprogramm (Erweiterung)
+schreibt sie für die Historienmonate gleich mit, so steht die Zeile schon nach dem Einlesen da. Solange eingelesene
+Monate darin zählen, heißt sie „erwartet abwesend (ungefähr)“: Die Abwesenheiten zählen dort wie heute mit
+Wochenstunden / 5 je Werktag, Abwesenheiten mit Uhrzeit (Zeitspannen) noch nicht. Die Planung bleibt unverändert.
 
 **Hinweis „wenig Dienst im Verhältnis zum Soll“.** Unter **Prüfen** bei den Stammdaten und auf der Seite der Person
 steht jetzt als Auskunft, wer in den bis zu zwölf Monaten der Historie weniger als die Hälfte seiner Wochenstunden
