@@ -88,8 +88,9 @@ Link des Blockers hierher, und der Cursor steht in dieser Option.
 
 Unten über **Weiter** steht „Das verhindert die Planung:“ mit einer Zeile je Blocker:
 
-- Bereiche ohne Mindestbedarf: Dort würde der Plan niemanden einteilen. Der Link führt zu **Monat einlesen**,
-  mit der Option **Bedarf** (ohne Historie **Monate Historie**) offen; danach neu einlesen.
+- Bereiche ohne Mindestbedarf, beim Namen, etwa „Für 1 Bereich gibt es keinen Mindestbedarf, dort würde niemand
+  eingeteilt: Disposition“: Dort würde der Plan niemanden einteilen. Der Link führt zum Schritt **Ergebnis**, dessen
+  Kasten oben den Grund und die Wege nennt (siehe [Bereiche ohne Mindestbedarf](#bereiche-ohne-mindestbedarf)).
 - **Neue Bereiche** mit Diensten erst in den letzten Monaten der Historie: Ohne ihren jüngsten Bedarf hätten sie
   keinen Mindestbedarf. Der Link öffnet die Option **Bedarf neuer Bereiche aus den letzten Monaten**.
 - **Schichten mit Diensten ohne Regel:** Ihre Dienste fehlen im Plan, bis die Zuordnung sie trifft. Der Link führt
@@ -100,6 +101,28 @@ offen ist und dieselben Blocker dastehen. Ohne Blocker gibt es kein Häkchen.
 
 Das Eingelesene bleibt, bis jemand neu einliest oder der Server neu startet. Danach fehlt der Schritt **Monat
 einlesen** wieder; dann einfach noch einmal **Einlesen**.
+
+### Bereiche ohne Mindestbedarf
+
+Hat ein Bereich nach dem Einlesen keinen Mindestbedarf, würde der Plan dort niemanden einteilen. Oben im Ergebnis
+steht dann ein Kasten mit den Bereichen beim Namen, dem Grund und den Wegen, in der Kurzform genauso:
+
+- **Grund:** Beim Bedarf aus der Historie zählt Dispofold je Uhrzeit, wie viele an den gleichen Tagen (etwa allen
+  Montagen) im Dienst waren; der Mindestbedarf ist der mittlere Wert (Median). War dort an mehr als der Hälfte der
+  gleichen Tage niemand im Dienst, ergibt das 0. Beim Bedarf aus Schichtplaner 5 ist dort keiner eingetragen; ohne
+  Historie (**Monate Historie** 0) gibt es keinen.
+- **So lassen:** nach dem Übernehmen dort von Hand einteilen, wenn der Bereich nur selten besetzt ist.
+- **Bedarf eintragen:** nach dem Übernehmen unter **Stammdaten → Bedarf**. Er bleibt erhalten: Dispofold nimmt ihn
+  in die Korrekturen auf, jedes weitere Einlesen wendet ihn an, der Bereich steht dann nicht mehr hier, und die
+  nächste Übernahme behält ihn, auch ohne **Änderungen aus Dispofold behalten**. Der Link öffnet die Stammdaten ohne
+  vorgewählten Bereich: Vor dem Übernehmen gibt es den Bereich in Dispofold noch nicht.
+- **Aus der Zuordnung nehmen:** Wird der Bereich nicht mehr geplant, ihn unter **Zuordnung** entfernen und seine
+  Schichten unter **Ignorierte Schichten** eintragen; danach neu einlesen.
+- **Zuletzt:** die Option **Bedarf** (ohne Historie **Monate Historie**) unter Einstellungen → Für Fachleute →
+  Einlesen. Sie ändert den Bedarf aller Bereiche, nicht nur dieser.
+
+Wie oft ein solcher Bereich in der Historie besetzt war, zeigt der [Bericht](plugin-sp5-bericht.md) im Abschnitt
+**Bereiche ohne Mindestbedarf**.
 
 ## Übernehmen
 

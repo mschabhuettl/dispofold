@@ -6,7 +6,7 @@
 // after Einlesen (the server says the run is no longer current) ask to read again first.
 import { addMonths, disclosure, folderPicker, guarded, h, info, monthLabel, t } from '../../../frontend/src/lib/plugin-api.js';
 import * as compare from './compare.js';
-import { blockerItems, isObject, proposalCount, sectionList, takeEvery, unmatched, unmatchedText } from './model.js';
+import { blockerItems, firstItems, isObject, noDemandWhy, proposalCount, sectionList, takeEvery, unmatched, unmatchedText } from './model.js';
 import * as report from './report.js';
 import { saving } from './expert.js';
 import { ID, TAKE_OVER, expertHref, monthFields, optionsText, orNoRun, problem, stepHref } from './shared.js';
@@ -46,12 +46,38 @@ if (typeof document !== 'undefined') {
 }
 
 /**
- * What blocks the planning after a run, for the core's tick "Trotzdem weiter" (blockerItems): one with an option leads
- * to Einstellungen → Für Fachleute → Einlesen with that option focused (its address names it), codes without a rule to Zuordnung.
+ * What blocks the planning after a run, for the core's tick "Trotzdem weiter" (blockerItems): areas without minimum
+ * demand lead to the step Ergebnis, whose note names the ways; a new area to Einstellungen → Für Fachleute → Einlesen
+ * with its option focused (its address names it), codes without a rule to Zuordnung.
  */
 export function blockersOf(reportData, run) {
-  return blockerItems(reportData, run).map((i) => ({ text: i.option ? `${i.text} (${t('plugin.sp5.blocker.option', { option: t(`plugin.sp5.option.${i.option}`) })})` : i.text,
-    href: i.option ? `${expertHref('einlesen')}/${i.option}` : stepHref('zuordnung') }));
+  return blockerItems(reportData, run).map((i) => {
+    if (i.kind === 'noDemand') return { text: i.text, href: stepHref('ergebnis') };
+    return { text: i.option ? `${i.text} (${t('plugin.sp5.blocker.option', { option: t(`plugin.sp5.option.${i.option}`) })})` : i.text,
+      href: i.option ? `${expertHref('einlesen')}/${i.option}` : stepHref('zuordnung') };
+  });
+}
+
+/** A text with a link in the place of its {link}. */
+const linked = (key, href, label) => {
+  const [before, after] = t(key).split('{link}');
+  return [before, h('a', { href }, label), after];
+};
+
+/**
+ * The areas without minimum demand of a run (its item noDemand): named, why, and the ways: leave it and plan by hand,
+ * enter a demand after Übernehmen (it stays as a correction), take the area out of the mapping; the option that
+ * changes the demand of all areas last.
+ */
+function noDemandNote(item, run) {
+  return h('div.alert', { id: 'sp5-no-demand', role: 'note' },
+    h('p', {}, h('strong', {}, item.text)),
+    h('p', {}, noDemandWhy(run.request?.options ?? {})),
+    h('p', {}, t('plugin.sp5.noDemand.ways')),
+    h('ul', {}, h('li', {}, t('plugin.sp5.noDemand.manual')),
+      h('li', {}, linked('plugin.sp5.noDemand.demand', '#/stammdaten', t('plugin.sp5.noDemand.demandLink'))),
+      h('li', {}, linked('plugin.sp5.noDemand.mapping', expertHref('zuordnung'), t('plugin.sp5.noDemand.mappingLink')))),
+    h('p', {}, linked('plugin.sp5.noDemand.option', `${expertHref('einlesen')}/${item.option}`, `„${t(`plugin.sp5.option.${item.option}`)}“`)));
 }
 
 const api = (ctx) => ctx.api.plugin(ID);
@@ -298,8 +324,10 @@ function renderResult(root, ctx) {
     // a closed month of the run: the import would be refused if it changed it; the way on before trying
     const shut = r.months.filter((m) => (knownMonths ?? []).some((x) => x.month === m && x.status === 'CLOSED'));
     if (!latest()) return undefined;
+    const noDemand = reportData ? firstItems(reportData, r).find((i) => i.kind === 'noDemand') : null;
     root.append(h('div', { id: 'sp5-run-summary' },
       reportData ? report.verdict(reportData, r) : '',
+      noDemand ? noDemandNote(noDemand, r) : '',
       h('p', {}, h('strong', {}, t('plugin.sp5.run.done', { time: timeOf(r) })), ' ', t('plugin.sp5.run.months', { months: r.months.map(monthLabel).join(', ') })),
       h('div.kpis', {}, COUNTS.map((k) => h('div.kpi', { 'data-count': k }, h('div.label', {}, t(`plugin.sp5.count.${k}`)),
         h('div.value', {}, String(r.counts?.[k] ?? '–'))))),

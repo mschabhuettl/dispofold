@@ -265,6 +265,7 @@ test('what to look at first after a run: the blockers first, each with the optio
     rows: [{ pruefung: 'nicht_zugeordnet', schicht: 'X1' }, { pruefung: 'korrektur', person: 'E1', status: 'ungueltig' }],
     warnings: ['w1', 'w2'],
     newAreas: [{ areaId: 'DR', name: 'Disposition', days: ['MO'], months: 3, taken: false }, { areaId: 'NW', name: 'Nord', days: ['SA'], months: 2, taken: true }],
+    areasWithoutDemand: [{ areaId: 'AN', name: 'Annahme', duties: 0 }, { areaId: 'DR', name: 'Disposition', duties: 12 }],
   };
   const run = { counts: { areas: 3, areasWithoutDemand: 2, newAreasWithoutDemand: 1 }, request: { options: { demand: 'history', historyMonths: 12 } } };
   assert.deepEqual(m.firstItems(report, run).map((i) => [i.kind, i.option ?? null]),

@@ -34,6 +34,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
+import app.dispofold.model.Area;
 import app.dispofold.model.Dataset;
 import app.dispofold.model.Period;
 import app.dispofold.plugin.api.PluginErrors;
@@ -204,9 +205,7 @@ public class Sp5Runs {
             counts.put("areas", size(dataset.areas()));
             counts.put("shifts", size(dataset.shifts()));
             counts.put("demandRules", size(dataset.demand()));
-            // areas no demand rule asks anyone for: nobody would be planned there
-            counts.put("areasWithoutDemand", (int) dataset.areas().stream().filter(a -> dataset.demand().stream()
-                    .noneMatch(d -> a.id().equals(d.areaId()) && d.min() > 0)).count());
+            counts.put("areasWithoutDemand", withoutDemand().size());
             // of those, the new areas that keep the demand of the whole history (the report names them as new)
             counts.put("newAreasWithoutDemand", (int) result.newAreas().stream().filter(a -> !a.taken()
                     && dataset.demand().stream().noneMatch(d -> a.areaId().equals(d.areaId()) && d.min() > 0)).count());
@@ -226,6 +225,12 @@ public class Sp5Runs {
             s.put("corrections", inputs.correctionsFile() != null);
             s.put("current", current());
             return s;
+        }
+
+        /** The areas no demand rule asks anyone for: nobody would be planned there. */
+        private List<Area> withoutDemand() {
+            return dataset.areas().stream().filter(a -> dataset.demand().stream()
+                    .noneMatch(d -> a.id().equals(d.areaId()) && d.min() > 0)).toList();
         }
 
         /** The report's rows as objects of their non-empty columns, as the CSV writes them, and the warnings. */
@@ -253,6 +258,17 @@ public class Sp5Runs {
                 area.put("days", a.days());
                 area.put("months", a.months());
                 area.put("taken", a.taken());
+                return area;
+            }).toList());
+            // not in the files either: the areas without minimum demand by name, with their duties in the history
+            // (the sum of their rows Bedarf), to see whether an area was seldom or never staffed
+            report.put("areasWithoutDemand", withoutDemand().stream().map(a -> {
+                Map<String, Object> area = new LinkedHashMap<>();
+                area.put("areaId", a.id());
+                area.put("name", a.name());
+                area.put("duties", rows.stream().filter(r -> "bedarf".equals(r.get("pruefung"))
+                        && a.id().equals(r.get("bereich")))
+                        .mapToLong(r -> Long.parseLong(r.getOrDefault("dienste_historie", "0"))).sum());
                 return area;
             }).toList());
             return report;
