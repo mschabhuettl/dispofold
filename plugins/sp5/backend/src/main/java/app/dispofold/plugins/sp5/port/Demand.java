@@ -166,8 +166,9 @@ final class Demand {
     /**
      * Dispofold only: the minima of a profile lowered per post of duties. The duties of a post are alternatives, so
      * {@link #wholeMinima} of each post on its own, of the duties that carry it ({@link #mainKinds}), added up; at
-     * least {@link #wholeMinima} of all duties together and at most the minimum of the segment. A day duty and the night duty right after it are two posts, so the night
-     * keeps its minimum although no duty covers the day and the night as a whole. With fewer than {@link #POST_DAYS}
+     * least {@link #wholeMinima} of all duties together and at most the minimum of the segment. A day duty and the
+     * night duty right after it are two posts, so the night keeps its minimum although no duty covers the day and the
+     * night as a whole. With fewer than {@link #POST_DAYS}
      * days the minimum of each segment stays.
      *
      * @param days for each day of the day type its duties, each with its spans
