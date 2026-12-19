@@ -352,6 +352,10 @@ public class MasterDataService {
                 Person p = ((Person) item).withExcludedFrom(master.people.get(index).excludedFrom())
                         .withAreaSources(master.people.get(index).areaSources())
                         .withDutyHistory(master.people.get(index).dutyHistory());
+                // the usual lengths: a body without them (a page that does not know them) keeps the old ones
+                if (!object(kind, body).has("usualLengths")) {
+                    p = p.withUsualLengths(master.people.get(index).usualLengths());
+                }
                 // the states of the areas: stored as restrictions; a body without them keeps the old ones
                 Dataset view = view(master);
                 Map<String, RestrictionKind> states = object(kind, body).has("areaStates") ? p.areaStates()

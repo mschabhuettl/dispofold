@@ -695,9 +695,11 @@ public class RosterConstraints implements ConstraintProvider {
         return monthWork(f)
                 .filter(c -> c.getStaff().getUnusualLengths().contains(c.getShift().getId()))
                 .penalize(SOFT, c -> c.getStaff().lengthCost(c.getShift().getId()))
-                .justifyWith((c, s) -> c.getStaff().getRareLengths().contains(c.getShift().getId())
-                        ? hit(c, "shiftId", c.getShift().getId(), "rare", true)
-                        : hit(c, "shiftId", c.getShift().getId()))
+                .justifyWith((c, s) -> c.getStaff().isLengthsSet()
+                        ? hit(c, "shiftId", c.getShift().getId(), "fixed", true)
+                        : c.getStaff().getRareLengths().contains(c.getShift().getId())
+                                ? hit(c, "shiftId", c.getShift().getId(), "rare", true)
+                                : hit(c, "shiftId", c.getShift().getId()))
                 .asConstraint(ConstraintCatalog.PERSON_LENGTHS);
     }
 

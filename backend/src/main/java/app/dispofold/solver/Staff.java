@@ -48,6 +48,8 @@ public final class Staff {
     private Set<String> unusualLengths = Set.of();
 
     private Set<String> rareLengths = Set.of();
+
+    private boolean lengthsSet;
     /** Target the soft rule aims at: the target scaled to the work the demand needs (see RosterBuilder). */
     private int scaledTargetMinutes;
 
@@ -266,6 +268,15 @@ public final class Staff {
     /** What a duty on the shift costs under personLengths, in its weight: 2 a length not worked, 1 a rare one, else 0. */
     public int lengthCost(String shiftId) {
         return !unusualLengths.contains(shiftId) ? 0 : rareLengths.contains(shiftId) ? 1 : 2;
+    }
+
+    /** Whether the usual lengths are set for the person (Person#usualLengths) instead of taken from the history. */
+    public boolean isLengthsSet() {
+        return lengthsSet;
+    }
+
+    public void setLengthsSet(boolean set) {
+        this.lengthsSet = set;
     }
 
     /** Unusual shifts and lengths, none of the lengths rare. */

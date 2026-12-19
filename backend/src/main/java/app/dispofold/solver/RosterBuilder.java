@@ -268,9 +268,15 @@ public final class RosterBuilder {
      * one not worked in those months (Staff#lengthCost). A whole history too
      * short to tell (below DutyHistory#MIN_DUTIES, for example after an entry) gives only the lengths in a class
      * above the longest the person worked in it: nobody gets a longer duty than so far unless needed. Only with a
-     * weight above 0, so without a history or a weight nothing changes for the solver.
+     * weight above 0, so without a history or a weight nothing changes for the solver. Lengths set for the person
+     * (Person#usualLengths) replace what the history says about lengths, with or without a history: every other class
+     * is new, none rare; the shifts stay from the history.
      */
     void unusual(Staff s, Person p) {
+        if (p.usualLengths() != null && !p.usualLengths().isEmpty()) {
+            usualSet(s, p);
+            return;
+        }
         if (p.dutyHistory() == null) {
             return;
         }
@@ -315,6 +321,27 @@ public final class RosterBuilder {
             }
         }
         s.setUnusual(Set.copyOf(shifts), Set.copyOf(lengths), Set.copyOf(rare));
+    }
+
+    /** {@link #unusual} with the lengths set for the person: the shifts as the history says, the lengths as set. */
+    private void usualSet(Staff s, Person p) {
+        Set<String> shifts = Set.of();
+        if (p.dutyHistory() != null && p.dutyHistory().duties() > 0) {
+            unusual(s, p.withUsualLengths(null));
+            shifts = s.getUnusualShifts();
+        }
+        Set<String> lengths = new HashSet<>();
+        if (ConstraintCatalog.weight(ConstraintCatalog.get(ConstraintCatalog.PERSON_LENGTHS), rules.weights()) > 0) {
+            for (ShiftOption o : options.values()) {
+                int length = DutyHistory.lengthClass(o.getDurationMinutes());
+                if (list(p.areaIds()).contains(o.getAreaId())
+                        && !p.usualLengths().contains(DutyHistory.LENGTH_BOUNDS.get(length))) {
+                    lengths.add(o.getId());
+                }
+            }
+        }
+        s.setUnusual(shifts, Set.copyOf(lengths), Set.of());
+        s.setLengthsSet(true);
     }
 
     /**
