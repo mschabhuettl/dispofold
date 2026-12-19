@@ -48,8 +48,8 @@ Welche Schichten, Gruppen und Abwesenheiten wohin gehören (siehe [Zuordnung](pl
   Monate des letzten Einlesens; gab es noch keines, der nächste offene Monat des Ordners, sonst der Monat nach dem
   letzten abgeschlossenen Monat, ohne abgeschlossenen Monat der gewählte. Üblich ist der nächste offene Monat: der
   Monat nach dem letzten, der in Schichtplaner 5 geplant ist. Als geplant zählt ein Monat mit mindestens der Hälfte
-  der Dienste eines üblichen Monats (des Medians der letzten 12 Monate mit Diensten); ein begonnener Monat, ein paar
-  vorab eingetragene Dienste oder ein vertipptes Datum zählen nicht, eine Zeit, in der der Standort größer war, auch
+  der Dienste eines üblichen Monats (des Medians der letzten 12 Monate mit Diensten bis heute); ein erst begonnener
+  Monat mit weniger, ein paar vorab eingetragene Dienste oder ein vertipptes Datum zählen nicht, eine Zeit, in der der Standort größer war, auch
   nicht. Gezählt werden die Dienste ohne den Soll-Plan und ohne die Zyklen (5CYASS). Die Historie endet mit dem Monat davor,
   und seine Dienste geben die Dienste vom Tag davor. Darunter steht, was Dispofold weiß, etwa: „Nächster offener Monat
   laut Ordner: Jänner 2027. Davor hat Dezember 2026 dort 812 Dienste, ein Monat im Median 806 (die letzten 12 Monate
@@ -57,9 +57,9 @@ Welche Schichten, Gruppen und Abwesenheiten wohin gehören (siehe [Zuordnung](pl
   Monat vor dem heutigen bis 12 Monate danach liegt; die Felder stehen sofort da, der Vorschlag kommt nach, solange
   noch kein Monat gewählt ist.
 - Liegt der gewählte Monat in der Vergangenheit oder ist er im Ordner schon geplant, steht darunter, was das heißt,
-  etwa: „Dezember 2026 hat im Ordner schon 812 Dienste. Einlesen plant diesen Monat nach: Die Historie endet mit dem
+  etwa: „März 2026 liegt in der Vergangenheit. Einlesen plant diesen Monat in Dispofold: Die Historie endet mit dem
   Monat davor, und Bereiche, die es damals noch nicht gab, haben keinen Bedarf. Der nächste offene Monat ist Jänner
-  2027.“ Ist der Monat davor noch nicht geplant, ein früherer aber schon, steht dort „Der Monat davor, Jänner 2027,
+  2027.“ Bei einem geplanten Monat, der nicht vergangen ist: „Einlesen plant ihn in Dispofold neu“. Ist der Monat davor noch nicht geplant, ein früherer aber schon, steht dort „Der Monat davor, Jänner 2027,
   hat im Ordner erst 100 Dienste und ist dort wohl noch nicht ganz geplant: …“. Einlesen bleibt möglich, etwa um
   einen alten Monat bewusst nachzuplanen. Der Hinweis gilt dem ersten Planungsmonat; ob ein späterer Monat des
   Zeitraums schon geplant ist, sagt er nicht.
@@ -90,10 +90,9 @@ Link des Blockers hierher, und der Cursor steht in dieser Option.
 
 ## Ergebnis
 
-Hat der Monat vor dem ersten Planungsmonat weniger als die Hälfte der gezählten Dienste der übrigen Monate der
-Historie (ihres Medians; gezählt werden die Dienste der übernommenen Personen), steht ganz oben, etwa: „Der Monat davor
-(Februar 2027) hat nur 100 gezählte Dienste, die übrigen Monate der Historie im Median 812: Er ist im Ordner wohl noch
-nicht ganz geplant. Üblich ist, als ersten Planungsmonat den Monat nach dem letzten geplanten zu wählen: Jänner 2027.
+Ist der Monat vor dem ersten Planungsmonat im Ordner nicht geplant, ein früherer aber schon (nach derselben Regel wie
+im Schritt **Monat einlesen**, unabhängig von **Monate Historie**), steht ganz oben, etwa: „Der Monat davor (Februar
+2027) hat im Ordner nur 100 Dienste, ein Monat dort im Median 812: Er ist wohl noch nicht ganz geplant. Üblich ist, als ersten Planungsmonat den Monat nach dem letzten geplanten zu wählen: Jänner 2027.
 …“ Der Link führt zum Schritt **Monat einlesen**; dort den genannten Monat wählen und neu einlesen. Sonst fehlen die
 Dienste vom Tag davor, und Bedarf und neue Bereiche aus der Historie rechnen mit dem fast leeren Monat; das kann
 Bereiche ohne Mindestbedarf ergeben. Das Urteil „Der Lauf sieht in Ordnung aus“ steht dann nicht.
@@ -130,14 +129,18 @@ einlesen** wieder; dann einfach noch einmal **Einlesen**.
 ### Bereiche ohne Mindestbedarf
 
 Hat ein Bereich nach dem Einlesen keinen Mindestbedarf, würde der Plan dort niemanden einteilen. Oben im Ergebnis
-steht dann ein Kasten mit den Bereichen beim Namen, dem Grund und den Wegen, in der Kurzform genauso:
+steht dann ein Kasten mit den Bereichen beim Namen, dem Grund und den Wegen, in der Kurzform genauso. Hat kein
+Bereich einen Mindestbedarf, steht dort zuerst die Option **Bedarf** (sie bestimmt, woher der Bedarf aller Bereiche
+kommt), die übrigen Wege kurz darunter. Sonst:
 
 - **Grund:** Beim Bedarf aus der Historie zählt Dispofold je Uhrzeit, wie viele an den gleichen Tagen (etwa allen
   Montagen) in den gezählten Diensten eingeteilt waren; der Mindestbedarf ist der mittlere Wert (Median). War dort an
   mehr als der Hälfte der gleichen Tage niemand eingeteilt, ergibt das 0. Gezählt werden nur Dienste auf übernommenen
   Schichten: Liegen die Dienste des Bereichs auf Schichten ohne Regel, ignorierten Schichten oder Schichten über 12
   Stunden, zählen sie nicht. Beim Bedarf aus Schichtplaner 5 ist dort keiner eingetragen. Kommt der Bedarf eines
-  Bereichs aus Dispofold (eine Korrektur, siehe unten), sagt das der Kasten.
+  Bereichs aus Dispofold (eine Korrektur, siehe unten), sagt das der Kasten. Liegen Monate der Historie ohne
+  Dienste im Ordner (etwa vor seinem ersten Monat mit Diensten), zählen sie als Tage, an denen niemand eingeteilt war;
+  der Kasten nennt sie und den Weg, **Monate Historie** zu kürzen oder einen späteren ersten Planungsmonat zu wählen.
 - **Zuerst die Zuordnung prüfen:** ob die Schichten des Bereichs eine Regel haben und nicht unter **Ignorierte
   Schichten** stehen.
 - **So lassen:** nach dem Übernehmen dort von Hand einteilen, wenn der Bereich nur selten besetzt ist.
@@ -147,7 +150,9 @@ steht dann ein Kasten mit den Bereichen beim Namen, dem Grund und den Wegen, in 
   Bedarf eines Bereichs, auch für eine andere Höchstbesetzung in einer Zeile eines Bereichs mit Bedarf aus dem
   Einlesen: Danach kommen alle Regeln dieses Bereichs aus Dispofold, Historie, Schichtplaner 5 und die Option
   **Bedarf** ändern sie nicht mehr. Nur **Höchstbesetzung aus der Historie** „wie Minimum“ setzt auch dort die
-  Höchstbesetzung auf das Minimum; eine in Dispofold geänderte Höchstbesetzung bleibt dann nicht. Der Link öffnet
+  Höchstbesetzung auf das Minimum; eine in Dispofold geänderte Höchstbesetzung bleibt dann nicht. Das gilt, bis mit
+  **Korrekturdatei laden** eine Korrekturdatei geladen wird: Sie ersetzt die Korrekturen, die die letzte Übernahme angewendet hat;
+  fehlt der Bereich in ihr, kommt sein Bedarf beim nächsten Einlesen wieder aus der Quelle. Der Link öffnet
   die Stammdaten ohne vorgewählten Bereich: Vor dem Übernehmen gibt es den Bereich in Dispofold noch nicht.
 - **Aus der Zuordnung nehmen:** Wird der Bereich nicht mehr geplant, ihn unter **Zuordnung** entfernen, samt den
   Schicht- und Gruppenregeln, die ihn nennen (sonst ist die Zuordnung ungültig), und seine Schichten unter

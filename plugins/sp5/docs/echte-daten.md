@@ -95,7 +95,7 @@ Zuerst unten „Das verhindert die Planung:“ lesen, wenn es dasteht: Bereiche 
 eingeteilt würde, oder Schichten mit Diensten ohne Regel. Jeder Punkt hat einen Link zum Schritt, der ihn behebt;
 danach Schritt 6 wiederholen. Bereiche ohne Mindestbedarf stehen beim Namen, oben im Ergebnis mit dem Grund und den
 Wegen: so lassen und von Hand einteilen, nach dem Übernehmen den Bedarf unter **Stammdaten → Bedarf** eintragen (er
-bleibt bei jeder weiteren Übernahme) oder den Bereich aus der Zuordnung nehmen (siehe
+bleibt bei jeder weiteren Übernahme, bis eine Korrekturdatei ohne ihn geladen wird) oder den Bereich aus der Zuordnung nehmen (siehe
 [Bereiche ohne Mindestbedarf](plugin-sp5-uebersicht.md#bereiche-ohne-mindestbedarf)). Dann „Zuerst ansehen:“ oben und
 die Zahlen: Personen, Bereiche, Schichten.
 

@@ -146,7 +146,7 @@ Dispofold angelegte Personen und geänderte Namen kann die Korrekturdatei nicht 
   oben im Ergebnis mit dem Grund und den Wegen. Nach dem Übernehmen meldet der Dienstplan „1 Bereich ohne Bedarf:
   dort niemand eingeteilt“. Im Bericht zeigt der Abschnitt **Bereiche ohne Mindestbedarf** seine Dienste in der
   Historie. Den Bereich so lassen und von Hand einteilen, den Bedarf unter **Stammdaten → Bedarf** anlegen (er wird
-  zur Korrektur und bleibt bei jeder weiteren Übernahme) oder den Bereich aus der Zuordnung nehmen, wenn er nicht
+  zur Korrektur und bleibt bei jeder weiteren Übernahme, bis eine Korrekturdatei ohne ihn geladen wird) oder den Bereich aus der Zuordnung nehmen, wenn er nicht
   mehr geplant wird. Erst zuletzt die Option **Bedarf**: Sie ändert den Bedarf aller Bereiche (siehe
   [Bereiche ohne Mindestbedarf](plugin-sp5-uebersicht.md#bereiche-ohne-mindestbedarf)).
 - **Ausgeblendete Schichten in Gebrauch:** Die Zeilen **Ausgeblendete Schichten** nennen je Schicht, ob sie

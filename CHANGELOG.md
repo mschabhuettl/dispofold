@@ -8,8 +8,8 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 - Import aus dem alten Planungsprogramm (Erweiterung): Bereiche ohne Mindestbedarf stehen im Ergebnis beim Namen,
   auch in der Kurzform, mit dem Grund (nach den gezählten Diensten: Dienste auf Schichten, die nicht übernommen
   werden, zählen nicht) und den Wegen: zuerst die Zuordnung prüfen, so lassen und von Hand einteilen, nach dem
-  Übernehmen den Bedarf unter Stammdaten → Bedarf eintragen (er bleibt bei jeder weiteren Übernahme, und der Bereich
-  bekommt dann keinen Bedarf mehr aus dem Einlesen) oder den Bereich samt seinen Regeln aus der Zuordnung nehmen; die
+  Übernehmen den Bedarf unter Stammdaten → Bedarf eintragen (er bleibt bei jeder weiteren Übernahme, bis eine
+  Korrekturdatei ohne ihn geladen wird, und der Bereich bekommt so lange keinen Bedarf aus dem Einlesen) oder den Bereich samt seinen Regeln aus der Zuordnung nehmen; die
   Option „Bedarf“ erst zuletzt, denn sie ändert den Bedarf aller Bereiche außer den in Dispofold geänderten.
   Der Bericht listet diese Bereiche mit der Zahl ihrer gezählten Dienste in der Historie.
 - Import aus dem alten Planungsprogramm (Erweiterung): Der Schritt Monat einlesen schlägt den nächsten offenen Monat
@@ -19,14 +19,17 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
   in der Vergangenheit oder ist er im Quellordner schon geplant, sagt der Schritt, dass Einlesen ihn nachplant und
   Bereiche, die es damals noch nicht gab, keinen Bedarf haben; ist sein Monat davor noch nicht geplant, sagt er das
   auch. Verboten ist es nicht.
-- Import aus dem alten Planungsprogramm (Erweiterung): Hat der Monat vor dem ersten Planungsmonat weniger als die
-  Hälfte der gezählten Dienste der übrigen Monate der Historie, sagt das Ergebnis, dass er im Quellordner wohl noch
+- Import aus dem alten Planungsprogramm (Erweiterung): Hat der Monat vor dem ersten Planungsmonat im Quellordner
+  weniger als die Hälfte der Dienste eines üblichen Monats (des Medians der letzten 12 Monate mit Diensten), während
+  ein früherer Monat geplant ist, sagt das Ergebnis, dass er im Quellordner wohl noch
   nicht ganz geplant ist, nennt den Monat nach dem letzten geplanten als ersten Planungsmonat und sagt dann nicht,
-  der Lauf sehe in Ordnung aus.
+  der Lauf sehe in Ordnung aus. Das gilt unabhängig von „Monate Historie“. Liegen Monate der Historie ohne Dienste im
+  Quellordner (etwa vor seinem ersten Monat mit Diensten), nennt der Kasten zu Bereichen ohne Mindestbedarf sie mit
+  dem Weg, „Monate Historie“ zu kürzen.
 - Import aus dem alten Planungsprogramm (Erweiterung), geändertes Verhalten für neue Installationen: Die Option
   „Bereiche ohne Dienst in den letzten … Monaten nur von Hand“ steht neu auf 6 statt 3 Monaten. Gespeicherte
-  Einstellungen behalten ihren Wert: Wo die Seiten der Erweiterung schon einmal geöffnet oder ihre Einstellungen
-  gespeichert wurden, bleibt es bei 3, bis jemand die Option ändert, auch wenn ein Programm beim Speichern nur einen
+  Einstellungen behalten ihren Wert: Wo Ordner, Zuordnung oder Optionen der Erweiterung schon einmal gespeichert
+  wurden, bleibt es bei 3, bis jemand die Option ändert, auch wenn ein Programm beim Speichern nur einen
   Teil der Optionen schickt.
 - Import aus dem alten Planungsprogramm (Erweiterung): Die Meldungen eines Einlesens stehen im Ergebnis getrennt. Unter
   „Zu prüfen“ steht nur, worum sich jemand kümmern muss (etwa Schichten mit Diensten ohne Regel, Schichten über 12
