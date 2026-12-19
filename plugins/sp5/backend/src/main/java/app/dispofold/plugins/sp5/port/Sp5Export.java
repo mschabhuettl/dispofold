@@ -162,11 +162,28 @@ public final class Sp5Export {
 
     public record Result(Map<String, Object> dataset, List<List<Object>> reportRows, List<String> warnings,
             Map<String, Map<String, String>> areaSources, Map<String, Integer> areaCounts, List<NewArea> newAreas,
-            int timeSpanAbsences) {
+            int timeSpanAbsences, List<DemandMinimum> demandMinimum) {
 
         public Result(Map<String, Object> dataset, List<List<Object>> reportRows, List<String> warnings) {
-            this(dataset, reportRows, warnings, Map.of(), Map.of(), List.of(), 0);
+            this(dataset, reportRows, warnings, Map.of(), Map.of(), List.of(), 0, List.of());
         }
+    }
+
+    /**
+     * Dispofold only: the minimum of the demand from the history of an area in person minutes over its day types (one
+     * day each), from the segments and per post of duties (see {@link Request#wholeMinimum}), whichever was chosen,
+     * and where a minimum of the segments falls to 0 per post.
+     */
+    public record DemandMinimum(String areaId, long minutesSegment, long minutesPost, List<DayMinimum> dayTypes,
+            List<Fallen> fellToZero) {
+    }
+
+    /** The minimum of a day type (MON..SUN, HOL) in person minutes, see {@link DemandMinimum}. */
+    public record DayMinimum(String dayType, long minutesSegment, long minutesPost) {
+    }
+
+    /** A span (HH:MM) of a day type where a minimum of the segments falls to 0 per post. */
+    public record Fallen(String dayType, String from, String to) {
     }
 
     /**
@@ -482,7 +499,7 @@ public final class Sp5Export {
                 .thenComparing(r -> (String) r.get(2), Py::compareStr)
                 .thenComparing(r -> (String) r.get(3), Py::compareStr));
         return new Result(dataset, report, job.warnings, job.areaSources, job.areaCounts, newAreas,
-                job.timeSpanAbsences);
+                job.timeSpanAbsences, job.demandMinimum);
     }
 
     /**

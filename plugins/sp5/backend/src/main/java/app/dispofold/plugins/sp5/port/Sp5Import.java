@@ -124,6 +124,8 @@ final class Sp5Import {
     boolean skipTimeSpans;
     /** The minima of the demand from the history per post of duties (Dispofold only, see Demand#postMinima). */
     boolean wholeMinimum;
+    /** The minimum of the demand from the history per area both ways (Dispofold only, see Sp5Export.DemandMinimum). */
+    final List<Sp5Export.DemandMinimum> demandMinimum = new ArrayList<>();
     /** The absences with a time span in the months that {@link #absences} did not take. */
     int timeSpanAbsences;
     List<Map<String, Object>> recentDemand;
