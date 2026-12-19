@@ -355,8 +355,10 @@ function renderMonth(root, ctx, next) {
       read.disabled = true;
       result.replaceChildren(h('p.muted', {}, t('plugin.sp5.run.reading')));
       try {
-        // the stored options: the run names them
-        last = await api(ctx).post('lauf', body);
+        // the stored options: the run names them; the areas whose demand comes from the folder again stay chosen
+        // (Ergebnis → Mindestbesetzung aus der Historie changes them)
+        const fromSource = last?.request?.demandFromSource;
+        last = await api(ctx).post('lauf', { ...body, ...(fromSource ? { demandFromSource: fromSource } : {}) });
       } catch (e) {
         forgetCodes();
         result.replaceChildren(problem(e));
@@ -395,6 +397,7 @@ function lazy(id, title, fill, count = null) {
  * the areas whose demand was changed in Dispofold: kept at the take-over unless chosen here, which reads again with
  * those areas (demandFromSource, the core's import names them too).
  */
+let toDemand = false;
 function demandFold(reportData, r, ctx, root, next) {
   const changed = reportData.demandChanged ?? [];
   const chosen = changed.filter((a) => a.fromSource);
@@ -414,13 +417,17 @@ function demandFold(reportData, r, ctx, root, next) {
       return;
     }
     if (!root.isConnected) return;
-    root.replaceChildren();
+    // only what this step drew (the heading above is the core's), then back to this fold
+    root.querySelector('#sp5-run-summary')?.remove();
+    toDemand = true;
     renderResult(root, ctx, next);
     next?.();
   });
+  const history = r.request.options?.demand === 'history';
   return lazy('sp5-details-demand', t('plugin.sp5.details.demand'), (box) => box.append(
-    h('p.muted', {}, t('plugin.sp5.demand.help', { how: t(`plugin.sp5.option.demandMin.${r.request.options?.demandMin ?? 'whole'}`) })),
-    r.request.options?.demandMin === 'segment' ? h('p', { id: 'sp5-demand-segment' }, t('plugin.sp5.demand.segmentNow'), ' ',
+    h('p.muted', {}, history ? t('plugin.sp5.demand.help', { how: t(`plugin.sp5.option.demandMin.${r.request.options?.demandMin ?? 'whole'}`) })
+      : t('plugin.sp5.demand.notHistory')),
+    history && r.request.options?.demandMin === 'segment' ? h('p', { id: 'sp5-demand-segment' }, t('plugin.sp5.demand.segmentNow'), ' ',
       h('a', { href: expertHref('einlesen') }, t('plugin.sp5.run.optionsLink'))) : '',
     h('table.data', { id: 'sp5-demand-minimum' },
       h('thead', {}, h('tr', {}, col('plugin.sp5.demand.area'), col('plugin.sp5.option.demandMin.segment'), col('plugin.sp5.option.demandMin.whole'),
@@ -465,7 +472,7 @@ function renderResult(root, ctx, next) {
         h('p', {}, h('a', { href: '#/monate' }, t('plugin.sp5.import.toMonths')))) : '',
       reportData ? lazy('sp5-details-warnings', t('plugin.sp5.details.warnings'), (box) => report.renderWarnings(box, reportData), warned) : '',
       reportData ? lazy('sp5-details-info', t('plugin.sp5.details.info'), (box) => report.renderInfo(box, reportData)) : '',
-      reportData?.demandMinimum ? demandFold(reportData, r, ctx, root, next) : '',
+      reportData?.demandMinimum?.length || reportData?.demandChanged?.length ? demandFold(reportData, r, ctx, root, next) : '',
       lazy('sp5-details-report', t('plugin.sp5.details.report'), (box) => {
         box.append(h('p.muted', { id: 'sp5-run-counts' }, MORE_COUNTS.map((k) => `${t(`plugin.sp5.count.${k}`)}: ${r.counts?.[k] ?? '–'}`).join('; ')));
         return report.render(box, ctx);
@@ -478,6 +485,8 @@ function renderResult(root, ctx, next) {
         h('ul', { id: 'sp5-unmatched' }, u.shifts.map((code) => h('li', {}, t('plugin.sp5.details.shift', { code }))),
           u.groups.map((name) => h('li', {}, t('plugin.sp5.details.group', { name })))),
         h('p', {}, h('a', { href: expertHref('zuordnung') }, t('plugin.sp5.mapping.editor')))) : ''));
+    if (toDemand) root.querySelector('#sp5-details-demand summary')?.focus();
+    toDemand = false;
     const note = root.querySelector('#sp5-no-demand');
     if (Date.now() - toNote < 5000 && note) focusNote(note);
     toNote = 0;

@@ -191,14 +191,15 @@ export function mappingErrors(m) {
   return errors;
 }
 
-// invented: the duties per month of the folder, planned through December 2026 (a few entered ahead in January), as
-// GET monate counts them (planned: at least half the median of the last 12 months with duties)
 /** Invented: the minimum of the demand from the history per area per segment and per post (person minutes), as the report gives it. */
 const DEMAND_MINIMUM = [
   { areaId: 'AN', name: 'Annahme', minutesSegment: 5400, minutesPost: 4290, dayTypes: [{ dayType: 'SAT', minutesSegment: 780, minutesPost: 600 }],
     fellToZero: [{ dayType: 'SAT', from: '19:00', to: '21:00' }] },
   { areaId: 'DR', name: 'Disposition', minutesSegment: 1470, minutesPost: 1470, dayTypes: [], fellToZero: [] },
 ];
+
+// invented: the duties per month of the folder, planned through December 2026 (a few entered ahead in January), as
+// GET monate counts them (planned: at least half the median of the last 12 months with duties)
 
 const FOLDER_MONTHS = { months: { '2026-10': 790, '2026-11': 800, '2026-12': 812, '2027-01': 6 }, planned: ['2026-10', '2026-11', '2026-12'],
   median: 795, ahead: false, nextOpen: '2027-01' };

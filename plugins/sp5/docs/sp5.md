@@ -95,8 +95,8 @@ sonst den Bedarf unter **Stammdaten → Bedarf** ergänzen.
 die Option auf **je Dienstplatz (neu)** stellen, neu einlesen und im Ergebnis die beiden Arten vergleichen. Bedarf, der
 in Dispofold von Hand geändert wurde, bleibt dabei: Das Ergebnis nennt diese Bereiche unter **Mindestbesetzung aus der
 Historie**, jeden mit einem Kästchen. Nur ein angekreuzter Bereich bekommt nach **Mit dieser Wahl neu einlesen** und
-der Übernahme den Bedarf aus der Historie, auch mit „Änderungen behalten“. Alle anderen Änderungen aus Dispofold,
-etwa an Personen, bleiben wie sonst.
+der Übernahme den Bedarf aus der Historie, auch mit „Änderungen behalten“. Die Wahl gilt auch für jedes weitere
+Einlesen, bis sie dort geändert wird. Alle anderen Änderungen aus Dispofold, etwa an Personen, bleiben wie sonst.
 
 **Neue Bereiche** (ab 0.32.0): Ein Bereich, den es erst seit einigen Monaten gibt, hat über die ganze Historie
 gerechnet keinen Mindestbedarf. Beispiel: Die Disposition hat erst ab dem 9. von 12 Monaten Dienste, an den
