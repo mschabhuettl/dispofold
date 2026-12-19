@@ -611,7 +611,10 @@ Start, startet aber trotzdem. Das portable ZIP gehört deshalb auf ein lokales L
   und ohne Adminrechte (dann nur für den angemeldeten Benutzer). Rechner ohne Internetzugang brauchen vorher
   Microsofts eigenständigen WebView2-Installer („Evergreen Standalone Installer“), verteilt wie andere Software
   auch. Gelingt die Installation von WebView2 nicht, bricht das Setup ab, still mit dem Exit-Code 3 und einer Zeile
-  in `%TEMP%\Dispofold-setup.log`, die den Grund nennt (bis 0.58 ohne Meldung mit dem Exit-Code 2).
+  in `%TEMP%\Dispofold-setup.log`, die den Grund nennt (bis 0.58 ohne Meldung mit dem Exit-Code 2). Diese Zeile
+  steht bei jedem Abbruch, nach dem WebView2 fehlt, auch wenn das Setup aus einem anderen Grund abbrach. Geprüft ist
+  die stille Installation auf einem Windows Server, auf dem die Registrierung von WebView2 entfernt war, nicht auf einem Rechner, der es
+  nie hatte.
 - **Update:** siehe [Updates](#updates). Für eine neue Java-Laufzeit oder ein neues Programmfenster das neue
   Setup über die bestehende Installation ausführen, am besten bei beendetem Programm. Die Daten bleiben; die
   Programmdateien der Vorversion (`app\`, `runtime\`) ersetzt das Setup ganz, ab Version 0.54.
