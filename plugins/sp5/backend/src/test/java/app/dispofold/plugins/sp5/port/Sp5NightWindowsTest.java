@@ -77,4 +77,42 @@ class Sp5NightWindowsTest {
         // the other days had two until 01:00 and one after it on every day: as before
         assertThat(windows(kept, "WED")).isEqualTo(windows(old, "WED"));
     }
+
+    @Test
+    void theMinimumInTheResultIsThatOfTheDatasetAfterMidnight(@TempDir Path dir) throws Exception {
+        nights(dir);
+        var derivation = Sp5Import.postMinima;
+        // a derivation per post with nobody before midnight but someone after it (as the core of a post can start
+        // late): the dataset raises the minimum from 22:00, and the result counts it so
+        Sp5Import.postMinima = (profile, days) -> profile.stream()
+                .map(x -> x[0] < 24 * 60 ? new int[] { x[0], x[1], 0, x[3] } : x).toList();
+        try {
+            Sp5Export.Result r = Sp5Export.run(new Sp5Export.Request(dir, "2027-01", null, 1, null, null, "history", 1,
+                    3, 3, Sp5ExportTest.mapping(), null, true, "groups", 3, Sp5Export.DEMAND_MAX_P90, false, false, 0,
+                    false, false, true, true));
+            Sp5Export.DemandMinimum m = r.demandMinimum().get(0);
+            assertThat(m.dayTypes()).isNotEmpty().allSatisfy(d -> assertThat(d.minutesPost()).as(d.dayType())
+                    .isEqualTo(personMinutes(windows(r, d.dayType()))));
+            assertThat(m.dayTypes()).anySatisfy(d -> assertThat(d.minutesPost()).isPositive());
+            assertThat(m.fellToZero()).isEmpty();
+        } finally {
+            Sp5Import.postMinima = derivation;
+        }
+    }
+
+    /** The person minutes of the minima of windows from-to min/max. */
+    static long personMinutes(List<String> windows) {
+        long sum = 0;
+        for (String w : windows) {
+            String[] p = w.split("[- /]");
+            int length = Math.floorMod(minute(p[1]) - minute(p[0]), 24 * 60);
+            sum += (long) (length == 0 ? 24 * 60 : length) * Long.parseLong(p[2]);
+        }
+        return sum;
+    }
+
+    static int minute(String hhmm) {
+        return Integer.parseInt(hhmm.substring(0, 2)) * 60 + Integer.parseInt(hhmm.substring(3));
+    }
 }
+
