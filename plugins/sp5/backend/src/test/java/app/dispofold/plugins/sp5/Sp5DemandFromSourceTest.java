@@ -196,10 +196,10 @@ class Sp5DemandFromSourceTest {
                 .post("/api/dataset/demand").then().statusCode(200);
         List<String> again = rules("DR");
         assertThat(again).isNotEqualTo(fromHistory);
-        // the choice was for that run only: the next one starts without it
-        JsonNode next = post("{" + MONTH + "}");
-        assertThat(next.path("request").has("demandFromSource")).isFalse();
+        // the choice was for that run only: the next ones start without it
         for (String query : List.of("keep=true", "replace=true")) {
+            JsonNode next = post("{" + MONTH + "}");
+            assertThat(next.path("request").has("demandFromSource")).as(query).isFalse();
             given().contentType(ContentType.JSON).body(importing(next)).post("/api/import/plugin/sp5?" + query)
                     .then().statusCode(200);
             assertThat(rules("DR")).as(query).isEqualTo(again);
