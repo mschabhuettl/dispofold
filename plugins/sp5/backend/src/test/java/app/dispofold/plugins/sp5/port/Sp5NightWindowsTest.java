@@ -71,9 +71,9 @@ class Sp5NightWindowsTest {
         Sp5Export.Request plain = new Sp5Export.Request(dir, "2027-01", null, 1, null, null, "history", 1, 3, 3,
                 Sp5ExportTest.mapping(), null, true);
         assertThat(Sp5Export.run(plain).dataset().get("demand")).isEqualTo(old.dataset().get("demand"));
-        // kept: two until 01:00, after it at most one
+        // kept: two until 01:00 (at most three, as the window for two after it starts at 22:00), one after it
         Sp5Export.Result kept = Sp5Export.run(request(dir, true));
-        assertThat(windows(kept, "TUE")).containsExactlyInAnyOrder("22:00-07:00 1/1", "22:00-01:00 1/1");
+        assertThat(windows(kept, "TUE")).containsExactlyInAnyOrder("22:00-07:00 1/2", "22:00-01:00 1/1");
         // the other days had two until 01:00 and one after it on every day: as before
         assertThat(windows(kept, "WED")).isEqualTo(windows(old, "WED"));
     }

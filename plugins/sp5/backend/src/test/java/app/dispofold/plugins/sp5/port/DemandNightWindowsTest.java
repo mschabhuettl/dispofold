@@ -34,18 +34,31 @@ class DemandNightWindowsTest {
         // as sp5_export.py: the layer for the second person until 01:00 would need a maximum of 0, so it is lost
         List<int[]> old = Demand.startDayWindows(profile, false);
         assertThat(List.of(at(old, 1400), at(old, 1600))).containsExactly("1/2", "1/2");
-        // kept: the maximum after 01:00 is lowered instead
+        // kept: the maximum until 01:00 is raised instead (lowering the one after it would make staffing that the
+        // history had overstaffing)
         List<int[]> kept = Demand.startDayWindows(profile, true);
-        assertThat(List.of(at(kept, 1200), at(kept, 1400), at(kept, 1600))).containsExactly("1/1", "2/2", "1/1");
+        assertThat(List.of(at(kept, 1200), at(kept, 1400), at(kept, 1600))).containsExactly("1/1", "2/3", "1/2");
     }
 
     @Test
-    void aHigherMaximumLateInTheNightIsNotTakenEarlier() {
+    void aMinimumUntilTheEarlyMorningStaysAndTheRestOfTheNightKeepsItsMaximum() {
+        // 23:00-05:00 1/1, 05:00-07:00 0/1: as sp5_export.py one window 0/1 over the whole night
+        List<int[]> profile = List.of(new int[] { 1380, 1740, 1, 1 }, new int[] { 1740, 1860, 0, 1 });
+        List<int[]> old = Demand.startDayWindows(profile, false);
+        assertThat(List.of(at(old, 1500), at(old, 1800))).containsExactly("0/1", "0/1");
+        // kept: the minimum until 05:00 and not on the whole night, after 05:00 still at most one; a window that
+        // covers 05:00-07:00 starts before midnight, so until 05:00 at most two
+        List<int[]> kept = Demand.startDayWindows(profile, true);
+        assertThat(List.of(at(kept, 1500), at(kept, 1800))).containsExactly("1/2", "0/1");
+        assertThat(kept).allSatisfy(w -> assertThat(w[2]).isBetween(0, w[3]));
+    }
+
+    @Test
+    void aHigherMaximumLateInTheNightHoldsFromTheLastStartBeforeMidnight() {
         List<int[]> profile = night(1, 1, 1, 2);
         List<int[]> old = Demand.startDayWindows(profile, false);
         assertThat(List.of(at(old, 1400), at(old, 1600))).containsExactly("1/2", "1/2");
-        List<int[]> kept = Demand.startDayWindows(profile, true);
-        assertThat(List.of(at(kept, 1400), at(kept, 1600))).containsExactly("1/1", "1/1");
+        assertThat(Demand.startDayWindows(profile, true)).usingRecursiveComparison().isEqualTo(old);
     }
 
     @Test
