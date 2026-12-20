@@ -156,4 +156,22 @@ class Sp5WholeMinimumTest {
             Sp5Import.postMinima = derivation;
         }
     }
+
+    @Test
+    void withTheMaximumAtTheMinimumAWindowWithMinimumZeroHasNoMaximum(@TempDir Path dir) throws Exception {
+        chain(dir);
+        // at most nobody at the edges would make every duty there overstaffing on every day: no maximum there
+        Sp5Export.Result whole = Sp5Export.run(new Sp5Export.Request(dir, "2027-01", null, 1, null, null, "history", 1,
+                3, 3, Sp5ExportTest.mapping(), null, true, "groups", 3, Sp5Export.DEMAND_MAX_MIN, false, false, 0,
+                false, false, true));
+        assertThat(windows(whole, "MON")).containsExactly("06:00-06:30 0/null", "06:30-18:00 1/1",
+                "18:00-18:30 1/1", "18:30-06:00 1/1");
+        staggered(dir);
+        // the same with the minimum of each segment, where a segment had nobody on half of the days
+        Sp5Export.Result segments = Sp5Export.run(new Sp5Export.Request(dir, "2027-01", null, 1, null, null,
+                "history", 1, 3, 3, Sp5ExportTest.mapping(), null, true, "groups", 3, Sp5Export.DEMAND_MAX_MIN, false,
+                false, 0, false, false, false));
+        assertThat(windows(segments, "TUE")).containsExactly("06:00-16:00 1/1", "16:00-18:00 0/null");
+    }
 }
+
