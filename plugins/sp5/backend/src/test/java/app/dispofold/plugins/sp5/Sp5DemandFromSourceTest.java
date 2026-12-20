@@ -176,11 +176,29 @@ class Sp5DemandFromSourceTest {
 
     @Test
     void anythingButAListOfAreasIsRefused() throws Exception {
-        String object = "{" + MONTH + ",\"demandFromSource\":{\"x\":\"DR\"}}";
-        given().contentType(ContentType.JSON).body(object).post("/api/plugins/sp5/lauf").then().statusCode(400);
-        given().contentType(ContentType.JSON).body(object).post("/api/import/plugin/sp5?keep=true").then()
-                .statusCode(400);
+        for (String value : List.of("{\"x\":\"DR\"}", "\"DR\"", "[1]")) {
+            String body = "{" + MONTH + ",\"demandFromSource\":" + value + "}";
+            for (String path : List.of("/api/plugins/sp5/lauf", "/api/import/plugin/sp5/preview",
+                    "/api/import/plugin/sp5?keep=true")) {
+                assertThat(given().contentType(ContentType.JSON).body(body).post(path).statusCode())
+                        .as(value + " " + path).isEqualTo(400);
+            }
+        }
         assertThat(rules("DR")).isEqualTo(editedB);
+    }
+
+    @Test
+    void withTheMinimumOfEachSegmentAFailureOfTheDerivationPerPostIsAWarning() throws Exception {
+        options(o -> o.put("demandMin", "segment"));
+        JsonNode plain = post("{" + MONTH + "}");
+        try (PostMinimaFailure f = new PostMinimaFailure()) {
+            JsonNode run = post("{" + MONTH + "}");
+            assertThat(run.path("counts").path("demandRules")).isEqualTo(plain.path("counts").path("demandRules"));
+            List<String> warnings = new ArrayList<>();
+            report().path("warnings").forEach(w -> warnings.add(w.asText()));
+            assertThat(warnings).anySatisfy(w -> assertThat(w).startsWith("Mindestbedarf je Dienstplatz im Bereich ")
+                    .contains("nicht berechnet"));
+        }
     }
 
     @Test
