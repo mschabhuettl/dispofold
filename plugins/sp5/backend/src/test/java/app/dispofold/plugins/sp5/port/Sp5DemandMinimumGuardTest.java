@@ -8,8 +8,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Where the derivation of the minimum per post may stop an import: a demand from the history per post stops on its
- * failure with the program's message. The folder of {@link Sp5WholeMinimumTest#chain}.
+ * Where the derivation of the minimum per post may stop an import: only a demand from the history per post stops on
+ * its failure (with the program's message); with the demand from SP5 it is a comparison only. The folder of
+ * {@link Sp5WholeMinimumTest#chain}.
  */
 class Sp5DemandMinimumGuardTest {
 
@@ -26,6 +27,20 @@ class Sp5DemandMinimumGuardTest {
             assertThatThrownBy(() -> Sp5Export.run(request(dir, "history", true)))
                     .isInstanceOf(Sp5Export.Sp5Error.class)
                     .hasMessageStartingWith("Mindestbedarf je Dienstplatz im Bereich AN nicht berechnet");
+        }
+    }
+
+    @Test
+    void withTheDemandFromSp5TheDerivationNeverStopsAndNamesNoMinimumHours(@TempDir Path dir) throws Exception {
+        Sp5WholeMinimumTest.chain(dir);
+        Sp5Export.Result plain = Sp5Export.run(request(dir, "sp5", true));
+        assertThat(plain.warnings()).noneMatch(w -> w.startsWith("Mindestbedarf aus der Historie"));
+        try (PostMinimaFailure f = new PostMinimaFailure()) {
+            Sp5Export.Result failed = Sp5Export.run(request(dir, "sp5", true));
+            assertThat(failed.dataset().get("demand")).isEqualTo(plain.dataset().get("demand"));
+            assertThat(failed.warnings()).anySatisfy(w -> assertThat(w)
+                    .startsWith("Mindestbedarf je Dienstplatz im Bereich AN nicht berechnet")
+                    .endsWith("der Bedarf aus SP5 ist davon nicht betroffen"));
         }
     }
 }
