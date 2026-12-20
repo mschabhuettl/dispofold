@@ -912,14 +912,18 @@ public final class RosterBuilder {
         return result;
     }
 
-    /** Whether a shift of the area that is not rare covers the segment, starting on the day or the days around it. */
+    /**
+     * Whether a shift of the area that is not rare covers the segment, starting on the day or the days around it
+     * within the month (the plan sets no duty before or after it).
+     */
     private boolean usualCovers(Set<String> rare, String area, LocalDate day, DemandSegment g) {
         for (ShiftOption o : options.values()) {
             if (!area.equals(o.getAreaId()) || rare.contains(o.getId())) {
                 continue;
             }
             for (int k = -1; k <= 1; k++) {
-                if (timeLine.at(day.plusDays(k), o.getStartMinute()) <= g.start()
+                if (YearMonth.from(day.plusDays(k)).equals(month)
+                        && timeLine.at(day.plusDays(k), o.getStartMinute()) <= g.start()
                         && g.end() <= timeLine.at(day.plusDays(k), o.getStartMinute() + o.getDurationMinutes())) {
                     return true;
                 }
