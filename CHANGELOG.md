@@ -70,6 +70,9 @@ angekreuzter Bereich bekommt nach **Mit dieser Wahl neu einlesen** den Bedarf au
 „Änderungen behalten“. Die Wahl gilt nur für diesen Lauf, ein neues Einlesen beginnt ohne Wahl. Bereiche ohne Änderung
 von Hand bekommen nach dem Umstellen bei der nächsten Übernahme ohne Rückfrage die neue Ableitung. Alle anderen
 Änderungen bleiben wie bisher.
+Bei **Höchstbesetzung aus der Historie: wie Minimum** bekommt eine Zeit mit Mindestbesetzung 0 jetzt keine
+Höchstbesetzung mehr (bis 0.58: höchstens niemand, jeder Dienst an den Rändern war so täglich eine Überbesetzung);
+Bedarf, den eine Korrektur ersetzt hat, behält dort 0 als Höchstbesetzung.
 
 - Import aus dem alten Planungsprogramm, Bedarf aus der Historie nach Mitternacht: War früh in der Nacht eine höhere
   Mindestbesetzung als später, ging sie verloren, wenn die Höchstbesetzung später gleich blieb (etwa zwei bis 01:00,

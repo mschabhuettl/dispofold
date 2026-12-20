@@ -66,8 +66,9 @@ die Disposition nur von Hand. Die Seite der Person zeigt neben jedem Bereich, wo
 Bereich, Tagesart und Uhrzeit ist die Besetzung, die an der Hälfte der gleichen Tage mindestens Dienst hatte (der
 Median). Die Höchstbesetzung ist bei **übliche Spitze** (Standard, wie `sp5_export.py`) die Besetzung, die an 9 von
 10 solchen Tagen erreicht wurde; bis dahin ist mehr Besetzung erlaubt, und die Regel „Besetzung über dem
-Mindestbedarf“ hält sie klein. Bei **wie Minimum** ist jede Person über dem Minimum eine Überbesetzung, auch zu
-Zeiten mit Minimum 0; das gilt auch für Bedarf, den eine Korrekturdatei ersetzt hat. Gemessen am großen synthetischen Monat plant „wie Minimum“ nicht weniger, sondern mehr
+Mindestbedarf“ hält sie klein. Bei **wie Minimum** ist jede Person über dem Minimum eine Überbesetzung. Zu Zeiten
+mit Minimum 0 schreibt der Import keine Höchstbesetzung (sonst wäre jeder Dienst an den Rändern täglich eine
+Überbesetzung); Bedarf, den eine Korrekturdatei ersetzt hat, bekommt das Maximum wie das Minimum, auch 0. Gemessen am großen synthetischen Monat plant „wie Minimum“ nicht weniger, sondern mehr
 Stunden (24 % statt 21 % über dem Minimum, „schnell“), alles darüber als Überbesetzung. Einstellungen aus einer Version davor behalten „übliche Spitze“.
 
 **Mindestbesetzung aus der Historie** (ab 0.59.0) gilt ebenfalls nur für den Bedarf aus der Historie und sagt, wie

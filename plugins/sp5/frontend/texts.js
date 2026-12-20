@@ -84,7 +84,7 @@ export const TEXTS = {
   'plugin.sp5.option.demandMin.whole': 'je Dienstplatz (neu)',
   'plugin.sp5.option.demandMin.segment': 'je Abschnitt (alt)',
   'plugin.sp5.option.demandMax': 'Höchstbesetzung aus der Historie',
-  'plugin.sp5.option.demandMax.help': 'Gilt nur für den Bedarf aus der Historie. Die Mindestbesetzung ist, was an der Hälfte der gleichen Tage mindestens Dienst hatte. „Übliche Spitze“ (Standard): als Höchstbesetzung gilt, was an 9 von 10 solchen Tagen erreicht wurde; bis dahin ist mehr Besetzung erlaubt, und die Regel „Besetzung über dem Mindestbedarf“ hält sie klein. „Wie Minimum“: jede Person über dem Minimum ist eine Überbesetzung, auch zu Zeiten, in denen das Minimum 0 ist.',
+  'plugin.sp5.option.demandMax.help': 'Gilt nur für den Bedarf aus der Historie. Die Mindestbesetzung ist, was an der Hälfte der gleichen Tage mindestens Dienst hatte. „Übliche Spitze“ (Standard): als Höchstbesetzung gilt, was an 9 von 10 solchen Tagen erreicht wurde; bis dahin ist mehr Besetzung erlaubt, und die Regel „Besetzung über dem Mindestbedarf“ hält sie klein. „Wie Minimum“: jede Person über dem Minimum ist eine Überbesetzung; zu Zeiten mit Minimum 0 gibt es keine Höchstbesetzung, dort kostet Dienst nur wie Dienst außerhalb des Bedarfs.',
   'plugin.sp5.option.demandMax.p90': 'übliche Spitze (9 von 10 Tagen)',
   'plugin.sp5.option.demandMax.min': 'wie Minimum',
   'plugin.sp5.option.newAreaDemand': 'Bedarf neuer Bereiche aus den letzten Monaten',
