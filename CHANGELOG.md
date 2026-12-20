@@ -48,8 +48,11 @@ Schichten** ausgeschaltet ist. Eine Schicht ohne Anteil (etwa in einem Datensatz
 **Import aus dem alten Planungsprogramm: Mindestbesetzung je Dienstplatz.** Neue Option **Mindestbesetzung aus der
 Historie** für den Bedarf aus der Historie. **je Dienstplatz (neu)** fasst Dienste, die einander an den gleichen Tagen
 ablösen, zu Dienstplätzen zusammen und zählt nur, was diese an der Hälfte der Tage ganz abgedeckt haben. Versetzte
-Dienste verschiedener Tage ergeben so keine Mindestbesetzung mehr, die nur ein längerer Dienst abdeckt (bisher zum
-Beispiel ein Zwölfer aus 10-Stunden-Diensten). Ein Nachtdienst direkt nach einem Tagdienst behält seine
+Dienste verschiedener Tage ergeben so meist keine Mindestbesetzung mehr, die nur ein längerer Dienst abdeckt (bisher
+zum Beispiel ein Zwölfer aus 10-Stunden-Diensten). Bei genau der Hälfte der Tage bleibt das möglich: Wechseln sich
+zwei Dienste, die sich höchstens zur Hälfte überschneiden, an je der Hälfte der Tage ab (etwa 06:00 bis 14:00 und
+10:00 bis 18:00), ergibt sich wie je Abschnitt 06:00 bis 18:00 einer, obwohl kein einzelner Dienst das abdeckt. Ein
+Nachtdienst direkt nach einem Tagdienst behält seine
 Mindestbesetzung. An den Rändern versetzter Dienste ist die Mindestbesetzung oft 0; bis zur Höchstbesetzung bleibt
 dort Dienst möglich. Die Mindestbesetzung ist nie höher als **je Abschnitt (alt)**, die Höchstbesetzung bleibt
 gleich, und bei weniger als 4 gleichen Tagen in der Historie gilt je Abschnitt. Neue Einstellungen stehen auf je
@@ -69,10 +72,12 @@ behalten“. Alle anderen Änderungen bleiben wie bisher.
   danach einer, an manchen Tagen auch danach zwei: geschrieben wurde 1 bis 2 für die ganze Nacht; oder einer bis
   05:00, danach keiner nötig: geschrieben wurde 0 bis 1). Jetzt bleibt die Mindestbesetzung dort, wo sie war, und
   keine Höchstbesetzung liegt unter der Historie; weil jedes Fenster nach Mitternacht schon vor Mitternacht beginnt,
-  steigt dafür die Höchstbesetzung davor, wo es nötig ist: In solchen Nächten kann sie früh über der Historie liegen,
-  meist um eins (im Beispiel 1 bis 2 bis 05:00, danach 0 bis 1). Ein zweiter Nachtdienst dort kostet nur wie jede
-  Besetzung über dem Mindest, nicht als Überbesetzung. Ein Bedarfsfenster mit Mindestbesetzung unter 0 entsteht nicht
-  mehr. Die Kommandozeile rechnet wie das alte Programm ([Datenformat](docs/datenformat.md)).
+  steigt dafür die Höchstbesetzung davor, wo es nötig ist: In solchen Nächten liegt sie früh über der Historie, etwa
+  um so viel, wie die Mindestbesetzung danach sinkt (im Beispiel 1 bis 2 bis 05:00, danach 0 bis 1). Mit **je
+  Dienstplatz** ist das der Normalfall, nicht die Ausnahme, und es kann mehr als eins sein. Ein zweiter Nachtdienst
+  dort kostet nur wie jede Besetzung über dem Mindest, nicht als Überbesetzung. Ein Bedarfsfenster mit
+  Mindestbesetzung unter 0 entsteht nicht mehr. Die Kommandozeile rechnet wie das alte Programm
+  ([Datenformat](docs/datenformat.md)).
 - Windows-Setup: Fehlt die WebView2-Laufzeit (etwa unter Windows Server), installiert das Setup sie jetzt auch still
   (`/S`, wie Chocolatey, winget und Softwareverteilung es starten) und ohne Adminrechte. Microsofts
   WebView2-Bootstrapper liegt dafür im Setup (etwa 2 MB); der Bau prüft seine Signatur gegen Microsofts
