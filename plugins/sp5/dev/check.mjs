@@ -333,6 +333,14 @@ export default async function run({ base, browser, check, shots }) {
   await page.waitForFunction((x) => location.hash === x, `${T}/ergebnis`);
   await page.waitForSelector('#sp5-run-summary');
   check('read again: the new run fits, Weiter with "Trotzdem weiter"', await page.isVisible('#take-over-anyway'));
+  // the areas chosen for the demand from the folder were for that run only: a new Einlesen starts without them
+  check('read again after a choice: the new run takes no demand from the folder', !('demandFromSource' in (await api(page, 'GET', '/api/plugins/sp5/lauf')).body.request),
+    JSON.stringify((await api(page, 'GET', '/api/plugins/sp5/lauf')).body.request.demandFromSource));
+  await page.click('#sp5-details-demand summary');
+  await page.waitForSelector('#sp5-demand-changed input[data-area="AN"]');
+  check('… and Annahme is not ticked', !(await page.isChecked('#sp5-demand-changed input[data-area="AN"]'))
+    && await page.locator('#sp5-demand-chosen').count() === 0, await text(page, '#sp5-demand-changed'));
+  await page.click('#sp5-details-demand summary');
   // an option changed after Einlesen: Monat einlesen asks to read again; back as it was, the run fits again
   await open(page, '#/fachleute/einlesen', '#sp5-options');
   await page.fill('#sp5-historyMonths', '7');
