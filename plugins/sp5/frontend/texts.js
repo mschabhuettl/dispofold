@@ -146,7 +146,7 @@ export const TEXTS = {
   'plugin.sp5.demand.area': 'Bereich',
   'plugin.sp5.demand.zero': 'auf 0 gefallen (zu prüfen)',
   'plugin.sp5.demand.zero.help': 'Auf 0 gefallen (zu prüfen): Dort war an etwa der Hälfte der Tage jemand da, aber kein Dienst lag an der Hälfte der Tage ganz darüber, meist an den Rändern versetzter Dienste oder wo an manchen Tagen nur ein kürzerer Dienst stand. Wer dort eine Mindestbesetzung will, setzt sie unter Stammdaten → Bedarf von Hand; sie bleibt bei jeder Übernahme erhalten, solange der Bereich nicht ausdrücklich neu aus der Historie eingelesen wird.',
-  'plugin.sp5.demand.changed': 'In Dispofold von Hand geänderter Bedarf: Er bleibt bei der Übernahme, außer er wird hier ausdrücklich durch den eingelesenen Bedarf ersetzt. Die Wahl gilt nur für diesen Lauf (Vorschau und Übernahme); ein neues Einlesen beginnt ohne Wahl.',
+  'plugin.sp5.demand.changed': 'In Dispofold von Hand geänderter Bedarf: Ohne Häkchen behält ein Bereich hier bei der Übernahme seinen ganzen bisherigen Bedarf, auch nach dem Umstellen der Option; angekreuzt bekommt er den eingelesenen. Bereiche, die hier nicht stehen, bekommen immer den eingelesenen Bedarf, nach dem Umstellen also die neue Ableitung. Die Wahl gilt nur für diesen Lauf (Vorschau und Übernahme); ein neues Einlesen beginnt ohne Wahl.',
   'plugin.sp5.demand.replace': 'Mit dieser Wahl neu einlesen',
   'plugin.sp5.demand.chosen': 'Dieser Lauf nimmt den Bedarf von {areas} wie eingelesen: Die Übernahme ersetzt den von Hand geänderten.',
   'plugin.sp5.info.help': 'Zählerstände und Hinweise des Einlesens; zu tun ist hier nichts. Suche und Art gelten für die Hinweise unter der Tabelle, der Bereich auch für die Tabelle.',

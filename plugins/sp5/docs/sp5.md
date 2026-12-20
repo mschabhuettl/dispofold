@@ -94,12 +94,14 @@ ein kürzerer Dienst stand. Wer dort eine Mindestbesetzung will, setzt sie unter
 bleibt bei jeder Übernahme erhalten, solange der Bereich nicht ausdrücklich neu aus der Historie eingelesen wird.
 
 **Bedarf neu aus der Historie für einen bestehenden Datensatz:** Unter **Einstellungen → Für Fachleute → Einlesen**
-die Option auf **je Dienstplatz (neu)** stellen, neu einlesen und im Ergebnis die beiden Arten vergleichen. Bedarf, der
-in Dispofold von Hand geändert wurde, bleibt dabei: Das Ergebnis nennt diese Bereiche unter **Mindestbesetzung aus der
-Historie**, jeden mit einem Kästchen. Nur ein angekreuzter Bereich bekommt nach **Mit dieser Wahl neu einlesen** und
-der Übernahme den Bedarf aus der Historie, auch mit „Änderungen behalten“. Die Wahl gilt nur für diesen Lauf, für
-seine Vorschau und seine Übernahme; ein neues Einlesen beginnt ohne Wahl, und eine spätere Änderung von Hand bleibt
-wieder. Alle anderen Änderungen aus Dispofold, etwa an Personen, bleiben wie sonst.
+die Option auf **je Dienstplatz (neu)** stellen, neu einlesen und im Ergebnis die beiden Arten vergleichen. Die
+nächste Übernahme gibt jedem Bereich, dessen Bedarf in Dispofold nie von Hand geändert wurde, still die neue
+Ableitung. Ein Bereich mit von Hand geändertem Bedarf dagegen behält seinen ganzen bisherigen Bedarf, nicht nur die
+geänderte Regel: Das Ergebnis nennt diese Bereiche unter **Mindestbesetzung aus der Historie**, jeden mit einem
+Kästchen. Nur ein angekreuzter Bereich bekommt nach **Mit dieser Wahl neu einlesen** und der Übernahme den Bedarf aus
+der Historie, auch mit „Änderungen behalten“. Die Wahl gilt nur für diesen Lauf, für seine Vorschau und seine
+Übernahme; ein neues Einlesen beginnt ohne Wahl, und eine spätere Änderung von Hand bleibt wieder. Alle anderen
+Änderungen aus Dispofold, etwa an Personen, bleiben wie sonst.
 
 **Neue Bereiche** (ab 0.32.0): Ein Bereich, den es erst seit einigen Monaten gibt, hat über die ganze Historie
 gerechnet keinen Mindestbedarf. Beispiel: Die Disposition hat erst ab dem 9. von 12 Monaten Dienste, an den

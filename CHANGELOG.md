@@ -63,9 +63,12 @@ Spalte **auf 0 gefallen (zu prüfen)** für die Stellen, an denen eine Mindestbe
 je Dienstplatz nennt sie auch eine Zeile des Imports. Schlägt bei je Abschnitt die Rechnung je Dienstplatz für einen
 Bereich fehl, läuft der Import weiter, eine Warnzeile nennt den Bereich, und seine Zahlen fehlen im Ergebnis; bei je
 Dienstplatz bricht er ab.
-Bedarf, der in Dispofold von Hand geändert wurde, bleibt bei jeder Übernahme; nur ein dort ausdrücklich angekreuzter
-Bereich bekommt nach **Mit dieser Wahl neu einlesen** den Bedarf aus der Historie, mit und ohne „Änderungen
-behalten“. Alle anderen Änderungen bleiben wie bisher.
+Ein Bereich, dessen Bedarf in Dispofold von Hand geändert wurde, behält bei jeder Übernahme seinen ganzen bisherigen
+Bedarf, auch nach dem Umstellen auf je Dienstplatz, nicht nur die geänderte Regel; nur ein dort ausdrücklich
+angekreuzter Bereich bekommt nach **Mit dieser Wahl neu einlesen** den Bedarf aus der Historie, mit und ohne
+„Änderungen behalten“. Die Wahl gilt nur für diesen Lauf, ein neues Einlesen beginnt ohne Wahl. Bereiche ohne Änderung
+von Hand bekommen nach dem Umstellen bei der nächsten Übernahme ohne Rückfrage die neue Ableitung. Alle anderen
+Änderungen bleiben wie bisher.
 
 - Import aus dem alten Planungsprogramm, Bedarf aus der Historie nach Mitternacht: War früh in der Nacht eine höhere
   Mindestbesetzung als später, ging sie verloren, wenn die Höchstbesetzung später gleich blieb (etwa zwei bis 01:00,
