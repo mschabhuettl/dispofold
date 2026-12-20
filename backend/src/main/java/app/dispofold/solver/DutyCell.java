@@ -396,6 +396,11 @@ public class DutyCell {
         return isWork() ? (int) (getEnd() - getStart()) : 0;
     }
 
+    /** Real minutes of the duty outside every demand window of its area. */
+    public int getOutsideMinutes() {
+        return isWork() ? shift.getOutsideMinutes(date) : 0;
+    }
+
     /** Minutes that count towards the target hours: duties, credited absences and compensatory rest. */
     public int getCountedMinutes() {
         return countedMinutes(shift);

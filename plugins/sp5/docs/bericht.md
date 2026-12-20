@@ -76,6 +76,10 @@ Die Meldungen des Einlesens stehen nicht im Bericht, sondern in zwei eigenen Kla
   auch die Tabelle. Bei jedem Lauf steht dort „Stundenkonto und offene Ersatzruhetage werden aus SP5 nicht übernommen
   (0)“: Beides kommt nicht aus dem Ordner, man trägt es in Dispofold bei der Person ein. Steht in dieser Zeile eine
   andere Zahl als 0, kommt sie unter **Zu prüfen**.
+- **Mindestbesetzung aus der Historie** (zugeklappt): je Bereich die Mindestbesetzung **je Abschnitt (alt)** und **je
+  Dienstplatz (neu)** in Personenstunden, die Zeiten, die **auf 0 gefallen (zu prüfen)** sind, und die Bereiche mit
+  von Hand geändertem Bedarf zum ausdrücklichen Ersetzen (siehe die Option **Mindestbesetzung aus der Historie** in
+  der Beschreibung der Erweiterung).
 
 Oben im Bericht stehen die übrigen Zahlen des Laufs: Dienste, Bedarfsregeln, Berichtszeilen und Zeilen der
 Korrekturdatei. Meldungen nennen nur Ids, Codes und Anzahlen, nie Namen. Die Datei `warnings.txt` im Ergebnis-ZIP

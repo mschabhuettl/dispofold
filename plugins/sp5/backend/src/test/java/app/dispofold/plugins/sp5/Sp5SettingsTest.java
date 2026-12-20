@@ -72,6 +72,23 @@ class Sp5SettingsTest {
     }
 
     @Test
+    void theMinimumOfTheDemandIsThatOfEachPostInNewSettingsAndOfEachSegmentInThoseStoredBefore() throws Exception {
+        // new settings (none stored, or the empty object that switching the plugin on stores): per post of duties
+        for (JsonNode none : new JsonNode[] { null, m.readTree("{}") }) {
+            assertThat(Sp5Settings.withDefaults(m, none).get("options").get("demandMin").asText()).isEqualTo("whole");
+        }
+        // stored before the option: per segment, as computed before
+        JsonNode stored = m.readTree("{\"options\": {\"historyMonths\": 12}}");
+        assertThat(Sp5Settings.withDefaults(m, stored).get("options").get("demandMin").asText()).isEqualTo("segment");
+        JsonNode chosen = m.readTree("{\"options\": {\"demandMin\": \"segment\"}}");
+        assertThat(Sp5Settings.checked(m, chosen).get("options").get("demandMin").asText()).isEqualTo("segment");
+        for (String bad : List.of("{\"demandMin\": \"p90\"}", "{\"demandMin\": true}")) {
+            JsonNode body = m.readTree("{\"options\": " + bad + "}");
+            assertThatThrownBy(() -> Sp5Settings.checked(m, body)).as(bad).isNotNull();
+        }
+    }
+
+    @Test
     void newAreasAreFoundOverThreeMonthsAndTakeTheirDemandUnlessTurnedOff() throws Exception {
         for (JsonNode stored : new JsonNode[] { null, m.readTree("{}") }) {
             JsonNode o = Sp5Settings.withDefaults(m, stored).get("options");

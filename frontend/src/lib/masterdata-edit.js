@@ -98,7 +98,8 @@ const TO_FORM = {
   people: (p) => ({ firstName: p.firstName ?? '', lastName: p.lastName ?? '', shortName: p.shortName ?? '',
     weeklyHours: String(p.weeklyHours ?? ''), areaIds: [...(p.areaIds ?? [])], areaStates: { ...(p.areaStates ?? {}) }, hoursAccount: String(p.hoursAccount ?? 0),
     compRestBalance: String(p.compRestBalance ?? 0), externalId: p.externalId ?? '', entryDate: p.entryDate ?? '',
-    exitDate: p.exitDate ?? '', familyRules: (p.familyRules ?? []).map(familyRuleToForm), shiftMix: mixToForm(p.shiftMix, p.areaIds) }),
+    exitDate: p.exitDate ?? '', familyRules: (p.familyRules ?? []).map(familyRuleToForm), shiftMix: mixToForm(p.shiftMix, p.areaIds),
+    usualLengths: [...(p.usualLengths ?? [])] }),
   areas: (a) => ({ id: a.id ?? '', name: a.name ?? '', color: a.color ?? '' }),
   shifts: (s) => ({ areaId: s.areaId ?? '', code: s.code ?? '', name: s.name ?? '', start: hhmm(s.start), end: hhmm(s.end),
     category: s.category ?? '', color: s.color ?? '', unpopular: Boolean(s.unpopular) }),
@@ -132,6 +133,11 @@ const FROM_FORM = {
     // "nur von Hand" and "nie" of the areas the person has; planbar is no entry
     const states = Object.fromEntries(Object.entries(v.areaStates ?? {}).filter(([a, k]) => areaIds.includes(a) && k));
     if (Object.keys(states).length || 'areaStates' in base) person.areaStates = states;
+    // the usual lengths (lower bounds of the length classes); empty: from the history, the key stays absent if it was
+    if (v.usualLengths) {
+      const usual = v.usualLengths.map(Number).sort((a, b) => a - b);
+      if (usual.length || 'usualLengths' in base) person.usualLengths = usual;
+    }
     return person;
   },
   areas: (v, base) => ({ ...base, id: required(v.id, t('masterdata.col.shortName')), name: required(v.name, t('masterdata.col.name')), color: orNull(v.color) }),

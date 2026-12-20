@@ -225,7 +225,7 @@ class RuleWeightsMigrationTest {
         given().get("/api/rules").then().body("weights.blockLength", equalTo(18000));
         // the new rules of this version have no stored weight: their defaults apply
         assertThat(ConstraintCatalog.get(ConstraintCatalog.PERSON_SHIFTS).defaultWeight()).isEqualTo(30000);
-        assertThat(ConstraintCatalog.get(ConstraintCatalog.PERSON_LENGTHS).defaultWeight()).isEqualTo(100000);
+        assertThat(ConstraintCatalog.get(ConstraintCatalog.PERSON_LENGTHS).defaultWeight()).isEqualTo(50000);
     }
 
     @Test
@@ -247,6 +247,29 @@ class RuleWeightsMigrationTest {
         storeOld(withWeights(normal), ConstraintCatalog.WEIGHTS_VERSION);
         given().get("/api/rules").then().body("weights.overMinimum", equalTo(2000));
         assertThat(ConstraintCatalog.get(ConstraintCatalog.OVER_MINIMUM).defaultWeight()).isEqualTo(8000);
+    }
+
+    @Test
+    void theWeightOfAnUnusualLengthOf058IsHalvedOnce() throws Exception {
+        // saved by 0.58 (version 7): a length new to the person costs twice the weight since 0.59, one worked rarely
+        // once, so every stored weight is halved (the default, its Wichtigkeit levels, one set by hand), a positive
+        // one never to 0; a new length costs as before
+        long[][] cases = { { 100000, 50000 }, { 200000, 100000 }, { 50000, 25000 }, { 30000, 15000 }, { 1, 1 },
+                { 0, 0 } };
+        for (long[] c : cases) {
+            storeOld(withWeights(Map.of("wishes", 300L, "personLengths", c[0])), 7);
+            given().get("/api/rules").then().statusCode(200).body("weights.personLengths", equalTo((int) c[1]))
+                    .body("weights.wishes", equalTo(300));
+            // read again: halved only once
+            given().get("/api/rules").then().body("weights.personLengths", equalTo((int) c[1]));
+        }
+        // no stored weight: the default applies, nothing is added
+        storeOld(withWeights(Map.of("wishes", 300L)), 7);
+        given().get("/api/rules").then().body("weights.personLengths", org.hamcrest.Matchers.nullValue());
+        // saved by this version: stays
+        storeOld(withWeights(Map.of("personLengths", 100000L)), ConstraintCatalog.WEIGHTS_VERSION);
+        given().get("/api/rules").then().body("weights.personLengths", equalTo(100000));
+        assertThat(ConstraintCatalog.get(ConstraintCatalog.PERSON_LENGTHS).defaultWeight()).isEqualTo(50000);
     }
 
     @Test

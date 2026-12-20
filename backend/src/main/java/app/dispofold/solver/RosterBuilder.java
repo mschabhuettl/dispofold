@@ -53,6 +53,13 @@ public final class RosterBuilder {
     private final Rules rules;
     private final YearMonth month;
     private final Set<LocalDate> holidays = new HashSet<>();
+    /**
+     * Shifts below this share of their area's duties in the history are only planned by hand (as on request) where a
+     * usual shift of their area covers their demand.
+     */
+    static final double BY_HAND_SHARE = 0.01;
+    /** For each day of the month the shifts only planned by hand; see {@link #BY_HAND_SHARE}. */
+    private Map<LocalDate, Set<String>> byHand = Map.of();
     private final Set<LocalDate> withoutTarget;
     private final Map<String, ShiftOption> options = new LinkedHashMap<>();
     private final ShiftOption compRest = ShiftOption.compRest();
@@ -128,6 +135,8 @@ public final class RosterBuilder {
         Map<String, List<Wish>> wishes = groupByPerson(list(period.wishes()), Wish::personId);
         Map<String, List<HistoryEntry>> history = groupByPerson(list(dataset.history()), HistoryEntry::personId);
 
+        List<DemandSegment> segments = segments();
+        byHand = byHand(segments);
         List<Person> people = new ArrayList<>(list(dataset.people()));
         people.sort(Comparator.comparing(Person::id));
         for (Person p : people) {
@@ -162,7 +171,7 @@ public final class RosterBuilder {
                     absenceTypes, fixed, assignments));
         }
         cells.forEach(c -> c.setTimes(timeLine));
-        List<DemandSegment> segments = segments();
+        outsideMinutes();
         scaleTargets(staff, cells, segments);
         sortForConstruction(cells, staff.size());
         List<ShiftOption> all = new ArrayList<>(options.values());
@@ -263,12 +272,20 @@ public final class RosterBuilder {
     /**
      * The shifts of the person's areas that are unusual for the person (rules personShifts and personLengths): not
      * worked in the recent months of the history (Rules#habitMonths, see DutyHistory#recent; only shifts with a share
-     * in the history, see ShiftType#usage), or in a length class the person did not work in them. A whole history too
+     * in the history, see ShiftType#usage), or in a length class with less than Rules#usualLengthPercent of the
+     * person's duties in them (a single substitution does not make a length usual); such a rare length costs half of
+     * one not worked in those months (Staff#lengthCost). A whole history too
      * short to tell (below DutyHistory#MIN_DUTIES, for example after an entry) gives only the lengths in a class
      * above the longest the person worked in it: nobody gets a longer duty than so far unless needed. Only with a
-     * weight above 0, so without a history or a weight nothing changes for the solver.
+     * weight above 0, so without a history or a weight nothing changes for the solver. Lengths set for the person
+     * (Person#usualLengths) replace what the history says about lengths, with or without a history: every other class
+     * is new, none rare; the shifts stay from the history.
      */
     void unusual(Staff s, Person p) {
+        if (p.usualLengths() != null && !p.usualLengths().isEmpty()) {
+            usualSet(s, p);
+            return;
+        }
         if (p.dutyHistory() == null) {
             return;
         }
@@ -283,7 +300,9 @@ public final class RosterBuilder {
                 rules.weights()) > 0;
         boolean byLength = ConstraintCatalog.weight(ConstraintCatalog.get(ConstraintCatalog.PERSON_LENGTHS),
                 rules.weights()) > 0;
-        Set<Integer> classes = h.lengthClasses();
+        // a telling history: only a length with a share of the recent duties is usual; a short one: every length
+        Set<Integer> classes = h.lengthClasses(telling ? rules.usualLengthShare() : 0);
+        Set<Integer> worked = h.lengthClasses(0);
         int longest = classes.stream().mapToInt(Integer::intValue).max().orElse(-1);
         // a shift without a share in the history (made by hand after the import) is new to everybody: not unusual
         Set<String> usage = new HashSet<>();
@@ -294,6 +313,7 @@ public final class RosterBuilder {
         }
         Set<String> shifts = new HashSet<>();
         Set<String> lengths = new HashSet<>();
+        Set<String> rare = new HashSet<>();
         for (ShiftOption o : options.values()) {
             if (list(p.areaIds()).contains(o.getAreaId())) {
                 if (byShift && telling && h.shiftsOrEmpty().getOrDefault(o.getId(), 0) == 0
@@ -303,10 +323,34 @@ public final class RosterBuilder {
                 int length = DutyHistory.lengthClass(o.getDurationMinutes());
                 if (byLength && (telling ? !classes.contains(length) : length > longest)) {
                     lengths.add(o.getId());
+                    if (telling && worked.contains(length)) {
+                        rare.add(o.getId());
+                    }
                 }
             }
         }
-        s.setUnusual(Set.copyOf(shifts), Set.copyOf(lengths));
+        s.setUnusual(Set.copyOf(shifts), Set.copyOf(lengths), Set.copyOf(rare));
+    }
+
+    /** {@link #unusual} with the lengths set for the person: the shifts as the history says, the lengths as set. */
+    private void usualSet(Staff s, Person p) {
+        Set<String> shifts = Set.of();
+        if (p.dutyHistory() != null && p.dutyHistory().duties() > 0) {
+            unusual(s, p.withUsualLengths(null));
+            shifts = s.getUnusualShifts();
+        }
+        Set<String> lengths = new HashSet<>();
+        if (ConstraintCatalog.weight(ConstraintCatalog.get(ConstraintCatalog.PERSON_LENGTHS), rules.weights()) > 0) {
+            for (ShiftOption o : options.values()) {
+                int length = DutyHistory.lengthClass(o.getDurationMinutes());
+                if (list(p.areaIds()).contains(o.getAreaId())
+                        && !p.usualLengths().contains(DutyHistory.LENGTH_BOUNDS.get(length))) {
+                    lengths.add(o.getId());
+                }
+            }
+        }
+        s.setUnusual(shifts, Set.copyOf(lengths), Set.of());
+        s.setLengthsSet(true);
     }
 
     /**
@@ -579,6 +623,9 @@ public final class RosterBuilder {
                     }
                 }
             }
+            // a shift almost never worked in the history is on request for everybody where a usual one covers its
+            // demand
+            onRequest.addAll(byHand.getOrDefault(d, Set.of()));
             // The solver never chooses a duty that is restricted or only on request; planners may set the latter.
             List<ShiftOption> range = new ArrayList<>();
             for (ShiftOption o : options.values()) {
@@ -834,6 +881,57 @@ public final class RosterBuilder {
         return weeks;
     }
 
+    /**
+     * For each day of the month the shifts below {@link #BY_HAND_SHARE} whose every segment with a minimum is covered
+     * by a usual shift (not below the share, or without a share) of their area on that day or the days around it.
+     * A rare shift that alone covers part of a minimum stays plannable, so that it leaves no gap.
+     */
+    private Map<LocalDate, Set<String>> byHand(List<DemandSegment> segments) {
+        Set<String> rare = new HashSet<>();
+        for (ShiftType t : list(dataset.shifts())) {
+            if (t.usage() != null && t.usage() < BY_HAND_SHARE && options.containsKey(t.id())) {
+                rare.add(t.id());
+            }
+        }
+        Map<LocalDate, Set<String>> result = new HashMap<>();
+        for (LocalDate d = month.atDay(1); !rare.isEmpty() && !d.isAfter(month.atEndOfMonth()); d = d.plusDays(1)) {
+            Set<String> day = new HashSet<>();
+            for (String id : rare) {
+                ShiftOption r = options.get(id);
+                long start = timeLine.at(d, r.getStartMinute());
+                long end = timeLine.at(d, r.getStartMinute() + r.getDurationMinutes());
+                LocalDate date = d;
+                if (segments.stream().filter(g -> g.areaId().equals(r.getAreaId()) && g.required() > 0
+                        && g.start() < end && g.end() > start)
+                        .noneMatch(g -> !usualCovers(rare, r.getAreaId(), date, g))) {
+                    day.add(id);
+                }
+            }
+            result.put(d, day);
+        }
+        return result;
+    }
+
+    /**
+     * Whether a shift of the area that is not rare covers the segment, starting on the day or the days around it
+     * within the month (the plan sets no duty before or after it).
+     */
+    private boolean usualCovers(Set<String> rare, String area, LocalDate day, DemandSegment g) {
+        for (ShiftOption o : options.values()) {
+            if (!area.equals(o.getAreaId()) || rare.contains(o.getId())) {
+                continue;
+            }
+            for (int k = -1; k <= 1; k++) {
+                if (YearMonth.from(day.plusDays(k)).equals(month)
+                        && timeLine.at(day.plusDays(k), o.getStartMinute()) <= g.start()
+                        && g.end() <= timeLine.at(day.plusDays(k), o.getStartMinute() + o.getDurationMinutes())) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private record Window(LocalDate day, long start, long end, int min, Integer max) {
     }
 
@@ -846,16 +944,7 @@ public final class RosterBuilder {
         List<DemandSegment> result = new ArrayList<>();
         for (Map.Entry<String, List<DemandRule>> e : rulesByArea.entrySet()) {
             String area = e.getKey();
-            List<Window> windows = new ArrayList<>();
-            for (LocalDate d = month.atDay(1); !d.isAfter(month.atEndOfMonth()); d = d.plusDays(1)) {
-                for (DemandRule r : rulesFor(e.getValue(), d, holidays.contains(d))) {
-                    int from = Times.minuteOfDay(r.from());
-                    int to = Times.minuteOfDay(r.to());
-                    long start = timeLine.at(d, from);
-                    long end = timeLine.at(d, to > from ? to : to + DutyCell.DAY_MINUTES);
-                    windows.add(new Window(d, start, end, r.min(), r.max()));
-                }
-            }
+            List<Window> windows = windows(e.getValue(), month.atDay(1), month.atEndOfMonth());
             TreeSet<Long> points = new TreeSet<>();
             for (Window w : windows) {
                 points.add(w.start());
@@ -877,6 +966,73 @@ public final class RosterBuilder {
             }
         }
         return result;
+    }
+
+    /** The demand windows of an area's rules on the days from first to last. */
+    private List<Window> windows(List<DemandRule> areaRules, LocalDate first, LocalDate last) {
+        List<Window> windows = new ArrayList<>();
+        for (LocalDate d = first; !d.isAfter(last); d = d.plusDays(1)) {
+            for (DemandRule r : rulesFor(areaRules, d, holidays.contains(d))) {
+                int from = Times.minuteOfDay(r.from());
+                int to = Times.minuteOfDay(r.to());
+                long start = timeLine.at(d, from);
+                long end = timeLine.at(d, to > from ? to : to + DutyCell.DAY_MINUTES);
+                windows.add(new Window(d, start, end, r.min(), r.max()));
+            }
+        }
+        return windows;
+    }
+
+    /**
+     * Sets on each shift its minutes outside every demand window of its area on each day of the month (as a duty's
+     * start and end, see {@link DutyCell#setTimes}). The windows of the days before and after the month count too, so
+     * that a night on the last day is not outside where the next day's demand goes on.
+     */
+    private void outsideMinutes() {
+        Map<String, List<DemandRule>> rulesByArea = groupByPerson(list(dataset.demand()), DemandRule::areaId);
+        Map<String, List<Window>> byArea = new HashMap<>();
+        for (ShiftOption o : options.values()) {
+            List<Window> windows = byArea.computeIfAbsent(o.getAreaId(), a -> windows(
+                    rulesByArea.getOrDefault(a, List.of()), month.atDay(1).minusDays(1),
+                    month.atEndOfMonth().plusDays(1)));
+            Map<LocalDate, Integer> outside = new HashMap<>();
+            for (LocalDate d = month.atDay(1); !d.isAfter(month.atEndOfMonth()); d = d.plusDays(1)) {
+                long start = timeLine.at(d, o.getStartMinute());
+                long end = Math.max(start, timeLine.at(d, o.getStartMinute() + o.getDurationMinutes()));
+                // the parts of the duty that windows make a segment of, overlapping windows once
+                TreeSet<Long> points = new TreeSet<>(List.of(start, end));
+                for (Window w : windows) {
+                    if (w.start() > start && w.start() < end) {
+                        points.add(w.start());
+                    }
+                    if (w.end() > start && w.end() < end) {
+                        points.add(w.end());
+                    }
+                }
+                long minutes = 0;
+                Long previous = null;
+                for (long p : points) {
+                    if (previous != null) {
+                        long from = previous;
+                        List<Window> over = windows.stream().filter(w -> w.start() <= from && w.end() >= p).toList();
+                        if (!demanded(over)) {
+                            minutes += p - from;
+                        }
+                    }
+                    previous = p;
+                }
+                if (minutes > 0) {
+                    outside.put(d, (int) minutes);
+                }
+            }
+            o.setOutsideMinutes(outside);
+        }
+    }
+
+    /** Whether windows over the same span make it a segment, as {@link #addSegment} does. */
+    private static boolean demanded(List<Window> over) {
+        return over.stream().mapToInt(Window::min).sum() > 0
+                || !over.isEmpty() && over.stream().noneMatch(w -> w.max() == null);
     }
 
     /** Overlapping windows add up. A segment without any window is not demanded. */

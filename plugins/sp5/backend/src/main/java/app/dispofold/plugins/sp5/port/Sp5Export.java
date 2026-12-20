@@ -68,12 +68,40 @@ public final class Sp5Export {
      * @param newAreaDemand a new area takes its demand from those months (Dispofold only, see {@link #newAreas})
      * @param skipTimeSpans an absence with a time span (5ABSEN INTERVAL) in the months is no absence, only counted
      *        (Dispofold only, see {@link Result#timeSpanAbsences}); sp5_export.py takes it as a whole-day absence
+     * @param wholeMinimum the minimum of the demand from the history per post only where its duties covered it as a
+     *        whole on at least half of the days (Dispofold only, see Demand#postMinima); sp5_export.py takes the median
+     *        of each segment on its own
+     * @param nightMinima the windows of the duties that start on a day keep each minimum after midnight (Dispofold
+     *        only, see Demand#startDayWindows); sp5_export.py loses a higher minimum early in the night
      */
     public record Request(Path folder, String month, String to, int historyMonths, Integer areasFromHistory,
             Integer shiftsFromHistory, String demand, Integer mixMinDuties, int hiddenShiftsMonths, int recentMonths,
             Map<String, Object> mapping, Map<String, Object> corrections, boolean nightsFair, String areaSource,
             int historyAreaDuties, String demandMax, boolean shiftUsage, boolean dutyHistory, int newAreaMonths,
-            boolean newAreaDemand, boolean skipTimeSpans) {
+            boolean newAreaDemand, boolean skipTimeSpans, boolean wholeMinimum, boolean nightMinima) {
+
+        /** The windows after midnight as sp5_export.py writes them. */
+        public Request(Path folder, String month, String to, int historyMonths, Integer areasFromHistory,
+                Integer shiftsFromHistory, String demand, Integer mixMinDuties, int hiddenShiftsMonths,
+                int recentMonths, Map<String, Object> mapping, Map<String, Object> corrections, boolean nightsFair,
+                String areaSource, int historyAreaDuties, String demandMax, boolean shiftUsage, boolean dutyHistory,
+                int newAreaMonths, boolean newAreaDemand, boolean skipTimeSpans, boolean wholeMinimum) {
+            this(folder, month, to, historyMonths, areasFromHistory, shiftsFromHistory, demand, mixMinDuties,
+                    hiddenShiftsMonths, recentMonths, mapping, corrections, nightsFair, areaSource, historyAreaDuties,
+                    demandMax, shiftUsage, dutyHistory, newAreaMonths, newAreaDemand, skipTimeSpans, wholeMinimum,
+                    false);
+        }
+
+        /** The minimum of each segment of the demand on its own, as sp5_export.py. */
+        public Request(Path folder, String month, String to, int historyMonths, Integer areasFromHistory,
+                Integer shiftsFromHistory, String demand, Integer mixMinDuties, int hiddenShiftsMonths,
+                int recentMonths, Map<String, Object> mapping, Map<String, Object> corrections, boolean nightsFair,
+                String areaSource, int historyAreaDuties, String demandMax, boolean shiftUsage, boolean dutyHistory,
+                int newAreaMonths, boolean newAreaDemand, boolean skipTimeSpans) {
+            this(folder, month, to, historyMonths, areasFromHistory, shiftsFromHistory, demand, mixMinDuties,
+                    hiddenShiftsMonths, recentMonths, mapping, corrections, nightsFair, areaSource, historyAreaDuties,
+                    demandMax, shiftUsage, dutyHistory, newAreaMonths, newAreaDemand, skipTimeSpans, false);
+        }
 
         /** Absences with a time span as whole days, as sp5_export.py. */
         public Request(Path folder, String month, String to, int historyMonths, Integer areasFromHistory,
@@ -148,11 +176,28 @@ public final class Sp5Export {
 
     public record Result(Map<String, Object> dataset, List<List<Object>> reportRows, List<String> warnings,
             Map<String, Map<String, String>> areaSources, Map<String, Integer> areaCounts, List<NewArea> newAreas,
-            int timeSpanAbsences) {
+            int timeSpanAbsences, List<DemandMinimum> demandMinimum) {
 
         public Result(Map<String, Object> dataset, List<List<Object>> reportRows, List<String> warnings) {
-            this(dataset, reportRows, warnings, Map.of(), Map.of(), List.of(), 0);
+            this(dataset, reportRows, warnings, Map.of(), Map.of(), List.of(), 0, List.of());
         }
+    }
+
+    /**
+     * Dispofold only: the minimum of the demand from the history of an area in person minutes over its day types (one
+     * day each), from the segments and per post of duties (see {@link Request#wholeMinimum}), whichever was chosen,
+     * and where a minimum of the segments falls to 0 per post.
+     */
+    public record DemandMinimum(String areaId, long minutesSegment, long minutesPost, List<DayMinimum> dayTypes,
+            List<Fallen> fellToZero) {
+    }
+
+    /** The minimum of a day type (MON..SUN, HOL) in person minutes, see {@link DemandMinimum}. */
+    public record DayMinimum(String dayType, long minutesSegment, long minutesPost) {
+    }
+
+    /** A span (HH:MM) of a day type where a minimum of the segments falls to 0 per post. */
+    public record Fallen(String dayType, String from, String to) {
     }
 
     /**
@@ -353,6 +398,14 @@ public final class Sp5Export {
 
     /** import_sp5: the dataset of the months, the report rows and the warnings. The folder is only read. */
     public static Result run(Request q) throws Sp5Error {
+        return run(q, true);
+    }
+
+    /**
+     * The same; without {@code minimumBothWays} (the command line, as sp5_export.py) the minimum per post only where
+     * the request takes it ({@link Result#demandMinimum} empty otherwise).
+     */
+    static Result run(Request q, boolean minimumBothWays) throws Sp5Error {
         validateMapping(q.mapping());
         String month = q.month();
         String to = q.to();
@@ -405,6 +458,9 @@ public final class Sp5Export {
         job.historyAreaDuties = q.historyAreaDuties();
         job.newAreaMonths = q.newAreaMonths();
         job.skipTimeSpans = q.skipTimeSpans();
+        job.wholeMinimum = q.wholeMinimum();
+        job.nightMinima = q.nightMinima();
+        job.minimumBothWays = minimumBothWays;
         Map<String, Object> dataset = job.run();
         List<List<Object>> rows = new ArrayList<>();
         if (q.corrections() != null) {
@@ -437,6 +493,11 @@ public final class Sp5Export {
         dataset.put("appliedCorrections", Corrections.section(q.corrections(), rows));
         // after the corrections (which compare with the demand as sp5_export.py computes it), before the maxima
         List<NewArea> newAreas = newAreas(dataset, job.recentDemand, q.newAreaMonths(), q.newAreaDemand());
+        for (NewArea a : newAreas) {
+            if (a.taken()) {
+                recentMinimum(job, a.areaId());
+            }
+        }
         // after the corrections, which compare with the demand as sp5_export.py computes it: corrected demand too
         if (q.demand().equals("history") && DEMAND_MAX_MIN.equals(q.demandMax())) {
             withMaxAtMinimum(dataset);
@@ -467,7 +528,7 @@ public final class Sp5Export {
                 .thenComparing(r -> (String) r.get(2), Py::compareStr)
                 .thenComparing(r -> (String) r.get(3), Py::compareStr));
         return new Result(dataset, report, job.warnings, job.areaSources, job.areaCounts, newAreas,
-                job.timeSpanAbsences);
+                job.timeSpanAbsences, job.demandMinimum);
     }
 
     /**
@@ -524,6 +585,35 @@ public final class Sp5Export {
         return found;
     }
 
+    /**
+     * The minimum of the demand of an area that took the demand of the last months, and its line, as of those months
+     * (none where the derivation per post failed there).
+     */
+    private static void recentMinimum(Sp5Import job, String area) {
+        Sp5Export.DemandMinimum recent = job.recentMinimum.get(area);
+        for (int i = 0; i < job.demandMinimum.size(); i++) {
+            Sp5Export.DemandMinimum old = job.demandMinimum.get(i);
+            if (old.areaId().equals(area)) {
+                int line = job.wholeMinimum ? job.warnings.indexOf(Sp5Import.minimumHours(old)) : -1;
+                if (recent == null) {
+                    job.demandMinimum.remove(i);
+                    if (line >= 0) {
+                        job.warnings.remove(line);
+                    }
+                } else {
+                    job.demandMinimum.set(i, recent);
+                    if (line >= 0) {
+                        job.warnings.set(line, Sp5Import.minimumHours(recent));
+                    }
+                }
+                return;
+            }
+        }
+        if (recent != null) {
+            job.demandMinimum.add(recent);
+        }
+    }
+
     /** A rule of the area for the day type (not for a date) with a minimum above 0. */
     private static boolean hasMinimum(List<Map<String, Object>> rules, String area, String code) {
         return rules.stream().anyMatch(r -> area.equals(r.get("areaId")) && !Py.truthy(r.get("date"))
@@ -531,13 +621,21 @@ public final class Sp5Export {
     }
 
     /**
-     * Every demand rule with its maximum at its minimum: staffing above the minimum is then overstaffing in the plan
-     * (a window with minimum 0 is a time without staffing).
+     * Every demand rule with its maximum at its minimum: staffing above the minimum is then overstaffing in the plan.
+     * A window with minimum 0 gets no maximum instead (at most nobody would make every duty there overstaffing, also
+     * at the edges of duties that the minimum per post leaves free); in an area whose demand a correction replaced
+     * (also the demand changed by hand in Dispofold) it keeps the maximum the correction gives it, none or 0.
      */
     @SuppressWarnings("unchecked")
     static void withMaxAtMinimum(Map<String, Object> dataset) {
+        Set<String> corrected = ((Map<String, Object>) ((Map<String, Object>) dataset.get("appliedCorrections"))
+                .get("demand")).keySet();
         for (Map<String, Object> rule : (List<Map<String, Object>>) dataset.get("demand")) {
-            rule.put("max", rule.get("min"));
+            if (Py.pyInt(rule.get("min")) > 0) {
+                rule.put("max", rule.get("min"));
+            } else if (!corrected.contains(rule.get("areaId"))) {
+                rule.put("max", null);
+            }
         }
     }
 

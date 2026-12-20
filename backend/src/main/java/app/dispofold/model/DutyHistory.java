@@ -3,7 +3,9 @@ package app.dispofold.model;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
 import java.time.YearMonth;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -47,6 +49,9 @@ public record DutyHistory(@JsonInclude(JsonInclude.Include.NON_NULL) Map<String,
         return hoursOrEmpty().values().stream().mapToInt(Integer::intValue).sum();
     }
 
+    /** The lower bound in hours of each length class, by its index (see {@link #lengthClass}; Person#usualLengths). */
+    public static final List<Integer> LENGTH_BOUNDS = List.of(0, 8, 10, 12);
+
     /** The length class of a duty: 0 under 8 hours, 1 from 8 to under 10, 2 from 10 to under 12, 3 from 12. */
     public static int lengthClass(int minutes) {
         return minutes < 480 ? 0 : minutes < 600 ? 1 : minutes < 720 ? 2 : 3;
@@ -54,10 +59,25 @@ public record DutyHistory(@JsonInclude(JsonInclude.Include.NON_NULL) Map<String,
 
     /** The length classes with at least one duty. */
     public Set<Integer> lengthClasses() {
-        Set<Integer> classes = new HashSet<>();
+        return lengthClasses(0);
+    }
+
+    /**
+     * The length classes with at least one duty and at least this share of all duties, in percent (0: one duty is
+     * enough): a single duty of another length (a substitution) does not make a habit.
+     */
+    public Set<Integer> lengthClasses(int percent) {
+        Map<Integer, Integer> byClass = new HashMap<>();
         hoursOrEmpty().forEach((hours, n) -> {
             if (n != null && n > 0) {
-                classes.add(lengthClass((int) Math.round(Double.parseDouble(hours) * 60)));
+                byClass.merge(lengthClass((int) Math.round(Double.parseDouble(hours) * 60)), n, Integer::sum);
+            }
+        });
+        int all = duties();
+        Set<Integer> classes = new HashSet<>();
+        byClass.forEach((length, n) -> {
+            if (100L * n >= (long) percent * all) {
+                classes.add(length);
             }
         });
         return classes;

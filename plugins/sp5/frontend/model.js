@@ -147,6 +147,13 @@ export function monthNote(month, folder, today, known = []) {
 export const noDemandRows = (report) => (report.areasWithoutDemand ?? []).map((a) => [a.name, a.duties ?? '–']);
 
 /**
+ * The report's minimum of the demand from the history per area over its day types (one day each) as [name, person hours
+ * per segment, per post, where a minimum of the segments falls to 0 per post]; hours rounded as the import's line.
+ */
+export const demandMinimumRows = (report) => (report.demandMinimum ?? []).map((a) => [a.name, Math.floor((a.minutesSegment + 30) / 60),
+  Math.floor((a.minutesPost + 30) / 60), a.fellToZero.map((f) => `${cellText('tagestyp', f.dayType)} ${f.from}–${f.to}`).join(', ')]);
+
+/**
  * What to look at first after a run, from its own rows and warnings, as { kind, text, option }: the blockers first
  * (areas without minimum demand, where nobody would be planned, named with their option as the last way; new areas, a
  * minimum only in the last months of the history, that keep the demand of the whole history, with the option that

@@ -3,7 +3,12 @@ package app.dispofold.plugins.sp5.port;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.TreeSet;
 
 /**
@@ -65,6 +70,49 @@ final class Demand {
         return v[Math.max(1, Math.floorDiv(percent * v.length + 99, 100)) - 1];
     }
 
+    /**
+     * The windows of {@link #startDayWindows(List)}; with {@code keepMinima} (Dispofold only) those of the
+     * {@link #nightSteps} of the profile, so that no minimum after midnight is lost.
+     */
+    static List<int[]> startDayWindows(List<int[]> profile, boolean keepMinima) {
+        return startDayWindows(keepMinima ? nightSteps(profile) : profile);
+    }
+
+    /**
+     * The steps of a profile as its windows after midnight can give them (Dispofold only). Those windows all start at
+     * the last segment start before midnight, so the staffing they give can only fall from there: each minimum there
+     * is raised to the highest one after it (whoever is there later started before midnight), and each maximum to
+     * what the minima need, never below the history (a lower maximum would make staffing that the history had
+     * overstaffing). demand.py takes the steps as they are, and loses a higher minimum early in the night or writes a
+     * window below 0. A profile without steps after midnight stays as it is.
+     */
+    static List<int[]> nightSteps(List<int[]> profile) {
+        if (profile.stream().noneMatch(x -> x[0] >= TimeUtil.DAY)) {
+            return profile;
+        }
+        int p = profile.stream().filter(x -> x[0] < TimeUtil.DAY).mapToInt(x -> x[0]).max()
+                .orElseThrow(() -> new Py.Raised("ValueError"));
+        List<int[]> steps = new ArrayList<>();
+        for (int[] x : profile) {
+            steps.add(x.clone());
+        }
+        int first = 0;
+        while (steps.get(first)[0] < p) {
+            first++;
+        }
+        for (int k = steps.size() - 2; k >= first; k--) {
+            steps.get(k)[2] = Math.max(steps.get(k)[2], steps.get(k + 1)[2]);
+        }
+        int[] last = steps.get(steps.size() - 1);
+        last[3] = Math.max(last[3], last[2]);
+        for (int k = steps.size() - 2; k >= first; k--) {
+            int[] x = steps.get(k);
+            int[] after = steps.get(k + 1);
+            x[3] = Math.max(Math.max(x[3], x[2]), after[3] + x[2] - after[2]);
+        }
+        return steps;
+    }
+
     /** Demand windows (from, to, min, max) for the staffing of duties that start on one day (see demand.py). */
     static List<int[]> startDayWindows(List<int[]> profile) {
         List<int[]> head = new ArrayList<>(profile);
@@ -110,5 +158,251 @@ final class Demand {
         all.addAll(layers);
         all.sort(TUPLE);
         return all;
+    }
+
+    /**
+     * Dispofold only (demand.py has no such step): the minima of a profile (from, to, min, max) lowered to what the
+     * duties covered as a whole. A run of adjacent segments with a minimum of at least k keeps k only if on at least
+     * half of the days (the median over the days of the run's smallest count) every segment of it had k duties;
+     * else only on the common part of the longest spans that had (or, without a common part, on the longest of them,
+     * then the one of more days, then the earliest), and the rest of the run gets k - 1. So the median of each segment
+     * on its own no longer joins staggered duties of different days into a minimum that only a longer duty covers.
+     * The maxima stay.
+     *
+     * @param counts for each segment of the profile the duties covering it on each day
+     */
+    static List<int[]> wholeMinima(List<int[]> profile, List<int[]> counts) {
+        return wholeMinima(profile, counts, false);
+    }
+
+    /**
+     * {@link #wholeMinima(List, List)}; with {@code mostDays} (for the duties of one post) of the longest spans only
+     * those covered on the most days: a span that only an edge on exactly half of the days makes one of them no
+     * longer cuts the core of one covered on more.
+     */
+    static List<int[]> wholeMinima(List<int[]> profile, List<int[]> counts, boolean mostDays) {
+        List<int[]> result = new ArrayList<>();
+        for (int[] x : profile) {
+            result.add(x.clone());
+        }
+        int top = result.stream().mapToInt(x -> x[2]).max().orElse(0);
+        for (int k = 1; k <= top; k++) {
+            int i = 0;
+            while (i < result.size()) {
+                if (result.get(i)[2] < k) {
+                    i++;
+                    continue;
+                }
+                int j = i;
+                while (j + 1 < result.size() && result.get(j + 1)[2] >= k
+                        && result.get(j + 1)[0] == result.get(j)[1]) {
+                    j++;
+                }
+                if (!whole(counts, i, j, k)) {
+                    int[] core = core(result, counts, i, j, k, mostDays);
+                    for (int m = i; m <= j; m++) {
+                        if (core == null || m < core[0] || m > core[1]) {
+                            result.get(m)[2] = k - 1;
+                        }
+                    }
+                }
+                i = j + 1;
+            }
+        }
+        return result;
+    }
+
+    /** Days of a day type below which {@link #postMinima} keeps the minimum of each segment. */
+    static final int POST_DAYS = 4;
+
+    /**
+     * Dispofold only: the minima of a profile lowered per post of duties. The duties of a post are alternatives, so
+     * {@link #wholeMinima} of each post on its own, of the duties that carry it ({@link #mainKinds}), added up; at
+     * least {@link #wholeMinima} of all duties together and at most the minimum of the segment. A day duty and the
+     * night duty right after it are two posts, so the night keeps its minimum although no duty covers the day and the
+     * night as a whole. With fewer than {@link #POST_DAYS}
+     * days the minimum of each segment stays.
+     *
+     * @param days for each day of the day type its duties, each with its spans
+     */
+    static List<int[]> postMinima(List<int[]> profile, List<List<List<int[]>>> days) {
+        List<int[]> result = new ArrayList<>();
+        for (int[] x : profile) {
+            result.add(x.clone());
+        }
+        if (days.size() < POST_DAYS) {
+            return result;
+        }
+        List<int[]> floor = wholeMinima(profile, counts(profile, days));
+        int[] total = new int[profile.size()];
+        for (Set<List<Integer>> all : posts(days)) {
+            Set<List<Integer>> post = mainKinds(all, days);
+            List<List<List<int[]>>> own = new ArrayList<>();
+            for (List<List<int[]>> day : days) {
+                own.add(day.stream().filter(duty -> post.contains(extent(duty))).toList());
+            }
+            List<int[]> counts = counts(profile, own);
+            List<int[]> rows = new ArrayList<>();
+            for (int i = 0; i < profile.size(); i++) {
+                List<Integer> c = Arrays.stream(counts.get(i)).boxed().toList();
+                rows.add(new int[] { profile.get(i)[0], profile.get(i)[1], medianUp(c), profile.get(i)[3] });
+            }
+            List<int[]> kept = wholeMinima(rows, counts, true);
+            for (int i = 0; i < total.length; i++) {
+                total[i] += kept.get(i)[2];
+            }
+        }
+        for (int i = 0; i < result.size(); i++) {
+            result.get(i)[2] = Math.min(result.get(i)[2], Math.max(total[i], floor.get(i)[2]));
+        }
+        return result;
+    }
+
+    /**
+     * The duties of the days grouped into posts by their extent (from, to), the most frequent first: a duty joins the
+     * post it is an alternative to (both on the same day on fewer than half of the days of the rarer one) and overlaps
+     * for more than half of the shorter, the one it overlaps most; else it starts a post.
+     */
+    static List<Set<List<Integer>>> posts(List<List<List<int[]>>> days) {
+        Map<List<Integer>, Set<Integer>> on = new LinkedHashMap<>();
+        for (int d = 0; d < days.size(); d++) {
+            for (List<int[]> duty : days.get(d)) {
+                on.computeIfAbsent(extent(duty), x -> new HashSet<>()).add(d);
+            }
+        }
+        List<List<Integer>> order = new ArrayList<>(on.keySet());
+        order.sort(Comparator.<List<Integer>>comparingInt(x -> -on.get(x).size()).thenComparingInt(x -> x.get(0))
+                .thenComparingInt(x -> x.get(1)));
+        List<Set<List<Integer>>> posts = new ArrayList<>();
+        List<Set<Integer>> postDays = new ArrayList<>();
+        for (List<Integer> x : order) {
+            int best = -1;
+            int bestOverlap = 0;
+            for (int p = 0; p < posts.size(); p++) {
+                Set<Integer> both = new HashSet<>(postDays.get(p));
+                both.retainAll(on.get(x));
+                int overlap = posts.get(p).stream().mapToInt(y -> 2 * (Math.min(x.get(1), y.get(1))
+                        - Math.max(x.get(0), y.get(0))) - Math.min(x.get(1) - x.get(0), y.get(1) - y.get(0)))
+                        .max().orElseThrow();
+                if (both.size() * 2 < Math.min(postDays.get(p).size(), on.get(x).size()) && overlap > bestOverlap) {
+                    best = p;
+                    bestOverlap = overlap;
+                }
+            }
+            if (best < 0) {
+                posts.add(new HashSet<>(List.of(x)));
+                postDays.add(new HashSet<>(on.get(x)));
+            } else {
+                posts.get(best).add(x);
+                postDays.get(best).addAll(on.get(x));
+            }
+        }
+        return posts;
+    }
+
+    /**
+     * The duties of a post that carry it: the most frequent first until they are there on more than half of the days,
+     * and those as frequent as the last of them. A rare duty of the post neither adds to its minimum nor cuts its core.
+     */
+    static Set<List<Integer>> mainKinds(Set<List<Integer>> post, List<List<List<int[]>>> days) {
+        Map<List<Integer>, Set<Integer>> on = new HashMap<>();
+        for (int d = 0; d < days.size(); d++) {
+            for (List<int[]> duty : days.get(d)) {
+                if (post.contains(extent(duty))) {
+                    on.computeIfAbsent(extent(duty), x -> new HashSet<>()).add(d);
+                }
+            }
+        }
+        List<List<Integer>> order = new ArrayList<>(on.keySet());
+        order.sort(Comparator.<List<Integer>>comparingInt(x -> -on.get(x).size()).thenComparingInt(x -> x.get(0))
+                .thenComparingInt(x -> x.get(1)));
+        Set<List<Integer>> result = new HashSet<>();
+        Set<Integer> covered = new HashSet<>();
+        int last = -1;
+        for (List<Integer> x : order) {
+            if (covered.size() * 2 > days.size() && on.get(x).size() != last) {
+                break;
+            }
+            result.add(x);
+            covered.addAll(on.get(x));
+            last = on.get(x).size();
+        }
+        return result;
+    }
+
+    /** The first start and the last end of the spans of a duty. */
+    static List<Integer> extent(List<int[]> duty) {
+        return List.of(duty.stream().mapToInt(s -> s[0]).min().orElseThrow(),
+                duty.stream().mapToInt(s -> s[1]).max().orElseThrow());
+    }
+
+    /** For each segment of the profile the duties covering it on each day. */
+    static List<int[]> counts(List<int[]> profile, List<List<List<int[]>>> days) {
+        List<int[]> result = new ArrayList<>();
+        for (int[] x : profile) {
+            int[] c = new int[days.size()];
+            for (int d = 0; d < days.size(); d++) {
+                for (List<int[]> duty : days.get(d)) {
+                    c[d] += duty.stream().anyMatch(s -> s[0] <= x[0] && x[1] <= s[1]) ? 1 : 0;
+                }
+            }
+            result.add(c);
+        }
+        return result;
+    }
+
+    /** Whether the segments i to j had k duties each on at least half of the days. */
+    private static boolean whole(List<int[]> counts, int i, int j, int k) {
+        return medianUp(smallest(counts, i, j)) >= k;
+    }
+
+    /** For each day the smallest count of the segments i to j. */
+    /** The days on which every segment of the span v had k duties. */
+    private static long coveredDays(List<int[]> counts, int[] v, int k) {
+        return smallest(counts, v[0], v[1]).stream().filter(c -> c >= k).count();
+    }
+
+    private static List<Integer> smallest(List<int[]> counts, int i, int j) {
+        List<Integer> result = new ArrayList<>();
+        for (int d = 0; d < counts.get(i).length; d++) {
+            int c = Integer.MAX_VALUE;
+            for (int m = i; m <= j; m++) {
+                c = Math.min(c, counts.get(m)[d]);
+            }
+            result.add(c);
+        }
+        return result;
+    }
+
+    /**
+     * The segments (first, last) of the run i to j that keep the minimum k, see {@link #wholeMinima}; null where no
+     * segment had k duties on half of the days (counts of duties below a minimum of their sections).
+     */
+    private static int[] core(List<int[]> profile, List<int[]> counts, int i, int j, int k, boolean mostDays) {
+        List<int[]> valid = new ArrayList<>();
+        for (int x = i; x <= j; x++) {
+            for (int y = x; y <= j; y++) {
+                if (whole(counts, x, y, k)) {
+                    valid.add(new int[] { x, y });
+                }
+            }
+        }
+        if (valid.isEmpty()) {
+            return null;
+        }
+        List<int[]> maximal = valid.stream().filter(v -> valid.stream()
+                .noneMatch(w -> w[0] <= v[0] && v[1] <= w[1] && (w[0] != v[0] || w[1] != v[1]))).toList();
+        long most = maximal.stream().mapToLong(v -> coveredDays(counts, v, k)).max().orElseThrow();
+        List<int[]> longest = mostDays ? maximal.stream().filter(v -> coveredDays(counts, v, k) == most).toList()
+                : maximal;
+        int from = longest.stream().mapToInt(v -> v[0]).max().orElseThrow();
+        int to = longest.stream().mapToInt(v -> v[1]).min().orElseThrow();
+        if (from <= to) {
+            return new int[] { from, to };
+        }
+        Comparator<int[]> order = Comparator.<int[]>comparingInt(v -> profile.get(v[1])[1] - profile.get(v[0])[0])
+                .thenComparingLong(v -> coveredDays(counts, v, k))
+                .reversed().thenComparingInt(v -> v[0]);
+        return longest.stream().min(order).orElseThrow();
     }
 }

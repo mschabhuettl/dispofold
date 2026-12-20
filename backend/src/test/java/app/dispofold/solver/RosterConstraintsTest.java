@@ -517,6 +517,28 @@ class RosterConstraintsTest {
     }
 
     @Test
+    void overMinimumCountsTheHoursOfADutyOutsideEveryDemandWindowOfItsArea() {
+        long start = Times.minute(MON) + 7 * 60;
+        Staff b = staff("B", Set.of("AN"));
+        // a 12-hour duty of which 10 hours lie in the demand: the 2 hours outside cost as 2 above the minimum
+        ShiftOption longer = option("Z", "AN", "07:00", 720, ShiftCategory.DAY, false);
+        longer.setOutsideMinutes(Map.of(MON, 120));
+        DemandSegment ten = segment("s", "AN", MON, start, start + 600, 1, 1);
+        VERIFIER.verifyThat(RosterConstraints::overMinimum).given(ten, cell(A, MON, longer)).penalizesBy(2);
+        // the minutes outside add up with those above the minimum of the same area and day before rounding: 30
+        // above the minimum and 15 outside of each of two duties are one person hour, not two
+        ShiftOption quarter = option("Q", "AN", "07:00", 615, ShiftCategory.DAY, false);
+        quarter.setOutsideMinutes(Map.of(MON, 15));
+        DemandSegment roomy = segment("r", "AN", MON, start, start + 30, 1, 2);
+        VERIFIER.verifyThat(RosterConstraints::overMinimum).given(roomy, cell(A, MON, quarter), cell(b, MON, quarter))
+                .penalizesBy(1);
+        // a duty wholly outside is overstaffing without a segment (uselessDuty, medium), not counted here as well
+        ShiftOption away = option("W", "AN", "20:00", 600, ShiftCategory.NIGHT, true);
+        away.setOutsideMinutes(Map.of(MON, 600));
+        VERIFIER.verifyThat(RosterConstraints::overMinimum).given(ten, cell(A, MON, away)).penalizesBy(0);
+    }
+
+    @Test
     void usualShiftsCountsDutiesOnRareShiftsByHowRareTheyAre() {
         ShiftOption never = new ShiftOption("R0", "AN", 420, 480, ShiftCategory.DAY, false, false, false,
                 RosterBuilder.rarity(0.0, 5));
@@ -540,6 +562,12 @@ class RosterConstraintsTest {
         VERIFIER.verifyThat(RosterConstraints::personShifts)
                 .given(cell(p, MON, EARLY), cell(p, MON.plusDays(1), DAY), cell(p, MON.plusDays(2), LATE))
                 .penalizesBy(2);
+        // a length not worked in the recent months: twice the weight
+        VERIFIER.verifyThat(RosterConstraints::personLengths)
+                .given(cell(p, MON, EARLY), cell(p, MON.plusDays(1), DAY), cell(p, MON.plusDays(2), LATE))
+                .penalizesBy(2);
+        // one they had rarely: once
+        p.setUnusual(Set.of("E", "D"), Set.of("D"), Set.of("D"));
         VERIFIER.verifyThat(RosterConstraints::personLengths)
                 .given(cell(p, MON, EARLY), cell(p, MON.plusDays(1), DAY), cell(p, MON.plusDays(2), LATE))
                 .penalizesBy(1);

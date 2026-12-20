@@ -21,7 +21,9 @@ public interface ImportSource {
     }
 
     /**
-     * @param request what the plugin's import form sent (its own JSON)
+     * @param request what the plugin's import form sent (its own JSON). With {@code "demandFromSource": [areaId, …]}
+     *        the demand of those areas comes from the source again: the source applies no demand correction to them,
+     *        and keeping the changes made in Dispofold leaves their demand out
      * @throws jakarta.ws.rs.WebApplicationException made with {@link PluginErrors} when the request cannot be loaded
      */
     Data load(JsonNode request);

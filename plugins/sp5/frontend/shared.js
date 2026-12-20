@@ -18,9 +18,10 @@ export const stepHref = (step) => `${TAKE_OVER}/${step}`;
  * nightsFair are checkboxes. The first ones are what a beginner looks at; the others, which most sites leave as they are, stand under
  * "Erweitert".
  */
-const CHOICES = { demand: ['history', 'sp5'], areaSource: ['reserve', 'history', 'groups'], demandMax: ['p90', 'min'] };
+const CHOICES = { demand: ['history', 'sp5'], areaSource: ['reserve', 'history', 'groups'], demandMax: ['p90', 'min'],
+  demandMin: ['whole', 'segment'] };
 const OPTIONS = [['historyMonths', 'number'], ['areaSource', 'choice'], ['historyAreaDuties', 'number'], ['demand', 'choice'],
-  ['demandMax', 'choice']];
+  ['demandMin', 'choice'], ['demandMax', 'choice']];
 const ADVANCED = [['areasFromHistory', 'optional'], ['shiftsFromHistory', 'optional'], ['mixMinDuties', 'number'],
   ['hiddenShiftsMonths', 'number'], ['recentMonths', 'number'], ['newAreaMonths', 'number']];
 

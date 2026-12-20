@@ -72,7 +72,9 @@ final class BoundArea {
             double weekly = Math.round(HOURS[i % HOURS.length] * factor * 4) / 4.0;
             people.add(new Person("PB" + n, "Person", "Bereich " + n, "B" + n, weekly, List.of(AREA), 0, 0, List.of(),
                     "B" + n, null, null, null).withDutyHistory(new DutyHistory(
-                            Map.of("BA-F", 12, "BA-S", 12, "BA-M", 8, "BA-K", 2), Map.of("10", 32, "6", 2))));
+                            // the short shift often enough (12 of 44 duties, above the share of a usual length) that
+                            // its length is usual, as every shift of the area
+                            Map.of("BA-F", 12, "BA-S", 12, "BA-M", 8, "BA-K", 12), Map.of("10", 32, "6", 12))));
         }
         return new PlanningInput(new Dataset(d.format(), d.version(), d.source(), areas, shifts, demand, d.holidays(),
                 d.absenceTypes(), people, d.restrictions(), d.history(), d.periods()), input.period(), input.rules(),

@@ -184,6 +184,16 @@ export default async function run({ base, browser, check, shots }) {
   check('the options under Einstellungen → Für Fachleute → Einlesen, as stored', (await page.inputValue('#sp5-historyMonths')) === '12');
   check('the areas of a person from history with the groups as a reserve, recommended', (await page.inputValue('#sp5-areaSource')) === 'reserve'
     && (await page.textContent('#sp5-areaSource option[value="reserve"]'))?.includes('(empfohlen)') && (await page.inputValue('#sp5-historyAreaDuties')) === '3');
+  check('the minimum of the demand per post of duties for new settings, the old way per segment to choose, in plain words',
+    (await page.inputValue('#sp5-demandMin')) === 'whole'
+    && (await page.textContent('#sp5-demandMin option[value="whole"]')) === 'je Dienstplatz (neu)'
+    && (await page.textContent('#sp5-demandMin option[value="segment"]')) === 'je Abschnitt (alt)'
+    && (await page.locator('#sp5-advanced #sp5-demandMin').count()) === 0, await page.inputValue('#sp5-demandMin'));
+  await page.selectOption('#sp5-demandMin', 'segment');
+  await page.waitForFunction(() => document.querySelector('#sp5-options-saved')?.textContent === 'gespeichert');
+  check('… the old way chosen and saved', (await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body.options.demandMin === 'segment');
+  await page.selectOption('#sp5-demandMin', 'whole');
+  await page.waitForFunction(async () => (await (await fetch('/api/plugins/sp5/einstellungen')).json()).options.demandMin === 'whole');
   check('the options a beginner never needs are collapsed under Erweitert, shifts from history empty', !(await page.$eval('#sp5-advanced', (d) => d.open))
     && (await page.locator('#sp5-advanced #sp5-recentMonths').count()) === 1 && (await page.inputValue('#sp5-shiftsFromHistory')) === '');
   await page.click('#sp5-advanced summary');
@@ -205,6 +215,7 @@ export default async function run({ base, browser, check, shots }) {
   await page.click('#sp5-options-next a');
   await page.waitForSelector('#sp5-run');
   check('back in Monat einlesen, the changed option named', page.url().endsWith(`${T}/monat`) && (await page.textContent('#sp5-options-now'))?.includes('Monate Historie: 6'));
+  check('… and the minimum of the demand named in words', (await page.textContent('#sp5-options-now'))?.includes('Mindestbesetzung aus der Historie: je Dienstplatz (neu)'));
 
   // ---- Einlesen, started with the keyboard: on to Ergebnis by itself ----
   await page.focus('#sp5-run');
@@ -226,14 +237,37 @@ export default async function run({ base, browser, check, shots }) {
   check('the result in plain words on top: what to look at, the blockers left to the flow', (await page.textContent('#sp5-run-summary #sp5-report-verdict'))?.startsWith('Zuerst ansehen:')
     && (await firstKinds()) === 'notices' && (await text(page, '#sp5-report-verdict li[data-kind="notices"]'))?.includes('2 Zeilen mit rotem Hinweis'), await text(page, '#sp5-report-verdict'));
   const folds = await page.$$eval('#sp5-run-summary > details', (els) => els.map((e) => e.id).join(','));
-  check('the folds of the result: Zu prüfen, Auskunft zum Lauf, Bericht, Vergleich, the options, the codes without a rule', folds
-    === 'sp5-details-warnings,sp5-details-info,sp5-details-report,sp5-details-compare,sp5-run-options-box,sp5-details-mapping', folds);
-  check('the folds of the core', await page.locator('#sp5-run-summary > details.fold-a').count() === 6);
+  check('the folds of the result: Zu prüfen, Auskunft zum Lauf, Mindestbesetzung, Bericht, Vergleich, the options, the codes without a rule', folds
+    === 'sp5-details-warnings,sp5-details-info,sp5-details-demand,sp5-details-report,sp5-details-compare,sp5-run-options-box,sp5-details-mapping', folds);
+  check('the folds of the core', await page.locator('#sp5-run-summary > details.fold-a').count() === 7);
   check('Zu prüfen with the count of what is to check only, named on top', (await text(page, '#sp5-details-warnings .fold-count')) === '3'
     && (await page.textContent('#sp5-report-verdict'))?.includes('Danach die 3 Meldungen unter „Zu prüfen“ darunter.'), await page.textContent('#sp5-report-verdict'));
   check('the information about the run: closed, without a count, without the word Warnung', (await text(page, '#sp5-details-info .fold-title')) === 'Auskunft zum Lauf'
     && await page.locator('#sp5-details-info .fold-count').count() === 0 && !(await page.$eval('#sp5-details-info', (d) => d.open))
     && !/Warnung/.test(await page.textContent('#sp5-details-info summary')));
+  // ---- the minimum of the demand from the history both ways; demand changed by hand stays unless chosen ----
+  check('the minimum of the demand: a closed fold', (await text(page, '#sp5-details-demand .fold-title')) === 'Mindestbesetzung aus der Historie'
+    && !(await page.$eval('#sp5-details-demand', (d) => d.open)), await text(page, '#sp5-details-demand summary'));
+  await page.click('#sp5-details-demand summary');
+  await page.waitForSelector('#sp5-demand-minimum tbody tr');
+  const minimum = await page.$$eval('#sp5-demand-minimum tbody tr', (rows) => rows.map((r) => [...r.cells].map((c) => c.textContent.trim()).join('|')));
+  check('… per area in person hours per segment and per post, and where a minimum falls to 0 (to check)', minimum.length === 2
+    && /^Annahme\|90\|72\|Sa\S* 19:00–21:00$/.test(minimum[0]) && minimum[1] === 'Disposition|25|25|', minimum.join(' ; '));
+  check('… the columns say it', (await page.$$eval('#sp5-demand-minimum thead th', (els) => els.map((e) => e.textContent).join('|')))
+    === 'Bereich|je Abschnitt (alt)|je Dienstplatz (neu)|auf 0 gefallen (zu prüfen)');
+  check('… the hand-changed demand of Annahme named, kept unless chosen', (await text(page, '#sp5-demand-changed'))?.includes('Annahme')
+    && !(await page.isChecked('#sp5-demand-changed input[data-area="AN"]')), await text(page, '#sp5-demand-changed'));
+  await page.check('#sp5-demand-changed input[data-area="AN"]');
+  await page.click('#sp5-demand-replace');
+  // drawn anew: the fold closed again, focused, the heading of the step kept
+  await page.waitForSelector('#sp5-details-demand:not([open])');
+  check('… drawn anew below the heading of the step, back at the fold', (await text(page, '#take-over-source > h2')) === 'Ergebnis'
+    && await page.evaluate(() => document.activeElement === document.querySelector('#sp5-details-demand summary')));
+  await page.click('#sp5-details-demand summary');
+  await page.waitForSelector('#sp5-demand-changed input[data-area="AN"]');
+  check('chosen and read again: the run takes the demand of Annahme from the folder, said so', await page.isChecked('#sp5-demand-changed input[data-area="AN"]')
+    && (await text(page, '#sp5-demand-chosen'))?.includes('Annahme'), await text(page, '#sp5-demand-changed'));
+  check('… the core takes it over with the list', JSON.stringify((await api(page, 'GET', '/api/plugins/sp5/lauf')).body.request.demandFromSource) === '["AN"]');
   check('the codes without a rule, named by kind as in the step Zuordnung', (await text(page, '#sp5-details-mapping .fold-title')) === 'Zuordnung: 1 Schicht, 1 Gruppe ohne Regel',
     await text(page, '#sp5-details-mapping summary'));
   await page.click('#sp5-details-mapping summary');
@@ -299,6 +333,14 @@ export default async function run({ base, browser, check, shots }) {
   await page.waitForFunction((x) => location.hash === x, `${T}/ergebnis`);
   await page.waitForSelector('#sp5-run-summary');
   check('read again: the new run fits, Weiter with "Trotzdem weiter"', await page.isVisible('#take-over-anyway'));
+  // the areas chosen for the demand from the folder were for that run only: a new Einlesen starts without them
+  check('read again after a choice: the new run takes no demand from the folder', !('demandFromSource' in (await api(page, 'GET', '/api/plugins/sp5/lauf')).body.request),
+    JSON.stringify((await api(page, 'GET', '/api/plugins/sp5/lauf')).body.request.demandFromSource));
+  await page.click('#sp5-details-demand summary');
+  await page.waitForSelector('#sp5-demand-changed input[data-area="AN"]');
+  check('… and Annahme is not ticked', !(await page.isChecked('#sp5-demand-changed input[data-area="AN"]'))
+    && await page.locator('#sp5-demand-chosen').count() === 0, await text(page, '#sp5-demand-changed'));
+  await page.click('#sp5-details-demand summary');
   // an option changed after Einlesen: Monat einlesen asks to read again; back as it was, the run fits again
   await open(page, '#/fachleute/einlesen', '#sp5-options');
   await page.fill('#sp5-historyMonths', '7');
@@ -320,6 +362,15 @@ export default async function run({ base, browser, check, shots }) {
   await open(page, T, '#sp5-run-summary');
   check('set up again: the short form with the run, the option used next time too', (await page.textContent('#sp5-options-now'))?.includes('Monate Historie: 6')
     && await page.locator('#take-over-setup').count() === 1);
+  // read again from the fold of the minimum in the short form: Monat einlesen above names the new run
+  const runBefore = (await api(page, 'GET', '/api/plugins/sp5/lauf')).body.id;
+  await page.click('#sp5-details-demand summary');
+  await page.waitForSelector('#sp5-demand-replace');
+  await page.click('#sp5-demand-replace');
+  await page.waitForSelector('#sp5-details-demand:not([open])');
+  const runAfter = (await api(page, 'GET', '/api/plugins/sp5/lauf')).body.id;
+  check('read again from the fold in the short form: Monat einlesen above names the new run', runAfter !== runBefore
+    && await page.getAttribute('[data-step="monat"] #sp5-run-last', 'data-run') === runAfter, `${runBefore} ${runAfter}`);
   // an option changed and Daten übernehmen opened at once, its save still on the way (slow here): the run is judged by
   // the saved option, not offered for Übernehmen with the old one (the server refuses it too, Sp5RunTest)
   const slowSave = async (route) => {

@@ -153,10 +153,37 @@ public class Sp5NewAreaTest {
         assertThat(rest).isEqualTo(plain.dataset());
         assertThat(text(Sp5Export.reportBytes(taken))).isEqualTo(text(Sp5Export.reportBytes(plain)));
         assertThat(taken.warnings()).isEqualTo(plain.warnings());
-        // with the maximum at the minimum: the taken demand too
+        // with the maximum at the minimum: the taken demand too (a window with minimum 0 without a maximum)
         Sp5Export.Result min = Sp5Export.run(request(dir, 12, null, Sp5Export.DEMAND_MAX_MIN, 3, true));
-        assertThat(demand(min, "DR")).hasSameSizeAs(demand(recent, "DR"))
-                .allSatisfy(x -> assertThat(x.get("max")).isEqualTo(x.get("min")));
+        assertThat(demand(min, "DR")).hasSameSizeAs(demand(recent, "DR")).allSatisfy(x -> assertThat(x.get("max"))
+                .isEqualTo(((Number) x.get("min")).longValue() == 0 ? null : x.get("min")));
+    }
+
+    @Test
+    void theMinimumOfANewAreaInTheResultIsThatOfTheDemandItTakes(@TempDir Path dir) throws Exception {
+        folder(dir);
+        Sp5Export.Result taken = Sp5Export.run(new Sp5Export.Request(dir, "2027-01", null, 12, null, null, "history",
+                10, 3, 3, mapping(), null, false, "groups", 3, Sp5Export.DEMAND_MAX_P90, false, false, 3, true, false,
+                true));
+        Sp5Export.Result whole = Sp5Export.run(new Sp5Export.Request(dir, "2027-01", null, 12, null, null, "history",
+                10, 3, 3, mapping(), null, false, "groups", 3, Sp5Export.DEMAND_MAX_P90, false, false, 0, false, false,
+                true));
+        Sp5Export.Result recent = Sp5Export.run(new Sp5Export.Request(dir, "2027-01", null, 3, null, null, "history",
+                10, 3, 3, mapping(), null, false, "groups", 3, Sp5Export.DEMAND_MAX_P90, false, false, 0, false, false,
+                true));
+        // Disposition takes the demand of the last 3 months: its minimum and its line are those of a run over them
+        Sp5Export.DemandMinimum dr = minimum(recent, "DR");
+        assertThat(dr.minutesSegment()).isPositive();
+        assertThat(minimum(taken, "DR")).isEqualTo(dr).isNotEqualTo(minimum(whole, "DR"));
+        assertThat(taken.warnings()).contains(Sp5Import.minimumHours(dr))
+                .doesNotContain(Sp5Import.minimumHours(minimum(whole, "DR")));
+        // Annahme keeps the demand of the whole history, and its minimum
+        assertThat(minimum(taken, "AN")).isEqualTo(minimum(whole, "AN"));
+        assertThat(taken.demandMinimum()).extracting(Sp5Export.DemandMinimum::areaId).containsExactly("AN", "DR");
+    }
+
+    static Sp5Export.DemandMinimum minimum(Sp5Export.Result r, String area) {
+        return r.demandMinimum().stream().filter(m -> m.areaId().equals(area)).findFirst().orElseThrow();
     }
 
     @Test

@@ -5,6 +5,89 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 
 ## Unveröffentlicht
 
+**Gewohnte Dienstlänge erst ab einem Anteil.** Die Regel **Ungewohnte Dienstlänge** zählt eine Längenklasse jetzt nur
+als gewohnt, wenn mindestens 25 % der Dienste der Person in den letzten Monaten darin lagen. Bisher genügte ein
+einziger Dienst, etwa ein 12-Stunden-Dienst in Vertretung bei einer Kraft mit 10-Stunden-Diensten. Der Anteil ist in
+den Regeln einstellbar (`usualLengthPercent`, 0 bis 25 %; 0 zählt wie bisher). Bei weniger als 10 Diensten in der
+ganzen Historie bleibt es wie bisher. Von Hand ist jede Länge weiter möglich. Eine seltene Länge kostet halb so viel
+wie eine, die die Person in diesen Monaten gar nicht hatte; die Seite der Person nennt beide getrennt.
+**Das Gewicht der Regel steht jetzt auf 50000 (bisher 100000), eine Länge, die die Person nicht hatte, zählt doppelt
+und kostet also wie bisher. Ein gespeichertes eigenes Gewicht dieser Regel wird beim Update einmal halbiert, aus
+demselben Grund.**
+**Offene, bereits geplante Monate gelten nach dem Update einmal als veraltet, weil die Regel anders zählt: Der Plan
+zeigt „Plan veraltet: neu planen“, Prüfen „neu planen (der Plan ist veraltet)“. Wer den Plan behalten will, muss
+nichts tun: Er bleibt, wie er ist, und lässt sich mit „Trotzdem abschließen“ abschließen und exportieren. Neu planen
+zählt die Längen nach dem Anteil. Abgeschlossene Monate bleiben unverändert.**
+
+**Übliche Dienstlänge je Person.** Auf der Seite der Person lässt sich unter **Person bearbeiten** eintragen, welche
+Dienstlängen für sie üblich sind (je Längenklasse ein Häkchen), in der Personenliste auch für mehrere Personen auf
+einmal. Eingetragen sind nur diese Längen gewohnt, jede andere kostet bei **Ungewohnte Dienstlänge** den vollen Abzug,
+auch ohne Historie; was die Historie über Längen sagt, zählt für diese Person nicht mehr. Leer bleibt alles wie
+bisher. Die Quelle kennt das Feld nicht: Jede Übernahme lässt es bei der Person stehen, mit und ohne Behalten der
+Änderungen, solange die Person in der Datei bleibt (Feld `usualLengths`, Endpunkt `PUT /api/dataset/usual-lengths`).
+
+**Dienststunden außerhalb des Bedarfs kosten.** Die Regel **Besetzung über dem Mindestbedarf** zählt jetzt auch die
+Stunden eines Dienstes, die außerhalb jedes Bedarfsfensters seines Bereichs liegen, etwa die letzten zwei Stunden
+eines Dienstes bis 21 Uhr bei einem Fenster bis 19 Uhr. Bisher kosteten sie nichts, und ein langer Dienst über die
+Fenster hinaus war so billig wie ein passender. Ein Dienst ganz außerhalb des Bedarfs zählt wie bisher bei **Dienst ohne
+Bedarf**. Offene, bereits geplante Monate gelten nach dem Update einmal als veraltet (derselbe Schritt wie bei der
+Dienstlänge oben); neu planen zählt die Stunden mit.
+
+**Fast nie gearbeitete Schichten nur von Hand.** Eine Schicht mit weniger als 1 % der Dienste ihres Bereichs in der
+Historie plant Planen nicht mehr von selbst, für alle Personen, wie eine Sperre „nur von Hand“, wo eine nicht
+seltene Schicht desselben Bereichs jeden Mindestbedarf decken kann, den sie berührt. Bisher kostete ein solcher
+Dienst nur einen Abzug bei **Gewohnte Schichten** und konnte kommen, wenn er einen Tausch mit gewohnten Diensten
+billiger machte, etwa eine lange Nacht neben einem kurzen Tagdienst. Deckt nur die seltene Schicht einen Teil eines
+Mindestbedarfs, etwa eine, die die Quelle neu eingeführt hat und die darum noch keine Dienste hat, bleibt sie
+wählbar, damit keine Lücke bleibt. Von Hand bleibt die Schicht immer möglich; wo sie nur von Hand geht, erscheint sie
+als Treffer von **Dienst nur von Hand**, der Plan kennzeichnet den Dienst wie bei einer Sperre „nur von Hand“, und
+die Kandidaten einer Lücke nennen sie. Ein solcher Dienst aus einem früheren Plan, der nicht fixiert ist, fällt beim
+nächsten Planen weg („Nur Lücken füllen“ lässt ihn stehen). Die Schwelle ist fest und gilt auch, wenn **Gewohnte
+Schichten** ausgeschaltet ist. Eine Schicht ohne Anteil (etwa in einem Datensatz von Hand) zählt nicht dazu.
+
+**Import aus dem alten Planungsprogramm: Mindestbesetzung je Dienstplatz.** Neue Option **Mindestbesetzung aus der
+Historie** für den Bedarf aus der Historie. **je Dienstplatz (neu)** fasst Dienste, die einander an den gleichen Tagen
+ablösen, zu Dienstplätzen zusammen und zählt nur, was diese an der Hälfte der Tage ganz abgedeckt haben. Versetzte
+Dienste verschiedener Tage ergeben so meist keine Mindestbesetzung mehr, die nur ein längerer Dienst abdeckt (bisher
+zum Beispiel ein Zwölfer aus 10-Stunden-Diensten). Bei genau der Hälfte der Tage bleibt das möglich: Wechseln sich
+zwei Dienste, die sich höchstens zur Hälfte überschneiden, an je der Hälfte der Tage ab (etwa 06:00 bis 14:00 und
+10:00 bis 18:00), ergibt sich wie je Abschnitt 06:00 bis 18:00 einer, obwohl kein einzelner Dienst das abdeckt. Ein
+Nachtdienst direkt nach einem Tagdienst behält seine
+Mindestbesetzung. An den Rändern versetzter Dienste ist die Mindestbesetzung oft 0; bis zur Höchstbesetzung bleibt
+dort Dienst möglich. Die Mindestbesetzung ist nie höher als **je Abschnitt (alt)**, die Höchstbesetzung bleibt
+gleich, und bei weniger als 4 gleichen Tagen in der Historie gilt je Abschnitt. Neue Einstellungen stehen auf je
+Dienstplatz, gespeicherte behalten je Abschnitt, bis jemand sie umstellt; die Kommandozeile bleibt je Abschnitt und
+rechnet je Dienstplatz gar nicht, wie das alte Programm.
+Das Ergebnis zeigt je Bereich die Personenstunden beider Arten unter **Mindestbesetzung aus der Historie**, mit der
+Spalte **auf 0 gefallen (zu prüfen)** für die Stellen, an denen eine Mindestbesetzung je Dienstplatz auf 0 fällt; bei
+je Dienstplatz und Bedarf aus der Historie nennt sie auch eine Zeile des Imports. Schlägt die Rechnung je Dienstplatz
+für einen Bereich fehl, läuft der Import weiter, eine Warnzeile nennt den Bereich, und seine Zahlen fehlen im
+Ergebnis; nur wo sie den Bedarf gibt (je Dienstplatz, Bedarf aus der Historie), bricht er mit einer Meldung ab, die
+den Bereich nennt.
+Ein Bereich, dessen Bedarf in Dispofold von Hand geändert wurde, behält bei jeder Übernahme seinen ganzen bisherigen
+Bedarf, auch nach dem Umstellen auf je Dienstplatz, nicht nur die geänderte Regel; nur ein dort ausdrücklich
+angekreuzter Bereich bekommt nach **Mit dieser Wahl neu einlesen** den Bedarf aus der Historie, mit und ohne
+„Änderungen behalten“. Die Wahl gilt nur für diesen Lauf, ein neues Einlesen beginnt ohne Wahl. Bereiche ohne Änderung
+von Hand bekommen nach dem Umstellen bei der nächsten Übernahme ohne Rückfrage die neue Ableitung. Alle anderen
+Änderungen bleiben wie bisher.
+Bei **Höchstbesetzung aus der Historie: wie Minimum** bekommt eine Zeit mit Mindestbesetzung 0 jetzt keine
+Höchstbesetzung mehr (bis 0.58: höchstens niemand, jeder Dienst an den Rändern war so täglich eine Überbesetzung);
+in Bedarf, den eine Korrektur ersetzt hat (auch von Hand geänderter Bedarf bei einer Übernahme ohne „Änderungen
+behalten“), behält eine solche Zeit die Höchstbesetzung der Korrektur: keine bleibt keine, eine ausdrückliche 0 bleibt 0.
+
+- Import aus dem alten Planungsprogramm, Bedarf aus der Historie nach Mitternacht: War früh in der Nacht eine höhere
+  Mindestbesetzung als später, ging sie verloren, wenn die Höchstbesetzung später gleich blieb (etwa zwei bis 01:00,
+  danach einer, an manchen Tagen auch danach zwei: geschrieben wurde 1 bis 2 für die ganze Nacht; oder einer bis
+  05:00, danach keiner nötig: geschrieben wurde 0 bis 1). Jetzt bleibt die Mindestbesetzung dort, wo sie war, und
+  keine Höchstbesetzung liegt unter der Historie; weil jedes Fenster nach Mitternacht schon vor Mitternacht beginnt,
+  steigt dafür die Höchstbesetzung davor, wo es nötig ist: In solchen Nächten liegt sie früh über der Historie, etwa
+  um so viel, wie die Mindestbesetzung danach sinkt (im Beispiel 1 bis 2 bis 05:00, danach 0 bis 1). Mit **je
+  Dienstplatz** ist das der Normalfall, nicht die Ausnahme, und es kann mehr als eins sein. Ein zweiter Nachtdienst
+  dort kostet nur wie jede Besetzung über dem Mindest, nicht als Überbesetzung. Ein Bedarfsfenster mit
+  Mindestbesetzung unter 0 entsteht nicht mehr. Das gilt unabhängig von der Option **Mindestbesetzung aus der
+  Historie**, also auch für bestehende Datensätze, die bei **je Abschnitt (alt)** bleiben: Ihre nächste Übernahme
+  schreibt solche Nächte neu, Bedarf von Hand geänderter Bereiche bleibt. Die Kommandozeile rechnet wie das alte
+  Programm ([Datenformat](docs/datenformat.md)).
 - Windows-Setup: Fehlt die WebView2-Laufzeit (etwa unter Windows Server), installiert das Setup sie jetzt auch still
   (`/S`, wie Chocolatey, winget und Softwareverteilung es starten) und ohne Adminrechte. Microsofts
   WebView2-Bootstrapper liegt dafür im Setup (etwa 2 MB); der Bau prüft seine Signatur gegen Microsofts

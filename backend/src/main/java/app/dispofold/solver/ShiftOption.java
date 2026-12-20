@@ -1,5 +1,8 @@
 package app.dispofold.solver;
 
+import java.time.LocalDate;
+import java.util.Map;
+
 import app.dispofold.model.ShiftCategory;
 
 /**
@@ -19,6 +22,7 @@ public final class ShiftOption {
     private final boolean unpopular;
     private final boolean compRest;
     private final int rarity;
+    private Map<LocalDate, Integer> outsideMinutes = Map.of();
 
     public ShiftOption(String id, String areaId, int startMinute, int durationMinutes, ShiftCategory category,
             boolean night, boolean unpopular, boolean compRest) {
@@ -77,6 +81,16 @@ public final class ShiftOption {
 
     public int getRarity() {
         return rarity;
+    }
+
+    /** Real minutes of a duty on this shift on the given day outside every demand window of its area. */
+    public int getOutsideMinutes(LocalDate date) {
+        return outsideMinutes.getOrDefault(date, 0);
+    }
+
+    /** @param outsideMinutes by day, only the days with minutes outside; see RosterBuilder */
+    public void setOutsideMinutes(Map<LocalDate, Integer> outsideMinutes) {
+        this.outsideMinutes = outsideMinutes;
     }
 
     @Override

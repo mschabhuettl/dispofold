@@ -14,6 +14,8 @@ import java.util.LinkedHashMap;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.SortedSet;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
@@ -134,7 +136,7 @@ public class Sp5Runs {
                                 r.mixMinDuties(), r.hiddenShiftsMonths(), r.recentMonths(), r.mapping(), null,
                                 r.nightsFair(), r.areaSource(), r.historyAreaDuties(), r.demandMax(),
                                 r.shiftUsage(), r.dutyHistory(), r.newAreaMonths(), r.newAreaDemand(),
-                                r.skipTimeSpans())))
+                                r.skipTimeSpans(), r.wholeMinimum(), r.nightMinima())))
                                 .dataset();
             }
             return withoutCorrections;
@@ -310,7 +312,41 @@ public class Sp5Runs {
                         : own.stream().mapToLong(r -> Long.parseLong(r.getOrDefault("dienste_historie", "0"))).sum());
                 return area;
             }).toList());
+            // not in the files either: the minimum of the demand from the history per area both ways (per segment and
+            // per post), with where a minimum of the segments falls to 0 per post
+            report.put("demandMinimum", result.demandMinimum().stream().map(m -> {
+                Map<String, Object> area = new LinkedHashMap<>();
+                area.put("areaId", m.areaId());
+                area.put("name", areaName(m.areaId()));
+                area.put("minutesSegment", m.minutesSegment());
+                area.put("minutesPost", m.minutesPost());
+                area.put("dayTypes", m.dayTypes());
+                area.put("fellToZero", m.fellToZero());
+                return area;
+            }).toList());
+            // the areas whose demand was changed in Dispofold (the corrections' demand, also of those chosen to take
+            // it from the source again), and whether the run took theirs from the source
+            List<String> chosen = Sp5Plugin.demandFromSource(request);
+            List<Map<String, Object>> changed = new java.util.ArrayList<>();
+            if (inputs.correctionsFile() != null) {
+                try {
+                    mapper.readTree(inputs.correctionsFile()).path("demand").fieldNames().forEachRemaining(id -> {
+                        Map<String, Object> area = new LinkedHashMap<>();
+                        area.put("areaId", id);
+                        area.put("name", areaName(id));
+                        area.put("fromSource", chosen.contains(id));
+                        changed.add(area);
+                    });
+                } catch (IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+            }
+            report.put("demandChanged", changed);
             return report;
+        }
+
+        private String areaName(String id) {
+            return dataset.areas().stream().filter(x -> x.id().equals(id)).map(Area::name).findFirst().orElse(id);
         }
     }
 
@@ -350,6 +386,11 @@ public class Sp5Runs {
         ObjectNode options = request.putObject("options");
         Sp5Settings.defaults(mapper).get("options").fieldNames()
                 .forEachRemaining(k -> options.set(k, inputs.options().get(k)));
+        // the areas whose demand comes from the source again (Sp5Plugin#withoutDemandOf); the import names them too
+        SortedSet<String> fromSource = new TreeSet<>(Sp5Plugin.demandFromSource(body));
+        if (!fromSource.isEmpty()) {
+            request.set("demandFromSource", mapper.valueToTree(fromSource));
+        }
         Run run = new Run(request, inputs, fingerprint(inputs), result, plugin.data(result).dataset(),
                 Instant.now().truncatedTo(ChronoUnit.SECONDS));
         synchronized (this) {
@@ -362,14 +403,15 @@ public class Sp5Runs {
      * An import of the run {@code id} (the Übersicht's): only while it is the last run and the import reads what it
      * was made from, so that it loads the very dataset the run showed; else 409 {@code plugin.sp5.staleRun}.
      */
-    Run check(String id, Sp5Plugin.Inputs inputs) {
+    Run check(String id, Sp5Plugin.Inputs inputs, List<String> demandFromSource) {
         Run run;
         synchronized (this) {
             run = last;
         }
         Fingerprint now = fingerprint(inputs);
         if (run == null || !run.id.equals(id) || !Arrays.equals(run.fingerprint.base(), now.base())
-                || !Arrays.equals(run.fingerprint.corrections(), now.corrections())) {
+                || !Arrays.equals(run.fingerprint.corrections(), now.corrections())
+                || !new TreeSet<>(Sp5Plugin.demandFromSource(run.request)).equals(new TreeSet<>(demandFromSource))) {
             throw stale();
         }
         return run;
