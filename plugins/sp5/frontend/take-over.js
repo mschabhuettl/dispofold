@@ -362,10 +362,9 @@ function renderMonth(root, ctx, next) {
       read.disabled = true;
       result.replaceChildren(h('p.muted', {}, t('plugin.sp5.run.reading')));
       try {
-        // the stored options: the run names them; the areas whose demand comes from the folder again stay chosen
-        // (Ergebnis → Mindestbesetzung aus der Historie changes them)
-        const fromSource = last?.request?.demandFromSource;
-        last = await api(ctx).post('lauf', { ...body, ...(fromSource ? { demandFromSource: fromSource } : {}) });
+        // the stored options: the run names them; no area takes its demand from the folder again (that choice was
+        // for its own run only, Ergebnis → Mindestbesetzung aus der Historie)
+        last = await api(ctx).post('lauf', body);
       } catch (e) {
         forgetCodes();
         result.replaceChildren(problem(e));
