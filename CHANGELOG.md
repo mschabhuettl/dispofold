@@ -76,8 +76,10 @@ behalten“. Alle anderen Änderungen bleiben wie bisher.
   um so viel, wie die Mindestbesetzung danach sinkt (im Beispiel 1 bis 2 bis 05:00, danach 0 bis 1). Mit **je
   Dienstplatz** ist das der Normalfall, nicht die Ausnahme, und es kann mehr als eins sein. Ein zweiter Nachtdienst
   dort kostet nur wie jede Besetzung über dem Mindest, nicht als Überbesetzung. Ein Bedarfsfenster mit
-  Mindestbesetzung unter 0 entsteht nicht mehr. Die Kommandozeile rechnet wie das alte Programm
-  ([Datenformat](docs/datenformat.md)).
+  Mindestbesetzung unter 0 entsteht nicht mehr. Das gilt unabhängig von der Option **Mindestbesetzung aus der
+  Historie**, also auch für bestehende Datensätze, die bei **je Abschnitt (alt)** bleiben: Ihre nächste Übernahme
+  schreibt solche Nächte neu, Bedarf von Hand geänderter Bereiche bleibt. Die Kommandozeile rechnet wie das alte
+  Programm ([Datenformat](docs/datenformat.md)).
 - Windows-Setup: Fehlt die WebView2-Laufzeit (etwa unter Windows Server), installiert das Setup sie jetzt auch still
   (`/S`, wie Chocolatey, winget und Softwareverteilung es starten) und ohne Adminrechte. Microsofts
   WebView2-Bootstrapper liegt dafür im Setup (etwa 2 MB); der Bau prüft seine Signatur gegen Microsofts
