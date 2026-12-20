@@ -45,12 +45,21 @@ die Kandidaten einer Lücke nennen sie. Ein solcher Dienst aus einem früheren P
 nächsten Planen weg („Nur Lücken füllen“ lässt ihn stehen). Die Schwelle ist fest und gilt auch, wenn **Gewohnte
 Schichten** ausgeschaltet ist. Eine Schicht ohne Anteil (etwa in einem Datensatz von Hand) zählt nicht dazu.
 
+- Import aus dem alten Planungsprogramm, Bedarf aus der Historie nach Mitternacht: War früh in der Nacht eine
+  höhere Mindestbesetzung als später, ging sie verloren, wenn die Höchstbesetzung später gleich blieb (etwa zwei bis
+  01:00, danach einer, an manchen Tagen auch danach zwei: geschrieben wurde 1 bis 2 für die ganze Nacht; oder einer
+  bis 05:00, danach keiner nötig: geschrieben wurde 0 bis 1). Jetzt bleibt die Mindestbesetzung dort, wo sie war,
+  und keine Höchstbesetzung liegt unter der Historie; weil jedes Fenster nach Mitternacht schon vor Mitternacht
+  beginnt, steigt dafür die Höchstbesetzung davor, wo es nötig ist. Ein Bedarfsfenster mit Mindestbesetzung unter 0
+  entsteht nicht mehr. Die Kommandozeile rechnet wie das alte Programm.
 - Windows-Setup: Fehlt die WebView2-Laufzeit (etwa unter Windows Server), installiert das Setup sie jetzt auch still
   (`/S`, wie Chocolatey, winget und Softwareverteilung es starten) und ohne Adminrechte. Microsofts
   WebView2-Bootstrapper liegt dafür im Setup (etwa 2 MB); der Bau prüft seine Signatur gegen Microsofts
   Stammzertifikate. Bis 0.58.1 brach das stille Setup ohne WebView2 nach einer Sekunde mit dem Exit-Code 2 ab.
   Gelingt die Installation von WebView2 nicht (keine Internetverbindung, eine Richtlinie verbietet es), endet das
-  Setup mit dem Exit-Code 3 und nennt den Grund auf der Konsole und in `%TEMP%\Dispofold-setup.log`.
+  Setup mit dem Exit-Code 3 und nennt den Grund auf der Konsole und in `%TEMP%\Dispofold-setup.log`. Geprüft ist das
+  auf einem Windows Server, auf dem die Registrierung von WebView2 entfernt war (als Administrator und als Benutzer ohne Adminrechte),
+  nicht auf einem Rechner, der WebView2 nie hatte.
 
 ## 0.58.1 (2026-12-19)
 

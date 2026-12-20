@@ -71,12 +71,26 @@ public final class Sp5Export {
      * @param wholeMinimum the minimum of the demand from the history per post only where its duties covered it as a
      *        whole on at least half of the days (Dispofold only, see Demand#postMinima); sp5_export.py takes the median
      *        of each segment on its own
+     * @param nightMinima the windows of the duties that start on a day keep each minimum after midnight (Dispofold
+     *        only, see Demand#startDayWindows); sp5_export.py loses a higher minimum early in the night
      */
     public record Request(Path folder, String month, String to, int historyMonths, Integer areasFromHistory,
             Integer shiftsFromHistory, String demand, Integer mixMinDuties, int hiddenShiftsMonths, int recentMonths,
             Map<String, Object> mapping, Map<String, Object> corrections, boolean nightsFair, String areaSource,
             int historyAreaDuties, String demandMax, boolean shiftUsage, boolean dutyHistory, int newAreaMonths,
-            boolean newAreaDemand, boolean skipTimeSpans, boolean wholeMinimum) {
+            boolean newAreaDemand, boolean skipTimeSpans, boolean wholeMinimum, boolean nightMinima) {
+
+        /** The windows after midnight as sp5_export.py writes them. */
+        public Request(Path folder, String month, String to, int historyMonths, Integer areasFromHistory,
+                Integer shiftsFromHistory, String demand, Integer mixMinDuties, int hiddenShiftsMonths,
+                int recentMonths, Map<String, Object> mapping, Map<String, Object> corrections, boolean nightsFair,
+                String areaSource, int historyAreaDuties, String demandMax, boolean shiftUsage, boolean dutyHistory,
+                int newAreaMonths, boolean newAreaDemand, boolean skipTimeSpans, boolean wholeMinimum) {
+            this(folder, month, to, historyMonths, areasFromHistory, shiftsFromHistory, demand, mixMinDuties,
+                    hiddenShiftsMonths, recentMonths, mapping, corrections, nightsFair, areaSource, historyAreaDuties,
+                    demandMax, shiftUsage, dutyHistory, newAreaMonths, newAreaDemand, skipTimeSpans, wholeMinimum,
+                    false);
+        }
 
         /** The minimum of each segment of the demand on its own, as sp5_export.py. */
         public Request(Path folder, String month, String to, int historyMonths, Integer areasFromHistory,
@@ -437,6 +451,7 @@ public final class Sp5Export {
         job.newAreaMonths = q.newAreaMonths();
         job.skipTimeSpans = q.skipTimeSpans();
         job.wholeMinimum = q.wholeMinimum();
+        job.nightMinima = q.nightMinima();
         Map<String, Object> dataset = job.run();
         List<List<Object>> rows = new ArrayList<>();
         if (q.corrections() != null) {

@@ -131,6 +131,8 @@ final class Sp5Import {
     final List<Sp5Export.DemandMinimum> demandMinimum = new ArrayList<>();
     /** The same per area for {@link #recentDemand}, for the areas that take it (see Sp5Export#newAreas). */
     final Map<String, Sp5Export.DemandMinimum> recentMinimum = new LinkedHashMap<>();
+    /** The windows after midnight keep each minimum (Dispofold only, see Demand#startDayWindows). */
+    boolean nightMinima;
     /** The absences with a time span in the months that {@link #absences} did not take. */
     int timeSpanAbsences;
     List<Map<String, Object>> recentDemand;
@@ -1509,7 +1511,7 @@ final class Sp5Import {
             Map<List<Object>, List<String>> groups = new LinkedHashMap<>();
             for (String code : codes) {
                 List<List<Integer>> w = new ArrayList<>();
-                for (int[] x : Demand.startDayWindows(profiles.get(code))) {
+                for (int[] x : Demand.startDayWindows(profiles.get(code), nightMinima)) {
                     w.add(window(x[0], x[1], x[2], x[3]));
                 }
                 groups.computeIfAbsent(t(code.equals("HOL"), w), x -> new ArrayList<>()).add(code);

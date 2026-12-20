@@ -134,7 +134,7 @@ public class Sp5Runs {
                                 r.mixMinDuties(), r.hiddenShiftsMonths(), r.recentMonths(), r.mapping(), null,
                                 r.nightsFair(), r.areaSource(), r.historyAreaDuties(), r.demandMax(),
                                 r.shiftUsage(), r.dutyHistory(), r.newAreaMonths(), r.newAreaDemand(),
-                                r.skipTimeSpans(), r.wholeMinimum())))
+                                r.skipTimeSpans(), r.wholeMinimum(), r.nightMinima())))
                                 .dataset();
             }
             return withoutCorrections;
