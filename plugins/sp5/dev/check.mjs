@@ -354,6 +354,15 @@ export default async function run({ base, browser, check, shots }) {
   await open(page, T, '#sp5-run-summary');
   check('set up again: the short form with the run, the option used next time too', (await page.textContent('#sp5-options-now'))?.includes('Monate Historie: 6')
     && await page.locator('#take-over-setup').count() === 1);
+  // read again from the fold of the minimum in the short form: Monat einlesen above names the new run
+  const runBefore = (await api(page, 'GET', '/api/plugins/sp5/lauf')).body.id;
+  await page.click('#sp5-details-demand summary');
+  await page.waitForSelector('#sp5-demand-replace');
+  await page.click('#sp5-demand-replace');
+  await page.waitForSelector('#sp5-details-demand:not([open])');
+  const runAfter = (await api(page, 'GET', '/api/plugins/sp5/lauf')).body.id;
+  check('read again from the fold in the short form: Monat einlesen above names the new run', runAfter !== runBefore
+    && await page.getAttribute('[data-step="monat"] #sp5-run-last', 'data-run') === runAfter, `${runBefore} ${runAfter}`);
   // an option changed and Daten übernehmen opened at once, its save still on the way (slow here): the run is judged by
   // the saved option, not offered for Übernehmen with the old one (the server refuses it too, Sp5RunTest)
   const slowSave = async (route) => {
