@@ -188,6 +188,25 @@ class Sp5DemandFromSourceTest {
     }
 
     @Test
+    void aChangeByHandAfterAChoiceStaysAtTheNextRun() throws Exception {
+        takeOver("{" + MONTH + ",\"demandFromSource\":[\"DR\"]}", "keep=true");
+        assertThat(rules("DR")).isEqualTo(fromHistory);
+        given().contentType(ContentType.JSON).header("If-Match", String.valueOf(revision()))
+                .body(Map.of("areaId", "DR", "days", List.of("SAT", "SUN"), "from", "08:00", "to", "14:00", "min", 1))
+                .post("/api/dataset/demand").then().statusCode(200);
+        List<String> again = rules("DR");
+        assertThat(again).isNotEqualTo(fromHistory);
+        // the choice was for that run only: the next one starts without it
+        JsonNode next = post("{" + MONTH + "}");
+        assertThat(next.path("request").has("demandFromSource")).isFalse();
+        for (String query : List.of("keep=true", "replace=true")) {
+            given().contentType(ContentType.JSON).body(importing(next)).post("/api/import/plugin/sp5?" + query)
+                    .then().statusCode(200);
+            assertThat(rules("DR")).as(query).isEqualTo(again);
+        }
+    }
+
+    @Test
     void withTheMinimumOfEachSegmentAFailureOfTheDerivationPerPostIsAWarning() throws Exception {
         options(o -> o.put("demandMin", "segment"));
         JsonNode plain = post("{" + MONTH + "}");
