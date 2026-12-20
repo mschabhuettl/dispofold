@@ -259,6 +259,28 @@ class RosterBuilderTest {
     }
 
     @Test
+    void aShiftAlmostNeverWorkedStaysOnTheLastDayWhereOnlyAShiftOfTheNextMonthCoversIt() {
+        // DR on Sundays also 23:00-08:00 (a window over midnight, as an import writes them) and DR-X 22:00-08:00
+        // (none in the history): its hour from 07:00 on Monday only DR-T of that Monday covers
+        PlanningInput base = Fixtures.input(Fixtures.SMALL);
+        Dataset d = base.dataset();
+        List<app.dispofold.model.ShiftType> shifts = new ArrayList<>(d.shifts());
+        shifts.add(new app.dispofold.model.ShiftType("DR-X", "DR", "RX", "Disposition Nacht 22:00",
+                java.time.LocalTime.of(22, 0), java.time.LocalTime.of(8, 0), ShiftCategory.NIGHT, "#B4D6C1", false,
+                0.0));
+        List<app.dispofold.model.DemandRule> demand = new ArrayList<>(d.demand());
+        demand.add(new app.dispofold.model.DemandRule("DR", List.of("SUN"), null, java.time.LocalTime.of(23, 0),
+                java.time.LocalTime.of(8, 0), 1, null));
+        Dataset rare = new Dataset(d.format(), d.version(), d.source(), d.areas(), shifts, demand, d.holidays(),
+                d.absenceTypes(), d.people(), d.restrictions(), d.history(), d.periods());
+        Roster r = new RosterBuilder(new PlanningInput(rare, base.period(), base.rules(), List.of()), true).build();
+        // on Sunday the 24th DR-T of the 25th covers that hour: only by hand
+        assertThat(cell(r, "P0009", LocalDate.of(2027, 1, 24)).getOnRequest()).contains("DR-X");
+        // on Sunday the 31st only DR-T of 1 February would, which this plan cannot set: plannable
+        assertThat(cell(r, "P0009", LocalDate.of(2027, 1, 31)).getOnRequest()).doesNotContain("DR-X");
+    }
+
+    @Test
     void onlyADutyOnAShiftLeftToPlannersCountsAsSetByHand() {
         LocalDate day = LocalDate.of(2027, 1, 12);
         // DR-T (0.4 %) where only it and DR-M cover the demand: the program may plan it itself, no hit
