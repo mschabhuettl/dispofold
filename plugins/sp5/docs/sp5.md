@@ -68,7 +68,9 @@ Median). Die Höchstbesetzung ist bei **übliche Spitze** (Standard, wie `sp5_ex
 10 solchen Tagen erreicht wurde; bis dahin ist mehr Besetzung erlaubt, und die Regel „Besetzung über dem
 Mindestbedarf“ hält sie klein. Bei **wie Minimum** ist jede Person über dem Minimum eine Überbesetzung. Zu Zeiten
 mit Minimum 0 schreibt der Import keine Höchstbesetzung (sonst wäre jeder Dienst an den Rändern täglich eine
-Überbesetzung); Bedarf, den eine Korrekturdatei ersetzt hat, bekommt das Maximum wie das Minimum, auch 0. Gemessen am großen synthetischen Monat plant „wie Minimum“ nicht weniger, sondern mehr
+Überbesetzung). In Bedarf, den eine Korrektur ersetzt hat (auch von Hand geänderter Bedarf bei einer Übernahme ohne
+„Änderungen behalten“), bekommt ein Fenster mit Minimum über 0 das Maximum wie das Minimum, eines mit Minimum 0
+behält das Maximum der Korrektur: keines bleibt keines, eine ausdrückliche 0 bleibt 0. Gemessen am großen synthetischen Monat plant „wie Minimum“ nicht weniger, sondern mehr
 Stunden (24 % statt 21 % über dem Minimum, „schnell“), alles darüber als Überbesetzung. Einstellungen aus einer Version davor behalten „übliche Spitze“.
 
 **Mindestbesetzung aus der Historie** (ab 0.59.0) gilt ebenfalls nur für den Bedarf aus der Historie und sagt, wie
