@@ -124,8 +124,15 @@ final class Sp5Import {
     boolean skipTimeSpans;
     /** The minima of the demand from the history per post of duties (Dispofold only, see Demand#postMinima). */
     boolean wholeMinimum;
+    /** The derivation per post (Demand#postMinima); tests replace it to make it fail. */
+    static java.util.function.BiFunction<List<int[]>, List<List<List<int[]>>>, List<int[]>> postMinima =
+            Demand::postMinima;
     /** The minimum of the demand from the history per area both ways (Dispofold only, see Sp5Export.DemandMinimum). */
     final List<Sp5Export.DemandMinimum> demandMinimum = new ArrayList<>();
+    /** The same per area for {@link #recentDemand}, for the areas that take it (see Sp5Export#newAreas). */
+    final Map<String, Sp5Export.DemandMinimum> recentMinimum = new LinkedHashMap<>();
+    /** The windows after midnight keep each minimum (Dispofold only, see Demand#startDayWindows). */
+    boolean nightMinima;
     /** The absences with a time span in the months that {@link #absences} did not take. */
     int timeSpanAbsences;
     List<Map<String, Object>> recentDemand;
@@ -1456,6 +1463,7 @@ final class Sp5Import {
             Map<String, List<int[]>> profiles = new LinkedHashMap<>();
             Map<String, List<int[]>> segmentProfiles = new LinkedHashMap<>();
             Map<String, List<int[]>> postProfiles = new LinkedHashMap<>();
+            RuntimeException postFailure = null;
             for (String code : codes) {
                 List<List<int[]>> samples = new ArrayList<>();
                 List<List<List<int[]>>> dutySamples = new ArrayList<>();
@@ -1486,14 +1494,24 @@ final class Sp5Import {
                     }
                 }
                 segmentProfiles.put(code, profile);
-                List<int[]> posts = own || wholeMinimum ? Demand.postMinima(profile, dutySamples) : profile;
+                List<int[]> posts = profile;
+                if (wholeMinimum) {
+                    posts = postMinima.apply(profile, dutySamples);
+                } else if (postFailure == null) {
+                    // only for the comparison in the result: it never stops an import of the minimum of each segment
+                    try {
+                        posts = postMinima.apply(profile, dutySamples);
+                    } catch (RuntimeException e) {
+                        postFailure = e;
+                    }
+                }
                 postProfiles.put(code, posts);
                 profiles.put(code, wholeMinimum ? posts : profile);
             }
             Map<List<Object>, List<String>> groups = new LinkedHashMap<>();
             for (String code : codes) {
                 List<List<Integer>> w = new ArrayList<>();
-                for (int[] x : Demand.startDayWindows(profiles.get(code))) {
+                for (int[] x : Demand.startDayWindows(profiles.get(code), nightMinima)) {
                     w.add(window(x[0], x[1], x[2], x[3]));
                 }
                 groups.computeIfAbsent(t(code.equals("HOL"), w), x -> new ArrayList<>()).add(code);
@@ -1509,12 +1527,21 @@ final class Sp5Import {
                         Math.min(points[points.length - 1], points[0] + TimeUtil.DAY), 0, null))));
             }
             if (!own) {
+                if (postFailure == null) {
+                    recentMinimum.put(area, demandMinimum(area, codes, segmentProfiles, postProfiles));
+                }
                 continue;
             }
-            Sp5Export.DemandMinimum minimum = demandMinimum(area, codes, segmentProfiles, postProfiles);
-            demandMinimum.add(minimum);
-            if (wholeMinimum) {
-                warn(minimumHours(minimum));
+            if (postFailure != null) {
+                warn("Mindestbedarf je Dienstplatz im Bereich " + area + " nicht berechnet (unerwarteter Fehler "
+                        + postFailure.getClass().getSimpleName() + "); der Bedarf je Abschnitt ist davon nicht"
+                        + " betroffen");
+            } else {
+                Sp5Export.DemandMinimum minimum = demandMinimum(area, codes, segmentProfiles, postProfiles);
+                demandMinimum.add(minimum);
+                if (wholeMinimum) {
+                    warn(minimumHours(minimum));
+                }
             }
             List<String> peaks = new ArrayList<>();
             for (int i = 0; i < codes.size(); i++) {

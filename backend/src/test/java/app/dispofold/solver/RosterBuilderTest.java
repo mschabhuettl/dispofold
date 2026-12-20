@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 import app.dispofold.api.TestData;
+import app.dispofold.model.ConstraintHit;
 import app.dispofold.model.Dataset;
 import app.dispofold.model.HistoryEntry;
 import app.dispofold.model.Period;
@@ -257,8 +258,34 @@ class RosterBuilderTest {
         assertThat(free.getOnRequest()).doesNotContain("DR-T", "DR-M");
     }
 
+    @Test
+    void onlyADutyOnAShiftLeftToPlannersCountsAsSetByHand() {
+        LocalDate day = LocalDate.of(2027, 1, 12);
+        // DR-T (0.4 %) where only it and DR-M cover the demand: the program may plan it itself, no hit
+        PlanningInput allowed = rareInput(java.util.Map.of("DR-T", 0.004, "DR-M", 0.0),
+                List.of(new PlanAssignment("P0009", day, "DR-T", false, false)));
+        assertThat(cell(new RosterBuilder(allowed, true).build(), "P0009", day).getShift().getId()).isEqualTo("DR-T");
+        assertThat(onRequestHits(allowed)).isEmpty();
+        // DR-M (none) inside DR-T: left to planners, a duty set there is a hit (the grid marks it)
+        PlanningInput byHand = rareInput(java.util.Map.of("DR-M", 0.0),
+                List.of(new PlanAssignment("P0009", day.plusDays(1), "DR-M", false, true)));
+        assertThat(onRequestHits(byHand)).extracting(ConstraintHit::date).containsExactly(day.plusDays(1));
+    }
+
+    private static List<ConstraintHit> onRequestHits(PlanningInput input) {
+        return new TimefoldPlanningFacade().hits(input).get("P0009").stream()
+                .filter(h -> h.constraintId().equals(ConstraintCatalog.ON_REQUEST)).toList();
+    }
+
     /** SMALL with the given shares of the shifts; P0009 (DR only) pinned to a shift on a day, if given. */
     private static Roster rare(java.util.Map<String, Double> shares, String pinnedShift, LocalDate pinnedDay) {
+        List<PlanAssignment> pinned = pinnedShift == null ? List.of()
+                : List.of(new PlanAssignment("P0009", pinnedDay, pinnedShift, false, true));
+        return new RosterBuilder(rareInput(shares, pinned), true).build();
+    }
+
+    /** SMALL with the given shares of the shifts and the given duties. */
+    private static PlanningInput rareInput(java.util.Map<String, Double> shares, List<PlanAssignment> duties) {
         PlanningInput base = Fixtures.input(Fixtures.SMALL);
         Dataset d = base.dataset();
         List<app.dispofold.model.ShiftType> shifts = d.shifts().stream().map(t -> !shares.containsKey(t.id()) ? t
@@ -266,8 +293,27 @@ class RosterBuilderTest {
                         t.category(), t.color(), t.unpopular(), shares.get(t.id()))).toList();
         Dataset rare = new Dataset(d.format(), d.version(), d.source(), d.areas(), shifts, d.demand(), d.holidays(),
                 d.absenceTypes(), d.people(), d.restrictions(), d.history(), d.periods());
-        List<PlanAssignment> pinned = pinnedShift == null ? List.of()
-                : List.of(new PlanAssignment("P0009", pinnedDay, pinnedShift, false, true));
-        return new RosterBuilder(new PlanningInput(rare, base.period(), base.rules(), pinned), true).build();
+        return new PlanningInput(rare, base.period(), base.rules(), duties);
+    }
+
+    @Test
+    void aWindowWithoutMinimumAndMaximumIsNoDemandForTheMinutesOutside() {
+        PlanningInput base = Fixtures.input(Fixtures.SMALL);
+        Dataset d = base.dataset();
+        List<String> workdays = List.of("MON", "TUE", "WED", "THU", "FRI");
+        List<app.dispofold.model.DemandRule> demand = new ArrayList<>(d.demand());
+        // AN from 22:00 to 02:00 at least nobody without a maximum (no segment), from 02:00 to 04:00 at most nobody
+        demand.add(new app.dispofold.model.DemandRule("AN", workdays, null, java.time.LocalTime.of(22, 0),
+                java.time.LocalTime.of(2, 0), 0, null));
+        demand.add(new app.dispofold.model.DemandRule("AN", workdays, null, java.time.LocalTime.of(2, 0),
+                java.time.LocalTime.of(4, 0), 0, 0));
+        Dataset changed = new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), demand,
+                d.holidays(), d.absenceTypes(), d.people(), d.restrictions(), d.history(), d.periods());
+        Roster r = new RosterBuilder(new PlanningInput(changed, base.period(), base.rules(), List.of()), true).build();
+        ShiftOption night = r.getShiftOptions().stream().filter(o -> o.getId().equals("AN-N")).findFirst()
+                .orElseThrow();
+        // the night 21:30-06:30 of Monday 4 January: outside but for the two hours with a maximum (a segment)
+        assertThat(night.getOutsideMinutes(LocalDate.of(2027, 1, 4))).isEqualTo(540 - 120);
     }
 }
+

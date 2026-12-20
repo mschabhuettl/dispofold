@@ -378,7 +378,8 @@ Beispiele, was jede Regel verhindert (Personen und Schichten erfunden, Standardw
   bis zur Höchstbesetzung auf, wenn das Blöcken oder Stunden half. **Beispiel:** Bereich A braucht tagsüber
   mindestens zwei Personen, höchstens drei. Eine dritte Person von 7 bis 19 Uhr kostet 12 × 8000.
   **Ab 0.59.0** zählen auch die Minuten eines Dienstes außerhalb jedes Bedarfsfensters seines Bereichs dazu (auch der
-  Fenster des Vor- und Folgetags), zusammen mit den Minuten über dem Minimum desselben Tages. Bisher kosteten sie
+  Fenster des Vor- und Folgetags; ein Fenster mit Mindestbesetzung 0 ohne Höchstbesetzung ist kein Bedarf), zusammen
+  mit den Minuten über dem Minimum desselben Tages. Bisher kosteten sie
   nichts, und ein Dienst, der über die Fenster hinausreicht, war so billig wie einer, der passt. **Beispiel:** Fenster
   7-19 Uhr, mindestens eine Person; ein Dienst 7-21 Uhr kostet 2 × 8000, einer 7-19 Uhr nichts. Ein Dienst ganz
   außerhalb des Bedarfs zählt weiter nur bei `uselessDuty`.
@@ -1029,7 +1030,8 @@ bevorzugt, hat daran auf dem synthetischen Monat etwas geändert.
   ihres Bereichs gedeckt werden kann (Beginn an dem Tag, am Vor- oder am Folgetag). Deckt nur sie einen Teil eines
   Mindestbedarfs, etwa eine Schicht, die die Quelle neu eingeführt hat, bleibt sie wählbar, damit keine Lücke bleibt;
   dann kostet sie wie bisher bei `usualShifts`. Von Hand bleibt sie immer möglich; wo sie nur von Hand geht, erscheint
-  sie dann als Treffer von `onRequest`, und der Plan kennzeichnet den Dienst als „nur von Hand“. So bleiben
+  sie dann als Treffer von `onRequest`, und der Plan kennzeichnet den Dienst für Bearbeiter als „nur von Hand“ (wo
+  die Ausnahme sie wählbar lässt, gibt es weder Treffer noch Kennzeichen). So bleiben
   Schichten, die es nur für Ausnahmen gab, Ausnahmen, auch wenn sie einen Tausch mit gewohnten Diensten billiger
   machten. Eine Schicht ohne Anteil zählt nicht dazu.
 - **Startplan:** Der Startplan der Suche zählt eine seltene Schicht so, als deckte sie entsprechend weniger offenen

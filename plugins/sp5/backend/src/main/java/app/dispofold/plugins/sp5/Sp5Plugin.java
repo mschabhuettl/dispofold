@@ -180,7 +180,7 @@ public class Sp5Plugin implements Plugin, ImportSource {
                 corrections, options.path("nightsFair").asBoolean(), options.path("areaSource").asText(),
                 options.path("historyAreaDuties").asInt(), options.path("demandMax").asText(), true, true,
                 options.path("newAreaMonths").asInt(), options.path("newAreaDemand").asBoolean(), true,
-                "whole".equals(options.path("demandMin").asText())),
+                "whole".equals(options.path("demandMin").asText()), true),
                 mappingFile,
                 correctionsFile, options);
     }

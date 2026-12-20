@@ -33,3 +33,31 @@
   Delete "$INSTDIR\PACKAGE_MANAGER"
   RMDir "$INSTDIR"
 !macroend
+
+; The setup stops (Abort) when WebView2 is missing and its bootstrapper cannot install it: no connection, or a policy
+; that forbids it. Silent (/S, as package managers run the setup) the bundler then ends without a word. Here a line on
+; the console of the caller (or its redirected output) and in Dispofold-setup.log in the temporary folder, and exit
+; code 3.
+Function .onInstFailed
+  ReadRegStr $0 HKLM "SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" "pv"
+  ${If} $0 == ""
+    ReadRegStr $0 HKLM "SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" "pv"
+  ${EndIf}
+  ${If} $0 == ""
+    ReadRegStr $0 HKCU "SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" "pv"
+  ${EndIf}
+  ${If} $0 == ""
+    StrCpy $2 "Dispofold-Setup abgebrochen: Die Microsoft Edge WebView2 Runtime fehlt und konnte nicht installiert werden (keine Internetverbindung oder eine Richtlinie verbietet es). Bitte WebView2 installieren und das Setup erneut starten."
+    FileOpen $1 "$TEMP\Dispofold-setup.log" a
+    FileSeek $1 0 END
+    FileWrite $1 "$2$\r$\n"
+    FileClose $1
+    System::Call 'kernel32::AttachConsole(i -1)'
+    System::Call 'kernel32::GetStdHandle(i -11)i.r0'
+    ${If} $0 <> 0
+    ${AndIf} $0 <> -1
+      FileWrite $0 "$2$\r$\n"
+    ${EndIf}
+    SetErrorLevel 3
+  ${EndIf}
+FunctionEnd
