@@ -1027,8 +1027,10 @@ bevorzugt, hat daran auf dem synthetischen Monat etwas geändert.
 - **Fast nie gearbeitet** (ab 0.59.0, fest): Eine Schicht mit weniger als 1 % der Dienste ihres Bereichs in der
   Historie plant der Solver an einem Tag für niemanden mehr von selbst, wie eine Sperre „nur von Hand“ für alle
   Personen, wenn jeder Abschnitt mit Mindestbedarf, den sie an dem Tag berührt, auch von einer nicht seltenen Schicht
-  ihres Bereichs gedeckt werden kann (Beginn an dem Tag, am Vor- oder am Folgetag). Deckt nur sie einen Teil eines
-  Mindestbedarfs, etwa eine Schicht, die die Quelle neu eingeführt hat, bleibt sie wählbar, damit keine Lücke bleibt;
+  ihres Bereichs gedeckt werden kann (Beginn an dem Tag, am Vor- oder am Folgetag, aber im Monat: am Monatsersten
+  und am Monatsletzten zählt eine Schicht des Nachbarmonats nicht, die der Plan nicht setzen kann). Deckt nur sie
+  einen Teil eines Mindestbedarfs, etwa eine Schicht, die die Quelle neu eingeführt hat, bleibt sie wählbar, damit
+  keine Lücke bleibt;
   dann kostet sie wie bisher bei `usualShifts`. Von Hand bleibt sie immer möglich; wo sie nur von Hand geht, erscheint
   sie dann als Treffer von `onRequest`, und der Plan kennzeichnet den Dienst für Bearbeiter als „nur von Hand“ (wo
   die Ausnahme sie wählbar lässt, gibt es weder Treffer noch Kennzeichen). So bleiben
