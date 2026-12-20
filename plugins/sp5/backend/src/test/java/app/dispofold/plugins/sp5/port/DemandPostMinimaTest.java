@@ -117,6 +117,17 @@ class DemandPostMinimaTest {
     }
 
     @Test
+    void aDutyOnHalfOfTheDaysAndItsTwinCarryTheMiddleTogether() {
+        // A 09:00-19:00 on 6 of 12 days, twice cut 12:00-14:00 by another entry; its twin B 09:15-19:15 on 3
+        List<int[]> cut = new ArrayList<>(List.of(new int[] { 540, 720 }, new int[] { 840, 1140 }));
+        List<List<List<int[]>>> days = days(repeat(2, day(cut)), repeat(4, day(duty(540, 1140))),
+                repeat(3, day(duty(555, 1155))), repeat(3, day()));
+        assertThat(windows(days, false)).containsExactly("09:00-19:00 1/1", "19:00-19:15 0/1");
+        // A alone carried the start and the end on exactly half of the days, the middle not: A and B carry the post
+        assertThat(windows(days, true)).containsExactly("09:00-09:15 0/1", "09:15-19:00 1/1", "19:00-19:15 0/1");
+    }
+
+    @Test
     void noDayTypeLosesAWholePost() {
         // one six-hour duty a day, at three times in turn: no post on half of the days, the minimum stays where the
         // duties covered it longest
