@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import app.dispofold.plugins.sp5.port.PostMinimaFailure;
 import app.dispofold.store.Store;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.TestProfile;
@@ -175,11 +176,66 @@ class Sp5DemandFromSourceTest {
 
     @Test
     void anythingButAListOfAreasIsRefused() throws Exception {
-        String object = "{" + MONTH + ",\"demandFromSource\":{\"x\":\"DR\"}}";
-        given().contentType(ContentType.JSON).body(object).post("/api/plugins/sp5/lauf").then().statusCode(400);
-        given().contentType(ContentType.JSON).body(object).post("/api/import/plugin/sp5?keep=true").then()
-                .statusCode(400);
+        for (String value : List.of("{\"x\":\"DR\"}", "\"DR\"", "[1]")) {
+            String body = "{" + MONTH + ",\"demandFromSource\":" + value + "}";
+            for (String path : List.of("/api/plugins/sp5/lauf", "/api/import/plugin/sp5/preview",
+                    "/api/import/plugin/sp5?keep=true")) {
+                assertThat(given().contentType(ContentType.JSON).body(body).post(path).statusCode())
+                        .as(value + " " + path).isEqualTo(400);
+            }
+        }
         assertThat(rules("DR")).isEqualTo(editedB);
+    }
+
+    @Test
+    void aChangeByHandAfterAChoiceStaysAtTheNextRun() throws Exception {
+        takeOver("{" + MONTH + ",\"demandFromSource\":[\"DR\"]}", "keep=true");
+        assertThat(rules("DR")).isEqualTo(fromHistory);
+        given().contentType(ContentType.JSON).header("If-Match", String.valueOf(revision()))
+                .body(Map.of("areaId", "DR", "days", List.of("SAT", "SUN"), "from", "08:00", "to", "14:00", "min", 1))
+                .post("/api/dataset/demand").then().statusCode(200);
+        List<String> again = rules("DR");
+        assertThat(again).isNotEqualTo(fromHistory);
+        // the choice was for that run only: the next one starts without it
+        JsonNode next = post("{" + MONTH + "}");
+        assertThat(next.path("request").has("demandFromSource")).isFalse();
+        for (String query : List.of("keep=true", "replace=true")) {
+            given().contentType(ContentType.JSON).body(importing(next)).post("/api/import/plugin/sp5?" + query)
+                    .then().statusCode(200);
+            assertThat(rules("DR")).as(query).isEqualTo(again);
+        }
+    }
+
+    @Test
+    void withTheMinimumOfEachSegmentAFailureOfTheDerivationPerPostIsAWarning() throws Exception {
+        options(o -> o.put("demandMin", "segment"));
+        JsonNode plain = post("{" + MONTH + "}");
+        try (PostMinimaFailure f = new PostMinimaFailure()) {
+            JsonNode run = post("{" + MONTH + "}");
+            assertThat(run.path("counts").path("demandRules")).isEqualTo(plain.path("counts").path("demandRules"));
+            List<String> warnings = new ArrayList<>();
+            report().path("warnings").forEach(w -> warnings.add(w.asText()));
+            assertThat(warnings).anySatisfy(w -> assertThat(w).startsWith("Mindestbedarf je Dienstplatz im Bereich ")
+                    .contains("nicht berechnet"));
+        }
+    }
+
+    @Test
+    void aFailureOfTheDemandPerPostIsTheProgramsErrorNotAServerError() throws Exception {
+        options(o -> o.put("demandMin", "whole"));
+        try (PostMinimaFailure f = new PostMinimaFailure()) {
+            given().contentType(ContentType.JSON).body("{" + MONTH + "}").post("/api/plugins/sp5/lauf").then()
+                    .statusCode(400).body("code", org.hamcrest.Matchers.equalTo("plugin.sp5.failed"))
+                    .body("error", org.hamcrest.Matchers.startsWith("Mindestbedarf je Dienstplatz im Bereich "));
+        }
+    }
+
+    /** The stored options changed. */
+    void options(java.util.function.Consumer<ObjectNode> change) throws Exception {
+        ObjectNode s = (ObjectNode) mapper.readTree(given().get("/api/plugins/sp5/einstellungen").then()
+                .statusCode(200).extract().asString());
+        change.accept((ObjectNode) s.get("options"));
+        given().contentType(ContentType.JSON).body(s).put("/api/plugins/sp5/einstellungen").then().statusCode(200);
     }
 
     JsonNode post(String body) throws Exception {

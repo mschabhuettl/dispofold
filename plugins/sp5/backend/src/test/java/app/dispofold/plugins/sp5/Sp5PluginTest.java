@@ -164,6 +164,17 @@ class Sp5PluginTest {
     }
 
     @Test
+    void aSaveWithoutTheMinimumOfTheDemandKeepsTheStoredOne() throws IOException {
+        ObjectNode s = settings("vorschlag");
+        ((ObjectNode) s.get("options")).put("demandMin", "segment");
+        json().body(s).put("/api/plugins/sp5/einstellungen").then().statusCode(200)
+                .body("options.demandMin", equalTo("segment"));
+        // a page that does not know the option: the stored one, not the default of new settings
+        json().body(settings("vorschlag")).put("/api/plugins/sp5/einstellungen").then().statusCode(200)
+                .body("options.demandMin", equalTo("segment"));
+    }
+
+    @Test
     void aSaveWithoutTheMonthsForAreasByHandKeepsTheStoredOnes() throws IOException {
         ObjectNode s = settings("vorschlag");
         ((ObjectNode) s.get("options")).put("recentMonths", 3);
