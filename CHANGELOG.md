@@ -56,13 +56,14 @@ Nachtdienst direkt nach einem Tagdienst behält seine
 Mindestbesetzung. An den Rändern versetzter Dienste ist die Mindestbesetzung oft 0; bis zur Höchstbesetzung bleibt
 dort Dienst möglich. Die Mindestbesetzung ist nie höher als **je Abschnitt (alt)**, die Höchstbesetzung bleibt
 gleich, und bei weniger als 4 gleichen Tagen in der Historie gilt je Abschnitt. Neue Einstellungen stehen auf je
-Dienstplatz, gespeicherte behalten je Abschnitt, bis jemand sie umstellt; die Kommandozeile bleibt je Abschnitt, wie
-das alte Programm.
+Dienstplatz, gespeicherte behalten je Abschnitt, bis jemand sie umstellt; die Kommandozeile bleibt je Abschnitt und
+rechnet je Dienstplatz gar nicht, wie das alte Programm.
 Das Ergebnis zeigt je Bereich die Personenstunden beider Arten unter **Mindestbesetzung aus der Historie**, mit der
 Spalte **auf 0 gefallen (zu prüfen)** für die Stellen, an denen eine Mindestbesetzung je Dienstplatz auf 0 fällt; bei
-je Dienstplatz nennt sie auch eine Zeile des Imports. Schlägt bei je Abschnitt die Rechnung je Dienstplatz für einen
-Bereich fehl, läuft der Import weiter, eine Warnzeile nennt den Bereich, und seine Zahlen fehlen im Ergebnis; bei je
-Dienstplatz bricht er ab.
+je Dienstplatz und Bedarf aus der Historie nennt sie auch eine Zeile des Imports. Schlägt die Rechnung je Dienstplatz
+für einen Bereich fehl, läuft der Import weiter, eine Warnzeile nennt den Bereich, und seine Zahlen fehlen im
+Ergebnis; nur wo sie den Bedarf gibt (je Dienstplatz, Bedarf aus der Historie), bricht er mit einer Meldung ab, die
+den Bereich nennt.
 Ein Bereich, dessen Bedarf in Dispofold von Hand geändert wurde, behält bei jeder Übernahme seinen ganzen bisherigen
 Bedarf, auch nach dem Umstellen auf je Dienstplatz, nicht nur die geänderte Regel; nur ein dort ausdrücklich
 angekreuzter Bereich bekommt nach **Mit dieser Wahl neu einlesen** den Bedarf aus der Historie, mit und ohne
