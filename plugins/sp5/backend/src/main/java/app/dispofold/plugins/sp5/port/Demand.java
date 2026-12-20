@@ -71,16 +71,24 @@ final class Demand {
     }
 
     /**
-     * The windows of {@link #startDayWindows(List)}; with {@code keepMinima} (Dispofold only) after midnight without
-     * losing a minimum. Those windows all start at the last segment start before midnight, so the staffing they give
-     * can only fall from there: each minimum there is raised to the highest one after it (whoever is there later
-     * started before midnight), and each maximum to what the minima need, never below the history (a lower maximum
-     * would make staffing that the history had overstaffing). demand.py takes the steps as they are, and loses a
-     * higher minimum early in the night or writes a window below 0.
+     * The windows of {@link #startDayWindows(List)}; with {@code keepMinima} (Dispofold only) those of the
+     * {@link #nightSteps} of the profile, so that no minimum after midnight is lost.
      */
     static List<int[]> startDayWindows(List<int[]> profile, boolean keepMinima) {
-        if (!keepMinima || profile.stream().noneMatch(x -> x[0] >= TimeUtil.DAY)) {
-            return startDayWindows(profile);
+        return startDayWindows(keepMinima ? nightSteps(profile) : profile);
+    }
+
+    /**
+     * The steps of a profile as its windows after midnight can give them (Dispofold only). Those windows all start at
+     * the last segment start before midnight, so the staffing they give can only fall from there: each minimum there
+     * is raised to the highest one after it (whoever is there later started before midnight), and each maximum to
+     * what the minima need, never below the history (a lower maximum would make staffing that the history had
+     * overstaffing). demand.py takes the steps as they are, and loses a higher minimum early in the night or writes a
+     * window below 0. A profile without steps after midnight stays as it is.
+     */
+    static List<int[]> nightSteps(List<int[]> profile) {
+        if (profile.stream().noneMatch(x -> x[0] >= TimeUtil.DAY)) {
+            return profile;
         }
         int p = profile.stream().filter(x -> x[0] < TimeUtil.DAY).mapToInt(x -> x[0]).max()
                 .orElseThrow(() -> new Py.Raised("ValueError"));
@@ -102,7 +110,7 @@ final class Demand {
             int[] after = steps.get(k + 1);
             x[3] = Math.max(Math.max(x[3], x[2]), after[3] + x[2] - after[2]);
         }
-        return startDayWindows(steps);
+        return steps;
     }
 
     /** Demand windows (from, to, min, max) for the staffing of duties that start on one day (see demand.py). */

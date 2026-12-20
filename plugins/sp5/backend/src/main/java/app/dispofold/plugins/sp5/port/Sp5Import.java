@@ -124,7 +124,7 @@ final class Sp5Import {
     boolean skipTimeSpans;
     /** The minima of the demand from the history per post of duties (Dispofold only, see Demand#postMinima). */
     boolean wholeMinimum;
-    /** The derivation per post (Demand#postMinima); tests replace it to make it fail. */
+    /** The derivation per post (Demand#postMinima); tests replace it. */
     static java.util.function.BiFunction<List<int[]>, List<List<List<int[]>>>, List<int[]>> postMinima =
             Demand::postMinima;
     /** The minimum of the demand from the history per area both ways (Dispofold only, see Sp5Export.DemandMinimum). */
@@ -1528,7 +1528,7 @@ final class Sp5Import {
             }
             if (!own) {
                 if (postFailure == null) {
-                    recentMinimum.put(area, demandMinimum(area, codes, segmentProfiles, postProfiles));
+                    recentMinimum.put(area, demandMinimum(area, codes, segmentProfiles, postProfiles, nightMinima));
                 }
                 continue;
             }
@@ -1537,7 +1537,8 @@ final class Sp5Import {
                         + postFailure.getClass().getSimpleName() + "); der Bedarf je Abschnitt ist davon nicht"
                         + " betroffen");
             } else {
-                Sp5Export.DemandMinimum minimum = demandMinimum(area, codes, segmentProfiles, postProfiles);
+                Sp5Export.DemandMinimum minimum = demandMinimum(area, codes, segmentProfiles, postProfiles,
+                        nightMinima);
                 demandMinimum.add(minimum);
                 if (wholeMinimum) {
                     warn(minimumHours(minimum));
@@ -1592,17 +1593,18 @@ final class Sp5Import {
 
     /**
      * Dispofold only: the minimum of an area over its day types (one day each) from the segments and per post of duties
-     * ({@link Demand#postMinima}), and where a minimum falls to 0.
+     * ({@link Demand#postMinima}), and where a minimum falls to 0; with {@code nightMinima} after midnight as the
+     * windows give it ({@link Demand#nightSteps}).
      */
     static Sp5Export.DemandMinimum demandMinimum(String area, List<String> codes, Map<String, List<int[]>> segments,
-            Map<String, List<int[]>> posts) {
+            Map<String, List<int[]>> posts, boolean nightMinima) {
         long before = 0;
         long after = 0;
         List<Sp5Export.DayMinimum> dayTypes = new ArrayList<>();
         List<Sp5Export.Fallen> zero = new ArrayList<>();
         for (String code : codes) {
-            List<int[]> s = segments.get(code);
-            List<int[]> p = posts.get(code);
+            List<int[]> s = nightMinima ? Demand.nightSteps(segments.get(code)) : segments.get(code);
+            List<int[]> p = nightMinima ? Demand.nightSteps(posts.get(code)) : posts.get(code);
             long dayBefore = 0;
             long dayAfter = 0;
             int[] open = null;
