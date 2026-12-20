@@ -153,10 +153,10 @@ public class Sp5NewAreaTest {
         assertThat(rest).isEqualTo(plain.dataset());
         assertThat(text(Sp5Export.reportBytes(taken))).isEqualTo(text(Sp5Export.reportBytes(plain)));
         assertThat(taken.warnings()).isEqualTo(plain.warnings());
-        // with the maximum at the minimum: the taken demand too
+        // with the maximum at the minimum: the taken demand too (a window with minimum 0 without a maximum)
         Sp5Export.Result min = Sp5Export.run(request(dir, 12, null, Sp5Export.DEMAND_MAX_MIN, 3, true));
-        assertThat(demand(min, "DR")).hasSameSizeAs(demand(recent, "DR"))
-                .allSatisfy(x -> assertThat(x.get("max")).isEqualTo(x.get("min")));
+        assertThat(demand(min, "DR")).hasSameSizeAs(demand(recent, "DR")).allSatisfy(x -> assertThat(x.get("max"))
+                .isEqualTo(((Number) x.get("min")).longValue() == 0 ? null : x.get("min")));
     }
 
     @Test
