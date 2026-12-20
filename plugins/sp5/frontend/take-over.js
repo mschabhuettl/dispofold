@@ -345,9 +345,16 @@ function renderMonth(root, ctx, next) {
           h('a', { href: stepHref('ordner') }, t('plugin.sp5.toSettings'))));
       }
       if (!runFits(last, current)) return result.replaceChildren(h('p.alert.alert-warn', { id: 'sp5-run-stale', role: 'note' }, t('plugin.sp5.run.stale')));
-      return result.replaceChildren(h('p', { id: 'sp5-run-last' }, t('plugin.sp5.run.done', { time: timeOf(last) }), ' ',
+      return result.replaceChildren(h('p', { id: 'sp5-run-last', 'data-run': last.id }, t('plugin.sp5.run.done', { time: timeOf(last) }), ' ',
         t('plugin.sp5.run.months', { months: last.months.map(monthLabel).join(', ') })));
     };
+    // a run made below on the same page (the short form: the fold of the minimum in Ergebnis) is named here too
+    const onRan = (e) => {
+      if (!root.isConnected || !latest()) return document.removeEventListener(RAN, onRan);
+      last = e.detail;
+      return state();
+    };
+    document.addEventListener(RAN, onRan);
     const read = h('button.btn.btn-primary', { id: 'sp5-run', type: 'button' }, t('plugin.sp5.run.start'));
     read.addEventListener('click', async () => {
       const body = fields.value();
@@ -398,6 +405,8 @@ function lazy(id, title, fill, count = null) {
  * those areas (demandFromSource, the core's import names them too).
  */
 let toDemand = false;
+/** The event of a run made in Ergebnis, for Monat einlesen on the same page. */
+const RAN = 'sp5-ran';
 function demandFold(reportData, r, ctx, root, next) {
   const changed = reportData.demandChanged ?? [];
   const chosen = changed.filter((a) => a.fromSource);
@@ -410,7 +419,8 @@ function demandFold(reportData, r, ctx, root, next) {
     replace.disabled = true;
     state.replaceChildren(h('p.muted', {}, t('plugin.sp5.run.reading')));
     try {
-      await api(ctx).post('lauf', { month: r.request.month, to: r.request.to, ...(areas.length ? { demandFromSource: areas } : {}) });
+      const run = await api(ctx).post('lauf', { month: r.request.month, to: r.request.to, ...(areas.length ? { demandFromSource: areas } : {}) });
+      document.dispatchEvent(new CustomEvent(RAN, { detail: run }));
     } catch (e) {
       state.replaceChildren(problem(e));
       replace.disabled = false;
