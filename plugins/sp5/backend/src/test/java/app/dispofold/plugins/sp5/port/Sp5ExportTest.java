@@ -144,10 +144,11 @@ public class Sp5ExportTest {
         List<Map<String, Object>> before = (List<Map<String, Object>>) usual.dataset().get("demand");
         List<Map<String, Object>> after = (List<Map<String, Object>>) min.dataset().get("demand");
         assertThat(before).anySatisfy(rule -> assertThat(rule.get("max")).isNotEqualTo(rule.get("min")));
-        assertThat(after).hasSameSizeAs(before).allSatisfy(rule -> assertThat(rule.get("max")).isEqualTo(rule.get("min")));
+        // a window with minimum 0 gets no maximum: at most nobody there would make every duty overstaffing
+        assertThat(after).hasSameSizeAs(before);
         for (int i = 0; i < before.size(); i++) {
             Map<String, Object> expected = new java.util.LinkedHashMap<>(before.get(i));
-            expected.put("max", expected.get("min"));
+            expected.put("max", ((Number) expected.get("min")).longValue() == 0 ? null : expected.get("min"));
             assertThat(after.get(i)).isEqualTo(expected);
         }
         // the rest of the dataset is the same
