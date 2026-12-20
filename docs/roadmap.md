@@ -110,9 +110,12 @@ One or two lines per version; the details are in the
 - **0.58.1** The macOS disk image is signed over the whole app, the import extension checks the months of the source folder
   and says what a second import of a month replaces, and the package sources check names the reason it refuses an rpm.
 
-## Next release (0.59.0)
+- **0.59.0** The import extension derives the minimum staffing per post, a rarely worked shift is only set by hand,
+  hours outside the demand cost, a person can have usual shift lengths, and the Windows setup installs WebView2 silently.
 
-Nothing is planned for it yet; the [milestone 0.59.0](https://github.com/mschabhuettl/dispofold/milestone/14) collects
+## Next release (0.60.0)
+
+Nothing is planned for it yet; the [milestone 0.60.0](https://github.com/mschabhuettl/dispofold/milestone/15) collects
 what goes in.
 
 ## 1.0

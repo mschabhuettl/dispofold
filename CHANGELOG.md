@@ -3,7 +3,15 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
-## Unveröffentlicht
+## 0.59.0 (2026-12-20)
+
+**Wer schon mit Dispofold plant: Bitte den laufenden Monat nach dem Update einmal neu planen.** Die Regeln
+zählen anders (Dienstlänge ab einem Anteil, Dienststunden außerhalb des Bedarfs, fast nie gearbeitete Schichten nur von
+Hand), offene, bereits geplante Monate gelten darum einmal als veraltet. Beim Import aus dem alten Planungsprogramm
+ändern sich die Nachtfenster bei der nächsten Übernahme auch bei **je Abschnitt (alt)**; ein Bereich mit Änderung von
+Hand behält seinen ganzen Bedarf, Bereiche ohne Änderung bekommen nach dem Umstellen auf **je Dienstplatz** still die
+neue Ableitung; bei **Höchstbesetzung wie Minimum** hat eine Zeit mit Mindestbesetzung 0 keine Höchstbesetzung mehr.
+Die Einzelheiten stehen unten.
 
 **Gewohnte Dienstlänge erst ab einem Anteil.** Die Regel **Ungewohnte Dienstlänge** zählt eine Längenklasse jetzt nur
 als gewohnt, wenn mindestens 25 % der Dienste der Person in den letzten Monaten darin lagen. Bisher genügte ein
