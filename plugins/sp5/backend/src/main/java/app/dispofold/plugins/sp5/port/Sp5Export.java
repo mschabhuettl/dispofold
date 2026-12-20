@@ -398,6 +398,14 @@ public final class Sp5Export {
 
     /** import_sp5: the dataset of the months, the report rows and the warnings. The folder is only read. */
     public static Result run(Request q) throws Sp5Error {
+        return run(q, true);
+    }
+
+    /**
+     * The same; without {@code minimumBothWays} (the command line, as sp5_export.py) the minimum per post only where
+     * the request takes it ({@link Result#demandMinimum} empty otherwise).
+     */
+    static Result run(Request q, boolean minimumBothWays) throws Sp5Error {
         validateMapping(q.mapping());
         String month = q.month();
         String to = q.to();
@@ -452,6 +460,7 @@ public final class Sp5Export {
         job.skipTimeSpans = q.skipTimeSpans();
         job.wholeMinimum = q.wholeMinimum();
         job.nightMinima = q.nightMinima();
+        job.minimumBothWays = minimumBothWays;
         Map<String, Object> dataset = job.run();
         List<List<Object>> rows = new ArrayList<>();
         if (q.corrections() != null) {

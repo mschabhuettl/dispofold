@@ -124,6 +124,11 @@ final class Sp5Import {
     boolean skipTimeSpans;
     /** The minima of the demand from the history per post of duties (Dispofold only, see Demand#postMinima). */
     boolean wholeMinimum;
+    /**
+     * The minimum per post also for the comparison in the result where the demand does not take it (Dispofold only;
+     * the command line, as sp5_export.py, computes none). Set after construction.
+     */
+    boolean minimumBothWays = true;
     /** The derivation per post (Demand#postMinima); tests replace it. */
     static java.util.function.BiFunction<List<int[]>, List<List<List<int[]>>>, List<int[]>> postMinima =
             Demand::postMinima;
@@ -1465,8 +1470,9 @@ final class Sp5Import {
             Map<String, List<int[]>> postProfiles = new LinkedHashMap<>();
             RuntimeException postFailure = null;
             // the minimum per post as the demand: only where the demand comes from the history; otherwise only a
-            // comparison in the result, which never stops an import
+            // comparison in the result (not on the command line), which never stops an import
             boolean perPost = wholeMinimum && demandSource.equals("history");
+            boolean compared = !perPost && (wholeMinimum || minimumBothWays);
             for (String code : codes) {
                 List<List<int[]>> samples = new ArrayList<>();
                 List<List<List<int[]>>> dutySamples = new ArrayList<>();
@@ -1505,7 +1511,7 @@ final class Sp5Import {
                         throw new Sp5Error(postFailure(area, e)
                                 + "; der Bedarf aus der Historie wurde nicht übernommen");
                     }
-                } else if (postFailure == null) {
+                } else if (compared && postFailure == null) {
                     try {
                         posts = postMinima.apply(profile, dutySamples);
                     } catch (RuntimeException e) {
@@ -1537,7 +1543,7 @@ final class Sp5Import {
                         Math.min(points[points.length - 1], points[0] + TimeUtil.DAY), 0, null))));
             }
             if (!own) {
-                if (postFailure == null) {
+                if (postFailure == null && (perPost || compared)) {
                     recentMinimum.put(area, demandMinimum(area, codes, segmentProfiles, postProfiles, nightMinima));
                 }
                 continue;
@@ -1546,7 +1552,7 @@ final class Sp5Import {
                 warn(postFailure(area, postFailure) + (demandSource.equals("history")
                         ? "; der Bedarf je Abschnitt ist davon nicht betroffen"
                         : "; der Bedarf aus SP5 ist davon nicht betroffen"));
-            } else {
+            } else if (perPost || compared) {
                 Sp5Export.DemandMinimum minimum = demandMinimum(area, codes, segmentProfiles, postProfiles,
                         nightMinima);
                 demandMinimum.add(minimum);
