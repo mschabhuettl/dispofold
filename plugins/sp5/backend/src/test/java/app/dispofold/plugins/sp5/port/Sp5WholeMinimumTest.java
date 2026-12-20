@@ -149,9 +149,11 @@ class Sp5WholeMinimumTest {
             assertThat(segments.warnings()).anySatisfy(w -> assertThat(w)
                     .startsWith("Mindestbedarf je Dienstplatz im Bereich AN nicht berechnet"));
             assertThat(segments.demandMinimum()).isEmpty();
-            // with the minimum per post it fails
+            // with the minimum per post it fails, with the program's message
             org.assertj.core.api.Assertions.assertThatThrownBy(() -> Sp5Export.run(request(dir, true)))
-                    .hasMessageContaining("forced");
+                    .isInstanceOf(Sp5Export.Sp5Error.class)
+                    .hasMessage("Mindestbedarf je Dienstplatz im Bereich AN nicht berechnet (unerwarteter Fehler "
+                            + "IllegalStateException); der Bedarf aus der Historie wurde nicht übernommen");
         } finally {
             Sp5Import.postMinima = derivation;
         }

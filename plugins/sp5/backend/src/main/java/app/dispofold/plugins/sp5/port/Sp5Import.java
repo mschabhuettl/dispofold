@@ -1496,7 +1496,12 @@ final class Sp5Import {
                 segmentProfiles.put(code, profile);
                 List<int[]> posts = profile;
                 if (wholeMinimum) {
-                    posts = postMinima.apply(profile, dutySamples);
+                    try {
+                        posts = postMinima.apply(profile, dutySamples);
+                    } catch (RuntimeException e) {
+                        throw new Sp5Error(postFailure(area, e)
+                                + "; der Bedarf aus der Historie wurde nicht übernommen");
+                    }
                 } else if (postFailure == null) {
                     // only for the comparison in the result: it never stops an import of the minimum of each segment
                     try {
@@ -1533,9 +1538,7 @@ final class Sp5Import {
                 continue;
             }
             if (postFailure != null) {
-                warn("Mindestbedarf je Dienstplatz im Bereich " + area + " nicht berechnet (unerwarteter Fehler "
-                        + postFailure.getClass().getSimpleName() + "); der Bedarf je Abschnitt ist davon nicht"
-                        + " betroffen");
+                warn(postFailure(area, postFailure) + "; der Bedarf je Abschnitt ist davon nicht betroffen");
             } else {
                 Sp5Export.DemandMinimum minimum = demandMinimum(area, codes, segmentProfiles, postProfiles,
                         nightMinima);
@@ -1629,6 +1632,12 @@ final class Sp5Import {
             after += dayAfter;
         }
         return new Sp5Export.DemandMinimum(area, before, after, dayTypes, zero);
+    }
+
+    /** The minimum per post of an area not computed for an unexpected error (its kind only, never names). */
+    static String postFailure(String area, RuntimeException e) {
+        return "Mindestbedarf je Dienstplatz im Bereich " + area + " nicht berechnet (unerwarteter Fehler "
+                + e.getClass().getSimpleName() + ")";
     }
 
     /** The import's line on a {@link #demandMinimum}: person hours both ways and where a minimum falls to 0. */
