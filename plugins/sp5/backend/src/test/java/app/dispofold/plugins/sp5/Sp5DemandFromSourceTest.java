@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import app.dispofold.plugins.sp5.port.PostMinimaFailure;
 import app.dispofold.store.Store;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.TestProfile;
@@ -180,6 +181,24 @@ class Sp5DemandFromSourceTest {
         given().contentType(ContentType.JSON).body(object).post("/api/import/plugin/sp5?keep=true").then()
                 .statusCode(400);
         assertThat(rules("DR")).isEqualTo(editedB);
+    }
+
+    @Test
+    void aFailureOfTheDemandPerPostIsTheProgramsErrorNotAServerError() throws Exception {
+        options(o -> o.put("demandMin", "whole"));
+        try (PostMinimaFailure f = new PostMinimaFailure()) {
+            given().contentType(ContentType.JSON).body("{" + MONTH + "}").post("/api/plugins/sp5/lauf").then()
+                    .statusCode(400).body("code", org.hamcrest.Matchers.equalTo("plugin.sp5.failed"))
+                    .body("error", org.hamcrest.Matchers.startsWith("Mindestbedarf je Dienstplatz im Bereich "));
+        }
+    }
+
+    /** The stored options changed. */
+    void options(java.util.function.Consumer<ObjectNode> change) throws Exception {
+        ObjectNode s = (ObjectNode) mapper.readTree(given().get("/api/plugins/sp5/einstellungen").then()
+                .statusCode(200).extract().asString());
+        change.accept((ObjectNode) s.get("options"));
+        given().contentType(ContentType.JSON).body(s).put("/api/plugins/sp5/einstellungen").then().statusCode(200);
     }
 
     JsonNode post(String body) throws Exception {
