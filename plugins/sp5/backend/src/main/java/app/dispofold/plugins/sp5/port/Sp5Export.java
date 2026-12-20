@@ -622,17 +622,20 @@ public final class Sp5Export {
 
     /**
      * Every demand rule with its maximum at its minimum: staffing above the minimum is then overstaffing in the plan.
-     * A window from the history with minimum 0 gets no maximum instead (at most nobody would make every duty there
-     * overstaffing, also at the edges of duties that the minimum per post leaves free); one of an area whose demand a
-     * correction replaced keeps 0 as its maximum.
+     * A window with minimum 0 gets no maximum instead (at most nobody would make every duty there overstaffing, also
+     * at the edges of duties that the minimum per post leaves free); in an area whose demand a correction replaced
+     * (also the demand changed by hand in Dispofold) it keeps the maximum the correction gives it, none or 0.
      */
     @SuppressWarnings("unchecked")
     static void withMaxAtMinimum(Map<String, Object> dataset) {
         Set<String> corrected = ((Map<String, Object>) ((Map<String, Object>) dataset.get("appliedCorrections"))
                 .get("demand")).keySet();
         for (Map<String, Object> rule : (List<Map<String, Object>>) dataset.get("demand")) {
-            boolean free = Py.pyInt(rule.get("min")) == 0 && !corrected.contains(rule.get("areaId"));
-            rule.put("max", free ? null : rule.get("min"));
+            if (Py.pyInt(rule.get("min")) > 0) {
+                rule.put("max", rule.get("min"));
+            } else if (!corrected.contains(rule.get("areaId"))) {
+                rule.put("max", null);
+            }
         }
     }
 
