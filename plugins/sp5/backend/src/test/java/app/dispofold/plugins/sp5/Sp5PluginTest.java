@@ -59,6 +59,9 @@ class Sp5PluginTest {
     Sp5Plugin plugin;
 
     @Inject
+    javax.sql.DataSource dataSource;
+
+    @Inject
     app.dispofold.plugin.api.PluginHost host;
 
     @BeforeAll
@@ -86,7 +89,14 @@ class Sp5PluginTest {
     }
 
     @BeforeEach
-    void on() {
+    void on() throws Exception {
+        // no dataset of an earlier test class (a person excluded, corrections): the order of the classes is random
+        try (java.sql.Connection c = dataSource.getConnection(); java.sql.Statement st = c.createStatement()) {
+            for (String sql : List.of("delete from period", "delete from plan", "delete from history",
+                    "delete from dataset", "delete from loaded_corrections")) {
+                st.executeUpdate(sql);
+            }
+        }
         store.setPluginEnabled(Sp5Plugin.ID, true);
         store.savePluginSettings(Sp5Plugin.ID, 1, "{}");
     }
