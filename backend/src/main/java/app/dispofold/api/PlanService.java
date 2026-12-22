@@ -37,6 +37,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import app.dispofold.model.Absence;
 import app.dispofold.model.AbsenceType;
+import app.dispofold.model.Area;
 import app.dispofold.model.ConstraintHit;
 import app.dispofold.model.ConstraintInfo;
 import app.dispofold.model.Dataset;
@@ -72,6 +73,9 @@ public class PlanService {
 
     private static final Logger LOG = Logger.getLogger(PlanService.class);
     private static final long SAVE_INTERVAL_NANOS = 2_000_000_000L;
+    /** The rules on the order of an area's people (Person#areaPriority). */
+    private static final Set<String> ORDER_RULES = Set.of(app.dispofold.solver.ConstraintCatalog.AREA_PRIORITY,
+            app.dispofold.solver.ConstraintCatalog.AREA_PRIORITY_FIRST);
 
     /**
      * @param stale the inputs (master data, planning month, rules, previous month) changed after the last solve
@@ -384,7 +388,12 @@ public class PlanService {
                 .map(t -> new AbsenceType(t.code(), t.name(), t.reducesTarget(), t.chargesAccount(),
                         t.compensatoryRest(), t.color(), t.credit(), false, t.protectsWholeDay() ? null : false))
                 .toList();
-        Dataset relevant = new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), d.demand(),
+        // Without an order of the people of any area its mode and its weights count for nothing: left out, so that the
+        // fingerprint of months planned before there were orders stays as it was.
+        boolean ordered = list(d.people()).stream().anyMatch(q -> q.areaPriority() != null);
+        List<Area> areas = ordered ? d.areas()
+                : list(d.areas()).stream().map(a -> a.withPriorityMode(null)).toList();
+        Dataset relevant = new Dataset(d.format(), d.version(), d.source(), areas, d.shifts(), d.demand(),
                 d.holidays(), types, d.people(), d.restrictions(), before, List.of());
         // Of the neighbouring months only the absences near the month boundary matter (free days inside an
         // absence look at most two weeks across it); they are hashed only when there are any, so that other
@@ -402,7 +411,7 @@ public class PlanService {
         // The thoroughness only says how long to search, not what a good plan is: a plan stays current when it changes.
         // The weights that apply, defaults included (a changed default changes plans too), in the order of their ids,
         // and the version of how the rules count.
-        Rules rules = in.rules().withThoroughness(null).withWeights(effectiveWeights(in.rules().weights()));
+        Rules rules = in.rules().withThoroughness(null).withWeights(effectiveWeights(in.rules().weights(), ordered));
         // The free days of 24 and 31 December count only in a December they reach, there whatever month they start in.
         rules = rules.withChristmasEveNewYearsEveFrom(
                 month.getMonthValue() == 12 && rules.christmasEveNewYearsEveFree(month) ? month : null);
@@ -411,8 +420,11 @@ public class PlanService {
                 : hash(List.of(relevant, period, rules, boundary, version));
     }
 
-    /** Every weight of the catalogue as the solver takes it: the stored one where it is tunable, else the default. */
-    private Map<String, Long> effectiveWeights(Map<String, Long> stored) {
+    /**
+     * Every weight of the catalogue as the solver takes it: the stored one where it is tunable, else the default; those
+     * of the rules on the order of an area's people only when there is one.
+     */
+    private Map<String, Long> effectiveWeights(Map<String, Long> stored, boolean ordered) {
         if (!facades.isResolvable()) {
             return stored;
         }
@@ -420,6 +432,9 @@ public class PlanService {
         for (ConstraintInfo c : facades.get().constraintCatalog()) {
             Long own = stored == null ? null : stored.get(c.id());
             weights.put(c.id(), c.tunable() && own != null ? own : c.defaultWeight());
+        }
+        if (!ordered) {
+            weights.keySet().removeAll(ORDER_RULES);
         }
         return weights;
     }

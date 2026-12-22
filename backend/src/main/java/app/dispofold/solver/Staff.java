@@ -50,6 +50,10 @@ public final class Staff {
     private Set<String> rareLengths = Set.of();
 
     private boolean lengthsSet;
+
+    private Map<String, Integer> orderShares = Map.of();
+
+    private Map<String, Integer> strictPlaces = Map.of();
     /** Target the soft rule aims at: the target scaled to the work the demand needs (see RosterBuilder). */
     private int scaledTargetMinutes;
 
@@ -288,6 +292,22 @@ public final class Staff {
         this.unusualShifts = shifts;
         this.unusualLengths = lengths;
         this.rareLengths = rare;
+    }
+
+    /** Rule areaPriority: 0 (first group, or no order that counts as a preference) to 100 (last group of the area). */
+    public int orderShare(String areaId) {
+        return orderShares.getOrDefault(areaId, 0);
+    }
+
+    /** Rule areaPriorityFirst: how many groups of the area come before the person's; 0 also without a strict order. */
+    public int strictPlace(String areaId) {
+        return strictPlaces.getOrDefault(areaId, 0);
+    }
+
+    /** @param shares per area with a preferred order, {@code strict} the groups before per area with a strict one */
+    public void setOrder(Map<String, Integer> shares, Map<String, Integer> strict) {
+        this.orderShares = shares;
+        this.strictPlaces = strict;
     }
 
     /** The person has usual shares per area: they replace area variety. */

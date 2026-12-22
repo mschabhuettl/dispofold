@@ -603,6 +603,8 @@ der Erklärung je Person.
 | `usualShifts` | Gewohnte Schichten | je Dienst auf einer seltenen Schicht, 1 bis 100 nach Seltenheit, siehe unten | 300 |
 | `personShifts` | Ungewohnte Schicht | je Dienst auf einer Schicht, die die Person in den letzten Monaten der Historie nicht hatte, siehe unten | 30000 |
 | `personLengths` | Ungewohnte Dienstlänge | je Dienst in einer Längenklasse, die die Person in den letzten Monaten der Historie nicht hatte (doppelt), oder mit weniger als 25 % ihrer Dienste darin (einfach), siehe unten | 50000 (bis 0.58: 100000, je Dienst gleich) |
+| `areaPriority` | Vorrang im Bereich | je Dienststunde 0 (erste Gruppe) bis 100 (letzte Gruppe des Bereichs), siehe unten | 6 |
+| `areaPriorityFirst` | Vorrang im Bereich, streng | je Dienstminute und je Gruppe vor der Person, siehe unten; Gewicht fest, nicht einstellbar | 20000 |
 | `family` | Familienregel | je Dienst gegen die Regel | 800 |
 | `onRequest` | Dienst, der nur von Hand geht, von Hand gesetzt | je solchem Dienst; Gewicht fest, nicht einstellbar | 1000 |
 
@@ -621,8 +623,8 @@ Ziels setzt die Gewichte seiner Regeln auf ein Vielfaches ihres Standards, gerun
 | Gewohnte Schichten je Person | `personShifts`, `personLengths` | 0,5 / 1 / 2 | 15000 / 30000 / 60000 und 25000 / 50000 / 100000 |
 | Familienregeln | `family` | 0,5 / 1 / 2 | 400 / 800 / 1600 |
 
-- `forwardRotation`, `splitWeekend`, `compRestUse`, `shiftVariety`, `areaVariety` und `shiftMix` gehören zu keinem
-  Ziel: Sie haben keine Wichtigkeit, nur ihr Gewicht unter Erweitert. `onRequest` hat ein festes Gewicht.
+- `forwardRotation`, `splitWeekend`, `compRestUse`, `shiftVariety`, `areaVariety`, `shiftMix` und `areaPriority` gehören zu keinem
+  Ziel: Sie haben keine Wichtigkeit, nur ihr Gewicht unter Erweitert. `onRequest` und `areaPriorityFirst` haben ein festes Gewicht.
 - Was die Wichtigkeit sicher bewirkt: Sie verschiebt nur das Verhältnis der Qualitätsregeln untereinander. Regeln
   der Gruppe Regelverstoß und der Bedarf gehen wegen der strengen Reihenfolge der Gruppen immer vor; keine Wahl
   erlaubt einen Verstoß oder lässt eine Lücke offen.
@@ -1248,6 +1250,35 @@ bevorzugt, hat daran auf dem synthetischen Monat etwas geändert.
   Schichten 13 und 14 %, neue Längen 0 und 1 %, Einzeldienste 137 und 134, Wechsel 66 und 67, über Minimum 5,8 und
   6,0 %. Standard ist 30000: Etwa jeder siebte Dienst liegt dann auf einer für die Person neuen Schicht,
   kaum einer in einer neuen Länge, ohne mehr Einzeldienste oder Wechsel als mit 0.30.0.
+
+### Vorrang im Bereich
+
+Ab 0.61.0 kann jeder Bereich eine Reihenfolge seiner Personen haben, etwa nach Dienstalter oder Funktion
+(`Person.areaPriority`, **Stammdaten → Bereiche → Vorrang**): Plätze ab 1, gleiche Plätze sind eine Gruppe, wer keinen
+Platz hat, gehört zur letzten Gruppe. Jeder Bereich hat seine eigene Reihenfolge; dieselbe Person kann in einem Bereich
+vorne und in einem anderen hinten stehen. Es zählen nur Personen, die im Monat beschäftigt sind. Ohne Plätze, oder wenn
+alle in einer Gruppe stehen, gilt nichts davon, und der Monat wird geplant wie bis 0.60.0. Wie der Vorrang zählt, sagt
+`Area.priorityMode`:
+
+- **Bevorzugt** (`SOFT`, Standard), Regel `areaPriority`: je Dienststunde 0 für die erste Gruppe bis 100 für die letzte,
+  dazwischen gleichmäßig, mal Gewicht 6. Ein Dienst von 10 Stunden kostet bei der letzten Gruppe 6000, so viel wie die
+  Hälfte einer Nacht außerhalb der gewohnten Nachtblöcke. Das entscheidet zwischen sonst gleichen Plänen; gegen
+  `targetHours` (quadriert) reicht es nur in der Nähe der Toleranz, gegen Regelverstöße und Bedarf nie. Das Gewicht ist
+  ein Startwert, gemessen nur an erfundenen Daten. Die gewohnte Verteilung der Bereiche (`shiftMix`) wirkt dagegen, wo
+  die Historie anders war als die Reihenfolge.
+- **Streng** (`HARD`), Regel `areaPriorityFirst`: je Dienstminute und je Gruppe vor der Person, mal 20000, für 10 Stunden
+  also 12 Millionen je Gruppe. Das ist mehr als jede andere Qualitätsregel an einem Dienst ausmacht und weniger als
+  eine ungedeckte Minute (`demand`) oder ein Regelverstoß: Der Vorrang erzeugt nie einen Verstoß, und wo niemand weiter
+  vorne den Dienst nehmen darf, bekommt ihn die nächste Gruppe. Er steht bei der Qualität und nicht bei den
+  Regelverstößen, weil sonst eine Stelle eher leer bliebe, als an die Nächste zu gehen.
+- Nach der Suche gehen in strengen Bereichen Dienste, die noch bei einer späteren Gruppe liegen, an die beste freie
+  Person weiter vorne, solange der Plan dadurch besser wird (gleicher Tag, gleiche Schicht, ohne neuen Regelverstoß).
+  Dieser Schritt läuft vor und nach dem Auffüllen des Solls; danach nur noch für Dienste, die der Mindestbedarf
+  braucht. Ein Dienst über dem Mindestbedarf, den jemand weit unter dem Soll dabei bekommen hat, bleibt.
+
+**Folgen von streng.** Die Ersten bekommen Dienste bis an ihre Obergrenze im Monat (Soll plus 10 %, Ruhezeiten,
+Wochenstunden), die Letzten bleiben deutlich unter dem Soll. Wünsche, Blöcke, Wochenenden und gewohnte Schichten gehen
+in diesem Bereich nach. Fest eingetragene Dienste bleiben, wo sie sind.
 
 ### Ersatzruhe
 

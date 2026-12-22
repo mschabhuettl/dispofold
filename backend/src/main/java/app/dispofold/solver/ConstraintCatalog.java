@@ -54,6 +54,8 @@ public final class ConstraintCatalog {
     public static final String USUAL_SHIFTS = "usualShifts";
     public static final String PERSON_SHIFTS = "personShifts";
     public static final String PERSON_LENGTHS = "personLengths";
+    public static final String AREA_PRIORITY = "areaPriority";
+    public static final String AREA_PRIORITY_FIRST = "areaPriorityFirst";
     public static final String FAMILY = "family";
     public static final String ON_REQUEST = "onRequest";
     public static final String OVERSTAFFING = "overstaffing";
@@ -84,6 +86,9 @@ public final class ConstraintCatalog {
             soft(NIGHT_BLOCK, 12000), soft(SPLIT_WEEKEND, 300), soft(COMP_REST_USE, 500),
             soft(SHIFT_VARIETY, 5), soft(AREA_VARIETY, 1), soft(SHIFT_MIX, 25), soft(USUAL_SHIFTS, 300),
             soft(PERSON_SHIFTS, 30000), soft(PERSON_LENGTHS, 50000),
+            // The order of an area's people as a preference; and in an area where it is strict (Area#priorityMode) for
+            // each minute and group further back, more than any other soft rule gains on a duty, so no setting.
+            soft(AREA_PRIORITY, 6), new ConstraintInfo(AREA_PRIORITY_FIRST, SOFT, 20_000, false),
             soft(FAMILY, 800),
             // On-request duties are never chosen by the solver (see RosterBuilder); the constraint only marks
             // duties set by planners, so its weight is not a setting.

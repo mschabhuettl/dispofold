@@ -34,13 +34,14 @@ public class ViewerFilter implements ContainerResponseFilter {
 
     public static final String NEUTRAL_ABSENCE = "ABW";
     /**
-     * Constraints whose results would tell wishes, family rules, restrictions, absences or the usual mix, or the
+     * Constraints whose results would tell wishes, family rules, restrictions, absences or the usual mix, the
+     * order of an area's people, or the
      * goals (corrected by the hours account), the fairness loads or the compensatory rest balance (planned days
      * minus the penalty) in their parameters and scores.
      */
     static final Set<String> HIDDEN_CONSTRAINTS = Set.of("wishes", "family", "neverRestriction", "onRequest",
             "absence", "freeInsideAbsence", "targetHours", "maxMonthHours", "shiftMix", "fairNights", "fairWeekends",
-            "fairHolidays", "fairUnpopular", "compRestBalance");
+            "fairHolidays", "fairUnpopular", "compRestBalance", "areaPriority", "areaPriorityFirst");
     static final Set<String> WISH_STATS = Set.of("wishes", "wishesMet", "historyWishes", "historyWishesMet");
     /** Personal balances: hours account and compensatory rest (and the absence hours and goals behind them). */
     static final Set<String> PERSON_BALANCES = Set.of("hoursAccount", "compRestBalance");
