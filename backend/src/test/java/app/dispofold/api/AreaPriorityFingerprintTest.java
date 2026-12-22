@@ -9,6 +9,7 @@ import java.util.Map;
 
 import jakarta.inject.Inject;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -42,6 +43,13 @@ class AreaPriorityFingerprintTest {
         String revision = given().get("/api/dataset").then().statusCode(200).extract().path("revision").toString();
         given().contentType(ContentType.JSON).header("If-Match", revision).body(Map.of("mode", mode, "groups", groups))
                 .put("/api/dataset/areas/AN/priority").then().statusCode(200);
+    }
+
+    /** Test classes share one database, and an import keeps an order: nothing of it stays, also after a failure. */
+    @AfterEach
+    void noOrder() {
+        order("SOFT", List.of());
+        store.saveRules(Rules.defaults());
     }
 
     @Test

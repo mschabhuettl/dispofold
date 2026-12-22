@@ -15,6 +15,7 @@ import javax.sql.DataSource;
 
 import jakarta.inject.Inject;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -53,7 +54,9 @@ class AreaPriorityTest {
         load(file(), "").statusCode(200);
     }
 
-    private void clear() throws Exception {
+    /** Also afterwards: an import of another test class would keep the order. */
+    @AfterEach
+    void clear() throws Exception {
         try (Connection c = dataSource.getConnection(); Statement s = c.createStatement()) {
             for (String table : List.of("period", "plan", "history", "dataset")) {
                 s.executeUpdate("delete from " + table);

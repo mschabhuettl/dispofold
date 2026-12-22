@@ -283,6 +283,7 @@ class AreaPriorityPlanTest {
                 new SolveOptions(1, 900, 0, 60_000));
         String plan = result.score() + " " + java.util.HexFormat.of().formatHex(java.security.MessageDigest
                 .getInstance("SHA-256").digest(result.assignments().toString().getBytes("UTF-8")));
-        assertThat(plan).isEqualTo("to be recorded with the version before");
+        assertThat(plan).isEqualTo("0hard/-4560medium/-12263382soft "
+                + "dc8e90b1a2daa16752e01ffab1e1f9070c180001414cda402b0b5ef621c6301b");
     }
 }
