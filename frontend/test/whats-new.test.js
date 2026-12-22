@@ -36,6 +36,16 @@ test('a fresh installation: nothing, also on the next start, then what a later v
   assert.deepEqual(start(storage, '0.60.0'), ['0.60.0']);
 });
 
+test('a chosen design: a sign of earlier use only in the desktop program, which has no login page to choose it on', () => {
+  const start057 = (desktop) => {
+    const storage = memory({ 'dispofold-theme': 'dark' });
+    markStart(storage, '0.60.0', desktop);
+    return unseen(storage, 'lokal', '0.60.0', highlights);
+  };
+  assert.deepEqual(start057(true), ['0.60.0', '0.59.0', '0.58.1']);
+  assert.deepEqual(start057(false), []);
+});
+
 test('skipped versions: all since the last one seen, by number', () => {
   const storage = memory();
   start(storage, '0.58.0');

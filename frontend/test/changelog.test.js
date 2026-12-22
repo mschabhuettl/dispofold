@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { renderChangelog } from '../scripts/changelog.mjs';
+import { builtInPage } from '../src/views/guide.js';
 
 const pages = ['daten', 'planen', 'plugin-beispiel-start'];
 const html = (markdown) => renderChangelog(markdown, pages);
@@ -38,4 +39,11 @@ test('the change log of the repository: every version, with its headings', () =>
   assert.ok(versions.length > 50);
   assert.deepEqual([...out.matchAll(/<h2>(.+?)<\/h2>/g)].map((m) => m[1]), versions);
   assert.ok(out.startsWith('<h1>Änderungen</h1>'));
+});
+
+test('the page asks for its file anew, so that after an update no older list comes from the cache of the browser', async (t) => {
+  const asked = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => { asked.push([url, options.cache]); return { ok: false }; });
+  assert.equal(await builtInPage('aenderungen.html'), null);
+  assert.deepEqual(asked, [['aenderungen.html', 'no-cache']]);
 });

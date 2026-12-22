@@ -1681,7 +1681,7 @@ export const TEXTS = {
   'release.consent.no': 'Nein',
   // what is new after an update (lib/whats-new.js), the page Alle Änderungen
   'whatsNew.title': 'Was ist neu?',
-  'whatsNew.several': 'Seit dem letzten Mal sind {count} Versionen dazugekommen. Die neueste steht oben, die anderen darunter.',
+  'whatsNew.several': 'Neues aus {count} Versionen: die neueste steht oben, die anderen darunter.',
   'whatsNew.version': 'Version {version}',
   'whatsNew.off': 'Nach Updates nicht mehr anzeigen',
   'whatsNew.close': 'Schließen',

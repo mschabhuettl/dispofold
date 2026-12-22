@@ -7,7 +7,8 @@ import { t } from '../lib/texts.js';
 
 /** A page built into the program from the repository's own Markdown (scripts/build.mjs), or null when it is missing. */
 export async function builtInPage(file) {
-  const res = await fetch(file, { credentials: 'same-origin' }).catch(() => null);
+  // asked anew each time: the name stays the same over an update, and the desktop program lets browsers keep it for a day
+  const res = await fetch(file, { credentials: 'same-origin', cache: 'no-cache' }).catch(() => null);
   const html = res?.ok ? await res.text() : '';
   // a web server may answer a missing file with the program's own page
   if (!html || /^\s*<!doctype/i.test(html)) return null;

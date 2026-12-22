@@ -357,7 +357,7 @@ async function start() {
   const items = menuEntries(ROUTES).map((r) => h('li', {},
     h('a', { href: `#/${r.path}`, 'data-group': r.group }, GROUPS[r.group])));
   ROUTES.push(GUIDE_ROUTE, CHANGELOG_ROUTE);
-  markStart(browserStorage(), version); // before the menu notice, which marks this browser as used
+  markStart(browserStorage(), version, desktop); // before the menu notice, which marks this browser as used
   document.getElementById('nav').replaceChildren(...items);
   // once, for a browser that knew the old menu (lib/menu-notice.js)
   try {
@@ -414,7 +414,9 @@ async function start() {
     main.focus();
   });
   setMonth(defaultMonth(months));
-  if (ctx.canEdit) asked.then(() => showWhatsNew(browserStorage(), me.username, version, HIGHLIGHTS));
+  // switched off in the dialog over the Updates page: its switch follows
+  if (ctx.canEdit) asked.then(() => showWhatsNew(browserStorage(), me.username, version, HIGHLIGHTS,
+    () => { if (parseHash().route.view === settings) render(); }));
 }
 
 /** Desktop: ends the program after a confirmation and shows the end page in place. */

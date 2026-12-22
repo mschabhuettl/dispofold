@@ -60,8 +60,8 @@ Installation erscheint nichts, und die Rolle **nur lesen** sieht das Fenster nie
   der Zwischenzeit neu war, kommt dann nicht nach, es steht unter **Alle Änderungen**.
 
 Der Browser merkt sich je Anmeldung, welche Version zuletzt gesehen wurde und ob das Fenster aus ist. An einem anderen
-Rechner oder in einem anderen Browser beginnt das neu: Dort erscheint das Fenster erst nach dem nächsten Update. Ins
-Netz geht dabei nichts.
+Rechner oder in einem anderen Browser beginnt das neu: War Dispofold dort noch nie offen, erscheint das Fenster erst
+nach dem nächsten Update. Ins Netz geht dabei nichts.
 
 ## Updates im Programm am eigenen Rechner
 

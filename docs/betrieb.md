@@ -738,8 +738,8 @@ AlmaLinux und Rocky Linux 9 startet es nicht (dort das Flatpak nehmen).
 - **Oberfläche:** wie beim deb das Programmfenster, ohne Grafikbeschleunigung der Browser; `--window` und
   `--browser` legen es fest.
 - **Update:** `yay -Syu dispofold-bin` (oder mit dem ganzen System `yay -Syu`). Das Programm aktualisiert sich hier
-  nicht selbst: Es fragt nicht nach der Update-Suche, sucht nicht, und unter **Einstellungen > Updates** stehen nur
-  die installierte Version und dieser Befehl.
+  nicht selbst: Es fragt nicht nach der Update-Suche, sucht nicht, und unter **Einstellungen > Updates** stehen dazu
+  nur die installierte Version und dieser Befehl.
 - **Deinstallieren:** `sudo pacman -R dispofold-bin`. Die Daten in `~/.local/share/dispofold` bleiben.
 
 ### Linux: Snap

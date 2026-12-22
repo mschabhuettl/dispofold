@@ -89,7 +89,7 @@ try {
   const page = await login(base, 'planung', { stored: used });
   check('in use before: the dialog opens', await opens(page));
   check('versions newest first', (await titles(page)).join('|') === expected.map((v) => `Version ${v}`).join('|'), (await titles(page)).join('|'));
-  check('says how many versions there are', (await dialogOf(page).innerText()).includes(`sind ${expected.length} Versionen dazugekommen`));
+  check('says how many versions there are', (await dialogOf(page).innerText()).includes(`Neues aus ${expected.length} Versionen`));
   check('the German points, all of them', JSON.stringify(await dialogOf(page).locator('li').allTextContents())
     === JSON.stringify(expected.flatMap((v) => highlights[v].de)));
   await close(page, () => page.keyboard.press('Escape'));
@@ -120,6 +120,13 @@ try {
   const setting = page.getByRole('checkbox', { name: 'Nach einem Update zeigen, was neu ist' });
   check('settings of the server build: off', !await setting.isChecked());
   check('settings of the server build: the version', (await page.locator('#main').innerText()).includes(`Installierte Version: ${version}`));
+  await setting.check();
+  // the dialog over the settings: the switch behind it follows
+  await again(page, previous);
+  await dialogOf(page).getByLabel('Nach Updates nicht mehr anzeigen').check();
+  await close(page);
+  await drawn(page);
+  check('switched off over the settings: the switch there is off', !await setting.isChecked());
   await setting.check();
   check('switched on again: no backlog', !await again(page));
   check('switched on again: shown after the next update', await again(page, previous));

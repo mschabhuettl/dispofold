@@ -14,15 +14,17 @@ const offKey = (user) => `whats-new-off:${user}`;
 const BEFORE = '0.58.0';
 /** Written by earlier versions: menu-notice on every start since 0.58.0, the others on a choice after the login. */
 const EARLIER = ['menu-notice', 'release-dismissed', ...OLD_KEYS];
+/** The design: on the server the login page stores it too, before anyone was ever logged in. */
+const THEME = 'dispofold-theme';
 
 /**
  * The first start with this feature in this browser stores where the news begin: after 0.58.0 where an earlier version
  * was in use, else (a fresh installation) after the version running now. Before menuNotice(), which marks the browser.
  */
-export function markStart(storage, version) {
+export function markStart(storage, version, desktop = false) {
   try {
     if (storage.getItem(FROM) !== null) return;
-    storage.setItem(FROM, EARLIER.some((key) => storage.getItem(key) !== null) ? BEFORE : version);
+    storage.setItem(FROM, [...EARLIER, ...(desktop ? [THEME] : [])].some((key) => storage.getItem(key) !== null) ? BEFORE : version);
   } catch { /* storage blocked: no news */ }
 }
 
@@ -53,8 +55,9 @@ export function setShown(storage, user, on) {
 /** The language of an entry: English in an English browser if there is a text, else German like the interface. */
 export const languageOf = (browser, entry) => (/^en\b/i.test(browser ?? '') && entry.en?.length ? 'en' : 'de');
 
-/** The dialog with the highlights of these versions; closing it, however, marks this version as seen. */
-function whatsNewDialog(storage, user, version, versions, highlights) {
+/** The dialog with the highlights of these versions; closing it, however, marks this version as seen. switchedOff: called
+ * after it was closed with the news switched off. */
+function whatsNewDialog(storage, user, version, versions, highlights, switchedOff) {
   const off = h('input', { type: 'checkbox', onchange: () => setShown(storage, user, !off.checked) });
   const close = h('button.btn.btn-primary', { type: 'button', onclick: () => dialog.close() }, t('whatsNew.close'));
   const dialog = h('dialog.dialog.whats-new', { 'aria-labelledby': 'whats-new-title' },
@@ -69,6 +72,7 @@ function whatsNewDialog(storage, user, version, versions, highlights) {
   dialog.addEventListener('close', () => {
     dialog.remove();
     markSeen(storage, user, version);
+    if (off.checked) switchedOff();
   });
   document.body.append(dialog);
   dialog.showModal();
@@ -76,8 +80,8 @@ function whatsNewDialog(storage, user, version, versions, highlights) {
 }
 
 /** After the login (planners): shows what is new since the version this user saw last, if anything and if wanted. */
-export function showWhatsNew(storage, user, version, highlights) {
+export function showWhatsNew(storage, user, version, highlights, switchedOff) {
   const versions = shown(storage, user) ? unseen(storage, user, version, highlights) : [];
-  if (versions.length) whatsNewDialog(storage, user, version, versions, highlights);
+  if (versions.length) whatsNewDialog(storage, user, version, versions, highlights, switchedOff);
   else markSeen(storage, user, version);
 }
