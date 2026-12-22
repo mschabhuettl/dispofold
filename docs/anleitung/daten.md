@@ -121,7 +121,8 @@ Behalten werden Änderungen an Personen (Wochenstunden, Bereiche, Stundenkonto, 
 Austritt, gewohnte Verteilung, Familienregeln), an ihren Einschränkungen, entfernte Personen, Personen, die nicht
 mehr aus dem Quellsystem übernommen werden (oder wieder), und der Bedarf je Bereich. Nicht behalten werden neu
 angelegte Personen, geänderte Namen und Kürzel sowie Änderungen an Bereichen, Schichten, Abwesenheitsarten und
-Feiertagen.
+Feiertagen. Der [Vorrang im Bereich](stammdaten.md#vorrang-im-bereich) bleibt bei jeder Übernahme stehen, die keinen
+eigenen mitbringt.
 
 ## Monate
 

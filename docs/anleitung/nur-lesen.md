@@ -42,6 +42,7 @@ Aus Datenschutzgründen sieht sie nicht:
   Liste **Wer kann einspringen?**),
 - die gewohnte Verteilung (auch nicht die Dienste der Vormonate je Schicht), das Formular **Person bearbeiten**
   und die externe Id,
+- den Vorrang der Personen in den Bereichen,
 - den Grund einer Abwesenheit (sie erscheint nur als „abwesend“, im Plan und in der Legende als „ABW“),
 - das Stundenkonto, das Ziel, die Ersatzruhe-Guthaben und den Ersatz für den 24. und 31. Dezember (auch nicht als
   Hinweis auf der Seite einer Person),

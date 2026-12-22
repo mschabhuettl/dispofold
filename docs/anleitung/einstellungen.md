@@ -240,6 +240,8 @@ Schwerpunkts steht, zu welchem sie gehören. Die Standardgewichte:
 | Ungewohnte Schicht | 30000 | Gewohnte Schichten je Person |
 | Ungewohnte Dienstlänge | 50000 (bis 0.58: 100000) | Gewohnte Schichten je Person |
 | Gewohnte Verteilung | 25 (bis 0.29.0: 100) | keines |
+| Vorrang im Bereich | 6 | keines |
+| Vorrang im Bereich, streng | 20000, fest | keines |
 | Vorwärtsrotation | 500 | keines |
 | Ganze Wochenenden frei | 300 | keines |
 | Ersatzruhe abbauen | 500 | keines |
@@ -248,7 +250,8 @@ Schwerpunkts steht, zu welchem sie gehören. Die Standardgewichte:
 | Dienst nur von Hand | 1000, fest | keines |
 
 Die Zahlen sind nur im Verhältnis zueinander wichtig, nicht für sich. Das Gewicht von **Dienst nur von Hand**
-ist fest: Solche Dienste plant das Programm ohnehin nie selbst ein. Regeln der Gruppen Regelverstoß und Bedarf
+ist fest: Solche Dienste plant das Programm ohnehin nie selbst ein. Ebenso das von **Vorrang im Bereich, streng**
+([Vorrang im Bereich](stammdaten.md#vorrang-im-bereich)). Regeln der Gruppen Regelverstoß und Bedarf
 haben kein Gewicht. **Wann ändern:** selten, und nur eine Regel auf einmal; meist reicht die Wichtigkeit eines
 Schwerpunkts. Ein Gewicht 0 schaltet eine Regel aus.
 
