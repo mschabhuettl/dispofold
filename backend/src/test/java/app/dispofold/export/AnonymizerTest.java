@@ -55,6 +55,7 @@ class AnonymizerTest {
             Map.entry("Person.externalId", "pseudonym"), Map.entry("Person.areaIds", "ids, kept"),
             Map.entry("Person.areaSources", "cleared (group names and duty counts)"),
             Map.entry("Person.areaStates", "area ids as keys; never stored, the restrictions carry them"),
+            Map.entry("Person.areaPriority", "cleared (a ranking of the people)"),
             Map.entry("FamilyRule.note", "cleared"),
             Map.entry("ShiftMix.areas", "area ids as keys, kept"),
             Map.entry("DutyHistory.shifts", "shift ids as keys, kept"),
@@ -117,6 +118,20 @@ class AnonymizerTest {
         cells.add(new PlanAssignment("X0999", LocalDate.of(2027, 1, 5), "AN-T", false, true));
         return new Plan(Plan.FORMAT, 1, YearMonth.of(2027, 1), PlanStatus.SOLVED, "0hard/0medium/-5soft", 1,
                 Instant.parse("2027-01-02T10:00:00Z"), cells);
+    }
+
+    @Test
+    void theOrderOfThePeopleOfAnAreaIsLeftOut() throws Exception {
+        Dataset d = demo();
+        String area = d.people().get(0).areaIds().get(0);
+        Dataset ranked = new Dataset(d.format(), d.version(), d.source(), d.areas().stream()
+                .map(a -> a.withPriorityMode(app.dispofold.model.PriorityMode.HARD)).toList(), d.shifts(), d.demand(),
+                d.holidays(), d.absenceTypes(), d.people().stream().map(p -> p.withAreaPriority(Map.of(area, 1)))
+                        .toList(), d.restrictions(), d.history(), d.periods());
+        assertThat(MAPPER.writeValueAsString(ranked)).contains("\"areaPriority\"").contains("\"priorityMode\"");
+        Anonymizer.Result r = Anonymizer.anonymize(ranked, plan(ranked), MAPPER);
+        assertThat(MAPPER.writeValueAsString(r.dataset())).doesNotContain("areaPriority").doesNotContain(
+                "priorityMode");
     }
 
     @Test

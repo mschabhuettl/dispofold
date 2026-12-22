@@ -23,6 +23,7 @@ class RolesTest {
             { "DELETE", "/api/dataset/areas/AN" }, { "PUT", "/api/dataset/people/P0001/restrictions" },
             { "PUT", "/api/dataset/people/P0001/excluded" },
             { "POST", "/api/import/demo" }, { "POST", "/api/import/dataset" },
+            { "PUT", "/api/dataset/areas/AN/priority" },
             { "POST", "/api/plans/2032-01/solve" }, { "POST", "/api/plans/2032-01/stop" },
             { "PUT", "/api/plans/2032-01/cells" }, { "POST", "/api/plans/2032-01/pin" },
             { "POST", "/api/plans/2032-01/unpin" },

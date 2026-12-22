@@ -1,8 +1,10 @@
 package app.dispofold.model;
 
 import java.time.LocalDate;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
@@ -35,6 +37,10 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  *        what the history says, every other class is new to the person. Empty or null: from the history. No source
  *        delivers it: an import takes it over from the stored person (ImportResource#withUsualLengths); written only
  *        when set
+ * @param areaPriority the person's place in the order of an area ({@link Area#priorityMode}), per area id from 1 on:
+ *        1 is planned first, people with the same number are one group; a person of an area with an order but without
+ *        a number is in its last group. Only for areas the person has (others are dropped here), or null. Set in
+ *        Dispofold, kept by an import like the usual lengths; written only when set
  */
 public record Person(String id, String firstName, String lastName, String shortName, double weeklyHours,
         List<String> areaIds, double hoursAccount, int compRestBalance, List<FamilyRule> familyRules,
@@ -43,7 +49,28 @@ public record Person(String id, String firstName, String lastName, String shortN
         @JsonInclude(JsonInclude.Include.NON_NULL) Map<String, String> areaSources,
         @JsonInclude(JsonInclude.Include.NON_EMPTY) Map<String, RestrictionKind> areaStates,
         @JsonInclude(JsonInclude.Include.NON_NULL) DutyHistory dutyHistory,
-        @JsonInclude(JsonInclude.Include.NON_EMPTY) List<Integer> usualLengths) {
+        @JsonInclude(JsonInclude.Include.NON_EMPTY) List<Integer> usualLengths,
+        @JsonInclude(JsonInclude.Include.NON_EMPTY) Map<String, Integer> areaPriority) {
+
+    /** The priorities in the order of the area ids (the input fingerprint has them), without areas the person lacks. */
+    public Person {
+        if (areaPriority != null) {
+            Map<String, Integer> own = new TreeMap<>(areaPriority);
+            own.keySet().removeIf(a -> areaIds == null || !areaIds.contains(a));
+            areaPriority = own.isEmpty() ? null : Collections.unmodifiableMap(own);
+        }
+    }
+
+    /** A person without a place in the order of an area. */
+    public Person(String id, String firstName, String lastName, String shortName, double weeklyHours,
+            List<String> areaIds, double hoursAccount, int compRestBalance, List<FamilyRule> familyRules,
+            String externalId, LocalDate entryDate, LocalDate exitDate, ShiftMix shiftMix, LocalDate excludedFrom,
+            Map<String, String> areaSources, Map<String, RestrictionKind> areaStates, DutyHistory dutyHistory,
+            List<Integer> usualLengths) {
+        this(id, firstName, lastName, shortName, weeklyHours, areaIds, hoursAccount, compRestBalance, familyRules,
+                externalId, entryDate, exitDate, shiftMix, excludedFrom, areaSources, areaStates, dutyHistory,
+                usualLengths, null);
+    }
 
     /** A person without usual lengths set in Dispofold. */
     public Person(String id, String firstName, String lastName, String shortName, double weeklyHours,
@@ -81,21 +108,21 @@ public record Person(String id, String firstName, String lastName, String shortN
     public Person withExcludedFrom(LocalDate from) {
         return new Person(id, firstName, lastName, shortName, weeklyHours, areaIds, hoursAccount, compRestBalance,
                 familyRules, externalId, entryDate, exitDate, shiftMix, from, areaSources, areaStates, dutyHistory,
-                usualLengths);
+                usualLengths, areaPriority);
     }
 
     /** The same person with other {@link #areaSources}. */
     public Person withAreaSources(Map<String, String> sources) {
         return new Person(id, firstName, lastName, shortName, weeklyHours, areaIds, hoursAccount, compRestBalance,
                 familyRules, externalId, entryDate, exitDate, shiftMix, excludedFrom, sources, areaStates, dutyHistory,
-                usualLengths);
+                usualLengths, areaPriority);
     }
 
     /** The same person with other {@link #areaStates}. */
     public Person withAreaStates(Map<String, RestrictionKind> states) {
         return new Person(id, firstName, lastName, shortName, weeklyHours, areaIds, hoursAccount, compRestBalance,
                 familyRules, externalId, entryDate, exitDate, shiftMix, excludedFrom, areaSources, states, dutyHistory,
-                usualLengths);
+                usualLengths, areaPriority);
     }
 
 
@@ -103,14 +130,21 @@ public record Person(String id, String firstName, String lastName, String shortN
     public Person withDutyHistory(DutyHistory history) {
         return new Person(id, firstName, lastName, shortName, weeklyHours, areaIds, hoursAccount, compRestBalance,
                 familyRules, externalId, entryDate, exitDate, shiftMix, excludedFrom, areaSources, areaStates, history,
-                usualLengths);
+                usualLengths, areaPriority);
     }
 
     /** The same person with other {@link #usualLengths}. */
     public Person withUsualLengths(List<Integer> lengths) {
         return new Person(id, firstName, lastName, shortName, weeklyHours, areaIds, hoursAccount, compRestBalance,
                 familyRules, externalId, entryDate, exitDate, shiftMix, excludedFrom, areaSources, areaStates, dutyHistory,
-                lengths);
+                lengths, areaPriority);
+    }
+
+    /** The same person with other {@link #areaPriority}. */
+    public Person withAreaPriority(Map<String, Integer> priority) {
+        return new Person(id, firstName, lastName, shortName, weeklyHours, areaIds, hoursAccount, compRestBalance,
+                familyRules, externalId, entryDate, exitDate, shiftMix, excludedFrom, areaSources, areaStates, dutyHistory,
+                usualLengths, priority);
     }
 
     public String displayName() {
