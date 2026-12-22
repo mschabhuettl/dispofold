@@ -3,7 +3,8 @@
 # user-facing text fails, the generic sentences stay allowed. Also of the apt check: apt-get update in a workflow
 # without scripts/ci/apt-sources.sh right before it fails. Also of the one exception to the private address
 # check: allowed only as the first line of an AUR PKGBUILD. Also of the Maven sum: maven-wrapper.properties without
-# distributionSha256Sum fails. Runs in a temporary worktree of HEAD, so that the
+# distributionSha256Sum fails. Also of the highlights: highlights.json without the version of backend/pom.xml, or with
+# one language of it missing or empty, fails; an entry for a later version is allowed. Runs in a temporary worktree of HEAD, so that the
 # shared checkout is not touched. The planted words are assembled at run time, so that this file does not contain
 # them.
 set -euo pipefail
@@ -96,6 +97,25 @@ if "$ROOT/scripts/check-repo.sh" > "$WORK/out" 2>&1 || ! grep -q "no distributio
   echo "Not caught: maven-wrapper.properties without distributionSha256Sum"; cat "$WORK/out"; fail=1
 fi
 git checkout -q -- backend/.mvn/wrapper/maven-wrapper.properties
+
+# highlights.json: the version of backend/pom.xml has an entry with both languages
+highlight_message="highlights.json: "
+pom_version='/<artifactId>dispofold-backend<\/artifactId>/{n;s#<version>[^<]*</version>#<version>VERSION</version>#;}'
+edit_entry='import json, sys; d = json.load(open("highlights.json", encoding="utf-8")); exec(sys.argv[1]); json.dump(d, open("highlights.json", "w", encoding="utf-8"))'
+sed -i "${pom_version/VERSION/9.8.7}" backend/pom.xml
+for change in 'pass' 'd["9.8.7"] = {"de": ["Neu"]}' 'd["9.8.7"] = {"de": ["Neu"], "en": []}' 'd["9.8.7"] = {"de": [" "], "en": ["New"]}' \
+    'd["9.8.7"] = {"de": ["Neu"], "en": "New"}' 'd["9.8.7"] = {"de": ["Neu"], "en": ["New"]}; d["9.9"] = d["9.8.7"]'; do
+  python3 -c "$edit_entry" "$change"
+  if "$ROOT/scripts/check-repo.sh" > "$WORK/out" 2>&1 || ! grep -q "$highlight_message" "$WORK/out"; then
+    echo "Not caught in highlights.json: $change"; fail=1
+  fi
+  git checkout -q -- highlights.json
+done
+python3 -c "$edit_entry" 'd["9.8.7"] = {"de": ["Neu"], "en": ["New"]}; d["9.9.0"] = d["9.8.7"]'
+if ! "$ROOT/scripts/check-repo.sh" > "$WORK/out" 2>&1; then
+  echo "highlights.json with the version and a later one fails:"; cat "$WORK/out"; fail=1
+fi
+git checkout -q -- highlights.json backend/pom.xml
 
 if [ "$fail" -ne 0 ]; then
   echo "test-check-repo: FAILED"; exit 1

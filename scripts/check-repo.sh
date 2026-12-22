@@ -13,6 +13,8 @@
 #    sources of the runner image outside the Ubuntu archive (issue #69; self-test: test-check-repo.sh).
 # 10. The Maven of the wrapper has its SHA-256 in maven-wrapper.properties, which scripts/fetch-maven.sh checks the
 #    archive against on every run (self-test: test-check-repo.sh).
+# 11. highlights.json (what the program shows after an update) has an entry in German and English for the version in
+#    backend/pom.xml; entries for later versions are allowed (self-test: test-check-repo.sh).
 # The search patterns use character classes so that this file does not match itself.
 set -euo pipefail
 export LC_ALL=C.UTF-8
@@ -144,6 +146,30 @@ fi
 
 if ! grep -Eq '^distributionSha256Sum=[0-9a-f]{64}$' backend/.mvn/wrapper/maven-wrapper.properties; then
   echo "backend/.mvn/wrapper/maven-wrapper.properties: no distributionSha256Sum of 64 hex digits"; fail=1
+fi
+
+if ! python3 - <<'PY'
+import json, re, sys
+pom = open("backend/pom.xml", encoding="utf-8").read()
+version = re.search(r"<artifactId>dispofold-backend</artifactId>\s*<version>([^<]*)</version>", pom).group(1)
+try:
+    entries = json.load(open("highlights.json", encoding="utf-8"))
+except (OSError, ValueError) as e:
+    sys.exit(f"highlights.json: {e}")
+problems = [] if version in entries else [f"no entry for {version}, the version in backend/pom.xml"]
+for name, entry in entries.items():
+    if not re.match(r"(0|[1-9]\d*)(\.(0|[1-9]\d*)){2}\Z", name):
+        problems.append(f"{name} is no version x.y.z")
+    for language in ("de", "en"):
+        points = entry.get(language)
+        if not isinstance(points, list) or not points or not all(isinstance(p, str) and p.strip() for p in points):
+            problems.append(f"{name} has no list of texts for {language}")
+for problem in problems:
+    print(f"highlights.json: {problem}")
+sys.exit(bool(problems))
+PY
+then
+  echo "highlights.json without the short points of this version in German and English"; fail=1
 fi
 
 if [ "$fail" -ne 0 ]; then
