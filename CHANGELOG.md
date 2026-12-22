@@ -3,6 +3,23 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## Unveröffentlicht
+
+**Was ist neu nach einem Update.** Nach einem Update zeigt Dispofold der Planung beim ersten Öffnen ein Fenster **Was
+ist neu?** mit einigen kurzen Punkten je Version, seit der zuletzt gesehenen, die neueste zuerst, einmal je Version. Wer
+von 0.58 oder früher kommt, sieht alles nach 0.58.0; eine neue Installation zeigt nichts. **Nach Updates nicht mehr
+anzeigen** schaltet das Fenster ab, unter **Einstellungen → Updates** lässt es sich wieder einschalten, ohne dass
+Älteres nachkommt. Was zuletzt gesehen wurde, merkt sich der Browser je Anmeldung; nichts davon geht an den Server oder
+ins Netz. In einem Browser, der noch nie mit Dispofold gearbeitet hat, erscheint das Fenster erst nach dem nächsten
+Update, ebenso in einem, den zuletzt eine Version vor 0.58.0 benutzt hat und der sich keine Wahl gemerkt hat (etwa die
+Anzeige der Namen; das dunkle Design zählt nur am eigenen Rechner).
+
+- **Alle Änderungen:** Die vollständige Liste aller Versionen ist jetzt im Programm enthalten und geht ohne Internet:
+  über den Link unter dem Menü (auch für die Rolle „nur lesen“), aus dem Fenster **Was ist neu?** und unter
+  **Einstellungen → Updates**.
+- Einstellungen am Server: Der Reiter **Updates** ist auch dort da, mit der installierten Version und dem Schalter für
+  das Fenster **Was ist neu?**. Die Suche nach Updates bleibt am Server Sache der IT.
+
 ## 0.59.0 (2026-12-20)
 
 **Wer schon mit Dispofold plant: Bitte den laufenden Monat nach dem Update einmal neu planen.** Die Regeln

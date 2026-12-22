@@ -1,0 +1,76 @@
+{
+  "0.60.0": {
+    "de": [
+      "Nach einem Update zeigt Dispofold beim ersten Öffnen kurz, was neu ist. Wurden Versionen übersprungen, stehen alle da, die neueste zuerst.",
+      "Wer das nicht möchte, setzt in diesem Fenster das Häkchen „Nach Updates nicht mehr anzeigen“. Unter Einstellungen → Updates lässt es sich wieder einschalten.",
+      "„Alle Änderungen“ unter dem Menü öffnet die vollständige Liste aller Versionen, auch ohne Internet."
+    ],
+    "en": [
+      "After an update Dispofold briefly shows what is new when you first open it. If you skipped versions, all of them are listed, the newest first.",
+      "If you do not want this, tick “Nach Updates nicht mehr anzeigen” in that window. You can switch it on again under Einstellungen → Updates.",
+      "“Alle Änderungen” below the menu opens the full list of changes of all versions, also without internet."
+    ]
+  },
+  "0.59.0": {
+    "de": [
+      "Bitte den laufenden Monat nach dem Update einmal neu planen: Einige Regeln zählen anders, offene Pläne gelten darum einmal als veraltet. Wer einen Plan behalten will, muss nichts tun. Abgeschlossene Monate bleiben unverändert.",
+      "Eine Dienstlänge gilt für eine Person erst als gewohnt, wenn sie mindestens ein Viertel ihrer Dienste der letzten Monate ausmacht. Ein einzelner langer Dienst in Vertretung reicht dafür nicht mehr.",
+      "Welche Dienstlängen für jemanden üblich sind, lässt sich jetzt eintragen: auf der Seite der Person unter „Person bearbeiten“ oder in der Liste für mehrere Personen auf einmal.",
+      "Schichten, die in einem Bereich fast nie gearbeitet wurden, plant Dispofold nicht mehr von selbst, wenn andere Schichten den Bedarf decken können. Von Hand lassen sie sich weiter eintragen.",
+      "Stunden außerhalb des Bedarfs geben jetzt einen Abzug. Die Planung bevorzugt dadurch Dienste, die zum Bedarf passen.",
+      "Import aus dem alten Planungsprogramm: Die Mindestbesetzung lässt sich aus der Historie je Dienstplatz ermitteln. So entsteht seltener ein Bedarf, den nur ein besonders langer Dienst decken könnte."
+    ],
+    "en": [
+      "Please plan the current month once more after the update: some rules count differently, so open plans are marked as outdated once. If you want to keep a plan, you need not do anything. Closed months stay as they are.",
+      "A duty length only counts as usual for a person if it makes up at least a quarter of their duties in recent months. A single long duty as a stand-in is no longer enough.",
+      "You can now enter which duty lengths are usual for someone: on the person’s page under “Person bearbeiten”, or in the list for several people at once.",
+      "Dispofold no longer plans shifts by itself that were almost never worked in an area, as long as other shifts can cover the demand. You can still enter them by hand.",
+      "Hours outside the demand now lower the score of a plan, so planning prefers duties that fit the demand.",
+      "Import from the old planning program: the minimum staffing can be worked out from past duties per workplace. This makes a demand that only a very long duty could cover less likely."
+    ]
+  },
+  "0.58.1": {
+    "de": [
+      "Import aus dem alten Planungsprogramm: Das Ergebnis nennt die Bereiche ohne Mindestbedarf beim Namen und sagt, was man tun kann.",
+      "Beim Schritt „Monat einlesen“ steht, wie viele Dienste jeder Monat in der Quelle hat. Ist der Monat vor dem ersten Planungsmonat dort noch nicht fertig geplant, weist das Ergebnis darauf hin.",
+      "Unter „Zu prüfen“ steht nach dem Einlesen nur noch, worum sich jemand kümmern muss.",
+      "Am Mac mit Apple-Prozessor meldet macOS ein heruntergeladenes Dispofold nicht mehr als beschädigt. Eine Warnung beim ersten Start bleibt."
+    ],
+    "en": [
+      "Import from the old planning program: the result names the areas without minimum demand and says what you can do.",
+      "The step “Monat einlesen” shows how many duties each month has in the source. If the month before the first month to plan is not fully planned there yet, the result points it out.",
+      "After reading in the data, “Zu prüfen” only lists what somebody has to look after.",
+      "On a Mac with an Apple processor, macOS no longer reports a downloaded Dispofold as damaged. A warning on the first start remains."
+    ]
+  },
+  "0.58.0": {
+    "de": [
+      "Alle Daten lassen sich jetzt in einer verschlüsselten Datei sichern, prüfen und wiederherstellen: Einstellungen → Für Fachleute → Sicherung. Das Passwort gut aufbewahren, ohne es ist die Sicherung unbrauchbar.",
+      "„Daten übernehmen“ führt beim Import aus dem alten Planungsprogramm Schritt für Schritt vom Ordner bis zur Übernahme und nennt, was die Planung noch verhindert.",
+      "„Plan fixieren“ und „Fixierungen lösen“ stehen im Dienstplan jetzt im Menü „Plan“ neben „Planen“.",
+      "Die frühere Seite „Sichern“ ist jetzt der Reiter „Für Fachleute“ unter Einstellungen. Alte Lesezeichen führen dorthin."
+    ],
+    "en": [
+      "You can now save all data in one encrypted file, check it and restore it: Einstellungen → Für Fachleute → Sicherung. Keep the password safe, the backup is useless without it.",
+      "“Daten übernehmen” leads through the import from the old planning program step by step, from the folder to taking over the data, and names what still prevents planning.",
+      "“Plan fixieren” and “Fixierungen lösen” are now in the menu “Plan” of the roster, next to “Planen”.",
+      "The former page “Sichern” is now the tab “Für Fachleute” under Einstellungen. Old bookmarks lead there."
+    ]
+  },
+  "0.57.0": {
+    "de": [
+      "Ein Ersatzruhetag ist jetzt ganz geschützt: Auch der Nachtdienst vom Vortag reicht nicht mehr hinein. Wer das nicht will, stellt die Abwesenheitsart in den Stammdaten auf „nein“.",
+      "Die wöchentliche Ruhezeit steht jetzt auf 42 statt 36 Stunden. Ein eigener anderer Wert bleibt, wie er war.",
+      "Offene, bereits geplante Monate gelten nach dem Update meist als veraltet. Neu planen oder den Plan behalten: Beides geht.",
+      "Neue Einstellung unter Regeln: „24. und 31. Dezember frei ab“. Sie ist anfangs aus. Wer sie nutzen will, schaltet sie ein, bevor dieser Dezember geplant wird.",
+      "Die Seite „Prüfen“ zeigt oben nur, was zu tun ist. Die Hinweise sind zugeklappt."
+    ],
+    "en": [
+      "A compensatory rest day is now fully protected: a night duty from the day before no longer runs into it. If you do not want this, set the kind of absence to “nein” in Stammdaten.",
+      "The weekly rest is now 42 instead of 36 hours. A different value of your own stays as it was.",
+      "Open months that were already planned are mostly marked as outdated after the update. You can plan them again or keep the plan.",
+      "New setting under Regeln: “24. und 31. Dezember frei ab”. It is off at first. If you want to use it, switch it on before that December is planned.",
+      "The page “Prüfen” shows only what needs to be done at the top. The notes are folded away."
+    ]
+  }
+}

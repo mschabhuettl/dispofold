@@ -79,7 +79,7 @@ try {
     ['#/plan', 'Dienstplan|Eingaben|Prüfen|Fairness'], ['#/pruefen', 'Dienstplan|Eingaben|Prüfen|Fairness'],
     ['#/person', 'Liste|Bereiche'], ['#/uebernehmen', ''],
     ['#/ausgeben', 'Ausgeben|Monate'], ['#/monate', 'Ausgeben|Monate'],
-    ['#/stammdaten', ''], ['#/regeln', 'Regeln|Erweiterungen|Für Fachleute'], ['#/fachleute', 'Regeln|Erweiterungen|Für Fachleute'],
+    ['#/stammdaten', ''], ['#/regeln', 'Regeln|Updates|Erweiterungen|Für Fachleute'], ['#/fachleute', 'Regeln|Updates|Erweiterungen|Für Fachleute'],
   ]) {
     const tabs = await tabsOf(hash);
     check(`the tabs of ${hash}`, tabs === expected, tabs);

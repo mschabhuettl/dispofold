@@ -8,7 +8,8 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, r
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Marked } from 'marked';
-import { PAGES, SITE, guideFile, slug } from '../src/lib/guide.js';
+import { CHANGELOG_FILE, PAGES, SITE, guideFile, slug } from '../src/lib/guide.js';
+import { renderChangelog } from './changelog.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -205,4 +206,6 @@ for (const [image, source] of images) {
   mkdirSync(dirname(join(guideDir, image)), { recursive: true });
   cpSync(source, join(guideDir, image));
 }
+// the page Alle Änderungen (views/changelog.js)
+writeFileSync(join(dist, CHANGELOG_FILE), renderChangelog(readFileSync(join(root, '..', 'CHANGELOG.md'), 'utf8'), pageIds));
 console.log('built', dist, names, 'plugins', plugins.map((p) => p.id));

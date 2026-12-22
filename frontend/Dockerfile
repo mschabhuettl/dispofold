@@ -7,6 +7,8 @@ WORKDIR /src/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
+# highlights.json and CHANGELOG.md: what is new after an update and the page Alle Änderungen
+COPY highlights.json CHANGELOG.md /src/
 COPY docs/anleitung/ /src/docs/anleitung/
 COPY docs/screenshots/ /src/docs/screenshots/
 COPY plugins/sp5/plugin.json /src/plugins/sp5/plugin.json

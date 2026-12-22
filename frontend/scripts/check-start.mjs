@@ -161,15 +161,15 @@ try {
   await page.evaluate((id) => fetch(`/api/extensions/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ enabled: false }) }), plugin.id);
 
-  for (const path of ['unknown-page', 'einstellungen']) {
-    await page.goto(`${base}/#/${path}`);
-    await page.waitForURL((u) => u.hash === '#/plan');
-    await start.waitFor();
-    check(`${path}: falls back to Dienstplan`, page.url().endsWith('#/plan'));
-  }
+  await page.goto(`${base}/#/unknown-page`);
+  await page.waitForURL((u) => u.hash === '#/plan');
+  await start.waitFor();
+  check('unknown-page: falls back to Dienstplan', page.url().endsWith('#/plan'));
 
   const returning = await login('planung', true);
   await returning.locator('#empty-start').waitFor();
+  // a browser that an earlier version used: what is new comes first (check-whats-new.mjs)
+  await returning.locator('dialog.whats-new').getByRole('button', { name: TEXTS['whatsNew.close'], exact: true }).click();
   const notice = returning.locator('#menu-notice');
   const noticeText = [TEXTS['menuNotice.text'], TEXTS['menuNotice.output'], TEXTS['menuNotice.masterdata']].join(' ');
   check('old menu: notice visible with its text', await notice.isVisible()
@@ -202,6 +202,10 @@ try {
   const viewerNotice = await viewer.locator('#menu-notice').textContent();
   check('viewer with old menu: notice visible with the readers\' text, no pages they lack', await viewer.locator('#menu-notice').isVisible()
     && viewerNotice.includes(TEXTS['menuNotice.viewer']) && !/Eingaben|Prüfen|Ausgeben|Stammdaten/.test(viewerNotice), viewerNotice);
+  await viewer.goto(`${base}/#/einstellungen`);
+  await viewer.waitForURL((u) => u.hash === '#/plan');
+  await viewer.locator('.statusbar').first().waitFor();
+  check('viewer: einstellungen falls back to Dienstplan', viewer.url().endsWith('#/plan'));
   const viewerMenu = await viewer.locator('#nav a').allTextContents();
   check('viewer menu in order', viewerMenu.join('|') === 'Planen|Personen', viewerMenu.join('|'));
   check('viewer Planen tabs', (await viewer.locator('.page-tabs a').allTextContents()).join('|')

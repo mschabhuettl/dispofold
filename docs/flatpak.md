@@ -99,7 +99,7 @@ flatpak install --user --reinstall dispofold-<version>-x86_64.flatpak
 ```
 
 `--reinstall` ersetzt das installierte Programm; der Ordner der App mit den Daten bleibt dabei erhalten. Unter
-„Einstellungen“, „Updates“ stehen nur die installierte Version und dieser Hinweis. Dispofold sucht in der Sandbox
+„Einstellungen“, „Updates“ stehen zu Updates nur die installierte Version und dieser Hinweis. Dispofold sucht in der Sandbox
 nicht nach neuen Versionen, denn es hat dort kein Netz. Ebenso hält es das Paket `dispofold-bin` aus dem AUR; dort
 kommen neue Versionen mit `yay -Syu dispofold-bin` (siehe [Arch Linux](betrieb.md#arch-linux-aur)).
 

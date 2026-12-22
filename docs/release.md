@@ -171,7 +171,9 @@ git push origin v1.0.0   # GitHub; danach dasselbe Tag auch zur Kopie auf Gitea 
 Vorher die Version in `CHANGELOG.md` als Abschnitt `## MAJOR.MINOR.PATCH (Datum)` beschreiben und mit
 `scripts/release/set-version.sh vMAJOR.MINOR.PATCH` in alle Builds schreiben, dann mit `flatpak/releases.py --write`
 in die Liste der Releases der Metainfo-Datei des Flatpaks (alles committen). Der Abschnitt wird der Text des
-Releases. Ein Tag auf einem anderen Zweig als `main` (Patch einer älteren Minor): Der Zweig muss die Release-Skripte
+Releases. In `highlights.json` steht für die Version, was sie für die Planung ändert: einige kurze Punkte in einfachen
+Worten, auf Deutsch (`de`) und Englisch (`en`); das Programm zeigt sie nach dem Update. Ohne diesen Eintrag scheitert
+`scripts/check-repo.sh` und damit die CI, ein Eintrag für eine spätere Version darf schon dastehen. Ein Tag auf einem anderen Zweig als `main` (Patch einer älteren Minor): Der Zweig muss die Release-Skripte
 mit den Paketquellen enthalten, sonst sind apt- und rpm-Quelle danach für alle weg (siehe
 [Paketquellen](#paketquellen), „Patch-Release von einem Zweig“).
 

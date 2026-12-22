@@ -370,6 +370,9 @@ jobs:
       - name: First start without data, demo data from the empty state (browser)
         working-directory: frontend
         run: node scripts/check-start.mjs
+      - name: What is new after an update, the page Alle Änderungen (browser)
+        working-directory: frontend
+        run: node scripts/check-whats-new.mjs
       - name: Personen pages, one person form, area switch, viewers without form (browser)
         working-directory: frontend
         run: node scripts/check-people.mjs

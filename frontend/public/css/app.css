@@ -151,6 +151,7 @@ a:hover { color: var(--primary-hover); }
 }
 
 .sidebar a.source-link { margin: 1.5rem .5rem 0; font-size: .85rem; color: var(--text-muted); }
+.sidebar .source-link + a.source-link { margin-top: .3rem; }
 .content { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .topbar {
   display: flex; justify-content: space-between; align-items: center; gap: 1rem;
@@ -296,6 +297,10 @@ details.advanced > summary { cursor: pointer; font-weight: 600; padding: .35rem 
 .dialog h3 { font-size: 1rem; margin: .8rem 0 .4rem; }
 .release-notes { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 40vh; overflow: auto; margin: 0 0 .6rem; }
 .release-dialog code { overflow-wrap: anywhere; }
+.whats-new-list { max-height: 55vh; overflow: auto; margin: 0 0 .8rem; }
+.whats-new-list h3:first-child { margin-top: 0; }
+.whats-new-list ul { margin: 0; padding-left: 1.2rem; }
+.whats-new-list li { margin: 0 0 .4rem; }
 /* "Wünsche ansehen" on the Dienstplan: wide enough for the reasons, the list scrolls inside */
 .dialog.wish-overview { max-width: min(62rem, calc(100vw - 2rem)); width: 100%; }
 .wish-overview-list { max-height: 60vh; overflow: auto; margin-top: .6rem; }

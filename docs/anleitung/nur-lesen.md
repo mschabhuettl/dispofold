@@ -30,7 +30,8 @@ Rechner gibt es diese Rolle nicht.
 
 Sie kann nichts ändern, nicht planen, nicht abschließen und nicht exportieren. Die Zellen und die Zahlen der
 Lücken lassen sich nicht anklicken, und Seiten der Planung (Eingaben, Prüfen, Daten übernehmen, Ausgeben, Stammdaten, Einstellungen) gibt es
-nicht; wer ihre Adresse eingibt, landet im Dienstplan. Den Hinweis auf eine neue Version sieht sie nie.
+nicht; wer ihre Adresse eingibt, landet im Dienstplan. Den Hinweis auf eine neue Version und das Fenster **Was ist
+neu?** nach einem Update sieht sie nie; was sich geändert hat, steht unter dem Menü bei **Alle Änderungen**.
 
 ## Was die Rolle nicht sieht
 
