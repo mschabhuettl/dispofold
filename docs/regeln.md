@@ -1267,14 +1267,15 @@ alle in einer Gruppe stehen, gilt nichts davon, und der Monat wird geplant wie b
   ein Startwert, gemessen nur an erfundenen Daten. Die gewohnte Verteilung der Bereiche (`shiftMix`) wirkt dagegen, wo
   die Historie anders war als die Reihenfolge.
 - **Streng** (`HARD`), Regel `areaPriorityFirst`: je Dienstminute und je Gruppe vor der Person, mal 20000, für 10 Stunden
-  also 12 Millionen je Gruppe. Das ist mehr als jede andere Qualitätsregel an einem Dienst ausmacht und weniger als
+  also 12 Millionen je Gruppe. Das ist mehr, als jede andere Qualitätsregel mit ihrem Standardgewicht an einem Dienst ausmacht und weniger als
   eine ungedeckte Minute (`demand`) oder ein Regelverstoß: Der Vorrang erzeugt nie einen Verstoß, und wo niemand weiter
   vorne den Dienst nehmen darf, bekommt ihn die nächste Gruppe. Er steht bei der Qualität und nicht bei den
   Regelverstößen, weil sonst eine Stelle eher leer bliebe, als an die Nächste zu gehen.
 - Nach der Suche gehen in strengen Bereichen Dienste, die noch bei einer späteren Gruppe liegen, an die beste freie
   Person weiter vorne, solange der Plan dadurch besser wird (gleicher Tag, gleiche Schicht, ohne neuen Regelverstoß).
   Dieser Schritt läuft vor und nach dem Auffüllen des Solls; danach nur noch für Dienste, die der Mindestbedarf
-  braucht. Ein Dienst über dem Mindestbedarf, den jemand weit unter dem Soll dabei bekommen hat, bleibt.
+  braucht. Wurde die Planung gestoppt oder endete sie am Zeitlimit, bekommt er je Durchgang höchstens 30 Sekunden.
+  Ein Dienst über dem Mindestbedarf, den jemand weit unter dem Soll dabei bekommen hat, bleibt.
 
 **Folgen von streng.** Die Ersten bekommen Dienste bis an ihre Obergrenze im Monat (Soll plus 10 %, Ruhezeiten,
 Wochenstunden), die Letzten bleiben deutlich unter dem Soll. Wünsche, Blöcke, Wochenenden und gewohnte Schichten gehen

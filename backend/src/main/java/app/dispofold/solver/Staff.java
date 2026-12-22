@@ -14,6 +14,9 @@ public final class Staff {
     /** Not in the night comparison: the person never does nights (no night shift, restrictions, family rules). */
     public static final String NIGHTS_NEVER = "NEVER";
 
+    /** The share of the last group in the rule areaPriority, in hundredths of a percent. */
+    public static final int LAST_GROUP = 10_000;
+
     /** Fairness loads are counts per {@value #FAIR_DAYS} available days of a 40 h person, in thousandths. */
     public static final double FAIR_DAYS = 30;
 
@@ -294,7 +297,7 @@ public final class Staff {
         this.rareLengths = rare;
     }
 
-    /** Rule areaPriority: 0 (first group, or no order that counts as a preference) to 100 (last group of the area). */
+    /** Rule areaPriority: 0 (first group, or no preferred order) to {@link #LAST_GROUP} (last group of the area). */
     public int orderShare(String areaId) {
         return orderShares.getOrDefault(areaId, 0);
     }

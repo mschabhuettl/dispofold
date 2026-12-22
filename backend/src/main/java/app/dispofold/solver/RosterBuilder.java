@@ -373,7 +373,7 @@ public final class RosterBuilder {
                 if (a.priorityMode() == PriorityMode.HARD) {
                     strict.put(a.id(), group);
                 } else {
-                    shares.put(a.id(), 100 * group / (groups.size() - 1));
+                    shares.put(a.id(), Staff.LAST_GROUP * group / (groups.size() - 1));
                 }
             }
         }

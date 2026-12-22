@@ -204,8 +204,8 @@ public class ImportResource {
         JsonNode corrections = checkedApplied(applied);
         synchronized (Store.DATASET_LOCK) {
             Dataset checked = validated(dataset).dataset();
-            Dataset raw = withUsualLengths(withCredits(withExcluded(withOrders(checked), corrections,
-                    leftForClosed(checked))));
+            Dataset raw = withUsualLengths(withCredits(withOrders(withExcluded(checked, corrections,
+                    leftForClosed(checked)), checked)));
             if (raw != checked) {
                 validated(raw);
             }
@@ -327,8 +327,9 @@ public class ImportResource {
     private ImportSummary replaceLocked(DatasetValidator.Result checked, JsonNode applied, boolean replace,
             boolean keep, boolean upload, Set<String> demandFromSource) {
         Set<String> forClosed = upload ? leftForClosed(checked.dataset()) : Set.of();
-        Dataset retained = withUsualLengths(withCredits(upload
-                ? withExcluded(withOrders(checked.dataset()), applied, forClosed) : withOrders(checked.dataset())));
+        Dataset file = checked.dataset();
+        Dataset retained = withUsualLengths(withCredits(
+                withOrders(upload ? withExcluded(file, applied, forClosed) : file, file)));
         DatasetValidator.Result result = retained == checked.dataset() ? checked : validated(retained);
         Kept kept = keep ? kept(result.dataset(), demandFromSource) : null;
         // Asked only for a valid file: an invalid one is rejected anyway.
@@ -337,8 +338,10 @@ public class ImportResource {
                     "Die Stammdaten wurden seit dem letzten Import in Dispofold geändert");
         }
         Dataset raw = result.dataset();
+        // the orders again: a kept area of a person the file does not have brings the place in it back
         DatasetValidator.Result merged = kept == null || kept.changes().isEmpty() ? result
-                : validated(carryStates(store.dataset().orElse(null), Corrections.apply(kept.changes(), raw)));
+                : validated(withOrders(carryStates(store.dataset().orElse(null),
+                        Corrections.apply(kept.changes(), raw)), file));
         ImportSummary s = saveChecked(raw, merged, kept, applied, forClosed);
         if (forClosed.isEmpty()) {
             return s;
@@ -646,13 +649,20 @@ public class ImportResource {
 
     /**
      * The orders of the areas set in Dispofold (Person#areaPriority, Area#priorityMode), taken over like the usual
-     * lengths, unless the import brings an order of its own (a dataset exported from Dispofold): then only that one.
-     * Before the people kept without the file are added, who bring theirs along.
+     * lengths, unless the file brings an order of its own (a dataset exported from Dispofold): then only that one,
+     * without the places of people kept without the file.
      */
-    private Dataset withOrders(Dataset raw) {
+    private Dataset withOrders(Dataset raw, Dataset file) {
         Dataset current = store.dataset().orElse(null);
-        if (current == null || raw.people() == null || raw.areas() == null || ordered(raw) || !ordered(current)) {
+        if (current == null || raw.people() == null || raw.areas() == null || !ordered(current)) {
             return raw;
+        }
+        if (ordered(file)) {
+            Set<String> own = list(file.people()).stream().map(Person::id).collect(Collectors.toSet());
+            return new Dataset(raw.format(), raw.version(), raw.source(), raw.areas(), raw.shifts(), raw.demand(),
+                    raw.holidays(), raw.absenceTypes(), raw.people().stream()
+                            .map(p -> own.contains(p.id()) ? p : p.withAreaPriority(null)).toList(),
+                    raw.restrictions(), raw.history(), raw.periods());
         }
         Map<String, Map<String, Integer>> places = new HashMap<>();
         list(current.people()).stream().filter(p -> p.areaPriority() != null)

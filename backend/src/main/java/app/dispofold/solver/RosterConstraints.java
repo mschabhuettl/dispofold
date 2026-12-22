@@ -716,7 +716,8 @@ public class RosterConstraints implements ConstraintProvider {
     Constraint areaPriority(ConstraintFactory f) {
         return monthWork(f)
                 .filter(c -> c.getStaff().orderShare(c.getAreaId()) > 0)
-                .penalize(SOFT, c -> (long) c.getStaff().orderShare(c.getAreaId()) * c.getDurationMinutes() / 60)
+                .penalize(SOFT, c -> (long) c.getStaff().orderShare(c.getAreaId()) * c.getDurationMinutes()
+                        / (60 * Staff.LAST_GROUP / 100))
                 .justifyWith((c, s) -> hit(c, "shiftId", c.getShift().getId(), "areaId", c.getAreaId()))
                 .asConstraint(ConstraintCatalog.AREA_PRIORITY);
     }

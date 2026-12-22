@@ -250,6 +250,24 @@ class AreaPriorityPlanTest {
     }
 
     @Test
+    void strictlyFixedDutiesAndTheDutiesBeforeFillingGapsStay() throws Exception {
+        Map<String, Integer> places = Map.of("P1", 1, "P2", 2, "P3", 3, "P4", 4);
+        PlanningInput fixed = order(input(people(4, "AN"), List.of(), List.of(new FixedAssignment("P4",
+                MONTH.atDay(5), "AN-1"))), "AN", PriorityMode.HARD, places);
+        assertThat(on(solved(fixed), "AN", 5)).containsExactly("P4");
+
+        PlanningInput open = order(input(people(4, "AN"), List.of(), List.of()), "AN", PriorityMode.HARD, places);
+        PlanningInput before = TimefoldPlanningFacadeTest.withAssignments(open,
+                List.of(new PlanAssignment("P4", MONTH.atDay(5), "AN-1", false, false)));
+        SolveProgress gaps = TimefoldPlanningFacadeTest.solve(new TimefoldPlanningFacade(), before,
+                new SolveOptions(1, 600, 0, 60_000, true));
+        PlanningInput filled = TimefoldPlanningFacadeTest.withAssignments(open, gaps.assignments());
+        assertThat(gaps.hardViolations()).isZero();
+        assertThat(on(filled, "AN", 5)).containsExactly("P4");
+        assertThat(duties(filled, "P1", "AN")).as("%s", all(filled, "AN")).isGreaterThanOrEqualTo(12);
+    }
+
+    @Test
     void onePlaceForEverybodyIsNoOrder() throws Exception {
         PlanningInput input = input(people(4, "AN"), List.of(), List.of());
         PlanningInput same = order(input, "AN", PriorityMode.HARD, Map.of("P1", 1, "P2", 1, "P3", 1, "P4", 1));

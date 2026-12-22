@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 
 import ai.timefold.solver.core.api.score.HardMediumSoftScore;
 import ai.timefold.solver.core.impl.score.director.AbstractScoreDirector;
@@ -17,7 +18,7 @@ import ai.timefold.solver.core.preview.api.move.builtin.Moves;
  * change per duty when it makes the score better, round after round until none does. The search ends at its limit and
  * may leave such a duty; the rule weighs more than the other quality rules, so what stays with the later group would
  * break a hard rule for everybody before it, or open a gap. Never makes the hard or the medium score worse.
- * Deterministic; without a strict order the plan stays untouched.
+ * Deterministic without a time limit; without a strict order the plan stays untouched.
  */
 final class StrictOrder {
 
@@ -29,8 +30,9 @@ final class StrictOrder {
      *
      * @param neededOnly only duties the minimum needs, so that one given to somebody under their target (TargetFill)
      *        stays there
+     * @param late asked before each duty: the time is up, the plan stays as it is then
      */
-    static int apply(Roster roster, ScoreExplainer explainer, boolean neededOnly) {
+    static int apply(Roster roster, ScoreExplainer explainer, boolean neededOnly, BooleanSupplier late) {
         if (roster.getCells().stream().noneMatch(StrictOrder::behind)) {
             return 0;
         }
@@ -47,6 +49,10 @@ final class StrictOrder {
             for (boolean taken = true; taken; ) {
                 taken = false;
                 for (DutyCell c : roster.getCells()) {
+                    if (late.getAsBoolean()) {
+                        taken = false;
+                        break;
+                    }
                     if (!behind(c) || neededOnly && director.executeTemporaryMove(
                             Moves.change(MergeMoves.SHIFT, c, null), false).raw().mediumScore() >= score.mediumScore()) {
                         continue;
