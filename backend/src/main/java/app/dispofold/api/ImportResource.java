@@ -48,6 +48,7 @@ import app.dispofold.model.Period;
 import app.dispofold.model.Person;
 import app.dispofold.model.Plan;
 import app.dispofold.model.PlanAssignment;
+import app.dispofold.model.PriorityMode;
 import app.dispofold.model.PlanStatus;
 import app.dispofold.model.Restriction;
 import app.dispofold.model.ShiftMix;
@@ -203,7 +204,8 @@ public class ImportResource {
         JsonNode corrections = checkedApplied(applied);
         synchronized (Store.DATASET_LOCK) {
             Dataset checked = validated(dataset).dataset();
-            Dataset raw = withUsualLengths(withCredits(withExcluded(checked, corrections, leftForClosed(checked))));
+            Dataset raw = withUsualLengths(withCredits(withExcluded(withOrders(checked), corrections,
+                    leftForClosed(checked))));
             if (raw != checked) {
                 validated(raw);
             }
@@ -325,8 +327,8 @@ public class ImportResource {
     private ImportSummary replaceLocked(DatasetValidator.Result checked, JsonNode applied, boolean replace,
             boolean keep, boolean upload, Set<String> demandFromSource) {
         Set<String> forClosed = upload ? leftForClosed(checked.dataset()) : Set.of();
-        Dataset retained = withUsualLengths(withCredits(upload ? withExcluded(checked.dataset(), applied, forClosed)
-                : checked.dataset()));
+        Dataset retained = withUsualLengths(withCredits(upload
+                ? withExcluded(withOrders(checked.dataset()), applied, forClosed) : withOrders(checked.dataset())));
         DatasetValidator.Result result = retained == checked.dataset() ? checked : validated(retained);
         Kept kept = keep ? kept(result.dataset(), demandFromSource) : null;
         // Asked only for a valid file: an invalid one is rejected anyway.
@@ -640,6 +642,34 @@ public class ImportResource {
                 .toList();
         return new Dataset(raw.format(), raw.version(), raw.source(), raw.areas(), raw.shifts(), raw.demand(),
                 raw.holidays(), raw.absenceTypes(), people, raw.restrictions(), raw.history(), raw.periods());
+    }
+
+    /**
+     * The orders of the areas set in Dispofold (Person#areaPriority, Area#priorityMode), taken over like the usual
+     * lengths, unless the import brings an order of its own (a dataset exported from Dispofold): then only that one.
+     * Before the people kept without the file are added, who bring theirs along.
+     */
+    private Dataset withOrders(Dataset raw) {
+        Dataset current = store.dataset().orElse(null);
+        if (current == null || raw.people() == null || raw.areas() == null || ordered(raw) || !ordered(current)) {
+            return raw;
+        }
+        Map<String, Map<String, Integer>> places = new HashMap<>();
+        list(current.people()).stream().filter(p -> p.areaPriority() != null)
+                .forEach(p -> places.put(p.id(), p.areaPriority()));
+        Map<String, PriorityMode> modes = new HashMap<>();
+        list(current.areas()).stream().filter(a -> a.priorityMode() != null)
+                .forEach(a -> modes.put(a.id(), a.priorityMode()));
+        return new Dataset(raw.format(), raw.version(), raw.source(),
+                raw.areas().stream().map(a -> a.withPriorityMode(modes.get(a.id()))).toList(), raw.shifts(),
+                raw.demand(), raw.holidays(), raw.absenceTypes(),
+                raw.people().stream().map(p -> p.withAreaPriority(places.get(p.id()))).toList(), raw.restrictions(),
+                raw.history(), raw.periods());
+    }
+
+    private static boolean ordered(Dataset d) {
+        return list(d.people()).stream().anyMatch(p -> p.areaPriority() != null)
+                || list(d.areas()).stream().anyMatch(a -> a.priorityMode() != null);
     }
 
     /** The master data of a dataset: without periods. */

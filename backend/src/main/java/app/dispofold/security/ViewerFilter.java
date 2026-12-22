@@ -99,8 +99,12 @@ public class ViewerFilter implements ContainerResponseFilter {
             ((ObjectNode) p).remove("areaSources"); // group names and duty counts of the history
             ((ObjectNode) p).remove("dutyHistory"); // the usual distribution behind the usual mix
             ((ObjectNode) p).remove("usualLengths"); // like the usual mix
+            ((ObjectNode) p).remove("areaPriority"); // the order of the people of an area: a ranking of colleagues
             ((ObjectNode) p).remove("areaStates"); // "nur von Hand" or "nie" in an area: restrictions
             blank(p, PERSON_BALANCES);
+        }
+        for (JsonNode a : d.path("areas")) {
+            ((ObjectNode) a).remove("priorityMode"); // with the order itself
         }
         empty(d, "restrictions");
         for (JsonNode h : d.path("history")) {

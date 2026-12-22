@@ -38,7 +38,11 @@
       "properties": {
         "id": { "$ref": "#/$defs/id" },
         "name": { "$ref": "#/$defs/stringOrNull" },
-        "color": { "$ref": "#/$defs/stringOrNull" }
+        "color": { "$ref": "#/$defs/stringOrNull" },
+        "priorityMode": {
+          "description": "How the order of the area's people (areaPriority) counts, set in Dispofold: SOFT, also when missing, or HARD.",
+          "enum": ["SOFT", "HARD", null]
+        }
       }
     },
     "shift": {
@@ -140,6 +144,11 @@
           "type": ["array", "null"],
           "items": { "enum": [0, 8, 10, 12] },
           "uniqueItems": true
+        },
+        "areaPriority": {
+          "description": "The person's place in the order of an area per area id, set in Dispofold: 1 is planned first, the same number is one group.",
+          "type": ["object", "null"],
+          "additionalProperties": { "type": "integer", "minimum": 1 }
         }
       }
     },
