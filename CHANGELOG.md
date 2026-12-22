@@ -3,7 +3,7 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
-## Unveröffentlicht
+## 0.60.0 (2026-12-22)
 
 **Was ist neu nach einem Update.** Nach einem Update zeigt Dispofold der Planung beim ersten Öffnen ein Fenster **Was
 ist neu?** mit einigen kurzen Punkten je Version, seit der zuletzt gesehenen, die neueste zuerst, einmal je Version. Wer

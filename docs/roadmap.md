@@ -113,9 +113,12 @@ One or two lines per version; the details are in the
 - **0.59.0** The import extension derives the minimum staffing per post, a rarely worked shift is only set by hand,
   hours outside the demand cost, a person can have usual shift lengths, and the Windows setup installs WebView2 silently.
 
-## Next release (0.60.0)
+- **0.60.0** After an update the program shows what is new, once per version and switchable, and the full list of
+  changes is built into the program and readable without internet.
 
-Nothing is planned for it yet; the [milestone 0.60.0](https://github.com/mschabhuettl/dispofold/milestone/15) collects
+## Next release (0.61.0)
+
+Nothing is planned for it yet; the [milestone 0.61.0](https://github.com/mschabhuettl/dispofold/milestone/16) collects
 what goes in.
 
 ## 1.0
