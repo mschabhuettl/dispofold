@@ -728,15 +728,21 @@ jobs:
             -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "$work\install.ps1"
           $out = (Get-Content -Raw "$work\install.out", "$work\install.err" -ErrorAction SilentlyContinue) -join ''
           Write-Host $out
-          # the hive may already be unloaded; then read the user's registry file
-          $reg = Registered @($userKey)
-          if (-not $reg) {
-            $prof = (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\$sid").ProfileImagePath
-            reg load "HKU\dfnowv" "$prof\NTUSER.DAT" 2>&1 | Out-Null
-            $reg = Registered @("Registry::HKEY_USERS\dfnowv\SOFTWARE\Microsoft\EdgeUpdate\Clients\$id")
-            [gc]::Collect(); reg unload "HKU\dfnowv" 2>&1 | Out-Null
+          # the hive may already be unloaded; then read the user's registry file. Windows loads and unloads the hive of
+          # a user whose process has ended on its own time, so neither place may show the key for a moment: look again
+          # for up to a minute before the registration counts as missing
+          for ($try = 1; $try -le 15; $try++) {
+            $reg = Registered @($userKey)
+            if (-not $reg) {
+              $prof = (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\$sid").ProfileImagePath
+              reg load "HKU\dfnowv" "$prof\NTUSER.DAT" 2>&1 | Out-Null
+              $reg = Registered @("Registry::HKEY_USERS\dfnowv\SOFTWARE\Microsoft\EdgeUpdate\Clients\$id")
+              [gc]::Collect(); reg unload "HKU\dfnowv" 2>&1 | Out-Null
+            }
+            if ($reg) { break }
+            Start-Sleep 4
           }
-          "WebView2 registered now (machine or the user's): [$reg]"
+          "WebView2 registered now (machine or the user's, look $try): [$reg]"
           if ($out -notmatch 'setup exit code 0' -or $out -notmatch 'program: True' -or -not $reg) { $fails += 'standard user' }
 
           Write-Host '--- the bootstrapper fails (as without a connection), as an administrator'
