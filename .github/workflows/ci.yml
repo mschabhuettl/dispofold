@@ -717,6 +717,9 @@ jobs:
           $p = Start-Process C:\dfnowv\setup.exe -ArgumentList '/S' -Wait -PassThru
           "setup exit code $($p.ExitCode)"
           "program: $(Test-Path "$env:LOCALAPPDATA\Dispofold\dispofold.exe")"
+          # read here, in the user's own process: from outside, the hive of the ended process is loaded and unloaded by
+          # Windows on its own time, and for a moment neither it nor its file shows the key
+          "own registration: [$((Get-ItemProperty 'HKCU:\SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' -ErrorAction SilentlyContinue).pv)]"
           '@
           # the user's hive is loaded while its process runs (-LoadUserProfile); a first run creates the profile
           $p = Start-Process powershell.exe -Credential $cred -LoadUserProfile -WorkingDirectory $work -Wait -PassThru `
@@ -728,15 +731,8 @@ jobs:
             -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "$work\install.ps1"
           $out = (Get-Content -Raw "$work\install.out", "$work\install.err" -ErrorAction SilentlyContinue) -join ''
           Write-Host $out
-          # the hive may already be unloaded; then read the user's registry file
-          $reg = Registered @($userKey)
-          if (-not $reg) {
-            $prof = (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\$sid").ProfileImagePath
-            reg load "HKU\dfnowv" "$prof\NTUSER.DAT" 2>&1 | Out-Null
-            $reg = Registered @("Registry::HKEY_USERS\dfnowv\SOFTWARE\Microsoft\EdgeUpdate\Clients\$id")
-            [gc]::Collect(); reg unload "HKU\dfnowv" 2>&1 | Out-Null
-          }
-          "WebView2 registered now (machine or the user's): [$reg]"
+          $reg = $out -match 'own registration: \[\d'
+          "WebView2 registered by the standard user: $reg"
           if ($out -notmatch 'setup exit code 0' -or $out -notmatch 'program: True' -or -not $reg) { $fails += 'standard user' }
 
           Write-Host '--- the bootstrapper fails (as without a connection), as an administrator'
