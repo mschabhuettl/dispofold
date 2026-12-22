@@ -58,14 +58,10 @@ Auf GitHub unter **Settings**, **Secrets and variables**, **Actions**:
    noch nicht gibt (Sichtbarkeit nach der Einstellung des Kontos, gebraucht wird öffentlich; der Job `dockerhub`
    prüft das). Ohne die Variable läuft das Release ohne Docker Hub.
 
-   **Nach dem ersten erfolgreichen Lauf mit Docker Hub** (Jobs `dockerhub*` grün, Images unter
-   `docker.io/<namespace>` ohne Anmeldung ladbar) die Doku nachziehen; bis dahin nennt sie nur `ghcr.io`:
-   - `docs/betrieb.md`: Tabelle der Auslieferungen (Zeile „Server (Docker)“), Variable `REGISTRY` in der Tabelle der
-     Einstellungen und „Erstinstallation aus der Registry“ (Text und Kommentar im Befehl), jeweils mit
-     `docker.io/<namespace>` und „ab Version X.Y.Z“. Der Text auf Docker Hub folgt beim nächsten Release, das
-     `latest` setzt.
-   - `.env.example`: Kommentar über `REGISTRY`.
-   - README und Anleitung: Liste der Bezugswege.
+   Seit 0.59.0 läuft der Weg (Jobs `dockerhub*` grün, Images unter `docker.io/mschabhuettl` ohne Anmeldung
+   ladbar), und die Doku nennt ihn: `docs/betrieb.md` (Zeile „Server (Docker)“, Variable `REGISTRY`, „Erstinstallation
+   aus der Registry“), `.env.example` und README. Der Text auf Docker Hub folgt beim nächsten Release, das `latest`
+   setzt.
 10. Für den Snap Store (siehe [Snap](#snap)) die Variable `SNAP_PUBLISH` = `edge` oder `candidate` und das Secret
     `SNAPCRAFT_STORE_CREDENTIALS`. Ohne die Variable lädt das Release nichts in den Store; die Snap-Dateien hängen
     trotzdem am Release.
@@ -179,9 +175,8 @@ Releases. Ein Tag auf einem anderen Zweig als `main` (Patch einer älteren Minor
 mit den Paketquellen enthalten, sonst sind apt- und rpm-Quelle danach für alle weg (siehe
 [Paketquellen](#paketquellen), „Patch-Release von einem Zweig“).
 
-Bekannte Lücke, bis ein Release mit Snap einmal durchgelaufen ist: `snap-store` lässt sich ohne Tag nicht
-ausprobieren (`desktop-snap` mit den debs des Laufs und `snap-upload` zeigt der [Probelauf](#probelauf)). Den Lauf bei
-diesem Job beobachten (siehe [Snap](#snap)).
+`snap-store` lässt sich ohne Tag nicht ausprobieren (`desktop-snap` mit den debs des Laufs und `snap-upload` zeigt der
+[Probelauf](#probelauf)). Mit 0.59.0 ist er das erste Mal durchgelaufen (siehe [Snap](#snap)).
 
 Der Release-Workflow macht dann:
 
@@ -453,10 +448,10 @@ keine automatische Verbindung von `removable-media`.
 hochgeladen ist; fehlt eine Architektur, den Job neu starten. Sind beide da, aber nicht beide freigegeben:
 `snapcraft release dispofold <Revision> <Kanal>` für die fehlende.
 
-**Ungeprüft:** Wie `snap-store` die Revisionen ausliest, ist nie gegen eine echte Ausgabe des Store gelaufen: die
-vierte Spalte (Version) aus `snapcraft revisions dispofold --arch <arch>` und die Nummer aus der Zeile
-`Revision <N> created for 'dispofold'` von `snapcraft upload`. Beides folgt dem Quelltext von snapcraft 9.3.0. Beim
-ersten echten Upload den Lauf beobachten; findet der Job keine Revision, bricht er ab, bevor er etwas freigibt.
+**Geprüft mit 0.59.0:** Wie `snap-store` die Revisionen ausliest (die vierte Spalte, Version, aus `snapcraft
+revisions dispofold --arch <arch>` und die Nummer aus der Zeile `Revision <N> created for 'dispofold'` von `snapcraft
+upload`), lief beim ersten echten Upload durch: beide Revisionen waren danach im Kanal `edge`. Findet der Job keine
+Revision, bricht er ab, bevor er etwas freigibt.
 
 **Probelauf:** Die debs als Artefakte `deb-amd64`/`deb-arm64` an `snap.yml` (`release: true`), `snap-upload` in
 den Entwurf und `snap-missing` zeigt der [Probelauf](#probelauf), `snap-store` nur ein Release. Jeder Lauf auf einem Branch prüft nur den Bau aus dem deb des letzten Release, die Installation und
@@ -464,9 +459,9 @@ den Selbsttest; `snap-channel.sh` prüft die CI mit `test-snap-channel.sh`. Beim
 den Snap-Jobs beobachten. Scheitern sie, erscheint das Release trotzdem,
 ohne Snaps (siehe oben). Die Lücke steht auch am Anfang von [Release](#release).
 
-**Nach der ersten Veröffentlichung im Store** die Doku nachziehen: in `docs/snap.md` und `docs/betrieb.md` (Abschnitt
-„Linux: Snap“) `sudo snap install dispofold` als Weg nennen, mit Kanal und „ab Version X.Y.Z“; README und Anleitung:
-Liste der Bezugswege.
+Seit 0.59.0 steht der Snap im Kanal `edge` des Stores, und `docs/snap.md`, `docs/betrieb.md` (Abschnitt „Linux: Snap“)
+und README nennen `sudo snap install dispofold --edge`. `stable` setzt man von Hand mit `snapcraft release dispofold
+<Revision> stable` nach einem Test auf einem echten System; danach die Doku von `--edge` auf den Namen allein ändern.
 
 ## Flatpak-Repository
 

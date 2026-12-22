@@ -9,7 +9,7 @@ der Download braucht kein GitHub-Konto.
 
 | Auslieferung | Dateien im Release | Für | Daten |
 |---|---|---|---|
-| Server (Docker) | `dispofold-<version>-images.tar.gz` (amd64) oder `dispofold-<version>-images-arm64.tar.gz` (arm64), `docker-compose.yml`, `env.example`; Images für beide Plattformen auch in der Registry `ghcr.io/mschabhuettl` | mehrere Planerinnen und Planer im Netz | PostgreSQL im Docker-Volume |
+| Server (Docker) | `dispofold-<version>-images.tar.gz` (amd64) oder `dispofold-<version>-images-arm64.tar.gz` (arm64), `docker-compose.yml`, `env.example`; Images für beide Plattformen auch in den Registries `ghcr.io/mschabhuettl` und (ab 0.59.0) `docker.io/mschabhuettl` | mehrere Planerinnen und Planer im Netz | PostgreSQL im Docker-Volume |
 | Windows-Setup | `Dispofold-<version>-windows-setup.exe` | ein Arbeitsplatz, ohne Adminrechte | verschlüsselte Datei im Benutzerprofil |
 | Windows portabel | `Dispofold-<version>-windows-portable.zip` | ohne Installation | verschlüsselte Datei im Ordner `daten\` neben dem Programm |
 | Linux (x86_64) | `Dispofold-<version>-linux-amd64.deb`, `Dispofold-<version>-linux-x86_64.rpm` | ein Arbeitsplatz | verschlüsselte Datei im Benutzerordner |
@@ -81,7 +81,7 @@ die Werte selbst wählen wie oben.
 
 | Variable | Standard | Bedeutung |
 |---|---|---|
-| `REGISTRY` | `dispofold.invalid` | Herkunft der Images: `dispofold.invalid` für Images aus dem Archiv (ein Name, den es im Netz nicht gibt, damit Docker nie versehentlich fremde Images lädt), sonst `ghcr.io/mschabhuettl` |
+| `REGISTRY` | `dispofold.invalid` | Herkunft der Images: `dispofold.invalid` für Images aus dem Archiv (ein Name, den es im Netz nicht gibt, damit Docker nie versehentlich fremde Images lädt), sonst `ghcr.io/mschabhuettl` oder (ab 0.59.0) `docker.io/mschabhuettl` |
 | `TAG` | (Pflicht) | Version der Images, z. B. `1.0.0` |
 | `POSTGRES_IMAGE` | `postgres:17-alpine@sha256:...` | Datenbank-Image; die `env.example` des Releases setzt es auf das Image aus dem Archiv, bei Installation aus der Registry leer lassen |
 | `HTTP_PORT` | `8080` | Port der Oberfläche am Server |
@@ -125,8 +125,9 @@ Docker muss dann nichts nachladen.
 
 ### Erstinstallation aus der Registry
 
-Die Images liegen öffentlich in der GitHub Container Registry unter `ghcr.io/mschabhuettl`; `docker compose pull`
-braucht keine Anmeldung. Ohne Zugang zum Internet bleibt die Installation mit dem Archiv.
+Die Images liegen öffentlich in der GitHub Container Registry unter `ghcr.io/mschabhuettl` und ab 0.59.0 auch auf
+Docker Hub unter `docker.io/mschabhuettl` (`dispofold-backend`, `dispofold-frontend`); `docker compose pull` braucht
+bei beiden keine Anmeldung. Für Docker Hub `REGISTRY=docker.io/mschabhuettl` setzen. Ohne Zugang zum Internet bleibt die Installation mit dem Archiv.
 
 ```bash
 cd /srv/dispofold
@@ -744,7 +745,8 @@ AlmaLinux und Rocky Linux 9 startet es nicht (dort das Flatpak nehmen).
 ### Linux: Snap
 
 - **Installieren:** `sudo snap install --dangerous ./dispofold_<version>_amd64.snap` (ARM: `_arm64.snap`), nach der
-  Prüfung mit `dispofold-<version>-snap-SHA256SUMS.txt`. Aus dem Snap Store gibt es Dispofold noch nicht. Die Basis
+  Prüfung mit `dispofold-<version>-snap-SHA256SUMS.txt`. Aus dem Snap Store: `sudo snap install dispofold --edge`
+  (ab 0.59.0, bisher nur im Kanal `edge`, `stable` folgt nach einem Test auf einem echten System). Die Basis
   `core24` und die Laufzeiten `gnome-46-2404`, `mesa-2404` und `gtk-common-themes` lädt snapd auch dann aus dem
   Store; ohne Netz siehe [Snap](snap.md#installieren).
 - **Oberfläche:** immer das Programmfenster, auch ohne Grafikbeschleunigung und mit `--browser`.

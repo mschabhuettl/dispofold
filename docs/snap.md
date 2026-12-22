@@ -7,8 +7,14 @@ arm64. Er enthält dasselbe Programm wie das deb des Release und ist rund 100 MB
 
 ## Installieren
 
-**Aus dem Snap Store:** noch nicht. Bis zur ersten Veröffentlichung dort gibt es den Snap nur als Datei im Release
-(ab der ersten Version mit Snap).
+**Aus dem Snap Store:** ab 0.59.0 im Kanal `edge`:
+
+```sh
+sudo snap install dispofold --edge
+```
+
+Der Kanal `stable` folgt nach einem Test auf einem echten System; bis dahin gibt es nur `edge` (und die Datei im
+Release). snapd hält einen so installierten Snap von selbst aktuell.
 
 **Aus der Datei des Release:**
 
