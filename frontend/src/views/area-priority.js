@@ -33,8 +33,10 @@ export function priorityForm({ dataset, area, kept = null, buttons, problems, on
       return h('tr', { 'data-person': p.id },
         h('td', {}, h('input', { type: 'number', min: 1, step: 1, value: places.get(p.id) ?? '', style: { width: '5rem' }, 'data-control': 'place', 'aria-label': t('areaPriority.placeOf', { name }),
           onchange: (e) => {
+            // the rows stay where they are and the numbers as typed, so that several can be typed one after the other
             const n = Number(e.target.value);
-            change(tidy(new Map(places).set(p.id, e.target.value === '' || !(n >= 1) ? null : Math.round(n))), p, 'place');
+            places = new Map(places).set(p.id, n >= 1 ? Math.round(n) : null);
+            say(p);
           } })),
         h('td', {}, step(-1, 'up', t('areaPriority.up', { name }), '↑'), ' ', step(1, 'down', t('areaPriority.down', { name }), '↓')),
         h('td', {}, name),
@@ -45,6 +47,9 @@ export function priorityForm({ dataset, area, kept = null, buttons, problems, on
   function change(next, p, control) {
     places = next;
     draw({ id: p.id, control });
+    say(p);
+  }
+  function say(p) {
     status.textContent = `${personName(p)}: ${placeText(p.id)}`;
   }
   const fill = (next, text) => {

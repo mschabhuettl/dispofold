@@ -618,6 +618,19 @@ try {
   const placed = proposed.filter(([, n]) => n);
   check('Vorrang: the proposal gives places from the history, sorted, nothing stored yet', placed.length > 0 && placed[0][1] === '1'
     && placed.every(([, n], i) => i === 0 || Number(n) >= Number(placed[i - 1][1])) && placeOf(await getDataset(page), middle, a1) === 2, JSON.stringify(proposed.slice(0, 3)));
+  // several places typed one after the other: the rows stay, Tab goes on to the arrows of the same person
+  await orderForm.locator('[data-priority-clear]').click();
+  const typed = (await listed()).slice(0, 3).map(([id]) => id);
+  for (const [i, id] of typed.entries()) {
+    await control(id, 'place').fill(String(3 - i));
+    await control(id, 'place').press('Tab');
+    check(`Vorrang: Tab after typing place ${3 - i} goes on`, await control(id, 'up').evaluate((b) => b === document.activeElement));
+  }
+  await orderForm.locator('button[type=submit]').click();
+  await orderForm.waitFor({ state: 'detached' });
+  const typedOrder = await getDataset(page);
+  check('Vorrang: places typed one after the other are saved as typed', JSON.stringify(typed.map((id) => placeOf(typedOrder, id, a1))) === '[3,2,1]', JSON.stringify(typed.map((id) => placeOf(typedOrder, id, a1))));
+  await page.locator(`[data-priority="${a1}"]`).click();
   await orderForm.locator('[data-priority-clear]').click();
   await orderForm.locator('button[type=submit]').click();
   await orderForm.waitFor({ state: 'detached' });

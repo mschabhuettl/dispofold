@@ -202,7 +202,7 @@ export async function render(root, ctx, params = []) {
           // someone else saved meanwhile: the own places on the newer data, to check and save again
           const previous = dataset;
           await reload();
-          if (dataset === previous) return undefined; // reading failed
+          if (dataset === previous) return openPriority(areaId, own); // reading failed (said by reload): nothing typed is lost
           if (!find('areas', areaId)) return toast(t('masterdata.conflict.gone'), true);
           openPriority(areaId, own);
           return showProblem(new Error(t('areaPriority.conflict')));

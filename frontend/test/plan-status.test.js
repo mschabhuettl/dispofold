@@ -120,6 +120,13 @@ test('a quality rule of no person gets no chip, whose list shows people', () => 
   assert.deepEqual(list.map((c) => c.id), ['blockLength']);
 });
 
+test('a strict order hides no other quality rule, neither its chip nor its share', () => {
+  const others = [{ id: 'blockLength', level: 'SOFT', score: -300000, matches: 8 }, { id: 'wishes', level: 'SOFT', score: -100000, matches: 5 }];
+  const all = [...others, { id: 'areaPriorityFirst', level: 'SOFT', score: -900000000, matches: 60 }];
+  assert.deepEqual(problemConstraints(all).map((c) => c.id), ['blockLength', 'wishes']);
+  assert.deepEqual(qualityShares(all).map((s) => [s.c.id, s.share]), [['blockLength', 75], ['wishes', 25]]);
+});
+
 test('the message at the end of a planning says when the time limit ended it before its moves', () => {
   assert.equal(finishedMessage({ timeLimitReached: false }), 'Planung beendet');
   assert.equal(finishedMessage({}), 'Planung beendet');
