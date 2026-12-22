@@ -29,6 +29,14 @@ class Sp5ComparisonTest {
         assertThat((List<?>) people.get("changed")).hasSize(1);
     }
 
+    @Test
+    void theOrderOfAnAreaSetInDispofoldIsNoDifferenceSinceEveryImportKeepsIt() {
+        Person run = new Person("P1", "A", "B", "AB", 40, List.of("AN"), 0, 0, List.of(), null, null, null, null);
+        Map<?, ?> people = (Map<?, ?>) Sp5Comparison.compare(new ObjectMapper().registerModule(new JavaTimeModule()),
+                "import", false, dataset(run.withAreaPriority(Map.of("AN", 2))), dataset(run), List.of()).get("people");
+        assertThat((List<?>) people.get("changed")).isEmpty();
+    }
+
     private static Dataset dataset(Person p) {
         return new Dataset("dispofold-dataset", 2, "test", List.of(), List.of(), List.of(), List.of(), List.of(),
                 List.of(p), List.of(), List.of(), List.of());
