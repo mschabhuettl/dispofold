@@ -1,8 +1,8 @@
 # Updates
 
 Neue Versionen von Dispofold erscheinen auf GitHub. Das Programm sagt Bescheid, wenn es eine gibt; einspielen muss
-man sie selbst: am Server die IT, am eigenen Rechner ein Klick. Was sich geändert hat, steht in den Notizen der
-Version.
+man sie selbst: am Server die IT, am eigenen Rechner ein Klick. Was sich geändert hat, zeigt Dispofold nach dem
+Update, siehe [Was ist neu](#was-ist-neu).
 
 ## Neue Version
 
@@ -46,12 +46,29 @@ noch nicht gespeichert ist, geht verloren.
 Ändern lässt sich das jederzeit unter
 [Updates im Programm am eigenen Rechner](#updates-im-programm-am-eigenen-rechner).
 
+## Was ist neu
+
+Nach einem Update zeigt Dispofold der Planung beim ersten Öffnen ein Fenster **Was ist neu?**: je Version ein paar
+kurze Punkte, was sich für die Arbeit ändert. Wurden Versionen übersprungen, stehen alle seit der zuletzt gesehenen da,
+die neueste zuerst. Ist das Fenster geschlossen, kommt es erst nach dem nächsten Update wieder. Bei einer neuen
+Installation erscheint nichts, und die Rolle **nur lesen** sieht das Fenster nie.
+
+- **Alle Änderungen** öffnet die vollständige Liste aller Versionen. Derselbe Link steht links unter dem Menü, auch für
+  die Rolle **nur lesen**. Die Liste ist im Programm enthalten und geht ohne Internet.
+- **Nach Updates nicht mehr anzeigen** schaltet das Fenster ab. Unter **Einstellungen**, **Updates** lässt es sich mit
+  **Nach einem Update zeigen, was neu ist** wieder einschalten, am Server wie im Programm am eigenen Rechner. Was in
+  der Zwischenzeit neu war, kommt dann nicht nach, es steht unter **Alle Änderungen**.
+
+Der Browser merkt sich je Anmeldung, welche Version zuletzt gesehen wurde und ob das Fenster aus ist. An einem anderen
+Rechner oder in einem anderen Browser beginnt das neu: Dort erscheint das Fenster erst nach dem nächsten Update. Ins
+Netz geht dabei nichts.
+
 ## Updates im Programm am eigenen Rechner
 
 ![Einstellungen, Updates, nummeriert](../screenshots/updates.png)
 
-Nur im Programm am eigenen Rechner gibt es unter **Einstellungen** den Reiter **Updates**. Oben steht die
-installierte Version.
+Unter **Einstellungen** steht im Reiter **Updates** oben die installierte Version. Am Server gibt es dort sonst nur
+noch **Was ist neu?**, im Programm am eigenen Rechner auch das Folgende.
 
 1. **Update-Quelle:** wo das Programm nach neuen Versionen sucht. Nach **Ja** beim ersten Start die Liste der
    Versionen auf GitHub, nach **Nein** leer. Möglich sind auch eine andere Adresse (http oder https) oder ein

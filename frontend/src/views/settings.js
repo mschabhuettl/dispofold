@@ -1,10 +1,12 @@
-// Einstellungen of the desktop program: edition and data folder; update source, check on start, check now, install,
-// update from a file.
+// Einstellungen → Updates. Everywhere: the version and whether to show what is new after an update. In the desktop
+// program also edition and data folder; update source, check on start, check now, install, update from a file.
 import { mayInstall, restartAndReload } from '../lib/desktop.js';
 import { append, guarded, h } from '../lib/dom.js';
 import { updateProblem } from '../lib/codes.js';
 import { info as help } from '../lib/info.js';
+import { browserStorage } from '../lib/planning-values.js';
 import { t } from '../lib/texts.js';
+import { setShown, shown } from '../lib/whats-new.js';
 
 const EDITIONS = {
   installer: () => t('settings.edition.installer'),
@@ -24,8 +26,26 @@ function installation(desktop) {
     h('p', {}, t('settings.dataDir'), ' ', h('code', { id: 'data-dir' }, desktop.dataDir)));
 }
 
+// what is new after an update: the switch of its dialog (stored at once, in this browser) and the full list
+function whatsNew(ctx) {
+  const user = ctx.me.username;
+  const box = h('input', { id: 'whats-new', type: 'checkbox', checked: shown(browserStorage(), user),
+    onchange: () => setShown(browserStorage(), user, box.checked) });
+  return h('section.section', { 'aria-labelledby': 'h-whats-new' }, h('h2', { id: 'h-whats-new' }, t('whatsNew.title')),
+    h('div.with-info', {}, h('label.check', {}, box, t('whatsNew.setting')), help(t('help.field.whatsNew'), t('whatsNew.setting'))),
+    h('p', {}, h('a', { href: '#/aenderungen' }, t('whatsNew.all'))));
+}
+
 export async function render(root, ctx) {
   const { api } = ctx;
+  if (!ctx.desktop) {
+    root.append(h('h1', {}, t('settings.title')),
+      h('div.settings', {},
+        h('section.section', { 'aria-labelledby': 'h-update' }, h('h2', { id: 'h-update' }, t('settings.updates')),
+          h('p', {}, t('settings.current', { version: ctx.version }))),
+        whatsNew(ctx)));
+    return;
+  }
   const desktop = await api.desktopInfo();
   let info = await api.desktopUpdate(false);
   if (info.flatpak || info.packageManager != null) {
@@ -38,6 +58,7 @@ export async function render(root, ctx) {
           h('p', {}, info.flatpak ? t('settings.flatpak') : t('settings.packageManager')),
           command && !info.flatpak ? h('p', {}, t('settings.packageManager.command')) : null,
           command ? h('pre', {}, command) : null),
+        whatsNew(ctx),
         installation(desktop)));
     return;
   }
@@ -115,6 +136,7 @@ export async function render(root, ctx) {
           if (!confirm(t('settings.file.confirm', { name: f.name }))) return undefined;
           return install(() => api.desktopUploadUpdate(f));
         })),
+      whatsNew(ctx),
       installation(desktop)));
   drawStatus();
 }

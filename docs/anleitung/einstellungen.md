@@ -1,7 +1,7 @@
 # Regeln einstellen
 
-**Einstellungen** hat die Reiter **Regeln**, im Programm am eigenen Rechner **Updates** (siehe [Updates](updates.md))
-und **Erweiterungen** (siehe [Erweiterungen](erweiterungen.md)); sie öffnet immer mit dem Reiter **Regeln**.
+**Einstellungen** hat die Reiter **Regeln**, **Updates** (siehe [Updates](updates.md)), **Erweiterungen** (siehe
+[Erweiterungen](erweiterungen.md)) und **Für Fachleute**; sie öffnet immer mit dem Reiter **Regeln**.
 **Stammdaten** ist ein eigener Menüpunkt (siehe [Bereiche, Schichten und Bedarf](stammdaten.md)). Übernehmen und
 Sicherungen stehen im Menü **Daten übernehmen**, die Monate unter **Ausgeben**, **Monate** (siehe [Daten und
 Korrekturdatei](daten.md)). Diese Seite beschreibt den Reiter **Regeln**: wonach die Planung einen Plan bewertet. Die

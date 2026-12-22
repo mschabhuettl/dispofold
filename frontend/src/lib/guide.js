@@ -40,13 +40,17 @@ export const allPages = () => [...PAGES, ...EXTRA_PAGES];
 /** Built from docs/anleitung/<page>.md by scripts/build.mjs, with its images next to it. */
 export const guideFile = (page) => `anleitung/${page}.html`;
 
+/** Built from CHANGELOG.md by scripts/build.mjs. */
+export const CHANGELOG_FILE = 'aenderungen.html';
+
 /** Section of the guide for each page of the program: "<page>" or "<page>#<anchor of a heading on it>". */
 export const SECTIONS = { plan: 'plan-bearbeiten', funktionen: 'plan-bearbeiten#plan-nach-funktion',
   ausgeben: 'plan-bearbeiten#ausgeben', zeitachse: 'plan-bearbeiten#bereichs-zeitachse',
   pruefen: 'planen#probleme', fairness: 'auswertungen#fairness',
   eingaben: 'eingaben', person: 'personen', bereiche: 'personen#bereiche-aller-personen', regeln: 'einstellungen', stammdaten: 'stammdaten', uebernehmen: 'daten#übernehmen', monate: 'daten#monate',
   'fachleute/planung': 'planen#eigene-planungswerte', 'fachleute/dateien': 'daten#dateien', 'fachleute/sicherung': 'sicherung',
-  einstellungen: 'updates#updates-im-programm-am-eigenen-rechner', erweiterungen: 'erweiterungen' };
+  einstellungen: 'updates#updates-im-programm-am-eigenen-rechner', erweiterungen: 'erweiterungen',
+  aenderungen: 'updates#was-ist-neu' };
 
 /** Anchor of a heading as on GitHub and on the site: lower case, punctuation removed, spaces to hyphens. */
 export function slug(text) {

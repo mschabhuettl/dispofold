@@ -2,8 +2,10 @@
 // the one this user saw last, once per version, in a dialog that can be switched off. Kept in this browser like the
 // other display choices, nothing leaves it: the version the browser started with, per login name the last version seen
 // and whether the dialog is off.
+import { h } from './dom.js';
 import { OLD_KEYS } from './menu-notice.js';
 import { isNewer, parseVersion } from './release.js';
+import { t } from './texts.js';
 
 const FROM = 'whats-new-from';
 const seenKey = (user) => `whats-new-seen:${user}`;
@@ -50,3 +52,32 @@ export function setShown(storage, user, on) {
 
 /** The language of an entry: English in an English browser if there is a text, else German like the interface. */
 export const languageOf = (browser, entry) => (/^en\b/i.test(browser ?? '') && entry.en?.length ? 'en' : 'de');
+
+/** The dialog with the highlights of these versions; closing it, however, marks this version as seen. */
+function whatsNewDialog(storage, user, version, versions, highlights) {
+  const off = h('input', { type: 'checkbox', onchange: () => setShown(storage, user, !off.checked) });
+  const close = h('button.btn.btn-primary', { type: 'button', onclick: () => dialog.close() }, t('whatsNew.close'));
+  const dialog = h('dialog.dialog.whats-new', { 'aria-labelledby': 'whats-new-title' },
+    h('h2', { id: 'whats-new-title' }, t('whatsNew.title')),
+    versions.length > 1 && h('p.muted', {}, t('whatsNew.several', { count: versions.length })),
+    h('div.whats-new-list', { tabindex: '0', role: 'group', 'aria-labelledby': 'whats-new-title' }, versions.map((v) => {
+      const lang = languageOf(navigator.language, highlights[v]);
+      return [h('h3', {}, t('whatsNew.version', { version: v })), h('ul', { lang }, highlights[v][lang].map((point) => h('li', {}, point)))];
+    })),
+    h('label.check', {}, off, t('whatsNew.off')),
+    h('div.toolbar', {}, close, h('a.btn.btn-secondary', { href: '#/aenderungen', onclick: () => dialog.close() }, t('whatsNew.all'))));
+  dialog.addEventListener('close', () => {
+    dialog.remove();
+    markSeen(storage, user, version);
+  });
+  document.body.append(dialog);
+  dialog.showModal();
+  close.focus();
+}
+
+/** After the login (planners): shows what is new since the version this user saw last, if anything and if wanted. */
+export function showWhatsNew(storage, user, version, highlights) {
+  const versions = shown(storage, user) ? unseen(storage, user, version, highlights) : [];
+  if (versions.length) whatsNewDialog(storage, user, version, versions, highlights);
+  else markSeen(storage, user, version);
+}

@@ -14,6 +14,7 @@ import { helpPages, pagePath, register, routes as pluginRoutes } from './lib/plu
 import { askForChecks, showReleaseNotice } from './lib/release.js';
 import { applyTexts, t } from './lib/texts.js';
 import { initThemeToggle } from './lib/theme.js';
+import { markStart, showWhatsNew } from './lib/whats-new.js';
 import * as roster from './views/roster.js';
 import * as timeline from './views/timeline.js';
 import * as functions from './views/functions.js';
@@ -30,8 +31,11 @@ import * as output from './views/output.js';
 import * as takeOver from './views/take-over.js';
 import * as settings from './views/settings.js';
 import * as guide from './views/guide.js';
+import * as changelog from './views/changelog.js';
 import { view as extensionsView } from './views/extensions.js';
 import BUILT_IN from 'dispofold:plugins';
+import HIGHLIGHTS from '../../highlights.json';
+import { version } from '../package.json';
 
 /** The plugins built into this program (scripts/build.mjs), with their texts added; see lib/plugins.js. */
 const PLUGINS = BUILT_IN.map((p) => register(p));
@@ -65,6 +69,7 @@ const ROUTES = [
 ];
 /** Old addresses (bookmarks, links of older versions) and where they lead now; plugins add their own (moved). */
 const MOVED = { import: 'uebernehmen', sichern: 'fachleute/dateien' };
+// planners: version and what is new after an update; in the desktop program also its updates
 const SETTINGS_ROUTE = { path: 'einstellungen', group: 'settings', label: t('nav.settings'), tab: t('nav.tab.updates'), view: settings };
 // planners: the plugins, switched on and off; a change shows the program anew with the plugin's pages or without
 const EXTENSIONS_ROUTE = { path: 'erweiterungen', group: 'settings', label: t('nav.extensions'), tab: t('nav.tab.extensions'),
@@ -74,12 +79,14 @@ const EXPERTS_ROUTE = { path: 'fachleute', group: 'settings', label: t('nav.expe
   month: true, partOf: (params) => experts.expertPart(ctx, params) };
 // the guide built into the program (every form, also for viewers); the documentation site is only a fallback
 const GUIDE_ROUTE = { path: 'anleitung', group: 'guide', label: t('nav.guide'), view: guide };
+// the change log built into the program, in every form, also for viewers
+const CHANGELOG_ROUTE = { path: 'aenderungen', group: 'changelog', label: t('whatsNew.all'), view: changelog };
 /** The intro under the title of each page, by path. */
 const INTROS = { plan: t('help.page.plan'), funktionen: t('help.page.funktionen'), zeitachse: t('help.page.zeitachse'),
   pruefen: t('help.page.pruefen'), fairness: t('help.page.fairness'), eingaben: t('help.page.eingaben'), person: t('help.page.person'), bereiche: t('help.page.bereiche'),
   regeln: t('help.page.regeln'), stammdaten: t('help.page.stammdaten'), uebernehmen: t('help.page.uebernehmen'), monate: t('help.page.monate'),
   ausgeben: t('help.page.ausgeben'), fachleute: t('help.page.fachleute'), einstellungen: t('help.page.einstellungen'),
-  erweiterungen: t('help.page.erweiterungen'), anleitung: t('help.page.anleitung') };
+  erweiterungen: t('help.page.erweiterungen'), anleitung: t('help.page.anleitung'), aenderungen: t('help.page.aenderungen') };
 const GROUPS = { data: t('nav.group.data'), plan: t('nav.group.plan'), output: t('nav.group.output'),
   people: t('nav.group.people'), masterdata: t('nav.group.masterdata'), settings: t('nav.group.settings') };
 
@@ -142,6 +149,8 @@ const ctx = {
   frontEnd: 'window',
   /** The desktop program: no login, the planning values of the browser hold until they are reset. */
   desktop: false,
+  /** The version of this program. */
+  version,
   /** The front ends of the switched on plugins (lib/plugins.js). */
   plugins: [],
   /** Planners: the plugins with an import source that are switched off (offered on the empty start). */
@@ -320,16 +329,21 @@ async function start() {
   document.getElementById('user-role').textContent = ctx.canEdit ? t('app.role.planner') : t('app.role.readonly');
   desktop = me.desktop === true;
   ctx.desktop = desktop;
+  if (ctx.canEdit) {
+    // Updates with the other settings, before Erweiterungen
+    const settingsEnd = ROUTES.findLastIndex((r) => r.group === 'settings' && r !== EXTENSIONS_ROUTE && r !== EXPERTS_ROUTE);
+    ROUTES.splice(settingsEnd + 1, 0, desktop ? SETTINGS_ROUTE
+      : { ...SETTINGS_ROUTE, section: 'updates#was-ist-neu', intro: t('help.page.updates') });
+  }
+  let asked = Promise.resolve(); // the question of the desktop program about the update check, if any
   if (desktop) {
     frontEnd = await frontEndMode();
     ctx.frontEnd = frontEnd;
-    // Updates with the other settings, before Erweiterungen
-    const settingsEnd = ROUTES.findLastIndex((r) => r.group === 'settings' && r !== EXTENSIONS_ROUTE && r !== EXPERTS_ROUTE);
-    ROUTES.splice(settingsEnd + 1, 0, SETTINGS_ROUTE);
     const quitButton = document.getElementById('quit');
     quitButton.hidden = false;
     quitButton.addEventListener('click', quit);
-    desktopUpdates();
+    asked = updateSettings();
+    asked.then(checkForUpdate);
   } else {
     const logout = document.getElementById('logout');
     logout.hidden = false;
@@ -342,7 +356,8 @@ async function start() {
   }
   const items = menuEntries(ROUTES).map((r) => h('li', {},
     h('a', { href: `#/${r.path}`, 'data-group': r.group }, GROUPS[r.group])));
-  ROUTES.push(GUIDE_ROUTE);
+  ROUTES.push(GUIDE_ROUTE, CHANGELOG_ROUTE);
+  markStart(browserStorage(), version); // before the menu notice, which marks this browser as used
   document.getElementById('nav').replaceChildren(...items);
   // once, for a browser that knew the old menu (lib/menu-notice.js)
   try {
@@ -393,12 +408,13 @@ async function start() {
   });
   narrow.addEventListener('change', sync);
   sync();
-  document.getElementById('nav').addEventListener('click', (e) => { if (e.target.closest('a')) fold(false); });
+  document.querySelector('.sidebar').addEventListener('click', (e) => { if (e.target.closest('a')) fold(false); });
   document.querySelector('.skip-link').addEventListener('click', (e) => {
     e.preventDefault();
     main.focus();
   });
   setMonth(defaultMonth(months));
+  if (ctx.canEdit) asked.then(() => showWhatsNew(browserStorage(), me.username, version, HIGHLIGHTS));
 }
 
 /** Desktop: ends the program after a confirmation and shows the end page in place. */
@@ -420,24 +436,31 @@ async function quit() {
 }
 
 /**
- * Desktop: without saved update settings asks once whether to check for new versions ("Ja" sets the project's
- * releases API, "Nein" no source); then, with a source and the check on start switched on, asks the source once.
- * Nothing goes to the network before that answer.
+ * Desktop: the update settings; without saved ones asks once whether to check for new versions ("Ja" sets the project's
+ * releases API, "Nein" no source). Null: nothing to check.
  */
-async function desktopUpdates() {
+async function updateSettings() {
   let info = await api.desktopUpdate(false).catch(() => null);
-  if (!info || info.flatpak || info.packageManager != null) return; // updated by Flatpak or the package manager
+  if (!info || info.flatpak || info.packageManager != null) return null; // updated by Flatpak or the package manager
   if (info.ask) {
     const answer = await askForChecks();
-    if (answer === null) return; // no answer: nothing saved, nothing checked
+    if (answer === null) return null; // no answer: nothing saved, nothing checked
     const settings = { source: answer ? info.releases : '', checkOnStart: true };
-    if (await guarded(() => api.desktopSettings(settings)) === undefined) return;
+    if (await guarded(() => api.desktopSettings(settings)) === undefined) return null;
     info = { ...info, ...settings };
     // the Updates page may have loaded behind the question: show the saved settings there (the modal question kept
     // anyone from editing the form meanwhile)
     if (parseHash().route === SETTINGS_ROUTE) render();
   }
-  if (!info.source || !info.checkOnStart) return;
+  return info;
+}
+
+/**
+ * Desktop: with a source and the check on start switched on, asks the source once. Nothing goes to the network before
+ * the answer to the question above.
+ */
+async function checkForUpdate(info) {
+  if (!info?.source || !info.checkOnStart) return;
   const found = await api.desktopUpdate(true).catch(() => null);
   showReleaseNotice(document.getElementById('banner'), found?.available, { current: found?.current,
     window: frontEnd !== 'browser', install: installUpdate });

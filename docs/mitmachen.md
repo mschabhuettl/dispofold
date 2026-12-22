@@ -24,7 +24,7 @@ Dafür braucht es ein kostenloses Konto bei GitHub.
 2. **New issue** wählen, dann **Fehler melden** oder **Wunsch**. Das Formular fragt alles Nötige ab; Deutsch oder
    Englisch, beides ist recht.
 3. Beschreiben, was Sie getan haben, was Sie erwartet haben und was stattdessen passiert ist, mit der Version
-   von Dispofold (im Desktop-Programm unter **Einstellungen**, **Updates**; am Server weiß sie die IT).
+   von Dispofold (unter **Einstellungen**, **Updates**).
 
 **Keine echten Daten:** Bitte keine Dienstpläne, Namen, Codes von Schichten oder Dateien aus dem eigenen Betrieb
 anhängen. Wenn möglich, den Fehler mit den Demodaten nachstellen (siehe [Schnellstart](anleitung/schnellstart.md))

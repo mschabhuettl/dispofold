@@ -65,7 +65,8 @@ Conventions:
   the source of a value. `scripts/check-repo.sh` checks part of this; the demo world in `tools/demodata` is invented.
 - **Only synthetic test data,** in `tests/fixtures/synthetic/`, with `synthetic` in the file name.
 - **Texts for users** are German and plain, and the guide in `docs/anleitung/` changes together with the interface.
-  New user-facing behaviour gets a line in `CHANGELOG.md` (German).
+  New user-facing behaviour gets a line in `CHANGELOG.md` (German); what matters to planners also gets a short point
+  under the next version in `highlights.json` (German and English), which the program shows after the update.
 - Match the style of the surrounding code; no reformatting of code you do not otherwise change.
 - **Backend test classes share one database** and run in any order: a test sets up the state it needs itself (a month
   another class closed: `ClosedMonths.reopenAll`). The workflow `random-order.yml` runs them in a random order each
