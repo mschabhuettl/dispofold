@@ -9,7 +9,9 @@ import { WEEKDAY_SHORT } from '../lib/dates.js';
 import { messageText } from '../lib/codes.js';
 import { CATEGORIES, DEMAND_DAYS, conflictDecision, demandGroups, fromForm, inUseQuestion, itemLabel, keyOf, shownWholeDay, toForm } from '../lib/masterdata-edit.js';
 import { info } from '../lib/info.js';
+import { orderText } from '../lib/area-priority.js';
 import { t } from '../lib/texts.js';
+import { priorityForm } from './area-priority.js';
 
 const CATEGORY = { EARLY: t('masterdata.category.early'), DAY: t('masterdata.category.day'), LATE: t('masterdata.category.late'), NIGHT: t('masterdata.category.night') };
 const DAY_CODES = { MON: WEEKDAY_SHORT[0], TUE: WEEKDAY_SHORT[1], WED: WEEKDAY_SHORT[2], THU: WEEKDAY_SHORT[3], FRI: WEEKDAY_SHORT[4], SAT: WEEKDAY_SHORT[5],
@@ -31,7 +33,8 @@ export async function render(root, ctx, params = []) {
     const areaName = new Map(dataset.areas.map((a) => [a.id, a.name]));
     const chip = (color, label) => h('span.cell-code.strong.tinted', { style: tintStyle(color) }, label);
     return {
-      areas: [[t('masterdata.col.code'), (a) => chip(a.color, a.id)], [t('masterdata.col.name'), (a) => a.name]],
+      areas: [[t('masterdata.col.code'), (a) => chip(a.color, a.id)], [t('masterdata.col.name'), (a) => a.name],
+        ...(canEdit ? [[t('areaPriority.name'), (a) => orderText(dataset, a)]] : [])],
       absenceTypes: [[t('masterdata.col.code'), (a) => a.code], [t('masterdata.col.name'), (a) => a.name], [t('masterdata.col.reducesTarget'), (a) => yesNo(a.reducesTarget)],
         [t('masterdata.col.chargesAccount'), (a) => yesNo(a.chargesAccount)], [t('masterdata.col.compRest'), (a) => yesNo(a.compensatoryRest)],
         [t('masterdata.col.credit'), (a) => t(a.credit === 'PLANNED_DUTY' ? 'masterdata.credit.plannedDuty' : a.credit === 'FREE_DAY_HOURS' ? 'masterdata.credit.freeDayHours' : 'masterdata.credit.weeklyHours')],
@@ -99,6 +102,7 @@ export async function render(root, ctx, params = []) {
       const data = { 'data-kind': kind, 'data-key': String(key) };
       const label = itemLabel(kind, item);
       return h('td', {}, button(t('masterdata.edit'), t('masterdata.editLabel', { label }), () => openForm(kind, key), data), ' ',
+        kind === 'areas' && [button(t('areaPriority.name'), t('areaPriority.title', { area: item.name }), () => openPriority(key), { 'data-priority': String(key) }), ' '],
         button(t('masterdata.remove'), t('masterdata.removeLabel', { label }), () => remove(kind, key)));
     };
     const row = ({ item, key }) => h('tr', { 'data-row': String(key) }, cols.map(([, cell, cls]) => h(cls ? `td.${cls}` : 'td', {}, cell(item))), canEdit && actions(item, key));
@@ -184,6 +188,31 @@ export async function render(root, ctx, params = []) {
       show();
     }
     placeForm(kind, key, form);
+  }
+
+  /** The order of the people of an area (views/area-priority.js); kept fills it again after a conflict. */
+  function openPriority(areaId, kept = null) {
+    const area = find('areas', areaId);
+    const form = priorityForm({ dataset, area, kept, buttons: formButtons(), problems: problems(),
+      onSave: (order, own) => busy(form, async () => {
+        try {
+          await api.saveAreaPriority(areaId, order, dataset.revision ?? 0);
+        } catch (e) {
+          if (e.code !== 'masterdata.conflict') return showProblem(e);
+          // someone else saved meanwhile: the own places on the newer data, to check and save again
+          const previous = dataset;
+          await reload();
+          if (dataset === previous) return undefined; // reading failed
+          if (!find('areas', areaId)) return toast(t('masterdata.conflict.gone'), true);
+          openPriority(areaId, own);
+          return showProblem(new Error(t('areaPriority.conflict')));
+        }
+        toast(t('masterdata.saved'));
+        await reload();
+        root.querySelector(`[data-priority="${CSS.escape(String(areaId))}"]`)?.focus();
+        return undefined;
+      }) });
+    placeForm('areas', areaId, form);
   }
 
   async function busy(form, action) {

@@ -691,7 +691,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
       const folded = foldDataset(dataset);
       if (role !== 'planner') {
         return json({ ...folded, revision: masterRevision, periods: [], restrictions: [], changedSinceImport, people: folded.people.map((p) => ({ ...p, familyRules: [], hoursAccount: null,
-          compRestBalance: null, shiftMix: null, externalId: null, areaSources: undefined, areaStates: undefined, dutyHistory: undefined, usualLengths: undefined })) });
+          compRestBalance: null, shiftMix: null, externalId: null, areaSources: undefined, areaStates: undefined, dutyHistory: undefined, usualLengths: undefined, areaPriority: undefined })), areas: folded.areas.map((x) => ({ ...x, priorityMode: undefined })) });
       }
       return json({ ...folded, revision: masterRevision, periods: [], changedSinceImport });
     }
@@ -722,6 +722,26 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
       });
       changedSinceImport = true;
       return json({ revision: ++masterRevision, key: String(body.length) });
+    }
+    if (a === 'dataset' && b === 'areas' && d === 'priority' && method === 'PUT') {
+      const area = dataset.areas.find((x) => x.id === c);
+      if (!area) return err(404, `Bereich ${c} nicht gefunden`, 'masterdata.unknown');
+      const listed = body.groups.flat();
+      const members = dataset.people.filter((p) => p.areaIds.includes(c)).map((p) => p.id);
+      if (body.groups.some((g) => !g.length) || new Set(listed).size !== listed.length || listed.some((id) => !members.includes(id))) {
+        return err(400, 'Vorrang ungültig', 'masterdata.priority', { area: c });
+      }
+      for (const p of dataset.people) {
+        const place = body.groups.findIndex((g) => g.includes(p.id)) + 1;
+        const { [c]: old, ...others } = p.areaPriority ?? {};
+        const own = place ? { ...others, [c]: place } : others;
+        if (Object.keys(own).length) p.areaPriority = own;
+        else delete p.areaPriority;
+      }
+      if (body.mode === 'HARD') area.priorityMode = 'HARD';
+      else delete area.priorityMode;
+      changedSinceImport = true;
+      return json({ revision: ++masterRevision, key: c, item: area });
     }
     // master data of people as docs/api.md (answers { revision, key, item }); the revision is counted but not checked
     if (a === 'dataset' && b === 'people' && d === 'restrictions' && method === 'PUT') {
@@ -768,6 +788,9 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
       if (dataset.people[i].areaSources) item.areaSources = dataset.people[i].areaSources;
       // the usual lengths: a body without them keeps the old ones
       if (!('usualLengths' in body) && dataset.people[i].usualLengths) item.usualLengths = dataset.people[i].usualLengths;
+      // the places in the orders of the areas: the same, without those of areas the person no longer has
+      if (!('areaPriority' in body) && dataset.people[i].areaPriority) item.areaPriority = dataset.people[i].areaPriority;
+      if (item.areaPriority) item.areaPriority = Object.fromEntries(Object.entries(item.areaPriority).filter(([x]) => item.areaIds.includes(x)));
       // the states of the areas: stored as restrictions; a body without them keeps the old ones
       const view = foldDataset(dataset);
       const states = 'areaStates' in body ? body.areaStates ?? {} : view.people.find((p) => p.id === c).areaStates ?? {};

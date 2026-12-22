@@ -147,6 +147,8 @@ export function createApi({ fetchImpl = (...a) => globalThis.fetch(...a), onUnau
     saveRestrictions: (personId, list, revision) => request('PUT', `/api/dataset/people/${k(personId)}/restrictions`, list, revision),
     // the matrix "Bereiche": [{ personId, areaIds, areaStates }] in one change
     saveAreaStates: (rows, revision) => request('PUT', '/api/dataset/area-states', rows, revision),
+    // the order of an area's people as a whole: { mode, groups: [[personId]] }
+    saveAreaPriority: (areaId, order, revision) => request('PUT', `/api/dataset/areas/${k(areaId)}/priority`, order, revision),
     saveUsualLengths: (rows, revision) => request('PUT', '/api/dataset/usual-lengths', rows, revision),
     /** No longer taken over from the source (true) or again (false); the server sets the day excludedFrom */
     setExcluded: (personId, excluded, revision) => request('PUT', `/api/dataset/people/${k(personId)}/excluded`, excluded, revision),
