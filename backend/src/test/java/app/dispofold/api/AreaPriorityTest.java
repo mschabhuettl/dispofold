@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import io.quarkus.test.junit.QuarkusTest;
@@ -173,6 +174,41 @@ class AreaPriorityTest {
         // part of what was taken over: the next import has nothing to ask
         load(file(), "").statusCode(200);
         assertThat(mode("AN")).isEqualTo("HARD");
+    }
+
+    @Test
+    void keepingTheChangesKeepsThePlaceInAnAreaAddedInDispofold() throws Exception {
+        // the source has P0001 in AN only; DR is added here, with the first place there
+        JsonNode d = dataset();
+        for (JsonNode p : d.path("people")) {
+            if (p.path("id").asText().equals("P0001")) {
+                ((ObjectNode) p).putArray("areaIds").add("AN").add("DR");
+                given().contentType(ContentType.JSON).header("If-Match", d.path("revision").asText()).body(p)
+                        .put("/api/dataset/people/P0001").then().statusCode(200);
+            }
+        }
+        order("DR", "HARD", List.of(List.of("P0001"), List.of("P0002"))).statusCode(200);
+        order("AN", "SOFT", List.of(List.of("P0002"), List.of("P0001"))).statusCode(200);
+        load(file(), "?keep=true").statusCode(200);
+        assertThat(places("P0001")).isEqualTo("{\"AN\":2,\"DR\":1}");
+        // without keeping the changes the area goes, and the place with it
+        load(file(), "?replace=true").statusCode(200);
+        assertThat(places("P0001")).isEqualTo("{\"AN\":2}");
+    }
+
+    @Test
+    void aFileWithItsOwnOrderGetsNoPlaceOfSomebodyKeptWithoutIt() throws Exception {
+        order("AN", "HARD", List.of(List.of("P0005"), List.of("P0001"))).statusCode(200);
+        given().contentType(ContentType.JSON).header("If-Match", dataset().path("revision").asText()).body("true")
+                .put("/api/dataset/people/P0005/excluded").then().statusCode(200);
+        ObjectNode file = (ObjectNode) mapper.readTree(file());
+        ArrayNode people = (ArrayNode) file.path("people");
+        people.remove(4);
+        ((ObjectNode) people.get(1)).putObject("areaPriority").put("AN", 1);
+        load(mapper.writeValueAsString(file), "?replace=true").statusCode(200);
+        assertThat(places("P0002")).isEqualTo("{\"AN\":1}");
+        assertThat(places("P0005")).as("kept as excluded, not in the order of the file").isEmpty();
+        assertThat(mode("AN")).isEmpty();
     }
 
     @Test
