@@ -333,7 +333,10 @@ class AreaPriorityPlanTest {
         assertThat(constraint(solved(same), "areaPriorityFirst").matches()).isZero();
     }
 
-    /** The plan of the version before the order existed, on the demo month: removed again once shown. */
+    /**
+     * The plan of the demo month recorded with the solver of 0.60.0, before the order existed. A change of the solver
+     * that is meant to change plans removes this test: it has shown what it is for.
+     */
     @Test
     void withoutAnOrderTheDemoMonthIsPlannedAsBefore() throws Exception {
         PlanningInput demo = Fixtures.input(Fixtures.DEMO);

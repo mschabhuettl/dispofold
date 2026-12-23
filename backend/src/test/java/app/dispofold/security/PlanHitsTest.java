@@ -91,6 +91,32 @@ class PlanHitsTest {
                         .containsEntry("level", "MEDIUM"));
         assertThat(problems).anyMatch(p -> "absence".equals(p.get("constraintId")));
         given().cookie(viewer).get("/api/plans/" + MONTH + "/problems").then().statusCode(403);
+
+        // an order in both areas, preferred and strict: planners see what it costs, viewers nothing of it anywhere
+        try {
+            order(planner, "AN", "SOFT", List.of(List.of("P0002"), List.of("P0001")));
+            order(planner, "DR", "HARD", List.of(List.of("P0006"), List.of("P0002", "P0004")));
+            assertThat(hits(planner, "")).containsKeys("areaPriority", "areaPriorityFirst");
+            List<String> paths = new ArrayList<>(List.of("/api/dataset", "/api/plans/" + MONTH + "/analysis",
+                    "/api/plans/" + MONTH + "/hits", "/api/plans/" + MONTH + "/hits?constraint=areaPriority",
+                    "/api/plans/" + MONTH + "/hits?constraint=areaPriorityFirst"));
+            TestData.dataset(MONTH).people().forEach(p -> paths.add("/api/plans/" + MONTH + "/people/" + p.id()));
+            for (String path : paths) {
+                assertThat(given().cookie(viewer).get(path).then().statusCode(200).extract().asString()).as(path)
+                        .doesNotContain("areaPriority").doesNotContain("priorityMode");
+            }
+        } finally {
+            order(planner, "AN", "SOFT", List.of());
+            order(planner, "DR", "SOFT", List.of());
+        }
+    }
+
+    private static void order(Cookie planner, String area, String mode, List<List<String>> groups) {
+        String revision = given().cookie(planner).get("/api/dataset").then().statusCode(200).extract()
+                .path("revision").toString();
+        given().cookie(planner).contentType(ContentType.JSON).header("If-Match", revision)
+                .body(Map.of("mode", mode, "groups", groups)).put("/api/dataset/areas/" + area + "/priority").then()
+                .statusCode(200);
     }
 
     private static Map<String, List<Map<String, Object>>> hits(Cookie who, String query) {
