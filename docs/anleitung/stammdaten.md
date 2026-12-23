@@ -50,10 +50,11 @@ in einem Bereich vorne und in einem anderen hinten stehen.
 3. **Wie der Vorrang zählt** wählen:
    - **bevorzugt** (Standard): Der Vorrang entscheidet zwischen sonst etwa gleich guten Plänen. Das ist eine Neigung
      der Suche, keine Zusage: Auch bei gleichen Stunden kann jemand weiter hinten einmal einen Dienst mehr haben. Die
-     Zusage ist „streng“. Wie stark er zählt, sagt das Gewicht der Regel **Vorrang im Bereich**
-     ([Einstellungen](einstellungen.md)): Bis etwa 100 (Standard) ist die Wirkung klein, und der Plan leidet kaum. Ab
-     etwa 200 bekommen die Ersten deutlich mehr Dienste, dafür liegen mehr Personen weit unter ihrem Soll. Der Vorrang
-     ersetzt keine Stundenkorrektur: Wer schon ohne ihn weit unter dem Soll liegt, bleibt dort.
+     Zusage ist „streng“. Das Ziel bei den Stunden geht vor, deshalb ist die Wirkung klein. Wie stark er zählt, sagt
+     das Gewicht der Regel **Vorrang im Bereich** ([Einstellungen](einstellungen.md), Standard 10): Ab etwa 100 wird er
+     sichtbar und nimmt kleine Abweichungen vom Soll in Kauf. Ab etwa 200 bekommen die Ersten deutlich mehr Dienste,
+     dafür liegen mehr Personen weit unter ihrem Soll. Der Vorrang ersetzt keine Stundenkorrektur: Wer schon ohne ihn
+     weit unter dem Soll liegt, bleibt dort.
    - **streng**: Die Ersten bekommen die Dienste des Bereichs, solange die Arbeitszeitregeln es erlauben, erst dann
      kommen die Nächsten. Das gilt für die Mindestbesetzung nahezu lückenlos, aber nie gegen Ruhezeiten,
      Höchststunden, Qualifikation oder Abwesenheiten.

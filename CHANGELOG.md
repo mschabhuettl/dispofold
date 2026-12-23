@@ -9,17 +9,18 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 eingeplant wird, etwa nach Dienstalter oder Funktion: eine Liste mit Plätzen, gleiche Plätze sind eine Gruppe, jeder
 Bereich hat seine eigene Reihenfolge. **Vorschlag aus der Historie** füllt sie nach den Monaten und Diensten im Bereich
 vor. Der Vorrang zählt **bevorzugt** (Standard: entscheidet zwischen sonst etwa gleich guten Plänen, neue Regel
-**Vorrang im Bereich**, Gewicht 100) oder **streng** (geht vor allen anderen Qualitätsregeln, nie gegen Ruhezeiten,
+**Vorrang im Bereich**, Gewicht 10) oder **streng** (geht vor allen anderen Qualitätsregeln, nie gegen Ruhezeiten,
 Höchststunden, Qualifikation, Abwesenheiten oder den Bedarf; das gilt für die Mindestbesetzung). Bei **streng** kommen
 die Ersten bis an ihre Obergrenze, die Letzten bleiben oft weit unter dem Soll. Mehr dazu in der Anleitung unter
 [Vorrang im Bereich](docs/anleitung/stammdaten.md#vorrang-im-bereich).
 
-Was eine Messung an einem echten Monat zeigte: **Bevorzugt** mit Gewicht 100 verschiebt wenig. Die Ersten bekommen etwas
-mehr Dienste im Bereich und kommen etwas näher an ihr Soll, Nebenwirkungen gibt es kaum. Ab etwa 200 wirkt der Vorrang
-deutlich, dann liegen aber mehr Personen weit unter ihrem Soll. Er ersetzt keine Stundenkorrektur: Wer schon ohne ihn
-weit unter dem Soll liegt, bleibt dort. **Streng** verschiebt die Dienste stark und macht den Plan schlechter: mehr einzelne
-freie Tage, mehr ungewohnte Schichten, eine große Streuung der Stunden. Das Formular warnt deshalb bei der Auswahl. Die
-Daten und Zahlen der Messung stehen nicht im Repository.
+Mit dem Standardgewicht 10 geht das Ziel bei den Stunden vor, und **bevorzugt** wirkt klein; gewählt ist es an
+erfundenen Daten. Was eine Messung an einem echten Monat zeigte: Mit 100 wird der Vorrang sichtbar. Die Ersten bekommen
+etwas mehr Dienste im Bereich und kommen etwas näher an ihr Soll, der Plan leidet kaum, nimmt aber kleine Abweichungen
+vom Soll in Kauf. Ab etwa 200 wirkt er deutlich, dann liegen aber mehr Personen weit unter ihrem Soll. Er ersetzt keine
+Stundenkorrektur: Wer schon ohne ihn weit unter dem Soll liegt, bleibt dort. **Streng** verschiebt die Dienste stark und
+macht den Plan schlechter: mehr einzelne freie Tage, mehr ungewohnte Schichten, eine große Streuung der Stunden. Das
+Formular warnt deshalb bei der Auswahl. Die Daten und Zahlen der Messung stehen nicht im Repository.
 
 - Ohne Vorrang ändert sich nichts: Monate werden geplant wie bisher und gelten nach dem Update nicht als veraltet.
 - Der Vorrang bleibt bei jeder Übernahme stehen, die keinen eigenen mitbringt; Datensatz und Vollsicherung enthalten
