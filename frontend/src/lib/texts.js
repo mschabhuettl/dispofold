@@ -607,7 +607,7 @@ export const TEXTS = {
   'help.check.figures': 'Kennzahlen des Plans, als Hinweise: die Bewertung in Worten, die Überbesetzung, einzelne freie Tage und Tage außerhalb der Blocklänge. Darunter die Regeln, auf die es sich zu schauen lohnt; ein Klick zeigt, wen und wann es betrifft.',
   'help.check.data': 'Prüft die Stammdaten unabhängig vom Plan, z. B. Personen ohne Bereich oder eine gewohnte Verteilung, die nicht 100 % ergibt. Jeder Eintrag sagt, was zu tun ist.',
 
-  'help.areaPriority': 'Wer im Bereich zuerst eingeplant wird, etwa nach Dienstalter. „Streng“ gilt für den Mindestbedarf nahezu lückenlos, nie gegen Ruhezeiten, Höchststunden, Qualifikation oder Abwesenheiten. Die Ersten kommen dann bis an ihre Obergrenze, die Letzten bleiben oft weit unter dem Soll; Wünsche, Blöcke und gewohnte Schichten gehen nach. Der Vorschlag füllt nur das Formular.',
+  'help.areaPriority': 'Wer im Bereich zuerst eingeplant wird, etwa nach Dienstalter. „Bevorzugt“ ist eine Neigung der Suche, keine Zusage. Die Zusage ist „streng“, für den Mindestbedarf und nie gegen Ruhezeiten, Höchststunden, Qualifikation oder Abwesenheiten: Die Ersten kommen bis an ihre Obergrenze, die Letzten oft weit unter ihr Soll; Wünsche, Blöcke und gewohnte Schichten gehen nach.',
   'help.field.areas.id': 'Kurzer Code des Bereichs, wie er im Plan steht. Er kann später nicht mehr geändert werden.',
   'help.field.areas.name': 'Name des Bereichs, wie er in Listen und im Plan erscheint.',
   'help.field.areas.color': 'Farbe im Plan als #RRGGBB, z. B. #3A7BD5. Leer: ohne Farbe.',

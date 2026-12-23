@@ -46,9 +46,10 @@ in einem Bereich vorne und in einem anderen hinten stehen.
    Nachbessern, gespeichert wird er erst mit **Speichern**. Wie weit die Historie zurückreicht, hängt von der
    Übernahme ab; wer länger dabei ist, als sie zeigt, muss von Hand nach vorne.
 3. **Wie der Vorrang zählt** wählen:
-   - **bevorzugt** (Standard): Der Vorrang entscheidet zwischen sonst etwa gleich guten Plänen. Das Ziel bei den
-     Stunden geht vor. Wie stark er zählt, sagt das Gewicht der Regel **Vorrang im Bereich**
-     ([Einstellungen](einstellungen.md)).
+   - **bevorzugt** (Standard): Der Vorrang entscheidet zwischen sonst etwa gleich guten Plänen. Das ist eine Neigung
+     der Suche, keine Zusage: Auch bei gleichen Stunden kann jemand weiter hinten einmal einen Dienst mehr haben. Die
+     Zusage ist „streng“. Das Ziel bei den Stunden geht vor. Wie stark er zählt, sagt das Gewicht der Regel
+     **Vorrang im Bereich** ([Einstellungen](einstellungen.md)).
    - **streng**: Die Ersten bekommen die Dienste des Bereichs, solange die Arbeitszeitregeln es erlauben, erst dann
      kommen die Nächsten. Das gilt für die Mindestbesetzung nahezu lückenlos, aber nie gegen Ruhezeiten,
      Höchststunden, Qualifikation oder Abwesenheiten.

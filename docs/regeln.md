@@ -1265,12 +1265,13 @@ alle in einer Gruppe stehen, gilt nichts davon, und der Monat wird geplant wie b
   Hälfte einer Nacht außerhalb der gewohnten Nachtblöcke. Das entscheidet zwischen sonst gleichen Plänen; gegen
   `targetHours` (quadriert) reicht es nur in der Nähe der Toleranz, gegen Regelverstöße und Bedarf nie. Das Gewicht ist
   ein Startwert, gemessen nur an erfundenen Daten. Die gewohnte Verteilung der Bereiche (`shiftMix`) wirkt dagegen, wo
-  die Historie anders war als die Reihenfolge.
+  die Historie anders war als die Reihenfolge. „Bevorzugt“ ist eine Neigung der Suche, keine Zusage: Sie verschiebt
+  einzelne Dienste und tauscht keine ganzen Monate zwischen zwei Personen, auch wo nur der Vorrang dafür spräche.
 - **Streng** (`HARD`), Regel `areaPriorityFirst`: je Dienstminute und je Gruppe vor der Person, mal 20000, für 10 Stunden
-  also 12 Millionen je Gruppe. Das ist mehr, als jede andere Qualitätsregel mit ihrem Standardgewicht an einem Dienst ausmacht und weniger als
-  eine ungedeckte Minute (`demand`) oder ein Regelverstoß: Der Vorrang erzeugt nie einen Verstoß, und wo niemand weiter
-  vorne den Dienst nehmen darf, bekommt ihn die nächste Gruppe. Er steht bei der Qualität und nicht bei den
-  Regelverstößen, weil sonst eine Stelle eher leer bliebe, als an die Nächste zu gehen.
+  also 12 Millionen je Gruppe. Das ist mehr, als jede andere Qualitätsregel mit ihrem Standardgewicht an einem Dienst
+  ausmacht, und weniger als eine ungedeckte Minute (`demand`) oder ein Regelverstoß: Der Vorrang erzeugt nie einen
+  Verstoß, und wo niemand weiter vorne den Dienst nehmen darf, bekommt ihn die nächste Gruppe. Er steht bei der Qualität
+  und nicht bei den Regelverstößen, weil sonst eine Stelle eher leer bliebe, als an die Nächste zu gehen.
 - Nach der Suche gehen in strengen Bereichen Dienste, die noch bei einer späteren Gruppe liegen, an die beste freie
   Person weiter vorne, solange der Plan dadurch besser wird (gleicher Tag, gleiche Schicht, ohne neuen Regelverstoß).
   Dieser Schritt läuft vor und nach dem Auffüllen des Solls; danach nur noch für Dienste, die der Mindestbedarf
