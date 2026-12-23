@@ -146,17 +146,17 @@ die Zahlen im Einzelnen bedeuten: [Was die Zahlen bedeuten](zahlen.md).
 
 ## 8. Eine Krankmeldung nach dem Planen
 
-Nach dem Planen meldet sich Rosa Erleneder aus Technik und Systeme für Dienstag, 19., und Mittwoch, 20. Jänner
+Nach dem Planen meldet sich Rosa Erleneder aus Technik und Systeme für Montag, 18., und Dienstag, 19. Jänner
 krank. Rosa Erleneder hat an beiden Tagen Dienst „S1“. Die Krankmeldung trägt man dort ein, wo die Dienste
 stehen: im Dienstplan.
 
 1. **Planen**, **Dienstplan**, **Nach Personen**, unter **Bereich** „Technik und Systeme“ wählen.
-2. Ihre Zelle am 19. anklicken und **Abwesenheit eintragen …** (1) wählen.
+2. Ihre Zelle am 18. anklicken und **Abwesenheit eintragen …** (1) wählen.
 
 ![Die Auswahl einer Zelle mit Abwesenheit eintragen](../screenshots/beispiel-zelle.png)
 
-3. Das Fenster „Abwesenheit eintragen: Erleneder Rosa“ nennt den ersten Tag („Ab Di 19.01.“). Bei **Bis** den
-   20.01. eingeben. **Art** ist schon „K · Krankenstand“: die Art, die unter
+3. Das Fenster „Abwesenheit eintragen: Erleneder Rosa“ nennt den ersten Tag („Ab Mo 18.01.“). Bei **Bis** den
+   19.01. eingeben. **Art** ist schon „K · Krankenstand“: die Art, die unter
    [Abwesenheitsarten](stammdaten.md#abwesenheitsarten) als **Krankmeldung** markiert ist. **Eintragen** klicken.
 
 ![Das Fenster Abwesenheit eintragen](../screenshots/beispiel-abwesenheit.png)
@@ -178,7 +178,7 @@ Dienst, fragt das Programm vorher, ob er entfernt werden soll.
 
 Über der Liste steht „Klick auf einen Namen setzt den Dienst und fixiert ihn.“ Die Liste nennt alle, die an dem Tag
 frei sind und den Dienst ohne Regelverstoß übernehmen können, je Person mit Schicht, Tag und Stunden, etwa
-„geplant 104,0 h von Ziel 114,0 h“. Wer am weitesten unter seinem Ziel liegt, steht oben. Personen, für die der
+„geplant 60,0 h von Ziel 76,0 h“. Wer am weitesten unter seinem Ziel liegt, steht oben. Personen, für die der
 Dienst nur von Hand geht, sind mit **nur von Hand** markiert und stehen am Ende. Man fragt die Person und klickt
 bei Zusage auf ihren Namen: Der Dienst ist gesetzt und [fixiert](begriffe.md#fixiert).
 
@@ -212,7 +212,7 @@ Tage und Ersatzruhetage und setzt Dienste nur dort, wo Besetzung fehlt:
 ![Nach dem neuen Planen](../screenshots/beispiel-neu-geplant.png)
 
 1. Wieder grün: „Plan verwendbar“. Der Hinweis „Plan veraltet“ ist weg.
-2. An den Krankentagen steht „K“; die Dienste haben andere übernommen, der über die Liste gesetzte ist eingerahmt
+2. An den Krankentagen steht „K“; beide Dienste sind wieder besetzt, der über die Liste gesetzte ist eingerahmt
    (fixiert).
 
 Vor dem Aushang, solange noch nichts gedruckt oder exportiert ist und der Monat nicht begonnen hat, ist
