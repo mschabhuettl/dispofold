@@ -347,4 +347,41 @@ class AreaPriorityPlanTest {
         assertThat(plan).isEqualTo("0hard/-4560medium/-12263382soft "
                 + "dc8e90b1a2daa16752e01ffab1e1f9070c180001414cda402b0b5ef621c6301b");
     }
+
+    /** Measures, asserts nothing: who gets how many duties by the weight, for the choice of the default. */
+    @Test
+    void measureTheDutiesByWeight() throws Exception {
+        for (int count : List.of(4, 3, 5)) {
+            int low = 31 / count;
+            for (long weight : List.of(0, 6, 10, 15, 20, 25, 30, 40, 45, 50, 60, 70, 80, 100)) {
+                StringBuilder line = new StringBuilder();
+                boolean even = true;
+                for (boolean forward : List.of(true, false)) {
+                    for (long seed : List.of(1L, 2L)) {
+                        Map<String, Integer> places = new HashMap<>();
+                        for (int i = 1; i <= count; i++) {
+                            places.put("P" + i, forward ? i : count + 1 - i);
+                        }
+                        PlanningInput in = order(input(people(count, "AN"), List.of(), List.of()), "AN",
+                                PriorityMode.SOFT, places);
+                        in = new PlanningInput(in.dataset(), in.period(),
+                                in.rules().withWeights(Map.of("areaPriority", weight)), in.assignments());
+                        SolveProgress result = TimefoldPlanningFacadeTest.solve(new TimefoldPlanningFacade(), in,
+                                new SolveOptions(seed, 600, 0, 60_000));
+                        PlanningInput solved = TimefoldPlanningFacadeTest.withAssignments(in, result.assignments());
+                        // from the first of the order to the last
+                        List<Integer> duties = new ArrayList<>(all(solved, "AN").values());
+                        if (!forward) {
+                            java.util.Collections.reverse(duties);
+                        }
+                        even &= duties.stream().noneMatch(n -> n < low || n > low + 1);
+                        line.append(forward ? " to" : " back").append(seed).append('=').append(duties)
+                                .append(" hard ").append(result.hardViolations()).append(" better ")
+                                .append(handed(solved, "AN", places, (b, a) -> a.compareTo(b) > 0).size());
+                    }
+                }
+                System.out.println("WEIGHT people " + count + " w " + weight + (even ? " even" : " UNEVEN") + line);
+            }
+        }
+    }
 }
