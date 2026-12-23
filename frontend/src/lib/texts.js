@@ -501,7 +501,7 @@ export const TEXTS = {
   'help.constraint.personShifts': 'Abzug je Dienst auf einer Schicht, die die Person in den letzten Monaten nicht hatte (wie viele: „Gewohnheit aus den letzten … Monaten“). Höheres Gewicht: jede Person bleibt bei ihren Schichten. Niedrigeres Gewicht: andere Schichten öfter, wenn sie dem Bedarf, den Stunden oder den Blöcken helfen. 0 schaltet die Regel aus.',
   'help.constraint.personLengths': 'Abzug je Dienst mit einer Länge, die die Person in den letzten Monaten nicht hatte, halb so viel bei einer seltenen (Klassen unter 8, 8 bis unter 10, 10 bis unter 12, ab 12 Stunden). Bei weniger als 10 Diensten zählt nur eine Länge über allen bisherigen. Höheres Gewicht: jede Person bleibt bei ihren Längen. Niedrigeres Gewicht: andere Längen öfter. 0 schaltet die Regel aus.',
   'help.constraint.family': 'Persönliche Regel je Wochentag aus den Personendaten: spätestes Ende, frühester Beginn oder keine Nacht. Ein Dienst dagegen ist möglich, kostet aber. Höheres Gewicht: die Regel wird seltener gebrochen. Niedrigeres Gewicht: öfter, wenn sonst andere Qualitätsregeln leiden (Lücken nimmt die Planung dafür nie in Kauf). 0 schaltet sie aus.',
-  'help.constraint.areaPriority': 'In Bereichen mit einem Vorrang der Personen (Stammdaten → Bereiche) kostet ein Dienst umso mehr, je weiter hinten die Person dort steht. Höheres Gewicht: die Ersten bekommen mehr Dienste des Bereichs, auch wenn Stunden, Blöcke oder gewohnte Schichten dadurch schlechter werden. Niedrigeres Gewicht: der Vorrang entscheidet nur bei sonst gleichen Plänen. 0 schaltet die Regel aus.',
+  'help.constraint.areaPriority': 'Ein Dienst kostet umso mehr, je weiter hinten die Person im Vorrang des Bereichs steht. Mit dem Standard wirkt das klein, das Ziel bei den Stunden geht vor. Höheres Gewicht: ab etwa 100 sichtbar, mit kleinen Abweichungen vom Soll, ab etwa 200 deutlich, mit mehr Personen weit unter ihrem Soll. Niedrigeres Gewicht: kaum Wirkung. Ersetzt keine Stundenkorrektur. 0 schaltet die Regel aus.',
   'help.constraint.areaPriorityFirst': 'Gilt in Bereichen, deren Vorrang „streng“ gilt: Die Reihenfolge geht vor allen anderen Qualitätsregeln, aber nie gegen Ruhezeiten, Höchststunden, Qualifikation, Abwesenheiten oder den Bedarf. Festes Gewicht, keine Einstellung.',
   'help.constraint.onRequest': 'Dienste der Art „Nur von Hand“ plant die Planung nie selbst, ebenso Dienste auf Schichten mit weniger als 1 % der Dienste ihres Bereichs, wo eine gewohnte Schicht deren Mindestbedarf deckt. Die Regel markiert solche Dienste, die von Hand gesetzt wurden. Festes Gewicht, keine Einstellung.',
 
@@ -607,7 +607,7 @@ export const TEXTS = {
   'help.check.figures': 'Kennzahlen des Plans, als Hinweise: die Bewertung in Worten, die Überbesetzung, einzelne freie Tage und Tage außerhalb der Blocklänge. Darunter die Regeln, auf die es sich zu schauen lohnt; ein Klick zeigt, wen und wann es betrifft.',
   'help.check.data': 'Prüft die Stammdaten unabhängig vom Plan, z. B. Personen ohne Bereich oder eine gewohnte Verteilung, die nicht 100 % ergibt. Jeder Eintrag sagt, was zu tun ist.',
 
-  'help.areaPriority': 'Wer im Bereich zuerst eingeplant wird, etwa nach Dienstalter. „Bevorzugt“ ist eine Neigung der Suche, keine Zusage. Die Zusage ist „streng“, für den Mindestbedarf und nie gegen Ruhezeiten, Höchststunden, Qualifikation oder Abwesenheiten: Die Ersten kommen bis an ihre Obergrenze, die Letzten oft weit unter ihr Soll; Wünsche, Blöcke und gewohnte Schichten gehen nach.',
+  'help.areaPriority': 'Wer im Bereich zuerst eingeplant wird, etwa nach Dienstalter. „Bevorzugt“ ist eine Neigung der Suche, keine Zusage: Mit dem Standardgewicht geht das Ziel bei den Stunden vor, ein höheres wirkt mehr und kostet mehr. Wer schon ohne Vorrang weit unter dem Soll liegt, bleibt dort. „Streng“ ist die Zusage, für den Mindestbedarf und nie gegen Ruhezeiten, Höchststunden, Qualifikation oder Abwesenheiten.',
   'help.field.areas.id': 'Kurzer Code des Bereichs, wie er im Plan steht. Er kann später nicht mehr geändert werden.',
   'help.field.areas.name': 'Name des Bereichs, wie er in Listen und im Plan erscheint.',
   'help.field.areas.color': 'Farbe im Plan als #RRGGBB, z. B. #3A7BD5. Leer: ohne Farbe.',
@@ -1440,6 +1440,7 @@ export const TEXTS = {
   'areaPriority.mode': 'Wie der Vorrang zählt',
   'areaPriority.mode.soft': 'bevorzugt: entscheidet zwischen sonst etwa gleich guten Plänen',
   'areaPriority.mode.hard': 'streng: geht vor Stunden, Wünschen, Blöcken und gewohnten Schichten, nie gegen die Arbeitszeitregeln',
+  'areaPriority.strictWarning': 'Achtung: „Streng“ verschiebt die Dienste stark. Die Ersten liegen deutlich über, die Letzten weit unter ihrem Soll, mit mehr einzelnen freien Tagen und ungewohnten Schichten. Für eine sanfte Reihenfolge „bevorzugt“ wählen.',
   'areaPriority.mode.soft.short': 'bevorzugt',
   'areaPriority.mode.hard.short': 'streng',
   'areaPriority.propose': 'Vorschlag aus der Historie',

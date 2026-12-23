@@ -88,7 +88,7 @@ public final class ConstraintCatalog {
             soft(PERSON_SHIFTS, 30000), soft(PERSON_LENGTHS, 50000),
             // The order of an area's people as a preference; and in an area where it is strict (Area#priorityMode) for
             // each minute and group further back, more than any other soft rule gains on a duty, so no setting.
-            soft(AREA_PRIORITY, 6), new ConstraintInfo(AREA_PRIORITY_FIRST, SOFT, 20_000, false),
+            soft(AREA_PRIORITY, 10), new ConstraintInfo(AREA_PRIORITY_FIRST, SOFT, 20_000, false),
             soft(FAMILY, 800),
             // On-request duties are never chosen by the solver (see RosterBuilder); the constraint only marks
             // duties set by planners, so its weight is not a setting.

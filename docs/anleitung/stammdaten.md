@@ -50,8 +50,11 @@ in einem Bereich vorne und in einem anderen hinten stehen.
 3. **Wie der Vorrang zählt** wählen:
    - **bevorzugt** (Standard): Der Vorrang entscheidet zwischen sonst etwa gleich guten Plänen. Das ist eine Neigung
      der Suche, keine Zusage: Auch bei gleichen Stunden kann jemand weiter hinten einmal einen Dienst mehr haben. Die
-     Zusage ist „streng“. Das Ziel bei den Stunden geht vor. Wie stark er zählt, sagt das Gewicht der Regel
-     **Vorrang im Bereich** ([Einstellungen](einstellungen.md)).
+     Zusage ist „streng“. Das Ziel bei den Stunden geht vor, deshalb ist die Wirkung klein. Wie stark er zählt, sagt
+     das Gewicht der Regel **Vorrang im Bereich** ([Einstellungen](einstellungen.md), Standard 10): Ab etwa 100 wird er
+     sichtbar und nimmt kleine Abweichungen vom Soll in Kauf. Ab etwa 200 bekommen die Ersten deutlich mehr Dienste,
+     dafür liegen mehr Personen weit unter ihrem Soll. Der Vorrang ersetzt keine Stundenkorrektur: Wer schon ohne ihn
+     weit unter dem Soll liegt, bleibt dort.
    - **streng**: Die Ersten bekommen die Dienste des Bereichs, solange die Arbeitszeitregeln es erlauben, erst dann
      kommen die Nächsten. Das gilt für die Mindestbesetzung nahezu lückenlos, aber nie gegen Ruhezeiten,
      Höchststunden, Qualifikation oder Abwesenheiten.
@@ -60,8 +63,9 @@ Nach dem Speichern steht in der Spalte **Vorrang** der Tabelle, wie viele Gruppe
 
 ![Die Tabelle der Bereiche mit der Spalte Vorrang](../screenshots/stammdaten-vorrang-tabelle.png)
 
-Vor „streng“ zu bedenken: Die Ersten werden bis an ihre Obergrenze im Monat eingeplant, die Letzten bleiben oft weit
-unter ihrem Soll. Wünsche, Dienstblöcke, freie Wochenenden und gewohnte Schichten gehen in diesem Bereich nach. Wer
+Vor „streng“ zu bedenken, das Formular warnt bei der Auswahl davor: Die Dienste verschieben sich stark. Die Ersten
+werden bis an ihre Obergrenze im Monat eingeplant, die Letzten bleiben oft weit unter ihrem Soll. Wünsche, Dienstblöcke,
+freie Wochenenden und gewohnte Schichten gehen in diesem Bereich nach, es gibt mehr einzelne freie Tage. Wer
 weit unter dem Soll liegt, kann weiter Dienste über der Mindestbesetzung bekommen, auch wenn andere vorne stehen. Am
 besten zuerst mit **bevorzugt** planen und das Ergebnis ansehen.
 

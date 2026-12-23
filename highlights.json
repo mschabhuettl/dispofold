@@ -3,15 +3,15 @@
     "de": [
       "Je Bereich lässt sich jetzt festlegen, wer zuerst eingeplant wird, etwa nach Dienstalter oder Funktion: Stammdaten → Bereiche → Vorrang. Jeder Bereich hat seine eigene Reihenfolge.",
       "„Vorschlag aus der Historie“ füllt die Reihenfolge vor: zuerst, wer in mehr Monaten Dienste in diesem Bereich hatte. Danach lässt sie sich mit Pfeilen oder Platznummern ändern.",
-      "„bevorzugt“ entscheidet zwischen sonst etwa gleich guten Plänen. „streng“ geht vor Stunden, Wünschen und Blöcken, aber nie gegen Ruhezeiten, Höchststunden oder Abwesenheiten.",
-      "Bei „streng“ kommen die Ersten bis an ihre Obergrenze, die Letzten bleiben oft weit unter dem Soll. Am besten zuerst mit „bevorzugt“ planen.",
+      "„bevorzugt“ entscheidet zwischen sonst etwa gleich guten Plänen und verschiebt wenig. „streng“ geht vor Stunden, Wünschen und Blöcken, aber nie gegen Ruhezeiten, Höchststunden oder Abwesenheiten.",
+      "„streng“ verschiebt die Dienste stark: Die Letzten bleiben oft weit unter dem Soll, es gibt mehr einzelne freie Tage und ungewohnte Schichten. Am besten zuerst mit „bevorzugt“ planen.",
       "Wer keinen Vorrang einträgt, muss nichts tun: Die Planung rechnet wie bisher."
     ],
     "en": [
       "You can now set for each area who is planned first, for example by seniority or role: Stammdaten → Bereiche → Vorrang. Every area has its own order.",
       "“Vorschlag aus der Historie” fills in an order for you: people with duties in the area in more months come first. You can then change it with the arrows or the place numbers.",
-      "“bevorzugt” decides between plans that are otherwise about equally good. “streng” comes before hours, wishes and blocks, but never before rest periods, maximum hours or absences.",
-      "With “streng” the first people are planned up to their monthly limit, and the last ones often stay well below their target hours. It is best to plan with “bevorzugt” first.",
+      "“bevorzugt” decides between plans that are otherwise about equally good, and moves little. “streng” comes before hours, wishes and blocks, but never before rest periods, maximum hours or absences.",
+      "“streng” moves many duties: the last people often stay well below their target hours, and there are more single days off and unfamiliar shifts. It is best to plan with “bevorzugt” first.",
       "If you set no order, you need not do anything: planning works as before."
     ]
   },

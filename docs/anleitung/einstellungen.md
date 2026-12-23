@@ -240,7 +240,7 @@ Schwerpunkts steht, zu welchem sie gehören. Die Standardgewichte:
 | Ungewohnte Schicht | 30000 | Gewohnte Schichten je Person |
 | Ungewohnte Dienstlänge | 50000 (bis 0.58: 100000) | Gewohnte Schichten je Person |
 | Gewohnte Verteilung | 25 (bis 0.29.0: 100) | keines |
-| Vorrang im Bereich | 6 | keines |
+| Vorrang im Bereich | 10 | keines |
 | Vorrang im Bereich, streng | 20000, fest | keines |
 | Vorwärtsrotation | 500 | keines |
 | Ganze Wochenenden frei | 300 | keines |

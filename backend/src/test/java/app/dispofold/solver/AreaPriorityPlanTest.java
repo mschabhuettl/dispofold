@@ -227,26 +227,53 @@ class AreaPriorityPlanTest {
         PlanningInput noneExchanged = order(exchanged, "AN", PriorityMode.SOFT, Map.of());
         assertThat(scorer.score(new RosterBuilder(noneExchanged, true).build()))
                 .isEqualTo(scorer.score(new RosterBuilder(none, true).build()));
-        // a duty of 12 hours of the last group: 100 percent, weight 6
-        long better = (duties(solved, "P1", "AN") - duties(solved, "P4", "AN")) * 12L * 100 * 6;
+        // a duty of 12 hours of the last group: 100 percent, weight 10
+        long better = (duties(solved, "P1", "AN") - duties(solved, "P4", "AN")) * 12L * 100 * 10;
         assertThat(scorer.score(new RosterBuilder(exchanged, true).build()).softScore()
                 - scorer.score(new RosterBuilder(solved, true).build()).softScore()).isEqualTo(better);
     }
 
     @Test
     void asAPreferenceTheOrderDoesNotWinAgainstTheTargetHours() throws Exception {
-        // 31 duties for four people with the same hours: seven or eight each, whoever is first
-        for (Map<String, Integer> places : List.of(Map.of("P1", 1, "P2", 2, "P3", 3, "P4", 4),
-                Map.of("P1", 4, "P2", 3, "P3", 2, "P4", 1))) {
-            PlanningInput solved = solved(order(input(people(4, "AN"), List.of(), List.of()), "AN",
-                    PriorityMode.SOFT, places));
-            assertThat(all(solved, "AN").values()).as("%s with %s", all(solved, "AN"), places)
-                    .allSatisfy(n -> assertThat(n).isBetween(7, 8));
-            // who has the one duty less may depend on the other quality rules (blocks weigh more), but where nothing
-            // else speaks against it the duty is with the one further up: no handing over makes the plan better
-            assertThat(handed(solved, "AN", places, (before, after) -> after.compareTo(before) > 0))
-                    .as("%s with %s", all(solved, "AN"), places).isEmpty();
+        // 31 duties for people with the same hours: with four of them seven or eight each, whoever is first
+        for (int count : List.of(4, 3, 5)) {
+            for (boolean forward : List.of(true, false)) {
+                Map<String, Integer> places = places(count, forward);
+                PlanningInput solved = solved(order(input(people(count, "AN"), List.of(), List.of()), "AN",
+                        PriorityMode.SOFT, places));
+                assertThat(all(solved, "AN").values()).as("%s with %s", all(solved, "AN"), places)
+                        .allSatisfy(n -> assertThat(n).isBetween(31 / count, 31 / count + 1));
+                // who has the one duty less may depend on the other quality rules (blocks weigh more), but where
+                // nothing else speaks against it the duty is with the one further up: no handing over makes the plan
+                // better
+                assertThat(handed(solved, "AN", places, (before, after) -> after.compareTo(before) > 0))
+                        .as("%s with %s", all(solved, "AN"), places).isEmpty();
+            }
         }
+    }
+
+    @Test
+    void asAPreferenceWithTheWeight100TheOrderCostsAtMostOneDutyMore() throws Exception {
+        // four people as above, who have seven or eight duties with the default weight
+        for (boolean forward : List.of(true, false)) {
+            PlanningInput in = order(input(people(4, "AN"), List.of(), List.of()), "AN", PriorityMode.SOFT,
+                    places(4, forward));
+            PlanningInput solved = solved(new PlanningInput(in.dataset(), in.period(),
+                    in.rules().withWeights(Map.of("areaPriority", 100L)), in.assignments()));
+            Map<String, Integer> an = all(solved, "AN");
+            assertThat(an.values()).as("%s", an).allSatisfy(n -> assertThat(n).isBetween(6, 9));
+            // and it shows: the first has more duties than the last
+            assertThat(an.get(forward ? "P1" : "P4")).as("%s", an).isGreaterThan(an.get(forward ? "P4" : "P1"));
+        }
+    }
+
+    /** P1 first and so on, or the other way round. */
+    private static Map<String, Integer> places(int count, boolean forward) {
+        Map<String, Integer> places = new HashMap<>();
+        for (int i = 1; i <= count; i++) {
+            places.put("P" + i, forward ? i : count + 1 - i);
+        }
+        return places;
     }
 
     @Test
