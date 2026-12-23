@@ -310,7 +310,7 @@ Wochenenden**, **Fairness Feiertage**, **Fairness fair verteilte Dienste**, **W�
 **Einzelne freie Tage**, **Vorwärtsrotation**, **Abstand zwischen Tag und Nacht**, **Wechsel zwischen Tag und
 Nacht**, **Nachtblöcke**, **Ganze Wochenenden frei**, **Ersatzruhe abbauen**, **Abwechslung
 Dienste**, **Abwechslung Bereiche**, **Gewohnte Verteilung**, **Gewohnte Schichten**, **Ungewohnte Schicht**, **Ungewohnte Dienstlänge**,
-**Familienregel**, **Dienst nur von Hand**.
+**Vorrang im Bereich**, **Vorrang im Bereich, streng**, **Familienregel**, **Dienst nur von Hand**.
 Treffer dieser Regeln sind Hinweise, keine Regelverstöße: Der Plan ist trotzdem verwendbar. Siehe
 [Wie das Programm plant](wie-plant.md).
 

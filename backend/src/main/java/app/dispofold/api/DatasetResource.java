@@ -119,6 +119,15 @@ public class DatasetResource {
         return master.usualLengths(rows, revision(ifMatch));
     }
 
+    /** The order of an area's people and how it counts, as a whole; no groups: no order. */
+    @PUT
+    @Path("areas/{areaId}/priority")
+    @RolesAllowed("planner")
+    public MasterChange areaPriority(@PathParam("areaId") String areaId, @HeaderParam("If-Match") String ifMatch,
+            MasterDataService.AreaOrder order) {
+        return master.areaPriority(areaId, order, revision(ifMatch));
+    }
+
     @PUT
     @Path("people/{personId}/restrictions")
     @RolesAllowed("planner")

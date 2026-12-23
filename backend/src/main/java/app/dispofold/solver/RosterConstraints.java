@@ -46,7 +46,8 @@ public class RosterConstraints implements ConstraintProvider {
                 targetHours(f), overMinimum(f), fairNights(f), fairWeekends(f), fairHolidays(f), fairUnpopular(f), wishes(f),
                 blockLength(f), isolatedDayOff(f), forwardRotation(f), dayNightSwitch(f), dayNightSwitches(f),
                 nightBlock(f), splitWeekend(f), compRestUse(f),
-                shiftVariety(f), areaVariety(f), shiftMix(f), usualShifts(f), personShifts(f), personLengths(f), family(f), onRequest(f)
+                shiftVariety(f), areaVariety(f), shiftMix(f), usualShifts(f), personShifts(f), personLengths(f),
+                areaPriority(f), areaPriorityFirst(f), family(f), onRequest(f)
         };
     }
 
@@ -706,6 +707,28 @@ public class RosterConstraints implements ConstraintProvider {
                                 ? hit(c, "shiftId", c.getShift().getId(), "rare", true)
                                 : hit(c, "shiftId", c.getShift().getId()))
                 .asConstraint(ConstraintCatalog.PERSON_LENGTHS);
+    }
+
+    /**
+     * A duty in an area with an order of its people (Person#areaPriority) that counts as a preference: for each hour
+     * 0 for the first group to 100 for the last (see RosterBuilder#order).
+     */
+    Constraint areaPriority(ConstraintFactory f) {
+        return monthWork(f)
+                .filter(c -> c.getStaff().orderShare(c.getAreaId()) > 0)
+                .penalize(SOFT, c -> (long) c.getStaff().orderShare(c.getAreaId()) * c.getDurationMinutes()
+                        / (60 * Staff.LAST_GROUP / 100))
+                .justifyWith((c, s) -> hit(c, "shiftId", c.getShift().getId(), "areaId", c.getAreaId()))
+                .asConstraint(ConstraintCatalog.AREA_PRIORITY);
+    }
+
+    /** The same where the order is strict (Area#priorityMode): each minute counts the groups before the person's. */
+    Constraint areaPriorityFirst(ConstraintFactory f) {
+        return monthWork(f)
+                .filter(c -> c.getStaff().strictPlace(c.getAreaId()) > 0)
+                .penalize(SOFT, c -> (long) c.getStaff().strictPlace(c.getAreaId()) * c.getDurationMinutes())
+                .justifyWith((c, s) -> hit(c, "shiftId", c.getShift().getId(), "areaId", c.getAreaId()))
+                .asConstraint(ConstraintCatalog.AREA_PRIORITY_FIRST);
     }
 
     /** Pairs of equal duties: n (n - 1) / 2. */

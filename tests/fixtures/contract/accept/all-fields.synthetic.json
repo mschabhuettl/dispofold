@@ -11,7 +11,8 @@
     {
       "id": "TV",
       "name": "Transportvermittlung",
-      "color": "#2563EB"
+      "color": "#2563EB",
+      "priorityMode": "HARD"
     }
   ],
   "shifts": [
@@ -156,6 +157,10 @@
       "externalId": "17",
       "entryDate": null,
       "exitDate": null,
+      "areaPriority": {
+        "AN": 1,
+        "TV": 2
+      },
       "dutyHistory": {
         "shifts": {
           "AN-F": 14,

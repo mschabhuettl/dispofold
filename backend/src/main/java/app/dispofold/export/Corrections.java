@@ -248,7 +248,8 @@ public final class Corrections {
                 notes.add(note("corrections.personAdded", "personId", p.id()));
             }
         }
-        master(notes, "area", base.areas(), current.areas(), Area::id);
+        // how the order of an area counts stays on every import, like the order itself: no note for it
+        master(notes, "area", withoutModes(base.areas()), withoutModes(current.areas()), Area::id);
         master(notes, "shift", base.shifts(), current.shifts(), ShiftType::id);
         // the credit and the whole day setting stay on every import that has none for the type: no note for them
         master(notes, "absenceType", withoutKept(base.absenceTypes()), withoutKept(current.absenceTypes()),
@@ -265,6 +266,10 @@ public final class Corrections {
             }
         }
         return new Changes(people, excluded, demand, notes);
+    }
+
+    private static List<Area> withoutModes(List<Area> areas) {
+        return list(areas).stream().map(a -> a.withPriorityMode(null)).toList();
     }
 
     private static List<AbsenceType> withoutKept(List<AbsenceType> types) {
@@ -518,7 +523,7 @@ public final class Corrections {
                 fields.contains("exitDate") ? p.exitDate() : t.exitDate(),
                 fields.contains("shiftMix") ? p.shiftMix() : t.shiftMix(),
                 fields.contains(EXCLUDED_FROM) ? p.excludedFrom() : t.excludedFrom(), t.areaSources(), t.areaStates(),
-                t.dutyHistory(), t.usualLengths());
+                t.dutyHistory(), t.usualLengths(), t.areaPriority());
     }
 
     /**

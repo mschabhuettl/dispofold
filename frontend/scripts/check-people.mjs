@@ -5,7 +5,7 @@
 // (click, keyboard, several at once, filter, save, read only for viewers), its header row and name column stuck while
 // scrolling (also dark and at 390 px), the same with areas as rows, and one area with its people per state; the switch "Aus dem Quellsystem nicht mehr
 // übernehmen" (also for an exclusion the source applied) greys the person out in the list and is in the corrections
-// file until taken back; viewers get no form, no switch, no "Person anlegen" and no personal data from the server. Demo data of the dev server (mock API), month 2027-01 planned.
+// file until taken back; the order of an area's people (Stammdaten, Vorrang) with the keyboard, from the history and per area; viewers get no form, no switch, no "Person anlegen" and no personal data from the server. Demo data of the dev server (mock API), month 2027-01 planned.
 //   npm run build && node scripts/check-people.mjs     (Chromium via `npx playwright install chromium`)
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
@@ -578,6 +578,73 @@ try {
       check('390 px, arrow left: the focused cell comes out from under the name column', await inSight(phone));
     }
   }
+
+  // ---- Stammdaten → Bereiche → Vorrang: the order of an area's people, with the keyboard, from the history, per area ----
+  await page.goto(`${base}/#/stammdaten`);
+  await page.locator(`[data-priority="${a1}"]`).click();
+  const orderForm = page.locator(`[data-priority-form="${a1}"]`);
+  await orderForm.waitFor();
+  const members = (await getDataset(page)).people.filter((p) => p.areaIds.includes(a1));
+  const listed = () => orderForm.locator('tr[data-person]').evaluateAll((trs) => trs.map((tr) => [tr.dataset.person, tr.querySelector('input').value]));
+  check('Vorrang: everybody of the area, nobody with a place, bevorzugt chosen', (await listed()).length === members.length && (await listed()).every(([, n]) => n === '')
+    && await orderForm.locator('input[value="SOFT"]').isChecked(), String((await listed()).length));
+  const [front, middle, joining] = (await listed()).map(([id]) => id);
+  const control = (id, name) => orderForm.locator(`tr[data-person="${id}"] [data-control="${name}"]`);
+  for (const id of [front, middle, joining]) {
+    await control(id, 'up').focus();
+    await page.keyboard.press('Enter');
+  }
+  check('Vorrang: up with the keyboard gives places, the focus stays on the person', JSON.stringify((await listed()).slice(0, 3)) === JSON.stringify([[front, '1'], [middle, '2'], [joining, '3']])
+    && await control(joining, 'up').evaluate((b) => b === document.activeElement), JSON.stringify((await listed()).slice(0, 4)));
+  await page.keyboard.press('Enter');
+  check('Vorrang: up again joins the group before, and it is said', (await listed()).filter(([, n]) => n === '2').length === 2
+    && (await orderForm.locator('[data-priority-status]').innerText()).endsWith('Platz 2'), await orderForm.locator('[data-priority-status]').innerText());
+  await control(joining, 'place').fill('1');
+  await control(joining, 'place').press('Tab');
+  check('Vorrang: a place typed in', JSON.stringify((await listed()).filter(([, n]) => n === '1').map(([id]) => id).sort()) === JSON.stringify([front, joining].sort()));
+  await orderForm.locator('input[value="HARD"]').check();
+  await orderForm.locator('button[type=submit]').click();
+  await orderForm.waitFor({ state: 'detached' });
+  const ordered = await getDataset(page);
+  const placeOf = (d, id, area) => d.people.find((p) => p.id === id).areaPriority?.[area];
+  check('Vorrang: saved for this area only, streng', placeOf(ordered, front, a1) === 1 && placeOf(ordered, joining, a1) === 1 && placeOf(ordered, middle, a1) === 2
+    && ordered.people.every((p) => Object.keys(p.areaPriority ?? {}).every((x) => x === a1)) && ordered.areas.find((x) => x.id === a1).priorityMode === 'HARD');
+  check('Vorrang: the table says it, the focus is back on the button', (await page.locator('[data-table="areas"] tr', { has: page.locator(`[data-priority="${a1}"]`) }).innerText()).includes('3 Gruppen, streng')
+    && await page.locator(`[data-priority="${a1}"]`).evaluate((b) => b === document.activeElement));
+  // the proposal fills the form only
+  await page.locator(`[data-priority="${a1}"]`).click();
+  await orderForm.locator('[data-priority-propose]').click();
+  const proposed = await listed();
+  const placed = proposed.filter(([, n]) => n);
+  check('Vorrang: the proposal gives places from the history, sorted, nothing stored yet', placed.length > 0 && placed[0][1] === '1'
+    && placed.every(([, n], i) => i === 0 || Number(n) >= Number(placed[i - 1][1])) && placeOf(await getDataset(page), middle, a1) === 2, JSON.stringify(proposed.slice(0, 3)));
+  // several places typed one after the other: the rows stay, Tab goes on to the arrows of the same person
+  await orderForm.locator('[data-priority-clear]').click();
+  const typed = (await listed()).slice(0, 3).map(([id]) => id);
+  for (const [i, id] of typed.entries()) {
+    await control(id, 'place').fill(String(3 - i));
+    await control(id, 'place').press('Tab');
+    check(`Vorrang: Tab after typing place ${3 - i} goes on`, await control(id, 'up').evaluate((b) => b === document.activeElement));
+  }
+  await orderForm.locator('button[type=submit]').click();
+  await orderForm.waitFor({ state: 'detached' });
+  const typedOrder = await getDataset(page);
+  check('Vorrang: places typed one after the other are saved as typed', JSON.stringify(typed.map((id) => placeOf(typedOrder, id, a1))) === '[3,2,1]', JSON.stringify(typed.map((id) => placeOf(typedOrder, id, a1))));
+  await page.locator(`[data-priority="${a1}"]`).click();
+  await orderForm.locator('[data-priority-clear]').click();
+  await orderForm.locator('button[type=submit]').click();
+  await orderForm.waitFor({ state: 'detached' });
+  check('Vorrang: all places cleared', (await getDataset(page)).people.every((p) => !p.areaPriority));
+  // viewers have no page Stammdaten; the server does not send them the order
+  await page.evaluate(async ([area, id]) => {
+    await fetch(`/api/dataset/areas/${area}/priority`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'HARD', groups: [[id]] }) });
+  }, [a1, front]);
+  const forViewer = await getDataset(matrixViewer);
+  check('Vorrang: viewers do not get it', placeOf(await getDataset(page), front, a1) === 1 && !JSON.stringify(forViewer).includes('riority'));
+  await phone.goto(`${base}/#/stammdaten`);
+  await phone.locator(`[data-priority="${a1}"]`).click();
+  await phone.locator('[data-priority-list]').waitFor();
+  check('390 px, Vorrang: no sideways scroll of the page', await pageWidth() <= 390, String(await pageWidth()));
 } finally {
   await browser.close();
   server.kill();

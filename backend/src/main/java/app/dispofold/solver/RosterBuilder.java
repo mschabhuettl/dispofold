@@ -18,6 +18,7 @@ import java.util.TreeSet;
 
 import app.dispofold.model.Absence;
 import app.dispofold.model.AbsenceCredit;
+import app.dispofold.model.Area;
 import app.dispofold.model.AveragingPeriod;
 import app.dispofold.model.AbsenceType;
 import app.dispofold.model.Dataset;
@@ -33,6 +34,7 @@ import app.dispofold.model.Period;
 import app.dispofold.model.Person;
 import app.dispofold.model.PlanAssignment;
 import app.dispofold.model.PreviousDuty;
+import app.dispofold.model.PriorityMode;
 import app.dispofold.model.Restriction;
 import app.dispofold.model.RestrictionKind;
 import app.dispofold.model.Rules;
@@ -139,6 +141,7 @@ public final class RosterBuilder {
         byHand = byHand(segments);
         List<Person> people = new ArrayList<>(list(dataset.people()));
         people.sort(Comparator.comparing(Person::id));
+        Map<String, List<Integer>> places = places(people);
         for (Person p : people) {
             List<Wish> counted = countedWishes(wishes.getOrDefault(p.id(), List.of()), rules.maxWishesPerPerson());
             int preEnteredCompRest = 0;
@@ -157,6 +160,7 @@ public final class RosterBuilder {
                     available(p, absences), previousCounts(before));
             nights(s, p, ownRestrictions);
             unusual(s, p);
+            order(s, p, places);
             s.setNightWindow(nightWindow(own, month, rules.nightMixWindow()));
             s.setNightMixTolerance(rules.nightMixSlack());
             s.setNightMixFloor(rules.nightMixMakesUp());
@@ -330,6 +334,50 @@ public final class RosterBuilder {
             }
         }
         s.setUnusual(Set.copyOf(shifts), Set.copyOf(lengths), Set.copyOf(rare));
+    }
+
+    /**
+     * The places in the order of each area (Person#areaPriority) that people employed in the month have, ascending;
+     * people without one are the last ({@link Integer#MAX_VALUE}). Only areas with an order of at least two groups.
+     */
+    private Map<String, List<Integer>> places(List<Person> people) {
+        Map<String, TreeSet<Integer>> places = new HashMap<>();
+        for (Person p : people) {
+            if (month.atDay(1).datesUntil(month.plusMonths(1).atDay(1)).anyMatch(p::employedOn)) {
+                for (String area : list(p.areaIds())) {
+                    places.computeIfAbsent(area, a -> new TreeSet<>()).add(place(p, area));
+                }
+            }
+        }
+        Map<String, List<Integer>> orders = new HashMap<>();
+        places.forEach((area, groups) -> {
+            if (groups.size() > 1) {
+                orders.put(area, List.copyOf(groups));
+            }
+        });
+        return orders;
+    }
+
+    private static int place(Person p, String area) {
+        return p.areaPriority() == null ? Integer.MAX_VALUE : p.areaPriority().getOrDefault(area, Integer.MAX_VALUE);
+    }
+
+    /** The person's place in the orders of their areas, by how each counts (rules areaPriority, areaPriorityFirst). */
+    private void order(Staff s, Person p, Map<String, List<Integer>> places) {
+        Map<String, Integer> shares = new HashMap<>();
+        Map<String, Integer> strict = new HashMap<>();
+        for (Area a : list(dataset.areas())) {
+            List<Integer> groups = places.get(a.id());
+            int group = groups == null ? -1 : groups.indexOf(place(p, a.id()));
+            if (group > 0 && list(p.areaIds()).contains(a.id())) {
+                if (a.priorityMode() == PriorityMode.HARD) {
+                    strict.put(a.id(), group);
+                } else {
+                    shares.put(a.id(), Staff.LAST_GROUP * group / (groups.size() - 1));
+                }
+            }
+        }
+        s.setOrder(Map.copyOf(shares), Map.copyOf(strict));
     }
 
     /** {@link #unusual} with the lengths set for the person: the shifts as the history says, the lengths as set. */

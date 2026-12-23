@@ -10,6 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 import jakarta.annotation.PreDestroy;
@@ -123,6 +124,7 @@ public class TimefoldPlanningFacade implements PlanningFacade {
                 Roster best = roster;
                 boolean timeLimitReached = false;
                 TargetFill.Result filled = new TargetFill.Result(0, false);
+                int handed = 0;
                 if (!job.stopRequested) {
                     Solver<Roster> solver = SolverFactory
                             .<Roster>create(SolverSetup.config(options, environmentMode,
@@ -147,15 +149,18 @@ public class TimefoldPlanningFacade implements PlanningFacade {
                                 && endedAtTimeLimit(options, (DefaultSolver<Roster>) solver, counts);
                         // Filling gaps only keeps the plan as it is but for the gaps (see GapFill).
                         if (!options.gapsOnly()) {
+                            handed = StrictOrder.apply(best, explainer(), false, late(job, atTimeLimit));
                             // after a search that ended at its time limit the shorter shifts get a budget of their own
                             filled = TargetFill.fill(best, explainer(),
                                     atTimeLimit ? SHORTER_AFTER_TIME_LIMIT_MILLIS : Long.MAX_VALUE,
                                     System::currentTimeMillis);
+                            handed += StrictOrder.apply(best, explainer(), true, late(job, atTimeLimit));
                         }
                     }
                 }
                 if (options.gapsOnly()) {
                     GapFill.trim(best);
+                    handed = StrictOrder.apply(best, explainer(), true, late(job, timeLimitReached));
                 }
                 if (best.getScore() == null || options.gapsOnly()) {
                     best.setScore(explainer().explain(best).score());
@@ -164,8 +169,9 @@ public class TimefoldPlanningFacade implements PlanningFacade {
                 LOG.infof("Solved %s in %d ms: %s", month, elapsed, best.getScore());
                 if (roster.getMoveCounts() != null) {
                     // selected/steps/steps improving medium per kind of move; counts only
-                    LOG.infof("Moves of %s: %s; duties given for the target %d%s", month, roster.getMoveCounts(),
-                            filled.given(), filled.cut() ? ", shorter shifts after them cut after 30 s" : "");
+                    LOG.infof("Moves of %s: %s; duties given for the target %d%s, handed on in strict orders %d", month,
+                            roster.getMoveCounts(), filled.given(),
+                            filled.cut() ? ", shorter shifts after them cut after 30 s" : "", handed);
                 }
                 running.remove(month);
                 SolveProgress last = progress(best, elapsed, true);
@@ -178,6 +184,12 @@ public class TimefoldPlanningFacade implements PlanningFacade {
                 onError.accept(e);
             }
         });
+    }
+
+    /** The end of a step after a search that was stopped or ended at its time limit: a time of its own from now on. */
+    private static BooleanSupplier late(Job job, boolean atTimeLimit) {
+        long deadline = System.currentTimeMillis() + SHORTER_AFTER_TIME_LIMIT_MILLIS;
+        return () -> (atTimeLimit || job.stopRequested) && System.currentTimeMillis() >= deadline;
     }
 
     /**

@@ -12,6 +12,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
+import app.dispofold.model.Area;
 import app.dispofold.model.Dataset;
 import app.dispofold.model.HistoryEntry;
 import app.dispofold.model.Period;
@@ -30,7 +31,11 @@ class ViewerFieldsTest {
     static final Set<String> PERSON_SHOWN = Set.of("id", "firstName", "lastName", "shortName", "weeklyHours",
             "areaIds", "entryDate", "exitDate", "excludedFrom");
     static final Set<String> PERSON_HIDDEN = Set.of("hoursAccount", "compRestBalance", "familyRules", "externalId",
-            "shiftMix", "areaSources", "areaStates", "dutyHistory", "usualLengths");
+            "shiftMix", "areaSources", "areaStates", "dutyHistory", "usualLengths", "areaPriority");
+
+    static final Set<String> AREA_SHOWN = Set.of("id", "name", "color");
+    /** How the order of the people counts: with the order itself, a ranking of colleagues, not for viewers. */
+    static final Set<String> AREA_HIDDEN = Set.of("priorityMode");
 
     static final Set<String> HISTORY_SHOWN = Set.of("personId", "month", "source", "nights", "weekendsWorked",
             "holidays", "unpopular", "hours", "weeklyHours");
@@ -70,6 +75,7 @@ class ViewerFieldsTest {
     @Test
     void everyFieldIsClassified() {
         classified(Person.class, PERSON_SHOWN, PERSON_HIDDEN);
+        classified(Area.class, AREA_SHOWN, AREA_HIDDEN);
         classified(HistoryEntry.class, HISTORY_SHOWN, HISTORY_HIDDEN);
         classified(PersonStats.class, STATS_SHOWN, STATS_HIDDEN);
         classified(Dataset.class, DATASET_SHOWN, DATASET_HIDDEN);
@@ -92,11 +98,13 @@ class ViewerFieldsTest {
     void hiddenFieldsAreRedacted() {
         ObjectNode d = MAPPER.createObjectNode();
         d.putArray("people").add(filled(PERSON_HIDDEN));
+        d.putArray("areas").add(filled(AREA_HIDDEN));
         d.putArray("history").add(filled(HISTORY_HIDDEN));
         d.put("restrictions", 7);
         d.putArray("periods").add(filled(PERIOD_HIDDEN));
         JsonNode seen = ViewerFilter.dataset(d);
         PERSON_HIDDEN.forEach(f -> assertThat(redacted(seen.path("people").get(0), f)).as("person." + f).isTrue());
+        AREA_HIDDEN.forEach(f -> assertThat(redacted(seen.path("areas").get(0), f)).as("area." + f).isTrue());
         HISTORY_HIDDEN.forEach(f -> assertThat(redacted(seen.path("history").get(0), f)).as("history." + f).isTrue());
         assertThat(redacted(seen, "restrictions")).isTrue();
         assertThat(redacted(seen.path("periods").get(0), "wishes")).isTrue();

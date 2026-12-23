@@ -45,6 +45,7 @@ import app.dispofold.model.Period;
 import app.dispofold.model.Person;
 import app.dispofold.model.Plan;
 import app.dispofold.model.PlanAssignment;
+import app.dispofold.model.PriorityMode;
 import app.dispofold.model.PreviousDuty;
 import app.dispofold.model.Restriction;
 import app.dispofold.model.ShiftType;
@@ -328,7 +329,7 @@ public class MasterDataService {
                 master.people.set(index, new Person(p.id(), p.firstName(), p.lastName(), p.shortName(),
                         p.weeklyHours(), areas, p.hoursAccount(), p.compRestBalance(), p.familyRules(), p.externalId(),
                         p.entryDate(), p.exitDate(), mix, p.excludedFrom(), p.areaSources(), null, p.dutyHistory(),
-                        p.usualLengths()));
+                        p.usualLengths(), p.areaPriority()));
                 setStates(master, p.areaIds(), exceptionsIn(view, p.id()), p.id(), areas,
                         row.areaStates());
             }
@@ -356,6 +357,50 @@ public class MasterDataService {
         });
     }
 
+    /**
+     * The order of an area's people (Person#areaPriority) and how it counts (Area#priorityMode).
+     *
+     * @param groups the person ids, the first group is planned first; people of the area in none are its last group
+     */
+    public record AreaOrder(PriorityMode mode, List<List<String>> groups) {
+    }
+
+    /** Sets the whole order of an area in one change: whoever is in no group has no place any more. */
+    public MasterChange areaPriority(String areaId, AreaOrder order, Long revision) {
+        return change(revision, (master, months, ids) -> {
+            int area = indexOf(Kind.AREAS, master, areaId);
+            if (order == null || order.groups() == null
+                    || order.groups().stream().anyMatch(g -> g == null || g.isEmpty() || g.contains(null))) {
+                throw badOrder(areaId);
+            }
+            Map<String, Integer> places = new HashMap<>();
+            for (int i = 0; i < order.groups().size(); i++) {
+                for (String id : order.groups().get(i)) {
+                    Person p = master.people.get(indexOf(Kind.PEOPLE, master, id));
+                    if (!list(p.areaIds()).contains(areaId) || places.put(id, i + 1) != null) {
+                        throw badOrder(areaId);
+                    }
+                }
+            }
+            master.people.replaceAll(p -> {
+                Map<String, Integer> own = new HashMap<>(p.areaPriority() == null ? Map.of() : p.areaPriority());
+                own.remove(areaId);
+                if (places.containsKey(p.id())) {
+                    own.put(areaId, places.get(p.id()));
+                }
+                return p.withAreaPriority(own);
+            });
+            Area changed = master.areas.get(area).withPriorityMode(order.mode());
+            master.areas.set(area, changed);
+            return new Result(areaId, changed, 0);
+        });
+    }
+
+    private static WebApplicationException badOrder(String areaId) {
+        return ApiErrors.error(Status.BAD_REQUEST, "masterdata.priority", PlanService.params("area", areaId),
+                "In einer Gruppe des Vorrangs steht niemand, jemand doppelt oder jemand ohne diesen Bereich");
+    }
+
     public MasterChange update(String kindPath, String key, JsonNode body, Long revision) {
         Kind kind = Kind.of(kindPath);
         return change(revision, (master, months, ids) -> {
@@ -376,6 +421,10 @@ public class MasterDataService {
                 if (!object(kind, body).has("usualLengths")) {
                     p = p.withUsualLengths(master.people.get(index).usualLengths());
                 }
+                // the same for the places in the orders of the areas (those of areas the person no longer has go)
+                if (!object(kind, body).has("areaPriority")) {
+                    p = p.withAreaPriority(master.people.get(index).areaPriority());
+                }
                 // the states of the areas: stored as restrictions; a body without them keeps the old ones
                 Dataset view = view(master);
                 Map<String, RestrictionKind> states = object(kind, body).has("areaStates") ? p.areaStates()
@@ -385,6 +434,9 @@ public class MasterDataService {
                 master.items(kind).set(index, item);
                 setStates(master, before, exceptionsIn(view, key), key, p.areaIds(), states);
                 return new Result(key, item, 0);
+            }
+            if (kind == Kind.AREAS && !object(kind, body).has("priorityMode")) {
+                item = ((Area) item).withPriorityMode(master.areas.get(index).priorityMode());
             }
             if (kind == Kind.SHIFTS) {
                 // a shift moved to another area: it leaves the states of its old area and takes those of the new one
@@ -529,7 +581,7 @@ public class MasterDataService {
                         p.areaIds().stream().filter(a -> !id.equals(a)).toList(), p.hoursAccount(),
                         p.compRestBalance(), p.familyRules(), p.externalId(), p.entryDate(), p.exitDate(),
                         p.shiftMix() == null ? null : p.shiftMix().withoutArea(id), p.excludedFrom(), p.areaSources(),
-                        withoutKey(p.areaStates(), id), p.dutyHistory(), p.usualLengths()));
+                        withoutKey(p.areaStates(), id), p.dutyHistory(), p.usualLengths(), p.areaPriority()));
         return demand + people;
     }
 

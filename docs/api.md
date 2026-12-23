@@ -35,6 +35,7 @@ betroffen.
 | `DELETE` | `/api/dataset/{kind}/{key}?confirm=true` | entfernt ein Objekt, Antwort `{ "revision": n, "removed": n }` |
 | `PUT` | `/api/dataset/people/{personId}/restrictions` | ersetzt die Ausnahmen einer Person (Body: Liste von `Restriction`), die Zustände ihrer Bereiche bleiben; Antwort `MasterChange` mit der Liste als `item` |
 | `PUT` | `/api/dataset/usual-lengths` | setzt die übliche Dienstlänge mehrerer Personen in einer Änderung (Body: `[{ "personId", "usualLengths" }]`, Werte 0, 8, 10, 12 wie `Person.usualLengths`; leer: wieder aus der Historie; Seite **Personen → Liste**); eine unbekannte Person: 404, ein falscher Wert: 400, dann ändert sich nichts; Antwort `MasterChange` |
+| `PUT` | `/api/dataset/areas/{id}/priority` | setzt den Vorrang eines Bereichs als Ganzes (Body: `{ "mode": "SOFT" \| "HARD", "groups": [["P0002"], ["P0001", "P0004"]] }`, die erste Gruppe zuerst; wer in keiner Gruppe steht, hat keinen Platz mehr; ohne Gruppen kein Vorrang); eine unbekannte Person oder ein unbekannter Bereich: 404, eine leere Gruppe, jemand doppelt oder ohne diesen Bereich: 400 (`masterdata.priority`), dann ändert sich nichts; Antwort `MasterChange` mit dem Bereich als `item` |
 | `PUT` | `/api/dataset/area-states` | setzt Bereiche und ihre Zustände mehrerer Personen in einer Änderung (Body: `[{ "personId", "areaIds", "areaStates" }]`, Seite **Personen → Bereiche**); ein weggelassener Bereich verliert seinen Zustand und seinen Anteil an der gewohnten Verteilung, Ausnahmen bleiben; Antwort `MasterChange` |
 | `PUT` | `/api/dataset/people/{personId}/excluded` | Body `true`: die Person wird nicht mehr aus dem Quellsystem übernommen, `false` nimmt das zurück (siehe unten); Antwort `MasterChange` mit der Person als `item` |
 | `GET` | `/api/dataset/export` | Datei-Download: Stammdaten und alle Planungsmonate als `Dataset` (Version 2), nur für `planner` |
@@ -524,8 +525,8 @@ sie einschaltet; der Betrieb kann sie ganz ausblenden (`DISPOFOLD_PLUGINS_HIDDEN
 Für `viewer` enthalten `/api/dataset`, `/api/periods/{month}`, Pläne, Analyse, Personenansicht, Regel-Treffer,
 Abdeckung und `/api/months` keine Wünsche, keine Einschränkungen und keine Familienregeln; Stundenkonto,
 Ersatzruhe, gewohnte Verteilung und externe Id der Personen sind `null`, `dutyHistory` (Dienste der Vormonate je
-Schicht und Länge), `usualLengths` (übliche Dienstlänge, ab 0.59.0) und `areaStates` („nur von Hand“, „nie“ je
-Bereich, also Einschränkungen) fehlen; `areaIds`
+Schicht und Länge), `usualLengths` (übliche Dienstlänge, ab 0.59.0), `areaPriority` samt `priorityMode` der Bereiche
+(Vorrang, ab 0.61.0) und `areaStates` („nur von Hand“, „nie“ je Bereich, also Einschränkungen) fehlen; `areaIds`
 bleibt. Abwesenheiten erscheinen nur als Art `ABW` (abwesend), ohne den Grund. Treffer der
 Fairness-Regeln und des Ersatzruhe-Guthabens (`compRestBalance`) fehlen. Exporte antworten Lesern mit `403`.
 
@@ -578,6 +579,7 @@ Anfrage und Daten:
 | `masterdata.invalid` | 400 | `count`; dazu `errors` und `warnings` |
 | `masterdata.format` | 400 | `kind` |
 | `masterdata.areaWithoutShifts` | 400 | `area` |
+| `masterdata.priority` | 400 | `area` |
 | `masterdata.idMissing` | 400 | `kind` |
 | `masterdata.idMismatch` | 400 | `kind`, `key` |
 | `masterdata.idTaken` | 400 | `kind`, `key` |

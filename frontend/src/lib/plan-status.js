@@ -117,11 +117,17 @@ export function qualityDeductions(score) {
 }
 
 /**
+ * The rule of a strict order (areaPriorityFirst) weighs far more than the others by design: it is left out of the
+ * shares, or every other quality rule would disappear beside it.
+ */
+const STRICT_ORDER = 'areaPriorityFirst';
+
+/**
  * The quality rules with the largest share of the deductions, from PlanAnalysis.constraints: at most n of
  * [{ c, share }], share in whole percent of all quality deductions (at least 1), largest first.
  */
 export function qualityShares(constraints = [], n = 3) {
-  const soft = constraints.filter((c) => c.level === 'SOFT' && c.score < 0);
+  const soft = constraints.filter((c) => c.level === 'SOFT' && c.score < 0 && c.id !== STRICT_ORDER);
   const total = soft.reduce((sum, c) => sum + c.score, 0);
   // a rule under half a percent is no main cause
   return soft.sort((a, b) => a.score - b.score).slice(0, n).map((c) => ({ c, share: Math.round((c.score / total) * 100) }))
@@ -153,7 +159,7 @@ export const SOFT_CHIPS = 5;
  */
 export function problemConstraints(constraints = []) {
   const hard = constraints.filter((c) => c.level === 'HARD' && c.matches > 0).sort((a, b) => b.matches - a.matches);
-  const soft = constraints.filter((c) => c.level === 'SOFT' && c.score < 0 && c.matches > 0 && !PERSONLESS.has(c.id));
+  const soft = constraints.filter((c) => c.level === 'SOFT' && c.score < 0 && c.matches > 0 && !PERSONLESS.has(c.id) && c.id !== STRICT_ORDER);
   const total = soft.reduce((sum, c) => sum + c.score, 0);
   const high = soft.filter((c) => c.score / total >= SOFT_SHARE).sort((a, b) => a.score - b.score).slice(0, SOFT_CHIPS);
   return [...hard, ...high];

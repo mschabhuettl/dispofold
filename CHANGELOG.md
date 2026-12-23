@@ -3,6 +3,22 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## Unveröffentlicht
+
+**Vorrang im Bereich.** Unter **Stammdaten → Bereiche** legt der Knopf **Vorrang** je Bereich fest, wer zuerst
+eingeplant wird, etwa nach Dienstalter oder Funktion: eine Liste mit Plätzen, gleiche Plätze sind eine Gruppe, jeder
+Bereich hat seine eigene Reihenfolge. **Vorschlag aus der Historie** füllt sie nach den Monaten und Diensten im Bereich
+vor. Der Vorrang zählt **bevorzugt** (Standard: entscheidet zwischen sonst etwa gleich guten Plänen, neue Regel
+**Vorrang im Bereich**, Gewicht 6) oder **streng** (geht vor allen anderen Qualitätsregeln, nie gegen Ruhezeiten,
+Höchststunden, Qualifikation, Abwesenheiten oder den Bedarf; das gilt für die Mindestbesetzung). Bei **streng** kommen
+die Ersten bis an ihre Obergrenze, die Letzten bleiben oft weit unter dem Soll. Mehr dazu in der Anleitung unter
+[Vorrang im Bereich](docs/anleitung/stammdaten.md#vorrang-im-bereich).
+
+- Ohne Vorrang ändert sich nichts: Monate werden geplant wie bisher und gelten nach dem Update nicht als veraltet.
+- Der Vorrang bleibt bei jeder Übernahme stehen, die keinen eigenen mitbringt; Datensatz und Vollsicherung enthalten
+  ihn. Die Rolle „nur lesen“ sieht ihn nicht, in anonymisierten Dateien fehlt er.
+- Datensatz: neu `person.areaPriority` und `area.priorityMode` (optional). API: `PUT /api/dataset/areas/{id}/priority`.
+
 ## 0.60.0 (2026-12-22)
 
 **Was ist neu nach einem Update.** Nach einem Update zeigt Dispofold der Planung beim ersten Öffnen ein Fenster **Was

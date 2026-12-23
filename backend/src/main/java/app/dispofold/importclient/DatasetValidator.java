@@ -201,6 +201,9 @@ public final class DatasetValidator {
                     || new HashSet<>(p.usualLengths()).size() != p.usualLengths().size())) {
                 error("import.usualLengths", "personId", p.id(), "lengths", p.usualLengths().toString());
             }
+            if (p.areaPriority() != null && p.areaPriority().values().stream().anyMatch(n -> n == null || n < 1)) {
+                error("import.areaPriority", "personId", p.id());
+            }
             if (p.dutyHistory() != null && !validHistory(p.dutyHistory())) {
                 error("import.badDutyHistory", "personId", p.id());
             }

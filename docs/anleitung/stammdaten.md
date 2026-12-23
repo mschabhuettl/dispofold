@@ -32,6 +32,37 @@ Jedes **i** neben einem Feld erklärt es. Die Felder im Einzelnen:
 
 Ein Bereich lässt sich erst entfernen, wenn seine Schichten entfernt sind.
 
+### Vorrang im Bereich
+
+Soll in einem Bereich zuerst eingeplant werden, wer schon lange dabei ist oder eine bestimmte Funktion hat, legt der
+Knopf **Vorrang** in der Zeile des Bereichs die Reihenfolge fest. Jeder Bereich hat seine eigene: Dieselbe Person kann
+in einem Bereich vorne und in einem anderen hinten stehen.
+
+1. **Platz** eintragen oder mit den Pfeilen verschieben. Platz 1 kommt zuerst, gleiche Plätze sind eine Gruppe, in der
+   Stunden und Wünsche entscheiden wie sonst. Wer keinen Platz hat, kommt zuletzt. Der Pfeil nach oben holt eine
+   Person aus ihrer Gruppe nach vorne; steht sie allein auf ihrem Platz, kommt sie in die Gruppe davor.
+2. **Vorschlag aus der Historie** füllt die Plätze aus den Diensten der Vormonate: zuerst, wer in mehr Monaten Dienste
+   in diesem Bereich hatte, bei gleich vielen Monaten nach der Zahl dieser Dienste. Das ist ein Vorschlag zum
+   Nachbessern, gespeichert wird er erst mit **Speichern**. Wie weit die Historie zurückreicht, hängt von der
+   Übernahme ab; wer länger dabei ist, als sie zeigt, muss von Hand nach vorne.
+3. **Wie der Vorrang zählt** wählen:
+   - **bevorzugt** (Standard): Der Vorrang entscheidet zwischen sonst etwa gleich guten Plänen. Das ist eine Neigung
+     der Suche, keine Zusage: Auch bei gleichen Stunden kann jemand weiter hinten einmal einen Dienst mehr haben. Die
+     Zusage ist „streng“. Das Ziel bei den Stunden geht vor. Wie stark er zählt, sagt das Gewicht der Regel
+     **Vorrang im Bereich** ([Einstellungen](einstellungen.md)).
+   - **streng**: Die Ersten bekommen die Dienste des Bereichs, solange die Arbeitszeitregeln es erlauben, erst dann
+     kommen die Nächsten. Das gilt für die Mindestbesetzung nahezu lückenlos, aber nie gegen Ruhezeiten,
+     Höchststunden, Qualifikation oder Abwesenheiten.
+
+Vor „streng“ zu bedenken: Die Ersten werden bis an ihre Obergrenze im Monat eingeplant, die Letzten bleiben oft weit
+unter ihrem Soll. Wünsche, Dienstblöcke, freie Wochenenden und gewohnte Schichten gehen in diesem Bereich nach. Wer
+weit unter dem Soll liegt, kann weiter Dienste über der Mindestbesetzung bekommen, auch wenn andere vorne stehen. Am
+besten zuerst mit **bevorzugt** planen und das Ergebnis ansehen.
+
+Dienste, die von Hand oder fest eingetragen sind, bleiben, wo sie sind. Eine Übernahme lässt den Vorrang stehen,
+solange Person und Bereich in den Daten bleiben. Ohne Plätze gibt es keinen Vorrang, die Planung rechnet wie bisher.
+Die Rolle „nur lesen“ sieht ihn nicht, und in anonymisierten Dateien fehlt er.
+
 ## Abwesenheitsarten
 
 | Feld | Bedeutung |

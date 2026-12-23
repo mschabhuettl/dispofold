@@ -228,7 +228,8 @@ public class PlanResource {
      */
     static final Set<String> PRIVATE_HITS = Set.of("hit.wishes", "hit.family", "hit.onRequest",
             "hit.neverRestriction", "hit.targetHours", "hit.maxMonthHours", "hit.shiftMix", "hit.freeInsideAbsence",
-            "hit.fairNights", "hit.fairWeekends", "hit.fairHolidays", "hit.fairUnpopular", "hit.compRestBalance");
+            "hit.fairNights", "hit.fairWeekends", "hit.fairHolidays", "hit.fairUnpopular", "hit.compRestBalance",
+            "hit.areaPriority", "hit.areaPriorityFirst");
 
     @GET
     @Path("people/{personId}")
