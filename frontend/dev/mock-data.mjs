@@ -179,7 +179,7 @@ export const CONSTRAINTS = [
   ['fairUnpopular', 'SOFT', 2], ['wishes', 'SOFT', 300], ['blockLength', 'SOFT', 36000], ['isolatedDayOff', 'SOFT', 60000],
   ['forwardRotation', 'SOFT', 500], ['dayNightSwitch', 'SOFT', 20000], ['dayNightSwitches', 'SOFT', 60000], ['nightBlock', 'SOFT', 12000], ['splitWeekend', 'SOFT', 300], ['compRestUse', 'SOFT', 500], ['shiftVariety', 'SOFT', 5],
   ['areaVariety', 'SOFT', 1], ['shiftMix', 'SOFT', 25], ['usualShifts', 'SOFT', 300], ['personShifts', 'SOFT', 30000], ['personLengths', 'SOFT', 50000],
-  ['areaPriority', 'SOFT', 6], ['areaPriorityFirst', 'SOFT', 20000], ['family', 'SOFT', 800],
+  ['areaPriority', 'SOFT', 100], ['areaPriorityFirst', 'SOFT', 20000], ['family', 'SOFT', 800],
   // on-request duties are never planned automatically and a strict order is no matter of degree: no settings
   ['onRequest', 'SOFT', 1000],
 ].map(([id, level, defaultWeight]) => ({ id, level, defaultWeight, tunable: level === 'SOFT' && !['onRequest', 'areaPriorityFirst'].includes(id) }));

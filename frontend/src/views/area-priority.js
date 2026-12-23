@@ -58,6 +58,7 @@ export function priorityForm({ dataset, area, kept = null, buttons, problems, on
     status.textContent = text;
   };
 
+  const warning = h('p.alert', { id: 'priority-warning', 'data-priority-warning': '', hidden: mode !== 'HARD' }, t('areaPriority.strictWarning'));
   const form = h('form', { 'data-priority-form': area.id, 'aria-label': t('areaPriority.title', { area: area.name }), onsubmit: (e) => {
     e.preventDefault();
     const chosen = form.querySelector('input[name="priority-mode"]:checked').value;
@@ -66,7 +67,8 @@ export function priorityForm({ dataset, area, kept = null, buttons, problems, on
   h('p', {}, h('strong', {}, t('areaPriority.title', { area: area.name })), info(t('help.areaPriority'), t('areaPriority.name'))),
   h('p.muted', {}, t('areaPriority.intro')),
   h('fieldset', { style: { border: 0, padding: 0, margin: 0 } }, h('legend', { style: { fontWeight: 600 } }, t('areaPriority.mode')),
-    MODES.map(([value, text]) => h('div', {}, h('label', { style: { fontWeight: 400 } }, h('input', { type: 'radio', name: 'priority-mode', value, checked: value === mode }), ` ${text}`)))),
+    MODES.map(([value, text]) => h('div', {}, h('label', { style: { fontWeight: 400 } }, h('input', { type: 'radio', name: 'priority-mode', value, checked: value === mode,
+      'aria-describedby': value === 'HARD' ? warning.id : null, onchange: () => { warning.hidden = value !== 'HARD'; } }), ` ${text}`))), warning),
   h('div.toolbar', {},
     h('button.btn.btn-secondary.btn-small', { type: 'button', 'data-priority-propose': '', onclick: () => {
       const next = propose(dataset, area.id);
