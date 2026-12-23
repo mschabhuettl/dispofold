@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiPredicate;
 
 import app.dispofold.model.Absence;
 import app.dispofold.model.AbsenceType;
@@ -29,6 +30,7 @@ import app.dispofold.planning.PlanningInput;
 import app.dispofold.planning.SolveOptions;
 import app.dispofold.planning.SolveProgress;
 
+import ai.timefold.solver.core.api.score.HardMediumSoftScore;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -124,9 +126,15 @@ class AreaPriorityPlanTest {
 
     /** Duties of the area that somebody of a group further up, free that day, could take within the hard rules. */
     private static List<String> missed(PlanningInput solved, String area, Map<String, Integer> places) {
+        return handed(solved, area, places, (before, after) -> after.hardScore() >= before.hardScore());
+    }
+
+    /** Duties of the area that somebody of a group further up, free that day, could take with such a score. */
+    private static List<String> handed(PlanningInput solved, String area, Map<String, Integer> places,
+            BiPredicate<HardMediumSoftScore, HardMediumSoftScore> wanted) {
         Roster roster = new RosterBuilder(solved, true).build();
         ScoreExplainer scorer = new ScoreExplainer();
-        long hard = scorer.score(roster).hardScore();
+        HardMediumSoftScore before = scorer.score(roster);
         List<String> missed = new ArrayList<>();
         for (DutyCell c : roster.getCells()) {
             if (!c.isWork() || !area.equals(c.getAreaId())) {
@@ -140,8 +148,9 @@ class AreaPriorityPlanTest {
                 ShiftOption shift = c.getShift();
                 c.setShift(null);
                 r.setShift(shift);
-                if (scorer.score(roster).hardScore() >= hard) {
-                    missed.add(c.getId() + " for " + r.getId());
+                HardMediumSoftScore after = scorer.score(roster);
+                if (wanted.test(before, after)) {
+                    missed.add(c.getId() + " for " + r.getId() + ": " + before + " to " + after);
                 }
                 r.setShift(null);
                 c.setShift(shift);
@@ -185,9 +194,10 @@ class AreaPriorityPlanTest {
                     PriorityMode.SOFT, places));
             assertThat(all(solved, "AN").values()).as("%s with %s", all(solved, "AN"), places)
                     .allSatisfy(n -> assertThat(n).isBetween(7, 8));
-            // the one duty less is the last person's
-            String last = places.get("P4") == 4 ? "P4" : "P1";
-            assertThat(duties(solved, last, "AN")).as("%s with %s", all(solved, "AN"), places).isEqualTo(7);
+            // who has the one duty less may depend on the other quality rules (blocks weigh more), but where nothing
+            // else speaks against it the duty is with the one further up: no handing over makes the plan better
+            assertThat(handed(solved, "AN", places, (before, after) -> after.compareTo(before) > 0))
+                    .as("%s with %s", all(solved, "AN"), places).isEmpty();
         }
     }
 
