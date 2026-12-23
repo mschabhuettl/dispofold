@@ -602,7 +602,11 @@ try {
   await control(joining, 'place').fill('1');
   await control(joining, 'place').press('Tab');
   check('Vorrang: a place typed in', JSON.stringify((await listed()).filter(([, n]) => n === '1').map(([id]) => id).sort()) === JSON.stringify([front, joining].sort()));
+  const warning = orderForm.locator('[data-priority-warning]');
+  check('Vorrang: no warning with bevorzugt', !await warning.isVisible());
   await orderForm.locator('input[value="HARD"]').check();
+  check('Vorrang: streng says what it costs, and can be saved', (await warning.innerText()).startsWith('Achtung') && await orderForm.locator('button[type=submit]').isEnabled()
+    && await orderForm.locator('input[value="HARD"]').getAttribute('aria-describedby') === await warning.getAttribute('id'));
   await orderForm.locator('button[type=submit]').click();
   await orderForm.waitFor({ state: 'detached' });
   const ordered = await getDataset(page);

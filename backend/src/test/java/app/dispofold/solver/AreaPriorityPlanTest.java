@@ -227,8 +227,8 @@ class AreaPriorityPlanTest {
         PlanningInput noneExchanged = order(exchanged, "AN", PriorityMode.SOFT, Map.of());
         assertThat(scorer.score(new RosterBuilder(noneExchanged, true).build()))
                 .isEqualTo(scorer.score(new RosterBuilder(none, true).build()));
-        // a duty of 12 hours of the last group: 100 percent, weight 6
-        long better = (duties(solved, "P1", "AN") - duties(solved, "P4", "AN")) * 12L * 100 * 6;
+        // a duty of 12 hours of the last group: 100 percent, weight 100
+        long better = (duties(solved, "P1", "AN") - duties(solved, "P4", "AN")) * 12L * 100 * 100;
         assertThat(scorer.score(new RosterBuilder(exchanged, true).build()).softScore()
                 - scorer.score(new RosterBuilder(solved, true).build()).softScore()).isEqualTo(better);
     }
