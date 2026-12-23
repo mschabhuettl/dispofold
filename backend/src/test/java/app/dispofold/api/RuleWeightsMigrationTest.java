@@ -294,8 +294,8 @@ class RuleWeightsMigrationTest {
     }
 
     @Test
-    void thePreferredOrderHasTheDefault100AndASavedWeightStaysAsItIs() throws Exception {
-        assertThat(ConstraintCatalog.get(ConstraintCatalog.AREA_PRIORITY).defaultWeight()).isEqualTo(100);
+    void thePreferredOrderHasTheDefault10AndASavedWeightStaysAsItIs() throws Exception {
+        assertThat(ConstraintCatalog.get(ConstraintCatalog.AREA_PRIORITY).defaultWeight()).isEqualTo(10);
         // no release had another default: a 6 in the saved weights is a choice, whatever version saved it
         for (int version : new int[] { 7, ConstraintCatalog.WEIGHTS_VERSION }) {
             storeOld(withWeights(Map.of("areaPriority", 6L)), version);
