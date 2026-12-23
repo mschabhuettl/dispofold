@@ -181,8 +181,56 @@ class AreaPriorityPlanTest {
         assertThat(an.get("P5") + an.get("P6")).as("AN %s, DR %s", an, dr).isLessThanOrEqualTo(4);
         assertThat(dr.get("P5") + dr.get("P6")).as("AN %s, DR %s", an, dr).isGreaterThanOrEqualTo(15);
         assertThat(dr.get("P1") + dr.get("P2")).as("AN %s, DR %s", an, dr).isLessThanOrEqualTo(4);
+        // the same months without an order: nobody is preferred in either area
+        PlanningInput none = solved(input(people(6, "AN", "DR"), List.of(), List.of()));
+        assertThat(duties(none, "P1", "AN") + duties(none, "P2", "AN")).as("%s", all(none, "AN")).isLessThan(15);
+        assertThat(duties(none, "P5", "DR") + duties(none, "P6", "DR")).as("%s", all(none, "DR")).isLessThan(15);
         assertThat(constraint(solved, "areaPriority").matches()).isPositive();
         assertThat(constraint(solved, "areaPriorityFirst").matches()).isZero();
+    }
+
+    @Test
+    void asAPreferenceTheOneDutyGoesToWhoeverIsFirstAndWithoutAnOrderBothAreEqual() throws Exception {
+        // two people alike and one duty: only the order tells them apart
+        PlanningInput none = input(people(2, "NA"), List.of(), List.of());
+        assertThat(scoreOf(none, "P1")).isEqualTo(scoreOf(none, "P2"));
+        PlanningInput first = order(none, "NA", PriorityMode.SOFT, Map.of("P1", 1, "P2", 2));
+        PlanningInput second = order(none, "NA", PriorityMode.SOFT, Map.of("P1", 2, "P2", 1));
+        assertThat(scoreOf(first, "P1")).isGreaterThan(scoreOf(first, "P2"));
+        assertThat(scoreOf(second, "P2")).isGreaterThan(scoreOf(second, "P1"));
+        assertThat(all(solved(first), "NA")).isEqualTo(Map.of("P1", 1, "P2", 0));
+        assertThat(all(solved(second), "NA")).isEqualTo(Map.of("P1", 0, "P2", 1));
+    }
+
+    /** The score with the one night duty at this person. */
+    private static HardMediumSoftScore scoreOf(PlanningInput input, String person) {
+        return new ScoreExplainer().score(new RosterBuilder(TimefoldPlanningFacadeTest.withAssignments(input,
+                List.of(new PlanAssignment(person, MONTH.atDay(10), "NA-1", false, false))), true).build());
+    }
+
+    /**
+     * The limit of the preference: people alike but for their place could exchange their whole months, which only the
+     * order tells apart. The search moves single duties and does not look for that.
+     */
+    @Test
+    void asAPreferenceTwoWholeMonthsExchangedDifferOnlyInTheOrder() throws Exception {
+        PlanningInput solved = solved(order(input(people(4, "AN"), List.of(), List.of()), "AN", PriorityMode.SOFT,
+                Map.of("P1", 4, "P2", 3, "P3", 2, "P4", 1)));
+        PlanningInput exchanged = TimefoldPlanningFacadeTest.withAssignments(solved, solved.assignments().stream()
+                .map(a -> new PlanAssignment(switch (a.personId()) {
+                    case "P1" -> "P4";
+                    case "P4" -> "P1";
+                    default -> a.personId();
+                }, a.date(), a.shiftId(), a.compRest(), a.pinned())).toList());
+        ScoreExplainer scorer = new ScoreExplainer();
+        PlanningInput none = order(solved, "AN", PriorityMode.SOFT, Map.of());
+        PlanningInput noneExchanged = order(exchanged, "AN", PriorityMode.SOFT, Map.of());
+        assertThat(scorer.score(new RosterBuilder(noneExchanged, true).build()))
+                .isEqualTo(scorer.score(new RosterBuilder(none, true).build()));
+        // a duty of 12 hours of the last group: 100 percent, weight 6
+        long better = (duties(solved, "P1", "AN") - duties(solved, "P4", "AN")) * 12L * 100 * 6;
+        assertThat(scorer.score(new RosterBuilder(exchanged, true).build()).softScore()
+                - scorer.score(new RosterBuilder(solved, true).build()).softScore()).isEqualTo(better);
     }
 
     @Test
