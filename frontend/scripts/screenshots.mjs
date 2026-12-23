@@ -42,7 +42,7 @@ const month = process.env.MONTH ?? '2027-01';
 // what the guide names but the run did not show: reported at the end, the run fails
 const mismatches = [];
 // the sick note of the worked example as the guide names it (beispiel.md step 8), if the plan allows
-const SICK = { firstName: 'Rosa', lastName: 'Erleneder', from: `${month}-19`, to: `${month}-20` };
+const SICK = { firstName: 'Rosa', lastName: 'Erleneder', from: `${month}-18`, to: `${month}-19` };
 const outDir = resolve(process.argv[2] ?? 'screenshots-out');
 if (process.env.SEED_DEMO !== '1') throw new Error('SEED_DEMO=1 is required: the script replaces the master data with demo data');
 mkdirSync(outDir, { recursive: true });
@@ -269,13 +269,15 @@ async function serverPhase() {
   if (parttime.lastName !== 'Erlenhuber') mismatches.push(`step 3 is ${parttime.firstName} ${parttime.lastName}, the guide names Waltraud Erlenhuber`);
   await open(page, base, `person/${encodeURIComponent(parttime.id)}`, '#person-form');
   await shot(page, 'person-ohne-plan');
-  await page.locator('#h-edit').evaluate((e) => { e.scrollIntoView(); scrollBy(0, -20); });
   await page.locator('#person-form #f-weeklyHours').fill(String(parttime.weeklyHours - 4));
   const personSave = page.locator('#person-form button[type=submit], #person-form .btn-primary').first();
-  // the form with its button: the heading may go above the window, Speichern stays in it
-  await personSave.evaluate((e) => { e.scrollIntoView({ block: 'end' }); scrollBy(0, 16); });
-  await both(page, 'beispiel-person-ganz', 'beispiel-person', [['#person-form #f-weeklyHours', 1, 'left', true], [personSave, 2]],
-    ['#h-edit', '#person-form #f-firstName', '#person-form #f-weeklyHours', personSave]);
+  // the form is taller than the window: the whole page from its top, else the number of a field above the window slips
+  await page.evaluate(() => scrollTo(0, 0));
+  const personMarks = [['#person-form #f-weeklyHours', 1, 'left', true], [personSave, 2]];
+  await mark(page, personMarks);
+  await shot(page, 'beispiel-person-ganz', true);
+  await mark(page, personMarks);
+  await clip(page, 'beispiel-person', ['#h-edit', '#person-form #f-firstName', '#person-form #f-weeklyHours', personSave]);
   await personSave.click();
   await page.waitForTimeout(1500);
 
@@ -469,7 +471,7 @@ async function serverPhase() {
 
   // 10. print and close the month on Ausgeben (Schnellstart 10)
   await open(page, base, 'ausgeben', '#output-print');
-  await mark(page, [['#nav a[data-group="output"]', 1],
+  await mark(page, [['#nav a[data-group="output"]', 1, 'end'],
     [page.getByRole('button', { name: 'Drucken', exact: true }), 2, 'left'],
     [page.getByRole('button', { name: 'Monat abschließen …', exact: true }), 3, 'left']]);
   await shot(page, 'schnellstart-10-abschliessen');
