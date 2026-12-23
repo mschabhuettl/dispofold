@@ -656,6 +656,33 @@ async function serverPhase() {
   await shot(page, 'stammdaten');
   await mark(page, [['[data-new="areas"]', 1, 'right'], ['#filter-areas', 2], ['[data-table="areas"] tbody tr:first-child button', 3, 'left']]);
   await shot(page, 'stammdaten-teile');
+  // the order of an area's people: the form with the proposal from the history and one group of two, then the table with
+  // one area preferred and one strict; both orders go again, so that the plan and the later pictures stay as they are
+  const order = async (areaId, change) => {
+    await page.locator(`[data-priority="${areaId}"]`).click();
+    await change(page.locator(`[data-priority-form="${areaId}"]`));
+    await page.locator('[data-priority-form] button[type=submit]').click();
+    await page.locator('[data-priority-form]').waitFor({ state: 'detached' });
+  };
+  const listed = '[data-priority-list] tbody tr';
+  const next = bySize[1].id;
+  await order(small, async (form) => {
+    await form.locator('[data-priority-propose]').click();
+    await page.locator(listed).nth(2).locator('[data-control="up"]').click();
+    await mark(page, [[`${listed}:first-child [data-control="place"]`, 1], ['[data-priority-propose]', 2], ['[data-priority-form] fieldset', 3]]);
+    await clip(page, 'stammdaten-vorrang', [form]);
+  });
+  await order(next, async (form) => {
+    await form.locator('[data-priority-propose]').click();
+    await form.locator('input[name="priority-mode"][value="HARD"]').check();
+  });
+  await clip(page, 'stammdaten-vorrang-tabelle', ['section:has([data-table="areas"]) h2', '[data-table="areas"]']);
+  for (const id of [small, next]) {
+    await order(id, async (form) => {
+      await form.locator('[data-priority-clear]').click();
+      await form.locator('input[name="priority-mode"][value="SOFT"]').check();
+    });
+  }
   await page.locator('[data-table="shifts"] tbody tr').first().locator('button', { hasText: 'Bearbeiten' }).click();
   await page.locator('tr.edit-row').waitFor();
   await clip(page, 'stammdaten-schicht', ['section:has([data-table="shifts"]) h2', 'tr.edit-row']);
@@ -716,6 +743,8 @@ async function serverPhase() {
   await page.locator('#take-over-result .alert[role=alert]').getByRole('button', { name: 'Abbrechen', exact: true }).click();
   await load(bad);
   await toTake();
+  // kept changes are preset, and without their preview (a file with errors has none) the button stays off
+  await page.locator('#take-over-keep').uncheck();
   await page.locator('#take-over-run').click();
   await page.locator('#main .alert-error').first().waitFor({ timeout: 30000 });
   await clip(page, 'daten-fehler', ['#main .alert-error']);
