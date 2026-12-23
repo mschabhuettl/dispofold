@@ -38,6 +38,8 @@ Soll in einem Bereich zuerst eingeplant werden, wer schon lange dabei ist oder e
 Knopf **Vorrang** in der Zeile des Bereichs die Reihenfolge fest. Jeder Bereich hat seine eigene: Dieselbe Person kann
 in einem Bereich vorne und in einem anderen hinten stehen.
 
+![Das Formular Vorrang eines Bereichs, nummeriert](../screenshots/stammdaten-vorrang.png)
+
 1. **Platz** eintragen oder mit den Pfeilen verschieben. Platz 1 kommt zuerst, gleiche Plätze sind eine Gruppe, in der
    Stunden und Wünsche entscheiden wie sonst. Wer keinen Platz hat, kommt zuletzt. Der Pfeil nach oben holt eine
    Person aus ihrer Gruppe nach vorne; steht sie allein auf ihrem Platz, kommt sie in die Gruppe davor.
@@ -53,6 +55,10 @@ in einem Bereich vorne und in einem anderen hinten stehen.
    - **streng**: Die Ersten bekommen die Dienste des Bereichs, solange die Arbeitszeitregeln es erlauben, erst dann
      kommen die Nächsten. Das gilt für die Mindestbesetzung nahezu lückenlos, aber nie gegen Ruhezeiten,
      Höchststunden, Qualifikation oder Abwesenheiten.
+
+Nach dem Speichern steht in der Spalte **Vorrang** der Tabelle, wie viele Gruppen die Reihenfolge hat und wie sie zählt:
+
+![Die Tabelle der Bereiche mit der Spalte Vorrang](../screenshots/stammdaten-vorrang-tabelle.png)
 
 Vor „streng“ zu bedenken: Die Ersten werden bis an ihre Obergrenze im Monat eingeplant, die Letzten bleiben oft weit
 unter ihrem Soll. Wünsche, Dienstblöcke, freie Wochenenden und gewohnte Schichten gehen in diesem Bereich nach. Wer
