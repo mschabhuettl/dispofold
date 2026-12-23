@@ -3,7 +3,7 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
-## Unveröffentlicht
+## 0.61.0 (2026-12-23)
 
 **Vorrang im Bereich.** Unter **Stammdaten → Bereiche** legt der Knopf **Vorrang** je Bereich fest, wer zuerst
 eingeplant wird, etwa nach Dienstalter oder Funktion: eine Liste mit Plätzen, gleiche Plätze sind eine Gruppe, jeder

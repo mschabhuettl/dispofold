@@ -116,9 +116,12 @@ One or two lines per version; the details are in the
 - **0.60.0** After an update the program shows what is new, once per version and switchable, and the full list of
   changes is built into the program and readable without internet.
 
-## Next release (0.61.0)
+- **0.61.0** An area can have a priority order of its people, preferred (a small tendency of the search) or strict, with
+  a proposal from the history and a warning for strict.
 
-Nothing is planned for it yet; the [milestone 0.61.0](https://github.com/mschabhuettl/dispofold/milestone/16) collects
+## Next release (0.62.0)
+
+Nothing is planned for it yet; the [milestone 0.62.0](https://github.com/mschabhuettl/dispofold/milestone/17) collects
 what goes in.
 
 ## 1.0
