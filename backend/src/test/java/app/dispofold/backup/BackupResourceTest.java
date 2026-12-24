@@ -596,6 +596,18 @@ class BackupResourceTest {
     }
 
     @Test
+    void aTemporaryFileNamesItsProgram() throws Exception {
+        Path file = service.tempFile("sichern-");
+        try {
+            assertThat(file.getFileName().toString())
+                    .matches("sichern-p" + ProcessHandle.current().pid() + "-[0-9]+\\.dfsicherung");
+            assertThat(BackupService.TEMPORARY.matcher(file.getFileName().toString()).matches()).isTrue();
+        } finally {
+            Files.deleteIfExists(file);
+        }
+    }
+
+    @Test
     void temporaryFilesOfAnEarlierRunAreRemovedAtStartAndNothingElse() throws Exception {
         Files.createDirectories(temp);
         Path left = Files.writeString(temp.resolve("pruefen-1234.dfsicherung"), "x");

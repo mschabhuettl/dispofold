@@ -42,6 +42,25 @@ class BackupTemporaryTest {
     }
 
     @Test
+    void theFileOfAnotherRunningProgramStaysAndTheFileOfAnEndedOneGoes() throws Exception {
+        // the parent process of the test JVM lives on and is not this program
+        long other = ProcessHandle.current().parent().orElseThrow().pid();
+        long ended = 4_000_000L;
+        while (ProcessHandle.of(ended).isPresent()) {
+            ended++;
+        }
+        Path ofOther = Files.writeString(folder.resolve("sichern-p" + other + "-123.dfsicherung"), "x");
+        Path ofEnded = Files.writeString(folder.resolve("sichern-p" + ended + "-123.dfsicherung"), "x");
+        Path ofOwn = Files.writeString(folder.resolve("pruefen-p" + ProcessHandle.current().pid() + "-9.dfsicherung"), "x");
+
+        BackupService.cleanTemporary(folder);
+
+        assertThat(ofOther).exists();
+        assertThat(ofEnded).doesNotExist();
+        assertThat(ofOwn).doesNotExist();
+    }
+
+    @Test
     void aFolderThatIsALinkIsNotFollowed() throws Exception {
         Path elsewhere = Files.createDirectories(folder.resolve("anderswo"));
         Path file = Files.writeString(elsewhere.resolve("pruefen-1.dfsicherung"), "x");
