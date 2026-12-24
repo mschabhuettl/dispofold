@@ -49,15 +49,35 @@ export function importSteps(ctx, result, current = () => null) {
    * only the first. Master data changed in Dispofold since the last import are only replaced after asking; an
    * uploaded dataset or a plugin's import can keep them instead (keepRun).
    */
-  const runImport = async (load, replace = false, keepRun = null) => {
+  const runImport = async (load, replace = false, keepRun = null, ask = true) => {
     try {
-      return await load(replace);
+      return await load(replace, ask);
     } catch (e) {
+      if (e.code === 'import.lossAsk') {
+        // what was entered by hand and would be replaced: named, and nothing changed until it is confirmed
+        const p = e.params ?? {};
+        const n = (k) => p[k] > 0;
+        const parts = [
+          n('people') && t('import.lossAsk.people', { count: p.people }),
+          n('areas') && t('import.lossAsk.areas', { count: p.areas }),
+          n('absences') && t('import.lossAsk.absences', { count: p.absences }),
+          n('wishes') && t('import.lossAsk.wishes', { count: p.wishes }),
+          n('fixed') && t('import.lossAsk.fixed', { count: p.fixed }),
+          n('previousDuties') && t('import.lossAsk.previousDuties', { count: p.previousDuties }),
+        ].filter(Boolean);
+        if (p.months?.length) parts.push(t('import.lossAsk.months', { months: p.months.map(monthLabel).join(', ') }));
+        result.replaceChildren(h('div.alert', { id: 'import-loss-ask', role: 'alert' }, h('strong', {}, t('import.lossAsk.title')), ' ',
+          t('import.lossAsk.text'), list(parts), h('p', {}, t('import.lossAsk.note')),
+          h('div.toolbar', {}, button(t('import.datasetExport'), exportDataset),
+            button(t('import.masterChanged.replace'), async () => showSummary(await runImport(load, replace, keepRun, false)), true),
+            button(t('common.cancel'), async () => result.replaceChildren()))));
+        return undefined;
+      }
       if (e.code === 'import.masterChanged') {
         result.replaceChildren(h('div.alert', { role: 'alert' }, h('strong', {}, t('import.masterChanged.title')), ' ', t('import.masterChanged.text'),
           h('div.toolbar', {}, button(t('import.datasetExport'), exportDataset),
             keepRun && button(t('data.import.keepRun'), keepRun, true),
-            button(t('import.masterChanged.replace'), async () => showSummary(await runImport(load, true)), !keepRun),
+            button(t('import.masterChanged.replace'), async () => showSummary(await runImport(load, true, null, ask)), !keepRun),
             button(t('common.cancel'), async () => result.replaceChildren()))));
         return undefined;
       }
@@ -70,7 +90,7 @@ export function importSteps(ctx, result, current = () => null) {
    * Dry run of an import keeping the changes: what is carried over, conflicts and what is lost, then import. A plugin's
    * import source (via) has its own calls and no dataset here.
    */
-  const previewKeep = async (data, via = { preview: () => api.importPreview(data), run: () => api.importDataset(data, false, true) }) => {
+  const previewKeep = async (data, via = { preview: () => api.importPreview(data), run: (_replace, ask) => api.importDataset(data, false, true, ask) }) => {
     let preview;
     try {
       preview = await via.preview();
@@ -131,7 +151,7 @@ export function importFlow(ctx, id, request, { result = null, current, label = t
       if (!touched) keep.checked = Boolean(d?.changedSinceImport);
     }, () => {});
   }
-  const via = (req) => ({ preview: () => api.pluginImportPreview(id, req), run: () => api.pluginImport(id, req, false, true) });
+  const via = (req) => ({ preview: () => api.pluginImportPreview(id, req), run: (_replace, ask) => api.pluginImport(id, req, false, true, ask) });
   // done: the summary, then onDone (e.g. a page that offers the next step)
   const summary = (s) => {
     steps.showSummary(s);
@@ -144,9 +164,9 @@ export function importFlow(ctx, id, request, { result = null, current, label = t
     if (warning && !confirm(warning)) return undefined;
     // the short names of the preview from the data as they are now, also after an import from this box
     if (current === undefined) dataset = await ctx.dataset().catch(() => dataset);
-    if (keep.checked) return steps.previewKeep(null, { ...via(req), run: async () => { const s = await via(req).run(); if (s && onDone) onDone(s); return s; } });
+    if (keep.checked) return steps.previewKeep(null, { ...via(req), run: async (replace, ask) => { const s = await via(req).run(replace, ask); if (s && onDone) onDone(s); return s; } });
     if (confirmFirst && !confirm(t('import.dataset.confirm'))) return undefined;
-    return summary(await steps.runImport((replace) => api.pluginImport(id, req, replace), false, () => steps.previewKeep(null, via(req))));
+    return summary(await steps.runImport((replace, ask) => api.pluginImport(id, req, replace, false, ask), false, () => steps.previewKeep(null, via(req))));
   }, true);
   run.setAttribute('data-import-run', id);
   const toolbar = h('div.toolbar', {},
@@ -241,8 +261,8 @@ export function takeOverStep(ctx, { via, current = null, blockers = [], onDone =
     if (onDone) onDone(s);
     return s;
   };
-  const load = (replace) => call(async () => done(await via.run(replace, false)));
-  const keepRun = () => call(async () => done(await via.run(false, true)));
+  const load = (replace, ask) => call(async () => done(await via.run(replace, false, ask)));
+  const keepRun = (_replace, ask) => call(async () => done(await via.run(false, true, ask)));
   const run = steps.button(t('takeOver.run'), async () => {
     const s = keep.checked ? await steps.runImport(keepRun)
       : await steps.runImport(load, false, () => steps.previewKeep(via.data ?? null, { preview: via.preview, run: keepRun }));

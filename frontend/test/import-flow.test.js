@@ -132,6 +132,32 @@ test('master data changed since the import: keep them or replace them, as on the
   assert.match(el.textContent, /Übernahme aus „Quelle“/);
 });
 
+test('what was entered by hand and would be replaced is named first; nothing is imported until it is confirmed', async () => {
+  const { ctx, calls } = setup();
+  const asks = [];
+  const loss = new ApiError(409, 'ersetzt', 'import.lossAsk', { people: 2, areas: 0, absences: 3, wishes: 0, fixed: 0, previousDuties: 1, months: ['2027-01'] });
+  ctx.api.pluginImport = async (id, req, replace, keep = false, ask = false) => {
+    asks.push(ask);
+    if (ask) throw loss;
+    calls.push(['import', id, req, Boolean(replace), keep]);
+    return { ...SUMMARY };
+  };
+  globalThis.confirm = () => true;
+  const el = importFlow(ctx, 'demo', () => ({ month: '2027-01' }));
+  await tick();
+  await el.button('Übernehmen').click();
+  assert.deepEqual(asks, [true]);
+  assert.deepEqual(calls, [], 'nothing imported before the confirmation');
+  assert.match(el.textContent, /Personen mit geändertem Namen oder Kürzel: 2/);
+  assert.match(el.textContent, /Abwesenheiten: 3/);
+  assert.match(el.textContent, /Dienste vom Vortag: 1/);
+  assert.doesNotMatch(el.textContent, /Wünsche: /);
+  await el.button('Trotzdem übernehmen').click();
+  assert.deepEqual(asks, [true, false]);
+  assert.deepEqual(calls.map((c) => c[0]), ['import']);
+  assert.match(el.textContent, /Übernahme aus „Quelle“/);
+});
+
 test('an error shows with all its messages in a shared result region', async () => {
   const fail = new ApiError(400, 'Ungültig', 'import.invalid', {}, { errors: [{ code: 'x.one', error: 'Erster' }, { code: 'x.two', error: 'Zweiter' }] });
   const { ctx } = setup({ fail });
