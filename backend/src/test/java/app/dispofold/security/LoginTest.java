@@ -91,6 +91,13 @@ class LoginTest {
         given().redirects().follow(false).get("/login.html").then().statusCode(200);
     }
 
+    @Test
+    void staticFilesAreRevalidatedAtEveryVisit() {
+        // no day-long browser cache: after a package update the old interface must not outlive the new program
+        given().redirects().follow(false).get("/login.html").then().statusCode(200)
+                .header("Cache-Control", containsString("max-age=0"));
+    }
+
     /** The start page as the login's Location: scheme, host and port, then only "/". */
     static final String START_PAGE = "https?://[^/]+/";
 
