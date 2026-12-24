@@ -126,7 +126,7 @@ eigenen mitbringt.
 
 ## Monate
 
-![Daten, Monate](../screenshots/daten-monate.png)
+![Ausgeben, Monate](../screenshots/daten-monate.png)
 
 Unter **Ausgeben**, **Monate** stehen die Monate mit Daten oder Plan, je Zeile der Zustand (**offen** oder
 **abgeschlossen**) und der Stand des Plans. **Monat abschließen …** zeigt dieselbe Prüfliste wie auf **Ausgeben**,

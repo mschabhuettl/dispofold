@@ -7,8 +7,8 @@ nach dem Planen trägt man besser im Dienstplan ein (siehe [unten](#abwesenheite
 
 ![Die Seite Eingaben, nummeriert](../screenshots/eingaben.png)
 
-1. **Person:** Hier wählt man zuerst, für wen man etwas einträgt; alle Formulare darunter gelten für diese
-   Person. Die Listen zeigen dann nur ihre Einträge, mit **Alle Personen** die aller (Formulare sagen dann, dass
+1. **Person für Abwesenheiten, Frei und Vorgaben:** Hier wählt man zuerst, für wen man etwas einträgt;
+   alle Formulare darunter gelten für diese Person. Die Listen zeigen dann nur ihre Einträge, mit **Alle Personen** die aller (Formulare sagen dann, dass
    zuerst eine Person zu wählen ist).
 2. [Abwesenheiten](#abwesenheiten)
 3. [Frei](#frei)

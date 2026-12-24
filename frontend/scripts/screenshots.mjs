@@ -56,7 +56,7 @@ const browser = await launchBrowser();
 /** A context that blocks requests to other hosts, accepts every confirm() and starts in the given month (null: as a
  * fresh browser does). */
 async function newPage(origin, startIn = month) {
-  const context = await browser.newContext({ viewport: VIEWPORT, locale: 'de-DE', colorScheme: 'light' });
+  const context = await browser.newContext({ viewport: VIEWPORT, locale: 'de-DE', colorScheme: 'light', reducedMotion: 'reduce' });
   await context.route('**/*', (route) => {
     const url = route.request().url();
     if (url.startsWith(origin) || url.startsWith('data:') || url.startsWith('blob:')) return route.continue();
@@ -838,7 +838,7 @@ async function shellPage(name, state, viewport) {
     'fonts/plex-400.woff2': join(root, 'public', 'fonts', 'ibm-plex-sans-latin-400-normal.woff2'),
     'fonts/plex-600.woff2': join(root, 'public', 'fonts', 'ibm-plex-sans-latin-600-normal.woff2') };
   const types = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2' };
-  const context = await browser.newContext({ viewport, locale: 'de-DE', colorScheme: 'light' });
+  const context = await browser.newContext({ viewport, locale: 'de-DE', colorScheme: 'light', reducedMotion: 'reduce' });
   await context.route('**/*', (route) => {
     const url = new URL(route.request().url());
     const asset = url.pathname.replace(/^\/__shell\//, '');

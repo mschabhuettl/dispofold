@@ -103,7 +103,7 @@ Historie.
 
 Nach dem Planen kommen die Zahlen des Plans dazu:
 
-- **Stunden:** etwa „96,0 h (davon 24,0 h angerechnet) von Ziel 101,1 h (Soll 114,0 h)“. Geplante und
+- **Stunden:** etwa „102,0 h (davon 18,0 h angerechnet) von Ziel 97,2 h (Soll 114,0 h)“. Geplante und
   [angerechnete](begriffe.md#angerechnet) Stunden zusammen sollen nahe am Ziel liegen, nicht am Soll.
 - **Stundenkonto danach:** der Stand nach diesem Plan.
 - **Wochenschnitt (Durchrechnung):** etwa „41,2 h von 44,0 h“: der Schnitt je Woche über die

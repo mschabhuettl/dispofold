@@ -274,7 +274,7 @@ Zahlen, die sagen, wie gut der Plan ist. Keine davon ist ein Fehler; auch ein se
 
 ![Ein Eintrag der Prüfung der Stammdaten](../screenshots/pruefen-stammdaten.png)
 
-Unabhängig vom Plan, was in den Stammdaten fehlt oder nicht zusammenpasst, mit dem Vermerk **Hinweis**. Jeder
+Unabhängig vom Plan, was in den Stammdaten fehlt oder nicht zusammenpasst, manches mit dem Vermerk **Hinweis**. Jeder
 Eintrag sagt, was zu tun ist, und verweist auf die Person, die **Stammdaten** (beim Bedarf auf seine Zeile) oder die
 **Regeln**:
 
