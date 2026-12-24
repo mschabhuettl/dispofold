@@ -46,10 +46,13 @@ public class PluginImportResource {
 
     @POST
     public ImportSummary run(@PathParam("id") String id, @QueryParam("replace") boolean replace,
-            @QueryParam("keep") boolean keep, JsonNode request) {
+            @QueryParam("keep") boolean keep, @QueryParam("askLoss") boolean askLoss, JsonNode request) {
         // the loaded corrections file as the source can see it: only that one counts as applied by this import
         String loaded = store.loadedCorrections().map(Store.LoadedCorrections::doc).orElse(null);
         ImportSource.Data data = load(id, request);
+        if (askLoss) {
+            imports.askLoss(data.dataset());
+        }
         return imports.importDataset(data.dataset(), data.appliedCorrections(), replace, keep, loaded,
                 demandFromSource(request));
     }

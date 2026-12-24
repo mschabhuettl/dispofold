@@ -5,12 +5,14 @@ import java.io.InputStream;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -96,7 +98,22 @@ public class ImportResource {
      * @param conflicts carried-over fields that the new import changes as well; the value from Dispofold wins
      * @param notes changes that could not be carried over
      */
-    public record ImportPreview(boolean changed, int kept, List<Conflict> conflicts, List<Issue> notes) {
+    public record ImportPreview(boolean changed, int kept, List<Conflict> conflicts, List<Issue> notes, Lost lost) {
+    }
+
+    /**
+     * What an import replaces that was entered by hand: people and areas whose name or short name was changed in
+     * Dispofold and differs in the import, and the inputs of the imported months that the import does not bring, by
+     * kind. {@code months} are the months with such inputs.
+     */
+    public record Lost(int people, int areas, int absences, int wishes, int fixed, int previousDuties,
+            List<String> months) {
+        @com.fasterxml.jackson.annotation.JsonProperty("empty")
+        public boolean isEmpty() {
+            return people + areas + absences + wishes + fixed + previousDuties == 0;
+        }
+
+        static final Lost NONE = new Lost(0, 0, 0, 0, 0, 0, List.of());
     }
 
     /** The changes from Dispofold checked against the new import, and their conflicts. */
@@ -145,9 +162,98 @@ public class ImportResource {
     @Path("dataset")
     @Consumes(MediaType.APPLICATION_JSON)
     public ImportSummary dataset(@QueryParam("replace") boolean replace, @QueryParam("keep") boolean keep,
-            String body) {
+            @QueryParam("askLoss") boolean askLoss, String body) {
         Dataset dataset = parse(body);
+        if (askLoss) {
+            askLoss(dataset);
+        }
         return save(dataset, appliedCorrections(body), replace, keep, true, Set.of());
+    }
+
+    /**
+     * The question before an import (askLoss): 409 {@code import.lossAsk} naming what it would replace of what was
+     * entered by hand, without changing anything. The program's pages ask it first and confirm by leaving it out.
+     */
+    public void askLoss(Dataset incoming) {
+        Lost lost;
+        synchronized (Store.DATASET_LOCK) {
+            lost = lost(incoming);
+        }
+        if (!lost.isEmpty()) {
+            Map<String, Object> params = new LinkedHashMap<>();
+            params.put("people", lost.people());
+            params.put("areas", lost.areas());
+            params.put("absences", lost.absences());
+            params.put("wishes", lost.wishes());
+            params.put("fixed", lost.fixed());
+            params.put("previousDuties", lost.previousDuties());
+            params.put("months", lost.months());
+            throw ApiErrors.error(Status.CONFLICT, "import.lossAsk", params,
+                    "Die Übernahme würde von Hand Eingetragenes ersetzen");
+        }
+    }
+
+    /** What importing {@code incoming} now would replace of what was entered by hand ({@link Lost}). */
+    Lost lost(Dataset incoming) {
+        Dataset current = plans.dataset();
+        int people = 0;
+        int areas = 0;
+        Dataset base = store.baseline().orElse(null);
+        if (base != null && current != null) {
+            Map<String, Person> before = list(base.people()).stream().collect(Collectors.toMap(Person::id, p -> p, (a, b) -> a));
+            Map<String, Person> coming = list(incoming.people()).stream().collect(Collectors.toMap(Person::id, p -> p, (a, b) -> a));
+            for (Person now : list(current.people())) {
+                Person b = before.get(now.id());
+                Person in = coming.get(now.id());
+                if (b != null && in != null && !sameName(now, b) && !sameName(now, in)) {
+                    people++;
+                }
+            }
+            Map<String, Area> baseAreas = list(base.areas()).stream().collect(Collectors.toMap(Area::id, a -> a, (a, b) -> a));
+            Map<String, Area> inAreas = list(incoming.areas()).stream().collect(Collectors.toMap(Area::id, a -> a, (a, b) -> a));
+            for (Area now : list(current.areas())) {
+                Area b = baseAreas.get(now.id());
+                Area in = inAreas.get(now.id());
+                if (b != null && in != null && !now.name().equals(b.name()) && !now.name().equals(in.name())) {
+                    areas++;
+                }
+            }
+        }
+        int absences = 0;
+        int wishes = 0;
+        int fixed = 0;
+        int previous = 0;
+        List<String> months = new ArrayList<>();
+        for (Period p : list(incoming.periods())) {
+            Period stored = plans.isClosed(p.month()) ? null : store.period(p.month()).orElse(null);
+            if (stored == null) {
+                continue;
+            }
+            int a = missing(stored.absences(), p.absences());
+            int w = missing(stored.wishes(), p.wishes());
+            int f = missing(stored.fixed(), p.fixed());
+            int d = missing(stored.previousDuties(), p.previousDuties());
+            if (a + w + f + d > 0) {
+                months.add(p.month().toString());
+            }
+            absences += a;
+            wishes += w;
+            fixed += f;
+            previous += d;
+        }
+        Collections.sort(months);
+        return new Lost(people, areas, absences, wishes, fixed, previous, months);
+    }
+
+    private static boolean sameName(Person a, Person b) {
+        return Objects.equals(a.firstName(), b.firstName()) && Objects.equals(a.lastName(), b.lastName())
+                && Objects.equals(a.shortName(), b.shortName());
+    }
+
+    /** The entries of {@code stored} that {@code incoming} does not have. */
+    private static <T> int missing(List<T> stored, List<T> incoming) {
+        Set<T> in = new HashSet<>(list(incoming));
+        return (int) list(stored).stream().filter(x -> !in.contains(x)).count();
     }
 
     /** Dry run of an import with {@code keep}: what would be carried over and where the new import differs. */
@@ -214,8 +320,9 @@ public class ImportResource {
                 // rejected like the import would be
                 validated(Corrections.apply(kept.changes(), raw));
             }
-            return kept == null ? new ImportPreview(false, 0, List.of(), List.of())
-                    : new ImportPreview(true, kept.changes().count(), kept.conflicts(), kept.changes().notes());
+            Lost lost = lost(raw);
+            return kept == null ? new ImportPreview(false, 0, List.of(), List.of(), lost)
+                    : new ImportPreview(true, kept.changes().count(), kept.conflicts(), kept.changes().notes(), lost);
         }
     }
 
