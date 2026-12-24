@@ -1,4 +1,14 @@
 {
+  "0.62.0": {
+    "de": [
+      "Nach einem Update zeigt der Browser sofort die neue Oberfläche, nicht erst nach einem Tag.",
+      "Die Bilder der Anleitung zeigen das jetzige Menü und die jetzigen Seiten."
+    ],
+    "en": [
+      "After an update the browser shows the new interface at once, not a day later.",
+      "The pictures of the guide show the current menu and pages."
+    ]
+  },
   "0.61.0": {
     "de": [
       "Je Bereich lässt sich jetzt festlegen, wer zuerst eingeplant wird, etwa nach Dienstalter oder Funktion: Stammdaten → Bereiche → Vorrang. Jeder Bereich hat seine eigene Reihenfolge.",

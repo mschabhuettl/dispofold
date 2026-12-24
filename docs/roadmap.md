@@ -119,9 +119,12 @@ One or two lines per version; the details are in the
 - **0.61.0** An area can have a priority order of its people, preferred (a small tendency of the search) or strict, with
   a proposal from the history and a warning for strict.
 
-## Next release (0.62.0)
+- **0.62.0** After an update the browser shows the new interface at once (no day-long cache), and the pictures of
+  the guide show the current menu and pages.
 
-Nothing is planned for it yet; the [milestone 0.62.0](https://github.com/mschabhuettl/dispofold/milestone/17) collects
+## Next release (0.63.0)
+
+Nothing is planned for it yet; the [milestone 0.63.0](https://github.com/mschabhuettl/dispofold/milestone/18) collects
 what goes in.
 
 ## 1.0

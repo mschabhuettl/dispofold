@@ -3,6 +3,20 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.62.0 (2026-12-24)
+
+**Neue Oberfläche nach einem Update.** Die Seiten und Skripte des Programms prüft der Browser nun bei jedem Besuch neu
+(Last-Modified, Antwort 304), statt sie einen Tag lang zu behalten. Im Browsermodus des Desktop-Programms und auf dem
+Server zeigt sich damit nach einem Update gleich die neue Oberfläche, nicht erst am Tag danach.
+
+**Anleitung.** 52 Bilder der Anleitung und der README sind neu aufgenommen und zeigen das jetzige Menü und die jetzigen
+Seiten (Dienstplan, Eingaben, Prüfen, Regeln, Daten, Einstellungen, Ausgeben). Die Texte daneben sind angepasst: Namen
+der Seiten und Knöpfe, Markierungen und Zahlen. Das Aufnahmeskript arbeitet ohne Animationen, damit aufgeklappte
+Bereiche vollständig im Bild stehen.
+
+**Tests.** Ein Test der gleichzeitigen Zugriffe auf den Speicher läuft auf eigenen Threads und hängt nicht mehr davon
+ab, was frühere Testklassen im gemeinsamen Pool der JVM hinterlassen.
+
 ## 0.61.0 (2026-12-23)
 
 **Vorrang im Bereich.** Unter **Stammdaten → Bereiche** legt der Knopf **Vorrang** je Bereich fest, wer zuerst
