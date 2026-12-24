@@ -10,6 +10,8 @@ import java.time.Instant;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import javax.sql.DataSource;
@@ -94,29 +96,35 @@ class StoreTransactionTest {
         YearMonth other = YearMonth.of(2043, 6);
         store.savePeriod(period(month, 1));
         CompletableFuture<?>[] writer = new CompletableFuture<?>[1];
-        store.transaction(() -> {
-            store.savePeriod(period(month, 2));
-            // the transaction reads its own write
+        // threads of its own: the common pool may be busy with what earlier test classes left (one thread on 2 cores)
+        ExecutorService others = Executors.newCachedThreadPool();
+        try {
+            store.transaction(() -> {
+                store.savePeriod(period(month, 2));
+                // the transaction reads its own write
+                assertThat(store.period(month).orElseThrow().absences()).hasSize(2);
+                try {
+                    // another thread reads the committed state, without waiting for the transaction
+                    Period read = CompletableFuture.supplyAsync(() -> store.period(month).orElseThrow(), others)
+                            .get(5, TimeUnit.SECONDS);
+                    assertThat(read.absences()).hasSize(1);
+                    // and the rules too
+                    assertThat(CompletableFuture.supplyAsync(store::rules, others).get(5, TimeUnit.SECONDS)).isNotNull();
+                    // another writer waits until the transaction ends
+                    writer[0] = CompletableFuture.runAsync(() -> store.savePlan(new Plan(Plan.FORMAT, 1, other,
+                            PlanStatus.STOPPED, null, 0, Instant.now(), List.of()), 0, 0), others);
+                    Thread.sleep(300);
+                    assertThat(writer[0].isDone()).isFalse();
+                } catch (Exception e) {
+                    throw new IllegalStateException(e);
+                }
+                return null;
+            });
+            writer[0].get(5, TimeUnit.SECONDS);
+            assertThat(store.plan(other)).isPresent();
             assertThat(store.period(month).orElseThrow().absences()).hasSize(2);
-            try {
-                // another thread reads the committed state, without waiting for the transaction
-                Period read = CompletableFuture.supplyAsync(() -> store.period(month).orElseThrow())
-                        .get(5, TimeUnit.SECONDS);
-                assertThat(read.absences()).hasSize(1);
-                // and the rules too
-                assertThat(CompletableFuture.supplyAsync(store::rules).get(5, TimeUnit.SECONDS)).isNotNull();
-                // another writer waits until the transaction ends
-                writer[0] = CompletableFuture.runAsync(() -> store.savePlan(new Plan(Plan.FORMAT, 1, other,
-                        PlanStatus.STOPPED, null, 0, Instant.now(), List.of()), 0, 0));
-                Thread.sleep(300);
-                assertThat(writer[0].isDone()).isFalse();
-            } catch (Exception e) {
-                throw new IllegalStateException(e);
-            }
-            return null;
-        });
-        writer[0].get(5, TimeUnit.SECONDS);
-        assertThat(store.plan(other)).isPresent();
-        assertThat(store.period(month).orElseThrow().absences()).hasSize(2);
+        } finally {
+            others.shutdownNow();
+        }
     }
 }
