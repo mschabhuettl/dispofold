@@ -2,9 +2,9 @@
 
 **Einstellungen** hat die Reiter **Regeln**, **Updates** (siehe [Updates](updates.md)), **Erweiterungen** (siehe
 [Erweiterungen](erweiterungen.md)) und **Für Fachleute**; sie öffnet immer mit dem Reiter **Regeln**.
-**Stammdaten** ist ein eigener Menüpunkt (siehe [Bereiche, Schichten und Bedarf](stammdaten.md)). Übernehmen und
-Sicherungen stehen im Menü **Daten übernehmen**, die Monate unter **Ausgeben**, **Monate** (siehe [Daten und
-Korrekturdatei](daten.md)). Diese Seite beschreibt den Reiter **Regeln**: wonach die Planung einen Plan bewertet. Die
+**Stammdaten** ist ein eigener Menüpunkt (siehe [Bereiche, Schichten und Bedarf](stammdaten.md)). Übernehmen steht
+im Menü **Daten übernehmen**, Dateien und Sicherung unter **Für Fachleute**, die Monate unter
+**Ausgeben**, **Monate** (siehe [Daten und Korrekturdatei](daten.md)). Diese Seite beschreibt den Reiter **Regeln**: wonach die Planung einen Plan bewertet. Die
 Regeln gelten für alle Monate und wirken ab der nächsten Planung; schon geplante Monate zeigen nach dem Speichern „Plan
 veraltet: neu planen“.
 

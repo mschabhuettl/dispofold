@@ -77,8 +77,8 @@ noch **Was ist neu?**, im Programm am eigenen Rechner auch das Folgende.
 2. **Beim Start nach Updates suchen:** ob das Programm bei jedem Start die Quelle fragt. **Speichern** übernimmt
    Quelle und Häkchen.
 3. **Jetzt suchen** fragt die Quelle sofort.
-4. Gibt es eine neue Version, steht sie mit ihren Notizen darunter, dazu derselbe Satz wie im Fenster des Hinweises:
-   was beim Installieren passiert und was erhalten bleibt. **Update installieren** spielt sie ein, und Dispofold
+4. Gibt es eine neue Version, steht sie mit ihren Notizen oben unter der installierten Version, dazu
+   derselbe Satz wie im Fenster des Hinweises: was beim Installieren passiert und was erhalten bleibt. **Update installieren** spielt sie ein, und Dispofold
    startet neu. Sonst steht dort „Kein Update verfügbar.“ oder der Grund, warum die Suche nicht ging
    (etwa „Die Update-Quelle ist nicht erreichbar.“).
 5. **Update aus Datei einspielen** ist für Rechner ohne Internetzugang: ein signiertes Update-Paket

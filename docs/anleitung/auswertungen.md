@@ -55,8 +55,8 @@ Tage und die Historie (siehe [Was die Zahlen bedeuten](zahlen.md#die-seite-einer
 
 **Stunden:**
 
-- **Stunden:** geplante und angerechnete Stunden gegen Ziel und Soll in einer Kachel, zum Beispiel „96,0 h (davon
-  24,0 h angerechnet) von Ziel 101,1 h (Soll 114,0 h)“. Diese Summe vergleicht die Planung mit dem Ziel. Die
+- **Stunden:** geplante und angerechnete Stunden gegen Ziel und Soll in einer Kachel, zum Beispiel „102,0 h (davon
+  18,0 h angerechnet) von Ziel 97,2 h (Soll 114,0 h)“. Diese Summe vergleicht die Planung mit dem Ziel. Die
   Rolle „nur lesen“ sieht nur die geplanten Stunden und das Soll.
 - **Stundenkonto vorher** und **Stundenkonto danach:** der Stand zu Beginn des Monats (nach dem abgeschlossenen
   Vormonat, sonst aus den Personendaten) und nach diesem Plan.
@@ -93,8 +93,8 @@ Für den ganzen Monat und für jeden Tag mit einem Treffer steht in Worten, was 
 keine Regel, 1 Nachteil“), darunter welche Regeln gegriffen haben, mit ihrer Gruppe (**Regelverstoß**, **Bedarf**,
 **Qualität**) und ob es ein Verstoß, ein Nachteil oder ein Vorteil ist.
 
-- **Ganzer Monat:** Regeln, die den ganzen Monat betreffen, etwa Stunden treffen („Geplant und angerechnet 96,0
-  h, Ziel 101,1 h“), Wünsche und die Fairness.
+- **Ganzer Monat:** Regeln, die den ganzen Monat betreffen, etwa Stunden treffen (wenn die
+  Stunden um mehr als die Toleranz vom Ziel abweichen), Wünsche und die Fairness.
 - **Je Tag:** Regeln eines Tages, etwa ein einzelner freier Tag zwischen zwei Diensten oder ein Dienstblock mit nur
   einem Dienst.
 - Bei der Fairness erscheint ein Treffer nur bei Personen über dem Mittel.

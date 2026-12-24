@@ -53,7 +53,7 @@ enthält, lässt sich nicht übernehmen („Der Monat … ist abgeschlossen; die
 
 ## Monat wieder öffnen
 
-![Daten, Monate mit einem abgeschlossenen Monat und Monat wieder öffnen](../screenshots/monat-oeffnen.png)
+![Ausgeben, Monate mit einem abgeschlossenen Monat und Monat wieder öffnen](../screenshots/monat-oeffnen.png)
 
 Unter **Ausgeben**, **Monate** steht in der Zeile eines abgeschlossenen Monats statt **Monat abschließen …** der Knopf
 **Monat wieder öffnen** (nach einer Rückfrage). Die Tabelle nennt je Monat den Zustand (**offen** oder
