@@ -630,8 +630,10 @@ jobs:
           Get-Content result.json -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { throw "self-test exit code $($p.ExitCode)" }
           # the setup names itself and the data folder given with --data
-          $e = ((Get-Content -Raw result.json | ConvertFrom-Json).steps | Where-Object name -eq 'edition').detail
-          if ($e -ne "installer $pwd\data\daten") { throw "edition: $e" }
+          $r = Get-Content -Raw result.json | ConvertFrom-Json
+          $e = ($r.steps | Where-Object name -eq 'edition').detail
+          # an empty value: the steps that did run and the file as it is now say why (#113)
+          if ($e -ne "installer $pwd\data\daten") { throw "edition: [$e] steps: $(($r.steps | ForEach-Object { "$($_.name)=$($_.ok)" }) -join ', ') file: $(Get-Content -Raw result.json)" }
       - name: Uninstall with winget (silent command of the uninstall entry)
         shell: pwsh
         run: |
@@ -875,7 +877,7 @@ jobs:
           if ($u.detail -notmatch '^package manager: not asked') { throw "update question: $($u.detail)" }
           # the Store package names itself and the folder its data really are in (in V the package's own copy)
           $e = ($r.steps | Where-Object name -eq 'edition').detail
-          if ($e -ne "store $env:data\daten") { throw "edition: $e" }
+          if ($e -ne "store $env:data\daten") { throw "edition: [$e] steps: $(($r.steps | ForEach-Object { "$($_.name)=$($_.ok)" }) -join ', ')" }
           'versionen:'; Get-ChildItem -Recurse "$env:data\versionen" -ErrorAction SilentlyContinue | ForEach-Object FullName
           $extra = Get-ChildItem "$env:data\versionen" -ErrorAction SilentlyContinue | Where-Object Name -ne 'state.json'
           if ($extra) { throw "versionen holds more than state.json: $($extra.Name)" }
