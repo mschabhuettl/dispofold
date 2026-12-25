@@ -122,9 +122,12 @@ One or two lines per version; the details are in the
 - **0.62.0** After an update the browser shows the new interface at once (no day-long cache), and the pictures of
   the guide show the current menu and pages.
 
-## Next release (0.63.0)
+- **0.63.0** A loaded corrections file wins per entry, a take-over asks before it replaces entries made by hand, and the
+  window of the new-areas rule ends at the last month with duties.
 
-Nothing is planned for it yet; the [milestone 0.63.0](https://github.com/mschabhuettl/dispofold/milestone/18) collects
+## Next release (0.64.0)
+
+Nothing is planned for it yet; the [milestone 0.64.0](https://github.com/mschabhuettl/dispofold/milestone/19) collects
 what goes in.
 
 ## 1.0

@@ -1,4 +1,14 @@
 {
+  "0.63.0": {
+    "de": [
+      "Eine geladene Korrekturdatei gewinnt je Eintrag; was sie nicht nennt, bleibt. Unter Stammdaten → Bedarf steht der Weg, einen Bereich wieder aus der Quelle zu nehmen.",
+      "Vor einer Übernahme nennt das Programm, was von Hand Eingetragenes sie ersetzen würde, und fragt nach."
+    ],
+    "en": [
+      "A loaded corrections file wins per entry; what it does not name stays. Master data → Demand shows how to take an area from the source again.",
+      "Before a take-over the program names what was entered by hand and would be replaced, and asks."
+    ]
+  },
   "0.62.0": {
     "de": [
       "Nach einem Update zeigt der Browser sofort die neue Oberfläche, nicht erst nach einem Tag.",

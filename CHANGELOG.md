@@ -3,6 +3,25 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.63.0 (2026-12-25)
+
+**Korrekturdatei laden.** Eine geladene Korrekturdatei gewinnt je Eintrag: Was sie nennt, ersetzt den Eintrag der letzten
+Übernahme, was sie nicht nennt, bleibt (auch der Bedarf eines Bereichs). Wer bisher damit gerechnet hat, dass eine geladene
+Datei die Korrekturen der letzten Übernahme ganz ersetzt, muss einen Eintrag, den er zurücknehmen will, in der Datei
+nennen. Unter Stammdaten → Bedarf steht der Weg, einen Bereich wieder aus der Quelle zu nehmen.
+
+**Übernehmen.** Bevor eine Übernahme von Hand eingetragene Eingaben eines Monats oder geänderte Namen und Kürzel ersetzt,
+nennt das Programm Art und Anzahl und fragt nach; ohne Bestätigung ändert sich nichts.
+
+**Einlesen.** Das Fenster der Regel für neue Bereiche endet am letzten Monat mit Diensten, leere Monate am Ende der
+Historie nehmen einem neuen Bereich den Bedarf nicht mehr. Temporäre Sicherungsdateien nennen ihr Programm; das Aufräumen
+beim Start löscht die Dateien eines anderen laufenden Programms im selben Ordner nicht mehr.
+
+**Anleitung.** Die Erklärung, warum die Mindestbesetzung je Dienstplatz auf 0 fallen kann, ist überarbeitet.
+
+**Bau.** Die Laufzeit des Desktop-Programms holt das JDK bei einem Ausfall der ersten Quelle aus der zweiten; die
+festen Prüfsummen entscheiden weiterhin.
+
 ## 0.62.0 (2026-12-24)
 
 **Neue Oberfläche nach einem Update.** Die Seiten und Skripte des Programms prüft der Browser nun bei jedem Besuch neu
