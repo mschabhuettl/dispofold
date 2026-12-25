@@ -144,6 +144,7 @@ export async function render(root, ctx, params = []) {
     return h('section.section', { 'aria-labelledby': id }, h('h2', { id }, TITLES[kind]),
       h('div.toolbar', {}, h('div.field', {}, h('label', { for: filterId }, t('masterdata.filterLabel', { section: TITLES[kind] })), filter),
         canEdit && h('button.btn.btn-secondary.btn-small', { type: 'button', 'data-new': kind, onclick: () => openForm(kind, null) }, t('masterdata.new'))),
+      kind === 'demand' && canEdit && !isDemo(dataset) && h('p.muted', { id: 'demand-from-source' }, t('masterdata.demand.fromSource')),
       h('div', { style: { overflowX: 'auto' } }, table), none);
   }
 

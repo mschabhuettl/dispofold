@@ -154,9 +154,9 @@ Wichtig, damit der Bedarf so wirkt wie gedacht:
   [Korrekturdatei](daten.md#korrekturdatei), sodass der nächste Datensatz ihn schon enthält. Wer aus einer
   Erweiterung übernimmt, beachtet: Ändert man den Bedarf eines Bereichs, kommt er danach nicht mehr aus dem Einlesen,
   auch nicht mit geänderten Quelldaten oder Einlese-Optionen. Eine geladene Korrekturdatei (**Korrekturdatei laden**)
-  ändert das nicht: Sie gewinnt je Eintrag, und der Bedarf eines Bereichs, den sie nicht nennt, bleibt. Der Bereich folgt
-  der Quelle wieder, wenn man ihn im Ergebnis des Einlesens unter **Mindestbesetzung aus der Historie** wählt und mit
-  dieser Wahl neu einliest.
+  ändert das nicht: Sie gewinnt je Eintrag, und der Bedarf eines Bereichs, den sie nicht nennt, bleibt. Wieder aus der Quelle
+  nehmen: im Ergebnis des Einlesens unter **Mindestbesetzung aus der Historie** den Haken beim Bereich setzen und mit
+  dieser Wahl neu einlesen. Dasselbe steht als Hinweis über der Bedarfstabelle.
 
 ## Feiertage
 

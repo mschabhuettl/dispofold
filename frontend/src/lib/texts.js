@@ -1536,6 +1536,7 @@ export const TEXTS = {
   'masterdata.col.externalId': 'Externe Id',
   'masterdata.col.color': 'Farbe',
   'masterdata.category.auto': 'aus den Zeiten',
+  'masterdata.demand.fromSource': 'Kommt der Bedarf eines Bereichs aus einer Erweiterung und wurde hier geändert, bleibt er so. Wieder aus der Quelle nehmen: im Ergebnis des Einlesens unter „Mindestbesetzung aus der Historie“ den Haken beim Bereich setzen und mit dieser Wahl neu einlesen.',
   'masterdata.demand.byDays': 'nach Tagen',
   'masterdata.demand.byDate': 'an einem Datum',
   'masterdata.demand.days': 'Tage',
