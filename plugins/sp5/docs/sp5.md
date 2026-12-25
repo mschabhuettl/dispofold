@@ -111,7 +111,8 @@ gerechnet keinen Mindestbedarf. Beispiel: Die Disposition hat erst ab dem 9. von
 Werktagen zu zweit; an mehr als der Hälfte der gleichen Tage der Historie hatte dort niemand Dienst, der Median ist
 0, und der Plan ließe sie leer. Die Erweiterung rechnet deshalb den Bedarf aus der Historie ein zweites Mal, nur über
 die letzten Monate (**Neue Bereiche: Vergleich mit den letzten … Monaten**, unter **Erweitert**, Standard 3, 0 heißt
-aus; wirkt nur mit weniger Monaten als die Historie). Gibt das für einen Bereich an einem Wochentag einen
+aus; wirkt nur mit weniger Monaten als die Historie). Die Monate zählen vom letzten Monat mit Diensten zurück: endet
+die Historie mit leeren Monaten, bleiben diese außen vor. Gibt das für einen Bereich an einem Wochentag einen
 Mindestbedarf, die ganze Historie aber keinen, nennt ihn der Satz oben im Ergebnis
 („1 neuer Bereich mit Diensten erst seit 3 Monaten der Historie: Disposition (Mo, Di, Mi, Do, Fr); …“) und der Bericht im
 Abschnitt **Neue Bereiche**. Mit **Bedarf neuer Bereiche aus den letzten Monaten** (Standard an) bekommt jeder

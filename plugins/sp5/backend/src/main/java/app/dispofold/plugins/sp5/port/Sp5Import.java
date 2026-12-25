@@ -120,6 +120,8 @@ final class Sp5Import {
      * the demand of those months alone (see Sp5Export#newAreas).
      */
     int newAreaMonths;
+    /** The day of the last duty of the history (Dispofold only: the window of the new areas ends in its month). */
+    LocalDate lastDutyDay;
     /** Absences with a time span are no absences (Dispofold only, see {@link Sp5Export.Request#skipTimeSpans}). */
     boolean skipTimeSpans;
     /** The minima of the demand from the history per post of duties (Dispofold only, see Demand#postMinima). */
@@ -1401,7 +1403,13 @@ final class Sp5Import {
      */
     List<Map<String, Object>> demandFromHistory(Set<String> holidayDates, List<Map<String, Object>> sp5Rules,
             LocalDate start, boolean own) throws Sp5Error {
-        LocalDate end = Py.at(FILE, 774, () -> TimeUtil.plusDays(first, -1));
+        return demandFromHistory(holidayDates, sp5Rules, start, own, null);
+    }
+
+    /** The same; {@code lastDay} (Dispofold only) ends the window there instead of the day before the first month. */
+    List<Map<String, Object>> demandFromHistory(Set<String> holidayDates, List<Map<String, Object>> sp5Rules,
+            LocalDate start, boolean own, LocalDate lastDay) throws Sp5Error {
+        LocalDate end = lastDay != null ? lastDay : Py.at(FILE, 774, () -> TimeUtil.plusDays(first, -1));
         Map<Object, Map<String, Object>> everyone = new LinkedHashMap<>();
         for (Map<String, Object> e : table("5EMPL", true, false)) {
             Map<String, Object> p = new LinkedHashMap<>();
@@ -1433,6 +1441,9 @@ final class Sp5Import {
         for (Duty duty : duties(start, end, everyone, true, null, rejectedHere, pieces)) {
             Map<String, Object> s = duty.s();
             Object area = s.get("areaId");
+            if (own && (lastDutyDay == null || duty.d().isAfter(lastDutyDay))) {
+                lastDutyDay = duty.d();
+            }
             if (!exported.contains(duty.pid())) {
                 leftOutHere.add(s.get("id"), 1);
                 if (excludedPeople.contains(duty.pid())) {
@@ -2590,12 +2601,17 @@ final class Sp5Import {
                 if (newAreaMonths > 0 && newAreaMonths < historyMonths) {
                     // the days and holidays as a run with that history: without holidays in its years, the
                     // fallback to the Austrian ones
-                    LocalDate start = TimeUtil.fromIso(TimeUtil.addMonths(month, -newAreaMonths) + "-01");
+                    // the last months with duties: a history that ends with empty months does not turn a new area's
+                    // demand into nothing; without such empty months the window is the last months before the month
+                    java.time.YearMonth lastWithDuties = lastDutyDay == null ? java.time.YearMonth.parse(
+                            TimeUtil.addMonths(month, -1)) : java.time.YearMonth.from(lastDutyDay);
+                    LocalDate start = lastWithDuties.minusMonths(newAreaMonths - 1L).atDay(1);
+                    LocalDate windowEnd = lastWithDuties.atEndOfMonth();
                     Set<String> recentHolidays = new HashSet<>();
                     for (Map<String, Object> h : (List<Map<String, Object>>) holidays(start, false)[0]) {
                         recentHolidays.add((String) h.get("date"));
                     }
-                    recentDemand = demandFromHistory(recentHolidays, List.of(), start, false);
+                    recentDemand = demandFromHistory(recentHolidays, List.of(), start, false, windowEnd);
                 }
             }
             unmappedReport();

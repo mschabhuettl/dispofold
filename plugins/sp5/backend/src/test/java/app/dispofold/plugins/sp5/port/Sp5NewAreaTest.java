@@ -95,7 +95,12 @@ public class Sp5NewAreaTest {
 
     static Sp5Export.Request request(Path dir, int historyMonths, Map<String, Object> corrections, String demandMax,
             int newAreaMonths, boolean newAreaDemand) throws Exception {
-        return new Sp5Export.Request(dir, "2027-01", null, historyMonths, null, null, "history", 10, 3, 3, mapping(),
+        return request(dir, "2027-01", historyMonths, corrections, demandMax, newAreaMonths, newAreaDemand);
+    }
+
+    static Sp5Export.Request request(Path dir, String month, int historyMonths, Map<String, Object> corrections,
+            String demandMax, int newAreaMonths, boolean newAreaDemand) throws Exception {
+        return new Sp5Export.Request(dir, month, null, historyMonths, null, null, "history", 10, 3, 3, mapping(),
                 corrections, false, "groups", 3, demandMax, false, false, newAreaMonths, newAreaDemand);
     }
 
@@ -157,6 +162,19 @@ public class Sp5NewAreaTest {
         Sp5Export.Result min = Sp5Export.run(request(dir, 12, null, Sp5Export.DEMAND_MAX_MIN, 3, true));
         assertThat(demand(min, "DR")).hasSameSizeAs(demand(recent, "DR")).allSatisfy(x -> assertThat(x.get("max"))
                 .isEqualTo(((Number) x.get("min")).longValue() == 0 ? null : x.get("min")));
+    }
+
+    @Test
+    void aHistoryThatEndsWithEmptyMonthsDoesNotTakeTheNewAreaItsDemand(@TempDir Path dir) throws Exception {
+        folder(dir);
+        // duties until December 2026; January and February 2027 have none, so the last three months with duties
+        // are October to December, as for a run on January
+        Sp5Export.Result late = Sp5Export.run(request(dir, "2027-03", 14, null, Sp5Export.DEMAND_MAX_P90, 3, true));
+        Sp5Export.Result onTime = Sp5Export.run(request(dir, "2027-01", 12, null, Sp5Export.DEMAND_MAX_P90, 3, true));
+        assertThat(late.newAreas()).extracting(Sp5Export.NewArea::areaId, Sp5Export.NewArea::taken)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("DR", true));
+        assertThat(demand(late, "DR")).isEqualTo(demand(onTime, "DR")).anySatisfy(x -> assertThat(x.get("min"))
+                .isEqualTo(2L));
     }
 
     @Test
