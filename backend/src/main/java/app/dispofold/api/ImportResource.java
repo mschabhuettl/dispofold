@@ -195,7 +195,8 @@ public class ImportResource {
 
     /** What importing {@code incoming} now would replace of what was entered by hand ({@link Lost}). */
     Lost lost(Dataset incoming) {
-        Dataset current = plans.dataset();
+        // no stored master data yet (before the first import): nothing entered by hand
+        Dataset current = store.dataset().orElse(null);
         int people = 0;
         int areas = 0;
         Dataset base = store.baseline().orElse(null);

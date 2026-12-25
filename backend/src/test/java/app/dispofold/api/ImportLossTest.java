@@ -30,11 +30,28 @@ class ImportLossTest {
     @Inject
     ObjectMapper mapper;
 
+    @Inject
+    javax.sql.DataSource dataSource;
+
     private String load(YearMonth month) throws Exception {
         String dataset = mapper.writeValueAsString(TestData.dataset(month));
         given().contentType(ContentType.JSON).body(dataset).post("/api/import/dataset?replace=true").then()
                 .statusCode(200);
         return dataset;
+    }
+
+    @Test
+    void beforeTheFirstImportThereIsNothingToLose() throws Exception {
+        try (java.sql.Connection c = dataSource.getConnection(); java.sql.Statement st = c.createStatement()) {
+            for (String table : java.util.List.of("period", "plan", "history", "dataset")) {
+                st.executeUpdate("delete from " + table);
+            }
+        }
+        String dataset = mapper.writeValueAsString(TestData.dataset(YearMonth.of(2046, 2)));
+        given().contentType(ContentType.JSON).body(dataset).post("/api/import/preview").then().statusCode(200)
+                .body("lost.empty", equalTo(true));
+        given().contentType(ContentType.JSON).body(dataset).post("/api/import/dataset?askLoss=true").then()
+                .statusCode(200);
     }
 
     @Test
