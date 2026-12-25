@@ -148,7 +148,8 @@ public final class LoadedCorrections {
      * the file is the loaded one as it is; else a version 1 file becomes version 2 without the keys version 1
      * ignores.
      */
-    public static Merged merge(ObjectNode loaded, Dataset base, Dataset current, ObjectMapper mapper) {
+    public static Merged merge(ObjectNode loaded, Dataset base, Dataset current, JsonNode applied,
+            ObjectMapper mapper) {
         if (base == null) {
             return new Merged(loaded.deepCopy(), List.of(), 0, 0);
         }
@@ -159,18 +160,11 @@ public final class LoadedCorrections {
                 .map(c -> c.person().id()).toList();
         ObjectNode own = Corrections.file(changes, mapper);
         ObjectNode out = loaded.deepCopy();
+        keepApplied(out, applied);
         if (own.path("people").isEmpty() && own.path(Corrections.DEMAND).isEmpty() && withdrawn.isEmpty()) {
             return new Merged(out, changes.notes(), 0, 0);
         }
-        if (version(out) < 2) {
-            out.put("version", Corrections.VERSION);
-            for (JsonNode entry : iterable(out.path("people").elements())) {
-                if (entry instanceof ObjectNode o) {
-                    o.remove(Corrections.EXCLUDE);
-                }
-            }
-            out.remove(Corrections.DEMAND);
-        }
+        upgrade(out);
         ObjectNode people = (ObjectNode) out.get("people");
         for (String id : withdrawn) {
             if (people.get(id) instanceof ObjectNode o) {
@@ -191,6 +185,89 @@ public final class LoadedCorrections {
             own.get(Corrections.DEMAND).fields().forEachRemaining(e -> demand.set(e.getKey(), e.getValue().deepCopy()));
         }
         return new Merged(out, changes.notes(), changes.count() - withdrawn.size(), withdrawn.size());
+    }
+
+    /**
+     * Puts what the last import applied and the loaded file does not name into {@code out}: per person each field
+     * and the exclusion, per area its demand. The file wins per entry. A version 1 file becomes version 2 first,
+     * without the keys version 1 ignores, so that what is put in is read.
+     */
+    private static void keepApplied(ObjectNode out, JsonNode applied) {
+        if (applied == null || !applied.path("people").isObject()) {
+            return;
+        }
+        ObjectNode people = (ObjectNode) out.get("people");
+        List<Runnable> puts = new ArrayList<>();
+        for (var e : iterable(applied.path("people").fields())) {
+            JsonNode entry = e.getValue();
+            if (!entry.isObject()) {
+                continue;
+            }
+            JsonNode mine = people.get(e.getKey());
+            ObjectNode target = mine instanceof ObjectNode o ? o : null;
+            for (String key : iterable(entry.fieldNames())) {
+                if (key.equals(NOTE) || target != null && target.has(key)) {
+                    continue;
+                }
+                // a person the file excludes needs nothing else
+                if (target != null && target.path(Corrections.EXCLUDE).booleanValue()) {
+                    continue;
+                }
+                String id = e.getKey();
+                JsonNode value = entry.get(key);
+                puts.add(() -> {
+                    ObjectNode t = people.get(id) instanceof ObjectNode o ? o : people.putObject(id);
+                    t.set(key, value.deepCopy());
+                });
+            }
+        }
+        JsonNode demand = applied.path(Corrections.DEMAND);
+        for (String area : iterable(demand.fieldNames())) {
+            if (!out.path(Corrections.DEMAND).has(area)) {
+                puts.add(() -> out.with(Corrections.DEMAND).set(area, demand.get(area).deepCopy()));
+            }
+        }
+        if (puts.isEmpty()) {
+            return;
+        }
+        upgrade(out);
+        puts.forEach(Runnable::run);
+    }
+
+    /** A version 1 file becomes version 2 without the keys version 1 ignores. */
+    private static void upgrade(ObjectNode out) {
+        if (version(out) < 2) {
+            out.put("version", Corrections.VERSION);
+            for (JsonNode entry : iterable(out.path("people").elements())) {
+                if (entry instanceof ObjectNode o) {
+                    o.remove(Corrections.EXCLUDE);
+                }
+            }
+            out.remove(Corrections.DEMAND);
+        }
+    }
+
+    /** The entries of the corrections the last import applied that the file names too (it replaces them). */
+    private static int replacedBy(ObjectNode file, JsonNode applied) {
+        if (!(applied instanceof ObjectNode a) || !a.path("people").isObject()) {
+            return 0;
+        }
+        int replaced = 0;
+        for (var e : iterable(a.path("people").fields())) {
+            JsonNode mine = file.path("people").get(e.getKey());
+            if (mine == null || !mine.isObject() || !e.getValue().isObject()) {
+                continue;
+            }
+            for (String key : iterable(e.getValue().fieldNames())) {
+                if (!key.equals(NOTE) && mine.has(key)) {
+                    replaced++;
+                }
+            }
+        }
+        for (String area : iterable(a.path(Corrections.DEMAND).fieldNames())) {
+            replaced += file.path(Corrections.DEMAND).has(area) ? 1 : 0;
+        }
+        return replaced;
     }
 
     /**
@@ -295,7 +372,7 @@ public final class LoadedCorrections {
                 }
             }
         }
-        int replaced = applied instanceof ObjectNode a && a.path("people").isObject() ? count(a) : 0;
+        int replaced = replacedBy(file, applied);
         return new Summary(version, entries.size(), ids.isEmpty() ? null : existing, fields, List.copyOf(skipped),
                 overridden, replaced);
     }

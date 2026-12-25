@@ -170,8 +170,9 @@ kommt), die übrigen Wege kurz darunter. Sonst:
   Einlesen: Danach kommen alle Regeln dieses Bereichs aus Dispofold, Historie, Schichtplaner 5 und die Option
   **Bedarf** ändern sie nicht mehr. Nur **Höchstbesetzung aus der Historie** „wie Minimum“ setzt auch dort die
   Höchstbesetzung auf das Minimum; eine in Dispofold geänderte Höchstbesetzung bleibt dann nicht. Das gilt, bis mit
-  **Korrekturdatei laden** eine Korrekturdatei geladen wird: Sie ersetzt die Korrekturen, die die letzte Übernahme angewendet hat;
-  fehlt der Bereich in ihr, kommt sein Bedarf beim nächsten Einlesen wieder aus der Quelle. Der Link öffnet
+  **Korrekturdatei laden** eine Korrekturdatei geladen wird: Sie gewinnt je Eintrag; was die letzte Übernahme angewendet hat und
+  die Datei nicht nennt, bleibt, auch der Bedarf eines Bereichs. Wieder aus der Quelle kommt er, wenn man den Bereich im
+  Ergebnis unter **Mindestbesetzung aus der Historie** wählt und mit dieser Wahl neu einliest. Der Link öffnet
   die Stammdaten ohne vorgewählten Bereich: Vor dem Übernehmen gibt es den Bereich in Dispofold noch nicht.
 - **Aus der Zuordnung nehmen:** Wird der Bereich nicht mehr geplant, ihn unter **Zuordnung** entfernen, samt den
   Schicht- und Gruppenregeln, die ihn nennen (sonst ist die Zuordnung ungültig), und seine Schichten unter

@@ -358,7 +358,7 @@ export const TEXTS = {
   'data.corrections.summary.noFields': 'Die Datei enthält keinen Eintrag, der sich anwenden lässt.',
   'data.corrections.summary.skipped': 'Wird nicht angewendet',
   'data.corrections.summary.overridden': '{count|Eintrag wird|Einträge werden} von Änderungen in Dispofold seit der letzten Übernahme überdeckt.',
-  'data.corrections.summary.replaced': 'Ersetzt {count|Korrektur|Korrekturen}, die die letzte Übernahme angewendet hat.',
+  'data.corrections.summary.replaced': 'Ersetzt {count|Korrektur|Korrekturen}, die die letzte Übernahme angewendet hat; die übrigen bleiben.',
   'data.corrections.summary.later': 'Die Erweiterung prüft jeden Eintrag bei der Übernahme noch einmal und meldet, was sie überspringt.',
   'data.corrections.unknownId': 'eine Person ohne gültige Id',
   'data.corrections.confirm': 'Laden',

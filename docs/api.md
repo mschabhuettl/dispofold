@@ -153,7 +153,7 @@ Feld die Einträge, die wirken können, in der Reihenfolge `weeklyHours`, `areaI
 (Bereiche). `skipped` nennt die Einträge, die nicht wirken, je mit einem Hinweis-Code (siehe Fehlercodes,
 Hinweise); er nennt Ids, Feldnamen, Bereichsschlüssel und Anzahlen, einen Personenschlüssel, der keine Id ist,
 aber nicht (`personId` ist dann leer). `overridden` zählt die Einträge der Datei, die von Änderungen in Dispofold
-seit dem letzten Import überdeckt werden, `replaced` die Einträge der Korrekturen des letzten Imports, die die Datei ersetzt.
+seit dem letzten Import überdeckt werden, `replaced` die Einträge der Korrekturen des letzten Imports, die die Datei ersetzt (sie gewinnt je Eintrag; was sie nicht nennt, bleibt).
 
 `ImportSummary`: `{ "source", "people", "areas", "shifts", "months": ["YYYY-MM"], "warnings": [{ "code", "params" }], "kept": n, "notes": [{ "code", "params" }] }`.
 Ein Import ersetzt die Stammdaten und die Planungsmonate, die im Datensatz enthalten sind. Pläne offener Monate
