@@ -13,6 +13,9 @@ OUT=${2:?output directory}
 CACHE=${DISPOFOLD_CACHE:-$HOME/.cache/dispofold}/jdk
 VERSION=21.0.13+9
 BASE="https://api.adoptium.net/v3/binary/version/jdk-${VERSION/+/%2B}"
+# The same files as release assets of the Temurin project on GitHub: tried when the first address does not deliver.
+# Only the SHA-256 below decides, for both: a file with another sum is discarded and the build fails.
+MIRROR="https://github.com/adoptium/temurin21-binaries/releases/download/jdk-${VERSION/+/%2B}"
 
 # name|os|arch|archive|sha256
 JDKS="
@@ -34,9 +37,24 @@ jdk_home() {
   if [ ! -f "$dir/.ok" ]; then
     mkdir -p "$CACHE"
     file="$CACHE/$1.$ext"
-    [ -f "$file" ] && [ "$(sha256 "$file")" = "$sum" ] || curl -fsSL --retry 3 --retry-delay 20 -o "$file" "$BASE/$os/$arch/jdk/hotspot/normal/eclipse"
-    if [ "$(sha256 "$file")" != "$sum" ]; then
-      echo "SHA-256 of the $1 JDK does not match the pinned value" >&2; rm -f "$file"; exit 1
+    if [ -f "$file" ] && [ "$(sha256 "$file")" = "$sum" ]; then
+      echo "JDK $1: from the cache" >&2
+    else
+      # each source: download, then the pinned sum; the next one only if this one gave nothing or a wrong file
+      local source url got=
+      for source in api release; do
+        if [ "$source" = api ]; then url="$BASE/$os/$arch/jdk/hotspot/normal/eclipse"
+        else url="$MIRROR/OpenJDK21U-jdk_${arch}_${os}_hotspot_${VERSION/+/_}.$ext"; fi
+        rm -f "$file"
+        if curl -fsSL --retry 3 --retry-delay 20 -o "$file" "$url" 2>/dev/null && [ -f "$file" ] && [ "$(sha256 "$file")" = "$sum" ]; then
+          got=$source; break
+        fi
+        echo "JDK $1: source $source gave no file with the pinned SHA-256" >&2
+      done
+      if [ -z "$got" ]; then
+        echo "SHA-256 of the $1 JDK does not match the pinned value, or no source delivered it" >&2; rm -f "$file"; exit 1
+      fi
+      echo "JDK $1: delivered by source $got" >&2
     fi
     rm -rf "$dir"; mkdir -p "$dir"
     # runs inside $(...), where set -e does not hold: stop explicitly, so a broken unpack is never marked good
