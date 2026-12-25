@@ -246,8 +246,10 @@ So wirkt die geladene Datei:
 - Änderungen in Dispofold seit der letzten Übernahme gewinnen je Person und Feld. Hat man etwa die Wochenstunden
   einer Person in Dispofold geändert, gelten diese, ihre übrigen Einträge aus der Datei gelten weiter. Die
   Zusammenfassung sagt, wie viele Einträge so überdeckt werden.
-- Die geladene Datei ersetzt die Korrekturen, die die letzte Übernahme angewendet hat; auch das nennt die
-  Zusammenfassung.
+- Die geladene Datei gewinnt je Eintrag: Was sie nennt, ersetzt den Eintrag der Korrekturen, die die letzte Übernahme
+  angewendet hat; was sie nicht nennt, bleibt. Wer eine Korrektur zurücknehmen will, nennt sie in der Datei mit dem
+  Wert aus der Quelle, oder nimmt den Bedarf eines Bereichs im Ergebnis des Einlesens wieder aus der Quelle (**Mindestbesetzung
+  aus der Historie**, siehe die Anleitung der Erweiterung). Die Zusammenfassung nennt, wie viele Einträge so ersetzt werden.
 - Erneutes Laden ersetzt die geladene Datei (die Schaltfläche heißt dann **Laden und die geladene Datei
   ersetzen**). **Geladene Datei entfernen** nimmt sie zurück, solange keine Übernahme sie angewendet hat.
 - Das Übernehmen einer Datensatz-Datei ändert an der geladenen Datei nichts und wendet sie nicht an.

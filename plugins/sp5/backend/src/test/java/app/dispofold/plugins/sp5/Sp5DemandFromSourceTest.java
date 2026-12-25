@@ -132,6 +132,25 @@ class Sp5DemandFromSourceTest {
     }
 
     @Test
+    void theWayBackToTheSourceHoldsAfterACorrectionsFileWithoutTheAreaIsLoaded() throws Exception {
+        // the file does not name the areas: what the last take-over applied stays (the file wins per entry)
+        takeOver("{" + MONTH + "}", "replace=true");
+        given().contentType(ContentType.JSON).body("{\"format\": \"dispofold/corrections\", \"version\": 2, \"people\": {}}")
+                .put("/api/data/corrections/loaded").then().statusCode(200);
+        takeOver("{" + MONTH + "}", "replace=true");
+        assertThat(rules("DR")).isEqualTo(editedB);
+        // the chosen area comes from the source and stays so at the next runs, the other one keeps its change
+        takeOver("{" + MONTH + ",\"demandFromSource\":[\"DR\"]}", "replace=true");
+        assertThat(rules("DR")).isEqualTo(fromHistory);
+        assertThat(rules("AN")).isEqualTo(editedA);
+        for (String query : List.of("keep=true", "replace=true")) {
+            takeOver("{" + MONTH + "}", query);
+            assertThat(rules("DR")).as(query).isEqualTo(fromHistory);
+            assertThat(rules("AN")).as(query).isEqualTo(editedA);
+        }
+    }
+
+    @Test
     void theChosenAreaTakesTheDemandOfTheHistoryWithoutKeepingTheChanges() throws Exception {
         takeOver("{" + MONTH + ",\"demandFromSource\":[\"DR\"]}", "replace=true");
         assertThat(rules("AN")).isEqualTo(editedA);

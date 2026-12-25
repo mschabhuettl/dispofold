@@ -153,10 +153,10 @@ Wichtig, damit der Bedarf so wirkt wie gedacht:
 - **Wann ändern:** wenn sich die Besetzung dauerhaft ändert. Bedarf, der in Dispofold geändert wurde, kommt in die
   [Korrekturdatei](daten.md#korrekturdatei), sodass der nächste Datensatz ihn schon enthält. Wer aus einer
   Erweiterung übernimmt, beachtet: Ändert man den Bedarf eines Bereichs, kommt er danach nicht mehr aus dem Einlesen,
-  auch nicht mit geänderten Quelldaten oder Einlese-Optionen. Das gilt, bis eine Korrekturdatei (**Korrekturdatei laden**)
-  geladen wird: Sie ersetzt die Korrekturen, die die letzte Übernahme angewendet hat, und fehlt der Bereich in ihr,
-  kommt sein Bedarf beim nächsten Einlesen wieder aus der Quelle. Einen eigenen Weg, den Bereich wieder der Quelle
-  folgen zu lassen, gibt es noch nicht; bis dahin pflegt man den Bedarf dieses Bereichs hier.
+  auch nicht mit geänderten Quelldaten oder Einlese-Optionen. Eine geladene Korrekturdatei (**Korrekturdatei laden**)
+  ändert das nicht: Sie gewinnt je Eintrag, und der Bedarf eines Bereichs, den sie nicht nennt, bleibt. Wieder aus der Quelle
+  nehmen: im Ergebnis des Einlesens unter **Mindestbesetzung aus der Historie** den Haken beim Bereich setzen und mit
+  dieser Wahl neu einlesen. Dasselbe steht als Hinweis über der Bedarfstabelle.
 
 ## Feiertage
 

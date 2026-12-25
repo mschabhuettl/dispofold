@@ -79,7 +79,7 @@ public class CorrectionsService {
             }
             ObjectNode file = LoadedCorrections.parse(loaded.get().doc(), mapper);
             LoadedCorrections.Merged m = LoadedCorrections.merge(file, base.orElse(null),
-                    base.isPresent() ? plans.dataset() : null, mapper);
+                    base.isPresent() ? plans.dataset() : null, store.appliedCorrections().orElse(null), mapper);
             int count = LoadedCorrections.count(m.file());
             return Optional.of(new Effective(m.file(), m.notes(), count, Math.max(0, count - m.changed()),
                     m.withdrawn(), true, true));

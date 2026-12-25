@@ -264,6 +264,25 @@ class LoadedCorrectionsTest {
     }
 
     @Test
+    void aLoadedFileWinsPerEntryAndKeepsWhatTheLastImportAppliedAndTheFileDoesNotName() throws Exception {
+        importFile(TestData.dataset(MONTH));
+        // the source applied: hours of P0004 and P0001, and the demand of DR
+        ObjectNode applied = (ObjectNode) mapper.readTree("""
+                {"format": "dispofold/corrections", "version": 2,
+                 "people": {"P0004": {"weeklyHours": 25.0}, "P0001": {"weeklyHours": 22.0}},
+                 "demand": {"DR": [{"days": ["TUE"], "date": null, "from": "07:00", "to": "19:00", "min": 1, "max": null}]}}""");
+        Dataset fromSource = withHours(withHours(TestData.dataset(MONTH), "P0004", 25), "P0001", 22);
+        imports.importDataset(fromSource, applied, true, false, null);
+        // FILE names the hours of P0001 and the demand of AN, not P0004 and not DR: those two stay, P0001 is the file's
+        load(FILE).statusCode(200).body("replaced", equalTo(1));
+        JsonNode file = effective();
+        assertThat(file.path("people").path("P0004").path("weeklyHours").asDouble()).isEqualTo(25);
+        assertThat(file.path("people").path("P0001").path("weeklyHours").asDouble()).isEqualTo(30);
+        assertThat(file.path("demand").has("DR")).isTrue();
+        assertThat(file.path("demand").path("AN").path(0).path("min").asInt()).isEqualTo(2);
+    }
+
+    @Test
     void aVersionOneFileWithChangesFromDispofoldBecomesVersionTwoWithoutWhatVersionOneIgnores() throws Exception {
         importFile(TestData.dataset(MONTH));
         String v1 = "{\"format\": \"dispofold/corrections\", \"version\": 1, \"people\": {\"P0001\": "

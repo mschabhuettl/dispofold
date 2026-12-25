@@ -229,7 +229,7 @@ class Sp5NewAreaRunTest {
     }
 
     @Test
-    void aDemandEnteredInDispofoldNoLongerStaysOnceACorrectionsFileWithoutItIsLoaded() throws Exception {
+    void aDemandEnteredInDispofoldStaysWhenACorrectionsFileWithoutItIsLoaded() throws Exception {
         ObjectNode s = (ObjectNode) mapper.readTree(given().get("/api/plugins/sp5/einstellungen").then().statusCode(200)
                 .extract().asString());
         ((ObjectNode) s.get("options")).put("newAreaMonths", 0);
@@ -247,13 +247,12 @@ class Sp5NewAreaRunTest {
         assertThat(second.path("counts").path("areasWithoutDemand").asInt()).isZero();
         given().contentType(ContentType.JSON).body(((ObjectNode) second.path("request").deepCopy())
                 .put("run", second.path("id").asText())).post("/api/import/plugin/sp5?replace=true").then().statusCode(200);
-        // a corrections file without Disposition loaded under Daten replaces the corrections the last import applied:
-        // the next run names the area without minimum demand again (the texts say so)
+        // a corrections file without Disposition loaded under Daten wins per entry: the corrections the last import
+        // applied and the file does not name stay, so the demand of Disposition is still there
         given().contentType(ContentType.JSON).body("{\"format\": \"dispofold/corrections\", \"version\": 2, \"people\": {}}")
                 .put("/api/data/corrections/loaded").then().statusCode(200);
         JsonNode third = post("lauf", run);
-        assertThat(third.path("counts").path("areasWithoutDemand").asInt()).isEqualTo(1);
-        assertThat(report().path("areasWithoutDemand").get(0).path("areaId").asText()).isEqualTo("DR");
+        assertThat(third.path("counts").path("areasWithoutDemand").asInt()).isZero();
     }
 
     @Test
