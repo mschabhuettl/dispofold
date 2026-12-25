@@ -51,9 +51,12 @@ public class BackupService {
     static final DateTimeFormatter NAME = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm");
     /** H2's own isolation level: one snapshot of the whole database for the transaction. */
     static final int H2_SNAPSHOT = 6;
-    /** The names of the temporary files: a prefix, the digits {@link Files#createTempFile} adds, the ending. */
+    /**
+     * The names of the temporary files: a prefix, the id of the program's process ("p" and digits; absent in the files
+     * of versions before), the digits {@link Files#createTempFile} adds, the ending.
+     */
     static final java.util.regex.Pattern TEMPORARY = java.util.regex.Pattern
-            .compile("(sichern|pruefen|wiederherstellen)-[0-9]+\\.dfsicherung");
+            .compile("(sichern|pruefen|wiederherstellen)-(?:p([0-9]+)-)?[0-9]+\\.dfsicherung");
     private static final Logger LOG = Logger.getLogger(BackupService.class);
 
     /** Tests only: the longest value a backup takes. */
@@ -278,7 +281,7 @@ public class BackupService {
         }
     }
 
-    /** At start: removes what an earlier run left in the folder of the temporary files (only its own files). */
+    /** At start: removes what an earlier run left in the folder of the temporary files (only its own files; those of another program that still runs stay). */
     void onStart(@Observes StartupEvent event) {
         cleanTemporary();
     }
@@ -298,7 +301,8 @@ public class BackupService {
         }
         try (DirectoryStream<Path> files = Files.newDirectoryStream(folder)) {
             for (Path f : files) {
-                if (TEMPORARY.matcher(f.getFileName().toString()).matches()
+                java.util.regex.Matcher name = TEMPORARY.matcher(f.getFileName().toString());
+                if (name.matches() && !runsElsewhere(name.group(2))
                         && Files.isRegularFile(f, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
                     try {
                         Files.delete(f);
@@ -310,6 +314,15 @@ public class BackupService {
         } catch (IOException | java.nio.file.DirectoryIteratorException e) {
             LOG.warnf("Folder of temporary backup files %s not cleared: %s", folder, e.getMessage());
         }
+    }
+
+    /** Whether the process of a file's name is another program that still runs (its file is not ours to remove). */
+    private static boolean runsElsewhere(String pid) {
+        if (pid == null || pid.length() > 18) {
+            return false;
+        }
+        long id = Long.parseLong(pid);
+        return id != ProcessHandle.current().pid() && ProcessHandle.of(id).map(ProcessHandle::isAlive).orElse(false);
     }
 
     /** The turn of a backup, check or restore; taken, backup.busy. */
@@ -453,7 +466,7 @@ public class BackupService {
     Path tempFile(String prefix) throws BackupException {
         try {
             Files.createDirectories(temp);
-            return Files.createTempFile(temp, prefix, ".dfsicherung");
+            return Files.createTempFile(temp, prefix + "p" + ProcessHandle.current().pid() + "-", ".dfsicherung");
         } catch (IOException e) {
             LOG.warnf("No temporary backup file in %s: %s", temp, e.getMessage());
             throw new BackupException("backup.noTempDir", Map.of("path", temp.toString()),
