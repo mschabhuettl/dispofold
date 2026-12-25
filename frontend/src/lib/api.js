@@ -128,6 +128,11 @@ export function createApi({ fetchImpl = (...a) => globalThis.fetch(...a), onUnau
   const m = (month) => encodeURIComponent(month);
   const k = (key) => encodeURIComponent(key);
   const replace = (yes) => (yes ? '?replace=true' : '');
+  /** The query of an import: keeping the changes or replacing them, and ask (askLoss): name what was entered by hand first. */
+  const importQuery = (replaceChanged, keep, ask) => {
+    const q = [keep ? 'keep=true' : replaceChanged ? 'replace=true' : '', ask ? 'askLoss=true' : ''].filter(Boolean);
+    return q.length ? `?${q.join('&')}` : '';
+  };
   /** A file download as { blob, filename }; saved by the caller (no navigation to the export URL). */
   async function download(path, fallback, method = 'GET', body = undefined) {
     const res = await send(method, path, body, '*/*');
@@ -163,7 +168,7 @@ export function createApi({ fetchImpl = (...a) => globalThis.fetch(...a), onUnau
     restoreBackup: (bytes, password) => request('POST', '/api/backup/restore', bytes, null, { 'Dispofold-Password': passwordHeader(password) }, true),
     importDemo: (replaceChanged) => request('POST', `/api/import/demo${replace(replaceChanged)}`),
     /** keep: carry the master data changed in Dispofold since the last import over to the new dataset */
-    importDataset: (dataset, replaceChanged, keep = false) => request('POST', `/api/import/dataset${keep ? '?keep=true' : replace(replaceChanged)}`, dataset),
+    importDataset: (dataset, replaceChanged, keep = false, ask = false) => request('POST', `/api/import/dataset${importQuery(replaceChanged, keep, ask)}`, dataset),
     /** Dry run of an import with keep: { changed, kept, conflicts: [{ personId, areaId, field }], notes } */
     importPreview: (dataset) => request('POST', '/api/import/preview', dataset),
     /** Corrections in effect: { file, notes, count, earlier, withdrawn, complete }; 409 corrections.noBaseline without a stored import */
@@ -249,7 +254,7 @@ export function createApi({ fetchImpl = (...a) => globalThis.fetch(...a), onUnau
       file: (path, fallback) => download(`/api/plugins/${k(id)}/${path}`, fallback),
     }),
     /** Import from a plugin's import source with its own request; as importDataset and importPreview. */
-    pluginImport: (id, req, replaceChanged, keep = false) => request('POST', `/api/import/plugin/${k(id)}${keep ? '?keep=true' : replace(replaceChanged)}`, req),
+    pluginImport: (id, req, replaceChanged, keep = false, ask = false) => request('POST', `/api/import/plugin/${k(id)}${importQuery(replaceChanged, keep, ask)}`, req),
     pluginImportPreview: (id, req) => request('POST', `/api/import/plugin/${k(id)}/preview`, req),
     /** Folders plugins may read [{ id }] and the entries of one [{ name, dir }]. */
     fileRoots: () => request('GET', '/api/files/roots'),

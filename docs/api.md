@@ -42,7 +42,8 @@ betroffen.
 | `POST` | `/api/import/dataset?replace=true` | lädt ein `Dataset`-Dokument (Body, siehe `docs/datenformat.md`), Antwort `ImportSummary` |
 | `POST` | `/api/import/demo?replace=true` | lädt die mitgelieferten synthetischen Demodaten (150 Personen, Jänner 2027), Antwort `ImportSummary` |
 | `POST` | `/api/import/dataset?keep=true` | Import, der die seit dem letzten Import in Dispofold geänderten Stammdaten übernimmt (siehe unten), Antwort `ImportSummary` |
-| `POST` | `/api/import/preview` | Probelauf von `keep=true` ohne zu speichern (Body: `Dataset`), Antwort `{ "changed": bool, "kept": n, "conflicts": [{ "personId", "areaId", "field" }], "notes": [{ code, params }] }`; lehnt wie der Import ab (`import.invalid`), wenn der zusammengeführte Datensatz Fehler hätte |
+| `POST` | `/api/import/dataset?askLoss=true` | Fragt zuerst: würde der Import von Hand Eingetragenes ersetzen (Namen und Kürzel von Personen, Namen von Bereichen, Eingaben der importierten Monate, die er nicht bringt), antwortet `409` `import.lossAsk` mit den Zahlen je Art (`people`, `areas`, `absences`, `wishes`, `fixed`, `previousDuties`, `months`) und ändert nichts. Die Seiten des Programms fragen so zuerst und bestätigen, indem sie die Frage weglassen; ohne `askLoss` gilt wie bisher alles |
+| `POST` | `/api/import/preview` | Probelauf von `keep=true` ohne zu speichern (Body: `Dataset`), Antwort `{ "changed": bool, "kept": n, "conflicts": [{ "personId", "areaId", "field" }], "lost": { "people", "areas", "absences", "wishes", "fixed", "previousDuties", "months", "empty" }, "notes": [{ code, params }] }`; lehnt wie der Import ab (`import.invalid`), wenn der zusammengeführte Datensatz Fehler hätte |
 | `GET` | `/api/data/corrections` | Alle geltenden Korrekturen (beim letzten Import angewendete und Änderungen seit dem Import; solange eine geladene Korrekturdatei wartet, diese mit den Änderungen seit dem Import darüber, siehe unten) als Korrekturdatei: `{ "file": { "format": "dispofold/corrections", "version": 2, "people": {...}, "demand": {...} }, "notes": [{ code, params }], "count": n, "earlier": n, "withdrawn": n, "complete": true }`, nur für `planner` |
 | `GET` | `/api/data/corrections/state` | `{ "loaded": "<Zeitpunkt>" \| null, "summary": Summary \| null, "none": bool }`: die geladene Korrekturdatei, die auf einen Import wartet (wann geladen, was sie bringt), und ob es gar keine Korrekturen gibt; nur für `planner` |
 | `POST` | `/api/data/corrections/check` | prüft eine Korrekturdatei, ohne zu speichern (Body: die Datei, `application/json` oder ihre Bytes als `application/octet-stream`), Antwort `Summary`; nur für `planner` |
@@ -602,6 +603,7 @@ Import:
 | `import.invalid` | 400 | `count`; dazu `errors` und `warnings` als Listen von `{ code, params }` |
 | `import.solving`, `import.closed` | 409 | `month` |
 | `import.masterChanged` | 409 | |
+| `import.lossAsk` | 409 | |
 | `import.demoMissing` | 500 | |
 | `import.demoRealData` | 409 | (es sind echte Daten da: die Demodaten nur ohne Daten oder über den Demodaten) |
 | `corrections.noBaseline` | 409 | |

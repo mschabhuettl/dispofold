@@ -54,7 +54,7 @@ function pluginSource(ctx, current, p) {
     what: () => replacesText(current),
     via: async () => {
       const req = await source.request(ctx);
-      return req && { run: (replace, keep) => ctx.api.pluginImport(p.id, req, replace, keep), preview: () => ctx.api.pluginImportPreview(p.id, req) };
+      return req && { run: (replace, keep, ask) => ctx.api.pluginImport(p.id, req, replace, keep, ask), preview: () => ctx.api.pluginImportPreview(p.id, req) };
     },
     done: () => passed.delete(p.id),
   };
@@ -119,7 +119,7 @@ function datasetSource(ctx, current) {
     what: () => `${t('takeOver.file.name', { name: file.name })}: ${t('takeOver.file.what', countsOf(file.data))}; ${replacesText(current)}`,
     via: () => {
       const data = file.data;
-      return { data, run: (replace, keep) => ctx.api.importDataset(data, replace, keep), preview: () => ctx.api.importPreview(data) };
+      return { data, run: (replace, keep, ask) => ctx.api.importDataset(data, replace, keep, ask), preview: () => ctx.api.importPreview(data) };
     },
     done: () => Object.assign(file, { data: null, name: '' }),
   };
