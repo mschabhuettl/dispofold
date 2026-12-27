@@ -149,8 +149,16 @@ export function monthNote(month, folder, today, known = []) {
   return parts.join(' ');
 }
 
+/** The name of an area without minimum demand; with the dates of its minimum when it has one on single dates only. */
+const noDemandLabel = (a) => {
+  if (!a.onlyOn?.length) return a.name;
+  const day = (iso) => iso.split('-').reverse().map(Number).join('.');
+  const shown = a.onlyOn.slice(0, 3).map(day).join(', ');
+  return t('plugin.sp5.noDemand.onlyOn', { area: a.name, dates: a.onlyOn.length > 3 ? `${shown} …` : shown });
+};
+
 /** The report's list of the areas without minimum demand (new ones too) as [name, duties in the history, – without one]. */
-export const noDemandRows = (report) => (report.areasWithoutDemand ?? []).map((a) => [a.name, a.duties ?? '–']);
+export const noDemandRows = (report) => (report.areasWithoutDemand ?? []).map((a) => [noDemandLabel(a), a.duties ?? '–']);
 
 /**
  * The report's minimum of the demand from the history per area over its day types (one day each) as [name, person hours
@@ -179,7 +187,7 @@ export function firstItems(report, run) {
   return [
     noDemand.length > 0 && { kind: 'noDemand', option: 'demand', areas: noDemand, corrected, all: noDemand.length >= (run?.counts?.areas ?? 0),
       text: noDemand.length >= (run?.counts?.areas ?? 0) ? t('plugin.sp5.report.first.noDemandAll')
-        : t('plugin.sp5.report.first.noDemand', { count: noDemand.length, areas: noDemand.join('; ') }) },
+        : t('plugin.sp5.report.first.noDemand', { count: noDemand.length, areas: without.map(noDemandLabel).join('; ') }) },
     open.length && { kind: 'newAreas', option: 'newAreaDemand',
       text: t('plugin.sp5.report.first.newAreas', { count: open.length, areas: newAreasText(open), months: open[0].months }) },
     unmapped && { kind: 'unmapped', text: t('plugin.sp5.report.first.unmapped', { count: unmapped }) },

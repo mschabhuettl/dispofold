@@ -268,8 +268,15 @@ public class Sp5Runs {
 
         /** The areas no demand rule asks anyone for: nobody would be planned there. */
         private List<Area> withoutDemand() {
+            // a minimum for single dates only (rules with a date) leaves every other day without one
             return dataset.areas().stream().filter(a -> dataset.demand().stream()
-                    .noneMatch(d -> a.id().equals(d.areaId()) && d.min() > 0)).toList();
+                    .noneMatch(d -> a.id().equals(d.areaId()) && d.date() == null && d.min() > 0)).toList();
+        }
+
+        /** The dates on which an area has a minimum above 0 by a rule for that date, in order. */
+        private List<String> minimumDates(Area area) {
+            return dataset.demand().stream().filter(d -> area.id().equals(d.areaId()) && d.date() != null && d.min() > 0)
+                    .map(d -> d.date().toString()).distinct().sorted().toList();
         }
 
         /** The report's rows as objects of their non-empty columns, as the CSV writes them, and the warnings. */
@@ -308,6 +315,10 @@ public class Sp5Runs {
                 Map<String, Object> area = new LinkedHashMap<>();
                 area.put("areaId", a.id());
                 area.put("name", a.name());
+                List<String> dates = minimumDates(a);
+                if (!dates.isEmpty()) {
+                    area.put("onlyOn", dates);
+                }
                 area.put("duties", own.isEmpty() ? null
                         : own.stream().mapToLong(r -> Long.parseLong(r.getOrDefault("dienste_historie", "0"))).sum());
                 return area;

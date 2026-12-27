@@ -269,6 +269,13 @@ test('in the guided flow: what blocks the planning after a run, each with the pl
   assert.match(blockers[1].text, /Option „Bedarf neuer Bereiche aus den letzten Monaten“/);
   assert.doesNotMatch(blockers[2].text, /Option/);
   assert.deepEqual(blockersOf({ columns: [], rows: [], warnings: [] }, { counts: { areas: 2 } }), []);
+  // an area with a minimum only on single dates is named with them: on every other day nobody would be planned
+  const dated = { ...report, areasWithoutDemand: [{ areaId: 'AN', name: 'Annahme', duties: 0, onlyOn: ['2027-01-06', '2027-02-10'] }] };
+  assert.equal(blockersOf(dated, run)[0].text,
+    'Für 1 Bereich gibt es keinen Mindestbedarf, dort würde niemand eingeteilt: Annahme (Mindestbedarf nur am 6.1.2027, 10.2.2027, sonst keiner)');
+  assert.deepEqual(m.noDemandRows(dated), [['Annahme (Mindestbedarf nur am 6.1.2027, 10.2.2027, sonst keiner)', 0]]);
+  const many = { areasWithoutDemand: [{ areaId: 'AN', name: 'Annahme', duties: 1, onlyOn: ['2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04'] }] };
+  assert.equal(m.noDemandRows(many)[0][0], 'Annahme (Mindestbedarf nur am 1.1.2027, 2.1.2027, 3.1.2027 …, sonst keiner)');
   // a run fits while the server says it is current and the options shown are those it was read with
   const settings = { options: { demand: 'history', historyMonths: 12 } };
   assert.equal(runFits({ ...run, current: true }, settings), true);

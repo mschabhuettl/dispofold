@@ -188,6 +188,7 @@ export const TEXTS = {
   'plugin.sp5.noDemand.why.history': 'Der Mindestbedarf kommt aus der Historie ({months|Monat|Monate}): In den gezählten Diensten war dort zu jeder Uhrzeit an mehr als der Hälfte der gleichen Tage (etwa aller Montage) niemand eingeteilt. Gezählt werden nur Dienste auf übernommenen Schichten.',
   'plugin.sp5.noDemand.emptyHistory': 'Die Historie enthält {count|Monat|Monate} ohne Dienste im Ordner ({months}). Jeder solche Monat zählt mit Tagen, an denen niemand eingeteilt war; ein Monat, der nur über Zyklen geplant ist, zählt mit deren Diensten. Dann {link} kürzen oder einen späteren ersten Planungsmonat wählen.',
   'plugin.sp5.noDemand.emptyHistoryLink': '„Monate Historie“',
+  'plugin.sp5.noDemand.onlyOn': '{area} (Mindestbedarf nur am {dates}, sonst keiner)',
   'plugin.sp5.noDemand.why.corrected': 'Bei {areas} kommt der Bedarf aus Dispofold (eine Korrektur): Dort hat er kein Minimum über 0.',
   'plugin.sp5.noDemand.why.sp5': 'Der Mindestbedarf kommt aus Schichtplaner 5, und dort ist dafür keiner eingetragen.',
   'plugin.sp5.noDemand.ways': 'Was tun:',
