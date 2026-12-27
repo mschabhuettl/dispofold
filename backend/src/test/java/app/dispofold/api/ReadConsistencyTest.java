@@ -323,9 +323,11 @@ class ReadConsistencyTest {
 
     @Test
     void aPlanSolvedOnTheInputBeforeAChangeIsStale() {
+        // the version before the hook is set: asking for it later would run the hook
+        String shown = shownVersion();
         saveAbsenceInBetween();
-        given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
-                .statusCode(202);
+        given().contentType(ContentType.JSON).header("If-Match", shown).body("{}").post("/api/plans/" + MONTH + "/solve")
+                .then().statusCode(202);
         await().atMost(Duration.ofSeconds(10))
                 .until(() -> !given().get("/api/plans/" + MONTH).then().extract().<Boolean> path("solving"));
         assertThat(HookedStore.afterPeriodRead).isNull();
@@ -339,6 +341,7 @@ class ReadConsistencyTest {
         given().contentType(ContentType.JSON)
                 .body(mapper.writeValueAsString(new PlanAssignment("P0002", previous.atDay(10), "DR-N", false, true)))
                 .put("/api/plans/" + previous + "/cells").then().statusCode(200);
+        String shown = shownVersion();
         // right after the solve start read the previous month's plan, another planner changes its last day
         CompletableFuture<Void>[] change = new CompletableFuture[1];
         HookedStore.planReadMonth = previous;
@@ -353,13 +356,18 @@ class ReadConsistencyTest {
                 throw new IllegalStateException(e);
             }
         };
-        given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
-                .statusCode(202);
+        given().contentType(ContentType.JSON).header("If-Match", shown).body("{}").post("/api/plans/" + MONTH + "/solve")
+                .then().statusCode(202);
         change[0].get(10, TimeUnit.SECONDS);
         await().atMost(Duration.ofSeconds(10))
                 .until(() -> !given().get("/api/plans/" + MONTH).then().extract().<Boolean> path("solving"));
         // the run planned on the previous month before the change
         given().get("/api/plans/" + MONTH).then().body("previousMonthChanged", equalTo(true));
+    }
+
+    private static String shownVersion() {
+        String updated = given().get("/api/plans/" + MONTH).then().statusCode(200).extract().path("plan.updated");
+        return updated == null ? "none" : updated;
     }
 
     private static String version(PlanService plans, java.time.YearMonth month) {
