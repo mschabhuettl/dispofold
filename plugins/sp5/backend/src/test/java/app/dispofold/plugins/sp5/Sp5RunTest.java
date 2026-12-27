@@ -139,6 +139,51 @@ class Sp5RunTest {
     }
 
     @Test
+    void theQuestionFileNamesTheOptionsOfTheMinimumOfTheDemand() throws Exception {
+        post("lauf", RUN);
+        Map<String, byte[]> zip = Sp5PluginTest.unzip(json().body(RUN).post("/api/plugins/sp5/ergebnis").then()
+                .statusCode(200).extract().asByteArray());
+        JsonNode question = mapper.readTree(zip.get("anfrage.json"));
+        assertThat(question.path("wholeMinimum").isBoolean()).isTrue();
+        assertThat(question.path("nightMinima").isBoolean()).isTrue();
+    }
+
+    @Test
+    void theComparisonScriptNamesTheOptionsOfTheMinimumPerPost() throws Exception {
+        try {
+            org.junit.jupiter.api.Assumptions.assumeTrue(new ProcessBuilder("python3", "--version").start().waitFor() == 0);
+        } catch (java.io.IOException e) {
+            org.junit.jupiter.api.Assumptions.assumeTrue(false, "no python3");
+        }
+        String line = "Mindestbedarf aus der Historie je Dienstplatz (ganz abgedeckt, Nachtfenster): nur Dispofold";
+        assertThat(comparison("[\"--history-months\", \"1\"]")).contains(line);
+        // the demand taken from SP5 itself has no such minimum: no such line
+        assertThat(comparison("[\"--demand\", \"sp5\"]")).doesNotContain("Mindestbedarf aus der Historie");
+    }
+
+    /** What the comparison script prints for a result with these arguments, against an export program that fails. */
+    private String comparison(String args) throws Exception {
+        java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("vergleich");
+        java.nio.file.Path export = java.nio.file.Files.createDirectory(dir.resolve("export"));
+        // an export program that ends at once: the lines before it are what is looked at
+        java.nio.file.Files.writeString(export.resolve("sp5_export.py"), "import sys\nsys.exit(1)\n");
+        java.nio.file.Path zip = dir.resolve("ergebnis.zip");
+        try (java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(zip))) {
+            out.putNextEntry(new java.util.zip.ZipEntry("anfrage.json"));
+            out.write(("{\"args\": " + args + ", \"wholeMinimum\": true, \"nightMinima\": true}")
+                    .getBytes(StandardCharsets.UTF_8));
+            out.closeEntry();
+        }
+        java.nio.file.Path script = java.nio.file.Path.of("../plugins/sp5/tools/sp5-vergleich.py").toAbsolutePath().normalize();
+        Process p = new ProcessBuilder("python3", "-X", "utf8", script.toString(), "--ergebnis", zip.toString(),
+                "--daten", dir.toString(), "--sp5-export", export.toString(), "--ausgabe", dir.resolve("v.txt").toString())
+                .directory(dir.toFile()).redirectErrorStream(true).start();
+        String printed = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        p.waitFor();
+        return printed;
+    }
+
+    @Test
     void theReportIsTheRowsAndWarningsOfTheFiles() throws Exception {
         post("lauf", RUN);
         Map<String, byte[]> zip = Sp5PluginTest.unzip(json().body(RUN).post("/api/plugins/sp5/ergebnis").then()

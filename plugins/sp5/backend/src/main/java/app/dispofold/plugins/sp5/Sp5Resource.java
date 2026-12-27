@@ -152,6 +152,8 @@ public class Sp5Resource {
         // nor this: the minimum of the demand from the history only where duties covered it as a whole on at least
         // half of the days; sp5_export.py takes the median of each segment on its own, so the demand differs
         question.put("wholeMinimum", request.wholeMinimum());
+        // nor this: the minimum after midnight as the night windows give it (the demand differs the same way)
+        question.put("nightMinima", request.nightMinima());
         question.put("timeSpanAbsences", result.timeSpanAbsences());
         question.set("newAreas", mapper.valueToTree(result.newAreas().stream().map(Sp5Export.NewArea::areaId)
                 .toList()));

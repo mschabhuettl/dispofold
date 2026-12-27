@@ -331,6 +331,10 @@ public class Sp5Runs {
             if (inputs.correctionsFile() != null) {
                 try {
                     mapper.readTree(inputs.correctionsFile()).path("demand").fieldNames().forEachRemaining(id -> {
+                        // an area this dataset does not have cannot be taken from the source (the import refuses it)
+                        if (dataset.areas().stream().noneMatch(x -> x.id().equals(id))) {
+                            return;
+                        }
                         Map<String, Object> area = new LinkedHashMap<>();
                         area.put("areaId", id);
                         area.put("name", areaName(id));

@@ -101,6 +101,7 @@ export function importSteps(ctx, result, current = () => null) {
     const names = shortNames(current(), data);
     result.replaceChildren(h('div.alert', { id: 'import-preview' }, h('strong', {}, t('data.preview.title')),
       h('p', {}, preview.changed ? t('data.preview.kept', { count: preview.kept }) : t('data.preview.none')),
+      preview.demandAreas?.length ? h('p', {}, t('data.preview.demandAreas', { areas: preview.demandAreas.join(', ') })) : null,
       preview.conflicts.length ? [h('p', {}, t('data.preview.conflicts')), list(preview.conflicts.map((c) => conflictText(c, names)))] : null,
       preview.notes.length ? [h('p', {}, t('data.preview.notes')), list(preview.notes.map((n) => noteText(n, names)))] : null,
       h('div.toolbar', {},
@@ -246,6 +247,7 @@ export function takeOverStep(ctx, { via, current = null, blockers = [], onDone =
     if (mine !== asked || !keep.checked) return;
     const names = shortNames(current, via.data ?? null);
     preview.replaceChildren(h('div.alert', {}, h('p', {}, p.changed ? t('data.preview.kept', { count: p.kept }) : t('data.preview.none')),
+      p.demandAreas?.length ? h('p', {}, t('data.preview.demandAreas', { areas: p.demandAreas.join(', ') })) : null,
       p.conflicts.length ? [h('p', {}, t('data.preview.conflicts')), steps.list(p.conflicts.map((c) => conflictText(c, names)))] : null,
       p.notes.length ? [h('p', {}, t('data.preview.notes')), steps.list(p.notes.map((n) => noteText(n, names)))] : null));
     previewShown = true;

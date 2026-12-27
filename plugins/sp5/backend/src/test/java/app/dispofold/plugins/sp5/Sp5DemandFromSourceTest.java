@@ -181,6 +181,16 @@ class Sp5DemandFromSourceTest {
         assertThat(changed(report())).containsExactlyInAnyOrder("AN Annahme false", "DR Disposition true");
     }
 
+    @Test
+    void anAreaTheRunDoesNotHaveIsNotOfferedToTakeFromTheSource() throws Exception {
+        // a loaded corrections file names the demand of an area this dataset does not have
+        given().contentType(ContentType.JSON).body("{\"format\": \"dispofold/corrections\", \"version\": 2,"
+                + " \"people\": {}, \"demand\": {\"ZZ\": []}}").put("/api/data/corrections/loaded").then()
+                .statusCode(200);
+        post("{" + MONTH + "}");
+        assertThat(changed(report())).noneMatch(a -> a.startsWith("ZZ "));
+    }
+
     static List<String> changed(JsonNode report) {
         List<String> areas = new ArrayList<>();
         report.path("demandChanged").forEach(a -> areas.add(a.path("areaId").asText() + " " + a.path("name").asText()
@@ -204,6 +214,37 @@ class Sp5DemandFromSourceTest {
             }
         }
         assertThat(rules("DR")).isEqualTo(editedB);
+    }
+
+    @Test
+    void thePreviewNamesTheAreasWhoseDemandChanges() throws Exception {
+        // A and B were edited: without a choice both stay as they are, nothing changes
+        assertThat(names(preview(post("{" + MONTH + "}")).path("demandAreas"))).isEmpty();
+        // with B chosen only B changes (back to the derivation); A keeps its change
+        JsonNode chosen = preview(post("{" + MONTH + ",\"demandFromSource\":[\"DR\"]}"));
+        assertThat(names(chosen.path("demandAreas"))).containsExactly("DR");
+    }
+
+    @Test
+    void anUnknownAreaOfTheChoiceIsRefusedWithOneCodeAndNothingChanges() throws Exception {
+        String body = "{" + MONTH + ",\"demandFromSource\":[\"ZZ\"]}";
+        for (String path : List.of("/api/import/plugin/sp5/preview", "/api/import/plugin/sp5?keep=true")) {
+            given().contentType(ContentType.JSON).body(body).post(path).then().statusCode(400)
+                    .body("code", org.hamcrest.Matchers.equalTo("import.demandArea"))
+                    .body("params.areaId", org.hamcrest.Matchers.equalTo("ZZ"));
+        }
+        // a list of the wrong shape has the same code on both paths
+        for (String path : List.of("/api/import/plugin/sp5/preview", "/api/import/plugin/sp5?keep=true")) {
+            given().contentType(ContentType.JSON).body("{" + MONTH + ",\"demandFromSource\":\"DR\"}").post(path).then()
+                    .statusCode(400).body("code", org.hamcrest.Matchers.equalTo("import.parse"));
+        }
+        assertThat(rules("DR")).isEqualTo(editedB);
+    }
+
+    static List<String> names(JsonNode array) {
+        List<String> out = new ArrayList<>();
+        array.forEach(a -> out.add(a.asText()));
+        return out;
     }
 
     @Test
