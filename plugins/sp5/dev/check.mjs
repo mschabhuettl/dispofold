@@ -298,7 +298,10 @@ export default async function run({ base, browser, check, shots }) {
   await page.waitForFunction((x) => location.hash === x, `${T}/monat`);
   await page.waitForSelector('#sp5-run');
   check('a corrections file loaded in the step Übernehmen after Einlesen: back to Monat einlesen', page.url().endsWith(`${T}/monat`), page.url());
-  await api(page, 'DELETE', '/api/data/corrections/loaded');
+  await page.evaluate(async () => {
+    const s = await (await fetch('/api/data/corrections/state')).json();
+    await fetch('/api/data/corrections/loaded', { method: 'DELETE', headers: { 'If-Match': s.loaded ?? 'none' } });
+  });
   // folder or mapping changed after Einlesen (the tab Zuordnung, another session): the run is no longer current
   const readWith = (await api(page, 'GET', '/api/plugins/sp5/einstellungen')).body;
   for (const [what, change] of [['the mapping', { mapping: { ...readWith.mapping, ignoreShifts: [...(readWith.mapping.ignoreShifts ?? []), 'Z9'] } }],

@@ -320,7 +320,8 @@ class Sp5RunTest {
             assertThat(get("lauf").path("current").asBoolean()).isFalse();
             assertThat(post("lauf", RUN).path("current").asBoolean()).isTrue();
         } finally {
-            given().delete("/api/data/corrections/loaded").then().statusCode(204);
+            given().header("If-Match", given().get("/api/data/corrections/state").then().extract().jsonPath().getString("loaded"))
+                    .delete("/api/data/corrections/loaded").then().statusCode(204);
         }
         assertThat(get("lauf").path("current").asBoolean()).isFalse();
 

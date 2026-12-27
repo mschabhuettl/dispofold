@@ -42,7 +42,7 @@ export function loadCorrections(ctx, current, { button, errorAlert }, { heading 
       correctionsSummary(s.summary, names),
       h('div.toolbar', {}, button(t('data.corrections.remove'), async () => {
         if (!confirm(t('data.corrections.removeConfirm'))) return;
-        if (await guarded(() => api.removeCorrections()) === undefined) return;
+        if (await guarded(() => api.removeCorrections(s.loaded)) === undefined) return showLoaded();
         toast(t('data.corrections.removed'));
         document.dispatchEvent(new Event('corrections-changed'));
         out.replaceChildren();

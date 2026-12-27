@@ -222,9 +222,34 @@ class LoadedCorrectionsTest {
         assertThat(file.path("people").has("P0001")).isFalse();
         assertThat(file.path("people").path("P0003").path("weeklyHours").asInt()).isEqualTo(12);
 
-        given().delete("/api/data/corrections/loaded").then().statusCode(204);
+        given().header("If-Match", loadedVersion()).delete("/api/data/corrections/loaded").then().statusCode(204);
         given().get("/api/data/corrections/state").then().body("loaded", nullValue()).body("none", equalTo(true));
         assertThat(effective().path("people").size()).isZero();
+    }
+
+    String loadedVersion() {
+        String loaded = given().get("/api/data/corrections/state").then().extract().jsonPath().getString("loaded");
+        return loaded == null ? "none" : loaded;
+    }
+
+    @Test
+    void removingTheLoadedFileNeedsTheVersionTheWindowShowsAndAnOldWindowIsRefused() throws Exception {
+        importFile(TestData.dataset(MONTH));
+        load(FILE).statusCode(200);
+        String seen = loadedVersion();
+        given().delete("/api/data/corrections/loaded").then().statusCode(428)
+                .body("code", equalTo("corrections.versionMissing"));
+        // another window (or a restore) replaced the loaded file meanwhile
+        Thread.sleep(5);
+        load("{\"format\": \"dispofold/corrections\", \"version\": 2, \"people\": {\"P0003\": {\"weeklyHours\": 12}}}")
+                .statusCode(200);
+        given().header("If-Match", seen).delete("/api/data/corrections/loaded").then().statusCode(409)
+                .body("code", equalTo("corrections.changed"));
+        assertThat(effective().path("people").path("P0003").path("weeklyHours").asInt()).isEqualTo(12);
+        given().header("If-Match", loadedVersion()).delete("/api/data/corrections/loaded").then().statusCode(204);
+        // nothing loaded: only "none" matches
+        given().header("If-Match", seen).delete("/api/data/corrections/loaded").then().statusCode(409);
+        given().header("If-Match", "none").delete("/api/data/corrections/loaded").then().statusCode(204);
     }
 
     @Test

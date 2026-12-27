@@ -179,7 +179,8 @@ export function createApi({ fetchImpl = (...a) => globalThis.fetch(...a), onUnau
     checkCorrections: (bytes) => request('POST', '/api/data/corrections/check', bytes),
     /** Loads a corrections file (its bytes, sent as they are), replacing the one loaded before; its summary */
     loadCorrections: (bytes) => request('PUT', '/api/data/corrections/loaded', bytes),
-    removeCorrections: () => request('DELETE', '/api/data/corrections/loaded'),
+    /** The loaded file as shown (its `loaded` time, 'none' without one): 428 without it, 409 corrections.changed when another was loaded since. */
+    removeCorrections: (loaded) => request('DELETE', '/api/data/corrections/loaded', undefined, loaded ?? 'none'),
     /** Pseudonymised { dataset, plan, key, people }; 409 anonymize.leak when a name would remain */
     anonymized: (month) => request('GET', `/api/data/anonymized?month=${m(month)}`),
     rules: () => request('GET', '/api/rules'),
