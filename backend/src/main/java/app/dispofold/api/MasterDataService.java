@@ -421,6 +421,10 @@ public class MasterDataService {
                 if (!object(kind, body).has("usualLengths")) {
                     p = p.withUsualLengths(master.people.get(index).usualLengths());
                 }
+                // and for the flag volunteer
+                if (!object(kind, body).has("volunteer")) {
+                    p = p.withVolunteer(master.people.get(index).volunteer());
+                }
                 // the same for the places in the orders of the areas (those of areas the person no longer has go)
                 if (!object(kind, body).has("areaPriority")) {
                     p = p.withAreaPriority(master.people.get(index).areaPriority());
