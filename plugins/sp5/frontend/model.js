@@ -53,12 +53,18 @@ export function noDemandWhy(options) {
   return options.demand === 'sp5' ? t('plugin.sp5.noDemand.why.sp5') : t('plugin.sp5.noDemand.why.history', { months: options.historyMonths });
 }
 
+/** The previousMonth of a run unless that month is planned or closed in Dispofold itself: there it is not missing. */
+const previousMonthOpen = (run, known) => {
+  const p = run?.previousMonth;
+  return p && !dispofoldPlanned(known).includes(p.month) ? p : null;
+};
+
 /**
  * The month before the first planning month when the folder has (almost) no duties in it (previousMonth of the run):
  * not planned there yet, with the month to choose where it can be chosen (choosable); null otherwise.
  */
 export function previousMonthText(run, known = [], today = null) {
-  const p = run?.previousMonth;
+  const p = previousMonthOpen(run, known);
   if (!p) return null;
   const text = t('plugin.sp5.previousMonth', { month: monthLabel(p.month), duties: p.duties, median: p.median });
   return choosable(p.suggested, today, known) ? `${text} ${t('plugin.sp5.previousMonth.suggested', { suggested: monthLabel(p.suggested) })}` : text;
@@ -143,8 +149,16 @@ export function monthNote(month, folder, today, known = []) {
   return parts.join(' ');
 }
 
+/** The name of an area without minimum demand; with the dates of its minimum when it has one on single dates only. */
+const noDemandLabel = (a) => {
+  if (!a.onlyOn?.length) return a.name;
+  const day = (iso) => iso.split('-').reverse().map(Number).join('.');
+  const shown = a.onlyOn.slice(0, 3).map(day).join(', ');
+  return t('plugin.sp5.noDemand.onlyOn', { area: a.name, dates: a.onlyOn.length > 3 ? `${shown} …` : shown });
+};
+
 /** The report's list of the areas without minimum demand (new ones too) as [name, duties in the history, – without one]. */
-export const noDemandRows = (report) => (report.areasWithoutDemand ?? []).map((a) => [a.name, a.duties ?? '–']);
+export const noDemandRows = (report) => (report.areasWithoutDemand ?? []).map((a) => [noDemandLabel(a), a.duties ?? '–']);
 
 /**
  * The report's minimum of the demand from the history per area over its day types (one day each) as [name, person hours
@@ -173,7 +187,7 @@ export function firstItems(report, run) {
   return [
     noDemand.length > 0 && { kind: 'noDemand', option: 'demand', areas: noDemand, corrected, all: noDemand.length >= (run?.counts?.areas ?? 0),
       text: noDemand.length >= (run?.counts?.areas ?? 0) ? t('plugin.sp5.report.first.noDemandAll')
-        : t('plugin.sp5.report.first.noDemand', { count: noDemand.length, areas: noDemand.join('; ') }) },
+        : t('plugin.sp5.report.first.noDemand', { count: noDemand.length, areas: without.map(noDemandLabel).join('; ') }) },
     open.length && { kind: 'newAreas', option: 'newAreaDemand',
       text: t('plugin.sp5.report.first.newAreas', { count: open.length, areas: newAreasText(open), months: open[0].months }) },
     unmapped && { kind: 'unmapped', text: t('plugin.sp5.report.first.unmapped', { count: unmapped }) },
@@ -191,15 +205,15 @@ export const blockerItems = (report, run) => firstItems(report, run).filter(isBl
 
 /**
  * The verdict at the top of a run's result: fine (nothing to look at, the month before the first planning month
- * planned in the folder) or the first things to look at without the blockers (those the guided flow lists at its tick
+ * planned in the folder or in Dispofold) or the first things to look at without the blockers (those the guided flow lists at its tick
  * "Trotzdem weiter"), each with the count of warnings to check; null when it says nothing.
  */
-export function verdictOf(report, run) {
+export function verdictOf(report, run, known = []) {
   const all = firstItems(report, run);
   const items = all.filter((i) => !isBlocker(i));
   // only what is to check counts: the information about the run asks nothing
   const warned = splitWarnings(report.warnings).check.length;
-  if (!all.length && !run?.previousMonth) return { kind: 'fine', items: [], warned };
+  if (!all.length && !previousMonthOpen(run, known)) return { kind: 'fine', items: [], warned };
   return items.length ? { kind: 'first', items, warned } : null;
 }
 

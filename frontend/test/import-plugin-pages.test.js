@@ -269,6 +269,13 @@ test('in the guided flow: what blocks the planning after a run, each with the pl
   assert.match(blockers[1].text, /Option „Bedarf neuer Bereiche aus den letzten Monaten“/);
   assert.doesNotMatch(blockers[2].text, /Option/);
   assert.deepEqual(blockersOf({ columns: [], rows: [], warnings: [] }, { counts: { areas: 2 } }), []);
+  // an area with a minimum only on single dates is named with them: on every other day nobody would be planned
+  const dated = { ...report, areasWithoutDemand: [{ areaId: 'AN', name: 'Annahme', duties: 0, onlyOn: ['2027-01-06', '2027-02-10'] }] };
+  assert.equal(blockersOf(dated, run)[0].text,
+    'Für 1 Bereich gibt es keinen Mindestbedarf, dort würde niemand eingeteilt: Annahme (Mindestbedarf nur am 6.1.2027, 10.2.2027, sonst keiner)');
+  assert.deepEqual(m.noDemandRows(dated), [['Annahme (Mindestbedarf nur am 6.1.2027, 10.2.2027, sonst keiner)', 0]]);
+  const many = { areasWithoutDemand: [{ areaId: 'AN', name: 'Annahme', duties: 1, onlyOn: ['2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04'] }] };
+  assert.equal(m.noDemandRows(many)[0][0], 'Annahme (Mindestbedarf nur am 1.1.2027, 2.1.2027, 3.1.2027 …, sonst keiner)');
   // a run fits while the server says it is current and the options shown are those it was read with
   const settings = { options: { demand: 'history', historyMonths: 12 } };
   assert.equal(runFits({ ...run, current: true }, settings), true);
@@ -468,6 +475,13 @@ test('the verdict of a run: "in Ordnung" only without anything to look at and wi
   const run = { counts: { areas: 2 } };
   assert.deepEqual(m.verdictOf(empty, run), { kind: 'fine', items: [], warned: 0 });
   assert.equal(m.verdictOf(empty, { ...run, previousMonth: { month: '2027-01', duties: 3, median: 800, suggested: '2026-12' } }), null);
+  // the month before planned or closed in Dispofold: not missing, it counts like one planned in the folder
+  const gap = { ...run, previousMonth: { month: '2027-01', duties: 3, median: 800, suggested: '2026-12' } };
+  assert.deepEqual(m.verdictOf(empty, gap, [{ month: '2027-01', status: 'SOLVED' }]), { kind: 'fine', items: [], warned: 0 });
+  assert.deepEqual(m.verdictOf(empty, gap, [{ month: '2027-01', status: 'CLOSED' }]).kind, 'fine');
+  assert.equal(m.verdictOf(empty, gap, [{ month: '2027-01', status: 'EMPTY' }]), null);
+  assert.equal(m.verdictOf(empty, gap, [{ month: '2026-12', status: 'SOLVED' }]), null);
+  assert.equal(m.previousMonthText(gap, [{ month: '2027-01', status: 'SOLVED' }], '2026-12'), null);
   // a blocker alone: listed at the tick "Trotzdem weiter", so neither fine nor a list here
   const blocked = { ...empty, areasWithoutDemand: [{ areaId: 'AN', name: 'Annahme', duties: 0 }] };
   const options = { request: { options: { demand: 'history', historyMonths: 12 } } };

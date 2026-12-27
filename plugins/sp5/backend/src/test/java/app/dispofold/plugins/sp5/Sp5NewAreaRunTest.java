@@ -256,6 +256,30 @@ class Sp5NewAreaRunTest {
     }
 
     @Test
+    void anAreaWithAMinimumOnlyOnSingleDatesIsStillNamedWithThoseDates() throws Exception {
+        ObjectNode s = (ObjectNode) mapper.readTree(given().get("/api/plugins/sp5/einstellungen").then().statusCode(200)
+                .extract().asString());
+        ((ObjectNode) s.get("options")).put("newAreaMonths", 0);
+        given().contentType(ContentType.JSON).body(s).put("/api/plugins/sp5/einstellungen").then().statusCode(200);
+        String run = "{\"month\":\"2027-01\",\"to\":null}";
+        JsonNode summary = post("lauf", run);
+        ObjectNode importing = ((ObjectNode) summary.path("request").deepCopy()).put("run", summary.path("id").asText());
+        given().contentType(ContentType.JSON).body(importing).post("/api/import/plugin/sp5?replace=true").then()
+                .statusCode(200);
+        long revision = given().get("/api/dataset").then().extract().jsonPath().getLong("revision");
+        // a minimum for one single date only: on every other day nobody would be planned there
+        given().contentType(ContentType.JSON).header("If-Match", String.valueOf(revision))
+                .body(Map.of("areaId", "DR", "date", "2027-01-06", "from", "07:00", "to", "19:00", "min", 1))
+                .post("/api/dataset/demand").then().statusCode(200);
+        JsonNode again = post("lauf", run);
+        assertThat(again.path("counts").path("areasWithoutDemand").asInt()).isEqualTo(1);
+        JsonNode named = report().path("areasWithoutDemand");
+        assertThat(named).hasSize(1);
+        assertThat(named.get(0).path("areaId").asText()).isEqualTo("DR");
+        assertThat(named.get(0).path("onlyOn")).isEqualTo(mapper.readTree("[\"2027-01-06\"]"));
+    }
+
+    @Test
     void anotherMaximumInARuleOfAnAreaWithDemandFromTheSourceStaysAtTheNextRunAndImport() throws Exception {
         ObjectNode s = (ObjectNode) mapper.readTree(given().get("/api/plugins/sp5/einstellungen").then().statusCode(200)
                 .extract().asString());

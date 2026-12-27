@@ -133,7 +133,7 @@ einzelne Daten, jeweils nach der Anfangszeit.
 | Gültig | **nach Tagen** (an den gewählten Wochentagen und Feiertagen) oder **an einem Datum** (nur an diesem einen Tag) |
 | Tage | Montag bis Sonntag und **Feiertag** |
 | Datum | der eine Tag bei „an einem Datum“ |
-| Von, Bis | der Zeitraum; liegt „Bis“ vor „Von“, endet er am nächsten Tag |
+| Von, Bis | der Zeitraum; liegt „Bis“ vor „Von“, endet er am nächsten Tag; ist „Bis“ gleich „Von“, gilt der Bedarf rund um die Uhr, 24 Stunden ab „Von“ (die Tabelle zeigt „rund um die Uhr“) |
 | Mindestens | so viele Personen müssen da sein; jede fehlende ist eine Lücke |
 | Höchstens | mehr Personen zählen als Überbesetzung; leer heißt: die Mindestbesetzung ist auch die Höchstbesetzung (die Tabelle zeigt dann „= Mindestens“) |
 

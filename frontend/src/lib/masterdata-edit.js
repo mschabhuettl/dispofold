@@ -27,6 +27,8 @@ export const shownWholeDay = (a) => a.wholeDay ?? wholeDayDefault(a);
 /** Empty input as null, otherwise the trimmed text. */
 export const orNull = (v) => text(v) || null;
 const hhmm = (v) => (v == null ? '' : String(v).slice(0, 5));
+/** The end of a demand rule for the table: a rule with the same start and end covers the whole day, round the clock. */
+export const demandToText = (d) => (d.from != null && hhmm(d.from) === hhmm(d.to) ? t('masterdata.demand.aroundClock', { from: hhmm(d.from) }) : hhmm(d.to));
 
 /** A number from an input ('' and non-numbers throw); a decimal comma is accepted. */
 export function number(v, field) {
