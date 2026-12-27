@@ -291,6 +291,10 @@ public class RosterConstraints implements ConstraintProvider {
 
     /** Deviation from the scaled target beyond the tolerance, in quarter hours. */
     static long deviationBuckets(Staff s, long minutes) {
+        // a volunteer has no target to meet
+        if (s.isVolunteer()) {
+            return 0;
+        }
         return Math.max(0, Math.abs(minutes - s.getScaledTargetMinutes()) - s.getTargetToleranceMinutes()) / 15;
     }
 

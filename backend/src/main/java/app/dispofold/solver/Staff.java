@@ -45,6 +45,8 @@ public final class Staff {
     private boolean nightMixFloor;
     /** Minutes above or below the scaled target that the target rule does not count. */
     private int targetToleranceMinutes;
+    /** A volunteer: no target, never planned automatically (see Person#volunteer). */
+    private boolean volunteer;
 
     private Set<String> unusualShifts = Set.of();
 
@@ -244,6 +246,14 @@ public final class Staff {
 
     public void setNightMixFloor(boolean nightMixFloor) {
         this.nightMixFloor = nightMixFloor;
+    }
+
+    public boolean isVolunteer() {
+        return volunteer;
+    }
+
+    public void setVolunteer(boolean volunteer) {
+        this.volunteer = volunteer;
     }
 
     public int getTargetToleranceMinutes() {
