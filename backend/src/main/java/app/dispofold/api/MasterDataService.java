@@ -329,7 +329,7 @@ public class MasterDataService {
                 master.people.set(index, new Person(p.id(), p.firstName(), p.lastName(), p.shortName(),
                         p.weeklyHours(), areas, p.hoursAccount(), p.compRestBalance(), p.familyRules(), p.externalId(),
                         p.entryDate(), p.exitDate(), mix, p.excludedFrom(), p.areaSources(), null, p.dutyHistory(),
-                        p.usualLengths(), p.areaPriority()));
+                        p.usualLengths(), p.areaPriority(), p.volunteer()));
                 setStates(master, p.areaIds(), exceptionsIn(view, p.id()), p.id(), areas,
                         row.areaStates());
             }
@@ -581,7 +581,8 @@ public class MasterDataService {
                         p.areaIds().stream().filter(a -> !id.equals(a)).toList(), p.hoursAccount(),
                         p.compRestBalance(), p.familyRules(), p.externalId(), p.entryDate(), p.exitDate(),
                         p.shiftMix() == null ? null : p.shiftMix().withoutArea(id), p.excludedFrom(), p.areaSources(),
-                        withoutKey(p.areaStates(), id), p.dutyHistory(), p.usualLengths(), p.areaPriority()));
+                        withoutKey(p.areaStates(), id), p.dutyHistory(), p.usualLengths(), p.areaPriority(),
+                        p.volunteer()));
         return demand + people;
     }
 
