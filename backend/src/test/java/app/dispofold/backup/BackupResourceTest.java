@@ -241,18 +241,22 @@ class BackupResourceTest {
                 .sendAsync(request, java.net.http.HttpResponse.BodyHandlers.ofString());
     }
 
+    /**
+     * Waits until the upload holds the turn, by asking the service: a request to the API would itself take a free turn
+     * (and a backup that long) and make the upload, still on its way, find it taken.
+     */
     void busy() {
-        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(20)).untilAsserted(() -> given()
-                .contentType(ContentType.JSON).body(Map.of("password", PASSWORD)).post("/api/backup").then()
-                .statusCode(409).body("code", equalTo("backup.busy")));
+        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(60)).until(service::turnTaken);
+        given().contentType(ContentType.JSON).body(Map.of("password", PASSWORD)).post("/api/backup").then()
+                .statusCode(409).body("code", equalTo("backup.busy"));
         given().contentType("application/octet-stream").body(new byte[10]).post("/api/backup/check").then()
                 .statusCode(409).body("code", equalTo("backup.busy"));
     }
 
     void free() {
-        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(90)).untilAsserted(() -> given()
-                .contentType(ContentType.JSON).body(Map.of("password", PASSWORD)).post("/api/backup").then()
-                .statusCode(200));
+        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(90)).until(() -> !service.turnTaken());
+        given().contentType(ContentType.JSON).body(Map.of("password", PASSWORD)).post("/api/backup").then()
+                .statusCode(200);
     }
 
     @Test
