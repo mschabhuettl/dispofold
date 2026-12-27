@@ -1,4 +1,16 @@
 {
+  "0.65.0": {
+    "de": [
+      "Sicherheit: Ein Hash mit bcrypt-Kosten 31 in APP_USERS wird beim Start abgelehnt (erlaubt: 04 bis 30), weil bei diesen Kosten nicht gerechnet wurde.",
+      "„Plan fixieren“ und „Fixierungen lösen“ weisen ein Fenster ab, das vor geänderten Eingaben oder einer Wiederherstellung geöffnet war.",
+      "Bedarf mit gleichem Von und Bis steht als „rund um die Uhr“; die Einlese-Erweiterung nennt Bereiche, die nur an einzelnen Daten einen Mindestbedarf haben."
+    ],
+    "en": [
+      "Security: a hash with bcrypt cost 31 in APP_USERS is refused at start (allowed: 04 to 30), because nothing was computed at that cost.",
+      "Fix plan and Release pins refuse a window that was opened before changed inputs or a restore.",
+      "Demand with the same from and to shows as round the clock; the import extension names areas with a minimum only on single dates."
+    ]
+  },
   "0.64.0": {
     "de": [
       "Sicherheit: Ein falsches Passwort kostet bei der Anmeldung für jeden Benutzer gleich viel Rechenarbeit, auch bei Hashes mit verschiedenen Kosten; so verraten die Antwortzeiten nicht mehr, welche Benutzernamen es gibt.",

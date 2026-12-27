@@ -3,6 +3,33 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.65.0 (2026-12-27)
+
+**Sicherheit.** Ein Hash in `APP_USERS` mit bcrypt-Kosten 31 (`$2b$31$...`) wurde bisher angenommen. Die verwendete
+Bibliothek rechnet bei Kosten 31 gar nicht, weil ihre Rundenzahl überläuft: Ein Benutzer mit einem solchen Hash konnte
+sich nie anmelden, und ein falsches Passwort für ihn kostete fast keine Zeit. Damit verriet die Antwortzeit, welche
+Namen es gibt, und die Angleichung des Aufwands für andere Benutzer (seit 0.64.0) hätte für sie sehr lange gerechnet.
+Betroffen sind nur Installationen, die einen Hash mit Kosten 31 eintragen. Der Start lehnt einen solchen Eintrag jetzt
+ab; erlaubt sind die Kosten 04 bis 30. Wer einen Hash mit Kosten 31 hat, trägt einen neu berechneten mit niedrigeren
+Kosten ein.
+
+**Plan fixieren.** „Plan fixieren“ und „Fixierungen lösen“ prüfen wie jede andere Änderung die Revision des Monats: Ein
+Fenster, das vor einer Wiederherstellung einer Sicherung oder vor geänderten Eingaben geöffnet war, wird mit `409`
+abgewiesen und liest den Monat neu. Fehlt die Revision im Aufruf (`If-Match`), ist es `428`. Was die Revision nicht
+deckt (Änderungen am Plan durch ein anderes Fenster, ein Monat ohne gespeicherte Eingaben), steht in
+docs/api.md.
+
+**Freiwillige.** Die festen Dienste von Freiwilligen senken bei der Planung den Bedarf, den die anderen mit ihrem Soll
+decken müssen, soweit sie Plätze besetzen (nicht mehr als verlangt): Die Zielwerte der anderen sind dann nicht zu hoch.
+Neue Tests: Der Abschluss schreibt das Stundenkonto eines Freiwilligen nicht fort, und der Haken, den jemand in Dispofold
+gesetzt hat, bleibt auch bei der Übernahme der Einlese-Erweiterung. docs/api.md nennt das Feld `volunteer`.
+
+**Einlese-Erweiterung.** Das Urteil über einen Lauf zählt einen Monat, der in Dispofold schon geplant oder
+abgeschlossen ist, als geplant. Ein Bereich, der nur an einzelnen Daten einen Mindestbedarf hat, gilt als Bereich ohne
+Mindestbedarf und wird mit diesen Daten genannt.
+
+**Stammdaten.** Eine Bedarfszeile mit gleichem Von und Bis steht in der Tabelle als „rund um die Uhr (ab …)“.
+
 ## 0.64.0 (2026-12-27)
 
 **Sicherheit.** Bei der Anmeldung dauerte ein falsches Passwort für einen vorhandenen Benutzer kürzer als für einen

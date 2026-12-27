@@ -128,9 +128,13 @@ One or two lines per version; the details are in the
 - **0.64.0** Sign-in costs the same work for every user, people can be marked as volunteers (never planned
   automatically, no target), and the take-over preview names the areas whose demand changes.
 
-## Next release (0.65.0)
+- **0.65.0** A hash with bcrypt cost 31 is refused, fixing and releasing pins check the revision of the month, the
+  fixed duties of volunteers lower the demand the others have to cover, and the import extension counts months planned
+  in Dispofold and areas with a minimum only on single dates.
 
-Nothing is planned for it yet; the [milestone 0.65.0](https://github.com/mschabhuettl/dispofold/milestone/20) collects
+## Next release (0.66.0)
+
+Nothing is planned for it yet; the [milestone 0.66.0](https://github.com/mschabhuettl/dispofold/milestone/21) collects
 what goes in.
 
 ## 1.0
