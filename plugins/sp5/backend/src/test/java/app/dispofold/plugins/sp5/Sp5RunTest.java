@@ -139,6 +139,16 @@ class Sp5RunTest {
     }
 
     @Test
+    void theQuestionFileNamesTheOptionsOfTheMinimumOfTheDemand() throws Exception {
+        post("lauf", RUN);
+        Map<String, byte[]> zip = Sp5PluginTest.unzip(json().body(RUN).post("/api/plugins/sp5/ergebnis").then()
+                .statusCode(200).extract().asByteArray());
+        JsonNode question = mapper.readTree(zip.get("anfrage.json"));
+        assertThat(question.path("wholeMinimum").isBoolean()).isTrue();
+        assertThat(question.path("nightMinima").isBoolean()).isTrue();
+    }
+
+    @Test
     void theReportIsTheRowsAndWarningsOfTheFiles() throws Exception {
         post("lauf", RUN);
         Map<String, byte[]> zip = Sp5PluginTest.unzip(json().body(RUN).post("/api/plugins/sp5/ergebnis").then()
