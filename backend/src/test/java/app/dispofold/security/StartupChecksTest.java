@@ -56,6 +56,16 @@ class StartupChecksTest {
     }
 
     @Test
+    void aVeryExpensiveHashIsAWarningBecauseEveryWrongSignInDoesItsWork() {
+        String slow = AppUsersTest.HASH10.substring(0, 4) + "20" + AppUsersTest.HASH10.substring(6);
+        AppUsers users = new AppUsers("a:" + AppUsersTest.HASH10 + ":planner,s:" + slow + ":viewer");
+        assertThat(StartupChecks.slowHashes(users)).singleElement().asString()
+                .startsWith("startup.usersSlowHash: the bcrypt hash of user 's' in APP_USERS has cost 20, above 16")
+                .doesNotContain(slow.substring(7));
+        assertThat(StartupChecks.slowHashes(new AppUsers("a:" + AppUsersTest.HASH10 + ":planner"))).isEmpty();
+    }
+
+    @Test
     void aCheapPasswordHashIsAWarningOnEveryStart() {
         // cost 4 is fine for tests, not for a server: below 10 (as htpasswd -C 10 in the docs) each start warns,
         // naming the user, the cost and the command; refusing the start waits for 1.0

@@ -164,6 +164,17 @@ public class AppUsers {
         return below;
     }
 
+    /** The users whose bcrypt hash has a cost above {@code max}, with that cost, by name. */
+    java.util.SortedMap<String, Integer> costsAbove(int max) {
+        java.util.SortedMap<String, Integer> above = new java.util.TreeMap<>();
+        users.forEach((name, user) -> {
+            if (cost(user.password()) > max) {
+                above.put(name, cost(user.password()));
+            }
+        });
+        return above;
+    }
+
     private static String withCost(String hash, int cost) {
         return hash.substring(0, 4) + String.format("%02d", cost) + hash.substring(6);
     }
