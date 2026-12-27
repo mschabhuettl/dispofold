@@ -98,7 +98,8 @@ public class ImportResource {
      * @param conflicts carried-over fields that the new import changes as well; the value from Dispofold wins
      * @param notes changes that could not be carried over
      */
-    public record ImportPreview(boolean changed, int kept, List<Conflict> conflicts, List<Issue> notes, Lost lost) {
+    public record ImportPreview(boolean changed, int kept, List<Conflict> conflicts, List<Issue> notes, Lost lost,
+            List<String> demandAreas) {
     }
 
     /**
@@ -322,9 +323,33 @@ public class ImportResource {
                 validated(Corrections.apply(kept.changes(), raw));
             }
             Lost lost = lost(raw);
-            return kept == null ? new ImportPreview(false, 0, List.of(), List.of(), lost)
-                    : new ImportPreview(true, kept.changes().count(), kept.conflicts(), kept.changes().notes(), lost);
+            List<String> demandAreas = demandAreas(raw, kept);
+            return kept == null ? new ImportPreview(false, 0, List.of(), List.of(), lost, demandAreas)
+                    : new ImportPreview(true, kept.changes().count(), kept.conflicts(), kept.changes().notes(), lost,
+                            demandAreas);
         }
+    }
+
+    /**
+     * The areas, in the order of the data, whose demand differs after the import from the demand now: those whose
+     * demand comes from the import (not the ones whose changes are kept) and differs from the stored one.
+     */
+    private List<String> demandAreas(Dataset incoming, Kept kept) {
+        Dataset current = store.dataset().orElse(null);
+        if (current == null || incoming.areas() == null) {
+            return List.of();
+        }
+        Set<String> keptAreas = kept == null ? Set.of() : kept.changes().demand().keySet();
+        Map<String, Set<DemandRule>> now = new HashMap<>();
+        Map<String, Set<DemandRule>> next = new HashMap<>();
+        if (current.demand() != null) {
+            current.demand().forEach(r -> now.computeIfAbsent(r.areaId(), k -> new HashSet<>()).add(r));
+        }
+        if (incoming.demand() != null) {
+            incoming.demand().forEach(r -> next.computeIfAbsent(r.areaId(), k -> new HashSet<>()).add(r));
+        }
+        return incoming.areas().stream().map(Area::id).filter(a -> !keptAreas.contains(a)
+                && !now.getOrDefault(a, Set.of()).equals(next.getOrDefault(a, Set.of()))).toList();
     }
 
     /** No baseline: installs upgraded from a version without one, until the next import. */

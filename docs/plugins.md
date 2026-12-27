@@ -103,7 +103,8 @@ für dieselbe Anfrage und dieselben Dateien muss es denselben Datensatz liefern.
 Korrekturdatei selbst an, gibt sie sie als `appliedCorrections` mit. Nennt die Anfrage `"demandFromSource":
 [<Bereichs-ID>, …]`, kommt der Bedarf dieser Bereiche wieder aus der Quelle: Die Quelle wendet für sie keine
 Korrektur des Bedarfs an, und `keep=true` übernimmt ihren in Dispofold geänderten Bedarf nicht. Alles andere bleibt
-wie ohne die Liste; etwas anderes als eine Liste von IDs ist `400`.
+wie ohne die Liste; etwas anderes als eine Liste von IDs ist `400` (`import.parse`), ebenso ein Bereich, den der Datensatz der
+Quelle nicht hat (`import.demandArea`). Die Vorschau nennt als `demandAreas` die Bereiche, deren Bedarf sich mit dem Import ändert.
 
 **Dateien:** Lesen darf eine Erweiterung nur in freigegebenen Ordnern: am Server die aus
 `DISPOFOLD_PLUGIN_ROOTS`, im Programm am eigenen Rechner die, die jemand im Ordnerdialog gewählt hat. `resolve`

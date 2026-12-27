@@ -1,6 +1,7 @@
 package app.dispofold.plugin;
 
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
 import jakarta.annotation.security.RolesAllowed;
@@ -49,19 +50,36 @@ public class PluginImportResource {
             @QueryParam("keep") boolean keep, @QueryParam("askLoss") boolean askLoss, JsonNode request) {
         // the loaded corrections file as the source can see it: only that one counts as applied by this import
         String loaded = store.loadedCorrections().map(Store.LoadedCorrections::doc).orElse(null);
+        Set<String> fromSource = demandFromSource(request);
         ImportSource.Data data = load(id, request);
+        knownAreas(fromSource, data);
         if (askLoss) {
             imports.askLoss(data.dataset());
         }
-        return imports.importDataset(data.dataset(), data.appliedCorrections(), replace, keep, loaded,
-                demandFromSource(request));
+        return imports.importDataset(data.dataset(), data.appliedCorrections(), replace, keep, loaded, fromSource);
     }
 
     @POST
     @Path("preview")
     public ImportPreview preview(@PathParam("id") String id, JsonNode request) {
+        Set<String> fromSource = demandFromSource(request);
         ImportSource.Data data = load(id, request);
-        return imports.preview(data.dataset(), data.appliedCorrections(), demandFromSource(request));
+        knownAreas(fromSource, data);
+        return imports.preview(data.dataset(), data.appliedCorrections(), fromSource);
+    }
+
+    /** 400 {@code import.demandArea} for an area of the choice that the source does not bring. */
+    private static void knownAreas(Set<String> fromSource, ImportSource.Data data) {
+        Set<String> areas = new HashSet<>();
+        if (data.dataset().areas() != null) {
+            data.dataset().areas().forEach(a -> areas.add(a.id()));
+        }
+        for (String area : new java.util.TreeSet<>(fromSource)) {
+            if (!areas.contains(area)) {
+                throw ApiErrors.error(Status.BAD_REQUEST, "import.demandArea", Map.of("areaId", area),
+                        "demandFromSource nennt einen Bereich, den die Quelle nicht kennt: " + area);
+            }
+        }
     }
 
     /**
