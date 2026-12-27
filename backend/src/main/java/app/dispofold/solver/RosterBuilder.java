@@ -198,6 +198,13 @@ public final class RosterBuilder {
         for (DemandSegment s : segments) {
             demand += s.required() * s.minutes();
         }
+        // Duties of volunteers (set by hand or fixed) cover seats: the regular people need that much less work.
+        for (DutyCell c : cells) {
+            if (c.isInMonth() && c.isPinned() && c.isWork() && c.getStaff().isVolunteer()) {
+                demand -= c.getCountedMinutes();
+            }
+        }
+        demand = Math.max(0, demand);
         // Credited: absences of the month and the open compensatory rest days the plan is expected to give.
         Map<Staff, Long> credited = new HashMap<>();
         for (DutyCell c : cells) {

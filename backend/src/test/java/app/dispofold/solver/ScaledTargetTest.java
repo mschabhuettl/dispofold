@@ -53,6 +53,24 @@ class ScaledTargetTest {
     }
 
     @Test
+    void aDutyOfAVolunteerCoversSeatsSoTheRegularPeopleNeedLess() {
+        Staff full = staff("A", 9600);
+        Staff part = staff("B", 4800);
+        Staff volunteer = staff("V", 0);
+        volunteer.setVolunteer(true);
+        ShiftOption day = new ShiftOption("D", "AN", 7 * 60, 720, app.dispofold.model.ShiftCategory.DAY, false, false,
+                false);
+        DutyCell duty = new DutyCell(volunteer, MON, true, List.of(day));
+        duty.setTimes(TimeLine.UTC);
+        duty.setShift(day);
+        duty.setPinned(true);
+        // the demand is 6960 + 720 minutes: the volunteer's duty covers 720 of it, 6960 are left for A and B
+        RosterBuilder.scaleTargets(List.of(full, part, volunteer), List.of(duty), List.of(segment(7680, 1)));
+        assertThat(full.getScaledTargetMinutes()).isEqualTo(Math.round(9600 * 6960 / 14400.0));
+        assertThat(part.getScaledTargetMinutes()).isEqualTo(Math.round(4800 * 6960 / 14400.0));
+    }
+
+    @Test
     void demandAtCapacityChangesNothing() {
         Staff full = staff("A", 9600);
         Staff part = staff("B", 4800);
