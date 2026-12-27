@@ -132,9 +132,12 @@ One or two lines per version; the details are in the
   fixed duties of volunteers lower the demand the others have to cover, and the import extension counts months planned
   in Dispofold and areas with a minimum only on single dates.
 
-## Next release (0.66.0)
+- **0.66.0** Fix, release, plan, close a month, remove the corrections file and save the import extension's settings
+  refuse a window that shows an older state, and a volunteer's duty set by hand stays when planning.
 
-Nothing is planned for it yet; the [milestone 0.66.0](https://github.com/mschabhuettl/dispofold/milestone/21) collects
+## Next release (0.67.0)
+
+Nothing is planned for it yet; the [milestone 0.67.0](https://github.com/mschabhuettl/dispofold/milestone/22) collects
 what goes in.
 
 ## 1.0

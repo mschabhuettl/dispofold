@@ -1,4 +1,16 @@
 {
+  "0.66.0": {
+    "de": [
+      "Fixieren, Lösen, Planen, Monat abschließen, Entfernen der Korrekturdatei und Speichern der Einstellungen der Einlese-Erweiterung weisen ein Fenster ab, das einen älteren Stand zeigt (nach Änderung in einem anderen Fenster oder einer Wiederherstellung).",
+      "Ein von Hand eingetragener Dienst eines Freiwilligen bleibt bei der Planung im Plan, auch nach „Fixierungen lösen“.",
+      "Die Einlese-Erweiterung zählt einen Monat nur als geplant, wenn sein Plan fertig, abgeschlossen oder angehalten ist."
+    ],
+    "en": [
+      "Fix, Release, Plan, Close month, removing the corrections file and saving the import extension's settings refuse a window that shows an older state (after a change in another window or a restore).",
+      "A duty of a volunteer entered by hand stays in the plan when planning, also after Release pins.",
+      "The import extension counts a month as planned only when its plan is finished, closed or stopped."
+    ]
+  },
   "0.65.0": {
     "de": [
       "Sicherheit: Ein Hash mit bcrypt-Kosten 31 in APP_USERS wird beim Start abgelehnt (erlaubt: 04 bis 30), weil bei diesen Kosten nicht gerechnet wurde.",

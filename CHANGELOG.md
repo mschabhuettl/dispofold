@@ -3,6 +3,32 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.66.0 (2026-12-27)
+
+**Fenster mit altem Stand.** Mehrere Aktionen wirkten bisher auf den gespeicherten Stand, auch wenn das Fenster einen
+anderen zeigte (ein anderes Fenster hatte etwas geändert, oder eine Sicherung war wiederhergestellt worden). Sie tragen
+jetzt den Stand mit, den das Fenster zeigt, und werden bei einem anderen mit `409` abgewiesen; die Seite liest dann neu.
+Ohne den Stand ist es `428`. Das gilt für „Plan fixieren“, „Fixierungen lösen“, „Planen“ und „Monat abschließen“ (Stand
+des Plans, `If-Match: <plan.updated>`; jede Änderung der Zellen setzt einen neuen), für das Entfernen der geladenen
+Korrekturdatei (Stand der Datei) und für das Speichern der Einstellungen der Einlese-Erweiterung (`revision`). Skripte, die
+diese Aufrufe direkt senden, lesen den Stand vorher und schicken ihn mit; docs/api.md nennt die Aufrufe. Unverändert
+ohne Stand bleiben Aktionen, die nichts aus der alten Ansicht mitbringen: Erweiterung ein- oder ausschalten, eine Korrekturdatei
+laden (sie ersetzt durch die eben gewählte Datei), Importe, Zellen setzen und Tauschen (sie prüfen den gesehenen Inhalt).
+
+**Freiwillige.** Die festen Dienste von Freiwilligen senken den Bedarf nur um die Plätze, die nach den fest eingetragenen
+anderen noch offen sind. Ein Dienst eines Freiwilligen, den jemand von Hand eingetragen hat, bleibt bei der Planung auch
+nach „Fixierungen lösen“ im Plan; bisher verschwand er dann.
+
+**Einlese-Erweiterung.** Ein Monat zählt als geplant, wenn sein Plan fertig, abgeschlossen oder angehalten ist, nicht
+aber, wenn nur ein paar Zellen von Hand stehen oder ein Lauf durch einen Neustart abbrach (`GET /api/months` nennt dafür
+`stopReason`). Die Texte zu Bereichen ohne Mindestbedarf stimmen jetzt auch für Bereiche mit einem Mindestbedarf nur an
+einzelnen Daten.
+
+**Kleineres.** Beim Start warnt Dispofold vor einem Passwort-Hash mit Kosten über 16 (jede falsche Anmeldung rechnet so
+lange). Nach einem abgewiesenen Fixieren nimmt die Seite einen laufenden Lauf auf. Das Fenster der Korrekturdatei behält
+seinen Stand, wenn der Server nicht antwortet. Der Test der Sicherungs-Wartezeit wartet über den Dienst statt über eigene
+Anfragen.
+
 ## 0.65.0 (2026-12-27)
 
 **Sicherheit.** Ein Hash in `APP_USERS` mit bcrypt-Kosten 31 (`$2b$31$...`) wurde bisher angenommen. Die verwendete
