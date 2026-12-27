@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { messageText } from '../src/lib/codes.js';
-import { conflictDecision, demandGroups, familyText, fromForm, inUseQuestion, itemLabel, keyOf, number, restrictionFromForm, restrictionText, shownWholeDay, time, toForm } from '../src/lib/masterdata-edit.js';
+import { conflictDecision, demandGroups, demandToText, familyText, fromForm, inUseQuestion, itemLabel, keyOf, number, restrictionFromForm, restrictionText, shownWholeDay, time, toForm } from '../src/lib/masterdata-edit.js';
 
 const person = { id: 'P1', firstName: 'Anna', lastName: 'Beispiel', shortName: 'ABE', weeklyHours: 40, areaIds: ['AN'], hoursAccount: 2.5,
   compRestBalance: 1, familyRules: [{ weekdays: [2, 4], latestEnd: '18:00:00', earliestStart: null, noNights: true, note: 'Kind' }],
@@ -204,4 +204,11 @@ test('the flag volunteer is a checkbox: written only when set, or when the perso
   const flagged = { ...person, volunteer: true };
   assert.equal(toForm('people', flagged).volunteer, true);
   assert.equal(fromForm('people', { ...toForm('people', flagged), volunteer: false }, flagged).volunteer, false);
+});
+
+test('a demand rule with the same start and end shows as round the clock, any other with its end', () => {
+  assert.equal(demandToText({ from: '05:20:00', to: '05:20:00' }), 'rund um die Uhr (ab 05:20)');
+  assert.equal(demandToText({ from: '05:20', to: '05:20' }), 'rund um die Uhr (ab 05:20)');
+  assert.equal(demandToText({ from: '07:00', to: '19:00' }), '19:00');
+  assert.equal(demandToText({ from: '19:00:00', to: '07:00:00' }), '07:00');
 });

@@ -7,7 +7,7 @@ import { isDemo } from '../lib/demo.js';
 import { tintStyle } from '../lib/colors.js';
 import { WEEKDAY_SHORT } from '../lib/dates.js';
 import { messageText } from '../lib/codes.js';
-import { CATEGORIES, DEMAND_DAYS, conflictDecision, demandGroups, fromForm, inUseQuestion, itemLabel, keyOf, shownWholeDay, toForm } from '../lib/masterdata-edit.js';
+import { CATEGORIES, DEMAND_DAYS, conflictDecision, demandGroups, demandToText, fromForm, inUseQuestion, itemLabel, keyOf, shownWholeDay, toForm } from '../lib/masterdata-edit.js';
 import { info } from '../lib/info.js';
 import { orderText } from '../lib/area-priority.js';
 import { t } from '../lib/texts.js';
@@ -44,7 +44,7 @@ export async function render(root, ctx, params = []) {
         [t('masterdata.col.unpopular'), (s) => (s.unpopular ? t('common.yes') : '')],
         [t('masterdata.col.usage'), (s) => (s.usage == null ? '' : s.usage > 0 && s.usage < 0.0005 ? '< 0,1 %' : `${(s.usage * 100).toLocaleString('de-AT', { maximumFractionDigits: 1 })} %`), 'num']],
       demand: [[t('masterdata.col.area'), (d) => areaName.get(d.areaId) ?? d.areaId], [t('masterdata.col.valid'), (d) => (d.date ? de(d.date) : (d.days ?? []).map((x) => DAY_CODES[x] ?? x).join(', '))],
-        [t('masterdata.col.from'), (d) => hhmm(d.from)], [t('masterdata.col.to'), (d) => hhmm(d.to)], [t('masterdata.col.min'), (d) => String(d.min), 'num'],
+        [t('masterdata.col.from'), (d) => hhmm(d.from)], [t('masterdata.col.to'), demandToText], [t('masterdata.col.min'), (d) => String(d.min), 'num'],
         [t('masterdata.col.max'), (d) => d.max ?? t('masterdata.maxIsMin'), 'num']],
       holidays: [[t('masterdata.col.date'), (x) => de(x.date)], [t('masterdata.col.name'), (x) => x.name]],
     }[kind];
