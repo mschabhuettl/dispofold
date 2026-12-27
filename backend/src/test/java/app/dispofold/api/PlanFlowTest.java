@@ -87,8 +87,8 @@ class PlanFlowTest {
         FakePlanningFacade.failAnalysis = false;
     }
 
-    long periodRevision() {
-        return given().get("/api/periods/" + MONTH).then().extract().jsonPath().getLong("revision");
+    String planVersion() {
+        return given().get("/api/plans/" + MONTH).then().extract().jsonPath().getString("plan.updated");
     }
 
     boolean solving() {
@@ -147,7 +147,7 @@ class PlanFlowTest {
         PlanAssignment fixed = new PlanAssignment("P0003", MONTH.atDay(1), "AN-T", false, true);
         given().contentType(ContentType.JSON).body(mapper.writeValueAsString(fixed))
                 .put("/api/plans/" + MONTH + "/cells").then().statusCode(200);
-        given().header("If-Match", periodRevision()).post("/api/plans/" + MONTH + "/unpin").then().statusCode(200);
+        given().header("If-Match", planVersion()).post("/api/plans/" + MONTH + "/unpin").then().statusCode(200);
         assertThat(plan().assignments()).contains(fixed)
                 .contains(new PlanAssignment("P0002", MONTH.atDay(5), "DR-N", false, false));
         // "Plan fixieren": every duty and compensatory rest day pinned, free days stay open, nothing else changes
@@ -155,14 +155,14 @@ class PlanFlowTest {
         given().contentType(ContentType.JSON).body(mapper.writeValueAsString(free))
                 .put("/api/plans/" + MONTH + "/cells").then().statusCode(200);
         List<PlanAssignment> before = plan().assignments();
-        given().header("If-Match", periodRevision()).post("/api/plans/" + MONTH + "/pin").then().statusCode(200);
+        given().header("If-Match", planVersion()).post("/api/plans/" + MONTH + "/pin").then().statusCode(200);
         List<PlanAssignment> after = plan().assignments();
         assertThat(after).containsExactlyInAnyOrderElementsOf(before.stream()
                 .map(a -> new PlanAssignment(a.personId(), a.date(), a.shiftId(), a.compRest(),
                         a.pinned() || a.shiftId() != null || a.compRest()))
                 .toList());
         assertThat(after).contains(free, new PlanAssignment("P0002", MONTH.atDay(5), "DR-N", false, true));
-        given().header("If-Match", periodRevision()).post("/api/plans/" + MONTH + "/unpin").then().statusCode(200);
+        given().header("If-Match", planVersion()).post("/api/plans/" + MONTH + "/unpin").then().statusCode(200);
         assertThat(plan().assignments()).contains(fixed)
                 .contains(new PlanAssignment("P0002", MONTH.atDay(5), "DR-N", false, false));
 
@@ -187,8 +187,8 @@ class PlanFlowTest {
         given().contentType(ContentType.JSON).body(mapper.writeValueAsString(cell))
                 .put("/api/plans/" + MONTH + "/cells").then().statusCode(409).body("code", equalTo("plan.closed"));
         given().post("/api/plans/" + MONTH + "/solve").then().statusCode(409).body("code", equalTo("plan.closed"));
-        given().header("If-Match", periodRevision()).post("/api/plans/" + MONTH + "/unpin").then().statusCode(409);
-        given().header("If-Match", periodRevision()).post("/api/plans/" + MONTH + "/pin").then().statusCode(409);
+        given().header("If-Match", planVersion()).post("/api/plans/" + MONTH + "/unpin").then().statusCode(409);
+        given().header("If-Match", planVersion()).post("/api/plans/" + MONTH + "/pin").then().statusCode(409);
         given().contentType(ContentType.JSON).body(swap("P0002", 5, null, "P0004", 5, null))
                 .post("/api/plans/" + MONTH + "/swap").then().statusCode(409).body("code", equalTo("plan.closed"));
         given().post("/api/plans/" + MONTH + "/finalize").then().statusCode(409);
@@ -430,7 +430,7 @@ class PlanFlowTest {
         given().post("/api/plans/" + MONTH + "/reopen").then().statusCode(200);
         given().post("/api/plans/" + previous + "/reopen").then().statusCode(200);
         // an unpin in the previous month changes no duty
-        given().header("If-Match", given().get("/api/periods/" + previous).then().extract().jsonPath().getLong("revision")).post("/api/plans/" + previous + "/unpin").then().statusCode(200);
+        given().header("If-Match", given().get("/api/plans/" + previous).then().extract().jsonPath().getString("plan.updated")).post("/api/plans/" + previous + "/unpin").then().statusCode(200);
         given().get("/api/plans/" + MONTH).then().body("previousMonthChanged", equalTo(false));
     }
 
@@ -593,8 +593,8 @@ class PlanFlowTest {
         PlanAssignment cell = new PlanAssignment("P0002", MONTH.atDay(5), null, false, true);
         given().contentType(ContentType.JSON).body(mapper.writeValueAsString(cell))
                 .put("/api/plans/" + MONTH + "/cells").then().statusCode(409).body("error", containsString("läuft"));
-        given().header("If-Match", periodRevision()).post("/api/plans/" + MONTH + "/unpin").then().statusCode(409);
-        given().header("If-Match", periodRevision()).post("/api/plans/" + MONTH + "/pin").then().statusCode(409);
+        given().header("If-Match", planVersion()).post("/api/plans/" + MONTH + "/unpin").then().statusCode(409);
+        given().header("If-Match", planVersion()).post("/api/plans/" + MONTH + "/pin").then().statusCode(409);
         given().contentType(ContentType.JSON).body(swap("P0002", 5, null, "P0004", 5, null))
                 .post("/api/plans/" + MONTH + "/swap").then().statusCode(409).body("code", equalTo("plan.solving"));
         given().post("/api/plans/" + MONTH + "/finalize").then().statusCode(409);
@@ -793,7 +793,7 @@ class PlanFlowTest {
                 .isEqualTo(people.getDouble("people[1].before.plannedHours") + 12);
         assertThat(plan().assignments()).isEqualTo(unchanged);
         // the pins of this test would stay through the solves of the other tests
-        given().header("If-Match", periodRevision()).post("/api/plans/" + MONTH + "/unpin").then().statusCode(200);
+        given().header("If-Match", planVersion()).post("/api/plans/" + MONTH + "/unpin").then().statusCode(200);
     }
 
     @Test

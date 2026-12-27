@@ -490,6 +490,23 @@ class RestoreTest {
     }
 
     @Test
+    void aWindowThatSawThePlanAfterTheBackupCannotPinOrUnpinAfterTheRestore() throws Exception {
+        given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then().statusCode(202);
+        await().atMost(Duration.ofSeconds(20)).until(() -> !solving());
+        byte[] file = backup();
+        String old = given().get("/api/plans/" + MONTH).then().extract().jsonPath().getString("plan.updated");
+        // the window pins everything: it shows (and holds the version of) the plan after that
+        String shown = given().header("If-Match", old).post("/api/plans/" + MONTH + "/pin").then().statusCode(200)
+                .extract().jsonPath().getString("updated");
+        assertThat(shown).isNotEqualTo(old);
+        restore(file, PASSWORD).then().statusCode(200);
+        for (String action : new String[] { "pin", "unpin" }) {
+            given().header("If-Match", shown).post("/api/plans/" + MONTH + "/" + action).then().statusCode(409)
+                    .body("code", equalTo("plan.changed"));
+        }
+    }
+
+    @Test
     void anExportReadsOnlyAfterARestoreThatHoldsTheLock() throws Exception {
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
                 .statusCode(202);

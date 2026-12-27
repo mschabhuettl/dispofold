@@ -186,25 +186,23 @@ public class PlanResource {
     @Path("pin")
     @RolesAllowed("planner")
     public Plan pin(@PathParam("month") String month, @HeaderParam("If-Match") String ifMatch) {
-        return plans.pin(ApiErrors.month(month), revision(ifMatch));
+        return plans.pin(ApiErrors.month(month), version(ifMatch));
     }
 
     @POST
     @Path("unpin")
     @RolesAllowed("planner")
     public Plan unpin(@PathParam("month") String month, @HeaderParam("If-Match") String ifMatch) {
-        return plans.unpin(ApiErrors.month(month), revision(ifMatch));
+        return plans.unpin(ApiErrors.month(month), version(ifMatch));
     }
 
-    /** The revision of the month the change is based on (header If-Match); 428 without it. */
-    private static long revision(String ifMatch) {
+    /** The version of the plan the change is based on (header If-Match, the plan's {@code updated}); 428 without it. */
+    private static String version(String ifMatch) {
         String value = ifMatch == null ? "" : ifMatch.replace("\"", "").trim();
-        try {
-            return Long.parseLong(value);
-        } catch (NumberFormatException e) {
-            throw ApiErrors.error(Status.PRECONDITION_REQUIRED, "period.revisionMissing",
-                    "Revision des Planungsmonats fehlt");
+        if (value.isEmpty()) {
+            throw ApiErrors.error(Status.PRECONDITION_REQUIRED, "plan.versionMissing", "Stand des Plans fehlt");
         }
+        return value;
     }
 
     @GET

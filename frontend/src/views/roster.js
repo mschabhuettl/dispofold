@@ -769,7 +769,7 @@ export async function render(root, ctx, params = []) {
     timer = setTimeout(poll, 0);
   }
 
-  /** A pin change with the revision of the month; refused (the month changed meanwhile), the page reads it again. */
+  /** A pin change with the version of the plan shown; refused (the plan changed meanwhile), the page reads it again. */
   async function pinned(action, message) {
     const plan = await guarded(action, message);
     if (!plan) await reload();
@@ -777,7 +777,7 @@ export async function render(root, ctx, params = []) {
   }
 
   async function pinAll() {
-    const plan = await pinned(() => api.pin(month, period.revision), t('roster.pinnedAll'));
+    const plan = await pinned(() => api.pin(month, state.plan.updated ?? 'none'), t('roster.pinnedAll'));
     if (plan) {
       undo.clear();
       version++;
@@ -789,7 +789,7 @@ export async function render(root, ctx, params = []) {
   async function unpin() {
     // it also empties Rückgängig: asked first
     if (!confirm(t('roster.unpinConfirm'))) return;
-    const plan = await pinned(() => api.unpin(month, period.revision), t('roster.unpinned'));
+    const plan = await pinned(() => api.unpin(month, state.plan.updated ?? 'none'), t('roster.unpinned'));
     if (plan) {
       undo.clear();
       version++;

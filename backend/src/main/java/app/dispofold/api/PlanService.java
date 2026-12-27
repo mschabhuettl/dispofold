@@ -1191,11 +1191,11 @@ public class PlanService {
      * Pins every cell of the month that holds a duty or compensatory rest, so that the next solve keeps them; free
      * days stay open, so a gap can still be filled there (by the solver or a person asked on request).
      */
-    public Plan pin(YearMonth month, long expectedRevision) {
+    public Plan pin(YearMonth month, String expectedVersion) {
         synchronized (lock(month)) {
             requireOpen(month);
             requireNotSolving(month);
-            requireRevision(month, expectedRevision);
+            requireVersion(month, expectedVersion);
             Plan p = plan(month);
             List<PlanAssignment> cells = p.assignments().stream()
                     .map(a -> !a.pinned() && (a.shiftId() != null || a.compRest())
@@ -1210,22 +1210,31 @@ public class PlanService {
         }
     }
 
-    /** 409 {@code period.conflict} unless the month is at the revision the change is based on. */
-    private void requireRevision(YearMonth month, long expected) {
-        long stored = store.storedPeriod(month).map(Store.StoredPeriod::revision).orElse(0L);
-        if (stored != expected) {
-            throw ApiErrors.error(Status.CONFLICT, "period.conflict",
-                    params("month", month.toString(), "revision", stored),
-                    "Der Planungsmonat wurde inzwischen geändert, bitte neu laden");
+    /**
+     * 409 {@code plan.changed} unless the stored plan is the one the sender saw: its version is the time of its last
+     * write ({@link Plan#updated()}, "none" without a plan). Every change of the cells, also a restore of a backup,
+     * sets another one, so a window that shows an older plan cannot pin or release what it does not show.
+     */
+    private void requireVersion(YearMonth month, String expected) {
+        Instant stored = plan(month).updated();
+        boolean same;
+        try {
+            same = stored == null ? "none".equals(expected) : stored.equals(Instant.parse(expected));
+        } catch (java.time.format.DateTimeParseException e) {
+            same = false;
+        }
+        if (!same) {
+            throw ApiErrors.error(Status.CONFLICT, "plan.changed", params("month", month.toString()),
+                    "Der Plan wurde inzwischen geändert, bitte neu laden");
         }
     }
 
     /** Releases all pins except those that come from {@link Period#fixed()}. */
-    public Plan unpin(YearMonth month, long expectedRevision) {
+    public Plan unpin(YearMonth month, String expectedVersion) {
         synchronized (lock(month)) {
             requireOpen(month);
             requireNotSolving(month);
-            requireRevision(month, expectedRevision);
+            requireVersion(month, expectedVersion);
             Set<String> fixed = period(month).fixed().stream().map(f -> f.personId() + "/" + f.date())
                     .collect(Collectors.toSet());
             Plan p = plan(month);
