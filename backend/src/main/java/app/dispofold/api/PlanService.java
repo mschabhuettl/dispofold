@@ -1213,8 +1213,9 @@ public class PlanService {
 
     /**
      * 409 {@code plan.changed} unless the stored plan is the one the sender saw: its version is the time of its last
-     * write ({@link Plan#updated()}, "none" without a plan). Every change of the cells, also a restore of a backup,
-     * sets another one, so a window that shows an older plan cannot pin or release what it does not show.
+     * write ({@link Plan#updated()}, "none" without a plan). Every change of the cells sets another one, and a restore
+     * brings the plan of the backup with its own time, so a window that shows another plan than the stored one cannot
+     * pin, release, plan or close what it does not show (a window that saw exactly the backed-up plan sees the same cells).
      */
     private void requireVersion(YearMonth month, String expected) {
         Instant stored = plan(month).updated();

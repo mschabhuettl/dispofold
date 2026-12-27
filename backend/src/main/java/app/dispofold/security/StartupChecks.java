@@ -106,8 +106,8 @@ public class StartupChecks {
                 .map(e -> "startup.usersSlowHash: the bcrypt hash of user '" + e.getKey() + "' in APP_USERS has cost "
                         + e.getValue() + ", above " + MAX_COMFORT_BCRYPT_COST + ": every wrong sign-in, also for an"
                         + " unknown name, does the work of that cost and holds a worker for that long; make a new"
-                        + " one with: docker run --rm -it httpd:2.4-alpine htpasswd -nBC " + MAX_COMFORT_BCRYPT_COST
-                        + " " + e.getKey())
+                        + " one with: docker run --rm -it httpd:2.4-alpine htpasswd -nBC 12 "
+                        + e.getKey())
                 .toList();
     }
 
