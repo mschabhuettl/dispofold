@@ -54,6 +54,19 @@ public class AppUsers {
     }
 
     public AppUsers(String spec) {
+        this(spec, AppUsers::matches);
+    }
+
+    /** The check of one stored hash against a guess; the tests count the calls instead of timing them. */
+    @FunctionalInterface
+    interface HashCheck {
+        boolean matches(String stored, char[] guess);
+    }
+
+    private final HashCheck hashCheck;
+
+    AppUsers(String spec, HashCheck hashCheck) {
+        this.hashCheck = hashCheck;
         for (String entry : spec.split(",")) {
             entry = entry.trim();
             if (entry.isEmpty()) {
@@ -85,11 +98,18 @@ public class AppUsers {
         User user = users.get(username);
         if (user == null) {
             if (dummyHash != null) {
-                matches(dummyHash, password);
+                hashCheck.matches(dummyHash, password);
             }
             return Optional.empty();
         }
-        if (!matches(user.password(), password)) {
+        if (!hashCheck.matches(user.password(), password)) {
+            // a wrong password costs as much work as the check of an unknown name (the highest cost configured): a
+            // user with a cheaper hash also checks at each cost from his own up to the one below the highest (the
+            // work of a check doubles with every step, so the sum is exactly that of the highest), whatever the
+            // gap; the results do not count, the cost digits of the hash are only changed
+            for (int c = cost(user.password()); c < cost(dummyHash); c++) {
+                hashCheck.matches(withCost(user.password(), c), password);
+            }
             return Optional.empty();
         }
         return Optional.of(user.role());
@@ -142,6 +162,10 @@ public class AppUsers {
             }
         });
         return below;
+    }
+
+    private static String withCost(String hash, int cost) {
+        return hash.substring(0, 4) + String.format("%02d", cost) + hash.substring(6);
     }
 
     private static int cost(String hash) {

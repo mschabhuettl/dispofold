@@ -3,6 +3,9 @@ package app.dispofold.security;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
 class AppUsersTest {
@@ -41,26 +44,43 @@ class AppUsersTest {
     // bcrypt of "geheim" with cost 10 (about 50 ms per check)
     static final String HASH10 = "$2b$10$vYuC3Ft2JUFIBr.P0JGtfePNA9rGU4bnMf2JJLdlznpV8pKP8THR2";
 
-    static long medianNanos(Runnable r) {
-        long[] t = new long[7];
-        for (int i = 0; i < t.length; i++) {
-            long start = System.nanoTime();
-            r.run();
-            t[i] = System.nanoTime() - start;
-        }
-        java.util.Arrays.sort(t);
-        return t[t.length / 2];
+    @Test
+    void anUnknownUserIsCheckedAtTheCostOfTheMostExpensiveHash() {
+        List<String> checked = new ArrayList<>();
+        AppUsers users = new AppUsers("a:$2b" + HASH + ":viewer,b:" + HASH10 + ":planner",
+                (hash, guess) -> {
+                    checked.add(hash);
+                    return false;
+                });
+        assertThat(users.check("b", "falsch".toCharArray())).isEmpty();
+        assertThat(users.check("nobody", "falsch".toCharArray())).isEmpty();
+        // one hash check each; the unknown user pays for the highest cost configured, like the user with it
+        assertThat(checked).hasSize(2);
+        assertThat(checked.get(1)).isEqualTo(checked.get(0)).startsWith("$2b$10$");
+        assertThat(new AppUsers("a:$2b" + HASH + ":viewer,b:" + HASH10 + ":planner").check("nobody", "geheim".toCharArray()))
+                .isEmpty();
     }
 
     @Test
-    void unknownUserTakesAsLongAsAWrongPassword() {
-        AppUsers users = new AppUsers("a:$2b" + HASH + ":viewer,b:" + HASH10 + ":planner");
-        users.check("b", "x".toCharArray());
-        long wrongPassword = medianNanos(() -> users.check("b", "falsch".toCharArray()));
-        long unknownUser = medianNanos(() -> users.check("nobody", "falsch".toCharArray()));
-        // Without the dummy check the unknown user answers in microseconds; with it, like a cost 10 check.
-        assertThat(unknownUser).isGreaterThan(wrongPassword / 2);
-        assertThat(users.check("nobody", "geheim".toCharArray())).isEmpty();
+    void aWrongPasswordCostsTheSameWorkForEveryUserWhateverCostHisHashHas() {
+        // the work of a bcrypt check is 2^cost: a user with a cheaper hash must not answer faster than the others,
+        // however far apart the costs are (a cost 4 hash beside a cost 16 one: 16 checks, not 4096)
+        List<Long> work = new ArrayList<>();
+        String hash16 = "$2b$16$" + HASH10.substring(7);
+        AppUsers users = new AppUsers("a:$2b" + HASH + ":viewer,b:" + hash16 + ":planner", (hash, guess) -> {
+            work.add(1L << Integer.parseInt(hash.substring(4, 6)));
+            return false;
+        });
+        for (String name : List.of("a", "b", "nobody")) {
+            work.clear();
+            assertThat(users.check(name, "falsch".toCharArray())).isEmpty();
+            assertThat(work.stream().mapToLong(Long::longValue).sum()).as(name).isEqualTo(1L << 16);
+            assertThat(work.size()).as(name).isLessThanOrEqualTo(13);
+        }
+        // with the real check: the padded checks change nothing about the answer
+        AppUsers real = new AppUsers("a:$2b" + HASH + ":viewer,b:" + HASH10 + ":planner");
+        assertThat(real.check("a", "falsch".toCharArray())).isEmpty();
+        assertThat(real.check("a", "geheim".toCharArray())).contains("viewer");
     }
 
     @Test
