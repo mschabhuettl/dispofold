@@ -464,12 +464,13 @@ public class PlanService {
 
     // Solving
 
-    public PlanState solve(YearMonth month, SolveRequest request) {
+    public PlanState solve(YearMonth month, SolveRequest request, String expectedVersion) {
         // the previous month's lock too: its plan is part of the input and of the previous month's fingerprint
         // the shared lock from the first read to the run's registration: a restore comes before or after, not between
         return store.writing(() -> withMonths(List.of(month.minusMonths(1), month), () -> {
             requireOpen(month);
             requireNotSolving(month);
+            requireVersion(month, expectedVersion);
             PlanningFacade facade = facade();
             Plan current = plan(month);
             boolean cold = request != null && Boolean.TRUE.equals(request.coldStart());
@@ -1386,11 +1387,12 @@ public class PlanService {
      * after the month into the history (source "plan"; imported actual values of the same month still win) and
      * makes the month read-only until it is reopened.
      */
-    public List<HistoryEntry> closeMonth(YearMonth month) {
+    public List<HistoryEntry> closeMonth(YearMonth month, String expectedVersion) {
         // with the previous month locked too, so that it cannot be reopened between the check and the save
         return withMonths(List.of(month.minusMonths(1), month), () -> {
             requireOpen(month);
             requireNotSolving(month);
+            requireVersion(month, expectedVersion);
             Plan p = plan(month);
             if (p.assignments().isEmpty()) {
                 throw ApiErrors.error(Status.CONFLICT, "plan.empty", params("month", month.toString()),

@@ -74,7 +74,7 @@ public class PlanResource {
     @POST
     @Path("solve")
     @RolesAllowed("planner")
-    public Response solve(@PathParam("month") String month, String body) {
+    public Response solve(@PathParam("month") String month, @HeaderParam("If-Match") String ifMatch, String body) {
         // The body is optional, so the request may come without a content type.
         SolveRequest request = null;
         if (body != null && !body.isBlank()) {
@@ -95,7 +95,7 @@ public class PlanResource {
             inRange("timeLimitSeconds", seconds == null ? null : seconds.longValue());
             inRange("moveLimit", request.moveLimit());
         }
-        return Response.accepted(plans.solve(ApiErrors.month(month), request)).build();
+        return Response.accepted(plans.solve(ApiErrors.month(month), request, version(ifMatch))).build();
     }
 
     /** The bounds of the solve options: a time limit of at most a day, numbers the browser still holds exactly. */
@@ -370,8 +370,8 @@ public class PlanResource {
     @POST
     @Path("finalize")
     @RolesAllowed("planner")
-    public List<HistoryEntry> finalizeMonth(@PathParam("month") String month) {
-        return plans.closeMonth(ApiErrors.month(month));
+    public List<HistoryEntry> finalizeMonth(@PathParam("month") String month, @HeaderParam("If-Match") String ifMatch) {
+        return plans.closeMonth(ApiErrors.month(month), version(ifMatch));
     }
 
     @POST

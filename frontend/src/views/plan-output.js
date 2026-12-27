@@ -36,7 +36,7 @@ export async function closeMonth(ctx) {
   const analysis = state.plan.assignments.length ? await api.analysis(month).catch(() => null) : null;
   const dataset = await ctx.dataset();
   if (!(await confirmClose(month, closeChecklist(state, analysis, dataset.shifts)))) return;
-  const ok = await guarded(() => api.finalize(month));
+  const ok = await guarded(() => api.finalize(month, state.plan.updated ?? 'none'));
   if (ok === undefined) return;
   toast(t('import.finalize.done', { month: monthLabel(month) }));
   ctx.setMonth(month); // draw again with the new status

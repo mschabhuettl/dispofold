@@ -83,7 +83,7 @@ class CloseAtomicTest {
     void aFailedCloseStoresNoHistory() throws Exception {
         solvedMonth();
         failPlanWritesWith("\"CLOSED\"");
-        assertThatThrownBy(() -> plans.closeMonth(MONTH)).isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(() -> plans.closeMonth(MONTH, version(plans, MONTH))).isInstanceOf(RuntimeException.class);
         assertThat(plans.plan(MONTH).status()).isNotEqualTo(PlanStatus.CLOSED);
         assertThat(hasHistory()).as("history of a month that is not closed").isFalse();
     }
@@ -91,10 +91,15 @@ class CloseAtomicTest {
     @Test
     void aFailedReopenKeepsTheHistory() throws Exception {
         solvedMonth();
-        plans.closeMonth(MONTH);
+        plans.closeMonth(MONTH, version(plans, MONTH));
         failPlanWritesWith("\"REOPEN\"");
         assertThatThrownBy(() -> plans.reopen(MONTH)).isInstanceOf(RuntimeException.class);
         assertThat(plans.plan(MONTH).status()).isEqualTo(PlanStatus.CLOSED);
         assertThat(hasHistory()).as("history of a month that is still closed").isTrue();
+    }
+
+    private static String version(PlanService plans, java.time.YearMonth month) {
+        java.time.Instant updated = plans.plan(month).updated();
+        return updated == null ? "none" : updated.toString();
     }
 }

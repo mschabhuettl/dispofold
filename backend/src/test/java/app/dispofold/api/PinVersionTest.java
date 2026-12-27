@@ -76,4 +76,34 @@ class PinVersionTest {
         }
         given().header("If-Match", version()).post("/api/plans/" + MONTH + "/pin").then().statusCode(200);
     }
+
+    @Test
+    void planningAndClosingNeedTheVersionToo() throws Exception {
+        solved();
+        for (String action : new String[] { "solve", "finalize" }) {
+            String path = "/api/plans/" + MONTH + "/" + action;
+            // an empty header counts as none (the test setup adds the current version only to a request without it)
+            given().header("If-Match", "").post(path).then().statusCode(428).body("code", equalTo("plan.versionMissing"));
+            given().header("If-Match", "2001-01-01T00:00:00Z").post(path).then().statusCode(409)
+                    .body("code", equalTo("plan.changed"));
+        }
+    }
+
+    @Test
+    void aWindowThatSawAnOlderPlanCannotPlanOrCloseAfterAnotherWindowChangedIt() throws Exception {
+        solved();
+        String seen = version();
+        given().contentType(ContentType.JSON).body(Map.of("personId", "P0002", "date", MONTH.atDay(5).toString(),
+                "shiftId", "DR-N", "compRest", false, "pinned", true))
+                .put("/api/plans/" + MONTH + "/cells").then().statusCode(200);
+        for (String action : new String[] { "solve", "finalize" }) {
+            given().header("If-Match", seen).post("/api/plans/" + MONTH + "/" + action).then().statusCode(409)
+                    .body("code", equalTo("plan.changed"));
+        }
+        // nothing was closed or started by the refused calls
+        given().get("/api/plans/" + MONTH).then().statusCode(200).body("plan.status", org.hamcrest.Matchers.not("CLOSED"))
+                .body("solving", equalTo(false));
+        given().header("If-Match", version()).post("/api/plans/" + MONTH + "/finalize").then().statusCode(200);
+        given().post("/api/plans/" + MONTH + "/reopen").then().statusCode(200);
+    }
 }

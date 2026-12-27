@@ -33,10 +33,15 @@ export default async function run({ base, browser, check, shots }) {
     await Promise.all([page.waitForURL((u) => !u.pathname.endsWith('login.html')), page.click('button[type=submit]')]);
     return page;
   };
-  const api = (page, method, path, body) => page.evaluate(async ([m, p, b]) => {
-    const r = await fetch(p, { method: m, headers: { 'Content-Type': 'application/json' }, body: b === undefined ? undefined : JSON.stringify(b) });
+  const api = (page, method, path, body, headers = {}) => page.evaluate(async ([m, p, b, x]) => {
+    // a save of the settings carries the revision of the stored ones (the checks put copies back on purpose)
+    if (m === 'PUT' && p.endsWith('/einstellungen') && b && typeof b === 'object') {
+      const now = await (await fetch(p)).json().catch(() => null);
+      if (now?.revision) b = { ...b, revision: now.revision };
+    }
+    const r = await fetch(p, { method: m, headers: { 'Content-Type': 'application/json', ...x }, body: b === undefined ? undefined : JSON.stringify(b) });
     return { status: r.status, body: await r.json().catch(() => null) };
-  }, [method, path, body]);
+  }, [method, path, body, headers]);
   const open = async (page, hash, ready) => {
     // a fresh load each time (a new query): a change of the hash alone would not draw the page anew
     await page.goto(`${base}/?load=${++loads}${hash}`);
@@ -436,7 +441,8 @@ export default async function run({ base, browser, check, shots }) {
   await page.waitForFunction(() => document.querySelector('#take-over-result')?.textContent.includes('aus Dispofold übernommen'));
   check('the import keeps the changes', true);
   // a closed month of the run: the note with the next step, on Ausgeben → Monate
-  await api(page, 'POST', `/api/plans/${MONTH}/finalize`);
+  const shown = await api(page, 'GET', `/api/plans/${MONTH}`);
+  await api(page, 'POST', `/api/plans/${MONTH}/finalize`, undefined, { 'If-Match': shown.body?.plan?.updated ?? 'none' });
   await open(page, T, '#sp5-run-summary');
   await page.waitForSelector('#sp5-import-closed');
   check('a closed month of the run: the note says the next step', (await text(page, '#sp5-import-closed'))?.includes('Abgeschlossen: Jänner 2027')

@@ -119,14 +119,14 @@ class ReadConsistencyTest {
                     .body(mapper.writeValueAsString(new PlanAssignment("P0006", m.atDay(5), "AN-T", false, true)))
                     .put("/api/plans/" + m + "/cells").then().statusCode(200);
         }
-        plans.closeMonth(june);
+        plans.closeMonth(june, version(plans, june));
         // while the import of a dataset without P0006 runs, another planner closes July
         CompletableFuture<Void>[] closing = new CompletableFuture[1];
         HookedStore.periodMonthsCall.set(2);
         HookedStore.atPeriodMonthsCall = () -> {
             closing[0] = CompletableFuture.runAsync(() -> {
                 try {
-                    plans.closeMonth(july);
+                    plans.closeMonth(july, version(plans, july));
                 } catch (RuntimeException refused) {
                     // refused after the import (July lost the person's duty and is empty): the order holds
                 }
@@ -360,5 +360,10 @@ class ReadConsistencyTest {
                 .until(() -> !given().get("/api/plans/" + MONTH).then().extract().<Boolean> path("solving"));
         // the run planned on the previous month before the change
         given().get("/api/plans/" + MONTH).then().body("previousMonthChanged", equalTo(true));
+    }
+
+    private static String version(PlanService plans, java.time.YearMonth month) {
+        java.time.Instant updated = plans.plan(month).updated();
+        return updated == null ? "none" : updated.toString();
     }
 }

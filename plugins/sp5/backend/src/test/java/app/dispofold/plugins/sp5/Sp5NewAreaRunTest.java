@@ -351,7 +351,8 @@ class Sp5NewAreaRunTest {
         ObjectNode s = (ObjectNode) mapper.readTree(given().get("/api/plugins/sp5/einstellungen").then().statusCode(200)
                 .extract().asString());
         ((ObjectNode) s.get("options")).put("historyMonths", 1).put("newAreaMonths", 0);
-        given().contentType(ContentType.JSON).body(s).put("/api/plugins/sp5/einstellungen").then().statusCode(200);
+        s.put("revision", given().contentType(ContentType.JSON).body(s).put("/api/plugins/sp5/einstellungen").then()
+                .statusCode(200).extract().path("revision").toString());
         JsonNode february = post("lauf", "{\"month\":\"2027-02\",\"to\":null}");
         assertThat(february.path("previousMonth").path("suggested").asText()).isEqualTo("2027-01");
         assertThat(february.path("emptyHistory")).isEqualTo(mapper.readTree("[\"2027-01\"]"));

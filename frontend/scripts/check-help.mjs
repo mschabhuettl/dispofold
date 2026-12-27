@@ -59,7 +59,7 @@ try {
   const page = await login('planung');
   const personId = await page.evaluate(async (m) => {
     await fetch('/api/import/demo', { method: 'POST' });
-    await fetch(`/api/plans/${m}/solve`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"seed":1,"timeLimitSeconds":1}' });
+    await fetch(`/api/plans/${m}/solve`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'If-Match': 'none' }, body: '{"seed":1,"timeLimitSeconds":1}' });
     return (await (await fetch('/api/dataset')).json()).people[0].id;
   }, month);
   // the plan must be finished: while solving, the status line is drawn again every few seconds
@@ -240,7 +240,7 @@ try {
 
   // While solving, the status line is drawn again every few seconds: an open help stays open with the focus on it
   await page.evaluate(async (m) => {
-    await fetch(`/api/plans/${m}/solve`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"seed":1,"timeLimitSeconds":8}' });
+    await fetch(`/api/plans/${m}/solve`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'If-Match': 'none' }, body: '{"seed":1,"timeLimitSeconds":8}' });
   }, month);
   await open(page, 'plan');
   const headline = page.locator('.statusbar .with-info .info-btn');

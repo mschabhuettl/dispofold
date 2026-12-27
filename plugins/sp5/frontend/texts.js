@@ -529,6 +529,8 @@ export const TEXTS = {
   'plugin.sp5.field.excludedFrom': 'Nicht mehr übernommen ab',
   'plugin.sp5.field.id': 'Id',
 
+  'error.plugin.sp5.settingsChanged': 'Die Einstellungen wurden inzwischen geändert (in einem anderen Fenster oder durch eine Wiederherstellung). Bitte die Seite neu laden, damit nichts Neueres überschrieben wird.',
+  'error.plugin.sp5.settingsRevisionMissing': 'Der Stand der Einstellungen fehlt: bitte die Seite neu laden.',
   'error.plugin.sp5.noMapping': 'Die Zuordnung fehlt: unter Daten übernehmen im Schritt Zuordnung eine mapping.json laden oder die Vorschläge annehmen.',
   'error.plugin.sp5.noFolder': 'Der Ordner von Schichtplaner 5 fehlt oder ist nicht lesbar: unter Daten übernehmen im Schritt Ordner wählen.',
   'error.plugin.sp5.setting': 'Eine Einstellung ist ungültig: {label}.',

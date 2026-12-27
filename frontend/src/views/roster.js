@@ -744,12 +744,14 @@ export async function render(root, ctx, params = []) {
     demoRun = moveLimit !== values.moveLimit;
     let res;
     try {
-      res = await api.solve(month, body);
+      res = await api.solve(month, body, state.plan.updated ?? 'none');
       toast(startedText(values, asked));
     } catch (e) {
       // refused with own values set: the way to them
       const own = Object.values(values).some((v) => v !== '');
       toast(own && e.status === 400 ? `${e.message} ${t('roster.planningValues.refused')}` : e.message || String(e), true);
+      // the plan or a run changed meanwhile: read it again, then the planner decides anew
+      if (e.status === 409) await resync();
     }
     if (res) {
       undo.clear();

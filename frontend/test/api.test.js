@@ -242,3 +242,12 @@ test('pin and unpin send the version of the plan shown as If-Match', async () =>
     ['POST', '/api/plans/2026-12/unpin', 'none'],
   ]);
 });
+
+test('planning and closing carry the version of the plan shown', async () => {
+  const calls = [];
+  const api = createApi({ fetchImpl: fakeFetch(200, [], calls) });
+  await api.solve('2026-12', { seed: 1 }, '2026-12-01T10:00:00Z');
+  await api.finalize('2026-12', 'none');
+  assert.equal(calls[0].init.headers['If-Match'], '2026-12-01T10:00:00Z');
+  assert.equal(calls[1].init.headers['If-Match'], 'none');
+});

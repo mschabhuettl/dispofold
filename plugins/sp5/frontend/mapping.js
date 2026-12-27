@@ -455,7 +455,7 @@ export async function render(root, ctx) {
   async function store(done = t('plugin.sp5.map.saved'), value = mapping) {
     const fresh = await guarded(() => api.get('einstellungen'));
     if (!fresh) return false;
-    const saved = await guarded(() => api.put('einstellungen', { ...fresh, mapping: value }), done);
+    const saved = await guarded(() => api.put('einstellungen', { ...fresh, mapping: value, revision: settings.revision }), done);
     if (!saved) return false;
     settings = saved;
     if (value !== mapping) apply(value);

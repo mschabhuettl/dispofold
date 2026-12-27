@@ -194,7 +194,7 @@ export function createApi({ fetchImpl = (...a) => globalThis.fetch(...a), onUnau
      */
     savePeriod: (month, period) => request('PUT', `/api/periods/${m(month)}`, period),
     planState: (month) => request('GET', `/api/plans/${m(month)}`),
-    solve: (month, options) => request('POST', `/api/plans/${m(month)}/solve`, options),
+    solve: (month, options, version) => request('POST', `/api/plans/${m(month)}/solve`, options, version),
     stop: (month) => request('POST', `/api/plans/${m(month)}/stop`),
     /** One cell; with `expected` (what the sender saw in it: { shiftId, compRest, pinned }) 409 plan.cellConflict when it changed meanwhile. */
     setCell: (month, assignment, expected) => request('PUT', `/api/plans/${m(month)}/cells`, expected ? { ...assignment, expected } : assignment),
@@ -229,7 +229,7 @@ export function createApi({ fetchImpl = (...a) => globalThis.fetch(...a), onUnau
     candidates: (month, gap) => request('GET', `/api/plans/${m(month)}/candidates?areaId=${k(gap.areaId)}&from=${k(gap.from)}&to=${k(gap.to)}`),
     /** Planners only: every penalty of the plan [{ personId (null: no person), ...hit }] for the problem list. */
     problems: (month) => request('GET', `/api/plans/${m(month)}/problems`),
-    finalize: (month) => request('POST', `/api/plans/${m(month)}/finalize`),
+    finalize: (month, version) => request('POST', `/api/plans/${m(month)}/finalize`, undefined, version),
     reopen: (month) => request('POST', `/api/plans/${m(month)}/reopen`),
     importPlan: (month, plan) => request('POST', `/api/plans/${m(month)}/import`, plan),
     /** Server build, planners only: { current, available: { version, title, notes, url } | null }. */

@@ -36,7 +36,7 @@ try {
   await Promise.all([page.waitForURL((u) => !u.pathname.endsWith('login.html')), page.click('button[type=submit]')]);
   const dataset = await page.evaluate(async (m) => {
     await fetch('/api/import/demo', { method: 'POST' });
-    await fetch(`/api/plans/${m}/solve`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"seed":1,"timeLimitSeconds":1}' });
+    await fetch(`/api/plans/${m}/solve`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'If-Match': 'none' }, body: '{"seed":1,"timeLimitSeconds":1}' });
     return (await fetch('/api/dataset')).json();
   }, month);
   const open = async (hash) => {

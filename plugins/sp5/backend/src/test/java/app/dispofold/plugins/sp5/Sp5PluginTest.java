@@ -429,7 +429,7 @@ class Sp5PluginTest {
     }
 
     @Test
-    void aChangeOfTheSettingsWaitsForARestoreAndReadsWhatItBrought() throws Exception {
+    void aChangeOfTheSettingsWaitsForARestoreAndIsRefusedForTheCopyFromBeforeIt() throws Exception {
         json().body(settings("ordner")).put("/api/plugins/sp5/einstellungen").then().statusCode(200);
         ObjectNode change = settings("ordner");
         java.util.concurrent.CompletableFuture<Integer> save;
@@ -444,10 +444,26 @@ class Sp5PluginTest {
             ((ObjectNode) restored.path("proposals")).putArray("discarded").add("aus-der-sicherung");
             store.savePluginSettings(Sp5Plugin.ID, row.settingsVersion(), mapper.writeValueAsString(restored));
         }
-        assertThat(save.get(10, java.util.concurrent.TimeUnit.SECONDS)).isEqualTo(200);
-        // read after the restore, not before it: nothing of the old state written over the new one
+        // the copy it changes is from before the restore: refused, so nothing of the old state is written over the new one
+        assertThat(save.get(10, java.util.concurrent.TimeUnit.SECONDS)).isEqualTo(409);
         assertThat(mapper.readTree(store.plugin(Sp5Plugin.ID).orElseThrow().settings()).path("proposals")
                 .path("discarded").toString()).isEqualTo("[\"aus-der-sicherung\"]");
+    }
+
+    @Test
+    void aSaveNeedsTheRevisionOfTheSettingsThePageRead() throws IOException {
+        String seen = json().get("/api/plugins/sp5/einstellungen").then().statusCode(200).extract().path("revision");
+        assertThat(seen).hasSize(24);
+        ObjectNode body = settings("ordner");
+        json().body(body.deepCopy().put("revision", "")).put("/api/plugins/sp5/einstellungen").then().statusCode(428)
+                .body("code", equalTo("plugin.sp5.settingsRevisionMissing"));
+        json().body(body.deepCopy().put("revision", seen)).put("/api/plugins/sp5/einstellungen").then().statusCode(200);
+        // another window saved meanwhile: the copy of the first is refused and changes nothing
+        json().body(settings("zeitspanne")).put("/api/plugins/sp5/einstellungen").then().statusCode(200);
+        String stored = store.plugin(Sp5Plugin.ID).orElseThrow().settings();
+        json().body(settings("ordner").put("revision", seen)).put("/api/plugins/sp5/einstellungen").then().statusCode(409)
+                .body("code", equalTo("plugin.sp5.settingsChanged"));
+        assertThat(store.plugin(Sp5Plugin.ID).orElseThrow().settings()).isEqualTo(stored);
     }
 
     @Test

@@ -66,7 +66,7 @@ try {
     dataset.demand.push({ areaId: 'NIEMAND', days: [], date: `${m}-31`, from: '07:00', to: '13:00', min: 1, max: null });
     dataset.periods = [await (await fetch(`/api/periods/${m}`)).json()];
     await fetch('/api/import/dataset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...dataset, version: 2 }) });
-    await fetch(`/api/plans/${m}/solve`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"seed":1,"timeLimitSeconds":1}' });
+    await fetch(`/api/plans/${m}/solve`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'If-Match': 'none' }, body: '{"seed":1,"timeLimitSeconds":1}' });
     return { noArea: noArea.id, badMix: badMix.id, area, demandIndex: dataset.demand.length - 1 };
   }, month);
   await page.waitForTimeout(1500);
@@ -249,7 +249,10 @@ try {
     await page.unroute(gapAnalysisUrl);
   }
   // a closed month: nobody can be asked, a duty cannot be set
-  await page.evaluate((m) => fetch(`/api/plans/${m}/finalize`, { method: 'POST' }), month);
+  await page.evaluate(async (m) => {
+    const now = await (await fetch(`/api/plans/${m}`)).json();
+    await fetch(`/api/plans/${m}/finalize`, { method: 'POST', headers: { 'If-Match': now.plan?.updated ?? 'none' } });
+  }, month);
   await page.reload();
   await page.locator('#check-gaps tr.gap-item').first().waitFor({ state: 'attached' });
   check('closed month: no empty action column', await gaps.locator('thead th').count() === 4);

@@ -86,7 +86,7 @@ class NeighbourMonthsTest {
             }
         };
         try {
-            plans.closeMonth(MONTH);
+            plans.closeMonth(MONTH, version(plans, MONTH));
         } catch (RuntimeException refused) {
             // refused because PREVIOUS is open by then: the order holds
         }
@@ -95,5 +95,10 @@ class NeighbourMonthsTest {
         boolean previousClosed = plans.plan(PREVIOUS).status() == PlanStatus.CLOSED;
         boolean monthClosed = plans.plan(MONTH).status() == PlanStatus.CLOSED;
         assertThat(monthClosed && !previousClosed).as("MONTH closed on top of an open PREVIOUS").isFalse();
+    }
+
+    private static String version(PlanService plans, java.time.YearMonth month) {
+        java.time.Instant updated = plans.plan(month).updated();
+        return updated == null ? "none" : updated.toString();
     }
 }

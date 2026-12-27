@@ -25,8 +25,8 @@
     }
   }
 
-  async function api(method, path, body) {
-    const init = { method, headers: {} };
+  async function api(method, path, body, headers = {}) {
+    const init = { method, headers: { ...headers } };
     if (body !== undefined) {
       init.headers['Content-Type'] = 'application/json';
       init.body = JSON.stringify(body);
@@ -92,7 +92,9 @@
         return { detail: JSON.stringify(s).slice(0, 200) };
       })) &&
       (await step('solve', async () => {
-        await api('POST', `/api/plans/${MONTH}/solve`, { moveLimit: 20000 });
+        // a run is started on the plan as it is now (the version of the plan, none without one)
+        const now = await api('GET', `/api/plans/${MONTH}`);
+        await api('POST', `/api/plans/${MONTH}/solve`, { moveLimit: 20000 }, { 'If-Match': now.plan?.updated ?? 'none' });
         let st = null;
         for (let i = 0; i < 1200; i++) {
           await sleep(1000);

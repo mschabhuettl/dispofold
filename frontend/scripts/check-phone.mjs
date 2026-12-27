@@ -67,7 +67,7 @@ try {
   const page = await login('planung');
   const personId = await page.evaluate(async (m) => {
     await fetch('/api/import/demo', { method: 'POST' });
-    await fetch(`/api/plans/${m}/solve`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"seed":1,"timeLimitSeconds":1}' });
+    await fetch(`/api/plans/${m}/solve`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'If-Match': 'none' }, body: '{"seed":1,"timeLimitSeconds":1}' });
     return (await (await fetch('/api/dataset')).json()).people[0].id;
   }, month);
   const solving = () => page.evaluate(async (m) => (await (await fetch(`/api/plans/${m}`)).json()).solving, month);
