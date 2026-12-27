@@ -63,17 +63,24 @@ class AppUsersTest {
 
     @Test
     void aWrongPasswordCostsTheSameWorkForEveryUserWhateverCostHisHashHas() {
-        // the work of a bcrypt check is 2^cost: a user with a cheaper hash must not answer faster than the others
+        // the work of a bcrypt check is 2^cost: a user with a cheaper hash must not answer faster than the others,
+        // however far apart the costs are (a cost 4 hash beside a cost 16 one: 16 checks, not 4096)
         List<Long> work = new ArrayList<>();
-        AppUsers users = new AppUsers("a:$2b" + HASH + ":viewer,b:" + HASH10 + ":planner", (hash, guess) -> {
+        String hash16 = "$2b$16$" + HASH10.substring(7);
+        AppUsers users = new AppUsers("a:$2b" + HASH + ":viewer,b:" + hash16 + ":planner", (hash, guess) -> {
             work.add(1L << Integer.parseInt(hash.substring(4, 6)));
             return false;
         });
         for (String name : List.of("a", "b", "nobody")) {
             work.clear();
             assertThat(users.check(name, "falsch".toCharArray())).isEmpty();
-            assertThat(work.stream().mapToLong(Long::longValue).sum()).as(name).isEqualTo(1L << 10);
+            assertThat(work.stream().mapToLong(Long::longValue).sum()).as(name).isEqualTo(1L << 16);
+            assertThat(work.size()).as(name).isLessThanOrEqualTo(13);
         }
+        // with the real check: the padded checks change nothing about the answer
+        AppUsers real = new AppUsers("a:$2b" + HASH + ":viewer,b:" + HASH10 + ":planner");
+        assertThat(real.check("a", "falsch".toCharArray())).isEmpty();
+        assertThat(real.check("a", "geheim".toCharArray())).contains("viewer");
     }
 
     @Test
