@@ -487,9 +487,13 @@ test('the verdict of a run: "in Ordnung" only without anything to look at and wi
   assert.equal(m.verdictOf(empty, gap, [{ month: '2026-12', status: 'SOLVED' }]), null);
   assert.equal(m.previousMonthText(gap, [{ month: '2027-01', status: 'SOLVED' }], '2026-12'), null);
   // an unfinished or abandoned result (stopped, failed, still solving) is no planned month
-  for (const status of ['STOPPED', 'FAILED', 'SOLVING']) assert.equal(m.verdictOf(empty, gap, [{ month: '2027-01', status }]), null, status);
+  for (const known of [{ status: 'FAILED' }, { status: 'SOLVING' }, { status: 'STOPPED', stopReason: 'BY_HAND' }, { status: 'STOPPED', stopReason: 'RESTART' }]) {
+    assert.equal(m.verdictOf(empty, gap, [{ month: '2027-01', ...known }]), null, JSON.stringify(known));
+  }
+  // a stopped run, a reopened month and an imported plan are planned (a plan stored before the reason was kept: too)
   assert.deepEqual(m.dispofoldPlanned([{ month: 'a', status: 'SOLVED' }, { month: 'b', status: 'CLOSED' }, { month: 'c', status: 'STOPPED' },
-    { month: 'd', status: 'EMPTY' }, { month: 'e' }]), ['a', 'b']);
+    { month: 'd', status: 'EMPTY' }, { month: 'e' }, { month: 'f', status: 'STOPPED', stopReason: 'REOPEN' },
+    { month: 'g', status: 'STOPPED', stopReason: 'BY_HAND' }, { month: 'h', status: 'STOPPED', stopReason: 'PLAN_IMPORT' }]), ['a', 'b', 'c', 'f', 'h']);
   // a blocker alone: listed at the tick "Trotzdem weiter", so neither fine nor a list here
   const blocked = { ...empty, areasWithoutDemand: [{ areaId: 'AN', name: 'Annahme', duties: 0 }] };
   const options = { request: { options: { demand: 'history', historyMonths: 12 } } };

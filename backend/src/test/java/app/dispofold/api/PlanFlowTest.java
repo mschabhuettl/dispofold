@@ -212,6 +212,10 @@ class PlanFlowTest {
 
         given().post("/api/plans/" + MONTH + "/reopen").then().statusCode(200).body("plan.status", equalTo("STOPPED"))
                 .body("plan.stopReason", equalTo("REOPEN"));
+        // the list of months names why a stopped plan is stopped (the import extension tells a reopened month from one
+        // with a few cells set by hand)
+        given().get("/api/months").then().statusCode(200)
+                .body("find { it.month == '" + MONTH + "' }.stopReason", equalTo("REOPEN"));
         given().post("/api/plans/" + MONTH + "/reopen").then().statusCode(409).body("code", equalTo("plan.notClosed"));
         if (previousClosed) {
             given().post("/api/plans/" + MONTH.minusMonths(1) + "/reopen").then().statusCode(200);

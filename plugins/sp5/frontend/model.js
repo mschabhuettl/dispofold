@@ -81,11 +81,13 @@ const choosable = (month, today, known) => nearToday(month, today) && !dispofold
 
 /**
  * The months with a finished plan in Dispofold, from GET /api/months: a solve that ended (SOLVED) or a closed month.
- * A month that is empty, still solving, stopped or failed is no month the history can end with: a few hand-set cells
- * or an interrupted run do not make it planned.
+ * A stopped plan counts unless it is only a few cells set by hand (BY_HAND) or a run cut off by a restart (RESTART);
+ * an empty, still solving or failed month is no month the history can end with.
  */
 const PLANNED = new Set(['SOLVED', 'CLOSED']);
-export const dispofoldPlanned = (known) => (known ?? []).filter((m) => PLANNED.has(m.status)).map((m) => m.month);
+const NOT_PLANNED_STOPS = new Set(['BY_HAND', 'RESTART']);
+export const dispofoldPlanned = (known) => (known ?? []).filter((m) => PLANNED.has(m.status)
+  || (m.status === 'STOPPED' && !NOT_PLANNED_STOPS.has(m.stopReason))).map((m) => m.month);
 
 /** The months of the history without duties in the folder (emptyHistory of the run) for the note, or null without any. */
 export const emptyHistoryOf = (run) => (run?.emptyHistory?.length

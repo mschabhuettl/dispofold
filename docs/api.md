@@ -256,7 +256,7 @@ einmal veraltet.
 
 | Methode | Pfad | Antwort |
 |---|---|---|
-| `GET` | `/api/months` | `[{ "month": "YYYY-MM", "hasPeriod": bool, "status": "EMPTY"..., "score": "..." }]` |
+| `GET` | `/api/months` | `[{ "month": "YYYY-MM", "hasPeriod": bool, "status": "EMPTY"..., "score": "...", "stopReason": "BY_HAND" }]` (`stopReason` nur bei `STOPPED`) |
 | `GET` | `/api/periods/{month}` | `{ ...Period, "revision": n }` (leer, wenn es noch keinen gibt) |
 | `PUT` | `/api/periods/{month}` | speichert Abwesenheiten, Wünsche, fixe Dienste (Body `Period`), Antwort der gespeicherte Planungsmonat wie bei `GET` und `replacedCells`; siehe unten |
 
