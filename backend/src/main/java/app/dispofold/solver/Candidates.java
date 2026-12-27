@@ -56,7 +56,7 @@ final class Candidates {
                 // not forbidden for the person on this day can be set by hand
                 List<ShiftOption> byHand = !staff.isVolunteer() || !staff.getAreaIds().contains(areaId) ? List.of()
                         : roster.getShiftOptions().stream().filter(o -> !o.isCompRest() && areaId.equals(o.getAreaId())
-                                && !c.getNever().contains(o.getId())).toList();
+                                && !c.getNever().contains(o.getId()) && !requested.contains(o)).toList();
                 if (requested.isEmpty() && allowed.isEmpty() && byHand.isEmpty()) {
                     continue;
                 }

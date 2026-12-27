@@ -10,6 +10,9 @@ import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+
 import app.dispofold.model.Dataset;
 import app.dispofold.model.DemandRule;
 import app.dispofold.model.Person;
@@ -116,6 +119,48 @@ class VolunteerPlanTest {
             List<String> people = facade.candidates(volunteer(base, List.of(), flag, false), "AN", day.atTime(7, 0),
                     day.atTime(19, 0)).stream().map(app.dispofold.model.Candidate::personId).distinct().toList();
             assertThat(people).as("flag " + flag).contains(VOLUNTEER);
+            // one entry for a person, shift and day, also for a shift on request
+            List<String> entries = facade.candidates(volunteer(base, List.of(), flag, false), "AN", day.atTime(7, 0),
+                    day.atTime(19, 0)).stream().map(k -> k.personId() + k.shiftId() + k.date()).toList();
+            assertThat(entries).as("flag " + flag).doesNotHaveDuplicates();
         }
+    }
+
+    @Test
+    void aShiftOnRequestIsOfferedOnceForAVolunteer() {
+        PlanningInput base = Fixtures.input(Fixtures.SMALL);
+        PlanningInput input = volunteer(base, List.of(), true, false);
+        Dataset d = input.dataset();
+        List<app.dispofold.model.Restriction> restrictions = new ArrayList<>(d.restrictions());
+        restrictions.add(new app.dispofold.model.Restriction(VOLUNTEER, "AN-T", null, 0,
+                app.dispofold.model.RestrictionKind.ON_REQUEST, null, null));
+        Dataset changed = new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), d.demand(),
+                d.holidays(), d.absenceTypes(), d.people(), restrictions, d.history(), d.periods());
+        LocalDate day = LocalDate.of(2027, 1, 20);
+        List<String> entries = new TimefoldPlanningFacade()
+                .candidates(new PlanningInput(changed, input.period(), input.rules(), input.assignments()), "AN",
+                        day.atTime(7, 0), day.atTime(19, 0))
+                .stream().map(k -> k.personId() + k.shiftId() + k.date()).toList();
+        assertThat(entries).contains(VOLUNTEER + "AN-T" + day).doesNotHaveDuplicates();
+    }
+
+    @Test
+    void aRestDaySetByHandIsCheckedAgainstTheRealBalanceOfAVolunteer() throws Exception {
+        PlanningInput base = Fixtures.input(Fixtures.SMALL);
+        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        Dataset d = volunteer(base, List.of(), true, false).dataset();
+        List<Person> people = d.people().stream().map(p -> {
+            if (!p.id().equals(VOLUNTEER)) {
+                return p;
+            }
+            ObjectNode node = mapper.valueToTree(p);
+            node.put("compRestBalance", 2);
+            return mapper.convertValue(node, Person.class);
+        }).collect(Collectors.toList());
+        Dataset changed = new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), d.demand(),
+                d.holidays(), d.absenceTypes(), people, d.restrictions(), d.history(), d.periods());
+        PlanAnalysis a = new TimefoldPlanningFacade().analyze(new PlanningInput(changed, base.period(), base.rules(),
+                List.of(new PlanAssignment(VOLUNTEER, LocalDate.of(2027, 1, 12), null, true, true))));
+        assertThat(matches(a, ConstraintCatalog.COMP_REST_BALANCE)).isZero();
     }
 }

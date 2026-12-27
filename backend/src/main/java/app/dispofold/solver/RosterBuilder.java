@@ -274,7 +274,7 @@ public final class RosterBuilder {
         Staff.Fairness fairness = p.volunteer() ? Staff.Fairness.NONE : Staff.Fairness.of(p.weeklyHours(),
                 available == 0 ? 0 : available + h.months() * MONTH_DAYS, nights, unpopular);
         Staff staff = new Staff(p.id(), p.volunteer() ? 0 : p.weeklyHours(), Set.copyOf(list(p.areaIds())), credit,
-                target, p.volunteer() ? 0 : compRestBalance, limits, h, wishCount, fairness, average(p, history),
+                target, compRestBalance, limits, h, wishCount, fairness, average(p, history),
                 previousCounts);
         staff.setVolunteer(p.volunteer());
         return staff;
@@ -698,7 +698,9 @@ public final class RosterBuilder {
             if (nextDayProtected) {
                 range.removeIf(o -> o.getStartMinute() + o.getDurationMinutes() > 24 * 60);
             }
-            if (s.getCompRestBalance() > 0) {
+            // (not for a volunteer: the solver chooses nothing for one; a rest day set by hand is checked against
+            // the real balance)
+            if (s.getCompRestBalance() > 0 && !p.volunteer()) {
                 range.add(compRest);
             }
             DutyCell c = new DutyCell(s, d, true, range);
