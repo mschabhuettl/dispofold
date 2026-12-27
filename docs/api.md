@@ -68,6 +68,12 @@ Stammdaten bearbeiten:
   gilt die Person als nicht beschäftigt, abgeschlossene Monate davor ändern sich nicht. `false` löscht das Feld.
   `PUT /api/dataset/people/{id}` übernimmt `excludedFrom` nicht aus dem Body, es bleibt, wie es ist. Ein Body
   anders als `true` oder `false`: `400` `masterdata.format`.
+- Freiwillige (`volunteer` einer Person, ab 0.64.0, nur geschrieben, wenn `true`): Die Person wird nie automatisch
+  eingeteilt und hat kein Soll; von Hand eingetragene oder festgesetzte Dienste zählen für die Besetzung, Ruhezeiten
+  und längster Dienst gelten weiter, beim Abschluss wird das Stundenkonto nicht fortgeschrieben. Ein Body von
+  `PUT /api/dataset/people/{id}` ohne das Feld lässt den Haken, wie er ist. Jeder Import (auch der der Erweiterung)
+  behält einen Haken, der vom Wert des letzten Imports abweicht, solange die Person bleibt; sonst gilt der Wert des
+  neuen Imports.
 - Zustände der Bereiche (`areaStates` einer Person, `ON_REQUEST` „nur von Hand“ oder `NEVER` „nie“): gespeichert,
   geplant und in Dateien geschrieben werden sie als Einschränkungen, je Schicht des Bereichs eine für jeden Tag
   ohne Zeitraum. `GET /api/dataset` liest solche Sätze als Zustand und lässt sie aus `restrictions` weg.
