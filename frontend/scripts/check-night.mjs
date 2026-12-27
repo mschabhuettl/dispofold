@@ -64,7 +64,7 @@ try {
       body: JSON.stringify([{ personId: blocked.id, category: 'NIGHT', weekday: 0, kind: 'NEVER' }]) });
     const rules = await (await fetch('/api/rules')).json();
     await put('/api/rules', { ...rules, nightDistribution: 'HABIT' });
-    await fetch(`/api/plans/${m}/solve`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    await fetch(`/api/plans/${m}/solve`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'If-Match': 'none' },
       body: '{"seed":1,"timeLimitSeconds":1}' });
     return { mix: mix.id, never: never.id, plain: plain[2].id, neverMix: neverMix.id, blocked: blocked.id };
   }, month);

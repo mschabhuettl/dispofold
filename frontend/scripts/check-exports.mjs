@@ -33,7 +33,7 @@ try {
   await Promise.all([page.waitForURL((u) => !u.pathname.endsWith('login.html')), page.click('button[type=submit]')]);
   await page.evaluate(async (m) => {
     await fetch('/api/import/demo', { method: 'POST' });
-    await fetch(`/api/plans/${m}/solve`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"seed":1,"timeLimitSeconds":1}' });
+    await fetch(`/api/plans/${m}/solve`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'If-Match': 'none' }, body: '{"seed":1,"timeLimitSeconds":1}' });
   }, month);
   await page.waitForTimeout(1500);
   for (const view of ['fachleute/dateien', 'ausgeben']) {

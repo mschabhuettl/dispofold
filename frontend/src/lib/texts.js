@@ -1795,6 +1795,8 @@ export const TEXTS = {
   'error.period.conflict': 'Die Eingaben wurden inzwischen von jemand anderem geändert.',
   'error.plan.closed': 'Der Monat {month} ist abgeschlossen und kann nicht geändert werden.',
   'error.plan.solving': 'Gerade läuft eine Planung, sie sperrt den Plan bis zum Ende. Danach noch einmal versuchen.',
+  'error.corrections.changed': 'Die geladene Korrekturdatei wurde inzwischen geändert. Der aktuelle Stand ist angezeigt; bitte noch einmal wählen.',
+  'error.plan.changed': 'Der Plan wurde inzwischen geändert. Der aktuelle Stand ist geladen; bitte noch einmal wählen.',
   'error.plan.cellConflict': 'Nicht gespeichert: Jemand anderes hat diese Zelle inzwischen geändert. Der aktuelle Stand ist geladen; bitte prüfen und noch einmal wählen.',
   // entry kinds in import messages
   'kind.area': 'Bereich',

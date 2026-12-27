@@ -274,6 +274,10 @@ test('in the guided flow: what blocks the planning after a run, each with the pl
   assert.equal(blockersOf(dated, run)[0].text,
     'Für 1 Bereich gibt es keinen Mindestbedarf, dort würde niemand eingeteilt: Annahme (Mindestbedarf nur am 6.1.2027, 10.2.2027, sonst keiner)');
   assert.deepEqual(m.noDemandRows(dated), [['Annahme (Mindestbedarf nur am 6.1.2027, 10.2.2027, sonst keiner)', 0]]);
+  // every area affected: the text does not claim that nobody is planned on the dated days
+  const allDated = { ...dated };
+  assert.equal(blockersOf(allDated, { ...run, counts: { areas: 1, areasWithoutDemand: 1 } })[0].text,
+    'Für keinen Bereich gibt es einen Mindestbedarf an allen Tagen, außer an den genannten Daten würde niemand eingeteilt: Annahme (Mindestbedarf nur am 6.1.2027, 10.2.2027, sonst keiner)');
   const many = { areasWithoutDemand: [{ areaId: 'AN', name: 'Annahme', duties: 1, onlyOn: ['2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04'] }] };
   assert.equal(m.noDemandRows(many)[0][0], 'Annahme (Mindestbedarf nur am 1.1.2027, 2.1.2027, 3.1.2027 …, sonst keiner)');
   // a run fits while the server says it is current and the options shown are those it was read with
@@ -482,6 +486,14 @@ test('the verdict of a run: "in Ordnung" only without anything to look at and wi
   assert.equal(m.verdictOf(empty, gap, [{ month: '2027-01', status: 'EMPTY' }]), null);
   assert.equal(m.verdictOf(empty, gap, [{ month: '2026-12', status: 'SOLVED' }]), null);
   assert.equal(m.previousMonthText(gap, [{ month: '2027-01', status: 'SOLVED' }], '2026-12'), null);
+  // an unfinished or abandoned result (stopped, failed, still solving) is no planned month
+  for (const known of [{ status: 'FAILED' }, { status: 'SOLVING' }, { status: 'STOPPED', stopReason: 'BY_HAND' }, { status: 'STOPPED', stopReason: 'RESTART' }]) {
+    assert.equal(m.verdictOf(empty, gap, [{ month: '2027-01', ...known }]), null, JSON.stringify(known));
+  }
+  // a stopped run, a reopened month and an imported plan are planned (a plan stored before the reason was kept: too)
+  assert.deepEqual(m.dispofoldPlanned([{ month: 'a', status: 'SOLVED' }, { month: 'b', status: 'CLOSED' }, { month: 'c', status: 'STOPPED' },
+    { month: 'd', status: 'EMPTY' }, { month: 'e' }, { month: 'f', status: 'STOPPED', stopReason: 'REOPEN' },
+    { month: 'g', status: 'STOPPED', stopReason: 'BY_HAND' }, { month: 'h', status: 'STOPPED', stopReason: 'PLAN_IMPORT' }]), ['a', 'b', 'c', 'f', 'h']);
   // a blocker alone: listed at the tick "Trotzdem weiter", so neither fine nor a list here
   const blocked = { ...empty, areasWithoutDemand: [{ areaId: 'AN', name: 'Annahme', duties: 0 }] };
   const options = { request: { options: { demand: 'history', historyMonths: 12 } } };

@@ -73,9 +73,13 @@ try {
   check(mode.frontEnd === 'browser', `front end reported as ${mode.frontEnd}`);
   const demo = await evalJson(() => fetch('/api/import/demo', { method: 'POST' }).then((r) => r.status));
   check(demo === 200, `demo data loaded (${demo})`);
-  const solve = await evalJson((month) => fetch(`/api/plans/${month}/solve`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ moveLimit: 20000 }),
-  }).then((r) => r.status), MONTH);
+  const solve = await evalJson(async (month) => {
+    // on the plan as it is now (its version, none without a plan)
+    const now = await (await fetch(`/api/plans/${month}`)).json();
+    return fetch(`/api/plans/${month}/solve`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'If-Match': now.plan?.updated ?? 'none' }, body: JSON.stringify({ moveLimit: 20000 }),
+    }).then((r) => r.status);
+  }, MONTH);
   check(solve === 202 || solve === 200, `solve started (${solve})`);
   let state = null;
   for (let i = 0; i < 600; i++) {

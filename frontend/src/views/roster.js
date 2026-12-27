@@ -744,12 +744,14 @@ export async function render(root, ctx, params = []) {
     demoRun = moveLimit !== values.moveLimit;
     let res;
     try {
-      res = await api.solve(month, body);
+      res = await api.solve(month, body, state.plan.updated ?? 'none');
       toast(startedText(values, asked));
     } catch (e) {
       // refused with own values set: the way to them
       const own = Object.values(values).some((v) => v !== '');
       toast(own && e.status === 400 ? `${e.message} ${t('roster.planningValues.refused')}` : e.message || String(e), true);
+      // the plan or a run changed meanwhile: read it again, then the planner decides anew
+      if (e.status === 409) await resync();
     }
     if (res) {
       undo.clear();
@@ -769,15 +771,18 @@ export async function render(root, ctx, params = []) {
     timer = setTimeout(poll, 0);
   }
 
-  /** A pin change with the revision of the month; refused (the month changed meanwhile), the page reads it again. */
+  /**
+   * A pin change with the version of the plan shown; refused (the plan changed or a run started meanwhile), the page
+   * reads the state again the way it does after a refused cell: resync also takes up a run that is on.
+   */
   async function pinned(action, message) {
     const plan = await guarded(action, message);
-    if (!plan) await reload();
+    if (!plan) await resync();
     return plan;
   }
 
   async function pinAll() {
-    const plan = await pinned(() => api.pin(month, period.revision), t('roster.pinnedAll'));
+    const plan = await pinned(() => api.pin(month, state.plan.updated ?? 'none'), t('roster.pinnedAll'));
     if (plan) {
       undo.clear();
       version++;
@@ -789,7 +794,7 @@ export async function render(root, ctx, params = []) {
   async function unpin() {
     // it also empties Rückgängig: asked first
     if (!confirm(t('roster.unpinConfirm'))) return;
-    const plan = await pinned(() => api.unpin(month, period.revision), t('roster.unpinned'));
+    const plan = await pinned(() => api.unpin(month, state.plan.updated ?? 'none'), t('roster.unpinned'));
     if (plan) {
       undo.clear();
       version++;

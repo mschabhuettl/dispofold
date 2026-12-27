@@ -198,28 +198,31 @@ public final class RosterBuilder {
         for (DemandSegment s : segments) {
             demand += s.required() * s.minutes();
         }
-        // Duties of volunteers (set by hand or fixed) cover seats: the regular people need that much less work. Only
-        // what lies in a segment of the duty's area counts, and no more than the segment requires.
+        // Duties of volunteers cover seats: the regular people need that much less work. Only what lies in a segment of
+        // the duty's area counts, and per minute no more than the seats still open after the regular people who are
+        // set there. A volunteer's range is empty, so every duty of one in the plan stays as it is, pinned or not.
         List<DutyCell> volunteered = cells.stream()
-                .filter(c -> c.isInMonth() && c.isPinned() && c.isWork() && c.getStaff().isVolunteer()).toList();
+                .filter(c -> c.isInMonth() && c.isWork() && c.getStaff().isVolunteer()).toList();
+        List<DutyCell> regular = cells.stream()
+                .filter(c -> c.isInMonth() && c.isPinned() && c.isWork() && !c.getStaff().isVolunteer()).toList();
         for (DemandSegment s : segments) {
             List<long[]> inside = new ArrayList<>();
-            for (DutyCell c : volunteered) {
-                long from = Math.max(s.start(), c.getStart());
-                long to = Math.min(s.end(), c.getEnd());
-                if (s.areaId().equals(c.getAreaId()) && to > from) {
-                    inside.add(new long[] { from, to });
-                }
-            }
-            // minute by minute no more than the required people count as covering
             TreeSet<Long> points = new TreeSet<>();
+            for (DutyCell c : volunteered) {
+                inside.add(overlap(s, c, 1));
+            }
+            for (DutyCell c : regular) {
+                inside.add(overlap(s, c, 0));
+            }
+            inside.removeIf(i -> i == null);
             inside.forEach(i -> { points.add(i[0]); points.add(i[1]); });
             Long previous = null;
             for (long p : points) {
                 if (previous != null) {
                     long from = previous;
-                    long present = inside.stream().filter(i -> i[0] <= from && i[1] >= p).count();
-                    demand -= Math.min(present, s.required()) * (p - from);
+                    long volunteers = inside.stream().filter(i -> i[2] == 1 && i[0] <= from && i[1] >= p).count();
+                    long regulars = inside.stream().filter(i -> i[2] == 0 && i[0] <= from && i[1] >= p).count();
+                    demand -= Math.min(volunteers, Math.max(0, s.required() - regulars)) * (p - from);
                 }
                 previous = p;
             }
@@ -248,6 +251,13 @@ public final class RosterBuilder {
             long part = Math.max(0, s.getTargetMinutes() - credit);
             s.setScaledTargetMinutes((int) Math.min(s.getTargetMinutes(), credit + Math.round(part * share)));
         }
+    }
+
+    /** The part of a duty inside a demand segment of its area as {from, to, kind}; null when there is none. */
+    private static long[] overlap(DemandSegment s, DutyCell c, long kind) {
+        long from = Math.max(s.start(), c.getStart());
+        long to = Math.min(s.end(), c.getEnd());
+        return s.areaId().equals(c.getAreaId()) && to > from ? new long[] { from, to, kind } : null;
     }
 
     /**
@@ -793,7 +803,8 @@ public final class RosterBuilder {
             } else if (absence != null || !p.employedOn(d) || c.isInsideAbsence()) {
                 // also when filling gaps: a duty on a day that got an absence since leaves, its demand is a gap
                 pin(c, null);
-            } else if (gapsOnly && given != null) {
+            } else if ((gapsOnly || p.volunteer()) && given != null) {
+                // a volunteer's range is empty: a duty of one in the plan stays, whether or not it was pinned
                 pin(c, given);
             } else if (given != null && range.contains(given)) {
                 c.setShift(given);

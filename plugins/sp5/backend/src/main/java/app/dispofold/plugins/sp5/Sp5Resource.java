@@ -63,7 +63,27 @@ public class Sp5Resource {
     @GET
     @Path("einstellungen")
     public JsonNode settings() {
-        return plugin.settings();
+        return tagged(plugin.settings());
+    }
+
+    /**
+     * The settings with the revision of what is stored (the start of the hash of its JSON): a save carries the one
+     * of the copy it changes, so a copy from before a restore or another window's save is refused, not written back.
+     */
+    private JsonNode tagged(JsonNode settings) {
+        ObjectNode out = settings.deepCopy();
+        out.put("revision", revisionOf(settings));
+        return out;
+    }
+
+    private String revisionOf(JsonNode settings) {
+        try {
+            byte[] hash = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(mapper.writeValueAsBytes(settings));
+            return java.util.HexFormat.of().formatHex(hash, 0, 12);
+        } catch (java.security.NoSuchAlgorithmException | com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     @PUT
@@ -79,6 +99,17 @@ public class Sp5Resource {
     private static final Object SETTINGS_LOCK = new Object();
 
     private JsonNode saveSettings(JsonNode body) {
+        if (body != null && body.isObject()) {
+            JsonNode seen = ((ObjectNode) body).remove("revision");
+            if (seen == null || !seen.isTextual() || seen.asText().isEmpty()) {
+                throw PluginErrors.error(Status.PRECONDITION_REQUIRED, "plugin.sp5.settingsRevisionMissing", Map.of(),
+                        "Stand der Einstellungen fehlt");
+            }
+            if (!seen.asText().equals(revisionOf(plugin.settings()))) {
+                throw PluginErrors.error(Status.CONFLICT, "plugin.sp5.settingsChanged", Map.of(),
+                        "Die Einstellungen wurden inzwischen geändert, bitte neu laden");
+            }
+        }
         // a page or client that does not know an option yet keeps its stored value (not the default of old settings)
         if (body != null && body.isObject() && (!body.has("options") || body.get("options").isObject())) {
             JsonNode stored = plugin.settings().get("options");
@@ -101,7 +132,7 @@ public class Sp5Resource {
             plugin.mapping(s.get("mapping"));
         }
         host.saveSettings(Sp5Plugin.ID, s);
-        return plugin.settings();
+        return tagged(plugin.settings());
     }
 
     /**
@@ -320,7 +351,7 @@ public class Sp5Resource {
             list.add(key);
         }
         host.saveSettings(Sp5Plugin.ID, s);
-        return plugin.settings();
+        return tagged(plugin.settings());
     }
 
     /** Forgets every discarded proposal. */
@@ -331,7 +362,7 @@ public class Sp5Resource {
             ObjectNode s = (ObjectNode) plugin.settings().deepCopy();
             ((ObjectNode) s.get("proposals")).putArray("discarded");
             host.saveSettings(Sp5Plugin.ID, s);
-            return plugin.settings();
+            return tagged(plugin.settings());
         }
     }
 

@@ -7,6 +7,7 @@ import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
@@ -109,8 +110,13 @@ public class DataResource {
     /** Removes the loaded corrections file. */
     @DELETE
     @Path("corrections/loaded")
-    public void removeCorrections() {
-        corrections.remove();
+    public void removeCorrections(@HeaderParam("If-Match") String ifMatch) {
+        String version = ifMatch == null ? "" : ifMatch.replace("\"", "").trim();
+        if (version.isEmpty()) {
+            throw ApiErrors.error(Status.PRECONDITION_REQUIRED, "corrections.versionMissing",
+                    "Stand der geladenen Korrekturdatei fehlt");
+        }
+        corrections.remove(version);
     }
 
     /**

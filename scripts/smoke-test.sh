@@ -68,7 +68,10 @@ if [ -n "${SMOKE_BACKEND:-}" ]; then
 else
   echo "backup download from the backend: not checked (SMOKE_BACKEND not set)"
 fi
-api -X POST -d "{\"seed\":1,\"timeLimitSeconds\":$LIMIT}" "$BASE/api/plans/$MONTH/solve" >/dev/null
+# a run starts on the plan as it is now (its version, none without a plan)
+version=$(api "$BASE/api/plans/$MONTH" | grep -o '"updated":"[^"]*"' | head -1 | cut -d'"' -f4 || true)
+version=${version:-none}
+api -X POST -H "If-Match: $version" -d "{\"seed\":1,\"timeLimitSeconds\":$LIMIT}" "$BASE/api/plans/$MONTH/solve" >/dev/null
 
 for _ in $(seq 1 $((LIMIT + 120))); do
   state=$(api "$BASE/api/plans/$MONTH")

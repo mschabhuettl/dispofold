@@ -196,8 +196,8 @@ class Sp5DemandFromSourceTest {
         ObjectNode settings = (ObjectNode) mapper.readTree(given().get("/api/plugins/sp5/einstellungen").then()
                 .statusCode(200).extract().asString());
         ((ObjectNode) settings.get("mapping")).putArray("volunteerGroups").add("Team Annahme");
-        given().contentType(ContentType.JSON).body(settings).put("/api/plugins/sp5/einstellungen").then()
-                .statusCode(200);
+        settings.put("revision", given().contentType(ContentType.JSON).body(settings)
+                .put("/api/plugins/sp5/einstellungen").then().statusCode(200).extract().path("revision").toString());
         takeOver("{" + MONTH + "}", "replace=true");
         assertThat(volunteers()).containsExactly("E2");
         // by hand: E2 is none, E3 is one

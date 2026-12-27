@@ -179,7 +179,8 @@ export function createApi({ fetchImpl = (...a) => globalThis.fetch(...a), onUnau
     checkCorrections: (bytes) => request('POST', '/api/data/corrections/check', bytes),
     /** Loads a corrections file (its bytes, sent as they are), replacing the one loaded before; its summary */
     loadCorrections: (bytes) => request('PUT', '/api/data/corrections/loaded', bytes),
-    removeCorrections: () => request('DELETE', '/api/data/corrections/loaded'),
+    /** The loaded file as shown (its `loaded` time, 'none' without one): 428 without it, 409 corrections.changed when another was loaded since. */
+    removeCorrections: (loaded) => request('DELETE', '/api/data/corrections/loaded', undefined, loaded ?? 'none'),
     /** Pseudonymised { dataset, plan, key, people }; 409 anonymize.leak when a name would remain */
     anonymized: (month) => request('GET', `/api/data/anonymized?month=${m(month)}`),
     rules: () => request('GET', '/api/rules'),
@@ -193,7 +194,7 @@ export function createApi({ fetchImpl = (...a) => globalThis.fetch(...a), onUnau
      */
     savePeriod: (month, period) => request('PUT', `/api/periods/${m(month)}`, period),
     planState: (month) => request('GET', `/api/plans/${m(month)}`),
-    solve: (month, options) => request('POST', `/api/plans/${m(month)}/solve`, options),
+    solve: (month, options, version) => request('POST', `/api/plans/${m(month)}/solve`, options, version),
     stop: (month) => request('POST', `/api/plans/${m(month)}/stop`),
     /** One cell; with `expected` (what the sender saw in it: { shiftId, compRest, pinned }) 409 plan.cellConflict when it changed meanwhile. */
     setCell: (month, assignment, expected) => request('PUT', `/api/plans/${m(month)}/cells`, expected ? { ...assignment, expected } : assignment),
@@ -216,9 +217,9 @@ export function createApi({ fetchImpl = (...a) => globalThis.fetch(...a), onUnau
     undoAbsence: (month, undo) => request('POST', `/api/plans/${m(month)}/absence/undo`, undo),
     /** Notes that the plan was printed (the export notes it itself). */
     markIssued: (month) => request('POST', `/api/plans/${m(month)}/issued`),
-    /** Pins and unpins carry the revision of the month like every other write (428 without it, 409 when it moved on). */
-    pin: (month, revision) => request('POST', `/api/plans/${m(month)}/pin`, undefined, revision),
-    unpin: (month, revision) => request('POST', `/api/plans/${m(month)}/unpin`, undefined, revision),
+    /** Pins and unpins carry the version of the plan shown (plan.updated, 'none' without a plan): 428 without it, 409 plan.changed when it moved on. */
+    pin: (month, version) => request('POST', `/api/plans/${m(month)}/pin`, undefined, version),
+    unpin: (month, version) => request('POST', `/api/plans/${m(month)}/unpin`, undefined, version),
     analysis: (month) => request('GET', `/api/plans/${m(month)}/analysis`),
     person: (month, id) => request('GET', `/api/plans/${m(month)}/people/${encodeURIComponent(id)}`),
     /** The hits of every person for one rule: { [constraintId]: [{ personId, ...hit }] }. */
@@ -228,7 +229,7 @@ export function createApi({ fetchImpl = (...a) => globalThis.fetch(...a), onUnau
     candidates: (month, gap) => request('GET', `/api/plans/${m(month)}/candidates?areaId=${k(gap.areaId)}&from=${k(gap.from)}&to=${k(gap.to)}`),
     /** Planners only: every penalty of the plan [{ personId (null: no person), ...hit }] for the problem list. */
     problems: (month) => request('GET', `/api/plans/${m(month)}/problems`),
-    finalize: (month) => request('POST', `/api/plans/${m(month)}/finalize`),
+    finalize: (month, version) => request('POST', `/api/plans/${m(month)}/finalize`, undefined, version),
     reopen: (month) => request('POST', `/api/plans/${m(month)}/reopen`),
     importPlan: (month, plan) => request('POST', `/api/plans/${m(month)}/import`, plan),
     /** Server build, planners only: { current, available: { version, title, notes, url } | null }. */

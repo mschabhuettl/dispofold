@@ -79,8 +79,15 @@ export const nearToday = (month, today) => Boolean(month && today) && month >= a
 /** Whether the folder's month after its last planned one is one to name: near today, not planned or closed in Dispofold. */
 const choosable = (month, today, known) => nearToday(month, today) && !dispofoldPlanned(known).includes(month);
 
-/** The months with a plan in Dispofold (of any state but empty, closed ones too), from GET /api/months. */
-export const dispofoldPlanned = (known) => (known ?? []).filter((m) => m.status && m.status !== 'EMPTY').map((m) => m.month);
+/**
+ * The months with a finished plan in Dispofold, from GET /api/months: a solve that ended (SOLVED) or a closed month.
+ * A stopped plan counts unless it is only a few cells set by hand (BY_HAND) or a run cut off by a restart (RESTART);
+ * an empty, still solving or failed month is no month the history can end with.
+ */
+const PLANNED = new Set(['SOLVED', 'CLOSED']);
+const NOT_PLANNED_STOPS = new Set(['BY_HAND', 'RESTART']);
+export const dispofoldPlanned = (known) => (known ?? []).filter((m) => PLANNED.has(m.status)
+  || (m.status === 'STOPPED' && !NOT_PLANNED_STOPS.has(m.stopReason))).map((m) => m.month);
 
 /** The months of the history without duties in the folder (emptyHistory of the run) for the note, or null without any. */
 export const emptyHistoryOf = (run) => (run?.emptyHistory?.length
@@ -186,7 +193,8 @@ export function firstItems(report, run) {
   const corrected = without.filter((a) => (report.rows ?? []).some((r) => r.pruefung === 'korrektur' && r.feld === `demand:${a.areaId}` && r.status !== 'ungueltig')).map((a) => a.name);
   return [
     noDemand.length > 0 && { kind: 'noDemand', option: 'demand', areas: noDemand, corrected, all: noDemand.length >= (run?.counts?.areas ?? 0),
-      text: noDemand.length >= (run?.counts?.areas ?? 0) ? t('plugin.sp5.report.first.noDemandAll')
+      text: noDemand.length >= (run?.counts?.areas ?? 0)
+        ? (without.some((a) => a.onlyOn?.length) ? t('plugin.sp5.report.first.noDemandAllDated', { areas: without.map(noDemandLabel).join('; ') }) : t('plugin.sp5.report.first.noDemandAll'))
         : t('plugin.sp5.report.first.noDemand', { count: noDemand.length, areas: without.map(noDemandLabel).join('; ') }) },
     open.length && { kind: 'newAreas', option: 'newAreaDemand',
       text: t('plugin.sp5.report.first.newAreas', { count: open.length, areas: newAreasText(open), months: open[0].months }) },

@@ -103,9 +103,23 @@ public class CorrectionsService {
         }
     }
 
-    /** Removes the loaded corrections file. */
-    public void remove() {
+    /**
+     * Removes the loaded corrections file the sender saw: its version is the time it was loaded ({@link State#loaded()},
+     * "none" without one); 409 {@code corrections.changed} when another file was loaded since, also by a restore.
+     */
+    public void remove(String expected) {
         synchronized (Store.DATASET_LOCK) {
+            Instant loaded = store.loadedCorrections().map(Store.LoadedCorrections::loaded).orElse(null);
+            boolean same;
+            try {
+                same = loaded == null ? "none".equals(expected) : loaded.equals(Instant.parse(expected));
+            } catch (java.time.format.DateTimeParseException e) {
+                same = false;
+            }
+            if (!same) {
+                throw ApiErrors.error(Status.CONFLICT, "corrections.changed",
+                        "Die geladene Korrekturdatei wurde inzwischen geändert, bitte neu laden");
+            }
             store.clearLoadedCorrections();
         }
     }

@@ -325,6 +325,11 @@ public class BackupService {
         return id != ProcessHandle.current().pid() && ProcessHandle.of(id).map(ProcessHandle::isAlive).orElse(false);
     }
 
+    /** Tests only: whether a backup, check or restore holds the turn (asking takes none). */
+    boolean turnTaken() {
+        return turn.availablePermits() == 0;
+    }
+
     /** The turn of a backup, check or restore; taken, backup.busy. */
     void take() throws BackupException {
         if (!turn.tryAcquire()) {

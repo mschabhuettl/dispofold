@@ -37,12 +37,18 @@ export function loadCorrections(ctx, current, { button, errorAlert }, { heading 
   const loadedBox = h('div', {});
   const showLoaded = async () => {
     const s = await api.correctionsState().catch(() => null);
+    // not readable now (the server is away): the box stays as it was
+    if (!s) return s;
     loadedBox.replaceChildren(s?.loaded ? h('div.alert', { id: 'corrections-loaded' },
       h('p', {}, loadedDate(s.loaded) ? t('data.corrections.loaded', { date: loadedDate(s.loaded) }) : t('data.corrections.loadedUndated')),
       correctionsSummary(s.summary, names),
       h('div.toolbar', {}, button(t('data.corrections.remove'), async () => {
         if (!confirm(t('data.corrections.removeConfirm'))) return;
-        if (await guarded(() => api.removeCorrections()) === undefined) return;
+        if (await guarded(() => api.removeCorrections(s.loaded)) === undefined) {
+          // refused (another file is loaded now, or none): the box shows what is there, the preview and the title follow
+          if (await showLoaded()) document.dispatchEvent(new Event('corrections-changed'));
+          return;
+        }
         toast(t('data.corrections.removed'));
         document.dispatchEvent(new Event('corrections-changed'));
         out.replaceChildren();

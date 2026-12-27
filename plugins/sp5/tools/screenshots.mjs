@@ -277,7 +277,8 @@ try {
     await api('POST', `/api/plans/${month}/import`, { format: 'dispofold/plan', version: 1, month,
       assignments: [{ personId: first.id, date: `${month}-04`, shiftId: d.shifts[0].id, compRest: false, pinned: false }] });
   }
-  await api('POST', `/api/plans/${month}/finalize`);
+  const shown = await api('GET', `/api/plans/${month}`);
+  await api('POST', `/api/plans/${month}/finalize`, undefined, { 'If-Match': shown.plan?.updated ?? 'none' });
   page.removeAllListeners('dialog');
   page.on('dialog', (x) => x.accept()); // leaving the mapping not saved
   await open('uebernehmen/sp5');

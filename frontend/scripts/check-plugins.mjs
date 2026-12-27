@@ -194,7 +194,10 @@ try {
   await planner.waitForSelector('#take-over-preview .alert');
   check('then the preview is asked again and Übernehmen is free', asked === 1 && await planner.isEnabled('#take-over-run'), `asked ${asked}`);
   await planner.unroute('**/api/import/plugin/beispiel/preview');
-  await planner.evaluate(() => fetch('/api/data/corrections/loaded', { method: 'DELETE' }));
+  await planner.evaluate(async () => {
+    const s = await (await fetch('/api/data/corrections/state')).json();
+    await fetch('/api/data/corrections/loaded', { method: 'DELETE', headers: { 'If-Match': s.loaded ?? 'none' } });
+  });
   if (await planner.isChecked('#take-over-keep')) await planner.uncheck('#take-over-keep');
   await planner.click('#take-over-run');
   await planner.waitForSelector('#take-over-result .alert strong');

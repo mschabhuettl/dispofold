@@ -30,6 +30,8 @@ public class StartupChecks {
     static final int MIN_SESSION_KEY_LENGTH = 32;
     /** The bcrypt cost of the hash command in the docs ({@code htpasswd -C 10}); htpasswd's own default is 5. */
     static final int MIN_BCRYPT_COST = 10;
+    /** Above this cost a hash makes every wrong sign-in (also of an unknown name) work for seconds: a warning. */
+    static final int MAX_COMFORT_BCRYPT_COST = 16;
     /** Parts of example values; a secret that contains one of them is a placeholder. */
     static final List<String> PLACEHOLDERS = List.of("bitte-aendern", "bitte_aendern", "bitteaendern", "change-me",
             "change_me", "changeme", "placeholder", "platzhalter", "example", "beispiel");
@@ -56,6 +58,9 @@ public class StartupChecks {
         }
         List<String> codes = problems(sessionKey.orElse(""), dbPassword.orElse(""));
         for (String warning : weakHashes(users)) {
+            LOG.warn(warning);
+        }
+        for (String warning : slowHashes(users)) {
             LOG.warn(warning);
         }
         if (!codes.isEmpty()) {
@@ -92,6 +97,17 @@ public class StartupChecks {
                         + e.getValue() + ", below " + MIN_BCRYPT_COST + "; make a new one with: docker run --rm -it"
                         + " httpd:2.4-alpine htpasswd -nBC " + MIN_BCRYPT_COST + " " + e.getKey()
                         + " (from 1.0 such a hash stops the start)")
+                .toList();
+    }
+
+    /** One warning per user whose hash costs more than {@value #MAX_COMFORT_BCRYPT_COST}: every wrong sign-in does that work. */
+    static List<String> slowHashes(AppUsers users) {
+        return users.costsAbove(MAX_COMFORT_BCRYPT_COST).entrySet().stream()
+                .map(e -> "startup.usersSlowHash: the bcrypt hash of user '" + e.getKey() + "' in APP_USERS has cost "
+                        + e.getValue() + ", above " + MAX_COMFORT_BCRYPT_COST + ": every wrong sign-in, also for an"
+                        + " unknown name, does the work of that cost and holds a worker for that long; make a new"
+                        + " one with: docker run --rm -it httpd:2.4-alpine htpasswd -nBC 12 "
+                        + e.getKey())
                 .toList();
     }
 

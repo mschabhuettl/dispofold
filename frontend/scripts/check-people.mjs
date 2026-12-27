@@ -48,7 +48,7 @@ try {
   const page = await login('planung');
   await page.evaluate(async (m) => {
     await fetch('/api/import/demo', { method: 'POST' });
-    await fetch(`/api/plans/${m}/solve`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"seed":1,"timeLimitSeconds":1}' });
+    await fetch(`/api/plans/${m}/solve`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'If-Match': 'none' }, body: '{"seed":1,"timeLimitSeconds":1}' });
   }, month);
   // waitForFunction does not await an async predicate: poll from here until the solve has ended
   for (const end = Date.now() + 60000; await page.evaluate(async (m) => (await (await fetch(`/api/plans/${m}`)).json()).solving, month);) {

@@ -68,7 +68,7 @@ try {
   const reason = (await page.textContent('#person-goal-reason')) ?? '';
   check('the reason next to a Ziel below the Soll', reason.startsWith('Ziel und Soll unterscheiden sich: ') && reason.includes('weil der Bedarf des Monats weniger Stunden braucht'), reason);
 
-  await page.evaluate((m) => fetch(`/api/plans/${m}/solve`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+  await page.evaluate((m) => fetch(`/api/plans/${m}/solve`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'If-Match': 'none' },
     body: '{"seed":1,"timeLimitSeconds":1}' }), month);
   await page.waitForTimeout(1500);
 

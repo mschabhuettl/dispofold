@@ -80,7 +80,7 @@ try {
   const page = await login('planung');
   const { personId, areas } = await page.evaluate(async (m) => {
     await fetch('/api/import/demo', { method: 'POST' });
-    await fetch(`/api/plans/${m}/solve`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    await fetch(`/api/plans/${m}/solve`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'If-Match': 'none' },
       body: '{"seed":1,"timeLimitSeconds":1}' });
     const dataset = await (await fetch('/api/dataset')).json();
     // one person with shares per shift type, for the note on the night fairness on the person page

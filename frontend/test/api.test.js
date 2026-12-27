@@ -232,13 +232,22 @@ test('uncovered and overstaffed hours from the medium score', () => {
   assert.equal(scoreFigures(null), null);
 });
 
-test('pin and unpin send the revision of the month as If-Match, also revision 0', async () => {
+test('pin and unpin send the version of the plan shown as If-Match', async () => {
   const calls = [];
   const api = createApi({ fetchImpl: fakeFetch(200, {}, calls) });
-  await api.pin('2026-12', 4);
-  await api.unpin('2026-12', 0);
+  await api.pin('2026-12', '2026-12-01T10:00:00.123456Z');
+  await api.unpin('2026-12', 'none');
   assert.deepEqual(calls.map((c) => [c.init.method, c.path, c.init.headers['If-Match']]), [
-    ['POST', '/api/plans/2026-12/pin', '4'],
-    ['POST', '/api/plans/2026-12/unpin', '0'],
+    ['POST', '/api/plans/2026-12/pin', '2026-12-01T10:00:00.123456Z'],
+    ['POST', '/api/plans/2026-12/unpin', 'none'],
   ]);
+});
+
+test('planning and closing carry the version of the plan shown', async () => {
+  const calls = [];
+  const api = createApi({ fetchImpl: fakeFetch(200, [], calls) });
+  await api.solve('2026-12', { seed: 1 }, '2026-12-01T10:00:00Z');
+  await api.finalize('2026-12', 'none');
+  assert.equal(calls[0].init.headers['If-Match'], '2026-12-01T10:00:00Z');
+  assert.equal(calls[1].init.headers['If-Match'], 'none');
 });

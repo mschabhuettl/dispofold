@@ -43,7 +43,7 @@ try {
   const page = await login('planung');
   const dataset = await page.evaluate(async (m) => {
     await fetch('/api/import/demo', { method: 'POST' });
-    await fetch(`/api/plans/${m}/solve`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ timeLimitSeconds: 1 }) });
+    await fetch(`/api/plans/${m}/solve`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'If-Match': 'none' }, body: JSON.stringify({ timeLimitSeconds: 1 }) });
     return (await fetch('/api/dataset')).json();
   }, month);
   await page.waitForFunction(async (m) => !(await (await fetch(`/api/plans/${m}`)).json()).solving, month, { polling: 300, timeout: 20000 });

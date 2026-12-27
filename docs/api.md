@@ -48,7 +48,7 @@ betroffen.
 | `GET` | `/api/data/corrections/state` | `{ "loaded": "<Zeitpunkt>" \| null, "summary": Summary \| null, "none": bool }`: die geladene Korrekturdatei, die auf einen Import wartet (wann geladen, was sie bringt), und ob es gar keine Korrekturen gibt; nur für `planner` |
 | `POST` | `/api/data/corrections/check` | prüft eine Korrekturdatei, ohne zu speichern (Body: die Datei, `application/json` oder ihre Bytes als `application/octet-stream`), Antwort `Summary`; nur für `planner` |
 | `PUT` | `/api/data/corrections/loaded` | lädt eine Korrekturdatei (Body wie bei `check`) und ersetzt eine vorher geladene, Antwort `Summary`; nur für `planner` |
-| `DELETE` | `/api/data/corrections/loaded` | entfernt die geladene Korrekturdatei, Antwort `204`; nur für `planner` |
+| `DELETE` | `/api/data/corrections/loaded` | entfernt die geladene Korrekturdatei, Antwort `204`; nur für `planner`. Mit dem Stand der gezeigten Datei (Header `If-Match: <loaded aus state>`, ohne geladene Datei `none`, ab 0.66.0): ohne ihn `428` `corrections.versionMissing`, nach dem Laden einer anderen Datei oder einem Wiederherstellen `409` `corrections.changed` |
 | `GET` | `/api/data/anonymized?month=YYYY-MM` | pseudonymisierter Datensatz (alle Planungsmonate) und Plan des Monats mit getrenntem Schlüssel: `{ "dataset", "plan", "key": "CSV", "people": n }`, nur für `planner` |
 | `GET` | `/api/data/counts` | Zählung je gespeichertem Plan (offen oder abgeschlossen), ohne Namen: `[{ "month", "intoProtectedAbsence", "intoOtherAbsence", "intoExit", "againstFixedDuty", "weeksWithoutFreeDay", "over24Hours", "previousIntoProtectedDay" }]`. Dienste, die in einen Tag mit einer den ganzen Tag schützenden Abwesenheit, in einen Tag mit einer anderen Abwesenheit oder in den Tag nach dem Austritt reichen; gespeicherte, nicht gepinnte Zellen an einem Tag mit einem festen Dienst, die einen anderen oder keinen Dienst zeigen; Wochen (ganz im Monat) mit genug Wochenruhe, aber ohne dienstfreien Kalendertag; Dienste, nach deren Beginn binnen 24 Stunden mehr als die längste Dienstdauer gearbeitet wird. Gezählt werden nur die gespeicherten Pläne in Dispofold, mit den aktuellen Stammdaten und Planungsmonaten; die Historie geht nicht ein (ein Import bringt sie nur als Summen). Dienste des Vormonats zählen für Wochen und 24 Stunden am Monatsanfang mit, gezählt werden nur die des Monats; `previousIntoProtectedDay` zählt die Dienste des Vormonats, die in den ganz geschützten Ersten reichen (hat der Vormonat einen Plan, steht derselbe Dienst dort auch unter `intoProtectedAbsence` bzw. `intoExit`). Nur für `planner` |
 
@@ -256,7 +256,7 @@ einmal veraltet.
 
 | Methode | Pfad | Antwort |
 |---|---|---|
-| `GET` | `/api/months` | `[{ "month": "YYYY-MM", "hasPeriod": bool, "status": "EMPTY"..., "score": "..." }]` |
+| `GET` | `/api/months` | `[{ "month": "YYYY-MM", "hasPeriod": bool, "status": "EMPTY"..., "score": "...", "stopReason": "BY_HAND" }]` (`stopReason` nur bei `STOPPED`) |
 | `GET` | `/api/periods/{month}` | `{ ...Period, "revision": n }` (leer, wenn es noch keinen gibt) |
 | `PUT` | `/api/periods/{month}` | speichert Abwesenheiten, Wünsche, fixe Dienste (Body `Period`), Antwort der gespeicherte Planungsmonat wie bei `GET` und `replacedCells`; siehe unten |
 
@@ -277,11 +277,11 @@ Gespeichert werden Planungsmonat und Plan nur zusammen: scheitert die Bewertung 
 | Methode | Pfad | Antwort |
 |---|---|---|
 | `GET` | `/api/plans/{month}` | `PlanState`: `{ "plan", "solving", "elapsedMillis", "hardViolations", "stale", "previousMonthChanged", "previousFromPlan", "improvedMillis", "issued", "timeLimitReached", "previousUnknownShifts", "previousIntoProtectedDay" }`; `hardViolations`: die Zahl der Regelverstöße des gespeicherten Plans, solange sich seit der letzten Planung nichts geändert hat, wovon sie abhängt (Stammdaten, Planungsmonat, Regeln und ihre Zählweise in einer neuen Version, Historie, Dienste des Vormonats, Abwesenheiten der Nachbarmonate an der Monatsgrenze), auch für einen abgeschlossenen Monat; sonst und für einen nie geplanten Plan `null`, dann zählt `/analysis` auf dem Stand von jetzt; während der Planung die Zahl der laufenden Planung, ohne Plan 0; `improvedMillis`: während der Planung die Zeit in der Planung, zu der zuletzt ein besserer Plan gefunden wurde (0: noch keiner, ebenso wenn nicht geplant wird); `issued`: wann der Plan zuletzt gedruckt oder exportiert wurde (ISO-Zeitpunkt, `null`: nie); `timeLimitReached`: die letzte Planung endete an ihrem Zeitlimit, bevor sie ihre Schrittzahl erreichte oder ihre Schlussrunde beendete (der Plan hängt dann vom Rechner ab; ohne Schrittzahl immer `false`); `previousUnknownShifts`: Dienste des Vormonats in der Woche vor dem Monat, deren Schicht die Stammdaten nicht mehr haben (etwa nach einem Import ohne sie); die Regeln am Monatsanfang (Ruhezeit, Wochenruhe, Blöcke) sehen sie nicht; `previousIntoProtectedDay`: Dienste des Vormonats (`[{ "personId", "date", "shiftId" }]`), die in den ganz geschützten Ersten des Monats reichen; hart zählen sie im Vormonat, wo sie sich ändern lassen, hier nur als Hinweis; `plan.stopReason`: warum ein Plan `STOPPED` ist, siehe [Datenformat](datenformat.md#plan) |
-| `POST` | `/api/plans/{month}/solve` | startet die Planung im Hintergrund, Antwort sofort `202` mit `PlanState`. Body optional: `{ "seed", "timeLimitSeconds", "moveLimit", "coldStart", "gapsOnly" }`; `seed` 0 bis 2^53-1, `timeLimitSeconds` 1 bis 86 400, `moveLimit` 1 bis 2^53-1, sonst `400` `request.solveOptionRange` |
+| `POST` | `/api/plans/{month}/solve` | startet die Planung im Hintergrund, Antwort sofort `202` mit `PlanState`. Mit dem Stand des gezeigten Plans (Header `If-Match: <plan.updated>`, ohne Plan `none`, ab 0.66.0; Fehler wie bei `pin`). Body optional: `{ "seed", "timeLimitSeconds", "moveLimit", "coldStart", "gapsOnly" }`; `seed` 0 bis 2^53-1, `timeLimitSeconds` 1 bis 86 400, `moveLimit` 1 bis 2^53-1, sonst `400` `request.solveOptionRange` |
 | `POST` | `/api/plans/{month}/stop` | beendet die Planung, der beste Stand bleibt |
 | `PUT` | `/api/plans/{month}/cells` | ändert eine Zelle, Body `PlanAssignment`; eine von Hand gesetzte Zelle ist normalerweise `pinned: true`. Optional `expected` `{ shiftId, compRest, pinned }`: so sah der Absender die Zelle; hat sie sich inzwischen geändert, `409` `plan.cellConflict` und nichts wird geändert. Antwort `Plan` |
-| `POST` | `/api/plans/{month}/pin` | fixiert alle Zellen mit Dienst oder Ersatzruhe („Plan fixieren“); freie Tage bleiben offen. Antwort `Plan`. Wie `unpin` nur mit der gelesenen Revision des Planungsmonats (Header `If-Match`, ab 0.65.0): ohne sie `428` `period.revisionMissing`, mit einer anderen `409` `period.conflict` |
-| `POST` | `/api/plans/{month}/unpin` | löst alle Fixierungen, die nicht aus `Period.fixed` kommen; Revision wie bei `pin` |
+| `POST` | `/api/plans/{month}/pin` | fixiert alle Zellen mit Dienst oder Ersatzruhe („Plan fixieren“); freie Tage bleiben offen. Antwort `Plan`. Wie `unpin` nur mit dem Stand des gezeigten Plans (Header `If-Match: <plan.updated>`, ohne Plan `none`, ab 0.66.0): ohne ihn `428` `plan.versionMissing`, bei einem anderen `409` `plan.changed` |
+| `POST` | `/api/plans/{month}/unpin` | löst alle Fixierungen, die nicht aus `Period.fixed` kommen; Stand wie bei `pin` |
 | `POST` | `/api/plans/{month}/swap` | tauscht Dienste zweier Personen in einem Schritt, nur für `planner`; siehe unten |
 | `POST` | `/api/plans/{month}/swap/preview` | was ein Tausch ändern würde, ohne zu speichern, nur für `planner`; siehe unten |
 | `POST` | `/api/plans/{month}/swap/undo` | macht einen Tausch rückgängig, nur für `planner`; siehe unten |
@@ -295,7 +295,7 @@ Gespeichert werden Planungsmonat und Plan nur zusammen: scheitert die Bewertung 
 | `GET` | `/api/plans/{month}/coverage/{areaId}` | Liste von `CoverageSegment` für den ganzen Monat |
 | `GET` | `/api/plans/{month}/candidates?areaId=&from=&to=` | wer eine Bedarfslücke übernehmen kann, nur für `planner`; siehe unten |
 | `GET` | `/api/plans/{month}/shorter` | was jeden Dienst des gespeicherten Plans von einer kürzeren Schicht abhält, nur Zählungen, nur für `planner`; siehe unten |
-| `POST` | `/api/plans/{month}/finalize` | schließt den Monat ab (Status `CLOSED`), Antwort Liste von `HistoryEntry` mit `source: "plan"` |
+| `POST` | `/api/plans/{month}/finalize` | schließt den Monat ab (Status `CLOSED`), Antwort Liste von `HistoryEntry` mit `source: "plan"`. Mit dem Stand des gezeigten Plans (`If-Match: <plan.updated>`, ab 0.66.0; Fehler wie bei `pin`) |
 | `POST` | `/api/plans/{month}/reopen` | öffnet einen abgeschlossenen Monat wieder |
 | `GET` | `/api/plans/{month}/export?format=xlsx\|csv\|json` | Datei-Download, nur für `planner`; merkt wie `issued`, dass der Plan exportiert wurde |
 | `POST` | `/api/plans/{month}/import` | ersetzt den Plan durch ein `Plan`-JSON (Body) |
@@ -486,11 +486,12 @@ Wiederherstellen:
   sie über 2^53 − 1, ist es `409` `data.revisionLimit`, bevor sich etwas ändert, auch ohne Sicherung vorher. Eine Seite, die vor dem Wiederherstellen geöffnet war, bekommt beim
   Speichern mit `If-Match` `409`. Ausgenommen ist nur, was weder vorher noch in der Sicherung gespeichert war
   (Revision 0): Dort ersetzt das Speichern nichts Wiederhergestelltes.
-  Fixieren und Fixierungen lösen (`pin`, `unpin`) prüfen seit 0.65.0 die Revision des Monats; Zellen setzen und
-  Tauschen tragen keine Revision und prüfen das nicht; eine Abwesenheit im Plan prüft die Revision des Monats. Die
-  Revision des Monats ändert sich nur durch Eingaben und Wiederherstellen, nicht durch Änderungen am Plan: Ein
-  anderes Fenster, das den Plan geändert hat, hält ein Fixieren oder Lösen nicht auf. Ein Monat ohne gespeicherte
-  Eingaben hat Revision 0 auch nach einer Wiederherstellung. Die Seite, die wiederhergestellt hat, lädt neu.
+  Fixieren und Fixierungen lösen (`pin`, `unpin`), Planen (`solve`) und Monat abschließen (`finalize`) prüfen seit
+  0.66.0 den Stand des Plans (`plan.updated`, jede Änderung der Zellen setzt einen neuen; ein Wiederherstellen ersetzt
+  den Plan durch den der Sicherung): Ein Fenster, das einen anderen Plan zeigt, bekommt `409` `plan.changed`. Ebenso die
+  geladene Korrekturdatei entfernen (Stand der Datei, `corrections.changed`) und das Speichern der Einstellungen der
+  Einlese-Erweiterung (`revision` in Antwort und Body, `409` bei einem anderen Stand). Zellen setzen und Tauschen tragen keine Revision und prüfen das nicht (jede Zelle wird mit dem
+  gesehenen Inhalt geprüft, `plan.cellConflict`); eine Abwesenheit im Plan prüft die Revision des Monats. Die Seite, die wiederhergestellt hat, lädt neu.
 - Pläne, die in der Sicherung gerade berechnet wurden, sind danach angehalten (wie nach einem Neustart).
 - Vorher werden die bisherigen Daten als Sicherung mit demselben Passwort in den Datenordner geschrieben
   (`dispofold.backup.auto-dir`, im Desktop-Programm `daten/vollsicherungen/`), Name

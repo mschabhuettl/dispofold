@@ -43,7 +43,10 @@ import io.quarkus.security.identity.SecurityIdentity;
 @RolesAllowed({ "planner", "viewer" })
 public class MonthResource {
 
-    public record MonthInfo(String month, boolean hasPeriod, PlanStatus status, String score) {
+    /** {@code stopReason}: why a STOPPED plan is, as {@link Plan#stopReason()}; absent for other states. */
+    public record MonthInfo(String month, boolean hasPeriod, PlanStatus status, String score,
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+            app.dispofold.model.StopReason stopReason) {
     }
 
     @Inject
@@ -63,11 +66,12 @@ public class MonthResource {
     public List<MonthInfo> months() {
         Map<YearMonth, MonthInfo> months = new TreeMap<>();
         for (YearMonth m : store.periodMonths()) {
-            months.put(m, new MonthInfo(m.toString(), true, PlanStatus.EMPTY, null));
+            months.put(m, new MonthInfo(m.toString(), true, PlanStatus.EMPTY, null, null));
         }
         for (StoredPlan p : store.plans()) {
             YearMonth m = p.plan().month();
-            months.put(m, new MonthInfo(m.toString(), months.containsKey(m), p.plan().status(), p.plan().score()));
+            months.put(m, new MonthInfo(m.toString(), months.containsKey(m), p.plan().status(), p.plan().score(),
+                    p.plan().stopReason()));
         }
         return List.copyOf(months.values());
     }

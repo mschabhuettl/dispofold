@@ -74,7 +74,7 @@ public class PlanResource {
     @POST
     @Path("solve")
     @RolesAllowed("planner")
-    public Response solve(@PathParam("month") String month, String body) {
+    public Response solve(@PathParam("month") String month, @HeaderParam("If-Match") String ifMatch, String body) {
         // The body is optional, so the request may come without a content type.
         SolveRequest request = null;
         if (body != null && !body.isBlank()) {
@@ -95,7 +95,7 @@ public class PlanResource {
             inRange("timeLimitSeconds", seconds == null ? null : seconds.longValue());
             inRange("moveLimit", request.moveLimit());
         }
-        return Response.accepted(plans.solve(ApiErrors.month(month), request)).build();
+        return Response.accepted(plans.solve(ApiErrors.month(month), request, version(ifMatch))).build();
     }
 
     /** The bounds of the solve options: a time limit of at most a day, numbers the browser still holds exactly. */
@@ -186,25 +186,23 @@ public class PlanResource {
     @Path("pin")
     @RolesAllowed("planner")
     public Plan pin(@PathParam("month") String month, @HeaderParam("If-Match") String ifMatch) {
-        return plans.pin(ApiErrors.month(month), revision(ifMatch));
+        return plans.pin(ApiErrors.month(month), version(ifMatch));
     }
 
     @POST
     @Path("unpin")
     @RolesAllowed("planner")
     public Plan unpin(@PathParam("month") String month, @HeaderParam("If-Match") String ifMatch) {
-        return plans.unpin(ApiErrors.month(month), revision(ifMatch));
+        return plans.unpin(ApiErrors.month(month), version(ifMatch));
     }
 
-    /** The revision of the month the change is based on (header If-Match); 428 without it. */
-    private static long revision(String ifMatch) {
+    /** The version of the plan the change is based on (header If-Match, the plan's {@code updated}); 428 without it. */
+    private static String version(String ifMatch) {
         String value = ifMatch == null ? "" : ifMatch.replace("\"", "").trim();
-        try {
-            return Long.parseLong(value);
-        } catch (NumberFormatException e) {
-            throw ApiErrors.error(Status.PRECONDITION_REQUIRED, "period.revisionMissing",
-                    "Revision des Planungsmonats fehlt");
+        if (value.isEmpty()) {
+            throw ApiErrors.error(Status.PRECONDITION_REQUIRED, "plan.versionMissing", "Stand des Plans fehlt");
         }
+        return value;
     }
 
     @GET
@@ -372,8 +370,8 @@ public class PlanResource {
     @POST
     @Path("finalize")
     @RolesAllowed("planner")
-    public List<HistoryEntry> finalizeMonth(@PathParam("month") String month) {
-        return plans.closeMonth(ApiErrors.month(month));
+    public List<HistoryEntry> finalizeMonth(@PathParam("month") String month, @HeaderParam("If-Match") String ifMatch) {
+        return plans.closeMonth(ApiErrors.month(month), version(ifMatch));
     }
 
     @POST
