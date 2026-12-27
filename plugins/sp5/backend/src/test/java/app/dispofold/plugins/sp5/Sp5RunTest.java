@@ -149,6 +149,29 @@ class Sp5RunTest {
     }
 
     @Test
+    void theComparisonScriptNamesTheOptionsOfTheMinimumPerPost() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(new ProcessBuilder("python3", "--version").start().waitFor() == 0);
+        java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("vergleich");
+        java.nio.file.Path export = java.nio.file.Files.createDirectory(dir.resolve("export"));
+        // an export program that ends at once: the lines before it are what is looked at
+        java.nio.file.Files.writeString(export.resolve("sp5_export.py"), "import sys\nsys.exit(1)\n");
+        java.nio.file.Path zip = dir.resolve("ergebnis.zip");
+        try (java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(zip))) {
+            out.putNextEntry(new java.util.zip.ZipEntry("anfrage.json"));
+            out.write("{\"args\": [\"--history-months\", \"1\"], \"wholeMinimum\": true, \"nightMinima\": true}"
+                    .getBytes(StandardCharsets.UTF_8));
+            out.closeEntry();
+        }
+        java.nio.file.Path script = java.nio.file.Path.of("../plugins/sp5/tools/sp5-vergleich.py").toAbsolutePath().normalize();
+        Process p = new ProcessBuilder("python3", "-X", "utf8", script.toString(), "--ergebnis", zip.toString(),
+                "--daten", dir.toString(), "--sp5-export", export.toString(), "--ausgabe", dir.resolve("v.txt").toString())
+                .directory(dir.toFile()).redirectErrorStream(true).start();
+        String printed = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        p.waitFor();
+        assertThat(printed).contains("Mindestbedarf aus der Historie je Dienstplatz (ganz abgedeckt, Nachtfenster): nur Dispofold");
+    }
+
+    @Test
     void theReportIsTheRowsAndWarningsOfTheFiles() throws Exception {
         post("lauf", RUN);
         Map<String, byte[]> zip = Sp5PluginTest.unzip(json().body(RUN).post("/api/plugins/sp5/ergebnis").then()
