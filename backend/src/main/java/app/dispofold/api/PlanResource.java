@@ -10,6 +10,7 @@ import java.util.Set;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
@@ -184,15 +185,26 @@ public class PlanResource {
     @POST
     @Path("pin")
     @RolesAllowed("planner")
-    public Plan pin(@PathParam("month") String month) {
-        return plans.pin(ApiErrors.month(month));
+    public Plan pin(@PathParam("month") String month, @HeaderParam("If-Match") String ifMatch) {
+        return plans.pin(ApiErrors.month(month), revision(ifMatch));
     }
 
     @POST
     @Path("unpin")
     @RolesAllowed("planner")
-    public Plan unpin(@PathParam("month") String month) {
-        return plans.unpin(ApiErrors.month(month));
+    public Plan unpin(@PathParam("month") String month, @HeaderParam("If-Match") String ifMatch) {
+        return plans.unpin(ApiErrors.month(month), revision(ifMatch));
+    }
+
+    /** The revision of the month the change is based on (header If-Match); 428 without it. */
+    private static long revision(String ifMatch) {
+        String value = ifMatch == null ? "" : ifMatch.replace("\"", "").trim();
+        try {
+            return Long.parseLong(value);
+        } catch (NumberFormatException e) {
+            throw ApiErrors.error(Status.PRECONDITION_REQUIRED, "period.revisionMissing",
+                    "Revision des Planungsmonats fehlt");
+        }
     }
 
     @GET

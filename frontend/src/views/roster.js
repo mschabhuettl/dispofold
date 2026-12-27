@@ -770,7 +770,7 @@ export async function render(root, ctx, params = []) {
   }
 
   async function pinAll() {
-    const plan = await guarded(() => api.pin(month), t('roster.pinnedAll'));
+    const plan = await guarded(() => api.pin(month, period.revision), t('roster.pinnedAll'));
     if (plan) {
       undo.clear();
       version++;
@@ -782,7 +782,7 @@ export async function render(root, ctx, params = []) {
   async function unpin() {
     // it also empties Rückgängig: asked first
     if (!confirm(t('roster.unpinConfirm'))) return;
-    const plan = await guarded(() => api.unpin(month), t('roster.unpinned'));
+    const plan = await guarded(() => api.unpin(month, period.revision), t('roster.unpinned'));
     if (plan) {
       undo.clear();
       version++;

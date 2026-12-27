@@ -280,8 +280,8 @@ Gespeichert werden Planungsmonat und Plan nur zusammen: scheitert die Bewertung 
 | `POST` | `/api/plans/{month}/solve` | startet die Planung im Hintergrund, Antwort sofort `202` mit `PlanState`. Body optional: `{ "seed", "timeLimitSeconds", "moveLimit", "coldStart", "gapsOnly" }`; `seed` 0 bis 2^53-1, `timeLimitSeconds` 1 bis 86 400, `moveLimit` 1 bis 2^53-1, sonst `400` `request.solveOptionRange` |
 | `POST` | `/api/plans/{month}/stop` | beendet die Planung, der beste Stand bleibt |
 | `PUT` | `/api/plans/{month}/cells` | ändert eine Zelle, Body `PlanAssignment`; eine von Hand gesetzte Zelle ist normalerweise `pinned: true`. Optional `expected` `{ shiftId, compRest, pinned }`: so sah der Absender die Zelle; hat sie sich inzwischen geändert, `409` `plan.cellConflict` und nichts wird geändert. Antwort `Plan` |
-| `POST` | `/api/plans/{month}/pin` | fixiert alle Zellen mit Dienst oder Ersatzruhe („Plan fixieren“); freie Tage bleiben offen. Antwort `Plan` |
-| `POST` | `/api/plans/{month}/unpin` | löst alle Fixierungen, die nicht aus `Period.fixed` kommen |
+| `POST` | `/api/plans/{month}/pin` | fixiert alle Zellen mit Dienst oder Ersatzruhe („Plan fixieren“); freie Tage bleiben offen. Antwort `Plan`. Wie `unpin` nur mit der gelesenen Revision des Planungsmonats (Header `If-Match`, ab 0.65.0): ohne sie `428` `period.revisionMissing`, mit einer anderen `409` `period.conflict` |
+| `POST` | `/api/plans/{month}/unpin` | löst alle Fixierungen, die nicht aus `Period.fixed` kommen; Revision wie bei `pin` |
 | `POST` | `/api/plans/{month}/swap` | tauscht Dienste zweier Personen in einem Schritt, nur für `planner`; siehe unten |
 | `POST` | `/api/plans/{month}/swap/preview` | was ein Tausch ändern würde, ohne zu speichern, nur für `planner`; siehe unten |
 | `POST` | `/api/plans/{month}/swap/undo` | macht einen Tausch rückgängig, nur für `planner`; siehe unten |

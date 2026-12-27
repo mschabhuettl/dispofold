@@ -231,3 +231,14 @@ test('uncovered and overstaffed hours from the medium score', () => {
   assert.deepEqual(scoreFigures('0hard/0medium/-5soft'), { uncovered: 0, overstaffed: 0 });
   assert.equal(scoreFigures(null), null);
 });
+
+test('pin and unpin send the revision of the month as If-Match, also revision 0', async () => {
+  const calls = [];
+  const api = createApi({ fetchImpl: fakeFetch(200, {}, calls) });
+  await api.pin('2026-12', 4);
+  await api.unpin('2026-12', 0);
+  assert.deepEqual(calls.map((c) => [c.init.method, c.path, c.init.headers['If-Match']]), [
+    ['POST', '/api/plans/2026-12/pin', '4'],
+    ['POST', '/api/plans/2026-12/unpin', '0'],
+  ]);
+});
