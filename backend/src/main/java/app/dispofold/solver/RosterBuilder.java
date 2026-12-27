@@ -198,10 +198,30 @@ public final class RosterBuilder {
         for (DemandSegment s : segments) {
             demand += s.required() * s.minutes();
         }
-        // Duties of volunteers (set by hand or fixed) cover seats: the regular people need that much less work.
-        for (DutyCell c : cells) {
-            if (c.isInMonth() && c.isPinned() && c.isWork() && c.getStaff().isVolunteer()) {
-                demand -= c.getCountedMinutes();
+        // Duties of volunteers (set by hand or fixed) cover seats: the regular people need that much less work. Only
+        // what lies in a segment of the duty's area counts, and no more than the segment requires.
+        List<DutyCell> volunteered = cells.stream()
+                .filter(c -> c.isInMonth() && c.isPinned() && c.isWork() && c.getStaff().isVolunteer()).toList();
+        for (DemandSegment s : segments) {
+            List<long[]> inside = new ArrayList<>();
+            for (DutyCell c : volunteered) {
+                long from = Math.max(s.start(), c.getStart());
+                long to = Math.min(s.end(), c.getEnd());
+                if (s.areaId().equals(c.getAreaId()) && to > from) {
+                    inside.add(new long[] { from, to });
+                }
+            }
+            // minute by minute no more than the required people count as covering
+            TreeSet<Long> points = new TreeSet<>();
+            inside.forEach(i -> { points.add(i[0]); points.add(i[1]); });
+            Long previous = null;
+            for (long p : points) {
+                if (previous != null) {
+                    long from = previous;
+                    long present = inside.stream().filter(i -> i[0] <= from && i[1] >= p).count();
+                    demand -= Math.min(present, s.required()) * (p - from);
+                }
+                previous = p;
             }
         }
         demand = Math.max(0, demand);
