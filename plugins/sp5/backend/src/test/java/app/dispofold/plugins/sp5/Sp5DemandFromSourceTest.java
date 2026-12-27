@@ -191,6 +191,51 @@ class Sp5DemandFromSourceTest {
         assertThat(changed(report())).noneMatch(a -> a.startsWith("ZZ "));
     }
 
+    @Test
+    void theFlagVolunteerSetInDispofoldStaysThroughTheTakeOverOfTheExtension() throws Exception {
+        ObjectNode settings = (ObjectNode) mapper.readTree(given().get("/api/plugins/sp5/einstellungen").then()
+                .statusCode(200).extract().asString());
+        ((ObjectNode) settings.get("mapping")).putArray("volunteerGroups").add("Team Annahme");
+        given().contentType(ContentType.JSON).body(settings).put("/api/plugins/sp5/einstellungen").then()
+                .statusCode(200);
+        takeOver("{" + MONTH + "}", "replace=true");
+        assertThat(volunteers()).containsExactly("E2");
+        // by hand: E2 is none, E3 is one
+        flag("E2", false);
+        flag("E3", true);
+        for (String query : List.of("keep=true", "replace=true", "keep=true")) {
+            takeOver("{" + MONTH + "}", query);
+            assertThat(volunteers()).as(query).containsExactly("E3");
+        }
+        // the source marks another group now: E4 follows it, E2 stays what was set by hand, E3 is both
+        ((ObjectNode) settings.get("mapping")).putArray("volunteerGroups").add("Team Dispo");
+        given().contentType(ContentType.JSON).body(settings).put("/api/plugins/sp5/einstellungen").then()
+                .statusCode(200);
+        takeOver("{" + MONTH + "}", "replace=true");
+        assertThat(volunteers()).containsExactly("E3", "E4");
+    }
+
+    List<String> volunteers() throws Exception {
+        List<String> ids = new ArrayList<>();
+        for (JsonNode p : dataset().path("people")) {
+            if (p.path("volunteer").asBoolean() && !p.hasNonNull("excludedFrom")) {
+                ids.add(p.path("id").asText());
+            }
+        }
+        return ids;
+    }
+
+    void flag(String id, boolean value) throws Exception {
+        JsonNode d = dataset();
+        for (JsonNode p : d.path("people")) {
+            if (p.path("id").asText().equals(id)) {
+                ((ObjectNode) p).put("volunteer", value);
+                given().contentType(ContentType.JSON).header("If-Match", d.path("revision").asText()).body(p)
+                        .put("/api/dataset/people/" + id).then().statusCode(200);
+            }
+        }
+    }
+
     static List<String> changed(JsonNode report) {
         List<String> areas = new ArrayList<>();
         report.path("demandChanged").forEach(a -> areas.add(a.path("areaId").asText() + " " + a.path("name").asText()
