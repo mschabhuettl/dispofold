@@ -139,6 +139,51 @@ class Sp5RunTest {
     }
 
     @Test
+    void theQuestionFileNamesTheOptionsOfTheMinimumOfTheDemand() throws Exception {
+        post("lauf", RUN);
+        Map<String, byte[]> zip = Sp5PluginTest.unzip(json().body(RUN).post("/api/plugins/sp5/ergebnis").then()
+                .statusCode(200).extract().asByteArray());
+        JsonNode question = mapper.readTree(zip.get("anfrage.json"));
+        assertThat(question.path("wholeMinimum").isBoolean()).isTrue();
+        assertThat(question.path("nightMinima").isBoolean()).isTrue();
+    }
+
+    @Test
+    void theComparisonScriptNamesTheOptionsOfTheMinimumPerPost() throws Exception {
+        try {
+            org.junit.jupiter.api.Assumptions.assumeTrue(new ProcessBuilder("python3", "--version").start().waitFor() == 0);
+        } catch (java.io.IOException e) {
+            org.junit.jupiter.api.Assumptions.assumeTrue(false, "no python3");
+        }
+        String line = "Mindestbedarf aus der Historie je Dienstplatz (ganz abgedeckt, Nachtfenster): nur Dispofold";
+        assertThat(comparison("[\"--history-months\", \"1\"]")).contains(line);
+        // the demand taken from SP5 itself has no such minimum: no such line
+        assertThat(comparison("[\"--demand\", \"sp5\"]")).doesNotContain("Mindestbedarf aus der Historie");
+    }
+
+    /** What the comparison script prints for a result with these arguments, against an export program that fails. */
+    private String comparison(String args) throws Exception {
+        java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("vergleich");
+        java.nio.file.Path export = java.nio.file.Files.createDirectory(dir.resolve("export"));
+        // an export program that ends at once: the lines before it are what is looked at
+        java.nio.file.Files.writeString(export.resolve("sp5_export.py"), "import sys\nsys.exit(1)\n");
+        java.nio.file.Path zip = dir.resolve("ergebnis.zip");
+        try (java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(zip))) {
+            out.putNextEntry(new java.util.zip.ZipEntry("anfrage.json"));
+            out.write(("{\"args\": " + args + ", \"wholeMinimum\": true, \"nightMinima\": true}")
+                    .getBytes(StandardCharsets.UTF_8));
+            out.closeEntry();
+        }
+        java.nio.file.Path script = java.nio.file.Path.of("../plugins/sp5/tools/sp5-vergleich.py").toAbsolutePath().normalize();
+        Process p = new ProcessBuilder("python3", "-X", "utf8", script.toString(), "--ergebnis", zip.toString(),
+                "--daten", dir.toString(), "--sp5-export", export.toString(), "--ausgabe", dir.resolve("v.txt").toString())
+                .directory(dir.toFile()).redirectErrorStream(true).start();
+        String printed = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        p.waitFor();
+        return printed;
+    }
+
+    @Test
     void theReportIsTheRowsAndWarningsOfTheFiles() throws Exception {
         post("lauf", RUN);
         Map<String, byte[]> zip = Sp5PluginTest.unzip(json().body(RUN).post("/api/plugins/sp5/ergebnis").then()
@@ -364,6 +409,35 @@ class Sp5RunTest {
     }
 
     @Test
+    void aGroupOfVolunteersMarksItsMembers() throws Exception {
+        long without = volunteers(Sp5ExportTest.MAPPING);
+        assertThat(without).isZero();
+        ObjectNode marked = (ObjectNode) mapper.readTree(Sp5ExportTest.MAPPING);
+        marked.set("volunteerGroups", mapper.readTree("[\"Team Annahme\"]"));
+        long some = volunteers(mapper.writeValueAsString(marked));
+        assertThat(some).isPositive();
+        // a pattern that matches no group marks nobody
+        marked.set("volunteerGroups", mapper.readTree("[\"Keine Gruppe\"]"));
+        assertThat(volunteers(mapper.writeValueAsString(marked))).isZero();
+    }
+
+    private long volunteers(String mapping) throws Exception {
+        ObjectNode s = mapper.createObjectNode();
+        s.put("root", Sp5Profile.ROOT.toString());
+        s.put("path", "lauf");
+        s.set("mapping", mapper.readTree(mapping));
+        s.putObject("options").put("historyMonths", 1).put("mixMinDuties", 1);
+        store.savePluginSettings(Sp5Plugin.ID, 1, mapper.writeValueAsString(s));
+        Map<String, byte[]> zip = Sp5PluginTest.unzip(json().body(RUN).post("/api/plugins/sp5/ergebnis").then()
+                .statusCode(200).extract().asByteArray());
+        long count = 0;
+        for (JsonNode person : mapper.readTree(zip.get("dataset.json")).path("people")) {
+            count += person.path("volunteer").asBoolean() ? 1 : 0;
+        }
+        return count;
+    }
+
+    @Test
     void aTooCostlyPatternIsAnErrorOfTheMappingPages() throws Exception {
         // twenty .* before an x: over the step budget on a group name of twelve characters
         ObjectNode costly = (ObjectNode) mapper.readTree(Sp5ExportTest.MAPPING);
@@ -464,6 +538,11 @@ class Sp5RunTest {
         other.set("ignoreAbsences", mapper.readTree("[\"X\", \"U\"]"));
         assertThat(post("zuordnung/codes", other).path("absenceTypes").get(0).path("result"))
                 .isEqualTo(mapper.readTree("{\"kind\":\"ignored\",\"index\":1}"));
+        // a group of volunteers is named by the group's own name, besides the rule that decides its areas
+        other.set("volunteerGroups", mapper.readTree("[\"Nichts\", \"Verwaltung\"]"));
+        codes = post("zuordnung/codes", other);
+        assertThat(group(codes, "Verwaltung").path("volunteer").asInt()).isEqualTo(1);
+        assertThat(group(codes, "Team Annahme").has("volunteer")).isFalse();
         // any JSON: nothing matches
         codes = post("zuordnung/codes", "[]");
         assertThat(codes.path("errors").size()).isEqualTo(1);

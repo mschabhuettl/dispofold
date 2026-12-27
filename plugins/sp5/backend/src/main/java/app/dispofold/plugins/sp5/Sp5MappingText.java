@@ -21,6 +21,7 @@ final class Sp5MappingText {
             "ignoreShifts", new String[] { "Ignorierte Schichten", "Ignorierte Schicht" },
             "ignoreGroups", new String[] { "Ignorierte Gruppen", "Ignorierte Gruppe" },
             "excludeGroups", new String[] { "Ausgeschlossene Gruppen", "Ausgeschlossene Gruppe" },
+            "volunteerGroups", new String[] { "Gruppen der Freiwilligen", "Gruppe der Freiwilligen" },
             "compensatoryRestAbsences", new String[] { "Ersatzruhe", "Ersatzruhe" },
             "ignoreAbsences", new String[] { "Ignorierte Abwesenheiten", "Ignorierte Abwesenheit" },
             "sickAbsences", new String[] { "Krankmeldung", "Krankmeldung" });

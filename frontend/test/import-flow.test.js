@@ -42,7 +42,7 @@ function setup({ changed = false, fail = null } = {}) {
     },
     pluginImportPreview: async (id, req) => {
       calls.push(['preview', id, req]);
-      return { changed: true, kept: 1, conflicts: [{ personId: 'P1', field: 'weeklyHours' }], notes: [] };
+      return { changed: true, kept: 1, conflicts: [{ personId: 'P1', field: 'weeklyHours' }], notes: [], demandAreas: ['AN', 'DR'] };
     },
     exportDataset: async () => null,
     correctionsState: async () => ({ none: false, loaded: null }),
@@ -207,6 +207,7 @@ test('step Übernehmen keeping the changes: the preview shows below at once, the
   const el = takeOverStep(ctx, { via: viaOf(ctx), current });
   await tick();
   assert.match(el.textContent, /ABC \(P1\)/, 'the conflict of the preview names the person');
+  assert.match(el.textContent, /Der Bedarf ändert sich in den Bereichen: AN, DR\./, 'the areas whose demand changes');
   await el.button('Übernehmen').click();
   assert.deepEqual(calls.map((c) => [c[0], c[4]]), [['preview', undefined], ['import', true]]);
   assert.match(el.textContent, /1 Änderung/);

@@ -435,7 +435,7 @@ export function demandValues(list) {
 // ---- mapping editor ----
 
 export const ENTRY_LISTS = ['areas', 'shifts', 'groups'];
-export const PATTERN_LISTS = ['ignoreShifts', 'ignoreGroups', 'excludeGroups', 'compensatoryRestAbsences', 'ignoreAbsences', 'sickAbsences'];
+export const PATTERN_LISTS = ['ignoreShifts', 'ignoreGroups', 'excludeGroups', 'volunteerGroups', 'compensatoryRestAbsences', 'ignoreAbsences', 'sickAbsences'];
 export const KNOWN_KEYS = [...ENTRY_LISTS, ...PATTERN_LISTS, 'ignoreShiftsAsAbsence'];
 export const isObject = (x) => x != null && typeof x === 'object' && !Array.isArray(x);
 
@@ -520,6 +520,7 @@ export function hitsBySection(codes) {
       const section = SECTION[kind][x.result?.kind];
       if (section) add(section, x.result.index, kind === 'groups' ? x.name : x.code);
       if (kind === 'absenceTypes' && x.sick != null) add('sickAbsences', x.sick, x.code);
+      if (kind === 'groups' && x.volunteer != null) add('volunteerGroups', x.volunteer, x.name);
     }
   }
   return out;

@@ -148,10 +148,10 @@ async function renderList(root, ctx) {
   const rows = [...dataset.people].sort(byName).map((p) => {
     const areas = p.areaIds.map((id) => areaNames.get(id) ?? id).join(', ');
     const box = ctx.canEdit && h('input', { type: 'checkbox', 'data-select-person': p.id, 'aria-label': t('people.select', { name: personName(p) }), onchange: () => count() });
-    return { text: [personName(p), p.shortName ?? '', areas].join(' ').toLocaleLowerCase('de'), box,
+    return { text: [personName(p), p.shortName ?? '', areas, p.volunteer ? t('people.volunteer.badge') : ''].join(' ').toLocaleLowerCase('de'), box,
       tr: h('tr', { class: p.excludedFrom ? 'muted' : null, 'data-excluded': p.excludedFrom ? 'true' : null },
         ctx.canEdit && h('td', {}, box),
-        h('td', {}, h('a', { href: `#/person/${encodeURIComponent(p.id)}` }, personName(p)), p.excludedFrom && [' ', h('span.badge', {}, t('people.excluded.badge'))]),
+        h('td', {}, h('a', { href: `#/person/${encodeURIComponent(p.id)}` }, personName(p)), p.excludedFrom && [' ', h('span.badge', {}, t('people.excluded.badge'))], p.volunteer && [' ', h('span.badge', {}, t('people.volunteer.badge'))]),
         h('td', {}, p.shortName ?? ''), h('td', {}, areas), h('td.num', {}, fmt.num(p.weeklyHours, 1)), ctx.canEdit && h('td', { 'data-usual': p.id }, usualText(p))) };
   });
   const chosen = () => rows.filter((r) => r.box && r.box.checked && !r.tr.hidden);
@@ -327,7 +327,8 @@ function editor(root, ctx, initial, personId, rules) {
     { name: 'weeklyHours', label: t('masterdata.col.weeklyHours'), help: t('help.field.people.weeklyHours'), type: 'number', step: 'any', min: 0, required: true },
     { name: 'hoursAccount', label: t('masterdata.col.account'), help: t('help.field.people.hoursAccount'), type: 'number', step: 'any', required: true },
     { name: 'compRestBalance', label: t('masterdata.col.compRestOpen'), help: t('help.field.people.compRestBalance'), type: 'number', step: 1, min: 0, required: true },
-    { name: 'externalId', label: t('masterdata.col.externalId'), help: t('help.field.people.externalId') }];
+    { name: 'externalId', label: t('masterdata.col.externalId'), help: t('help.field.people.externalId') },
+    { name: 'volunteer', label: t('masterdata.col.volunteer'), help: t('help.field.people.volunteer'), type: 'checkbox' }];
   const employment = [{ name: 'entryDate', label: t('masterdata.entryDate'), help: t('help.field.people.entryDate'), type: 'date' }, { name: 'exitDate', label: t('masterdata.exitDate'), help: t('help.field.people.exitDate'), type: 'date' }];
   const addFields = () => [
     { name: 'target', label: t('masterdata.restriction.target'), help: t('help.field.restrictions.target'), type: 'select', options: [...CATEGORIES.map((c) => [`category:${c}`, t('masterdata.restriction.category', { category: CATEGORY[c] })]),

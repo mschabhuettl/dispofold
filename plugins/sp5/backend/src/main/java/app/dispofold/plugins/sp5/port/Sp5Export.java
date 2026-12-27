@@ -32,7 +32,7 @@ public final class Sp5Export {
     public static final int MIX_MIN_DUTIES = 10;
     public static final int RECENT_MONTHS = 3;
     static final List<String> PATTERN_LISTS = List.of("ignoreShifts", "ignoreGroups", "excludeGroups",
-            "compensatoryRestAbsences", "ignoreAbsences", "sickAbsences");
+            "volunteerGroups", "compensatoryRestAbsences", "ignoreAbsences", "sickAbsences");
     public static final List<String> REPORT_HEADER = List.of("pruefung", "person", "bereich", "schicht", "dienste_historie",
             "bereich_aus_gruppen", "einschraenkung", "tagestyp", "spitze_historie", "spitze_sp5",
             "dienste_nicht_uebernommen", "stunden_historie", "spitze_historie_max", "wochenstunden", "bereiche",
