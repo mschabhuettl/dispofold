@@ -257,7 +257,9 @@ def main(argv: list[str] | None = None) -> int:
             lines.append(f"Abwesenheiten mit Zeitspanne: {request['timeSpanAbsences']} Einträge nicht als Abwesenheit "
                          "übernommen (nur Dispofold); Unterschiede bei den Abwesenheiten der Monate und bei den "
                          "Warnungen sind deshalb zu erwarten")
-        if request.get("wholeMinimum") or request.get("nightMinima"):
+        history_demand = (request["args"][request["args"].index("--demand") + 1]
+                          if "--demand" in request["args"] else "history") == "history"
+        if history_demand and (request.get("wholeMinimum") or request.get("nightMinima")):
             # Dispofold only: the minimum of the demand from the history per post (only where duties covered it as a
             # whole on half of the days, and with night windows after midnight); sp5_export.py takes the median of
             # each segment on its own

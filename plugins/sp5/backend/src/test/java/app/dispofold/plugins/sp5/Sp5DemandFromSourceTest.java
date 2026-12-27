@@ -181,6 +181,16 @@ class Sp5DemandFromSourceTest {
         assertThat(changed(report())).containsExactlyInAnyOrder("AN Annahme false", "DR Disposition true");
     }
 
+    @Test
+    void anAreaTheRunDoesNotHaveIsNotOfferedToTakeFromTheSource() throws Exception {
+        // a loaded corrections file names the demand of an area this dataset does not have
+        given().contentType(ContentType.JSON).body("{\"format\": \"dispofold/corrections\", \"version\": 2,"
+                + " \"people\": {}, \"demand\": {\"ZZ\": []}}").put("/api/data/corrections/loaded").then()
+                .statusCode(200);
+        post("{" + MONTH + "}");
+        assertThat(changed(report())).noneMatch(a -> a.startsWith("ZZ "));
+    }
+
     static List<String> changed(JsonNode report) {
         List<String> areas = new ArrayList<>();
         report.path("demandChanged").forEach(a -> areas.add(a.path("areaId").asText() + " " + a.path("name").asText()

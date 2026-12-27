@@ -150,7 +150,19 @@ class Sp5RunTest {
 
     @Test
     void theComparisonScriptNamesTheOptionsOfTheMinimumPerPost() throws Exception {
-        org.junit.jupiter.api.Assumptions.assumeTrue(new ProcessBuilder("python3", "--version").start().waitFor() == 0);
+        try {
+            org.junit.jupiter.api.Assumptions.assumeTrue(new ProcessBuilder("python3", "--version").start().waitFor() == 0);
+        } catch (java.io.IOException e) {
+            org.junit.jupiter.api.Assumptions.assumeTrue(false, "no python3");
+        }
+        String line = "Mindestbedarf aus der Historie je Dienstplatz (ganz abgedeckt, Nachtfenster): nur Dispofold";
+        assertThat(comparison("[\"--history-months\", \"1\"]")).contains(line);
+        // the demand taken from SP5 itself has no such minimum: no such line
+        assertThat(comparison("[\"--demand\", \"sp5\"]")).doesNotContain("Mindestbedarf aus der Historie");
+    }
+
+    /** What the comparison script prints for a result with these arguments, against an export program that fails. */
+    private String comparison(String args) throws Exception {
         java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("vergleich");
         java.nio.file.Path export = java.nio.file.Files.createDirectory(dir.resolve("export"));
         // an export program that ends at once: the lines before it are what is looked at
@@ -158,7 +170,7 @@ class Sp5RunTest {
         java.nio.file.Path zip = dir.resolve("ergebnis.zip");
         try (java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(zip))) {
             out.putNextEntry(new java.util.zip.ZipEntry("anfrage.json"));
-            out.write("{\"args\": [\"--history-months\", \"1\"], \"wholeMinimum\": true, \"nightMinima\": true}"
+            out.write(("{\"args\": " + args + ", \"wholeMinimum\": true, \"nightMinima\": true}")
                     .getBytes(StandardCharsets.UTF_8));
             out.closeEntry();
         }
@@ -168,7 +180,7 @@ class Sp5RunTest {
                 .directory(dir.toFile()).redirectErrorStream(true).start();
         String printed = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         p.waitFor();
-        assertThat(printed).contains("Mindestbedarf aus der Historie je Dienstplatz (ganz abgedeckt, Nachtfenster): nur Dispofold");
+        return printed;
     }
 
     @Test
