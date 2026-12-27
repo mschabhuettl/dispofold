@@ -555,8 +555,9 @@ public class ImportResource {
         }
         Dataset master = master(d);
         Dataset baseline = master(raw);
+        // a flag volunteer kept from Dispofold is no change since the import: the next import asks nothing for it
         store.saveImport(master, MasterDataService.track(store.datasetState().ids(), master), baseline, applied,
-                master.equals(baseline));
+                master.equals(baseline) || withoutVolunteers(master).equals(withoutVolunteers(baseline)));
         for (Period p : d.periods()) {
             if (!plans.isClosed(p.month())) {
                 plans.savePeriod(p, null);
@@ -680,6 +681,8 @@ public class ImportResource {
         Set<String> shifts = list(raw.shifts()).stream().map(ShiftType::id).collect(Collectors.toSet());
         YearMonth firstPlanned = list(raw.periods()).stream().map(Period::month).min(YearMonth::compareTo)
                 .orElse(null);
+        Map<String, Boolean> sourceVolunteer = new HashMap<>();
+        store.baseline().ifPresent(b -> list(b.people()).forEach(p -> sourceVolunteer.put(p.id(), p.volunteer())));
         List<Person> people = new ArrayList<>(list(raw.people()));
         List<Restriction> restrictions = new ArrayList<>(list(raw.restrictions()));
         List<HistoryEntry> history = new ArrayList<>(list(raw.history()));
@@ -693,7 +696,9 @@ public class ImportResource {
                     list(p.areaIds()).stream().filter(areas::contains).toList(), p.hoursAccount(),
                     p.compRestBalance(), p.familyRules(), p.externalId(), p.entryDate(), p.exitDate(), mix,
                     before.getOrDefault(p.id(), p.excludedFrom() != null ? p.excludedFrom() : start), p.areaSources(),
-                    p.areaStates(), p.dutyHistory(), p.usualLengths(), p.areaPriority(), p.volunteer()));
+                    p.areaStates(), p.dutyHistory(), p.usualLengths(), p.areaPriority(),
+                    // the baseline keeps what the source brought last, so that a hand change stays one (withVolunteerHeld)
+                    sourceVolunteer.getOrDefault(p.id(), false)));
         }
         list(current.restrictions()).stream().filter(r -> ids.contains(r.personId())
                 && (r.shiftId() == null || shifts.contains(r.shiftId()))).forEach(restrictions::add);
@@ -798,6 +803,12 @@ public class ImportResource {
         return !changed[0] ? merged : new Dataset(merged.format(), merged.version(), merged.source(), merged.areas(),
                 merged.shifts(), merged.demand(), merged.holidays(), merged.absenceTypes(), people,
                 merged.restrictions(), merged.history(), merged.periods());
+    }
+
+    private static Dataset withoutVolunteers(Dataset d) {
+        return new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), d.demand(), d.holidays(),
+                d.absenceTypes(), list(d.people()).stream().map(p -> p.withVolunteer(false)).toList(),
+                d.restrictions(), d.history(), d.periods());
     }
 
     /**

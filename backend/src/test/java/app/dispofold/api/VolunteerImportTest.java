@@ -84,6 +84,9 @@ class VolunteerImportTest {
             importBody(dataset, query);
             flag("P0002", true);
         }
+        // what the import kept is no change since the import: the next one asks nothing
+        importBody(dataset, "");
+        flag("P0002", true);
         // the one who was never flagged is still none
         flag("P0001", null);
         // taken back by hand: the source brings none, so none
@@ -126,5 +129,37 @@ class VolunteerImportTest {
             }
         }
         flag("P0002", true);
+    }
+
+    @Test
+    void aFlagSetByHandSurvivesAMonthWhereTheSourceLeftThePersonOut() throws Exception {
+        YearMonth closed = YearMonth.of(2051, 6);
+        dataset = mapper.writeValueAsString(TestData.dataset(closed));
+        importBody(dataset, "?replace=true");
+        setByHand("P0006", true);
+        given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + closed + "/solve").then().statusCode(202);
+        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(10)).until(() -> !given()
+                .get("/api/plans/" + closed).then().extract().jsonPath().getBoolean("solving"));
+        given().contentType(ContentType.JSON).body("{\"personId\":\"P0006\",\"date\":\"" + closed.atDay(5)
+                + "\",\"shiftId\":\"AN-T\"}").put("/api/plans/" + closed + "/cells").then().statusCode(200);
+        given().post("/api/plans/" + closed + "/finalize").then().statusCode(200);
+        try {
+            // the source leaves the person out (kept for the closed month), then brings her again without the flag
+            String text = mapper.writeValueAsString(TestData.dataset(closed.plusMonths(1)));
+            JsonNode next = mapper.readTree(text);
+            ObjectNode without = (ObjectNode) mapper.readTree(text);
+            com.fasterxml.jackson.databind.node.ArrayNode people = without.putArray("people");
+            for (JsonNode p : next.path("people")) {
+                if (!p.path("id").asText().equals("P0006")) {
+                    people.add(p);
+                }
+            }
+            importBody(mapper.writeValueAsString(without), "?replace=true");
+            flag("P0006", true);
+            importBody(mapper.writeValueAsString(TestData.dataset(closed.plusMonths(2))), "?replace=true");
+            flag("P0006", true);
+        } finally {
+            given().post("/api/plans/" + closed + "/reopen").then().statusCode(200);
+        }
     }
 }
