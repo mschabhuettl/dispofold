@@ -803,7 +803,8 @@ public final class RosterBuilder {
             } else if (absence != null || !p.employedOn(d) || c.isInsideAbsence()) {
                 // also when filling gaps: a duty on a day that got an absence since leaves, its demand is a gap
                 pin(c, null);
-            } else if (gapsOnly && given != null) {
+            } else if ((gapsOnly || p.volunteer()) && given != null) {
+                // a volunteer's range is empty: a duty of one in the plan stays, whether or not it was pinned
                 pin(c, given);
             } else if (given != null && range.contains(given)) {
                 c.setShift(given);

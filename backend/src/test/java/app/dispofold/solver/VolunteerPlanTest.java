@@ -67,6 +67,18 @@ class VolunteerPlanTest {
     }
 
     @Test
+    void aDutySetByHandStaysInARunEvenAfterThePinsWereReleased() throws Exception {
+        PlanningInput base = Fixtures.input(Fixtures.SMALL);
+        // not pinned: "Fixierungen lösen" leaves the duty in the plan, the next run must not drop it
+        PlanAssignment loose = new PlanAssignment(VOLUNTEER, LocalDate.of(2027, 1, 11), "AN-T", false, false);
+        PlanningInput input = volunteer(base, List.of(loose), true, true);
+        SolveProgress result = TimefoldPlanningFacadeTest.solve(new TimefoldPlanningFacade(), input,
+                new SolveOptions(1, 15, 0, 0));
+        assertThat(result.assignments().stream().filter(a -> a.personId().equals(VOLUNTEER) && a.shiftId() != null)
+                .map(PlanAssignment::date).toList()).containsExactly(LocalDate.of(2027, 1, 11));
+    }
+
+    @Test
     void withoutTheFlagThePersonIsPlannedAsBefore() throws Exception {
         PlanningInput base = Fixtures.input(Fixtures.SMALL);
         PlanningInput input = volunteer(base, List.of(), false, true);
