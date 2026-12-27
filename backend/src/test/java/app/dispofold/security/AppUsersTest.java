@@ -62,6 +62,21 @@ class AppUsersTest {
     }
 
     @Test
+    void aWrongPasswordCostsTheSameWorkForEveryUserWhateverCostHisHashHas() {
+        // the work of a bcrypt check is 2^cost: a user with a cheaper hash must not answer faster than the others
+        List<Long> work = new ArrayList<>();
+        AppUsers users = new AppUsers("a:$2b" + HASH + ":viewer,b:" + HASH10 + ":planner", (hash, guess) -> {
+            work.add(1L << Integer.parseInt(hash.substring(4, 6)));
+            return false;
+        });
+        for (String name : List.of("a", "b", "nobody")) {
+            work.clear();
+            assertThat(users.check(name, "falsch".toCharArray())).isEmpty();
+            assertThat(work.stream().mapToLong(Long::longValue).sum()).as(name).isEqualTo(1L << 10);
+        }
+    }
+
+    @Test
     void rejectsBadEntries() {
         assertThatThrownBy(() -> new AppUsers("a:pw:admin")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new AppUsers("a:planner")).isInstanceOf(IllegalArgumentException.class);

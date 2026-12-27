@@ -43,6 +43,9 @@ public class AppUsers {
     record User(String password, String role) {
     }
 
+    /** The most cost steps a cheaper hash is padded up by (2^10 checks). */
+    private static final int PAD_STEPS = 10;
+
     private final Map<String, User> users = new HashMap<>();
     /** The configured hash with the highest cost, verified for unknown users; null without users. */
     private String dummyHash;
@@ -103,6 +106,13 @@ public class AppUsers {
             return Optional.empty();
         }
         if (!hashCheck.matches(user.password(), password)) {
+            // a wrong password costs as much work as the check of an unknown name (the highest cost configured): a
+            // user with a cheaper hash does the rest again, so that the time does not tell who exists (a gap of more
+            // than PAD_STEPS cost steps is only closed that far; the start warns about such hashes)
+            int gap = Math.min(cost(dummyHash) - cost(user.password()), PAD_STEPS);
+            for (long i = 1; i < (1L << gap); i++) {
+                hashCheck.matches(user.password(), password);
+            }
             return Optional.empty();
         }
         return Optional.of(user.role());
