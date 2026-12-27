@@ -1,4 +1,14 @@
 {
+  "0.64.0": {
+    "de": [
+      "Sicherheit: Ein falsches Passwort kostet bei der Anmeldung für jeden Benutzer gleich viel Rechenarbeit, auch bei Hashes mit verschiedenen Kosten; so verraten die Antwortzeiten nicht mehr, welche Benutzernamen es gibt.",
+      "Neu: Der Haken Freiwillig bei einer Person. Freiwillige werden nie automatisch eingeteilt und haben kein Soll; Ruhezeiten und längster Dienst gelten weiter."
+    ],
+    "en": [
+      "Security: a wrong password costs the same work for every user at sign-in, also with hashes of different cost, so the response times no longer tell which user names exist.",
+      "New: the flag Volunteer on a person. Volunteers are never planned automatically and have no target; rest times and the longest duty still apply."
+    ]
+  },
   "0.63.0": {
     "de": [
       "Eine geladene Korrekturdatei gewinnt je Eintrag; was sie nicht nennt, bleibt. Unter Stammdaten → Bedarf steht der Weg, einen Bereich wieder aus der Quelle zu nehmen.",

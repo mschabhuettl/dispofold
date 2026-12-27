@@ -3,6 +3,35 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.64.0 (2026-12-27)
+
+**Sicherheit.** Bei der Anmeldung dauerte ein falsches Passwort für einen vorhandenen Benutzer kürzer als für einen
+unbekannten Namen, wenn der Hash dieses Benutzers in `APP_USERS` weniger Rechenaufwand (bcrypt-Kosten) hat als der
+teuerste dort eingetragene. Wer die Antwortzeiten maß, konnte so erkennen, welche Benutzernamen es gibt. Betroffen sind
+Installationen mit mehreren Benutzern, deren Hashes verschieden teuer sind; mit lauter gleich teuren Hashes bestand die
+Lücke nicht. Ein falsches Passwort kostet jetzt für jeden Benutzer und jeden unbekannten Namen gleich viel Rechenarbeit.
+Das Programm kann einen alten Hash nicht selbst neu berechnen, weil die Hashes in der Einstellung stehen: Wer auch den
+Aufwand der Prüfung des richtigen Passworts angleichen will, trägt neue Hashes mit den gleichen Kosten ein. Der Start
+warnt weiter vor Hashes mit zu niedrigen Kosten.
+
+**Freiwillige.** Bei einer Person gibt es den Haken **Freiwillig** (Stammdaten → Personen). Freiwillige bleiben im
+Datensatz, werden aber nie automatisch eingeteilt, auch nicht beim Lückenfüllen, und haben kein Soll, keine Obergrenze
+aus dem Soll und keine Wertung bei der gerechten Verteilung (auch nicht auf der Seite Fairness). Von Hand eingetragene
+oder festgesetzte Dienste bleiben und zählen für die Besetzung; Ruhezeiten und die längste Dienstlänge werden weiter
+geprüft und erscheinen als Verstoß. Das Stundenkonto wird beim Abschluss nicht fortgeschrieben. Bei „Wer kann
+einspringen?“ werden Freiwillige weiter angeboten. Der Haken bleibt bei jeder Übernahme, solange er von dem abweicht,
+was die letzte Übernahme brachte (Handänderung vor Quelle). In der Zuordnung der Einlese-Erweiterung gibt es die Liste
+**Gruppen der Freiwilligen**.
+
+**Übernehmen.** Die Vorschau nennt die Bereiche, deren Bedarf sich durch die Übernahme ändert. Ein unbekannter Bereich
+bei „Bedarf aus der Quelle“ wird mit einer Meldung abgelehnt, bevor etwas geändert wird. Die Anfragedatei der Erweiterung
+nennt die Optionen des Mindestbedarfs je Dienstplatz, das Vergleichsskript führt sie auf.
+
+**Snap.** Der Snap liegt jetzt im Kanal stable; die Installation in der Anleitung nennt keinen Kanal mehr.
+
+**Tests.** Der Test der Anmeldung zählt die Prüfungen des Hashes, statt Zeiten zu messen, und fällt nicht mehr sporadisch
+aus. Der Vergleich der Erweiterung mit dem Exportprogramm verträgt ein Ergebnis ohne Zuordnungsdatei.
+
 ## 0.63.0 (2026-12-25)
 
 **Korrekturdatei laden.** Eine geladene Korrekturdatei gewinnt je Eintrag: Was sie nennt, ersetzt den Eintrag der letzten
