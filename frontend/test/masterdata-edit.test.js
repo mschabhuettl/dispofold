@@ -195,3 +195,13 @@ test('the table shows the whole day protection with the default of the backend',
   assert.equal(shownWholeDay({ code: 'K', reducesTarget: true, sick: true }), false);
   assert.equal(shownWholeDay({ code: 'ER', reducesTarget: true, compensatoryRest: true, wholeDay: false }), false);
 });
+
+test('the flag volunteer is a checkbox: written only when set, or when the person had it', () => {
+  const values = toForm('people', person);
+  assert.equal(values.volunteer, false);
+  assert.equal('volunteer' in fromForm('people', values, person), false);
+  assert.equal(fromForm('people', { ...values, volunteer: true }, person).volunteer, true);
+  const flagged = { ...person, volunteer: true };
+  assert.equal(toForm('people', flagged).volunteer, true);
+  assert.equal(fromForm('people', { ...toForm('people', flagged), volunteer: false }, flagged).volunteer, false);
+});
