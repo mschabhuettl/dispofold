@@ -461,9 +461,11 @@ den Selbsttest; `snap-channel.sh` prüft die CI mit `test-snap-channel.sh`. Beim
 den Snap-Jobs beobachten. Scheitern sie, erscheint das Release trotzdem,
 ohne Snaps (siehe oben). Die Lücke steht auch am Anfang von [Release](#release).
 
-Seit 0.59.0 steht der Snap im Kanal `edge` des Stores, und `docs/snap.md`, `docs/betrieb.md` (Abschnitt „Linux: Snap“)
-und README nennen `sudo snap install dispofold --edge`. `stable` setzt man von Hand mit `snapcraft release dispofold
-<Revision> stable` nach einem Test auf einem echten System; danach die Doku von `--edge` auf den Namen allein ändern.
+Seit 0.59.0 steht der Snap im Kanal `edge` des Stores, seit 0.63.0 (Revisionen 9 und 10) auch in `stable`, und
+`docs/snap.md`, `docs/betrieb.md` (Abschnitt „Linux: Snap“) und README nennen `sudo snap install dispofold`. Jede neue
+Version kommt über die Veröffentlichung nach `edge`; `stable` setzt man von Hand mit `snapcraft release dispofold
+<Revision> stable` nach dem Selbsttest des Store-Snaps auf einem echten System (`scripts/desktop/selftest-package.sh
+/snap/bin/dispofold <Ordner im Home>` in einer Benutzersitzung, siehe das Skript).
 
 ## Flatpak-Repository
 

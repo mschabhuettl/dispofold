@@ -745,8 +745,8 @@ AlmaLinux und Rocky Linux 9 startet es nicht (dort das Flatpak nehmen).
 ### Linux: Snap
 
 - **Installieren:** `sudo snap install --dangerous ./dispofold_<version>_amd64.snap` (ARM: `_arm64.snap`), nach der
-  Prüfung mit `dispofold-<version>-snap-SHA256SUMS.txt`. Aus dem Snap Store: `sudo snap install dispofold --edge`
-  (ab 0.59.0, bisher nur im Kanal `edge`, `stable` folgt nach einem Test auf einem echten System). Die Basis
+  Prüfung mit `dispofold-<version>-snap-SHA256SUMS.txt`. Aus dem Snap Store: `sudo snap install dispofold`
+  (ab 0.59.0 im Kanal `edge`, seit 0.63.0 auch in `stable`). Die Basis
   `core24` und die Laufzeiten `gnome-46-2404`, `mesa-2404` und `gtk-common-themes` lädt snapd auch dann aus dem
   Store; ohne Netz siehe [Snap](snap.md#installieren).
 - **Oberfläche:** immer das Programmfenster, auch ohne Grafikbeschleunigung und mit `--browser`.
