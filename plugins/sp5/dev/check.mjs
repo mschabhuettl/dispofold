@@ -441,8 +441,8 @@ export default async function run({ base, browser, check, shots }) {
   await page.waitForFunction(() => document.querySelector('#take-over-result')?.textContent.includes('aus Dispofold übernommen'));
   check('the import keeps the changes', true);
   // a closed month of the run: the note with the next step, on Ausgeben → Monate
-  const shown = await api(page, 'GET', `/api/plans/${MONTH}`);
-  await api(page, 'POST', `/api/plans/${MONTH}/finalize`, undefined, { 'If-Match': shown.body?.plan?.updated ?? 'none' });
+  const planNow = await api(page, 'GET', `/api/plans/${MONTH}`);
+  await api(page, 'POST', `/api/plans/${MONTH}/finalize`, undefined, { 'If-Match': planNow.body?.plan?.updated ?? 'none' });
   await open(page, T, '#sp5-run-summary');
   await page.waitForSelector('#sp5-import-closed');
   check('a closed month of the run: the note says the next step', (await text(page, '#sp5-import-closed'))?.includes('Abgeschlossen: Jänner 2027')
