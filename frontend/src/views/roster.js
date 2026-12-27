@@ -769,10 +769,13 @@ export async function render(root, ctx, params = []) {
     timer = setTimeout(poll, 0);
   }
 
-  /** A pin change with the version of the plan shown; refused (the plan changed meanwhile), the page reads it again. */
+  /**
+   * A pin change with the version of the plan shown; refused (the plan changed or a run started meanwhile), the page
+   * reads the state again the way it does after a refused cell: resync also takes up a run that is on.
+   */
   async function pinned(action, message) {
     const plan = await guarded(action, message);
-    if (!plan) await reload();
+    if (!plan) await resync();
     return plan;
   }
 

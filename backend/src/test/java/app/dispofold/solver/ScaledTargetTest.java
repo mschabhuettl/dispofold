@@ -97,6 +97,42 @@ class ScaledTargetTest {
         assertThat(full.getScaledTargetMinutes()).isEqualTo(Math.round(9600 * 6960 / 14400.0));
     }
 
+    private static DutyCell duty(Staff who, boolean pinned) {
+        ShiftOption day = new ShiftOption("D", "AN", 7 * 60, 720, app.dispofold.model.ShiftCategory.DAY, false, false,
+                false);
+        DutyCell c = new DutyCell(who, MON, true, List.of(day));
+        c.setTimes(TimeLine.UTC);
+        c.setShift(day);
+        c.setPinned(pinned);
+        return c;
+    }
+
+    @Test
+    void aVolunteerBesideTheRegularPeopleSetInTheSameSeatCoversNothingMore() {
+        Staff full = staff("A", 9600);
+        Staff part = staff("B", 4800);
+        Staff regular = staff("R", 9600);
+        Staff volunteer = staff("V", 0);
+        volunteer.setVolunteer(true);
+        // one seat, a regular person set there for the 720 minutes and a volunteer as an extra: demand stays 7680
+        RosterBuilder.scaleTargets(List.of(full, part, regular, volunteer),
+                List.of(duty(regular, true), duty(volunteer, true)), List.of(segment(7680, 1)));
+        // the three regular people share the whole 7680 minutes, the volunteer's extra duty takes none of it
+        assertThat(full.getScaledTargetMinutes()).isEqualTo(Math.round(9600 * 7680 / 24000.0));
+    }
+
+    @Test
+    void aDutyOfAVolunteerCountsWhetherOrNotItIsPinned() {
+        Staff full = staff("A", 9600);
+        Staff part = staff("B", 4800);
+        Staff volunteer = staff("V", 0);
+        volunteer.setVolunteer(true);
+        // set by hand and released again: the volunteer's range is empty, so the duty stays in every run
+        RosterBuilder.scaleTargets(List.of(full, part, volunteer), List.of(duty(volunteer, false)),
+                List.of(segment(7680, 1)));
+        assertThat(full.getScaledTargetMinutes()).isEqualTo(Math.round(9600 * 6960 / 14400.0));
+    }
+
     @Test
     void demandAtCapacityChangesNothing() {
         Staff full = staff("A", 9600);
