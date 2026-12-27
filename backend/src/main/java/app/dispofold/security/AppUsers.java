@@ -54,6 +54,19 @@ public class AppUsers {
     }
 
     public AppUsers(String spec) {
+        this(spec, AppUsers::matches);
+    }
+
+    /** The check of one stored hash against a guess; the tests count the calls instead of timing them. */
+    @FunctionalInterface
+    interface HashCheck {
+        boolean matches(String stored, char[] guess);
+    }
+
+    private final HashCheck hashCheck;
+
+    AppUsers(String spec, HashCheck hashCheck) {
+        this.hashCheck = hashCheck;
         for (String entry : spec.split(",")) {
             entry = entry.trim();
             if (entry.isEmpty()) {
@@ -85,11 +98,11 @@ public class AppUsers {
         User user = users.get(username);
         if (user == null) {
             if (dummyHash != null) {
-                matches(dummyHash, password);
+                hashCheck.matches(dummyHash, password);
             }
             return Optional.empty();
         }
-        if (!matches(user.password(), password)) {
+        if (!hashCheck.matches(user.password(), password)) {
             return Optional.empty();
         }
         return Optional.of(user.role());
