@@ -493,6 +493,11 @@ class Sp5RunTest {
         other.set("ignoreAbsences", mapper.readTree("[\"X\", \"U\"]"));
         assertThat(post("zuordnung/codes", other).path("absenceTypes").get(0).path("result"))
                 .isEqualTo(mapper.readTree("{\"kind\":\"ignored\",\"index\":1}"));
+        // a group of volunteers is named by the group's own name, besides the rule that decides its areas
+        other.set("volunteerGroups", mapper.readTree("[\"Nichts\", \"Verwaltung\"]"));
+        codes = post("zuordnung/codes", other);
+        assertThat(group(codes, "Verwaltung").path("volunteer").asInt()).isEqualTo(1);
+        assertThat(group(codes, "Team Annahme").has("volunteer")).isFalse();
         // any JSON: nothing matches
         codes = post("zuordnung/codes", "[]");
         assertThat(codes.path("errors").size()).isEqualTo(1);

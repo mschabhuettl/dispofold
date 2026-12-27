@@ -700,9 +700,21 @@ final class Sp5Import {
         }
         Map<Object, List<Object>> member = new LinkedHashMap<>();
         Map<Object, Object> memberIds = new HashMap<>();
+        // a group of volunteers makes its subgroups volunteers too, as the areas, the ignoring and the exclusion are
+        // inherited
+        Set<Object> volunteerGroups = new HashSet<>();
+        for (Object gid : parent.keySet()) {
+            Set<Object> seen = new HashSet<>();
+            for (Object cur = gid; Py.truthy(cur) && seen.add(cur); cur = parent.getOrDefault(cur, 0L)) {
+                if (volunteerGroupIds.contains(cur)) {
+                    volunteerGroups.add(gid);
+                    break;
+                }
+            }
+        }
         volunteers = new HashSet<>();
         for (Map<String, Object> a : table("5GRASG", true, false)) {
-            if (volunteerGroupIds.contains(k(a.get("GROUPID")))) {
+            if (volunteerGroups.contains(k(a.get("GROUPID")))) {
                 volunteers.add(k(a.get("EMPLOYEEID")));
             }
             Object g = groups.getOrDefault(k(a.get("GROUPID")), "ignore");

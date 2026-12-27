@@ -135,6 +135,23 @@ public class Sp5ExportTest {
 
     @Test
     @SuppressWarnings("unchecked")
+    void aSubgroupOfAGroupOfVolunteersMarksItsMembersToo(@TempDir Path dir) throws Exception {
+        folder(dir);
+        // the members sit in a subgroup that has no rule of its own: it inherits the areas and the flag
+        groups(dir, row(1L, "Team Annahme", "TA", 0L), row(2L, "Verwaltung", "VW", 0L),
+                row(3L, "Annahme Nord", "AN", 1L));
+        TestTables.write(dir, "5GRASG", List.of(n("ID", 11), n("EMPLOYEEID", 11), n("GROUPID", 11)),
+                row(1L, 1L, 3L), row(2L, 2L, 1L), row(3L, 3L, 2L));
+        Map<String, Object> mapping = mapping();
+        mapping.put("volunteerGroups", List.of("Team Annahme"));
+        Sp5Export.Result r = Sp5Export.run(new Sp5Export.Request(dir, "2027-01", null, 1, null, null, "history", 1, 3,
+                3, mapping, null, true));
+        assertThat((List<Map<String, Object>>) r.dataset().get("people")).extracting(p -> p.get("volunteer"))
+                .containsExactly(true, true);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
     void theMaximumAtTheMinimumChangesOnlyTheMaximaOfTheDemand(@TempDir Path dir) throws Exception {
         folder(dir);
         Sp5Export.Request p90 = request(dir, null);

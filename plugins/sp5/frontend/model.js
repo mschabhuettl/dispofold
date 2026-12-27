@@ -520,6 +520,7 @@ export function hitsBySection(codes) {
       const section = SECTION[kind][x.result?.kind];
       if (section) add(section, x.result.index, kind === 'groups' ? x.name : x.code);
       if (kind === 'absenceTypes' && x.sick != null) add('sickAbsences', x.sick, x.code);
+      if (kind === 'groups' && x.volunteer != null) add('volunteerGroups', x.volunteer, x.name);
     }
   }
   return out;
