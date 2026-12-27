@@ -12,7 +12,7 @@ import { ID, TAKE_OVER, problem } from './shared.js';
 const CATEGORIES = ['EARLY', 'DAY', 'LATE', 'NIGHT'];
 const CATEGORY_KEY = { EARLY: 'early', DAY: 'day', LATE: 'late', NIGHT: 'night' };
 /** What each pattern list's "trifft" cell names when it matches nothing. */
-const NOTHING = { shifts: 'shift', ignoreShifts: 'shift', groups: 'group', ignoreGroups: 'group', excludeGroups: 'group',
+const NOTHING = { shifts: 'shift', ignoreShifts: 'shift', groups: 'group', ignoreGroups: 'group', excludeGroups: 'group', volunteerGroups: 'group',
   compensatoryRestAbsences: 'absence', ignoreAbsences: 'absence', sickAbsences: 'absence' };
 
 export async function render(root, ctx) {

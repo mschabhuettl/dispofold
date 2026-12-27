@@ -72,7 +72,8 @@ function startDays(rule, shift) {
  */
 function someoneFor(dataset, rule, date, absent, rules) {
   const starts = dataset.shifts.filter((s) => s.areaId === rule.areaId).flatMap((s) => startDays(rule, s).map((k) => [s, addDays(date, k)]));
-  return dataset.people.some((p) => (p.areaIds ?? []).includes(rule.areaId) && starts.some(([s, day]) => (!p.entryDate || p.entryDate <= day)
+  // a volunteer is never planned automatically: no one the rule can count on
+  return dataset.people.some((p) => !p.volunteer && (p.areaIds ?? []).includes(rule.areaId) && starts.some(([s, day]) => (!p.entryDate || p.entryDate <= day)
     && (!p.exitDate || p.exitDate >= day) && (!p.excludedFrom || p.excludedFrom > day) && !absent.has(`${p.id}|${day}`)
     && !(dataset.restrictions ?? []).some((r) => r.personId === p.id && r.kind === 'NEVER' && restrictionAppliesOn(r, day)
       && (r.shiftId ? r.shiftId === s.id : r.category === shiftCategory(s, rules)))));

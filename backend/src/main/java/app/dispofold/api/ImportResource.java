@@ -450,6 +450,11 @@ public class ImportResource {
         DatasetValidator.Result merged = kept == null || kept.changes().isEmpty() ? result
                 : validated(withOrders(carryStates(store.dataset().orElse(null),
                         Corrections.apply(kept.changes(), raw)), file));
+        // the flag volunteer set in Dispofold: on the master data only, the baseline keeps what the source brought
+        Dataset held = withVolunteerHeld(merged.dataset());
+        if (held != merged.dataset()) {
+            merged = validated(held);
+        }
         ImportSummary s = saveChecked(raw, merged, kept, applied, forClosed);
         if (forClosed.isEmpty()) {
             return s;
@@ -550,8 +555,9 @@ public class ImportResource {
         }
         Dataset master = master(d);
         Dataset baseline = master(raw);
+        // a flag volunteer kept from Dispofold is no change since the import: the next import asks nothing for it
         store.saveImport(master, MasterDataService.track(store.datasetState().ids(), master), baseline, applied,
-                master.equals(baseline));
+                master.equals(baseline) || withoutVolunteers(master).equals(withoutVolunteers(baseline)));
         for (Period p : d.periods()) {
             if (!plans.isClosed(p.month())) {
                 plans.savePeriod(p, null);
@@ -675,6 +681,8 @@ public class ImportResource {
         Set<String> shifts = list(raw.shifts()).stream().map(ShiftType::id).collect(Collectors.toSet());
         YearMonth firstPlanned = list(raw.periods()).stream().map(Period::month).min(YearMonth::compareTo)
                 .orElse(null);
+        Map<String, Boolean> sourceVolunteer = new HashMap<>();
+        store.baseline().ifPresent(b -> list(b.people()).forEach(p -> sourceVolunteer.put(p.id(), p.volunteer())));
         List<Person> people = new ArrayList<>(list(raw.people()));
         List<Restriction> restrictions = new ArrayList<>(list(raw.restrictions()));
         List<HistoryEntry> history = new ArrayList<>(list(raw.history()));
@@ -688,7 +696,9 @@ public class ImportResource {
                     list(p.areaIds()).stream().filter(areas::contains).toList(), p.hoursAccount(),
                     p.compRestBalance(), p.familyRules(), p.externalId(), p.entryDate(), p.exitDate(), mix,
                     before.getOrDefault(p.id(), p.excludedFrom() != null ? p.excludedFrom() : start), p.areaSources(),
-                    p.areaStates(), p.dutyHistory(), p.usualLengths(), p.areaPriority()));
+                    p.areaStates(), p.dutyHistory(), p.usualLengths(), p.areaPriority(),
+                    // the baseline keeps what the source brought last, so that a hand change stays one (withVolunteerHeld)
+                    sourceVolunteer.getOrDefault(p.id(), false)));
         }
         list(current.restrictions()).stream().filter(r -> ids.contains(r.personId())
                 && (r.shiftId() == null || shifts.contains(r.shiftId()))).forEach(restrictions::add);
@@ -753,6 +763,52 @@ public class ImportResource {
                 .toList();
         return new Dataset(raw.format(), raw.version(), raw.source(), raw.areas(), raw.shifts(), raw.demand(),
                 raw.holidays(), raw.absenceTypes(), people, raw.restrictions(), raw.history(), raw.periods());
+    }
+
+    /**
+     * The flag volunteer (Person#volunteer) set in Dispofold: a value that differs from the one the last import brought
+     * (the baseline) stays through every import, with or without keeping the changes, as long as the person stays;
+     * otherwise the value of this import counts. Only the master data get it: the baseline keeps what the source
+     * brought, so that the hand change stays one for the next import. Without a baseline every flag set counts as a
+     * change.
+     */
+    private Dataset withVolunteerHeld(Dataset merged) {
+        Dataset current = store.dataset().orElse(null);
+        if (current == null || merged.people() == null) {
+            return merged;
+        }
+        Dataset base = store.baseline().orElse(null);
+        Map<String, Boolean> was = new HashMap<>();
+        if (base != null) {
+            list(base.people()).forEach(p -> was.put(p.id(), p.volunteer()));
+        }
+        Map<String, Boolean> hand = new HashMap<>();
+        list(current.people()).forEach(p -> {
+            if (p.volunteer() != was.getOrDefault(p.id(), false)) {
+                hand.put(p.id(), p.volunteer());
+            }
+        });
+        if (hand.isEmpty()) {
+            return merged;
+        }
+        boolean[] changed = {false};
+        List<Person> people = merged.people().stream().map(p -> {
+            Boolean value = p == null ? null : hand.get(p.id());
+            if (value == null || value == p.volunteer()) {
+                return p;
+            }
+            changed[0] = true;
+            return p.withVolunteer(value);
+        }).toList();
+        return !changed[0] ? merged : new Dataset(merged.format(), merged.version(), merged.source(), merged.areas(),
+                merged.shifts(), merged.demand(), merged.holidays(), merged.absenceTypes(), people,
+                merged.restrictions(), merged.history(), merged.periods());
+    }
+
+    private static Dataset withoutVolunteers(Dataset d) {
+        return new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), d.demand(), d.holidays(),
+                d.absenceTypes(), list(d.people()).stream().map(p -> p.withVolunteer(false)).toList(),
+                d.restrictions(), d.history(), d.periods());
     }
 
     /**

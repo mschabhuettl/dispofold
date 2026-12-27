@@ -29,7 +29,7 @@ class ViewerFieldsTest {
     static final ObjectMapper MAPPER = new ObjectMapper();
 
     static final Set<String> PERSON_SHOWN = Set.of("id", "firstName", "lastName", "shortName", "weeklyHours",
-            "areaIds", "entryDate", "exitDate", "excludedFrom");
+            "areaIds", "entryDate", "exitDate", "excludedFrom", "volunteer");
     static final Set<String> PERSON_HIDDEN = Set.of("hoursAccount", "compRestBalance", "familyRules", "externalId",
             "shiftMix", "areaSources", "areaStates", "dutyHistory", "usualLengths", "areaPriority");
 

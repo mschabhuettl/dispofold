@@ -78,6 +78,7 @@ Unter **Person bearbeiten** steht alles zu einer Person in einem Formular. Geän
 | Externe Id | die Kennung im Quellsystem, zum Beispiel die Personalnummer | selten; das Exportprogramm braucht sie |
 | Eintritt, Austritt | erster und letzter Tag der Beschäftigung; davor und danach keine Dienste, das Soll zählt nur dazwischen. Leer: unbegrenzt. | bei Eintritt, Austritt oder einer Karenz über Monate |
 | Bereiche | je Bereich **planbar**, **nur von Hand**, **nie** oder **nicht dabei** (siehe unten); ohne Bereich wird sie nie eingeplant | wenn jemand neu eingeschult ist oder einen Bereich nicht mehr macht |
+| Freiwillig | Häkchen (ab 0.64.0, siehe [unten](#freiwillige)); die Person wird nie automatisch eingeteilt und hat kein Soll | bei Personen, die nur nach eigener Zusage Dienste machen |
 | Übliche Dienstlänge | je Längenklasse ein Häkchen (siehe unten); leer: aus der Historie | wenn jemand fest bestimmte Längen arbeitet, etwa nur 12 Stunden |
 
 Über den Feldern steht die Id der Person. Neue Personen bekommen ihre Id vom Programm.
@@ -119,6 +120,20 @@ Feld je Schichtart und je Bereich der Person.
 - Für Personen mit Anteilen je Bereich gilt die Abwechslung der Bereiche nicht.
 - **Wann ändern:** wenn sich jemand dauerhaft anders einteilen lässt, etwa nach einer Vereinbarung über weniger
   Nachtdienste. Für einzelne Tage sind Wünsche oder Vorgaben der richtige Weg.
+
+### Freiwillige
+
+Mit dem Häkchen **Freiwillig** (ab 0.64.0) bleibt eine Person im Datensatz, wird aber nie automatisch eingeteilt:
+
+- Die Planung wählt für sie keinen Dienst, auch nicht beim Lückenfüllen. Von Hand eingetragene oder festgesetzte
+  Dienste bleiben und zählen für die Besetzung. In **Wer kann einspringen?** wird sie weiter angeboten.
+- Sie hat kein Soll, keine Obergrenze aus dem Soll (Monat, Wochenschnitt) und keine Wertung bei der gerechten
+  Verteilung. Das Stundenkonto wird beim Abschluss nicht fortgeschrieben.
+- Ruhezeiten und die längste Dienstlänge gelten weiter: Ein Dienst von Hand, der sie verletzt, erscheint als
+  Verstoß im Plan.
+- Der Haken bleibt bei jedem Import erhalten, solange er von dem abweicht, was der letzte Import brachte; sonst
+  gilt der Wert des neuen Imports. In der Liste steht ein Hinweis **Freiwillig** neben dem Namen, und die Suche
+  findet das Wort.
 
 ### Übliche Dienstlänge
 

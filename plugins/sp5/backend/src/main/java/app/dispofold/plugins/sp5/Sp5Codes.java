@@ -79,6 +79,10 @@ final class Sp5Codes {
             group.put("name", name);
             group.put("members", members.getOrDefault(Py.key(g.get("ID")), Set.of()).size());
             group.put("result", result);
+            int volunteer = first(list(m, "volunteerGroups"), name);
+            if (volunteer >= 0) {
+                group.put("volunteer", volunteer); // the volunteerGroups pattern that meets it (besides its rule)
+            }
             groups.add(group);
         }
         inherit(folder, groups);

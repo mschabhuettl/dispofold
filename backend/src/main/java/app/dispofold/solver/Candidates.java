@@ -52,15 +52,22 @@ final class Candidates {
                         .toList();
                 List<ShiftOption> allowed = new ArrayList<>(c.getOptions().stream()
                         .filter(o -> !o.isCompRest() && areaId.equals(o.getAreaId())).toList());
-                if (requested.isEmpty() && allowed.isEmpty()) {
+                // a volunteer's value range is empty (never planned automatically): every shift of the area that is
+                // not forbidden for the person on this day can be set by hand
+                List<ShiftOption> byHand = !staff.isVolunteer() || !staff.getAreaIds().contains(areaId) ? List.of()
+                        : roster.getShiftOptions().stream().filter(o -> !o.isCompRest() && areaId.equals(o.getAreaId())
+                                && !c.getNever().contains(o.getId()) && !requested.contains(o)).toList();
+                if (requested.isEmpty() && allowed.isEmpty() && byHand.isEmpty()) {
                     continue;
                 }
                 allowed.addAll(requested);
+                allowed.addAll(byHand);
                 // The shifts on request are not in the cell's value range (the solver must not choose them): add
                 // them for the check, with their real times on days with a change of the clock.
                 List<ShiftOption> range = c.getOptions();
                 List<ShiftOption> widened = new ArrayList<>(range);
                 widened.addAll(requested);
+                widened.addAll(byHand);
                 c.setOptions(widened);
                 c.setTimes(timeLine);
                 try {

@@ -99,7 +99,8 @@ export function spread(values) {
 export function fairnessRows(statsList, people) {
   const byId = new Map(people.map((p) => [p.id, p]));
   return statsList
-    .filter((s) => byId.has(s.personId))
+    // a volunteer has no target and is never planned automatically: no place in the comparison
+    .filter((s) => byId.has(s.personId) && !byId.get(s.personId).volunteer)
     .map((stats) => {
       const person = byId.get(stats.personId);
       const values = {};

@@ -233,6 +233,18 @@ def main(argv: list[str] | None = None) -> int:
             (work / "mapping.json").write_text(json.dumps(mapping, ensure_ascii=False), encoding="utf-8")
             lines.append("Nachtschichten nicht automatisch fair verteilt: für sp5_export.py hat jede Schichtregel ohne "
                          "Angabe „unpopular: false“")
+        mapping = json.loads((work / "mapping.json").read_text(encoding="utf-8"))
+        if mapping.get("volunteerGroups"):
+            # since 0.64.0 (Dispofold only): groups of volunteers mark their members; sp5_export.py does not know the
+            # list nor the field, so both are taken out for the comparison
+            raw = (work / "dataset.json").read_bytes()
+            field = rb'\n   "volunteer": true,(?=\n)'
+            people = len(re.findall(field, raw))
+            (work / "dataset.json").write_bytes(re.sub(field, b"", raw))
+            del mapping["volunteerGroups"]
+            (work / "mapping.json").write_text(json.dumps(mapping, ensure_ascii=False), encoding="utf-8")
+            lines.append(f"Freiwillige: {people} Personen aus den Gruppen der Freiwilligen; für den Vergleich aus dem "
+                         "Ergebnis von Dispofold und der Zuordnung entfernt")
         if request.get("areaSource", "groups") != "groups":
             # since 0.25.0: areas from history (Dispofold only); sp5_export.py computes the areas from the groups, so
             # people's areas and restrictions differ by design. The counts say what Dispofold did.

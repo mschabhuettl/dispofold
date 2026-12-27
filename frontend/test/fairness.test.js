@@ -168,3 +168,9 @@ test('Fällt auf: the reasons the data give (Vorgaben, pinned duties, wishes, ne
     ['1 Dienst davon als Vorgabe oder fixiert']);
   assert.equal(t('fairness.standout.reasons', { list: 'a; b' }), 'Möglicher Grund: a; b.');
 });
+
+test('a volunteer has no place in the comparison of the people', () => {
+  const people = [{ id: 'A', firstName: 'A', lastName: 'a' }, { id: 'V', firstName: 'V', lastName: 'v', volunteer: true }];
+  const rows = fairnessRows([{ personId: 'A', nights: 1 }, { personId: 'V', nights: 9 }], people);
+  assert.deepEqual(rows.map((r) => r.person.id), ['A']);
+});

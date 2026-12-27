@@ -145,6 +145,10 @@
           "items": { "enum": [0, 8, 10, 12] },
           "uniqueItems": true
         },
+        "volunteer": {
+          "description": "A volunteer, set in Dispofold or by an import's mapping: stays in the data, is never planned automatically, has no hours target; duties set by hand count to the staffing, rest times and the longest duty are still checked. Absent means false.",
+          "type": "boolean"
+        },
         "areaPriority": {
           "description": "The person's place in the order of an area per area id, set in Dispofold: 1 is planned first, the same number is one group.",
           "type": ["object", "null"],

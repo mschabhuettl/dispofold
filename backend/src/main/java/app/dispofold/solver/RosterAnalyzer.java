@@ -311,8 +311,10 @@ public final class RosterAnalyzer {
         Person person = input.dataset().people().stream().filter(p -> p.id().equals(personId)).findFirst()
                 .orElseThrow();
         List<HistoryEntry> history = input.dataset().history() == null ? List.of() : input.dataset().history();
-        AccountGoal goal = AccountGoal.of(rules, month, person, history,
-                staff.getCreditMinutes() * RosterBuilder.workdays(month, withoutTarget, person));
+        AccountGoal goal = person.volunteer()
+                ? new AccountGoal(RosterBuilder.accountBefore(month, person, history), 0, 0, 0, 0)
+                : AccountGoal.of(rules, month, person, history,
+                        staff.getCreditMinutes() * RosterBuilder.workdays(month, withoutTarget, person));
         double accountBefore = goal.accountBefore();
         Double closed = AccountGoal.closedBalance(rules, month, person, history);
 
@@ -425,7 +427,8 @@ public final class RosterAnalyzer {
         Double nightMean = nightLoads.isEmpty() ? null
                 : round(nightLoads.values().stream().mapToDouble(Double::doubleValue).average().orElse(0));
         return new PersonStats(personId, round(target), round(credited), round(planned), accountBefore,
-                round(accountBefore + planned + credited - target - charged), duties, nights, weekendsWorked.size(),
+                person.volunteer() ? round(accountBefore)
+                        : round(accountBefore + planned + credited - target - charged), duties, nights, weekendsWorked.size(),
                 weekendsOff, holidayDuties, unpopular, wishes, wishesMet, compRestPlanned, compRestEarned,
                 balance - compRestPlanned + compRestEarned, singleDays, h.nights(), h.weekends(), h.holidays(),
                 h.unpopular(), h.wishes(), h.wishesMet(), available, round(charged), round(average), a.complete(),

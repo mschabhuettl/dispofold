@@ -244,10 +244,15 @@ public final class RosterBuilder {
         return (int) Math.round(Math.min(hours, Rules.MAX_HOURS) * 60);
     }
 
+    /** The month limit of a volunteer: none (no target to derive it from). */
+    private static final int NO_MONTH_LIMIT = 10_000_000;
+
     private Staff staff(Person p, List<HistoryEntry> history, int wishCount, int compRestBalance, int available,
             Map<String, Integer> previousCounts) {
-        int credit = (int) Math.round(p.weeklyHours() / 5 * 60);
-        AccountGoal goal = AccountGoal.of(rules, month, p, history, credit * workdays(p));
+        // a volunteer has no target: no credit of absences, no goal, no limit of the month derived from it
+        int credit = p.volunteer() ? 0 : (int) Math.round(p.weeklyHours() / 5 * 60);
+        AccountGoal goal = p.volunteer() ? new AccountGoal(RosterBuilder.accountBefore(month, p, history), 0,
+                NO_MONTH_LIMIT, 0, 0) : AccountGoal.of(rules, month, p, history, credit * workdays(p));
         int target = goal.goalMinutes();
         Staff.Limits limits = new Staff.Limits(
                 minutes(rules.minDailyRestHours() >= Rules.MIN_DAILY_REST_HOURS ? rules.minDailyRestHours()
@@ -266,10 +271,12 @@ public final class RosterBuilder {
                 unpopular |= o.isUnpopular();
             }
         }
-        Staff.Fairness fairness = Staff.Fairness.of(p.weeklyHours(),
+        Staff.Fairness fairness = p.volunteer() ? Staff.Fairness.NONE : Staff.Fairness.of(p.weeklyHours(),
                 available == 0 ? 0 : available + h.months() * MONTH_DAYS, nights, unpopular);
-        Staff staff = new Staff(p.id(), p.weeklyHours(), Set.copyOf(list(p.areaIds())), credit, target,
-                compRestBalance, limits, h, wishCount, fairness, average(p, history), previousCounts);
+        Staff staff = new Staff(p.id(), p.volunteer() ? 0 : p.weeklyHours(), Set.copyOf(list(p.areaIds())), credit,
+                target, compRestBalance, limits, h, wishCount, fairness, average(p, history),
+                previousCounts);
+        staff.setVolunteer(p.volunteer());
         return staff;
     }
 
@@ -532,7 +539,7 @@ public final class RosterBuilder {
         long minutes = 0;
         int found = 0;
         double weeks = month.lengthOfMonth() / 7.0;
-        double allowed = ownLimit(p.weeklyHours()) * weeks;
+        double allowed = ownLimit(p.volunteer() ? 0 : p.weeklyHours()) * weeks;
         for (HistoryEntry e : history) {
             YearMonth m = YearMonth.parse(e.month());
             if (m.isBefore(month) && !m.isBefore(first)) {
@@ -540,7 +547,7 @@ public final class RosterBuilder {
                 minutes += Math.round(e.hours() * 60);
                 found++;
                 weeks += w;
-                allowed += ownLimit(e.weeklyHours() != null ? e.weeklyHours() : p.weeklyHours()) * w;
+                allowed += ownLimit(p.volunteer() ? 0 : e.weeklyHours() != null ? e.weeklyHours() : p.weeklyHours()) * w;
             }
         }
         boolean complete = halfYear ? found >= months : months > 0 && found >= months;
@@ -682,12 +689,18 @@ public final class RosterBuilder {
                     range.add(o);
                 }
             }
+            // a volunteer is never planned automatically: duties come only by hand or fixed
+            if (p.volunteer()) {
+                range.clear();
+            }
             // nor one that reaches into a day protected as a whole calendar day
             boolean nextDayProtected = nextDayProtected(p, d, around, absenceTypes);
             if (nextDayProtected) {
                 range.removeIf(o -> o.getStartMinute() + o.getDurationMinutes() > 24 * 60);
             }
-            if (s.getCompRestBalance() > 0) {
+            // (not for a volunteer: the solver chooses nothing for one; a rest day set by hand is checked against
+            // the real balance)
+            if (s.getCompRestBalance() > 0 && !p.volunteer()) {
                 range.add(compRest);
             }
             DutyCell c = new DutyCell(s, d, true, range);

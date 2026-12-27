@@ -48,6 +48,8 @@ Abwesenheit die Ersatzruhe ist. Dieselben Sätze stehen auf der Seite über jede
   angekreuzten Bereiche. Sammelgruppen, in denen fast alle sind, werden ignoriert.
 - **Ignorierte Gruppen** geben keine Bereiche; **Ausgeschlossene Gruppen**: ihre Personen übernimmt Dispofold
   nicht.
+- **Gruppen der Freiwilligen** (ab 0.64.0): Personen in einer Gruppe, deren Name passt, übernimmt Dispofold mit dem
+  Haken **Freiwillig** (nie automatisch eingeteilt, kein Soll), auch die Personen ihrer Untergruppen. Die Bereiche kommen weiter aus den Gruppenregeln.
 - **Ersatzruhe** und **Ignorierte Abwesenheiten:** Codes von Abwesenheitsarten.
 - **Krankmeldung:** Code der Abwesenheitsart für Krankmeldungen; die erste übernommene Art, die passt, ist in
   Dispofold markiert. Ohne den Schlüssel `sickAbsences` in der Zuordnung (eine neue Zuordnung hat ihn nicht) gilt

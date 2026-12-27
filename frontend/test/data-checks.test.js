@@ -256,3 +256,11 @@ test('demand nobody can be planned for: a night shift into the morning counts on
   d.restrictions = [{ personId: 'P1', shiftId: 'N', weekday: 7, kind: 'NEVER' }];
   assert.equal(demandFindings(d).length, 1);
 });
+
+test('a volunteer is never planned automatically, so a rule only they could cover has no one', () => {
+  const d = demandBase();
+  d.people = [person('V', ['A'], { volunteer: true })];
+  assert.equal(demandFindings(d).length, 1);
+  d.people.push(person('P', ['A']));
+  assert.equal(demandFindings(d).length, 0);
+});

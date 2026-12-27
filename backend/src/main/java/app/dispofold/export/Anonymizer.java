@@ -88,7 +88,7 @@ public final class Anonymizer {
                     list(p.familyRules()).stream().map(f -> new FamilyRule(f.weekdays(), f.latestEnd(),
                             f.earliestStart(), f.noNights(), null)).toList(),
                     id, p.entryDate(), p.exitDate(), p.shiftMix(), p.excludedFrom(), null, null, p.dutyHistory(),
-                    p.usualLengths());
+                    p.usualLengths(), null, p.volunteer());
         }).toList();
         Dataset dataset = new Dataset(d.format(), d.version(), SOURCE,
                 list(d.areas()).stream().map(a -> new Area(a.id(), a.id(), a.color())).toList(),
