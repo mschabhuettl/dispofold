@@ -147,6 +147,8 @@ final class Sp5Import {
     final Map<String, Map<String, String>> areaSources = new LinkedHashMap<>();
     /** Counts of the areas for the result file: from groups, from history, reserve, people without history. */
     final Map<String, Integer> areaCounts = new LinkedHashMap<>();
+    /** The employees in a group of volunteers (mapping "volunteerGroups"). */
+    Set<Object> volunteers = new HashSet<>();
     final Map<Object, Map<String, Set<String>>> groupNamesOf = new HashMap<>(); // employee key -> area -> groups
     final Map<String, Set<String>> reserve = new LinkedHashMap<>(); // person -> group areas kept as a reserve
     final Path folder;
@@ -650,11 +652,16 @@ final class Sp5Import {
         List<Map<String, Object>> unmapped = new ArrayList<>();
         List<Object> exclude = patterns("excludeGroups");
         List<Object> ignore = patterns("ignoreGroups");
+        List<Object> volunteerPatterns = patterns("volunteerGroups");
+        Set<Object> volunteerGroupIds = new HashSet<>();
         Map<Object, String> groupName = new HashMap<>();
         for (Map<String, Object> g : table("5GROUP", true, false)) {
             String name = text(g.get("NAME"));
             Object gid = k(g.get("ID"));
             groupName.putIfAbsent(gid, name);
+            if (any(volunteerPatterns, name)) {
+                volunteerGroupIds.add(gid);
+            }
             parent.put(gid, k(Py.truthy(g.get("SUPERID")) ? g.get("SUPERID") : 0L));
             Map<String, Object> rule;
             if (any(exclude, name)) {
@@ -693,7 +700,11 @@ final class Sp5Import {
         }
         Map<Object, List<Object>> member = new LinkedHashMap<>();
         Map<Object, Object> memberIds = new HashMap<>();
+        volunteers = new HashSet<>();
         for (Map<String, Object> a : table("5GRASG", true, false)) {
+            if (volunteerGroupIds.contains(k(a.get("GROUPID")))) {
+                volunteers.add(k(a.get("EMPLOYEEID")));
+            }
             Object g = groups.getOrDefault(k(a.get("GROUPID")), "ignore");
             if (!"ignore".equals(g)) {
                 member.computeIfAbsent(k(a.get("EMPLOYEEID")), x -> new ArrayList<>()).add(g);
@@ -789,6 +800,9 @@ final class Sp5Import {
         p.put("hoursAccount", 0.0);
         p.put("compRestBalance", 0L);
         p.put("familyRules", new ArrayList<>());
+        if (volunteers.contains(k(eid))) {
+            p.put("volunteer", true);
+        }
         p.put("externalId", Py.str(eid));
         p.put("entryDate", start != null ? start.toString() : null);
         p.put("exitDate", end != null ? end.toString() : null);

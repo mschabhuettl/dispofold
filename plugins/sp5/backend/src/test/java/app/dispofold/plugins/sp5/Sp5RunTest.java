@@ -364,6 +364,35 @@ class Sp5RunTest {
     }
 
     @Test
+    void aGroupOfVolunteersMarksItsMembers() throws Exception {
+        long without = volunteers(Sp5ExportTest.MAPPING);
+        assertThat(without).isZero();
+        ObjectNode marked = (ObjectNode) mapper.readTree(Sp5ExportTest.MAPPING);
+        marked.set("volunteerGroups", mapper.readTree("[\"Team Annahme\"]"));
+        long some = volunteers(mapper.writeValueAsString(marked));
+        assertThat(some).isPositive();
+        // a pattern that matches no group marks nobody
+        marked.set("volunteerGroups", mapper.readTree("[\"Keine Gruppe\"]"));
+        assertThat(volunteers(mapper.writeValueAsString(marked))).isZero();
+    }
+
+    private long volunteers(String mapping) throws Exception {
+        ObjectNode s = mapper.createObjectNode();
+        s.put("root", Sp5Profile.ROOT.toString());
+        s.put("path", "lauf");
+        s.set("mapping", mapper.readTree(mapping));
+        s.putObject("options").put("historyMonths", 1).put("mixMinDuties", 1);
+        store.savePluginSettings(Sp5Plugin.ID, 1, mapper.writeValueAsString(s));
+        Map<String, byte[]> zip = Sp5PluginTest.unzip(json().body(RUN).post("/api/plugins/sp5/ergebnis").then()
+                .statusCode(200).extract().asByteArray());
+        long count = 0;
+        for (JsonNode person : mapper.readTree(zip.get("dataset.json")).path("people")) {
+            count += person.path("volunteer").asBoolean() ? 1 : 0;
+        }
+        return count;
+    }
+
+    @Test
     void aTooCostlyPatternIsAnErrorOfTheMappingPages() throws Exception {
         // twenty .* before an x: over the step budget on a group name of twelve characters
         ObjectNode costly = (ObjectNode) mapper.readTree(Sp5ExportTest.MAPPING);
