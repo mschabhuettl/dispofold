@@ -486,9 +486,11 @@ Wiederherstellen:
   sie über 2^53 − 1, ist es `409` `data.revisionLimit`, bevor sich etwas ändert, auch ohne Sicherung vorher. Eine Seite, die vor dem Wiederherstellen geöffnet war, bekommt beim
   Speichern mit `If-Match` `409`. Ausgenommen ist nur, was weder vorher noch in der Sicherung gespeichert war
   (Revision 0): Dort ersetzt das Speichern nichts Wiederhergestelltes.
-  Änderungen am Plan (Tauschen, Fixieren) tragen keine Revision und prüfen das nicht; eine Abwesenheit im Plan
-  prüft die Revision des Monats. Die Seite,
-  die wiederhergestellt hat, lädt neu.
+  Fixieren und Fixierungen lösen (`pin`, `unpin`) prüfen seit 0.65.0 die Revision des Monats; Zellen setzen und
+  Tauschen tragen keine Revision und prüfen das nicht; eine Abwesenheit im Plan prüft die Revision des Monats. Die
+  Revision des Monats ändert sich nur durch Eingaben und Wiederherstellen, nicht durch Änderungen am Plan: Ein
+  anderes Fenster, das den Plan geändert hat, hält ein Fixieren oder Lösen nicht auf. Ein Monat ohne gespeicherte
+  Eingaben hat Revision 0 auch nach einer Wiederherstellung. Die Seite, die wiederhergestellt hat, lädt neu.
 - Pläne, die in der Sicherung gerade berechnet wurden, sind danach angehalten (wie nach einem Neustart).
 - Vorher werden die bisherigen Daten als Sicherung mit demselben Passwort in den Datenordner geschrieben
   (`dispofold.backup.auto-dir`, im Desktop-Programm `daten/vollsicherungen/`), Name
