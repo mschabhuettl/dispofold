@@ -159,10 +159,18 @@ class Sp5RunTest {
         assertThat(comparison("[\"--history-months\", \"1\"]")).contains(line);
         // the demand taken from SP5 itself has no such minimum: no such line
         assertThat(comparison("[\"--demand\", \"sp5\"]")).doesNotContain("Mindestbedarf aus der Historie");
+        // groups of volunteers: the flag and the list are taken out for the Python export, which knows neither
+        String printed = comparison("[]", Map.of("mapping.json", "{\"volunteerGroups\": [\"Team\"]}", "dataset.json",
+                "{\n \"people\": [\n  {\n   \"id\": \"E1\",\n   \"volunteer\": true,\n   \"externalId\": \"1\"\n  }\n ]\n}\n"));
+        assertThat(printed).contains("Freiwillige: 1 Personen aus den Gruppen der Freiwilligen");
     }
 
     /** What the comparison script prints for a result with these arguments, against an export program that fails. */
     private String comparison(String args) throws Exception {
+        return comparison(args, Map.of());
+    }
+
+    private String comparison(String args, Map<String, String> files) throws Exception {
         java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("vergleich");
         java.nio.file.Path export = java.nio.file.Files.createDirectory(dir.resolve("export"));
         // an export program that ends at once: the lines before it are what is looked at
@@ -173,6 +181,11 @@ class Sp5RunTest {
             out.write(("{\"args\": " + args + ", \"wholeMinimum\": true, \"nightMinima\": true}")
                     .getBytes(StandardCharsets.UTF_8));
             out.closeEntry();
+            for (Map.Entry<String, String> file : files.entrySet()) {
+                out.putNextEntry(new java.util.zip.ZipEntry(file.getKey()));
+                out.write(file.getValue().getBytes(StandardCharsets.UTF_8));
+                out.closeEntry();
+            }
         }
         java.nio.file.Path script = java.nio.file.Path.of("../plugins/sp5/tools/sp5-vergleich.py").toAbsolutePath().normalize();
         Process p = new ProcessBuilder("python3", "-X", "utf8", script.toString(), "--ergebnis", zip.toString(),
