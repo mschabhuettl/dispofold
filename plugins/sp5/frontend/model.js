@@ -53,12 +53,18 @@ export function noDemandWhy(options) {
   return options.demand === 'sp5' ? t('plugin.sp5.noDemand.why.sp5') : t('plugin.sp5.noDemand.why.history', { months: options.historyMonths });
 }
 
+/** The previousMonth of a run unless that month is planned or closed in Dispofold itself: there it is not missing. */
+const previousMonthOpen = (run, known) => {
+  const p = run?.previousMonth;
+  return p && !dispofoldPlanned(known).includes(p.month) ? p : null;
+};
+
 /**
  * The month before the first planning month when the folder has (almost) no duties in it (previousMonth of the run):
  * not planned there yet, with the month to choose where it can be chosen (choosable); null otherwise.
  */
 export function previousMonthText(run, known = [], today = null) {
-  const p = run?.previousMonth;
+  const p = previousMonthOpen(run, known);
   if (!p) return null;
   const text = t('plugin.sp5.previousMonth', { month: monthLabel(p.month), duties: p.duties, median: p.median });
   return choosable(p.suggested, today, known) ? `${text} ${t('plugin.sp5.previousMonth.suggested', { suggested: monthLabel(p.suggested) })}` : text;
@@ -191,15 +197,15 @@ export const blockerItems = (report, run) => firstItems(report, run).filter(isBl
 
 /**
  * The verdict at the top of a run's result: fine (nothing to look at, the month before the first planning month
- * planned in the folder) or the first things to look at without the blockers (those the guided flow lists at its tick
+ * planned in the folder or in Dispofold) or the first things to look at without the blockers (those the guided flow lists at its tick
  * "Trotzdem weiter"), each with the count of warnings to check; null when it says nothing.
  */
-export function verdictOf(report, run) {
+export function verdictOf(report, run, known = []) {
   const all = firstItems(report, run);
   const items = all.filter((i) => !isBlocker(i));
   // only what is to check counts: the information about the run asks nothing
   const warned = splitWarnings(report.warnings).check.length;
-  if (!all.length && !run?.previousMonth) return { kind: 'fine', items: [], warned };
+  if (!all.length && !previousMonthOpen(run, known)) return { kind: 'fine', items: [], warned };
   return items.length ? { kind: 'first', items, warned } : null;
 }
 

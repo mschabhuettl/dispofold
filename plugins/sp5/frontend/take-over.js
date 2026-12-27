@@ -471,7 +471,7 @@ function renderResult(root, ctx, next) {
       // the month before not planned in the folder yet: first, it explains what follows
       before ? h('div.alert', { id: 'sp5-previous-month', role: 'note' }, h('p', {}, before),
         h('p', {}, h('a', { href: stepHref('monat') }, t('plugin.sp5.previousMonth.toMonth')))) : '',
-      reportData ? report.verdict(reportData, r) : '',
+      reportData ? report.verdict(reportData, r, knownMonths) : '',
       noDemand ? noDemandNote(noDemand, r) : '',
       h('p', {}, h('strong', {}, t('plugin.sp5.run.done', { time: timeOf(r) })), ' ', t('plugin.sp5.run.months', { months: r.months.map(monthLabel).join(', ') })),
       h('div.kpis', {}, COUNTS.map((k) => h('div.kpi', { 'data-count': k }, h('div.label', {}, t(`plugin.sp5.count.${k}`)),

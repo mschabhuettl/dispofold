@@ -468,6 +468,13 @@ test('the verdict of a run: "in Ordnung" only without anything to look at and wi
   const run = { counts: { areas: 2 } };
   assert.deepEqual(m.verdictOf(empty, run), { kind: 'fine', items: [], warned: 0 });
   assert.equal(m.verdictOf(empty, { ...run, previousMonth: { month: '2027-01', duties: 3, median: 800, suggested: '2026-12' } }), null);
+  // the month before planned or closed in Dispofold: not missing, it counts like one planned in the folder
+  const gap = { ...run, previousMonth: { month: '2027-01', duties: 3, median: 800, suggested: '2026-12' } };
+  assert.deepEqual(m.verdictOf(empty, gap, [{ month: '2027-01', status: 'SOLVED' }]), { kind: 'fine', items: [], warned: 0 });
+  assert.deepEqual(m.verdictOf(empty, gap, [{ month: '2027-01', status: 'CLOSED' }]).kind, 'fine');
+  assert.equal(m.verdictOf(empty, gap, [{ month: '2027-01', status: 'EMPTY' }]), null);
+  assert.equal(m.verdictOf(empty, gap, [{ month: '2026-12', status: 'SOLVED' }]), null);
+  assert.equal(m.previousMonthText(gap, [{ month: '2027-01', status: 'SOLVED' }], '2026-12'), null);
   // a blocker alone: listed at the tick "Trotzdem weiter", so neither fine nor a list here
   const blocked = { ...empty, areasWithoutDemand: [{ areaId: 'AN', name: 'Annahme', duties: 0 }] };
   const options = { request: { options: { demand: 'history', historyMonths: 12 } } };

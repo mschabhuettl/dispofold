@@ -10,11 +10,11 @@ import { ID, noRun, orNoRun } from './shared.js';
 /**
  * In plain words, for the top of a run's result: whether the run looks fine and what else to look at first
  * (firstItems without the blockers: those the guided flow lists at its tick "Trotzdem weiter"); with blockers, or with
- * the month before the first planning month not planned (its own note stands above), it is never "in Ordnung", and
+ * the month before the first planning month planned neither in the folder nor in Dispofold (its own note stands above), it is never "in Ordnung", and
  * without anything else it says nothing.
  */
-export function verdict(report, run) {
-  const v = verdictOf(report, run);
+export function verdict(report, run, known = []) {
+  const v = verdictOf(report, run, known);
   if (!v) return '';
   const { items, warned } = v;
   if (v.kind === 'fine') {
