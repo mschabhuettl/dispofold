@@ -1191,10 +1191,11 @@ public class PlanService {
      * Pins every cell of the month that holds a duty or compensatory rest, so that the next solve keeps them; free
      * days stay open, so a gap can still be filled there (by the solver or a person asked on request).
      */
-    public Plan pin(YearMonth month) {
+    public Plan pin(YearMonth month, long expectedRevision) {
         synchronized (lock(month)) {
             requireOpen(month);
             requireNotSolving(month);
+            requireRevision(month, expectedRevision);
             Plan p = plan(month);
             List<PlanAssignment> cells = p.assignments().stream()
                     .map(a -> !a.pinned() && (a.shiftId() != null || a.compRest())
@@ -1209,11 +1210,22 @@ public class PlanService {
         }
     }
 
+    /** 409 {@code period.conflict} unless the month is at the revision the change is based on. */
+    private void requireRevision(YearMonth month, long expected) {
+        long stored = store.storedPeriod(month).map(Store.StoredPeriod::revision).orElse(0L);
+        if (stored != expected) {
+            throw ApiErrors.error(Status.CONFLICT, "period.conflict",
+                    params("month", month.toString(), "revision", stored),
+                    "Der Planungsmonat wurde inzwischen geändert, bitte neu laden");
+        }
+    }
+
     /** Releases all pins except those that come from {@link Period#fixed()}. */
-    public Plan unpin(YearMonth month) {
+    public Plan unpin(YearMonth month, long expectedRevision) {
         synchronized (lock(month)) {
             requireOpen(month);
             requireNotSolving(month);
+            requireRevision(month, expectedRevision);
             Set<String> fixed = period(month).fixed().stream().map(f -> f.personId() + "/" + f.date())
                     .collect(Collectors.toSet());
             Plan p = plan(month);

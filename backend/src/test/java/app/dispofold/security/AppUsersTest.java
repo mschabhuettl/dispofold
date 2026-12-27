@@ -87,5 +87,9 @@ class AppUsersTest {
     void rejectsBadEntries() {
         assertThatThrownBy(() -> new AppUsers("a:pw:admin")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new AppUsers("a:planner")).isInstanceOf(IllegalArgumentException.class);
+        // cost 31 does no work in the library (the number of rounds overflows): never accepted
+        assertThatThrownBy(() -> new AppUsers("a:$2b$31" + HASH.substring(3) + ":planner"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(new AppUsers("a:$2b$30" + HASH.substring(3) + ":planner").size()).isEqualTo(1);
     }
 }

@@ -53,6 +53,51 @@ class ScaledTargetTest {
     }
 
     @Test
+    void aDutyOfAVolunteerCoversSeatsSoTheRegularPeopleNeedLess() {
+        Staff full = staff("A", 9600);
+        Staff part = staff("B", 4800);
+        Staff volunteer = staff("V", 0);
+        volunteer.setVolunteer(true);
+        ShiftOption day = new ShiftOption("D", "AN", 7 * 60, 720, app.dispofold.model.ShiftCategory.DAY, false, false,
+                false);
+        DutyCell duty = new DutyCell(volunteer, MON, true, List.of(day));
+        duty.setTimes(TimeLine.UTC);
+        duty.setShift(day);
+        duty.setPinned(true);
+        // the demand is 6960 + 720 minutes: the volunteer's duty covers 720 of it, 6960 are left for A and B
+        RosterBuilder.scaleTargets(List.of(full, part, volunteer), List.of(duty), List.of(segment(7680, 1)));
+        assertThat(full.getScaledTargetMinutes()).isEqualTo(Math.round(9600 * 6960 / 14400.0));
+        assertThat(part.getScaledTargetMinutes()).isEqualTo(Math.round(4800 * 6960 / 14400.0));
+    }
+
+    @Test
+    void aDutyOfAVolunteerThatCoversNoRequiredSeatChangesNothing() {
+        Staff full = staff("A", 9600);
+        Staff part = staff("B", 4800);
+        Staff volunteer = staff("V", 0);
+        volunteer.setVolunteer(true);
+        Staff second = staff("W", 0);
+        second.setVolunteer(true);
+        ShiftOption other = new ShiftOption("X", "ZZ", 7 * 60, 720, app.dispofold.model.ShiftCategory.DAY, false, false,
+                false);
+        ShiftOption day = new ShiftOption("D", "AN", 7 * 60, 720, app.dispofold.model.ShiftCategory.DAY, false, false,
+                false);
+        // one duty in an area without demand, and two at the same time in an area that needs one person: only the
+        // first of the two fills a seat
+        List<DutyCell> duties = new java.util.ArrayList<>();
+        for (Object[] d : new Object[][] { { volunteer, other }, { volunteer, day }, { second, day } }) {
+            DutyCell c = new DutyCell((Staff) d[0], MON, true, List.of((ShiftOption) d[1]));
+            c.setTimes(TimeLine.UTC);
+            c.setShift((ShiftOption) d[1]);
+            c.setPinned(true);
+            duties.add(c);
+        }
+        RosterBuilder.scaleTargets(List.of(full, part, volunteer, second), duties, List.of(segment(7680, 1)));
+        // 7680 - 720 = 6960 left, the same as with the one duty that fills a seat
+        assertThat(full.getScaledTargetMinutes()).isEqualTo(Math.round(9600 * 6960 / 14400.0));
+    }
+
+    @Test
     void demandAtCapacityChangesNothing() {
         Staff full = staff("A", 9600);
         Staff part = staff("B", 4800);

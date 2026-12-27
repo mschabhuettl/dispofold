@@ -216,8 +216,9 @@ export function createApi({ fetchImpl = (...a) => globalThis.fetch(...a), onUnau
     undoAbsence: (month, undo) => request('POST', `/api/plans/${m(month)}/absence/undo`, undo),
     /** Notes that the plan was printed (the export notes it itself). */
     markIssued: (month) => request('POST', `/api/plans/${m(month)}/issued`),
-    pin: (month) => request('POST', `/api/plans/${m(month)}/pin`),
-    unpin: (month) => request('POST', `/api/plans/${m(month)}/unpin`),
+    /** Pins and unpins carry the revision of the month like every other write (428 without it, 409 when it moved on). */
+    pin: (month, revision) => request('POST', `/api/plans/${m(month)}/pin`, undefined, revision),
+    unpin: (month, revision) => request('POST', `/api/plans/${m(month)}/unpin`, undefined, revision),
     analysis: (month) => request('GET', `/api/plans/${m(month)}/analysis`),
     person: (month, id) => request('GET', `/api/plans/${m(month)}/people/${encodeURIComponent(id)}`),
     /** The hits of every person for one rule: { [constraintId]: [{ personId, ...hit }] }. */

@@ -68,6 +68,12 @@ Stammdaten bearbeiten:
   gilt die Person als nicht beschäftigt, abgeschlossene Monate davor ändern sich nicht. `false` löscht das Feld.
   `PUT /api/dataset/people/{id}` übernimmt `excludedFrom` nicht aus dem Body, es bleibt, wie es ist. Ein Body
   anders als `true` oder `false`: `400` `masterdata.format`.
+- Freiwillige (`volunteer` einer Person, ab 0.64.0, nur geschrieben, wenn `true`): Die Person wird nie automatisch
+  eingeteilt und hat kein Soll; von Hand eingetragene oder festgesetzte Dienste zählen für die Besetzung, Ruhezeiten
+  und längster Dienst gelten weiter, beim Abschluss wird das Stundenkonto nicht fortgeschrieben. Ein Body von
+  `PUT /api/dataset/people/{id}` ohne das Feld lässt den Haken, wie er ist. Jeder Import (auch der der Erweiterung)
+  behält einen Haken, der vom Wert des letzten Imports abweicht, solange die Person bleibt; sonst gilt der Wert des
+  neuen Imports.
 - Zustände der Bereiche (`areaStates` einer Person, `ON_REQUEST` „nur von Hand“ oder `NEVER` „nie“): gespeichert,
   geplant und in Dateien geschrieben werden sie als Einschränkungen, je Schicht des Bereichs eine für jeden Tag
   ohne Zeitraum. `GET /api/dataset` liest solche Sätze als Zustand und lässt sie aus `restrictions` weg.
@@ -274,8 +280,8 @@ Gespeichert werden Planungsmonat und Plan nur zusammen: scheitert die Bewertung 
 | `POST` | `/api/plans/{month}/solve` | startet die Planung im Hintergrund, Antwort sofort `202` mit `PlanState`. Body optional: `{ "seed", "timeLimitSeconds", "moveLimit", "coldStart", "gapsOnly" }`; `seed` 0 bis 2^53-1, `timeLimitSeconds` 1 bis 86 400, `moveLimit` 1 bis 2^53-1, sonst `400` `request.solveOptionRange` |
 | `POST` | `/api/plans/{month}/stop` | beendet die Planung, der beste Stand bleibt |
 | `PUT` | `/api/plans/{month}/cells` | ändert eine Zelle, Body `PlanAssignment`; eine von Hand gesetzte Zelle ist normalerweise `pinned: true`. Optional `expected` `{ shiftId, compRest, pinned }`: so sah der Absender die Zelle; hat sie sich inzwischen geändert, `409` `plan.cellConflict` und nichts wird geändert. Antwort `Plan` |
-| `POST` | `/api/plans/{month}/pin` | fixiert alle Zellen mit Dienst oder Ersatzruhe („Plan fixieren“); freie Tage bleiben offen. Antwort `Plan` |
-| `POST` | `/api/plans/{month}/unpin` | löst alle Fixierungen, die nicht aus `Period.fixed` kommen |
+| `POST` | `/api/plans/{month}/pin` | fixiert alle Zellen mit Dienst oder Ersatzruhe („Plan fixieren“); freie Tage bleiben offen. Antwort `Plan`. Wie `unpin` nur mit der gelesenen Revision des Planungsmonats (Header `If-Match`, ab 0.65.0): ohne sie `428` `period.revisionMissing`, mit einer anderen `409` `period.conflict` |
+| `POST` | `/api/plans/{month}/unpin` | löst alle Fixierungen, die nicht aus `Period.fixed` kommen; Revision wie bei `pin` |
 | `POST` | `/api/plans/{month}/swap` | tauscht Dienste zweier Personen in einem Schritt, nur für `planner`; siehe unten |
 | `POST` | `/api/plans/{month}/swap/preview` | was ein Tausch ändern würde, ohne zu speichern, nur für `planner`; siehe unten |
 | `POST` | `/api/plans/{month}/swap/undo` | macht einen Tausch rückgängig, nur für `planner`; siehe unten |
@@ -480,9 +486,11 @@ Wiederherstellen:
   sie über 2^53 − 1, ist es `409` `data.revisionLimit`, bevor sich etwas ändert, auch ohne Sicherung vorher. Eine Seite, die vor dem Wiederherstellen geöffnet war, bekommt beim
   Speichern mit `If-Match` `409`. Ausgenommen ist nur, was weder vorher noch in der Sicherung gespeichert war
   (Revision 0): Dort ersetzt das Speichern nichts Wiederhergestelltes.
-  Änderungen am Plan (Tauschen, Fixieren) tragen keine Revision und prüfen das nicht; eine Abwesenheit im Plan
-  prüft die Revision des Monats. Die Seite,
-  die wiederhergestellt hat, lädt neu.
+  Fixieren und Fixierungen lösen (`pin`, `unpin`) prüfen seit 0.65.0 die Revision des Monats; Zellen setzen und
+  Tauschen tragen keine Revision und prüfen das nicht; eine Abwesenheit im Plan prüft die Revision des Monats. Die
+  Revision des Monats ändert sich nur durch Eingaben und Wiederherstellen, nicht durch Änderungen am Plan: Ein
+  anderes Fenster, das den Plan geändert hat, hält ein Fixieren oder Lösen nicht auf. Ein Monat ohne gespeicherte
+  Eingaben hat Revision 0 auch nach einer Wiederherstellung. Die Seite, die wiederhergestellt hat, lädt neu.
 - Pläne, die in der Sicherung gerade berechnet wurden, sind danach angehalten (wie nach einem Neustart).
 - Vorher werden die bisherigen Daten als Sicherung mit demselben Passwort in den Datenordner geschrieben
   (`dispofold.backup.auto-dir`, im Desktop-Programm `daten/vollsicherungen/`), Name
