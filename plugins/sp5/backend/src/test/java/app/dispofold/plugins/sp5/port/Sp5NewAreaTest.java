@@ -182,6 +182,12 @@ public class Sp5NewAreaTest {
                 .containsExactly(org.assertj.core.groups.Tuple.tuple("DR", true));
         assertThat(demand(late, "DR")).isEqualTo(demand(onTime, "DR")).anySatisfy(x -> assertThat(x.get("min"))
                 .isEqualTo(2L));
+        // the line of the peaks names the months that were counted: three months, but those up to December
+        String line = "Bedarf im Bereich DR, Spitze je Tagestyp";
+        assertThat(late.warnings().stream().filter(w -> w.startsWith(line)).findFirst().orElseThrow())
+                .contains("in den 3 Monaten bis 2026-12 gezählt").doesNotContain("Monaten davor");
+        assertThat(onTime.warnings().stream().filter(w -> w.startsWith(line)).findFirst().orElseThrow())
+                .contains("in den 3 Monaten davor gezählt");
     }
 
     @Test

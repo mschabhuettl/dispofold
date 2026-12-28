@@ -1615,7 +1615,8 @@ final class Sp5Import {
             }
             String peakLine = "Bedarf im Bereich " + area + ", Spitze je Tagestyp aus der Historie/aus SP5: "
                     + String.join(", ", peaks) + "; " + done + " Dienste in den " + (own ? historyMonths : newAreaMonths)
-                    + " Monaten davor gezählt, davon " + others + " von Mitarbeitern, die nicht übernommen werden; "
+                    + (end.equals(first.minusDays(1)) ? " Monaten davor" : " Monaten bis " + java.time.YearMonth.from(end))
+                    + " gezählt, davon " + others + " von Mitarbeitern, die nicht übernommen werden; "
                     + skippedDuties + " nicht gezählt (ausgeschlossene Gruppe)";
             if (!own) {
                 if (postFailure == null && (perPost || compared)) {
