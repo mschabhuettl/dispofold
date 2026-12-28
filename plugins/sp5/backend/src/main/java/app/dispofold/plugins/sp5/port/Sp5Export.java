@@ -590,6 +590,12 @@ public final class Sp5Export {
      * (none where the derivation per post failed there).
      */
     private static void recentMinimum(Sp5Import job, String area) {
+        // the line of the peaks says the months of the demand that is written
+        String peaks = job.peakLines.get(area);
+        int at = peaks == null ? -1 : job.warnings.indexOf(peaks);
+        if (at >= 0 && job.recentPeakLines.containsKey(area)) {
+            job.warnings.set(at, job.recentPeakLines.get(area));
+        }
         Sp5Export.DemandMinimum recent = job.recentMinimum.get(area);
         for (int i = 0; i < job.demandMinimum.size(); i++) {
             Sp5Export.DemandMinimum old = job.demandMinimum.get(i);
