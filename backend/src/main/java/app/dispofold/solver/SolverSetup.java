@@ -100,7 +100,7 @@ public final class SolverSetup {
     static final double MERGE_WEIGHT = 0.2;
 
     /** Share of the duties handed on to another person ({@link HandOverMoves}) against change and same-day swap. */
-    static final double HAND_OVER_WEIGHT = 0.2;
+    static final double HAND_OVER_WEIGHT = 0.02;
 
     /**
      * Change, same-day swap and the merges of two duties into a longer one, weighted by {@link MoveWeights}; the swap
