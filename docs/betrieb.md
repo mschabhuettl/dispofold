@@ -66,7 +66,7 @@ APP_USERS='planer:$2y$10$....:planner,leitung:$2y$10$....:viewer'
 ```
 
 Ein neuer Hash für einen Benutzer (neues Passwort) beendet nach dem Neustart des Backends dessen Sitzungen.
-Abmelden beendet am Server alle Sitzungen dieses Benutzers (auch an anderen Geräten): Jede Kopie des Cookies wird
+Abmelden beendet am Server alle Sitzungen dieses Benutzers (auch an anderen Geräten; ein Cookie, das vor dem Update auf 0.69.0 entstand, gilt bis zur ersten Abmeldung des Benutzers weiter): Jede Kopie des Cookies wird
 danach abgewiesen, auch nach einem Neustart (die Zahl der Abmeldungen je Benutzer steht in der Datenbank, nicht in
 der Sicherung). Ein Cookie ohne Abmeldung gilt, bis es zwei Stunden nicht benutzt wurde. Ist ein Cookie in fremde Hände
 geraten, ohne dass sich sein Besitzer abmelden kann, beendet ein neuer `SESSION_ENCRYPTION_KEY` mit Neustart sofort
