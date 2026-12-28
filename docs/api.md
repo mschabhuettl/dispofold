@@ -564,7 +564,7 @@ Fehlerantwort. Während das Programm neu startet, antwortet das Fenster mit `503
 Jede Fehlerantwort hat die Form `{ "code": "<code>", "params": { ... }, "error": "<deutscher Ersatztext>" }`.
 Die Oberfläche zeigt den Text zu `error.<code>` aus `frontend/src/lib/texts.js` und setzt die Parameter ein;
 `error` gilt nur, wenn sie den Code nicht kennt. Parameter enthalten nur Ids, Zahlen und Datumsangaben, nie
-Namen, Pfade oder Meldungen von Ausnahmen (Ausnahmen: `backup.noTempDir` und `backup.noSpace` nennen den
+Namen, Pfade oder Meldungen von Ausnahmen (Ausnahmen: `backup.noTempDir`, `backup.noSpace`, `backup.noWriteRight` und `backup.writeFailed` nennen den
 eingestellten Ordner).
 Anfragen über 50 MB (die Anfrage einer Vollsicherung `POST /api/backup`: über 16 KiB) enden mit `413`, Anfragen ohne Längenangabe mit `411`, beide ohne Body (Ausnahmen bis 1 GiB:
 `/api/backup/check`, `/api/backup/restore` und im Desktop-Modus `/api/desktop/update/file`). Die `411` ohne
@@ -706,6 +706,9 @@ Vollsicherung:
 | `backup.tooLarge` | 413 | `maxFile` |
 | `backup.valueTooLarge` | 409 | `table`, `column`, `length`, `maxValue`: ein gespeicherter Wert ist zu lang für eine Sicherung; er stammt aus einer älteren Version, die solche Werte noch speicherte (siehe `docs/betrieb.md`) |
 | `backup.noTempDir` | 503 | `path`: der Ordner für die temporäre Datei, in dem sich keine anlegen lässt |
+| `backup.rolledBack` | 500 | Das Wiederherstellen schlug beim Ersetzen der Daten fehl und wurde zurückgenommen: nichts wurde geändert. Anders als `data.outcomeUnknown`, bei dem unklar ist, ob etwas gespeichert wurde |
+| `backup.noWriteRight` | 503 | `path`: der Ordner für die temporäre Datei; das Programm darf dort nicht schreiben (Rechte, schreibgeschütztes Laufwerk) |
+| `backup.writeFailed` | 503 | `path`: der Ordner; das Schreiben schlug aus einem anderen Grund fehl als Platz oder Rechte, das Protokoll nennt ihn |
 | `backup.noCreateRight` | 503 | `grant`: die Anweisung, die das fehlende Recht gibt (`GRANT CREATE ON DATABASE … TO …;`); der Benutzer der Datenbank darf das Hilfsschema nicht anlegen, siehe docs/betrieb.md |
 | `backup.noSpace` | 503 | `path`: der Ordner für die temporäre Datei, in dem kein Platz mehr ist |
 | `backup.uploadTimeout` | 400 | `seconds`: so lange darf das Hochladen dauern (1024, die größte Datei mit 1 MiB/s) |

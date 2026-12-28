@@ -66,7 +66,7 @@ APP_USERS='planer:$2y$10$....:planner,leitung:$2y$10$....:viewer'
 ```
 
 Ein neuer Hash für einen Benutzer (neues Passwort) beendet nach dem Neustart des Backends dessen Sitzungen.
-Abmelden beendet am Server alle Sitzungen dieses Benutzers (auch an anderen Geräten): Jede Kopie des Cookies wird
+Abmelden beendet am Server alle Sitzungen dieses Benutzers (auch an anderen Geräten; ein Cookie, das vor dem Update auf 0.69.0 entstand, gilt bis zur ersten Abmeldung des Benutzers weiter): Jede Kopie des Cookies wird
 danach abgewiesen, auch nach einem Neustart (die Zahl der Abmeldungen je Benutzer steht in der Datenbank, nicht in
 der Sicherung). Ein Cookie ohne Abmeldung gilt, bis es zwei Stunden nicht benutzt wurde. Ist ein Cookie in fremde Hände
 geraten, ohne dass sich sein Besitzer abmelden kann, beendet ein neuer `SESSION_ENCRYPTION_KEY` mit Neustart sofort
@@ -518,8 +518,9 @@ Grenzen:
 
 Jeder Dienst schreibt sein Protokoll auf die Konsole des Containers. Docker hebt es auf, solange es den Container
 gibt; `docker compose down` oder ein neu angelegter Container (etwa beim Update) löscht es. `docker-compose.yml`
-setzt keinen eigenen Logtreiber und keine Größengrenze, es gelten die Einstellungen von Docker auf dem Server
-(`/etc/docker/daemon.json`). Die Befehle laufen im Ordner mit `docker-compose.yml`:
+setzt für jeden Dienst den Treiber `json-file` mit höchstens 5 Dateien zu je 10 MB (`max-size: "10m"`,
+`max-file: "5"`); ältere Zeilen fallen weg. Wer mehr aufheben will, ändert die Werte am Anfang der Datei oder gibt die
+Protokolle an einen eigenen Sammler weiter. Die Befehle laufen im Ordner mit `docker-compose.yml`:
 
 ```bash
 docker compose logs backend                  # alles vom Backend
@@ -863,8 +864,11 @@ Passwort bleibt dasselbe.
 
 ### Protokolle des Desktop-Programms
 
-Die App schreibt ihr Protokoll in `daten/logs/app-<version>.log`, eine Datei je Version. Neue Zeilen kommen ans
-Ende, das Programm kürzt oder löscht die Dateien nicht.
+Die App schreibt ihr Protokoll in `daten/logs/app-<version>.log`, eine Datei je Version. Wird sie 10 MB groß,
+wird sie in `app-<version>.log.1` umbenannt (die älteren rücken weiter, bis `.4`; die älteste fällt
+weg): je Version höchstens 5 Dateien zu je 10 MB. Was vor dem Start der App und danach an der Fehlerausgabe der Java-Laufzeit
+anfällt (ein gescheiterter Start, ein falsches Passwort, ein Absturz, ein gescheiterter Passwortwechsel), steht in
+`app-<version>.stderr.log`; die Meldungen des Programms nennen beide Dateien.
 
 | Variante | Ordner der Protokolle |
 |---|---|

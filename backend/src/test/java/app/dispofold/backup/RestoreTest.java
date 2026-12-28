@@ -376,7 +376,7 @@ class RestoreTest {
         RestoreService.failpoint = () -> {
             throw new IllegalStateException("abort for the test");
         };
-        restore(file, PASSWORD).then().statusCode(500);
+        restore(file, PASSWORD).then().statusCode(500).body("code", equalTo("backup.rolledBack"));
         RestoreService.failpoint = null;
         assertThat(tables()).isEqualTo(before);
         assertThat(revision("/api/periods/" + MONTH)).isEqualTo(revision);

@@ -65,9 +65,13 @@ class ReadConsistencyTest {
     PlanService plans;
 
     @AfterEach
-    void cleanUp() {
+    void cleanUp() throws Exception {
         HookedStore.afterPeriodRead = null;
         HookedStore.afterPlanRead = null;
+        // a cell set in the month before stored a plan of it: the next class has no plan there
+        try (java.sql.Connection c = dataSource.getConnection(); java.sql.Statement s = c.createStatement()) {
+            s.executeUpdate("delete from plan where ym = '" + MONTH.minusMonths(1) + "'");
+        }
         await().atMost(Duration.ofSeconds(10)).until(() -> !facade.isSolving(MONTH)
                 && !given().get("/api/plans/" + MONTH).then().extract().<Boolean> path("solving"));
     }

@@ -1,0 +1,67 @@
+name: Windows self-test in a series
+
+# The self-test of the published Windows setup many times, each on a runner of its own (#113: a 428 at the planning
+# and an empty edition seen once or twice in a hundred runs). Started by hand; every job prints, on a failure, what
+# the page sent, what the program passed on and what it answered. Not part of the checks of a branch or a merge.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: published version whose setup is tested (for example 0.69.0)
+        required: true
+        type: string
+      runs:
+        description: number of runs (1 to 40)
+        required: false
+        default: "20"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      runs: ${{ steps.n.outputs.runs }}
+    steps:
+      - id: n
+        env:
+          RUNS: ${{ inputs.runs }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          [[ "$RUNS" =~ ^[0-9]+$ ]] && [ "$RUNS" -ge 1 ] && [ "$RUNS" -le 40 ] || { echo "runs: 1 to 40"; exit 1; }
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "version: x.y.z"; exit 1; }
+          echo "runs=$(seq -s, 1 "$RUNS" | sed 's/^/[/; s/$/]/')" >> "$GITHUB_OUTPUT"
+
+  selftest:
+    needs: plan
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        run: ${{ fromJSON(needs.plan.outputs.runs) }}
+    steps:
+      - name: Install the published setup
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          Invoke-WebRequest "https://github.com/mschabhuettl/dispofold/releases/download/v$env:VERSION/Dispofold-$env:VERSION-windows-setup.exe" -OutFile setup.exe
+          $p = Start-Process -Wait -PassThru .\setup.exe -ArgumentList '/S'
+          if ($p.ExitCode -ne 0) { throw "setup exit code $($p.ExitCode)" }
+      - name: Self-test
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:LOCALAPPDATA 'Dispofold\dispofold.exe'
+          $p = Start-Process -Wait -PassThru $exe -ArgumentList '--selftest',"$pwd\result.json",'--data',"$pwd\data"
+          "exit code $($p.ExitCode)"
+          $r = Get-Content -Raw result.json -ErrorAction SilentlyContinue | ConvertFrom-Json
+          if ($r) { $r.steps | ForEach-Object { "  $($_.ok) $($_.name) $($_.ms) ms $($_.detail)" } } else { 'no result.json' }
+          $e = ($r.steps | Where-Object name -eq 'edition').detail
+          if ($p.ExitCode -ne 0 -or -not $r.ok -or $e -ne "installer $pwd\data\daten") {
+            "::error::run ${{ matrix.run }} failed: edition [$e]"
+            Get-Content -Raw result.json -ErrorAction SilentlyContinue
+            exit 1
+          }

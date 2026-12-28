@@ -77,6 +77,15 @@ class VolunteerFinalizeTest {
             assertThat(accountAfter("P0001")).isNotEqualTo(accountBefore("P0001"));
         } finally {
             given().post("/api/plans/" + MONTH + "/reopen").then().statusCode(200);
+            // the flag is an edit of the master data, which an import does not take back: the next class has none
+            JsonNode now = mapper.readTree(given().get("/api/dataset").then().extract().asString());
+            for (JsonNode p : now.path("people")) {
+                if (p.path("id").asText().equals("P0006")) {
+                    ((ObjectNode) p).put("volunteer", false);
+                    given().contentType(ContentType.JSON).header("If-Match", now.path("revision").asText()).body(p)
+                            .put("/api/dataset/people/P0006").then().statusCode(200);
+                }
+            }
         }
     }
 }
