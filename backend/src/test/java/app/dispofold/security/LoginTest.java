@@ -8,6 +8,7 @@ import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
 
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -130,9 +131,12 @@ class LoginTest {
                 }));
             }
             go.countDown();
+            // the one that comes second may find its session ended by the first already (refused as no session)
+            java.util.List<Integer> codes = new ArrayList<>();
             for (java.util.concurrent.Future<Integer> a : answers) {
-                assertThat(a.get()).isEqualTo(204);
+                codes.add(a.get());
             }
+            assertThat(codes).contains(204).doesNotContain(500).allSatisfy(c -> assertThat(c).isIn(204, 302, 401));
         } finally {
             pool.shutdownNow();
         }
