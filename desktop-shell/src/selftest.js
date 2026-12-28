@@ -32,7 +32,13 @@
       init.body = JSON.stringify(body);
     }
     const r = await fetch(path, init);
-    if (!r.ok) throw new Error(`${method} ${path}: ${r.status}`);
+    if (!r.ok) {
+      // what the page sent, what the shell passed on (it names that on a 428) and the answer
+      const sent = Object.keys(init.headers).join(',');
+      const passed = r.headers.get('x-dispofold-forwarded');
+      const answer = (await r.text().catch(() => '')).slice(0, 200);
+      throw new Error(`${method} ${path}: ${r.status} (sent: ${sent}${passed === null ? '' : `; passed on: ${passed}`}) ${answer}`);
+    }
     const text = await r.text();
     return text ? JSON.parse(text) : null;
   }
