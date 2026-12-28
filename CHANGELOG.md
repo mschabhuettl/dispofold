@@ -3,6 +3,37 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.68.0 (2026-12-28)
+
+**Planung: eine kurze Lücke braucht keinen zweiten ganzen Dienst mehr.** Der Solver hat einen neuen Zug über zwei Tage
+und zwei Personen (`hand_over`, im Log der Züge): Eine Person gibt einen Dienst ab, eine andere Person des Bereichs am
+Vortag, am selben oder am Folgetag übernimmt im selben Zug einen Dienst, der die abgegebene Zeit deckt. Erfundener
+Fall: sechs Personen, ein Nachtdienst bis 06:30, ein Frühdienst ab 06:00, samstags ab 05:30; ohne den Zug lag jeden
+Samstag eine zweite ganze Nacht über der Höchstbesetzung (65 Stunden im Monat), mit ihm sind es 15. Der Zug hat nur
+den Anteil 0,02 der Züge: Mit 0,2 stieg die Überbesetzung auf drei der fünf Vergleichsmonate um 0,2 bis 0,3 Punkte.
+Mit 0,02 war sie auf den Vergleichsmonaten gleich oder bis 0,3 Punkte höher (ein Startwert) und mit zwei weiteren
+Startwerten auf den kleinen Monaten gleich; die Planungszeit stieg nicht messbar. Pläne ändern sich damit, auch der
+aufgezeichnete des Demomonats (gleiche harte und mittlere Wertung, die weiche 235.803 besser). Siehe
+[Regeln](docs/regeln.md).
+
+**Einlese-Erweiterung.** Zwei Dienste im Wechsel an je der Hälfte der Tage (etwa 06:00-14:00 an fünf Tagen und
+10:00-18:00 an den anderen fünf) ergaben eine Mindestbesetzung für 06:00-18:00, die kein einzelner Dienst deckt. Posten,
+die an keinem Tag zusammen vorkommen und sich überlappen, behalten jetzt nur die gemeinsame Zeit als Mindestbesetzung;
+der Rest erscheint in „Zu prüfen“ (Zeile „auf 0 gefallen“). Das gilt nur für Posten, die untereinander paarweise
+wechseln und selbst ein Minimum behalten; ein Posten an nur einem Tag nimmt anderen nichts. Bei neuen Bereichen mit dem
+Bedarf der letzten Monate nennt die Zeile „Spitze je Tagestyp“ die Zählung dieser Monate. Ein im Zeitraum festgelegter
+oder von Hand gesetzter Dienst auf einer Schicht, die nur wegen ihrer Seltenheit von Hand bleibt, gilt als von Hand:
+kein Treffer „Dienst nur von Hand“ und keine Kosten (die Schicht bleibt für andere Personen und Tage gesperrt). Geprüft
+und unverändert: Eine Nacht über den Monatswechsel zählt einmal, am Starttag, und ihre Stunden nach Mitternacht decken
+den Morgen des Ersten; die Ausnahme für seltene Schichten prüft weiter jeden Abschnitt einzeln.
+
+**Browser-Prüfungen.** Die Prüfung der Probleme-Seite („ein Tag einer Person öffnet den Dienstplan“) lief auf einem
+ausgelasteten Rechner mit 10 Sekunden Wartezeit gegen eine Seite, die dann mehrere Sekunden zum Aufbau braucht: Sie
+scheiterte mit 4 Auslastungen auf 2 Kernen in 1 von 12 Läufen. Die Wartezeiten sind jetzt 60 Sekunden; unter derselben
+Last liefen 24 von 24 Läufen. Die Prüfung mit zwei Fenstern prüft die Einstellungen der Einlese-Erweiterung jetzt wie
+die anderen fünf Fälle über die Seiten beider Fenster (Zuordnung gegen eine im anderen Fenster gespeicherte Option,
+Abweisung mit dem Hinweis, Neuladen, Speichern); sie wartet nach einer Abweisung, bis die Seite den Plan neu gelesen hat.
+
 ## 0.67.0 (2026-12-28)
 
 **Zwei Fenster, echter Server.** Eine neue Browser-Prüfung in der CI startet das echte Backend und öffnet zwei Fenster

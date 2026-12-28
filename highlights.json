@@ -1,4 +1,16 @@
 {
+  "0.68.0": {
+    "de": [
+      "Der Solver hat einen Zug über zwei Tage und zwei Personen: Eine kurze Lücke wird nicht mehr mit einem ganzen zweiten Nachtdienst gedeckt (im Testfall 15 statt 65 Stunden über der Höchstbesetzung).",
+      "Einlese-Erweiterung: Dienste im Wechsel an je der Hälfte der Tage ergeben als Mindestbesetzung nur noch die gemeinsame Zeit; feste Dienste auf seltenen Schichten gelten als von Hand.",
+      "Die Browser-Prüfungen warten auf einem ausgelasteten Rechner lange genug, und die Prüfung mit zwei Fenstern deckt jetzt auch die Einstellungen der Erweiterung über ihre Seiten ab."
+    ],
+    "en": [
+      "The solver has a move over two days and two people: a short gap is no longer covered by a whole second night duty (15 instead of 65 hours above the maximum in the test case).",
+      "Import extension: duties taking turns on half of the days each now give only their common time as the minimum; duties fixed on rarely worked shifts count as by hand.",
+      "The browser checks wait long enough on a busy machine, and the check with two windows now also covers the extension settings through their pages."
+    ]
+  },
   "0.67.0": {
     "de": [
       "Eine Browser-Prüfung mit zwei Fenstern auf dem echten Server zeigt, dass ein altes Fenster bei jeder geschützten Aktion abgewiesen wird und den aktuellen Stand lädt.",

@@ -137,10 +137,12 @@ One or two lines per version; the details are in the
 
 - **0.67.0** A browser check with two windows on the real server, and the import extension's months list, search in
   the messages to check, area names and ignored shifts with many duties.
+- **0.68.0** A solver move over two days and two people, so a short gap is not covered by a whole second duty; the
+  import extension's post minima for duties in turn, duties fixed on rare shifts, and steadier browser checks.
 
-## Next release (0.68.0)
+## Next release (0.69.0)
 
-Nothing is planned for it yet; the [milestone 0.68.0](https://github.com/mschabhuettl/dispofold/milestone/23) collects
+Nothing is planned for it yet; the [milestone 0.69.0](https://github.com/mschabhuettl/dispofold/milestone/24) collects
 what goes in.
 
 ## 1.0
