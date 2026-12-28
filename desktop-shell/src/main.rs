@@ -508,9 +508,11 @@ async fn handle(core: Arc<Core>, via: Via, req: Request<Vec<u8>>) -> Response<Ve
         return shell_asset(core.app(), "wait");
     };
     let mut rb = core.proxy.request(parts.method.clone(), format!("http://127.0.0.1:{port}{path}"));
+    let mut forwarded = Vec::new();
     for (k, v) in parts.headers.iter() {
         if rules::forward_request_header(k.as_str()) {
             rb = rb.header(k, v);
+            forwarded.push(k.as_str().to_string());
         }
     }
     let rb = rb.header(SESSION_HEADER, &session).body(body);
@@ -520,13 +522,19 @@ async fn handle(core: Arc<Core>, via: Via, req: Request<Vec<u8>>) -> Response<Ve
         Err(_) if path.starts_with("/api/") => return respond(StatusCode::SERVICE_UNAVAILABLE, "application/json", RESTARTING),
         Err(_) => return shell_asset(core.app(), "wait"),
     };
-    let mut out = Response::builder().status(resp.status());
+    let status = resp.status();
+    let mut out = Response::builder().status(status);
     for (k, v) in resp.headers().iter() {
         if rules::forward_response_header(k.as_str()) {
             out = out.header(k, v);
         }
     }
     out = out.header("content-security-policy", CSP);
+    // a 428 means a guarded action came without its version header: the names of the headers that were passed on say
+    // whether the window sent it (the self-test prints this header when a step fails)
+    if status == StatusCode::PRECONDITION_REQUIRED {
+        out = out.header("x-dispofold-forwarded", forwarded.join(","));
+    }
     match resp.bytes().await {
         Ok(b) => out.body(b.to_vec()).unwrap(),
         Err(_) => respond(StatusCode::BAD_GATEWAY, "application/json", r#"{"code":"desktop.unreachable","params":{}}"#),
@@ -1274,6 +1282,8 @@ mod tests {
                     ("302 Found", "Location: /landed\r\n".to_string())
                 } else if first.contains("/redirect-away") {
                     ("302 Found", "Location: http://127.0.0.1:9/away\r\n".to_string())
+                } else if first.contains("/precondition") {
+                    ("428 Precondition Required", String::new())
                 } else {
                     ("200 OK", String::new())
                 };
@@ -1321,6 +1331,25 @@ mod tests {
         assert!(!head.contains("cookie:"));
         assert!(head.contains(&format!("host: 127.0.0.1:{port}")));
         assert!(head.contains("origin: dispofold://localhost"));
+    }
+
+    #[test]
+    fn a_428_names_the_headers_that_were_passed_on() {
+        let core = Arc::new(Core::new([9u8; 32], PathBuf::from("."), None));
+        let port = echo_backend();
+        core.set(Phase::Ready { port, session: "session-of-this-start".into() });
+        let with = tauri::async_runtime::block_on(handle(
+            core.clone(),
+            Via::Scheme,
+            page_request("POST", "/api/plans/2027-01/precondition", &[("If-Match", "none"), ("Cookie", "a=b")]),
+        ));
+        assert_eq!(with.status(), 428);
+        assert_eq!(with.headers().get("x-dispofold-forwarded").unwrap(), "if-match");
+        let without = tauri::async_runtime::block_on(handle(core.clone(), Via::Scheme, page_request("POST", "/api/plans/2027-01/precondition", &[])));
+        assert_eq!(without.headers().get("x-dispofold-forwarded").unwrap(), "");
+        // no such header on other answers
+        let ok = tauri::async_runtime::block_on(handle(core, Via::Scheme, page_request("GET", "/api/me", &[])));
+        assert!(ok.headers().get("x-dispofold-forwarded").is_none());
     }
 
     #[test]

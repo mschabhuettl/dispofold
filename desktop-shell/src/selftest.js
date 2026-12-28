@@ -6,11 +6,13 @@
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   async function report(name, ok, ms, detail, plan) {
-    await fetch('/__shell/selftest/report', {
+    const r = await fetch('/__shell/selftest/report', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, ok, ms: Math.round(ms), detail: String(detail ?? ''), plan }),
     });
+    // a report the shell did not take would only show as a missing step (#113: 'edition' was missing in 3 runs)
+    if (!r.ok) throw new Error(`report of ${name}: ${r.status}`);
   }
 
   async function step(name, fn) {
@@ -32,7 +34,13 @@
       init.body = JSON.stringify(body);
     }
     const r = await fetch(path, init);
-    if (!r.ok) throw new Error(`${method} ${path}: ${r.status}`);
+    if (!r.ok) {
+      // what the page sent, what the shell passed on (it names that on a 428) and the answer
+      const sent = Object.keys(init.headers).join(',');
+      const passed = r.headers.get('x-dispofold-forwarded');
+      const answer = (await r.text().catch(() => '')).slice(0, 200);
+      throw new Error(`${method} ${path}: ${r.status} (sent: ${sent}${passed === null ? '' : `; passed on: ${passed}`}) ${answer}`);
+    }
     const text = await r.text();
     return text ? JSON.parse(text) : null;
   }
@@ -134,6 +142,8 @@
     if (!ok) await fetch('/__shell/selftest/abort', { method: 'POST' });
   }
 
-  if (document.readyState === 'complete') run();
-  else window.addEventListener('load', run, { once: true });
+  // a failure outside the steps (such as a report that is refused twice) ends the run at once, not at the time-out
+  const start = () => run().catch(() => fetch('/__shell/selftest/abort', { method: 'POST' }).catch(() => {}));
+  if (document.readyState === 'complete') start();
+  else window.addEventListener('load', start, { once: true });
 })();

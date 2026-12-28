@@ -50,6 +50,7 @@ export const WARNING_KINDS = [
   ['info', '1 weitere Abwesenheiten am selben Tag ignoriert'], // 971
   ['info', "Dienste auf ignorierten Schichten im 2027-01: 4 Tage, 32.0 Stunden als Abwesenheit 'EXT' übernommen"], // 1035
   ['info', 'Bedarf im Bereich AN, Spitze je Tagestyp aus der Historie/aus SP5: MON 3-4/4, SAT 2-2/2; 900 Dienste in den 12 Monaten davor gezählt, davon 4 von Mitarbeitern, die nicht übernommen werden; 0 nicht gezählt (ausgeschlossene Gruppe)'], // 1526
+  ['info', 'Bedarf im Bereich AN, Spitze je Tagestyp aus der Historie/aus SP5: MON 3-4/4, SAT 2-2/2; 900 Dienste in den 3 Monaten bis 2026-12 gezählt, davon 4 von Mitarbeitern, die nicht übernommen werden; 0 nicht gezählt (ausgeschlossene Gruppe)'], // 1526
   ['info', 'Bedarf aus der Historie: Median je Bereich und Tagestyp über die 12 Monate davor'], // 1535
   ['info', 'Bedarf aus SP5 (5SHDEM, 5SPDEM); die Historie nur zum Vergleich'], // 1538
   ['info', "Schicht 'U' ignoriert: 30 Dienste, 240.0 Stunden in den 12 Monaten davor"], // 1585, ignoreShifts

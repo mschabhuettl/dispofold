@@ -997,6 +997,59 @@ public class Store {
         }
     }
 
+    /**
+     * Raises the number of logouts of the user (table {@code session_epochs}) by one and returns it. Two first logouts of
+     * a user at once: the one that finds the row inserted already raises it.
+     */
+    public long raiseSessionEpoch(String username) {
+        return writing(() -> raiseSessionEpochNow(username));
+    }
+
+    private synchronized long raiseSessionEpochNow(String username) {
+        try (Connection c = connection()) {
+            c.setAutoCommit(false);
+            boolean committing = false;
+            try {
+                if (raiseEpoch(c, username) == 0) {
+                    try (PreparedStatement insert = c
+                            .prepareStatement("insert into session_epochs (username, epoch) values (?, 1)")) {
+                        insert.setString(1, username);
+                        insert.executeUpdate();
+                    } catch (SQLException duplicate) {
+                        // another server of the same database inserted the row first
+                        c.rollback();
+                        if (raiseEpoch(c, username) == 0) {
+                            throw duplicate;
+                        }
+                    }
+                }
+                long epoch;
+                try (PreparedStatement read = c.prepareStatement("select epoch from session_epochs where username = ?")) {
+                    read.setString(1, username);
+                    try (ResultSet rs = read.executeQuery()) {
+                        rs.next();
+                        epoch = rs.getLong(1);
+                    }
+                }
+                committing = true;
+                c.commit();
+                return epoch;
+            } catch (SQLException | RuntimeException | Error e) {
+                rollbackOrDiscard(c, e, committing);
+                throw e;
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("the sessions of " + username + " could not be ended", e);
+        }
+    }
+
+    private static int raiseEpoch(Connection c, String username) throws SQLException {
+        try (PreparedStatement update = c.prepareStatement("update session_epochs set epoch = epoch + 1 where username = ?")) {
+            update.setString(1, username);
+            return update.executeUpdate();
+        }
+    }
+
     /** Portable upsert (PostgreSQL and H2): update, and insert when nothing was updated, in one transaction. */
     private synchronized void upsert2(String updateSql, Object[] updateParams, String insertSql,
             Object[] insertParams) {

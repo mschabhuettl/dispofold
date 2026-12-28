@@ -29,6 +29,12 @@ public class AuthResource {
     @Inject
     Instance<DesktopAuth> desktopAuth;
 
+    @Inject
+    AppUsers users;
+
+    @Inject
+    SessionEpochs epochs;
+
     @ConfigProperty(name = "quarkus.http.auth.form.cookie-name", defaultValue = "quarkus-credential")
     String cookieName;
 
@@ -42,8 +48,19 @@ public class AuthResource {
     @POST
     @Path("logout")
     public Response logout() {
-        // Expire the form login cookie; the session lives only in this cookie.
-        return Response.noContent()
+        // Every session of this user made so far ends, also a copy of this cookie (not the desktop's: no such user)
+        String user = AppUsers.userName(identity.getPrincipal().getName());
+        Response.ResponseBuilder answer;
+        try {
+            if (users.role(user).isPresent()) {
+                epochs.end(user);
+            }
+            answer = Response.noContent();
+        } catch (RuntimeException e) {
+            // the database did not take it (or a restore runs): the cookie goes in this browser all the same, and the answer says so
+            answer = Response.serverError();
+        }
+        return answer
                 .cookie(new NewCookie.Builder(cookieName).value("").path("/").maxAge(0).httpOnly(true).build())
                 .build();
     }

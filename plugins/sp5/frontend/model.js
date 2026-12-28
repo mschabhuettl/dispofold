@@ -345,7 +345,7 @@ const INFO_WARNINGS = [
   whole(String.raw`Stundenkonto und offene Ersatzruhetage werden aus SP5 nicht übernommen \(0\)`), // 797
   whole(`${D} weitere Abwesenheiten am selben Tag ignoriert`), // 971
   whole(`Dienste auf ignorierten Schichten im \\d{4}-\\d{2}: ${D} Tage, ${H} als Abwesenheit 'EXT' übernommen`), // 1035
-  whole(String.raw`Bedarf im Bereich .+, Spitze je Tagestyp aus der Historie/aus SP5: .*; ${D} Dienste in den ${D} Monaten davor gezählt, davon ${D} von Mitarbeitern, die nicht übernommen werden; ${D} nicht gezählt \(ausgeschlossene Gruppe\)`), // 1526
+  whole(String.raw`Bedarf im Bereich .+, Spitze je Tagestyp aus der Historie/aus SP5: .*; ${D} Dienste in den ${D} Monaten (?:davor|bis \d{4}-\d{2}) gezählt, davon ${D} von Mitarbeitern, die nicht übernommen werden; ${D} nicht gezählt \(ausgeschlossene Gruppe\)`), // 1526
   whole(`Bedarf aus der Historie: Median je Bereich und Tagestyp über die ${D} Monate davor`), // 1535
   whole(String.raw`Bedarf aus SP5 \(5SHDEM, 5SPDEM\); die Historie nur zum Vergleich`), // 1538
   whole(String.raw`Schicht (['"]).*\1 ignoriert: ${D} Dienste, ${H} in den ${D} Monaten davor`), // 1585, ignoreShifts
@@ -387,7 +387,7 @@ const AREA_LINES = [
     (x) => ({ worked: x[2], idle: x[4] })],
   [/^Schichten im Bereich (.+): (\d+) Mitarbeiter mit (keinem Dienst|weniger als \d+ Diensten) in mindestens einer Schicht des Bereichs in den (\d+) Monaten davor, (\d+) Paare aus Mitarbeiter und Schicht$/,
     (x) => ({ few: x[2], pairs: x[5] }), 4, 3],
-  [/^Bedarf im Bereich (.+), Spitze je Tagestyp aus der Historie\/aus SP5: (.*); (\d+) Dienste in den (\d+) Monaten davor gezählt, davon (\d+) von Mitarbeitern, die nicht übernommen werden; (\d+) nicht gezählt \(ausgeschlossene Gruppe\)$/,
+  [/^Bedarf im Bereich (.+), Spitze je Tagestyp aus der Historie\/aus SP5: (.*); (\d+) Dienste in den (\d+) Monaten (?:davor|bis \d{4}-\d{2}) gezählt, davon (\d+) von Mitarbeitern, die nicht übernommen werden; (\d+) nicht gezählt \(ausgeschlossene Gruppe\)$/,
     (x) => ({ peaks: x[2].replace(/\b(MON|TUE|WED|THU|FRI|SAT|SUN|HOL)\b/g, dayLabel), counted: x[3], notTaken: x[5], excluded: x[6] }), 4],
 ];
 const AREA_COLUMNS = ['area', 'worked', 'idle', 'few', 'pairs', 'peaks', 'counted', 'notTaken', 'excluded'];
