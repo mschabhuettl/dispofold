@@ -37,7 +37,9 @@ class MoveWeightsTest {
                                 new SwapMoveSelectorConfig().withFilterClass(SolverSetup.SameDaySwap.class)
                                         .withFixedProbabilityWeight(1.0),
                                 new MoveIteratorFactoryConfig().withMoveIteratorFactoryClass(MergeMoves.class)
-                                        .withFixedProbabilityWeight(SolverSetup.MERGE_WEIGHT)))));
+                                        .withFixedProbabilityWeight(SolverSetup.MERGE_WEIGHT),
+                                new MoveIteratorFactoryConfig().withMoveIteratorFactoryClass(HandOverMoves.class)
+                                        .withFixedProbabilityWeight(SolverSetup.HAND_OVER_WEIGHT)))));
     }
 
     @Test
@@ -52,6 +54,8 @@ class MoveWeightsTest {
                                         .withFixedProbabilityWeight(1.0),
                                 new MoveIteratorFactoryConfig().withMoveIteratorFactoryClass(MergeMoves.class)
                                         .withFixedProbabilityWeight(SolverSetup.MERGE_WEIGHT),
+                                new MoveIteratorFactoryConfig().withMoveIteratorFactoryClass(HandOverMoves.class)
+                                        .withFixedProbabilityWeight(SolverSetup.HAND_OVER_WEIGHT),
                                 new MoveIteratorFactoryConfig().withMoveIteratorFactoryClass(RestaffMoves.class)
                                         .withFixedProbabilityWeight(SolverSetup.RESTAFF_WEIGHT)))));
     }
