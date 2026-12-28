@@ -234,7 +234,8 @@ final class Demand {
             return result;
         }
         List<int[]> floor = wholeMinima(profile, counts(profile, days));
-        int[] total = new int[profile.size()];
+        List<int[]> kept = new ArrayList<>();
+        List<Set<List<Integer>>> carried = new ArrayList<>();
         for (Set<List<Integer>> all : posts(days)) {
             Set<List<Integer>> post = mainKinds(all, days);
             List<List<List<int[]>>> own = new ArrayList<>();
@@ -247,15 +248,65 @@ final class Demand {
                 List<Integer> c = Arrays.stream(counts.get(i)).boxed().toList();
                 rows.add(new int[] { profile.get(i)[0], profile.get(i)[1], medianUp(c), profile.get(i)[3] });
             }
-            List<int[]> kept = wholeMinima(rows, counts, true);
+            int[] minima = wholeMinima(rows, counts, true).stream().mapToInt(x -> x[2]).toArray();
+            kept.add(minima.length == 0 ? new int[0] : minima);
+            carried.add(post);
+        }
+        int[] total = new int[profile.size()];
+        for (List<Integer> group : alternatives(carried, days)) {
             for (int i = 0; i < total.length; i++) {
-                total[i] += kept.get(i)[2];
+                final int at = i;
+                // the posts of a group take turns, so only what all of them keep is there on every day
+                total[i] += group.stream().mapToInt(p -> kept.get(p)[at]).min().orElse(0);
             }
         }
         for (int i = 0; i < result.size(); i++) {
             result.get(i)[2] = Math.min(result.get(i)[2], Math.max(total[i], floor.get(i)[2]));
         }
         return result;
+    }
+
+    /**
+     * The posts (as indexes into {@code carried}) grouped into those that take turns: posts that are never there on
+     * the same day and overlap in time are alternatives, and so are the alternatives of an alternative. A group of
+     * one is a post that nobody takes turns with. Two duties in turn on half of the days each, overlapping for half
+     * of the shorter, are two posts, but their minima must not be added up to what neither of them covers.
+     */
+    static List<List<Integer>> alternatives(List<Set<List<Integer>>> carried, List<List<List<int[]>>> days) {
+        int n = carried.size();
+        List<Set<Integer>> on = new ArrayList<>();
+        for (Set<List<Integer>> post : carried) {
+            Set<Integer> postDays = new HashSet<>();
+            for (int d = 0; d < days.size(); d++) {
+                if (days.get(d).stream().anyMatch(duty -> post.contains(extent(duty)))) {
+                    postDays.add(d);
+                }
+            }
+            on.add(postDays);
+        }
+        int[] group = new int[n];
+        for (int i = 0; i < n; i++) {
+            group[i] = i;
+        }
+        for (int a = 0; a < n; a++) {
+            for (int b = a + 1; b < n; b++) {
+                boolean together = on.get(a).stream().anyMatch(on.get(b)::contains);
+                Set<List<Integer>> other = carried.get(b);
+                boolean overlap = carried.get(a).stream().anyMatch(x -> other.stream()
+                        .anyMatch(y -> Math.min(x.get(1), y.get(1)) > Math.max(x.get(0), y.get(0))));
+                if (!together && overlap) {
+                    int from = group[b];
+                    for (int i = 0; i < n; i++) {
+                        group[i] = group[i] == from ? group[a] : group[i];
+                    }
+                }
+            }
+        }
+        Map<Integer, List<Integer>> byGroup = new LinkedHashMap<>();
+        for (int i = 0; i < n; i++) {
+            byGroup.computeIfAbsent(group[i], x -> new ArrayList<>()).add(i);
+        }
+        return new ArrayList<>(byGroup.values());
     }
 
     /**

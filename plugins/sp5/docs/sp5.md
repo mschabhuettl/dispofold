@@ -82,6 +82,9 @@ die Mindestbesetzung gezählt wird:
   Besetzt sein muss eine Uhrzeit nur so oft, wie Dienstplätze sie an der Hälfte der Tage ganz abgedeckt haben;
   seltene Dienste eines Platzes zählen dabei nicht mit. Beginnt der Tagdienst etwa gleich oft um 7 und um 8 Uhr,
   muss von 7 bis 8 Uhr niemand da sein: Dort kann jemand Dienst haben, muss aber nicht (bis zur Höchstbesetzung).
+  Zwei Dienste, die einander an allen Tagen ablösen und sich zeitlich überschneiden (etwa 6:00 bis 14:00 und 10:00
+  bis 18:00, an je der Hälfte der Tage), zählen als Wechsel: Besetzt sein muss nur die gemeinsame Zeit (10:00 bis
+  14:00), nie etwas, das kein einzelner Dienst abdeckt; der Rest steht unter „auf 0 gefallen (zu prüfen)“.
   Die Mindestbesetzung ist nie höher als je Abschnitt, die Höchstbesetzung bleibt gleich. Bei weniger als 4 gleichen
   Tagen in der Historie gilt je Abschnitt.
 - **je Abschnitt (alt)**, wie bis 0.58: jeder Zeitabschnitt für sich. Versetzte Dienste verschiedener Tage ergeben so
