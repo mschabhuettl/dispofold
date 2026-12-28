@@ -6,11 +6,13 @@
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   async function report(name, ok, ms, detail, plan) {
-    await fetch('/__shell/selftest/report', {
+    const r = await fetch('/__shell/selftest/report', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, ok, ms: Math.round(ms), detail: String(detail ?? ''), plan }),
     });
+    // a report the shell did not take would only show as a missing step (#113: 'edition' was missing in 3 runs)
+    if (!r.ok) throw new Error(`report of ${name}: ${r.status}`);
   }
 
   async function step(name, fn) {
