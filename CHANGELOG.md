@@ -3,6 +3,31 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.69.0 (2026-12-28)
+
+**Abmelden beendet die Sitzung am Server.** Bisher löschte das Abmelden nur das Cookie im Browser; eine Kopie davon galt
+weiter, bis sie zwei Stunden nicht benutzt wurde. Jetzt zählt der Server je Benutzer die Abmeldungen (Tabelle
+`session_epochs`, nicht in der Sicherung) und weist jedes Cookie ab, das vor der letzten Abmeldung entstand, auch nach
+einem Neustart und auf anderen Geräten desselben Benutzers. Eine Abmeldung beendet alle Sitzungen dieses Benutzers.
+Siehe [Betrieb](docs/betrieb.md). Im Desktop-Programm ändert sich nichts.
+
+**Einlese-Erweiterung.** Bei neuen Bereichen mit dem Bedarf der letzten Monate nennt die Zeile „Spitze je Tagestyp“, wenn
+die Historie früher endet, den letzten wirklich gezählten Monat („in den 3 Monaten bis 2026-12“) statt „davor“; die
+Oberfläche erkennt beide Formen. Zu der Frage aus #118 (selten besetzte Schichten): Die Lesart je Abschnitt bleibt;
+ein Umbau brächte im erfundenen Fall keinen Gewinn (124 Stunden Überbesetzung gegen 0, aber eine Schicht in 1 % der
+Dienste würde täglich geplant).
+
+**Windows-Selbsttest.** Ein Lauf auf Windows endete einmal mit 428 beim Planen (der Versions-Header fehlte). Die
+Ursache ist nicht gefunden: Der Code gibt den Header weiter, und die Wiederholung lief grün. Jetzt benennt eine Antwort
+428 die Header, die das Programm weitergegeben hat, der Selbsttest nennt bei einem Fehler, was die Seite gesendet hat,
+was weitergegeben wurde und was geantwortet wurde, ein nicht angenommener Bericht lässt den Schritt scheitern, und
+der Schritt „edition“ ist Pflicht. Das leere „edition:“ aus #113 ist damit nicht geklärt, aber der nächste Fall zeigt,
+wo etwas verloren ging.
+
+**Tests.** Jede Stelle der Aufräumarbeit nach einer fehlgeschlagenen Transaktion hat einen Test, der ohne ihr Abfangen
+von Fehlern oder ihr Merkzeichen des Commits rot wird (#86). Der Lauf „Zufällige Reihenfolge der Testklassen“ fand
+zwei Tests, die auf H2 in einer anderen Reihenfolge scheitern (#130); die Ursache ist offen.
+
 ## 0.68.0 (2026-12-28)
 
 **Planung: eine kurze Lücke braucht keinen zweiten ganzen Dienst mehr.** Der Solver hat einen neuen Zug über zwei Tage

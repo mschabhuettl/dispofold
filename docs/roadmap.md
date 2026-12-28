@@ -139,10 +139,12 @@ One or two lines per version; the details are in the
   the messages to check, area names and ignored shifts with many duties.
 - **0.68.0** A solver move over two days and two people, so a short gap is not covered by a whole second duty; the
   import extension's post minima for duties in turn, duties fixed on rare shifts, and steadier browser checks.
+- **0.69.0** Logging out ends the session on the server, the import extension's peak line names the months it
+  counted, and the Windows self-test says which headers got lost.
 
-## Next release (0.69.0)
+## Next release (0.70.0)
 
-Nothing is planned for it yet; the [milestone 0.69.0](https://github.com/mschabhuettl/dispofold/milestone/24) collects
+Nothing is planned for it yet; the [milestone 0.70.0](https://github.com/mschabhuettl/dispofold/milestone/25) collects
 what goes in.
 
 ## 1.0

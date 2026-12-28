@@ -1,4 +1,16 @@
 {
+  "0.69.0": {
+    "de": [
+      "Abmelden beendet die Sitzung am Server: Eine Kopie des Cookies wird danach abgewiesen, auch auf anderen Geräten und nach einem Neustart.",
+      "Einlese-Erweiterung: Die Zeile zur Spitze je Tagestyp nennt bei früher endender Historie den letzten gezählten Monat.",
+      "Der Windows-Selbsttest meldet bei einem Fehler, welche Header die Seite gesendet und das Programm weitergegeben hat."
+    ],
+    "en": [
+      "Logging out ends the session on the server: a copy of the cookie is refused afterwards, also on other devices and after a restart.",
+      "Import extension: the line of the peaks per day type names the last month counted when the history ends earlier.",
+      "The Windows self-test reports on a failure which headers the page sent and the program passed on."
+    ]
+  },
   "0.68.0": {
     "de": [
       "Der Solver hat einen Zug über zwei Tage und zwei Personen: Eine kurze Lücke wird nicht mehr mit einem ganzen zweiten Nachtdienst gedeckt (im Testfall 15 statt 65 Stunden über der Höchstbesetzung).",
