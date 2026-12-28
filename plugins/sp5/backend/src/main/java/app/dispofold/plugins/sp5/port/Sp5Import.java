@@ -136,6 +136,9 @@ final class Sp5Import {
             Demand::postMinima;
     /** The minimum of the demand from the history per area both ways (Dispofold only, see Sp5Export.DemandMinimum). */
     final List<Sp5Export.DemandMinimum> demandMinimum = new ArrayList<>();
+    /** The line of the peaks per day type of each area: over the whole history, and for {@link #recentDemand}. */
+    final Map<String, String> peakLines = new LinkedHashMap<>();
+    final Map<String, String> recentPeakLines = new LinkedHashMap<>();
     /** The same per area for {@link #recentDemand}, for the areas that take it (see Sp5Export#newAreas). */
     final Map<String, Sp5Export.DemandMinimum> recentMinimum = new LinkedHashMap<>();
     /** The windows after midnight keep each minimum (Dispofold only, see Demand#startDayWindows). */
@@ -1579,24 +1582,7 @@ final class Sp5Import {
                 rules.addAll(rulesOf(area, List.of("HOL"), null, List.of(window(points[0],
                         Math.min(points[points.length - 1], points[0] + TimeUtil.DAY), 0, null))));
             }
-            if (!own) {
-                if (postFailure == null && (perPost || compared)) {
-                    recentMinimum.put(area, demandMinimum(area, codes, segmentProfiles, postProfiles, nightMinima));
-                }
-                continue;
-            }
-            if (postFailure != null) {
-                warn(postFailure(area, postFailure) + (demandSource.equals("history")
-                        ? "; der Bedarf je Abschnitt ist davon nicht betroffen"
-                        : "; der Bedarf aus SP5 ist davon nicht betroffen"));
-            } else if (perPost || compared) {
-                Sp5Export.DemandMinimum minimum = demandMinimum(area, codes, segmentProfiles, postProfiles,
-                        nightMinima);
-                demandMinimum.add(minimum);
-                if (perPost) {
-                    warn(minimumHours(minimum));
-                }
-            }
+            // the peaks per day type of the months this run reads (a new area's demand from the last months has its own)
             List<String> peaks = new ArrayList<>();
             for (int i = 0; i < codes.size(); i++) {
                 String code = codes.get(i);
@@ -1614,8 +1600,10 @@ final class Sp5Import {
                     }
                 }
                 peaks.add(code + " " + low + "-" + high + "/" + sp5);
-                reportRows.add(flat("bedarf", "", area, "", counted.n(t(area, code)), "", "", code, (long) low,
-                        sp5, leftOut.n(t(area, code)), "", (long) high, blank(14), outside.n(t(area, code))));
+                if (own) {
+                    reportRows.add(flat("bedarf", "", area, "", counted.n(t(area, code)), "", "", code, (long) low,
+                            sp5, leftOut.n(t(area, code)), "", (long) high, blank(14), outside.n(t(area, code))));
+                }
             }
             long done = 0;
             long skippedDuties = 0;
@@ -1625,10 +1613,31 @@ final class Sp5Import {
                 skippedDuties += leftOut.n(t(area, c));
                 others += outside.n(t(area, c));
             }
-            warn("Bedarf im Bereich " + area + ", Spitze je Tagestyp aus der Historie/aus SP5: " + String.join(", ", peaks)
-                    + "; " + done + " Dienste in den " + historyMonths + " Monaten davor gezählt, davon " + others
-                    + " von Mitarbeitern, die nicht übernommen werden; " + skippedDuties
-                    + " nicht gezählt (ausgeschlossene Gruppe)");
+            String peakLine = "Bedarf im Bereich " + area + ", Spitze je Tagestyp aus der Historie/aus SP5: "
+                    + String.join(", ", peaks) + "; " + done + " Dienste in den " + (own ? historyMonths : newAreaMonths)
+                    + " Monaten davor gezählt, davon " + others + " von Mitarbeitern, die nicht übernommen werden; "
+                    + skippedDuties + " nicht gezählt (ausgeschlossene Gruppe)";
+            if (!own) {
+                if (postFailure == null && (perPost || compared)) {
+                    recentMinimum.put(area, demandMinimum(area, codes, segmentProfiles, postProfiles, nightMinima));
+                }
+                recentPeakLines.put(area, peakLine);
+                continue;
+            }
+            if (postFailure != null) {
+                warn(postFailure(area, postFailure) + (demandSource.equals("history")
+                        ? "; der Bedarf je Abschnitt ist davon nicht betroffen"
+                        : "; der Bedarf aus SP5 ist davon nicht betroffen"));
+            } else if (perPost || compared) {
+                Sp5Export.DemandMinimum minimum = demandMinimum(area, codes, segmentProfiles, postProfiles,
+                        nightMinima);
+                demandMinimum.add(minimum);
+                if (perPost) {
+                    warn(minimumHours(minimum));
+                }
+            }
+            peakLines.put(area, peakLine);
+            warn(peakLine);
         }
         if (!own) {
             return rules;
@@ -2621,6 +2630,7 @@ final class Sp5Import {
         }
         List<Map<String, Object>> demand = demand(sp5HolidayDates, holidayDates, demandSource.equals("history"));
         if (historyMonths != 0) {
+            List<Map<String, Object>> sp5Demand = demand;
             List<Map<String, Object>> fromHistory = demandFromHistory(holidayDates, demand);
             if (demandSource.equals("history")) {
                 demand = fromHistory;
@@ -2637,7 +2647,7 @@ final class Sp5Import {
                     for (Map<String, Object> h : (List<Map<String, Object>>) holidays(start, false)[0]) {
                         recentHolidays.add((String) h.get("date"));
                     }
-                    recentDemand = demandFromHistory(recentHolidays, List.of(), start, false, windowEnd);
+                    recentDemand = demandFromHistory(recentHolidays, sp5Demand, start, false, windowEnd);
                 }
             }
             unmappedReport();

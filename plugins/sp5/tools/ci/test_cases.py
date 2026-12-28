@@ -234,8 +234,15 @@ def test_owner_script_finds_identical_and_anonymous_differences(source, tmp_path
     taken_out = tmp_path / "neu" / "dataset.json"
     taken_out.parent.mkdir()
     taken_out.write_text(json.dumps(taken, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    for suffix in (".csv", ".warnings"):
-        taken_out.with_suffix(suffix).write_bytes(out.with_suffix(suffix).read_bytes())
+    taken_out.with_suffix(".csv").write_bytes(out.with_suffix(".csv").read_bytes())
+    # the line of the peaks per day type of such an area is the one of the run over the last months (Dispofold only)
+    recent_lines = [x[len("Warnung: "):] for x in run.stderr.splitlines() if x.startswith("Warnung: ")]
+    taken_lines = out.with_suffix(".warnings").read_text(encoding="utf-8").split("\n")
+    for a in new:
+        start = f"Bedarf im Bereich {a}, Spitze je Tagestyp"
+        line = next(x for x in recent_lines if x.startswith(start))
+        taken_lines = [line if x.startswith(start) else x for x in taken_lines]
+    taken_out.with_suffix(".warnings").write_text("\n".join(taken_lines), encoding="utf-8", newline="")
     assert taken_out.read_bytes() != out.read_bytes()
     took = compare(_bundle(tmp_path / "neu.zip", taken_out, args, extra={**named, "newAreaDemand": True}))
     assert took.returncode == 0 and "ERGEBNIS: alles identisch" in took.stdout, took.stdout + took.stderr

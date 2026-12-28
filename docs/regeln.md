@@ -459,6 +459,13 @@ Beispiele, was jede Regel verhindert (Personen und Schichten erfunden, Standardw
   über der Höchstbesetzung, auf anderen Daten stieg die Überbesetzung damit aber, und nach dem ersten Plan ohne
   Lücken sank sie dort gar nicht mehr. Keine synthetische Variante hat das nachgestellt, also ist der Zug seit
   0.37.0 wieder entfernt; die Suche hat wieder genau die Züge von 0.35.1 und gibt dieselben Pläne.
+  Seit 0.68.0 gibt es einen anderen Zug der Übergabe über zwei Tage und zwei Personen (`hand_over` im Log): Eine
+  Person gibt einen Dienst ab, eine andere Person des Bereichs am Vortag, am selben oder am Folgetag übernimmt im
+  selben Zug einen Dienst, der die abgegebene Zeit deckt. Er hat nur den Anteil 0,02 (wie der Zug „Bereich und Tag neu
+  besetzt“); mit 0,2 stieg die Überbesetzung der Vergleichsfälle um bis zu 0,3 Punkte. Messfall: sechs Personen, nachts
+  ein Dienst bis 06:30 und morgens ab 06:00, samstags ab 05:30: ohne den Zug 65 Stunden über der Höchstbesetzung (jeden
+  Samstag eine zweite ganze Nacht), mit ihm 15. Auf den fünf Vergleichsmonaten gleich oder bis 0,3 Punkte darüber bei
+  Startwert 1, gleich bei Startwert 2 und 3 (beide Monate des Kleinen Falls).
   Woher die eine Person zu viel kommt (`usage~dips~old`, „normal“, Startwert 1 / 2; über der Höchstbesetzung in
   Personenstunden, davon an Abschnitten mit einem von Hand festgelegten Dienst; neue Schicht gegen die letzten 4
   Monate):
@@ -553,7 +560,7 @@ Beispiele, was jede Regel verhindert (Personen und Schichten erfunden, Standardw
   mit besserer Besetzung. Auf dem Plan am Ende von `usage~long~nofix~old` erreicht auch keine Änderung eines oder
   zweier Dienste mit allen freien Personen des Bereichs eine bessere Besetzung, auch nicht am Vortag; die übrige
   Überbesetzung, auch mit zwei Personen zu viel, braucht dort mehr als zwei Änderungen auf einmal. **Züge im Log:** Am
-  Ende jeder Planung schreibt das Backend je Art des Zugs (Änderung, Tausch, Zusammenlegen, Bereich und Tag neu
+  Ende jeder Planung schreibt das Backend je Art des Zugs (Änderung, Tausch, Zusammenlegen, Übergabe über zwei Tage, Bereich und Tag neu
   besetzt, ohne den Zug 0/0/0, und die einfache Änderung, die dieser Zug nach fünf erfolglosen Versuchen statt seiner
   gibt) drei Zahlen ins Log: ausgewählt, als Schritt genommen, davon mit niedrigerer Überbesetzung oder weniger Lücken
   (`Moves of 2027-01: all change 451515/3653/1278, ...`), einmal für die ganze Suche und einmal ab dem ersten Schritt,

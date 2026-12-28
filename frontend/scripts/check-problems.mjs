@@ -175,12 +175,14 @@ try {
   const cellLink = problems.locator(`.check-list > li a[href="#/plan/${someone}/${month}-05"]`).first();
   await cellLink.click();
   const target = `${someone}|${month}-05`;
-  await page.waitForFunction((key) => document.activeElement?.dataset?.cell === key, target, { timeout: 10000 }).catch(() => {});
+  // the plan of the month is drawn from the answers of the mock, which take seconds on a busy machine (7 s measured
+  // with the machine's two cores shared with six busy loops), so a stall of the runner must not fail the check
+  await page.waitForFunction((key) => document.activeElement?.dataset?.cell === key, target, { timeout: 60000 }).catch(() => {});
   check('Prüfen: a day of a person opens the Dienstplan on that cell', page.url().includes('#/plan/')
     && await page.evaluate(() => document.activeElement?.dataset?.cell) === target, target);
   await page.unroute(`**/api/plans/${month}/problems`);
   await page.goBack();
-  await page.locator('#check-gaps').waitFor();
+  await page.locator('#check-gaps').waitFor({ timeout: 60000 });
 
   // Open demand
   const gaps = page.locator('#check-gaps');

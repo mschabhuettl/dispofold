@@ -234,7 +234,8 @@ final class Demand {
             return result;
         }
         List<int[]> floor = wholeMinima(profile, counts(profile, days));
-        int[] total = new int[profile.size()];
+        List<int[]> kept = new ArrayList<>();
+        List<Set<List<Integer>>> carried = new ArrayList<>();
         for (Set<List<Integer>> all : posts(days)) {
             Set<List<Integer>> post = mainKinds(all, days);
             List<List<List<int[]>>> own = new ArrayList<>();
@@ -247,15 +248,76 @@ final class Demand {
                 List<Integer> c = Arrays.stream(counts.get(i)).boxed().toList();
                 rows.add(new int[] { profile.get(i)[0], profile.get(i)[1], medianUp(c), profile.get(i)[3] });
             }
-            List<int[]> kept = wholeMinima(rows, counts, true);
+            int[] minima = wholeMinima(rows, counts, true).stream().mapToInt(x -> x[2]).toArray();
+            kept.add(minima.length == 0 ? new int[0] : minima);
+            carried.add(post);
+        }
+        int[] total = new int[profile.size()];
+        for (List<Integer> group : alternatives(carried, kept, days)) {
             for (int i = 0; i < total.length; i++) {
-                total[i] += kept.get(i)[2];
+                final int at = i;
+                // the posts of a group take turns, so only what all of them keep is there on every day
+                total[i] += group.stream().mapToInt(p -> kept.get(p)[at]).min().orElse(0);
             }
         }
         for (int i = 0; i < result.size(); i++) {
             result.get(i)[2] = Math.min(result.get(i)[2], Math.max(total[i], floor.get(i)[2]));
         }
         return result;
+    }
+
+    /**
+     * The posts (as indexes into {@code carried}) grouped into those that take turns: posts that are never there on
+     * the same day and overlap in time are alternatives; a group holds posts that are alternatives of each other
+     * pairwise (not a chain: A and C that are both alternatives of B may be there on the same days). A group of one
+     * is a post that nobody takes turns with, as is one that keeps no minimum itself. Two duties in turn on half of the days each, overlapping for half
+     * of the shorter, are two posts, but their minima must not be added up to what neither of them covers.
+     */
+    static List<List<Integer>> alternatives(List<Set<List<Integer>>> carried, List<int[]> kept,
+            List<List<List<int[]>>> days) {
+        int n = carried.size();
+        List<Set<Integer>> on = new ArrayList<>();
+        for (Set<List<Integer>> post : carried) {
+            Set<Integer> postDays = new HashSet<>();
+            for (int d = 0; d < days.size(); d++) {
+                if (days.get(d).stream().anyMatch(duty -> post.contains(extent(duty)))) {
+                    postDays.add(d);
+                }
+            }
+            on.add(postDays);
+        }
+        // a group is a set of posts that take turns pairwise (a chain of alternatives is not one); only posts that
+        // keep a minimum themselves are grouped, one that is hardly ever there must not take the others' minimum
+        List<List<Integer>> groups = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            final int a = i;
+            List<Integer> into = null;
+            for (List<Integer> g : groups) {
+                if (keeps(kept, a) && g.stream().noneMatch(b -> !keeps(kept, b) || !inTurn(carried, on, a, b))) {
+                    into = g;
+                    break;
+                }
+            }
+            if (into == null) {
+                into = new ArrayList<>();
+                groups.add(into);
+            }
+            into.add(a);
+        }
+        return groups;
+    }
+
+    private static boolean keeps(List<int[]> kept, int post) {
+        return Arrays.stream(kept.get(post)).anyMatch(x -> x > 0);
+    }
+
+    /** Two posts that are never there on the same day and overlap in time. */
+    private static boolean inTurn(List<Set<List<Integer>>> carried, List<Set<Integer>> on, int a, int b) {
+        boolean together = on.get(a).stream().anyMatch(on.get(b)::contains);
+        Set<List<Integer>> other = carried.get(b);
+        boolean overlap = carried.get(a).stream().anyMatch(x -> other.stream()
+                .anyMatch(y -> Math.min(x.get(1), y.get(1)) > Math.max(x.get(0), y.get(0))));
+        return !together && overlap;
     }
 
     /**

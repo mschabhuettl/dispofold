@@ -186,9 +186,25 @@ class Sp5NewAreaRunTest {
         ObjectNode rest = (ObjectNode) mapper.readTree(own);
         rest.set("demand", mapper.readTree(files.get(0)).path("demand"));
         assertThat(rest).isEqualTo(mapper.readTree(files.get(0)));
-        // report and warnings stay those of the whole history
+        // the report stays that of the whole history; so do the warnings but the line of the peaks of the new area,
+        // which says what is written: the last 3 months
         assertThat(new String(zip.get("report.csv"), StandardCharsets.UTF_8)).isEqualTo(files.get(1));
-        assertThat(new String(zip.get("warnings.txt"), StandardCharsets.UTF_8)).isEqualTo(files.get(2));
+        List<String> lastMonths = commandLine(zip, Files.createDirectories(dir.resolve("letzte2")), "3");
+        String wholeLine = peakLine(files.get(2), "DR");
+        String recentLine = peakLine(lastMonths.get(2), "DR");
+        assertThat(wholeLine).contains("in den 12 Monaten davor gezählt");
+        assertThat(recentLine).contains("in den 3 Monaten davor gezählt").isNotEqualTo(wholeLine);
+        assertThat(new String(zip.get("warnings.txt"), StandardCharsets.UTF_8))
+                .isEqualTo(files.get(2).replace(wholeLine, recentLine));
+        // Annahme keeps its line
+        assertThat(peakLine(new String(zip.get("warnings.txt"), StandardCharsets.UTF_8), "AN"))
+                .isEqualTo(peakLine(files.get(2), "AN"));
+    }
+
+    /** The line of the peaks per day type of an area in the warnings. */
+    static String peakLine(String warnings, String area) {
+        return warnings.lines().filter(l -> l.contains("Bedarf im Bereich " + area + ", Spitze je Tagestyp")).findFirst()
+                .orElseThrow();
     }
 
     @Test

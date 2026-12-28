@@ -24,7 +24,7 @@ import ai.timefold.solver.core.preview.api.move.Move;
 final class MoveCounts extends PhaseLifecycleListenerAdapter<Roster> {
 
     enum Kind {
-        CHANGE, SWAP, MERGE, RESTAFF, FALLBACK
+        CHANGE, SWAP, MERGE, HAND_OVER, RESTAFF, FALLBACK
     }
 
     /**

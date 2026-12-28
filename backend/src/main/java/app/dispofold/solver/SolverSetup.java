@@ -99,6 +99,9 @@ public final class SolverSetup {
      */
     static final double MERGE_WEIGHT = 0.2;
 
+    /** Share of the duties handed on to another person ({@link HandOverMoves}) against change and same-day swap. */
+    static final double HAND_OVER_WEIGHT = 0.02;
+
     /**
      * Change, same-day swap and the merges of two duties into a longer one, weighted by {@link MoveWeights}; the swap
      * starts only from cells {@link SwapGoesOn} accepts.
@@ -108,7 +111,8 @@ public final class SolverSetup {
                 .withMoveSelectors(new ChangeMoveSelectorConfig(),
                         new SwapMoveSelectorConfig().withFilterClass(SameDaySwap.class)
                                 .withEntitySelectorConfig(new EntitySelectorConfig().withFilterClass(SwapGoesOn.class)),
-                        new MoveIteratorFactoryConfig().withMoveIteratorFactoryClass(MergeMoves.class));
+                        new MoveIteratorFactoryConfig().withMoveIteratorFactoryClass(MergeMoves.class),
+                        new MoveIteratorFactoryConfig().withMoveIteratorFactoryClass(HandOverMoves.class));
     }
 
     /**
@@ -253,7 +257,9 @@ public final class SolverSetup {
             }
             if (s instanceof MoveIteratorFactoryToMoveSelectorBridge) {
                 // the bridge names its factory only in its text
-                return s.toString().contains(RestaffMoves.class.getName()) ? RESTAFF_WEIGHT : MERGE_WEIGHT;
+                String text = s.toString();
+                return text.contains(RestaffMoves.class.getName()) ? RESTAFF_WEIGHT
+                        : text.contains(HandOverMoves.class.getName()) ? HAND_OVER_WEIGHT : MERGE_WEIGHT;
             }
             return 1.0;
         }

@@ -157,4 +157,47 @@ class DemandPostMinimaTest {
         List<List<List<int[]>>> two = days(repeat(1, day(duty(420, 1020))), repeat(1, day(duty(540, 1140))));
         assertThat(windows(two, true)).isEqualTo(windows(two, false)).containsExactly("07:00-19:00 1/1");
     }
+
+    @Test
+    void twoDutiesInTurnOnHalfOfTheDaysEachAskOnlyForTheTimeBothCover() {
+        // 06:00-14:00 on five of ten days, 10:00-18:00 on the other five: two posts that take turns (they overlap for
+        // exactly half of the shorter one), each on half of the days, so that the minimum of each segment is 1 all
+        // through, but no single duty covers 06:00-18:00: only the common time stays
+        List<List<List<int[]>>> days = days(repeat(5, day(duty(360, 840))), repeat(5, day(duty(600, 1080))));
+        assertThat(windows(days, false)).containsExactly("06:00-18:00 1/1");
+        assertThat(windows(days, true)).containsExactly("06:00-10:00 0/1", "10:00-14:00 1/1", "14:00-18:00 0/1");
+    }
+
+    @Test
+    void aDayAndTheNightAfterItAreNotAlternatives() {
+        // they are there on the same days and do not overlap: both keep their minimum
+        List<List<List<int[]>>> days = repeat(6, day(EARLY, NIGHT));
+        assertThat(windows(days, true)).containsExactly("06:00-06:00 1/1");
+    }
+
+    @Test
+    void alternativesOfAlternativesShareTheCommonTime() {
+        // three duties in turn on four days each, every one overlapping the next: only what all three cover stays
+        List<List<List<int[]>>> days = days(repeat(4, day(duty(360, 840))), repeat(4, day(duty(480, 960))),
+                repeat(4, day(duty(600, 1080))));
+        assertThat(windows(days, true)).containsExactly("06:00-10:00 0/1", "10:00-14:00 1/1", "14:00-18:00 0/1");
+    }
+
+    @Test
+    void aPostOnASingleDayDoesNotTakeTheMinimumOfPostsThatCoverTheHoursOnAlmostEveryDay() {
+        // 10:00-18:00 on six days, 12:00-20:00 on six days, 06:00-14:00 on the 13th: 12:00-18:00 is staffed on 12 of
+        // 13 days (by both of the frequent posts) and keeps its minimum
+        List<List<List<int[]>>> days = days(repeat(6, day(duty(600, 1080))), repeat(6, day(duty(720, 1200))),
+                repeat(1, day(duty(360, 840))));
+        assertThat(windows(days, true)).contains("12:00-18:00 1/1");
+    }
+
+    @Test
+    void postsOnlyAlternativesOfAThirdOneDoNotTakeTurnsAmongThemselves() {
+        // 12:00-20:00 on five days; on the other five 06:00-14:00 and 18:00-06:00: the two of the second kind are on
+        // the same days, so 12:00-14:00 is staffed on every day and keeps its minimum
+        List<List<List<int[]>>> days = days(repeat(5, day(duty(720, 1200))),
+                repeat(5, day(duty(360, 840), duty(1080, 1800))));
+        assertThat(windows(days, true)).anyMatch(w -> w.startsWith("12:00-14:00 1/"));
+    }
 }
