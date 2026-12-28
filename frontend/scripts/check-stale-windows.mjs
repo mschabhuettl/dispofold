@@ -85,11 +85,14 @@ try {
     check(`${label}: the old window is refused`, (await refused).status() === 409);
     await a.getByText(CHANGED_PLAN).first().waitFor({ timeout: 5000 }).then(() => check(`${label}: the German message shows`, true), () => check(`${label}: the German message shows`, false));
     await shot(a, `${button}-refused`);
+    // the page reads the plan again after the refusal: the next action comes when it has the current version
+    await a.waitForLoadState('networkidle');
     await a.getByRole('button', { name: 'Plan', exact: true }).click();
     const again = a.waitForResponse((r) => r.url().endsWith(`/${button}`) && r.request().method() === 'POST');
     again.catch(() => {});
     await a.locator('button:visible', { hasText: label }).first().click();
-    check(`${label}: after the reload the same window acts on the current plan`, (await again).status() === 200);
+    const answer = await again;
+    check(`${label}: after the reload the same window acts on the current plan`, answer.status() === 200, String(answer.status()));
   }
 
   // Planen
