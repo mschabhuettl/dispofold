@@ -150,7 +150,7 @@ try {
     check('Einstellungen der Erweiterung: the second window saves', saved.status === 200, String(saved.status));
     check('Einstellungen der Erweiterung: the old copy is refused', refused.status === 409, `${refused.status} ${refused.body?.code ?? ''}`);
   } else {
-    check('Einstellungen der Erweiterung: no extension in this build, case skipped', true);
+    check('Einstellungen der Erweiterung: an extension is in this build', false, `GET /api/extensions: ${plugins.status}`);
   }
 } catch (e) {
   check('the check ran to the end', false, e.message.split('\n')[0]);

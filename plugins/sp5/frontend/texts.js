@@ -207,7 +207,7 @@ export const TEXTS = {
   'plugin.sp5.noDemand.option': 'Zuletzt: Die Option {link} unter Einstellungen → Für Fachleute → Einlesen ändert den Bedarf aller Bereiche, nicht nur dieser, außer den in Dispofold geänderten.',
   'plugin.sp5.report.noDemand': 'Bereiche ohne Mindestbedarf',
   'plugin.sp5.report.noDemand.help': 'Dort würde niemand eingeteilt. Die gezählten Dienste in der Historie zeigen, ob der Bereich selten besetzt war; 0 heißt, dort wurden keine Dienste gezählt, etwa auch, weil seine Schichten nicht übernommen werden.',
-  'plugin.sp5.report.first.ignored': '{count|Schicht|Schichten} ignoriert, obwohl viele Dienste der Historie darauf liegen (ab {percent} %): {shifts}. Ihre Dienste zählen nicht für die Planung.',
+  'plugin.sp5.report.first.ignored': '{count|Schicht|Schichten} ignoriert, obwohl viele Dienste der Historie darauf liegen (ab {percent} %): {shifts}. Ihre Dienste zählen nicht in der Historie.',
   'plugin.sp5.report.first.ignoredShift': '{shift} ({duties} Dienste, {percent} %)',
   'plugin.sp5.report.first.unmapped': '{count|Schicht|Schichten} mit Diensten ohne Regel (ihre Dienste fehlen im Plan, bis die Zuordnung sie trifft)',
   'plugin.sp5.report.first.notices': '{count|Zeile|Zeilen} mit rotem Hinweis (ungültige Korrektur oder fehlende Person)',

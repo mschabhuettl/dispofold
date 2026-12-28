@@ -292,7 +292,10 @@ public class Sp5Resource {
         } catch (java.time.format.DateTimeParseException e) {
             throw PluginErrors.error(Status.BAD_REQUEST, "plugin.sp5.todayInvalid", Map.of(), "Ungültiger Monat");
         }
-        return runs.months(plugin.folder(plugin.settings()), now);
+        JsonNode settings = plugin.settings();
+        // the folder is looked up inside the reading: a share that is away must not hold the request
+        return runs.months(settings.path("root").asText() + "\n" + settings.path("path").asText(),
+                () -> plugin.folder(settings), now);
     }
 
     /**

@@ -530,7 +530,7 @@ test('ignored shifts with many duties in the history are named in the first thin
   // 1100 duties in all: 5 % is 55; N2 is 8 %, T1 5 %, Q9 stays out
   assert.deepEqual(m.ignoredShifts({ rows }), [{ shift: 'N2', duties: 90, percent: 8 }, { shift: 'T1', duties: 60, percent: 5 }]);
   const item = m.firstItems({ rows }, null).find((i) => i.kind === 'ignored');
-  assert.equal(item.text, '2 Schichten ignoriert, obwohl viele Dienste der Historie darauf liegen (ab 5 %): N2 (90 Dienste, 8 %); T1 (60 Dienste, 5 %). Ihre Dienste zählen nicht für die Planung.');
+  assert.equal(item.text, '2 Schichten ignoriert, obwohl viele Dienste der Historie darauf liegen (ab 5 %): N2 (90 Dienste, 8 %); T1 (60 Dienste, 5 %). Ihre Dienste zählen nicht in der Historie.');
   assert.equal(m.isBlocker(item), false);
   // nothing above the share, or no duties at all: nothing named
   assert.deepEqual(m.ignoredShifts({ rows: rows.filter((r) => r.schicht !== 'T1' && r.schicht !== 'N2') }), []);

@@ -76,34 +76,39 @@ public class Sp5Runs {
 
     private MonthsProbe monthsProbe;
 
+    /** How long GET monate waits: a whole reading of both duty tables, longer than the check of the last run. */
+    Duration monthsDeadline = Duration.ofSeconds(10);
+
     /** Reads the months of a folder ({@link Sp5Codes#monthsOf(Path, YearMonth)} unless a test hangs it). */
     java.util.function.BiFunction<Path, YearMonth, Map<String, Object>> readMonths;
 
     /**
-     * The folder's months within the deadline, read off the request's thread like the check of the last run: a share
-     * that does not answer holds one of the two reading threads, not a request; a request meanwhile joins that reading
-     * (503 {@code plugin.sp5.folderSlow} when it is not done in time).
+     * The folder's months within the deadline, read off the request's thread, folder lookup included, on a thread of
+     * their own (the check of the last run keeps its two): a share that does not answer holds that one thread, not a
+     * request; a request meanwhile for the same folder and month joins that reading (503 {@code plugin.sp5.folderSlow}
+     * when it is not done in time). {@code which} names the folder (the settings' root and path), {@code folder} finds it.
      */
-    Map<String, Object> months(Path folder, YearMonth today) {
-        String key = folder.toAbsolutePath() + "\n" + today;
+    Map<String, Object> months(String which, Callable<Path> folder, YearMonth today) {
+        String key = which + "\n" + today;
         Future<Map<String, Object>> answer;
         synchronized (this) {
             MonthsProbe p = monthsProbe;
             if (p == null || !p.key().equals(key) || p.answer().isDone()) {
-                Callable<Map<String, Object>> read = () -> readMonths != null ? readMonths.apply(folder, today)
-                        : Sp5Codes.monthsOf(folder, today);
-                p = new MonthsProbe(key, probes.submit(read));
+                Callable<Map<String, Object>> read = () -> {
+                    Path path = folder.call();
+                    return readMonths != null ? readMonths.apply(path, today) : Sp5Codes.monthsOf(path, today);
+                };
+                p = new MonthsProbe(key, monthReaders.submit(read));
                 monthsProbe = p;
             }
             answer = p.answer();
         }
         try {
-            return answer.get(deadline.toMillis(), TimeUnit.MILLISECONDS);
-        } catch (TimeoutException e) {
-            throw PluginErrors.error(Status.SERVICE_UNAVAILABLE, "plugin.sp5.folderSlow", Map.of(),
-                    "Der Ordner antwortet nicht rechtzeitig");
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+            return answer.get(monthsDeadline.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (TimeoutException | InterruptedException e) {
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
             throw PluginErrors.error(Status.SERVICE_UNAVAILABLE, "plugin.sp5.folderSlow", Map.of(),
                     "Der Ordner antwortet nicht rechtzeitig");
         } catch (ExecutionException e) {
@@ -113,6 +118,13 @@ public class Sp5Runs {
             throw new IllegalStateException(e.getCause());
         }
     }
+
+    /** One daemon thread for the months: a hanging share costs the check of the last run none of its two. */
+    private final ExecutorService monthReaders = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "sp5-months");
+        t.setDaemon(true);
+        return t;
+    });
 
     /**
      * Reads the folder off the requests' threads, on at most two daemon threads of their own (a virtual thread would

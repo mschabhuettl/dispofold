@@ -91,6 +91,9 @@ class VolunteerPlanTest {
         new RosterBuilder(input, false).build().getStaff().forEach(x -> run.put(x.getId(), x.getScaledTargetMinutes()));
         new RosterBuilder(input, true).build().getStaff().forEach(x -> analysis.put(x.getId(), x.getScaledTargetMinutes()));
         assertThat(run).isNotEmpty().isEqualTo(analysis);
+        // the comparison means something: the volunteer's duty did scale a target
+        assertThat(new RosterBuilder(input, true).build().getStaff())
+                .anyMatch(x -> x.getScaledTargetMinutes() != x.getTargetMinutes());
     }
 
     @Test

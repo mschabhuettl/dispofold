@@ -408,8 +408,8 @@ class Sp5NewAreaRunTest {
         Sp5Runs real = io.quarkus.arc.ClientProxy.unwrap(runs);
         java.util.concurrent.atomic.AtomicInteger reads = new java.util.concurrent.atomic.AtomicInteger();
         java.util.concurrent.CountDownLatch hang = new java.util.concurrent.CountDownLatch(1);
-        java.time.Duration before = real.deadline;
-        real.deadline = java.time.Duration.ofMillis(300);
+        java.time.Duration before = real.monthsDeadline;
+        real.monthsDeadline = java.time.Duration.ofMillis(300);
         real.readMonths = (folder, today) -> {
             reads.incrementAndGet();
             try {
@@ -430,7 +430,7 @@ class Sp5NewAreaRunTest {
         } finally {
             hang.countDown();
             real.readMonths = null;
-            real.deadline = before;
+            real.monthsDeadline = before;
         }
         given().queryParam("heute", "2026-12").get("/api/plugins/sp5/monate").then().statusCode(200);
     }

@@ -1085,7 +1085,10 @@ jobs:
           BASE: http://localhost:18088
           CHECK_USER: ${{ env.CI_USER }}
           CHECK_PASSWORD: ${{ env.CI_PASSWORD }}
-        run: npx playwright install --with-deps chromium && node scripts/check-stale-windows.mjs
+        run: npx playwright install --with-deps chromium && SHOTS="$RUNNER_TEMP/shots" node scripts/check-stale-windows.mjs
+      - name: Backend log after a failure
+        if: failure()
+        run: tail -n 80 "$RUNNER_TEMP/backend.log" || true
 
   compose:
     permissions:
