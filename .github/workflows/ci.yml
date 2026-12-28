@@ -1030,6 +1030,63 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  stale-windows:
+    # Two browser windows of one planner on the real backend: the old one is refused by every guarded action.
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Cache of the Maven archive of the wrapper (checked against its sum on every run, scripts/fetch-maven.sh)
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/dispofold-maven
+          key: maven-zip-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Maven of the wrapper (with retries)
+        run: scripts/fetch-maven.sh
+      - working-directory: frontend
+        run: npm ci && npm run build
+      - name: Backend on H2 with the built frontend
+        working-directory: backend
+        run: ./mvnw -B -q package -DskipTests -Dquarkus.datasource.db-kind=h2 -Dquarkus.datasource.devservices.enabled=false
+      - name: Start the backend
+        run: |
+          read -r CI_USER CI_PASSWORD < <(scripts/make-env.sh "stale-${{ github.run_id }}" "$RUNNER_TEMP/stale.env")
+          echo "::add-mask::$CI_PASSWORD"
+          printf 'CI_USER=%s\nCI_PASSWORD=%s\n' "$CI_USER" "$CI_PASSWORD" >> "$GITHUB_ENV"
+          set -a
+          . "$RUNNER_TEMP/stale.env"
+          set +a
+          export QUARKUS_DATASOURCE_JDBC_URL="jdbc:h2:mem:stale;DB_CLOSE_DELAY=-1" QUARKUS_DATASOURCE_USERNAME=sa \
+            QUARKUS_DATASOURCE_PASSWORD="$DB_PASSWORD" QUARKUS_HTTP_PORT=18088 QUARKUS_HTTP_AUTH_FORM_COOKIE_SECURE=false
+          nohup java -Xmx1g -jar backend/target/quarkus-app/quarkus-run.jar > "$RUNNER_TEMP/backend.log" 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -fsS -o /dev/null http://localhost:18088/login.html && exit 0
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/backend.log"
+          exit 1
+      - name: Old window refused by Plan fixieren, Fixierungen lösen, Planen, Monat abschließen, the corrections file and the extension settings (browser)
+        working-directory: frontend
+        env:
+          BASE: http://localhost:18088
+          CHECK_USER: ${{ env.CI_USER }}
+          CHECK_PASSWORD: ${{ env.CI_PASSWORD }}
+        run: npx playwright install --with-deps chromium && node scripts/check-stale-windows.mjs
+
   compose:
     permissions:
       contents: read
