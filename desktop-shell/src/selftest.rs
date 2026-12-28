@@ -96,6 +96,11 @@ impl SelfTest {
             "selftest/begin" => ok(json!({ "run": !self.begun.swap(true, Ordering::SeqCst) }).to_string()),
             "selftest/report" => {
                 let v: Value = serde_json::from_slice(body).unwrap_or_default();
+                if let Some(why) = unreadable_report(&v, body.len()) {
+                    // a report that arrives without its body would otherwise only be missing later (#113)
+                    self.step("report not readable", false, self.elapsed_ms(), &why);
+                    return ok("{}".into());
+                }
                 let name = v["name"].as_str().unwrap_or("?");
                 let mut passed = v["ok"].as_bool().unwrap_or(false);
                 let mut detail = v["detail"].as_str().unwrap_or("").to_string();
@@ -150,6 +155,11 @@ impl SelfTest {
     }
 }
 
+/// Why a report of the page cannot be taken (no name), for the step that says so; none for a readable one.
+fn unreadable_report(v: &Value, body_len: usize) -> Option<String> {
+    v["name"].as_str().is_none().then(|| format!("report without a name, body of {body_len} bytes"))
+}
+
 fn verdict(steps: &[Step]) -> bool {
     steps.iter().all(|s| s.ok) && REQUIRED.iter().all(|r| steps.iter().any(|s| s.name == *r))
 }
@@ -176,6 +186,12 @@ mod tests {
         let mut extra = all.clone();
         extra.push(s("timeout", false));
         assert!(!verdict(&extra));
+    }
+
+    #[test]
+    fn a_report_without_a_name_is_named_as_such() {
+        assert!(unreadable_report(&serde_json::from_slice::<Value>(b"").unwrap_or_default(), 0).unwrap().contains("0 bytes"));
+        assert!(unreadable_report(&json!({ "name": "edition", "ok": true }), 30).is_none());
     }
 
     #[test]
