@@ -1,4 +1,16 @@
 {
+  "0.67.0": {
+    "de": [
+      "Eine Browser-Prüfung mit zwei Fenstern auf dem echten Server zeigt, dass ein altes Fenster bei jeder geschützten Aktion abgewiesen wird und den aktuellen Stand lädt.",
+      "Monat einlesen: Die Monatsliste zählt ab dem Monat des Browsers und antwortet auch bei einem Netzlaufwerk, das nicht antwortet.",
+      "Zu prüfen hat eine Suche, die Zahlen je Bereich nennen die Namen, und ignorierte Schichten mit vielen Diensten werden genannt."
+    ],
+    "en": [
+      "A browser check with two windows on the real server shows that an old window is refused by every guarded action and loads the current state.",
+      "Read month: the list of months counts from the browser's month and answers even when a network drive does not.",
+      "Zu prüfen has a search, the counts per area name the areas, and ignored shifts with many duties are named."
+    ]
+  },
   "0.66.0": {
     "de": [
       "Fixieren, Lösen, Planen, Monat abschließen, Entfernen der Korrekturdatei und Speichern der Einstellungen der Einlese-Erweiterung weisen ein Fenster ab, das einen älteren Stand zeigt (nach Änderung in einem anderen Fenster oder einer Wiederherstellung).",

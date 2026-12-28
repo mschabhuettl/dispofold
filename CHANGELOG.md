@@ -3,6 +3,24 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.67.0 (2026-12-28)
+
+**Zwei Fenster, echter Server.** Eine neue Browser-Prüfung in der CI startet das echte Backend und öffnet zwei Fenster
+eines Planers: Das zweite ändert etwas, dann benutzt das erste, das noch den alten Stand zeigt, je eine der geschützten
+Aktionen (Plan fixieren, Fixierungen lösen, Planen, Monat abschließen, geladene Korrekturdatei entfernen, Einstellungen
+der Einlese-Erweiterung). Das alte Fenster wird abgewiesen, zeigt den deutschen Hinweis, liest den aktuellen Stand und
+handelt danach darauf. Das ist die Prüfung der Maßnahmen von 0.66.0 im Browser; die Einstellungen der Erweiterung sind
+dort nur über die Schnittstelle geprüft.
+
+**Einlese-Erweiterung.** Die Monatsliste im Schritt „Monat einlesen“ zählt ab dem Monat des Browsers (nicht des
+Servers) und antwortet innerhalb von 10 Sekunden, auch wenn ein Netzlaufwerk nicht antwortet; sie liest dann nicht
+ein zweites Mal, solange die erste Abfrage hängt. „Zu prüfen“ hat bei mehr als 20 Meldungen eine Suche, die Zahlen je
+Bereich nennen den Namen neben dem Kürzel, und die ersten Hinweise nennen ignorierte Schichten, auf denen mindestens 5 %
+der Dienste der Historie liegen, mit der Zahl der Dienste und einem Link zur Zuordnung.
+
+**Kleineres.** Der Test, dass die Zielwerte von Lauf und Auswertung bei nicht fixierten Diensten übereinstimmen, steht
+jetzt in der Testreihe; das Datum von 0.66.0 in dieser Datei ist der Tag seines Tags.
+
 ## 0.66.0 (2026-12-28)
 
 **Fenster mit altem Stand.** Mehrere Aktionen wirkten bisher auf den gespeicherten Stand, auch wenn das Fenster einen

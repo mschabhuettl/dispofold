@@ -135,9 +135,12 @@ One or two lines per version; the details are in the
 - **0.66.0** Fix, release, plan, close a month, remove the corrections file and save the import extension's settings
   refuse a window that shows an older state, and a volunteer's duty set by hand stays when planning.
 
-## Next release (0.67.0)
+- **0.67.0** A browser check with two windows on the real server, and the import extension's months list, search in
+  the messages to check, area names and ignored shifts with many duties.
 
-Nothing is planned for it yet; the [milestone 0.67.0](https://github.com/mschabhuettl/dispofold/milestone/22) collects
+## Next release (0.68.0)
+
+Nothing is planned for it yet; the [milestone 0.68.0](https://github.com/mschabhuettl/dispofold/milestone/23) collects
 what goes in.
 
 ## 1.0
