@@ -40,14 +40,22 @@ class NeighbourMonthsTest {
     @Inject
     PlanService plans;
 
+    @Inject
+    javax.sql.DataSource dataSource;
+
     @AfterEach
-    void cleanUp() {
+    void cleanUp() throws Exception {
         HookedStore.afterPlanRead = null;
         // other tests import these months again
         for (YearMonth m : java.util.List.of(MONTH, PREVIOUS)) {
             if (plans.isClosed(m)) {
                 plans.reopen(m);
             }
+        }
+        // a cell set in the month before stored a plan of it: the next class has no plan there (PlanFlowTest reads
+        // where the previous duties come from)
+        try (java.sql.Connection c = dataSource.getConnection(); java.sql.Statement s = c.createStatement()) {
+            s.executeUpdate("delete from plan where ym = '" + PREVIOUS + "'");
         }
     }
 
