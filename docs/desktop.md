@@ -291,7 +291,7 @@ Sichern, Wiederherstellen, den Test einer Wiederherstellung und den Umzug auf ei
 
 | Quelle | Ziel |
 |---|---|
-| App (Quarkus) | stderr (`%desktop.quarkus.log.console.stderr=true`), vom Launcher an `daten/logs/app-<version>.log` angehängt (`ProcessRunner`, `Redirect.appendTo`). Eine Datei je Version, nie gekürzt oder gelöscht. Format wie im Server-Build (`quarkus.log.console.format`) |
+| App (Quarkus) | Die App schreibt selbst nach `daten/logs/app-<version>.log` (`quarkus.log.file.*`, vom Launcher in `ProcessRunner.logProperties` gesetzt; die Konsole ist aus). Rotation nach Größe: 10 MB, dazu 4 ältere Dateien (`.1` bis `.4`), beim Start wird ebenfalls rotiert. Was die JVM an stderr schreibt, hängt der Launcher an `app-<version>.stderr.log`. Format wie im Server-Build (`quarkus.log.console.format`) |
 | App, Standardausgabe | nur die `ready`-Zeile für den Launcher; andere Zeilen verwirft er (`app stdout: line ignored` auf seiner stderr) |
 | Launcher (`--shell`) | stdout ist das Zeilenprotokoll, `System.out` ist auf stderr umgelenkt. Seine stderr erbt das Programmfenster |
 | Programmfenster | stderr mit dem Präfix `[window]`. Unter Windows ist das Release-Build eine GUI-Anwendung (`windows_subsystem = "windows"`) ohne Konsole, die Ausgabe geht verloren. Unter Linux und macOS sieht man sie beim Start im Terminal |

@@ -518,8 +518,9 @@ Grenzen:
 
 Jeder Dienst schreibt sein Protokoll auf die Konsole des Containers. Docker hebt es auf, solange es den Container
 gibt; `docker compose down` oder ein neu angelegter Container (etwa beim Update) löscht es. `docker-compose.yml`
-setzt keinen eigenen Logtreiber und keine Größengrenze, es gelten die Einstellungen von Docker auf dem Server
-(`/etc/docker/daemon.json`). Die Befehle laufen im Ordner mit `docker-compose.yml`:
+setzt für jeden Dienst den Treiber `json-file` mit höchstens 5 Dateien zu je 10 MB (`max-size: "10m"`,
+`max-file: "5"`); ältere Zeilen fallen weg. Wer mehr aufheben will, ändert die Werte am Anfang der Datei oder gibt die
+Protokolle an einen eigenen Sammler weiter. Die Befehle laufen im Ordner mit `docker-compose.yml`:
 
 ```bash
 docker compose logs backend                  # alles vom Backend
@@ -863,8 +864,10 @@ Passwort bleibt dasselbe.
 
 ### Protokolle des Desktop-Programms
 
-Die App schreibt ihr Protokoll in `daten/logs/app-<version>.log`, eine Datei je Version. Neue Zeilen kommen ans
-Ende, das Programm kürzt oder löscht die Dateien nicht.
+Die App schreibt ihr Protokoll in `daten/logs/app-<version>.log`, eine Datei je Version. Wird sie 10 MB groß oder
+startet die App, wird sie in `app-<version>.log.1` umbenannt (die älteren rücken weiter, bis `.4`; die älteste fällt
+weg): je Version höchstens 5 Dateien zu je 10 MB. Was die Java-Laufzeit selbst an die Fehlerausgabe schreibt (ein
+Absturz), steht in `app-<version>.stderr.log`.
 
 | Variante | Ordner der Protokolle |
 |---|---|

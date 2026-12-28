@@ -1,7 +1,15 @@
 name: dispofold
 
+# The logs of every service: Docker keeps at most 5 files of 10 MB each per container (docs/betrieb.md, Protokolle).
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   db:
+    logging: *logging
     # The release archive brings this image under its own name (POSTGRES_IMAGE in its env.example).
     image: ${POSTGRES_IMAGE:-postgres:17-alpine@sha256:e5d2edd28b1f8d40a0a6c0c9cdc545b19b56a0d5d88f94bc11a97d970d4700d0}
     restart: unless-stopped
@@ -18,6 +26,7 @@ services:
       retries: 20
 
   backend:
+    logging: *logging
     image: ${REGISTRY:-dispofold.invalid}/dispofold-backend:${TAG:?TAG fehlt in .env}
     restart: unless-stopped
     depends_on:
@@ -53,6 +62,7 @@ services:
       retries: 30
 
   frontend:
+    logging: *logging
     image: ${REGISTRY:-dispofold.invalid}/dispofold-frontend:${TAG:?TAG fehlt in .env}
     restart: unless-stopped
     depends_on:

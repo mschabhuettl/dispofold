@@ -62,6 +62,12 @@ if [ -n "${EXPECT_EDITION:-}" ]; then
   echo "selftest: edition ${edition:-none}"
   [ "$edition" = "$EXPECT_EDITION" ] || { echo "selftest: FAILED, edition not $EXPECT_EDITION"; exit 1; }
 fi
+# the app writes its log itself (with a rotation, ProcessRunner.logProperties): the file must exist and hold lines
+if [ "$code" = 0 ]; then
+  log=$(find "$WORK/data/logs" -name 'app-*.log' -size +0 2>/dev/null | head -n 1)
+  [ -n "$log" ] || { echo "selftest: FAILED, no log of the app in $WORK/data/logs"; exit 1; }
+  echo "selftest: log $(basename "$log") $(wc -l < "$log") lines"
+fi
 [ "$code" = 0 ] && jq -e '.ok == true' "$OUT/selftest.json" >/dev/null && echo "selftest: OK" && exit 0
 echo "selftest: FAILED"
 exit 1

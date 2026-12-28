@@ -22,7 +22,7 @@ import app.dispofold.desktop.update.SessionKeys;
 /**
  * Runs {@code <java> -Ddispofold.desktop=true ... -jar <app>/quarkus-run.jar} with the Java runtime the launcher
  * runs on. Its stdin gets one JSON line with password and secret and then stays open: when it closes, the app ends.
- * Its stdout carries only the ready line; its stderr (the log) goes to {@code daten/logs/app-<version>.log}.
+ * Its stdout carries only the ready line; the app writes its log to {@code daten/logs/app-<version>.log} itself, with a rotation ({@link #logProperties}); its stderr (a JVM crash) goes to {@code app-<version>.stderr.log}.
  */
 final class ProcessRunner implements AppRunner {
 
@@ -42,6 +42,18 @@ final class ProcessRunner implements AppRunner {
         return bin.resolve("java");
     }
 
+    /** The largest size of a log file of the app, and how many older ones are kept next to it (docs/betrieb.md). */
+    static final String LOG_MAX_SIZE = "10M";
+    static final int LOG_KEPT = 4;
+
+    /** The app writes its log to {@code file} itself and rotates it by size: {@code file}, {@code file.1} to {@code file.4}. */
+    static List<String> logProperties(Path file) {
+        return List.of("-Dquarkus.log.console.enable=false", "-Dquarkus.log.file.enable=true",
+                "-Dquarkus.log.file.path=" + file.toAbsolutePath(),
+                "-Dquarkus.log.file.rotation.max-file-size=" + LOG_MAX_SIZE,
+                "-Dquarkus.log.file.rotation.max-backup-index=" + LOG_KEPT);
+    }
+
     private ProcessBuilder builder(Path quarkusApp, String version, String... properties) throws IOException {
         Path logs = folders.data().resolve("logs");
         Files.createDirectories(logs);
@@ -49,13 +61,15 @@ final class ProcessRunner implements AppRunner {
                 "-Ddispofold.desktop=true",
                 "-Ddispofold.data-dir=" + folders.data().toAbsolutePath(),
                 "-Ddispofold.versions-dir=" + folders.versions().toAbsolutePath()));
+        cmd.addAll(logProperties(logs.resolve("app-" + version + ".log")));
         cmd.addAll(List.of(properties));
         cmd.addAll(List.of("-jar", quarkusApp.resolve("quarkus-run.jar").toAbsolutePath().toString()));
         ProcessBuilder pb = new ProcessBuilder(cmd);
         pb.directory(quarkusApp.toFile());
         pb.environment().remove("DISPOFOLD_PASSWORD"); // the app gets passwords on stdin only
         pb.environment().remove("DISPOFOLD_NEW_PASSWORD");
-        pb.redirectError(ProcessBuilder.Redirect.appendTo(logs.resolve("app-" + version + ".log").toFile()));
+        // the log is written by the app itself with a rotation; what the JVM writes outside it (a crash) goes to its own file
+        pb.redirectError(ProcessBuilder.Redirect.appendTo(logs.resolve("app-" + version + ".stderr.log").toFile()));
         return pb;
     }
 
