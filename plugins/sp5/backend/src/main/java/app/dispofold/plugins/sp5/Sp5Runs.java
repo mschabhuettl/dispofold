@@ -70,6 +70,62 @@ public class Sp5Runs {
 
     private Probe probe;
 
+    /** The last reading of the folder's months: its key, its answer (maybe still being read). */
+    private record MonthsProbe(String key, Future<Map<String, Object>> answer) {
+    }
+
+    private MonthsProbe monthsProbe;
+
+    /** How long GET monate waits: a whole reading of both duty tables, longer than the check of the last run. */
+    Duration monthsDeadline = Duration.ofSeconds(10);
+
+    /** Reads the months of a folder ({@link Sp5Codes#monthsOf(Path, YearMonth)} unless a test hangs it). */
+    java.util.function.BiFunction<Path, YearMonth, Map<String, Object>> readMonths;
+
+    /**
+     * The folder's months within the deadline, read off the request's thread, folder lookup included, on a thread of
+     * their own (the check of the last run keeps its two): a share that does not answer holds that one thread, not a
+     * request; a request meanwhile for the same folder and month joins that reading (503 {@code plugin.sp5.folderSlow}
+     * when it is not done in time). {@code which} names the folder (the settings' root and path), {@code folder} finds it.
+     */
+    Map<String, Object> months(String which, Callable<Path> folder, YearMonth today) {
+        String key = which + "\n" + today;
+        Future<Map<String, Object>> answer;
+        synchronized (this) {
+            MonthsProbe p = monthsProbe;
+            if (p == null || !p.key().equals(key) || p.answer().isDone()) {
+                Callable<Map<String, Object>> read = () -> {
+                    Path path = folder.call();
+                    return readMonths != null ? readMonths.apply(path, today) : Sp5Codes.monthsOf(path, today);
+                };
+                p = new MonthsProbe(key, monthReaders.submit(read));
+                monthsProbe = p;
+            }
+            answer = p.answer();
+        }
+        try {
+            return answer.get(monthsDeadline.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (TimeoutException | InterruptedException e) {
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            throw PluginErrors.error(Status.SERVICE_UNAVAILABLE, "plugin.sp5.folderSlow", Map.of(),
+                    "Der Ordner antwortet nicht rechtzeitig");
+        } catch (ExecutionException e) {
+            if (e.getCause() instanceof RuntimeException r) {
+                throw r;
+            }
+            throw new IllegalStateException(e.getCause());
+        }
+    }
+
+    /** One daemon thread for the months: a hanging share costs the check of the last run none of its two. */
+    private final ExecutorService monthReaders = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "sp5-months");
+        t.setDaemon(true);
+        return t;
+    });
+
     /**
      * Reads the folder off the requests' threads, on at most two daemon threads of their own (a virtual thread would
      * pin its carrier while a share hangs): a share that hangs keeps only those, later checks wait and time out.
@@ -295,6 +351,13 @@ public class Sp5Runs {
             report.put("columns", Sp5Export.REPORT_HEADER);
             report.put("rows", rows);
             report.put("warnings", result.warnings());
+            // not in the files: the name of every area of the dataset, for the ids the table of the information shows
+            report.put("areas", dataset.areas().stream().map(a -> {
+                Map<String, Object> area = new LinkedHashMap<>();
+                area.put("id", a.id());
+                area.put("name", a.name());
+                return area;
+            }).toList());
             // not in the files: the areas for which only the last months of the history give a minimum demand
             report.put("newAreas", result.newAreas().stream().map(a -> {
                 Map<String, Object> area = new LinkedHashMap<>();

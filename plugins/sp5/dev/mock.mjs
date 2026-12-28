@@ -445,7 +445,8 @@ export function mock() {
     // invented: the folder "langsam" does not answer in time, as a share out of reach
     if (is('GET', 'lauf')) return run ? ok({ ...run, current: settings.path === 'langsam' ? null : readFrom === inputsNow() }) : noRun();
     if (is('GET', 'lauf/bericht')) {
-      return run ? ok({ columns: COLUMNS, rows: ROWS, warnings: warningsOf(run), newAreas, areasWithoutDemand: withoutDemand,
+      return run ? ok({ columns: COLUMNS, rows: ROWS, warnings: warningsOf(run), newAreas,
+        areas: MAPPING.areas.map((a) => ({ id: a.id, name: a.name })), areasWithoutDemand: withoutDemand,
         // invented: the minimum of both areas both ways; Annahme's demand changed in Dispofold
         demandMinimum: DEMAND_MINIMUM,
         demandChanged: [{ areaId: 'AN', name: 'Annahme', fromSource: (run.request.demandFromSource ?? []).includes('AN') }] }) : noRun();

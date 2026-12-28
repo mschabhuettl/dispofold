@@ -79,6 +79,24 @@ class VolunteerPlanTest {
     }
 
     @Test
+    void theTargetsOfARunAndOfTheAnalysisAgreeWhenTheDutiesAreNotPinned() {
+        PlanningInput base = Fixtures.input(Fixtures.SMALL);
+        // after "Fixierungen lösen": a volunteer's duty and a regular person's duty, none of them pinned
+        List<PlanAssignment> given = List.of(
+                new PlanAssignment(VOLUNTEER, LocalDate.of(2027, 1, 11), "AN-T", false, false),
+                new PlanAssignment("P0002", LocalDate.of(2027, 1, 11), "AN-T", false, false));
+        PlanningInput input = volunteer(base, given, true, false);
+        java.util.Map<String, Integer> run = new java.util.TreeMap<>();
+        java.util.Map<String, Integer> analysis = new java.util.TreeMap<>();
+        new RosterBuilder(input, false).build().getStaff().forEach(x -> run.put(x.getId(), x.getScaledTargetMinutes()));
+        new RosterBuilder(input, true).build().getStaff().forEach(x -> analysis.put(x.getId(), x.getScaledTargetMinutes()));
+        assertThat(run).isNotEmpty().isEqualTo(analysis);
+        // the comparison means something: the volunteer's duty did scale a target
+        assertThat(new RosterBuilder(input, true).build().getStaff())
+                .anyMatch(x -> x.getScaledTargetMinutes() != x.getTargetMinutes());
+    }
+
+    @Test
     void withoutTheFlagThePersonIsPlannedAsBefore() throws Exception {
         PlanningInput base = Fixtures.input(Fixtures.SMALL);
         PlanningInput input = volunteer(base, List.of(), false, true);

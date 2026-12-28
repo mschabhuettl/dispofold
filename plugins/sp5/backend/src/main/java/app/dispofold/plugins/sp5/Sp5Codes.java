@@ -127,7 +127,11 @@ final class Sp5Codes {
      * Einlesen names the table.
      */
     static Map<String, Object> monthsOf(Path folder) {
-        java.time.YearMonth today = java.time.YearMonth.now();
+        return monthsOf(folder, java.time.YearMonth.now());
+    }
+
+    /** As {@link #monthsOf(Path)}, counted from the month {@code today} (the browser's, when it sends one). */
+    static Map<String, Object> monthsOf(Path folder, java.time.YearMonth today) {
         List<Object> key = new ArrayList<>(List.of(folder.toAbsolutePath().toString(), today.toString()));
         for (String name : List.of("5MASHI", "5SPSHI")) {
             java.io.File f = file(folder, name);

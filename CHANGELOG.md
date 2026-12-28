@@ -3,7 +3,7 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
-## 0.66.0 (2026-12-27)
+## 0.66.0 (2026-12-28)
 
 **Fenster mit altem Stand.** Mehrere Aktionen wirkten bisher auf den gespeicherten Stand, auch wenn das Fenster einen
 anderen zeigte (ein anderes Fenster hatte etwas geändert, oder eine Sicherung war wiederhergestellt worden). Sie tragen

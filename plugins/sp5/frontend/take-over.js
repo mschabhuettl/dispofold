@@ -296,7 +296,7 @@ function renderMapping(root, ctx, next) {
 }
 
 // --- Monat einlesen ---
-const folderMonths = (ctx) => api(ctx).get('monate');
+const folderMonths = (ctx, thisMonth) => api(ctx).get(`monate?heute=${thisMonth}`);
 
 function renderMonth(root, ctx, next) {
   const result = h('div', { id: 'sp5-run-state', 'aria-live': 'polite' });
@@ -324,7 +324,7 @@ function renderMonth(root, ctx, next) {
     showNote();
     if (settings.root) {
       // (the page may not be in the document yet when the answer comes: the core attaches it once all steps drew)
-      folderMonths(ctx).then((answer) => {
+      folderMonths(ctx, thisMonth).then((answer) => {
         if (!latest()) return;
         folder = answer;
         const shown = folderList(folder, thisMonth);
