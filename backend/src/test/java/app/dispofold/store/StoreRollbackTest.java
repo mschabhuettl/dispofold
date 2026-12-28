@@ -139,6 +139,16 @@ class StoreRollbackTest {
     }
 
     @Test
+    void aTransactionWhoseActionThrowsAnErrorAfterAWriteCommitsNothing() throws Exception {
+        // no fault of the connection: the error comes from the action itself, after its first write
+        assertThatThrownBy(() -> store.transaction(() -> {
+            store.savePeriod(period("2041-11"));
+            throw new FailingConnections.InjectedError("after the first write");
+        })).isInstanceOf(FailingConnections.InjectedError.class);
+        assertThat(FailingConnections.freshCount("select count(*) from period where ym = '2041-11'")).isZero();
+    }
+
+    @Test
     void aMonthWhosePlanAndRollbackThrowTheSameErrorIsNotSavedWithoutIt() throws Exception {
         FailingConnections.same = new FailingConnections.InjectedError("the same");
         fail(Fault.PLAN_SAME, Fault.ROLLBACK_SAME);
