@@ -822,6 +822,23 @@ class BackupFileTest {
                 Path.of("/dev/full")));
     }
 
+    @Test
+    void aFailedWriteToTheDiskIsNamedByItsReason() {
+        Path folder = Path.of("/data/tmp");
+        for (String[] c : new String[][] {
+                { "No space left on device", "backup.noSpace" },
+                { "There is not enough space on the disk", "backup.noSpace" },
+                { "Permission denied", "backup.noWriteRight" },
+                { "Read-only file system", "backup.noWriteRight" },
+                { "Input/output error", "backup.writeFailed" }, { null, "backup.writeFailed" } }) {
+            BackupException e = BackupService.diskFailure(new java.io.IOException(c[0]), folder);
+            assertThat(e.code()).as(c[0]).isEqualTo(c[1]);
+            assertThat(e.params()).containsEntry("path", folder.toString());
+        }
+        assertThat(BackupService.diskFailure(new java.nio.file.AccessDeniedException("/data/tmp/x"), folder).code())
+                .isEqualTo("backup.noWriteRight");
+    }
+
     /** Runs the independent decoder on {@code file} with {@code password} as its exact input. */
     static Process decode(Path file, byte[] password) throws Exception {
         Path script = Path.of("src/test/resources/backup/decode.py").toAbsolutePath();

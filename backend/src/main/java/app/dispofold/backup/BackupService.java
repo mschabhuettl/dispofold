@@ -385,7 +385,10 @@ public class BackupService {
         }
     }
 
-    /** A temporary file on the disk: a write that fails (most likely a full disk) is backup.noSpace. */
+    /**
+     * A temporary file on the disk: a write that fails is named by its reason ({@link #diskFailure}): a full disk
+     * backup.noSpace, no right to write backup.noWriteRight, anything else backup.writeFailed.
+     */
     static final class Disk extends java.io.FilterOutputStream {
         private final Path file;
 
@@ -429,9 +432,26 @@ public class BackupService {
         private BackupFile.Refused refused(IOException e) {
             Path folder = file.toAbsolutePath().getParent();
             LOG.warnf("Temporary backup file %s not written: %s", file, e.getMessage());
-            return new BackupFile.Refused(new BackupException("backup.noSpace", Map.of("path", folder.toString()),
-                    "Im Ordner für Sicherungen " + folder + " ist kein Platz mehr"));
+            return new BackupFile.Refused(diskFailure(e, folder));
         }
+    }
+
+    /** What a failed write to the folder of the temporary file says about the disk, for the three codes. */
+    static BackupException diskFailure(IOException e, Path folder) {
+        String text = String.valueOf(e.getMessage()).toLowerCase(java.util.Locale.ROOT);
+        Map<String, Object> path = Map.of("path", folder.toString());
+        if (text.contains("no space left") || text.contains("not enough space") || text.contains("quota")
+                || text.contains("disk full")) {
+            return new BackupException("backup.noSpace", path, "Im Ordner für Sicherungen " + folder + " ist kein Platz mehr");
+        }
+        if (e instanceof java.nio.file.AccessDeniedException || text.contains("permission denied")
+                || text.contains("read-only file system") || text.contains("access is denied")
+                || text.contains("operation not permitted")) {
+            return new BackupException("backup.noWriteRight", path,
+                    "Im Ordner für Sicherungen " + folder + " darf das Programm nicht schreiben");
+        }
+        return new BackupException("backup.writeFailed", path,
+                "Die Sicherung konnte im Ordner " + folder + " nicht geschrieben werden");
     }
 
     /** The password from its header: Base64 of UTF-8 bytes, both strict. */

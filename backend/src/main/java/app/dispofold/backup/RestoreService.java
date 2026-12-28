@@ -313,7 +313,15 @@ public class RestoreService {
                 // the failure that brought us here is the answer; the deleted rows are rolled back or the connection
                 // closed, else the answer is data.outcomeUnknown
                 Store.rollbackOrDiscard(c, e, committing);
-                throw e;
+                // it returned: the rows are back as they were, which is told apart from an unknown outcome
+                // a failure with an answer of its own (the store's, a web error) keeps it
+                if (e instanceof Error || e instanceof jakarta.ws.rs.WebApplicationException
+                        || e.getClass().getEnclosingClass() == Store.class) {
+                    throw e;
+                }
+                LOG.warn("a restore failed and was rolled back", e);
+                throw new BackupException("backup.rolledBack", Map.of(),
+                        "Das Wiederherstellen ist fehlgeschlagen und wurde zurückgenommen; nichts wurde geändert");
             }
         }
     }
