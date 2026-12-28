@@ -361,8 +361,9 @@ class AreaPriorityPlanTest {
     }
 
     /**
-     * The plan of the demo month recorded with the solver of 0.60.0, before the order existed. A change of the solver
-     * that is meant to change plans removes this test: it has shown what it is for.
+     * The plan of the demo month recorded with the solver of 0.68.0 (the hand-over move over two days added: same
+     * hard and medium score as the plan of 0.60.0 recorded before the order existed, the soft score 235,803 better).
+     * A change of the solver that is meant to change plans records the new plan here.
      */
     @Test
     void withoutAnOrderTheDemoMonthIsPlannedAsBefore() throws Exception {
@@ -371,7 +372,7 @@ class AreaPriorityPlanTest {
                 new SolveOptions(1, 900, 0, 60_000));
         String plan = result.score() + " " + java.util.HexFormat.of().formatHex(java.security.MessageDigest
                 .getInstance("SHA-256").digest(result.assignments().toString().getBytes("UTF-8")));
-        assertThat(plan).isEqualTo("0hard/-4560medium/-12263382soft "
-                + "dc8e90b1a2daa16752e01ffab1e1f9070c180001414cda402b0b5ef621c6301b");
+        assertThat(plan).isEqualTo("0hard/-4560medium/-12027579soft "
+                + "49f1c8861db47631a869febe6b21c137a9bddf786a164181657a07f5539895ed");
     }
 }

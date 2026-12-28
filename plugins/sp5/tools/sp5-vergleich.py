@@ -312,6 +312,15 @@ def main(argv: list[str] | None = None) -> int:
                                              + [r for r in rules[at:] if r["areaId"] != area])
                     (py / "dataset.json").write_text(json.dumps(dataset, ensure_ascii=False, indent=1) + "\n",
                                                      encoding="utf-8")
+                    # the line of the peaks per day type of such an area names the months its demand is from
+                    recent_lines = (work / "python-recent" / "warnings.txt").read_text(encoding="utf-8").split("\n")
+                    warning_lines = (py / "warnings.txt").read_text(encoding="utf-8").split("\n")
+                    for area in new_areas:
+                        start = f"Bedarf im Bereich {area}, Spitze je Tagestyp"
+                        taken = next((x for x in recent_lines if x.startswith(start)), None)
+                        if taken is not None:
+                            warning_lines = [taken if x.startswith(start) else x for x in warning_lines]
+                    (py / "warnings.txt").write_text("\n".join(warning_lines), encoding="utf-8", newline="")
                     lines.append(f"Bedarf neuer Bereiche aus {last('dem', 'den')}: {len(new_areas)} "
                                  f"{'Bereich' if len(new_areas) == 1 else 'Bereiche'}; für den Vergleich ist im "
                                  "Ergebnis von sp5_export.py ihr Bedarf aus einem Lauf mit --history-months "

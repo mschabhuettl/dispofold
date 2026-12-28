@@ -60,9 +60,12 @@ try {
     if (r.status !== 200) throw new Error(`the other window could not change a cell: ${r.status}`);
   };
   const open = async (page, hash, ready) => {
-    await page.goto(`${BASE}/#/${hash}`);
-    await page.reload();
-    await page.waitForSelector(ready);
+    // a new document (the address differs by its query): the page reads the switched on extensions once at its start, and a part of an extension
+    // that is not known then is replaced by the first part in the address
+    await page.goto(`${BASE}/?open=${Date.now()}#/${hash}`);
+    await page.waitForSelector(ready).catch(async (e) => {
+      throw new Error(`${hash} (${page.url()}) did not show ${ready}: ${(await page.locator('main').innerText().catch(() => '')).slice(0, 160).replace(/\s+/g, ' ')}`);
+    });
   };
 
   // data: the demo plan, solved on the plan as it is
