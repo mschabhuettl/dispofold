@@ -240,7 +240,9 @@ export default async function run({ base, browser, check, shots }) {
   check('the run used the stored options', lauf.body.request.options.historyMonths === 6, JSON.stringify(lauf.body.request));
   const firstKinds = () => page.$$eval('#sp5-report-verdict li[data-kind]', (els) => els.map((e) => e.dataset.kind).join(','));
   check('the result in plain words on top: what to look at, the blockers left to the flow', (await page.textContent('#sp5-run-summary #sp5-report-verdict'))?.startsWith('Zuerst ansehen:')
-    && (await firstKinds()) === 'notices' && (await text(page, '#sp5-report-verdict li[data-kind="notices"]'))?.includes('2 Zeilen mit rotem Hinweis'), await text(page, '#sp5-report-verdict'));
+    && (await firstKinds()) === 'ignored,notices' && (await text(page, '#sp5-report-verdict li[data-kind="notices"]'))?.includes('2 Zeilen mit rotem Hinweis')
+    && (await text(page, '#sp5-report-verdict li[data-kind="ignored"]'))?.includes('X1 (6 Dienste, 7 %)')
+    && (await page.getAttribute('#sp5-report-verdict li[data-kind="ignored"] a', 'href'))?.endsWith('/zuordnung'), await text(page, '#sp5-report-verdict'));
   const folds = await page.$$eval('#sp5-run-summary > details', (els) => els.map((e) => e.id).join(','));
   check('the folds of the result: Zu prüfen, Auskunft zum Lauf, Mindestbesetzung, Bericht, Vergleich, the options, the codes without a rule', folds
     === 'sp5-details-warnings,sp5-details-info,sp5-details-demand,sp5-details-report,sp5-details-compare,sp5-run-options-box,sp5-details-mapping', folds);
@@ -739,13 +741,13 @@ export default async function run({ base, browser, check, shots }) {
   check('the filter by area', (await text(page, '#sp5-report-count')) === '6 von 26 Zeilen.', await text(page, '#sp5-report-count'));
   await page.selectOption('#sp5-report-area', '');
   await page.selectOption('#sp5-info-area', 'DR');
-  check('the area filter: the row of the area, the lines naming it', (await areaRows()) === 'DR|0|1||||||' && (await text(page, '#sp5-info')) === 'Keine Treffer.',
+  check('the area filter: the row of the area, the lines naming it', (await areaRows()) === 'Disposition (DR)|0|1||||||' && (await text(page, '#sp5-info')) === 'Keine Treffer.',
     `${await areaRows()} ${await text(page, '#sp5-info')}`);
   await page.selectOption('#sp5-info-area', 'AN');
-  check('the area filter: AN', (await areaRows()).startsWith('AN|') && !(await areaRows()).includes('DR|'), await areaRows());
+  check('the area filter: AN', (await areaRows()).startsWith('Annahme (AN)|') && !(await areaRows()).includes('(DR)|'), await areaRows());
   await page.selectOption('#sp5-info-area', '');
   await page.selectOption('#sp5-info-kind', 'Bedarf');
-  check('the lines by kind', (await page.locator('#sp5-info li').count()) === 1 && (await areaRows()).includes('DR|'));
+  check('the lines by kind', (await page.locator('#sp5-info li').count()) === 1 && (await areaRows()).includes('(DR)|'));
   await page.selectOption('#sp5-info-kind', '');
   const csv = await download(page, () => page.click('#sp5-report-csv'));
   check('"Bericht als CSV" downloads the report', csv.name === 'dispofold-sp5-bericht-2027-01.csv' && csv.text.startsWith('pruefung;person'), csv.name);

@@ -189,6 +189,26 @@ export const noDemandRows = (report) => (report.areasWithoutDemand ?? []).map((a
 export const demandMinimumRows = (report) => (report.demandMinimum ?? []).map((a) => [a.name, Math.floor((a.minutesSegment + 30) / 60),
   Math.floor((a.minutesPost + 30) / 60), a.fellToZero.map((f) => `${cellText('tagestyp', f.dayType)} ${f.from}–${f.to}`).join(', ')]);
 
+/** From which share of the history's duties an ignored shift is named (as a fraction). */
+export const IGNORED_SHARE = 0.05;
+
+/**
+ * The shifts the mapping ignores although many duties of the history lie on them: [{ shift, duties, percent }] by
+ * duties, from the rows of the report. The share is of all duties of the history: those of the people taken over
+ * (rows person) and those on ignored shifts and shifts without a rule.
+ */
+export function ignoredShifts(report) {
+  const rows = report.rows ?? [];
+  const sum = (type) => rows.filter((r) => r.pruefung === type).reduce((n, r) => n + (Number(r.dienste_historie) || 0), 0);
+  const total = sum('person') + sum('ignoriert') + sum('nicht_zugeordnet');
+  if (!total) return [];
+  return rows.filter((r) => r.pruefung === 'ignoriert')
+    .map((r) => ({ shift: r.schicht, duties: Number(r.dienste_historie) || 0 }))
+    .filter((s) => s.duties / total >= IGNORED_SHARE)
+    .map((s) => ({ ...s, percent: Math.round((s.duties / total) * 100) }))
+    .sort((a, b) => b.duties - a.duties || compareValues(a.shift, b.shift));
+}
+
 /**
  * What to look at first after a run, from its own rows and warnings, as { kind, text, option }: the blockers first
  * (areas without minimum demand, where nobody would be planned, named with their option as the last way; new areas, a
@@ -198,6 +218,7 @@ export const demandMinimumRows = (report) => (report.demandMinimum ?? []).map((a
 export function firstItems(report, run) {
   const unmapped = reportGroups(report.columns ?? [], report.rows ?? []).find((g) => g.type === 'nicht_zugeordnet')?.rows.length ?? 0;
   const notices = (report.rows ?? []).filter((r) => NOTICE_STATUSES.has(r.status)).length;
+  const ignored = ignoredShifts(report);
   const newAreas = report.newAreas ?? [];
   const open = newAreas.filter((a) => !a.taken);
   const taken = newAreas.filter((a) => a.taken);
@@ -214,6 +235,8 @@ export function firstItems(report, run) {
     open.length && { kind: 'newAreas', option: 'newAreaDemand',
       text: t('plugin.sp5.report.first.newAreas', { count: open.length, areas: newAreasText(open), months: open[0].months }) },
     unmapped && { kind: 'unmapped', text: t('plugin.sp5.report.first.unmapped', { count: unmapped }) },
+    ignored.length && { kind: 'ignored', text: t('plugin.sp5.report.first.ignored', { count: ignored.length, percent: Math.round(IGNORED_SHARE * 100),
+      shifts: ignored.map((s) => t('plugin.sp5.report.first.ignoredShift', s)).join('; ') }) },
     notices && { kind: 'notices', text: t('plugin.sp5.report.first.notices', { count: notices }) },
     taken.length && { kind: 'newAreasTaken',
       text: t('plugin.sp5.report.first.newAreasTaken', { count: taken.length, areas: newAreasText(taken), months: taken[0].months }) },

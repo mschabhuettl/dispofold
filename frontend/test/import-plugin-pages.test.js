@@ -520,3 +520,20 @@ test('Zu prüfen: a search over long lists, area names next to the ids', () => {
   assert.equal(m.areaLabel(areas, 'XX'), 'XX');
   assert.equal(m.areaLabel(undefined, 'AN'), 'AN');
 });
+
+test('ignored shifts with many duties in the history are named in the first things to look at, with a link to the mapping', () => {
+  const rows = [
+    { pruefung: 'person', person: 'P1', dienste_historie: '600' }, { pruefung: 'person', person: 'P2', dienste_historie: '300' },
+    { pruefung: 'ignoriert', schicht: 'T1', dienste_historie: '60' }, { pruefung: 'ignoriert', schicht: 'Q9', dienste_historie: '5' },
+    { pruefung: 'ignoriert', schicht: 'N2', dienste_historie: '90' }, { pruefung: 'nicht_zugeordnet', schicht: 'X', dienste_historie: '45' },
+  ];
+  // 1100 duties in all: 5 % is 55; N2 is 8 %, T1 5 %, Q9 stays out
+  assert.deepEqual(m.ignoredShifts({ rows }), [{ shift: 'N2', duties: 90, percent: 8 }, { shift: 'T1', duties: 60, percent: 5 }]);
+  const item = m.firstItems({ rows }, null).find((i) => i.kind === 'ignored');
+  assert.equal(item.text, '2 Schichten ignoriert, obwohl viele Dienste der Historie darauf liegen (ab 5 %): N2 (90 Dienste, 8 %); T1 (60 Dienste, 5 %). Ihre Dienste zählen nicht für die Planung.');
+  assert.equal(m.isBlocker(item), false);
+  // nothing above the share, or no duties at all: nothing named
+  assert.deepEqual(m.ignoredShifts({ rows: rows.filter((r) => r.schicht !== 'T1' && r.schicht !== 'N2') }), []);
+  assert.deepEqual(m.ignoredShifts({ rows: [] }), []);
+  assert.deepEqual(m.ignoredShifts({}), []);
+});

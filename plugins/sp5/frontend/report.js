@@ -5,7 +5,7 @@
 import { guarded, h, info, matchesTerms, saveBlob, searchTerms, sortableTable, t } from '../../../frontend/src/lib/plugin-api.js';
 import { NOTICE_STATUSES, cellText, columnLabel, isNumberColumn, newAreasText, noDemandRows, reportGroups, rowAreas, rowMatches, rowPeople, sortValue,
   typeHelp, typeLabel, names, warningKind, splitWarnings, areaTable, verdictOf, SEARCH_FROM, searchLines, areaLabel } from './model.js';
-import { ID, noRun, orNoRun } from './shared.js';
+import { ID, noRun, orNoRun, stepHref } from './shared.js';
 
 /**
  * In plain words, for the top of a run's result: whether the run looks fine and what else to look at first
@@ -23,7 +23,8 @@ export function verdict(report, run, known = []) {
   }
   return h('div.alert', { id: 'sp5-report-verdict', role: 'note' },
     h('p', {}, t('plugin.sp5.report.firstTitle')),
-    h('ul', {}, items.map((i) => h('li', { 'data-kind': i.kind }, i.text))),
+    h('ul', {}, items.map((i) => h('li', { 'data-kind': i.kind }, i.text,
+      i.kind === 'ignored' ? [' ', h('a', { href: stepHref('zuordnung') }, t('plugin.sp5.toMapping'))] : ''))),
     warned ? h('p', {}, t('plugin.sp5.report.then', { warnings: warned })) : '');
 }
 
