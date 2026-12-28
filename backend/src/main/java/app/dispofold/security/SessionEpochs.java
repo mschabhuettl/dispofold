@@ -28,6 +28,9 @@ public class SessionEpochs {
     @Inject
     DataSource dataSource;
 
+    @Inject
+    app.dispofold.store.Store store;
+
     private final ConcurrentHashMap<String, Read> cache = new ConcurrentHashMap<>();
 
     /** Forgets what was read (the tests: the next question goes to the database, as after a restart). */
@@ -61,49 +64,11 @@ public class SessionEpochs {
         }
     }
 
-    /** Ends every session of the user made so far; the number is raised in one statement and read back. */
+    /** Ends every session of the user made so far; the number of logouts is raised and cached. */
     public long end(String username) {
-        try (Connection c = dataSource.getConnection()) {
-            c.setAutoCommit(false);
-            try {
-                int changed = raise(c, username);
-                if (changed == 0) {
-                    try (PreparedStatement s = c.prepareStatement("insert into session_epochs (username, epoch) values (?, 1)")) {
-                        s.setString(1, username);
-                        s.executeUpdate();
-                    } catch (SQLException duplicate) {
-                        // another logout of the user inserted the row first: raise its number
-                        c.rollback();
-                        if (raise(c, username) == 0) {
-                            throw duplicate;
-                        }
-                    }
-                }
-                long epoch;
-                try (PreparedStatement s = c.prepareStatement("select epoch from session_epochs where username = ?")) {
-                    s.setString(1, username);
-                    try (ResultSet rs = s.executeQuery()) {
-                        rs.next();
-                        epoch = rs.getLong(1);
-                    }
-                }
-                c.commit();
-                cache.merge(username, new Read(epoch, System.currentTimeMillis()),
-                        (old, read) -> read.epoch() >= old.epoch() ? read : old);
-                return epoch;
-            } catch (SQLException | RuntimeException e) {
-                c.rollback();
-                throw e;
-            }
-        } catch (SQLException e) {
-            throw new IllegalStateException("the sessions of " + username + " could not be ended", e);
-        }
-    }
-
-    private static int raise(Connection c, String username) throws SQLException {
-        try (PreparedStatement s = c.prepareStatement("update session_epochs set epoch = epoch + 1 where username = ?")) {
-            s.setString(1, username);
-            return s.executeUpdate();
-        }
+        long epoch = store.raiseSessionEpoch(username);
+        cache.merge(username, new Read(epoch, System.currentTimeMillis()),
+                (old, read) -> read.epoch() >= old.epoch() ? read : old);
+        return epoch;
     }
 }
