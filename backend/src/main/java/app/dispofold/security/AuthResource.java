@@ -56,8 +56,8 @@ public class AuthResource {
                 epochs.end(user);
             }
             answer = Response.noContent();
-        } catch (IllegalStateException e) {
-            // the database did not take it: the cookie goes in this browser all the same, and the answer says so
+        } catch (RuntimeException e) {
+            // the database did not take it (or a restore runs): the cookie goes in this browser all the same, and the answer says so
             answer = Response.serverError();
         }
         return answer

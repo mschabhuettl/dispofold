@@ -109,6 +109,7 @@ class StoreLockTest {
         w.put("setPluginEnabled(String,boolean)", () -> store.setPluginEnabled("p", true));
         w.put("savePluginSettings(String,int,String)", () -> store.savePluginSettings("p", 1, "{}"));
         w.put("addPickedRoot(String)", () -> store.addPickedRoot("/tmp/x"));
+        w.put("raiseSessionEpoch(String)", () -> store.raiseSessionEpoch("lock-test"));
         w.put("transaction(Supplier)", () -> store.transaction(() -> null));
         w.put("writing(Supplier)", () -> store.writing(() -> null));
         w.put("writingIn(long,Runnable)", () -> store.writingIn(store.generation(), () -> { }));

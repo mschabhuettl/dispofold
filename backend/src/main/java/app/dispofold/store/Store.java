@@ -1001,7 +1001,11 @@ public class Store {
      * Raises the number of logouts of the user (table {@code session_epochs}) by one and returns it. Two first logouts of
      * a user at once: the one that finds the row inserted already raises it.
      */
-    public synchronized long raiseSessionEpoch(String username) {
+    public long raiseSessionEpoch(String username) {
+        return writing(() -> raiseSessionEpochNow(username));
+    }
+
+    private synchronized long raiseSessionEpochNow(String username) {
         try (Connection c = connection()) {
             c.setAutoCommit(false);
             boolean committing = false;
