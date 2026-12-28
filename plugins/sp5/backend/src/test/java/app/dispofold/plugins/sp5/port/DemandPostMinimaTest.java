@@ -182,4 +182,22 @@ class DemandPostMinimaTest {
                 repeat(4, day(duty(600, 1080))));
         assertThat(windows(days, true)).containsExactly("06:00-10:00 0/1", "10:00-14:00 1/1", "14:00-18:00 0/1");
     }
+
+    @Test
+    void aPostOnASingleDayDoesNotTakeTheMinimumOfPostsThatCoverTheHoursOnAlmostEveryDay() {
+        // 10:00-18:00 on six days, 12:00-20:00 on six days, 06:00-14:00 on the 13th: 12:00-18:00 is staffed on 12 of
+        // 13 days (by both of the frequent posts) and keeps its minimum
+        List<List<List<int[]>>> days = days(repeat(6, day(duty(600, 1080))), repeat(6, day(duty(720, 1200))),
+                repeat(1, day(duty(360, 840))));
+        assertThat(windows(days, true)).contains("12:00-18:00 1/1");
+    }
+
+    @Test
+    void postsOnlyAlternativesOfAThirdOneDoNotTakeTurnsAmongThemselves() {
+        // 12:00-20:00 on five days; on the other five 06:00-14:00 and 18:00-06:00: the two of the second kind are on
+        // the same days, so 12:00-14:00 is staffed on every day and keeps its minimum
+        List<List<List<int[]>>> days = days(repeat(5, day(duty(720, 1200))),
+                repeat(5, day(duty(360, 840), duty(1080, 1800))));
+        assertThat(windows(days, true)).anyMatch(w -> w.startsWith("12:00-14:00 1/"));
+    }
 }
