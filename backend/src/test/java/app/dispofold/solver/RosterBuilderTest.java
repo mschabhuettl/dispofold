@@ -288,10 +288,26 @@ class RosterBuilderTest {
                 List.of(new PlanAssignment("P0009", day, "DR-T", false, false)));
         assertThat(cell(new RosterBuilder(allowed, true).build(), "P0009", day).getShift().getId()).isEqualTo("DR-T");
         assertThat(onRequestHits(allowed)).isEmpty();
-        // DR-M (none) inside DR-T: left to planners, a duty set there is a hit (the grid marks it)
+        // DR-M (none) inside DR-T: left to planners, a duty set there is by hand: no hit, and no cost
         PlanningInput byHand = rareInput(java.util.Map.of("DR-M", 0.0),
                 List.of(new PlanAssignment("P0009", day.plusDays(1), "DR-M", false, true)));
-        assertThat(onRequestHits(byHand)).extracting(ConstraintHit::date).containsExactly(day.plusDays(1));
+        assertThat(onRequestHits(byHand)).isEmpty();
+    }
+
+    @Test
+    void aDutyFixedInThePeriodOnAShiftLeftToPlannersIsByHandWithoutAHitAndLeavesTheShiftToPlannersForOthers() {
+        LocalDate day = LocalDate.of(2027, 1, 13);
+        PlanningInput base = rareInput(java.util.Map.of("DR-M", 0.0), List.of());
+        Period p = base.period();
+        PlanningInput fixed = new PlanningInput(base.dataset(), new Period(p.month(), p.absences(), p.wishes(),
+                List.of(new app.dispofold.model.FixedAssignment("P0009", day, "DR-M")), p.previousDuties()),
+                base.rules(), List.of());
+        Roster r = new RosterBuilder(fixed, true).build();
+        assertThat(cell(r, "P0009", day).getShift().getId()).isEqualTo("DR-M");
+        assertThat(onRequestHits(fixed)).isEmpty();
+        // another person on the same day, and the same person on another day: still left to planners
+        assertThat(cell(r, "P0008", day).getOnRequest()).contains("DR-M");
+        assertThat(cell(r, "P0009", day.plusDays(1)).getOnRequest()).contains("DR-M");
     }
 
     private static List<ConstraintHit> onRequestHits(PlanningInput input) {

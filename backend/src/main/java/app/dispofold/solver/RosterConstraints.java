@@ -750,7 +750,9 @@ public class RosterConstraints implements ConstraintProvider {
 
     Constraint onRequest(ConstraintFactory f) {
         return monthWork(f)
-                .filter(c -> c.getOnRequest().contains(c.getShift().getId()))
+                .filter(c -> c.getOnRequest().contains(c.getShift().getId())
+                        // a duty fixed or set by hand on a shift left to planners only for being rare is by hand
+                        && !(c.isPinned() && c.getRareByHand().contains(c.getShift().getId())))
                 .penalize(SOFT)
                 .justifyWith((c, s) -> hit(c, "shiftId", c.getShift().getId()))
                 .asConstraint(ConstraintCatalog.ON_REQUEST);
