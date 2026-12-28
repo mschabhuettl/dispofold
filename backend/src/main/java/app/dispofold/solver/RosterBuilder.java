@@ -717,7 +717,9 @@ public final class RosterBuilder {
             }
             // a shift almost never worked in the history is on request for everybody where a usual one covers its
             // demand
-            onRequest.addAll(byHand.getOrDefault(d, Set.of()));
+            Set<String> rare = new HashSet<>(byHand.getOrDefault(d, Set.of()));
+            rare.removeAll(onRequest);
+            onRequest.addAll(rare);
             // The solver never chooses a duty that is restricted or only on request; planners may set the latter.
             List<ShiftOption> range = new ArrayList<>();
             for (ShiftOption o : options.values()) {
@@ -748,6 +750,7 @@ public final class RosterBuilder {
             c.setOutsideEmployment(!p.employedOn(d));
             c.setNever(Set.copyOf(never));
             c.setOnRequest(Set.copyOf(onRequest));
+            c.setRareByHand(Set.copyOf(rare));
             c.setHoliday(holidays.contains(d));
             c.setWorkday(weekday <= 5 && !withoutTarget.contains(d));
             c.setMonthEnd(d.equals(month.atEndOfMonth()));

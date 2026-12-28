@@ -48,6 +48,8 @@ public class DutyCell {
     /** The type credits the planned duty, but the data does not say which: weekly hours / 5 instead. */
     private boolean creditFallback;
     private Set<String> onRequest;
+    /** The part of onRequest that is only there because the shift is almost never worked (not a restriction). */
+    private Set<String> rareByHand;
     private Set<String> never;
     private List<Wish> wishes;
     /** Family rule for this weekday: latest end and earliest start as minutes after this day's 00:00, or -1. */
@@ -81,6 +83,7 @@ public class DutyCell {
         this.options = options;
         this.weekend = -1;
         this.onRequest = Set.of();
+        this.rareByHand = Set.of();
         this.never = Set.of();
         this.wishes = List.of();
         this.familyLatestEnd = -1;
@@ -306,6 +309,14 @@ public class DutyCell {
 
     public Set<String> getOnRequest() {
         return onRequest;
+    }
+
+    public Set<String> getRareByHand() {
+        return rareByHand;
+    }
+
+    public void setRareByHand(Set<String> rareByHand) {
+        this.rareByHand = rareByHand;
     }
 
     public void setOnRequest(Set<String> onRequest) {

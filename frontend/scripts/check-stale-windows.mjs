@@ -81,15 +81,22 @@ try {
     await otherWindowChanges(button === 'pin' ? '03' : '04');
     const refused = a.waitForResponse((r) => r.url().endsWith(`/${button}`) && r.request().method() === 'POST');
     refused.catch(() => {});
+    // after the refusal the page reads the plan again: its analysis is the last answer it waits for
+    const reread = a.waitForResponse((r) => r.url().endsWith('/analysis') && r.request().method() === 'GET');
+    reread.catch(() => {});
     await a.locator('button:visible', { hasText: label }).first().click();
     check(`${label}: the old window is refused`, (await refused).status() === 409);
     await a.getByText(CHANGED_PLAN).first().waitFor({ timeout: 5000 }).then(() => check(`${label}: the German message shows`, true), () => check(`${label}: the German message shows`, false));
     await shot(a, `${button}-refused`);
+    // the next action comes when the page has the current version (the answers are drawn right after they arrive)
+    await reread;
+    await a.waitForTimeout(500);
     await a.getByRole('button', { name: 'Plan', exact: true }).click();
     const again = a.waitForResponse((r) => r.url().endsWith(`/${button}`) && r.request().method() === 'POST');
     again.catch(() => {});
     await a.locator('button:visible', { hasText: label }).first().click();
-    check(`${label}: after the reload the same window acts on the current plan`, (await again).status() === 200);
+    const answer = await again;
+    check(`${label}: after the reload the same window acts on the current plan`, answer.status() === 200, String(answer.status()));
   }
 
   // Planen
