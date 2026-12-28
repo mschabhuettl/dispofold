@@ -142,6 +142,8 @@
     if (!ok) await fetch('/__shell/selftest/abort', { method: 'POST' });
   }
 
-  if (document.readyState === 'complete') run();
-  else window.addEventListener('load', run, { once: true });
+  // a failure outside the steps (such as a report that is refused twice) ends the run at once, not at the time-out
+  const start = () => run().catch(() => fetch('/__shell/selftest/abort', { method: 'POST' }).catch(() => {}));
+  if (document.readyState === 'complete') start();
+  else window.addEventListener('load', start, { once: true });
 })();

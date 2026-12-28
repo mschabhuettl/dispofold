@@ -67,6 +67,9 @@ class LoginTest {
     @Inject
     SessionEpochs epochs;
 
+    @Inject
+    javax.sql.DataSource dataSource;
+
     @Test
     void aCopyOfTheCookieIsRefusedAfterTheLogout() {
         Cookie mine = login("leser", "geheim");
@@ -86,6 +89,55 @@ class LoginTest {
         Cookie again = login("leser", "geheim");
         given().cookie(again).get("/api/me").then().statusCode(200).body("role", equalTo("viewer"));
         given().cookie(again).get("/api/me").then().statusCode(200);
+    }
+
+    void sql(String statement) throws Exception {
+        try (java.sql.Connection c = dataSource.getConnection(); java.sql.Statement s = c.createStatement()) {
+            s.executeUpdate(statement);
+        }
+    }
+
+    @Test
+    void aLoginTakesTheNumberOfLogoutsFromTheDatabaseNotFromWhatWasRead() throws Exception {
+        sql("delete from session_epochs where username = 'planer'");
+        epochs.forget();
+        Cookie before = login("planer", "planpw");
+        given().cookie(before).get("/api/me").then().statusCode(200);
+        // another server of the same database ends the sessions; this one still holds the number it read
+        sql("insert into session_epochs (username, epoch) values ('planer', 7)");
+        Cookie after = login("planer", "planpw");
+        epochs.forget();
+        given().cookie(after).get("/api/me").then().statusCode(200);
+        given().redirects().follow(false).cookie(before).get("/api/me").then().statusCode(not(equalTo(200)));
+        sql("delete from session_epochs where username = 'planer'");
+        epochs.forget();
+    }
+
+    @Test
+    void twoFirstLogoutsOfAUserAtTheSameTimeBothEndTheSessions() throws Exception {
+        sql("delete from session_epochs where username = 'leser'");
+        epochs.forget();
+        Cookie one = login("leser", "geheim");
+        Cookie two = login("leser", "geheim");
+        java.util.concurrent.CountDownLatch go = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            java.util.List<java.util.concurrent.Future<Integer>> answers = new java.util.ArrayList<>();
+            for (Cookie c : new Cookie[] { one, two }) {
+                answers.add(pool.submit(() -> {
+                    go.await();
+                    return given().cookie(c).post("/api/logout").then().extract().statusCode();
+                }));
+            }
+            go.countDown();
+            for (java.util.concurrent.Future<Integer> a : answers) {
+                assertThat(a.get()).isEqualTo(204);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+        given().redirects().follow(false).cookie(one).get("/api/me").then().statusCode(not(equalTo(200)));
+        given().redirects().follow(false).cookie(two).get("/api/me").then().statusCode(not(equalTo(200)));
     }
 
     /** A login cookie as Quarkus writes it ("expiry:name", AES-GCM with the SHA-256 of the test session key). */

@@ -50,11 +50,17 @@ public class AuthResource {
     public Response logout() {
         // Every session of this user made so far ends, also a copy of this cookie (not the desktop's: no such user)
         String user = AppUsers.userName(identity.getPrincipal().getName());
-        if (users.role(user).isPresent()) {
-            epochs.end(user);
+        Response.ResponseBuilder answer;
+        try {
+            if (users.role(user).isPresent()) {
+                epochs.end(user);
+            }
+            answer = Response.noContent();
+        } catch (IllegalStateException e) {
+            // the database did not take it: the cookie goes in this browser all the same, and the answer says so
+            answer = Response.serverError();
         }
-        // Expire the form login cookie in this browser.
-        return Response.noContent()
+        return answer
                 .cookie(new NewCookie.Builder(cookieName).value("").path("/").maxAge(0).httpOnly(true).build())
                 .build();
     }

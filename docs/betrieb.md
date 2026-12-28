@@ -70,7 +70,7 @@ Abmelden beendet am Server alle Sitzungen dieses Benutzers (auch an anderen Ger�
 danach abgewiesen, auch nach einem Neustart (die Zahl der Abmeldungen je Benutzer steht in der Datenbank, nicht in
 der Sicherung). Ein Cookie ohne Abmeldung gilt, bis es zwei Stunden nicht benutzt wurde. Ist ein Cookie in fremde Hände
 geraten, ohne dass sich sein Besitzer abmelden kann, beendet ein neuer `SESSION_ENCRYPTION_KEY` mit Neustart sofort
-alle Sitzungen; danach melden sich alle neu an.
+alle Sitzungen; danach melden sich alle neu an. Das gilt auch nach dem Einspielen eines eigenen Datenbank-Auszugs (`pg_restore`): Er bringt die Zahl der Abmeldungen auf den Stand des Auszugs zurück, und früher beendete Sitzungen gelten wieder, solange das Cookie nicht abgelaufen ist; die Sicherung von Dispofold selbst enthält die Tabelle nicht und ändert nichts daran.
 
 Rollen: `planner` darf alles (Import, Eingaben, Planen, Ändern, Gewichte, Export, Monatsabschluss). `viewer`
 darf nur lesen: keine Exporte, keine Wünsche, keine Einschränkungen (auch nicht „nur von Hand“ oder „nie“ je

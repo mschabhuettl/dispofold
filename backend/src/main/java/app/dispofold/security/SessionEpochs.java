@@ -35,6 +35,12 @@ public class SessionEpochs {
         cache.clear();
     }
 
+    /** The number now, from the database: for a login, which must not take over one that is out of date. */
+    public long current(String username) {
+        cache.remove(username);
+        return epoch(username);
+    }
+
     public long epoch(String username) {
         long now = System.currentTimeMillis();
         Read known = cache.get(username);
@@ -46,7 +52,8 @@ public class SessionEpochs {
             s.setString(1, username);
             try (ResultSet rs = s.executeQuery()) {
                 long epoch = rs.next() ? rs.getLong(1) : 0;
-                cache.put(username, new Read(epoch, now));
+                // a logout that committed meanwhile has cached a higher number: that one stays
+                cache.merge(username, new Read(epoch, now), (old, read) -> read.epoch() >= old.epoch() ? read : old);
                 return epoch;
             }
         } catch (SQLException e) {
@@ -59,15 +66,17 @@ public class SessionEpochs {
         try (Connection c = dataSource.getConnection()) {
             c.setAutoCommit(false);
             try {
-                int changed;
-                try (PreparedStatement s = c.prepareStatement("update session_epochs set epoch = epoch + 1 where username = ?")) {
-                    s.setString(1, username);
-                    changed = s.executeUpdate();
-                }
+                int changed = raise(c, username);
                 if (changed == 0) {
                     try (PreparedStatement s = c.prepareStatement("insert into session_epochs (username, epoch) values (?, 1)")) {
                         s.setString(1, username);
                         s.executeUpdate();
+                    } catch (SQLException duplicate) {
+                        // another logout of the user inserted the row first: raise its number
+                        c.rollback();
+                        if (raise(c, username) == 0) {
+                            throw duplicate;
+                        }
                     }
                 }
                 long epoch;
@@ -79,7 +88,8 @@ public class SessionEpochs {
                     }
                 }
                 c.commit();
-                cache.put(username, new Read(epoch, System.currentTimeMillis()));
+                cache.merge(username, new Read(epoch, System.currentTimeMillis()),
+                        (old, read) -> read.epoch() >= old.epoch() ? read : old);
                 return epoch;
             } catch (SQLException | RuntimeException e) {
                 c.rollback();
@@ -87,6 +97,13 @@ public class SessionEpochs {
             }
         } catch (SQLException e) {
             throw new IllegalStateException("the sessions of " + username + " could not be ended", e);
+        }
+    }
+
+    private static int raise(Connection c, String username) throws SQLException {
+        try (PreparedStatement s = c.prepareStatement("update session_epochs set epoch = epoch + 1 where username = ?")) {
+            s.setString(1, username);
+            return s.executeUpdate();
         }
     }
 }
