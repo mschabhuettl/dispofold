@@ -66,9 +66,11 @@ APP_USERS='planer:$2y$10$....:planner,leitung:$2y$10$....:viewer'
 ```
 
 Ein neuer Hash für einen Benutzer (neues Passwort) beendet nach dem Neustart des Backends dessen Sitzungen.
-Abmelden löscht das Sitzungs-Cookie nur im Browser; eine Kopie davon gilt weiter, bis sie zwei Stunden nicht
-benutzt wurde. Ist ein Cookie in fremde Hände geraten (zum Beispiel an einem geteilten Rechner), beendet ein neuer
-`SESSION_ENCRYPTION_KEY` mit Neustart sofort alle Sitzungen; danach melden sich alle neu an.
+Abmelden beendet am Server alle Sitzungen dieses Benutzers (auch an anderen Geräten): Jede Kopie des Cookies wird
+danach abgewiesen, auch nach einem Neustart (die Zahl der Abmeldungen je Benutzer steht in der Datenbank, nicht in
+der Sicherung). Ein Cookie ohne Abmeldung gilt, bis es zwei Stunden nicht benutzt wurde. Ist ein Cookie in fremde Hände
+geraten, ohne dass sich sein Besitzer abmelden kann, beendet ein neuer `SESSION_ENCRYPTION_KEY` mit Neustart sofort
+alle Sitzungen; danach melden sich alle neu an.
 
 Rollen: `planner` darf alles (Import, Eingaben, Planen, Ändern, Gewichte, Export, Monatsabschluss). `viewer`
 darf nur lesen: keine Exporte, keine Wünsche, keine Einschränkungen (auch nicht „nur von Hand“ oder „nie“ je

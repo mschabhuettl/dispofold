@@ -29,6 +29,12 @@ public class AuthResource {
     @Inject
     Instance<DesktopAuth> desktopAuth;
 
+    @Inject
+    AppUsers users;
+
+    @Inject
+    SessionEpochs epochs;
+
     @ConfigProperty(name = "quarkus.http.auth.form.cookie-name", defaultValue = "quarkus-credential")
     String cookieName;
 
@@ -42,7 +48,12 @@ public class AuthResource {
     @POST
     @Path("logout")
     public Response logout() {
-        // Expire the form login cookie; the session lives only in this cookie.
+        // Every session of this user made so far ends, also a copy of this cookie (not the desktop's: no such user)
+        String user = AppUsers.userName(identity.getPrincipal().getName());
+        if (users.role(user).isPresent()) {
+            epochs.end(user);
+        }
+        // Expire the form login cookie in this browser.
         return Response.noContent()
                 .cookie(new NewCookie.Builder(cookieName).value("").path("/").maxAge(0).httpOnly(true).build())
                 .build();

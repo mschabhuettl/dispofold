@@ -120,18 +120,28 @@ public class AppUsers {
     }
 
     /**
-     * The name a login keeps in its session cookie: the user name and a digest of the user's password hash, so that
-     * a new hash in APP_USERS ends the sessions made with the old one.
+     * The name a login keeps in its session cookie: the user name and a digest of the user's password hash and of the
+     * number of logouts so far ({@code epoch}, see {@link SessionEpochs}), so that a new hash in APP_USERS or a logout
+     * ends the sessions made before. Without any logout the digest is that of the hash alone.
      */
-    String sessionName(String username) {
-        return username + "," + tag(users.get(username).password());
+    String sessionName(String username, long epoch) {
+        return username + "," + tag(users.get(username).password() + (epoch == 0 ? "" : "#" + epoch));
     }
 
-    /** The role for a session name of {@link #sessionName}, if its user and password hash are still configured. */
-    Optional<String> sessionRole(String sessionName) {
+    /**
+     * The role for a session name of {@link #sessionName}, if its user, password hash and number of logouts are
+     * still those of the session.
+     */
+    Optional<String> sessionRole(String sessionName, java.util.function.ToLongFunction<String> epochOf) {
         int comma = sessionName.lastIndexOf(',');
-        User user = comma < 0 ? null : users.get(sessionName.substring(0, comma));
-        if (user == null || !MessageDigest.isEqual(tag(user.password()).getBytes(StandardCharsets.US_ASCII),
+        String name = comma < 0 ? null : sessionName.substring(0, comma);
+        User user = name == null ? null : users.get(name);
+        if (user == null) {
+            return Optional.empty();
+        }
+        long epoch = epochOf.applyAsLong(name);
+        String expected = tag(user.password() + (epoch == 0 ? "" : "#" + epoch));
+        if (!MessageDigest.isEqual(expected.getBytes(StandardCharsets.US_ASCII),
                 sessionName.substring(comma + 1).getBytes(StandardCharsets.US_ASCII))) {
             return Optional.empty();
         }

@@ -45,7 +45,7 @@ public final class BackupTables {
      * Not in a backup: the bookkeeping of the migrations, folders picked on this machine, and the floor of the
      * revisions, which a restore raises and never replaces.
      */
-    static final Set<String> EXCLUDED = Set.of("flyway_schema_history", "picked_root", "revision_floor");
+    static final Set<String> EXCLUDED = Set.of("flyway_schema_history", "picked_root", "revision_floor", "session_epochs");
 
     private BackupTables() {
     }

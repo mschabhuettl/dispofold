@@ -331,7 +331,7 @@ Eine Vollsicherung (`dispofold/backup`, Version 1) enthält alle Daten einer Ins
 des letzten Imports, Eingaben der Monate, Pläne, die Zähler geschlossener Monate, Regeln, geladene Korrekturen
 und die Einstellungen der Erweiterungen. Nicht enthalten sind Passwörter und Anmeldedaten (die Server-Logins
 stehen in `APP_USERS`, das Desktop-Passwort steckt nur im Schlüssel der Datenbank), die auf diesem Rechner
-gewählten Ordner der Erweiterungen (`picked_root`), die Untergrenze der Revisionen (`revision_floor`, siehe unten),
+gewählten Ordner der Erweiterungen (`picked_root`), die Untergrenze der Revisionen (`revision_floor`, siehe unten), die Zahl der Abmeldungen je Benutzer (`session_epochs`),
 die Update-Einstellungen und Protokolle des Desktop-Programms.
 Dispofold schreibt und liest sie selbst; die Beschreibung hier reicht, um eine Sicherung ohne Dispofold zu lesen
 (`backend/src/test/resources/backup/decode.py` zeigt das, nur mit der Standardbibliothek von Python; es ist eine
@@ -469,7 +469,7 @@ für Schemaversion n):
 - Genau die Tabellen des Schemas der Sicherung (`schema` im Kopf), jede einmal, jede mit genau ihren Spalten, jede
   Spalte einmal, die Reihenfolge der Spalten ist frei; höchstens 256 Spalten je Tabelle; jede Zeile hat so viele
   Werte wie Spalten. Die Tabellen des Schemas sind alle Tabellen der Datenbank in dieser Schemaversion außer
-  `flyway_schema_history`, `picked_root` und `revision_floor`. Fehlt eine Tabelle oder eine Spalte, ist die Datei
+  `flyway_schema_history`, `picked_root`, `revision_floor` und `session_epochs`. Fehlt eine Tabelle oder eine Spalte, ist die Datei
   `backup.invalid`, auch wenn der Kopf für die Tabelle 0 Zeilen nennt. Diese Regel gilt für Schreiber und Leser jeder
   Version.
 - Ein einzelner Wert ist höchstens 67 108 864 Zeichen lang (64 Mi, gezählt in UTF-16-Einheiten wie Java;

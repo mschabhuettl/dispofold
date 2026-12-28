@@ -27,6 +27,9 @@ public class SessionIdentityProvider implements IdentityProvider<TrustedAuthenti
     @Inject
     AppUsers users;
 
+    @Inject
+    SessionEpochs epochs;
+
     @ConfigProperty(name = "quarkus.http.auth.form.cookie-name", defaultValue = "quarkus-credential")
     String cookieName = "quarkus-credential";
 
@@ -39,14 +42,17 @@ public class SessionIdentityProvider implements IdentityProvider<TrustedAuthenti
     public Uni<SecurityIdentity> authenticate(TrustedAuthenticationRequest request,
             AuthenticationRequestContext context) {
         String name = request.getPrincipal();
-        return users.sessionRole(name)
-                .map(role -> Uni.createFrom().item(AppUserIdentityProvider.identity(name, role)))
-                .orElseGet(() -> {
+        // the number of logouts comes from the database (cached): not on the event loop
+        return context.<SecurityIdentity> runBlocking(() -> users.sessionRole(name, epochs::epoch)
+                .map(role -> AppUserIdentityProvider.identity(name, role)).orElse(null)).flatMap(identity -> {
+                    if (identity != null) {
+                        return Uni.createFrom().item(identity);
+                    }
                     RoutingContext http = HttpSecurityUtils.getRoutingContextAttribute(request);
                     if (http != null) {
                         http.response().addCookie(Cookie.cookie(cookieName, "").setPath("/").setMaxAge(0));
                     }
-                    return Uni.createFrom().failure(new AuthenticationFailedException());
+                    return Uni.createFrom().<SecurityIdentity> failure(new AuthenticationFailedException());
                 });
     }
 }

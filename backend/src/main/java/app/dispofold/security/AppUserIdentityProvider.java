@@ -19,6 +19,9 @@ public class AppUserIdentityProvider implements IdentityProvider<UsernamePasswor
     @Inject
     AppUsers users;
 
+    @Inject
+    SessionEpochs epochs;
+
     @Override
     public Class<UsernamePasswordAuthenticationRequest> getRequestType() {
         return UsernamePasswordAuthenticationRequest.class;
@@ -32,7 +35,7 @@ public class AppUserIdentityProvider implements IdentityProvider<UsernamePasswor
             String role = users.check(username, request.getPassword().getPassword())
                     .orElseThrow(AuthenticationFailedException::new);
             // the form login keeps this name in its cookie (see SessionIdentityProvider)
-            return identity(users.sessionName(username), role);
+            return identity(users.sessionName(username, epochs.epoch(username)), role);
         });
     }
 

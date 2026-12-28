@@ -17,6 +17,8 @@ import javax.crypto.Cipher;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
+import jakarta.inject.Inject;
+
 import org.junit.jupiter.api.Test;
 
 import io.quarkus.test.junit.QuarkusTest;
@@ -60,6 +62,30 @@ class LoginTest {
         given().cookie(cookie).get("/api/me").then().statusCode(200).body("role", equalTo("viewer"));
         given().cookie(cookie).redirects().follow(false).post("/api/logout").then().statusCode(204)
                 .header("Set-Cookie", containsString("quarkus-credential="));
+    }
+
+    @Inject
+    SessionEpochs epochs;
+
+    @Test
+    void aCopyOfTheCookieIsRefusedAfterTheLogout() {
+        Cookie mine = login("leser", "geheim");
+        Cookie copy = mine;
+        Cookie other = login("leser", "geheim");
+        given().cookie(copy).get("/api/me").then().statusCode(200);
+        given().cookie(mine).post("/api/logout").then().statusCode(204);
+        // the copy of the cookie and the session of the same user in another browser are over, on every request
+        given().redirects().follow(false).cookie(copy).get("/api/me").then().statusCode(not(equalTo(200)));
+        given().redirects().follow(false).cookie(other).get("/api/me").then().statusCode(not(equalTo(200)));
+        // also when the server asks the database again (after a restart) and for another user nothing changed
+        epochs.forget();
+        given().redirects().follow(false).cookie(copy).get("/api/me").then().statusCode(not(equalTo(200)));
+        Cookie planner = login("planer", "planpw");
+        given().cookie(planner).get("/api/me").then().statusCode(200);
+        // a new login works
+        Cookie again = login("leser", "geheim");
+        given().cookie(again).get("/api/me").then().statusCode(200).body("role", equalTo("viewer"));
+        given().cookie(again).get("/api/me").then().statusCode(200);
     }
 
     /** A login cookie as Quarkus writes it ("expiry:name", AES-GCM with the SHA-256 of the test session key). */

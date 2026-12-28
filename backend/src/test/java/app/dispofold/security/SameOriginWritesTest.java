@@ -38,14 +38,19 @@ class SameOriginWritesTest {
 
     @Test
     void theOwnPagesAndClientsWithoutABrowserMayWrite() {
-        Cookie cookie = LoginTest.login("planer", "planpw");
+        // a logout ends the sessions of the user: each one is made with a login of its own
+        Cookie cookie;
+        cookie = LoginTest.login("planer", "planpw");
         given().cookie(cookie).header("Origin", own()).header("Sec-Fetch-Site", "same-origin").post("/api/logout")
                 .then().statusCode(204);
+        cookie = LoginTest.login("planer", "planpw");
         given().cookie(cookie).header("Origin", own()).post("/api/logout").then().statusCode(204);
         // a page with Referrer-Policy no-referrer sends Origin: null on its own writes; Sec-Fetch-Site still tells
+        cookie = LoginTest.login("planer", "planpw");
         given().cookie(cookie).header("Origin", "null").header("Sec-Fetch-Site", "same-origin").post("/api/logout")
                 .then().statusCode(204);
         // neither header: not a browser (a script with the cookie)
+        cookie = LoginTest.login("planer", "planpw");
         given().cookie(cookie).post("/api/logout").then().statusCode(204);
         // the login form is not affected
         given().redirects().follow(false).header("Origin", "null").formParam("j_username", "planer")

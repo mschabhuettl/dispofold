@@ -29,10 +29,19 @@ class SessionBindingTest {
         }
     };
 
+    /** No logout so far (the numbers of logouts are in the database). */
+    static final SessionEpochs NO_LOGOUTS = new SessionEpochs() {
+        @Override
+        public long epoch(String username) {
+            return 0;
+        }
+    };
+
     /** The principal name the form login stores in the cookie. */
     static String login(String spec) {
         AppUserIdentityProvider login = new AppUserIdentityProvider();
         login.users = new AppUsers(spec);
+        login.epochs = NO_LOGOUTS;
         return login.authenticate(new UsernamePasswordAuthenticationRequest("a",
                 new PasswordCredential("geheim".toCharArray())), CONTEXT).await().indefinitely().getPrincipal()
                 .getName();
@@ -41,6 +50,7 @@ class SessionBindingTest {
     static SecurityIdentity restore(String spec, String principal) {
         SessionIdentityProvider session = new SessionIdentityProvider();
         session.users = new AppUsers(spec);
+        session.epochs = NO_LOGOUTS;
         return session.authenticate(new TrustedAuthenticationRequest(principal), CONTEXT).await().indefinitely();
     }
 
