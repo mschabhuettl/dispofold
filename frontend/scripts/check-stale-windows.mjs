@@ -137,18 +137,41 @@ try {
   await a.getByRole('button', { name: 'Geladene Datei entfernen' }).click();
   check('Korrekturdatei entfernen: after the reload the same window removes the current file', (await delOk).status() === 204 || (await delOk).status() === 200);
 
-  // the settings of the Einlese-Erweiterung: two windows read the same copy, the second saves, the first is refused
+  // the settings of the Einlese-Erweiterung, through its pages in both windows: both open the mapping editor (the
+  // copy of the settings it saves on top of), the second saves an option on the options page, the first saves the mapping
   const plugins = await api(a, 'GET', '/api/extensions');
   const id = plugins.status === 200 ? plugins.body.find((x) => x.settings !== false)?.id ?? plugins.body[0]?.id : null;
   if (id) {
-    const route = `/api/plugins/${id}/einstellungen`;
     await api(a, 'PUT', `/api/extensions/${id}`, { enabled: true });
-    const first = (await api(a, 'GET', route)).body;
-    const second = (await api(b, 'GET', route)).body;
-    const saved = await api(b, 'PUT', route, { ...second, options: { ...second.options, recentMonths: 7 } });
-    const refused = await api(a, 'PUT', route, { ...first, options: { ...first.options, recentMonths: 3 } });
-    check('Einstellungen der Erweiterung: the second window saves', saved.status === 200, String(saved.status));
-    check('Einstellungen der Erweiterung: the old copy is refused', refused.status === 409, `${refused.status} ${refused.body?.code ?? ''}`);
+    await open(a, 'fachleute/zuordnung', `#${id}-map-save`);
+    await open(b, 'fachleute/einlesen', `#${id}-options input[type=number]`);
+    const option = b.locator(`#${id}-options input[type=number]`).first();
+    const before = await option.inputValue();
+    const response = b.waitForResponse((r) => r.url().includes('/einstellungen') && r.request().method() === 'PUT');
+    response.catch(() => {});
+    await option.fill(String(Number(before) + 1));
+    await option.dispatchEvent('change');
+    check('Einstellungen der Erweiterung: the second window saves an option', (await response).status() === 200);
+    const mapping = JSON.stringify({ areas: [{ id: 'AA', name: 'Anlage', color: '#D7E8F5' }], shifts: [], groups: [] });
+    await a.locator(`#${id}-map-experts summary`).click();
+    await a.locator(`#${id}-map-json`).fill(mapping);
+    const refused = a.waitForResponse((r) => r.url().includes('/einstellungen') && r.request().method() === 'PUT');
+    refused.catch(() => {});
+    await a.locator(`#${id}-map-save`).click();
+    check('Einstellungen der Erweiterung: the old window is refused', (await refused).status() === 409);
+    await a.getByText('Die Einstellungen wurden inzwischen geändert').first().waitFor({ timeout: 5000 })
+      .then(() => check('Einstellungen der Erweiterung: the German message shows', true), () => check('Einstellungen der Erweiterung: the German message shows', false));
+    await shot(a, 'settings-refused');
+    // as the message says: the page is loaded again, and the same window then saves on the current settings
+    await a.reload();
+    await a.waitForSelector(`#${id}-map-save`);
+    await a.locator(`#${id}-map-experts summary`).click();
+    await a.locator(`#${id}-map-json`).fill(mapping);
+    const saved = a.waitForResponse((r) => r.url().includes('/einstellungen') && r.request().method() === 'PUT');
+    saved.catch(() => {});
+    await a.locator(`#${id}-map-save`).click();
+    const again = await saved;
+    check('Einstellungen der Erweiterung: after the reload the same window saves', again.status() === 200, String(again.status()) + ' ' + (await again.text()).slice(0, 160));
   } else {
     check('Einstellungen der Erweiterung: an extension is in this build', false, `GET /api/extensions: ${plugins.status}`);
   }
