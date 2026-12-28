@@ -51,7 +51,9 @@ final class ProcessRunner implements AppRunner {
         return List.of("-Dquarkus.log.console.enable=false", "-Dquarkus.log.file.enable=true",
                 "-Dquarkus.log.file.path=" + file.toAbsolutePath(),
                 "-Dquarkus.log.file.rotation.max-file-size=" + LOG_MAX_SIZE,
-                "-Dquarkus.log.file.rotation.max-backup-index=" + LOG_KEPT);
+                "-Dquarkus.log.file.rotation.max-backup-index=" + LOG_KEPT,
+                // a start does not push the log of a crash out: only the size rotates
+                "-Dquarkus.log.file.rotation.rotate-on-boot=false");
     }
 
     private ProcessBuilder builder(Path quarkusApp, String version, String... properties) throws IOException {

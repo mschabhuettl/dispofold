@@ -825,18 +825,26 @@ class BackupFileTest {
     @Test
     void aFailedWriteToTheDiskIsNamedByItsReason() {
         Path folder = Path.of("/data/tmp");
+        long plenty = 1L << 40;
         for (String[] c : new String[][] {
                 { "No space left on device", "backup.noSpace" },
                 { "There is not enough space on the disk", "backup.noSpace" },
+                { "The disk is full", "backup.noSpace" },
                 { "Permission denied", "backup.noWriteRight" },
                 { "Read-only file system", "backup.noWriteRight" },
+                { "The media is write protected", "backup.noWriteRight" },
                 { "Input/output error", "backup.writeFailed" }, { null, "backup.writeFailed" } }) {
-            BackupException e = BackupService.diskFailure(new java.io.IOException(c[0]), folder);
+            BackupException e = BackupService.diskFailure(new java.io.IOException(c[0]), folder, plenty, true);
             assertThat(e.code()).as(c[0]).isEqualTo(c[1]);
             assertThat(e.params()).containsEntry("path", folder.toString());
         }
-        assertThat(BackupService.diskFailure(new java.nio.file.AccessDeniedException("/data/tmp/x"), folder).code())
-                .isEqualTo("backup.noWriteRight");
+        assertThat(BackupService.diskFailure(new java.nio.file.AccessDeniedException("/data/tmp/x"), folder, plenty,
+                true).code()).isEqualTo("backup.noWriteRight");
+        // the message of the system in another language: the folder says what is wrong
+        java.io.IOException german = new java.io.IOException("Auf dem Gerät ist kein Speicherplatz mehr verfügbar");
+        assertThat(BackupService.diskFailure(german, folder, 1024, true).code()).isEqualTo("backup.noSpace");
+        assertThat(BackupService.diskFailure(german, folder, plenty, false).code()).isEqualTo("backup.noWriteRight");
+        assertThat(BackupService.diskFailure(german, folder, plenty, true).code()).isEqualTo("backup.writeFailed");
     }
 
     /** Runs the independent decoder on {@code file} with {@code password} as its exact input. */

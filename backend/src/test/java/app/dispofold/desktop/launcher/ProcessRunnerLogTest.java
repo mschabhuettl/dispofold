@@ -15,6 +15,6 @@ class ProcessRunnerLogTest {
         List<String> p = ProcessRunner.logProperties(Path.of("/data/logs/app-1.2.3.log"));
         assertThat(p).contains("-Dquarkus.log.file.enable=true", "-Dquarkus.log.file.path=/data/logs/app-1.2.3.log",
                 "-Dquarkus.log.file.rotation.max-file-size=10M", "-Dquarkus.log.file.rotation.max-backup-index=4",
-                "-Dquarkus.log.console.enable=false");
+                "-Dquarkus.log.console.enable=false", "-Dquarkus.log.file.rotation.rotate-on-boot=false");
     }
 }

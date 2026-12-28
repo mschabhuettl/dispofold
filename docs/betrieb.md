@@ -864,10 +864,11 @@ Passwort bleibt dasselbe.
 
 ### Protokolle des Desktop-Programms
 
-Die App schreibt ihr Protokoll in `daten/logs/app-<version>.log`, eine Datei je Version. Wird sie 10 MB groß oder
-startet die App, wird sie in `app-<version>.log.1` umbenannt (die älteren rücken weiter, bis `.4`; die älteste fällt
-weg): je Version höchstens 5 Dateien zu je 10 MB. Was die Java-Laufzeit selbst an die Fehlerausgabe schreibt (ein
-Absturz), steht in `app-<version>.stderr.log`.
+Die App schreibt ihr Protokoll in `daten/logs/app-<version>.log`, eine Datei je Version. Wird sie 10 MB groß,
+wird sie in `app-<version>.log.1` umbenannt (die älteren rücken weiter, bis `.4`; die älteste fällt
+weg): je Version höchstens 5 Dateien zu je 10 MB. Was vor dem Start der App und danach an der Fehlerausgabe der Java-Laufzeit
+anfällt (ein gescheiterter Start, ein falsches Passwort, ein Absturz, ein gescheiterter Passwortwechsel), steht in
+`app-<version>.stderr.log`; die Meldungen des Programms nennen beide Dateien.
 
 | Variante | Ordner der Protokolle |
 |---|---|

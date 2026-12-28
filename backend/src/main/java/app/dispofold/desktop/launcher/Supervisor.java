@@ -159,7 +159,7 @@ final class Supervisor {
                     if (code != 0) {
                         ui.fail("desktop.app.crashed", Map.of("version", version, "code", (long) code),
                                 "Dispofold wurde unerwartet beendet (Code " + code + "). Protokoll: daten/logs/app-"
-                                + version + ".log");
+                                + version + ".log (und app-" + version + ".stderr.log)");
                     }
                     return code;
                 }
@@ -178,11 +178,11 @@ final class Supervisor {
                     rollback(choice.version());
                     ui.warn("desktop.update.rolledBack", Map.of("version", version), "Die neue Version " + version
                             + " ließ sich nicht starten. Dispofold startet wieder die vorherige Version; die Daten"
-                            + " sind auf dem Stand vor dem Update. Protokoll: daten/logs/app-" + version + ".log");
+                            + " sind auf dem Stand vor dem Update. Protokoll: daten/logs/app-" + version + ".log (und app-" + version + ".stderr.log)");
                     continue;
                 }
                 ui.fail("desktop.app.startFailed", Map.of("version", version), "Dispofold konnte nicht gestartet"
-                        + " werden (Version " + version + "). Protokoll: daten/logs/app-" + version + ".log");
+                        + " werden (Version " + version + "). Protokoll: daten/logs/app-" + version + ".log (und app-" + version + ".stderr.log)");
                 return 1;
             } finally {
                 // Never leave the app running without its launcher (also when something above failed).
@@ -221,7 +221,7 @@ final class Supervisor {
                     + " lang sein. Es wurde nichts geändert.");
             default -> ui.fail("desktop.password.changeFailed", Map.of("code", (long) code), "Das Passwort konnte"
                     + " nicht geändert werden (Code " + code + "). Die Daten sind unverändert. Protokoll:"
-                    + " daten/logs/app-" + choice.version() + ".log");
+                    + " daten/logs/app-" + choice.version() + ".log (und app-" + choice.version() + ".stderr.log)");
         }
         return code;
     }
