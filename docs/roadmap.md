@@ -141,10 +141,12 @@ One or two lines per version; the details are in the
   import extension's post minima for duties in turn, duties fixed on rare shifts, and steadier browser checks.
 - **0.69.0** Logging out ends the session on the server, the import extension's peak line names the months it
   counted, and the Windows self-test says which headers got lost.
+- **0.70.0** Logs with a limit in size and number, clear error codes for a failed write of a backup and for a restore
+  that was rolled back, and two tests that left state behind for the next class.
 
-## Next release (0.70.0)
+## Next release (0.71.0)
 
-Nothing is planned for it yet; the [milestone 0.70.0](https://github.com/mschabhuettl/dispofold/milestone/25) collects
+Nothing is planned for it yet; the [milestone 0.71.0](https://github.com/mschabhuettl/dispofold/milestone/26) collects
 what goes in.
 
 ## 1.0

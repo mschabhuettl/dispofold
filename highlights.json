@@ -1,4 +1,16 @@
 {
+  "0.70.0": {
+    "de": [
+      "Die Protokolle haben eine Grenze: im Docker-Betrieb 5 Dateien zu je 10 MB je Dienst, im Desktop-Programm 10 MB mit 4 älteren Dateien.",
+      "Sicherung: Ein Fehler beim Schreiben der temporären Datei nennt den Grund (kein Platz, kein Schreibrecht, anderer Grund), und ein sauber zurückgenommenes Wiederherstellen meldet, dass nichts geändert wurde.",
+      "Zwei Tests, die in anderer Reihenfolge scheiterten, räumen jetzt auf; eine Reihe zum Windows-Selbsttest kann von Hand gestartet werden."
+    ],
+    "en": [
+      "The logs have a limit: in Docker 5 files of 10 MB per service, in the desktop program 10 MB with 4 older files.",
+      "Backup: a failed write of the temporary file names the reason (no space, no right to write, other), and a restore that was rolled back cleanly says that nothing was changed.",
+      "Two tests that failed in another order now clean up after themselves; a series of the Windows self-test can be started by hand."
+    ]
+  },
   "0.69.0": {
     "de": [
       "Abmelden beendet die Sitzung am Server: Eine Kopie des Cookies wird danach abgewiesen, auch auf anderen Geräten und nach einem Neustart.",

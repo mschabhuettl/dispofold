@@ -3,6 +3,35 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.70.0 (2026-12-28)
+
+**Tests: zwei Klassen scheiterten in anderer Reihenfolge (#130).** Der Lauf „Zufällige Reihenfolge der Testklassen“ hatte
+auf H2 zwei Fehler gefunden. Nachgestellt mit den H2-Einstellungen des Laufs: `NeighbourMonthsTest` und
+`ReadConsistencyTest` setzen eine Zelle im Vormonat und ließen dessen Plan stehen (`PlanFlowTest` las ihn als Quelle
+der Vordienste), `VolunteerFinalizeTest` ließ das Merkmal „Ehrenamt“ an einer Person stehen (ein Import nimmt Änderungen
+an Stammdaten nicht zurück, so gewollt; das veränderte die Kandidaten in `EndToEndTest`). Es war ein Fehler der Tests,
+nicht des Programms: Das Programm behält nur, was es in der Datenbank speichert. Die drei Klassen räumen jetzt auf.
+
+**Sicherung.** Scheitert das Schreiben der temporären Datei, nennt die Antwort den Grund: `backup.noSpace` (kein Platz,
+auch bei einer Systemmeldung in anderer Sprache, dann am freien Platz des Ordners erkannt), `backup.noWriteRight` (kein
+Schreibrecht, schreibgeschütztes Laufwerk) oder `backup.writeFailed` (anderer Grund; das Protokoll nennt ihn). Bisher war
+jeder Fehler `backup.noSpace` (#78). Ein Wiederherstellen, das beim Ersetzen der Daten scheiterte und sauber
+zurückgenommen wurde, antwortet `backup.rolledBack` („nichts wurde geändert“); `data.outcomeUnknown` bleibt für den Fall,
+dass wirklich unklar ist, ob etwas gespeichert wurde (#84). Siehe [API](docs/api.md).
+
+**Protokolle haben eine Grenze (#45).** Im Docker-Betrieb behält jeder Dienst höchstens 5 Dateien zu je 10 MB
+(`docker-compose.yml`, `json-file`). Das Desktop-Programm schreibt sein Protokoll `daten/logs/app-<version>.log` selbst und
+rotiert es bei 10 MB mit 4 älteren Dateien (`.1` bis `.4`); was die Java-Laufzeit vor dem Start und bei einem Absturz an
+stderr schreibt, steht in `app-<version>.stderr.log`, und die Meldungen des Programms nennen beide Dateien. Siehe
+[Betrieb](docs/betrieb.md).
+
+**Abmelden (#44).** Ein Cookie, das vor dem Update auf 0.69.0 entstand, gilt bis zur ersten Abmeldung des Benutzers
+weiter, und eine Abmeldung beendet alle Sitzungen des Benutzers; beides steht jetzt in der Betriebsanleitung.
+
+**Windows-Selbsttest (#113).** Eine neue, von Hand gestartete Reihe führt den Selbsttest des veröffentlichten Setups auf
+getrennten Läufern vielfach aus. In 20 Läufen mit 0.69.0 trat kein Fehler auf (weder 428 noch leere Edition); die Ursache
+bleibt offen, das Issue bleibt offen.
+
 ## 0.69.0 (2026-12-28)
 
 **Abmelden beendet die Sitzung am Server.** Bisher löschte das Abmelden nur das Cookie im Browser; eine Kopie davon galt
