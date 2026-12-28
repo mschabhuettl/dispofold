@@ -60,6 +60,9 @@ class Sp5NewAreaRunTest {
     Store store;
 
     @Inject
+    Sp5Runs runs;
+
+    @Inject
     ObjectMapper mapper;
 
     @Inject
@@ -383,6 +386,53 @@ class Sp5NewAreaRunTest {
         JsonNode codes = post("zuordnung/codes", Sp5NewAreaTest.MAPPING);
         assertThat(codes.has("months")).isFalse();
         assertThat(codes.has("nextOpen")).isFalse();
+    }
+
+    @Test
+    void theMonthsAreCountedFromTheMonthOfTheBrowserWhenItSendsOne() throws Exception {
+        // today in the browser is June 2025, before every month with duties: the list only looks ahead
+        JsonNode early = mapper.readTree(given().queryParam("heute", "2025-06").get("/api/plugins/sp5/monate").then()
+                .statusCode(200).extract().asString());
+        assertThat(early.path("ahead").asBoolean()).isTrue();
+        // December 2026: twelve months with duties up to it, nothing ahead
+        JsonNode late = mapper.readTree(given().queryParam("heute", "2026-12").get("/api/plugins/sp5/monate").then()
+                .statusCode(200).extract().asString());
+        assertThat(late.path("ahead").asBoolean()).isFalse();
+        assertThat(late.path("median").asLong()).isPositive();
+        given().queryParam("heute", "morgen").get("/api/plugins/sp5/monate").then().statusCode(400)
+                .body("code", org.hamcrest.Matchers.equalTo("plugin.sp5.todayInvalid"));
+    }
+
+    @Test
+    void theListOfMonthsAnswersInTimeWhenTheFolderHangsAndDoesNotReadItASecondTimeWhileItHangs() throws Exception {
+        Sp5Runs real = io.quarkus.arc.ClientProxy.unwrap(runs);
+        java.util.concurrent.atomic.AtomicInteger reads = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.CountDownLatch hang = new java.util.concurrent.CountDownLatch(1);
+        java.time.Duration before = real.deadline;
+        real.deadline = java.time.Duration.ofMillis(300);
+        real.readMonths = (folder, today) -> {
+            reads.incrementAndGet();
+            try {
+                hang.await(10, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return Sp5Codes.monthsOf(folder, today);
+        };
+        try {
+            long start = System.nanoTime();
+            given().queryParam("heute", "2026-12").get("/api/plugins/sp5/monate").then().statusCode(503)
+                    .body("code", org.hamcrest.Matchers.equalTo("plugin.sp5.folderSlow"));
+            assertThat((System.nanoTime() - start) / 1_000_000).isLessThan(3000);
+            // asked again while it hangs: joins the reading, starts none
+            given().queryParam("heute", "2026-12").get("/api/plugins/sp5/monate").then().statusCode(503);
+            assertThat(reads.get()).isEqualTo(1);
+        } finally {
+            hang.countDown();
+            real.readMonths = null;
+            real.deadline = before;
+        }
+        given().queryParam("heute", "2026-12").get("/api/plugins/sp5/monate").then().statusCode(200);
     }
 
     /** The duties of an area in the history: the sum over its report rows Bedarf. */

@@ -70,6 +70,50 @@ public class Sp5Runs {
 
     private Probe probe;
 
+    /** The last reading of the folder's months: its key, its answer (maybe still being read). */
+    private record MonthsProbe(String key, Future<Map<String, Object>> answer) {
+    }
+
+    private MonthsProbe monthsProbe;
+
+    /** Reads the months of a folder ({@link Sp5Codes#monthsOf(Path, YearMonth)} unless a test hangs it). */
+    java.util.function.BiFunction<Path, YearMonth, Map<String, Object>> readMonths;
+
+    /**
+     * The folder's months within the deadline, read off the request's thread like the check of the last run: a share
+     * that does not answer holds one of the two reading threads, not a request; a request meanwhile joins that reading
+     * (503 {@code plugin.sp5.folderSlow} when it is not done in time).
+     */
+    Map<String, Object> months(Path folder, YearMonth today) {
+        String key = folder.toAbsolutePath() + "\n" + today;
+        Future<Map<String, Object>> answer;
+        synchronized (this) {
+            MonthsProbe p = monthsProbe;
+            if (p == null || !p.key().equals(key) || p.answer().isDone()) {
+                Callable<Map<String, Object>> read = () -> readMonths != null ? readMonths.apply(folder, today)
+                        : Sp5Codes.monthsOf(folder, today);
+                p = new MonthsProbe(key, probes.submit(read));
+                monthsProbe = p;
+            }
+            answer = p.answer();
+        }
+        try {
+            return answer.get(deadline.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (TimeoutException e) {
+            throw PluginErrors.error(Status.SERVICE_UNAVAILABLE, "plugin.sp5.folderSlow", Map.of(),
+                    "Der Ordner antwortet nicht rechtzeitig");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw PluginErrors.error(Status.SERVICE_UNAVAILABLE, "plugin.sp5.folderSlow", Map.of(),
+                    "Der Ordner antwortet nicht rechtzeitig");
+        } catch (ExecutionException e) {
+            if (e.getCause() instanceof RuntimeException r) {
+                throw r;
+            }
+            throw new IllegalStateException(e.getCause());
+        }
+    }
+
     /**
      * Reads the folder off the requests' threads, on at most two daemon threads of their own (a virtual thread would
      * pin its carrier while a share hangs): a share that hangs keeps only those, later checks wait and time out.

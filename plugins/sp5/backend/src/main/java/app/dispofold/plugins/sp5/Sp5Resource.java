@@ -278,11 +278,21 @@ public class Sp5Resource {
         return Sp5Codes.codes(plugin.folder(plugin.settings()), m, errors);
     }
 
-    /** The duties per month of the folder in the settings, for the step Monat einlesen (see Sp5Codes.monthsOf). */
+    /**
+     * The duties per month of the folder in the settings, for the step Monat einlesen (see Sp5Codes.monthsOf), counted
+     * from the month {@code heute} (YYYY-MM, the browser's) and read within the time the check of the last run has.
+     */
     @GET
     @Path("monate")
-    public Map<String, Object> months() {
-        return Sp5Codes.monthsOf(plugin.folder(plugin.settings()));
+    public Map<String, Object> months(@jakarta.ws.rs.QueryParam("heute") String today) {
+        java.time.YearMonth now;
+        try {
+            // the browser's month when it sends one (server and browser may be in other time zones)
+            now = today == null || today.isBlank() ? java.time.YearMonth.now() : java.time.YearMonth.parse(today);
+        } catch (java.time.format.DateTimeParseException e) {
+            throw PluginErrors.error(Status.BAD_REQUEST, "plugin.sp5.todayInvalid", Map.of(), "Ungültiger Monat");
+        }
+        return runs.months(plugin.folder(plugin.settings()), now);
     }
 
     /**
