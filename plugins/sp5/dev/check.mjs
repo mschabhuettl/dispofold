@@ -701,7 +701,7 @@ export default async function run({ base, browser, check, shots }) {
   await page.click('#sp5-details-info summary');
   await page.waitForSelector('#sp5-info-areas tbody tr');
   const areaRows = () => page.$$eval('#sp5-info-areas tbody tr', (trs) => trs.map((tr) => [...tr.cells].map((c) => c.textContent).join('|')).join(' / '));
-  check('the counts per area as one table', (await areaRows()) === 'AN|12|3|5|9|Mo 3-4/4, Sa 2-2/2|900|4|0 / DR|0|1||||||', await areaRows());
+  check('the counts per area as one table', (await areaRows()) === 'Annahme (AN)|12|3|5|9|Mo 3-4/4, Sa 2-2/2|900|4|0 / Disposition (DR)|0|1||||||', await areaRows());
   check('the months of the table named', (await text(page, '#sp5-info-areas-caption'))?.includes('(12 Monate)'), await text(page, '#sp5-info-areas-caption'));
   check('the other lines below it, in today\'s words', (await page.$$eval('#sp5-info li', (lis) => lis.map((li) => li.textContent).join('|')))
     .endsWith("7 Einschränkungen 'nur von Hand' ergänzt") && (await page.locator('#sp5-info li').count()) === 5

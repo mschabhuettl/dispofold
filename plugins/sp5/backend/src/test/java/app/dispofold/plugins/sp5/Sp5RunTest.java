@@ -213,6 +213,9 @@ class Sp5RunTest {
             PyCsv.row(csv, columns.stream().map(c -> row.path(c).asText("")).toList());
         }
         assertThat(report.path("rows").size()).isPositive();
+        // not in the file: the names of the areas, for the ids the counts of the information show
+        assertThat(report.path("areas").size()).isPositive();
+        report.path("areas").forEach(a -> assertThat(a.path("name").asText()).isNotEmpty());
         assertThat(csv.toString().getBytes(StandardCharsets.UTF_8)).isEqualTo(zip.get("report.csv"));
         List<String> warnings = new ArrayList<>();
         report.path("warnings").forEach(w -> warnings.add(w.asText()));

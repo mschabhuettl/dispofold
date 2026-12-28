@@ -1,10 +1,25 @@
 // The logic of the plugin's pages without DOM: the report's row types and columns, its filters, the texts of the
 // comparison (fields, restrictions, demand, differences) and the editing of the mapping. Tested in
 // frontend/test/import-plugin-pages.test.js.
-import { WEEKDAY_SHORT, addMonths, compareValues, familyText, fieldLabel, matchesTerms, mixText, monthLabel, restrictionText, t } from '../../../frontend/src/lib/plugin-api.js';
+import { WEEKDAY_SHORT, addMonths, compareValues, familyText, fieldLabel, matchesTerms, mixText, monthLabel, restrictionText, searchTerms, t } from '../../../frontend/src/lib/plugin-api.js';
 import { TEXTS } from './texts.js';
 
 // ---- report ----
+
+/** From how many messages in Zu prüfen on a search shows (a handful of lines needs none). */
+export const SEARCH_FROM = 20;
+
+/** The messages that match every word of the search (all of them for an empty one). */
+export const searchLines = (lines, query) => {
+  const terms = searchTerms(query);
+  return lines.filter((w) => matchesTerms(w, terms));
+};
+
+/** The label of an area in the counts: its name and its id where the run knows the name, else the id. */
+export const areaLabel = (areas, id) => {
+  const name = (areas ?? []).find((a) => a.id === id)?.name;
+  return name && name !== id ? `${name} (${id})` : id;
+};
 
 /** The row types of the report in the order of the page, each with the columns it fills. */
 export const ROW_TYPES = {

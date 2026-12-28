@@ -506,3 +506,17 @@ test('codes without a rule in words, by kind, as the result and the mapping page
   assert.equal(m.unmatchedText({ shifts: ['T1', 'T2'], groups: [] }), '2 Schichten');
   assert.equal(m.unmatchedText({ shifts: [], groups: ['A', 'B'] }), '2 Gruppen');
 });
+
+test('Zu prüfen: a search over long lists, area names next to the ids', () => {
+  const lines = Array.from({ length: 30 }, (_, i) => (i % 3 ? `Mitarbeiter E${i} hat keine Wochenstunden` : `Schicht ohne Bereich ignoriert: T${i}`));
+  assert.equal(m.SEARCH_FROM, 20);
+  assert.equal(m.searchLines(lines, '').length, 30);
+  assert.equal(m.searchLines(lines, 'schicht ignoriert').length, 10);
+  assert.deepEqual(m.searchLines(lines, 'e7 wochenstunden'), ['Mitarbeiter E7 hat keine Wochenstunden']);
+  assert.deepEqual(m.searchLines(lines, 'kein treffer'), []);
+  const areas = [{ id: 'AN', name: 'Annahme' }, { id: 'DR', name: 'DR' }];
+  assert.equal(m.areaLabel(areas, 'AN'), 'Annahme (AN)');
+  assert.equal(m.areaLabel(areas, 'DR'), 'DR');
+  assert.equal(m.areaLabel(areas, 'XX'), 'XX');
+  assert.equal(m.areaLabel(undefined, 'AN'), 'AN');
+});

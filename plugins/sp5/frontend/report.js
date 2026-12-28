@@ -4,7 +4,7 @@
 // Auskunft zum Lauf (renderInfo).
 import { guarded, h, info, matchesTerms, saveBlob, searchTerms, sortableTable, t } from '../../../frontend/src/lib/plugin-api.js';
 import { NOTICE_STATUSES, cellText, columnLabel, isNumberColumn, newAreasText, noDemandRows, reportGroups, rowAreas, rowMatches, rowPeople, sortValue,
-  typeHelp, typeLabel, names, warningKind, splitWarnings, areaTable, verdictOf } from './model.js';
+  typeHelp, typeLabel, names, warningKind, splitWarnings, areaTable, verdictOf, SEARCH_FROM, searchLines, areaLabel } from './model.js';
 import { ID, noRun, orNoRun } from './shared.js';
 
 /**
@@ -38,9 +38,27 @@ const today = (w) => w.replaceAll('nur auf Anfrage', 'nur von Hand').replaceAll(
 /** The warnings of a run that are to check, in their own fold above the report; without any, a sentence that says so. */
 export function renderWarnings(root, report) {
   const { check } = splitWarnings(report.warnings);
-  root.append(check.length ? h('ul', { id: 'sp5-warnings' }, check.map((w) => h('li', {}, today(w))))
-    : h('p', { id: 'sp5-nothing-to-check' }, t('plugin.sp5.report.nothingToCheck')));
+  if (!check.length) {
+    root.append(h('p', { id: 'sp5-nothing-to-check' }, t('plugin.sp5.report.nothingToCheck')));
+    return;
+  }
+  const lines = check.map(today);
+  const list = h('ul', { id: 'sp5-warnings' });
+  const count = h('p.muted', { id: 'sp5-warnings-count', 'aria-live': 'polite' });
+  const search = h('input', { id: 'sp5-warnings-search', type: 'search', autocomplete: 'off', oninput: apply });
+  function apply() {
+    const shown = searchLines(lines, search.value);
+    list.replaceChildren(...shown.map((w) => h('li', {}, w)));
+    count.textContent = shown.length === lines.length ? '' : `${t('plugin.sp5.report.warningsSome', { shown: shown.length, total: lines.length })} ${shown.length ? '' : t('plugin.sp5.report.noMatch')}`.trim();
+  }
+  // a search for a long list (a handful of lines needs none)
+  if (lines.length > SEARCH_FROM) {
+    root.append(h('div.toolbar', {}, h('div.field', {}, h('label', { for: 'sp5-warnings-search' }, t('plugin.sp5.report.search')), search)), count);
+  }
+  root.append(list);
+  apply();
 }
+
 
 /**
  * The information about a run (the other warnings), in a closed fold: the counts per area as one table, the other
@@ -49,11 +67,13 @@ export function renderWarnings(root, report) {
 export function renderInfo(root, report) {
   const table = areaTable(splitWarnings(report.warnings).info);
   const lines = table.lines.map(today);
+  // the area's name next to its id where the run knows it (the counts name the id only)
+  const labelOf = (id) => areaLabel(report.areas, id);
   const search = h('input', { id: 'sp5-info-search', type: 'search', autocomplete: 'off', oninput: apply });
   const kindFilter = select('sp5-info-kind', t('plugin.sp5.report.warningKind'), t('plugin.sp5.report.all'),
     sorted(lines.map(warningKind)).map((k) => [k, `${k} (${lines.filter((w) => warningKind(w) === k).length})`]), apply);
   const areaFilter = select('sp5-info-area', t('plugin.sp5.col.bereich'), t('plugin.sp5.report.all'),
-    sorted([...(report.rows ?? []).flatMap(rowAreas), ...table.rows.map((r) => r.area)]).map((a) => [a, a]), apply);
+    sorted([...(report.rows ?? []).flatMap(rowAreas), ...table.rows.map((r) => r.area)]).map((a) => [a, labelOf(a)]), apply);
   const body = h('tbody', {});
   const areas = table.rows.length ? h('div', {},
     Number(table.months) > 0 ? h('p', { id: 'sp5-info-areas-caption' }, t('plugin.sp5.info.areas', { months: Number(table.months) })) : '',
@@ -65,7 +85,7 @@ export function renderInfo(root, report) {
     const kind = kindFilter.querySelector('select').value;
     const area = areaFilter.querySelector('select').value;
     body.replaceChildren(...table.rows.filter((r) => !area || r.area === area).map((r) => h('tr', {},
-      table.columns.map((c) => (c.key === 'area' ? h('th', { scope: 'row' }, r[c.key] ?? '')
+      table.columns.map((c) => (c.key === 'area' ? h('th', { scope: 'row' }, labelOf(r[c.key] ?? ''))
         : c.key === 'peaks' ? h('td', {}, r[c.key] ?? '') : h('td.num', {}, r[c.key] ?? ''))))));
     const shown = lines.filter((w) => (!kind || warningKind(w) === kind) && matchesTerms(w, terms) && names(w, area));
     list.replaceChildren(...shown.map((w) => h('li', {}, w)));

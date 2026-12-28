@@ -339,6 +339,13 @@ public class Sp5Runs {
             report.put("columns", Sp5Export.REPORT_HEADER);
             report.put("rows", rows);
             report.put("warnings", result.warnings());
+            // not in the files: the name of every area of the dataset, for the ids the table of the information shows
+            report.put("areas", dataset.areas().stream().map(a -> {
+                Map<String, Object> area = new LinkedHashMap<>();
+                area.put("id", a.id());
+                area.put("name", a.name());
+                return area;
+            }).toList());
             // not in the files: the areas for which only the last months of the history give a minimum demand
             report.put("newAreas", result.newAreas().stream().map(a -> {
                 Map<String, Object> area = new LinkedHashMap<>();

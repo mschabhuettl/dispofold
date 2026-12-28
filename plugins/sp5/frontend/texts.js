@@ -223,6 +223,7 @@ export const TEXTS = {
   'plugin.sp5.report.count': '{total|Zeile|Zeilen}.',
   'plugin.sp5.report.countSome': '{shown} von {total|Zeile|Zeilen}.',
   'plugin.sp5.report.some': '({shown} von {total})',
+  'plugin.sp5.report.warningsSome': '{shown} von {total|Meldung|Meldungen}.',
   'plugin.sp5.report.noMatch': 'Keine Treffer.',
   'plugin.sp5.report.noWarnings': 'Keine Hinweise.',
   'plugin.sp5.report.warnings': 'Warnungen',
