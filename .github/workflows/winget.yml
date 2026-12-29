@@ -162,7 +162,7 @@ jobs:
           $new = $env:manifest
           $version = Split-Path -Leaf $new
           # the manifest of the release before: same files, other version, URL and SHA-256
-          $prev = '0.50.0'
+          $prev = '0.72.0'
           $base = "https://github.com/mschabhuettl/dispofold/releases/download/v$prev"
           Invoke-WebRequest "$base/dispofold-$prev-windows-SHA256SUMS.txt" -OutFile "$env:RUNNER_TEMP\sums.txt"
           $sums = Get-Content -Raw "$env:RUNNER_TEMP\sums.txt"
@@ -206,10 +206,10 @@ jobs:
           function Running { Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -like "$dir\*" -or $_.Name -like 'Un_*' } |
             Format-Table -AutoSize ProcessId, Name, ExecutablePath | Out-String -Width 300 | Out-Host }
           'running from the program folder before the uninstall:'; Running
-          # Up to 0.51 the uninstall entry has no QuietUninstallString: winget uninstall then starts the uninstaller with
-          # its window and reports success at once. So here the uninstaller runs with its silent switch; the CI checks
-          # winget uninstall with the setup built from the sources (job windows-test).
-          $p = Start-Process -Wait -PassThru "$dir\uninstall.exe" -ArgumentList '/S'
+          # winget's own uninstall: the uninstall entry has its QuietUninstallString since 0.52
+          winget uninstall --product-code Dispofold --silent --accept-source-agreements --disable-interactivity
+          $p = [pscustomobject]@{ ExitCode = $LASTEXITCODE }
+          if ($p.ExitCode -ne 0) { throw "winget uninstall exit code $($p.ExitCode)" }
           "uninstaller exit code $($p.ExitCode)"
           # the NSIS uninstaller copies itself to the temporary folder and goes on from there; the entry goes last
           $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Dispofold'
