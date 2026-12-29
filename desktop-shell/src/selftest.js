@@ -50,7 +50,7 @@
   /** Saves a blob through the download path of the interface (blob URL and a temporary <a download>); the event's detail. */
   async function saveBlob(blob, name, wait = 60000) {
     const saved = new Promise((resolve, reject) => {
-      const t = setTimeout(() => reject(new Error('no dispofold-download event')), 60000);
+      const t = setTimeout(() => reject(new Error('no dispofold-download event')), wait);
       window.addEventListener('dispofold-download', (e) => { clearTimeout(t); resolve(e.detail); }, { once: true });
     });
     const url = URL.createObjectURL(blob);

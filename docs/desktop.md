@@ -487,7 +487,8 @@ also nur mit einem neuen Installer.
   Passwortwechsel.
   Teil 1 baut mit `scripts/desktop/package.sh` das deb, entpackt es und lässt den Selbsttest des echten
   Programmfensters laufen (`dispofold --selftest`, unter Xvfb und D-Bus): Passwort, Prüfung der App, Oberfläche,
-  Frage nach der Update-Suche (mit Nein beantwortet), Demodaten, Planen, Export, Beenden. Teil 2 prüft, was der
+  Frage nach der Update-Suche (mit Nein beantwortet), Demodaten, Planen, Export, Sichern und Wiederherstellen, Beenden. Die Selbsttests der Pakete
+  starten danach ein zweites Mal auf einem leeren Datenordner und stellen dort die Sicherung des ersten Laufs wieder her (derselbe Plan muss da sein). Teil 2 prüft, was der
   Selbsttest nicht abdeckt (Updates, manipulierte Datei, Rollback, falsches Passwort, Passwortwechsel, abgelehnte Host-, Origin- und Session-Header); dort spielt
   `backend/src/test/desktop/ShellDriver.java` das Fenster über das Zeilenprotokoll. Das deb zu bauen braucht
   mehrere GB: `TMPDIR` auf eine Platte legen; `DISPOFOLD_E2E_DEB=<deb>` nimmt ein fertiges deb.

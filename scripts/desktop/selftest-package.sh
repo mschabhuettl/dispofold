@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the self-test of an installed Dispofold program (Linux or macOS): the real chain of window, launcher, bundled
-# Java runtime and backend, driven through the page (open, demo data, plan, export, quit), and takes screenshots of
+# Java runtime and backend, driven through the page (open, demo data, plan, export, backup and restore, quit), and takes screenshots of
 # the open window. Writes into <out-dir>: selftest.json (the program's result), selftest.log, window-*.png.
 # Usage: scripts/desktop/selftest-package.sh <program binary> <out-dir>
 #   Linux: /usr/bin/dispofold of the installed deb or rpm, run under Xvfb and a D-Bus session (xvfb-run,
@@ -77,7 +77,11 @@ if [ "$code" = 0 ] && jq -e '.ok == true' "$OUT/selftest.json" >/dev/null; then
   backup=$(find "$OUT/selftest-work/downloads" -name '*.dfsicherung' 2>/dev/null | head -n 1 || true)
   if [ -z "$backup" ]; then
     # a program of an older version does not save it: only for a check of a published release (FRESH_RESTORE=if-saved)
-    if [ "${FRESH_RESTORE:-required}" = if-saved ]; then echo "selftest: the program saved no backup (an older version): no fresh-folder run"; echo "selftest: OK"; exit 0; fi
+    # a program with the second run always says in the step "backup and restore" whether it kept the backup
+    if [ "${FRESH_RESTORE:-required}" = if-saved ] && ! jq -e '.steps[] | select(.name == "backup and restore") | .detail | test(", backup ")' \
+      "$OUT/selftest.json" >/dev/null; then
+      echo "selftest: the program saved no backup (an older version): no fresh-folder run"; echo "selftest: OK"; exit 0
+    fi
     echo "selftest: FAILED, the backup of the first run was not saved"; exit 1
   fi
   code2=0
@@ -92,6 +96,9 @@ if [ "$code" = 0 ] && jq -e '.ok == true' "$OUT/selftest.json" >/dev/null; then
     echo "selftest: OK"; exit 0
   fi
   echo "selftest: FAILED, the fresh folder"
+  for f in "$WORK"/data2/daten/logs/app-*.log; do
+    [ -s "$f" ] && { echo "--- end of $(basename "$f")"; tail -n 60 "$f"; }
+  done
   exit 1
 fi
 echo "selftest: FAILED"
