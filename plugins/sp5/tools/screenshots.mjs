@@ -241,7 +241,7 @@ try {
   await page.reload();
   await open('uebernehmen/sp5');
   await read();
-  await shot('uebersicht');
+  await shot('uebersicht', [], false, '#sp5-details-report');
   await open('fachleute/einlesen');
   await page.click('#sp5-advanced summary');
   await clip('optionen', ['#sp5-options']);
