@@ -434,8 +434,7 @@ jobs:
           node-version: "22"
       - name: Rust
         run: |
-          command -v cargo >/dev/null || curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          scripts/ci/ensure-rust.sh
       - name: Build dependencies
         run: |
           SUDO=$(command -v sudo || true)
@@ -481,8 +480,7 @@ jobs:
           node-version: "22"
       - name: Rust
         run: |
-          command -v cargo >/dev/null || curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          scripts/ci/ensure-rust.sh
       - name: Build dependencies
         run: |
           SUDO=$(command -v sudo || true)
@@ -552,8 +550,7 @@ jobs:
           node-version: "22"
       - name: Rust
         run: |
-          command -v cargo >/dev/null || curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          scripts/ci/ensure-rust.sh
       - name: Cross-build tools
         run: |
           SUDO=$(command -v sudo || true)
