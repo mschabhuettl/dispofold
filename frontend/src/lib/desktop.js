@@ -11,7 +11,7 @@ export const quitHasEnded = (e) => e.status === 0 || e.code === 'desktop.request
  * arrived. The program ends a moment after it answers, so it gets a few tries to stop answering. Any failed request
  * counts as gone (no answer, the window's restart answer 503, a cut answer 502).
  */
-export async function programStillRuns(fetchImpl = (...a) => globalThis.fetch(...a), { tries = 6, wait = sleep, delay = 1000 } = {}) {
+export async function programStillRuns(fetchImpl = (...a) => globalThis.fetch(...a), { tries = 6, wait = sleep } = {}) {
   for (let i = 0; i < tries; i++) {
     try {
       const res = await fetchImpl('/api/me', { cache: 'no-store', credentials: 'same-origin', headers: { Accept: 'application/json' } });
@@ -19,7 +19,7 @@ export async function programStillRuns(fetchImpl = (...a) => globalThis.fetch(..
     } catch {
       return false;
     }
-    if (i < tries - 1) await wait(delay);
+    if (i < tries - 1) await wait(1000);
   }
   return true;
 }
@@ -99,4 +99,19 @@ export async function restartAndReload() {
   const box = showPage(t('desktop.restart.title'), t('desktop.restart.text'));
   const ok = await waitForRestart();
   if (!ok) box.append(h('p.alert.alert-error', { role: 'alert' }, t('desktop.restart.timeout')));
+}
+
+/**
+ * Installs an update, then stops the page (stop) and shows the restart page. So also when the answer was lost on the way
+ * (desktop.requestLost): the program may be restarting already, and if the request never arrived the page loads again
+ * as it was. Any other failure is thrown and the page stays.
+ */
+export async function installAndRestart(action, stop, restart = restartAndReload) {
+  try {
+    await action();
+  } catch (e) {
+    if (e.code !== 'desktop.requestLost') throw e;
+  }
+  stop();
+  restart();
 }

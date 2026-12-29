@@ -2,6 +2,8 @@ package app.dispofold.desktop.launcher;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
@@ -30,12 +32,27 @@ class LogRotationTest {
     public static class SmallLog implements QuarkusTestProfile {
         @Override
         public Map<String, String> getConfigOverrides() {
+            // before the application opens its log: files of an earlier run must not stand for those of this one
+            clear();
             Map<String, String> config = new LinkedHashMap<>();
             for (String option : ProcessRunner.logProperties(FOLDER.resolve("app-test.log"), "50K")) {
                 String[] kv = option.substring("-D".length()).split("=", 2);
                 config.put(kv[0], kv[1]);
             }
             return config;
+        }
+
+        private static void clear() {
+            if (!Files.isDirectory(FOLDER)) {
+                return;
+            }
+            try (Stream<Path> files = Files.list(FOLDER)) {
+                for (Path f : files.toList()) {
+                    Files.delete(f);
+                }
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
         }
     }
 

@@ -295,6 +295,28 @@ class ShellProtocolTest {
     }
 
     @Test
+    void aPasswordChangeInAFolderThatCannotLockIsRefusedAndTheCauseIsWrittenToStderr() {
+        InstanceLock.Attempt before = InstanceLock.attempt;
+        PrintStream stderr = System.err;
+        java.io.ByteArrayOutputStream written = new java.io.ByteArrayOutputStream();
+        InstanceLock.attempt = channel -> {
+            throw new IOException("No locks available");
+        };
+        SupervisorTest.RecordingUi console = new SupervisorTest.RecordingUi();
+        try {
+            System.setErr(new PrintStream(written, true, StandardCharsets.UTF_8));
+            assertThat(Launcher.run(new String[] { "--change-password", "--program-dir", program.toString(), "--data",
+                    base.toString(), "--app", program.toString() }, console, new ByteArrayInputStream(new byte[0]),
+                    null, f -> app, LOCAL)).isEqualTo(2);
+        } finally {
+            System.setErr(stderr);
+            InstanceLock.attempt = before;
+        }
+        assertThat(console.codes).containsExactly("desktop.lock.unsupported");
+        assertThat(written.toString(StandardCharsets.UTF_8)).contains("java.io.IOException: No locks available");
+    }
+
+    @Test
     void wrongHelloFailsWithExactlyOneExit() throws Exception {
         for (String hello : new String[] { "", "kein json", "{\"type\":\"unlock\",\"password\":\"x\"}",
                 "{\"type\":\"hello\",\"secret\":\"AAEC\",\"protocol\":1}",

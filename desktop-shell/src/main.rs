@@ -530,9 +530,9 @@ async fn handle(core: Arc<Core>, via: Via, req: Request<Vec<u8>>) -> Response<Ve
     let rb = rb.header(SESSION_HEADER, &session).body(body);
     let resp = match rb.send().await {
         Ok(r) => r,
-        // backend gone between ready and now (restart): same answer as during a restart
-        // restarting only when the connection itself failed: the request never reached the backend. A request lost
-        // after the connection was made (a reset) may have been done: its own answer (#89); a read is asked again as before
+        // backend gone between ready and now (restart): the answer of a restart when the connection itself failed, as
+        // the request never reached the backend, and for a read, which is asked again. Any other request lost after the
+        // connection was made (a reset) may have been done: its own answer (#89)
         Err(e) if path.starts_with("/api/") && !e.is_connect() && !matches!(parts.method.as_str(), "GET" | "HEAD") => {
             return respond(StatusCode::BAD_GATEWAY, "application/json", REQUEST_LOST)
         }

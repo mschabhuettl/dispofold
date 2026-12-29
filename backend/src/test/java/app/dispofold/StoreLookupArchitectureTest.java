@@ -15,13 +15,14 @@ import org.junit.jupiter.api.Test;
  * A sandbox (snap, Flatpak, AppImage, MSIX) can answer differently where the file system is asked about itself: in a
  * snap {@code Files.getFileStore} throws "Mount point not found" for any folder, which once failed every restore
  * (the backup before it counted the failure as a failed backup). So the store of a path is only asked in the classes
- * below, each of which treats a failed lookup as "unknown" and goes on (tests: RestoreTest for the restore,
- * ShellProtocolTest for the folders; the lookup of the backup service is guarded by its catch only). New code that needs it goes there or is added here with its own test.
+ * below, each of which treats a failed lookup as "unknown" and goes on (tests: RestoreTest and BackupFileTest for the
+ * restore, whose lookup the backup service uses too, ShellProtocolTest for the folders). New code that needs it goes
+ * there or is added here with its own test.
  */
 class StoreLookupArchitectureTest {
 
     static final Set<String> TOLERANT = Set.of("app/dispofold/backup/RestoreService.java",
-            "app/dispofold/backup/BackupService.java", "app/dispofold/desktop/launcher/Folders.java");
+            "app/dispofold/desktop/launcher/Folders.java");
 
     static boolean asksForTheStore(String text) {
         return text.matches("(?s).*\\bgetFileStore\\s*\\(.*") || text.matches("(?s).*::\\s*getFileStore\\b.*");

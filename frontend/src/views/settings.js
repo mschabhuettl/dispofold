@@ -1,6 +1,6 @@
 // Einstellungen → Updates. Everywhere: the version and whether to show what is new after an update. In the desktop
 // program also edition and data folder; update source, check on start, check now, install, update from a file.
-import { mayInstall, restartAndReload } from '../lib/desktop.js';
+import { installAndRestart, mayInstall } from '../lib/desktop.js';
 import { append, guarded, h } from '../lib/dom.js';
 import { updateProblem } from '../lib/codes.js';
 import { info as help } from '../lib/info.js';
@@ -81,10 +81,7 @@ export async function render(root, ctx) {
 
   async function install(action) {
     if (!ctx.mayLeave() || !await mayInstall(api)) return;
-    const ok = await guarded(action);
-    if (ok === undefined) return;
-    ctx.stop();
-    restartAndReload();
+    await guarded(() => installAndRestart(action, () => ctx.stop()));
   }
 
   function drawStatus() {

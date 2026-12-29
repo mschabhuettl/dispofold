@@ -41,6 +41,9 @@ class FlywayRollbackTest {
     @Inject
     DataSource pool;
 
+    @Inject
+    Flyway ofTheApplication;
+
     @AfterEach
     void drop() throws Exception {
         try (Connection c = FailingConnections.fresh(); Statement s = c.createStatement()) {
@@ -65,10 +68,10 @@ class FlywayRollbackTest {
 
     @Test
     void flywayRunsOnTheGuardedConnections() {
-        org.flywaydb.core.api.configuration.FluentConfiguration c = Flyway.configure().dataSource(pool);
-        new FlywaySafeRollback().customize(c);
-        assertThat(java.lang.reflect.Proxy.isProxyClass(c.getDataSource().getClass())).isTrue();
-        assertThat(c.getDataSource()).isNotSameAs(pool);
+        DataSource used = ofTheApplication.getConfiguration().getDataSource();
+        assertThat(java.lang.reflect.Proxy.isProxyClass(used.getClass())).as(used.getClass().getName()).isTrue();
+        assertThat(java.lang.reflect.Proxy.getInvocationHandler(used).getClass().getName())
+                .startsWith(SafeRollbackDataSource.class.getName());
     }
 
     @Test

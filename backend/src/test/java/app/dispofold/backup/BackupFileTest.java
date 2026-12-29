@@ -847,6 +847,102 @@ class BackupFileTest {
         assertThat(BackupService.diskFailure(german, folder, plenty, true).code()).isEqualTo("backup.writeFailed");
     }
 
+    /** A folder on a disk with {@code total} bytes, {@code usable} of them free, for {@link java.io.File} only. */
+    static Path folder(long total, long usable) {
+        java.io.File file = new java.io.File("/data/tmp") {
+            @Override
+            public long getTotalSpace() {
+                return total;
+            }
+
+            @Override
+            public long getUsableSpace() {
+                return usable;
+            }
+        };
+        return (Path) java.lang.reflect.Proxy.newProxyInstance(BackupFileTest.class.getClassLoader(),
+                new Class<?>[] { Path.class }, (p, m, a) -> {
+                    if (m.getName().equals("toFile")) {
+                        return file;
+                    }
+                    throw new UnsupportedOperationException(m.getName());
+                });
+    }
+
+    /** A store with nothing left. */
+    static final class FullStore extends java.nio.file.FileStore {
+        @Override
+        public String name() {
+            return "full";
+        }
+
+        @Override
+        public String type() {
+            return "full";
+        }
+
+        @Override
+        public boolean isReadOnly() {
+            return false;
+        }
+
+        @Override
+        public long getTotalSpace() {
+            return 1L << 40;
+        }
+
+        @Override
+        public long getUsableSpace() {
+            return 0;
+        }
+
+        @Override
+        public long getUnallocatedSpace() {
+            return 0;
+        }
+
+        @Override
+        public boolean supportsFileAttributeView(Class<? extends java.nio.file.attribute.FileAttributeView> type) {
+            return false;
+        }
+
+        @Override
+        public boolean supportsFileAttributeView(String name) {
+            return false;
+        }
+
+        @Override
+        public <V extends java.nio.file.attribute.FileStoreAttributeView> V getFileStoreAttributeView(Class<V> type) {
+            return null;
+        }
+
+        @Override
+        public Object getAttribute(String attribute) {
+            return null;
+        }
+    }
+
+    @Test
+    void aFullDiskIsNamedAlsoWhereTheSystemCannotNameTheStore() {
+        try {
+            // a snap's mount namespace: the free space comes from the folder itself, nothing left included
+            RestoreService.stores = path -> {
+                throw new java.io.IOException("Mount point not found");
+            };
+            assertThat(RestoreService.usableSpace(folder(1L << 40, 1024))).isEqualTo(1024);
+            assertThat(RestoreService.usableSpace(folder(1L << 40, 0))).isZero();
+            // a folder without any size (/proc): unknown, not full
+            assertThat(RestoreService.usableSpace(folder(0, 0))).isEqualTo(Long.MAX_VALUE);
+            // a failed write asks the same lookup: its message in another language, the store full
+            java.io.IOException german = new java.io.IOException("Auf dem Gerät ist kein Speicherplatz mehr verfügbar");
+            RestoreService.stores = path -> new FullStore();
+            assertThat(BackupService.diskFailure(german, Path.of("").toAbsolutePath()).code())
+                    .isEqualTo("backup.noSpace");
+        } finally {
+            RestoreService.stores = Files::getFileStore;
+        }
+    }
+
     /** Runs the independent decoder on {@code file} with {@code password} as its exact input. */
     static Process decode(Path file, byte[] password) throws Exception {
         Path script = Path.of("src/test/resources/backup/decode.py").toAbsolutePath();

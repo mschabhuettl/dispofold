@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.oneOf;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -79,17 +80,64 @@ class LoginTest {
         given().cookie(copy).get("/api/me").then().statusCode(200);
         given().cookie(mine).post("/api/logout").then().statusCode(204);
         // the copy of the cookie and the session of the same user in another browser are over, on every request
-        given().redirects().follow(false).cookie(copy).get("/api/me").then().statusCode(not(equalTo(200)));
-        given().redirects().follow(false).cookie(other).get("/api/me").then().statusCode(not(equalTo(200)));
+        given().redirects().follow(false).cookie(copy).get("/api/me").then().statusCode(oneOf(302, 401));
+        given().redirects().follow(false).cookie(other).get("/api/me").then().statusCode(oneOf(302, 401));
         // also when the server asks the database again (after a restart) and for another user nothing changed
         epochs.forget();
-        given().redirects().follow(false).cookie(copy).get("/api/me").then().statusCode(not(equalTo(200)));
+        given().redirects().follow(false).cookie(copy).get("/api/me").then().statusCode(oneOf(302, 401));
         Cookie planner = login("planer", "planpw");
         given().cookie(planner).get("/api/me").then().statusCode(200);
         // a new login works
         Cookie again = login("leser", "geheim");
         given().cookie(again).get("/api/me").then().statusCode(200).body("role", equalTo("viewer"));
         given().cookie(again).get("/api/me").then().statusCode(200);
+    }
+
+    @Test
+    void aLogoutThatCannotEndTheSessionsSaysSoWithACodeAndIsLogged() {
+        SessionEpochs real = io.quarkus.arc.ClientProxy.unwrap(epochs);
+        app.dispofold.store.Store was = real.store;
+        java.util.logging.Logger logger = java.util.logging.Logger.getLogger(AuthResource.class.getName());
+        java.util.List<java.util.logging.LogRecord> logged = new java.util.concurrent.CopyOnWriteArrayList<>();
+        java.util.logging.Handler handler = new java.util.logging.Handler() {
+            @Override
+            public void publish(java.util.logging.LogRecord record) {
+                logged.add(record);
+            }
+
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        };
+        logger.addHandler(handler);
+        try {
+            // the database does not take it, and a restore that runs too long
+            for (RuntimeException e : new RuntimeException[] { new IllegalStateException("fails for the test"),
+                    new app.dispofold.store.Store.RestoringException() }) {
+                logged.clear();
+                real.store = new app.dispofold.store.Store() {
+                    @Override
+                    public long raiseSessionEpoch(String username) {
+                        throw e;
+                    }
+                };
+                Cookie mine = login("leser", "geheim");
+                Cookie other = login("leser", "geheim");
+                // the cookie goes in this browser all the same
+                given().cookie(mine).post("/api/logout").then().statusCode(500)
+                        .body("code", equalTo("security.logoutFailed"))
+                        .header("Set-Cookie", containsString("quarkus-credential=;"));
+                assertThat(logged).hasSize(1).allSatisfy(r -> assertThat(r.getThrown()).isSameAs(e));
+                given().cookie(other).get("/api/me").then().statusCode(200);
+            }
+        } finally {
+            logger.removeHandler(handler);
+            real.store = was;
+        }
     }
 
     void sql(String statement) throws Exception {
@@ -109,7 +157,7 @@ class LoginTest {
         Cookie after = login("planer", "planpw");
         epochs.forget();
         given().cookie(after).get("/api/me").then().statusCode(200);
-        given().redirects().follow(false).cookie(before).get("/api/me").then().statusCode(not(equalTo(200)));
+        given().redirects().follow(false).cookie(before).get("/api/me").then().statusCode(oneOf(302, 401));
         sql("delete from session_epochs where username = 'planer'");
         epochs.forget();
     }
@@ -140,8 +188,8 @@ class LoginTest {
         } finally {
             pool.shutdownNow();
         }
-        given().redirects().follow(false).cookie(one).get("/api/me").then().statusCode(not(equalTo(200)));
-        given().redirects().follow(false).cookie(two).get("/api/me").then().statusCode(not(equalTo(200)));
+        given().redirects().follow(false).cookie(one).get("/api/me").then().statusCode(oneOf(302, 401));
+        given().redirects().follow(false).cookie(two).get("/api/me").then().statusCode(oneOf(302, 401));
     }
 
     /** A login cookie as Quarkus writes it ("expiry:name", AES-GCM with the SHA-256 of the test session key). */
@@ -166,7 +214,7 @@ class LoginTest {
         for (String path : new String[] { "/api/me", "/login.html" }) {
             // the answer may set more cookies than this one: look at every Set-Cookie
             assertThat(given().redirects().follow(false).cookie("quarkus-credential", ended).get(path).then()
-                    .statusCode(not(equalTo(200))).extract().headers().getValues("Set-Cookie")).as(path)
+                    .statusCode(oneOf(302, 401)).extract().headers().getValues("Set-Cookie")).as(path)
                     .anySatisfy(c -> assertThat(c).startsWith("quarkus-credential=;").contains("Max-Age=0"));
         }
         // without it the login page opens

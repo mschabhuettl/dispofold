@@ -170,9 +170,17 @@ public class BackupService {
         }
     }
 
+    /** Opens the temporary file of a backup; a seam for tests (a disk that fails while it is written). */
+    @FunctionalInterface
+    interface Opener {
+        OutputStream open(Path file) throws IOException;
+    }
+
+    static volatile Opener opener = Files::newOutputStream;
+
     /** Writes a backup of the current data under {@code password} into {@code file}; the caller holds the turn. */
     Header write(Path file, String password) throws IOException, BackupException, SQLException {
-        try (Connection c = dataSource.getConnection(); OutputStream out = new Disk(Files.newOutputStream(file), file)) {
+        try (Connection c = dataSource.getConnection(); OutputStream out = new Disk(opener.open(file), file)) {
             snapshot(c);
             try {
                 String tables = c.getSchema();
@@ -445,13 +453,7 @@ public class BackupService {
      * folder the program may not write to is a missing right.
      */
     static BackupException diskFailure(IOException e, Path folder) {
-        long usable;
-        try {
-            usable = Files.getFileStore(folder).getUsableSpace();
-        } catch (IOException | RuntimeException x) {
-            usable = Long.MAX_VALUE;
-        }
-        return diskFailure(e, folder, usable, Files.isWritable(folder));
+        return diskFailure(e, folder, RestoreService.usableSpace(folder), Files.isWritable(folder));
     }
 
     static BackupException diskFailure(IOException e, Path folder, long usable, boolean writable) {

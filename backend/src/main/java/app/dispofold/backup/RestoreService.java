@@ -67,8 +67,9 @@ public class RestoreService {
         try {
             return stores.of(folder).getUsableSpace();
         } catch (IOException | RuntimeException e) {
-            long usable = folder.toFile().getUsableSpace();
-            return usable > 0 ? usable : Long.MAX_VALUE;
+            // no size at all is unknown; a size with nothing left is a full disk
+            java.io.File file = folder.toFile();
+            return file.getTotalSpace() > 0 ? file.getUsableSpace() : Long.MAX_VALUE;
         }
     }
 
@@ -195,7 +196,8 @@ public class RestoreService {
     }
 
     /** The failures of the backup before a restore that keep their own code (see {@link #keep}). */
-    static final Set<String> KEPT_CODES = Set.of("backup.valueTooLarge", "backup.noSpace", "data.revisionLimit");
+    static final Set<String> KEPT_CODES = Set.of("backup.valueTooLarge", "backup.noSpace", "backup.noWriteRight",
+            "backup.writeFailed", "data.revisionLimit");
 
     /** The backups before a restore kept in their folder: the newest this many. */
     static final int KEPT = 5;
@@ -206,9 +208,9 @@ public class RestoreService {
 
     /**
      * The current data as a backup with {@code password} in the folder for it; null without one. A failure the
-     * backup names (a value too long for it, backup.valueTooLarge; a full disk, backup.noSpace) keeps its code, any
-     * other is backup.autoFailed; either before anything was changed. The older ones go after the restore
-     * ({@link #prune}).
+     * backup names ({@link #KEPT_CODES}: a value too long for it, a revision past the limit, a disk that is full or
+     * does not take the file) keeps its code, any other is backup.autoFailed; either before anything was changed. The
+     * older ones go after the restore ({@link #prune}).
      */
     private String keep(String password) throws BackupException {
         if (autoDir.isEmpty()) {
