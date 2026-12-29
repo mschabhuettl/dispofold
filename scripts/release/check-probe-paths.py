@@ -53,11 +53,13 @@ FORMS = [re.compile(f + r"\Z") for f in (
     r"github\.event_name != 'workflow_dispatch' && vars\.(REGISTRY|DOCKERHUB_NAMESPACE) \|\| ''",
     r"github\.event_name == 'workflow_dispatch' && format\('probe-\{0\}', github\.run_id\) \|\| github\.ref_name",
     r"github\.event_name == 'workflow_dispatch' && 'release-probe' \|\| 'release'",
+    r"github\.event_name != 'workflow_dispatch' && 'release' \|\| ''",
     r"vars\.SIGNPATH_ORGANIZATION_ID != '' && github\.event_name != 'workflow_dispatch' && 180 \|\| 60",
     r"github\.event_name == 'workflow_dispatch' && 'probe-' \|\| ''",
     r"github\.event_name == 'workflow_dispatch'")]
 # what each fixed form is in a tag run (event push, ref_name the tag vX.Y.Z), for the tag path in SNAPSHOT
 TAG_RULES = [
+    (r"\$\{\{ github\.event_name != 'workflow_dispatch' && 'release' \|\| '' \}\}", "release"),  # the environment
     (r"^\s+&& github\.event_name != 'workflow_dispatch'$", ""),  # the last line of a folded condition: drop it
     (r"^\s*if: github\.event_name != 'workflow_dispatch'$", ""),  # a condition that is only the mode: true
     (r"\s*&& github\.event_name != 'workflow_dispatch'", ""),  # a && true is a

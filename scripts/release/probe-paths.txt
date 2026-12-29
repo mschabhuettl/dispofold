@@ -3,7 +3,7 @@
 # listed only where not any.
 version: any
   tag: Store package identity present (secrets MS_*; a job condition cannot read secrets)
-  tag: Snap Store set up (vars.SNAP_PUBLISH and the secret SNAPCRAFT_STORE_CREDENTIALS)
+  tag: Snap Store wanted (vars.SNAP_PUBLISH; the secret is looked for in snap-store, which has the environment)
   tag: tag
   probe: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
   probe: Dry run, only from main, the committed version

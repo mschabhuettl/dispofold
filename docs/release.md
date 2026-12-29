@@ -74,6 +74,35 @@ Auf GitHub unter **Settings**, **Secrets and variables**, **Actions**:
 Images nach `ghcr.io` pushen, und die Uploads gehen an die Standardadresse der API. Neue Pakete in `ghcr.io` sind
 zunächst privat; die Sichtbarkeit stellt man unter **Packages** des Kontos ein.
 
+### Umgebung `release` (Klickliste für den Eigentümer)
+
+Die Jobs, die Schlüssel und Zugangsdaten brauchen, nennen die Umgebung `release`: `update-sign`, `package-repo`,
+`desktop-windows` (SignPath), `flatpak-remote`, `dockerhub`, `dockerhub-promote` und `snap-store`. Ein Lauf von Hand
+(Probelauf) nennt keine Umgebung (`github.event_name != 'workflow_dispatch' && 'release' || ''`; ein leerer Name heißt
+keine Umgebung, gezeigt auf einem Wegwerf-Zweig: der Job lief, es entstand keine Umgebung) und braucht keine Secrets.
+Bis die Umgebung eingerichtet ist, läuft alles wie bisher: Secrets des Repositorys sind auch in einem Job mit
+Umgebung lesbar, und GitHub legt eine fehlende Umgebung beim ersten Tag-Lauf ohne Schutzregeln an. Was nur der
+Eigentümer in der Oberfläche einstellen kann, in dieser Reihenfolge:
+
+1. **Settings**, **Environments**, `release` öffnen (nach dem ersten Tag-Lauf mit dieser Änderung gibt es sie; sonst
+   **New environment**, Name `release`).
+2. Bei **Deployment branches and tags** **Selected branches and tags** wählen, **Add deployment branch or tag rule**,
+   als Typ **Tag** und das Muster `v*`. Keine Regel für Zweige: Ein Workflow auf einem Zweig (oder `main`) bekommt dann
+   die Secrets der Umgebung nicht. Keine **Required reviewers** (das Release läuft ohne Aufsicht).
+3. Unter **Environment secrets** Kopien dieser Secrets anlegen (die Werte aus der Offline-Sicherung, GitHub zeigt
+   Secrets nicht wieder an): `UPDATE_SIGNING_KEY`, `PACKAGES_GPG_KEY`, `FLATPAK_GPG_KEY`, `DOCKERHUB_TOKEN`,
+   `SNAPCRAFT_STORE_CREDENTIALS` und, solange SignPath benutzt wird, `SIGNPATH_API_TOKEN`.
+4. Das nächste Release (ein Tag `v*`) laufen lassen und prüfen, dass `update-sign`, `package-repo`, `flatpak-remote`,
+   `dockerhub`, `snap-store` und `desktop-windows` grün sind (die Secrets der Umgebung haben Vorrang vor denen des
+   Repositorys gleichen Namens). Erst danach unter **Settings**, **Secrets and variables**, **Actions** die Kopien im
+   Repository dieser sechs löschen.
+5. Als Secrets des Repositorys bleiben `RELEASE_TOKEN` und `MS_PACKAGE_IDENTITY_NAME`, `MS_PUBLISHER_ID`,
+   `MS_PUBLISHER_DISPLAY_NAME` (Paketidentität, kein Schlüssel).
+
+Nach dem Löschen der Kopien gilt: Ein Lauf auf `main` oder einem Zweig kommt an keinen dieser Schlüssel, der
+Probelauf signiert mit Wegwerf-Schlüsseln, und die Prüfung, ob der Snap Store eingerichtet ist, steht im Job
+`snap-store` (ohne das Secret eine Warnung und kein Upload, wie bisher).
+
 Gitea hält nur eine Kopie des Codes (`main` und Tags per Push) und führt keine Workflows aus.
 
 ## Windows- und macOS-Pakete
