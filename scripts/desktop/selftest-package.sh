@@ -12,6 +12,7 @@
 #          session bus, e.g. through systemd-run --user), as snapd tracks the program in a scope of the user's systemd
 # After the first run a second one starts on an empty data folder and restores the backup the first one saved
 # (the page's step "restore into a fresh folder"): selftest.json of it is in <out-dir>/fresh.
+# FRESH_RESTORE=if-saved: no second run when the program saved no backup (a published release older than this script).
 # EXPECT_EDITION: the edition the program must name (GET /api/desktop/info), when set.
 # Needs: jq. Ends with 0 only when the program ends with 0 and its result is ok.
 set -euo pipefail
@@ -74,7 +75,11 @@ if [ "$code" = 0 ] && jq -e '.ok == true' "$OUT/selftest.json" >/dev/null; then
   # the second run: a fresh data folder takes the backup the first run saved, as on a new machine; it must show the
   # plan the first run backed up (the same score)
   backup=$(find "$OUT/selftest-work/downloads" -name '*.dfsicherung' 2>/dev/null | head -n 1 || true)
-  [ -n "$backup" ] || { echo "selftest: FAILED, the backup of the first run was not saved"; exit 1; }
+  if [ -z "$backup" ]; then
+    # a program of an older version does not save it: only for a check of a published release (FRESH_RESTORE=if-saved)
+    if [ "${FRESH_RESTORE:-required}" = if-saved ]; then echo "selftest: the program saved no backup (an older version): no fresh-folder run"; echo "selftest: OK"; exit 0; fi
+    echo "selftest: FAILED, the backup of the first run was not saved"; exit 1
+  fi
   code2=0
   HOME="$WORK/home" DISPOFOLD_SELFTEST_RESTORE="$backup" "$APP" --selftest "$OUT/fresh/selftest.json" --data "$WORK/data2" \
     > "$OUT/selftest-fresh.log" 2>&1 || code2=$?
