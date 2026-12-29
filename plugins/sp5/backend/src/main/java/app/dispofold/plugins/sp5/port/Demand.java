@@ -248,8 +248,7 @@ final class Demand {
                 List<Integer> c = Arrays.stream(counts.get(i)).boxed().toList();
                 rows.add(new int[] { profile.get(i)[0], profile.get(i)[1], medianUp(c), profile.get(i)[3] });
             }
-            int[] minima = wholeMinima(rows, counts, true).stream().mapToInt(x -> x[2]).toArray();
-            kept.add(minima.length == 0 ? new int[0] : minima);
+            kept.add(wholeMinima(rows, counts, true).stream().mapToInt(x -> x[2]).toArray());
             carried.add(post);
         }
         int[] total = new int[profile.size()];
