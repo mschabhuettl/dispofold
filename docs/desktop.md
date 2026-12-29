@@ -260,7 +260,7 @@ dessen Parameter), `desktop.update.rolledBack` (`version`), `desktop.version.dam
 `desktop.state.damaged`.
 
 `failed`: `desktop.protocol.invalid`, `desktop.launcher.usage`, `desktop.launcher.programDirMissing`,
-`desktop.launcher.error` (`type`),
+`desktop.launcher.error` (`type`), `desktop.lock.unsupported`,
 `desktop.translocated`, `desktop.dataFolder.unsafe`, `desktop.version.dataNewer` (`version`, `lastStarted`),
 `desktop.version.dataNewerPackage` (`version`, `lastStarted`, `command`: die erste Zeile von `PACKAGE_MANAGER`),
 `desktop.app.startFailed` (`version`), `desktop.app.crashed` (`version`, `code`).
