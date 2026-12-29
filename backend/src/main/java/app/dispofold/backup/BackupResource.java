@@ -65,9 +65,6 @@ public class BackupResource {
      */
     static volatile long idleMillis = 60_000;
 
-    /** Tests only: runs before each piece is written. */
-    static volatile Runnable beforePiece;
-
     private static final java.util.concurrent.ScheduledExecutorService WATCH = java.util.concurrent.Executors
             .newSingleThreadScheduledExecutor(r -> {
                 Thread t = new Thread(r, "backup-download-idle");
@@ -79,24 +76,22 @@ public class BackupResource {
     private void copy(Path file, java.io.OutputStream out) throws IOException {
         long idle = idleMillis;
         // taken here: the request's objects are not there for the thread of the watch
-        io.vertx.core.http.HttpServerResponse response = context.response();
+        io.vertx.core.net.impl.ConnectionBase connection = (io.vertx.core.net.impl.ConnectionBase) context.request()
+                .connection();
         io.vertx.core.Context loop = ((io.vertx.core.http.impl.HttpServerRequestInternal) context.request()).context();
         java.util.concurrent.atomic.AtomicLong last = new java.util.concurrent.atomic.AtomicLong(System.nanoTime());
         java.util.concurrent.ScheduledFuture<?> watch = WATCH.scheduleWithFixedDelay(() -> {
             if (System.nanoTime() - last.get() > idle * 1_000_000) {
                 LOG.warnf("A backup download made no progress for %d s: closed", idle / 1000);
-                // on the connection's own thread, which a blocked write of the worker does not hold
-                loop.runOnContext(v -> response.close());
+                // the channel itself: once the head is out, the response's close() waits for what is pending to be
+                // written, which never happens while the client reads nothing
+                loop.runOnContext(v -> connection.channelHandlerContext().close());
                 throw new IllegalStateException("closed");
             }
         }, Math.max(10, idle / 4), Math.max(10, idle / 4), java.util.concurrent.TimeUnit.MILLISECONDS);
         try (java.io.InputStream in = Files.newInputStream(file)) {
             byte[] piece = new byte[16 * 1024];
             for (int n; (n = in.read(piece)) > 0;) {
-                Runnable before = beforePiece;
-                if (before != null) {
-                    before.run();
-                }
                 out.write(piece, 0, n);
                 last.set(System.nanoTime());
             }

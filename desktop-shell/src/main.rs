@@ -522,8 +522,8 @@ async fn handle(core: Arc<Core>, via: Via, req: Request<Vec<u8>>) -> Response<Ve
         Ok(r) => r,
         // backend gone between ready and now (restart): same answer as during a restart
         // restarting only when the connection itself failed: the request never reached the backend. A request lost
-        // after the connection was made (the answer cut off, a reset) may have been done: its own answer (#89)
-        Err(e) if path.starts_with("/api/") && !e.is_connect() => {
+        // after the connection was made (a reset) may have been done: its own answer (#89); a read is asked again as before
+        Err(e) if path.starts_with("/api/") && !e.is_connect() && !matches!(parts.method.as_str(), "GET" | "HEAD") => {
             return respond(StatusCode::BAD_GATEWAY, "application/json", REQUEST_LOST)
         }
         Err(_) if path.starts_with("/api/") => return respond(StatusCode::SERVICE_UNAVAILABLE, "application/json", RESTARTING),
@@ -1381,6 +1381,9 @@ mod tests {
         core.set(Phase::Ready { port, session: "session-of-this-start".into() });
         // connected, then closed without an answer: lost, not a restart
         let lost = tauri::async_runtime::block_on(handle(core.clone(), Via::Scheme, page_request("POST", "/api/drop", &[])));
+        // a read is asked again as before
+        let read = tauri::async_runtime::block_on(handle(core.clone(), Via::Scheme, page_request("GET", "/api/drop", &[])));
+        assert_eq!(read.status(), 503);
         assert_eq!(lost.status(), 502);
         let v: serde_json::Value = serde_json::from_slice(lost.body()).unwrap();
         assert_eq!(v["code"], "desktop.requestLost");
