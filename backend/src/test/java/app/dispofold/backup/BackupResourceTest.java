@@ -316,6 +316,52 @@ class BackupResourceTest {
     }
 
     @Test
+    void aDownloadThatMakesNoProgressForTheIdleLimitIsClosedAndCleanedUp() throws Exception {
+        long before = BackupResource.idleMillis;
+        long fileSize = 64L << 20;
+        BackupService.afterWrite = () -> {
+            try (Stream<Path> s = Files.list(temp)) {
+                for (Path f : s.filter(f -> f.getFileName().toString().startsWith("sichern-")).toList()) {
+                    try (var out = Files.newOutputStream(f, java.nio.file.StandardOpenOption.APPEND)) {
+                        out.write(new byte[(int) fileSize]);
+                    }
+                }
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        };
+        BackupResource.idleMillis = 1500;
+        try (java.net.Socket socket = new java.net.Socket("localhost", io.restassured.RestAssured.port)) {
+            String body = "{\"password\":\"" + PASSWORD + "\"}";
+            socket.getOutputStream().write(("POST /api/backup HTTP/1.1\r\nHost: localhost\r\n"
+                    + "Content-Type: application/json\r\nContent-Length: "
+                    + body.getBytes(StandardCharsets.UTF_8).length + "\r\n\r\n" + body).getBytes(StandardCharsets.UTF_8));
+            socket.getOutputStream().flush();
+            // the client reads nothing: the server's buffers fill and its writes stand still
+            busy();
+            Thread.sleep(6_000);
+            BackupResource.idleMillis = before;
+            // the server closed the connection: what was buffered arrives, then the end, far short of the file
+            socket.setSoTimeout(30_000);
+            long read = 0;
+            try (java.io.InputStream in = socket.getInputStream()) {
+                byte[] buf = new byte[1 << 16];
+                for (int n; (n = in.read(buf)) > 0;) {
+                    read += n;
+                }
+            } catch (java.io.IOException reset) {
+                // a reset is an end as well
+            }
+            assertThat(read).isLessThan(fileSize / 2);
+        } finally {
+            BackupResource.idleMillis = before;
+            BackupService.afterWrite = null;
+        }
+        // the turn is free and the temporary file gone
+        free();
+    }
+
+    @Test
     void aClientThatLeftBeforeTheEndHandlerWasRegisteredFreesTheTurn() throws Exception {
         java.util.concurrent.CountDownLatch entered = new java.util.concurrent.CountDownLatch(1);
         java.util.concurrent.CountDownLatch go = new java.util.concurrent.CountDownLatch(1);

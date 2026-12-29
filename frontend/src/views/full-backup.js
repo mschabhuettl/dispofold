@@ -31,7 +31,7 @@ export async function render(root, ctx) {
   // Windows deletes the folder only for the package's own copy (not the real folder of variant U nor one given with --data)
   const installed = desktop ? await api.desktopInfo().catch(() => null) : null;
   const store = installed?.edition === 'store';
-  const storeText = () => (isPackageCopy(installed.dataDir) ? t('fullBackup.store', { dir: installed.dataDir })
+  const storeText = () => (isPackageCopy(installed) ? t('fullBackup.store', { dir: installed.dataDir })
     : t('fullBackup.store.dir', { dir: installed.dataDir }));
 
   /** Runs one action with the running time in status; the other buttons wait meanwhile. */

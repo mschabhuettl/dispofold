@@ -51,10 +51,53 @@ public class BackupResource {
     @Inject
     RestoreService restorer;
 
+    private static final org.jboss.logging.Logger LOG = org.jboss.logging.Logger.getLogger(BackupResource.class);
+
     @Inject
     RoutingContext context;
 
     public record Request(String password) {
+    }
+
+    /**
+     * No overall deadline for a download, but a limit for standstill (#76): when no bytes go out for this long, the
+     * connection is closed and the download cleaned up. A slow line that keeps running may take as long as it needs.
+     */
+    static volatile long idleMillis = 60_000;
+
+    private static final java.util.concurrent.ScheduledExecutorService WATCH = java.util.concurrent.Executors
+            .newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "backup-download-idle");
+                t.setDaemon(true);
+                return t;
+            });
+
+    /** The file to the client in pieces; a piece that does not go out within {@link #idleMillis} ends the download. */
+    private void copy(Path file, java.io.OutputStream out) throws IOException {
+        long idle = idleMillis;
+        // taken here: the request's objects are not there for the thread of the watch
+        io.vertx.core.net.impl.ConnectionBase connection = (io.vertx.core.net.impl.ConnectionBase) context.request()
+                .connection();
+        io.vertx.core.Context loop = ((io.vertx.core.http.impl.HttpServerRequestInternal) context.request()).context();
+        java.util.concurrent.atomic.AtomicLong last = new java.util.concurrent.atomic.AtomicLong(System.nanoTime());
+        java.util.concurrent.ScheduledFuture<?> watch = WATCH.scheduleWithFixedDelay(() -> {
+            if (System.nanoTime() - last.get() > idle * 1_000_000) {
+                LOG.warnf("A backup download made no progress for %d s: closed", idle / 1000);
+                // the channel itself: once the head is out, the response's close() waits for what is pending to be
+                // written, which never happens while the client reads nothing
+                loop.runOnContext(v -> connection.channelHandlerContext().close());
+                throw new IllegalStateException("closed");
+            }
+        }, Math.max(10, idle / 4), Math.max(10, idle / 4), java.util.concurrent.TimeUnit.MILLISECONDS);
+        try (java.io.InputStream in = Files.newInputStream(file)) {
+            byte[] piece = new byte[16 * 1024];
+            for (int n; (n = in.read(piece)) > 0;) {
+                out.write(piece, 0, n);
+                last.set(System.nanoTime());
+            }
+        } finally {
+            watch.cancel(false);
+        }
     }
 
     /** Tests only: runs when a backup request reaches this method, before anything else. */
@@ -93,7 +136,7 @@ public class BackupResource {
         }
         StreamingOutput body = out -> {
             try (download) {
-                Files.copy(download.file(), out);
+                copy(download.file(), out);
             }
         };
         return Response.ok(body, MediaType.APPLICATION_OCTET_STREAM)

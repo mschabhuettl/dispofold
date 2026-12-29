@@ -80,6 +80,8 @@ test('restore: only a valid confirmation counts as done; an answer that says not
     assert.deepEqual(await restoreOutcome(async () => { throw e; }), { unknown: 'lost' }, `${e.status} ${e.code}`);
   }
   assert.deepEqual(await restoreOutcome(async () => { throw new ApiError(500, 'x', 'data.outcomeUnknown', {}); }), { unknown: 'partly' });
+  // a request lost after the connection was made (the window says so itself, not as a restart): open, not refused
+  assert.deepEqual(await restoreOutcome(async () => { throw new ApiError(502, 'x', 'desktop.requestLost', {}); }), { unknown: 'lost' });
   // desktop.restarting can also come after the upload (the window lost the backend meanwhile): open, not refused
   assert.deepEqual(await restoreOutcome(async () => { throw new ApiError(503, 'x', 'desktop.restarting', {}); }), { unknown: 'lost' });
   // a refusal before anything changed stays an error to show (and to try again)
@@ -89,12 +91,12 @@ test('restore: only a valid confirmation counts as done; an answer that says not
   }
 });
 
-test('store package: the hint only for the data folder that is the package copy', () => {
-  assert.equal(isPackageCopy('C:\\Users\\lokal\\AppData\\Local\\Packages\\Dispofold_abc123\\LocalCache\\Local\\Dispofold\\daten'), true);
-  // variant U (the real folder, kept on uninstalling), a folder given with --data, nothing known
-  assert.equal(isPackageCopy('C:\\Users\\lokal\\AppData\\Local\\Dispofold\\daten'), false);
-  assert.equal(isPackageCopy('D:\\Daten\\Dispofold'), false);
-  assert.equal(isPackageCopy(undefined), false);
+test('store package: the hint only where the backend says the data folder is the package copy', () => {
+  // the backend decides (GET /api/desktop/info, packageCopy), not the look of the path
+  assert.equal(isPackageCopy({ edition: 'store', dataDir: 'C:\\x\\Dispofold\\daten', packageCopy: true }), true);
+  assert.equal(isPackageCopy({ edition: 'store', dataDir: 'C:\\Users\\lokal\\AppData\\Local\\Packages\\X\\LocalCache\\Local\\Dispofold', packageCopy: false }), false);
+  assert.equal(isPackageCopy({ edition: 'store', dataDir: 'D:\\Daten\\Dispofold' }), false);
+  assert.equal(isPackageCopy(null), false);
 });
 
 test('restore: never sent again by itself; desktop.restarting after it is an open outcome, sent once', async () => {

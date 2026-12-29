@@ -52,7 +52,7 @@ class DesktopResourceTest {
     @Test
     void infoNamesTheEditionAndTheDataFolder() {
         // no marker, no PORTABLE, no Flatpak, no AppImage: installed (as the setup, deb, rpm or dmg)
-        local().get("/api/desktop/info").then().statusCode(200).body("edition", equalTo("installer"))
+        local().get("/api/desktop/info").then().statusCode(200).body("edition", equalTo("installer")).body("packageCopy", equalTo(false))
                 .body("dataDir", equalTo(Path.of(DesktopProfile.BASE, "daten").toAbsolutePath().toString()));
     }
 

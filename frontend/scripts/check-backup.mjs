@@ -349,7 +349,7 @@ try {
   check('desktop, not the store package: no note about it', await dp.locator('#backup-store').count() === 0);
   // the store package (edition store): its data folder goes with the package when it is uninstalled
   const storeDir = 'C:\\Users\\lokal\\AppData\\Local\\Packages\\Dispofold_abc123\\LocalCache\\Local\\Dispofold\\daten';
-  await dp.route('**/api/desktop/info', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ edition: 'store', dataDir: storeDir }) }));
+  await dp.route('**/api/desktop/info', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ edition: 'store', dataDir: storeDir, packageCopy: true }) }));
   await dp.reload();
   await dp.waitForSelector('#backup-store');
   const storeNote = await dp.locator('#backup-store').innerText();

@@ -60,7 +60,7 @@ export function sizeText(bytes) {
  * answer only if it confirms the restore (verified, with its time). Anything else after sending says nothing sure:
  * { unknown: 'partly' } if Dispofold itself does not know (data.outcomeUnknown, the data may be replaced in part),
  * { unknown: 'lost' } for an answer cut off or without the confirmation, a body that could not be read, no connection,
- * the window without the backend (desktop.unreachable, desktop.restarting) or a server error without a code. A coded refusal before
+ * the window without the backend (desktop.unreachable, desktop.restarting, desktop.requestLost) or a server error without a code. A coded refusal before
  * anything changed is thrown, to show and to try again.
  */
 export async function restoreOutcome(call) {
@@ -70,7 +70,7 @@ export async function restoreOutcome(call) {
   } catch (e) {
     if (!(e instanceof ApiError)) return { unknown: 'lost' };
     if (e.code === 'data.outcomeUnknown') return { unknown: 'partly' };
-    if (e.code === 'desktop.unreachable' || e.code === 'desktop.restarting' || (!e.code && (e.status === 0 || e.status >= 500))) return { unknown: 'lost' };
+    if (e.code === 'desktop.unreachable' || e.code === 'desktop.restarting' || e.code === 'desktop.requestLost' || (!e.code && (e.status === 0 || e.status >= 500))) return { unknown: 'lost' };
     throw e;
   }
   const confirmed = answer && typeof answer === 'object' && answer.verified === true && Number.isFinite(answer.millis);
@@ -79,4 +79,4 @@ export async function restoreOutcome(call) {
 
 /** The data folder is the store package's own copy (Windows deletes it with the package), as GET /api/desktop/info
  * names it only when that copy exists; not the real folder of variant U nor a folder given with --data. */
-export const isPackageCopy = (dataDir) => /\\Packages\\[^\\]+\\LocalCache\\Local\\/i.test(dataDir ?? '');
+export const isPackageCopy = (info) => info?.packageCopy === true;
