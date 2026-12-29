@@ -43,8 +43,8 @@ from GitHub and, where it is missing, the WebView2 runtime.
 Deutsch: Dienstplanung für Leitstellen mit automatischer Planung, freie Software (AGPL-3.0). Installiert für das
 ausführende Konto; Updates über `choco upgrade dispofold`.]]></description>
     <releaseNotes>https://github.com/mschabhuettl/dispofold/releases/tag/v0.73.0</releaseNotes>
-    <!-- the program's window needs the WebView2 runtime; the setup cannot install it in its silent mode (it stops
-         with exit code 2), so Chocolatey installs it first where it is missing (Windows Server, for example) -->
+    <!-- the program's window needs the WebView2 runtime; Chocolatey installs it first where it is missing (Windows
+         Server, for example). The setup's silent mode installs it too since 0.59 (exit code 3 when it cannot) -->
     <dependencies>
       <dependency id="webview2-runtime" />
     </dependencies>

@@ -221,9 +221,9 @@ jobs:
           if ((Test-Path $key) -or (Test-Path "$dir\dispofold.exe")) { throw 'still installed after the uninstall' }
 
   without-webview2:
-    # winget's silent install of the manifest on a Windows without WebView2 (Windows Server has none): the setup's
-    # silent mode cannot install WebView2 itself. The runner has WebView2: an uninstall is tried (on these images it
-    # refuses), then its registration, which the setup looks at, is removed.
+    # winget's silent install of the manifest on a Windows without WebView2 (Windows Server has none): the dependency
+    # brings it first, and the setup's silent mode installs it too since 0.59. The runner has WebView2: an uninstall
+    # is tried (on these images it refuses), then its registration, which the setup looks at, is removed.
     runs-on: windows-latest
     timeout-minutes: 30
     steps:

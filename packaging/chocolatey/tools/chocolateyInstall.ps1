@@ -6,7 +6,8 @@ $ErrorActionPreference = 'Stop'
 $otherAccount = Get-InstallAccountWarning
 if ($otherAccount) { Write-Warning $otherAccount }
 # The program's window needs the WebView2 runtime (the dependency webview2-runtime installs it). Without it the
-# setup stops in its silent mode with exit code 2 ("Setup was cancelled"); said here in plain words instead.
+# setup's silent mode tries to install it itself and stops with exit code 3 when it cannot (up to 0.58 always, with
+# exit code 2); said here in plain words before.
 $webView2 = '{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
 $registered = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients', 'HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients',
   'HKCU:\SOFTWARE\Microsoft\EdgeUpdate\Clients' | Where-Object { (Get-ItemProperty "$_\$webView2" -ErrorAction SilentlyContinue).pv }

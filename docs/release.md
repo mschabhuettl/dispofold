@@ -305,8 +305,9 @@ Der Release-Workflow macht dann:
    0.58.0 ist das Paket eingereicht (Stand: in der Moderation); dazu ist sonst nichts zu tun.
    Die Community nimmt eine neuere Version erst an, wenn die erste Version eines neuen Pakets freigegeben ist: Der
    Server lehnt sie sonst mit 403 ab (ohne Text). Eine Korrektur während der Moderation geht als erneuter Push
-   derselben Version. Das Paket hängt von `webview2-runtime` ab (ohne WebView2 bricht das stille Setup mit Exit-Code 2
-   ab, zum Beispiel auf Windows Server); die CI prüft, dass die Abhängigkeit auch in dem Paket bleibt, das
+   derselben Version. Das Paket hängt von `webview2-runtime` ab: Chocolatey installiert WebView2 vorher, wo
+   sie fehlt, zum Beispiel auf Windows Server. Das stille Setup installiert sie seit 0.59 auch selbst (Exit-Code 3, wenn es
+   das nicht kann; bis 0.58 brach es mit Exit-Code 2 ab); die CI prüft, dass die Abhängigkeit auch in dem Paket bleibt, das
    `update.sh` erzeugt.
 
 ### Probelauf
