@@ -18,6 +18,8 @@ const REQUIRED: [&str; 11] =
 /// no planning, the backup is restored instead.
 const REQUIRED_RESTORE: [&str; 8] = ["password requested", "backend verified", "open app", "update question", "edition",
     "restore into a fresh folder", "quit", "launcher exit"];
+/// How long the window may take to start the page script (the first request of it) once the backend is verified.
+const PAGE_START: Duration = Duration::from_secs(180);
 const TIMEOUT: Duration = Duration::from_secs(20 * 60);
 
 /// Injected only in self-test mode; runs on every page of the own origin and drives the app once.
@@ -93,6 +95,15 @@ impl SelfTest {
     /// Ends a run that hangs.
     pub fn watchdog(self: &std::sync::Arc<Self>, app: AppHandle) {
         let st = self.clone();
+        let early = self.clone();
+        let early_app = app.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(PAGE_START);
+            if let Some(why) = page_not_started(early.begun.load(Ordering::SeqCst)) {
+                early.step("page start", false, early.elapsed_ms(), &why);
+                early.finish(&early_app);
+            }
+        });
         std::thread::spawn(move || {
             std::thread::sleep(TIMEOUT);
             st.step("timeout", false, st.elapsed_ms(), "self-test did not finish in time");
@@ -175,6 +186,16 @@ fn unreadable_report(v: &Value, body_len: usize) -> Option<String> {
     v["name"].as_str().is_none().then(|| format!("report without a name, body of {body_len} bytes"))
 }
 
+/// Why a window that has not started the page script after PAGE_START is blank, for the step that says so.
+fn page_not_started(begun: bool) -> Option<String> {
+    (!begun).then(|| {
+        "the window did not start the page (blank window). On Linux this is often a desktop portal that does not answer: \
+         every call to org.freedesktop.portal.Desktop times out (see the journal of the user session, xdg-desktop-portal). \
+         To tell: run again with GIO_USE_NETWORK_MONITOR=base GTK_USE_PORTAL=0; if that passes, the machine's session is the cause, not the package"
+            .into()
+    })
+}
+
 fn verdict(steps: &[Step], restore_run: bool) -> bool {
     let required: &[&str] = if restore_run { &REQUIRED_RESTORE } else { &REQUIRED };
     steps.iter().all(|s| s.ok) && required.iter().all(|r| steps.iter().any(|s| s.name == *r))
@@ -183,6 +204,13 @@ fn verdict(steps: &[Step], restore_run: bool) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_window_that_never_starts_the_page_is_told_with_its_likely_cause() {
+        assert!(page_not_started(true).is_none());
+        let why = page_not_started(false).expect("a diagnosis");
+        assert!(why.contains("org.freedesktop.portal.Desktop") && why.contains("GTK_USE_PORTAL=0"), "{why}");
+    }
 
     fn s(name: &str, ok: bool) -> Step {
         Step { name: name.into(), ms: 1, ok, detail: String::new() }
