@@ -1564,9 +1564,12 @@ jobs:
           path: |
             selftest/selftest.json
             selftest/selftest.log
+            selftest/selftest-fresh.log
+            selftest/fresh/selftest.json
             selftest/window-*.png
           if-no-files-found: warn
           retention-days: 30
+          overwrite: true # a rerun replaces it
       - name: SHA-256
         if: inputs.publish
         run: cd release-assets && shasum -a 256 -- * > "dispofold-$VERSION-macos-SHA256SUMS.txt"
@@ -1640,6 +1643,8 @@ jobs:
         run: |
           rpm -qip "release-assets/Dispofold-$VERSION-linux-aarch64.rpm" | grep -E '^(Name|Version|Architecture)'
           rpm -qip "release-assets/Dispofold-$VERSION-linux-aarch64.rpm" | grep -q '^Architecture: aarch64'
+      - name: Self-test of the rpm in a Fedora container (installed with dnf, window, backup, fresh folder)
+        run: scripts/desktop/test-rpm.sh "release-assets/Dispofold-$VERSION-linux-aarch64.rpm" "$RUNNER_TEMP/rpm-selftest"
       - name: Result and screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -1648,9 +1653,26 @@ jobs:
           path: |
             selftest/selftest.json
             selftest/selftest.log
+            selftest/selftest-fresh.log
+            selftest/fresh/selftest.json
             selftest/window-*.png
           if-no-files-found: warn
           retention-days: 30
+          overwrite: true # a rerun replaces it
+      - name: Result and screenshots of the rpm
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: linux-arm64-rpm-selftest
+          path: |
+            ${{ runner.temp }}/rpm-selftest/selftest/selftest.json
+            ${{ runner.temp }}/rpm-selftest/selftest/selftest.log
+            ${{ runner.temp }}/rpm-selftest/selftest/selftest-fresh.log
+            ${{ runner.temp }}/rpm-selftest/selftest/fresh/selftest.json
+            ${{ runner.temp }}/rpm-selftest/selftest/window-*.png
+          if-no-files-found: warn
+          retention-days: 30
+          overwrite: true # a rerun replaces it
       - name: rpm handed to package-repo of the release for signing (only with packaging/repo/dispofold-packages.asc)
         if: inputs.publish && hashFiles('packaging/repo/dispofold-packages.asc') != ''
         run: |
@@ -1931,6 +1953,7 @@ jobs:
           name: Dispofold-${{ env.VERSION }}-windows-x64-msix
           path: store/Dispofold-${{ env.VERSION }}-windows-x64.msix
           retention-days: 30
+          overwrite: true # a rerun replaces it
 # The tag path of appimage.yml (scripts/release/check-probe-paths.py --write)
 name: AppImage
 on:
@@ -2151,9 +2174,13 @@ jobs:
           path: |
             selftest/selftest.json
             selftest/selftest.log
+            selftest/selftest-fresh.log
+            selftest/fresh/selftest.json
             selftest/window-*.png
             selftest-gles/selftest.json
             selftest-gles/selftest.log
+            selftest-gles/selftest-fresh.log
+            selftest-gles/fresh/selftest.json
             selftest-gles/window-*.png
           if-no-files-found: ignore
           retention-days: 3

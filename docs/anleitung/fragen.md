@@ -20,7 +20,8 @@ Netz gehen kann Dispofold nur für zwei Dinge:
 
 - die Suche nach einer neuen Version: Der Server fragt beim Start und einmal am Tag anonym bei GitHub nach; die IT
   kann das abschalten. Das Programm am eigenen Rechner fragt beim ersten Start, ob es suchen soll, und geht nach
-  **Nein** nie ins Netz (siehe [Updates](updates.md)).
+  **Nein** nie ins Netz (siehe [Updates](updates.md)). Flatpak, Snap, AUR-Paket, Chocolatey und das Paket aus dem
+  Microsoft Store fragen und suchen nie; sie aktualisieren sich über ihr eigenes Werkzeug.
 - unter Windows das Setup, wenn die WebView2-Runtime von Microsoft fehlt: Dann lädt es sie herunter. Ohne
   Internet installiert die IT sie vorher.
 
@@ -203,6 +204,7 @@ Beim Start und während der Arbeit:
 | Das Passwort ist falsch. | beim Start ein falsches Passwort | erneut eingeben; ohne Passwort gibt es keinen Zugang zu den Daten |
 | Das Passwort muss mindestens 12 Zeichen lang sein. / Die beiden Passwörter stimmen nicht überein. | beim ersten Start | ein längeres Passwort wählen, zweimal gleich eingeben |
 | Dispofold läuft bereits mit diesem Datenordner. Bitte das schon geöffnete Fenster verwenden. | das Programm ist schon offen | das offene Fenster verwenden |
+| Das Dateisystem des Datenordners kann keine Sperren setzen, … Bitte einen Datenordner auf einem lokalen Laufwerk wählen. | der Datenordner liegt auf einem Laufwerk ohne Sperren, etwa auf manchen Netzlaufwerken; Dispofold startet dort nicht, weil es sonst zweimal mit denselben Daten laufen könnte | das portable Programm samt Daten auf ein lokales Laufwerk verschieben; sonst die IT um einen lokalen Datenordner bitten |
 | Der Datenordner liegt auf einem Netzlaufwerk. Das kann die Datenbank beschädigen. … | der Datenordner liegt nicht lokal | die IT fragen; ein lokaler Ordner ist empfohlen |
 | Dispofold braucht die Microsoft Edge WebView2-Laufzeit. … | Windows: die Laufzeit für das Programmfenster fehlt (etwa beim Programm aus dem Microsoft Store oder dem ZIP) | sie von der genannten Seite installieren oder die IT fragen, dann neu starten |
 | Dispofold startet neu … | ein Update wird eingespielt oder das Programm startet seinen Hintergrunddienst neu | warten, die Seite lädt von selbst |

@@ -70,7 +70,7 @@ die neue Snap-Datei installieren“, denn es gibt zwei Fälle:
 
 - **Aus dem Store installiert:** `sudo snap refresh dispofold` (snapd macht das auch von selbst).
 - **Aus der Datei installiert:** Die Datei der neuen Version genauso installieren; `snap refresh` tut hier nichts.
-  Gibt es Dispofold später im Store, stellt `sudo snap refresh --amend dispofold` die Installation auf den Store um.
+  `sudo snap refresh --amend dispofold` stellt die Installation auf den Store um.
 
 ## Daten
 

@@ -65,8 +65,9 @@ Der Rest des Benutzerordners ist für Dispofold nicht sichtbar. Ausnahmen:
 
 ## Sichern
 
-Am einfachsten über den Export im Programm (siehe [Daten](anleitung/daten.md)). Für eine vollständige Sicherung
-Dispofold beenden und den Ordner der App kopieren:
+Am einfachsten mit der Vollsicherung im Programm: eine verschlüsselte Datei mit allen Daten, die sich auch in einer
+anderen Ausgabe wiederherstellen lässt (siehe [Sicherung](anleitung/sicherung.md)). Wer stattdessen den ganzen Ordner
+der App sichern will, beendet Dispofold und kopiert ihn:
 
 ```sh
 cp -a ~/.var/app/io.github.mschabhuettl.Dispofold ~/dispofold-sicherung-$(date +%F)

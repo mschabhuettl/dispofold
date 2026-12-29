@@ -114,9 +114,12 @@ jobs:
           path: |
             smoke/selftest.json
             smoke/selftest.log
+            smoke/selftest-fresh.log
+            smoke/fresh/selftest.json
             smoke/window-*.png
           if-no-files-found: warn
           retention-days: 30
+          overwrite: true # a rerun replaces it
       - name: SHA-256 of the bundle into the job output
         id: sha
         run: |
@@ -131,6 +134,7 @@ jobs:
           path: flatpak/out/*.flatpak
           if-no-files-found: error
           retention-days: 7
+          overwrite: true # a rerun replaces it
 
   remote:
     # The project's own Flatpak repository (flatpak/publish-remote.sh, as the release builds it) in a staging setup
