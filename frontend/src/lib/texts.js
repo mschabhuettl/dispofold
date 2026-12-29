@@ -1975,6 +1975,7 @@ export const TEXTS = {
   'error.desktop.requestLost': 'Die Anfrage an Dispofold ist verloren gegangen, nachdem die Verbindung stand. Ob sie angekommen ist, ist unklar: Bitte die Daten prüfen, bevor es noch einmal versucht wird.',
   'error.desktop.challenge.invalid': 'Die Prüfung des Programmfensters ist fehlgeschlagen.',
   'error.security.unauthenticated': 'Bitte anmelden.',
+  'error.security.logoutFailed': 'Nur dieser Browser ist abgemeldet. Andere Sitzungen dieses Benutzers können weiter gültig sein: Bitte neu anmelden und noch einmal abmelden.',
   'error.security.forbidden': 'Dafür fehlt die Berechtigung.',
   'error.security.foreignOrigin': 'Änderungen sind nur über die Seiten von Dispofold möglich.',
   'error.security.desktopLogin': 'Bitte Dispofold über das Programm öffnen.',

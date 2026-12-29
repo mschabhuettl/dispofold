@@ -6,6 +6,7 @@ import { addMonths, monthLabel } from './lib/dates.js';
 import { mayInstall, programStillRuns, quitHasEnded, restartAndReload, frontEndMode, showPage } from './lib/desktop.js';
 import { guarded, h, toast } from './lib/dom.js';
 import { EXTRA_PAGES, guideHref, SECTIONS } from './lib/guide.js';
+import { logOut } from './lib/logout.js';
 import { dismissMenuNotice, menuNotice } from './lib/menu-notice.js';
 import { menuEntries, movedAddress, pageTabs, pageViews } from './lib/nav.js';
 import { extensionParts } from './lib/expert-parts.js';
@@ -350,8 +351,7 @@ async function start() {
     logout.addEventListener('click', async () => {
       // the planning values end with the login (also lib/login.js, for an expired session)
       resetValues(browserStorage());
-      await guarded(() => api.logout());
-      location.href = 'login.html';
+      await logOut(api);
     });
   }
   const items = menuEntries(ROUTES).map((r) => h('li', {},

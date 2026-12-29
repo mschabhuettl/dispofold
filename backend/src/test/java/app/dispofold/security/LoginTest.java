@@ -92,6 +92,53 @@ class LoginTest {
         given().cookie(again).get("/api/me").then().statusCode(200);
     }
 
+    @Test
+    void aLogoutThatCannotEndTheSessionsSaysSoWithACodeAndIsLogged() {
+        SessionEpochs real = io.quarkus.arc.ClientProxy.unwrap(epochs);
+        app.dispofold.store.Store was = real.store;
+        java.util.logging.Logger logger = java.util.logging.Logger.getLogger(AuthResource.class.getName());
+        java.util.List<java.util.logging.LogRecord> logged = new java.util.concurrent.CopyOnWriteArrayList<>();
+        java.util.logging.Handler handler = new java.util.logging.Handler() {
+            @Override
+            public void publish(java.util.logging.LogRecord record) {
+                logged.add(record);
+            }
+
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        };
+        logger.addHandler(handler);
+        try {
+            // the database does not take it, and a restore that runs too long
+            for (RuntimeException e : new RuntimeException[] { new IllegalStateException("fails for the test"),
+                    new app.dispofold.store.Store.RestoringException() }) {
+                logged.clear();
+                real.store = new app.dispofold.store.Store() {
+                    @Override
+                    public long raiseSessionEpoch(String username) {
+                        throw e;
+                    }
+                };
+                Cookie mine = login("leser", "geheim");
+                Cookie other = login("leser", "geheim");
+                // the cookie goes in this browser all the same
+                given().cookie(mine).post("/api/logout").then().statusCode(500)
+                        .body("code", equalTo("security.logoutFailed"))
+                        .header("Set-Cookie", containsString("quarkus-credential=;"));
+                assertThat(logged).hasSize(1).allSatisfy(r -> assertThat(r.getThrown()).isSameAs(e));
+                given().cookie(other).get("/api/me").then().statusCode(200);
+            }
+        } finally {
+            logger.removeHandler(handler);
+            real.store = was;
+        }
+    }
+
     void sql(String statement) throws Exception {
         try (java.sql.Connection c = dataSource.getConnection(); java.sql.Statement s = c.createStatement()) {
             s.executeUpdate(statement);

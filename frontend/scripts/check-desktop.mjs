@@ -134,6 +134,15 @@ try {
   await Promise.all([docker.waitForURL((u) => !u.pathname.endsWith('login.html')), docker.click('button[type=submit]')]);
   await docker.locator('#nav a').first().waitFor();
   check('Docker build does not ask /__shell/mode', asked.length === 0, asked.join(', '));
+  // a logout the server could not finish: the page stays and says so
+  await docker.route('**/api/logout', (r) => r.fulfill({ status: 500, contentType: 'application/json',
+    body: JSON.stringify({ code: 'security.logoutFailed', params: {}, error: 'x' }) }));
+  await docker.click('#logout');
+  await docker.locator('#toast.error:not([hidden])').waitFor({ timeout: 5000 }).catch(() => {});
+  await docker.waitForTimeout(500);
+  check('a failed logout stays on the page with its message', !docker.url().includes('login.html')
+    && (await docker.locator('#toast.error span').innerText().catch(() => '')).startsWith('Nur dieser Browser ist abgemeldet.'), docker.url());
+  await docker.unroute('**/api/logout');
 
   // 8. the guide built into the program, in the window and in browser mode
   for (const mode of ['window', 'browser']) {
