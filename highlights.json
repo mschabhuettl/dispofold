@@ -1,4 +1,16 @@
 {
+  "0.71.0": {
+    "de": [
+      "Der Download einer Sicherung bricht nach 60 Sekunden ohne Fortschritt ab und räumt auf; eine langsame, aber laufende Leitung darf beliebig lange brauchen.",
+      "Eine Migration, die scheitert und sich nicht zurücknehmen lässt, hinterlässt kein halbes Update mehr.",
+      "Das Desktop-Fenster unterscheidet eine verlorene Anfrage von einem Neustart, und das Programm sagt selbst, ob der Datenordner zum Store-Paket gehört."
+    ],
+    "en": [
+      "The download of a backup stops after 60 seconds without progress and cleans up; a slow line that keeps running may take as long as it needs.",
+      "A migration that fails and cannot be rolled back no longer leaves a half update behind.",
+      "The desktop window tells a lost request from a restart, and the program itself says whether the data folder belongs to the store package."
+    ]
+  },
   "0.70.0": {
     "de": [
       "Die Protokolle haben eine Grenze: im Docker-Betrieb 5 Dateien zu je 10 MB je Dienst, im Desktop-Programm 10 MB mit 4 älteren Dateien.",

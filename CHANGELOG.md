@@ -3,6 +3,29 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.71.0 (2026-12-29)
+
+**Sicherung: Download mit Grenze für Stillstand (#76, #77).** Der Download einer Sicherung hat keine Gesamtfrist: Eine
+langsame, aber laufende Leitung darf beliebig lange brauchen. Geht aber 60 Sekunden lang kein Byte mehr hinaus (der
+Client liest nichts), schließt der Server die Verbindung und räumt die temporäre Datei auf; die Sicherung lässt sich neu
+anfordern. Gezählt wird, was die Leitung annimmt; eine Leitung unter etwa 2 KB/s kann daher auch abbrechen. Ein neuer
+Test in der CI liest einen Download durch den nginx des Frontend-Images langsam und prüft, dass nginx die Datei nicht
+vorab abnimmt.
+
+**Datenbank: kein halbes Update nach fehlgeschlagenem Zurücknehmen (#81).** Gemessen: Scheitert eine Migration und
+scheitert dabei auch das Zurücknehmen, ließ Flyway auf H2 die erste Anweisung der Migration stehen (PostgreSQL nicht).
+Flyway migriert jetzt mit Verbindungen, die nach einem gescheiterten Zurücknehmen nichts mehr bestätigen, sondern
+geschlossen werden. Kein Format der Daten ändert sich.
+
+**Desktop-Fenster (#89, #90).** Eine Anfrage, die nach dem Verbindungsaufbau verloren geht (zum Beispiel nach einem
+Upload), antwortet nicht mehr als Neustart, sondern mit `502` `desktop.requestLost` („ob sie angekommen ist, ist
+unklar“); nur eine Verbindung, die gar nicht zustande kam, antwortet `503` `desktop.restarting`. Lesezugriffe werden wie
+bisher wiederholt. `GET /api/desktop/info` nennt zusätzlich `packageCopy`: ob der Datenordner die eigene Kopie des
+Store-Pakets ist; der Hinweis auf der Sicherungsseite hängt daran, nicht mehr am Aussehen des Pfads. Siehe [API](docs/api.md).
+
+**Belege.** Die Rotation des Protokolls ist als Test gezeigt (Grenze 50 KB: das Protokoll rotiert, höchstens vier
+ältere Dateien bleiben); der Lauf „Zufällige Reihenfolge der Testklassen“ war auf beiden Datenbanken grün.
+
 ## 0.70.0 (2026-12-28)
 
 **Tests: zwei Klassen scheiterten in anderer Reihenfolge (#130).** Der Lauf „Zufällige Reihenfolge der Testklassen“ hatte

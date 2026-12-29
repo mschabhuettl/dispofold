@@ -143,11 +143,12 @@ One or two lines per version; the details are in the
   counted, and the Windows self-test says which headers got lost.
 - **0.70.0** Logs with a limit in size and number, clear error codes for a failed write of a backup and for a restore
   that was rolled back, and two tests that left state behind for the next class.
+- **0.71.0** A download of a backup that stands still for 60 seconds ends and cleans up, a failed rollback of a
+  migration no longer leaves a half update, and the desktop window tells a lost request from a restart.
 
-## Next release (0.71.0)
+## Next release (0.72.0)
 
-Nothing is planned for it yet; the [milestone 0.71.0](https://github.com/mschabhuettl/dispofold/milestone/26) collects
-what goes in.
+Nothing is planned for it yet; the milestone 0.72.0 collects what goes in.
 
 ## 1.0
 
