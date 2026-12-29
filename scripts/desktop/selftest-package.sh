@@ -70,4 +70,8 @@ if [ "$code" = 0 ]; then
 fi
 [ "$code" = 0 ] && jq -e '.ok == true' "$OUT/selftest.json" >/dev/null && echo "selftest: OK" && exit 0
 echo "selftest: FAILED"
+# what the app logged (the folder is deleted at exit): the end of its log, to see the cause of a failed step
+for f in "$WORK"/data/daten/logs/app-*.log; do
+  [ -s "$f" ] && { echo "--- end of $(basename "$f")"; tail -n 60 "$f"; }
+done
 exit 1
