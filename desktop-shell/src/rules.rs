@@ -144,8 +144,10 @@ pub fn known_text(code: &str, params: &serde_json::Map<String, serde_json::Value
         "desktop.version.dataNewerPackage" => "Die Daten wurden zuletzt mit der neueren Version {lastStarted} \
             geöffnet. Version {version} kann sie nicht verwenden. Bitte mindestens Version {lastStarted} wieder \
             installieren: {command}. Die Daten bleiben unverändert.",
-        "desktop.app.startFailed" => "Dispofold {version} konnte nicht gestartet werden.",
-        "desktop.app.crashed" => "Dispofold {version} wurde unerwartet beendet (Code {code}).",
+        "desktop.app.startFailed" => "Dispofold {version} konnte nicht gestartet werden. Protokoll: daten/logs/app-{version}.log \
+            (und app-{version}.stderr.log)",
+        "desktop.app.crashed" => "Dispofold {version} wurde unerwartet beendet (Code {code}). Protokoll: \
+            daten/logs/app-{version}.log (und app-{version}.stderr.log)",
         _ => return None,
     };
     let mut out = text.to_string();
@@ -253,7 +255,10 @@ mod tests {
     fn texts_fill_in_parameters_and_fall_back_with_the_code() {
         let p: serde_json::Map<String, serde_json::Value> =
             serde_json::from_str(r#"{"version":"1.2.3","code":137}"#).unwrap();
-        assert_eq!(message("desktop.app.crashed", &p), "Dispofold 1.2.3 wurde unerwartet beendet (Code 137).");
+        assert_eq!(message("desktop.app.crashed", &p),
+            "Dispofold 1.2.3 wurde unerwartet beendet (Code 137). Protokoll: daten/logs/app-1.2.3.log (und app-1.2.3.stderr.log)");
+        assert_eq!(message("desktop.app.startFailed", &p),
+            "Dispofold 1.2.3 konnte nicht gestartet werden. Protokoll: daten/logs/app-1.2.3.log (und app-1.2.3.stderr.log)");
         assert_eq!(message("desktop.something.new", &p), "Dispofold konnte nicht gestartet werden (Fehlercode desktop.something.new).");
         assert!(!message("desktop.translocated", &p).contains('{'));
         // the command or the sentence of the package's marker as it is, without quotes

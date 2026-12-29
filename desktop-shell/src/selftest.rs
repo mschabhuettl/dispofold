@@ -18,7 +18,7 @@ const REQUIRED: [&str; 11] =
 /// no planning, the backup is restored instead.
 const REQUIRED_RESTORE: [&str; 8] = ["password requested", "backend verified", "open app", "update question", "edition",
     "restore into a fresh folder", "quit", "launcher exit"];
-/// How long the window may take to start the page script (the first request of it) once the backend is verified.
+/// How long the window may take to start the page script (its first request) once the backend is verified.
 const PAGE_START: Duration = Duration::from_secs(180);
 const TIMEOUT: Duration = Duration::from_secs(20 * 60);
 
@@ -97,11 +97,18 @@ impl SelfTest {
         let st = self.clone();
         let early = self.clone();
         let early_app = app.clone();
-        std::thread::spawn(move || {
-            std::thread::sleep(PAGE_START);
-            if let Some(why) = page_not_started(early.begun.load(Ordering::SeqCst)) {
-                early.step("page start", false, early.elapsed_ms(), &why);
-                early.finish(&early_app);
+        std::thread::spawn(move || loop {
+            std::thread::sleep(Duration::from_secs(2));
+            if early.finished.load(Ordering::SeqCst) {
+                return;
+            }
+            let verified = early.steps.lock().unwrap().iter().find(|x| x.name == "backend verified").map(|x| x.ms);
+            if page_wait_over(verified, early.elapsed_ms()) {
+                if let Some(why) = page_not_started(early.begun.load(Ordering::SeqCst)) {
+                    early.step("page start", false, early.elapsed_ms(), &why);
+                    early.finish(&early_app);
+                }
+                return;
             }
         });
         std::thread::spawn(move || {
@@ -193,6 +200,11 @@ fn unreadable_report(v: &Value, body_len: usize) -> Option<String> {
     v["name"].as_str().is_none().then(|| format!("report without a name, body of {body_len} bytes"))
 }
 
+/// Whether PAGE_START has passed since the backend was verified (at `verified` ms of the run), at `now` ms.
+fn page_wait_over(verified: Option<u64>, now: u64) -> bool {
+    verified.is_some_and(|v| now.saturating_sub(v) >= PAGE_START.as_millis() as u64)
+}
+
 /// Why a window that has not started the page script after PAGE_START is blank, for the step that says so.
 fn page_not_started(begun: bool) -> Option<String> {
     (!begun).then(|| {
@@ -211,6 +223,13 @@ fn verdict(steps: &[Step], restore_run: bool) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_wait_for_the_page_counts_from_the_verified_backend() {
+        assert!(!page_wait_over(None, 10_000_000), "no verified backend: the wait has not begun");
+        assert!(!page_wait_over(Some(200_000), 200_000 + 179_000));
+        assert!(page_wait_over(Some(200_000), 200_000 + 180_000));
+    }
 
     #[test]
     fn a_window_that_never_starts_the_page_is_told_with_its_likely_cause() {
