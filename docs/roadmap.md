@@ -148,10 +148,13 @@ One or two lines per version; the details are in the
 - **0.72.0** A hardened release chain (pinned Rust install, an environment for the key jobs, checks of the package
   sources without write right), a newer H2 that ends with an error instead of hanging on a tight heap, and a stricter
   test for SQL writes.
+- **0.73.0** The update path to the newer H2 is checked on large and small database files and, in the CI, with the
+  data of 0.71.0 opened by the new build, the self-test of every desktop package backs up and restores, and the release
+  scripts for the archive check and the copy of the site have tests.
 
-## Next release (0.73.0)
+## Next release (0.74.0)
 
-Nothing is planned for it yet; the milestone 0.73.0 collects what goes in.
+Nothing is planned for it yet; the milestone 0.74.0 collects what goes in.
 
 ## 1.0
 

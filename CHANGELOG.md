@@ -3,6 +3,42 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.73.0 (2026-12-29)
+
+**Datenbank: der Weg von 0.71.0 auf H2 2.6.260 ist belegt (#73).** Eine verschlüsselte Datenbankdatei mit dem echten
+Schema und sechs Jahren erfundener Daten (256 MB, Stammdaten zweimal 8 MB) wurde mit H2 2.4.240 geschrieben und mit 2.6.260
+gelesen (gleiche Prüfsumme über alle Tabellen, die Migrationen fanden nichts zu tun); danach schrieb 2.6.260 in die Datei
+(ändern, einfügen, löschen, `SHUTDOWN COMPACT`) und 2.4.240 las sie mit gleicher Prüfsumme, und umgekehrt. Dazu zwei
+dauerhafte Prüfungen: ein Test öffnet eine kleine, mit 2.4.240 gemachte Datei (Fixture mit erfundenen Daten) mit dem
+aktuellen H2 (gleiche Zeilen, Migrationslauf, Schreiben, erneutes Öffnen), und die CI legt mit dem Linux-Paket von 0.71.0
+Daten an (Demodaten, Planung) und öffnet sie mit dem Paket dieses Stands: Plan, Export und Stammdaten sind
+Byte für Byte dieselben, es lässt sich weiter planen, eine Vollsicherung lässt sich anlegen und wiederherstellen. Der
+Schritt „Zeilen innerhalb der Datenbank in die echten Tabellen übertragen“ gehört jetzt zur Messung des Speicherbedarfs
+beim Wiederherstellen; die Angabe dazu in docs/betrieb.md ersetzt die frühere Schätzung. Nicht geprüft: der Weg an den
+Windows- und macOS-Paketen (dort gilt derselbe H2, aber keine eigene Prüfung); der Docker-Betrieb nutzt PostgreSQL, nicht H2.
+
+**Pakete: Selbsttest mit Sicherung und Wiederherstellung (#87, #85).** Der Selbsttest jedes Desktop-Pakets legt nach dem
+Export eine Vollsicherung an, ändert den Plan und stellt die Sicherung wieder her; der Plan muss danach der gesicherte
+sein. Die Selbsttests von Snap, Chocolatey und winget lesen jetzt auch die Edition, die das Programm nennt. Das Store-Paket
+und das AUR-Paket lassen sich ohne den Eigentümer nicht so prüfen (#85 bleibt offen).
+
+**Desktop-Fenster.** Geht die Antwort auf „Beenden“ unterwegs verloren, erscheint die Endseite erst, wenn das Programm
+nicht mehr antwortet; antwortet es noch, sagt eine Meldung, dass die Anfrage nicht angekommen ist.
+
+**Release-Kette (#75).** Die Prüfung des App-Archivs im Update-Bundle und das Prüfen-dann-Kopieren der Webseite sind eigene
+Skripte (`scripts/release/unpack-app-tar.sh`, `copy-checked.sh`) mit einem Test, der zeigt, was sie ablehnen (absolute und
+`..`-Pfade, Links, fremde Namen auf oberster Ebene; geänderte, hinzugefügte oder falsch summierte Dateien). Die Kopie nimmt
+nur noch die Dateien, die in die Prüfsumme eingingen.
+
+**Tests und Werkzeug (#79, #17, #18, #70).** Der Architekturtest für SQL-Schreibzugriffe findet auch SQL, das mit
+`formatted`, `String.format`, `concat` oder einem `StringBuilder` zusammengesetzt wird (jeweils rot gesehen, auch mit einer
+eingebauten Verletzung im Hauptcode). Das Screenshot-Skript nennt ein fehlendes Pillow mit dem Weg zur Abhilfe und nimmt
+`PYTHON=<Pfad>`. Die Texte der Beispiel-Erweiterung stehen in `texts.js`, ihre Anleitung wird von der Anleitungsprüfung
+gelesen und ist Teil der CI.
+
+**Windows-Selbsttest (#113).** Die Serie zu 0.72.0 (5 Läufe) war grün, in jedem Lauf stand die Edition `installer` im
+Bericht; zusammen mit den früheren Serien sind es 30 Läufe ohne den Fehler. Das Ticket bleibt offen.
+
 ## 0.72.0 (2026-12-29)
 
 **Release-Kette (#80, #71, #74).** `rustup` kommt, wo ein Runner `cargo` nicht mitbringt, aus einem festen

@@ -431,8 +431,8 @@ Die Zahlen gelten ebenso für das Laden einer Vollsicherung in das Hilfsschema `
 Passwort und Wiederherstellen tun: Es liest die Zeilen genauso. Das Wiederherstellen überträgt sie danach innerhalb
 der Datenbank in die echten Tabellen; mit H2 läuft die Datenbank im Programm selbst. Diesen Schritt misst der Build
 seit 0.73.0 mit (dieselbe Zeile wird im Hilfsschema in eine zweite Tabelle kopiert). Mit H2 2.6.260 stieg der Bedarf
-dadurch nicht über die Tabelle (die Grenze der `€`-Spalte lag in zwei Läufen bei 640 und bei 768 MiB; als Bedarf gilt
-der größere Wert). Der Schritt allein, an H2 ohne Dispofold gemessen, lief schon mit 256 MiB (ASCII) und 384 MiB (`€`);
+dadurch nicht über die Tabelle (die Grenze der `€`-Spalte lag in der Messung zu 0.72.0 ohne diesen Schritt bei 768 MiB
+und in der zu 0.73.0 mit ihm bei 640 MiB, sie schwankt also um eine Stufe; als Bedarf gilt der größere Wert). Der Schritt allein, an H2 ohne Dispofold gemessen, lief schon mit 256 MiB (ASCII) und 384 MiB (`€`);
 die frühere Angabe von 512 und 1024 MiB für ihn ließ sich nicht wiederholen. Im Programm, zusammen mit dem Laden davor
 und dem übrigen Bedarf der Anwendung, ist der Bedarf der der Tabelle.
 

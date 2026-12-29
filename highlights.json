@@ -1,4 +1,16 @@
 {
+  "0.73.0": {
+    "de": [
+      "Der Weg von älteren Versionen auf die neue Datenbank ist an großen und kleinen Beispieldateien geprüft: Die Daten bleiben gleich, Planen, Sichern und Wiederherstellen funktionieren danach.",
+      "Die Selbsttests der Desktop-Pakete sichern und stellen wieder her.",
+      "Geht die Antwort auf Beenden verloren, zeigt das Programm die Endseite erst, wenn es nicht mehr antwortet."
+    ],
+    "en": [
+      "The way from older versions to the new database is checked on large and small sample files: the data stay the same, and planning, backing up and restoring work afterwards.",
+      "The self-tests of the desktop packages back up and restore.",
+      "If the answer to Quit is lost, the program shows the end page only once it no longer answers."
+    ]
+  },
   "0.72.0": {
     "de": [
       "Wenn der Speicher für eine sehr große Sicherung nicht reicht, endet das Wiederherstellen und Sichern mit einem Fehler statt zu hängen (neue H2-Version, die Dateien bleiben kompatibel).",
