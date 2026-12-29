@@ -50,6 +50,8 @@ Sicherung ist in Ordnung und lässt sich wiederherstellen“, und eine Übersich
 Eine Sicherung, die die Prüfung mit Passwort besteht, lässt sich wiederherstellen. Es lohnt sich, eine neue Sicherung
 gleich einmal zu prüfen, solange das Passwort noch frisch ist.
 
+![Das Ergebnis der Prüfung: Erstellt am, Programmversion, Erstellt mit und die Zeilen je Inhalt](../screenshots/sicherung-pruefen.png)
+
 ## Wiederherstellen
 
 Wiederherstellen ersetzt alle Daten von Dispofold durch die der Sicherung. Was seit der Sicherung geändert wurde,
@@ -70,6 +72,9 @@ ist.
    Wiederherstellen offen war, lehnt Dispofold danach meist ab; manche nimmt es aber an (etwa im Dienstplan, bei
    Korrekturen oder bei Erweiterungen), und sie ändern dann die wiederhergestellten Daten.
 4. Das Häkchen „Ja, alle Daten durch diese Sicherung vom … ersetzen“ setzen (mit dem Datum der Sicherung).
+
+   ![Der Teil Wiederherstellen mit gesetztem Häkchen und der Schaltfläche Alle Daten ersetzen](../screenshots/sicherung-wiederherstellen.png)
+
 5. **Alle Daten ersetzen** wählen. Die Seite zeigt, seit wie vielen Sekunden es läuft. Bitte warten und Dispofold
    nicht schließen.
 6. Danach meldet die Seite, dass wiederhergestellt ist, in der Regel mit dem Tag der Sicherung, und wo die bisherigen
@@ -78,6 +83,8 @@ ist.
      weitergearbeitet wird.
    - Am Server sehen alle anderen, die gerade angemeldet sind, den alten Stand, bis sie Dispofold neu laden. Deshalb
      allen Bescheid geben: erst neu laden, dann weiterarbeiten.
+
+   ![Die Meldung nach dem Wiederherstellen mit dem Ort der bisherigen Daten und der Schaltfläche Neu laden](../screenshots/sicherung-wiederhergestellt.png)
 
 Meldet Dispofold beim Wiederherstellen einen Fehler, der sagt, was zu tun ist, sind die bisherigen Daten unverändert;
 anders nur in den zwei Fällen mit offenem Ausgang unten. Während Dispofold die Daten
@@ -88,6 +95,9 @@ Daten da sind; erst wenn noch die alten da sind, noch einmal wiederherstellen. K
 feststellen, ob gespeichert wurde, können die Daten schon teilweise ersetzt sein: die Seite neu laden und prüfen,
 ob die Daten stimmen; stimmen sie nicht, die Sicherung der bisherigen Daten aus Schritt 2 einspielen. Bis das
 geprüft ist, nicht weiterarbeiten.
+
+![Die Meldung bei offenem Ausgang: nicht noch einmal starten, nur die Seite neu laden](../screenshots/sicherung-offen.png)
+
 Ein Plan, der gerade berechnet wird, verhindert das Wiederherstellen; Pläne, die in der Sicherung gerade berechnet
 wurden, sind danach angehalten. Eine Sicherung aus einer älteren Version bringt Dispofold beim
 Wiederherstellen auf den eigenen Stand.

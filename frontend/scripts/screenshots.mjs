@@ -19,6 +19,7 @@
 //    from desktop-shell/pages, and the desktop-only screens of the interface (update question, Updates page, update
 //    notice with "Jetzt installieren") from the dev server in desktop mode (MOCK_DESKTOP=1), which this script starts
 //    itself on a free port.
+//    It ends with the pages of Sicherung (sicherung-*.png) on the same mock.
 //    PHASE=server or PHASE=desktop runs one phase only.
 // The window frame pictures fenster*.png come from the real program window and are not made here.
 // Every request to another host is blocked and makes the script fail. At the end scripts/optimize-png.py shrinks the
@@ -895,9 +896,59 @@ async function desktopPhase() {
   } finally { offer.server.kill(); }
 }
 
+/**
+ * The page Sicherung (docs/anleitung/sicherung.md) on the dev server in desktop mode: a backup made and checked with
+ * its password (summary), the restore with its confirmation, the restored result, and the open outcome when the
+ * connection breaks off. The mock answers; no container.
+ */
+async function backupPictures() {
+  const PASSWORD = 'ein langer Satz als Passwort';
+  const mock = await startDevServer({ MOCK_DESKTOP: '1', MOCK_FRONTEND: 'window' });
+  try {
+    const page = await newPage(mock.origin);
+    await page.goto(`${mock.origin}/#/plan`);
+    await page.evaluate(() => fetch('/api/import/demo', { method: 'POST' }));
+    const backup = join(work, 'Dispofold-Sicherung-2027-01-31-1745.dfsicherung');
+    const show = async () => {
+      await open(page, mock.origin, 'fachleute/sicherung', '#backup-create');
+      await page.reload();
+      await page.locator('#backup-create').waitFor();
+    };
+    await show();
+    await page.fill('#backup-password', PASSWORD);
+    await page.fill('#backup-password-repeat', PASSWORD);
+    const download = page.waitForEvent('download');
+    await page.click('#backup-create');
+    await (await download).saveAs(backup);
+    await page.locator('#backup-create-status .alert').waitFor();
+    const checkIt = async () => {
+      await page.setInputFiles('#backup-file', backup);
+      await page.fill('#backup-check-password', PASSWORD);
+      await page.click('#backup-check');
+      await page.locator('#backup-summary').waitFor();
+    };
+    await checkIt();
+    await clip(page, 'sicherung-pruefen', ['#backup-check-status', '#backup-summary']);
+    await page.check('#backup-restore-confirm');
+    await clip(page, 'sicherung-wiederherstellen', ['#backup-restore']);
+    await page.click('#backup-restore-run');
+    await page.locator('#backup-restored').waitFor();
+    await clip(page, 'sicherung-wiederhergestellt', ['#backup-restored']);
+    // the connection breaks off while the data are replaced: the outcome is open
+    await show();
+    await checkIt();
+    await page.check('#backup-restore-confirm');
+    await page.route('**/api/backup/restore', (r) => r.abort());
+    await page.click('#backup-restore-run');
+    await page.locator('#backup-restore-unknown').waitFor();
+    await clip(page, 'sicherung-offen', ['#backup-restore-unknown']);
+    await page.context().close();
+  } finally { mock.server.kill(); }
+}
+
 try {
   if (process.env.PHASE !== 'desktop') await serverPhase();
-  if (process.env.PHASE !== 'server') await desktopPhase();
+  if (process.env.PHASE !== 'server') { await desktopPhase(); await backupPictures(); }
 } finally {
   await browser.close();
   rmSync(work, { recursive: true, force: true });
