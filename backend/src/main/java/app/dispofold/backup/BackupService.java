@@ -453,13 +453,7 @@ public class BackupService {
      * folder the program may not write to is a missing right.
      */
     static BackupException diskFailure(IOException e, Path folder) {
-        long usable;
-        try {
-            usable = Files.getFileStore(folder).getUsableSpace();
-        } catch (IOException | RuntimeException x) {
-            usable = Long.MAX_VALUE;
-        }
-        return diskFailure(e, folder, usable, Files.isWritable(folder));
+        return diskFailure(e, folder, RestoreService.usableSpace(folder), Files.isWritable(folder));
     }
 
     static BackupException diskFailure(IOException e, Path folder, long usable, boolean writable) {

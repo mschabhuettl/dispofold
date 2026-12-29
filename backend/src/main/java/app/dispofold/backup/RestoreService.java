@@ -67,8 +67,9 @@ public class RestoreService {
         try {
             return stores.of(folder).getUsableSpace();
         } catch (IOException | RuntimeException e) {
-            long usable = folder.toFile().getUsableSpace();
-            return usable > 0 ? usable : Long.MAX_VALUE;
+            // no size at all is unknown; a size with nothing left is a full disk
+            java.io.File file = folder.toFile();
+            return file.getTotalSpace() > 0 ? file.getUsableSpace() : Long.MAX_VALUE;
         }
     }
 
