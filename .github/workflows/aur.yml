@@ -1,0 +1,50 @@
+# The AUR package (packaging/aur/dispofold-bin/) in a clean Arch Linux container, on the architecture it is for:
+# makepkg, namcap, pacman -U, the program's self-test under strace (every connect listed), removal
+# (tools/aur/test-package.sh). aarch64 runs natively on an arm runner with an Arch Linux ARM image, so the program is
+# started there too (under emulation the self-test cannot run). Pushes nothing anywhere.
+name: AUR
+
+on:
+  push:
+    # Branches only: GitHub does not apply the paths filter to tag pushes.
+    branches: ["**"]
+    paths:
+      - "packaging/aur/**"
+      - "tools/aur/**"
+      - "scripts/desktop/selftest-package.sh"
+      - ".github/workflows/aur.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+            image: archlinux:latest
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+            image: menci/archlinuxarm:base
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Build, install, self-test and remove in the container
+        run: tools/aur/test-package.sh "$RUNNER_TEMP/aur" "${{ matrix.image }}"
+      - name: The program was started (self-test result, nothing but loopback)
+        run: |
+          jq -e '.ok == true' "$RUNNER_TEMP/aur/selftest.json"
+      - name: Log and result
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: aur-${{ matrix.arch }}
+          path: ${{ runner.temp }}/aur
+          if-no-files-found: ignore
