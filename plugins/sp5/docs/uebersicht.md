@@ -6,15 +6,15 @@ Einrichtung), **Monat einlesen** (rechnet die Daten, ändert aber nichts), **Erg
 die Planung verhindert) und **Übernehmen** (übernimmt genau das Eingelesene). Den ganzen Weg beschreibt
 [Ablauf](plugin-sp5-ablauf.md), den kurzen Weg für den Anfang [Echte Daten aus Schichtplaner 5](plugin-sp5-echte-daten.md).
 
-Das Bild dieser Stelle zeigte eine ältere Ansicht und kommt neu, sobald die Hilfebilder neu aufgenommen sind.
+![Die Kurzform von Daten übernehmen mit der Quelle Schichtplaner 5: Monat einlesen mit den Diensten je Monat im Ordner, darunter das Ergebnis](img/uebersicht.png)
 
-Oben steht die Schrittleiste. Erledigte Schritte haben ein Häkchen und bleiben anklickbar. **Weiter** ist aus, bis
+Beim ersten Mal steht oben die Schrittleiste. Erledigte Schritte haben ein Häkchen und bleiben anklickbar. **Weiter** ist aus, bis
 der Schritt fertig ist; daneben steht, was noch fehlt. Die Adresse nennt den Schritt, etwa
 `#/uebernehmen/sp5/zuordnung`: Ein Lesezeichen führt dorthin, und fehlt davor noch ein Schritt, öffnet die Seite
 diesen mit einem Satz dazu.
 
 Dispofold merkt sich die Quelle. Ist die Einrichtung fertig, zeigt **Daten übernehmen** die
-[Kurzform](#kurzform). Die Seiten „Lauf und Import“, „Bericht“ und „Vergleich“ früherer Versionen führen
+[Kurzform](#kurzform) wie im Bild. Die Seiten „Lauf und Import“, „Bericht“ und „Vergleich“ früherer Versionen führen
 ebenfalls hierher; Bericht und Vergleich stehen jetzt im Schritt **Ergebnis**.
 
 ## Ordner
@@ -95,7 +95,7 @@ nicht prüfen: Dann steht hier „Der Ordner antwortet gerade nicht …“ mit d
 
 ## Optionen
 
-Das Bild dieser Stelle zeigte eine ältere Ansicht und kommt neu, sobald die Hilfebilder neu aufgenommen sind.
+![Die Optionen unter Einstellungen → Für Fachleute → Einlesen, Erweitert aufgeklappt; Bedarf steht auf „aus Schichtplaner 5“](img/optionen.png)
 
 Unter **Einstellungen → Für Fachleute → Einlesen** stehen die Optionen: wie das Einlesen rechnet. Sie gelten für jedes
 Einlesen, bis man sie ändert; eine Änderung wird gleich gespeichert, daneben steht kurz „gespeichert“. Sie gilt ab

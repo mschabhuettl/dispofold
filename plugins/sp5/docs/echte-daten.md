@@ -73,20 +73,22 @@ Regel stehen darunter mit ihrer Zahl; sie halten nicht auf. **Weiter** anklicken
 
 ## 6. Den Monat wählen und einlesen
 
-Gibt es vor dem ersten Planungsmonat noch keine Monate mit Diensten, ist aber in Schichtplaner 5 die Besetzung
+Gibt es vor dem ersten Planungsmonat noch keinen ganzen Monat mit Diensten, ist aber in Schichtplaner 5 die Besetzung
 eingetragen, zuerst mit **Optionen ändern** unter **Einstellungen → Für Fachleute → Einlesen** bei **Bedarf** „aus
-Schichtplaner 5“ wählen und mit dem Link **Daten übernehmen → Monat einlesen** zurück; die Bilder dieser Seite zeigen diesen Fall.
+Schichtplaner 5“ wählen und mit dem Link **Daten übernehmen → Monat einlesen** zurück; die Bilder dieser Seite zeigen diesen Fall (im Ordner
+stehen nur Dienste der letzten Woche im Dezember 2026).
 
 Dann im Schritt **Monat einlesen** unter **Erster Planungsmonat** den ersten Monat wählen, der in Dispofold geplant
 werden soll, üblich den Monat nach dem letzten, der in Schichtplaner 5 geplant ist. Darunter stehen die Dienste je
 Monat im Ordner; als geplant zählt ein Monat ab der Hälfte des Medians der letzten 12 Monate mit Diensten bis heute.
+Bei weniger als 3 Monaten mit Diensten stehen, wie im Bild, nur die Zahlen da.
 Vorbelegt ist der Monat nach dem letzten in Dispofold abgeschlossenen, ohne abgeschlossenen Monat der gewählte; ist
 das auch der Monat nach dem letzten im Ordner geplanten, steht „Vorbelegt ist …“ darunter. Dispofold sagt es, wenn der gewählte Monat in der Vergangenheit liegt oder im Ordner schon
 geplant ist (dann würde ein alter Monat nachgeplant, und Bereiche, die es
 damals noch nicht gab, hätten keinen Bedarf); **Letzter Planungsmonat** bleibt bei „nur der erste Planungsmonat“. Dann **Einlesen** anklicken. Das liest
 den Ordner und rechnet die Daten, ändert aber noch nichts in Dispofold.
 
-Das Bild dieser Stelle zeigte eine ältere Ansicht und kommt neu, sobald die Hilfebilder neu aufgenommen sind.
+![Der Schritt Monat einlesen: Jänner 2027 gewählt, darunter die Dienste je Monat im Ordner und der Knopf Einlesen](img/echte-daten-06-einlesen.png)
 
 So sieht es aus, wenn es geklappt hat: Der Schritt **Ergebnis** öffnet sich von selbst, mit „Eingelesen am …“.
 
@@ -100,7 +102,7 @@ bleibt bei jeder weiteren Übernahme, bis eine Korrekturdatei ohne ihn geladen w
 [Bereiche ohne Mindestbedarf](plugin-sp5-uebersicht.md#bereiche-ohne-mindestbedarf)). Dann „Zuerst ansehen:“ oben und
 die Zahlen: Personen, Bereiche, Schichten.
 
-Das Bild dieser Stelle zeigte eine ältere Ansicht und kommt neu, sobald die Hilfebilder neu aufgenommen sind.
+![Das Ergebnis mit „Zuerst ansehen:“, den Zahlen und den zugeklappten Klappen, als erste Zu prüfen mit 5 Meldungen](img/echte-daten-07-ergebnis.png)
 
 So sieht es aus, wenn es geklappt hat: Die Zahl der Personen stimmt ungefähr mit dem Personalstand überein, und
 nichts verhindert die Planung, oder das Übrige ist bekannt und soll für den Anfang so bleiben.
@@ -109,12 +111,12 @@ nichts verhindert die Planung, oder das Übrige ist bekannt und soll für den An
 
 Im Ergebnis die Klappe **Zu prüfen** aufklappen und lesen: Dort steht nur, worum sich jemand kümmern muss, etwa ob
 Personen fehlen oder Schichten mit Diensten ohne Bereich geblieben sind. Die Zählerstände stehen zugeklappt unter
-**Auskunft zum Lauf**; zu tun ist dort nichts. Danach **Bericht** aufklappen.
+**Auskunft zum Lauf** (im Bild aufgeklappt); zu tun ist dort nichts. Danach **Bericht** aufklappen.
 
-![Der aufgeklappte Bericht mit seinen Zeilen](img/echte-daten-08-bericht.png)
+![Das Ergebnis mit den Klappen Zu prüfen, Auskunft zum Lauf und Bericht, alle drei aufgeklappt; vom Bericht der Anfang mit Suche und Filtern](img/echte-daten-08-bericht.png)
 
-So sieht es aus, wenn es geklappt hat: Der Bericht zeigt die Zeilen nach Art. Was die
-einzelnen Zeilen bedeuten, steht unter [Bericht](plugin-sp5-bericht.md).
+So sieht es aus, wenn es geklappt hat: Der Bericht nennt die Zahl seiner Zeilen und zeigt sie
+darunter nach Art. Was die einzelnen Zeilen bedeuten, steht unter [Bericht](plugin-sp5-bericht.md).
 
 ## 9. Übernehmen
 

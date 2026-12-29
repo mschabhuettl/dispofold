@@ -65,8 +65,16 @@ async function quiet(toast = false) {
   await page.waitForTimeout(400);
 }
 
-/** The window; outlined: selectors of elements framed in it (the frames are removed afterwards). */
-async function shot(name, outlined = [], toast = false) {
+/**
+ * The window; outlined: selectors of elements framed in it (the frames are removed afterwards); until: the window is
+ * made higher for this picture so that it ends below this element.
+ */
+async function shot(name, outlined = [], toast = false, until = null) {
+  const window = page.viewportSize();
+  if (until) {
+    const { y, height } = await page.locator(until).first().boundingBox();
+    await page.setViewportSize({ width: window.width, height: Math.max(window.height, Math.ceil(y + height + 14)) });
+  }
   for (const s of outlined) {
     await page.locator(s).first().evaluate((el) => {
       const r = el.getBoundingClientRect();
@@ -82,6 +90,7 @@ async function shot(name, outlined = [], toast = false) {
   const path = join(outDir, `${name}.png`);
   await page.screenshot({ path });
   await page.evaluate(() => document.querySelectorAll('.shot-mark').forEach((m) => m.remove()));
+  await page.setViewportSize(window);
   saved.push(path);
   console.log('saved', path);
 }
@@ -186,8 +195,9 @@ try {
   await page.locator('#sp5-info').waitFor();
   await page.click('#sp5-details-report summary');
   await page.locator('#sp5-report-count').waitFor();
-  await page.locator('#sp5-details-warnings').evaluate((e) => e.scrollIntoView({ block: 'start' }));
-  await shot('echte-daten-08-bericht', ['#sp5-details-warnings summary', '#sp5-details-info summary', '#sp5-details-report summary']);
+  await page.locator('#sp5-details-warnings').evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 14));
+  await shot('echte-daten-08-bericht', ['#sp5-details-warnings summary', '#sp5-details-info summary', '#sp5-details-report summary'],
+    false, '#sp5-report-count');
   // 9. Weiter (past the blockers), Übernehmen without keeping anything: the month of the run is chosen; before the
   // first import, with no corrections at all, the note above Übernehmen
   for (const id of ['#sp5-details-warnings', '#sp5-details-info', '#sp5-details-report']) await page.click(`${id} summary`);
@@ -231,7 +241,7 @@ try {
   await page.reload();
   await open('uebernehmen/sp5');
   await read();
-  await shot('uebersicht');
+  await shot('uebersicht', [], false, '#sp5-details-report');
   await open('fachleute/einlesen');
   await page.click('#sp5-advanced summary');
   await clip('optionen', ['#sp5-options']);
