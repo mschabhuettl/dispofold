@@ -145,10 +145,13 @@ One or two lines per version; the details are in the
   that was rolled back, and two tests that left state behind for the next class.
 - **0.71.0** A download of a backup that stands still for 60 seconds ends and cleans up, a failed rollback of a
   migration no longer leaves a half update, and the desktop window tells a lost request from a restart.
+- **0.72.0** A hardened release chain (pinned Rust install, an environment for the key jobs, checks of the package
+  sources without write right), a newer H2 that ends with an error instead of hanging on a tight heap, and a stricter
+  test for SQL writes.
 
-## Next release (0.72.0)
+## Next release (0.73.0)
 
-Nothing is planned for it yet; the milestone 0.72.0 collects what goes in.
+Nothing is planned for it yet; the milestone 0.73.0 collects what goes in.
 
 ## 1.0
 

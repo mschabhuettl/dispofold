@@ -1,4 +1,16 @@
 {
+  "0.72.0": {
+    "de": [
+      "Wenn der Speicher für eine sehr große Sicherung nicht reicht, endet das Wiederherstellen und Sichern mit einem Fehler statt zu hängen (neue H2-Version, die Dateien bleiben kompatibel).",
+      "Das Desktop-Fenster unterscheidet beim Ordnerdialog eine verlorene Anfrage von einem Neustart, und ein verlorenes Beenden zeigt die Endseite.",
+      "Die Release-Kette ist gehärtet: feste Rust-Installation, eine Umgebung für die Schlüssel-Jobs und Prüfungen der Paketquellen ohne Schreibrecht."
+    ],
+    "en": [
+      "When the memory is too small for a very large backup, restoring and backing up end with an error instead of hanging (new H2 version, the files stay compatible).",
+      "The desktop window tells a lost request from a restart in the folder dialog, and a lost quit shows the end page.",
+      "The release chain is hardened: a pinned Rust install, an environment for the key jobs and checks of the package sources without write right."
+    ]
+  },
   "0.71.0": {
     "de": [
       "Der Download einer Sicherung bricht nach 60 Sekunden ohne Fortschritt ab und räumt auf; eine langsame, aber laufende Leitung darf beliebig lange brauchen.",

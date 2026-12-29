@@ -3,6 +3,33 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.72.0 (2026-12-29)
+
+**Release-Kette (#80, #71, #74).** `rustup` kommt, wo ein Runner `cargo` nicht mitbringt, aus einem festen
+`rustup-init` (1.28.2) mit geprüfter SHA-256 (`scripts/ci/ensure-rust.sh`) statt aus einem ungeprüften Skript. Die Jobs mit
+Schlüsseln und Zugangsdaten (`update-sign`, `package-repo`, `desktop-windows`, `flatpak-remote`, `dockerhub`,
+`dockerhub-promote`, `snap-store`) nennen die Umgebung `release`; ein Probelauf nennt keine (gezeigt: ein leerer Name heißt
+keine Umgebung). Bis der Eigentümer die Umgebung mit der Tag-Regel `v*` und den Secrets eingerichtet hat, läuft alles wie
+bisher; die Klickliste steht in [docs/release.md](docs/release.md). `package-repo-check` und `package-repo-test` laufen ohne
+Schreibrecht und nehmen die Pakete aus dem Build-Artefakt, geprüft gegen die SHA-256 aus der Ausgabe von `package-repo`
+(das den Entwurf nach dem Hochladen damit vergleicht). Eine Prüfung in `check-repo` liest jede Workflow-Datei als YAML.
+
+**Datenbank: H2 2.6.260 (#73).** Mit H2 2.4.240 blieb das Schließen der Datenbankdatei bei zu knappem Speicher in einer
+Endlosschleife eines H2-Threads hängen (nachgestellt, gesehen mit `jstack`: voller Prozessor in
+`FileStore.saveChunkMetadataChanges`). Mit 2.6.260 endet derselbe Lauf mit einem Fehler nach Sekunden; der Build lässt
+einen Lauf, der hängt, scheitern. Dateien beider Versionen lassen sich in der jeweils anderen öffnen (in beiden
+Richtungen geprüft). Der Bedarf für `€`-Zeichen sinkt von 1024 auf 768 MiB Heap (docs/betrieb.md).
+
+**Desktop-Fenster.** Die Antwort des Ordnerdialogs unterscheidet eine verlorene Anfrage (`502` `desktop.requestLost`) von
+einem Neustart, und ein Beenden, dessen Antwort unterwegs verloren geht, zeigt die Endseite statt eines Fehlers.
+
+**Tests (#79).** Der Architekturtest für SQL-Schreibzugriffe findet auch mit `+` zusammengesetztes SQL (auch ein
+Schlüsselwort auf zwei Strings und ein Name in Anführungszeichen), und die Sicherungstabellen dürfen nur in ihrer
+Lade-Methode schreiben, nicht mehr in der ganzen Klasse.
+
+**Windows-Selbsttest (#113).** Die Serie zu 0.71.0 (5 Läufe) war grün; zusammen mit den 20 Läufen zu 0.69.0 sind es 25
+von 25 ohne den Fehler `428`. Das Ticket bleibt offen.
+
 ## 0.71.0 (2026-12-29)
 
 **Sicherung: Download mit Grenze für Stillstand (#76, #77).** Der Download einer Sicherung hat keine Gesamtfrist: Eine
