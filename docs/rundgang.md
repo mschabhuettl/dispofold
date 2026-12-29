@@ -202,7 +202,7 @@ Monat, sein Wiederöffnen oder das Stundenkonto über mehrere Monate zeigen will
 der Reihe nach geplant und abgeschlossen, der Jänner 2027 ist offen.
 
 **Vorher, einmal:** Die Datei entsteht mit einem Befehl aus dem Quelltext von Dispofold, auf einem Rechner mit Linux
-oder macOS und Java 21 (JDK); öffnen lässt sie sich auf jedem System. Der Befehl dauert etwa eineinhalb Minuten, beim
+oder macOS und Java 21 (JDK); öffnen lässt sie sich auf jedem System. Der Befehl dauert gut eine Minute, beim
 ersten Mal länger, weil er Bibliotheken lädt:
 
 ```
