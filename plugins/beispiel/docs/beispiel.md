@@ -11,5 +11,5 @@ Die Seite **Beispiel** zeigt den Gruß aus den Einstellungen der Erweiterung, au
 
 ## Import
 
-Auf der Seite **Daten** importiert der Abschnitt **Aus der Beispiel-Erweiterung** einen Datensatz aus einer Datei
+Unter **Daten übernehmen → Übernehmen** importiert die Quelle **Aus der Beispiel-Erweiterung** einen Datensatz aus einer Datei
 in einem freigegebenen Ordner, wie in [Daten und Korrekturdatei](daten.md) beschrieben.

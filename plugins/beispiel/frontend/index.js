@@ -3,6 +3,7 @@
 // localStorage "beispiel-schritte" set (frontend/scripts/check-plugins.mjs) it has steps instead: Datei wählen,
 // Prüfen (with a blocker until the corrections are ticked), then the core's Übernehmen.
 import { folderPicker, guarded, h, info, t } from '../../../frontend/src/lib/plugin-api.js';
+import { TEXTS } from './texts.js';
 
 const ID = 'beispiel';
 
@@ -36,26 +37,7 @@ const STEPS = [
 
 export default {
   id: ID,
-  texts: {
-    'plugin.beispiel.group': 'Beispiel',
-    'plugin.beispiel.tab.start': 'Gruß',
-    'plugin.beispiel.page.start': 'Die Seite der Beispiel-Erweiterung zeigt den Gruß aus ihren Einstellungen.',
-    'plugin.beispiel.title': 'Beispiel',
-    'plugin.beispiel.greeting': 'Gruß',
-    'plugin.beispiel.greeting.help': 'Der Text auf der Seite der Erweiterung, 1 bis 40 Zeichen.',
-    'plugin.beispiel.save': 'Gruß speichern',
-    'plugin.beispiel.saved': 'Gruß gespeichert',
-    'plugin.beispiel.import': 'Aus der Beispiel-Erweiterung',
-    'plugin.beispiel.corrections': 'Die Korrekturdatei als angewendet mitgeben',
-    'plugin.beispiel.step.wahl': 'Datei wählen',
-    'plugin.beispiel.step.wahl.missing': 'Zuerst eine Datei wählen.',
-    'plugin.beispiel.step.pruefen': 'Prüfen',
-    'plugin.beispiel.takeFile': 'Diese Datei nehmen',
-    'plugin.beispiel.expert': 'Beispiel für Fachleute',
-    'plugin.beispiel.blocker': 'Die Korrekturdatei ist nicht als angewendet mitgegeben',
-    'error.plugin.beispiel.greeting': 'Der Gruß braucht 1 bis {max} Zeichen.',
-    'error.plugin.beispiel.unreadable': 'Die Datei ist kein Datensatz.',
-  },
+  texts: TEXTS,
   group: { label: 'plugin.beispiel.group' },
   pages: [{
     path: 'start', tab: 'plugin.beispiel.tab.start', intro: 'plugin.beispiel.page.start', help: 'beispiel', viewer: true,
