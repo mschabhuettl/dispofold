@@ -3,7 +3,7 @@ import { createApi } from './lib/api.js';
 import { datasetCache as createDatasetCache } from './lib/dataset-cache.js';
 import { withEffectiveRestrictions } from './lib/area-states.js';
 import { addMonths, monthLabel } from './lib/dates.js';
-import { mayInstall, quitHasEnded, restartAndReload, frontEndMode, showPage } from './lib/desktop.js';
+import { mayInstall, programStillRuns, quitHasEnded, restartAndReload, frontEndMode, showPage } from './lib/desktop.js';
 import { guarded, h, toast } from './lib/dom.js';
 import { EXTRA_PAGES, guideHref, SECTIONS } from './lib/guide.js';
 import { dismissMenuNotice, menuNotice } from './lib/menu-notice.js';
@@ -428,6 +428,11 @@ async function quit() {
     // no answer is expected when the program is already gone
     if (!quitHasEnded(e)) {
       toast(e.message, true);
+      return;
+    }
+    // a lost answer does not say that the request arrived: the end page only when the program stops answering
+    if (e.status !== 0 && await programStillRuns()) {
+      toast(t('desktop.quit.notEnded'), true);
       return;
     }
   }

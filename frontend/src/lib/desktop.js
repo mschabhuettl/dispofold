@@ -6,6 +6,24 @@ import { t } from './texts.js';
 /** The answer to the quit request says the program is gone: no answer at all, or a request lost on the way (the program ends while it answers). */
 export const quitHasEnded = (e) => e.status === 0 || e.code === 'desktop.requestLost';
 
+/**
+ * After a quit whose answer was lost on the way: whether the program still answers, which means the request never
+ * arrived. The program ends a moment after it answers, so it gets a few tries to stop answering. Any failed request
+ * counts as gone (no answer, the window's restart answer 503, a cut answer 502).
+ */
+export async function programStillRuns(fetchImpl = (...a) => globalThis.fetch(...a), { tries = 6, wait = sleep, delay = 1000 } = {}) {
+  for (let i = 0; i < tries; i++) {
+    try {
+      const res = await fetchImpl('/api/me', { cache: 'no-store', credentials: 'same-origin', headers: { Accept: 'application/json' } });
+      if (!res.ok) return false;
+    } catch {
+      return false;
+    }
+    if (i < tries - 1) await wait(delay);
+  }
+  return true;
+}
+
 /** Replaces the whole page with a centred message box (the app shell is gone afterwards). */
 export function showPage(title, text, extra = null) {
   const box = h('main.center-box', { role: 'status' },

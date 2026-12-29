@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mayInstall, quitHasEnded, waitForRestart } from '../src/lib/desktop.js';
+import { mayInstall, programStillRuns, quitHasEnded, waitForRestart } from '../src/lib/desktop.js';
 import { ApiError } from '../src/lib/api.js';
 
 /** Fake clock and health answers: each poll advances the clock by one second. */
@@ -92,4 +92,18 @@ test('quit: the program is gone when no answer comes or the request was lost on 
   // a real refusal is not the end
   assert.equal(quitHasEnded(new ApiError(403, 'x', 'security.desktopForeign', {})), false);
   assert.equal(quitHasEnded(new ApiError(500, 'x')), false);
+});
+
+test('quit with a lost answer: the end page only when the program stops answering, else it is still running', async () => {
+  const noWait = async () => {};
+  const json = { ok: true, status: 200, headers: { get: () => 'application/json' } };
+  // answers twice (it is closing down), then nothing: ended
+  let n = 0;
+  assert.equal(await programStillRuns(async () => { if (n++ >= 2) throw new Error('refused'); return json; }, { wait: noWait }), false);
+  // the window's restart answer (503) or a cut answer (502) is no running program either
+  assert.equal(await programStillRuns(async () => ({ ok: false, status: 503, headers: { get: () => 'application/json' } }), { wait: noWait }), false);
+  // it answers every time within the tries: the request never arrived
+  let calls = 0;
+  assert.equal(await programStillRuns(async () => { calls++; return json; }, { wait: noWait, tries: 4 }), true);
+  assert.equal(calls, 4);
 });

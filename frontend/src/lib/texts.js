@@ -1690,6 +1690,7 @@ export const TEXTS = {
   'desktop.quit.confirm': 'Dispofold beenden?',
   'desktop.quit.title': 'Dispofold wird beendet …',
   'desktop.quit.ended': 'Dispofold ist beendet.',
+  'desktop.quit.notEnded': 'Dispofold läuft noch: Die Anfrage zum Beenden ist nicht angekommen. Bitte noch einmal Beenden wählen.',
   'desktop.quit.closeTab': 'Dieses Fenster kann geschlossen werden.',
   'desktop.unauthorized.restart': 'Bitte Dispofold neu starten.',
   'desktop.restarting': 'Dispofold startet neu …',
