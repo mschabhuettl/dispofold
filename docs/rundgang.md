@@ -194,6 +194,45 @@ Größe und Dauer. Mit der Datei und ihrem Passwort lässt sich der ganze Stand 
 auf einem anderen Rechner. Dispofold speichert das Passwort nirgends: ohne es ist die Sicherung unbrauchbar.
 Prüfen und Wiederherstellen erklärt [Sicherung](anleitung/sicherung.md).
 
+## Abgeschlossene Vormonate zeigen
+
+Die Demodaten sind ein Datensatz: Er enthält keine abgeschlossenen Monate und keine Pläne. Wer einen abgeschlossenen
+Monat, sein Wiederöffnen oder das abgerechnete Stundenkonto zeigen will, nimmt eine vorbereitete
+[Vollsicherung](anleitung/sicherung.md) mit denselben erfundenen Personen: Der Dezember 2026 ist geplant und
+abgeschlossen, der Jänner 2027 ist offen.
+
+**Vorher, einmal:** Die Datei entsteht mit einem Befehl aus dem Quelltext von Dispofold, auf einem Rechner mit Linux
+oder macOS und Java 21 (JDK); öffnen lässt sie sich auf jedem System. Der Befehl dauert etwa eine Minute, beim ersten
+Mal länger, weil er Bibliotheken lädt:
+
+```
+scripts/demo/make-demo-backup.sh
+```
+
+Am Ende nennt er, wo die Datei liegt, und ihr Passwort: `Demodaten zum Zeigen`. Der Quelltext darf nicht
+neuer sein als das Dispofold, in dem man sie öffnet.
+
+**Öffnen,** in einem eigenen Datenordner wie oben, denn es ersetzt alle Daten:
+
+1. **Einstellungen → Für Fachleute → Sicherung**, unter **Sicherung prüfen oder wiederherstellen** die Datei wählen,
+   das Passwort eingeben, **Prüfen**.
+2. Das Häkchen „Ja, alle Daten durch diese Sicherung vom … ersetzen“ setzen, **Alle Daten ersetzen**, danach
+   **Neu laden**. Am Server vorher auf derselben Seite eine Sicherung der jetzigen Daten erstellen; erst dann lässt
+   sich das Häkchen setzen.
+
+**Was man damit zeigen kann:**
+
+- **Ein abgeschlossener Monat:** im **Dienstplan** oben **Dezember 2026** wählen. Der Status ist **abgeschlossen**, der
+  Plan ist nur lesbar.
+- **Monat wieder öffnen:** unter **Ausgeben**, **Monate** in der Zeile Dezember 2026. Danach lässt sich der Plan ändern
+  und der Monat wieder abschließen.
+- **Das Stundenkonto:** im Menü **Personen** eine Person anklicken. Im Dezember steht **Stundenkonto danach**, im Jänner
+  derselbe Wert unter **Abgerechnet Ende Vorhalbjahr**: Mit den Standardregeln beginnt das Konto im Jänner bei 0. Bei
+  den meisten Personen ist es im Minus, weil die Demodaten mehr Arbeitszeit haben, als der Bedarf braucht.
+
+Für den Ablauf oben die eingebauten Demodaten nehmen: Nach einem geplanten Dezember kommt der Jänner anders heraus, und
+die zwei Wünsche aus Schritt 6 sind hier nicht erprobt.
+
 ## Wenn etwas schiefgeht
 
 - **Kein Netz:** Das Programm am eigenen Rechner braucht keines, auch die **Anleitung** hinter dem **?** oben rechts geht ohne Internet.
