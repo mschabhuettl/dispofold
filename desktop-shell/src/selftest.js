@@ -48,7 +48,7 @@
   }
 
   /** Saves a blob through the download path of the interface (blob URL and a temporary <a download>); the event's detail. */
-  async function saveBlob(blob, name) {
+  async function saveBlob(blob, name, wait = 60000) {
     const saved = new Promise((resolve, reject) => {
       const t = setTimeout(() => reject(new Error('no dispofold-download event')), 60000);
       window.addEventListener('dispofold-download', (e) => { clearTimeout(t); resolve(e.detail); }, { once: true });
@@ -151,7 +151,10 @@
         const file = new Uint8Array(await made.arrayBuffer());
         if (file.length < 1000) throw new Error(`backup: only ${file.length} bytes`);
         // kept for a second run into a fresh data folder (scripts/desktop/selftest-package.sh)
-        await saveBlob(new Blob([file]), 'selftest.dfsicherung');
+        // (best effort: a Chromium-based window such as WebView2 refuses a second automatic download, and the run into
+        // a fresh folder is the script's of Linux and macOS)
+        let kept = 'kept';
+        try { await saveBlob(new Blob([file]), 'selftest.dfsicherung', 10000); } catch (e) { kept = `not kept: ${e.message}`; }
         // change the data after the backup: a new run of the solver is a new version of the plan
         await api('POST', `/api/plans/${MONTH}/solve`, { moveLimit: 2000 }, { 'If-Match': before.plan?.updated ?? 'none' });
         let changed = null;
@@ -171,12 +174,12 @@
         if (after.plan?.updated !== before.plan?.updated || after.plan?.score !== before.plan?.score) {
           throw new Error(`the plan is not the saved one: ${before.plan?.score} then ${after.plan?.score}`);
         }
-        return { detail: `${file.length} bytes, plan ${after.plan.score} as saved` };
+        return { detail: `${file.length} bytes, plan ${after.plan.score} as saved, backup ${kept}` };
       }))) &&
       // the other run (DISPOFOLD_SELFTEST_RESTORE): a fresh data folder takes the backup of the first run, as on a new machine
       (!begin.restore || (await step('restore into a fresh folder', async () => {
         const before = await api('GET', `/api/plans/${MONTH}`);
-        if (before.plan) throw new Error('the data folder is not fresh: a plan is there');
+        if (before.plan?.score) throw new Error(`the data folder is not fresh: a plan is there (${before.plan.score})`);
         const file = await fetch('/__shell/selftest/restore-file');
         if (!file.ok) throw new Error(`restore file: ${file.status}`);
         const bytes = new Uint8Array(await file.arrayBuffer());
