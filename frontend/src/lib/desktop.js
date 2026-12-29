@@ -11,7 +11,7 @@ export const quitHasEnded = (e) => e.status === 0 || e.code === 'desktop.request
  * arrived. The program ends a moment after it answers, so it gets a few tries to stop answering. Any failed request
  * counts as gone (no answer, the window's restart answer 503, a cut answer 502).
  */
-export async function programStillRuns(fetchImpl = (...a) => globalThis.fetch(...a), { tries = 6, wait = sleep, delay = 1000 } = {}) {
+export async function programStillRuns(fetchImpl = (...a) => globalThis.fetch(...a), { tries = 6, wait = sleep } = {}) {
   for (let i = 0; i < tries; i++) {
     try {
       const res = await fetchImpl('/api/me', { cache: 'no-store', credentials: 'same-origin', headers: { Accept: 'application/json' } });
@@ -19,7 +19,7 @@ export async function programStillRuns(fetchImpl = (...a) => globalThis.fetch(..
     } catch {
       return false;
     }
-    if (i < tries - 1) await wait(delay);
+    if (i < tries - 1) await wait(1000);
   }
   return true;
 }
