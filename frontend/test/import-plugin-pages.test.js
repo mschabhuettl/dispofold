@@ -2,6 +2,7 @@
 // of the comparison and the editing of the mapping.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { register } from '../src/lib/plugins.js';
 import plugin from '../../plugins/sp5/frontend/index.js';
 import * as m from '../../plugins/sp5/frontend/model.js';
@@ -63,6 +64,14 @@ test('the warnings of a run: to check or information about the run, one example 
   assert.equal(check.length, WARNING_KINDS.filter(([g]) => g === 'check').length);
   assert.equal(info.length, WARNING_KINDS.filter(([g]) => g === 'info').length);
   assert.deepEqual(m.splitWarnings(undefined), { check: [], info: [] });
+});
+
+// the file is written and compared by RunMessagesTest.java (its comment says how to write it anew)
+test('the messages of the runs on the synthetic folders: each in the fold its line names', () => {
+  const file = new URL('../../plugins/sp5/backend/src/test/resources/run-messages.synthetic.tsv', import.meta.url);
+  const lines = readFileSync(file, 'utf8').trimEnd().split('\n').map((l) => l.split('\t'));
+  assert.deepEqual([...new Set(lines.map(([group]) => group))].sort(), ['check', 'info']);
+  for (const [group, message] of lines) assert.equal(m.warningGroup(message), group, message);
 });
 
 test('the counts per area of the information as one table, a line that does not fit stays a line', () => {

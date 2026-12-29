@@ -1,0 +1,167 @@
+info	0 Mitarbeiter ohne Bereich aus Gruppen haben in den 1 Monaten davor zugeordnete Schichten gearbeitet
+info	0 Mitarbeiter ohne Bereich aus Gruppen haben in den 12 Monaten davor zugeordnete Schichten gearbeitet
+info	1 Mitarbeiter nicht übernommen (ausgeschlossene Gruppe)
+info	1 Mitarbeiter nicht übernommen (nicht beschäftigt im Monat)
+check	1 Mitarbeiter nicht übernommen (ohne Bereich)
+info	1 Mitarbeiter nur teilweise im Monat beschäftigt; Ein- und Austritt sind übernommen
+check	1 Mitarbeiter ohne Bereich aus Gruppen haben in den 1 Monaten davor zugeordnete Schichten gearbeitet
+check	10 Dienste 2026-12-01..2026-12-31 mit nicht zugeordneter Schicht ignoriert
+check	16 Mitarbeiter nicht übernommen (ohne Bereich)
+check	2 Dienste 2026-12-25..2026-12-31 mit nicht zugeordneter Schicht ignoriert
+info	2 weitere Abwesenheiten am selben Tag ignoriert
+check	3 Abwesenheiten mit Zeitspanne (5ABSEN INTERVAL) nicht als Abwesenheit übernommen
+check	4 Mitarbeiter ohne Bereich aus Gruppen haben in den 1 Monaten davor zugeordnete Schichten gearbeitet
+check	8 Dienste 2027-01-01..2027-01-31 mit nicht zugeordneter Schicht ignoriert
+info	Ausgeblendete Schichten: 0 übernommen, weil in Gebrauch (Dienste in den Planungsmonaten oder den 3 Monaten davor), 1 nicht übernommen
+info	Bedarf aus SP5 (5SHDEM, 5SPDEM); die Historie nur zum Vergleich
+info	Bedarf aus der Historie: Median je Bereich und Tagestyp über die 1 Monate davor
+info	Bedarf aus der Historie: Median je Bereich und Tagestyp über die 12 Monate davor
+info	Bedarf im Bereich AN, Spitze je Tagestyp aus der Historie/aus SP5: MON 0-0/0, TUE 0-0/0, WED 0-0/0, THU 0-0/0, FRI 0-0/0, SAT 0-0/0, SUN 0-0/0, HOL 0-0/0; 0 Dienste in den 1 Monaten davor gezählt, davon 0 von Mitarbeitern, die nicht übernommen werden; 0 nicht gezählt (ausgeschlossene Gruppe)
+info	Bedarf im Bereich AN, Spitze je Tagestyp aus der Historie/aus SP5: MON 1-1/0, TUE 1-1/0, WED 1-1/0, THU 1-1/0, FRI 1-1/0, SAT 1-1/0, SUN 1-1/0, HOL 1-1/0; 612 Dienste in den 12 Monaten davor gezählt, davon 0 von Mitarbeitern, die nicht übernommen werden; 0 nicht gezählt (ausgeschlossene Gruppe)
+info	Bedarf im Bereich AN, Spitze je Tagestyp aus der Historie/aus SP5: MON 1-1/0, TUE 1-1/0, WED 1-1/0, THU 1-1/0, FRI 1-1/0, SAT 1-1/0, SUN 1-1/0, HOL 1-1/0; 730 Dienste in den 12 Monaten davor gezählt, davon 0 von Mitarbeitern, die nicht übernommen werden; 0 nicht gezählt (ausgeschlossene Gruppe)
+info	Bedarf im Bereich AN, Spitze je Tagestyp aus der Historie/aus SP5: MON 1-1/4, TUE 1-1/0, WED 1-2/0, THU 1-2/0, FRI 1-2/0, SAT 1-1/0, SUN 0-1/0, HOL 1-1/0; 19 Dienste in den 1 Monaten davor gezählt, davon 6 von Mitarbeitern, die nicht übernommen werden; 0 nicht gezählt (ausgeschlossene Gruppe)
+info	Bedarf im Bereich AN, Spitze je Tagestyp aus der Historie/aus SP5: MON 2-2/0, TUE 1-2/0, WED 1-2/0, THU 1-2/0, FRI 1-2/0, SAT 1-2/0, SUN 1-2/0, HOL 1-1/0; 52 Dienste in den 1 Monaten davor gezählt, davon 0 von Mitarbeitern, die nicht übernommen werden; 0 nicht gezählt (ausgeschlossene Gruppe)
+info	Bedarf im Bereich DR, Spitze je Tagestyp aus der Historie/aus SP5: MON 0-2/0, TUE 0-2/0, WED 0-2/0, THU 0-2/0, FRI 0-2/0, SAT 0-0/0, SUN 0-0/0, HOL 0-0/0; 174 Dienste in den 12 Monaten davor gezählt, davon 0 von Mitarbeitern, die nicht übernommen werden; 0 nicht gezählt (ausgeschlossene Gruppe)
+info	Bedarf im Bereich DR, Spitze je Tagestyp aus der Historie/aus SP5: MON 2-2/0, TUE 2-2/0, WED 2-2/0, THU 2-2/0, FRI 2-2/0, SAT 0-0/0, SUN 0-0/0, HOL 0-0/0; 130 Dienste in den 3 Monaten bis 2026-12 gezählt, davon 0 von Mitarbeitern, die nicht übernommen werden; 0 nicht gezählt (ausgeschlossene Gruppe)
+info	Bedarf im Bereich X, Spitze je Tagestyp aus der Historie/aus SP5: MON 0-0/0, TUE 0-0/0, WED 0-0/0, THU 0-0/0, FRI 0-0/0, SAT 0-0/0, SUN 0-0/0, HOL 0-0/0; 0 Dienste in den 1 Monaten davor gezählt, davon 0 von Mitarbeitern, die nicht übernommen werden; 0 nicht gezählt (ausgeschlossene Gruppe)
+info	Bedarf im Bereich X, Spitze je Tagestyp aus der Historie/aus SP5: MON 1-1/0, TUE 1-2/0, WED 0-1/0, THU 0-1/0, FRI 0-2/0, SAT 0-1/0, SUN 0-1/0, HOL 0-1/0; 12 Dienste in den 1 Monaten davor gezählt, davon 0 von Mitarbeitern, die nicht übernommen werden; 0 nicht gezählt (ausgeschlossene Gruppe)
+info	Bedarf im Bereich Y, Spitze je Tagestyp aus der Historie/aus SP5: MON 0-0/0, TUE 0-0/0, WED 0-0/0, THU 0-0/0, FRI 0-0/0, SAT 0-0/0, SUN 0-0/0, HOL 0-0/0; 0 Dienste in den 1 Monaten davor gezählt, davon 0 von Mitarbeitern, die nicht übernommen werden; 0 nicht gezählt (ausgeschlossene Gruppe)
+info	Bedarf im Bereich Y, Spitze je Tagestyp aus der Historie/aus SP5: MON 0-0/0, TUE 0-0/0, WED 0-1/0, THU 0-0/0, FRI 0-0/0, SAT 0-1/0, SUN 0-0/0, HOL 0-0/0; 2 Dienste in den 1 Monaten davor gezählt, davon 0 von Mitarbeitern, die nicht übernommen werden; 0 nicht gezählt (ausgeschlossene Gruppe)
+info	Bedarf im Bereich Z, Spitze je Tagestyp aus der Historie/aus SP5: MON 0-0/0, TUE 0-0/0, WED 0-0/0, THU 0-0/0, FRI 0-0/0, SAT 0-0/0, SUN 0-0/0, HOL 0-0/0; 0 Dienste in den 1 Monaten davor gezählt, davon 0 von Mitarbeitern, die nicht übernommen werden; 0 nicht gezählt (ausgeschlossene Gruppe)
+info	Bedarf im Bereich Z, Spitze je Tagestyp aus der Historie/aus SP5: MON 0-1/0, TUE 0-1/0, WED 0-1/0, THU 0-1/0, FRI 0-1/0, SAT 0-1/0, SUN 0-1/0, HOL 0-0/0; 8 Dienste in den 1 Monaten davor gezählt, davon 0 von Mitarbeitern, die nicht übernommen werden; 0 nicht gezählt (ausgeschlossene Gruppe)
+info	Bereich AN: 0 Mitarbeiter mit Diensten in den 1 Monaten davor ohne den Bereich aus Gruppen, 0 mit dem Bereich aus Gruppen ohne Dienst darin
+info	Bereich AN: 0 Mitarbeiter mit Diensten in den 1 Monaten davor ohne den Bereich aus Gruppen, 2 mit dem Bereich aus Gruppen ohne Dienst darin
+info	Bereich AN: 0 Mitarbeiter mit Diensten in den 12 Monaten davor ohne den Bereich aus Gruppen, 0 mit dem Bereich aus Gruppen ohne Dienst darin
+info	Bereich DR: 0 Mitarbeiter mit Diensten in den 12 Monaten davor ohne den Bereich aus Gruppen, 0 mit dem Bereich aus Gruppen ohne Dienst darin
+info	Bereich X: 0 Mitarbeiter mit Diensten in den 1 Monaten davor ohne den Bereich aus Gruppen, 1 mit dem Bereich aus Gruppen ohne Dienst darin
+info	Bereich X: 0 Mitarbeiter mit Diensten in den 1 Monaten davor ohne den Bereich aus Gruppen, 2 mit dem Bereich aus Gruppen ohne Dienst darin
+info	Bereich X: 0 Mitarbeiter mit Diensten in den 1 Monaten davor ohne den Bereich aus Gruppen, 3 mit dem Bereich aus Gruppen ohne Dienst darin
+info	Bereich Y: 0 Mitarbeiter mit Diensten in den 1 Monaten davor ohne den Bereich aus Gruppen, 2 mit dem Bereich aus Gruppen ohne Dienst darin
+info	Bereich Y: 0 Mitarbeiter mit Diensten in den 1 Monaten davor ohne den Bereich aus Gruppen, 3 mit dem Bereich aus Gruppen ohne Dienst darin
+info	Bereich Z: 0 Mitarbeiter mit Diensten in den 1 Monaten davor ohne den Bereich aus Gruppen, 0 mit dem Bereich aus Gruppen ohne Dienst darin
+info	Bereiche aus Diensten (mindestens 10): 0 Bereiche ergänzt, davon für 0 Mitarbeiter ohne Bereich aus Gruppen, die damit übernommen werden
+info	Bereiche aus Diensten (mindestens 3): 0 Bereiche ergänzt, davon für 0 Mitarbeiter ohne Bereich aus Gruppen, die damit übernommen werden
+info	Bereiche aus Diensten (mindestens 3): 1 Bereiche ergänzt, davon für 1 Mitarbeiter ohne Bereich aus Gruppen, die damit übernommen werden
+info	Bereiche aus Gruppen als Reserve: 1 Einschränkungen 'nur von Hand' ergänzt
+info	Bereiche einer Person aus der Historie (ab 3 Diensten): 2 Bereiche aus der Historie, 0 aus Gruppen als Reserve nur von Hand, 1 aus Gruppen weggelassen; 2 Mitarbeiter ohne Bereich mit 3 Diensten behalten die Bereiche aus Gruppen
+info	Bereiche einer Person aus der Historie (ab 3 Diensten, Gruppen als Reserve): 2 Bereiche aus der Historie, 1 aus Gruppen als Reserve nur von Hand, 0 aus Gruppen weggelassen; 2 Mitarbeiter ohne Bereich mit 3 Diensten behalten die Bereiche aus Gruppen
+info	Bereiche nicht mehr gearbeitet (kein Dienst in den letzten 3 Monaten mit Diensten): 0 Mitarbeiter, 0 Paare aus Mitarbeiter und Bereich, 0 Einschränkungen 'nur auf Anfrage' ergänzt; 0 Mitarbeiter mit weniger als 3 Monaten mit Diensten oder Eintritt ab 2026-10-01 nicht bewertet
+info	Bereiche nicht mehr gearbeitet (kein Dienst in den letzten 3 Monaten mit Diensten): 0 Mitarbeiter, 0 Paare aus Mitarbeiter und Bereich, 0 Einschränkungen 'nur auf Anfrage' ergänzt; 0 Mitarbeiter mit weniger als 3 Monaten mit Diensten oder Eintritt ab 2026-12-01 nicht bewertet
+info	Bereiche nicht mehr gearbeitet (kein Dienst in den letzten 3 Monaten mit Diensten): 0 Mitarbeiter, 0 Paare aus Mitarbeiter und Bereich, 0 Einschränkungen 'nur auf Anfrage' ergänzt; 2 Mitarbeiter mit weniger als 3 Monaten mit Diensten oder Eintritt ab 2026-09-01 nicht bewertet
+info	Bereiche nicht mehr gearbeitet (kein Dienst in den letzten 3 Monaten mit Diensten): 0 Mitarbeiter, 0 Paare aus Mitarbeiter und Bereich, 0 Einschränkungen 'nur auf Anfrage' ergänzt; 2 Mitarbeiter mit weniger als 3 Monaten mit Diensten oder Eintritt ab 2026-10-01 nicht bewertet
+info	Bereiche nicht mehr gearbeitet (kein Dienst in den letzten 3 Monaten mit Diensten): 0 Mitarbeiter, 0 Paare aus Mitarbeiter und Bereich, 0 Einschränkungen 'nur auf Anfrage' ergänzt; 3 Mitarbeiter mit weniger als 3 Monaten mit Diensten oder Eintritt ab 2026-09-01 nicht bewertet
+info	Bereiche nicht mehr gearbeitet (kein Dienst in den letzten 3 Monaten mit Diensten): 0 Mitarbeiter, 0 Paare aus Mitarbeiter und Bereich, 0 Einschränkungen 'nur auf Anfrage' ergänzt; 4 Mitarbeiter mit weniger als 3 Monaten mit Diensten oder Eintritt ab 2026-10-01 nicht bewertet
+info	Bereiche nicht mehr gearbeitet (kein Dienst in den letzten 3 Monaten mit Diensten): 0 Mitarbeiter, 0 Paare aus Mitarbeiter und Bereich, 0 Einschränkungen 'nur auf Anfrage' ergänzt; 6 Mitarbeiter mit weniger als 3 Monaten mit Diensten oder Eintritt ab 2026-11-01 nicht bewertet
+info	Dienste auf ignorierten Schichten im 2026-12: 10 Tage, 80.0 Stunden als Abwesenheit 'EXT' übernommen
+check	Gruppe ohne Zuordnung: SP5-Id 10, Kürzel 'G10'
+check	Gruppe ohne Zuordnung: SP5-Id 11, Kürzel 'G11'
+check	Gruppe ohne Zuordnung: SP5-Id 12, Kürzel 'G12'
+check	Gruppe ohne Zuordnung: SP5-Id 2, Kürzel 'G2'
+check	Gruppe ohne Zuordnung: SP5-Id 3, Kürzel 'G3'
+check	Gruppe ohne Zuordnung: SP5-Id 4, Kürzel 'G4'
+check	Gruppe ohne Zuordnung: SP5-Id 5, Kürzel 'G5'
+check	Gruppe ohne Zuordnung: SP5-Id 6, Kürzel 'G6'
+check	Gruppe ohne Zuordnung: SP5-Id 7, Kürzel 'G7'
+check	Gruppe ohne Zuordnung: SP5-Id 8, Kürzel 'G8'
+check	Gruppe ohne Zuordnung: SP5-Id 9, Kürzel 'G9'
+check	Keine Abwesenheitsart als Krankmeldung erkannt ('sickAbsences' in der Zuordnung); in Dispofold unter Stammdaten, Abwesenheitsarten die Art für Krankmeldungen markieren
+check	Keine Feiertage in SP5 (5HOLID); verwendet werden die österreichischen Feiertage
+check	Korrektur E1 firstName übersprungen: nicht korrigierbar
+check	Korrektur demand übersprungen: unbekannte Bereichs-Id
+check	Korrektur für E9 übersprungen: Mitarbeiter nicht exportiert
+info	Korrekturen Version 2: 1 Mitarbeiter ausgeschlossen, Bedarf in 1 Bereichen ersetzt, 1 Bereiche übersprungen
+info	Korrekturen: 2 Mitarbeiter korrigiert, 2 Felder angewendet, 2 Felder übersprungen
+check	Schicht '' nicht zugeordnet: 3 Dienste, 36.0 Stunden in den 1 Monaten davor
+check	Schicht 'M1' nicht zugeordnet: 2 Dienste, 24.0 Stunden in den 1 Monaten davor
+info	Schicht 'X2' ignoriert: 10 Dienste, 80.0 Stunden in den 1 Monaten davor
+check	Schicht 'Z1' nicht zugeordnet: 2 Dienste, 24.0 Stunden in den 1 Monaten davor
+info	Schicht ohne Bereich ignoriert: SP5-Id 10, Kürzel 'S2'
+info	Schicht ohne Bereich ignoriert: SP5-Id 11, Kürzel 'Z0'
+info	Schicht ohne Bereich ignoriert: SP5-Id 12, Kürzel ''
+info	Schicht ohne Bereich ignoriert: SP5-Id 13, Kürzel 'EXT'
+info	Schicht ohne Bereich ignoriert: SP5-Id 3, Kürzel 'R1'
+info	Schicht ohne Bereich ignoriert: SP5-Id 4, Kürzel 'M1'
+info	Schicht ohne Bereich ignoriert: SP5-Id 4, Kürzel 'Q9'
+info	Schicht ohne Bereich ignoriert: SP5-Id 5, Kürzel 'Z1'
+info	Schicht ohne Bereich ignoriert: SP5-Id 7, Kürzel 'T1'
+info	Schicht ohne Bereich ignoriert: SP5-Id 8, Kürzel 'T2'
+info	Schichten aus Diensten (mindestens 10): 2 Einschränkungen 'nur auf Anfrage' ergänzt
+info	Schichten aus Diensten (mindestens 3): 3 Einschränkungen 'nur auf Anfrage' ergänzt
+info	Schichten aus Diensten: 0 Mitarbeiter mit zu kurzer Historie (weniger als 1 Dienste in ihren Bereichen oder Eintritt nach 2026-10-01) nicht bewertet, 0 Paare aus Mitarbeiter und Schicht mit Einschränkung aus SP5 belassen
+info	Schichten aus Diensten: 0 Mitarbeiter mit zu kurzer Historie (weniger als 1 Dienste in ihren Bereichen oder Eintritt nach 2026-12-01) nicht bewertet, 0 Paare aus Mitarbeiter und Schicht mit Einschränkung aus SP5 belassen
+info	Schichten aus Diensten: 0 Mitarbeiter mit zu kurzer Historie (weniger als 10 Dienste in ihren Bereichen oder Eintritt nach 2026-10-01) nicht bewertet, 0 Paare aus Mitarbeiter und Schicht mit Einschränkung aus SP5 belassen
+info	Schichten aus Diensten: 1 Mitarbeiter mit zu kurzer Historie (weniger als 1 Dienste in ihren Bereichen oder Eintritt nach 2026-10-01) nicht bewertet, 0 Paare aus Mitarbeiter und Schicht mit Einschränkung aus SP5 belassen
+info	Schichten aus Diensten: 2 Mitarbeiter mit zu kurzer Historie (weniger als 1 Dienste in ihren Bereichen oder Eintritt nach 2026-09-01) nicht bewertet, 0 Paare aus Mitarbeiter und Schicht mit Einschränkung aus SP5 belassen
+info	Schichten aus Diensten: 3 Mitarbeiter mit zu kurzer Historie (weniger als 1 Dienste in ihren Bereichen oder Eintritt nach 2026-09-01) nicht bewertet, 0 Paare aus Mitarbeiter und Schicht mit Einschränkung aus SP5 belassen
+info	Schichten aus Diensten: 5 Mitarbeiter mit zu kurzer Historie (weniger als 3 Dienste in ihren Bereichen oder Eintritt nach 2026-11-01) nicht bewertet, 0 Paare aus Mitarbeiter und Schicht mit Einschränkung aus SP5 belassen
+info	Schichten im Bereich AN: 0 Mitarbeiter mit keinem Dienst in mindestens einer Schicht des Bereichs in den 1 Monaten davor, 0 Paare aus Mitarbeiter und Schicht
+info	Schichten im Bereich AN: 1 Mitarbeiter mit keinem Dienst in mindestens einer Schicht des Bereichs in den 1 Monaten davor, 1 Paare aus Mitarbeiter und Schicht
+info	Schichten im Bereich AN: 1 Mitarbeiter mit weniger als 3 Diensten in mindestens einer Schicht des Bereichs in den 1 Monaten davor, 3 Paare aus Mitarbeiter und Schicht
+info	Schichten im Bereich AN: 2 Mitarbeiter mit keinem Dienst in mindestens einer Schicht des Bereichs in den 12 Monaten davor, 2 Paare aus Mitarbeiter und Schicht
+info	Schichten im Bereich AN: 2 Mitarbeiter mit weniger als 10 Diensten in mindestens einer Schicht des Bereichs in den 12 Monaten davor, 2 Paare aus Mitarbeiter und Schicht
+info	Schichten im Bereich DR: 0 Mitarbeiter mit keinem Dienst in mindestens einer Schicht des Bereichs in den 12 Monaten davor, 0 Paare aus Mitarbeiter und Schicht
+info	Schichten im Bereich DR: 0 Mitarbeiter mit weniger als 10 Diensten in mindestens einer Schicht des Bereichs in den 12 Monaten davor, 0 Paare aus Mitarbeiter und Schicht
+info	Schichten im Bereich X: 0 Mitarbeiter mit keinem Dienst in mindestens einer Schicht des Bereichs in den 1 Monaten davor, 0 Paare aus Mitarbeiter und Schicht
+info	Schichten im Bereich Y: 0 Mitarbeiter mit keinem Dienst in mindestens einer Schicht des Bereichs in den 1 Monaten davor, 0 Paare aus Mitarbeiter und Schicht
+info	Schichten im Bereich Y: 1 Mitarbeiter mit keinem Dienst in mindestens einer Schicht des Bereichs in den 1 Monaten davor, 1 Paare aus Mitarbeiter und Schicht
+info	Schichten im Bereich Z: 0 Mitarbeiter mit keinem Dienst in mindestens einer Schicht des Bereichs in den 1 Monaten davor, 0 Paare aus Mitarbeiter und Schicht
+info	Schichten ohne Bereich: 0 Schichten, 0 Dienste, 0.0 Stunden in den 1 Monaten davor
+info	Schichten ohne Bereich: 0 Schichten, 0 Dienste, 0.0 Stunden in den 12 Monaten davor
+info	Schichten ohne Bereich: 1 Schichten, 10 Dienste, 80.0 Stunden in den 1 Monaten davor
+info	Schichten ohne Bereich: 3 Schichten, 7 Dienste, 84.0 Stunden in den 1 Monaten davor
+info	Schichtmix aus der Historie: 0 Mitarbeiter mit Mix, 2 mit weniger als 1 Diensten in den 1 Monaten davor ohne Mix
+info	Schichtmix aus der Historie: 0 Mitarbeiter mit Mix, 3 mit weniger als 1 Diensten in den 1 Monaten davor ohne Mix
+info	Schichtmix aus der Historie: 2 Mitarbeiter mit Mix, 0 mit weniger als 1 Diensten in den 1 Monaten davor ohne Mix
+info	Schichtmix aus der Historie: 3 Mitarbeiter mit Mix, 1 mit weniger als 1 Diensten in den 1 Monaten davor ohne Mix
+info	Schichtmix aus der Historie: 4 Mitarbeiter mit Mix, 0 mit weniger als 1 Diensten in den 12 Monaten davor ohne Mix
+info	Schichtmix aus der Historie: 4 Mitarbeiter mit Mix, 0 mit weniger als 10 Diensten in den 12 Monaten davor ohne Mix
+info	Schichtmix aus der Historie: 6 Mitarbeiter mit Mix, 0 mit weniger als 1 Diensten in den 1 Monaten davor ohne Mix
+info	Stundenkonto und offene Ersatzruhetage werden aus SP5 nicht übernommen (0)
+check	Tabelle 5ABSEN fehlt, wird als leer behandelt
+check	Tabelle 5HOLID fehlt, wird als leer behandelt
+check	Tabelle 5RESTR fehlt, wird als leer behandelt
+check	Tabelle 5SHDEM fehlt, wird als leer behandelt
+check	Tabelle 5SPDEM fehlt, wird als leer behandelt
+check	Tabelle 5SPSHI fehlt, wird als leer behandelt
+info	Verworfene Dienste 2026-01-01..2026-12-31, Mitarbeiter nicht übernommen: 0 Dienste, 0.0 Stunden auf übernommenen Schichten (im Bedarf gezählt außer ausgeschlossene Gruppe), dazu 0 Dienste, 0.0 Stunden auf Schichten, die nicht übernommen werden
+info	Verworfene Dienste 2026-01-01..2026-12-31, Schicht ausgeblendet (HIDE): 0 Dienste, 0.0 Stunden
+info	Verworfene Dienste 2026-01-01..2026-12-31, Schicht ignoriert (ignoreShifts): 0 Dienste, 0.0 Stunden
+info	Verworfene Dienste 2026-01-01..2026-12-31, Schicht länger als 12 Stunden oder ohne Dienstzeit: 0 Dienste, 0.0 Stunden
+info	Verworfene Dienste 2026-01-01..2026-12-31, Schicht nicht zugeordnet: 0 Dienste, 0.0 Stunden
+info	Verworfene Dienste 2026-01-01..2026-12-31, sonstige: 0 Dienste, 0.0 Stunden (0 ohne Schicht in 5SHIFT, 0 an Tagen mit ganztägiger Abwesenheit, 0 neben einem anderen Eintrag desselben Tags)
+info	Verworfene Dienste 2026-01-01..2026-12-31: zusammen 0 Dienste übernommener Mitarbeiter auf Schichten, die nicht übernommen werden (wie die Warnung '... Dienste 2026-01-01..2026-12-31 mit nicht zugeordneter Schicht ignoriert')
+info	Verworfene Dienste 2026-03-01..2027-02-28, Mitarbeiter nicht übernommen: 0 Dienste, 0.0 Stunden auf übernommenen Schichten (im Bedarf gezählt außer ausgeschlossene Gruppe), dazu 0 Dienste, 0.0 Stunden auf Schichten, die nicht übernommen werden
+info	Verworfene Dienste 2026-03-01..2027-02-28, Schicht ausgeblendet (HIDE): 0 Dienste, 0.0 Stunden
+info	Verworfene Dienste 2026-03-01..2027-02-28, Schicht ignoriert (ignoreShifts): 0 Dienste, 0.0 Stunden
+info	Verworfene Dienste 2026-03-01..2027-02-28, Schicht länger als 12 Stunden oder ohne Dienstzeit: 0 Dienste, 0.0 Stunden
+info	Verworfene Dienste 2026-03-01..2027-02-28, Schicht nicht zugeordnet: 0 Dienste, 0.0 Stunden
+info	Verworfene Dienste 2026-03-01..2027-02-28, sonstige: 0 Dienste, 0.0 Stunden (0 ohne Schicht in 5SHIFT, 0 an Tagen mit ganztägiger Abwesenheit, 0 neben einem anderen Eintrag desselben Tags)
+info	Verworfene Dienste 2026-03-01..2027-02-28: zusammen 0 Dienste übernommener Mitarbeiter auf Schichten, die nicht übernommen werden (wie die Warnung '... Dienste 2026-03-01..2027-02-28 mit nicht zugeordneter Schicht ignoriert')
+info	Verworfene Dienste 2026-11-01..2026-11-30, Mitarbeiter nicht übernommen: 0 Dienste, 0.0 Stunden auf übernommenen Schichten (im Bedarf gezählt außer ausgeschlossene Gruppe), dazu 0 Dienste, 0.0 Stunden auf Schichten, die nicht übernommen werden
+info	Verworfene Dienste 2026-11-01..2026-11-30, Schicht ausgeblendet (HIDE): 0 Dienste, 0.0 Stunden
+info	Verworfene Dienste 2026-11-01..2026-11-30, Schicht ignoriert (ignoreShifts): 0 Dienste, 0.0 Stunden
+info	Verworfene Dienste 2026-11-01..2026-11-30, Schicht länger als 12 Stunden oder ohne Dienstzeit: 0 Dienste, 0.0 Stunden
+info	Verworfene Dienste 2026-11-01..2026-11-30, Schicht nicht zugeordnet: 0 Dienste, 0.0 Stunden
+info	Verworfene Dienste 2026-11-01..2026-11-30, sonstige: 0 Dienste, 0.0 Stunden (0 ohne Schicht in 5SHIFT, 0 an Tagen mit ganztägiger Abwesenheit, 0 neben einem anderen Eintrag desselben Tags)
+info	Verworfene Dienste 2026-11-01..2026-11-30: zusammen 0 Dienste übernommener Mitarbeiter auf Schichten, die nicht übernommen werden (wie die Warnung '... Dienste 2026-11-01..2026-11-30 mit nicht zugeordneter Schicht ignoriert')
+info	Verworfene Dienste 2026-12-01..2026-12-31, Mitarbeiter nicht übernommen: 0 Dienste, 0.0 Stunden auf übernommenen Schichten (im Bedarf gezählt außer ausgeschlossene Gruppe), dazu 0 Dienste, 0.0 Stunden auf Schichten, die nicht übernommen werden
+info	Verworfene Dienste 2026-12-01..2026-12-31, Schicht ausgeblendet (HIDE): 0 Dienste, 0.0 Stunden
+info	Verworfene Dienste 2026-12-01..2026-12-31, Schicht ignoriert (ignoreShifts): 0 Dienste, 0.0 Stunden
+info	Verworfene Dienste 2026-12-01..2026-12-31, Schicht ignoriert (ignoreShifts): 10 Dienste, 80.0 Stunden
+info	Verworfene Dienste 2026-12-01..2026-12-31, Schicht länger als 12 Stunden oder ohne Dienstzeit: 0 Dienste, 0.0 Stunden
+info	Verworfene Dienste 2026-12-01..2026-12-31, Schicht nicht zugeordnet: 0 Dienste, 0.0 Stunden
+info	Verworfene Dienste 2026-12-01..2026-12-31, sonstige: 0 Dienste, 0.0 Stunden (0 ohne Schicht in 5SHIFT, 0 an Tagen mit ganztägiger Abwesenheit, 0 neben einem anderen Eintrag desselben Tags)
+info	Verworfene Dienste 2026-12-01..2026-12-31: zusammen 0 Dienste übernommener Mitarbeiter auf Schichten, die nicht übernommen werden (wie die Warnung '... Dienste 2026-12-01..2026-12-31 mit nicht zugeordneter Schicht ignoriert')
+info	Verworfene Dienste 2026-12-01..2026-12-31: zusammen 10 Dienste übernommener Mitarbeiter auf Schichten, die nicht übernommen werden (wie die Warnung '... Dienste 2026-12-01..2026-12-31 mit nicht zugeordneter Schicht ignoriert')
+info	Verworfene Dienste 2027-01-01..2027-01-31, Mitarbeiter nicht übernommen: 6 Dienste, 72.0 Stunden auf übernommenen Schichten (im Bedarf gezählt außer ausgeschlossene Gruppe), dazu 33 Dienste, 396.0 Stunden auf Schichten, die nicht übernommen werden
+info	Verworfene Dienste 2027-01-01..2027-01-31, Schicht ausgeblendet (HIDE): 0 Dienste, 0.0 Stunden
+info	Verworfene Dienste 2027-01-01..2027-01-31, Schicht ignoriert (ignoreShifts): 0 Dienste, 0.0 Stunden
+info	Verworfene Dienste 2027-01-01..2027-01-31, Schicht länger als 12 Stunden oder ohne Dienstzeit: 0 Dienste, 0.0 Stunden
+info	Verworfene Dienste 2027-01-01..2027-01-31, Schicht nicht zugeordnet: 7 Dienste, 84.0 Stunden
+info	Verworfene Dienste 2027-01-01..2027-01-31, sonstige: 1 Dienste, 12.0 Stunden (0 ohne Schicht in 5SHIFT, 0 an Tagen mit ganztägiger Abwesenheit, 1 neben einem anderen Eintrag desselben Tags)
+info	Verworfene Dienste 2027-01-01..2027-01-31: zusammen 8 Dienste übernommener Mitarbeiter auf Schichten, die nicht übernommen werden (wie die Warnung '... Dienste 2027-01-01..2027-01-31 mit nicht zugeordneter Schicht ignoriert')
+info	Wochenstunden nach CALCBASE: 0 (Tag) 0, 1 (Woche) 2, 2 (Monat) 0, 3 (gesamt) 0; HRSWEEK weicht bei 0 davon ab
+info	Wochenstunden nach CALCBASE: 0 (Tag) 0, 1 (Woche) 3, 2 (Monat) 0, 3 (gesamt) 0; HRSWEEK weicht bei 0 davon ab
+info	Wochenstunden nach CALCBASE: 0 (Tag) 0, 1 (Woche) 4, 2 (Monat) 0, 3 (gesamt) 0; HRSWEEK weicht bei 0 davon ab
+info	Wochenstunden nach CALCBASE: 0 (Tag) 0, 1 (Woche) 6, 2 (Monat) 0, 3 (gesamt) 0; HRSWEEK weicht bei 0 davon ab
+info	Wochenstunden nach CALCBASE: 0 (Tag) 1, 1 (Woche) 1, 2 (Monat) 0, 3 (gesamt) 0; HRSWEEK weicht bei 1 davon ab
