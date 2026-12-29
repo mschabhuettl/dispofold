@@ -513,7 +513,7 @@ jobs:
       - name: Self-test of the installed deb (window, backup, fresh folder)
         run: |
           SUDO=$(command -v sudo || true)
-          $SUDO apt-get install -y -qq ./desktop-out/Dispofold-0.0.0-linux-amd64.deb
+          $SUDO apt-get install -y -qq imagemagick ./desktop-out/Dispofold-0.0.0-linux-amd64.deb
           EXPECT_EDITION=installer scripts/desktop/selftest-package.sh /usr/bin/dispofold "$RUNNER_TEMP/deb-selftest"
       - name: Self-test of the rpm in a Fedora container (installed with dnf, window, backup, fresh folder)
         run: scripts/desktop/test-rpm.sh desktop-out/Dispofold-0.0.0-linux-x86_64.rpm "$RUNNER_TEMP/rpm-selftest"
