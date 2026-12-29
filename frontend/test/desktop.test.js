@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mayInstall, programStillRuns, quitHasEnded, waitForRestart } from '../src/lib/desktop.js';
+import { installAndRestart, mayInstall, programStillRuns, quitHasEnded, waitForRestart } from '../src/lib/desktop.js';
 import { ApiError } from '../src/lib/api.js';
 
 /** Fake clock and health answers: each poll advances the clock by one second. */
@@ -106,4 +106,17 @@ test('quit with a lost answer: the end page only when the program stops answerin
   let calls = 0;
   assert.equal(await programStillRuns(async () => { calls++; return json; }, { wait: noWait, tries: 4 }), true);
   assert.equal(calls, 4);
+});
+
+test('install: an answer lost on the way goes to the restart page like a real one, any other failure stays on the page', async () => {
+  const install = async (action) => {
+    const steps = [];
+    const failed = await installAndRestart(action, () => steps.push('stop'), () => steps.push('restart')).catch((e) => e);
+    return { steps, failed };
+  };
+  assert.deepEqual(await install(async () => null), { steps: ['stop', 'restart'], failed: undefined });
+  assert.deepEqual(await install(async () => { throw new ApiError(502, 'x', 'desktop.requestLost', {}); }),
+    { steps: ['stop', 'restart'], failed: undefined });
+  const refused = new ApiError(400, 'x', 'desktop.update.sourceUnreachable', {});
+  assert.deepEqual(await install(async () => { throw refused; }), { steps: [], failed: refused });
 });

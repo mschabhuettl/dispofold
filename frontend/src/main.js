@@ -3,7 +3,7 @@ import { createApi } from './lib/api.js';
 import { datasetCache as createDatasetCache } from './lib/dataset-cache.js';
 import { withEffectiveRestrictions } from './lib/area-states.js';
 import { addMonths, monthLabel } from './lib/dates.js';
-import { mayInstall, programStillRuns, quitHasEnded, restartAndReload, frontEndMode, showPage } from './lib/desktop.js';
+import { installAndRestart, mayInstall, programStillRuns, quitHasEnded, frontEndMode, showPage } from './lib/desktop.js';
 import { guarded, h, toast } from './lib/dom.js';
 import { EXTRA_PAGES, guideHref, SECTIONS } from './lib/guide.js';
 import { logOut } from './lib/logout.js';
@@ -479,9 +479,7 @@ async function checkForUpdate(info) {
  */
 async function installUpdate() {
   if (!mayLeave() || !await mayInstall(api)) return;
-  await api.desktopInstall();
-  stopView();
-  restartAndReload();
+  await installAndRestart(() => api.desktopInstall(), stopView);
 }
 
 applyTexts();

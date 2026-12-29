@@ -100,3 +100,18 @@ export async function restartAndReload() {
   const ok = await waitForRestart();
   if (!ok) box.append(h('p.alert.alert-error', { role: 'alert' }, t('desktop.restart.timeout')));
 }
+
+/**
+ * Installs an update, then stops the page (stop) and shows the restart page. So also when the answer was lost on the way
+ * (desktop.requestLost): the program may be restarting already, and if the request never arrived the page loads again
+ * as it was. Any other failure is thrown and the page stays.
+ */
+export async function installAndRestart(action, stop, restart = restartAndReload) {
+  try {
+    await action();
+  } catch (e) {
+    if (e.code !== 'desktop.requestLost') throw e;
+  }
+  stop();
+  restart();
+}

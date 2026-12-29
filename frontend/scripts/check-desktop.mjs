@@ -103,6 +103,28 @@ try {
   await page.locator('.settings').waitFor({ timeout: 30000 });
   check('reloaded with the new version', (await page.locator('.settings p').first().textContent()).includes('1.3.0'));
 
+  // the answer to the install is lost on the way (the program restarts while it answers): the restart page all the same
+  for (const from of ['the Updates page', 'the notice']) {
+    const lostBase = await startServer({ MOCK_DESKTOP: '1', MOCK_FRONTEND: 'window', MOCK_UPDATE_SOURCE: 'https://updates.example.invalid/dispofold' });
+    const lost = await browser.newPage({ locale: 'de-DE' });
+    lost.on('dialog', (d) => d.accept());
+    await lost.route('**/api/desktop/update/install', async (r) => {
+      await r.fetch();
+      await r.fulfill({ status: 502, contentType: 'application/json', body: '{"code":"desktop.requestLost","params":{}}' });
+    });
+    await lost.goto(`${lostBase}/#/${from === 'the notice' ? 'plan' : 'einstellungen'}`);
+    if (from === 'the notice') {
+      await lost.locator('#banner:not([hidden])').getByRole('button', { name: 'Was ist neu?' }).click();
+      await lost.locator('dialog.release-dialog').getByRole('button', { name: 'Jetzt installieren' }).click();
+    } else {
+      await lost.getByRole('button', { name: 'Jetzt suchen' }).click();
+      await lost.getByRole('button', { name: 'Update installieren' }).click();
+    }
+    check(`install from ${from}, answer lost: the restart page`, await lost.getByRole('heading', { name: 'Dispofold startet neu' })
+      .waitFor({ timeout: 5000 }).then(() => true, () => false));
+    await lost.close();
+  }
+
   // 5. quit: closing state, no restart page
   await page.click('#quit');
   await page.getByText('Dispofold wird beendet').waitFor();
