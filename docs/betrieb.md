@@ -260,9 +260,11 @@ nie von allein.
    unter `volumes:` den Eintrag `dispofold-tmp:`. Ohne das Volume lehnt das Programm jede Sicherung mit
    `backup.noTempDir` und dem Pfad ab; alles andere läuft.
 4. `docker compose up -d` (in Portainer: den Stack neu bereitstellen). Das Backend spielt Datenbankänderungen beim
-   Start selbst ein. Scheitert dabei eine davon und lässt sie sich auch nicht zurücknehmen (etwa weil die Datenbank
-   währenddessen nicht mehr antwortet), kann sie halb eingespielt bleiben: dann die Sicherung aus Schritt 1
-   einspielen (siehe unten, Zurück auf die vorige Version).
+   Start selbst ein. Scheitert dabei eine davon, wird sie zurückgenommen, und das Backend startet nicht. Scheitert
+   auch das Zurücknehmen (etwa weil die Datenbank währenddessen nicht mehr antwortet), blieb auf PostgreSQL in der
+   Messung nichts von ihr stehen; seit 0.71.0 schließt das Backend die Verbindung dann, statt noch etwas zu
+   bestätigen. Änderungen, die davor schon fertig eingespielt waren, bleiben. Die Ursache steht im Protokoll; lässt sie
+   sich nicht beheben, die Sicherung aus Schritt 1 einspielen (siehe unten, Zurück auf die vorige Version).
 5. Prüfen: `docker compose ps` zeigt alle Dienste „healthy“, `docker compose logs backend` enthält die Zeile
    `dispofold-backend <neue Version> on JVM ... started` und keine Zeile mit `ERROR` (siehe
    [Protokolle](#protokolle)). Dann anmelden und einen Monat öffnen.
