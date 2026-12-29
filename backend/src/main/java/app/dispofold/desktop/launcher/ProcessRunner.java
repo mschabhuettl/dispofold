@@ -48,9 +48,14 @@ final class ProcessRunner implements AppRunner {
 
     /** The app writes its log to {@code file} itself and rotates it by size: {@code file}, {@code file.1} to {@code file.4}. */
     static List<String> logProperties(Path file) {
+        return logProperties(file, LOG_MAX_SIZE);
+    }
+
+    /** The same with another limit in size: the test that shows the rotation with a small one. */
+    static List<String> logProperties(Path file, String maxSize) {
         return List.of("-Dquarkus.log.console.enable=false", "-Dquarkus.log.file.enable=true",
                 "-Dquarkus.log.file.path=" + file.toAbsolutePath(),
-                "-Dquarkus.log.file.rotation.max-file-size=" + LOG_MAX_SIZE,
+                "-Dquarkus.log.file.rotation.max-file-size=" + maxSize,
                 "-Dquarkus.log.file.rotation.max-backup-index=" + LOG_KEPT,
                 // a start does not push the log of a crash out: only the size rotates
                 "-Dquarkus.log.file.rotation.rotate-on-boot=false");
