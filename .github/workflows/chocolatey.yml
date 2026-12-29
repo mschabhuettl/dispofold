@@ -121,6 +121,8 @@ jobs:
           $r = Get-Content -Raw "$env:RUNNER_TEMP\st\result.json" -ErrorAction SilentlyContinue | ConvertFrom-Json
           $r.steps | ForEach-Object { "  $($_.ok) $($_.name) $($_.ms) ms $($_.detail)" }
           if ($p.ExitCode -ne 0 -or -not $r.ok) { throw "self-test exit code $($p.ExitCode)" }
+          $e = ($r.steps | Where-Object name -eq 'edition').detail
+          if (-not $e -or -not $e.StartsWith('packageManager ')) { throw "edition: [$e]" }
           $u = $r.steps | Where-Object name -eq 'update question'
           if ($u.detail -ne 'package manager: not asked (choco upgrade dispofold)') { throw "update question: $($u.detail)" }
       - name: choco uninstall, what is left
