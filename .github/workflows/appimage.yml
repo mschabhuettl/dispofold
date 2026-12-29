@@ -236,9 +236,13 @@ jobs:
           path: |
             selftest/selftest.json
             selftest/selftest.log
+            selftest/selftest-fresh.log
+            selftest/fresh/selftest.json
             selftest/window-*.png
             selftest-gles/selftest.json
             selftest-gles/selftest.log
+            selftest-gles/selftest-fresh.log
+            selftest-gles/fresh/selftest.json
             selftest-gles/window-*.png
           if-no-files-found: ignore
           retention-days: 3

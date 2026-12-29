@@ -291,6 +291,8 @@ jobs:
           path: |
             ~/snap-selftest/selftest.json
             ~/snap-selftest/selftest.log
+            ~/snap-selftest/selftest-fresh.log
+            ~/snap-selftest/fresh/selftest.json
             ~/snap-selftest/window-*.png
             ~/snap-second/
             ~/snap-revert/*.json

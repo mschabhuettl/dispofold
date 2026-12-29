@@ -510,8 +510,32 @@ jobs:
           SUDO=$(command -v sudo || true)
           $SUDO apt-get install -y -qq jq curl unzip rsync
           DISPOFOLD_E2E_DEB="$PWD/desktop-out/Dispofold-0.0.0-linux-amd64.deb" backend/src/test/desktop/e2e.sh
+      - name: Self-test of the installed deb (window, backup, fresh folder)
+        run: |
+          SUDO=$(command -v sudo || true)
+          $SUDO apt-get install -y -qq ./desktop-out/Dispofold-0.0.0-linux-amd64.deb
+          EXPECT_EDITION=installer scripts/desktop/selftest-package.sh /usr/bin/dispofold "$RUNNER_TEMP/deb-selftest"
       - name: Self-test of the rpm in a Fedora container (installed with dnf, window, backup, fresh folder)
         run: scripts/desktop/test-rpm.sh desktop-out/Dispofold-0.0.0-linux-x86_64.rpm "$RUNNER_TEMP/rpm-selftest"
+      - name: Results of the deb and the rpm
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: linux-amd64-selftest
+          path: |
+            ${{ runner.temp }}/deb-selftest/selftest.json
+            ${{ runner.temp }}/deb-selftest/selftest.log
+            ${{ runner.temp }}/deb-selftest/selftest-fresh.log
+            ${{ runner.temp }}/deb-selftest/fresh/selftest.json
+            ${{ runner.temp }}/deb-selftest/window-*.png
+            ${{ runner.temp }}/rpm-selftest/selftest/selftest.json
+            ${{ runner.temp }}/rpm-selftest/selftest/selftest.log
+            ${{ runner.temp }}/rpm-selftest/selftest/selftest-fresh.log
+            ${{ runner.temp }}/rpm-selftest/selftest/fresh/selftest.json
+            ${{ runner.temp }}/rpm-selftest/selftest/window-*.png
+          if-no-files-found: warn
+          retention-days: 7
+          overwrite: true # a rerun replaces it
       - name: Extract the deb
         run: mkdir -p st && dpkg-deb -x desktop-out/Dispofold-0.0.0-linux-amd64.deb st/root
       - name: No test-only plugin in the package
@@ -596,6 +620,7 @@ jobs:
             windows-out/Dispofold-0.0.0-windows-setup.exe
             windows-out/Dispofold-0.0.0-windows-portable.zip
           retention-days: 1
+          overwrite: true # a rerun replaces it
 
   windows-test:
     if: vars.WINDOWS_TEST == 'true'
@@ -1018,6 +1043,7 @@ jobs:
           path: parallel
           if-no-files-found: ignore
           retention-days: 7
+          overwrite: true # a rerun replaces it
       - name: Removed; U keeps the data, V removes them with the package
         timeout-minutes: 5
         shell: pwsh
@@ -1065,6 +1091,7 @@ jobs:
           path: wack
           if-no-files-found: ignore
           retention-days: 7
+          overwrite: true # a rerun replaces it
 
   stale-windows:
     # Two browser windows of one planner on the real backend: the old one is refused by every guarded action.

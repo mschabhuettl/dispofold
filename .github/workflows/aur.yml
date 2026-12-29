@@ -48,3 +48,4 @@ jobs:
           name: aur-${{ matrix.arch }}
           path: ${{ runner.temp }}/aur
           if-no-files-found: ignore
+          overwrite: true # a rerun replaces it

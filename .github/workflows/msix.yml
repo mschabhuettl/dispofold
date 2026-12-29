@@ -72,3 +72,4 @@ jobs:
           name: Dispofold-${{ env.VERSION }}-windows-x64-msix
           path: store/Dispofold-${{ env.VERSION }}-windows-x64.msix
           retention-days: 30
+          overwrite: true # a rerun replaces it
