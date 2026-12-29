@@ -2,6 +2,7 @@ package app.dispofold.backup;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
@@ -14,9 +15,12 @@ import java.nio.file.Path;
 import java.sql.Connection;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 
@@ -34,14 +38,16 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
+import app.dispofold.model.HistoryEntry;
 import app.dispofold.store.Store;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 
 /**
- * The prepared full backup for a demonstration (docs/rundgang.md): the demo data with December 2026 planned and
- * closed and January 2027 open. Made here with the real solver, restored over an empty database and checked;
+ * The prepared full backup for a demonstration (docs/rundgang.md): the demo data with October, November and December
+ * 2026 planned and closed in this order and January 2027 open, so that the hours account runs over closed months of
+ * one half-year. Made here with the real solver, restored over an empty database and checked;
  * {@code -Ddemo.backup.out=<file>} also writes it (scripts/demo/make-demo-backup.sh).
  */
 @QuarkusTest
@@ -50,9 +56,11 @@ class DemoBackupTest {
 
     /** The password of the prepared backup: invented data only, so docs/rundgang.md names it. */
     static final String PASSWORD = "Demodaten zum Zeigen";
-    static final String CLOSED = "2026-12";
+    /** In the order they are closed; the account before the first one is the imported one of September. */
+    static final List<String> CLOSED = List.of("2026-10", "2026-11", "2026-12");
+    static final String LAST = CLOSED.getLast();
     static final String OPEN = "2027-01";
-    /** The same seed, data and number of moves give the same plan on any machine; about 15 seconds. */
+    /** The same seed, data and number of moves give the same plan on any machine; about 15 seconds a month. */
     static final long MOVES = 50_000;
 
     @Inject
@@ -80,7 +88,7 @@ class DemoBackupTest {
 
     @AfterEach
     void leaveAsFound() throws Exception {
-        await().atMost(Duration.ofMinutes(1)).until(() -> !solving());
+        await().atMost(Duration.ofMinutes(1)).until(() -> CLOSED.stream().noneMatch(DemoBackupTest::solving));
         RestoreTest.restore(initial, "the data of other tests").then().statusCode(200);
         // every restore keeps the data it replaces; these are the test's own
         try (Stream<Path> s = Files.list(autoDir.orElseThrow())) {
@@ -91,91 +99,143 @@ class DemoBackupTest {
     }
 
     @Test
-    void theDemoBackupShowsAClosedDecemberAndAnOpenJanuary() throws Exception {
-        given().contentType(ContentType.JSON).body(withDecember().toString()).post("/api/import/dataset").then()
-                .statusCode(200);
-        given().contentType(ContentType.JSON).body(Map.of("seed", 1, "moveLimit", MOVES))
-                .post("/api/plans/" + CLOSED + "/solve").then().statusCode(202);
-        await().atMost(Duration.ofMinutes(10)).pollInterval(Duration.ofSeconds(1)).until(() -> !solving());
-        given().get("/api/plans/" + CLOSED + "/analysis").then().statusCode(200).body("hardViolations", is(0))
-                .body("gaps", empty());
-        given().post("/api/plans/" + CLOSED + "/finalize").then().statusCode(200);
+    void theDemoBackupCarriesTheHoursAccountOverTheClosedMonths() throws Exception {
+        JsonNode demo = withClosedMonths();
+        given().contentType(ContentType.JSON).body(demo.toString()).post("/api/import/dataset").then().statusCode(200);
+        for (String month : CLOSED) {
+            given().contentType(ContentType.JSON).body(Map.of("seed", 1, "moveLimit", MOVES))
+                    .post("/api/plans/" + month + "/solve").then().statusCode(202);
+            await().atMost(Duration.ofMinutes(10)).pollInterval(Duration.ofSeconds(1)).until(() -> !solving(month));
+            given().get("/api/plans/" + month + "/analysis").then().statusCode(200).body("hardViolations", is(0))
+                    .body("gaps", empty());
+            given().post("/api/plans/" + month + "/finalize").then().statusCode(200);
+        }
         byte[] file = backup(PASSWORD);
 
         RestoreTest.restore(emptyBackup(), PASSWORD).then().statusCode(200);
         given().get("/api/months").then().statusCode(200).body("", empty());
         RestoreTest.restore(file, PASSWORD).then().statusCode(200);
 
-        given().get("/api/plans/" + CLOSED).then().statusCode(200).body("plan.status", equalTo("CLOSED"))
-                .body("plan.assignments", not(empty()));
+        for (String month : CLOSED) {
+            given().get("/api/plans/" + month).then().statusCode(200).body("plan.status", equalTo("CLOSED"))
+                    .body("plan.assignments", not(empty())).body("stale", is(false));
+        }
         given().get("/api/plans/" + OPEN).then().statusCode(200).body("plan.status", equalTo("EMPTY"));
-        // the figures of December come from its closed plan, and January settles the hours accounts it ended with
-        Map<String, Double> accounts = new HashMap<>();
-        store.history().forEach(e -> {
-            assertThat(e.month()).isEqualTo(CLOSED);
-            accounts.put(e.personId(), e.hoursAccountAfter());
+
+        // each closed month starts with the account the one before ended with, the first one with the imported one
+        Map<String, Double> before = new HashMap<>();
+        demo.path("people").forEach(p -> before.put(p.path("id").asText(), p.path("hoursAccount").asDouble()));
+        String imported = YearMonth.parse(CLOSED.getFirst()).minusMonths(1).toString();
+        demo.path("history").forEach(h -> {
+            if (imported.equals(h.path("month").asText())) {
+                before.put(h.path("personId").asText(), h.path("hoursAccountAfter").asDouble());
+            }
         });
-        assertThat(accounts).hasSize(150);
-        Map<String, Double> settled = new HashMap<>();
-        mapper.readTree(given().get("/api/plans/" + OPEN + "/analysis").then().statusCode(200).extract().asString())
-                .path("people")
-                .forEach(p -> settled.put(p.path("personId").asText(), p.path("periodBalance").asDouble()));
-        assertThat(settled).containsExactlyInAnyOrderEntriesOf(accounts);
+        for (String month : CLOSED) {
+            Map<String, Double> after = accountsAfter(month);
+            assertThat(after).hasSize(150);
+            assertThat(after).as("%s changes the accounts", month).isNotEqualTo(before);
+            for (JsonNode p : people(month)) {
+                String id = p.path("personId").asText();
+                assertThat(p.path("accountBefore").asDouble()).as("%s before %s", id, month).isEqualTo(before.get(id));
+                // docs/regeln.md: before + planned + credited - target - charged, each rounded to a tenth here
+                assertThat(after.get(id)).as("%s after %s", id, month)
+                        .isCloseTo(before.get(id) + p.path("plannedHours").asDouble() + p.path("creditedHours").asDouble()
+                                - p.path("targetHours").asDouble() - p.path("chargedHours").asDouble(), within(0.3));
+            }
+            before.clear();
+            before.putAll(after);
+        }
+        // January begins the next half-year: the account of December is settled and the month starts at 0
+        for (JsonNode p : people(OPEN)) {
+            String id = p.path("personId").asText();
+            assertThat(p.path("periodBalance").asDouble()).as("%s settled", id).isEqualTo(before.get(id));
+            assertThat(p.path("accountBefore").asDouble()).as("%s before January", id).isZero();
+        }
 
         String out = System.getProperty("demo.backup.out");
         if (out != null) {
             Files.write(Path.of(out), file);
         }
-        // December opens again, as the demonstration shows it
-        given().post("/api/plans/" + CLOSED + "/reopen").then().statusCode(200).body("plan.status", not("CLOSED"));
-        assertThat(store.history()).isEmpty();
+        // the months open again from the last one, as the demonstration shows it
+        given().post("/api/plans/" + CLOSED.get(CLOSED.size() - 2) + "/reopen").then().statusCode(409)
+                .body("code", equalTo("plan.nextClosed"));
+        given().post("/api/plans/" + LAST + "/reopen").then().statusCode(200).body("plan.status", not("CLOSED"));
+        assertThat(accountsAfter(LAST)).isEmpty();
+        assertThat(accountsAfter(CLOSED.get(CLOSED.size() - 2))).hasSize(150);
+    }
+
+    /** The accounts a closed month wrote into the history. */
+    private Map<String, Double> accountsAfter(String month) {
+        Map<String, Double> accounts = new HashMap<>();
+        store.history().stream().filter(e -> month.equals(e.month())).forEach(e -> {
+            assertThat(e.source()).isEqualTo(HistoryEntry.PLAN);
+            accounts.put(e.personId(), e.hoursAccountAfter());
+        });
+        return accounts;
+    }
+
+    private JsonNode people(String month) throws Exception {
+        JsonNode people = mapper.readTree(given().get("/api/plans/" + month + "/analysis").then().statusCode(200)
+                .extract().asString()).path("people");
+        assertThat(people).hasSize(150);
+        return people;
     }
 
     /**
-     * The built-in demo data with inputs for December: those of January mirrored within the month (both have 31
-     * days), so that the two months do not look alike and leave goes on over New Year. The imported figures of
-     * December are left out: they would win over those of the closed plan.
+     * The built-in demo data with inputs for the closed months: each has those of the month after it mirrored at the
+     * end of the month, so that neighbouring months do not look alike and leave goes on over the end of the month. The
+     * imported figures of these months are left out: they would win over those of the closed plans.
      */
-    private JsonNode withDecember() throws Exception {
+    private JsonNode withClosedMonths() throws Exception {
         ObjectNode demo;
         try (InputStream in = getClass().getResourceAsStream("/demo/demo-dataset-2027-01.synthetic.json")) {
             demo = (ObjectNode) mapper.readTree(in);
         }
         ArrayNode history = mapper.createArrayNode();
         demo.path("history").forEach(h -> {
-            if (!CLOSED.equals(h.path("month").asText())) {
+            if (!CLOSED.contains(h.path("month").asText())) {
                 history.add(h);
             }
         });
         demo.set("history", history);
         Map<String, String> entry = new HashMap<>();
         demo.path("people").forEach(p -> entry.put(p.path("id").asText(), p.path("entryDate").asText("")));
-        JsonNode january = demo.path("periods").path(0);
-        assertThat(january.path("month").asText()).isEqualTo(OPEN);
-        UnaryOperator<LocalDate> mirrored = d -> LocalDate.of(2026, 12, 32 - d.getDayOfMonth());
-        ObjectNode december = mapper.createObjectNode().put("month", CLOSED);
-        december.set("absences", moved(january.path("absences"), mirrored, entry));
-        december.set("wishes", moved(january.path("wishes"), mirrored, entry));
-        december.putArray("fixed");
-        december.set("previousDuties", moved(january.path("previousDuties"), d -> d.minusDays(31), entry));
-        ((ArrayNode) demo.path("periods")).insert(0, december);
+        ArrayNode periods = (ArrayNode) demo.path("periods");
+        assertThat(periods.path(0).path("month").asText()).isEqualTo(OPEN);
+        for (String closed : CLOSED.reversed()) {
+            YearMonth month = YearMonth.parse(closed);
+            JsonNode next = periods.path(0);
+            assertThat(next.path("month").asText()).isEqualTo(month.plusMonths(1).toString());
+            // the 1st of the next month becomes the last day of this one; its 31st is before a month of 30 days
+            UnaryOperator<LocalDate> mirrored = d -> month.atEndOfMonth().minusDays(d.getDayOfMonth() - 1);
+            Predicate<LocalDate> inMonth = d -> YearMonth.from(d).equals(month);
+            ObjectNode period = mapper.createObjectNode().put("month", closed);
+            period.set("absences", moved(next.path("absences"), mirrored, inMonth, entry));
+            period.set("wishes", moved(next.path("wishes"), mirrored, inMonth, entry));
+            period.putArray("fixed");
+            period.set("previousDuties",
+                    moved(next.path("previousDuties"), d -> d.minusDays(month.lengthOfMonth()), d -> true, entry));
+            periods.insert(0, period);
+        }
         return demo;
     }
 
-    /** The entries on their new days, without those before the person joined. */
-    private ArrayNode moved(JsonNode entries, UnaryOperator<LocalDate> day, Map<String, String> entry) {
+    /** The entries on their new days, without those on other days than wanted or before the person joined. */
+    private ArrayNode moved(JsonNode entries, UnaryOperator<LocalDate> day, Predicate<LocalDate> wanted,
+            Map<String, String> entry) {
         ArrayNode result = mapper.createArrayNode();
         for (JsonNode e : entries) {
-            String date = day.apply(LocalDate.parse(e.path("date").asText())).toString();
-            if (date.compareTo(entry.get(e.path("personId").asText())) >= 0) {
-                result.add(((ObjectNode) e.deepCopy()).put("date", date));
+            LocalDate date = day.apply(LocalDate.parse(e.path("date").asText()));
+            if (wanted.test(date) && date.toString().compareTo(entry.get(e.path("personId").asText())) >= 0) {
+                result.add(((ObjectNode) e.deepCopy()).put("date", date.toString()));
             }
         }
         return result;
     }
 
-    private static boolean solving() {
-        return given().get("/api/plans/" + CLOSED).then().extract().<Boolean> path("solving");
+    private static boolean solving(String month) {
+        return given().get("/api/plans/" + month).then().extract().<Boolean> path("solving");
     }
 
     private static byte[] backup(String password) {
