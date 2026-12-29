@@ -71,7 +71,7 @@ Programm.
 
 Ein zweiter Start öffnet kein zweites Programm, sondern holt das laufende nach vorn.
 
-Beim ersten Start fragt Dispofold außerdem einmal, ob es nach neuen Versionen suchen soll:
+Beim ersten Start fragt Dispofold außerdem einmal, ob es nach neuen Versionen suchen soll (nicht in den Paketen, die sich über ihre eigene Verwaltung aktualisieren: Flatpak, Snap, AUR, Chocolatey und das Microsoft-Store-Paket):
 
 ![Die Frage beim ersten Start](../screenshots/desktop-frage.png)
 

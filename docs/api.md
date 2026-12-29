@@ -12,7 +12,7 @@ anderen Methoden nur für `planner`. Leser bekommen Gesundheits- und Personaldat
 | Methode | Pfad | Beschreibung |
 |---|---|---|
 | `POST` | `/j_security_check` | Formular-Login (`j_username`, `j_password`), setzt ein Sitzungs-Cookie |
-| `POST` | `/api/logout` | meldet ab (löscht das Cookie und beendet alle Sitzungen des Benutzers am Server), Antwort `204` |
+| `POST` | `/api/logout` | meldet ab (löscht das Cookie und beendet alle Sitzungen des Benutzers am Server), Antwort `204`; scheitert das Beenden der Sitzungen am Server, `500` `security.logoutFailed` (das Cookie ist trotzdem gelöscht) |
 | `GET` | `/api/me` | `{ "username": "...", "role": "planner" \| "viewer", "desktop": bool }` |
 | `GET` | `/api/release` | nur Server-Build und Rolle `planner` (Leser: `403`): `{ "current", "available": { "version", "title", "notes", "url" } \| null }`, das Ergebnis der täglichen Suche nach einer neuen Version (`docs/betrieb.md`, Neue Version); `null` auch, wenn sie mit `DISPOFOLD_UPDATE_CHECK=false` abgeschaltet ist |
 

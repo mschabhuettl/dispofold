@@ -220,7 +220,7 @@ Ablauf:
    `desktop.password.wrong`). Die App bindet `127.0.0.1:0`. Sobald der HTTP-Server lauscht, schreibt `ReadyLine`
    auf ihre Standardausgabe `{"type":"ready","port","pid","nonce","proof"}` mit
    `proof = HMAC-SHA256(secret, "ready|" + nonce + "|" + port + "|" + pid)` und einem neuen Nonce bei jedem
-   Start. Das Protokoll der App geht nach stderr (`%desktop.quarkus.log.console.stderr=true`).
+   Start. Das Protokoll der App geht in ihre Protokolldatei im Datenordner (`daten/logs`); die Konsole ist aus, nur ein Start des Jars ohne den Launcher schreibt es nach stderr.
 6. Der Launcher prüft den Beweis, wartet, bis `/q/health/ready` auf diesem Port antwortet, und gibt die Zeile als
    `ready` weiter. Nach einem Update (Code 3) oder Rollback folgen erneut `starting` und `ready`.
 7. Das Fenster prüft den Beweis und schickt `POST /api/desktop/challenge` mit `{"challenge":"<Base64, 16 Byte>"}`.
