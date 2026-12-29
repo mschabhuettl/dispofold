@@ -206,11 +206,11 @@ oder macOS und Java 21 (JDK); öffnen lässt sie sich auf jedem System. Der Befe
 Mal länger, weil er Bibliotheken lädt:
 
 ```
-scripts/demo/make-demo-backup.sh Dispofold-Demodaten.dfsicherung
+scripts/demo/make-demo-backup.sh
 ```
 
-Am Ende nennt er die Datei und ihr Passwort: `Demodaten zum Zeigen`. Der Quelltext darf nicht neuer sein als das
-Dispofold, in dem man sie öffnet.
+Am Ende nennt er, wo die Datei liegt, und ihr Passwort: `Demodaten zum Zeigen`. Der Quelltext darf nicht
+neuer sein als das Dispofold, in dem man sie öffnet.
 
 **Öffnen,** in einem eigenen Datenordner wie oben, denn es ersetzt alle Daten:
 
