@@ -17,6 +17,12 @@ Schritt „Zeilen innerhalb der Datenbank in die echten Tabellen übertragen“ 
 beim Wiederherstellen; die Angabe dazu in docs/betrieb.md ersetzt die frühere Schätzung. Nicht geprüft: der Weg an den
 Windows- und macOS-Paketen (dort gilt derselbe H2, aber keine eigene Prüfung); der Docker-Betrieb nutzt PostgreSQL, nicht H2.
 
+**Snap: Wiederherstellen einer Sicherung (Fehler).** Im Snap scheiterte jede Wiederherstellung mit `backup.autoFailed`, weil
+das System dort den Speicher eines Ordners nicht benennt (Java meldet „Mount point not found“) und das Programm das als
+Fehler der Sicherung vor dem Wiederherstellen nahm; die Daten blieben dabei unverändert. Gefunden vom neuen Schritt des
+Selbsttests (amd64 und arm64), die Ursache mit dem veröffentlichten Snap nachgestellt. Jetzt wird der freie Platz am Ordner
+selbst gefragt, wenn der Speicher sich nicht benennen lässt. Die anderen Pakete waren nicht betroffen.
+
 **Pakete: Selbsttest mit Sicherung und Wiederherstellung (#87, #85).** Der Selbsttest jedes Desktop-Pakets legt nach dem
 Export eine Vollsicherung an, ändert den Plan und stellt die Sicherung wieder her; der Plan muss danach der gesicherte
 sein. Die Selbsttests von Snap, Chocolatey und winget lesen jetzt auch die Edition, die das Programm nennt. Das Store-Paket

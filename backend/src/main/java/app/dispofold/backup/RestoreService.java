@@ -2,6 +2,7 @@ package app.dispofold.backup;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.FileStore;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -43,6 +44,33 @@ public class RestoreService {
 
     /** Tests only: runs after the real tables are emptied and before the restored rows are in. */
     static volatile Runnable failpoint;
+
+    /** The store a path lies on; a seam for tests (a system that cannot name it, as a snap's mount namespace). */
+    @FunctionalInterface
+    interface StoreOf {
+        FileStore of(Path path) throws IOException;
+    }
+
+    static volatile StoreOf stores = Files::getFileStore;
+
+    /** Whether both paths lie on one store; one the system cannot name (a snap: "Mount point not found") counts as another. */
+    static boolean sameStore(Path a, Path b) {
+        try {
+            return stores.of(a).equals(stores.of(b));
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** The free space of the folder's store; where the system cannot name the store, that of the folder itself, or unknown (all). */
+    static long usableSpace(Path folder) {
+        try {
+            return stores.of(folder).getUsableSpace();
+        } catch (IOException | RuntimeException e) {
+            long usable = folder.toFile().getUsableSpace();
+            return usable > 0 ? usable : Long.MAX_VALUE;
+        }
+    }
 
     /** Tests only: runs after the backup is loaded into the auxiliary schema and before the store is taken. */
     static volatile Runnable staged;
@@ -193,8 +221,7 @@ public class RestoreService {
             backups.write(made, password);
             // the folder takes it, or nothing changes: on another disk than the temporary file the move is a copy
             long size = Files.size(made);
-            if (!Files.getFileStore(made).equals(Files.getFileStore(autoDir.get()))
-                    && Files.getFileStore(autoDir.get()).getUsableSpace() < size) {
+            if (!sameStore(made, autoDir.get()) && usableSpace(autoDir.get()) < size) {
                 throw new BackupException("backup.noSpace", Map.of("path", autoDir.get().toAbsolutePath().toString()),
                         "Im Ordner für die Sicherung vor dem Wiederherstellen " + autoDir.get().toAbsolutePath()
                                 + " ist kein Platz mehr");

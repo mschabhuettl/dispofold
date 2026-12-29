@@ -102,6 +102,7 @@ class RestoreTest {
     void leaveAsFound() throws Exception {
         RestoreService.failpoint = null;
         RestoreService.staged = null;
+        RestoreService.stores = Files::getFileStore;
         io.quarkus.arc.ClientProxy.unwrap(restoreService).autoDir = autoDir;
         Store.writerWait = Store.WRITER_WAIT;
         BackupService.maxValue = BackupTables.MAX_VALUE;
@@ -252,6 +253,18 @@ class RestoreTest {
         assertThat(tables()).isEqualTo(before);
         assertThat(autoBackups()).isEqualTo(kept);
         assertThat(auxSchemas()).isZero();
+    }
+
+    @Test
+    void aSystemThatCannotNameTheStoreOfTheFolderStillKeepsTheDataAndRestores() throws Exception {
+        // a snap's mount namespace: Files.getFileStore says "Mount point not found" for any folder
+        byte[] file = backup();
+        long kept = autoBackups();
+        RestoreService.stores = path -> {
+            throw new java.io.IOException("Mount point not found");
+        };
+        restore(file, PASSWORD).then().statusCode(200).body("autoBackup", org.hamcrest.Matchers.notNullValue());
+        assertThat(autoBackups()).isEqualTo(kept + 1);
     }
 
     @Test

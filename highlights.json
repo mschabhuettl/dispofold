@@ -1,11 +1,13 @@
 {
   "0.73.0": {
     "de": [
+      "Im Snap lässt sich eine Sicherung wieder wiederherstellen (bisher scheiterte es dort mit einem Fehler, die Daten blieben unverändert).",
       "Der Weg von älteren Versionen auf die neue Datenbank ist an großen und kleinen Beispieldateien geprüft: Die Daten bleiben gleich, Planen, Sichern und Wiederherstellen funktionieren danach.",
       "Die Selbsttests der Desktop-Pakete sichern und stellen wieder her.",
       "Geht die Antwort auf Beenden verloren, zeigt das Programm die Endseite erst, wenn es nicht mehr antwortet."
     ],
     "en": [
+      "In the Snap a backup can be restored again (it failed there with an error before, the data stayed unchanged).",
       "The way from older versions to the new database is checked on large and small sample files: the data stay the same, and planning, backing up and restoring work afterwards.",
       "The self-tests of the desktop packages back up and restore.",
       "If the answer to Quit is lost, the program shows the end page only once it no longer answers."
