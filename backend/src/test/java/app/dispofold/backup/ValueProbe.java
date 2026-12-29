@@ -46,8 +46,9 @@ public final class ValueProbe {
         if (args[3].equals("measure")) {
             int chars = Integer.parseInt(args[4]);
             loadAndWrite(c, chars, args[5]);
+            copyRows(c);
             System.out.println("row of two values of " + chars + " characters '" + args[5]
-                    + "': loaded and written with a heap of " + (Runtime.getRuntime().maxMemory() >> 20) + " MiB");
+                    + "': loaded and written (and copied within the database) with a heap of " + (Runtime.getRuntime().maxMemory() >> 20) + " MiB");
         } else {
             limit(c);
             System.out.println("limit as stated: " + BackupTables.MAX_VALUE + " characters go through, "
@@ -59,6 +60,15 @@ public final class ValueProbe {
             s.execute("drop schema " + SCHEMA + " cascade");
         }
         c.close();
+    }
+
+    /** The restore's last step: the rows go from the auxiliary schema into the real tables, inside the database. */
+    static void copyRows(Connection c) throws Exception {
+        try (Statement s = c.createStatement()) {
+            s.execute("create table " + SCHEMA + ".dataset_copy (id int primary key, doc text not null, baseline text)");
+            s.executeUpdate("insert into " + SCHEMA + ".dataset_copy (id, doc, baseline) select id, doc, baseline from "
+                    + SCHEMA + ".dataset");
+        }
     }
 
     static void loadAndWrite(Connection c, int chars, String character) throws Exception {

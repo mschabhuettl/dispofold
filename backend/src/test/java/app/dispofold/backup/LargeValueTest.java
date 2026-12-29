@@ -71,7 +71,7 @@ class LargeValueTest {
             String fits = null;
             for (String heap : HEAPS) {
                 String output = probe(heap, "measure", String.valueOf(chars), character);
-                if (output.contains("loaded and written")) {
+                if (output.contains("loaded and written (and copied")) {
                     fits = heap;
                     break;
                 }

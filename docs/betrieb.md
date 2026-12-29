@@ -408,12 +408,13 @@ Stammdaten (`dataset`): Sie trägt die Stammdaten wie in Dispofold (`doc`) und w
 zusammen, gewöhnlich je 5 bis 11 MB. Dispofold speichert keinen Wert über 64 Mi Zeichen (siehe unten); für eine
 Zeile mit beiden Werten an dieser Grenze brauchen Wiederherstellen und Sichern zusammen (gemessen bei jedem Build in
 einer eigenen JVM, Heap in Stufen von 384 MiB bis 3 GiB; „passt“ heißt: laden, schreiben und die Datenbank wieder
-schließen):
+schließen; seit 0.73.0 gehört auch der Schritt dazu, der die Zeilen innerhalb der Datenbank in die echten Tabellen
+überträgt):
 
 | Datenbank | zweimal 67 108 864 Zeichen aus einem Byte (ASCII, je 64 MiB) | zweimal 67 108 864 Zeichen aus drei Byte (etwa `€`, je 192 MiB) |
 |---|---|---|
 | PostgreSQL (Server) | 512 MiB Heap | 1024 MiB Heap |
-| H2 (Desktop-Programm) | 640 MiB Heap | 768 MiB Heap |
+| H2 (Desktop-Programm) | 640 MiB Heap | 640 bis 768 MiB Heap |
 
 Mit H2 stimmten die Zahlen im Build und auf einem anderen Rechner überein. Bei zu wenig Speicher endet der Lauf mit
 einem Fehler nach Sekunden, nie mit einem Hängen (der Build prüft das: ein Lauf, der nach 2 Minuten nicht endet,
@@ -429,8 +430,11 @@ derselben Zeile, ohne Sicherung, scheiterte bei zu wenig Speicher schon früher 
 Die Zahlen gelten ebenso für das Laden einer Vollsicherung in das Hilfsschema `dispofold_restore`, das Prüfen mit
 Passwort und Wiederherstellen tun: Es liest die Zeilen genauso. Das Wiederherstellen überträgt sie danach innerhalb
 der Datenbank in die echten Tabellen; mit H2 läuft die Datenbank im Programm selbst. Diesen Schritt misst der Build
-nicht eigens. Allein, an H2 ohne Dispofold gemessen, brauchte er 512 MiB (ASCII) bzw. 1024 MiB (`€`), nicht mehr
-als die Tabelle nennt; im Programm, zusammen mit dem Laden davor, ist er nicht gemessen.
+seit 0.73.0 mit (dieselbe Zeile wird im Hilfsschema in eine zweite Tabelle kopiert). Mit H2 2.6.260 stieg der Bedarf
+dadurch nicht über die Tabelle (die Grenze der `€`-Spalte lag in zwei Läufen bei 640 und bei 768 MiB; als Bedarf gilt
+der größere Wert). Der Schritt allein, an H2 ohne Dispofold gemessen, lief schon mit 256 MiB (ASCII) und 384 MiB (`€`);
+die frühere Angabe von 512 und 1024 MiB für ihn ließ sich nicht wiederholen. Im Programm, zusammen mit dem Laden davor
+und dem übrigen Bedarf der Anwendung, ist der Bedarf der der Tabelle.
 
 Der Container des Backends braucht für so große Datenbestände mindestens so viel Speicher für Java zusätzlich zum
 gewöhnlichen Bedarf des Programms; Java bekommt dort 75 % des Speichers des Containers (`JAVA_OPTS`). Das
