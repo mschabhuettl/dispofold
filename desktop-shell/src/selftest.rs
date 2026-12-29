@@ -116,6 +116,13 @@ impl SelfTest {
         let ok = |b: String| Response::builder().status(StatusCode::OK).header("content-type", "application/json").body(b.into_bytes()).unwrap();
         match name {
             "selftest/begin" => ok(json!({ "run": !self.begun.swap(true, Ordering::SeqCst), "restore": self.restore.is_some() }).to_string()),
+            "selftest/keep-backup" => {
+                // the backup of this run for the run into a fresh folder: through the shell, not a second download
+                // (a Chromium window refuses a second automatic one)
+                let saved = std::fs::create_dir_all(&self.downloads)
+                    .and_then(|_| std::fs::write(self.downloads.join("selftest.dfsicherung"), body));
+                ok(json!({ "kept": saved.is_ok() }).to_string())
+            }
             "selftest/restore-file" => match &self.restore {
                 Some(b) => Response::builder().status(StatusCode::OK).header("content-type", "application/octet-stream").body(b.clone()).unwrap(),
                 None => Response::builder().status(StatusCode::NOT_FOUND).body(Vec::new()).unwrap(),

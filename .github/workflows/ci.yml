@@ -657,6 +657,19 @@ jobs:
           $e = ($r.steps | Where-Object name -eq 'edition').detail
           # an empty value: the steps that did run and the file as it is now say why (#113)
           if ($e -ne "installer $pwd\data\daten") { throw "edition: [$e] steps: $(($r.steps | ForEach-Object { "$($_.name)=$($_.ok)" }) -join ', ') file: $(Get-Content -Raw result.json)" }
+          # the second run: an empty data folder takes the backup the first run kept and must show the same plan
+          $backup = Get-ChildItem -Recurse -Filter selftest.dfsicherung $pwd | Select-Object -First 1
+          if (-not $backup) { throw 'the first run kept no backup' }
+          New-Item -ItemType Directory fresh | Out-Null
+          $env:DISPOFOLD_SELFTEST_RESTORE = $backup.FullName
+          $p2 = Start-Process -Wait -PassThru $exe -ArgumentList '--selftest',"$pwd\fresh\result.json",'--data',"$pwd\data2"
+          Remove-Item Env:DISPOFOLD_SELFTEST_RESTORE
+          Get-Content fresh\result.json -ErrorAction SilentlyContinue
+          if ($p2.ExitCode -ne 0) { throw "self-test of the fresh folder, exit code $($p2.ExitCode)" }
+          $r2 = Get-Content -Raw fresh\result.json | ConvertFrom-Json
+          if (-not $r2.ok) { throw 'the run into the fresh folder is not ok' }
+          if (($r.plan | ConvertTo-Json -Compress) -ne ($r2.plan | ConvertTo-Json -Compress)) { throw 'the restored plan differs from the backed up one' }
+          'restored plan: ' + ($r2.plan | ConvertTo-Json -Compress)
       - name: Uninstall with winget (silent command of the uninstall entry)
         shell: pwsh
         run: |

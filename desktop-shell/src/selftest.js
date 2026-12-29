@@ -150,11 +150,11 @@
         if (!made.ok) throw new Error(`backup: ${made.status} ${(await made.text()).slice(0, 200)}`);
         const file = new Uint8Array(await made.arrayBuffer());
         if (file.length < 1000) throw new Error(`backup: only ${file.length} bytes`);
-        // kept for a second run into a fresh data folder (scripts/desktop/selftest-package.sh)
-        // (best effort: a Chromium-based window such as WebView2 refuses a second automatic download, and the run into
-        // a fresh folder is the script's of Linux and macOS)
-        let kept = 'kept';
-        try { await saveBlob(new Blob([file]), 'selftest.dfsicherung', 10000); } catch (e) { kept = `not kept: ${e.message}`; }
+        // kept for a second run into a fresh data folder (scripts/desktop/selftest-package.sh): handed to the window
+        // process, not saved as a download (a Chromium window such as WebView2 refuses a second automatic one)
+        const keep = await fetch('/__shell/selftest/keep-backup', { method: 'POST', body: file });
+        if (!keep.ok || (await keep.json()).kept !== true) throw new Error('the backup could not be kept for the next run');
+        const kept = 'kept';
         // change the data after the backup: a new run of the solver is a new version of the plan
         await api('POST', `/api/plans/${MONTH}/solve`, { moveLimit: 2000 }, { 'If-Match': before.plan?.updated ?? 'none' });
         let changed = null;

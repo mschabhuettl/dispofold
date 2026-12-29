@@ -453,7 +453,7 @@ async fn shell_request(core: &Arc<Core>, via: Via, method: &tauri::http::Method,
         // the folder dialog for plugins (docs/plugins.md): the shell itself allows the picked folder in the backend,
         // with a header the page cannot send (rules::forward_request_header)
         ("POST", "pick-folder") => pick_folder(core).await,
-        ("GET", "selftest/begin") | ("GET", "selftest/restore-file") | ("POST", "selftest/report") | ("POST", "selftest/abort") if via == Via::Scheme => match &core.selftest {
+        ("GET", "selftest/begin") | ("GET", "selftest/restore-file") | ("POST", "selftest/report") | ("POST", "selftest/keep-backup") | ("POST", "selftest/abort") if via == Via::Scheme => match &core.selftest {
             Some(st) => st.handle(core.app(), name, body),
             None => respond(StatusCode::NOT_FOUND, "text/plain", "nicht gefunden"),
         },
