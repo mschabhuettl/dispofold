@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mayInstall, waitForRestart } from '../src/lib/desktop.js';
+import { mayInstall, quitHasEnded, waitForRestart } from '../src/lib/desktop.js';
+import { ApiError } from '../src/lib/api.js';
 
 /** Fake clock and health answers: each poll advances the clock by one second. */
 function setup(answers) {
@@ -83,4 +84,12 @@ test('installing an update asks first only while a month is being planned', asyn
   assert.equal(await mayInstall(api([{ month: '2027-01', status: 'SOLVING' }]), () => true), true);
   // the months cannot be read: no question, the install goes on as before
   assert.equal(await mayInstall({ months: async () => { throw new Error('down'); } }, ask), true);
+});
+
+test('quit: the program is gone when no answer comes or the request was lost on the way (it ends while it answers)', () => {
+  assert.equal(quitHasEnded(new ApiError(0, 'x')), true);
+  assert.equal(quitHasEnded(new ApiError(502, 'x', 'desktop.requestLost', {})), true);
+  // a real refusal is not the end
+  assert.equal(quitHasEnded(new ApiError(403, 'x', 'security.desktopForeign', {})), false);
+  assert.equal(quitHasEnded(new ApiError(500, 'x')), false);
 });
