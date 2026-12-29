@@ -11,8 +11,8 @@ new application is planned once the project is better known. [docs/betrieb.md](b
 describes what to do about the warnings of Windows and macOS.
 
 Until then, verify a download against the checksums published with each release: every release has a file
-`dispofold-<version>-windows-SHA256SUMS.txt` (and one each for Linux, Linux arm64, macOS, the images and, once the
-package sources are live, the signed `.rpm` files and the apt lists). On Windows,
+`dispofold-<version>-windows-SHA256SUMS.txt` (and one each for Linux, Linux arm64, macOS, the images and, since
+0.58.0, the signed `.rpm` files and the apt lists). On Windows,
 compare the output of `Get-FileHash -Algorithm SHA256 .\Dispofold-<version>-windows-setup.exe` with the line for
 that file; on Linux and macOS, run `sha256sum -c --ignore-missing dispofold-<version>-windows-SHA256SUMS.txt` in
 the download folder.

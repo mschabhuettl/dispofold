@@ -66,7 +66,7 @@ Auf GitHub unter **Settings**, **Secrets and variables**, **Actions**:
     `SNAPCRAFT_STORE_CREDENTIALS`. Ohne die Variable lädt das Release nichts in den Store; die Snap-Dateien hängen
     trotzdem am Release.
 
-10. Für die Paketquellen für deb und rpm (siehe [Paketquellen](#paketquellen)) das Secret `PACKAGES_GPG_KEY`: der
+11. Für die Paketquellen für deb und rpm (siehe [Paketquellen](#paketquellen)) das Secret `PACKAGES_GPG_KEY`: der
     private GPG-Signaturschlüssel ohne Passphrase, ASCII-armored. Dazu gehört der öffentliche Schlüssel als Datei
     `packaging/repo/dispofold-packages.asc` im Repository. Ohne die Datei läuft das Release ohne Paketquellen.
 
@@ -458,7 +458,8 @@ Nachholen mit „Re-run failed jobs“: Die debs liegen 7 Tage als Artefakte `de
 geht das nur mit einem neuen Bau der debs. Ob die Snaps nach dem ersten echten Lauf ein Tor werden, ist offen.
 
 **Store:** Der Name `dispofold` ist im Snap Store reserviert. Hochgeladen wird nur, wenn `SNAP_PUBLISH` und das
-Secret gesetzt sind (das prüft schon der Job `version`; ohne Secret warnt er nur) und die Version das neueste Release
+Secret gesetzt sind (die Variable prüft der Job `version`, das Secret erst `snap-store`; ohne Secret warnt er und lädt
+nichts hoch) und die Version das neueste Release
 ist (`scripts/release/snap-channel.sh`, Job `snap-channel`): snapd bringt alle im Kanal auf das, was dort
 freigegeben ist, und ein Patch einer älteren Minor träfe auf Daten einer neueren Version, die der Launcher ablehnt.
 `SNAP_PUBLISH` darf nur `edge` oder `candidate` sein, alles andere lässt `snap-channel` scheitern. `stable` setzt kein
@@ -632,9 +633,10 @@ bleibt an, wie bei einem von Hand installierten Paket.
   und `repomd.xml.asc` gegen den öffentlichen Schlüssel allein. Die apt-Dateien bekommen wie jeder Teil des
   Release eine eigene Prüfsummendatei (`dispofold-<version>-apt-SHA256SUMS.txt`). Danach prüft
   `package-repo-check` ohne Secret, nur mit der Datei `packaging/repo/dispofold-packages.asc`, genau das, was
-  veröffentlicht wird: die Signaturen, dass der Entwurf genau die vier Pakete der Version hat und jedes rpm die
-  Signatur des Schlüssels trägt (auch beim Patch einer älteren Minor), dass jedes Paket der rpm-Quelle
-  (`xml:base` und Dateiname) eine Datei des Entwurfs mit derselben SHA-256 ist, eine Installation mit apt aus den
+  veröffentlicht wird (seit 0.72.0 aus dem Artefakt `package-repo-files`, geprüft gegen die SHA-256 aus der Ausgabe von
+  `package-repo`; `package-repo` vergleicht den Entwurf nach dem Hochladen damit): die Signaturen, dass das Artefakt
+  genau die vier Pakete der Version hat und jedes rpm die Signatur des Schlüssels trägt (auch beim Patch einer älteren Minor), dass jedes Paket der rpm-Quelle
+  (`xml:base` und Dateiname) eine Datei des Artefakts mit derselben SHA-256 ist, eine Installation mit apt aus den
   Dateien des Artefakts (Debian 12) und das Laden der rpm-Quelle mit dnf und `repo_gpgcheck` (Fedora 43;
   installieren kann dnf vor dem Veröffentlichen nicht, die Dateien des Entwurfs sind unter `xml:base` noch nicht
   abrufbar) (`scripts/release/check-release-sources.sh`).
@@ -721,19 +723,18 @@ bleibt an, wie bei einem von Hand installierten Paket.
   dann am Download des Artefakts. Stattdessen ein neues Patch-Release taggen; bis dahin bleibt die Website, wie sie
   ist. Scheitert `pages` innerhalb des Tages an der Artefakt-API von GitHub, die Artefakte `github-pages` des Laufs
   löschen und `pages` neu starten.
-- **Noch nie echt gelaufen** (Stand dieses Zweigs, bis zum ersten Release mit Paketquellen): die Jobs
-  `package-repo`, `package-repo-check`, `package-repo-live` und die Ausgaben der Bau-Jobs in einem Lauf eines
-  Tags mit dem echten Secret, `pages` mit `packages/`, der Wächter `package-sources-live.yml` (läuft erst von
-  `main`) und ein Update eines Nutzers über die echten Adressen. Geprüft sind diese Schritte nur mit einem
-  Wegwerf-Schlüssel, einer Attrappe der API und einem Server im Runner (`release-steps`), und im
-  [Probelauf](#probelauf) mit den Ausgaben der Bau-Jobs und einem Wegwerf-Schlüssel.
+- **In Betrieb seit 0.58.0:** `package-repo` signiert in jedem Release mit dem echten Secret, danach laufen
+  `package-repo-check`, `pages` mit `packages/` und `package-repo-live`, dazu der Wächter `package-sources-live.yml`. Ein
+  Update über die echten Adressen prüft kein Job (`package-repo-live` installiert nur); den Weg von der vorigen auf die neue Version prüft
+  `package-repo-test` mit einem Wegwerf-Schlüssel und einem Server im Runner.
 - **Kurz nach dem Veröffentlichen:** Paketliste (Website bzw. `latest/download`) und Download können für kurze
   Zeit auseinanderlaufen (Zwischenspeicher von GitHub). Wer genau dann aktualisiert, bekommt einen 404 für das
   Paket; das nächste `apt update` bzw. `dnf upgrade` holt es.
 - **Ein veröffentlichtes Release nicht neu starten** (siehe oben): Uploads gehen nur noch in einen Entwurf,
-  `scripts/release/publish-release.sh` lehnt sie in ein veröffentlichtes Release ab. Einzige Ausnahme ist
-  `snap-upload` (mit `--allow-published`), weil die Snaps keine Bedingung für das Veröffentlichen sind und danach
-  kommen dürfen; apt, rpm und alle übrigen Teile gehen nur in den Entwurf.
+  `scripts/release/publish-release.sh` lehnt sie in ein veröffentlichtes Release ab. Ausnahmen sind nur
+  `snap-upload` und der Upload der AppImages (`upload` in `appimage.yml`), beide mit `--allow-published`, weil Snaps und
+  AppImages keine Bedingung für das Veröffentlichen sind und danach kommen dürfen; apt, rpm und alle übrigen Teile
+  gehen nur in den Entwurf.
 
 ## Windows-Signatur mit SignPath
 

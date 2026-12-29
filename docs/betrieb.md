@@ -980,8 +980,8 @@ Für Benutzerinnen und Benutzer:
 Die Prüfsummen der übrigen Dateien stehen in `dispofold-<version>-linux-SHA256SUMS.txt`,
 `dispofold-<version>-linux-arm64-SHA256SUMS.txt`, `dispofold-<version>-macos-SHA256SUMS.txt` und (Server)
 `dispofold-<version>-SHA256SUMS.txt`, die der AppImage-Dateien in `dispofold-<version>-appimage-SHA256SUMS.txt`;
-geprüft wird genauso. Die signierten `.rpm` (beide Architekturen) stehen,
-sobald es die [Paketquellen](#linux-deb-und-rpm) gibt, in `dispofold-<version>-rpm-SHA256SUMS.txt`, die
+geprüft wird genauso. Die signierten `.rpm` (beide Architekturen) stehen
+seit 0.58.0 (seit es die [Paketquellen](#linux-deb-und-rpm) gibt) in `dispofold-<version>-rpm-SHA256SUMS.txt`, die
 apt-Dateien der Quelle in `dispofold-<version>-apt-SHA256SUMS.txt`.
 
 Für die IT (Freigabe per Richtlinie, zum Beispiel mit AppLocker oder App Control for Business):
