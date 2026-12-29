@@ -43,6 +43,14 @@
 
   <dependencyManagement>
     <dependencies>
+      <!-- H2 newer than the one of the Quarkus BOM: with 2.4.240 the closing of the database file went into an endless
+           loop of H2's own thread when the heap was too tight for a very large row (issue #73); 2.6.260 ends with an
+           error within seconds. Files of both versions open in the other (checked in both directions). -->
+      <dependency>
+        <groupId>com.h2database</groupId>
+        <artifactId>h2</artifactId>
+        <version>2.6.260</version>
+      </dependency>
       <dependency>
         <groupId>io.quarkus</groupId>
         <artifactId>quarkus-bom</artifactId>

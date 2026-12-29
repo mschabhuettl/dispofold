@@ -33,6 +33,9 @@ class LargeValueTest {
     @TempDir
     Path folder;
 
+    /** The runs that did not end in time: a heap that is too small must end with an error, never hang (#73). */
+    final List<String> hung = new ArrayList<>();
+
     String kind;
     String url;
     String user;
@@ -82,6 +85,7 @@ class LargeValueTest {
                     + " bytes in UTF-8 each): fits with -Xmx" + fits + ", not with " + failed);
             assertThat(fits).as(kind + ", '" + character + "', up to -Xmx" + bound).isNotNull();
         }
+        assertThat(hung).as(kind + ": runs that hung instead of ending with an error").isEmpty();
     }
 
     /** The output of the probe in a JVM with {@code heap}; empty if it failed (the reason is in the log). */
@@ -95,6 +99,7 @@ class LargeValueTest {
         if (!p.waitFor(2, TimeUnit.MINUTES)) {
             // a run takes seconds; short of memory, H2 may not finish closing its file: does not fit either
             p.destroyForcibly().waitFor();
+            hung.add("-Xmx" + heap + " " + String.join(" ", args));
             System.out.println("LargeValueTest (" + kind + ") -Xmx" + heap + " " + String.join(" ", args)
                     + ": did not end within 2 minutes");
             return "";
