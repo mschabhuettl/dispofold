@@ -22,7 +22,8 @@
 //    PHASE=server or PHASE=desktop runs one phase only.
 // The window frame pictures fenster*.png come from the real program window and are not made here.
 // Every request to another host is blocked and makes the script fail. At the end scripts/optimize-png.py shrinks the
-// files (256 colours, the strongest compression that scripts/check-repo.sh accepts).
+// files (256 colours, the strongest compression that scripts/check-repo.sh accepts); it needs Python with Pillow
+// (PYTHON=<path> names one, default python3; without Pillow the run says so and ends with 1).
 // German throughout: the full Chromium (see browser.mjs) with the context locale de-DE renders date fields in German.
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -910,5 +911,11 @@ if (mismatches.length) {
   process.exitCode = 1;
 }
 console.log('no requests to other hosts');
-const optimize = spawnSync('python3', [join(root, '..', 'scripts', 'optimize-png.py'), ...saved], { stdio: 'inherit' });
+// the Python that shrinks the pictures needs Pillow: PYTHON=<python with Pillow> (e.g. a virtual environment's) names it
+const python = process.env.PYTHON || 'python3';
+if (spawnSync(python, ['-c', 'import PIL'], { stdio: 'ignore' }).status !== 0) {
+  console.error(`${python} has no Pillow: the pictures are taken but not shrunk. Install it (pip install pillow) or name a Python that has it (PYTHON=.venv/bin/python).`);
+  process.exit(1);
+}
+const optimize = spawnSync(python, [join(root, '..', 'scripts', 'optimize-png.py'), ...saved], { stdio: 'inherit' });
 if (optimize.status !== 0) process.exit(1);

@@ -121,7 +121,7 @@ jobs:
           snap connections dispofold
           # in the user session; the script works in $HOME for a snap (it sees neither /tmp of the runner nor hidden
           # folders)
-          systemd-run --user --wait --pipe --quiet --collect --same-dir -E HOME -E PATH \
+          systemd-run --user --wait --pipe --quiet --collect --same-dir -E HOME -E PATH -E EXPECT_EDITION=packageManager \
             scripts/desktop/selftest-package.sh /snap/bin/dispofold "$HOME/snap-selftest"
       - name: The self-test's update question names the snap's update command, the program never asks for updates
         run: |

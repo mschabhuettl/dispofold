@@ -21,19 +21,23 @@ import org.junit.jupiter.api.Test;
 class SqlWritesArchitectureTest {
 
     /** A string with a statement that writes or deletes rows. */
-    static final Pattern WRITE = Pattern.compile("\"[^\"]*\\b(insert\\s+into|update\\s+[\\w.\"]+\\s+set"
+    static final Pattern WRITE = Pattern.compile("\"[^\"]*\\b(insert\\s+into|update\\s+[\\w.\"\\\\%$?{}]+(?:\\s+(?:as\\s+)?\\w+)?\\s+set"
             + "|merge\\s+into|delete\\s+from|truncate)\\b", Pattern.CASE_INSENSITIVE);
 
-    /** A string that begins with a statement that writes and is joined to more with a plus (a table name, a schema). */
+    /**
+     * A string that begins with a statement that writes and is joined to more with a plus or continues in a call of
+     * {@code concat}, {@code append} or {@code formatted} (a table name, a schema).
+     */
     static final Pattern WRITE_JOINED = Pattern.compile("\"\\s*(insert\\s+into|update|delete\\s+from|merge\\s+into|truncate)\\b"
-            + "(?:[^\"\\\\]|\\\\.)*\"\\s*\\+", Pattern.CASE_INSENSITIVE);
+            + "(?:[^\"\\\\]|\\\\.)*\"\\s*\\)?\\s*(?:\\+|\\.\\s*(?:concat|append|formatted)\\s*\\()", Pattern.CASE_INSENSITIVE);
 
     /**
-     * Strings joined with a plus are one string; then a statement is found whole, and one that is joined to a name.
-     * Not found: a statement built with {@code formatted}, {@code concat} or a {@code StringBuilder}.
+     * Strings joined with a plus, {@code concat} or {@code append} are one string; then a statement is found whole,
+     * and one that is joined to a name or built with {@code formatted} or a {@code StringBuilder}. Not found: a
+     * statement whose words come from variables or constants, or that is put together in separate statements ({@code sb.append("update "); sb.append(table);}).
      */
     static boolean writes(String text) {
-        String flat = text.replaceAll("\"\\s*\\+\\s*\"", "");
+        String flat = text.replaceAll("\"\\s*(?:\\+|\\)?\\s*\\.\\s*(?:concat|append)\\s*\\()\\s*\"", "");
         return WRITE.matcher(flat).find() || WRITE_JOINED.matcher(flat).find();
     }
 
@@ -88,6 +92,25 @@ class SqlWritesArchitectureTest {
         // reading, and words that only look like it
         assertThat(writes("String q = \"select a from \" + table;")).isFalse();
         assertThat(writes("log.info(\"the update of \" + name + \" ended\");")).isFalse();
+    }
+
+    @Test
+    void sqlBuiltWithFormattedConcatOrAStringBuilderIsFoundToo() {
+        // a name or a placeholder between the keyword and the rest, the statement continued by a call
+        assertThat(writes("String q = \"update %s set a = 1\".formatted(table);")).isTrue();
+        assertThat(writes("String q = String.format(\"delete from %s where a = ?\", table);")).isTrue();
+        assertThat(writes("String q = \"update \".concat(table).concat(\" set a = 1\");")).isTrue();
+        assertThat(writes("sb.append(\"update \").append(table).append(\" set a = 1\");")).isTrue();
+        assertThat(writes("new StringBuilder(\"insert \").append(\"into \").append(table);")).isTrue();
+        assertThat(writes("sb.append(\"insert\").append(\" into x values (1)\");")).isTrue();
+        assertThat(writes("sb.append(\"truncate \").append(table);")).isTrue();
+        assertThat(writes("String q = String.format(\"update \\\"%s\\\" set a = 1\", t);")).isTrue();
+        assertThat(writes("String q = String.format(\"update %s as d set a = 1\", t);")).isTrue();
+        // reading and words that only look like it, built the same way
+        assertThat(writes("String q = \"select a from %s\".formatted(table);")).isFalse();
+        assertThat(writes("sb.append(\"select \").append(columns).append(\" from \").append(table);")).isFalse();
+        assertThat(writes("sb.append(\"the update of \").append(name).append(\" ended\");")).isFalse();
+        assertThat(writes("log.info(\"updated {} rows\".formatted(n));")).isFalse();
     }
 
     @Test

@@ -133,6 +133,38 @@
         URL.revokeObjectURL(url);
         return { detail: `${d.name} in ${d.folder}` };
       })) &&
+      // a full backup and its restore on the finished package (#87): the data of the plan come back as they were saved
+      (await step('backup and restore', async () => {
+        const PASSWORD = 'selftest-passwort-12345';
+        const header = { 'Dispofold-Password': btoa(String.fromCharCode(...new TextEncoder().encode(PASSWORD))) };
+        const before = await api('GET', `/api/plans/${MONTH}`);
+        const made = await fetch('/api/backup', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: PASSWORD }),
+        });
+        if (!made.ok) throw new Error(`backup: ${made.status} ${(await made.text()).slice(0, 200)}`);
+        const file = new Uint8Array(await made.arrayBuffer());
+        if (file.length < 1000) throw new Error(`backup: only ${file.length} bytes`);
+        // change the data after the backup: a new run of the solver is a new version of the plan
+        await api('POST', `/api/plans/${MONTH}/solve`, { moveLimit: 2000 }, { 'If-Match': before.plan?.updated ?? 'none' });
+        let changed = null;
+        for (let i = 0; i < 600; i++) {
+          await sleep(1000);
+          changed = await api('GET', `/api/plans/${MONTH}`);
+          if (!changed.solving && changed.plan && changed.plan.updated !== before.plan?.updated) break;
+        }
+        if (!changed || changed.plan?.updated === before.plan?.updated) throw new Error('the plan did not change after the backup');
+        const checked = await fetch('/api/backup/restore', {
+          method: 'POST', headers: { 'Content-Type': 'application/octet-stream', ...header }, body: file,
+        });
+        const answer = await checked.text();
+        if (!checked.ok) throw new Error(`restore: ${checked.status} ${answer.slice(0, 200)}`);
+        if (JSON.parse(answer).verified !== true) throw new Error(`restore not verified: ${answer.slice(0, 200)}`);
+        const after = await api('GET', `/api/plans/${MONTH}`);
+        if (after.plan?.updated !== before.plan?.updated || after.plan?.score !== before.plan?.score) {
+          throw new Error(`the plan is not the saved one: ${before.plan?.score} then ${after.plan?.score}`);
+        }
+        return { detail: `${file.length} bytes, plan ${after.plan.score} as saved` };
+      })) &&
       (await step('quit', async () => {
         // reported before the request: the program may be gone before the answer arrives; the window process
         // checks the outcome itself (launcher exit 0)

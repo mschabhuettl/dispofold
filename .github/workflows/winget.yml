@@ -196,8 +196,12 @@ jobs:
           Write-Host '--- self-test of the installed program'
           $exe = Join-Path $env:LOCALAPPDATA 'Dispofold\dispofold.exe'
           $p = Start-Process -Wait -PassThru $exe -ArgumentList '--selftest', "$env:RUNNER_TEMP\result.json", '--data', "$env:RUNNER_TEMP\data"
-          Get-Content "$env:RUNNER_TEMP\result.json" -ErrorAction SilentlyContinue
+          $raw = Get-Content -Raw "$env:RUNNER_TEMP\result.json" -ErrorAction SilentlyContinue
+          $raw
           if ($p.ExitCode -ne 0) { throw "self-test exit code $($p.ExitCode)" }
+          # the setup of winget is the installer without a marker file
+          $e = (($raw | ConvertFrom-Json).steps | Where-Object name -eq 'edition').detail
+          if (-not $e -or -not $e.StartsWith('installer ')) { throw "edition: [$e]" }
           $dir = Join-Path $env:LOCALAPPDATA 'Dispofold'
           function Running { Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -like "$dir\*" -or $_.Name -like 'Un_*' } |
             Format-Table -AutoSize ProcessId, Name, ExecutablePath | Out-String -Width 300 | Out-Host }

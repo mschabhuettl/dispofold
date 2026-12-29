@@ -365,6 +365,9 @@ jobs:
       - name: The guide pages of the import plugin name only menus, tabs, buttons and settings of the interface
         working-directory: frontend
         run: node scripts/check-guide.mjs ../plugins/sp5/docs
+      - name: The guide pages of the example extension name only menus, tabs, buttons and settings of the interface
+        working-directory: frontend
+        run: node scripts/check-guide.mjs ../plugins/beispiel/docs
       - name: Night setting on the person and fairness pages (browser)
         working-directory: frontend
         run: node scripts/check-night.mjs
@@ -492,6 +495,8 @@ jobs:
         run: scripts/desktop/package.sh 0.0.0 linux desktop-out
       - name: Signature of the update bundle with openssl, as the release makes it (throwaway key)
         run: scripts/release/test-sign-update.sh
+      - name: Archive check of the update bundle and check-then-copy of the site, what they refuse
+        run: scripts/release/test-unpack-and-copy.sh
       - name: Maven repository into the cache (main only)
         if: github.ref == 'refs/heads/main' && steps.m2.outputs.cache-hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
@@ -513,6 +518,21 @@ jobs:
         run: |
           (cd frontend && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium)
           scripts/desktop/check-browser-mode.sh st/root
+      - name: Update path (data made by 0.71.0 with H2 2.4.240 opened by this build, worked in, backed up, restored)
+        # 0.71.0 is the last release with the older H2 (the file format of the database file changed hands there, #73).
+        # The build of this job is 0.0.0 and would be refused as older than the data (desktop.version.dataNewer, the
+        # guard works): the version the data were last started with is taken out of the state file for the check, so
+        # that this is a first start of a new version on the data (the automatic copy before it is made and checked).
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p old-release/root
+          gh release download v0.71.0 --repo "$GITHUB_REPOSITORY" --pattern 'Dispofold-0.71.0-linux-amd64.deb' --dir old-release
+          dpkg-deb -x old-release/Dispofold-0.71.0-linux-amd64.deb old-release/root
+          scripts/desktop/check-update-path.sh create old-release/root "$RUNNER_TEMP/update-data" "$RUNNER_TEMP/update-state.json"
+          jq 'del(.lastStarted)' "$RUNNER_TEMP/update-data/versionen/state.json" > "$RUNNER_TEMP/state.json"
+          mv "$RUNNER_TEMP/state.json" "$RUNNER_TEMP/update-data/versionen/state.json"
+          scripts/desktop/check-update-path.sh reopen st/root "$RUNNER_TEMP/update-data" "$RUNNER_TEMP/update-state.json"
 
   windows-build:
     # Only where hosted Windows runners exist (variable WINDOWS_TEST): the Windows setup is cross-built on Linux as in the release, then tested

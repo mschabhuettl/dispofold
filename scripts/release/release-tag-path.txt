@@ -532,16 +532,7 @@ jobs:
           cd update
           printf '%s  %s\n' "$BUNDLE_SHA256" bundle.json "$APP_SHA256" app.tar "$SIG_SHA256" bundle.json.sig | sha256sum -c
       - name: The app unpacked into a folder of its own, only files and folders of quarkus-app and the launcher
-        run: |
-          python3 -I -c 'import sys, tarfile
-          for m in tarfile.open(sys.argv[1]):
-              parts = m.name.split("/")
-              if not (m.isfile() or m.isdir()) or m.name.startswith("/") or ".." in parts \
-                      or parts[0] not in ("quarkus-app", "dispofold-launcher.jar") \
-                      or parts[0] == "dispofold-launcher.jar" and (len(parts) > 1 or not m.isfile()):
-                  sys.exit(f"not a file of the app: {m.name}")' update/app.tar
-          mkdir app
-          tar -C app --no-same-owner -xf update/app.tar
+        run: scripts/release/unpack-app-tar.sh update/app.tar app
       - name: Update bundle
         run: |
           java -cp app/dispofold-launcher.jar app.dispofold.desktop.update.SignTool assemble update/bundle.json \
@@ -1410,11 +1401,7 @@ jobs:
         if: needs.flatpak-remote.outputs.enabled == 'true'
         env:
           SITE_SHA256: ${{ needs.flatpak-remote.outputs.site-sha256 }}
-        run: |
-          sums=$(cd site-flatpak && find . -type f -not -path '*/.*' -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
-          [ "$sums" = "$SITE_SHA256" ] || { echo "site-flatpak is not what flatpak-remote made"; exit 1; }
-          mkdir -p site/flatpak
-          cp -R site-flatpak/. site/flatpak/
+        run: scripts/release/copy-checked.sh site-flatpak "$SITE_SHA256" site/flatpak
       - name: The rpm source, key and source files (package-repo)
         if: needs.package-repo.outputs.enabled == 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -1425,11 +1412,7 @@ jobs:
         if: needs.package-repo.outputs.enabled == 'true'
         env:
           SITE_SHA256: ${{ needs.package-repo.outputs.site-sha256 }}
-        run: |
-          sums=$(cd site-packages && find . -type f -not -path '*/.*' -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
-          [ "$sums" = "$SITE_SHA256" ] || { echo "site-packages is not what package-repo made"; exit 1; }
-          mkdir -p site/packages
-          cp -R site-packages/. site/packages/
+        run: scripts/release/copy-checked.sh site-packages "$SITE_SHA256" site/packages
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site

@@ -11,9 +11,9 @@ use tauri::http::{Response, StatusCode};
 use tauri::AppHandle;
 
 /// Steps that must all be present and passed.
-const REQUIRED: [&str; 10] =
+const REQUIRED: [&str; 11] =
     ["password requested", "backend verified", "open app", "update question", "edition", "demo data", "solve", "export",
-        "quit", "launcher exit"];
+        "backup and restore", "quit", "launcher exit"];
 const TIMEOUT: Duration = Duration::from_secs(20 * 60);
 
 /// Injected only in self-test mode; runs on every page of the own origin and drives the app once.
@@ -183,6 +183,9 @@ mod tests {
         // a step whose report got lost (#113: the edition) is no pass
         let without_edition: Vec<Step> = all.iter().filter(|x| x.name != "edition").cloned().collect();
         assert!(!verdict(&without_edition));
+        // the backup and restore on the finished package (#87) is a required step as well
+        let without_backup: Vec<Step> = all.iter().filter(|x| x.name != "backup and restore").cloned().collect();
+        assert!(!verdict(&without_backup));
         let mut extra = all.clone();
         extra.push(s("timeout", false));
         assert!(!verdict(&extra));
