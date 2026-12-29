@@ -442,7 +442,7 @@ Der Container des Backends braucht für so große Datenbestände mindestens so v
 gewöhnlichen Bedarf des Programms; Java bekommt dort 75 % des Speichers des Containers (`JAVA_OPTS`). Das
 Desktop-Programm startet Java ohne Grenze, also mit einem Viertel des Arbeitsspeichers: Auf einem Rechner mit 8 GiB
 (2 GiB für Java) passt eine Zeile an der Grenze; mit 4 GiB (1 GiB für Java) bliebe neben einer solchen Zeile aus
-Zeichen wie `€` nichts für den gewöhnlichen Bedarf.
+Zeichen wie `€` (bis 768 MiB) nur etwa 256 MiB für den gewöhnlichen Bedarf; ob das reicht, ist nicht gemessen.
 
 ### Ein Wert zu lang für eine Sicherung
 

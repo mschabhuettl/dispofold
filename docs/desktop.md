@@ -136,7 +136,7 @@ enthalten, darf daher nicht mit `--strip-native-commands` gebaut werden. Sie bra
 | Fall | Basisordner |
 |---|---|
 | Portabel: Datei `PORTABLE` im Programmordner | der Programmordner |
-| Windows (Setup und MSIX-Paket) | `%LOCALAPPDATA%\Dispofold` |
+| Windows (Setup und MSIX-Paket) | `%LOCALAPPDATA%\Dispofold`; beim Store-Paket ohne schon vorhandenen Ordner eines Setups leitet Windows das in die private Kopie des Pakets um (siehe [Microsoft Store](release.md#microsoft-store-msix)) |
 | macOS | `~/Library/Application Support/Dispofold` |
 | Linux | `${XDG_DATA_HOME:-~/.local/share}/dispofold` |
 | `--data <Ordner>` (Tests, Netzlaufwerke) | dieser Ordner |

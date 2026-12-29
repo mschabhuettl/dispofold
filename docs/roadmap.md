@@ -177,9 +177,7 @@ someone needs it:
 
 - Packaging: the AUR update inside the release pipeline, an Intel dmg for macOS, Linux aarch64 with 16 KiB memory
   pages, Flathub (prepared, parked).
-- Import plugin: the summary names shifts that are used a lot but ignored. The plugin is frozen until then.
-- Demo data with closed earlier months from a prepared full backup; why some shift wishes in the demo data stay
-  unfulfilled (waits for the end of the rule freeze).
+- Why some shift wishes in the demo data stay unfulfilled (waits for the end of the rule freeze).
 - Tooling for the screenshots of the guide.
 
 ## Deliberately not
