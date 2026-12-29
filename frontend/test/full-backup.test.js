@@ -80,6 +80,8 @@ test('restore: only a valid confirmation counts as done; an answer that says not
     assert.deepEqual(await restoreOutcome(async () => { throw e; }), { unknown: 'lost' }, `${e.status} ${e.code}`);
   }
   assert.deepEqual(await restoreOutcome(async () => { throw new ApiError(500, 'x', 'data.outcomeUnknown', {}); }), { unknown: 'partly' });
+  // a request lost after the connection was made (the window says so itself, not as a restart): open, not refused
+  assert.deepEqual(await restoreOutcome(async () => { throw new ApiError(502, 'x', 'desktop.requestLost', {}); }), { unknown: 'lost' });
   // desktop.restarting can also come after the upload (the window lost the backend meanwhile): open, not refused
   assert.deepEqual(await restoreOutcome(async () => { throw new ApiError(503, 'x', 'desktop.restarting', {}); }), { unknown: 'lost' });
   // a refusal before anything changed stays an error to show (and to try again)

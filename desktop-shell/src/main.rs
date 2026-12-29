@@ -27,6 +27,8 @@ const SCHEME: &str = "dispofold";
 const SESSION_HEADER: &str = "x-dispofold-session";
 const CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; \
 font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+/// The connection to the backend was made and the request lost after it (not a restart): the request may have arrived.
+const REQUEST_LOST: &str = r#"{"code":"desktop.requestLost","params":{},"error":"Die Anfrage ist verloren gegangen; ob sie angekommen ist, ist unklar."}"#;
 const RESTARTING: &str = r#"{"code":"desktop.restarting","params":{},"error":"Dispofold startet neu."}"#;
 const QUIT_GRACE: Duration = Duration::from_secs(30);
 
@@ -519,6 +521,11 @@ async fn handle(core: Arc<Core>, via: Via, req: Request<Vec<u8>>) -> Response<Ve
     let resp = match rb.send().await {
         Ok(r) => r,
         // backend gone between ready and now (restart): same answer as during a restart
+        // restarting only when the connection itself failed: the request never reached the backend. A request lost
+        // after the connection was made (the answer cut off, a reset) may have been done: its own answer (#89)
+        Err(e) if path.starts_with("/api/") && !e.is_connect() => {
+            return respond(StatusCode::BAD_GATEWAY, "application/json", REQUEST_LOST)
+        }
         Err(_) if path.starts_with("/api/") => return respond(StatusCode::SERVICE_UNAVAILABLE, "application/json", RESTARTING),
         Err(_) => return shell_asset(core.app(), "wait"),
     };
@@ -1282,6 +1289,9 @@ mod tests {
                     ("302 Found", "Location: /landed\r\n".to_string())
                 } else if first.contains("/redirect-away") {
                     ("302 Found", "Location: http://127.0.0.1:9/away\r\n".to_string())
+                } else if first.contains("/drop") {
+                    // read the request, then close without an answer: a request lost after the connection
+                    continue;
                 } else if first.contains("/precondition") {
                     ("428 Precondition Required", String::new())
                 } else {
@@ -1362,6 +1372,25 @@ mod tests {
         assert!(seen_head(same).starts_with("get /landed "));
         let away = tauri::async_runtime::block_on(handle(core.clone(), Via::Scheme, page_request("GET", "/redirect-away", &[])));
         assert_eq!(away.status(), 302);
+    }
+
+    #[test]
+    fn a_request_lost_after_the_connection_is_told_from_a_restart() {
+        let core = Arc::new(Core::new([9u8; 32], PathBuf::from("."), None));
+        let port = echo_backend();
+        core.set(Phase::Ready { port, session: "session-of-this-start".into() });
+        // connected, then closed without an answer: lost, not a restart
+        let lost = tauri::async_runtime::block_on(handle(core.clone(), Via::Scheme, page_request("POST", "/api/drop", &[])));
+        assert_eq!(lost.status(), 502);
+        let v: serde_json::Value = serde_json::from_slice(lost.body()).unwrap();
+        assert_eq!(v["code"], "desktop.requestLost");
+        // nobody listens (the backend is gone): the request never arrived, a restart
+        let closed = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+        core.set(Phase::Ready { port: closed, session: "session-of-this-start".into() });
+        let gone = tauri::async_runtime::block_on(handle(core, Via::Scheme, page_request("POST", "/api/me", &[])));
+        assert_eq!(gone.status(), 503);
+        let v: serde_json::Value = serde_json::from_slice(gone.body()).unwrap();
+        assert_eq!(v["code"], "desktop.restarting");
     }
 
     #[test]

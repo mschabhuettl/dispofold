@@ -1971,6 +1971,7 @@ export const TEXTS = {
   // desktop program: access, updates and update bundles
   'error.desktop.restarting': 'Dispofold startet neu.',
   'error.desktop.unreachable': 'Das Programmfenster erreicht Dispofold gerade nicht. Bitte kurz warten und die Seite neu laden; hilft das nicht, Dispofold neu starten.',
+  'error.desktop.requestLost': 'Die Anfrage an Dispofold ist verloren gegangen, nachdem die Verbindung stand. Ob sie angekommen ist, ist unklar: Bitte die Daten prüfen, bevor es noch einmal versucht wird.',
   'error.desktop.challenge.invalid': 'Die Prüfung des Programmfensters ist fehlgeschlagen.',
   'error.security.unauthenticated': 'Bitte anmelden.',
   'error.security.forbidden': 'Dafür fehlt die Berechtigung.',
