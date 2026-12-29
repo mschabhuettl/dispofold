@@ -192,8 +192,7 @@ public final class Launcher {
         try {
             lock = InstanceLock.tryAcquire(folders.data().resolve("dispofold.lock"));
         } catch (InstanceLock.Unsupported e) {
-            shell.fail("desktop.lock.unsupported", Map.of(), LOCK_UNSUPPORTED);
-            return 2;
+            return lockUnsupported(shell, e);
         }
         if (lock.isEmpty()) {
             shell.locked();
@@ -220,6 +219,13 @@ public final class Launcher {
         }
     }
 
+    /** The refusal, and on stderr what the system said: the message may be about something else than missing locks. */
+    private static int lockUnsupported(Ui ui, InstanceLock.Unsupported e) {
+        System.err.println("dispofold.lock: " + e.getCause());
+        ui.fail("desktop.lock.unsupported", Map.of(), LOCK_UNSUPPORTED);
+        return 2;
+    }
+
     private static int changePassword(Options o, Ui console, Function<Folders, AppRunner> runners)
             throws IOException {
         Folders folders = folders(o, console);
@@ -230,8 +236,7 @@ public final class Launcher {
         try {
             lock = InstanceLock.tryAcquire(folders.data().resolve("dispofold.lock"));
         } catch (InstanceLock.Unsupported e) {
-            console.fail("desktop.lock.unsupported", Map.of(), LOCK_UNSUPPORTED);
-            return 2;
+            return lockUnsupported(console, e);
         }
         if (lock.isEmpty()) {
             console.fail("desktop.lock.held", Map.of(), "Dispofold ist geöffnet. Bitte zuerst beenden.");
