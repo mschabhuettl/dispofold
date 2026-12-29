@@ -32,8 +32,9 @@ snapshot() {
 step "system: $(uname -m), $(grep -m1 PRETTY_NAME /etc/os-release)"
 # Under qemu emulation pacman's Landlock sandbox is not available, and sudo cannot become root (binfmt without the
 # credentials flag): then root installs the dependencies before makepkg -s, which then has nothing left to install.
+# Landlock is also refused in some container runtimes (the Arch Linux ARM image on an arm runner): no sandbox then
+sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
 if [ -n "${TEST_PLATFORM:-}" ]; then
-  sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
   pacman -Sy --noconfirm --needed --asdeps $(sed -n 's/^\tdepends = //p' /repo/packaging/aur/dispofold-bin/.SRCINFO) >/dev/null
 fi
 pacman -Syu --noconfirm --needed base-devel namcap >/dev/null
@@ -68,7 +69,8 @@ if [ -n "${TEST_PLATFORM:-}" ]; then
 else
 step "self-test under strace (every connect of the program and its children)"
 chmod 777 /out
-su build -c 'strace -f -qq -e trace=connect -o /out/connect.txt /repo/scripts/desktop/selftest-package.sh /usr/bin/dispofold /tmp/selftest' \
+# the package is a published release, which may be older than the second run of the self-test (FRESH_RESTORE)
+su build -c 'FRESH_RESTORE=if-saved strace -f -qq -e trace=connect -o /out/connect.txt /repo/scripts/desktop/selftest-package.sh /usr/bin/dispofold /tmp/selftest' \
   || { echo "self-test FAILED"; exit 1; }
 cp /tmp/selftest/selftest.json /out/
 jq -e '.steps[] | select(.name == "update question") | .detail | startswith("package manager: not asked")' \
