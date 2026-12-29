@@ -18,7 +18,7 @@ der Download braucht kein GitHub-Konto.
 | Arch Linux (x86_64, aarch64) | Paket `dispofold-bin` im AUR, aus den deb-Dateien des Release | ein Arbeitsplatz | verschlüsselte Datei im Benutzerordner |
 | Snap (amd64, arm64) | `dispofold_<version>_amd64.snap`, `dispofold_<version>_arm64.snap` | ein Arbeitsplatz, abgeschottet ([Snap](snap.md)) | verschlüsselte Datei im Ordner des Snaps |
 | macOS (Apple Silicon) | `Dispofold-<version>-macos.dmg` | ein Mac mit M-Prozessor | verschlüsselte Datei im Benutzerordner |
-| Update für alle Desktop-Varianten | `dispofold-<version>-update.zip` (signiert) | Updates ohne neuen Installer | |
+| Update für die Desktop-Varianten, die sich selbst aktualisieren ([Updates](#updates)) | `dispofold-<version>-update.zip` (signiert) | Updates ohne neuen Installer | |
 
 Die Bedienung für die Dienstplanung steht in [der Anleitung](anleitung/index.md), technische Einzelheiten der
 Desktop-Version in [desktop.md](desktop.md).
@@ -812,7 +812,8 @@ Systeme.
 - Vor dem ersten Start einer neuen Version sichert das Programm die Datenbank. Wird die neue Version nicht
   innerhalb von 3 Minuten bereit, kehrt es mit dieser Sicherung zur vorigen Version zurück und meldet das.
 - Java-Laufzeit, Launcher und Programmfenster werden nur mit einem neuen Setup, ZIP, Paket oder dmg erneuert.
-- **Flatpak, AUR-Paket und Snap** aktualisiert Flatpak, die Paketverwaltung bzw. snapd, nicht das Programm (siehe
+- **Flatpak, AUR-Paket, Snap, Chocolatey und das Paket aus dem Microsoft Store** aktualisiert Flatpak, die
+  Paketverwaltung (`yay -Syu dispofold-bin`, `choco upgrade dispofold`), snapd bzw. der Store, nicht das Programm (siehe
   [Flatpak](flatpak.md#aktualisieren), [Arch Linux](#arch-linux-aur) und [Snap](#linux-snap)). Dort gibt es weder die Frage noch die
   Suche, und Update-Dateien lassen sich nicht einspielen.
 - **Zurück zur vorigen Version von Hand:** Ein Update lässt sich nicht mit einer älteren Update-Datei

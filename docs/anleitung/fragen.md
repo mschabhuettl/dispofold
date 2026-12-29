@@ -20,7 +20,8 @@ Netz gehen kann Dispofold nur für zwei Dinge:
 
 - die Suche nach einer neuen Version: Der Server fragt beim Start und einmal am Tag anonym bei GitHub nach; die IT
   kann das abschalten. Das Programm am eigenen Rechner fragt beim ersten Start, ob es suchen soll, und geht nach
-  **Nein** nie ins Netz (siehe [Updates](updates.md)).
+  **Nein** nie ins Netz (siehe [Updates](updates.md)). Flatpak, Snap, AUR-Paket, Chocolatey und das Paket aus dem
+  Microsoft Store fragen und suchen nie; sie aktualisieren sich über ihr eigenes Werkzeug.
 - unter Windows das Setup, wenn die WebView2-Runtime von Microsoft fehlt: Dann lädt es sie herunter. Ohne
   Internet installiert die IT sie vorher.
 

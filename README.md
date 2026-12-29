@@ -60,7 +60,8 @@ Anleitung ist eingebaut, am Server wie im Programm am eigenen Rechner. Ins Inter
 Die Desktop-Varianten bringen ihre eigene Java-Laufzeit mit, laufen ohne Server in einem eigenen Programmfenster
 (unter Linux ohne Grafikbeschleunigung im Standardbrowser) und speichern die Daten verschlüsselt mit einem Passwort. Updates
 kommen als signierte Update-Pakete; ob das Programm danach sucht, fragt es beim ersten Start, ohne Zustimmung
-greift es nie aufs Netz zu. Die Programme sind nicht mit einem Code-Signing-Zertifikat signiert. Was bei den
+greift es nie aufs Netz zu. Flatpak, Snap, AUR-Paket, Chocolatey und das Paket aus dem Microsoft Store fragen und suchen
+nie: Sie aktualisieren sich über ihr eigenes Werkzeug. Die Programme sind nicht mit einem Code-Signing-Zertifikat signiert. Was bei den
 Warnungen von Windows und macOS zu tun ist, steht in [docs/betrieb.md](docs/betrieb.md#unsignierte-programme).
 
 Den ersten Antrag auf eine Signatur der Windows-Programme über die SignPath Foundation hat diese abgelehnt, weil

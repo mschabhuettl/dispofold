@@ -2,7 +2,9 @@
 
 Neue Versionen von Dispofold erscheinen auf GitHub. Das Programm sagt Bescheid, wenn es eine gibt; einspielen muss
 man sie selbst: am Server die IT, am eigenen Rechner ein Klick. Was sich geändert hat, zeigt Dispofold nach dem
-Update, siehe [Was ist neu](#was-ist-neu).
+Update, siehe [Was ist neu](#was-ist-neu). Ausgenommen sind Flatpak, Snap, das AUR-Paket für Arch Linux, Chocolatey und
+das Paket aus dem Microsoft Store: Dort bringt das jeweilige Werkzeug die neue Version, das Programm fragt und sucht
+nicht (siehe [betrieb.md](../betrieb.md#updates)).
 
 ## Neue Version
 
@@ -32,6 +34,9 @@ danach kurz prüfen, ob alles wie gewohnt aussieht. Daten, Pläne und Regeln ble
 ### Am eigenen Rechner
 
 ![Das Fenster des Hinweises im Programm am eigenen Rechner](../screenshots/desktop-version.png)
+
+Flatpak, Snap, AUR-Paket, Chocolatey und Store-Paket fragen nicht und zeigen keinen Hinweis; die neue Version bringt ihr
+eigenes Werkzeug. In allen anderen Ausgaben gilt:
 
 Beim ersten Start fragt das Programm einmal: **Soll Dispofold automatisch nach neuen Versionen suchen?** Mit **Ja**
 sucht es bei jedem Start auf GitHub, mit **Nein** nicht. Gesendet werden dabei keine Daten; GitHub sieht nur die
