@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 class SqlWritesArchitectureTest {
 
     /** A string with a statement that writes or deletes rows. */
-    static final Pattern WRITE = Pattern.compile("\"[^\"]*\\b(insert\\s+into|update\\s+[\\w.\"%$?{}]+\\s+set"
+    static final Pattern WRITE = Pattern.compile("\"[^\"]*\\b(insert\\s+into|update\\s+[\\w.\"\\\\%$?{}]+(?:\\s+(?:as\\s+)?\\w+)?\\s+set"
             + "|merge\\s+into|delete\\s+from|truncate)\\b", Pattern.CASE_INSENSITIVE);
 
     /**
@@ -34,7 +34,7 @@ class SqlWritesArchitectureTest {
     /**
      * Strings joined with a plus, {@code concat} or {@code append} are one string; then a statement is found whole,
      * and one that is joined to a name or built with {@code formatted} or a {@code StringBuilder}. Not found: a
-     * statement whose words come from variables or constants.
+     * statement whose words come from variables or constants, or that is put together in separate statements ({@code sb.append("update "); sb.append(table);}).
      */
     static boolean writes(String text) {
         String flat = text.replaceAll("\"\\s*(?:\\+|\\)?\\s*\\.\\s*(?:concat|append)\\s*\\()\\s*\"", "");
@@ -104,6 +104,8 @@ class SqlWritesArchitectureTest {
         assertThat(writes("new StringBuilder(\"insert \").append(\"into \").append(table);")).isTrue();
         assertThat(writes("sb.append(\"insert\").append(\" into x values (1)\");")).isTrue();
         assertThat(writes("sb.append(\"truncate \").append(table);")).isTrue();
+        assertThat(writes("String q = String.format(\"update \\\"%s\\\" set a = 1\", t);")).isTrue();
+        assertThat(writes("String q = String.format(\"update %s as d set a = 1\", t);")).isTrue();
         // reading and words that only look like it, built the same way
         assertThat(writes("String q = \"select a from %s\".formatted(table);")).isFalse();
         assertThat(writes("sb.append(\"select \").append(columns).append(\" from \").append(table);")).isFalse();

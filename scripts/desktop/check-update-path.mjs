@@ -106,7 +106,7 @@ try {
     const back = await snapshot();
     check(back.updated === afterBackup.updated && back.score === afterBackup.score, `after the restore the plan is the one of the backup: ${back.score}`);
     check(back.datasetSha === afterBackup.datasetSha, 'after the restore the master data are those of the backup');
-    console.log(`      export of the plan: ${back.exportSha === afterBackup.exportSha ? 'same as before the backup' : 'differs (an export notes when it was issued)'}`);
+    check(back.exportSha === afterBackup.exportSha, 'after the restore the export of the plan is byte for byte the one before the backup');
   }
   await page.click('#quit');
   await page.waitForFunction(() => !document.getElementById('user-name')?.isConnected || document.body.innerText.includes('beendet'),

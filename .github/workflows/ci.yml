@@ -521,7 +521,8 @@ jobs:
       - name: Update path (data made by 0.71.0 with H2 2.4.240 opened by this build, worked in, backed up, restored)
         # 0.71.0 is the last release with the older H2 (the file format of the database file changed hands there, #73).
         # The build of this job is 0.0.0 and would be refused as older than the data (desktop.version.dataNewer, the
-        # guard works): the version the data were last started with is set back to 0.0.0 for the check.
+        # guard works): the version the data were last started with is taken out of the state file for the check, so
+        # that this is a first start of a new version on the data (the automatic copy before it is made and checked).
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -529,7 +530,7 @@ jobs:
           gh release download v0.71.0 --repo "$GITHUB_REPOSITORY" --pattern 'Dispofold-0.71.0-linux-amd64.deb' --dir old-release
           dpkg-deb -x old-release/Dispofold-0.71.0-linux-amd64.deb old-release/root
           scripts/desktop/check-update-path.sh create old-release/root "$RUNNER_TEMP/update-data" "$RUNNER_TEMP/update-state.json"
-          jq '.lastStarted = "0.0.0"' "$RUNNER_TEMP/update-data/versionen/state.json" > "$RUNNER_TEMP/state.json"
+          jq 'del(.lastStarted)' "$RUNNER_TEMP/update-data/versionen/state.json" > "$RUNNER_TEMP/state.json"
           mv "$RUNNER_TEMP/state.json" "$RUNNER_TEMP/update-data/versionen/state.json"
           scripts/desktop/check-update-path.sh reopen st/root "$RUNNER_TEMP/update-data" "$RUNNER_TEMP/update-state.json"
 

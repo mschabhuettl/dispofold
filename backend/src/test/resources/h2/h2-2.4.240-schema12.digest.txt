@@ -1,1 +1,1 @@
-dataset=1 period=24 plan=0 history=240 rules=1 8d5e38b54b891ede6f8302d950c2587be96691ef63d13dc37b562cb3e59bc5eb
+dataset=1 period=24 plan=3 history=240 rules=1 9858a770da4008cb8351904ca0c3ff0e7887c4140e7cdb5e99faa7e822b880df

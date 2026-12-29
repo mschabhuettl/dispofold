@@ -35,7 +35,15 @@ SHELL_PID=$!
 status=0
 node "$ROOT/scripts/desktop/check-update-path.mjs" "$WORK" "$PHASE" "$STATE" || status=$?
 for _ in $(seq 1 90); do kill -0 "$SHELL_PID" 2>/dev/null || break; sleep 1; done
-if kill -0 "$SHELL_PID" 2>/dev/null; then echo "FAIL  program still running after quit"; status=1; fi
+if kill -0 "$SHELL_PID" 2>/dev/null; then
+  echo "FAIL  program still running after quit"; status=1
+else
+  wait "$SHELL_PID" && code=0 || code=$?
+  if [ "$code" = 0 ]; then echo "PASS  program ended with 0"; else echo "FAIL  program ended with $code"; status=1; fi
+fi
+if [ "$PHASE" = reopen ] && ! compgen -G "$DATA/daten/sicherungen/vor-*" >/dev/null; then
+  echo "FAIL  no automatic copy of the data before the first start of this version (daten/sicherungen/vor-*)"; status=1
+fi
 if [ "$status" != 0 ]; then
   echo "--- program log"; grep -v -E 'dbus|portal|libEGL|^\s*$' "$WORK/shell.log" | tail -40
   echo "check-update-path $PHASE: FAILED"; exit 1

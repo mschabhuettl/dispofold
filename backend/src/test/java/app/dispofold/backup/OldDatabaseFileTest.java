@@ -19,8 +19,10 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * A database file written by an older H2 (2.4.240, as the desktop program of 0.71.0 and before wrote it: encrypted,
- * the schema of the migrations up to V12, synthetic content) is opened by the H2 the build uses now. The rows are the
- * same, the migrations run on it, a write survives closing and opening again. It is the test behind the promise that
+ * the schema of the migrations up to V12, synthetic content, with rows in every table that is compared) is opened by
+ * the H2 the build uses now. The rows are the same, the migration run that the program makes at every start goes
+ * through (it has nothing to do while V12 is the newest migration, and then migrates the file forward), a write
+ * survives closing and opening again. It is the test behind the promise that
  * a data folder of an older version opens with a newer one; raising H2 must keep it green.
  *
  * <p>
