@@ -206,7 +206,7 @@ jobs:
           function Running { Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -like "$dir\*" -or $_.Name -like 'Un_*' } |
             Format-Table -AutoSize ProcessId, Name, ExecutablePath | Out-String -Width 300 | Out-Host }
           'running from the program folder before the uninstall:'; Running
-          # winget's own uninstall: the uninstall entry has its QuietUninstallString since 0.52
+          # winget's own uninstall: the uninstall entry has its QuietUninstallString since 0.53
           winget uninstall --product-code Dispofold --silent --accept-source-agreements --disable-interactivity
           $p = [pscustomobject]@{ ExitCode = $LASTEXITCODE }
           if ($p.ExitCode -ne 0) { throw "winget uninstall exit code $($p.ExitCode)" }

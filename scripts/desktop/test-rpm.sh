@@ -11,11 +11,13 @@ if [ "${1:-}" != --inside ]; then
   ROOT=$(cd "$(dirname "$0")/../.." && pwd)
   mkdir -p "$OUT"
   OUT=$(cd "$OUT" && pwd)
+  # On a CI runner the image with retries and other ways in (scripts/ci/pull-image.sh); elsewhere docker run pulls it
+  [ "${GITHUB_ACTIONS:-}" != true ] || "$ROOT/scripts/ci/pull-image.sh" "$IMAGE"
   docker run --rm -v "$ROOT:/repo:ro" -v "$RPM:/in/dispofold.rpm:ro" -v "$OUT:/out" "$IMAGE" \
     bash /repo/scripts/desktop/test-rpm.sh --inside
   exit $?
 fi
-dnf install -y -q /in/dispofold.rpm xorg-x11-server-Xvfb xorg-x11-xauth dbus-daemon dbus-x11 jq ImageMagick >/dev/null
+/repo/scripts/ci/container-packages.sh /in/dispofold.rpm xorg-x11-server-Xvfb xorg-x11-xauth dbus-daemon dbus-x11 jq ImageMagick >/dev/null
 rpm -q dispofold
 useradd -m tester
 chmod 777 /out

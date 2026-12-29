@@ -580,6 +580,7 @@ Anfrage und Daten:
 | `security.unauthenticated` | 401 | |
 | `security.forbidden` | 403 | |
 | `security.foreignOrigin` | 403 | |
+| `security.logoutFailed` | 500 | |
 | `request.month`, `request.solveOptions`, `request.noCell`, `request.periodMissing`, `request.periodFormat` | 400 | |
 | `request.solveOptionRange` | 400 | `option` (`seed`, `timeLimitSeconds`, `moveLimit`), `min`, `max` |
 | `dataset.missing` | 409 | |
