@@ -9,7 +9,7 @@ und Update: [docs/betrieb.md](docs/betrieb.md).
 Linux- und macOS-Pakete, des Snaps und des Flatpaks ein zweites Mal auf einem leeren Datenordner und stellt dort die
 Sicherung des ersten Laufs wieder her; derselbe Plan (gleiche Bewertung) muss danach da sein. So ist der Weg „Sicherung auf
 einen neuen Rechner“ an jedem Paket geprüft, auch dort, wo eine Sandbox das Dateisystem anders beantwortet (der Fehler im
-Snap von 0.73.0 wäre hier aufgefallen). Gesehen: AppImage, deb (amd64 und arm64), Flatpak, macOS; Snap, rpm und AUR laufen mit demselben Skript und sind im Release-Lauf zu sehen. Nicht geprüft:
+Snap von 0.73.0 wäre hier aufgefallen). Gesehen: AppImage, deb (amd64 und arm64), Flatpak, macOS; im Release-Lauf auch der Snap (amd64 und arm64). Ohne zweiten Lauf bleiben der rpm und das AUR-Paket (das veröffentlichte Paket kennt ihn noch nicht). Nicht geprüft:
 Windows (das WebView2-Fenster lässt den zweiten automatischen Download nicht zu, die Sicherung wird dort nicht abgelegt; der
 Schritt „backup and restore“ des ersten Laufs gilt weiter) und der Weg von 0.71.0 auf die neue Datenbank an den Windows- und
 macOS-Paketen (derselbe H2, aber keine eigene Prüfung).
