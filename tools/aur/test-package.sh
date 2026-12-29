@@ -77,8 +77,12 @@ jq -e '.steps[] | select(.name == "update question") | .detail | startswith("pac
   /out/selftest.json >/dev/null || { echo "the program asked about updates or is not in package mode"; exit 1; }
 echo "update question: $(jq -r '.steps[] | select(.name == "update question") | .detail' /out/selftest.json)"
 # Internet connections are AF_INET or AF_INET6; allowed are only the loopback addresses.
-outside=$(grep -E 'sa_family=AF_INET6?' /out/connect.txt | grep -v -E 'inet_addr\("127\.|inet_pton\(AF_INET6, "::1"|"::ffff:127\.' || true)
-echo "connect calls: $(grep -c 'connect(' /out/connect.txt), to the internet: $(printf '%s' "$outside" | grep -c . || true)"
+loopback='inet_addr\("127\.|inet_pton\(AF_INET6, "::1"|"::ffff:127\.'
+outside=$(grep -E 'sa_family=AF_INET6?' /out/connect.txt | grep -v -E "$loopback" || true)
+inside=$(grep -E 'sa_family=AF_INET6?' /out/connect.txt | grep -c -E "$loopback" || true)
+echo "connect calls: $(grep -c 'connect(' /out/connect.txt), to the loopback: $inside, to the internet: $(printf '%s' "$outside" | grep -c . || true)"
+# the window talks to its backend over the loopback: without one such call the list is no proof
+[ "$inside" -gt 0 ] || { echo "no connect to the loopback listed: strace did not see the program"; exit 1; }
 [ -z "$outside" ] || { echo "$outside"; echo "the program connected outside the loopback"; exit 1; }
 fi
 
