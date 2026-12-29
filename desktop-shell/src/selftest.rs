@@ -14,6 +14,10 @@ use tauri::AppHandle;
 const REQUIRED: [&str; 11] =
     ["password requested", "backend verified", "open app", "update question", "edition", "demo data", "solve", "export",
         "backup and restore", "quit", "launcher exit"];
+/// The run into a fresh data folder (DISPOFOLD_SELFTEST_RESTORE names the backup of an earlier run): no demo data,
+/// no planning, the backup is restored instead.
+const REQUIRED_RESTORE: [&str; 8] = ["password requested", "backend verified", "open app", "update question", "edition",
+    "restore into a fresh folder", "quit", "launcher exit"];
 const TIMEOUT: Duration = Duration::from_secs(20 * 60);
 
 /// Injected only in self-test mode; runs on every page of the own origin and drives the app once.
@@ -38,6 +42,8 @@ pub struct SelfTest {
     download: Mutex<Option<PathBuf>>,
     begun: AtomicBool,
     finished: AtomicBool,
+    /// The backup of an earlier run to restore into this fresh folder.
+    restore: Option<Vec<u8>>,
 }
 
 impl SelfTest {
@@ -46,6 +52,10 @@ impl SelfTest {
         if data.exists() && std::fs::read_dir(data).map(|mut d| d.next().is_some()).unwrap_or(true) {
             return Err("--data must be a new or empty folder".into());
         }
+        let restore = match std::env::var_os("DISPOFOLD_SELFTEST_RESTORE") {
+            Some(p) => Some(std::fs::read(&p).map_err(|e| format!("DISPOFOLD_SELFTEST_RESTORE cannot be read: {e}"))?),
+            None => None,
+        };
         let parent = result.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
         std::fs::create_dir_all(parent).map_err(|_| "cannot create the result folder".to_string())?;
         let work = parent.join("selftest-work");
@@ -63,6 +73,7 @@ impl SelfTest {
             download: Mutex::new(None),
             begun: AtomicBool::new(false),
             finished: AtomicBool::new(false),
+            restore,
         })
     }
 
@@ -93,7 +104,11 @@ impl SelfTest {
     pub fn handle(&self, app: &AppHandle, name: &str, body: &[u8]) -> Response<Vec<u8>> {
         let ok = |b: String| Response::builder().status(StatusCode::OK).header("content-type", "application/json").body(b.into_bytes()).unwrap();
         match name {
-            "selftest/begin" => ok(json!({ "run": !self.begun.swap(true, Ordering::SeqCst) }).to_string()),
+            "selftest/begin" => ok(json!({ "run": !self.begun.swap(true, Ordering::SeqCst), "restore": self.restore.is_some() }).to_string()),
+            "selftest/restore-file" => match &self.restore {
+                Some(b) => Response::builder().status(StatusCode::OK).header("content-type", "application/octet-stream").body(b.clone()).unwrap(),
+                None => Response::builder().status(StatusCode::NOT_FOUND).body(Vec::new()).unwrap(),
+            },
             "selftest/report" => {
                 let v: Value = serde_json::from_slice(body).unwrap_or_default();
                 if let Some(why) = unreadable_report(&v, body.len()) {
@@ -108,7 +123,7 @@ impl SelfTest {
                     // the file must have arrived in the download folder and be the exported plan
                     passed = self.check_download(&mut detail);
                 }
-                if name == "solve" && v["plan"].is_object() {
+                if (name == "solve" || name == "restore into a fresh folder") && v["plan"].is_object() {
                     *self.plan.lock().unwrap() = Some(v["plan"].clone());
                 }
                 self.step(name, passed, v["ms"].as_u64().unwrap_or(0), &detail);
@@ -146,7 +161,7 @@ impl SelfTest {
             return;
         }
         let steps = self.steps.lock().unwrap().clone();
-        let ok = verdict(&steps);
+        let ok = verdict(&steps, self.restore.is_some());
         let plan = self.plan.lock().unwrap().clone().unwrap_or(Value::Null);
         let out = json!({ "ok": ok, "steps": steps, "plan": plan });
         let written = std::fs::write(&self.result, serde_json::to_string_pretty(&out).unwrap()).is_ok();
@@ -160,8 +175,9 @@ fn unreadable_report(v: &Value, body_len: usize) -> Option<String> {
     v["name"].as_str().is_none().then(|| format!("report without a name, body of {body_len} bytes"))
 }
 
-fn verdict(steps: &[Step]) -> bool {
-    steps.iter().all(|s| s.ok) && REQUIRED.iter().all(|r| steps.iter().any(|s| s.name == *r))
+fn verdict(steps: &[Step], restore_run: bool) -> bool {
+    let required: &[&str] = if restore_run { &REQUIRED_RESTORE } else { &REQUIRED };
+    steps.iter().all(|s| s.ok) && required.iter().all(|r| steps.iter().any(|s| s.name == *r))
 }
 
 #[cfg(test)]
@@ -175,20 +191,27 @@ mod tests {
     #[test]
     fn passes_only_with_every_required_step_passed() {
         let all: Vec<Step> = REQUIRED.iter().map(|n| s(n, true)).collect();
-        assert!(verdict(&all));
+        assert!(verdict(&all, false));
         let mut failed = all.clone();
         failed[3].ok = false;
-        assert!(!verdict(&failed));
-        assert!(!verdict(&all[..7]));
+        assert!(!verdict(&failed, false));
+        assert!(!verdict(&all[..7], false));
         // a step whose report got lost (#113: the edition) is no pass
         let without_edition: Vec<Step> = all.iter().filter(|x| x.name != "edition").cloned().collect();
-        assert!(!verdict(&without_edition));
+        assert!(!verdict(&without_edition, false));
         // the backup and restore on the finished package (#87) is a required step as well
         let without_backup: Vec<Step> = all.iter().filter(|x| x.name != "backup and restore").cloned().collect();
-        assert!(!verdict(&without_backup));
+        assert!(!verdict(&without_backup, false));
+        // the run into a fresh folder needs its own step, and not the steps of the first run
+        let fresh: Vec<Step> = REQUIRED_RESTORE.iter().map(|n| s(n, true)).collect();
+        assert!(verdict(&fresh, true));
+        assert!(!verdict(&all, true));
+        assert!(!verdict(&fresh, false));
+        let without_restore: Vec<Step> = fresh.iter().filter(|x| x.name != "restore into a fresh folder").cloned().collect();
+        assert!(!verdict(&without_restore, true));
         let mut extra = all.clone();
         extra.push(s("timeout", false));
-        assert!(!verdict(&extra));
+        assert!(!verdict(&extra, false));
     }
 
     #[test]

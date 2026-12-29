@@ -3,6 +3,8 @@
 (() => {
   if (window.top !== window || location.pathname.startsWith('/__shell/')) return;
   const MONTH = '2027-01';
+  const PASSWORD = 'selftest-passwort-12345';
+  const passwordHeader = () => ({ 'Dispofold-Password': btoa(String.fromCharCode(...new TextEncoder().encode(PASSWORD))) });
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   async function report(name, ok, ms, detail, plan) {
@@ -43,6 +45,24 @@
     }
     const text = await r.text();
     return text ? JSON.parse(text) : null;
+  }
+
+  /** Saves a blob through the download path of the interface (blob URL and a temporary <a download>); the event's detail. */
+  async function saveBlob(blob, name) {
+    const saved = new Promise((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error('no dispofold-download event')), 60000);
+      window.addEventListener('dispofold-download', (e) => { clearTimeout(t); resolve(e.detail); }, { once: true });
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    const d = await saved;
+    URL.revokeObjectURL(url);
+    return d;
   }
 
   function score(s) {
@@ -95,11 +115,11 @@
         if (!info.edition || !info.dataDir) throw new Error('no edition or data folder');
         return { detail: `${info.edition} ${info.dataDir}` };
       })) &&
-      (await step('demo data', async () => {
+      (begin.restore || (await step('demo data', async () => {
         const s = await api('POST', '/api/import/demo');
         return { detail: JSON.stringify(s).slice(0, 200) };
-      })) &&
-      (await step('solve', async () => {
+      }))) &&
+      (begin.restore || (await step('solve', async () => {
         // a run is started on the plan as it is now (the version of the plan, none without one)
         const now = await api('GET', `/api/plans/${MONTH}`);
         await api('POST', `/api/plans/${MONTH}/solve`, { moveLimit: 20000 }, { 'If-Match': now.plan?.updated ?? 'none' });
@@ -112,31 +132,17 @@
         if (!st || st.solving || !st.plan) throw new Error('solve did not finish');
         const plan = score(st.plan.score);
         return { detail: st.plan.score, plan };
-      })) &&
-      (await step('export', async () => {
+      }))) &&
+      (begin.restore || (await step('export', async () => {
         const r = await fetch(`/api/plans/${MONTH}/export?format=json`);
         if (!r.ok) throw new Error(`export: ${r.status}`);
         const blob = await r.blob();
-        const saved = new Promise((resolve, reject) => {
-          const t = setTimeout(() => reject(new Error('no dispofold-download event')), 60000);
-          window.addEventListener('dispofold-download', (e) => { clearTimeout(t); resolve(e.detail); }, { once: true });
-        });
-        // same path as the interface: blob URL and a temporary <a download>
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `dienstplan-${MONTH}.json`;
-        document.body.append(a);
-        a.click();
-        a.remove();
-        const d = await saved;
-        URL.revokeObjectURL(url);
+        const d = await saveBlob(blob, `dienstplan-${MONTH}.json`);
         return { detail: `${d.name} in ${d.folder}` };
-      })) &&
+      }))) &&
       // a full backup and its restore on the finished package (#87): the data of the plan come back as they were saved
-      (await step('backup and restore', async () => {
-        const PASSWORD = 'selftest-passwort-12345';
-        const header = { 'Dispofold-Password': btoa(String.fromCharCode(...new TextEncoder().encode(PASSWORD))) };
+      (begin.restore || (await step('backup and restore', async () => {
+        const header = passwordHeader();
         const before = await api('GET', `/api/plans/${MONTH}`);
         const made = await fetch('/api/backup', {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: PASSWORD }),
@@ -144,6 +150,8 @@
         if (!made.ok) throw new Error(`backup: ${made.status} ${(await made.text()).slice(0, 200)}`);
         const file = new Uint8Array(await made.arrayBuffer());
         if (file.length < 1000) throw new Error(`backup: only ${file.length} bytes`);
+        // kept for a second run into a fresh data folder (scripts/desktop/selftest-package.sh)
+        await saveBlob(new Blob([file]), 'selftest.dfsicherung');
         // change the data after the backup: a new run of the solver is a new version of the plan
         await api('POST', `/api/plans/${MONTH}/solve`, { moveLimit: 2000 }, { 'If-Match': before.plan?.updated ?? 'none' });
         let changed = null;
@@ -164,7 +172,24 @@
           throw new Error(`the plan is not the saved one: ${before.plan?.score} then ${after.plan?.score}`);
         }
         return { detail: `${file.length} bytes, plan ${after.plan.score} as saved` };
-      })) &&
+      }))) &&
+      // the other run (DISPOFOLD_SELFTEST_RESTORE): a fresh data folder takes the backup of the first run, as on a new machine
+      (!begin.restore || (await step('restore into a fresh folder', async () => {
+        const before = await api('GET', `/api/plans/${MONTH}`);
+        if (before.plan) throw new Error('the data folder is not fresh: a plan is there');
+        const file = await fetch('/__shell/selftest/restore-file');
+        if (!file.ok) throw new Error(`restore file: ${file.status}`);
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const r = await fetch('/api/backup/restore', {
+          method: 'POST', headers: { 'Content-Type': 'application/octet-stream', ...passwordHeader() }, body: bytes,
+        });
+        const answer = await r.text();
+        if (!r.ok) throw new Error(`restore: ${r.status} ${answer.slice(0, 200)}`);
+        if (JSON.parse(answer).verified !== true) throw new Error(`restore not verified: ${answer.slice(0, 200)}`);
+        const after = await api('GET', `/api/plans/${MONTH}`);
+        if (!after.plan) throw new Error('no plan after the restore');
+        return { detail: `${bytes.length} bytes, plan ${after.plan.score}`, plan: score(after.plan.score) };
+      }))) &&
       (await step('quit', async () => {
         // reported before the request: the program may be gone before the answer arrives; the window process
         // checks the outcome itself (launcher exit 0)

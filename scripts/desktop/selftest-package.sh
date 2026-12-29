@@ -10,6 +10,8 @@
 #          the machine nor hidden folders, so the work folder (TMPDIR, also of xvfb-run) is then $HOME/selftest-work
 #          unless TMPDIR is set, and <out-dir> must be in $HOME; run it inside a user session (systemd --user and its
 #          session bus, e.g. through systemd-run --user), as snapd tracks the program in a scope of the user's systemd
+# After the first run a second one starts on an empty data folder and restores the backup the first one saved
+# (the page's step "restore into a fresh folder"): selftest.json of it is in <out-dir>/fresh.
 # EXPECT_EDITION: the edition the program must name (GET /api/desktop/info), when set.
 # Needs: jq. Ends with 0 only when the program ends with 0 and its result is ok.
 set -euo pipefail
@@ -68,7 +70,25 @@ if [ "$code" = 0 ]; then
   [ -n "$log" ] || { echo "selftest: FAILED, no log of the app in $WORK/data/daten/logs"; exit 1; }
   echo "selftest: log $(basename "$log") $(wc -l < "$log") lines"
 fi
-[ "$code" = 0 ] && jq -e '.ok == true' "$OUT/selftest.json" >/dev/null && echo "selftest: OK" && exit 0
+if [ "$code" = 0 ] && jq -e '.ok == true' "$OUT/selftest.json" >/dev/null; then
+  # the second run: a fresh data folder takes the backup the first run saved, as on a new machine; it must show the
+  # plan the first run backed up (the same score)
+  backup=$(find "$OUT/selftest-work/downloads" -name '*.dfsicherung' 2>/dev/null | head -n 1 || true)
+  [ -n "$backup" ] || { echo "selftest: FAILED, the backup of the first run was not saved"; exit 1; }
+  code2=0
+  HOME="$WORK/home" DISPOFOLD_SELFTEST_RESTORE="$backup" "$APP" --selftest "$OUT/fresh/selftest.json" --data "$WORK/data2" \
+    > "$OUT/selftest-fresh.log" 2>&1 || code2=$?
+  cat "$OUT/selftest-fresh.log"
+  echo "selftest: fresh folder, exit code $code2"
+  jq -c '{ok, steps: [.steps[] | {name, ms, ok}]}' "$OUT/fresh/selftest.json" 2>/dev/null || echo "selftest: no result file of the fresh folder"
+  if [ "$code2" = 0 ] && jq -e '.ok == true' "$OUT/fresh/selftest.json" >/dev/null \
+    && [ "$(jq -c '.plan' "$OUT/selftest.json")" = "$(jq -c '.plan' "$OUT/fresh/selftest.json")" ]; then
+    echo "selftest: restored plan $(jq -c '.plan' "$OUT/fresh/selftest.json")"
+    echo "selftest: OK"; exit 0
+  fi
+  echo "selftest: FAILED, the fresh folder"
+  exit 1
+fi
 echo "selftest: FAILED"
 # what the app logged (the folder is deleted at exit): the end of its log, to see the cause of a failed step
 for f in "$WORK"/data/daten/logs/app-*.log; do
