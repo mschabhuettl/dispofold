@@ -3,6 +3,37 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.74.0 (2026-12-29)
+
+**Selbsttest: Wiederherstellen in einen frischen Datenordner (alle Pakete).** Nach dem ersten Lauf startet der Selbsttest der
+Linux- und macOS-Pakete, des Snaps und des Flatpaks ein zweites Mal auf einem leeren Datenordner und stellt dort die
+Sicherung des ersten Laufs wieder her; derselbe Plan (gleiche Bewertung) muss danach da sein. So ist der Weg „Sicherung auf
+einen neuen Rechner“ an jedem Paket geprüft, auch dort, wo eine Sandbox das Dateisystem anders beantwortet (der Fehler im
+Snap von 0.73.0 wäre hier aufgefallen). Gesehen: AppImage, deb (amd64 und arm64), Flatpak, macOS; Snap, rpm und AUR laufen mit demselben Skript und sind im Release-Lauf zu sehen. Nicht geprüft:
+Windows (das WebView2-Fenster lässt den zweiten automatischen Download nicht zu, die Sicherung wird dort nicht abgelegt; der
+Schritt „backup and restore“ des ersten Laufs gilt weiter) und der Weg von 0.71.0 auf die neue Datenbank an den Windows- und
+macOS-Paketen (derselbe H2, aber keine eigene Prüfung).
+
+**Sandbox-Suche.** Ein Architekturtest erlaubt die Frage nach dem Speicher eines Pfades (`Files.getFileStore`, das im Snap
+„Mount point not found“ meldet) nur in Klassen, die eine fehlgeschlagene Antwort als „unbekannt“ behandeln. Die Suche nach
+weiteren Stellen fand sonst keine: Ordner im Netz, Platzprüfung der Sicherung und Verschieben innerhalb eines Ordners sind
+abgesichert oder gelten nur innerhalb eines Laufwerks. Offene Grenze: Sperrdateien (`InstanceLock`) auf Dateisystemen ohne
+Sperrunterstützung.
+
+**AUR-Paket auf aarch64 wird gestartet (#2).** Ein neuer Workflow baut, installiert und prüft das AUR-Paket auf x86_64 und
+nativ auf einem Arm-Runner mit dem Arch-Linux-ARM-Image; dort läuft jetzt auch der Selbsttest des Programms (unter Emulation
+ging das nicht), keine Verbindung außer Loopback.
+
+**Vorbereitete Vollsicherung für Vorführungen (#20).** `scripts/demo/make-demo-backup.sh` erzeugt aus den eingebauten
+Demodaten eine Vollsicherung mit abgeschlossenem Dezember 2026 und offenem Jänner 2027; ein Test macht, schließt, stellt
+wieder her und prüft sie. Die Rundgang-Seite sagt, wie man sie öffnet und was sich damit zeigen lässt.
+
+**Hilfe und Anleitung.** Die Seite Sicherung hat Bilder (Prüfen, Wiederherstellen, wiederhergestellt, offener Ausgang) aus dem
+Bilderlauf (#92); fünf Bilder der Hilfe der Erweiterung sind neu aufgenommen und wieder in den Seiten (#96, #105); die
+Anleitung sagt, dass das einzeln installierte deb keine Paketquelle einrichtet. Ein Test bindet die Meldungen eines Einlesens
+an ihre Klappe („Zu prüfen“ oder „Auskunft zum Lauf“), so dass ein geänderter Wortlaut rot wird (#102). Chocolatey-Paket und
+winget-Manifest zeigen auf 0.73.0, ihre Prüfungen liefen auf der echten Version (#85).
+
 ## 0.73.0 (2026-12-29)
 
 **Datenbank: der Weg von 0.71.0 auf H2 2.6.260 ist belegt (#73).** Eine verschlüsselte Datenbankdatei mit dem echten

@@ -1,4 +1,16 @@
 {
+  "0.74.0": {
+    "de": [
+      "Der Selbsttest der Pakete stellt eine Sicherung auch in einen frischen Datenordner wieder her (wie auf einem neuen Rechner).",
+      "Für Vorführungen gibt es eine vorbereitete Vollsicherung mit abgeschlossenem Vormonat.",
+      "Die Seite Sicherung der Anleitung hat Bilder, die Hilfe der Erweiterung neue."
+    ],
+    "en": [
+      "The packages' self-test also restores a backup into a fresh data folder (as on a new machine).",
+      "A prepared full backup with a closed earlier month is available for demonstrations.",
+      "The Sicherung page of the guide has pictures, the extension's help new ones."
+    ]
+  },
   "0.73.0": {
     "de": [
       "Im Snap lässt sich eine Sicherung wieder wiederherstellen (bisher scheiterte es dort mit einem Fehler, die Daten blieben unverändert).",

@@ -151,10 +151,13 @@ One or two lines per version; the details are in the
 - **0.73.0** The update path to the newer H2 is checked on large and small database files and, in the CI, with the
   data of 0.71.0 opened by the new build, the self-test of every desktop package backs up and restores, and the release
   scripts for the archive check and the copy of the site have tests.
+- **0.74.0** The self-test of the packages restores a backup into a fresh data folder, a search for places that answer
+  differently in a sandbox with a test that keeps it so, the AUR package is started on aarch64 too, a prepared full
+  backup for demonstrations, and pictures for the guide and the extension's help.
 
-## Next release (0.74.0)
+## Next release (0.75.0)
 
-Nothing is planned for it yet; the milestone 0.74.0 collects what goes in.
+Nothing is planned for it yet; the milestone 0.75.0 collects what goes in.
 
 ## 1.0
 
