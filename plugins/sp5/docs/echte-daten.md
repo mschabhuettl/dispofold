@@ -109,12 +109,12 @@ nichts verhindert die Planung, oder das Übrige ist bekannt und soll für den An
 
 Im Ergebnis die Klappe **Zu prüfen** aufklappen und lesen: Dort steht nur, worum sich jemand kümmern muss, etwa ob
 Personen fehlen oder Schichten mit Diensten ohne Bereich geblieben sind. Die Zählerstände stehen zugeklappt unter
-**Auskunft zum Lauf**; zu tun ist dort nichts. Danach **Bericht** aufklappen.
+**Auskunft zum Lauf** (im Bild aufgeklappt); zu tun ist dort nichts. Danach **Bericht** aufklappen.
 
-![Der aufgeklappte Bericht mit seinen Zeilen](img/echte-daten-08-bericht.png)
+![Das Ergebnis mit den Klappen Zu prüfen, Auskunft zum Lauf und Bericht, alle drei aufgeklappt; vom Bericht der Anfang mit Suche und Filtern](img/echte-daten-08-bericht.png)
 
-So sieht es aus, wenn es geklappt hat: Der Bericht zeigt die Zeilen nach Art. Was die
-einzelnen Zeilen bedeuten, steht unter [Bericht](plugin-sp5-bericht.md).
+So sieht es aus, wenn es geklappt hat: Der Bericht nennt die Zahl seiner Zeilen und zeigt sie
+darunter nach Art. Was die einzelnen Zeilen bedeuten, steht unter [Bericht](plugin-sp5-bericht.md).
 
 ## 9. Übernehmen
 
