@@ -659,7 +659,9 @@ Start, startet aber trotzdem. Das portable ZIP gehört deshalb auf ein lokales L
   und WebKitGTK 4.1 (zieht der Paketmanager nach).
 - **Aus der Paketquelle** (ab Version 0.58.0; Updates dann mit dem System): Die Quellen haben nur die neueste
   Version, für amd64/x86_64 und arm64/aarch64, signiert mit dem Schlüssel mit dem Fingerabdruck
-  `B96E 3482 E993 0E39 4189 9575 570B 515E 97C2 C294`.
+  `B96E 3482 E993 0E39 4189 9575 570B 515E 97C2 C294`. Das einzeln installierte `.deb` richtet die Quelle nicht von
+  selbst ein (kein Eintrag in `/etc/apt`, kein Schlüssel); wer die Updates mit dem System will, richtet sie mit den
+  folgenden Befehlen bewusst ein.
 
   ```bash
   # Debian, Ubuntu
