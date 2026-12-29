@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.oneOf;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -79,11 +80,11 @@ class LoginTest {
         given().cookie(copy).get("/api/me").then().statusCode(200);
         given().cookie(mine).post("/api/logout").then().statusCode(204);
         // the copy of the cookie and the session of the same user in another browser are over, on every request
-        given().redirects().follow(false).cookie(copy).get("/api/me").then().statusCode(not(equalTo(200)));
-        given().redirects().follow(false).cookie(other).get("/api/me").then().statusCode(not(equalTo(200)));
+        given().redirects().follow(false).cookie(copy).get("/api/me").then().statusCode(oneOf(302, 401));
+        given().redirects().follow(false).cookie(other).get("/api/me").then().statusCode(oneOf(302, 401));
         // also when the server asks the database again (after a restart) and for another user nothing changed
         epochs.forget();
-        given().redirects().follow(false).cookie(copy).get("/api/me").then().statusCode(not(equalTo(200)));
+        given().redirects().follow(false).cookie(copy).get("/api/me").then().statusCode(oneOf(302, 401));
         Cookie planner = login("planer", "planpw");
         given().cookie(planner).get("/api/me").then().statusCode(200);
         // a new login works
@@ -156,7 +157,7 @@ class LoginTest {
         Cookie after = login("planer", "planpw");
         epochs.forget();
         given().cookie(after).get("/api/me").then().statusCode(200);
-        given().redirects().follow(false).cookie(before).get("/api/me").then().statusCode(not(equalTo(200)));
+        given().redirects().follow(false).cookie(before).get("/api/me").then().statusCode(oneOf(302, 401));
         sql("delete from session_epochs where username = 'planer'");
         epochs.forget();
     }
@@ -187,8 +188,8 @@ class LoginTest {
         } finally {
             pool.shutdownNow();
         }
-        given().redirects().follow(false).cookie(one).get("/api/me").then().statusCode(not(equalTo(200)));
-        given().redirects().follow(false).cookie(two).get("/api/me").then().statusCode(not(equalTo(200)));
+        given().redirects().follow(false).cookie(one).get("/api/me").then().statusCode(oneOf(302, 401));
+        given().redirects().follow(false).cookie(two).get("/api/me").then().statusCode(oneOf(302, 401));
     }
 
     /** A login cookie as Quarkus writes it ("expiry:name", AES-GCM with the SHA-256 of the test session key). */
@@ -213,7 +214,7 @@ class LoginTest {
         for (String path : new String[] { "/api/me", "/login.html" }) {
             // the answer may set more cookies than this one: look at every Set-Cookie
             assertThat(given().redirects().follow(false).cookie("quarkus-credential", ended).get(path).then()
-                    .statusCode(not(equalTo(200))).extract().headers().getValues("Set-Cookie")).as(path)
+                    .statusCode(oneOf(302, 401)).extract().headers().getValues("Set-Cookie")).as(path)
                     .anySatisfy(c -> assertThat(c).startsWith("quarkus-credential=;").contains("Max-Age=0"));
         }
         // without it the login page opens
