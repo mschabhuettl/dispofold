@@ -61,6 +61,7 @@ class StoreRollbackTest {
             s.executeUpdate("delete from period where ym like '2041-%'");
             s.executeUpdate("delete from history where ym like '2041-%'");
             s.executeUpdate("delete from plugin_state where id = 'test-rollback'");
+            s.executeUpdate("delete from session_epochs where username = 'test-rollback'");
         }
     }
 
@@ -249,6 +250,29 @@ class StoreRollbackTest {
         assertThat(FailingConnections.freshCount("select count(*) from plugin_state where id = 'test-rollback'"))
                 .isZero();
         dropped();
+    }
+
+    @Test
+    void aFirstLogoutWhoseRowAnotherServerInsertedMeanwhileRaisesThatRow() throws Exception {
+        // between the update that finds no row and the insert, another server of the same database inserts it
+        ClientProxy.unwrap(store).dataSource = FailingConnections.proxy(DataSource.class, (p, m, a) -> {
+            Object r = FailingConnections.call(was, m, a);
+            if (!m.getName().equals("getConnection")) {
+                return r;
+            }
+            return FailingConnections.proxy(Connection.class, (cp, cm, ca) -> {
+                if (cm.getName().equals("prepareStatement")
+                        && String.valueOf(ca[0]).startsWith("insert into session_epochs")) {
+                    try (Connection c = FailingConnections.fresh(); Statement s = c.createStatement()) {
+                        s.executeUpdate("insert into session_epochs (username, epoch) values ('test-rollback', 7)");
+                    }
+                }
+                return FailingConnections.call(r, cm, ca);
+            });
+        });
+        assertThat(store.raiseSessionEpoch("test-rollback")).isEqualTo(8);
+        assertThat(FailingConnections.freshCount("select epoch from session_epochs where username = 'test-rollback'"))
+                .isEqualTo(8);
     }
 
     @Test
