@@ -634,15 +634,16 @@ bleibt an, wie bei einem von Hand installierten Paket.
   veröffentlicht wird: die Signaturen, dass der Entwurf genau die vier Pakete der Version hat und jedes rpm die
   Signatur des Schlüssels trägt (auch beim Patch einer älteren Minor), dass jedes Paket der rpm-Quelle
   (`xml:base` und Dateiname) eine Datei des Entwurfs mit derselben SHA-256 ist, eine Installation mit apt aus den
-  Dateien des Entwurfs (Debian 12) und das Laden der rpm-Quelle mit dnf und `repo_gpgcheck` (Fedora 43;
+  Dateien des Artefakts (Debian 12) und das Laden der rpm-Quelle mit dnf und `repo_gpgcheck` (Fedora 43;
   installieren kann dnf vor dem Veröffentlichen nicht, die Dateien des Entwurfs sind unter `xml:base` noch nicht
   abrufbar) (`scripts/release/check-release-sources.sh`).
 - **Schlüssel:** „Dispofold Packages“, RSA 4096, ohne Ablaufdatum, Fingerabdruck
   `B96E 3482 E993 0E39 4189 9575 570B 515E 97C2 C294`. Der öffentliche Teil liegt in
   `packaging/repo/dispofold-packages.asc` und auf Pages unter `packages/dispofold.asc`, der private nur im Secret
-  `PACKAGES_GPG_KEY` und in der Offline-Sicherung des Eigentümers, mit Widerrufszertifikat. Das Secret ist ein
-  Secret des Repositorys (noch nicht an eine Umgebung mit Tag-Regel gebunden): Erreichbar ist es für jeden
-  Workflow des Repositorys, der es nennt, auch auf einem Zweig. Genannt wird es nur in den zwei signierenden
+  `PACKAGES_GPG_KEY` und in der Offline-Sicherung des Eigentümers, mit Widerrufszertifikat. Das Secret ist, bis der
+  Eigentümer die Umgebung `release` eingerichtet hat (siehe [Umgebung `release`](#umgebung-release-klickliste-für-den-eigentümer)),
+  ein Secret des Repositorys: Erreichbar ist es für jeden Workflow des Repositorys, der es nennt, auch auf einem
+  Zweig; danach nur in einem Lauf für einen Tag `v*`. Genannt wird es nur in den zwei signierenden
   Schritten des Jobs `package-repo` in `release.yml`, der keinen Baucode ausführt; dort laufen nur
   `scripts/release/with-package-key.sh` und darunter `rpmsign` bzw. `gpg`. Der Wrapper nimmt das Secret aus der
   Umgebung, bevor er ein Programm startet, gibt es nur gpg zum Import und prüft, dass es zu einem Schlüssel der

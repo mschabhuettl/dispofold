@@ -1234,6 +1234,16 @@ jobs:
           if-no-files-found: error
           retention-days: 7
           overwrite: true
+      - name: The draft holds exactly these files
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+          FILES_SHA256: ${{ steps.files.outputs.files-sha256 }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -D draft-files -p '*.deb' -p '*.rpm' \
+            -p Packages -p Packages.gz -p Release -p InRelease -p Release.gpg
+          sums=$(cd draft-files && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          [ "$sums" = "$FILES_SHA256" ] || { echo "the draft does not hold what package-repo made"; ls -l draft-files; exit 1; }
   package-repo-check:
     needs: [version, package-repo]
     runs-on: ubuntu-24.04
@@ -1253,7 +1263,7 @@ jobs:
         with:
           name: package-repo-files
           path: assets
-      - name: The release files as package-repo made them (the real deb, rpm and apt files: exactly the release's four packages)
+      - name: The release files as package-repo made them (the real deb, rpm and apt files, exactly the release's four packages)
         if: env.ENABLED == 'true'
         env:
           FILES_SHA256: ${{ needs.package-repo.outputs.files-sha256 }}

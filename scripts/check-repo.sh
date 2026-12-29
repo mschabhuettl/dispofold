@@ -15,6 +15,8 @@
 #    archive against on every run (self-test: test-check-repo.sh).
 # 11. highlights.json (what the program shows after an update) has an entry in German and English for the version in
 #    backend/pom.xml; entries for later versions are allowed (self-test: test-check-repo.sh).
+# 12. Every workflow file under .github/workflows/ is valid YAML (a name with an unquoted ": " made release.yml invalid
+#    once, and the line-based checks of scripts/release/ did not see it).
 # The search patterns use character classes so that this file does not match itself.
 set -euo pipefail
 export LC_ALL=C.UTF-8
@@ -170,6 +172,27 @@ sys.exit(bool(problems))
 PY
 then
   echo "highlights.json without the short points of this version in German and English"; fail=1
+fi
+
+# a workflow that is not valid YAML does not run at all (the line-based checks of scripts/release/ do not see it)
+if ! python3 - <<'PY'
+import glob, sys
+try:
+    import yaml
+except ImportError:
+    print("PyYAML is not installed: the workflow files are not parsed")
+    sys.exit(0)
+bad = False
+for f in sorted(glob.glob(".github/workflows/*.yml")):
+    try:
+        yaml.safe_load(open(f, encoding="utf-8"))
+    except yaml.YAMLError as e:
+        print(f"{f}: {str(e).splitlines()[0]} {getattr(e, 'problem_mark', '')}")
+        bad = True
+sys.exit(bad)
+PY
+then
+  echo "a workflow file is not valid YAML"; fail=1
 fi
 
 if [ "$fail" -ne 0 ]; then

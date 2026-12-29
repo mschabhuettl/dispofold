@@ -26,12 +26,15 @@ class SqlWritesArchitectureTest {
 
     /** A string that begins with a statement that writes and is joined to more with a plus (a table name, a schema). */
     static final Pattern WRITE_JOINED = Pattern.compile("\"\\s*(insert\\s+into|update|delete\\s+from|merge\\s+into|truncate)\\b"
-            + "[^\"]*\"\\s*\\+", Pattern.CASE_INSENSITIVE);
+            + "(?:[^\"\\\\]|\\\\.)*\"\\s*\\+", Pattern.CASE_INSENSITIVE);
 
-    /** Strings joined with a plus are one string; then a statement is found whole, and one that is joined to a name. */
+    /**
+     * Strings joined with a plus are one string; then a statement is found whole, and one that is joined to a name.
+     * Not found: a statement built with {@code formatted}, {@code concat} or a {@code StringBuilder}.
+     */
     static boolean writes(String text) {
         String flat = text.replaceAll("\"\\s*\\+\\s*\"", "");
-        return WRITE.matcher(flat).find() || WRITE_JOINED.matcher(text).find();
+        return WRITE.matcher(flat).find() || WRITE_JOINED.matcher(flat).find();
     }
 
     static final List<String> ALLOWED = List.of("app/dispofold/store/Store.java");
@@ -77,6 +80,8 @@ class SqlWritesArchitectureTest {
         assertThat(writes("s.executeUpdate(\"insert \" + \"into x values (1)\");")).isTrue();
         assertThat(writes("s.executeUpdate(\"delete\"\n + \" from x\");")).isTrue();
         assertThat(writes("String q = \"update \" + table + \" set a = 1\";")).isTrue();
+        assertThat(writes("String q = \"upd\" + \"ate \" + table;")).isTrue();
+        assertThat(writes("String q = \"update \\\"\" + table + \"\\\" set a = 1\";")).isTrue();
         assertThat(writes("String q = \"insert into \" + schema + \".\" + table + \" (a) values (?)\";")).isTrue();
         // found by the plain pattern already
         assertThat(writes("String q = \"delete from \".concat(table);")).isTrue();
