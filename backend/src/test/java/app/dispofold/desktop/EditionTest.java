@@ -46,8 +46,11 @@ class EditionTest {
         Map<String, String> env = Map.of("LOCALAPPDATA", local.toString());
         // the data in the real folder (no redirection)
         assertThat(Edition.dataDir("store", data, program, env)).isEqualTo(data);
+        assertThat(Edition.packageCopy("store", data, program, env)).isFalse();
         Files.createDirectories(copy);
         assertThat(Edition.dataDir("store", data, program, env)).isEqualTo(copy);
+        assertThat(Edition.packageCopy("store", data, program, env)).isTrue();
+        assertThat(Edition.packageCopy("installer", data, program, env)).isFalse();
         // only the Store package is redirected
         assertThat(Edition.dataDir("installer", data, program, env)).isEqualTo(data);
         // a data folder outside %LOCALAPPDATA% (--data) is never redirected

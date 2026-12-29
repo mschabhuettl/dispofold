@@ -55,8 +55,11 @@ public class DesktopResource {
     public record Staged(String version) {
     }
 
-    /** {@code edition}: see {@link Edition#of}; {@code dataDir}: the folder the data really are in. */
-    public record Info(String edition, String dataDir) {
+    /**
+     * {@code edition}: see {@link Edition#of}; {@code dataDir}: the folder the data really are in;
+     * {@code packageCopy}: that folder is the store package's own copy, which Windows deletes with the package.
+     */
+    public record Info(String edition, String dataDir, boolean packageCopy) {
     }
 
     @Inject
@@ -79,8 +82,9 @@ public class DesktopResource {
         String edition = Edition.of(updates.flatpak(), updates.packageManager(),
                 System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win"),
                 Files.isRegularFile(program.resolve("PORTABLE")), System.getenv("APPIMAGE") != null);
-        return new Info(edition,
-                Edition.dataDir(edition, updates.dataDir().toAbsolutePath(), program, System.getenv()).toString());
+        java.nio.file.Path data = updates.dataDir().toAbsolutePath();
+        return new Info(edition, Edition.dataDir(edition, data, program, System.getenv()).toString(),
+                Edition.packageCopy(edition, data, program, System.getenv()));
     }
 
     @GET

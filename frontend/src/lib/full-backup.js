@@ -79,4 +79,4 @@ export async function restoreOutcome(call) {
 
 /** The data folder is the store package's own copy (Windows deletes it with the package), as GET /api/desktop/info
  * names it only when that copy exists; not the real folder of variant U nor a folder given with --data. */
-export const isPackageCopy = (dataDir) => /\\Packages\\[^\\]+\\LocalCache\\Local\\/i.test(dataDir ?? '');
+export const isPackageCopy = (info) => info?.packageCopy === true;

@@ -31,6 +31,11 @@ final class Edition {
         return appImage ? "appimage" : "installer";
     }
 
+    /** Whether {@link #dataDir} found the package's own copy: Windows deletes it with the package (#90). */
+    static boolean packageCopy(String edition, Path dataDir, Path programDir, Map<String, String> env) {
+        return !dataDir(edition, dataDir, programDir, env).equals(dataDir);
+    }
+
     /**
      * The folder the data really are in. Windows redirects the writes of a Store package below %LOCALAPPDATA% into
      * the package's own copy, {@code %LOCALAPPDATA%\Packages\<family name>\LocalCache\Local\...}, unless its manifest
