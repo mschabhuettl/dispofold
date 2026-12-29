@@ -10,6 +10,7 @@
 #          the machine nor hidden folders, so the work folder (TMPDIR, also of xvfb-run) is then $HOME/selftest-work
 #          unless TMPDIR is set, and <out-dir> must be in $HOME; run it inside a user session (systemd --user and its
 #          session bus, e.g. through systemd-run --user), as snapd tracks the program in a scope of the user's systemd
+# DATA_DIR: the data folder to use and keep (a run with an older version first, then this one: the update path).
 # EXPECT_EDITION: the edition the program must name (GET /api/desktop/info), when set.
 # Needs: jq. Ends with 0 only when the program ends with 0 and its result is ok.
 set -euo pipefail
@@ -35,7 +36,9 @@ mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
 WORK=$(mktemp -d)
 trap 'rm -rf "${WORK:?}"' EXIT
-mkdir -p "$WORK/home" "$WORK/data"
+# DATA_DIR: a data folder that stays (an earlier version's data, for the update test); without it a fresh one
+DATA=${DATA_DIR:-$WORK/data}
+mkdir -p "$WORK/home" "$DATA"
 
 shot() { # shot <name>
   case "$(uname -s)" in
@@ -44,7 +47,7 @@ shot() { # shot <name>
   esac
 }
 
-HOME="$WORK/home" "$APP" --selftest "$OUT/selftest.json" --data "$WORK/data" > "$OUT/selftest.log" 2>&1 &
+HOME="$WORK/home" "$APP" --selftest "$OUT/selftest.json" --data "$DATA" > "$OUT/selftest.log" 2>&1 &
 PID=$!
 # screenshots while the window is open (the whole run can take less than 15 s)
 for at in $(seq 1 90); do
@@ -64,8 +67,8 @@ if [ -n "${EXPECT_EDITION:-}" ]; then
 fi
 # the app writes its log itself (with a rotation, ProcessRunner.logProperties): the file must exist and hold lines
 if [ "$code" = 0 ]; then
-  log=$(find "$WORK/data/daten/logs" -name 'app-*.log' ! -name '*.stderr.log' -size +0 2>/dev/null | head -n 1 || true)
-  [ -n "$log" ] || { echo "selftest: FAILED, no log of the app in $WORK/data/daten/logs"; exit 1; }
+  log=$(find "$DATA/daten/logs" -name 'app-*.log' ! -name '*.stderr.log' -size +0 2>/dev/null | head -n 1 || true)
+  [ -n "$log" ] || { echo "selftest: FAILED, no log of the app in $DATA/daten/logs"; exit 1; }
   echo "selftest: log $(basename "$log") $(wc -l < "$log") lines"
 fi
 [ "$code" = 0 ] && jq -e '.ok == true' "$OUT/selftest.json" >/dev/null && echo "selftest: OK" && exit 0
