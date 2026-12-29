@@ -46,6 +46,10 @@ public final class Launcher {
             int keepBackups) {
     }
 
+    private static final String LOCK_UNSUPPORTED = "Das Dateisystem des Datenordners kann keine Sperren setzen, so dass"
+            + " nicht auszuschließen ist, dass Dispofold zweimal mit denselben Daten läuft. Bitte einen Datenordner auf"
+            + " einem lokalen Laufwerk wählen.";
+
     public static void main(String[] args) {
         // stdout belongs to the line protocol; everything else that prints goes to stderr.
         PrintStream protocol = new PrintStream(new FileOutputStream(FileDescriptor.out), true, StandardCharsets.UTF_8);
@@ -184,7 +188,13 @@ public final class Launcher {
         if (folders == null) {
             return 2;
         }
-        Optional<InstanceLock> lock = InstanceLock.tryAcquire(folders.data().resolve("dispofold.lock"));
+        Optional<InstanceLock> lock;
+        try {
+            lock = InstanceLock.tryAcquire(folders.data().resolve("dispofold.lock"));
+        } catch (InstanceLock.Unsupported e) {
+            shell.fail("desktop.lock.unsupported", Map.of(), LOCK_UNSUPPORTED);
+            return 2;
+        }
         if (lock.isEmpty()) {
             shell.locked();
             return 1;
@@ -216,7 +226,13 @@ public final class Launcher {
         if (folders == null) {
             return 2;
         }
-        Optional<InstanceLock> lock = InstanceLock.tryAcquire(folders.data().resolve("dispofold.lock"));
+        Optional<InstanceLock> lock;
+        try {
+            lock = InstanceLock.tryAcquire(folders.data().resolve("dispofold.lock"));
+        } catch (InstanceLock.Unsupported e) {
+            console.fail("desktop.lock.unsupported", Map.of(), LOCK_UNSUPPORTED);
+            return 2;
+        }
         if (lock.isEmpty()) {
             console.fail("desktop.lock.held", Map.of(), "Dispofold ist geöffnet. Bitte zuerst beenden.");
             return 1;

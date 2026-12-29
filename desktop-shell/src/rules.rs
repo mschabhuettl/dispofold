@@ -111,6 +111,9 @@ pub fn known_text(code: &str, params: &serde_json::Map<String, serde_json::Value
         "desktop.password.short" => "Das Passwort muss mindestens 12 Zeichen lang sein.",
         "desktop.password.mismatch" => "Die beiden Passwörter stimmen nicht überein.",
         "desktop.lock.held" => "Dispofold läuft bereits mit diesem Datenordner. Bitte das schon geöffnete Fenster verwenden.",
+        "desktop.lock.unsupported" => "Das Dateisystem des Datenordners kann keine Sperren setzen, so dass nicht \
+            auszuschließen ist, dass Dispofold zweimal mit denselben Daten läuft. Bitte einen Datenordner auf einem \
+            lokalen Laufwerk wählen.",
         "desktop.identity.failed" => "Dispofold konnte seinen eigenen Hintergrunddienst nicht sicher erkennen und wurde \
             zum Schutz der Daten beendet. Bitte Dispofold neu starten.",
         "desktop.launcher.ended" => "Der Hintergrunddienst von Dispofold wurde unerwartet beendet.",

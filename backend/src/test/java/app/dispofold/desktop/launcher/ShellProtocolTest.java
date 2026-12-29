@@ -279,6 +279,22 @@ class ShellProtocolTest {
     }
 
     @Test
+    void aFolderWhoseFileSystemCannotLockIsRefusedWithItsOwnMessage() throws Exception {
+        InstanceLock.Attempt before = InstanceLock.attempt;
+        InstanceLock.attempt = channel -> {
+            throw new IOException("No locks available");
+        };
+        try (Session s = new Session(LOCAL)) {
+            s.send(HELLO);
+            assertThat(s.next()).containsEntry("type", "failed").containsEntry("code", "desktop.lock.unsupported");
+            assertThat(s.next()).containsEntry("type", "exit").containsEntry("code", 2L);
+            assertThat(s.exitCode()).isEqualTo(2);
+        } finally {
+            InstanceLock.attempt = before;
+        }
+    }
+
+    @Test
     void wrongHelloFailsWithExactlyOneExit() throws Exception {
         for (String hello : new String[] { "", "kein json", "{\"type\":\"unlock\",\"password\":\"x\"}",
                 "{\"type\":\"hello\",\"secret\":\"AAEC\",\"protocol\":1}",
