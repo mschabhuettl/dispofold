@@ -202,14 +202,16 @@ Launcher läuft ein Zeilenprotokoll, ein JSON-Objekt pro Zeile (Klasse `ShellUi`
   als `quit`.
 - Launcher an Fenster (stdout, nichts anderes geht dorthin; Meldungen und das Protokoll der App gehen nach stderr
   bzw. `daten/logs/`): `needPassword` (`firstStart`, `error`: `desktop.password.wrong` oder
-  `desktop.password.short`), `locked` (`desktop.lock.held`), `starting` (`version`, vor jedem Start der App),
+  `desktop.password.short`), `locked` (`desktop.lock.held`; kann das Dateisystem keine Sperren setzen, kommt
+  stattdessen `failed` mit `desktop.lock.unsupported`), `starting` (`version`, vor jedem Start der App),
   `ready` (`port`, `pid`, `nonce`, `proof`), `warning` und `failed` (`code`, `params`) und als allerletzte Zeile
   `exit` (`code`).
 
 Ablauf:
 
 1. Der Launcher liest `hello`; fehlt es oder ist es falsch: `failed desktop.protocol.invalid`, `exit 2`.
-2. Er sperrt `daten/dispofold.lock`. Ist die Sperre belegt: `locked`, `exit 1`.
+2. Er sperrt `daten/dispofold.lock`. Ist die Sperre belegt: `locked`, `exit 1`. Kann das Dateisystem des Datenordners keine
+   Sperren setzen: `failed desktop.lock.unsupported`, `exit 2`.
 3. Er fragt mit `needPassword` nach dem Passwort. Beim ersten Start (noch keine Datenbank) verlangt er mindestens
    12 Zeichen, bevor er die App startet; die zweite Eingabe prüft die Seite des Fensters.
 4. Er wählt die Version (siehe Updates), schickt `starting` und startet die App. Auf ihre Standardeingabe schreibt
