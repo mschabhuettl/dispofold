@@ -76,17 +76,14 @@ jobs:
           else
             echo "No package identity for the Store (secrets MS_*): no MSIX package."
           fi
-      - name: Snap Store set up (vars.SNAP_PUBLISH and the secret SNAPCRAFT_STORE_CREDENTIALS)
+      - name: Snap Store wanted (vars.SNAP_PUBLISH; the secret is looked for in snap-store, which has the environment)
         id: snap
         if: github.event_name != 'workflow_dispatch'
         env:
           SNAP_PUBLISH: ${{ vars.SNAP_PUBLISH }}
-          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
         run: |
           if [ -z "$SNAP_PUBLISH" ]; then
             echo "No SNAP_PUBLISH: the snaps go to the release only."
-          elif [ -z "$SNAPCRAFT_STORE_CREDENTIALS" ]; then
-            echo "::warning::SNAP_PUBLISH is set, the secret SNAPCRAFT_STORE_CREDENTIALS is not: nothing goes to the Snap Store"
           else
             echo "store=true" >> "$GITHUB_OUTPUT"
           fi
@@ -329,6 +326,7 @@ jobs:
     needs: [version, images, promote-images]
     if: vars.REGISTRY != '' && vars.DOCKERHUB_NAMESPACE != '' && github.event_name != 'workflow_dispatch'
     continue-on-error: true
+    environment: release # the tag rule of the environment (docs/release.md, "Umgebung release") holds DOCKERHUB_TOKEN
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -398,6 +396,7 @@ jobs:
     needs: [version, images, dockerhub-arm64]
     if: needs.dockerhub-arm64.outputs.ok == 'true'
     continue-on-error: true
+    environment: release # the tag rule of the environment (docs/release.md, "Umgebung release") holds DOCKERHUB_TOKEN
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -464,8 +463,7 @@ jobs:
           node-version: "22"
       - name: Rust
         run: |
-          command -v cargo >/dev/null || curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          scripts/ci/ensure-rust.sh
       - name: Version into the builds
         run: scripts/release/set-version.sh "v$VERSION"
       - name: Throwaway update key, built in instead of the release key (dry run)
@@ -582,6 +580,7 @@ jobs:
     needs: [version, desktop-linux]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    environment: ${{ github.event_name != 'workflow_dispatch' && 'release' || '' }} # none in a dry run (no secret there); the tag rule of the environment holds the key
     permissions:
       contents: read
     outputs:
@@ -786,6 +785,7 @@ jobs:
     runs-on: ubuntu-latest
     # With SignPath the job waits for the approval of the signing request
     timeout-minutes: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' && github.event_name != 'workflow_dispatch' && 180 || 60 }}
+    environment: ${{ github.event_name != 'workflow_dispatch' && 'release' || '' }} # none in a dry run (no secret there); the tag rule of the environment holds the key
     permissions:
       contents: read
       actions: read # SignPath reads the unsigned files of this run (only with signing)
@@ -813,8 +813,7 @@ jobs:
           node-version: "22"
       - name: Rust
         run: |
-          command -v cargo >/dev/null || curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          scripts/ci/ensure-rust.sh
       - name: Version into the builds
         run: scripts/release/set-version.sh "v$VERSION"
       - name: Cross-build tools
@@ -1091,13 +1090,25 @@ jobs:
     if: needs.snap-upload.result == 'success' && needs.snap-channel.outputs.channel != '' && github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    environment: release # the tag rule of the environment (docs/release.md, "Umgebung release") holds the credentials
     permissions:
       contents: read
     env:
       VERSION: ${{ needs.version.outputs.version }}
       CHANNEL: ${{ needs.snap-channel.outputs.channel }}
     steps:
+      - name: Credentials of the Snap Store set up (secret SNAPCRAFT_STORE_CREDENTIALS)
+        id: creds
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        run: |
+          if [ -n "$SNAPCRAFT_STORE_CREDENTIALS" ]; then
+            echo "set=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::SNAP_PUBLISH is set, the secret SNAPCRAFT_STORE_CREDENTIALS is not: nothing goes to the Snap Store"
+          fi
       - name: The snaps of the release, checked against its SHA-256 file
+        if: steps.creds.outputs.set == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -1106,8 +1117,10 @@ jobs:
           sha256sum -c "dispofold-$VERSION-snap-SHA256SUMS.txt"
           test -f "dispofold_${VERSION}_amd64.snap" && test -f "dispofold_${VERSION}_arm64.snap"
       - name: snapcraft
+        if: steps.creds.outputs.set == 'true'
         run: sudo snap install snapcraft --classic --channel=9.x/stable
       - name: Upload, then release both revisions to the channel
+        if: steps.creds.outputs.set == 'true'
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
         run: |
@@ -1199,6 +1212,7 @@ jobs:
     if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    environment: release # the tag rule of the environment (docs/release.md, "Umgebung release") holds FLATPAK_GPG_KEY
     env:
       VERSION: ${{ needs.version.outputs.version }}
     permissions:
@@ -1306,11 +1320,13 @@ jobs:
     needs: [version, desktop-linux, linux-upload, desktop-arm]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    environment: ${{ github.event_name != 'workflow_dispatch' && 'release' || '' }} # none in a dry run (no secret there); the tag rule of the environment holds the key
     permissions:
       contents: write
     outputs:
       enabled: ${{ steps.gate.outputs.enabled }}
       site-sha256: ${{ steps.site.outputs.site-sha256 }}
+      files-sha256: ${{ steps.files.outputs.files-sha256 }}
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
@@ -1448,6 +1464,37 @@ jobs:
           if-no-files-found: error
           retention-days: 7
           overwrite: true
+      # what package-repo-check and package-repo-test take instead of the draft (they need no write right): the debs, the
+      # signed rpm files and the apt lists, with one SHA-256 over them in a job output
+      - name: The files of the release for the checks (SHA-256 in a job output)
+        if: steps.gate.outputs.enabled == 'true'
+        id: files
+        run: |
+          mkdir release-files
+          cp packages/*.deb rpm-signed/*.rpm release-files/
+          (cd apt-source && cp Packages Packages.gz Release InRelease Release.gpg ../release-files/)
+          sums=$(cd release-files && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          echo "files-sha256=$sums" >> "$GITHUB_OUTPUT"
+      - if: steps.gate.outputs.enabled == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ github.event_name == 'workflow_dispatch' && 'probe-' || '' }}package-repo-files
+          path: release-files
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+      # the checks take their files from the artifact, so the draft is compared with it here (this job has the write
+      # right and the token): what the draft holds is exactly what was made and checked
+      - name: The draft holds exactly these files
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || github.token }}
+          FILES_SHA256: ${{ steps.files.outputs.files-sha256 }}
+        run: |
+          gh release download "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" -D draft-files -p '*.deb' -p '*.rpm' \
+            -p Packages -p Packages.gz -p Release -p InRelease -p Release.gpg
+          sums=$(cd draft-files && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          [ "$sums" = "$FILES_SHA256" ] || { echo "the draft does not hold what package-repo made"; ls -l draft-files; exit 1; }
 
   package-repo-check:
     # The sources this release built, with its real files and the public key of the repository only (no secret),
@@ -1456,7 +1503,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
-      contents: write # the files of the draft
+      contents: read # no write right: the files come from the build artifacts, not from the draft
     env:
       VERSION: ${{ needs.version.outputs.version }}
       ENABLED: ${{ needs.package-repo.outputs.enabled }}
@@ -1465,14 +1512,18 @@ jobs:
         with:
           fetch-depth: 0 # the release tags: a patch of an older minor keeps the newest version's rpm source
           persist-credentials: false
-      - name: Files of the draft
+      - if: env.ENABLED == 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ${{ github.event_name == 'workflow_dispatch' && 'probe-' || '' }}package-repo-files
+          path: assets
+      - name: The release files as package-repo made them (the real deb, rpm and apt files, exactly the release's four packages)
         if: env.ENABLED == 'true'
         env:
-          GH_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || github.token }}
+          FILES_SHA256: ${{ needs.package-repo.outputs.files-sha256 }}
         run: |
-          # every deb and rpm of the draft: the check wants exactly the release's four
-          gh release download "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" -D assets -p '*.deb' -p '*.rpm' \
-            -p Packages -p Packages.gz -p Release -p InRelease -p Release.gpg
+          sums=$(cd assets && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          [ "$sums" = "$FILES_SHA256" ] || { echo "assets is not what package-repo made"; exit 1; }
       - if: env.ENABLED == 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
@@ -1524,7 +1575,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
-      contents: write
+      contents: read # no write right: this release's files come from the build artifacts, the previous one is public
     env:
       VERSION: ${{ needs.version.outputs.version }}
       ENABLED: ${{ needs.package-repo.outputs.enabled }}
@@ -1538,13 +1589,25 @@ jobs:
           "$GITHUB_WORKSPACE"/scripts/ci/apt-sources.sh
           sudo apt-get update -qq
           sudo apt-get install -y -qq apt-utils createrepo-c rpm
-      - name: Packages of this release and of the previous one
+      - if: env.ENABLED == 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ${{ github.event_name == 'workflow_dispatch' && 'probe-' || '' }}package-repo-files
+          path: files
+      - name: The release files as package-repo made them
         if: env.ENABLED == 'true'
         env:
-          GH_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || github.token }}
+          FILES_SHA256: ${{ needs.package-repo.outputs.files-sha256 }}
         run: |
-          gh release download "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" -D new \
-            -p "Dispofold-$VERSION-linux-amd64.deb" -p "Dispofold-$VERSION-linux-x86_64.rpm"
+          sums=$(cd files && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          [ "$sums" = "$FILES_SHA256" ] || { echo "files is not what package-repo made"; exit 1; }
+          mkdir new
+          cp "files/Dispofold-$VERSION-linux-amd64.deb" "files/Dispofold-$VERSION-linux-x86_64.rpm" new/
+      - name: Packages of the previous release
+        if: env.ENABLED == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
           # the highest published version below this one
           old=$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases -L 100 --json tagName \
             --jq '.[].tagName' | sed -n 's/^v\([0-9]*\.[0-9]*\.[0-9]*\)$/\1/p' | { cat; echo "$VERSION"; } | sort -uV \

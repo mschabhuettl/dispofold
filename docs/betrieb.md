@@ -413,14 +413,18 @@ schließen):
 | Datenbank | zweimal 67 108 864 Zeichen aus einem Byte (ASCII, je 64 MiB) | zweimal 67 108 864 Zeichen aus drei Byte (etwa `€`, je 192 MiB) |
 |---|---|---|
 | PostgreSQL (Server) | 512 MiB Heap | 1024 MiB Heap |
-| H2 (Desktop-Programm) | 640 MiB Heap | 1024 MiB Heap |
+| H2 (Desktop-Programm) | 640 MiB Heap | 768 MiB Heap |
 
-Mit H2 stimmten die Zahlen im Build und auf einem anderen Rechner überein. Bei knappem Speicher scheiterten
-Wiederherstellen und Sichern dort aber nicht immer sauber mit einer Fehlermeldung: Mit 384 und 512 MiB (ASCII) und
-mit 768 MiB (`€`, auf dem anderen Rechner auch mit 640 MiB) blieb der Lauf nach dem Laden und Schreiben beim Schließen der Datenbank hängen und wurde nach
-2 Minuten abgebrochen. Bei knappem Speicher kann die Desktop-Datenbank also sehr langsam werden, statt sauber zu
-scheitern. Nur Speichern und Lesen derselben Zeile, ohne Sicherung, scheiterte bei zu wenig Speicher dagegen sofort
-mit einem Fehler.
+Mit H2 stimmten die Zahlen im Build und auf einem anderen Rechner überein. Bei zu wenig Speicher endet der Lauf mit
+einem Fehler nach Sekunden, nie mit einem Hängen (der Build prüft das: ein Lauf, der nach 2 Minuten nicht endet,
+lässt ihn scheitern). Das war mit H2 2.4.240 anders: Mit 384 und 512 MiB (ASCII) und mit 768 MiB (`€`) blieb der Lauf
+nach dem Laden und Schreiben beim Schließen der Datenbank hängen; ein eigener Thread von H2 (`H2-serialization`) drehte
+dabei in `FileStore.saveChunkMetadataChanges` in einer Schleife mit voller Prozessorlast, bis der Prozess beendet
+wurde (nachgestellt, mit `jstack` gesehen). Mit H2 2.6.260, das Dispofold seit 0.72.0 mitbringt, tritt das nicht mehr
+auf; die Dateien beider Versionen lassen sich in der jeweils anderen öffnen (in beiden Richtungen geprüft, auch nach
+Schreiben und `SHUTDOWN COMPACT`). Ob das Hängen auch ohne Sicherung bei sehr knappem Speicher auftrat, wurde mit 2.4.240
+nicht gesondert gemessen; die Ursache liegt im Schließen der Datei, nicht in der Sicherung. Nur Speichern und Lesen
+derselben Zeile, ohne Sicherung, scheiterte bei zu wenig Speicher schon früher sofort mit einem Fehler.
 
 Die Zahlen gelten ebenso für das Laden einer Vollsicherung in das Hilfsschema `dispofold_restore`, das Prüfen mit
 Passwort und Wiederherstellen tun: Es liest die Zeilen genauso. Das Wiederherstellen überträgt sie danach innerhalb

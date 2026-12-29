@@ -53,9 +53,7 @@ WRITE = {
     ("release.yml", "snap-upload"): {"contents"},
     ("release.yml", "desktop-flatpak"): {"contents"},
     ("release.yml", "package-repo"): {"contents"},
-    # read the draft (a draft only with write access); package-repo-test runs the packages in containers
-    ("release.yml", "package-repo-check"): {"contents"},
-    ("release.yml", "package-repo-test"): {"contents"},
+    # package-repo-check and package-repo-test only read (their files come from the build artifacts, #74)
     ("release.yml", "publish"): {"contents"},
     # exception (left for later): pages builds the documentation (pip, tools/docs) in the job that deploys it
     ("release.yml", "pages"): {"pages", "id-token", "build"},

@@ -491,7 +491,17 @@ async fn pick_folder(core: &Arc<Core>) -> Response<Vec<u8>> {
             let text = r.text().await.unwrap_or_default();
             respond(status, "application/json", text)
         }
-        Err(_) => respond(StatusCode::SERVICE_UNAVAILABLE, "application/json", RESTARTING),
+        Err(e) => send_failed(&e),
+    }
+}
+
+/// The answer to a change that could not be sent on: a restart only when the connection itself failed (the request
+/// never arrived); after the connection was made it may have been done (#89).
+fn send_failed(e: &reqwest::Error) -> Response<Vec<u8>> {
+    if e.is_connect() {
+        respond(StatusCode::SERVICE_UNAVAILABLE, "application/json", RESTARTING)
+    } else {
+        respond(StatusCode::BAD_GATEWAY, "application/json", REQUEST_LOST)
     }
 }
 
@@ -1372,6 +1382,17 @@ mod tests {
         assert!(seen_head(same).starts_with("get /landed "));
         let away = tauri::async_runtime::block_on(handle(core.clone(), Via::Scheme, page_request("GET", "/redirect-away", &[])));
         assert_eq!(away.status(), 302);
+    }
+
+    #[test]
+    fn a_failed_send_is_a_restart_only_when_the_connection_failed() {
+        let core = Arc::new(Core::new([9u8; 32], PathBuf::from("."), None));
+        let port = echo_backend();
+        let lost = tauri::async_runtime::block_on(core.proxy.post(format!("http://127.0.0.1:{port}/api/drop")).send()).unwrap_err();
+        assert_eq!(send_failed(&lost).status(), 502);
+        let closed = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+        let refused = tauri::async_runtime::block_on(core.proxy.post(format!("http://127.0.0.1:{closed}/api/me")).send()).unwrap_err();
+        assert_eq!(send_failed(&refused).status(), 503);
     }
 
     #[test]

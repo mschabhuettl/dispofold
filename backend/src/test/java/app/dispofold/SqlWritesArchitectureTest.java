@@ -24,12 +24,25 @@ class SqlWritesArchitectureTest {
     static final Pattern WRITE = Pattern.compile("\"[^\"]*\\b(insert\\s+into|update\\s+[\\w.\"]+\\s+set"
             + "|merge\\s+into|delete\\s+from|truncate)\\b", Pattern.CASE_INSENSITIVE);
 
-    static final List<String> ALLOWED = List.of("app/dispofold/store/Store.java",
-            "app/dispofold/backup/BackupTables.java");
+    /** A string that begins with a statement that writes and is joined to more with a plus (a table name, a schema). */
+    static final Pattern WRITE_JOINED = Pattern.compile("\"\\s*(insert\\s+into|update|delete\\s+from|merge\\s+into|truncate)\\b"
+            + "(?:[^\"\\\\]|\\\\.)*\"\\s*\\+", Pattern.CASE_INSENSITIVE);
+
+    /**
+     * Strings joined with a plus are one string; then a statement is found whole, and one that is joined to a name.
+     * Not found: a statement built with {@code formatted}, {@code concat} or a {@code StringBuilder}.
+     */
+    static boolean writes(String text) {
+        String flat = text.replaceAll("\"\\s*\\+\\s*\"", "");
+        return WRITE.matcher(flat).find() || WRITE_JOINED.matcher(flat).find();
+    }
+
+    static final List<String> ALLOWED = List.of("app/dispofold/store/Store.java");
 
     /** Files that may write in one method only: the restore's copy into the real tables. */
     static final Map<String, String> ALLOWED_METHOD = Map.of("app/dispofold/backup/RestoreService.java",
-            "void copy() throws SQLException, BackupException {");
+            "void copy() throws SQLException, BackupException {", "app/dispofold/backup/BackupTables.java",
+            "static void load(Connection c, String schema, JsonParser p, long batchCharacters) throws SQLException, IOException {");
 
     /** The text without the method that begins with {@code head}, its comment and up to its closing brace. */
     static String without(String text, String head) {
@@ -62,6 +75,22 @@ class SqlWritesArchitectureTest {
     }
 
     @Test
+    void sqlJoinedWithPlusIsFoundToo() {
+        // the keyword split between two strings, and a statement whose table name is joined in
+        assertThat(writes("s.executeUpdate(\"insert \" + \"into x values (1)\");")).isTrue();
+        assertThat(writes("s.executeUpdate(\"delete\"\n + \" from x\");")).isTrue();
+        assertThat(writes("String q = \"update \" + table + \" set a = 1\";")).isTrue();
+        assertThat(writes("String q = \"upd\" + \"ate \" + table;")).isTrue();
+        assertThat(writes("String q = \"update \\\"\" + table + \"\\\" set a = 1\";")).isTrue();
+        assertThat(writes("String q = \"insert into \" + schema + \".\" + table + \" (a) values (?)\";")).isTrue();
+        // found by the plain pattern already
+        assertThat(writes("String q = \"delete from \".concat(table);")).isTrue();
+        // reading, and words that only look like it
+        assertThat(writes("String q = \"select a from \" + table;")).isFalse();
+        assertThat(writes("log.info(\"the update of \" + name + \" ended\");")).isFalse();
+    }
+
+    @Test
     void onlyTheStoreAndTheLoadOfABackupWriteRows() throws Exception {
         List<Path> roots = new ArrayList<>(List.of(Path.of("src/main/java")));
         try (Stream<Path> plugins = Files.list(Path.of("../plugins"))) {
@@ -78,7 +107,7 @@ class SqlWritesArchitectureTest {
                     if (ALLOWED_METHOD.containsKey(name)) {
                         text = without(text, ALLOWED_METHOD.get(name));
                     }
-                    if (WRITE.matcher(text).find() && !ALLOWED.contains(name)) {
+                    if (writes(text) && !ALLOWED.contains(name)) {
                         found.add(name);
                     }
                 }

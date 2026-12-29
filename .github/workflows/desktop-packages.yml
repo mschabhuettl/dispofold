@@ -71,8 +71,7 @@ jobs:
           node-version: "22"
       - name: Rust
         run: |
-          command -v cargo >/dev/null || curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          scripts/ci/ensure-rust.sh
       - name: Version into the builds
         if: inputs.publish
         run: scripts/release/set-version.sh "v$VERSION"
@@ -189,8 +188,7 @@ jobs:
           node-version: "22"
       - name: Rust
         run: |
-          command -v cargo >/dev/null || curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          scripts/ci/ensure-rust.sh
       - name: Version into the builds
         if: inputs.publish
         run: scripts/release/set-version.sh "v$VERSION"

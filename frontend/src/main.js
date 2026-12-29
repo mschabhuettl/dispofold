@@ -3,7 +3,7 @@ import { createApi } from './lib/api.js';
 import { datasetCache as createDatasetCache } from './lib/dataset-cache.js';
 import { withEffectiveRestrictions } from './lib/area-states.js';
 import { addMonths, monthLabel } from './lib/dates.js';
-import { mayInstall, restartAndReload, frontEndMode, showPage } from './lib/desktop.js';
+import { mayInstall, quitHasEnded, restartAndReload, frontEndMode, showPage } from './lib/desktop.js';
 import { guarded, h, toast } from './lib/dom.js';
 import { EXTRA_PAGES, guideHref, SECTIONS } from './lib/guide.js';
 import { dismissMenuNotice, menuNotice } from './lib/menu-notice.js';
@@ -426,7 +426,7 @@ async function quit() {
     await api.desktopQuit();
   } catch (e) {
     // no answer is expected when the program is already gone
-    if (e.status !== 0) {
+    if (!quitHasEnded(e)) {
       toast(e.message, true);
       return;
     }

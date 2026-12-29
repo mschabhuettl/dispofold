@@ -99,8 +99,7 @@ jobs:
         run: scripts/release/set-version.sh "v$VERSION"
       - name: Rust
         run: |
-          command -v cargo >/dev/null || curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          scripts/ci/ensure-rust.sh
       - name: Build dependencies
         run: |
           "$GITHUB_WORKSPACE"/scripts/ci/apt-sources.sh

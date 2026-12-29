@@ -74,6 +74,35 @@ Auf GitHub unter **Settings**, **Secrets and variables**, **Actions**:
 Images nach `ghcr.io` pushen, und die Uploads gehen an die Standardadresse der API. Neue Pakete in `ghcr.io` sind
 zunächst privat; die Sichtbarkeit stellt man unter **Packages** des Kontos ein.
 
+### Umgebung `release` (Klickliste für den Eigentümer)
+
+Die Jobs, die Schlüssel und Zugangsdaten brauchen, nennen die Umgebung `release`: `update-sign`, `package-repo`,
+`desktop-windows` (SignPath), `flatpak-remote`, `dockerhub`, `dockerhub-promote` und `snap-store`. Ein Lauf von Hand
+(Probelauf) nennt keine Umgebung (`github.event_name != 'workflow_dispatch' && 'release' || ''`; ein leerer Name heißt
+keine Umgebung, gezeigt auf einem Wegwerf-Zweig: der Job lief, es entstand keine Umgebung) und braucht keine Secrets.
+Bis die Umgebung eingerichtet ist, läuft alles wie bisher: Secrets des Repositorys sind auch in einem Job mit
+Umgebung lesbar, und GitHub legt eine fehlende Umgebung beim ersten Tag-Lauf ohne Schutzregeln an. Was nur der
+Eigentümer in der Oberfläche einstellen kann, in dieser Reihenfolge:
+
+1. **Settings**, **Environments**, `release` öffnen (nach dem ersten Tag-Lauf mit dieser Änderung gibt es sie; sonst
+   **New environment**, Name `release`).
+2. Bei **Deployment branches and tags** **Selected branches and tags** wählen, **Add deployment branch or tag rule**,
+   als Typ **Tag** und das Muster `v*`. Keine Regel für Zweige: Ein Workflow auf einem Zweig (oder `main`) bekommt dann
+   die Secrets der Umgebung nicht. Keine **Required reviewers** (das Release läuft ohne Aufsicht).
+3. Unter **Environment secrets** Kopien dieser Secrets anlegen (die Werte aus der Offline-Sicherung, GitHub zeigt
+   Secrets nicht wieder an): `UPDATE_SIGNING_KEY`, `PACKAGES_GPG_KEY`, `FLATPAK_GPG_KEY`, `DOCKERHUB_TOKEN`,
+   `SNAPCRAFT_STORE_CREDENTIALS` und, solange SignPath benutzt wird, `SIGNPATH_API_TOKEN`.
+4. Das nächste Release (ein Tag `v*`) laufen lassen und prüfen, dass `update-sign`, `package-repo`, `flatpak-remote`,
+   `dockerhub`, `snap-store` und `desktop-windows` grün sind (die Secrets der Umgebung haben Vorrang vor denen des
+   Repositorys gleichen Namens). Erst danach unter **Settings**, **Secrets and variables**, **Actions** die Kopien im
+   Repository dieser sechs löschen.
+5. Als Secrets des Repositorys bleiben `RELEASE_TOKEN` und `MS_PACKAGE_IDENTITY_NAME`, `MS_PUBLISHER_ID`,
+   `MS_PUBLISHER_DISPLAY_NAME` (Paketidentität, kein Schlüssel).
+
+Nach dem Löschen der Kopien gilt: Ein Lauf auf `main` oder einem Zweig kommt an keinen dieser Schlüssel, der
+Probelauf signiert mit Wegwerf-Schlüsseln, und die Prüfung, ob der Snap Store eingerichtet ist, steht im Job
+`snap-store` (ohne das Secret eine Warnung und kein Upload, wie bisher).
+
 Gitea hält nur eine Kopie des Codes (`main` und Tags per Push) und führt keine Workflows aus.
 
 ## Windows- und macOS-Pakete
@@ -605,15 +634,16 @@ bleibt an, wie bei einem von Hand installierten Paket.
   veröffentlicht wird: die Signaturen, dass der Entwurf genau die vier Pakete der Version hat und jedes rpm die
   Signatur des Schlüssels trägt (auch beim Patch einer älteren Minor), dass jedes Paket der rpm-Quelle
   (`xml:base` und Dateiname) eine Datei des Entwurfs mit derselben SHA-256 ist, eine Installation mit apt aus den
-  Dateien des Entwurfs (Debian 12) und das Laden der rpm-Quelle mit dnf und `repo_gpgcheck` (Fedora 43;
+  Dateien des Artefakts (Debian 12) und das Laden der rpm-Quelle mit dnf und `repo_gpgcheck` (Fedora 43;
   installieren kann dnf vor dem Veröffentlichen nicht, die Dateien des Entwurfs sind unter `xml:base` noch nicht
   abrufbar) (`scripts/release/check-release-sources.sh`).
 - **Schlüssel:** „Dispofold Packages“, RSA 4096, ohne Ablaufdatum, Fingerabdruck
   `B96E 3482 E993 0E39 4189 9575 570B 515E 97C2 C294`. Der öffentliche Teil liegt in
   `packaging/repo/dispofold-packages.asc` und auf Pages unter `packages/dispofold.asc`, der private nur im Secret
-  `PACKAGES_GPG_KEY` und in der Offline-Sicherung des Eigentümers, mit Widerrufszertifikat. Das Secret ist ein
-  Secret des Repositorys (noch nicht an eine Umgebung mit Tag-Regel gebunden): Erreichbar ist es für jeden
-  Workflow des Repositorys, der es nennt, auch auf einem Zweig. Genannt wird es nur in den zwei signierenden
+  `PACKAGES_GPG_KEY` und in der Offline-Sicherung des Eigentümers, mit Widerrufszertifikat. Das Secret ist, bis der
+  Eigentümer die Umgebung `release` eingerichtet hat (siehe [Umgebung `release`](#umgebung-release-klickliste-für-den-eigentümer)),
+  ein Secret des Repositorys: Erreichbar ist es für jeden Workflow des Repositorys, der es nennt, auch auf einem
+  Zweig; danach nur in einem Lauf für einen Tag `v*`. Genannt wird es nur in den zwei signierenden
   Schritten des Jobs `package-repo` in `release.yml`, der keinen Baucode ausführt; dort laufen nur
   `scripts/release/with-package-key.sh` und darunter `rpmsign` bzw. `gpg`. Der Wrapper nimmt das Secret aus der
   Umgebung, bevor er ein Programm startet, gibt es nur gpg zum Import und prüft, dass es zu einem Schlüssel der

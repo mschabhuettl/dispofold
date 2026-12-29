@@ -3,6 +3,9 @@ import { monthLabel } from './dates.js';
 import { h } from './dom.js';
 import { t } from './texts.js';
 
+/** The answer to the quit request says the program is gone: no answer at all, or a request lost on the way (the program ends while it answers). */
+export const quitHasEnded = (e) => e.status === 0 || e.code === 'desktop.requestLost';
+
 /** Replaces the whole page with a centred message box (the app shell is gone afterwards). */
 export function showPage(title, text, extra = null) {
   const box = h('main.center-box', { role: 'status' },
