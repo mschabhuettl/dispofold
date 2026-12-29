@@ -316,6 +316,48 @@ class BackupResourceTest {
     }
 
     @Test
+    void aDownloadThatMakesNoProgressForTheIdleLimitIsClosedAndCleanedUp() throws Exception {
+        long before = BackupResource.idleMillis;
+        BackupResource.idleMillis = 400;
+        // the first piece does not go out for much longer than the limit, as when the client reads nothing
+        java.util.concurrent.atomic.AtomicBoolean stalled = new java.util.concurrent.atomic.AtomicBoolean();
+        BackupResource.beforePiece = () -> {
+            if (stalled.compareAndSet(false, true)) {
+                try {
+                    Thread.sleep(3_000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+        };
+        try {
+            java.net.http.HttpRequest request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(
+                    "http://localhost:" + io.restassured.RestAssured.port + "/api/backup"))
+                    .header("Content-Type", "application/json")
+                    .POST(java.net.http.HttpRequest.BodyPublishers.ofString("{\"password\":\"" + PASSWORD + "\"}"))
+                    .build();
+            long started = System.nanoTime();
+            try {
+                java.net.http.HttpResponse<byte[]> r = java.net.http.HttpClient.newBuilder()
+                        .version(java.net.http.HttpClient.Version.HTTP_1_1).build()
+                        .send(request, java.net.http.HttpResponse.BodyHandlers.ofByteArray());
+                // the body must not have come whole
+                assertThat(r.body().length).isLessThan(1);
+            } catch (java.io.IOException expected) {
+                // the connection was closed by the server
+            }
+            assertThat(stalled).isTrue();
+            // the turn is free and the temporary file gone, once the stalled write is over
+            BackupResource.beforePiece = null;
+            free();
+            assertThat(java.time.Duration.ofNanos(System.nanoTime() - started)).isLessThan(java.time.Duration.ofSeconds(60));
+        } finally {
+            BackupResource.idleMillis = before;
+            BackupResource.beforePiece = null;
+        }
+    }
+
+    @Test
     void aClientThatLeftBeforeTheEndHandlerWasRegisteredFreesTheTurn() throws Exception {
         java.util.concurrent.CountDownLatch entered = new java.util.concurrent.CountDownLatch(1);
         java.util.concurrent.CountDownLatch go = new java.util.concurrent.CountDownLatch(1);
