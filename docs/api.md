@@ -506,8 +506,9 @@ Wiederherstellen:
   ohne `-vor-Wiederherstellen`) und Verknüpfungen bleiben. Das Löschen geschieht so gut es geht: was sich nicht
   löschen lässt, bleibt liegen (dann auch mehr als 5) und steht im Protokoll. Scheitert das Wiederherstellen, bleiben
   alle. Eine frühere Datei mit einer Änderungszeit in der Zukunft zählt zu den zuletzt geänderten. Scheitert diese Sicherung, ändert sich nichts: mit `backup.noSpace` (kein Platz für
-  die Datei, auch im Ordner selbst geprüft, bevor sie dort hinkommt) oder
-  `backup.valueTooLarge` (ein Wert zu lang für eine Sicherung), sonst `backup.autoFailed`.
+  die Datei, auch im Ordner selbst geprüft, bevor sie dort hinkommt), `backup.noWriteRight` oder `backup.writeFailed`
+  (die temporäre Datei ließ sich nicht schreiben), `backup.valueTooLarge` (ein Wert zu lang für eine Sicherung) oder
+  `data.revisionLimit` (eine Revision außerhalb der Grenze), sonst `backup.autoFailed`.
 - Abgelehnt mit `409`, solange eine Änderung länger als 5 Sekunden läuft (`backup.busy`; ebenso sofort bei einer
   Sicherung, Prüfung oder einem zweiten Wiederherstellen) oder ein Plan berechnet wird (`backup.solving`, schon
   vor dem Hochladen). Änderungen, die während des Wiederherstellens kommen, warten bis zu 30 Sekunden auf sein

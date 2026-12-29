@@ -103,6 +103,7 @@ class RestoreTest {
         RestoreService.failpoint = null;
         RestoreService.staged = null;
         RestoreService.stores = Files::getFileStore;
+        BackupService.opener = Files::newOutputStream;
         io.quarkus.arc.ClientProxy.unwrap(restoreService).autoDir = autoDir;
         Store.writerWait = Store.WRITER_WAIT;
         BackupService.maxValue = BackupTables.MAX_VALUE;
@@ -825,6 +826,27 @@ class RestoreTest {
         } finally {
             io.quarkus.arc.ClientProxy.unwrap(restoreService).autoDir = autoDir;
         }
+    }
+
+    @Test
+    void aBackupBeforeTheRestoreWhoseTemporaryFileFailsNamesTheReasonAndChangesNothing() throws Exception {
+        byte[] file = backup();
+        changeRules();
+        JsonNode before = rows();
+        for (String[] c : new String[][] { { "Input/output error", "backup.writeFailed" },
+                { "Permission denied", "backup.noWriteRight" } }) {
+            BackupService.opener = path -> new java.io.OutputStream() {
+                @Override
+                public void write(int b) throws java.io.IOException {
+                    throw new java.io.IOException(c[0]);
+                }
+            };
+            restore(file, PASSWORD).then().statusCode(503).body("code", equalTo(c[1]))
+                    .body("params.path", equalTo(temp.toAbsolutePath().toString()));
+            assertThat(rows()).isEqualTo(before);
+            assertThat(auxSchemas()).isZero();
+        }
+        BackupService.opener = Files::newOutputStream;
     }
 
     @Test
