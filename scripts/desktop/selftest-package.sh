@@ -39,7 +39,17 @@ OUT=${2:?output directory}
 mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
 WORK=$(mktemp -d)
-trap 'rm -rf "${WORK:?}"' EXIT
+# however the run fails: what the app logged (the folder is deleted here), the end of its log, to see the cause
+finish() {
+  local code=$? f
+  if [ "$code" != 0 ]; then
+    for f in "$WORK"/data/daten/logs/app-*.log "$WORK"/data2/daten/logs/app-*.log; do
+      if [ -s "$f" ]; then echo "--- end of ${f#"$WORK"/}"; tail -n 60 "$f"; fi
+    done
+  fi
+  rm -rf "${WORK:?}"
+}
+trap finish EXIT
 mkdir -p "$WORK/home" "$WORK/data"
 
 shot() { # shot <name>
@@ -63,7 +73,7 @@ cat "$OUT/selftest.log"
 echo "selftest: exit code $code"
 jq -c '{ok, steps: [.steps[] | {name, ms, ok}]}' "$OUT/selftest.json" 2>/dev/null || echo "selftest: no result file"
 if [ -n "${EXPECT_EDITION:-}" ]; then
-  edition=$(jq -r '.steps[] | select(.name == "edition") | .detail' "$OUT/selftest.json" 2>/dev/null | cut -d' ' -f1)
+  edition=$(jq -r '.steps[] | select(.name == "edition") | .detail' "$OUT/selftest.json" 2>/dev/null | cut -d' ' -f1 || true)
   echo "selftest: edition ${edition:-none}"
   [ "$edition" = "$EXPECT_EDITION" ] || { echo "selftest: FAILED, edition not $EXPECT_EDITION"; exit 1; }
 fi
@@ -98,14 +108,7 @@ if [ "$code" = 0 ] && jq -e '.ok == true' "$OUT/selftest.json" >/dev/null; then
     echo "selftest: OK"; exit 0
   fi
   echo "selftest: FAILED, the fresh folder"
-  for f in "$WORK"/data2/daten/logs/app-*.log; do
-    [ -s "$f" ] && { echo "--- end of $(basename "$f")"; tail -n 60 "$f"; }
-  done
   exit 1
 fi
 echo "selftest: FAILED"
-# what the app logged (the folder is deleted at exit): the end of its log, to see the cause of a failed step
-for f in "$WORK"/data/daten/logs/app-*.log; do
-  [ -s "$f" ] && { echo "--- end of $(basename "$f")"; tail -n 60 "$f"; }
-done
 exit 1
