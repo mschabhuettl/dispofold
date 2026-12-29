@@ -161,7 +161,12 @@ class RollbackOrDiscardTest {
 
     /** What the store logs while {@code r} runs: each message with the message of its throwable. */
     static String logged(Runnable r) {
-        java.util.logging.Logger logger = java.util.logging.Logger.getLogger(Store.class.getName());
+        return logged(Store.class, r);
+    }
+
+    /** The same for what {@code by} logs. */
+    static String logged(Class<?> by, Runnable r) {
+        java.util.logging.Logger logger = java.util.logging.Logger.getLogger(by.getName());
         List<String> lines = new java.util.concurrent.CopyOnWriteArrayList<>();
         java.util.logging.Handler handler = new java.util.logging.Handler() {
             @Override
