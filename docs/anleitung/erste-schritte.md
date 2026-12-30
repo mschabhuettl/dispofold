@@ -62,7 +62,7 @@ In beiden Formen ist diese Anleitung eingebaut und geht ohne Internet: über das
    Planung, oben rechts steht „lokal“.
 3. **Beenden** oben rechts (nach einer Rückfrage) oder das Schließen des Fensters beendet das Programm. Beim
    Schließen des Fensters fragt Dispofold nach, wenn auf den Seiten Regeln, Eingaben oder Bereiche aller Personen etwas
-   noch nicht gespeichert ist oder gerade eine Sicherung oder ein Wiederherstellen läuft.
+   noch nicht gespeichert ist oder gerade eine Sicherung oder ein Wiederherstellen läuft. Das gilt ab Version 0.76.0 und braucht den neuen Installer (das Fenster ist Teil des Installers; ein Update aus dem Programm ersetzt es nicht).
 
 Dispofold erscheint in einem eigenen Fenster. Nur unter Linux auf einem Rechner ohne Grafikbeschleunigung öffnet
 sich die Oberfläche im Standardbrowser, weil das Fenster dort zu langsam wäre; ein kleines Fenster „Dispofold läuft“

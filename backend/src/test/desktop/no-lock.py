@@ -16,6 +16,7 @@ import fcntl
 import json
 import os
 import socket
+import threading
 import stat
 import struct
 import subprocess
@@ -128,9 +129,12 @@ def launch(java, jar, program, data):
     p.stdin.flush()
     first = p.stdout.readline()
     p.stdin.close()  # the launcher takes that as quit
+    timer = threading.Timer(60, p.kill)  # a launcher that hangs ends the read below
+    timer.start()
     # not communicate(): it reads the raw pipe and would lose what readline() already buffered
     out, err = p.stdout.read(), p.stderr.read()
     p.wait(timeout=60)
+    timer.cancel()
     print(f"{first}{out}{err}exit code {p.returncode}", flush=True)
     return [json.loads(line) for line in (first + out).splitlines()], err, p.returncode
 
