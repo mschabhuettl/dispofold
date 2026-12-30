@@ -290,10 +290,14 @@ export async function render(root, ctx, params = []) {
   /** Someone else changed master data meanwhile: apply the change onto the newer version, or drop it and reload. */
   async function resolveConflict(op) {
     const previous = dataset;
+    let again;
     retrying = op.item !== undefined;
-    await reload();
-    const again = dataset !== previous && await ask(t('masterdata.conflict.prompt'), ctx.mayLeave);
-    retrying = false;
+    try {
+      await reload();
+      again = dataset !== previous && await ask(t('masterdata.conflict.prompt'), ctx.mayLeave);
+    } finally {
+      retrying = false;
+    }
     if (dataset === previous) { // reading failed (said by reload): nothing typed is lost
       if (op.item !== undefined) openForm(op.kind, op.key, op.values);
       return;

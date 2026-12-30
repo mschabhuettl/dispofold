@@ -972,11 +972,40 @@ try {
   check('Stammdaten: a conflict and the newer version unreadable: the input stays', await masterForm.count() === 1
     && await typing.inputValue('#f-name') === 'Name behalten' && await closing() === `false ${UNSAVED}`, String(await masterForm.count()));
   if (await masterForm.count()) await masterButton('Abbrechen').click();
+  // the newer version cannot be drawn after a conflict (an entry without a date): the page does not ask for ever
+  await editArea();
+  const areaName1 = await typing.inputValue('#f-name');
+  await typing.fill('#f-name', 'Name egal');
+  await conflict('areas');
+  const broken = { ...await getDataset(typing), holidays: [{ date: null, name: 'ohne Datum' }] };
+  await typing.route('**/api/dataset', (r) => r.fulfill({ json: broken }), { times: 1 });
+  typing.removeAllListeners('pageerror');
+  const drawError = typing.waitForEvent('pageerror');
+  await masterButton('Speichern').click();
+  await drawError;
+  typing.on('pageerror', (e) => check('no page error', false, e.message));
+  if (await masterForm.count()) await typing.fill('#f-name', areaName1);
+  check('Stammdaten: a conflict and the newer version not drawable: input taken back is not asked about', await closing() === 'true ');
+  await leave(true);
+  await openMasterdata();
   // Vorrang: places moved with the buttons, no field typed in
   await typing.click(`[data-priority="${a1}"]`);
   check('Vorrang: a form just opened does not ask', await masterForm.count() === 1 && await closing() === 'true ');
   await masterForm.locator('[data-control="up"]').last().click();
   check('Vorrang: a person moved asks', await closing() === `false ${UNSAVED}`);
+  // refused because someone else saved meanwhile, while the newer version is read
+  let answerDataset;
+  await typing.route(`**/api/dataset/areas/${a1}/priority`, (r) => r.fulfill({ status: 409, contentType: 'application/json',
+    body: JSON.stringify({ code: 'masterdata.conflict', params: {}, error: 'conflict' }) }), { times: 1 });
+  await typing.route('**/api/dataset', (r) => { answerDataset = () => r.continue(); }, { times: 1 });
+  const places = () => masterForm.locator('[data-control="place"]').evaluateAll((all) => all.map((i) => i.value).join());
+  const before = await places();
+  await masterButton('Speichern').click();
+  for (const end = Date.now() + 10000; !answerDataset && Date.now() < end;) await typing.waitForTimeout(50);
+  check('Vorrang: closing the window while the newer version is read after a conflict asks', await closing() === `false ${UNSAVED}`);
+  await answerDataset();
+  await masterForm.locator('.alert-error').waitFor();
+  check('Vorrang: the own places are in the form on the newer version and still ask', await places() === before && await closing() === `false ${UNSAVED}`, before);
   await masterButton('Speichern').click();
   await masterForm.waitFor({ state: 'detached' });
   check('Vorrang: saved, not asked', await closing() === 'true ');
