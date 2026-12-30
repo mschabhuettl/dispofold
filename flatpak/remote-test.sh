@@ -99,7 +99,7 @@ if flatpak --user update -y --noninteractive "$ID" > "$WORK/tampered.log" 2>&1 \
   fail "a changed summary was accepted"
 fi
 grep -i -E 'gpg|signature|signed' "$WORK/tampered.log" || { cat "$WORK/tampered.log"; fail "refused, but not for the signature"; }
-if "$ROOT/flatpak/publish-remote.sh" "${RELEASES[-1]}" "$BASE" "$WORK/next" > "$WORK/tampered-publish.log" 2>&1; then
+if PULL_PAUSES=0 "$ROOT/flatpak/publish-remote.sh" "${RELEASES[-1]}" "$BASE" "$WORK/next" > "$WORK/tampered-publish.log" 2>&1; then
   fail "a publish went on over a changed summary"
 fi
 rm -rf "$WORK/next"

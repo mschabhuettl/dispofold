@@ -74,7 +74,7 @@ CALLS = {("release.yml", "desktop-arm"): "./.github/workflows/desktop-packages.y
 FILES = {
     "backend/pom.xml", "docs/release.md", "flatpak/dispofold.gpg", "flatpak/publish-remote.sh",
     "packaging/repo/dispofold-packages.asc", "packaging/repo/dispofold.repo", "packaging/repo/dispofold.sources",
-    "scripts/ci/apt-sources.sh", "scripts/release/check-release-packages.sh", "scripts/release/clean-env.py",
+    "scripts/ci/apt-sources.sh", "scripts/ci/retry.sh", "scripts/release/check-release-packages.sh", "scripts/release/clean-env.py",
     "scripts/release/apt-repo.sh", "scripts/release/rpm-repo.sh", "scripts/release/check-release-sources.sh", "scripts/release/check-update-zip.py", "scripts/release/image-tags.sh",
     "scripts/release/mirror-rpm-source.sh", "scripts/release/package-sources.sh",
     "scripts/release/probe-artifacts.sh", "scripts/release/probe-cleanup.sh", "scripts/release/publish-release.sh",

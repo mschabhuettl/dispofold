@@ -7,9 +7,11 @@
 # Usage: flatpak/publish-remote.sh <bundle-dir> <base-url> <out-dir>
 #   base-url: where <out-dir> is served, e.g. https://example.github.io/dispofold/flatpak
 # Environment: GPG_HOMEDIR and GPG_KEY_ID (the signing key), PUBLIC_KEY (its public part, a binary key file),
-#   KEEP (releases kept, default 3), MAX_MB (largest allowed size, default 900).
+#   KEEP (releases kept, default 3), MAX_MB (largest allowed size, default 900), PULL_PAUSES (seconds before each
+#   further try of the mirroring, default "30 60 120 240").
 # Needs: flatpak, ostree, curl.
 set -euo pipefail
+RETRY=$(cd "$(dirname "$0")/.." && pwd)/scripts/ci/retry.sh
 BUNDLES=$(cd "${1:?bundle directory}" && pwd)
 BASE=${2:?base url}
 BASE=${BASE%/}
@@ -28,13 +30,15 @@ ostree init --repo="$REPO" --mode=archive-z2
 WORK=$(mktemp -d)
 trap 'rm -rf "${WORK:?}"' EXIT
 
-# the repository so far: only "not there" (404) starts a new one; any other answer or a bad signature stops here
-status=$(curl -sS -o /dev/null -w '%{http_code}' "$BASE/repo/summary")
+# the repository so far: only "not there" (404) starts a new one; any other answer or a bad signature stops here.
+# GitHub Pages answers 503 now and then: curl asks again after a 429, a 5xx or a timeout (pauses 1 to 32 s), and the
+# mirroring, which ostree ends at the first 503, goes on from what it has after longer pauses.
+status=$(curl -sS --retry 6 -o /dev/null -w '%{http_code}' "$BASE/repo/summary")
 case "$status" in
   200)
     ostree --repo="$REPO" remote add --set=gpg-verify-summary=true --gpg-import="$PUBLIC_KEY" live "$BASE/repo/"
     # parents of the kept releases too, so that the new commits get deltas from them and the pruning counts right
-    ostree --repo="$REPO" pull --mirror --depth="$((KEEP - 1))" live
+    "$RETRY" "${PULL_PAUSES:-30 60 120 240}" ostree --repo="$REPO" pull --mirror --depth="$((KEEP - 1))" live
     ostree --repo="$REPO" remote delete live
     echo "mirrored: $(ostree --repo="$REPO" refs | tr '\n' ' ')"
     ;;
