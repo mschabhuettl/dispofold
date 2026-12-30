@@ -797,6 +797,41 @@ try {
   await typing.waitForURL((u) => u.hash === '#/person');
   check('person removed with something typed: only the question about removing', !asked.slice(1).includes(UNSAVED), asked.join('|'));
 
+  // the list: people and lengths ticked and not set yet
+  const listPage = '#/person';
+  const openList = async () => {
+    await typing.evaluate(() => { location.hash = '#/person'; });
+    await typing.locator('#person-search').waitFor();
+  };
+  const oneBox = typing.locator(`input[data-select-person="${two.id}"]`);
+  await openList();
+  await typing.fill('#person-search', two.lastName);
+  check('people list: just opened and searched does not ask', await closing() === 'true ' && leaves(await leave(false)));
+  await openList();
+  await oneBox.check();
+  left = await leave(false);
+  check('people list: a person ticked, then another page: asked, Abbrechen keeps the tick', stays(left, listPage) && await oneBox.isChecked(), JSON.stringify(left));
+  await typing.fill('#person-search', 'zzzzqq');
+  check('people list: a ticked person the search hides still asks', await closing() === `false ${UNSAVED}`);
+  await typing.fill('#person-search', '');
+  await oneBox.uncheck();
+  check('people list: unticked again does not ask', await closing() === 'true ');
+  await typing.check('input[data-bulk-usual="12"]');
+  check('people list: a length ticked, then the window closed: asked', await closing() === `false ${UNSAVED}`);
+  left = await leave(false, () => typing.click('#month-next'));
+  check('people list: a length ticked, then another month: asked, the month stays', stays(left, listPage) && await typing.inputValue('#month') === month, JSON.stringify(left));
+  await oneBox.check();
+  await typing.click('#people-usual-set');
+  await typing.locator(`td[data-usual="${two.id}"]`, { hasText: '12 h und mehr' }).waitFor();
+  check('people list: set, not asked', await closing() === 'true ');
+  await oneBox.check();
+  await typing.click('#people-usual-clear');
+  await typing.waitForFunction((id) => document.querySelector(`td[data-usual="${id}"]`)?.textContent === '', two.id);
+  check('people list: back to the history, not asked', await closing() === 'true ');
+  await oneBox.check();
+  left = await leave(true);
+  check('people list: OK leaves', left.asked === UNSAVED && left.hash === '#/ausgeben', JSON.stringify(left));
+
   // a page of a person that answers late does not take the question from the page opened meanwhile
   let answerLate;
   const lateRoute = (r) => { answerLate = () => r.continue(); };
@@ -836,6 +871,40 @@ try {
   left = await leave(true);
   check('Stammdaten: OK leaves, nothing saved', left.asked === UNSAVED && left.hash === '#/ausgeben'
     && !(await getDataset(typing)).areas.some((a) => a.name === 'Tippbereich'), JSON.stringify(left));
+  // another form or "Entfernen" of another row would take the form away: asked first, a form without input is not
+  await openMasterdata();
+  const otherArea = `[data-kind="areas"]:not([data-key="${a1}"])`;
+  const otherForms = [['Bearbeiten in another row', () => typing.locator(otherArea).first().click()],
+    ['Neu in another table', () => typing.click('[data-new="holidays"]')], ['Vorrang', () => typing.click(`[data-priority="${a1}"]`)]];
+  for (const [name, open] of otherForms) {
+    await editArea();
+    left = await leave(false, open);
+    check(`Stammdaten: nothing typed, then ${name}: not asked, opened`, left.asked === '' && await masterForm.count() === 1
+      && await masterForm.locator(`#f-id[value="${a1}"]`).count() === 0, left.asked);
+    await masterButton('Abbrechen').click();
+    await editArea();
+    await typing.fill('#f-name', 'Tippbereich');
+    left = await leave(false, open);
+    check(`Stammdaten: typed, then ${name}: asked, Abbrechen keeps the input`, stays(left, '#/stammdaten') && await masterForm.locator('#f-name').count() === 1
+      && await typing.inputValue('#f-name') === 'Tippbereich', JSON.stringify(left));
+    left = await leave(true, open);
+    check(`Stammdaten: typed, then ${name}: OK opens it`, left.asked === UNSAVED && await masterForm.count() === 1
+      && await masterForm.locator(`#f-id[value="${a1}"]`).count() === 0 && await closing() === 'true ', left.asked);
+    await masterButton('Abbrechen').click();
+  }
+  let removedHolidays = 0; // the dev server removes no holidays: answered here
+  await typing.route('**/api/dataset/holidays/*', (r) => { removedHolidays += 1; return r.fulfill({ json: { revision: 1 } }); });
+  const removeHoliday = () => typing.locator('[data-table="holidays"] tbody tr').first().getByRole('button', { name: /entfernen$/ }).click();
+  await editArea();
+  await typing.fill('#f-name', 'Tippbereich');
+  left = await leave(false, removeHoliday);
+  check('Stammdaten: typed, then Entfernen in another row: asked about the input first, Abbrechen removes nothing', stays(left, '#/stammdaten')
+    && removedHolidays === 0 && await typing.inputValue('#f-name') === 'Tippbereich', JSON.stringify(left));
+  left = await leave(true, removeHoliday);
+  check('Stammdaten: typed, then Entfernen in another row: OK twice removes it', left.asked.startsWith(`${UNSAVED}|`) && left.asked.endsWith(' entfernen?')
+    && removedHolidays === 1 && await masterForm.count() === 0, left.asked);
+  left = await leave(false, removeHoliday);
+  check('Stammdaten: nothing typed, then Entfernen: only the question about removing', /^[^|]+ entfernen\?$/.test(left.asked) && removedHolidays === 1, left.asked);
   // saving (the dev server takes no areas: answered here), first refused because someone else saved meanwhile; while the
   // program asks about that, the own values are in no form, and closing the window still asks
   let savedArea;
