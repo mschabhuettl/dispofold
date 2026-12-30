@@ -146,17 +146,17 @@ die Zahlen im Einzelnen bedeuten: [Was die Zahlen bedeuten](zahlen.md).
 
 ## 8. Eine Krankmeldung nach dem Planen
 
-Nach dem Planen meldet sich Rosa Erleneder aus Technik und Systeme für Montag, 18., und Dienstag, 19. Jänner
+Nach dem Planen meldet sich Rosa Erleneder aus Technik und Systeme für Montag, 11., und Dienstag, 12. Jänner
 krank. Rosa Erleneder hat an beiden Tagen Dienst „S1“. Die Krankmeldung trägt man dort ein, wo die Dienste
 stehen: im Dienstplan.
 
 1. **Planen**, **Dienstplan**, **Nach Personen**, unter **Bereich** „Technik und Systeme“ wählen.
-2. Ihre Zelle am 18. anklicken und **Abwesenheit eintragen …** (1) wählen.
+2. Ihre Zelle am 11. anklicken und **Abwesenheit eintragen …** (1) wählen.
 
 ![Die Auswahl einer Zelle mit Abwesenheit eintragen](../screenshots/beispiel-zelle.png)
 
-3. Das Fenster „Abwesenheit eintragen: Erleneder Rosa“ nennt den ersten Tag („Ab Mo 18.01.“). Bei **Bis** den
-   19.01. eingeben. **Art** ist schon „K · Krankenstand“: die Art, die unter
+3. Das Fenster „Abwesenheit eintragen: Erleneder Rosa“ nennt den ersten Tag („Ab Mo 11.01.“). Bei **Bis** den
+   12.01. eingeben. **Art** ist schon „K · Krankenstand“: die Art, die unter
    [Abwesenheitsarten](stammdaten.md#abwesenheitsarten) als **Krankmeldung** markiert ist. **Eintragen** klicken.
 
 ![Das Fenster Abwesenheit eintragen](../screenshots/beispiel-abwesenheit.png)
@@ -178,7 +178,7 @@ Dienst, fragt das Programm vorher, ob er entfernt werden soll.
 
 Über der Liste steht „Klick auf einen Namen setzt den Dienst und fixiert ihn.“ Die Liste nennt alle, die an dem Tag
 frei sind und den Dienst ohne Regelverstoß übernehmen können, je Person mit Schicht, Tag und Stunden, etwa
-„geplant 60,0 h von Ziel 76,0 h“. Wer am weitesten unter seinem Ziel liegt, steht oben. Personen, für die der
+„geplant 72,0 h von Ziel 76,0 h“. Wer am weitesten unter seinem Ziel liegt, steht oben. Personen, für die der
 Dienst nur von Hand geht, sind mit **nur von Hand** markiert und stehen am Ende. Man fragt die Person und klickt
 bei Zusage auf ihren Namen: Der Dienst ist gesetzt und [fixiert](begriffe.md#fixiert).
 

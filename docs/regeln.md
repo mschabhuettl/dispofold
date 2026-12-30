@@ -10,6 +10,10 @@ ob sie im eigenen KV gleich lautet, prüft die einführende Organisation. Wo der
 Betriebsvereinbarung entscheidet, ist der Wert ein Parameter. Das Programm legt dort nichts
 selbst aus.
 
+Messungen am Demomonat (auch `demo~…`) stammen aus Versionen vor 0.76.0. Damals brauchte der Bedarf der Demodaten nur
+rund vier Fünftel der Arbeitszeit, seit 0.76.0 fast die ganze. Die Zahlen sind mit den heutigen Demodaten nicht neu
+gemessen.
+
 ## Gruppen
 
 Die Bewertung eines Plans (technisch der Score) hat drei Teile (Gruppen), die streng nacheinander zählen.

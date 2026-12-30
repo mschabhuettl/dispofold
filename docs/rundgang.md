@@ -6,7 +6,9 @@ lange er dauert. Der Weg selbst braucht etwa 12 Minuten. Am Ende stehen drei Fra
 aus dem, was das Programm heute kann.
 
 Die Demodaten sind erfunden: 150 Personen in fünf Bereichen, der Monat Jänner 2027 mit Urlauben, anderen
-Abwesenheiten und Wünschen, dazu die Dienste der Vormonate als Historie.
+Abwesenheiten und Wünschen, dazu die Dienste der Vormonate als Historie. Der Bedarf braucht fast die ganze Arbeitszeit
+der Personen: Nach dem Planen und Abschließen steht das Stundenkonto im Durchschnitt bei −7 Stunden, bei 149 der 150
+Personen höchstens 20 Stunden von 0 entfernt.
 
 ## Vorher vorbereiten
 
@@ -101,25 +103,25 @@ Drei Stellen, die oft Fragen aufwerfen:
   desselben Monats (kleiner ist besser), nicht als Note.
 - **Überbesetzung:** Zeiten mit mehr Personen als nötig, meist wo eine Schicht über mehrere Abschnitte des Bedarfs
   reicht. Kein Fehler.
-- **Fairness, „Fällt auf: … hat 12 Nächte“:** Das ist eine Person, die nur Nacht- und Spätdienste machen darf. Die
-  Seite der Person zeigt das; ein Fehler ist es nicht.
+- **Fairness, „Fällt auf: … hat 15 Nächte“:** Das ist eine Person, die nie Spätdienst machen darf und in den Vormonaten
+  nur Früh- und Nachtdienste hatte. Die Seite der Person zeigt das; ein Fehler ist es nicht.
 
 ### 6. Zwei Wünsche erfassen
 
 **Klicken:** **Eingaben**, oben **Wünsche schnell erfassen**:
 
-1. **Person** „Steinmayr Jakob“, **Frei an den Tagen** `15, 16`, **Wünsche eintragen**.
+1. **Person** „Tannenbichler Sebastian“, **Frei an den Tagen** `18, 19`, **Wünsche eintragen**.
 2. **Person** „Lärchenauer Katharina“, bei **Dienstwunsch** die Schicht V2 (Transport spät 11:30), **an den Tagen**
-   `28`, **Wünsche eintragen**.
+   `14`, **Wünsche eintragen**.
 
 Nach jedem Eintrag steht unten, was gespeichert ist, etwa „Wünsche für Lärchenauer Katharina gespeichert: Schicht
-V2 Transport spät 11:30 am 28.“
+V2 Transport spät 11:30 am 14.“
 
 **Was man hier sieht:** Wünsche, die etwa per Mail kommen, gehen hier in einer Zeile je Person hinein, alles mit
 der Tastatur und sofort gespeichert. Ein Wunsch heißt vielleicht, eine Vorgabe heißt sicher.
 
 Andere Dienstwünsche gehen in den Demodaten nicht immer auf (etwa Ahornbichler Anna mit A1 am 27.): Ein Wunsch ist
-weich, Bedarf und Regeln gehen vor. Gemessen mit den Demodaten und Seed 1 (37 Schichtwünsche bleiben offen): Bei 5
+weich, Bedarf und Regeln gehen vor. Gemessen mit den Demodaten und Seed 1 (35 Schichtwünsche bleiben offen): Bei 3
 widerspricht der Wunsch einer Ausnahme der Person („nie“ oder „nur von Hand“; die Liste sagt das jetzt), bei 8
 braucht der Bedarf die Person an dem Tag in einer anderen Schicht, und bei 24 ist die Person frei, die gewünschte
 Schicht aber schon voll besetzt. Dann wäre sie dort zu viel, und Überbesetzung wiegt schwerer als jeder Wunsch; ein
@@ -137,8 +139,8 @@ füllen: Dann bleibt jeder Dienst, wie er ist.
 
 ### 8. Wünsche ansehen
 
-**Klicken:** **Wünsche ansehen** (oben neben **Ausgeben**). Bei **Person** „Steinmayr Jakob“ wählen: beide Tage
-**erfüllt**. Dann „Lärchenauer Katharina“: V2 am 28. **erfüllt**. **Im Plan zeigen** springt zur Zelle.
+**Klicken:** **Wünsche ansehen** (oben neben **Ausgeben**). Bei **Person** „Tannenbichler Sebastian“ wählen: beide Tage
+**erfüllt**. Dann „Lärchenauer Katharina“: V2 am 14. **erfüllt**. **Im Plan zeigen** springt zur Zelle.
 
 **Was man hier sieht:** jeder Wunsch mit seinem Ergebnis, und wenn er nicht erfüllt ist, warum: Abwesenheit,
 Vorgabe, oder Bedarf und Regeln gingen vor.
@@ -200,7 +202,7 @@ Die Demodaten sind ein Datensatz: Er enthält keine abgeschlossenen Monate und k
 Monat, sein Wiederöffnen oder das Stundenkonto über mehrere Monate zeigen will, nimmt eine vorbereitete
 [Vollsicherung](anleitung/sicherung.md) mit denselben erfundenen Personen: Oktober, November und Dezember 2026 sind
 der Reihe nach geplant und abgeschlossen, der Jänner 2027 ist offen. Damit Arbeitszeit und Bedarf über diese Monate
-zusammenpassen, ist der Bedarf höher als in den eingebauten Demodaten (tagsüber rund 14 Dienste mehr, nachts gleich viele), und
+zusammenpassen, ist der Bedarf höher als in den eingebauten Demodaten (tagsüber sechs Dienste mehr, nachts gleich viele), und
 fast jede Person hat von Oktober bis Dezember eine Woche Urlaub mehr.
 
 **Vorher, einmal:** Die Datei entsteht mit einem Befehl aus dem Quelltext von Dispofold, auf einem Rechner mit Linux
@@ -230,8 +232,8 @@ neuer sein als das Dispofold, in dem man sie öffnet.
   wählen. Im Oktober ist **Stundenkonto vorher** der übernommene Stand von Ende September; danach ist **Stundenkonto
   danach** eines Monats der Wert **Stundenkonto vorher** des nächsten. Im Jänner beginnt ein neues Halbjahr: Der Stand vom
   Dezember steht unter **Abgerechnet Ende Vorhalbjahr**, und mit den Standardregeln beginnt das Konto wieder bei 0. Im
-  Durchschnitt aller Personen steht das Konto Ende Oktober bei +5, Ende November bei +1 und Ende Dezember bei −7
-  Stunden; Ende Dezember sind 147 der 150 Personen höchstens 20 Stunden von 0 entfernt. Diesen Punkt vor dem Wiederöffnen zeigen.
+  Durchschnitt aller Personen steht das Konto Ende Oktober bei +5, Ende November bei +2 und Ende Dezember bei −4
+  Stunden; Ende Dezember sind 146 der 150 Personen höchstens 20 Stunden von 0 entfernt. Diesen Punkt vor dem Wiederöffnen zeigen.
 - **Monat wieder öffnen:** unter **Ausgeben**, **Monate** in der Zeile Dezember 2026 **Monat wieder öffnen**. Die Rückfrage
   lautet „Dezember 2026 wieder öffnen?“; bestätigt man sie, meldet das Programm „Dezember 2026 wieder geöffnet“, und in der
   Zeile stehen **offen**, **Entwurf (abgebrochen)** und **Monat abschließen …**. Ein Klick auf den Monat öffnet den
