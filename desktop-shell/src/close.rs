@@ -16,6 +16,15 @@ enum State {
     Asking,
 }
 
+/// What an answer of the page leads to.
+#[derive(Debug, PartialEq)]
+pub enum Next {
+    Quit,
+    /// The page asks: its window must be seen.
+    Show,
+    Nothing,
+}
+
 /// The newest close request. Only its answers count: an answer to an earlier one may arrive after it.
 #[derive(Debug, Default)]
 pub struct Closing {
@@ -31,22 +40,28 @@ impl Closing {
         self.id
     }
 
-    /// Takes an answer of the page; true: end the program.
-    pub fn answer(&mut self, id: u64, answer: &str) -> bool {
+    pub fn answer(&mut self, id: u64, answer: &str) -> Next {
         if id != self.id || self.state == State::Idle {
-            return false;
+            return Next::Nothing;
         }
-        self.state = match answer {
-            "asking" => State::Asking,
-            "close" | "stay" => State::Idle,
-            _ => return false,
+        let (state, next) = match answer {
+            "asking" => (State::Asking, Next::Show),
+            "close" => (State::Idle, Next::Quit),
+            "stay" => (State::Idle, Next::Nothing),
+            _ => return Next::Nothing,
         };
-        answer == "close"
+        self.state = state;
+        next
     }
 
-    /// Whether the page did not react to this request, to be asked after REACTION: then the window closes unasked.
-    pub fn unheard(&self, id: u64) -> bool {
-        id == self.id && self.state == State::Sent
+    /// After REACTION: true when the page did not react to this request. The window then closes unasked, and what the
+    /// page still answers is too late.
+    pub fn give_up(&mut self, id: u64) -> bool {
+        let unheard = id == self.id && self.state == State::Sent;
+        if unheard {
+            self.state = State::Idle;
+        }
+        unheard
     }
 }
 
@@ -57,7 +72,7 @@ pub fn parse(path: &str) -> Option<(u64, &str)> {
 }
 
 /// Runs in the page: `window.__dispofoldClose` (frontend/src/main.js) gives true, or the promise of the user's answer. A page
-/// without it (the shell's own ones, an older interface) has nothing to lose and closes.
+/// without it (the shell's own ones, one still loading, an older interface) closes as it did before.
 pub fn script(id: u64) -> String {
     format!(
         "(() => {{
@@ -78,23 +93,22 @@ mod tests {
     fn a_page_with_nothing_to_lose_closes_at_once() {
         let mut c = Closing::default();
         let id = c.request();
-        assert!(c.unheard(id));
-        assert!(c.answer(id, "close"));
-        assert!(!c.unheard(id));
+        assert_eq!(c.answer(id, "close"), Next::Quit);
+        assert!(!c.give_up(id));
     }
 
     #[test]
     fn an_open_question_has_no_time_limit_and_decides() {
         let mut c = Closing::default();
         let id = c.request();
-        assert!(!c.answer(id, "asking"));
-        assert!(!c.unheard(id), "the question is open: the window must not close under it");
-        assert!(!c.answer(id, "stay"));
-        assert!(!c.unheard(id));
+        assert_eq!(c.answer(id, "asking"), Next::Show);
+        assert!(!c.give_up(id), "the question is open: the window must not close under it");
+        assert_eq!(c.answer(id, "stay"), Next::Nothing);
+        assert!(!c.give_up(id));
         // asked again, now with OK
         let id = c.request();
-        assert!(!c.answer(id, "asking"));
-        assert!(c.answer(id, "close"));
+        assert_eq!(c.answer(id, "asking"), Next::Show);
+        assert_eq!(c.answer(id, "close"), Next::Quit);
     }
 
     #[test]
@@ -102,25 +116,33 @@ mod tests {
         let mut c = Closing::default();
         let first = c.request();
         let second = c.request();
-        assert!(!c.unheard(first), "its time counts anew from the second click");
-        assert!(c.unheard(second));
+        assert!(!c.give_up(first), "its time counts anew from the second click");
+        assert!(c.give_up(second));
+    }
+
+    #[test]
+    fn a_question_after_the_time_limit_does_not_bring_the_window_back() {
+        let mut c = Closing::default();
+        let id = c.request();
+        assert!(c.give_up(id));
+        // the page wakes up while the program already ends
+        assert_eq!(c.answer(id, "asking"), Next::Nothing);
     }
 
     #[test]
     fn late_unknown_and_unasked_answers_do_nothing() {
         let mut c = Closing::default();
-        assert!(!c.answer(0, "close"), "nobody asked");
+        assert_eq!(c.answer(0, "close"), Next::Nothing, "nobody asked");
         let first = c.request();
-        assert!(!c.answer(first, "asking"));
+        assert_eq!(c.answer(first, "asking"), Next::Show);
         let second = c.request();
         // Abbrechen for the first question arrives after the second request
-        assert!(!c.answer(first, "stay"));
-        assert!(!c.answer(first, "close"));
-        assert!(!c.answer(second, "?"));
-        assert!(c.unheard(second));
-        assert!(!c.answer(second, "asking"));
-        assert!(c.answer(second, "close"));
-        assert!(!c.answer(second, "close"), "answered already");
+        for (id, answer) in [(first, "stay"), (first, "close"), (first, "asking"), (second, "?")] {
+            assert_eq!(c.answer(id, answer), Next::Nothing, "{id} {answer}");
+        }
+        assert_eq!(c.answer(second, "asking"), Next::Show);
+        assert_eq!(c.answer(second, "close"), Next::Quit);
+        assert_eq!(c.answer(second, "close"), Next::Nothing, "answered already");
     }
 
     #[test]

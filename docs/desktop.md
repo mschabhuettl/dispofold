@@ -238,11 +238,11 @@ App, wartet bis zu 20 Sekunden und beendet sie notfalls.
 
 **Fenster schließen:** Vor dem Schließen (X, Alt+F4, unter macOS auch Cmd+Q) fragt das Programmfenster die Seite, denn
 ein `beforeunload` gibt es dabei nicht. Es ruft in der Seite `window.__dispofoldClose()` auf (`frontend/src/main.js`):
-`true`, wenn nichts verloren geht, sonst stellt die Seite dieselbe Frage wie beim Verlassen einer Seite (nicht
-gespeicherte Eingaben, laufende Sicherung oder laufendes Wiederherstellen). Die Antworten gehen an
+`true`, wenn die Seite auch beim Verlassen nicht fragt, sonst stellt sie dieselbe Frage wie dort (nicht gespeicherte
+Regeln, Eingaben und Bereiche, laufende Sicherung oder laufendes Wiederherstellen). Die Antworten gehen an
 `POST /__shell/close-answer` (`desktop-shell/src/close.rs`). Meldet sich die Seite 5 Sekunden lang nicht oder ist keine
 geladen, schließt das Fenster ohne Frage; eine offene Frage hat keine Frist. Ohne Frage endet das Programm weiterhin
-beim Beenden über das Dock und beim Abmelden oder Herunterfahren des Rechners.
+unter macOS beim Beenden über das Dock und unter Windows und macOS beim Abmelden oder Herunterfahren.
 
 **Rechte der Seite im Fenster:** Die Seite darf keinen Befehl der Fensterbibliothek (Tauri) aufrufen, außer unter macOS
 dem Drucken (`desktop-shell/capabilities/main.json`: `core:webview:allow-print`), weil Tauri dort `window.print()` durch

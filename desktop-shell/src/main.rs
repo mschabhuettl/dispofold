@@ -140,7 +140,7 @@ impl Core {
         let core = self.clone();
         std::thread::spawn(move || {
             std::thread::sleep(close::REACTION);
-            if core.closing.lock().unwrap().unheard(id) {
+            if core.closing.lock().unwrap().give_up(id) {
                 eprintln!("[window] the page did not react to closing the window");
                 core.begin_quit();
             }
@@ -149,15 +149,18 @@ impl Core {
 
     /// The page's answer to a close request (POST /__shell/close-answer).
     fn close_answer(self: &Arc<Self>, id: u64, answer: &str) {
-        if self.closing.lock().unwrap().answer(id, answer) {
-            self.begin_quit();
-        } else if answer == "asking" {
-            // closed from the taskbar or the Dock: the question must be seen
-            if let Some(w) = self.app().get_webview_window("main") {
-                let _ = w.unminimize();
-                let _ = w.show();
-                let _ = w.set_focus();
+        let next = self.closing.lock().unwrap().answer(id, answer);
+        match next {
+            close::Next::Quit => self.begin_quit(),
+            // closed from the taskbar or the Dock while minimized
+            close::Next::Show => {
+                if let Some(w) = self.app().get_webview_window("main") {
+                    let _ = w.unminimize();
+                    let _ = w.show();
+                    let _ = w.set_focus();
+                }
             }
+            close::Next::Nothing => {}
         }
     }
 
