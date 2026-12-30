@@ -698,6 +698,13 @@ try {
   await typing.fill('#f-shortName', 'TIPP');
   await personButton('Abbrechen').click();
   check('person: Abbrechen in the form clears it', await typing.inputValue('#f-shortName') === short && await closing() === 'true ');
+  await typing.fill('#f-shortName', 'TIPP');
+  yes = false;
+  asked = [];
+  await typing.locator('#f-excluded').click();
+  check('person: typed, then the exclusion switch: asked first, the input stays', asked.join('|') === UNSAVED
+    && await typing.inputValue('#f-shortName') === 'TIPP' && !(await typing.isChecked('#f-excluded')), asked.join('|'));
+  await personButton('Abbrechen').click();
   await typing.locator('#person-areas li button').first().click();
   check('person: an exception removed asks', await closing() === `false ${UNSAVED}`);
   await personButton('Abbrechen').click();

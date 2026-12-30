@@ -43,6 +43,7 @@ export async function render(root, ctx, [personId]) {
   }
   const person = dataset.people.find((p) => p.id === personId);
   if (!person) {
+    ctx.isDirty = null;
     root.append(h('h1', {}, t('nav.person')), h('p.alert', {}, t('people.notFound')), back);
     return undefined;
   }
@@ -114,6 +115,11 @@ function sourceSection(root, ctx, dataset, person) {
   const box = h('input', { id: 'f-excluded', type: 'checkbox', checked: Boolean(person.excludedFrom), onchange: async () => {
     const on = box.checked;
     const name = personName(person);
+    // the page is read again afterwards: typed input in the form would be lost
+    if (!await ctx.mayLeave()) {
+      box.checked = !on;
+      return;
+    }
     if (!await ask(on ? t('people.excluded.confirmOn', { name }) : t('people.excluded.confirmOff', { name }))) {
       box.checked = !on;
       return;
