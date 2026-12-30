@@ -16,7 +16,7 @@ VTAG=${5:?object of the tag v<version> at the start, or none}
 HDR=$(mktemp)
 trap 'rm -f "${HDR:?}"' EXIT
 (umask 077 && printf 'Authorization: token %s\n' "${RELEASE_TOKEN:?RELEASE_TOKEN missing}" > "$HDR")
-api() { curl -fsS -H @"$HDR" "$@"; }
+api() { curl -fsS --retry 6 -H @"$HDR" "$@"; }
 # "<id> <draft>" of the release with exactly this tag (drafts are listed to users with write access)
 check() { python3 -I -c '
 import json, sys
@@ -41,11 +41,11 @@ if [ -z "$found" ]; then echo "dry run cleanup: no release $TAG, nothing to dele
   echo "dry run cleanup: draft $TAG ($id) deleted"
 fi
 # a draft creates no tag; none may be there
-code=$(curl -sS -o /dev/null -w '%{http_code}' -H @"$HDR" "$API/repos/$REPO/git/ref/tags/$TAG")
+code=$(curl -sS --retry 6 -o /dev/null -w '%{http_code}' -H @"$HDR" "$API/repos/$REPO/git/ref/tags/$TAG")
 [ "$code" = 404 ] || { echo "dry run cleanup: the repository has a tag $TAG (HTTP $code)" >&2; exit 1; }
 echo "dry run cleanup: no tag $TAG in the repository"
 out=$(mktemp)
-code=$(curl -sS -o "$out" -w '%{http_code}' -H @"$HDR" "$API/repos/$REPO/git/ref/tags/v$VERSION")
+code=$(curl -sS --retry 6 -o "$out" -w '%{http_code}' -H @"$HDR" "$API/repos/$REPO/git/ref/tags/v$VERSION")
 now=none
 [ "$code" = 404 ] || now=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["object"]["sha"])' "$out")
 rm -f "$out"

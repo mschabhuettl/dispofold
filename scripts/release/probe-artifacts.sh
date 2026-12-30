@@ -16,7 +16,7 @@ HDR=$(mktemp)
 trap 'rm -f "${HDR:?}"' EXIT
 (umask 077 && printf 'Authorization: token %s\n' "${RELEASE_TOKEN:?RELEASE_TOKEN missing}" > "$HDR")
 # "<id> <name>" per artefact of the run; more than one page is refused rather than half done
-list() { curl -fsS -H @"$HDR" "$API/repos/$REPO/actions/runs/$RUN/artifacts?per_page=100" | python3 -I -c '
+list() { curl -fsS --retry 6 -H @"$HDR" "$API/repos/$REPO/actions/runs/$RUN/artifacts?per_page=100" | python3 -I -c '
 import json, sys
 data = json.load(sys.stdin)
 if data["total_count"] > len(data["artifacts"]):
@@ -28,7 +28,7 @@ deleted=0
 while read -r id name; do
   [ -n "$id" ] || continue
   if [[ "$name" =~ $KEEP ]]; then echo "kept (diagnostics): $name"; continue; fi
-  curl -fsS -o /dev/null -H @"$HDR" -X DELETE "$API/repos/$REPO/actions/artifacts/$id"
+  curl -fsS --retry 6 -o /dev/null -H @"$HDR" -X DELETE "$API/repos/$REPO/actions/artifacts/$id"
   echo "deleted: $name"
   deleted=$((deleted + 1))
 done <<<"$(list)"
