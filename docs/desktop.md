@@ -252,8 +252,7 @@ diesen Befehl ersetzt, und unter macOS und Linux die Größe der Darstellung (`c
 sind oder ein bekannter Ersatz.
 
 **Größe der Darstellung:** Strg (macOS: Cmd) mit Plus, Minus und 0 und Strg mit dem Mausrad ändern sie im Fenster, unter
-macOS und Linux in Schritten von 20 Prozent; unter Windows macht das WebView2 selbst. Nach einem Neustart gilt wieder
-100 Prozent.
+macOS und Linux in Schritten von 20 Prozent und bis zum Beenden; unter Windows macht das WebView2 selbst.
 
 **Dateien ins Fenster ziehen:** Ein Datei-Feld nimmt eine darauf gezogene Datei. An jeder anderen Stelle geschieht
 nichts: die Webansicht will die Datei dort öffnen, und das Fenster lässt nur die eigene Adresse zu.
