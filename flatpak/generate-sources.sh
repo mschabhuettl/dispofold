@@ -48,7 +48,7 @@ done
 python3 "$ROOT/flatpak/maven-sources.py" "$M2" "$OUT/maven-sources.json"
 
 git -C "$WORK" init -q tools
-git -C "$WORK/tools" fetch -q --depth 1 https://github.com/flatpak/flatpak-builder-tools.git "$TOOLS_COMMIT"
+"$ROOT/scripts/ci/retry.sh" "30 60 120" git -C "$WORK/tools" fetch -q --depth 1 https://github.com/flatpak/flatpak-builder-tools.git "$TOOLS_COMMIT"
 git -C "$WORK/tools" checkout -q FETCH_HEAD
 python3 -m venv "$WORK/venv"
 "$WORK/venv/bin/pip" install -q aiohttp==3.14.5 PyYAML==6.0.4 tomlkit==0.15.3 "$WORK/tools/node"

@@ -21,7 +21,7 @@ done
 db_image=$(sed -n 's/.*POSTGRES_IMAGE:-\(postgres:[^}]*\)}.*/\1/p' docker-compose.yml)
 [ -n "$db_image" ] || { echo "database image not found in docker-compose.yml"; exit 1; }
 db_local="$PREFIX/dispofold-postgres:$VERSION"
-docker pull -q --platform "linux/$ARCH" "$db_image"
+scripts/ci/retry.sh "30 60 120" docker pull -q --platform "linux/$ARCH" "$db_image"
 docker tag "$db_image" "$db_local"
 images+=("$db_local")
 # only the platform of this archive (a store that keeps several platforms of one image would save them all)

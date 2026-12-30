@@ -17,8 +17,8 @@ WORK=$(mktemp -d)
 trap 'rm -rf "${WORK:?}"' EXIT
 
 export FLATPAK_USER_DIR=$WORK/flatpak
-flatpak --user remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak --user install -y --noninteractive "$BUNDLE"
+"$ROOT/scripts/ci/retry.sh" "30 60 120" flatpak --user remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+"$ROOT/scripts/ci/retry.sh" "30 60 120" flatpak --user install -y --noninteractive "$BUNDLE"
 flatpak --user info "$ID" | grep -E '^ *(Ref|Version|Runtime|Installed):'
 flatpak --user info --show-permissions "$ID"
 

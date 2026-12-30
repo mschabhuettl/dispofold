@@ -101,6 +101,8 @@ PY
 SERVER=$!
 for _ in $(seq 50); do curl -fsS -o /dev/null "$URL/pages/packages/dispofold.asc" 2> /dev/null && break; sleep 0.2; done
 
+# On a CI runner the image with retries and other ways in; elsewhere docker run pulls it
+[ "${GITHUB_ACTIONS:-}" != true ] || "$ROOT/scripts/ci/pull-image.sh" "$IMAGE"
 docker run -d --name "$NAME" --network host "$IMAGE" sleep infinity > /dev/null
 run() { docker exec "$NAME" sh -c "$1"; }
 fails() { # <what> <pattern> <command>: the command must fail, for the reason the pattern (grep -E) names

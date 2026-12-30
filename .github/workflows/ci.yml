@@ -268,7 +268,7 @@ jobs:
           python-version: "3.12"
       - name: The Python program at the pinned commit
         run: |
-          git clone -q https://github.com/mschabhuettl/sp5-export.git "$RUNNER_TEMP/sp5-export"
+          scripts/ci/retry.sh "30 60 120" git clone -q https://github.com/mschabhuettl/sp5-export.git "$RUNNER_TEMP/sp5-export"
           git -C "$RUNNER_TEMP/sp5-export" checkout -q "$(cat plugins/sp5/tools/ci/pinned-commit)"
           pip install -r "$RUNNER_TEMP/sp5-export/requirements-dev.txt"
       - name: Compare
@@ -328,7 +328,7 @@ jobs:
     permissions:
       contents: read
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -346,7 +346,7 @@ jobs:
         run: npm run build
       - name: Forms save stored decimals (browser)
         working-directory: frontend
-        run: npx playwright install --with-deps chromium && node scripts/check-forms.mjs
+        run: ../scripts/ci/retry.sh "30 60 120" npx playwright install --with-deps chromium && node scripts/check-forms.mjs
       - name: Rules page and person page (browser)
         working-directory: frontend
         run: node scripts/check-rules-person.mjs
@@ -542,7 +542,7 @@ jobs:
         run: scripts/check-no-test-plugins.sh st/root
       - name: Browser front end (Linux, --browser) through the launch file and the proxy
         run: |
-          (cd frontend && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium)
+          (cd frontend && npm ci --no-audit --no-fund && ../scripts/ci/retry.sh "30 60 120" npx playwright install --with-deps chromium)
           scripts/desktop/check-browser-mode.sh st/root
       - name: Update path (data made by 0.71.0 with H2 2.4.240 opened by this build, worked in, backed up, restored)
         # 0.71.0 is the last release with the older H2 (the file format of the database file changed hands there, #73).
@@ -553,7 +553,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p old-release/root
-          gh release download v0.71.0 --repo "$GITHUB_REPOSITORY" --pattern 'Dispofold-0.71.0-linux-amd64.deb' --dir old-release
+          scripts/ci/retry.sh "30 60 120" gh release download v0.71.0 --clobber --repo "$GITHUB_REPOSITORY" --pattern 'Dispofold-0.71.0-linux-amd64.deb' --dir old-release
           dpkg-deb -x old-release/Dispofold-0.71.0-linux-amd64.deb old-release/root
           scripts/desktop/check-update-path.sh create old-release/root "$RUNNER_TEMP/update-data" "$RUNNER_TEMP/update-state.json"
           jq 'del(.lastStarted)' "$RUNNER_TEMP/update-data/versionen/state.json" > "$RUNNER_TEMP/state.json"
@@ -636,7 +636,7 @@ jobs:
       - name: Install the published 0.52.0 setup first, as a user would have it
         shell: pwsh
         run: |
-          Invoke-WebRequest https://github.com/mschabhuettl/dispofold/releases/download/v0.52.0/Dispofold-0.52.0-windows-setup.exe -OutFile old-setup.exe
+          Invoke-WebRequest https://github.com/mschabhuettl/dispofold/releases/download/v0.52.0/Dispofold-0.52.0-windows-setup.exe -OutFile old-setup.exe -MaximumRetryCount 5 -RetryIntervalSec 30
           $p = Start-Process -Wait -PassThru .\old-setup.exe -ArgumentList '/S'
           if ($p.ExitCode -ne 0) { throw "0.52.0 setup exit code $($p.ExitCode)" }
           # data and the program's own updates, which the update must keep
@@ -1148,7 +1148,7 @@ jobs:
           BASE: http://localhost:18088
           CHECK_USER: ${{ env.CI_USER }}
           CHECK_PASSWORD: ${{ env.CI_PASSWORD }}
-        run: npx playwright install --with-deps chromium && SHOTS="$RUNNER_TEMP/shots" node scripts/check-stale-windows.mjs
+        run: ../scripts/ci/retry.sh "30 60 120" npx playwright install --with-deps chromium && SHOTS="$RUNNER_TEMP/shots" node scripts/check-stale-windows.mjs
       - name: Backend log after a failure
         if: failure()
         run: tail -n 80 "$RUNNER_TEMP/backend.log" || true
@@ -1209,7 +1209,7 @@ jobs:
         run: |
           docker run --rm -i -e CI_USER -e CI_PASSWORD -e SMOKE_BACKEND=http://backend:8080 \
             --network "${COMPOSE_PROJECT_NAME}_default" "$SMOKE_IMAGE" \
-            sh -c 'apk add -q --no-cache bash curl && bash -s http://frontend:8080 "$CI_USER" "$CI_PASSWORD"' < scripts/smoke-test.sh
+            sh -c '{ apk add -q --no-cache bash curl || { sleep 60; apk add -q --no-cache bash curl; }; } && bash -s http://frontend:8080 "$CI_USER" "$CI_PASSWORD"' < scripts/smoke-test.sh
       - name: Logs on failure
         if: failure()
         run: docker compose logs --no-color

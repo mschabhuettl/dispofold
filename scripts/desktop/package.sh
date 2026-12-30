@@ -138,7 +138,8 @@ case "$TARGET" in
     rm -f "$roots"
     wv_sum=$(sha256sum "$wv" | cut -d' ' -f1)
     echo "WebView2 bootstrapper: signature of Microsoft valid, SHA-256 $wv_sum"
-    tauri --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis
+    # again after a failure: the bundler fetches its NSIS plugin from GitHub in one try
+    "$ROOT/scripts/ci/retry.sh" "30 60 120" npx tauri build --ci --config "$STAGE/tauri.package.json" --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis
     rel=target/x86_64-pc-windows-msvc/release
     no_build_paths "$rel/dispofold.exe"
     cp "$rel/bundle/nsis/Dispofold_${VERSION}_x64-setup.exe" "$OUT/Dispofold-$VERSION-windows-setup.exe"

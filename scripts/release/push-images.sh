@@ -18,6 +18,8 @@ VERSION=${1:?version}
 TARGET=${2:?registry}
 MODE=${3:?amd64, arm64, manifest, copy or promote}
 PREFIX=${IMAGE_PREFIX:-dispofold.invalid}
+# every request to a registry here may be repeated: again after 30, 60 and 120 s
+again() { "$(dirname "$0")/../ci/retry.sh" "30 60 120" "$@"; }
 if [ "$MODE" = promote ]; then
   # the list first (a failure of image-tags.sh stops here), then without <version>
   all=$("$(dirname "$0")/image-tags.sh" "$VERSION")
@@ -28,13 +30,13 @@ if [ "$MODE" = promote ]; then
       digest_var="DIGEST_${service^^}"
       source="$image:$VERSION"
       [ -z "${!digest_var:-}" ] || source="$image@${!digest_var}"
-      docker buildx imagetools create --prefer-index=false -t "$image:$tag" "$source"
+      again docker buildx imagetools create --prefer-index=false -t "$image:$tag" "$source"
     done
     if [ "$tag" = latest ] && [ "${PER_ARCH:-}" = 1 ]; then
       for arch in amd64 arm64; do
         for service in backend frontend; do
           image="$TARGET/dispofold-$service"
-          docker buildx imagetools create --prefer-index=false -t "$image:latest-$arch" "$image:$VERSION-$arch"
+          again docker buildx imagetools create --prefer-index=false -t "$image:latest-$arch" "$image:$VERSION-$arch"
         done
       done
     fi
@@ -46,16 +48,16 @@ for service in backend frontend; do
   case "$MODE" in
     amd64 | arm64)
       docker tag "$PREFIX/dispofold-$service:$VERSION" "$image:$VERSION-$MODE"
-      docker push "$image:$VERSION-$MODE"
+      again docker push "$image:$VERSION-$MODE"
       ;;
     manifest)
-      docker buildx imagetools create -t "$image:$VERSION" "$image:$VERSION-amd64" "$image:$VERSION-arm64"
+      again docker buildx imagetools create -t "$image:$VERSION" "$image:$VERSION-amd64" "$image:$VERSION-arm64"
       ;;
     copy)
       digest_var="DIGEST_${service^^}"
       source="${4:?source registry}/dispofold-$service:$VERSION"
       [ -z "${!digest_var:-}" ] || source="${4}/dispofold-$service@${!digest_var}"
-      docker buildx imagetools create --prefer-index=false -t "$image:$VERSION" "$source"
+      again docker buildx imagetools create --prefer-index=false -t "$image:$VERSION" "$source"
       ;;
     *)
       echo "unknown mode $MODE" >&2

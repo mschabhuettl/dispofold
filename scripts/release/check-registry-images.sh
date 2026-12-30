@@ -15,7 +15,8 @@ case "$(uname -m)" in
   aarch64) arch=arm64 ;;
   *) echo "unknown machine $(uname -m)" >&2; exit 1 ;;
 esac
-digest() { docker buildx imagetools inspect "$1" | awk '$1 == "Digest:" && !d { d = $2 } END { print d }'; }
+again() { scripts/ci/retry.sh "30 60 120" "$@"; }
+digest() { again docker buildx imagetools inspect "$1" | awk '$1 == "Digest:" && !d { d = $2 } END { print d }'; }
 for service in backend frontend; do
   digest_var="DIGEST_${service^^}"
   if [ -n "${!digest_var:-}" ]; then
@@ -28,7 +29,7 @@ for service in backend frontend; do
     echo "dispofold-$service:$VERSION $REG $a, $SECOND $b"
     [ -n "$a" ] && [ "$a" = "$b" ] || { echo "digests differ" >&2; exit 1; }
   fi
-  docker pull -q "$REG/dispofold-$service:$VERSION"
+  again docker pull -q "$REG/dispofold-$service:$VERSION"
   got=$(docker image inspect -f '{{.Architecture}}' "$REG/dispofold-$service:$VERSION")
   [ "$got" = "$arch" ] || { echo "dispofold-$service: $got instead of $arch" >&2; exit 1; }
 done
@@ -49,8 +50,12 @@ images=$(docker compose --env-file "$ENV_FILE" config --images)
 for service in backend frontend; do
   grep -xF "$REG/dispofold-$service:$VERSION" <<<"$images" || { echo "compose takes: $images" >&2; exit 1; }
 done
+# the database and the image of the smoke test from Docker Hub
+smoke=alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+again docker compose --env-file "$ENV_FILE" pull -q
+again docker pull -q "$smoke"
 docker compose --env-file "$ENV_FILE" up -d --wait --wait-timeout 600
 docker run --rm -i -e CI_USER -e CI_PASSWORD --network "${COMPOSE_PROJECT_NAME}_default" \
-  alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f \
-  sh -c 'apk add -q --no-cache bash curl && bash -s http://frontend:8080 "$CI_USER" "$CI_PASSWORD"' < scripts/smoke-test.sh
+  "$smoke" \
+  sh -c '{ apk add -q --no-cache bash curl || { sleep 60; apk add -q --no-cache bash curl; }; } && bash -s http://frontend:8080 "$CI_USER" "$CI_PASSWORD"' < scripts/smoke-test.sh
 echo "dispofold $VERSION from $REG on $arch: started, smoke test passed"
