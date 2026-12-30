@@ -352,6 +352,12 @@ async function start() {
   if (desktop) {
     frontEnd = await frontEndMode();
     ctx.frontEnd = frontEnd;
+    if (!guide.opensOutside(ctx)) {
+      // the program window opens no outside page: the address to copy instead of a link that does nothing
+      const source = document.querySelector('.sidebar a.source-link[target="_blank"]');
+      source.replaceWith(h('p.source-link.muted', { style: { margin: '1.5rem .5rem 0', padding: '.5rem .8rem', fontSize: '.85rem', overflowWrap: 'anywhere' } },
+        `${source.textContent}: `, h('code', {}, source.href)));
+    }
     const quitButton = document.getElementById('quit');
     quitButton.hidden = false;
     quitButton.addEventListener('click', quit);

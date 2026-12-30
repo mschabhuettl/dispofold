@@ -311,15 +311,22 @@ try {
     for (const [path, target] of Object.entries(SECTIONS)) {
       await g.goto(`${guideBase}/#/${path}`);
       await opened();
+      const dead = await g.evaluate(() => [...document.querySelectorAll('a[target="_blank"]')].map((a) => a.textContent.trim()));
       const intro = g.locator('#main h1 + p.page-intro a');
       const href = await intro.getAttribute('href');
       await intro.click();
+      if (mode === 'window' && dead.length) check(`window: no link to an outside page on ${path}`, false, dead.join(', '));
       const [page, anchor] = target.split('#');
       const landed = await g.waitForFunction(([p, a]) => document.querySelector('#main .guide')
         && (a ? document.getElementById(a) : document.querySelector('#main h1'))
         && location.hash.startsWith(`#/anleitung/${p}`), [page, anchor], { timeout: 10000 }).then(() => true, () => false);
       check(`${mode}: ${path} intro leads to ${target}`, landed && href === guideHref(true, target), href);
     }
+    // the window opens no outside page: a link to one would do nothing when clicked
+    const dead = await g.evaluate(() => [...document.querySelectorAll('a[target="_blank"]')].map((a) => a.textContent.trim()));
+    const source = await g.locator('.sidebar .source-link').first().innerText();
+    check(`${mode}: the source code ${mode === 'browser' ? 'as a link' : 'as an address to copy, no link that does nothing'}`, mode === 'browser'
+      ? dead.includes('Quellcode (AGPL-3.0)') : dead.length === 0 && source.includes('https://github.com/mschabhuettl/dispofold'), `${source} | ${dead.join(', ')}`);
     check(`${mode}: no request leaves the program`, outside.length === 0, outside.join(', '));
     if (mode === 'window') {
       await g.route('**/anleitung/index.html', (r) => r.fulfill({ status: 404, body: 'not found' }));

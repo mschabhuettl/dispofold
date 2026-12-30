@@ -45,7 +45,7 @@ Bildern.
 
 1. **Menü:** **Daten übernehmen**, **Planen**, **Ausgeben**, **Personen**, **Stammdaten** und **Einstellungen**. Die
    Rolle „nur lesen“ sieht weniger, siehe [Rolle „nur lesen“](nur-lesen.md). Darunter führt **Quellcode (AGPL-3.0)** zum
-   Quellcode des Programms und **Alle Änderungen** zur Liste, was in jeder Version neu ist. Auf einem schmalen Bildschirm, etwa am Telefon, steckt das Menü hinter dem Knopf mit den
+   Quellcode des Programms (im Programmfenster steht dort die Adresse zum Kopieren) und **Alle Änderungen** zur Liste, was in jeder Version neu ist. Auf einem schmalen Bildschirm, etwa am Telefon, steckt das Menü hinter dem Knopf mit den
    drei Strichen (☰) oben und klappt nach der Wahl wieder zu. Auf einem breiten Bildschirm klappt derselbe Knopf neben
    dem Namen das Menü zu einem schmalen Streifen ein und wieder auf; das Programm merkt sich die Wahl. Bei 1920 × 1080
    mit 150 % Zoom passt so der ganze Monat des Dienstplans ohne seitliches Blättern.
