@@ -255,6 +255,9 @@ sind oder ein bekannter Ersatz.
 macOS und Linux in Schritten von 20 Prozent; unter Windows macht das WebView2 selbst. Nach einem Neustart gilt wieder
 100 Prozent.
 
+**Dateien ins Fenster ziehen:** Ein Datei-Feld nimmt eine darauf gezogene Datei. An jeder anderen Stelle geschieht
+nichts: die Webansicht will die Datei dort öffnen, und das Fenster lässt nur die eigene Adresse zu.
+
 **Downloads:** Das Programmfenster meldet der Seite das Ende jedes Downloads mit dem Ereignis `dispofold-download` oder,
 wenn die Datei nicht gespeichert wurde, `dispofold-download-failed` (jeweils `name`, `folder`). Die Seite zeigt beides
 an; die Vollsicherung gilt im Programmfenster erst nach der Meldung als erstellt.

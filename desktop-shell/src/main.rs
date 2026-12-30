@@ -1114,7 +1114,10 @@ fn main() {
             }
             let start = if use_browser { format!("{}/__shell/running", OWN.base()) } else { format!("{}/", OWN.base()) };
             let mut b = WebviewWindowBuilder::new(app, "main", WebviewUrl::CustomProtocol(start.parse().unwrap()))
-                .title("Dispofold");
+                .title("Dispofold")
+                // the window library would swallow every dropped file; without it a file field takes one, and what is
+                // dropped elsewhere is a navigation, which on_navigation refuses
+                .disable_drag_drop_handler();
             b = if use_browser {
                 b.inner_size(420.0, 260.0).resizable(false).center()
             } else {
