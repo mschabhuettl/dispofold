@@ -255,6 +255,16 @@ sind oder ein bekannter Ersatz.
 **Größe der Darstellung:** Strg (macOS: Cmd) mit Plus, Minus und 0 und Strg mit dem Mausrad ändern sie im Fenster, unter
 macOS und Linux in Schritten von 20 Prozent, bis die Seite neu lädt; unter Windows macht das WebView2 selbst.
 
+**Webansicht unter macOS:** Das Programmfenster zeigt die Seite in der Webansicht des Systems (WKWebView), die laut
+[Tauri](https://v2.tauri.app/reference/webview-versions/) mit den Updates von macOS erneuert wird. macOS 12.3 brachte
+[Safari 15.4](https://developer.apple.com/documentation/safari-release-notes/safari-15_4-release-notes) mit, 12.4 Safari 15.5,
+12.5 Safari 15.6, 13.0 Safari 16.1, 13.1 Safari 16.2, 13.2 Safari 16.3 und 13.3 Safari 16.4. Ob ein Safari, das unter macOS 12
+oder 13 einzeln aktualisiert wurde, auch die Webansicht anderer Programme erneuert, ist nicht belegt; Dispofold rechnet nicht
+damit. Ab wann Safari eine Funktion kennt, steht in den Daten von
+[MDN](https://github.com/mdn/browser-compat-data): `<dialog>` und `:has()` 15.4, `@container` und `overflow: clip` 16.0,
+`color-mix()` 16.2, Lookbehind in regulären Ausdrücken 16.4. Was nach 15.4 kam, braucht einen Ersatz
+(`frontend/test/css-fallback.test.js`, `frontend/scripts/bryntum-source.mjs`).
+
 **Dateien ins Fenster ziehen:** Ein Datei-Feld nimmt eine darauf gezogene Datei. An jeder anderen Stelle geschieht
 nichts: die Webansicht will die Datei dort öffnen, und das Fenster lässt nur die eigene Adresse zu.
 
