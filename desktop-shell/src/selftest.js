@@ -145,10 +145,11 @@
         for (let i = 0; i < 1200; i++) {
           await sleep(1000);
           st = await api('GET', `/api/plans/${MONTH}`);
-          // existing data hold a plan already: only a new version of it is the result of this run
-          if (!st.solving && st.plan && st.plan.updated !== now.plan?.updated) break;
+          if (!st.solving && st.plan) break;
         }
-        if (!st || st.solving || !st.plan || st.plan.updated === now.plan?.updated) throw new Error('solve did not finish');
+        if (!st || st.solving || !st.plan) throw new Error('solve did not finish');
+        // after a failed run the plan of existing data is still there, with its old score
+        if (st.plan.status !== 'SOLVED') throw new Error(`solve ended with ${st.plan.status}`);
         const plan = score(st.plan.score);
         return { detail: st.plan.score, plan };
       }))) &&
