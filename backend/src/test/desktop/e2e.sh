@@ -87,9 +87,12 @@ HOME="$WORK/home" xvfb-run -a dbus-run-session -- "$WORK/installed/usr/bin/dispo
   --data "$WORK/selftest-data" >"$WORK/selftest.log" 2>&1 && code=0 || code=$?
 check "window self-test ends with 0" test "$code" = 0
 check "window self-test result ok" sh -c "jq -e '.ok == true' '$WORK/selftest.json' >/dev/null"
-for step in "password requested" "backend verified" "open app" "update question" "demo data" "solve" "export" "backup and restore" "quit" "launcher exit"; do
+for step in "password requested" "backend verified" "open app" "update question" "edition" "demo data" "solve" "export" "backup and restore" "quit" "launcher exit"; do
   check "self-test step $step passed" sh -c "jq -e --arg s '$step' 'any(.steps[]; .name == \$s and .ok)' '$WORK/selftest.json' >/dev/null"
 done
+# the unpacked deb has neither a marker file nor the variables of a Flatpak or an AppImage
+check "the edition is installer, with the data folder of this run" test "$(jq -r '.steps[] | select(.name == "edition") | .detail' \
+  "$WORK/selftest.json" 2>/dev/null)" = "installer $WORK/selftest-data/daten"
 echo "      self-test: $(jq -c '{steps: [.steps[] | {name, ms, ok}], plan}' "$WORK/selftest.json" 2>/dev/null)"
 check "no app process left after the self-test" no_process "[d]ispofold.data-dir=$WORK/selftest-data"
 
