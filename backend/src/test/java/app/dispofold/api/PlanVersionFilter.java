@@ -56,7 +56,7 @@ public class PlanVersionFilter implements Filter, QuarkusTestBeforeEachCallback 
      * The version of the plan, "none" without one. HTTP/1.1, as the tests and the browsers speak it: the JDK's
      * client asks to switch an open connection to HTTP/2 by default, and an answer that arrives during the switch can get
      * lost in it (seen with 17 KB, a planned month): it then waits until the server closes the idle connection after 30
-     * minutes. Without an answer the test fails here.
+     * minutes. The time limit covers the wait for the start of the answer: without one the test fails here.
      */
     static String versionOf(String base, String month, String authorization, Duration timeout) {
         HttpRequest.Builder get = HttpRequest.newBuilder(URI.create(base + "/api/plans/" + month)).timeout(timeout);

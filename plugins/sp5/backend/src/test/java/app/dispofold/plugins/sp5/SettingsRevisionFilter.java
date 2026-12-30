@@ -41,14 +41,19 @@ public class SettingsRevisionFilter implements Filter, QuarkusTestBeforeEachCall
     public Response filter(FilterableRequestSpecification request, FilterableResponseSpecification response,
             FilterContext ctx) {
         if ("PUT".equals(request.getMethod()) && request.getURI().endsWith(PATH) && request.getBody() != null) {
+            JsonNode body = null;
             try {
-                JsonNode body = MAPPER.readTree(request.<Object> getBody().toString());
-                if (body instanceof ObjectNode o && !o.has("revision")) {
-                    o.put("revision", revision(request));
-                    request.body(MAPPER.writeValueAsString(o));
-                }
+                body = MAPPER.readTree(request.<Object> getBody().toString());
             } catch (Exception e) {
                 // not JSON: the test is about that
+            }
+            if (body instanceof ObjectNode o && !o.has("revision")) {
+                try {
+                    o.put("revision", revision(request));
+                    request.body(MAPPER.writeValueAsString(o));
+                } catch (Exception e) {
+                    throw new IllegalStateException("No revision of the settings: its request got no answer", e);
+                }
             }
         }
         return ctx.next(request, response);
@@ -59,8 +64,8 @@ public class SettingsRevisionFilter implements Filter, QuarkusTestBeforeEachCall
         if (request.getHeaders().hasHeaderWithName("Authorization")) {
             get.header("Authorization", request.getHeaders().getValue("Authorization"));
         }
-        HttpResponse<String> r = // HTTP/1.1: the JDK client's switch to HTTP/2 on an open connection can lose an answer (see PlanVersionFilter)
-        HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build().send(get.build(), HttpResponse.BodyHandlers.ofString());
+        // HTTP/1.1: the JDK client's switch to HTTP/2 on an open connection can lose an answer (see PlanVersionFilter)
+        HttpResponse<String> r = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build().send(get.build(), HttpResponse.BodyHandlers.ofString());
         return MAPPER.readTree(r.body()).path("revision").asText("");
     }
 }
