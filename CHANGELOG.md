@@ -3,6 +3,49 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.76.0 (2026-12-30)
+
+**Fenster schließen fragt nach (Fehler).** Das Schließen des Programmfensters (X, Alt+F4, unter macOS Cmd+Q) beendete das
+Programm, ohne die Seite zu fragen: ungespeicherte Eingaben auf den Seiten Regeln, Eingaben und Bereiche aller Personen und eine
+laufende Sicherung gingen verloren. Jetzt fragt die Seite wie beim Verlassen einer Seite; meldet sie sich 5 Sekunden lang nicht,
+schließt das Fenster wie bisher, damit es sich nie unschließbar macht. Das Fenster gehört zum Installer: ein Update aus dem
+Programm ersetzt es nicht. Ohne Frage endet das Programm weiter beim Beenden über das Dock (macOS) und beim Abmelden oder
+Herunterfahren; die Formulare für Personen und Stammdaten haben keine Prüfung auf ungespeicherte Eingaben (älter als diese Version).
+Gesehen: im echten Fenster unter Linux und im Selbsttest auf Windows und macOS (Schritt „window close“). Nicht geprüft: Cmd+Q
+und das Dock unter macOS (der Selbsttest schließt das Fenster unmittelbar), die Tastatur im Dialog.
+
+**Weitere Funde im Fenster.** Eine Datei, die nicht gespeichert werden konnte, ist ein Fehler, und eine Sicherung gilt erst als
+erstellt, wenn die Datei da ist. Der Link zum Quellcode, der im Fenster nichts tat, ist die Adresse zum Kopieren. Unter macOS
+ist das Drucken aus dem Fenster erlaubt (eine Berechtigung, nur dafür; nicht auf einem Mac gedruckt). Ein Selbsttest-Schritt
+„native functions“ prüft, dass `confirm`, `alert`, `prompt`, `print` und `open` die eingebauten oder bekannte Ersetzungen sind.
+Das macOS-Paket verlangt jetzt macOS 12.3 (die Seiten brauchen `<dialog>` und Funktionen aus Safari 15.4); davor ließ es sich nicht
+starten. Offen: Dateien auf ein Datei-Feld ziehen und Zoomen mit Strg+Plus gehen im Fenster nicht.
+
+**Demodaten (Stundenkonten).** Der Bedarf der eingebauten Demodaten passt zur Arbeitszeit: nach dem Planen und Abschließen des
+Jänners stehen die Konten im Mittel bei −6,9 Stunden statt −22,1, höchstens eine Person weiter als 20 Stunden von 0 (vorher 91).
+Der Plan hat keine Lücken und keine harten Verstöße, bei Seed 1 und 250.000 Zügen. Die Ursache lag in den Daten, nicht im
+Solver oder in der Kontenrechnung (Konto vor + geplant + angerechnet − Soll = Konto nach, Fehler 0). Die vorbereitete
+Vollsicherung hat Oktober bis Dezember abgeschlossen (Mittel +5, +2, −4 Stunden). Die Zahlen und Bilder der Anleitung
+(Rundgang, Beispiel) sind nachgezogen, `AreaPriorityPlanTest` hat den neuen aufgezeichneten Plan.
+
+**Selbsttests: Weg von Daten einer älteren Version (Windows, macOS).** Mit `DISPOFOLD_SELFTEST_PASSWORD` (nur mit
+`--selftest`, ein normaler Start ignoriert sie, mit Test) legt ein Lauf Daten an; `DISPOFOLD_SELFTEST_OPEN_EXISTING` öffnet sie
+mit dem neuen Build, prüft den Plan, die Kopie vor dem Update und dass die Update-Frage nicht noch einmal kommt, und plant,
+sichert und stellt wieder her. Gesehen: auf Windows und macOS in der CI mit dem Build selbst als älterer Seite; ab dem
+veröffentlichten 0.76.0 nimmt der Schritt das Release als ältere Seite. Das Zeitlimit „Fenster startet die Seite nicht“ ist 6
+Minuten ab dem geprüften Hintergrunddienst.
+
+**Datenordner ohne Sperren, echt geprüft.** Ein FUSE-Dateisystem ohne Sperren (`backend/src/test/desktop/no-lock.py`, ohne
+Root-Rechte) zeigt den echten Start: Meldung `desktop.lock.unsupported`, Beenden mit Code 2. Gesehen unter Linux; der Schritt
+läuft in der CI (`desktop-linux`). Der Demo-Test der Sicherung läuft auch auf PostgreSQL (lokal 67 s).
+
+**Release-Kette gegen Ausfälle fremder Server.** Maven (Central meldet 429) wird in der CI, in den Paketen und im Image-Bau nach
+Pausen von bis zu 8 Minuten wiederholt, nie nach dem Beginn der Tests; das Spiegeln des Flatpak-Repositorys geht nach einem 503
+weiter; Anfragen an GitHub gehen nach einem Fehler wieder; `docs/release.md` hat die Tabelle der Abrufe und sagt, dass ein
+gescheiterter Probelauf neu gestartet wird. Der Kommentar zu `--allow-published` stimmt jetzt. Gesehen: nur die Skripte in
+Tests und im Ersatzlauf, in der CI des Tag-Laufs erst mit diesem Release. #85: die Prüfung der Edition steht in allen
+Paket-Selbsttests (AUR, e2e des deb neu).
+
 ## 0.75.1 (2026-12-30)
 
 **Fehler: Im Fenster des Desktop-Programms fragte keine Rückfrage nach, und jede galt als Ja.** Das Fenster lädt seit seinem

@@ -1,4 +1,16 @@
 {
+  "0.76.0": {
+    "de": [
+      "Das Schließen des Programmfensters fragt nach, wenn Eingaben nicht gespeichert sind oder eine Sicherung läuft.",
+      "Die Demodaten ergeben nach dem Planen Stundenkonten nahe 0; fehlgeschlagene Downloads werden gemeldet.",
+      "Unter macOS ist das Drucken aus dem Fenster erlaubt; das macOS-Paket braucht macOS 12.3."
+    ],
+    "en": [
+      "Closing the program window asks first when input is unsaved or a backup is running.",
+      "The demo data give hours accounts near 0 after planning; failed downloads are reported.",
+      "On macOS printing from the window is allowed; the macOS package needs macOS 12.3."
+    ]
+  },
   "0.75.1": {
     "de": [
       "Im Fenster des Desktop-Programms fragen Beenden, Monat wieder öffnen, Person entfernen und die übrigen Rückfragen wieder nach (bisher liefen sie ohne Rückfrage durch)."

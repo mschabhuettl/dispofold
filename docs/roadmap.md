@@ -158,10 +158,12 @@ One or two lines per version; the details are in the
   data folder, on Windows; a data folder on a file system without locks gets its own message; the demonstration backup
   has three closed months; fixes and tests from a review of 0.68.0 to 0.74.0.
 - **0.75.1** In the program window the questions of the interface ask again (before, each counted as yes).
+- **0.76.0** Closing the window asks before input is lost, failed downloads are reported, printing on macOS, demo data with
+  hours accounts near 0, the update path of older data on Windows and macOS, retries against outages of outside servers.
 
-## Next release (0.76.0)
+## Next release (0.77.0)
 
-Nothing is planned for it yet; the milestone 0.76.0 collects what goes in.
+Nothing is planned for it yet; the milestone 0.77.0 collects what goes in.
 
 ## 1.0
 
