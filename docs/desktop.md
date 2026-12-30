@@ -241,8 +241,9 @@ ein `beforeunload` gibt es dabei nicht. Es ruft in der Seite `window.__dispofold
 `true`, wenn die Seite auch beim Verlassen nicht fragt, sonst stellt sie dieselbe Frage wie dort (nicht gespeicherte
 Regeln, Eingaben und Bereiche, ab 0.77.0 auch ein nicht gespeichertes Formular einer Person oder der Stammdaten, laufende Sicherung oder laufendes Wiederherstellen). Die Antworten gehen an
 `POST /__shell/close-answer` (`desktop-shell/src/close.rs`). Meldet sich die Seite 5 Sekunden lang nicht oder ist keine
-geladen, schließt das Fenster ohne Frage; eine offene Frage hat keine Frist. Unter macOS gehen Cmd+Q und „Beenden“ im
-Dock denselben Weg (`desktop-shell/src/quit_request.rs`). Ohne Frage endet das Programm weiterhin unter Windows und macOS
+geladen, schließt das Fenster ohne Frage; eine offene Frage hat keine Frist. Unter macOS gehen Cmd+Q, „Dispofold beenden“ im
+Menü und „Beenden“ im Dock denselben Weg (`desktop-shell/src/quit_request.rs`); das Menü ist das übliche von Tauri mit deutschen
+Beschriftungen (`desktop-shell/src/mac_menu.rs`, ab 0.78.0). Ohne Frage endet das Programm weiterhin unter Windows und macOS
 beim Abmelden, Neustarten oder Herunterfahren: das hält Dispofold nicht auf. Die Frage ist Teil des Fensters, also des Installers (ab 0.76.0, im Dock ab 0.77.0): ein Update aus dem Programm ersetzt die Programmdatei des Fensters nicht.
 
 **Rechte der Seite im Fenster:** Die Seite darf nur zwei Befehle der Fensterbibliothek (Tauri) aufrufen: unter macOS das

@@ -4,6 +4,8 @@
 
 mod browser;
 mod close;
+#[cfg(any(target_os = "macos", test))]
+mod mac_menu;
 mod protocol;
 #[cfg(target_os = "macos")]
 mod quit_request;
@@ -1072,6 +1074,10 @@ fn main() {
                 let _ = w.set_focus();
             }
         }).build());
+    }
+    #[cfg(target_os = "macos")]
+    {
+        builder = builder.menu(mac_menu::build);
     }
     let c_scheme = core.clone();
     let c_setup = core.clone();
