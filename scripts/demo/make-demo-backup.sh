@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Makes the prepared full backup for a demonstration (docs/rundgang.md): the demo data with October, November and
 # December 2026 planned and closed and January 2027 open, from the built-in demo data (invented) by the test
-# DemoBackupTest, which plans, closes, restores and checks it. Takes a bit over a minute, a first run longer
-# (Maven fetches the libraries).
+# DemoBackupTest, which adds demand and leave (so that the hours accounts stay near 0), plans, closes, restores and
+# checks it. Takes a bit over two minutes, a first run longer (Maven fetches the libraries).
 # Usage: scripts/demo/make-demo-backup.sh [file]     (default: backend/target/Dispofold-Demodaten.dfsicherung)
 # Needs: a JDK 21. The database is H2 in memory, so no Docker and no data of an installed Dispofold.
 set -euo pipefail

@@ -199,10 +199,12 @@ Prüfen und Wiederherstellen erklärt [Sicherung](anleitung/sicherung.md).
 Die Demodaten sind ein Datensatz: Er enthält keine abgeschlossenen Monate und keine Pläne. Wer einen abgeschlossenen
 Monat, sein Wiederöffnen oder das Stundenkonto über mehrere Monate zeigen will, nimmt eine vorbereitete
 [Vollsicherung](anleitung/sicherung.md) mit denselben erfundenen Personen: Oktober, November und Dezember 2026 sind
-der Reihe nach geplant und abgeschlossen, der Jänner 2027 ist offen.
+der Reihe nach geplant und abgeschlossen, der Jänner 2027 ist offen. Damit Arbeitszeit und Bedarf über diese Monate
+zusammenpassen, ist der Bedarf höher als in den eingebauten Demodaten (14 Dienste mehr am Tag, nachts gleich viele), und
+fast jede Person hat von Oktober bis Dezember eine Woche Urlaub mehr.
 
 **Vorher, einmal:** Die Datei entsteht mit einem Befehl aus dem Quelltext von Dispofold, auf einem Rechner mit Linux
-oder macOS und Java 21 (JDK); öffnen lässt sie sich auf jedem System. Der Befehl dauert gut eine Minute, beim
+oder macOS und Java 21 (JDK); öffnen lässt sie sich auf jedem System. Der Befehl dauert gut zwei Minuten, beim
 ersten Mal länger, weil er Bibliotheken lädt:
 
 ```
@@ -227,9 +229,9 @@ neuer sein als das Dispofold, in dem man sie öffnet.
 - **Das Stundenkonto über mehrere Monate:** im Menü **Personen** eine Person anklicken und oben die Monate der Reihe nach
   wählen. Im Oktober ist **Stundenkonto vorher** der übernommene Stand von Ende September; danach ist **Stundenkonto
   danach** eines Monats der Wert **Stundenkonto vorher** des nächsten. Im Jänner beginnt ein neues Halbjahr: Der Stand vom
-  Dezember steht unter **Abgerechnet Ende Vorhalbjahr**, und mit den Standardregeln beginnt das Konto wieder bei 0. Bei
-  fast allen Personen ist es im Minus und sinkt von Monat zu Monat weiter, weil die Demodaten mehr Arbeitszeit haben, als
-  der Bedarf braucht. Diesen Punkt vor dem Wiederöffnen zeigen.
+  Dezember steht unter **Abgerechnet Ende Vorhalbjahr**, und mit den Standardregeln beginnt das Konto wieder bei 0. Im
+  Durchschnitt aller Personen steht das Konto Ende Oktober bei +5, Ende November bei +1 und Ende Dezember bei −7
+  Stunden; Ende Dezember sind 147 der 150 Personen höchstens 20 Stunden von 0 entfernt. Diesen Punkt vor dem Wiederöffnen zeigen.
 - **Monat wieder öffnen:** unter **Ausgeben**, **Monate** in der Zeile Dezember 2026 **Monat wieder öffnen**. Die Rückfrage
   lautet „Dezember 2026 wieder öffnen?“; bestätigt man sie, meldet das Programm „Dezember 2026 wieder geöffnet“, und in der
   Zeile stehen **offen**, **Entwurf (abgebrochen)** und **Monat abschließen …**. Ein Klick auf den Monat öffnet den
@@ -239,8 +241,8 @@ neuer sein als das Dispofold, in dem man sie öffnet.
   geöffnet werden, wenn Dezember 2026 wieder offen ist. Monate werden von hinten her geöffnet.“ Öffnet man danach auch den
   November, steht im Dezember „Plan veraltet: neu planen“, weil sich seine Historie geändert hat.
 
-Für den Ablauf oben die eingebauten Demodaten nehmen: Nach den geplanten Vormonaten kommt der Jänner anders heraus, und
-die zwei Wünsche aus Schritt 6 sind hier nicht erprobt.
+Für den Ablauf oben die eingebauten Demodaten nehmen: Mit mehr Bedarf und nach den geplanten Vormonaten kommt der
+Jänner anders heraus, und die zwei Wünsche aus Schritt 6 sind hier nicht erprobt.
 
 ## Wenn etwas schiefgeht
 
