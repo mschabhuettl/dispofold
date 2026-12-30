@@ -55,11 +55,12 @@ public class SettingsRevisionFilter implements Filter, QuarkusTestBeforeEachCall
     }
 
     private static String revision(FilterableRequestSpecification request) throws Exception {
-        HttpRequest.Builder get = HttpRequest.newBuilder(URI.create(request.getURI()));
+        HttpRequest.Builder get = HttpRequest.newBuilder(URI.create(request.getURI())).timeout(java.time.Duration.ofSeconds(60));
         if (request.getHeaders().hasHeaderWithName("Authorization")) {
             get.header("Authorization", request.getHeaders().getValue("Authorization"));
         }
-        HttpResponse<String> r = HttpClient.newHttpClient().send(get.build(), HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> r = // HTTP/1.1: the JDK client's switch to HTTP/2 on an open connection can lose an answer (see PlanVersionFilter)
+        HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build().send(get.build(), HttpResponse.BodyHandlers.ofString());
         return MAPPER.readTree(r.body()).path("revision").asText("");
     }
 }
