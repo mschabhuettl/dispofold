@@ -87,6 +87,8 @@ export function ask(question) {
     h('div.toolbar', {},
       h('button.btn.btn-primary', { type: 'button', onclick: () => dialog.close('yes') }, t('common.ok')),
       h('button.btn.btn-secondary', { type: 'button', onclick: () => dialog.close() }, t('common.cancel'))));
+  // a key still held down from the click that asked (Enter on a button repeats) must not answer OK
+  dialog.addEventListener('keydown', (e) => { if (e.repeat) e.preventDefault(); });
   const left = () => dialog.close();
   return new Promise((resolve) => {
     dialog.addEventListener('close', () => {

@@ -30,7 +30,7 @@ try {
   const b = await context.newPage();
   for (const p of [a, b]) {
     p.on('pageerror', (e) => check('no page error', false, e.message));
-    p.on('dialog', (d) => d.accept()); // the questions of the browser (release the pins, remove the file)
+    p.on('dialog', (d) => d.accept()); // the questions of the page, as dialog events (release the pins, remove the file)
   }
   await a.goto(`${BASE}/login.html`);
   await a.fill('#j_username', CHECK_USER);

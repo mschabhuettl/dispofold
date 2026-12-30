@@ -55,7 +55,7 @@ const work = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), 'shots-'));
 
 const browser = await launchBrowser();
 
-/** A context that blocks requests to other hosts, accepts every confirm() and starts in the given month (null: as a
+/** A context that blocks requests to other hosts, answers every question of the page with OK and starts in the given month (null: as a
  * fresh browser does). */
 async function newPage(origin, startIn = month) {
   const context = await browser.newContext({ viewport: VIEWPORT, locale: 'de-DE', colorScheme: 'light', reducedMotion: 'reduce' });
