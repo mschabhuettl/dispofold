@@ -21,7 +21,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 use tauri::http::{header, Request, Response, StatusCode};
-use tauri::menu::{Menu, MenuItem};
 use tauri::webview::DownloadEvent;
 use tauri::{AppHandle, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
@@ -34,8 +33,6 @@ font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; f
 /// The connection to the backend was made and the request lost after it (not a restart): the request may have arrived.
 const REQUEST_LOST: &str = r#"{"code":"desktop.requestLost","params":{},"error":"Die Anfrage ist verloren gegangen; ob sie angekommen ist, ist unklar."}"#;
 const RESTARTING: &str = r#"{"code":"desktop.restarting","params":{},"error":"Dispofold startet neu."}"#;
-/// The menu item that ends the program on macOS.
-const MENU_QUIT: &str = "quit";
 const QUIT_GRACE: Duration = Duration::from_secs(30);
 
 /// What the window can do right now.
@@ -960,17 +957,6 @@ fn missing_gl_libraries(names: Vec<&'static str>) -> Vec<&'static str> {
         .collect()
 }
 
-/// macOS: Tauri's default menu with an own item for Cmd+Q. The predefined one (the last of the first menu) sends
-/// terminate:, which ends the program without an event that could ask first (tao has no applicationShouldTerminate:).
-fn mac_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
-    let menu = Menu::default(app)?;
-    if let Some(program) = menu.items()?.first().and_then(|m| m.as_submenu()) {
-        program.remove_at(program.items()?.len() - 1)?;
-        program.append(&MenuItem::with_id(app, MENU_QUIT, "Dispofold beenden", true, Some("Cmd+Q"))?)?;
-    }
-    Ok(menu)
-}
-
 fn main() {
     if !cfg!(debug_assertions) {
         // before WebKit starts; the launcher and the backend inherit the cleaned environment
@@ -1086,14 +1072,6 @@ fn main() {
                 let _ = w.set_focus();
             }
         }).build());
-    }
-    if cfg!(target_os = "macos") {
-        let c_menu = core.clone();
-        builder = builder.menu(mac_menu).on_menu_event(move |_app, ev| {
-            if ev.id() == MENU_QUIT {
-                c_menu.request_close();
-            }
-        });
     }
     let c_scheme = core.clone();
     let c_setup = core.clone();
