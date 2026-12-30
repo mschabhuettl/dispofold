@@ -1120,7 +1120,7 @@ fn main() {
             } else {
                 // no larger than the work area, so that the title bar stays on a small or scaled screen
                 // (1366x768, or 150 % on a projector); the minimum fits such a screen as well
-                b.inner_size(1400.0, 900.0).min_inner_size(800.0, 400.0).prevent_overflow().center()
+                b.inner_size(1400.0, 900.0).min_inner_size(800.0, 400.0).prevent_overflow().center().zoom_hotkeys_enabled(true)
             };
             b = b
                 .on_navigation(|u| {
@@ -1596,15 +1596,22 @@ mod tests {
     }
 
     #[test]
-    fn the_page_may_call_one_command_of_the_window_library() {
+    fn the_page_may_print_on_macos_and_zoom_on_macos_and_linux() {
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("capabilities");
-        let files: Vec<_> = std::fs::read_dir(&folder).unwrap().map(|f| f.unwrap().file_name()).collect();
-        assert_eq!(files, ["main.json"]);
-        let mut v: serde_json::Value = serde_json::from_slice(&std::fs::read(folder.join("main.json")).unwrap()).unwrap();
-        v.as_object_mut().unwrap().remove("description");
+        let mut files: Vec<_> = std::fs::read_dir(&folder).unwrap().map(|f| f.unwrap().file_name()).collect();
+        files.sort();
+        assert_eq!(files, ["main.json", "zoom.json"]);
+        let read = |name: &str| {
+            let mut v: serde_json::Value = serde_json::from_slice(&std::fs::read(folder.join(name)).unwrap()).unwrap();
+            v.as_object_mut().unwrap().remove("description");
+            v
+        };
         // no "remote": only the window's own origin
         let print = json!({ "identifier": "main", "platforms": ["macOS"], "windows": ["main"], "permissions": ["core:webview:allow-print"] });
-        assert_eq!(v, print);
+        assert_eq!(read("main.json"), print);
+        // not on Windows: the web view there zooms by itself
+        let zoom = json!({ "identifier": "zoom", "platforms": ["macOS", "linux"], "windows": ["main"], "permissions": ["core:webview:allow-set-webview-zoom"] });
+        assert_eq!(read("zoom.json"), zoom);
         // no capability in the configuration either
         let conf: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
         assert_eq!(conf["app"]["security"], json!({ "csp": null }));

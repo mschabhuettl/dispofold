@@ -245,10 +245,15 @@ geladen, schließt das Fenster ohne Frage; eine offene Frage hat keine Frist. Un
 Dock denselben Weg (`desktop-shell/src/quit_request.rs`). Ohne Frage endet das Programm weiterhin unter Windows und macOS
 beim Abmelden, Neustarten oder Herunterfahren: das hält Dispofold nicht auf. Die Frage ist Teil des Fensters, also des Installers (ab 0.76.0, im Dock ab 0.77.0): ein Update aus dem Programm ersetzt die Programmdatei des Fensters nicht.
 
-**Rechte der Seite im Fenster:** Die Seite darf keinen Befehl der Fensterbibliothek (Tauri) aufrufen, außer unter macOS
-dem Drucken (`desktop-shell/capabilities/main.json`: `core:webview:allow-print`), weil Tauri dort `window.print()` durch
-diesen Befehl ersetzt. Der Selbsttest prüft, dass `alert`, `confirm`, `prompt`, `open` und `print` die des Browsers
+**Rechte der Seite im Fenster:** Die Seite darf nur zwei Befehle der Fensterbibliothek (Tauri) aufrufen: unter macOS das
+Drucken (`desktop-shell/capabilities/main.json`: `core:webview:allow-print`), weil Tauri dort `window.print()` durch
+diesen Befehl ersetzt, und unter macOS und Linux die Größe der Darstellung (`capabilities/zoom.json`:
+`core:webview:allow-set-webview-zoom`). Der Selbsttest prüft, dass `alert`, `confirm`, `prompt`, `open` und `print` die des Browsers
 sind oder ein bekannter Ersatz.
+
+**Größe der Darstellung:** Strg (macOS: Cmd) mit Plus, Minus und 0 und Strg mit dem Mausrad ändern sie im Fenster, unter
+macOS und Linux in Schritten von 20 Prozent; unter Windows macht das WebView2 selbst. Nach einem Neustart gilt wieder
+100 Prozent.
 
 **Downloads:** Das Programmfenster meldet der Seite das Ende jedes Downloads mit dem Ereignis `dispofold-download` oder,
 wenn die Datei nicht gespeichert wurde, `dispofold-download-failed` (jeweils `name`, `folder`). Die Seite zeigt beides

@@ -231,7 +231,10 @@
           if (!known[name] || !source.includes(known[name])) throw new Error(`window.${name} is replaced: ${source.slice(0, 200)}`);
           replaced.push(name);
         }
-        // the page may call no command of the window library beyond capabilities/main.json (this one would only list)
+        // zooming with the keyboard: a command of the window library on macOS and Linux, the web view's own on Windows
+        const zoom = await window.__TAURI_INTERNALS__.invoke('plugin:webview|set_webview_zoom', { value: 1 }).then(() => true, () => false);
+        if (zoom !== (begin.os !== 'windows')) throw new Error(`the page may ${zoom ? '' : 'not '}zoom`);
+        // the page may call no command of the window library beyond capabilities/ (this one would only list)
         const allowed = await window.__TAURI_INTERNALS__.invoke('plugin:webview|get_all_webviews').then(() => true, () => false);
         if (allowed) throw new Error('the page may call plugin:webview|get_all_webviews');
         return { detail: `replaced and known: ${replaced.join(', ') || 'none'}; other commands refused` };
