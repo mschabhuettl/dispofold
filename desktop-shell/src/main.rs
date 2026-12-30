@@ -1585,6 +1585,21 @@ mod tests {
     }
 
     #[test]
+    fn the_page_may_call_one_command_of_the_window_library() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("capabilities");
+        let files: Vec<_> = std::fs::read_dir(&folder).unwrap().map(|f| f.unwrap().file_name()).collect();
+        assert_eq!(files, ["main.json"]);
+        let mut v: serde_json::Value = serde_json::from_slice(&std::fs::read(folder.join("main.json")).unwrap()).unwrap();
+        v.as_object_mut().unwrap().remove("description");
+        // no "remote": only the window's own origin
+        let print = json!({ "identifier": "main", "platforms": ["macOS"], "windows": ["main"], "permissions": ["core:webview:allow-print"] });
+        assert_eq!(v, print);
+        // no capability in the configuration either
+        let conf: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        assert_eq!(conf["app"]["security"], json!({ "csp": null }));
+    }
+
+    #[test]
     fn webview2_message_only_for_the_window_without_the_runtime() {
         assert_eq!(webview_missing(true, Err::<String, ()>(())), Some(WEBVIEW2_MISSING));
         assert_eq!(webview_missing(true, Ok::<String, ()>(String::new())), None);

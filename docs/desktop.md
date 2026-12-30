@@ -244,6 +244,11 @@ gespeicherte Eingaben, laufende Sicherung oder laufendes Wiederherstellen). Die 
 geladen, schließt das Fenster ohne Frage; eine offene Frage hat keine Frist. Ohne Frage endet das Programm weiterhin
 beim Beenden über das Dock und beim Abmelden oder Herunterfahren des Rechners.
 
+**Rechte der Seite im Fenster:** Die Seite darf keinen Befehl der Fensterbibliothek (Tauri) aufrufen, außer unter macOS
+dem Drucken (`desktop-shell/capabilities/main.json`: `core:webview:allow-print`), weil Tauri dort `window.print()` durch
+diesen Befehl ersetzt. Der Selbsttest prüft, dass `alert`, `confirm`, `prompt`, `open` und `print` die des Browsers
+sind oder ein bekannter Ersatz.
+
 **Downloads:** Das Programmfenster meldet der Seite das Ende jedes Downloads mit dem Ereignis `dispofold-download` oder,
 wenn die Datei nicht gespeichert wurde, `dispofold-download-failed` (jeweils `name`, `folder`). Die Seite zeigt beides
 an; die Vollsicherung gilt im Programmfenster erst nach der Meldung als erstellt.

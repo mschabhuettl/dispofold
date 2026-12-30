@@ -1,0 +1,7 @@
+{
+  "identifier": "main",
+  "description": "macOS: Tauri replaces window.print() by this command, as the web view there has none. Nothing else is allowed to the page.",
+  "platforms": ["macOS"],
+  "windows": ["main"],
+  "permissions": ["core:webview:allow-print"]
+}
