@@ -4,7 +4,7 @@
 // Patterns are never evaluated here. "Zuordnung vorschlagen" (POST zuordnung/vorschlaege) lists entries for what the
 // editor's mapping does not meet yet, each with its reason: taken into the editor (saved only with "Zuordnung
 // speichern") or discarded (remembered by the server until the reset).
-import { guarded, h, info, saveBlob, sortableTable, t, toast } from '../../../frontend/src/lib/plugin-api.js';
+import { ask, guarded, h, info, saveBlob, sortableTable, t, toast } from '../../../frontend/src/lib/plugin-api.js';
 import { ENTRY_LISTS, KNOWN_KEYS, PATTERN_LISTS, PROPOSAL_SECTIONS, hitsBySection, isObject, mappingJson, moveEntry, newEntry, proposalCount,
   proposalTitle, resultText, sectionList, setOptional, takeEvery, takeProposal, toggleArea, unmatched, unmatchedText } from './model.js';
 import { ID, TAKE_OVER, problem } from './shared.js';
@@ -544,7 +544,7 @@ export async function render(root, ctx) {
     const value = parse(await chosen.text());
     file.value = '';
     if (value === undefined) return toast(t('plugin.sp5.mapping.invalidJson'), true);
-    if (!confirm(t('plugin.sp5.map.replaceConfirm'))) return undefined;
+    if (!await ask(t('plugin.sp5.map.replaceConfirm'))) return undefined;
     // the check of saving first (the server checks again when saving): a refused file keeps the list of its problems
     const token = ++loading;
     const found = await guarded(() => api.post('zuordnung/pruefen', value));

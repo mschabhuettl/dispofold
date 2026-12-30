@@ -4,6 +4,8 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import http from 'node:http';
 import { randomBytes } from 'node:crypto';
 
+import { questionsAsDialogs } from '../../frontend/scripts/browser.mjs';
+
 const require = createRequire(new URL('../../frontend/package.json', import.meta.url));
 const { chromium } = require('playwright');
 const work = process.argv[2];
@@ -42,7 +44,7 @@ check((statSync(launchPath).mode & 0o777) === 0o600, 'launch file readable by th
 
 const browser = await chromium.launch();
 try {
-  const ctx = await browser.newContext({ acceptDownloads: true });
+  const ctx = await questionsAsDialogs(await browser.newContext({ acceptDownloads: true }));
   const page = await ctx.newPage();
   page.on('dialog', (d) => d.accept());
   await page.goto(`file://${launchPath}`);

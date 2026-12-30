@@ -4,7 +4,7 @@
 // "Trotzdem weiter" for the blockers of a run (blockers) and its step Übernehmen with the run (request). Each step is
 // drawn anew from the server: settings and the last run live there; folder, mapping, options or corrections changed
 // after Einlesen (the server says the run is no longer current) ask to read again first.
-import { addMonths, disclosure, folderPicker, guarded, h, info, monthLabel, t } from '../../../frontend/src/lib/plugin-api.js';
+import { addMonths, ask, disclosure, folderPicker, guarded, h, info, monthLabel, t } from '../../../frontend/src/lib/plugin-api.js';
 import * as compare from './compare.js';
 import { blockerItems, demandMinimumRows, dispofoldPlanned, emptyHistoryOf, firstItems, folderList, isObject, monthNote, nearToday, noDemandWhy, previousMonthText, proposalCount, sectionList, splitWarnings, takeEvery,
   unmatched, unmatchedText } from './model.js';
@@ -252,7 +252,7 @@ function renderMapping(root, ctx, next) {
       return;
     }
     const settings = await guarded(() => settingsOf(ctx));
-    if (!settings || (settings.mapping && !confirm(t('plugin.sp5.map.replaceConfirm')))) return;
+    if (!settings || (settings.mapping && !await ask(t('plugin.sp5.map.replaceConfirm')))) return;
     // the check of saving first (the server checks again when saving): a refused file keeps the list of its problems
     const found = await guarded(() => api(ctx).post('zuordnung/pruefen', value));
     if (!found) return;

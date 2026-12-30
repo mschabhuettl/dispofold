@@ -1,6 +1,6 @@
 // Desktop program only: full-page states after quitting and while restarting for an update.
 import { monthLabel } from './dates.js';
-import { h } from './dom.js';
+import { ask, h } from './dom.js';
 import { t } from './texts.js';
 
 /** The answer to the quit request says the program is gone: no answer at all, or a request lost on the way (the program ends while it answers). */
@@ -42,10 +42,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  * Before an update is installed: the restart stops a running planning (the state reached so far stays as a stopped
  * draft), so while a month is being planned ask first. Resolves true to go on.
  */
-export async function mayInstall(api, ask = (message) => globalThis.confirm(message)) {
+export async function mayInstall(api, question = ask) {
   const months = await api.months().catch(() => []);
   const solving = months.filter((m) => m.status === 'SOLVING').map((m) => monthLabel(m.month));
-  return !solving.length || ask(t('desktop.installWhileSolving', { months: solving.join(', ') }));
+  return !solving.length || question(t('desktop.installWhileSolving', { months: solving.join(', ') }));
 }
 
 /**

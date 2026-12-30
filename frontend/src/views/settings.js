@@ -1,7 +1,7 @@
 // Einstellungen → Updates. Everywhere: the version and whether to show what is new after an update. In the desktop
 // program also edition and data folder; update source, check on start, check now, install, update from a file.
 import { installAndRestart, mayInstall } from '../lib/desktop.js';
-import { append, guarded, h } from '../lib/dom.js';
+import { append, ask, guarded, h } from '../lib/dom.js';
 import { updateProblem } from '../lib/codes.js';
 import { info as help } from '../lib/info.js';
 import { browserStorage } from '../lib/planning-values.js';
@@ -80,7 +80,7 @@ export async function render(root, ctx) {
   };
 
   async function install(action) {
-    if (!ctx.mayLeave() || !await mayInstall(api)) return;
+    if (!await ctx.mayLeave() || !await mayInstall(api)) return;
     await guarded(() => installAndRestart(action, () => ctx.stop()));
   }
 
@@ -130,7 +130,7 @@ export async function render(root, ctx) {
         button(t('settings.file.install'), async () => {
           const f = file.files[0];
           if (!f) return guarded(() => Promise.reject(new Error(t('settings.file.missing'))));
-          if (!confirm(t('settings.file.confirm', { name: f.name }))) return undefined;
+          if (!await ask(t('settings.file.confirm', { name: f.name }))) return undefined;
           return install(() => api.desktopUploadUpdate(f));
         })),
       whatsNew(ctx),

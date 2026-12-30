@@ -69,8 +69,9 @@ if [ -n "${TEST_PLATFORM:-}" ]; then
 else
 step "self-test under strace (every connect of the program and its children)"
 chmod 777 /out
-# the package is a published release, which may be older than the second run of the self-test (FRESH_RESTORE)
-su build -c 'FRESH_RESTORE=if-saved strace -f -qq -e trace=connect -o /out/connect.txt /repo/scripts/desktop/selftest-package.sh /usr/bin/dispofold /tmp/selftest' \
+# the package is a published release, which may be older than the second run of the self-test (FRESH_RESTORE); the
+# marker file of the PKGBUILD makes it the edition packageManager
+su build -c 'FRESH_RESTORE=if-saved EXPECT_EDITION=packageManager strace -f -qq -e trace=connect -o /out/connect.txt /repo/scripts/desktop/selftest-package.sh /usr/bin/dispofold /tmp/selftest' \
   || { echo "self-test FAILED"; exit 1; }
 cp /tmp/selftest/selftest.json /out/
 jq -e '.steps[] | select(.name == "update question") | .detail | startswith("package manager: not asked")' \
