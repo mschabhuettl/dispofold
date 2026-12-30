@@ -1,6 +1,6 @@
 //! `--selftest <result.json> --data <empty folder>`: runs the real chain (launcher, backend, window) and drives the
 //! page through the scheme: open the app, answer the update question with "Nein", see that Beenden asks first and
-//! closing the window asks while input is not saved, load demo data, plan 2027-01, export JSON through the download path, quit through the interface. Writes `{ok, steps, plan}` and ends with 0 only if every step passed.
+//! closing the window or ending the program asks while input is not saved, load demo data, plan 2027-01, export JSON through the download path, quit through the interface. Writes `{ok, steps, plan}` and ends with 0 only if every step passed.
 //! With DISPOFOLD_SELFTEST_OPEN_EXISTING the data folder is the one an earlier run left: the update path of old data.
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -13,16 +13,16 @@ use tauri::http::{Response, StatusCode};
 use tauri::{AppHandle, Manager};
 
 /// Steps that must all be present and passed.
-const REQUIRED: [&str; 14] =
-    ["password requested", "backend verified", "open app", "update question", "edition", "question", "native functions", "window close", "demo data", "solve",
+const REQUIRED: [&str; 16] =
+    ["password requested", "backend verified", "open app", "update question", "edition", "question", "native functions", "window close", "quit request", "keyboard in the question", "demo data", "solve",
         "export", "backup and restore", "quit", "launcher exit"];
 /// The run into a fresh data folder (DISPOFOLD_SELFTEST_RESTORE names the backup of an earlier run): no demo data,
 /// no planning, the backup is restored instead.
-const REQUIRED_RESTORE: [&str; 11] = ["password requested", "backend verified", "open app", "update question", "edition",
-    "question", "native functions", "window close", "restore into a fresh folder", "quit", "launcher exit"];
+const REQUIRED_RESTORE: [&str; 13] = ["password requested", "backend verified", "open app", "update question", "edition",
+    "question", "native functions", "window close", "quit request", "keyboard in the question", "restore into a fresh folder", "quit", "launcher exit"];
 /// The run on the data folder of an earlier run (OPEN_EXISTING): its plan instead of the demo data.
-const REQUIRED_EXISTING: [&str; 15] = ["password requested", "backend verified", "copy before the update", "open app",
-    "update question", "edition", "question", "native functions", "window close", "data of the older version", "solve", "export", "backup and restore", "quit", "launcher exit"];
+const REQUIRED_EXISTING: [&str; 17] = ["password requested", "backend verified", "copy before the update", "open app",
+    "update question", "edition", "question", "native functions", "window close", "quit request", "keyboard in the question", "data of the older version", "solve", "export", "backup and restore", "quit", "launcher exit"];
 /// Names the backup of an earlier run, restored into a fresh data folder.
 const RESTORE: &str = "DISPOFOLD_SELFTEST_RESTORE";
 /// Names the result.json of an earlier run, whose data folder is opened (by a newer build, as after an update).
@@ -406,7 +406,7 @@ mod tests {
         assert!(!verdict(&without_edition, &REQUIRED));
         // that the page asks before something is lost, in the real window
         for required in [&REQUIRED[..], &REQUIRED_RESTORE, &REQUIRED_EXISTING] {
-            for asked in ["question", "native functions", "window close"] {
+            for asked in ["question", "native functions", "window close", "quit request", "keyboard in the question"] {
                 let silent: Vec<Step> = required.iter().filter(|n| **n != asked).map(|n| s(n, true)).collect();
                 assert_eq!(silent.len(), required.len() - 1);
                 assert!(!verdict(&silent, required), "{asked}");

@@ -515,6 +515,12 @@ async fn shell_request(core: &Arc<Core>, via: Via, method: &tauri::http::Method,
         // the folder dialog for plugins (docs/plugins.md): the shell itself allows the picked folder in the backend,
         // with a header the page cannot send (rules::forward_request_header)
         ("POST", "pick-folder") => pick_folder(core).await,
+        // as the user ends the program apart from the window's X (macOS: Cmd+Q, "Beenden" in the Dock)
+        ("POST", "selftest/quit-request") if via == Via::Scheme && core.selftest.is_some() => {
+            core.request_close();
+            respond(StatusCode::OK, "application/json", r#"{"sent":true}"#)
+        }
+        ("POST", "selftest/quit-request") if via == Via::Scheme => respond(StatusCode::NOT_FOUND, "text/plain", "nicht gefunden"),
         ("GET", "selftest/begin") | ("GET", "selftest/restore-file") | ("POST", "selftest/report") | ("POST", "selftest/keep-backup") | ("POST", "selftest/close") | ("POST", "selftest/abort") if via == Via::Scheme => match &core.selftest {
             Some(st) => st.handle(core.app(), name, body),
             None => respond(StatusCode::NOT_FOUND, "text/plain", "nicht gefunden"),
@@ -1585,6 +1591,16 @@ mod tests {
         let r = run(browser_request("POST", &format!("/__shell/close-answer?id={id}&answer=close"), &[("Host", host), ("Cookie", &cookie)], ""));
         assert_eq!(r.status(), 405);
         assert!(!core.quitting.load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn the_request_to_end_the_program_is_only_sent_in_the_selftest() {
+        let core = Arc::new(Core::new([9u8; 32], PathBuf::from("."), None));
+        for name in ["close", "quit-request"] {
+            let send = |via| tauri::async_runtime::block_on(handle(core.clone(), via, page_request("POST", &format!("/__shell/selftest/{name}"), &[])));
+            assert_eq!(send(Via::Scheme).status(), 404, "{name}");
+            assert_eq!(send(Via::Listener).status(), 405, "{name}");
+        }
     }
 
     #[test]
