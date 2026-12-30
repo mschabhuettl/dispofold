@@ -404,7 +404,8 @@ nachgemessen. „Blockiert“ nennt, was bei einem längeren Ausfall stehen blei
 | Windows-SDK (`cargo-xwin`), WebView2, Zertifikate | Windows-Setup | eigene, curl 3-mal | Tag, Probelauf |
 | PyPI | `pip install` | eigene (5-mal, kurze Pausen) | Tag, Probelauf |
 | Ubuntu-Pakete | `apt-get` auf dem Runner | eigene, wie der Runner sie einstellt; `apt-sources.sh` entfernt vorher fremde Quellen | Tag, Probelauf |
-| apt und dnf in Containern | `container-packages.sh` | nach 120, 240 s | Tag, Probelauf |
+| apt und dnf in Containern | `container-packages.sh` (rpm-Test, Flatpak-Test) | nach 120, 240 s | Tag, Probelauf |
+| apt und dnf in Containern | Prüfung der Paketquellen (`check-release-sources.sh`, `test-package-repo.sh`) | nur eigene | Tag, Probelauf |
 | Snap Store, AppImage, MSIX, Docker Hub (Veröffentlichung) | `snap-*`, `desktop-appimage`, `desktop-msix`, `dockerhub*` | Maven wie oben, sonst nichts ergänzt | nicht die Veröffentlichung |
 | winget, Chocolatey, AUR, Microsoft Store | eigene Workflows oder von Hand | nicht untersucht | nichts |
 | SignPath | `desktop-windows` | noch nicht eingerichtet, nicht untersucht | nach der Einrichtung den Tag |
