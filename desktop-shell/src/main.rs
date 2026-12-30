@@ -687,6 +687,16 @@ fn parse_args(mut it: impl Iterator<Item = String>) -> Result<Args, String> {
     Ok(a)
 }
 
+/// Fixes the password of a self-test, so that a later start can open the data folder it leaves.
+const SELFTEST_PASSWORD: &str = "DISPOFOLD_SELFTEST_PASSWORD";
+
+/// The password a self-test answers the launcher with: the one of SELFTEST_PASSWORD, else a random one. None in a
+/// normal start, whatever the environment holds: there only the user's input unlocks the data.
+fn selftest_password(args: &Args, env: impl Fn(&str) -> Option<String>) -> Option<String> {
+    args.selftest.as_ref()?;
+    Some(env(SELFTEST_PASSWORD).filter(|p| !p.is_empty()).unwrap_or_else(protocol::random_b64::<18>))
+}
+
 /// Flatpak puts this file into every sandbox. There the host's browser cannot reach the sandbox's loopback listener
 /// (no network permission), so the program window is the front end, and the single-instance name lies below the
 /// app ID, the only names the sandbox may own on the session bus.
@@ -887,8 +897,11 @@ fn main() {
             std::process::exit(2);
         }
     };
-    let selftest = match (&args.selftest, &args.data) {
-        (Some(result), Some(data)) => match selftest::SelfTest::prepare(result, data) {
+    let password = selftest_password(&args, |k| std::env::var(k).ok());
+    // the launcher and the app get passwords on stdin only
+    std::env::remove_var(SELFTEST_PASSWORD);
+    let selftest = match (&args.selftest, &args.data, password) {
+        (Some(result), Some(data), Some(password)) => match selftest::SelfTest::prepare(result, data, password) {
             Ok(st) => Some(Arc::new(st)),
             Err(e) => {
                 eprintln!("dispofold: {e}");
@@ -1107,6 +1120,23 @@ mod tests {
 
     fn args(v: &[&str]) -> Result<Args, String> {
         parse_args(v.iter().map(|s| s.to_string()))
+    }
+
+    #[test]
+    fn the_fixed_password_counts_only_in_the_selftest() {
+        let set = |k: &str| (k == "DISPOFOLD_SELFTEST_PASSWORD").then(|| "fixed-password-1".to_string());
+        // a normal start, in the window or the browser, with or without a data folder: nothing answers for the user
+        for v in [&[][..], &["--data", "d"], &["--window"], &["--browser", "--data", "d"]] {
+            assert_eq!(selftest_password(&args(v).unwrap(), set), None, "{v:?}");
+        }
+        let selftest = args(&["--selftest", "r.json", "--data", "d"]).unwrap();
+        assert_eq!(selftest_password(&selftest, set).as_deref(), Some("fixed-password-1"));
+        // unset or empty: a random one of 18 bytes (24 characters of base64), another one each time
+        for env in [None, Some(String::new())] {
+            let random = || selftest_password(&selftest, |_| env.clone()).unwrap();
+            assert_eq!(random().len(), 24);
+            assert_ne!(random(), random());
+        }
     }
 
     #[test]

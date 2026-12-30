@@ -50,7 +50,7 @@ pub struct SelfTest {
 
 impl SelfTest {
     /// Refuses a data folder that exists and is not empty; work files go next to the result file.
-    pub fn prepare(result: &Path, data: &Path) -> Result<SelfTest, String> {
+    pub fn prepare(result: &Path, data: &Path, password: String) -> Result<SelfTest, String> {
         if data.exists() && std::fs::read_dir(data).map(|mut d| d.next().is_some()).unwrap_or(true) {
             return Err("--data must be a new or empty folder".into());
         }
@@ -68,7 +68,7 @@ impl SelfTest {
             result: result.to_path_buf(),
             downloads: work.join("downloads"),
             webview_dir: work.join("webview"),
-            password: crate::protocol::random_b64::<18>(),
+            password,
             started: Instant::now(),
             steps: Mutex::new(Vec::new()),
             plan: Mutex::new(None),
@@ -279,9 +279,9 @@ mod tests {
         let base = std::env::temp_dir().join(format!("dispofold-st-{}", crate::protocol::random_b64::<6>().replace(['/', '+'], "_")));
         let data = base.join("data");
         std::fs::create_dir_all(&data).unwrap();
-        assert!(SelfTest::prepare(&base.join("r.json"), &data).is_ok());
+        assert!(SelfTest::prepare(&base.join("r.json"), &data, String::new()).is_ok());
         std::fs::write(data.join("x"), "1").unwrap();
-        assert!(SelfTest::prepare(&base.join("r.json"), &data).is_err());
+        assert!(SelfTest::prepare(&base.join("r.json"), &data, String::new()).is_err());
         std::fs::remove_dir_all(&base).unwrap();
     }
 }
