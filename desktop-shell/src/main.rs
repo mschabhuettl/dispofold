@@ -148,10 +148,8 @@ impl Core {
     }
 
     /// The page's answer to a close request (POST /__shell/close-answer).
-    fn close_answer(self: &Arc<Self>, body: &[u8]) {
-        let v: serde_json::Value = serde_json::from_slice(body).unwrap_or_default();
-        let answer = v["answer"].as_str().unwrap_or("");
-        if self.closing.lock().unwrap().answer(v["id"].as_u64().unwrap_or(0), answer) {
+    fn close_answer(self: &Arc<Self>, id: u64, answer: &str) {
+        if self.closing.lock().unwrap().answer(id, answer) {
             self.begin_quit();
         } else if answer == "asking" {
             // closed from the taskbar or the Dock: the question must be seen
@@ -472,7 +470,10 @@ async fn shell_request(core: &Arc<Core>, via: Via, method: &tauri::http::Method,
             respond(StatusCode::OK, "application/json", "{}")
         }
         ("POST", "close-answer") if via == Via::Scheme => {
-            core.close_answer(body);
+            let Some((id, answer)) = close::parse(path) else {
+                return respond(StatusCode::BAD_REQUEST, "application/json", "{}");
+            };
+            core.close_answer(id, answer);
             respond(StatusCode::OK, "application/json", "{}")
         }
         ("POST", "unlock") => {
@@ -1578,8 +1579,7 @@ mod tests {
         let r = run(browser_request("POST", "/__shell/quit", &[("Host", host), ("Cookie", &cookie)], ""));
         assert_eq!(r.status(), 405);
         let id = core.closing.lock().unwrap().request();
-        let body = format!(r#"{{"id":{id},"answer":"close"}}"#);
-        let r = run(browser_request("POST", "/__shell/close-answer", &[("Host", host), ("Cookie", &cookie)], &body));
+        let r = run(browser_request("POST", &format!("/__shell/close-answer?id={id}&answer=close"), &[("Host", host), ("Cookie", &cookie)], ""));
         assert_eq!(r.status(), 405);
         assert!(!core.quitting.load(Ordering::SeqCst));
     }

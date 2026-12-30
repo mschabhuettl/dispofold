@@ -1,5 +1,6 @@
 //! Closing the window (X, Alt+F4, Cmd+Q): the page is asked first, as it knows whether something would be lost (input not
-//! saved, a running backup). It answers through POST /__shell/close-answer with `{ id, answer }`.
+//! saved, a running backup). It answers through POST /__shell/close-answer?id=<n>&answer=<asking|close|stay>:
+//! in the address, as an "asking" whose body got lost (#113) would close the window under its question.
 use std::time::Duration;
 
 /// How long the page may take to react to a close request. Once it says that it asks the user, there is no limit.
@@ -49,12 +50,18 @@ impl Closing {
     }
 }
 
+/// Id and answer from the address of POST /__shell/close-answer.
+pub fn parse(path: &str) -> Option<(u64, &str)> {
+    let (id, answer) = path.split_once("?id=")?.1.split_once("&answer=")?;
+    Some((id.parse().ok()?, answer))
+}
+
 /// Runs in the page: `window.__dispofoldClose` (frontend/src/main.js) gives true, or the promise of the user's answer. A page
 /// without it (the shell's own ones, an older interface) has nothing to lose and closes.
 pub fn script(id: u64) -> String {
     format!(
         "(() => {{
-  const say = (answer) => fetch('/__shell/close-answer', {{ method: 'POST', body: JSON.stringify({{ id: {id}, answer }}) }});
+  const say = (answer) => fetch(`/__shell/close-answer?id={id}&answer=${{answer}}`, {{ method: 'POST' }});
   const may = window.__dispofoldClose ? window.__dispofoldClose() : true;
   if (may === true) return say('close');
   say('asking');
@@ -119,6 +126,10 @@ mod tests {
     #[test]
     fn the_script_answers_with_the_id_of_its_request() {
         let s = script(7);
-        assert!(s.contains("id: 7, answer") && s.contains("/__shell/close-answer") && !s.contains("{{"), "{s}");
+        assert!(s.contains("fetch(`/__shell/close-answer?id=7&answer=${answer}`, { method: 'POST' })"), "{s}");
+        assert_eq!(parse("/__shell/close-answer?id=7&answer=asking"), Some((7, "asking")));
+        for wrong in ["/__shell/close-answer", "/__shell/close-answer?id=x&answer=close", "/__shell/close-answer?id=7"] {
+            assert_eq!(parse(wrong), None, "{wrong}");
+        }
     }
 }
