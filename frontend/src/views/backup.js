@@ -3,7 +3,7 @@
 // offer for experts (backup slots). A part of Für Fachleute (views/experts.js); params: the address after dateien.
 import { monthLabel } from '../lib/dates.js';
 import { isDemo } from '../lib/demo.js';
-import { guarded, h, saveBlob, toast } from '../lib/dom.js';
+import { ask, guarded, h, saveBlob, toast } from '../lib/dom.js';
 import { loadCorrections } from '../lib/corrections.js';
 import { CORRECTIONS_FILE, anonymizedFiles, correctionsBlob, noteText, shortNames } from '../lib/data-files.js';
 import { importSteps } from '../lib/import-flow.js';
@@ -49,7 +49,7 @@ export async function render(root, ctx, params = []) {
       h('p.muted', {}, t('backup.import.intro')),
       h('div.toolbar', {}, h('a.btn.btn-secondary', { href: '#/uebernehmen/datei' }, t('backup.import.link')),
         demoAllowed && [button(t('import.demo'), async () => {
-          if (!confirm(t('import.demo.confirm'))) return;
+          if (!await ask(t('import.demo.confirm'))) return;
           showSummary(await runImport((replace) => api.importDemo(replace)));
         }), info(t('help.import.demo'), t('import.demo'))])));
 
@@ -113,7 +113,7 @@ export async function render(root, ctx, params = []) {
               toast(t('import.plan.mismatch', { found: plan.month ?? t('import.plan.unknownMonth'), month }), true);
               return;
             }
-            if (confirm(t('import.plan.confirm', { month: monthLabel(month) }))) await guarded(() => api.importPlan(month, plan), t('import.plan.done'));
+            if (await ask(t('import.plan.confirm', { month: monthLabel(month) }))) await guarded(() => api.importPlan(month, plan), t('import.plan.done'));
           }))));
     // what plugins offer here: for experts, collapsed
     const slots = ctx.plugins.filter((p) => p.backup);

@@ -3,6 +3,8 @@ import { createRequire } from 'node:module';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
 
+import { questionsAsDialogs } from '../../frontend/scripts/browser.mjs';
+
 const require = createRequire(new URL('../../frontend/package.json', import.meta.url));
 const { chromium } = require('playwright');
 const [work, phase, stateFile] = process.argv.slice(2);
@@ -21,7 +23,7 @@ if (!launchPath) { console.log('FAIL  no launch file within 60 s'); process.exit
 
 const browser = await chromium.launch();
 try {
-  const ctx = await browser.newContext({ acceptDownloads: true });
+  const ctx = await questionsAsDialogs(await browser.newContext({ acceptDownloads: true }));
   const page = await ctx.newPage();
   page.on('dialog', (d) => d.accept());
   await page.goto(`file://${launchPath}`);

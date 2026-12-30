@@ -1,6 +1,6 @@
 // Einstellungen → Erweiterungen (planners): the plugins built into this program, each switched on or off after a
 // confirmation; a switched on plugin shows its own settings below. Switching off keeps its settings.
-import { guarded, h } from '../lib/dom.js';
+import { ask, guarded, h } from '../lib/dom.js';
 import { info } from '../lib/info.js';
 import { t } from '../lib/texts.js';
 
@@ -20,7 +20,7 @@ export function view(plugins, reload) {
         const toggle = h('input', { id, type: 'checkbox', checked: x.enabled });
         toggle.addEventListener('change', async () => {
           const on = toggle.checked;
-          if (!confirm(on ? t('extensions.confirmOn', { name: x.name }) : t('extensions.confirmOff', { name: x.name }))) {
+          if (!await ask(on ? t('extensions.confirmOn', { name: x.name }) : t('extensions.confirmOff', { name: x.name }))) {
             toggle.checked = !on;
             return;
           }

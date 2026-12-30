@@ -1,6 +1,6 @@
 // Ausgeben → Monate: months with data or a plan; closing here or on Ausgeben, reopening here.
 import { monthLabel } from '../lib/dates.js';
-import { guarded, h, toast } from '../lib/dom.js';
+import { ask, guarded, h, toast } from '../lib/dom.js';
 import { info } from '../lib/info.js';
 import { t } from '../lib/texts.js';
 import { closeMonth } from './plan-output.js';
@@ -27,7 +27,7 @@ export async function render(root, ctx) {
       : h('button.btn.btn-secondary', { type: 'button', 'data-close': m.month, disabled: !m.hasPeriod }, t('months.close'));
     action.addEventListener('click', async () => {
       if (closed) {
-        if (!confirm(t('import.reopen.confirm', { month: monthLabel(m.month) }))) return;
+        if (!await ask(t('import.reopen.confirm', { month: monthLabel(m.month) }))) return;
         if (await guarded(() => api.reopen(m.month)) === undefined) return;
         toast(t('import.reopen.done', { month: monthLabel(m.month) }));
         await again();

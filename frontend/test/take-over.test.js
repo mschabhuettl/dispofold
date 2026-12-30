@@ -1,6 +1,7 @@
 // The page Daten übernehmen (views/take-over.js) with a made-up plugin source in steps, on a few fake DOM nodes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { answerQuestions } from './answer-questions.js';
 
 class FakeNode {}
 class FakeText extends FakeNode {
@@ -184,10 +185,10 @@ test('a plugin with an import source that is off: offered in step 1, switched on
   radio.checked = true;
   await radio.fire('change');
   assert.equal(root.byId('take-over-steps').all().filter((e) => e.tagName === 'A').length, 0, 'no step of a plugin still off is a link');
-  globalThis.confirm = () => false;
+  answerQuestions(() => false);
   await root.byId('take-over-next').fire('click');
   assert.deepEqual([switched, reloads], [[], 0]);
-  globalThis.confirm = () => true;
+  answerQuestions(() => true);
   replaced.length = 0;
   await root.byId('take-over-next').fire('click');
   assert.deepEqual([switched, replaced, reloads], [[['ii', true]], ['#/uebernehmen/ii'], 1]);
@@ -432,7 +433,7 @@ test('a source of one step that gives its request: the core\'s Übernehmen below
     label: `plugin.${id}.label`, render: () => () => ({ month: '2027-01' }) } });
   const { ctx, calls } = ctxOf([p]);
   let asked = 0;
-  globalThis.confirm = () => { asked++; return true; };
+  answerQuestions(() => { asked++; return true; });
   const root = await page(ctx, [id]);
   const run = root.all().find((e) => e.tagName === 'BUTTON' && e.attributes['data-import-run'] === id);
   await run.fire('click');

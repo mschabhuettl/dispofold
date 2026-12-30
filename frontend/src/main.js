@@ -4,7 +4,7 @@ import { datasetCache as createDatasetCache } from './lib/dataset-cache.js';
 import { withEffectiveRestrictions } from './lib/area-states.js';
 import { addMonths, monthLabel } from './lib/dates.js';
 import { installAndRestart, mayInstall, programStillRuns, quitHasEnded, frontEndMode, showPage } from './lib/desktop.js';
-import { guarded, h, toast } from './lib/dom.js';
+import { ask, guarded, h, toast } from './lib/dom.js';
 import { EXTRA_PAGES, guideHref, SECTIONS } from './lib/guide.js';
 import { logOut } from './lib/logout.js';
 import { dismissMenuNotice, menuNotice } from './lib/menu-notice.js';
@@ -165,10 +165,14 @@ function stopView() {
   ctx.isDirty = null;
 }
 
+let leaving = null;
+/** true, or with unsaved changes the promise of the answer: one question for all that want to leave while it is open. */
 function mayLeave() {
   // a view may name what would be lost
   const dirty = ctx.isDirty?.();
-  return !dirty || confirm(typeof dirty === 'string' ? dirty : t('common.unsavedChanges'));
+  if (!dirty) return true;
+  leaving ??= ask(typeof dirty === 'string' ? dirty : t('common.unsavedChanges')).finally(() => { leaving = null; });
+  return leaving;
 }
 
 function defaultMonth(months) {
@@ -282,10 +286,17 @@ function renderMonthOptions(center) {
 function setMonth(month, quiet = false) {
   const shown = parseHash();
   if (quiet && (shown.route.partOf?.(shown.params)?.month ?? shown.route.month)) return false;
-  if (!MONTH_RE.test(month ?? '') || (ctx.month && month !== ctx.month && !quiet && !mayLeave())) {
-    monthInput.value = ctx.month ?? '';
-    return;
+  const stay = () => { monthInput.value = ctx.month ?? ''; };
+  if (!MONTH_RE.test(month ?? '')) return stay();
+  const may = quiet || !ctx.month || month === ctx.month || mayLeave();
+  if (may !== true) {
+    may.then((yes) => (yes ? showMonth(month) : stay()));
+    return undefined;
   }
+  return showMonth(month, quiet);
+}
+
+function showMonth(month, quiet = false) {
   ctx.month = month;
   renderMonthOptions(month);
   monthInput.value = month;
@@ -380,8 +391,8 @@ async function start() {
   monthInput.addEventListener('change', () => setMonth(monthInput.value));
   document.getElementById('month-prev').addEventListener('click', () => setMonth(addMonths(ctx.month, -1)));
   document.getElementById('month-next').addEventListener('click', () => setMonth(addMonths(ctx.month, 1)));
-  window.addEventListener('hashchange', () => {
-    if (mayLeave()) render();
+  window.addEventListener('hashchange', async () => {
+    if (await mayLeave()) render();
     else history.replaceState(null, '', currentHash || '#/');
   });
   window.addEventListener('beforeunload', (e) => { if (ctx.isDirty?.()) e.preventDefault(); });
@@ -421,7 +432,7 @@ async function start() {
 
 /** Desktop: ends the program after a confirmation and shows the end page in place. */
 async function quit() {
-  if (!mayLeave() || !confirm(t('desktop.quit.confirm'))) return;
+  if (!await mayLeave() || !await ask(t('desktop.quit.confirm'))) return;
   try {
     await api.desktopQuit();
   } catch (e) {
@@ -478,7 +489,7 @@ async function checkForUpdate(info) {
  * the release dialog, which shows it (a toast would sit behind the modal dialog).
  */
 async function installUpdate() {
-  if (!mayLeave() || !await mayInstall(api)) return;
+  if (!await mayLeave() || !await mayInstall(api)) return;
   await installAndRestart(() => api.desktopInstall(), stopView);
 }
 

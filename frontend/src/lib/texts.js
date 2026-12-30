@@ -728,6 +728,7 @@ export const TEXTS = {
   // shared
   'common.loading': 'Lädt …',
   'common.save': 'Speichern',
+  'common.ok': 'OK',
   'common.cancel': 'Abbrechen',
   'inputs.closed': 'Der Monat ist abgeschlossen. Zum Ändern zuerst unter „Ausgeben → Monate“ wieder öffnen.',
   'grid.absent': 'abwesend',

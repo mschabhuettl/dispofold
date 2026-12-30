@@ -125,6 +125,30 @@ try {
     await lost.close();
   }
 
+  // the question before quitting, held open: an element of the page (the program window has no confirm()), the
+  // keyboard on OK; Abbrechen, Esc and the browser's Back keep the program, and the keyboard is back on the button
+  const held = await (await browser.newContext({ locale: 'de-DE' })).newPage();
+  const waiting = [];
+  held.on('dialog', (d) => { waiting.push(d); });
+  await held.goto(`${base}/#/regeln`);
+  await held.locator('#h-goals').waitFor();
+  await held.goto(`${base}/#/plan`);
+  const asks = held.locator('dialog.question');
+  for (const [name, answer] of [['Abbrechen', () => asks.getByRole('button', { name: 'Abbrechen' }).click()],
+    ['Esc', () => held.keyboard.press('Escape')], ['Back', () => held.goBack()]]) {
+    await held.locator('#quit').focus();
+    await held.keyboard.press('Enter');
+    await asks.waitFor();
+    check(`question before quitting (${name}): its text, the keyboard on OK`, await asks.locator('p').innerText() === 'Dispofold beenden?'
+      && await held.evaluate(() => document.activeElement.textContent) === 'OK');
+    await answer();
+    await asks.waitFor({ state: 'detached' });
+    await held.waitForTimeout(200);
+    check(`${name}: not quit, the keyboard back on Beenden`, await held.evaluate(() => document.activeElement.id) === 'quit'
+      && await held.getByText('Dispofold wird beendet').count() === 0, await held.evaluate(() => document.activeElement.outerHTML.slice(0, 80)));
+  }
+  check('the browser asked nothing itself', waiting.length === 3 && waiting.every((d) => d.message() === 'Dispofold beenden?'));
+
   // 5. quit: closing state, no restart page
   await page.click('#quit');
   await page.getByText('Dispofold wird beendet').waitFor();
