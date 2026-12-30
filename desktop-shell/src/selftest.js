@@ -126,6 +126,7 @@
         // the page asks before something is lost, here Beenden: confirm() of this window shows nothing and counts as yes
         // the page shows the button once it answers a click, a moment after the name of the user
         for (let i = 0; i < 40 && document.getElementById('quit').hidden; i++) await sleep(250);
+        if (document.getElementById('quit').hidden) throw new Error('Beenden never appeared');
         document.getElementById('quit').click();
         const open = () => document.querySelector('dialog.question[open]');
         for (let i = 0; i < 20 && !open(); i++) await sleep(250);

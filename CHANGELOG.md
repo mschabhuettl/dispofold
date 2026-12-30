@@ -3,6 +3,21 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.75.1 (2026-12-30)
+
+**Fehler: Im Fenster des Desktop-Programms fragte keine Rückfrage nach, und jede galt als Ja.** Das Fenster lädt seit seinem
+ersten Stand (0.1.0) ein Dialog-Plugin, dessen Startskript `confirm()` durch eine asynchrone Funktion ersetzt. Sie liefert
+ein Versprechen, also immer „wahr“, und zeigt nichts an; dem Fenster fehlt zudem die Berechtigung für den Dialog. Betroffen
+waren alle Rückfragen der Oberfläche, die im Fenster liefen, zum Beispiel: Beenden, Monat wieder öffnen, Person entfernen,
+Verlassen mit ungespeicherten Änderungen, Import über vorhandene Daten, Wechsel einer Erweiterung. Im Browser (Server-Betrieb,
+Browser-Modus) war nichts davon betroffen. Die Rückfragen sind jetzt ein Dialog der Seite mit OK und Abbrechen (Esc und
+„Zurück“ gelten als Abbrechen); ein Test verbietet `confirm`, `alert` und `prompt` im Kern und in der Erweiterung, und der
+Selbsttest hat den Pflichtschritt „question“: Beenden muss fragen, Abbrechen lässt das Programm offen.
+Gesehen: im echten Fenster unter Linux (vorher gab `confirm()` ein Versprechen zurück und Beenden beendete sofort; mit dem Fix
+fragt die Seite, Abbrechen ließ den Monat geschlossen, OK öffnete ihn), und der neue Selbsttest-Schritt in der CI auf Linux,
+macOS und Windows. Nicht geprüft: die Tastatur und der Fokus im Dialog in WebView2 und WKWebView, und auf älteren macOS-Versionen
+(`<dialog>` braucht dort WebKit 15.4).
+
 ## 0.75.0 (2026-12-30)
 
 **Selbsttest der Pakete.** Der rpm läuft jetzt in einem sauberen Fedora-Container (x86_64 und arm64): installiert mit dnf,

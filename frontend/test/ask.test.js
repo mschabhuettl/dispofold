@@ -57,6 +57,19 @@ test('a question resolves true for OK and false for Abbrechen and Esc, and leave
   }
 });
 
+test('a key held down from the click that asked does not answer the question', async (t) => {
+  const { dialog } = page(t);
+  const asked = ask('Beenden?');
+  let stopped = false;
+  dialog().listeners.keydown[0]({ repeat: true, preventDefault: () => { stopped = true; } });
+  assert.equal(stopped, true);
+  let fresh = false;
+  dialog().listeners.keydown[0]({ repeat: false, preventDefault: () => { fresh = true; } });
+  assert.equal(fresh, false, 'the first press still works');
+  dialog().close();
+  await asked;
+});
+
 test('a page change while the question is open counts as Abbrechen', async (t) => {
   const { listeners } = page(t);
   const asked = ask('Person entfernen?');
