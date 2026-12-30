@@ -200,7 +200,7 @@ Die Demodaten sind ein Datensatz: Er enthält keine abgeschlossenen Monate und k
 Monat, sein Wiederöffnen oder das Stundenkonto über mehrere Monate zeigen will, nimmt eine vorbereitete
 [Vollsicherung](anleitung/sicherung.md) mit denselben erfundenen Personen: Oktober, November und Dezember 2026 sind
 der Reihe nach geplant und abgeschlossen, der Jänner 2027 ist offen. Damit Arbeitszeit und Bedarf über diese Monate
-zusammenpassen, ist der Bedarf höher als in den eingebauten Demodaten (14 Dienste mehr am Tag, nachts gleich viele), und
+zusammenpassen, ist der Bedarf höher als in den eingebauten Demodaten (tagsüber rund 14 Dienste mehr, nachts gleich viele), und
 fast jede Person hat von Oktober bis Dezember eine Woche Urlaub mehr.
 
 **Vorher, einmal:** Die Datei entsteht mit einem Befehl aus dem Quelltext von Dispofold, auf einem Rechner mit Linux

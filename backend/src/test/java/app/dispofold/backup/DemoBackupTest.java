@@ -238,7 +238,8 @@ class DemoBackupTest {
         }
         for (JsonNode shift : demo.path("shifts")) {
             for (JsonNode rule : demo.path("demand")) {
-                // the shifts begin and end where the windows of their area do; none of these goes past midnight
+                // the windows that begin during the shift; none of these shifts goes past midnight. DR-M has no window
+                // of its own times at the weekend: there it raises the one from 13:00 to 19:00
                 if (rule.path("areaId").equals(shift.path("areaId"))
                         && rule.path("from").asText().compareTo(shift.path("start").asText()) >= 0
                         && rule.path("from").asText().compareTo(shift.path("end").asText()) < 0) {
