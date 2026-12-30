@@ -1,4 +1,16 @@
 {
+  "0.75.0": {
+    "de": [
+      "Der Selbsttest der Pakete läuft auch für den rpm und unter Windows mit dem zweiten Lauf in einen frischen Datenordner.",
+      "Ein Datenordner auf einem Dateisystem ohne Sperren wird mit einer eigenen Meldung abgewiesen.",
+      "Die Vorführ-Sicherung hat drei abgeschlossene Vormonate; Abmelden meldet einen Fehler, statt ihn zu verschweigen."
+    ],
+    "en": [
+      "The packages' self-test also covers the rpm and, on Windows, the second run into a fresh data folder.",
+      "A data folder on a file system without locks is refused with its own message.",
+      "The demonstration backup has three closed earlier months; logging out reports a failure instead of hiding it."
+    ]
+  },
   "0.74.0": {
     "de": [
       "Der Selbsttest der Pakete stellt eine Sicherung auch in einen frischen Datenordner wieder her (wie auf einem neuen Rechner).",

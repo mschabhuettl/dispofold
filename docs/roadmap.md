@@ -154,10 +154,13 @@ One or two lines per version; the details are in the
 - **0.74.0** The self-test of the packages restores a backup into a fresh data folder, a search for places that answer
   differently in a sandbox with a test that keeps it so, the AUR package is started on aarch64 too, a prepared full
   backup for demonstrations, and pictures for the guide and the extension's help.
+- **0.75.0** The self-test also runs on the rpm (in a Fedora container, x86_64 and arm64) and, with the run into a fresh
+  data folder, on Windows; a data folder on a file system without locks gets its own message; the demonstration backup
+  has three closed months; fixes and tests from a review of 0.68.0 to 0.74.0.
 
-## Next release (0.75.0)
+## Next release (0.76.0)
 
-Nothing is planned for it yet; the milestone 0.75.0 collects what goes in.
+Nothing is planned for it yet; the milestone 0.76.0 collects what goes in.
 
 ## 1.0
 

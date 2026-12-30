@@ -3,6 +3,46 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.75.0 (2026-12-30)
+
+**Selbsttest der Pakete.** Der rpm läuft jetzt in einem sauberen Fedora-Container (x86_64 und arm64): installiert mit dnf,
+Fenster, Demodaten, Plan, Sicherung, Wiederherstellen in einen frischen Datenordner, wieder entfernt. Der amd64-deb macht
+denselben zweiten Lauf. Unter Windows läuft der zweite Lauf jetzt auch: das Fenster legt die Sicherung selbst ab, statt sie
+über den zweiten automatischen Download zu holen, den WebView2 nicht zulässt. Jeder Fehler im Paket-Selbsttest druckt das
+Ende des Programmprotokolls, auch ohne Ergebnisdatei. Ein Fenster, das die Seite nie startet, endet nach 3 Minuten ab dem
+geprüften Hintergrunddienst mit einer Diagnose (statt nach 20). Gesehen: x86_64-rpm, arm64-rpm, amd64-deb und der
+Windows-Lauf in der CI mit gleichem Plan nach dem Wiederherstellen. Nicht geprüft: der Weg von 0.71.0 auf die neue
+Datenbank an den Windows- und macOS-Paketen (die Selbsttests älterer Versionen nehmen ein zufälliges Passwort und haben
+keinen Browser-Modus; auf Linux läuft die Prüfung weiter).
+
+**Snap im lokalen Test.** Das leere Fenster nach „backend verified“ auf einem Rechner ohne Anzeige für das Desktop-Portal ist
+geklärt: `xdg-desktop-portal-gtk` startet ohne Anzeige, jede Anfrage an das Portal läuft in eine Zeitüberschreitung. Mit
+`GIO_USE_NETWORK_MONITOR=base GTK_USE_PORTAL=0` besteht derselbe Snap den Selbsttest vollständig; es liegt an der Umgebung,
+nicht am Paket. Der Selbsttest nennt diese Ursache jetzt in seiner Meldung.
+
+**Datenordner auf einem Dateisystem ohne Sperren.** Der Start sagt jetzt klar, dass das Dateisystem keine Sperren setzen
+kann (`desktop.lock.unsupported`, Beenden mit Code 2), statt eines allgemeinen Fehlers; die Ursache steht im Protokoll.
+Gesehen: Test mit einem Ersatz für das Sperren, kein echtes Dateisystem ohne Sperrunterstützung.
+
+**Abgeschlossene Vormonate (#20).** Die vorbereitete Vollsicherung hat Oktober bis Dezember 2026 geplant und abgeschlossen,
+Jänner 2027 offen; ein Test prüft das Stundenkonto von Monat zu Monat. Wieder Öffnen mit Rückfrage ist im Browser durchgespielt
+(Rundgang). Nicht geprüft: im Fenster des Desktop-Programms.
+
+**Fehler aus dem Rückblick auf 0.68.0 bis 0.74.0.**
+- Ein Abmelden, das die Sitzungen am Server nicht beenden kann, wird protokolliert, antwortet `security.logoutFailed`, und die
+  Seite bleibt stehen und sagt es.
+- Die Sicherung vor einer Wiederherstellung behält bei fehlendem Schreibrecht und bei einem Schreibfehler ihren Code samt Ordner.
+- Ein volles Laufwerk heißt auch dort `backup.noSpace`, wo das System den Speicher eines Ordners nicht nennen kann.
+- Geht die Antwort auf „Jetzt installieren“ verloren, führt die Seite zur Neustart-Seite.
+- Eine Verbindung, deren Rollback scheiterte, wird geschlossen, bevor sie in den Pool zurückgeht; ein Fehler dabei wird protokolliert.
+- Die Texte für einen gescheiterten Start und einen Absturz nennen die Protokolldateien.
+- Tests, die weniger bewiesen, als sie sagten (Abmelden gleichzeitig, Flyway auf der geschützten Verbindung, Protokoll-Rotation,
+  abgewiesene Sitzungen), beweisen es jetzt.
+- Workflows: erneut gestartete Jobs scheitern nicht mehr an vorhandenen Artefakten; die Ergebnisse des zweiten Laufs werden
+  hochgeladen; Chocolatey und winget prüfen das Update ab 0.72.0 und winget deinstalliert mit seinem eigenen Befehl.
+- Dokumentation: Pakete mit eigener Update-Verwaltung fragen nie nach Updates (Anleitung, README); der stille Einbau von
+  WebView2 seit 0.59; eine fehlgeschlagene Datenbankänderung auf PostgreSQL nur, wie gemessen; Paketquellen seit 0.58.0 in Betrieb.
+
 ## 0.74.0 (2026-12-29)
 
 **Selbsttest: Wiederherstellen in einen frischen Datenordner (alle Pakete).** Nach dem ersten Lauf startet der Selbsttest der
