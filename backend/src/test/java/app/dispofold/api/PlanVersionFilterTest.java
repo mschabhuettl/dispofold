@@ -74,8 +74,8 @@ class PlanVersionFilterTest {
         return CompletableFuture.supplyAsync(() -> {
             try (Socket s = server.accept()) {
                 StringBuilder head = new StringBuilder();
-                while (head.indexOf("\r\n\r\n") < 0) {
-                    head.append((char) s.getInputStream().read());
+                for (int c; head.indexOf("\r\n\r\n") < 0 && (c = s.getInputStream().read()) >= 0;) {
+                    head.append((char) c);
                 }
                 s.getOutputStream().write(text.getBytes(StandardCharsets.UTF_8));
                 return head.toString();
