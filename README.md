@@ -194,8 +194,9 @@ Tabelle aus, außer den Screenshots:
 
 Synthetische Daten erzeugt der Generator in `tools/demodata` (nur für Entwicklung und Tests):
 `cd tools/demodata && python -m demodata.generator --month 2027-01 --seed 1 --out demo.json`. Die Demodaten der
-Oberfläche sind `tests/fixtures/synthetic/demo-dataset-2027-01.synthetic.json` (erzeugt mit `--habits`: dazu die
-Dienste der Historienmonate je Schicht, damit Gewohnheiten zählen); das Backend bringt sie mit.
+Oberfläche sind `tests/fixtures/synthetic/demo-dataset-2027-01.synthetic.json` (erzeugt mit
+`--habits --target-ratio 0.99`: dazu die Dienste der Historienmonate je Schicht, damit Gewohnheiten zählen, und so
+viel Bedarf, dass die Stundenkonten am Monatsende nahe 0 stehen); das Backend bringt sie mit.
 
 ## Lizenz
 

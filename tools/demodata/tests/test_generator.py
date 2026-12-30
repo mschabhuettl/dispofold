@@ -16,6 +16,8 @@ TIME = re.compile(r"^\d\d:\d\d$")
 
 
 SMALL = {"people": 20, "areas": ["AN", "DR", "TV"]}
+# the built-in demo data (POST /api/import/demo)
+DEMO = {"habits": True, "target_ratio": 0.99}
 
 
 @pytest.fixture(scope="module")
@@ -29,7 +31,7 @@ def large():
 
 
 @pytest.mark.parametrize("name,month,kwargs", [
-    ("demo-dataset-2027-01.synthetic.json", "2027-01", {"habits": True}),
+    ("demo-dataset-2027-01.synthetic.json", "2027-01", DEMO),
     ("small-dataset-2027-01.synthetic.json", "2027-01", SMALL),
     ("small-dataset-2027-03.synthetic.json", "2027-03", SMALL),
     ("small-dataset-2027-10.synthetic.json", "2027-10", SMALL),
@@ -46,6 +48,14 @@ def test_demo_months_are_coverable(month, seed):
     report = check_feasibility(generate(month, seed), month)
     assert report["problems"] == []
     assert 0.80 <= report["ratio"] <= 0.85
+
+
+def test_the_built_in_demo_needs_nearly_all_working_time():
+    data = json.loads((FIXTURES / "demo-dataset-2027-01.synthetic.json").read_text(encoding="utf-8"))
+    report = check_feasibility(data, "2027-01")
+    assert report["problems"] == []
+    # with clearly less demand everybody would end the month far below target (DemoAccountsTest in the backend)
+    assert 0.97 <= report["ratio"] <= 1
 
 
 @pytest.mark.parametrize("month", ["2027-01", "2027-03", "2027-10"])

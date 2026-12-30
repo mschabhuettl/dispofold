@@ -787,18 +787,20 @@ def _length(shift: tuple) -> int:
 
 
 def generate(month: str, seed: int = 1, people: int = 150, areas: list[str] | None = None,
-             demand_factor: float = 1.0, profile: str = "standard", habits: bool = False) -> dict:
+             demand_factor: float = 1.0, profile: str = "standard", habits: bool = False,
+             target_ratio: float = TARGET_RATIO) -> dict:
     """Build a synthetic dataset for one planning month."""
-    return generate_with_mixes(month, seed, people, areas, demand_factor, profile, habits)[0]
+    return generate_with_mixes(month, seed, people, areas, demand_factor, profile, habits, target_ratio)[0]
 
 
 def generate_with_mixes(month: str, seed: int = 1, people: int = 150, areas: list[str] | None = None,
-                        demand_factor: float = 1.0, profile: str = "standard",
-                        habits: bool = False) -> tuple[dict, dict]:
+                        demand_factor: float = 1.0, profile: str = "standard", habits: bool = False,
+                        target_ratio: float = TARGET_RATIO) -> tuple[dict, dict]:
     """The dataset and the shift mixes behind its demand (area -> WD/WE/HOL -> shift id -> count).
 
     Profile "standard" has one shift per kind of duty, "large" adds many start time variants and many more
-    restrictions; the demand comes from the reference shifts in both."""
+    restrictions; the demand comes from the reference shifts in both. target_ratio is the share of the staff's
+    capacity the demand needs."""
     year, _ = parse_month(month)
     if profile not in RESTRICTION_MIX:
         raise ValueError(f"unknown profile {profile}")
@@ -820,7 +822,7 @@ def generate_with_mixes(month: str, seed: int = 1, people: int = 150, areas: lis
     _employment(staff, days, random.Random(f"{seed}-employment"))
     absences, karenz = _absences(staff, days, random.Random(f"{seed}-absences"))
 
-    # Size the scaled areas so that the demand is about TARGET_RATIO of the staff's capacity. The
+    # Size the scaled areas so that the demand is about target_ratio of the staff's capacity. The
     # one-person posts are fixed; the rest is split over the scaled areas like the staff's hours.
     holiday_dates = {h["date"] for h in holidays}
     draft = {"holidays": holidays, "people": staff, "periods": [{"month": month, "absences": absences}]}
@@ -828,7 +830,7 @@ def generate_with_mixes(month: str, seed: int = 1, people: int = 150, areas: lis
     fixed_mixes = _size_mixes([a for a in area_ids if a not in SCALED_AREAS], days, holiday_dates, {}, table,
                               spans_of)
     draft.update(areas=[{"id": a} for a in fixed_mixes], demand=_demand(fixed_mixes, spans_of))
-    scaled_total = TARGET_RATIO * sum(capacity.values()) - sum(demand_hours(draft, month).values())
+    scaled_total = target_ratio * sum(capacity.values()) - sum(demand_hours(draft, month).values())
     share = {a: 0.0 for a in area_ids if a in SCALED_AREAS}
     for p in staff:
         own = [a for a in p["areaIds"] if a in share]
@@ -896,6 +898,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--areas", help="comma separated area ids (default: all)")
     parser.add_argument("--demand-factor", type=float, default=1.0,
                         help="multiply all staffing levels, e.g. 3 for an impossible month")
+    parser.add_argument("--target-ratio", type=float, default=TARGET_RATIO,
+                        help="share of the staff's capacity the demand needs (default: %(default)s; the demo data: "
+                             "0.99, so that the hours accounts end the month near 0)")
     parser.add_argument("--profile", choices=sorted(RESTRICTION_MIX), default="standard",
                         help="large: about 250 shift variants and 1,300 restrictions; usage: as large, the demand "
                              "from long shifts and each shift's share of the duties in the history")
@@ -905,7 +910,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--check", action="store_true", help="print the feasibility check to stderr")
     args = parser.parse_args(argv)
     dataset = generate(args.month, args.seed, args.people, args.areas.split(",") if args.areas else None,
-                       args.demand_factor, args.profile, args.habits)
+                       args.demand_factor, args.profile, args.habits, args.target_ratio)
     text = dumps(dataset)
     if args.out:
         with open(args.out, "w", encoding="utf-8") as f:

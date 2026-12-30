@@ -65,13 +65,12 @@ class DemoBackupTest {
     /** The same seed, data and number of moves give the same plan on any machine; about half a minute a month. */
     static final long MOVES = 100_000;
     /**
-     * Duties a day on top of the demand of the demo data, by shift, about 130 hours. The demo data leave a third of the
+     * Duties a day on top of the demand of the demo data, by shift, about 60 hours. The demo data leave a quarter of the
      * working time of October to December unplanned (21 working days a month, January has 19), so the accounts would
-     * lose about 40 hours a month; with enough demand for all of it January would have gaps. The rest is
+     * lose about 30 hours a month; with enough demand for all of it January would have gaps. The rest is
      * {@link #addLeave}. No nights: those of 30 September reach into the first morning and are given.
      */
-    static final Map<String, Integer> MORE_DUTIES = Map.of("AN-F", 2, "AN-T", 3, "AN-S", 1, "DR-T", 2, "DR-M", 1,
-            "DR-A", 1, "TV-F", 2, "TV-S", 2);
+    static final Map<String, Integer> MORE_DUTIES = Map.of("AN-T", 2, "DR-T", 1, "DR-M", 1, "TV-F", 1, "TV-S", 1);
     /** The weeks from the first Monday of the closed months over which their additional leave is spread. */
     static final int LEAVE_WEEKS = 12;
 

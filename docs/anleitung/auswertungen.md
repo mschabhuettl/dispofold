@@ -55,8 +55,8 @@ Tage und die Historie (siehe [Was die Zahlen bedeuten](zahlen.md#die-seite-einer
 
 **Stunden:**
 
-- **Stunden:** geplante und angerechnete Stunden gegen Ziel und Soll in einer Kachel, zum Beispiel „102,0 h (davon
-  18,0 h angerechnet) von Ziel 97,2 h (Soll 114,0 h)“. Diese Summe vergleicht die Planung mit dem Ziel. Die
+- **Stunden:** geplante und angerechnete Stunden gegen Ziel und Soll in einer Kachel, zum Beispiel „108,0 h (davon
+  24,0 h angerechnet) von Ziel 111,3 h (Soll 114,0 h)“. Diese Summe vergleicht die Planung mit dem Ziel. Die
   Rolle „nur lesen“ sieht nur die geplanten Stunden und das Soll.
 - **Stundenkonto vorher** und **Stundenkonto danach:** der Stand zu Beginn des Monats (nach dem abgeschlossenen
   Vormonat, sonst aus den Personendaten) und nach diesem Plan.
