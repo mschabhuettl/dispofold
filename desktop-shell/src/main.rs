@@ -21,7 +21,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 use tauri::http::{header, Request, Response, StatusCode};
-use tauri::webview::DownloadEvent;
+use tauri::webview::{DownloadEvent, PageLoadEvent};
 use tauri::{AppHandle, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 use tokio::sync::watch;
@@ -1133,6 +1133,14 @@ fn main() {
                     }
                     ok
                 });
+            if cfg!(not(windows)) {
+                // the web view keeps its zoom over a page load, the script of zoom_hotkeys_enabled counts from 100 % again
+                b = b.on_page_load(|w, p| {
+                    if p.event() == PageLoadEvent::Started {
+                        let _ = w.set_zoom(1.0);
+                    }
+                });
+            }
             let dl = core.clone();
             // where each download goes, by its URL: macOS (WKDownload) reports no path when it finishes
             let pending: Arc<Mutex<std::collections::HashMap<String, std::collections::VecDeque<PathBuf>>>> =
