@@ -4,7 +4,7 @@
 #   upload <dir> [--allow-published]
 #                   uploads the files of a directory to the draft; a release that is no longer a draft is refused,
 #                   unless --allow-published (only for parts that are no condition of publish and may come after it,
-#                   the snaps of snap-upload)
+#                   the snaps of snap-upload and the AppImage files of upload in appimage.yml)
 #   publish         turns the draft into a published release; run after every upload job succeeded. It becomes the
 #                   latest release only when its tag is the highest vMAJOR.MINOR.PATCH of the checkout (the tags must
 #                   be fetched): a patch of an older minor leaves latest, and with it .../releases/latest/download/

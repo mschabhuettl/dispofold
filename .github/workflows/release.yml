@@ -1004,7 +1004,8 @@ jobs:
           sha256sum -- *.snap > "dispofold-$VERSION-snap-SHA256SUMS.txt"
           cat "dispofold-$VERSION-snap-SHA256SUMS.txt"
       - name: Upload to the release
-        # also after publish, as the snaps are no condition of it (the only upload with --allow-published)
+        # also after publish, as the snaps are no condition of it (--allow-published, as only the AppImage upload
+        # in appimage.yml besides)
         env:
           RELEASE_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.RELEASE_TOKEN || github.token }}
         run: |

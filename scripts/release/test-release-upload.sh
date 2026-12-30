@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs "scripts/release/publish-release.sh upload <dir>" against a stand-in of the releases API on this machine:
 # every file of <dir> must arrive, the SHA-256 file last; an upload into a release that is no longer a draft must
-# be refused, and with --allow-published (snap-upload) go through; a directory with two SHA-256 files is refused
+# be refused, and with --allow-published (snap-upload, the AppImage upload) go through; a directory with two SHA-256 files is refused
 # before anything is uploaded; two folders one after the other each arrive with their own SHA-256 file last.
 # Usage: scripts/release/test-release-upload.sh <dir>   Needs: python3, curl.
 set -euo pipefail
