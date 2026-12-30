@@ -492,7 +492,12 @@ also nur mit einem neuen Installer.
   Frage nach der Update-Suche (mit Nein beantwortet), Demodaten, Planen, Export, Sichern und Wiederherstellen, Beenden. Die Selbsttests der Pakete
   starten danach ein zweites Mal auf einem leeren Datenordner und stellen dort die Sicherung des ersten Laufs wieder her (derselbe Plan muss da sein). Das Passwort des Selbsttests ist
   zufällig; `DISPOFOLD_SELFTEST_PASSWORD` (mindestens 12 Zeichen) legt es fest, damit ein späterer Start den Datenordner öffnen kann. Die Variable
-  ist nur für die Selbsttests der Pakete da und nie für echte Daten zu setzen; ohne `--selftest` beachtet das Programm sie nicht. Teil 2 prüft, was der
+  ist nur für die Selbsttests der Pakete da und nie für echte Daten zu setzen; ohne `--selftest` beachtet das Programm sie nicht.
+  Ebenso nur für diese Selbsttests: `DISPOFOLD_SELFTEST_OPEN_EXISTING=<result.json eines früheren Laufs>` öffnet mit demselben festen Passwort
+  den Datenordner, den dieser Lauf hinterlassen hat (der Weg eines Updates: erster Lauf mit der alten, zweiter mit der neuen Version). Statt der
+  Demodaten prüft der Lauf, dass der Plan die Bewertung aus dem früheren Ergebnis hat, die Frage nach der Update-Suche nicht noch einmal kommt und
+  die automatische Kopie `daten/sicherungen/vor-<Version>-*` genau dann entsteht, wenn eine andere Version die Daten zuletzt gestartet hat; danach
+  plant, exportiert und sichert er wie sonst. Das neue Ergebnis gehört in einen anderen Ordner. Teil 2 prüft, was der
   Selbsttest nicht abdeckt (Updates, manipulierte Datei, Rollback, falsches Passwort, Passwortwechsel, abgelehnte Host-, Origin- und Session-Header); dort spielt
   `backend/src/test/desktop/ShellDriver.java` das Fenster über das Zeilenprotokoll. Das deb zu bauen braucht
   mehrere GB: `TMPDIR` auf eine Platte legen; `DISPOFOLD_E2E_DEB=<deb>` nimmt ein fertiges deb.
