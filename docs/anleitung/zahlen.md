@@ -93,8 +93,8 @@ unter [Fairness](auswertungen.md#fairness).
 ![Die Seite einer Person vor dem Planen](../screenshots/person-ohne-plan.png)
 
 Vor dem Planen sagt die Seite „Noch kein Plan für Jänner 2027: …“ und zeigt nur, was ohne Plan feststeht: die
-Kachel **Stunden** mit [Ziel](begriffe.md#ziel) und [Soll](begriffe.md#soll), im Bild „Ziel 109,2 h (Soll 129,2 h)“,
-und darunter den Grund, wenn beide sich unterscheiden, im Bild „20,0 h weniger, weil der Bedarf …“ (ein
+Kachel **Stunden** mit [Ziel](begriffe.md#ziel) und [Soll](begriffe.md#soll), im Bild „Ziel 125,2 h (Soll 129,2 h)“,
+und darunter den Grund, wenn beide sich unterscheiden, im Bild „4,0 h weniger, weil der Bedarf …“ (ein
 [verkleinertes Ziel](begriffe.md#ziel)). Dazu das [Stundenkonto](begriffe.md#stundenkonto) vorher, was am Ende des
 vorigen Halbjahrs abgerechnet wurde, wie viel vom Stundenkonto in diesen Monat fließt, die verfügbaren Tage und die
 Historie.
@@ -103,7 +103,7 @@ Historie.
 
 Nach dem Planen kommen die Zahlen des Plans dazu:
 
-- **Stunden:** etwa „102,0 h (davon 18,0 h angerechnet) von Ziel 97,2 h (Soll 114,0 h)“. Geplante und
+- **Stunden:** etwa „108,0 h (davon 24,0 h angerechnet) von Ziel 111,3 h (Soll 114,0 h)“. Geplante und
   [angerechnete](begriffe.md#angerechnet) Stunden zusammen sollen nahe am Ziel liegen, nicht am Soll.
 - **Stundenkonto danach:** der Stand nach diesem Plan.
 - **Wochenschnitt (Durchrechnung):** etwa „41,2 h von 44,0 h“: der Schnitt je Woche über die

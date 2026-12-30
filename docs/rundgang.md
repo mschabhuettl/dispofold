@@ -7,7 +7,7 @@ aus dem, was das Programm heute kann.
 
 Die Demodaten sind erfunden: 150 Personen in fünf Bereichen, der Monat Jänner 2027 mit Urlauben, anderen
 Abwesenheiten und Wünschen, dazu die Dienste der Vormonate als Historie. Der Bedarf braucht fast die ganze Arbeitszeit
-der Personen: Nach dem Planen und Abschließen steht das Stundenkonto im Durchschnitt bei −7 Stunden, bei 149 der 150
+der Personen: Nach dem Planen und Abschließen steht das Stundenkonto im Durchschnitt bei −6 bis −7 Stunden, bei 149 der 150
 Personen höchstens 20 Stunden von 0 entfernt.
 
 ## Vorher vorbereiten
