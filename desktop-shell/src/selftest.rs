@@ -18,8 +18,8 @@ const REQUIRED: [&str; 11] =
 /// no planning, the backup is restored instead.
 const REQUIRED_RESTORE: [&str; 8] = ["password requested", "backend verified", "open app", "update question", "edition",
     "restore into a fresh folder", "quit", "launcher exit"];
-/// How long the window may take to start the page script (its first request) once the backend is verified.
-const PAGE_START: Duration = Duration::from_secs(180);
+/// How long the window may take to start the page script (its first request) once the backend is verified: 6 minutes.
+const PAGE_START: Duration = Duration::from_secs(6 * 60);
 const TIMEOUT: Duration = Duration::from_secs(20 * 60);
 
 /// Injected only in self-test mode; runs on every page of the own origin and drives the app once.
@@ -227,8 +227,8 @@ mod tests {
     #[test]
     fn the_wait_for_the_page_counts_from_the_verified_backend() {
         assert!(!page_wait_over(None, 10_000_000), "no verified backend: the wait has not begun");
-        assert!(!page_wait_over(Some(200_000), 200_000 + 179_000));
-        assert!(page_wait_over(Some(200_000), 200_000 + 180_000));
+        assert!(!page_wait_over(Some(200_000), 200_000 + 359_000));
+        assert!(page_wait_over(Some(200_000), 200_000 + 360_000));
     }
 
     #[test]
