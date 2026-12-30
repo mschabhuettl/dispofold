@@ -239,7 +239,7 @@ App, wartet bis zu 20 Sekunden und beendet sie notfalls.
 **Fenster schließen:** Vor dem Schließen (X, Alt+F4, unter macOS auch Cmd+Q) fragt das Programmfenster die Seite, denn
 ein `beforeunload` gibt es dabei nicht. Es ruft in der Seite `window.__dispofoldClose()` auf (`frontend/src/main.js`):
 `true`, wenn die Seite auch beim Verlassen nicht fragt, sonst stellt sie dieselbe Frage wie dort (nicht gespeicherte
-Regeln, Eingaben und Bereiche, ab 0.77.0 auch ein nicht gespeichertes Formular einer Person oder der Stammdaten, laufende Sicherung oder laufendes Wiederherstellen). Die Antworten gehen an
+Regeln, Eingaben und Bereiche, ab 0.77.0 auch ein nicht gespeichertes Formular einer Person oder der Stammdaten, ab 0.78.0 auch abgehakte Personen und Längen der Personenliste, laufende Sicherung oder laufendes Wiederherstellen). Die Antworten gehen an
 `POST /__shell/close-answer` (`desktop-shell/src/close.rs`). Meldet sich die Seite 5 Sekunden lang nicht oder ist keine
 geladen, schließt das Fenster ohne Frage; eine offene Frage hat keine Frist. Unter macOS gehen Cmd+Q, „Dispofold beenden“ im
 Menü und „Beenden“ im Dock denselben Weg (`desktop-shell/src/quit_request.rs`); das Menü ist das übliche von Tauri mit deutschen
