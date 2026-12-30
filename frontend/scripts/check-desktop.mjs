@@ -81,6 +81,7 @@ try {
     { detail: { name: 'dienstplan-2027-01.json', folder: 'Downloads' } })));
   const lostFile = await page.locator('#toast.error:not([hidden]) span').innerText({ timeout: 2000 }).catch(() => 'no message');
   check('a failed download: an error that stays', lostFile.startsWith('Nicht gespeichert: dienstplan-2027-01.json'), lostFile);
+  await page.locator('#toast .toast-close').click(); // the next check waits for a message of its own
 
   // 3. update from a file that is not a bundle: German error from the code
   const bad = join(tmpdir(), `dispofold-bad-${process.pid}.zip`);
