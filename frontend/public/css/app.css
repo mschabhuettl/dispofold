@@ -95,6 +95,26 @@
 }
 .timeline-host .b-sch-event { --b-sch-event-border-radius: 3px; border-radius: 3px; }
 .timeline-host .b-widget, .timeline-host .b-grid-header-text { font-family: var(--font); }
+/* Safari before 16.2 (macOS 12.3 to 13.0) has no color-mix(). Bryntum's own replacements are mixed with white and take the
+   primary colour of the page: a chosen name vanished in the dark theme, a duty under the pointer had dark text on dark.
+   Plain colours of the page instead; a duty keeps its own colour. Values set before a color-mix() would not help: a custom
+   property takes any value and fails only where it is used (test/css-fallback.test.js). */
+@supports not (color: color-mix(in srgb, red, blue)) {
+  :root:not(.b-nothing) {
+    --b-grid-header-hover-background: var(--surface-2);
+    --b-grid-cell-hover-background: var(--surface-2);
+    --b-grid-cell-selected-background: var(--primary-tint);
+    --b-grid-cell-hover-selected-background: var(--primary-tint);
+  }
+  .timeline-host .b-style-filled {
+    --b-sch-event-hover-background: var(--b-primary);
+    --b-sch-event-selected-background: var(--b-primary);
+  }
+}
+/* Safari before 16.0 has no "overflow: clip": a long name would run into the duties */
+@supports not (overflow: clip) {
+  .timeline-host .b-grid-cell:not(.b-time-axis-cell) { overflow: hidden; }
+}
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
