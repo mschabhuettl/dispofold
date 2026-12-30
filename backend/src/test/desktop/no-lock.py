@@ -127,7 +127,10 @@ def launch(java, jar, program, data):
     p.stdin.write(json.dumps(hello) + "\n")
     p.stdin.flush()
     first = p.stdout.readline()
-    out, err = p.communicate(timeout=60)  # closes stdin: the launcher takes that as quit
+    p.stdin.close()  # the launcher takes that as quit
+    # not communicate(): it reads the raw pipe and would lose what readline() already buffered
+    out, err = p.stdout.read(), p.stderr.read()
+    p.wait(timeout=60)
     print(f"{first}{out}{err}exit code {p.returncode}", flush=True)
     return [json.loads(line) for line in (first + out).splitlines()], err, p.returncode
 

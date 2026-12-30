@@ -388,7 +388,7 @@ nachgemessen. „Blockiert“ nennt, was bei einem längeren Ausfall stehen blei
 | Maven Central | Quellenliste des Flatpaks (`flatpak/generate-sources.sh`) | nach 60, 180, im Release auch 300 s | Tag, Probelauf |
 | Maven-Archiv des Wrappers | `scripts/fetch-maven.sh` | 5 Versuche, Pausen 30 bis 120 s, dazu ein Cache | Tag, Probelauf |
 | Quellen des Flatpaks, Flathub | `flatpak/build.sh`, `flatpak/smoke-test.sh`, `flatpak.yml` | nach 30, 60, 120 s, die Quellen nach 60, 120, 240 s | Tag, Probelauf |
-| Website (Flatpak-Repository) | `flatpak/publish-remote.sh` | Zusammenfassung: curl, 6-mal; Spiegeln nach 30, 60, 120, 240 s | Tag, Probelauf |
+| Website (Flatpak-Repository) | `flatpak/publish-remote.sh` | Zusammenfassung: curl, 6-mal; Spiegeln nach 30, 60, 120, 240 s | nur die Seite (Job `flatpak-remote`), nicht das Release |
 | Website (rpm-Quelle) | `scripts/release/mirror-rpm-source.sh` | curl, 3-mal | Tag, Probelauf |
 | GitHub, API der Releases | `publish-release.sh`, `probe-cleanup.sh`, `probe-artifacts.sh` | curl, 6-mal; Entwurf anlegen und Uploads nach 15, 60, 180 s | Tag, Probelauf |
 | GitHub, Dateien und Repositorys | `gh release`, `git clone` und der Bau des Windows-Setups (NSIS-Plugin) | nach 30, 60, 120 s | Tag, Probelauf |

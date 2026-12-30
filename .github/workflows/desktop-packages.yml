@@ -154,13 +154,13 @@ jobs:
             unset DISPOFOLD_SELFTEST_OPEN_EXISTING
           }
           update_path "$new" same-build true
-          tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)
+          tag=$(scripts/ci/retry.sh "30 60 120" gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)
           v=${tag#v}
           if [ "$(printf '%s\n' 0.76.0 "$v" | sort -V | head -n 1)" != 0.76.0 ]; then
             echo "::notice::update path from the published release skipped: $v lacks DISPOFOLD_SELFTEST_PASSWORD (from 0.76.0 on)"
             exit 0
           fi
-          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "Dispofold-$v-macos.dmg" --dir "$RUNNER_TEMP/old-release"
+          scripts/ci/retry.sh "30 60 120" gh release download "$tag" --clobber --repo "$GITHUB_REPOSITORY" --pattern "Dispofold-$v-macos.dmg" --dir "$RUNNER_TEMP/old-release"
           mnt=$(mktemp -d)
           yes | PAGER="cat" hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "$RUNNER_TEMP/old-release/Dispofold-$v-macos.dmg" > /dev/null
           cp -R "$mnt/Dispofold.app" "$RUNNER_TEMP/old-release/"

@@ -705,6 +705,16 @@ jobs:
           DISPOFOLD_SELFTEST_PASSWORD: fixed-selftest-password
         run: |
           $new = Join-Path $env:LOCALAPPDATA 'Dispofold\dispofold.exe'
+          # a request to GitHub goes again after an error of its servers (30, 60 and 120 s), as scripts/ci/retry.sh does
+          function GhRetry {
+            foreach ($pause in 30, 60, 120, 0) {
+              $out = & gh @args
+              if ($LASTEXITCODE -eq 0) { return $out }
+              if ($pause -eq 0) { return $out }
+              "gh failed with exit code $LASTEXITCODE, again in $pause s" | Out-Host
+              Start-Sleep $pause
+            }
+          }
           function SelfTest($exe, $dir, $data) {
             $p = Start-Process -Wait -PassThru $exe -ArgumentList '--selftest',"$dir\result.json",'--data',$data
             $r = Get-Content -Raw "$dir\result.json" -ErrorAction SilentlyContinue | ConvertFrom-Json
@@ -724,7 +734,7 @@ jobs:
             try { SelfTest $new "$base\new" "$base\data" } finally { Remove-Item Env:DISPOFOLD_SELFTEST_OPEN_EXISTING }
           }
           UpdatePath $new 'same-build'
-          $tag = gh release view --repo $env:GITHUB_REPOSITORY --json tagName -q .tagName
+          $tag = GhRetry release view --repo $env:GITHUB_REPOSITORY --json tagName -q .tagName
           if ($LASTEXITCODE -ne 0) { throw 'no published release found' }
           $v = $tag.TrimStart('v')
           if ([version]$v -lt [version]'0.76.0') {
@@ -732,7 +742,7 @@ jobs:
             exit 0
           }
           # the portable ZIP: the installed program of this job stays as it is
-          gh release download $tag --repo $env:GITHUB_REPOSITORY --pattern "Dispofold-$v-windows-portable.zip" --dir $env:RUNNER_TEMP
+          GhRetry release download $tag --clobber --repo $env:GITHUB_REPOSITORY --pattern "Dispofold-$v-windows-portable.zip" --dir $env:RUNNER_TEMP | Out-Null
           if ($LASTEXITCODE -ne 0) { throw "no portable ZIP of $v" }
           Expand-Archive "$env:RUNNER_TEMP\Dispofold-$v-windows-portable.zip" "$env:RUNNER_TEMP\old-release"
           UpdatePath "$env:RUNNER_TEMP\old-release\Dispofold\dispofold.exe" "from-$v"
