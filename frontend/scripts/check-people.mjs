@@ -832,6 +832,28 @@ try {
   left = await leave(true);
   check('people list: OK leaves', left.asked === UNSAVED && left.hash === '#/ausgeben', JSON.stringify(left));
 
+  // a new person whose answer comes after the page was left: the address stays that of the page now shown
+  await typing.evaluate(() => { location.hash = '#/person/neu'; });
+  await typing.locator('#person-form').waitFor();
+  await typing.fill('#f-firstName', 'Testa');
+  await typing.fill('#f-lastName', 'Spaetperson');
+  await typing.fill('#f-weeklyHours', '20');
+  await typing.locator(`#f-area-${a1}`).selectOption('PLAN');
+  let answerCreate;
+  await typing.route('**/api/dataset/people', (r) => { answerCreate = () => r.continue(); }, { times: 1 });
+  await personButton('Speichern').click();
+  for (const end = Date.now() + 10000; !answerCreate && Date.now() < end;) await typing.waitForTimeout(50);
+  left = await leave(true);
+  await answerCreate();
+  await typing.waitForTimeout(500);
+  const late = (await getDataset(typing)).people.find((p) => p.lastName === 'Spaetperson');
+  check('new person: saved after the page was left, the address stays', left.hash === '#/ausgeben' && Boolean(late)
+    && new URL(typing.url()).hash === '#/ausgeben', typing.url());
+  await openPerson(late.id);
+  yes = true;
+  await personButton('Person entfernen').click();
+  await typing.waitForURL((u) => u.hash === '#/person');
+
   // a page of a person that answers late does not take the question from the page opened meanwhile
   let answerLate;
   const lateRoute = (r) => { answerLate = () => r.continue(); };
