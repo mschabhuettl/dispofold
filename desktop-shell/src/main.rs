@@ -253,6 +253,7 @@ fn start_launcher(core: &Arc<Core>, program: &Path, args: &Args) -> Result<(), S
 fn read_launcher(core: Arc<Core>, stdout: std::process::ChildStdout) {
     let mut exit_code: Option<i32> = None;
     let mut had_ready = false;
+    let mut started = None;
     for line in BufReader::new(stdout).lines() {
         let Ok(line) = line else { break };
         let Some(msg) = protocol::parse_line(&line) else {
@@ -262,7 +263,11 @@ fn read_launcher(core: Arc<Core>, stdout: std::process::ChildStdout) {
         match msg {
             FromLauncher::NeedPassword { first_start, error } => match &core.selftest {
                 Some(st) if error.is_none() => {
-                    st.step("password requested", true, st.elapsed_ms(), if first_start { "first start" } else { "" });
+                    if !st.password_requested(first_start) {
+                        core.kill_child();
+                        st.finish(core.app());
+                        return;
+                    }
                     core.send(&protocol::unlock(&st.password));
                 }
                 Some(_) => return core.fatal(error.as_deref().unwrap_or("desktop.password.wrong")),
@@ -277,7 +282,10 @@ fn read_launcher(core: Arc<Core>, stdout: std::process::ChildStdout) {
                 }
             },
             FromLauncher::Locked { error } => return core.fatal(error.as_deref().unwrap_or("desktop.lock.held")),
-            FromLauncher::Starting { .. } => core.set(Phase::Waiting),
+            FromLauncher::Starting { version } => {
+                started = version;
+                core.set(Phase::Waiting);
+            }
             FromLauncher::Ready { port, pid, nonce, proof } => {
                 if !protocol::verify_ready(&core.secret, &nonce, port, pid, &proof) {
                     return core.fatal("desktop.identity.failed");
@@ -288,6 +296,7 @@ fn read_launcher(core: Arc<Core>, stdout: std::process::ChildStdout) {
                 eprintln!("[window] backend verified on port {port}");
                 if let Some(st) = &core.selftest {
                     st.step("backend verified", true, st.elapsed_ms(), "proof and challenge");
+                    st.check_copy(started.as_deref());
                 }
                 had_ready = true;
                 // until here (since `starting`) nothing was forwarded; from now on with this start's session
@@ -898,10 +907,8 @@ fn main() {
         }
     };
     let password = selftest_password(&args, |k| std::env::var(k).ok());
-    // the launcher and the app get passwords on stdin only
-    std::env::remove_var(SELFTEST_PASSWORD);
     let selftest = match (&args.selftest, &args.data, password) {
-        (Some(result), Some(data), Some(password)) => match selftest::SelfTest::prepare(result, data, password) {
+        (Some(result), Some(data), Some(password)) => match selftest::SelfTest::prepare(result, data, password, |k| std::env::var_os(k)) {
             Ok(st) => Some(Arc::new(st)),
             Err(e) => {
                 eprintln!("dispofold: {e}");
@@ -910,6 +917,8 @@ fn main() {
         },
         _ => None,
     };
+    // the launcher and the app get passwords on stdin only
+    std::env::remove_var(SELFTEST_PASSWORD);
     let downloads = selftest
         .as_ref()
         .map(|s| s.downloads.clone())

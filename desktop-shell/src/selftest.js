@@ -98,6 +98,13 @@
           if (document.getElementById('update-consent')) throw new Error('asked in the package');
           return { detail: `package manager: not asked (${managed.packageManager})` };
         }
+        if (begin.answered) {
+          // the data of an earlier run hold the answer (daten/einstellungen.json): it counts, no second question
+          await sleep(3000);
+          if (managed.ask || document.getElementById('update-consent')) throw new Error('asked again although the answer is saved');
+          if (managed.source) throw new Error(`the saved answer Nein became the source ${managed.source}`);
+          return { detail: 'not asked again, the answer Nein is kept' };
+        }
         for (let i = 0; i < 40 && !document.getElementById('update-consent'); i++) await sleep(250);
         const no = document.querySelector('#update-consent .btn-secondary');
         if (!no) throw new Error('not asked on the first start');
@@ -108,14 +115,25 @@
           s = await api('GET', '/api/desktop/update?check=false');
         }
         if (s.ask || s.source) throw new Error('answer not saved');
-        return { detail: 'asked once, answered Nein' };
+        return { detail: begin.existing ? 'no answer in the data: asked once, answered Nein' : 'asked once, answered Nein' };
       })) &&
       (await step('edition', async () => {
         const info = await api('GET', '/api/desktop/info');
         if (!info.edition || !info.dataDir) throw new Error('no edition or data folder');
         return { detail: `${info.edition} ${info.dataDir}` };
       })) &&
-      (begin.restore || (await step('demo data', async () => {
+      // the data of an earlier run (DISPOFOLD_SELFTEST_OPEN_EXISTING): the plan is as that run left it
+      (!begin.existing || (await step('data of the older version', async () => {
+        const now = await api('GET', `/api/plans/${MONTH}`);
+        if (!now.plan) throw new Error(`no plan ${MONTH} in the data`);
+        const found = score(now.plan.score);
+        const want = begin.existing;
+        if (found.hard !== want.hard || found.medium !== want.medium || found.soft !== want.soft) {
+          throw new Error(`the plan is not the one of the earlier run: ${JSON.stringify(want)} then ${now.plan.score}`);
+        }
+        return { detail: `plan ${MONTH} as the earlier run left it: ${now.plan.score}` };
+      }))) &&
+      (begin.restore || begin.existing || (await step('demo data', async () => {
         const s = await api('POST', '/api/import/demo');
         return { detail: JSON.stringify(s).slice(0, 200) };
       }))) &&
@@ -127,9 +145,10 @@
         for (let i = 0; i < 1200; i++) {
           await sleep(1000);
           st = await api('GET', `/api/plans/${MONTH}`);
-          if (!st.solving && st.plan) break;
+          // existing data hold a plan already: only a new version of it is the result of this run
+          if (!st.solving && st.plan && st.plan.updated !== now.plan?.updated) break;
         }
-        if (!st || st.solving || !st.plan) throw new Error('solve did not finish');
+        if (!st || st.solving || !st.plan || st.plan.updated === now.plan?.updated) throw new Error('solve did not finish');
         const plan = score(st.plan.score);
         return { detail: st.plan.score, plan };
       }))) &&
