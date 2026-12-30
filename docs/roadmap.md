@@ -157,6 +157,7 @@ One or two lines per version; the details are in the
 - **0.75.0** The self-test also runs on the rpm (in a Fedora container, x86_64 and arm64) and, with the run into a fresh
   data folder, on Windows; a data folder on a file system without locks gets its own message; the demonstration backup
   has three closed months; fixes and tests from a review of 0.68.0 to 0.74.0.
+- **0.75.1** In the program window the questions of the interface ask again (before, each counted as yes).
 
 ## Next release (0.76.0)
 

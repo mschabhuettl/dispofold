@@ -1,4 +1,12 @@
 {
+  "0.75.1": {
+    "de": [
+      "Im Fenster des Desktop-Programms fragen Beenden, Monat wieder öffnen, Person entfernen und die übrigen Rückfragen wieder nach (bisher liefen sie ohne Rückfrage durch)."
+    ],
+    "en": [
+      "In the desktop program's window, quitting, reopening a month, removing a person and the other questions ask again (before, they went ahead without asking)."
+    ]
+  },
   "0.75.0": {
     "de": [
       "Der Selbsttest der Pakete läuft auch für den rpm und unter Windows mit dem zweiten Lauf in einen frischen Datenordner.",
