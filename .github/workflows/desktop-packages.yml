@@ -126,6 +126,49 @@ jobs:
         run: |
           brew list jq >/dev/null 2>&1 || brew install jq
           EXPECT_EDITION=installer scripts/desktop/selftest-package.sh "$RUNNER_TEMP/Programme/Dispofold.app/Contents/MacOS/dispofold" selftest
+      - name: Update path (data of an older build opened by this one, worked in, backed up, restored)
+        # A check build is 0.0.0 and would be refused as older than the data (desktop.version.dataNewer): the version the data
+        # were last started with is then taken out of the state file, as in the update path of the Linux job in ci.yml.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISPOFOLD_SELFTEST_PASSWORD: fixed-selftest-password
+        run: |
+          new="$RUNNER_TEMP/Programme/Dispofold.app/Contents/MacOS/dispofold"
+          selftest() { # selftest <program> <result folder> <data folder>
+            code=0
+            mkdir -p "$RUNNER_TEMP/update-home"
+            HOME="$RUNNER_TEMP/update-home" "$1" --selftest "$2/result.json" --data "$3" || code=$?
+            if [ "$code" != 0 ] || ! jq -e '.ok == true' "$2/result.json" > /dev/null; then echo "self-test $2: exit code $code"; exit 1; fi
+          }
+          update_path() { # update_path <old program> <name> <true: take the last version out>
+            base="$RUNNER_TEMP/update-$2"
+            echo "--- $2, first run: makes the data"
+            selftest "$1" "$base/old" "$base/data"
+            if [ "$3" = true ]; then
+              jq 'del(.lastStarted)' "$base/data/versionen/state.json" > "$base/state.json"
+              mv "$base/state.json" "$base/data/versionen/state.json"
+            fi
+            echo "--- $2, second run: this build opens them"
+            export DISPOFOLD_SELFTEST_OPEN_EXISTING="$base/old/result.json"
+            selftest "$new" "$base/new" "$base/data"
+            unset DISPOFOLD_SELFTEST_OPEN_EXISTING
+          }
+          update_path "$new" same-build true
+          tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)
+          v=${tag#v}
+          if [ "$(printf '%s\n' 0.76.0 "$v" | sort -V | head -n 1)" != 0.76.0 ]; then
+            echo "::notice::update path from the published release skipped: $v lacks DISPOFOLD_SELFTEST_PASSWORD (from 0.76.0 on)"
+            exit 0
+          fi
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "Dispofold-$v-macos.dmg" --dir "$RUNNER_TEMP/old-release"
+          mnt=$(mktemp -d)
+          yes | PAGER="cat" hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "$RUNNER_TEMP/old-release/Dispofold-$v-macos.dmg" > /dev/null
+          cp -R "$mnt/Dispofold.app" "$RUNNER_TEMP/old-release/"
+          hdiutil detach "$mnt"
+          # a release build is newer than the data: a real update, nothing taken out
+          older="false"
+          [ "$(printf '%s\n' "$v" "$VERSION" | sort -V | head -n 1)" = "$v" ] || older="true"
+          update_path "$RUNNER_TEMP/old-release/Dispofold.app/Contents/MacOS/dispofold" "from-$v" "$older"
       - name: Signature after the self-test (the program changes nothing in its bundle)
         run: codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/Programme/Dispofold.app"
       - name: Result and screenshots

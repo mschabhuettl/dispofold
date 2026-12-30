@@ -628,7 +628,7 @@ jobs:
     permissions:
       contents: read
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
@@ -695,6 +695,47 @@ jobs:
           if (-not $r2.ok) { throw 'the run into the fresh folder is not ok' }
           if (($r.plan | ConvertTo-Json -Compress) -ne ($r2.plan | ConvertTo-Json -Compress)) { throw 'the restored plan differs from the backed up one' }
           'restored plan: ' + ($r2.plan | ConvertTo-Json -Compress)
+      - name: Update path (data of an older build opened by this one, worked in, backed up, restored)
+        # The build of this job is 0.0.0 and would be refused as older than the data (desktop.version.dataNewer): the version
+        # the data were last started with is taken out of the state file, so that this is a first start of a new version on
+        # them and the self-test expects the automatic copy (as the update path of the Linux job).
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISPOFOLD_SELFTEST_PASSWORD: fixed-selftest-password
+        run: |
+          $new = Join-Path $env:LOCALAPPDATA 'Dispofold\dispofold.exe'
+          function SelfTest($exe, $dir, $data) {
+            $p = Start-Process -Wait -PassThru $exe -ArgumentList '--selftest',"$dir\result.json",'--data',$data
+            $r = Get-Content -Raw "$dir\result.json" -ErrorAction SilentlyContinue | ConvertFrom-Json
+            if ($r) { $r.steps | ForEach-Object { "  $($_.ok) $($_.name) $($_.ms) ms $($_.detail)" } | Out-Host }
+            if ($p.ExitCode -ne 0 -or -not $r.ok) { throw "self-test ${dir}: exit code $($p.ExitCode)" }
+          }
+          function UpdatePath($old, $name) {
+            $base = Join-Path $env:RUNNER_TEMP "update-$name"
+            "--- $name, first run: makes the data" | Out-Host
+            SelfTest $old "$base\old" "$base\data"
+            $state = "$base\data\versionen\state.json"
+            $s = Get-Content -Raw $state | ConvertFrom-Json
+            $s.PSObject.Properties.Remove('lastStarted')
+            [IO.File]::WriteAllText($state, ($s | ConvertTo-Json))
+            "--- $name, second run: this build opens them" | Out-Host
+            $env:DISPOFOLD_SELFTEST_OPEN_EXISTING = "$base\old\result.json"
+            try { SelfTest $new "$base\new" "$base\data" } finally { Remove-Item Env:DISPOFOLD_SELFTEST_OPEN_EXISTING }
+          }
+          UpdatePath $new 'same-build'
+          $tag = gh release view --repo $env:GITHUB_REPOSITORY --json tagName -q .tagName
+          if ($LASTEXITCODE -ne 0) { throw 'no published release found' }
+          $v = $tag.TrimStart('v')
+          if ([version]$v -lt [version]'0.76.0') {
+            "::notice::update path from the published release skipped: $v lacks DISPOFOLD_SELFTEST_PASSWORD (from 0.76.0 on)"
+            exit 0
+          }
+          # the portable ZIP: the installed program of this job stays as it is
+          gh release download $tag --repo $env:GITHUB_REPOSITORY --pattern "Dispofold-$v-windows-portable.zip" --dir $env:RUNNER_TEMP
+          if ($LASTEXITCODE -ne 0) { throw "no portable ZIP of $v" }
+          Expand-Archive "$env:RUNNER_TEMP\Dispofold-$v-windows-portable.zip" "$env:RUNNER_TEMP\old-release"
+          UpdatePath "$env:RUNNER_TEMP\old-release\Dispofold\dispofold.exe" "from-$v"
       - name: Uninstall with winget (silent command of the uninstall entry)
         shell: pwsh
         run: |
