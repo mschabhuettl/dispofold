@@ -1,5 +1,5 @@
 //! `--selftest <result.json> --data <empty folder>`: runs the real chain (launcher, backend, window) and drives the
-//! page through the scheme: open the app, answer the update question with "Nein", load demo data, plan 2027-01,
+//! page through the scheme: open the app, answer the update question with "Nein", see that Beenden asks first, load demo data, plan 2027-01,
 //! export JSON through the download path, quit through the interface. Writes `{ok, steps, plan}` and ends with 0 only if every step passed.
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -11,12 +11,12 @@ use tauri::http::{Response, StatusCode};
 use tauri::AppHandle;
 
 /// Steps that must all be present and passed.
-const REQUIRED: [&str; 11] =
-    ["password requested", "backend verified", "open app", "update question", "edition", "demo data", "solve", "export",
-        "backup and restore", "quit", "launcher exit"];
+const REQUIRED: [&str; 12] =
+    ["password requested", "backend verified", "open app", "update question", "edition", "question", "demo data", "solve",
+        "export", "backup and restore", "quit", "launcher exit"];
 /// The run into a fresh data folder (DISPOFOLD_SELFTEST_RESTORE names the backup of an earlier run): no demo data,
 /// no planning, the backup is restored instead.
-const REQUIRED_RESTORE: [&str; 8] = ["password requested", "backend verified", "open app", "update question", "edition",
+const REQUIRED_RESTORE: [&str; 9] = ["password requested", "backend verified", "open app", "update question", "edition", "question",
     "restore into a fresh folder", "quit", "launcher exit"];
 /// How long the window may take to start the page script (its first request) once the backend is verified.
 const PAGE_START: Duration = Duration::from_secs(180);
@@ -253,6 +253,12 @@ mod tests {
         // a step whose report got lost (#113: the edition) is no pass
         let without_edition: Vec<Step> = all.iter().filter(|x| x.name != "edition").cloned().collect();
         assert!(!verdict(&without_edition, false));
+        // that the page asks before something is lost, in the real window
+        for (required, restore) in [(&REQUIRED[..], false), (&REQUIRED_RESTORE[..], true)] {
+            let silent: Vec<Step> = required.iter().filter(|n| **n != "question").map(|n| s(n, true)).collect();
+            assert_eq!(silent.len(), required.len() - 1);
+            assert!(!verdict(&silent, restore));
+        }
         // the backup and restore on the finished package (#87) is a required step as well
         let without_backup: Vec<Step> = all.iter().filter(|x| x.name != "backup and restore").cloned().collect();
         assert!(!verdict(&without_backup, false));

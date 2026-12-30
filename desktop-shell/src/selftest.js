@@ -115,6 +115,21 @@
         if (!info.edition || !info.dataDir) throw new Error('no edition or data folder');
         return { detail: `${info.edition} ${info.dataDir}` };
       })) &&
+      (await step('question', async () => {
+        // the page asks before something is lost, here Beenden: confirm() of this window shows nothing and counts as yes
+        document.getElementById('quit').click();
+        const open = () => document.querySelector('dialog.question[open]');
+        for (let i = 0; i < 20 && !open(); i++) await sleep(250);
+        if (!open()) throw new Error('Beenden did not ask');
+        const text = open().querySelector('p').textContent;
+        open().querySelector('.btn-secondary').click();
+        for (let i = 0; i < 20 && open(); i++) await sleep(250);
+        if (open()) throw new Error('the question stays open after Abbrechen');
+        await sleep(1000);
+        await api('GET', '/api/me');
+        if (!document.getElementById('user-name')) throw new Error('the interface is gone after Abbrechen');
+        return { detail: `asked: ${text}, still open after Abbrechen` };
+      })) &&
       (begin.restore || (await step('demo data', async () => {
         const s = await api('POST', '/api/import/demo');
         return { detail: JSON.stringify(s).slice(0, 200) };
