@@ -489,7 +489,7 @@ also nur mit einem neuen Installer.
   Passwortwechsel.
   Teil 1 baut mit `scripts/desktop/package.sh` das deb, entpackt es und lässt den Selbsttest des echten
   Programmfensters laufen (`dispofold --selftest`, unter Xvfb und D-Bus): Passwort, Prüfung der App, Oberfläche,
-  Frage nach der Update-Suche (mit Nein beantwortet), Demodaten, Planen, Export, Sichern und Wiederherstellen, Beenden. Die Selbsttests der Pakete
+  Frage nach der Update-Suche (mit Nein beantwortet), Rückfrage beim Beenden (Abbrechen lässt das Programm offen), Demodaten, Planen, Export, Sichern und Wiederherstellen, Beenden. Die Selbsttests der Pakete
   starten danach ein zweites Mal auf einem leeren Datenordner und stellen dort die Sicherung des ersten Laufs wieder her (derselbe Plan muss da sein). Das Passwort des Selbsttests ist
   zufällig; `DISPOFOLD_SELFTEST_PASSWORD` (mindestens 12 Zeichen) legt es fest, damit ein späterer Start den Datenordner öffnen kann. Die Variable
   ist nur für die Selbsttests der Pakete da und nie für echte Daten zu setzen; ohne `--selftest` beachtet das Programm sie nicht.
