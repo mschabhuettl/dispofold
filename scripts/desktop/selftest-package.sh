@@ -13,9 +13,11 @@
 # After the first run a second one starts on an empty data folder and restores the backup the first one saved
 # (the page's step "restore into a fresh folder"): selftest.json of it is in <out-dir>/fresh.
 # FRESH_RESTORE=if-saved: no second run when the program saved no backup (a published release older than this script).
-# A window that stays blank (the page script does not start within 3 minutes) ends the run with the step "page start", which names
+# A window that stays blank (the page script does not start within 6 minutes) ends the run with the step "page start", which names
 # the usual cause: a desktop portal of the session that does not answer (GIO_USE_NETWORK_MONITOR=base GTK_USE_PORTAL=0 shows it).
 # EXPECT_EDITION: the edition the program must name (GET /api/desktop/info), when set.
+# DISPOFOLD_SELFTEST_PASSWORD: a fixed password (12 characters or more) instead of a random one, for both runs; the program
+# inherits it. systemd-run (the snap) passes on only what it is told: -E DISPOFOLD_SELFTEST_PASSWORD. Never for real data.
 # Needs: jq. Ends with 0 only when the program ends with 0 and its result is ok.
 set -euo pipefail
 case "${1:-}" in

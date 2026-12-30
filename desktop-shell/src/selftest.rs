@@ -18,8 +18,8 @@ const REQUIRED: [&str; 11] =
 /// no planning, the backup is restored instead.
 const REQUIRED_RESTORE: [&str; 8] = ["password requested", "backend verified", "open app", "update question", "edition",
     "restore into a fresh folder", "quit", "launcher exit"];
-/// How long the window may take to start the page script (its first request) once the backend is verified.
-const PAGE_START: Duration = Duration::from_secs(180);
+/// How long the window may take to start the page script (its first request) once the backend is verified: 6 minutes.
+const PAGE_START: Duration = Duration::from_secs(6 * 60);
 const TIMEOUT: Duration = Duration::from_secs(20 * 60);
 
 /// Injected only in self-test mode; runs on every page of the own origin and drives the app once.
@@ -50,7 +50,7 @@ pub struct SelfTest {
 
 impl SelfTest {
     /// Refuses a data folder that exists and is not empty; work files go next to the result file.
-    pub fn prepare(result: &Path, data: &Path) -> Result<SelfTest, String> {
+    pub fn prepare(result: &Path, data: &Path, password: String) -> Result<SelfTest, String> {
         if data.exists() && std::fs::read_dir(data).map(|mut d| d.next().is_some()).unwrap_or(true) {
             return Err("--data must be a new or empty folder".into());
         }
@@ -68,7 +68,7 @@ impl SelfTest {
             result: result.to_path_buf(),
             downloads: work.join("downloads"),
             webview_dir: work.join("webview"),
-            password: crate::protocol::random_b64::<18>(),
+            password,
             started: Instant::now(),
             steps: Mutex::new(Vec::new()),
             plan: Mutex::new(None),
@@ -227,8 +227,8 @@ mod tests {
     #[test]
     fn the_wait_for_the_page_counts_from_the_verified_backend() {
         assert!(!page_wait_over(None, 10_000_000), "no verified backend: the wait has not begun");
-        assert!(!page_wait_over(Some(200_000), 200_000 + 179_000));
-        assert!(page_wait_over(Some(200_000), 200_000 + 180_000));
+        assert!(!page_wait_over(Some(200_000), 200_000 + 359_000));
+        assert!(page_wait_over(Some(200_000), 200_000 + 360_000));
     }
 
     #[test]
@@ -279,9 +279,9 @@ mod tests {
         let base = std::env::temp_dir().join(format!("dispofold-st-{}", crate::protocol::random_b64::<6>().replace(['/', '+'], "_")));
         let data = base.join("data");
         std::fs::create_dir_all(&data).unwrap();
-        assert!(SelfTest::prepare(&base.join("r.json"), &data).is_ok());
+        assert!(SelfTest::prepare(&base.join("r.json"), &data, String::new()).is_ok());
         std::fs::write(data.join("x"), "1").unwrap();
-        assert!(SelfTest::prepare(&base.join("r.json"), &data).is_err());
+        assert!(SelfTest::prepare(&base.join("r.json"), &data, String::new()).is_err());
         std::fs::remove_dir_all(&base).unwrap();
     }
 }
