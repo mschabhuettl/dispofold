@@ -1,0 +1,7 @@
+{
+  "identifier": "zoom",
+  "description": "macOS and Linux: Ctrl or Cmd with + - 0 and Ctrl with the mouse wheel call this command, as the web view there has no such keys. It sets the size of the page and nothing else.",
+  "platforms": ["macOS", "linux"],
+  "windows": ["main"],
+  "permissions": ["core:webview:allow-set-webview-zoom"]
+}

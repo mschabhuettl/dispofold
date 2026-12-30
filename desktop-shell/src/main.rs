@@ -5,6 +5,8 @@
 mod browser;
 mod close;
 mod protocol;
+#[cfg(target_os = "macos")]
+mod quit_request;
 mod rules;
 mod selftest;
 
@@ -19,8 +21,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 use tauri::http::{header, Request, Response, StatusCode};
-use tauri::menu::{Menu, MenuItem};
-use tauri::webview::DownloadEvent;
+use tauri::webview::{DownloadEvent, PageLoadEvent};
 use tauri::{AppHandle, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 use tokio::sync::watch;
@@ -32,8 +33,6 @@ font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; f
 /// The connection to the backend was made and the request lost after it (not a restart): the request may have arrived.
 const REQUEST_LOST: &str = r#"{"code":"desktop.requestLost","params":{},"error":"Die Anfrage ist verloren gegangen; ob sie angekommen ist, ist unklar."}"#;
 const RESTARTING: &str = r#"{"code":"desktop.restarting","params":{},"error":"Dispofold startet neu."}"#;
-/// The menu item that ends the program on macOS.
-const MENU_QUIT: &str = "quit";
 const QUIT_GRACE: Duration = Duration::from_secs(30);
 
 /// What the window can do right now.
@@ -515,6 +514,19 @@ async fn shell_request(core: &Arc<Core>, via: Via, method: &tauri::http::Method,
         // the folder dialog for plugins (docs/plugins.md): the shell itself allows the picked folder in the backend,
         // with a header the page cannot send (rules::forward_request_header)
         ("POST", "pick-folder") => pick_folder(core).await,
+        // as the user ends the program apart from the window's X (macOS: Cmd+Q, "Beenden" in the Dock)
+        ("POST", "selftest/quit-request") if via == Via::Scheme && core.selftest.is_some() => {
+            #[cfg(target_os = "macos")]
+            let sent = core.app().run_on_main_thread(quit_request::send).is_ok();
+            // no such request elsewhere: what it leads to on macOS
+            #[cfg(not(target_os = "macos"))]
+            let sent = {
+                core.request_close();
+                true
+            };
+            respond(StatusCode::OK, "application/json", json!({ "sent": sent }).to_string())
+        }
+        ("POST", "selftest/quit-request") if via == Via::Scheme => respond(StatusCode::NOT_FOUND, "text/plain", "nicht gefunden"),
         ("GET", "selftest/begin") | ("GET", "selftest/restore-file") | ("POST", "selftest/report") | ("POST", "selftest/keep-backup") | ("POST", "selftest/close") | ("POST", "selftest/abort") if via == Via::Scheme => match &core.selftest {
             Some(st) => st.handle(core.app(), name, body),
             None => respond(StatusCode::NOT_FOUND, "text/plain", "nicht gefunden"),
@@ -945,17 +957,6 @@ fn missing_gl_libraries(names: Vec<&'static str>) -> Vec<&'static str> {
         .collect()
 }
 
-/// macOS: Tauri's default menu with an own item for Cmd+Q. The predefined one (the last of the first menu) sends
-/// terminate:, which ends the program without an event that could ask first (tao has no applicationShouldTerminate:).
-fn mac_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
-    let menu = Menu::default(app)?;
-    if let Some(program) = menu.items()?.first().and_then(|m| m.as_submenu()) {
-        program.remove_at(program.items()?.len() - 1)?;
-        program.append(&MenuItem::with_id(app, MENU_QUIT, "Dispofold beenden", true, Some("Cmd+Q"))?)?;
-    }
-    Ok(menu)
-}
-
 fn main() {
     if !cfg!(debug_assertions) {
         // before WebKit starts; the launcher and the backend inherit the cleaned environment
@@ -1072,14 +1073,6 @@ fn main() {
             }
         }).build());
     }
-    if cfg!(target_os = "macos") {
-        let c_menu = core.clone();
-        builder = builder.menu(mac_menu).on_menu_event(move |_app, ev| {
-            if ev.id() == MENU_QUIT {
-                c_menu.request_close();
-            }
-        });
-    }
     let c_scheme = core.clone();
     let c_setup = core.clone();
     let c_run = core.clone();
@@ -1095,6 +1088,11 @@ fn main() {
         .setup(move |app| {
             let core = c_setup;
             let _ = core.app.set(app.handle().clone());
+            #[cfg(target_os = "macos")]
+            {
+                let core = core.clone();
+                quit_request::install(move || core.request_close());
+            }
             let program = program_dir(app.handle(), args.program_dir.as_ref());
             if use_browser {
                 let state = dirs::state_dir().or_else(dirs::data_local_dir).unwrap_or_else(|| PathBuf::from("."));
@@ -1116,13 +1114,16 @@ fn main() {
             }
             let start = if use_browser { format!("{}/__shell/running", OWN.base()) } else { format!("{}/", OWN.base()) };
             let mut b = WebviewWindowBuilder::new(app, "main", WebviewUrl::CustomProtocol(start.parse().unwrap()))
-                .title("Dispofold");
+                .title("Dispofold")
+                // the window library would swallow every dropped file; without it a file field takes one, and what is
+                // dropped elsewhere is a navigation, which on_navigation refuses
+                .disable_drag_drop_handler();
             b = if use_browser {
                 b.inner_size(420.0, 260.0).resizable(false).center()
             } else {
                 // no larger than the work area, so that the title bar stays on a small or scaled screen
                 // (1366x768, or 150 % on a projector); the minimum fits such a screen as well
-                b.inner_size(1400.0, 900.0).min_inner_size(800.0, 400.0).prevent_overflow().center()
+                b.inner_size(1400.0, 900.0).min_inner_size(800.0, 400.0).prevent_overflow().center().zoom_hotkeys_enabled(true)
             };
             b = b
                 .on_navigation(|u| {
@@ -1132,6 +1133,14 @@ fn main() {
                     }
                     ok
                 });
+            if cfg!(not(windows)) {
+                // the web view keeps its zoom over a page load, the script of zoom_hotkeys_enabled counts from 100 % again
+                b = b.on_page_load(|w, p| {
+                    if p.event() == PageLoadEvent::Started {
+                        let _ = w.set_zoom(1.0);
+                    }
+                });
+            }
             let dl = core.clone();
             // where each download goes, by its URL: macOS (WKDownload) reports no path when it finishes
             let pending: Arc<Mutex<std::collections::HashMap<String, std::collections::VecDeque<PathBuf>>>> =
@@ -1588,15 +1597,32 @@ mod tests {
     }
 
     #[test]
-    fn the_page_may_call_one_command_of_the_window_library() {
+    fn the_request_to_end_the_program_is_only_sent_in_the_selftest() {
+        let core = Arc::new(Core::new([9u8; 32], PathBuf::from("."), None));
+        for name in ["close", "quit-request"] {
+            let send = |via| tauri::async_runtime::block_on(handle(core.clone(), via, page_request("POST", &format!("/__shell/selftest/{name}"), &[])));
+            assert_eq!(send(Via::Scheme).status(), 404, "{name}");
+            assert_eq!(send(Via::Listener).status(), 405, "{name}");
+        }
+    }
+
+    #[test]
+    fn the_page_may_print_on_macos_and_zoom_on_macos_and_linux() {
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("capabilities");
-        let files: Vec<_> = std::fs::read_dir(&folder).unwrap().map(|f| f.unwrap().file_name()).collect();
-        assert_eq!(files, ["main.json"]);
-        let mut v: serde_json::Value = serde_json::from_slice(&std::fs::read(folder.join("main.json")).unwrap()).unwrap();
-        v.as_object_mut().unwrap().remove("description");
+        let mut files: Vec<_> = std::fs::read_dir(&folder).unwrap().map(|f| f.unwrap().file_name()).collect();
+        files.sort();
+        assert_eq!(files, ["main.json", "zoom.json"]);
+        let read = |name: &str| {
+            let mut v: serde_json::Value = serde_json::from_slice(&std::fs::read(folder.join(name)).unwrap()).unwrap();
+            v.as_object_mut().unwrap().remove("description");
+            v
+        };
         // no "remote": only the window's own origin
         let print = json!({ "identifier": "main", "platforms": ["macOS"], "windows": ["main"], "permissions": ["core:webview:allow-print"] });
-        assert_eq!(v, print);
+        assert_eq!(read("main.json"), print);
+        // not on Windows: the web view there zooms by itself
+        let zoom = json!({ "identifier": "zoom", "platforms": ["macOS", "linux"], "windows": ["main"], "permissions": ["core:webview:allow-set-webview-zoom"] });
+        assert_eq!(read("zoom.json"), zoom);
         // no capability in the configuration either
         let conf: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
         assert_eq!(conf["app"]["security"], json!({ "csp": null }));

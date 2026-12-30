@@ -34,6 +34,10 @@ dunce = "1"
 gtk = "0.18"
 libc = "0.2"
 
+[target.'cfg(target_os = "macos")'.dependencies]
+# applicationShouldTerminate: (quit_request.rs), the version already in the build, from the window library
+objc2 = "0.6"
+
 [target.'cfg(windows)'.dependencies]
 # the message about a missing WebView2 runtime, before Tauri starts (same version and features as tauri-plugin-dialog)
 rfd = { version = "0.17", default-features = false, features = ["common-controls-v6"] }

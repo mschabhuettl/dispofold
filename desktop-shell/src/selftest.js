@@ -71,6 +71,80 @@
     return { hard: Number(m[1]), medium: Number(m[2]), soft: Number(m[3]) };
   }
 
+  const question = () => document.querySelector('dialog.question[open]');
+  async function until(what, check) {
+    for (let i = 0; i < 40 && !check(); i++) await sleep(250);
+    if (!check()) throw new Error(what);
+  }
+  async function answer(button) {
+    question().querySelector(button).click();
+    await until('the question stays open after its answer', () => !question());
+  }
+  const unchecked = () => document.querySelector('#main input[name="nightDistribution"]:not(:checked)');
+
+  /** Input that is not saved, on Regeln. */
+  async function changeRules() {
+    location.hash = '#/regeln';
+    await until('the page Regeln did not load', unchecked);
+    unchecked().click();
+  }
+
+  /** Leaves Regeln with OK: the next steps start without unsaved input. */
+  async function leaveRules() {
+    location.hash = '#/plan';
+    await until('leaving the page did not ask', question);
+    await answer('.btn-primary');
+    await until('the page Regeln stays after OK', () => !unchecked());
+  }
+
+  /** The shell sends the request (/__shell/selftest/<request>) while input is not saved: asked, and open after Abbrechen. */
+  async function asksBeforeTheEnd(request) {
+    await changeRules();
+    const sent = await fetch(`/__shell/selftest/${request}`, { method: 'POST' });
+    if (!sent.ok || (await sent.json()).sent !== true) throw new Error('no request');
+    await until('the page did not ask', question);
+    const text = question().querySelector('p').textContent;
+    // longer than a page may take to react (close.rs): the window does not close under its question
+    await sleep(6000);
+    if (!question()) throw new Error('the question did not stay open');
+    await answer('.btn-secondary');
+    await sleep(1000);
+    await api('GET', '/api/me');
+    if (!unchecked()) throw new Error('the page is gone after Abbrechen');
+    await leaveRules();
+    return { detail: `asked: ${text}, still open after Abbrechen` };
+  }
+
+  /**
+   * The parts of the keyboard a script can see: the focus, the order of the buttons, the key that is held down and the
+   * request to close. What Tab, Enter and Escape themselves do is the web view's part; it ignores the keys of a script.
+   */
+  async function keyboardInTheQuestion() {
+    await changeRules();
+    location.hash = '#/plan';
+    await until('leaving the page did not ask', question);
+    const dialog = question();
+    const [ok, cancel, ...more] = dialog.querySelectorAll('a[href], button, input, select, textarea, [tabindex]');
+    if (!ok?.matches('.btn-primary') || !cancel?.matches('.btn-secondary') || more.length) throw new Error('not OK, then Abbrechen');
+    if (document.activeElement !== ok) throw new Error(`the keyboard is not on OK: ${document.activeElement?.outerHTML.slice(0, 200)}`);
+    if (ok.tabIndex !== 0 || cancel.tabIndex !== 0 || ok.disabled || cancel.disabled) throw new Error('Tab does not reach both buttons');
+    cancel.focus();
+    if (document.activeElement !== cancel) throw new Error('Abbrechen does not take the keyboard');
+    const taken = (repeat) => !ok.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat, bubbles: true, cancelable: true }));
+    if (!taken(true)) throw new Error('a key that is held down answers the question');
+    if (taken(false)) throw new Error('Enter is kept from the button');
+    // Escape is a request to close; a script can send one only in newer web views
+    const asked = typeof dialog.requestClose === 'function';
+    if (asked) {
+      dialog.requestClose();
+      await until('the question stays open after a request to close', () => !question());
+    } else await answer('.btn-secondary');
+    await sleep(500);
+    if (!unchecked()) throw new Error('the page Regeln is gone although nobody answered OK');
+    await leaveRules();
+    return { detail: `OK has the keyboard, then Abbrechen; a request to close ${asked ? 'counts as Abbrechen' : 'cannot be sent here'}` };
+  }
+
   async function run() {
     // the wait page is served under app paths while the backend starts; it reloads into the app later
     if (document.querySelector('script[src^="/__shell/"]')) return;
@@ -157,44 +231,19 @@
           if (!known[name] || !source.includes(known[name])) throw new Error(`window.${name} is replaced: ${source.slice(0, 200)}`);
           replaced.push(name);
         }
-        // the page may call no command of the window library beyond capabilities/main.json (this one would only list)
+        // zooming with the keyboard: a command of the window library on macOS and Linux, the web view's own on Windows
+        const zoom = await window.__TAURI_INTERNALS__.invoke('plugin:webview|set_webview_zoom', { value: 1 }).then(() => true, () => false);
+        if (zoom !== (begin.os !== 'windows')) throw new Error(`the page may ${zoom ? '' : 'not '}zoom`);
+        // the page may call no command of the window library beyond capabilities/ (this one would only list)
         const allowed = await window.__TAURI_INTERNALS__.invoke('plugin:webview|get_all_webviews').then(() => true, () => false);
         if (allowed) throw new Error('the page may call plugin:webview|get_all_webviews');
         return { detail: `replaced and known: ${replaced.join(', ') || 'none'}; other commands refused` };
       })) &&
-      (await step('window close', async () => {
-        // the X of the window (its own close request, sent by the shell) with input that is not saved, on Regeln
-        const open = () => document.querySelector('dialog.question[open]');
-        const until = async (what, check) => {
-          for (let i = 0; i < 40 && !check(); i++) await sleep(250);
-          if (!check()) throw new Error(what);
-        };
-        const answer = async (button) => {
-          open().querySelector(button).click();
-          await until('the question stays open after its answer', () => !open());
-        };
-        location.hash = '#/regeln';
-        const field = () => document.querySelector('#main input[name="nightDistribution"]:not(:checked)');
-        await until('the page Regeln did not load', field);
-        field().click();
-        const sent = await fetch('/__shell/selftest/close', { method: 'POST' });
-        if (!sent.ok || (await sent.json()).sent !== true) throw new Error('no close request');
-        await until('closing the window did not ask', open);
-        const text = open().querySelector('p').textContent;
-        // longer than a page may take to react (close.rs): the window does not close under its question
-        await sleep(6000);
-        if (!open()) throw new Error('the question did not stay open');
-        await answer('.btn-secondary');
-        await sleep(1000);
-        await api('GET', '/api/me');
-        if (!field()) throw new Error('the page is gone after Abbrechen');
-        // leave the page with OK: the next steps start without unsaved input
-        location.hash = '#/plan';
-        await until('leaving the page did not ask', open);
-        await answer('.btn-primary');
-        await until('the page Regeln stays after OK', () => !field());
-        return { detail: `asked: ${text}, still open after Abbrechen` };
-      })) &&
+      // the X of the window: its own close request
+      (await step('window close', () => asksBeforeTheEnd('close'))) &&
+      // the request to end the program: on macOS terminate:, which Cmd+Q and "Beenden" in the Dock send as well
+      (await step('quit request', () => asksBeforeTheEnd('quit-request'))) &&
+      (await step('keyboard in the question', keyboardInTheQuestion)) &&
       // the data of an earlier run (DISPOFOLD_SELFTEST_OPEN_EXISTING): the plan is as that run left it
       (!begin.existing || (await step('data of the older version', async () => {
         const now = await api('GET', `/api/plans/${MONTH}`);

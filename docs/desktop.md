@@ -241,13 +241,21 @@ ein `beforeunload` gibt es dabei nicht. Es ruft in der Seite `window.__dispofold
 `true`, wenn die Seite auch beim Verlassen nicht fragt, sonst stellt sie dieselbe Frage wie dort (nicht gespeicherte
 Regeln, Eingaben und Bereiche, laufende Sicherung oder laufendes Wiederherstellen). Die Antworten gehen an
 `POST /__shell/close-answer` (`desktop-shell/src/close.rs`). Meldet sich die Seite 5 Sekunden lang nicht oder ist keine
-geladen, schließt das Fenster ohne Frage; eine offene Frage hat keine Frist. Ohne Frage endet das Programm weiterhin
-unter macOS beim Beenden über das Dock und unter Windows und macOS beim Abmelden oder Herunterfahren. Die Frage ist Teil des Fensters, also des Installers (ab 0.76.0): ein Update aus dem Programm ersetzt die Programmdatei des Fensters nicht.
+geladen, schließt das Fenster ohne Frage; eine offene Frage hat keine Frist. Unter macOS gehen Cmd+Q und „Beenden“ im
+Dock denselben Weg (`desktop-shell/src/quit_request.rs`). Ohne Frage endet das Programm weiterhin unter Windows und macOS
+beim Abmelden, Neustarten oder Herunterfahren: das hält Dispofold nicht auf. Die Frage ist Teil des Fensters, also des Installers (ab 0.76.0, im Dock ab 0.77.0): ein Update aus dem Programm ersetzt die Programmdatei des Fensters nicht.
 
-**Rechte der Seite im Fenster:** Die Seite darf keinen Befehl der Fensterbibliothek (Tauri) aufrufen, außer unter macOS
-dem Drucken (`desktop-shell/capabilities/main.json`: `core:webview:allow-print`), weil Tauri dort `window.print()` durch
-diesen Befehl ersetzt. Der Selbsttest prüft, dass `alert`, `confirm`, `prompt`, `open` und `print` die des Browsers
+**Rechte der Seite im Fenster:** Die Seite darf nur zwei Befehle der Fensterbibliothek (Tauri) aufrufen: unter macOS das
+Drucken (`desktop-shell/capabilities/main.json`: `core:webview:allow-print`), weil Tauri dort `window.print()` durch
+diesen Befehl ersetzt, und unter macOS und Linux die Größe der Darstellung (`capabilities/zoom.json`:
+`core:webview:allow-set-webview-zoom`). Der Selbsttest prüft, dass `alert`, `confirm`, `prompt`, `open` und `print` die des Browsers
 sind oder ein bekannter Ersatz.
+
+**Größe der Darstellung:** Strg (macOS: Cmd) mit Plus, Minus und 0 und Strg mit dem Mausrad ändern sie im Fenster, unter
+macOS und Linux in Schritten von 20 Prozent, bis die Seite neu lädt; unter Windows macht das WebView2 selbst.
+
+**Dateien ins Fenster ziehen:** Ein Datei-Feld nimmt eine darauf gezogene Datei. An jeder anderen Stelle geschieht
+nichts: die Webansicht will die Datei dort öffnen, und das Fenster lässt nur die eigene Adresse zu.
 
 **Downloads:** Das Programmfenster meldet der Seite das Ende jedes Downloads mit dem Ereignis `dispofold-download` oder,
 wenn die Datei nicht gespeichert wurde, `dispofold-download-failed` (jeweils `name`, `folder`). Die Seite zeigt beides
@@ -506,7 +514,7 @@ also nur mit einem neuen Installer.
   Passwortwechsel.
   Teil 1 baut mit `scripts/desktop/package.sh` das deb, entpackt es und lässt den Selbsttest des echten
   Programmfensters laufen (`dispofold --selftest`, unter Xvfb und D-Bus): Passwort, Prüfung der App, Oberfläche,
-  Frage nach der Update-Suche (mit Nein beantwortet), Rückfrage beim Beenden (Abbrechen lässt das Programm offen), Funktionen des Browsers nicht ersetzt, Rückfrage beim Schließen des Fensters mit nicht gespeicherten Eingaben, Demodaten, Planen, Export, Sichern und Wiederherstellen, Beenden. Die Selbsttests der Pakete
+  Frage nach der Update-Suche (mit Nein beantwortet), Rückfrage beim Beenden (Abbrechen lässt das Programm offen), Funktionen des Browsers nicht ersetzt, Rückfrage beim Schließen des Fensters und beim Beenden des Programms mit nicht gespeicherten Eingaben, Tastatur der Rückfrage (Fokus auf OK, dann Abbrechen; die Tasten selbst drückt der Selbsttest nicht), Demodaten, Planen, Export, Sichern und Wiederherstellen, Beenden. Die Selbsttests der Pakete
   starten danach ein zweites Mal auf einem leeren Datenordner und stellen dort die Sicherung des ersten Laufs wieder her (derselbe Plan muss da sein). Das Passwort des Selbsttests ist
   zufällig; `DISPOFOLD_SELFTEST_PASSWORD` (mindestens 12 Zeichen) legt es fest, damit ein späterer Start den Datenordner öffnen kann. Die Variable
   ist nur für die Selbsttests der Pakete da und nie für echte Daten zu setzen; ohne `--selftest` beachtet das Programm sie nicht.
