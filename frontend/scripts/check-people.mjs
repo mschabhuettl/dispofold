@@ -702,6 +702,7 @@ try {
   yes = false;
   asked = [];
   await typing.locator('#f-excluded').click();
+  await typing.waitForFunction(() => !document.querySelector('#f-excluded').checked);
   check('person: typed, then the exclusion switch: asked first, the input stays', asked.join('|') === UNSAVED
     && await typing.inputValue('#f-shortName') === 'TIPP' && !(await typing.isChecked('#f-excluded')), asked.join('|'));
   await personButton('Abbrechen').click();
