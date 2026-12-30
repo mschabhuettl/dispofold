@@ -1284,6 +1284,8 @@ try {
   // 12.3): this browser gets the style sheets with those names unknown to it. It shows the fallbacks, not Safari itself ----
   for (const theme of ['light', 'dark']) {
     const old = await login('planung');
+    // from Safari 16.4 on; an error of the page fails the check
+    await old.addInitScript(() => { delete Document.prototype.adoptedStyleSheets; });
     await old.route('**/*.css', async (r) => {
       const response = await r.fetch();
       const body = (await response.text()).replace(/color-mix\(|light-dark\(|@container|@property|@starting-style|container-type/g, (x) => x.replace(/[a-z]/, 'no-$&'))
@@ -1307,22 +1309,27 @@ try {
       const [a, b] = [light(rgb(getComputedStyle(el).color)), light(rgb(getComputedStyle(box).backgroundColor))].sort((x, y) => y - x);
       return Math.round(((a + 0.05) / (b + 0.05)) * 10) / 10;
     });
-    const name = old.locator('.timeline-host .b-grid-row', { has: old.locator('.b-grid-cell:not(.b-time-axis-cell)') }).first().locator('.b-grid-cell').first();
-    const states = { duty: await contrast(duty), name: await contrast(name) };
-    await name.hover();
-    await old.waitForTimeout(400); // the colours change over a moment
-    states.nameHovered = await contrast(name);
-    await duty.hover();
-    await old.waitForTimeout(400);
-    states.dutyHovered = await contrast(duty);
-    await duty.click();
-    await old.mouse.move(0, 0);
-    await old.waitForTimeout(400);
-    states.dutyChosen = await contrast(duty);
-    states.nameChosen = await contrast(old.locator('.timeline-host .b-grid-row.b-selected .b-grid-cell').first());
-    check(`timeline without color-mix, ${theme}: names and duties readable, also hovered and chosen`, Object.values(states).every((c) => c >= 4.5), JSON.stringify(states));
-    check(`timeline without color-mix, ${theme}: a long name stays in its column`, await name.evaluate((el) => getComputedStyle(el).overflowX) === 'hidden');
-    if (process.env.SHOTS) await old.screenshot({ path: join(process.env.SHOTS, `zeitachse-alt-${theme}.png`) });
+    for (const mode of ['day', 'week']) {
+      await old.selectOption('#tl-mode', mode);
+      await old.waitForTimeout(500); // drawn anew
+      await duty.waitFor();
+      const name = old.locator('.timeline-host .b-grid-row', { has: old.locator('.b-grid-cell:not(.b-time-axis-cell)') }).first().locator('.b-grid-cell').first();
+      const states = { duty: await contrast(duty), name: await contrast(name) };
+      await name.hover();
+      await old.waitForTimeout(400); // the colours change over a moment
+      states.nameHovered = await contrast(name);
+      await duty.hover();
+      await old.waitForTimeout(400);
+      states.dutyHovered = await contrast(duty);
+      await duty.click();
+      await old.mouse.move(0, 0);
+      await old.waitForTimeout(400);
+      states.dutyChosen = await contrast(duty);
+      states.nameChosen = await contrast(old.locator('.timeline-host .b-grid-row.b-selected .b-grid-cell').first());
+      check(`timeline without color-mix, ${theme}, ${mode}: names and duties readable, also hovered and chosen`, Object.values(states).every((c) => c >= 4.5), JSON.stringify(states));
+      check(`timeline without color-mix, ${theme}, ${mode}: a long name stays in its column`, await name.evaluate((el) => getComputedStyle(el).overflowX) === 'hidden');
+      if (process.env.SHOTS) await old.screenshot({ path: join(process.env.SHOTS, `zeitachse-alt-${theme}-${mode}.png`) });
+    }
     await old.context().close();
   }
 } finally {
