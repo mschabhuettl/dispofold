@@ -149,6 +149,43 @@ try {
   }
   check('the browser asked nothing itself', waiting.length === 3 && waiting.every((d) => d.message() === 'Dispofold beenden?'));
 
+  // closing the program window: the shell calls window.__dispofoldClose (desktop-shell/src/close.rs). Nothing to lose: true
+  // at once; input not saved or a running backup: the question of leaving the page, one for two clicks on the X
+  const closing = () => held.evaluate(() => {
+    const may = window.__dispofoldClose();
+    if (may === true) return 'closes at once';
+    window.closeAnswers = [];
+    for (const answer of [may, window.__dispofoldClose()]) answer.then((yes) => window.closeAnswers.push(yes));
+    return 'asks';
+  });
+  const answers = () => held.evaluate(() => window.closeAnswers.join());
+  check('closing the window with nothing to lose: no question', await closing() === 'closes at once' && await asks.count() === 0);
+  await held.goto(`${base}/#/regeln`);
+  await held.locator('input[name="nightDistribution"]:not(:checked)').first().check();
+  for (const [name, answer] of [['Abbrechen', 'false,false'], ['OK', 'true,true']]) {
+    const asked = await closing();
+    const text = await asks.locator('p').innerText();
+    check(`closing the window with input not saved (${name}): one question`, asked === 'asks' && await asks.count() === 1
+      && text === 'Es gibt ungespeicherte Änderungen. Trotzdem verlassen?', text);
+    await asks.getByRole('button', { name }).click();
+    await asks.waitFor({ state: 'detached' });
+    check(`closing the window, ${name}: the shell is told`, await answers() === answer, await answers());
+  }
+  await held.evaluate(() => { location.hash = '#/plan'; });
+  await asks.getByRole('button', { name: 'OK' }).click();
+  let finishBackup;
+  await held.route('**/api/backup', (r) => { finishBackup = () => r.abort(); });
+  await held.goto(`${base}/#/fachleute/sicherung`);
+  await held.fill('#backup-password', 'zwölf Zeichen!');
+  await held.fill('#backup-password-repeat', 'zwölf Zeichen!');
+  await held.click('#backup-create');
+  await held.locator('.backup-running').waitFor();
+  check('closing the window while a backup runs asks', await closing() === 'asks', await asks.locator('p').innerText());
+  await asks.getByRole('button', { name: 'Abbrechen' }).click();
+  finishBackup();
+  await held.locator('#backup-create-status .alert-error').waitFor();
+  check('closing the window once the backup has ended: no question', await closing() === 'closes at once');
+
   // 5. quit: closing state, no restart page
   await page.click('#quit');
   await page.getByText('Dispofold wird beendet').waitFor();

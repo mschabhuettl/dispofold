@@ -60,7 +60,8 @@ In beiden Formen ist diese Anleitung eingebaut und geht ohne Internet: über das
 2. **Jeder weitere Start:** Dispofold fragt nach dem Passwort (auch hier mit **Passwort anzeigen**). Bei einem falschen Passwort meldet es „Das Passwort
    ist falsch.“ Ein Benutzername und eine Rolle gibt es nicht; am eigenen Rechner hat man immer die Rolle
    Planung, oben rechts steht „lokal“.
-3. **Beenden** oben rechts (nach einer Rückfrage) oder das Schließen des Fensters beendet das Programm.
+3. **Beenden** oben rechts (nach einer Rückfrage) oder das Schließen des Fensters beendet das Programm. Sind Eingaben
+   noch nicht gespeichert oder läuft gerade eine Sicherung, fragt Dispofold auch beim Schließen des Fensters nach.
 
 Dispofold erscheint in einem eigenen Fenster. Nur unter Linux auf einem Rechner ohne Grafikbeschleunigung öffnet
 sich die Oberfläche im Standardbrowser, weil das Fenster dort zu langsam wäre; ein kleines Fenster „Dispofold läuft“

@@ -236,6 +236,14 @@ Beenden: "Beenden" in der Oberfläche (`POST /api/desktop/quit`) beendet die App
 Fenster), schickt es `quit`; der Launcher schließt die Standardeingabe der
 App, wartet bis zu 20 Sekunden und beendet sie notfalls.
 
+**Fenster schließen:** Vor dem Schließen (X, Alt+F4, unter macOS auch Cmd+Q) fragt das Programmfenster die Seite, denn
+ein `beforeunload` gibt es dabei nicht. Es ruft in der Seite `window.__dispofoldClose()` auf (`frontend/src/main.js`):
+`true`, wenn nichts verloren geht, sonst stellt die Seite dieselbe Frage wie beim Verlassen einer Seite (nicht
+gespeicherte Eingaben, laufende Sicherung oder laufendes Wiederherstellen). Die Antworten gehen an
+`POST /__shell/close-answer` (`desktop-shell/src/close.rs`). Meldet sich die Seite 5 Sekunden lang nicht oder ist keine
+geladen, schließt das Fenster ohne Frage; eine offene Frage hat keine Frist. Ohne Frage endet das Programm weiterhin
+beim Beenden über das Dock und beim Abmelden oder Herunterfahren des Rechners.
+
 ### Anmeldung an der App
 
 Jede Anfrage braucht den Header `X-Dispofold-Session: base64(HMAC-SHA256(secret, "session|" + nonce))`, Vergleich
@@ -489,7 +497,7 @@ also nur mit einem neuen Installer.
   Passwortwechsel.
   Teil 1 baut mit `scripts/desktop/package.sh` das deb, entpackt es und lässt den Selbsttest des echten
   Programmfensters laufen (`dispofold --selftest`, unter Xvfb und D-Bus): Passwort, Prüfung der App, Oberfläche,
-  Frage nach der Update-Suche (mit Nein beantwortet), Rückfrage beim Beenden (Abbrechen lässt das Programm offen), Demodaten, Planen, Export, Sichern und Wiederherstellen, Beenden. Die Selbsttests der Pakete
+  Frage nach der Update-Suche (mit Nein beantwortet), Rückfrage beim Beenden (Abbrechen lässt das Programm offen), Rückfrage beim Schließen des Fensters mit nicht gespeicherten Eingaben, Demodaten, Planen, Export, Sichern und Wiederherstellen, Beenden. Die Selbsttests der Pakete
   starten danach ein zweites Mal auf einem leeren Datenordner und stellen dort die Sicherung des ersten Laufs wieder her (derselbe Plan muss da sein). Das Passwort des Selbsttests ist
   zufällig; `DISPOFOLD_SELFTEST_PASSWORD` (mindestens 12 Zeichen) legt es fest, damit ein späterer Start den Datenordner öffnen kann. Die Variable
   ist nur für die Selbsttests der Pakete da und nie für echte Daten zu setzen; ohne `--selftest` beachtet das Programm sie nicht.

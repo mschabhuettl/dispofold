@@ -3,6 +3,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod browser;
+mod close;
 mod protocol;
 mod rules;
 mod selftest;
@@ -18,6 +19,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 use tauri::http::{header, Request, Response, StatusCode};
+use tauri::menu::{Menu, MenuItem};
 use tauri::webview::DownloadEvent;
 use tauri::{AppHandle, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
@@ -30,6 +32,8 @@ font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; f
 /// The connection to the backend was made and the request lost after it (not a restart): the request may have arrived.
 const REQUEST_LOST: &str = r#"{"code":"desktop.requestLost","params":{},"error":"Die Anfrage ist verloren gegangen; ob sie angekommen ist, ist unklar."}"#;
 const RESTARTING: &str = r#"{"code":"desktop.restarting","params":{},"error":"Dispofold startet neu."}"#;
+/// The menu item that ends the program on macOS.
+const MENU_QUIT: &str = "quit";
 const QUIT_GRACE: Duration = Duration::from_secs(30);
 
 /// What the window can do right now.
@@ -53,6 +57,7 @@ struct Core {
     /// Identity challenge: no redirects, no session header.
     direct: reqwest::Client,
     quitting: AtomicBool,
+    closing: Mutex<close::Closing>,
     warned_network: AtomicBool,
     downloads: PathBuf,
     selftest: Option<Arc<selftest::SelfTest>>,
@@ -94,6 +99,7 @@ impl Core {
                 .build()
                 .expect("http client"),
             quitting: AtomicBool::new(false),
+            closing: Mutex::default(),
             warned_network: AtomicBool::new(false),
             downloads,
             selftest,
@@ -118,7 +124,46 @@ impl Core {
         self.app.get().expect("app handle set in setup")
     }
 
-    /// Window closed or quit requested: ask the launcher to stop, give it time, then end anyway.
+    /// The user closes the window: the page is asked first (close.rs); one that does not react closes as well. The small
+    /// window of the browser front end has nothing to lose.
+    fn request_close(self: &Arc<Self>) {
+        if self.quitting.load(Ordering::SeqCst) {
+            return;
+        }
+        let Some(w) = self.app().get_webview_window("main").filter(|_| self.browser.get().is_none()) else {
+            return self.begin_quit();
+        };
+        let id = self.closing.lock().unwrap().request();
+        if w.eval(close::script(id)).is_err() {
+            return self.begin_quit();
+        }
+        let core = self.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(close::REACTION);
+            if core.closing.lock().unwrap().unheard(id) {
+                eprintln!("[window] the page did not react to closing the window");
+                core.begin_quit();
+            }
+        });
+    }
+
+    /// The page's answer to a close request (POST /__shell/close-answer).
+    fn close_answer(self: &Arc<Self>, body: &[u8]) {
+        let v: serde_json::Value = serde_json::from_slice(body).unwrap_or_default();
+        let answer = v["answer"].as_str().unwrap_or("");
+        if self.closing.lock().unwrap().answer(v["id"].as_u64().unwrap_or(0), answer) {
+            self.begin_quit();
+        } else if answer == "asking" {
+            // closed from the taskbar or the Dock: the question must be seen
+            if let Some(w) = self.app().get_webview_window("main") {
+                let _ = w.unminimize();
+                let _ = w.show();
+                let _ = w.set_focus();
+            }
+        }
+    }
+
+    /// The program ends (the window closed after its question, or the shell's own "Beenden"): ask the launcher to stop, give it time, then end anyway.
     fn begin_quit(self: &Arc<Self>) {
         if self.quitting.swap(true, Ordering::SeqCst) {
             return;
@@ -426,6 +471,10 @@ async fn shell_request(core: &Arc<Core>, via: Via, method: &tauri::http::Method,
             core.begin_quit();
             respond(StatusCode::OK, "application/json", "{}")
         }
+        ("POST", "close-answer") if via == Via::Scheme => {
+            core.close_answer(body);
+            respond(StatusCode::OK, "application/json", "{}")
+        }
         ("POST", "unlock") => {
             let v: serde_json::Value = serde_json::from_slice(body).unwrap_or_default();
             let Some(password) = v["password"].as_str() else {
@@ -462,7 +511,7 @@ async fn shell_request(core: &Arc<Core>, via: Via, method: &tauri::http::Method,
         // the folder dialog for plugins (docs/plugins.md): the shell itself allows the picked folder in the backend,
         // with a header the page cannot send (rules::forward_request_header)
         ("POST", "pick-folder") => pick_folder(core).await,
-        ("GET", "selftest/begin") | ("GET", "selftest/restore-file") | ("POST", "selftest/report") | ("POST", "selftest/keep-backup") | ("POST", "selftest/abort") if via == Via::Scheme => match &core.selftest {
+        ("GET", "selftest/begin") | ("GET", "selftest/restore-file") | ("POST", "selftest/report") | ("POST", "selftest/keep-backup") | ("POST", "selftest/close") | ("POST", "selftest/abort") if via == Via::Scheme => match &core.selftest {
             Some(st) => st.handle(core.app(), name, body),
             None => respond(StatusCode::NOT_FOUND, "text/plain", "nicht gefunden"),
         },
@@ -892,6 +941,17 @@ fn missing_gl_libraries(names: Vec<&'static str>) -> Vec<&'static str> {
         .collect()
 }
 
+/// macOS: Tauri's default menu with an own item for Cmd+Q. The predefined one (the last of the first menu) sends
+/// terminate:, which ends the program without an event that could ask first (tao has no applicationShouldTerminate:).
+fn mac_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    let menu = Menu::default(app)?;
+    if let Some(program) = menu.items()?.first().and_then(|m| m.as_submenu()) {
+        program.remove_at(program.items()?.len() - 1)?;
+        program.append(&MenuItem::with_id(app, MENU_QUIT, "Dispofold beenden", true, Some("Cmd+Q"))?)?;
+    }
+    Ok(menu)
+}
+
 fn main() {
     if !cfg!(debug_assertions) {
         // before WebKit starts; the launcher and the backend inherit the cleaned environment
@@ -1008,6 +1068,14 @@ fn main() {
             }
         }).build());
     }
+    if cfg!(target_os = "macos") {
+        let c_menu = core.clone();
+        builder = builder.menu(mac_menu).on_menu_event(move |_app, ev| {
+            if ev.id() == MENU_QUIT {
+                c_menu.request_close();
+            }
+        });
+    }
     let c_scheme = core.clone();
     let c_setup = core.clone();
     let c_run = core.clone();
@@ -1112,7 +1180,7 @@ fn main() {
     app.run(move |_app, ev| match ev {
         RunEvent::WindowEvent { label, event: WindowEvent::CloseRequested { api, .. }, .. } if label == "main" => {
             api.prevent_close();
-            c_run.begin_quit();
+            c_run.request_close();
         }
         RunEvent::ExitRequested { code: None, api, .. } => {
             api.prevent_exit();
@@ -1511,6 +1579,10 @@ mod tests {
         assert_eq!(r.status(), 403);
         // window-only endpoints are not reachable through the listener
         let r = run(browser_request("POST", "/__shell/quit", &[("Host", host), ("Cookie", &cookie)], ""));
+        assert_eq!(r.status(), 405);
+        let id = core.closing.lock().unwrap().request();
+        let body = format!(r#"{{"id":{id},"answer":"close"}}"#);
+        let r = run(browser_request("POST", "/__shell/close-answer", &[("Host", host), ("Cookie", &cookie)], &body));
         assert_eq!(r.status(), 405);
         assert!(!core.quitting.load(Ordering::SeqCst));
     }

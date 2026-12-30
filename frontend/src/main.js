@@ -396,6 +396,8 @@ async function start() {
     else history.replaceState(null, '', currentHash || '#/');
   });
   window.addEventListener('beforeunload', (e) => { if (ctx.isDirty?.()) e.preventDefault(); });
+  // closing the program window causes no beforeunload: the shell asks here (desktop-shell/src/close.rs)
+  window.__dispofoldClose = mayLeave;
   // narrow windows: the menu is folded away behind a button and folds again after a choice; wide windows: the button
   // narrows the menu to a bar and back, and the choice is remembered
   const navToggle = document.getElementById('nav-toggle');

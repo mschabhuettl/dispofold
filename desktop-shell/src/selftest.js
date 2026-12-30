@@ -140,6 +140,39 @@
         if (!document.getElementById('user-name')) throw new Error('the interface is gone after Abbrechen');
         return { detail: `asked: ${text}, still open after Abbrechen` };
       })) &&
+      (await step('window close', async () => {
+        // the X of the window (its own close request, sent by the shell) with input that is not saved, on Regeln
+        const open = () => document.querySelector('dialog.question[open]');
+        const until = async (what, check) => {
+          for (let i = 0; i < 40 && !check(); i++) await sleep(250);
+          if (!check()) throw new Error(what);
+        };
+        const answer = async (button) => {
+          open().querySelector(button).click();
+          await until('the question stays open after its answer', () => !open());
+        };
+        location.hash = '#/regeln';
+        const field = () => document.querySelector('#main input[name="nightDistribution"]:not(:checked)');
+        await until('the page Regeln did not load', field);
+        field().click();
+        const sent = await fetch('/__shell/selftest/close', { method: 'POST' });
+        if (!sent.ok || (await sent.json()).sent !== true) throw new Error('no close request');
+        await until('closing the window did not ask', open);
+        const text = open().querySelector('p').textContent;
+        // longer than a page may take to react (close.rs): the window does not close under its question
+        await sleep(6000);
+        if (!open()) throw new Error('the question did not stay open');
+        await answer('.btn-secondary');
+        await sleep(1000);
+        await api('GET', '/api/me');
+        if (!field()) throw new Error('the page is gone after Abbrechen');
+        // leave the page with OK: the next steps start without unsaved input
+        location.hash = '#/plan';
+        await until('leaving the page did not ask', open);
+        await answer('.btn-primary');
+        await until('the page Regeln stays after OK', () => !field());
+        return { detail: `asked: ${text}, still open after Abbrechen` };
+      })) &&
       // the data of an earlier run (DISPOFOLD_SELFTEST_OPEN_EXISTING): the plan is as that run left it
       (!begin.existing || (await step('data of the older version', async () => {
         const now = await api('GET', `/api/plans/${MONTH}`);
