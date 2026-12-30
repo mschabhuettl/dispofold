@@ -119,3 +119,21 @@ export function saveBlob(blob, filename, { doc = globalThis.document, urls = glo
   a.remove();
   later(() => urls.revokeObjectURL(url));
 }
+
+/** The program window did not save a file. */
+export class DownloadError extends Error {}
+export const downloadFailedText = ({ name, folder } = {}) => t('desktop.download.failed', { name: name ?? '', folder: folder ?? '' });
+
+/**
+ * Only in the program window, called right before saveBlob: resolves once the shell says that the file is saved, throws
+ * a DownloadError when saving failed or the shell says nothing (a download the window blocks causes no event).
+ */
+export function downloadSaved({ target = globalThis.window, wait = 60000 } = {}) {
+  return new Promise((resolve, reject) => {
+    const heard = new AbortController();
+    const on = (type, fn) => target.addEventListener(type, (e) => { heard.abort(); clearTimeout(timer); fn(e.detail ?? {}); }, { signal: heard.signal });
+    const timer = setTimeout(() => { heard.abort(); reject(new DownloadError(t('desktop.download.unknown'))); }, wait);
+    on('dispofold-download', resolve);
+    on('dispofold-download-failed', (detail) => reject(new DownloadError(downloadFailedText(detail))));
+  });
+}

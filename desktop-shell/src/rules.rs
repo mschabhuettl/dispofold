@@ -86,6 +86,15 @@ pub fn download_name(suggested: Option<&Path>) -> String {
     }
 }
 
+/// The script that tells the page how a download ended: `dispofold-download` or `dispofold-download-failed`, an event of
+/// its own, as an older page takes every `dispofold-download` for a saved file. `file`: where it went or should have gone.
+pub fn download_event(success: bool, file: Option<&Path>, folder: &Path) -> String {
+    let folder = folder.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let detail = serde_json::json!({ "name": download_name(file), "folder": folder });
+    let event = if success { "dispofold-download" } else { "dispofold-download-failed" };
+    format!("window.dispatchEvent(new CustomEvent('{event}', {{ detail: {detail} }}))")
+}
+
 /// First free path in dir for name: "name.ext", then "name (2).ext", "name (3).ext", ...
 pub fn unique_path(dir: &Path, name: &str, exists: impl Fn(&Path) -> bool) -> PathBuf {
     let first = dir.join(name);
@@ -172,6 +181,18 @@ mod tests {
 
     fn u(s: &str) -> Url {
         Url::parse(s).unwrap()
+    }
+
+    #[test]
+    fn a_failed_download_has_an_event_of_its_own_with_the_name_the_file_should_have_had() {
+        let folder = Path::new("/home/x/Downloads");
+        let file = folder.join("plan \"a\" (2).json");
+        let saved = download_event(true, Some(&folder.join("plan.json")), folder);
+        assert_eq!(saved, r#"window.dispatchEvent(new CustomEvent('dispofold-download', { detail: {"folder":"Downloads","name":"plan.json"} }))"#);
+        let failed = download_event(false, Some(&file), folder);
+        assert_eq!(failed, r#"window.dispatchEvent(new CustomEvent('dispofold-download-failed', { detail: {"folder":"Downloads","name":"plan _a_ (2).json"} }))"#);
+        // failed before it was given a place
+        assert!(download_event(false, None, folder).contains(r#""name":"download""#));
     }
 
     #[test]

@@ -15,7 +15,7 @@ ist es das Programm am eigenen Rechner.
   Benutzername und Passwort an; oben rechts stehen der Benutzername, die Rolle und **Abmelden**. Mehrere Personen
   können zugleich planen; daneben gibt es die Rolle „nur lesen“.
 - **Programm am eigenen Rechner (Desktop):** Dispofold läuft auf einem einzelnen Rechner unter Windows, macOS (Mac
-  mit M-Prozessor) oder Linux (auch auf ARM-Rechnern), ohne Server. Man startet es wie jedes Programm und gibt
+  mit M-Prozessor, ab macOS 12.3) oder Linux (auch auf ARM-Rechnern), ohne Server. Man startet es wie jedes Programm und gibt
   nur das Passwort für die Daten ein; oben rechts stehen „lokal“ und **Beenden**. Die Daten liegen verschlüsselt
   auf diesem Rechner. Die Programme sind nicht signiert: Beim ersten Start warnt das System. Unter macOS dann die
   Meldung mit **Fertig** schließen, **Systemeinstellungen**, **Datenschutz & Sicherheit**, unten **Dennoch öffnen**
@@ -60,7 +60,9 @@ In beiden Formen ist diese Anleitung eingebaut und geht ohne Internet: über das
 2. **Jeder weitere Start:** Dispofold fragt nach dem Passwort (auch hier mit **Passwort anzeigen**). Bei einem falschen Passwort meldet es „Das Passwort
    ist falsch.“ Ein Benutzername und eine Rolle gibt es nicht; am eigenen Rechner hat man immer die Rolle
    Planung, oben rechts steht „lokal“.
-3. **Beenden** oben rechts (nach einer Rückfrage) oder das Schließen des Fensters beendet das Programm.
+3. **Beenden** oben rechts (nach einer Rückfrage) oder das Schließen des Fensters beendet das Programm. Beim
+   Schließen des Fensters fragt Dispofold nach, wenn auf den Seiten Regeln, Eingaben oder Bereiche aller Personen etwas
+   noch nicht gespeichert ist oder gerade eine Sicherung oder ein Wiederherstellen läuft.
 
 Dispofold erscheint in einem eigenen Fenster. Nur unter Linux auf einem Rechner ohne Grafikbeschleunigung öffnet
 sich die Oberfläche im Standardbrowser, weil das Fenster dort zu langsam wäre; ein kleines Fenster „Dispofold läuft“

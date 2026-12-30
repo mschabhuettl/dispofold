@@ -4,7 +4,7 @@ import { datasetCache as createDatasetCache } from './lib/dataset-cache.js';
 import { withEffectiveRestrictions } from './lib/area-states.js';
 import { addMonths, monthLabel } from './lib/dates.js';
 import { installAndRestart, mayInstall, programStillRuns, quitHasEnded, frontEndMode, showPage } from './lib/desktop.js';
-import { ask, guarded, h, toast } from './lib/dom.js';
+import { ask, downloadFailedText, guarded, h, toast } from './lib/dom.js';
 import { EXTRA_PAGES, guideHref, SECTIONS } from './lib/guide.js';
 import { logOut } from './lib/logout.js';
 import { dismissMenuNotice, menuNotice } from './lib/menu-notice.js';
@@ -116,6 +116,7 @@ window.addEventListener('dispofold-download', (e) => {
   const { name, folder } = e.detail ?? {};
   if (name) toast(t('desktop.download.saved', { name, folder: folder ?? '' }));
 });
+window.addEventListener('dispofold-download-failed', (e) => toast(downloadFailedText(e.detail), true));
 const main = document.getElementById('main');
 const monthInput = document.getElementById('month');
 let cleanup = null;
@@ -351,6 +352,12 @@ async function start() {
   if (desktop) {
     frontEnd = await frontEndMode();
     ctx.frontEnd = frontEnd;
+    if (!guide.opensOutside(ctx)) {
+      // the program window opens no outside page: the address to copy instead of a link that does nothing
+      const source = document.querySelector('.sidebar a.source-link[target="_blank"]');
+      source.replaceWith(h('p.source-link.muted', { style: { margin: '1.5rem .5rem 0', padding: '.5rem .8rem', fontSize: '.85rem', overflowWrap: 'anywhere' } },
+        `${source.textContent}: `, h('code', {}, source.href)));
+    }
     const quitButton = document.getElementById('quit');
     quitButton.hidden = false;
     quitButton.addEventListener('click', quit);
@@ -396,6 +403,8 @@ async function start() {
     else history.replaceState(null, '', currentHash || '#/');
   });
   window.addEventListener('beforeunload', (e) => { if (ctx.isDirty?.()) e.preventDefault(); });
+  // closing the program window causes no beforeunload: the shell asks here (desktop-shell/src/close.rs)
+  window.__dispofoldClose = mayLeave;
   // narrow windows: the menu is folded away behind a button and folds again after a choice; wide windows: the button
   // narrows the menu to a bar and back, and the choice is remembered
   const navToggle = document.getElementById('nav-toggle');

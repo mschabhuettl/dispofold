@@ -157,6 +157,20 @@ test('saveBlob clicks a temporary download link and revokes the object URL', asy
   assert.deepEqual(log, ['create a', 'append', 'click blob:1 plan.json', 'remove', 'revoke blob:1']);
 });
 
+test('in the program window a download counts only once the shell has said that the file is saved', async () => {
+  const { DownloadError, downloadSaved } = await import('../src/lib/dom.js');
+  const event = (type, detail) => Object.assign(new Event(type), { detail });
+  const target = new EventTarget();
+  const saved = downloadSaved({ target });
+  target.dispatchEvent(event('dispofold-download', { name: 'a.dfsicherung', folder: 'Downloads' }));
+  await saved;
+  const failed = downloadSaved({ target });
+  target.dispatchEvent(event('dispofold-download-failed', { name: 'a.dfsicherung', folder: 'Downloads' }));
+  await assert.rejects(failed, (e) => e instanceof DownloadError && e.message.startsWith('Nicht gespeichert: a.dfsicherung'));
+  // a download the window blocks causes no event at all
+  await assert.rejects(downloadSaved({ target, wait: 5 }), (e) => e instanceof DownloadError && /unklar/.test(e.message));
+});
+
 test('a short plain text error reason is shown, an HTML page is not', async () => {
   const api = createApi({ fetchImpl: fakeFetch(400, 'Das Paket ist nicht signiert.') });
   await assert.rejects(api.desktopInstall(), (e) => e.status === 400 && e.message === 'Das Paket ist nicht signiert.');

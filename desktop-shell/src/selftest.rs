@@ -1,6 +1,6 @@
 //! `--selftest <result.json> --data <empty folder>`: runs the real chain (launcher, backend, window) and drives the
-//! page through the scheme: open the app, answer the update question with "Nein", see that Beenden asks first, load
-//! demo data, plan 2027-01, export JSON through the download path, quit through the interface. Writes `{ok, steps, plan}` and ends with 0 only if every step passed.
+//! page through the scheme: open the app, answer the update question with "Nein", see that Beenden asks first and
+//! closing the window asks while input is not saved, load demo data, plan 2027-01, export JSON through the download path, quit through the interface. Writes `{ok, steps, plan}` and ends with 0 only if every step passed.
 //! With DISPOFOLD_SELFTEST_OPEN_EXISTING the data folder is the one an earlier run left: the update path of old data.
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -10,19 +10,19 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::http::{Response, StatusCode};
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 
 /// Steps that must all be present and passed.
-const REQUIRED: [&str; 12] =
-    ["password requested", "backend verified", "open app", "update question", "edition", "question", "demo data", "solve",
+const REQUIRED: [&str; 14] =
+    ["password requested", "backend verified", "open app", "update question", "edition", "question", "native functions", "window close", "demo data", "solve",
         "export", "backup and restore", "quit", "launcher exit"];
 /// The run into a fresh data folder (DISPOFOLD_SELFTEST_RESTORE names the backup of an earlier run): no demo data,
 /// no planning, the backup is restored instead.
-const REQUIRED_RESTORE: [&str; 9] = ["password requested", "backend verified", "open app", "update question", "edition",
-    "question", "restore into a fresh folder", "quit", "launcher exit"];
+const REQUIRED_RESTORE: [&str; 11] = ["password requested", "backend verified", "open app", "update question", "edition",
+    "question", "native functions", "window close", "restore into a fresh folder", "quit", "launcher exit"];
 /// The run on the data folder of an earlier run (OPEN_EXISTING): its plan instead of the demo data.
-const REQUIRED_EXISTING: [&str; 13] = ["password requested", "backend verified", "copy before the update", "open app",
-    "update question", "edition", "question", "data of the older version", "solve", "export", "backup and restore", "quit", "launcher exit"];
+const REQUIRED_EXISTING: [&str; 15] = ["password requested", "backend verified", "copy before the update", "open app",
+    "update question", "edition", "question", "native functions", "window close", "data of the older version", "solve", "export", "backup and restore", "quit", "launcher exit"];
 /// Names the backup of an earlier run, restored into a fresh data folder.
 const RESTORE: &str = "DISPOFOLD_SELFTEST_RESTORE";
 /// Names the result.json of an earlier run, whose data folder is opened (by a newer build, as after an update).
@@ -249,6 +249,7 @@ impl SelfTest {
                     "restore": matches!(self.start, Start::Restore(_)),
                     "existing": existing,
                     "answered": answered,
+                    "os": std::env::consts::OS,
                 })
                 .to_string())
             }
@@ -258,6 +259,11 @@ impl SelfTest {
                 let saved = std::fs::create_dir_all(&self.downloads)
                     .and_then(|_| std::fs::write(self.downloads.join("selftest.dfsicherung"), body));
                 ok(json!({ "kept": saved.is_ok() }).to_string())
+            }
+            "selftest/close" => {
+                // as the user's X does: the window's own close request
+                let sent = app.get_webview_window("main").is_some_and(|w| w.close().is_ok());
+                ok(json!({ "sent": sent }).to_string())
             }
             "selftest/restore-file" => match &self.start {
                 Start::Restore(b) => Response::builder().status(StatusCode::OK).header("content-type", "application/octet-stream").body(b.clone()).unwrap(),
@@ -400,9 +406,11 @@ mod tests {
         assert!(!verdict(&without_edition, &REQUIRED));
         // that the page asks before something is lost, in the real window
         for required in [&REQUIRED[..], &REQUIRED_RESTORE, &REQUIRED_EXISTING] {
-            let silent: Vec<Step> = required.iter().filter(|n| **n != "question").map(|n| s(n, true)).collect();
-            assert_eq!(silent.len(), required.len() - 1);
-            assert!(!verdict(&silent, required));
+            for asked in ["question", "native functions", "window close"] {
+                let silent: Vec<Step> = required.iter().filter(|n| **n != asked).map(|n| s(n, true)).collect();
+                assert_eq!(silent.len(), required.len() - 1);
+                assert!(!verdict(&silent, required), "{asked}");
+            }
         }
         // the backup and restore on the finished package (#87) is a required step as well
         let without_backup: Vec<Step> = all.iter().filter(|x| x.name != "backup and restore").cloned().collect();

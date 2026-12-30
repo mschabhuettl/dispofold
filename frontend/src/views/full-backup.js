@@ -4,7 +4,7 @@
 // thing at a time: while one runs the buttons wait. Progress is the time running, never a percentage (no step of the
 // server is known in advance). Planners only (the route); docs/api.md, "Vollsicherung".
 import { ApiError } from '../lib/api.js';
-import { h, saveBlob } from '../lib/dom.js';
+import { DownloadError, downloadSaved, h, saveBlob } from '../lib/dom.js';
 import { MAX_FILE, MIN_PASSWORD, createdText, duration, isPackageCopy, passwordProblem, restoreOutcome, sizeText, tableRows, tooLong } from '../lib/full-backup.js';
 import { t } from '../lib/texts.js';
 
@@ -26,6 +26,7 @@ export async function render(root, ctx) {
   ctx.isDirty = () => running && t('fullBackup.leaveRunning');
   // a backup of the data as they are was downloaded on this page (needed before a restore on a server): creating is
   // downloading, the file is the answer, so this is set once all of it has arrived and is handed to the browser to save
+  // (in the program window once it is saved)
   let savedHere = false;
   // the store package (GET /api/desktop/info, edition store): its data folder and a backup before uninstalling; that
   // Windows deletes the folder only for the package's own copy (not the real folder of variant U nor one given with --data)
@@ -83,7 +84,9 @@ export async function render(root, ctx) {
     }
     const done = await run(createStatus, (seconds) => t('fullBackup.create.running', { seconds }), async (started) => {
       const file = await api.createBackup(pw.value);
+      const saved = desktop && ctx.frontEnd === 'window' ? downloadSaved() : null;
       saveBlob(file.blob, file.filename);
+      await saved;
       return { ...file, millis: Date.now() - started };
     });
     if (!done) {
@@ -247,7 +250,7 @@ function errorBox(e) {
   const grant = e.code === 'backup.noCreateRight' ? e.params?.grant : null;
   // the GRANT below, to copy, instead of inside the sentence
   // not an answer of the server (the chosen file gone or changed before it was read, a download broken off): what to do
-  const text = grant ? t('fullBackup.grant.reason') : e instanceof ApiError ? e.message : t('fullBackup.failed');
+  const text = grant ? t('fullBackup.grant.reason') : e instanceof ApiError || e instanceof DownloadError ? e.message : t('fullBackup.failed');
   const box = h('div.alert.alert-error', { role: 'alert' }, h('p', {}, text));
   if (grant) {
     const code = h('pre.backup-grant', { id: 'backup-grant' }, grant);

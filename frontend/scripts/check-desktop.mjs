@@ -77,6 +77,12 @@ try {
   const toast = await page.locator('#toast:not([hidden])').textContent();
   check('download toast', toast === 'Gespeichert: dienstplan-2027-01.json im Ordner Downloads', toast);
 
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('dispofold-download-failed',
+    { detail: { name: 'dienstplan-2027-01.json', folder: 'Downloads' } })));
+  const lostFile = await page.locator('#toast.error:not([hidden]) span').innerText({ timeout: 2000 }).catch(() => 'no message');
+  check('a failed download: an error that stays', lostFile.startsWith('Nicht gespeichert: dienstplan-2027-01.json'), lostFile);
+  await page.locator('#toast .toast-close').click(); // the next check waits for a message of its own
+
   // 3. update from a file that is not a bundle: German error from the code
   const bad = join(tmpdir(), `dispofold-bad-${process.pid}.zip`);
   writeFileSync(bad, 'not a zip');
@@ -148,6 +154,43 @@ try {
       && await held.getByText('Dispofold wird beendet').count() === 0, await held.evaluate(() => document.activeElement.outerHTML.slice(0, 80)));
   }
   check('the browser asked nothing itself', waiting.length === 3 && waiting.every((d) => d.message() === 'Dispofold beenden?'));
+
+  // closing the program window: the shell calls window.__dispofoldClose (desktop-shell/src/close.rs). Nothing to lose: true
+  // at once; input not saved or a running backup: the question of leaving the page, one for two clicks on the X
+  const closing = () => held.evaluate(() => {
+    const may = window.__dispofoldClose();
+    if (may === true) return 'closes at once';
+    window.closeAnswers = [];
+    for (const answer of [may, window.__dispofoldClose()]) answer.then((yes) => window.closeAnswers.push(yes));
+    return 'asks';
+  });
+  const answers = () => held.evaluate(() => window.closeAnswers.join());
+  check('closing the window with nothing to lose: no question', await closing() === 'closes at once' && await asks.count() === 0);
+  await held.goto(`${base}/#/regeln`);
+  await held.locator('input[name="nightDistribution"]:not(:checked)').first().check();
+  for (const [name, answer] of [['Abbrechen', 'false,false'], ['OK', 'true,true']]) {
+    const asked = await closing();
+    const text = await asks.locator('p').innerText();
+    check(`closing the window with input not saved (${name}): one question`, asked === 'asks' && await asks.count() === 1
+      && text === 'Es gibt ungespeicherte Änderungen. Trotzdem verlassen?', text);
+    await asks.getByRole('button', { name }).click();
+    await asks.waitFor({ state: 'detached' });
+    check(`closing the window, ${name}: the shell is told`, await answers() === answer, await answers());
+  }
+  await held.evaluate(() => { location.hash = '#/plan'; });
+  await asks.getByRole('button', { name: 'OK' }).click();
+  let finishBackup;
+  await held.route('**/api/backup', (r) => { finishBackup = () => r.abort(); });
+  await held.goto(`${base}/#/fachleute/sicherung`);
+  await held.fill('#backup-password', 'zwölf Zeichen!');
+  await held.fill('#backup-password-repeat', 'zwölf Zeichen!');
+  await held.click('#backup-create');
+  await held.locator('.backup-running').waitFor();
+  check('closing the window while a backup runs asks', await closing() === 'asks', await asks.locator('p').innerText());
+  await asks.getByRole('button', { name: 'Abbrechen' }).click();
+  finishBackup();
+  await held.locator('#backup-create-status .alert-error').waitFor();
+  check('closing the window once the backup has ended: no question', await closing() === 'closes at once');
 
   // 5. quit: closing state, no restart page
   await page.click('#quit');
@@ -269,15 +312,22 @@ try {
     for (const [path, target] of Object.entries(SECTIONS)) {
       await g.goto(`${guideBase}/#/${path}`);
       await opened();
+      const dead = await g.evaluate(() => [...document.querySelectorAll('a[target="_blank"]')].map((a) => a.textContent.trim()));
       const intro = g.locator('#main h1 + p.page-intro a');
       const href = await intro.getAttribute('href');
       await intro.click();
+      if (mode === 'window' && dead.length) check(`window: no link to an outside page on ${path}`, false, dead.join(', '));
       const [page, anchor] = target.split('#');
       const landed = await g.waitForFunction(([p, a]) => document.querySelector('#main .guide')
         && (a ? document.getElementById(a) : document.querySelector('#main h1'))
         && location.hash.startsWith(`#/anleitung/${p}`), [page, anchor], { timeout: 10000 }).then(() => true, () => false);
       check(`${mode}: ${path} intro leads to ${target}`, landed && href === guideHref(true, target), href);
     }
+    // the window opens no outside page: a link to one would do nothing when clicked
+    const dead = await g.evaluate(() => [...document.querySelectorAll('a[target="_blank"]')].map((a) => a.textContent.trim()));
+    const source = await g.locator('.sidebar .source-link').first().innerText();
+    check(`${mode}: the source code ${mode === 'browser' ? 'as a link' : 'as an address to copy, no link that does nothing'}`, mode === 'browser'
+      ? dead.includes('Quellcode (AGPL-3.0)') : dead.length === 0 && source.includes('https://github.com/mschabhuettl/dispofold'), `${source} | ${dead.join(', ')}`);
     check(`${mode}: no request leaves the program`, outside.length === 0, outside.join(', '));
     if (mode === 'window') {
       await g.route('**/anleitung/index.html', (r) => r.fulfill({ status: 404, body: 'not found' }));
