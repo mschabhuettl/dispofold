@@ -66,7 +66,8 @@ lassen sie sich nicht ändern; die nächste Übernahme schreibt sie neu.
 ![Das Formular einer Person mit Einschränkungen und einer Familienregel](../screenshots/person-bearbeiten.png)
 
 Unter **Person bearbeiten** steht alles zu einer Person in einem Formular. Geändert wird erst mit **Speichern**;
-**Abbrechen** stellt die gespeicherten Werte wieder her. Die Felder:
+**Abbrechen** stellt die gespeicherten Werte wieder her. Wer mit einer nicht gespeicherten Änderung die Seite oder den
+Monat wechselt, wird ab 0.77.0 gefragt („Es gibt ungespeicherte Änderungen. Trotzdem verlassen?“). Die Felder:
 
 | Feld | Bedeutung | Wann ändern |
 |---|---|---|
