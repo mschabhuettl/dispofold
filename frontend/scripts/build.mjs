@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { Marked } from 'marked';
 import { CHANGELOG_FILE, PAGES, SITE, guideFile, slug } from '../src/lib/guide.js';
 import { renderChangelog } from './changelog.mjs';
+import { lookbehinds, oldSafari } from './bryntum-source.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -90,7 +91,7 @@ const main = await build({
   target: 'es2022',
   chunkNames: 'chunks/[name]-[hash]',
   logLevel: 'warning',
-  plugins: [pluginModule],
+  plugins: [pluginModule, oldSafari],
 });
 // The login page is public: one file without shared chunks, so the server only has to expose js/login-*.js.
 const login = await build({
@@ -104,6 +105,13 @@ const login = await build({
   target: 'es2022',
   logLevel: 'warning',
 });
+// a lookbehind stops the whole script in Safari before 16.4; the program runs from 15.4 on (macOS 12.3)
+for (const { metafile } of [main, login]) {
+  for (const file of Object.keys(metafile.outputs)) {
+    const [found] = lookbehinds(readFileSync(file, 'utf8'));
+    if (found) throw new Error(`${file} has a regular expression Safari before 16.4 cannot read: ${found}`);
+  }
+}
 // theme.js is a plain script copied from public/: give it the same kind of name (8 characters A-Z, 2-7)
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const digest = createHash('sha256').update(readFileSync(join(dist, 'theme.js'))).digest();
