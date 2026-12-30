@@ -13,7 +13,7 @@
 #   DISPOFOLD_E2E_DEB=<deb> use this built deb for part 1 instead of building one (faster when iterating)
 #   TMPDIR                 where the work folder goes; building the deb needs several GB (Rust release build), so
 #                          point it at a disk, not a small tmpfs (e.g. TMPDIR=/var/tmp)
-# Needs: JDK 21, curl, jq, zip, unzip, rsync, a built frontend (frontend/dist); a missing one fails the run.
+# Needs: JDK 21, curl, jq, zip, unzip, rsync, on Linux python3 and fusermount3 (package fuse3), a built frontend (frontend/dist); a missing one fails the run.
 # Builds the desktop app three times (0.9.0, 0.9.1 and a 0.9.2 with a broken config value) in a private copy of
 # the repository. The release key is never used: every run makes a throwaway Ed25519 key pair and builds the
 # test program with its public key (Maven property dispofold.update.public-key).
@@ -128,6 +128,15 @@ check "bundle signed with another key fails verify-bundle.sh" sh -c "! LAUNCHER_
 cp "$WORK/later/dispofold-0.9.2-update.zip" "$WORK/tampered.zip"
 mkdir "$WORK/t" && (cd "$WORK/t" && unzip -q ../tampered.zip app/quarkus-run.jar && echo x >> app/quarkus-run.jar \
   && zip -q ../tampered.zip app/quarkus-run.jar)
+
+echo "== a data folder on a file system that cannot lock"
+if [ "$(uname -s)" = Linux ]; then
+  mkdir "$WORK/locks"
+  "$ROOT/backend/src/test/desktop/no-lock.py" java "$WORK/launcher.jar" "$WORK/program" "$WORK/locks" >"$WORK/no-lock.log" 2>&1 \
+    && code=0 || code=$?
+  sed 's/^/      /' "$WORK/no-lock.log"
+  check "refused with desktop.lock.unsupported and exit 2, a folder of the disk taken" test "$code" = 0
+fi
 
 BASE="$WORK/base"
 DRIVER="$ROOT/backend/src/test/desktop/ShellDriver.java"

@@ -498,10 +498,11 @@ also nur mit einem neuen Installer.
   Demodaten prüft der Lauf, dass der Plan die Bewertung aus dem früheren Ergebnis hat, die Frage nach der Update-Suche nicht noch einmal kommt und
   die automatische Kopie `daten/sicherungen/vor-<Version>-*` genau dann entsteht, wenn eine andere Version die Daten zuletzt gestartet hat; danach
   plant, exportiert und sichert er wie sonst. Das neue Ergebnis gehört in einen anderen Ordner. Teil 2 prüft, was der
-  Selbsttest nicht abdeckt (Updates, manipulierte Datei, Rollback, falsches Passwort, Passwortwechsel, abgelehnte Host-, Origin- und Session-Header); dort spielt
+  Selbsttest nicht abdeckt (Updates, manipulierte Datei, Rollback, falsches Passwort, Passwortwechsel, abgelehnte Host-, Origin- und Session-Header, unter Linux ein
+  Datenordner auf einem echten Dateisystem ohne Sperren: `backend/src/test/desktop/no-lock.py` hängt es ohne Root-Rechte über FUSE ein); dort spielt
   `backend/src/test/desktop/ShellDriver.java` das Fenster über das Zeilenprotokoll. Das deb zu bauen braucht
   mehrere GB: `TMPDIR` auf eine Platte legen; `DISPOFOLD_E2E_DEB=<deb>` nimmt ein fertiges deb.
   Es erzeugt bei jedem Lauf ein Wegwerf-Schlüsselpaar und baut die Testversionen mit dessen öffentlichem
   Schlüssel; der Release-Schlüssel wird nicht gebraucht. Es braucht `java`, `jq`, `zip`, `unzip`, `curl`,
-  `rsync` und ein gebautes `frontend/dist`. Fehlt etwas, schlägt es fehl. Mit `KEEP=1` bleibt der
+  `rsync`, unter Linux `python3` und `fusermount3` (Paket `fuse3`), und ein gebautes `frontend/dist`. Fehlt etwas, schlägt es fehl. Mit `KEEP=1` bleibt der
   Arbeitsordner erhalten.
