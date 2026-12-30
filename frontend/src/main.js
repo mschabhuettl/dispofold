@@ -4,7 +4,7 @@ import { datasetCache as createDatasetCache } from './lib/dataset-cache.js';
 import { withEffectiveRestrictions } from './lib/area-states.js';
 import { addMonths, monthLabel } from './lib/dates.js';
 import { installAndRestart, mayInstall, programStillRuns, quitHasEnded, frontEndMode, showPage } from './lib/desktop.js';
-import { ask, guarded, h, toast } from './lib/dom.js';
+import { ask, downloadFailedText, guarded, h, toast } from './lib/dom.js';
 import { EXTRA_PAGES, guideHref, SECTIONS } from './lib/guide.js';
 import { logOut } from './lib/logout.js';
 import { dismissMenuNotice, menuNotice } from './lib/menu-notice.js';
@@ -116,6 +116,7 @@ window.addEventListener('dispofold-download', (e) => {
   const { name, folder } = e.detail ?? {};
   if (name) toast(t('desktop.download.saved', { name, folder: folder ?? '' }));
 });
+window.addEventListener('dispofold-download-failed', (e) => toast(downloadFailedText(e.detail), true));
 const main = document.getElementById('main');
 const monthInput = document.getElementById('month');
 let cleanup = null;

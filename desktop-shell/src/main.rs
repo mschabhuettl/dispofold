@@ -1142,16 +1142,13 @@ fn main() {
                     }
                     DownloadEvent::Finished { url, path, success } => {
                         let chosen = pending.lock().unwrap().get_mut(url.as_str()).and_then(|q| q.pop_front());
-                        if let (true, Some(p)) = (success, path.or(chosen)) {
-                            let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                            let folder = dl.downloads.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                            if let Some(st) = &dl.selftest {
-                                st.downloaded(p.clone());
-                            }
-                            let detail = json!({ "name": name, "folder": folder });
-                            let _ = w.eval(format!(
-                                "window.dispatchEvent(new CustomEvent('dispofold-download', {{ detail: {detail} }}))"
-                            ));
+                        let file = path.or(chosen);
+                        if !success {
+                            eprintln!("[window] a download failed");
+                        }
+                        let _ = w.eval(rules::download_event(success, file.as_deref(), &dl.downloads));
+                        if let (true, Some(st), Some(p)) = (success, &dl.selftest, file) {
+                            st.downloaded(p);
                         }
                     }
                     _ => {}

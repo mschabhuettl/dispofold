@@ -244,6 +244,10 @@ gespeicherte Eingaben, laufende Sicherung oder laufendes Wiederherstellen). Die 
 geladen, schließt das Fenster ohne Frage; eine offene Frage hat keine Frist. Ohne Frage endet das Programm weiterhin
 beim Beenden über das Dock und beim Abmelden oder Herunterfahren des Rechners.
 
+**Downloads:** Das Programmfenster meldet der Seite das Ende jedes Downloads mit dem Ereignis `dispofold-download` oder,
+wenn die Datei nicht gespeichert wurde, `dispofold-download-failed` (jeweils `name`, `folder`). Die Seite zeigt beides
+an; die Vollsicherung gilt im Programmfenster erst nach der Meldung als erstellt.
+
 ### Anmeldung an der App
 
 Jede Anfrage braucht den Header `X-Dispofold-Session: base64(HMAC-SHA256(secret, "session|" + nonce))`, Vergleich

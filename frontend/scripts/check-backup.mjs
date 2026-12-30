@@ -371,9 +371,26 @@ try {
   await dp.waitForSelector('#backup-create');
   await dp.fill('#backup-password', PASSWORD);
   await dp.fill('#backup-password-repeat', PASSWORD);
+  // the program window: done only once the shell says the file is saved, an error when it says it is not
+  const shellSays = (type) => dp.evaluate((name) => window.dispatchEvent(new CustomEvent(name,
+    { detail: { name: 'Dispofold-Sicherung.dfsicherung', folder: 'Downloads' } })), type);
+  await Promise.all([dp.waitForEvent('download'), dp.click('#backup-create')]);
+  await dp.waitForTimeout(500);
+  check('desktop: not done before the shell has saved the file', await dp.locator('#backup-create-status .alert').count() === 0
+    && await dp.locator('.backup-running').count() === 1);
+  await shellSays('dispofold-download-failed');
+  await dp.waitForSelector('#backup-create-status .alert');
+  const lost = await dp.locator('#backup-create-status').innerText();
+  check('desktop, the file could not be saved: an error, no word of a backup made', /^Nicht gespeichert: Dispofold-Sicherung\.dfsicherung/.test(lost)
+    && !/erstellt/.test(lost) && await dp.locator('#backup-create-status .alert-error').count() === 1, lost);
+  check('desktop, the file could not be saved: the message at the bottom as for every download',
+    (await dp.locator('#toast.error:not([hidden]) span').innerText().catch(() => '')).startsWith('Nicht gespeichert: Dispofold-Sicherung.dfsicherung'));
+  await dp.fill('#backup-password', PASSWORD);
+  await dp.fill('#backup-password-repeat', PASSWORD);
   const [dl] = await Promise.all([dp.waitForEvent('download'), dp.click('#backup-create')]);
   const deskFile = await keep(dl);
-  await dp.waitForSelector('#backup-create-status .alert');
+  await shellSays('dispofold-download');
+  await dp.waitForSelector('#backup-create-status .alert:not(.alert-error)');
   await dp.reload();
   await dp.waitForSelector('#backup-create');
   await dp.setInputFiles('#backup-file', deskFile);

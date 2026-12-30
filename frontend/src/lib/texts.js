@@ -1696,6 +1696,8 @@ export const TEXTS = {
   'desktop.unauthorized.restart': 'Bitte Dispofold neu starten.',
   'desktop.restarting': 'Dispofold startet neu …',
   'desktop.download.saved': 'Gespeichert: {name} im Ordner {folder}',
+  'desktop.download.failed': 'Nicht gespeichert: {name}. Bitte prüfen, ob auf dem Laufwerk Platz ist und der Ordner {folder} beschreibbar ist, dann noch einmal versuchen.',
+  'desktop.download.unknown': 'Es ist unklar, ob die Datei gespeichert wurde: Das Programmfenster hat es nicht bestätigt. Bitte im Ordner für Downloads nachsehen und sonst noch einmal versuchen.',
   'guide.online': 'Online mit Suche und allen weiteren Dokumenten (Stand des neuesten Releases):',
   'guide.pages': 'Seiten der Anleitung',
   'guide.allPages': 'Alle Seiten der Anleitung',

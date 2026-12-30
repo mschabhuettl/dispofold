@@ -77,6 +77,11 @@ try {
   const toast = await page.locator('#toast:not([hidden])').textContent();
   check('download toast', toast === 'Gespeichert: dienstplan-2027-01.json im Ordner Downloads', toast);
 
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('dispofold-download-failed',
+    { detail: { name: 'dienstplan-2027-01.json', folder: 'Downloads' } })));
+  const lostFile = await page.locator('#toast.error:not([hidden]) span').innerText({ timeout: 2000 }).catch(() => 'no message');
+  check('a failed download: an error that stays', lostFile.startsWith('Nicht gespeichert: dienstplan-2027-01.json'), lostFile);
+
   // 3. update from a file that is not a bundle: German error from the code
   const bad = join(tmpdir(), `dispofold-bad-${process.pid}.zip`);
   writeFileSync(bad, 'not a zip');
