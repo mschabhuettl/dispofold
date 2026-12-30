@@ -13,16 +13,16 @@ use tauri::http::{Response, StatusCode};
 use tauri::{AppHandle, Manager};
 
 /// Steps that must all be present and passed.
-const REQUIRED: [&str; 13] =
-    ["password requested", "backend verified", "open app", "update question", "edition", "question", "window close", "demo data", "solve",
+const REQUIRED: [&str; 14] =
+    ["password requested", "backend verified", "open app", "update question", "edition", "question", "native functions", "window close", "demo data", "solve",
         "export", "backup and restore", "quit", "launcher exit"];
 /// The run into a fresh data folder (DISPOFOLD_SELFTEST_RESTORE names the backup of an earlier run): no demo data,
 /// no planning, the backup is restored instead.
-const REQUIRED_RESTORE: [&str; 10] = ["password requested", "backend verified", "open app", "update question", "edition",
-    "question", "window close", "restore into a fresh folder", "quit", "launcher exit"];
+const REQUIRED_RESTORE: [&str; 11] = ["password requested", "backend verified", "open app", "update question", "edition",
+    "question", "native functions", "window close", "restore into a fresh folder", "quit", "launcher exit"];
 /// The run on the data folder of an earlier run (OPEN_EXISTING): its plan instead of the demo data.
-const REQUIRED_EXISTING: [&str; 14] = ["password requested", "backend verified", "copy before the update", "open app",
-    "update question", "edition", "question", "window close", "data of the older version", "solve", "export", "backup and restore", "quit", "launcher exit"];
+const REQUIRED_EXISTING: [&str; 15] = ["password requested", "backend verified", "copy before the update", "open app",
+    "update question", "edition", "question", "native functions", "window close", "data of the older version", "solve", "export", "backup and restore", "quit", "launcher exit"];
 /// Names the backup of an earlier run, restored into a fresh data folder.
 const RESTORE: &str = "DISPOFOLD_SELFTEST_RESTORE";
 /// Names the result.json of an earlier run, whose data folder is opened (by a newer build, as after an update).
@@ -249,6 +249,7 @@ impl SelfTest {
                     "restore": matches!(self.start, Start::Restore(_)),
                     "existing": existing,
                     "answered": answered,
+                    "os": std::env::consts::OS,
                 })
                 .to_string())
             }
@@ -405,7 +406,7 @@ mod tests {
         assert!(!verdict(&without_edition, &REQUIRED));
         // that the page asks before something is lost, in the real window
         for required in [&REQUIRED[..], &REQUIRED_RESTORE, &REQUIRED_EXISTING] {
-            for asked in ["question", "window close"] {
+            for asked in ["question", "native functions", "window close"] {
                 let silent: Vec<Step> = required.iter().filter(|n| **n != asked).map(|n| s(n, true)).collect();
                 assert_eq!(silent.len(), required.len() - 1);
                 assert!(!verdict(&silent, required), "{asked}");

@@ -140,6 +140,28 @@
         if (!document.getElementById('user-name')) throw new Error('the interface is gone after Abbrechen');
         return { detail: `asked: ${text}, still open after Abbrechen` };
       })) &&
+      (await step('native functions', async () => {
+        // a script of the window library or of a plugin that replaces one of these changes what the page does without a
+        // word (confirm() that counted as yes). The known ones, each by what it calls instead:
+        const known = {
+          // tauri-plugin-dialog replaces both and has no option against it; the page uses neither (ask() in lib/dom.js)
+          alert: 'plugin:dialog|message',
+          confirm: 'plugin:dialog|message',
+          // Tauri on macOS, where the web view has no window.print(); allowed in capabilities/main.json
+          ...(begin.os === 'macos' ? { print: 'plugin:webview|print' } : {}),
+        };
+        const replaced = [];
+        for (const name of ['alert', 'confirm', 'prompt', 'open', 'print']) {
+          const source = Function.prototype.toString.call(window[name]);
+          if (source.includes('[native code]')) continue;
+          if (!known[name] || !source.includes(known[name])) throw new Error(`window.${name} is replaced: ${source.slice(0, 200)}`);
+          replaced.push(name);
+        }
+        // the page may call no command of the window library beyond capabilities/main.json (this one would only list)
+        const allowed = await window.__TAURI_INTERNALS__.invoke('plugin:webview|get_all_webviews').then(() => true, () => false);
+        if (allowed) throw new Error('the page may call plugin:webview|get_all_webviews');
+        return { detail: `replaced and known: ${replaced.join(', ') || 'none'}; other commands refused` };
+      })) &&
       (await step('window close', async () => {
         // the X of the window (its own close request, sent by the shell) with input that is not saved, on Regeln
         const open = () => document.querySelector('dialog.question[open]');
