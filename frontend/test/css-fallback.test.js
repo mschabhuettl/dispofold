@@ -12,7 +12,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 /**
  * Values later than Safari 15.4: color-mix() 16.2, light-dark() 17.5, units of containers and "overflow: clip" 16.0,
- * calc-size(), if() and shape() after that. Properties it does not know are left out: it skips those one by one.
+ * shape() 18.4, if() 27.3, calc-size() in none yet. Properties it does not know are left out: it skips those one by one.
  */
 const LATER = /(?:^|[^\w-])(color-mix|light-dark|calc-size|if|shape)\(|\d(?:cqw|cqh|cqi|cqb|cqmin|cqmax)\b|^clip$/;
 /** Blocks it skips as a whole: @container 16.0, @property and widths compared with < or > 16.4, the others later. */
@@ -50,7 +50,7 @@ function withoutFallback(css) {
   all.forEach((rule, i) => {
     const later = rule.at.find((a) => LATER_AT.test(a));
     if (/^@(property|scope|position-try|view-transition)\b/.test(rule.selector)) found.push(rule.selector);
-    if (rule.nested) found.push(`nested in a rule: ${rule.selector}`); // 16.5
+    if (rule.nested) found.push(`nested in a rule: ${rule.selector}`); // 16.5, complete from 17.2 on
     if (rule.at.some((a) => a.startsWith('@supports') && !/^@supports not\b/.test(a))) return;
     if (later) {
       // the layout without the block: the same selector sets each of its properties before
