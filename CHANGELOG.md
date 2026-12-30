@@ -3,6 +3,47 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.77.0 (2026-12-30)
+
+**Formulare einer Person und der Stammdaten fragen nach.** Beim Verlassen der Seite (Menü, Zurück, anderer Monat) und beim
+Schließen des Programmfensters fragt die Seite jetzt auch dann, wenn im Formular einer Person oder der Stammdaten (Bereiche,
+Dienste, Bedarf, Vorrang) etwas eingetippt, aber nicht gespeichert ist. Ein frisch geöffnetes oder gespeichertes Formular und
+ein Wert, der wieder dem gespeicherten gleicht, fragen nicht. Auch der Schalter „Aus dem Quellsystem nicht mehr übernehmen“ fragt
+zuerst, weil die Seite danach neu geladen wird. Eine Seite, die spät lädt, kann die Frage der inzwischen geöffneten Seite nicht
+mehr entfernen. Gesehen: im Browser mit Playwright (Person: Zurück, anderes Menü, anderer Monat, Fenster schließen; Stammdaten:
+dasselbe, dazu ein Konflikt mit einem anderen Bearbeiter). Weiter ohne Frage: ein zweites Stammdaten-Formular öffnen, „Entfernen“
+in einer anderen Zeile, abgehakte Personen und Längen in der Personenliste.
+
+**macOS: Cmd+Q und Beenden im Dock fragen.** Beide gingen am Fenster vorbei: macOS schickt `terminate:`, und das Fenster-Framework
+beendete das Programm sofort. Jetzt fängt eine Methode `applicationShouldTerminate:` das ab und nimmt denselben Weg wie das
+Schließen des Fensters (Frage, 5 Sekunden Rückfall). Abmelden, Neustart und Herunterfahren werden nie aufgehalten: bei jedem
+Grund im Ereignis (auch einem unbekannten) endet das Programm sofort. Die Ersetzung des Menüpunkts nach Position entfällt; das
+Menü ist wieder das Standardmenü (der Punkt „Quit“ ist englisch). Unter Windows endet das Programm beim Abmelden oder
+Herunterfahren weiter ohne Frage. Gesehen: Selbsttest auf einem macOS-Läufer in der CI (Schritt „quit request“ schickt das echte
+`terminate:`: fragt, Abbrechen lässt das Programm offen). Nicht geprüft: Beenden im Dock und Abmelden von Hand auf einem Mac.
+
+**Selbsttest: Beenden und Tastatur.** Neuer Pflichtschritt „quit request“ (unter macOS das echte `terminate:`, sonst derselbe
+Weg ohne Betriebssystem) und „keyboard in the question“: der Fokus steht auf OK, die Reihenfolge OK, Abbrechen, eine gehaltene
+Taste zählt nicht, ein Schließen zählt als Abbrechen. Echte Tasten (Tab, Enter, Esc) lassen sich im Skript nicht auslösen; mit
+`xdotool` im echten Fenster unter Linux gesehen: Esc schließt die Frage, Tab dann Enter bricht ab, Enter auf OK beendet mit Code 0
+(kein CI-Schritt). Auf Windows und macOS nicht geprüft.
+
+**Fenster: Dateien ablegen und Zoomen (#133, #134).** Eine Datei, die auf ein Datei-Feld gezogen wird, wird genommen (Linux:
+echter Zug gesehen; woanders abgelegt bleibt die Seite, die Navigation ist gesperrt). Strg mit Plus, Minus, 0 und dem Mausrad
+ändern die Größe der Seite (Linux gesehen; Windows hat das selbst); nach dem Neuladen der Seite beginnt sie wieder bei 100 %. Dafür
+eine zweite Berechtigung, `core:webview:allow-set-webview-zoom` für macOS und Linux, Fenster `main`, sonst nichts (ein Test hält den
+Inhalt der Dateien fest). Unter Windows und macOS sind beide Punkte nicht geprüft.
+
+**Zeitleiste in älteren Browsern (macOS 12.3 bis 13).** Gelesen aus den Quellen, nicht auf einem Mac gesehen: Die Zeitleiste
+brauchte `color-mix()` (Safari 16.2) und einen regulären Ausdruck mit Lookbehind (Safari 16.4); Letzteres ist ein Syntaxfehler, die
+Zeitachse konnte dort gar nicht laden. Der Bau ersetzt den Ausdruck durch einen gleichwertigen (an über 100.000 Texten verglichen) und
+bricht ab, wenn ein weiteres Lookbehind auftaucht; für `color-mix()` stehen Ersatzfarben in `app.css` (Kontrast mindestens 6,6, hell
+und dunkel, Tag und Woche, in Chromium mit unbekanntem `color-mix` geprüft). Ein Test verlangt für neue Verwendungen einen Rückfall.
+
+**Weg von Daten einer älteren Version, mit dem veröffentlichten Release.** Die Schritte der CI auf Windows und macOS nehmen das
+veröffentlichte Release als ältere Seite (ab 0.76.0). Gesehen: der erste Lauf mit dem veröffentlichten 0.76.0 war auf Windows und
+macOS grün (Kopie vor dem Update, Daten der älteren Version, Plan unverändert).
+
 ## 0.76.0 (2026-12-30)
 
 **Fenster schließen fragt nach (Fehler).** Das Schließen des Programmfensters (X, Alt+F4, unter macOS Cmd+Q) beendete das

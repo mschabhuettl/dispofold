@@ -160,10 +160,12 @@ One or two lines per version; the details are in the
 - **0.75.1** In the program window the questions of the interface ask again (before, each counted as yes).
 - **0.76.0** Closing the window asks before input is lost, failed downloads are reported, printing on macOS, demo data with
   hours accounts near 0, the update path of older data on Windows and macOS, retries against outages of outside servers.
+- **0.77.0** Forms of a person and of master data ask before input is lost, Cmd+Q and Quit in the Dock ask on macOS, zoom keys
+  and dropped files in the program window, the timeline in older browsers.
 
-## Next release (0.77.0)
+## Next release (0.78.0)
 
-Nothing is planned for it yet; the milestone 0.77.0 collects what goes in.
+Nothing is planned for it yet; the milestone 0.78.0 collects what goes in.
 
 ## 1.0
 

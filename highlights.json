@@ -1,4 +1,16 @@
 {
+  "0.77.0": {
+    "de": [
+      "Formulare einer Person und der Stammdaten fragen beim Verlassen oder Schließen nach, wenn Eingaben nicht gespeichert sind.",
+      "Unter macOS fragen Cmd+Q und Beenden im Dock vor dem Verlust von Eingaben; im Programmfenster gehen Zoom per Tastatur und Dateien auf Datei-Feldern.",
+      "Die Zeitleiste bleibt auch in älteren Browsern (macOS 12.3 bis 13) les- und ladbar."
+    ],
+    "en": [
+      "Forms of a person and of master data ask when you leave or close with unsaved input.",
+      "On macOS, Cmd+Q and Quit in the Dock ask before input is lost; in the program window zoom keys and files dropped on file fields work.",
+      "The timeline stays loadable and readable in older browsers (macOS 12.3 to 13)."
+    ]
+  },
   "0.76.0": {
     "de": [
       "Das Schließen des Programmfensters fragt nach, wenn Eingaben nicht gespeichert sind oder eine Sicherung läuft.",
