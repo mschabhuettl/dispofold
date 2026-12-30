@@ -31,7 +31,7 @@ export function priorityForm({ dataset, area, kept = null, buttons, problems, on
       const step = (by, control, label, sign) => h('button.btn.btn-secondary.btn-small', { type: 'button', 'data-control': control, 'aria-label': label,
         onclick: () => change(move(places, p.id, by), p, control) }, sign);
       return h('tr', { 'data-person': p.id },
-        h('td', {}, h('input', { type: 'number', min: 1, step: 1, value: places.get(p.id) ?? '', style: { width: '5rem' }, 'data-control': 'place', 'aria-label': t('areaPriority.placeOf', { name }),
+        h('td', {}, h('input', { type: 'number', name: `place-${p.id}`, min: 1, step: 1, value: places.get(p.id) ?? '', style: { width: '5rem' }, 'data-control': 'place', 'aria-label': t('areaPriority.placeOf', { name }),
           onchange: (e) => {
             // the rows stay where they are and the numbers as typed, so that several can be typed one after the other
             const n = Number(e.target.value);

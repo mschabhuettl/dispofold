@@ -4,6 +4,7 @@
 // and marks it (the link of the Prüfen page).
 import { ask, h, toast } from '../lib/dom.js';
 import { isDemo } from '../lib/demo.js';
+import { formState } from '../lib/form-state.js';
 import { tintStyle } from '../lib/colors.js';
 import { WEEKDAY_SHORT } from '../lib/dates.js';
 import { messageText } from '../lib/codes.js';
@@ -148,8 +149,19 @@ export async function render(root, ctx, params = []) {
       h('div', { style: { overflowX: 'auto' } }, table), none);
   }
 
-  /** Puts a form into a row below the object's row (at the top for a new one); only one form at a time. */
-  function placeForm(kind, key, form) {
+  let savedState = ''; // of the open form, as filled from the saved data (lib/form-state.js)
+  let retrying = false; // a conflict asks: the own values are not in a form meanwhile
+  ctx.isDirty = () => {
+    const form = root.querySelector('tr.edit-row form');
+    return retrying || (form != null && formState(form) !== savedState);
+  };
+
+  /**
+   * Puts a form into a row below the object's row (at the top for a new one); only one form at a time. saved: the same
+   * fields filled from the saved data (the form itself may hold own values again after a conflict).
+   */
+  function placeForm(kind, key, form, saved) {
+    savedState = formState(saved);
     root.querySelector('tr.edit-row')?.remove();
     const table = root.querySelector(`[data-table="${kind}"]`);
     const cols = table.querySelector('thead tr').children.length;
@@ -188,7 +200,8 @@ export async function render(root, ctx, params = []) {
       mode.addEventListener('change', show);
       show();
     }
-    placeForm(kind, key, form);
+    const stored = toForm(kind, base);
+    placeForm(kind, key, form, h('form', {}, defs.map((f) => control(f, stored[f.name]))));
   }
 
   /** The order of the people of an area (views/area-priority.js); kept fills it again after a conflict. */
@@ -209,11 +222,12 @@ export async function render(root, ctx, params = []) {
           return showProblem(new Error(t('areaPriority.conflict')));
         }
         toast(t('masterdata.saved'));
+        form.closest('tr')?.remove(); // as in write
         await reload();
         root.querySelector(`[data-priority="${CSS.escape(String(areaId))}"]`)?.focus();
         return undefined;
       }) });
-    placeForm('areas', areaId, form);
+    placeForm('areas', areaId, form, priorityForm({ dataset, area }));
   }
 
   async function busy(form, action) {
@@ -248,6 +262,7 @@ export async function render(root, ctx, params = []) {
       return showProblem(e, item !== undefined);
     }
     toast(item === undefined ? t('masterdata.removed') : t('masterdata.saved'));
+    root.querySelector('tr.edit-row')?.remove(); // saved: nothing to ask about while the page is read again
     // deleting may also remove references (restrictions, demand, areas of people): always read everything again
     await reload();
     const target = item === undefined || res?.key == null ? root.querySelector(`[data-new="${kind}"]`) : root.querySelector(sel(kind, res.key));
@@ -268,9 +283,12 @@ export async function render(root, ctx, params = []) {
   /** Someone else changed master data meanwhile: apply the change onto the newer version, or drop it and reload. */
   async function resolveConflict(op) {
     const previous = dataset;
+    retrying = op.item !== undefined;
     await reload();
+    const again = dataset !== previous && await ask(t('masterdata.conflict.prompt'));
+    retrying = false;
     if (dataset === previous) return; // reading failed
-    if (!await ask(t('masterdata.conflict.prompt'))) {
+    if (!again) {
       toast(t('masterdata.conflict.reloaded'));
       return;
     }

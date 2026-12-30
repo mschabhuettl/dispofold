@@ -107,7 +107,7 @@ const api = createApi({
     // desktop window: the backend restarts, requests are repeated meanwhile; not an error
     const status = document.getElementById('restart-status');
     if (status) status.hidden = !on;
-    if (!on && ctx.month && !ctx.isDirty?.()) render(); // load the data again from the restarted backend
+    if (!on && ctx.month && !shown.isDirty?.()) render(); // load the data again from the restarted backend
   },
 });
 
@@ -142,9 +142,17 @@ const ctx = {
    * nothing is switched and false returned (the page offers the switch itself).
    */
   setMonth: (month, { quiet = false } = {}) => setMonth(month, quiet),
-  /** Set by a view with unsaved changes; asked before leaving the view or changing the month. */
+  /**
+   * Set by a view with unsaved changes; asked before leaving the view or changing the month. Each view sets its own
+   * (render), so one that loads late does not touch that of the page opened meanwhile.
+   */
   isDirty: null,
   mayLeave: () => mayLeave(),
+  /** The address of what the view shows now, without a page change (a new entry that got its id). */
+  setAddress: (path) => {
+    history.replaceState(null, '', `#/${path}`);
+    currentHash = location.hash;
+  },
   /** Ends the current view (timers, listeners) before the page is replaced, e.g. for a restart. */
   stop: () => stopView(),
   /** Desktop only: 'window' or 'browser', see frontEnd. */
@@ -159,18 +167,21 @@ const ctx = {
   importSourcesOff: [],
 };
 
+/** The ctx of the view shown, with its isDirty. */
+let shown = ctx;
+
 function stopView() {
   renderCount++; // a view still loading is discarded
   if (cleanup) cleanup();
   cleanup = null;
-  ctx.isDirty = null;
+  shown = ctx;
 }
 
 let leaving = null;
 /** true, or with unsaved changes the promise of the answer: one question for all that want to leave while it is open. */
 function mayLeave() {
   // a view may name what would be lost
-  const dirty = ctx.isDirty?.();
+  const dirty = shown.isDirty?.();
   if (!dirty) return true;
   leaving ??= ask(typeof dirty === 'string' ? dirty : t('common.unsavedChanges')).finally(() => { leaving = null; });
   return leaving;
@@ -233,13 +244,14 @@ async function render() {
   currentHash = location.hash;
   if (cleanup) cleanup();
   cleanup = null;
-  ctx.isDirty = null;
+  const own = Object.create(ctx);
+  shown = own;
   datasetCache.invalidate(); // master data may have changed elsewhere since the last view
   main.replaceChildren(h('p.muted', {}, t('common.loading')));
   document.title = t('app.title', { page: part ? `${route.label}: ${part.label}` : route.label });
   try {
     const container = h('div', {});
-    const result = await route.view.render(container, ctx, params);
+    const result = await route.view.render(container, own, params);
     if (token !== renderCount) {
       // a newer navigation started while this view was loading
       if (typeof result === 'function') result();
@@ -402,7 +414,7 @@ async function start() {
     if (await mayLeave()) render();
     else history.replaceState(null, '', currentHash || '#/');
   });
-  window.addEventListener('beforeunload', (e) => { if (ctx.isDirty?.()) e.preventDefault(); });
+  window.addEventListener('beforeunload', (e) => { if (shown.isDirty?.()) e.preventDefault(); });
   // closing the program window causes no beforeunload: the shell asks here (desktop-shell/src/close.rs)
   window.__dispofoldClose = mayLeave;
   // narrow windows: the menu is folded away behind a button and folds again after a choice; wide windows: the button

@@ -10,6 +10,7 @@ import { cellHref, personName } from '../lib/grid-model.js';
 import { constraintLabel, hitText, shiftCodes } from '../lib/codes.js';
 import { CATEGORIES, conflictDecision, fromForm, inUseQuestion, itemLabel, restrictionFromForm, toForm } from '../lib/masterdata-edit.js';
 import { exceptionLines } from '../lib/area-states.js';
+import { formState } from '../lib/form-state.js';
 import { accountRestShort, nightStatus } from '../lib/fairness.js';
 import { info } from '../lib/info.js';
 import { DEFAULT_HABIT_MONTHS, DEFAULT_USUAL_LENGTH_PERCENT, USUAL_LENGTHS, effectiveMix, habitNotes, MIX_CATEGORIES, mixFromForm, mixNightNote, mixRows, mixText, nightNote, recentHistory,
@@ -339,9 +340,17 @@ function editor(root, ctx, initial, personId, rules) {
   const section = h('section.section', { 'aria-labelledby': 'h-edit' }, h('h2', { id: 'h-edit' }, key == null ? t('people.section.new') : t('people.section.edit')));
   let form;
   let local; // the restrictions as edited, saved as a whole
+  let savedState; // of the form with the person as stored (lib/form-state.js)
+  ctx.isDirty = () => formState(form, local) !== savedState;
 
-  /** Draws the form with values (after a conflict or a rejected save the own ones), else with the person as stored. */
-  function draw(values = toForm('people', base), restrictions = baseRestrictions) {
+  /** Draws the form with the person as stored, then with the own values and restrictions (after a conflict or a rejected save). */
+  function draw(values = null, restrictions = null) {
+    fill(toForm('people', base), baseRestrictions);
+    savedState = formState(form, local);
+    if (values) fill(values, restrictions);
+  }
+
+  function fill(values, restrictions) {
     local = restrictions.map((r) => ({ ...r }));
     const shifts = new Map(dataset.shifts.map((s) => [s.id, s]));
     const add = addFields();
@@ -404,7 +413,7 @@ function editor(root, ctx, initial, personId, rules) {
     mixEditor(dataset, values.shiftMix, rules?.nightDistribution, base != null && neverNightShifts(dataset, base, ctx.month, rules)),
     usualEditor(values.usualLengths ?? []), restrictionsBlock, familyEditor(values.familyRules ?? []),
     h('div.toolbar', { style: wide }, h('button.btn.btn-primary', { type: 'submit' }, t('common.save')),
-      h('button.btn.btn-secondary', { type: 'button', onclick: () => (key == null ? ctx.navigate('person') : draw()) }, t('common.cancel')),
+      h('button.btn.btn-secondary', { type: 'button', onclick: () => (key == null ? toList() : draw()) }, t('common.cancel')),
       base && h('button.btn.btn-secondary', { type: 'button', onclick: remove }, t('people.remove'))),
     h('div.form-problems', { 'aria-live': 'polite', style: wide }));
     // the area shares and the exceptions follow the chosen areas
@@ -418,6 +427,12 @@ function editor(root, ctx, initial, personId, rules) {
     section.append(form);
     sync();
   }
+
+  /** To the list, what is in the form is given up or gone. */
+  const toList = () => {
+    ctx.isDirty = null;
+    ctx.navigate('person');
+  };
 
   /** The areas and their states as the form shows them. */
   const readAreas = () => {
@@ -461,7 +476,7 @@ function editor(root, ctx, initial, personId, rules) {
         op.personSaved = true;
         if (key == null) {
           key = res.key;
-          history.replaceState(null, '', `#/person/${encodeURIComponent(key)}`);
+          ctx.setAddress(`person/${encodeURIComponent(key)}`);
           // the restrictions entered before belong to the new id (also when the form is drawn again after an error)
           op.local = op.local.map((r) => ({ ...r, personId: key }));
         }
@@ -475,6 +490,7 @@ function editor(root, ctx, initial, personId, rules) {
       return showProblem(e);
     }
     toast(t('masterdata.saved'));
+    ctx.isDirty = null;
     ctx.invalidateDataset();
     root.replaceChildren();
     await render(root, ctx, [key]);
@@ -544,7 +560,7 @@ function editor(root, ctx, initial, personId, rules) {
     }
     toast(t('masterdata.removed'));
     ctx.invalidateDataset();
-    ctx.navigate('person');
+    toList();
   }
 
   function showProblem(e, hint = '') {

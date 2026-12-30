@@ -15,7 +15,9 @@ dieselben Knöpfe:
 3. **Bearbeiten** öffnet das Formular einer Zeile, **Entfernen** nimmt sie heraus (siehe
    [Entfernen](#entfernen)).
 
-Es ist immer nur ein Formular offen. **Speichern** übernimmt die Änderung sofort, **Abbrechen** verwirft sie. Das
+Es ist immer nur ein Formular offen. **Speichern** übernimmt die Änderung sofort, **Abbrechen** verwirft sie. Wer
+die Seite mit einer nicht gespeicherten Änderung verlässt, wird ab 0.77.0 gefragt („Es gibt ungespeicherte Änderungen.
+Trotzdem verlassen?“); wer ein anderes Formular öffnet oder einen anderen Eintrag entfernt, nicht. Das
 Programm prüft jede Änderung wie bei einer Übernahme: Ist etwas falsch, wird nichts gespeichert, und die Liste der
 Fehler erscheint im Formular. Offene Monate, die eine Änderung betrifft, zeigen danach „Plan veraltet: neu
 planen“. Während einer Planung sind Änderungen gesperrt, die den geplanten Monat betreffen.

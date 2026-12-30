@@ -367,6 +367,7 @@ try {
   await expectSoon(() => sent != null);
   check('Bedarf: editing a grouped row opens its values and saves it under its own position', formFrom === fromCell.trim()
     && sent?.method === 'PUT' && sent.url === `/api/dataset/demand/${changed.demandIndex}` && sent.body?.min === 2, JSON.stringify({ formFrom, fromCell, sent }));
+  await page.locator('tr.edit-row').waitFor({ state: 'detached' }); // saved: until the answer is there, leaving the page asks
   await page.unroute('**/api/dataset/demand/*');
 
   // The verdict without gaps (injected into the analysis): nothing to do; with rule violations (injected into the

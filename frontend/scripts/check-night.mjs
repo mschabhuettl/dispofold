@@ -127,6 +127,7 @@ try {
   check('the shares that apply follow the inputs', await formLine(page) === 'Es gelten für die Dienste außer Nächten: Früh 33,3 %, Tag 66,7 %.', await formLine(page));
   await page.locator('#person-form input[data-mix-cat="DAY"]').fill('10');
   check('no line while the shares do not sum to 100 %', await formLine(page) === null, await formLine(page));
+  await page.locator('#person-form').getByRole('button', { name: 'Abbrechen', exact: true }).click(); // not saved: the next page would ask
   await tile(page, people.never);
   check('HABIT never nights without a mix: the form has the never-nights note', (await formNote(page)).includes(neverForm) && await formLine(page) === null);
   const blockedTile = await tile(page, people.blocked);

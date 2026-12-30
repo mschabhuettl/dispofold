@@ -34,7 +34,7 @@ export async function render(root, ctx) {
         return;
       }
       // the checklist of the output page; it chooses the month and draws this page again
-      await closeMonth({ ...ctx, month: m.month, setMonth: (month) => { ctx.setMonth(month, { quiet: true }); again(); } });
+      await closeMonth(Object.assign(Object.create(ctx), { month: m.month, setMonth: (month) => { ctx.setMonth(month, { quiet: true }); again(); } }));
     });
     const open = h('a', { href: '#/plan', onclick: () => ctx.setMonth(m.month, { quiet: true }) }, monthLabel(m.month));
     return h('tr', { 'data-month': m.month },
