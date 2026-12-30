@@ -38,6 +38,7 @@ on:
       - scripts/release/set-version.sh
       - scripts/release/publish-release.sh
       - scripts/fetch-maven.sh
+      - scripts/ci/mvnw-retry.sh
       - desktop-shell/**
       - frontend/**
       - backend/pom.xml
@@ -130,7 +131,7 @@ jobs:
         run: |
           IFS=. read -r major minor patch <<<"$VERSION"
           echo "NEXT=$major.$minor.$((patch + 1))" >> "$GITHUB_ENV"
-          (cd backend && ./mvnw -B -q package -DskipTests -Dquarkus.profile=desktop \
+          (cd backend && ../scripts/ci/mvnw-retry.sh -B -q package -DskipTests -Dquarkus.profile=desktop \
             -Dquarkus.application.version="$major.$minor.$((patch + 1))" -Ddispofold.update.public-key="$DISPOFOLD_UPDATE_PUBLIC_KEY")
           cp -r backend/target/quarkus-app "$RUNNER_TEMP/app-next"
       - name: Built-in updater from inside the AppImage

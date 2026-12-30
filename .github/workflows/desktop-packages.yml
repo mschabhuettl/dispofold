@@ -370,7 +370,7 @@ jobs:
         run: scripts/fetch-maven.sh
       - name: Maven repository for the image build
         working-directory: backend
-        run: ./mvnw -B dependency:go-offline package -DskipTests
+        run: ../scripts/ci/mvnw-retry.sh -B dependency:go-offline package -DskipTests
       - name: Build and start the stack
         run: |
           read -r CI_USER CI_PASSWORD < <(scripts/make-env.sh "arm-${{ github.run_id }}")
@@ -428,7 +428,7 @@ jobs:
         run: scripts/fetch-maven.sh
       - name: Maven repository for the image build
         working-directory: backend
-        run: ./mvnw -B dependency:go-offline package -DskipTests
+        run: ../scripts/ci/mvnw-retry.sh -B dependency:go-offline package -DskipTests
       - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
         with:
           platforms: arm64
