@@ -15,7 +15,7 @@ ist es das Programm am eigenen Rechner.
   Benutzername und Passwort an; oben rechts stehen der Benutzername, die Rolle und **Abmelden**. Mehrere Personen
   können zugleich planen; daneben gibt es die Rolle „nur lesen“.
 - **Programm am eigenen Rechner (Desktop):** Dispofold läuft auf einem einzelnen Rechner unter Windows, macOS (Mac
-  mit M-Prozessor) oder Linux (auch auf ARM-Rechnern), ohne Server. Man startet es wie jedes Programm und gibt
+  mit M-Prozessor, ab macOS 12.3) oder Linux (auch auf ARM-Rechnern), ohne Server. Man startet es wie jedes Programm und gibt
   nur das Passwort für die Daten ein; oben rechts stehen „lokal“ und **Beenden**. Die Daten liegen verschlüsselt
   auf diesem Rechner. Die Programme sind nicht signiert: Beim ersten Start warnt das System. Unter macOS dann die
   Meldung mit **Fertig** schließen, **Systemeinstellungen**, **Datenschutz & Sicherheit**, unten **Dennoch öffnen**

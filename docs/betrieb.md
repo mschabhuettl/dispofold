@@ -17,7 +17,7 @@ der Download braucht kein GitHub-Konto.
 | Linux AppImage (x86_64, aarch64) | `Dispofold-<version>-linux-x86_64.AppImage`, `Dispofold-<version>-linux-aarch64.AppImage` | ein Arbeitsplatz, ohne Installation und ohne Adminrechte | verschlüsselte Datei im Benutzerordner |
 | Arch Linux (x86_64, aarch64) | Paket `dispofold-bin` im AUR, aus den deb-Dateien des Release | ein Arbeitsplatz | verschlüsselte Datei im Benutzerordner |
 | Snap (amd64, arm64) | `dispofold_<version>_amd64.snap`, `dispofold_<version>_arm64.snap` | ein Arbeitsplatz, abgeschottet ([Snap](snap.md)) | verschlüsselte Datei im Ordner des Snaps |
-| macOS (Apple Silicon) | `Dispofold-<version>-macos.dmg` | ein Mac mit M-Prozessor | verschlüsselte Datei im Benutzerordner |
+| macOS (Apple Silicon) | `Dispofold-<version>-macos.dmg` | ein Mac mit M-Prozessor, ab macOS 12.3 | verschlüsselte Datei im Benutzerordner |
 | Update für die Desktop-Varianten, die sich selbst aktualisieren ([Updates](#updates)) | `dispofold-<version>-update.zip` (signiert) | Updates ohne neuen Installer | |
 
 Die Bedienung für die Dienstplanung steht in [der Anleitung](anleitung/index.md), technische Einzelheiten der
@@ -777,7 +777,9 @@ AlmaLinux und Rocky Linux 9 startet es nicht (dort das Flatpak nehmen).
 
 ### macOS: .dmg
 
-Für Macs mit Apple Silicon (M-Prozessor). Ältere Macs mit Intel-Prozessor werden nicht unterstützt.
+Für Macs mit Apple Silicon (M-Prozessor) ab macOS 12.3. Ältere Macs mit Intel-Prozessor werden nicht unterstützt.
+Die Oberfläche braucht mindestens die Webansicht von Safari 15.4 (WebKit), die mit macOS 12.3 kam; auf einem älteren
+System lässt macOS das Programm nicht starten.
 
 - **Installieren:** dmg öffnen und Dispofold in den Ordner „Programme“ ziehen. Erst von dort starten. Startet
   man direkt aus dem dmg oder aus „Downloads“, kopiert macOS das Programm in einen versteckten, schreibgeschützten
