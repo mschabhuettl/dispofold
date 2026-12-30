@@ -3,6 +3,38 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.78.0 (2026-12-30)
+
+**Weitere Fälle, in denen Eingaben nicht mehr still verloren gehen.** Es fragt jetzt auch: ein zweites Stammdaten-Formular öffnen
+(Bearbeiten, Neu, Vorrang) oder „Entfernen“ in einer anderen Zeile, solange ein Formular ungespeicherte Eingaben hat; abgehakte
+Personen und Längen in der Personenliste beim Verlassen der Seite und beim Schließen des Fensters. „Zurück“ während der
+Konfliktfrage („jemand anderes hat geändert“) verwirft die eigenen Werte nicht mehr, solange man das Verlassen nicht bestätigt hat;
+kann die neuere Fassung nach einem Konflikt nicht gelesen werden, bleibt das Formular mit den eigenen Werten. Kleinigkeiten: das
+Zurücksetzen der Wiederholungsmarke geschieht auch bei einem Fehler, und die späte Antwort auf das Speichern einer neuen Person
+ändert die Adresse einer inzwischen verlassenen Seite nicht mehr. Gesehen: im Browser mit Playwright (jede Lücke erst rot, dann
+grün; 177 Prüfungen der Personenseiten). Weiter ohne Frage: das Entfernen einer Person und das Setzen von Längen, wenn der Server
+einen Konflikt meldet (die Seite wird neu geladen), und „Entfernen“, wenn die Frage nach ungespeicherten Änderungen mit Zurück
+beantwortet wird (die Entfernen-Frage erscheint dann über der neuen Seite, sie nennt aber, was entfernt wird).
+
+**macOS: das Menü ist deutsch.** „Dispofold beenden“, „Ausblenden“ und so weiter statt der englischen Standardtexte; die Einträge
+bleiben die vorgegebenen (Beenden ist `terminate:` mit Cmd+Q, Kopieren und Einfügen die nativen), nichts wird nach Position
+ersetzt (`desktop-shell/src/mac_menu.rs`). Gesehen: Übersetzung und Selbsttest auf einem macOS-Läufer (Schritt „quit request“).
+Nicht geprüft: das Menü auf einem Mac (ob macOS einzelne Einträge selbst englisch ergänzt). Das Menü gehört zum Fenster, also zum
+Installer.
+
+**Der selten rote Backend-Lauf (PinVersionTest, 409 beim Planen).** Ursache war ein Fehler im Hilfsaufruf der Tests, kein Fehler
+des Programms: der Hilfsaufruf, der die Version des Plans holt, nutzte den JDK-HTTP-Client mit seiner Umschaltung auf HTTP/2; eine
+Antwort, die währenddessen eintraf, ging verloren, der Aufruf wartete 30 Minuten bis zum Ende der Verbindung, und ein verschluckter
+Fehler machte daraus `If-Match: none`, also 409 `plan.changed`. Belegt im CI-Log (Stacktrace im Hilfsaufruf, 1800 s, `If-Match=none`)
+und mit Nachstellen (7 von 40.000 verlorenen Antworten mit HTTP/2 bei einem geplanten Monat, 0 von 80.000 mit HTTP/1.1). Der
+Hilfsaufruf nutzt HTTP/1.1, wartet höchstens 60 Sekunden auf den Beginn der Antwort und scheitert mit der Ursache; derselbe Fehler
+im Hilfsaufruf der Import-Erweiterung ist ebenso behoben. Nicht bewiesen: wo im JDK die Antwort verloren geht; den CI-Fall selbst
+belegt kein Mitschnitt.
+
+**Safari-Versionen geprüft.** Die Angaben des Repositorys (Lookbehind 16.4, `color-mix()` 16.2, `@container` 16.0, `<dialog>` und
+`:has()` 15.4) stimmen mit MDN und den Release Notes von Apple überein; macOS 12.3 liefert Safari 15.4. Die Betriebsdoku sagt,
+welche Safari-Version zu welcher macOS-Version gehört und was über die Web-Ansicht des Programms bekannt ist und was nicht.
+
 ## 0.77.0 (2026-12-30)
 
 **Formulare einer Person und der Stammdaten fragen nach.** Beim Verlassen der Seite (Menü, Zurück, anderer Monat) und beim

@@ -1,4 +1,16 @@
 {
+  "0.78.0": {
+    "de": [
+      "Formulare und Listen fragen in weiteren Fällen nach, bevor Eingaben verloren gehen (zweites Formular, Entfernen, abgehakte Personen, Zurück während einer Konfliktfrage).",
+      "Das macOS-Menü des Programms ist deutsch; das Beenden-Menü und Cmd+Q gehen weiter über die Frage.",
+      "Ein selten hängender Hilfsaufruf in den Tests der Plan-Version ist behoben."
+    ],
+    "en": [
+      "Forms and lists ask in more cases before input is lost (a second form, Remove, ticked people, Back during a conflict question).",
+      "The macOS menu of the program is German; the Quit item and Cmd+Q still go through the question.",
+      "A rarely hanging helper call in the tests of the plan version is fixed."
+    ]
+  },
   "0.77.0": {
     "de": [
       "Formulare einer Person und der Stammdaten fragen beim Verlassen oder Schließen nach, wenn Eingaben nicht gespeichert sind.",
