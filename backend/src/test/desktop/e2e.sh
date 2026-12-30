@@ -95,7 +95,7 @@ check "no app process left after the self-test" no_process "[d]ispofold.data-dir
 
 echo "== part 2: launcher scenarios; build 0.9.0, 0.9.1 and broken 0.9.2 in $WORK/src"
 build() { # build <version> <out>: fails the run when Maven fails
-  if ! (cd "$WORK/src/backend" && ./mvnw -B -q package -DskipTests -Dquarkus.profile=desktop \
+  if ! (cd "$WORK/src/backend" && "$ROOT/scripts/ci/mvnw-retry.sh" -B -q package -DskipTests -Dquarkus.profile=desktop \
     -Dquarkus.application.version="$1" -Ddispofold.update.public-key="$PUBLIC_KEY" >"$WORK/build-$1.log" 2>&1); then
     cat "$WORK/build-$1.log"; echo "e2e: FAILED, build of $1"; exit 1
   fi

@@ -90,6 +90,8 @@ SERVER=$!
 for _ in $(seq 50); do curl -fsS -o /dev/null "$URL/pages/packages/dispofold.asc" 2> /dev/null && break; sleep 0.2; done
 run() { docker exec "$NAME" sh -c "$1"; }
 
+# On a CI runner the image with retries and other ways in; elsewhere docker run pulls it
+[ "${GITHUB_ACTIONS:-}" != true ] || "$ROOT/scripts/ci/pull-image.sh" "$DEB_IMAGE" "$RPM_IMAGE"
 docker run -d --name "$NAME" --network host "$DEB_IMAGE" sleep infinity > /dev/null
 sed "s|^URIs: .*|URIs: $URL/latest/download/|" "$ROOT/packaging/repo/dispofold.sources" > "$WORK/dispofold.sources"
 run 'mkdir -p /etc/apt/keyrings'

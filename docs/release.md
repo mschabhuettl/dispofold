@@ -372,7 +372,47 @@ Entwurf unter **Releases**, die Artefakte auf der Seite des Laufs.
 Dateien aus einem Probelauf sind mit Wegwerf-Schlüsseln signiert und nicht weiterzugeben. Solange der Lauf läuft,
 kann jeder mit Zugriff auf das Repository seine Artefakte laden; sie tragen die echte Versionsnummer und das
 Programm aus `desktop-linux` den öffentlichen Wegwerf-Schlüssel für Updates. Einen gescheiterten Probelauf nicht mit
-„Re-run failed jobs“ wiederholen (der Entwurf ist dann schon gelöscht), sondern neu starten.
+„Re-run failed jobs“ wiederholen (Entwurf und Artefakte sind dann schon gelöscht), sondern neu starten.
+
+### Ausfälle fremder Server
+
+Antwortet ein fremder Server kurz nicht oder mit einem Fehler (Maven Central mit 429, GitHub Pages mit 503), soll das
+keinen Lauf kosten. Die Befehle laufen darum über `scripts/ci/retry.sh` (Pausen in Sekunden als erstes Argument),
+Maven über `scripts/ci/mvnw-retry.sh`, Images der Tests über `scripts/ci/pull-image.sh`. „Eigene“ heißt: Das Programm
+wiederholt selbst, der Workflow fügt nichts hinzu; die Zahlen dazu sind die Vorgaben der Programme, nicht im Lauf
+nachgemessen. „Blockiert“ nennt, was bei einem längeren Ausfall stehen bleibt.
+
+| Quelle | Wo | Wiederholung | Blockiert |
+| --- | --- | --- | --- |
+| Maven Central | alle Maven-Aufrufe der CI, der Pakete und des Image-Builds | nach 60, 120, 240, 480 s, nur nach einem gescheiterten Download und nie nach Beginn der Tests | Tag, Probelauf |
+| Maven Central | Quellenliste des Flatpaks (`flatpak/generate-sources.sh`) | nach 60, 180, im Release auch 300 s | Tag, Probelauf |
+| Maven-Archiv des Wrappers | `scripts/fetch-maven.sh` | 5 Versuche, Pausen 30 bis 120 s, dazu ein Cache | Tag, Probelauf |
+| Quellen des Flatpaks, Flathub | `flatpak/build.sh`, `flatpak/smoke-test.sh`, `flatpak.yml` | nach 30, 60, 120 s, die Quellen nach 60, 120, 240 s | Tag, Probelauf |
+| Website (Flatpak-Repository) | `flatpak/publish-remote.sh` | Zusammenfassung: curl, 6-mal; Spiegeln nach 30, 60, 120, 240 s | Tag, Probelauf |
+| Website (rpm-Quelle) | `scripts/release/mirror-rpm-source.sh` | curl, 3-mal | Tag, Probelauf |
+| GitHub, API der Releases | `publish-release.sh`, `probe-cleanup.sh`, `probe-artifacts.sh` | curl, 6-mal; Entwurf anlegen und Uploads nach 15, 60, 180 s | Tag, Probelauf |
+| GitHub, Dateien und Repositorys | `gh release`, `git clone` und der Bau des Windows-Setups (NSIS-Plugin) | nach 30, 60, 120 s | Tag, Probelauf |
+| Artefakte, Caches, Checkout | Aktionen `actions/*` | nur eigene | Tag, Probelauf |
+| Docker Hub, Images der Tests | `compose`, `backend`, Paketquellen, `flatpak-remote` | `pull-image.sh`: 3 Wege (Anmeldung, anonym, Spiegel) | Tag, Probelauf |
+| Docker Hub, Basis-Images und Datenbank | `build-images.sh`, `save-images.sh` | nach 30, 60 s, die Datenbank auch nach 120 s | Tag, Probelauf |
+| Registry der Images | `push-images.sh`, `check-registry-images.sh` | nach 30, 60, 120 s | Tag |
+| `docker login`, Images von `setup-qemu` und `setup-buildx` | `images`, `promote-images` | keine | Tag, die Images auch den Probelauf |
+| Alpine-Pakete | Smoke-Test der Images | einmal nach 60 s | Tag, Probelauf |
+| npm | `npm ci` | eigene (2-mal) | Tag, Probelauf |
+| Browser der Oberflächenprüfung | `playwright install` | nach 30, 60, 120 s | Tag, Probelauf |
+| crates.io, rustup | Programmfenster | eigene (cargo 3-mal), der Installer von rustup mit curl 3-mal | Tag, Probelauf |
+| Windows-SDK (`cargo-xwin`), WebView2, Zertifikate | Windows-Setup | eigene, curl 3-mal | Tag, Probelauf |
+| PyPI | `pip install` | eigene (5-mal, kurze Pausen) | Tag, Probelauf |
+| Ubuntu-Pakete | `apt-get` auf dem Runner | eigene, wie der Runner sie einstellt; `apt-sources.sh` entfernt vorher fremde Quellen | Tag, Probelauf |
+| apt und dnf in Containern | `container-packages.sh` (rpm-Test, Flatpak-Test) | nach 120, 240 s | Tag, Probelauf |
+| apt und dnf in Containern | Prüfung der Paketquellen (`check-release-sources.sh`, `test-package-repo.sh`) | nur eigene | Tag, Probelauf |
+| Snap Store, AppImage, MSIX, Docker Hub (Veröffentlichung) | `snap-*`, `desktop-appimage`, `desktop-msix`, `dockerhub*` | Maven wie oben, sonst nichts ergänzt | nicht die Veröffentlichung |
+| winget, Chocolatey, AUR, Microsoft Store | eigene Workflows oder von Hand | nicht untersucht | nichts |
+| SignPath | `desktop-windows` | noch nicht eingerichtet, nicht untersucht | nach der Einrichtung den Tag |
+
+Weist Maven Central die Adresse eines Runners länger als etwa 35 Minuten ab, hilft nur ein neuer Lauf auf einem anderen
+Runner: beim Tag „Re-run failed jobs“, beim Probelauf ein neuer Start. Die Zeitgrenzen der Jobs mit Maven lassen
+diese Pausen zu.
 
 ## AppImage
 

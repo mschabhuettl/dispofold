@@ -35,19 +35,10 @@ esac
 
 # 1. Interface and desktop build of the backend (H2, loopback, launcher jar)
 (cd "$ROOT/frontend" && npm ci --no-audit --no-fund && npm run build)
-# Maven Central sometimes answers 429 (too many requests) or is away for a minute or two: up to five tries, the pauses
-# growing to 120 s (5 minutes in all), the last one's exit code counts (Maven does not keep a 429 in the local
-# repository, so a retry downloads again)
-for try in 1 2 3 4 5; do
-  code=0
-  (cd "$ROOT/backend" && ./mvnw -B -q package -DskipTests -Dquarkus.profile=desktop \
-    -Dquarkus.application.version="$VERSION" \
-    ${DISPOFOLD_UPDATE_PUBLIC_KEY:+-Ddispofold.update.public-key="$DISPOFOLD_UPDATE_PUBLIC_KEY"}) || code=$?
-  [ "$code" = 0 ] && break
-  [ "$try" = 5 ] && exit "$code"
-  echo "Maven failed (try $try of 5), again in $((try * 30)) s"
-  sleep $((try * 30))
-done
+# (again with growing pauses when Maven Central refuses a download)
+(cd "$ROOT/backend" && "$ROOT/scripts/ci/mvnw-retry.sh" -B -q package -DskipTests -Dquarkus.profile=desktop \
+  -Dquarkus.application.version="$VERSION" \
+  ${DISPOFOLD_UPDATE_PUBLIC_KEY:+-Ddispofold.update.public-key="$DISPOFOLD_UPDATE_PUBLIC_KEY"})
 
 # 2. Program files next to the window: app/ (launcher, bundled application with its version file), runtime/
 rm -rf "$STAGE"
@@ -147,7 +138,8 @@ case "$TARGET" in
     rm -f "$roots"
     wv_sum=$(sha256sum "$wv" | cut -d' ' -f1)
     echo "WebView2 bootstrapper: signature of Microsoft valid, SHA-256 $wv_sum"
-    tauri --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis
+    # again after a failure: the bundler fetches its NSIS plugin from GitHub in one try
+    "$ROOT/scripts/ci/retry.sh" "30 60 120" npx tauri build --ci --config "$STAGE/tauri.package.json" --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis
     rel=target/x86_64-pc-windows-msvc/release
     no_build_paths "$rel/dispofold.exe"
     cp "$rel/bundle/nsis/Dispofold_${VERSION}_x64-setup.exe" "$OUT/Dispofold-$VERSION-windows-setup.exe"

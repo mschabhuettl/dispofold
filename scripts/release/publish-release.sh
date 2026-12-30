@@ -4,7 +4,7 @@
 #   upload <dir> [--allow-published]
 #                   uploads the files of a directory to the draft; a release that is no longer a draft is refused,
 #                   unless --allow-published (only for parts that are no condition of publish and may come after it,
-#                   the snaps of snap-upload)
+#                   the snaps of snap-upload and the AppImage files of upload in appimage.yml)
 #   publish         turns the draft into a published release; run after every upload job succeeded. It becomes the
 #                   latest release only when its tag is the highest vMAJOR.MINOR.PATCH of the checkout (the tags must
 #                   be fetched): a patch of an older minor leaves latest, and with it .../releases/latest/download/
@@ -12,6 +12,9 @@
 # The upload address is the release's upload_url. UPLOAD_ORIGIN (optional, any URL) replaces its scheme and host, for
 # a hosting whose public name must not be used for large uploads.
 # Re-running a job replaces assets of the same name instead of failing; uploads go only into a draft (see upload).
+# GitHub answers 5xx now and then: requests that may be repeated go again after a 429, a 5xx or a timeout (curl, pauses
+# 1 to 32 s), an upload after 15, 60 and 180 s (UPLOAD_PAUSES, for test-release-upload.sh), the creation of the draft
+# only after another look for it.
 # If an upload is rejected as too large (HTTP 413), the file is uploaded in parts of 90 MB and the parts are
 # added to the SHA-256 file. Join them with: cat <file>.part-* > <file>
 # Usage: RELEASE_TOKEN=... scripts/release/publish-release.sh <api-url> <owner/repo> <tag>
@@ -27,7 +30,7 @@ trap 'rm -f "${HDR:?}"' EXIT
 (umask 077 && printf 'Authorization: token %s\n' "${RELEASE_TOKEN:?RELEASE_TOKEN missing}" > "$HDR")
 
 api() {
-  curl -fsS -H @"$HDR" "$@"
+  curl -fsS --retry 6 -H @"$HDR" "$@"
 }
 
 # The release with this tag, drafts included (both hostings list drafts to users with write access).
@@ -68,7 +71,15 @@ print(json.dumps({"tag_name": tag, "name": tag, "draft": True,
                   "(https://github.com/mschabhuettl/dispofold/blob/main/docs/code-signing-policy.md)"}))
 PY
 )
-      api -o /dev/null -X POST -H 'Content-Type: application/json' -d "$body" "$API/repos/$REPO/releases"
+      for pause in 15 60 180 ''; do
+        api --retry 0 -o /dev/null -X POST -H 'Content-Type: application/json' -d "$body" "$API/repos/$REPO/releases" && break
+        [ -n "$pause" ] || exit 1
+        echo "release $TAG: not created, again in $pause s" >&2
+        sleep "$pause"
+        # an assignment of its own: a failed look stops here instead of a second draft
+        there=$(find_release)
+        [ -z "$there" ] || break
+      done
     fi
     echo "release $TAG: draft ready"
     exit 0
@@ -130,7 +141,7 @@ for a in json.load(sys.stdin).get("assets") or []:
 
 # Prints the HTTP status of the upload (000 when the old asset could not be removed). Raw body first; a hosting
 # that refuses it as a client error (4xx other than 413) gets the file as the form field "attachment".
-send() {
+send_once() {
   local file=$1 status
   remove_existing "$(basename "$file")" || { echo 000; return; }
   status=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H @"$HDR" -H 'Content-Type: application/octet-stream' \
@@ -139,6 +150,18 @@ send() {
     status=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H @"$HDR" -F "attachment=@$file" \
       "$upload?name=$(basename "$file")")
   fi
+  echo "$status"
+}
+
+# send_once, again after a 429, a 5xx or no answer (send_once first removes what the failed try left)
+send() {
+  local status pause
+  for pause in ${UPLOAD_PAUSES:-15 60 180} ''; do
+    status=$(send_once "$1")
+    [[ "$status" == 000 || "$status" == 429 || "$status" == 5* ]] && [ -n "$pause" ] || break
+    echo "upload of $(basename "$1"): HTTP $status, again in $pause s" >&2
+    sleep "$pause"
+  done
   echo "$status"
 }
 

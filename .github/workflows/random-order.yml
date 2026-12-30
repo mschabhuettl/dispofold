@@ -22,7 +22,7 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 65 # with the retries of Maven (scripts/ci/mvnw-retry.sh)
     strategy:
       fail-fast: false
       matrix:
@@ -64,4 +64,4 @@ jobs:
               "-Dquarkus.datasource.password=filepw userpw" -Dquarkus.datasource.username=sa)
           fi
           echo "::notice::order of the classes on $DB: seed $SEED, ${order[*]} (again: this workflow with the seed, or ./mvnw -B test with these options)"
-          ./mvnw -B test "${order[@]}" "${db[@]}"
+          ../scripts/ci/mvnw-retry.sh -B test "${order[@]}" "${db[@]}"

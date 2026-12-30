@@ -19,10 +19,8 @@ ID=io.github.mschabhuettl.Dispofold
 MANIFEST=flatpak/$ID.yml
 VERSION=$(sed -n 's/^version = "\(.*\)"$/\1/p' desktop-shell/Cargo.toml | head -1)
 ARCH=$(flatpak --default-arch)
-builder() {
-  flatpak run --env=FLATPAK_BINARY="$(command -v flatpak)" --env=FLATPAK_USER_DIR="$HOME/.local/share/flatpak" \
-    --command=flatpak-builder org.flatpak.Builder --user --disable-rofiles-fuse --override-source-date-epoch 1321009871 "$@"
-}
+BUILDER=(flatpak run --env=FLATPAK_BINARY="$(command -v flatpak)" --env=FLATPAK_USER_DIR="$HOME/.local/share/flatpak"
+  --command=flatpak-builder org.flatpak.Builder --user --disable-rofiles-fuse --override-source-date-epoch 1321009871)
 lint() { "$ROOT/flatpak/lint.sh" "$@"; }
 
 python3 flatpak/releases.py --check
@@ -30,14 +28,15 @@ for f in maven node cargo; do
   [ -s "flatpak/generated/$f-sources.json" ] || { echo "flatpak/generated/$f-sources.json missing: run flatpak/generate-sources.sh"; exit 1; }
 done
 
-# the runtime, SDK and extensions of the manifest
-flatpak install --user -y --noninteractive flathub org.gnome.Platform//51 org.gnome.Sdk//51 \
+# the runtime, SDK and extensions of the manifest; what is there after a failed try is not fetched again, here and
+# with the sources below
+"$ROOT/scripts/ci/retry.sh" "30 60 120" flatpak install --user -y --noninteractive flathub org.gnome.Platform//51 org.gnome.Sdk//51 \
   org.freedesktop.Sdk.Extension.openjdk21//26.08 org.freedesktop.Sdk.Extension.rust-stable//26.08 \
   org.freedesktop.Sdk.Extension.node22//26.08
 rm -rf flatpak/build-dir
-builder --download-only --state-dir=.flatpak-builder flatpak/build-dir "$MANIFEST"
+"$ROOT/scripts/ci/retry.sh" "60 120 240" "${BUILDER[@]}" --download-only --state-dir=.flatpak-builder flatpak/build-dir "$MANIFEST"
 rm -rf flatpak/repo
-builder --disable-download --force-clean --state-dir=.flatpak-builder --repo=flatpak/repo \
+"${BUILDER[@]}" --disable-download --force-clean --state-dir=.flatpak-builder --repo=flatpak/repo \
   --compose-url-policy=full flatpak/build-dir "$MANIFEST"
 # The screenshots keep the URLs of the metainfo: a mirror on dl.flathub.org/media, as Flathub's lint wants it, only
 # has files for apps on Flathub. So the lint of the repository runs with the two exceptions of

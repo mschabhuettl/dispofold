@@ -65,7 +65,7 @@ jobs:
   draft:
     needs: [version, ci]
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
@@ -106,13 +106,7 @@ jobs:
         run: scripts/fetch-maven.sh
       - name: Maven repository for the image build
         working-directory: backend
-        run: |
-          for try in 1 2 3 4 5; do
-            ./mvnw -B dependency:go-offline package -DskipTests && exit 0
-            [ "$try" = 5 ] && exit 1
-            echo "Maven failed (try $try of 5), again in $((try * 30)) s"
-            sleep $((try * 30))
-          done
+        run: ../scripts/ci/mvnw-retry.sh -B dependency:go-offline package -DskipTests
       - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
         with:
           platforms: arm64
@@ -143,7 +137,7 @@ jobs:
         if: env.REGISTRY != ''
         run: |
           for s in backend frontend; do
-            d=$(docker buildx imagetools inspect "$REGISTRY/dispofold-$s:$VERSION" | awk '$1 == "Digest:" && !d { d = $2 } END { print d }')
+            d=$(scripts/ci/retry.sh "30 60 120" docker buildx imagetools inspect "$REGISTRY/dispofold-$s:$VERSION" | awk '$1 == "Digest:" && !d { d = $2 } END { print d }')
             [[ "$d" == sha256:* ]] || { echo "no digest for dispofold-$s"; exit 1; }
             echo "$s=$d" | tee -a "$GITHUB_OUTPUT"
           done
@@ -1130,7 +1124,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
         run: |
-          gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -D debs \
+          scripts/ci/retry.sh "30 60 120" gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --clobber -D debs \
             -p "Dispofold-$VERSION-linux-amd64.deb" -p "Dispofold-$VERSION-linux-arm64.deb"
       - if: steps.gate.outputs.enabled == 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -1231,7 +1225,7 @@ jobs:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
           FILES_SHA256: ${{ steps.files.outputs.files-sha256 }}
         run: |
-          gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -D draft-files -p '*.deb' -p '*.rpm' \
+          scripts/ci/retry.sh "30 60 120" gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --clobber -D draft-files -p '*.deb' -p '*.rpm' \
             -p Packages -p Packages.gz -p Release -p InRelease -p Release.gpg
           sums=$(cd draft-files && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
           [ "$sums" = "$FILES_SHA256" ] || { echo "the draft does not hold what package-repo made"; ls -l draft-files; exit 1; }
@@ -1334,11 +1328,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          old=$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases -L 100 --json tagName \
+          old=$(scripts/ci/retry.sh "30 60 120" gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases -L 100 --json tagName \
             --jq '.[].tagName' | sed -n 's/^v\([0-9]*\.[0-9]*\.[0-9]*\)$/\1/p' | { cat; echo "$VERSION"; } | sort -uV \
             | awk -v v="$VERSION" '$0 == v && !d { print prev; d = 1 } { prev = $0 }')
           [ -n "$old" ] || { echo "no published version below $VERSION"; exit 1; }
-          gh release download "v$old" -R "$GITHUB_REPOSITORY" -D old \
+          scripts/ci/retry.sh "30 60 120" gh release download "v$old" -R "$GITHUB_REPOSITORY" --clobber -D old \
             -p "Dispofold-$old-linux-amd64.deb" -p "Dispofold-$old-linux-x86_64.rpm"
           echo "OLD=$old" >> "$GITHUB_ENV"
       - name: Install, update and refusals (throwaway key)
@@ -1787,7 +1781,7 @@ jobs:
         run: scripts/fetch-maven.sh
       - name: Maven repository for the image build
         working-directory: backend
-        run: ./mvnw -B dependency:go-offline package -DskipTests
+        run: ../scripts/ci/mvnw-retry.sh -B dependency:go-offline package -DskipTests
       - name: Build and start the stack
         run: |
           read -r CI_USER CI_PASSWORD < <(scripts/make-env.sh "arm-${{ github.run_id }}")
@@ -1839,7 +1833,7 @@ jobs:
         run: scripts/fetch-maven.sh
       - name: Maven repository for the image build
         working-directory: backend
-        run: ./mvnw -B dependency:go-offline package -DskipTests
+        run: ../scripts/ci/mvnw-retry.sh -B dependency:go-offline package -DskipTests
       - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
         with:
           platforms: arm64
@@ -1988,6 +1982,7 @@ on:
       - scripts/release/set-version.sh
       - scripts/release/publish-release.sh
       - scripts/fetch-maven.sh
+      - scripts/ci/mvnw-retry.sh
       - desktop-shell/**
       - frontend/**
       - backend/pom.xml
@@ -2076,7 +2071,7 @@ jobs:
         run: |
           IFS=. read -r major minor patch <<<"$VERSION"
           echo "NEXT=$major.$minor.$((patch + 1))" >> "$GITHUB_ENV"
-          (cd backend && ./mvnw -B -q package -DskipTests -Dquarkus.profile=desktop \
+          (cd backend && ../scripts/ci/mvnw-retry.sh -B -q package -DskipTests -Dquarkus.profile=desktop \
             -Dquarkus.application.version="$major.$minor.$((patch + 1))" -Ddispofold.update.public-key="$DISPOFOLD_UPDATE_PUBLIC_KEY")
           cp -r backend/target/quarkus-app "$RUNNER_TEMP/app-next"
       - name: Built-in updater from inside the AppImage

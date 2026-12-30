@@ -59,11 +59,11 @@ installed() { flatpak --user info --show-commit "$ID"; }
 export FLATPAK_USER_DIR=${TEST_USER_DIR:-$WORK/user}
 flatpak --user uninstall -y --noninteractive "$ID" > /dev/null 2>&1 || true
 for r in $(flatpak --user remotes --columns=name | grep '^dispofold'); do flatpak --user remote-delete --force "$r"; done
-flatpak --user remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+"$ROOT/scripts/ci/retry.sh" "30 60 120" flatpak --user remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 
 echo "== release 1: publish, install with the .flatpakref"
 publish "${RELEASES[0]}"
-flatpak --user install -y --noninteractive "$BASE/dispofold.flatpakref"
+"$ROOT/scripts/ci/retry.sh" "30 60 120" flatpak --user install -y --noninteractive "$BASE/dispofold.flatpakref"
 flatpak --user remotes -d
 [ "$(installed)" = "$(served)" ] || fail "installed commit is not the published one"
 [ "$(flatpak --user info --show-origin "$ID")" = dispofold ] || fail "the source is not named dispofold"
@@ -99,7 +99,7 @@ if flatpak --user update -y --noninteractive "$ID" > "$WORK/tampered.log" 2>&1 \
   fail "a changed summary was accepted"
 fi
 grep -i -E 'gpg|signature|signed' "$WORK/tampered.log" || { cat "$WORK/tampered.log"; fail "refused, but not for the signature"; }
-if "$ROOT/flatpak/publish-remote.sh" "${RELEASES[-1]}" "$BASE" "$WORK/next" > "$WORK/tampered-publish.log" 2>&1; then
+if PULL_PAUSES=0 "$ROOT/flatpak/publish-remote.sh" "${RELEASES[-1]}" "$BASE" "$WORK/next" > "$WORK/tampered-publish.log" 2>&1; then
   fail "a publish went on over a changed summary"
 fi
 rm -rf "$WORK/next"

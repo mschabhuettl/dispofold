@@ -9,7 +9,7 @@ repo=$(cd "$(dirname "$0")/../../../.." && pwd)
 checkout=$(cd "${1:?sp5-export checkout}" && pwd)
 result=${2:-$repo/backend/target/sp5-compare.json}
 here="$repo/plugins/sp5/tools/ci"
-(cd "$repo/backend" && ./mvnw -B -q compile dependency:build-classpath -Dmdep.outputFile=target/sp5-classpath.txt \
+(cd "$repo/backend" && "$repo/scripts/ci/mvnw-retry.sh" -B -q compile dependency:build-classpath -Dmdep.outputFile=target/sp5-classpath.txt \
   -Dmdep.includeScope=runtime)
 # The JVM announces JAVA_TOOL_OPTIONS on stderr, which would differ from Python's stderr; it is only for the build.
 unset JAVA_TOOL_OPTIONS

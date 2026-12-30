@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Runs "scripts/release/publish-release.sh upload <dir>" against a stand-in of the releases API on this machine:
 # every file of <dir> must arrive, the SHA-256 file last; an upload into a release that is no longer a draft must
-# be refused, and with --allow-published (snap-upload) go through; a directory with two SHA-256 files is refused
-# before anything is uploaded; two folders one after the other each arrive with their own SHA-256 file last.
+# be refused, and with --allow-published (snap-upload, the AppImage upload) go through; a directory with two SHA-256 files is refused
+# before anything is uploaded; an upload answered with 502 goes again and arrives once; two folders one after the other each arrive with their own SHA-256 file last.
 # Usage: scripts/release/test-release-upload.sh <dir>   Needs: python3, curl.
 set -euo pipefail
 DIR=$(cd "${1:?directory}" && pwd)
@@ -30,6 +30,10 @@ class H(http.server.BaseHTTPRequestHandler):
             self.reply(404, {})
     def do_POST(self):
         length = int(self.headers.get("Content-Length", 0)); self.rfile.read(length)
+        fail = os.path.join(work, "fail")  # answers 502 once
+        if os.path.exists(fail):
+            os.remove(fail)
+            return self.reply(502, {})
         name = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)["name"][0]
         with open(os.path.join(work, "uploaded"), "a") as f:
             f.write(name + "\n")
@@ -46,6 +50,11 @@ expected=$(for f in "$DIR"/*; do [[ "$f" == *SHA256SUMS.txt ]] || basename "$f";
   for f in "$DIR"/*SHA256SUMS.txt; do basename "$f"; done)
 [ "$(cat "$WORK/uploaded")" = "$expected" ] || { echo "uploaded:"; cat "$WORK/uploaded"; echo "expected:"; echo "$expected"; exit 1; }
 echo "ok: $(wc -l < "$WORK/uploaded") files uploaded, the SHA-256 file last"
+rm "$WORK/uploaded"
+touch "$WORK/fail"
+UPLOAD_PAUSES="0 0" up > "$WORK/out" 2>&1 || { cat "$WORK/out"; echo "FAIL: an upload answered with 502 did not go again"; exit 1; }
+grep -q 'HTTP 502, again' "$WORK/out" && [ "$(cat "$WORK/uploaded")" = "$expected" ] || { cat "$WORK/out" "$WORK/uploaded"; echo "FAIL: after a 502"; exit 1; }
+echo "ok: an upload answered with 502 goes again, every file arrives once"
 touch "$WORK/published"
 if up > "$WORK/out" 2>&1; then cat "$WORK/out"; echo "FAIL: upload into a published release was accepted"; exit 1; fi
 grep -q 'not a draft' "$WORK/out" || { cat "$WORK/out"; echo "FAIL: refused for another reason"; exit 1; }

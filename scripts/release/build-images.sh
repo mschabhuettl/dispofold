@@ -17,10 +17,11 @@ LABELS=(--label "org.opencontainers.image.version=$VERSION" --label "org.opencon
   --label org.opencontainers.image.licenses=AGPL-3.0-only)
 [ -z "${GITHUB_REPOSITORY:-}" ] || LABELS+=(--label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY")
 docker buildx inspect dispofold-release >/dev/null 2>&1 || docker buildx create --name dispofold-release --driver docker-container >/dev/null
+# again after a failure: Docker Hub answers the FROM lines with an error now and then, and finished layers stay
 build() {
   local service=$1
   shift
-  docker buildx build --builder dispofold-release --build-arg SOURCE_DATE_EPOCH --provenance=false \
+  scripts/ci/retry.sh "30 60" docker buildx build --builder dispofold-release --build-arg SOURCE_DATE_EPOCH --provenance=false \
     --output type=docker,rewrite-timestamp=true ${ARCH:+--platform "linux/$ARCH"} \
     --label "org.opencontainers.image.title=dispofold-$service" "${LABELS[@]}" \
     -t "$PREFIX/dispofold-$service:$VERSION" -t "$PREFIX/dispofold-$service:latest" "$@"

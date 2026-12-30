@@ -65,8 +65,8 @@ jobs:
           sudo apt-get install -y -qq flatpak python3-venv xvfb xauth dbus-x11 jq imagemagick
           # bubblewrap needs user namespaces, which Ubuntu 24.04 restricts for unconfined programs
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-          flatpak --user remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-          flatpak --user install -y --noninteractive flathub org.flatpak.Builder
+          scripts/ci/retry.sh "30 60 120" flatpak --user remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          scripts/ci/retry.sh "30 60 120" flatpak --user install -y --noninteractive flathub org.flatpak.Builder
       - name: Cache of the Maven repository of the lists (Maven Central answered 429 now and then)
         # only an exact match: the same inputs give the same files as a fresh run, and flatpak-builder downloads
         # every file of the list again from Maven Central and checks it against the list's SHA-256. One cache for
@@ -178,10 +178,10 @@ jobs:
           ARCH: ${{ matrix.arch }}
         run: |
           n=0
-          for tag in $(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 3 \
+          for tag in $(scripts/ci/retry.sh "30 60 120" gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 3 \
               --json tagName -q '.[].tagName' | tac); do
             n=$((n + 1))
-            gh release download "$tag" -R "$GITHUB_REPOSITORY" -p "dispofold-${tag#v}-$ARCH.flatpak" -D "releases/$n-$tag"
+            scripts/ci/retry.sh "30 60 120" gh release download "$tag" --clobber -R "$GITHUB_REPOSITORY" -p "dispofold-${tag#v}-$ARCH.flatpak" -D "releases/$n-$tag"
           done
           ls -lR releases
       - name: Staging repository, install, updates, self-test

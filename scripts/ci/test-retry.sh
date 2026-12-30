@@ -6,7 +6,9 @@
 # flatpak/lint.sh (again only when appid-url-not-reachable is the only error); scripts/ci/pull-image.sh (the
 # runner's login, anonymous, anonymous over the mirror; other errors at once) and scripts/ci/hub-images.sh; the
 # pauses of Maven in
-# flatpak/generate-sources.sh, a fourth try only in the release run, which flatpak.yml tells it.
+# flatpak/generate-sources.sh, a fourth try only in the release run, which flatpak.yml tells it;
+# scripts/ci/mvnw-retry.sh (again only after a refused download, never after tests have started) and that the
+# workflows run Maven through it.
 # shellcheck disable=SC2016,SC2034,SC2329 # the conditions in single quotes are evaluated by check()
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -194,6 +196,41 @@ check "maven: generate-sources.sh runs Maven with these pauses" \
 check "maven: flatpak.yml hands the release input to the lists" \
   'grep -B3 "run: MAVEN_REPO=~/flatpak-m2 flatpak/generate-sources.sh" "$ROOT/.github/workflows/flatpak.yml" | grep -qF "FLATPAK_RELEASE: \${{ inputs.release }}"'
 
+# scripts/ci/mvnw-retry.sh: a stand-in of the wrapper in the current folder, the output of call number n in MVN_n (empty:
+# it succeeds), exit code 3
+mkdir -p "$WORK/backend"
+cat > "$WORK/backend/mvnw" <<'SH'
+#!/usr/bin/env bash
+echo "$*" >> "$CALLS"
+var=MVN_$(wc -l < "$CALLS")
+[ -n "${!var:-}" ] || { echo "BUILD SUCCESS"; exit 0; }
+printf '%s\n' "${!var}"
+exit 3
+SH
+chmod +x "$WORK/backend/mvnw"
+mvnw() {
+  rm -f "$WORK/calls"
+  code=0
+  (cd "$WORK/backend" && env MVNW_PAUSES="0 0 0 0" "$@" "$ROOT/scripts/ci/mvnw-retry.sh" -B test "-Da=b c") > "$WORK/out" 2> "$WORK/err" || code=$?
+}
+# as Maven wrote it on 30 December 2026
+central='[ERROR] Non-resolvable import POM: The following artifacts could not be resolved: io.quarkus:quarkus-bom:pom:3.40.1.1 (absent): Could not transfer artifact io.quarkus:quarkus-bom:pom:3.40.1.1 from/to central (https://repo.maven.apache.org/maven2): status code: 429, reason phrase: Too Many Requests (429) @ line 54, column 19'
+absent='[ERROR] Failed to execute goal on project x: Could not find artifact a:b:jar:1 in central (https://repo.maven.apache.org/maven2)'
+mvnw
+check "mvnw: success at once, one try, the arguments as given" '[ "$code" = 0 ] && [ "$(cat "$WORK/calls")" = "-B test -Da=b c" ] && grep -q "BUILD SUCCESS" "$WORK/out"'
+mvnw MVN_1="$central" MVN_2="$absent"
+check "mvnw: 429, then a file not found, green at the third try" '[ "$code" = 0 ] && [ "$(calls)" = 3 ] && grep -q "try 2 of 5" "$WORK/err"'
+mvnw MVN_1="$central" MVN_2="$central" MVN_3="$central" MVN_4="$central" MVN_5="$central"
+check "mvnw: five times 429, red with the exit code of Maven" '[ "$code" = 3 ] && [ "$(calls)" = 5 ]'
+mvnw MVN_1="[ERROR] COMPILATION ERROR"
+check "mvnw: another error, red at once" '[ "$code" = 3 ] && [ "$(calls)" = 1 ]'
+mvnw MVN_1="[ERROR] Tests run: 5, Failures: 1, Errors: 0, Skipped: 0
+$central"
+check "mvnw: a failure after tests have started, red at once" '[ "$code" = 3 ] && [ "$(calls)" = 1 ]'
+check "mvnw: the pauses grow to 8 minutes" 'grep -qF "MVNW_PAUSES:-60 120 240 480}" "$ROOT/scripts/ci/mvnw-retry.sh"'
+check "mvnw: no workflow runs Maven without it" \
+  '! grep -nE "^[^#]*(run: |&& |^ +)(\./mvnw|mvn) " "$ROOT"/.github/workflows/*.yml'
+
 # scripts/ci/pull-image.sh: stand-ins of docker (the answer of pull number n in PULL_n, empty: pulled), sudo and
 # systemctl; the log line of each pull says with which configuration and whether dockerd had the mirror
 mkdir -p "$WORK/bin-docker"
@@ -253,7 +290,7 @@ check "pull: remote-test-container.sh and the job compose pull through pull-imag
   'awk "/pull-image.sh\" \"\\\$IMAGE\"/{p=1} /^docker run/{f=1; exit !p} END{if (!f) exit 1}" "$ROOT/flatpak/remote-test-container.sh" && awk "/^  compose:/{c=1} c && /pull-image.sh/{p=1} c && /docker compose up/{f=1; exit !p} END{if (!f) exit 1}" "$ROOT/.github/workflows/ci.yml"'
 
 check "pull: the job backend pulls the image of the Dev Services before the tests, and application.properties names one" \
-  'awk "/^  backend:/{c=1} c && /pull-image.sh/{p=1} c && /mvnw -B test/{f=1; exit !p} END{if (!f) exit 1}" "$ROOT/.github/workflows/ci.yml" && [ -n "$(sed -n "s/^quarkus.datasource.devservices.image-name=//p" "$ROOT/backend/src/main/resources/application.properties")" ]'
+  'awk "/^  backend:/{c=1} c && /pull-image.sh/{p=1} c && /mvnw-retry.sh -B test/{f=1; exit !p} END{if (!f) exit 1}" "$ROOT/.github/workflows/ci.yml" && [ -n "$(sed -n "s/^quarkus.datasource.devservices.image-name=//p" "$ROOT/backend/src/main/resources/application.properties")" ]'
 
 pull "postgres:17-alpine" PULL_1='Error response from daemon: authentication required - incorrect username or password'
 check "pull: the short answer of a refused login (no word unauthorized) counts too" \
