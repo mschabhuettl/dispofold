@@ -13,9 +13,11 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
+import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.temporal.TemporalAdjusters;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -60,8 +62,18 @@ class DemoBackupTest {
     static final List<String> CLOSED = List.of("2026-10", "2026-11", "2026-12");
     static final String LAST = CLOSED.getLast();
     static final String OPEN = "2027-01";
-    /** The same seed, data and number of moves give the same plan on any machine; about 15 seconds a month. */
-    static final long MOVES = 50_000;
+    /** The same seed, data and number of moves give the same plan on any machine; about half a minute a month. */
+    static final long MOVES = 100_000;
+    /**
+     * Duties a day on top of the demand of the demo data, by shift, about 130 hours. The demo data leave a third of the
+     * working time of October to December unplanned (21 working days a month, January has 19), so the accounts would
+     * lose about 40 hours a month; with enough demand for all of it January would have gaps. The rest is
+     * {@link #addLeave}. No nights: those of 30 September reach into the first morning and are given.
+     */
+    static final Map<String, Integer> MORE_DUTIES = Map.of("AN-F", 2, "AN-T", 3, "AN-S", 1, "DR-T", 2, "DR-M", 1,
+            "DR-A", 1, "TV-F", 2, "TV-S", 2);
+    /** The weeks from the first Monday of the closed months over which their additional leave is spread. */
+    static final int LEAVE_WEEKS = 12;
 
     @Inject
     DataSource dataSource;
@@ -143,6 +155,11 @@ class DemoBackupTest {
                         .isCloseTo(before.get(id) + p.path("plannedHours").asDouble() + p.path("creditedHours").asDouble()
                                 - p.path("targetHours").asDouble() - p.path("chargedHours").asDouble(), within(0.3));
             }
+            // the working time and the demand fit together, or the accounts run away month by month
+            assertThat(after.values().stream().mapToDouble(Double::doubleValue).average().orElseThrow())
+                    .as("average account after %s", month).isCloseTo(0, within(10.0));
+            assertThat(after.values().stream().filter(a -> Math.abs(a) > 30)).as("accounts far from 0 after %s", month)
+                    .hasSizeLessThanOrEqualTo(15);
             before.clear();
             before.putAll(after);
         }
@@ -185,7 +202,8 @@ class DemoBackupTest {
     /**
      * The built-in demo data with inputs for the closed months: each has those of the month after it mirrored at the
      * end of the month, so that neighbouring months do not look alike and leave goes on over the end of the month. The
-     * imported figures of these months are left out: they would win over those of the closed plans.
+     * imported figures of these months are left out: they would win over those of the closed plans. More staffing and
+     * leave than in the demo data, so that the working time and the demand of the closed months fit together.
      */
     private JsonNode withClosedMonths() throws Exception {
         ObjectNode demo;
@@ -218,7 +236,48 @@ class DemoBackupTest {
                     moved(next.path("previousDuties"), d -> d.minusDays(month.lengthOfMonth()), d -> true, entry));
             periods.insert(0, period);
         }
+        for (JsonNode shift : demo.path("shifts")) {
+            for (JsonNode rule : demo.path("demand")) {
+                // the windows that begin during the shift; none of these shifts goes past midnight. DR-M has no window
+                // of its own times at the weekend: there it raises the one from 13:00 to 19:00
+                if (rule.path("areaId").equals(shift.path("areaId"))
+                        && rule.path("from").asText().compareTo(shift.path("start").asText()) >= 0
+                        && rule.path("from").asText().compareTo(shift.path("end").asText()) < 0) {
+                    ((ObjectNode) rule).put("min", rule.path("min").asInt()
+                            + MORE_DUTIES.getOrDefault(shift.path("id").asText(), 0));
+                }
+            }
+        }
+        addLeave(periods, demo.path("people"), entry);
         return demo;
+    }
+
+    /**
+     * One week of leave more for each person in the closed months, in turn from the first Monday on. Not for the five
+     * people of the area TS: with one more of them away its post has gaps.
+     */
+    private static void addLeave(ArrayNode periods, JsonNode people, Map<String, String> entry) {
+        LocalDate first = YearMonth.parse(CLOSED.getFirst()).atDay(1)
+                .with(TemporalAdjusters.firstInMonth(DayOfWeek.MONDAY));
+        int turn = 0;
+        for (JsonNode person : people) {
+            if (person.path("areaIds").valueStream().anyMatch(a -> "TS".equals(a.asText()))) {
+                continue;
+            }
+            String id = person.path("id").asText();
+            LocalDate monday = first.plusWeeks(turn++ % LEAVE_WEEKS);
+            for (LocalDate day = monday; day.isBefore(monday.plusWeeks(1)); day = day.plusDays(1)) {
+                String date = day.toString();
+                JsonNode period = periods.path(CLOSED.indexOf(YearMonth.from(day).toString()));
+                Predicate<JsonNode> same = e -> id.equals(e.path("personId").asText())
+                        && date.equals(e.path("date").asText());
+                ArrayNode absences = (ArrayNode) period.path("absences");
+                if (date.compareTo(entry.get(id)) >= 0 && absences.valueStream().noneMatch(same)) {
+                    absences.addObject().put("personId", id).put("date", date).put("typeCode", "U");
+                    ((ArrayNode) period.path("wishes")).removeIf(same);
+                }
+            }
+        }
     }
 
     /** The entries on their new days, without those on other days than wanted or before the person joined. */
