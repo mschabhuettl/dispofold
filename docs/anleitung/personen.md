@@ -24,7 +24,8 @@ für die Planung, wie die gewohnte Verteilung) die übliche Dienstlänge, wo sie
 Ab 0.59.0 setzt die Planung die übliche Dienstlänge (siehe [unten](#übliche-dienstlänge)) für mehrere Personen auf
 einmal: Personen in der Liste anhaken (das Kästchen im Kopf wählt alle, die die Suche gerade zeigt), die Längen
 anhaken und **Für die Auswahl setzen**. **Aus der Historie** nimmt die eingetragenen Längen der gewählten Personen
-wieder heraus. Ansichtskonten sehen weder die Auswahl noch die Spalte.
+wieder heraus. Wer mit angehakten Personen oder Längen die Seite oder den Monat wechselt, wird ab 0.78.0 gefragt
+(„Es gibt ungespeicherte Änderungen. Trotzdem verlassen?“). Ansichtskonten sehen weder die Auswahl noch die Spalte.
 
 ## Seite einer Person
 

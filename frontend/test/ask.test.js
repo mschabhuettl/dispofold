@@ -78,6 +78,21 @@ test('a page change while the question is open counts as Abbrechen', async (t) =
   await tick();
 });
 
+test('a question that may stay open closes on a page change only when the page is really left', async (t) => {
+  const { dialog, listeners } = page(t);
+  let leaves = false;
+  const asked = ask('Übernehmen?', async () => leaves);
+  for (const fn of [...listeners]) fn({});
+  await tick();
+  assert.equal(dialog()?.open, true, 'still asked: the page stays');
+  leaves = true;
+  for (const fn of [...listeners]) fn({});
+  assert.equal(await asked, false);
+  assert.equal(document.body.children.length, 0);
+  assert.equal(listeners.size, 0);
+  await tick();
+});
+
 test('the pages and the plugins never use confirm, alert or prompt: the program window does not show them', () => {
   const folders = ['frontend/src', ...readdirSync(join(root, 'plugins')).map((p) => `plugins/${p}/frontend`)];
   const files = folders.flatMap((f) => readdirSync(join(root, f), { recursive: true }).filter((n) => n.endsWith('.js')).map((n) => join(f, n)));

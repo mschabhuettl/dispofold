@@ -169,6 +169,8 @@ async function renderList(root, ctx) {
   } });
   const problems = h('div.form-problems', { 'aria-live': 'polite' });
   const lengths = USUAL_LENGTHS.map((bound, i) => h('label', {}, h('input', { type: 'checkbox', 'data-bulk-usual': String(bound) }), ` ${t(`people.habit.class${i}`)}`));
+  // ticked and not set yet, also people the search hides
+  if (ctx.canEdit) ctx.isDirty = () => [...rows.map((r) => r.box), ...lengths.map((l) => l.firstChild)].some((box) => box.checked);
   const apply = async (usualLengths) => {
     const list = chosen().map((r) => ({ personId: r.box.dataset.selectPerson, usualLengths }));
     if (!list.length) return problems.replaceChildren(h('p.alert', {}, t('people.usual.noneChosen')));
@@ -180,6 +182,7 @@ async function renderList(root, ctx) {
       // someone else changed the data meanwhile: the list as it is now, nothing saved
       toast(t('masterdata.conflict.reloaded'), true);
     }
+    ctx.isDirty = null;
     ctx.invalidateDataset();
     root.replaceChildren();
     return renderList(root, ctx);
@@ -518,7 +521,7 @@ function editor(root, ctx, initial, personId, rules) {
   /** Someone else changed master data meanwhile: apply the own change onto the newer version, or drop it. */
   async function resolveConflict(op) {
     if (!(await reload())) return;
-    if (!await ask(t('masterdata.conflict.prompt'))) {
+    if (!await ask(t('masterdata.conflict.prompt'), ctx.mayLeave)) {
       toast(t('masterdata.conflict.reloaded'));
       if (base || key == null) draw();
       return;

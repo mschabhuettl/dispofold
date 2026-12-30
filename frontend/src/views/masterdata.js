@@ -102,8 +102,8 @@ export async function render(root, ctx, params = []) {
     const actions = (item, key) => {
       const data = { 'data-kind': kind, 'data-key': String(key) };
       const label = itemLabel(kind, item);
-      return h('td', {}, button(t('masterdata.edit'), t('masterdata.editLabel', { label }), () => openForm(kind, key), data), ' ',
-        kind === 'areas' && [button(t('areaPriority.name'), t('areaPriority.title', { area: item.name }), () => openPriority(key), { 'data-priority': String(key) }), ' '],
+      return h('td', {}, button(t('masterdata.edit'), t('masterdata.editLabel', { label }), () => opened(() => openForm(kind, key)), data), ' ',
+        kind === 'areas' && [button(t('areaPriority.name'), t('areaPriority.title', { area: item.name }), () => opened(() => openPriority(key)), { 'data-priority': String(key) }), ' '],
         button(t('masterdata.remove'), t('masterdata.removeLabel', { label }), () => remove(kind, key)));
     };
     const row = ({ item, key }) => h('tr', { 'data-row': String(key) }, cols.map(([, cell, cls]) => h(cls ? `td.${cls}` : 'td', {}, cell(item))), canEdit && actions(item, key));
@@ -144,7 +144,7 @@ export async function render(root, ctx, params = []) {
     apply();
     return h('section.section', { 'aria-labelledby': id }, h('h2', { id }, TITLES[kind]),
       h('div.toolbar', {}, h('div.field', {}, h('label', { for: filterId }, t('masterdata.filterLabel', { section: TITLES[kind] })), filter),
-        canEdit && h('button.btn.btn-secondary.btn-small', { type: 'button', 'data-new': kind, onclick: () => openForm(kind, null) }, t('masterdata.new'))),
+        canEdit && h('button.btn.btn-secondary.btn-small', { type: 'button', 'data-new': kind, onclick: () => opened(() => openForm(kind, null)) }, t('masterdata.new'))),
       kind === 'demand' && canEdit && !isDemo(dataset) && h('p.muted', { id: 'demand-from-source' }, t('masterdata.demand.fromSource')),
       h('div', { style: { overflowX: 'auto' } }, table), none);
   }
@@ -155,6 +155,11 @@ export async function render(root, ctx, params = []) {
     const form = root.querySelector('tr.edit-row form');
     return retrying || (form != null && formState(form) !== savedState);
   };
+
+  /** Opens a form with a button of the page: what is typed in the one open now would be lost. */
+  async function opened(open) {
+    if (await ctx.mayLeave()) open();
+  }
 
   /**
    * Puts a form into a row below the object's row (at the top for a new one); only one form at a time. saved: the same
@@ -237,6 +242,8 @@ export async function render(root, ctx, params = []) {
   }
 
   async function remove(kind, key) {
+    // the page is read again afterwards: typed input in an open form would be lost
+    if (!await ctx.mayLeave()) return;
     const base = find(kind, key);
     if (await ask(t('masterdata.remove.confirm', { label: itemLabel(kind, base) }))) write({ kind, key, base, item: undefined });
   }
@@ -283,11 +290,18 @@ export async function render(root, ctx, params = []) {
   /** Someone else changed master data meanwhile: apply the change onto the newer version, or drop it and reload. */
   async function resolveConflict(op) {
     const previous = dataset;
+    let again;
     retrying = op.item !== undefined;
-    await reload();
-    const again = dataset !== previous && await ask(t('masterdata.conflict.prompt'));
-    retrying = false;
-    if (dataset === previous) return; // reading failed
+    try {
+      await reload();
+      again = dataset !== previous && await ask(t('masterdata.conflict.prompt'), ctx.mayLeave);
+    } finally {
+      retrying = false;
+    }
+    if (dataset === previous) { // reading failed (said by reload): nothing typed is lost
+      if (op.item !== undefined) openForm(op.kind, op.key, op.values);
+      return;
+    }
     if (!again) {
       toast(t('masterdata.conflict.reloaded'));
       return;

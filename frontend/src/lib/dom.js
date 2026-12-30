@@ -78,18 +78,19 @@ export async function guarded(action, successMessage) {
 /**
  * A question with OK and Abbrechen; resolves true for OK. Always this instead of confirm(): in the program window
  * confirm() asks nothing and counts as yes (the window's dialog plugin makes it a promise; WebKit on macOS has no
- * dialog of its own there either). A page change while it is open (the browser's Back) counts as Abbrechen.
+ * dialog of its own there either). A page change while it is open (the browser's Back) counts as Abbrechen; with
+ * mayLeave (ctx.mayLeave) only once the page is really left, so that staying on it does not answer the question.
  */
-export function ask(question) {
+export function ask(question, mayLeave = () => true) {
   const before = document.activeElement;
-  const dialog = h('dialog.dialog.question', { role: 'alertdialog', 'aria-labelledby': 'question-text' },
+  const dialog = h('dialog.dialog.question', { role: 'alertdialog', 'aria-label': question },
     h('p', { id: 'question-text' }, question),
     h('div.toolbar', {},
       h('button.btn.btn-primary', { type: 'button', onclick: () => dialog.close('yes') }, t('common.ok')),
       h('button.btn.btn-secondary', { type: 'button', onclick: () => dialog.close() }, t('common.cancel'))));
   // a key still held down from the click that asked (Enter on a button repeats) must not answer OK
   dialog.addEventListener('keydown', (e) => { if (e.repeat) e.preventDefault(); });
-  const left = () => dialog.close();
+  const left = async () => { if (await mayLeave()) dialog.close(); };
   return new Promise((resolve) => {
     dialog.addEventListener('close', () => {
       window.removeEventListener('hashchange', left);

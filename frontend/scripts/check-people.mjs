@@ -5,7 +5,7 @@
 // (click, keyboard, several at once, filter, save, read only for viewers), its header row and name column stuck while
 // scrolling (also dark and at 390 px), the same with areas as rows, and one area with its people per state; the switch "Aus dem Quellsystem nicht mehr
 // übernehmen" (also for an exclusion the source applied) greys the person out in the list and is in the corrections
-// file until taken back; the order of an area's people (Stammdaten, Vorrang) with the keyboard, from the history and per area; something typed into the form of a person or of Stammdaten and not saved asks before the page is left or the window closed; viewers get no form, no switch, no "Person anlegen" and no personal data from the server. Demo data of the dev server (mock API), month 2027-01 planned.
+// file until taken back; the order of an area's people (Stammdaten, Vorrang) with the keyboard, from the history and per area; something typed into the form of a person or of Stammdaten and not saved, or ticked in the list, asks before the page is left, another form opened or the window closed; viewers get no form, no switch, no "Person anlegen" and no personal data from the server. Demo data of the dev server (mock API), month 2027-01 planned.
 //   npm run build && node scripts/check-people.mjs     (Chromium via `npx playwright install chromium`)
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
@@ -679,6 +679,17 @@ try {
     await typing.evaluate((hash) => { location.hash = hash; }, `#/person/${encodeURIComponent(id)}`);
     await typing.locator('#person-form').waitFor();
   };
+  /** Runs go and leaves the question it causes open (returned, to be answered later); further ones are answered as before. */
+  const hold = async (go) => {
+    typing.removeAllListeners('dialog');
+    const held = new Promise((resolve) => { typing.once('dialog', resolve); });
+    await go();
+    const question = await held;
+    typing.on('dialog', answer);
+    return question;
+  };
+  const openQuestions = () => typing.locator('dialog.question[open]').count();
+  const toOutput = () => typing.evaluate(() => { location.hash = '#/ausgeben'; }); // an open question covers the menu
   const personButton = (name) => typing.locator('#person-form').getByRole('button', { name, exact: true });
   const own = `#/person/${encodeURIComponent(two.id)}`;
   await openPerson(two.id);
@@ -740,6 +751,24 @@ try {
   check('person: own values back in the form after a conflict still ask', put === 200 && await typing.inputValue('#f-shortName') === 'NEU2'
     && await closing() === `false ${UNSAVED}`, String(put));
   await leave(true);
+  // Back while the program asks about the conflict: the own values are given up only with OK to the unsaved changes
+  await openPerson(two.id);
+  await typing.fill('#f-shortName', 'NEU3');
+  await conflict('people');
+  let conflictQuestion = await hold(() => personButton('Speichern').click());
+  left = await leave(false, () => typing.goBack());
+  check('person: Back while a conflict is asked about, Abbrechen: the input and the question stay', stays(left, own)
+    && await typing.inputValue('#f-shortName') === 'NEU3' && await openQuestions() === 1, `${JSON.stringify(left)} ${await typing.inputValue('#f-shortName')} ${await openQuestions()}`);
+  await conflictQuestion.accept();
+  await typing.waitForTimeout(1000);
+  check('person: then OK to the conflict saves the own values', (await getDataset(typing)).people.find((p) => p.id === two.id).shortName === 'NEU3');
+  await openPerson(two.id);
+  await typing.fill('#f-shortName', 'NEU4');
+  await conflict('people');
+  await hold(() => personButton('Speichern').click());
+  left = await leave(true, toOutput);
+  check('person: another page while a conflict is asked about, OK: left, no question stays, nothing saved', left.asked === UNSAVED && left.hash === '#/ausgeben'
+    && await openQuestions() === 0 && (await getDataset(typing)).people.find((p) => p.id === two.id).shortName === 'NEU3', `${JSON.stringify(left)} ${await openQuestions()}`);
 
   await typing.evaluate(() => { location.hash = '#/person/neu'; });
   await typing.locator('#person-form').waitFor();
@@ -767,6 +796,63 @@ try {
   await personButton('Person entfernen').click();
   await typing.waitForURL((u) => u.hash === '#/person');
   check('person removed with something typed: only the question about removing', !asked.slice(1).includes(UNSAVED), asked.join('|'));
+
+  // the list: people and lengths ticked and not set yet
+  const listPage = '#/person';
+  const openList = async () => {
+    await typing.evaluate(() => { location.hash = '#/person'; });
+    await typing.locator('#person-search').waitFor();
+  };
+  const oneBox = typing.locator(`input[data-select-person="${two.id}"]`);
+  await openList();
+  await typing.fill('#person-search', two.lastName);
+  check('people list: just opened and searched does not ask', await closing() === 'true ' && leaves(await leave(false)));
+  await openList();
+  await oneBox.check();
+  left = await leave(false);
+  check('people list: a person ticked, then another page: asked, Abbrechen keeps the tick', stays(left, listPage) && await oneBox.isChecked(), JSON.stringify(left));
+  await typing.fill('#person-search', 'zzzzqq');
+  check('people list: a ticked person the search hides still asks', await closing() === `false ${UNSAVED}`);
+  await typing.fill('#person-search', '');
+  await oneBox.uncheck();
+  check('people list: unticked again does not ask', await closing() === 'true ');
+  await typing.check('input[data-bulk-usual="12"]');
+  check('people list: a length ticked, then the window closed: asked', await closing() === `false ${UNSAVED}`);
+  left = await leave(false, () => typing.click('#month-next'));
+  check('people list: a length ticked, then another month: asked, the month stays', stays(left, listPage) && await typing.inputValue('#month') === month, JSON.stringify(left));
+  await oneBox.check();
+  await typing.click('#people-usual-set');
+  await typing.locator(`td[data-usual="${two.id}"]`, { hasText: '12 h und mehr' }).waitFor();
+  check('people list: set, not asked', await closing() === 'true ');
+  await oneBox.check();
+  await typing.click('#people-usual-clear');
+  await typing.waitForFunction((id) => document.querySelector(`td[data-usual="${id}"]`)?.textContent === '', two.id);
+  check('people list: back to the history, not asked', await closing() === 'true ');
+  await oneBox.check();
+  left = await leave(true);
+  check('people list: OK leaves', left.asked === UNSAVED && left.hash === '#/ausgeben', JSON.stringify(left));
+
+  // a new person whose answer comes after the page was left: the address stays that of the page now shown
+  await typing.evaluate(() => { location.hash = '#/person/neu'; });
+  await typing.locator('#person-form').waitFor();
+  await typing.fill('#f-firstName', 'Testa');
+  await typing.fill('#f-lastName', 'Spaetperson');
+  await typing.fill('#f-weeklyHours', '20');
+  await typing.locator(`#f-area-${a1}`).selectOption('PLAN');
+  let answerCreate;
+  await typing.route('**/api/dataset/people', (r) => { answerCreate = () => r.continue(); }, { times: 1 });
+  await personButton('Speichern').click();
+  for (const end = Date.now() + 10000; !answerCreate && Date.now() < end;) await typing.waitForTimeout(50);
+  left = await leave(true);
+  await answerCreate();
+  await typing.waitForTimeout(500);
+  const late = (await getDataset(typing)).people.find((p) => p.lastName === 'Spaetperson');
+  check('new person: saved after the page was left, the address stays', left.hash === '#/ausgeben' && Boolean(late)
+    && new URL(typing.url()).hash === '#/ausgeben', typing.url());
+  await openPerson(late.id);
+  yes = true;
+  await personButton('Person entfernen').click();
+  await typing.waitForURL((u) => u.hash === '#/person');
 
   // a page of a person that answers late does not take the question from the page opened meanwhile
   let answerLate;
@@ -807,6 +893,40 @@ try {
   left = await leave(true);
   check('Stammdaten: OK leaves, nothing saved', left.asked === UNSAVED && left.hash === '#/ausgeben'
     && !(await getDataset(typing)).areas.some((a) => a.name === 'Tippbereich'), JSON.stringify(left));
+  // another form or "Entfernen" of another row would take the form away: asked first, a form without input is not
+  await openMasterdata();
+  const otherArea = `[data-kind="areas"]:not([data-key="${a1}"])`;
+  const otherForms = [['Bearbeiten in another row', () => typing.locator(otherArea).first().click()],
+    ['Neu in another table', () => typing.click('[data-new="holidays"]')], ['Vorrang', () => typing.click(`[data-priority="${a1}"]`)]];
+  for (const [name, open] of otherForms) {
+    await editArea();
+    left = await leave(false, open);
+    check(`Stammdaten: nothing typed, then ${name}: not asked, opened`, left.asked === '' && await masterForm.count() === 1
+      && await masterForm.locator(`#f-id[value="${a1}"]`).count() === 0, left.asked);
+    await masterButton('Abbrechen').click();
+    await editArea();
+    await typing.fill('#f-name', 'Tippbereich');
+    left = await leave(false, open);
+    check(`Stammdaten: typed, then ${name}: asked, Abbrechen keeps the input`, stays(left, '#/stammdaten') && await masterForm.locator('#f-name').count() === 1
+      && await typing.inputValue('#f-name') === 'Tippbereich', JSON.stringify(left));
+    left = await leave(true, open);
+    check(`Stammdaten: typed, then ${name}: OK opens it`, left.asked === UNSAVED && await masterForm.count() === 1
+      && await masterForm.locator(`#f-id[value="${a1}"]`).count() === 0 && await closing() === 'true ', left.asked);
+    await masterButton('Abbrechen').click();
+  }
+  let removedHolidays = 0; // the dev server removes no holidays: answered here
+  await typing.route('**/api/dataset/holidays/*', (r) => { removedHolidays += 1; return r.fulfill({ json: { revision: 1 } }); });
+  const removeHoliday = () => typing.locator('[data-table="holidays"] tbody tr').first().getByRole('button', { name: /entfernen$/ }).click();
+  await editArea();
+  await typing.fill('#f-name', 'Tippbereich');
+  left = await leave(false, removeHoliday);
+  check('Stammdaten: typed, then Entfernen in another row: asked about the input first, Abbrechen removes nothing', stays(left, '#/stammdaten')
+    && removedHolidays === 0 && await typing.inputValue('#f-name') === 'Tippbereich', JSON.stringify(left));
+  left = await leave(true, removeHoliday);
+  check('Stammdaten: typed, then Entfernen in another row: OK twice removes it', left.asked.startsWith(`${UNSAVED}|`) && left.asked.endsWith(' entfernen?')
+    && removedHolidays === 1 && await masterForm.count() === 0, left.asked);
+  left = await leave(false, removeHoliday);
+  check('Stammdaten: nothing typed, then Entfernen: only the question about removing', /^[^|]+ entfernen\?$/.test(left.asked) && removedHolidays === 1, left.asked);
   // saving (the dev server takes no areas: answered here), first refused because someone else saved meanwhile; while the
   // program asks about that, the own values are in no form, and closing the window still asks
   let savedArea;
@@ -815,21 +935,77 @@ try {
   await openMasterdata();
   await editArea();
   await typing.fill('#f-name', 'Neuer Name');
-  typing.removeAllListeners('dialog');
-  const held = new Promise((resolve) => { typing.once('dialog', resolve); });
-  await masterButton('Speichern').click();
-  const question = await held;
-  typing.on('dialog', answer);
+  const question = await hold(() => masterButton('Speichern').click());
   check('Stammdaten: closing the window while a conflict is asked about asks', question.message() !== UNSAVED && await closing() === `false ${UNSAVED}`, question.message());
   await question.accept();
   for (const end = Date.now() + 10000; !savedArea && Date.now() < end;) await typing.waitForTimeout(50);
   await masterForm.waitFor({ state: 'detached' });
   check('Stammdaten: saved, not asked', savedArea?.name === 'Neuer Name' && await closing() === 'true ', JSON.stringify(savedArea));
+  savedArea = undefined;
+  await leave(false);
+  await openMasterdata();
+  await editArea();
+  await typing.fill('#f-name', 'Name danach');
+  await conflict('areas');
+  conflictQuestion = await hold(() => masterButton('Speichern').click());
+  left = await leave(false, () => typing.goBack());
+  check('Stammdaten: Back while a conflict is asked about, Abbrechen: the question stays', stays(left, '#/stammdaten') && await openQuestions() === 1, `${JSON.stringify(left)} ${await openQuestions()}`);
+  await conflictQuestion.accept();
+  await typing.waitForTimeout(1000);
+  check('Stammdaten: then OK to the conflict saves the own values', savedArea?.name === 'Name danach' && await masterForm.count() === 0, JSON.stringify(savedArea));
+  savedArea = undefined;
+  await editArea();
+  await typing.fill('#f-name', 'Name verworfen');
+  await conflict('areas');
+  await hold(() => masterButton('Speichern').click());
+  left = await leave(true, toOutput);
+  check('Stammdaten: another page while a conflict is asked about, OK: left, no question stays, nothing saved', left.asked === UNSAVED && left.hash === '#/ausgeben'
+    && await openQuestions() === 0 && !savedArea, `${JSON.stringify(left)} ${await openQuestions()}`);
+  // the newer version cannot be read after a conflict: the own values are in the form again
+  await openMasterdata();
+  await editArea();
+  await typing.fill('#f-name', 'Name behalten');
+  await conflict('areas');
+  await typing.route('**/api/dataset', (r) => r.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'unreadable' }) }), { times: 1 });
+  await masterButton('Speichern').click();
+  await typing.waitForTimeout(1000);
+  check('Stammdaten: a conflict and the newer version unreadable: the input stays', await masterForm.count() === 1
+    && await typing.inputValue('#f-name') === 'Name behalten' && await closing() === `false ${UNSAVED}`, String(await masterForm.count()));
+  if (await masterForm.count()) await masterButton('Abbrechen').click();
+  // the newer version cannot be drawn after a conflict (an entry without a date): the page does not ask for ever
+  await editArea();
+  const areaName1 = await typing.inputValue('#f-name');
+  await typing.fill('#f-name', 'Name egal');
+  await conflict('areas');
+  const broken = { ...await getDataset(typing), holidays: [{ date: null, name: 'ohne Datum' }] };
+  await typing.route('**/api/dataset', (r) => r.fulfill({ json: broken }), { times: 1 });
+  typing.removeAllListeners('pageerror');
+  const drawError = typing.waitForEvent('pageerror');
+  await masterButton('Speichern').click();
+  await drawError;
+  typing.on('pageerror', (e) => check('no page error', false, e.message));
+  if (await masterForm.count()) await typing.fill('#f-name', areaName1);
+  check('Stammdaten: a conflict and the newer version not drawable: input taken back is not asked about', await closing() === 'true ');
+  await leave(true);
+  await openMasterdata();
   // Vorrang: places moved with the buttons, no field typed in
   await typing.click(`[data-priority="${a1}"]`);
   check('Vorrang: a form just opened does not ask', await masterForm.count() === 1 && await closing() === 'true ');
   await masterForm.locator('[data-control="up"]').last().click();
   check('Vorrang: a person moved asks', await closing() === `false ${UNSAVED}`);
+  // refused because someone else saved meanwhile, while the newer version is read
+  let answerDataset;
+  await typing.route(`**/api/dataset/areas/${a1}/priority`, (r) => r.fulfill({ status: 409, contentType: 'application/json',
+    body: JSON.stringify({ code: 'masterdata.conflict', params: {}, error: 'conflict' }) }), { times: 1 });
+  await typing.route('**/api/dataset', (r) => { answerDataset = () => r.continue(); }, { times: 1 });
+  const places = () => masterForm.locator('[data-control="place"]').evaluateAll((all) => all.map((i) => i.value).join());
+  const before = await places();
+  await masterButton('Speichern').click();
+  for (const end = Date.now() + 10000; !answerDataset && Date.now() < end;) await typing.waitForTimeout(50);
+  check('Vorrang: closing the window while the newer version is read after a conflict asks', await closing() === `false ${UNSAVED}`);
+  await answerDataset();
+  await masterForm.locator('.alert-error').waitFor();
+  check('Vorrang: the own places are in the form on the newer version and still ask', await places() === before && await closing() === `false ${UNSAVED}`, before);
   await masterButton('Speichern').click();
   await masterForm.waitFor({ state: 'detached' });
   check('Vorrang: saved, not asked', await closing() === 'true ');

@@ -47,7 +47,8 @@ Eingaben, Personen, Regeln und Einstellungen bleiben erhalten.
 Läuft gerade eine Planung, fragt es vorher nach: Der Neustart bricht sie ab, der Stand bis dahin bleibt als
 „Entwurf (abgebrochen)“. Besser die Planung erst fertig laufen lassen. Ungespeicherte Änderungen unter **Regeln**
 und **Bereiche aller Personen**, unter **Eingaben** Eingetipptes, das noch nicht hinzugefügt ist, und ab 0.77.0 ein
-nicht gespeichertes Formular einer Person oder der Stammdaten meldet es ebenfalls; anderes Eingetipptes, das noch
+nicht gespeichertes Formular einer Person oder der Stammdaten (ab 0.78.0 auch angehakte Personen und Längen in der
+Liste der Personen) meldet es ebenfalls; anderes Eingetipptes, das noch
 nicht gespeichert ist, geht verloren.
 Ändern lässt sich das jederzeit unter
 [Updates im Programm am eigenen Rechner](#updates-im-programm-am-eigenen-rechner).
