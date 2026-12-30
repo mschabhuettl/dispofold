@@ -2,7 +2,7 @@
 // table with a filter field. Planners edit them here (one inline form at a time, every change with the revision it
 // was made on, see docs/api.md); viewers see read-only tables. #/stammdaten/bedarf/<index> scrolls to a demand row
 // and marks it (the link of the Prüfen page).
-import { h, toast } from '../lib/dom.js';
+import { ask, h, toast } from '../lib/dom.js';
 import { isDemo } from '../lib/demo.js';
 import { tintStyle } from '../lib/colors.js';
 import { WEEKDAY_SHORT } from '../lib/dates.js';
@@ -222,9 +222,9 @@ export async function render(root, ctx, params = []) {
     try { await action(); } finally { submit.disabled = false; }
   }
 
-  function remove(kind, key) {
+  async function remove(kind, key) {
     const base = find(kind, key);
-    if (confirm(t('masterdata.remove.confirm', { label: itemLabel(kind, base) }))) write({ kind, key, base, item: undefined });
+    if (await ask(t('masterdata.remove.confirm', { label: itemLabel(kind, base) }))) write({ kind, key, base, item: undefined });
   }
 
   /**
@@ -242,7 +242,7 @@ export async function render(root, ctx, params = []) {
     } catch (e) {
       if (e.code === 'masterdata.conflict') return resolveConflict(op);
       if (e.code === 'masterdata.inUse' && item === undefined && !op.confirmed) {
-        if (confirm(inUseQuestion(kind, op.base, e.params))) return write({ ...op, confirmed: true });
+        if (await ask(inUseQuestion(kind, op.base, e.params))) return write({ ...op, confirmed: true });
         return undefined;
       }
       return showProblem(e, item !== undefined);
@@ -270,7 +270,7 @@ export async function render(root, ctx, params = []) {
     const previous = dataset;
     await reload();
     if (dataset === previous) return; // reading failed
-    if (!confirm(t('masterdata.conflict.prompt'))) {
+    if (!await ask(t('masterdata.conflict.prompt'))) {
       toast(t('masterdata.conflict.reloaded'));
       return;
     }

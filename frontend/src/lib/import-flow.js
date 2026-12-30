@@ -2,7 +2,7 @@
 // messages, "master data changed" with keep or replace, the preview of an import keeping the changes made in
 // Dispofold (conflicts, notes), and the summary.
 import { monthLabel } from './dates.js';
-import { guarded, h, saveBlob } from './dom.js';
+import { ask, guarded, h, saveBlob } from './dom.js';
 import { messageText } from './codes.js';
 import { correctionsFold } from './corrections.js';
 import { conflictText, noteText, shortNames } from './data-files.js';
@@ -162,11 +162,11 @@ export function importFlow(ctx, id, request, { result = null, current, label = t
     const req = request();
     if (!req) return guarded(() => Promise.reject(new Error(t('data.plugin.incomplete'))));
     const warning = warnFirst();
-    if (warning && !confirm(warning)) return undefined;
+    if (warning && !await ask(warning)) return undefined;
     // the short names of the preview from the data as they are now, also after an import from this box
     if (current === undefined) dataset = await ctx.dataset().catch(() => dataset);
     if (keep.checked) return steps.previewKeep(null, { ...via(req), run: async (replace, ask) => { const s = await via(req).run(replace, ask); if (s && onDone) onDone(s); return s; } });
-    if (confirmFirst && !confirm(t('import.dataset.confirm'))) return undefined;
+    if (confirmFirst && !await ask(t('import.dataset.confirm'))) return undefined;
     return summary(await steps.runImport((replace, ask) => api.pluginImport(id, req, replace, false, ask), false, () => steps.previewKeep(null, via(req))));
   }, true);
   run.setAttribute('data-import-run', id);

@@ -4,7 +4,7 @@ import { hitText, shiftCodes } from '../lib/codes.js';
 import { tintStyle } from '../lib/colors.js';
 import { addMonths, dayLabel, monthDates, monthLabel } from '../lib/dates.js';
 import { isDemo, planMoveLimit } from '../lib/demo.js';
-import { append, fmt, guarded, h, toast } from '../lib/dom.js';
+import { append, ask, fmt, guarded, h, toast } from '../lib/dom.js';
 import { hitEffect } from '../lib/explain.js';
 import { NAME_MODES, personLabel, printParts } from '../lib/functions-model.js';
 import { NEUTRAL_ABSENCE, buildGrid, cellRequest, cellSavedText, cellsEditable, personName, protectedMarks, withOnRequestHits } from '../lib/grid-model.js';
@@ -548,8 +548,9 @@ export async function render(root, ctx, params = []) {
       if (a.pinned && (a.shiftId || a.compRest) && inRange(a)) pinned.set(a.date, a.compRest ? t('grid.compRestCode') : code(a.shiftId));
     }
     const list = [...pinned].sort().map(([date, c]) => `${dayLabel(date)} ${c}`).join(', ');
-    if (pinned.size && !confirm(t('absence.confirmFixed', { list }))) return anchor.focus();
+    // made before the question: a plan changed by someone else while it is open is refused by the server
     const request = { personId: row.person.id, from, to, typeCode: choice.typeCode, revision: period.revision, confirm: pinned.size > 0 };
+    if (pinned.size && !await ask(t('absence.confirmFixed', { list }))) return anchor.focus();
     let res;
     try {
       res = await api.enterAbsence(month, request);
@@ -793,8 +794,9 @@ export async function render(root, ctx, params = []) {
 
   async function unpin() {
     // it also empties Rückgängig: asked first
-    if (!confirm(t('roster.unpinConfirm'))) return;
-    const plan = await pinned(() => api.unpin(month, state.plan.updated ?? 'none'), t('roster.unpinned'));
+    const seen = state.plan.updated ?? 'none';
+    if (!await ask(t('roster.unpinConfirm'))) return;
+    const plan = await pinned(() => api.unpin(month, seen), t('roster.unpinned'));
     if (plan) {
       undo.clear();
       version++;

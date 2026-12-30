@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { answerQuestions } from './answer-questions.js';
 
 // a few DOM nodes, enough for lib/dom.js h() and the steps of an import
 class FakeNode {}
@@ -56,7 +57,7 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 
 test('a plugin request is imported after a confirmation and shows the summary', async () => {
   const { ctx, calls, invalidated } = setup();
-  globalThis.confirm = () => true;
+  answerQuestions(() => true);
   const el = importFlow(ctx, 'demo', () => ({ month: '2027-01' }));
   await tick();
   await el.button('Übernehmen').click();
@@ -67,7 +68,7 @@ test('a plugin request is imported after a confirmation and shows the summary', 
 
 test('without a request nothing is sent; declined, nothing is imported', async () => {
   const { ctx, calls } = setup();
-  globalThis.confirm = () => false;
+  answerQuestions(() => false);
   const el = importFlow(ctx, 'demo', () => null);
   await el.button('Übernehmen').click();
   const declined = importFlow(ctx, 'demo', () => ({ month: '2027-01' }));
@@ -79,14 +80,14 @@ test('a warning first: declined, nothing is imported on either way; accepted, th
   for (const changed of [false, true]) {
     const { ctx, calls } = setup({ changed });
     const asked = [];
-    globalThis.confirm = (text) => { asked.push(text); return false; };
+    answerQuestions((text) => { asked.push(text); return false; });
     const el = importFlow(ctx, 'demo', () => ({ month: '2027-01' }), { confirmFirst: false, warnFirst: () => 'Achtung' });
     await tick();
     await el.button('Übernehmen').click();
     assert.deepEqual([asked, calls], [['Achtung'], []]);
   }
   const { ctx, calls } = setup();
-  globalThis.confirm = () => true;
+  answerQuestions(() => true);
   const el = importFlow(ctx, 'demo', () => ({ month: '2027-01' }), { confirmFirst: false, warnFirst: () => 'Achtung' });
   await tick();
   await el.button('Übernehmen').click();
@@ -122,7 +123,7 @@ test('a choice made before the dataset arrives is kept', async () => {
 test('master data changed since the import: keep them or replace them, as on the Daten page', async () => {
   const fail = new ApiError(409, 'geändert', 'import.masterChanged', {});
   const { ctx, calls } = setup({ fail });
-  globalThis.confirm = () => true;
+  answerQuestions(() => true);
   const el = importFlow(ctx, 'demo', () => ({ month: '2027-01' }));
   await tick();
   await el.button('Übernehmen').click();
@@ -142,7 +143,7 @@ test('what was entered by hand and would be replaced is named first; nothing is 
     calls.push(['import', id, req, Boolean(replace), keep]);
     return { ...SUMMARY };
   };
-  globalThis.confirm = () => true;
+  answerQuestions(() => true);
   const el = importFlow(ctx, 'demo', () => ({ month: '2027-01' }));
   await tick();
   await el.button('Übernehmen').click();
@@ -161,7 +162,7 @@ test('what was entered by hand and would be replaced is named first; nothing is 
 test('an error shows with all its messages in a shared result region', async () => {
   const fail = new ApiError(400, 'Ungültig', 'import.invalid', {}, { errors: [{ code: 'x.one', error: 'Erster' }, { code: 'x.two', error: 'Zweiter' }] });
   const { ctx } = setup({ fail });
-  globalThis.confirm = () => true;
+  answerQuestions(() => true);
   const result = document.createElement('div');
   const el = importFlow(ctx, 'demo', () => ({ month: '2027-01' }), { result, current: null });
   await el.button('Übernehmen').click();
@@ -190,7 +191,7 @@ function viaOf(ctx, req = { month: '2027-01' }) {
 test('step Übernehmen: one click imports, without a second question, and the button stays off afterwards', async () => {
   const { ctx, calls } = setup();
   let asked = 0;
-  globalThis.confirm = () => { asked++; return true; };
+  answerQuestions(() => { asked++; return true; });
   let done = null;
   const el = takeOverStep(ctx, { via: viaOf(ctx), onDone: (s) => { done = s; } });
   const run = el.button('Übernehmen');

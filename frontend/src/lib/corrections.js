@@ -1,7 +1,7 @@
 // The corrections file loaded into Dispofold for the next import from an extension: its summary, the loading (on the
 // page Für Fachleute, Dateien and in a fold of the step Übernehmen) and the note before such an import when there are no corrections.
 import { disclosure, openAndFocus } from './disclosure.js';
-import { guarded, h, toast } from './dom.js';
+import { ask, guarded, h, toast } from './dom.js';
 import { fieldLabel, noteText, shortNames } from './data-files.js';
 import { t } from './texts.js';
 
@@ -43,7 +43,7 @@ export function loadCorrections(ctx, current, { button, errorAlert }, { heading 
       h('p', {}, loadedDate(s.loaded) ? t('data.corrections.loaded', { date: loadedDate(s.loaded) }) : t('data.corrections.loadedUndated')),
       correctionsSummary(s.summary, names),
       h('div.toolbar', {}, button(t('data.corrections.remove'), async () => {
-        if (!confirm(t('data.corrections.removeConfirm'))) return;
+        if (!await ask(t('data.corrections.removeConfirm'))) return;
         if (await guarded(() => api.removeCorrections(s.loaded)) === undefined) {
           // refused (another file is loaded now, or none): the box shows what is there, the preview and the title follow
           if (await showLoaded()) document.dispatchEvent(new Event('corrections-changed'));

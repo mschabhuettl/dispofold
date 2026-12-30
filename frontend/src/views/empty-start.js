@@ -1,7 +1,7 @@
 // The first screen without data (Dienstplan, planners): load the demo data to try the program out, import a dataset,
 // or open the pages of a switched on plugin (an import from another program), or switch on a plugin with an import
 // source and open it; without any, where plugins are switched on.
-import { guarded, h, toast } from '../lib/dom.js';
+import { ask, guarded, h, toast } from '../lib/dom.js';
 import { guideHref } from '../lib/guide.js';
 import { importSteps } from '../lib/import-flow.js';
 import { pagePath } from '../lib/plugins.js';
@@ -30,7 +30,7 @@ export function emptyStart(ctx) {
       withPages.map((p) => h('a.btn.btn-secondary', { href: pluginLink(p).href, 'data-plugin': p.id }, pluginLink(p).label)),
       ctx.importSourcesOff.map((p) => h('button.btn.btn-secondary', { type: 'button', 'data-plugin-on': p.id, onclick: async () => {
         // the question of Erweiterungen: a plugin sees all planning data
-        if (!confirm(t('extensions.confirmOn', { name: t(p.importSource.label) }))) return;
+        if (!await ask(t('extensions.confirmOn', { name: t(p.importSource.label) }))) return;
         if (!await guarded(() => ctx.api.setExtension(p.id, true))) return;
         // the program anew, with the plugin's pages, at its source (no hash change: the route is not there before)
         history.replaceState(null, '', `#/uebernehmen/${p.id}`);

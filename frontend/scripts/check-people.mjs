@@ -187,7 +187,7 @@ try {
   const other = dataset.people.find((p) => p.id !== person.id);
   const otherPage = `${base}/#/person/${encodeURIComponent(other.id)}`;
   const corrections = () => page.evaluate(async () => (await fetch('/api/data/corrections')).json());
-  const toastShown = (text) => page.waitForFunction((x) => document.querySelector('#toast')?.textContent === x, text);
+  const toastShown = (text) => page.waitForFunction((x) => document.querySelector('#toast:not([hidden])')?.textContent === x, text);
   await page.goto(otherPage);
   await page.locator('#f-excluded').waitFor();
   check('switch off for a person taken over', !(await page.isChecked('#f-excluded'))
@@ -228,6 +228,7 @@ try {
   await page.goto(`${base}/#/person/${encodeURIComponent(third.id)}`);
   await page.locator('#f-excluded').waitFor();
   check('an applied exclusion shows as on', await page.isChecked('#f-excluded'));
+  await page.locator('#toast').waitFor({ state: 'hidden' }); // the same message of the person before
   await page.locator('#f-excluded').click();
   await toastShown('Wird wieder übernommen');
   const after = await corrections();

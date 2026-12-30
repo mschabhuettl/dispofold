@@ -76,6 +76,33 @@ export async function guarded(action, successMessage) {
 }
 
 /**
+ * A question with OK and Abbrechen; resolves true for OK. Always this instead of confirm(): in the program window
+ * confirm() asks nothing and counts as yes (the window's dialog plugin makes it a promise; WebKit on macOS has no
+ * dialog of its own there either). A page change while it is open (the browser's Back) counts as Abbrechen.
+ */
+export function ask(question) {
+  const before = document.activeElement;
+  const dialog = h('dialog.dialog.question', { role: 'alertdialog', 'aria-labelledby': 'question-text' },
+    h('p', { id: 'question-text' }, question),
+    h('div.toolbar', {},
+      h('button.btn.btn-primary', { type: 'button', onclick: () => dialog.close('yes') }, t('common.ok')),
+      h('button.btn.btn-secondary', { type: 'button', onclick: () => dialog.close() }, t('common.cancel'))));
+  const left = () => dialog.close();
+  return new Promise((resolve) => {
+    dialog.addEventListener('close', () => {
+      window.removeEventListener('hashchange', left);
+      dialog.remove();
+      resolve(dialog.returnValue === 'yes');
+      // the button that asked may be locked until its action ends, and then cannot take the keyboard back at once
+      setTimeout(() => { if (document.activeElement === document.body) before?.focus(); });
+    });
+    window.addEventListener('hashchange', left);
+    document.body.append(dialog);
+    dialog.showModal(); // the keyboard is on OK, its first button
+  });
+}
+
+/**
  * Offers a downloaded Blob as a file: object URL, temporary <a download> click, then revoke.
  * Works in browsers and in the desktop window, where links to export URLs on the custom scheme fail.
  */
