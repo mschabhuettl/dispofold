@@ -679,6 +679,17 @@ try {
     await typing.evaluate((hash) => { location.hash = hash; }, `#/person/${encodeURIComponent(id)}`);
     await typing.locator('#person-form').waitFor();
   };
+  /** Runs go and leaves the question it causes open (returned, to be answered later); further ones are answered as before. */
+  const hold = async (go) => {
+    typing.removeAllListeners('dialog');
+    const held = new Promise((resolve) => { typing.once('dialog', resolve); });
+    await go();
+    const question = await held;
+    typing.on('dialog', answer);
+    return question;
+  };
+  const openQuestions = () => typing.locator('dialog.question[open]').count();
+  const toOutput = () => typing.evaluate(() => { location.hash = '#/ausgeben'; }); // an open question covers the menu
   const personButton = (name) => typing.locator('#person-form').getByRole('button', { name, exact: true });
   const own = `#/person/${encodeURIComponent(two.id)}`;
   await openPerson(two.id);
@@ -740,6 +751,24 @@ try {
   check('person: own values back in the form after a conflict still ask', put === 200 && await typing.inputValue('#f-shortName') === 'NEU2'
     && await closing() === `false ${UNSAVED}`, String(put));
   await leave(true);
+  // Back while the program asks about the conflict: the own values are given up only with OK to the unsaved changes
+  await openPerson(two.id);
+  await typing.fill('#f-shortName', 'NEU3');
+  await conflict('people');
+  let conflictQuestion = await hold(() => personButton('Speichern').click());
+  left = await leave(false, () => typing.goBack());
+  check('person: Back while a conflict is asked about, Abbrechen: the input and the question stay', stays(left, own)
+    && await typing.inputValue('#f-shortName') === 'NEU3' && await openQuestions() === 1, `${JSON.stringify(left)} ${await typing.inputValue('#f-shortName')} ${await openQuestions()}`);
+  await conflictQuestion.accept();
+  await typing.waitForTimeout(1000);
+  check('person: then OK to the conflict saves the own values', (await getDataset(typing)).people.find((p) => p.id === two.id).shortName === 'NEU3');
+  await openPerson(two.id);
+  await typing.fill('#f-shortName', 'NEU4');
+  await conflict('people');
+  await hold(() => personButton('Speichern').click());
+  left = await leave(true, toOutput);
+  check('person: another page while a conflict is asked about, OK: left, no question stays, nothing saved', left.asked === UNSAVED && left.hash === '#/ausgeben'
+    && await openQuestions() === 0 && (await getDataset(typing)).people.find((p) => p.id === two.id).shortName === 'NEU3', `${JSON.stringify(left)} ${await openQuestions()}`);
 
   await typing.evaluate(() => { location.hash = '#/person/neu'; });
   await typing.locator('#person-form').waitFor();
@@ -815,16 +844,43 @@ try {
   await openMasterdata();
   await editArea();
   await typing.fill('#f-name', 'Neuer Name');
-  typing.removeAllListeners('dialog');
-  const held = new Promise((resolve) => { typing.once('dialog', resolve); });
-  await masterButton('Speichern').click();
-  const question = await held;
-  typing.on('dialog', answer);
+  const question = await hold(() => masterButton('Speichern').click());
   check('Stammdaten: closing the window while a conflict is asked about asks', question.message() !== UNSAVED && await closing() === `false ${UNSAVED}`, question.message());
   await question.accept();
   for (const end = Date.now() + 10000; !savedArea && Date.now() < end;) await typing.waitForTimeout(50);
   await masterForm.waitFor({ state: 'detached' });
   check('Stammdaten: saved, not asked', savedArea?.name === 'Neuer Name' && await closing() === 'true ', JSON.stringify(savedArea));
+  savedArea = undefined;
+  await leave(false);
+  await openMasterdata();
+  await editArea();
+  await typing.fill('#f-name', 'Name danach');
+  await conflict('areas');
+  conflictQuestion = await hold(() => masterButton('Speichern').click());
+  left = await leave(false, () => typing.goBack());
+  check('Stammdaten: Back while a conflict is asked about, Abbrechen: the question stays', stays(left, '#/stammdaten') && await openQuestions() === 1, `${JSON.stringify(left)} ${await openQuestions()}`);
+  await conflictQuestion.accept();
+  await typing.waitForTimeout(1000);
+  check('Stammdaten: then OK to the conflict saves the own values', savedArea?.name === 'Name danach' && await masterForm.count() === 0, JSON.stringify(savedArea));
+  savedArea = undefined;
+  await editArea();
+  await typing.fill('#f-name', 'Name verworfen');
+  await conflict('areas');
+  await hold(() => masterButton('Speichern').click());
+  left = await leave(true, toOutput);
+  check('Stammdaten: another page while a conflict is asked about, OK: left, no question stays, nothing saved', left.asked === UNSAVED && left.hash === '#/ausgeben'
+    && await openQuestions() === 0 && !savedArea, `${JSON.stringify(left)} ${await openQuestions()}`);
+  // the newer version cannot be read after a conflict: the own values are in the form again
+  await openMasterdata();
+  await editArea();
+  await typing.fill('#f-name', 'Name behalten');
+  await conflict('areas');
+  await typing.route('**/api/dataset', (r) => r.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'unreadable' }) }), { times: 1 });
+  await masterButton('Speichern').click();
+  await typing.waitForTimeout(1000);
+  check('Stammdaten: a conflict and the newer version unreadable: the input stays', await masterForm.count() === 1
+    && await typing.inputValue('#f-name') === 'Name behalten' && await closing() === `false ${UNSAVED}`, String(await masterForm.count()));
+  if (await masterForm.count()) await masterButton('Abbrechen').click();
   // Vorrang: places moved with the buttons, no field typed in
   await typing.click(`[data-priority="${a1}"]`);
   check('Vorrang: a form just opened does not ask', await masterForm.count() === 1 && await closing() === 'true ');

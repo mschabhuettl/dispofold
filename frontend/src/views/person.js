@@ -518,7 +518,7 @@ function editor(root, ctx, initial, personId, rules) {
   /** Someone else changed master data meanwhile: apply the own change onto the newer version, or drop it. */
   async function resolveConflict(op) {
     if (!(await reload())) return;
-    if (!await ask(t('masterdata.conflict.prompt'))) {
+    if (!await ask(t('masterdata.conflict.prompt'), ctx.mayLeave)) {
       toast(t('masterdata.conflict.reloaded'));
       if (base || key == null) draw();
       return;

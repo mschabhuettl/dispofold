@@ -285,9 +285,12 @@ export async function render(root, ctx, params = []) {
     const previous = dataset;
     retrying = op.item !== undefined;
     await reload();
-    const again = dataset !== previous && await ask(t('masterdata.conflict.prompt'));
+    const again = dataset !== previous && await ask(t('masterdata.conflict.prompt'), ctx.mayLeave);
     retrying = false;
-    if (dataset === previous) return; // reading failed
+    if (dataset === previous) { // reading failed (said by reload): nothing typed is lost
+      if (op.item !== undefined) openForm(op.kind, op.key, op.values);
+      return;
+    }
     if (!again) {
       toast(t('masterdata.conflict.reloaded'));
       return;
