@@ -65,6 +65,14 @@ impl Closing {
     }
 }
 
+/// Whether a request of the system to end the program (macOS: applicationShouldTerminate:) is followed without asking:
+/// `reasons` are those named in its Apple event. Any reason, also an unknown one, means that the session ends: that is
+/// never held up. The user's own request (Cmd+Q, the Dock) names none.
+#[cfg(any(target_os = "macos", test))]
+pub fn ends_at_once(reasons: [Option<u32>; 2]) -> bool {
+    reasons.iter().any(Option::is_some)
+}
+
 /// Id and answer from the address of POST /__shell/close-answer.
 pub fn parse(path: &str) -> Option<(u64, &str)> {
     let (id, answer) = path.split_once("?id=")?.1.split_once("&answer=")?;
@@ -143,6 +151,17 @@ mod tests {
         assert_eq!(c.answer(second, "asking"), Next::Show);
         assert_eq!(c.answer(second, "close"), Next::Quit);
         assert_eq!(c.answer(second, "close"), Next::Nothing, "answered already");
+    }
+
+    #[test]
+    fn a_request_of_the_system_asks_unless_the_session_ends() {
+        // Cmd+Q sends no Apple event, the Dock one without a reason: the user ends the program
+        assert!(!ends_at_once([None, None]));
+        // logging out, restarting, shutting down, "quit all": as a parameter or an attribute of the event
+        for reason in [b"rlgo", b"rest", b"shut", b"quia", b"new!"].map(|r| u32::from_be_bytes(*r)) {
+            assert!(ends_at_once([Some(reason), None]));
+            assert!(ends_at_once([None, Some(reason)]));
+        }
     }
 
     #[test]

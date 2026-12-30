@@ -5,6 +5,8 @@
 mod browser;
 mod close;
 mod protocol;
+#[cfg(target_os = "macos")]
+mod quit_request;
 mod rules;
 mod selftest;
 
@@ -517,8 +519,15 @@ async fn shell_request(core: &Arc<Core>, via: Via, method: &tauri::http::Method,
         ("POST", "pick-folder") => pick_folder(core).await,
         // as the user ends the program apart from the window's X (macOS: Cmd+Q, "Beenden" in the Dock)
         ("POST", "selftest/quit-request") if via == Via::Scheme && core.selftest.is_some() => {
-            core.request_close();
-            respond(StatusCode::OK, "application/json", r#"{"sent":true}"#)
+            #[cfg(target_os = "macos")]
+            let sent = core.app().run_on_main_thread(quit_request::send).is_ok();
+            // no such request elsewhere: what it leads to on macOS
+            #[cfg(not(target_os = "macos"))]
+            let sent = {
+                core.request_close();
+                true
+            };
+            respond(StatusCode::OK, "application/json", json!({ "sent": sent }).to_string())
         }
         ("POST", "selftest/quit-request") if via == Via::Scheme => respond(StatusCode::NOT_FOUND, "text/plain", "nicht gefunden"),
         ("GET", "selftest/begin") | ("GET", "selftest/restore-file") | ("POST", "selftest/report") | ("POST", "selftest/keep-backup") | ("POST", "selftest/close") | ("POST", "selftest/abort") if via == Via::Scheme => match &core.selftest {
@@ -1101,6 +1110,11 @@ fn main() {
         .setup(move |app| {
             let core = c_setup;
             let _ = core.app.set(app.handle().clone());
+            #[cfg(target_os = "macos")]
+            {
+                let core = core.clone();
+                quit_request::install(move || core.request_close());
+            }
             let program = program_dir(app.handle(), args.program_dir.as_ref());
             if use_browser {
                 let state = dirs::state_dir().or_else(dirs::data_local_dir).unwrap_or_else(|| PathBuf::from("."));

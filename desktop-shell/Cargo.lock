@@ -795,6 +795,7 @@ dependencies = [
  "hyper",
  "hyper-util",
  "libc",
+ "objc2",
  "reqwest",
  "rfd",
  "serde",

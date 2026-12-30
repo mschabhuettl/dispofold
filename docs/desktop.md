@@ -241,8 +241,9 @@ ein `beforeunload` gibt es dabei nicht. Es ruft in der Seite `window.__dispofold
 `true`, wenn die Seite auch beim Verlassen nicht fragt, sonst stellt sie dieselbe Frage wie dort (nicht gespeicherte
 Regeln, Eingaben und Bereiche, laufende Sicherung oder laufendes Wiederherstellen). Die Antworten gehen an
 `POST /__shell/close-answer` (`desktop-shell/src/close.rs`). Meldet sich die Seite 5 Sekunden lang nicht oder ist keine
-geladen, schließt das Fenster ohne Frage; eine offene Frage hat keine Frist. Ohne Frage endet das Programm weiterhin
-unter macOS beim Beenden über das Dock und unter Windows und macOS beim Abmelden oder Herunterfahren. Die Frage ist Teil des Fensters, also des Installers (ab 0.76.0): ein Update aus dem Programm ersetzt die Programmdatei des Fensters nicht.
+geladen, schließt das Fenster ohne Frage; eine offene Frage hat keine Frist. Unter macOS gehen Cmd+Q und „Beenden“ im
+Dock denselben Weg (`desktop-shell/src/quit_request.rs`). Ohne Frage endet das Programm weiterhin unter Windows und macOS
+beim Abmelden, Neustarten oder Herunterfahren: das hält Dispofold nicht auf. Die Frage ist Teil des Fensters, also des Installers (ab 0.76.0): ein Update aus dem Programm ersetzt die Programmdatei des Fensters nicht.
 
 **Rechte der Seite im Fenster:** Die Seite darf keinen Befehl der Fensterbibliothek (Tauri) aufrufen, außer unter macOS
 dem Drucken (`desktop-shell/capabilities/main.json`: `core:webview:allow-print`), weil Tauri dort `window.print()` durch
