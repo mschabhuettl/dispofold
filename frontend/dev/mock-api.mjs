@@ -46,6 +46,8 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
   const shiftsById = () => new Map(dataset.shifts.map((s) => [s.id, s]));
   /** Like the backend: an open month plans no resting shift, the duties it has on one stay. */
   const rests = (shiftId) => dataset.shifts.some((s) => s.id === shiftId && s.resting);
+  /** Like the backend: a newer version only for what an older program would get wrong. */
+  const setVersion = () => { dataset.version = dataset.demand.some((x) => x.nextDay) ? 4 : dataset.shifts.some((s) => s.resting) ? 3 : 2; };
   const restingRefused = (status, code, x) => err(status, 'Die Schicht ruht', code, { shiftId: x.shiftId, personId: x.personId, date: x.date });
   const holidaySet = () => new Set(dataset.holidays.map((h) => h.date));
   const emptyPeriod = (m) => ({ month: m, absences: [], wishes: [], fixed: [], previousDuties: [] });
@@ -63,8 +65,9 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
       active = rulesOfArea.filter((d) => !d.date && d.days?.includes(type));
     }
     return active.map((d) => {
-      const from = epochMinutes(date, parseTime(d.from));
-      let to = epochMinutes(date, parseTime(d.to));
+      const day = d.nextDay ? addDays(date, 1) : date;
+      const from = epochMinutes(day, parseTime(d.from));
+      let to = epochMinutes(day, parseTime(d.to));
       if (to <= from) to += 1440;
       return { from, to, min: d.min, max: d.max ?? null };
     });
@@ -821,10 +824,24 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
       if (resting && !rests(c) && [...solving.keys()].some((m) => planState(m).solving)) return err(409, 'Planung läuft', 'plan.solving');
       const changed = resting !== rests(c);
       dataset.shifts[i] = { ...rest, id: c, ...(resting ? { resting } : {}) };
-      dataset.version = dataset.shifts.some((s) => s.resting) ? 3 : 2;
+      setVersion();
       if (changed) for (const p of plans.values()) if (p.status !== 'CLOSED' && p.assignments.length) stale.add(p.month);
       changedSinceImport = true;
       return json({ revision: ++masterRevision, key: c, item: dataset.shifts[i] });
+    }
+    if (a === 'dataset' && b === 'demand' && (c ? method === 'PUT' || method === 'DELETE' : method === 'POST')) {
+      const i = c ? Number(c) : dataset.demand.length;
+      if (c && !dataset.demand[i]) return err(404, `Bedarfsregel ${c} nicht gefunden`, 'masterdata.unknown', { kind: 'demand' });
+      if (method === 'DELETE') dataset.demand.splice(i, 1);
+      else {
+        // a body without the field keeps it; the key is there only when true
+        const { nextDay = Boolean(dataset.demand[i]?.nextDay), ...rest } = body;
+        dataset.demand[i] = { ...rest, ...(nextDay ? { nextDay } : {}) };
+      }
+      setVersion();
+      for (const p of plans.values()) if (p.status !== 'CLOSED' && p.assignments.length) stale.add(p.month);
+      changedSinceImport = true;
+      return json({ revision: ++masterRevision, key: String(i), ...(method === 'DELETE' ? {} : { item: dataset.demand[i] }) });
     }
     if (a === 'import') {
       const summary = (source, warnings = [], kept = 0, notes = []) => json({ source, people: dataset.people.length, areas: dataset.areas.length,
@@ -833,7 +850,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
       const errors = [];
       if (b !== 'demo') {
         if (body?.format !== 'dispofold/dataset') errors.push({ code: 'import.format', params: {} });
-        else if (![2, 3].includes(body.version)) errors.push({ code: 'import.version', params: { version: body.version ?? 0 } });
+        else if (![2, 3, 4].includes(body.version)) errors.push({ code: 'import.version', params: { version: body.version ?? 0 } });
         if (!body?.people?.length) errors.push({ code: 'import.noPeople', params: {} });
       }
       if (errors.length) {
