@@ -987,10 +987,18 @@ try {
   const late = (await getDataset(typing)).people.find((p) => p.lastName === 'Spaetperson');
   check('new person: saved after the page was left, the address stays', left.hash === '#/ausgeben' && Boolean(late)
     && new URL(typing.url()).hash === '#/ausgeben', typing.url());
+  // removed, and the answer comes after the page was left: the page now shown stays, with its address
   await openPerson(late.id);
+  const removal = await holdAnswer('**/api/dataset/people/*');
   yes = true;
   await personButton('Person entfernen').click();
-  await typing.waitForURL((u) => u.hash === '#/person');
+  const answerRemoval = await removal.ready();
+  left = await leave(true, toOutput);
+  await answerRemoval();
+  await typing.waitForTimeout(500);
+  check('person: removed after the page was left: the address stays, nothing asked', left.hash === '#/ausgeben' && asked.length === 0
+    && new URL(typing.url()).hash === '#/ausgeben' && await typing.locator('[data-table="people"]').count() === 0
+    && !(await getDataset(typing)).people.some((p) => p.id === late.id), `${typing.url()} ${asked.join('|')}`);
 
   // the answer comes while leaving is asked about: OK goes where the user wanted, Abbrechen stays with the saved person
   for (const ok of [true, false]) {
