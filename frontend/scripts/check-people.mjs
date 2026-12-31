@@ -5,7 +5,7 @@
 // (click, keyboard, several at once, filter, save, read only for viewers), its header row and name column stuck while
 // scrolling (also dark and at 390 px), the same with areas as rows, and one area with its people per state; the switch "Aus dem Quellsystem nicht mehr
 // übernehmen" (also for an exclusion the source applied) greys the person out in the list and is in the corrections
-// file until taken back; the order of an area's people (Stammdaten, Vorrang) with the keyboard, from the history and per area; something typed into the form of a person or of Stammdaten and not saved, or ticked in the list, asks before the page is left, another form opened or the window closed; viewers get no form, no switch, no "Person anlegen" and no personal data from the server. Demo data of the dev server (mock API), month 2027-01 planned.
+// file until taken back; the order of an area's people (Stammdaten, Vorrang) with the keyboard, from the history and per area; something typed into the form of a person or of Stammdaten and not saved, or ticked in the list, asks before the page is left, another form opened or the window closed, and stays when removing a person or setting lengths is refused because someone else saved; viewers get no form, no switch, no "Person anlegen" and no personal data from the server. Demo data of the dev server (mock API), month 2027-01 planned.
 //   npm run build && node scripts/check-people.mjs     (Chromium via `npx playwright install chromium`)
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
@@ -690,6 +690,7 @@ try {
   };
   const openQuestions = () => typing.locator('dialog.question[open]').count();
   const toOutput = () => typing.evaluate(() => { location.hash = '#/ausgeben'; }); // an open question covers the menu
+  const refused = (code, params = {}) => (r) => r.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ code, params, error: code }) });
   const personButton = (name) => typing.locator('#person-form').getByRole('button', { name, exact: true });
   const own = `#/person/${encodeURIComponent(two.id)}`;
   await openPerson(two.id);
@@ -770,6 +771,46 @@ try {
   check('person: another page while a conflict is asked about, OK: left, no question stays, nothing saved', left.asked === UNSAVED && left.hash === '#/ausgeben'
     && await openQuestions() === 0 && (await getDataset(typing)).people.find((p) => p.id === two.id).shortName === 'NEU3', `${JSON.stringify(left)} ${await openQuestions()}`);
 
+  // removing refused because someone else changed the person: what is typed stays on the version it was typed on, so
+  // that saving it is refused too and asks about the other change
+  const renamed = async (firstName) => {
+    const now = await getDataset(page);
+    await page.evaluate(async ([id, body, revision]) => fetch(`/api/dataset/people/${encodeURIComponent(id)}`, { method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'If-Match': String(revision) }, body: JSON.stringify(body) }), [two.id, { ...now.people.find((p) => p.id === two.id), firstName }, now.revision]);
+  };
+  await openPerson(two.id);
+  await typing.fill('#f-shortName', 'NEU5');
+  const readOn = (await getDataset(typing)).revision;
+  await renamed('Andersname 2');
+  yes = true;
+  await conflict('people');
+  await personButton('Person entfernen').click();
+  await typing.locator('#toast', { hasText: 'nicht entfernt' }).waitFor();
+  check('person: removing refused after a conflict: the input stays and still asks', await typing.inputValue('#f-shortName') === 'NEU5'
+    && await closing() === `false ${UNSAVED}`, await typing.inputValue('#f-shortName'));
+  let sentOn;
+  await typing.route('**/api/dataset/people/*', (r) => { sentOn = r.request().headers()['if-match']; return refused('masterdata.conflict')(r); }, { times: 1 });
+  await typing.fill('#f-shortName', 'NEU5');
+  yes = true;
+  asked = [];
+  await personButton('Speichern').click();
+  await typing.locator('#person-form .alert-error').waitFor({ timeout: 5000 }).catch(() => {});
+  const kept = (await getDataset(typing)).people.find((p) => p.id === two.id);
+  check('person: saving it then goes out on the version it was typed on and asks about the other change', readOn !== (await getDataset(typing)).revision
+    && sentOn === String(readOn) && asked.length === 1 && asked[0].includes('von jemand anderem geändert') && await typing.inputValue('#f-shortName') === 'NEU5'
+    && kept.firstName === 'Andersname 2' && kept.shortName === 'NEU3', `${readOn} ${sentOn} ${asked.join('|')} ${kept.firstName} ${kept.shortName}`);
+  await personButton('Abbrechen').click();
+  await typing.fill('#f-shortName', 'NEU6');
+  await renamed('Andersname 3');
+  yes = true;
+  await conflict('people');
+  await personButton('Person entfernen').click();
+  await typing.locator('#toast', { hasText: 'nicht entfernt' }).waitFor();
+  await typing.waitForTimeout(300);
+  await personButton('Abbrechen').click();
+  check('person: Abbrechen in the form then shows the newer version', await typing.inputValue('#f-firstName') === 'Andersname 3'
+    && await typing.inputValue('#f-shortName') === 'NEU3' && await closing() === 'true ', await typing.inputValue('#f-firstName'));
+
   await typing.evaluate(() => { location.hash = '#/person/neu'; });
   await typing.locator('#person-form').waitFor();
   check('new person: the empty form does not ask', await closing() === 'true ' && leaves(await leave(false)));
@@ -831,6 +872,37 @@ try {
   await oneBox.check();
   left = await leave(true);
   check('people list: OK leaves', left.asked === UNSAVED && left.hash === '#/ausgeben', JSON.stringify(left));
+
+  // set while someone else saved: the newer list with the ticks as they were, also of a person the search hides
+  const ticks = () => typing.evaluate(() => [...document.querySelectorAll('[data-select-person]:checked')].map((b) => b.dataset.selectPerson)
+    .concat([...document.querySelectorAll('[data-bulk-usual]:checked')].map((b) => b.dataset.bulkUsual)).sort().join());
+  const tickAndSet = async () => {
+    await openList();
+    await typing.locator(`input[data-select-person="${front}"]`).check();
+    await oneBox.check();
+    await typing.check('input[data-bulk-usual="12"]');
+    await typing.fill('#person-search', two.lastName);
+    await typing.route('**/api/dataset/usual-lengths', refused('masterdata.conflict'), { times: 1 });
+    await typing.evaluate(() => { document.getElementById('toast').hidden = true; });
+    await typing.click('#people-usual-set');
+    await typing.locator('#toast.error').waitFor();
+    await typing.waitForTimeout(300);
+  };
+  await renamed('Andersname 4');
+  await tickAndSet();
+  const wanted = [front, two.id, '12'].sort().join();
+  check('people list: a conflict keeps the ticks, the search and the question', await ticks() === wanted && await typing.inputValue('#person-search') === two.lastName
+    && await typing.textContent('#people-chosen') === (await typing.locator('[data-table="people"] tbody tr:visible input:checked').count()) + ' gewählt'
+    && await closing() === `false ${UNSAVED}`, `${await ticks()} / ${await typing.textContent('#people-chosen')}`);
+  check('people list: the message says that the choice stays', /Auswahl/.test(await typing.textContent('#toast')), await typing.textContent('#toast'));
+  await leave(true);
+  await typing.route('**/api/dataset', async (r) => { // the second reading, after the conflict
+    await typing.route('**/api/dataset', refused('broken'), { times: 1 });
+    return r.continue();
+  }, { times: 1 });
+  await tickAndSet();
+  check('people list: a conflict and the newer version unreadable: the ticks stay', await ticks() === wanted && await closing() === `false ${UNSAVED}`, await ticks());
+  await leave(true);
 
   // a new person whose answer comes after the page was left: the address stays that of the page now shown
   await typing.evaluate(() => { location.hash = '#/person/neu'; });
