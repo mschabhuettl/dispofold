@@ -22,6 +22,7 @@ import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
@@ -199,6 +200,11 @@ public class PlanService {
 
     private final Map<YearMonth, Run> runs = new ConcurrentHashMap<>();
     private final Map<YearMonth, Object> locks = new ConcurrentHashMap<>();
+    /**
+     * The duties (person, day, shift) that saving a period or an absence took out of a month since the program started:
+     * an undo may bring them back although their shift rests by now, and no others.
+     */
+    private final Map<YearMonth, Set<String>> taken = new ConcurrentHashMap<>();
 
     private Object lock(YearMonth month) {
         return locks.computeIfAbsent(month, m -> new Object());
@@ -669,6 +675,20 @@ public class PlanService {
         }
     }
 
+    /**
+     * The same for the cells and fixed duties an undo sends: the ones a change took out of the month may come back
+     * ({@link #taken}).
+     */
+    private void requireAwakeOrTaken(Dataset d, YearMonth month, List<PlanAssignment> cells) {
+        Set<String> was = taken.getOrDefault(month, Set.of());
+        requireAwake(d, plan(month), cells.stream()
+                .filter(c -> !was.contains(duty(c.personId(), c.date(), c.shiftId()))).toList());
+    }
+
+    private static String duty(String personId, LocalDate date, String shiftId) {
+        return personId + "/" + date + "/" + shiftId;
+    }
+
     private static WebApplicationException restingShift(Status status, String code, PlanAssignment c) {
         return ApiErrors.error(status, code,
                 params("shiftId", c.shiftId(), "personId", c.personId(), "date", c.date().toString()),
@@ -996,6 +1016,9 @@ public class PlanService {
                 }
             }
             boolean current = restoreHash != null && restoreHash.equals(planHash(period.month()));
+            if (current) {
+                requireAwakeOrTaken(dataset(), period.month(), restore);
+            }
             return savePeriod(period, expectedRevision, current ? restore : List.of(), Map.of(),
                     expectedRevision != null && !undo);
         }
@@ -1017,6 +1040,12 @@ public class PlanService {
         }
         period = withReplacedDuties(period, entered);
         List<PlanAssignment> replaced = new ArrayList<>();
+        Set<String> gone = new HashSet<>();
+        before.forEach((key, f) -> {
+            if (!f.equals(after.get(key))) {
+                gone.add(duty(f.personId(), f.date(), f.shiftId()));
+            }
+        });
         Plan scored = null;
         int hardViolations = 0;
         if ((!before.equals(after) || !cells.isEmpty()) && store.plan(month).isPresent()) {
@@ -1044,6 +1073,11 @@ public class PlanService {
             });
             next.putAll(cells);
             List<PlanAssignment> changed = followFixed(period, List.copyOf(next.values()));
+            Set<String> now = changed.stream().map(a -> duty(a.personId(), a.date(), a.shiftId()))
+                    .collect(Collectors.toSet());
+            p.assignments().stream().filter(a -> a.shiftId() != null)
+                    .map(a -> duty(a.personId(), a.date(), a.shiftId())).filter(x -> !now.contains(x))
+                    .forEach(gone::add);
             PlanAnalysis analysis = facade().analyze(input(period, changed));
             scored = with(p, p.status(), analysis.score(), changed);
             hardViolations = analysis.hardViolations();
@@ -1059,6 +1093,7 @@ public class PlanService {
                             "revision", store.storedPeriod(month).map(Store.StoredPeriod::revision).orElse(0L)),
                     "Der Planungsmonat wurde inzwischen geändert, bitte neu laden");
         }
+        taken.computeIfAbsent(month, m -> new HashSet<>()).addAll(gone);
         return new PeriodSaved(revision, period, replaced, planHash(month));
     }
 
@@ -1149,7 +1184,8 @@ public class PlanService {
      * Undoes {@link #enterAbsence}: refused (409 {@code absence.undoGone}) when the plan changed in any cell since
      * the absence was entered (its {@code planHash}: a cell set by hand, a solve, pinning or unpinning; someone may
      * have taken a freed duty) or an absence type or shift to restore no longer exists, and (409
-     * {@code period.conflict}) when the period was changed. Malformed lists are refused with 400.
+     * {@code period.conflict}) when the period was changed. A duty on a resting shift comes back only if a change took
+     * it (409 {@code cell.restingShift}). Malformed lists are refused with 400.
      */
     public AbsenceChange undoAbsence(YearMonth month, AbsenceUndo u) {
         synchronized (lock(month)) {
@@ -1199,6 +1235,8 @@ public class PlanService {
                 throw ApiErrors.error(Status.CONFLICT, "absence.undoGone", params("month", month.toString()),
                         "Inzwischen geändert, Rückgängig ist nicht mehr möglich");
             }
+            requireAwakeOrTaken(d, month, Stream.concat(cells.stream(), fixedBack.stream()
+                    .map(f -> new PlanAssignment(f.personId(), f.date(), f.shiftId(), false, true))).toList());
             Period p = period(month);
             List<Absence> absences = new ArrayList<>(p.absences().stream()
                     .filter(a -> !inRange(a.personId(), a.date(), range)).toList());

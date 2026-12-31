@@ -2,6 +2,7 @@ package app.dispofold.api;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
@@ -15,6 +16,9 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import javax.sql.DataSource;
 
@@ -53,6 +57,12 @@ class RestingShiftTest {
 
     @Inject
     DataSource dataSource;
+
+    @Inject
+    PlanService plans;
+
+    @Inject
+    MasterDataService masterData;
 
     @BeforeEach
     void start() throws Exception {
@@ -334,6 +344,110 @@ class RestingShiftTest {
         }
         given().contentType(ContentType.JSON).body(planted.toString()).post("/api/plans/" + MONTH + "/swap/undo")
                 .then().statusCode(409).body("code", equalTo("cell.restingShift"));
+    }
+
+    /** Takes back an absence with the lists of the answer to it, {@code cells} and {@code fixed} replaced if given. */
+    ValidatableResponse undoAbsence(JsonNode entered, String person, int day, JsonNode cells, JsonNode fixed) {
+        ObjectNode undo = mapper.createObjectNode().put("personId", person).put("from", MONTH.atDay(day).toString())
+                .put("to", MONTH.atDay(day).toString()).put("revision", entered.path("revision").asLong())
+                .put("planHash", entered.path("planHash").asText());
+        undo.set("absences", entered.path("absences"));
+        undo.set("fixed", fixed != null ? fixed : entered.path("fixed"));
+        undo.set("cells", cells != null ? cells : entered.path("cells"));
+        return given().contentType(ContentType.JSON).body(undo.toString()).post("/api/plans/" + MONTH + "/absence/undo")
+                .then();
+    }
+
+    JsonNode absent(String person, int day) throws Exception {
+        String on = MONTH.atDay(day).toString();
+        long revision = mapper.readTree(given().get("/api/periods/" + MONTH).asString()).path("revision").asLong();
+        return mapper.readTree(given().contentType(ContentType.JSON)
+                .body(Map.of("personId", person, "from", on, "to", on, "typeCode", "U", "revision", revision,
+                        "confirm", true)).post("/api/plans/" + MONTH + "/absence").then().statusCode(200).extract()
+                .asString());
+    }
+
+    @Test
+    void theUndoOfAnAbsenceBringsOnlyTheRestingDutyBackThatItTook() throws Exception {
+        ObjectNode period = (ObjectNode) mapper.readTree(given().get("/api/periods/" + MONTH).asString());
+        ((ArrayNode) period.path("fixed")).addObject().put("personId", "P0004").put("date", MONTH.atDay(9).toString())
+                .put("shiftId", "DR-N");
+        savePeriod(period).statusCode(200);
+        cell(MONTH, "P0002", 5, "DR-N", false).statusCode(200);
+        cell(MONTH, "P0004", 9, "DR-N", true).statusCode(200);
+        cell(MONTH, "P0006", 7, "DR-T", false).statusCode(200);
+        JsonNode taken = absent("P0002", 5);
+        rest("DR-N", true);
+        undoAbsence(taken, "P0002", 5, null, null).statusCode(200);
+        assertThat(shiftOf(MONTH, "P0002", 5)).isEqualTo("DR-N");
+        // the same with the shift already resting, and with its fixed entry
+        undoAbsence(absent("P0004", 9), "P0004", 9, null, null).statusCode(200);
+        assertThat(state(MONTH).getList("restingDuties.date"))
+                .containsExactlyInAnyOrder(MONTH.atDay(5).toString(), MONTH.atDay(9).toString());
+        // but not one that was not there: as a cell or as a fixed duty
+        JsonNode other = absent("P0006", 7);
+        ArrayNode cells = mapper.createArrayNode();
+        cells.addObject().put("personId", "P0006").put("date", MONTH.atDay(7).toString()).put("shiftId", "DR-N")
+                .put("compRest", false).put("pinned", false);
+        undoAbsence(other, "P0006", 7, cells, null).statusCode(409).body("code", equalTo("cell.restingShift"))
+                .body("params.shiftId", equalTo("DR-N"));
+        ArrayNode fixed = mapper.createArrayNode();
+        fixed.addObject().put("personId", "P0006").put("date", MONTH.atDay(7).toString()).put("shiftId", "DR-N");
+        undoAbsence(other, "P0006", 7, null, fixed).statusCode(409).body("code", equalTo("cell.restingShift"));
+        assertThat(state(MONTH).getList("restingDuties")).hasSize(2);
+        undoAbsence(other, "P0006", 7, null, null).statusCode(200);
+        assertThat(shiftOf(MONTH, "P0006", 7)).isEqualTo("DR-T");
+    }
+
+    @Test
+    void theUndoOfAFixedDutyBringsOnlyTheRestingDutyBackThatItReplaced() throws Exception {
+        cell(MONTH, "P0002", 11, "DR-N", false).statusCode(200);
+        cell(MONTH, "P0004", 12, "DR-T", false).statusCode(200);
+        for (String person : List.of("P0002", "P0004")) {
+            int day = person.equals("P0002") ? 11 : 12;
+            ObjectNode before = (ObjectNode) mapper.readTree(given().get("/api/periods/" + MONTH).asString());
+            ObjectNode with = before.deepCopy();
+            ((ArrayNode) with.path("fixed")).addObject().put("personId", person)
+                    .put("date", MONTH.atDay(day).toString()).put("shiftId", "AN-T");
+            JsonNode saved = mapper.readTree(savePeriod(with).statusCode(200).extract().asString());
+            if (person.equals("P0002")) {
+                rest("DR-N", true);
+            }
+            ObjectNode undo = before.deepCopy().put("undo", true).put("restoreHash", saved.path("planHash").asText());
+            undo.set("revision", saved.path("revision"));
+            ArrayNode cells = saved.path("replacedCells").deepCopy();
+            assertThat(cells).hasSize(1);
+            undo.set("restoreCells", cells);
+            if (person.equals("P0002")) {
+                savePeriod(undo).statusCode(200);
+                assertThat(shiftOf(MONTH, person, day)).isEqualTo("DR-N");
+            } else {
+                ((ObjectNode) cells.get(0)).put("shiftId", "DR-N");
+                savePeriod(undo).statusCode(409).body("code", equalTo("cell.restingShift"))
+                        .body("params.personId", equalTo(person));
+                assertThat(shiftOf(MONTH, person, day)).isEqualTo("AN-T");
+            }
+        }
+    }
+
+    @Test
+    void aWishSavedWhileItsShiftIsLetRestIsRefused() throws Exception {
+        ObjectNode period = (ObjectNode) mapper.readTree(given().get("/api/periods/" + MONTH).asString());
+        ((ArrayNode) period.path("wishes")).addObject().put("personId", "P0002")
+                .put("date", MONTH.atDay(11).toString()).put("kind", "SHIFT").put("shiftId", "DR-N");
+        ObjectNode resting = shift("DR-N").put("resting", true);
+        long revision = revision();
+        // the save waits for the month; before it gets it, the shift is set to rest
+        CompletableFuture<Integer> saved = plans.withMonths(List.of(MONTH), () -> {
+            CompletableFuture<Integer> put = CompletableFuture
+                    .supplyAsync(() -> savePeriod(period).extract().statusCode());
+            assertThatThrownBy(() -> put.get(3, TimeUnit.SECONDS)).isInstanceOf(TimeoutException.class);
+            masterData.update("shifts", "DR-N", resting, revision);
+            return put;
+        });
+        assertThat(saved.get(30, TimeUnit.SECONDS)).isEqualTo(400);
+        assertThat(given().get("/api/periods/" + MONTH).jsonPath().getList("wishes.findAll { it.shiftId == 'DR-N' }"))
+                .isEmpty();
     }
 
     @Test
