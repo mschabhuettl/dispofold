@@ -518,6 +518,16 @@ test('a loaded file without a valid date: the fold says it waits, without "Inval
   }
 });
 
+test('a dataset with a resting shift (version 3) is read, version 4 is refused', async () => {
+  for (const [version, read] of [[2, true], [3, true], [4, false]]) {
+    const { ctx } = ctxOf([]);
+    const load = await page(ctx, ['datei', 'laden']);
+    await choose(load, fileOf(`v${version}.json`, { ...dataset(1), version }));
+    await until(() => new RegExp(`v${version}\\.json|Version ${version}`).test(load.textContent));
+    assert.equal(load.byId('take-over-next').disabled, !read, `version ${version}`);
+  }
+});
+
 test('a source of one step has the fold below its form too; the dataset file has neither fold nor note', async () => {
   const id = 'cg';
   const p = register({ id, texts: { [`plugin.${id}.label`]: 'Eine Seite' }, importSource: {

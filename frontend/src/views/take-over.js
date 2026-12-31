@@ -10,9 +10,9 @@ import { blockerKey, flowSteps, isDone, pickSource, reachable, stepHref } from '
 import { t } from '../lib/texts.js';
 
 const SOURCE = 'importSource';
-/** The dataset format this version reads (docs/datenformat.md); other versions the import refuses. */
+/** The dataset format this version reads (docs/datenformat.md; 3: with a resting shift); other versions the import refuses. */
 const DATASET_FORMAT = 'dispofold/dataset';
-const DATASET_VERSION = 2;
+const DATASET_VERSIONS = [2, 3];
 
 /** The JSON of the file chosen in a file input. */
 export const readJson = (input) => new Promise((resolve, reject) => {
@@ -30,7 +30,7 @@ export const replacesText = (current) => (current?.people?.length
 /** What the import refuses anyway, told when the file is read already (the server still decides); null: none. */
 const refusalOf = (d) => (d?.format !== DATASET_FORMAT || !Array.isArray(d.people) || !Array.isArray(d.periods ?? [])
   ? t('takeOver.notDataset')
-  : Number(d.version) !== DATASET_VERSION ? t('error.import.version', { version: d.version ?? '–' }) : null);
+  : !DATASET_VERSIONS.includes(Number(d.version)) ? t('error.import.version', { version: d.version ?? '–' }) : null);
 
 /** The counts of a dataset for the texts. */
 const countsOf = (d) => ({ people: d.people.length, areas: d.areas?.length ?? 0, shifts: d.shifts?.length ?? 0,
