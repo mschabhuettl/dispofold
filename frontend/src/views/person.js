@@ -172,12 +172,16 @@ async function renderList(root, ctx, kept = null) {
   const lengths = USUAL_LENGTHS.map((bound, i) => h('label', {}, h('input', { type: 'checkbox', 'data-bulk-usual': String(bound) }), ` ${t(`people.habit.class${i}`)}`));
   // ticked and not set yet, also people the search hides
   if (ctx.canEdit) ctx.isDirty = () => [...rows.map((r) => r.box), ...lengths.map((l) => l.firstChild)].some((box) => box.checked);
+  let sending = false; // a second click before the answer would be refused as a conflict with the first
   const apply = async (usualLengths) => {
+    if (sending) return undefined;
     const list = chosen().map((r) => ({ personId: r.box.dataset.selectPerson, usualLengths }));
     if (!list.length) return problems.replaceChildren(h('p.alert', {}, t('people.usual.noneChosen')));
+    sending = true;
     try {
       await ctx.api.saveUsualLengths(list, dataset.revision ?? 0);
     } catch (e) {
+      sending = false;
       if (e.code !== 'masterdata.conflict') return problems.replaceChildren(problemAlert(e));
       // someone else changed the data meanwhile: nothing saved, the list as it is now with the own ticks
       ctx.invalidateDataset();
@@ -598,8 +602,11 @@ function editor(root, ctx, initial, personId, rules) {
           rebase();
           if (decision.action !== 'gone') newer = fresh;
         } else if (base) draw(); // the newer version, so that a later save does not undo the other change
-        if (decision.action === 'retry' && await ctx.ask(t('masterdata.conflict.prompt'))) await sendRemove(confirmed, fresh);
-        else if (decision.action !== 'retry') toast(decision.action === 'gone' ? t('masterdata.conflict.gone') : t('masterdata.conflict.changedRemove'), true);
+        if (decision.action === 'retry') {
+          const yes = await ctx.ask(t('masterdata.conflict.prompt'));
+          if (yes) await sendRemove(confirmed, fresh);
+          else if (yes === null) toast(t('masterdata.conflict.reloaded'), true); // the page was left meanwhile
+        } else toast(decision.action === 'gone' ? t('masterdata.conflict.gone') : t('masterdata.conflict.changedRemove'), true);
         return;
       }
       // a person in a closed month stays: the exit date ends the employment instead

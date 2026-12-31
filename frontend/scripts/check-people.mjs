@@ -890,6 +890,21 @@ try {
   await typing.click('#people-usual-clear');
   await typing.waitForFunction((id) => document.querySelector(`td[data-usual="${id}"]`)?.textContent === '', two.id);
   check('people list: back to the history, not asked', await closing() === 'true ');
+  let timesSent = 0;
+  await typing.route('**/api/dataset/usual-lengths', async (r) => {
+    timesSent += 1;
+    await new Promise((go) => { setTimeout(go, 300); });
+    return r.continue();
+  });
+  await oneBox.check();
+  await typing.evaluate(() => {
+    const button = document.getElementById('people-usual-clear');
+    button.click();
+    button.click();
+  });
+  await typing.waitForTimeout(1000);
+  await typing.unroute('**/api/dataset/usual-lengths');
+  check('people list: two clicks before the answer send the change once', timesSent === 1 && await closing() === 'true ', String(timesSent));
   await oneBox.check();
   left = await leave(true);
   check('people list: OK leaves', left.asked === UNSAVED && left.hash === '#/ausgeben', JSON.stringify(left));
@@ -1000,6 +1015,18 @@ try {
   await typing.waitForTimeout(500);
   check('person: removing refused as in use after the page was left: no question over the new page, a message', asked.length === 0 && left.hash === '#/ausgeben'
     && (await typing.locator('#toast.error').textContent()).includes('3-mal verwendet') && (await getDataset(typing)).people.some((p) => p.id === two.id), asked.join('|'));
+
+  await openPerson(two.id);
+  const conflictLate = await holdAnswer('**/api/dataset/people/*', refused('masterdata.conflict'));
+  yes = true;
+  await personButton('Person entfernen').click();
+  const answerConflict = await conflictLate.ready();
+  await typing.evaluate(() => { document.getElementById('toast').hidden = true; });
+  left = await leave(true, toOutput);
+  await answerConflict();
+  await typing.waitForTimeout(500);
+  check('person: removing refused by a conflict after the page was left: no question over the new page, a message', asked.length === 0 && left.hash === '#/ausgeben'
+    && await typing.locator('#toast').isVisible() && (await typing.locator('#toast').textContent()).includes('verworfen'), asked.join('|'));
 
   // a page of a person that answers late does not take the question from the page opened meanwhile
   let answerLate;
