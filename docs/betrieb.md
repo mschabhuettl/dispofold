@@ -190,6 +190,9 @@ eine Begrenzung je Benutzeradresse braucht, richtet sie im Proxy ein.
   `GRANT CREATE ON DATABASE dienstplanung TO dienstplanung;` (mit den eigenen Namen).
 - Ab 0.79.0 bricht das Backend den Start ab, wenn die Datenbank die Anmeldung nicht innerhalb von 15 Sekunden
   beantwortet; `?loginTimeout=<Sekunden>` in der JDBC-Adresse `DB_URL` des Backends (in `docker-compose.yml`) ändert die Grenze.
+  Ab 0.80.0 schaltet es auch `tcpKeepAlive` ein: das Betriebssystem bemerkt damit eine Datenbank, die verschwunden ist
+  (Rechner aus, Netz getrennt); eine Datenbank, die verbunden bleibt und nur nicht antwortet, wird so nicht erkannt, und laufende
+  Abfragen haben keine Zeitgrenze (sie würde lange Abfragen beim Wiederherstellen abbrechen).
 - Wer das Backend mit eigener Konfiguration startet, lässt `quarkus.datasource.jdbc.validate-on-borrow` eingeschaltet
   (in Dispofolds `application.properties` auf `true` gesetzt; die Voreinstellung von Quarkus ist `false`): Ohne sie wurde auf H2 nach einem seltenen Datenbankfehler eine geschlossene Verbindung
   wieder ausgegeben, und die folgenden Anfragen scheiterten; auf PostgreSQL schadet die Prüfung nicht.

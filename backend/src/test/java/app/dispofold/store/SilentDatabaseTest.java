@@ -1,5 +1,6 @@
 package app.dispofold.store;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
@@ -37,6 +38,12 @@ class SilentDatabaseTest {
             assertThatThrownBy(() -> DriverManager.getConnection("jdbc:postgresql://127.0.0.1:"
                     + silent.getLocalPort() + "/x", driver)).isInstanceOf(SQLException.class);
         }
+    }
+
+    /** A database that vanished (not one that hangs) is noticed by the operating system on an idle connection. */
+    @Test
+    void theConnectionsAreKeptAlive() throws IOException {
+        assertThat(config().getProperty(DRIVER_PROPERTY + "tcpKeepAlive")).isEqualTo("true");
     }
 
     private static Properties config() throws IOException {
