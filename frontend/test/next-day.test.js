@@ -85,13 +85,17 @@ test('nobody to plan: after the last day of the month only its night counts, the
 test('a window that ends later than the longest duty after midnight, also without a minimum', () => {
   const d = base([{ ...morning, min: 0, from: '05:00', to: '12:00' }, { ...morning, min: 0, from: '05:00', to: '12:30' }, { ...morning, from: '05:00', to: '12:30', nextDay: undefined }]);
   const late = found(d, 'nextDayLate', { rules: { maxDutyHours: 12 } });
-  assert.deepEqual(late.map((f) => [f.severity, f.areaId, f.demandIndex]), [['warning', 'A', 1]]);
-  assert.match(late[0].text, /^Bereich Nord, Mo 05:00-12:30 am Folgetag: .*höchstens 12 Stunden/);
-  assert.deepEqual(found(d, 'nextDayLate', { rules: { maxDutyHours: 12.5 } }), []);
+  assert.deepEqual(late.map((f) => [f.severity, f.areaId, f.demandIndex]), [['warning', 'A', 0], ['warning', 'A', 1]]);
+  assert.match(late[1].text, /^Bereich Nord, Mo 05:00-12:30 am Folgetag: .*höchstens 12 Stunden/);
+  // the latest start is 23:59, so a window that ends exactly at the longest duty (12:00 for 12 h) cannot be covered to its end
+  assert.deepEqual(found(d, 'nextDayLate', { rules: { maxDutyHours: 12.5 } }).map((f) => f.demandIndex), [1]);
+  assert.deepEqual(found(d, 'nextDayLate', { rules: { maxDutyHours: 12.6 } }), []);
   assert.match(found(d, 'nextDayLate', { rules: { maxDutyHours: 11.5 } })[0].text, /höchstens 11,5 Stunden/);
-  // whole minutes, as the server counts them: 8.2 * 60 is a little less than 492
-  d.demand = [{ ...morning, to: '08:12' }];
+  // whole minutes, as the server counts them: 8.2 * 60 is a little less than 492, rounded 492
+  d.demand = [{ ...morning, to: '08:11' }];
   assert.deepEqual(found(d, 'nextDayLate', { rules: { maxDutyHours: 8.2 } }), []);
+  d.demand = [{ ...morning, to: '08:12' }];
+  assert.equal(found(d, 'nextDayLate', { rules: { maxDutyHours: 8.2 } }).length, 1);
   // a single date outside the month concerns another month
   d.demand = [{ ...morning, days: null, date: '2030-04-02', to: '15:00' }];
   assert.deepEqual(found(d, 'nextDayLate', { rules: { maxDutyHours: 12 } }), []);

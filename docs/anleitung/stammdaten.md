@@ -209,8 +209,8 @@ Das sind zwei Einträge mit „Mo“: 21:00 bis 05:00 ohne Häkchen, denn dieser
 - Der Zeitraum zählt zum Monat dieses Tages. Der des Monatsletzten liegt am Ersten des Folgemonats, und nur die Nacht
   des Monatsletzten kann ihn besetzen. Fehlt dort jemand, nennt **Prüfen** die Lücke mit ihrem Datum; im Dienstplan und
   unter **Funktionen** steht sie beim Monatsletzten.
-- Endet der Zeitraum später nach Mitternacht, als ein Dienst dauern darf (Standard 12 Stunden), reicht kein Dienst des
-  Vortags bis an sein Ende. **Prüfen** weist darauf hin; besser ist er dann ein eigener Bedarf des nächsten Tages.
+- Endet der Zeitraum so viele Stunden nach Mitternacht, wie ein Dienst höchstens dauert (Standard 12 Stunden, also um 12:00),
+  oder später, reicht kein Dienst des Vortags bis an sein Ende (der späteste Beginn ist 23:59). **Prüfen** weist darauf hin; besser ist er dann ein eigener Bedarf des nächsten Tages.
 
 ## Feiertage
 
