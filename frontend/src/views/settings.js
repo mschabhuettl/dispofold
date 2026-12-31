@@ -80,7 +80,7 @@ export async function render(root, ctx) {
   };
 
   async function install(action) {
-    if (!await ctx.mayLeave() || !await mayInstall(api)) return;
+    if (!await ctx.mayLeave() || !await mayInstall(api, (q) => ctx.ask(q))) return;
     await guarded(() => installAndRestart(action, () => ctx.stop()));
   }
 

@@ -4,7 +4,7 @@
 // restrictions, family rules), saved with the revision it was read on (docs/api.md, "Stammdaten bearbeiten").
 // #/person/neu creates a person.
 import { dayLabel, monthLabel, WEEKDAY_SHORT } from '../lib/dates.js';
-import { ask, fmt, h, toast } from '../lib/dom.js';
+import { fmt, h, toast } from '../lib/dom.js';
 import { goalReasons, groupHitsByDate, hitEffect, hitSummary } from '../lib/explain.js';
 import { cellHref, personName } from '../lib/grid-model.js';
 import { constraintLabel, hitText, shiftCodes } from '../lib/codes.js';
@@ -120,7 +120,7 @@ function sourceSection(root, ctx, dataset, person) {
       box.checked = !on;
       return;
     }
-    if (!await ask(on ? t('people.excluded.confirmOn', { name }) : t('people.excluded.confirmOff', { name }))) {
+    if (!await ctx.ask(on ? t('people.excluded.confirmOn', { name }) : t('people.excluded.confirmOff', { name }))) {
       box.checked = !on;
       return;
     }
@@ -551,7 +551,7 @@ function editor(root, ctx, initial, personId, rules) {
   /** Someone else changed master data meanwhile: apply the own change onto the newer version, or drop it. */
   async function resolveConflict(op) {
     if (!(await reload())) return;
-    if (!await ask(t('masterdata.conflict.prompt'), ctx.mayLeave)) {
+    if (!await ctx.ask(t('masterdata.conflict.prompt'))) {
       toast(t('masterdata.conflict.reloaded'));
       if (base || key == null) draw();
       return;
@@ -572,7 +572,7 @@ function editor(root, ctx, initial, personId, rules) {
   }
 
   async function remove() {
-    if (await ask(t('masterdata.remove.confirm', { label: itemLabel('people', base) }))) await sendRemove(false);
+    if (await ctx.ask(t('masterdata.remove.confirm', { label: itemLabel('people', base) }))) await sendRemove(false);
   }
 
   async function sendRemove(confirmed, version = dataset) {
@@ -581,7 +581,9 @@ function editor(root, ctx, initial, personId, rules) {
       await api.deleteMaster('people', key, version.revision ?? 0, confirmed);
     } catch (e) {
       if (e.code === 'masterdata.inUse' && !confirmed) {
-        if (await ask(inUseQuestion('people', before, e.params))) await sendRemove(true, version);
+        const yes = await ctx.ask(inUseQuestion('people', before, e.params));
+        if (yes) await sendRemove(true, version);
+        else if (yes === null) toast(e.message, true); // the page was left meanwhile
         return;
       }
       if (e.code === 'masterdata.conflict') {
@@ -596,7 +598,7 @@ function editor(root, ctx, initial, personId, rules) {
           rebase();
           if (decision.action !== 'gone') newer = fresh;
         } else if (base) draw(); // the newer version, so that a later save does not undo the other change
-        if (decision.action === 'retry' && await ask(t('masterdata.conflict.prompt'))) await sendRemove(confirmed, fresh);
+        if (decision.action === 'retry' && await ctx.ask(t('masterdata.conflict.prompt'))) await sendRemove(confirmed, fresh);
         else if (decision.action !== 'retry') toast(decision.action === 'gone' ? t('masterdata.conflict.gone') : t('masterdata.conflict.changedRemove'), true);
         return;
       }

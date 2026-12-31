@@ -5,7 +5,7 @@
 // (click, keyboard, several at once, filter, save, read only for viewers), its header row and name column stuck while
 // scrolling (also dark and at 390 px), the same with areas as rows, and one area with its people per state; the switch "Aus dem Quellsystem nicht mehr
 // übernehmen" (also for an exclusion the source applied) greys the person out in the list and is in the corrections
-// file until taken back; the order of an area's people (Stammdaten, Vorrang) with the keyboard, from the history and per area; something typed into the form of a person or of Stammdaten and not saved, or ticked in the list, asks before the page is left, another form opened or the window closed, and stays when removing a person or setting lengths is refused because someone else saved; viewers get no form, no switch, no "Person anlegen" and no personal data from the server. Demo data of the dev server (mock API), month 2027-01 planned.
+// file until taken back; the order of an area's people (Stammdaten, Vorrang) with the keyboard, from the history and per area; something typed into the form of a person or of Stammdaten and not saved, or ticked in the list, asks before the page is left, another form opened or the window closed, and stays when removing a person or setting lengths is refused because someone else saved; a question of a page is not asked once the page is left; viewers get no form, no switch, no "Person anlegen" and no personal data from the server. Demo data of the dev server (mock API), month 2027-01 planned.
 //   npm run build && node scripts/check-people.mjs     (Chromium via `npx playwright install chromium`)
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
@@ -690,6 +690,18 @@ try {
   };
   const openQuestions = () => typing.locator('dialog.question[open]').count();
   const toOutput = () => typing.evaluate(() => { location.hash = '#/ausgeben'; }); // an open question covers the menu
+  /** OK to the open question in the moment the address changes: the page change is heard before the question has closed. */
+  const okWhileLeaving = async () => {
+    yes = true;
+    asked = [];
+    await typing.evaluate(() => {
+      document.querySelector('dialog.question .btn-primary').click();
+      history.pushState(null, '', '#/regeln');
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    await typing.waitForTimeout(500);
+    return { asked: asked.join('|'), hash: new URL(typing.url()).hash };
+  };
   /** Holds back the next answer to the requests; ready: once the request is there, returns what answers it. */
   const holdAnswer = async (requests, answerWith = (r) => r.continue()) => {
     let release;
@@ -971,6 +983,24 @@ try {
     check(`person: removed${ok ? '' : ' after a conflict about something else'}`, asked.length === (ok ? 1 : 2) && !(await getDataset(typing)).people.some((p) => p.id === added.id), asked.join('|'));
   }
 
+  // a question of the page is not asked once the page is left, and nothing is done
+  await openPerson(two.id);
+  await typing.fill('#f-shortName', 'TIPP');
+  await hold(() => typing.locator('#f-excluded').click());
+  left = await okWhileLeaving();
+  check('person: OK to the unsaved changes while the page is left: the switch asks and changes nothing', left.asked === '' && left.hash === '#/regeln'
+    && await openQuestions() === 0 && !(await getDataset(typing)).people.find((p) => p.id === two.id).excludedFrom, JSON.stringify(left));
+  await openPerson(two.id);
+  let inUse = await holdAnswer('**/api/dataset/people/*', refused('masterdata.inUse', { count: 3, months: '' }));
+  yes = true;
+  await personButton('Person entfernen').click();
+  let answerInUse = await inUse.ready();
+  left = await leave(true, toOutput);
+  await answerInUse();
+  await typing.waitForTimeout(500);
+  check('person: removing refused as in use after the page was left: no question over the new page, a message', asked.length === 0 && left.hash === '#/ausgeben'
+    && (await typing.locator('#toast.error').textContent()).includes('3-mal verwendet') && (await getDataset(typing)).people.some((p) => p.id === two.id), asked.join('|'));
+
   // a page of a person that answers late does not take the question from the page opened meanwhile
   let answerLate;
   const lateRoute = (r) => { answerLate = () => r.continue(); };
@@ -1044,6 +1074,27 @@ try {
     && removedHolidays === 1 && await masterForm.count() === 0, left.asked);
   left = await leave(false, removeHoliday);
   check('Stammdaten: nothing typed, then Entfernen: only the question about removing', /^[^|]+ entfernen\?$/.test(left.asked) && removedHolidays === 1, left.asked);
+  // Back while the unsaved changes are asked about is Abbrechen: nothing left, nothing removed
+  await editArea();
+  await typing.fill('#f-name', 'Tippbereich');
+  await hold(removeHoliday);
+  left = await leave(true, () => typing.goBack());
+  check('Stammdaten: Entfernen, then Back while the unsaved changes are asked about: stays, nothing removed', left.asked === '' && left.hash === '#/stammdaten'
+    && await openQuestions() === 0 && removedHolidays === 1 && await typing.inputValue('#f-name') === 'Tippbereich', JSON.stringify(left));
+  await hold(removeHoliday);
+  left = await okWhileLeaving();
+  check('Stammdaten: OK to the unsaved changes while the page is left: Entfernen neither asks nor removes', left.asked === '' && left.hash === '#/regeln'
+    && await openQuestions() === 0 && removedHolidays === 1, `${JSON.stringify(left)} ${removedHolidays}`);
+  await openMasterdata();
+  inUse = await holdAnswer('**/api/dataset/holidays/*', refused('masterdata.inUse', { count: 3, months: '' }));
+  yes = true;
+  await removeHoliday();
+  answerInUse = await inUse.ready();
+  left = await leave(true, toOutput);
+  await answerInUse();
+  await typing.waitForTimeout(500);
+  check('Stammdaten: removing refused as in use after the page was left: no question over the new page, a message', asked.length === 0 && left.hash === '#/ausgeben'
+    && (await typing.locator('#toast.error').textContent()).includes('3-mal verwendet') && removedHolidays === 1, `${asked.join('|')} ${removedHolidays}`);
   // saving (the dev server takes no areas: answered here), first refused because someone else saved meanwhile; while the
   // program asks about that, the own values are in no form, and closing the window still asks
   let savedArea;

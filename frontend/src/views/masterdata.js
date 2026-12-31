@@ -2,7 +2,7 @@
 // table with a filter field. Planners edit them here (one inline form at a time, every change with the revision it
 // was made on, see docs/api.md); viewers see read-only tables. #/stammdaten/bedarf/<index> scrolls to a demand row
 // and marks it (the link of the Prüfen page).
-import { ask, h, toast } from '../lib/dom.js';
+import { h, toast } from '../lib/dom.js';
 import { isDemo } from '../lib/demo.js';
 import { formState } from '../lib/form-state.js';
 import { tintStyle } from '../lib/colors.js';
@@ -245,7 +245,7 @@ export async function render(root, ctx, params = []) {
     // the page is read again afterwards: typed input in an open form would be lost
     if (!await ctx.mayLeave()) return;
     const base = find(kind, key);
-    if (await ask(t('masterdata.remove.confirm', { label: itemLabel(kind, base) }))) write({ kind, key, base, item: undefined });
+    if (await ctx.ask(t('masterdata.remove.confirm', { label: itemLabel(kind, base) }))) write({ kind, key, base, item: undefined });
   }
 
   /**
@@ -263,8 +263,9 @@ export async function render(root, ctx, params = []) {
     } catch (e) {
       if (e.code === 'masterdata.conflict') return resolveConflict(op);
       if (e.code === 'masterdata.inUse' && item === undefined && !op.confirmed) {
-        if (await ask(inUseQuestion(kind, op.base, e.params))) return write({ ...op, confirmed: true });
-        return undefined;
+        const yes = await ctx.ask(inUseQuestion(kind, op.base, e.params));
+        if (yes === null) toast(e.message, true); // the page was left meanwhile
+        return yes ? write({ ...op, confirmed: true }) : undefined;
       }
       return showProblem(e, item !== undefined);
     }
@@ -294,7 +295,7 @@ export async function render(root, ctx, params = []) {
     retrying = op.item !== undefined;
     try {
       await reload();
-      again = dataset !== previous && await ask(t('masterdata.conflict.prompt'), ctx.mayLeave);
+      again = dataset !== previous && await ctx.ask(t('masterdata.conflict.prompt'));
     } finally {
       retrying = false;
     }

@@ -147,7 +147,13 @@ const ctx = {
    * (render), so one that loads late does not touch that of the page opened meanwhile.
    */
   isDirty: null,
-  mayLeave: () => mayLeave(),
+  /** For a view that takes away what is typed, e.g. by reading the page again; false once the view is left. */
+  async mayLeave() { return await mayLeave() && this === shown; },
+  /**
+   * A question of the view (ask in lib/dom.js), closed when the page is really left. Once the view is left it is not
+   * asked: null.
+   */
+  ask(question) { return this === shown ? ask(question, mayLeave) : null; },
   /**
    * The address of what the view shows now, without a page change (a new entry that got its id). Nothing once the view
    * was left: an answer that comes late leaves the address of the page now shown. While leaving is asked about after a
@@ -184,12 +190,17 @@ function stopView() {
 }
 
 let leaving = null;
+let pageChange = false; // a page change (a menu entry, Back) waits for the answer
 /** true, or with unsaved changes the promise of the answer: one question for all that want to leave while it is open. */
 function mayLeave() {
   // a view may name what would be lost
   const dirty = shown.isDirty?.();
   if (!dirty) return true;
-  leaving ??= ask(typeof dirty === 'string' ? dirty : t('common.unsavedChanges')).finally(() => { leaving = null; });
+  leaving ??= ask(typeof dirty === 'string' ? dirty : t('common.unsavedChanges')).then((yes) => {
+    // OK to a page change: the view is left from here on, before anything else that waited for the answer goes on
+    if (yes && pageChange) shown = ctx;
+    return yes;
+  }).finally(() => { leaving = null; });
   return leaving;
 }
 
@@ -417,7 +428,10 @@ async function start() {
   document.getElementById('month-prev').addEventListener('click', () => setMonth(addMonths(ctx.month, -1)));
   document.getElementById('month-next').addEventListener('click', () => setMonth(addMonths(ctx.month, 1)));
   window.addEventListener('hashchange', async () => {
-    if (await mayLeave()) render();
+    pageChange = true;
+    const yes = await mayLeave();
+    pageChange = false;
+    if (yes) render();
     else history.replaceState(null, '', currentHash || '#/');
   });
   window.addEventListener('beforeunload', (e) => { if (shown.isDirty?.()) e.preventDefault(); });
