@@ -157,9 +157,10 @@ export function makeDataset(month, seed = 1) {
     format: 'dispofold/dataset',
     version: 1,
     source: 'synthetic',
-    areas: AREAS,
-    shifts: SHIFTS,
-    demand: DEMAND,
+    // copies: a change on the dev server stays out of the demo data loaded next
+    areas: structuredClone(AREAS),
+    shifts: structuredClone(SHIFTS),
+    demand: structuredClone(DEMAND),
     holidays,
     absenceTypes: ABSENCE_TYPES,
     people,

@@ -36,9 +36,10 @@ try {
   await page.fill('#j_password', 'x');
   await Promise.all([page.waitForURL((u) => !u.pathname.endsWith('login.html')), page.click('button[type=submit]')]);
   page.on('dialog', (d) => d.accept());
-  /** A request as the page sends it, its answer. */
+  /** A request as the page sends it (on the newest master data), its answer. */
   const send = (method, path, body) => page.evaluate(async ([m, p, b]) => {
-    const res = await fetch(p, { method: m, headers: { 'Content-Type': 'application/json' }, body: b == null ? undefined : JSON.stringify(b) });
+    const { revision } = m === 'GET' ? {} : await (await fetch('/api/dataset')).json();
+    const res = await fetch(p, { method: m, headers: { 'Content-Type': 'application/json', 'If-Match': String(revision) }, body: b == null ? undefined : JSON.stringify(b) });
     if (!res.ok) throw new Error(`${m} ${p}: ${res.status} ${await res.text()}`);
     return res.json();
   }, [method, path, body]);

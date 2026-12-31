@@ -138,7 +138,8 @@ test('Funktionen: a gap on the first of the next month shows on no day of the mo
 test('the dev server keeps the field as the backend: version 4 only with it, a body without it keeps it', () => {
   const handle = createMockApi({ month: '2027-01' });
   const call = (method, path, body = null) => {
-    const out = handle(method, path, new URLSearchParams(), body, 'planner');
+    const { revision } = handle('GET', '/api/dataset', new URLSearchParams(), null, 'planner').body;
+    const out = handle(method, path, new URLSearchParams(), body, 'planner', { 'if-match': String(revision) });
     assert.ok((out.status ?? 200) < 300, `${method} ${path}: ${JSON.stringify(out.body)}`);
     return out.body;
   };
@@ -152,7 +153,7 @@ test('the dev server keeps the field as the backend: version 4 only with it, a b
   assert.deepEqual([read().version, read().demand[key].nextDay], [4, true]);
   assert.deepEqual(required(), ['05:00', '08:00']);
   const { nextDay, ...without } = read().demand[key];
-  call('PUT', `/api/dataset/demand/${key}`, { ...without, min: 2 });
+  call('PUT', `/api/dataset/demand/${key}`, { ...without, min: 2, max: 2 });
   assert.deepEqual([read().demand[key].min, read().demand[key].nextDay], [2, true]);
   // the exported data are read again
   const exported = handle('GET', '/api/data/anonymized', new URLSearchParams('month=2027-01'), null, 'planner').body;
