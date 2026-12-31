@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -53,6 +54,7 @@ import app.dispofold.model.PlanAssignment;
 import app.dispofold.model.PriorityMode;
 import app.dispofold.model.PlanStatus;
 import app.dispofold.model.Restriction;
+import app.dispofold.model.RestrictionKind;
 import app.dispofold.model.ShiftMix;
 import app.dispofold.model.ShiftType;
 import app.dispofold.store.Store;
@@ -311,10 +313,11 @@ public class ImportResource {
     public ImportPreview preview(Dataset dataset, JsonNode applied, Set<String> demandFromSource) {
         JsonNode corrections = checkedApplied(applied);
         synchronized (Store.DATASET_LOCK) {
-            Dataset checked = validated(dataset).dataset();
+            Dataset file = validated(dataset).dataset();
+            Dataset checked = withResting(file, restingForClosed(file));
             Dataset raw = withUsualLengths(withCredits(withOrders(withExcluded(checked, corrections,
                     leftForClosed(checked)), checked)));
-            if (raw != checked) {
+            if (raw != file) {
                 validated(raw);
             }
             Kept kept = kept(raw, demandFromSource);
@@ -460,7 +463,9 @@ public class ImportResource {
     private ImportSummary replaceLocked(DatasetValidator.Result checked, JsonNode applied, boolean replace,
             boolean keep, boolean upload, Set<String> demandFromSource) {
         Set<String> forClosed = upload ? leftForClosed(checked.dataset()) : Set.of();
-        Dataset file = checked.dataset();
+        Set<String> resting = upload ? restingForClosed(checked.dataset()) : Set.of();
+        Set<String> awake = store.dataset().map(ImportResource::awake).orElse(Set.of());
+        Dataset file = withResting(checked.dataset(), resting);
         Dataset retained = withUsualLengths(withCredits(
                 withOrders(upload ? withExcluded(file, applied, forClosed) : file, file)));
         DatasetValidator.Result result = retained == checked.dataset() ? checked : validated(retained);
@@ -476,16 +481,17 @@ public class ImportResource {
                 : validated(withOrders(carryStates(store.dataset().orElse(null),
                         Corrections.apply(kept.changes(), raw)), file));
         // the flag volunteer set in Dispofold: on the master data only, the baseline keeps what the source brought
-        Dataset held = withVolunteerHeld(merged.dataset());
+        // and so is a shift set to rest there
+        Dataset held = withRestingHeld(withVolunteerHeld(merged.dataset()), resting);
         if (held != merged.dataset()) {
             merged = validated(held);
         }
         ImportSummary s = saveChecked(raw, merged, kept, applied, forClosed);
-        if (forClosed.isEmpty()) {
-            return s;
-        }
-        // the people kept for closed months, with the day their exclusion starts
         List<Issue> warnings = new ArrayList<>(s.warnings());
+        // the shifts kept for closed months that rest from now on
+        resting.stream().filter(awake::contains).sorted()
+                .forEach(id -> warnings.add(new Issue("import.restingForClosedMonth", Map.of("shiftId", id))));
+        // the people kept for closed months, with the day their exclusion starts
         list(raw.people()).stream().filter(p -> forClosed.contains(p.id())).sorted(Comparator.comparing(Person::id))
                 .forEach(p -> warnings.add(new Issue("import.keptForClosedMonth",
                         Map.of("personId", p.id(), "from", String.valueOf(p.excludedFrom())))));
@@ -512,6 +518,71 @@ public class ImportResource {
         Set<String> present = list(raw.people()).stream().map(Person::id).collect(Collectors.toSet());
         return list(current.people()).stream().filter(p -> p.excludedFrom() == null && !present.contains(p.id())
                 && inClosed.contains(p.id())).map(Person::id).collect(Collectors.toSet());
+    }
+
+    /** The ids of the shifts that do not rest. */
+    private static Set<String> awake(Dataset d) {
+        return list(d.shifts()).stream().filter(s -> !s.resting()).map(ShiftType::id).collect(Collectors.toSet());
+    }
+
+    /**
+     * The shifts of the stored master data the import leaves out that a closed month uses, in its cells or its inputs:
+     * a closed month stays as it is, so they stay, resting.
+     */
+    private Set<String> restingForClosed(Dataset raw) {
+        Set<String> used = new HashSet<>();
+        store.plans().stream().map(StoredPlan::plan).filter(p -> p.status() == PlanStatus.CLOSED).forEach(p -> {
+            list(p.assignments()).forEach(a -> used.add(a.shiftId()));
+            store.period(p.month()).ifPresent(q -> {
+                list(q.wishes()).forEach(w -> used.add(w.shiftId()));
+                list(q.fixed()).forEach(f -> used.add(f.shiftId()));
+                list(q.previousDuties()).forEach(d -> used.add(d.shiftId()));
+            });
+        });
+        Set<String> present = list(raw.shifts()).stream().map(ShiftType::id).collect(Collectors.toSet());
+        return store.dataset().map(d -> list(d.shifts())).orElse(List.of()).stream().map(ShiftType::id)
+                .filter(id -> used.contains(id) && !present.contains(id)).collect(Collectors.toSet());
+    }
+
+    /**
+     * The import with the shifts {@code resting} ({@link #restingForClosed}), resting, with their areas and the
+     * restrictions of them the import's people have. A state the import gives the whole area ("nur von Hand", "nie")
+     * covers the kept shift too, so that it stays a state.
+     */
+    private Dataset withResting(Dataset raw, Set<String> resting) {
+        if (resting.isEmpty()) {
+            return raw;
+        }
+        Dataset current = plans.dataset();
+        List<ShiftType> kept = current.shifts().stream().filter(s -> resting.contains(s.id()))
+                .map(s -> s.withResting(true)).toList();
+        List<Area> areas = new ArrayList<>(list(raw.areas()));
+        Set<String> known = areas.stream().map(Area::id).collect(Collectors.toSet());
+        // without the mode of its order: withOrders sets it
+        list(current.areas()).stream().filter(a -> !known.contains(a.id())
+                && kept.stream().anyMatch(s -> a.id().equals(s.areaId())))
+                .forEach(a -> areas.add(a.withPriorityMode(null)));
+        List<ShiftType> shifts = new ArrayList<>(list(raw.shifts()));
+        Set<String> people = list(raw.people()).stream().map(Person::id)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        Set<Restriction> rows = new LinkedHashSet<>(list(raw.restrictions()));
+        list(current.restrictions()).stream().filter(r -> resting.contains(r.shiftId())
+                && people.contains(r.personId())).forEach(rows::add);
+        for (ShiftType s : kept) {
+            List<String> area = list(raw.shifts()).stream().filter(x -> s.areaId().equals(x.areaId()))
+                    .map(ShiftType::id).toList();
+            for (String person : area.isEmpty() ? Set.<String>of() : people) {
+                for (RestrictionKind kind : RestrictionKind.values()) {
+                    if (area.stream().noneMatch(
+                            id -> !rows.contains(new Restriction(person, id, null, 0, kind, null, null)))) {
+                        rows.add(new Restriction(person, s.id(), null, 0, kind, null, null));
+                    }
+                }
+            }
+        }
+        shifts.addAll(kept);
+        return new Dataset(raw.format(), raw.version(), raw.source(), areas, shifts, raw.demand(), raw.holidays(),
+                raw.absenceTypes(), raw.people(), List.copyOf(rows), raw.history(), raw.periods());
     }
 
     /**
@@ -580,9 +651,10 @@ public class ImportResource {
         }
         Dataset master = master(d);
         Dataset baseline = master(raw);
-        // a flag volunteer kept from Dispofold is no change since the import: the next import asks nothing for it
+        // a flag volunteer or a resting shift kept from Dispofold is no change since the import: the next import asks
+        // nothing for it
         store.saveImport(master, MasterDataService.track(store.datasetState().ids(), master), baseline, applied,
-                master.equals(baseline) || withoutVolunteers(master).equals(withoutVolunteers(baseline)));
+                master.equals(baseline) || withoutHeld(master).equals(withoutHeld(baseline)));
         for (Period p : d.periods()) {
             if (!plans.isClosed(p.month())) {
                 plans.savePeriod(p, null);
@@ -830,7 +902,31 @@ public class ImportResource {
                 merged.restrictions(), merged.history(), merged.periods());
     }
 
-    private static Dataset withoutVolunteers(Dataset d) {
+    /**
+     * Whether a shift rests (ShiftType#resting), set in Dispofold: held through every import like the flag volunteer,
+     * as long as the import has the shift; the shifts {@code kept} for closed months rest in any case.
+     */
+    private Dataset withRestingHeld(Dataset merged, Set<String> kept) {
+        Dataset current = store.dataset().orElse(null);
+        if (current == null || merged.shifts() == null) {
+            return merged;
+        }
+        Set<String> was = store.baseline().map(ImportResource::resting).orElse(Set.of());
+        Map<String, Boolean> hand = new HashMap<>();
+        list(current.shifts()).stream().filter(s -> !kept.contains(s.id()) && s.resting() != was.contains(s.id()))
+                .forEach(s -> hand.put(s.id(), s.resting()));
+        List<ShiftType> shifts = merged.shifts().stream()
+                .map(s -> s.withResting(hand.getOrDefault(s.id(), s.resting()))).toList();
+        return shifts.equals(merged.shifts()) ? merged : merged.withShifts(shifts);
+    }
+
+    private static Set<String> resting(Dataset d) {
+        return list(d.shifts()).stream().filter(ShiftType::resting).map(ShiftType::id).collect(Collectors.toSet());
+    }
+
+    /** Without what an import holds from Dispofold although the baseline does not have it. */
+    private static Dataset withoutHeld(Dataset given) {
+        Dataset d = given.withoutResting();
         return new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), d.demand(), d.holidays(),
                 d.absenceTypes(), list(d.people()).stream().map(p -> p.withVolunteer(false)).toList(),
                 d.restrictions(), d.history(), d.periods());
