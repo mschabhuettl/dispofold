@@ -44,6 +44,9 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
   const solving = new Map(); // month -> { started, limitMs }
 
   const shiftsById = () => new Map(dataset.shifts.map((s) => [s.id, s]));
+  /** Like the backend: an open month plans no resting shift, the duties it has on one stay. */
+  const rests = (shiftId) => dataset.shifts.some((s) => s.id === shiftId && s.resting);
+  const restingRefused = (status, code, x) => err(status, 'Die Schicht ruht', code, { shiftId: x.shiftId, personId: x.personId, date: x.date });
   const holidaySet = () => new Set(dataset.holidays.map((h) => h.date));
   const emptyPeriod = (m) => ({ month: m, absences: [], wishes: [], fixed: [], previousDuties: [] });
   const emptyPlan = (m) => ({ format: 'dispofold/plan', version: 1, month: m, status: 'EMPTY', score: null, seed: 0,
@@ -67,13 +70,13 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
     });
   }
 
-  function greedyPlan(m, seed) {
+  function greedyPlan(m, seed, cold = false) {
     const period = periods.get(m) ?? emptyPeriod(m);
     const dates = monthDates(m);
     const shifts = shiftsById();
     const blocked = new Set(period.absences.map((a) => `${a.personId}|${a.date}`));
     const fixed = new Map(period.fixed.map((f) => [`${f.personId}|${f.date}`, f]));
-    const old = new Map((plans.get(m)?.assignments ?? []).filter((a) => a.pinned).map((a) => [`${a.personId}|${a.date}`, a]));
+    const old = new Map((plans.get(m)?.assignments ?? []).filter((a) => a.pinned || (!cold && rests(a.shiftId))).map((a) => [`${a.personId}|${a.date}`, a]));
     const hours = new Map(dataset.people.map((p) => [p.id, 0]));
     const lastEnd = new Map();
     const result = [];
@@ -85,7 +88,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
         const pin = fixed.get(k) ?? old.get(k);
         if (!pin) continue;
         const shiftId = pin.shiftId ?? null;
-        result.push({ personId: p.id, date, shiftId, compRest: Boolean(pin.compRest), pinned: true });
+        result.push({ personId: p.id, date, shiftId, compRest: Boolean(pin.compRest), pinned: pin.pinned ?? true });
         taken.add(k);
         if (shiftId) {
           hours.set(p.id, hours.get(p.id) + shiftHours(shifts.get(shiftId)));
@@ -96,7 +99,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
         const need = isWeekend(date) && areaId === 'TV' ? template.slice(0, 1) : template;
         for (const shiftId of need) {
           const sh = shifts.get(shiftId);
-          if (!sh) continue;
+          if (!sh || sh.resting) continue;
           const { start, end } = shiftInterval(date, sh);
           const target = (p) => (p.weeklyHours / 5) * dates.length * 5 / 7;
           const candidates = dataset.people
@@ -175,7 +178,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
     for (const p of dataset.people.filter((x) => x.areaIds.includes(areaId))) {
       const own = dataset.restrictions.filter((r) => r.personId === p.id && r.shiftId);
       let stats = null;
-      for (const shift of dataset.shifts.filter((s) => s.areaId === areaId)) {
+      for (const shift of dataset.shifts.filter((s) => s.areaId === areaId && !s.resting)) {
         for (const date of monthDates(m)) {
           const rule = own.find((r) => r.shiftId === shift.id && (!r.weekday || r.weekday === weekday(date)));
           if (rule?.kind === 'NEVER') continue;
@@ -203,7 +206,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
       const date = g.from.slice(0, 10);
       const from = parseLocalDateTime(g.from);
       const to = parseLocalDateTime(g.to);
-      const shift = dataset.shifts.find((s) => s.areaId === g.areaId && shiftInterval(date, s).start < to && shiftInterval(date, s).end > from);
+      const shift = dataset.shifts.find((s) => s.areaId === g.areaId && !s.resting && shiftInterval(date, s).start < to && shiftInterval(date, s).end > from);
       if (!shift) continue;
       for (let i = g.planned; i < g.required; i++) {
         const p = dataset.people.find((x) => x.areaIds.includes(g.areaId) && !absent.has(`${x.id}|${date}`)
@@ -409,6 +412,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
   function planState(m) {
     const run = solving.get(m);
     const plan = plans.get(m) ?? emptyPlan(m);
+    const restingDuties = plan.status === 'CLOSED' ? [] : plan.assignments.filter((a) => rests(a.shiftId));
     if (run) {
       const elapsed = Date.now() - run.started;
       if (elapsed >= run.limitMs) {
@@ -417,10 +421,10 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
         plan.stopReason = run.stopped ? 'STOP' : undefined;
         plan.score = scoreFor(m);
       } else {
-        return { plan, solving: true, elapsedMillis: elapsed, hardViolations: Math.max(0, 3 - Math.floor(elapsed / 1000)) };
+        return { plan, restingDuties, solving: true, elapsedMillis: elapsed, hardViolations: Math.max(0, 3 - Math.floor(elapsed / 1000)) };
       }
     }
-    return { plan, solving: false, elapsedMillis: 0, hardViolations: 0, stale: stale.has(m), issued: issued.get(m) ?? null, timeLimitReached: false };
+    return { plan, restingDuties, solving: false, elapsedMillis: 0, hardViolations: 0, stale: stale.has(m), issued: issued.get(m) ?? null, timeLimitReached: false };
   }
 
   function toCsv(m) {
@@ -800,6 +804,28 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
       changedSinceImport = true;
       return json({ revision: ++masterRevision, key: c, item: dataset.people[i] });
     }
+    if (a === 'dataset' && b === 'shifts' && c && (method === 'PUT' || method === 'DELETE')) {
+      const i = dataset.shifts.findIndex((s) => s.id === c);
+      if (i < 0) return err(404, `Schicht ${c} nicht gefunden`, 'masterdata.unknown', { kind: 'shift' });
+      if (method === 'DELETE') {
+        const closed = [...plans.values()].filter((p) => p.status === 'CLOSED' && p.assignments.some((x) => x.shiftId === c)).map((p) => p.month).sort();
+        if (closed.length) {
+          return err(409, 'Kommt in abgeschlossenen Monaten vor', 'masterdata.inUseClosed', { kind: 'shift', key: c, months: closed.join(','), ...(rests(c) ? {} : { canRest: true }) });
+        }
+        dataset.shifts.splice(i, 1);
+        changedSinceImport = true;
+        return json({ revision: ++masterRevision, key: c });
+      }
+      // a body without the field keeps the state; the key is there only when true
+      const { resting = rests(c), ...rest } = body;
+      if (resting && !rests(c) && [...solving.keys()].some((m) => planState(m).solving)) return err(409, 'Planung läuft', 'plan.solving');
+      const changed = resting !== rests(c);
+      dataset.shifts[i] = { ...rest, id: c, ...(resting ? { resting } : {}) };
+      dataset.version = dataset.shifts.some((s) => s.resting) ? 3 : 2;
+      if (changed) for (const p of plans.values()) if (p.status !== 'CLOSED' && p.assignments.length) stale.add(p.month);
+      changedSinceImport = true;
+      return json({ revision: ++masterRevision, key: c, item: dataset.shifts[i] });
+    }
     if (a === 'import') {
       const summary = (source, warnings = [], kept = 0, notes = []) => json({ source, people: dataset.people.length, areas: dataset.areas.length,
         shifts: dataset.shifts.length, months: dataset.periods.map((p) => p.month), warnings, kept, notes });
@@ -807,7 +833,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
       const errors = [];
       if (b !== 'demo') {
         if (body?.format !== 'dispofold/dataset') errors.push({ code: 'import.format', params: {} });
-        else if (body.version !== 2) errors.push({ code: 'import.version', params: { version: body.version ?? 0 } });
+        else if (![2, 3].includes(body.version)) errors.push({ code: 'import.version', params: { version: body.version ?? 0 } });
         if (!body?.people?.length) errors.push({ code: 'import.noPeople', params: {} });
       }
       if (errors.length) {
@@ -944,6 +970,11 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
       if (method === 'PUT') {
         if (plans.get(b)?.status === 'CLOSED') return err(409, 'Monat abgeschlossen', 'plan.closed', { month: b });
         if ((body?.revision ?? -1) !== revision) return err(409, 'Eingaben wurden geändert', 'period.conflict', { revision });
+        const stored = periods.get(b) ?? emptyPeriod(b);
+        const has = (list, x) => (list ?? []).some((y) => y.personId === x.personId && y.date === x.date && y.shiftId === x.shiftId && y.kind === x.kind);
+        const errors = [['wish', 'wishes'], ['fixed', 'fixed']].flatMap(([kind, list]) => (body[list] ?? []).filter((x) => rests(x.shiftId) && !has(stored[list], x))
+          .map((x) => ({ code: 'period.restingShift', params: { kind, shiftId: x.shiftId, personId: x.personId, date: x.date } })));
+        if (errors.length) return { status: 400, body: { code: 'period.invalid', params: { count: errors.length }, error: 'Eingaben ungültig', errors, warnings: [] } };
         const { revision: _, restoreCells: __, restoreHash: ___, ...rest } = body;
         periods.set(b, { ...rest, month: b });
         revisions.set(b, revision + 1);
@@ -972,7 +1003,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
           fillGaps(m);
           plans.set(m, { ...plans.get(m), status: 'SOLVING', seed, updated: new Date().toISOString() });
         } else {
-          const plan = { ...emptyPlan(m), status: 'SOLVING', seed, assignments: greedyPlan(m, seed), updated: new Date().toISOString() };
+          const plan = { ...emptyPlan(m), status: 'SOLVING', seed, assignments: greedyPlan(m, seed, body?.coldStart), updated: new Date().toISOString() };
           plans.set(m, plan);
         }
         solving.set(m, { started: Date.now(), limitMs: Math.min(8, body?.timeLimitSeconds ?? 8) * 1000 });
@@ -990,6 +1021,9 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
           const now = plan.assignments.find((x) => x.personId === body.personId && x.date === body.date);
           const was = { shiftId: now?.shiftId ?? null, compRest: Boolean(now?.compRest), pinned: Boolean(now?.pinned) };
           if (JSON.stringify(was) !== JSON.stringify(body.expected)) return err(409, 'Die Zelle wurde inzwischen geändert', 'plan.cellConflict', { personId: body.personId, date: body.date, shiftId: String(was.shiftId) });
+        }
+        if (rests(body.shiftId) && !plan.assignments.some((x) => x.personId === body.personId && x.date === body.date && x.shiftId === body.shiftId)) {
+          return restingRefused(409, 'cell.restingShift', body);
         }
         const { expected: _expected, ...cell } = body;
         plan.assignments = plan.assignments.filter((x) => !(x.personId === body.personId && x.date === body.date));
@@ -1039,6 +1073,8 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
         }
         const ca = cellOf(a.personId, a.date);
         const cb = cellOf(b.personId, b.date);
+        const onResting = [ca, cb].find((x) => rests(x.shiftId));
+        if (onResting) return restingRefused(409, 'cell.restingShift', onResting);
         let after;
         if (a.date === b.date) {
           if ((ca.shiftId ?? null) === (cb.shiftId ?? null)) return err(400, 'Nichts zu tauschen', 'swap.nothing');
@@ -1191,6 +1227,9 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
       }
       if (c === 'import') {
         if (body?.format !== 'dispofold/plan') return err(400, 'Kein Plan (format fehlt oder falsch)');
+        const has = new Set((plans.get(m)?.assignments ?? []).map((x) => `${x.personId}|${x.date}|${x.shiftId}`));
+        const planted = (body.assignments ?? []).find((x) => rests(x.shiftId) && !has.has(`${x.personId}|${x.date}|${x.shiftId}`));
+        if (planted) return restingRefused(400, 'planImport.restingShift', planted);
         plans.set(m, { ...body, month: m });
         return json(plans.get(m));
       }
