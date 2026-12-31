@@ -243,8 +243,10 @@ Regeln, Eingaben und Bereiche, ab 0.77.0 auch ein nicht gespeichertes Formular e
 `POST /__shell/close-answer` (`desktop-shell/src/close.rs`). Meldet sich die Seite 5 Sekunden lang nicht oder ist keine
 geladen, schließt das Fenster ohne Frage; eine offene Frage hat keine Frist. Unter macOS gehen Cmd+Q, „Dispofold beenden“ im
 Menü und „Beenden“ im Dock denselben Weg (`desktop-shell/src/quit_request.rs`); das Menü ist das übliche von Tauri mit deutschen
-Beschriftungen (`desktop-shell/src/mac_menu.rs`, ab 0.78.0). Ohne Frage endet das Programm weiterhin unter Windows und macOS
-beim Abmelden, Neustarten oder Herunterfahren: das hält Dispofold nicht auf. Die Frage ist Teil des Fensters, also des Installers (ab 0.76.0, im Dock ab 0.77.0, das deutsche Menü ab 0.78.0): ein Update aus dem Programm ersetzt die Programmdatei des Fensters nicht.
+Beschriftungen (`desktop-shell/src/mac_menu.rs`, ab 0.78.0). Ohne Frage endet das Programm unter Windows und macOS
+beim Abmelden, Neustarten oder Herunterfahren, nicht gespeicherte Eingaben gehen dabei verloren: Dispofold hält das System nicht auf, denn für
+die Frage müsste es das Herunterfahren anhalten, und davon rät
+[Microsoft](https://learn.microsoft.com/en-us/windows/win32/shutdown/shutdown-changes-for-windows-vista) ab. Die Frage ist Teil des Fensters, also des Installers (ab 0.76.0, im Dock ab 0.77.0, das deutsche Menü ab 0.78.0): ein Update aus dem Programm ersetzt die Programmdatei des Fensters nicht.
 
 **Rechte der Seite im Fenster:** Die Seite darf nur zwei Befehle der Fensterbibliothek (Tauri) aufrufen: unter macOS das
 Drucken (`desktop-shell/capabilities/main.json`: `core:webview:allow-print`), weil Tauri dort `window.print()` durch
