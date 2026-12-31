@@ -201,7 +201,7 @@ export function dataChecks(dataset, { month, rules = null, absences = [] }) {
     if (!rule.nextDay || (rule.date && !dates.includes(rule.date))) return;
     const warn = (kind, params) => add(kind, 'warning', { areaId: rule.areaId, demandIndex: index }, { area: areaName.get(rule.areaId) ?? rule.areaId, ...params });
     const inArea = (test) => dataset.demand.filter((r) => r.areaId === rule.areaId && test(r));
-    if (rules && parseTime(rule.to) > rules.maxDutyHours * 60) {
+    if (rules && parseTime(rule.to) > Math.round(rules.maxDutyHours * 60)) {
       warn('nextDayLate', { days: ruleDays(rule), time: demandTime(rule), maxHours: rules.maxDutyHours.toLocaleString('de-AT') });
     }
     // once per date or area, at its first rule, where none of the rules lies on the day itself

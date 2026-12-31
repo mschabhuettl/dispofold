@@ -88,6 +88,9 @@ test('a window that ends later than the longest duty after midnight, also withou
   assert.match(late[0].text, /^Bereich Nord, Mo 05:00-12:30 am Folgetag: .*höchstens 12 Stunden/);
   assert.deepEqual(found(d, 'nextDayLate', { rules: { maxDutyHours: 12.5 } }), []);
   assert.match(found(d, 'nextDayLate', { rules: { maxDutyHours: 11.5 } })[0].text, /höchstens 11,5 Stunden/);
+  // whole minutes, as the server counts them: 8.2 * 60 is a little less than 492
+  d.demand = [{ ...morning, to: '08:12' }];
+  assert.deepEqual(found(d, 'nextDayLate', { rules: { maxDutyHours: 8.2 } }), []);
   // a single date outside the month concerns another month
   d.demand = [{ ...morning, days: null, date: '2030-04-02', to: '15:00' }];
   assert.deepEqual(found(d, 'nextDayLate', { rules: { maxDutyHours: 12 } }), []);
