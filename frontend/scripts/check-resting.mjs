@@ -202,6 +202,21 @@ try {
   await page.evaluate((i) => { const tr = document.querySelectorAll('.gap-item')[i]; tr.hidden = false; tr.querySelector('.info-btn')?.click(); }, at);
   const functionsText = await page.locator('.info-text').allInnerTexts();
   check('the functions of a gap on Prüfen do not name it', at >= 0 && !functionsText.join().includes(shift.code), `${gaps[at]}: ${functionsText}`);
+  // who could take a gap of the area: never on the resting shift
+  const areaGaps = (await get(`/api/plans/${openMonth}/analysis`)).gaps.filter((g) => g.areaId === shift.areaId).slice(0, 12);
+  const offered = await Promise.all(areaGaps.map((g) => get(`/api/plans/${openMonth}/candidates?areaId=${g.areaId}&from=${g.from}&to=${g.to}`)));
+  // the list of the first gap of the area with someone to ask, as the page shows it
+  let listed = [];
+  const ofArea = gaps.flatMap((x, i) => (x.startsWith(areaName) ? [i] : []));
+  for (const i of ofArea.slice(0, 40)) {
+    await page.evaluate((n) => { const tr = document.querySelectorAll('.gap-item')[n]; tr.hidden = false; tr.querySelector('.candidate-button').click(); }, i);
+    await page.locator('.popover .candidates[data-loaded]').waitFor();
+    listed = await page.locator('.popover .candidates .cell-code').allInnerTexts();
+    await page.keyboard.press('Escape');
+    if (listed.length) break;
+  }
+  check('nobody is suggested for it', offered.flat().length > 0 && !offered.flat().some((c) => c.shiftId === shift.id) && listed.length > 0 && !listed.includes(shift.code),
+    `${offered.flat().length} suggestions, listed ${[...new Set(listed)].join(', ')}`);
   await open(`person/${encodeURIComponent(wisher.id)}`, '#person-form');
   const targets = await page.locator('#f-target option').allInnerTexts();
   check('no new exception for it', targets.length > 4 && !targets.some((x) => x.includes('Neuer Name')), targets.join(' | '));
@@ -213,20 +228,21 @@ try {
   check('the closed month shows its duties on it', (await cellOf(closedDuty).innerText()).includes(shift.code) && await page.locator('#resting-duties').count() === 0);
   await page.evaluate((m) => sessionStorage.setItem('month', m), openMonth);
 
-  // Waking it: while a plan runs or after a change by someone else the message says so, no form opens.
+  // Waking it: after a change by someone else the message says so, no form opens.
   await open('stammdaten', '[data-table="shifts"]');
-  const once = async (code, before = async () => {}) => {
+  const once = async (code, before = async () => {}, status = 409, more = {}) => {
     await page.route(`**/api/dataset/shifts/${encodeURIComponent(shift.id)}`, async (route) => {
       await before();
-      await route.fulfill({ status: 409, json: { code, params: {}, error: code } });
+      await route.fulfill({ status, json: { code, params: {}, error: code, ...more } });
     }, { times: 1 });
   };
   const wake = () => row.getByRole('button', { name: `Schicht ${shift.code} wieder aktivieren` }).click();
-  await once('plan.solving');
+  // longer than the rules allow by now: the server checks it again when it wakes
+  await once('masterdata.invalid', undefined, 400, { params: { count: 1 }, errors: [{ code: 'import.shiftTooLong', params: { shiftId: shift.id, hours: 13, maxHours: 12 } }], warnings: [] });
   await wake();
   await answer();
-  await said('Gerade läuft eine Planung');
-  check('while a plan runs it stays as it is', (await stored()).shift.resting === true && await page.locator('tr.edit-row').count() === 0);
+  await said('nicht gespeichert');
+  check('a refused waking says why', (await toast()).includes('dauert 13 h, erlaubt sind höchstens 12 h'), await toast());
   const someone = await login('planung', openMonth);
   // the change of someone else comes from another session, around the route
   await once('masterdata.conflict', async () => {
@@ -255,11 +271,25 @@ try {
   await cellOf(other).click();
   check('and offered again, without a hint', (await menu()).some((x) => x.includes('Von jemand anderem')) && await page.locator('#resting-duties').count() === 0, (await menu()).join(' | '));
 
-  // From its row directly; viewers get no hint, it is for planning.
+  // From its row directly, not while a plan runs; viewers get no hint, it is for planning.
   await open('stammdaten', '[data-table="shifts"]');
-  await row.getByRole('button', { name: `Schicht ${shift.code} ruhen lassen` }).click();
+  const rest = (s) => page.locator('[data-table="shifts"]').getByRole('button', { name: `Schicht ${s.code} ruhen lassen` }).click();
+  await once('plan.solving');
+  await rest(shift);
   await answer();
-  await said('ruht jetzt');
+  await said('Gerade läuft eine Planung');
+  check('while a plan runs it stays as it is', !('resting' in (await stored()).shift) && await page.locator('tr.edit-row').count() === 0);
+  await rest(shift);
+  await answer();
+  await said(`Schicht ${shift.code} ruht jetzt.`);
+  // with the resting ones hidden the next one still shows, with the keyboard on its switch
+  await page.locator('#show-resting').uncheck();
+  const second = dataset.shifts.find((s) => s.areaId !== shift.areaId);
+  await rest(second);
+  await answer();
+  await said(`Schicht ${second.code} ruht jetzt.`);
+  check('a shift let rest stays in view', await page.locator(`[data-table="shifts"] tr[data-row="${second.id}"]`).isVisible()
+    && await page.evaluate(() => document.activeElement?.dataset.resting) === second.id && await page.locator('#show-resting').isChecked());
   const viewer = await login('ansicht', openMonth);
   await viewer.locator('.roster').first().waitFor();
   check('viewers see the duties without the hint', await viewer.locator('#resting-duties').count() === 0

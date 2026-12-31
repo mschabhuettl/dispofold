@@ -288,6 +288,7 @@ export async function render(root, ctx, params = []) {
       }
       return showProblem(e, op.values !== undefined);
     }
+    if (op.saved && item.resting) showResting = true; // its row stays in view
     toast(op.saved ?? (item === undefined ? t('masterdata.removed') : t('masterdata.saved')));
     root.querySelector('tr.edit-row')?.remove(); // saved: nothing to ask about while the page is read again
     // deleting may also remove references (restrictions, demand, areas of people): always read everything again
@@ -346,11 +347,11 @@ export async function render(root, ctx, params = []) {
     }
   }
 
-  /** An error in the open form (with the lists of a rejected change), else (removing) as a message. */
+  /** An error in the open form (with the lists of a rejected change), else (removing, resting) as a message with its errors. */
   function showProblem(e, inForm = true) {
     const host = inForm ? root.querySelector('tr.edit-row .form-problems') : null;
     if (host) host.replaceChildren(problemAlert(e));
-    else toast(e.message, true);
+    else toast([e.message, ...(e.body?.errors ?? []).map(messageText)].join(' '), true);
   }
 
   draw();
