@@ -23,10 +23,12 @@ public record Dataset(String format, int version, String source, List<Area> area
      * start day, so it must refuse the file by its version.
      */
     public static final int VERSION_NEXT_DAY = 4;
+    /** The highest version this program reads; stored data with a higher one stop its start (StoredVersionCheck). */
+    public static final int MAX_VERSION = VERSION_NEXT_DAY;
 
     /** Whether this program reads a dataset of the version. */
     public static boolean readable(int version) {
-        return version >= VERSION && version <= VERSION_NEXT_DAY;
+        return version >= VERSION && version <= MAX_VERSION;
     }
 
     /** The version follows the content; a version this program does not know stays, for the validator to refuse. */
