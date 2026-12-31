@@ -208,7 +208,8 @@ Frage „Wer macht am 12. die Frühschicht in der Notrufannahme?“.
   „offen“. Beim Scrollen bleiben Name und Zeile „offen“ des obersten Bereichs unter den Tagen stehen. Jede Lücke
   steht dort genau einmal, am Tag ihres Beginns (eine Lücke von 19:00 bis 07:00 also am ersten Tag), mit der Zahl
   der fehlenden Personen und der Uhrzeit, zum Beispiel „1 · 07:00-19:00“. Hat ein Tag mehr als drei Lücken,
-  zeigt die Zelle die ersten zwei und „+N weitere“; alle stehen im Hinweis der Zelle und im Ausdruck.
+  zeigt die Zelle die ersten zwei und „+N weitere“; alle stehen im Hinweis der Zelle und im Ausdruck. Fehlt nach der
+  Nacht des Monatsletzten am Ersten des Folgemonats jemand, steht die Lücke beim Monatsletzten, mit ihrem Datum davor.
 - **Ein Klick auf einen Namen** öffnet dieselbe Auswahl wie im Dienstplan (Dienst ändern, frei, fixieren).
   **Ein Klick auf eine Zelle der Zeile „offen“** öffnet die Liste [Wer kann einspringen?](#wer-kann-einspringen)
   für die Lücken dieses Tages.
@@ -235,7 +236,8 @@ einer Zeitachse. Sie beantwortet die Frage „Wann genau fehlt jemand, und wie l
    Lücke übernehmen können. Escape schließt ihn und setzt den Fokus zurück auf den Knopf.
 
 Die Bereichslinks in den Lücken und die Links **Zeitachse** unter **Prüfen** öffnen diese Ansicht gleich auf Bereich und
-Tag des Eintrags.
+Tag des Eintrags. Liegt eine Lücke am Ersten des Folgemonats, weil der Bedarf des Monatsletzten bis dorthin reicht, zeigt
+die Ansicht diesen Tag im gewählten Monat, mit einem Hinweis: Besetzen kann sie nur ein Dienst des Monatsletzten.
 
 ![Die Zeitachse im dunklen Design](../screenshots/zeitachse-dunkel.png)
 

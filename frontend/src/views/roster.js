@@ -6,7 +6,7 @@ import { addMonths, dayLabel, monthDates, monthLabel } from '../lib/dates.js';
 import { isDemo, planMoveLimit } from '../lib/demo.js';
 import { append, ask, fmt, guarded, h, toast } from '../lib/dom.js';
 import { hitEffect } from '../lib/explain.js';
-import { NAME_MODES, personLabel, printParts } from '../lib/functions-model.js';
+import { NAME_MODES, gapColumn, gapInMonth, personLabel, printParts } from '../lib/functions-model.js';
 import { NEUTRAL_ABSENCE, buildGrid, cellRequest, cellSavedText, cellsEditable, personName, protectedMarks, withOnRequestHits } from '../lib/grid-model.js';
 import { areasWithoutDemand, defaultSolveMode, finishedMessage, hasDuties, openDuties, planHeadline, planStatusWord, stopReasonText } from '../lib/plan-status.js';
 import { info } from '../lib/info.js';
@@ -228,7 +228,7 @@ export async function render(root, ctx, params = []) {
     const gapDays = new Map();
     for (const g of analysis?.gaps ?? []) {
       if (areaId && g.areaId !== areaId) continue;
-      const d = g.from.slice(0, 10);
+      const d = gapColumn(g, grid.days.at(-1).date);
       gapDays.set(d, (gapDays.get(d) ?? 0) + 1);
     }
     const head = h('tr', {},
@@ -612,7 +612,8 @@ export async function render(root, ctx, params = []) {
 
   /** The gaps of a day (in the chosen area), each with the list of who could be asked. */
   function openGaps(anchor, date) {
-    const gaps = (analysis?.gaps ?? []).filter((g) => (!areaId || g.areaId === areaId) && g.from.slice(0, 10) === date);
+    const last = monthDates(month).at(-1);
+    const gaps = (analysis?.gaps ?? []).filter((g) => (!areaId || g.areaId === areaId) && gapColumn(g, last) === date).map((g) => gapInMonth(g, last));
     const el = popover.open(anchor, t('roster.gapDialog', { day: dayLabel(date) }), gapsWithCandidates({ api, month, gaps, dataset,
       onSet: (plan, req) => afterSet(plan, `${req.personId}|${req.date}`) }));
     // the names load later: focus the dialog so that Escape works meanwhile

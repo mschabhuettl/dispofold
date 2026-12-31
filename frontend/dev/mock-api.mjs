@@ -135,16 +135,18 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
     const plan = plans.get(m);
     const shifts = shiftsById();
     const dates = monthDates(m);
-    const windows = [addDays(dates[0], -1), ...dates].flatMap((d) => demandWindows(areaId, d));
+    // like the backend: the demand of the days of the month, that of the last day also where it lies on the day after
+    const windows = dates.flatMap((d) => demandWindows(areaId, d));
     const duties = [...(plan?.assignments ?? []), ...(periods.get(m)?.previousDuties ?? [])]
       .filter((a) => a.shiftId && shifts.get(a.shiftId)?.areaId === areaId)
       .map((a) => shiftInterval(a.date, shifts.get(a.shiftId)));
     const monthStart = epochMinutes(dates[0]);
     const monthEnd = epochMinutes(addDays(dates.at(-1), 1));
-    const cuts = new Set([monthStart, monthEnd]);
+    const end = Math.max(monthEnd, ...windows.map((w) => w.to));
+    const cuts = new Set([monthStart, monthEnd, end]);
     for (const w of [...windows, ...duties.map((d) => ({ from: d.start, to: d.end }))]) {
-      if (w.from > monthStart && w.from < monthEnd) cuts.add(w.from);
-      if (w.to > monthStart && w.to < monthEnd) cuts.add(w.to);
+      if (w.from > monthStart && w.from < end) cuts.add(w.from);
+      if (w.to > monthStart && w.to < end) cuts.add(w.to);
     }
     const sorted = [...cuts].sort((a, b) => a - b);
     const segments = [];
@@ -156,7 +158,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
       const maxes = active.map((w) => w.max);
       const max = active.length && maxes.every((x) => x != null) ? maxes.reduce((a, b) => a + b, 0) : null;
       const planned = duties.filter((d) => d.start <= from && d.end >= to).length;
-      if (required === 0 && planned === 0) continue;
+      if (required === 0 && (planned === 0 || (from >= monthEnd && !active.length))) continue;
       const last = segments.at(-1);
       if (last && last.to === from && last.required === required && last.max === max && last.planned === planned) last.to = to;
       else segments.push({ areaId, from, to, required, max, planned });

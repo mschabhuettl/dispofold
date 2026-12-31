@@ -22,6 +22,9 @@ export async function render(root, ctx, [linkArea, linkDate] = []) {
   const known = (id) => dataset.areas.some((a) => a.id === id);
   const storedArea = sessionStorage.getItem('timeline-area');
   let areaId = known(linkArea) ? linkArea : known(storedArea) ? storedArea : dataset.areas[0]?.id;
+  // the demand of the last day may lie on the day after the month: a link to a gap there opens that day
+  const last = dates.at(-1);
+  if (linkDate === addDays(last, 1)) dates.push(linkDate);
   // a linked day opens as that day
   const linked = dates.includes(linkDate);
   let mode = linked ? 'day' : sessionStorage.getItem('timeline-mode') || 'day';
@@ -36,6 +39,7 @@ export async function render(root, ctx, [linkArea, linkDate] = []) {
   const host = h('div.timeline-host', {});
   const chartHost = h('div.coverage', {});
   const gapList = h('div.gap-list', {});
+  const afterHint = h('p.muted', { id: 'tl-after', hidden: true });
   const dateInput = h('select', { id: 'tl-date', onchange: (e) => { date = e.target.value; draw(); } },
     dates.map((d) => h('option', { value: d, selected: d === date }, dayLabel(d))));
 
@@ -53,6 +57,7 @@ export async function render(root, ctx, [linkArea, linkDate] = []) {
       h('div.field', {}, h('label', { for: 'tl-date' }, t('timeline.date')), dateInput),
       h('button.btn-icon', { type: 'button', 'aria-label': t('timeline.forward'), onclick: () => move(1) }, '›')),
     h('h2', {}, t('timeline.coverageHeading')),
+    afterHint,
     coverageLegend(),
     chartHost,
     gapList,
@@ -82,6 +87,8 @@ export async function render(root, ctx, [linkArea, linkDate] = []) {
     popover.close();
     const gen = ++generation;
     const { start, end } = range();
+    afterHint.hidden = date <= last;
+    afterHint.textContent = afterHint.hidden ? '' : t('timeline.after', { day: dayLabel(date), last: dayLabel(last) });
     const events = [];
     const rows = new Map();
     for (const d of areaDuties(state.plan.assignments, period?.previousDuties, shifts, areaId, start, end)) {
