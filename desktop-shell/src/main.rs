@@ -548,6 +548,11 @@ async fn pick_folder(core: &Arc<Core>) -> Response<Vec<u8>> {
     let Ok(Some(folder)) = rx.await else {
         return respond(StatusCode::OK, "application/json", r#"{"id":null}"#);
     };
+    allow_folder(core, &folder).await
+}
+
+/// The backend's answer to allowing the picked folder.
+async fn allow_folder(core: &Core, folder: &Path) -> Response<Vec<u8>> {
     let Phase::Ready { port, session } = core.phase.borrow().clone() else {
         return respond(StatusCode::SERVICE_UNAVAILABLE, "application/json", RESTARTING);
     };
@@ -561,12 +566,15 @@ async fn pick_folder(core: &Arc<Core>) -> Response<Vec<u8>> {
         .body(body)
         .send()
         .await;
-    match sent {
+    let answer = match sent {
         Ok(r) => {
             let status = r.status();
-            let text = r.text().await.unwrap_or_default();
-            respond(status, "application/json", text)
+            r.text().await.map(|text| (status, text))
         }
+        Err(e) => Err(e),
+    };
+    match answer {
+        Ok((status, text)) => respond(status, "application/json", text),
         Err(e) => send_failed(&e),
     }
 }
@@ -1516,6 +1524,28 @@ mod tests {
         let closed = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
         let refused = tauri::async_runtime::block_on(core.proxy.post(format!("http://127.0.0.1:{closed}/api/me")).send()).unwrap_err();
         assert_eq!(send_failed(&refused).status(), 503);
+    }
+
+    #[test]
+    fn a_cut_answer_to_the_picked_folder_is_no_success() {
+        let core = Arc::new(Core::new([9u8; 32], PathBuf::from("."), None));
+        core.set(Phase::Ready { port: echo_backend(), session: "session-of-this-start".into() });
+        let whole = tauri::async_runtime::block_on(allow_folder(&core, Path::new("/folder")));
+        assert_eq!(whole.status(), 200);
+        assert!(seen_head(whole).starts_with("post /api/files/roots "));
+        // a backend whose answer breaks off before its body
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        core.set(Phase::Ready { port: l.local_addr().unwrap().port(), session: "session-of-this-start".into() });
+        std::thread::spawn(move || {
+            use std::io::Read;
+            let (mut s, _) = l.accept().unwrap();
+            let _ = s.read(&mut [0u8; 65536]).unwrap();
+            let _ = write!(s, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 20\r\n\r\n");
+        });
+        let cut = tauri::async_runtime::block_on(allow_folder(&core, Path::new("/folder")));
+        assert_eq!(cut.status(), 502, "{}", String::from_utf8_lossy(cut.body()));
+        let v: serde_json::Value = serde_json::from_slice(cut.body()).unwrap();
+        assert_eq!(v["code"], "desktop.requestLost");
     }
 
     #[test]
