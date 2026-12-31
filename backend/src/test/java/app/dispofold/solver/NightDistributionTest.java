@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.UnaryOperator;
 
+import app.dispofold.api.TestData;
 import app.dispofold.model.ConstraintHit;
 import app.dispofold.model.Dataset;
 import app.dispofold.model.FamilyRule;
@@ -209,6 +210,42 @@ class NightDistributionTest {
             assertThat(staff(input(mode, mix(PERSON, MIX), List.of(never(PERSON, null, ShiftCategory.NIGHT, 0))),
                     PERSON).getNightExclusion()).isEqualTo(Staff.NIGHTS_NEVER);
         }
+    }
+
+    @Test
+    void whoseOnlyNightShiftsRestDoesNoNightsInAnOpenMonth() {
+        for (NightDistribution mode : NightDistribution.values()) {
+            for (UnaryOperator<Person> change : List.of(UnaryOperator.<Person> identity(), mix(PERSON, MIX))) {
+                PlanningInput all = input(mode, change, List.of());
+                // one of the two night shifts rests: the other is still there
+                assertThat(staff(resting(all, Set.of("AN-N")), PERSON).getNightExclusion()).as(mode.name())
+                        .isEqualTo(staff(all, PERSON).getNightExclusion()).isNotEqualTo(Staff.NIGHTS_NEVER);
+                Staff s = staff(resting(all, Set.of("AN-N", "DR-N")), PERSON);
+                assertThat(s.getNightExclusion()).as(mode.name()).isEqualTo(Staff.NIGHTS_NEVER);
+                assertThat(s.isInNightPool()).isFalse();
+                assertThat(s.getFairness().nights()).isFalse();
+                if (s.getMix() != null) {
+                    assertThat(s.getMix().categoriesOrEmpty())
+                            .containsOnlyKeys(ShiftCategory.EARLY, ShiftCategory.DAY);
+                }
+            }
+        }
+    }
+
+    @Test
+    void anUnpopularShiftThatRestsIsNoneToShareInAnOpenMonth() {
+        PlanningInput base = input(NightDistribution.HABIT, p -> p, List.of());
+        PlanningInput unpopular = new PlanningInput(base.dataset().withShifts(base.dataset().shifts().stream()
+                .map(s -> TestData.with(s, "unpopular", s.id().equals("DR-N"))).toList()), base.period(),
+                base.rules(), base.assignments());
+        assertThat(staff(unpopular, PERSON).getFairness().unpopular()).isTrue();
+        assertThat(staff(resting(unpopular, Set.of("DR-N")), PERSON).getFairness().unpopular()).isFalse();
+    }
+
+    private static PlanningInput resting(PlanningInput in, Set<String> shifts) {
+        return new PlanningInput(in.dataset().withShifts(in.dataset().shifts().stream()
+                .map(s -> s.withResting(shifts.contains(s.id()))).toList()), in.period(), in.rules(),
+                in.assignments());
     }
 
     @Test

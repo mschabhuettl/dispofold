@@ -285,7 +285,9 @@ Einzelheiten:
   (`restingDuties`), auch beim Weiterplanen und beim Füllen von Lücken; „Ganz neu planen“ behält nur die fixierten und
   die unter Eingaben vorgegebenen. Ein Tag mit einer Abwesenheit wird frei wie sonst. Schon eingetragene Wünsche nach
   ihr bleiben unerfüllt. Eine selten verwendete Schicht, deren Bedarf nur die ruhende Schicht noch deckte, plant das
-  Programm wieder selbst. Ruht eine Schicht oder wird sie geweckt, zeigen geplante offene Monate „Eingaben geändert“.
+  Programm wieder selbst. Ruht eine Schicht oder wird sie geweckt, zeigen geplante offene Monate
+  „Plan veraltet: neu planen“. Ruhen alle Nachtschichten der Bereiche einer Person, zählt sie in offenen Monaten wie
+  jemand ohne Nächte: Sie ist nicht im Nachtvergleich, und der Nachtanteil ihrer gewohnten Verteilung entfällt.
 - **Wöchentliche Ruhezeit.** Geprüft wird je Kalenderwoche von Montag 00:00 bis Sonntag 24:00. Gesucht ist
   die längste dienstfreie Zeit innerhalb der Woche; Dienste über die Wochengrenze werden an der Grenze
   abgeschnitten. Für die erste Woche zählen die Vormonatsdienste mit. Zeit vor den gelieferten
