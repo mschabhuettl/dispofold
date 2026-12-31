@@ -287,7 +287,7 @@ Eintrag sagt, was zu tun ist, und verweist auf die Person, die **Stammdaten** (b
 | „Bereich …, Mo 07:00-15:00: an … Tagen kann niemand eingeplant werden (ab …).“ | für eine Bedarfszeile gibt es an diesen Tagen niemanden, der beschäftigt ist, den Bereich hat, nicht abwesend ist und eine Schicht des Bereichs zu dieser Zeit machen darf („Nur von Hand“ zählt als möglich): Personen den Bereich zuordnen, Einschränkungen „Nie“ und Abwesenheiten prüfen oder den Bedarf ändern. Der Verweis **Zum Bedarf** zeigt die Zeile in den Stammdaten |
 | „Bereich …, Mo 05:00-13:00 am Folgetag: Kein Dienst des Starttags reicht bis zum Ende dieses Zeitraums, …“ (ab 0.81.0) | den Zeitraum früher enden lassen oder beim nächsten Tag selbst eintragen, siehe [Bedarf am Folgetag](stammdaten.md#bedarf-am-folgetag) |
 | „Bereich …: Am … gibt es nur Bedarf am Folgetag. …“ (ab 0.81.0) | nichts, wenn das so gewollt ist; sonst für das Datum auch die Zeiträume des Tages selbst eintragen |
-| „Bereich …: Für Feiertage gibt es nur Bedarf am Folgetag. …“ (ab 0.81.0) | nichts, wenn das so gewollt ist; sonst für **Feiertag** auch die Zeiträume des Tages selbst eintragen |
+| „Bereich …: Für Feiertage gibt es nur Bedarf am Folgetag. …“ (ab 0.81.0) | nichts, wenn das so gewollt ist; sonst **Feiertag** beim Bedarf am Folgetag abwählen oder für **Feiertag** auch die Zeiträume des Tages selbst eintragen |
 | „Die gewohnte Verteilung … ergibt … statt 100 %.“ | die Anteile so ändern, dass sie 100 % ergeben |
 | „Die gewohnte Verteilung nennt den Bereich …, den die Person nicht hat.“ | den Anteil entfernen oder den Bereich zuordnen |
 | „Der Nachtanteil der gewohnten Verteilung zählt nicht, …“ | nichts, wenn das so gewollt ist (Einstellung **Nachtdienste** oder nie Nacht) |

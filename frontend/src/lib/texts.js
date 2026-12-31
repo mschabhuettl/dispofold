@@ -115,7 +115,7 @@ export const TEXTS = {
   'check.data.nextDayReplacesDay': 'Bereich {area}: Am {date} gibt es nur Bedarf am Folgetag. Er ersetzt allen anderen Bedarf dieses Tages, der Tag selbst hat keinen eigenen.',
   'check.data.nextDayReplacesDay.todo': 'Nichts zu tun, wenn das so gewollt ist; sonst für den {date} auch die Zeiträume des Tages selbst eintragen.',
   'check.data.holidayOnlyNextDay': 'Bereich {area}: Für Feiertage gibt es nur Bedarf am Folgetag. Er ersetzt an jedem Feiertag den Bedarf des Wochentags, der Feiertag selbst hat keinen eigenen.',
-  'check.data.holidayOnlyNextDay.todo': 'Nichts zu tun, wenn das so gewollt ist; sonst für „Feiertag“ auch die Zeiträume des Tages selbst eintragen.',
+  'check.data.holidayOnlyNextDay.todo': 'Nichts zu tun, wenn das so gewollt ist; sonst „Feiertag“ beim Bedarf am Folgetag abwählen oder für „Feiertag“ auch die Zeiträume des Tages selbst eintragen.',
   'check.data.toDemand': 'Zum Bedarf',
   'check.data.mixSum': '{name}: Die gewohnte Verteilung ({group}) ergibt {sum} statt 100 %.',
   'check.data.mixSum.todo': 'Die Anteile so ändern, dass sie zusammen 100 % ergeben.',
