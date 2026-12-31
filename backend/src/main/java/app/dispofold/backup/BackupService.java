@@ -35,8 +35,11 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
 import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.core.JsonToken;
 
 import app.dispofold.backup.BackupFile.Header;
+import app.dispofold.model.Dataset;
 import io.quarkus.runtime.StartupEvent;
 import io.quarkus.runtime.configuration.ConfigUtils;
 
@@ -185,7 +188,7 @@ public class BackupService {
             try {
                 String tables = c.getSchema();
                 Header header = new Header(Instant.now(), program, schema.programVersion(), edition(),
-                        counts(c, tables));
+                        counts(c, tables), version(c, tables));
                 BackupFile.LIMITS.write(out, password, header, content -> {
                     try (JsonGenerator g = BackupTables.FACTORY.createGenerator(content)) {
                         BackupTables.dump(c, tables, g, maxValue);
@@ -524,6 +527,39 @@ public class BackupService {
         c.setReadOnly(true);
         boolean h2 = "H2".equals(c.getMetaData().getDatabaseProductName());
         c.setTransactionIsolation(h2 ? H2_SNAPSHOT : Connection.TRANSACTION_REPEATABLE_READ);
+    }
+
+    /** The version of a backup of these tables: a later one only with a resting shift in the master data or the baseline. */
+    private static int version(Connection c, String tables) throws SQLException, IOException {
+        try (Statement s = c.createStatement();
+                ResultSet rs = s.executeQuery("select doc, baseline from " + tables + ".dataset")) {
+            while (rs.next()) {
+                if (datasetVersion(rs.getString(1)) == Dataset.VERSION_RESTING
+                        || datasetVersion(rs.getString(2)) == Dataset.VERSION_RESTING) {
+                    return BackupFile.VERSION_RESTING;
+                }
+            }
+        }
+        return BackupFile.VERSION;
+    }
+
+    /** The field {@code version} of a stored dataset, read only up to it (its second field); 0 without one. */
+    private static int datasetVersion(String doc) throws IOException {
+        if (doc == null) {
+            return 0;
+        }
+        try (JsonParser p = BackupTables.FACTORY.createParser(doc)) {
+            p.nextToken();
+            while (p.nextToken() == JsonToken.FIELD_NAME) {
+                boolean found = p.currentName().equals("version");
+                p.nextToken();
+                if (found) {
+                    return p.getValueAsInt();
+                }
+                p.skipChildren();
+            }
+        }
+        return 0;
     }
 
     static Map<String, Long> counts(Connection c, String tables) throws SQLException {
