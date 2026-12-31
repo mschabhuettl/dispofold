@@ -304,7 +304,7 @@ async function serverPhase() {
   const min = form.locator("#f-min");
   await min.fill(String(Number(await min.inputValue()) + 1));
   await form.evaluate((e) => e.scrollIntoView({ block: 'center' }));
-  await both(page, 'beispiel-bedarf-ganz', 'beispiel-bedarf', [[min, 1, 'left', true], [form.getByRole('button', { name: 'Speichern', exact: true }), 2, 'bottom']],
+  await both(page, 'beispiel-bedarf-ganz', 'beispiel-bedarf', [[min, 1, 'bottom', true], [form.getByRole('button', { name: 'Speichern', exact: true }), 2, 'bottom']],
     ['section:has([data-table="demand"]) h2', '[data-table="demand"] thead', 'tr:has(+ tr.edit-row)', 'tr.edit-row']);
   await form.getByRole('button', { name: 'Speichern', exact: true }).click();
   await page.waitForTimeout(1500);
