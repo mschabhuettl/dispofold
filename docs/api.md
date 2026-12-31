@@ -38,7 +38,7 @@ betroffen.
 | `PUT` | `/api/dataset/areas/{id}/priority` | setzt den Vorrang eines Bereichs als Ganzes (Body: `{ "mode": "SOFT" \| "HARD", "groups": [["P0002"], ["P0001", "P0004"]] }`, die erste Gruppe zuerst; wer in keiner Gruppe steht, hat keinen Platz mehr; ohne Gruppen kein Vorrang); eine unbekannte Person oder ein unbekannter Bereich: 404, eine leere Gruppe, jemand doppelt oder ohne diesen Bereich: 400 (`masterdata.priority`), dann ändert sich nichts; Antwort `MasterChange` mit dem Bereich als `item` |
 | `PUT` | `/api/dataset/area-states` | setzt Bereiche und ihre Zustände mehrerer Personen in einer Änderung (Body: `[{ "personId", "areaIds", "areaStates" }]`, Seite **Personen → Bereiche**); ein weggelassener Bereich verliert seinen Zustand und seinen Anteil an der gewohnten Verteilung, Ausnahmen bleiben; Antwort `MasterChange` |
 | `PUT` | `/api/dataset/people/{personId}/excluded` | Body `true`: die Person wird nicht mehr aus dem Quellsystem übernommen, `false` nimmt das zurück (siehe unten); Antwort `MasterChange` mit der Person als `item` |
-| `GET` | `/api/dataset/export` | Datei-Download: Stammdaten und alle Planungsmonate als `Dataset` (Version 2), nur für `planner` |
+| `GET` | `/api/dataset/export` | Datei-Download: Stammdaten und alle Planungsmonate als `Dataset` (Version 2, mit einer ruhenden Schicht 3), nur für `planner` |
 | `POST` | `/api/import/dataset?replace=true` | lädt ein `Dataset`-Dokument (Body, siehe `docs/datenformat.md`), Antwort `ImportSummary` |
 | `POST` | `/api/import/demo?replace=true` | lädt die mitgelieferten synthetischen Demodaten (150 Personen, Jänner 2027), Antwort `ImportSummary` |
 | `POST` | `/api/import/dataset?keep=true` | Import, der die seit dem letzten Import in Dispofold geänderten Stammdaten übernimmt (siehe unten), Antwort `ImportSummary` |
@@ -77,8 +77,9 @@ Stammdaten bearbeiten:
 - Ruhende Schichten (`resting` einer Schicht, nur geschrieben, wenn `true`; siehe
   [Datenformat](datenformat.md#ruhende-schichten)): `PUT /api/dataset/shifts/{id}` mit `"resting": true` lässt die
   Schicht ruhen, mit `false` ist sie wieder planbar; ein Body ohne das Feld lässt es, wie es ist. Solange für einen
-  Monat eine Planung läuft, lässt sich keine Schicht neu ruhend setzen (`409` `plan.solving`). Jeder Import behält
-  einen in Dispofold gesetzten Zustand, der vom letzten Import abweicht. Bis zum nächsten Import zählt er wie jede
+  Monat eine Planung läuft, lässt sich keine Schicht neu ruhend setzen (`409` `plan.solving`). Eine ruhende Schicht
+  ruht nach jedem Import weiter, bis sie jemand weckt; eine seit dem letzten Import geweckte bleibt wach. Bis zum
+  nächsten Import zählt der geänderte Zustand wie jede
   Änderung (`changedSinceImport`), danach nicht mehr; in `notes` steht er nie. Ausnahme: Eine geweckte Schicht, die der Import nicht hat und ein abgeschlossener Monat
   verwendet, ruht danach wieder.
 - Zustände der Bereiche (`areaStates` einer Person, `ON_REQUEST` „nur von Hand“ oder `NEVER` „nie“): gespeichert,
@@ -143,7 +144,10 @@ aber ein abgeschlossener Monat verwendet, als ruhende Schicht; `warnings` nennt 
 (`import.restingForClosedMonth` mit `shiftId`). Weil es sie weiter gibt, behalten auch offene Monate ihre Dienste und
 Eingaben mit ihr. Bringt der Datensatz für einen offenen Monat neue Wünsche oder Vorgaben mit einer ruhenden Schicht,
 werden sie nicht übernommen, und `warnings` nennt jeden Eintrag (`period.restingShift` wie beim Speichern eines
-Planungsmonats); Einträge, die der gespeicherte Monat schon hat, bleiben. Kommt eine so behaltene Schicht in einem späteren Import wieder, ruht sie nicht mehr. Diese Personen und Schichten gehören zum Import und zum Ausgangsstand,
+Planungsmonats); Einträge, die der gespeicherte Monat schon hat, bleiben. Kommt eine Schicht, die beim letzten
+Import ruhte, in einem späteren wieder, ruht sie weiter, und `warnings` nennt sie einmal (`import.restingReturned` mit
+`shiftId`): Wer sie wieder planen will, weckt sie. Ein Zustand, den der neue Datensatz einem ganzen Bereich gibt, gilt
+nicht für eine so behaltene Schicht; sie hat die Einschränkungen von vorher. Diese Personen und Schichten gehören zum Import und zum Ausgangsstand,
 sind also keine Änderung seit dem Import und kein Hinweis `corrections.personMissing`. Danach ist der neue, unveränderte Import der Ausgangsstand; wurde
 etwas übernommen, bleibt `changedSinceImport` wahr. Installationen aus älteren Versionen haben bis zum nächsten
 Import keinen Ausgangsstand (`409` `corrections.noBaseline`).
@@ -283,6 +287,8 @@ Fingerabdruck der Zellen des Plans danach. Wer die Änderung rückgängig macht,
 dann wieder zu dieser Zelle statt nur gelöst, solange der Plan noch so ist, wie die Änderung ihn hinterlassen hat
 (sonst, etwa nach einer Planung, wird sie nur gelöst). Ungültige `restoreCells` geben `400`
 (`request.periodFormat`, `cell.unknownPerson`, `cell.outsideMonth`, `cell.unknownShift`, `cell.compRestWithShift`).
+Einen Dienst auf einer ruhenden Schicht bringt das Rückgängigmachen nur zurück, wenn ihn eine Eingabe oder Abwesenheit
+seit dem Start des Programms aus dem Monat genommen hat, sonst `409` `cell.restingShift`, und nichts wird gespeichert.
 Ein neuer Wunsch oder eine neue Vorgabe mit einer ruhenden Schicht wird abgelehnt (`400` `period.invalid`, in `errors`
 `period.restingShift` mit `kind` (`wish` oder `fixed`), `shiftId`, `personId`, `date`), auch beim Rückgängigmachen.
 Einträge, die der gespeicherte Planungsmonat schon hat, bleiben; Vormonatsdienste sind immer erlaubt.
@@ -421,7 +427,8 @@ Rückgängig (`POST .../absence/undo`), Body
 Zellen werden wieder `cells`. Hat sich der Plan inzwischen in irgendeiner Zelle geändert (von Hand, durch eine
 Planung, Fixieren oder Lösen; jemand könnte einen frei gewordenen Dienst übernommen haben) oder gibt es eine
 Abwesenheitsart oder Schicht nicht mehr, antwortet es `409` `absence.undoGone`; hat sich der Planungsmonat geändert,
-`409` `period.conflict`. In beiden Fällen ändert es nichts. Fehlerhafte Listen (leere Einträge, ein Tag einer Person
+`409` `period.conflict`; stünde danach ein Dienst auf einer ruhenden Schicht, den keine Änderung seit dem Start des
+Programms dort weggenommen hat, `409` `cell.restingShift`. In allen Fällen ändert es nichts. Fehlerhafte Listen (leere Einträge, ein Tag einer Person
 doppelt, fehlender `planHash`) geben `400` `absence.undoInvalid`, ebenso `cell.compRestWithShift`,
 `cell.unknownPerson`, `cell.outsideMonth` und `import.badReplacedHours`. Die Antwort hat dieselbe Form (die Listen
 leer).
