@@ -213,7 +213,9 @@ ausgewertet und exportiert, als ruhte sie nicht. In offenen Monaten lässt sie s
   sonst plant ein älteres Programm die Schicht.
 - Fehlt eine Schicht in einem neuen Import und verwendet sie ein abgeschlossener Monat (Plan, Wünsche, Vorgaben oder
   Vormonatsdienste), bleibt sie als ruhende Schicht, mit ihrem Bereich und ihren Einschränkungen. Die Antwort nennt
-  sie als Warnung `import.restingForClosedMonth`. Verwendet sie kein abgeschlossener Monat, fällt sie weg wie bisher.
+  sie als Warnung `import.restingForClosedMonth`. Neue Wünsche und Vorgaben mit einer ruhenden Schicht in offenen
+  Monaten übernimmt ein Import nicht (Warnung `period.restingShift` je Eintrag), auch nicht aus einem eigenen Export
+  in eine leere Instanz; für einen vollständigen Umzug ist die Vollsicherung da. Verwendet sie kein abgeschlossener Monat, fällt sie weg wie bisher.
 
 ### Prüfung beim Import
 

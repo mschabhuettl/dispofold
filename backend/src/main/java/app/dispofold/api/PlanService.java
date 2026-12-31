@@ -676,21 +676,33 @@ public class PlanService {
     }
 
     /**
-     * What this period of an open month newly asks for on a shift resting in {@code d}: its wishes and fixed duties that the stored
-     * period does not have. The ones it has stay, and a duty of the previous month is no planning.
+     * This period without the wishes and fixed duties of an open month on a shift resting in {@code d} that the stored
+     * period does not have; {@code left} gets one entry for each. The ones it has stay, and a duty of the previous
+     * month is no planning.
      */
-    List<Issue> restingInputs(Dataset d, Period period) {
+    Period withoutNewResting(Dataset d, Period period, List<Issue> left) {
         Set<String> resting = resting(d);
         if (resting.isEmpty() || isClosed(period.month())) {
-            return List.of();
+            return period;
         }
         Period stored = period(period.month());
-        List<Issue> issues = new ArrayList<>();
-        list(period.wishes()).stream().filter(w -> resting.contains(w.shiftId()) && !list(stored.wishes()).contains(w))
-                .forEach(w -> issues.add(restingInput("wish", w.shiftId(), w.personId(), w.date())));
-        list(period.fixed()).stream().filter(f -> resting.contains(f.shiftId()) && !list(stored.fixed()).contains(f))
-                .forEach(f -> issues.add(restingInput("fixed", f.shiftId(), f.personId(), f.date())));
-        return issues;
+        List<Wish> wishes = new ArrayList<>();
+        for (Wish w : list(period.wishes())) {
+            if (resting.contains(w.shiftId()) && !list(stored.wishes()).contains(w)) {
+                left.add(restingInput("wish", w.shiftId(), w.personId(), w.date()));
+            } else {
+                wishes.add(w);
+            }
+        }
+        List<FixedAssignment> fixed = new ArrayList<>();
+        for (FixedAssignment f : list(period.fixed())) {
+            if (resting.contains(f.shiftId()) && !list(stored.fixed()).contains(f)) {
+                left.add(restingInput("fixed", f.shiftId(), f.personId(), f.date()));
+            } else {
+                fixed.add(f);
+            }
+        }
+        return new Period(period.month(), period.absences(), wishes, fixed, period.previousDuties());
     }
 
     private static Issue restingInput(String kind, String shiftId, String personId, LocalDate date) {

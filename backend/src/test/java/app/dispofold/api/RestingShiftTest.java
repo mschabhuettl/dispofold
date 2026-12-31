@@ -524,17 +524,30 @@ class RestingShiftTest {
     }
 
     @Test
-    void anImportNamesTheInputsItBringsForARestingShift() throws Exception {
-        rest("DR-N", true);
+    void anImportLeavesOutNewInputsOnARestingShiftAndNamesThem() throws Exception {
         ObjectNode d = dataset(MONTH);
-        ((ArrayNode) d.path("periods").get(0).path("fixed")).addObject().put("personId", "P0004")
-                .put("date", MONTH.atDay(12).toString()).put("shiftId", "DR-N");
-        imported(d, "?replace=true").statusCode(200)
-                .body("warnings.code", equalTo(List.of("period.restingShift")))
-                .body("warnings[0].params", equalTo(Map.of("kind", "fixed", "shiftId", "DR-N", "personId", "P0004",
-                        "date", MONTH.atDay(12).toString())));
-        // the stored month has it now
+        ArrayNode fixed = (ArrayNode) d.path("periods").get(0).path("fixed");
+        fixed.addObject().put("personId", "P0002").put("date", MONTH.atDay(11).toString()).put("shiftId", "DR-N");
         imported(d, "?replace=true").statusCode(200).body("warnings", equalTo(List.of()));
+        cell(MONTH, "P0001", 20, "AN-T", true).statusCode(200);
+        rest("DR-N", true);
+        fixed.addObject().put("personId", "P0004").put("date", MONTH.atDay(12).toString()).put("shiftId", "DR-N");
+        fixed.addObject().put("personId", "P0006").put("date", MONTH.atDay(12).toString()).put("shiftId", "DR-T");
+        ((ArrayNode) d.path("periods").get(0).path("wishes")).addObject().put("personId", "P0006")
+                .put("date", MONTH.atDay(14).toString()).put("kind", "SHIFT").put("shiftId", "DR-N");
+        imported(d, "?replace=true").statusCode(200)
+                .body("warnings.code", equalTo(List.of("period.restingShift", "period.restingShift")))
+                .body("warnings.params.kind", equalTo(List.of("wish", "fixed")))
+                .body("warnings[1].params", equalTo(Map.of("kind", "fixed", "shiftId", "DR-N", "personId", "P0004",
+                        "date", MONTH.atDay(12).toString())));
+        // the one the month had stays, the others are neither in the inputs nor in the plan
+        JsonPath period = given().get("/api/periods/" + MONTH).jsonPath();
+        assertThat(period.getList("fixed.findAll { it.shiftId == 'DR-N' }.personId")).containsExactly("P0002");
+        assertThat(period.getList("fixed.findAll { it.shiftId == 'DR-T' }.personId")).contains("P0006");
+        assertThat(period.getList("wishes.findAll { it.shiftId == 'DR-N' }")).isEmpty();
+        assertThat(shiftOf(MONTH, "P0004", 12)).isNull();
+        solve(MONTH, "{\"moveLimit\":1000}");
+        assertThat(state(MONTH).getList("restingDuties.personId")).containsExactly("P0002");
     }
 
     @Test

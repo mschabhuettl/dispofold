@@ -142,7 +142,8 @@ Import wieder, gilt sie wieder ohne Ausschluss. Ebenso bleibt eine Schicht, die 
 aber ein abgeschlossener Monat verwendet, als ruhende Schicht; `warnings` nennt sie, wenn sie vorher nicht ruhte
 (`import.restingForClosedMonth` mit `shiftId`). Weil es sie weiter gibt, behalten auch offene Monate ihre Dienste und
 Eingaben mit ihr. Bringt der Datensatz für einen offenen Monat neue Wünsche oder Vorgaben mit einer ruhenden Schicht,
-gelten sie, und `warnings` nennt jeden Eintrag (`period.restingShift` wie beim Speichern eines Planungsmonats). Kommt eine so behaltene Schicht in einem späteren Import wieder, ruht sie nicht mehr. Diese Personen und Schichten gehören zum Import und zum Ausgangsstand,
+werden sie nicht übernommen, und `warnings` nennt jeden Eintrag (`period.restingShift` wie beim Speichern eines
+Planungsmonats); Einträge, die der gespeicherte Monat schon hat, bleiben. Kommt eine so behaltene Schicht in einem späteren Import wieder, ruht sie nicht mehr. Diese Personen und Schichten gehören zum Import und zum Ausgangsstand,
 sind also keine Änderung seit dem Import und kein Hinweis `corrections.personMissing`. Danach ist der neue, unveränderte Import der Ausgangsstand; wurde
 etwas übernommen, bleibt `changedSinceImport` wahr. Installationen aus älteren Versionen haben bis zum nächsten
 Import keinen Ausgangsstand (`409` `corrections.noBaseline`).

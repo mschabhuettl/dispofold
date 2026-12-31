@@ -486,9 +486,15 @@ public class ImportResource {
         if (held != merged.dataset()) {
             merged = validated(held);
         }
-        // before the save, against the months as they are: the source has the last word, but the answer names them
-        List<Issue> restingInputs = list(merged.dataset().periods()).stream()
-                .flatMap(p -> plans.restingInputs(held, p).stream()).toList();
+        // new wishes and fixed duties of open months on a resting shift are left out, and the answer names them
+        List<Issue> restingInputs = new ArrayList<>();
+        List<Period> periods = held.periods().stream().map(p -> plans.withoutNewResting(held, p, restingInputs))
+                .toList();
+        if (!restingInputs.isEmpty()) {
+            merged = validated(new Dataset(held.format(), held.version(), held.source(), held.areas(), held.shifts(),
+                    held.demand(), held.holidays(), held.absenceTypes(), held.people(), held.restrictions(),
+                    held.history(), periods));
+        }
         ImportSummary s = saveChecked(raw, merged, kept, applied, forClosed);
         List<Issue> warnings = new ArrayList<>(s.warnings());
         warnings.addAll(restingInputs);

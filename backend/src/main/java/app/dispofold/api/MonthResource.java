@@ -1,6 +1,7 @@
 package app.dispofold.api;
 
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -133,9 +134,10 @@ public class MonthResource {
         }
         Period withMonth = new Period(ym, list(period.absences()), list(period.wishes()), list(period.fixed()),
                 list(period.previousDuties()));
-        List<Issue> errors = DatasetValidator.validatePeriod(plans.dataset(), withMonth, store.rules()).errors();
+        List<Issue> errors = new ArrayList<>(
+                DatasetValidator.validatePeriod(plans.dataset(), withMonth, store.rules()).errors());
         if (errors.isEmpty()) {
-            errors = plans.restingInputs(plans.dataset(), withMonth);
+            plans.withoutNewResting(plans.dataset(), withMonth, errors);
         }
         if (!errors.isEmpty()) {
             throw new WebApplicationException(Response.status(Status.BAD_REQUEST).type(MediaType.APPLICATION_JSON)
