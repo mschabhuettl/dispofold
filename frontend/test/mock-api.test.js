@@ -123,7 +123,12 @@ test('what cannot be read is refused, the last shift stays, and the revision may
   const { call, read } = server();
   const { shifts, revision } = read();
   assert.deepEqual(code(call('POST', '/api/dataset/demand')), [400, 'masterdata.format', { kind: 'demand' }]);
-  assert.deepEqual(code(call('POST', '/api/dataset/demand', { ...rule, days: [], date: '2027-13-01' })), [400, 'masterdata.format', { kind: 'demand' }]);
+  for (const date of ['2027-13-01', '2027-02-30']) {
+    assert.deepEqual(code(call('POST', '/api/dataset/demand', { ...rule, days: [], date })), [400, 'masterdata.format', { kind: 'demand' }], date);
+  }
+  // an empty time is none, not an unreadable one
+  assert.deepEqual(findings(call('POST', '/api/dataset/demand', { ...rule, from: '' })), [{ code: 'import.missingField', params: { kind: 'demand', field: 'from', index: read().demand.length } }]);
+  assert.deepEqual(findings(call('PUT', `/api/dataset/shifts/${shifts[0].id}`, { ...shifts[0], start: '' })), [{ code: 'import.missingTime', params: { shiftId: shifts[0].id } }]);
   assert.deepEqual(code(call('PUT', `/api/dataset/shifts/${shifts[0].id}`)), [400, 'masterdata.format', { kind: 'shift' }]);
   assert.equal(call('PUT', `/api/dataset/shifts/${shifts[0].id}`, shifts[0], { rev: `"${revision}"` }).status, 200);
   for (const s of shifts.slice(1)) assert.equal(call('DELETE', `/api/dataset/shifts/${s.id}`, null, { query: 'confirm=true' }).status, 200, s.id);

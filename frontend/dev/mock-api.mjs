@@ -553,8 +553,8 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
       error: 'Die Änderung enthält Fehler und wurde nicht gespeichert', errors, warnings: [] } } : null;
   }
   const badFormat = (kind) => err(400, 'Eintrag im falschen Format', 'masterdata.format', { kind });
-  const timesReadable = (...times) => times.every((x) => x == null || TIME.test(x));
-  const dateReadable = (x) => x == null || (/^\d{4}-\d\d-\d\d$/.test(x) && !Number.isNaN(Date.parse(x)));
+  const timesReadable = (...times) => times.every((x) => !x || TIME.test(x));
+  const dateReadable = (x) => x == null || (!Number.isNaN(Date.parse(x)) && new Date(x).toISOString().startsWith(x));
   const countReadable = (n) => n == null || Number.isInteger(n);
   /** The month being planned: while it runs no shift goes or starts to rest. */
   const busyMonth = () => [...solving.keys()].sort().find((m) => planState(m).solving);
