@@ -2,6 +2,7 @@
 // without demand, demand nobody can be planned for, a usual distribution that does not fit. Pure, no DOM.
 import { WEEKDAY_SHORT, addDays, dayCode, epochMinutes, monthDates, parseTime, shiftInterval } from './dates.js';
 import { personName } from './grid-model.js';
+import { demandTime } from './masterdata-edit.js';
 import { restrictionAppliesOn, shiftCategory } from './restrictions.js';
 import { t } from './texts.js';
 
@@ -55,11 +56,14 @@ function ruleDates(rule, areaRules, dates, holidays) {
   });
 }
 
-/** Days relative to the rule's date (-1, 0, 1) on which a start of the shift overlaps the rule's time on that date. */
+/**
+ * Days relative to the rule's date (-1, 0, 1) on which a start of the shift overlaps the rule's time on that date (with
+ * nextDay on the day after it).
+ */
 function startDays(rule, shift) {
   const s = shiftInterval('2000-01-02', shift);
-  const from = epochMinutes('2000-01-02', parseTime(rule.from));
-  let to = epochMinutes('2000-01-02', parseTime(rule.to));
+  const from = epochMinutes(rule.nextDay ? '2000-01-03' : '2000-01-02', parseTime(rule.from));
+  let to = epochMinutes(rule.nextDay ? '2000-01-03' : '2000-01-02', parseTime(rule.to));
   if (to <= from) to += 1440;
   return [-1, 0, 1].filter((k) => s.start + k * 1440 < to && s.end + k * 1440 > from);
 }
@@ -68,10 +72,11 @@ function startDays(rule, shift) {
  * Someone could be planned for the rule on the date: a shift of the area overlapping the rule's time, and a person
  * with the area who on the day that shift starts (the day before for a night shift into the morning) is employed, not
  * excluded, not absent and not barred from the shift by a NEVER restriction (on request does not bar; family rules
- * are soft and do not count).
+ * are soft and do not count). A shift that starts after the last day of the month is in the plan of the next one.
  */
-function someoneFor(dataset, rule, date, absent, rules) {
-  const starts = dataset.shifts.filter((s) => s.areaId === rule.areaId).flatMap((s) => startDays(rule, s).map((k) => [s, addDays(date, k)]));
+function someoneFor(dataset, rule, date, last, absent, rules) {
+  const starts = dataset.shifts.filter((s) => s.areaId === rule.areaId).flatMap((s) => startDays(rule, s).map((k) => [s, addDays(date, k)]))
+    .filter(([, day]) => day <= last);
   // a volunteer is never planned automatically: no one the rule can count on
   return dataset.people.some((p) => !p.volunteer && (p.areaIds ?? []).includes(rule.areaId) && starts.some(([s, day]) => (!p.entryDate || p.entryDate <= day)
     && (!p.exitDate || p.exitDate >= day) && (!p.excludedFrom || p.excludedFrom > day) && !absent.has(`${p.id}|${day}`)
@@ -82,7 +87,7 @@ function someoneFor(dataset, rule, date, absent, rules) {
 const DAY_LABEL = { MON: WEEKDAY_SHORT[0], TUE: WEEKDAY_SHORT[1], WED: WEEKDAY_SHORT[2], THU: WEEKDAY_SHORT[3], FRI: WEEKDAY_SHORT[4],
   SAT: WEEKDAY_SHORT[5], SUN: WEEKDAY_SHORT[6], HOL: t('masterdata.holiday') };
 const shortDate = (iso) => `${Number(iso.slice(8, 10))}.${Number(iso.slice(5, 7))}.`;
-const hhmm = (time) => String(time ?? '').slice(0, 5);
+const ruleDays = (rule) => (rule.date ? shortDate(rule.date) : (rule.days ?? []).map((d) => DAY_LABEL[d] ?? d).join(', '));
 
 /** A group of shares (categories or areas) that is set and does not sum to 1, or has a share outside 0 to 1. */
 function badSum(map) {
@@ -185,11 +190,25 @@ export function dataChecks(dataset, { month, rules = null, absences = [] }) {
   dataset.demand.forEach((rule, index) => {
     if (!((rule.min ?? 0) > 0)) return;
     const areaRules = dataset.demand.filter((r) => r.areaId === rule.areaId);
-    const none = ruleDates(rule, areaRules, dates, holidays).filter((date) => !someoneFor(dataset, rule, date, absent, rules));
+    const none = ruleDates(rule, areaRules, dates, holidays).filter((date) => !someoneFor(dataset, rule, date, dates.at(-1), absent, rules));
     if (!none.length) return;
-    const days = rule.date ? shortDate(rule.date) : (rule.days ?? []).map((d) => DAY_LABEL[d] ?? d).join(', ');
-    add('demandNoPeople', 'warning', { areaId: rule.areaId, demandIndex: index }, { area: areaName.get(rule.areaId) ?? rule.areaId, days,
-      time: `${hhmm(rule.from)}-${hhmm(rule.to)}`, count: none.length, first: shortDate(none[0]) });
+    add('demandNoPeople', 'warning', { areaId: rule.areaId, demandIndex: index }, { area: areaName.get(rule.areaId) ?? rule.areaId, days: ruleDays(rule),
+      time: demandTime(rule), count: none.length, first: shortDate(none[0]) });
+  });
+
+  // demand for the day after, the first two as the server warns about it (DatasetValidator)
+  dataset.demand.forEach((rule, index) => {
+    if (!rule.nextDay || (rule.date && !dates.includes(rule.date))) return;
+    const warn = (kind, params) => add(kind, 'warning', { areaId: rule.areaId, demandIndex: index }, { area: areaName.get(rule.areaId) ?? rule.areaId, ...params });
+    const inArea = (test) => dataset.demand.filter((r) => r.areaId === rule.areaId && test(r));
+    if (rules && parseTime(rule.to) > rules.maxDutyHours * 60) {
+      warn('nextDayLate', { days: ruleDays(rule), time: demandTime(rule), maxHours: rules.maxDutyHours.toLocaleString('de-AT') });
+    }
+    // once per date or area, at its first rule, where none of the rules lies on the day itself
+    const only = (list) => list[0] === rule && list.every((r) => r.nextDay);
+    if (rule.date && only(inArea((r) => r.date === rule.date))) warn('nextDayReplacesDay', { date: shortDate(rule.date) });
+    const holiday = (r) => !r.date && (r.days ?? []).includes('HOL');
+    if (holiday(rule) && only(inArea(holiday)) && inArea((r) => !r.date && !r.nextDay).length) warn('holidayOnlyNextDay');
   });
   return out;
 }
@@ -200,6 +219,9 @@ const TEXT = {
   allNever: (p) => t('check.data.allNever', p),
   areaNoDemand: (p) => t('check.data.areaNoDemand', p),
   demandNoPeople: (p) => t('check.data.demandNoPeople', p),
+  nextDayLate: (p) => t('check.data.nextDayLate', p),
+  nextDayReplacesDay: (p) => t('check.data.nextDayReplacesDay', p),
+  holidayOnlyNextDay: (p) => t('check.data.holidayOnlyNextDay', p),
   mixSum: (p) => t('check.data.mixSum', p),
   mixArea: (p) => t('check.data.mixArea', p),
   mixCategory: (p) => t('check.data.mixCategory', p),
@@ -214,6 +236,9 @@ const TODO = {
   allNever: () => t('check.data.allNever.todo'),
   areaNoDemand: () => t('check.data.areaNoDemand.todo'),
   demandNoPeople: () => t('check.data.demandNoPeople.todo'),
+  nextDayLate: () => t('check.data.nextDayLate.todo'),
+  nextDayReplacesDay: (p) => t('check.data.nextDayReplacesDay.todo', p),
+  holidayOnlyNextDay: () => t('check.data.holidayOnlyNextDay.todo'),
   mixSum: () => t('check.data.mixSum.todo'),
   mixArea: () => t('check.data.mixArea.todo'),
   mixCategory: () => t('check.data.mixCategory.todo'),
