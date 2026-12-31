@@ -186,7 +186,9 @@ höchstens eine:
   als Ende ist nicht möglich. Fenster dürfen sich überlappen und zählen dann zusammen, auch mit denen des Folgetags.
 - Der Starttag entscheidet, welche Regeln gelten. Ist er ein Feiertag und hat der Bereich `HOL`-Regeln, fallen die
   Regeln des Wochentags weg, auch die mit `nextDay`; der Morgen nach einem Feiertag braucht dann eigene `HOL`-Regeln
-  mit `nextDay`. Ist nur der Folgetag ein Feiertag, gilt das Fenster trotzdem und zählt zu dessen `HOL`-Regeln dazu.
+  mit `nextDay`. Umgekehrt ersetzt schon eine einzige `HOL`-Regel mit `nextDay` an Feiertagen alle Regeln des
+  Wochentags: Hatte der Bereich bisher keine `HOL`-Regeln, braucht der Feiertag selbst dann auch welche.
+  Ist nur der Folgetag ein Feiertag, gilt das Fenster trotzdem und zählt zu dessen `HOL`-Regeln dazu.
 - Eine Regel mit `date` und `nextDay` ersetzt wie jede Regel mit `date` alle anderen Regeln des Starttags, nicht die
   des Folgetags. Hat der Bereich an dem Datum nur Regeln mit `nextDay`, bleibt der Starttag selbst ohne Bedarf
   (Warnung `import.nextDayReplacesDay`).
@@ -269,7 +271,7 @@ Warnungen betreffen harmlose Fälle; der Import läuft trotzdem.
 
 Abgelehnt wird insbesondere:
 
-- falsches `format` oder eine andere `version` als 2 oder 3;
+- falsches `format` oder eine andere `version` als 2, 3 oder 4;
 - ein Datensatz ohne Personen oder ohne Schichten;
 - fehlende Pflichtwerte: Ids, Beginn und Ende einer Schicht, `from` und `to` einer Bedarfsregel, Datum
   von Feiertagen, Abwesenheiten, Wünschen, Vorgaben und Vormonatsdiensten, die Listen des Datensatzes

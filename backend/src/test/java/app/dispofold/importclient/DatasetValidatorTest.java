@@ -103,7 +103,9 @@ class DatasetValidatorTest {
     @Test
     void aWindowOnTheDayAfterEndsOnThatDay() throws IOException {
         for (String[] w : new String[][] { { "05:00", "05:00" }, { "05:00", "00:00" }, { "00:00", "00:00" },
-                { "23:00", "05:00" } }) {
+                { "23:00", "05:00" },
+                // planning counts whole minutes: the same minute would be a window of 24 hours
+                { "05:00:10", "05:00:50" } }) {
             DatasetValidator.Result r = withDemand(Rules.defaults(), nextDay(null, "05:00", "07:00"),
                     nextDay(null, w[0], w[1]));
             assertThat(r.errors()).as(w[0] + "-" + w[1]).singleElement().satisfies(e -> {

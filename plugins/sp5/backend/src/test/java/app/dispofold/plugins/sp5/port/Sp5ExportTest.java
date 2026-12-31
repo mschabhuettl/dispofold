@@ -341,7 +341,7 @@ public class Sp5ExportTest {
         String window = "from muss bei nextDay vor to liegen";
         for (String[] bad : new String[][] { { "true", "1", "nextDay muss true oder false sein" },
                 { "true", "null", "nextDay muss true oder false sein" }, { "\"05:00\"", "\"23:00\"", window },
-                { "\"07:00\"", "\"05:00:00\"", window }, { "\"07:00\"", "\"00:00\"", window } }) {
+                { "\"07:00\"", "\"05:00:50\"", window }, { "\"07:00\"", "\"00:00\"", window } }) {
             Sp5Export.Result r = Sp5Export.run(request(dir, load(file.replace(bad[0], bad[1]))));
             assertThat(r.warnings()).contains("Korrektur demand:" + area + " übersprungen: " + bad[2]);
             assertThat(r.dataset().get("demand")).isEqualTo(plain.get("demand"));

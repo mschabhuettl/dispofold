@@ -228,7 +228,7 @@ class LoadedCorrectionsTest {
         assertThat(demand.path("DR").path(2)).isEqualTo(mapper.readTree(rule));
         // what the import would not take is named: no truth value, a window that does not end on that day
         for (String bad : List.of(file.replace("true", "1"), file.replace("true", "null"),
-                file.replace("\"05:00\"", "\"23:00\""), file.replace("\"07:00\"", "\"05:00:00\""),
+                file.replace("\"05:00\"", "\"23:00\""), file.replace("\"07:00\"", "\"05:00:50\""),
                 file.replace("\"07:00\"", "\"00:00\""))) {
             given().contentType(ContentType.JSON).body(bad).post("/api/data/corrections/check").then().statusCode(200)
                     .body("fields.demand", equalTo(0)).body("skipped.code",

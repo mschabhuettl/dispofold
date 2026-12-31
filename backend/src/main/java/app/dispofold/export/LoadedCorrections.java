@@ -1,7 +1,6 @@
 package app.dispofold.export;
 
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -412,8 +411,13 @@ public final class LoadedCorrections {
                 && r.path("min").isIntegralNumber() && r.path("min").asLong() >= 0
                 && (!r.has("nextDay") || r.get("nextDay").isBoolean())
                 && (!r.path("nextDay").booleanValue()
-                        || LocalTime.parse(r.get("from").asText()).isBefore(LocalTime.parse(r.get("to").asText())))
+                        || minutes(r.get("from")).compareTo(minutes(r.get("to"))) < 0)
                 && (r.hasNonNull("date") ? date(r.get("date")) : r.path("days").isArray() && !r.get("days").isEmpty()));
+    }
+
+    /** The hours and minutes of a valid time ({@link #time}), without its seconds. */
+    private static String minutes(JsonNode v) {
+        return v.asText().substring(0, 5);
     }
 
     private static boolean number(JsonNode v) {

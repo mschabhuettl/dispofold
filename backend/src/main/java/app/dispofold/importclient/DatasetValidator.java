@@ -175,8 +175,10 @@ public final class DatasetValidator {
                 error("import.badDemand", "areaId", r.areaId(), "index", i);
             }
             if (r.nextDay() && r.from() != null && r.to() != null) {
+                // whole minutes, as planning counts them
+                long begin = Duration.between(LocalTime.MIDNIGHT, r.from()).toMinutes();
                 long end = Duration.between(LocalTime.MIDNIGHT, r.to()).toMinutes();
-                if (!r.from().isBefore(r.to())) {
+                if (begin >= end) {
                     error("import.badNextDayWindow", "areaId", r.areaId(), "index", i);
                 } else if (end > maxMinutes) {
                     // no duty that starts on the start day reaches its end

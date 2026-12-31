@@ -126,14 +126,9 @@ public final class Corrections {
         return v instanceof String s && PyRe.match(TIME, s);
     }
 
-    /** Whether the first of two valid times ({@link #isTime}) is before the second; the seconds may be missing. */
+    /** Whether the first of two valid times ({@link #isTime}) is at an earlier minute than the second. */
     private static boolean before(Object from, Object to) {
-        return Py.compareStr(withSeconds((String) from), withSeconds((String) to)) < 0;
-    }
-
-    private static String withSeconds(String time) {
-        String t = time.strip();
-        return t.length() == 5 ? t + ":00" : t;
+        return Py.compareStr(((String) from).substring(0, 5), ((String) to).substring(0, 5)) < 0;
     }
 
     private static boolean between(Object v, long lo, long hi) {
