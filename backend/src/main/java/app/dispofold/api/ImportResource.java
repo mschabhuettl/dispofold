@@ -556,8 +556,8 @@ public class ImportResource {
 
     /**
      * The import with the shifts {@code resting} ({@link #restingForClosed}), resting, with their areas and the
-     * restrictions of them the import's people have. A state the import gives the whole area ("nur von Hand", "nie")
-     * covers the kept shift too, so that it stays a state.
+     * stored restrictions of them the import's people have. A state the import gives the whole area ("nur von Hand",
+     * "nie") does not reach the kept shift: closed months would be judged by it.
      */
     private Dataset withResting(Dataset raw, Set<String> resting) {
         if (resting.isEmpty()) {
@@ -573,23 +573,10 @@ public class ImportResource {
                 && kept.stream().anyMatch(s -> a.id().equals(s.areaId())))
                 .forEach(a -> areas.add(a.withPriorityMode(null)));
         List<ShiftType> shifts = new ArrayList<>(list(raw.shifts()));
-        Set<String> people = list(raw.people()).stream().map(Person::id)
-                .collect(Collectors.toCollection(LinkedHashSet::new));
+        Set<String> people = list(raw.people()).stream().map(Person::id).collect(Collectors.toSet());
         Set<Restriction> rows = new LinkedHashSet<>(list(raw.restrictions()));
         list(current.restrictions()).stream().filter(r -> resting.contains(r.shiftId())
                 && people.contains(r.personId())).forEach(rows::add);
-        for (ShiftType s : kept) {
-            List<String> area = list(raw.shifts()).stream().filter(x -> s.areaId().equals(x.areaId()))
-                    .map(ShiftType::id).toList();
-            for (String person : area.isEmpty() ? Set.<String>of() : people) {
-                for (RestrictionKind kind : RestrictionKind.values()) {
-                    if (area.stream().noneMatch(
-                            id -> !rows.contains(new Restriction(person, id, null, 0, kind, null, null)))) {
-                        rows.add(new Restriction(person, s.id(), null, 0, kind, null, null));
-                    }
-                }
-            }
-        }
         shifts.addAll(kept);
         return new Dataset(raw.format(), raw.version(), raw.source(), areas, shifts, raw.demand(), raw.holidays(),
                 raw.absenceTypes(), raw.people(), List.copyOf(rows), raw.history(), raw.periods());

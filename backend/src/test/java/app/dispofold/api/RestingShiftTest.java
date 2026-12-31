@@ -524,6 +524,30 @@ class RestingShiftTest {
     }
 
     @Test
+    void aKeptShiftGetsNoRestrictionFromTheOtherShiftsOfItsArea() throws Exception {
+        for (RestrictionKind kind : List.of(RestrictionKind.NEVER, RestrictionKind.ON_REQUEST)) {
+            clean();
+            // P0002 works only nights, and does so in the closed month
+            JsonNode row = mapper.valueToTree(new Restriction("P0002", "DR-T", null, 0, kind, null, null));
+            ObjectNode first = dataset(MONTH);
+            ((ArrayNode) first.path("restrictions")).add(row);
+            imported(first, "").statusCode(200);
+            closed(MONTH);
+            ObjectNode same = dataset(NEXT);
+            ((ArrayNode) same.path("restrictions")).add(row);
+            imported(same, "").statusCode(200);
+            Map<String, String> before = evaluated(MONTH);
+            ObjectNode next = without(same.deepCopy(), "DR-N");
+            for (String query : List.of("", "?replace=true", "?keep=true")) {
+                imported(next, query).statusCode(200);
+                assertThat(evaluated(MONTH)).as(kind + query).isEqualTo(before);
+                assertThat(export().path("restrictions").findValuesAsText("shiftId")).as(kind + query)
+                        .containsExactly("DR-T");
+            }
+        }
+    }
+
+    @Test
     void anImportLeavesOutNewInputsOnARestingShiftAndNamesThem() throws Exception {
         ObjectNode d = dataset(MONTH);
         ArrayNode fixed = (ArrayNode) d.path("periods").get(0).path("fixed");
