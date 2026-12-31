@@ -262,7 +262,7 @@ class BackupFileTest {
     @Test
     void aBackupOfANewerFormatOrSchemaIsRefusedWithoutThePassword() throws Exception {
         Path file = write(random(100));
-        Path format = manifest(file, m -> m.put("version", BackupFile.VERSION_RESTING + 1));
+        Path format = manifest(file, m -> m.put("version", BackupFile.VERSION_NEXT_DAY + 1));
         refused("backup.newer", () -> BackupFile.LIMITS.header(format, "10"));
         Path schema = write(BackupFile.LIMITS, PASSWORD,
                 new Header(HEADER.created(), "0.99.0", "11", "server", Map.of()), random(10));
@@ -671,11 +671,11 @@ class BackupFileTest {
     void aManifestOfALaterVersionIsNewerWhateverElseItChanges() throws Exception {
         Path file = write(random(100));
         java.util.List<java.util.function.Consumer<ObjectNode>> later = java.util.List.of(
-                m -> m.put("version", 3),
-                m -> ((ObjectNode) m.put("version", 3).path("kdf")).put("name", "Argon2id"),
-                m -> m.put("version", 3).remove("cipher"),
-                m -> m.put("version", 3).put("extra", true).remove("tables"),
-                m -> m.put("version", 3).put("program", "?").put("schema", "x").put("created", "gestern"),
+                m -> m.put("version", 4),
+                m -> ((ObjectNode) m.put("version", 4).path("kdf")).put("name", "Argon2id"),
+                m -> m.put("version", 4).remove("cipher"),
+                m -> m.put("version", 4).put("extra", true).remove("tables"),
+                m -> m.put("version", 4).put("program", "?").put("schema", "x").put("created", "gestern"),
                 m -> m.put("version", new java.math.BigInteger("2147483648")),
                 m -> m.put("version", new java.math.BigInteger("99999999999999999999")),
                 // the most digits a number may have in the manifest
@@ -700,7 +700,7 @@ class BackupFileTest {
         Path file = write(random(100));
         java.util.function.UnaryOperator<String> v2 = s -> {
             assertThat(s).contains("\"version\":1,");
-            return s.replaceFirst("\"version\":1,", "\"version\":3,");
+            return s.replaceFirst("\"version\":1,", "\"version\":4,");
         };
         // a later version with fields this program does not know: newer, as long as the envelope holds
         java.util.List<java.util.function.UnaryOperator<String>> newer = java.util.List.of(

@@ -54,7 +54,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 
 /**
  * The file of a full backup, format {@value #FORMAT} version {@value #VERSION} or, with a resting shift in the
- * data, {@value #VERSION_RESTING} (docs/datenformat.md, "Vollsicherung"): a ZIP with exactly {@value #MANIFEST} (the header, readable without the password) and {@value #PAYLOAD} (the
+ * data, {@value #VERSION_RESTING}, with a demand rule for the day after, {@value #VERSION_NEXT_DAY} (docs/datenformat.md, "Vollsicherung"): a ZIP with exactly {@value #MANIFEST} (the header, readable without the password) and {@value #PAYLOAD} (the
  * content, zlib-compressed, in blocks of {@value #BLOCK} bytes, each sealed with AES-256-GCM under a key from the
  * password; the raw bytes of the manifest are part of every block's associated data). The ZIP is read only in the
  * exact form the writer gives it, without a ZIP library.
@@ -68,6 +68,12 @@ public final class BackupFile {
      * otherwise the same: a program from before there were any would plan the shift, and refuses this version.
      */
     public static final int VERSION_RESTING = 2;
+    /**
+     * The version of a backup whose master data have a demand rule for the day after its start day
+     * ({@link app.dispofold.model.DemandRule#nextDay}), otherwise the same: a program from before there were any would
+     * put the window on the start day, and refuses this version.
+     */
+    public static final int VERSION_NEXT_DAY = 3;
     public static final String MANIFEST = "manifest.json";
     public static final String PAYLOAD = "payload.bin";
     /** Plain bytes per block; every block but the last is full. */
@@ -151,7 +157,7 @@ public final class BackupFile {
     public record Header(Instant created, String program, String schema, String edition, Map<String, Long> tables,
             int version) {
 
-        /** A header of the version this program writes without a resting shift. */
+        /** A header of the version this program writes without a resting shift and a demand rule for the day after. */
         public Header(Instant created, String program, String schema, String edition, Map<String, Long> tables) {
             this(created, program, schema, edition, tables, VERSION);
         }
@@ -744,7 +750,7 @@ public final class BackupFile {
             throw invalid("Version");
         }
         String program = m.path("program").asText("");
-        if (version.bigIntegerValue().compareTo(java.math.BigInteger.valueOf(VERSION_RESTING)) > 0) {
+        if (version.bigIntegerValue().compareTo(java.math.BigInteger.valueOf(VERSION_NEXT_DAY)) > 0) {
             throw newer(PROGRAM.matcher(program).matches() ? program : "?");
         }
         o.version = version.intValue();

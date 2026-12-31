@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reads a Dispofold backup (.dfsicherung, format dispofold/backup version 1 or 2) without Dispofold's code, from the
+"""Reads a Dispofold backup (.dfsicherung, format dispofold/backup version 1 to 3) without Dispofold's code, from the
 description in docs/datenformat.md ("Vollsicherung") alone: only the Python standard library, AES-256-GCM written out here.
 Usage: decode.py <file>, the password on standard input; writes the decrypted content to standard output.
 Used by the backend tests only. An aid to show the format can be read without Dispofold, not a conforming reader:
@@ -113,7 +113,7 @@ def main():
         raw = z.read('manifest.json')
         payload = z.read('payload.bin')
     manifest = json.loads(raw)
-    assert manifest['format'] == 'dispofold/backup' and manifest['version'] in (1, 2)
+    assert manifest['format'] == 'dispofold/backup' and manifest['version'] in (1, 2, 3)
     kdf, cipher = manifest['kdf'], manifest['cipher']
     assert kdf['name'] == 'PBKDF2-HMAC-SHA256' and cipher['name'] == 'AES-256-GCM'
     if not 600000 <= kdf['iterations'] <= 2000000 or cipher['blockSize'] != 1048576:
