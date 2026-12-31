@@ -932,12 +932,42 @@ try {
     && await closing() === `false ${UNSAVED}`, `${await ticks()} / ${await typing.textContent('#people-chosen')}`);
   check('people list: the message says that the choice stays', /Auswahl/.test(await typing.textContent('#toast')), await typing.textContent('#toast'));
   await leave(true);
+  // a second click while the newer version is still being read
+  await openList();
+  await oneBox.check();
+  await typing.check('input[data-bulk-usual="12"]');
+  let refusedTimes = 0;
+  await typing.route('**/api/dataset/usual-lengths', (r) => { refusedTimes += 1; return refused('masterdata.conflict')(r); });
+  let slowReads = 0;
+  await typing.route('**/api/dataset', async (r) => {
+    slowReads += 1;
+    await new Promise((go) => { setTimeout(go, 800); });
+    return r.continue();
+  });
+  await typing.click('#people-usual-set');
+  for (const end = Date.now() + 10000; !slowReads && Date.now() < end;) await typing.waitForTimeout(50);
+  await typing.evaluate(() => document.getElementById('people-usual-set').click());
+  await typing.waitForTimeout(2500);
+  await typing.unroute('**/api/dataset/usual-lengths');
+  await typing.unroute('**/api/dataset');
+  const lists = await typing.evaluate(() => ['#main h1', '#main [data-table="people"]', '#main #person-search'].map((x) => document.querySelectorAll(x).length).join());
+  check('people list: a second click while the newer version is read after a conflict: one list, sent once', refusedTimes === 1 && lists === '1,1,1',
+    `sent ${refusedTimes}, titles, tables, searches ${lists}`);
+  await oneBox.first().check();
+  await typing.locator('#people-usual-set').first().click();
+  await typing.locator(`td[data-usual="${two.id}"]`, { hasText: '12 h und mehr' }).first().waitFor();
+  check('people list: set after the conflict', await closing() === 'true ');
+  await leave(true);
   await typing.route('**/api/dataset', async (r) => { // the second reading, after the conflict
     await typing.route('**/api/dataset', refused('broken'), { times: 1 });
     return r.continue();
   }, { times: 1 });
   await tickAndSet();
   check('people list: a conflict and the newer version unreadable: the ticks stay', await ticks() === wanted && await closing() === `false ${UNSAVED}`, await ticks());
+  const sentAgain = typing.waitForRequest('**/api/dataset/usual-lengths', { timeout: 5000 }).then(() => true, () => false);
+  await typing.click('#people-usual-set');
+  check('people list: and a further click sends the change again', await sentAgain);
+  await typing.waitForTimeout(500);
   await leave(true);
 
   // a new person whose answer comes after the page was left: the address stays that of the page now shown

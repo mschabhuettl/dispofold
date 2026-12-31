@@ -172,7 +172,8 @@ async function renderList(root, ctx, kept = null) {
   const lengths = USUAL_LENGTHS.map((bound, i) => h('label', {}, h('input', { type: 'checkbox', 'data-bulk-usual': String(bound) }), ` ${t(`people.habit.class${i}`)}`));
   // ticked and not set yet, also people the search hides
   if (ctx.canEdit) ctx.isDirty = () => [...rows.map((r) => r.box), ...lengths.map((l) => l.firstChild)].some((box) => box.checked);
-  let sending = false; // a second click before the answer would be refused as a conflict with the first
+  // a second click before the answer would be refused as a conflict with the first; true until the list is drawn again
+  let sending = false;
   const apply = async (usualLengths) => {
     if (sending) return undefined;
     const list = chosen().map((r) => ({ personId: r.box.dataset.selectPerson, usualLengths }));
@@ -181,13 +182,16 @@ async function renderList(root, ctx, kept = null) {
     try {
       await ctx.api.saveUsualLengths(list, dataset.revision ?? 0);
     } catch (e) {
-      sending = false;
-      if (e.code !== 'masterdata.conflict') return problems.replaceChildren(problemAlert(e));
+      if (e.code !== 'masterdata.conflict') {
+        sending = false;
+        return problems.replaceChildren(problemAlert(e));
+      }
       // someone else changed the data meanwhile: nothing saved, the list as it is now with the own ticks
       ctx.invalidateDataset();
       try {
         await ctx.dataset();
       } catch (unread) {
+        sending = false;
         return toast(unread.message, true); // the list stays as it is
       }
       toast(t('people.usual.conflict'), true);
