@@ -141,7 +141,7 @@ und `from`). So bleibt ein abgeschlossener Monat auswertbar und exportierbar; ko
 Import wieder, gilt sie wieder ohne Ausschluss. Ebenso bleibt eine Schicht, die der neue Datensatz nicht enthält, die
 aber ein abgeschlossener Monat verwendet, als ruhende Schicht; `warnings` nennt sie, wenn sie vorher nicht ruhte
 (`import.restingForClosedMonth` mit `shiftId`). Weil es sie weiter gibt, behalten auch offene Monate ihre Dienste und
-Eingaben mit ihr. Kommt sie in einem späteren Import wieder, ruht sie nicht mehr. Sie gehören zum Import und zum Ausgangsstand,
+Eingaben mit ihr. Kommt sie in einem späteren Import wieder, ruht sie nicht mehr. Diese Personen und Schichten gehören zum Import und zum Ausgangsstand,
 sind also keine Änderung seit dem Import und kein Hinweis `corrections.personMissing`. Danach ist der neue, unveränderte Import der Ausgangsstand; wurde
 etwas übernommen, bleibt `changedSinceImport` wahr. Installationen aus älteren Versionen haben bis zum nächsten
 Import keinen Ausgangsstand (`409` `corrections.noBaseline`).
