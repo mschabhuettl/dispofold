@@ -390,6 +390,48 @@ class Sp5RunTest {
     }
 
     @Test
+    void theLastRunAnswersInTimeWhileItsReadingWithoutCorrectionsHangs() throws Exception {
+        post("lauf", RUN);
+        Sp5Runs real = io.quarkus.arc.ClientProxy.unwrap(runs);
+        Sp5Runs.Run run = real.last();
+        java.util.concurrent.CountDownLatch hang = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch held = new java.util.concurrent.CountDownLatch(1);
+        // as withoutCorrections holds the run while it reads from a share that does not answer
+        Thread.ofPlatform().daemon().start(() -> {
+            synchronized (run) {
+                held.countDown();
+                await(hang);
+            }
+        });
+        held.await();
+        real.readNow = asked -> {
+            await(hang);
+            return real.plugin.inputs(asked);
+        };
+        // another setting, so that nothing of before is reused
+        ObjectNode s = (ObjectNode) mapper.readTree(store.plugin(Sp5Plugin.ID).orElseThrow().settings());
+        ((ObjectNode) s.get("options")).put("recentMonths", 3);
+        store.savePluginSettings(Sp5Plugin.ID, 1, mapper.writeValueAsString(s));
+        try {
+            long start = System.nanoTime();
+            assertThat(run.current()).isNull();
+            assertThat((System.nanoTime() - start) / 1_000_000).isLessThan(real.deadline.toMillis() + 2000);
+        } finally {
+            hang.countDown();
+            real.readNow = null;
+        }
+    }
+
+    /** Waits until released, at most 10 s. */
+    private static void await(java.util.concurrent.CountDownLatch released) {
+        try {
+            released.await(10, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    @Test
     void theImportOfARunLoadsWhatTheRunShowedThoughAFileChangedInPlace() throws Exception {
         sql("delete from dataset");
         Path people = Sp5Profile.ROOT.resolve("lauf/5EMPL.DBF");

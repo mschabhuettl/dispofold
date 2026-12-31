@@ -24,6 +24,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
@@ -161,7 +162,8 @@ public class Sp5Runs {
         /** The folder's months as the run read it (Sp5Codes#monthsOf(Path)), for the month before and empty history. */
         final Map<String, Object> folderMonths;
         private Dataset withoutCorrections;
-        private String lastReason;
+        /** Without the run's lock: withoutCorrections holds that one while it reads from a share that may hang. */
+        private final AtomicReference<String> lastReason = new AtomicReference<>();
 
         Run(ObjectNode request, Sp5Plugin.Inputs inputs, Fingerprint fingerprint, Sp5Export.Result result,
                 Dataset dataset, Instant ranAt) {
@@ -233,11 +235,8 @@ public class Sp5Runs {
 
         /** Logs once per run and reason why its check gave no answer: a code or a class, never a path or a name. */
         private void unchecked(String reason) {
-            synchronized (this) {
-                if (reason.equals(lastReason)) {
-                    return;
-                }
-                lastReason = reason;
+            if (reason.equals(lastReason.getAndSet(reason))) {
+                return;
             }
             LOG.log(System.Logger.Level.INFO, "Last run {0}: not checked as current ({1})", id, reason);
         }

@@ -17,10 +17,13 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -128,6 +131,10 @@ public class UpdateService {
 
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
             .followRedirects(HttpClient.Redirect.NORMAL).build();
+
+    /** How long the source, and then the download, may take to begin its answer (redirects included). */
+    Duration sourceAnswer = Duration.ofSeconds(20);
+    Duration downloadAnswer = Duration.ofMinutes(10);
 
     /** A Flatpak is updated by Flatpak (software centre, {@code flatpak update}): no check, no bundle, no source. */
     public boolean flatpak() {
@@ -311,13 +318,30 @@ public class UpdateService {
         return Optional.ofNullable(best);
     }
 
+    /** The answer once it begins. The request's own timeout stops at a redirect whose body never ends. */
+    private HttpResponse<InputStream> send(HttpRequest.Builder request, Duration limit)
+            throws IOException, InterruptedException {
+        CompletableFuture<HttpResponse<InputStream>> answer = http.sendAsync(request.timeout(limit).GET().build(),
+                HttpResponse.BodyHandlers.ofInputStream());
+        try {
+            return answer.get(limit.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (ExecutionException e) {
+            throw new IOException(e.getCause());
+        } catch (TimeoutException | InterruptedException e) {
+            answer.cancel(true);
+            if (e instanceof InterruptedException i) {
+                throw i;
+            }
+            throw new IOException(e);
+        }
+    }
+
     /** Releases API: a release object ({@code /releases/latest}) or a list of them (newest first). */
     private Optional<Found> findAtUrl(String url) throws UpdateException {
         JsonNode doc;
         try {
-            HttpResponse<InputStream> r = http.send(HttpRequest.newBuilder(URI.create(url))
-                    .timeout(Duration.ofSeconds(20)).header("Accept", "application/json").GET().build(),
-                    HttpResponse.BodyHandlers.ofInputStream());
+            HttpResponse<InputStream> r = send(HttpRequest.newBuilder(URI.create(url))
+                    .header("Accept", "application/json"), sourceAnswer);
             try (InputStream in = r.body(); Deadline d = deadline(in, Duration.ofSeconds(30))) {
                 if (r.statusCode() == 404) {
                     return Optional.empty();
@@ -382,8 +406,8 @@ public class UpdateService {
         Path part = newPart();
         try {
             if (isUrl(found.location())) {
-                HttpResponse<InputStream> r = http.send(HttpRequest.newBuilder(URI.create(found.location()))
-                        .timeout(Duration.ofMinutes(10)).GET().build(), HttpResponse.BodyHandlers.ofInputStream());
+                HttpResponse<InputStream> r = send(HttpRequest.newBuilder(URI.create(found.location())),
+                        downloadAnswer);
                 try (InputStream in = r.body(); Deadline d = deadline(in, Duration.ofMinutes(15))) {
                     if (r.statusCode() != 200) {
                         throw new UpdateException("update.downloadStatus", Map.of("status", r.statusCode()),
