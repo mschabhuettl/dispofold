@@ -93,10 +93,12 @@ export function createPopover(keepOpen) {
 /**
  * Content of the cell popover: a conflict offers to remove the duty, an absence only explains, otherwise the shifts of
  * the person's areas, free and compensatory rest, fixing or unfixing and, with onSwap and onAbsence (the Dienstplan),
- * "Tauschen …" and "Abwesenheit eintragen …". pick(option, pinned) returns the click handler.
+ * "Tauschen …" and "Abwesenheit eintragen …"; a duty on a resting shift stays or goes, it is not swapped.
+ * pick(option, pinned) returns the click handler.
  */
 export function cellChoice({ cell, person, shifts, pick, onAbsence = null, onSwap = null }) {
   const current = { shiftId: cell.shiftId, compRest: cell.kind === 'compRest' };
+  const resting = shifts.find((s) => s.id === cell.shiftId && s.resting);
   return cell.conflict
     ? [h('p.alert.alert-error', {}, t('roster.conflict', { label: cell.label })),
       h('button.btn.btn-primary.btn-small', { type: 'button', onclick: pick({ shiftId: null, compRest: false }, false) }, t('roster.removeDuty')),
@@ -110,11 +112,12 @@ export function cellChoice({ cell, person, shifts, pick, onAbsence = null, onSwa
           h('span.cell-code', o.color ? { class: 'tinted', style: tintStyle(o.color) } : { class: 'outlined' }, o.code || '·'),
           o.label));
       })),
+      resting && h('p.muted', {}, t('roster.restingCell', { code: resting.code })),
       cell.fixedInPeriod
         ? h('p.muted', {}, t('roster.fixedFromInputs'))
         : [h('button.btn.btn-secondary.btn-small', { type: 'button', onclick: pick(current, !cell.pinned) }, cell.pinned ? t('roster.unpinCell') : t('roster.pinCell')),
           !cell.pinned && h('p.muted', {}, t('roster.pinHint'))],
-      onSwap && h('button.btn.btn-secondary.btn-small', { type: 'button', onclick: onSwap }, t('swap.open')),
+      onSwap && !resting && h('button.btn.btn-secondary.btn-small', { type: 'button', onclick: onSwap }, t('swap.open')),
       onAbsence && h('button.btn.btn-secondary.btn-small', { type: 'button', onclick: onAbsence }, t('absence.open')),
     ];
 }

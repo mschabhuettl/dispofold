@@ -89,6 +89,8 @@ Schichten der Bereiche der Person, **frei** und **Ersatzruhe**; die jetzige Wahl
   heißt sie „Fixiert: …“, nach **Fixierung lösen** „Fixierung gelöst: …“, jeweils mit Name und Tag. Im Plan macht
   Strg+Z dasselbe, auch wenn die Meldung schon verschwunden ist, solange danach nichts anderes geändert wurde.
 
+Eine [ruhende Schicht](stammdaten.md#eine-schicht-ruhen-lassen) steht nicht zur Wahl.
+
 Ein von Hand gesetzter Dienst kann eine Regel verletzen, etwa die Ruhezeit. Dann steigen die **Regelverstöße**; die
 Überschrift wird rot. Deshalb nach Änderungen von Hand die Zeile über dem Plan ansehen und vor dem Abschluss prüfen.
 Während einer Planung und in einem abgeschlossenen Monat lassen sich Zellen nicht ändern.
@@ -115,9 +117,22 @@ stellt beide Personen wieder her, wie sie waren, mit ihrer Fixierung.
 
 Was sich nicht tauschen lässt, sagt das Programm gleich, mit Name und Tag: zwei Zellen derselben Person, ein
 Ersatzruhetag, ein Tag, der unter **Eingaben** fest vorgegeben ist, eine Abwesenheit an dem Tag, an dem jemand den
-Dienst übernehmen soll, oder eine Schicht aus einem Bereich, der nicht zu der Person gehört. Hat jemand anderes eine
+Dienst übernehmen soll, eine Schicht aus einem Bereich, der nicht zu der Person gehört, oder ein Dienst auf einer
+ruhenden Schicht. Hat jemand anderes eine
 der beiden Zellen inzwischen geändert, wird nichts getauscht, und die Seite zeigt den aktuellen Stand (siehe
 [Fragen](fragen.md#planen)).
+
+## Dienste einer ruhenden Schicht
+
+Enthält ein offener Monat Dienste auf einer Schicht, die [ruht](stammdaten.md#eine-schicht-ruhen-lassen), steht ab
+0.80.0 über dem Plan ein Hinweis: „Dieser Monat enthält Dienste einer ruhenden Schicht (…): Sie bleiben stehen und
+werden nicht neu vergeben.“ Ein Klick auf „… Dienste anzeigen“ listet sie mit Person, Tag und Schicht. Der Hinweis ist
+kein Regelverstoß und hält nichts auf.
+
+- Eine neue Planung lässt diese Dienste stehen. Nur **Ganz neu planen** lässt davon weg, was nicht fixiert oder
+  vorgegeben ist.
+- Einen solchen Dienst kann man fixieren oder durch einen anderen ersetzen, aber nicht tauschen. Einmal geändert,
+  lässt er sich nicht wieder eintragen; die Meldung danach bietet deshalb kein **Rückgängig** an.
 
 ## Abwesenheit im Plan eintragen
 
@@ -179,7 +194,8 @@ Person mit **nur von Hand** markiert ist.
 
 Die Ansicht **Funktionen** zeigt denselben Monat je Funktion: Eine Funktion ist eine Schicht eines Bereichs. Die Spalten
 sind die Tage des Monats, die Zeilen die Funktionen, nach Bereichen gruppiert. Gezeigt werden Schichten mit mindestens
-einem Dienst im Monat und Schichten, deren Zeit ein Bedarf des Bereichs überschneidet. Diese Ansicht beantwortet die
+einem Dienst im Monat und Schichten, deren Zeit ein Bedarf des Bereichs überschneidet, eine ruhende Schicht in einem
+offenen Monat nur mit einem Dienst. Diese Ansicht beantwortet die
 Frage „Wer macht am 12. die Frühschicht in der Notrufannahme?“.
 
 - **Eine Zeile je Position:** Arbeiten an einem Tag zwei Personen in derselben Schicht, stehen sie in zwei

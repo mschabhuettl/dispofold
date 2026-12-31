@@ -331,6 +331,9 @@ Sonntage, frei mitten in einer Abwesenheit, Qualifikation, Abwesenheiten, Einsch
 Ein Dienst mit Beginn und Ende in einem Bereich, im Plan mit seinem [Code](#code), zum Beispiel „A1“. Jede Schicht hat eine
 [Schichtart](#schichtart) (früher „Kategorie“): Früh, Tag, Spät oder Nacht, oder „aus den Zeiten“.
 
+Eine Schicht kann ab 0.80.0 [ruhen](stammdaten.md#eine-schicht-ruhen-lassen): Sie bleibt für abgeschlossene Monate
+erhalten und wird in offenen nicht mehr geplant.
+
 ## Schichtart
 
 Früh, Tag, Spät oder Nacht. Einschränkungen, die gewohnte Verteilung und die Abwechslung der Dienste beziehen sich

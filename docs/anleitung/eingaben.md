@@ -114,6 +114,9 @@ Felder: **Datum**, **bis (optional)**, **Art** und **Schicht (bei Schichtwunsch)
 Einen freien Tag wünscht man unter [Frei](#frei). Gibt es in den Bereichen der Person keine Schicht, bietet das
 Formular nur **arbeiten** an und sagt statt der Schichtauswahl, wo man das unter Stammdaten ändert.
 
+- Eine [ruhende Schicht](stammdaten.md#eine-schicht-ruhen-lassen) steht ab 0.80.0 nicht zur Wahl, auch nicht bei den
+  Vorgaben. Was vorher auf sie eingetragen wurde, bleibt stehen; einmal geändert oder entfernt, lässt es sich nicht
+  wieder eintragen.
 - Je Person und Tag gibt es einen Wunsch; ein neuer ersetzt den alten.
 - Die Planung erfüllt Wünsche, so gut es geht, und verteilt die Erfüllung gleichmäßig: Wem in den Vormonaten
   weniger Wünsche erfüllt wurden, der kommt eher zum Zug.

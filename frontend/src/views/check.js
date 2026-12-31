@@ -9,6 +9,7 @@ import { gapTime } from '../lib/candidates.js';
 import { disclosure } from '../lib/disclosure.js';
 import { constraintLabel, hitText, shiftCodes } from '../lib/codes.js';
 import { dataChecks } from '../lib/data-checks.js';
+import { plannedShifts } from '../lib/resting.js';
 import { accountRestText } from '../lib/fairness.js';
 import { dayLabel, monthLabel, parseLocalDateTime } from '../lib/dates.js';
 import { append, fmt, h } from '../lib/dom.js';
@@ -33,6 +34,8 @@ export async function render(root, ctx) {
   const [analysis, problems] = planned
     ? await Promise.all([api.analysis(month).catch(() => null), api.problems(month).catch(() => null)])
     : [null, null];
+  // the gaps and the master data count the shifts the month can be planned with
+  const plannable = { ...dataset, shifts: plannedShifts(dataset, state.plan.status === 'CLOSED') };
   const popover = createPopover('.chip, .candidate-button');
   root.append(h('h1', {}, t('check.title', { month: monthLabel(month) })));
   if (!planned) root.append(h('p.alert', { id: 'check-no-plan' }, t('common.noPlan'), ' ', h('a.btn.btn-primary', { href: '#/plan' }, t('check.toPlan'))));
@@ -52,11 +55,11 @@ export async function render(root, ctx) {
     const hardChips = chips(ctx, dataset, ruleChips.filter((c) => c.level === 'HARD'), popover);
     const notes = entries?.filter((e) => e.hit.level !== 'HARD');
     const [largest, list] = qualitySection(dataset, notes, ctx.month);
-    append(root, [verdict(state, analysis, dataset.shifts), problemSection(dataset, entries, ctx.month, hardChips), gapSection(ctx, dataset, analysis, ask, popover),
+    append(root, [verdict(state, analysis, plannable.shifts), problemSection(dataset, entries, ctx.month, hardChips), gapSection(ctx, plannable, analysis, ask, popover),
       notesFold(notes, [largest, list, figuresSection(ctx, dataset, state, analysis, popover, wishFigure(ctx, state, period, rules), ruleChips.filter((c) => c.level !== 'HARD')),
         accountSection(dataset, analysis), freeDaysSection(dataset, analysis)])]);
   }
-  root.append(dataSection(dataset, month, rules, period?.absences ?? []));
+  root.append(dataSection(plannable, month, rules, period?.absences ?? []));
   return () => popover.close();
 }
 

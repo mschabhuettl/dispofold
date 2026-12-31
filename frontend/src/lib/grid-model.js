@@ -125,9 +125,9 @@ export function withOnRequestHits(test, hits) {
   return (personId, date, shiftId) => test(personId, date, shiftId) || cells.has(`${personId}|${date}`);
 }
 
-/** Choices for the cell popover: shifts of the person's areas, free, compensatory rest. */
+/** Choices for the cell popover: shifts of the person's areas that do not rest, free, compensatory rest. */
 export function cellOptions(person, shifts) {
-  const own = shifts.filter((s) => person.areaIds.includes(s.areaId));
+  const own = shifts.filter((s) => person.areaIds.includes(s.areaId) && !s.resting);
   return [
     ...own.map((s) => ({ shiftId: s.id, compRest: false, code: s.code, label: `${s.name} (${s.start.slice(0, 5)}-${s.end.slice(0, 5)})`, color: s.color })),
     { shiftId: null, compRest: false, code: '', label: t('grid.free'), color: null },

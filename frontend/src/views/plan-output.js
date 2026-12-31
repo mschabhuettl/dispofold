@@ -2,6 +2,7 @@
 import { addMonths, monthLabel } from '../lib/dates.js';
 import { guarded, h, saveBlob, toast } from '../lib/dom.js';
 import { closeChecklist } from '../lib/plan-status.js';
+import { plannedShifts } from '../lib/resting.js';
 import { t } from '../lib/texts.js';
 
 export const EXPORT_FORMATS = ['xlsx', 'csv', 'json'];
@@ -35,7 +36,7 @@ export async function closeMonth(ctx) {
   if (!state) return;
   const analysis = state.plan.assignments.length ? await api.analysis(month).catch(() => null) : null;
   const dataset = await ctx.dataset();
-  if (!(await confirmClose(month, closeChecklist(state, analysis, dataset.shifts)))) return;
+  if (!(await confirmClose(month, closeChecklist(state, analysis, plannedShifts(dataset, false))))) return;
   const ok = await guarded(() => api.finalize(month, state.plan.updated ?? 'none'));
   if (ok === undefined) return;
   toast(t('import.finalize.done', { month: monthLabel(month) }));

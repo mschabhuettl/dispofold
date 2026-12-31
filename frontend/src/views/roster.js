@@ -13,6 +13,7 @@ import { info } from '../lib/info.js';
 import { menuButton } from '../lib/menu.js';
 import { KEY as PLANNING_VALUES, browserStorage, planningList, readValues, resetValues, startedText } from '../lib/planning-values.js';
 import { printFilter, printHeader } from '../lib/print.js';
+import { plannedShifts, restingLines } from '../lib/resting.js';
 import { needsRulesForCategories, onRequestTest } from '../lib/restrictions.js';
 import { swapProblem } from '../lib/swap.js';
 import { t } from '../lib/texts.js';
@@ -98,6 +99,18 @@ export async function render(root, ctx, params = []) {
     if (focused) { const again = document.getElementById(focused); if (again) again.focus(); else focusPlan(); }
   };
   drawPlanningLine();
+  // the duties of an open month on resting shifts: a hint, no violation; drawn anew only when they changed
+  const restingHint = h('div', {});
+  let restingShown = '';
+  const drawResting = () => {
+    const lines = restingLines(state, dataset);
+    if (JSON.stringify(lines) === restingShown) return;
+    restingShown = JSON.stringify(lines);
+    const open = restingHint.querySelector('details')?.open ?? false;
+    restingHint.replaceChildren(lines ? h('div.alert.alert-warn', { role: 'note', id: 'resting-duties' },
+      lines.shifts.length > 1 ? t('roster.restingMany', { shifts: lines.shifts.join(', ') }) : t('roster.resting', { shifts: lines.shifts[0] }), ' ', t('roster.restingFresh'),
+      h('details', { open }, h('summary', {}, t('roster.restingShow', { count: lines.count })), h('ul', {}, lines.people.map((line) => h('li', {}, line))))) : '');
+  };
   // changed in another tab of this browser (Für Fachleute → Planung): the line follows
   const onStorage = (e) => { if (e.key === PLANNING_VALUES || e.key === null) drawPlanningLine(); };
   if (canEdit) addEventListener('storage', onStorage);
@@ -145,7 +158,7 @@ export async function render(root, ctx, params = []) {
       h('div.btn-row', {}, btnSolve, btnStop),
       // fixing the whole plan or loosening it: plan work, in a menu next to Planen
       h('div.btn-row', {}, planMenu, info(t('help.plan.pinAll'), t('roster.pinAll')))),
-    canEdit && planningLine,
+    canEdit && [planningLine, restingHint],
     // without data: what to do first (planners), and no empty grid
     !dataset.people.length && (canEdit ? emptyStart(ctx) : h('p.alert', {}, t('common.noMasterdataReadonly'))),
     status,
@@ -154,13 +167,14 @@ export async function render(root, ctx, params = []) {
   ]);
 
   function drawStatus() {
+    drawResting();
     const plan = state.plan;
     // while solving there is no analysis: the medium score holds both figures exactly
     const figures = demandFigures(analysis) ?? scoreFigures(plan.score);
     const hard = state.solving ? state.hardViolations : (analysis?.hardViolations ?? state.hardViolations);
     const headline = planHeadline({ solving: state.solving, seconds: Math.round(state.elapsedMillis / 1000),
       improvedSeconds: state.improvedMillis ? Math.round(state.improvedMillis / 1000) : null,
-      planned: plan.assignments.length > 0, hard, open: state.solving || !analysis?.gaps ? null : openDuties(analysis.gaps, dataset.shifts),
+      planned: plan.assignments.length > 0, hard, open: state.solving || !analysis?.gaps ? null : openDuties(analysis.gaps, plannedShifts(dataset, closed())),
       uncoveredHours: figures?.uncovered ?? null, duties: plan.assignments.filter((a) => a.shiftId).length,
       areas: dataset.areas.length, areasWithoutDemand: areasWithoutDemand(dataset) });
     const staleReasons = [state.stale && t('roster.staleHelp'),
@@ -410,7 +424,10 @@ export async function render(root, ctx, params = []) {
       if (expected) {
         const now = cellRequest(row.person.id, day.date, opt, pinned);
         const left = { shiftId: now.shiftId ?? null, compRest: Boolean(now.compRest), pinned: Boolean(now.pinned) };
-        undo.keep(cellSavedText(expected, left, row.name, dayLabel(day.date)),
+        const saved = cellSavedText(expected, left, row.name, dayLabel(day.date));
+        // a duty on a resting shift cannot come back: no undo that the server would refuse
+        if (left.shiftId !== expected.shiftId && dataset.shifts.some((s) => s.id === expected.shiftId && s.resting)) return toast(saved);
+        undo.keep(saved,
           async () => afterSet(await api.setCell(month, { personId: row.person.id, date: day.date, ...expected }, left), key));
       }
     };

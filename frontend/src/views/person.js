@@ -16,6 +16,7 @@ import { info } from '../lib/info.js';
 import { DEFAULT_HABIT_MONTHS, DEFAULT_USUAL_LENGTH_PERCENT, USUAL_LENGTHS, effectiveMix, habitNotes, MIX_CATEGORIES, mixFromForm, mixNightNote, mixRows, mixText, nightNote, recentHistory,
   sharePercent } from '../lib/shift-mix.js';
 import { neverNightShifts } from '../lib/data-checks.js';
+import { plannedShifts } from '../lib/resting.js';
 import { formatParams, t } from '../lib/texts.js';
 import { control, de, employmentText, problemAlert, readForm } from './masterdata.js';
 
@@ -369,7 +370,7 @@ function editor(root, ctx, initial, personId, rules) {
   const employment = [{ name: 'entryDate', label: t('masterdata.entryDate'), help: t('help.field.people.entryDate'), type: 'date' }, { name: 'exitDate', label: t('masterdata.exitDate'), help: t('help.field.people.exitDate'), type: 'date' }];
   const addFields = () => [
     { name: 'target', label: t('masterdata.restriction.target'), help: t('help.field.restrictions.target'), type: 'select', options: [...CATEGORIES.map((c) => [`category:${c}`, t('masterdata.restriction.category', { category: CATEGORY[c] })]),
-      ...dataset.shifts.map((s) => [`shift:${s.id}`, `${s.code} ${s.name}`])] },
+      ...plannedShifts(dataset, false).map((s) => [`shift:${s.id}`, `${s.code} ${s.name}`])] },
     { name: 'weekday', label: t('masterdata.restriction.weekday'), help: t('help.field.restrictions.weekday'), type: 'select', options: [['0', t('masterdata.restriction.everyDay')], ...WEEKDAY_OPTIONS] },
     { name: 'kind', label: t('masterdata.restriction.kind'), help: t('help.field.restrictions.kind'), type: 'select', options: [['NEVER', t('masterdata.restriction.never')], ['ON_REQUEST', t('masterdata.restriction.onRequest')]] },
     { name: 'validFrom', label: t('masterdata.restriction.validFrom'), help: t('help.field.restrictions.validFrom'), type: 'date' }, { name: 'validTo', label: t('masterdata.restriction.validTo'), help: t('help.field.restrictions.validTo'), type: 'date' }];
