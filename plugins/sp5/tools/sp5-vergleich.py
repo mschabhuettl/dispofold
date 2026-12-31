@@ -38,7 +38,7 @@ SCHEMA_KEYS = {
     "category", "unpopular", "people", "firstName", "lastName", "shortName", "externalId", "weeklyHours", "areaIds",
     "hoursAccount", "compRestBalance", "familyRules", "weekdays", "latestEnd", "earliestStart", "noNights", "note",
     "entryDate", "exitDate", "shiftMix", "excludedFrom", "restrictions", "personId", "shiftId", "weekday", "kind",
-    "validFrom", "validTo", "demand", "days", "date", "from", "to", "min", "max", "holidays", "absenceTypes",
+    "validFrom", "validTo", "demand", "days", "date", "from", "to", "min", "max", "nextDay", "holidays", "absenceTypes",
     "reducesTarget", "compensatoryRest", "creditsHours", "periods", "month", "absences", "typeCode", "wishes",
     "fixed", "previousDuties", "history", "appliedCorrections", "exclude", "categories", "duties", "hours",
     "nightDuties", "weekendDuties", "holidayDuties", "sundays", "freeSundays", "unpopular", "compRestEarned",

@@ -114,6 +114,7 @@ function comparison(against, corrections) {
     demand: [
       { areaId: 'AN', days: ['MON', 'TUE', 'WED', 'THU', 'FRI'], date: null, from: '07:00', to: '19:00', old: [{ min: 1, max: 2 }], new: [{ min: 2, max: null }] },
       { areaId: 'DR', days: null, date: '2027-01-06', from: '00:00', to: '00:00', old: [], new: [{ min: 1, max: 1 }] },
+      { areaId: 'DR', days: ['MON'], date: null, from: '05:00', to: '07:00', nextDay: true, old: [], new: [{ min: 0, max: 1 }] },
     ],
   };
 }

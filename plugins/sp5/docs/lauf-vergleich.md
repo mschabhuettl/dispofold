@@ -32,4 +32,5 @@ Der aufklappbare Abschnitt **Vergleich mit der letzten Übernahme** im Schritt
   entfernt (−).
 - **Dienste je Monat und Bereich:** wo sich die Zahl der Dienste geändert hat.
 - **Bedarf geändert:** je Bereich, Tagen oder Datum und Zeit die Besetzung alt und neu, als mindestens bis
-  höchstens; eine Zahl allein heißt: die Mindestbesetzung ist auch die Höchstbesetzung, „–“: keine Regel.
+  höchstens; eine Zahl allein heißt: die Mindestbesetzung ist auch die Höchstbesetzung, „–“: keine Regel. „am
+  Folgetag“ steht bei einem Fenster, das zum genannten Tag gehört, aber am Morgen danach liegt.

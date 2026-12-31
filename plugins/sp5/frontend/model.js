@@ -476,10 +476,10 @@ export function daysLabel(days) {
   return parts.join(', ');
 }
 
-/** "AN Mo–Fr 07:00–19:00", or with the date "AN 06.01.2027 00:00–00:00". */
+/** "AN Mo–Fr 07:00–19:00", with the date "AN 06.01.2027 00:00–00:00", on the day after "AN Mo 05:00–07:00 am Folgetag". */
 export function demandLabel(d) {
   const when = d.date ? de(d.date) : daysLabel(d.days);
-  return [d.areaId, when, `${String(d.from).slice(0, 5)}–${String(d.to).slice(0, 5)}`].filter(Boolean).join(' ');
+  return [d.areaId, when, `${String(d.from).slice(0, 5)}–${String(d.to).slice(0, 5)}`, d.nextDay && t('plugin.sp5.compare.nextDay')].filter(Boolean).join(' ');
 }
 
 /**

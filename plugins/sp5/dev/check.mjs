@@ -912,6 +912,7 @@ export default async function run({ base, browser, check, shots }) {
   check('restrictions as text', (await text(page, '[data-section="restrictions"] tbody'))?.includes('+ nur von Hand: A1 Annahme früh 06:30, Mo, 01.01.2027 bis 31.03.2027'),
     await text(page, '[data-section="restrictions"] tbody'));
   check('demand with label and staffing', (await text(page, '[data-section="demand"] tbody'))?.includes('AN Mo–Fr 07:00–19:00\t1–2\t2'), await text(page, '[data-section="demand"] tbody'));
+  check('a demand window on the day after is named so', (await text(page, '[data-section="demand"] tbody'))?.includes('DR Mo 05:00–07:00 am Folgetag\t–\t0–1'), await text(page, '[data-section="demand"] tbody'));
   check('changed counts highlighted with the difference', (await page.locator('[data-section="counts"] .badge-warn', { hasText: '+1' }).count()) >= 1
     && (await page.locator('[data-section="counts"] strong', { hasText: 'Personen' }).count()) === 1);
   check('duties per month and area, unknown shifts named', (await text(page, '[data-section="duties"] tbody'))?.includes('unbekannte Schicht'));

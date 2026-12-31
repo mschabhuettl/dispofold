@@ -14,6 +14,7 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
 import app.dispofold.model.Area;
 import app.dispofold.model.Dataset;
+import app.dispofold.model.DemandRule;
 import app.dispofold.model.FixedAssignment;
 import app.dispofold.model.Period;
 import app.dispofold.model.Person;
@@ -84,6 +85,30 @@ class Sp5ComparisonTest {
         result = Sp5Comparison.compare(mapper, "import", false, old, run, List.of(month));
         assertThat((List<Object>) result.get("counts")).contains(Map.of("section", "shifts", "old", 1, "new", 1),
                 Map.of("section", "restrictions", "old", 2, "new", 1));
+    }
+
+    @Test
+    void aWindowOnTheDayAfterIsAnotherRuleThanTheSameWindowOnTheStartDay() {
+        DemandRule sameDay = new DemandRule("AN", List.of("MON"), null, LocalTime.of(5, 0), LocalTime.of(7, 0), 1, 1);
+        DemandRule dayAfter = sameDay.withNextDay(true);
+        assertThat(demand(List.of(sameDay), List.of(sameDay))).isEmpty();
+        assertThat(demand(List.of(dayAfter), List.of(dayAfter))).isEmpty();
+        assertThat(demand(List.of(sameDay), List.of(dayAfter)).toString()).isEqualTo("[{areaId=\"AN\", days=[\"MON\"],"
+                + " date=null, from=\"05:00:00\", to=\"07:00:00\", old=[{min=1, max=1}], new=[]},"
+                + " {areaId=\"AN\", days=[\"MON\"], date=null, from=\"05:00:00\", to=\"07:00:00\", nextDay=true, old=[],"
+                + " new=[{min=1, max=1}]}]");
+    }
+
+    private static List<?> demand(List<DemandRule> old, List<DemandRule> neu) {
+        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule())
+                .disable(com.fasterxml.jackson.databind.SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+        return (List<?>) Sp5Comparison.compare(mapper, "import", false, withDemand(old), withDemand(neu), List.of())
+                .get("demand");
+    }
+
+    private static Dataset withDemand(List<DemandRule> demand) {
+        return new Dataset(Dataset.FORMAT, Dataset.VERSION, "test", List.of(), List.of(), demand, List.of(), List.of(),
+                List.of(), List.of(), List.of(), List.of());
     }
 
     private static ShiftType shift(String id, String area) {

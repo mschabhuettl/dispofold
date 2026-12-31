@@ -517,6 +517,7 @@ export const TEXTS = {
   'plugin.sp5.compare.area': 'Bereich',
   'plugin.sp5.compare.unknownShift': 'unbekannte Schicht',
   'plugin.sp5.compare.demandRule': 'Bedarf',
+  'plugin.sp5.compare.nextDay': 'am Folgetag',
   'plugin.sp5.compare.count.people': 'Personen',
   'plugin.sp5.compare.count.areas': 'Bereiche',
   'plugin.sp5.compare.count.shifts': 'Schichten',
