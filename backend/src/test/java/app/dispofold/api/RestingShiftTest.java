@@ -518,9 +518,31 @@ class RestingShiftTest {
         given().get("/api/dataset").then().body("changedSinceImport", equalTo(false));
         imported(next, "").statusCode(200).body("warnings", equalTo(List.of()));
         assertThat(shift("DR-N").path("resting").asBoolean()).isTrue();
-        // the source has it again: it no longer rests
-        imported(dataset(NEXT), "").statusCode(200);
+        // the source has it again: it goes on resting until someone wakes it, which the answer says once
+        imported(dataset(NEXT), "").statusCode(200).body("warnings.code", equalTo(List.of("import.restingReturned")))
+                .body("warnings[0].params", equalTo(Map.of("shiftId", "DR-N")));
+        assertThat(shift("DR-N").path("resting").asBoolean()).isTrue();
+        imported(dataset(NEXT), "").statusCode(200).body("warnings", equalTo(List.of()));
+        rest("DR-N", false);
+        imported(dataset(NEXT), "?replace=true").statusCode(200).body("warnings", equalTo(List.of()));
         assertThat(shift("DR-N").has("resting")).isFalse();
+    }
+
+    @Test
+    void aShiftLetRestByHandGoesOnRestingWhenTheSourceHasItAgain() throws Exception {
+        closed(MONTH);
+        rest("DR-N", true);
+        ObjectNode next = without(dataset(NEXT), "DR-N");
+        for (int i = 0; i < 2; i++) {
+            imported(next, "?replace=true").statusCode(200).body("warnings", equalTo(List.of()));
+            assertThat(shift("DR-N").path("resting").asBoolean()).isTrue();
+        }
+        ValidatableResponse back = imported(dataset(NEXT), "?keep=true").statusCode(200);
+        assertThat(shift("DR-N").path("resting").asBoolean()).isTrue();
+        back.body("warnings.code", equalTo(List.of("import.restingReturned"))).body("notes", equalTo(List.of()));
+        given().get("/api/dataset").then().body("changedSinceImport", equalTo(false));
+        solve(NEXT, "{\"moveLimit\":2000}");
+        assertThat(shifts(NEXT)).contains("DR-T").doesNotContain("DR-N");
     }
 
     @Test

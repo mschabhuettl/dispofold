@@ -465,6 +465,11 @@ public class ImportResource {
         Set<String> forClosed = upload ? leftForClosed(checked.dataset()) : Set.of();
         Set<String> resting = upload ? restingForClosed(checked.dataset()) : Set.of();
         Set<String> awake = store.dataset().map(ImportResource::awake).orElse(Set.of());
+        // the shifts that rested at the last import and still do, which the source has again
+        Set<String> rests = store.dataset().map(ImportResource::resting).orElse(Set.of());
+        Set<String> rested = store.baseline().map(ImportResource::resting).orElse(Set.of());
+        List<String> returned = awake(checked.dataset()).stream()
+                .filter(id -> rests.contains(id) && rested.contains(id)).sorted().toList();
         Dataset file = withResting(checked.dataset(), resting);
         Dataset retained = withUsualLengths(withCredits(
                 withOrders(upload ? withExcluded(file, applied, forClosed) : file, file)));
@@ -501,6 +506,7 @@ public class ImportResource {
         // the shifts kept for closed months that rest from now on
         resting.stream().filter(awake::contains).sorted()
                 .forEach(id -> warnings.add(new Issue("import.restingForClosedMonth", Map.of("shiftId", id))));
+        returned.forEach(id -> warnings.add(new Issue("import.restingReturned", Map.of("shiftId", id))));
         // the people kept for closed months, with the day their exclusion starts
         list(raw.people()).stream().filter(p -> forClosed.contains(p.id())).sorted(Comparator.comparing(Person::id))
                 .forEach(p -> warnings.add(new Issue("import.keptForClosedMonth",
@@ -904,20 +910,21 @@ public class ImportResource {
     }
 
     /**
-     * Whether a shift rests (ShiftType#resting), set in Dispofold: held through every import like the flag volunteer,
-     * as long as the import has the shift; the shifts {@code kept} for closed months rest in any case.
+     * Whether a shift rests (ShiftType#resting): one that rests goes on resting through every import, whether it was
+     * set to rest in Dispofold or kept for a closed month, until someone wakes it there; one woken there since the last
+     * import stays awake. The shifts {@code kept} for closed months rest in any case.
      */
     private Dataset withRestingHeld(Dataset merged, Set<String> kept) {
         Dataset current = store.dataset().orElse(null);
         if (current == null || merged.shifts() == null) {
             return merged;
         }
-        Set<String> was = store.baseline().map(ImportResource::resting).orElse(Set.of());
-        Map<String, Boolean> hand = new HashMap<>();
-        list(current.shifts()).stream().filter(s -> !kept.contains(s.id()) && s.resting() != was.contains(s.id()))
-                .forEach(s -> hand.put(s.id(), s.resting()));
+        Set<String> rests = resting(current);
+        Set<String> rested = store.baseline().map(ImportResource::resting).orElse(Set.of());
+        Set<String> woken = awake(current).stream().filter(id -> rested.contains(id) && !kept.contains(id))
+                .collect(Collectors.toSet());
         List<ShiftType> shifts = merged.shifts().stream()
-                .map(s -> s.withResting(hand.getOrDefault(s.id(), s.resting()))).toList();
+                .map(s -> s.withResting(rests.contains(s.id()) || s.resting() && !woken.contains(s.id()))).toList();
         return shifts.equals(merged.shifts()) ? merged : merged.withShifts(shifts);
     }
 

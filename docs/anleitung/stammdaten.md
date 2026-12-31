@@ -137,8 +137,9 @@ ruht danach immer noch.
 - In abgeschlossenen Monaten ändert sich nichts.
 - Fehlt bei einer Übernahme eine Schicht in den neuen Daten, die ein abgeschlossener Monat noch braucht, wird sie
   nicht gelöscht, sondern ruht (siehe [Übernehmen](daten.md#übernehmen)). Bringt eine spätere Übernahme sie wieder mit,
-  ruht sie nicht mehr. Wer eine Schicht selbst ruhen lässt oder wieder aktiviert, behält das auch nach einer Übernahme;
-  nur eine Schicht, die in den Daten fehlt und die ein abgeschlossener Monat braucht, ruht danach wieder.
+  ruht sie weiter, und eine Warnung nennt sie: **Wieder aktivieren** macht sie planbar. Wer eine Schicht selbst ruhen
+  lässt oder wieder aktiviert, behält das auch nach einer Übernahme; nur eine Schicht, die in den Daten fehlt und die
+  ein abgeschlossener Monat braucht, ruht danach wieder.
 
 ## Bedarf
 
