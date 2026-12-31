@@ -1104,6 +1104,7 @@ export const TEXTS = {
   'people.usual.noneChosen': 'Keine Person gewählt.',
   'people.usual.noneSet': 'Keine Länge angehakt. Zum Herausnehmen „Aus der Historie“ wählen.',
   'people.usual.saved': 'Übliche Dienstlänge bei {count} Personen gespeichert.',
+  'people.usual.conflict': 'Nicht gesetzt: Die Stammdaten wurden inzwischen von jemand anderem geändert. Die neue Fassung ist geladen, die eigene Auswahl bleibt: bitte prüfen und noch einmal setzen.',
   'people.select': '{name} wählen',
   'people.selectShown': 'Alle angezeigten Personen wählen',
   'people.chosen': '{count} gewählt',

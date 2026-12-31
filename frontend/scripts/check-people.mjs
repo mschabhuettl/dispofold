@@ -5,7 +5,7 @@
 // (click, keyboard, several at once, filter, save, read only for viewers), its header row and name column stuck while
 // scrolling (also dark and at 390 px), the same with areas as rows, and one area with its people per state; the switch "Aus dem Quellsystem nicht mehr
 // übernehmen" (also for an exclusion the source applied) greys the person out in the list and is in the corrections
-// file until taken back; the order of an area's people (Stammdaten, Vorrang) with the keyboard, from the history and per area; something typed into the form of a person or of Stammdaten and not saved, or ticked in the list, asks before the page is left, another form opened or the window closed; viewers get no form, no switch, no "Person anlegen" and no personal data from the server. Demo data of the dev server (mock API), month 2027-01 planned.
+// file until taken back; the order of an area's people (Stammdaten, Vorrang) with the keyboard, from the history and per area; something typed into the form of a person or of Stammdaten and not saved, or ticked in the list, asks before the page is left, another form opened or the window closed, and stays when removing a person or setting lengths is refused because someone else saved; a question of a page is not asked once the page is left; viewers get no form, no switch, no "Person anlegen" and no personal data from the server. Demo data of the dev server (mock API), month 2027-01 planned.
 //   npm run build && node scripts/check-people.mjs     (Chromium via `npx playwright install chromium`)
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
@@ -690,6 +690,28 @@ try {
   };
   const openQuestions = () => typing.locator('dialog.question[open]').count();
   const toOutput = () => typing.evaluate(() => { location.hash = '#/ausgeben'; }); // an open question covers the menu
+  /** OK to the open question in the moment the address changes: the page change is heard before the question has closed. */
+  const okWhileLeaving = async () => {
+    yes = true;
+    asked = [];
+    await typing.evaluate(() => {
+      document.querySelector('dialog.question .btn-primary').click();
+      history.pushState(null, '', '#/regeln');
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    await typing.waitForTimeout(500);
+    return { asked: asked.join('|'), hash: new URL(typing.url()).hash };
+  };
+  /** Holds back the next answer to the requests; ready: once the request is there, returns what answers it. */
+  const holdAnswer = async (requests, answerWith = (r) => r.continue()) => {
+    let release;
+    await typing.route(requests, (r) => { release = () => answerWith(r); }, { times: 1 });
+    return { ready: async () => {
+      for (const end = Date.now() + 10000; !release && Date.now() < end;) await typing.waitForTimeout(50);
+      return release;
+    } };
+  };
+  const refused = (code, params = {}) => (r) => r.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ code, params, error: code }) });
   const personButton = (name) => typing.locator('#person-form').getByRole('button', { name, exact: true });
   const own = `#/person/${encodeURIComponent(two.id)}`;
   await openPerson(two.id);
@@ -770,6 +792,46 @@ try {
   check('person: another page while a conflict is asked about, OK: left, no question stays, nothing saved', left.asked === UNSAVED && left.hash === '#/ausgeben'
     && await openQuestions() === 0 && (await getDataset(typing)).people.find((p) => p.id === two.id).shortName === 'NEU3', `${JSON.stringify(left)} ${await openQuestions()}`);
 
+  // removing refused because someone else changed the person: what is typed stays on the version it was typed on, so
+  // that saving it is refused too and asks about the other change
+  const renamed = async (firstName) => {
+    const now = await getDataset(page);
+    await page.evaluate(async ([id, body, revision]) => fetch(`/api/dataset/people/${encodeURIComponent(id)}`, { method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'If-Match': String(revision) }, body: JSON.stringify(body) }), [two.id, { ...now.people.find((p) => p.id === two.id), firstName }, now.revision]);
+  };
+  await openPerson(two.id);
+  await typing.fill('#f-shortName', 'NEU5');
+  const readOn = (await getDataset(typing)).revision;
+  await renamed('Andersname 2');
+  yes = true;
+  await conflict('people');
+  await personButton('Person entfernen').click();
+  await typing.locator('#toast', { hasText: 'nicht entfernt' }).waitFor();
+  check('person: removing refused after a conflict: the input stays and still asks', await typing.inputValue('#f-shortName') === 'NEU5'
+    && await closing() === `false ${UNSAVED}`, await typing.inputValue('#f-shortName'));
+  let sentOn;
+  await typing.route('**/api/dataset/people/*', (r) => { sentOn = r.request().headers()['if-match']; return refused('masterdata.conflict')(r); }, { times: 1 });
+  await typing.fill('#f-shortName', 'NEU5');
+  yes = true;
+  asked = [];
+  await personButton('Speichern').click();
+  await typing.locator('#person-form .alert-error').waitFor({ timeout: 5000 }).catch(() => {});
+  const kept = (await getDataset(typing)).people.find((p) => p.id === two.id);
+  check('person: saving it then goes out on the version it was typed on and asks about the other change', readOn !== (await getDataset(typing)).revision
+    && sentOn === String(readOn) && asked.length === 1 && asked[0].includes('von jemand anderem geändert') && await typing.inputValue('#f-shortName') === 'NEU5'
+    && kept.firstName === 'Andersname 2' && kept.shortName === 'NEU3', `${readOn} ${sentOn} ${asked.join('|')} ${kept.firstName} ${kept.shortName}`);
+  await personButton('Abbrechen').click();
+  await typing.fill('#f-shortName', 'NEU6');
+  await renamed('Andersname 3');
+  yes = true;
+  await conflict('people');
+  await personButton('Person entfernen').click();
+  await typing.locator('#toast', { hasText: 'nicht entfernt' }).waitFor();
+  await typing.waitForTimeout(300);
+  await personButton('Abbrechen').click();
+  check('person: Abbrechen in the form then shows the newer version', await typing.inputValue('#f-firstName') === 'Andersname 3'
+    && await typing.inputValue('#f-shortName') === 'NEU3' && await closing() === 'true ', await typing.inputValue('#f-firstName'));
+
   await typing.evaluate(() => { location.hash = '#/person/neu'; });
   await typing.locator('#person-form').waitFor();
   check('new person: the empty form does not ask', await closing() === 'true ' && leaves(await leave(false)));
@@ -828,9 +890,55 @@ try {
   await typing.click('#people-usual-clear');
   await typing.waitForFunction((id) => document.querySelector(`td[data-usual="${id}"]`)?.textContent === '', two.id);
   check('people list: back to the history, not asked', await closing() === 'true ');
+  let timesSent = 0;
+  await typing.route('**/api/dataset/usual-lengths', async (r) => {
+    timesSent += 1;
+    await new Promise((go) => { setTimeout(go, 300); });
+    return r.continue();
+  });
+  await oneBox.check();
+  await typing.evaluate(() => {
+    const button = document.getElementById('people-usual-clear');
+    button.click();
+    button.click();
+  });
+  await typing.waitForTimeout(1000);
+  await typing.unroute('**/api/dataset/usual-lengths');
+  check('people list: two clicks before the answer send the change once', timesSent === 1 && await closing() === 'true ', String(timesSent));
   await oneBox.check();
   left = await leave(true);
   check('people list: OK leaves', left.asked === UNSAVED && left.hash === '#/ausgeben', JSON.stringify(left));
+
+  // set while someone else saved: the newer list with the ticks as they were, also of a person the search hides
+  const ticks = () => typing.evaluate(() => [...document.querySelectorAll('[data-select-person]:checked')].map((b) => b.dataset.selectPerson)
+    .concat([...document.querySelectorAll('[data-bulk-usual]:checked')].map((b) => b.dataset.bulkUsual)).sort().join());
+  const tickAndSet = async () => {
+    await openList();
+    await typing.locator(`input[data-select-person="${front}"]`).check();
+    await oneBox.check();
+    await typing.check('input[data-bulk-usual="12"]');
+    await typing.fill('#person-search', two.lastName);
+    await typing.route('**/api/dataset/usual-lengths', refused('masterdata.conflict'), { times: 1 });
+    await typing.evaluate(() => { document.getElementById('toast').hidden = true; });
+    await typing.click('#people-usual-set');
+    await typing.locator('#toast.error').waitFor();
+    await typing.waitForTimeout(300);
+  };
+  await renamed('Andersname 4');
+  await tickAndSet();
+  const wanted = [front, two.id, '12'].sort().join();
+  check('people list: a conflict keeps the ticks, the search and the question', await ticks() === wanted && await typing.inputValue('#person-search') === two.lastName
+    && await typing.textContent('#people-chosen') === (await typing.locator('[data-table="people"] tbody tr:visible input:checked').count()) + ' gewählt'
+    && await closing() === `false ${UNSAVED}`, `${await ticks()} / ${await typing.textContent('#people-chosen')}`);
+  check('people list: the message says that the choice stays', /Auswahl/.test(await typing.textContent('#toast')), await typing.textContent('#toast'));
+  await leave(true);
+  await typing.route('**/api/dataset', async (r) => { // the second reading, after the conflict
+    await typing.route('**/api/dataset', refused('broken'), { times: 1 });
+    return r.continue();
+  }, { times: 1 });
+  await tickAndSet();
+  check('people list: a conflict and the newer version unreadable: the ticks stay', await ticks() === wanted && await closing() === `false ${UNSAVED}`, await ticks());
+  await leave(true);
 
   // a new person whose answer comes after the page was left: the address stays that of the page now shown
   await typing.evaluate(() => { location.hash = '#/person/neu'; });
@@ -853,6 +961,72 @@ try {
   yes = true;
   await personButton('Person entfernen').click();
   await typing.waitForURL((u) => u.hash === '#/person');
+
+  // the answer comes while leaving is asked about: OK goes where the user wanted, Abbrechen stays with the saved person
+  for (const ok of [true, false]) {
+    await leave(true);
+    await typing.evaluate(() => { location.hash = '#/person/neu'; });
+    await typing.locator('#person-form').waitFor();
+    await typing.fill('#f-firstName', 'Testa');
+    await typing.fill('#f-lastName', `Zwischenperson ${ok}`);
+    await typing.fill('#f-weeklyHours', '20');
+    await typing.locator(`#f-area-${a1}`).selectOption('PLAN');
+    const create = await holdAnswer('**/api/dataset/people');
+    await personButton('Speichern').click();
+    const answerNow = await create.ready();
+    const unsaved = await hold(() => typing.goBack());
+    await answerNow();
+    await typing.waitForFunction((name) => document.querySelector('#main h1')?.textContent.startsWith(name), `Zwischenperson ${ok}`);
+    await (ok ? unsaved.accept() : unsaved.dismiss());
+    await typing.waitForTimeout(500);
+    const added = (await getDataset(typing)).people.find((p) => p.lastName === `Zwischenperson ${ok}`);
+    const address = new URL(typing.url()).hash;
+    const title = await typing.textContent('#main h1');
+    check(`new person: saved while leaving is asked about, ${ok ? 'OK goes to the page wanted' : 'Abbrechen shows the person under its address'}`, unsaved.message() === UNSAVED
+      && (ok ? address === '#/ausgeben' && !title.includes('Zwischenperson') : address === `#/person/${encodeURIComponent(added.id)}` && title.includes('Zwischenperson')), `${address} ${title}`);
+    await openPerson(added.id);
+    if (!ok) {
+      // removing with something typed while someone else saved something else: OK removes on the newer version
+      await typing.fill('#f-shortName', 'TIPP');
+      await renamed('Andersname 5');
+      await conflict('people');
+    }
+    yes = true;
+    asked = [];
+    await personButton('Person entfernen').click();
+    await typing.waitForURL((u) => u.hash === '#/person');
+    check(`person: removed${ok ? '' : ' after a conflict about something else'}`, asked.length === (ok ? 1 : 2) && !(await getDataset(typing)).people.some((p) => p.id === added.id), asked.join('|'));
+  }
+
+  // a question of the page is not asked once the page is left, and nothing is done
+  await openPerson(two.id);
+  await typing.fill('#f-shortName', 'TIPP');
+  await hold(() => typing.locator('#f-excluded').click());
+  left = await okWhileLeaving();
+  check('person: OK to the unsaved changes while the page is left: the switch asks and changes nothing', left.asked === '' && left.hash === '#/regeln'
+    && await openQuestions() === 0 && !(await getDataset(typing)).people.find((p) => p.id === two.id).excludedFrom, JSON.stringify(left));
+  await openPerson(two.id);
+  let inUse = await holdAnswer('**/api/dataset/people/*', refused('masterdata.inUse', { count: 3, months: '' }));
+  yes = true;
+  await personButton('Person entfernen').click();
+  let answerInUse = await inUse.ready();
+  left = await leave(true, toOutput);
+  await answerInUse();
+  await typing.waitForTimeout(500);
+  check('person: removing refused as in use after the page was left: no question over the new page, a message', asked.length === 0 && left.hash === '#/ausgeben'
+    && (await typing.locator('#toast.error').textContent()).includes('3-mal verwendet') && (await getDataset(typing)).people.some((p) => p.id === two.id), asked.join('|'));
+
+  await openPerson(two.id);
+  const conflictLate = await holdAnswer('**/api/dataset/people/*', refused('masterdata.conflict'));
+  yes = true;
+  await personButton('Person entfernen').click();
+  const answerConflict = await conflictLate.ready();
+  await typing.evaluate(() => { document.getElementById('toast').hidden = true; });
+  left = await leave(true, toOutput);
+  await answerConflict();
+  await typing.waitForTimeout(500);
+  check('person: removing refused by a conflict after the page was left: no question over the new page, a message', asked.length === 0 && left.hash === '#/ausgeben'
+    && await typing.locator('#toast').isVisible() && (await typing.locator('#toast').textContent()).includes('verworfen'), asked.join('|'));
 
   // a page of a person that answers late does not take the question from the page opened meanwhile
   let answerLate;
@@ -927,6 +1101,27 @@ try {
     && removedHolidays === 1 && await masterForm.count() === 0, left.asked);
   left = await leave(false, removeHoliday);
   check('Stammdaten: nothing typed, then Entfernen: only the question about removing', /^[^|]+ entfernen\?$/.test(left.asked) && removedHolidays === 1, left.asked);
+  // Back while the unsaved changes are asked about is Abbrechen: nothing left, nothing removed
+  await editArea();
+  await typing.fill('#f-name', 'Tippbereich');
+  await hold(removeHoliday);
+  left = await leave(true, () => typing.goBack());
+  check('Stammdaten: Entfernen, then Back while the unsaved changes are asked about: stays, nothing removed', left.asked === '' && left.hash === '#/stammdaten'
+    && await openQuestions() === 0 && removedHolidays === 1 && await typing.inputValue('#f-name') === 'Tippbereich', JSON.stringify(left));
+  await hold(removeHoliday);
+  left = await okWhileLeaving();
+  check('Stammdaten: OK to the unsaved changes while the page is left: Entfernen neither asks nor removes', left.asked === '' && left.hash === '#/regeln'
+    && await openQuestions() === 0 && removedHolidays === 1, `${JSON.stringify(left)} ${removedHolidays}`);
+  await openMasterdata();
+  inUse = await holdAnswer('**/api/dataset/holidays/*', refused('masterdata.inUse', { count: 3, months: '' }));
+  yes = true;
+  await removeHoliday();
+  answerInUse = await inUse.ready();
+  left = await leave(true, toOutput);
+  await answerInUse();
+  await typing.waitForTimeout(500);
+  check('Stammdaten: removing refused as in use after the page was left: no question over the new page, a message', asked.length === 0 && left.hash === '#/ausgeben'
+    && (await typing.locator('#toast.error').textContent()).includes('3-mal verwendet') && removedHolidays === 1, `${asked.join('|')} ${removedHolidays}`);
   // saving (the dev server takes no areas: answered here), first refused because someone else saved meanwhile; while the
   // program asks about that, the own values are in no form, and closing the window still asks
   let savedArea;

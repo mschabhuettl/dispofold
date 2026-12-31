@@ -4,7 +4,7 @@
 // restrictions, family rules), saved with the revision it was read on (docs/api.md, "Stammdaten bearbeiten").
 // #/person/neu creates a person.
 import { dayLabel, monthLabel, WEEKDAY_SHORT } from '../lib/dates.js';
-import { ask, fmt, h, toast } from '../lib/dom.js';
+import { fmt, h, toast } from '../lib/dom.js';
 import { goalReasons, groupHitsByDate, hitEffect, hitSummary } from '../lib/explain.js';
 import { cellHref, personName } from '../lib/grid-model.js';
 import { constraintLabel, hitText, shiftCodes } from '../lib/codes.js';
@@ -120,7 +120,7 @@ function sourceSection(root, ctx, dataset, person) {
       box.checked = !on;
       return;
     }
-    if (!await ask(on ? t('people.excluded.confirmOn', { name }) : t('people.excluded.confirmOff', { name }))) {
+    if (!await ctx.ask(on ? t('people.excluded.confirmOn', { name }) : t('people.excluded.confirmOff', { name }))) {
       box.checked = !on;
       return;
     }
@@ -146,8 +146,9 @@ function sourceSection(root, ctx, dataset, person) {
 /**
  * The list of people: name, short name, areas, weekly hours and (planners, like the usual mix) the usual lengths set,
  * searchable by name, short name and area name; planners set the usual lengths of the people chosen in one change.
+ * kept: the ticks and the search of the list before, after a conflict.
  */
-async function renderList(root, ctx) {
+async function renderList(root, ctx, kept = null) {
   const dataset = await ctx.dataset();
   const areaNames = new Map(dataset.areas.map((a) => [a.id, a.name]));
   const usualText = (p) => USUAL_LENGTHS.flatMap((bound, i) => ((p.usualLengths ?? []).includes(bound) ? [t(`people.habit.class${i}`)] : [])).join(', ');
@@ -171,17 +172,31 @@ async function renderList(root, ctx) {
   const lengths = USUAL_LENGTHS.map((bound, i) => h('label', {}, h('input', { type: 'checkbox', 'data-bulk-usual': String(bound) }), ` ${t(`people.habit.class${i}`)}`));
   // ticked and not set yet, also people the search hides
   if (ctx.canEdit) ctx.isDirty = () => [...rows.map((r) => r.box), ...lengths.map((l) => l.firstChild)].some((box) => box.checked);
+  let sending = false; // a second click before the answer would be refused as a conflict with the first
   const apply = async (usualLengths) => {
+    if (sending) return undefined;
     const list = chosen().map((r) => ({ personId: r.box.dataset.selectPerson, usualLengths }));
     if (!list.length) return problems.replaceChildren(h('p.alert', {}, t('people.usual.noneChosen')));
+    sending = true;
     try {
       await ctx.api.saveUsualLengths(list, dataset.revision ?? 0);
-      toast(t('people.usual.saved', { count: list.length }));
     } catch (e) {
+      sending = false;
       if (e.code !== 'masterdata.conflict') return problems.replaceChildren(problemAlert(e));
-      // someone else changed the data meanwhile: the list as it is now, nothing saved
-      toast(t('masterdata.conflict.reloaded'), true);
+      // someone else changed the data meanwhile: nothing saved, the list as it is now with the own ticks
+      ctx.invalidateDataset();
+      try {
+        await ctx.dataset();
+      } catch (unread) {
+        return toast(unread.message, true); // the list stays as it is
+      }
+      toast(t('people.usual.conflict'), true);
+      const ticked = { people: rows.filter((r) => r.box.checked).map((r) => r.box.dataset.selectPerson),
+        lengths: lengths.map((l) => l.firstChild).filter((i) => i.checked).map((i) => i.dataset.bulkUsual), search: search.value };
+      root.replaceChildren();
+      return renderList(root, ctx, ticked);
     }
+    toast(t('people.usual.saved', { count: list.length }));
     ctx.isDirty = null;
     ctx.invalidateDataset();
     root.replaceChildren();
@@ -201,7 +216,8 @@ async function renderList(root, ctx) {
   }
   const excluded = dataset.people.filter((p) => p.excludedFrom).length;
   const none = h('p.muted', { hidden: true }, t('people.noMatch'));
-  const search = h('input', { id: 'person-search', type: 'search', autocomplete: 'off', placeholder: t('people.searchPlaceholder'), oninput: () => {
+  const search = h('input', { id: 'person-search', type: 'search', autocomplete: 'off', placeholder: t('people.searchPlaceholder'), oninput: () => filter() });
+  function filter() {
     const terms = search.value.trim().toLocaleLowerCase('de').split(/\s+/).filter(Boolean);
     let shown = 0;
     for (const r of rows) {
@@ -210,7 +226,7 @@ async function renderList(root, ctx) {
     }
     none.hidden = shown > 0;
     if (ctx.canEdit) count();
-  } });
+  }
   root.append(h('h1', {}, t('people.title')), h('p.muted', {}, excluded ? t('people.countExcluded', { count: rows.length, excluded }) : t('people.count', { count: rows.length })),
     h('div.toolbar', {}, h('div.field', {}, h('label', { for: 'person-search' }, t('people.search')), search),
       ctx.canEdit && h('a.btn.btn-primary.btn-small', { href: `#/person/${NEW}` }, t('people.new'))),
@@ -222,6 +238,12 @@ async function renderList(root, ctx) {
       h('thead', {}, h('tr', {}, ctx.canEdit && h('th', {}, all), h('th', {}, t('masterdata.col.name')), h('th', {}, t('masterdata.col.shortName')), h('th', {}, t('masterdata.col.areas')),
         h('th.num', {}, t('masterdata.col.weeklyHours')), ctx.canEdit && h('th', {}, t('people.usual.title')))),
       h('tbody', {}, rows.map((r) => r.tr)))), none);
+  if (kept) {
+    for (const r of rows) r.box.checked = kept.people.includes(r.box.dataset.selectPerson);
+    for (const box of lengths.map((l) => l.firstChild)) box.checked = kept.lengths.includes(box.dataset.bulkUsual);
+    search.value = kept.search;
+    filter();
+  }
   if (ctx.canEdit) count();
 }
 
@@ -326,6 +348,7 @@ function editor(root, ctx, initial, personId, rules) {
   let key = personId;
   let base;
   let baseRestrictions;
+  let newer = null; // the newer version, while something typed stays on the one it was typed on (a refused removal)
   const rebase = () => {
     base = key == null ? null : dataset.people.find((p) => p.id === key) ?? null;
     // the exceptions as read: the states of the areas belong to the person (lib/area-states.js)
@@ -422,7 +445,7 @@ function editor(root, ctx, initial, personId, rules) {
     mixEditor(dataset, values.shiftMix, rules?.nightDistribution, base != null && neverNightShifts(dataset, base, ctx.month, rules)),
     usualEditor(values.usualLengths ?? []), restrictionsBlock, familyEditor(values.familyRules ?? []),
     h('div.toolbar', { style: wide }, h('button.btn.btn-primary', { type: 'submit' }, t('common.save')),
-      h('button.btn.btn-secondary', { type: 'button', onclick: () => (key == null ? toList() : draw()) }, t('common.cancel')),
+      h('button.btn.btn-secondary', { type: 'button', onclick: () => (key == null ? toList() : cancel()) }, t('common.cancel')),
       base && h('button.btn.btn-secondary', { type: 'button', onclick: remove }, t('people.remove'))),
     h('div.form-problems', { 'aria-live': 'polite', style: wide }));
     // the area shares and the exceptions follow the chosen areas
@@ -435,6 +458,16 @@ function editor(root, ctx, initial, personId, rules) {
     section.querySelector('form')?.remove();
     section.append(form);
     sync();
+  }
+
+  /** The person as stored, in the newest version read. */
+  function cancel() {
+    if (newer) {
+      dataset = newer;
+      newer = null;
+      rebase();
+    }
+    draw();
   }
 
   /** To the list, what is in the form is given up or gone. */
@@ -514,6 +547,7 @@ function editor(root, ctx, initial, personId, rules) {
       toast(e.message, true);
       return false;
     }
+    newer = null;
     rebase();
     return true;
   }
@@ -521,7 +555,7 @@ function editor(root, ctx, initial, personId, rules) {
   /** Someone else changed master data meanwhile: apply the own change onto the newer version, or drop it. */
   async function resolveConflict(op) {
     if (!(await reload())) return;
-    if (!await ask(t('masterdata.conflict.prompt'), ctx.mayLeave)) {
+    if (!await ctx.ask(t('masterdata.conflict.prompt'))) {
       toast(t('masterdata.conflict.reloaded'));
       if (base || key == null) draw();
       return;
@@ -542,25 +576,37 @@ function editor(root, ctx, initial, personId, rules) {
   }
 
   async function remove() {
-    if (await ask(t('masterdata.remove.confirm', { label: itemLabel('people', base) }))) await sendRemove(false);
+    if (await ctx.ask(t('masterdata.remove.confirm', { label: itemLabel('people', base) }))) await sendRemove(false);
   }
 
-  async function sendRemove(confirmed) {
+  async function sendRemove(confirmed, version = dataset) {
     const before = base;
     try {
-      await api.deleteMaster('people', key, dataset.revision ?? 0, confirmed);
+      await api.deleteMaster('people', key, version.revision ?? 0, confirmed);
     } catch (e) {
       if (e.code === 'masterdata.inUse' && !confirmed) {
-        if (await ask(inUseQuestion('people', before, e.params))) await sendRemove(true);
+        const yes = await ctx.ask(inUseQuestion('people', before, e.params));
+        if (yes) await sendRemove(true, version);
+        else if (yes === null) toast(e.message, true); // the page was left meanwhile
         return;
       }
       if (e.code === 'masterdata.conflict') {
+        const typedOn = dataset;
         if (!(await reload())) return;
-        // the form shows the newer version, so that a later save does not undo the other change
-        if (base) draw();
-        const decision = conflictDecision('people', key, before, dataset);
-        if (decision.action === 'retry' && await ask(t('masterdata.conflict.prompt'))) await sendRemove(confirmed);
-        else if (decision.action !== 'retry') toast(decision.action === 'gone' ? t('masterdata.conflict.gone') : t('masterdata.conflict.changedRemove'), true);
+        const fresh = dataset;
+        const decision = conflictDecision('people', key, before, fresh);
+        if (ctx.isDirty?.()) {
+          // only the removal was refused: what is typed stays, on the version it was typed on, so that saving it is
+          // refused too and asks about the other change
+          dataset = typedOn;
+          rebase();
+          if (decision.action !== 'gone') newer = fresh;
+        } else if (base) draw(); // the newer version, so that a later save does not undo the other change
+        if (decision.action === 'retry') {
+          const yes = await ctx.ask(t('masterdata.conflict.prompt'));
+          if (yes) await sendRemove(confirmed, fresh);
+          else if (yes === null) toast(t('masterdata.conflict.reloaded'), true); // the page was left meanwhile
+        } else toast(decision.action === 'gone' ? t('masterdata.conflict.gone') : t('masterdata.conflict.changedRemove'), true);
         return;
       }
       // a person in a closed month stays: the exit date ends the employment instead

@@ -79,7 +79,8 @@ export async function guarded(action, successMessage) {
  * A question with OK and Abbrechen; resolves true for OK. Always this instead of confirm(): in the program window
  * confirm() asks nothing and counts as yes (the window's dialog plugin makes it a promise; WebKit on macOS has no
  * dialog of its own there either). A page change while it is open (the browser's Back) counts as Abbrechen; with
- * mayLeave (ctx.mayLeave) only once the page is really left, so that staying on it does not answer the question.
+ * mayLeave only once the page is really left, so that staying on it does not answer the question (ctx.ask in main.js:
+ * for a question after an answer of the server or after ctx.mayLeave, when the page may be left already).
  */
 export function ask(question, mayLeave = () => true) {
   const before = document.activeElement;
