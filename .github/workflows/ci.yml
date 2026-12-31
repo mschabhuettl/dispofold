@@ -386,6 +386,9 @@ jobs:
       - name: "Resting shifts: kept for closed months, offered in no open one (browser)"
         working-directory: frontend
         run: node scripts/check-resting.mjs
+      - name: "Demand for the day after: set, marked, checked and read again (browser)"
+        working-directory: frontend
+        run: node scripts/check-nextday.mjs
       - name: Eingaben with absence ranges, a person filter, section links, save bar and marked new rows (browser)
         working-directory: frontend
         run: node scripts/check-inputs.mjs
